@@ -1,0 +1,62 @@
+{
+ "landmark/Amberfall_CliffMonastery__p1": {
+  "assetId": "87320159616605",
+  "bytes": 18286080,
+  "displayName": "landmark_Amberfall_CliffMonastery__p1",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p1.glb",
+  "moderation": "Approved",
+  "operationId": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d",
+  "sha256": "4f15ef058ed536b5e89cd0cc58e1e290ee0ffc59e8cbc3aceadb403ea2599c3a"
+ },
+ "landmark/Amberfall_CliffMonastery__p2": {
+  "assetId": "115059746908792",
+  "bytes": 18373588,
+  "displayName": "landmark_Amberfall_CliffMonastery__p2",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p2.glb",
+  "moderation": "Approved",
+  "operationId": "87fe8269-49a8-48a6-8194-6646cfb1b46f",
+  "sha256": "ed744389be9214146272624519a9bca6398dece4be3d655decc34699000391ec"
+ },
+ "landmark/Amberfall_CliffMonastery__p3": {
+  "assetId": "92861992331763",
+  "bytes": 17252548,
+  "displayName": "landmark_Amberfall_CliffMonastery__p3",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p3.glb",
+  "moderation": "Approved",
+  "operationId": "4cc85924-77b6-4ab6-a46c-ba018df65823",
+  "sha256": "78f849f7118b9bbd9d0261686096a2a8c2a658e298db071347da08062654f592"
+ },
+ "landmark/Amberfall_CliffMonastery__p4": {
+  "assetId": "121678578756595",
+  "bytes": 18976452,
+  "displayName": "landmark_Amberfall_CliffMonastery__p4",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p4.glb",
+  "moderation": "Approved",
+  "operationId": "602fa724-df6c-461e-8a9f-dea6f7eb1b2a",
+  "sha256": "aa8f955046b2a7d2ff2c055aecfbc1124600e761f850a8796569e1f7602c0c0e"
+ },
+ "landmark/Amberfall_CliffMonastery__p5": {
+  "assetId": "87469380475338",
+  "bytes": 16506208,
+  "displayName": "landmark_Amberfall_CliffMonastery__p5",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p5.glb",
+  "moderation": "Approved",
+  "operationId": "bef10665-91fe-4eda-8099-3c0c439336d3",
+  "sha256": "581d86617816a6d4fe261e89a7e11e14769be74df23641d497ab5a1d4bba3fb8"
+ },
+ "landmark/Amberfall_CliffMonastery__p6": {
+  "assetId": "96537158232049",
+  "bytes": 8415404,
+  "displayName": "landmark_Amberfall_CliffMonastery__p6",
+  "error": null,
+  "file": "assets/build/amberfall_monastery/upload/Amberfall_CliffMonastery__p6.glb",
+  "moderation": "Approved",
+  "operationId": "c4d3ed59-7fae-47fb-84e3-bb316fbccb49",
+  "sha256": "da17aeef6ad63a6679d84222fdfd155ceca37f13c4c94d739cbff342c3f6ef9e"
+ }
+}

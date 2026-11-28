@@ -131,6 +131,12 @@
       "moderationState": "Approved",
       "operationId": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead",
       "uploaded": "2026-11-29"
+    },
+    "Amberfall_CliffMonastery": {
+      "assetId": "rbxassetid://87320159616605",
+      "moderationState": "Approved",
+      "operationId": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d",
+      "uploaded": "2026-11-29"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -11461,6 +11467,339 @@
         ],
         "operations": {
           "Asset": "bd88a2cc-2d83-4067-b0bd-1f900e3eb99b"
+        }
+      }
+    },
+    "Amberfall_CliffMonastery": {
+      "Amberfall_CliffMonastery__Banner": {
+        "ColorMap": "rbxassetid://124399569693107",
+        "MeshId": "rbxassetid://111367069361124",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://111411435642286",
+        "RoughnessMap": "rbxassetid://112746985461019",
+        "center": [
+          -24.7916,
+          385.3501,
+          -1.4233
+        ],
+        "operations": {
+          "Asset": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d"
+        }
+      },
+      "Amberfall_CliffMonastery__Bells": {
+        "ColorMap": "rbxassetid://90685727071986",
+        "MeshId": "rbxassetid://108711187083395",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://103271135750630",
+        "RoughnessMap": "rbxassetid://79109080261943",
+        "center": [
+          26.0094,
+          399.9802,
+          -62.2405
+        ],
+        "operations": {
+          "Asset": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d"
+        }
+      },
+      "Amberfall_CliffMonastery__Bells_2": {
+        "ColorMap": "rbxassetid://90685727071986",
+        "MeshId": "rbxassetid://133796140550997",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://103271135750630",
+        "RoughnessMap": "rbxassetid://79109080261943",
+        "center": [
+          39.2833,
+          393.4127,
+          30.0592
+        ],
+        "operations": {
+          "Asset": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d"
+        }
+      },
+      "Amberfall_CliffMonastery__Braces": {
+        "ColorMap": "rbxassetid://122720079530434",
+        "MeshId": "rbxassetid://111811525461499",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://134692919474599",
+        "RoughnessMap": "rbxassetid://140244925819712",
+        "center": [
+          -26.8818,
+          360.0606,
+          -10.9951
+        ],
+        "operations": {
+          "Asset": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d"
+        }
+      },
+      "Amberfall_CliffMonastery__Gilt": {
+        "Asset": "rbxassetid://115059746908792",
+        "ColorMap": "rbxassetid://137500062865081",
+        "MeshId": "rbxassetid://133925936118058",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://84014818335359",
+        "RoughnessMap": "rbxassetid://77115691546326",
+        "center": [
+          -27.0385,
+          398.6863,
+          -4.2505
+        ],
+        "operations": {
+          "Asset": "87fe8269-49a8-48a6-8194-6646cfb1b46f"
+        }
+      },
+      "Amberfall_CliffMonastery__Gothic": {
+        "Asset": "rbxassetid://115059746908792",
+        "ColorMap": "rbxassetid://119449382864906",
+        "MeshId": "rbxassetid://94768681964182",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://95528972375607",
+        "RoughnessMap": "rbxassetid://87105711589000",
+        "center": [
+          -0.3481,
+          371.2723,
+          -0.219
+        ],
+        "operations": {
+          "Asset": "87fe8269-49a8-48a6-8194-6646cfb1b46f"
+        }
+      },
+      "Amberfall_CliffMonastery__Iron": {
+        "Asset": "rbxassetid://115059746908792",
+        "ColorMap": "rbxassetid://94627803631668",
+        "MeshId": "rbxassetid://112382968233803",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://96840489861651",
+        "RoughnessMap": "rbxassetid://100878248002503",
+        "center": [
+          -23.4663,
+          381.9148,
+          1.972
+        ],
+        "operations": {
+          "Asset": "87fe8269-49a8-48a6-8194-6646cfb1b46f"
+        }
+      },
+      "Amberfall_CliffMonastery__Planks": {
+        "Asset": "rbxassetid://92861992331763",
+        "ColorMap": "rbxassetid://95092319594074",
+        "MeshId": "rbxassetid://94667823838438",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://105149777331872",
+        "RoughnessMap": "rbxassetid://99073914583856",
+        "center": [
+          -25.0681,
+          386.2657,
+          1.4659
+        ],
+        "operations": {
+          "Asset": "4cc85924-77b6-4ab6-a46c-ba018df65823"
+        }
+      },
+      "Amberfall_CliffMonastery__Rails": {
+        "Asset": "rbxassetid://92861992331763",
+        "ColorMap": "rbxassetid://134310461772641",
+        "MeshId": "rbxassetid://140620128075778",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://114433847884896",
+        "RoughnessMap": "rbxassetid://78548204143274",
+        "center": [
+          81.9312,
+          360.3066,
+          19.0281
+        ],
+        "operations": {
+          "Asset": "4cc85924-77b6-4ab6-a46c-ba018df65823"
+        }
+      },
+      "Amberfall_CliffMonastery__Rails_2": {
+        "Asset": "rbxassetid://92861992331763",
+        "ColorMap": "rbxassetid://134310461772641",
+        "MeshId": "rbxassetid://106846155140363",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://114433847884896",
+        "RoughnessMap": "rbxassetid://78548204143274",
+        "center": [
+          -1.2939,
+          365.3066,
+          -57.908
+        ],
+        "operations": {
+          "Asset": "4cc85924-77b6-4ab6-a46c-ba018df65823"
+        }
+      },
+      "Amberfall_CliffMonastery__Rails_3": {
+        "Asset": "rbxassetid://92861992331763",
+        "ColorMap": "rbxassetid://134310461772641",
+        "MeshId": "rbxassetid://107065135933783",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://114433847884896",
+        "RoughnessMap": "rbxassetid://78548204143274",
+        "center": [
+          -103.9197,
+          396.1598,
+          -72.8005
+        ],
+        "operations": {
+          "Asset": "4cc85924-77b6-4ab6-a46c-ba018df65823"
+        }
+      },
+      "Amberfall_CliffMonastery__Rope": {
+        "Asset": "rbxassetid://121678578756595",
+        "ColorMap": "rbxassetid://121487841107100",
+        "MeshId": "rbxassetid://118847927594025",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://103913539004832",
+        "RoughnessMap": "rbxassetid://117049364949233",
+        "center": [
+          91.4349,
+          357.597,
+          23.7621
+        ],
+        "operations": {
+          "Asset": "602fa724-df6c-461e-8a9f-dea6f7eb1b2a"
+        }
+      },
+      "Amberfall_CliffMonastery__Soffit": {
+        "Asset": "rbxassetid://121678578756595",
+        "ColorMap": "rbxassetid://112028199477113",
+        "MeshId": "rbxassetid://90138210208895",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://106512050829580",
+        "RoughnessMap": "rbxassetid://136528237262472",
+        "center": [
+          20.1129,
+          402.2284,
+          -69.8836
+        ],
+        "operations": {
+          "Asset": "602fa724-df6c-461e-8a9f-dea6f7eb1b2a"
+        }
+      },
+      "Amberfall_CliffMonastery__Soffit_2": {
+        "Asset": "rbxassetid://121678578756595",
+        "ColorMap": "rbxassetid://112028199477113",
+        "MeshId": "rbxassetid://123317890949853",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://106512050829580",
+        "RoughnessMap": "rbxassetid://136528237262472",
+        "center": [
+          33.2932,
+          398.2291,
+          25.0737
+        ],
+        "operations": {
+          "Asset": "602fa724-df6c-461e-8a9f-dea6f7eb1b2a"
+        }
+      },
+      "Amberfall_CliffMonastery__Tiles": {
+        "Asset": "rbxassetid://121678578756595",
+        "ColorMap": "rbxassetid://111854626113848",
+        "MeshId": "rbxassetid://127026754237598",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://106615629609867",
+        "RoughnessMap": "rbxassetid://133616905570999",
+        "center": [
+          20.0471,
+          402.1308,
+          -74.7284
+        ],
+        "operations": {
+          "Asset": "602fa724-df6c-461e-8a9f-dea6f7eb1b2a"
+        }
+      },
+      "Amberfall_CliffMonastery__Tiles_2": {
+        "Asset": "rbxassetid://87469380475338",
+        "ColorMap": "rbxassetid://111854626113848",
+        "MeshId": "rbxassetid://95698144296297",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://106615629609867",
+        "RoughnessMap": "rbxassetid://133616905570999",
+        "center": [
+          19.9813,
+          403.5667,
+          -56.3721
+        ],
+        "operations": {
+          "Asset": "bef10665-91fe-4eda-8099-3c0c439336d3"
+        }
+      },
+      "Amberfall_CliffMonastery__Tiles_3": {
+        "Asset": "rbxassetid://87469380475338",
+        "ColorMap": "rbxassetid://111854626113848",
+        "MeshId": "rbxassetid://74152284751428",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://106615629609867",
+        "RoughnessMap": "rbxassetid://133616905570999",
+        "center": [
+          33.1971,
+          398.131,
+          28.7364
+        ],
+        "operations": {
+          "Asset": "bef10665-91fe-4eda-8099-3c0c439336d3"
+        }
+      },
+      "Amberfall_CliffMonastery__Trim": {
+        "Asset": "rbxassetid://87469380475338",
+        "ColorMap": "rbxassetid://84110013756808",
+        "MeshId": "rbxassetid://70858609938351",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://115823595792852",
+        "RoughnessMap": "rbxassetid://129251682183424",
+        "center": [
+          -1.4981,
+          380.4598,
+          0.35
+        ],
+        "operations": {
+          "Asset": "bef10665-91fe-4eda-8099-3c0c439336d3"
+        }
+      },
+      "Amberfall_CliffMonastery__Vermilion": {
+        "Asset": "rbxassetid://96537158232049",
+        "ColorMap": "rbxassetid://119855471242847",
+        "MeshId": "rbxassetid://97154981878912",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://140190911780787",
+        "RoughnessMap": "rbxassetid://128528512742451",
+        "center": [
+          23.1019,
+          393.0564,
+          -59.4755
+        ],
+        "operations": {
+          "Asset": "c4d3ed59-7fae-47fb-84e3-bb316fbccb49"
+        }
+      },
+      "Amberfall_CliffMonastery__Vermilion_2": {
+        "Asset": "rbxassetid://96537158232049",
+        "ColorMap": "rbxassetid://119855471242847",
+        "MeshId": "rbxassetid://110397399514337",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://140190911780787",
+        "RoughnessMap": "rbxassetid://128528512742451",
+        "center": [
+          33.6169,
+          391.5564,
+          16.3299
+        ],
+        "operations": {
+          "Asset": "c4d3ed59-7fae-47fb-84e3-bb316fbccb49"
+        }
+      },
+      "Amberfall_CliffMonastery__Water": {
+        "ColorMap": "rbxassetid://71179509528930",
+        "MeshId": "rbxassetid://110564734174285",
+        "MetalnessMap": "rbxassetid://137484068877936",
+        "NormalMap": "rbxassetid://135046665573991",
+        "RoughnessMap": "rbxassetid://90213514346735",
+        "center": [
+          155.6018,
+          166.5081,
+          2.3572
+        ],
+        "operations": {
+          "Asset": "d65ba16d-4bba-4c6e-92e5-42c786b9d84d"
         }
       }
     }

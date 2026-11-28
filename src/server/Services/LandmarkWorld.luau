@@ -18,9 +18,12 @@ local BORE_DEPTH = 8.5 -- below the centre line
 -- so a convex hull across those roots would block the flight.
 -- Amberfall's broken bridge (win-114): its tower walls and its deck and balustrade are walked through and on; the piers, arch,
 -- arcade, roofs, chains and banners hang in the chasm out of reach and never collide.
+-- Amberfall's cliff monastery (win-115): its gothic stone, every plank floor, stair tread and bridge plank, and the railings along
+-- them are walked on and leaned on; lacquer columns and screens, braces, roofs, bells, rope and water never collide.
 World.Fidelity = { Shell = PRECISE, Floor = PRECISE, Band = HULL, Bronze = HULL, Eave = HULL,
 	Stone = PRECISE, Lacquer = Enum.CollisionFidelity.Default,
-	TowerW = PRECISE, TowerE = PRECISE, DeckW = PRECISE, DeckE = PRECISE }
+	TowerW = PRECISE, TowerE = PRECISE, DeckW = PRECISE, DeckE = PRECISE,
+	Gothic = PRECISE, Planks = PRECISE, Rails = PRECISE }
 
 local function deps()
 	World.Kit = World.Kit or require(script.Parent:WaitForChild("VesperholdKit") :: ModuleScript)
@@ -254,6 +257,23 @@ function World.lantern(at: Vector3): Model
 	return niche
 end
 
+-- A paper lantern's light (lm.LanternStyle = "Paper", win-115): the lantern itself is kit mesh, so this is only an invisible anchor at
+-- its body centre with a faint red glow by day and the night light the lantern controller switches on.
+function World.paperLight(at: Vector3): Part
+	local core = Instance.new("Part")
+	core.Name, core.Size, core.Transparency = "PaperLantern", Vector3.one * 0.4, 1
+	core.CFrame, core.Anchored, core.CanCollide, core.CanQuery, core.CanTouch, core.CastShadow = CFrame.new(at), true, false, false, false, false
+	local glow = Instance.new("PointLight")
+	glow.Name, glow.Color, glow.Range, glow.Brightness, glow.Shadows = "Ember", Color3.fromRGB(255, 120, 70), 10, 0.7, false
+	glow.Parent = core
+	local night = Instance.new("PointLight")
+	night.Name, night.Color, night.Range, night.Brightness = "LanternLight", Color3.fromRGB(255, 150, 90), 20, 1.5
+	night.Shadows, night.Enabled = false, false
+	night:AddTag("AsuraLanternLight")
+	night.Parent = core
+	return core
+end
+
 -- Spec: dripping water and drifting moss spores in the bore. An invisible box under the roof at each inner Path point (the ends
 -- are the open mouth and the terrain passage) carries both emitters; the sprite is OverworldAmbience's procedural Glow (win-80).
 local GLOW = "rbxassetid://84933589518173"
@@ -290,6 +310,7 @@ end
 -- Gorge weather (lm.Gorge, win-114): wide, slow mist banks low in the chasm and amber leaves drifting down past the broken span. Invisible
 -- boxes in kit axes (as Seats) carry the emitters; the sprites are PresentationAssets' Smoke and Leaf.
 World.Textures = nil :: any -- PresentationAssets.Textures, loaded on first use (tests inject it)
+World.Audio = nil :: any -- PresentationAssets.Audio, likewise
 function World.gorgeFx(lm: any): Model
 	World.Textures = World.Textures or (require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared")
 		:WaitForChild("PresentationAssets") :: ModuleScript) :: any).Textures
@@ -321,7 +342,20 @@ function World.gorgeFx(lm: any): Model
 		mist.Transparency = seq({ { 0, 1 }, { 0.25, 0.7 }, { 0.75, 0.76 }, { 1, 1 } })
 		mist.Color = ColorSequence.new(Color3.fromRGB(232, 206, 168), Color3.fromRGB(214, 170, 118)) -- amber-lit haze
 		mist.LightInfluence = 0.8
-		mist.Parent = box("Mist" .. i, spec)
+		local holder = box("Mist" .. i, spec)
+		mist.Parent = holder
+		if spec.Roar then -- a waterfall's foot: its looping roar, heard from the walkways above
+			World.Audio = World.Audio or (require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared")
+				:WaitForChild("PresentationAssets") :: ModuleScript) :: any).Audio
+			local id = World.Audio.BasinWaterfall
+			if id and id ~= "" then
+				local roar = Instance.new("Sound")
+				roar.Name, roar.SoundId, roar.Looped, roar.Volume = "WaterfallRoar", id, true, 0.7
+				roar.RollOffMode, roar.RollOffMinDistance, roar.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 60, spec.Roar
+				roar.Parent = holder
+				roar.Playing = true
+			end
+		end
 	end
 	local leaves = Instance.new("ParticleEmitter")
 	leaves.Name, leaves.Texture, leaves.Rate = "AmberLeaves", textures.Leaf, 6
@@ -974,14 +1008,41 @@ end
 -- folders: region id -> Map_Overworld region folder. waitReady(region) blocks until that region's terrain is written.
 -- Terrain seats (Layout Seats): kit-axis blocks of one material each, written in order once the region's terrain is ready, so a
 -- landmark can flatten its own approach (Air over the deck line), bed its towers (fill under them) and seat its piers on rock.
-function World.seats(lm: any): { { CFrame: CFrame, Size: Vector3, Material: Enum.Material } }
+-- Shape = "Ball" (Size[1] = diameter) or "Cylinder" (Size[1] = diameter, Size[3] = height, upright) builds rounded terrain such
+-- as the monastery's sandstone spire; blocks are the default.
+function World.seats(lm: any): { { CFrame: CFrame, Size: Vector3, Material: Enum.Material, Shape: string? } }
 	local base, out = World.frame(lm), {}
 	for _, s in lm.Seats or {} do
 		local c, z = s.Kit, s.Size
 		table.insert(out, { CFrame = base * CFrame.new(-c[1], c[3], c[2]), Size = Vector3.new(z[1], z[3], z[2]),
-			Material = (Enum.Material :: any)[s.Material] })
+			Material = (Enum.Material :: any)[s.Material], Shape = s.Shape })
 	end
 	return out
+end
+
+-- One terrain write for a seat.
+function World.writeSeat(terrain: Terrain, f: any)
+	if f.Shape == "Ball" then
+		terrain:FillBall(f.CFrame.Position, f.Size.X / 2, f.Material)
+	elseif f.Shape == "Cylinder" then
+		terrain:FillCylinder(f.CFrame, f.Size.Y, f.Size.X / 2, f.Material)
+	else
+		terrain:FillBlock(f.CFrame, f.Size, f.Material)
+	end
+end
+
+-- Translucent roles (lm.Translucent = { Role = transparency }): the monastery's waterfall sheet. Kit part names end in __Role or
+-- __Role_n. A thin sheet is seen from both sides, and the importer culls back faces, so it is drawn double-sided.
+function World.translucent(model: Instance, roles: { [string]: number })
+	for _, p in model:GetDescendants() do
+		if not p:IsA("BasePart") then continue end
+		local role = string.match(p.Name, "__(%a+)_%d+$") or string.match(p.Name, "__(%a+)$")
+		local t = role and roles[role]
+		if t then
+			p.Transparency, p.CastShadow = t, false
+			if p:IsA("MeshPart") then (p :: MeshPart).DoubleSided = true end
+		end
+	end
 end
 
 function World.build(folders: { [string]: Instance }, waitReady: (string) -> boolean)
@@ -1069,6 +1130,11 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				for _, p in lm.Tunnel.Lanterns do World.lantern(World.kitToWorld(lm, p)).Parent = model end
 			end
 			if placed > 0 and lm.Gorge then World.gorgeFx(lm).Parent = model end
+			if placed > 0 and lm.Translucent then World.translucent(model, lm.Translucent) end
+			if placed > 0 and lm.Lanterns then
+				local make = if lm.LanternStyle == "Paper" then World.paperLight else World.lantern
+				for _, p in lm.Lanterns do (make(World.kitToWorld(lm, p)) :: Instance).Parent = model end
+			end
 			if placed > 0 and lm.Tunnel and lm.Tunnel.Path then
 				World.tunnelFx(lm).Parent = model
 				World.shelters(lm).Parent = model
@@ -1076,7 +1142,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 			model.Parent = folders[lm.Region]
 			if placed > 0 and lm.Seats and waitReady(lm.Region) then -- no seat without the landmark it seats
 				for k, f in World.seats(lm) do
-					Workspace.Terrain:FillBlock(f.CFrame, f.Size, f.Material)
+					World.writeSeat(Workspace.Terrain, f)
 					if k % 4 == 0 then task.wait() end
 				end
 				model:SetAttribute("SeatsWritten", true)

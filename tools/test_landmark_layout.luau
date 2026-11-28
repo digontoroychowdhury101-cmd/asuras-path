@@ -577,5 +577,96 @@ do
 	check("amber leaves fall from over the deck", br.Gorge.Leaves.Kit[3] - br.Gorge.Leaves.Size[3] / 2 > 0)
 end
 
+-- 9. Amberfall's Cliff Monastery (win-115) against the real chasm wall: inside the region and clear of everything placed; the tower
+-- stands on the upper ledge under the rim; the rim gate where the stair starts is level; the spire seats stand in open chasm and
+-- finish flat under the bell pavilion; the AmberfallCrossing sees the tower over open air; no road runs through the halls.
+do
+	local mo = L.Landmarks.AmberfallMonastery
+	check("AmberfallMonastery is laid out", mo ~= nil)
+	local o = mo.Origin
+	local region = O.Regions[mo.Region].Bounds
+	local function world(kx, ky, kz) return L.kitToWorld(mo, { kx, ky, kz }) end
+	local function ground(kx, ky) local p = world(kx, ky, 0); return O.heightAt(p.X, p.Z) - o.Y end
+	local tower, hall, spire, gate = world(-52, 8, 0), world(33, 10, 0), world(-90, 160, 0), world(188, -46, 0)
+	local inside = true
+	for _, q in { o, tower, hall, spire, gate } do
+		if math.abs(q.X - region.Center.X) > region.Size.X / 2 - 60 or math.abs(q.Z - region.Center.Z) > region.Size.Z / 2 - 60 then
+			inside = false
+		end
+	end
+	check("monastery, spire and rim gate sit inside the GoldenRavine box", inside)
+	-- The halls, the tower and the spire keep the full clearance. The rim gate is a doorway at the head of the stair on the rim road;
+	-- it keeps 250 from altars, collectibles and landmarks, and 200 from the rim road's roaming monk (Go02_B, 246 away).
+	local nearest, nearestKind, gateNear, gateKind = math.huge, "", math.huge, ""
+	for _, p in points do
+		for _, q in { o, tower, hall, spire } do
+			local d = math.sqrt((q.X - p.x) ^ 2 + (q.Z - p.z) ^ 2)
+			if d < nearest then nearest, nearestKind = d, p.kind end
+		end
+		local dg = math.sqrt((gate.X - p.x) ^ 2 + (gate.Z - p.z) ^ 2)
+		local need = if string.sub(p.kind, 1, 10) == "encounter " then 200 else mo.MinClearance
+		if dg - need < gateNear then gateNear, gateKind = dg - need, p.kind end
+	end
+	print(string.format("  AmberfallMonastery: nearest placed thing %.0f studs (%s); rim gate margin %.0f (%s)", nearest, nearestKind,
+		gateNear, gateKind))
+	check("monastery keeps >= 250 studs from altars, collectibles, encounters and landmarks", nearest >= mo.MinClearance)
+	check("the rim gate keeps 250 from altars and collectibles, 200 from encounters", gateNear >= 0)
+	-- The tower's foot (-8) is buried in the upper ledge and its back is against the cliff, which rises over 100 behind it to the rim;
+	-- the cliff's toe reaches into its back, so a seat clears its floor and levels a ground apron at 0.
+	local tg, back = ground(-52, 8), ground(-52, -40)
+	print(string.format("  AmberfallMonastery tower: ledge %.1f under it, cliff %.0f behind it", tg, back))
+	check("tower stands on the upper ledge (raw ground between its foot and 8)", tg >= -8 and tg <= 8)
+	local cleared = false
+	for _, s in mo.Seats do
+		if s.Material == "Air" and math.abs(s.Kit[1] + 52) + 17 <= s.Size[1] / 2 + 0.01 and s.Kit[3] - s.Size[3] / 2 <= 0 then
+			cleared = true
+		end
+	end
+	check("an Air seat clears the cliff toe out of the tower's floor", cleared)
+	check("the cliff rises 100+ behind the tower to the rim", back >= 100)
+	local lo, hi = math.huge, -math.huge
+	for _, kx in { 172, 188, 204 } do
+		for _, ky in { -60, -46, -32 } do
+			local g = ground(kx, ky)
+			lo, hi = math.min(lo, g), math.max(hi, g)
+		end
+	end
+	print(string.format("  AmberfallMonastery rim gate: ground %.1f..%.1f (stair top 117.7)", lo, hi))
+	check("the rim gate pad needs at most 4 studs of cut or fill", lo >= 113.7 and hi <= 121.7)
+	local seatsOk, top, lumpTop, shapes = true, -math.huge, -math.huge, 0
+	for _, s in mo.Seats do
+		if not (s.Kit and s.Size and ({ Air = true, Sandstone = true, Sand = true, Ground = true, Rock = true })[s.Material]) then seatsOk = false end
+		if s.Shape == "Cylinder" then top = math.max(top, s.Kit[3] + s.Size[3] / 2) end
+		if s.Shape == "Ball" then lumpTop = math.max(lumpTop, s.Kit[3] + s.Size[3] / 2) end
+		if s.Shape then shapes += 1 end
+	end
+	print(string.format("  AmberfallMonastery spire: %d shaped seats, cap top %.1f, highest lump %.1f", shapes, top, lumpTop))
+	check("monastery seats are whole (centre, size, a known material)", seatsOk and shapes >= 20)
+	check("the spire finishes flat at 46, under the pavilion plinth (40..51.5), no lump above it", top == 46 and lumpTop <= 46)
+	local sg = ground(-90, 160)
+	print(string.format("  AmberfallMonastery spire: raw chasm floor %.0f under it", sg))
+	check("the spire stands in open chasm (floor 250+ under the ledge)", sg <= -250)
+	local cross
+	for _, b in O.Blockout.Bridges do if b.Id == "AmberfallCrossing" then cross = b end end
+	local mx, my, mz = (cross.A.X + cross.B.X) / 2, (cross.A.Y + cross.B.Y) / 2 + 5, (cross.A.Z + cross.B.Z) / 2
+	local top3 = world(-52, 8, 120)
+	local clear = true
+	for i = 1, 99 do
+		local t = i / 100
+		local x, z, y = mx + (top3.X - mx) * t, mz + (top3.Z - mz) * t, my + (top3.Y - my) * t
+		if O.heightAt(x, z) >= y then clear = false end
+	end
+	check("the AmberfallCrossing sees the pagoda tower over open air", clear)
+	check("no road runs through the tower or the hall (40+ studs)", segDist(tower.X, tower.Z, roads) >= 40 and segDist(hall.X, hall.Z, roads) >= 40)
+	local wet = #mo.Gorge.Mist >= 1 and mo.Gorge.Mist[1].Roar ~= nil
+	for _, m in mo.Gorge.Mist do
+		local p = world(m.Kit[1], m.Kit[2], m.Kit[3])
+		if p.Y - m.Size[3] / 2 < O.heightAt(p.X, p.Z) - 30 then wet = false end
+	end
+	check("the falls' spray hangs at their feet with the roar (no bank buried)", wet)
+	check("monastery kit carries a foot frame", mo.Pieces ~= nil and mo.Pieces.Monastery ~= nil and mo.Pieces.Monastery.Foot ~= nil)
+	check("the waterfall sheet is see-through", mo.Translucent ~= nil and (mo.Translucent.Water or 0) > 0)
+end
+
 print(string.format("landmark layout: %d passed, %d failed", passed, failed))
 if failed > 0 then error("landmark layout failed") end

@@ -658,7 +658,9 @@ do
 	local fillOrder, wedges = {}, 0
 	local wsAttributes = {}
 	local ws = { Terrain = { FillBlock = function(_, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end,
-		FillWedge = function(_, _, _, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name) end },
+		FillWedge = function(_, _, _, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name) end,
+		FillBall = function(_, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end,
+		FillCylinder = function(_, _, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end },
 		SetAttribute = function(_, k, v) wsAttributes[k] = v end }
 	env.game = { GetService = function(_, n) if n == "Workspace" then return ws end return services[n] end }
 	local waits = 0
@@ -677,6 +679,7 @@ do
 	W2.Layout = LL
 	W2.Height = O.heightAt
 	W2.Textures = { Smoke = "rbxassetid://1", Leaf = "rbxassetid://2" }
+	W2.Audio = { BasinWaterfall = "rbxassetid://3" }
 	local forest = Instance.new("Folder")
 	-- only the Forest is ready: the other landmarks (Amberfall's bridge) write no terrain into these counts
 	W2.build({ Forest = forest }, function(region) if region ~= "Forest" then return false end; readyAsked = region; return true end)
@@ -1150,15 +1153,54 @@ do
 		W2.build({ GoldenRavine = ravine }, function(region) return region == "GoldenRavine" end)
 		local br = ravine:FindFirstChild("Landmark_AmberfallBridge")
 		local gorge = br and br:FindFirstChild("GorgeFx")
+		local monk = LL.Landmarks.AmberfallMonastery -- the monastery shares the ravine, so its seats count in the same pass
 		check("broken bridge: places, writes every terrain seat, and hangs the gorge mist and leaves", br ~= nil
-			and br:FindFirstChild("Amberfall_BrokenBridge") ~= nil and br:GetAttribute("SeatsWritten") == true and fills == #spec.Seats
-			and gorge ~= nil and #gorge:GetChildren() == #spec.Gorge.Mist + 1)
+			and br:FindFirstChild("Amberfall_BrokenBridge") ~= nil and br:GetAttribute("SeatsWritten") == true
+			and fills == #spec.Seats + #monk.Seats and gorge ~= nil and #gorge:GetChildren() == #spec.Gorge.Mist + 1)
 		fills = 0
 		W2.Kit = { place = function() return nil end }
 		local bare = Instance.new("Folder")
 		W2.build({ GoldenRavine = bare }, function() return true end)
 		local none = bare:FindFirstChild("Landmark_AmberfallBridge")
 		check("broken bridge missing: no seat is written and no weather hangs", fills == 0 and none ~= nil and none:FindFirstChild("GorgeFx") == nil)
+	end)()
+	;(function() -- win-115: the Cliff Monastery writes its hoodoo spire (balls and a cylinder cap), clears the waterfall's sheet,
+		-- hangs a light in each paper lantern and the falls' roar at the first spray bank
+		local spec = LL.Landmarks.AmberfallMonastery
+		fills = 0
+		local fillsBefore = #fillOrder
+		W2.Kit = { place = function(piece)
+			local m = Instance.new("Model"); m.Name = piece
+			for _, n in { piece .. "__Water_1", piece .. "__Water", piece .. "__Gothic_2" } do
+				local part = Instance.new("MeshPart"); part.Name = n; part.Parent = m
+			end
+			return m
+		end }
+		local ravine = Instance.new("Folder")
+		W2.build({ GoldenRavine = ravine }, function(region) return region == "GoldenRavine" end)
+		local mo = ravine:FindFirstChild("Landmark_AmberfallMonastery")
+		local kit = mo and mo:FindFirstChild("Amberfall_CliffMonastery")
+		local w1, w0, st = kit and kit:FindFirstChild("Amberfall_CliffMonastery__Water_1"), kit and kit:FindFirstChild("Amberfall_CliffMonastery__Water"),
+			kit and kit:FindFirstChild("Amberfall_CliffMonastery__Gothic_2")
+		check("monastery: places and writes every seat, ball and cylinder included", mo ~= nil and kit ~= nil
+			and mo:GetAttribute("SeatsWritten") == true and fills == #LL.Landmarks.AmberfallBridge.Seats + #spec.Seats
+			and #fillOrder - fillsBefore == fills)
+		check("monastery: the waterfall sheet is see-through, double-sided and casts no shadow, the stone untouched", w1 ~= nil and w0 ~= nil and st ~= nil
+			and w1.Transparency == spec.Translucent.Water and w0.Transparency == spec.Translucent.Water and not w1.CastShadow
+			and w1.DoubleSided == true and w0.DoubleSided == true and st.Transparency == 0 and st.DoubleSided ~= true)
+		local lights, tagged = 0, 0
+		for _, c in mo:GetChildren() do
+			if c.Name == "PaperLantern" then
+				lights += 1
+				local n = c:FindFirstChild("LanternLight")
+				if n and not n.Enabled and n:HasTag("AsuraLanternLight") and not c.CanCollide and c.Transparency == 1 then tagged += 1 end
+			end
+		end
+		check("monastery: a light in every paper lantern, its night light tagged and off", lights == #spec.Lanterns and tagged == lights)
+		local gorge = mo:FindFirstChild("GorgeFx")
+		local roar = gorge and gorge:FindFirstChild("Mist1") and gorge.Mist1:FindFirstChild("WaterfallRoar")
+		check("monastery: the falls roar from the first spray bank, heard to its Roar range", roar ~= nil and roar.Looped
+			and roar.RollOffMaxDistance == spec.Gorge.Mist[1].Roar and roar.SoundId == "rbxassetid://3")
 	end)()
 end
 

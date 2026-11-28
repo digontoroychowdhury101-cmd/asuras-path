@@ -9,6 +9,31 @@ local Layout = {}
 
 export type Vec = { X: number, Y: number, Z: number }
 
+-- A sandstone hoodoo as terrain seats (kit axes): rounded lumps every 12 studs from z0 up to z1, wandering off the centre (cx, cy)
+-- and thinning from radius r0 to r1 (Sandstone, the ravine wall's own rock; Rock renders slate blue here), then a flat cylinder cap whose top is z1 under whatever stands
+-- on it. The Blender context render reads these same seats through tools/amberfall_wall_profile.luau.
+local function hoodoo(seats: { any }, cx: number, cy: number, z0: number, z1: number, r0: number, r1: number, capR: number)
+	local z, k = z0, 0
+	while z <= z1 - r1 - 6 do -- the last lump stays under the cap's flat top
+		local t = (z - z0) / (z1 - z0)
+		local r = r0 + (r1 - r0) * t + 3 * math.sin(z * 0.05)
+		local ox, oy = 6 * math.sin(z * 0.021 + 1), 6 * math.cos(z * 0.017)
+		local d = math.floor(2 * r + 0.5)
+		table.insert(seats, { Kit = { math.floor(cx + ox + 0.5), math.floor(cy + oy + 0.5), z }, Size = { d, d, d },
+			Material = "Sandstone", Shape = "Ball" })
+		if k % 3 == 1 then -- a shoulder lump off the side, so the outline is never a smooth column
+			local a = k * 2.4
+			local s = math.floor(r * 1.1 + 0.5)
+			table.insert(seats, { Kit = { math.floor(cx + ox + r * 0.75 * math.cos(a) + 0.5),
+				math.floor(cy + oy + r * 0.75 * math.sin(a) + 0.5), z - 4 }, Size = { s, s, s }, Material = "Sandstone", Shape = "Ball" })
+		end
+		z += 12
+		k += 1
+	end
+	table.insert(seats, { Kit = { cx, cy, z1 - 9 }, Size = { 2 * capR, 2 * capR, 18 }, Material = "Sandstone", Shape = "Cylinder" })
+	return seats
+end
+
 Layout.Landmarks = {
 	-- Bellwood: the Fallen Giant's Face (tools/blender/landmarks/bellwood_giant_face.py + bellwood_giant_crown.py). Chosen by a
 	-- site search (mac-85): flat forest floor 149 studs off the Bell Terrace > Hermit Hut road, mouth toward the road, the
@@ -222,6 +247,59 @@ Layout.Landmarks = {
 				{ Kit = { 0, 0, -330 }, Size = { 200, 260, 50 } },
 			},
 			Leaves = { Kit = { 0, 0, 34 }, Size = { 460, 90, 12 } },
+		},
+	},
+	-- Amberfall's Cliff Monastery (win-115, tools/blender/landmarks/amberfall_cliff_monastery.py; concept
+	-- amberfall_1_cliff_monastery_kit.webp): pagoda halls bolted to the chasm's west wall 420 studs up the gorge from the
+	-- AmberfallCrossing, which looks north along the wall at them. Kit axes: +Y out of the wall into the chasm, +X along the wall
+	-- toward the crossing (south), Z up. Origin: the foot of the upper cliff on the upper ledge (heightAt 196), so the rim stands
+	-- about 130 above it and the lower ledge about 156 below.
+	AmberfallMonastery = {
+		Region = "GoldenRavine",
+		Origin = { X = -6160, Y = 196, Z = -3720 },
+		Yaw = 104,
+		FootprintRadius = 110,
+		MinClearance = 250,
+		Pieces = {
+			Monastery = { Model = "Amberfall_CliffMonastery", Foot = { X = -15.6, Y = -304.23, Z = 63.55 } }, -- manifest bbox: the falls' foot
+		},
+		-- Terrain seats (kit axes as AmberfallBridge; Shape "Ball" takes Size { diameter, diameter, diameter }, "Cylinder" stands on Z
+		-- with Size { diameter, diameter, height }): a level ground pad at the rim gate where the stair starts (117.7), then the
+		-- sandstone hoodoo the rope bridge reaches, from the chasm floor to a flat top at 46 under the bell pavilion's plinth. First the
+		-- cliff toe is cut out of the tower's floor (x -69..-35, y -7..23) and a ground apron levelled round its foot. A rotated
+		-- FillBlock's surface lands about 2 studs over its top face (measured in Studio, win-115), so each level face is set 2 low:
+		-- the apron at -2 shows at 0, the rim pad at 115.7 shows at the stair top (117.7). The stair's first treads swing in under
+		-- the rim's edge, so two stepped cuts open a notch for them down to the open face at x 164.
+		Seats = hoodoo({
+			{ Kit = { -52, 9, 7 }, Size = { 40, 32, 18 }, Material = "Air" },
+			{ Kit = { -52, 11, -5 }, Size = { 44, 40, 6 }, Material = "Sandstone" },
+			{ Kit = { 188, -46, 123.7 }, Size = { 40, 36, 16 }, Material = "Air" },
+			{ Kit = { 188, -46, 111.7 }, Size = { 40, 36, 8 }, Material = "Sand" },
+			{ Kit = { 172, -32, 120.5 }, Size = { 8, 36, 21 }, Material = "Air" },
+			{ Kit = { 166, -31, 118 }, Size = { 6, 34, 22 }, Material = "Air" },
+			-- the Overworld's terrain is a shell over the hollow under the rim, and the cuts go through it: a rock floor under each
+			{ Kit = { 172, -35, 103 }, Size = { 8, 30, 12 }, Material = "Sandstone" },
+			{ Kit = { 166, -35, 100 }, Size = { 6, 30, 12 }, Material = "Sandstone" },
+		}, -90, 160, -330, 46, 42, 18, 17),
+		-- Gorge weather: spray where the falls land on the lower ledge and the chasm floor (Roar hangs the waterfall's sound on the
+		-- first bank, heard to 300 studs), mist low in the chasm round the spire, and amber leaves over the hall and the tower.
+		Gorge = {
+			Mist = {
+				{ Kit = { -140, 70, -150 }, Size = { 40, 40, 24 }, Roar = 300 },
+				{ Kit = { -140, 150, -315 }, Size = { 60, 70, 24 } },
+				{ Kit = { -40, 200, -300 }, Size = { 220, 160, 40 } },
+			},
+			Leaves = { Kit = { 0, 30, 90 }, Size = { 200, 60, 12 } },
+		},
+		Translucent = { Water = 0.3 },
+		-- The kit's red paper lanterns (fit.json "lanterns", body centres): three under the hall's bell eave, the rim gate's arch, the
+		-- rope bridge's two gates and four round the bell pavilion. The game hangs a light in each (LandmarkWorld.paperLight).
+		LanternStyle = "Paper",
+		Lanterns = {
+			{ 9.5, 16.8, 73.15 }, { 33.0, 16.8, 73.15 }, { 56.5, 16.8, 73.15 },
+			{ 178.0, -39.05, 128.91 },
+			{ -63.89, 26.01, 65.17 }, { -87.55, 147.44, 61.17 },
+			{ -90.0, 165.0, 59.86 }, { -95.0, 160.0, 59.86 }, { -90.0, 155.0, 59.86 }, { -85.0, 160.0, 59.86 },
 		},
 	},
 }
