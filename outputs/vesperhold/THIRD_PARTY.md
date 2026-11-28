@@ -43,6 +43,9 @@ Amberfall's Broken Ravine Bridge (`tools/blender/landmarks/amberfall_broken_brid
 in `vesp_bake.Look`: medieval_blocks_03 (pale gold stone), roof_slates_02 (pagoda tiles), distressed_painted_planks (vermilion lacquer, eaves,
 banners) and metal_plate_02 (rusted chains, tarnished gilt).
 
+Saltreach's Buried Salt Palace (`tools/blender/landmarks/saltreach_salt_palace.py`, win-116) bakes from the same CC0 sets: medieval_blocks_03
+(bleached limestone walls and carving), metal_plate_02 (dome gilt, finials, bosses) and snow_02 (salt crust on ledges and the dome break).
+
 ## ElevenLabs generated SFX
 
 26 sound effects (Vesperhold, Bellwood basin / Sunken Temple, Frostmere, Amberfall, Saltreach, Ashen Stair) were generated on 2026-11-22 with ElevenLabs text-to-sound (`eleven_text_to_sound_v3`) under the creator's ElevenLabs account (tier reported by account usage: `starter`). They are original generations made for this project, not third-party assets. Prompts, durations and loop flags are in `assets/source/audio/SFX_LEDGER.json`; files live in `assets/source/audio/{vesperhold,bellwood,regions}/`. Licence/commercial-use terms are those of the account's ElevenLabs plan; they have not been independently verified here, so check the plan terms before shipping.

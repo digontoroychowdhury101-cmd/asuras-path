@@ -302,6 +302,65 @@ Layout.Landmarks = {
 			{ -90.0, 165.0, 59.86 }, { -95.0, 160.0, 59.86 }, { -90.0, 155.0, 59.86 }, { -85.0, 160.0, 59.86 },
 		},
 	},
+	-- Saltreach's Buried Salt Palace (win-116, tools/blender/landmarks/saltreach_salt_palace.py; concept saltreach_1_region_sheet.webp
+	-- bottom left, saltreach_2_kit_sheet.webp): a gilded dome, minarets and an arched gateway sunk in salt-crusted dunes on the
+	-- rise north of the salt pan, facing down across the pan to the Gate Statue at the end of the pan road (700 studs). Kit axes:
+	-- +Y toward the pan (the gate's front), +X east, Z up. Origin: the plateau at the palace's centre (heightAt 158).
+	SaltPalace = {
+		Region = "AridBasin",
+		Origin = { X = -9560, Y = 158, Z = -2310 },
+		Yaw = 175,
+		FootprintRadius = 150,
+		MinClearance = 250,
+		Pieces = {
+			Palace = { Model = "Saltreach_SaltPalace", Foot = { X = -0.13, Y = -26.0, Z = -23.725 } }, -- manifest bbox: the buried floor
+		},
+		-- Invisible boxes (LandmarkWorld.blockers, kit centre and size): the Stone mesh's precise decomposition leaves long wall
+		-- runs open and every window gives onto a hollow block, so the massing (saltreach_salt_palace.py HALL, WINGS, PAV, MIN_XY,
+		-- the pishtaq piers) collides as boxes. The gateway recess stays open up to its sand-choked door.
+		Blockers = {
+			{ Kit = { 0, -26, 16 }, Size = { 92, 80, 84 } }, -- the domed hall
+			{ Kit = { -82, -15, 10 }, Size = { 72, 62, 72 } }, -- west wing
+			{ Kit = { 82, -15, 10 }, Size = { 72, 62, 72 } }, -- east wing
+			{ Kit = { -130, 6, 19 }, Size = { 26, 26, 90 } }, -- west pavilion
+			{ Kit = { 130, 6, 19 }, Size = { 26, 26, 90 } }, -- east pavilion
+			{ Kit = { -102, -62, 9 }, Size = { 15, 15, 70 } }, -- west minaret base
+			{ Kit = { 102, -62, 9 }, Size = { 15, 15, 70 } }, -- east minaret base
+			{ Kit = { -24.5, 25, 29 }, Size = { 13, 22, 110 } }, -- pishtaq west pier
+			{ Kit = { 24.5, 25, 29 }, Size = { 13, 22, 110 } }, -- pishtaq east pier
+		},
+		-- The dunes that bury it (LandmarkWorld.seats, kit axes, Shape "Ball" Size { d, d, d }): salt drifts heaped against the wing
+		-- fronts to the first storey's window heads and deeper round the corner pavilions and the back, and a sand ramp up into the
+		-- gateway that chokes its doorway. Each ball's top shows 2 studs over its face (win-115), which the heights allow for.
+		Seats = {
+			{ Kit = { -112, 32, -31 }, Size = { 78, 78, 78 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { -76, 30, -33 }, Size = { 72, 72, 72 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { -50, 34, -36 }, Size = { 64, 64, 64 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 54, 33, -35 }, Size = { 66, 66, 66 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 84, 30, -32 }, Size = { 76, 76, 76 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 114, 34, -33 }, Size = { 72, 72, 72 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { -146, 26, -38 }, Size = { 96, 96, 96 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 148, 22, -40 }, Size = { 100, 100, 100 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { -170, -40, -42 }, Size = { 110, 110, 110 }, Material = "Sand", Shape = "Ball" },
+			{ Kit = { 168, -46, -44 }, Size = { 110, 110, 110 }, Material = "Sand", Shape = "Ball" },
+			{ Kit = { -70, -86, -40 }, Size = { 100, 100, 100 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 60, -92, -42 }, Size = { 104, 104, 104 }, Material = "Salt", Shape = "Ball" },
+			{ Kit = { 0, -110, -50 }, Size = { 110, 110, 110 }, Material = "Sand", Shape = "Ball" },
+			{ Kit = { 0, 12, -34 }, Size = { 80, 80, 80 }, Material = "Sand", Shape = "Ball" },
+		},
+		-- Weather (LandmarkWorld.gorgeFx; spec "bleached salt glare, heat shimmer"): a pale haze low over the dunes in front and behind,
+		-- and salt streaks blown west across the gate's front by the prevailing east wind. No leaves here.
+		Gorge = {
+			Tint = { { 250, 247, 240 }, { 228, 218, 198 } },
+			Mist = {
+				{ Kit = { 0, 120, 6 }, Size = { 320, 120, 16 } },
+				{ Kit = { 0, -130, 12 }, Size = { 300, 100, 20 } },
+			},
+			Spindrift = { Kit = { 60, 70, 7 }, Size = { 260, 150, 8 } },
+		},
+		-- Lit focal point: a lantern at each jamb of the gateway's arch and one hanging in its sand-choked doorway (LandmarkWorld.lantern).
+		Lanterns = { { -21.5, 38.5, 12 }, { 21.5, 38.5, 12 }, { 0, 19, 15 } },
+	},
 }
 
 -- World XZ unit vector the landmark faces (the tunnel mouth for Bellwood).

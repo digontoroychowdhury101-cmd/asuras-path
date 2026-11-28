@@ -678,7 +678,7 @@ do
 	end)()
 	W2.Layout = LL
 	W2.Height = O.heightAt
-	W2.Textures = { Smoke = "rbxassetid://1", Leaf = "rbxassetid://2" }
+	W2.Textures = { Smoke = "rbxassetid://1", Leaf = "rbxassetid://2", GithubWind = "rbxassetid://4" }
 	W2.Audio = { BasinWaterfall = "rbxassetid://3" }
 	local forest = Instance.new("Folder")
 	-- only the Forest is ready: the other landmarks (Amberfall's bridge) write no terrain into these counts
@@ -1201,6 +1201,54 @@ do
 		local roar = gorge and gorge:FindFirstChild("Mist1") and gorge.Mist1:FindFirstChild("WaterfallRoar")
 		check("monastery: the falls roar from the first spray bank, heard to its Roar range", roar ~= nil and roar.Looped
 			and roar.RollOffMaxDistance == spec.Gorge.Mist[1].Roar and roar.SoundId == "rbxassetid://3")
+	end)()
+	;(function() -- win-116: the Buried Salt Palace writes its dunes, hangs salt spindrift and a pale haze (no leaves) and lights its gateway
+		local spec = LL.Landmarks.SaltPalace
+		fills = 0
+		W2.Kit = { place = function(piece) local m = Instance.new("Model"); m.Name = piece; return m end }
+		local basin = Instance.new("Folder")
+		W2.build({ AridBasin = basin }, function(region) return region == "AridBasin" end)
+		local sp = basin:FindFirstChild("Landmark_SaltPalace")
+		check("salt palace: places and writes every dune seat", sp ~= nil and sp:FindFirstChild("Saltreach_SaltPalace") ~= nil
+			and sp:GetAttribute("SeatsWritten") == true and fills == #spec.Seats)
+		local gorge = sp and sp:FindFirstChild("GorgeFx")
+		local drift = gorge and gorge:FindFirstChild("Spindrift") and gorge.Spindrift:FindFirstChild("SaltSpindrift")
+		local mist = gorge and gorge:FindFirstChild("Mist1") and gorge.Mist1:FindFirstChild("GorgeMist")
+		check("salt palace: salt spindrift blows across the dunes under a pale haze, and no amber leaves fall",
+			drift ~= nil and drift.Texture == "rbxassetid://4" and gorge:FindFirstChild("Leaves") == nil
+			-- win-116 Studio Play: ParticleEmitter has EmissionDirection; "EmitDirection" threw and killed the palace build
+			and drift.EmissionDirection == Enum.NormalId.Right and drift.EmitDirection == nil
+			and #gorge:GetChildren() == #spec.Gorge.Mist + 1 and mist ~= nil)
+		local lights = 0
+		for _, c in sp:GetChildren() do
+			if c.Name == "TunnelLantern" then
+				local n = c:FindFirstChild("Flame") and c.Flame:FindFirstChild("LanternLight")
+				if n and not n.Enabled and n:HasTag("AsuraLanternLight") then lights += 1 end
+			end
+		end
+		check("salt palace: a lantern at each gateway jamb and in the doorway, night lights tagged and off", lights == #spec.Lanterns)
+		-- win-116 Studio Play: the Stone mesh's precise decomposition left wing and pavilion walls open, and every window let a
+		-- player into the hollow blocks, so invisible boxes seal the massing.
+		local blockers = sp:FindFirstChild("Blockers")
+		local sealed = blockers ~= nil and #blockers:GetChildren() == #spec.Blockers and #spec.Blockers > 0
+		if sealed then
+			local frame = W2.frame(spec)
+			for i, b in spec.Blockers do
+				local part = blockers:FindFirstChild("Blocker" .. i)
+				local want = frame:PointToWorldSpace(Vector3.new(-b.Kit[1], b.Kit[3], b.Kit[2]))
+				sealed = sealed and part ~= nil and part.Anchored and part.CanCollide and not part.CanTouch
+					and part.Transparency == 1 and (part.Position - want).Magnitude < 0.01
+					and (part.Size - Vector3.new(b.Size[1], b.Size[3], b.Size[2])).Magnitude < 0.01
+			end
+		end
+		check("salt palace: invisible blockers seal every block, in the kit frame", sealed)
+		fills = 0
+		W2.Kit = { place = function() return nil end }
+		local bare = Instance.new("Folder")
+		W2.build({ AridBasin = bare }, function() return true end)
+		check("salt palace missing: no dune is written", fills == 0)
+		local ghost = bare:FindFirstChild("Landmark_SaltPalace")
+		check("salt palace missing: no invisible wall stands without the palace", ghost ~= nil and ghost:FindFirstChild("Blockers") == nil)
 	end)()
 end
 

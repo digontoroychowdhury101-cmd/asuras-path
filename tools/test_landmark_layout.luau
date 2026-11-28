@@ -668,5 +668,80 @@ do
 	check("the waterfall sheet is see-through", mo.Translucent ~= nil and (mo.Translucent.Water or 0) > 0)
 end
 
+-- 10. Saltreach's Buried Salt Palace (win-116) on the rise north of the salt pan: inside the AridBasin box and clear of everything placed;
+-- the gate faces the Gate Statue across the pan, which sees the dome over open ground; the dunes bury the wings to their first storey
+-- but leave the upper windows open, and a sand ramp chokes the gateway's doorway without sealing it.
+do
+	local sp = L.Landmarks.SaltPalace
+	check("SaltPalace is laid out", sp ~= nil)
+	local o = sp.Origin
+	local region = O.Regions[sp.Region].Bounds
+	local function world(kx, ky, kz) return L.kitToWorld(sp, { kx, ky, kz }) end
+	local wings, minarets = { world(-143, 6, 0), world(143, 6, 0), world(-118, -46, 0), world(118, -46, 0) },
+		{ world(-102, -62, 0), world(102, -62, 0) }
+	local inside = true
+	for _, q in { o, wings[1], wings[2], wings[3], wings[4], minarets[1], minarets[2] } do
+		if math.abs(q.X - region.Center.X) > region.Size.X / 2 - 60 or math.abs(q.Z - region.Center.Z) > region.Size.Z / 2 - 60 then
+			inside = false
+		end
+	end
+	check("the palace and its wings sit inside the AridBasin box", inside)
+	local nearest, nearestKind, cornerNear = math.huge, "", math.huge
+	for _, p in points do
+		local d = math.sqrt((o.X - p.x) ^ 2 + (o.Z - p.z) ^ 2)
+		if d < nearest then nearest, nearestKind = d, p.kind end
+		for _, q in wings do cornerNear = math.min(cornerNear, math.sqrt((q.X - p.x) ^ 2 + (q.Z - p.z) ^ 2)) end
+	end
+	print(string.format("  SaltPalace: nearest placed thing %.0f studs (%s); nearest to a wing corner %.0f", nearest, nearestKind, cornerNear))
+	check("palace keeps >= 250 studs from altars, collectibles, encounters and landmarks", nearest >= sp.MinClearance)
+	check("its wing corners keep >= 150 from them too", cornerNear >= 150)
+	local arenaOk = true
+	for _, a in O.ReservedArenas do
+		local c = a.Arena.Center
+		if math.sqrt((c.X - o.X) ^ 2 + (c.Z - o.Z) ^ 2) < sp.FootprintRadius + a.Arena.Size.X / 2 + 60 then arenaOk = false end
+	end
+	check("the palace keeps 60+ studs off every reserved boss arena", arenaOk)
+	check("origin sits on the ground (heightAt within 1)", math.abs(O.heightAt(o.X, o.Z) - o.Y) <= 1)
+	local roadOk = true
+	for _, q in { o, wings[1], wings[2], minarets[1], minarets[2] } do if segDist(q.X, q.Z, roads) < 60 then roadOk = false end end
+	check("no road runs through the palace (60+ studs)", roadOk)
+	local statue = O.Landmarks.GateStatue.Position
+	local fx, fz = L.front(sp)
+	local tx, tz = statue.X - o.X, statue.Z - o.Z
+	local cosA = (fx * tx + fz * tz) / math.sqrt(tx * tx + tz * tz)
+	print(string.format("  SaltPalace: gate faces the Gate Statue within %.1f degrees, %.0f studs away", math.deg(math.acos(math.min(cosA, 1))),
+		math.sqrt(tx * tx + tz * tz)))
+	check("the gate faces the Gate Statue across the pan (within 5 degrees)", cosA >= math.cos(math.rad(5)))
+	local eyeY = O.heightAt(statue.X, statue.Z) + 6
+	local dome = world(0, -26, 140)
+	local clear = true
+	for i = 1, 99 do
+		local t = i / 100
+		local x, z, y = statue.X + (dome.X - statue.X) * t, statue.Z + (dome.Z - statue.Z) * t, eyeY + (dome.Y - eyeY) * t
+		if O.heightAt(x, z) >= y then clear = false end
+	end
+	check("the Gate Statue sees the main dome over open ground", clear)
+	local seatsOk, buried, upperOpen, ramp = true, false, true, nil
+	for _, s in sp.Seats do
+		if not (s.Kit and s.Size and s.Shape == "Ball" and ({ Salt = true, Sand = true })[s.Material]) then seatsOk = false end
+		local r, y = s.Size[1] / 2, s.Kit[2]
+		if math.abs(s.Kit[1]) >= 46 and math.abs(s.Kit[1]) <= 125 and y >= 16 and y - 16 < r then -- a drift against a wing front
+			local h = s.Kit[3] + math.sqrt(r * r - (y - 16) ^ 2) + 2
+			if h >= 0 then buried = true end
+			if h > 14 then upperOpen = false end
+		end
+		if math.abs(s.Kit[1]) < 20 and y > 0 and y < 36 then ramp = s end
+	end
+	check("palace seats are salt and sand balls", seatsOk and #sp.Seats >= 10)
+	check("the drifts bury the wings' first storey but leave the upper windows (sill 18) open", buried and upperOpen)
+	local rampAt = ramp and (ramp.Kit[3] + math.sqrt((ramp.Size[1] / 2) ^ 2 - (ramp.Kit[2] - 14) ^ 2) + 2)
+	print(string.format("  SaltPalace: the sand ramp shows %.1f studs up the doorway (head 26)", rampAt or -1))
+	check("a sand ramp chokes the gateway's doorway without sealing it (2..12 at the door)", rampAt ~= nil and rampAt >= 2 and rampAt <= 12)
+	check("salt spindrift and a pale haze hang over the dunes", sp.Gorge ~= nil and sp.Gorge.Spindrift ~= nil and sp.Gorge.Tint ~= nil
+		and #sp.Gorge.Mist >= 1 and sp.Gorge.Leaves == nil)
+	check("lanterns light the gateway", sp.Lanterns ~= nil and #sp.Lanterns >= 2)
+	check("palace kit carries a foot frame", sp.Pieces ~= nil and sp.Pieces.Palace ~= nil and sp.Pieces.Palace.Foot ~= nil)
+end
+
 print(string.format("landmark layout: %d passed, %d failed", passed, failed))
 if failed > 0 then error("landmark layout failed") end

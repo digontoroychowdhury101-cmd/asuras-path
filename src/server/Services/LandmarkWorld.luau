@@ -307,8 +307,29 @@ function World.tunnelFx(lm: any): Model
 	return fx
 end
 
+-- Invisible collision boxes (lm.Blockers, win-116): { Kit = { x, y, z } centre, Size = { x, y, z } } in kit axes. They seal a
+-- landmark's massing where the mesh's own collision cannot: a precise decomposition drops long pierced walls, and windows open
+-- onto hollow blocks.
+function World.blockers(lm: any): Folder
+	local folder = Instance.new("Folder")
+	folder.Name = "Blockers"
+	local frame = World.frame(lm)
+	for i, b in lm.Blockers do
+		local part = Instance.new("Part")
+		part.Name = "Blocker" .. i
+		part.Size = Vector3.new(b.Size[1], b.Size[3], b.Size[2])
+		part.CFrame = frame * CFrame.new(-b.Kit[1], b.Kit[3], b.Kit[2])
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, true, true, false
+		part.Transparency, part.CastShadow = 1, false
+		part.Parent = folder
+	end
+	return folder
+end
+
 -- Gorge weather (lm.Gorge, win-114): wide, slow mist banks low in the chasm and amber leaves drifting down past the broken span. Invisible
--- boxes in kit axes (as Seats) carry the emitters; the sprites are PresentationAssets' Smoke and Leaf.
+-- boxes in kit axes (as Seats) carry the emitters; the sprites are PresentationAssets' Smoke and Leaf. Leaves are optional. Gorge.Tint
+-- ({ { r, g, b }, { r, g, b } }) recolours the mist, and Gorge.Spindrift hangs wind-blown salt streaks (GithubWind) that run toward kit
+-- -X (west under the Saltreach palace, with the prevailing east wind) low over the dunes (win-116).
 World.Textures = nil :: any -- PresentationAssets.Textures, loaded on first use (tests inject it)
 World.Audio = nil :: any -- PresentationAssets.Audio, likewise
 function World.gorgeFx(lm: any): Model
@@ -340,7 +361,9 @@ function World.gorgeFx(lm: any): Model
 		mist.Acceleration, mist.Rotation, mist.RotSpeed = Vector3.new(0.4, 0.06, -0.2), NumberRange.new(0, 360), NumberRange.new(-3, 3)
 		mist.Size = seq({ { 0, 26 }, { 1, 46 } })
 		mist.Transparency = seq({ { 0, 1 }, { 0.25, 0.7 }, { 0.75, 0.76 }, { 1, 1 } })
-		mist.Color = ColorSequence.new(Color3.fromRGB(232, 206, 168), Color3.fromRGB(214, 170, 118)) -- amber-lit haze
+		local tint = lm.Gorge.Tint
+		mist.Color = if tint then ColorSequence.new(Color3.fromRGB(table.unpack(tint[1])), Color3.fromRGB(table.unpack(tint[2])))
+			else ColorSequence.new(Color3.fromRGB(232, 206, 168), Color3.fromRGB(214, 170, 118)) -- amber-lit haze
 		mist.LightInfluence = 0.8
 		local holder = box("Mist" .. i, spec)
 		mist.Parent = holder
@@ -357,6 +380,22 @@ function World.gorgeFx(lm: any): Model
 			end
 		end
 	end
+	if lm.Gorge.Spindrift then
+		local drift = Instance.new("ParticleEmitter")
+		drift.Name, drift.Texture, drift.Rate = "SaltSpindrift", textures.GithubWind, 5
+		drift.Shape, drift.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+		drift.EmissionDirection, drift.SpreadAngle = Enum.NormalId.Right, Vector2.new(6, 3) -- part +X is kit -X
+		drift.Lifetime, drift.Speed = NumberRange.new(2.5, 4), NumberRange.new(16, 26)
+		drift.Acceleration, drift.Drag = Vector3.new(0, -0.6, 0), 0.2
+		drift.Orientation = Enum.ParticleOrientation.VelocityParallel
+		drift.Size = seq({ { 0, 1.2 }, { 0.5, 2.6 }, { 1, 3.4 } })
+		drift.Squash = seq({ { 0, 1.6 }, { 1, 2.2 } })
+		drift.Transparency = seq({ { 0, 1 }, { 0.2, 0.62 }, { 0.7, 0.72 }, { 1, 1 } })
+		drift.Color = ColorSequence.new(Color3.fromRGB(250, 248, 242), Color3.fromRGB(230, 224, 210))
+		drift.LightInfluence = 0.9
+		drift.Parent = box("Spindrift", lm.Gorge.Spindrift)
+	end
+	if not lm.Gorge.Leaves then return fx end
 	local leaves = Instance.new("ParticleEmitter")
 	leaves.Name, leaves.Texture, leaves.Rate = "AmberLeaves", textures.Leaf, 6
 	leaves.Shape, leaves.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
@@ -1129,6 +1168,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 			if placed > 0 and lm.Tunnel and lm.Tunnel.Lanterns then
 				for _, p in lm.Tunnel.Lanterns do World.lantern(World.kitToWorld(lm, p)).Parent = model end
 			end
+			if placed > 0 and lm.Blockers then World.blockers(lm).Parent = model end
 			if placed > 0 and lm.Gorge then World.gorgeFx(lm).Parent = model end
 			if placed > 0 and lm.Translucent then World.translucent(model, lm.Translucent) end
 			if placed > 0 and lm.Lanterns then
