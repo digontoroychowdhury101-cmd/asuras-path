@@ -1,0 +1,72 @@
+{
+ "landmark/Amberfall_BrokenBridge__p1": {
+  "assetId": "106487740973481",
+  "bytes": 17293608,
+  "displayName": "landmark_Amberfall_BrokenBridge__p1",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p1.glb",
+  "moderation": "Approved",
+  "operationId": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead",
+  "sha256": "6e60b4f4a8420c073ad4ac913f26bf13eb18f7b2f0efdaedfbc560f80299997b"
+ },
+ "landmark/Amberfall_BrokenBridge__p2": {
+  "assetId": "117287765041684",
+  "bytes": 18380428,
+  "displayName": "landmark_Amberfall_BrokenBridge__p2",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p2.glb",
+  "moderation": "Approved",
+  "operationId": "a87dc217-8a97-4fb1-bb2c-8c779a436e79",
+  "sha256": "c1d1adc341b037dd086ef665b1f5a27f9e411f4f3c4b75b13ab4da943bd0cdc9"
+ },
+ "landmark/Amberfall_BrokenBridge__p3": {
+  "assetId": "135653993186661",
+  "bytes": 16946160,
+  "displayName": "landmark_Amberfall_BrokenBridge__p3",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p3.glb",
+  "moderation": "Approved",
+  "operationId": "0e078334-24d3-4115-a627-b8dca196df4f",
+  "sha256": "f18d674efafa76934a55518613bda636dcc35332247a223bb14c959d78cbcde8"
+ },
+ "landmark/Amberfall_BrokenBridge__p4": {
+  "assetId": "97369186825539",
+  "bytes": 13854852,
+  "displayName": "landmark_Amberfall_BrokenBridge__p4",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p4.glb",
+  "moderation": "Approved",
+  "operationId": "85a74c57-6da1-4615-b521-54249bec411d",
+  "sha256": "a6bebe81b5203de1f04d4ef6b3e98fecd80159d6171e11457308f046e2a80ef8"
+ },
+ "landmark/Amberfall_BrokenBridge__p5": {
+  "assetId": "135687138679173",
+  "bytes": 12714720,
+  "displayName": "landmark_Amberfall_BrokenBridge__p5",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p5.glb",
+  "moderation": "Approved",
+  "operationId": "87c1cc23-61ac-4fa7-9906-76ea7ccab123",
+  "sha256": "7327b4769776208e1036af632cbd7a4f304070667d30f39737d7a6df78b39846"
+ },
+ "landmark/Amberfall_BrokenBridge__p6": {
+  "assetId": "127394160115785",
+  "bytes": 17568588,
+  "displayName": "landmark_Amberfall_BrokenBridge__p6",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p6.glb",
+  "moderation": "Approved",
+  "operationId": "ee3382f8-5856-44ff-8190-eed91664782b",
+  "sha256": "c9a1cbd313cd044fc41cf31267452d5b9919f70b173be8a12bf59d66396b2a86"
+ },
+ "landmark/Amberfall_BrokenBridge__p7": {
+  "assetId": "81321881618323",
+  "bytes": 8417740,
+  "displayName": "landmark_Amberfall_BrokenBridge__p7",
+  "error": null,
+  "file": "assets/build/amberfall_bridge/upload/Amberfall_BrokenBridge__p7.glb",
+  "moderation": "Approved",
+  "operationId": "bd88a2cc-2d83-4067-b0bd-1f900e3eb99b",
+  "sha256": "1b8796bfaf4b9528208449aab93fdcf6e45877e2c2d6f4f07d3c6c8b77ee8b1b"
+ }
+}

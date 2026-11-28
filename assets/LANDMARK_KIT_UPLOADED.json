@@ -125,6 +125,12 @@
       "moderationState": "Approved",
       "operationId": "33f19f47-faa1-40de-8038-a7353c750d7e",
       "uploaded": "2026-11-28"
+    },
+    "Amberfall_BrokenBridge": {
+      "assetId": "rbxassetid://106487740973481",
+      "moderationState": "Approved",
+      "operationId": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead",
+      "uploaded": "2026-11-29"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -11121,6 +11127,340 @@
         ],
         "operations": {
           "Asset": "60700092-a59e-4639-9ccd-70aefebfec9c"
+        }
+      }
+    },
+    "Amberfall_BrokenBridge": {
+      "Amberfall_BrokenBridge__ArchE": {
+        "ColorMap": "rbxassetid://85846350301030",
+        "MeshId": "rbxassetid://85491391504668",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://100337282691428",
+        "RoughnessMap": "rbxassetid://140386268470283",
+        "center": [
+          -161.5646,
+          200.81,
+          0.115
+        ],
+        "operations": {
+          "Asset": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead"
+        }
+      },
+      "Amberfall_BrokenBridge__ArchE_2": {
+        "ColorMap": "rbxassetid://85846350301030",
+        "MeshId": "rbxassetid://114428269695437",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://100337282691428",
+        "RoughnessMap": "rbxassetid://140386268470283",
+        "center": [
+          -258.0,
+          369.5,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead"
+        }
+      },
+      "Amberfall_BrokenBridge__ArchW": {
+        "ColorMap": "rbxassetid://83073693716793",
+        "MeshId": "rbxassetid://125872360613440",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://124985785379693",
+        "RoughnessMap": "rbxassetid://133618434156982",
+        "center": [
+          153.8737,
+          198.2342,
+          -0.8102
+        ],
+        "operations": {
+          "Asset": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead"
+        }
+      },
+      "Amberfall_BrokenBridge__ArchW_2": {
+        "ColorMap": "rbxassetid://83073693716793",
+        "MeshId": "rbxassetid://112924417908495",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://124985785379693",
+        "RoughnessMap": "rbxassetid://133618434156982",
+        "center": [
+          258.0,
+          366.3902,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "58dcaafd-3f24-4270-86d0-99c9ebfb1ead"
+        }
+      },
+      "Amberfall_BrokenBridge__Banner": {
+        "Asset": "rbxassetid://117287765041684",
+        "ColorMap": "rbxassetid://136608642221034",
+        "MeshId": "rbxassetid://137131001868823",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://121531299880800",
+        "RoughnessMap": "rbxassetid://133910130847001",
+        "center": [
+          0.2244,
+          242.5215,
+          -0.5474
+        ],
+        "operations": {
+          "Asset": "a87dc217-8a97-4fb1-bb2c-8c779a436e79"
+        }
+      },
+      "Amberfall_BrokenBridge__DeckE": {
+        "Asset": "rbxassetid://117287765041684",
+        "ColorMap": "rbxassetid://105897612264981",
+        "MeshId": "rbxassetid://119493607093714",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://86612876792886",
+        "RoughnessMap": "rbxassetid://112586533384791",
+        "center": [
+          -169.9099,
+          306.9679,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "a87dc217-8a97-4fb1-bb2c-8c779a436e79"
+        }
+      },
+      "Amberfall_BrokenBridge__DeckW": {
+        "Asset": "rbxassetid://135653993186661",
+        "ColorMap": "rbxassetid://89046822250192",
+        "MeshId": "rbxassetid://87232008499044",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://133840514718004",
+        "RoughnessMap": "rbxassetid://119522379261579",
+        "center": [
+          167.9229,
+          310.6,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "0e078334-24d3-4115-a627-b8dca196df4f"
+        }
+      },
+      "Amberfall_BrokenBridge__DeckW_2": {
+        "Asset": "rbxassetid://135653993186661",
+        "ColorMap": "rbxassetid://89046822250192",
+        "MeshId": "rbxassetid://95978912208513",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://133840514718004",
+        "RoughnessMap": "rbxassetid://119522379261579",
+        "center": [
+          136.5961,
+          302.3008,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "0e078334-24d3-4115-a627-b8dca196df4f"
+        }
+      },
+      "Amberfall_BrokenBridge__Gilt": {
+        "Asset": "rbxassetid://117287765041684",
+        "ColorMap": "rbxassetid://75166977507880",
+        "MeshId": "rbxassetid://77722981245020",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://111551762542764",
+        "RoughnessMap": "rbxassetid://86373117211598",
+        "center": [
+          0.0,
+          315.4264,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "a87dc217-8a97-4fb1-bb2c-8c779a436e79"
+        }
+      },
+      "Amberfall_BrokenBridge__Iron": {
+        "Asset": "rbxassetid://135653993186661",
+        "ColorMap": "rbxassetid://125005853026793",
+        "MeshId": "rbxassetid://83130750925292",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://140425921622687",
+        "RoughnessMap": "rbxassetid://104908560184487",
+        "center": [
+          16.778,
+          250.3408,
+          0.675
+        ],
+        "operations": {
+          "Asset": "0e078334-24d3-4115-a627-b8dca196df4f"
+        }
+      },
+      "Amberfall_BrokenBridge__Iron_2": {
+        "Asset": "rbxassetid://135653993186661",
+        "ColorMap": "rbxassetid://125005853026793",
+        "MeshId": "rbxassetid://71460793913245",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://140425921622687",
+        "RoughnessMap": "rbxassetid://104908560184487",
+        "center": [
+          -39.031,
+          250.7385,
+          1.1384
+        ],
+        "operations": {
+          "Asset": "0e078334-24d3-4115-a627-b8dca196df4f"
+        }
+      },
+      "Amberfall_BrokenBridge__Lacquer": {
+        "Asset": "rbxassetid://97369186825539",
+        "ColorMap": "rbxassetid://95774844422744",
+        "MeshId": "rbxassetid://98607250628067",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://107140106043133",
+        "RoughnessMap": "rbxassetid://120889111238997",
+        "center": [
+          258.0,
+          399.1658,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "85a74c57-6da1-4615-b521-54249bec411d"
+        }
+      },
+      "Amberfall_BrokenBridge__Lacquer_2": {
+        "Asset": "rbxassetid://97369186825539",
+        "ColorMap": "rbxassetid://95774844422744",
+        "MeshId": "rbxassetid://100613022391389",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://107140106043133",
+        "RoughnessMap": "rbxassetid://120889111238997",
+        "center": [
+          -258.0,
+          399.1658,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "85a74c57-6da1-4615-b521-54249bec411d"
+        }
+      },
+      "Amberfall_BrokenBridge__PierE": {
+        "Asset": "rbxassetid://97369186825539",
+        "ColorMap": "rbxassetid://81941825017637",
+        "MeshId": "rbxassetid://90491508955983",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://104186245279591",
+        "RoughnessMap": "rbxassetid://86384421074279",
+        "center": [
+          -155.2854,
+          148.5,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "85a74c57-6da1-4615-b521-54249bec411d"
+        }
+      },
+      "Amberfall_BrokenBridge__PierW": {
+        "Asset": "rbxassetid://135687138679173",
+        "ColorMap": "rbxassetid://137467846078370",
+        "MeshId": "rbxassetid://120435445948005",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://82478874321406",
+        "RoughnessMap": "rbxassetid://108896852517661",
+        "center": [
+          144.65,
+          148.5,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "87c1cc23-61ac-4fa7-9906-76ea7ccab123"
+        }
+      },
+      "Amberfall_BrokenBridge__Soffit": {
+        "Asset": "rbxassetid://135687138679173",
+        "ColorMap": "rbxassetid://112650478101629",
+        "MeshId": "rbxassetid://82225561376024",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://73893440041106",
+        "RoughnessMap": "rbxassetid://96166661249933",
+        "center": [
+          257.9982,
+          406.5625,
+          -0.6975
+        ],
+        "operations": {
+          "Asset": "87c1cc23-61ac-4fa7-9906-76ea7ccab123"
+        }
+      },
+      "Amberfall_BrokenBridge__Soffit_2": {
+        "Asset": "rbxassetid://135687138679173",
+        "ColorMap": "rbxassetid://112650478101629",
+        "MeshId": "rbxassetid://116617801656714",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://73893440041106",
+        "RoughnessMap": "rbxassetid://96166661249933",
+        "center": [
+          -258.0018,
+          406.5625,
+          -0.6975
+        ],
+        "operations": {
+          "Asset": "87c1cc23-61ac-4fa7-9906-76ea7ccab123"
+        }
+      },
+      "Amberfall_BrokenBridge__Tiles": {
+        "Asset": "rbxassetid://127394160115785",
+        "ColorMap": "rbxassetid://112776461348719",
+        "MeshId": "rbxassetid://93099131564436",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://81159706086899",
+        "RoughnessMap": "rbxassetid://129776487667669",
+        "center": [
+          258.0,
+          407.9002,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "ee3382f8-5856-44ff-8190-eed91664782b"
+        }
+      },
+      "Amberfall_BrokenBridge__Tiles_2": {
+        "Asset": "rbxassetid://127394160115785",
+        "ColorMap": "rbxassetid://112776461348719",
+        "MeshId": "rbxassetid://138347646494497",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://81159706086899",
+        "RoughnessMap": "rbxassetid://129776487667669",
+        "center": [
+          -258.0,
+          407.9002,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "ee3382f8-5856-44ff-8190-eed91664782b"
+        }
+      },
+      "Amberfall_BrokenBridge__TowerE": {
+        "Asset": "rbxassetid://127394160115785",
+        "ColorMap": "rbxassetid://139489460380486",
+        "MeshId": "rbxassetid://87593809284333",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://87818997050696",
+        "RoughnessMap": "rbxassetid://119006028375521",
+        "center": [
+          -258.0,
+          330.1,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "ee3382f8-5856-44ff-8190-eed91664782b"
+        }
+      },
+      "Amberfall_BrokenBridge__TowerW": {
+        "Asset": "rbxassetid://81321881618323",
+        "ColorMap": "rbxassetid://129371139966949",
+        "MeshId": "rbxassetid://86592592125864",
+        "MetalnessMap": "rbxassetid://137384168174308",
+        "NormalMap": "rbxassetid://139150760517074",
+        "RoughnessMap": "rbxassetid://78370823840503",
+        "center": [
+          258.0,
+          330.1,
+          -0.6952
+        ],
+        "operations": {
+          "Asset": "bd88a2cc-2d83-4067-b0bd-1f900e3eb99b"
         }
       }
     }

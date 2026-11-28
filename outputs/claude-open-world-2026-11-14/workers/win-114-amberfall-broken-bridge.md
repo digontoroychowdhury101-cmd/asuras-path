@@ -60,15 +60,20 @@ Set `BRIDGE_MODE=clay|bake`. Sources go to `assets/source/landmarks/amberfall_br
 
 ## Verification
 - `verify_all`: all local checks pass, with the place built at `work/verify.rbxlx`.
-- **Upload: not done.** Roblox Studio stopped answering MCP: `open_cloud_invoke`, `get_studio_state` and `screen_capture` all time out, and desktop screenshots time out too. The Studio process reports as Responding at 134 MB, as if paged out with the screen locked or asleep.
-  - Parts waiting: `assets/build/amberfall_bridge/upload/` (seven GLBs).
-  - Ledger: `uploads/win_amberfall_bridge_landmark_ledger.json`.
-- **Play:** not run. With no registered piece, the loader warns and writes no seat or weather, so the game is unchanged.
+- **Upload (29 Nov):** Studio had restarted while the PC was locked, and the creator reopened Development.
+  - The p7 pilot, then p1–p6, were all Approved. Ledger: `uploads/win_amberfall_bridge_landmark_ledger.json`, with relative paths.
+  - The readback merged 1 piece and 21 subs, additions only. The registry now has 715 subs in 22 pieces.
+- **Single-client Play:**
+  - All 21 MeshParts placed, each with its SurfaceAppearance. Both towers sit on the rims, 60×144×60, at y 322.
+  - `SeatsWritten` is true. `GorgeFx` holds 3 emitter boxes, and amber leaves show in captures.
+  - Rays land on the deck at 292 on both halves and fall to the chasm floor (-151) through the gap. The rim at the tower gates is about 1 stud over the deck.
+  - From the AmberfallCrossing at QualityLevel 21, the whole bridge reads as in the concept: both pagoda towers, the arch, and the chains and banners over the gap.
+  - At Studio's Automatic quality, the PC's view distance drops to about 500 studs. The far tower's walls and the terrain beyond then don't draw, although every part is present, opaque and raycastable. This is the engine's quality-based view distance, not placement.
+  - The Lacquer role collides as `Default`, because the role name is shared with Bellwood's hall. On the bridge it covers only the pagoda frames, which are out of reach.
+- **Digest:** 306/4120124/1765524568, local build equals Studio Edit.
+- **Save:** Development v104. Never published.
+- **Two-client Play:** not run. The bridge is static scenery, and its seats are written once on the server.
 
 ## Next
-1. Upload with `ASURA_CLOUD_STUDIO=<Development window id>`, pilot p7 first.
-2. Make the ledger paths relative.
-3. Readback-merge the additions only, then run `kit_registry.py landmark`.
-4. Single-client Play: placement, seats, deck collision, the view from the crossing, mist and leaves.
-5. Save Development.
-6. Then the Cliff Monastery.
+- The Cliff Monastery (spec §2): PagodaTower, CantileverBalcony, PlankWalkway, RopeBridge, BellEave, BellCluster and Banner on a ravine wall.
+- Optional: give the bridge its own collision role name for the pagoda lacquer, so it no longer collides.
