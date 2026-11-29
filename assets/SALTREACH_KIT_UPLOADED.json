@@ -217,6 +217,13 @@
       "source": "assets/source/overworld/upload/saltreach/Pier_Section.glb",
       "uploaded": "2026-11-29"
     },
+    "Salt_Colossal_Sword": {
+      "assetId": "rbxassetid://91274987957436",
+      "moderationState": "Approved",
+      "operationId": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29",
+      "source": "assets/source/overworld/upload/saltreach/Salt_Colossal_Sword.glb",
+      "uploaded": "2026-11-29"
+    },
     "Salt_Crust_Slab_A": {
       "assetId": "rbxassetid://122003522209473",
       "moderationState": "Approved",
@@ -259,6 +266,20 @@
       "source": "assets/source/overworld/upload/saltreach/Salt_Pan_Frame.glb",
       "uploaded": "2026-11-29"
     },
+    "Salt_Pillar_Shrine_A": {
+      "assetId": "rbxassetid://112992254449283",
+      "moderationState": "Approved",
+      "operationId": "527174f2-e03a-4030-bbab-5c9496faabc4",
+      "source": "assets/source/overworld/upload/saltreach/Salt_Pillar_Shrine_A.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Salt_Pillar_Shrine_B": {
+      "assetId": "rbxassetid://87364736087023",
+      "moderationState": "Approved",
+      "operationId": "29cd6b93-80b9-42b2-ac32-f07d910f6b4e",
+      "source": "assets/source/overworld/upload/saltreach/Salt_Pillar_Shrine_B.glb",
+      "uploaded": "2026-11-29"
+    },
     "Salt_Pine_A": {
       "assetId": "rbxassetid://133117751971494",
       "moderationState": "Approved",
@@ -278,6 +299,13 @@
       "moderationState": "Approved",
       "operationId": "50dcbaa2-484e-46de-a9fe-dc4b6a8b0e81",
       "source": "assets/source/overworld/upload/saltreach/Salt_Pine_Dead.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Salt_Sword_Platform": {
+      "assetId": "rbxassetid://98602056314498",
+      "moderationState": "Approved",
+      "operationId": "0448bf46-71cf-4007-b8a6-28c5d8b21232",
+      "source": "assets/source/overworld/upload/saltreach/Salt_Sword_Platform.glb",
       "uploaded": "2026-11-29"
     },
     "Saltreach_Gate_Statue": {
@@ -2199,6 +2227,68 @@
         }
       }
     },
+    "Salt_Colossal_Sword": {
+      "Salt_Colossal_Sword__Blade": {
+        "ColorMap": "rbxassetid://133493180610901",
+        "MeshId": "rbxassetid://90939303468885",
+        "MetalnessMap": "rbxassetid://104784703823571",
+        "NormalMap": "rbxassetid://133932492340234",
+        "RoughnessMap": "rbxassetid://117325849339224",
+        "center": [
+          1.3,
+          25.74,
+          -1.84
+        ],
+        "operations": {
+          "Asset": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29"
+        }
+      },
+      "Salt_Colossal_Sword__Crust": {
+        "ColorMap": "rbxassetid://80654012444141",
+        "MeshId": "rbxassetid://98621790555870",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://82771042313423",
+        "RoughnessMap": "rbxassetid://138640936198919",
+        "center": [
+          -1.15,
+          30.32,
+          -1.71
+        ],
+        "operations": {
+          "Asset": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29"
+        }
+      },
+      "Salt_Colossal_Sword__Hilt": {
+        "ColorMap": "rbxassetid://133493180610901",
+        "MeshId": "rbxassetid://102781302141189",
+        "MetalnessMap": "rbxassetid://104784703823571",
+        "NormalMap": "rbxassetid://133932492340234",
+        "RoughnessMap": "rbxassetid://117325849339224",
+        "center": [
+          0,
+          56.58,
+          4.64
+        ],
+        "operations": {
+          "Asset": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29"
+        }
+      },
+      "Salt_Colossal_Sword__Wraps": {
+        "ColorMap": "rbxassetid://99588933986002",
+        "MeshId": "rbxassetid://118992822351622",
+        "MetalnessMap": "rbxassetid://80697124337648",
+        "NormalMap": "rbxassetid://112935313844199",
+        "RoughnessMap": "rbxassetid://116014357893147",
+        "center": [
+          -1.65,
+          53.49,
+          2.33
+        ],
+        "operations": {
+          "Asset": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29"
+        }
+      }
+    },
     "Salt_Crust_Slab_A": {
       "Salt_Crust_Slab_A__Crust": {
         "ColorMap": "rbxassetid://112129735824928",
@@ -2361,6 +2451,70 @@
         }
       }
     },
+    "Salt_Pillar_Shrine_A": {
+      "Salt_Pillar_Shrine_A__Crust": {
+        "ColorMap": "rbxassetid://80654012444141",
+        "MeshId": "rbxassetid://134324721707036",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://82771042313423",
+        "RoughnessMap": "rbxassetid://138640936198919",
+        "center": [
+          0.95,
+          1.37,
+          0.21
+        ],
+        "operations": {
+          "Asset": "527174f2-e03a-4030-bbab-5c9496faabc4"
+        }
+      },
+      "Salt_Pillar_Shrine_A__Stone": {
+        "ColorMap": "rbxassetid://134112903391808",
+        "MeshId": "rbxassetid://93019076553635",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://117664153733929",
+        "RoughnessMap": "rbxassetid://74815392604496",
+        "center": [
+          0,
+          9.13,
+          -0.6
+        ],
+        "operations": {
+          "Asset": "527174f2-e03a-4030-bbab-5c9496faabc4"
+        }
+      }
+    },
+    "Salt_Pillar_Shrine_B": {
+      "Salt_Pillar_Shrine_B__Crust": {
+        "ColorMap": "rbxassetid://80654012444141",
+        "MeshId": "rbxassetid://139534217613436",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://82771042313423",
+        "RoughnessMap": "rbxassetid://138640936198919",
+        "center": [
+          1.93,
+          1.34,
+          -0.86
+        ],
+        "operations": {
+          "Asset": "29cd6b93-80b9-42b2-ac32-f07d910f6b4e"
+        }
+      },
+      "Salt_Pillar_Shrine_B__Stone": {
+        "ColorMap": "rbxassetid://134112903391808",
+        "MeshId": "rbxassetid://88125482125112",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://117664153733929",
+        "RoughnessMap": "rbxassetid://74815392604496",
+        "center": [
+          -0.34,
+          6.83,
+          0
+        ],
+        "operations": {
+          "Asset": "29cd6b93-80b9-42b2-ac32-f07d910f6b4e"
+        }
+      }
+    },
     "Salt_Pine_A": {
       "Salt_Pine_A__Bark": {
         "ColorMap": "rbxassetid://104745923691993",
@@ -2469,6 +2623,68 @@
         ],
         "operations": {
           "Asset": "50dcbaa2-484e-46de-a9fe-dc4b6a8b0e81"
+        }
+      }
+    },
+    "Salt_Sword_Platform": {
+      "Salt_Sword_Platform__Drift": {
+        "ColorMap": "rbxassetid://80654012444141",
+        "MeshId": "rbxassetid://100042043438897",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://82771042313423",
+        "RoughnessMap": "rbxassetid://138640936198919",
+        "center": [
+          3.25,
+          1.96,
+          5.8
+        ],
+        "operations": {
+          "Asset": "0448bf46-71cf-4007-b8a6-28c5d8b21232"
+        }
+      },
+      "Salt_Sword_Platform__Lower": {
+        "ColorMap": "rbxassetid://134112903391808",
+        "MeshId": "rbxassetid://78701493280758",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://117664153733929",
+        "RoughnessMap": "rbxassetid://74815392604496",
+        "center": [
+          -1.54,
+          2.94,
+          1.14
+        ],
+        "operations": {
+          "Asset": "0448bf46-71cf-4007-b8a6-28c5d8b21232"
+        }
+      },
+      "Salt_Sword_Platform__Steps": {
+        "ColorMap": "rbxassetid://134112903391808",
+        "MeshId": "rbxassetid://81214812957340",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://117664153733929",
+        "RoughnessMap": "rbxassetid://74815392604496",
+        "center": [
+          -0.82,
+          3.75,
+          -1.33
+        ],
+        "operations": {
+          "Asset": "0448bf46-71cf-4007-b8a6-28c5d8b21232"
+        }
+      },
+      "Salt_Sword_Platform__Upper": {
+        "ColorMap": "rbxassetid://134112903391808",
+        "MeshId": "rbxassetid://100314683036351",
+        "MetalnessMap": "rbxassetid://107683108100754",
+        "NormalMap": "rbxassetid://117664153733929",
+        "RoughnessMap": "rbxassetid://74815392604496",
+        "center": [
+          -1.53,
+          6.45,
+          1.13
+        ],
+        "operations": {
+          "Asset": "0448bf46-71cf-4007-b8a6-28c5d8b21232"
         }
       }
     },

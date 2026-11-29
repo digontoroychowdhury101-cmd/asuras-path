@@ -314,6 +314,9 @@
           "BiomeDressing": {
             "$path": "src/shared/BiomeDressing.luau"
           },
+          "TownsfolkData": {
+            "$path": "src/shared/TownsfolkData.luau"
+          },
           "WorldMap": {
             "$path": "src/shared/WorldMap.luau"
           },
@@ -586,6 +589,9 @@
           },
           "BiomeDressingService": {
             "$path": "src/server/Services/BiomeDressingService.luau"
+          },
+          "TownsfolkService": {
+            "$path": "src/server/Services/TownsfolkService.luau"
           },
           "PerfBudget": {
             "$path": "src/server/Services/PerfBudget.luau"

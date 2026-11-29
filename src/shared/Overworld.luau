@@ -622,7 +622,9 @@ Overworld.TerrainDef = {
 			{ X = -4178, Z = -2298, R = 760 }, { X = -3430, Z = -2350, R = 260 } }, -- + the Bellwood temple basin and its face
 		CalmFade = 300, LaneHalf = 150, LaneFade = 300 }, -- also calm past the world edge, by the divide crest and the gorge
 	Pad = { AltarRadius = 22, RingRadius = 34, AltarBlend = 36, CacheRadius = 9, CacheBlend = 20, GateRadius = 18, GateBlend = 56, GateStep = 16, ArenaMargin = 6, ArenaBlend = 56, SkipCaches = { WaterfallAlcove = true, PagodaRafters = true },
-		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 60 } },
+		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 60 },
+		-- the Colossal Sword's shrine platform (win-122): one level pad beside the salt-pan-to-canyon road, D studs along it, Off to its side
+		Sword = { A = "B4_SaltPan", B = "B5_Canyon", D = 380, Off = 82, R = 50, Blend = 55 } },
 	Road = { Half = 8, Blend = 26, MaxBlend = 140, MaxGrade = 0.46 },
 	-- Channels: Points are { X, Z, depth below the surrounding ground }. Wet channels fill with Water
 	-- where their bed falls below Frame.WaterY; the dry one is Amberfall's seasonal stream.
@@ -915,6 +917,25 @@ local function data(): any
 			end
 			for k, s in stops do
 				table.insert(pads, { X = s[1], Z = s[2], Y = sum / n, R = town.R, Blend = town.Blend, Id = "Town_QasrMelh_" .. k })
+			end
+		end
+	end
+	-- The Colossal Sword platform: a pad at the road's grade, set off to the side (positive Off is to the road's right going A to B, as BiomeDressing edge()).
+	local sword = def.Pad.Sword
+	for _, r in roads do
+		if r.A == sword.A and r.B == sword.B then
+			local run = 0
+			for k = 2, #r.Points do
+				local p, q = r.Points[k - 1], r.Points[k]
+				local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+				if run + seg >= sword.D then
+					local t = (sword.D - run) / seg
+					local dx, dz = (q[1] - p[1]) / seg, (q[2] - p[2]) / seg
+					table.insert(pads, { X = p[1] + (q[1] - p[1]) * t - dz * sword.Off, Z = p[2] + (q[2] - p[2]) * t + dx * sword.Off,
+						Y = p[3] + (q[3] - p[3]) * t, R = sword.R, Blend = sword.Blend, Id = "ColossalSword" })
+					break
+				end
+				run += seg
 			end
 		end
 	end

@@ -76,6 +76,7 @@ python3 tools/test_campaign_build.py
 python3 tools/test_retired_unreachable.py
 python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_biome_dressing.luau
+"$LUAU" tools/test_townsfolk.luau
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_bellwood_fit.luau # colossal temple world fit, same reason

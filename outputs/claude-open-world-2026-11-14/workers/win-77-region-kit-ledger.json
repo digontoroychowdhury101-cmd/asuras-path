@@ -1419,6 +1419,16 @@
   "operationId": "b1575719-d7d9-441d-b00f-059deb17cfc4",
   "sha256": "648b2dd910b9e4a31f3aaa9964d253dc3442d8fc3741e54dbedd22fce17ac610"
  },
+ "saltreach/Salt_Colossal_Sword": {
+  "assetId": "91274987957436",
+  "bytes": 2142992,
+  "displayName": "saltreach_Salt_Colossal_Sword",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-122\\sword_up\\Salt_Colossal_Sword.glb",
+  "moderation": "Approved",
+  "operationId": "039970d3-013d-4ea5-a0e6-fd3cb9dc0f29",
+  "sha256": "f055673c60411ce22492e8e86a8c0a45301d11292ba753cebea5cd0da39b7b15"
+ },
  "saltreach/Salt_Crust_Slab_A": {
   "assetId": "122003522209473",
   "bytes": 1306280,
@@ -1479,6 +1489,26 @@
   "operationId": "9595d398-e736-4c5e-9ff7-958aa8c0c717",
   "sha256": "04a37d5f2f490652238081ce000b510c575d555ae99f86130ea84f239d7d6d1f"
  },
+ "saltreach/Salt_Pillar_Shrine_A": {
+  "assetId": "112992254449283",
+  "bytes": 2712660,
+  "displayName": "saltreach_Salt_Pillar_Shrine_A",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-122\\sword_up\\Salt_Pillar_Shrine_A.glb",
+  "moderation": "Approved",
+  "operationId": "527174f2-e03a-4030-bbab-5c9496faabc4",
+  "sha256": "09b0372da6ffd98b9f93b7de946b15bb8b83cb90e3e64936ecaed879b83c7e87"
+ },
+ "saltreach/Salt_Pillar_Shrine_B": {
+  "assetId": "87364736087023",
+  "bytes": 2700072,
+  "displayName": "saltreach_Salt_Pillar_Shrine_B",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-122\\sword_up\\Salt_Pillar_Shrine_B.glb",
+  "moderation": "Approved",
+  "operationId": "29cd6b93-80b9-42b2-ac32-f07d910f6b4e",
+  "sha256": "c9268d5c8ff57e4af3065ea7cb0e4ff812d59f921f8de49e71c7d5603e79477b"
+ },
  "saltreach/Salt_Pine_A": {
   "assetId": "133117751971494",
   "bytes": 3160592,
@@ -1508,6 +1538,16 @@
   "moderation": "Approved",
   "operationId": "50dcbaa2-484e-46de-a9fe-dc4b6a8b0e81",
   "sha256": "f48c4461d8da7afd9707a5fc458c359ec16a2bac83ffaaf7afa0ff0ac234d150"
+ },
+ "saltreach/Salt_Sword_Platform": {
+  "assetId": "98602056314498",
+  "bytes": 3820384,
+  "displayName": "saltreach_Salt_Sword_Platform",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-122\\plat_up\\Salt_Sword_Platform.glb",
+  "moderation": "Approved",
+  "operationId": "0448bf46-71cf-4007-b8a6-28c5d8b21232",
+  "sha256": "5c4c80b92fd54ffd72735cded95bc24ba581e3c1c2f57809d8ae6bf711a4cf48"
  },
  "saltreach/Saltreach_Gate_Statue": {
   "assetId": "93129565557560",

@@ -233,6 +233,11 @@ local SALTREACH_KIT: { any } = {
 	{ "Bazaar_Lantern_Line", "v", "Wall", 23.4, 12.6, 1.05, "Brass:720 Cloth:480 Glow:400 Rope:198 Timber:184" },
 	{ "Bazaar_Tent", "b", "Hall", 19.45, 7.9, 13.31, "Brass:364 Clay:656 Cloth:2116 Rope:48 Rugs:744 Timber:260" },
 	{ "Bazaar_Goods_Pile", "b", "Slab", 9.08, 2.78, 6.45, "Clay:1056 Goods:240 Rugs:128 Sacks:1380 Timber:672" },
+	-- The Colossal Sword (win-122, tools/blender/overworld/saltreach_sword.py): the blade, its heaved shrine platform and the corner shrines.
+	{ "Salt_Colossal_Sword", "h", "Tower", 28.23, 68.57, 16.83, "Blade:8000 Crust:2240 Hilt:1880 Wraps:5258" },
+	{ "Salt_Sword_Platform", "b", "Slab", 72.73, 8.16, 77.28, "Drift:1280 Lower:6160 Steps:5104 Upper:4928" },
+	{ "Salt_Pillar_Shrine_A", "b", "Hall", 10.72, 18.26, 13.4, "Crust:480 Stone:1928" },
+	{ "Salt_Pillar_Shrine_B", "b", "Hall", 12.64, 13.66, 15.51, "Crust:480 Stone:1764" },
 }
 
 local FROSTMERE_KIT: { any } = {
@@ -322,6 +327,8 @@ local LOOKS_SALT: { [string]: { any } } = {
 	Plaster = { "Concrete", { 226, 218, 200 } }, Tile = { "Marble", { 64, 150, 160 } }, Clay = { "Concrete", { 178, 108, 68 } }, Cloth = { "Fabric", { 172, 64, 44 } },
 	Brass = { "Metal", { 176, 140, 70 } }, Goods = { "Wood", { 170, 110, 50 } }, Sacks = { "Fabric", { 182, 162, 122 } }, Rugs = { "Fabric", { 140, 44, 40 } },
 	Trunk = { "Wood", { 122, 98, 72 } }, Fronds = { "Grass", { 110, 128, 62 } }, Dates = { "Wood", { 140, 72, 32 } }, Water = { "Glass", { 60, 110, 120 } },
+	Blade = { "Metal", IRON }, Hilt = { "Metal", IRON }, Wraps = { "Fabric", ROPE }, Drift = { "Salt", SLT }, Lower = { "Limestone", SND }, Upper = { "Limestone", SND },
+	Steps = { "Limestone", SND },
 }
 local LOOKS_FROST: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Boughs = { "Grass", PINE }, Snow = { "Snow", SNW }, Twigs = { "Wood", TWIG }, Stems = { "Wood", TWIG }, Ice = { "Glacier", ICE }, Blades = { "Grass", PGR }, Ends = { "Wood", { 170, 140, 100 } },
@@ -782,6 +789,32 @@ local function basinHeroes(): { any }
 				table.insert(H, edge(string.format("Bazaar_GateWall_%d%s%d", gi, if side > 0 then "N" else "S", k), "Bazaar_Town_Wall", TW, u(d), side * off, { Ground = true, AvoidRoad = 12 }))
 			end
 		end
+	end
+	-- The Colossal Sword (win-122; LANDMARK-BUILD-SPEC section 3): a greatsword driven at a slant into a ruined shrine platform, shrines on
+	-- its corners. The platform stands on Overworld Pad.Sword, beside the salt-pan-to-canyon road; its front faces the road and the blade
+	-- leans away from it. Pieces place by their bounding-box foot centre (registry readback), so each X/Z below carries that piece's own
+	-- foot offset from its modelled origin, and Sink (the frame stands at ground - Sink; negative lifts) its height: the platform's origin is
+	-- the ground, the sword's is where the blade enters the upper tier (4.5 up), a shrine's is its plinth base on the lower tier (2.5 up).
+	-- Offsets are the exported bounds (family_sword.json); the pad keeps the ground under all of them level.
+	do
+		local S = Overworld.TerrainDef.Pad.Sword
+		local px, pz, tx, tz = pointAt(pathOf(S.A .. ">" .. S.B), S.D)
+		local ox, oz = px - tz * S.Off, pz + tx * S.Off
+		local yaw = math.deg(math.atan2(tz, -tx)) -- local +Z (the front steps) toward the road
+		local r = math.rad(yaw)
+		local function place(id: string, piece: string, lx: number, ly: number, lz: number, foot: { number }): any
+			local fx, fz = lx + foot[1], lz + foot[3]
+			local wx, wz = ox + fx * math.cos(r) + fz * math.sin(r), oz - fx * math.sin(r) + fz * math.cos(r)
+			return at(id, piece, wx, wz, yaw, { Sink = -(ly + foot[2]), Landmark = id == "ColossalSword" })
+		end
+		extend(H, {
+			place("ColossalSword_Platform", "Salt_Sword_Platform", 0, 0, 0, { -1.515, -2.36, 1.14 }),
+			place("ColossalSword", "Salt_Colossal_Sword", 0, 4.5, 0, { 2.91, -8.1, -5.345 }),
+			place("ColossalSword_Shrine_FL", "Salt_Pillar_Shrine_A", -25.2, 2.5, 25.2, { -0.03, -0.66, 0.12 }),
+			place("ColossalSword_Shrine_FR", "Salt_Pillar_Shrine_B", 25.2, 2.5, 25.2, { 0.24, -0.66, -0.935 }),
+			place("ColossalSword_Shrine_BL", "Salt_Pillar_Shrine_A", -25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
+			place("ColossalSword_Shrine_BR", "Salt_Pillar_Shrine_A", 25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
+		})
 	end
 	return H
 end
@@ -1371,7 +1404,7 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			local rad = math.rad(yaw)
 			local gx, gz = x + fx * math.cos(rad) + fz * math.sin(rad), z - fx * math.sin(rad) + fz * math.cos(rad)
 			local h = { Id = spec.Id, Piece = name, Class = "Hero", Kind = if spec.Interior then "Interior" else "Hero", X = x, Z = z, GX = gx, GZ = gz,
-				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = piece.Sink, Landmark = spec.Landmark == true,
+				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = spec.Sink or piece.Sink, Landmark = spec.Landmark == true,
 				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
 			table.insert(heroes, h)
 			table.insert(placements, h)

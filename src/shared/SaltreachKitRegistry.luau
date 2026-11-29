@@ -180,6 +180,12 @@ return {
 	["Pier_Section"] = {
 		["Pier_Section__Timber"] = { MeshId = "rbxassetid://138017058090551", Asset = "rbxassetid://95630733491587", ColorMap = "rbxassetid://99163484320477", NormalMap = "rbxassetid://89274159290967", RoughnessMap = "rbxassetid://109480439640853", MetalnessMap = "rbxassetid://88355072291884", center = { 0.0, 6.3, 0.0 } },
 	},
+	["Salt_Colossal_Sword"] = {
+		["Salt_Colossal_Sword__Blade"] = { MeshId = "rbxassetid://90939303468885", Asset = "rbxassetid://91274987957436", ColorMap = "rbxassetid://133493180610901", NormalMap = "rbxassetid://133932492340234", RoughnessMap = "rbxassetid://117325849339224", MetalnessMap = "rbxassetid://104784703823571", center = { 1.3, 25.74, -1.84 } },
+		["Salt_Colossal_Sword__Crust"] = { MeshId = "rbxassetid://98621790555870", Asset = "rbxassetid://91274987957436", ColorMap = "rbxassetid://80654012444141", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://107683108100754", center = { -1.15, 30.32, -1.71 } },
+		["Salt_Colossal_Sword__Hilt"] = { MeshId = "rbxassetid://102781302141189", Asset = "rbxassetid://91274987957436", ColorMap = "rbxassetid://133493180610901", NormalMap = "rbxassetid://133932492340234", RoughnessMap = "rbxassetid://117325849339224", MetalnessMap = "rbxassetid://104784703823571", center = { 0.0, 56.58, 4.64 } },
+		["Salt_Colossal_Sword__Wraps"] = { MeshId = "rbxassetid://118992822351622", Asset = "rbxassetid://91274987957436", ColorMap = "rbxassetid://99588933986002", NormalMap = "rbxassetid://112935313844199", RoughnessMap = "rbxassetid://116014357893147", MetalnessMap = "rbxassetid://80697124337648", center = { -1.65, 53.49, 2.33 } },
+	},
 	["Salt_Crust_Slab_A"] = {
 		["Salt_Crust_Slab_A__Crust"] = { MeshId = "rbxassetid://75425451704866", Asset = "rbxassetid://122003522209473", ColorMap = "rbxassetid://112129735824928", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://88355072291884", center = { 0.0, 1.22, 0.0 } },
 	},
@@ -202,6 +208,14 @@ return {
 		["Salt_Pan_Frame__Crust"] = { MeshId = "rbxassetid://133167360771046", Asset = "rbxassetid://125103886947918", ColorMap = "rbxassetid://112129735824928", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://88355072291884", center = { 0.0, 1.8, 0.0 } },
 		["Salt_Pan_Frame__Timber"] = { MeshId = "rbxassetid://125862817206774", Asset = "rbxassetid://125103886947918", ColorMap = "rbxassetid://99163484320477", NormalMap = "rbxassetid://89274159290967", RoughnessMap = "rbxassetid://109480439640853", MetalnessMap = "rbxassetid://88355072291884", center = { 0.0, 4.49, 0.0 } },
 	},
+	["Salt_Pillar_Shrine_A"] = {
+		["Salt_Pillar_Shrine_A__Crust"] = { MeshId = "rbxassetid://134324721707036", Asset = "rbxassetid://112992254449283", ColorMap = "rbxassetid://80654012444141", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://107683108100754", center = { 0.95, 1.37, 0.21 } },
+		["Salt_Pillar_Shrine_A__Stone"] = { MeshId = "rbxassetid://93019076553635", Asset = "rbxassetid://112992254449283", ColorMap = "rbxassetid://134112903391808", NormalMap = "rbxassetid://117664153733929", RoughnessMap = "rbxassetid://74815392604496", MetalnessMap = "rbxassetid://107683108100754", center = { 0.0, 9.13, -0.6 } },
+	},
+	["Salt_Pillar_Shrine_B"] = {
+		["Salt_Pillar_Shrine_B__Crust"] = { MeshId = "rbxassetid://139534217613436", Asset = "rbxassetid://87364736087023", ColorMap = "rbxassetid://80654012444141", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://107683108100754", center = { 1.93, 1.34, -0.86 } },
+		["Salt_Pillar_Shrine_B__Stone"] = { MeshId = "rbxassetid://88125482125112", Asset = "rbxassetid://87364736087023", ColorMap = "rbxassetid://134112903391808", NormalMap = "rbxassetid://117664153733929", RoughnessMap = "rbxassetid://74815392604496", MetalnessMap = "rbxassetid://107683108100754", center = { -0.34, 6.83, 0.0 } },
+	},
 	["Salt_Pine_A"] = {
 		["Salt_Pine_A__Bark"] = { MeshId = "rbxassetid://87647576593401", Asset = "rbxassetid://133117751971494", ColorMap = "rbxassetid://104745923691993", NormalMap = "rbxassetid://128774684764895", RoughnessMap = "rbxassetid://97345786330976", MetalnessMap = "rbxassetid://88355072291884", center = { -3.09, 25.69, -3.48 } },
 		["Salt_Pine_A__Needles_Detail"] = { MeshId = "rbxassetid://123298130020970", Asset = "rbxassetid://133117751971494", ColorMap = "rbxassetid://76654633357288", NormalMap = "rbxassetid://125467996254972", RoughnessMap = "rbxassetid://118891884189470", MetalnessMap = "rbxassetid://88355072291884", center = { 3.65, 32.81, 1.71 } },
@@ -214,6 +228,12 @@ return {
 	},
 	["Salt_Pine_Dead"] = {
 		["Salt_Pine_Dead__Bark"] = { MeshId = "rbxassetid://88947911245896", Asset = "rbxassetid://86910255003706", ColorMap = "rbxassetid://104745923691993", NormalMap = "rbxassetid://128774684764895", RoughnessMap = "rbxassetid://97345786330976", MetalnessMap = "rbxassetid://88355072291884", center = { 0.0, 21.09, 0.0 } },
+	},
+	["Salt_Sword_Platform"] = {
+		["Salt_Sword_Platform__Drift"] = { MeshId = "rbxassetid://100042043438897", Asset = "rbxassetid://98602056314498", ColorMap = "rbxassetid://80654012444141", NormalMap = "rbxassetid://82771042313423", RoughnessMap = "rbxassetid://138640936198919", MetalnessMap = "rbxassetid://107683108100754", center = { 3.25, 1.96, 5.8 } },
+		["Salt_Sword_Platform__Lower"] = { MeshId = "rbxassetid://78701493280758", Asset = "rbxassetid://98602056314498", ColorMap = "rbxassetid://134112903391808", NormalMap = "rbxassetid://117664153733929", RoughnessMap = "rbxassetid://74815392604496", MetalnessMap = "rbxassetid://107683108100754", center = { -1.54, 2.94, 1.14 } },
+		["Salt_Sword_Platform__Steps"] = { MeshId = "rbxassetid://81214812957340", Asset = "rbxassetid://98602056314498", ColorMap = "rbxassetid://134112903391808", NormalMap = "rbxassetid://117664153733929", RoughnessMap = "rbxassetid://74815392604496", MetalnessMap = "rbxassetid://107683108100754", center = { -0.82, 3.75, -1.33 } },
+		["Salt_Sword_Platform__Upper"] = { MeshId = "rbxassetid://100314683036351", Asset = "rbxassetid://98602056314498", ColorMap = "rbxassetid://134112903391808", NormalMap = "rbxassetid://117664153733929", RoughnessMap = "rbxassetid://74815392604496", MetalnessMap = "rbxassetid://107683108100754", center = { -1.53, 6.45, 1.13 } },
 	},
 	["Saltreach_Gate_Statue"] = {
 		["Saltreach_Gate_Statue__Anchor"] = { MeshId = "rbxassetid://86254720445755", Asset = "rbxassetid://93129565557560", ColorMap = "rbxassetid://120132861226766", NormalMap = "rbxassetid://133932492340234", RoughnessMap = "rbxassetid://117325849339224", MetalnessMap = "rbxassetid://104784703823571", center = { 0.0, 61.88, -10.92 } },
