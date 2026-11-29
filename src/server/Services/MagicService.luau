@@ -69,7 +69,9 @@ function Magic.Start()
   remote:FireClient(player,{action="Result",ok=ok,message=reason})
  end))
  table.insert(connections,Players.PlayerRemoving:Connect(function(player: Player)
+  local p=pending[player.UserId]
   pending[player.UserId]=nil;cooldowns[player.UserId]=nil;buckets[player.UserId]=nil;queued[player.UserId]=nil
+  if p then Characters.Cue("SpellInterrupted",player.UserId,{spell=p.Cast.Id}) end
  end))
 end
 function Magic.Destroy()

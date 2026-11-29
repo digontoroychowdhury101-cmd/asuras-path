@@ -161,5 +161,57 @@ check("caches preserved", s.inventory.caches.WaterfallAlcove)
 check("essence preserved in the inner and mirrored outer field", s.essence == 777 and loaded.qiEssence == 777)
 check("no sovereign progress from migration", next(s.world.story) == nil and s.world.bosses.TwinSentinels == nil and s.world.bosses.AzureWyrm == nil)
 
+-- An authoritative refusal and a cancelled no-op leave the cache and revision intact.
+local writes, backoffs = 0, 0
+local errorOnCancel = false
+local counted = { UpdateAsync = function(_self, key, fn)
+	writes += 1
+	local result = db:UpdateAsync(key, fn)
+	if errorOnCancel and result == nil then error("Request failed after cancellation") end
+	return result
+end }
+local guarded = Store.new(counted, Profiles, {
+	owner = "guarded", now = function() return 1000 end, wait = function() backoffs += 1 end, attempts = 4, leaseSeconds = 180,
+})
+local before = assert(guarded:Load(43))
+local revision = data.Player_43.revision
+errorOnCancel = true
+local accepted, refusal = guarded:Transaction(43, function(p)
+	p.qiEssence += 100
+	assert(false, "Deterministic refusal")
+end)
+check("refusal cancels the write without backoff", not accepted and refusal == "Deterministic refusal" and writes == 2 and backoffs == 0)
+check("refusal preserves cache and revision", guarded:Get(43).qiEssence == before.qiEssence and data.Player_43.revision == revision)
+errorOnCancel = false
+local unchanged = guarded:Transaction(43, function() return false end)
+check("idempotent success preserves the revision", unchanged and data.Player_43.revision == revision)
+
+-- Pause after the lease is committed, then again while its shutdown release is in flight.
+for id, loseReply in { [44] = false, [45] = true } do
+	local acquisition = true
+	local delayed = { UpdateAsync = function(_self, key, fn)
+		local result = db:UpdateAsync(key, fn)
+		coroutine.yield()
+		if acquisition then
+			acquisition = false
+			if loseReply then error("Lease acquisition response lost") end
+		end
+		return result
+	end }
+	local late = Store.new(delayed, Profiles, {
+		owner = "late", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180,
+	})
+	local key = "Player_" .. id
+	local join = coroutine.create(function() return late:Load(id) end)
+	assert(coroutine.resume(join))
+	check("load tracked while lease acquisition yields", late.loading[id] and data[key].session.id == "late")
+	late.closed = true
+	assert(coroutine.resume(join))
+	check("late profile is inaccessible while its lease is released", late.loading[id] and late:Get(id) == nil)
+	local resumed, profile, loadError = coroutine.resume(join)
+	check("shutdown rejects late load and unlocks profile", resumed and profile == nil and loadError == "Server is closing"
+		and late.loading[id] == nil and late.profiles[id] == nil and data[key].session == nil)
+end
+
 print(string.format("persistence migration (%s): %d passed, %d failed", if ACTIVE then "Overworld.Active" else "legacy world", passed, failed))
 if failed > 0 then error("persistence migration failed") end

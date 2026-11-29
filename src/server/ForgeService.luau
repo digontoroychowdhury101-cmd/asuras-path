@@ -35,6 +35,9 @@ function Forge.Upgrade(id: number,weapon: string,tier: number): (boolean,string?
 end
 function Forge.Infuse(id: number,weapon: string,affinity: string): (boolean,string?)
  if not Forge.smith(id) then return false,"Visit Master Smith Gao" end
+ local profile=Persistence.Get(id);if not profile then return false,"Your record is unavailable" end
+ local valid,refused=pcall(Rules.infuse,profile,weapon,affinity)
+ if not valid then return false,reason((string.gsub(tostring(refused),"^.-:%d+: ",""))) end
  local ok,err=Persistence.Transaction(id,function(p: any)
   assert(Forge.smith(id),"Visit Master Smith Gao");Rules.infuse(p,weapon,affinity)
  end)
@@ -45,6 +48,9 @@ end
 -- A weapon already held off-hand trades places, as a swap would.
 function Forge.Equip(id: number,weapon: string): (boolean,string?)
  if not Forge.smith(id) then return false,"Visit Master Smith Gao" end
+ local profile=Persistence.Get(id);if not profile then return false,"Your record is unavailable" end
+ if not profile.inventory.Weapons[weapon] then return false,"Weapon is locked" end
+ if profile.equippedLoadout.MainWeapon==weapon then return false,"Already in hand" end
  local ok,err=Persistence.Transaction(id,function(p: any)
   assert(Forge.smith(id),"Visit Master Smith Gao");assert(p.inventory.Weapons[weapon],"Weapon is locked")
   local l=p.equippedLoadout;assert(l.MainWeapon~=weapon,"Already in hand")
@@ -79,6 +85,8 @@ function Forge.Trade(id: number,item: string): (boolean,string?)
  local trade=Catalog.Trades[item];if not trade then return false,"Unknown trade" end
  local h=Catalog.NPCs.Hermit;local position=Vector3.new(h.X,h.Y,h.Z)
  if not near(id,position) then return false,"Visit the Wandering Hermit" end
+ local profile=Persistence.Get(id);if not profile then return false,"Your record is unavailable" end
+ if profile.qiEssence<trade.Price then return false,"Not enough Essence" end
  return Persistence.Transaction(id,function(p: any)
   assert(near(id,position),"Visit the Wandering Hermit");assert(p.qiEssence>=trade.Price,"Not enough Essence")
   p.qiEssence-=trade.Price;p.inventory.Materials[item]=(p.inventory.Materials[item] or 0)+1

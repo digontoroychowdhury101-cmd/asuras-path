@@ -50,6 +50,13 @@ function Show.startup(cast: any)
 	local tension = Kit.trove()
 	cast.Bag.Tension = tension
 	Kit.add(cast.Trove, function() Kit.clean(tension) end)
+	-- Fallback teardown if no release or interrupt arrives.
+	cast.Bag.StartupTimeout = Kit.add(cast.Trove, task.delay(w + 4, function()
+		if not cast.Trove.Dead and not cast.Bag.Released then
+			if cast.Own then Cinema.release(cast.Cinema, 0.3) end
+			Kit.clean(cast.Trove)
+		end
+	end))
 	local r = root(cast)
 	Sfx.score(cast, "Sun", "Startup")
 	sparkles(cast, tension, 6)
@@ -86,6 +93,11 @@ end
 
 -- The blast as the reference draws it, then the eyes, then the fists.
 function Show.release(cast: any, at: Vector3)
+	cast.Bag.Released = true
+	if cast.Bag.StartupTimeout then
+		Kit.dispose(cast.Bag.StartupTimeout)
+		cast.Bag.StartupTimeout = nil
+	end
 	if cast.Bag.Tension then Kit.clean(cast.Bag.Tension) end
 	local folder = Kit.folder(cast.Trove, "BlazingSunAwakening")
 	cast.Bag.Folder = folder

@@ -100,7 +100,11 @@ local function run(s: Session, dt: number, rate: any, eye: Vector3)
 	local mark = s.Actor:GetAttribute("AsuraHitMark")
 	if mark ~= s.HitMark then
 		local from = s.Actor:GetAttribute("AsuraHitFrom")
-		if s.HitMark ~= nil and typeof(from) == "Vector3" then Sim.impulse(s.State, -from.X, 0.15, -from.Z, 11, step) end
+		if s.HitMark ~= nil and typeof(from) == "Vector3"
+			and from.X == from.X and from.Z == from.Z
+			and math.abs(from.X) < math.huge and math.abs(from.Z) < math.huge then
+			Sim.impulse(s.State, -from.X, 0.15, -from.Z, 11, step)
+		end
 		s.HitMark = mark
 	end
 	-- (2026-11-06) defeated (EnemyDissolve's AsuraDissolve): what his power held up falls to the floor under him

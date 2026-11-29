@@ -300,11 +300,14 @@ do
 	end
 	check("one starting altar after apply", starting == 1)
 	check("portal destination still exists", w.Altars[w.Sanctuary.PortalDestination] ~= nil and w.Altars.Altar_MonasteryGate.Region == "Forest")
-	local shen, gate = w.Bosses.GrandmasterShen, w.FogGates.Gate_AshColosseum
-	check("shen arena in domain", w.Regions[shen.Region].Bounds == O.Regions.AshColosseum.Bounds and O.contains(w.Regions.AshColosseum.Bounds, shen.Arena.Center.X, shen.Arena.Center.Y, shen.Arena.Center.Z)
-		and O.contains(shen.Arena, shen.Spawn.X, shen.Spawn.Y, shen.Spawn.Z))
-	check("gate valid after apply", gate.Boss == "GrandmasterShen" and O.contains(shen.Arena, gate.Trigger.Center.X, gate.Trigger.Center.Y, gate.Trigger.Center.Z)
-		and O.contains(shen.Arena, gate.Inside.X, gate.Inside.Y, gate.Inside.Z) and not O.contains(shen.Arena, gate.Outside.X, gate.Outside.Y, gate.Outside.Z))
+	local lake = O.shenLake()
+	local shen, gate = w.Bosses.GrandmasterShen, w.FogGates.Gate_BellwoodLake
+	check("Shen arena in Bellwood Forest", shen and shen.Region == "Forest" and shen.Arena == lake.Arena and shen.Spawn == lake.BossSpawn
+		and inside(w.Regions.Forest.Bounds, shen.Arena.Center) and inside(shen.Arena, shen.Spawn))
+	check("Bellwood Lake gate valid after apply", shen and gate and shen.FogGate == "Gate_BellwoodLake"
+		and gate.Boss == "GrandmasterShen" and gate.Summons and inside(shen.Arena, gate.Trigger.Center)
+		and inside(shen.Arena, gate.Inside) and not inside(shen.Arena, gate.Outside))
+	check("summit gate retired from live encounters", w.FogGates.Gate_AshColosseum == nil)
 	check("old regions retired by apply", w.Regions.DesecratedMonastery == nil and w.Regions.BambooPass == nil and w.Regions.SanctuaryDepths == nil
 		and w.Regions.CelestialPagoda == nil and w.Regions.SkyCitadel == nil and table.find(w.RegionOrder, "BambooPass") == nil)
 	for id, boss in w.Bosses do

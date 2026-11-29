@@ -892,17 +892,7 @@ function Rules.step(f: Fighter, now: number, dt: number, events: { Event }?)
   local dealt=Rules.applyDamage(f,f.BurnRate*math.min(dt,math.max(0,f.BurnUntil-(now-dt))),"Chip",now)
   if f.ActiveHP<=0 then clearMove(f);enter(f,"KO",now);emit(f,events,"KO",f.BurnSource,f.Id,dealt) end
  end
-	for _ = 1, 4 do
-		if now < f.StateEnd then
-			break
-		end
-		local before = f.State
-		expire(f, now, events)
-		if f.State == before and f.StateEnd == NEVER then
-			break
-		end
-	end
-	-- Elixir resolves at the end of the drink unless the drink was interrupted.
+	-- Elixir resolves at the end of the drink unless interrupted; run before expiry so a tick at >= StateEnd does not clear it.
 	if f.PendingHeal > 0 and now >= f.PendingHealAt then
 		if f.State == "Recovery" and f.Move == nil then
 			Rules.heal(f, f.PendingHeal)
@@ -912,6 +902,16 @@ function Rules.step(f: Fighter, now: number, dt: number, events: { Event }?)
 	elseif f.PendingHeal > 0 and (f.State ~= "Recovery" or f.Move ~= nil) then
 		f.PendingHeal = 0
 		f.PendingHealAt = NEVER
+	end
+	for _ = 1, 4 do
+		if now < f.StateEnd then
+			break
+		end
+		local before = f.State
+		expire(f, now, events)
+		if f.State == before and f.StateEnd == NEVER then
+			break
+		end
 	end
 	-- An action that spent the last stamina leaves the fighter winded once it resolves.
 	if f.State == "Idle" and f.Stamina <= Settings.Stamina.BreakThreshold then

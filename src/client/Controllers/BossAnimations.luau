@@ -15,7 +15,7 @@ local Animations = {}
 type Playing = { Signature: string, Key: string, Source: string, Track: AnimationTrack?, Move: string?, Contacts: { number }?,
 	First: number?, Target: number?, Speed: number?, HoldUntil: number?, Rate: number?, Debt: number?, WrittenAt: number? }
 local playing: { [Model]: Playing } = {}
-local reacted: { [Model]: string } = {}
+local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- The gait layer: one Movement-priority track per actor, chosen from his planted root velocity and fighter state. It runs under the idle's joints and
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
@@ -300,6 +300,11 @@ function Animations.prune()
 			gaits[model] = nil
 		end
 	end
+	for model in reacted do
+		if not model.Parent then
+			reacted[model] = nil
+		end
+	end
 end
 function Animations.clear()
 	for model in playing do
@@ -310,5 +315,6 @@ function Animations.clear()
 		stopGait(gait)
 		gaits[model] = nil
 	end
+	table.clear(reacted)
 end
 return Animations

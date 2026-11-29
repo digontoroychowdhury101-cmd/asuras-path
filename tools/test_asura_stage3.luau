@@ -244,6 +244,33 @@ local hpAfterHit = drinker.ActiveHP
 advance(drinker, t, t + 1.5)
 assert(drinker.ActiveHP <= hpAfterHit + 1e-6, "interrupted drink does not heal")
 
+-- Elixir float-accumulation regression: drinking at t0 = 0 and t0 = 10 stepped at 1/60 heals exactly once.
+for _, t0 in { 0, 10 } do
+	local f = Combat.new(60 + t0, "Jian", t0)
+	f.ActiveHP = 40
+	assert(Combat.tryHeal(f, t0))
+	local nowStep = t0
+	local heals = 0
+	for _ = 1, 70 do
+		local beforeHP = f.ActiveHP
+		nowStep += 1 / 60
+		Combat.step(f, nowStep, 1 / 60, events)
+		if f.ActiveHP > beforeHP + 1e-6 then
+			heals += 1
+		end
+	end
+	assert(heals == 1, "elixir at t0=" .. t0 .. " healed " .. heals .. " times")
+	assert(near(f.ActiveHP, 40 + 100 * Settings.Elixir.HealFraction, 1e-6) and f.State == "Idle" and f.PendingHeal == 0)
+end
+do
+	-- Single step spanning PendingHealAt..StateEnd (drift resync) still resolves the heal once.
+	local f = Combat.new(62, "Jian", 0)
+	f.ActiveHP = 40
+	assert(Combat.tryHeal(f, 0))
+	Combat.step(f, Settings.Elixir.DrinkDuration + 0.05, Settings.Elixir.DrinkDuration + 0.05, events)
+	assert(near(f.ActiveHP, 40 + 100 * Settings.Elixir.HealFraction, 1e-6) and f.State == "Idle" and f.PendingHeal == 0)
+end
+
 -- Cinematic lock is invulnerable; area strikes respect i-frames and guards.
 local chimera = Combat.new(-2, "Guandao", T)
 Combat.cinematic(chimera, T, 2.4)

@@ -1268,7 +1268,14 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 		local struck, by = Characters.GetEntity(victim.Id), Characters.GetEntity(event.Source)
 		if struck and by then
 			local from = by.Root.Position - struck.Root.Position
-			struck.Model:SetAttribute("AsuraHitFrom", Vector3.new(from.X, 0, from.Z).Unit)
+			local flat = Vector3.new(from.X, 0, from.Z)
+			if flat.Magnitude > 1e-3 then
+				struck.Model:SetAttribute("AsuraHitFrom", flat.Unit)
+			else
+				local look = struck.Root.CFrame.LookVector
+				local fallback = Vector3.new(look.X, 0, look.Z)
+				struck.Model:SetAttribute("AsuraHitFrom", if fallback.Magnitude > 1e-3 then fallback.Unit else Vector3.zAxis)
+			end
 			struck.Model:SetAttribute("AsuraHitMark", ((struck.Model:GetAttribute("AsuraHitMark") or 0) :: number + 1) % 1000)
 		end
 	end

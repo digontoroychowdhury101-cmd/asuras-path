@@ -1109,6 +1109,156 @@
   "operationId": "6adaf759-2bce-48bc-bc7d-294914db519f",
   "sha256": "f0b3dd2ea31300728159094c6e5e5c27af0f9bb3b4d6b11f4139d07cab2f998f"
  },
+ "saltreach/Bazaar_Arcade": {
+  "assetId": "81421428921034",
+  "bytes": 11637444,
+  "displayName": "saltreach_Bazaar_Arcade",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Arcade.glb",
+  "moderation": "Approved",
+  "operationId": "790278c0-4657-4bf4-acd5-39f0c071c873",
+  "sha256": "77588e169c364a3549e39802d168cea003ddf7f494ad6b7c98c13d71092ea7e9"
+ },
+ "saltreach/Bazaar_Gate": {
+  "assetId": "109546414368389",
+  "bytes": 11908236,
+  "displayName": "saltreach_Bazaar_Gate",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Gate.glb",
+  "moderation": "Approved",
+  "operationId": "4d1dd883-7182-4e54-86fa-051010717544",
+  "sha256": "4d186e8f3ad548a6d61fe75d0536cd961a1a20df5f350a9d2b2e3cf8c030f705"
+ },
+ "saltreach/Bazaar_Goods_Pile": {
+  "assetId": "131586020760362",
+  "bytes": 8516216,
+  "displayName": "saltreach_Bazaar_Goods_Pile",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Goods_Pile.glb",
+  "moderation": "Approved",
+  "operationId": "b6bf1d69-9a37-4e41-af0b-5bd955552647",
+  "sha256": "b3bc508bcadf360309e950ae59ed448f3c581df3149ed884dc35e4b0cec6a2f4"
+ },
+ "saltreach/Bazaar_House_A": {
+  "assetId": "82221697974047",
+  "bytes": 12207740,
+  "displayName": "saltreach_Bazaar_House_A",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_House_A.glb",
+  "moderation": "Approved",
+  "operationId": "8b2814c9-fb7f-47e8-b7ca-ca8949f7daa2",
+  "sha256": "8151fa0edb1bddd7de3ec164380b679988aa5ef1336135fbe6ea22fcd26dc2fc"
+ },
+ "saltreach/Bazaar_House_B": {
+  "assetId": "112005663032564",
+  "bytes": 10298528,
+  "displayName": "saltreach_Bazaar_House_B",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_House_B.glb",
+  "moderation": "Approved",
+  "operationId": "f25b6421-7554-4a2f-ac77-1936f5afb6c1",
+  "sha256": "b37a6d59e8f3575acfc7da92b57afcd084f1bbe867309a76150d8c057f9b84cc"
+ },
+ "saltreach/Bazaar_Lantern_Line": {
+  "assetId": "105399736039625",
+  "bytes": 3339996,
+  "displayName": "saltreach_Bazaar_Lantern_Line",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Lantern_Line.glb",
+  "moderation": "Approved",
+  "operationId": "b7f977a8-3d59-4692-a118-793b361f6d95",
+  "sha256": "0131238b8862077bf76e2912f094ba08904cfbd338a507a6d7532332419cffad"
+ },
+ "saltreach/Bazaar_Palm_A": {
+  "assetId": "137899501266200",
+  "bytes": 3617388,
+  "displayName": "saltreach_Bazaar_Palm_A",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Palm_A.glb",
+  "moderation": "Approved",
+  "operationId": "2f00809b-78a1-4ff1-849a-5a75669cc665",
+  "sha256": "40690d752d0e4fd5a415107f051269b2620dfa6b4d12df65d20b5cac279df237"
+ },
+ "saltreach/Bazaar_Palm_B": {
+  "assetId": "86166219758853",
+  "bytes": 3452748,
+  "displayName": "saltreach_Bazaar_Palm_B",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Palm_B.glb",
+  "moderation": "Approved",
+  "operationId": "c6f2e52d-986b-4b31-b17e-b8b72e99d590",
+  "sha256": "bd66c382000f8d37e11a410238ef55561e48c51c5687d77b402f40d1cab2c8b8"
+ },
+ "saltreach/Bazaar_Stall_Pottery": {
+  "assetId": "111124379602372",
+  "bytes": 4661596,
+  "displayName": "saltreach_Bazaar_Stall_Pottery",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Stall_Pottery.glb",
+  "moderation": "Approved",
+  "operationId": "ccbc507d-e3ff-4466-914f-8b7bc1b930e7",
+  "sha256": "9789148d3bca0d2c769a9d0705f05d1e2918a92d9ce2afa76fd5993a33028282"
+ },
+ "saltreach/Bazaar_Stall_Rugs": {
+  "assetId": "87641851671965",
+  "bytes": 7636592,
+  "displayName": "saltreach_Bazaar_Stall_Rugs",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Stall_Rugs.glb",
+  "moderation": "Approved",
+  "operationId": "7a5fffc4-b322-49d1-80bc-73e1441a4c19",
+  "sha256": "c8ccdc4b8fd1706cb8183f3f1981281647c7fae89e125594b360501c1b8ad84d"
+ },
+ "saltreach/Bazaar_Stall_Spice": {
+  "assetId": "125504739965007",
+  "bytes": 6076568,
+  "displayName": "saltreach_Bazaar_Stall_Spice",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Stall_Spice.glb",
+  "moderation": "Approved",
+  "operationId": "754e4065-da5b-429b-9cd8-7d5ecca4261c",
+  "sha256": "f1335d995ea6748113571582898731f077d49285ea8199abe98349e350580037"
+ },
+ "saltreach/Bazaar_Tent": {
+  "assetId": "76900079259052",
+  "bytes": 9217376,
+  "displayName": "saltreach_Bazaar_Tent",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Tent.glb",
+  "moderation": "Approved",
+  "operationId": "c7a218a4-50ed-4642-a7df-1e721bc1fcfa",
+  "sha256": "262e72202045866331fad475630026383d31d088d81ec89a69fe4ecbd283a3ca"
+ },
+ "saltreach/Bazaar_Tower_House": {
+  "assetId": "79583111231041",
+  "bytes": 12692924,
+  "displayName": "saltreach_Bazaar_Tower_House",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Tower_House.glb",
+  "moderation": "Approved",
+  "operationId": "f78efb38-7101-41bf-bd8e-5b1145ba7577",
+  "sha256": "d57c7e4def5b39172dc0bd28762eb49b972f5d5f3351f12ce3e5c152c8fb36cf"
+ },
+ "saltreach/Bazaar_Town_Wall": {
+  "assetId": "91516973487261",
+  "bytes": 8496696,
+  "displayName": "saltreach_Bazaar_Town_Wall",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Town_Wall.glb",
+  "moderation": "Approved",
+  "operationId": "65e2551b-1c90-496f-9c8b-f5610a0e9e8d",
+  "sha256": "fc740563e641c6e5655f943e9a6a7e143b30d46b4e6944d962eb90f99825f374"
+ },
+ "saltreach/Bazaar_Well": {
+  "assetId": "79004729125599",
+  "bytes": 5928608,
+  "displayName": "saltreach_Bazaar_Well",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-120\\bazaar_up\\Bazaar_Well.glb",
+  "moderation": "Approved",
+  "operationId": "225b746e-29fe-479a-ac43-4e21090c08b2",
+  "sha256": "ba17734096688fc40a58b594a895aa207257cd057b86e9883cb0d0c8ecffdff6"
+ },
  "saltreach/Boardwalk_Steps": {
   "assetId": "89126169727215",
   "bytes": 1445168,

@@ -268,6 +268,8 @@ type Fields = {
 	DeathblowPrompt: TextLabel,
 	Toast: TextLabel,
 	ToastUntil: number,
+	Callout: TextLabel?,
+	CalloutRoot: Instance?,
 	Banner: TextLabel,
 	BannerSub: TextLabel,
 	BannerUntil: number,
@@ -656,6 +658,8 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		DeathblowPrompt = deathblowPrompt,
 		Toast = toast,
 		ToastUntil = 0,
+		Callout = nil,
+		CalloutRoot = nil,
 		Banner = banner,
 		BannerSub = bannerSub,
 		BannerUntil = 0,
@@ -683,6 +687,19 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 	}
 	local self = setmetatable(fields, Controller)
 	self:BuildAltar()
+	local playerGui = gui.Parent
+	if playerGui then
+		self.CalloutRoot = playerGui
+		local existingCallout = playerGui:FindFirstChild("CombatCallout", true)
+		if existingCallout and existingCallout:IsA("TextLabel") then
+			self.Callout = existingCallout
+		end
+		table.insert(self.Connections, playerGui.DescendantAdded:Connect(function(desc: Instance)
+			if desc.Name == "CombatCallout" and desc:IsA("TextLabel") then
+				self.Callout = desc
+			end
+		end))
+	end
 	-- Panels are authored at 1080p; scale them with the viewport so phones stay legible and
 	-- large displays don't shrink the HUD to a corner.
 	local vitalsBase = HudLayout.Regions.Vitals.Base
@@ -936,8 +953,24 @@ end
 -- banner's text instead of crossing it (HudLayout.toastShift; Studio: "The fog binds you" sat 19 px
 -- into "PERILOUS - DEFLECT"). The two labels live in different ScreenGuis, so compare screen pixels.
 function Controller.YieldToast(self: Interface)
-	local toast, root = self.Toast, self.Gui.Parent
-	local callout = root and root:FindFirstChild("CombatCallout", true)
+	local toast = self.Toast
+	if toast.TextTransparency >= 1 then
+		return
+	end
+	local root = self.Gui.Parent
+	local callout = self.Callout
+	if callout and (not callout.Parent or (root and not callout:IsDescendantOf(root))) then
+		callout = nil
+		self.Callout = nil
+	end
+	if not callout and root and root ~= self.CalloutRoot then
+		self.CalloutRoot = root
+		local found = root:FindFirstChild("CombatCallout", true)
+		if found and found:IsA("TextLabel") then
+			callout = found
+			self.Callout = found
+		end
+	end
 	local function top(object: GuiObject): number
 		local gui = object:FindFirstAncestorWhichIsA("ScreenGui")
 		return object.AbsolutePosition.Y + (if gui and not gui.IgnoreGuiInset then GuiService:GetGuiInset().Y else 0)
@@ -945,7 +978,7 @@ function Controller.YieldToast(self: Interface)
 	local scale = toast.AbsoluteSize.Y / math.max(HudLayout.Toast.Height, 1)
 	local current = toast.Position.Y.Offset + HudLayout.Toast.Bottom -- pixels already shifted, unscaled
 	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y)
-	if callout and callout:IsA("TextLabel") and callout.Text ~= "" and callout.TextTransparency < 0.5 and toast.TextTransparency < 1 then
+	if callout and callout.Text ~= "" and callout.TextTransparency < 0.5 then
 		local bottom = top(callout) + (callout.AbsoluteSize.Y + callout.TextBounds.Y) / 2
 		local slotTop = top(toast) - current * scale + (toast.AbsoluteSize.Y - toast.TextBounds.Y) / 2
 		shift += HudLayout.toastShift(slotTop + shift * scale, bottom) / math.max(scale, 1e-3)

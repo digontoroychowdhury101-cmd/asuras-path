@@ -15,7 +15,7 @@ local remote=Shared.Net:WaitForChild("ArsenalIntent") :: RemoteEvent
 local Loot={}
 local connections: {RBXScriptConnection}={}
 local buckets: {[number]: Budget.Bucket}={}
-local busy: {[number]: boolean}={}
+local busy: {[number]: Player}={}
 local root: Folder?=nil
 local function available(id: number): any
  local e=Characters.GetActor(id)
@@ -26,6 +26,7 @@ local function nearSmith(e: any): boolean
  return (e.Root.Position-Vector3.new(l.X+5,l.Y+3,l.Z)).Magnitude<=16
 end
 function Loot.Sync(player: Player,open: boolean?)
+ if not player.Parent then return end
  local p=Persistence.Get(player.UserId);if not p then return end
  local inventory=table.clone(p.souls.inventory);inventory.materials=table.clone(p.inventory.Materials)
  inventory.armor=table.clone(p.inventory.Armor);inventory.armorSet=p.equippedLoadout.ArmorSet
@@ -33,12 +34,21 @@ function Loot.Sync(player: Player,open: boolean?)
 end
 -- Assert messages carry "Script:line: "; players see only the reason (F06: the toast showed the script path).
 local function reason(err: any): string return (string.gsub(tostring(err),"^.-:%d+: ","")) end
-local function transact(player: Player,mutate: (any,any)->())
- local id=player.UserId;if busy[id] then return end;busy[id]=true
- local ok,err=Persistence.Transaction(id,function(p: any) mutate(p.souls.inventory,p) end)
- busy[id]=nil
+local function result(player: Player,ok: boolean,message: string)
+ if player.Parent then remote:FireClient(player,{action="Result",ok=ok,message=message}) end
+end
+local function transact(player: Player,mutate: (any,any)->()): boolean
+ local id=player.UserId;if not player.Parent or busy[id] then return false end
+ local profile=Persistence.Get(id)
+ if not profile then result(player,false,"Profile session unavailable");return false end
+ local ok,err=pcall(mutate,profile.souls.inventory,profile)
+ if not ok then result(player,false,reason(err));return false end
+ busy[id]=player
+ ok,err=Persistence.Transaction(id,function(p: any) mutate(p.souls.inventory,p) end)
+ if busy[id]==player then busy[id]=nil end
  if ok then Characters.RefreshProgression(id);Loot.Sync(player) end
- if player.Parent then remote:FireClient(player,{action="Result",ok=ok,message=if ok then "Arsenal updated" else reason(err)}) end
+ result(player,ok,if ok then "Arsenal updated" else reason(err))
+ return ok
 end
 -- Opening a cache only needs a living, unduelled body in reach, the same rule as lifting a gate bar: hit-stun used to refuse it silently.
 local function canClaim(id: number): any
@@ -48,33 +58,57 @@ end
 function Loot.Claim(player: Player,id: string)
  local c=Catalog.Caches[id];local e=canClaim(player.UserId)
  if not c or not e or (e.Root.Position-Vector3.new(c.X,c.Y,c.Z)).Magnitude>10 then return end
- transact(player,function(i: any,profile: any)
+ local claimed=transact(player,function(i: any,profile: any)
   local live=canClaim(player.UserId);assert(live and (live.Root.Position-Vector3.new(c.X,c.Y,c.Z)).Magnitude<=10,"Too far from cache")
   local ok,reason=Inventory.claim(i,id);assert(ok,reason) -- refuses a second claim, so the materials below are paid once
   local m=profile.inventory.Materials
   for material,count in c.Materials or {} do m[material]=math.min(9007199254740991,(m[material] or 0)+count) end
  end)
- if player.Parent and c.Materials then
+ if claimed and player.Parent and c.Materials then
   for material,count in c.Materials do Characters.Cue("MaterialFound",player.UserId,{material=material,count=count}) end
  end
 end
 function Loot.Forge(player: Player,id: string)
- local e=available(player.UserId);if not e or not nearSmith(e) then remote:FireClient(player,{action="Result",ok=false,message="Visit Master Smith Gao in the Loggia"});return end
+ local e=available(player.UserId);if not e or not nearSmith(e) then result(player,false,"Visit Master Smith Gao in the Loggia");return end
  transact(player,function(i: any)
   local live=available(player.UserId);assert(live and nearSmith(live),"Visit Master Smith Gao")
   local ok,reason=Inventory.forge(i,id);assert(ok,reason)
  end)
 end
 local function useTalisman(player: Player)
- local id=player.UserId;local e=available(id);if not e or busy[id] then return end;busy[id]=true
+ local id=player.UserId;local e=available(id)
+ if not player.Parent or not e or e.Respawning or busy[id] then return end
+ local profile=Persistence.Get(id)
+ if not profile then result(player,false,"Profile session unavailable");return end
+ if (profile.inventory.Materials.LastBreathTalisman or 0)<=0 then result(player,false,"No Last Breath Talisman");return end
+ local fighter=e.Fighter
+ local character=player.Character
+ local function canWard(): boolean
+  return player.Parent~=nil and player.Character==character and busy[id]==player
+   and available(id)==e and not e.Respawning and e.Fighter==fighter
+ end
+ busy[id]=player
  local ok,err=Persistence.Transaction(id,function(p: any)
-  assert(available(id)==e,"Cannot use a talisman now")
+  assert(canWard(),"Cannot use a talisman now")
   local m=p.inventory.Materials;assert((m.LastBreathTalisman or 0)>0,"No Last Breath Talisman")
   m.LastBreathTalisman-=1
  end)
- busy[id]=nil
- if ok and available(id)==e then e.Fighter.WardUntil=Characters.Now()+30 end
- Loot.Sync(player);remote:FireClient(player,{action="Result",ok=ok,message=if ok then "Last Breath · one fatal blow warded for 30s" else reason(err)})
+ if ok then
+  if canWard() then
+   fighter.WardUntil=Characters.Now()+30
+  else
+   local refunded,why=Persistence.Transaction(id,function(p: any)
+    local m=p.inventory.Materials
+    m.LastBreathTalisman=(m.LastBreathTalisman or 0)+1
+   end)
+   ok=false
+   err=if refunded then "Cannot use a talisman now" else "Last Breath refund could not be saved"
+   if not refunded then warn("[LootService] Last Breath refund for "..id..": "..tostring(why)) end
+  end
+ end
+ if busy[id]==player then busy[id]=nil end
+ Loot.Sync(player)
+ result(player,ok,if ok then "Last Breath · one fatal blow warded for 30s" else reason(err))
 end
 local function handle(player: Player,packet: any)
  if not Protocol.valid(packet) or packet.action=="Cast" then return end

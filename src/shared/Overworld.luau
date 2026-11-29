@@ -621,7 +621,8 @@ Overworld.TerrainDef = {
 			{ X = -3000, Z = -2000, R = 480 }, { X = -2750, Z = -1645, R = 380 }, -- + the Bellwood slice's authored ridge and terrace
 			{ X = -4178, Z = -2298, R = 760 }, { X = -3430, Z = -2350, R = 260 } }, -- + the Bellwood temple basin and its face
 		CalmFade = 300, LaneHalf = 150, LaneFade = 300 }, -- also calm past the world edge, by the divide crest and the gorge
-	Pad = { AltarRadius = 22, RingRadius = 34, AltarBlend = 36, CacheRadius = 9, CacheBlend = 20, GateRadius = 18, GateBlend = 56, GateStep = 16, ArenaMargin = 6, ArenaBlend = 56, SkipCaches = { WaterfallAlcove = true, PagodaRafters = true } },
+	Pad = { AltarRadius = 22, RingRadius = 34, AltarBlend = 36, CacheRadius = 9, CacheBlend = 20, GateRadius = 18, GateBlend = 56, GateStep = 16, ArenaMargin = 6, ArenaBlend = 56, SkipCaches = { WaterfallAlcove = true, PagodaRafters = true },
+		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 60 } },
 	Road = { Half = 8, Blend = 26, MaxBlend = 140, MaxGrade = 0.46 },
 	-- Channels: Points are { X, Z, depth below the surrounding ground }. Wet channels fill with Water
 	-- where their bed falls below Frame.WaterY; the dry one is Amberfall's seasonal stream.
@@ -892,6 +893,30 @@ local function data(): any
 	for k = 2, #def.Chasm.Points do
 		local p, q = def.Chasm.Points[k - 1], def.Chasm.Points[k]
 		table.insert(chasmSegs, segment(p[1], p[2], q[1], q[2], 0, 0))
+	end
+
+	-- Qasr Melh, the Saltreach bazaar town (win-120): its street sits on one level terrace, a chain of pads along the kiln road at the
+	-- road's mean grade over that stretch, so the houses, gates and plaza (BiomeDressing basinHeroes) stand on flat ground.
+	local town = def.Pad.Town
+	for _, r in roads do
+		if r.A == town.A and r.B == town.B then
+			local stops, run, sum, n = {}, 0, 0, 0
+			for k = 2, #r.Points do
+				local p, q = r.Points[k - 1], r.Points[k]
+				local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+				for d = math.ceil(run / town.Step) * town.Step, run + seg - 1e-6, town.Step do
+					if d >= town.From and d <= town.To then
+						local t = (d - run) / seg
+						table.insert(stops, { p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t })
+						sum, n = sum + p[3] + (q[3] - p[3]) * t, n + 1
+					end
+				end
+				run += seg
+			end
+			for k, s in stops do
+				table.insert(pads, { X = s[1], Z = s[2], Y = sum / n, R = town.R, Blend = town.Blend, Id = "Town_QasrMelh_" .. k })
+			end
+		end
 	end
 
 	local D = built

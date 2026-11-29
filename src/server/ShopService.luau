@@ -1,4 +1,5 @@
 --!strict
+local Players=game:GetService("Players")
 local Shared=game:GetService("ReplicatedStorage").AsurasPath
 local Catalog: any=require(Shared.ShopCatalog)
 local Schema=require(Shared.ProfileSchema)
@@ -7,20 +8,28 @@ local Persistence: any=require(script.Parent.PersistenceService)
 local Shop={}
 local rng=Random.new()
 local policyCache: {[number]: {expires: number,allowed: boolean}}={}
+Players.PlayerRemoving:Connect(function(player: Player) policyCache[player.UserId]=nil end)
 local function canRoll(id: number): boolean
  if not Config.Release.PurchasesIntegrationPassed then return true end
  -- Cash/spins are potentially paid once product delivery is enabled. Fail closed on policy errors.
  local cached=policyCache[id]
  if cached and cached.expires>os.clock() then return cached.allowed end
- local player=game:GetService("Players"):GetPlayerByUserId(id)
+ local player=Players:GetPlayerByUserId(id)
  if not player then return false end
+ local request={allowed=false,expires=0}
+ policyCache[id]=request
  local ok,info=pcall(function() return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(player) end)
- local allowed=ok and type(info)=="table" and info.ArePaidRandomItemsRestricted==false
- policyCache[id]={allowed=allowed,expires=os.clock()+60}
- return allowed
+ if policyCache[id]~=request or Players:GetPlayerByUserId(id)~=player or not player.Parent then return false end
+ request.allowed=ok and type(info)=="table" and info.ArePaidRandomItemsRestricted==false
+ request.expires=os.clock()+60
+ return request.allowed
 end
 function Shop.RollStyle(id: number,useToken: boolean)
  if not canRoll(id) then return false,"Random purchases are unavailable for this account" end
+ local profile=Persistence.Get(id);if not profile then return false,"Profile session unavailable" end
+ if useToken then
+  if profile.styleSpins<=0 then return false,"No style spins remaining" end
+ elseif profile.qiEssence<Catalog.SpinCostCash then return false,"Insufficient Qi essence" end
  local selected: any=nil
  local isDuplicate: boolean?=nil
  local seed=rng:NextNumber() -- Stable across UpdateAsync callback retries.
@@ -49,6 +58,8 @@ function Shop.RollCrate(id: number,crateId: string)
  if not canRoll(id) then return false,"Random purchases are unavailable for this account" end
  local crate=Catalog.Crates[crateId]
  if not crate then return false,"Unknown crate" end
+ local profile=Persistence.Get(id);if not profile then return false,"Profile session unavailable" end
+ if profile.qiEssence<crate.cost then return false,"Insufficient Qi essence" end
  local seed=rng:NextNumber()
  local selected: any=nil
  local duplicate: boolean?=nil
@@ -65,6 +76,9 @@ function Shop.RollCrate(id: number,crateId: string)
 end
 function Shop.BuyCosmetic(id: number,itemId: string)
  local item=Catalog.Cosmetics[itemId];if not item then return false,"Unknown cosmetic" end
+ local profile=Persistence.Get(id);if not profile then return false,"Profile session unavailable" end
+ if profile.ownedCosmetics[itemId] then return false,"Already owned" end
+ if profile.qiEssence<item.cashPrice then return false,"Insufficient Qi essence" end
  return Persistence.Transaction(id,function(p: any)
   assert(not p.ownedCosmetics[itemId],"Already owned");assert(p.qiEssence>=item.cashPrice,"Insufficient Qi essence")
   p.qiEssence-=item.cashPrice;p.ownedCosmetics[itemId]=true
@@ -72,17 +86,22 @@ function Shop.BuyCosmetic(id: number,itemId: string)
 end
 function Shop.EquipCosmetic(id: number,itemId: string)
  local item=Catalog.Cosmetics[itemId];if not item then return false,"Unknown cosmetic" end
+ local profile=Persistence.Get(id);if not profile then return false,"Profile session unavailable" end
+ if not profile.ownedCosmetics[itemId] then return false,"Item is locked" end
  return Persistence.Transaction(id,function(p: any) assert(p.ownedCosmetics[itemId],"Item is locked");p.equippedCosmetics[item.slot]=itemId end)
 end
 function Shop.EquipStyle(id: number,name: string)
+ local profile=Persistence.Get(id);if not profile then return false,"Profile session unavailable" end
+ if not (profile.styles[name] and profile.styles[name].unlocked) then return false,"Style is locked" end
  return Persistence.Transaction(id,function(p: any) assert(p.styles[name] and p.styles[name].unlocked,"Style is locked");p.activeStyle=name end)
 end
 function Shop.SaveSettings(id: number,settings: any)
  if settings.keybinds~=nil and not Schema.ValidKeybinds(settings.keybinds) then return false,"Invalid or conflicting keybinds" end
+ if settings.comfort and not Schema.ValidComfort(settings.comfort) then return false,"Invalid comfort settings" end
  return Persistence.Transaction(id,function(p: any)
   p.settings.fov=settings.fov;p.settings.sensitivity=settings.sensitivity;p.settings.leftHanded=settings.leftHanded
   if settings.keybinds then p.settings.keybinds=table.clone(settings.keybinds) end
-  if settings.comfort then assert(Schema.ValidComfort(settings.comfort),"Invalid comfort settings");p.settings.comfort=table.clone(settings.comfort) end
+  if settings.comfort then p.settings.comfort=table.clone(settings.comfort) end
  end)
 end
 function Shop.BuyBundle() return false,"Developer products require a durable receipt" end

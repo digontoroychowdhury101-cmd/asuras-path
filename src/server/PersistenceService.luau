@@ -39,8 +39,8 @@ end
 function Service.Get(id) return engine:Get(id) end
 function Service.Transaction(id,fn) return engine:Transaction(id,fn) end
 function Service.Save(id) return engine:Save(id) end
-function Service.Unload(id)
- local deadline=os.clock()+20
+function Service.Unload(id,deadline)
+ deadline=deadline or os.clock()+20
  repeat
   local ok,err=engine:Release(id)
   if ok or err~="Profile is busy" then return ok,err end
@@ -73,12 +73,17 @@ function Service.Start()
   end
  end)
 end
+function Service.StopLoading() engine.closed=true end
 function Service.Close(deadline)
- engine.closed=true
- local pending=0
- for id in engine.profiles do pending+=1;task.spawn(function() Service.Unload(id);pending-=1 end) end
+ Service.StopLoading()
  deadline=deadline or os.clock()+25
- repeat task.wait(0.05) until pending==0 or os.clock()>deadline
- if pending>0 then warn("[Persistence] Shutdown deadline; remaining leases expire safely") end
+ local pending=0
+ for id in engine.profiles do
+  if engine.loading[id] then continue end -- Load owns the release when it finishes after shutdown.
+  pending+=1
+  task.spawn(function() Service.Unload(id,deadline);pending-=1 end)
+ end
+ while (pending>0 or next(engine.loading)~=nil) and os.clock()<deadline do task.wait(0.05) end
+ if pending>0 or next(engine.loading)~=nil then warn("[Persistence] Shutdown deadline; remaining leases expire safely") end
 end
 return Service

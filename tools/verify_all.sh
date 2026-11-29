@@ -46,6 +46,7 @@ python3 tools/test_weapons_and_spells_runtime.py
 
 echo "[6/14] Testing Profile Integrity & Migrations..."
 "$LUAU" tools/test_profile_integrity.luau
+"$LUAU" tools/test_persistence_migration.luau
 
 echo "[7/14] Testing Movement Controller & Kinetics..."
 python3 tools/test_movement.py
@@ -68,6 +69,12 @@ python3 tools/test_progression_runtime.py
 python3 tools/test_review_regressions.py
 python3 tools/test_campaign_regions.py
 python3 tools/test_campaign_build.py
+"$LUAU" tools/test_overworld_data.luau
+"$LUAU" tools/test_overworld_encounters.luau
+"$LUAU" tools/test_overworld_terrain.luau
+"$LUAU" tools/test_world_map.luau
+python3 tools/test_retired_unreachable.py
+python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_biome_dressing.luau
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
@@ -79,6 +86,7 @@ echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_commercial_systems.luau
 
 echo "[12/14] Testing Audiovisual Modules & Imported Media (engine fakes)..."
+"$LUAU" tools/test_perf_budget.luau
 python3 tools/test_audiovisual.py
 python3 tools/test_github_reuse.py
 python3 tools/test_kit_registry.py

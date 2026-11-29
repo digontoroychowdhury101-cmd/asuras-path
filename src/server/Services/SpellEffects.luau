@@ -25,7 +25,7 @@ local function strike(j: Job,target: any,now: number)
   local held=target.Fighter.State=="Blocking"
   Characters.ApplyArea(j.Source.Id,target.Id,0,0,false)
   Characters.Cue("ProjectileParry",target.Id,{position=target.Root.Position})
-  if held then target.Fighter.Qi=math.min(100,target.Fighter.Qi+15) end
+  if held then target.Fighter.Qi=math.min(target.Fighter.MaxQi,target.Fighter.Qi+15) end
   return
  end
  local outcome=Characters.ApplyArea(j.Source.Id,target.Id,s.Damage*j.Potency,s.Posture*j.Potency,s.Status.IgnoreGuard)

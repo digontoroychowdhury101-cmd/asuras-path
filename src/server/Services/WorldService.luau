@@ -31,7 +31,7 @@ type Altar = World.Altar
 type FogGate = World.FogGate
 type Souls = ProfileStore.Souls
 
-type Commit = { Label: string, Run: (engine: any) -> (boolean, string?) }
+type Commit = { Label: string, Run: (engine: any) -> (boolean, string?), OnFailure: (() -> ())? }
 
 type Session = {
 	UserId: number,
@@ -41,6 +41,8 @@ type Session = {
 	Potency: number,
 	ElixirsDirty: boolean,
 	Unbanked: number,
+	PendingMastery: { [string]: number },
+	PendingOre: number,
 	ActiveAltar: string,
 	Altars: { [string]: boolean },
 	Bosses: { [string]: boolean },
@@ -50,6 +52,7 @@ type Session = {
 	Fight: string?,
 	Stain: BasePart?,
 	StainDeath: number,
+	Leaving: boolean,
 	Queue: { Commit },
 	Processing: boolean,
 	LastFlush: number,
@@ -76,6 +79,7 @@ local GATE_RADIUS = 18
 local PROMPT_SLACK = 2
 local ALTAR_SHELTER = 4 -- studs past an altar's radius that its rest/respawn shelter covers (AIService.Shelter)
 local FLUSH_INTERVAL = 20
+local MAX_SAFE_INTEGER = 9007199254740991
 local GATE_INTERVAL = 6 -- ticks (10 Hz)
 local BUSY_RETRIES = 40
 local POTENCY_STEP = 0.04
@@ -173,6 +177,8 @@ local function session(userId: number): Session?
 		Potency = record.inventory.elixirs.potency,
 		ElixirsDirty = false,
 		Unbanked = 0,
+		PendingMastery = {},
+		PendingOre = 0,
 		ActiveAltar = record.world.activeAltar,
 		Altars = table.clone(record.world.altars),
 		Bosses = table.clone(record.world.bosses),
@@ -182,6 +188,7 @@ local function session(userId: number): Session?
 		Fight = nil,
 		Stain = nil,
 		StainDeath = 0,
+		Leaving = false,
 		Queue = {},
 		Processing = false,
 		LastFlush = os.clock(),
@@ -259,6 +266,10 @@ local function publish(s: Session)
 	end
 end
 
+local function flushPending(s: Session): boolean
+	return s.Unbanked > 0 or s.PendingOre > 0 or s.ElixirsDirty
+end
+
 local function processQueue(s: Session)
 	if s.Processing then
 		return
@@ -276,20 +287,21 @@ local function processQueue(s: Session)
 				task.wait(0.25)
 			end
 			if not ok then
+				if commit.OnFailure then commit.OnFailure() end
 				warn(string.format("[WorldService] %s for %d failed: %s", commit.Label, s.UserId, tostring(err)))
 			end
 		end
 		s.Processing = false
-		if s.Player.Parent then
+		if not s.Leaving and s.Player.Parent then
 			publish(s)
-		elseif sessions[s.UserId] == s then
+		elseif sessions[s.UserId] == s and not flushPending(s) then
 			sessions[s.UserId] = nil
 		end
 	end)
 end
 
-local function enqueue(s: Session, label: string, run: (engine: any) -> (boolean, string?))
-	table.insert(s.Queue, { Label = label, Run = run })
+local function enqueue(s: Session, label: string, run: (engine: any) -> (boolean, string?), onFailure: (() -> ())?)
+	table.insert(s.Queue, { Label = label, Run = run, OnFailure = onFailure })
 	processQueue(s)
 end
 
@@ -306,27 +318,54 @@ local function discover(s: Session, position: Vector3)
 	end
 end
 
--- Banks unbanked essence and gourd charges. Returns immediately; work is serialised per player.
 local function flush(s: Session)
 	s.LastFlush = os.clock()
-	if s.Unbanked > 0 then
-		local amount = s.Unbanked
-		s.Unbanked = 0
-		enqueue(s, "BankEssence", function(store: any): (boolean, string?)
-			local ok, err = store:GrantEssence(s.UserId, amount)
-			if not ok and err ~= "Profile is busy" then
-				s.Unbanked += amount
+	local amount, mastery, ore = s.Unbanked, s.PendingMastery, s.PendingOre
+	local charges = if s.ElixirsDirty then s.Elixirs else nil
+	if amount == 0 and ore == 0 and charges == nil then
+		return
+	end
+	s.Unbanked = 0
+	s.PendingMastery = {}
+	s.PendingOre = 0
+	s.ElixirsDirty = false
+	enqueue(s, "WorldFlush", function(store: any): (boolean, string?)
+		local unlocked: { string } = {}
+		local ok, err = store:Transaction(s.UserId, function(p: any)
+			table.clear(unlocked)
+			p.souls.essence = math.min(MAX_SAFE_INTEGER, p.souls.essence + amount)
+			if charges ~= nil then
+				local elixirs = p.souls.inventory.elixirs
+				elixirs.charges = math.min(charges, elixirs.max)
 			end
-			return ok, err
+			for weapon, xp in mastery do
+				local rank = Progression.masteryRank(p.weaponMastery[weapon] or 0)
+				Progression.mastery(p, weapon, xp)
+				if rank < 5 and Progression.masteryRank(p.weaponMastery[weapon] or 0) >= 5 then
+					table.insert(unlocked, weapon)
+				end
+			end
+			if ore > 0 then
+				local materials = p.inventory.Materials
+				materials.SpiritIronOre = math.min(MAX_SAFE_INTEGER, (materials.SpiritIronOre or 0) + ore)
+			end
 		end)
-	end
-	if s.ElixirsDirty then
-		s.ElixirsDirty = false
-		local charges = s.Elixirs
-		enqueue(s, "Elixirs", function(store: any): (boolean, string?)
-			return store:SetElixirCharges(s.UserId, charges)
-		end)
-	end
+		if ok and ore > 0 and not s.Leaving and s.Player.Parent then
+			Characters.RefreshProgression(s.UserId)
+			Characters.Cue("MaterialFound", s.UserId, { material = "SpiritIronOre", count = ore })
+			for _, weapon in unlocked do
+				Characters.Cue("SignatureUnlocked", s.UserId, { weapon = weapon })
+			end
+		end
+		return ok, err
+	end, function()
+		s.Unbanked = math.min(MAX_SAFE_INTEGER, s.Unbanked + amount)
+		for weapon, xp in mastery do
+			s.PendingMastery[weapon] = math.min(MAX_SAFE_INTEGER, (s.PendingMastery[weapon] or 0) + xp)
+		end
+		s.PendingOre = math.min(MAX_SAFE_INTEGER, s.PendingOre + ore)
+		s.ElixirsDirty = s.ElixirsDirty or charges ~= nil
+	end)
 end
 
 -- Blocking flush used on leave/shutdown before the profile lease is released.
@@ -337,8 +376,12 @@ function WorldService.Flush(userId: number, timeout: number?)
 	end
 	flush(s)
 	local deadline = os.clock() + (timeout or 8)
-	while (s.Processing or #s.Queue > 0) and os.clock() < deadline do
+	while (s.Processing or flushPending(s)) and os.clock() < deadline do
 		task.wait(0.05)
+		if not s.Processing and flushPending(s) and os.clock() < deadline then flush(s) end
+	end
+	if s.Leaving and sessions[userId] == s then
+		sessions[userId] = nil
 	end
 end
 
@@ -347,17 +390,17 @@ function WorldService.FlushAll(timeout: number?)
 	for _, s in sessions do
 		flush(s)
 	end
-	repeat
+	while os.clock() < deadline do
 		local busy = false
 		for _, s in sessions do
-			if s.Processing or #s.Queue > 0 then
+			if not s.Processing and flushPending(s) then flush(s) end
+			if s.Processing or flushPending(s) then
 				busy = true
 			end
 		end
-		if busy then
-			task.wait(0.05)
-		end
-	until not busy or os.clock() >= deadline
+		if not busy then return end
+		task.wait(0.05)
+	end
 end
 
 -------------------------------------------------------------------------------------------------
@@ -542,11 +585,12 @@ end
 local recoverStain: (s: Session) -> (boolean, string)
 
 local function placeStain(s: Session, stain: ProfileStore.Bloodstain)
-	destroyStain(s)
+	local smoke = require(Shared.Shared.PresentationAssets).Textures.Smoke
 	local root = worldFolder
-	if not root then
+	if not root or s.Leaving or not s.Player.Parent then
 		return
 	end
+	destroyStain(s)
 	local part = Instance.new("Part")
 	part.Name = "Bloodstain_" .. s.UserId
 	part.Anchored = true
@@ -565,7 +609,7 @@ local function placeStain(s: Session, stain: ProfileStore.Bloodstain)
 	glow.Range = 10
 	glow.Parent = part
  local attachment=Instance.new("Attachment");attachment.Parent=part
- local wraith=Instance.new("ParticleEmitter");wraith.Name="CrimsonWraith";wraith.Texture=require(Shared.Shared.PresentationAssets).Textures.Smoke;wraith.Enabled=wraith.Texture~=""
+ local wraith=Instance.new("ParticleEmitter");wraith.Name="CrimsonWraith";wraith.Texture=smoke;wraith.Enabled=smoke~=""
  wraith.Color=ColorSequence.new(Color3.fromRGB(205,24,42));wraith.Lifetime=NumberRange.new(1.2,2.2);wraith.Rate=12
  wraith.Speed=NumberRange.new(1,2);wraith.LightEmission=0.7;wraith.Size=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),NumberSequenceKeypoint.new(0.5,1.5),NumberSequenceKeypoint.new(1,0)})
  wraith.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0.4),NumberSequenceKeypoint.new(1,1)});wraith.Parent=attachment
@@ -577,11 +621,12 @@ local function placeStain(s: Session, stain: ProfileStore.Bloodstain)
 	prompt.RequiresLineOfSight = false
 	InputMap.applyPrompt(prompt)
 	prompt.Parent = part
-	table.insert(connections, prompt.Triggered:Connect(function(player: Player)
-		if player.UserId == s.UserId then
+	-- Destroying the stain also disconnects its prompt.
+	prompt.Triggered:Connect(function(player: Player)
+		if player == s.Player and s.Stain == part then
 			recoverStain(s)
 		end
-	end))
+	end)
 	CollectionService:AddTag(part, TAG_STAIN)
 	part.Parent = folder("Bloodstains", root)
 	s.Stain = part
@@ -1126,7 +1171,7 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 	if killer then recipients[killer.UserId] = killer end
 	for userId, s in sessions do
 		local e = Characters.GetEntity(userId)
-		if victim and e and e.Fighter.State ~= "KO" and not Characters.IsInDuel(userId)
+		if not s.Leaving and victim and e and e.Fighter.State ~= "KO" and not Characters.IsInDuel(userId)
 			and (e.Root.Position - victim.Root.Position).Magnitude <= MINIBOSS_SHARE then
 			recipients[userId] = s
 		end
@@ -1164,7 +1209,7 @@ local function onEvent(event: any, _point: Vector3?)
 	end
 	local victimSession = sessions[event.Target]
 	if victimSession then
-		if not Characters.IsInDuel(event.Target) then
+		if not victimSession.Leaving and not Characters.IsInDuel(event.Target) then
 			onPlayerDeath(victimSession)
 		end
 		return
@@ -1172,26 +1217,16 @@ local function onEvent(event: any, _point: Vector3?)
  local agent = AI.GetAgent(event.Target)
  if not agent or agent.Essence <= 0 then return end -- the Sparring Phantom pays nothing (no farming)
  local killer=sessions[event.Source]
+ if killer and (killer.Leaving or not killer.Player.Parent) then killer=nil end
  if killer then
   local fighter=Characters.GetFighter(event.Source)
   local weapon=if fighter then fighter.Weapon else "Jian"
-  enqueue(killer,"WeaponMastery",function(store: any): (boolean,string?)
-   local unlocked=false
-   local ok,err=store:Transaction(killer.UserId,function(p: any)
-    local rank=Progression.masteryRank(p.weaponMastery[weapon] or 0)
-    Progression.mastery(p,weapon,if agent.Kind=="Mob" then 30 else 250)
-    unlocked=rank<5 and Progression.masteryRank(p.weaponMastery[weapon] or 0)>=5
-    local m=p.inventory.Materials;m.SpiritIronOre=math.min(9007199254740991,(m.SpiritIronOre or 0)+1)
-   end)
-   if ok then
-    Characters.RefreshProgression(killer.UserId)
-    Characters.Cue("MaterialFound",killer.UserId,{material="SpiritIronOre"})
-    if unlocked then Characters.Cue("SignatureUnlocked",killer.UserId,{weapon=weapon}) end
-   end
-   return ok,err
-  end)
+  local xp=if agent.Kind=="Mob" then 30 else 250
+  killer.PendingMastery[weapon]=math.min(MAX_SAFE_INTEGER,(killer.PendingMastery[weapon] or 0)+xp)
+  killer.PendingOre=math.min(MAX_SAFE_INTEGER,killer.PendingOre+1)
   if agent.Kind=="Mob" then
-   killer.Unbanked+=agent.Essence;killer.Player:SetAttribute("AsuraUnbanked",killer.Unbanked)
+   killer.Unbanked=math.min(MAX_SAFE_INTEGER,killer.Unbanked+agent.Essence)
+   killer.Player:SetAttribute("AsuraUnbanked",killer.Unbanked)
   end
  end
  local mob=if agent.Kind=="Mob" and agent.Definition then World.Mobs[agent.Definition] else nil
@@ -1386,8 +1421,12 @@ function WorldService.Start()
 	if arena then
 		markGeometry(arena)
 	end
+	local markedFolders: { [string]: boolean } = {}
 	for _, id in World.RegionOrder do
-		local map = Workspace:FindFirstChild(World.Regions[id].MapFolder, true)
+		local name = World.Regions[id].MapFolder
+		if markedFolders[name] then continue end
+		markedFolders[name] = true
+		local map = Workspace:FindFirstChild(name, true)
 		if map then
 			markGeometry(map)
 		end
@@ -1409,6 +1448,7 @@ function WorldService.Start()
 		if tickCounter % 60 == 0 then
 			local clock = os.clock()
 			for userId, s in sessions do
+				if s.Leaving then continue end
 				local position = entityPosition(userId)
 				if position then
 					local region = World.regionAt(position.X, position.Y, position.Z)
@@ -1430,6 +1470,9 @@ function WorldService.Start()
 		if not s then
 			return
 		end
+		s.Leaving = true
+		destroyStain(s)
+		flush(s)
 		for gateId, fight in fights do
 			if fight.Participants[player.UserId] then
 				fight.Participants[player.UserId] = nil
@@ -1438,15 +1481,9 @@ function WorldService.Start()
 				end
 			end
 		end
-		task.defer(function()
-			if s.Stain then
-				s.Stain:Destroy()
-				s.Stain = nil
-			end
-			if not s.Processing and #s.Queue == 0 then
-				sessions[player.UserId] = nil
-			end
-		end)
+		if not s.Processing and not flushPending(s) then
+			sessions[player.UserId] = nil
+		end
 	end))
 
 	-- Rig creation yields on asset loads; populate regions off the startup path.
@@ -1482,9 +1519,7 @@ function WorldService.Destroy()
 	setLake("Dormant")
 	for prompt in relicPrompts do prompt:Destroy() end
 	for _, s in sessions do
-		if s.Stain then
-			s.Stain:Destroy()
-		end
+		destroyStain(s)
 	end
 	table.clear(sessions)
 	local root = worldFolder

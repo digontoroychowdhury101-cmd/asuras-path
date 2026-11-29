@@ -152,3 +152,4 @@ check("F-06 wiring: rest and respawn shelter, a landed hit ends it",
 	and string.find(source, "if agent.Boss == nil and isSheltered(e) then", 1, true) ~= nil)
 
 print(string.format("ordinary foe fairness: %d passed, %d failed (offline behaviour; feel needs human play)", passed, failed))
+if failed > 0 then error("ordinary foe fairness checks failed") end

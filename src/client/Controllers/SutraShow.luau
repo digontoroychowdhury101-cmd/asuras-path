@@ -51,6 +51,12 @@ end
 
 function Show.startup(cast: any)
 	Sfx.score(cast, "Sutra", "Startup")
+	-- Fallback teardown if no release or interrupt arrives.
+	cast.Bag.StartupTimeout = Kit.add(cast.Trove, task.delay((cast.Windup or 1) + 4, function()
+		if not cast.Trove.Dead and not cast.Bag.Released then
+			Kit.clean(cast.Trove)
+		end
+	end))
 	if not root(cast) then return end
 	local folder = Kit.folder(cast.Trove, "SutraOfMending")
 	cast.Bag.Folder = folder
@@ -83,6 +89,11 @@ local function ring(cast: any, folder: Instance): Model
 end
 
 function Show.release(cast: any, at: Vector3)
+	cast.Bag.Released = true
+	if cast.Bag.StartupTimeout then
+		Kit.dispose(cast.Bag.StartupTimeout)
+		cast.Bag.StartupTimeout = nil
+	end
 	local folder = cast.Bag.Folder or Kit.folder(cast.Trove, "SutraOfMending")
 	cast.Bag.Folder = folder
 	Sfx.score(cast, "Sutra", "Release")
@@ -96,13 +107,16 @@ function Show.release(cast: any, at: Vector3)
 		Rate = 26, Lifetime = NumberRange.new(1.2, 1.8), Speed = NumberRange.new(1.5, 3), Spread = 8, Accel = Vector3.new(0, 1, 0), Drag = 0.6, Light = 1 })
 	local light = Kit.light(motes, JADE, RADIUS, GLOW)
 	cast.Bag.Light = light
-	local grow, spin, last = 0, 0, floor
+	local grow, spin, last, scaled = 0, 0, floor, false
 	Kit.add(cast.Trove, RunService.Heartbeat:Connect(function(dt: number)
 		local base = root(cast)
 		if base then last = base.Position - Vector3.new(0, HIP, 0) end
-		grow = math.min(1, grow + dt / 0.45)
+		if not scaled then
+			grow = math.min(1, grow + dt / 0.45)
+			model:ScaleTo(math.max(0.05, 1 - (1 - grow) ^ 3))
+			if grow >= 1 then scaled = true end
+		end
 		spin += dt * 0.35
-		model:ScaleTo(math.max(0.05, 1 - (1 - grow) ^ 3))
 		model:PivotTo(CFrame.new(last) * CFrame.Angles(0, spin, 0))
 		motes.CFrame = CFrame.new(last)
 	end))

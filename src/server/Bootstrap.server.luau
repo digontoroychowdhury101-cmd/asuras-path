@@ -56,6 +56,7 @@ local FLUSH_BUDGET = 8
 local LOAD_RETRY_DELAY = 2
 
 local connections: { RBXScriptConnection } = {}
+local characterConnections: { [Player]: RBXScriptConnection } = {}
 local disconnectors: { () -> () } = {}
 local shopBudgets: { [number]: Bucket } = {}
 local shopBusy: { [number]: boolean } = {}
@@ -85,6 +86,10 @@ local function teardown()
 		pcall(disconnect)
 	end
 	table.clear(disconnectors)
+	for _, connection in characterConnections do
+		connection:Disconnect()
+	end
+	table.clear(characterConnections)
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -144,8 +149,9 @@ local function hydrate(player: Player)
 	local loaded, problem = pcall(Persistence.Load, userId)
 	if not loaded then
 		loading[userId] = nil
+		if shuttingDown and problem == "Server is closing" then return end
 		warn("[Asura] Profile load refused for " .. userId .. ": " .. tostring(problem))
-		if player.Parent then
+		if player.Parent and not shuttingDown then
 			player:Kick("Your warrior's record could not be safely loaded. Please rejoin shortly.")
 		end
 		return
@@ -167,7 +173,7 @@ local function hydrate(player: Player)
 	local recovered = false
 	for _ = 1, 3 do
 		recovered = Colosseum.Recover(userId)
-		if recovered or not player.Parent then
+		if recovered or not player.Parent or shuttingDown then
 			break
 		end
 		task.wait(LOAD_RETRY_DELAY)
@@ -176,7 +182,7 @@ local function hydrate(player: Player)
 		warn("[Asura] Ranked recovery deferred for " .. userId .. "; it retries at the next queue entry")
 	end
 	loading[userId] = nil
-	if not player.Parent then
+	if not player.Parent or shuttingDown then
 		return
 	end
 	Characters.RefreshRoster()
@@ -185,6 +191,11 @@ end
 
 local function release(player: Player)
 	local userId = player.UserId
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
 	Colosseum.Disconnect(userId)
 	WorldService.Flush(userId, FLUSH_BUDGET)
 	local ok, problem = Persistence.Unload(userId)
@@ -223,9 +234,10 @@ local function onEntityAdded(id: number, kind: Characters.EntityKind)
 end
 
 local function watchCharacters(player: Player)
-	table.insert(connections, player.CharacterAdded:Connect(function()
+	if characterConnections[player] then return end
+	characterConnections[player] = player.CharacterAdded:Connect(function()
 		player:SetAttribute("AsuraDowned", false)
-	end))
+	end)
 end
 
 -------------------------------------------------------------------------------------------------
@@ -334,6 +346,7 @@ local function shutdown()
 		return
 	end
 	shuttingDown = true
+	Persistence.StopLoading()
 	Workspace:SetAttribute(READY_ATTRIBUTE, false)
 	Workspace:SetAttribute("AsuraReady", false)
 	local deadline = os.clock() + SHUTDOWN_BUDGET
@@ -345,7 +358,7 @@ local function shutdown()
    Wagering.Close(deadline)
   end },
 		{ Name = "World", Run = function()
-			WorldService.FlushAll(math.min(FLUSH_BUDGET, math.max(deadline - os.clock(), 1)))
+			WorldService.FlushAll(math.min(FLUSH_BUDGET, math.max(deadline - os.clock(), 0)))
 		end },
 		{ Name = "Persistence", Run = function()
 			Persistence.Close(deadline)

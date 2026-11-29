@@ -87,6 +87,7 @@ export type Engine = typeof(setmetatable(
 		options: Options,
 		profiles: { [number]: any },
 		busy: { [number]: boolean },
+		loading: { [number]: boolean },
 		closed: boolean,
 		operation: number,
 	},
@@ -522,13 +523,14 @@ function Store.new(dataStore: DataStore, schema: Schema, options: Options): Engi
 		options = options,
 		profiles = {},
 		busy = {},
+		loading = {},
 		closed = false,
 		operation = 0,
 	}
 	return setmetatable(self, Store) :: any
 end
 
-function Store.Retry(self: Engine, fn: () -> any): (boolean, any)
+function Store.Retry(self: Engine, fn: () -> any, stop: (() -> boolean)?): (boolean, any)
 	local err: any
 	for attempt = 1, self.options.attempts do
 		local ok, value = pcall(fn)
@@ -536,6 +538,7 @@ function Store.Retry(self: Engine, fn: () -> any): (boolean, any)
 			return true, value
 		end
 		err = value
+		if stop and stop() then break end
 		if attempt < self.options.attempts then
 			self.options.wait(math.min(2 ^ (attempt - 1), 4))
 		end
@@ -554,9 +557,13 @@ function Store.Load(self: Engine, id: number): (any, string?)
 		return nil, "Profile is busy"
 	end
 	self.busy[id] = true
+	self.loading[id] = true
 	local now = self.options.now
+	local offered: any = nil
 	local ok, record = self:Retry(function()
+		if self.closed then return nil end
 		return self.dataStore:UpdateAsync("Player_" .. id, function(old: any): any
+			if self.closed then return nil end
 			if old ~= nil and type(old) ~= "table" then
 				error("Corrupt profile record")
 			end
@@ -580,15 +587,32 @@ function Store.Load(self: Engine, id: number): (any, string?)
 			end
 			local profile = self.schema.Migrate(raw, id)
 			assert(self.schema.Validate(profile))
-			return bounded({
+			offered = bounded({
 				storageVersion = 2,
 				revision = (if envelope then old.revision else 0) + 1,
 				profile = profile,
 				session = { id = self.options.owner, expires = now() + self.options.leaseSeconds },
 			})
+			return offered
 		end)
+	end, function()
+		return self.closed
 	end)
 	self.busy[id] = nil
+	if self.closed then
+		local releaseError: string? = nil
+		-- A failed request can still have created a lease. Release checks the stored owner.
+		if offered then
+			self.profiles[id] = if ok and record then record else offered
+			local _, err = self:Release(id)
+			if err ~= "Profile ownership lost" then releaseError = err end
+			self.profiles[id] = nil
+		end
+		self.loading[id] = nil
+		if releaseError then return nil, "Shutdown lease release failed: " .. releaseError end
+		return nil, "Server is closing"
+	end
+	self.loading[id] = nil
 	if not ok or not record then
 		return nil, if ok then "Profile is active on another server" else record
 	end
@@ -598,16 +622,16 @@ end
 
 function Store.Get(self: Engine, id: number): any
 	local record = self.profiles[id]
-	if not record or not record.session or record.session.expires <= self.options.now() then
+	if self.loading[id] or not record or not record.session or record.session.expires <= self.options.now() then
 		return nil
 	end
 	return copy(record.profile)
 end
 
--- One transaction per user. Failed/ambiguous writes never expose speculative rewards to gameplay.
-function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> (), release: boolean?): (boolean, string?)
+-- A mutation can return false to cancel an idempotent write. Errors cancel it with a refusal.
+function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> ...boolean, release: boolean?): (boolean, string?)
 	local localRecord = self.profiles[id]
-	if not localRecord or not self:Get(id) then
+	if not localRecord or not localRecord.session or localRecord.session.expires <= self.options.now() then
 		return false, "Profile session unavailable"
 	end
 	if self.busy[id] then
@@ -616,8 +640,12 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> (
 	self.busy[id] = true
 	self.operation += 1
 	local operationId = self.options.owner .. ":" .. self.operation
+	local refused: string? = nil
+	local unchanged = false
 	local ok, result = self:Retry(function()
 		return self.dataStore:UpdateAsync("Player_" .. id, function(old: any): any
+			refused = nil
+			unchanged = false
 			if not old or old.storageVersion ~= 2 or not old.session or old.session.id ~= self.options.owner
 				or old.session.expires <= self.options.now() then
 				return nil
@@ -627,7 +655,15 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> (
 			end
 			local candidate = self.schema.Migrate(old.profile, id)
 			local baseline = Bridge.snapshot(candidate)
-			mutate(candidate)
+			local mutated, outcome = pcall(mutate, candidate)
+			if not mutated then
+				refused = (string.gsub(tostring(outcome), "^.-:%d+: ", ""))
+				return nil
+			end
+			if outcome == false and not release then
+				unchanged = true
+				return nil
+			end
 			Bridge.reconcile(candidate, baseline)
 			candidate.lastSaveTime = self.options.now()
 			assert(self.schema.Validate(candidate))
@@ -639,8 +675,12 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> (
 				session = if release then nil else { id = self.options.owner, expires = self.options.now() + self.options.leaseSeconds },
 			})
 		end)
+	end, function()
+		return refused ~= nil or unchanged
 	end)
 	self.busy[id] = nil
+	if refused then return false, refused end
+	if unchanged then return true, nil end
 	if not ok or not result then
 		-- Ownership refusal invalidates local access immediately. API errors leave only the last confirmed cache.
 		if ok then

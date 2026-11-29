@@ -216,6 +216,23 @@ local SALTREACH_KIT: { any } = {
 	{ "Driftwood_Pile", "v", "Slab", 17.9, 8.2, 15.7, "Wood:1722" },
 	{ "Kelp_Wrack", "v", "Slab", 25.9, 1.1, 25.4, "Blades:336 Holdfast:320" },
 	{ "Shore_Reeds", "v", "Plant", 9.9, 14.2, 8.1, "Blades:630 Heads:560" },
+	-- The bazaar town (win-120, tools/blender/overworld/saltreach_bazaar.py): lime-washed houses, zellige portals, stalls, palms, lantern lines.
+	{ "Bazaar_House_A", "b", "Hall", 23.35, 20.93, 18.19, "Brass:728 Clay:960 Cloth:1044 Glow:80 Plaster:3272 Stone:5940 Timber:3588" },
+	{ "Bazaar_House_B", "b", "Hall", 23.23, 22.35, 14.6, "Brass:888 Glow:80 Plaster:3960 Stone:4532 Tile:956 Timber:624" },
+	{ "Bazaar_Tower_House", "b", "Tower", 11.56, 27.12, 13.8, "Clay:1508 Cloth:744 Plaster:4116 Stone:3564 Tile:412 Timber:1756" },
+	{ "Bazaar_Stall_Spice", "b", "Hall", 11.2, 7.8, 8.74, "Brass:876 Clay:1920 Cloth:652 Goods:2480 Rope:56 Sacks:824 Timber:576" },
+	{ "Bazaar_Stall_Rugs", "b", "Hall", 15.43, 7.4, 10.72, "Cloth:816 Rope:16 Rugs:2700 Timber:448" },
+	{ "Bazaar_Stall_Pottery", "b", "Hall", 11.2, 8.0, 9.92, "Brass:432 Clay:6016 Cloth:652 Glow:240 Timber:504" },
+	{ "Bazaar_Arcade", "b", "Hall", 24.53, 17.84, 16.87, "Brass:432 Clay:5664 Glow:240 Goods:720 Plaster:3548 Sacks:1854 Stone:1320 Timber:724" },
+	{ "Bazaar_Gate", "b", "Arch", 46.05, 28.56, 15.44, "Brass:1456 Cloth:608 Glow:160 Plaster:6532 Stone:1672 Tile:488 Timber:1240" },
+	{ "Bazaar_Town_Wall", "b", "Wall", 24.01, 15.85, 5.3, "Plaster:1312 Stone:4764 Timber:88" },
+	{ "Bazaar_Well", "b", "Column", 14.8, 8.0, 14.8, "Brass:202 Clay:744 Rope:40 Stone:1336 Tile:112 Timber:180 Water:60" },
+	{ "Bazaar_Palm_A", "v", "Tree", 22.95, 39.42, 22.71, "Dates:1560 Fronds:12160 Trunk:2264" },
+	{ "Bazaar_Palm_B", "v", "Tree", 21.79, 26.95, 21.31, "Dates:1560 Fronds:10336 Trunk:1736" },
+	-- "v": strung across the street at head height, so nothing on it collides (a "b" piece makes every sub solid)
+	{ "Bazaar_Lantern_Line", "v", "Wall", 23.4, 12.6, 1.05, "Brass:720 Cloth:480 Glow:400 Rope:198 Timber:184" },
+	{ "Bazaar_Tent", "b", "Hall", 19.45, 7.9, 13.31, "Brass:364 Clay:656 Cloth:2116 Rope:48 Rugs:744 Timber:260" },
+	{ "Bazaar_Goods_Pile", "b", "Slab", 9.08, 2.78, 6.45, "Clay:1056 Goods:240 Rugs:128 Sacks:1380 Timber:672" },
 }
 
 local FROSTMERE_KIT: { any } = {
@@ -302,6 +319,9 @@ local LOOKS_SALT: { [string]: { any } } = {
 	Holdfast = { "Wood", TWIG }, Stone = { "Limestone", SND }, Timber = { "Wood", SALTW }, Iron = { "Metal", IRON }, Glow = { "Neon", GLW }, Lantern = { "Neon", GLW }, Rope = { "Fabric", ROPE },
 	Roof = { "Slate", STN }, Bund = { "Sandstone", SND }, Crust = { "Salt", SLT }, Canvas = { "Fabric", CANVAS }, Hull = { "Wood", SALTW }, Ribs = { "Wood", TWIG }, Net = { "Fabric", ROPE },
 	Anchor = { "Metal", IRON }, Arms = { "Sandstone", SND }, Base = { "Slate", STN }, Body = { "Sandstone", SND }, Cords = { "Fabric", ROPE }, Head = { "Sandstone", SND },
+	Plaster = { "Concrete", { 226, 218, 200 } }, Tile = { "Marble", { 64, 150, 160 } }, Clay = { "Concrete", { 178, 108, 68 } }, Cloth = { "Fabric", { 172, 64, 44 } },
+	Brass = { "Metal", { 176, 140, 70 } }, Goods = { "Wood", { 170, 110, 50 } }, Sacks = { "Fabric", { 182, 162, 122 } }, Rugs = { "Fabric", { 140, 44, 40 } },
+	Trunk = { "Wood", { 122, 98, 72 } }, Fronds = { "Grass", { 110, 128, 62 } }, Dates = { "Wood", { 140, 72, 32 } }, Water = { "Glass", { 60, 110, 120 } },
 }
 local LOOKS_FROST: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Boughs = { "Grass", PINE }, Snow = { "Snow", SNW }, Twigs = { "Wood", TWIG }, Stems = { "Wood", TWIG }, Ice = { "Glacier", ICE }, Blades = { "Grass", PGR }, Ends = { "Wood", { 170, 140, 100 } },
@@ -331,7 +351,7 @@ for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT },
 			assert(look, "BiomeDressing kit: no look for " .. subName)
 			local color = if root == "Leaves" and LEAF_TINT[name] then LEAF_TINT[name] else look[2]
 			local hard = (fam == "b" or fam == "h") and HARD[root] == true
-			table.insert(subs, s(subName, look[1], color, tonumber(tris) :: number, hard, string.find(subName, "_Detail$") ~= nil, if root == "Bark" and UPRIGHT[arch] then "Cylinder" else nil))
+			table.insert(subs, s(subName, look[1], color, tonumber(tris) :: number, hard, string.find(subName, "_Detail$") ~= nil, if (root == "Bark" or root == "Trunk") and UPRIGHT[arch] then "Cylinder" else nil))
 		end
 		local sink = if fam == "h" then 3 elseif fam == "r" then math.clamp(0.1 * Y, 0.3, 2.5) elseif fam == "b" then (if Y < 12 then 0.3 else 0.8) elseif UPRIGHT[arch] then 0.8 else 0.2
 		P[name] = kit({ X, Y, Z }, sink, fam == "b" or fam == "h", subs, if arch == "Tree" or arch == "Conifer" then 0.07 * math.max(X, Z) elseif arch == "Snag" then 0.15 * math.max(X, Z) else nil)
@@ -689,8 +709,80 @@ local function basinHeroes(): { any }
 	extend(H, { series("CaravanPost_Kiln", "Basin_Caravan_Post", "Altar_BasinCistern>B3_KilnWorks", 120, { 11, -11 }, { Start = 80 }) })
 	extend(H, { series("CaravanPost_Pass", "Basin_Caravan_Post", "B3_KilnWorks>M1_PassFoot", 130, { 11, -11 }, { Start = 80 }) })
 	extend(H, { series("CanyonPost", "Basin_Caravan_Post", "Altar_BasinCistern>B5_Canyon", 160, { 11, -11 }, { Start = 80 }) })
-	extend(H, { series("PanPost", "Basin_Caravan_Post", "B3_KilnWorks>B4_SaltPan", 130, { 11, -11 }, { Start = 80, End = 120 }) })
+	extend(H, { series("PanPost", "Basin_Caravan_Post", "B3_KilnWorks>B4_SaltPan", 130, { 11, -11 }, { Start = 700, End = 120 }) })
 	extend(H, { series("SaltCairn_Road", "Salt_Cairn", "B3_KilnWorks>B4_SaltPan", 90, { 15, -15 }, { Start = 700, End = 40 }) })
+	-- Qasr Melh, the bazaar town on the kiln road (win-120; creator, 29 Nov 2026: "we need to create intricate detailed cities and civilisations,
+	-- markets, bazaars"). The street stands on a level terrace (Overworld Pad.Town, d 270..690 along the road): a gate at each end with wall
+	-- flanks, lime-washed houses with stalls at their doors, a well plaza with an arcade and palms halfway, a back row of houses and towers,
+	-- lantern lines strung across the street, and a caravan camp under palms outside the east gate. Distances are studs along the road (d);
+	-- fronts turn to the road (YawAdd), stand on level ground (Flat) and keep off it.
+	local TW = "B3_KilnWorks>B4_SaltPan"
+	local L = pathOf(TW).Length
+	local function u(d: number): number return d / L end
+	local function east(extra: any): any return with({ Until = u(470) }, extra) end
+	local function west(extra: any): any return with({ Until = u(662) }, extra) end
+	local function back(extra: any): any return with({ Until = u(668) }, extra) end
+	local GATES = { 335, 690 }
+	extend(H, {
+		edge("Bazaar_GateEast", "Bazaar_Gate", TW, u(GATES[1]), 0, { Road = true, Ground = true, Flat = 14 }),
+		edge("Bazaar_GateWest", "Bazaar_Gate", TW, u(GATES[2]), 0, { Road = true, Ground = true, Flat = 14 }),
+		-- street fronts: house A, house B and a tower in turn, staggered between the sides
+		series("Bazaar_FrontA_N", "Bazaar_House_A", TW, 84, { 30 }, east({ Start = 358, YawAdd = 90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_FrontB_N", "Bazaar_House_B", TW, 84, { 29 }, east({ Start = 386, YawAdd = 90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_FrontT_N", "Bazaar_Tower_House", TW, 84, { 28 }, east({ Start = 414, YawAdd = 90, Flat = 7, AvoidRoad = 19 })),
+		series("Bazaar_FrontB_S", "Bazaar_House_B", TW, 84, { -29 }, east({ Start = 358, YawAdd = -90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_FrontT_S", "Bazaar_Tower_House", TW, 84, { -28 }, east({ Start = 386, YawAdd = -90, Flat = 7, AvoidRoad = 19 })),
+		series("Bazaar_FrontA_S", "Bazaar_House_A", TW, 84, { -30 }, east({ Start = 414, YawAdd = -90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_WestA_N", "Bazaar_House_A", TW, 84, { 30 }, west({ Start = 572, YawAdd = 90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_WestT_N", "Bazaar_Tower_House", TW, 84, { 28 }, west({ Start = 600, YawAdd = 90, Flat = 7, AvoidRoad = 19 })),
+		series("Bazaar_WestB_N", "Bazaar_House_B", TW, 84, { 29 }, west({ Start = 628, YawAdd = 90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_WestB_S", "Bazaar_House_B", TW, 84, { -29 }, west({ Start = 572, YawAdd = -90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_WestA_S", "Bazaar_House_A", TW, 84, { -30 }, west({ Start = 600, YawAdd = -90, Flat = 10, AvoidRoad = 19 })),
+		series("Bazaar_WestT_S", "Bazaar_Tower_House", TW, 84, { -28 }, west({ Start = 628, YawAdd = -90, Flat = 7, AvoidRoad = 19 })),
+		-- stalls at the house doors, three trades in turn
+		series("Bazaar_Spice_N", "Bazaar_Stall_Spice", TW, 126, { 16 }, east({ Start = 372, YawAdd = 90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Rugs_N", "Bazaar_Stall_Rugs", TW, 126, { 16 }, east({ Start = 414, YawAdd = 90, Flat = 6, AvoidRoad = 10 })),
+		series("Bazaar_Pots_N", "Bazaar_Stall_Pottery", TW, 126, { 16 }, east({ Start = 456, YawAdd = 90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Pots_S", "Bazaar_Stall_Pottery", TW, 126, { -16 }, east({ Start = 393, YawAdd = -90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Spice_S", "Bazaar_Stall_Spice", TW, 126, { -16 }, east({ Start = 435, YawAdd = -90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Spice_WN", "Bazaar_Stall_Spice", TW, 84, { 16 }, west({ Start = 586, YawAdd = 90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Pots_WN", "Bazaar_Stall_Pottery", TW, 84, { 16 }, west({ Start = 628, YawAdd = 90, Flat = 5, AvoidRoad = 10 })),
+		series("Bazaar_Rugs_WS", "Bazaar_Stall_Rugs", TW, 84, { -16 }, west({ Start = 586, YawAdd = -90, Flat = 6, AvoidRoad = 10 })),
+		series("Bazaar_Spice_WS", "Bazaar_Stall_Spice", TW, 84, { -16 }, west({ Start = 628, YawAdd = -90, Flat = 5, AvoidRoad = 10 })),
+		-- lantern lines strung across the street between the stalls (a "v" piece: nothing on it collides)
+		series("Bazaar_Lanterns", "Bazaar_Lantern_Line", TW, 42, 0, { Start = 351, Until = u(672), Road = true, AvoidRoad = 0 }),
+		-- back row: towers and domed houses behind the street, so the town reads deep from the road and the palace terrace
+		series("Bazaar_BackT_N", "Bazaar_Tower_House", TW, 64, { 52 }, back({ Start = 352, YawAdd = 90, Flat = 7, AvoidRoad = 40 })),
+		series("Bazaar_BackB_N", "Bazaar_House_B", TW, 64, { 54 }, back({ Start = 384, YawAdd = 90, Flat = 10, AvoidRoad = 40 })),
+		series("Bazaar_BackB_S", "Bazaar_House_B", TW, 64, { -54 }, back({ Start = 352, YawAdd = -90, Flat = 10, AvoidRoad = 40 })),
+		series("Bazaar_BackT_S", "Bazaar_Tower_House", TW, 64, { -52 }, back({ Start = 384, YawAdd = -90, Flat = 7, AvoidRoad = 40 })),
+		-- the well plaza: a covered arcade along the south side, the well, its palms and a third arcade on the north
+		edge("Bazaar_ArcadeA", "Bazaar_Arcade", TW, u(496), -30, { YawAdd = -90, Flat = 12, AvoidRoad = 20 }),
+		edge("Bazaar_ArcadeB", "Bazaar_Arcade", TW, u(521), -30, { YawAdd = -90, Flat = 12, AvoidRoad = 20 }),
+		edge("Bazaar_ArcadeC", "Bazaar_Arcade", TW, u(549), 31, { YawAdd = 90, Flat = 12, AvoidRoad = 20 }),
+		edge("Bazaar_Well", "Bazaar_Well", TW, u(514), 24, { YawAdd = 90, Flat = 7, AvoidRoad = 15 }),
+		edge("Bazaar_PlazaPalm_1", "Bazaar_Palm_A", TW, u(490), 34, { AvoidRoad = 22 }),
+		edge("Bazaar_PlazaPalm_2", "Bazaar_Palm_B", TW, u(531), 40, { AvoidRoad = 22 }),
+		edge("Bazaar_PlazaGoods", "Bazaar_Goods_Pile", TW, u(509), -16, { YawAdd = -90, Flat = 4, AvoidRoad = 9 }),
+		-- the caravan camp under palms outside the east gate
+		edge("Bazaar_Camp_Tent1", "Bazaar_Tent", TW, u(292), 36, { YawAdd = 90, Flat = 9, AvoidRoad = 20 }),
+		edge("Bazaar_Camp_Tent2", "Bazaar_Tent", TW, u(300), -36, { YawAdd = -90, Flat = 9, AvoidRoad = 20 }),
+		edge("Bazaar_Camp_Tent3", "Bazaar_Tent", TW, u(314), 38, { YawAdd = 70, Flat = 9, AvoidRoad = 20 }),
+		edge("Bazaar_Camp_Goods1", "Bazaar_Goods_Pile", TW, u(304), 18, { YawAdd = 90, Flat = 4, AvoidRoad = 9 }),
+		edge("Bazaar_Camp_Goods2", "Bazaar_Goods_Pile", TW, u(318), -19, { YawAdd = -100, Flat = 4, AvoidRoad = 9 }),
+		edge("Bazaar_Camp_Palm1", "Bazaar_Palm_A", TW, u(284), 60, { AvoidRoad = 30 }),
+		edge("Bazaar_Camp_Palm2", "Bazaar_Palm_B", TW, u(310), 64, { AvoidRoad = 30 }),
+		edge("Bazaar_Camp_Palm3", "Bazaar_Palm_A", TW, u(290), -62, { AvoidRoad = 30 }),
+		edge("Bazaar_Camp_Palm4", "Bazaar_Palm_B", TW, u(318), -60, { AvoidRoad = 30 }),
+	})
+	-- wall flanks either side of each gate, running out from its piers
+	for gi, d in GATES do
+		for side = -1, 1, 2 do
+			for k, off in { 35.5, 59.5, 83.5 } do
+				table.insert(H, edge(string.format("Bazaar_GateWall_%d%s%d", gi, if side > 0 then "N" else "S", k), "Bazaar_Town_Wall", TW, u(d), side * off, { Ground = true, AvoidRoad = 12 }))
+			end
+		end
+	end
 	return H
 end
 
@@ -1562,10 +1654,11 @@ local function pickSub(subs: { any }, role: string): number
 	elseif role == "top" then
 		return find(function(sb: any): boolean return sb.Name:find("Roof") ~= nil or sb.Name:find("Head") ~= nil or sb.Name:find("Fire") ~= nil or sb.Name:find("Crown") ~= nil end) or #subs
 	elseif role == "trunk" then
-		return find(function(sb: any): boolean return sb.Name == "Bark" end) or 1
+		return find(function(sb: any): boolean return sb.Name == "Bark" or sb.Name == "Trunk" end) or 1
 	end
 	-- leaf: the main foliage sub, never the LOD detail one
-	return find(function(sb: any): boolean return not sb.Lod and sb.Name ~= "Bark" and sb.Name ~= "Stems" end) or #subs
+	-- (palms: Fronds, never the Dates or the Trunk)
+	return find(function(sb: any): boolean return not sb.Lod and sb.Name ~= "Bark" and sb.Name ~= "Stems" and sb.Name ~= "Trunk" and sb.Name ~= "Dates" end) or #subs
 end
 
 for name, p in P do

@@ -38,6 +38,13 @@ function Show.startup(cast: any)
 	local w = cast.Windup
 	local folder = Kit.folder(cast.Trove, "CelestialSupernova")
 	cast.Bag.Folder = folder
+	-- Fallback teardown if no release or interrupt arrives.
+	cast.Bag.StartupTimeout = Kit.add(cast.Trove, task.delay(w + 4, function()
+		if not cast.Trove.Dead and not cast.Bag.Released then
+			if cast.Own then Cinema.release(cast.Cinema, 0.3) end
+			Kit.clean(cast.Trove)
+		end
+	end))
 	local floor = center(cast) or Vector3.zero
 	local function at(): Vector3 return center(cast) or floor end
 	Sfx.score(cast, "Nova", "Startup")
@@ -79,6 +86,11 @@ end
 -- donut, 0.20 ring, flare line and white heart, 0.22 the column, then three ink frames (0.36 dome,
 -- 0.42 inverted burst, 0.47 streaks) and at 0.59 the shot inside the column.
 function Show.release(cast: any, ground: Vector3)
+	cast.Bag.Released = true
+	if cast.Bag.StartupTimeout then
+		Kit.dispose(cast.Bag.StartupTimeout)
+		cast.Bag.StartupTimeout = nil
+	end
 	local folder = cast.Bag.Folder or Kit.folder(cast.Trove, "CelestialSupernova")
 	cast.Bag.Folder = folder
 	Sfx.score(cast, "Nova", "Release")

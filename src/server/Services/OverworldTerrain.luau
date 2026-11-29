@@ -155,10 +155,19 @@ end
 
 local RunService = game:GetService("RunService") :: any
 local lastDt = 0
-if RunService then
-	RunService.Heartbeat:Connect(function(dt: number)
-		lastDt = dt
-	end)
+local heartbeatConn: RBXScriptConnection? = nil
+local function connectHeartbeat()
+	if not heartbeatConn and RunService then
+		heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
+			lastDt = dt
+		end)
+	end
+end
+local function disconnectHeartbeat()
+	if heartbeatConn then
+		heartbeatConn:Disconnect()
+		heartbeatConn = nil
+	end
 end
 
 local clock: () -> number = os.clock
@@ -205,15 +214,57 @@ end
 -- Empty pool = compute inline on the main thread.
 local pool: { any } = {}
 local results: any = nil
-local inflight: { [string]: number } = {}
+local inflight: { [string]: boolean } = {}
 local nextActor = 1
 local poolTried = false
 local settled = false -- the boot settle wait (Settle) has run
 local pending: { any }? = nil -- actors cloned by startPool, not yet pinged
+local ownedActors: { any } = {} -- worker Actors created by startPool, destroyed on finish or pool drop
+local sharedOwned = false
+local sharedLib: any = nil
+
+local function destroyActor(actor: any)
+	if typeof(actor) == "Instance" or (type(actor) == "table" and type(actor.Destroy) == "function") then
+		pcall(function()
+			actor:Destroy()
+		end)
+	end
+end
+
+-- Drops the worker pool, destroys owned Actors and releases any SharedTable tile buffers.
+local function dropPool()
+	pool = {}
+	pending = nil
+	table.clear(inflight)
+	for _, a in ownedActors do
+		destroyActor(a)
+	end
+	table.clear(ownedActors)
+	if results ~= nil then
+		if type(results) == "table" then
+			table.clear(results)
+		elseif sharedLib and sharedLib.clear then
+			pcall(sharedLib.clear, results)
+		end
+		results = nil
+	end
+	if sharedOwned then
+		sharedOwned = false
+		local ok, registry = pcall(function()
+			return game:GetService("SharedTableRegistry")
+		end)
+		if ok and registry and sharedLib then
+			pcall(function()
+				registry:SetSharedTable(RESULTS, sharedLib.new())
+			end)
+		end
+	end
+end
 
 -- Test hook: use these fake actors / results table instead of the mapped OverworldTerrainWorker Actors.
 function OverworldTerrain.UsePool(actors: { any }, shared: any)
 	pool, results, poolTried, inflight, nextActor, pending = actors, shared, actors ~= nil, {}, 1, nil
+	ownedActors, sharedOwned, sharedLib = {}, false, nil
 end
 
 -- Test hook: swap the clock, the yield and the frame-time source (fakes), and forget the measured call cost.
@@ -237,6 +288,8 @@ local function startPool()
 	end
 	local registry: any, shared: any = game:GetService("SharedTableRegistry"), SharedTable -- the registry is a service, not a global
 	results = shared.new()
+	sharedOwned = true
+	sharedLib = shared
 	registry:SetSharedTable(RESULTS, results)
 	local actors: { any } = { template }
 	for i = 2, WORKERS do
@@ -245,6 +298,7 @@ local function startPool()
 		a.Parent = template.Parent
 		actors[i] = a
 	end
+	ownedActors = actors
 	pending = actors
 end
 
@@ -264,10 +318,18 @@ local function awaitWorkers(actors: { any })
 			slicer.Wait()
 		end
 	end
-	pool = answered
-	if #pool == 0 then
+	if #answered == 0 then
 		warn("OverworldTerrain: no worker answered, computing tiles inline")
+		dropPool()
+		return
 	end
+	for _, a in actors do
+		if not table.find(answered, a) then
+			destroyActor(a)
+		end
+	end
+	ownedActors = answered
+	pool = answered
 end
 
 -- Waits (at most 3 s) until 3 consecutive Heartbeats take under 1/45 s, so the boot cost (instances, Actor scripts) and the
@@ -286,22 +348,23 @@ local function fetch(tiles: { any }, at: number): buffer?
 	for k = at, math.min(at + WINDOW - 1, #tiles) do
 		local tile = tiles[k]
 		if not inflight[tile.Key] and not results[tile.Key] then
-			inflight[tile.Key] = clock()
+			inflight[tile.Key] = true
 			pool[nextActor]:SendMessage("Tile", tile.Key, tile.X0, tile.Z0, (tile.X1 - tile.X0) // RES, (tile.Z1 - tile.Z0) // RES)
 			nextActor = nextActor % #pool + 1
 		end
 	end
 	local key = tiles[at].Key
-	local sent = inflight[key] or clock()
+	-- Measure timeout from when the main loop starts waiting on this tile, not from prefetch dispatch.
+	local waitedSince = clock()
 	while true do
 		local s = results[key]
 		if s then
 			results[key], inflight[key] = nil, nil
 			return buffer.fromstring(s)
 		end
-		if clock() - sent > WORKER_WAIT then
+		if clock() - waitedSince > WORKER_WAIT then
 			warn("OverworldTerrain: worker gave no tile in " .. WORKER_WAIT .. " s, computing inline from now on")
-			pool, inflight[key] = {}, nil
+			dropPool()
 			return nil
 		end
 		slicer.Wait()
@@ -414,7 +477,7 @@ local function writeTile(tiles: { any }, at: number): number
 			buf = got
 		else
 			warn("OverworldTerrain: worker pool failed (" .. tostring(got) .. "), computing inline from now on")
-			pool = {}
+			dropPool()
 		end
 	end
 	if buf then
@@ -616,13 +679,14 @@ function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number
 		table.sort(tiles, function(a: any, b: any) return a.Order < b.Order end)
 	end
 	local stats = { Tiles = #tiles, Voxels = 0, Seconds = 0, Yields = 0, TileSeconds = table.create(#tiles) }
+	connectHeartbeat()
 	mark, phase = clock(), "DecodeMs" -- the counters partition the work from here (Clear and the hooks reset it too)
 	slicer.Begin()
 	if not poolTried then
 		local ok, err = pcall(startPool) -- any failure: one warn, tiles are computed inline
 		if not ok then
 			warn("OverworldTerrain: worker pool failed to start (" .. tostring(err) .. "), computing tiles inline")
-			pool, pending = {}, nil
+			dropPool()
 		end
 	end
 	if not settled then
@@ -635,7 +699,7 @@ function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number
 		local ok, err = pcall(awaitWorkers, actors)
 		if not ok then
 			warn("OverworldTerrain: worker pool failed to start (" .. tostring(err) .. "), computing tiles inline")
-			pool = {}
+			dropPool()
 		end
 	end
 	mark = clock()
@@ -660,8 +724,16 @@ function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number
 		if onTile then onTile(i, #tiles, tile) end
 		slicer.Check() -- a tile that costs less than the budget shares its frame with the next one
 	end
+	dropPool()
+	disconnectHeartbeat()
 	stats.Yields = slicer.Yields
 	return stats
+end
+
+-- Tears down any active worker pool, shared buffers and Heartbeat connection.
+function OverworldTerrain.Teardown()
+	dropPool()
+	disconnectHeartbeat()
 end
 
 -- Empties the manifest tiles of the listed regions (default: everything built) and forgets them. A tile

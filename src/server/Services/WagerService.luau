@@ -10,7 +10,6 @@ local Build=require(script.Parent.WagerWorld)
 local remote=Shared.Net:WaitForChild("WagerIntent") :: RemoteEvent
 local Service={}
 local matches: {[string]: any}={}
-local outcomes: {[string]: any}={}
 local links: {RBXScriptConnection}={}
 local budgets: {[number]: Budget.Bucket}={}
 local busy: {[number]: boolean}={}
@@ -27,7 +26,7 @@ local function settle(id: number,matchId: string,result: any)
   payout=Rules.settle(p,matchId,result.Winner,result.Refund==true)
  end)
  local player=Players:GetPlayerByUserId(id)
- if ok and changed and player then remote:FireClient(player,{action="Settlement",payout=payout,refund=result.Refund==true}) end
+ if ok and changed and player and player.Parent then remote:FireClient(player,{action="Settlement",payout=payout,refund=result.Refund==true}) end
 end
 function Service.Recover(id: number)
  if busy[id] then return end;busy[id]=true
@@ -43,24 +42,35 @@ function Service.Recover(id: number)
 end
 function Service.Begin(id: string,a: number,b: number,an: string,bn: string,starts: number,ring: string)
  if not running or ring~="Ring_SanctuaryPromenade" then return end
- local m={Id=id,A=a,B=b,AN=an,BN=bn,Starts=starts,Phase="Countdown",Ready=false};matches[id]=m
+ local m: any={Id=id,A=a,B=b,AN=an,BN=bn,Starts=starts,Phase="Countdown",Ready=false};matches[id]=m
  local ok=Ledger:Create(id,{a,b},game.JobId)
  if not ok then matches[id]=nil;return end
+ local pending=m.PendingResult
+ m.PendingResult=nil
  m.Ready=true
- if not running then Service.Resolve(id,nil,true) elseif outcomes[id] then Service.Resolve(id,outcomes[id].Winner,outcomes[id].Refund) end
+ if pending then Service.Resolve(id,pending.Winner,pending.Refund)
+ elseif not running or m.Phase=="Resolved" then Service.Resolve(id,nil,true) end
 end
 function Service.Resolve(id: string,winner: number?,refund: boolean)
- local result={Winner=winner,Refund=refund};outcomes[id]=result
- local m=matches[id];if not m or not m.Ready then return end
+ local m=matches[id];if not m or m.Finishing then return end
+ local result=m.Result or {Winner=winner,Refund=refund}
+ if not m.Ready then
+  if m.Phase~="Resolved" then m.PendingResult=result;m.Phase="Resolved" end
+  return
+ end
+ m.Result=result
  m.Phase="Resolved"
+ m.Finishing=true
  local ok=Ledger:Finish(id,result)
+ m.Finishing=false
  if not ok then
   if running then task.delay(3,function() Service.Resolve(id,winner,refund) end) end;return
  end
- matches[id]=nil;outcomes[id]=nil
+ matches[id]=nil
  for _,player in Players:GetPlayers() do task.spawn(Service.Recover,player.UserId) end
 end
 local function panel(player: Player,message: string?)
+ if not player.Parent then return end
  local list={};for _,m in matches do
   if m.Ready and m.Phase~="Resolved" then table.insert(list,{id=m.Id,a=m.A,b=m.B,an=m.AN,bn=m.BN,starts=m.Starts,open=workspace:GetServerTimeNow()<m.Starts}) end
  end
@@ -78,9 +88,14 @@ local function handle(player: Player,p: any)
  if type(p.match)~="string" or #p.match>64 or type(p.fighter)~="number" or not Rules.validWager(p.amount) then return end
  local m=matches[p.match]
  if not m or not m.Ready or m.Phase=="Resolved" or workspace:GetServerTimeNow()>=m.Starts or (p.fighter~=m.A and p.fighter~=m.B) or id==m.A or id==m.B then return end
+ local profile=Persistence.Get(id)
+ if not profile then panel(player,"Profile session unavailable");return end
+ if profile.arenaWagers[m.Id] then panel(player,"One wager per duel");return end
+ if profile.qiEssence<p.amount then panel(player,"Not enough Qi");return end
  busy[id]=true
  local ok,err=Persistence.Transaction(id,function(profile: any)
   assert(near(id) and m.Phase~="Resolved" and workspace:GetServerTimeNow()<m.Starts,"Wagering has closed")
+  assert(not profile.arenaWagers[m.Id],"One wager per duel")
   local n=0;for _ in profile.arenaWagers do n+=1 end
   if n>=480 then for key,bet in profile.arenaWagers do if bet.State=="Settled" then profile.arenaWagers[key]=nil end end end
   Rules.place(profile,m.Id,p.fighter,p.amount)
@@ -94,7 +109,15 @@ function Service.Start(colosseum: any)
  arena.SpectatorResult=function(...: any) task.spawn(Service.Resolve,...) end
  local folder,connection=Build.make(function(p: Player) if near(p.UserId) then panel(p) end end);root=folder;table.insert(links,connection)
  table.insert(links,remote.OnServerEvent:Connect(handle))
- table.insert(links,Players.PlayerRemoving:Connect(function(p: Player) budgets[p.UserId]=nil;busy[p.UserId]=nil end))
+ table.insert(links,Players.PlayerRemoving:Connect(function(p: Player)
+  local id=p.UserId;budgets[id]=nil;busy[id]=nil
+  for _,m in matches do
+   if not m.Ready and (m.A==id or m.B==id) then
+    m.PendingResult=nil
+    m.Phase="Resolved"
+   end
+  end
+ end))
  task.spawn(function()
   while running do
    task.wait(5);if not running then break end
@@ -105,14 +128,13 @@ end
 function Service.Close(deadline: number?)
  running=false
  local endsAt=deadline or os.clock()+5
- repeat
-  for id in matches do
-   local result=outcomes[id] or {Refund=true}
-   Service.Resolve(id,result.Winner,result.Refund)
+ while next(matches)~=nil and os.clock()<endsAt do
+  for id,m in matches do
+   if not m.Finishing then task.spawn(Service.Resolve,id,nil,true) end
   end
   if next(matches)==nil then break end
   task.wait(0.15)
- until os.clock()>=endsAt
+ end
 end
 function Service.Destroy()
  Service.Close();if arena then arena.SpectatorBegin=nil;arena.SpectatorResult=nil end

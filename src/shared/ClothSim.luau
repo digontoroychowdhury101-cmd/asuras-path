@@ -449,6 +449,11 @@ end
 -- A blow lands on him: the cloth takes it, loosest at the hem, along (dx, dy, dz) in the world, studs per second.
 function Sim.impulse(s: any, dx: number, dy: number, dz: number, speed: number, h: number)
 	if not s.ready then return end
+	if dx ~= dx or dy ~= dy or dz ~= dz or speed ~= speed or h ~= h
+		or math.abs(dx) == math.huge or math.abs(dy) == math.huge or math.abs(dz) == math.huge
+		or math.abs(speed) == math.huge or math.abs(h) == math.huge then
+		return
+	end
 	local X, Y, Z, OX, OY, OZ, reach = s.x, s.y, s.z, s.ox, s.oy, s.oz, s.reach
 	local top = s.scale * 1.5
 	for i = 1, s.n do

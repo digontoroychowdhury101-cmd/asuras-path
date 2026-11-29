@@ -215,7 +215,9 @@ source += module("WagerClient", "src/client/Controllers/WagerController.luau", {
     "script.Parent.DialogueView": "View", "game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.WorldDefinitions": "Definitions"})
 world_source=(ROOT / "src/server/Services/WorldService.luau").read_text()
 kill_handler=world_source[world_source.index("local function onEvent("):world_source.index("\nlocal function onBossDefeated(")]
-source += "local Progression=Progress\nlocal sessions={}\nlocal function enqueue(_,_,fn) assert(fn(engine)) end\nlocal function onPlayerDeath() end\n"+kill_handler+"\n"
+# Kills bank mastery and ore on the session; the 20 s flush writes them with the unbanked Qi in one transaction (win-121).
+flush_handler=world_source[world_source.index("local function flush(s: Session)"):world_source.index("\n-- Blocking flush used")]
+source += "local Progression=Progress\nlocal MAX_SAFE_INTEGER=9007199254740991\nlocal sessions={}\nlocal function enqueue(_,_,fn) assert(fn(engine)) end\nlocal function onPlayerDeath() end\n"+kill_handler+"\n"+flush_handler+"\n"
 source += r'''
 local function latest() return remotes.DialogueIntent.Packets[#remotes.DialogueIntent.Packets].Packet end
 local function send(p) clock+=1;remotes.DialogueIntent.OnServerEvent:Fire(player,p) end
@@ -660,12 +662,16 @@ WagerService.Destroy();DialogueService.Destroy()
 assert(engine:Transaction(7,function(p) p.weaponMastery.Jian=1490 end))
 actors[7].Fighter.Weapon="Jian"
 player.SetAttribute=function() end
-sessions[7]={UserId=7,Player=player,Unbanked=0}
+sessions[7]={UserId=7,Player=player,Unbanked=0,PendingMastery={},PendingOre=0,ElixirsDirty=false,Elixirs=0,Leaving=false,LastFlush=0}
 AI.GetAgent=function(id) return if id==99 then {Kind="Mob",Essence=25} else nil end
-local beforeRefresh=refreshes
+local beforeRefresh,beforeOre=refreshes,engine:Get(7).inventory.Materials.SpiritIronOre or 0
 onEvent({Kind="KO",Source=7,Target=99})
-check(engine:Get(7).weaponMastery.Jian==1520 and refreshes>beforeRefresh,"kill applies mastery unlock to the current fighter immediately")
-check(cues[#cues]=="SignatureUnlocked" and sessions[7].Unbanked==25,"rank-five cue and harvested Qi are emitted")
+check(engine:Get(7).weaponMastery.Jian==1490 and sessions[7].PendingMastery.Jian==30 and sessions[7].PendingOre==1 and sessions[7].Unbanked==25,"a kill banks mastery, ore and Qi on the session, no DataStore write")
+onEvent({Kind="KO",Source=7,Target=99})
+flush(sessions[7])
+local after=engine:Get(7)
+check(after.weaponMastery.Jian==1550 and (after.inventory.Materials.SpiritIronOre or 0)==beforeOre+2 and refreshes>beforeRefresh,"one flush writes both kills' mastery and ore")
+check(cues[#cues]=="SignatureUnlocked" and sessions[7].Unbanked==0 and sessions[7].PendingOre==0 and next(sessions[7].PendingMastery)==nil,"rank-five cue fires on the flush and the session's pending rewards clear")
 check(World.OnAltarRest==nil,"resting never installs a dialogue callback")
 print("PASS progression runtime: "..checks.." checks")
 '''
