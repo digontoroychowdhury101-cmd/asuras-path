@@ -29,7 +29,8 @@ end
 -- Re-baselined win-87: the rolling-hills pass (TerrainDef.Hills) moved the lowlands on purpose; the ridge itself is calm.
 -- Re-baselined win-121: the Qasr Melh town terrace (Overworld Pad.Town) levels the Saltreach kiln road on purpose.
 -- Re-baselined win-122: the Colossal Sword platform pad (Overworld Pad.Sword) beside the salt-pan-to-canyon road.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177144354.2396) < 1e-8 * 177144354.2396)
+-- Re-baselined win-124: the Canyon Tomb forecourt pad (Overworld Pad.Tomb) cut into the canyon side.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177140949.8666) < 1e-8 * 177140949.8666)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

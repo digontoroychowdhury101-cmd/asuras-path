@@ -23,8 +23,9 @@ BiomeDressing.MobLeash = Slice.MobLeash
 BiomeDressing.Classes = { "Rock", "Tree", "Shrub", "Fern", "Grass" } -- own list: SliceDressing.Classes carries the forest's 13
 BiomeDressing.Order = { "GoldenRavine", "AridBasin", "Snowfields", "MountainAscent" }
 BiomeDressing.ImportYaw = {} :: { [string]: number }
--- Per biome (the slice's numbers); test_biome_dressing asserts every biome stays inside.
-BiomeDressing.Budget = { MeshParts = 3000, PlaceholderParts = 3400, Tris = 5000000, TrisLod = 3200000, Placements = 1900 }
+-- Per biome (the slice's numbers; TrisLod raised from 3.2M in win-124 for the Canyon Tomb and stone hand, per the creator's "no total
+-- triangle cap"); test_biome_dressing asserts every biome stays inside.
+BiomeDressing.Budget = { MeshParts = 3000, PlaceholderParts = 3400, Tris = 5000000, TrisLod = 3400000, Placements = 1900 }
 
 -------------------------------------------------------------------------------------------------
 -- Kit slots. Size = { X, Y up, Z } studs, pivot = foot centre. s() = one sub-mesh (MeshPart) with a full-footprint placeholder box.
@@ -53,7 +54,6 @@ local P: { [string]: any } = {
 	-- Amberfall Ravine: every placeholder now has a mesh (Amber_* rows below, resolved through BiomeDressing.Slots; win-118)
 
 	-- The Saltreach
-	Basin_Statue_Hand = kit({ 22, 14, 30 }, 1, true, { s("Stone", "Sandstone", SND, 8000, true) }),
 	Basin_Statue_Head = kit({ 26, 28, 30 }, 1.5, true, { s("Stone", "Sandstone", SND, 10000, true) }),
 	Basin_Cistern_Pavilion = kit({ 22, 16, 16 }, 0.5, true, { s("Stone", "Sandstone", SND, 3500, true), s("Roof", "Slate", STN, 2000) }),
 	Basin_Cistern_Stair = kit({ 12, 5, 22 }, 0.3, true, { steps(SND, 1500, 12, 0.4, 1.8, 12) }),
@@ -238,6 +238,13 @@ local SALTREACH_KIT: { any } = {
 	{ "Salt_Sword_Platform", "b", "Slab", 72.73, 8.16, 77.28, "Drift:1280 Lower:6160 Steps:5104 Upper:4928" },
 	{ "Salt_Pillar_Shrine_A", "b", "Hall", 10.72, 18.26, 13.4, "Crust:480 Stone:1928" },
 	{ "Salt_Pillar_Shrine_B", "b", "Hall", 12.64, 13.66, 15.51, "Crust:480 Stone:1764" },
+	-- The Canyon Tomb (win-124, tools/blender/overworld/saltreach_tomb.py): the carved facade in its rock bedding, the cliff masses that
+	-- flank it and the salt-drifted steps; and the giant stone hand by the palace (saltreach_stone_hand.py).
+	{ "Salt_Canyon_Tomb_Facade", "h", "Tower", 64, 95.74, 56.94, "AtticAndUrn:3390 Columns:6744 Doorway:352 Frame:1768 Guardian_East:962 Guardian_West:962 InnerFrame:132 LowerBedding:14290 MiddleBedding:14000 Pediment:2356 UpperBedding:12890 Vestibule:220" },
+	{ "Salt_Canyon_Cliff_A", "h", "Rock", 76, 104.27, 62.84, "LowerBedding:17007 MiddleBedding:16660 Talus:3640 UpperBedding:15341" },
+	{ "Salt_Canyon_Cliff_B", "h", "Rock", 76, 108.66, 64.11, "LowerBedding:17007 MiddleBedding:16660 Talus:3640 UpperBedding:15341" },
+	{ "Salt_Canyon_Tomb_Steps", "b", "Slab", 55.61, 6.2, 31.38, "Drifts:4872 Landing:220 Spalls:2600 Treads:1980" },
+	{ "Saltreach_Stone_Hand", "h", "Rock", 39.46, 46.91, 25.68, "Finger_Rubble:2742 Hand_Fingers:14400 Hand_Palm:16510 Hand_Salt:2844 Hand_Thumb:5200 Hand_Wrist:5616" },
 }
 
 local FROSTMERE_KIT: { any } = {
@@ -319,6 +326,7 @@ local LOOKS_AMBER: { [string]: { any } } = {
 	Arches = { "Sandstone", AMBD }, Piers = { "Sandstone", AMB }, Deck = { "Slate", STN }, Steps = { "Sandstone", AMB }, Walls = { "Sandstone", AMBD }, Wall = { "Sandstone", AMB },
 	Floor = { "Slate", STN }, Plaster = { "Concrete", { 218, 200, 160 } }, Cloth = { "Fabric", { 150, 40, 32 } }, Goods = { "Wood", { 170, 120, 60 } },
 }
+local TOMB, CLIFF = { 196, 146, 110 }, { 176, 128, 94 }
 local LOOKS_SALT: { [string]: { any } } = {
 	Bark = { "Wood", SALTW }, Wood = { "Wood", SALTW }, Needles = { "Grass", PINE2 }, Leaves = { "Grass", DRY }, Stems = { "Wood", SALTW }, Blades = { "Grass", PGR }, Heads = { "Grass", DRY },
 	Holdfast = { "Wood", TWIG }, Stone = { "Limestone", SND }, Timber = { "Wood", SALTW }, Iron = { "Metal", IRON }, Glow = { "Neon", GLW }, Lantern = { "Neon", GLW }, Rope = { "Fabric", ROPE },
@@ -329,6 +337,12 @@ local LOOKS_SALT: { [string]: { any } } = {
 	Trunk = { "Wood", { 122, 98, 72 } }, Fronds = { "Grass", { 110, 128, 62 } }, Dates = { "Wood", { 140, 72, 32 } }, Water = { "Glass", { 60, 110, 120 } },
 	Blade = { "Metal", IRON }, Hilt = { "Metal", IRON }, Wraps = { "Fabric", ROPE }, Drift = { "Salt", SLT }, Lower = { "Limestone", SND }, Upper = { "Limestone", SND },
 	Steps = { "Limestone", SND },
+	-- Canyon Tomb: rose sandstone carving, darker bedded cliff rock, a black doorway; the hand in the same sandstone
+	AtticAndUrn = { "Sandstone", TOMB }, Columns = { "Sandstone", TOMB }, Frame = { "Sandstone", TOMB }, InnerFrame = { "Sandstone", TOMB },
+	Guardian = { "Sandstone", TOMB }, Pediment = { "Sandstone", TOMB }, Vestibule = { "Sandstone", { 92, 66, 50 } }, Doorway = { "Slate", { 26, 20, 18 } },
+	LowerBedding = { "Sandstone", CLIFF }, MiddleBedding = { "Sandstone", CLIFF }, UpperBedding = { "Sandstone", CLIFF }, Talus = { "Sandstone", CLIFF },
+	Treads = { "Sandstone", TOMB }, Landing = { "Sandstone", TOMB }, Spalls = { "Sandstone", CLIFF }, Drifts = { "Salt", SLT },
+	Hand = { "Sandstone", SND }, Finger = { "Sandstone", SND },
 }
 local LOOKS_FROST: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Boughs = { "Grass", PINE }, Snow = { "Snow", SNW }, Twigs = { "Wood", TWIG }, Stems = { "Wood", TWIG }, Ice = { "Glacier", ICE }, Blades = { "Grass", PGR }, Ends = { "Wood", { 170, 140, 100 } },
@@ -344,7 +358,8 @@ local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
 local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true, Piers = true, Arches = true, Deck = true, Steps = true, Walls = true, Wall = true, Coping = true, Hull = true, Bund = true,
-	Base = true, Body = true, Crust = true, Footing = true }
+	Base = true, Body = true, Crust = true, Footing = true, LowerBedding = true, MiddleBedding = true, UpperBedding = true, Columns = true, Frame = true,
+	Guardian = true, Doorway = true, Treads = true, Landing = true, Hand = true }
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH } } do
@@ -377,7 +392,7 @@ for name, t in { Amber_Cliff_Stair = { 22, 0.9, 0.5, 4.6 }, Amber_Cliff_Stair_Lo
 end
 
 -- Hero slots: the biome's landmark slot name (hero placements, tests) resolves to the uploaded hero's spec, so its registry keys are the hero's.
-BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate_Statue = "Saltreach_Gate_Statue", Snow_Watch_Beacon = "Frost_Beacon_Hero",
+BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate_Statue = "Saltreach_Gate_Statue", Basin_Statue_Hand = "Saltreach_Stone_Hand", Snow_Watch_Beacon = "Frost_Beacon_Hero",
 	Summit_Temple_Pagoda = "Ash_Summit_Pagoda", Summit_Temple_Wing = "Ash_Summit_Wing",
 	-- win-118: the Amberfall placeholders and the shared cave pieces
 	Ravine_Mausoleum = "Amber_Mausoleum", Ravine_Overlook_Pavilion = "Amber_Overlook_Pavilion", Ravine_Overlook_Parapet = "Amber_Parapet",
@@ -688,7 +703,7 @@ end
 local function basinHeroes(): { any }
 	local H: { any } = {
 		at("GateStatue", "Basin_Gate_Statue", -9585, -2905, 180, { Landmark = true }), -- beside the road end's sightline to the Salt Palace (win-117)
-		at("StatueHand", "Basin_Statue_Hand", -9440, -2800, 40),
+		at("StatueHand", "Basin_Statue_Hand", -9440, -2800, 40, { Sink = 3.1, Landmark = true }), -- origin (the wrist's sand line) at ground
 		at("StatueHead", "Basin_Statue_Head", -9570, -2790, 300),
 		at("CisternMouthArch", "Cave_Mouth_Arch", portal("CisternCaveMouth").X, portal("CisternCaveMouth").Z, 0, { CaveMouth = "CisternCavern" }),
 		at("KilnStack_1", "Basin_Kiln_Stack", -8470, -3345, 0),
@@ -814,6 +829,27 @@ local function basinHeroes(): { any }
 			place("ColossalSword_Shrine_FR", "Salt_Pillar_Shrine_B", 25.2, 2.5, 25.2, { 0.24, -0.66, -0.935 }),
 			place("ColossalSword_Shrine_BL", "Salt_Pillar_Shrine_A", -25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
 			place("ColossalSword_Shrine_BR", "Salt_Pillar_Shrine_A", 25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
+		})
+	end
+	-- The Canyon Tomb (win-124; LANDMARK-BUILD-SPEC section 3): the facade carved into bedded rock, cliff masses either side and the
+	-- steps before its door, on Overworld Pad.Tomb, a forecourt cut into the rising canyon side left of the road. The front (local -Z)
+	-- faces the road. The pieces were exported centred on their bounds, so each X/Z below is its bounds centre in the assembled
+	-- layout (saltreach_tomb.py: cliffs 70 either side, steps 35 out, every rock back on one plane), relative to the facade's.
+	do
+		local T = Overworld.TerrainDef.Pad.Tomb
+		local px, pz, tx, tz = pointAt(pathOf(T.A .. ">" .. T.B), T.D)
+		local ox, oz = px - tz * T.Off, pz + tx * T.Off
+		local yaw = math.deg(math.atan2(tz, -tx)) -- local -Z (the door) toward the road
+		local r = math.rad(yaw)
+		local function place(id: string, piece: string, lx: number, lz: number, sink: number): any
+			local wx, wz = ox + lx * math.cos(r) + lz * math.sin(r), oz - lx * math.sin(r) + lz * math.cos(r)
+			return at(id, piece, wx, wz, yaw, { Sink = sink, Landmark = id == "CanyonTomb" })
+		end
+		extend(H, {
+			place("CanyonTomb", "Salt_Canyon_Tomb_Facade", 0, 0, 0.5),
+			place("CanyonTomb_CliffA", "Salt_Canyon_Cliff_A", 70, -2.95, 3),
+			place("CanyonTomb_CliffB", "Salt_Canyon_Cliff_B", -70, -3.6, 3),
+			place("CanyonTomb_Steps", "Salt_Canyon_Tomb_Steps", 0, -27.5, 0.2),
 		})
 	end
 	return H

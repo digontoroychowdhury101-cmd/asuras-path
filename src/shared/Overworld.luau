@@ -624,7 +624,9 @@ Overworld.TerrainDef = {
 	Pad = { AltarRadius = 22, RingRadius = 34, AltarBlend = 36, CacheRadius = 9, CacheBlend = 20, GateRadius = 18, GateBlend = 56, GateStep = 16, ArenaMargin = 6, ArenaBlend = 56, SkipCaches = { WaterfallAlcove = true, PagodaRafters = true },
 		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 60 },
 		-- the Colossal Sword's shrine platform (win-122): one level pad beside the salt-pan-to-canyon road, D studs along it, Off to its side
-		Sword = { A = "B4_SaltPan", B = "B5_Canyon", D = 380, Off = 82, R = 50, Blend = 55 } },
+		Sword = { A = "B4_SaltPan", B = "B5_Canyon", D = 380, Off = 82, R = 50, Blend = 55 },
+		-- the Canyon Tomb's forecourt (win-124): cut level into the rising canyon side, left of the same road near its canyon end
+		Tomb = { A = "B4_SaltPan", B = "B5_Canyon", D = 1300, Off = -112, R = 66, Blend = 60 } },
 	Road = { Half = 8, Blend = 26, MaxBlend = 140, MaxGrade = 0.46 },
 	-- Channels: Points are { X, Z, depth below the surrounding ground }. Wet channels fill with Water
 	-- where their bed falls below Frame.WaterY; the dry one is Amberfall's seasonal stream.
@@ -920,22 +922,25 @@ local function data(): any
 			end
 		end
 	end
-	-- The Colossal Sword platform: a pad at the road's grade, set off to the side (positive Off is to the road's right going A to B, as BiomeDressing edge()).
-	local sword = def.Pad.Sword
-	for _, r in roads do
-		if r.A == sword.A and r.B == sword.B then
-			local run = 0
-			for k = 2, #r.Points do
-				local p, q = r.Points[k - 1], r.Points[k]
-				local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
-				if run + seg >= sword.D then
-					local t = (sword.D - run) / seg
-					local dx, dz = (q[1] - p[1]) / seg, (q[2] - p[2]) / seg
-					table.insert(pads, { X = p[1] + (q[1] - p[1]) * t - dz * sword.Off, Z = p[2] + (q[2] - p[2]) * t + dx * sword.Off,
-						Y = p[3] + (q[3] - p[3]) * t, R = sword.R, Blend = sword.Blend, Id = "ColossalSword" })
-					break
+	-- The Colossal Sword platform and the Canyon Tomb forecourt: pads at the road's grade, set off to the side (positive Off is to the
+	-- road's right going A to B, as BiomeDressing edge()).
+	for _, site in { { def.Pad.Sword, "ColossalSword" }, { def.Pad.Tomb, "CanyonTomb" } } do
+		local pad = site[1]
+		for _, r in roads do
+			if r.A == pad.A and r.B == pad.B then
+				local run = 0
+				for k = 2, #r.Points do
+					local p, q = r.Points[k - 1], r.Points[k]
+					local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+					if run + seg >= pad.D then
+						local t = (pad.D - run) / seg
+						local dx, dz = (q[1] - p[1]) / seg, (q[2] - p[2]) / seg
+						table.insert(pads, { X = p[1] + (q[1] - p[1]) * t - dz * pad.Off, Z = p[2] + (q[2] - p[2]) * t + dx * pad.Off,
+							Y = p[3] + (q[3] - p[3]) * t, R = pad.R, Blend = pad.Blend, Id = site[2] })
+						break
+					end
+					run += seg
 				end
-				run += seg
 			end
 		end
 	end
