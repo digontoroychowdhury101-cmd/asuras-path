@@ -876,6 +876,9 @@
         "AsurasPathClient": {
           "$path": "src/client/Bootstrap.client.luau"
         },
+        "TownsfolkAnimator": {
+          "$path": "src/client/Controllers/TownsfolkAnimator.client.luau"
+        },
         "AsurasPath": {
           "$className": "Folder",
           "Vendor": {
@@ -1429,10 +1432,11 @@
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "Limestone",
-          "StudsPerTile": 24,
-          "ColorMapContent": "rbxassetid://71162874392117",
-          "NormalMapContent": "rbxassetid://130120103283334",
-          "RoughnessMapContent": "rbxassetid://127875343136376"
+          "StudsPerTile": 48,
+          "MaterialPattern": "Organic",
+          "ColorMapContent": "rbxassetid://130235942246062",
+          "NormalMapContent": "rbxassetid://86523068722060",
+          "RoughnessMapContent": "rbxassetid://117974901781842"
         }
       },
       "AsuraMud": {
@@ -1449,20 +1453,22 @@
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "Salt",
-          "StudsPerTile": 48,
-          "ColorMapContent": "rbxassetid://88980226507762",
-          "NormalMapContent": "rbxassetid://104416341962004",
-          "RoughnessMapContent": "rbxassetid://93203566469067"
+          "StudsPerTile": 72,
+          "MaterialPattern": "Organic",
+          "ColorMapContent": "rbxassetid://128234089517820",
+          "NormalMapContent": "rbxassetid://83246480167156",
+          "RoughnessMapContent": "rbxassetid://113158268362298"
         }
       },
       "AsuraSand": {
         "$className": "MaterialVariant",
         "$properties": {
           "BaseMaterial": "Sand",
-          "StudsPerTile": 18,
-          "ColorMapContent": "rbxassetid://106074907391915",
-          "NormalMapContent": "rbxassetid://83033579766260",
-          "RoughnessMapContent": "rbxassetid://121068406270744"
+          "StudsPerTile": 40,
+          "MaterialPattern": "Organic",
+          "ColorMapContent": "rbxassetid://83467438726838",
+          "NormalMapContent": "rbxassetid://131845433891483",
+          "RoughnessMapContent": "rbxassetid://73735030317045"
         }
       },
       "AsuraSandstone": {
@@ -1470,9 +1476,10 @@
         "$properties": {
           "BaseMaterial": "Sandstone",
           "StudsPerTile": 40,
-          "ColorMapContent": "rbxassetid://87691686642273",
-          "NormalMapContent": "rbxassetid://116024603943417",
-          "RoughnessMapContent": "rbxassetid://73048016029240"
+          "MaterialPattern": "Organic",
+          "ColorMapContent": "rbxassetid://82160752571968",
+          "NormalMapContent": "rbxassetid://96955951788849",
+          "RoughnessMapContent": "rbxassetid://136257054779710"
         }
       },
       "AsuraSlateScree": {

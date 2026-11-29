@@ -1,6 +1,7 @@
 """Overworld terrain MaterialVariant maps (win-119): one tileable Color / Normal / Roughness set per terrain material the overworld paints.
 
   python3 tools/assets/overworld_terrain_maps.py            -> assets/github/terrain_ready/<Variant>_{Color,Normal,Roughness}.png (1024)
+  python3 tools/assets/overworld_terrain_maps.py saltreach  -> only sand, salt, sandstone and limestone, at 2048 (win-123)
 
 Why (creator, 29 Nov 2026): "the textures do not look realistic at all, the hills, mountains, grass, etc. just do not look good at all".
 The overworld applied no material overrides, so every hill drew Roblox's stock terrain textures in their default colours (green Slate,
@@ -15,12 +16,14 @@ Every map tiles: the scans already tile, the noise is FFT-periodic and normals u
 """
 from pathlib import Path
 
+import sys
+
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/github/terrain_ready"
-N = 1024
+N = 2048 if "saltreach" in sys.argv[1:] else 1024
 TAU = 2 * np.pi
 
 
@@ -126,7 +129,7 @@ def recolour_rock(variant, stops, seed, rough_shift=0.0, band=0.0):
 
 def sandstone():
     recolour_rock("AsuraSandstone", [(0.0, (0.32, 0.20, 0.13)), (0.35, (0.57, 0.39, 0.26)), (0.7, (0.76, 0.59, 0.42)), (1.0, (0.91, 0.80, 0.64))],
-                  501, rough_shift=0.06, band=0.07)
+                  501, rough_shift=0.18, band=0.07)  # win-123: +0.18 kills the wet sheen sandstone showed under the noon sun
 
 
 def slate_scree():
@@ -164,27 +167,35 @@ def mud():
 
 
 def sand():
+    # win-123: nine straight ripples per 18-stud tile read as corrugated iron across the basin, and the orange ramp clashed with
+    # the grey limestone. Now 14 meandering ripples that fade out in wind-flattened patches, a pale buff ramp in which the ripples
+    # show mostly through the normal map, and gravel specks.
     yy = np.mgrid[0:N, 0:N][0] / N
-    ph = (yy * 9 + 0.06 * field(2.2, 551) + 0.015 * field(1.4, 552)) % 1.0
+    ph = (yy * 14 + 0.25 * field(1.6, 551) + 0.6 * field(2.4, 558) + 0.02 * field(1.4, 552)) % 1.0
     ripple = np.where(ph < 0.7, ph / 0.7, (1 - ph) / 0.3)  # asymmetric: long windward slope, short lee face
-    ripple = ripple ** 1.3 * (0.75 + 0.25 * np.clip(field(1.8, 553) * 0.5 + 0.5, 0, 1))
+    calm = np.clip(field(1.9, 553) * 0.6 + 0.55, 0.15, 1)  # ripple strength: some patches wind-flattened
+    ripple = ripple ** 1.3 * calm
     grain = blur(np.random.default_rng(554).normal(size=(N, N)), 1)
-    h = 0.5 + 0.22 * ripple + 0.03 * grain + 0.08 * field(1.7, 555)
-    t = 0.5 + 0.1 * field(1.6, 556) + 0.18 * ripple + 0.08 * grain
-    col = ramp(t, [(0.0, (0.52, 0.39, 0.25)), (0.5, (0.76, 0.62, 0.43)), (1.0, (0.90, 0.80, 0.62))])
-    dark = np.random.default_rng(557).uniform(size=(N, N)) > 0.992  # scattered dark mineral grains
-    col = np.where(dark[..., None], col * 0.45, col)
-    save("AsuraSand", col, normal_from(h, 5.0), np.clip(0.86 + 0.02 * grain, 0, 1))
+    h = 0.5 + 0.2 * ripple + 0.03 * grain + 0.1 * field(1.7, 555)
+    t = 0.5 + 0.14 * field(1.6, 556) + 0.06 * ripple + 0.07 * grain
+    col = ramp(t, [(0.0, (0.55, 0.48, 0.38)), (0.5, (0.78, 0.71, 0.58)), (1.0, (0.91, 0.87, 0.77))])
+    r = np.random.default_rng(557)
+    gravel = (r.uniform(size=(N, N)) > 0.994) & (field(1.3, 559) > 0.4)  # specks cluster in the troughs of a coarse field
+    grit = r.uniform(size=(N, N)) > 0.996  # scattered dark mineral grains
+    col = np.where(gravel[..., None], col * 0.62 + np.array([0.06, 0.05, 0.04]), col)
+    col = np.where(grit[..., None], col * 0.5, col)
+    h = np.where(gravel, h + 0.08, h)
+    save("AsuraSand", col, normal_from(h, 5.0), np.clip(0.92 + 0.02 * grain, 0, 1))
 
 
 def salt():
-    edge, cid = voronoi(10, 561)
+    edge, cid = voronoi(14, 561)  # win-123: 14 cells per 72-stud tile, so polygons stay about 5 studs across
     ridge = np.exp(-(edge / 0.09) ** 2)  # raised crust rims where the polygons meet
     h = 0.5 + 0.1 * field(1.9, 562) + 0.06 * (cid - 0.5) + 0.35 * ridge + 0.02 * blur(np.random.default_rng(563).normal(size=(N, N)), 1)
     dirt = np.exp(-(edge / 0.035) ** 2) * 0.6  # the seam right between two rims holds brown dust
     col = ramp(0.75 + 0.1 * field(1.5, 564) + 0.12 * ridge, [(0.0, (0.62, 0.58, 0.52)), (0.6, (0.86, 0.84, 0.80)), (1.0, (0.97, 0.96, 0.94))])
     col = col * (1 - dirt[..., None]) + np.array([0.50, 0.42, 0.33]) * dirt[..., None]
-    save("AsuraSalt", col, normal_from(h, 7.0), np.clip(0.62 + 0.18 * ridge + 0.05 * field(1.2, 565), 0, 1))
+    save("AsuraSalt", col, normal_from(h, 7.0), np.clip(0.8 + 0.1 * ridge + 0.04 * field(1.2, 565), 0, 1))  # dry crust, no sheen
 
 
 def snow():
@@ -207,5 +218,6 @@ def glacier():
 
 
 if __name__ == "__main__":
-    for fn in (sandstone, slate_scree, dark_rock, limestone, mud, sand, salt, snow, glacier):
+    fns = (sandstone, limestone, sand, salt) if N == 2048 else (sandstone, slate_scree, dark_rock, limestone, mud, sand, salt, snow, glacier)
+    for fn in fns:
         fn()

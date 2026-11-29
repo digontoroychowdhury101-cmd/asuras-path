@@ -1340,7 +1340,9 @@ Overworld.GroundVariants = table.freeze({
 }) :: { [string]: string }
 Overworld.GroundTints = table.freeze({
 	LeafyGrass = { 176, 182, 150 }, Grass = { 168, 180, 140 }, Rock = { 204, 190, 170 }, Ground = { 176, 166, 152 },
-	Sand = { 236, 226, 208 }, Sandstone = { 228, 216, 200 }, Limestone = { 226, 222, 212 }, Salt = { 242, 240, 236 },
+	-- Saltreach (win-123): the old orange sand map against grey limestone read as hue blotches. The sand map is now buff
+	-- (overworld_terrain_maps.py), and these near-neutral tints keep sand and limestone in one pale family.
+	Sand = { 240, 234, 224 }, Sandstone = { 228, 216, 200 }, Limestone = { 236, 230, 218 }, Salt = { 242, 240, 236 },
 	Snow = { 246, 248, 252 }, Glacier = { 226, 236, 244 }, Mud = { 236, 228, 218 }, Pavement = { 190, 186, 180 }, Asphalt = { 255, 252, 246 },
 	Slate = { 92, 94, 96 }, -- the landmark fills keep plain Slate; its stock teal read as moss on every cliff
 }) :: { [string]: { number } }
@@ -1370,10 +1372,13 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		local score = dry + 0.5 * n1
 		return if score < 0.25 then "Grass" elseif score < 0.55 then "Sand" else "Sandstone"
 	elseif id == "AridBasin" then
+		-- Fine dither (9-stud noise) frays every edge into a band instead of a 4-stud step. Limestone pavement shows on
+		-- rises and in broad 190-stud zones (n2) with sand drifted into the hollows, not as 47-stud blotches.
+		local nf = math.noise(x / 9 + 1.3, z / 9 - 4.4)
 		local p = def.SaltPan
-		if slope < 0.15 and math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2) < p.R * (1 + 0.25 * n1) then return "Salt" end
-		if slope > 0.5 then return "Sandstone" end
-		return if n1 > 0.2 then "Limestone" else "Sand"
+		if slope < 0.15 and math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2) < p.R * (1 + 0.25 * n1 + 0.08 * nf) then return "Salt" end
+		if slope + 0.12 * nf > 0.5 then return "Sandstone" end
+		return if n2 + 0.25 * nf + 0.15 * n1 + slope > 0.36 then "Limestone" else "Sand"
 	elseif id == "Snowfields" then
 		local ridge = Overworld.vesperholdWeight(x, z)
 		if ridge > 0 and n1 * 0.5 + slope * 0.6 + ridge * 0.6 > 0.59 then

@@ -45,7 +45,12 @@ Profiles.SkyCitadel = profile(18.4, rgb(31, 38, 57), rgb(64, 75, 101), rgb(211, 
 -- blue-white, Ashen Stair cool grey. Fill stays well above the combat floor; the mist thins with altitude.
 Profiles.Forest = profile(14.6, rgb(78, 92, 70), rgb(126, 140, 112), rgb(255, 244, 214), rgb(190, 200, 160), 0.34, 1.9, 0, 0.07, -0.05)
 Profiles.GoldenRavine = profile(16.2, rgb(96, 80, 62), rgb(150, 128, 100), rgb(255, 230, 190), rgb(224, 190, 140), 0.3, 2, 0.02, 0.1, 0)
-Profiles.AridBasin = profile(12.6, rgb(104, 98, 88), rgb(168, 158, 138), rgb(255, 248, 232), rgb(232, 222, 200), 0.18, 1.2, 0.08, 0.05, -0.1)
+-- Saltreach (win-123): a cool sky fill gives the spec's blue shadows and crisper shade under a hard noon sun; the old warm
+-- fill was the highest of any biome and flattened the ground.
+Profiles.AridBasin = profile(12.6, rgb(84, 88, 98), rgb(128, 134, 148), rgb(255, 248, 232), rgb(232, 222, 200), 0.18, 1.2, 0.08, 0.05, -0.1)
+Profiles.AridBasin.Lighting.ShadowSoftness = 0.12
+Profiles.AridBasin.Lighting.EnvironmentDiffuseScale = 0.65
+Profiles.AridBasin.CB_ColorCorrection.Contrast = 0.24
 Profiles.Snowfields = profile(11.8, rgb(86, 98, 118), rgb(150, 164, 186), rgb(226, 238, 255), rgb(214, 226, 244), 0.3, 1.6, 0.05, 0.04, -0.2)
 Profiles.MountainAscent = profile(13.4, rgb(76, 80, 88), rgb(124, 130, 142), rgb(226, 230, 238), rgb(172, 178, 188), 0.34, 1.9, -0.02, 0.03, -0.3)
 -- C3 fault F: the biome mist above swallowed everything past ~600 studs in a teal wash. Clear overworld air is now thin
@@ -56,7 +61,7 @@ local air: { [string]: { number } } = {
 	-- density, haze, mist colour, decay colour
 	Forest = { 0.05, 0.4, 0xB0BECC, 0x5C6A7A },
 	GoldenRavine = { 0.05, 0.5, 0xC0C0C6, 0x6E6E76 },
-	AridBasin = { 0.035, 0.4, 0xC8CCD0, 0x76787C },
+	AridBasin = { 0.055, 0.5, 0xC8CCD0, 0x76787C }, -- a little more aerial perspective hides ground tiling past ~400 studs
 	Snowfields = { 0.05, 0.4, 0xCEDAEA, 0x78869E },
 	MountainAscent = { 0.04, 0.4, 0xB0B8C6, 0x626A7A },
 }

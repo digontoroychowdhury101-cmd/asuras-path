@@ -1,0 +1,42 @@
+{
+ "terrain/AsuraLimestone": {
+  "assetId": "87895284464200",
+  "bytes": 11661284,
+  "displayName": "terrain_AsuraLimestone",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-123\\upload\\AsuraLimestone.glb",
+  "moderation": "Approved",
+  "operationId": "cb108594-59ee-4217-b78a-8b67d1f5c79f",
+  "sha256": "e9cf9cafb30645f7fdb590bd2c7673b9707a91a256591264b2550c973774c3f9"
+ },
+ "terrain/AsuraSalt": {
+  "assetId": "134448707883011",
+  "bytes": 10482496,
+  "displayName": "terrain_AsuraSalt",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-123\\upload\\AsuraSalt.glb",
+  "moderation": "Approved",
+  "operationId": "8a921e83-95dc-433d-8075-7312eeece0e4",
+  "sha256": "6bc1abb55ada8992eec225129f2afd27d13f3e88d29b550f26091d7d35614625"
+ },
+ "terrain/AsuraSand": {
+  "assetId": "117707398175607",
+  "bytes": 11183204,
+  "displayName": "terrain_AsuraSand",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-123\\upload\\AsuraSand.glb",
+  "moderation": "Approved",
+  "operationId": "7463bda6-ecfd-4496-988b-141127519e06",
+  "sha256": "834b0845212de24b6d369a09f05a246bfbb2a6cf46be86ccaefa11de7f662489"
+ },
+ "terrain/AsuraSandstone": {
+  "assetId": "123710283244861",
+  "bytes": 9230196,
+  "displayName": "terrain_AsuraSandstone",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\work\\win-123\\upload\\AsuraSandstone.glb",
+  "moderation": "Approved",
+  "operationId": "6542a181-008c-4337-b565-3b907fe4e49e",
+  "sha256": "a3184e74c339e1763da596425432ecd3a54aed270da94a3a513e2c2c90f2d74e"
+ }
+}
