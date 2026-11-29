@@ -665,8 +665,9 @@ Overworld.TerrainDef = {
 	GladeFloor = { Radius = 40, Wobble = 0.15 },
 	-- Where one of Regions dominates a column, another region weighs in on its material only above Share, so no distant
 	-- biome leaks patches (Slate on the Bellwood road, C3 fault E); inside the transition bands the shares are well above it.
-	-- Bellwood only for now: the other biomes' dressing budgets were tuned with the leak (add them when those lanes retune).
-	MaterialFloor = { Share = 0.08, Regions = { Forest = true } },
+	-- Every biome since win-119: with photo ground textures the leaked Bellwood Mud and Grass read as black and green blotches in the
+	-- Saltreach sand (2% of its columns), so the floor now guards all five; the dressing budgets were retuned against it.
+	MaterialFloor = { Share = 0.08, Regions = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true } },
 	-- Ashen Stair massif: terraces (Cut share of the way to a stepped profile, treads/risers every Terrace studs),
 	-- radial spurs and gullies, and a crag crown that only adds height, clear of the arena and gate.
 	Massif = { Terrace = 70, Riser = 0.5, Cut = 0.25, Spur = 90, Crown = 38, CrownReach = 560 },
@@ -1277,7 +1278,26 @@ end
 -- What the terrain writer paints in place of a materialAt name. Only Enum.Material.Grass grows Terrain.Decoration blades
 -- (creator, 2026-11-21: tall grass wherever it fits), so leafy forest floor and foothill meadows are painted Grass. The
 -- dressing keeps reading materialAt, so no tree, fern or prop moves. Desert, snow and the Vesperhold ridge never return LeafyGrass.
-Overworld.Paint = table.freeze({ LeafyGrass = "Grass" }) :: { [string]: string }
+-- Slate and Basalt ground is painted Pavement and Asphalt (win-119): no part uses those two, so their MaterialVariant overrides
+-- (AsuraSlateScree, AsuraDarkRock) reskin only the terrain, while the 1,600+ Slate parts and the campaign Basalt keep their look.
+Overworld.Paint = table.freeze({ LeafyGrass = "Grass", Slate = "Pavement", Basalt = "Asphalt" }) :: { [string]: string }
+
+-- Ground textures (win-119; creator, 29 Nov 2026: the hills, mountains and grass "do not look realistic"). Base material ->
+-- MaterialVariant in default.project.json MaterialService; OverworldService sets these overrides and tints at start. The grass and
+-- gravel variants are the campaign's GitHub PBR set (assets/GITHUB_TERRAIN.json); the rest are tools/assets/overworld_terrain_maps.py,
+-- uploaded by terrain_variant_pack.py (AsuraCrag reuses the strata maps of AsuraSlateScree: the campaign cliff tiled as a block grid). Overrides are global, so only bases few parts use are listed (Slate and Basalt are left alone:
+-- their ground is painted Pavement and Asphalt above). Terrain colour multiplies the photo map, so tints stay near white.
+Overworld.GroundVariants = table.freeze({
+	LeafyGrass = "AsuraGrass", Grass = "AsuraMeadow", Rock = "AsuraCrag", Ground = "AsuraGravel",
+	Sand = "AsuraSand", Sandstone = "AsuraSandstone", Limestone = "AsuraLimestone", Salt = "AsuraSalt", Snow = "AsuraSnow",
+	Glacier = "AsuraGlacier", Mud = "AsuraMud", Pavement = "AsuraSlateScree", Asphalt = "AsuraDarkRock",
+}) :: { [string]: string }
+Overworld.GroundTints = table.freeze({
+	LeafyGrass = { 176, 182, 150 }, Grass = { 168, 180, 140 }, Rock = { 204, 190, 170 }, Ground = { 176, 166, 152 },
+	Sand = { 236, 226, 208 }, Sandstone = { 228, 216, 200 }, Limestone = { 226, 222, 212 }, Salt = { 242, 240, 236 },
+	Snow = { 246, 248, 252 }, Glacier = { 226, 236, 244 }, Mud = { 236, 228, 218 }, Pavement = { 190, 186, 180 }, Asphalt = { 255, 252, 246 },
+	Slate = { 92, 94, 96 }, -- the landmark fills keep plain Slate; its stock teal read as moss on every cliff
+}) :: { [string]: { number } }
 
 -- Terrain material name (an Enum.Material name) for a column. Regions pick by blendAt weight, dithered
 -- by low-frequency noise so every border is a ragged band, not a line. slope = |grad h| (rise / run).

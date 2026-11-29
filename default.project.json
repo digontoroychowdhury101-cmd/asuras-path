@@ -1398,6 +1398,106 @@
           "NormalMapContent": "rbxassetid://76500188535913",
           "RoughnessMapContent": "rbxassetid://129085797627128"
         }
+      },
+      "AsuraDarkRock": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Asphalt",
+          "StudsPerTile": 32,
+          "ColorMapContent": "rbxassetid://71056003509535",
+          "NormalMapContent": "rbxassetid://116024603943417",
+          "RoughnessMapContent": "rbxassetid://111244661691102"
+        }
+      },
+      "AsuraGlacier": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Glacier",
+          "StudsPerTile": 30,
+          "ColorMapContent": "rbxassetid://109871035244035",
+          "NormalMapContent": "rbxassetid://76151092797685",
+          "RoughnessMapContent": "rbxassetid://85223233895254"
+        }
+      },
+      "AsuraLimestone": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Limestone",
+          "StudsPerTile": 24,
+          "ColorMapContent": "rbxassetid://71162874392117",
+          "NormalMapContent": "rbxassetid://130120103283334",
+          "RoughnessMapContent": "rbxassetid://127875343136376"
+        }
+      },
+      "AsuraMud": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Mud",
+          "StudsPerTile": 14,
+          "ColorMapContent": "rbxassetid://74076835209473",
+          "NormalMapContent": "rbxassetid://81082902306369",
+          "RoughnessMapContent": "rbxassetid://116411903293354"
+        }
+      },
+      "AsuraSalt": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Salt",
+          "StudsPerTile": 48,
+          "ColorMapContent": "rbxassetid://88980226507762",
+          "NormalMapContent": "rbxassetid://104416341962004",
+          "RoughnessMapContent": "rbxassetid://93203566469067"
+        }
+      },
+      "AsuraSand": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Sand",
+          "StudsPerTile": 18,
+          "ColorMapContent": "rbxassetid://106074907391915",
+          "NormalMapContent": "rbxassetid://83033579766260",
+          "RoughnessMapContent": "rbxassetid://121068406270744"
+        }
+      },
+      "AsuraSandstone": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Sandstone",
+          "StudsPerTile": 40,
+          "ColorMapContent": "rbxassetid://87691686642273",
+          "NormalMapContent": "rbxassetid://116024603943417",
+          "RoughnessMapContent": "rbxassetid://73048016029240"
+        }
+      },
+      "AsuraSlateScree": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Pavement",
+          "StudsPerTile": 32,
+          "ColorMapContent": "rbxassetid://92785647883610",
+          "NormalMapContent": "rbxassetid://116024603943417",
+          "RoughnessMapContent": "rbxassetid://121846250638606"
+        }
+      },
+      "AsuraCrag": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Rock",
+          "StudsPerTile": 110,
+          "ColorMapContent": "rbxassetid://92785647883610",
+          "NormalMapContent": "rbxassetid://116024603943417",
+          "RoughnessMapContent": "rbxassetid://121846250638606"
+        }
+      },
+      "AsuraSnow": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Snow",
+          "StudsPerTile": 64,
+          "ColorMapContent": "rbxassetid://79310890725820",
+          "NormalMapContent": "rbxassetid://77333687927254",
+          "RoughnessMapContent": "rbxassetid://129260328771165"
+        }
       }
     }
   }

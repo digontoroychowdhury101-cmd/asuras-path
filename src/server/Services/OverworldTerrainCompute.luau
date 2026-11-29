@@ -18,8 +18,8 @@ local HEADER = 24
 local MAXN = 32 -- columns per tile side (128 studs / 4)
 local STRIDE = MAXN + 2
 
--- Material ids in the buffer. 0 = Air, 1 = Water, then the Enum.Material names regionMaterial can return.
-local NAMES = { "Air", "Water", "Ground", "Limestone", "Slate", "Sandstone", "Rock", "Mud", "LeafyGrass", "Grass", "Sand", "Salt", "Glacier", "Snow", "Basalt" }
+-- Material ids in the buffer. 0 = Air, 1 = Water, then the Enum.Material names regionMaterial can return, then the Paint targets.
+local NAMES = { "Air", "Water", "Ground", "Limestone", "Slate", "Sandstone", "Rock", "Mud", "LeafyGrass", "Grass", "Sand", "Salt", "Glacier", "Snow", "Basalt", "Pavement", "Asphalt" }
 local IDS: { [string]: number } = {}
 for id, name in NAMES do
 	IDS[name] = id - 1

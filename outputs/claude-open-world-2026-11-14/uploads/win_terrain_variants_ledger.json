@@ -1,0 +1,102 @@
+{
+ "terrain/AsuraDarkRock": {
+  "assetId": "110368452919502",
+  "bytes": 3019868,
+  "displayName": "terrain_AsuraDarkRock",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraDarkRock.glb",
+  "moderation": "Approved",
+  "operationId": "ddd9e75d-0dc1-42e6-a1f9-96d57ff05d3e",
+  "sha256": "077e1f0ff7a7c5e2a05e7436d750c67f20ee04db7e1f534da2f800a20702bf8e"
+ },
+ "terrain/AsuraGlacier": {
+  "assetId": "131627386868966",
+  "bytes": 1352268,
+  "displayName": "terrain_AsuraGlacier",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraGlacier.glb",
+  "moderation": "Approved",
+  "operationId": "1a5e11d3-8867-41f1-85f2-938cde0e1076",
+  "sha256": "ef864e5afff3309e989393ff3644eaef8c0272983b325c2f16ff27368b3f6414"
+ },
+ "terrain/AsuraLimestone": {
+  "assetId": "75480126431431",
+  "bytes": 3102656,
+  "displayName": "terrain_AsuraLimestone",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraLimestone.glb",
+  "moderation": "Approved",
+  "operationId": "e96a2ca3-4ebb-4c2b-9f18-92427b664be0",
+  "sha256": "f35a86c8ee8fc68bb38fefcf694185eada21517f3d87a4ee620b0aca558491c6"
+ },
+ "terrain/AsuraMud": {
+  "assetId": "116453608136796",
+  "bytes": 3881844,
+  "displayName": "terrain_AsuraMud",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraMud.glb",
+  "moderation": "Approved",
+  "operationId": "286a1c4e-3fcc-4cea-a5e5-090df97f1409",
+  "sha256": "fc0b42df09d4d9c559cf0a8fd50ab72cc575a64214d87acbab7fd8f63485a5b0"
+ },
+ "terrain/AsuraMud_v2": {
+  "assetId": "121783442238408",
+  "bytes": 3958340,
+  "displayName": "terrain_AsuraMud_v2",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload2\\AsuraMud_v2.glb",
+  "moderation": "Approved",
+  "operationId": "88dfaac3-59ac-4b07-a56d-9a26209b1a52",
+  "sha256": "b815a5d3f91c0afff211ccb2099c70e2a64fd05121c7775ccd1a15ea3f3ee13a"
+ },
+ "terrain/AsuraSalt": {
+  "assetId": "116128101537040",
+  "bytes": 2774220,
+  "displayName": "terrain_AsuraSalt",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraSalt.glb",
+  "moderation": "Approved",
+  "operationId": "0499a4c4-1842-49aa-abed-7b3dcc04a3bf",
+  "sha256": "08ce805ad8e29ab553c13f8d8e2841d9c804b98ea07224724ae4869fbfb770ee"
+ },
+ "terrain/AsuraSand": {
+  "assetId": "125765230945527",
+  "bytes": 2824160,
+  "displayName": "terrain_AsuraSand",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraSand.glb",
+  "moderation": "Approved",
+  "operationId": "0f45256d-a750-4106-8633-d8d337ed5e61",
+  "sha256": "fce97125f807a45b996b06d2a8c42fc15a2fcf448f3d1b691044bf0e93bfc1db"
+ },
+ "terrain/AsuraSandstone": {
+  "assetId": "85887709979163",
+  "bytes": 3142688,
+  "displayName": "terrain_AsuraSandstone",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraSandstone.glb",
+  "moderation": "Approved",
+  "operationId": "dff255f7-317a-479c-9d2c-72a6ddca9fa1",
+  "sha256": "d7bf48122ce180cec3582a837e15a5ebba7b9aeea9ccc98686cd1f6afefae9ec"
+ },
+ "terrain/AsuraSlateScree": {
+  "assetId": "125656521266623",
+  "bytes": 3091704,
+  "displayName": "terrain_AsuraSlateScree",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraSlateScree.glb",
+  "moderation": "Approved",
+  "operationId": "2fd7f50a-0ca8-4a7a-b56f-9e78f3348d9e",
+  "sha256": "88f3c88b57f4d3f8fd7fe11fd09b3158187b8ce3521b75d91debbd017792ba95"
+ },
+ "terrain/AsuraSnow": {
+  "assetId": "139850822717171",
+  "bytes": 2195348,
+  "displayName": "terrain_AsuraSnow",
+  "error": null,
+  "file": "C:\\Users\\disha\\AsurasPath\\assets\\build\\terrain_variants\\upload\\AsuraSnow.glb",
+  "moderation": "Approved",
+  "operationId": "54636377-4c4d-4728-ab1a-21ca83b64b12",
+  "sha256": "7cdd4042d121e980e2902152ce2a73cd3de28e173575aefda30bae9f58cc85bb"
+ }
+}

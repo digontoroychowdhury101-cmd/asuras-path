@@ -141,6 +141,18 @@ Pinned commits, Git blob hashes and SHA-256 are in `assets/GITHUB_TERRAIN.json`;
 | AsuraGravel | [BabylonJS/Babylon.js](https://github.com/BabylonJS/Babylon.js) (26,230) | playground `rockyGround_*` | Apache-2.0 (full text in `assets/github/babylon/license.md`) |
 | AsuraBasalt | [godotengine/godot-demo-projects](https://github.com/godotengine/godot-demo-projects/tree/b761b4cd5718a7118f2c95eb55f181d0a5f004f1/3d/material_testers) (9,709) | material_testers `marble_albedo.png` (normal/roughness derived) | MIT, Copyright (c) 2014-present Godot Engine contributors |
 
+## Overworld ground materials — 29 November 2026
+
+Maps are prepared by `tools/assets/overworld_terrain_maps.py`, packed by `tools/assets/terrain_variant_pack.py`, and uploaded through
+`outputs/claude-open-world-2026-11-14/uploads/win_terrain_variants_ledger.json`. The variants are wired in `Overworld.GroundVariants`.
+
+| Variant | Source | License |
+|---|---|---|
+| AsuraSandstone, AsuraSlateScree, AsuraDarkRock, AsuraCrag | Terrain3D `rock023_*` = ambientCG Rock023, recoloured | CC0-1.0 |
+| AsuraLimestone | Poly Haven `rock_04`, bleached | CC0-1.0 |
+| AsuraMud | Terrain3D `ground037_*` = ambientCG Ground037, wet ramp | CC0-1.0 |
+| AsuraSand, AsuraSalt, AsuraSnow, AsuraGlacier | Procedural (numpy noise, ripple and crack fields) | Original |
+
 ## Han architecture and nature models — 26 October 2026
 
 Pinned sources and hashes: `assets/GITHUB_MODELS.json`; uploaded IDs: `assets/HAN_KITS_UPLOADED.json`.

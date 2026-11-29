@@ -65,5 +65,19 @@ for entry in extra["files"]:
 research = json.loads((ROOT / "assets/GITHUB_RESEARCH.json").read_text())
 assert research["counts"]["candidates"] == len(research["repositories"])
 assert research["counts"]["above_1000_stars"] == sum(r.get("stars", 0) > 1000 for r in research["repositories"])
+# Overworld ground textures (win-119): every Overworld.GroundVariants entry is a mapped MaterialVariant on that base material with a
+# colour map, every Paint target is a material the terrain compute can write, and the overrides never touch Slate or Basalt parts.
+overworld_src = (ROOT / "src/shared/Overworld.luau").read_text(encoding="utf-8")
+ground = dict(re.findall(r'(\w+) = "(Asura\w+)"', overworld_src.split("Overworld.GroundVariants", 1)[1].split("})", 1)[0]))
+material_service = json.loads((ROOT / "default.project.json").read_text())["tree"]["MaterialService"]
+assert len(ground) >= 13, ground
+for base, variant in ground.items():
+    props = material_service[variant]["$properties"]
+    assert props["BaseMaterial"] == base and props["ColorMapContent"].startswith("rbxassetid://"), (base, variant)
+assert "Slate" not in ground and "Basalt" not in ground
+compute_names = re.search(r"local NAMES = \{([^}]*)\}", (ROOT / "src/server/Services/OverworldTerrainCompute.luau").read_text()).group(1)
+paint = dict(re.findall(r'(\w+) = "(\w+)"', overworld_src.split("Overworld.Paint = ", 1)[1].split("})", 1)[0]))
+for target in paint.values():
+    assert f'"{target}"' in compute_names, target
 print(f"PASS: {len(manifest['repositories'])} qualifying pinned repositories, {len(manifest['files'])} verified CC0 assets")
 subprocess.run([str(ROOT / "work/bin/luau/luau"), "tools/test_github_reuse.luau"], cwd=ROOT, check=True)

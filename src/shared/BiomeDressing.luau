@@ -788,7 +788,8 @@ BiomeDressing.Defs = {
 				Pieces = { { "Dune_Scrub_A", 0.3 }, { "Dune_Scrub_B", 0.3 }, { "Driftwood_Log", 0.2 }, { "Driftwood_Pile", 0.2 } }, Material = { Sand = 1, Limestone = 0.7, Sandstone = 0.2, Ground = 0.4 } },
 			Fern = { Salt = 3, Spacing = 26, Base = 0.3, MaxSlope = 0.7, Scale = { 0.8, 1.4 },
 				Pieces = { { "Shore_Reeds", 0.5 }, { "Kelp_Wrack", 0.5 } }, Material = { Sand = 0.7, Limestone = 0.6, Sandstone = 0.2 } },
-			Grass = { Salt = 4, Spacing = 12, Base = 0.35, MaxSlope = 0.6, Scale = { 0.9, 1.6 },
+			-- Base 0.27 (win-119): the material floor turned the leaked Bellwood mud back into sand, so 0.35 overran the 1900 placements.
+			Grass = { Salt = 4, Spacing = 12, Base = 0.27, MaxSlope = 0.6, Scale = { 0.9, 1.6 },
 				Pieces = { { "Salt_Grass_Tuft", 0.55 }, { "Salt_Grass_Tall", 0.45 } }, Material = { Sand = 1, Limestone = 0.5, Ground = 0.2 } },
 		},
 		Hero = basinHeroes,

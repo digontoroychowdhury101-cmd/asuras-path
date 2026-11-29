@@ -668,6 +668,24 @@ end
 -- Lifecycle
 -------------------------------------------------------------------------------------------------
 
+-- Photo terrain for the open world's ground (Overworld.GroundVariants, win-119). A missing variant keeps the stock material.
+local function applyGround()
+	local service = game:GetService("MaterialService")
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	for base, variant in Overworld.GroundVariants do
+		if service:FindFirstChild(variant) then
+			service:SetBaseMaterialOverride((Enum.Material :: any)[base], variant)
+		else
+			warn("[Overworld] ground variant missing: " .. variant)
+		end
+	end
+	if terrain then
+		for base, c in Overworld.GroundTints do
+			terrain:SetMaterialColor((Enum.Material :: any)[base], Color3.fromRGB(c[1], c[2], c[3]))
+		end
+	end
+end
+
 function OverworldService.Start()
 	if not Overworld.Active then
 		return
@@ -675,6 +693,7 @@ function OverworldService.Start()
 	assert(not running, "OverworldService already started")
 	running = true
 	startedAt = os.clock()
+	applyGround()
 	local existing = Workspace:FindFirstChild(Overworld.Root)
 	if existing then
 		existing:Destroy()
