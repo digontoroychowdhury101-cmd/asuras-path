@@ -139,9 +139,9 @@
       "uploaded": "2026-11-29"
     },
     "Saltreach_SaltPalace": {
-      "assetId": "rbxassetid://106486822936212",
+      "assetId": "rbxassetid://132729253333340",
       "moderationState": "Approved",
-      "operationId": "fd2178b8-b3b8-4323-b0ad-2b8b16c82536",
+      "operationId": "e15f132c-ee69-4616-acec-4d3adeec4136",
       "uploaded": "2026-11-29"
     }
   },
@@ -11811,191 +11811,239 @@
     },
     "Saltreach_SaltPalace": {
       "Saltreach_SaltPalace__Gilt": {
-        "ColorMap": "rbxassetid://116963674438963",
+        "ColorMap": "rbxassetid://101180745912842",
         "MeshId": "rbxassetid://99205733436404",
-        "MetalnessMap": "rbxassetid://104414898225114",
-        "NormalMap": "rbxassetid://106298494884015",
-        "RoughnessMap": "rbxassetid://126458139315021",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://120454151389725",
+        "RoughnessMap": "rbxassetid://103489821944155",
         "center": [
           65.686,
           156.835,
           2.1169
         ],
         "operations": {
-          "Asset": "fd2178b8-b3b8-4323-b0ad-2b8b16c82536"
+          "Asset": "e15f132c-ee69-4616-acec-4d3adeec4136"
         }
       },
       "Saltreach_SaltPalace__Gilt_2": {
-        "ColorMap": "rbxassetid://116963674438963",
+        "ColorMap": "rbxassetid://101180745912842",
         "MeshId": "rbxassetid://131883039998350",
-        "MetalnessMap": "rbxassetid://104414898225114",
-        "NormalMap": "rbxassetid://106298494884015",
-        "RoughnessMap": "rbxassetid://126458139315021",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://120454151389725",
+        "RoughnessMap": "rbxassetid://103489821944155",
         "center": [
           -66.806,
           150.995,
           2.1169
         ],
         "operations": {
-          "Asset": "fd2178b8-b3b8-4323-b0ad-2b8b16c82536"
+          "Asset": "e15f132c-ee69-4616-acec-4d3adeec4136"
         }
       },
       "Saltreach_SaltPalace__Gloom": {
-        "ColorMap": "rbxassetid://73206024803424",
+        "ColorMap": "rbxassetid://131910973940851",
         "MeshId": "rbxassetid://103936476871058",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://73769354031820",
-        "RoughnessMap": "rbxassetid://119292875842127",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://92886528966274",
+        "RoughnessMap": "rbxassetid://133439654559788",
         "center": [
           0.13,
           96.05,
           -11.0002
         ],
         "operations": {
-          "Asset": "fd2178b8-b3b8-4323-b0ad-2b8b16c82536"
+          "Asset": "e15f132c-ee69-4616-acec-4d3adeec4136"
         }
       },
       "Saltreach_SaltPalace__Salt": {
-        "Asset": "rbxassetid://114370853467781",
-        "ColorMap": "rbxassetid://107838505720915",
+        "Asset": "rbxassetid://94347552214082",
+        "ColorMap": "rbxassetid://121055737704041",
         "MeshId": "rbxassetid://117175798073985",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://133084956930396",
-        "RoughnessMap": "rbxassetid://87195788540714",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://135018609839728",
+        "RoughnessMap": "rbxassetid://82213663594253",
         "center": [
           74.6891,
           107.1991,
           4.0737
         ],
         "operations": {
-          "Asset": "373f8e80-338b-48f6-b595-f8b5649db4df"
+          "Asset": "0e1453ed-d8b6-4f89-9508-ac193ab69710"
         }
       },
       "Saltreach_SaltPalace__Salt_2": {
-        "Asset": "rbxassetid://114370853467781",
-        "ColorMap": "rbxassetid://107838505720915",
+        "Asset": "rbxassetid://94347552214082",
+        "ColorMap": "rbxassetid://121055737704041",
         "MeshId": "rbxassetid://138463313027682",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://133084956930396",
-        "RoughnessMap": "rbxassetid://87195788540714",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://135018609839728",
+        "RoughnessMap": "rbxassetid://82213663594253",
         "center": [
           -70.436,
           102.7044,
           4.2729
         ],
         "operations": {
-          "Asset": "373f8e80-338b-48f6-b595-f8b5649db4df"
+          "Asset": "0e1453ed-d8b6-4f89-9508-ac193ab69710"
         }
       },
       "Saltreach_SaltPalace__Stone": {
-        "Asset": "rbxassetid://114370853467781",
-        "ColorMap": "rbxassetid://130744598005043",
-        "MeshId": "rbxassetid://82782654001768",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://104807510004528",
-        "RoughnessMap": "rbxassetid://136065359881005",
+        "ColorMap": "rbxassetid://71073728769339",
+        "MeshId": "rbxassetid://84700407845770",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://95099575023302",
+        "RoughnessMap": "rbxassetid://90314040344643",
+        "center": [
+          0.13,
+          55.0,
+          48.7249
+        ],
+        "operations": {
+          "Asset": "e15f132c-ee69-4616-acec-4d3adeec4136"
+        }
+      },
+      "Saltreach_SaltPalace__StoneCrown": {
+        "Asset": "rbxassetid://94347552214082",
+        "ColorMap": "rbxassetid://72387958952907",
+        "MeshId": "rbxassetid://80548399338183",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://117527697264083",
+        "RoughnessMap": "rbxassetid://113830734557609",
         "center": [
           0.13,
           114.25,
-          6.9749
+          -4.0251
         ],
         "operations": {
-          "Asset": "373f8e80-338b-48f6-b595-f8b5649db4df"
+          "Asset": "0e1453ed-d8b6-4f89-9508-ac193ab69710"
+        }
+      },
+      "Saltreach_SaltPalace__StoneWing": {
+        "Asset": "rbxassetid://102003266664623",
+        "ColorMap": "rbxassetid://127517590015743",
+        "MeshId": "rbxassetid://110223527549420",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://110188043665494",
+        "RoughnessMap": "rbxassetid://96633623860226",
+        "center": [
+          0.13,
+          46.95,
+          10.2249
+        ],
+        "operations": {
+          "Asset": "6f450b06-9e9d-4996-855a-673455e28a6b"
         }
       },
       "Saltreach_SaltPalace__Trim": {
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://112296955522060",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
-        "center": [
-          119.23,
-          102.95,
-          -1.1751
-        ],
-        "operations": {
-          "Asset": "fd2178b8-b3b8-4323-b0ad-2b8b16c82536"
-        }
-      },
-      "Saltreach_SaltPalace__Trim_2": {
-        "Asset": "rbxassetid://89757110745162",
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://119386961478650",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
-        "center": [
-          82.13,
-          83.25,
-          -2.3251
-        ],
-        "operations": {
-          "Asset": "e48c4d01-90b1-4708-96a6-0e13f86de775"
-        }
-      },
-      "Saltreach_SaltPalace__Trim_3": {
-        "Asset": "rbxassetid://89757110745162",
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://114869689964106",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
+        "Asset": "rbxassetid://102003266664623",
+        "ColorMap": "rbxassetid://76196918962499",
+        "MeshId": "rbxassetid://107565674797740",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://75012343275316",
+        "RoughnessMap": "rbxassetid://134873554180629",
         "center": [
           0.13,
           63.75,
-          -0.635
+          50.0249
         ],
         "operations": {
-          "Asset": "e48c4d01-90b1-4708-96a6-0e13f86de775"
+          "Asset": "6f450b06-9e9d-4996-855a-673455e28a6b"
         }
       },
-      "Saltreach_SaltPalace__Trim_4": {
-        "Asset": "rbxassetid://89757110745162",
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://129160633176869",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
+      "Saltreach_SaltPalace__TrimCrown": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://86817770255946",
+        "MeshId": "rbxassetid://137357748711274",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://136124380648239",
+        "RoughnessMap": "rbxassetid://136501098083420",
         "center": [
-          -6.32,
-          63.75,
-          -0.635
+          67.4805,
+          102.95,
+          -3.6751
         ],
         "operations": {
-          "Asset": "e48c4d01-90b1-4708-96a6-0e13f86de775"
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
         }
       },
-      "Saltreach_SaltPalace__Trim_5": {
-        "Asset": "rbxassetid://89757110745162",
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://131807593941727",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
+      "Saltreach_SaltPalace__TrimCrown_2": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://86817770255946",
+        "MeshId": "rbxassetid://100540853277065",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://136124380648239",
+        "RoughnessMap": "rbxassetid://136501098083420",
         "center": [
-          -81.87,
-          79.57,
-          -2.3251
+          0.13,
+          56.2,
+          -11.735
         ],
         "operations": {
-          "Asset": "e48c4d01-90b1-4708-96a6-0e13f86de775"
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
         }
       },
-      "Saltreach_SaltPalace__Trim_6": {
-        "Asset": "rbxassetid://89757110745162",
-        "ColorMap": "rbxassetid://123308986850481",
-        "MeshId": "rbxassetid://83813523621621",
-        "MetalnessMap": "rbxassetid://79341986140008",
-        "NormalMap": "rbxassetid://74210523607781",
-        "RoughnessMap": "rbxassetid://93960130415515",
+      "Saltreach_SaltPalace__TrimCrown_3": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://86817770255946",
+        "MeshId": "rbxassetid://136306596531203",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://136124380648239",
+        "RoughnessMap": "rbxassetid://136501098083420",
         "center": [
-          -118.97,
+          -67.2205,
           98.47,
-          -1.1751
+          -3.6751
         ],
         "operations": {
-          "Asset": "e48c4d01-90b1-4708-96a6-0e13f86de775"
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
+        }
+      },
+      "Saltreach_SaltPalace__TrimWing": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://102181876985820",
+        "MeshId": "rbxassetid://135764328577813",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://113485206076717",
+        "RoughnessMap": "rbxassetid://91146775621412",
+        "center": [
+          114.73,
+          62.9,
+          10.2249
+        ],
+        "operations": {
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
+        }
+      },
+      "Saltreach_SaltPalace__TrimWing_2": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://102181876985820",
+        "MeshId": "rbxassetid://80849684728908",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://113485206076717",
+        "RoughnessMap": "rbxassetid://91146775621412",
+        "center": [
+          0.13,
+          39.75,
+          8.7249
+        ],
+        "operations": {
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
+        }
+      },
+      "Saltreach_SaltPalace__TrimWing_3": {
+        "Asset": "rbxassetid://74547915855526",
+        "ColorMap": "rbxassetid://102181876985820",
+        "MeshId": "rbxassetid://79045923261280",
+        "MetalnessMap": "rbxassetid://105675619991689",
+        "NormalMap": "rbxassetid://113485206076717",
+        "RoughnessMap": "rbxassetid://91146775621412",
+        "center": [
+          -114.47,
+          62.9,
+          10.2249
+        ],
+        "operations": {
+          "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
         }
       }
     }

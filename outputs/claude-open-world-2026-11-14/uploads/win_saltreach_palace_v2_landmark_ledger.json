@@ -1,0 +1,42 @@
+{
+ "landmark/Saltreach_SaltPalace__p1": {
+  "assetId": "132729253333340",
+  "bytes": 17896424,
+  "displayName": "landmark_Saltreach_SaltPalace__p1",
+  "error": null,
+  "file": "assets/build/saltreach_palace/upload/Saltreach_SaltPalace__p1.glb",
+  "moderation": "Approved",
+  "operationId": "e15f132c-ee69-4616-acec-4d3adeec4136",
+  "sha256": "b3c7c0c68e366d9e1191d54c33567a4b0d7b75b56371c1bf8c2153760c5cdca2"
+ },
+ "landmark/Saltreach_SaltPalace__p2": {
+  "assetId": "94347552214082",
+  "bytes": 19147504,
+  "displayName": "landmark_Saltreach_SaltPalace__p2",
+  "error": null,
+  "file": "assets/build/saltreach_palace/upload/Saltreach_SaltPalace__p2.glb",
+  "moderation": "Approved",
+  "operationId": "0e1453ed-d8b6-4f89-9508-ac193ab69710",
+  "sha256": "4d4677445ce70c092b3ff6543735370ed0b42a3ab017ce40aea0cd6fe4c0fb88"
+ },
+ "landmark/Saltreach_SaltPalace__p3": {
+  "assetId": "102003266664623",
+  "bytes": 15741524,
+  "displayName": "landmark_Saltreach_SaltPalace__p3",
+  "error": null,
+  "file": "assets/build/saltreach_palace/upload/Saltreach_SaltPalace__p3.glb",
+  "moderation": "Approved",
+  "operationId": "6f450b06-9e9d-4996-855a-673455e28a6b",
+  "sha256": "27f8d3a3f398b0445b84e7f8c3af2a76d5c7193454b3c7cd33010c30a0c59271"
+ },
+ "landmark/Saltreach_SaltPalace__p4": {
+  "assetId": "74547915855526",
+  "bytes": 17720616,
+  "displayName": "landmark_Saltreach_SaltPalace__p4",
+  "error": null,
+  "file": "assets/build/saltreach_palace/upload/Saltreach_SaltPalace__p4.glb",
+  "moderation": "Approved",
+  "operationId": "8591577b-79b0-4ad1-9f7d-2542390ba727",
+  "sha256": "4e71eca83dab48e22c4f77e0a3cfd408cae83997621910a3860c4aa3e04212ce"
+ }
+}

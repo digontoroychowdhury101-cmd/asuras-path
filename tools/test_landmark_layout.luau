@@ -721,6 +721,22 @@ do
 		if O.heightAt(x, z) >= y then clear = false end
 	end
 	check("the Gate Statue sees the main dome over open ground", clear)
+	-- win-117 (creator): standing at the road's end, the statue covered the dome. The statue mesh (BiomeDressing hero GateStatue,
+	-- about 74 studs across) now stands beside the sightline: from the road end it frames the palace without overlapping it.
+	local Biome = require("../src/shared/BiomeDressing")
+	local hero
+	for _, h in Biome.build("AridBasin").Heroes do if h.Id == "GateStatue" then hero = h end end
+	local framed = false
+	if hero then
+		local hx, hz = hero.GX - statue.X, hero.GZ - statue.Z
+		local px, pz = o.X - statue.X, o.Z - statue.Z
+		local hd, pd = math.sqrt(hx * hx + hz * hz), math.sqrt(px * px + pz * pz)
+		local sep = math.deg(math.acos(math.clamp((hx * px + hz * pz) / (hd * pd), -1, 1)))
+		local need = math.deg(math.atan(37 / hd)) + math.deg(math.atan(sp.FootprintRadius / pd))
+		print(string.format("  SaltPalace: from the road end the statue sits %.1f degrees off the palace (needs %.1f)", sep, need))
+		framed = sep >= need
+	end
+	check("from the road end the statue frames the palace without covering it", framed)
 	local seatsOk, buried, upperOpen, ramp = true, false, true, nil
 	for _, s in sp.Seats do
 		if not (s.Kit and s.Size and s.Shape == "Ball" and ({ Salt = true, Sand = true })[s.Material]) then seatsOk = false end

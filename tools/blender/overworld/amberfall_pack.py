@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SRC = ROOT / "assets/source/overworld/amberfall"
 UP = ROOT / "assets/source/overworld/upload/amberfall"
 CAP = 18000
-FAMILIES = ("veg", "rock", "built", "hero")
+FAMILIES = ("veg", "rock", "built", "hero", "ravine")  # ravine: win-118, the placeholder replacements and the village
 
 
 def glb_json(path):

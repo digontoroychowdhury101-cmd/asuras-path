@@ -1,0 +1,272 @@
+{
+ "amberfall/Amber_Banner_Pole": {
+  "assetId": "92239352485690",
+  "bytes": 3231884,
+  "displayName": "amberfall_Amber_Banner_Pole",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Banner_Pole.glb",
+  "moderation": "Approved",
+  "operationId": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc",
+  "sha256": "4c2b5affbbfc03b55eeaca9a8203b761c39e10ac34db9f758549abd2144c6622"
+ },
+ "amberfall/Amber_Bell_Cluster": {
+  "assetId": "124972834167251",
+  "bytes": 3357656,
+  "displayName": "amberfall_Amber_Bell_Cluster",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Bell_Cluster.glb",
+  "moderation": "Approved",
+  "operationId": "c633388a-3414-427b-829e-e7205cfddc54",
+  "sha256": "ea6077869ecba6e6c3763b3a2cbe539e0075b43a29e0da851d19657fac3612fe"
+ },
+ "amberfall/Amber_Bell_Post": {
+  "assetId": "103610614249609",
+  "bytes": 3311920,
+  "displayName": "amberfall_Amber_Bell_Post",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Bell_Post.glb",
+  "moderation": "Approved",
+  "operationId": "332b5af1-ebf2-4813-9d2a-eecbc9443eda",
+  "sha256": "b33df487c25be4e92cac7920a9fa2337e17d4beda9158b620e07c62233ba121e"
+ },
+ "amberfall/Amber_Cairn": {
+  "assetId": "73522663231364",
+  "bytes": 1421788,
+  "displayName": "amberfall_Amber_Cairn",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cairn.glb",
+  "moderation": "Approved",
+  "operationId": "e6378ff1-0203-43fe-99b0-b16b0b87dd2f",
+  "sha256": "84d45f5c02ba28ec58f0a6bfc8494554ef16875d472eeda9798eb17359a5c792"
+ },
+ "amberfall/Amber_Cave_Rib": {
+  "assetId": "135444726901747",
+  "bytes": 1403436,
+  "displayName": "amberfall_Amber_Cave_Rib",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cave_Rib.glb",
+  "moderation": "Approved",
+  "operationId": "97b81889-1acf-4964-8fc9-d2d743896dae",
+  "sha256": "70496692cadaa1165a418c2330d9a502ffcad6290c99febd3386f1572b9aa0e4"
+ },
+ "amberfall/Amber_Cave_Roof": {
+  "assetId": "118454737439058",
+  "bytes": 1397676,
+  "displayName": "amberfall_Amber_Cave_Roof",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cave_Roof.glb",
+  "moderation": "Approved",
+  "operationId": "dbfe7886-cefc-4b40-be4e-ce74c9a36b4c",
+  "sha256": "d05336cd157480ce204c2002458dd0d6b49beae66e7fee365d6b32eae0b48dc4"
+ },
+ "amberfall/Amber_Cave_Stair": {
+  "assetId": "72550934127748",
+  "bytes": 2813280,
+  "displayName": "amberfall_Amber_Cave_Stair",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cave_Stair.glb",
+  "moderation": "Approved",
+  "operationId": "ae6077b2-e04b-4a03-a265-c050d476cbea",
+  "sha256": "22ffa4b76700e7e29a881333b645b4f0a588c15eb2612ed17d299a7206c998b9"
+ },
+ "amberfall/Amber_Cliff_Stair": {
+  "assetId": "100599643032777",
+  "bytes": 4480888,
+  "displayName": "amberfall_Amber_Cliff_Stair",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair.glb",
+  "moderation": "Approved",
+  "operationId": "2e983a50-64aa-4df1-b551-c6e829ed00b2",
+  "sha256": "fdcfc201f288eece411d7bfd6b87ec19f94e09458663b465f1cd09acd2f5d452"
+ },
+ "amberfall/Amber_Cliff_Stair_Low": {
+  "assetId": "98842756909403",
+  "bytes": 4480908,
+  "displayName": "amberfall_Amber_Cliff_Stair_Low",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Low.glb",
+  "moderation": "Approved",
+  "operationId": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef",
+  "sha256": "eae0a61aa95c030a9ee798d8f2a35f2ad7da698fb62cc5f0ae49a6cd5a13f905"
+ },
+ "amberfall/Amber_Cliff_Stair_Mid": {
+  "assetId": "88991725901247",
+  "bytes": 4480916,
+  "displayName": "amberfall_Amber_Cliff_Stair_Mid",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Mid.glb",
+  "moderation": "Approved",
+  "operationId": "d1cfe902-c506-4ce8-8746-fc6be63092dd",
+  "sha256": "4b3df3a72504baee0862b350c157b9a3f4e7ab73918d502993faf1e28b112553"
+ },
+ "amberfall/Amber_Cliff_Stair_Steep": {
+  "assetId": "82729455558833",
+  "bytes": 4480936,
+  "displayName": "amberfall_Amber_Cliff_Stair_Steep",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Steep.glb",
+  "moderation": "Approved",
+  "operationId": "49b2174d-2a66-4cf7-b641-ae7fe760c55f",
+  "sha256": "946555ff4dc55da5eebe5f17c7dad484a5c740cb6cf69b94ab87d64ac7a784b7"
+ },
+ "amberfall/Amber_Grotto_Landing": {
+  "assetId": "80835716405153",
+  "bytes": 3106940,
+  "displayName": "amberfall_Amber_Grotto_Landing",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Grotto_Landing.glb",
+  "moderation": "Approved",
+  "operationId": "a94282d8-f76a-4982-a85c-9d9485396efc",
+  "sha256": "f147ee6e9a8e50a5b866b5e510f16c251fb6d1a6e9cdf18f12b001f0e3f245b1"
+ },
+ "amberfall/Amber_House_A": {
+  "assetId": "112705798539475",
+  "bytes": 4500084,
+  "displayName": "amberfall_Amber_House_A",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_House_A.glb",
+  "moderation": "Approved",
+  "operationId": "93f4a8c8-5be3-4ac5-a799-6c02384740c4",
+  "sha256": "d57a598391de21a9a1a4deb1653d18ea0e942fbcafc595601e6aee5a9d0a6989"
+ },
+ "amberfall/Amber_House_B": {
+  "assetId": "108337052837595",
+  "bytes": 3161292,
+  "displayName": "amberfall_Amber_House_B",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_House_B.glb",
+  "moderation": "Approved",
+  "operationId": "85882248-f72c-40de-ac58-3d3cb9ee69dc",
+  "sha256": "fb39e4d6f7d277ff646544ae7a7784083691cad19f97ce2c3694901a856c1440"
+ },
+ "amberfall/Amber_Lantern_String": {
+  "assetId": "112026824638511",
+  "bytes": 2076412,
+  "displayName": "amberfall_Amber_Lantern_String",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Lantern_String.glb",
+  "moderation": "Approved",
+  "operationId": "ed13e25b-958d-47ac-9fd9-9c6c7239c464",
+  "sha256": "c50332816258531eb34c5ec777d90f1902952cf084b208cba605be269170ea13"
+ },
+ "amberfall/Amber_Lift_Pylon": {
+  "assetId": "105779670975443",
+  "bytes": 3269640,
+  "displayName": "amberfall_Amber_Lift_Pylon",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Lift_Pylon.glb",
+  "moderation": "Approved",
+  "operationId": "0e971925-aa07-4323-9ee7-702a737b6e42",
+  "sha256": "af504a2b2725118c2e89de6824fcb34c3675bbf022b4afc235673ddb77db5ae2"
+ },
+ "amberfall/Amber_Lift_Station": {
+  "assetId": "126661558825858",
+  "bytes": 3200580,
+  "displayName": "amberfall_Amber_Lift_Station",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Lift_Station.glb",
+  "moderation": "Approved",
+  "operationId": "9759a5d7-9592-4484-96ab-6d75444a1f19",
+  "sha256": "18a391f66b3d13a8d3b63b1d4dc869a1af192e54b33c5093d73bdcc3824ce062"
+ },
+ "amberfall/Amber_Market_Stall": {
+  "assetId": "103932308177682",
+  "bytes": 2529812,
+  "displayName": "amberfall_Amber_Market_Stall",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Market_Stall.glb",
+  "moderation": "Approved",
+  "operationId": "c5f95ca2-07f0-4b75-9cef-489872928d72",
+  "sha256": "f2630a050b7acd37899f618943204484b956fca171605ddcc3b61cc33aba175e"
+ },
+ "amberfall/Amber_Market_Stall_Wide": {
+  "assetId": "83606211014567",
+  "bytes": 2556796,
+  "displayName": "amberfall_Amber_Market_Stall_Wide",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Market_Stall_Wide.glb",
+  "moderation": "Approved",
+  "operationId": "96362dd2-b896-4907-ba1a-b43ca6975075",
+  "sha256": "37cf3c5c3cd59d4fc03cfaad4862d8b8e3a7bb0916dbebdfb9002132a965b7af"
+ },
+ "amberfall/Amber_Mausoleum": {
+  "assetId": "115961820701528",
+  "bytes": 5060560,
+  "displayName": "amberfall_Amber_Mausoleum",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Mausoleum.glb",
+  "moderation": "Approved",
+  "operationId": "399a9987-3e24-4389-b144-b1d01d63eb96",
+  "sha256": "f37be5e078fc35c1a23118042d536b0895b6d25b25764306686c3ad5f8ea25a0"
+ },
+ "amberfall/Amber_Overlook_Pavilion": {
+  "assetId": "127427795398450",
+  "bytes": 5445508,
+  "displayName": "amberfall_Amber_Overlook_Pavilion",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Overlook_Pavilion.glb",
+  "moderation": "Approved",
+  "operationId": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3",
+  "sha256": "01c3b43742589ed05f487fe93729b8bba29f97660fd125810236db846a37d172"
+ },
+ "amberfall/Amber_Parapet": {
+  "assetId": "130315578298001",
+  "bytes": 2830860,
+  "displayName": "amberfall_Amber_Parapet",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Parapet.glb",
+  "moderation": "Approved",
+  "operationId": "4ba42608-88c3-4402-bb38-794758ea165a",
+  "sha256": "db9b06a839a961634061f875a93d9cbd82d661d92199413e6777fd375e51d3d1"
+ },
+ "amberfall/Amber_Rope_Post": {
+  "assetId": "75874080881270",
+  "bytes": 1901144,
+  "displayName": "amberfall_Amber_Rope_Post",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Rope_Post.glb",
+  "moderation": "Approved",
+  "operationId": "9b08a65d-70dd-409a-b2fd-3898f643f768",
+  "sha256": "0dfd896b6a9e724c9cd92832e582367ea7a5311b25afa1af531352879c679bf4"
+ },
+ "amberfall/Amber_Span_Pylon": {
+  "assetId": "111927258817221",
+  "bytes": 3115016,
+  "displayName": "amberfall_Amber_Span_Pylon",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Span_Pylon.glb",
+  "moderation": "Approved",
+  "operationId": "078ffdd3-083f-4f07-98bd-0c58f4956afe",
+  "sha256": "807ae51e5e90191b6e1f243d3ae6dce7409b1dae4e21e93a8261b979d1ca218f"
+ },
+ "amberfall/Amber_TeaHouse": {
+  "assetId": "126765444035783",
+  "bytes": 6256092,
+  "displayName": "amberfall_Amber_TeaHouse",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_TeaHouse.glb",
+  "moderation": "Approved",
+  "operationId": "640bf761-25a1-427e-9a4f-1b97d5fa873a",
+  "sha256": "1c57089b473b2e71bb6ba5334630018e7a01f379c9bb760b2ae0b97751888bf3"
+ },
+ "amberfall/Amber_Village_Gate": {
+  "assetId": "138392456976490",
+  "bytes": 3476484,
+  "displayName": "amberfall_Amber_Village_Gate",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Village_Gate.glb",
+  "moderation": "Approved",
+  "operationId": "06ffd1c8-226b-431f-bd42-44a32d90dff3",
+  "sha256": "c2e0ef9ec875fe642a881debd863ef4c2adbc1c82f41eb26c5e12fe9925ef16f"
+ },
+ "amberfall/Amber_Well": {
+  "assetId": "95655163257346",
+  "bytes": 3100668,
+  "displayName": "amberfall_Amber_Well",
+  "error": null,
+  "file": "assets/source/overworld/upload/amberfall/Amber_Well.glb",
+  "moderation": "Approved",
+  "operationId": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7",
+  "sha256": "4eed41bdc7c3209dd6282211a8ba041cc88b83aa15873c4f96d486daf26f1a1e"
+ }
+}

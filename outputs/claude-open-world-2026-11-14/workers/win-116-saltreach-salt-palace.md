@@ -108,3 +108,18 @@ bury it, the palace stands 26 studs below the plateau.
 - **Then:** the Colossal Sword and the Canyon Tomb.
 - **Later:** the trim maps read soft at arm's length in the gate render. A tighter texel density for the Trim role could fix
   this on a later pass.
+
+## win-117 follow-up (29 Nov 2026)
+
+- **Sightline.**
+  - The Gate Statue moves to (-9585, -2905), beside the road end's line to the palace.
+  - The OverworldService blockout is skipped when the hero kit exists (`HERO_KIT`).
+  - `test_landmark_layout` checks the angular gap from the road end.
+  - In Play, the dome reads clear of the statue from (-9500, -3000).
+- **Close-range sharpness.**
+  - Each Stone and Trim bake is now split by section: Stone/StoneWing/StoneCrown and Trim/TrimWing/TrimCrown.
+  - Each role gets its own 2048 map instead of one map shared across the whole palace.
+  - The result has 15 subs, each under 18k tris, and 163,908 tris in total.
+  - It re-uploads as four parts (`uploads/win_saltreach_palace_v2_landmark_ledger.json`, all Approved), replacing the win-116 entries.
+  - In Play, the gateway arches show crisp coursing and moulding edges.
+- **Saved:** Development v130. Multiplayer was not run.

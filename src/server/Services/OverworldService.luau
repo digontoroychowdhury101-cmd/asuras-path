@@ -18,6 +18,7 @@ local InputMap = require(Shared.Shared.InputMap) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript) :: any
 local Terrain = require(script.Parent:WaitForChild("OverworldTerrain") :: ModuleScript) :: any
 local Landmarks = require(script.Parent:WaitForChild("LandmarkWorld") :: ModuleScript)
+local Biome = require(Shared.Shared.BiomeDressing) :: any
 
 local OverworldService = {}
 
@@ -187,10 +188,16 @@ local landmarkBuilders: { [string]: (Model, number, number, number) -> () } = {
 -- The Thousand Steps node sits on the road: the 70-stud stepped silhouette stands 150 studs aside (clear of every road).
 local LANDMARK_SHIFT: { [string]: { number } } = { ThousandSteps = { 150, 55 } }
 
+-- A landmark whose hero mesh is registered raises no blockout (near massing or far boxes): BiomeDressing raises the real piece, and the
+-- grey near massing (the Gate Statue's legs, hips and torso on the pan road's end) stood in front of the Salt Palace (win-117).
+local HERO_KIT: { [string]: string } = { GateStatue = "Saltreach_Gate_Statue" }
+
 local function buildLandmarks()
 	for id, def in Overworld.Landmarks do
 		local build = landmarkBuilders[id]
-		if build then
+		local hero = HERO_KIT[id]
+		local replaced = hero ~= nil and Biome.Registry[hero] ~= nil
+		if build and not replaced then
 			local model = Instance.new("Model")
 			model.Name = id
 			model.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -215,7 +222,7 @@ local function buildLandmarks()
 				CollectionService:AddTag(far, LANDMARK_TAG .. "Far")
 				far.Parent = folders[def.Region]
 			end
-		else
+		elseif not replaced then
 			warn("[Overworld] no silhouette for landmark " .. id)
 		end
 	end

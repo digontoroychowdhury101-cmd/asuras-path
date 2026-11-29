@@ -40,7 +40,7 @@ for name, p in B.Pieces do
 	check(name .. " tris are the sub-mesh sum", p.Tris == subTris and p.MeshParts == #p.Subs and p.PlaceholderParts >= 1)
 	check(name .. " has a radius and sink", p.Radius > 0 and p.Sink >= 0)
 end
-check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 210)
+check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 260) -- win-118: 27 ravine and village pieces
 check("the four biomes are listed in order", #B.Order == 4 and B.Order[1] == "GoldenRavine" and B.Order[4] == "MountainAscent")
 
 -- Exclusion circles re-derived from Overworld (the slice test's list; heroes are added per biome)
@@ -475,6 +475,33 @@ local AMBERFALL = {
 	{ "Amber_Cart", 21.4, 6.8, 8.7, 1920, "Timber:1920" },
 	{ "Amber_Crate_Stack", 12.9, 6.7, 9.2, 2248, "Rope:408 Timber:1840" },
 	{ "Amber_Aqueduct_Hero", 120, 82.1, 25.9, 30204, "Arches:8732 Deck:4752 Piers:16720" },
+	{ "Amber_Mausoleum", 38.07, 30.6, 44.75, 10524, "Bronze:1144 Coping:1860 Glow:88 Roof:2680 Stone:1320 Timber:3432" },
+	{ "Amber_Overlook_Pavilion", 34.77, 24.3, 34.73, 16748, "Bronze:840 Floor:176 Glow:560 Roof:2624 Stone:9020 Timber:3528" },
+	{ "Amber_Parapet", 14.5, 4.9, 2.4, 1252, "Coping:328 Stone:924" },
+	{ "Amber_Span_Pylon", 7.0, 16.5, 8.25, 1318, "Bronze:162 Coping:952 Glow:44 Stone:160" },
+	{ "Amber_Rope_Post", 2.47, 9.5, 1.89, 342, "Cloth:28 Rope:258 Timber:56" },
+	{ "Amber_Lift_Station", 22.67, 25.21, 23.93, 3168, "Roof:1312 Rope:72 Stone:220 Timber:1564" },
+	{ "Amber_Lift_Pylon", 6, 42.6, 24.07, 904, "Bronze:140 Rope:72 Stone:44 Timber:648" },
+	{ "Amber_Cliff_Stair", 6, 22.1, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Low", 6, 17.9, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Mid", 6, 24.2, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Steep", 6, 27.35, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Grotto_Landing", 20.4, 2.55, 14.17, 1196, "Bronze:168 Coping:88 Glow:60 Stone:880" },
+	{ "Amber_Bell_Post", 5.91, 12.02, 3.48, 1148, "Bronze:144 Cloth:32 Roof:736 Stone:88 Timber:148" },
+	{ "Amber_Cairn", 2.93, 3.65, 2.9, 400, "Stone:400" },
+	{ "Amber_Cave_Rib", 18, 17.05, 3.0, 508, "Stone:508" },
+	{ "Amber_Cave_Roof", 24.7, 2.9, 23.75, 320, "Stone:320" },
+	{ "Amber_Cave_Stair", 10, 8.57, 20.02, 880, "Steps:440 Walls:440" },
+	{ "Amber_House_A", 19.14, 18.7, 16.87, 3856, "Cloth:24 Glow:280 Plaster:176 Roof:1088 Stone:448 Timber:1840" },
+	{ "Amber_House_B", 16.94, 12.53, 14.66, 2508, "Cloth:24 Glow:280 Roof:1088 Stone:448 Timber:668" },
+	{ "Amber_TeaHouse", 28.41, 21.8, 23.84, 9004, "Bronze:1080 Cloth:24 Glow:980 Goods:960 Plaster:220 Roof:2400 Stone:792 Timber:2548" },
+	{ "Amber_Market_Stall", 11.69, 6.72, 7.83, 2184, "Cloth:132 Goods:1700 Rope:32 Timber:320" },
+	{ "Amber_Market_Stall_Wide", 14.7, 6.72, 8.83, 2600, "Cloth:168 Goods:2080 Rope:32 Timber:320" },
+	{ "Amber_Bell_Cluster", 11.24, 12.32, 3.73, 1792, "Bronze:720 Cloth:40 Roof:736 Stone:132 Timber:164" },
+	{ "Amber_Banner_Pole", 3.7, 19.2, 2.6, 444, "Bronze:216 Cloth:144 Stone:44 Timber:40" },
+	{ "Amber_Lantern_String", 20.9, 9.5, 1.1, 1474, "Cloth:192 Glow:980 Rope:222 Timber:80" },
+	{ "Amber_Well", 8.58, 9.75, 5.8, 1678, "Roof:736 Rope:26 Stone:676 Timber:240" },
+	{ "Amber_Village_Gate", 22.23, 17.6, 5.06, 3500, "Bronze:260 Cloth:24 Roof:2368 Stone:528 Timber:320" },
 }
 local SALTREACH = {
 	{ "Salt_Pan_Frame", 27.2, 9.0, 17.0, 1374, "Bund:528 Crust:264 Timber:582" },
@@ -586,7 +613,7 @@ local ASHEN = {
 	{ "Ash_Summit_Wing", 40, 60, 50, 9852, "Roof:3168 Stone:792 Timber:5892" },
 }
 local KITS = { GoldenRavine = AMBERFALL, AridBasin = SALTREACH, Snowfields = FROSTMERE, MountainAscent = ASHEN }
-check("the manifests hold 45 + 37 + 32 + 34 pieces", #AMBERFALL == 45 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 34)
+check("the manifests hold 72 + 37 + 32 + 34 pieces", #AMBERFALL == 72 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 34)
 local function within(a, b) return math.abs(a - b) <= 0.05 * b end
 for id, rows in KITS do
 	for _, m in rows do
@@ -616,6 +643,18 @@ for id, rows in KITS do
 end
 -- Hero slots: the landmark slot names resolve to the new heroes (spec, registry key, and the hero placements stand on them)
 check("Ravine_Aqueduct_Arch is Amber_Aqueduct_Hero", B.Slots.Ravine_Aqueduct_Arch == "Amber_Aqueduct_Hero" and B.Pieces.Ravine_Aqueduct_Arch == B.Pieces.Amber_Aqueduct_Hero and B.Pieces.Ravine_Aqueduct_Arch.Key == "Amber_Aqueduct_Hero")
+-- win-118: every Amberfall placeholder resolves to its mesh; the flights keep their tread data so the family pick and the facing still work
+for slot, hero in { Ravine_Mausoleum = "Amber_Mausoleum", Ravine_Overlook_Pavilion = "Amber_Overlook_Pavilion", Ravine_Overlook_Parapet = "Amber_Parapet",
+	Ravine_Span_Pylon = "Amber_Span_Pylon", Ravine_Rope_Post = "Amber_Rope_Post", Ravine_Lift_Station = "Amber_Lift_Station", Ravine_Lift_Pylon = "Amber_Lift_Pylon",
+	Ravine_Cliff_Stair = "Amber_Cliff_Stair", Ravine_Cliff_Stair_Low = "Amber_Cliff_Stair_Low", Ravine_Cliff_Stair_Mid = "Amber_Cliff_Stair_Mid",
+	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post",
+	Ravine_Cairn = "Amber_Cairn", Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair" } do
+	check(slot .. " is " .. hero, B.Slots[slot] == hero and B.Pieces[slot] == B.Pieces[hero] and B.Pieces[slot].Key == hero)
+end
+for name, climb in { Ravine_Cliff_Stair_Low = 15.4, Ravine_Cliff_Stair = 19.8, Ravine_Cliff_Stair_Mid = 22, Ravine_Cliff_Stair_Steep = 25.3, Cave_Stair_Run = 8 } do
+	local sb = B.Pieces[name].Subs[1]
+	check(name .. " climbs " .. climb .. " on its Steps sub", sb.Name == "Steps" and sb.Shape == "Steps" and math.abs(sb.Steps * sb.Rise - climb) < 0.05)
+end
 check("Basin_Gate_Statue is Saltreach_Gate_Statue", B.Slots.Basin_Gate_Statue == "Saltreach_Gate_Statue" and B.Pieces.Basin_Gate_Statue == B.Pieces.Saltreach_Gate_Statue and B.Pieces.Basin_Gate_Statue.Key == "Saltreach_Gate_Statue")
 check("the hero slots are the 120 x 82 x 26 aqueduct and the 70 x 143 x 47 statue", within(B.Pieces.Ravine_Aqueduct_Arch.Size[1], 120) and within(B.Pieces.Ravine_Aqueduct_Arch.Size[2], 82.1) and within(B.Pieces.Basin_Gate_Statue.Size[2], 142.8))
 do
@@ -628,8 +667,16 @@ end
 check("Snow_Watch_Beacon is Frost_Beacon_Hero (18 x 100 x 18)", B.Slots.Snow_Watch_Beacon == "Frost_Beacon_Hero" and B.Pieces.Snow_Watch_Beacon == B.Pieces.Frost_Beacon_Hero and B.Pieces.Snow_Watch_Beacon.Key == "Frost_Beacon_Hero" and within(B.Pieces.Snow_Watch_Beacon.Size[2], 100))
 check("Summit_Temple_Pagoda / Wing are Ash_Summit_Pagoda / Wing", B.Slots.Summit_Temple_Pagoda == "Ash_Summit_Pagoda" and B.Pieces.Summit_Temple_Pagoda == B.Pieces.Ash_Summit_Pagoda and B.Slots.Summit_Temple_Wing == "Ash_Summit_Wing"
 	and B.Pieces.Summit_Temple_Wing == B.Pieces.Ash_Summit_Wing and within(B.Pieces.Summit_Temple_Pagoda.Size[2], 160.56))
--- Every hero slot name is a piece of the hero pack (upload/hero), so HeroKitRegistry rows (keyed by the slot name) resolve it when the refined hero has no registry
-for slot in B.Slots do check("hero slot " .. slot .. " is a hero-pack piece with a slice definition", S.Pieces[slot] ~= nil) end
+-- Every landmark hero slot name is a piece of the hero pack (upload/hero), so HeroKitRegistry rows (keyed by the slot name) resolve it when the refined hero has
+-- no registry. The win-118 ravine slots were plain placeholders, never in the hero pack: their fallback is the Amber_* row's own placeholder.
+local HERO_PACK = { Ravine_Aqueduct_Arch = true, Basin_Gate_Statue = true, Snow_Watch_Beacon = true, Summit_Temple_Pagoda = true, Summit_Temple_Wing = true }
+for slot, hero in B.Slots do
+	if HERO_PACK[slot] then
+		check("hero slot " .. slot .. " is a hero-pack piece with a slice definition", S.Pieces[slot] ~= nil)
+	else
+		check("slot " .. slot .. " resolves to the upload-kit row " .. hero, B.Pieces[hero] ~= nil and B.Pieces[hero].Fam ~= nil and S.Pieces[slot] == nil)
+	end
+end
 do
 	local hero = B.build("Snowfields").Heroes
 	local beacon = nil

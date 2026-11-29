@@ -50,8 +50,11 @@ from vesperhold_figures import log  # noqa: E402
 
 ROOT = HERE.parents[2]
 NAME = "Saltreach_SaltPalace"
-BUILDER = "tools/blender/landmarks/saltreach_salt_palace.py (win-116, hard-surface + Cycles bake)"
-ROLES = ("Stone", "Trim", "Gilt", "Gloom", "Salt")
+BUILDER = "tools/blender/landmarks/saltreach_salt_palace.py (win-117, hard-surface + Cycles bake)"
+# Stone and trim each bake as three map sets (win-117, creator: "the trim textures look soft very close up"): the gateway's own
+# section, the wings and pavilions, and the crown (hall, domes, minarets). One 2048 set per role over the whole palace left the
+# archivolts and the wall fields inside the gateway blurred at arm's length.
+ROLES = ("Stone", "StoneWing", "StoneCrown", "Trim", "TrimWing", "TrimCrown", "Gilt", "Gloom", "Salt")
 TAU = 2 * math.pi
 
 # ---- plan (kit axes; z = 0 the plateau, Z0 the buried footing)
@@ -75,8 +78,11 @@ class Piece:
     def __init__(self):
         self.meshes = {}
         self.ledges = []  # (a, b, z, depth): the top faces the salt crusts
+        self.sec = ""  # which section's stone and trim map sets the part being built draws into: "", "Wing" or "Crown"
 
     def m(self, role):
+        if role in ("Stone", "Trim"):
+            role = role + self.sec
         if role not in self.meshes:
             self.meshes[role] = Mesh(f"{NAME}__{role}", role, 8.0)
         return self.meshes[role]
@@ -501,8 +507,10 @@ def build(pc):
     rng = random.Random(116)
     hx0, hx1, hy0, hy1, htop = HALL
     upper = [(44.0, 51.0, 4.2)]  # the hall's flanks show only above the wing roofs
+    pc.sec = "Crown"
     block(pc, hx0, hx1, hy0, hy1, Z0, htop, {"-y": (4, HALL_STOREYS), "+x": (4, upper), "-x": (4, upper)})
     wx0, wx1, wy0, wy1, wtop = WINGS
+    pc.sec = "Wing"
     for s in (-1, 1):
         a, b = (wx0, wx1) if s > 0 else (-wx1, -wx0)
         block(pc, a, b, wy0, wy1, Z0, wtop, {"+y": (6, WING_STOREYS), "-y": (4, WING_STOREYS)})
@@ -513,11 +521,14 @@ def build(pc):
         for (ox, oy) in ((-1, -1), (1, -1), (-1, 1), (1, 1)):  # pinnacles on the pavilion's parapet corners
             pc.m("Trim").lathe([(0.9, pt + 3.9), (0.9, pt + 7.0), (0.0, pt + 10.5)], 8,
                                T(px + ox * (ps / 2 - 1.2), py + oy * (ps / 2 - 1.2), 0))
+    pc.sec = "Crown"
     for (dx, dy) in SMALL_DOMES[:2]:
         small_dome(pc, dx, dy, wtop + 5.0, 9.0, drum_h=7.0)
     small_dome(pc, SMALL_DOMES[2][0], SMALL_DOMES[2][1], htop + 5.0, 8.0, drum_h=6.0)
     top = main_dome(pc, rng)
+    pc.sec = ""
     ptop = pishtaq(pc, rng)
+    pc.sec = "Crown"
     tips = [minaret(pc, s * MIN_XY[0], MIN_XY[1], h) for s, h in ((-1, 1.0), (1, 0.92))]
     salt_crust(pc, rng)
     log(f"dome tip {top:.1f}  pishtaq top {ptop:.1f}  minaret tips {tips[0]:.1f} {tips[1]:.1f}")
@@ -655,7 +666,8 @@ def main():
         import vesp_bake as VB
         BR.cpu_cycles()
         stone, metal, snow = H.src("medieval_blocks_03", "stone"), H.src("metal_plate_02", "metal"), H.src("snow_02", "salt")
-        srcs = {"Stone": (stone, 6.0, 0.6), "Trim": (stone, 4.5, 0.45), "Gilt": (metal, 4.0, 0.5), "Gloom": (stone, 6.0, 0.8),
+        srcs = {"Stone": (stone, 6.0, 0.6), "StoneWing": (stone, 6.0, 0.6), "StoneCrown": (stone, 6.0, 0.6), "Trim": (stone, 4.5, 0.45), "TrimWing": (stone, 4.5, 0.45),
+                "TrimCrown": (stone, 4.5, 0.45), "Gilt": (metal, 4.0, 0.5), "Gloom": (stone, 6.0, 0.8),
                 "Salt": (snow, 3.0, 0.3)}
         highs = {}
         for i, (role, lo) in enumerate(lows.items()):
@@ -667,8 +679,10 @@ def main():
         salt_stone = dict(base=0.62, grime=0.28, edge=0.4, sat=0.22, stone_tint=(1.06, 0.98, 0.86), cavity=0.55, rough_base=0.88,
                           lichen=0.35, lichen_col=(0.95, 0.94, 0.9), streak_dark=0.18)
         looks = {
-            "Stone": VB.Look(**salt_stone),
+            "Stone": VB.Look(**salt_stone), "StoneWing": VB.Look(**salt_stone), "StoneCrown": VB.Look(**salt_stone),
             "Trim": VB.Look(**dict(salt_stone, base=0.54, grime=0.36, cavity=0.7, stone_tint=(1.08, 0.94, 0.76))),
+            "TrimWing": VB.Look(**dict(salt_stone, base=0.54, grime=0.36, cavity=0.7, stone_tint=(1.08, 0.94, 0.76))),
+            "TrimCrown": VB.Look(**dict(salt_stone, base=0.54, grime=0.36, cavity=0.7, stone_tint=(1.08, 0.94, 0.76))),
             "Gilt": VB.Look(base=0.5, grime=0.42, edge=0.6, sat=0.78, stone_tint=(1.0, 0.76, 0.34), cavity=0.7, rough_base=0.42,
                             lichen=0.4, lichen_col=(0.92, 0.9, 0.84)),
             "Gloom": VB.Look(base=0.05, grime=0.2, edge=0.05, sat=0.2, stone_tint=(0.9, 0.82, 0.72), cavity=0.3, rough_base=0.95),
@@ -677,7 +691,7 @@ def main():
         rkw = {"views": (("q34", 150.0), ("front", 180.0)), "ez": 6.0, "res": (1600, 1000)}
         files, entry = G.finish(NAME, "Saltreach", lows, highs, out, looks, {r: (0.35, 0.7) for r in lows},
                                 "Poly Haven medieval_blocks_03, metal_plate_02, snow_02 (CC0)",
-                                extra={"collision": {"Stone": "PreciseConvexDecomposition"}},
+                                extra={"collision": {r: "PreciseConvexDecomposition" for r in ("Stone", "StoneWing", "StoneCrown")}},
                                 builder=BUILDER, render_kw=rkw)
         G.merge_manifest(out, {NAME: entry}, "Saltreach landmark: Buried Salt Palace")
         files = files + context_render(Gd, rdir, "baked", 48)

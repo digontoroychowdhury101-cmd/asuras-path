@@ -314,6 +314,195 @@
       "operationId": "f2b36b9a-d62a-4655-b249-94ef9fe4ab37",
       "source": "assets/source/overworld/upload/amberfall/Amber_Stump.glb",
       "uploaded": "2026-11-21"
+    },
+    "Amber_Banner_Pole": {
+      "assetId": "rbxassetid://92239352485690",
+      "moderationState": "Approved",
+      "operationId": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Banner_Pole.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Bell_Cluster": {
+      "assetId": "rbxassetid://124972834167251",
+      "moderationState": "Approved",
+      "operationId": "c633388a-3414-427b-829e-e7205cfddc54",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Bell_Cluster.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Bell_Post": {
+      "assetId": "rbxassetid://103610614249609",
+      "moderationState": "Approved",
+      "operationId": "332b5af1-ebf2-4813-9d2a-eecbc9443eda",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Bell_Post.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cairn": {
+      "assetId": "rbxassetid://73522663231364",
+      "moderationState": "Approved",
+      "operationId": "e6378ff1-0203-43fe-99b0-b16b0b87dd2f",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cairn.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cave_Rib": {
+      "assetId": "rbxassetid://135444726901747",
+      "moderationState": "Approved",
+      "operationId": "97b81889-1acf-4964-8fc9-d2d743896dae",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cave_Rib.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cave_Roof": {
+      "assetId": "rbxassetid://118454737439058",
+      "moderationState": "Approved",
+      "operationId": "dbfe7886-cefc-4b40-be4e-ce74c9a36b4c",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cave_Roof.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cave_Stair": {
+      "assetId": "rbxassetid://72550934127748",
+      "moderationState": "Approved",
+      "operationId": "ae6077b2-e04b-4a03-a265-c050d476cbea",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cave_Stair.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cliff_Stair": {
+      "assetId": "rbxassetid://100599643032777",
+      "moderationState": "Approved",
+      "operationId": "2e983a50-64aa-4df1-b551-c6e829ed00b2",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cliff_Stair_Low": {
+      "assetId": "rbxassetid://98842756909403",
+      "moderationState": "Approved",
+      "operationId": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Low.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cliff_Stair_Mid": {
+      "assetId": "rbxassetid://88991725901247",
+      "moderationState": "Approved",
+      "operationId": "d1cfe902-c506-4ce8-8746-fc6be63092dd",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Mid.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Cliff_Stair_Steep": {
+      "assetId": "rbxassetid://82729455558833",
+      "moderationState": "Approved",
+      "operationId": "49b2174d-2a66-4cf7-b641-ae7fe760c55f",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Steep.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Grotto_Landing": {
+      "assetId": "rbxassetid://80835716405153",
+      "moderationState": "Approved",
+      "operationId": "a94282d8-f76a-4982-a85c-9d9485396efc",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Grotto_Landing.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_House_A": {
+      "assetId": "rbxassetid://112705798539475",
+      "moderationState": "Approved",
+      "operationId": "93f4a8c8-5be3-4ac5-a799-6c02384740c4",
+      "source": "assets/source/overworld/upload/amberfall/Amber_House_A.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_House_B": {
+      "assetId": "rbxassetid://108337052837595",
+      "moderationState": "Approved",
+      "operationId": "85882248-f72c-40de-ac58-3d3cb9ee69dc",
+      "source": "assets/source/overworld/upload/amberfall/Amber_House_B.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Lantern_String": {
+      "assetId": "rbxassetid://112026824638511",
+      "moderationState": "Approved",
+      "operationId": "ed13e25b-958d-47ac-9fd9-9c6c7239c464",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Lantern_String.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Lift_Pylon": {
+      "assetId": "rbxassetid://105779670975443",
+      "moderationState": "Approved",
+      "operationId": "0e971925-aa07-4323-9ee7-702a737b6e42",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Lift_Pylon.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Lift_Station": {
+      "assetId": "rbxassetid://126661558825858",
+      "moderationState": "Approved",
+      "operationId": "9759a5d7-9592-4484-96ab-6d75444a1f19",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Lift_Station.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Market_Stall": {
+      "assetId": "rbxassetid://103932308177682",
+      "moderationState": "Approved",
+      "operationId": "c5f95ca2-07f0-4b75-9cef-489872928d72",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Market_Stall.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Market_Stall_Wide": {
+      "assetId": "rbxassetid://83606211014567",
+      "moderationState": "Approved",
+      "operationId": "96362dd2-b896-4907-ba1a-b43ca6975075",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Market_Stall_Wide.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Mausoleum": {
+      "assetId": "rbxassetid://115961820701528",
+      "moderationState": "Approved",
+      "operationId": "399a9987-3e24-4389-b144-b1d01d63eb96",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Mausoleum.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Overlook_Pavilion": {
+      "assetId": "rbxassetid://127427795398450",
+      "moderationState": "Approved",
+      "operationId": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Overlook_Pavilion.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Parapet": {
+      "assetId": "rbxassetid://130315578298001",
+      "moderationState": "Approved",
+      "operationId": "4ba42608-88c3-4402-bb38-794758ea165a",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Parapet.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Rope_Post": {
+      "assetId": "rbxassetid://75874080881270",
+      "moderationState": "Approved",
+      "operationId": "9b08a65d-70dd-409a-b2fd-3898f643f768",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Rope_Post.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Span_Pylon": {
+      "assetId": "rbxassetid://111927258817221",
+      "moderationState": "Approved",
+      "operationId": "078ffdd3-083f-4f07-98bd-0c58f4956afe",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Span_Pylon.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_TeaHouse": {
+      "assetId": "rbxassetid://126765444035783",
+      "moderationState": "Approved",
+      "operationId": "640bf761-25a1-427e-9a4f-1b97d5fa873a",
+      "source": "assets/source/overworld/upload/amberfall/Amber_TeaHouse.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Village_Gate": {
+      "assetId": "rbxassetid://138392456976490",
+      "moderationState": "Approved",
+      "operationId": "06ffd1c8-226b-431f-bd42-44a32d90dff3",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Village_Gate.glb",
+      "uploaded": "2026-11-29"
+    },
+    "Amber_Well": {
+      "assetId": "rbxassetid://95655163257346",
+      "moderationState": "Approved",
+      "operationId": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Well.glb",
+      "uploaded": "2026-11-29"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
@@ -1770,6 +1959,1680 @@
         ],
         "operations": {
           "Asset": "f2b36b9a-d62a-4655-b249-94ef9fe4ab37"
+        }
+      }
+    },
+    "Amber_Banner_Pole": {
+      "Amber_Banner_Pole__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://129030870465055",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0.55,
+          18.6,
+          0
+        ],
+        "operations": {
+          "Asset": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc"
+        }
+      },
+      "Amber_Banner_Pole__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://123232444630592",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          -0.85,
+          9.36,
+          0
+        ],
+        "operations": {
+          "Asset": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc"
+        }
+      },
+      "Amber_Banner_Pole__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://118614110081856",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.55,
+          0.7,
+          0
+        ],
+        "operations": {
+          "Asset": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc"
+        }
+      },
+      "Amber_Banner_Pole__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://112373986740086",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          -0.45,
+          9.7,
+          0
+        ],
+        "operations": {
+          "Asset": "0efd9cd9-dd99-4ef2-af28-c1ca46e4c5bc"
+        }
+      }
+    },
+    "Amber_Bell_Cluster": {
+      "Amber_Bell_Cluster__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://87519318389435",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          8.03,
+          0
+        ],
+        "operations": {
+          "Asset": "c633388a-3414-427b-829e-e7205cfddc54"
+        }
+      },
+      "Amber_Bell_Cluster__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://94010406379559",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          6.75,
+          0.01
+        ],
+        "operations": {
+          "Asset": "c633388a-3414-427b-829e-e7205cfddc54"
+        }
+      },
+      "Amber_Bell_Cluster__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://88678733509948",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          10.9,
+          0
+        ],
+        "operations": {
+          "Asset": "c633388a-3414-427b-829e-e7205cfddc54"
+        }
+      },
+      "Amber_Bell_Cluster__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://103746344893819",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.1,
+          0
+        ],
+        "operations": {
+          "Asset": "c633388a-3414-427b-829e-e7205cfddc54"
+        }
+      },
+      "Amber_Bell_Cluster__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://112658286579251",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          6.05,
+          0
+        ],
+        "operations": {
+          "Asset": "c633388a-3414-427b-829e-e7205cfddc54"
+        }
+      }
+    },
+    "Amber_Bell_Post": {
+      "Amber_Bell_Post__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://87610069404154",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          8.09,
+          -0.9
+        ],
+        "operations": {
+          "Asset": "332b5af1-ebf2-4813-9d2a-eecbc9443eda"
+        }
+      },
+      "Amber_Bell_Post__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://81146093258773",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          5.5,
+          -0.9
+        ],
+        "operations": {
+          "Asset": "332b5af1-ebf2-4813-9d2a-eecbc9443eda"
+        }
+      },
+      "Amber_Bell_Post__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://121832757132050",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          10.64,
+          0
+        ],
+        "operations": {
+          "Asset": "332b5af1-ebf2-4813-9d2a-eecbc9443eda"
+        }
+      },
+      "Amber_Bell_Post__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://96756301285560",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          4.55,
+          0
+        ],
+        "operations": {
+          "Asset": "332b5af1-ebf2-4813-9d2a-eecbc9443eda"
+        }
+      },
+      "Amber_Bell_Post__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://113639923816188",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          8.8,
+          -0.35
+        ],
+        "operations": {
+          "Asset": "332b5af1-ebf2-4813-9d2a-eecbc9443eda"
+        }
+      }
+    },
+    "Amber_Cairn": {
+      "Amber_Cairn__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://93004799762072",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.82,
+          0
+        ],
+        "operations": {
+          "Asset": "e6378ff1-0203-43fe-99b0-b16b0b87dd2f"
+        }
+      }
+    },
+    "Amber_Cave_Rib": {
+      "Amber_Cave_Rib__Stone": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://127428138781742",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          8.53,
+          0
+        ],
+        "operations": {
+          "Asset": "97b81889-1acf-4964-8fc9-d2d743896dae"
+        }
+      }
+    },
+    "Amber_Cave_Roof": {
+      "Amber_Cave_Roof__Stone": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://101202634473869",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          1.45,
+          0
+        ],
+        "operations": {
+          "Asset": "dbfe7886-cefc-4b40-be4e-ce74c9a36b4c"
+        }
+      }
+    },
+    "Amber_Cave_Stair": {
+      "Amber_Cave_Stair__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://92971909344292",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          4,
+          0
+        ],
+        "operations": {
+          "Asset": "ae6077b2-e04b-4a03-a265-c050d476cbea"
+        }
+      },
+      "Amber_Cave_Stair__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://125765290525692",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          4.29,
+          0
+        ],
+        "operations": {
+          "Asset": "ae6077b2-e04b-4a03-a265-c050d476cbea"
+        }
+      }
+    },
+    "Amber_Cliff_Stair": {
+      "Amber_Cliff_Stair__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://116600672139516",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          12.8,
+          -0.24
+        ],
+        "operations": {
+          "Asset": "2e983a50-64aa-4df1-b551-c6e829ed00b2"
+        }
+      },
+      "Amber_Cliff_Stair__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://84880574442179",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          9.89,
+          0
+        ],
+        "operations": {
+          "Asset": "2e983a50-64aa-4df1-b551-c6e829ed00b2"
+        }
+      },
+      "Amber_Cliff_Stair__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://82002679155898",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          11.9,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "2e983a50-64aa-4df1-b551-c6e829ed00b2"
+        }
+      },
+      "Amber_Cliff_Stair__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://78460321882095",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          10.28,
+          0
+        ],
+        "operations": {
+          "Asset": "2e983a50-64aa-4df1-b551-c6e829ed00b2"
+        }
+      }
+    },
+    "Amber_Cliff_Stair_Low": {
+      "Amber_Cliff_Stair_Low__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://134603030940342",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          10.6,
+          -0.24
+        ],
+        "operations": {
+          "Asset": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef"
+        }
+      },
+      "Amber_Cliff_Stair_Low__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://86930454540171",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.01,
+          7.69,
+          0
+        ],
+        "operations": {
+          "Asset": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef"
+        }
+      },
+      "Amber_Cliff_Stair_Low__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://137659111888915",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          9.7,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef"
+        }
+      },
+      "Amber_Cliff_Stair_Low__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://97821434919200",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          8.09,
+          0
+        ],
+        "operations": {
+          "Asset": "b65abaa5-fe37-4ce5-b0db-0eb0c292aaef"
+        }
+      }
+    },
+    "Amber_Cliff_Stair_Mid": {
+      "Amber_Cliff_Stair_Mid__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://71767731058849",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          13.9,
+          -0.24
+        ],
+        "operations": {
+          "Asset": "d1cfe902-c506-4ce8-8746-fc6be63092dd"
+        }
+      },
+      "Amber_Cliff_Stair_Mid__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://124580100504717",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          10.99,
+          0
+        ],
+        "operations": {
+          "Asset": "d1cfe902-c506-4ce8-8746-fc6be63092dd"
+        }
+      },
+      "Amber_Cliff_Stair_Mid__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://83356195029053",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          13,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "d1cfe902-c506-4ce8-8746-fc6be63092dd"
+        }
+      },
+      "Amber_Cliff_Stair_Mid__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://73423741905748",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          11.39,
+          0
+        ],
+        "operations": {
+          "Asset": "d1cfe902-c506-4ce8-8746-fc6be63092dd"
+        }
+      }
+    },
+    "Amber_Cliff_Stair_Steep": {
+      "Amber_Cliff_Stair_Steep__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://92267234857596",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          15.55,
+          -0.24
+        ],
+        "operations": {
+          "Asset": "49b2174d-2a66-4cf7-b641-ae7fe760c55f"
+        }
+      },
+      "Amber_Cliff_Stair_Steep__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://113640385964608",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          12.64,
+          0
+        ],
+        "operations": {
+          "Asset": "49b2174d-2a66-4cf7-b641-ae7fe760c55f"
+        }
+      },
+      "Amber_Cliff_Stair_Steep__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://92085963863806",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          14.65,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "49b2174d-2a66-4cf7-b641-ae7fe760c55f"
+        }
+      },
+      "Amber_Cliff_Stair_Steep__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://92829867777307",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          13.04,
+          0
+        ],
+        "operations": {
+          "Asset": "49b2174d-2a66-4cf7-b641-ae7fe760c55f"
+        }
+      }
+    },
+    "Amber_Grotto_Landing": {
+      "Amber_Grotto_Landing__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://88425788858180",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          -2.4,
+          2,
+          5.92
+        ],
+        "operations": {
+          "Asset": "a94282d8-f76a-4982-a85c-9d9485396efc"
+        }
+      },
+      "Amber_Grotto_Landing__Coping": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://109691958244830",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          1.02,
+          -0.08
+        ],
+        "operations": {
+          "Asset": "a94282d8-f76a-4982-a85c-9d9485396efc"
+        }
+      },
+      "Amber_Grotto_Landing__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://117110655861502",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0.8,
+          2.1,
+          5.92
+        ],
+        "operations": {
+          "Asset": "a94282d8-f76a-4982-a85c-9d9485396efc"
+        }
+      },
+      "Amber_Grotto_Landing__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://123886026121247",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.04,
+          0.85,
+          -0.08
+        ],
+        "operations": {
+          "Asset": "a94282d8-f76a-4982-a85c-9d9485396efc"
+        }
+      }
+    },
+    "Amber_House_A": {
+      "Amber_House_A__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://107219222076916",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          4.55,
+          -5.75
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      },
+      "Amber_House_A__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://95108214620367",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          6.4,
+          -5.9
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      },
+      "Amber_House_A__Plaster": {
+        "ColorMap": "rbxassetid://87843344484741",
+        "MeshId": "rbxassetid://76486207901569",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://109130341912696",
+        "RoughnessMap": "rbxassetid://96913167510636",
+        "center": [
+          0,
+          10.9,
+          0
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      },
+      "Amber_House_A__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://108592163957547",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          16.01,
+          0
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      },
+      "Amber_House_A__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://131852107245751",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.77,
+          3.8,
+          0
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      },
+      "Amber_House_A__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://125352461895789",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          -0.86,
+          7.52,
+          -0.99
+        ],
+        "operations": {
+          "Asset": "93f4a8c8-5be3-4ac5-a799-6c02384740c4"
+        }
+      }
+    },
+    "Amber_House_B": {
+      "Amber_House_B__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://114910678912301",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          4.55,
+          -4.75
+        ],
+        "operations": {
+          "Asset": "85882248-f72c-40de-ac58-3d3cb9ee69dc"
+        }
+      },
+      "Amber_House_B__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://106832217941365",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          6.4,
+          -4.9
+        ],
+        "operations": {
+          "Asset": "85882248-f72c-40de-ac58-3d3cb9ee69dc"
+        }
+      },
+      "Amber_House_B__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://94323876093002",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          9.92,
+          0
+        ],
+        "operations": {
+          "Asset": "85882248-f72c-40de-ac58-3d3cb9ee69dc"
+        }
+      },
+      "Amber_House_B__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://75259995079542",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.77,
+          3.8,
+          0
+        ],
+        "operations": {
+          "Asset": "85882248-f72c-40de-ac58-3d3cb9ee69dc"
+        }
+      },
+      "Amber_House_B__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://115263008432726",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          -0.88,
+          4.53,
+          -0.97
+        ],
+        "operations": {
+          "Asset": "85882248-f72c-40de-ac58-3d3cb9ee69dc"
+        }
+      }
+    },
+    "Amber_Lantern_String": {
+      "Amber_Lantern_String__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://105380534865519",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          7.43,
+          0
+        ],
+        "operations": {
+          "Asset": "ed13e25b-958d-47ac-9fd9-9c6c7239c464"
+        }
+      },
+      "Amber_Lantern_String__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://100048907398451",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          6.22,
+          0
+        ],
+        "operations": {
+          "Asset": "ed13e25b-958d-47ac-9fd9-9c6c7239c464"
+        }
+      },
+      "Amber_Lantern_String__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://115279954086829",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          7.68,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "ed13e25b-958d-47ac-9fd9-9c6c7239c464"
+        }
+      },
+      "Amber_Lantern_String__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://132886948159542",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          4.75,
+          0
+        ],
+        "operations": {
+          "Asset": "ed13e25b-958d-47ac-9fd9-9c6c7239c464"
+        }
+      }
+    },
+    "Amber_Lift_Pylon": {
+      "Amber_Lift_Pylon__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://125423508346564",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          41.4,
+          0
+        ],
+        "operations": {
+          "Asset": "0e971925-aa07-4323-9ee7-702a737b6e42"
+        }
+      },
+      "Amber_Lift_Pylon__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://131538438226413",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          40.09,
+          0
+        ],
+        "operations": {
+          "Asset": "0e971925-aa07-4323-9ee7-702a737b6e42"
+        }
+      },
+      "Amber_Lift_Pylon__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://118173244422601",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          0.9,
+          0
+        ],
+        "operations": {
+          "Asset": "0e971925-aa07-4323-9ee7-702a737b6e42"
+        }
+      },
+      "Amber_Lift_Pylon__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://81931440309801",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          21.85,
+          0
+        ],
+        "operations": {
+          "Asset": "0e971925-aa07-4323-9ee7-702a737b6e42"
+        }
+      }
+    },
+    "Amber_Lift_Station": {
+      "Amber_Lift_Station__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://110110610523491",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          22.74,
+          0.64
+        ],
+        "operations": {
+          "Asset": "9759a5d7-9592-4484-96ab-6d75444a1f19"
+        }
+      },
+      "Amber_Lift_Station__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://104471560421093",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          6.36,
+          -5.3
+        ],
+        "operations": {
+          "Asset": "9759a5d7-9592-4484-96ab-6d75444a1f19"
+        }
+      },
+      "Amber_Lift_Station__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://139423402389802",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          4.01,
+          -1.16
+        ],
+        "operations": {
+          "Asset": "9759a5d7-9592-4484-96ab-6d75444a1f19"
+        }
+      },
+      "Amber_Lift_Station__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://92014699110787",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          -1.05,
+          13.21,
+          0.64
+        ],
+        "operations": {
+          "Asset": "9759a5d7-9592-4484-96ab-6d75444a1f19"
+        }
+      }
+    },
+    "Amber_Market_Stall": {
+      "Amber_Market_Stall__Cloth": {
+        "ColorMap": "rbxassetid://86510378461256",
+        "MeshId": "rbxassetid://77681301865186",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://82712211609942",
+        "RoughnessMap": "rbxassetid://113481098854654",
+        "center": [
+          0,
+          5.48,
+          0
+        ],
+        "operations": {
+          "Asset": "c5f95ca2-07f0-4b75-9cef-489872928d72"
+        }
+      },
+      "Amber_Market_Stall__Goods": {
+        "ColorMap": "rbxassetid://130199308801569",
+        "MeshId": "rbxassetid://110398859225541",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://74954093164922",
+        "RoughnessMap": "rbxassetid://75454723424920",
+        "center": [
+          0,
+          2.15,
+          -0.32
+        ],
+        "operations": {
+          "Asset": "c5f95ca2-07f0-4b75-9cef-489872928d72"
+        }
+      },
+      "Amber_Market_Stall__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://128923713112863",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          0,
+          4.7,
+          -2.79
+        ],
+        "operations": {
+          "Asset": "c5f95ca2-07f0-4b75-9cef-489872928d72"
+        }
+      },
+      "Amber_Market_Stall__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://81845496271575",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          3.2,
+          0.01
+        ],
+        "operations": {
+          "Asset": "c5f95ca2-07f0-4b75-9cef-489872928d72"
+        }
+      }
+    },
+    "Amber_Market_Stall_Wide": {
+      "Amber_Market_Stall_Wide__Cloth": {
+        "ColorMap": "rbxassetid://86510378461256",
+        "MeshId": "rbxassetid://75022240896666",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://82712211609942",
+        "RoughnessMap": "rbxassetid://113481098854654",
+        "center": [
+          -0.05,
+          5.49,
+          0
+        ],
+        "operations": {
+          "Asset": "96362dd2-b896-4907-ba1a-b43ca6975075"
+        }
+      },
+      "Amber_Market_Stall_Wide__Goods": {
+        "ColorMap": "rbxassetid://130199308801569",
+        "MeshId": "rbxassetid://107622348205441",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://74954093164922",
+        "RoughnessMap": "rbxassetid://75454723424920",
+        "center": [
+          0,
+          2.15,
+          -0.32
+        ],
+        "operations": {
+          "Asset": "96362dd2-b896-4907-ba1a-b43ca6975075"
+        }
+      },
+      "Amber_Market_Stall_Wide__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://88750226907782",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          -0.05,
+          4.7,
+          -3.29
+        ],
+        "operations": {
+          "Asset": "96362dd2-b896-4907-ba1a-b43ca6975075"
+        }
+      },
+      "Amber_Market_Stall_Wide__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://131760932654346",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          -0.05,
+          3.2,
+          0.02
+        ],
+        "operations": {
+          "Asset": "96362dd2-b896-4907-ba1a-b43ca6975075"
+        }
+      }
+    },
+    "Amber_Mausoleum": {
+      "Amber_Mausoleum__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://105614122262460",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          16.95,
+          0
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      },
+      "Amber_Mausoleum__Coping": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://80284240534085",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          10.55,
+          -2.15
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      },
+      "Amber_Mausoleum__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://102667433242941",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          5.5,
+          -18.5
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      },
+      "Amber_Mausoleum__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://118651864753207",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          17.23,
+          0
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      },
+      "Amber_Mausoleum__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://119953132901171",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          8.65,
+          0
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      },
+      "Amber_Mausoleum__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://133206628802217",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          17.55,
+          2
+        ],
+        "operations": {
+          "Asset": "399a9987-3e24-4389-b144-b1d01d63eb96"
+        }
+      }
+    },
+    "Amber_Overlook_Pavilion": {
+      "Amber_Overlook_Pavilion__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://77104329953414",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          16.89,
+          0
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      },
+      "Amber_Overlook_Pavilion__Floor": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://137419472660030",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1,
+          -0.9
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      },
+      "Amber_Overlook_Pavilion__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://125805106415822",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          11.1,
+          0
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      },
+      "Amber_Overlook_Pavilion__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://83543873789571",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          18.45,
+          0
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      },
+      "Amber_Overlook_Pavilion__Stone": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://83608043185821",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          3.45,
+          0
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      },
+      "Amber_Overlook_Pavilion__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://79150433787928",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          8.5,
+          0
+        ],
+        "operations": {
+          "Asset": "a0e4168c-e5bd-4ab1-ac10-2cbdaf9ddaa3"
+        }
+      }
+    },
+    "Amber_Parapet": {
+      "Amber_Parapet__Coping": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://120985763772425",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          3.58,
+          0
+        ],
+        "operations": {
+          "Asset": "4ba42608-88c3-4402-bb38-794758ea165a"
+        }
+      },
+      "Amber_Parapet__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://100174107882702",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.9,
+          0
+        ],
+        "operations": {
+          "Asset": "4ba42608-88c3-4402-bb38-794758ea165a"
+        }
+      }
+    },
+    "Amber_Rope_Post": {
+      "Amber_Rope_Post__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://112382800958019",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0.8,
+          5.78,
+          0.04
+        ],
+        "operations": {
+          "Asset": "9b08a65d-70dd-409a-b2fd-3898f643f768"
+        }
+      },
+      "Amber_Rope_Post__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://117329406574214",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          -0.22,
+          6.7,
+          0
+        ],
+        "operations": {
+          "Asset": "9b08a65d-70dd-409a-b2fd-3898f643f768"
+        }
+      },
+      "Amber_Rope_Post__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://85757563474210",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          -0.12,
+          4.75,
+          0
+        ],
+        "operations": {
+          "Asset": "9b08a65d-70dd-409a-b2fd-3898f643f768"
+        }
+      }
+    },
+    "Amber_Span_Pylon": {
+      "Amber_Span_Pylon__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://94926298195325",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          8.76,
+          -2.93
+        ],
+        "operations": {
+          "Asset": "078ffdd3-083f-4f07-98bd-0c58f4956afe"
+        }
+      },
+      "Amber_Span_Pylon__Coping": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://138800089454647",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          9.45,
+          0.62
+        ],
+        "operations": {
+          "Asset": "078ffdd3-083f-4f07-98bd-0c58f4956afe"
+        }
+      },
+      "Amber_Span_Pylon__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://120567103645282",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          8.35,
+          -3.38
+        ],
+        "operations": {
+          "Asset": "078ffdd3-083f-4f07-98bd-0c58f4956afe"
+        }
+      },
+      "Amber_Span_Pylon__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://95006078759971",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          8.25,
+          0.62
+        ],
+        "operations": {
+          "Asset": "078ffdd3-083f-4f07-98bd-0c58f4956afe"
+        }
+      }
+    },
+    "Amber_TeaHouse": {
+      "Amber_TeaHouse__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://114139758644149",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          12.92,
+          0
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://140483114632851",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          5,
+          -8.9
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Glow": {
+        "ColorMap": "rbxassetid://97916821256476",
+        "MeshId": "rbxassetid://111055559160553",
+        "MetalnessMap": "rbxassetid://84373141685363",
+        "NormalMap": "rbxassetid://94418410837002",
+        "RoughnessMap": "rbxassetid://99705702942667",
+        "center": [
+          0,
+          7.1,
+          -9.4
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Goods": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://125987416558697",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          2.82,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Plaster": {
+        "ColorMap": "rbxassetid://87843344484741",
+        "MeshId": "rbxassetid://70443738602481",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://109130341912696",
+        "RoughnessMap": "rbxassetid://96913167510636",
+        "center": [
+          0,
+          8.4,
+          0.6
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://126846379121720",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          14.54,
+          0
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://109150356966040",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.15,
+          -1.4
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      },
+      "Amber_TeaHouse__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://80338968390315",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          8.75,
+          -0.32
+        ],
+        "operations": {
+          "Asset": "640bf761-25a1-427e-9a4f-1b97d5fa873a"
+        }
+      }
+    },
+    "Amber_Village_Gate": {
+      "Amber_Village_Gate__Bronze": {
+        "ColorMap": "rbxassetid://96663786227547",
+        "MeshId": "rbxassetid://77656606880906",
+        "MetalnessMap": "rbxassetid://103728839581257",
+        "NormalMap": "rbxassetid://120638869224297",
+        "RoughnessMap": "rbxassetid://121417918625819",
+        "center": [
+          0,
+          13.6,
+          -0.18
+        ],
+        "operations": {
+          "Asset": "06ffd1c8-226b-431f-bd42-44a32d90dff3"
+        }
+      },
+      "Amber_Village_Gate__Cloth": {
+        "ColorMap": "rbxassetid://130672296133611",
+        "MeshId": "rbxassetid://106939501290461",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://100051116073366",
+        "RoughnessMap": "rbxassetid://124081864955339",
+        "center": [
+          0,
+          7,
+          -0.9
+        ],
+        "operations": {
+          "Asset": "06ffd1c8-226b-431f-bd42-44a32d90dff3"
+        }
+      },
+      "Amber_Village_Gate__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://135088643528500",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          13.21,
+          0
+        ],
+        "operations": {
+          "Asset": "06ffd1c8-226b-431f-bd42-44a32d90dff3"
+        }
+      },
+      "Amber_Village_Gate__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://91231242908927",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.9,
+          0
+        ],
+        "operations": {
+          "Asset": "06ffd1c8-226b-431f-bd42-44a32d90dff3"
+        }
+      },
+      "Amber_Village_Gate__Timber": {
+        "ColorMap": "rbxassetid://134138821884719",
+        "MeshId": "rbxassetid://112521809904500",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://79630677633541",
+        "RoughnessMap": "rbxassetid://85511061948999",
+        "center": [
+          0,
+          7.7,
+          0
+        ],
+        "operations": {
+          "Asset": "06ffd1c8-226b-431f-bd42-44a32d90dff3"
+        }
+      }
+    },
+    "Amber_Well": {
+      "Amber_Well__Roof": {
+        "ColorMap": "rbxassetid://121641268108238",
+        "MeshId": "rbxassetid://84240424841944",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://108815232953800",
+        "RoughnessMap": "rbxassetid://74445301975391",
+        "center": [
+          0,
+          8.26,
+          0
+        ],
+        "operations": {
+          "Asset": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7"
+        }
+      },
+      "Amber_Well__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://82741718893260",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://105170735878606",
+        "center": [
+          -0.4,
+          4.55,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7"
+        }
+      },
+      "Amber_Well__Stone": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://79185493916291",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          1.43,
+          0
+        ],
+        "operations": {
+          "Asset": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7"
+        }
+      },
+      "Amber_Well__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://84490057337502",
+        "MetalnessMap": "rbxassetid://132196606025710",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          5,
+          0.85
+        ],
+        "operations": {
+          "Asset": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7"
         }
       }
     }

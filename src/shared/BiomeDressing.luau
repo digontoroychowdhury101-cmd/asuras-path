@@ -48,27 +48,9 @@ local PINE, PINE2, FRO, GRS, ROK = { 40, 78, 60 }, { 56, 98, 74 }, { 150, 170, 1
 local P: { [string]: any } = {
 	-- Shared interiors (caves, cistern hall, cliff gallery)
 	Cave_Mouth_Arch = kit({ 22, 16, 10 }, 0.5, true, { s("Stone", "Slate", STN, 3200, true), s("Trim", "Wood", TIM, 400) }),
-	Cave_Rib_Arch = kit({ 18, 15, 3 }, 0.2, true, { s("Stone", "Slate", STN, 900, true) }),
-	Cave_Roof_Slab = kit({ 24, 3, 24 }, 0, true, { s("Stone", "Slate", STN, 600, true) }),
 	Cave_Brazier = kit({ 3, 6, 3 }, 0.1, true, { s("Bronze", "Metal", BRZ, 300, true), s("Glow", "Neon", GLW, 40) }),
-	Cave_Stair_Run = kit({ 10, 8, 20 }, 0.2, true, { steps(STN, 1300, 10, 0.8, 2, 10) }),
 
-	-- Amberfall Ravine
-	Ravine_Mausoleum = kit({ 36, 30, 40 }, 1.5, true, { s("Stone", "Sandstone", AMB, 9000, true), s("Roof", "Slate", STN, 3000), s("Door", "Metal", BRZ, 600) }),
-	Ravine_Overlook_Pavilion = kit({ 30, 22, 30 }, 0.5, true, { s("Pillars", "Sandstone", AMB, 3000, true), s("Floor", "Slate", STN, 600, true), s("Roof", "Wood", TIM, 2800) }),
-	Ravine_Overlook_Parapet = kit({ 14, 4, 2.4 }, 0.4, true, { s("Stone", "Sandstone", AMB, 700, true) }),
-	Ravine_Span_Pylon = kit({ 7, 16, 7 }, 0.6, true, { s("Stone", "Sandstone", AMB, 1100, true), s("Bronze", "Metal", BRZ, 200) }),
-	Ravine_Rope_Post = kit({ 2.4, 9, 2.4 }, 0.5, true, { s("Timber", "Wood", TIM, 260, true) }),
-	Ravine_Lift_Station = kit({ 18, 22, 18 }, 0.8, true, { s("Stone", "Sandstone", AMB, 3200, true), s("Timber", "Wood", TIM, 2800, true), s("Winch", "Metal", BRZ, 600) }),
-	Ravine_Lift_Pylon = kit({ 6, 40, 6 }, 0.8, true, { s("Timber", "Wood", TIM, 1800, true) }),
-	Ravine_Cliff_Stair = kit({ 6, 20, 12 }, 0.3, true, { steps(AMB, 900, 22, 0.9, 0.5, 6) }),
-	-- same footprint, other climbs (15.4 / 22 / 25.3): the builder picks the one that meets the ground at both ends (STAIR_FAMILY)
-	Ravine_Cliff_Stair_Low = kit({ 6, 16, 12 }, 0.3, true, { steps(AMB, 900, 22, 0.7, 0.5, 6) }),
-	Ravine_Cliff_Stair_Mid = kit({ 6, 22, 12 }, 0.3, true, { steps(AMB, 900, 22, 1, 0.5, 6) }),
-	Ravine_Cliff_Stair_Steep = kit({ 6, 26, 12 }, 0.3, true, { steps(AMB, 900, 22, 1.15, 0.5, 6) }),
-	Ravine_Grotto_Landing = kit({ 20, 2, 14 }, 0, true, { s("Stone", "Sandstone", AMB, 600, true) }),
-	Ravine_Bell_Post = kit({ 4, 12, 4 }, 0.5, true, { s("Stone", "Sandstone", AMB, 200, true), s("Bell", "Metal", BRZ, 500) }),
-	Ravine_Cairn = kit({ 3.2, 4.2, 3.2 }, 0.3, false, { s("Stone", "Sandstone", AMB, 500) }),
+	-- Amberfall Ravine: every placeholder now has a mesh (Amber_* rows below, resolved through BiomeDressing.Slots; win-118)
 
 	-- The Saltreach
 	Basin_Statue_Hand = kit({ 22, 14, 30 }, 1, true, { s("Stone", "Sandstone", SND, 8000, true) }),
@@ -167,6 +149,34 @@ local AMBERFALL_KIT: { any } = {
 	{ "Amber_Cart", "b", "Slab", 21.4, 6.8, 8.7, "Timber:1920" },
 	{ "Amber_Crate_Stack", "b", "Slab", 12.9, 6.7, 9.2, "Rope:408 Timber:1840" },
 	{ "Amber_Aqueduct_Hero", "h", "Arcade", 120, 82.1, 25.9, "Arches:8732 Deck:4752 Piers:16720" },
+	-- win-118: the ravine's placeholders made real, and the village (tools/blender/overworld/amberfall_ravine.py)
+	{ "Amber_Mausoleum", "b", "Hall", 38.07, 30.6, 44.75, "Bronze:1144 Coping:1860 Glow:88 Roof:2680 Stone:1320 Timber:3432" },
+	{ "Amber_Overlook_Pavilion", "b", "Hall", 34.77, 24.3, 34.73, "Bronze:840 Floor:176 Glow:560 Roof:2624 Stone:9020 Timber:3528" },
+	{ "Amber_Parapet", "b", "Wall", 14.5, 4.9, 2.4, "Coping:328 Stone:924" },
+	{ "Amber_Span_Pylon", "b", "Column", 7.0, 16.5, 8.25, "Bronze:162 Coping:952 Glow:44 Stone:160" },
+	{ "Amber_Rope_Post", "b", "Column", 2.47, 9.5, 1.89, "Cloth:28 Rope:258 Timber:56" },
+	{ "Amber_Lift_Station", "b", "Hall", 22.67, 25.21, 23.93, "Roof:1312 Rope:72 Stone:220 Timber:1564" },
+	{ "Amber_Lift_Pylon", "b", "Tower", 6, 42.6, 24.07, "Bronze:140 Rope:72 Stone:44 Timber:648" },
+	{ "Amber_Cliff_Stair", "b", "Ramp", 6, 22.1, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Low", "b", "Ramp", 6, 17.9, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Mid", "b", "Ramp", 6, 24.2, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Steep", "b", "Ramp", 6, 27.35, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Grotto_Landing", "b", "Slab", 20.4, 2.55, 14.17, "Bronze:168 Coping:88 Glow:60 Stone:880" },
+	{ "Amber_Bell_Post", "b", "Column", 5.91, 12.02, 3.48, "Bronze:144 Cloth:32 Roof:736 Stone:88 Timber:148" },
+	{ "Amber_Cairn", "r", "Rock", 2.93, 3.65, 2.9, "Stone:400" },
+	{ "Amber_Cave_Rib", "b", "Arch", 18, 17.05, 3.0, "Stone:508" },
+	{ "Amber_Cave_Roof", "b", "Slab", 24.7, 2.9, 23.75, "Stone:320" },
+	{ "Amber_Cave_Stair", "b", "Ramp", 10, 8.57, 20.02, "Steps:440 Walls:440" },
+	{ "Amber_House_A", "b", "Hall", 19.14, 18.7, 16.87, "Cloth:24 Glow:280 Plaster:176 Roof:1088 Stone:448 Timber:1840" },
+	{ "Amber_House_B", "b", "Hall", 16.94, 12.53, 14.66, "Cloth:24 Glow:280 Roof:1088 Stone:448 Timber:668" },
+	{ "Amber_TeaHouse", "b", "Hall", 28.41, 21.8, 23.84, "Bronze:1080 Cloth:24 Glow:980 Goods:960 Plaster:220 Roof:2400 Stone:792 Timber:2548" },
+	{ "Amber_Market_Stall", "b", "Hall", 11.69, 6.72, 7.83, "Cloth:132 Goods:1700 Rope:32 Timber:320" },
+	{ "Amber_Market_Stall_Wide", "b", "Hall", 14.7, 6.72, 8.83, "Cloth:168 Goods:2080 Rope:32 Timber:320" },
+	{ "Amber_Bell_Cluster", "b", "Arch", 11.24, 12.32, 3.73, "Bronze:720 Cloth:40 Roof:736 Stone:132 Timber:164" },
+	{ "Amber_Banner_Pole", "b", "Column", 3.7, 19.2, 2.6, "Bronze:216 Cloth:144 Stone:44 Timber:40" },
+	{ "Amber_Lantern_String", "b", "Wall", 20.9, 9.5, 1.1, "Cloth:192 Glow:980 Rope:222 Timber:80" },
+	{ "Amber_Well", "b", "Column", 8.58, 9.75, 5.8, "Roof:736 Rope:26 Stone:676 Timber:240" },
+	{ "Amber_Village_Gate", "b", "Arch", 22.23, 17.6, 5.06, "Bronze:260 Cloth:24 Roof:2368 Stone:528 Timber:320" },
 }
 local SALTREACH_KIT: { any } = {
 	{ "Salt_Pan_Frame", "b", "Slab", 27.2, 9.0, 17.0, "Bund:528 Crust:264 Timber:582" },
@@ -285,6 +295,7 @@ local LOOKS_AMBER: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Ends = { "Wood", { 170, 140, 100 } }, Stems = { "Wood", BARK }, Twigs = { "Wood", TWIG }, Leaves = { "Grass", DRY }, Blades = { "Grass", PGR }, Seeds = { "Grass", DRY }, Fronds = { "Grass", BRG },
 	Stone = { "Sandstone", AMB }, Timber = { "Wood", TIM }, Bronze = { "Metal", BRZ }, Glow = { "Neon", GLW }, Rope = { "Fabric", ROPE }, Roof = { "Slate", STN }, Coping = { "Sandstone", AMBD },
 	Arches = { "Sandstone", AMBD }, Piers = { "Sandstone", AMB }, Deck = { "Slate", STN }, Steps = { "Sandstone", AMB }, Walls = { "Sandstone", AMBD }, Wall = { "Sandstone", AMB },
+	Floor = { "Slate", STN }, Plaster = { "Concrete", { 218, 200, 160 } }, Cloth = { "Fabric", { 150, 40, 32 } }, Goods = { "Wood", { 170, 120, 60 } },
 }
 local LOOKS_SALT: { [string]: { any } } = {
 	Bark = { "Wood", SALTW }, Wood = { "Wood", SALTW }, Needles = { "Grass", PINE2 }, Leaves = { "Grass", DRY }, Stems = { "Wood", SALTW }, Blades = { "Grass", PGR }, Heads = { "Grass", DRY },
@@ -305,7 +316,7 @@ local LOOKS_ASH: { [string]: { any } } = {
 local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 }, Amber_Maple_Gold = { 212, 164, 56 }, Amber_Maple_Sapling = { 190, 110, 50 }, Amber_RedTrunk_A = { 186, 98, 52 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
-local HARD: { [string]: boolean } = { Stone = true, Timber = true, Piers = true, Arches = true, Deck = true, Steps = true, Walls = true, Wall = true, Coping = true, Hull = true, Bund = true,
+local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true, Piers = true, Arches = true, Deck = true, Steps = true, Walls = true, Wall = true, Coping = true, Hull = true, Bund = true,
 	Base = true, Body = true, Crust = true, Footing = true }
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
@@ -329,9 +340,24 @@ for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT },
 	end
 end
 
+-- The refined flights keep their placeholder's tread data on the Steps sub: the hero builder picks a flight's family member by Steps * Rise
+-- and faces it up the slope, and BiomeDressingService draws the treads when the mesh is missing. { steps, rise, tread, width } (amberfall_ravine.py).
+for name, t in { Amber_Cliff_Stair = { 22, 0.9, 0.5, 4.6 }, Amber_Cliff_Stair_Low = { 22, 0.7, 0.5, 4.6 }, Amber_Cliff_Stair_Mid = { 22, 1, 0.5, 4.6 },
+	Amber_Cliff_Stair_Steep = { 22, 1.15, 0.5, 4.6 }, Amber_Cave_Stair = { 10, 0.8, 2, 8.2 } } do
+	local sb = P[name].Subs[1]
+	assert(sb.Name == "Steps", "BiomeDressing: " .. name .. " needs Steps first")
+	sb.Shape, sb.Steps, sb.Rise, sb.Tread, sb.Width, sb.B = "Steps", t[1], t[2], t[3], t[4], {}
+end
+
 -- Hero slots: the biome's landmark slot name (hero placements, tests) resolves to the uploaded hero's spec, so its registry keys are the hero's.
 BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate_Statue = "Saltreach_Gate_Statue", Snow_Watch_Beacon = "Frost_Beacon_Hero",
-	Summit_Temple_Pagoda = "Ash_Summit_Pagoda", Summit_Temple_Wing = "Ash_Summit_Wing" } :: { [string]: string }
+	Summit_Temple_Pagoda = "Ash_Summit_Pagoda", Summit_Temple_Wing = "Ash_Summit_Wing",
+	-- win-118: the Amberfall placeholders and the shared cave pieces
+	Ravine_Mausoleum = "Amber_Mausoleum", Ravine_Overlook_Pavilion = "Amber_Overlook_Pavilion", Ravine_Overlook_Parapet = "Amber_Parapet",
+	Ravine_Span_Pylon = "Amber_Span_Pylon", Ravine_Rope_Post = "Amber_Rope_Post", Ravine_Lift_Station = "Amber_Lift_Station", Ravine_Lift_Pylon = "Amber_Lift_Pylon",
+	Ravine_Cliff_Stair = "Amber_Cliff_Stair", Ravine_Cliff_Stair_Low = "Amber_Cliff_Stair_Low", Ravine_Cliff_Stair_Mid = "Amber_Cliff_Stair_Mid",
+	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post", Ravine_Cairn = "Amber_Cairn",
+	Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair" } :: { [string]: string }
 for slot, hero in BiomeDressing.Slots do
 	assert(P[hero] and P[slot] == nil, "BiomeDressing.Slots: " .. slot .. " / " .. hero)
 	P[slot] = P[hero]
@@ -596,12 +622,45 @@ local function ravineHeroes(): { any }
 	extend(H, { series("BellPost_Road", "Ravine_Bell_Post", "Altar_RavineOverlook>G3_Crossing", 55, { 12, -12 }, { Start = 40, Until = 0.3 }) })
 	extend(H, { series("Cairn_Rim", "Ravine_Cairn", "G4_FarSide>G4_NorthRim", 110, { 11, -11 }, { Start = 40 }) })
 	extend(H, { series("Cairn_Shelf", "Ravine_Cairn", "Altar_RavineOverlook>G4_FarSide", 120, { 11, -11 }, { Start = 60 }) })
+	-- The ravine's people (win-118; creator, 29 Nov 2026: "amberfall does not look very full and detailed"). A village lines the flat road west of the far
+	-- side (past the mausoleum, toward the caravan descent; the crossing side is all bridge and chasm) and a market hamlet the approach from the Amber
+	-- Cave. Houses and stalls turn their +Z front to the road (YawAdd), stand only on level ground (Flat = footprint radius) and keep off it (16 wide);
+	-- lantern strings and banners run along the verges; gates span the road at the village ends.
+	local VL, MK = "G4_FarSide>B1_CaravanDescent", "G1_AmberCave>Altar_RavineOverlook"
+	local V = { Until = 0.45 }
+	local function v(extra: any): any return with(V, extra) end
+	extend(H, {
+		edge("Village_GateEast", "Amber_Village_Gate", VL, 0.03, 0, { Road = true, Ground = true, Flat = 9 }),
+		edge("Village_GateWest", "Amber_Village_Gate", VL, 0.46, 0, { Road = true, Ground = true, Flat = 9 }),
+		series("Village_HouseA_N", "Amber_House_A", VL, 50, { 30 }, v({ Start = 150, YawAdd = 90, Flat = 9, AvoidRoad = 18 })),
+		series("Village_HouseB_N", "Amber_House_B", VL, 50, { 28 }, v({ Start = 175, YawAdd = 90, Flat = 8, AvoidRoad = 17 })),
+		series("Village_HouseB_S", "Amber_House_B", VL, 50, { -28 }, v({ Start = 160, YawAdd = -90, Flat = 8, AvoidRoad = 17 })),
+		series("Village_HouseA_S", "Amber_House_A", VL, 50, { -30 }, v({ Start = 185, YawAdd = -90, Flat = 9, AvoidRoad = 18 })),
+		series("Village_Stall_N", "Amber_Market_Stall", VL, 60, { 16 }, v({ Start = 172, YawAdd = 90, Flat = 5, AvoidRoad = 11 })),
+		series("Village_Stall_S", "Amber_Market_Stall_Wide", VL, 60, { -16 }, v({ Start = 183, YawAdd = -90, Flat = 6, AvoidRoad = 11 })),
+		series("Village_Lanterns", "Amber_Lantern_String", VL, 45, { 12, -12 }, v({ Start = 140, AvoidRoad = 9 })),
+		series("Village_Banners", "Amber_Banner_Pole", VL, 90, { 11, -11 }, v({ Start = 125, AvoidRoad = 9 })),
+		-- a second row of houses behind the street front, so the village reads as a town rather than a roadside line
+		series("Village_BackRow_N", "Amber_House_B", VL, 62, { 50 }, v({ Start = 160, YawAdd = 90, Flat = 8, AvoidRoad = 40 })),
+		series("Village_BackRow_S", "Amber_House_A", VL, 62, { -52 }, v({ Start = 190, YawAdd = -90, Flat = 9, AvoidRoad = 41 })),
+		edge("Village_TeaHouse", "Amber_TeaHouse", VL, 0.3, 36, { YawAdd = 90, Flat = 12, AvoidRoad = 22 }),
+		edge("Village_Well", "Amber_Well", VL, 0.27, -22, { YawAdd = -90, Flat = 5, AvoidRoad = 14 }),
+		edge("Village_Bells", "Amber_Bell_Cluster", VL, 0.17, 22, { YawAdd = 90, Flat = 5, AvoidRoad = 13 }),
+		series("Market_House_N", "Amber_House_A", MK, 55, { 30 }, { Start = 95, YawAdd = 90, Flat = 9, AvoidRoad = 18 }),
+		series("Market_House_S", "Amber_House_B", MK, 55, { -28 }, { Start = 140, YawAdd = -90, Flat = 8, AvoidRoad = 17 }),
+		series("Market_Stall_N", "Amber_Market_Stall_Wide", MK, 60, { 17 }, { Start = 115, YawAdd = 90, Flat = 6, AvoidRoad = 11 }),
+		series("Market_Stall_S", "Amber_Market_Stall", MK, 60, { -16 }, { Start = 118, YawAdd = -90, Flat = 5, AvoidRoad = 11 }),
+		series("Market_Lanterns", "Amber_Lantern_String", MK, 50, { 12, -12 }, { Start = 40, AvoidRoad = 9 }),
+		edge("Market_Gate", "Amber_Village_Gate", MK, 0.12, 0, { Road = true, Ground = true, Flat = 9 }),
+		edge("Market_TeaHouse", "Amber_TeaHouse", MK, 0.78, -36, { YawAdd = -90, Flat = 12, AvoidRoad = 22 }),
+		edge("Market_Well", "Amber_Well", MK, 0.55, 22, { YawAdd = 90, Flat = 5, AvoidRoad = 14 }),
+	})
 	return H
 end
 
 local function basinHeroes(): { any }
 	local H: { any } = {
-		at("GateStatue", "Basin_Gate_Statue", -9500, -2880, 180, { Landmark = true }),
+		at("GateStatue", "Basin_Gate_Statue", -9585, -2905, 180, { Landmark = true }), -- beside the road end's sightline to the Salt Palace (win-117)
 		at("StatueHand", "Basin_Statue_Hand", -9440, -2800, 40),
 		at("StatueHead", "Basin_Statue_Head", -9570, -2790, 300),
 		at("CisternMouthArch", "Cave_Mouth_Arch", portal("CisternCaveMouth").X, portal("CisternCaveMouth").Z, 0, { CaveMouth = "CisternCavern" }),
@@ -1169,6 +1228,16 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 		end
 		return true
 	end
+	-- A building stands only on level ground: eight points round its footprint (radius r) stay within 1.2 studs of the centre's height, so its
+	-- plinth never hangs off a slope (spec.Flat = r; win-118 village).
+	local function flatOk(x: number, z: number, r: number): boolean
+		local h0 = Overworld.heightAt(x, z)
+		for k = 0, 7 do
+			local a = k * math.pi / 4
+			if math.abs(Overworld.heightAt(x + math.cos(a) * r, z + math.sin(a) * r) - h0) > 1.2 then return false end
+		end
+		return true
+	end
 
 	for _, spec in expand(def.Hero()) do
 		pace()
@@ -1182,7 +1251,8 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			yaw = math.deg(math.atan2(tx, tz)) + (spec.YawAdd or 0)
 		end
 		-- The red-brown trail stake (a 14-stud timber pole) stood in the foreground of Vesperhold view 01; the ridge has its own Part posts.
-		if (spec.Clip and not inBox(bounds, x, z)) or (name == "Snow_Trail_Stake" and Overworld.vesperholdWeight(x, z) > 0) or ((spec.Ground or spec.AvoidRoad) and not groundOk(x, z, if spec.Road then 0 else (spec.AvoidRoad or 0))) then
+		if (spec.Clip and not inBox(bounds, x, z)) or (name == "Snow_Trail_Stake" and Overworld.vesperholdWeight(x, z) > 0) or ((spec.Ground or spec.AvoidRoad) and not groundOk(x, z, if spec.Road then 0 else (spec.AvoidRoad or 0)))
+			or (spec.Flat and not flatOk(x, z, spec.Flat)) then
 			dropped += 1
 		else
 			local scale = spec.Scale or 1
