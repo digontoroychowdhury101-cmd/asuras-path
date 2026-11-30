@@ -94,3 +94,59 @@ FILES_MODIFIED: `C:\Users\disha\AsurasPath\tools\blender\overworld\saltreach_swo
 VERIFICATION: Blender 5.3 headless run, exit 0, twice (second run is the final 2048 build). All three pieces exported. Each sub-mesh under 18,000 tris (max 8,000). Each map 2048 x 2048 (5 of 5 checked from PNG headers). Apron minimum z = 0 at the rim (from GLB accessor bounds). Approach runs to glTF +Z. Four renders written. Night renders checked numerically only (pixel sampling). `heavy.lock` created and removed. Not verified: images viewed by eye, Roblox import (see Not verified).
 
 BLOCKERS: No blocker in this pass. Open decisions for Claude: (1) 2048 maps versus the likely Roblox 1024 texture cap, which drives GLB size (up to 45 MB); (2) wire the new pieces into `BiomeDressing.luau` (out of this lane); (3) terrain fit for the rim at z=0; (4) Neon and bloom check in Studio.
+
+## Revision 2 (30 Nov 2026, backlog 7 review pass)
+
+Generator: `tools/blender/overworld/saltreach_sword.py` (rewritten in place). Renders overwritten in `kit/saltreach/`. GLBs in `work/vesperhold-claude/saltreach-sword-v2/`. Nothing uploaded, committed, pushed or opened in Studio. Approach offsets are unchanged from v2, so placement does not change.
+
+### Changes against the critique
+
+1. **Sword_EdgeGlow is now an inlay, not a bead.** Each cutting edge has a shallow channel (about 0.33 stud wide, 0.045 deep) cut into the blade, on both faces, in four broken runs per edge. Runs start at t = 0.36 (the lower third is skipped) and are cut round every nick on their own side. The inlay is a 0.17 radius bead centred 0.07 under the channel floor, so it stands about 0.05 proud. A short rune line (rail plus four ticks) sits in each fuller near the guard. Sub-mesh: 1,004 tris. Material: dull oxidised silver in the GLB (base 0.62 grey, metallic 0.55, roughness 0.55, emission 0). The night render sets emission to 2.0 and the day renders set it to 0. There is no flicker and no animation.
+2. **Approach markers are four profiles, not blocks.** Sword with a snapped tip and quillons, tablet with a chipped top shoulder, broken stump with a jagged top, and a pointed pilgrim stele. The six are sword, tablet, stump, pilgrim, sword, tablet. Each has jittered outline edges, a carved or cracked line on the road-facing face, and a salt-crust sub-mesh (`Stelae_Crust`, Salt_Crust, five lumps each) at the sand line. Leans are +9, +19, -6, +24, -13 and +17 degrees (positive leans toward the road, checked numerically). Burial is 0.4 to 1.8 studs. Sub-meshes: Stelae 4,288 tris, Stelae_Crust 2,400 tris.
+3. **Skirt rim is lobed.** `rim_r` now sums a noise wobble and three lobes (wavelengths 4, 7 and 11 in angle). The rim runs 40 to 53 studs out, at z = 0 along its length. 14 partly buried stones sit 1 to 5.5 studs beyond the rim. The apron has 2,016 tris and Apron_Stones has 5,280.
+4. **Size.** Every map is still 2048 px. The GLBs now embed JPEG q90, which is the house colour standard (`export_image_format="JPEG"`, `export_jpeg_quality=90`). Sizes: Colossal Sword 5.24 MB (was 45), Skirt 4.07 MB (was 39), Approach 4.16 MB (was 19). The loose PNG maps in `maps/` are unchanged. Roughness and metal are JPEG inside the GLB, which is a known loss.
+
+### Tri counts and bounds
+
+| Sub-mesh | Tris |
+| --- | --- |
+| Colossal_Sword: Blade | 13,200 |
+| Colossal_Sword: Hilt / Wraps / Crust | 1,880 / 5,258 / 2,240 |
+| Colossal_Sword: Sword_EdgeGlow | 1,004 |
+| Skirt: Sand_Apron / Apron_Stones | 2,016 / 5,280 |
+| Approach: Stelae / Stelae_Crust | 4,288 / 2,400 |
+
+Every sub-mesh is under 18,000 tris. Nothing was decimated. Blender bounds: skirt x -47.95 to 51.73, y -50.68 to 54.19, z -1.08 to 5.10 (the -1.08 is a buried stone; the rim is z = 0). Approach y -282.75 to -60.63, z -3.70 to 3.32.
+
+### Renders (rendered headlessly, then measured in pure Python)
+
+Files: `sword_v2_hero.png` (720x1280, day), `sword_v2_night.png` (1280x720, night, emission on), `sword_v2_distance.png` (300 studs, day), `sword_v2_night_300.png` (300 studs, night), `sword_v2_stelae.png` (three markers k=0 to 2 at eye height, day).
+
+**I did not look at the images.** This session has no tool that opens or displays PNGs, so every visual judgement here is still open. Numbers only:
+
+| File | Mean luminance | Share with luminance above 170 | Cool mid-bright pixels |
+| --- | --- | --- | --- |
+| hero (day) | 155 | 76% | 0 |
+| distance (day) | 173 | 98% | 0 |
+| stelae (day) | 172 | 96% | 0 |
+| night | 38.5 | 0.04% | 0 |
+| night_300 | 40.8 | 0.01% | 0 |
+
+Two things need a person to look:
+- The day renders are very bright (the distance and stelae shots are mostly above luminance 170). The lighting in `light(False)` is unchanged from v2, so this probably matches the old renders. I have not checked that. It may be overexposure, which would hide the skirt and the stelae.
+- The night renders show no cool bright pixels, so at 116 and 300 studs the channel inlay is not measurably visible. Night glow may need a closer shot, a wider inlay, or a higher emission strength.
+
+### Not verified
+
+- Visual look of any render (see above).
+- Roblox import: GLB scale, JPEG roughness and metal, Neon on `Sword_EdgeGlow` at night, bloom.
+- Terrain fit for the lobed rim and the beyond-rim stones.
+- The `BiomeDressing.luau` swap to the new pieces (still out of lane).
+- The Blender exporter warning about several texture nodes per texture is not investigated.
+
+### Files
+
+- Script: `C:\Users\disha\AsurasPath\tools\blender\overworld\saltreach_sword.py`
+- GLBs: `C:\Users\disha\AsurasPath\work\vesperhold-claude\saltreach-sword-v2\Saltreach_Colossal_Sword.glb`, `...\Saltreach_Sword_Skirt.glb`, `...\Saltreach_Sword_Approach.glb`
+- Renders: `C:\Users\disha\AsurasPath\outputs\claude-open-world-2026-11-14\kit\saltreach\sword_v2_{hero,night,distance,night_300,stelae}.png`
+- Run log: `C:\Users\disha\AppData\Local\Temp\claude\e54ce3b7c0163f24\80606d87-79c4-466d-ab3a-d9d08d42618a\scratchpad\sword_v2_rev2.log`

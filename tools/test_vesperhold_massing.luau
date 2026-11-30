@@ -31,7 +31,8 @@ end
 -- Re-baselined win-122: the Colossal Sword platform pad (Overworld Pad.Sword) beside the salt-pan-to-canyon road.
 -- Re-baselined win-124: the Canyon Tomb forecourt pad (Overworld Pad.Tomb) cut into the canyon side.
 -- Re-baselined win-128: Amberfall's deck road runs straight and the rope-bridge shelf route grades no road over the chasm.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177141499.2947) < 1e-8 * 177141499.2947)
+-- Re-baselined win-131: the Amberfall market street from the Amber Cave mouth to the Overlook (road-only node, no new control point).
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177141302.2280) < 1e-8 * 177141302.2280)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

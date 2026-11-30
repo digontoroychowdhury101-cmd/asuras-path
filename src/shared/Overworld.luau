@@ -363,6 +363,7 @@ Overworld.Nodes = {
 	Altar_DesecratedCloister = node("altar", "Forest", "F5", -4400, 200, -3900),
 	F6_GullyCave = node("subarea", "Forest", "F6", -4950, 150, -3500),
 	G1_AmberCave = node("subarea", "GoldenRavine", "G1", -5300, 250, -3350),
+	G1_MouthSurface = node("junction", "GoldenRavine", nil, -5330, 299, -3320), -- win-129: the cave mouth on the surface, where the market road starts
 	Altar_RavineOverlook = node("altar", "GoldenRavine", "G2", -5550, 300, -3150),
 	G3_Crossing = node("subarea", "GoldenRavine", "G3", -5900, 280, -3150),
 	G3_Grotto = node("junction", "GoldenRavine", nil, -5900, -60, -3000),
@@ -408,6 +409,7 @@ Overworld.Edges = {
 	-- GoldenRavine
 	edge("F6_GullyCave", "G1_AmberCave", "main", 420, "GoldenRavine"),
 	edge("G1_AmberCave", "Altar_RavineOverlook", "main", 360, "GoldenRavine"),
+	edge("G1_MouthSurface", "Altar_RavineOverlook", "optional", 330, "GoldenRavine"), -- the market street from the cave mouth to the Overlook
 	edge("Altar_RavineOverlook", "G3_Crossing", "main", 400, "GoldenRavine"),
 	edge("G3_Crossing", "G4_FarSide", "main", 500, "GoldenRavine"),
 	edge("Altar_RavineOverlook", "G4_FarSide", "alternate", 1200, "GoldenRavine"),
@@ -604,6 +606,8 @@ Overworld.TerrainDef = {
 	Resolution = 4,
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
+	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
+	RoadOnly = { G1_MouthSurface = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -809,7 +813,7 @@ local function data(): any
 	local def = Overworld.TerrainDef
 	local px, pz, py = {}, {}, {}
 	for id, n in Overworld.Nodes do
-		if not def.Underground[id] then
+		if not def.Underground[id] and not def.RoadOnly[id] then
 			table.insert(px, n.Position.X); table.insert(pz, n.Position.Z); table.insert(py, n.Position.Y)
 		end
 	end

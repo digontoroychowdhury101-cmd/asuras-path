@@ -1,23 +1,21 @@
-"""Saltreach Colossal Sword, v2 (backlog 7, 30 Nov 2026), with the v1 family (win-122) kept below it.
+"""Saltreach Colossal Sword, v2 revision 2 (backlog 7, 30 Nov 2026).
 
   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python tools/blender/overworld/saltreach_sword.py
 
 v2 writes ONLY to work/vesperhold-claude/saltreach-sword-v2/ (GLBs, maps, a .blend) and to
 outputs/claude-open-world-2026-11-14/kit/saltreach/sword_v2_*.png. It does not write assets/, workers/ or the upload pack.
 Pieces (1 BU = 1 stud, Blender Z up, front faces -Y; GLB is Y up as for the other saltreach families):
-  Saltreach_Colossal_Sword  Blade, Hilt, Wraps, Crust (Salt_Iron / Salt_Rope / Salt_Crust), and Sword_EdgeGlow (Sword_EdgeGlow).
-                            Blade, guard, grip and pommel are the v1 geometry. Sword_EdgeGlow is a steady emissive bead on the
-                            cutting edges and a thinner one in each fuller; set its material to Neon in Roblox.
-  Saltreach_Sword_Skirt     Sand_Apron (Salt_Sand) and Apron_Stones (Salt_Stone). A polar heightfield that rises to a low heap
-                            round the blade and falls with (1 - t)^2 to exactly 0 at an irregular rim, 42-52 studs out. Wind-aligned
-                            drift ridges. It replaces the v1 hard two-tier platform.
-  Saltreach_Sword_Approach  Stelae (Salt_Stone): six half-buried stelae baked at their local offsets (APPROACH), alternating
-                            broken uprights and fallen ones, along local -Y (Roblox +Z).
-Origin of every piece: the rim level on the sword's centre line. The blade root sits 8 studs below it and the heap crowns about
-4 studs above it. Nothing is placed in Roblox by this script.
-
-v1 (win-122) pieces are not in this file any more: Salt_Sword_Platform, Salt_Pillar_Shrine_A/B and their run() driver.
-The v1 source is in git history (the commit before the backlog-7 change to this file). v2 does not build them.
+  Saltreach_Colossal_Sword  Blade (Salt_Iron): each cutting edge has a shallow channel in broken runs (never under a nick, never in the
+                            lower third); Hilt, Wraps, Crust (Salt_Rope / Salt_Crust); Sword_EdgeGlow: the channel inlays and a rune line
+                            in each fuller near the guard. In the GLB it is dull pale silver with emission off. The night render turns
+                            emission on. The game switches it to Neon at night only; nothing flickers or animates.
+  Saltreach_Sword_Skirt     Sand_Apron (Salt_Sand) and Apron_Stones (Salt_Stone). Lobed rim 40-53 studs out, z = 0 along the whole rim.
+                            Partly buried stones lie beyond the rim. It replaces the v1 hard two-tier platform.
+  Saltreach_Sword_Approach  Stelae (Salt_Stone): six half-buried grave markers in four profiles (sword with a snapped tip, tablet with a
+                            chipped shoulder, broken stump, pointed pilgrim stele). They lean 6 to 24 degrees, positive toward the road,
+                            and sit 0.4 to 1.8 studs below the sand. Stelae_Crust (Salt_Crust): salt at the sand line.
+GLBs embed their maps as JPEG q90 (export_image_format JPEG, the house colour standard), so each GLB stays under 20 MB.
+Origin of every piece: the rim level on the sword's centre line. The blade root sits 8 studs below it. Nothing is placed in Roblox here.
 """
 from pathlib import Path
 
@@ -26,8 +24,11 @@ exec(compile((Path(__file__).resolve().parent / "saltreach_lib.py").read_text(en
 V2 = ROOT / "work/vesperhold-claude/saltreach-sword-v2"
 RENDERS = ROOT / "outputs/claude-open-world-2026-11-14/kit/saltreach"
 OUT = V2  # saltreach_lib.save() writes the Salt_* maps under OUT/maps; keep them out of assets/
+JPEG_Q = 90
+GLB_CAP_BYTES = 20_000_000
 
 TILT = Matrix.Rotation(math.radians(-11.0), 4, "X") @ Matrix.Rotation(math.radians(4.0), 4, "Y")  # leans away from the front steps, a little to the side
+BZ0, BZ1 = -8.0, 44.0  # blade length: the tip is buried, the top sits in the guard
 
 
 def blob(bm, c, R, seed, sub=3, k=0.2, uv=8.0):
@@ -63,38 +64,87 @@ NICKS = [(0.08, 1, 0.07, 0.010), (0.17, -1, 0.10, 0.012), (0.26, 1, 0.05, 0.008)
          (0.47, -1, 0.06, 0.008), (0.55, 1, 0.12, 0.014), (0.62, -1, 0.08, 0.010), (0.70, 1, 0.06, 0.009), (0.76, -1, 0.11, 0.013),
          (0.84, 1, 0.07, 0.010), (0.91, -1, 0.05, 0.008)]  # (t along the blade, edge side, depth as a fraction of half-width, half-length in t)
 
+# Edge channels: broken runs in t (t = 0 at the blade bottom, 1 at the guard). Nothing starts below t = 0.36, which skips the lower
+# third of the visible blade where it meets the sand. Runs are cut round every nick on their own side.
+GROOVE_BASE = [(0.36, 0.49), (0.52, 0.65), (0.68, 0.81), (0.84, 0.94)]
+GC, GW, GD = 0.885, 0.055, 0.045  # channel centre (fraction of the half-width), half-width, depth in studs (about 0.33 stud wide)
+RUNE_T = (0.79, 0.89)  # the fuller rune line, just below the guard
 
-def blade(bm, z0=-8.0, z1=44.0, nz=200, edges=None):
-    """Lofted blade: lenticular section with a fuller on each face, edges nicked and pitted. Width grows a little toward the guard
-    (the tip is buried). UVs: planar on each face, 7 x 11 studs a tile. If `edges` is a list, each ring appends its four glow
-    anchors: left edge, right edge, top fuller, bottom fuller (the same numbers the section uses, so the glow follows the nicks)."""
+
+def _cut_segs(segs, lo, hi):
+    out = []
+    for a, b in segs:
+        if hi <= a or lo >= b:
+            out.append((a, b))
+            continue
+        if a < lo:
+            out.append((a, lo))
+        if hi < b:
+            out.append((hi, b))
+    return out
+
+
+def _runs(side):
+    segs = list(GROOVE_BASE)
+    for (tc, sd, _depth, _hl) in NICKS:
+        if sd == side:
+            segs = _cut_segs(segs, tc - 0.04, tc + 0.04)
+    return [(a, b) for a, b in segs if b - a >= 0.05]
+
+
+RUNS = {1: _runs(1), -1: _runs(-1)}
+
+
+def in_channel(side, t):
+    return any(a <= t <= b for a, b in RUNS[side])
+
+
+def blade_geom(t):
+    """Width, thickness, fuller depth and the two nicked half-widths at blade parameter t."""
+    w = 3.7 + 0.7 * t ** 0.8
+    th = 0.52 + 0.16 * t
+    fuller = 0.15 * min(1.0, max(0.0, (0.93 - t) / 0.08)) * min(1.0, max(0.0, (t - 0.05) / 0.08))
+    wl, wr = w, w
+    for (tc, side, depth, hl) in NICKS:
+        d = abs(t - tc) / hl
+        if d < 1:
+            cut = depth * w * (1 - d * d) * (0.75 + 0.25 * math.sin(tc * 91))
+            if side > 0:
+                wr -= cut
+            else:
+                wl -= cut
+    return w, th, fuller, wl, wr
+
+
+def surf(t, x):
+    """Section top height at normalised width x, before pit noise. The inlays use this so they sit on the same surface."""
+    _w, th, fuller, _wl, _wr = blade_geom(t)
+    y = 0.05 + (th - 0.05) * max(0.0, 1 - abs(x) ** 1.35)
+    if abs(x) < 0.24:
+        y -= fuller * (1 - (abs(x) / 0.24) ** 2)
+    return y
+
+
+# normalised section sampling: dense across the outer 20 percent so the channel has real width
+XS = [-1.0, -0.96, -0.93, -0.90, -0.87, -0.84, -0.80, -0.70, -0.55, -0.24, -0.12, 0.0, 0.12, 0.24, 0.55, 0.70, 0.80, 0.84, 0.87, 0.90,
+      0.93, 0.96, 1.0]
+
+
+def blade(bm, nz=150):
+    """Lofted blade: lenticular section with a fuller on each face, edges nicked and pitted, and a shallow channel cut along
+    each edge where in_channel() says so (both faces, because the section is mirrored). UVs: planar on each face, 7 x 11 studs a tile."""
     uvl = _uvl(bm)
-    xs = [-1.0, -0.86, -0.55, -0.24, -0.12, 0.0, 0.12, 0.24, 0.55, 0.86, 1.0]
     rings = []
     for i in range(nz):
-        z = z0 + (z1 - z0) * i / (nz - 1)
-        t = (z - z0) / (z1 - z0)
-        w = 3.7 + 0.7 * t ** 0.8
-        th = 0.52 + 0.16 * t
-        fuller = 0.15 * min(1.0, max(0.0, (0.93 - t) / 0.08)) * min(1.0, max(0.0, (t - 0.05) / 0.08))
-        wl, wr = w, w
-        for (tc, side, depth, hl) in NICKS:
-            d = abs(t - tc) / hl
-            if d < 1:
-                cut = depth * w * (1 - d * d) * (0.75 + 0.25 * math.sin(tc * 91))
-                if side > 0:
-                    wr -= cut
-                else:
-                    wl -= cut
-        if edges is not None:
-            edges.append((Vector((-wl, 0.05, z)), Vector((wr, 0.05, z)), Vector((0.0, th - fuller, z)), Vector((0.0, -(th - fuller), z))))
+        z = BZ0 + (BZ1 - BZ0) * i / (nz - 1)
+        t = (z - BZ0) / (BZ1 - BZ0)
+        _w, _th, _fuller, wl, wr = blade_geom(t)
         top = []
-        for x in xs:
+        for x in XS:
             hw = wr if x > 0 else wl
-            prof = max(0.0, 1 - abs(x) ** 1.35)
-            y = 0.05 + (th - 0.05) * prof
-            if abs(x) < 0.24:
-                y -= fuller * (1 - (abs(x) / 0.24) ** 2)
+            y = surf(t, x)
+            if abs(x) > 0.8 and in_channel(1 if x > 0 else -1, t):
+                y -= GD * max(0.0, 1 - ((abs(x) - GC) / GW) ** 2)
             top.append((x * hw, y))
         sec = top + [(px, -py) for (px, py) in reversed(top[1:-1])]
         ring = []
@@ -109,7 +159,7 @@ def blade(bm, z0=-8.0, z1=44.0, nz=200, edges=None):
             for l in f.loops:  # planar per face side (no ring-wise tiling, so no bands up the blade)
                 co = l.vert.co
                 l[uvl].uv = (co.x / 7.0 + (0.37 if f.calc_center_median().y < 0 else 0.0), co.z / 11.0)
-    for ring, z in ((rings[0], z0), (rings[-1], z1)):  # caps (the bottom is buried, the top sits inside the guard)
+    for ring, z in ((rings[0], BZ0), (rings[-1], BZ1)):  # caps (the bottom is buried, the top sits inside the guard)
         c = bm.verts.new(Vector((0, 0, z)))
         for k in range(n):
             f = bm.faces.new((c, ring[k], ring[(k + 1) % n]))
@@ -117,13 +167,46 @@ def blade(bm, z0=-8.0, z1=44.0, nz=200, edges=None):
                 l[uvl].uv = (l.vert.co.x / 4 + 0.5, l.vert.co.y / 4 + 0.5)
 
 
-def edge_glow(bm, edges, z_lo=1.0, z_hi=43.0, step=3):
-    """Sword_EdgeGlow: a bead (radius 0.22) on each cutting edge and a thinner one (radius 0.09) in each fuller, sampled every
-    `step` rings. Steady geometry, no animation. The bead is thick enough to show as more than a sub-pixel line at 300 studs."""
-    keep = [e for e in edges if z_lo <= e[0].z <= z_hi][::step]
-    for ch, (r, sides) in enumerate(((0.22, 5), (0.22, 5), (0.09, 4), (0.09, 4))):
-        pts = [e[ch] for e in keep]
-        tube(bm, pts, [r] * len(pts), sides=sides, uvs=2.0)
+def _channel_pts(side, a, b, face, step=0.5):
+    """Centre line of one channel inlay (face +1 top, -1 bottom). The centre sits 0.07 under the channel floor, so the bead
+    stands only a little proud of the blade surface and reads as set into the groove."""
+    z0, z1 = BZ0 + (BZ1 - BZ0) * a, BZ0 + (BZ1 - BZ0) * b
+    n = max(3, int(round((z1 - z0) / step)) + 1)
+    pts = []
+    for i in range(n):
+        z = z0 + (z1 - z0) * i / (n - 1)
+        t = (z - BZ0) / (BZ1 - BZ0)
+        _w, _th, _f, wl, wr = blade_geom(t)
+        hw = wr if side > 0 else wl
+        y = surf(t, GC) - GD - 0.07
+        pts.append(Vector((side * GC * hw, face * y, z)))
+    return pts
+
+
+def _rune(bm, face):
+    """A short rune line in the fuller near the guard: a rail down the centre and four cross ticks, sunk into the fuller floor."""
+    ta, tb = RUNE_T
+
+    def at(t, x):
+        return Vector((x, face * (surf(t, 0.0) - 0.03), BZ0 + (BZ1 - BZ0) * t))
+
+    rail = [at(ta + (tb - ta) * i / 15, 0.0) for i in range(16)]
+    tube(bm, rail, [0.05] * 16, sides=4, uvs=2.0)
+    for k in range(4):
+        tk = ta + 0.01 + 0.03 * k
+        tube(bm, [at(tk, -0.14), at(tk, 0.14)], [0.045, 0.045], sides=4, uvs=2.0)
+
+
+def edge_glow(bm):
+    """Sword_EdgeGlow: a thin inlay bead (radius 0.17, about 0.25 stud wide at the surface) in every edge channel run, on both faces,
+    plus the fuller rune lines. Steady geometry: no animation, no flicker."""
+    for side in (1, -1):
+        for a, b in RUNS[side]:
+            for face in (1, -1):
+                pts = _channel_pts(side, a, b, face)
+                tube(bm, pts, [0.17] * len(pts), sides=5, uvs=2.0)
+    for face in (1, -1):
+        _rune(bm, face)
 
 
 def boss(bm, x, y, z, r, d, seg=14):
@@ -146,9 +229,8 @@ def sword():
     P = "Saltreach_Colossal_Sword"
     bl, hilt, wraps, crust, glow = (bmesh.new() for _ in range(5))
     rr = random.Random(4471)
-    edges = []
-    blade(bl, edges=edges)
-    edge_glow(glow, edges)
+    blade(bl)
+    edge_glow(glow)
     GZ = 44.0
     # guard: a heavy forged bar swelling at the centre, quillons sweeping down toward the blade and ending in curled finials
     bx(hilt, 0, 0, GZ - 0.4, 11.4, 3.6, 3.2, bev=0.45, uvs=4.0)
@@ -207,8 +289,11 @@ DRIFTS = []  # (x, y, height, size) of the wind-aligned drift ridges, filled by 
 
 
 def rim_r(a):
-    """Irregular rim radius in studs (42-52) at polar angle a."""
-    return 47.0 + 3.0 * fbm(Vector((math.cos(a) * 0.8 + 3.0, math.sin(a) * 0.8, 1.7)), 3)
+    """Lobed rim, 40 to 53 studs out at polar angle a: a noise wobble plus three lobes of different wavelength, so no two
+    stretches of the rim are alike. z = 0 along the whole rim."""
+    base = 46.0 + 2.2 * fbm(Vector((math.cos(a) * 0.8 + 3.0, math.sin(a) * 0.8, 1.7)), 3)
+    lobes = 1.8 * math.sin(4 * a + 0.7) + 1.1 * math.sin(7 * a + 2.1) + 0.6 * math.sin(11 * a + 4.0)
+    return min(53.0, max(40.0, base + lobes))
 
 
 def skirt_setup():
@@ -276,21 +361,63 @@ def skirt():
             moved(stones, lambda: blk(stones, x, y, z0, sx, sy, sz, rz=rz, bev=0.25, disp=0.16, cuts=1), matrix=tilt, cent=(x, y, z0 + sz / 2))
         else:
             blk(stones, x, y, z0, sx, sy, sz, rz=rz, bev=0.25, disp=0.16, cuts=1)
+    # a few stones beyond the rim, partly buried: they break the edge of the disc without lifting the rim off z = 0
+    rr2 = random.Random(7743)
+    for _ in range(14):
+        a = rr2.uniform(0, TAU)
+        r = rim_r(a) + rr2.uniform(1.0, 5.5)
+        sx, sy, sz = rr2.uniform(1.2, 2.6), rr2.uniform(1.0, 2.2), rr2.uniform(0.9, 1.8)
+        blk(stones, r * math.cos(a), r * math.sin(a), -0.6 * sz, sx, sy, sz, rz=rr2.uniform(0, TAU), bev=0.2, disp=0.12, cuts=1)
     obj(P, "Sand_Apron", apron, MATS["Salt_Sand"], smooth=True)
     obj(P, "Apron_Stones", stones, MATS["Salt_Stone"], smooth=False)
 
 
-# ------------------------------------------------------------------------------------------ v2: approach stelae
-# Base-centre offsets (local X, Y, Z) of the six markers, from the sword origin. The approach runs along -Y (Roblox +Z).
-# Spacing 44 studs; the first marker is just outside the rim (about 47 studs), the last is 282 studs out.
+# ------------------------------------------------------------------------------------------ v2: approach grave markers
+# Base-centre offsets (local X, Y, Z) of the six markers, from the sword origin. The approach runs along -Y (Roblox +Z). Unchanged from v2.
 APPROACH = [(-9.0, -62.0), (8.0, -106.0), (-8.0, -150.0), (9.0, -194.0), (-9.0, -238.0), (8.0, -282.0)]
-UPRIGHT_PTS = [(-1.15, -2.0), (1.15, -2.0), (1.15, 0.1), (0.62, 0.45), (0.62, 3.0), (0.42, 3.35), (0.2, 3.2), (0.0, 3.95), (-0.25, 3.3),
-               (-0.5, 3.45), (-0.62, 3.0), (-0.62, 0.45), (-1.15, 0.1)]  # sword-shaped outline; the tip is snapped off
+STELE_KIND = ["sword", "tablet", "stump", "pilgrim", "sword", "tablet"]
+STELE_LEAN = [9.0, 19.0, -6.0, 24.0, -13.0, 17.0]  # degrees; positive leans toward the road
+STELE_BURY = [0.7, 1.6, 0.4, 1.1, 0.9, 1.8]  # studs below the sand line
+STELE_T = {"sword": 0.6, "tablet": 0.5, "stump": 0.7, "pilgrim": 0.5}  # slab thickness
 
 
-def stele(bm, pts, t=0.7, s=1.0, seed=0):
-    """Thin slab from a closed outline in the XZ plane (thickness along Y), triangulated, subdivided and weathered."""
+def _tablet_pts():
+    pts = [(0.75, -2.0)]
+    for ang in (0, 25, 50, 75, 100, 125, 150, 180):
+        r = 0.42 if ang == 50 else 0.75  # a bite out of the top right shoulder
+        a = math.radians(ang)
+        pts.append((r * math.cos(a), 2.25 + r * math.sin(a)))
+    pts.append((-0.75, -2.0))
+    return pts
+
+
+STELE_PTS = {  # outlines in (x across, z up), local to the marker; the bottom sits 2 studs under the marker origin
+    "sword": [(0.62, -2.0), (0.62, 0.0), (1.2, 0.2), (1.2, 0.7), (0.55, 0.85), (0.5, 2.2), (0.42, 3.0), (0.3, 3.1), (0.12, 3.55),
+              (-0.05, 3.25), (-0.22, 3.6), (-0.4, 3.0), (-0.48, 2.2), (-0.55, 0.85), (-1.2, 0.7), (-1.2, 0.2), (-0.62, 0.0), (-0.62, -2.0)],
+    "tablet": _tablet_pts(),
+    "stump": [(0.7, -2.0), (0.7, 1.1), (0.5, 1.5), (0.35, 1.05), (0.12, 1.9), (-0.1, 1.45), (-0.3, 2.3), (-0.5, 1.6), (-0.7, 1.9), (-0.7, -2.0)],
+    "pilgrim": [(0.55, -2.0), (0.55, 0.5), (0.42, 2.5), (0.0, 3.9), (-0.42, 2.5), (-0.55, 0.5), (-0.55, -2.0)],
+}
+STELE_CRACK = {  # carved or cracked line on the road-facing face (x, z), pushed into the slab
+    "sword": [(0.0, 0.9), (0.04, 2.0), (-0.03, 2.8)],
+    "tablet": [(-0.45, 2.2), (0.05, 1.0), (0.3, -0.5)],
+    "stump": [(0.1, 1.6), (0.25, 0.6), (-0.1, -0.4)],
+    "pilgrim": [(0.0, 0.8), (0.02, 2.2), (0.0, 3.2)],
+}
+
+
+def _seg_d(p, a, b):
+    ab = b - a
+    k = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
+    return (p - (a + ab * k)).length
+
+
+def stele(bm, kind, s, seed, rr):
+    """Thin slab from a chipped outline in the XZ plane (thickness along Y): jittered edges, a cracked face, subdivided and weathered."""
     uvl = _uvl(bm)
+    t = STELE_T[kind]
+    base = STELE_PTS[kind]
+    pts = [(x + rr.uniform(-0.05, 0.05), z + rr.uniform(-0.05, 0.05)) if z > -1.9 else (x, z) for x, z in base]
     before = set(bm.faces)
     n = len(pts)
     fr = [bm.verts.new(Vector((x * s, -t / 2, z * s))) for x, z in pts]
@@ -303,8 +430,15 @@ def stele(bm, pts, t=0.7, s=1.0, seed=0):
     new = [f for f in bm.faces if f not in before]
     bmesh.ops.triangulate(bm, faces=new)
     new = [f for f in bm.faces if f not in before]
-    bmesh.ops.subdivide_edges(bm, edges=list({e for f in new for e in f.edges}), cuts=2, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=list({e for f in new for e in f.edges}), cuts=3, use_grid_fill=True)
     new = [f for f in bm.faces if f not in before]
+    cp = STELE_CRACK[kind]
+    segs = [(Vector((a[0] * s, a[1] * s)), Vector((b[0] * s, b[1] * s))) for a, b in zip(cp, cp[1:])]
+    for v in {v for f in new for v in f.verts}:
+        if abs(v.co.y + t / 2) < 1e-4:  # road-facing face only, still flat here
+            d = min(_seg_d(Vector((v.co.x, v.co.z)), a, b) for a, b in segs)
+            if d < 0.3 * s:
+                v.co.y += 0.06 * (1 - d / (0.3 * s))
     bm.normal_update()
     for v in {v for f in new for v in f.verts}:
         v.co += v.normal * 0.05 * fbm(v.co * 1.4 + Vector((seed, seed * 0.6, 2.0)), 3)
@@ -313,22 +447,29 @@ def stele(bm, pts, t=0.7, s=1.0, seed=0):
             l[uvl].uv = (l.vert.co.x / 2.5 + 0.5, l.vert.co.z / 2.5 + 0.5)
 
 
+def crust(bm, bury, k, rr):
+    """Salt caked on the marker at the sand line: five flattened lumps in the marker's local frame."""
+    for j in range(5):
+        cx, cy = rr.uniform(-0.75, 0.75), rr.uniform(-0.3, 0.3)
+        cz = bury + rr.uniform(-0.05, 0.2)
+        R = (rr.uniform(0.28, 0.45), rr.uniform(0.2, 0.3), rr.uniform(0.12, 0.22))
+        blob(bm, (cx, cy, cz), R, 120 + 7 * k + j, sub=2, k=0.3, uv=4.0)
+
+
 def approach():
     P = "Saltreach_Sword_Approach"
-    st = bmesh.new()
+    st, cr = bmesh.new(), bmesh.new()
     rr = random.Random(9023)
     for k, (x, y) in enumerate(APPROACH):
+        kind, bury = STELE_KIND[k], STELE_BURY[k]
         s = rr.uniform(0.9, 1.12)
-        side = 1.0 if x > 0 else -1.0
-        if k % 2 == 0:
-            # broken upright: thickness turned to face the road, leaning a few degrees toward it
-            M = Matrix.Rotation(math.copysign(math.pi / 2, x), 3, "Z") @ Matrix.Rotation(math.radians(9.0) * -side, 3, "Y")
-            moved(st, lambda: stele(st, UPRIGHT_PTS, s=s, seed=k), matrix=M, offset=(x, y, 0.0))
-        else:
-            # fallen: lying along the road, thickness vertical, sunk so only the top third shows
-            M = Matrix.Rotation(math.radians(rr.uniform(-0.2, 0.2)), 3, "Z") @ Matrix.Rotation(math.radians(90.0 + rr.uniform(-6, 6)), 3, "X")
-            moved(st, lambda: stele(st, UPRIGHT_PTS, s=s, seed=k), matrix=M, offset=(x, y, -0.1))
+        # the broad face turns to the road (thickness along the road's normal), then the top leans toward it by STELE_LEAN
+        M = Matrix.Rotation(math.copysign(math.pi / 2, x), 3, "Z") @ Matrix.Rotation(-math.radians(STELE_LEAN[k]), 3, "X")
+        off = (x, y, -bury)
+        moved(st, lambda: stele(st, kind, s, k, rr), matrix=M, offset=off)
+        moved(cr, lambda: crust(cr, bury, k, rr), matrix=M, offset=off)
     obj(P, "Stelae", st, MATS["Salt_Stone"], smooth=False)
+    obj(P, "Stelae_Crust", cr, MATS["Salt_Crust"], smooth=True)
 
 
 # ------------------------------------------------------------------------------------------ v2 materials and render
@@ -409,15 +550,22 @@ def m_sand():
 
 
 def m_edge_glow():
-    """Sword_EdgeGlow: pale cold blue-white, emissive. Set to Neon in Roblox. Steady (no animation, no flicker)."""
+    """Sword_EdgeGlow: dull pale oxidised silver by day (emission off, the state exported to the GLB). Night renders turn the
+    emission on through light(). It has no texture and no animation. In Roblox it is set to Neon at night only."""
     m = bpy.data.materials.new("Sword_EdgeGlow")
     m.use_nodes = True
     p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    p.inputs["Base Color"].default_value = (0.78, 0.88, 1.0, 1)
-    p.inputs["Roughness"].default_value = 0.4
+    p.inputs["Base Color"].default_value = (0.62, 0.62, 0.59, 1)
+    p.inputs["Metallic"].default_value = 0.55
+    p.inputs["Roughness"].default_value = 0.55
     p.inputs["Emission Color"].default_value = (0.78, 0.9, 1.0, 1)
-    p.inputs["Emission Strength"].default_value = 2.0
+    p.inputs["Emission Strength"].default_value = 0.0
     MATS["Sword_EdgeGlow"] = m
+
+
+def _glow_emission(strength):
+    p = next(n for n in MATS["Sword_EdgeGlow"].node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    p.inputs["Emission Strength"].default_value = strength
 
 
 def light(night):
@@ -432,6 +580,7 @@ def light(night):
         bg.inputs["Color"].default_value = (0.55, 0.64, 0.72, 1)
         bg.inputs["Strength"].default_value = 0.9
         sun.data.energy, sun.data.color = 2.4, (1.0, 1.0, 1.0)
+    _glow_emission(2.0 if night else 0.0)
 
 
 def export_v2(piece):
@@ -441,11 +590,18 @@ def export_v2(piece):
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
     path = V2 / f"{piece}.glb"
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=False)
+    kw = dict(filepath=str(path), export_format="GLB", use_selection=True, export_apply=False)
+    try:
+        bpy.ops.export_scene.gltf(**kw, export_image_format="JPEG", export_jpeg_quality=JPEG_Q)
+        fmt = f"JPEG q{JPEG_Q}"
+    except TypeError:
+        bpy.ops.export_scene.gltf(**kw)
+        fmt = "AUTO (exporter has no JPEG option)"
     subs, lo, hi = inspect_glb(path)
     for k, v in subs.items():
         assert v["tris"] < TRI_CAP, (k, v["tris"])
-    return path, subs, lo, hi
+    assert path.stat().st_size < GLB_CAP_BYTES, (piece, path.stat().st_size)
+    return path, subs, lo, hi, fmt
 
 
 def main_v2():
@@ -463,25 +619,29 @@ def main_v2():
     approach()
     report = {}
     for piece in ("Saltreach_Colossal_Sword", "Saltreach_Sword_Skirt", "Saltreach_Sword_Approach"):
-        path, subs, lo, hi = export_v2(piece)
+        path, subs, lo, hi, fmt = export_v2(piece)
         blo, bhi = bbox(PIECES[piece])
-        report[piece] = {"glb": str(path), "subs": subs, "bbox_blender_min": [round(v, 2) for v in blo], "bbox_blender_max": [round(v, 2) for v in bhi]}
-        print("SWORD_V2_PIECE", piece, json.dumps(subs), "blender bbox", [round(v, 2) for v in blo], [round(v, 2) for v in bhi], flush=True)
+        report[piece] = {"glb": str(path), "glb_bytes": path.stat().st_size, "image_format": fmt, "subs": subs,
+                         "bbox_blender_min": [round(v, 2) for v in blo], "bbox_blender_max": [round(v, 2) for v in bhi]}
+        print("SWORD_V2_PIECE", piece, json.dumps(subs), "bytes", path.stat().st_size, fmt, "blender bbox", [round(v, 2) for v in blo], [round(v, 2) for v in bhi], flush=True)
 
-    # renders: the figure is a 5.5-stud reference, shown only in the close shots
+    # renders: the figure is a 5.5-stud reference, shown only in the close shots. The glow is off in every day render.
     def shoot_v2(eye, target, lens, name, res, night, figure):
         light(night)
         fig.hide_render = not figure
         shoot(sc, cam, Vector(eye), Vector(target), lens, RENDERS / name, res=res)
-        print("SWORD_V2_RENDER", name, flush=True)
+        print("SWORD_V2_RENDER", name, "night" if night else "day", flush=True)
 
     EYE = 1.7 / 1.8 * 5.5  # 1.7 m eye height on a 5.5-stud avatar, scaled: about 5.2 studs
     fig.location = (-14.0, -22.0, 0.0)
     shoot_v2((-38.0, -46.0, EYE), (0.0, 0.0, 30.0), 28, "sword_v2_hero.png", (720, 1280), False, True)  # about 60 studs from the blade
     shoot_v2((-68.0, -94.0, EYE), (0.0, 0.0, 28.0), 35, "sword_v2_night.png", (1280, 720), True, False)  # night, about 116 studs
     shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_distance.png", (1280, 720), False, False)  # 300 studs, day
-    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_night_300.png", (1280, 720), True, False)  # 300 studs, night (extra)
+    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_night_300.png", (1280, 720), True, False)  # 300 studs, night
+    # close-up of three markers (k = 0 to 2, about 40 to 100 studs down the road) at eye height, looking down the approach
+    shoot_v2((-30.0, -50.0, EYE), (5.3, -98.5, 1.2), 35, "sword_v2_stelae.png", (1280, 720), False, False)
 
+    light(False)  # leave the saved .blend in the day state
     bpy.ops.wm.save_as_mainfile(filepath=str(V2 / "saltreach_sword_v2.blend"), compress=True)
     print("SWORD_V2_DONE", json.dumps({"approach_offsets": APPROACH, "pieces": report}), flush=True)
 

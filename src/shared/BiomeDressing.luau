@@ -669,7 +669,7 @@ local function ravineHeroes(): { any }
 	-- side (past the mausoleum, toward the caravan descent; the crossing side is all bridge and chasm) and a market hamlet the approach from the Amber
 	-- Cave. Houses and stalls turn their +Z front to the road (YawAdd), stand only on level ground (Flat = footprint radius) and keep off it (16 wide);
 	-- lantern strings and banners run along the verges; gates span the road at the village ends.
-	local VL, MK = "G4_FarSide>B1_CaravanDescent", "G1_AmberCave>Altar_RavineOverlook"
+	local VL, MK = "G4_FarSide>B1_CaravanDescent", "G1_MouthSurface>Altar_RavineOverlook" -- win-129: a real road, so the market gate stands on it
 	local V = { Until = 0.45 }
 	local function v(extra: any): any return with(V, extra) end
 	extend(H, {
