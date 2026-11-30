@@ -216,7 +216,8 @@ function Atmosphere.Update(self: any, weight: number, dt: number, camera: Vector
 	local active = self.Strike > 0
 	self.Strike = math.max(self.Strike - dt, 0)
 	local t = 0.5 - self.Strike -- seconds into the strike
-	self.Flash = if active then math.max(pulse(t, 0, 0.14), 0.7 * pulse(t, 0.22, 0.2)) else 0
+	-- Photosensitivity: two soft swells (not hard strobes), the second dimmer, well under 3 flashes a second.
+	self.Flash = if active then math.max(pulse(t, 0, 0.22), 0.5 * pulse(t, 0.24, 0.22)) else 0
 	-- Sky discs sit on a fixed bearing toward the spires from wherever the camera is.
 	local dir = ((w.Origin * V(0, 380, -900)) - camera).Unit
 	self.EclipsePart.CFrame = C(camera + dir * 3500)
@@ -224,12 +225,12 @@ function Atmosphere.Update(self: any, weight: number, dt: number, camera: Vector
 	self.EclipseGlow.BackgroundTransparency = 1 - 0.28 * weight
 	self.EclipseRim.BackgroundTransparency = 1 - 0.85 * weight
 	self.EclipseCore.BackgroundTransparency = 1 - 0.96 * weight
-	self.BurstDisc.BackgroundTransparency = 1 - 0.8 * self.Flash * weight
+	self.BurstDisc.BackgroundTransparency = 1 - 0.6 * self.Flash * weight
 	local f = self.Flash * weight
-	self.Grade.Brightness, self.Grade.Contrast = 0.2 * f, 0.12 * f
+	self.Grade.Brightness, self.Grade.Contrast = 0.12 * f, 0.08 * f
 	self.Grade.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(196, 212, 255), 0.6 * f)
 	for _, light in self.BurstLights do
-		light.Enabled, light.Brightness = self.Flash > 0, 8 * self.Flash * weight
+		light.Enabled, light.Brightness = self.Flash > 0, 5 * self.Flash * weight
 	end
 	-- Crows.
 	if (camera - w.Orbits[2]).Magnitude < NEAR_CASTLE then

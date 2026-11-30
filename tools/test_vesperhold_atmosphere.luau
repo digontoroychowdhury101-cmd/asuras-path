@@ -66,8 +66,9 @@ check("no strike before one is scheduled", a.Flash == 0 and not a.BurstLights[1]
 a:Lightning()
 a:Update(1, 0.05, near, false)
 local grade = lighting:FindFirstChild("VesperholdFlash")
-check("a strike pulses the module's own ColorCorrectionEffect (brightness and cold tint)", grade ~= nil and grade.Brightness > 0.1 and grade.TintColor.B > grade.TintColor.R)
-check("a strike lights the towers and the sky burst", a.Flash > 0.5 and a.BurstLights[1].Enabled and a.BurstLights[1].Brightness > 1 and a.BurstDisc.BackgroundTransparency < 0.5)
+check("a strike pulses the module's own ColorCorrectionEffect (brightness and cold tint)", grade ~= nil and grade.Brightness > 0.05 and grade.TintColor.B > grade.TintColor.R)
+check("photosensitivity: the strike grade stays soft (brightness <= 0.12, contrast <= 0.08)", grade.Brightness <= 0.12 and grade.Contrast <= 0.08)
+check("a strike lights the towers and the sky burst", a.Flash > 0.5 and a.BurstLights[1].Enabled and a.BurstLights[1].Brightness > 1 and a.BurstDisc.BackgroundTransparency < 0.75)
 a:Update(1, 0.6, near, false)
 check("the flash is over within 0.7 s (a short double pulse); the grade returns to neutral", grade.Brightness == 0 and grade.TintColor.R == 1 and a.Flash == 0 and not a.BurstLights[1].Enabled)
 local strikes, t = 0, 0
