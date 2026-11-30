@@ -181,8 +181,10 @@ Overworld.Encounters = {
 		group("Fo08", "Forest", "Altar_BambooShrine>Altar_DesecratedCloister", { { "Fo08_A", "CursedSwordsman", -4108, -3943, 235.3, 282, 5 }, { "Fo08_B", "CursedSwordsman", -4122, -3940, 233.4, 282, 5 } }),
 		group("Fo09", "Forest", "Altar_MonasteryGate>F3_RiverRavine", { { "Fo09_A", "CorruptWanderingMonk", -2647, -2030, 124.3, 200, 5 } }),
 		group("Fo10", "Forest", "F3_RiverRavine>Altar_BambooShrine", { { "Fo10_A", "CorruptWanderingMonk", -2715, -3114, 136.9, 222, 5 }, { "Fo10_B", "CursedSwordsman", -2724, -3124, 139.0, 222, 5 } }),
-		group("Go01", "GoldenRavine", "Altar_RavineOverlook>G4_FarSide", { { "Go01_A", "CursedSwordsman", -5690, -3291, 294.5, 288, 5 } }),
-		group("Go02", "GoldenRavine", "Altar_RavineOverlook>G4_FarSide", { { "Go02_A", "CursedSwordsman", -6210, -3280, 291.6, 235, 5 }, { "Go02_B", "CorruptWanderingMonk", -6221, -3288, 291.6, 235, 5 } }),
+		-- win-128: the shelf route grades no road, so these two move to the far rim: Go02 holds the west bridgehead, Go01 the
+		-- caravan road beyond it (the east bridgehead sits inside the Overlook altar's leash clearance). Same ids.
+		group("Go01", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go01_A", "CursedSwordsman", -6541, -3225, 293.5, 280, 5 } }),
+		group("Go02", "GoldenRavine", "G3_Crossing>G4_FarSide", { { "Go02_A", "CursedSwordsman", -6262, -3170, 289.8, 265, 5 }, { "Go02_B", "CorruptWanderingMonk", -6273, -3178, 289.8, 265, 5 } }),
 		group("Go03", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go03_A", "CorruptWanderingMonk", -6733, -3155, 291.4, 308, 5 }, { "Go03_B", "CursedSwordsman", -6744, -3146, 290.9, 308, 5 } }),
 		group("Go04", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go04_A", "CursedSwordsman", -7187, -3018, 238.8, 244, 5 } }),
 		group("Go05", "GoldenRavine", "G4_FarSide>G4_NorthRim", { { "Go05_A", "CorruptWanderingMonk", -6607, -3621, 320.5, 204, 5 } }),
@@ -737,10 +739,11 @@ end
 
 -- Meandering road centreline from node A to node B whose arc length is Length (never under 1.06x the
 -- straight line), found by bisecting the sine amplitude. Returns points { x, z, y } with y on the grade.
-local function roadPoints(a: any, b: any, length: number): { any }
+local function roadPoints(a: any, b: any, length: number, straight: boolean?): { any }
 	local dx, dz = b.X - a.X, b.Z - a.Z
 	local d = math.sqrt(dx * dx + dz * dz)
-	local target = math.max(length, d * 1.06)
+	-- A road carried by a deck runs straight along it; a meander would leave the deck and hang over the chasm.
+	local target = if straight then d else math.max(length, d * 1.06)
 	local nx, nz = -dz / d, dx / d
 	local steps = math.max(8, math.ceil(target / 30))
 	local function build(amp: number): ({ any }, number)
@@ -866,11 +869,21 @@ local function data(): any
 	built.keepIndex = buildIndex(keep, 400)
 
 	-- Roads: walkable edges (not shortcuts, caves, lifts or edges steeper than MaxGrade after meander).
+	-- Decked edges: a stone deck carries a straight road; a rope bridge is a footpath down ramps, so it gets no graded
+	-- road (the straight node-to-node road crossed the open chasm 450 studs up).
+	local deck: { [string]: string } = {}
+	for _, br in Overworld.Blockout.Bridges do
+		for _, key in br.Edges do
+			local p, q = key:match("^(.-)>(.+)$")
+			deck[key], deck[q .. ">" .. p] = br.Kind, br.Kind
+		end
+	end
 	local roads, roadSegs, trailSegs = {}, {}, {}
 	for _, e in Overworld.Edges do
 		local a, b = Overworld.Nodes[e.A], Overworld.Nodes[e.B]
-		if e.Kind ~= "shortcut" and not def.Underground[e.A] and not def.Underground[e.B] and not def.Scramble[e.A] and not def.Scramble[e.B] then
-			local pts = roadPoints(a.Position, b.Position, e.Length)
+		local carried = deck[e.A .. ">" .. e.B]
+		if e.Kind ~= "shortcut" and carried ~= "rope" and not def.Underground[e.A] and not def.Underground[e.B] and not def.Scramble[e.A] and not def.Scramble[e.B] then
+			local pts = roadPoints(a.Position, b.Position, e.Length, carried == "stone")
 			local run = 0
 			for k = 2, #pts do run += math.sqrt((pts[k][1] - pts[k - 1][1]) ^ 2 + (pts[k][2] - pts[k - 1][2]) ^ 2) end
 			if math.abs(b.Position.Y - a.Position.Y) / run <= def.Road.MaxGrade then

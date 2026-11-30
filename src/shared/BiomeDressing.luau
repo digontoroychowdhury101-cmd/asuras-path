@@ -517,6 +517,7 @@ for _, family in { { "Ravine_Cliff_Stair_Low", "Ravine_Cliff_Stair", "Ravine_Cli
 	{ "Mtn_Stair_Low", "Mtn_Stair_Run", "Mtn_Stair_Mid", "Mtn_Stair_Steep" } } do
 	for _, name in family do STAIR_FAMILY[name] = family end
 end
+BiomeDressing.StairFamily = STAIR_FAMILY
 
 -- Stairs down a ramp (the blockout's stand-in slab): one flight per `rise` studs of drop, along A to B.
 -- `taller` (optional) lists steeper variants of `piece` (rise ascending, 22 studs long): a flight takes the first whose climb reaches the ground's rise over its length.
@@ -555,7 +556,7 @@ local function bridgeEnds(bridge: any, piece: string, gap: number, extra: any?):
 	return out
 end
 
-local function liftEnds(lift: any, piece: string, pylon: string, pylons: number): { any }
+local function liftEnds(lift: any, piece: string, pylon: string, pylons: number, side: number?): { any }
 	local out = {}
 	local dx, dz = lift.B.X - lift.A.X, lift.B.Z - lift.A.Z
 	local l = math.sqrt(dx * dx + dz * dz)
@@ -564,9 +565,9 @@ local function liftEnds(lift: any, piece: string, pylon: string, pylons: number)
 	table.insert(out, at(lift.Id .. "_StationB", piece, lift.B.X, lift.B.Z, yawAB + 180, { LiftEnd = lift.Id }))
 	for k = 1, pylons do -- pylons up the line (both ends, inward), on the ground only
 		local d = 40 + 38 * (k - 1)
-		local side = { Ground = true, AvoidRoad = 12 }
-		table.insert(out, at(lift.Id .. "_PylonA" .. k, pylon, lift.A.X + dx / l * d - dz / l * 20, lift.A.Z + dz / l * d + dx / l * 20, yawAB, side))
-		table.insert(out, at(lift.Id .. "_PylonB" .. k, pylon, lift.B.X - dx / l * d - dz / l * 20, lift.B.Z - dz / l * d + dx / l * 20, yawAB, side))
+		local s, spec = side or 20, { Ground = true, AvoidRoad = 12 }
+		table.insert(out, at(lift.Id .. "_PylonA" .. k, pylon, lift.A.X + dx / l * d - dz / l * s, lift.A.Z + dz / l * d + dx / l * s, yawAB, spec))
+		table.insert(out, at(lift.Id .. "_PylonB" .. k, pylon, lift.B.X - dx / l * d - dz / l * s, lift.B.Z - dz / l * d + dx / l * s, yawAB, spec))
 	end
 	return out
 end
@@ -655,7 +656,7 @@ local function ravineHeroes(): { any }
 		if r.Region == "GoldenRavine" then extend(H, rampStairs(r, "Ravine_Cliff_Stair", 20)) end
 	end
 	for _, l in Overworld.Blockout.Lifts do
-		if l.Region == "GoldenRavine" then extend(H, liftEnds(l, "Ravine_Lift_Station", "Ravine_Lift_Pylon", 2)) end
+		if l.Region == "GoldenRavine" then extend(H, liftEnds(l, "Ravine_Lift_Station", "Ravine_Lift_Pylon", 2, -24)) end -- pylons on the far side of the line from the straight deck road
 	end
 	local mouth = portal("AmberCaveMouth")
 	table.insert(H, at("AmberCaveMouthArch", "Cave_Mouth_Arch", mouth.X, mouth.Z, 0, { CaveMouth = "AmberCave" }))

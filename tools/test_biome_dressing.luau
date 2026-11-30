@@ -925,7 +925,12 @@ end
 
 -- Every kit slot is placed somewhere (the slot list stays honest)
 local unplaced = {}
-for name in B.Pieces do if not usedPieces[name] then table.insert(unplaced, name) end end
+local function familyUsed(name)
+	for _, member in B.StairFamily[name] or {} do if usedPieces[member] then return true end end
+	return false
+end
+-- A stair flight takes whichever family member fits its ground, so a family counts as placed when any member is.
+for name in B.Pieces do if not usedPieces[name] and not familyUsed(name) then table.insert(unplaced, name) end end
 table.sort(unplaced)
 -- (the two uploaded kits may leave up to 20% of their own pieces unused per biome; that bound is checked per biome above)
 local unplacedOther = {}
