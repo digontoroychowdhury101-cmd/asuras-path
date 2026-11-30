@@ -244,7 +244,7 @@ local SALTREACH_KIT: { any } = {
 	{ "Salt_Canyon_Cliff_A", "h", "Rock", 76, 104.27, 62.84, "LowerBedding:17007 MiddleBedding:16660 Talus:3640 UpperBedding:15341" },
 	{ "Salt_Canyon_Cliff_B", "h", "Rock", 76, 108.66, 64.11, "LowerBedding:17007 MiddleBedding:16660 Talus:3640 UpperBedding:15341" },
 	{ "Salt_Canyon_Tomb_Steps", "b", "Slab", 55.61, 6.2, 31.38, "Drifts:4872 Landing:220 Spalls:2600 Treads:1980" },
-	{ "Saltreach_Stone_Hand", "h", "Rock", 39.46, 46.91, 25.68, "Finger_Rubble:2742 Hand_Fingers:14400 Hand_Palm:16510 Hand_Salt:2844 Hand_Thumb:5200 Hand_Wrist:5616" },
+	{ "Saltreach_Stone_Hand", "h", "Rock", 85.76, 80.54, 48.24, "Finger_Stumps:4856 Hand_Fingers:10008 Hand_Palm:13102 Hand_Salt:4804 Hand_Thumb:5600 Hand_Wrist:2000 Spalls_Pinky_Tip:1600 Spalls_Ring_Finger:3168 Spalls_Shards:1182" },
 }
 
 local FROSTMERE_KIT: { any } = {
@@ -703,7 +703,7 @@ end
 local function basinHeroes(): { any }
 	local H: { any } = {
 		at("GateStatue", "Basin_Gate_Statue", -9585, -2905, 180, { Landmark = true }), -- beside the road end's sightline to the Salt Palace (win-117)
-		at("StatueHand", "Basin_Statue_Hand", -9440, -2800, 40, { Sink = 3.1, Landmark = true }), -- origin (the wrist's sand line) at ground
+		at("StatueHand", "Basin_Statue_Hand", -8480, -2800, 52, { Sink = 27.06, Landmark = true }), -- v2 (win-126): alone on the Cistern-Canyon road, 880 from the Sword and 500 from the kilns; hidden until the road crests 300 out; the forearm reaches 26.06 below the sand line
 		at("StatueHead", "Basin_Statue_Head", -9570, -2790, 300),
 		at("CisternMouthArch", "Cave_Mouth_Arch", portal("CisternCaveMouth").X, portal("CisternCaveMouth").Z, 0, { CaveMouth = "CisternCavern" }),
 		at("KilnStack_1", "Basin_Kiln_Stack", -8470, -3345, 0),

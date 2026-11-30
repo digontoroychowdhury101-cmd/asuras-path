@@ -1,0 +1,235 @@
+# Amberfall ravine audit and plan (backlog item 6)
+
+Status: plan and audit only. Nothing here is applied to `src/shared/Overworld.luau`, `BiomeDressing.luau`, `LandmarkLayout.luau`, Blender or Studio. Node and edge lines below are proposals in the `edge(...)` and `node(...)` format.
+
+Measured 30 November 2026 with `Overworld.heightAt` and `Overworld.terrainData().Roads` through `tools/lune_compat.py` (a temporary script, deleted afterwards). Road distances are to the nearest road centreline sample (about 30 studs apart), so treat them as plus or minus 15 studs. Walk times use 22.4 studs/s and planned or measured path lengths, not a character run.
+
+## 1. Measured facts
+
+Ground Y is `heightAt`. "Road" is the nearest walkable road centreline (Overworld `Roads`, which excludes shortcuts, caves, lifts and steep edges).
+
+| # | Point | x, z | Ground Y | Nearest road (studs) | Note |
+|---|---|---|---|---|---|
+| 1 | Altar_RavineOverlook, east rim | -5550, -3150 | 300.0 | 0 | node Y 300 agrees |
+| 2 | G1 Amber Cave mouth (surface) | -5300, -3350 | 300.1 | 320 | G1 is flagged underground, so no road reaches it |
+| 3 | Market centre | -5425, -3250 | 297.3 | 160 | market stands off-road |
+| 4 | Market gate (MK edge t=0.12) | -5330, -3326 | 299.1 | 282 | flagged `Road = true`, no road there |
+| 5 | Overlook pavilion | -5610, -3235 | 303.5 | 26 | |
+| 6 | AmberfallCrossing, east end | -5700, -3150 | 295.9 | 20 | stone deck |
+| 7 | AmberfallCrossing, west end | -6200, -3150 | 289.8 | 0 | |
+| 8 | Chasm floor under crossing | -5950, -3150 | -167.6 | 17 | |
+| 9 | G3_Crossing node | -5900, -3150 | -169.9 | on road | node stated Y 280, so it sits 450 above the floor |
+| 10 | ChainLift station A (G4 side) | -6330, -3180 | 289.7 | 20 | portal carry, not a walk |
+| 11 | ChainLift station B (overlook side) | -5590, -3180 | 298.7 | 7 | |
+| 12 | ChainLift POI | -5950, -3180 | -167.8 | 9 | POI Y 290 is in mid-air over the chasm |
+| 13 | ShelfEast top / bottom | -5700,-3200 / -5775,-3560 | 297.4 / 19.3 | 60 / 282 | ramp pair |
+| 14 | ShelfWest top / bottom | -6190,-3200 / -6040,-3560 | 286.8 / 26.8 | 47 / 313 | bottom is the rope bridge's west end |
+| 15 | G4_FarSide, west rim | -6350, -3150 | 290.0 | 0 | |
+| 16 | Hero aqueduct (`Ravine_Aqueduct_Arch`) | -6650, -3290 | 293.4 | 80 | flagged `Road = true`, not borne out |
+| 17 | Mausoleum | -6450, -3250 | 290.0 | 78 | |
+| 18 | Village gate E (road at 0.03) | -6405, -3153 | 290.9 | 0 | on the caravan road |
+| 19 | Village gate W (road at 0.46) | -6961, -2990 | 270.9 | 0 | on the caravan road |
+| 20 | B1_CaravanDescent | -7700, -3000 | 150.1 | 0 | |
+| 21 | Grotto landing (BiomeDressing) | -5879, -3000 | -163 at this XZ | n/a | landing Y -60 is 100 above the floor |
+| 22 | Grotto wall ledge (east wall, z -3000) | -5795, -3000 | 153 to 164 | n/a | the wall drops to the floor by x -5890 |
+| 23 | Broken bridge, west tower deck | -6308, -2600 | 289.7 | 530 | deck Y 292 |
+| 24 | Broken bridge, east tower deck | -5792, -2600 | 297.9 | 435 | |
+| 25 | Deck, west broken end | -6096, -2600 | -152.7 (floor) | 431 | deck is 445 above the floor |
+| 26 | Deck, east broken end | -5982, -2600 | -150.0 (floor) | 409 | gap between 25 and 26 is 114 studs |
+| 27 | Pier W foot (lower ledge) | -6200, -2600 | 13.1 | 472 | |
+| 28 | Pier E foot (lower ledge) | -5900, -2600 | 18.1 | 411 | |
+| 29 | Monastery origin (upper ledge) | -6160, -3720 | 200.1 | 371 | stated Y 196 |
+| 30 | Monastery rim gate pad | -6159, -3526 | 312.6 | 236 | stated 313.7 |
+| 31 | Monastery lower tier | -6080, -3600 to -3760 | 33 to 38 (flat) | n/a | about 160 studs long, level within 5 |
+| 32 | West wall dwelling shelves | x -6100, z -3350 / -3450 / -3550 | 158 / 172 / 184 | n/a | band of 158 to 184 |
+| 33 | West farm plateau | z -2400, x -6350 / -6500 / -6650 / -6800 / -6950 | 289 / 285 / 281 / 268 / 255 | 490 to 670 | steps down westward |
+| 34 | Overlook to east bridge tower (terrain only) | straight line | 294 to 305 | none | walkable terrain, no road |
+| 35 | G4 to monastery rim gate (terrain only) | straight line | 290 rising to 313 | none | slope about 0.06, walkable |
+| 36 | Monastery cliff face (x -6160, z -3606 to -3706) | | 321 falling to 199 | n/a | slope about 1.3 (about 52 degrees), not walkable |
+
+Transects (heights in studs; `*` marks road within 12 studs):
+
+- **Crossing, z -3150, west from x -5300.** Rim 294 to 302 to about x -5740. Floor -168 from x -5840 to -6040. Low shelf 1 to 8 at x -6080 to -6100. Wall climbs to 290 by x -6180.
+- **Broken bridge, z -2600, west from x -5500.** Rim 296 to 300 to x -5820. Cliff drops to 18 by x -5900 and 12 at -5920. Floor -149 to -156 from x -5960 to -6140. Pier ledge 6 to 13 at x -6180 to -6200. Wall climbs to 290 by x -6280.
+- **Chasm floor, x -5950, z -1500 to -4000.** Flat at -150 to -170 throughout. Rises only near z -3900 (to about -100).
+- **Monastery wall, x -6160, z -3000 to -4300.** Wall face climbs 160 to 290 (z -3000 to -3275). Rim plateau 313 to 321 (z -3526 to -3606). Cliff drop to 199 (z -3700). Ledge flat 199 to 200 (z -3700 to -3800). Then drops to 106 (z -3900) and rises to 359 further north.
+- **Monastery kit profile.** Out from the wall (kit Y 0, 40, 80, 120): 200, 87, 36, -125. Along the wall: 240 south 178, 240 north 338.
+
+Chasm geometry: the chasm is 430 to 440 studs wide at both the crossing and the broken bridge. Floor is about -165, which is below `Frame.WaterY` 0. `AmberfallStream` is dry (`Wet = false`), so the floor has no water.
+
+Size of the gap in the broken deck: 114 studs (x -6096 to -5982), centred near x -6039. The deck halves run from the towers (x -6308 and -5792) to those broken ends: 212 studs west and 190 studs east, 402 studs in all.
+
+Stale figure: LandmarkLayout says the monastery origin is "420 studs up the gorge" from the crossing. The measured origin (z -3720) is 570 north of the crossing (z -3150). Treat the 420 figure as stale.
+
+## 2. Current player route and dead ends
+
+Route in order (planned edge lengths, which agree with measured road lengths where a road exists):
+
+1. Gully Cave (F6, Bellwood) to Amber Cave (G1), underground tunnel, 420 studs, not a road.
+2. G1 to Altar_RavineOverlook, underground tunnel, 360 studs, not a road. The mouth itself is on the surface at 300.
+3. Overlook to G3_Crossing, road, 400 studs (measured road length 400).
+4. G3_Crossing to G4_FarSide, stone deck, road, 500 studs (measured 500).
+
+Walk: Overlook to G4 is 900 studs, about 40 s. G1 to G4 is 1260 studs, about 56 s. Gateway to G4 is 7230 studs, about 323 s.
+
+Dead ends and defects, most serious first:
+
+- **a. The `alternate` road Overlook to G4 (planned 1200) floats over the chasm.** It is in the road graph with no deck. 23 of its 41 points float above ground by more than 6 studs, up to 450 studs. The float runs from about (-5710, -3284) to (-6150, -3250), crossing the chasm within about 140 studs of the real deck (z -3150), mostly north of it. A player who follows it walks into the void. Fix: change the kind to `shortcut` (roads are not built for shortcuts) or delete it.
+- **b. The shelf route is planned at 800 but measured at 1520.** `Altar_RavineOverlook > G4_FarSide` (shortcut) uses ShelfEast (about 459 studs), the 265-stud rope bridge and ShelfWest (about 470 studs), plus ends. Planned length is 53% of the real walk, so map and timing data are wrong. Fix: set the length to 1520.
+- **c. ChainLift is a portal carry, not a crossing.** Both stations are 7 to 20 studs from the crossing road, so it adds no new ground. It is instant (0 s walk).
+- **d. The grotto has no access.** G3_Grotto is a `junction` flagged underground, with no road. BiomeDressing says it is "reached by cliff stairs", but no stair is placed. Its landing is at Y -60, while the floor at that XZ is -163 (the lift code takes station Y from `ground()`, so a lift would also land at -163 unless changed).
+- **e. The monastery is unreachable.** It has no node, no road and no edge. Its origin is 371 studs from the nearest road, and the rim gate is 236. It is visible only as a silhouette from the crossing.
+- **f. The Broken Ravine Bridge leads nowhere.** It has no node or edge. Each deck half stops 409 to 431 studs off the nearest road and 430 to 445 studs above the chasm floor. The towers stand on open rim (290 west, 298 east), but the rim is not connected to any road. Whether the deck can be walked onto is not verified in Studio. If it can, the broken ends are a fall.
+- **g. The market is off-road.** BiomeDressing puts the market on `G1_AmberCave > Altar_RavineOverlook`. G1 is underground, so that edge is not a road, and the market gate (flagged `Road = true`) stands 282 studs from the nearest road.
+- **h. The aqueduct is off-road.** It is flagged `Road = true` but the nearest road sample is 80 studs away. At yaw 90 its 120-stud axis would probably run north to south, ending about 55 studs short of the caravan road. Not verified against the model.
+- **i. The village is on road.** Gates sit 0 studs from the caravan road. This part works.
+
+## 3. Elevation scheme
+
+Four tiers. Each landmark gets one tier and one approach, so the ravine reads as layers rather than one flat drop.
+
+| Tier | Height band | What lives here | Approach |
+|---|---|---|---|
+| 1. Rim | 280 to 320 | Overlook and market (294 to 302); caravan village (271 to 294); aqueduct (293); G4 far rim (290); broken bridge towers (290 and 298); monastery rim gate (313); west farm plateau (245 to 291); stone crossing deck (290 to 300) | Roads on the rim (existing caravan road; new proposed roads below) |
+| 2. Ledge | 150 to 205 | Monastery hall and pagoda base (ledge 200); cliff dwellings on the west wall (158 to 184) | Cut stair from the rim gate (monastery) and a second cut stair (dwellings). |
+| 3. Lower shelf | 15 to 40 | Rope shelf (19 to 27); lower service ledge (33 to 38) at the monastery foot; falls' lower tier | Shelf ramps from the Overlook (existing); service ledge from the shelf foot; monastery service lift up to tier 2 |
+| 4. Floor | -170 to -100 | Chasm floor (-165 typical), monastery falls landing (about -125), grotto landing (-60, mid-wall) | Grotto lift from the east rim (new); no walkable floor path |
+
+Assignments:
+
+- **Monastery (hall, tower, bell pavilion):** hall and tower on tier 2 (ledge 200), rising above the rim to its gilt finial. Gate on tier 1 (313). Stair between them is a new cut stair. Service lift from tier 3 (35) to tier 2 (200).
+- **Market village:** tier 1, on the flat at 294 to 302 by the Overlook. Surface approach from the Amber Cave mouth, which is at 300 (new edge).
+- **Caravan village:** tier 1, on the existing road from G4 to B1 (271 to 294). Unchanged.
+- **Aqueduct (far side):** tier 1, at 293. Keep as a silhouette. Fix the `Road = true` flag or move it onto the road.
+- **Cliff dwellings:** tier 2, the west wall at x -6100, z -3350 to -3550 (158 to 184). Reached by a cut stair from the monastery rim gate (rim 307 to shelf 172).
+- **Terrace farms:** tier 1 plateau, west of the village and south of the caravan road, z -2000 to -2600, x -6350 to -6950. Three terraces: about 285 (x -6350 to -6500), 275 (x -6650), and 260 (x -6800 to -6950). Walls of 14 studs between steps. Road from the broken bridge west tower.
+- **Lower service path:** tier 3. Runs from the rope shelf's west foot (27, at -6040,-3560) north along the ledge (33 to 38) at x -6080 from z -3600 to -3760. Ends at the monastery lift. The ledge's north end drops to -5 (about z -3780), so it is a dead end without the lift.
+- **Grotto:** tier 4 (landing -60). Reached by a lift from the east rim (x -5745, 299, z -3000). Needs a lift-code change (see section 6).
+- **Broken bridge and crossing:** tier 1 towers and deck (290 to 298, deck 292). Spans tier 4 (floor -150). Its middle 114 studs are the gap.
+
+Through-route once built: Overlook, rope shelf (877 studs), lower service ledge (170), monastery lift (instant), monastery stair (270), rim gate, rim road to G4 (450). This connects every landmark in one loop, with distinct elevations at each step.
+
+## 4. Crossing proposal: mend the Broken Ravine Bridge
+
+The stone crossing at z -3150 stays the main route. The broken bridge at z -2600 becomes the second, slower crossing. Its gap is 114 studs, so it is an engineering repair, not a rebuild.
+
+- **Gap:** a 118-stud rope-and-plank span from the west deck end (-6096, 292, -2600) to the east deck end (-5982, 292, -2600), with rope rails. Overlap of 2 studs at each end.
+- **East tower step:** the east tower rim is 298 and the deck is 292, so a 6-stud ramp runs down from the rim to the deck at the east tower.
+- **West tower:** rim 290, deck 292, so a 2-stud step up.
+- **Walkable length:** 212 (west tower to west end) + 114 (span) + 190 (east end to east tower) = 516 studs of deck.
+- **Routes:** Overlook to east tower (new road, 640), deck (520), west tower to G4 (new road, 590). Total Overlook to G4 is about 1750 studs, roughly 78 s, which is 850 studs longer than the stone crossing (900). Its value is a second crossing, a visible landmark, and a service connection to the farms.
+
+Which rim sees it and from where:
+
+- **East rim (Overlook side).** The east tower is 600 studs south-south-east of the Overlook. The east rim between the Overlook and the tower is at 294 to 305, so there is a clear sightline down the chasm. Good viewpoint: (-5700, -2800), 294 to 296, which sits on the approach road. From there the deck is a level line across the void at about the rim's height.
+- **West rim (G4 side).** The west tower is 550 studs south of G4. Along the approach, the rim is 292 to 296, so the deck (292) sits level with or 0 to 4 studs below the rim line. From G4 you see the tower and the first 50 studs of deck. A lookout by the west tower (at about -6315, -2685, 296) gives the whole span.
+- **Both rims.** The deck is level with both rims (290 to 298 against deck 292), so it reads as a horizontal line across a 440-stud void. Flags, lanterns and the torn lotus banners (from LANDMARK-BUILD-SPEC) help the read.
+
+Option B (not recommended): leave the bridge broken as a landmark. Then the ravine has one crossing and no second route, and the cliff dwellings and farms stay disconnected from the east side.
+
+## 5. Proposed new nodes and edges (NOT applied)
+
+Nodes (Overworld `Nodes` format):
+
+```lua
+G5_MonasteryRim = node("junction", "GoldenRavine", nil, -6159, 313, -3526),
+G5_MonasteryLedge = node("subarea", "GoldenRavine", "G5", -6160, 200, -3750),
+G6_WestShelf = node("subarea", "GoldenRavine", "G6", -6100, 172, -3450),
+G7_FarmTerrace = node("subarea", "GoldenRavine", "G7", -6500, 285, -2400),
+G8_BridgeWest = node("junction", "GoldenRavine", nil, -6308, 290, -2600),
+G9_BridgeEast = node("junction", "GoldenRavine", nil, -5792, 298, -2600),
+G1_MouthSurface = node("junction", "GoldenRavine", nil, -5300, 300, -3350),
+G3_GrottoRim = node("junction", "GoldenRavine", nil, -5745, 299, -3000),
+G10_ShelfFoot = node("junction", "GoldenRavine", nil, -6040, 27, -3560),
+G10_LowerLedge = node("subarea", "GoldenRavine", "G10", -6080, 35, -3700),
+```
+
+Edges (Overworld `Edges` format: `edge(A, B, kind, length, region)`):
+
+```lua
+edge("G4_FarSide", "G5_MonasteryRim", "optional", 450, "GoldenRavine"),
+edge("G5_MonasteryRim", "G5_MonasteryLedge", "shortcut", 270, "GoldenRavine"),
+edge("G5_MonasteryRim", "G6_WestShelf", "shortcut", 180, "GoldenRavine"),
+edge("G1_MouthSurface", "Altar_RavineOverlook", "optional", 340, "GoldenRavine"),
+edge("G7_FarmTerrace", "G8_BridgeWest", "optional", 300, "GoldenRavine"),
+edge("G8_BridgeWest", "G4_FarSide", "alternate", 590, "GoldenRavine"),
+edge("G8_BridgeWest", "G9_BridgeEast", "alternate", 520, "GoldenRavine"),
+edge("G9_BridgeEast", "Altar_RavineOverlook", "alternate", 640, "GoldenRavine"),
+edge("G3_GrottoRim", "G3_Grotto", "shortcut", 400, "GoldenRavine"),
+edge("G10_ShelfFoot", "G10_LowerLedge", "optional", 170, "GoldenRavine"),
+edge("G10_LowerLedge", "G5_MonasteryLedge", "shortcut", 200, "GoldenRavine"),
+```
+
+Changes to existing edges:
+
+- `edge("Altar_RavineOverlook", "G4_FarSide", "alternate", 1200, "GoldenRavine")` becomes `shortcut`, or is deleted (defect a).
+- `edge("Altar_RavineOverlook", "G4_FarSide", "shortcut", 800, "GoldenRavine")` gets length 1520 (defect b).
+
+Blockout entries (`Overworld.Blockout`):
+
+```lua
+Bridges: { Id = "MendedBridge", Kind = "rope", Region = "GoldenRavine", A = v(-6096, 292, -2600), B = v(-5982, 292, -2600), Width = 12, Edges = { "G8_BridgeWest>G9_BridgeEast" } }
+Ramps: { Id = "MonasteryStair", Region = "GoldenRavine", A = v(-6160, 321, -3606), B = v(-6160, 200, -3716), Width = 10, Edges = { "G5_MonasteryRim>G5_MonasteryLedge" } }
+Ramps: { Id = "DwellingStair", Region = "GoldenRavine", A = v(-6180, 305, -3460), B = v(-6100, 172, -3450), Width = 8, Edges = { "G5_MonasteryRim>G6_WestShelf" } }
+Lifts: { Id = "MonasteryLift", Region = "GoldenRavine", A = v(-6080, 0, -3700), B = v(-6160, 0, -3750), Edges = { "G10_LowerLedge>G5_MonasteryLedge" } }
+Lifts: { Id = "GrottoLift", Region = "GoldenRavine", A = v(-5745, 299, -3000), B = v(-5879, -60, -3000), Edges = { "G3_GrottoRim>G3_Grotto" } }
+```
+
+Code changes implied:
+
+- `OverworldService` lift code takes station Y from `ground(x, z)`. The grotto landing needs its Y from the entry, not the ground. Otherwise the bottom station sits at -163.
+- BiomeDressing market: change `MK` from `"G1_AmberCave>Altar_RavineOverlook"` to `"G1_MouthSurface>Altar_RavineOverlook"`, so the gate is on a real road.
+- BiomeDressing aqueduct: either remove `Road = true` from `Ravine_Aqueduct_Arch` or move it to about (-6650, -3180), on the road (verify the model's axis first).
+- BiomeDressing grotto comment: "reached by cliff stairs" should say "reached by the grotto lift" once that lift exists.
+
+## 6. New Blender pieces needed
+
+Sizes are overall bounding boxes in studs, Z up. Existing kit pieces are noted where they can be reused.
+
+| # | Piece | Size (W x D x H) | Purpose | Reuse? |
+|---|---|---|---|---|
+| 1 | `Amber_Mended_Span` (deck section with rope rails) | 118 x 26 x 9 | bridges the 114-stud gap at z -2600 | new |
+| 2 | `Amber_Tower_Ramp_E` | 18 x 26 x 6 | steps the east tower rim (298) down to the deck (292) | new |
+| 3 | `Amber_Monastery_Cliff_Stair` | 10 x 110 x 121 | rim gate (313) down to ledge (200) at about 52 degrees; plank stair on braces | new (existing steep stair pieces are 27 studs of rise each, so five would be needed) |
+| 4 | `Amber_Dwelling_Stair` | 8 x 125 x 135 | rim (307) down to dwelling shelf (172) | new |
+| 5 | `Amber_Cliff_Dwelling` (variant A and B) | 14 x 10 x 11 | carved-in-wall dwelling with lacquer front and pointed windows; two variants | new |
+| 6 | `Amber_Terrace_Wall` | 40 x 5 x 14 | retaining wall between farm terraces | new (existing `Amber_Retaining_Wall_B` is 18 x 8) |
+| 7 | `Amber_Granary` | 12 x 10 x 9 | farm store on terrace 1 | new |
+| 8 | `Amber_Service_Kerb` (modular) | 4 x 40 x 1.5 | edge stone for the lower service ledge | new |
+| 9 | `Amber_Lift_Pylon_Tall` | 6 x 6 x 170 | monastery lift, 165 studs of rise | only if the existing `Amber_Lift_Pylon` is under 170 studs tall (check first) |
+
+Reused without new models: `Amber_Lift_Station`, `Amber_Grotto_Landing` (20.4 x 14.2 x 2.6), `Amber_Village_Gate`, `Amber_Well`, `Amber_House_A/B`, `Amber_Market_Stall(_Wide)`, `Amber_Lantern_String`, `Amber_Banner_Pole`, monastery rim gate and bell pieces from the Monastery kit.
+
+Terrain (not a model): the farm terraces and the lower service ledge need flat pads (Overworld `Pad` entries at the heights above).
+
+## 7. Route times (22.4 studs/s)
+
+| Route | Studs | Seconds |
+|---|---|---|
+| Overlook to G4, stone crossing (existing) | 900 | 40 |
+| G1 mouth to G4, stone crossing (existing) | 1260 | 56 |
+| Overlook to G4, shelf shortcut (measured) | 1520 | 68 |
+| Overlook to G4, shelf shortcut (planned, wrong) | 800 | 36 |
+| ChainLift station to station | 0 (portal carry) | 0 |
+| Overlook to G4, mended bridge (proposed) | 1750 | 78 |
+| G4 to monastery rim gate (proposed road) | 450 | 20 |
+| Monastery rim gate to ledge (proposed stair) | 270 | 12 |
+| Monastery rim gate to dwelling shelf (proposed stair) | 180 | 8 |
+| Shelf foot to lower ledge end (proposed) | 170 | 8 |
+| Monastery lift, lower ledge to ledge | 0 (lift) | 0 |
+| Overlook to monastery lower ledge via the shelf (proposed) | 1050 walk, then lift to ledge | 47 |
+
+## 8. What I could not verify
+
+- Whether the `alternate` road over the chasm (defect a) is actually walkable in Studio. The data says it floats 450 studs over the floor. The terrain writer or Blockout may still hold a deck I did not see.
+- Whether the broken deck halves can be walked onto from the towers, and what happens at a broken end. No kill or fall trigger was checked.
+- Monastery placement. The origin's measured ground (200.1) is close to its stated 196. The rim gate (312.6) is close to 313.7. The `LandmarkWorld` placement in Studio was not checked.
+- Aqueduct axis. The yaw-90 reading (120 studs north to south) comes from the code header, not from the model.
+- Grotto access. I checked the data only; no Studio check of the carved interior or the stair that BiomeDressing describes. None is placed in the data.
+- Cliff stairs of 52 degrees. Roblox Humanoid slope limit (about 89 degrees) and stair pieces were assumed to work. Not tested in Studio.
+- Subarea IDs G5 to G10 in GoldenRavine. I assumed nothing else uses them. The map and discovery code were not read.
+- Walk times are planned or measured path lengths divided by 22.4. A character run was not done.
+- Sightline claims in section 4 come from height samples, not a render. A Play capture is needed to confirm what a player sees.
+- Frame time and draw cost of the new terraces and dwellings were not assessed (backlog item 13).
+- The Forest segment from the gateway (about 5550 studs) was counted from planned edge lengths, not walked.
+- `tools/test_landmark_layout.luau` was not run against the proposed layout.

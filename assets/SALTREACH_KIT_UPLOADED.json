@@ -344,9 +344,9 @@
       "uploaded": "2026-11-30"
     },
     "Saltreach_Stone_Hand": {
-      "assetId": "rbxassetid://129507757503012",
+      "assetId": "rbxassetid://136985811994835",
       "moderationState": "Approved",
-      "operationId": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7",
+      "operationId": "3a439b56-48f9-4a47-8111-f7b8ce8207b0",
       "source": "assets/source/overworld/upload/saltreach/Saltreach_Stone_Hand.glb",
       "uploaded": "2026-11-30"
     },
@@ -3184,94 +3184,139 @@
       }
     },
     "Saltreach_Stone_Hand": {
-      "Saltreach_Stone_Hand__Finger_Rubble": {
-        "ColorMap": "rbxassetid://133144413913616",
-        "MeshId": "rbxassetid://111376204986832",
-        "MetalnessMap": "rbxassetid://130321739259418",
-        "NormalMap": "rbxassetid://83989249455548",
-        "RoughnessMap": "rbxassetid://98806565234046",
+      "Saltreach_Stone_Hand__Finger_Stumps": {
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://91883619418428",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
         "center": [
-          13.08,
-          4.89,
-          -8.21
+          13.52,
+          48.33,
+          9.31
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       },
       "Saltreach_Stone_Hand__Hand_Fingers": {
-        "ColorMap": "rbxassetid://133144413913616",
-        "MeshId": "rbxassetid://131049870916444",
-        "MetalnessMap": "rbxassetid://130321739259418",
-        "NormalMap": "rbxassetid://83989249455548",
-        "RoughnessMap": "rbxassetid://98806565234046",
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://88129461171876",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
         "center": [
-          -0.89,
-          35.11,
-          4.93
+          1.38,
+          62.81,
+          11.2
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       },
       "Saltreach_Stone_Hand__Hand_Palm": {
-        "ColorMap": "rbxassetid://133144413913616",
-        "MeshId": "rbxassetid://111132407251650",
-        "MetalnessMap": "rbxassetid://130321739259418",
-        "NormalMap": "rbxassetid://83989249455548",
-        "RoughnessMap": "rbxassetid://98806565234046",
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://92199424748840",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
         "center": [
-          -2.22,
-          20.95,
-          4.99
+          -1.5,
+          37.49,
+          2.35
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       },
       "Saltreach_Stone_Hand__Hand_Salt": {
-        "ColorMap": "rbxassetid://82200038319139",
-        "MeshId": "rbxassetid://116198231025656",
-        "MetalnessMap": "rbxassetid://83010954848458",
-        "NormalMap": "rbxassetid://98176350410405",
-        "RoughnessMap": "rbxassetid://76846789951644",
+        "ColorMap": "rbxassetid://91228421326609",
+        "MeshId": "rbxassetid://88158156884395",
+        "MetalnessMap": "rbxassetid://119915574769531",
+        "NormalMap": "rbxassetid://106453206477238",
+        "RoughnessMap": "rbxassetid://96794622979146",
         "center": [
-          1.48,
-          4.24,
+          0,
+          29.02,
           0
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       },
       "Saltreach_Stone_Hand__Hand_Thumb": {
-        "ColorMap": "rbxassetid://133144413913616",
-        "MeshId": "rbxassetid://81888241049658",
-        "MetalnessMap": "rbxassetid://130321739259418",
-        "NormalMap": "rbxassetid://83989249455548",
-        "RoughnessMap": "rbxassetid://98806565234046",
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://126373234466549",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
         "center": [
-          -11.63,
-          18.57,
-          1.19
+          -16.55,
+          42.3,
+          -5.15
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       },
       "Saltreach_Stone_Hand__Hand_Wrist": {
-        "ColorMap": "rbxassetid://133144413913616",
-        "MeshId": "rbxassetid://136666152002039",
-        "MetalnessMap": "rbxassetid://130321739259418",
-        "NormalMap": "rbxassetid://83989249455548",
-        "RoughnessMap": "rbxassetid://98806565234046",
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://123629269485415",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
         "center": [
-          -2.68,
-          5.93,
-          3.81
+          -11.65,
+          15.22,
+          -8.22
         ],
         "operations": {
-          "Asset": "d42721c1-55d6-4819-a65d-86fbb1a5c3b7"
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
+        }
+      },
+      "Saltreach_Stone_Hand__Spalls_Pinky_Tip": {
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://124984784890844",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
+        "center": [
+          37.88,
+          28.35,
+          -1.52
+        ],
+        "operations": {
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
+        }
+      },
+      "Saltreach_Stone_Hand__Spalls_Ring_Finger": {
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://107864302611107",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
+        "center": [
+          23.6,
+          28.72,
+          -15.81
+        ],
+        "operations": {
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
+        }
+      },
+      "Saltreach_Stone_Hand__Spalls_Shards": {
+        "ColorMap": "rbxassetid://76977692567016",
+        "MeshId": "rbxassetid://101359101813132",
+        "MetalnessMap": "rbxassetid://92619404364577",
+        "NormalMap": "rbxassetid://88941696422352",
+        "RoughnessMap": "rbxassetid://103225669708403",
+        "center": [
+          27.32,
+          26.82,
+          -10.04
+        ],
+        "operations": {
+          "Asset": "3a439b56-48f9-4a47-8111-f7b8ce8207b0"
         }
       }
     },
