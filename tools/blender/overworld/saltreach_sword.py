@@ -1,23 +1,32 @@
-"""Saltreach Colossal Sword family (win-122): a three-storey greatsword driven at a slant into a ruined shrine platform, with pillared shrines.
+"""Saltreach Colossal Sword, v2 (backlog 7, 30 Nov 2026), with the v1 family (win-122) kept below it.
 
-  "C:/Program Files/Blender Foundation/Blender 5.2/blender" -b --python tools/blender/overworld/saltreach_sword.py     (env SALT_NORENDER=1, SALT_ONLY=...)
+  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python tools/blender/overworld/saltreach_sword.py
 
-Spec: outputs/claude-open-world-2026-11-14/LANDMARK-BUILD-SPEC.md section 3, "Colossal Sword" (pieces Sword, ShrinePlatform, PillarShrine).
-Supersedes: nothing (no sword landmark exists in tools/blender/** or BiomeDressing). Exec's saltreach_lib.py like saltreach_hero.py.
-Pieces (1 BU = 1 stud, Blender Z up, front faces -Y):
-  Salt_Colossal_Sword   pivot is where the blade enters the platform top; the blade runs 8 studs below it (buried), the rest leans ~11 deg.
-                        Subs: Blade (Salt_Iron), Hilt (guard, wheel bosses, grip, pommel; Salt_Iron), Wraps (rotted grip cord, hanging strip;
-                        Salt_Rope), Crust (salt caked where the blade bites and on the guard; Salt_Crust).
-  Salt_Sword_Platform   60 x 60 two-tier hewn platform, upper tier heaved and split round the sword, steps on all four sides; top at z 4.5.
-                        Subs: Lower, Upper, Steps (Salt_Stone), Drift (salt drifts banked on the windward side; Salt_Crust).
-  Salt_Pillar_Shrine_A  intact four-column shrine with a stepped roof and finial; Salt_Pillar_Shrine_B the same shrine with a fallen column,
-                        a split roof slab and drums on the plinth. Subs: Stone (Salt_Stone), Crust (Salt_Crust).
+v2 writes ONLY to work/vesperhold-claude/saltreach-sword-v2/ (GLBs, maps, a .blend) and to
+outputs/claude-open-world-2026-11-14/kit/saltreach/sword_v2_*.png. It does not write assets/, workers/ or the upload pack.
+Pieces (1 BU = 1 stud, Blender Z up, front faces -Y; GLB is Y up as for the other saltreach families):
+  Saltreach_Colossal_Sword  Blade, Hilt, Wraps, Crust (Salt_Iron / Salt_Rope / Salt_Crust), and Sword_EdgeGlow (Sword_EdgeGlow).
+                            Blade, guard, grip and pommel are the v1 geometry. Sword_EdgeGlow is a steady emissive bead on the
+                            cutting edges and a thinner one in each fuller; set its material to Neon in Roblox.
+  Saltreach_Sword_Skirt     Sand_Apron (Salt_Sand) and Apron_Stones (Salt_Stone). A polar heightfield that rises to a low heap
+                            round the blade and falls with (1 - t)^2 to exactly 0 at an irregular rim, 42-52 studs out. Wind-aligned
+                            drift ridges. It replaces the v1 hard two-tier platform.
+  Saltreach_Sword_Approach  Stelae (Salt_Stone): six half-buried stelae baked at their local offsets (APPROACH), alternating
+                            broken uprights and fallen ones, along local -Y (Roblox +Z).
+Origin of every piece: the rim level on the sword's centre line. The blade root sits 8 studs below it and the heap crowns about
+4 studs above it. Nothing is placed in Roblox by this script.
+
+v1 (win-122) pieces are not in this file any more: Salt_Sword_Platform, Salt_Pillar_Shrine_A/B and their run() driver.
+The v1 source is in git history (the commit before the backlog-7 change to this file). v2 does not build them.
 """
 from pathlib import Path
 
 exec(compile((Path(__file__).resolve().parent / "saltreach_lib.py").read_text(encoding="utf-8"), "saltreach_lib.py", "exec"))
 
-TOP = 4.5  # platform top; the sword pivot sits on it in the world, so the sword is modelled with z 0 at the platform top
+V2 = ROOT / "work/vesperhold-claude/saltreach-sword-v2"
+RENDERS = ROOT / "outputs/claude-open-world-2026-11-14/kit/saltreach"
+OUT = V2  # saltreach_lib.save() writes the Salt_* maps under OUT/maps; keep them out of assets/
+
 TILT = Matrix.Rotation(math.radians(-11.0), 4, "X") @ Matrix.Rotation(math.radians(4.0), 4, "Y")  # leans away from the front steps, a little to the side
 
 
@@ -55,9 +64,10 @@ NICKS = [(0.08, 1, 0.07, 0.010), (0.17, -1, 0.10, 0.012), (0.26, 1, 0.05, 0.008)
          (0.84, 1, 0.07, 0.010), (0.91, -1, 0.05, 0.008)]  # (t along the blade, edge side, depth as a fraction of half-width, half-length in t)
 
 
-def blade(bm, z0=-8.0, z1=44.0, nz=200):
+def blade(bm, z0=-8.0, z1=44.0, nz=200, edges=None):
     """Lofted blade: lenticular section with a fuller on each face, edges nicked and pitted. Width grows a little toward the guard
-    (the tip is buried). UVs: planar on each face, 7 x 11 studs a tile."""
+    (the tip is buried). UVs: planar on each face, 7 x 11 studs a tile. If `edges` is a list, each ring appends its four glow
+    anchors: left edge, right edge, top fuller, bottom fuller (the same numbers the section uses, so the glow follows the nicks)."""
     uvl = _uvl(bm)
     xs = [-1.0, -0.86, -0.55, -0.24, -0.12, 0.0, 0.12, 0.24, 0.55, 0.86, 1.0]
     rings = []
@@ -76,6 +86,8 @@ def blade(bm, z0=-8.0, z1=44.0, nz=200):
                     wr -= cut
                 else:
                     wl -= cut
+        if edges is not None:
+            edges.append((Vector((-wl, 0.05, z)), Vector((wr, 0.05, z)), Vector((0.0, th - fuller, z)), Vector((0.0, -(th - fuller), z))))
         top = []
         for x in xs:
             hw = wr if x > 0 else wl
@@ -105,6 +117,15 @@ def blade(bm, z0=-8.0, z1=44.0, nz=200):
                 l[uvl].uv = (l.vert.co.x / 4 + 0.5, l.vert.co.y / 4 + 0.5)
 
 
+def edge_glow(bm, edges, z_lo=1.0, z_hi=43.0, step=3):
+    """Sword_EdgeGlow: a bead (radius 0.22) on each cutting edge and a thinner one (radius 0.09) in each fuller, sampled every
+    `step` rings. Steady geometry, no animation. The bead is thick enough to show as more than a sub-pixel line at 300 studs."""
+    keep = [e for e in edges if z_lo <= e[0].z <= z_hi][::step]
+    for ch, (r, sides) in enumerate(((0.22, 5), (0.22, 5), (0.09, 4), (0.09, 4))):
+        pts = [e[ch] for e in keep]
+        tube(bm, pts, [r] * len(pts), sides=sides, uvs=2.0)
+
+
 def boss(bm, x, y, z, r, d, seg=14):
     """Short disc on the Y axis."""
     moved(bm, lambda: cyl(bm, 0, 0, -d / 2, r, r * 0.92, d, seg=seg, uvs=2.0), matrix=Matrix.Rotation(math.radians(90), 3, "X"), offset=(x, y, z))
@@ -122,10 +143,12 @@ def wheel(bm, cx, cy, cz, R, spokes=8):
 
 
 def sword():
-    P = "Salt_Colossal_Sword"
-    bl, hilt, wraps, crust = (bmesh.new() for _ in range(4))
+    P = "Saltreach_Colossal_Sword"
+    bl, hilt, wraps, crust, glow = (bmesh.new() for _ in range(5))
     rr = random.Random(4471)
-    blade(bl)
+    edges = []
+    blade(bl, edges=edges)
+    edge_glow(glow, edges)
     GZ = 44.0
     # guard: a heavy forged bar swelling at the centre, quillons sweeping down toward the blade and ending in curled finials
     bx(hilt, 0, 0, GZ - 0.4, 11.4, 3.6, 3.2, bev=0.45, uvs=4.0)
@@ -157,149 +180,310 @@ def sword():
     strip = [Vector((1.3, -0.5, GZ + 3.4)), Vector((2.6, -1.5, GZ + 1.0)), Vector((3.6, -1.9, GZ - 2.2)), Vector((4.2, -2.6, GZ - 5.6)),
              Vector((4.9, -3.6, GZ - 8.4))]
     tube(wraps, strip, [0.34, 0.3, 0.28, 0.24, 0.14], sides=5, uvs=1.5)
-    # salt: a caked collar where the blade bites the stone, crust along the guard top and in the fuller near the base
+    # salt: a caked collar where the blade leaves the heap (the heap top is about 3.5 studs above the origin), crust along the
+    # guard top and in the fuller near the base
     for k in range(16):
         a = TAU * k / 16 + rr.uniform(-0.15, 0.15)
         r = rr.uniform(3.0, 4.6)
-        blob(crust, (math.cos(a) * r * 0.9, math.sin(a) * r * 0.45, rr.uniform(-0.6, 0.4)), (rr.uniform(1.0, 2.0), rr.uniform(0.9, 1.6), rr.uniform(0.6, 1.2)),
+        blob(crust, (math.cos(a) * r * 0.9, math.sin(a) * r * 0.45, rr.uniform(2.9, 3.5)), (rr.uniform(1.0, 2.0), rr.uniform(0.9, 1.6), rr.uniform(0.6, 1.2)),
              50 + k, sub=2, k=0.35)
     for k in range(7):
         blob(crust, (rr.uniform(-10, 10), rr.uniform(-0.6, 0.6), GZ + 2.4), (rr.uniform(0.7, 1.3), 0.9, rr.uniform(0.25, 0.4)), 80 + k, sub=2, k=0.3)
     for k in range(5):
         blob(crust, (rr.uniform(-0.3, 0.3), math.copysign(0.55, rr.uniform(-1, 1)), rr.uniform(0.5, 7.0)), (0.35, 0.22, rr.uniform(0.6, 1.4)), 90 + k, sub=2, k=0.3)
-    for bm in (bl, hilt, wraps, crust):
+    for bm in (bl, hilt, wraps, crust, glow):
         bmesh.ops.transform(bm, matrix=TILT, verts=bm.verts[:])
     for sub, bm, mat, sm in (("Blade", bl, "Salt_Iron", True), ("Hilt", hilt, "Salt_Iron", True), ("Wraps", wraps, "Salt_Rope", True),
-                             ("Crust", crust, "Salt_Crust", True)):
+                             ("Crust", crust, "Salt_Crust", True), ("Sword_EdgeGlow", glow, "Sword_EdgeGlow", True)):
         obj(P, sub, bm, MATS[mat], smooth=sm)
 
 
-# ------------------------------------------------------------------------------------------ the platform
-def platform():
-    P = "Salt_Sword_Platform"
-    lower, upper, steps, drift = (bmesh.new() for _ in range(4))
-    rr = random.Random(5120)
-    # lower tier (top 2.5): 6 x 6 courses of 10-stud blocks; a few edge blocks lost or slumped
-    for i in range(6):
-        for j in range(6):
-            x, y = -25 + 10 * i, -25 + 10 * j
-            edge = i in (0, 5) or j in (0, 5)
-            if edge and rr.random() < 0.08 and not (abs(x) < 10 or abs(y) < 10):
-                continue  # never under a stair
-            slump = rr.uniform(-0.5, 0.0) if edge and rr.random() < 0.3 else rr.uniform(-0.08, 0.06)
-            blk(lower, x, y, -1.0 + slump, 9.85, 9.85, 3.5, rz=rr.uniform(-0.015, 0.015), bev=0.35, disp=0.18, cuts=1)
-    # upper tier (top 4.5): 4 x 4 slabs; the four round the sword are split into shards that the strike heaved up and tipped outward
-    for i in range(4):
-        for j in range(4):
-            x, y = -15 + 10 * i, -15 + 10 * j
-            if i in (1, 2) and j in (1, 2):
-                for (ox, oy) in ((-2.4, -2.4), (2.4, -2.4), (-2.4, 2.4), (2.4, 2.4)):
-                    cx, cy = x + ox, y + oy
-                    out = Vector((cx, cy, 0)).normalized()
-                    if math.hypot(cx, cy) < 3.0:
-                        continue  # the sword stands here
-                    ang = math.radians(rr.uniform(4, 11))
-                    moved(upper, lambda: blk(upper, cx, cy, 2.5 + rr.uniform(0.1, 0.4), 4.7, 4.7, 2.0, rz=rr.uniform(-0.12, 0.12), bev=0.25, disp=0.15, cuts=1),
-                          matrix=Matrix.Rotation(-ang, 3, Vector((-out.y, out.x, 0))), cent=(cx - out.x * 2.3, cy - out.y * 2.3, 2.5))
-                continue
-            blk(upper, x, y, 2.5 + rr.uniform(-0.06, 0.06), 9.85, 9.85, 2.0, rz=rr.uniform(-0.01, 0.01), bev=0.3, disp=0.14, cuts=1)
-    # steps on all four sides: three risers to the lower tier, two more to the upper tier
-    for side in range(4):
-        def flight():
-            for k, top in enumerate((0.62, 1.25, 1.87)):
-                blk(steps, 0, -30.8 - 1.6 * (2 - k), -1.0, 16.0 - k * 1.5, 1.55, top + 1.0, bev=0.25, disp=0.12, cuts=1)
-            for k, top in enumerate((3.17, 3.83)):
-                blk(steps, 0, -20.6 - 1.2 * (1 - k), 2.3, 10.0 - k, 1.15, top - 2.3, bev=0.2, disp=0.1, cuts=1)
-        moved(steps, flight, matrix=Matrix.Rotation(side * TAU / 4, 3, "Z"))
-    for k in range(9):  # fallen blocks below the slumped edges
+# ------------------------------------------------------------------------------------------ v2: sand-drift skirt (replaces the hard plinth)
+SKIRT_R0 = 20.0  # the apron starts to fall here; it reaches zero at the rim (rim_r)
+SKIRT_FRAC = [0.0, 0.07, 0.15, 0.24, 0.34, 0.45, 0.56, 0.67, 0.78, 0.88, 0.95, 1.0]  # radial rings as fractions of the rim radius
+SKIRT_SEG = 96
+WIND2 = Vector((-0.92, 0.38)).normalized()  # the drift ridges run across this (slice_kit WIND, in the XY plane)
+DRIFTS = []  # (x, y, height, size) of the wind-aligned drift ridges, filled by skirt_setup()
+
+
+def rim_r(a):
+    """Irregular rim radius in studs (42-52) at polar angle a."""
+    return 47.0 + 3.0 * fbm(Vector((math.cos(a) * 0.8 + 3.0, math.sin(a) * 0.8, 1.7)), 3)
+
+
+def skirt_setup():
+    DRIFTS.clear()
+    rr = random.Random(7741)
+    for _ in range(14):
+        a, r = rr.uniform(0, TAU), rr.uniform(16.0, 42.0)
+        DRIFTS.append((r * math.cos(a), r * math.sin(a), rr.uniform(0.6, 1.7), rr.uniform(3.0, 6.0)))
+
+
+def skirt_h(x, y):
+    """Surface height above the rim level. t runs 0 at SKIRT_R0 to 1 at the rim; everything is multiplied by (1 - t)^2, so the height
+    is exactly 0 at the rim with no step (the terrain meets it flat). The heap under the blade is not faded."""
+    r = math.hypot(x, y)
+    R = rim_r(math.atan2(y, x))
+    t = min(1.0, max(0.0, (r - SKIRT_R0) / (R - SKIRT_R0)))
+    fade = (1.0 - t) ** 2
+    h = 0.0
+    for (dx, dy, dh, s) in DRIFTS:
+        q = Vector((x - dx, y - dy))
+        u, v = q.dot(WIND2), q.dot(Vector((-WIND2.y, WIND2.x)))
+        h += dh * math.exp(-(u / (1.9 * s)) ** 2 - (v / (0.8 * s)) ** 2)
+    apron = 2.4 + 0.6 * fbm(Vector((x * 0.05, y * 0.05, 1.3)) + Vector((7.0, 3.0, 0.0)), 2)
+    mound = 1.4 * math.exp(-(r / 8.0) ** 2)  # the heap the blade stands in
+    micro = 0.12 * fbm(Vector((x * 0.22, y * 0.22, 4.0)), 2)
+    return mound + fade * (apron + h + micro)
+
+
+def skirt():
+    P = "Saltreach_Sword_Skirt"
+    apron, stones = bmesh.new(), bmesh.new()
+    uvl = _uvl(apron)
+    skirt_setup()
+    ctr = apron.verts.new(Vector((0.0, 0.0, skirt_h(0.0, 0.0))))
+    rings = []
+    for f in SKIRT_FRAC[1:]:
+        ring = []
+        for k in range(SKIRT_SEG):
+            a = TAU * k / SKIRT_SEG
+            R = rim_r(a) * f
+            x, y = R * math.cos(a), R * math.sin(a)
+            z = 0.0 if f == 1.0 else skirt_h(x, y)
+            ring.append(apron.verts.new(Vector((x, y, z))))
+        rings.append(ring)
+    for k in range(SKIRT_SEG):
+        apron.faces.new((ctr, rings[0][k], rings[0][(k + 1) % SKIRT_SEG]))
+    for i in range(len(rings) - 1):
+        for k in range(SKIRT_SEG):
+            k2 = (k + 1) % SKIRT_SEG
+            apron.faces.new((rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]))
+    for f in apron.faces:
+        for l in f.loops:
+            l[uvl].uv = (l.vert.co.x / 9.0, l.vert.co.y / 9.0)
+    # broken stone, half buried: 55 percent of each block below the sand line, a third of them tipped
+    rr = random.Random(7742)
+    for k in range(16):
         a = rr.uniform(0, TAU)
-        r = rr.uniform(32, 37)
-        blk(steps, math.cos(a) * r, math.sin(a) * r, -0.6, rr.uniform(3, 6), rr.uniform(3, 5), rr.uniform(1.6, 2.8), rz=rr.uniform(0, 3), bev=0.3,
-            disp=0.25, cuts=1)
-    # salt drifts banked against the windward (west and north) faces
-    for k in range(22):
-        if k < 12:
-            x, y = -31.5 + rr.uniform(-1.5, 1.0), rr.uniform(-26, 26)
+        r = rr.uniform(11.0, 38.0)
+        x, y = r * math.cos(a), r * math.sin(a)
+        sx, sy, sz = rr.uniform(2.2, 4.6), rr.uniform(1.8, 3.4), rr.uniform(1.3, 2.4)
+        z0 = skirt_h(x, y) - 0.55 * sz
+        rz = rr.uniform(0, TAU)
+        if k % 3 == 0:
+            tilt = Matrix.Rotation(math.radians(rr.uniform(6, 11)) * rr.choice((-1, 1)), 3, "X")
+            moved(stones, lambda: blk(stones, x, y, z0, sx, sy, sz, rz=rz, bev=0.25, disp=0.16, cuts=1), matrix=tilt, cent=(x, y, z0 + sz / 2))
         else:
-            x, y = rr.uniform(-26, 26), 31.5 + rr.uniform(-1.0, 1.5)
-        if abs(x) < 9 or abs(y) < 9:
-            continue  # keep the stairs clear
-        blob(drift, (x, y, -0.4), (rr.uniform(3.5, 6.0), rr.uniform(3.0, 5.0), rr.uniform(1.0, 2.2)), 200 + k, sub=2, k=0.3)
-    for sub, bm, mat, sm in (("Lower", lower, "Salt_Stone", False), ("Upper", upper, "Salt_Stone", False), ("Steps", steps, "Salt_Stone", False),
-                             ("Drift", drift, "Salt_Crust", True)):
-        obj(P, sub, bm, MATS[mat], smooth=sm)
+            blk(stones, x, y, z0, sx, sy, sz, rz=rz, bev=0.25, disp=0.16, cuts=1)
+    obj(P, "Sand_Apron", apron, MATS["Salt_Sand"], smooth=True)
+    obj(P, "Apron_Stones", stones, MATS["Salt_Stone"], smooth=False)
 
 
-# ------------------------------------------------------------------------------------------ the pillared shrines
-def shrine(broken):
-    P = "Salt_Pillar_Shrine_B" if broken else "Salt_Pillar_Shrine_A"
-    st, crust = bmesh.new(), bmesh.new()
-    rr = random.Random(611 if broken else 610)
-    blk(st, 0, 0, -0.6, 10.6, 10.6, 1.4, bev=0.3, disp=0.12, cuts=1)  # plinth
-    blk(st, 0, 0, 0.8, 9.2, 9.2, 0.6, bev=0.2, disp=0.08, cuts=1)
-    blk(st, 0, -6.0, -0.6, 5.0, 1.6, 0.9, bev=0.2, disp=0.1, cuts=1)  # front step
-    H = 8.6
-    lost = (3.4, 3.4) if broken else None
-    for (x, y) in ((-3.4, -3.4), (3.4, -3.4), (-3.4, 3.4), (3.4, 3.4)):
-        bx(st, x, y, 1.4, 1.9, 1.9, 0.6, bev=0.15)  # column base
-        if (x, y) == lost:
-            cyl(st, x, y, 2.0, 0.72, 0.68, 2.6, seg=12, uvs=4.0)  # stump; its drums lie across the plinth and off its edge
-            for (dx, dy, dz, yaw) in ((0.6, 2.9, 2.1, 0.3), (2.4, 5.6, 0.3, -0.4), (4.2, 7.4, -0.2, 0.9)):
-                moved(st, lambda: cyl(st, 0, 0, -1.2, 0.7, 0.66, 2.4, seg=12, uvs=4.0),
-                      matrix=Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(math.radians(90), 3, "X"), offset=(dx, dy, dz + 0.7))
-            continue
-        cyl(st, x, y, 2.0, 0.74, 0.62, H - 1.0, seg=16, uvs=4.0)  # shaft with a slight taper
-        bx(st, x, y, 1.0 + H, 1.7, 1.7, 0.7, bev=0.15)  # capital
-    Z = 1.7 + H
-    for (x, y, sx, sy) in ((0, -3.4, 9.0, 1.5), (0, 3.4, 9.0, 1.5), (-3.4, 0, 1.5, 9.0), (3.4, 0, 1.5, 9.0)):
-        if broken and (x, y) == (0, 3.4):
-            bx(st, -2.0, y, Z, 5.0, sy, 1.2, rz=0.04, bev=0.15)  # broken short over the lost column
-            continue
-        if broken and (x, y) == (3.4, 0):
-            bx(st, x, -2.0, Z, sx, 5.0, 1.2, rz=-0.04, bev=0.15)
-            continue
-        bx(st, x, y, Z, sx, sy, 1.2, bev=0.15)
-    if broken:
-        bx(st, -1.0, -1.0, Z + 1.2, 7.8, 7.8, 0.8, rz=0.03, bev=0.2)  # roof slab, its far corner gone
-        bx(st, -1.0, -1.0, Z + 2.0, 5.6, 5.6, 0.7, rz=0.05, bev=0.2)
-        moved(st, lambda: bx(st, 0, 0, 0, 4.2, 4.6, 0.8, bev=0.2), matrix=Matrix.Rotation(math.radians(24), 3, "Y"), offset=(4.4, 4.4, 1.6))  # fallen corner slab
+# ------------------------------------------------------------------------------------------ v2: approach stelae
+# Base-centre offsets (local X, Y, Z) of the six markers, from the sword origin. The approach runs along -Y (Roblox +Z).
+# Spacing 44 studs; the first marker is just outside the rim (about 47 studs), the last is 282 studs out.
+APPROACH = [(-9.0, -62.0), (8.0, -106.0), (-8.0, -150.0), (9.0, -194.0), (-9.0, -238.0), (8.0, -282.0)]
+UPRIGHT_PTS = [(-1.15, -2.0), (1.15, -2.0), (1.15, 0.1), (0.62, 0.45), (0.62, 3.0), (0.42, 3.35), (0.2, 3.2), (0.0, 3.95), (-0.25, 3.3),
+               (-0.5, 3.45), (-0.62, 3.0), (-0.62, 0.45), (-1.15, 0.1)]  # sword-shaped outline; the tip is snapped off
+
+
+def stele(bm, pts, t=0.7, s=1.0, seed=0):
+    """Thin slab from a closed outline in the XZ plane (thickness along Y), triangulated, subdivided and weathered."""
+    uvl = _uvl(bm)
+    before = set(bm.faces)
+    n = len(pts)
+    fr = [bm.verts.new(Vector((x * s, -t / 2, z * s))) for x, z in pts]
+    bk = [bm.verts.new(Vector((x * s, t / 2, z * s))) for x, z in pts]
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((fr[i], fr[j], bk[j], bk[i]))
+    bm.faces.new(fr)
+    bm.faces.new(bk[::-1])
+    new = [f for f in bm.faces if f not in before]
+    bmesh.ops.triangulate(bm, faces=new)
+    new = [f for f in bm.faces if f not in before]
+    bmesh.ops.subdivide_edges(bm, edges=list({e for f in new for e in f.edges}), cuts=2, use_grid_fill=True)
+    new = [f for f in bm.faces if f not in before]
+    bm.normal_update()
+    for v in {v for f in new for v in f.verts}:
+        v.co += v.normal * 0.05 * fbm(v.co * 1.4 + Vector((seed, seed * 0.6, 2.0)), 3)
+    for f in new:
+        for l in f.loops:
+            l[uvl].uv = (l.vert.co.x / 2.5 + 0.5, l.vert.co.z / 2.5 + 0.5)
+
+
+def approach():
+    P = "Saltreach_Sword_Approach"
+    st = bmesh.new()
+    rr = random.Random(9023)
+    for k, (x, y) in enumerate(APPROACH):
+        s = rr.uniform(0.9, 1.12)
+        side = 1.0 if x > 0 else -1.0
+        if k % 2 == 0:
+            # broken upright: thickness turned to face the road, leaning a few degrees toward it
+            M = Matrix.Rotation(math.copysign(math.pi / 2, x), 3, "Z") @ Matrix.Rotation(math.radians(9.0) * -side, 3, "Y")
+            moved(st, lambda: stele(st, UPRIGHT_PTS, s=s, seed=k), matrix=M, offset=(x, y, 0.0))
+        else:
+            # fallen: lying along the road, thickness vertical, sunk so only the top third shows
+            M = Matrix.Rotation(math.radians(rr.uniform(-0.2, 0.2)), 3, "Z") @ Matrix.Rotation(math.radians(90.0 + rr.uniform(-6, 6)), 3, "X")
+            moved(st, lambda: stele(st, UPRIGHT_PTS, s=s, seed=k), matrix=M, offset=(x, y, -0.1))
+    obj(P, "Stelae", st, MATS["Salt_Stone"], smooth=False)
+
+
+# ------------------------------------------------------------------------------------------ v2 materials and render
+HI = 2048  # every map in this pass is 2048 px (house rule). The saltreach_lib builders are 512/256 px, so the five materials used here are rebuilt at HI.
+
+
+def m_stone_hi():
+    """Salt_Stone at HI: the lib's course and brick layout, scaled so the block pattern is the same at 2048."""
+    n = HI
+    s = n // 512
+    r = np.random.default_rng(241)
+    yy, xx = np.mgrid[0:n, 0:n]
+    ri, fy = yy // (64 * s), (yy % (64 * s)) / (64 * s)
+    xs = (xx + (ri % 2) * 64 * s) % n
+    bi, fx = xs // (128 * s), (xs % (128 * s)) / (128 * s)
+    tone = r.uniform(0.86, 1.1, (8, 4))[ri, bi][..., None]
+    g1, g2 = field(n, 1.4, 242), field(n, 0.9, 243)
+    col = np.array([0.66, 0.62, 0.54]) * tone * (0.88 + 0.07 * g1[..., None])
+    mort = ((fy < 0.05) | (fx < 0.03))[..., None]
+    col = np.where(mort, np.array([0.42, 0.40, 0.35]), col)
+    bloom = np.clip((field(n, 1.5, 244) - 0.7) * 1.4, 0, 0.55)[..., None]
+    col = col * (1 - bloom) + np.array([0.9, 0.89, 0.84]) * bloom
+    h = 0.5 + 0.08 * g1 + 0.04 * g2 - 0.3 * mort[..., 0]
+    return mk("Salt_Stone", col, h, 0.8 + 0.06 * g2, 4.0)
+
+
+def m_crust_hi():
+    """Salt_Crust at HI: Voronoi salt plates with cracks; the same seeds as the lib builder."""
+    n = HI
+    r = np.random.default_rng(211)
+    pts = r.random((52, 2))
+    yy, xx = (np.mgrid[0:n, 0:n] + 0.5) / n
+    d1, d2, idx = np.full((n, n), 9.0), np.full((n, n), 9.0), np.zeros((n, n), int)
+    for i, (px, py) in enumerate(pts):
+        dx, dy = np.abs(xx - px), np.abs(yy - py)
+        d = np.hypot(np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy))
+        new1 = d < d1
+        d2 = np.where(new1, d1, np.minimum(d2, d))
+        idx = np.where(new1, i, idx)
+        d1 = np.minimum(d1, d)
+    edge = d2 - d1
+    tone = r.uniform(0.9, 1.05, 52)[idx][..., None]
+    g = field(n, 1.1, 212)
+    col = np.array([0.90, 0.89, 0.84]) * tone * (0.94 + 0.04 * g[..., None])
+    crack = np.clip(1 - edge / 0.018, 0, 1)[..., None]
+    col = col * (1 - 0.5 * crack) + np.array([0.52, 0.47, 0.38]) * 0.5 * crack
+    stain = np.clip((field(n, 1.5, 213) - 0.9) * 1.5, 0, 0.5)[..., None]
+    col = col * (1 - stain) + np.array([0.7, 0.6, 0.42]) * stain
+    h = 0.55 + 0.08 * np.clip(edge / 0.05, 0, 1) - 0.3 * crack[..., 0] + 0.03 * g
+    return mk("Salt_Crust", col, h, 0.55 + 0.1 * g, 4.0)
+
+
+def m_iron_hi():
+    n = HI
+    g = field(n, 1.2, 251)
+    rust = np.clip((field(n, 1.0, 252) - 0.2) * 1.2, 0, 1)[..., None]
+    col = np.array([0.18, 0.17, 0.17]) * (1 - rust) + np.array([0.48, 0.24, 0.10]) * rust
+    return mk("Salt_Iron", col * (0.9 + 0.08 * g[..., None]), 0.5 + 0.1 * g, 0.55 + 0.35 * rust[..., 0], 3.0, metal=0.9 - 0.7 * rust[..., 0])
+
+
+def m_rope_hi():
+    n = HI
+    yy, xx = np.mgrid[0:n, 0:n]
+    tw = 0.5 + 0.5 * np.sin((xx + yy * 0.7) * TAU / (16 * (n // 256)))  # 16 strands per tile, as at 256
+    g = field(n, 1.0, 261)
+    col = np.array([0.52, 0.42, 0.26]) * (0.7 + 0.35 * tw[..., None]) * (0.92 + 0.06 * g[..., None])
+    return mk("Salt_Rope", col, 0.4 + 0.4 * tw, np.full((n, n), 0.9), 4.0)
+
+
+def m_sand():
+    """Salt_Sand at HI: warm drift sand with wind ripples on an integer-period tile (9 studs, matching the apron UVs)."""
+    n = HI
+    g1, g2 = field(n, 1.3, 401), field(n, 0.7, 402)
+    yy, xx = np.mgrid[0:n, 0:n] / n
+    rip = 0.5 + 0.5 * np.sin(TAU * (3 * xx + 2 * yy) + 2.0 * g2)
+    col = np.array([0.64, 0.56, 0.42]) * (0.88 + 0.08 * g1[..., None] + 0.05 * rip[..., None])
+    return mk("Salt_Sand", col, 0.5 + 0.04 * g1 + 0.06 * rip, 0.85 + 0.05 * g2, 3.0)
+
+
+def m_edge_glow():
+    """Sword_EdgeGlow: pale cold blue-white, emissive. Set to Neon in Roblox. Steady (no animation, no flicker)."""
+    m = bpy.data.materials.new("Sword_EdgeGlow")
+    m.use_nodes = True
+    p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    p.inputs["Base Color"].default_value = (0.78, 0.88, 1.0, 1)
+    p.inputs["Roughness"].default_value = 0.4
+    p.inputs["Emission Color"].default_value = (0.78, 0.9, 1.0, 1)
+    p.inputs["Emission Strength"].default_value = 2.0
+    MATS["Sword_EdgeGlow"] = m
+
+
+def light(night):
+    sc = bpy.context.scene
+    bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+    sun = bpy.data.objects["sun"]
+    if night:
+        bg.inputs["Color"].default_value = (0.03, 0.05, 0.10, 1)
+        bg.inputs["Strength"].default_value = 0.6
+        sun.data.energy, sun.data.color = 0.25, (0.7, 0.8, 1.0)
     else:
-        for k, (w, h) in enumerate(((10.2, 0.8), (8.0, 0.8), (5.8, 0.8), (3.6, 0.7))):
-            bx(st, 0, 0, Z + 1.2 + k * 0.8, w, w, h, bev=0.18)
-        lathe(st, [(0.01, 0.0), (0.9, 0.1), (1.1, 0.6), (0.6, 1.3), (0.8, 1.9), (0.3, 2.8), (0.01, 3.0), (0.01, 0.0)], z0=Z + 4.3, seg=12, turns=2, uvs=2.0)
-    # offering: a low altar with a small sword-shaped stele, echoing the great blade
-    blk(st, 0, 0.8, 1.4, 2.6, 1.6, 1.4, bev=0.15, disp=0.05, cuts=1)
-    bx(st, 0, 0.8, 2.8, 0.5, 0.25, 2.6, bev=0.05)
-    bx(st, 0, 0.8, 4.4, 1.6, 0.4, 0.3, bev=0.05)
-    for k in range(6):
-        blob(crust, (rr.uniform(-5.2, 5.2), rr.choice((-5.4, 5.4)) if k % 2 == 0 else rr.uniform(-5.2, 5.2), 0.7),
-             (rr.uniform(0.8, 1.6), rr.uniform(0.6, 1.2), rr.uniform(0.3, 0.6)), 300 + k + (20 if broken else 0), sub=2, k=0.35)
-    obj(P, "Stone", st, MATS["Salt_Stone"], smooth=False)
-    obj(P, "Crust", crust, MATS["Salt_Crust"], smooth=True)
+        bg.inputs["Color"].default_value = (0.55, 0.64, 0.72, 1)
+        bg.inputs["Strength"].default_value = 0.9
+        sun.data.energy, sun.data.color = 2.4, (1.0, 1.0, 1.0)
 
 
-_sc, _cam, _ground, _fig = run("sword", [("Salt_Colossal_Sword", sword), ("Salt_Sword_Platform", platform), ("Salt_Pillar_Shrine_A", lambda: shrine(False)),
-                                         ("Salt_Pillar_Shrine_B", lambda: shrine(True))], ["Salt_Stone", "Salt_Iron", "Salt_Rope", "Salt_Crust"])
-if not NORENDER and all(n in PIECES for n in ("Salt_Colossal_Sword", "Salt_Sword_Platform", "Salt_Pillar_Shrine_A", "Salt_Pillar_Shrine_B")):
-    # assembled view: the sword on the platform, a shrine on each upper-tier corner, from the front steps, low, and close on the hilt
-    for o in [o for os_ in PIECES.values() for o in os_]:
-        o.hide_render = True
-    for o in PIECES["Salt_Colossal_Sword"]:
-        o.hide_render, o.location = False, (0, 0, TOP)
-    for o in PIECES["Salt_Sword_Platform"]:
-        o.hide_render = False
-    extra = []
-    for k, (x, y) in enumerate(((-24.5, -24.5), (24.5, -24.5), (-24.5, 24.5), (24.5, 24.5))):
-        for o in PIECES["Salt_Pillar_Shrine_B" if k == 1 else "Salt_Pillar_Shrine_A"]:
-            c = o.copy()
-            c.location, c.rotation_euler = (x, y, 2.5), (0, 0, math.atan2(-y, -x) - math.pi / 2)
-            c.hide_render = False
-            bpy.context.scene.collection.objects.link(c)
-            extra.append(c)
-    _fig.location = (6, -36, 0)
-    _ground.scale, _ground.location = (300, 300, 1), Vector((0, 0, 0))
-    shoot(_sc, _cam, Vector((44, -100, 30)), Vector((0, 0, 20)), 30, CAPD / "assembled_Salt_Colossal_Sword.png")
-    shoot(_sc, _cam, Vector((-12, -40, 5.5)), Vector((0, 0, 30)), 22, CAPD / "low_Salt_Colossal_Sword.png")
-    shoot(_sc, _cam, Vector((12, -32, 54)), Vector((0, -6, TOP + 46)), 40, CAPD / "closeup_Salt_Colossal_Sword_hilt.png")
-    for c in extra:
-        bpy.data.objects.remove(c)
+def export_v2(piece):
+    objs = PIECES[piece]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    path = V2 / f"{piece}.glb"
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=False)
+    subs, lo, hi = inspect_glb(path)
+    for k, v in subs.items():
+        assert v["tris"] < TRI_CAP, (k, v["tris"])
+    return path, subs, lo, hi
+
+
+def main_v2():
+    for d in (V2, V2 / "maps", RENDERS):
+        d.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    m_stone_hi(), m_iron_hi(), m_rope_hi(), m_crust_hi()
+    m_sand()
+    m_edge_glow()
+    sc, cam, ground = setup_render()
+    next(n for n in ground.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.50, 0.44, 0.31, 1)
+    fig = make_figure()
+    sword()
+    skirt()
+    approach()
+    report = {}
+    for piece in ("Saltreach_Colossal_Sword", "Saltreach_Sword_Skirt", "Saltreach_Sword_Approach"):
+        path, subs, lo, hi = export_v2(piece)
+        blo, bhi = bbox(PIECES[piece])
+        report[piece] = {"glb": str(path), "subs": subs, "bbox_blender_min": [round(v, 2) for v in blo], "bbox_blender_max": [round(v, 2) for v in bhi]}
+        print("SWORD_V2_PIECE", piece, json.dumps(subs), "blender bbox", [round(v, 2) for v in blo], [round(v, 2) for v in bhi], flush=True)
+
+    # renders: the figure is a 5.5-stud reference, shown only in the close shots
+    def shoot_v2(eye, target, lens, name, res, night, figure):
+        light(night)
+        fig.hide_render = not figure
+        shoot(sc, cam, Vector(eye), Vector(target), lens, RENDERS / name, res=res)
+        print("SWORD_V2_RENDER", name, flush=True)
+
+    EYE = 1.7 / 1.8 * 5.5  # 1.7 m eye height on a 5.5-stud avatar, scaled: about 5.2 studs
+    fig.location = (-14.0, -22.0, 0.0)
+    shoot_v2((-38.0, -46.0, EYE), (0.0, 0.0, 30.0), 28, "sword_v2_hero.png", (720, 1280), False, True)  # about 60 studs from the blade
+    shoot_v2((-68.0, -94.0, EYE), (0.0, 0.0, 28.0), 35, "sword_v2_night.png", (1280, 720), True, False)  # night, about 116 studs
+    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_distance.png", (1280, 720), False, False)  # 300 studs, day
+    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_night_300.png", (1280, 720), True, False)  # 300 studs, night (extra)
+
+    bpy.ops.wm.save_as_mainfile(filepath=str(V2 / "saltreach_sword_v2.blend"), compress=True)
+    print("SWORD_V2_DONE", json.dumps({"approach_offsets": APPROACH, "pieces": report}), flush=True)
+
+
+main_v2()

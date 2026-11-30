@@ -51,7 +51,7 @@ Profiles.AridBasin = profile(12.6, rgb(84, 88, 98), rgb(128, 134, 148), rgb(255,
 Profiles.AridBasin.Lighting.ShadowSoftness = 0.12
 Profiles.AridBasin.Lighting.EnvironmentDiffuseScale = 0.65
 Profiles.AridBasin.CB_ColorCorrection.Contrast = 0.24
-Profiles.Snowfields = profile(11.8, rgb(86, 98, 118), rgb(150, 164, 186), rgb(226, 238, 255), rgb(214, 226, 244), 0.3, 1.6, 0.05, 0.04, -0.2)
+Profiles.Snowfields = profile(11.8, rgb(86, 98, 118), rgb(150, 164, 186), rgb(235, 239, 246), rgb(220, 227, 237), 0.3, 1.6, 0.05, 0.04, -0.2)
 Profiles.MountainAscent = profile(13.4, rgb(76, 80, 88), rgb(124, 130, 142), rgb(226, 230, 238), rgb(172, 178, 188), 0.34, 1.9, -0.02, 0.03, -0.3)
 -- C3 fault F: the biome mist above swallowed everything past ~600 studs in a teal wash. Clear overworld air is now thin
 -- (Density <= 0.06), neutral blue-grey (Color / Decay per biome, no green or teal cast) with a raised Offset so far ridges and the
@@ -62,7 +62,7 @@ local air: { [string]: { number } } = {
 	Forest = { 0.05, 0.4, 0xB0BECC, 0x5C6A7A },
 	GoldenRavine = { 0.05, 0.5, 0xC0C0C6, 0x6E6E76 },
 	AridBasin = { 0.055, 0.5, 0xC8CCD0, 0x76787C }, -- a little more aerial perspective hides ground tiling past ~400 studs
-	Snowfields = { 0.05, 0.4, 0xCEDAEA, 0x78869E },
+	Snowfields = { 0.05, 0.4, 0xD5DBE5, 0x838892 },
 	MountainAscent = { 0.04, 0.4, 0xB0B8C6, 0x626A7A },
 }
 for region, v in air do
@@ -105,7 +105,7 @@ local combat: { [string]: any } = {
 	Forest = profile(14.4, rgb(86, 100, 78), rgb(130, 146, 118), rgb(250, 240, 214), rgb(186, 198, 162), 0.28, 1.6, 0, 0.06, -0.05),
 	GoldenRavine = profile(16, rgb(104, 88, 70), rgb(154, 132, 104), rgb(252, 230, 196), rgb(220, 188, 142), 0.26, 1.7, 0.02, 0.08, 0),
 	AridBasin = profile(12.8, rgb(108, 102, 92), rgb(170, 160, 142), rgb(252, 246, 232), rgb(230, 220, 200), 0.2, 1.2, 0.06, 0.04, -0.08),
-	Snowfields = profile(12, rgb(90, 102, 122), rgb(152, 166, 188), rgb(220, 232, 250), rgb(212, 224, 242), 0.26, 1.5, 0.04, 0.04, -0.15),
+	Snowfields = profile(12, rgb(90, 102, 122), rgb(152, 166, 188), rgb(228, 233, 242), rgb(220, 225, 234), 0.26, 1.5, 0.04, 0.04, -0.15),
 	MountainAscent = profile(13.6, rgb(80, 84, 92), rgb(128, 134, 146), rgb(224, 228, 238), rgb(172, 178, 188), 0.28, 1.6, 0, 0.03, -0.2),
 }
 combat.Sanctuary.CB_Atmosphere.Decay = rgb(120, 130, 165)
@@ -542,7 +542,7 @@ function Profiles.ambience(input: any): { [string]: number }?
 		if kind == "Motes" then v *= day * (clear + 0.4 * (mix.Overcast or 0) + 0.6 * (mix.Dust or 0))
 		elseif kind == "Leaves" then v *= 1 - 0.3 * wet
 		elseif kind == "Fireflies" then v *= dark * (1 - wet) * (1 - (mix.Dust or 0))
-		elseif kind == "Glitter" then v *= day * (clear + 0.5 * (mix.Snow or 0))
+		elseif kind == "Glitter" then v *= day * clear * (1 - (mix.Snow or 0)) -- diamond dust needs clear cold sun; in snowfall it read as big star flakes
 		elseif kind == "Wisps" then v *= dark * (1 - 0.5 * (mix.Rain or 0)) -- spirits keep to the snow and the salt pan
 		elseif kind == "Spores" then v *= dark * (1 - 0.8 * wet) end
 		if input.Sheltered and (kind == "Leaves" or kind == "Glitter") then v = 0 end

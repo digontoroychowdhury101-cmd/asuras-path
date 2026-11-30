@@ -22,15 +22,17 @@ local FX_TAG, SHELTER_TAG = "AsuraWeatherFx", "AsuraShelter"
 -- Rain is a velocity-aligned streak: Size is its length in studs (Fall * 0.02 s of motion blur, 1.4 studs), stretched by
 -- Squash. VelocityParallel lays the particle along its velocity, and a POSITIVE squash widened it across that axis (the
 -- horizontal dashes of 12e), so the sign is negative: tall along the fall line. Alpha is transparency. Live particles = Rate * Life * intensity, and the
--- sum over kinds is capped at BUDGET (rain 594, snow 550, dust 400 at full; comfort multiplies intensity by 0.35).
+-- sum over kinds is capped at Budget (comfort multiplies intensity by 0.35).
 -- Rain Glow/Influence: bright, pale streaks that stay visible against sky and dark terrain (Influence = LightInfluence).
 local KINDS: { [string]: any } = {
 	Rain = { Rate = 540, Fall = 70, Share = 0.6, Life = 1.1, Size = 1.4, Squash = -2, Alpha = 0.3, Glow = 0.4, Influence = 0.5, Color = { 200, 215, 235 } },
-	Snow = { Rate = 110, Fall = 10, Share = 0.8, Life = 5, Size = 0.45, Alpha = 0.15, Glow = 0.2, Color = { 245, 248, 255 }, Texture = "rbxasset://textures/particles/smoke_main.dds" },
+	Snow = { Rate = 132, Fall = 2, Share = 1.15, Life = 2.2, Size = 0.24, Alpha = 0.34, Glow = 0.12, Color = { 245, 248, 255 }, Texture = "rbxasset://textures/particles/smoke_main.dds" },
 	Dust = { Rate = 100, Fall = 1, Share = 1.5, Life = 4, Size = 2.8, Alpha = 0.55, Glow = 0, Color = { 222, 190, 140 }, Texture = "rbxasset://textures/particles/smoke_main.dds" },
 }
 -- The emitter box is a tall volume around the player (drops spawn anywhere in it, so rain fills head height).
 local FX_SIZE, FX_LIFT = Vector3.new(40, 44, 40), 22
+local SNOW_SIZE, SNOW_LIFT = Vector3.new(40, 12, 40), 4
+local SNOW_EASE_SECONDS = 1
 local Controller = {}
 Controller.__index = Controller
 Controller.Kinds, Controller.Budget = KINDS, 600
@@ -63,6 +65,10 @@ local function drop(self: any, kind: string)
 	local emitter = self.Emitters[kind]
 	if emitter then emitter:Destroy() end
 	self.Emitters[kind] = nil
+	if kind == "Snow" and self.SnowFx then
+		self.SnowFx:Destroy()
+		self.SnowFx, self.SnowIdle = nil, 0
+	end
 end
 
 -- Idle state: no FX, no profile, no wind, no attributes. Lobby, respawn, shelter-less domain and Destroy all land here.
@@ -79,38 +85,46 @@ function Controller.Reset(self: any)
 	player:SetAttribute("AsuraSheltered", nil)
 end
 
-local function precipitation(self: any, position: Vector3, rates: { [string]: number }, ridge: number)
-	local wanted = false
-	for kind, rate in rates do
-		if KINDS[kind] and rate > 0.02 then wanted = true end
-	end
-	if not wanted then
-		for kind in table.clone(self.Emitters) do drop(self, kind) end
-		if self.Fx then self.Fx:Destroy(); self.Fx = nil end
-		return
-	end
-	if not self.Fx then
-		local part = Instance.new("Part")
-		part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = "AsuraWeatherFx", true, false, false, false
-		part.CastShadow, part.Transparency, part.Size = false, 1, FX_SIZE
-		part.Parent = workspace
-		CollectionService:AddTag(part, FX_TAG)
-		self.Fx = part
-	end
-	self.Fx.CFrame = CFrame.new(position + Vector3.new(0, FX_LIFT, 0))
-	local live = 0
+local function makeAnchor(name: string, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = name, true, false, false, false
+	part.CastShadow, part.Transparency, part.Size = false, 1, size
+	part.Parent = workspace
+	CollectionService:AddTag(part, FX_TAG)
+	return part
+end
+
+local function moveAnchors(self: any, position: Vector3)
+	if self.Fx then self.Fx.CFrame = CFrame.new(position + Vector3.new(0, FX_LIFT, 0)) end
+	if self.SnowFx then self.SnowFx.CFrame = CFrame.new(position + Vector3.new(0, SNOW_LIFT, 0)) end
+end
+
+local function precipitation(self: any, position: Vector3, rates: { [string]: number }, suppressed: boolean)
+	if suppressed then drop(self, "Snow") end
+	local otherLive = 0
 	for kind, spec in KINDS do
 		local r = rates[kind] or 0
-		if r > 0.02 then live += spec.Rate * spec.Life * math.min(r, 1) end
+		if kind ~= "Snow" and r > 0.02 then otherLive += spec.Rate * spec.Life * math.min(r, 1) end
 	end
+	local snow = KINDS.Snow
+	local snowRate = rates.Snow or 0
+	local snowDemand = if snowRate > 0.02 then snow.Rate * math.min(snowRate, 1) else 0
+	local live = otherLive + snowDemand * snow.Life
 	local fit = if live > Controller.Budget then Controller.Budget / live else 1
+	self.SnowRateTarget = snowDemand * fit
+	local snowEmitter = self.Emitters.Snow
+	if snowEmitter and otherLive > 0 then
+		-- Reserve budget for snow still easing down during a weather change.
+		fit = math.min(fit, (Controller.Budget - snowEmitter.Rate * snow.Life) / otherLive)
+	end
 	for kind, spec in KINDS do
+		local isSnow = kind == "Snow"
 		local rate = rates[kind] or 0
-		if rate <= 0.02 then
-			drop(self, kind)
+		local emitter = self.Emitters[kind]
+		if rate <= 0.02 and not (isSnow and emitter) then
+			if emitter then drop(self, kind) end
 			continue
 		end
-		local emitter = self.Emitters[kind]
 		if not emitter then
 			emitter = Instance.new("ParticleEmitter")
 			emitter.Name, emitter.EmissionDirection, emitter.LockedToPart = kind, Enum.NormalId.Bottom, false
@@ -124,18 +138,49 @@ local function precipitation(self: any, position: Vector3, rates: { [string]: nu
 			if spec.Squash then
 				emitter.Orientation, emitter.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(spec.Squash)
 			end
-			emitter.Parent = self.Fx
+			if isSnow then
+				self.SnowSize, self.SnowIdle = spec.Size * (1 - 0.62 * self.Ridge), 0
+				emitter.Rate, emitter.Drag = 0, 0.35
+				emitter.Shape, emitter.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+				emitter.Speed = NumberRange.new(0.5, 1.8)
+				emitter.Size = NumberSequence.new(self.SnowSize, self.SnowSize * 0.4)
+				emitter.Transparency = NumberSequence.new(spec.Alpha, 1)
+				self.SnowFx = makeAnchor("AsuraSnowFx", SNOW_SIZE)
+				emitter.Parent = self.SnowFx
+			else
+				if not self.Fx then self.Fx = makeAnchor("AsuraWeatherFx", FX_SIZE) end
+				emitter.Parent = self.Fx
+			end
 			self.Emitters[kind] = emitter
 		end
-		emitter.Rate = spec.Rate * math.min(rate, 1) * fit
-		if kind == "Snow" then
-			-- Fine windblown snow keeps the gate and its defenders readable at eye level.
-			-- Small flakes on the ridge: at 0.17 stud they stay specks even a stud from the camera (the old 0.6 sprites read as huge blobs).
-			emitter.Size = NumberSequence.new(spec.Size * (1 - 0.62 * ridge))
-		end
+		if not isSnow then emitter.Rate = spec.Rate * math.min(rate, 1) * fit end
 		-- Sideways drift is the one wind sample, so rain slants the way the grass bends.
 		local x, y, z = Wind.drift(self.Wind, spec.Fall * 0.2, spec.Share)
 		emitter.Acceleration = Vector3.new(x, y, z)
+	end
+	if otherLive == 0 and self.Fx then self.Fx:Destroy(); self.Fx = nil end
+	moveAnchors(self, position)
+end
+
+local function updateSnow(self: any, dt: number)
+	local emitter = self.Emitters.Snow
+	if not emitter then return end
+	local spec = KINDS.Snow
+	local ease = 1 - math.exp(-dt / SNOW_EASE_SECONDS)
+	local rate = emitter.Rate + (self.SnowRateTarget - emitter.Rate) * ease
+	if self.SnowRateTarget == 0 and rate < 0.25 then
+		if emitter.Rate == 0 then self.SnowIdle += dt end
+		emitter.Rate = 0
+		if self.SnowIdle >= spec.Life then drop(self, "Snow") end
+		return
+	end
+	emitter.Rate, self.SnowIdle = rate, 0
+	local targetSize = spec.Size * (1 - 0.62 * self.Ridge)
+	local size = self.SnowSize + (targetSize - self.SnowSize) * ease
+	if math.abs(size - targetSize) < 0.0001 then size = targetSize end
+	if size ~= self.SnowSize then
+		self.SnowSize = size
+		emitter.Size = NumberSequence.new(size, size * 0.4)
 	end
 end
 
@@ -181,7 +226,8 @@ function Controller.Sample(self: any)
 	self.Active, self.Composed, self.Info = true, profile, info
 	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
 	-- Weather stays out of a fight: the arena look and readability floor belong to the encounter.
-	precipitation(self, position, if type(encounter) == "string" and encounter ~= "" then {} else info.Precip, ridge)
+	local fighting = type(encounter) == "string" and encounter ~= ""
+	precipitation(self, position, if fighting then {} else info.Precip, fighting or covered)
 	local best, share = "Clear", 0
 	for state, w in mix do
 		if w > share then best, share = state, w end
@@ -195,9 +241,12 @@ function Controller.Profile(self: any, boss: any?): any?
 end
 
 function Controller.Update(self: any, dt: number)
-	if self.Fx then
+	if self.Fx or self.SnowFx then
 		local own = self.State:Own()
-		if own and own.Root then self.Fx.CFrame = CFrame.new(own.Root.Position + Vector3.new(0, FX_LIFT, 0)) end
+		if own and own.Root then
+			moveAnchors(self, own.Root.Position)
+			updateSnow(self, dt)
+		end
 	end
 	if self.Atmos then
 		local camera = workspace.CurrentCamera

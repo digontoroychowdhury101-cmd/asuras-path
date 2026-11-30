@@ -119,6 +119,33 @@ check("compose priority: time sets the sun and dims a cool night", near(night.Li
 	and L(night.Lighting.OutdoorAmbient) < L(clear.Lighting.OutdoorAmbient) and night.Lighting.Brightness < clear.Lighting.Brightness)
 local snow = Profiles.compose({ Weights = { Snowfields = 1 }, Time = noon, Mix = { Clear = 1 } })
 check("compose priority: biome gives its own palette", snow.CB_Atmosphere.Color ~= clear.CB_Atmosphere.Color and snow.CB_ColorCorrection.TintColor ~= clear.CB_ColorCorrection.TintColor)
+do
+	local rgb = roblox.Color3.fromRGB
+	local snowing = Profiles.compose({ Weights = { Snowfields = 1 }, Time = noon, Mix = { Snow = 1 } })
+	local function compareColor(label, color, previous)
+		local _, saturation = color:ToHSV()
+		local _, oldSaturation = previous:ToHSV()
+		check(label .. " is a paler grey-blue", saturation < 0.11 and saturation < oldSaturation and color.B > color.R)
+		check(label .. " stays within 10% of its previous luminance", math.abs(L(color) - L(previous)) <= 0.1 * L(previous))
+	end
+	local oldMist, oldTint = rgb(206, 218, 234), rgb(226, 238, 255)
+	local snowTint = rgb(226, 234, 248)
+	compareColor("Snowfields clear atmosphere", snow.CB_Atmosphere.Color, oldMist)
+	compareColor("Snowfields atmosphere in snow", snowing.CB_Atmosphere.Color, oldMist:Lerp(snowTint, 0.4))
+	compareColor("Snowfields atmosphere decay", snow.CB_Atmosphere.Decay, rgb(120, 134, 158))
+	compareColor("Snowfields top light", snow.Lighting.ColorShift_Top, oldTint)
+	compareColor("Snowfields color correction tint", snow.CB_ColorCorrection.TintColor, oldTint)
+	local combat = Profiles.get("Combat:Snowfields")
+	compareColor("Snowfields combat atmosphere", combat.CB_Atmosphere.Color, rgb(212, 224, 242))
+	compareColor("Snowfields combat top light", combat.Lighting.ColorShift_Top, rgb(220, 232, 250))
+	check("Forest noon Clear palette matches its previous colors", clear.CB_Atmosphere.Color == rgb(176, 190, 204)
+		and clear.CB_Atmosphere.Decay == rgb(92, 106, 122) and clear.Lighting.ColorShift_Top == rgb(255, 244, 214)
+		and clear.CB_ColorCorrection.TintColor == rgb(255, 244, 214))
+	local citadel = Profiles.compose({ Weights = { SkyCitadel = 1 }, Time = noon, Mix = { Clear = 1 } })
+	check("SkyCitadel noon Clear palette matches its previous colors", citadel.CB_Atmosphere.Color == rgb(123, 139, 182)
+		and citadel.CB_Atmosphere.Decay == rgb(31, 38, 57) and citadel.Lighting.ColorShift_Top == rgb(211, 219, 250)
+		and citadel.CB_ColorCorrection.TintColor == rgb(211, 219, 250))
+end
 local fight, fightInfo = compose({ Boss = { Phase = 1, Arena = "Forest" }, Mix = { Rain = 1 }, Sheltered = true, Time = midnight })
 check("compose priority: boss beats weather, shelter and time with the arena's own combat look", rawequal(fight, Profiles.get("Combat:Forest")) and next(fightInfo.Precip) == nil)
 check("boss phase two takes the unbound treatment", rawequal(compose({ Boss = { Phase = 2, Arena = "Forest" } }), Profiles.get("Unbound:Forest")))
@@ -508,9 +535,9 @@ local Kinds, Budget = Weather.Kinds, Weather.Budget
 check("rain is a streak at player height: >= 1 stud long, scaled with fall speed, light blue-grey, see-through",
 	Kinds.Rain.Size >= 1 and near(Kinds.Rain.Size, Kinds.Rain.Fall * 0.02, 1e-6) and Kinds.Rain.Squash < 0 and Kinds.Rain.Alpha >= 0.2 and Kinds.Rain.Alpha <= 0.6
 	and Kinds.Rain.Color[3] > Kinds.Rain.Color[1] and Kinds.Rain.Color[1] >= 150)
-check("snow flakes >= 0.4 stud and dust puffs stay translucent", Kinds.Snow.Size >= 0.4 and Kinds.Snow.Alpha <= 0.3 and Kinds.Dust.Alpha <= 0.8 and Kinds.Dust.Size >= 1.5)
-check("snow uses the soft round sprite, not the default star, and dust reads (Alpha is transparency: <= 0.6, Size >= 2.6)", Kinds.Snow.Texture == "rbxasset://textures/particles/smoke_main.dds"
-	and Kinds.Snow.Alpha <= 0.2 and Kinds.Dust.Alpha <= 0.6 and Kinds.Dust.Size >= 2.6)
+check("snow uses a soft sprite at low brightness", Kinds.Snow.Size >= 0.08 and Kinds.Snow.Size <= 0.3
+	and Kinds.Snow.Texture == "rbxasset://textures/particles/smoke_main.dds" and Kinds.Snow.Alpha >= 0.3 and Kinds.Snow.Glow <= 0.2)
+check("dust puffs stay broad and translucent", Kinds.Dust.Alpha <= 0.6 and Kinds.Dust.Size >= 2.6)
 check("dust uses a soft smoke sprite, not the default star (Studio: glitter)", Kinds.Dust.Texture == "rbxasset://textures/particles/smoke_main.dds"
 	and string.find(weatherSource, "emitter.Texture = spec.Texture", 1, true) ~= nil)
 for kind, spec in Kinds do
@@ -670,8 +697,84 @@ own = nil
 lobbyWeather:Sample()
 lobbyWeather:Update(0.016)
 check("lobby (no own root / no region): the atmosphere is never created", #atmosCalls == calls and lobbyWeather.Atmos == nil)
-check("snow flakes are small on the ridge (no huge blobs)", Weather.Kinds.Snow.Size * (1 - 0.62) < 0.2)
 ridgeWeather:Destroy()
+do
+	local mix = { Snow = 1 }
+	local snowProfiles = table.clone(Profiles)
+	snowProfiles.weatherBlend = function() return mix end
+	modules.EnvironmentProfiles = snowProfiles
+	local controlledWeather = load("src/client/Controllers/WeatherController.luau", controllerEnv)
+	modules.EnvironmentProfiles = Profiles
+	local drift = controlledWeather.new(state)
+	local flat = Overworld.Regions.Snowfields.Bounds.Center
+	place(flat.X, flat.Y, flat.Z)
+	drift:Sample()
+	local emitter = drift.Emitters.Snow
+	local anchor = emitter.Parent
+	local height = anchor.CFrame.Position.Y - own.Root.Position.Y
+	local halfHeight = anchor.Size.Y / 2
+	local parts, emitters = counts(drift)
+	check("snow fills one low box around the player", parts == 1 and emitters == 1 and height >= 0 and height <= 14
+		and height + halfHeight <= 12 and height - halfHeight >= -3
+		and emitter.Shape.Name == "Box" and emitter.ShapeStyle.Name == "Volume")
+	local size = emitter.Size.Keypoints
+	check("snow tapers from fine specks with a 0.3 stud cap", size[1] >= 0.08 and size[1] <= 0.3 and size[2] > 0 and size[2] < size[1])
+	local transparency = emitter.Transparency
+	check("snow fades over its lifetime with low emission", emitter.Texture == Kinds.Snow.Texture and emitter.LightEmission <= 0.2
+		and transparency.Keypoints[1] >= 0.3 and transparency.Keypoints[2] == 1 and emitter.Lifetime.Min >= 2)
+	local sx, sy, sz = Wind.drift(drift.Wind, Kinds.Snow.Fall * 0.2, Kinds.Snow.Share)
+	local acceleration = emitter.Acceleration
+	check("snow drifts sideways with the shared wind and varies its launch speed", near(acceleration.X, sx) and near(acceleration.Y, sy)
+		and near(acceleration.Z, sz) and math.sqrt(sx ^ 2 + sz ^ 2) > math.abs(sy) and emitter.Drag > 0
+		and emitter.Speed.Max > emitter.Speed.Min)
+	local frame = 1 / 60
+	local function step(count) for _ = 1, count do drift:Update(frame) end end
+	check("snow starts at zero rate", emitter.Rate == 0)
+	step(1)
+	check("snow rate moves a small step in the first frame", emitter.Rate > 0 and emitter.Rate < Kinds.Snow.Rate * 0.03)
+	step(119)
+	check("snow rate is still easing at two seconds", emitter.Rate > Kinds.Snow.Rate * 0.65 and emitter.Rate < Kinds.Snow.Rate * 0.93)
+	place(gate.X - 100, Overworld.heightAt(gate.X - 100, gate.Z) + 6, gate.Z)
+	drift:Sample()
+	check("ridge sampling keeps the current snow size", drift.Ridge == 1 and emitter.Size.Keypoints[1] == size[1])
+	step(1)
+	check("ridge size moves a small step in the first frame", emitter.Size.Keypoints[1] < size[1] and emitter.Size.Keypoints[1] > size[1] - 0.004)
+	step(119)
+	local ridgeSize = size[1] * (1 - 0.62)
+	check("ridge snow size is still easing at two seconds", emitter.Size.Keypoints[1] > ridgeSize + 0.005
+		and emitter.Size.Keypoints[1] < ridgeSize + 0.06 and emitter.Transparency == transparency)
+	step(220)
+	check("ridge snow reaches the smaller taper", near(emitter.Size.Keypoints[1], ridgeSize, 0.001)
+		and near(emitter.Size.Keypoints[2], ridgeSize * 0.4, 0.001))
+	own.Root.Position += roblox.Vector3.new(0, 3, 0)
+	step(1)
+	check("the low volume follows the root between weather samples", near(anchor.CFrame.Position.Y - own.Root.Position.Y, height))
+	mix = { Rain = 1 }
+	local snowRate = emitter.Rate
+	drift:Sample()
+	local rainEmitter = drift.Emitters.Rain
+	check("the tall rain box coexists with easing snow within the shared budget", rainEmitter.Parent ~= anchor
+		and rainEmitter.Parent.Size.Y >= 30 and emitter.Rate == snowRate
+		and snowRate * Kinds.Snow.Life + rainEmitter.Rate * Kinds.Rain.Life <= Budget + 1e-6)
+	step(120)
+	check("snow rate eases down when snow stops", not anchor.Dead and emitter.Rate > 0 and emitter.Rate < snowRate * 0.4)
+	step(420)
+	check("finished snow destroys its box and rain keeps emitting", anchor.Dead and emitter.Dead and drift.SnowFx == nil
+		and not rainEmitter.Dead and near(rainEmitter.Rate, Kinds.Rain.Rate))
+	mix = { Snow = 1 }
+	drift:Sample()
+	local fightAnchor = drift.SnowFx
+	player:SetAttribute("AsuraEncounter", "Boss")
+	drift:Sample()
+	check("a fight immediately clears the snow box", fightAnchor.Dead and select(1, counts(drift)) == 0)
+	player:SetAttribute("AsuraEncounter", "")
+	drift:Sample()
+	local respawnAnchor = drift.SnowFx
+	own = nil
+	drift:Sample()
+	check("losing the root resets the snow box and its emitter", respawnAnchor.Dead and next(drift.Emitters) == nil and select(1, counts(drift)) == 0)
+	drift:Destroy()
+end
 
 -- 12. Living sky and ambient life: one volumetric cloud deck over the overworld, regional ambience (win-80) ---------------------
 check("no cloud deck or ambience outside the overworld", Profiles.clouds({ Time = noon }) == nil and Profiles.ambience({ Time = noon }) == nil)
@@ -706,6 +809,7 @@ check("Amberfall sheds the most leaves", life("GoldenRavine").Leaves >= day.Leav
 check("rain grounds the motes and fireflies", life("Forest", { Rain = 1 }).Motes == 0 and life("Forest", { Rain = 1 }, midnight).Fireflies == 0)
 local frost = life("Snowfields")
 check("Frostmere clear day: diamond-dust glitter, no leaves or fireflies", frost.Glitter > 0.6 and frost.Leaves == 0 and frost.Fireflies == 0)
+check("Frostmere snowfall: no glitter sparks over the fine snow", life("Snowfields", { Snow = 1 }).Glitter == 0)
 check("Saltreach: no leaves, no fireflies", life("AridBasin").Leaves == 0 and life("AridBasin", nil, midnight).Fireflies == 0)
 -- win-90: every overworld region has night glow life; Saltreach had motes only, so its nights went dark.
 for _, region in { "Forest", "GoldenRavine", "AridBasin", "Snowfields", "MountainAscent" } do

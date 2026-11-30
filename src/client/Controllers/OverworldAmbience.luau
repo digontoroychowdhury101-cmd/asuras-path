@@ -36,8 +36,9 @@ Ambience.Kinds = {
 		Color = CS(rgb(122, 150, 62)), Glow = 0, Influence = 1, Speed = { 1, 2.5 }, Spread = 40, Drift = 0.45, Fall = 2.2, Tumble = true },
 	Fireflies = { Rate = 9, Life = 7, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.15, 0.5), NK(0.3, 0.12), NK(0.5, 0.55), NK(0.7, 0.1), NK(0.85, 0.5), NK(1, 0) }),
 		Alpha = NS(0), Color = CS(rgb(214, 255, 120)), Glow = 1, Influence = 0, Speed = { 0.5, 1.4 }, Spread = 180, Drift = 0.05, Fall = -0.1, Brightness = 3 },
-	Glitter = { Rate = 45, Life = 3, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.4, 0.09), NK(0.5, 0.18), NK(0.6, 0.09), NK(1, 0) }),
-		Alpha = NS(0), Color = CS(rgb(235, 245, 255)), Glow = 1, Influence = 0.2, Speed = { 0.1, 0.4 }, Spread = 180, Drift = 0.3, Fall = 0.4, Brightness = 2 },
+	-- Glitter peaks at 0.08 with a slow 3 s swell, so close sparks stay pinpoints and nothing strobes.
+	Glitter = { Rate = 45, Life = 3, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.4, 0.04), NK(0.5, 0.08), NK(0.6, 0.04), NK(1, 0) }),
+		Alpha = NS(0), Color = CS(rgb(235, 245, 255)), Glow = 0.6, Influence = 0.2, Speed = { 0.1, 0.4 }, Spread = 180, Drift = 0.3, Fall = 0.4, Brightness = 1.2 },
 	-- win-86 night glow. Wisps: slow cold-blue spirit-lights that swell and dim. Spores: teal bioluminescent specks rising off the floor.
 	Wisps = { Rate = 4, Life = 10, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.2, 0.9), NK(0.5, 0.55), NK(0.8, 0.9), NK(1, 0) }),
 		Alpha = NS({ NK(0, 1), NK(0.2, 0.1), NK(0.8, 0.1), NK(1, 1) }), Color = CS(rgb(140, 225, 255)), Glow = 1, Influence = 0,
