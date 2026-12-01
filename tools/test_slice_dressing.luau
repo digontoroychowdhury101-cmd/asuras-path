@@ -1247,7 +1247,7 @@ else
 		Canopy_Tree_B = { Canopy_Tree_B__Bark = sub(9040, { 0, 14, 0 }, 5003) }, -- partial: must fall back whole
 		Fern_Clump = { Fern_Clump__Fronds = { MeshId = "" } }, -- malformed
 	}
-	local Service3, map3 = load(nil, true)
+	local Service3, map3, warnings3 = load(nil, true)
 	local loads = {}
 	Service3.Registry = fake
 	-- Fake InsertService:LoadAsset result: a Model whose MeshParts carry the sub-mesh MeshIds (as the uploaded models do). Asset 5003 fails to load.
@@ -1323,6 +1323,67 @@ else
 	local spores = caps and caps:FindFirstChildOfClass("ParticleEmitter")
 	check("mushroom caps carry one tagged glow-spore emitter, off by default, and no light", spores ~= nil and spores.Enabled == false
 		and spores.LightEmission == 1 and spores:HasTag("AsuraGlowCap") and caps:FindFirstChildOfClass("PointLight") == nil and caps.Parent == nil)
+	-- win-132 Play check: the Qasr Melh cistern court cooks its collision to PreciseConvexDecomposition (the upload's Default collision put a lid over the pool).
+	-- Data: the set is a table of registry keys that all resolve to a registry entry with a MeshId and an Asset.
+	local SaltreachKit = require("../src/shared/SaltreachKitRegistry")
+	local preciseMods = { SaltreachKit, require("../src/shared/SliceKitRegistry"), require("../src/shared/BellwoodKitRegistry"),
+		require("../src/shared/BellwoodFarKitRegistry"), require("../src/shared/HeroKitRegistry"), require("../src/shared/RoutesKitRegistry"), require("../src/shared/BellwoodExtKitRegistry") }
+	local function findEntry(key)
+		local piece = string.match(key, "^(.-)__([%w_]+)$")
+		if piece == nil then return nil end
+		for _, mod in preciseMods do
+			if mod[piece] and mod[piece][key] then return mod[piece][key] end
+		end
+		return nil
+	end
+	check("PreciseCollision is a table", type(S.PreciseCollision) == "table")
+	check("the Qasr cistern court is in PreciseCollision", S.PreciseCollision.Qasr_Cistern_Court__Body == true)
+	local keysOk, keysResolve = true, true
+	for key in S.PreciseCollision do
+		if string.find(key, "^[%w_]+__[%w_]+$") == nil then keysOk = false end
+		local entry = findEntry(key)
+		if entry == nil or type(entry.MeshId) ~= "string" or entry.MeshId == "" or type(entry.Asset) ~= "string" or entry.Asset == "" then keysResolve = false end
+	end
+	check("every PreciseCollision key is Piece__Sub", keysOk)
+	check("every PreciseCollision key resolves to a registry entry with a MeshId and an Asset", keysResolve)
+
+	-- Cook success: the hook runs once, on a detached clone, and the clone becomes the cached template.
+	local cooks = {}
+	Service3.CookCollision = function(part, fidelity) table.insert(cooks, { part = part, fidelity = fidelity }) end
+	models["rbxassetid://5006"] = { 9060 }
+	local cookedTpl = Service3.Template("Qasr_Cistern_Court__Body", { MeshId = "rbxassetid://9060", Asset = "rbxassetid://5006" })
+	check("the precise cook runs exactly once for the cistern key", #cooks == 1)
+	check("the cook asks for PreciseConvexDecomposition", #cooks == 1 and cooks[1].fidelity == roblox.Enum.CollisionFidelity.PreciseConvexDecomposition)
+	check("the cook works on a detached clone, not the loaded model's own part", #cooks == 1 and cooks[1].part.Parent == nil)
+	check("the cooked clone is the returned template", cookedTpl ~= nil and cookedTpl.ClassName == "MeshPart" and #cooks == 1 and cookedTpl == cooks[1].part)
+	check("a second Template call returns the cached cooked template without a second cook", Service3.Template("Qasr_Cistern_Court__Body", {}) == cookedTpl and #cooks == 1)
+
+	-- No cook for a key outside the set.
+	models["rbxassetid://5007"] = { 9061 }
+	local plainTpl = Service3.Template("Plain_Piece__Stone", { MeshId = "rbxassetid://9061", Asset = "rbxassetid://5007" })
+	check("a key outside PreciseCollision never calls the cook", plainTpl ~= nil and #cooks == 1)
+
+	-- Cook failure: a temporary key whose cook errors keeps the uncooked template, warns once, and caches the result.
+	local warnBefore = #warnings3
+	S.PreciseCollision.Test_Cook_Fail__Body = true
+	models["rbxassetid://5008"] = { 9062 }
+	local failCalls = 0
+	Service3.CookCollision = function() failCalls += 1; error("cdn 503") end
+	local failTpl = Service3.Template("Test_Cook_Fail__Body", { MeshId = "rbxassetid://9062", Asset = "rbxassetid://5008" })
+	check("a failed cook returns the uncooked MeshPart template instead of throwing", failTpl ~= nil and failTpl.ClassName == "MeshPart")
+	local failWarns = 0
+	for i = warnBefore + 1, #warnings3 do if string.find(warnings3[i], "Test_Cook_Fail__Body", 1, true) then failWarns += 1 end end
+	check("a failed cook warns exactly once, naming the key", failWarns == 1)
+	check("a second call returns the cached failed template with no new cook or warning", Service3.Template("Test_Cook_Fail__Body", {}) == failTpl and failCalls == 1 and #warnings3 == warnBefore + 1)
+	S.PreciseCollision.Test_Cook_Fail__Body = nil
+	Service3.CookCollision = nil
+
+	-- Source: the service has the cook path and reads PreciseCollision.
+	local cookCode = (string.gsub(source, "%-%-[^" .. string.char(10) .. "]*", ""))
+	check("the service cooks precise collision with CreateMeshPartAsync, ApplyMesh and PreciseConvexDecomposition, gated by PreciseCollision",
+		string.find(cookCode, "CreateMeshPartAsync", 1, true) ~= nil and string.find(cookCode, "ApplyMesh", 1, true) ~= nil
+		and string.find(cookCode, "PreciseConvexDecomposition", 1, true) ~= nil and string.find(cookCode, "PreciseCollision", 1, true) ~= nil)
+
 	local barkFinished, barkOwn, leafOwn, leafFinished = 0, 0, 0, 0
 	for _, d in f3:GetDescendants() do
 		if d:IsA("MeshPart") then
@@ -1343,8 +1404,12 @@ else
 	check("a piece whose model never loads (asset 5003 absent) is not loaded, and stays a placeholder", loads["rbxassetid://5003"] == nil and nTreeBPlaceholder > 0)
 	-- Source guard: no runtime SurfaceAppearance map / MeshId writes, templates only via cached LoadAsset.
 	local code = (string.gsub(source, "%-%-[^" .. string.char(10) .. "]*", ""))
-	check("no runtime SurfaceAppearance map or MeshId writes remain", string.find(code, "Map%w*%s*=[^=]") == nil and string.find(code, "Instance.new(\"SurfaceAppearance\")", 1, true) == nil and string.find(code, "CreateMeshPartAsync", 1, true) == nil
+	check("no runtime SurfaceAppearance map or MeshId writes remain", string.find(code, "Map%w*%s*=[^=]") == nil and string.find(code, "Instance.new(\"SurfaceAppearance\")", 1, true) == nil
 		and string.find(code, "%.MeshId%s*=[^=]") == nil and string.find(code, "%[map%]") == nil)
+	-- CreateMeshPartAsync builds collision only: one call, inside the precise cook (the old map-write path that used it stays gone).
+	local cookCalls = select(2, string.gsub(code, "CreateMeshPartAsync", ""))
+	check("CreateMeshPartAsync appears once, in the precise collision cook (" .. cookCalls .. ")", cookCalls == 1
+		and string.find(code, "local function cookCollision", 1, true) ~= nil)
 	check("templates come from InsertService:LoadAsset behind modelCache", string.find(code, ":LoadAsset(", 1, true) ~= nil and string.find(code, "modelCache[assetId]", 1, true) ~= nil)
 	-- win-75: the region service (BiomeDressingService) shares this template path; its own CreateMeshPartAsync + map writes failed at runtime.
 	local tplFn = (Service3 :: any).Template

@@ -650,6 +650,11 @@ for _, moduleName in SliceDressing.RegistryModules do
 	end
 end
 
+-- Precise collision (win-132 Play check, qasr-melh-courts-plan.md): registry keys (Piece__Sub, from any registry module, the biome
+-- ones included) for sub-meshes players walk down into. A template keeps its upload's Default collision, whose hulls lid part of the
+-- Qasr cistern's pool at rim height; SliceDressingService.Template cooks these keys with PreciseConvexDecomposition, once per server.
+SliceDressing.PreciseCollision = { Qasr_Cistern_Court__Body = true } :: { [string]: boolean }
+
 -------------------------------------------------------------------------------------------------
 -- Keep: minimum distance of a placement's centre from each constraint, by class { Tree, Shrub, Fern, Grass, Rock }.
 -------------------------------------------------------------------------------------------------

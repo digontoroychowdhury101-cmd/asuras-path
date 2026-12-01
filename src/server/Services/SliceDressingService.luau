@@ -42,6 +42,9 @@ SliceDressingService.Ground = nil :: ((number, number, number) -> number)?
 -- Replaceable for tests: the slice kit registry (default Slice.Registry) and the model loader (assetId) -> Model? (default InsertService:LoadAsset).
 SliceDressingService.Registry = nil :: any
 SliceDressingService.LoadModel = nil :: ((string) -> Instance?)?
+-- Replaceable for tests: cooks a template MeshPart's collision in place, (part, fidelity) -> () (default: AssetService builds the mesh at
+-- that fidelity and ApplyMesh moves it onto the part, since a running script cannot assign CollisionFidelity).
+SliceDressingService.CookCollision = nil :: ((MeshPart, Enum.CollisionFidelity) -> ())?
 
 local function ground(x: number, z: number, surface: number): number
 	if SliceDressingService.Ground then
@@ -193,6 +196,24 @@ local function meshNumber(id: any): string?
 	return if type(id) == "string" then string.match(id, "%d+") else nil
 end
 
+-- The default collision cook (Slice.PreciseCollision). ApplyMesh takes the cooked part's geometry and collision, so the template's Size
+-- and TextureContent are put back after it; its SurfaceAppearance child stays.
+local function cookCollision(part: MeshPart, fidelity: Enum.CollisionFidelity)
+	if SliceDressingService.CookCollision then
+		SliceDressingService.CookCollision(part, fidelity)
+		return
+	end
+	local cooked = (game:GetService("AssetService") :: any):CreateMeshPartAsync(Content.fromUri(part.MeshId), {
+		CollisionFidelity = fidelity,
+		RenderFidelity = part.RenderFidelity,
+		FluidFidelity = part.FluidFidelity,
+	})
+	local size, texture = part.Size, part.TextureContent
+	part:ApplyMesh(cooked)
+	part.Size, part.TextureContent = size, texture
+	cooked:Destroy()
+end
+
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.
 local function meshTemplate(key: string, entry: any): Instance?
 	local hit = meshCache[key]
@@ -267,6 +288,20 @@ local function meshTemplate(key: string, entry: any): Instance?
 			part:SetAttribute("DayMaterial", part.Material.Name)
 			part:SetAttribute("DayColor", part.Color)
 			CollectionService:AddTag(part, "AsuraNightNeon")
+		end
+	end
+	-- win-132 Play check: a sub players walk down into (Slice.PreciseCollision) would keep its upload's Default collision, which lids the
+	-- Qasr cistern's pool at rim height. It is cooked once with PreciseConvexDecomposition, on a clone (never the loaded model). If the
+	-- cook fails, the upload's collision stays and one warning says so; the result is cached either way, so it is never retried per row.
+	local precise = Enum.CollisionFidelity.PreciseConvexDecomposition
+	if tpl and Slice.PreciseCollision and Slice.PreciseCollision[key] and tpl:IsA("MeshPart") and (tpl :: MeshPart).CollisionFidelity ~= precise then
+		local copy = (if tpl.Parent ~= nil then tpl:Clone() else tpl) :: MeshPart
+		local ok, err = pcall(cookCollision, copy, precise)
+		if ok then
+			tpl = copy
+		else
+			warn(string.format("[SliceDressing] %s keeps its imported collision: %s", key, tostring(err)))
+			if copy ~= tpl then copy:Destroy() end
 		end
 	end
 	meshCache[key] = tpl or false
