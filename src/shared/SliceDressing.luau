@@ -187,6 +187,16 @@ local KIT: { any } = {
 	{ "Pot_C", "pot", 5.7, 4.9, 5.7, "Clay:976 Rope:136" },
 	{ "Lantern_Hanging", "lantern", 4.3, 11.5, 5.0, "Bronze:524 Glow:28 Rope:70" },
 	{ "Lantern_Stone", "lantern", 5.5, 10.0, 5.5, "Glow:44 Stone:432" },
+	-- win-132: the route kit's Forest waystone (assets/source/overworld/upload/routes; RoutesKitRegistry), on the long Forest road runs
+	{ "Route_Waystone_Forest", "waystone", 7.38, 10.16, 6.4, "Bell_Hook:328 Ledge:260 Plinth_Low:4346 Plinth_Up:2640 Stele:16212" },
+	-- win-132: the Bellwood extension (bellwood-extension-plan.md; BellwoodExtKitRegistry): gatehouses on the terrace and temple roads, a
+	-- pilgrim shelter and a burial plot on the face path and on the terrace road. Its lake causeways are LandmarkWorld's (LandmarkLayout).
+	{ "Bell_Gatehouse_Intact", "gatehouse", 46.94, 50.18, 18.29, "Bronze:1920 Roof:7318 Stone:2324 Timber:9546" },
+	{ "Bell_Gatehouse_Ruined", "gatehouse", 46.94, 50.18, 18.99, "Bronze:1728 Roof:5750 Stone:2504 Timber:8194" },
+	{ "Bell_Pilgrimage_Shelter", "shelter", 22.36, 21.63, 16.19, "Bronze:808 Roof:3086 Stone:1922 Timber:4690" },
+	{ "Bell_Burial_Markers", "graves", 15.12, 8.21, 10.31, "Earth:360 Stone:2080" },
+	{ "Bell_Burial_Offering", "offering", 7.45, 6.05, 5.04, "Bronze:496 Stone:818" },
+	{ "Bell_Burial_Wall", "plotwall", 21.25, 6.7, 4.68, "Stone:1928" },
 }
 
 local CYL, CYX = "Cylinder", "CylinderX" -- CylinderX lies along X (logs); Cylinder stands up (trunks)
@@ -257,6 +267,20 @@ local RECIPES: { [string]: any } = {
 	beacon = rc(1, true, nil, { Stone = { B = { { 0, 0, 0, 0.5, 1, 1 }, { 0, 0, 0.5, 0.8, 0.5, 0.5 } } }, Ice = { B = { { 0, 0, 0.55, 0.8, 0.55, 0.55 } } },
 		Timber = { B = { { 0, 0, 0.8, 0.9, 0.7, 0.7 } } }, Fire = { B = { { 0, 0, 0.9, 1, 0.4, 0.4 } } } }),
 	statue = rc(1, true, nil, { Base = { B = { { 0, 0, 0, 0.2, 1, 1 } } }, Body = { B = { { 0, 0, 0.2, 0.75, 0.6, 0.6 } } }, Head = { B = { { 0, 0, 0.75, 1, 0.3, 0.3 } } } }),
+	-- the route waystone: a two-step plinth, the arch-top stele, the offering ledge on its front (+Z) and the bell on its hook
+	waystone = rc(0.3, true, nil, { Plinth_Low = { B = { { 0, 0, 0, 0.1, 1, 1 } } }, Plinth_Up = { B = { { 0, 0, 0.1, 0.2, 0.8, 0.75 } } },
+		Stele = { B = { { 0, 0, 0.2, 1, 0.65, 0.3 } } }, Ledge = { B = { { 0, 0.22, 0.35, 0.4, 0.35, 0.15 } } }, Bell_Hook = { B = { { 0.3, 0.2, 0.55, 0.7, 0.1, 0.1 } } } }),
+	-- the Bellwood gatehouse over a road: stone plinths and crimson columns either side of the 21-stud passage (24 clear above grade), the
+	-- upper hall across the top under double eaves. The stand-in leaves the passage open, as the mesh does.
+	gatehouse = rc(1.61, true, nil, { Stone = { B = { { -0.36, 0, 0, 0.14, 0.27, 1 }, { 0.36, 0, 0, 0.14, 0.27, 1 } } },
+		Timber = { B = { { -0.36, 0, 0.14, 0.52, 0.2, 0.8 }, { 0.36, 0, 0.14, 0.52, 0.2, 0.8 }, { 0, 0, 0.52, 0.74, 0.9, 0.75 } } },
+		Roof = { B = { { 0, 0, 0.74, 1, 1, 1 } } }, Bronze = { B = { { 0, 0, 0.94, 1, 0.5, 0.15 } } } }),
+	shelter = rc(1.22, true, nil, HALL), -- the pilgrim shelter: plinth, four posts, hipped roof
+	-- a burial plot: earth mounds (walk-through in the stand-in) and three upright markers
+	graves = rc(1.05, true, nil, { Earth = { B = { { 0, 0, 0, 0.2, 1, 1 } } },
+		Stone = { B = { { -0.3, 0.2, 0.1, 1, 0.12, 0.1 }, { 0.05, 0.25, 0.1, 0.85, 0.12, 0.1 }, { 0.35, 0.15, 0.1, 0.7, 0.12, 0.1 } } } }),
+	offering = rc(0.76, true, nil, { Stone = { B = { { 0, 0, 0, 0.75, 1, 1 } } }, Bronze = { B = { { 0, 0, 0.75, 1, 0.3, 0.4 } } } }), -- altar and vessel
+	plotwall = rc(1.02, true, nil, { Stone = { B = FULL } }),
 }
 -- Sub material and colour by the sub name's first word; Solid recipes collide only on these.
 local LOOKS: { [string]: { any } } = {
@@ -265,10 +289,13 @@ local LOOKS: { [string]: { any } } = {
 	Berries = { "Grass", { 170, 44, 64 } }, Moss = { "Grass", { 72, 104, 52 } }, Ends = { "Wood", { 170, 140, 100 } }, Stone = { "Slate", STONE }, Rock = { "Rock", ROCKC },
 	Shrine = { "Slate", STONE }, Timber = { "Wood", TIMBER }, Roof = { "Slate", ROOFC }, Bronze = { "Metal", BRONZE }, Glow = { "Neon", GLOW }, Cloth = { "Fabric", { 190, 60, 50 } },
 	Rope = { "Fabric", { 150, 125, 85 } }, Clay = { "Concrete", { 150, 98, 70 } }, Rubble = { "Slate", { 90, 86, 80 } }, Mound = { "Ground", { 90, 70, 52 } },
+	Earth = { "Ground", { 90, 70, 52 } },
 	Arches = { "Slate", STONE }, Piers = { "Slate", STONE }, Deck = { "Slate", STONE }, Base = { "Slate", STONE }, Body = { "Slate", STONE }, Head = { "Slate", STONE },
 	Fire = { "Neon", { 255, 140, 60 } }, Ice = { "Ice", { 190, 225, 240 } },
+	Plinth = { "Slate", STONE }, Stele = { "Slate", STONE }, Ledge = { "Slate", STONE }, Bell = { "Metal", BRONZE },
 }
-local SOLID: { [string]: boolean } = { Stone = true, Rock = true, Shrine = true, Timber = true, Rubble = true, Arches = true, Piers = true, Deck = true, Base = true, Body = true, Head = true, Clay = true, Mound = true }
+local SOLID: { [string]: boolean } = { Stone = true, Rock = true, Shrine = true, Timber = true, Rubble = true, Arches = true, Piers = true, Deck = true, Base = true, Body = true, Head = true, Clay = true, Mound = true,
+	Plinth = true, Stele = true, Ledge = true }
 
 for _, row in KIT do
 	local name, arch, X, Y, Z, subs = row[1], row[2], row[3], row[4], row[5], row[6]
@@ -390,6 +417,13 @@ end
 -------------------------------------------------------------------------------------------------
 
 SliceDressing.ImportYaw = {} :: { [string]: number } -- piece -> yaw added at build (0 until the Studio import says otherwise)
+-- The route waystone and the Bellwood extension are authored with their front on Blender -Y (GLB +Z), which the import lands on local
+-- -Z (the LoadAsset readback puts the waystone's ledge and the shelter's steps there; BiomeDressing.ImportYaw has the evidence). Their
+-- rows aim the front by local +Z (Overworld.routeFace, bellwood-extension-plan.md), so they turn half round.
+for _, piece in { "Route_Waystone_Forest", "Bell_Gatehouse_Intact", "Bell_Gatehouse_Ruined", "Bell_Pilgrimage_Shelter", "Bell_Burial_Offering",
+	"Bell_Burial_Markers", "Bell_Burial_Wall" } do
+	SliceDressing.ImportYaw[piece] = 180
+end
 
 SliceDressing.Route = { From = "Altar_MonasteryGate", To = "Altar_BellTerrace" }
 -- Scatter lives within Half of the route plus a Fade band, and inside a disc round each altar (the two clearings).
@@ -429,6 +463,26 @@ SliceDressing.Hero = {
 	arcHero("Lantern_880R", "Bell_Lantern_Post", 880, 11),
 	arcHero("Lantern_960L", "Bell_Lantern_Post", 960, -11), arcHero("Lantern_960R", "Bell_Lantern_Post", 960, 11),
 	arcHero("Lantern_1040L", "Bell_Lantern_Post", 1040, -11), arcHero("Lantern_1040R", "Bell_Lantern_Post", 1040, 11),
+	-- Route waystones (win-132; route-markers-kit.md): the world-routes audit's Forest rows on the long runs past the Bamboo Shrine.
+	-- Route = the road it marks: build() turns the carved front to it and adds the ground's fall across the footprint to Sink
+	-- (Overworld.routeFace). Sink = the piece's 0.06 below grade + 0.3 of bedding.
+	{ Id = "RouteWaystone_01", Piece = "Route_Waystone_Forest", X = -3149, Z = -3686, Yaw = 0, Scale = 1, Sink = 0.36, Route = "Altar_BambooShrine>Altar_DesecratedCloister" },
+	{ Id = "RouteWaystone_02", Piece = "Route_Waystone_Forest", X = -3836, Z = -3853, Yaw = 0, Scale = 1, Sink = 0.36, Route = "Altar_BambooShrine>Altar_DesecratedCloister" },
+	{ Id = "RouteWaystone_03", Piece = "Route_Waystone_Forest", X = -2866, Z = -2458, Yaw = 0, Scale = 1, Sink = 0.36, Route = "Altar_BellTerrace>Altar_BambooShrine" },
+	{ Id = "RouteWaystone_04", Piece = "Route_Waystone_Forest", X = -2692, Z = -3138, Yaw = 0, Scale = 1, Sink = 0.36, Route = "Altar_BellTerrace>Altar_BambooShrine" },
+	{ Id = "RouteWaystone_14", Piece = "Route_Waystone_Forest", X = -2658, Z = -4051, Yaw = 0, Scale = 1, Sink = 0.36, Route = "Altar_BambooShrine>S1_HeadwaterGorge" },
+	-- The Bellwood extension (win-132; bellwood-extension-plan.md "Placement"): each gatehouse stands on its road's centre line, the
+	-- Cloister gate 12 studs back along its road from the plan's spot to clear RouteWaystone_02. Sink = the modelled footing.
+	{ Id = "Bell_TerraceSouthGate", Piece = "Bell_Gatehouse_Intact", X = -2904.8, Z = -2150.4, Yaw = -43.1, Scale = 1, Sink = 1.61 },
+	{ Id = "Bell_TempleBackGate", Piece = "Bell_Gatehouse_Ruined", X = -3469.0, Z = -1906.8, Yaw = 69.2, Scale = 1, Sink = 1.61 },
+	{ Id = "Bell_CloisterGate", Piece = "Bell_Gatehouse_Ruined", X = -3830.72, Z = -3822.45, Yaw = 54.01, Scale = 1, Sink = 1.61 },
+	{ Id = "Bell_FaceShelter", Piece = "Bell_Pilgrimage_Shelter", X = -3234.7, Z = -2423.8, Yaw = -69.3, Scale = 1, Sink = 1.22 },
+	{ Id = "Bell_FaceBurial_Offering", Piece = "Bell_Burial_Offering", X = -3233.8, Z = -2534.0, Yaw = -96.5, Scale = 1, Sink = 0.76 },
+	{ Id = "Bell_FaceBurial_Markers", Piece = "Bell_Burial_Markers", X = -3223.9, Z = -2532.9, Yaw = -96.5, Scale = 1, Sink = 1.05 },
+	{ Id = "Bell_FaceBurial_Wall", Piece = "Bell_Burial_Wall", X = -3214.4, Z = -2536.8, Yaw = -96.5, Scale = 1, Sink = 1.02 },
+	{ Id = "Bell_RoadGraves_Offering", Piece = "Bell_Burial_Offering", X = -2897.8, Z = -2571.1, Yaw = 107.5, Scale = 1, Sink = 0.76 },
+	{ Id = "Bell_RoadGraves", Piece = "Bell_Burial_Markers", X = -2906.4, Z = -2568.4, Yaw = 107.5, Scale = 1, Sink = 1.05 },
+	{ Id = "Bell_RoadShelter", Piece = "Bell_Pilgrimage_Shelter", X = -2919.6, Z = -2601.7, Yaw = 106.2, Scale = 1, Sink = 1.22 },
 }
 
 -------------------------------------------------------------------------------------------------
@@ -584,7 +638,7 @@ SliceDressing.Assets = {
 SliceDressing.Registry = {} :: any
 -- Documented fallback: each generated module is pcall-required and merged by piece name (disjoint names; the first module wins a clash). Absent modules = those pieces stay placeholders.
 -- Slice kit, the Bellwood near pieces (trees C/D, conifer, shrubs, stairs, walls...), the <Piece>_Far low-tri trees and the hero set all dress pieces already in Pieces/KIT under the same names.
-SliceDressing.RegistryModules = { "SliceKitRegistry", "BellwoodKitRegistry", "BellwoodFarKitRegistry", "HeroKitRegistry", "VesperholdKitRegistry" }
+SliceDressing.RegistryModules = { "SliceKitRegistry", "BellwoodKitRegistry", "BellwoodFarKitRegistry", "HeroKitRegistry", "VesperholdKitRegistry", "RoutesKitRegistry", "BellwoodExtKitRegistry" }
 for _, moduleName in SliceDressing.RegistryModules do
 	local ok, reg = pcall(function() return require((script :: any).Parent[moduleName]) end)
 	if ok and type(reg) == "table" then
@@ -973,6 +1027,12 @@ function SliceDressing.build(fresh: boolean?): any
 			yaw = math.deg(math.atan2(tx, tz))
 		end
 		local scale = spec.Scale or 1
+		local sink = spec.Sink or piece.Sink
+		if spec.Route then
+			local fall
+			yaw, fall = Overworld.routeFace(spec.Route, x, z, piece.Size[1], piece.Size[3])
+			sink += fall
+		end
 		local rad = math.rad(yaw)
 		local fx, fz = if spec.Foot then spec.Foot[1] else 0, if spec.Foot then spec.Foot[2] else 0
 		local gx, gz = x + fx * math.cos(rad) + fz * math.sin(rad), z - fx * math.sin(rad) + fz * math.cos(rad)
@@ -997,7 +1057,7 @@ function SliceDressing.build(fresh: boolean?): any
 			end
 		end
 		local h = { Id = spec.Id, Piece = spec.Piece, Class = "Hero", Kind = "Hero", X = x, Z = z, GX = gx, GZ = gz, Y = gy,
-			Yaw = yaw + (SliceDressing.ImportYaw[spec.Piece] or 0), Scale = scale, Sink = piece.Sink, Landmark = spec.Landmark == true, Cell = SliceDressing.cellOf(x, z) }
+			Yaw = yaw + (SliceDressing.ImportYaw[spec.Piece] or 0), Scale = scale, Sink = sink, Landmark = spec.Landmark == true, Cell = SliceDressing.cellOf(x, z) }
 		table.insert(heroes, h)
 		table.insert(placements, h)
 	end

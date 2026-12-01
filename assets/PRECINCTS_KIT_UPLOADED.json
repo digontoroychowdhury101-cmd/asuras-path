@@ -1,0 +1,175 @@
+{
+  "modelAssets": {
+    "Vesper_Charnel_House": {
+      "assetId": "rbxassetid://86793000233913",
+      "moderationState": "Approved",
+      "operationId": "cb05460e-9eb5-4cf6-9f0a-0af7e58de264",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Charnel_House.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Gargoyle": {
+      "assetId": "rbxassetid://88391063486933",
+      "moderationState": "Approved",
+      "operationId": "8a2fd2bc-7707-4f7a-ba2e-1af79646108c",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Gargoyle.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Grave_Slab": {
+      "assetId": "rbxassetid://115593844881532",
+      "moderationState": "Approved",
+      "operationId": "dd1bafc8-904a-47b1-86db-cedca426deba",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Grave_Slab.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Nave_Arcade": {
+      "assetId": "rbxassetid://133148356856395",
+      "moderationState": "Approved",
+      "operationId": "c53bfa72-7ad5-4e56-8e2b-58f0e207ce6e",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Nave_Arcade.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Nave_West_Front": {
+      "assetId": "rbxassetid://139270478870220",
+      "moderationState": "Approved",
+      "operationId": "e054e5a7-1e31-45fc-bb16-2244ea9af190",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Nave_West_Front.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Ossuary_Wall": {
+      "assetId": "rbxassetid://83321125372863",
+      "moderationState": "Approved",
+      "operationId": "6966e0e3-aa06-4171-88b1-9754b00644e8",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Ossuary_Wall.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Vesper_Viaduct_Span": {
+      "assetId": "rbxassetid://128068729568720",
+      "moderationState": "Approved",
+      "operationId": "81514f76-df13-4e8f-b686-fa16a3c3c99e",
+      "source": "assets/source/overworld/upload/precincts/Vesper_Viaduct_Span.glb",
+      "uploaded": "2026-12-01"
+    }
+  },
+  "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
+  "pieces": {
+    "Vesper_Charnel_House": {
+      "Vesper_Charnel_House__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://81740893475288",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          10.9,
+          0
+        ],
+        "operations": {
+          "Asset": "cb05460e-9eb5-4cf6-9f0a-0af7e58de264"
+        }
+      }
+    },
+    "Vesper_Gargoyle": {
+      "Vesper_Gargoyle__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://83119323534059",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          4,
+          0
+        ],
+        "operations": {
+          "Asset": "8a2fd2bc-7707-4f7a-ba2e-1af79646108c"
+        }
+      }
+    },
+    "Vesper_Grave_Slab": {
+      "Vesper_Grave_Slab__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://107224617397200",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          3.76,
+          0
+        ],
+        "operations": {
+          "Asset": "dd1bafc8-904a-47b1-86db-cedca426deba"
+        }
+      }
+    },
+    "Vesper_Nave_Arcade": {
+      "Vesper_Nave_Arcade__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://116585600692130",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          29.85,
+          0
+        ],
+        "operations": {
+          "Asset": "c53bfa72-7ad5-4e56-8e2b-58f0e207ce6e"
+        }
+      }
+    },
+    "Vesper_Nave_West_Front": {
+      "Vesper_Nave_West_Front__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://102769099581547",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          44.52,
+          0
+        ],
+        "operations": {
+          "Asset": "e054e5a7-1e31-45fc-bb16-2244ea9af190"
+        }
+      }
+    },
+    "Vesper_Ossuary_Wall": {
+      "Vesper_Ossuary_Wall__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://98737318586791",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          7.55,
+          0
+        ],
+        "operations": {
+          "Asset": "6966e0e3-aa06-4171-88b1-9754b00644e8"
+        }
+      }
+    },
+    "Vesper_Viaduct_Span": {
+      "Vesper_Viaduct_Span__Stone": {
+        "ColorMap": "rbxassetid://71408184863247",
+        "MeshId": "rbxassetid://99154066907552",
+        "MetalnessMap": "rbxassetid://72572745712956",
+        "NormalMap": "rbxassetid://80802438299396",
+        "RoughnessMap": "rbxassetid://116653136620309",
+        "center": [
+          0,
+          40,
+          0
+        ],
+        "operations": {
+          "Asset": "81514f76-df13-4e8f-b686-fa16a3c3c99e"
+        }
+      }
+    }
+  }
+}

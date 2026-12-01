@@ -127,8 +127,17 @@ local ALL = {
 	{ "Pot_C", 5.7, 4.9, 5.7, 1112, "Clay:976 Rope:136" },
 	{ "Lantern_Hanging", 4.3, 11.5, 5.0, 622, "Bronze:524 Glow:28 Rope:70" },
 	{ "Lantern_Stone", 5.5, 10.0, 5.5, 476, "Glow:44 Stone:432" },
+	-- win-132: the route kit's Forest waystone (upload/routes manifest); the kit's other pieces dress the biomes
+	{ "Route_Waystone_Forest", 7.38, 10.16, 6.4, 23786, "Bell_Hook:328 Ledge:260 Plinth_Low:4346 Plinth_Up:2640 Stele:16212" },
+	-- win-132: the Bellwood extension's land pieces (upload/bellwood_ext manifest); its causeways stand in LandmarkWorld
+	{ "Bell_Gatehouse_Intact", 46.94, 50.18, 18.29, 21108, "Bronze:1920 Roof:7318 Stone:2324 Timber:9546" },
+	{ "Bell_Gatehouse_Ruined", 46.94, 50.18, 18.99, 18176, "Bronze:1728 Roof:5750 Stone:2504 Timber:8194" },
+	{ "Bell_Pilgrimage_Shelter", 22.36, 21.63, 16.19, 10506, "Bronze:808 Roof:3086 Stone:1922 Timber:4690" },
+	{ "Bell_Burial_Markers", 15.12, 8.21, 10.31, 2440, "Earth:360 Stone:2080" },
+	{ "Bell_Burial_Offering", 7.45, 6.05, 5.04, 1314, "Bronze:496 Stone:818" },
+	{ "Bell_Burial_Wall", 21.25, 6.7, 4.68, 1928, "Stone:1928" },
 }
-check("every manifest piece (" .. #ALL .. ") has a spec and nothing else does", pieceCount == #ALL and #ALL == 95)
+check("every manifest piece (" .. #ALL .. ") has a spec and nothing else does", pieceCount == #ALL and #ALL == 102)
 local bboxWorst = 0
 for _, m in ALL do
 	local p = S.Pieces[m[1]]
@@ -1076,10 +1085,15 @@ do
 	local mods = {
 		{ "SliceKitRegistry", require("../src/shared/SliceKitRegistry") }, { "BellwoodKitRegistry", require("../src/shared/BellwoodKitRegistry") },
 		{ "BellwoodFarKitRegistry", require("../src/shared/BellwoodFarKitRegistry") }, { "HeroKitRegistry", require("../src/shared/HeroKitRegistry") },
+		{ "RoutesKitRegistry", require("../src/shared/RoutesKitRegistry") }, { "BellwoodExtKitRegistry", require("../src/shared/BellwoodExtKitRegistry") },
 	}
 	local owner, clash = {}, 0
 	for _, m in mods do
 		for piece, subs in m[2] do
+			-- the route kit dresses the four biomes too (BiomeDressing); only its Forest waystone is a SliceDressing piece
+			if m[1] == "RoutesKitRegistry" and piece ~= "Route_Waystone_Forest" then continue end
+			-- the Bellwood extension's lake causeways stand in LandmarkWorld (LandmarkLayout), not in SliceDressing
+			if m[1] == "BellwoodExtKitRegistry" and string.find(piece, "^Bell_Causeway_") then continue end
 			if owner[piece] then clash += 1 end
 			owner[piece] = owner[piece] or m[1]
 			local def = S.Pieces[piece]
@@ -1352,9 +1366,11 @@ else
 	Service2.Start()
 	local built2 = map2:FindFirstChild("SliceDressing"):FindFirstChild("Cells"):GetChildren()
 	local wantBuilt = 0
+	local written = {} -- load() writes every tile the prefilled cells need, neighbours included
+	for key in some do for need in R.Cells[key].Needs do written[need] = true end end
 	for key, cell in R.Cells do
 		local ok = true
-		for need in cell.Needs do if not (some[need] or false) then ok = false end end
+		for need in cell.Needs do if not written[need] then ok = false end end
 		if ok then wantBuilt += 1 end
 	end
 	check("only cells whose tiles are written are built (" .. #built2 .. " of " .. nCells .. ")", #built2 == wantBuilt and #built2 < nCells)

@@ -746,7 +746,8 @@ do
 		local c = LL.basinCentre(bw)
 		local look = Vector3.new(c.X - exitW2.X, 0, c.Z - exitW2.Z).Unit
 		local blockers = {}
-		for _, f in W2.colossalApproach(bw, W2.templeFrame(bw, colossal)) do table.insert(blockers, f) end
+		-- with its causeway bays (win-132): the branch fill widens under them, so this is the widest the approach gets
+		for _, f in W2.colossalApproach(bw, W2.templeFrame(bw, colossal), colossal.Approach) do table.insert(blockers, f) end
 		for _, f in W2.gateFills(bw) do table.insert(blockers, f) end
 		for _, f in W2.routeFills(bw) do table.insert(blockers, f) end
 		local function clearance(p: Vector3): number -- XZ distance from p to the nearest causeway / stair / route box
@@ -1014,15 +1015,48 @@ do
 		for _, a in colossal.Accents do if a[3] <= -120 and a[2] > 113 and a[2] < 150 then rear += 1 end end
 		check("two accents light the hall's rear colonnade", rear == 2)
 		local vault, doorway = W2.cavernShell(bw), W2.cavernExit(bw)
-		local extra = #W2.colossalRidgeFills(bw) + #W2.colossalApproach(bw, W2.templeFrame(bw, colossal)) + #vault + #doorway
+		local causeways = built and built:FindFirstChild("Causeways")
+		local approach = if causeways then colossal.Approach else nil -- the build beds the fill only under standing bays
+		local extra = #W2.colossalRidgeFills(bw) + #W2.colossalApproach(bw, W2.templeFrame(bw, colossal), approach) + #vault + #doorway
 		check("colossal ridge and approach terrain are written on top of the hall build's fills", extra > 0 and fills - before == totalFills + extra
 			and built:GetAttribute("ColossalTemplePlayableTop") ~= nil and built:GetAttribute("ColossalTempleChimes") ~= nil)
 		local _, water = LL.basinLevels(bw)
+		local frame0 = W2.templeFrame(bw, colossal)
 		local dry = true
-		for _, fill in W2.colossalApproach(bw, W2.templeFrame(bw, colossal)) do
+		for _, fill in W2.colossalApproach(bw, frame0) do
 			dry = dry and fill.CFrame.Position.Y + fill.Size.Y / 2 >= water + 1 - 1e-6
 		end
-		check("the colossal causeway tops out at least a stud above the lake, so the walk to the stair is dry", dry)
+		check("without its causeway bays the colossal causeway tops out at least a stud above the lake, so the walk to the stair is dry", dry)
+		-- win-132: with the six bays standing, the fill beds under each bay at its model's Fill and only there. The run is cut at each
+		-- bay's ends, so no dry segment reaches under a bay (it would bury the bay's apron) and no bedded one reaches past it (a wet gap).
+		local A = colossal.Approach
+		local paths = W2.approachPaths(bw, frame0)
+		local fitOk, bedded = A ~= nil, 0
+		for _, fill in if A then W2.colossalApproach(bw, frame0, A) else {} do
+			local top = fill.CFrame.Position.Y + fill.Size.Y / 2
+			local wet = top < water + 1 - 1e-6
+			local p, half, under = fill.CFrame.Position, (fill.Size.Z - .8) / 2, false
+			for _, bay in A.Bays do
+				local e = paths[bay.Path]
+				local dir = ((e[2] - e[1]) * Vector3.new(1, 0, 1)).Unit
+				local off = (p - e[1]) * Vector3.new(1, 0, 1)
+				local M = A.Models[bay.Model]
+				local run, from, to = off:Dot(dir), bay.Run - M.Size.Z / 2, bay.Run + M.Size.Z / 2
+				if math.abs(off:Cross(dir).Y) < 1e-3 then -- a segment on this bay's path
+					local overlap = math.min(run + half, to) - math.max(run - half, from)
+					if wet then
+						under = under or (run - half >= from - 1e-3 and run + half <= to + 1e-3 and math.abs(top - (water + M.Fill)) < 1e-6)
+					else
+						fitOk = fitOk and overlap < 1e-3
+					end
+				end
+			end
+			if wet then bedded += 1; fitOk = fitOk and under end
+		end
+		print(string.format("  colossal approach: %d fill segments bedded under the causeway bays", bedded))
+		check("with its causeway bays the approach fill beds under each bay at its model's Fill, and the dry fill stops at each bay's ends",
+			fitOk and bedded > 0)
+		check("the six causeway bays stand on the colossal approach (all or none)", causeways ~= nil and #causeways:GetChildren() == 6)
 		local placed = built:FindFirstChild(colossal.Model)
 		check("the colossal pack is kept whole at distance (LandscapeBudget AsuraKeepFar)", placed ~= nil and placed:GetAttribute("AsuraKeepFar") == true)
 		-- The Hollow (creator 2026-11-23: the eye leads underground, no sky): a vault over the colossal basin, a doorway where the route

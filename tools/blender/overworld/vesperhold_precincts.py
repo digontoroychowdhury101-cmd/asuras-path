@@ -131,14 +131,16 @@ class Stonework:
             self.tiles.append(self.rng.choice(choice))
             self.smooth.append(smooth)
 
-    def solid(self, outline, depth, axis, tiles, bevel=.08, frost=0, transform=None):
+    def solid(self, outline, depth, axis, tiles, bevel=.08, frost=0, transform=None, plain=False):
         """Extrude a CCW profile in X/Z or X/Y with chipped, bevelled ends."""
         count = len(outline)
         cx, cy = (sum(p[i] for p in outline) / count for i in range(2))
         depth0, depth1 = depth
         lip = min(bevel, (depth1 - depth0) * .24)
         vertices = []
-        for distance, inset in ((depth0, True), (depth0 + lip, False), (depth1 - lip, False), (depth1, True)):
+        rings = ((depth0, False), (depth1, False)) if plain else (
+            (depth0, True), (depth0 + lip, False), (depth1 - lip, False), (depth1, True))
+        for distance, inset in rings:
             for u, v in outline:
                 d = max(.001, sqrt((u - cx) ** 2 + (v - cy) ** 2))
                 if inset:
@@ -146,8 +148,9 @@ class Stonework:
                     u, v = u + (cx-u) * k, v + (cy-v) * k
                 point = (u, distance, v) if axis == "Y" else (u, v, distance)
                 vertices.append(transform(Vector(point)) if transform else point)
-        faces = [tuple(range(count - 1, -1, -1)), tuple(range(3 * count, 4 * count))]
-        for layer in range(3):
+        last = len(rings) - 1
+        faces = [tuple(range(count - 1, -1, -1)), tuple(range(last * count, (last + 1) * count))]
+        for layer in range(last):
             for i in range(count):
                 j = (i + 1) % count
                 base = layer * count
@@ -165,6 +168,15 @@ class Stonework:
                    if wear else [(l,z), (r,z), (r,t), (l,t)])
         bevel = min(.15, .16 * min(w, d, h))
         self.solid(outline, (y-d/2, y+d/2), "Y", tiles, bevel, frost, transform)
+
+    def add_mesh(self, vertices, polys, pick):
+        """Append an existing mesh; pick(index, poly) chooses each face's atlas tile."""
+        offset = len(self.vertices)
+        self.vertices.extend(tuple(v) for v in vertices)
+        for i, poly in enumerate(polys):
+            self.faces.append(tuple(offset + k for k in poly))
+            self.tiles.append(pick(i, poly))
+            self.smooth.append(False)
 
     def ellipsoid(self, center, size, tiles, sides=10, rings=5, rotation=0):
         tx, ty, tz = center
@@ -241,13 +253,20 @@ def arch(m, x, y, r, spring, thickness, depth, tiles=TRIM, steps=10):
         m.solid(wedge, (y-depth/2, y+depth/2), "Y", tiles, .10, frost=.15)
 
 
-def circle_stones(m, x, y, z, radii, depth, start=0, stop=2*pi, count=24, tiles=TRIM):
+def circle_stones(m, x, y, z, radii, depth, start=0, stop=2*pi, count=24, tiles=TRIM, plain=False):
     r0, r1 = radii
     for k in range(count):
         a = start + (stop-start)*(k+.024)/count
         b = start + (stop-start)*(k+.976)/count
         wedge = [(x+r*cos(t), z+r*sin(t)) for t, r in ((a,r0), (a,r1), (b,r1), (b,r0))]
-        m.solid(wedge, (y-depth/2, y+depth/2), "Y", tiles, .075, frost=.12)
+        m.solid(wedge, (y-depth/2, y+depth/2), "Y", tiles, .075, frost=.12, plain=plain)
+
+
+def radial_bar(m, x, y, z, angle, r0, r1, width, depth, tiles=TRIM):
+    """Plain stone bar laid along a radius of a window centred at (x, z)."""
+    c, s = cos(angle), sin(angle)
+    outline = [(x + r*c - v*s, z + r*s + v*c) for r, v in ((r0, -width/2), (r1, -width/2), (r1, width/2), (r0, width/2))]
+    m.solid(outline, (y-depth/2, y+depth/2), "Y", tiles, .05, frost=.1, plain=True)
 
 
 def courses(m, x0, x1, y, depth, z0, z1, void=None, brick=(4, 7), rise=2.5, crown=None, frost=.12):
@@ -308,23 +327,48 @@ def rib(m, points, widths, tiles=TRIM, sides=8):
         m.add(verts, faces, tiles, frost=.39)
 
 
+def shaft(m, x, y, z0, z1, r0, r1, tiles=TRIM, sides=12, rings=1):
+    """One closed, continuous drum with a little radial wobble; no open ends."""
+    vertices = []
+    for ring in range(rings + 1):
+        t = ring / rings
+        radius = r0 + (r1 - r0) * t
+        for k in range(sides):
+            a = 2 * pi * k / sides
+            w = m.rng.uniform(.985, 1.015)
+            vertices.append((x + radius*w*cos(a), y + radius*w*sin(a), z0 + (z1 - z0) * t))
+    faces = [tuple(range(sides - 1, -1, -1)), tuple(range(rings * sides, (rings + 1) * sides))]
+    for ring in range(rings):
+        for k in range(sides):
+            j = (k + 1) % sides
+            a = ring * sides
+            faces.append((a + k, a + j, a + sides + j, a + sides + k))
+    m.add(vertices, faces, tiles, frost=.2)
+
+
 def nave_arcade():
     m = Stonework(68)
     for side in (-1, 1):
         x = side*11.5
-        m.block(x, 1.3, 0, 7, 13, 1.7, TRIM)
-        m.block(x, 1.3, 1.7, 6.6, 11.5, 1.0, TRIM)
-        courses(m, x-3, x+3, 1.5, 9.6, 2.7, 35, brick=(2.9, 5), rise=2.5)
+        m.block(x, 1.3, 0, 7, 13, 1.7, TRIM, wear=.04)
+        m.block(x, 1.3, 1.65, 6.6, 12.4, 1.05, TRIM, wear=.04)
+        courses(m, x-3, x+3, 1.5, 9.6, 2.6, 35, brick=(2.9, 5), rise=2.5)
+        # Engaged shafts: base drums sit on the upper plinth tier (top 2.7), capitals tuck
+        # under the abacus (underside 33.2), and every drum overlaps its neighbour by 0.05.
         for dx, radius in ((0,1.18),(-side*2.1,.68),(side*2.25,.66)):
-            points = [(x+dx,-3.7,z) for z in (2.5,5,9,13,17,21,25,29,32,34)]
-            rib(m, points, [radius]*len(points), TRIM)
+            sx = x + dx
+            shaft(m, sx, -3.3, 2.65, 3.45, radius*1.30, radius*1.26)
+            shaft(m, sx, -3.3, 3.40, 4.15, radius*1.12, radius*1.12)
+            shaft(m, sx, -3.3, 4.10, 31.7, radius*1.02, radius*.98, rings=3)
+            shaft(m, sx, -3.3, 31.65, 32.45, radius*1.12, radius*1.12)
+            shaft(m, sx, -3.3, 32.40, 33.30, radius*1.12, radius*1.36)
         for z, w, d, h in ((33.2,6.9,11.4,.9),(34.1,7,12,1.38),(35.5,6.9,11.5,.85)):
             m.block(x, .4, z, w, d, h, TRIM, frost=.27)
         stump_y = 57.5 if side < 0 else 52.9
-        courses(m, x-2.5, x+2.5, 3.5, 10, 36, stump_y, rise=2.1)
+        courses(m, x-2.5, x+2.5, 3.5, 10, 36.1, stump_y, rise=2.1)
         for z in (1.4,16,29):
             m.block(x, 8.5, z, 5.7, 4.3, 2.7, SLATE, frost=.28)
-        points = [(x,-3.6,34),(x,-4.4,38),(x+side*.65,-6.1,41.5),(x+side*1.2,-8.4,44.6),
+        points = [(x,-3.3,36.3),(x,-4.4,38.4),(x+side*.65,-6.1,41.5),(x+side*1.2,-8.4,44.6),
                   (x+side*1.5,-10.6,46.8)]
         if side < 0:
             points += [(x-1.1,-12.8,49),(x-1.3,-13.1,50.6)]
@@ -370,12 +414,20 @@ def west_front():
     for r,t,y in ((10.2,2.5,-4.1),(10.5,1.3,-5.8),(11.6,.8,-6.62)):
         arch(m,0,y,r,14,t,2.3,steps=11)
     for y, radii in ((-4.44,(11.45,15.2)),(-5.35,(12,13)),(4.45,(11.9,14.0))):
-        circle_stones(m,0,y,56,radii,1.55,count=32)
-    for a in (-.28,.65,1.52,3.23,4.07):
-        x,z = 7.2*cos(a),56+7.2*sin(a)
-        circle_stones(m,x,-1,z,(3.7,4.35),1.45,a-1.12,a+1.33,count=6)
-        rib(m,[(10.9*cos(a),-1,56+10.9*sin(a)),(4.1*cos(a),-1,56+4.1*sin(a))],[.43,.32],sides=6)
-    circle_stones(m,0,-1,56,(2.88,3.52),1.6,.2,5.62,count=15)
+        circle_stones(m,0,y,56,radii,1.55,count=26)
+    # Abstract tracery: oculus, eight round lobes, and a ring of small cusps.
+    lobes = 8
+    circle_stones(m,0,-1,56,(2.4,3.3),1.6,count=12,plain=True)
+    for k in range(lobes):
+        a = k*2*pi/lobes
+        lx, lz = 7.6*cos(a), 56 + 7.6*sin(a)
+        circle_stones(m,lx,-1,lz,(2.2,2.9),1.5,count=12,plain=True)
+        radial_bar(m,0,-1,56,a,3.15,5.0,.62,1.5)
+        radial_bar(m,0,-1,56,a,10.35,11.65,.55,1.5)
+        b = a + pi/lobes
+        cx, cz = 10.3*cos(b), 56 + 10.3*sin(b)
+        circle_stones(m,cx,-1,cz,(.38,.82),1.4,count=5,plain=True)
+        radial_bar(m,0,-1,56,b,10.9,11.65,.34,1.4)
     for x, w, z in ((-21,25,39),(23,19,39),(-24,10,71),(25,12,72)):
         m.block(x,-3.38,z,w,2.05,.7,TRIM,frost=.28)
     return m
@@ -485,30 +537,173 @@ def ossuary_wall():
     return m
 
 
+def sigil_shapes(S):
+    """The Vesperhold sigil in unit space, scaled by S: (ring outer, crescent, star).
+
+    A crescent cradling a seven-point star inside a thin ring; abstract, no letters.
+    Ring: radius .86 to 1.0 about the origin.
+    Crescent: the disc of radius .66 about (0,-.06) minus the disc of radius .54 about
+    (0,.14), tips at (+-.473,.40), open upward.
+    Star: seven points, outer radius .30 and inner .13 about (0,.16), one point up.
+    """
+    ring = [(S * cos(2*pi*k/28), S * sin(2*pi*k/28)) for k in range(28)]
+    crescent = [(S*.66*cos(t*pi/180), S*(-.06 + .66*sin(t*pi/180))) for t in np.linspace(135.8, 404.2, 17)]
+    crescent += [(S*.54*cos(t*pi/180), S*(.14 + .54*sin(t*pi/180))) for t in np.linspace(388.8, 151.2, 13)]
+    star = []
+    for k in range(14):
+        r = .30 if k % 2 == 0 else .13
+        t = pi/2 + 2*pi*k/14
+        star.append((S*r*cos(t), S*(.16 + r*sin(t))))
+    return ring, crescent, star
+
+
+def bare_object(name, vertices, faces):
+    import bmesh
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def sigil_cutter(name, cx, cz, S, y_face, side, depth=.11):
+    """Cutter that carves the sigil `depth` deep into the face at y_face.
+
+    side is -1 for the -Y face and +1 for the +Y face, whose sigil is mirrored so it
+    reads correctly from behind the slab.
+    """
+    ring, crescent, star = sigil_shapes(S)
+    y_out, y_in = y_face + side * .4, y_face - side * depth
+    flip = -side
+    vertices, faces = [], []
+
+    def prism(points):
+        n, base = len(points), len(vertices)
+        for yy in (y_out, y_in):
+            vertices.extend((cx + flip*u, yy, cz + v) for u, v in points)
+        faces.append(tuple(range(base, base + n)))
+        faces.append(tuple(range(base + n, base + 2*n)))
+        faces.extend((base+i, base+(i+1) % n, base+n+(i+1) % n, base+n+i) for i in range(n))
+
+    prism(crescent)
+    prism(star)
+    n, base = len(ring), len(vertices)
+    for yy in (y_out, y_in):
+        vertices.extend((cx + flip*u, yy, cz + v) for u, v in ring)
+        vertices.extend((cx + flip*.88*u, yy, cz + .88*v) for u, v in ring)
+    for i in range(n):
+        j = (i+1) % n
+        o0, i0, o1, i1 = base + i, base + n + i, base + 2*n + i, base + 3*n + i
+        o0j, i0j, o1j, i1j = base + j, base + n + j, base + 2*n + j, base + 3*n + j
+        faces += [(o0, o0j, i0j, i0), (o1, i1, i1j, o1j), (o0, o1, o1j, o0j), (i0, i0j, i1j, i1)]
+    return bare_object(name, vertices, faces)
+
+
+def carve_slab(profile, thickness, sigil, seed):
+    """Build one stone slab and boolean the sigil into both faces. Returns local geometry."""
+    t = thickness
+    cx, cz, S = sigil
+    blank = Stonework(seed)
+    blank.solid(profile, (-t/2, t/2), "Y", TRIM, .12)
+    slab = bare_object("slab", blank.vertices, blank.faces)
+    cutters = [sigil_cutter("cut_front", cx, cz, S, -t/2, -1), sigil_cutter("cut_back", cx, cz, S, t/2, 1)]
+    for cut in cutters:
+        mod = slab.modifiers.new("carve", "BOOLEAN")
+        mod.operation, mod.solver, mod.object = "DIFFERENCE", "MANIFOLD", cut
+        bpy.context.view_layer.update()
+        evaluated = slab.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        mesh = bpy.data.meshes.new_from_object(evaluated)
+        assert len(mesh.vertices) > len(slab.data.vertices), "sigil carve produced no geometry"
+        old = slab.data
+        bpy.data.objects.remove(slab)
+        bpy.data.meshes.remove(old)
+        slab = bpy.data.objects.new("slab", mesh)
+        bpy.context.scene.collection.objects.link(slab)
+    verts = [tuple(v.co) for v in slab.data.vertices]
+    polys = [(tuple(p.vertices), Vector(p.normal), Vector(p.center)) for p in slab.data.polygons]
+    for obj in [slab, *cutters]:
+        mesh = obj.data
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+    return verts, polys
+
+
+def slab_profile(kind, w, h, rng):
+    """CCW outline in the face plane (x across, z up), jittered so no two slabs match."""
+    if kind == "broken":     # tall slab, right shoulder snapped away
+        pts = [(-.5,0),(.5,0),(.5,.66),(.33,.70),(.16,.86),(-.10,.98),(-.34,1.0),(-.5,.90)]
+    elif kind == "ledger":   # low, wide, chipped along the crown
+        pts = [(-.5,0),(.5,0),(.5,.86),(.36,1.0),(.05,.95),(-.22,1.0),(-.5,.84)]
+    elif kind == "leaner":   # blunt top, one rough shoulder
+        pts = [(-.5,0),(.5,0),(.5,.92),(.30,1.0),(-.12,.97),(-.40,.99),(-.5,.88)]
+    else:                    # small rounded marker
+        pts = [(-.5,0),(.5,0)] + [(.5*cos(t), .66 + .34*sin(t)) for t in np.linspace(0, pi, 9)]
+    out = []
+    for u, v in pts:
+        grounded = v == 0
+        out.append((u*w + (0 if grounded else rng.uniform(-.03, .03)*w),
+                    v*h + (0 if grounded else rng.uniform(-.03, .03)*h)))
+    return out
+
+
+# kind, mirrored, x, y, yaw, pitch, roll (rad), w, h, t, burial, sigil centre (fractions), sigil radius
+SLABS = (
+    ("broken", False, -5.8, -1.0, -.15,  .10,  .06, 4.0, 6.6, 1.00, .25, (-.05, .52), 1.30),
+    ("ledger", False, -1.0,  1.9,  .12, -.24,  .00, 5.0, 2.1, 1.60, .22, (0.0, .55), .72),
+    ("leaner", False,  3.5, -2.4, -.30,  .06,  .22, 3.7, 5.0, .95, .55, (0.0, .55), 1.15),
+    ("round",  False,  7.4,  .4,  .08,  .14, -.08, 2.4, 3.0, .85, .20, (0.0, .52), .78),
+    ("round",  True,   0.9, -3.3,  .25, -.05,  .15, 2.2, 2.6, .85, .35, (0.0, .50), .70),
+    ("broken", True,   4.4,  2.9,  .30, -.12, -.05, 3.2, 5.0, .90, .30, (.04, .50), 1.0),
+)
+
+
 def graves():
     m = Stonework(67)
-    for x,y,w,h,lean,angle,shape in (
-        (-5,-1,4.8,6.15,-.22,-.17,0),(2.08,1.5,4.15,5.45,.30,.17,1),(6.5,-2.65,3.7,4.1,-.42,-.21,2),
-    ):
-        turn = Euler((lean, 0, angle)).to_matrix()
-        def shift(p):
-            return turn@p + Vector((x,y,.52))
-        base = [(-w/2,0),(w/2,0),(w/2,h*.71),(w*.38,h*.83)]
-        tops = (
-            [(w*.25,h*.87),(0,h),(-w*.23,h*.89),(-w*.38,h*.86)],
-            [(w*.20,h*.96),(w*.04,h),(-w*.17,h*.94),(-w*.38,h*.84)],
-            [(w*.18,h*.84),(.08,h*.97),(-w*.26,h*.89),(-w*.43,h*.92)],
-        )
-        m.block(x,y,0,w+1.05,3.14,.66,LICHEN,wear=.1,frost=.43)
-        m.solid(base+tops[shape]+[(-w/2,h*.72)],(-.55,.55),"Y",TRIM,.14,.26,shift)
-        for yy in (-.582,.57):
-            m.block(0,yy,h*.37,w*.64,.06,.10,SHADOW,wear=.09,transform=shift)
-            for i in range(3):
-                m.block(-.14*i,yy,h*.29-i*.29,w*(.45-.087*i),.06,.062,SHADOW,transform=shift)
-            m.block(0,yy,h*.56,.18,.075,h*.24,SHADOW,transform=shift)
-            m.block(0,yy,h*.695,w*.33,.075,.16,SHADOW,transform=shift)
-    for i in range(12):
-        x, y = m.rng.uniform(-7.5,8.8), m.rng.uniform(-4.6,4.8)
+    rng = Random(906)
+    for index, (kind, mirrored, x, y, yaw, pitch, roll, w, h, t, burial, sig, S) in enumerate(SLABS):
+        profile = slab_profile(kind, w, h, rng)
+        if mirrored:
+            profile = [(-u, v) for u, v in reversed(profile)]
+        sigil = (sig[0] * w, sig[1] * h, S)
+        verts, polys = carve_slab(profile, t, sigil, 700 + index)
+        # Sink the low side so no corner floats: tilt lift plus the chosen burial.
+        z0 = -(w/2*abs(sin(roll)) + t/2*abs(sin(pitch))) - burial
+        turn = Euler((pitch, roll, yaw)).to_matrix()
+
+        def place(p, turn=turn, x=x, y=y, z0=z0):
+            return turn @ Vector(p) + Vector((x, y, z0))
+
+        def pick(i, poly, turn=turn, polys=polys, sigil=sigil, t=t, reach=S*1.12):
+            normal = turn @ polys[i][1]
+            c = polys[i][2]
+            deep = abs(c.y) < t/2 - .004
+            near = (c.x - sigil[0])**2 + (c.z - sigil[1])**2 < reach**2
+            if deep and near:
+                return m.rng.choice(SHADOW)
+            if normal.z > .63 and m.rng.random() < .4:
+                return m.rng.choice(FROST)
+            return m.rng.choice((1, 4, 5, 0))
+
+        m.add_mesh([place(v) for v in verts], [p[0] for p in polys], pick)
+        # Soil and moss heaped round the foot, moss on the crown, lichen low on the face.
+        m.ellipsoid((x, y, 0), (w*.55, t*.9 + .15, .42), LICHEN, 10, 5, yaw)
+        for u in (-.28, .12, .31):
+            top = place((u*w, 0, h*.9))
+            m.ellipsoid((top.x, top.y, top.z), (w*.17, t*.46, .17), LICHEN, 8, 4, yaw)
+        for _ in range(3):
+            u, v = rng.uniform(-.4, .4)*w, rng.uniform(.05, .26)*h
+            if (u - sigil[0])**2 + (v - sigil[1])**2 > (S*1.2)**2:
+                m.block(0, -t/2 - .015, 0, rng.uniform(.5, 1.1), .05, rng.uniform(.3, .6), LICHEN, wear=.4,
+                        transform=lambda p, u=u, v=v, place=place: place(p + Vector((u, 0, v))))
+    for _ in range(12):
+        x, y = m.rng.uniform(-7.5,8.8), m.rng.uniform(-3.6,3.8)
         m.block(x,y,0,m.rng.uniform(.25,1.25),m.rng.uniform(.35,1.2),m.rng.uniform(.08,.41),LICHEN,wear=.37,frost=.56)
     return m
 
@@ -691,7 +886,7 @@ def set_dressing(m, spread, center, n, mode, surface):
                 transform=lambda p:rotate@p+center3)
 
 
-def nave_scene(collection, pieces, mat):
+def nave_scene(collection, pieces, mat, view="eye"):
     for side in (-1,1):
         for j,y in enumerate((-17,13,43,73)):
             if side == 1 and j == 2:
@@ -715,6 +910,10 @@ def nave_scene(collection, pieces, mat):
         courses(m,x-6,x+6,y,13,-.3,top,rise=4.3,brick=(4,7.5),crown=lambda a:top-4+3*cos(a))
         m.solid([(x-6.6,top-4),(x+6.6,top-4),(x+1.0,top+10)],(y-5.5,y+5.5),"Y",ROOF,.38)
     m.object("Paving, remnants and chapter-house skyline",mat,collection)
+    if view == "rose":
+        return (0,50,9),(0,90,54),40
+    if view == "piers":
+        return (-2,-21,5.5),(-25.2,-5.5,19),17
     return (8,-47,5.5),(1,66,28),21
 
 
@@ -744,7 +943,7 @@ def viaduct_scene(collection,pieces,mat):
     return (20,-143,-1),(0,0,44),26
 
 
-def ossuary_scene(collection,pieces,mat):
+def ossuary_scene(collection,pieces,mat,view="dusk"):
     for j,(x,y,yaw) in enumerate(((-25,21,-.035),(15,23,.035),(38,6,-pi/2))):
         stage_copy(pieces["Vesper_Ossuary_Wall"],collection,f"Ossuary niche wall {j}",(x,y,0),yaw)
     stage_copy(pieces["Vesper_Charnel_House"],collection,"Charnel house",(-17,6,0),.15)
@@ -765,13 +964,19 @@ def ossuary_scene(collection,pieces,mat):
         courses(m,x-w/2,x+w/2,y,15,0,h,rise=3.1,brick=(4,8))
         m.solid([(x-w/1.8,h),(x+w/1.8,h),(x+w*.08,1.4*h)],(y-6,y+6),"Y",ROOF,.25)
     m.object("Ossuary forecourt and watch keep",mat,collection)
+    if view == "graves":
+        return (-10,-21,5.5),(3,-1,2.6),34
     return (11,-41,8.1),(0,11,8.7),27
 
 
+# key: (scene builder, file stem, builder arguments, light rig, exposure)
 SHOTS = {
-    "nave": (nave_scene,"nave_eye"),
-    "viaduct": (viaduct_scene,"viaduct_below"),
-    "ossuary": (ossuary_scene,"ossuary_dusk"),
+    "nave": (nave_scene,"nave_eye",{},"nave",1.0),
+    "piers": (nave_scene,"nave_piers",{"view":"piers"},"nave",1.4),
+    "rose": (nave_scene,"rose_window",{"view":"rose"},"nave",2.9),
+    "viaduct": (viaduct_scene,"viaduct_below",{},"viaduct",.45),
+    "ossuary": (ossuary_scene,"ossuary_dusk",{},"dusk",.34),
+    "graves": (ossuary_scene,"graves_eye",{"view":"graves"},"nave",2.0),
 }
 
 
@@ -824,11 +1029,11 @@ def render_shot(key,pieces,mat):
     scene = bpy.context.scene
     collection = bpy.data.collections.new(f"COL_{key.title()}Study")
     scene.collection.children.link(collection)
-    builder, name = SHOTS[key]
-    eye, target, lens = builder(collection,pieces,mat)
-    dusk = key == "ossuary"
+    builder, name, arguments, rig, exposure = SHOTS[key]
+    eye, target, lens = builder(collection,pieces,mat,**arguments)
+    dusk = rig == "dusk"
     sky(scene,dusk)
-    if key == "viaduct":
+    if rig == "viaduct":
         def ground(x,y):
             ridge = exp(-((y-207)/62)**2) * (55+43*cos(x/104)+34*sin(x/49))
             return -27 + ridge + 13*fractal(Vector((x/49,y/45,4)),.8,2,3) + min(28,abs(x)*.25) - 7*cos(y/41)
@@ -836,10 +1041,10 @@ def render_shot(key,pieces,mat):
     else:
         def ground(x,y):
             edge = min(1,max(0,(abs(x)-15)/22))
-            start = 158 if key == "nave" else 84
+            start = 158 if builder is nave_scene else 84
             blend = max(0,min(1,(y-start)/75))
             ridge = blend * max(0,36+34*cos(x/41)+18*cos(x/22)+19*sin(y/33))
-            if key == "nave":
+            if builder is nave_scene:
                 ridge *= .42 + .58 * min(1,abs(x+18)/81)
             return -.21 + ridge + (.79*edge + 11*blend)*fractal(Vector((x/11,y/11,2.3)),.76,2.1,3)
         center,half,step = (0,47),(290,320),3
@@ -848,7 +1053,7 @@ def render_shot(key,pieces,mat):
         light(collection,"Late sun","SUN",(-64,31,19),(0,0,0),2.15,(1,.47,.22),.16)
         light(collection,"Sky at blue hour","AREA",(19,-22,32),(0,8,7),15200,(.42,.61,1),36)
         light(collection,"Charnel firelight","POINT",(-17,.05,4.9),(-17,0,0),840,(1,.41,.16),1.18)
-    elif key == "nave":
+    elif rig == "nave":
         light(collection,"Winter sun","SUN",(-39,13,64),(0,32,0),2.85,(1,.86,.72),.21)
         light(collection,"Northern bounce","AREA",(22,10,32),(-8,26,9),16300,(.53,.70,1),34)
     else:
@@ -872,10 +1077,14 @@ def render_shot(key,pieces,mat):
     scene.render.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.view_settings.exposure = .45 if not dusk else .34
+    scene.view_settings.exposure = exposure
     scene.render.filepath = str(RENDERS / f"precincts_{name}.png")
     result = bpy.ops.render.render(write_still=True)
     assert result == {"FINISHED"} and Path(scene.render.filepath).stat().st_size > 0
+    shot = bpy.data.images.load(scene.render.filepath)
+    pixels = np.array(shot.pixels[:]).reshape(-1,4)[:,:3]
+    print(f"RENDER {name}: mean luminance {255*float((pixels@np.array((.2126,.7152,.0722))).mean()):.1f}/255",flush=True)
+    bpy.data.images.remove(shot)
     scene.collection.children.unlink(collection)
 
 

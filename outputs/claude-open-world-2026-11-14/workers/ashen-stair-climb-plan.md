@@ -133,3 +133,153 @@ All 19 proposed coordinates were audited via Luau against every `Overworld` Node
 | `Climb_GuardPost_RefugeApproach` | Final `(-7920, -5905)` is clear of `Mo02` (`140` studs) and road (`30.4` studs); 1 grass tuft (`Ash_Tussock_B`) sits at `17.2` studs. | Automatically excluded by `circles(heroes)` keep-out; no shift needed. | RESOLVED via Hero exclusion circle |
 | `Climb_BrokenLanding_ViewpointEdge` | Final `(-7010, -6576)` is clear of `ViewpointScramble` ramp (`50.5` studs), `Mo04` (`108` studs), and road (`57.0` studs); 1 scatter rock (`Ash_Crag`) sits at `23.7` studs. | Outside 20-stud radius; also inside `Ash_Broken_Landing`'s `Radius + K.Hero.Rock` keep-out once added to `mountainHeroes`. | CLEAR (`> 20` studs; auto-culled) |
 | `Chasm_Rock_A`, `Chasm_Rock_B`, Anchors, Chains, `Climb_Shelter_ChasmOverlook`, `Climb_BrokenLanding_ChasmLip`, `Climb_GuardPost_WhitePassSpur` | Initial rock positions (`-7070, -7760` at `Y = 1468`) hovered only `35` studs above local slope (`1433`). | Pushed rocks south over the plunging chasm (`-7052, -7725` at `Y = 1488` and `-6986, -7715` at `Y = 1464`) and added `Chasm_Anchor_SouthLow` at `(-7045, 1297.3, -7595)` for a `234..282` stud visible drop. Zero collisions with any road, hero, scatter, landmark, arena, lift, or view lane (`laneD >= 180.5`). | CLEAN (zero hits) |
+
+---
+
+## Revision 2: one chain link standard
+
+Review finding: the chain on Chained_Rock_A read about twice the link size of the standalone Ash_Chain_Segment, and rock stubs, runs and the anchor ring did not join cleanly. All pieces are regenerated from `tools/blender/overworld/ashen_climb_kit.py`; piece names, origins and the 2048 maps are unchanged.
+
+### Link size standard
+
+The Ash_Chain_Segment link is the standard: bar radius 0.50 (1.0 stud thick), outer length 6.5, outer width 3.3, inner opening 4.5 x 1.3, taut pitch 4.5 (perpendicular links touch bar to bar). It is not too thin: at 150 studs on a 70 degree, 1080p view the bar is about 5 pixels wide and the 20-stud links still count as individual links, and at 300 studs the run is a clear dark line. The rock stubs had been built at 1.02 to 1.12 times this size and their pin sat inside the link bar; both are fixed. Every chain in the kit now uses the constants `LINK_r/R/S/P` in the generator.
+
+### What changed
+
+- Stubs on Chained_Rock_A and B use exact standard links. The first link hooks the clevis pin (pin inside the opening, touching the near-end inner surface), and the cheek plates are widened to 1.18 clear so the 1.0 thick bar runs free. Stubs have 2 links, except the short rock A to rock B cross-tie, which has 1 link on each rock.
+- Chain ends: the four runs end in a clevis on the rock band at one end and a link threaded through the Ash_Chain_Anchor ring at the other, or a clevis at both ends for the cross-tie. The two tie points that had no chain in the plan (Rock A north-east brace, Rock B south-east keel) no longer have loose stubs; each now ends in a forged eye ring threaded on its clevis pin (`Eye_NE_Brace`, `Eye_SE_Keel`). No chain ends in mid-air.
+- Ash_Chain_Segment tiling: the segment is 20.0 studs tip to tip but must be tiled every 18.0 studs (4 x 4.5) so neighbouring end links interlock. At a 20.0 step there is a gap; the old render squeezed the step to 19.0. The manifest now carries `tile_step_studs: 18.0` and the link parameters.
+- The render chains are built link by link from the standard link: pitch is run length / ceil(length / 4.5), so it is never above the taut 4.5 (no bar overlap), only slack; link planes alternate about 90 degrees, with the small remainder spread evenly. Printed runs: West anchor to Rock A 98.7 studs, 22 links; Rock B to East anchor 60.1, 14; Rock A to South anchor 191.8, 43; Rock A to Rock B cross-tie 24.6, 6 (pitch 4.10).
+- Render-only layout: anchors turn so the ring faces the pull, and Rock A/B are yawed (-9 and -1 degrees) so the stubs point at their targets (bends at the stub 2 to 8 degrees, except the cross-tie, 62 to 66 degrees, which is a short slack tie and reads as a clean hanging chain in `ashen_climb_chain_crosstie.png`).
+- Engine note: place stubs and anchors as in the plan, aim the Rock A and B yaw so the stubs face their anchors, then fill with links at pitch up to 4.5 from the stub's `_LastLink` data in the manifest (centre, plane axis, direction), and finish with a link around the ring (ring centre, axis X, R 2.15, tube r up to 0.58 in the manifest).
+
+### Tri counts (every sub-mesh under 18,000)
+
+| Piece | Total | Largest sub-mesh |
+|---|---|---|
+| Ash_Chain_Anchor | 3,736 | 2,488 |
+| Ash_Chained_Rock_A | 14,968 | 7,680 |
+| Ash_Chained_Rock_B | 11,332 | 6,400 |
+| Ash_Chain_Segment | 2,496 | 2,496 |
+| Ash_Guard_Post | 4,288 | 2,112 |
+| Ash_Pilgrim_Shelter | 9,642 | 4,000 |
+| Ash_Broken_Landing | 4,008 | 2,024 |
+
+### Renders (kit/ashen, day light, mean luminance 0 to 255)
+
+- `ashen_climb_chain_150.png` (new, 134.6): Rock A and the West anchor together over the drop from 150 studs; the chain reads as a thin dark line with visible links and does not vanish or look like rope.
+- `ashen_climb_hero_chain.png` (116.3), `ashen_climb_distance_300.png` (140.6, camera moved to the east side because the old angle hid the set behind the rim), `ashen_climb_shelter_guard.png` (unchanged geometry, re-rendered).
+- Chain end close-ups (new): `ashen_climb_chain_end_rock.png` (110.4), `ashen_climb_chain_end_anchor.png` (93.4), `ashen_climb_chain_crosstie.png` (135.8).
+
+## Revision 2 review (win-132, 2 December 2026)
+
+Verdict: not uploaded or placed this batch. The chain-link geometry fixes hold, but the package fails on file size, rows and kit wiring.
+
+Scope: the revision 2 build of the seven pieces below. Renders were not opened; render figures are the mean luminance values quoted in Revision 2. The probe was a throwaway script and is not committed; its results are recorded in the probe table.
+
+Pieces: `Ash_Guard_Post`, `Ash_Pilgrim_Shelter`, `Ash_Broken_Landing`, `Ash_Chain_Anchor`, `Ash_Chained_Rock_A`, `Ash_Chained_Rock_B`, `Ash_Chain_Segment`.
+
+### What revision 2 fixed
+
+- Link size: every stub link uses the standard link constants. Scale applies only to cheeks, base and pin. Chained_Rock_A no longer reads about 2x the standalone link.
+- Clevis pin: the first link's pin sits 1.79 studs inside the opening. Pin radius 0.46 touches the inner surface (2.25) and clears the 1.0 bar.
+- Cheek plates: 1.18 clear of the 1.0 bar at scale 1.0, 1.32 at scale 1.12.
+- Loose ends: `Eye_NE_Brace` (Rock A) and `Eye_SE_Keel` (Rock B) are forged eye rings on their pins. Four runs end on a stub or the anchor ring.
+- Segment tile: 4 links at pitch 4.5 = 18.0 studs tile step. Tip to tip 20.0. Manifest `tile_step_studs: 18.0`.
+- Printed run pitch (taut max 4.5): West 4.488, Rock B to East 4.289, Rock A to South 4.461, cross-tie 4.097.
+- Sub-mesh size: largest 7,680 tris (Rock_A `Rock_Mass`). All subs under 18,000. Names follow `<Piece>__<Sub>`. Maps 2048 px.
+- Accepted exception: cross-tie bends at the stubs are 62.4 and 65.5 degrees. Not changed.
+
+### What still fails
+
+1. File size: all seven GLBs fail the 20 MB upload limit. Sizes: Ash_Pilgrim_Shelter 100.1 MB, Ash_Guard_Post 77.3, Ash_Broken_Landing 69.1, Ash_Chain_Anchor 69.0, Ash_Chained_Rock_A 68.1, Ash_Chained_Rock_B 67.8, Ash_Chain_Segment 25.8. Geometry is under 1 MB per file. The bytes are embedded PNG maps: 9 to 15 images per file.
+2. Chain rows: `at()` places a segment's start at its origin. The rows put that origin at the run midpoint, 10 studs off. Full runs need 23 segments (West 6, Rock B to East 4, Rock A to South 11, cross-tie 2). The rows give 4. No span helper exists in `src/`.
+3. Yaws: rows still carry revision 1 values. Rock A row 18 (render -9), Rock B row -28 (render -1), anchors 158, -155, 176. The render-only yaws are not in the rows. The sign between Blender Z rotation and row yaw is not verified.
+4. Guard-post and shelter rows float as proposed. Each needs the minimum sink in the probe table.
+5. Ash_Broken_Landing ChasmLip: build slope 0.92 against the 0.9 cap. `AvoidRoad = 22` triggers the cap; `Cliff` does not skip it.
+6. Chasm_Chain_A_B sits inside both rock circles: Rock A 33.4 < 53.4, Rock B 33.4 < 45.2, Y overlap 3.4.
+7. Rock A and Rock B overlap at circle level: centre distance 66.8 < radius sum 78.3, Y overlap 24.2. Mesh-level check needed.
+
+### Kit wiring
+
+The seven pieces are not in `ASHEN_KIT` (`src/shared/BiomeDressing.luau`). `at()` asserts on unknown pieces. None of the seven is in `assets/ASHEN_KIT_UPLOADED.json`. Add these rows to `ASHEN_KIT`:
+
+```lua
+{ "Ash_Guard_Post", "b", "Column", 15.21, 28, 15, "Masonry:2112 Soot_Hearth:628 Iron_Brazier:1292 Pennant_Cloth:256" },
+{ "Ash_Pilgrim_Shelter", "b", "Hall", 26.83, 19.6, 19.29, "Rock_Overhang:4000 Masonry_Cairns:3328 Timber_Hearth:596 Iron_Hardware:342 Prayer_Cloth:1376" },
+{ "Ash_Broken_Landing", "b", "Hall", 31.13, 15.65, 23.88, "Stair_Masonry:2024 Sheared_Rubble:1600 Iron_Cramps:384" },
+{ "Ash_Chain_Anchor", "b", "Column", 10.11, 15.81, 9.72, "Bedrock_Base:960 Rock_Collar:288 Iron_Ring:2488" },
+{ "Ash_Chained_Rock_A", "r", "Rock", 65.66, 53.55, 56.36, "Rock_Mass:7680 Iron_Bands:2736 Anchor_Stubs:3936 Soot_Clefts:616" },
+{ "Ash_Chained_Rock_B", "r", "Rock", 52.97, 46.09, 45.98, "Rock_Mass:6400 Iron_Bands:1744 Anchor_Stubs:2792 Soot_Clefts:396" },
+{ "Ash_Chain_Segment", "b", "Column", 19.95, 3.43, 3.43, "Iron_Links:2496" },
+```
+
+`LOOKS_ASH` needs ten roots that do not exist yet: `Masonry`, `Soot`, `Iron`, `Pennant`, `Prayer`, `Rock`, `Stair`, `Sheared`, `Bedrock`, `Anchor`. Give each the look of the nearest existing root. `Timber` already exists. The parser asserts `no look for <Sub>` until all ten are present.
+
+### Probe table
+
+Checks: build `groundOk` (slope 0.9, channel, chasm, altar 16, foe 14), test hero rules (slope unless Cliff, chasm, channel, road 9, altar 14, encounter 12), skirt float (base = Y - sink; skirt bottom must not exceed the lowest corner ground), road distance, overlap with the 91 placed MountainAscent heroes and with each other (circle proxy). Burial = ground at the highest corner minus base; flagged over 12 studs.
+
+| Row | Result as proposed | Minimum sink | With the sink shown |
+|---|---|---|---|
+| Climb_GuardPost_PassFoot | PASS, float -1.9 | none | unchanged |
+| Climb_GuardPost_RefugeApproach | FAIL, float 2.18 | 2.98 | sink 3.1: PASS, burial 11.0 |
+| Climb_GuardPost_WhitePassSpur | FAIL, float 0.74 | 1.54 | sink 1.7: PASS, burial 8.1 |
+| Climb_Shelter_LowerSteps | FAIL, float 5.91 | 6.71 | sink 6.9: PASS, burial 11.5 |
+| Climb_Shelter_GalleryTurn | FAIL, float 6.45 | 7.25 | sink 7.4: float PASS, burial 20.0 FAIL |
+| Climb_Shelter_ThousandStepsMid | FAIL, float 6.57 | 7.37 | sink 7.5: float PASS, burial 19.1 FAIL |
+| Climb_Shelter_ChasmOverlook | FAIL, float 7.94 | 8.74 | sink 8.9: float PASS, burial 17.1 FAIL |
+| Climb_BrokenLanding_RockSteps | PASS, float -1.8 | none | unchanged |
+| Climb_BrokenLanding_ViewpointEdge | PASS, float -2.8 | none | unchanged |
+| Climb_BrokenLanding_ChasmLip | FAIL, build slope 0.92 | n/a | drop `AvoidRoad`; not re-probed |
+| Chasm_Anchor_West / East / SouthLow | PASS (slope waived by Cliff) | none | unchanged |
+| Chasm_Rock_A (Y 1488) | PASS, hangs, fall 103 | none | yaw open |
+| Chasm_Rock_B (Y 1464) | PASS, hangs, fall 57 | none | yaw open |
+| Chasm_Chain_West_A / B_East / A_South | PASS as single segments | n/a | origin 10 studs off midpoint |
+| Chasm_Chain_A_B | FAIL, inside both rock circles | n/a | move the row |
+
+Road: every corner of every row clears the road by at least 23 studs. Altar and encounter: no row within 14 or 12 studs (closest 108). Existing heroes: closest is Climb_Shelter_ThousandStepsMid, 1.7 studs from `Switchback_Stair1_008`. PASS, but tight.
+
+### Budgets
+
+MountainAscent TrisLod:
+
+- Before: 2,626,612 of 3,400,000. Headroom 773,388.
+- Rows as proposed (4 segments): +110,948. Total 2,737,560. Headroom 662,440.
+- Full chain (23 segments): +158,372. Total 2,784,984. Headroom 615,016.
+
+Place total after full chain: 3,014,848 of 5,000,000 tris. Planner PartBudget estimate (about 81 new parts) was not re-run through `B.plan`.
+
+### Rows to paste once the kit is wired
+
+```lua
+at("Climb_GuardPost_PassFoot", "Ash_Guard_Post", -8244, -4838, 54, { Ground = true, AvoidRoad = 18 }),
+at("Climb_GuardPost_RefugeApproach", "Ash_Guard_Post", -7920, -5905, -82, { Ground = true, AvoidRoad = 18, Sink = 3.1 }),
+at("Climb_GuardPost_WhitePassSpur", "Ash_Guard_Post", -6348, -6768, 39, { Ground = true, AvoidRoad = 18, Sink = 1.7 }),
+at("Climb_Shelter_LowerSteps", "Ash_Pilgrim_Shelter", -8266, -5148, 78, { Ground = true, AvoidRoad = 20, Sink = 6.9 }),
+at("Climb_BrokenLanding_RockSteps", "Ash_Broken_Landing", -8092, -5668, 142, { Ground = true, AvoidRoad = 20 }),
+at("Climb_BrokenLanding_ViewpointEdge", "Ash_Broken_Landing", -7010, -6576, 96, { Ground = true, AvoidRoad = 20 }),
+at("Chasm_Anchor_West", "Ash_Chain_Anchor", -7092, -7868, 158, { Cliff = true }),
+at("Chasm_Anchor_East", "Ash_Chain_Anchor", -6955, -7812, -155, { Cliff = true }),
+at("Chasm_Anchor_SouthLow", "Ash_Chain_Anchor", -7045, -7595, 176, { Cliff = true }),
+-- Hold until the rock yaw is decided: plan yaws 18 and -28 are not the render-tuned -9 and -1
+at("Chasm_Rock_A", "Ash_Chained_Rock_A", -7052, -7725, 18, { Cliff = true, Y = 1488 }),
+at("Chasm_Rock_B", "Ash_Chained_Rock_B", -6986, -7715, -28, { Cliff = true, Y = 1464 }),
+```
+
+Not paste-ready: `Climb_BrokenLanding_ChasmLip` (remove `AvoidRoad = 22`, keep `Cliff = true`). Chain segment rows (move each origin 10 studs back along the run: x - 10 cos(yaw), z + 10 sin(yaw)). `Chasm_Chain_A_B` needs a new position.
+
+### Revision 3 to-do
+
+1. Map size: re-export all seven GLBs with maps embedded as JPEG at 2048, or share one map set per material. Shelter (15 maps) may still exceed 20 MB and needs shared maps or a split. Check each file size on disk. Do not continue until all seven are under 20 MB.
+2. Yaws: choose one yaw per Rock A, Rock B and each anchor. Check the Blender Z rotation against the row yaw sign. Write the chosen values into the rows.
+3. Kit wiring: add the seven `ASHEN_KIT` rows and ten `LOOKS_ASH` roots. Run the biome dressing test.
+4. Chain runs: add a span helper, or move each segment origin 10 studs back along its run. Target 23 segments: West 6, Rock B to East 4, Rock A to South 11, cross-tie 2.
+5. Chasm_Chain_A_B: move the cross-tie outside both rock circles.
+6. Rock A and Rock B: mesh-level overlap check in Blender (circle overlap, Y overlap 24.2).
+7. Shelters: terraced or split foundation, or a new site, for GalleryTurn, ThousandStepsMid and ChasmOverlook. Uphill burial is 17.1 to 20.0 at the sinks that clear float.
+8. ChasmLip: remove `AvoidRoad = 22`. Re-probe the build slope.
+9. Re-probe every row. Each must pass float, slope, road, overlap and burial (12 limit). Record the sink used.
+10. Re-check TrisLod (full chain headroom 615,016) and PartBudget through `B.plan`.
+11. Upload only after steps 1 to 10 pass: copy the seven GLBs to `assets/source/overworld/upload/ashen/`, register them in `assets/ASHEN_KIT_UPLOADED.json`, then place the rows.
+12. Look at the kit renders once geometry is final. This review did not check them.

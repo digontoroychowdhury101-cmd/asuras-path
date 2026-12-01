@@ -1,21 +1,8 @@
-"""Saltreach Colossal Sword, v2 revision 2 (backlog 7, 30 Nov 2026).
+"""Saltreach Colossal Sword v2, revision 3.
 
-  "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python tools/blender/overworld/saltreach_sword.py
-
-v2 writes ONLY to work/vesperhold-claude/saltreach-sword-v2/ (GLBs, maps, a .blend) and to
-outputs/claude-open-world-2026-11-14/kit/saltreach/sword_v2_*.png. It does not write assets/, workers/ or the upload pack.
-Pieces (1 BU = 1 stud, Blender Z up, front faces -Y; GLB is Y up as for the other saltreach families):
-  Saltreach_Colossal_Sword  Blade (Salt_Iron): each cutting edge has a shallow channel in broken runs (never under a nick, never in the
-                            lower third); Hilt, Wraps, Crust (Salt_Rope / Salt_Crust); Sword_EdgeGlow: the channel inlays and a rune line
-                            in each fuller near the guard. In the GLB it is dull pale silver with emission off. The night render turns
-                            emission on. The game switches it to Neon at night only; nothing flickers or animates.
-  Saltreach_Sword_Skirt     Sand_Apron (Salt_Sand) and Apron_Stones (Salt_Stone). Lobed rim 40-53 studs out, z = 0 along the whole rim.
-                            Partly buried stones lie beyond the rim. It replaces the v1 hard two-tier platform.
-  Saltreach_Sword_Approach  Stelae (Salt_Stone): six half-buried grave markers in four profiles (sword with a snapped tip, tablet with a
-                            chipped shoulder, broken stump, pointed pilgrim stele). They lean 6 to 24 degrees, positive toward the road,
-                            and sit 0.4 to 1.8 studs below the sand. Stelae_Crust (Salt_Crust): salt at the sand line.
-GLBs embed their maps as JPEG q90 (export_image_format JPEG, the house colour standard), so each GLB stays under 20 MB.
-Origin of every piece: the rim level on the sword's centre line. The blade root sits 8 studs below it. Nothing is placed in Roblox here.
+Exports the sword, lobed skirt and six approach stelae to work/vesperhold-claude/saltreach-sword-v2/.
+Each GLB has its origin at the sword's center at sand level. One Blender unit is one stud.
+The sword exports with nonemissive silver inlays. The night previews give them a steady emission.
 """
 from pathlib import Path
 
@@ -23,7 +10,6 @@ exec(compile((Path(__file__).resolve().parent / "saltreach_lib.py").read_text(en
 
 V2 = ROOT / "work/vesperhold-claude/saltreach-sword-v2"
 RENDERS = ROOT / "outputs/claude-open-world-2026-11-14/kit/saltreach"
-OUT = V2  # saltreach_lib.save() writes the Salt_* maps under OUT/maps; keep them out of assets/
 JPEG_Q = 90
 GLB_CAP_BYTES = 20_000_000
 
@@ -167,20 +153,25 @@ def blade(bm, nz=150):
                 l[uvl].uv = (l.vert.co.x / 4 + 0.5, l.vert.co.y / 4 + 0.5)
 
 
-def _channel_pts(side, a, b, face, step=0.5):
-    """Centre line of one channel inlay (face +1 top, -1 bottom). The centre sits 0.07 under the channel floor, so the bead
-    stands only a little proud of the blade surface and reads as set into the groove."""
+def channel_inlay(bm, side, a, b, face):
+    """Set a flat strip in the channel so its exposed face follows the cutting bevel."""
     z0, z1 = BZ0 + (BZ1 - BZ0) * a, BZ0 + (BZ1 - BZ0) * b
-    n = max(3, int(round((z1 - z0) / step)) + 1)
-    pts = []
+    n = max(3, int(round((z1 - z0) / 0.5)) + 1)
+    section = ((-0.11, -0.06), (0.11, -0.06), (0.11, 0.07), (-0.11, 0.07))
+    rings = []
     for i in range(n):
         z = z0 + (z1 - z0) * i / (n - 1)
         t = (z - BZ0) / (BZ1 - BZ0)
         _w, _th, _f, wl, wr = blade_geom(t)
         hw = wr if side > 0 else wl
-        y = surf(t, GC) - GD - 0.07
-        pts.append(Vector((side * GC * hw, face * y, z)))
-    return pts
+        rings.append([bm.verts.new((side * (GC * hw + dx), face * (surf(t, GC + dx / hw) - GD + dy), z))
+                      for dx, dy in section])
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(len(section)):
+            j = (i + 1) % len(section)
+            bm.faces.new((lower[i], lower[j], upper[j], upper[i]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
 
 
 def _rune(bm, face):
@@ -198,13 +189,10 @@ def _rune(bm, face):
 
 
 def edge_glow(bm):
-    """Sword_EdgeGlow: a thin inlay bead (radius 0.17, about 0.25 stud wide at the surface) in every edge channel run, on both faces,
-    plus the fuller rune lines. Steady geometry: no animation, no flicker."""
     for side in (1, -1):
         for a, b in RUNS[side]:
             for face in (1, -1):
-                pts = _channel_pts(side, a, b, face)
-                tube(bm, pts, [0.17] * len(pts), sides=5, uvs=2.0)
+                channel_inlay(bm, side, a, b, face)
     for face in (1, -1):
         _rune(bm, face)
 
@@ -276,7 +264,7 @@ def sword():
     for bm in (bl, hilt, wraps, crust, glow):
         bmesh.ops.transform(bm, matrix=TILT, verts=bm.verts[:])
     for sub, bm, mat, sm in (("Blade", bl, "Salt_Iron", True), ("Hilt", hilt, "Salt_Iron", True), ("Wraps", wraps, "Salt_Rope", True),
-                             ("Crust", crust, "Salt_Crust", True), ("Sword_EdgeGlow", glow, "Sword_EdgeGlow", True)):
+                             ("Crust", crust, "Salt_Crust", True), ("Sword_EdgeGlow", glow, "Sword_EdgeGlow", False)):
         obj(P, sub, bm, MATS[mat], smooth=sm)
 
 
@@ -412,7 +400,7 @@ def _seg_d(p, a, b):
     return (p - (a + ab * k)).length
 
 
-def stele(bm, kind, s, seed, rr):
+def stele(bm, kind, s, seed, rr, rotation, burial):
     """Thin slab from a chipped outline in the XZ plane (thickness along Y): jittered edges, a cracked face, subdivided and weathered."""
     uvl = _uvl(bm)
     t = STELE_T[kind]
@@ -442,9 +430,12 @@ def stele(bm, kind, s, seed, rr):
     bm.normal_update()
     for v in {v for f in new for v in f.verts}:
         v.co += v.normal * 0.05 * fbm(v.co * 1.4 + Vector((seed, seed * 0.6, 2.0)), 3)
+    grain_offset = 0.5 + 0.04 * math.sin(seed * 2.4)
     for f in new:
         for l in f.loops:
-            l[uvl].uv = (l.vert.co.x / 2.5 + 0.5, l.vert.co.z / 2.5 + 0.5)
+            co = l.vert.co
+            height = (rotation @ co).z - burial
+            l[uvl].uv = ((co.x + 0.65 * co.y) / 4.8 + grain_offset, height / 7.0 + 0.36)
 
 
 def crust(bm, bury, k, rr):
@@ -466,14 +457,25 @@ def approach():
         # the broad face turns to the road (thickness along the road's normal), then the top leans toward it by STELE_LEAN
         M = Matrix.Rotation(math.copysign(math.pi / 2, x), 3, "Z") @ Matrix.Rotation(-math.radians(STELE_LEAN[k]), 3, "X")
         off = (x, y, -bury)
-        moved(st, lambda: stele(st, kind, s, k, rr), matrix=M, offset=off)
+        moved(st, lambda: stele(st, kind, s, k, rr, M, bury), matrix=M, offset=off)
         moved(cr, lambda: crust(cr, bury, k, rr), matrix=M, offset=off)
-    obj(P, "Stelae", st, MATS["Salt_Stone"], smooth=False)
+    obj(P, "Stelae", st, MATS["Salt_Stele"], smooth=False)
     obj(P, "Stelae_Crust", cr, MATS["Salt_Crust"], smooth=True)
 
 
 # ------------------------------------------------------------------------------------------ v2 materials and render
-HI = 2048  # every map in this pass is 2048 px (house rule). The saltreach_lib builders are 512/256 px, so the five materials used here are rebuilt at HI.
+HI = 2048
+
+
+def save(name, arr, non_color=False):
+    """Pack the shared material builder's maps in memory for GLB export."""
+    height, width = arr.shape[:2]
+    image = bpy.data.images.new(name, width, height, alpha=False, is_data=non_color)
+    rgba = np.ones((height, width, 4), dtype=np.float32)
+    rgba[..., :3] = arr if arr.ndim == 3 else arr[..., None]
+    image.pixels.foreach_set(rgba.ravel())
+    image.pack()
+    return image
 
 
 def m_stone_hi():
@@ -494,6 +496,37 @@ def m_stone_hi():
     col = col * (1 - bloom) + np.array([0.9, 0.89, 0.84]) * bloom
     h = 0.5 + 0.08 * g1 + 0.04 * g2 - 0.3 * mort[..., 0]
     return mk("Salt_Stone", col, h, 0.8 + 0.06 * g2, 4.0)
+
+
+def m_stele():
+    grain = np.tanh(field(HI, 0.9, 701))
+    weathering = np.tanh(field(HI, 1.65, 702))
+    scour = np.tanh(field(HI, 1.45, 703, stretch=7.0))
+    rows, cols = np.ogrid[:HI, :HI]
+    scour = scour[rows, (cols + rows // 5) % HI]
+    v, u = rows / HI, cols / HI
+
+    # The narrow fissures follow irregular paths across individual patches of grain.
+    fissures = (
+        ((0.27, 0.68), (0.39, 0.659), (0.425, 0.627), (0.49, 0.631), (0.56, 0.581)),
+        ((0.427, 0.627), (0.464, 0.58), (0.46, 0.547)),
+        ((0.53, 0.87), (0.51, 0.798), (0.55, 0.756), (0.537, 0.714)),
+    )
+    cracks = np.zeros((HI, HI), dtype=np.float32)
+    for path in fissures:
+        for (x0, y0), (x1, y1) in zip(path, path[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            t = np.clip(((u - x0) * dx + (v - y0) * dy) / (dx * dx + dy * dy), 0.0, 1.0)
+            distance = np.hypot(u - x0 - t * dx, v - y0 - t * dy)
+            np.maximum(cracks, np.clip(1.0 - distance / 0.002, 0.0, 1.0), out=cracks)
+
+    tone = 0.95 + 0.10 * weathering + 0.09 * scour + 0.025 * grain - 0.48 * cracks
+    stone = np.array([0.64, 0.57, 0.46]) * tone[..., None]
+    # The stele UVs put V=0.36 at the sand line after lean and burial.
+    salt = np.clip((0.404 + 0.019 * weathering + 0.012 * grain - v) / 0.055, 0.0, 0.80)
+    color = stone * (1.0 - salt[..., None]) + np.array([0.83, 0.80, 0.72]) * salt[..., None]
+    relief = 0.5 + 0.065 * scour + 0.018 * grain - 0.09 * cracks + 0.05 * salt
+    return mk("Salt_Stele", color, relief, 0.82 + 0.06 * grain, 3.5)
 
 
 def m_crust_hi():
@@ -550,15 +583,13 @@ def m_sand():
 
 
 def m_edge_glow():
-    """Sword_EdgeGlow: dull pale oxidised silver by day (emission off, the state exported to the GLB). Night renders turn the
-    emission on through light(). It has no texture and no animation. In Roblox it is set to Neon at night only."""
     m = bpy.data.materials.new("Sword_EdgeGlow")
     m.use_nodes = True
     p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    p.inputs["Base Color"].default_value = (0.62, 0.62, 0.59, 1)
-    p.inputs["Metallic"].default_value = 0.55
-    p.inputs["Roughness"].default_value = 0.55
-    p.inputs["Emission Color"].default_value = (0.78, 0.9, 1.0, 1)
+    p.inputs["Base Color"].default_value = (0.30, 0.32, 0.33, 1)
+    p.inputs["Metallic"].default_value = 0.96
+    p.inputs["Roughness"].default_value = 0.56
+    p.inputs["Emission Color"].default_value = (0.21, 0.54, 1.0, 1)
     p.inputs["Emission Strength"].default_value = 0.0
     MATS["Sword_EdgeGlow"] = m
 
@@ -568,19 +599,47 @@ def _glow_emission(strength):
     p.inputs["Emission Strength"].default_value = strength
 
 
-def light(night):
+def setup_sky(world):
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    sky = next(n for n in nodes if n.type == "BACKGROUND")
+    environment = nodes.new("ShaderNodeBackground")
+    environment.name = "Environment"
+    rays = nodes.new("ShaderNodeLightPath")
+    mix = nodes.new("ShaderNodeMixShader")
+    links.new(rays.outputs["Is Camera Ray"], mix.inputs[0])
+    links.new(environment.outputs[0], mix.inputs[1])
+    links.new(sky.outputs[0], mix.inputs[2])
+    links.new(mix.outputs[0], next(n for n in nodes if n.type == "OUTPUT_WORLD").inputs["Surface"])
+
+
+def light(night, hero):
     sc = bpy.context.scene
-    bg = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+    sc.view_settings.view_transform = "AgX"
+    sc.view_settings.exposure = 0.0 if night else -1.35
+    sky = sc.world.node_tree.nodes["Background"]
+    environment = sc.world.node_tree.nodes["Environment"]
     sun = bpy.data.objects["sun"]
+    sun.rotation_euler = (1.03, 0.10, 0.85)
     if night:
-        bg.inputs["Color"].default_value = (0.03, 0.05, 0.10, 1)
-        bg.inputs["Strength"].default_value = 0.6
+        sky.inputs["Color"].default_value = (0.03, 0.05, 0.10, 1)
+        sky.inputs["Strength"].default_value = 0.6
+        environment.inputs["Strength"].default_value = 0.6
         sun.data.energy, sun.data.color = 0.25, (0.7, 0.8, 1.0)
+        sun.data.specular_factor = 1.0
     else:
-        bg.inputs["Color"].default_value = (0.55, 0.64, 0.72, 1)
-        bg.inputs["Strength"].default_value = 0.9
-        sun.data.energy, sun.data.color = 2.4, (1.0, 1.0, 1.0)
-    _glow_emission(2.0 if night else 0.0)
+        sky.inputs["Color"].default_value = (0.55, 0.64, 0.72, 1)
+        sky.inputs["Strength"].default_value = 0.9
+        environment.inputs["Strength"].default_value = 0.15
+        sun.data.energy, sun.data.color = 5.5, (1.0, 1.0, 1.0)
+        sun.data.specular_factor = 0.1
+    if hero:
+        # The low sun brings out the blade's rust while keeping the silver's reflected sky subdued.
+        sun.rotation_euler = (1.28, 0.0, 0.24)
+        sun.data.energy = 9.0
+        sun.data.specular_factor = 0.0
+        environment.inputs["Strength"].default_value = 0.05
+    environment.inputs["Color"].default_value = sky.inputs["Color"].default_value
+    _glow_emission(0.75 if night else 0.0)
 
 
 def export_v2(piece):
@@ -605,14 +664,22 @@ def export_v2(piece):
 
 
 def main_v2():
-    for d in (V2, V2 / "maps", RENDERS):
+    for d in (V2, RENDERS):
         d.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m_stone_hi(), m_iron_hi(), m_rope_hi(), m_crust_hi()
+    m_stele()
     m_sand()
     m_edge_glow()
     sc, cam, ground = setup_render()
-    next(n for n in ground.data.materials[0].node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.50, 0.44, 0.31, 1)
+    setup_sky(sc.world)
+    ground.data.materials[0] = MATS["Salt_Sand"]
+    uvs = ground.data.uv_layers.new()
+    for vertex in ground.data.vertices:
+        vertex.co *= 6000.0
+    for loop in ground.data.loops:
+        co = ground.data.vertices[loop.vertex_index].co
+        uvs.uv[loop.index].vector = (co.x / 9.0, co.y / 9.0)
     fig = make_figure()
     sword()
     skirt()
@@ -625,24 +692,21 @@ def main_v2():
                          "bbox_blender_min": [round(v, 2) for v in blo], "bbox_blender_max": [round(v, 2) for v in bhi]}
         print("SWORD_V2_PIECE", piece, json.dumps(subs), "bytes", path.stat().st_size, fmt, "blender bbox", [round(v, 2) for v in blo], [round(v, 2) for v in bhi], flush=True)
 
-    # renders: the figure is a 5.5-stud reference, shown only in the close shots. The glow is off in every day render.
-    def shoot_v2(eye, target, lens, name, res, night, figure):
-        light(night)
-        fig.hide_render = not figure
+    def shoot_v2(eye, target, lens, name, res, night, hero=False):
+        light(night, hero)
+        fig.hide_render = not hero
         shoot(sc, cam, Vector(eye), Vector(target), lens, RENDERS / name, res=res)
         print("SWORD_V2_RENDER", name, "night" if night else "day", flush=True)
 
     EYE = 1.7 / 1.8 * 5.5  # 1.7 m eye height on a 5.5-stud avatar, scaled: about 5.2 studs
-    fig.location = (-14.0, -22.0, 0.0)
-    shoot_v2((-38.0, -46.0, EYE), (0.0, 0.0, 30.0), 28, "sword_v2_hero.png", (720, 1280), False, True)  # about 60 studs from the blade
-    shoot_v2((-68.0, -94.0, EYE), (0.0, 0.0, 28.0), 35, "sword_v2_night.png", (1280, 720), True, False)  # night, about 116 studs
-    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_distance.png", (1280, 720), False, False)  # 300 studs, day
-    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_night_300.png", (1280, 720), True, False)  # 300 studs, night
-    # close-up of three markers (k = 0 to 2, about 40 to 100 studs down the road) at eye height, looking down the approach
-    shoot_v2((-30.0, -50.0, EYE), (5.3, -98.5, 1.2), 35, "sword_v2_stelae.png", (1280, 720), False, False)
+    fig.location = (14.0, -27.0, skirt_h(14.0, -27.0))
+    shoot_v2((34.0, -49.5, EYE), (2.5, 0.0, 24.0), 28, "sword_v2_hero.png", (720, 1280), False, hero=True)
+    shoot_v2((-68.0, -94.0, EYE), (0.0, 0.0, 28.0), 35, "sword_v2_night.png", (1280, 720), True)
+    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_distance.png", (1280, 720), False)
+    shoot_v2((-150.0, -260.0, 12.0), (0.0, 0.0, 26.0), 35, "sword_v2_night_300.png", (1280, 720), True)
+    shoot_v2((6.0, -257.0, 5.5), (-22.0, -157.0, 3.0), 27, "sword_v2_stelae.png", (1280, 720), False)
+    shoot_v2((4.0, -29.7, 11.0), (3.3, 3.5, 26.0), 27, "sword_v2_night_close.png", (720, 1280), True)
 
-    light(False)  # leave the saved .blend in the day state
-    bpy.ops.wm.save_as_mainfile(filepath=str(V2 / "saltreach_sword_v2.blend"), compress=True)
     print("SWORD_V2_DONE", json.dumps({"approach_offsets": APPROACH, "pieces": report}), flush=True)
 
 

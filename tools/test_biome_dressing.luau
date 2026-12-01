@@ -12,6 +12,7 @@ local O = require("../src/shared/Overworld")
 local World = require("../src/shared/WorldDefinitions")
 local S = require("../src/shared/SliceDressing")
 local B = require("../src/shared/BiomeDressing")
+local Layout = require("../src/shared/VesperholdLayout")
 
 local passed, failed = 0, 0
 local function check(name, condition)
@@ -40,7 +41,7 @@ for name, p in B.Pieces do
 	check(name .. " tris are the sub-mesh sum", p.Tris == subTris and p.MeshParts == #p.Subs and p.PlaceholderParts >= 1)
 	check(name .. " has a radius and sink", p.Radius > 0 and p.Sink >= 0)
 end
-check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 260) -- win-118: 27 ravine and village pieces
+check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 300) -- win-118: 27 ravine and village pieces; win-132: Qasr courts, Sword v2
 check("the four biomes are listed in order", #B.Order == 4 and B.Order[1] == "GoldenRavine" and B.Order[4] == "MountainAscent")
 
 -- Exclusion circles re-derived from Overworld (the slice test's list; heroes are added per biome)
@@ -142,7 +143,7 @@ for _, id in B.Order do
 		local thru
 		for _, c in R.Interiors do if c.Id == p.Cave and c.Through then thru = O.Regions[c.Through].Bounds end end
 		check(id .. ": " .. p.Id .. " inside the region box", B.inBox(bounds, p.X, p.Z) or (thru ~= nil and B.inBox(thru, p.X, p.Z)))
-		if p.Kind ~= "Interior" then
+		if p.Kind ~= "Interior" and not p.Masonry then -- Masonry heroes stand on the castle; the masonry check below seats them
 			worst = math.max(worst, math.abs(p.Y - O.heightAt(p.GX, p.GZ)))
 		end
 	end
@@ -217,26 +218,29 @@ for _, id in B.Order do
 	-- Heroes
 	local bad = {}
 	local worstRelief = 0
+	-- A Masonry hero stands on a castle pinnacle, 150+ studs above the ground: only an altar or encounter home at its own level
+	-- (within 30 studs of its Y) can sit under it, and the ground's slope, chasm, channel and roads lie far below.
+	local function level(h, pl) return not h.Masonry or (pl.Y ~= nil and math.abs(pl.Y - h.Y) < 30) end
 	for _, h in heroes do
 		local p = B.Pieces[h.Piece]
 		local _, roadW, channelW, chasmW = O.sampleAt(h.GX, h.GZ)
 		local slope = slopeAt(h.GX, h.GZ)
-		local onGround = not (h.Cliff or h.Shelf)
+		local onGround = not (h.Cliff or h.Shelf or h.Masonry)
 		if onGround and slope >= 0.9 then table.insert(bad, h.Id .. " slope " .. string.format("%.2f", slope)) end
 		if onGround and chasmW >= 0.01 then table.insert(bad, h.Id .. " in the chasm") end
-		if channelW >= 0.5 and not h.Road then table.insert(bad, h.Id .. " in a channel") end
+		if channelW >= 0.5 and not h.Road and not h.Masonry then table.insert(bad, h.Id .. " in a channel") end
 		if h.Shelf and chasmW < 0.01 then table.insert(bad, h.Id .. " is not on the chasm shelf") end
-		if not h.Road and h.Kind == "Hero" and not h.Cliff then
+		if not h.Road and h.Kind == "Hero" and not h.Cliff and not h.Masonry then
 			local d = math.huge
 			for _, s in roads do d = math.min(d, S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], h.X, h.Z)) end
 			if d < 9 and not h.Shelter and not h.CaveMouth and not h.LiftEnd and not h.Landmark and p.Radius < 12 then table.insert(bad, h.Id .. " on a road (" .. string.format("%.1f", d) .. ")") end
 		end
 		for _, a in O.Altars do
-			if h.Kind == "Hero" and not h.Cliff and dist(h.X, h.Z, a.Placement.X, a.Placement.Z) < 14 then table.insert(bad, h.Id .. " on the altar " .. a.Id) end
+			if h.Kind == "Hero" and not h.Cliff and level(h, a.Placement) and dist(h.X, h.Z, a.Placement.X, a.Placement.Z) < 14 then table.insert(bad, h.Id .. " on the altar " .. a.Id) end
 		end
 		for _, e in O.EncounterSpots do
 			-- Go02_A stands on the ShelfWest ramp line (blockout data, not this lane's to move): cliff stairs are waived
-			if not h.Cliff and dist(h.X, h.Z, e.Placement.X, e.Placement.Z) < 12 then table.insert(bad, h.Id .. " on the encounter home " .. e.Spawn) end
+			if not h.Cliff and level(h, e.Placement) and dist(h.X, h.Z, e.Placement.X, e.Placement.Z) < 12 then table.insert(bad, h.Id .. " on the encounter home " .. e.Spawn) end
 		end
 		if p.Structure and onGround and h.Kind == "Hero" and p.Radius > 12 then
 			local lo, hi = math.huge, -math.huge
@@ -254,6 +258,100 @@ for _, id in B.Order do
 	end
 	if #bad > 0 then print("  " .. id .. " hero problems: " .. table.concat(bad, "; ", 1, math.min(#bad, 10))) end
 	check(id .. ": hero footing (" .. #heroes .. " heroes, " .. #bad .. " problems, worst footprint relief " .. string.format("%.0f", worstRelief) .. ")", #bad == 0)
+
+	-- Masonry heroes (win-132, the Vesperhold precincts): each seat is a pinnacle top (VesperholdLayout.Pinnacles; the top course is
+	-- square, centred and unturned) at Overworld.Vesperhold.Y + Top. The footprint stays 2 studs inside that top, clear of every keep
+	-- core whose height range it shares, 2 studs clear of the keep's wall cladding and buttresses (VesperholdLayout.slots), and 64
+	-- studs above the terrain. BiomeDressingService casts no ground ray for a Masonry row: it stands the piece 2 studs above its Y,
+	-- which its Sink takes back.
+	local masonry, masonryBad = 0, {}
+	local g = O.Vesperhold
+	local gc, gs = math.cos(math.rad(g.Yaw)), math.sin(math.rad(g.Yaw))
+	-- GothicCitadel.luau CLAD: these groups' bodies project outward from the slot along local +Z; every other group centres on it.
+	local CLAD = { Arcade = true, Bastion = true, Balustrade = true, Lancet = true, Rose = true, Portal = true }
+	local castleSlots
+	-- An oriented rectangle in the castle plan as its corners in order (local X along (cos, -sin), local Z along (sin, cos)).
+	local function rect(cx: number, cz: number, hx: number, hz: number, yaw: number): { { number } }
+		local c, s = math.cos(yaw), math.sin(yaw)
+		local out = {}
+		for _, k in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+			local lx, lz = k[1] * hx, k[2] * hz
+			table.insert(out, { cx + lx * c + lz * s, cz - lx * s + lz * c })
+		end
+		return out
+	end
+	-- Separating-axis test on two convex corner lists: true unless some edge normal parts them by more than pad.
+	local function near(A: { { number } }, C: { { number } }, pad: number): boolean
+		for _, P in { A, C } do
+			for i = 1, #P do
+				local p, q = P[i], P[i % #P + 1]
+				local ax, az = q[2] - p[2], p[1] - q[1]
+				local len = math.sqrt(ax * ax + az * az)
+				ax, az = ax / len, az / len
+				local a0, a1, c0, c1 = math.huge, -math.huge, math.huge, -math.huge
+				for _, v in A do
+					local d = v[1] * ax + v[2] * az
+					a0, a1 = math.min(a0, d), math.max(a1, d)
+				end
+				for _, v in C do
+					local d = v[1] * ax + v[2] * az
+					c0, c1 = math.min(c0, d), math.max(c1, d)
+				end
+				if a0 > c1 + pad or c0 > a1 + pad then return false end
+			end
+		end
+		return true
+	end
+	for _, h in heroes do
+		if h.Masonry then
+			masonry += 1
+			castleSlots = castleSlots or Layout.slots(function(x: number, z: number): number return O.heightAt(g.X - z, g.Z + x) - g.Y end)
+			local p = B.Pieces[h.Piece]
+			local pin
+			for _, r in Layout.Pinnacles do
+				if math.abs(g.Y + r.Top - h.Y) < 1e-6 then pin = r end
+			end
+			if pin == nil then
+				table.insert(masonryBad, h.Id .. " Y " .. h.Y .. " is on no pinnacle top")
+				continue
+			end
+			local hc, hs = math.cos(math.rad(h.Yaw)), math.sin(math.rad(h.Yaw))
+			local hw, hd = p.Size[1] / 2 * h.Scale, p.Size[3] / 2 * h.Scale
+			local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+			local plan = {} -- the footprint's corners in the castle frame, in order
+			for _, k in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+				local cx, cz = k[1] * hw, k[2] * hd
+				local wx, wz = h.X + cx * hc + cz * hs, h.Z - cx * hs + cz * hc
+				local dx, dz = wx - g.X, wz - g.Z
+				local lx, lz = dx * gc - dz * gs, dx * gs + dz * gc -- castle frame: +X across the gate, +Z toward the approach
+				table.insert(plan, { lx, lz })
+				x0, x1, z0, z1 = math.min(x0, lx), math.max(x1, lx), math.min(z0, lz), math.max(z1, lz)
+				if math.abs(lx - pin.X) > pin.HX - 2 or math.abs(lz - pin.Z) > pin.HZ - 2 then
+					table.insert(masonryBad, h.Id .. string.format(" corner (%.0f, %.0f) off the pinnacle top", lx, lz))
+				end
+				if h.Y - O.heightAt(wx, wz) < 64 then table.insert(masonryBad, h.Id .. " within 64 studs of the terrain") end
+			end
+			local y0, y1 = pin.Top, pin.Top + p.Size[2] * h.Scale
+			for _, k in Layout.KeepCores do
+				if x0 < k[3] and x1 > k[2] and z0 < k[7] and z1 > k[6] and y0 < k[5] and y1 > k[4] then
+					table.insert(masonryBad, h.Id .. " overlaps the keep core " .. k[1])
+				end
+			end
+			for _, s in castleSlots do
+				local d = Layout.Piece[s.Piece]
+				if d and s.Y < y1 and s.Y + d[2] * s.SY > y0 then
+					local dp = d[3] * s.SZ
+					local off = if CLAD[s.Group] then dp / 2 else 0
+					if near(plan, rect(s.X + off * math.sin(s.Yaw), s.Z + off * math.cos(s.Yaw), d[1] * s.SX / 2, dp / 2, s.Yaw), 2) then
+						table.insert(masonryBad, h.Id .. " within 2 studs of slot " .. s.Id .. " " .. s.Piece .. " [" .. s.Group .. "]")
+					end
+				end
+			end
+		end
+	end
+	local masonryWant = if id == "Snowfields" then 7 else 0
+	if #masonryBad > 0 then print("  " .. id .. " masonry problems: " .. table.concat(masonryBad, "; ", 1, math.min(#masonryBad, 10))) end
+	check(id .. ": " .. masonry .. " masonry heroes (want " .. masonryWant .. ") seat inside a pinnacle top, clear of the keep cores and cladding", masonry == masonryWant and #masonryBad == 0)
 
 	-- Stairs (mac-17): a flight climbs toward local -Z from its underside at the +Z end, so it must face the rising ground and sit 0..2 studs into the ground at the low end
 	local stairs, stairBad = 0, {}

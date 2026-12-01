@@ -130,6 +130,35 @@ Layout.Landmarks = {
 					{ Model = "Bellwood_FootingBedrock", X = 234, Z = 90, Yaw = 90, R = 80 },
 					{ Model = "Bellwood_FootingScree", X = 236, Z = 195, Yaw = 100, R = 40 },
 				} },
+				-- Causeway bays on the colossal approach (win-132; bellwood-extension-plan.md "Lake causeways", rows checked in
+				-- work/win-132/reviews/bellwood_ext_rows.md): drowned causeway pieces from the Bellwood extension kit
+				-- (BellwoodExtKitRegistry), placed by LandmarkWorld.causewayFrame on the paths LandmarkWorld.approachPaths gives. Path = Main
+				-- (passage exit to stair toe) or Branch (from 24 percent of the way back up Main to the gate stair); Run = studs from the
+				-- path's start to the bay's middle; Pivot = the authored pivot (Blender Z 0) over the water surface, 0.2 under it (Broken
+				-- 0.25) so the waterline band shows. Models, from assets/source/overworld/upload/bellwood_ext/upload_manifest.json: Foot = the
+				-- foot (bbox centre X/Z, bbox minimum Y, where Kit.place puts its frame) from the pivot in Roblox model axes (the import turns
+				-- glTF 180 deg about Y, so the manifest's centre_x and centre_z change sign); Size = the footprint across (X) and along (Z).
+				-- Fill = the top of the fill under the bay, over the water: the Ford beds its stones 1.2 in it, the others stand 0.12 to 0.25
+				-- in it; FillWidth = that fill's least width. LandmarkWorld.colossalApproach lowers the fill there only when every bay
+				-- stands, and cuts it at each bay's ends, so the walk from the passage and between the decks stays dry.
+				Approach = {
+					FillWidth = 16,
+					Models = {
+						Bell_Causeway_Straight = { Foot = { X = 0, Y = -2.42, Z = 0.005 }, Size = { X = 15.66, Z = 40.05 }, Fill = -2.5 },
+						Bell_Causeway_Broken = { Foot = { X = 0.205, Y = -2.5, Z = 0.005 }, Size = { X = 16.27, Z = 39.96 }, Fill = -2.5 },
+						Bell_Causeway_Ford = { Foot = { X = 0.031, Y = -2.013, Z = 0 }, Size = { X = 14.82, Z = 40.07 }, Fill = -1 },
+					},
+					Bays = {
+						-- Main: whole near the passage, then sunk, then only stepping stones before the trial's open water
+						{ Path = "Main", Run = 24, Model = "Bell_Causeway_Straight", Pivot = -0.20 },
+						{ Path = "Main", Run = 64, Model = "Bell_Causeway_Straight", Pivot = -0.20 },
+						{ Path = "Main", Run = 104, Model = "Bell_Causeway_Broken", Pivot = -0.25 },
+						{ Path = "Main", Run = 144, Model = "Bell_Causeway_Ford", Pivot = -0.20 },
+						-- Branch: broken just past the trial's arena, whole where it meets the gate stair
+						{ Path = "Branch", Run = 192, Model = "Bell_Causeway_Broken", Pivot = -0.25 },
+						{ Path = "Branch", Run = 232, Model = "Bell_Causeway_Straight", Pivot = -0.20 },
+					},
+				},
 			},
 			-- The Hollow (creator 2026-11-23: the eye leads underground, so no sky over the colossal temple): a basalt vault springs from
 			-- the rim and closes at Apex over the crown. Its cross-section is a superellipse of power Power, Inset studs past the shore at

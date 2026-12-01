@@ -594,29 +594,102 @@ function World.colossalRidgeFills(lm: any): { any }
 	return out
 end
 
--- The level runs sit on a rock footing from below the deep dish. Low steps join the passage and the two stair toes.
-function World.colossalApproach(lm: any, frame: CFrame): { any }
+-- The colossal approach's two runs at walk level, each { start, end }: Main from the passage exit to the stair toe, Branch from 24
+-- percent of the way back up Main to the foot of the gate stair. The fill (colossalApproach) and the causeway bays (causewayFrame)
+-- both measure their runs along these, so the bays stay on the fill.
+function World.approachPaths(lm: any, frame: CFrame): { [string]: { Vector3 } }
 	local entry = World.kitToWorld(lm, lm.Tunnel.Passage[#lm.Tunnel.Passage]) - Vector3.new(0, 8, 0)
 	local stair = frame * Vector3.new(0, .60, 258)
 	local gate = World.gateFrame(lm) * Vector3.new(0, .4, lm.Basin.Gate.Steps + 4)
+	return { Main = { entry, stair }, Branch = { stair:Lerp(entry, .24), gate } }
+end
+
+-- Where the fill beds under the causeway bays of approach A (Basin.ColossalTemple.Approach, win-132): per path, { from, to, top, width }
+-- in studs along the run, one per bay: its footprint (Run less and plus half its length) at its model's Fill under the water, at least
+-- A.FillWidth across. Empty when A is nil (the bays are not standing).
+function World.approachStretches(lm: any, A: any?): { [string]: { { number } } }
+	local _, water = World.Layout.basinLevels(lm)
+	local out = { Main = {}, Branch = {} }
+	for _, bay in if A then A.Bays else {} do
+		local M = A.Models[bay.Model]
+		table.insert(out[bay.Path], { bay.Run - M.Size.Z / 2, bay.Run + M.Size.Z / 2, water + M.Fill, A.FillWidth })
+	end
+	return out
+end
+
+-- The level runs sit on a rock footing from below the deep dish. Low steps join the passage and the two stair toes. With approach A
+-- (only when every causeway bay stands, see World.causeways), the fill drops under each bay so its footing beds in the rock and the
+-- water shows around it; the run is cut at each bay's ends, so the dry fill meets every deck and a missing bay never leaves a trench.
+function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
+	local paths = World.approachPaths(lm, frame)
+	local stretches = World.approachStretches(lm, A)
 	local floor, water = World.Layout.basinLevels(lm)
 	local bed = floor - lm.Basin.Deep - 3
 	local out = {}
-	local function path(a: Vector3, b: Vector3, width: number)
+	local function path(a: Vector3, b: Vector3, width: number, kit: { { number } })
 		local flat = (b - a) * Vector3.new(1, 0, 1)
-		local segments = math.max(1, math.ceil(flat.Magnitude / 16))
-		for i = 1, segments do
-			local sample = a:Lerp(b, (i - .5) / segments)
-			-- The passage and the stair toe sit at the lake surface; a run along that line left the avatar swimming and snagged.
-			local top = math.max(sample.Y, water + 1)
-			local mid = Vector3.new(sample.X, (top + bed) / 2, sample.Z)
-			table.insert(out, { CFrame = CFrame.lookAt(mid, mid + flat),
-				Size = Vector3.new(width, top - bed, flat.Magnitude / segments + .8), Material = Enum.Material.Rock })
+		local length = flat.Magnitude
+		local cuts = { 0, length }
+		for _, k in kit do
+			for _, run in { k[1], k[2] } do
+				if run > 0 and run < length then table.insert(cuts, run) end
+			end
+		end
+		table.sort(cuts)
+		for c = 1, #cuts - 1 do
+			local r0, r1 = cuts[c], cuts[c + 1]
+			local segments = if r1 - r0 > 1e-3 then math.max(1, math.ceil((r1 - r0) / 16)) else 0
+			for i = 1, segments do
+				local run = r0 + (r1 - r0) * (i - .5) / segments
+				local sample = a:Lerp(b, run / length)
+				-- The passage and the stair toe sit at the lake surface; a run along that line left the avatar swimming and snagged.
+				local top, w = math.max(sample.Y, water + 1), width
+				for _, k in kit do
+					if run > k[1] and run < k[2] then top, w = k[3], math.max(width, k[4]) end
+				end
+				local mid = Vector3.new(sample.X, (top + bed) / 2, sample.Z)
+				table.insert(out, { CFrame = CFrame.lookAt(mid, mid + flat),
+					Size = Vector3.new(w, top - bed, (r1 - r0) / segments + .8), Material = Enum.Material.Rock })
+			end
 		end
 	end
-	path(entry, stair, 16)
-	path(stair:Lerp(entry, .24), gate, 12)
+	path(paths.Main[1], paths.Main[2], 16, stretches.Main)
+	path(paths.Branch[1], paths.Branch[2], 12, stretches.Branch)
 	return out
+end
+
+-- Causeway bays (Basin.ColossalTemple.Approach, win-132): the Bellwood extension's drowned causeway pieces on the approach fill. Each
+-- lies Run studs along its path, model +Z toward the path's end, with its authored pivot (Blender Z 0) Pivot studs over the water
+-- and its foot (Approach.Models, the point Kit.place puts on the frame) under that. The fill under them tops out 1 to 2.5 under the
+-- water (each model's Fill), so the Stone collides precisely and carries the walk on the decks, the breach's slabs and the ford's
+-- stones; the bronze collars never collide. Facing: the import puts Blender +Y on model +Z (the Ford's Bronze registry centre, Z 0.19,
+-- is its Blender Y 0.19), so each piece's Blender -Y end faces its path's start. The three pieces are built end for end alike
+-- (abutments, aprons, lips and corner bollards at both ends); their one one-way detail, the wheel carvings on the Ford's two guide
+-- bollards (Blender -Y), faces a player arriving from the tunnel, so unlike the SliceDressing land pieces no bay takes an extra 180.
+-- All or none: when a piece is missing, no bay stands and the approach keeps its dry fill (nil back to the build).
+World.CausewayFidelity = { Stone = PRECISE }
+function World.causewayFrame(lm: any, frame: CFrame, A: any, bay: any): CFrame
+	local ends = World.approachPaths(lm, frame)[bay.Path]
+	local dir = ((ends[2] - ends[1]) * Vector3.new(1, 0, 1)).Unit
+	local _, water = World.Layout.basinLevels(lm)
+	local pivot = Vector3.new(ends[1].X, water + bay.Pivot, ends[1].Z) + dir * bay.Run
+	local foot = A.Models[bay.Model].Foot
+	return CFrame.lookAt(pivot, pivot - dir) * CFrame.new(foot.X, foot.Y, foot.Z) -- lookAt aims -Z, so aim back up the path
+end
+function World.causeways(lm: any, frame: CFrame, A: any): Model?
+	local Kit = deps()
+	local model = Instance.new("Model")
+	model.Name = "Causeways"
+	for _, bay in A.Bays do
+		local m = Kit.place(bay.Model, World.causewayFrame(lm, frame, A, bay), Vector3.one, { Fidelity = World.CausewayFidelity })
+		if not m then
+			warn("[LandmarkWorld] causeway bay " .. bay.Model .. " is not available; the colossal approach keeps its dry fill")
+			model:Destroy()
+			return nil
+		end
+		m.Parent = model
+	end
+	return model
 end
 
 -- Lake scatter (Basin.Shallows): rocks, logs and the hull are hulls to stand on; reeds and the wreck's ribs never collide.
@@ -1105,6 +1178,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 			local T, templePlaced = lm.Basin and lm.Basin.Temple, false
 			local candidate = lm.Basin and lm.Basin.ColossalTemple
 			local colossalFrame: CFrame? = nil
+			local approach: any = nil -- the causeway bays' Approach once every bay stands; the fill beds under them only then
 			if candidate and #candidate.Pieces > 0 then
 				local frame = World.templeFrame(lm, candidate)
 				local pack = Instance.new("Model")
@@ -1137,6 +1211,8 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 					collision.Parent = pack
 					if lm.Basin.ShenLake then World.shenRelic(lm, frame).Parent = model end
 					if candidate.Footings then World.footings(frame, candidate.Footings).Parent = model end
+					local causeways = candidate.Approach and World.causeways(lm, frame, candidate.Approach)
+					if causeways then causeways.Parent, approach = model, candidate.Approach end
 					colossalFrame, templePlaced, T = frame, true, candidate
 					pack.Parent = model
 				else
@@ -1211,7 +1287,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				local lake = World.lake(lm)
 				for _, f in lake do fill(f) end
 				if colossalFrame then
-					for _, f in World.colossalApproach(lm, colossalFrame) do fill(f) end
+					for _, f in World.colossalApproach(lm, colossalFrame, approach) do fill(f) end
 					model:SetAttribute("ColossalTemplePlayableTop", colossalFrame.Y + 122)
 					if T.Chimes then
 						model:SetAttribute("ColossalTempleChimes", colossalFrame * Vector3.new(T.Chimes.X, T.Chimes.Y, T.Chimes.Z))

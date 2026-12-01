@@ -97,3 +97,92 @@ Each footprint clears both extents on X alone. The generator emits no barrier, g
 One named mesh and one material per GLB. The shared procedural stone atlas embeds 2048² color, tangent-space normal and roughness images. Cold frost sits on ledges, break faces and copings. Lichen is concentrated around old ground-level masonry and protected coping. The gargoyle reuses the existing crouching SDF sculpt with coarser sampling and thicker membranes. Counts come from Blender's triangulated mesh data. No decimation was used.
 
 The ashlar gap sizes, original V2 bay removal, deeper pier fit, P2 edge safety, collision, live tint match, streaming, multiplayer and device performance are unverified in Studio. The reference to an ossuary gate in the broader build spec is intentionally excluded from this kit. The height sampler and its generated compatibility chunk were deleted.
+
+## Revision 2
+
+Three review fixes in `tools/blender/overworld/vesperhold_precincts.py`. Piece names, one GLB per piece, one material and the 2048² maps are unchanged. No barrier or route geometry was added.
+
+**Rose window.** The old tracery had a partial ring (inner radii 2.88 to 3.52, swept 0.2 to 5.62 rad) that read as a letter C, plus five spokes. Both are gone. The void now holds a closed central oculus (ring radii 2.4 to 3.3), eight round lobes on a 7.6-stud circle (rings 2.2 to 2.9, touching their neighbours), a radial bar from the oculus to each lobe, and eight small cusp rings between the lobes at r 10.3, each tied to the outer ring by a short bar. Nothing in it is open-ended or letter-shaped. The tracery stones are plain prisms to stay inside the triangle budget, and the two outer face rings dropped from 32 to 26 stones.
+
+**Headstones.** `Vesper_Grave_Slab` now holds six irregular slabs and a few rubble blocks. Profiles: tall slab with a snapped shoulder (two, one mirrored), low ledger slab pitched back 14 degrees, leaning slab rolled 12.6 degrees with one corner sunk about 0.9 studs, and a small rounded marker (two, one mirrored). Outlines are jittered per slab. Lean runs 3 to 14 degrees, burial 0.2 to 0.55 studs plus whatever the tilt lifts, so the mesh reaches Z = -1.41 below the pivot and nothing floats. Each slab has a soil and moss mound at its foot, moss clumps on the crown and lichen low on the face. The sigil is cut into both faces with a boolean (manifold solver; the exact solver returned an empty mesh on these inputs), so it is real shallow relief, 0.11 stud deep, with its groove faces mapped to the dark atlas tiles. The back face carries the mirrored sigil so it reads correctly from behind.
+
+**Sigil definition**, in unit space, scaled per slab by S (0.70 to 1.30 studs):
+
+- Ring: radius 0.88 to 1.0 about the origin, 28 segments.
+- Crescent, open upward: the disc of radius 0.66 about (0, -0.06) minus the disc of radius 0.54 about (0, 0.14). The tips sit at (±0.473, 0.40).
+- Star: seven points, outer radius 0.30, inner radius 0.13, centred at (0, 0.16), one point up.
+
+It is defined once in `sigil_shapes()` and reused by every slab through `sigil_cutter()`. It contains no cross and no letters.
+
+**Nave piers.** The old shafts were chains of open-ended ribs (each shortened 1 to 2 percent at both ends, leaving hairline gaps), overhung the upper plinth tier at the front, and the springer ribs started inside the abacus at Z 34 and pierced its front edge. Now each engaged shaft is five closed drums (`shaft()`): base drum and attic ring from Z 2.65, the main drum to Z 31.7 with a slight taper, then a neck and a flared capital ending at Z 33.3 under the abacus (underside 33.2). Drums overlap by 0.05. The upper plinth tier is 12.4 studs deep so the base drums sit inside it, and the wall courses start at Z 2.6, tucked 0.1 into the tier. The springers now start at Z 36.15, 0.2 inside the abacus top (36.35), and the stump courses start at 36.1. Plinth chips were reduced to 4 percent so the tiers meet cleanly.
+
+**Triangle counts** (Blender triangulated mesh data, no decimation; limit 18,000):
+
+| Mesh | Triangles | Width/run × height × depth, studs |
+|---|---:|---|
+| Vesper_Nave_Arcade | 7,576 | 30.00 × 59.70 × 24.39 |
+| Vesper_Nave_West_Front | 17,720 | 69.90 × 89.04 × 15.80 |
+| Vesper_Viaduct_Span | 17,488 | unchanged |
+| Vesper_Gargoyle | 16,152 | unchanged |
+| Vesper_Ossuary_Wall | 16,060 | unchanged |
+| Vesper_Grave_Slab | 8,214 | 16.68 × 6.12 above ground (Z -1.41 to 6.12) × 8.40 |
+| Vesper_Charnel_House | 13,376 | unchanged |
+
+**Renders.** Re-rendered `precincts_nave_eye.png` and `precincts_ossuary_dusk.png`. New: `precincts_rose_window.png` (mean luminance 97 of 255), `precincts_graves_eye.png` (eye at 5.5 studs, ground in frame, mean 97), and `precincts_nave_piers.png` (pier shafts under the springers, mean 96). The graves and rose shots use a raised exposure to land in the 90 to 150 range under the same winter sun. `precincts_viaduct_below.png` is untouched. Collision, ashlar gap sizes and in-engine appearance are still unverified in Studio.
+
+## Integration (win-132, 2 December 2026)
+
+Status: the kit upload, the generated registry, seven placement rows and the Snowfields masonry check are in the tree. The two nave arcades wait on a creator decision (Seat review, below). The two V2 pieces are registry-only. Nothing here has run in Studio.
+
+**Upload.** Kit `precincts`: 7 pieces, one `Stone` sub each, moderation Approved, uploaded 2026-12-01 (`assets/PRECINCTS_KIT_UPLOADED.json`). `src/shared/PrecinctsKitRegistry.luau` is generated by `python3 tools/assets/kit_registry.py precincts` and loaded through the `PrecinctsKitRegistry` entry in `default.project.json`. The registry holds 18 distinct `rbxassetid` values.
+
+| Piece | Model assetId (`modelAssets`) | Triangles | Placed in BiomeDressing |
+|---|---|---:|---|
+| Vesper_Nave_West_Front | rbxassetid://139270478870220 | 17,720 | 1 row |
+| Vesper_Nave_Arcade | rbxassetid://133148356856395 | 7,576 | not yet (Seat review) |
+| Vesper_Ossuary_Wall | rbxassetid://83321125372863 | 16,060 | 2 rows |
+| Vesper_Grave_Slab | rbxassetid://115593844881532 | 8,214 | 3 rows |
+| Vesper_Charnel_House | rbxassetid://86793000233913 | 13,376 | 1 row |
+| Vesper_Viaduct_Span | rbxassetid://128068729568720 | 17,488 | no, registry only |
+| Vesper_Gargoyle | rbxassetid://88391063486933 | 16,152 | no, registry only |
+
+Triangle counts are the rev-2 Blender counts, with no decimation.
+
+**Placement.** The seven `precinct()` calls follow the Snowfields route markers in `src/shared/BiomeDressing.luau` (search `P2NaveFront`). Castle Y 150 is world Y 800 and castle Y 280 is world Y 930, both above `Overworld.Vesperhold.Y` 650. X and Z are as written in the call; the P3 rows moved in the seat review.
+
+| Id | Piece | X, Z | Yaw | Castle Y | Landmark |
+|---|---|---|---:|---:|---|
+| P2NaveFront | Vesper_Nave_West_Front | -2684, -7055 | -90 | 150 | yes |
+| P3BoneWallA | Vesper_Ossuary_Wall | -2508, -5798 | -90 | 280 | no |
+| P3BoneWallB | Vesper_Ossuary_Wall | -2508, -5756 | -90 | 280 | no |
+| P3GravesA | Vesper_Grave_Slab | -2518.1, -5786.5 | -82 | 280 | no |
+| P3GravesB | Vesper_Grave_Slab | -2517.9, -5758.5 | -105 | 280 | no |
+| P3GravesC | Vesper_Grave_Slab | -2510, -5726.5 | -87 | 280 | no |
+| P3Charnel | Vesper_Charnel_House | -2516, -5704 | -90 | 280 | no |
+
+**Seat math.** The pieces stand on castle masonry, not on terrain. `BiomeDressingService` casts no ground ray for a Masonry row: it stands the piece at its Y plus `VOXEL_LIFT` (2), and `Sink` takes those 2 studs back with the mesh's depth below its pivot. `BiomeDressing.ImportYaw` turns every precinct piece half round, because the import lands the authored front (Blender -Y, GLB +Z) on the model's local -Z. The model turns about its bounding-box foot centre, so `precinct()`'s foot shift still lands the authored pivot on the plan's spot.
+
+**Tests.** `tools/test_biome_dressing.luau` skips the surface-height check for Masonry rows. Its masonry block checks each row: every footprint corner sits at least 2 studs inside its pinnacle top and 64 studs above the terrain, the footprint clears every keep core whose height range it shares, and it stays 2 studs clear of every castle slot on that height (`VesperholdLayout.slots`: the keep's wall cladding, buttress piers and balustrades, with GothicCitadel's outward-projecting cladding rule). Snowfields must have exactly 7 Masonry rows.
+
+**Deferred: V2 viaduct rebuild.** Status: a proposal from win-132, not applied. The two registry-only pieces wait for it.
+- Three span modules at a pitch of 51.67 (155/3), run factor 155/180 on the 60-stud module, centred at castle X -340.83, -392.50 and -444.17.
+- Six gargoyles on the parapet caps at world Y 803.4 (castle 153.4, the parapet top), at each module centre +/- 10.33.
+- The old pedestals at castle X -330.5 and -454.5 sit 1.60 studs from the gargoyles and collide. Six pedestals go at the module centres instead.
+- Removing the 10 balustrade rails needs the creator's OK. This is the one visual decision for the creator.
+- `tools/test_vesperhold_loader.luau` line 327 (`Stand.Viaduct_Bay == count("Viaduct") + count("ViaductHigh")`) fails once the V2 bays become span pieces. Its stand-in count must be updated by piece name.
+- The span axis order (native Size X = run, Y = height, Z = depth) needs a Studio check.
+- The massing checksum (177141255.3852 after win-132's summit flight and Qasr pads) covers terrain samples only and does not move with layout changes.
+
+**Shen barrier.** Untouched. The single live Shen summons is `Gate_BellwoodLake`, with its trigger at X -4006 to -3836 and Z -2365.57 to -2185.57. The nine rows add no barrier, gate, trigger or route geometry.
+
+### Seat review (win-132, 2 December 2026)
+
+A probe of the nine planned rows against the castle's own slots found eight of them standing in the keep's cladding: the two nave arcades in the P2 chapter's north arcades and buttress piers (14.8 studs deep), and the six P3 rows in the ossuary's south arcades and piers (0.3 to 13.1 studs). The masonry test then only checked keep cores, so it passed them. It now checks the slots too.
+
+- **P3 court: moved.** Each row moved north of the ossuary cladding, keeping its yaw, into the strip between the keep and the walk (castle z -282 to -292). Every row clears the nearest structure by 6.3 studs or more, the rows clear each other by 0.8 to 2.9, and both P3 keep faces stay reachable from the landing.
+- **P2 nave front: kept.** It clears the nearest buttress by 7.4 studs.
+- **P2 nave arcades: not placed. Creator decision.** The strip between the chapter's north cladding and the pinnacle edge is 34 studs; the front and an arcade need about 41 front to back. The only seats that clear the cladding (castle (-686, -118) yaw 0 and (-644, -118) yaw 180) run each arcade the full depth of the front and 5 studs out past its face. Options:
+  - (a) accept those seats (the arcades pierce the front);
+  - (b) leave the front standing alone, as now;
+  - (c) move the whole nave, front and arcades, to the strip north of the P3 ossuary, which has about 130 studs of depth beside the graves.
+- **Shen:** the nearest row is 4,673 studs from the barrier arena and 3,713 from the lake trial. Nothing near either changed.

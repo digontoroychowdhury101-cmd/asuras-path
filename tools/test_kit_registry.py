@@ -46,6 +46,45 @@ def build(root, kit, packs, far=False, reg=None, no_models=False):
     return piece, subs
 
 
+def unmapped_registry_modules(root):
+    """Problems (sorted) for registry modules that are missing from src/shared or absent from default.project.json.
+    Modules come from kit_registry.KITS, the BiomeDressing kit loop and SliceDressing.RegistryModules; fails loudly if either Luau list is not found."""
+    import re
+    root = Path(root)
+    biome = (root / "src/shared/BiomeDressing.luau").read_text(encoding="utf-8")
+    slice_dressing = (root / "src/shared/SliceDressing.luau").read_text(encoding="utf-8")
+    loop = re.search(r"for _, moduleName in \{([^}]*)\} do", biome)
+    if not loop:
+        raise RuntimeError("BiomeDressing kit loop 'for _, moduleName in { ... } do' not found in src/shared/BiomeDressing.luau")
+    listed = re.search(r"SliceDressing\.RegistryModules = \{([^}]*)\}", slice_dressing)
+    if not listed:
+        raise RuntimeError("'SliceDressing.RegistryModules = { ... }' not found in src/shared/SliceDressing.luau")
+    modules = {module for _, module, _ in K.KITS.values()}
+    modules |= set(re.findall(r'"(\w+)"', loop.group(1)))
+    modules |= set(re.findall(r'"(\w+)"', listed.group(1)))
+    mapped = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "$path" and isinstance(value, str):
+                    mapped.add(value)
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(json.loads((root / "default.project.json").read_text(encoding="utf-8")))
+    problems = []
+    for module in modules:
+        rel = f"src/shared/{module}.luau"
+        if not (root / rel).is_file():
+            problems.append(f"{module}: no {rel}")
+        if rel not in mapped:
+            problems.append(f"{module}: not mapped in default.project.json")
+    return sorted(problems)
+
+
 class KitRegistry(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -183,6 +222,39 @@ class KitRegistry(unittest.TestCase):
         build(self.root, "slice", ["slice"], reg=reg)
         self.assertTrue(any("already used" in e for e in K.validate("slice", self.root)[0]))
 
+    def _salt(self, pieces, reg):
+        d = self.root / "assets/source/overworld/upload/saltreach"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "upload_manifest.json").write_text(json.dumps({"materials": {"Salt_Rope": {"ColorMap": "c.png"}}, "pieces": pieces}))
+        (self.root / "assets/SALTREACH_KIT_UPLOADED.json").write_text(json.dumps(reg))
+        return K.validate("saltreach", self.root)[0]
+
+    def test_mesh_id_shared_across_model_assets_only(self):
+        # Identical geometry dedupes to one mesh ID (Sword v1 and v2 share their wraps). The loaders find a sub inside its own
+        # model asset, so the ID may repeat across models; within one model the MeshId lookup would be ambiguous.
+        names = ("Sword_A", "Sword_B")
+        mesh = rid()
+        pieces = {p: {"sub_mesh_materials": {p + "__Wraps": "Salt_Rope"}} for p in names}
+        reg = {"modelAssets": {p: {"assetId": rid()} for p in names},
+               "pieces": {p: {p + "__Wraps": {"MeshId": mesh, "ColorMap": rid()}} for p in names}}
+        self.assertEqual(self._salt(pieces, reg), [])
+        reg["modelAssets"]["Sword_B"] = reg["modelAssets"]["Sword_A"]
+        self.assertTrue(any("Sword_B__Wraps.MeshId" in e and "already used by Sword_A__Wraps" in e for e in self._salt(pieces, reg)))
+
+    def test_embedded_maps_name_the_required_slots(self):
+        # A GLB that carries its own atlas lists it under embedded_maps_per_material (saltreach_tomb.py); those slots are then required,
+        # and a map it does not list is refused. The importer derives MetalnessMap from the packed metallicRoughness map.
+        slots = {s: [2048, 2048] for s in ("ColorMap", "NormalMap", "RoughnessMap")}
+        pieces = {"Qasr_Gate": {"sub_mesh_materials": {"Qasr_Gate__Body": "Qasr_Atlas"}, "embedded_maps_per_material": {"Qasr_Atlas": slots}}}
+        body = dict(entry(), MetalnessMap=rid())
+        reg = {"modelAssets": {"Qasr_Gate": {"assetId": rid()}}, "pieces": {"Qasr_Gate": {"Qasr_Gate__Body": body}}}
+        self.assertEqual(self._salt(pieces, reg), [])
+        del body["NormalMap"]
+        self.assertTrue(any("Qasr_Gate__Body.NormalMap" in e for e in self._salt(pieces, reg)))
+        body["NormalMap"] = rid()
+        pieces["Qasr_Gate"]["embedded_maps_per_material"] = {"Qasr_Atlas": {"ColorMap": [2048, 2048]}}
+        self.assertTrue(any("Qasr_Gate__Body.NormalMap: material Qasr_Atlas has no such map" in e for e in self._salt(pieces, reg)))
+
     def _vesp(self, reg=None):
         for pack in ("kit", "props", "trees"):
             d = self.root / "assets/source/vesperhold" / pack
@@ -304,6 +376,11 @@ class KitRegistry(unittest.TestCase):
         reg = {"modelAssets": {"Arcade_Bay_40": {"assetId": rid()}}, "pieces": {"Arcade_Bay_40": {"Arcade_Bay_40__Ghost": {"MeshId": rid()}}}}
         self._vesp(reg)
         self.assertEqual(K.main(["vesperhold", "--check", "--allow-missing", "Hooded_Statue_A", "--allow-missing", "Dead_Pine_Snapped_A", "--allow-missing", "Arcade_Bay_40", "--root", str(self.root)]), 1)
+
+    def test_every_registry_module_is_mapped_in_project(self):
+        # A registry module missing from default.project.json silently falls back to placeholder geometry in the built place.
+        self.assertEqual(unmapped_registry_modules(ROOT), [])
+
 
 
 if __name__ == "__main__":

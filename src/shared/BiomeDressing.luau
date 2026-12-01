@@ -22,7 +22,23 @@ BiomeDressing.Keep = Slice.Keep
 BiomeDressing.MobLeash = Slice.MobLeash
 BiomeDressing.Classes = { "Rock", "Tree", "Shrub", "Fern", "Grass" } -- own list: SliceDressing.Classes carries the forest's 13
 BiomeDressing.Order = { "GoldenRavine", "AridBasin", "Snowfields", "MountainAscent" }
+-- Yaw added at build, per piece. Every overworld generator authors a piece's front on Blender -Y, which the GLB carries as +Z, and the
+-- Roblox import lands that on the model's local -Z: the LoadAsset readback puts the Forest waystone's ledge and hook, the Bazaar house's
+-- door brass and lamps and the Bellwood shelter's steps on local -Z, and the Canyon Tomb's rows aim its door by -Z. Rows that aim a
+-- front by local +Z (Overworld.routeFace, the precinct and Qasr court plans, the Colossal Sword's frame) turn half round here. The
+-- model turns about its bounding-box foot centre, so a row that shifts by an authored foot offset (precinct(), the sword's place())
+-- lands its pivot where planned. Older rows that also aim +Z (the Amberfall and Bazaar street series, YawAdd) are not turned yet.
 BiomeDressing.ImportYaw = {} :: { [string]: number }
+for _, piece in {
+	"Route_Waystone_Snow", "Route_Waystone_Basin", "Route_Waystone_Mountain", "Route_Pillar_Standing", "Route_Pillar_Broken",
+	"Colossus_Fragment_Shoulder", "Colossus_Fragment_Fingers", "Vesper_Nave_West_Front", "Vesper_Nave_Arcade", "Vesper_Ossuary_Wall",
+	"Vesper_Grave_Slab", "Vesper_Charnel_House", "Qasr_Caravan_Gate", "Qasr_Arcade_Gallery", "Qasr_Wind_Tower", "Qasr_Awning_Set",
+	"Qasr_Court_Dome_House", "Qasr_Cistern_Court", "Qasr_Watch_Tower", "Qasr_Court_Flat_House", "Saltreach_Colossal_Sword",
+	"Saltreach_Sword_Skirt", "Saltreach_Sword_Stele_1", "Saltreach_Sword_Stele_2", "Saltreach_Sword_Stele_3", "Saltreach_Sword_Stele_4",
+	"Saltreach_Sword_Stele_5", "Saltreach_Sword_Stele_6",
+} do
+	BiomeDressing.ImportYaw[piece] = 180
+end
 -- Per biome (the slice's numbers; TrisLod raised from 3.2M in win-124 for the Canyon Tomb and stone hand, per the creator's "no total
 -- triangle cap"); test_biome_dressing asserts every biome stays inside.
 BiomeDressing.Budget = { MeshParts = 3000, PlaceholderParts = 3400, Tris = 5000000, TrisLod = 3400000, Placements = 1900 }
@@ -233,9 +249,8 @@ local SALTREACH_KIT: { any } = {
 	{ "Bazaar_Lantern_Line", "v", "Wall", 23.4, 12.6, 1.05, "Brass:720 Cloth:480 Glow:400 Rope:198 Timber:184" },
 	{ "Bazaar_Tent", "b", "Hall", 19.45, 7.9, 13.31, "Brass:364 Clay:656 Cloth:2116 Rope:48 Rugs:744 Timber:260" },
 	{ "Bazaar_Goods_Pile", "b", "Slab", 9.08, 2.78, 6.45, "Clay:1056 Goods:240 Rugs:128 Sacks:1380 Timber:672" },
-	-- The Colossal Sword (win-122, tools/blender/overworld/saltreach_sword.py): the blade, its heaved shrine platform and the corner shrines.
-	{ "Salt_Colossal_Sword", "h", "Tower", 28.23, 68.57, 16.83, "Blade:8000 Crust:2240 Hilt:1880 Wraps:5258" },
-	{ "Salt_Sword_Platform", "b", "Slab", 72.73, 8.16, 77.28, "Drift:1280 Lower:6160 Steps:5104 Upper:4928" },
+	-- The Colossal Sword's corner shrines (win-122, tools/blender/overworld/saltreach_sword.py). The v1 blade and two-tier platform rows
+	-- went in win-132: Sword v2 (below) replaced them; their uploads stay in the registry, unplaced.
 	{ "Salt_Pillar_Shrine_A", "b", "Hall", 10.72, 18.26, 13.4, "Crust:480 Stone:1928" },
 	{ "Salt_Pillar_Shrine_B", "b", "Hall", 12.64, 13.66, 15.51, "Crust:480 Stone:1764" },
 	-- The Canyon Tomb (win-124, tools/blender/overworld/saltreach_tomb.py): the carved facade in its rock bedding, the cliff masses that
@@ -245,6 +260,26 @@ local SALTREACH_KIT: { any } = {
 	{ "Salt_Canyon_Cliff_B", "h", "Rock", 76, 108.66, 64.11, "LowerBedding:17007 MiddleBedding:16660 Talus:3640 UpperBedding:15341" },
 	{ "Salt_Canyon_Tomb_Steps", "b", "Slab", 55.61, 6.2, 31.38, "Drifts:4872 Landing:220 Spalls:2600 Treads:1980" },
 	{ "Saltreach_Stone_Hand", "h", "Rock", 85.76, 80.54, 48.24, "Finger_Stumps:4856 Hand_Fingers:10008 Hand_Palm:13102 Hand_Salt:4804 Hand_Thumb:5600 Hand_Wrist:2000 Spalls_Pinky_Tip:1600 Spalls_Ring_Finger:3168 Spalls_Shards:1182" },
+	-- Qasr Melh courts (win-132, tools/blender/overworld/qasr_melh_courts.py): caravan iwan, gallery and badgir; market dome, awnings and
+	-- gallery; the sunken cistern court; residential flat house and watch tower. One limewash, tile and timber atlas; one Body mesh each.
+	{ "Qasr_Court_Dome_House", "b", "Hall", 20, 20.17, 21.47, "Body:5962" },
+	{ "Qasr_Court_Flat_House", "b", "Hall", 18, 14.02, 16, "Body:2576" },
+	{ "Qasr_Wind_Tower", "b", "Tower", 8, 34, 8, "Body:1076" },
+	{ "Qasr_Arcade_Gallery", "b", "Hall", 32, 16.72, 10, "Body:6036" },
+	{ "Qasr_Cistern_Court", "b", "Slab", 30, 14.33, 30, "Body:5596" },
+	{ "Qasr_Caravan_Gate", "b", "Arch", 26, 28.69, 10, "Body:3378" },
+	{ "Qasr_Awning_Set", "b", "Hall", 13.8, 8.3, 7.83, "Body:5472" },
+	{ "Qasr_Watch_Tower", "b", "Tower", 11, 41.04, 11, "Body:5536" },
+	-- Colossal Sword v2 (win-132, saltreach_sword.py revision 3): the sword with its edge inlay, and the sand skirt over the old platform.
+	{ "Saltreach_Colossal_Sword", "h", "Tower", 28.23, 68.57, 16.22, "Blade:13200 Crust:2240 Hilt:1880 Sword_EdgeGlow:864 Wraps:5258" },
+	{ "Saltreach_Sword_Skirt", "b", "Slab", 99.67, 6.17, 104.87, "Apron_Stones:5280 Sand_Apron:2016" },
+	-- its approach stelae, split from Saltreach_Sword_Approach (work/win-132/split_approach.py): uprights 1, 3, 5; fallen 2, 4, 6
+	{ "Saltreach_Sword_Stele_1", "b", "Column", 1.58, 6.27, 2.73, "Stelae:1088 Stelae_Crust:400" },
+	{ "Saltreach_Sword_Stele_2", "b", "Slab", 2.05, 4.75, 1.96, "Stelae:576 Stelae_Crust:400" },
+	{ "Saltreach_Sword_Stele_3", "b", "Column", 1.15, 4.36, 1.93, "Stelae:576 Stelae_Crust:400" },
+	{ "Saltreach_Sword_Stele_4", "b", "Slab", 2.66, 5.14, 1.68, "Stelae:384 Stelae_Crust:400" },
+	{ "Saltreach_Sword_Stele_5", "b", "Column", 1.78, 5.3, 2.29, "Stelae:1088 Stelae_Crust:400" },
+	{ "Saltreach_Sword_Stele_6", "b", "Slab", 1.89, 4.73, 1.67, "Stelae:576 Stelae_Crust:400" },
 }
 
 local FROSTMERE_KIT: { any } = {
@@ -317,6 +352,29 @@ local ASHEN_KIT: { any } = {
 	{ "Ash_Summit_Pagoda", "h", "Tower", 60, 160.6, 60, "Bronze:4544 Roof:9440 Stone:4048 Timber:10824" },
 	{ "Ash_Summit_Wing", "h", "Hall", 40, 60, 50, "Roof:3168 Stone:792 Timber:5892" },
 }
+-- The route marker kit (win-132; route-markers-kit.md, RoutesKitRegistry): waystones, way-pillars and a Colossus fragment that mark the
+-- long road runs across the four biomes. Route_Waystone_Forest dresses the Forest (SliceDressing). Colossus_Fragment_Fingers stays in
+-- the registry only: the Arid Basin's LOD triangle budget has no room for it.
+local ROUTES_KIT: { any } = {
+	{ "Route_Waystone_Snow", "b", "Column", 7.3, 10.32, 7.15, "Cairn_Base:6602 Rope_Cloth:2892 Stele:4004" },
+	{ "Route_Waystone_Mountain", "b", "Column", 6.62, 10.06, 4.91, "Cairn:6048 Capstone:6836" },
+	{ "Route_Pillar_Standing", "b", "Column", 5.89, 21.07, 5.87, "Base:2260 Capital:2164 Shaft:9984" },
+	{ "Route_Pillar_Broken", "b", "Slab", 15.44, 9.09, 10.74, "Base:2260 Drum_A:4224 Drum_B:4032 Drum_C:4032 Stump:7392" },
+	{ "Colossus_Fragment_Shoulder", "b", "Rock", 28.92, 16.96, 25.58, "Skin:12546" },
+}
+local ROUTES_BASIN_KIT: { any } = { -- its own looks: a sandstone stele where the Snowfields one is slate
+	{ "Route_Waystone_Basin", "b", "Column", 9.14, 9.58, 6.48, "Rubble:1086 Salt_Crust:1216 Stele:17688" },
+}
+-- The Vesperhold precincts (win-132; vesperhold-precincts-plan.md, PrecinctsKitRegistry): the west front of a roofless nave on the P2
+-- pinnacle and an ossuary court on P3, all in one frost-and-lichen stone atlas. Three uploaded pieces stay in the registry only:
+-- Vesper_Viaduct_Span and Vesper_Gargoyle replace the V2 bays that GothicCitadel builds from VesperholdLayout (a castle change, not a
+-- dressing row), and Vesper_Nave_Arcade waits on a seat (the precinct rows below say why).
+local PRECINCTS_KIT: { any } = {
+	{ "Vesper_Nave_West_Front", "b", "Arch", 69.9, 89.04, 15.8, "Stone:17720" },
+	{ "Vesper_Ossuary_Wall", "b", "Wall", 40.01, 15.09, 5.99, "Stone:16060" },
+	{ "Vesper_Grave_Slab", "b", "Slab", 16.68, 7.53, 8.4, "Stone:8214" },
+	{ "Vesper_Charnel_House", "b", "Hall", 24, 21.8, 19.95, "Stone:13376" },
+}
 
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
 -- Material and colour by the sub name's first word, per kit (the stone palette differs: amber sandstone against pale shore stone).
@@ -343,6 +401,8 @@ local LOOKS_SALT: { [string]: { any } } = {
 	LowerBedding = { "Sandstone", CLIFF }, MiddleBedding = { "Sandstone", CLIFF }, UpperBedding = { "Sandstone", CLIFF }, Talus = { "Sandstone", CLIFF },
 	Treads = { "Sandstone", TOMB }, Landing = { "Sandstone", TOMB }, Spalls = { "Sandstone", CLIFF }, Drifts = { "Salt", SLT },
 	Hand = { "Sandstone", SND }, Finger = { "Sandstone", SND },
+	-- Colossal Sword v2 (win-132): the blade's edge inlay, the sand skirt and its half-sunk platform stones, the approach stelae
+	Sword = { "Metal", IRON }, Apron = { "Limestone", SND }, Sand = { "Sand", SND }, Stelae = { "Sandstone", SND },
 }
 local LOOKS_FROST: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Boughs = { "Grass", PINE }, Snow = { "Snow", SNW }, Twigs = { "Wood", TWIG }, Stems = { "Wood", TWIG }, Ice = { "Glacier", ICE }, Blades = { "Grass", PGR }, Ends = { "Wood", { 170, 140, 100 } },
@@ -354,15 +414,23 @@ local LOOKS_ASH: { [string]: { any } } = {
 	Stone = { "Slate", STN }, Steps = { "Slate", STN }, Wall = { "Slate", STN }, Walls = { "Slate", BAS }, Coping = { "Slate", BAS }, Roof = { "Slate", BAS }, Bronze = { "Metal", BRZ }, Glow = { "Neon", GLW },
 	Timber = { "Wood", TIM }, Poles = { "Wood", TIM }, Flags = { "Fabric", { 190, 40, 40 } }, Rope = { "Fabric", ROPE },
 }
+local LOOKS_ROUTES: { [string]: { any } } = {
+	Cairn = { "Slate", BAS }, Capstone = { "Slate", BAS }, Stele = { "Slate", STN }, Rope = { "Fabric", { 160, 70, 50 } }, Base = { "Limestone", ROK },
+	Capital = { "Limestone", ROK }, Shaft = { "Limestone", ROK }, Drum = { "Limestone", ROK }, Stump = { "Limestone", ROK }, Skin = { "Slate", { 96, 92, 86 } },
+}
+local LOOKS_ROUTES_BASIN: { [string]: { any } } = { Stele = { "Sandstone", SND }, Rubble = { "Sandstone", SND }, Salt = { "Salt", SLT } }
+local LOOKS_PRECINCTS: { [string]: { any } } = { Stone = { "Slate", { 104, 106, 112 } } } -- the castle's cold grey slate
 local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 }, Amber_Maple_Gold = { 212, 164, 56 }, Amber_Maple_Sapling = { 190, 110, 50 }, Amber_RedTrunk_A = { 186, 98, 52 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
 local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true, Piers = true, Arches = true, Deck = true, Steps = true, Walls = true, Wall = true, Coping = true, Hull = true, Bund = true,
 	Base = true, Body = true, Crust = true, Footing = true, LowerBedding = true, MiddleBedding = true, UpperBedding = true, Columns = true, Frame = true,
-	Guardian = true, Doorway = true, Treads = true, Landing = true, Hand = true }
+	Guardian = true, Doorway = true, Treads = true, Landing = true, Hand = true,
+	Stele = true, Cairn = true, Capstone = true, Shaft = true, Capital = true, Drum = true, Stump = true, Skin = true } -- the route markers (win-132)
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
-for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH } } do
+for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },
+	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS } } do
 	for _, row in group[1] do
 		local name, fam, arch, X, Y, Z = row[1], row[2], row[3], row[4], row[5], row[6]
 		assert(P[name] == nil and Slice.Pieces[name] == nil, "BiomeDressing kit: duplicate piece " .. name)
@@ -484,7 +552,8 @@ end
 -- Hero specs. at() = absolute; edge() = on a path at Frac (0..1) or Arc studs, Off sideways (+ = right going A to B);
 -- series() = every Step studs (Off alternates through a list), Clip drops what falls outside the region box.
 -- Flags: Landmark (far silhouette, Persistent), Road (stands on the carriageway on purpose), Shelf / Cliff (stands on the
--- chasm shelf / a cliff face: slope and chasm checks waived), Foot = { lx, lz } ground sample, LiftEnd, Shelter.
+-- chasm shelf / a cliff face: slope and chasm checks waived), Masonry (stands on the Vesperhold castle's masonry at its own Y, not on
+-- terrain), Foot = { lx, lz } ground sample, LiftEnd, Shelter.
 -------------------------------------------------------------------------------------------------
 
 local function with(t: any, extra: any?): any
@@ -600,6 +669,41 @@ local function nodeXZ(id: string): (number, number)
 	return p.X, p.Z
 end
 
+-- Route markers (win-132; route-markers-kit.md): the world-routes audit's rows, each on its own ground beside the road it marks. Where
+-- the audit's spot was too steep for the larger real piece, the site moved along the same road (route-markers-kit.md lists the moves).
+-- Overworld.routeFace turns local +Z to the nearest point of the road and ImportYaw adds the import's half turn, so the carved front
+-- faces the road. The frame is the piece's bounding-box foot,
+-- so Sink = its depth below grade (the manifest's min_y) + bedding + the ground's fall across its footprint, keeping the downhill
+-- side in the ground. AvoidRoad keeps every corner off the 16-stud carriageway at any yaw.
+-- { min_y, bedding, footprint x, footprint z }
+local ROUTE_FOOT: { [string]: { number } } = {
+	Route_Waystone_Snow = { -0.55, 0.5, 7.3, 7.15 }, Route_Waystone_Basin = { -0.25, 0.3, 9.14, 6.48 }, Route_Waystone_Mountain = { -0.245, 0.2, 6.62, 4.91 },
+	Route_Pillar_Standing = { -0.351, 0.3, 5.89, 5.87 }, Route_Pillar_Broken = { -1.344, 0.3, 15.44, 10.74 }, Colossus_Fragment_Shoulder = { -4.99, 0, 28.92, 25.58 },
+}
+local function routeMarker(id: string, piece: string, key: string, x: number, z: number): any
+	local f = ROUTE_FOOT[piece]
+	local yaw, fall = Overworld.routeFace(key, x, z, f[3], f[4])
+	return at(id, piece, x, z, yaw, { Ground = true, AvoidRoad = 8 + 0.5 * math.sqrt(f[3] * f[3] + f[4] * f[4]), Sink = -f[1] + f[2] + fall })
+end
+
+-- Vesperhold precinct seats (win-132, vesperhold-precincts-plan.md). The pieces stand on the P2 and P3 pinnacle tops of the castle
+-- (VesperholdLayout.Pinnacles; castle Y 150 and 280 above Overworld.Vesperhold). BiomeDressingService casts no terrain ray for a
+-- Masonry row: it stands the piece MASONRY_LIFT studs above its Y (the service's VOXEL_LIFT). Sink takes those studs back, plus the
+-- mesh's depth below its pivot, because the registry centres put the bounding-box foot on the frame.
+-- PRECINCT_FOOT = { min_y, bounding-box centre x, z } in the piece's own frame: each row shifts by the centre offset, so the authored
+-- pivot lands on the plan's spot.
+local MASONRY_LIFT = 2
+local PRECINCT_FOOT: { [string]: { number } } = {
+	Vesper_Nave_West_Front = { 0, 0, 0.1 }, Vesper_Ossuary_Wall = { 0, 0, 0.01 },
+	Vesper_Grave_Slab = { -1.41, 0.47, -0.01 }, Vesper_Charnel_House = { 0, 0, 0.03 },
+}
+local function precinct(id: string, piece: string, x: number, z: number, yaw: number, castleY: number, extra: any?): any
+	local f = PRECINCT_FOOT[piece]
+	local cs, sn = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+	return at(id, piece, x + f[2] * cs + f[3] * sn, z - f[2] * sn + f[3] * cs, yaw,
+		with({ Y = Overworld.Vesperhold.Y + castleY, Sink = MASONRY_LIFT - f[1], Masonry = true }, extra))
+end
+
 -------------------------------------------------------------------------------------------------
 -- Interiors. Mode "Carved": a passage cut into rock (floor Profile = { { t, floorY | "G" ground at that end } }, Width, Height,
 -- Roof thickness; the builder carves terrain Air and raises the roof slabs, so the roof must lie under the ground).
@@ -697,6 +801,11 @@ local function ravineHeroes(): { any }
 		edge("Market_Gate", "Amber_Village_Gate", MK, 0.12, 0, { Road = true, Ground = true, Flat = 9 }),
 		edge("Market_TeaHouse", "Amber_TeaHouse", MK, 0.78, -36, { YawAdd = -90, Flat = 12, AvoidRoad = 22 }),
 		edge("Market_Well", "Amber_Well", MK, 0.55, 22, { YawAdd = 90, Flat = 5, AvoidRoad = 14 }),
+	})
+	-- Route markers (win-132): a sandstone caravan waystone on the descent to the basin, a fallen way-pillar past the crossing's far end
+	extend(H, {
+		routeMarker("RouteWaystone_10", "Route_Waystone_Basin", "G4_FarSide>B1_CaravanDescent", -7218.7, -3015.6),
+		routeMarker("RoutePillar_12", "Route_Pillar_Broken", "G3_Crossing>G4_FarSide", -6185, -3172),
 	})
 	return H
 end
@@ -806,17 +915,39 @@ local function basinHeroes(): { any }
 			end
 		end
 	end
-	-- The Colossal Sword (win-122; LANDMARK-BUILD-SPEC section 3): a greatsword driven at a slant into a ruined shrine platform, shrines on
-	-- its corners. The platform stands on Overworld Pad.Sword, beside the salt-pan-to-canyon road; its front faces the road and the blade
-	-- leans away from it. Pieces place by their bounding-box foot centre (registry readback), so each X/Z below carries that piece's own
-	-- foot offset from its modelled origin, and Sink (the frame stands at ground - Sink; negative lifts) its height: the platform's origin is
-	-- the ground, the sword's is where the blade enters the upper tier (4.5 up), a shrine's is its plinth base on the lower tier (2.5 up).
-	-- Offsets are the exported bounds (family_sword.json); the pad keeps the ground under all of them level.
+	-- Qasr Melh's courts (win-132, qasr-melh-courts-plan.md): a caravan iwan with its gallery and wind tower by the east gate; a market
+	-- dome, awnings and gallery mid-street; a watch tower, flat house, domed house and sunken cistern court in the residential quarter.
+	-- The cistern's pool sits in Overworld's pit (TerrainDef.Pad.Cistern). Its paving rim (the frame origin, 3.85 above its bounds' foot)
+	-- meets the ground sampled 4.5 studs beyond the pit's blend (Foot), so a 4-stud slope probe there stays on the rim; no Flat check, as
+	-- the pit's floor is lower than the rim.
+	do
+		local C = Overworld.TerrainDef.Pad.Cistern
+		extend(H, {
+			at("QasrCaravanIwan", "Qasr_Caravan_Gate", -8738.62675, -3378.05270, 121.78778, { Flat = 14, AvoidRoad = 25 }),
+			at("QasrCaravanGallery", "Qasr_Arcade_Gallery", -8767.22044, -3373.87343, 42.71064, { Flat = 17, AvoidRoad = 36 }),
+			at("QasrCaravanBadgir", "Qasr_Wind_Tower", -8769.59390, -3349.90748, 42.71064, { Flat = 6, AvoidRoad = 22 }),
+			at("QasrMarketCanvas", "Qasr_Awning_Set", -8847.71822, -3140.00047, -118.09564, { Flat = 9, AvoidRoad = 13 }),
+			at("QasrMarketDome", "Qasr_Court_Dome_House", -8864.88395, -3083.28981, -126.69353, { Flat = 15, AvoidRoad = 26 }),
+			at("QasrMarketGallery", "Qasr_Arcade_Gallery", -8896.87170, -3112.88005, 58.54331, { Flat = 17, AvoidRoad = 14 }),
+			at("QasrCistern", "Qasr_Cistern_Court", C.X, C.Z, C.Yaw, { AvoidRoad = 22, Sink = 3.85, Foot = { C.HX + C.Blend + 4.5, 0 } }),
+			at("QasrResidentialWatch", "Qasr_Watch_Tower", -9019.41830, -3047.52966, -12.38711, { Flat = 8, AvoidRoad = 13 }),
+			at("QasrResidentialTerrace", "Qasr_Court_Flat_House", -9017.74777, -3073.78246, -12.38711, { Flat = 13, AvoidRoad = 36 }),
+			at("QasrResidentialDome", "Qasr_Court_Dome_House", -9038.11292, -3057.23048, 70.09202, { Flat = 15, AvoidRoad = 18 }),
+		})
+	end
+	-- The Colossal Sword v2 (win-132; LANDMARK-BUILD-SPEC section 3, colossal-sword-v2.md): a greatsword driven at a slant into a buried
+	-- shrine platform, now a sand skirt whose broken stones are the old platform, with the corner shrines standing on the sand. It stays on
+	-- Overworld Pad.Sword beside the salt-pan-to-canyon road (the pad blend keeps the skirt's rim level with the ground); the front faces the
+	-- road and the blade leans away from it. Pieces place by their bounding-box foot centre (registry readback), so each X/Z below carries
+	-- that piece's foot offset from its modelled origin { centre_x, min_y, centre_z }, and Sink = -(ly + min_y) (the frame stands at
+	-- ground - Sink): the sword's and the skirt's origin is the skirt's rim on the blade's line (ly 0); a shrine's is its plinth base, set
+	-- 0.3 into the sand where the skirt has no stone under it (front corners as before; the back pair moved off the buried blocks).
 	do
 		local S = Overworld.TerrainDef.Pad.Sword
-		local px, pz, tx, tz = pointAt(pathOf(S.A .. ">" .. S.B), S.D)
+		local road = pathOf(S.A .. ">" .. S.B)
+		local px, pz, tx, tz = pointAt(road, S.D)
 		local ox, oz = px - tz * S.Off, pz + tx * S.Off
-		local yaw = math.deg(math.atan2(tz, -tx)) -- local +Z (the front steps) toward the road
+		local yaw = math.deg(math.atan2(tz, -tx)) -- the frame's local +Z toward the road (ImportYaw turns each piece's front to it)
 		local r = math.rad(yaw)
 		local function place(id: string, piece: string, lx: number, ly: number, lz: number, foot: { number }): any
 			local fx, fz = lx + foot[1], lz + foot[3]
@@ -824,13 +955,37 @@ local function basinHeroes(): { any }
 			return at(id, piece, wx, wz, yaw, { Sink = -(ly + foot[2]), Landmark = id == "ColossalSword" })
 		end
 		extend(H, {
-			place("ColossalSword_Platform", "Salt_Sword_Platform", 0, 0, 0, { -1.515, -2.36, 1.14 }),
-			place("ColossalSword", "Salt_Colossal_Sword", 0, 4.5, 0, { 2.91, -8.1, -5.345 }),
-			place("ColossalSword_Shrine_FL", "Salt_Pillar_Shrine_A", -25.2, 2.5, 25.2, { -0.03, -0.66, 0.12 }),
-			place("ColossalSword_Shrine_FR", "Salt_Pillar_Shrine_B", 25.2, 2.5, 25.2, { 0.24, -0.66, -0.935 }),
-			place("ColossalSword_Shrine_BL", "Salt_Pillar_Shrine_A", -25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
-			place("ColossalSword_Shrine_BR", "Salt_Pillar_Shrine_A", 25.2, 2.5, -25.2, { -0.03, -0.66, 0.12 }),
+			place("ColossalSword", "Saltreach_Colossal_Sword", 0, 0, 0, { 2.909, -8.097, -5.651 }),
+			place("ColossalSword_Skirt", "Saltreach_Sword_Skirt", 0, 0, 0, { 1.89, -1.077, -1.755 }),
+			place("ColossalSword_Shrine_FL", "Salt_Pillar_Shrine_A", -25.2, -0.04, 25.2, { -0.03, -0.66, 0.12 }),
+			place("ColossalSword_Shrine_FR", "Salt_Pillar_Shrine_B", 25.2, 0.09, 25.2, { 0.24, -0.66, -0.935 }),
+			place("ColossalSword_Shrine_BL", "Salt_Pillar_Shrine_A", -17, 0.23, -31, { -0.03, -0.66, 0.12 }),
+			place("ColossalSword_Shrine_BR", "Salt_Pillar_Shrine_A", 27, 0.11, -25, { -0.03, -0.66, 0.12 }),
 		})
+		-- The approach: six half-buried stelae 44 studs apart, alternating sides. Modelled as one 222-stud piece on flat ground, but the
+		-- road climbs about 0.19 here, so it was split into its stelae (work/win-132/split_approach.py), each with its origin at its
+		-- marker's base. Marker k (modelled at local x, z, counted from the sword's pivot) stands on the road's shoulder (Off +-12; the road
+		-- is 16 wide) at d = D - (z - 40). The 40 is a layout choice, not a frame change: it keeps the modelled spacing and slides the
+		-- line toward the sword, so the nearest stele stands 22 studs short of the road point abeam the sword, where the walker turns
+		-- off. Each faces back down the road as modelled (local +Z away from the sword), sunk by the ground's fall across its footprint so
+		-- its downhill side never lifts. { x, z, footprint x, footprint z, foot { centre_x, min_y, centre_z } } from stelae.json.
+		for k, st in { { -9, 62, 1.58, 2.73, { 0.134, -2.945, -0.002 } }, { 8, 106, 2.05, 1.96, { -0.159, -3.509, -0.118 } },
+			{ -8, 150, 1.15, 1.93, { -0.012, -2.412, -0.059 } }, { 9, 194, 2.66, 1.68, { -0.354, -2.877, -0.262 } },
+			{ -9, 238, 1.78, 2.29, { -0.162, -2.824, 0.016 } }, { 8, 282, 1.89, 1.67, { -0.14, -3.699, -0.083 } } } do
+			local qx, qz, qtx, qtz = pointAt(road, S.D - (st[2] - 40))
+			local off = math.sign(st[1]) * 12
+			local bx, bz = qx - qtz * off, qz + qtx * off -- the marker's base (as edge(): +Off is right going A to B)
+			local sy = math.deg(math.atan2(-qtx, -qtz))
+			local cs, sn = math.cos(math.rad(sy)), math.sin(math.rad(sy))
+			local foot = st[5]
+			local fall = 0
+			for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+				local lx, lz = c[1] * st[3] / 2, c[2] * st[4] / 2
+				fall = math.max(fall, Overworld.heightAt(bx, bz) - Overworld.heightAt(bx + lx * cs + lz * sn, bz - lx * sn + lz * cs))
+			end
+			table.insert(H, at("ColossalSword_Stele_" .. k, "Saltreach_Sword_Stele_" .. k, bx + foot[1] * cs + foot[3] * sn, bz - foot[1] * sn + foot[3] * cs, sy,
+				{ Sink = -foot[2] + fall, Foot = { -foot[1], -foot[3] } }))
+		end
 	end
 	-- The Canyon Tomb (win-124; LANDMARK-BUILD-SPEC section 3): the facade carved into bedded rock, cliff masses either side and the
 	-- steps before its door, on Overworld Pad.Tomb, a forecourt cut into the rising canyon side left of the road. The front (local -Z)
@@ -853,6 +1008,13 @@ local function basinHeroes(): { any }
 			place("CanyonTomb_Steps", "Salt_Canyon_Tomb_Steps", 0, -27.5, 0.2),
 		})
 	end
+	-- Route markers (win-132): a caravan waystone above the cistern, the Colossus's broken shoulder half-buried beside the kiln road,
+	-- and a way-pillar on the climb to the pass
+	extend(H, {
+		routeMarker("RouteWaystone_11", "Route_Waystone_Basin", "B1_CaravanDescent>Altar_BasinCistern", -7858, -2864),
+		routeMarker("RouteFragment_05", "Colossus_Fragment_Shoulder", "Altar_BasinCistern>B3_KilnWorks", -8505.1, -3251.4),
+		routeMarker("RoutePillar_06", "Route_Pillar_Standing", "B3_KilnWorks>M1_PassFoot", -8492, -4013),
+	})
 	return H
 end
 
@@ -884,6 +1046,29 @@ local function snowHeroes(): { any }
 		table.insert(H, edge("RidgeWindbreak_A" .. k, "Snow_Windbreak", "S1_HeadwaterGorge>S3_Watchpost", fr, 12))
 		table.insert(H, edge("RidgeWindbreak_B" .. k, "Snow_Windbreak", "S3_Watchpost>S5_WhitePass", fr, 12))
 	end
+	-- Route markers (win-132): slate waystones and way-pillars along the climb to the refuge and the long road to the White Pass
+	extend(H, {
+		routeMarker("RouteWaystone_15", "Route_Waystone_Snow", "Altar_BambooShrine>S1_HeadwaterGorge", -2625, -4825),
+		routeMarker("RoutePillar_16", "Route_Pillar_Standing", "S1_HeadwaterGorge>Altar_SnowRefuge", -2910.2, -5502.6),
+		routeMarker("RouteWaystone_17", "Route_Waystone_Snow", "S1_HeadwaterGorge>Altar_SnowRefuge", -3165, -6124),
+		routeMarker("RoutePillar_18", "Route_Pillar_Broken", "Altar_SnowRefuge>S5_WhitePass", -3984, -6610),
+		routeMarker("RouteWaystone_19", "Route_Waystone_Snow", "Altar_SnowRefuge>S5_WhitePass", -4649, -6554),
+		routeMarker("RoutePillar_20", "Route_Pillar_Standing", "Altar_SnowRefuge>S5_WhitePass", -5308.1, -6863.6),
+	})
+	-- Vesperhold precincts (win-132): the nave's west front on the P2 pinnacle, turned out toward Snow Refuge, and the ossuary court
+	-- on P3, in the strip north of the keep's cladding. The front reads with the castle from the road, so it stands as a landmark; the
+	-- court streams with its cell. The nave's two Vesper_Nave_Arcade side walls are not placed: P2's strip north of the chapter is 34
+	-- studs and the nave needs about 41, so every seat clear of the cladding runs an arcade through the front. The creator picks the
+	-- fix (vesperhold-precincts-plan.md, "Seat review").
+	extend(H, {
+		precinct("P2NaveFront", "Vesper_Nave_West_Front", -2684, -7055, -90, 150, { Landmark = true }),
+		precinct("P3BoneWallA", "Vesper_Ossuary_Wall", -2508, -5798, -90, 280),
+		precinct("P3BoneWallB", "Vesper_Ossuary_Wall", -2508, -5756, -90, 280),
+		precinct("P3GravesA", "Vesper_Grave_Slab", -2518.1, -5786.5, -82, 280),
+		precinct("P3GravesB", "Vesper_Grave_Slab", -2517.9, -5758.5, -105, 280),
+		precinct("P3GravesC", "Vesper_Grave_Slab", -2510, -5726.5, -87, 280),
+		precinct("P3Charnel", "Vesper_Charnel_House", -2516, -5704, -90, 280),
+	})
 	return H
 end
 
@@ -909,6 +1094,18 @@ local function mountainHeroes(): { any }
 		extend(H, { series("Switchback_Wall" .. i, "Mtn_Retaining_Wall", key, 60, { 13, -13 }, { Start = 70, End = 50 }) })
 		extend(H, { series("WindCairn" .. i, "Mtn_Wind_Cairn", key, 90, { 11, -11 }, { Start = 55 }) })
 	end
+	-- Route markers (win-132): basalt cairn waystones and way-pillars up the pass, to the refuge, and on the long road from the White
+	-- Pass. Rows 13 and 22 stand the upright pillar where the audit planned a fallen one: no ground near either spot is level enough
+	-- for the 15-stud spill of drums.
+	extend(H, {
+		routeMarker("RouteWaystone_07", "Route_Waystone_Mountain", "B3_KilnWorks>M1_PassFoot", -8280, -4679),
+		routeMarker("RoutePillar_08", "Route_Pillar_Standing", "M1_PassFoot>M2_RockSteps", -8076.3, -5325.5),
+		routeMarker("RouteWaystone_09", "Route_Waystone_Mountain", "M2_RockSteps>Altar_MountainRefuge", -7921.1, -6173.6),
+		routeMarker("RoutePillar_13", "Route_Pillar_Standing", "Altar_MountainRefuge>M4_ThousandSteps", -7603.7, -6818.1),
+		routeMarker("RouteWaystone_21", "Route_Waystone_Mountain", "M1_WhitePassFoot>Altar_MountainRefuge", -6123.1, -6842.2),
+		routeMarker("RoutePillar_22", "Route_Pillar_Standing", "M1_WhitePassFoot>Altar_MountainRefuge", -6609.6, -6462.5),
+		routeMarker("RouteWaystone_23", "Route_Waystone_Mountain", "M1_WhitePassFoot>Altar_MountainRefuge", -7378.1, -6722.6),
+	})
 	return H
 end
 
@@ -1442,7 +1639,7 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			local gx, gz = x + fx * math.cos(rad) + fz * math.sin(rad), z - fx * math.sin(rad) + fz * math.cos(rad)
 			local h = { Id = spec.Id, Piece = name, Class = "Hero", Kind = if spec.Interior then "Interior" else "Hero", X = x, Z = z, GX = gx, GZ = gz,
 				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = spec.Sink or piece.Sink, Landmark = spec.Landmark == true,
-				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
+				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
 			table.insert(heroes, h)
 			table.insert(placements, h)
 		end
@@ -1782,7 +1979,7 @@ BiomeDressing.Registry = {} :: any
 -- SliceKitRegistry; tools/assets/kit_registry.py). Absent module = pieces stay assets or silhouettes. A hero slot looks up its hero's key; the hero
 -- pack (HeroKitRegistry) is read first so a kit row of the same name wins, and the service falls back to it for a slot whose refined hero is absent.
 if hasScript then
-	for _, moduleName in { "HeroKitRegistry", "AmberfallKitRegistry", "SaltreachKitRegistry", "FrostmereKitRegistry", "AshenKitRegistry" } do
+	for _, moduleName in { "HeroKitRegistry", "AmberfallKitRegistry", "SaltreachKitRegistry", "FrostmereKitRegistry", "AshenKitRegistry", "RoutesKitRegistry", "PrecinctsKitRegistry" } do
 		local ok, reg = pcall(function() return require((script :: any).Parent[moduleName]) end)
 		if ok and type(reg) == "table" then
 			for piece, subs in reg do

@@ -311,6 +311,15 @@
           "AshenKitRegistry": {
             "$path": "src/shared/AshenKitRegistry.luau"
           },
+          "RoutesKitRegistry": {
+            "$path": "src/shared/RoutesKitRegistry.luau"
+          },
+          "PrecinctsKitRegistry": {
+            "$path": "src/shared/PrecinctsKitRegistry.luau"
+          },
+          "BellwoodExtKitRegistry": {
+            "$path": "src/shared/BellwoodExtKitRegistry.luau"
+          },
           "BiomeDressing": {
             "$path": "src/shared/BiomeDressing.luau"
           },

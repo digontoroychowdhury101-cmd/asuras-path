@@ -20,7 +20,7 @@ local function project(x, z, a, b)
 	return distance(x - a.X - dx * t, z - a.Z - dz * t), t
 end
 
--- Overworld.luau:740-799. The audit checks this copy against the live terrain cache.
+-- Overworld.luau:749-809. The audit checks this copy against the live terrain cache.
 local Overworld = O
 local function roadPoints(a: any, b: any, length: number, straight: boolean?): { any }
 	local dx, dz = b.X - a.X, b.Z - a.Z
@@ -103,6 +103,20 @@ local function gradedPoints(e)
 	return nil
 end
 
+-- Same footprint as onBed in test_overworld_terrain.luau.
+local function onBed(x: number, z: number): boolean
+	for _, r in B.Ramps do
+		if r.Bed then
+			local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+			local len = math.sqrt(dx * dx + dz * dz)
+			local along = ((x - r.A.X) * dx + (z - r.A.Z) * dz) / len
+			local side = math.abs((x - r.A.X) * dz - (z - r.A.Z) * dx) / len
+			if along >= 0 and along <= len and side <= r.Width / 2 + 1 + r.Bed then return true end
+		end
+	end
+	return false
+end
+
 local function sample(points, useGround)
 	local out, run = {}, 0
 	for i, a in points do
@@ -126,13 +140,18 @@ local function sample(points, useGround)
 		p.Ground, p.Channel, p.Chasm = h, channel, chasm
 		if useGround then p.Y = h end
 		p.Delta = p.Y - h
+		p.OnBed = onBed(p.X, p.Z)
 		p.Region = O.regionAt(p.X, p.Y, p.Z) or "outside"
 		p.Water = h < O.Frame.WaterY and chasm == 0
 	end
 	return out
 end
 
-local roads, byKey, allSamples, graphKeys = O.terrainData().Roads, {}, {}, {}
+local terrain = O.terrainData()
+for _, pad in terrain.Pads do
+	assert(not T.RoadOnly[pad.Id], "Road-only waypoint has a pad: " .. pad.Id)
+end
+local roads, byKey, allSamples, graphKeys = terrain.Roads, {}, {}, {}
 for _, road in roads do byKey[key(road.A, road.B)] = road end
 local checked = 0
 for _, e in O.Edges do
@@ -240,11 +259,12 @@ end
 
 local totals = { Float = 0, Supported = 0, Buried = 0, Water = 0, Unexpected = 0, Boundary = 0, Missing = 0, Placeholder = 0, Gate = 0, Pin = 0 }
 local function auditProfile(id, label, samples, e, carriers)
+	local isRoad = label == "road"
 	local maxGrade, gradeAt, maxGround, groundAt = 0, samples[1], 0, samples[1]
 	for i = 2, #samples do
 		local a, b = samples[i - 1], samples[i]
 		local run = b.S - a.S
-		if run == 0 then continue end
+		if run == 0 or (isRoad and (a.OnBed or b.OnBed)) then continue end
 		local grade, groundGrade = math.abs(b.Y - a.Y) / run, math.abs(b.Ground - a.Ground) / run
 		if grade > maxGrade then maxGrade, gradeAt = grade, b end
 		if groundGrade > maxGround then maxGround, groundAt = groundGrade, b end
@@ -254,17 +274,19 @@ local function auditProfile(id, label, samples, e, carriers)
 
 	local expected = { [e.Region] = true, [O.Nodes[e.A].Region] = true, [O.Nodes[e.B].Region] = true }
 	spans(samples, function(p)
+		-- The ramp profile checks the slab against the ground here.
+		if isRoad and p.OnBed then return nil end
 		if p.Delta > 6 then
-			local kind = if label == "road" and not hasDeck(p, carriers) then "unsupported float" else "supported float"
+			local kind = if isRoad and not hasDeck(p, carriers) then "unsupported float" else "supported float"
 			return kind, p.Delta
 		elseif p.Delta < -4 then
 			return "buried", -p.Delta
 		end
 		return nil
 	end, function(kind, a, b, peak, count)
-		if label == "road" and kind == "unsupported float" then totals.Float += count end
-		if label == "road" and kind == "supported float" then totals.Supported += count end
-		if label == "road" and kind == "buried" then totals.Buried += count end
+		if isRoad and kind == "unsupported float" then totals.Float += count end
+		if isRoad and kind == "supported float" then totals.Supported += count end
+		if isRoad and kind == "buried" then totals.Buried += count end
 		print(string.format("  HEIGHT %s %d samples %.1f studs %s to %s, peak %+.1f at %s (ground %.1f, chasm %.2f)",
 			kind, count, b.S - a.S, xyz(a), xyz(b), peak.Delta, xyz(peak), peak.Ground, peak.Chasm))
 	end)
@@ -405,12 +427,12 @@ end
 merge(biomeRegistry, {
 	require("../src/shared/HeroKitRegistry"), require("../src/shared/AmberfallKitRegistry"),
 	require("../src/shared/SaltreachKitRegistry"), require("../src/shared/FrostmereKitRegistry"),
-	require("../src/shared/AshenKitRegistry"),
+	require("../src/shared/AshenKitRegistry"), require("../src/shared/RoutesKitRegistry"), require("../src/shared/PrecinctsKitRegistry"),
 }, true)
 merge(sliceRegistry, {
 	require("../src/shared/SliceKitRegistry"), require("../src/shared/BellwoodKitRegistry"),
 	require("../src/shared/BellwoodFarKitRegistry"), require("../src/shared/HeroKitRegistry"),
-	require("../src/shared/VesperholdKitRegistry"),
+	require("../src/shared/VesperholdKitRegistry"), require("../src/shared/RoutesKitRegistry"),
 }, false)
 local function registered(def, name)
 	local reg = biomeRegistry[name] or sliceRegistry[name]
@@ -475,6 +497,7 @@ local function sortedKeys(t)
 	return keys
 end
 for _, id in sortedKeys(O.Landmarks) do
+	if T.RoadOnly[id] then continue end
 	local entry = O.Landmarks[id]
 	pin(id, entry.Position, "landmark")
 	anchor(entry.Position)
@@ -483,12 +506,14 @@ for _, id in sortedKeys(O.Landmarks) do
 	end
 end
 for _, id in sortedKeys(Layout.Landmarks) do
+	if T.RoadOnly[id] then continue end
 	local entry = Layout.Landmarks[id]
 	pin(id, entry.Origin, "layout landmark")
 	anchor(entry.Origin)
 	footprint(entry.Origin, entry.FootprintRadius)
 end
 for _, p in O.POIs do
+	if T.RoadOnly[p.Id] then continue end
 	pin(p.Id, p.Position, (if p.Hidden then "hidden " else "") .. p.Level)
 	if p.Kind == "Temple" then anchor(p.Position) end
 end

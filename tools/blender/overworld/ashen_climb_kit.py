@@ -42,6 +42,10 @@ exec(compile(_slice_src.rsplit("\nmain()", 1)[0], "slice_kit.py", "exec"), globa
 OUT = TARGET_OUT
 CAP = TARGET_CAP
 TAU = 2.0 * math.pi
+RA_YAW = float(os.environ.get('ASH_RA_YAW', '-9'))   # render-only rock yaws, tuned so stubs point at their targets
+RB_YAW = float(os.environ.get('ASH_RB_YAW', '-1'))
+C150_LIFT = float(os.environ.get('ASH_C150_LIFT', '20'))
+C150_AIM = float(os.environ.get('ASH_C150_AIM', '-25'))
 TEX_SIZE = 2048
 TRI_CAP = 18000
 rng = random.Random(907)
@@ -61,6 +65,17 @@ manifest = {
 
 # Alpine wind sweeps from WNW toward ESE (Blender +X, -Y) across the chasm and shelters.
 ASH_WIND = Vector((0.86, -0.51, 0.0)).normalized()
+
+# ------------------------------------------------------------------------------ the one chain link standard
+# Every chain in the kit (stubs on the rocks, the standalone Ash_Chain_Segment, the placed runs and the links that
+# hook the anchor rings) is built from this exact forged link. Bar 1.0 stud thick keeps it a dark line at 150 studs.
+LINK_r = 0.50                    # bar radius
+LINK_R = 1.15                    # half width of the centreline
+LINK_S = 1.60                    # half length of the straight part
+LINK_H = LINK_S + LINK_R         # 2.75, centreline half length
+LINK_INNER = LINK_H - LINK_r     # 2.25, inner surface half length
+LINK_P = 4.50                    # taut pitch: perpendicular links touch bar to bar
+PIN_R = 0.46                     # clevis pin radius (fits the 0.65 inner end radius)
 
 
 # ------------------------------------------------------------------------------ fast 2048 PBR textures
@@ -460,10 +475,12 @@ def add_basalt_chunk(bm, center, radii, seed, sub=3, planes=6, flat_top=None, bo
     return new
 
 
-def add_clevis_and_stub(bm_iron, base_pt, pull_dir, band_tangent, scale=1.0, n_stub_links=2):
+def add_clevis_and_stub(bm_iron, base_pt, pull_dir, band_tangent, scale=1.0, n_stub_links=2, terminal_ring=False):
     """Heavy bolted anchor clevis + twin cheek plates + pin + taut chain stub along `pull_dir`.
 
-    Returns the exact local world coordinate of the far end of the chain stub (where Ash_Chain_Segment attaches).
+    Chain links are always the kit standard (LINK_*); `scale` only sizes the saddle hardware.
+    Returns a dict: tip (outer tip of the last stub link), last_center / last_plane (the link a run interlocks
+    with), dir, pin. With terminal_ring=True there is no chain, the pin carries a forged eye ring instead.
     """
     d = Vector(pull_dir).normalized()
     t = Vector(band_tangent)
@@ -484,31 +501,51 @@ def add_clevis_and_stub(bm_iron, base_pt, pull_dir, band_tangent, scale=1.0, n_s
             bolt_c = base_pt + t * (sx * scale) + b * (sy * scale) + d * (1.05 * scale)
             add_orient_box(bm_iron, bolt_c, 0.55 * scale, 0.55 * scale, 0.50 * scale,
                            rot_mat=rot, bev=0.08 * scale, uvs=4.0)
-    # Twin clevis cheek gussets
-    for sy in (-0.75, 0.75):
+    # Twin clevis cheek plates, 1.18 clear between them so the 1.0 thick link bar runs free
+    for sy in (-0.85, 0.85):
         cheek_c = base_pt + b * (sy * scale) + d * (1.85 * scale)
         add_orient_box(bm_iron, cheek_c, 2.1 * scale, 0.52 * scale, 2.2 * scale,
                        rot_mat=rot, bev=0.10 * scale, uvs=6.0)
-    # Heavy forged clevis pin crossing the cheeks along `b`
+    # Forged clevis pin crossing the cheeks along `b` (standard pin radius at every fitting)
     pin_c = base_pt + d * (2.35 * scale)
     pin_pts = [pin_c - b * (1.45 * scale), pin_c + b * (1.45 * scale)]
-    tube(bm_iron, pin_pts, [0.46 * scale, 0.46 * scale], sides=10, uvs=4.0)
+    tube(bm_iron, pin_pts, [PIN_R, PIN_R], sides=10, uvs=4.0)
 
-    # Taut chain stub links pulling directly along `d` (matching Ash_Chain_Segment link dimensions)
-    r_link = 0.50 * scale
-    R_link = 1.15 * scale
-    S_link = 1.60 * scale
-    P_link = 4.50 * scale
-    H_link = S_link + R_link
-    # First link hooks directly around the clevis pin (inner left surface touches pin at pin_c + d * 0.46)
-    first_c = pin_c + d * (0.46 * scale + (H_link - r_link))
-    tip_pt = first_c
+    res = {"dir": d, "pin": pin_c}
+    if terminal_ring:
+        # Unused tie point: a forged eye ring threaded on the pin, no loose chain end.
+        eye_R, eye_r = 2.0, LINK_r
+        ring_c = pin_c + d * ((eye_R - eye_r) - PIN_R)
+        add_torus_ring(bm_iron, ring_c, b, eye_R, eye_r, seg_u=28, seg_v=10, uvs=4.0)
+        res["tip"] = ring_c + d * (eye_R + eye_r)
+        res["eye_center"] = ring_c
+        return res
+
+    # Standard link hooked over the pin: the pin sits inside the opening, touching the near-end inner surface,
+    # so the near bar lies behind the pin between the cheeks and the pull holds the link against it.
+    first_c = pin_c + d * (LINK_INNER - PIN_R)
+    last_c, last_plane = first_c, t
     for k in range(n_stub_links):
-        lc = first_c + d * (k * P_link)
+        lc = first_c + d * (k * LINK_P)
         plane_y = t if (k % 2 == 0) else b
-        add_chain_link(bm_iron, lc, d, plane_y, S_link, R_link, r_link, seg_arc=7, seg_str=3, seg_v=10)
-        tip_pt = lc + d * (H_link + r_link)
-    return tip_pt
+        add_chain_link(bm_iron, lc, d, plane_y, LINK_S, LINK_R, LINK_r, seg_arc=7, seg_str=3, seg_v=10)
+        last_c, last_plane = lc, plane_y
+    res["tip"] = last_c + d * (LINK_H + LINK_r)
+    res["last_center"] = last_c
+    res["last_plane"] = last_plane
+    return res
+
+
+def _record_stub(piece, key, res):
+    """Store a fitting for the placement helpers: tip, and for chain stubs the last link a run interlocks with."""
+    r3 = lambda v: [round(v.x, 3), round(v.y, 3), round(v.z, 3)]
+    m = ANCHOR_META[piece]
+    m[key] = r3(res["tip"])
+    if "last_center" in res:
+        m[key + "_LastLink"] = {"center": r3(res["last_center"]), "plane_axis": r3(res["last_plane"]),
+                                "dir": r3(res["dir"])}
+    else:
+        m[key + "_EyeRing"] = {"center": r3(res["eye_center"]), "note": "terminal eye ring, no chain attaches"}
 
 
 # ------------------------------------------------------------------------------ Piece 1: Ash_Guard_Post
@@ -958,6 +995,9 @@ def build_chain_anchor():
 
     ANCHOR_META["Ash_Chain_Anchor"] = {
         "Ring_Center": [round(ring_center.x, 3), round(ring_center.y, 3), round(ring_center.z, 3)],
+        "Ring_Axis": [1.0, 0.0, 0.0],
+        "Ring_R": 2.15,
+        "Ring_r_max": round(0.52 * 1.12, 3),
     }
 
     obj("Ash_Chain_Anchor", "Bedrock_Base", crag, MATS["Ash_Basalt_Crag"])
@@ -1161,29 +1201,28 @@ def build_chained_rock_a():
     # 1. NW Upper hold (toward Chasm_Anchor_West)
     pull_nw = Vector((-0.42, 0.82, 0.38)).normalized()
     p1, o1, t1 = b_upper(pull_nw)
-    a_nw = add_clevis_and_stub(stubs_bm, p1, pull_nw, t1, scale=1.12, n_stub_links=2)
+    a_nw = add_clevis_and_stub(stubs_bm, p1, pull_nw, t1, scale=1.12)
 
     # 2. East Cross-tie (toward Chasm_Rock_B)
     pull_e = Vector((0.92, -0.18, -0.34)).normalized()
     p2, o2, t2 = b_diag(pull_e)
-    a_e = add_clevis_and_stub(stubs_bm, p2, pull_e, t2, scale=1.10, n_stub_links=2)
+    a_e = add_clevis_and_stub(stubs_bm, p2, pull_e, t2, scale=1.10, n_stub_links=1)
 
     # 3. South Keel downward mooring tie (toward Chasm_Anchor_SouthLow)
     pull_s = Vector((0.06, -0.58, -0.81)).normalized()
     p3, o3, t3 = b_keel(pull_s)
-    a_s = add_clevis_and_stub(stubs_bm, p3, pull_s, t3, scale=1.12, n_stub_links=2)
+    a_s = add_clevis_and_stub(stubs_bm, p3, pull_s, t3, scale=1.12)
 
     # 4. North-East upper brace / secondary anchor
     pull_ne = Vector((0.55, 0.72, 0.42)).normalized()
     p4, o4, t4 = b_upper(pull_ne)
-    a_ne = add_clevis_and_stub(stubs_bm, p4, pull_ne, t4, scale=1.05, n_stub_links=2)
+    a_ne = add_clevis_and_stub(stubs_bm, p4, pull_ne, t4, scale=1.05, terminal_ring=True)
 
-    ANCHOR_META["Ash_Chained_Rock_A"] = {
-        "Anchor_NW_Upper": [round(a_nw.x, 3), round(a_nw.y, 3), round(a_nw.z, 3)],
-        "Anchor_E_Cross": [round(a_e.x, 3), round(a_e.y, 3), round(a_e.z, 3)],
-        "Anchor_S_Keel": [round(a_s.x, 3), round(a_s.y, 3), round(a_s.z, 3)],
-        "Anchor_NE_Brace": [round(a_ne.x, 3), round(a_ne.y, 3), round(a_ne.z, 3)],
-    }
+    ANCHOR_META["Ash_Chained_Rock_A"] = {}
+    _record_stub("Ash_Chained_Rock_A", "Anchor_NW_Upper", a_nw)
+    _record_stub("Ash_Chained_Rock_A", "Anchor_E_Cross", a_e)
+    _record_stub("Ash_Chained_Rock_A", "Anchor_S_Keel", a_s)
+    _record_stub("Ash_Chained_Rock_A", "Eye_NE_Brace", a_ne)
 
     obj("Ash_Chained_Rock_A", "Rock_Mass", rock_bm, MATS["Ash_Basalt_Crag"])
     obj("Ash_Chained_Rock_A", "Iron_Bands", bands_bm, MATS["Ash_Rusted_Iron"])
@@ -1230,23 +1269,22 @@ def build_chained_rock_b():
     # 1. West Cross-tie (pulling West & UP toward Chasm_Rock_A)
     pull_w = Vector((-0.90, 0.16, 0.40)).normalized()
     p1, o1, t1 = b_main(pull_w)
-    a_w = add_clevis_and_stub(stubs_bm, p1, pull_w, t1, scale=1.08, n_stub_links=2)
+    a_w = add_clevis_and_stub(stubs_bm, p1, pull_w, t1, scale=1.08, n_stub_links=1)
 
     # 2. NE Upper hold (pulling NE toward Chasm_Anchor_East)
     pull_ne = Vector((0.36, 0.90, -0.22)).normalized()
     p2, o2, t2 = b_main(pull_ne)
-    a_ne = add_clevis_and_stub(stubs_bm, p2, pull_ne, t2, scale=1.08, n_stub_links=2)
+    a_ne = add_clevis_and_stub(stubs_bm, p2, pull_ne, t2, scale=1.08)
 
     # 3. Lower South-East keel tension tie (stabilizing mooring)
     pull_se = Vector((0.18, -0.52, -0.83)).normalized()
     p3, o3, t3 = b_sling(pull_se)
-    a_se = add_clevis_and_stub(stubs_bm, p3, pull_se, t3, scale=1.02, n_stub_links=2)
+    a_se = add_clevis_and_stub(stubs_bm, p3, pull_se, t3, scale=1.02, terminal_ring=True)
 
-    ANCHOR_META["Ash_Chained_Rock_B"] = {
-        "Anchor_W_Cross": [round(a_w.x, 3), round(a_w.y, 3), round(a_w.z, 3)],
-        "Anchor_NE_Upper": [round(a_ne.x, 3), round(a_ne.y, 3), round(a_ne.z, 3)],
-        "Anchor_SE_Keel": [round(a_se.x, 3), round(a_se.y, 3), round(a_se.z, 3)],
-    }
+    ANCHOR_META["Ash_Chained_Rock_B"] = {}
+    _record_stub("Ash_Chained_Rock_B", "Anchor_W_Cross", a_w)
+    _record_stub("Ash_Chained_Rock_B", "Anchor_NE_Upper", a_ne)
+    _record_stub("Ash_Chained_Rock_B", "Eye_SE_Keel", a_se)
 
     obj("Ash_Chained_Rock_B", "Rock_Mass", rock_bm, MATS["Ash_Basalt_Crag"])
     obj("Ash_Chained_Rock_B", "Iron_Bands", bands_bm, MATS["Ash_Rusted_Iron"])
@@ -1263,11 +1301,10 @@ def build_chain_segment():
     repeated 20-stud segments tile seamlessly end-to-end.
     """
     iron = bmesh.new()
-    r = 0.50
-    R = 1.15
-    S = 1.60
+    r, R, S, P = LINK_r, LINK_R, LINK_S, LINK_P
     H = S + R  # 2.75
-    P = 4.50   # 4*P + 4*r = 18.0 + 2.0 = 20.000 exact!
+    # 4 links span 20.000 outer tip to outer tip (3*P + 2*H + 2*r). Tile segments at 18.0 (= 4*P) so the end links
+    # of neighbours interlock (their outer tips overlap by 2.0); tiling at 20.0 would leave a gap.
     x_start = H + r  # 3.25 -> Link 0 outer left tip is exactly x = 0.000
     for k in range(4):
         cx = x_start + k * P
@@ -1279,6 +1316,8 @@ def build_chain_segment():
         "start": [0.0, 0.0, 0.0],
         "end": [20.0, 0.0, 0.0],
         "link_count": 4,
+        "tile_step_studs": 4 * LINK_P,
+        "link_params": {"bar_radius": LINK_r, "half_width": LINK_R, "half_straight": LINK_S, "pitch": LINK_P},
         "link_outer_size_studs": [round(2.0 * (H + r), 3), round(2.0 * (R + r), 3), round(2.0 * r, 3)],
     }
     obj("Ash_Chain_Segment", "Iron_Links", iron, MATS["Ash_Rusted_Iron"], smooth=True)
@@ -1419,34 +1458,124 @@ def _put_piece(name, pos, rot_euler=(0.0, 0.0, 0.0), scale=1.0, container=None):
     return mat, made
 
 
-def _span_chain(p_start, p_end, container):
-    """Place Ash_Chain_Segment instances end-to-end from p_start to p_end with exact tension alignment."""
-    sc = bpy.context.scene
-    p0, p1 = Vector(p_start), Vector(p_end)
-    vec = p1 - p0
-    dist = vec.length
-    if dist < 1.0:
-        return
-    dx = vec.normalized()
-    ref = Vector((0, 0, 1)) if abs(dx.z) < 0.9 else Vector((1, 0, 0))
-    dy = ref.cross(dx).normalized()
-    dz = dx.cross(dy).normalized()
-    rot3 = Matrix((dx, dy, dz)).transposed()  # local +X maps to dx
+_LINK_MESH = {}
 
-    # Effective tiling step: 19.0 studs lets end links visually bite into each other with zero gap
-    step = 19.0
-    n_seg = max(1, math.ceil(dist / step))
-    seg_len = dist / n_seg
-    sx = seg_len / 20.0
-    scale_m = Matrix.Diagonal((sx, 1.0, 1.0, 1.0))
-    for i in range(n_seg):
-        orig = p0 + dx * (i * seg_len)
-        m4 = Matrix.Translation(orig) @ rot3.to_4x4() @ scale_m
-        for o in PIECES["Ash_Chain_Segment"]:
-            c = bpy.data.objects.new("R_Chain", o.data)
-            c.matrix_world = m4
-            sc.collection.objects.link(c)
-            container.append(c)
+
+def _link_mesh():
+    """One standard link mesh (long axis +X, plane XY), shared by every placed chain link in the renders."""
+    if "m" not in _LINK_MESH:
+        bm = bmesh.new()
+        add_chain_link(bm, Vector((0, 0, 0)), Vector((1, 0, 0)), Vector((0, 1, 0)),
+                       S=LINK_S, R=LINK_R, r=LINK_r, seg_arc=9, seg_str=4, seg_v=12, uvs=4.0)
+        me = bpy.data.meshes.new("R_ChainLink")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(MATS["Ash_Rusted_Iron"])
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        _LINK_MESH["m"] = me
+    return _LINK_MESH["m"]
+
+
+def _place_link(center, long_axis, plane_axis, container):
+    dx = Vector(long_axis).normalized()
+    pl = Vector(plane_axis)
+    pl = (pl - dx * pl.dot(dx)).normalized()
+    dz = dx.cross(pl)
+    m = Matrix((dx, pl, dz)).transposed().to_4x4()
+    m.translation = Vector(center)
+    o = bpy.data.objects.new("R_ChainLink", _link_mesh())
+    o.matrix_world = m
+    bpy.context.scene.collection.objects.link(o)
+    container.append(o)
+
+
+def _anchor_hook(m_anchor, toward):
+    """Link that hooks the anchor ring and pulls toward `toward`: returns (centre, long axis u, plane axis w).
+
+    The ring tube sits inside the link opening against the near-end inner surface; the link plane is
+    perpendicular to the ring tangent at the contact point, so the link genuinely threads the ring.
+    """
+    meta = ANCHOR_META["Ash_Chain_Anchor"]
+    rot = m_anchor.to_3x3()
+    rc = m_anchor @ Vector(meta["Ring_Center"])
+    n = (rot @ Vector(meta["Ring_Axis"])).normalized()
+    u = (Vector(toward) - rc).normalized()
+    dp = (u - n * u.dot(n)).normalized()
+    p_r = rc + dp * meta["Ring_R"]
+    centre = p_r + u * (LINK_INNER - meta["Ring_r_max"])
+    tau = n.cross(dp).normalized()
+    w = tau.cross(u).normalized()
+    return centre, u, w
+
+
+def _chain_between(s_c, a0, e_c, w_end, container, tag, d_s=None, place_end=None):
+    """Interlocked links from the link at s_c (plane axis a0) to the link at e_c (plane axis w_end).
+
+    Pitch is dist / ceil(dist / 4.5), so it never exceeds the taut 4.5 (no bar overlap), only slack.
+    Each link is rolled a little more than 90 deg from the last so the end plane lines up, spread evenly.
+    """
+    vec = e_c - s_c
+    dist = vec.length
+    d = vec.normalized()
+    n_int = math.ceil(dist / LINK_P)
+    pitch = dist / n_int
+    a0p = (a0 - d * a0.dot(d)).normalized()
+    b0p = d.cross(a0p)
+    wp = (w_end - d * w_end.dot(d)).normalized()
+    phi = math.atan2(wp.dot(b0p), wp.dot(a0p)) % math.pi
+    delta = ((phi - n_int * math.pi * 0.5 + math.pi * 0.5) % math.pi) - math.pi * 0.5
+    psi = math.pi * 0.5 + delta / n_int
+    for i in range(1, n_int):
+        ang = i * psi
+        plane = a0p * math.cos(ang) + b0p * math.sin(ang)
+        _place_link(s_c + d * (i * pitch), d, plane, container)
+    if place_end is not None:
+        _place_link(*place_end, container)
+    bend = math.degrees(math.acos(max(-1.0, min(1.0, d.dot(d_s))))) if d_s is not None else 0.0
+    print(f"CHAIN_RUN {tag}: length {dist:.1f}, intervals {n_int}, pitch {pitch:.3f} (taut {LINK_P}), "
+          f"twist/link {math.degrees(delta / n_int):.2f} deg, bend at stub {bend:.1f} deg", flush=True)
+    return {"tag": tag, "intervals": n_int, "pitch": pitch, "bend_deg": bend}
+
+
+def _stub_link(rock_matrix, stub):
+    st = ANCHOR_META[stub[0]][stub[1] + "_LastLink"]
+    rot = rock_matrix.to_3x3()
+    return (rock_matrix @ Vector(st["center"]), (rot @ Vector(st["plane_axis"])).normalized(),
+            (rot @ Vector(st["dir"])).normalized())
+
+
+def _run_chain(rock_matrix, stub, m_anchor, container, tag):
+    """Run from a rock stub's last link to the link hooked through an anchor ring."""
+    s_c, a0, d_s = _stub_link(rock_matrix, stub)
+    for _ in range(4):
+        h_c, u, w = _anchor_hook(m_anchor, s_c)
+    return _chain_between(s_c, a0, h_c, w, container, tag, d_s=d_s, place_end=(h_c, u, w))
+
+
+def _run_stub_to_stub(m1, stub1, m2, stub2, container, tag):
+    """Cross-tie between two rock stubs: the last links of both stubs are in the mesh, interlock with them."""
+    s_c, a0, d1 = _stub_link(m1, stub1)
+    e_c, a1, d2 = _stub_link(m2, stub2)
+    out = _chain_between(s_c, a0, e_c, a1, container, tag, d_s=d1)
+    vd = (e_c - s_c).normalized()
+    out["bend_b_deg"] = math.degrees(math.acos(max(-1.0, min(1.0, (-vd).dot(d2)))))
+    print(f"CHAIN_RUN {tag}: bend at far stub {out['bend_b_deg']:.1f} deg", flush=True)
+    return out
+
+
+def _yaw_toward(frm, to):
+    """Yaw (about Z) that points an anchor's local -Y (out over the drop) from `frm` toward `to`."""
+    return math.atan2(to.x - frm.x, -(to.y - frm.y))
+
+
+def _mean_luma(path):
+    im = bpy.data.images.load(str(path), check_existing=False)
+    px = np.empty(len(im.pixels), dtype=np.float32)
+    im.pixels.foreach_get(px)
+    px = px.reshape(-1, im.channels)[:, :3]
+    lum = float((0.2126 * px[:, 0] + 0.7152 * px[:, 1] + 0.0722 * px[:, 2]).mean() * 255.0)
+    bpy.data.images.remove(im)
+    return round(lum, 1)
 
 
 def _add_scale_figure(pos, container):
@@ -1576,12 +1705,17 @@ def run_render_stage():
     _add_render_crag("Chasm_Floor", (45, -185, -285), (190, 190, 28), 966, slate_mat, scene2, bottom=-340)
 
     # Place exact East Thousand Steps Chasm hero composition (local origin = West Rim Anchor at (-7092, 1530.9, -7868))
-    # Slight tightening of Z/Y? No — use the real plan geometry, just pitch East Anchor onto its spur ledge cleanly:
-    m_aw, _ = _put_piece("Ash_Chain_Anchor", (0.0, 0.0, 0.0), (0, 0, math.radians(-22)), container=scene2)
-    m_ae, _ = _put_piece("Ash_Chain_Anchor", (134.0, -56.0, -70.0), (0, 0, math.radians(155)), container=scene2)
-    m_as, _ = _put_piece("Ash_Chain_Anchor", (47.0, -252.0, -228.0), (0, 0, math.radians(176)), container=scene2)
-    m_ra, _ = _put_piece("Ash_Chained_Rock_A", (40.0, -126.0, -34.0), (0, 0, math.radians(18)), container=scene2)
-    m_rb, _ = _put_piece("Ash_Chained_Rock_B", (102.0, -138.0, -58.0), (0, 0, math.radians(-28)), container=scene2)
+    # Anchors turn their ring axis across the pull (local -Y faces the rock) so each chain threads its ring cleanly.
+    pos_aw = Vector((0.0, 0.0, 0.0))
+    pos_ae = Vector((134.0, -56.0, -70.0))
+    pos_as = Vector((47.0, -252.0, -228.0))
+    pos_ra = Vector((40.0, -126.0, -34.0))
+    pos_rb = Vector((102.0, -138.0, -58.0))
+    m_aw, _ = _put_piece("Ash_Chain_Anchor", pos_aw, (0, 0, _yaw_toward(pos_aw, pos_ra)), container=scene2)
+    m_ae, _ = _put_piece("Ash_Chain_Anchor", pos_ae, (0, 0, _yaw_toward(pos_ae, pos_rb)), container=scene2)
+    m_as, _ = _put_piece("Ash_Chain_Anchor", pos_as, (0, 0, _yaw_toward(pos_as, pos_ra)), container=scene2)
+    m_ra, _ = _put_piece("Ash_Chained_Rock_A", pos_ra, (0, 0, math.radians(RA_YAW)), container=scene2)
+    m_rb, _ = _put_piece("Ash_Chained_Rock_B", pos_rb, (0, 0, math.radians(RB_YAW)), container=scene2)
 
     # Context pilgrimage pieces on the chasm overlook rim
     _put_piece("Ash_Broken_Landing", (-30.0, -26.0, -14.0), (0, 0, math.radians(-24)), container=scene2)
@@ -1589,53 +1723,67 @@ def run_render_stage():
     _put_piece("Ash_Guard_Post", (-24.0, 34.0, 0.2), (0, 0, math.radians(-28)), container=scene2)
     _add_scale_figure((-10.5, 11.5, 0.2), scene2)
 
-    # Span taut chains between exact reported local anchor coordinates!
-    p_aw = m_aw @ Vector(ANCHOR_META["Ash_Chain_Anchor"]["Ring_Center"])
-    p_ae = m_ae @ Vector(ANCHOR_META["Ash_Chain_Anchor"]["Ring_Center"])
-    p_as = m_as @ Vector(ANCHOR_META["Ash_Chain_Anchor"]["Ring_Center"])
-    p_ra_nw = m_ra @ Vector(ANCHOR_META["Ash_Chained_Rock_A"]["Anchor_NW_Upper"])
-    p_ra_e = m_ra @ Vector(ANCHOR_META["Ash_Chained_Rock_A"]["Anchor_E_Cross"])
-    p_ra_s = m_ra @ Vector(ANCHOR_META["Ash_Chained_Rock_A"]["Anchor_S_Keel"])
-    p_rb_w = m_rb @ Vector(ANCHOR_META["Ash_Chained_Rock_B"]["Anchor_W_Cross"])
-    p_rb_ne = m_rb @ Vector(ANCHOR_META["Ash_Chained_Rock_B"]["Anchor_NE_Upper"])
+    # Four interlocked runs, every link the kit standard: rock stub last link -> link hooked through the ring.
+    runs = [
+        _run_chain(m_ra, ("Ash_Chained_Rock_A", "Anchor_NW_Upper"), m_aw, scene2, "West anchor - Rock A"),
+        _run_chain(m_rb, ("Ash_Chained_Rock_B", "Anchor_NE_Upper"), m_ae, scene2, "Rock B - East anchor"),
+        _run_chain(m_ra, ("Ash_Chained_Rock_A", "Anchor_S_Keel"), m_as, scene2, "Rock A - South anchor"),
+        _run_stub_to_stub(m_ra, ("Ash_Chained_Rock_A", "Anchor_E_Cross"), m_rb, ("Ash_Chained_Rock_B", "Anchor_W_Cross"),
+                          scene2, "Rock A - Rock B cross-tie"),
+    ]
 
-    _span_chain(p_aw, p_ra_nw, scene2)
-    _span_chain(p_ra_e, p_rb_w, scene2)
-    _span_chain(p_rb_ne, p_ae, scene2)
-    _span_chain(p_ra_s, p_as, scene2)
+    lums = {}
+
+    bg_node = next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND")
+
+    def _shot(name, sky=0.95, **kw):
+        # close-ups of dark rusted iron get a brighter sky so the frame mean stays in the 90-150 day range
+        bg_node.inputs["Strength"].default_value = sky
+        path = CAP / name
+        shoot(sc, cam, path=path, **kw)
+        lums[name] = _mean_luma(path)
+        bg_node.inputs["Strength"].default_value = 0.95
 
     # Render 2: Hero chained-rock set at player eye height (camera ~5.5 studs above West Rim ledge looking across chasm)
-    shoot(
-        sc, cam,
-        eye=Vector((-22.0, 22.0, 5.5)),
-        target=Vector((58.0, -108.0, -44.0)),
-        lens=26.0,
-        path=CAP / "ashen_climb_hero_chain.png",
-        res=(1600, 1000),
-    )
+    _shot("ashen_climb_hero_chain.png", eye=Vector((-22.0, 22.0, 5.5)), target=Vector((58.0, -108.0, -44.0)),
+          lens=26.0, res=(1600, 1000))
 
     # Render 3: 300-stud distance read of the full set (Roblox 70 deg vertical FOV on 1920x1080)
-    # Target centre of the set around (36, -86, -42); place camera 300 studs back-southwest along view sightline
     set_target = Vector((36.0, -86.0, -42.0))
-    dist_dir = Vector((-0.48, 0.86, 0.16)).normalized()
-    eye_300 = set_target + dist_dir * 300.0
-    shoot(
-        sc, cam,
-        eye=eye_300,
-        target=set_target,
-        lens=12.0 / math.tan(math.radians(35.0)),
-        path=CAP / "ashen_climb_distance_300.png",
-        res=(1920, 1080),
-        vert=True,
-    )
+    dist_dir = Vector((0.86, -0.30, 0.10)).normalized()  # from the east spur side, set seen against the west rim
+    _shot("ashen_climb_distance_300.png", eye=set_target + dist_dir * 300.0, target=set_target,
+          lens=12.0 / math.tan(math.radians(35.0)), res=(1920, 1080), vert=True)
+
+    # Render 4: 150-stud read, Rock A and the West anchor together over the drop (same 70 deg vertical FOV)
+    mid = (pos_aw + pos_ra) * 0.5
+    side = Vector((pos_ra.y - pos_aw.y, -(pos_ra.x - pos_aw.x), 0.0)).normalized()  # perpendicular to the chain
+    side = side if side.dot(Vector((-1, 0, 0))) > 0 else -side
+    _shot("ashen_climb_chain_150.png", eye=mid + side * 150.0 + Vector((0, 0, C150_LIFT)),
+          target=mid + Vector((0, 0, C150_AIM)), lens=12.0 / math.tan(math.radians(35.0)),
+          res=(1920, 1080), vert=True)
+
+    # Renders 5 and 6: close views of the two kinds of chain end
+    st = ANCHOR_META["Ash_Chained_Rock_A"]["Anchor_NW_Upper_LastLink"]
+    s_c = m_ra @ Vector(st["center"])
+    away = (m_ra.to_3x3() @ Vector(st["dir"])).normalized()
+    pin_w = s_c - away * (LINK_INNER - PIN_R + LINK_P)      # clevis pin of this 2-link stub
+    side_v = away.cross(Vector((0, 0, 1))).normalized()
+    _shot("ashen_climb_chain_end_rock.png", sky=2.1, eye=pin_w + away * 9.0 + side_v * 15.0 + Vector((0, 0, 7)),
+          target=pin_w + away * 3.5, lens=40.0, res=(1400, 900))
+    h_c, u_h, w_h = _anchor_hook(m_aw, s_c)
+    rc_w = m_aw @ Vector(ANCHOR_META["Ash_Chain_Anchor"]["Ring_Center"])
+    _shot("ashen_climb_chain_end_anchor.png", sky=2.1, eye=rc_w + m_aw.to_3x3() @ Vector((13.0, -9.0, 5.0)),
+          target=rc_w + m_aw.to_3x3() @ Vector((0.0, -4.0, 0.0)), lens=40.0, res=(1400, 900))
+    c1, _a, _d = _stub_link(m_ra, ("Ash_Chained_Rock_A", "Anchor_E_Cross"))
+    c2, _a, _d = _stub_link(m_rb, ("Ash_Chained_Rock_B", "Anchor_W_Cross"))
+    mid_t = (c1 + c2) * 0.5
+    _shot("ashen_climb_chain_crosstie.png", sky=2.1, eye=mid_t + Vector((-4.0, -34.0, 8.0)), target=mid_t, lens=40.0,
+          res=(1400, 900))
     for o in scene2:
         bpy.data.objects.remove(o)
 
-    print("ASH_CLIMB_RENDER_OK", json.dumps([
-        str(CAP / "ashen_climb_hero_chain.png"),
-        str(CAP / "ashen_climb_shelter_guard.png"),
-        str(CAP / "ashen_climb_distance_300.png"),
-    ]), flush=True)
+    print("ASH_CLIMB_LUMA", json.dumps(lums), flush=True)
+    print("ASH_CLIMB_RENDER_OK", json.dumps([str(CAP / n) for n in lums]), flush=True)
 
 
 def main():

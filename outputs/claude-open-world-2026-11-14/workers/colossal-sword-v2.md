@@ -8,7 +8,7 @@ Three pieces replace the v1 sword family. The v1 hard two-tier platform is gone 
 
 ## Sub-meshes, tri counts, bounds
 
-Tri counts are from the exported GLBs (triangulated). Bounds are Blender axes (Z up). Blender X is Roblox X, and Blender -Y is Roblox +Z (the saltreach axis mapping; not yet checked in Studio).
+Tri counts are from the exported GLBs (triangulated). Bounds are Blender axes (Z up). The GLB carries Blender -Y as +Z; the Roblox import then turns the model half round, which `BiomeDressing.ImportYaw` undoes at build (see Integration).
 
 | Piece | Sub-mesh | Material | Tris |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Numeric check of the night renders (sampled every second pixel). The night views
 ## Not verified
 
 - I did not look at the renders. Composition, framing, the look of the skirt and the glow's visual weight are unchecked. Please look at them before they are used.
-- Roblox import: GLB scale, axis mapping (Blender -Y to Roblox +Z), SurfaceAppearance, and the Neon setting on `Sword_EdgeGlow` are not checked in Studio.
+- Roblox import (Edit-mode readback, win-132): the authored front lands on the model's local -Z, so ImportYaw adds 180 at build. The inlay arrives as grey Plastic with no SurfaceAppearance, and the server sets its look (Integration, Night). The Play look at day and dusk is still to check.
 - Terrain fit: the rim is at z=0 on flat ground. Saltreach terrain varies, so the placed skirt will need sinking or shaping into the ground.
 - Night bloom: Roblox lighting bloom is not simulated. Eevee has no bloom, and the emission strength (2.0) was chosen by judgement, not tested against Roblox's bloom.
 - The stone height at the blade (about 4 studs) is a formula estimate, not a measurement.
@@ -150,3 +150,38 @@ Two things need a person to look:
 - GLBs: `C:\Users\disha\AsurasPath\work\vesperhold-claude\saltreach-sword-v2\Saltreach_Colossal_Sword.glb`, `...\Saltreach_Sword_Skirt.glb`, `...\Saltreach_Sword_Approach.glb`
 - Renders: `C:\Users\disha\AsurasPath\outputs\claude-open-world-2026-11-14\kit\saltreach\sword_v2_{hero,night,distance,night_300,stelae}.png`
 - Run log: `C:\Users\disha\AppData\Local\Temp\claude\e54ce3b7c0163f24\80606d87-79c4-466d-ab3a-d9d08d42618a\scratchpad\sword_v2_rev2.log`
+
+## Revision 3
+
+The six stelae use `Salt_Stele`, a procedural sandstone material with continuous grain, wind-scour streaks and sparse hairline cracks. The texture follows the chipped outlines and puts the salt deposits at the sand line after each stone is tilted and buried. The four profiles, leans, burial depths and positions match Revision 2. The approach render looks down the road from 5.5 studs above the sand. It shows the nearest broken sword stele, the pilgrim stele and the stump, with the Colossal Sword beyond them. The preview ground carries the skirt's sand texture at the same scale.
+
+Day previews use AgX at −1.35 EV. The hero shot uses a low sun across the rusted blade and a dimmer reflected sky on the silver. The edge inlays are flat, 0.22-stud-wide silver strips set into the existing channels. Their exported base color is (0.30, 0.32, 0.33), metallic is 0.96 and roughness is 0.56. The hero camera moved to the other side of the approach, and its scale figure stands on the skirt. Night previews use steady blue emission at strength 0.75, with bloom disabled. The new night close-up is 30 studs horizontally from the sword pivot. The GLB exports at zero emission and contains no animation.
+
+The sword GLB contains 13,200 triangles in Blade, 1,880 in Hilt, 5,258 in Wraps, 2,240 in Crust and 864 in Sword_EdgeGlow. The skirt contains 2,016 in Sand_Apron and 5,280 in Apron_Stones. The approach contains 4,288 in Stelae and 2,400 in Stelae_Crust. All nine sub-meshes are under 18,000 triangles without decimation. Vertex positions match Revision 2 outside the inlay. All 21 embedded maps measure 2048 × 2048 pixels. The three GLBs retain their names and origins. The generator packs maps into the GLBs and writes the six PNG previews.
+
+Mean luminance uses Rec. 709 luma weights on every pixel of each 8-bit PNG. In daylight, `sword_v2_hero.png` measured 107.86, `sword_v2_distance.png` measured 107.65 and `sword_v2_stelae.png` measured 101.89. The hero had 0.083% of pixels above 170. The other two daylight renders had zero. Two sampled silver strips measured about 27 to 29 at their centers, below a blade highlight measured at 55.
+
+At night, `sword_v2_night.png` measured 38.57, `sword_v2_night_300.png` measured 35.78 and `sword_v2_night_close.png` measured 30.32. The respective renders had 386, 87 and 2,371 cool inlay pixels above luma 95, using blue minus red of at least 35 and green minus red of at least 20. The night close-up shows the steady light confined to the strips.
+
+Blender 5.3 completed the build under the shared lock. All six renders were opened and reviewed. The GLB checks verified sub-mesh names, triangle counts, embedded image dimensions and the exported inlay material. The full local verifier passed all 14 stages. Studio import, multiplayer and device profiling remain unverified.
+
+## Integration in Roblox (win-132, Claude)
+
+Revision 3 is uploaded and placed in `src/shared/BiomeDressing.luau` (AridBasin heroes). It replaces the v1 blade and platform rows.
+
+- **Site.** The sword and skirt stay on the existing pad, `Overworld.TerrainDef.Pad.Sword`: D 380 on `B4_SaltPan>B5_Canyon`, Off 82, R 50, Blend 55. The pad blend is unchanged.
+  - Both pieces are placed at the sword pivot, at rim level. Each frame's foot is the pivot's `centre_x`, `min_y`, `centre_z`, with Sink = −(ly + min_y), so the rim (z = 0) meets the pad.
+  - The frame's local +Z faces the road. The Roblox import lands the authored front (Blender -Y, GLB +Z) on the model's local -Z, so `ImportYaw` (180, in `BiomeDressing` and `SliceDressing`) turns each piece half round at build, so the carved front faces the road too. The six steles are on the same list.
+- **Platform.** The skirt replaces v1's two-tier platform; its half-sunk stones are what is left of that platform.
+- **Shrines.** The four v1 pillar shrines stay, because spec §3 asks for shrines at the sword. They stand on stone-free sand 0.3 into the skirt. Revision 2 dropped them, so the creator may still want them removed.
+- **Approach.** The 222-stud approach was modelled for flat ground along local +Z (62 to 282 studs). On this pad, local +Z points at the road, and the road climbs about 0.19 beyond the turn-off, so a straight piece would float at one end and be buried at the other.
+  - Re-siting the sword about 300 studs back on a spur was tested and rejected. The probe walked every Arid Basin road, at either side and at three angles. The best 300-stud strip still needed 8 to 13 studs of cut and fill. Several candidate sites also fell within 300 studs of the Stone Hand, the Canyon Tomb or Qasr Melh.
+  - Decision: split the approach into six one-stele pieces (`Saltreach_Sword_Stele_1`..`6`, made by `work/win-132/split_approach.py`). Every triangle was kept: 4,288 in Stelae and 2,400 in Stelae_Crust.
+  - Each stele stands on its own ground along the road before the turn-off, 12 studs off alternating shoulders, at the modelled 44-stud spacing. Each faces back down the road and is sunk by its footprint's fall, so no edge floats.
+- **Night.** The import drops the inlay's silver factors (Studio readback: grey Plastic, no SurfaceAppearance), so the server sets its day look to dull silver Metal rgb(148, 153, 156). It also tags `Sword_EdgeGlow` with `AsuraNightNeon` (in `SliceDressingService.Template`), storing that day look. The client (`OverworldAmbience`) switches it once at dusk, when the lantern level rises above 0.35, to steady Neon rgb(92, 150, 230). It switches back once at dawn, when the level falls below 0.25. It never pulses or flickers, and `tools/test_overworld_ambience.luau` checks the hysteresis.
+- **Asset ids.**
+  - `Saltreach_Colossal_Sword` 138773038682686
+  - `Saltreach_Sword_Skirt` 87276685332822
+  - stele 1 to 6: 123759861268809, 72715695306416, 89827040016083, 87754924742265, 134901331927803, 94390872608387
+  - `Saltreach_Sword_Approach` (92266654202759) stays in the registry, unplaced. So do the v1 `Salt_Colossal_Sword` and `Salt_Sword_Platform` uploads.
+- **Checks.** `test_biome_dressing` passed (20,034; 20,158 after the ImportYaw and precinct changes). Studio Play at day and dusk is still to do.

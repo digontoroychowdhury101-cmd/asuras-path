@@ -7,7 +7,7 @@
   python tools/assets/registry_readback.py landmark <ledger.json> <split_dir> [--cache rb.json]
       -> assets/LANDMARK_KIT_UPLOADED.json, same split handling as vesp (ledger keys landmark/<Piece>__pN).
   python tools/assets/registry_readback.py region <ledger.json> [--cache rb.json]
-      -> region kits (ledger keys <kit>/<Piece>, kit = amberfall|saltreach|frostmere|ashen) -> assets/<KIT>_KIT_UPLOADED.json; every sub
+      -> region kits (ledger keys <kit>/<Piece>, kit = one of REGION_KITS) -> assets/<KIT>_KIT_UPLOADED.json; every sub
          gets center = its MeshPart position from the model's bounding-box foot centre (the frame BiomeDressingService places on).
   python tools/assets/registry_readback.py forest <ledger.json> [--cache rb.json]
       -> re-uploads (ledger keys r2/<pack>/<Piece>) replace model, mesh and map IDs in the existing SLICE / HERO / BELLWOOD /
@@ -23,6 +23,8 @@ from pathlib import Path
 
 STUDIO = os.environ.get("ASURA_CLOUD_STUDIO", "3a8c18c2-dd52-4834-89ac-3469ff0a5138")  # cloud window id changes per launch
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
+# Importer-shaped kits read by region(): manifest at assets/source/overworld/upload/<kit>/upload_manifest.json.
+REGION_KITS = ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts", "bellwood_ext")
 FOREST = {"slice": "SLICE", "hero": "HERO", "bellwood_far": "BELLWOOD_FAR",
           "bellwood_veg": "BELLWOOD", "bellwood_built_a": "BELLWOOD", "bellwood_built_b": "BELLWOOD"}
 LUAU = r'''
@@ -144,7 +146,7 @@ def vesp(ledger, split_dir, cache_path, prefix="vesp", kit_stem="VESPERHOLD"):
 
 
 def region(ledger, cache_path):
-    entries = {k: v for k, v in ledger.items() if k.split("/")[0] in ("amberfall", "saltreach", "frostmere", "ashen") and v.get("assetId")}
+    entries = {k: v for k, v in ledger.items() if k.split("/")[0] in REGION_KITS and v.get("assetId")}
     cache = readback([v["assetId"] for v in entries.values()], cache_path, with_center=True)
     regs, errs = {}, []
     for key, e in sorted(entries.items()):

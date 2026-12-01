@@ -253,6 +253,22 @@ local function meshTemplate(key: string, entry: any): Instance?
 		e.Parent = tpl
 		CollectionService:AddTag(e, "AsuraGlowCap")
 	end
+	-- win-132: the Colossal Sword's edge inlay (Sword_EdgeGlow, a sub with no maps) turns steady Neon after dusk. The import drops the
+	-- GLB's silver factors (it arrives as grey Plastic), so its day look is set here: dull silver Metal, the generator's base colour.
+	-- Tagged with that look; OverworldAmbience switches each tagged part once at dusk and once at dawn, never pulsed. A map-less
+	-- SurfaceAppearance would hide the Neon, so the clone drops one. A clone, never the loaded model.
+	if tpl and string.match(key, "__Sword_EdgeGlow$") then
+		if tpl.Parent ~= nil then tpl = tpl:Clone() end
+		local part = tpl :: any
+		if part:IsA("BasePart") then
+			local look = part:FindFirstChildOfClass("SurfaceAppearance")
+			if look then look:Destroy() end
+			part.Material, part.Color = Enum.Material.Metal, Color3.fromRGB(148, 153, 156)
+			part:SetAttribute("DayMaterial", part.Material.Name)
+			part:SetAttribute("DayColor", part.Color)
+			CollectionService:AddTag(part, "AsuraNightNeon")
+		end
+	end
 	meshCache[key] = tpl or false
 	return tpl
 end

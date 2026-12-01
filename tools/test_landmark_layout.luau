@@ -489,6 +489,59 @@ do
 	check("the Hollow preload starts at least 600 studs before the giant's face", (bw.Basin.Cavern.Preload or 0) >= bw.Basin.Back + 600)
 end
 
+-- win-132: the six lake causeway bays (Basin.ColossalTemple.Approach; bellwood-extension-plan.md "Lake causeways") from the uploaded
+-- Bellwood extension kit. World XZ mirrors LandmarkWorld.approachPaths and causewayFrame by hand (that module needs Roblox types): Main
+-- runs from the passage exit to the stair toe, 258 out from the temple foot toward the exit; Branch from 24 percent of the way back up
+-- Main to the gate stair's foot, Steps + 4 in from the gate towers toward the basin centre. Each bay lies along its path, Run studs in.
+do
+	local A = bw.Basin.ColossalTemple and bw.Basin.ColossalTemple.Approach
+	local ext = require("../src/shared/BellwoodExtKitRegistry")
+	local _, water = L.basinLevels(bw)
+	local bays = A and A.Bays or {}
+	local known = #bays == 6
+	for _, bay in bays do
+		known = known and ext[bay.Model] ~= nil and A.Models[bay.Model] ~= nil and (bay.Path == "Main" or bay.Path == "Branch")
+	end
+	check("six causeway bays, each a BellwoodExtKitRegistry piece with a foot and footprint, on the Main or Branch path", known)
+	local exit = L.kitToWorld(bw, bw.Tunnel.Passage[#bw.Tunnel.Passage])
+	local temple = L.templeSpot(bw, bw.Basin.ColossalTemple)
+	local tx, tz = exit.X - temple.X, exit.Z - temple.Z
+	local tl = math.sqrt(tx * tx + tz * tz)
+	local stair = { X = temple.X + tx / tl * 258, Z = temple.Z + tz / tl * 258 }
+	local g, c = L.gateSpot(bw), L.basinCentre(bw)
+	local gx, gz = c.X - g.X, c.Z - g.Z
+	local gl = math.sqrt(gx * gx + gz * gz)
+	local gateStair = { X = g.X + gx / gl * (bw.Basin.Gate.Steps + 4), Z = g.Z + gz / gl * (bw.Basin.Gate.Steps + 4) }
+	local paths = { Main = { exit, stair },
+		Branch = { { X = stair.X + (exit.X - stair.X) * .24, Z = stair.Z + (exit.Z - stair.Z) * .24 }, gateStair } }
+	-- The fill's cap under each bay is its model's Fill over the water (LandmarkWorld.approachStretches reads the same field).
+	local box = O.shenLake().Gate.Trigger
+	local bedded, nearest = #bays > 0, math.huge
+	for _, bay in bays do
+		local M = A.Models[bay.Model]
+		local ends = paths[bay.Path]
+		if not (M and ends) then bedded = false; continue end
+		local cap = M.Fill and water + M.Fill
+		bedded = bedded and cap ~= nil and cap < water and water + bay.Pivot + M.Foot.Y < cap
+		-- footprint (the foot's bbox) against the trigger box by separating axes; model +Z is (dx, dz) and model +X is (dz, -dx)
+		local dx, dz = ends[2].X - ends[1].X, ends[2].Z - ends[1].Z
+		local dl = math.sqrt(dx * dx + dz * dz)
+		dx, dz = dx / dl, dz / dl
+		local px, pz = ends[1].X + dx * bay.Run, ends[1].Z + dz * bay.Run
+		local ox = px + dz * M.Foot.X + dx * M.Foot.Z - box.Center.X
+		local oz = pz - dx * M.Foot.X + dz * M.Foot.Z - box.Center.Z
+		local hu, hv, hx, hz = M.Size.X / 2, M.Size.Z / 2, box.Size.X / 2, box.Size.Z / 2
+		nearest = math.min(nearest, math.max(
+			math.abs(ox) - (hx + hu * math.abs(dz) + hv * math.abs(dx)),
+			math.abs(oz) - (hz + hu * math.abs(dx) + hv * math.abs(dz)),
+			math.abs(ox * dz - oz * dx) - (hu + hx * math.abs(dz) + hz * math.abs(dx)),
+			math.abs(ox * dx + oz * dz) - (hv + hx * math.abs(dx) + hz * math.abs(dz))))
+	end
+	print(string.format("  Bellwood causeways: %d bays, nearest footprint %.1f studs clear of the Shen gate trigger", #bays, nearest))
+	check("every causeway bay's footing bottom sits under its model's fill cap, and the cap under the water", bedded)
+	check("no causeway bay footprint overlaps the Shen gate trigger box", #bays > 0 and nearest > 0)
+end
+
 -- 8. Amberfall's Broken Ravine Bridge (win-114) against the real chasm: inside the region and clear of everything placed; the deck
 -- line meets both rims at the towers; the centre is open chasm; the piers stand on the lower ledges (ground between the pier foot and
 -- the springline) and the abutments' footing on the upper ledge; the front looks up the chasm at the AmberfallCrossing, which sees

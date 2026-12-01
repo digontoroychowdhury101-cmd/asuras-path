@@ -1,0 +1,454 @@
+{
+  "modelAssets": {
+    "Colossus_Fragment_Fingers": {
+      "assetId": "rbxassetid://101837218788058",
+      "moderationState": "Approved",
+      "operationId": "011288bd-0d3a-4ed0-8523-91cedf0e0205",
+      "source": "assets/source/overworld/upload/routes/Colossus_Fragment_Fingers.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Colossus_Fragment_Shoulder": {
+      "assetId": "rbxassetid://89360838809504",
+      "moderationState": "Approved",
+      "operationId": "cd54f6f7-053f-4dfe-806e-0701be88dd1d",
+      "source": "assets/source/overworld/upload/routes/Colossus_Fragment_Shoulder.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Pillar_Broken": {
+      "assetId": "rbxassetid://116305826533589",
+      "moderationState": "Approved",
+      "operationId": "65b3b616-8ab6-4f3e-bf4f-7713753e9217",
+      "source": "assets/source/overworld/upload/routes/Route_Pillar_Broken.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Pillar_Standing": {
+      "assetId": "rbxassetid://135909617684174",
+      "moderationState": "Approved",
+      "operationId": "1b6f1adf-4df6-4c08-9936-1fba2f649c99",
+      "source": "assets/source/overworld/upload/routes/Route_Pillar_Standing.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Waystone_Basin": {
+      "assetId": "rbxassetid://84471854652540",
+      "moderationState": "Approved",
+      "operationId": "4922ce0c-2b8c-468a-87da-5644266fddce",
+      "source": "assets/source/overworld/upload/routes/Route_Waystone_Basin.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Waystone_Forest": {
+      "assetId": "rbxassetid://131188559933827",
+      "moderationState": "Approved",
+      "operationId": "5b84bcb3-0459-45b1-bef5-49b6625f3936",
+      "source": "assets/source/overworld/upload/routes/Route_Waystone_Forest.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Waystone_Mountain": {
+      "assetId": "rbxassetid://82524518801662",
+      "moderationState": "Approved",
+      "operationId": "f412bcca-8d1d-4196-8386-37cf2fd64db4",
+      "source": "assets/source/overworld/upload/routes/Route_Waystone_Mountain.glb",
+      "uploaded": "2026-12-01"
+    },
+    "Route_Waystone_Snow": {
+      "assetId": "rbxassetid://101113004830670",
+      "moderationState": "Approved",
+      "operationId": "5c46dd86-e3b0-4e88-93e8-2ee4638c756e",
+      "source": "assets/source/overworld/upload/routes/Route_Waystone_Snow.glb",
+      "uploaded": "2026-12-01"
+    }
+  },
+  "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
+  "pieces": {
+    "Colossus_Fragment_Fingers": {
+      "Colossus_Fragment_Fingers__Finger_A": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://113569354466389",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          13.59,
+          5.73,
+          -7.01
+        ],
+        "operations": {
+          "Asset": "011288bd-0d3a-4ed0-8523-91cedf0e0205"
+        }
+      },
+      "Colossus_Fragment_Fingers__Finger_B": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://133387937550862",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -13.96,
+          7.61,
+          -12.36
+        ],
+        "operations": {
+          "Asset": "011288bd-0d3a-4ed0-8523-91cedf0e0205"
+        }
+      },
+      "Colossus_Fragment_Fingers__Finger_C": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://88626306553489",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -10.95,
+          4.75,
+          9.69
+        ],
+        "operations": {
+          "Asset": "011288bd-0d3a-4ed0-8523-91cedf0e0205"
+        }
+      }
+    },
+    "Colossus_Fragment_Shoulder": {
+      "Colossus_Fragment_Shoulder__Skin": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://72432888752491",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          8.48,
+          0
+        ],
+        "operations": {
+          "Asset": "cd54f6f7-053f-4dfe-806e-0701be88dd1d"
+        }
+      }
+    },
+    "Route_Pillar_Broken": {
+      "Route_Pillar_Broken__Base": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://95619806078410",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          1.22,
+          2.12,
+          0.92
+        ],
+        "operations": {
+          "Asset": "65b3b616-8ab6-4f3e-bf4f-7713753e9217"
+        }
+      },
+      "Route_Pillar_Broken__Drum_A": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://84070490928429",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -3.14,
+          2.24,
+          -2.55
+        ],
+        "operations": {
+          "Asset": "65b3b616-8ab6-4f3e-bf4f-7713753e9217"
+        }
+      },
+      "Route_Pillar_Broken__Drum_B": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://71189064761473",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -5.64,
+          2.01,
+          3.26
+        ],
+        "operations": {
+          "Asset": "65b3b616-8ab6-4f3e-bf4f-7713753e9217"
+        }
+      },
+      "Route_Pillar_Broken__Drum_C": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://78255320790303",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          5.94,
+          1.76,
+          -3.56
+        ],
+        "operations": {
+          "Asset": "65b3b616-8ab6-4f3e-bf4f-7713753e9217"
+        }
+      },
+      "Route_Pillar_Broken__Stump": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://108684672488154",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          1.19,
+          5.96,
+          1.01
+        ],
+        "operations": {
+          "Asset": "65b3b616-8ab6-4f3e-bf4f-7713753e9217"
+        }
+      }
+    },
+    "Route_Pillar_Standing": {
+      "Route_Pillar_Standing__Base": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://74048951498355",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          0.96,
+          0
+        ],
+        "operations": {
+          "Asset": "1b6f1adf-4df6-4c08-9936-1fba2f649c99"
+        }
+      },
+      "Route_Pillar_Standing__Capital": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://96935397968415",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.47,
+          19.96,
+          -0.23
+        ],
+        "operations": {
+          "Asset": "1b6f1adf-4df6-4c08-9936-1fba2f649c99"
+        }
+      },
+      "Route_Pillar_Standing__Shaft": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://96199734059128",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.12,
+          10.47,
+          -0.02
+        ],
+        "operations": {
+          "Asset": "1b6f1adf-4df6-4c08-9936-1fba2f649c99"
+        }
+      }
+    },
+    "Route_Waystone_Basin": {
+      "Route_Waystone_Basin__Rubble": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://140676036287547",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          0.47,
+          0
+        ],
+        "operations": {
+          "Asset": "4922ce0c-2b8c-468a-87da-5644266fddce"
+        }
+      },
+      "Route_Waystone_Basin__Salt_Crust": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://124182227121235",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0.17,
+          0.76,
+          -0.05
+        ],
+        "operations": {
+          "Asset": "4922ce0c-2b8c-468a-87da-5644266fddce"
+        }
+      },
+      "Route_Waystone_Basin__Stele": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://109017349577269",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0.16,
+          4.92,
+          -0.04
+        ],
+        "operations": {
+          "Asset": "4922ce0c-2b8c-468a-87da-5644266fddce"
+        }
+      }
+    },
+    "Route_Waystone_Forest": {
+      "Route_Waystone_Forest__Bell_Hook": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://77073416618781",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.02,
+          5.43,
+          -1.41
+        ],
+        "operations": {
+          "Asset": "5b84bcb3-0459-45b1-bef5-49b6625f3936"
+        }
+      },
+      "Route_Waystone_Forest__Ledge": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://89462343747596",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.02,
+          3.4,
+          -1.18
+        ],
+        "operations": {
+          "Asset": "5b84bcb3-0459-45b1-bef5-49b6625f3936"
+        }
+      },
+      "Route_Waystone_Forest__Plinth_Low": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://121940036638431",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          0.49,
+          0
+        ],
+        "operations": {
+          "Asset": "5b84bcb3-0459-45b1-bef5-49b6625f3936"
+        }
+      },
+      "Route_Waystone_Forest__Plinth_Up": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://104000567605189",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.08,
+          1.3,
+          -0.03
+        ],
+        "operations": {
+          "Asset": "5b84bcb3-0459-45b1-bef5-49b6625f3936"
+        }
+      },
+      "Route_Waystone_Forest__Stele": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://95217041276829",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.05,
+          5.83,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "5b84bcb3-0459-45b1-bef5-49b6625f3936"
+        }
+      }
+    },
+    "Route_Waystone_Mountain": {
+      "Route_Waystone_Mountain__Cairn": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://132490727858934",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          3.78,
+          0
+        ],
+        "operations": {
+          "Asset": "f412bcca-8d1d-4196-8386-37cf2fd64db4"
+        }
+      },
+      "Route_Waystone_Mountain__Capstone": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://109768481914827",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.31,
+          8.49,
+          -0.19
+        ],
+        "operations": {
+          "Asset": "f412bcca-8d1d-4196-8386-37cf2fd64db4"
+        }
+      }
+    },
+    "Route_Waystone_Snow": {
+      "Route_Waystone_Snow__Cairn_Base": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://135228167295550",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          0,
+          1.17,
+          0
+        ],
+        "operations": {
+          "Asset": "5c46dd86-e3b0-4e88-93e8-2ee4638c756e"
+        }
+      },
+      "Route_Waystone_Snow__Rope_Cloth": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://84338576723200",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.65,
+          5.97,
+          0
+        ],
+        "operations": {
+          "Asset": "5c46dd86-e3b0-4e88-93e8-2ee4638c756e"
+        }
+      },
+      "Route_Waystone_Snow__Stele": {
+        "ColorMap": "rbxassetid://125105264886948",
+        "MeshId": "rbxassetid://120079261779979",
+        "MetalnessMap": "rbxassetid://134890895720299",
+        "NormalMap": "rbxassetid://130351688743191",
+        "RoughnessMap": "rbxassetid://122132915515310",
+        "center": [
+          -0.14,
+          5.58,
+          -0.03
+        ],
+        "operations": {
+          "Asset": "5c46dd86-e3b0-4e88-93e8-2ee4638c756e"
+        }
+      }
+    }
+  }
+}

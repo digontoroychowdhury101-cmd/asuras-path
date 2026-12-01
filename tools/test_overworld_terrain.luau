@@ -63,7 +63,20 @@ do
 	check("a pad per altar", #D.Pads >= 9 + 1)
 end
 
--- 4. Roads: sampled grade <= 30 degrees outside channels, chasm and pads.
+-- 4. Roads: sampled grade <= 30 degrees outside channels, chasm, pads and bedded ramps (a ramp carries its edges over
+-- the 30 degree rule: Overworld.Blockout).
+local function onBed(x: number, z: number): boolean
+	for _, r in O.Blockout.Ramps do
+		if r.Bed then
+			local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+			local len = math.sqrt(dx * dx + dz * dz)
+			local along = ((x - r.A.X) * dx + (z - r.A.Z) * dz) / len
+			local side = math.abs((x - r.A.X) * dz - (z - r.A.Z) * dx) / len
+			if along >= 0 and along <= len and side <= r.Width / 2 + 1 + r.Bed then return true end
+		end
+	end
+	return false
+end
 do
 	local worst, samples = 0, 0
 	for _, r in D.Roads do
@@ -75,7 +88,7 @@ do
 			for step = 0, 1, 0.25 do
 				local x, z = p[1] + (q[1] - p[1]) * step, p[2] + (q[2] - p[2]) * step
 				local h, _, c, ch = O.sampleAt(x, z)
-				local inPad = false
+				local inPad = onBed(x, z)
 				for _, pad in D.Pads do
 					if math.sqrt((x - pad.X) ^ 2 + (z - pad.Z) ^ 2) < pad.R + pad.Blend then inPad = true end
 				end
@@ -94,6 +107,53 @@ do
 	local kinds = { main = 0, alternate = 0, optional = 0 }
 	for _, r in D.Roads do kinds[r.Kind] += 1 end
 	check("main, alternate and optional roads exist", kinds.main > 10 and kinds.alternate > 3 and kinds.optional > 3)
+end
+
+-- 4b. Ramp beds (win-132): away from the 6-stud end fades, the ground under a bedded ramp lies on its slab, centre and
+-- both edges, so its stairs never sink into the slope (the summit flight was buried 11 studs).
+do
+	local beds = 0
+	for _, r in O.Blockout.Ramps do
+		if r.Bed then
+			beds += 1
+			local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+			local len = math.sqrt(dx * dx + dz * dz)
+			local nx, nz = -dz / len, dx / len
+			local worst = 0
+			for k = 0, 20 do
+				local t = (6 + (len - 12) * k / 20) / len
+				local x, z, y = r.A.X + dx * t, r.A.Z + dz * t, r.A.Y + (r.B.Y - r.A.Y) * t
+				for _, o in { -r.Width / 2, 0, r.Width / 2 } do
+					worst = math.max(worst, math.abs(O.heightAt(x + nx * o, z + nz * o) - y))
+				end
+			end
+			check(string.format("ramp %s: ground on its slab (worst %.2f)", r.Id, worst), worst <= 0.25)
+			check(string.format("ramp %s: foot on the ground (%.2f vs %.2f)", r.Id, O.heightAt(r.A.X, r.A.Z), r.A.Y), math.abs(O.heightAt(r.A.X, r.A.Z) - r.A.Y) <= 0.5)
+			check(string.format("ramp %s: top on the ground (%.2f vs %.2f)", r.Id, O.heightAt(r.B.X, r.B.Z), r.B.Y), math.abs(O.heightAt(r.B.X, r.B.Z) - r.B.Y) <= 0.5)
+			-- The end fades hand the slab to the road and the pad: 1 stud in from each end the ground is still within a stud.
+			local fade = 0
+			for _, d in { 1, len - 1 } do
+				local t = d / len
+				fade = math.max(fade, math.abs(O.heightAt(r.A.X + dx * t, r.A.Z + dz * t) - (r.A.Y + (r.B.Y - r.A.Y) * t)))
+			end
+			check(string.format("ramp %s: end fades within a stud of the slab (worst %.2f)", r.Id, fade), fade <= 1)
+			-- The bank eases into the hillside: across the first 3 studs beside each stair edge the ground rises or falls
+			-- no steeper than 45 degrees, so no trench or wall opens beside the stairs.
+			local bank = 0
+			for k = 0, 20 do
+				local t = (6 + (len - 12) * k / 20) / len
+				local x, z = r.A.X + dx * t, r.A.Z + dz * t
+				for _, s in { -1, 1 } do
+					local e = r.Width / 2 + 1
+					local h0 = O.heightAt(x + nx * s * e, z + nz * s * e)
+					local h3 = O.heightAt(x + nx * s * (e + 3), z + nz * s * (e + 3))
+					bank = math.max(bank, math.abs(h3 - h0) / 3)
+				end
+			end
+			check(string.format("ramp %s: bank grade beside the stairs %.2f (45 deg = 1.00)", r.Id, bank), bank <= 1)
+		end
+	end
+	check("the summit flight has a bed", beds >= 1)
 end
 
 -- 5. Summit is the highest point of the frame.
@@ -689,6 +749,94 @@ do
 	print(string.format("padsNear: %d pad tiles, %d samples identical=%s, %d of %d pads culled per tile on average", #tiles, samples, tostring(same), culled / #tiles, #D.Pads))
 	check("padsNear: sampleAt is bit-identical with the culled pad list on every pad tile", same and #tiles >= 10)
 	check("padsNear: it culls most pads (a tile far from every pad keeps none)", culled / #tiles >= 10 and #O.padsNear(F.MinX, F.MinZ, F.MinX + 8, F.MinZ + 8) <= #D.Pads)
+end
+
+-- 18. Qasr Melh (win-132): the cistern court's pit, and the salt rim and the street's paving edge as dithered bands, not lines.
+do
+	local C = O.TerrainDef.Pad.Cistern
+	local r = math.rad(C.Yaw)
+	local cs, sn = math.cos(r), math.sin(r)
+	local rim = O.heightAt(C.X + (C.HX + C.Blend + 1.5) * cs, C.Z - (C.HX + C.Blend + 1.5) * sn)
+	-- every 4-stud voxel column within a voxel of the pool (local x +-6.32, z -7.34..+6.15 before the stair) is under the floor slab (3.85 down)
+	local worst, columns = -math.huge, 0
+	for i = math.floor((C.X - 30) / 4), math.floor((C.X + 30) / 4) do
+		for j = math.floor((C.Z - 30) / 4), math.floor((C.Z + 30) / 4) do
+			local x, z = i * 4 + 2, j * 4 + 2
+			local dx, dz = x - C.X, z - C.Z
+			local lx, lz = dx * cs - dz * sn, dx * sn + dz * cs
+			if math.abs(lx) <= 10.32 and lz >= -11.34 and lz <= 8 then
+				columns += 1
+				worst = math.max(worst, O.heightAt(x, z) - (rim - 3.85))
+			end
+		end
+	end
+	local outside = 0
+	for k = 0, 63 do
+		local a = k * math.pi / 32
+		local s = 15.2 / math.max(math.abs(math.cos(a)), math.abs(math.sin(a))) -- the square just outside the 30 x 30 court
+		local lx, lz = math.cos(a) * s, math.sin(a) * s
+		outside = math.max(outside, O.sunkAt(C.X + lx * cs + lz * sn, C.Z - lx * sn + lz * cs))
+	end
+	print(string.format("cistern pit: rim %.2f, %d pool columns, the highest %.2f below the floor slab; %.3f cut outside the court", rim, columns, -worst, outside))
+	check("the cistern pit keeps every pool voxel column under the floor slab", columns >= 20 and worst < -0.3)
+	check("the cistern pit is Depth deep at the centre and stays inside the court", outside == 0 and O.sunkAt(C.X, C.Z) == C.Depth)
+
+	-- the street: full limestone paving at the crown, a mixed band where the hard roadW > 0.5 edge was (Off 18..23), along d 300..680
+	local road
+	for _, rd in D.Roads do if rd.A == "B3_KilnWorks" and rd.B == "B4_SaltPan" then road = rd end end
+	local crown, crownLime, band, bandLime, run = 0, 0, 0, 0, 0
+	for k = 2, #road.Points do
+		local p, q = road.Points[k - 1], road.Points[k]
+		local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+		local nx, nz = -(q[2] - p[2]) / seg, (q[1] - p[1]) / seg
+		for s = 0, seg - 1e-6, 3 do
+			if run + s >= 300 and run + s <= 680 then
+				for _, off in { -6, -3, 0, 3, 6, -23, -21, -19, 19, 21, 23 } do
+					local x, z = p[1] + (q[1] - p[1]) * s / seg + nx * off, p[2] + (q[2] - p[2]) * s / seg + nz * off
+					local _, m = O.surfaceAt(x, z)
+					if math.abs(off) <= 6 then
+						crown += 1
+						if m == "Limestone" then crownLime += 1 end
+					else
+						band += 1
+						if m == "Limestone" then bandLime += 1 end
+					end
+				end
+			end
+		end
+		run += seg
+	end
+	print(string.format("qasr street paint: crown %d/%d limestone, edge band (Off 19..23) %d/%d limestone", crownLime, crown, bandLime, band))
+	check("the street's crown is limestone paving", crown >= 300 and crownLime == crown)
+	check("the street's paving edge is a mixed band, not a line", band >= 300 and bandLime > 0.1 * band and bandLime < 0.9 * band)
+
+	-- the salt pan's rim: flat columns within 6 studs of the wobbling radius are a mix of salt and other paint; 40 studs in, all salt
+	local p = O.TerrainDef.SaltPan
+	local edge, edgeSalt, inner, innerSalt = 0, 0, 0, 0
+	for k = 0, 359 do
+		local a = math.rad(k)
+		for dr = -60, 10, 2 do
+			local x0, z0 = p.X + math.cos(a) * (p.R + dr), p.Z + math.sin(a) * (p.R + dr)
+			local x, z = math.floor(x0 / 4) * 4 + 2, math.floor(z0 / 4) * 4 + 2
+			local h, m = O.surfaceAt(x, z)
+			local _, rw = O.sampleAt(x, z)
+			local sx, sz = (O.heightAt(x + 4, z) - h) / 4, (O.heightAt(x, z + 4) - h) / 4
+			if rw < 0.05 and math.sqrt(sx * sx + sz * sz) < 0.08 and O.regionAt(x, h, z) == "AridBasin" then
+				local n1, nf = math.noise(x / 47 + 5.5, z / 47 + 9.1), math.noise(x / 9 + 1.3, z / 9 - 4.4)
+				local gap = p.R * (1 + 0.25 * n1 + 0.08 * nf) - math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2)
+				if math.abs(gap) < 6 then
+					edge += 1
+					if m == "Salt" then edgeSalt += 1 end
+				elseif gap > 40 then
+					inner += 1
+					if m == "Salt" then innerSalt += 1 end
+				end
+			end
+		end
+	end
+	print(string.format("salt rim: %d of %d flat rim columns salt; %d of %d flat columns 40+ studs in", edgeSalt, edge, innerSalt, inner))
+	check("the salt pan's rim is a dithered band", edge >= 50 and edgeSalt > 0.2 * edge and edgeSalt < 0.8 * edge)
+	check("the salt pan's flat interior stays solid salt", inner >= 50 and innerSalt == inner)
 end
 
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))

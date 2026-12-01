@@ -17,7 +17,11 @@ KITS = {
     "bellwood_far": ("BELLWOOD_FAR", "BellwoodFarKitRegistry", ("bellwood_far",)),
     "hero": ("HERO", "HeroKitRegistry", ("hero",)),
     **{k: ("BELLWOOD", "BellwoodKitRegistry", BELLWOOD) for k in BELLWOOD},
-    **{k: (k.upper(), k.capitalize() + "KitRegistry", (k,)) for k in ("amberfall", "saltreach", "frostmere", "ashen")},
+    # Region kits; "routes" is the cross-biome route marker kit (waystones, way-pillars, Colossus fragments) and "precincts" the
+    # Vesperhold precinct kit (nave, viaduct span, gargoyle, ossuary; vesperhold-precincts-plan.md), both win-132.
+    **{k: (k.upper(), k.capitalize() + "KitRegistry", (k,)) for k in ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts")},
+    # The Bellwood extension (win-132; bellwood-extension-plan.md): gatehouses, pilgrim shelters, burial markers and the lake causeway bays.
+    "bellwood_ext": ("BELLWOOD_EXT", "BellwoodExtKitRegistry", ("bellwood_ext",)),
     # Vesperhold kit/props/trees: one JSON (assets/VESPERHOLD_KIT_UPLOADED.json), manifests at assets/source/vesperhold/<pack>/manifest.json.
     "vesperhold": ("VESPERHOLD", "VesperholdKitRegistry", ("kit", "props", "trees")),
     # Open-world landmarks (LANDMARK-BUILD-SPEC): one JSON, generator manifests at assets/source/landmarks/<pack>/manifest.json.
@@ -77,7 +81,12 @@ def validate(kit, root, allow_missing=(), vesp_manifests=None):
                     if key not in allow_missing and piece not in allow_missing:
                         errs.append(f"missing sub-mesh {key} (use --allow-missing to omit)")
                     continue
-                need = ("MeshId",) + tuple(m for m in MAPS if m in mats.get(mat, pm.get("maps_per_material", {}).get(mat, {})))
+                # The material's map slots: the pack's shared maps, else the piece's loose maps, else the maps its GLB embeds
+                # ({material: {slot: [w, h]}}, as saltreach_tomb.py writes them).
+                slots = next((d[mat] for d in (mats, pm.get("maps_per_material", {}), pm.get("embedded_maps_per_material", {})) if mat in d), {})
+                need = ("MeshId",) + tuple(m for m in MAPS if m in slots)
+                # A piece over the 20 MB upload limit is split (tools/assets/glb_split.py); its later parts name their own Asset.
+                asset = entry.get("Asset") or (models.get(piece) or {}).get("assetId")
                 bad = [k for k in entry if k not in MAPS + ("MeshId", "center", "operations", "Asset")]
                 errs += [f"{key}: unknown field {k}" for k in bad]
                 # No SurfaceAppearance (far trees): every map empty is accepted; otherwise each listed map must be present.
@@ -92,9 +101,10 @@ def validate(kit, root, allow_missing=(), vesp_manifests=None):
                     elif f in need and not (bare and f != "MeshId"):
                         errs.append(f"{key}.{f}: not a rbxassetid://<positive integer> string ({v!r})")
                     if f == "MeshId" and isinstance(v, str):
-                        # Roblox dedupes identical images, so map IDs may repeat; mesh IDs may not, except across Vesperhold pieces
-                        # (identical geometry dedupes too, and VesperholdKit resolves each piece inside its own model by name).
-                        prev = seen.setdefault((piece, v) if kit == "vesperhold" else v, key)
+                        # Roblox dedupes identical images and identical geometry, so map IDs may repeat and one mesh ID can sit in
+                        # several models (Sword v1 and v2 share their wraps). Both loaders (SliceDressingService.meshTemplate,
+                        # VesperholdKit) find a sub inside its own model asset by mesh ID, so the ID may not repeat within one asset.
+                        prev = seen.setdefault((asset, v), key)
                         if prev != key:
                             errs.append(f"{key}.MeshId: ID {v} already used by {prev}")
                 c = entry.get("center")
@@ -103,8 +113,6 @@ def validate(kit, root, allow_missing=(), vesp_manifests=None):
                 ops = entry.get("operations")
                 if ops is not None and not (isinstance(ops, dict) and all(isinstance(v, (str, int)) and str(v) for v in ops.values())):
                     errs.append(f"{key}.operations: want {{field: operation id}}")
-                # A piece over the 20 MB upload limit is split (tools/assets/glb_split.py); its later parts name their own Asset.
-                asset = entry.get("Asset") or (models.get(piece) or {}).get("assetId")
                 if not (isinstance(asset, str) and ID.fullmatch(asset)):
                     errs.append(f"{key}: modelAssets.{piece}.assetId is not a rbxassetid://<positive integer> string ({asset!r})")
                 out.setdefault(piece, {})[key] = dict(entry, Asset=asset)

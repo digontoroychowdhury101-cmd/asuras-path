@@ -416,7 +416,9 @@ local function buildPiece(st: any, pl: any): boolean
 		return false
 	end
 	local ok, inst = pcall(function()
-		return makePiece(pl, ground(pl.GX, pl.GZ, pl.Y))
+		-- A Masonry row (a Vesperhold precinct seat) stands on the castle at its own Y with no terrain ray, which could strike a
+		-- slope under the pinnacle. VOXEL_LIFT is the lift its Sink takes back (BiomeDressing MASONRY_LIFT).
+		return makePiece(pl, if pl.Masonry then pl.Y + VOXEL_LIFT else ground(pl.GX, pl.GZ, pl.Y))
 	end)
 	if not ok then
 		st.Bad[pl.Id] = true

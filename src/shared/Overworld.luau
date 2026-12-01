@@ -193,7 +193,7 @@ Overworld.Encounters = {
 		group("Ar03", "AridBasin", "Altar_BasinCistern>B3_KilnWorks", { { "Ar03_A", "CursedSwordsman", -8359, -3062, 149.1, 182, 5 } }),
 		group("Ar04", "AridBasin", "B3_KilnWorks>M1_PassFoot", { { "Ar04_A", "CursedSwordsman", -8434, -3770, 212.0, 199, 5 }, { "Ar04_B", "CorruptWanderingMonk", -8439, -3783, 213.8, 199, 5 } }),
 		group("Ar05", "AridBasin", "Altar_BasinCistern>B5_Canyon", { { "Ar05_A", "CursedSwordsman", -8374, -2855, 155.2, 246, 5 } }),
-		group("Ar06", "AridBasin", "Altar_BasinCistern>B5_Canyon", { { "Ar06_A", "CorruptWanderingMonk", -8700, -3433, 157.0, 169, 5 }, { "Ar06_B", "CorruptWanderingMonk", -8697, -3446, 158.4, 169, 5 } }),
+		group("Ar06", "AridBasin", "Altar_BasinCistern>B5_Canyon", { { "Ar06_A", "CorruptWanderingMonk", -8700, -3433, 155.2, 169, 5 }, { "Ar06_B", "CorruptWanderingMonk", -8697, -3446, 156.8, 169, 5 } }),
 		group("Ar07", "AridBasin", "B5_Canyon>M1_PassFoot", { { "Ar07_A", "CursedSwordsman", -8918, -4031, 162.8, 95, 5 }, { "Ar07_B", "CursedSwordsman", -8904, -4033, 165.2, 95, 5 } }),
 		group("Sn01", "Snowfields", "Altar_BambooShrine>S1_HeadwaterGorge", { { "Sn01_A", "CorruptWanderingMonk", -2655, -4774, 431.4, 168, 5 } }),
 		group("Sn02", "Snowfields", "S1_HeadwaterGorge>Altar_SnowRefuge", { { "Sn02_A", "CorruptWanderingMonk", -3079, -5590, 496.7, 232, 5 }, { "Sn02_B", "CorruptWanderingMonk", -3090, -5598, 498.5, 232, 5 } }),
@@ -481,7 +481,10 @@ Overworld.Blockout = {
 		{ Id = "ShelfEast", Region = "GoldenRavine", A = v(-5700, 296, -3200), B = v(-5775, 21, -3560), Width = 8, Edges = { "Altar_RavineOverlook>G4_FarSide" } },
 		{ Id = "ShelfWest", Region = "GoldenRavine", A = v(-6190, 288, -3200), B = v(-6040, 26, -3560), Width = 8, Edges = { "Altar_RavineOverlook>G4_FarSide" } },
 		{ Id = "ViewpointScramble", Region = "MountainAscent", A = v(-6960, 1047, -6583), B = v(-6850, 1094, -6595), Width = 6, Edges = { "Altar_MountainRefuge>M3_Viewpoint" } },
-		{ Id = "SummitSteps", Region = "MountainAscent", A = v(-7204, 1522, -7940), B = v(-7200, 1550, -7995), Width = 10,
+		-- win-132: the flight starts on the road's own grade (road point 24 of the edge) and ends at the antechamber pad's
+		-- edge (radius 22), 32 degrees; Bed = the ground under it follows the slab (cut or filled, bank 10 studs). It was a
+		-- straight slab into the pad centre and the pad's bank buried its middle 11 studs, so the stairs sank into the slope.
+		{ Id = "SummitSteps", Region = "MountainAscent", A = v(-7200, 1509.5, -7913), B = v(-7200.5, 1550, -7978), Width = 10, Bed = 10,
 			Edges = { "M4_ThousandSteps>Altar_ColosseumAntechamber" } },
 	},
 	-- Lifts: a station at each end (Y 0 = on the ground there), the rider is carried A to B or back with the portal fade.
@@ -628,12 +631,23 @@ Overworld.TerrainDef = {
 			{ X = -4178, Z = -2298, R = 760 }, { X = -3430, Z = -2350, R = 260 } }, -- + the Bellwood temple basin and its face
 		CalmFade = 300, LaneHalf = 150, LaneFade = 300 }, -- also calm past the world edge, by the divide crest and the gorge
 	Pad = { AltarRadius = 22, RingRadius = 34, AltarBlend = 36, CacheRadius = 9, CacheBlend = 20, GateRadius = 18, GateBlend = 56, GateStep = 16, ArenaMargin = 6, ArenaBlend = 56, SkipCaches = { WaterfallAlcove = true, PagodaRafters = true },
-		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 60 },
+		-- Blend 100 (win-132, Qasr courts plan): the terrace shoulders rose 10 studs within 32 of the pad edge at d 300 (slope 0.61);
+		-- the wider feather spreads that bank over 40 more studs.
+		Town = { A = "B3_KilnWorks", B = "B4_SaltPan", From = 270, To = 690, Step = 30, R = 58, Blend = 100 },
+		-- Qasr Melh's cistern court (win-132): its pool and stair sink into the ground. A box in the court's own frame (Yaw as placed,
+		-- local X across the pool, local Z along it), cut Depth under the ground with a Blend-stud ease. The flat floor spans HX x HZ.
+		-- Depth 4.5 is the pool slab's Sink (3.85, BiomeDressing Qasr_Cistern_Court) plus 0.65 of clearance, so no 4-stud voxel column
+		-- of the pit reaches up into the slab (test_overworld_terrain section 18). The slab covers the pit, so the gap does not show.
+		-- The ease ends inside the court's 30 x 30 paving.
+		Cistern = { X = -9034.62145, Z = -3010.93917, Yaw = -192.38711, HX = 11.5, HZ = 11.5, Depth = 4.5, Blend = 3 },
 		-- the Colossal Sword's shrine platform (win-122): one level pad beside the salt-pan-to-canyon road, D studs along it, Off to its side
 		Sword = { A = "B4_SaltPan", B = "B5_Canyon", D = 380, Off = 82, R = 50, Blend = 55 },
 		-- the Canyon Tomb's forecourt (win-124): cut level into the rising canyon side, left of the same road near its canyon end
 		Tomb = { A = "B4_SaltPan", B = "B5_Canyon", D = 1300, Off = -112, R = 66, Blend = 60 } },
-	Road = { Half = 8, Blend = 26, MaxBlend = 140, MaxGrade = 0.46 },
+	-- TownPaint* (win-132): along Qasr Melh's street (d TownPaintFrom..To on the kiln road, faded over TownPaintEndBlend past each end)
+	-- the limestone paving is full to TownPaintCore studs from the centreline and gives way to the basin paint over TownPaintBlend more,
+	-- in place of the hard roadW > 0.5 edge.
+	Road = { Half = 8, Blend = 26, MaxBlend = 140, MaxGrade = 0.46, TownPaintCore = 8, TownPaintBlend = 18, TownPaintEndBlend = 24, TownPaintFrom = 226, TownPaintTo = 744 },
 	-- Channels: Points are { X, Z, depth below the surrounding ground }. Wet channels fill with Water
 	-- where their bed falls below Frame.WaterY; the dry one is Amberfall's seasonal stream.
 	Rivers = {
@@ -650,7 +664,10 @@ Overworld.TerrainDef = {
 		{ -6000, -3900 }, { -5900, -3500 }, { -5950, -3150 }, { -6050, -2600 }, { -5950, -2000 }, { -5900, -1600 } },
 		Shelf = { { 0, 1 }, { 0.4, 1 }, { 0.5, 0.65 }, { 0.68, 0.62 }, { 0.78, 0.3 }, { 0.9, 0.28 }, { 1, 0 } } },
 	-- Materials: salt pan and frozen lake centres.
-	SaltPan = { X = -9500, Z = -3000, R = 650 },
+	-- The salt pan's edge is a band, not a line (win-132): salt thins out over EdgeBlend studs around the wobbling radius and over
+	-- slopes SlopeFrom..SlopeTo, picked per 4-stud voxel column by a fixed dither. AridPaint does the same for the limestone/sand score.
+	SaltPan = { X = -9500, Z = -3000, R = 650, EdgeBlend = 36, SlopeFrom = 0.11, SlopeTo = 0.19 },
+	AridPaint = { LimestoneCenter = 0.36, LimestoneBlend = 0.14 },
 	FrozenLake = { X = -4400, Z = -5800, R = 300 },
 	-- World edge (C2 art a): the walkable land ends at a wobbling foot line about Foot studs inside the Frame
 	-- (Scale divides that on a side: the south and east edges sit close to the lake and a reserved arena, so their
@@ -871,6 +888,22 @@ local function data(): any
 	for _, b in Overworld.Blockout.Bridges do hold(b.A, 60, 140); hold(b.B, 60, 140) end
 	for _, r in Overworld.Blockout.Ramps do hold(r.A, 60, 140); hold(r.B, 60, 140) end
 	built.keepIndex = buildIndex(keep, 400)
+	-- Ramp beds: a ramp with Bed lays the ground along its slab (sampleAt, after the pads). half = slab half-width + 1;
+	-- the bed fades in over cap studs from each end and stops there (no flat end caps), so the ground meets the road's
+	-- grade at the foot and the pad at the top without a step.
+	local beds = {}
+	for _, r in Overworld.Blockout.Ramps do
+		local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+		if r.Bed and dx * dx + dz * dz >= 1e-6 then -- a ramp with A at B has no direction: no bed, so no division by its length
+			local s = segment(r.A.X, r.A.Z, r.B.X, r.B.Z, r.A.Y, r.B.Y)
+			s.half, s.bank, s.len, s.cap = r.Width / 2 + 1, r.Bed, math.sqrt(s.len2), 6
+			local reach = s.half + s.bank
+			s.minX, s.maxX = math.min(s.x0, s.x1) - reach, math.max(s.x0, s.x1) + reach
+			s.minZ, s.maxZ = math.min(s.z0, s.z1) - reach, math.max(s.z0, s.z1) + reach
+			table.insert(beds, s)
+		end
+	end
+	built.beds = beds
 
 	-- Roads: walkable edges (not shortcuts, caves, lifts or edges steeper than MaxGrade after meander).
 	-- Decked edges: a stone deck carries a straight road; a rope bridge is a footpath down ramps, so it gets no graded
@@ -922,9 +955,19 @@ local function data(): any
 	for _, r in roads do
 		if r.A == town.A and r.B == town.B then
 			local stops, run, sum, n = {}, 0, 0, 0
+			-- the street's centreline with distances along it, for its paving's paint edge (townPaint); the box reaches the widest road bank
+			local street = { segs = {}, minX = math.huge, maxX = -math.huge, minZ = math.huge, maxZ = -math.huge }
 			for k = 2, #r.Points do
 				local p, q = r.Points[k - 1], r.Points[k]
 				local seg = math.sqrt((q[1] - p[1]) ^ 2 + (q[2] - p[2]) ^ 2)
+				local s = segment(p[1], p[2], q[1], q[2], 0, 0)
+				s.d0, s.len = run, seg
+				table.insert(street.segs, s)
+				if run + seg >= def.Road.TownPaintFrom - def.Road.TownPaintEndBlend and run <= def.Road.TownPaintTo + def.Road.TownPaintEndBlend then
+					local reach = def.Road.Half + def.Road.MaxBlend
+					street.minX, street.maxX = math.min(street.minX, p[1] - reach, q[1] - reach), math.max(street.maxX, p[1] + reach, q[1] + reach)
+					street.minZ, street.maxZ = math.min(street.minZ, p[2] - reach, q[2] - reach), math.max(street.maxZ, p[2] + reach, q[2] + reach)
+				end
 				for d = math.ceil(run / town.Step) * town.Step, run + seg - 1e-6, town.Step do
 					if d >= town.From and d <= town.To then
 						local t = (d - run) / seg
@@ -937,6 +980,7 @@ local function data(): any
 			for k, s in stops do
 				table.insert(pads, { X = s[1], Z = s[2], Y = sum / n, R = town.R, Blend = town.Blend, Id = "Town_QasrMelh_" .. k })
 			end
+			built.street = street
 		end
 	end
 	-- The Colossal Sword platform and the Canyon Tomb forecourt: pads at the road's grade, set off to the side (positive Off is to the
@@ -1223,6 +1267,22 @@ function Overworld.baseAt(x: number, z: number): number
 	return h
 end
 
+-- The Qasr cistern's pit (TerrainDef.Pad.Cistern): how far the ground is cut at (x, z); 0 outside its eased box.
+@native
+function Overworld.sunkAt(x: number, z: number): number
+	local c = Overworld.TerrainDef.Pad.Cistern
+	local dx, dz = x - c.X, z - c.Z
+	local reach = 1.5 * (math.max(c.HX, c.HZ) + c.Blend) -- past the rotated box's corners
+	if math.abs(dx) > reach or math.abs(dz) > reach then
+		return 0
+	end
+	local r = math.rad(c.Yaw)
+	local cs, sn = math.cos(r), math.sin(r)
+	local lx, lz = dx * cs - dz * sn, dx * sn + dz * cs -- world to the court's frame (CFrame.Angles(0, Yaw, 0))
+	local ex, ez = math.max(math.abs(lx) - c.HX, 0), math.max(math.abs(lz) - c.HZ, 0)
+	return c.Depth * (1 - smooth(math.sqrt(ex * ex + ez * ez) / c.Blend))
+end
+
 -- Height of the ground at x, z, plus the road, channel and chasm weights (0..1) that shaped it.
 @native
 function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, number, number)
@@ -1313,6 +1373,19 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 		h += padW * (wt / wsum - h)
 	end
 
+	-- Ramp beds: the slab's own grade wins over the road and pad banks, so its stairs climb in a cutting or on a low fill.
+	for _, s in D.beds or EMPTY do
+		if x > s.minX and x < s.maxX and z > s.minZ and z < s.maxZ then
+			local d, t = segDist(s, x, z)
+			local along = ((x - s.x0) * (s.x1 - s.x0) + (z - s.z0) * (s.z1 - s.z0)) / s.len
+			local w = (1 - smooth((d - s.half) / s.bank)) * smooth(along / s.cap) * smooth((s.len - along) / s.cap)
+			if w > 0 then
+				h += w * (s.a + (s.b - s.a) * t - h)
+			end
+		end
+	end
+	h -= Overworld.sunkAt(x, z) -- after the pads, so the town terrace does not fill the cistern's pit
+
 	local carve, channelW = 0, 0
 	for _, s in near(D.channelIndex, x, z) do
 		local d, t = segDist(s, x, z)
@@ -1341,6 +1414,35 @@ end
 @native
 function Overworld.heightAt(x: number, z: number): number
 	return (Overworld.sampleAt(x, z))
+end
+
+-- Route markers (win-132, route-markers-kit.md): BiomeDressing and SliceDressing stand each waystone, way-pillar and Colossus
+-- fragment beside the road it marks. Returns the yaw that turns local +Z to the nearest point of road `key` (the dressing adds
+-- ImportYaw's half turn, which puts the carved front there)
+-- ("A>B"), and the ground's fall below (x, z) across the sx by sz footprint at that yaw (corners and edge midpoints). Sinking the
+-- piece by that fall keeps its downhill side in the ground.
+function Overworld.routeFace(key: string, x: number, z: number, sx: number, sz: number): (number, number)
+	local pts
+	for _, r in Overworld.terrainData().Roads do
+		if r.A .. ">" .. r.B == key then pts = r.Points end
+	end
+	assert(pts, "Overworld.routeFace: no road " .. key)
+	local best, bx, bz = math.huge, x, z
+	for k = 2, #pts do
+		local ax, az = pts[k - 1][1], pts[k - 1][2]
+		local dx, dz = pts[k][1] - ax, pts[k][2] - az
+		local t = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
+		local d = (ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2
+		if d < best then best, bx, bz = d, ax + dx * t, az + dz * t end
+	end
+	local yaw = math.deg(math.atan2(bx - x, bz - z))
+	local cs, sn = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+	local h0, fall = Overworld.heightAt(x, z), 0
+	for _, c in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, { 0, 1 }, { 0, -1 }, { 1, 0 }, { -1, 0 } } do
+		local lx, lz = c[1] * sx / 2, c[2] * sz / 2
+		fall = math.max(fall, h0 - Overworld.heightAt(x + lx * cs + lz * sn, z - lx * sn + lz * cs))
+	end
+	return yaw, fall
 end
 
 -- What the terrain writer paints in place of a materialAt name. Only Enum.Material.Grass grows Terrain.Decoration blades
@@ -1373,13 +1475,55 @@ Overworld.GroundTints = table.freeze({
 -- by low-frequency noise so every border is a ragged band, not a line. slope = |grad h| (rise / run).
 local ROAD_MATERIAL: { [string]: string } = { Forest = "Ground", GoldenRavine = "Ground", AridBasin = "Limestone", Snowfields = "Slate", MountainAscent = "Slate" }
 
+-- A fixed pick in [0, 1) per 4-stud voxel column, so a paint band dithers the same way on every build.
+@native
+local function dither(x: number, z: number, seed: number): number
+	local v = math.sin(math.floor(x / 4) * 12.9898 + math.floor(z / 4) * 78.233 + seed) * 43758.5453
+	return v - math.floor(v)
+end
+
+-- Qasr Melh's street paint (TerrainDef.Road.TownPaint*): the limestone share by distance from the kiln road's centreline, and how
+-- far the town rule holds by distance along it. (0, 0) off the street, or where another road is nearer (its own paint rule holds).
+@native
+local function townPaint(x: number, z: number): (number, number)
+	local D, rd = built or data(), Overworld.TerrainDef.Road
+	local st = D.street
+	if not st or x < st.minX or x > st.maxX or z < st.minZ or z > st.maxZ then
+		return 0, 0
+	end
+	local best, along = math.huge, 0
+	for _, s in st.segs do
+		local d, t = segDist(s, x, z)
+		if d < best then
+			best, along = d, s.d0 + t * s.len
+		end
+	end
+	for _, s in near(D.roadIndex, x, z) do
+		if (segDist(s, x, z)) < best - 1 then
+			return 0, 0
+		end
+	end
+	local e = rd.TownPaintEndBlend
+	local hold = smooth((along - rd.TownPaintFrom + e) / e) * smooth((rd.TownPaintTo + e - along) / e)
+	return 1 - smooth((best - rd.TownPaintCore) / rd.TownPaintBlend), hold
+end
+
 @native
 local function regionMaterial(id: string, x: number, z: number, h: number, slope: number, roadW: number, channelW: number, chasmW: number, n1: number, n2: number): string
 	local def = Overworld.TerrainDef
 	if chasmW > 0.02 then
 		return if slope > 0.9 then "Sandstone" else "Limestone"
 	end
-	if roadW > 0.5 then
+	local paved, hold = 0, 0
+	if id == "AridBasin" then
+		paved, hold = townPaint(x, z)
+	end
+	if hold > dither(x, z, 7.1) then
+		-- along Qasr Melh's street the paving frays into the basin paint by distance, in place of the hard roadW edge
+		if paved > dither(x, z, 3.3) then
+			return "Limestone"
+		end
+	elseif roadW > 0.5 then
 		return ROAD_MATERIAL[id]
 	end
 	if id == "Forest" then
@@ -1397,10 +1541,14 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		-- Fine dither (9-stud noise) frays every edge into a band instead of a 4-stud step. Limestone pavement shows on
 		-- rises and in broad 190-stud zones (n2) with sand drifted into the hollows, not as 47-stud blotches.
 		local nf = math.noise(x / 9 + 1.3, z / 9 - 4.4)
-		local p = def.SaltPan
-		if slope < 0.15 and math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2) < p.R * (1 + 0.25 * n1 + 0.08 * nf) then return "Salt" end
+		local p, a = def.SaltPan, def.AridPaint
+		-- salt is solid on the flat pan and thins out over EdgeBlend studs round its wobbling rim and over slopes SlopeFrom..SlopeTo
+		local rim = p.R * (1 + 0.25 * n1 + 0.08 * nf) - math.sqrt((x - p.X) ^ 2 + (z - p.Z) ^ 2)
+		local salt = smooth(rim / p.EdgeBlend + 0.5) * (1 - smooth((slope - p.SlopeFrom) / (p.SlopeTo - p.SlopeFrom)))
+		if salt > dither(x, z, 1.7) then return "Salt" end
 		if slope + 0.12 * nf > 0.5 then return "Sandstone" end
-		return if n2 + 0.25 * nf + 0.15 * n1 + slope > 0.36 then "Limestone" else "Sand"
+		local score = n2 + 0.25 * nf + 0.15 * n1 + slope
+		return if smooth((score - a.LimestoneCenter) / a.LimestoneBlend + 0.5) > dither(x, z, 5.9) then "Limestone" else "Sand"
 	elseif id == "Snowfields" then
 		local ridge = Overworld.vesperholdWeight(x, z)
 		if ridge > 0 and n1 * 0.5 + slope * 0.6 + ridge * 0.6 > 0.59 then

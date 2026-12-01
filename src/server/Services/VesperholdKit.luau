@@ -35,7 +35,7 @@ end
 
 -- Landmark pieces, plus the region kits a landmark dresses with (mac-102: the Bellwood lake scatter reuses uploaded rocks, reeds,
 -- logs and a hull). First module wins; a missing module is skipped.
-Kit.LandmarkModules = { "LandmarkKitRegistry", "BellwoodKitRegistry", "SliceKitRegistry", "SaltreachKitRegistry" }
+Kit.LandmarkModules = { "LandmarkKitRegistry", "BellwoodKitRegistry", "SliceKitRegistry", "SaltreachKitRegistry", "BellwoodExtKitRegistry" }
 function Kit.landmarks(): any
 	if Kit.LandmarkRegistry == nil then
 		local merged = {}
