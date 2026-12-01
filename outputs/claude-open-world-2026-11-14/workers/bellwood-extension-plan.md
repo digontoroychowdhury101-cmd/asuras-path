@@ -181,7 +181,7 @@ Kit slot rows in BiomeDressing's kit-row form (`{ name, family, archetype, X, Y,
 
 ## Open items
 
-- Superseded by the integration below: the kit is uploaded and registered, and the land rows and the six lake bays are placed. Nothing has run in Studio yet.
+- Superseded by the integration below: the kit is uploaded and registered, and the land rows and the six lake bays are placed. The Play check is at the end of the Integration section.
 - The lake bays follow the colossal temple's frame through `LandmarkWorld.approachPaths`, so a later temple move carries them with it.
 
 ## Integration (win-132, 2 December 2026)
@@ -193,4 +193,21 @@ Kit slot rows in BiomeDressing's kit-row form (`{ name, family, archetype, X, Y,
 - **Lake causeways.** The six bays stand on the colossal approach, built by `LandmarkWorld.causeways` from `Basin.ColossalTemple.Approach` in `LandmarkLayout.luau`. The paths come from `LandmarkWorld.approachPaths` and the runs and pivots from the table above; every bay lands within 0.005 stud of it. The three pieces are built alike at both ends, so no bay takes the land pieces' extra 180. The Ford's carved guide bollards face a player arriving from the tunnel. Under each bay the fill drops to its model's `Fill` (water - 2.5; the Ford water - 1), only when all six stand. The run is cut at each bay's ends, so the walk from the passage and between the decks stays dry. If a piece is missing, no bay stands and the old dry causeway stays. The Stone collides with precise convex decomposition.
 - **Checks.** `tools/test_slice_dressing.luau` lists the six pieces against the manifest (bounds within 5%, sub tris exact) and checks their registry meshes. Its tile-readiness check now counts the tiles the fake writes for each prefilled cell, neighbours included.
 - **Causeway checks.** `test_landmark_layout` checks the six bays, their bedding and the 21.5 studs clear of the Shen gate trigger. `test_vesperhold_loader` checks the dry approach without the bays, and with them that the fill beds under each bay only.
-- **Still to see in Play:** the gate passages walkable, the shelters' steps toward the path, the burial plots facing the face path and the terrace road, and the walk over the causeway decks, the breach slabs and the ford stones.
+- **Play check (2 December 2026, single client, Development v185, the clean 41fc556 export).**
+  - Land rows: all ten built from the uploaded meshes, each bottom its Sink below the ground (gatehouse 1.61, shelter 1.22, offering 0.76, markers 1.05, wall 1.02).
+  - Gate passages: six capsule-height rays pass through each of the three gatehouses along the passage.
+  - Facings: the shelter's steps face the path. The burial markers and the altar face the gravel path.
+  - Causeways: all six bays stand on the planned frame (0.000 studs off). Decks and the terrain bed against the water:
+
+    | Bay | Model | Deck | Bed |
+    | --- | --- | --- | --- |
+    | 1 | Straight | +1.43 | -0.57 |
+    | 2 | Straight | +1.43 | -0.65 |
+    | 3 | Broken | +0.63 | -0.76 |
+    | 4 | Ford | +0.88 | -1.84 |
+    | 5 | Broken | +0.63 | -1.69 |
+    | 6 | Straight | +1.43 | -1.33 |
+
+  - Walk (`work/win-132/playcheck_bellwood_server.luau`, WALK): Main 40/40 waypoints, the link to the branch 10/10, Branch 26/26. The water at the feet was never deeper than 1.03 studs.
+  - The client fetched all 27 Bellwood extension, causeway and route assets.
+  - Not seen: dusk, and two players at Bellwood.

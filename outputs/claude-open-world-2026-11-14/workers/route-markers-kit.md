@@ -41,7 +41,7 @@ Renders (all in `outputs/claude-open-world-2026-11-14/kit/routes/`): `<Piece>_ey
 - The Shoulder skin is stretched by its cylindrical UVs and looks a little like wood grain from the front. The lames are visible but soft. It reads as a broken armoured dome, not as an obvious shoulder, so keep it distant from players or pair it with the Stone Hand context.
 - The Fingers are plain tapered rounded segments with bulged joints. The nail on the third finger is faint.
 - The Basin stele is 17,688 triangles, close to the 18,000 cap. Do not add detail to it.
-- Not checked in Studio or Roblox: collision, SurfaceAppearance import of the atlas, and uploaded asset sizes.
+- Play on 2 December 2026 showed the atlas imported on the two pieces visited (see Integration). Collision and uploaded asset sizes are not checked.
 
 ## Replacing the proxies
 
@@ -113,7 +113,10 @@ The broken pillar now stands at 12 and 18 only, with the standing pillar at 06, 
 
 The audit's buried road samples rose from 46 to 55. The three existing buried stretches on the roads through the Qasr Melh town pad grew with the pad's wider blend; no marker sits there.
 
-**Not yet checked.** The pieces have not been seen in Play, so the atlas look, collision, night readability and the ImportYaw facing are unverified.
+**Play check (2 December 2026, single client, Development v185, the clean 41fc556 export).**
+- `RouteWaystone_03` (Forest) at (-2866, 131.8, -2458) stands built from its mesh with the wheel face toward the road, so the ImportYaw turn holds.
+- `RouteFragment_05` (Shoulder) at (-8505.1, 128.0, -3251.4) lies half-buried beside the kiln road. Up close its stretched cylindrical UVs show as streaks, as the renders predicted. In the two-player test the second client fetched it too.
+- Not seen yet: rows 15 to 20 on the Snowfields roads, collision, and the markers at night.
 
 **Revision items from the renders.**
 - The Basin stele's scoured grain reads a little like wood.
