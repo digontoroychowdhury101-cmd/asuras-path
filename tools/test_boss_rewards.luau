@@ -32,6 +32,8 @@ for _, boss in Narrative.Sovereigns do
 	for _, r in Catalog.Recipes do if r.Boss == boss then kinds[r.Kind] = (kinds[r.Kind] or 0) + 1 end end
 	check(boss .. " offers one weapon and one spell", kinds.Weapon == 1 and kinds.Spell == 1)
 	check(boss .. " is in the forge order", table.find(Catalog.TokenOrder, boss) ~= nil)
+	local price = Catalog.Prices[boss]
+	check(boss .. " names what its remembrance cost in one short line", type(price) == "string" and #price > 0 and #price <= 48)
 end
 for id, r in Catalog.Recipes do
 	check("recipe reward exists: " .. id, if r.Kind == "Weapon" then Weapons.Weapons[r.Reward] ~= nil else Spells.ById[r.Reward] ~= nil)
@@ -39,6 +41,9 @@ for id, r in Catalog.Recipes do
 	check("recipe has no obsolete boss: " .. id, r.Boss ~= "AshPagodaGeneral")
 end
 check("Shen's intentional double token kept", table.concat(Catalog.BossTokens.GrandmasterShen, ",") == "GrandmasterShen,DemonicChimera")
+for _, boss in Catalog.TokenOrder do
+	check(boss .. "'s forge cards carry a price line", type(Catalog.Prices[boss]) == "string")
+end
 check("General's rewards now General Zhao's", Catalog.Recipes.HeavenPiercingGuandao.Boss == "TwinSentinels" and Catalog.Recipes.Thunderfall.Boss == "TwinSentinels")
 check("legacy alias declared", Catalog.LegacyBosses.AshPagodaGeneral == "TwinSentinels")
 check("no Ash Pagoda wording left in descriptions", not string.find(Catalog.WeaponUses.HeavenPiercingGuandao, "Ash Pagoda", 1, true))

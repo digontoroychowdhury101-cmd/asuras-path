@@ -4,6 +4,9 @@ local Debris = game:GetService("Debris")
 local WorldState = require(script.Parent.WorldStateController)
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 local Effects = {}
+-- Shock waves scheduled for later, keyed by the boss that cast them: a fight that ends cancels every one not yet drawn,
+-- an attack the server cuts short cancels only that boss's.
+local pendingWaves: { [thread]: number } = {}
 local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 197, 95), Frost = Color3.fromRGB(115, 220, 255), Thunder = Color3.fromRGB(100, 170, 255),
 	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46) }
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
@@ -30,7 +33,26 @@ local function lane(origin: Vector3, aim: Vector3, color: Color3, duration: numb
 	local p = spark((origin + endpoint) / 2, color, Vector3.new(28, 0.4, delta.Magnitude), duration)
 	p.CFrame, p.Transparency = CFrame.lookAt(p.Position, endpoint), 0.65
 end
+-- `source` limits the cancel to one boss's waves; nil cancels every boss's.
+function Effects.clear(source: number?)
+	for pending, owner in pendingWaves do
+		if source == nil or owner == source then
+			task.cancel(pending)
+			pendingWaves[pending] = nil
+		end
+	end
+end
 function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
+	-- Queued waves end with the fight: on a reset, on the boss's defeat, or when this player leaves it.
+	-- Another participant leaving keeps them, because this player still faces the attack.
+	if cue.Kind == "BossReset" or cue.Kind == "BossDefeated"
+		or (cue.Kind == "BossParticipantLeft" and cue.Source == state.LocalId) then
+		Effects.clear()
+		return
+	elseif cue.Kind == "BossHazardCancel" then -- the server stopped this boss's attack; a partner's waves still come
+		Effects.clear(cue.Source)
+		return
+	end
 	local d = cue.Data
 	local entity = state:Get(cue.Source)
 	local origin = if type(d.x) == "number" then Vector3.new(d.x, tonumber(d.y) or 0.5, tonumber(d.z) or 0) elseif entity and entity.Root then entity.Root.Position else Vector3.zero
@@ -48,7 +70,12 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 0.7
 		else
 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
-				task.delay(i * (tonumber(d.interval) or 1), function() ring(origin, radius, radius / speed, color) end)
+				local pending: thread
+				pending = task.delay(i * (tonumber(d.interval) or 1), function()
+					pendingWaves[pending] = nil
+					ring(origin, radius, radius / speed, color)
+				end)
+				pendingWaves[pending] = cue.Source
 			end
 		end
 	elseif cue.Kind == "BossProjectile" then

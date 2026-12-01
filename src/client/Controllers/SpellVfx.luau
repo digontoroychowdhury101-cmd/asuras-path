@@ -9,7 +9,9 @@ local Assets=require(Shared.Shared.PresentationAssets)
 local Qi=require(script.Parent.QiVfx)
 local Vfx={}
 local colors: {[string]: Color3}={CelestialThunder=Color3.fromRGB(112,210,255),CrimsonFlame=Color3.fromRGB(255,91,42),AbyssalVoid=Color3.fromRGB(113,66,172),SpiritTalismans=Color3.fromRGB(91,236,194)}
-local casting: {[number]: {Instance}}={}
+type Ward={Part: Part,Follower: thread?}
+local casting: {[number]: {[Instance]: boolean}}={}
+local wards: {[number]: Ward}={}
 local live: {[Instance]: boolean}={}
 local function part(name: string,position: Vector3,color: Color3,lifetime: number): Part
  local p=Instance.new("Part");p.Name=name;p.Size=Vector3.one*0.2;p.Position=position;p.Color=color;p.Material=Enum.Material.Neon
@@ -33,8 +35,18 @@ local function beam(a: Vector3,b: Vector3,color: Color3,duration: number,thunder
  TweenService:Create(last,TweenInfo.new(math.max(0.05,duration),Enum.EasingStyle.Linear),{Position=b}):Play()
 end
 function Vfx.cancel(id: number)
- local items: {Instance}=casting[id] or {}
- for _,p in items do p:Destroy() end;casting[id]=nil
+ local items=casting[id]
+ if not items then return end
+ casting[id]=nil
+ for p in items do p:Destroy() end
+end
+local function clearWard(id: number)
+ local ward=wards[id]
+ if not ward then return end
+ wards[id]=nil
+ local follower=ward.Follower
+ if follower then task.cancel(follower) end
+ ward.Part:Destroy()
 end
 function Vfx.cue(cue: any,state: any)
  local own=state:Own()
@@ -45,16 +57,25 @@ function Vfx.cue(cue: any,state: any)
  if cue.Kind=="SpellInterrupted" then Vfx.cancel(cue.Source);return end
  if typeof(d.position)~="Vector3" then return end
  if cue.Kind=="SpellStartup" then
-  Vfx.cancel(cue.Source)
+  local source: number=cue.Source
+  Vfx.cancel(source)
   local duration=math.max(0.1,(d.release or cue.Time+0.3)-cue.Time)
   local p=ring(d.position-Vector3.new(0,2.6,0),color,4,duration)
-  casting[cue.Source]={p}
-  local e=state:Get(cue.Source);local hand=if e then e.Model:FindFirstChild("RightHand") else nil
+  local items: {[Instance]: boolean}={[p]=true}
+  local e=state:Get(source);local hand=if e then e.Model:FindFirstChild("RightHand") else nil
   if hand and hand:IsA("BasePart") then
-   local seal=Qi.seal(hand,color,duration);if seal then table.insert(casting[cue.Source],seal) end
+   local seal=Qi.seal(hand,color,duration);if seal then items[seal]=true end
    local glow=Instance.new("Highlight");glow.Adornee=hand;glow.FillColor=color;glow.FillTransparency=0.2;glow.OutlineTransparency=1;glow.Parent=p
    local light=Instance.new("PointLight");light.Color=color;light.Range=10;light.Brightness=2;light.Parent=hand
-   Debris:AddItem(light,duration);table.insert(casting[cue.Source],light)
+   Debris:AddItem(light,duration);items[light]=true
+  end
+  casting[source]=items
+  for item in items do
+   item.Destroying:Once(function()
+    if casting[source]~=items then return end
+    items[item]=nil
+    if next(items)==nil then casting[source]=nil end
+   end)
   end
  elseif cue.Kind=="SpellRelease" then
   Vfx.cancel(cue.Source);ring(d.position,color,5,0.45)
@@ -74,13 +95,20 @@ function Vfx.cue(cue: any,state: any)
    end
   end
   if s and s.Status.Ward then
-   local e=state:Get(cue.Source)
+   local source: number=cue.Source
+   clearWard(source)
+   local e=state:Get(source)
    if e then
     local ward=part("JadeAegisTalisman",d.position,color,30);ward.Size=Vector3.new(1,1.6,0.15)
-    task.spawn(function()
-     while ward.Parent and e.Root and e.Root.Parent and (e.Model:GetAttribute("JadeAegisUntil") or 0)>Workspace:GetServerTimeNow() do
-      ward.CFrame=e.Root.CFrame*CFrame.new(1.7,1.2,0)*CFrame.Angles(0,0,math.rad(15));task.wait(0.05)
+    local root: BasePart?=e.Root
+    local offset=CFrame.new(1.7,1.2,0)*CFrame.Angles(0,0,math.rad(15))
+    local active: Ward={Part=ward}
+    wards[source]=active
+    active.Follower=task.spawn(function()
+     while ward.Parent and root and root.Parent and (e.Model:GetAttribute("JadeAegisUntil") or 0)>Workspace:GetServerTimeNow() do
+      ward.CFrame=root.CFrame*offset;task.wait(0.05)
      end
+     wards[source]=nil
      ward:Destroy()
     end)
    end
@@ -105,6 +133,7 @@ function Vfx.cue(cue: any,state: any)
 end
 function Vfx.destroy()
  for id in casting do Vfx.cancel(id) end
+ for id in wards do clearWard(id) end
  for p in live do p:Destroy() end;table.clear(live)
 end
 return table.freeze(Vfx)

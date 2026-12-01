@@ -1,0 +1,330 @@
+# Card R1: NPC voices and world audio
+
+Researched 1 Dec 2026. Citation key: `path:line` is the repo, URLs are web, "inference" is my reasoning, "measured" is my own readback of the generated files.
+
+## Headline findings
+
+1. **38 mp3 files generated** (9 auditions, 18 speech, 8 combat cues, 3 ambience loops). I cannot play audio here. Voice picks rest on voice metadata plus measured loudness. The creator should listen to `audio/auditions/` before the second wave. Loop seams are also unheard.
+2. **Playback would cut two clips.** `SpatialAudio.luau:11` frees every non-looped sound after 12 s, and `SpatialAudio.luau:72` enforces it. `lin_release` is 12.08 s and `hermit_weakness` is 13.44 s (measured).
+3. **Pitch jitter would detune voices.** `Audio.play` randomises `PlaybackSpeed` between 0.95 and 1.05 for non-looped sounds unless a pitch is passed (`SpatialAudio.luau:45`, speed assignment inside it). Speech must pass pitch 1.
+4. **No SoundGroups exist in `src/`** (grep for `SoundGroup` found nothing). Dialogue, SFX and beds all play at raw volume.
+5. **Dialogue text types at a fixed 0.022 s per character** (`DialogueController.luau:135-142`). A 140-character line finishes typing in about 3 s but speaks for about 10 s.
+6. **Studio read skipped.** `search_game_tree` on studio `757964c6-ab32-41fd-b610-66342a2b7db0` returned "Edit datamodel is not available in Play mode". I did not start or stop Play. Studio Sound and SoundGroup listing is not done.
+7. **Credits.** Account is Starter. 9,665 of 40,000 used, so 75.8% remain (30,335). This pass used about 3,100. No one is near the 10% stop line.
+
+## 1. Inventory
+
+| NPC or system | file:line | Current audio hook or gap |
+|---|---|---|
+| Gao (Master Smith), 4 nodes | `src/shared/NarrativeCatalog.luau:12-18` | No voice. Text only. |
+| Lin (Shrine Maiden), 3 base nodes | `NarrativeCatalog.luau:19-24` | No voice. |
+| Lin ending nodes Release, Summons, Postgame | `NarrativeCatalog.luau:52-54` | No voice. Picked by `Ending.linNode` (`DialogueService.luau:103`). |
+| Wandering Hermit, 3 nodes | `NarrativeCatalog.luau:25-30` | No voice. Hut position set at `:63`. |
+| Lore inscriptions (9) | `NarrativeCatalog.luau:34-44` | Read-only text. No audio. |
+| Dialogue server | `src/server/Services/DialogueService.luau:35` | `remote:FireClient` sends `npc`, `node`, `revision`. This is where a voice key can be derived. No audio field. |
+| Dialogue actions | `src/server/Services/DialogueActions.luau:19,45` | Forge, Armor, Level, Trade, Arsenal, Cross, Remain. No audio. |
+| Dialogue client | `src/client/Controllers/DialogueController.luau:120-142` | Typewriter with a built-in `Tick` cue every 4th character (`:140`). No voice. |
+| Dialogue view | `src/client/Controllers/DialogueView.luau:75` | `View.render` draws the node. No audio. |
+| Townsfolk data | `src/shared/TownsfolkData.luau:4` | Roles: merchant, stroller, waterCarrier, caravanHand. Cap 24 (`:59`). |
+| Townsfolk service | `src/server/Services/TownsfolkService.luau:302,461` | Spawns walkers. No Sound, no Prompt, no barks (grep found none). |
+| Bosses | `src/shared/BossRoster.luau:120-124` | Baize, Slumbering Titan, Wu, Twin Sentinels (Zhao and Iron Bull, `:128`), Azure Wyrm, plus Shen (`:131`). No bark data. Shen has layers `Shen*` in `PresentationAssets.luau:158-161`. |
+| Boss music | `src/client/Controllers/BossMusic.luau:19-24` | Uses `SoundService.BossMusic_<id>` if present, else `BossDrone` at 0.28. |
+| Overworld soundscape | `src/client/Controllers/SoundscapeController.luau:112-178` | Loops by region and landmark: `ForestDay/Night` (`:138-139`), `SnowNight` (`:140`), `ThemeDay/Night/Vesperhold` (`:141-143`), `AmberfallRoar` (`:161`), `SaltreachSurf` (`:172`). Beds map: Snowfields to `FrostmereBlizzard`, MountainAscent to `AshenStairWind` (`:43`). Gain 0.22 to 0.48. |
+| Gap: AridBasin bed | `SoundscapeController.luau:126-128` | AridBasin falls back to generic `Wind`. Only a surf loop near the coast. |
+| Gap: forge interior | `SoundscapeController.luau` (no key) | No forge, bellows or anvil cue anywhere in `PresentationAssets.luau:145-197`. |
+| Spatial audio pool | `src/client/Controllers/SpatialAudio.luau:38-90` | `Audio.id/play/at`. Voice cap 32 (`PresentationAssets.luau:209`). Lifetime 12 s. Pitch jitter. No SoundGroup. |
+| Combat contact audio | `src/client/Controllers/GameFeelController.luau:30-52` | Whiff, DeflectSpark (`Clash` + `ParryBass`), Block/GuardBreak/StanceBreak (all `Clash`), Hit (`Flesh`, `GithubLightImpact`, `GithubHeavyImpact`). |
+| Gap: stance break | `GameFeelController.luau:39-41` | StanceBreak reuses `Clash` at 0.9. No distinct cue. |
+| Gap: enemy defeat, player hurt, low health | `GameFeelController.luau` (no keys) | None present. Grep for heartbeat or LowHealth in `src/client` and `src/shared` found only RunService hits. |
+| Combat text callouts | `src/client/Controllers/CombatCallouts.luau:44,79,92` | Visual only. No sound. |
+| Combat feedback | `src/client/Controllers/CombatFeedback.luau:58-104` | Camera and vignette only. No sound. |
+| Skill audio | `src/client/Controllers/SkillAudio.luau:43-46` | `Audio.play(cue, parent, ...)`, falls back to pitched stand-ins when a slot is blank. |
+| Overworld ambience | `src/client/Controllers/OverworldAmbience.luau:52-162` | Particles only (lanterns, aura). No Sound. |
+| UI cues | `src/client/Controllers/UiKit.luau:29-33`, `HudKit.luau:142-148` | Hover, Click, Error use built-in `Tick`. Comment says swap the Id to re-skin. |
+| Registry | `assets/OVERWORLD_AUDIO_UPLOADED.json` (381 lines) | Rows carry `assetId`, `operationId`, `source` (.ogg), `uploaded`, `moderationState`, `moderationChecked`, `cueKey`, `sha256`, `loop`. Example row at `:20-29`. |
+| Audio table | `src/shared/PresentationAssets.luau:145-197` | Keys for combat, Nova, Sun, Shen, Vesper, Basin, Frostmere, Amberfall, Saltreach, Ashen, themes. Comment at `:143` says SoundService.AsuraAudio/<key> templates override. |
+
+## 2. Voice assignments
+
+Model for all speech: `eleven_v4`. v4 has no `voice_settings` (stability, speed), so there is nothing to record beyond the model. I added no audio tags, so every line is the canon text read plain. Source: model guide returned by `creative_get_model_guide` for `eleven_v4`. Canon `<i>` tags were stripped. The Lin Release line keeps its canon em dash (`NarrativeCatalog.luau:52`), because I did not rewrite canon.
+
+| NPC | Voice | Voice ID | Auditions (same canon greeting line) | Reason |
+|---|---|---|---|---|
+| Gao | Eldrin, Wise Ancient Wizard Storyteller | `LvmvHEBEmMJBJw9UuhwO` | `auditions/gao_eldrin.mp3` (picked), `gao_rick.mp3` (Rick, `wcATjh8zBDfepqUbl99V`), `gao_schmitz.mp3` (Matthew Schmitz, `HAvvFKatz0uu0Fv55Riy`) | Library description lists "gentle rasp, patient cadence", gravelly, old, RPG questgiver use. Rick is flatter and American. Schmitz carries "venom" that suits a villain. Eldrin is the loudest of the three (-18.0 LUFS). |
+| Lin | Simone, Calm, Warm Narrator | `UrHwYe995WqRWGlA4spv` | `auditions/lin_simone.mp3` (picked), `lin_niki.mp3` (Niki, `ljvo28cz3g2pJ1roaSVU`), `lin_bronwyn.mp3` (Bronwyn, `XZaHzN3l87VsxLaaU01w`) | "Warm, grounded contralto, calm, unhurried, low vocal tension" matches warm and measured. Bronwyn is Australian and more storyteller. Niki is British and softer. |
+| Hermit | Arkadius, Old Storyteller | `O4uxPTtvgxrA0QCLHI1J` | `auditions/hermit_arkadius.mp3` (picked), `hermit_noah.mp3` (Noah, `OlQWvlX92ByiBPMvucf0`), `hermit_potato.mp3` (Potato, `0pkdtmrxitYBWv6q9NJO`) | Description says "deep, raspy... quick with a dry joke. Use with v4." That is wry and dry. Scottish accent marks him as an outsider on the road. Caveat: Gao and the Hermit are both gravel. Noah is the fallback if they blur. |
+| Water carrier, stroller (female) | Lauren A | `xrKqcvKLaQvveV07zBaR` | none | Calm, natural, plain. Used for two barks. |
+| Stroller (second voice) | Bronwyn | `XZaHzN3l87VsxLaaU01w` | `auditions/lin_bronwyn.mp3` | Reused so townsfolk do not sound like Lin. |
+| Merchant | Noah | `OlQWvlX92ByiBPMvucf0` | `auditions/hermit_noah.mp3` | Middle-aged, wise, conversational. |
+| Caravan hand | Potato | `0pkdtmrxitYBWv6q9NJO` | `auditions/hermit_potato.mp3` | Dry, stoic, earthy. |
+
+Starter has 10 voice slots and 0 used (account_get_usage). I did not save any voice. All voices are library voices, called by ID. The lead should confirm that a library voice stays callable through the API after the creator adds it to the workspace. I did not test that.
+
+Matching later lines: use the same voice ID, model `eleven_v4`, generations_count 1, plain text, no tags unless the creator hears a need. If tags are added later, add them to the whole NPC, not one line. Measured loudness differs per voice, so normalise in post (section 7).
+
+## 3. Full NPC voice coverage plan
+
+Line counts are estimates (inference). "Done" means generated this pass.
+
+| NPC or type | Priority | Est. lines | Notes |
+|---|---|---|---|
+| Gao | P0 | 4 canon (done) + 6 for the opening quest and blacksmith payoff (second wave) | The slice ends at his forge. Add short reaction lines for forge success, armour, arsenal. |
+| Quest giver (story worker) | P0 | 8 to 12 (second wave) | Voice not chosen. Pick after the story worker names the character. Do not reuse Lin or Gao. |
+| Lin | P1 | 6 canon (3 done in base, 3 ending: all done) + 4 | Level-up acknowledgement and farewell are short and cheap. |
+| Wandering Hermit | P1 | 3 canon (done) + 4 | Add boss-specific weakness hints, one per sovereign. |
+| Merchant | P2 | 4 barks (1 done) | Stall and trade lines. |
+| Water carrier | P2 | 3 barks (1 done) | |
+| Stroller | P2 | 6 barks (2 done) | Heat, greeting, farewell, weather. |
+| Caravan hand | P2 | 4 barks (1 done) | Road and wagon warnings. |
+| Lore inscriptions, 9 | P3 | 9 optional read-aloud | Narrator voice. Not chosen. Skip until the slice ships. |
+| Bosses (Baize, Titan, Wu, Zhao, Iron Bull, Wyrm, Shen) | P2 | 6 to 10 effort and phase-shout clips each, about 50 | Non-speech vocals and short taunts. Shen already has `ShenRoar`, `ShenGrowlExhale` (`PresentationAssets.luau:158-161`). ElevenLabs sound effects can make creature vocals. Check each one by ear. |
+| Player (Emissary) | P3 | 0 | Silent protagonist. Keep hurt and effort as non-voice SFX. |
+| Total new speech after wave 1 | | about 90 to 110 | At about 120 characters per line, 11,000 to 13,000 characters, inside the 30,335 left. |
+
+## 4. Dialogue and SFX priorities
+
+Dialogue:
+1. P0: Gao and the quest giver for the voiced vertical slice (`CLAUDE.md` plan: voiced NPC gives a quest, player spends reward at Gao).
+2. P0: Fix the 12 s lifetime and pitch jitter before wiring speech (section 6). Without that, two clips truncate and every line wobbles.
+3. P1: Lin and the Hermit canon nodes, then their short reactions.
+4. P2: Townsfolk barks need an interaction or proximity trigger that does not exist yet (`TownsfolkService.luau` has none).
+5. P2: Boss vocals.
+
+SFX:
+1. P0 combat: `blade_clash`, `deflect`, `heavy_impact_armour`, `stance_break`. They replace repeated `Clash` use at `GameFeelController.luau:35-41,47`.
+2. P0: `player_hurt`, `enemy_defeat`. Neither exists today.
+3. P1: `heartbeat_low_health_loop`. Needs a health-threshold trigger in the HUD or a controller (not found in the files I read).
+4. P1: `forge_interior_loop` and `anvil_hammer` for Gao's forge scene.
+5. P2: `mountain_wind_loop`, `aridbasin_saltreach_loop`. Check by ear against `AshenStairWind` and the existing Saltreach rows first. `assets/OVERWORLD_AUDIO_UPLOADED.json` already has a `saltreach_basin_r2` row, so the AridBasin bed may duplicate it.
+
+## 5. Generated files
+
+All paths are under `outputs/research/asuras-path-development/audio/`. Model for speech is `eleven_v4`. Model for sound effects is `eleven_text_to_sound_v3`. Durations and loudness are measured (pyloudnorm, my readback). Credits are the per-generation price the tool reported. The account counter rose about 3,100 in total, so per-file prices under-count by roughly 230 (cause unknown; one voice was quoted higher at generation time than in the final status).
+
+### Auditions (9)
+
+| Path | Dur | Text | Credits |
+|---|---|---|---|
+| `auditions/gao_rick.mp3` | 8.88 s | Gao greeting (canon) | 112 |
+| `auditions/gao_eldrin.mp3` | 9.28 s | Gao greeting | 112 |
+| `auditions/gao_schmitz.mp3` | 9.20 s | Gao greeting | 112 |
+| `auditions/lin_simone.mp3` | 10.96 s | Lin greeting (canon) | 143 |
+| `auditions/lin_niki.mp3` | 10.64 s | Lin greeting | 143 |
+| `auditions/lin_bronwyn.mp3` | 11.44 s | Lin greeting | 143 |
+| `auditions/hermit_arkadius.mp3` | 8.16 s | Hermit greeting (canon) | 97 |
+| `auditions/hermit_noah.mp3` | 7.36 s | Hermit greeting | 97 |
+| `auditions/hermit_potato.mp3` | 7.76 s | Hermit greeting | 97 |
+
+### Speech: canon nodes (13) and barks (5)
+
+| Path | Dur | LUFS | Peak | Text source | Voice | Credits |
+|---|---|---|---|---|---|---|
+| `voice/gao_greeting.mp3` | 9.28 s | -18.0 | -1.6 | Gao.Greeting (`NarrativeCatalog.luau:13`), copy of the audition | Eldrin | (audition) |
+| `voice/gao_armor.mp3` | 7.44 s | -16.6 | -2.5 | Gao.Armor (`:15`) | Eldrin | 110 |
+| `voice/gao_forge.mp3` | 8.80 s | -15.6 | -0.8 | Gao.Forge (`:16`) | Eldrin | 104 |
+| `voice/gao_remembrance.mp3` | 10.72 s | -15.5 | -1.2 | Gao.Remembrance (`:17`) | Eldrin | 125 |
+| `voice/lin_greeting.mp3` | 10.96 s | -27.5 | -6.0 | Lin.Greeting (`:20`), copy of the audition | Simone | (audition) |
+| `voice/lin_ascend.mp3` | 10.48 s | -27.4 | -6.0 | Lin.Ascend (`:22`) | Simone | 123 |
+| `voice/lin_shen.mp3` | 11.76 s | -27.4 | -9.3 | Lin.Shen (`:23`) | Simone | 156 |
+| `voice/lin_release.mp3` | 12.08 s | -27.7 | -9.4 | Lin.Release (`:52`) | Simone | 177 |
+| `voice/lin_summons.mp3` | 9.92 s | -27.1 | -8.7 | Lin.Summons (`:53`) | Simone | 153 |
+| `voice/lin_postgame.mp3` | 8.64 s | -28.2 | -9.1 | Lin.Postgame (`:54`) | Simone | 125 |
+| `voice/hermit_greeting.mp3` | 8.16 s | -27.4 | -6.2 | Hermit.Greeting (`:26`), copy of the audition | Arkadius | (audition) |
+| `voice/hermit_trade.mp3` | 10.16 s | -23.4 | -5.4 | Hermit.Trade (`:28`) | Arkadius | 124 |
+| `voice/hermit_weakness.mp3` | 13.44 s | -24.0 | -1.5 | Hermit.Weakness (`:29`) | Arkadius | 168 |
+| `voice/bark_waterCarrier_water.mp3` | 4.00 s | -16.2 | -1.2 | "Water, cold and clean. Mind the road, traveller." | Lauren A | 48 |
+| `voice/bark_merchant_weights.mp3` | 3.20 s | -20.5 | -3.4 | "Fair weights, fair prices. Have a look." | Noah | 39 |
+| `voice/bark_stroller_heat.mp3` | 3.36 s | -23.1 | -4.7 | "Hot again. Even the shade is tired." | Bronwyn | 35 |
+| `voice/bark_caravanHand_road.mp3` | 3.52 s | -18.4 | -1.2 | "Keep to the road. The wagons won't stop for you." | Potato | 48 |
+| `voice/bark_stroller_farewell.mp3` | 2.00 s | -19.0 | -1.6 | "Safe travels, stranger." | Lauren A | 23 |
+
+The barks make no lore claims. The "Hot again" bark assumes a warm region; use it only in AridBasin or Amberfall (inference).
+
+### Combat and forge SFX (8)
+
+| Path | Dur | LUFS | Peak | Prompt (shortened; full prompt in the ElevenLabs flow history) | Credits |
+|---|---|---|---|---|---|
+| `sfx/blade_clash.mp3` | 1.48 s | -26.0 | -7.5 | Two steel swords clash once, short ringing tail, dry | 5 |
+| `sfx/deflect.mp3` | 1.20 s | -16.7 | -3.5 | Parry, bright but soft ring, quick whoosh, no harsh highs | 4 |
+| `sfx/heavy_impact_armour.mp3` | 1.48 s | -13.4 | -1.4 | Heavy weapon on plate armour, dull crunch, low thud | 5 |
+| `sfx/enemy_defeat.mp3` | 2.48 s | -14.8 | -1.6 | Armoured enemy collapses, armour clatters, low exhale | 8.3 |
+| `sfx/player_hurt.mp3` | 1.00 s | -21.2 | -0.6 | Blade through cloth and flesh, muffled, no scream | 3.3 |
+| `sfx/stance_break.mp3` | 2.00 s | -16.1 | -2.6 | Guard shattered, resonant crack, deep boom, weapon recoil | 6.7 |
+| `sfx/heartbeat_low_health_loop.mp3` | 6.00 s | -16.3 | -0.4 | Slow deep muffled heartbeat, low frequencies only, loop true | 20 |
+| `sfx/anvil_hammer.mp3` | 2.00 s | -34.5 | -17.9 | Hammer on glowing iron, one strike, ringing tail | 6.7 |
+
+All used `prompt_influence` 0.5 (0.6 for the heartbeat). "No voices, no music" was in every prompt.
+
+The heartbeat peaks at -0.4 dBFS. Its prompt asked for low frequencies only, but I did not measure its spectrum. Check for high-frequency content by ear or low-pass it at about 250 Hz (inference) before use.
+
+### Ambience loops (3)
+
+| Path | Dur | LUFS | Peak | Prompt | Credits |
+|---|---|---|---|---|---|
+| `ambience/forge_interior_loop.mp3` | 20 s | -30.8 | -1.3 | Stone forge: slow bellows, coals crackling, distant hammer every few seconds, loop true | 66.7 |
+| `ambience/mountain_wind_loop.mp3` | 20 s | -41.3 | -28.9 | Steady mountain wind, slow swells, faint crag whistle, loop true | 66.7 |
+| `ambience/aridbasin_saltreach_loop.mp3` | 20 s | -39.1 | -27.5 | Dry salt basin midday, low warm wind, sand hiss, distant gulls, loop true | 66.7 |
+
+The two wind beds are very quiet (peaks near -28 dBFS). They need +15 to +20 dB of make-up gain, or a louder regenerate, before upload. The forge bed peak (-1.3) is probably the hammer strikes.
+
+## 6. Integration points
+
+Playback hooks (modules and functions):
+
+1. **Dialogue voice.** `DialogueController.luau:120-142`, the `Dialogue` branch after `View.render(...)` at about `:129`. Resolve `p.npc` and `p.node` (both are in the packet, `DialogueService.luau:35`) to a cue key `Voice_<npc>_<node>`, for example `Voice_Gao_Greeting`. Play it flat in `SoundService` or at the NPC's root. Stop it on `Close` (`:120`) and when a new node arrives (the `Generation` counter at `:126` is the existing guard).
+2. **Typewriter sync.** In the same loop (`:135-142`) replace the fixed `task.wait(0.022)` with `duration / count` when a clip exists, so text reveals as the line is spoken.
+3. **`SpatialAudio.luau`.** Add an optional lifetime argument to `Audio.play` (`:45`) and use it at `:72` (`task.delay(LIFETIME, ...)`), so voice clips use clip length plus a margin. Pass pitch 1 for speech. Set `s.SoundGroup` inside `Audio.play` (`:45-70`) from a key-to-group table.
+4. **Combat cues.** `GameFeelController.luau:35-52`:
+   - DeflectSpark (`:35-38`): add `Deflect`.
+   - Block (`:39-41`): `BladeClash`.
+   - StanceBreak: split from the Block branch, play `StanceBreak`.
+   - Armored hit (`:47`): `HeavyImpactArmour`.
+   - Hit on flesh (`:52`): keep `Flesh`.
+   - Player hurt: when the target is the own player, add `PlayerHurt`.
+   - Enemy defeat: play `EnemyDefeat` where the event kind for death is handled (I did not find the death kind in these lines; the lead should locate it).
+5. **Low health.** A looped `Heartbeat` started and stopped by a health-fraction check, in `SoundscapeController.Update` (`:185-236`) via `setLoop(...)` (`:60-78`), gain about 0.3, only while the own snapshot is active. The health source is not in the files I read.
+6. **Beds.** In `SoundscapeController.updateEnvironment`, add `AridBasin` to the `ambientKeys` table at `:43`, and a `mountain` entry if wanted. The table lookup at `:126-128` already falls back to `Wind` when `Audio.id(...)` is empty.
+7. **Forge.** A proximity loop for `ForgeInterior` at Gao's position (`NarrativeCatalog.luau:12`: X=-86, Y=603, Z=899) using `setLoop(self, "ForgeInterior", dist < R, 0.3, pos, 8, 45)`, same pattern as `VesperTorch` (`:147`). `AnvilHammer` can fire from the Forge dialogue action (`DialogueActions.luau:19`).
+8. **Townsfolk barks.** `TownsfolkService.luau` is server-side and has no audio. Barks belong on the client: a proximity check over resident models, `Audio.at("Bark_<role>_<n>", rootPos, 0.5)`. Needs a spawn-tag or attribute with the role (`TownsfolkData.luau:4`).
+
+SoundGroups (recommended, inference; none exist):
+
+| Group | Contents | Starting volume |
+|---|---|---|
+| `Master` | parent of the rest | 1.0 |
+| `Music` | `Theme*`, `BossMusic_*`, `BossDrone` | 0.8 |
+| `Ambience` | beds, wind, water, forge | 0.7 |
+| `Sfx` | combat, spells, impacts | 1.0 |
+| `Dialogue` | `Voice_*`, barks | 1.0 (sidechain: duck Music and Ambience by 4 to 6 dB while a clip plays) |
+| `Ui` | `UiKit` cues | 0.8 |
+
+Upload and register (inference from the existing registry, not from reading the upload script):
+
+1. Convert the mp3 to ogg to match the `.ogg` sources in `assets/OVERWORLD_AUDIO_UPLOADED.json` (e.g. `:20-29`). Normalise first (section 7). `tools/assets/build_audio.py` exists in `tools/assets/`; I did not read it.
+2. Upload through Open Cloud assets/v1 as an Audio asset. The registry's own note says moderation state comes from "Open Cloud assets/v1 readMask=moderationResult" (`OVERWORLD_AUDIO_UPLOADED.json:2`). Wait for `Approved`, then record it.
+3. Add a row per file with the same fields as the sample row: `assetId` as `rbxassetid://...`, `operationId`, `source`, `uploaded`, `moderationState`, `moderationChecked`, `cueKey`, `sha256`, `loop` (true for the 4 loops).
+4. Add the approved IDs to `PresentationAssets.Audio` (`PresentationAssets.luau:145-197`). The comment at `:142` applies: only owned, uploaded IDs go there. Never fake an ID.
+5. Keys I suggest: `BladeClash`, `Deflect`, `HeavyImpactArmour`, `EnemyDefeat`, `PlayerHurt`, `StanceBreak`, `Heartbeat`, `AnvilHammer`, `ForgeInterior`, `MountainWind`, `AridBasinBed`, `Voice_<Npc>_<Node>`, `Bark_<Role>_<n>`.
+6. Roblox voice limit is 32 concurrent (`PresentationAssets.luau:209`). Dialogue should always win a slot. Audio.play evicts the first non-looped voice (`SpatialAudio.luau:50-55`), so speech needs priority or its own pool.
+
+## 7. Loudness targets
+
+All values are my recommendations (inference). Roblox publishes no loudness standard that I found.
+
+| Class | Target (integrated) | Peak | Measured now |
+|---|---|---|---|
+| Dialogue | -20 LUFS | -1.5 dBFS or lower, limiter on | Gao -15.5 to -18.0. Lin -27.1 to -28.2. Hermit -23.4 to -27.4. Barks -16.2 to -23.1. |
+| Combat one-shots | -18 LUFS short term | -3 dBFS | -13.4 to -26.0 |
+| Heartbeat | -24 LUFS | -6 dBFS, no content above about 250 Hz | -16.3, peak -0.4 |
+| Ambience beds | -28 LUFS at gain 1.0, then played at 0.25 to 0.35 like existing loops (`SoundscapeController.luau:138-148`) | -6 dBFS | Winds -39 to -41. Forge -30.8. |
+
+Gains to hit -20 LUFS for dialogue: Lin about +7.5 dB, Hermit greeting +7.4, Hermit others +3.4 to +4, Gao -2 to +4. Applying that to `hermit_greeting` (peak -6.2) would clip, so a limiter is needed. Do this in a script, once, for all files in a voice, so a voice stays consistent.
+
+## 8. Licence notes
+
+- **Generated audio.** The account is on the ElevenLabs Starter tier (`account_get_usage`: tier `starter`, status `active`). Third-party summaries say paid plans, Starter included, carry a commercial licence for audio generated while subscribed, and the free tier does not ([bigvu pricing guide](https://bigvu.tv/blog/elevenlabs-pricing-2026-plan-worth/), [licenseorg](https://www.licenseorg.com/blog/ai-voice-licensing-elevenlabs)). I found no source saying Starter output needs attribution, but the sources are third-party, and the web search did not settle it. Check ElevenLabs' own help-center terms before release.
+- **Voice library voices.** All voices here are shared library voices (category professional). Their individual terms were not read. Re-check each voice's page for commercial and game use.
+- **Music has extra limits** on Starter (no streaming distribution, per the same summaries). I generated no music.
+- **Project rule.** `CLAUDE.md` allows ElevenLabs SFX. Record each use in `assets/CREDITS.md` as "ElevenLabs, generated, Starter plan, Dec 2026", with the voice names above. This follows the existing CC-BY credit habit; ElevenLabs output is not CC-BY.
+- **Roblox policy** on AI-generated voice and audio was not checked. Do that before upload.
+- **Keep paying while shipping.** The licence claim covers audio generated during the subscription. Do not lapse before the second wave is generated.
+- **Privacy.** No personal details were sent in any request.
+
+## 9. Open items for the lead
+
+1. Listen to the 9 auditions and the 4 loops. I could not.
+2. Studio SoundGroup and Sound listing needs a read when Studio is out of Play.
+3. Fix `SpatialAudio` lifetime, pitch and SoundGroup assignment before wiring speech.
+4. Confirm the death-event and health hooks (section 6, items 4 and 5).
+5. Second wave: the story worker's lines. Quest giver voice still unpicked.
+
+## Wave 2: grimdark slice lines and normalisation
+
+Source text: "Slice lines v2", `story-grimdark.md:7-26`, v2 column, used exactly as written. Q7 stays on-screen text. Q15 (Shen) is not voiced. Model `eleven_v4`, plain text, no tags, generations_count 1. Upload nothing: the lead uploads.
+
+### Monk voice (Q5, Q6)
+
+Excluded: Eldrin, Arkadius, Simone, Noah, Potato, Lauren A, Bronwyn, Rick, Schmitz. Three library voices read Q5 ("Leave it hanging. It has cost enough."). I could not listen, so the pick rests on the library descriptions.
+
+| Audition | Voice | Voice ID | Library description (shortened) | Duration |
+|---|---|---|---|---|
+| `auditions/monk_george.mp3` (picked) | George, Seasoned, Calm and Resonant | `oylComjHJMHCmqidJk2u` | mature, deep, resonant, "quietly authoritative", measured pacing, subtle dry humour | 2.72 s |
+| `auditions/monk_ernie.mp3` | Ernie, Mature, Calm, Reassuring, Deep | `ZROBHsqxfaSZO925IyeV` | older man, deep, calm, "friendly" | 2.64 s |
+| `auditions/monk_nathan.mp3` | Nathan, Warm, Deep Sleep Story Narrator | `Jr0eJTLeBJLy415J4T8R` | warm, deep, soothing bedtime narration | 2.80 s |
+
+Pick: George. He is low and mature, and the description reads as plain and unhurried. Ernie is billed as friendly and Nathan as soothing, which is the wrong register for a monk guarding a bell. Caveat: George has a German accent (library label). The Hermit already has a Scottish accent. If the creator wants no accent on the monk, Ernie is the fallback. The Q5 file is a copy of the George audition. Q6 was generated with the same voice.
+
+### Manifest: slice lines
+
+LUFS and peaks are measured (pyloudnorm and the decoded mp3). Durations are the encoded files and include about 0.04 s of mp3 padding. Credits are the tool's reported price per generation. "Before" is the raw ElevenLabs file. All peaks are sample peaks.
+
+| ID | Speaker | Cue key | File (raw in `voice_v2/`, normalised in `normalised/voice_v2/`) | Dur | LUFS before | LUFS after | Peak after (dBFS) | Credits |
+|---|---|---|---|---|---|---|---|---|
+| Q1 | Lin | `Voice_Lin_BellOffer` | `lin_bell_offer.mp3` | 6.53 s | -26.4 | -19.5 | -2.4 | 97 |
+| Q2 | Lin | `Voice_Lin_BellWho` | `lin_bell_who.mp3` | 3.63 s | -27.9 | -21.2 | -2.4 | 42 |
+| Q3 | Lin | `Voice_Lin_BellAccepted` | `lin_bell_accepted.mp3` | 2.77 s | -26.7 | -19.9 | -3.4 | 45 |
+| Q4 | Lin | `Voice_Lin_BellReminder` | `lin_bell_reminder.mp3` | 6.11 s | -26.7 | -19.9 | -2.4 | 93 |
+| Q11 | Lin | `Voice_Lin_BellDone` | `lin_bell_done.mp3` | 5.15 s | -26.3 | -19.6 | -2.4 | 66 |
+| Q14 | Lin | `Voice_Lin_ShenLate` | `lin_shen_late.mp3` | 4.21 s | -27.8 | -21.0 | -2.5 | 51 |
+| Q8 | Gao | `Voice_Gao_BellOre` | `gao_bell_ore.mp3` | 3.00 s | -17.6 | -21.8 | -6.7 | 38 |
+| Q9 | Gao | `Voice_Gao_BellRing` | `gao_bell_ring.mp3` | 5.25 s | -16.6 | -20.9 | -5.6 | 56 |
+| Q10 | Gao | `Voice_Gao_BellForge` | `gao_bell_forge.mp3` | 4.21 s | -15.0 | -19.3 | -5.5 | 57 |
+| Q12 | Hermit | `Voice_Hermit_SevenPoured` | `hermit_seven_poured.mp3` | 3.71 s | -26.9 | -22.2 | -3.6 | 34 |
+| Q13 | Hermit | `Voice_Hermit_SeventhBell` | `hermit_seventh_bell.mp3` | 4.36 s | -27.1 | -22.6 | -4.9 | 58 |
+| Q5 | Monk | `Bark_Monk_Sighted` | `monk_sighted.mp3` | 2.77 s | -29.4 | -20.8 | -2.4 | 37 (audition) |
+| Q6 | Monk | `Bark_Monk_Falls` | `monk_falls.mp3` | 1.41 s | -27.7 | -19.6 | -2.8 | 12 |
+
+Credits: wave 2 listed prices sum to 760 including 74 for the two rejected monk auditions. The account counter rose from 9,665 to 10,801 (1,136). The gap is the same unexplained under-count as wave 1 (inference: the Hermit voice bills higher than its listed price). Now 10,801 of 40,000 used, 73% remain (29,199). No stop condition.
+
+### Manifest: existing 13 canon lines, normalised (same names)
+
+| File | Dur | LUFS before | LUFS after | Peak after |
+|---|---|---|---|---|
+| `voice/gao_greeting.mp3` | 9.33 s | -18.0 | -22.2 | -5.9 |
+| `voice/gao_armor.mp3` | 7.47 s | -16.6 | -20.9 | -6.7 |
+| `voice/gao_forge.mp3` | 8.83 s | -15.6 | -19.8 | -5.1 |
+| `voice/gao_remembrance.mp3` | 10.76 s | -15.5 | -19.8 | -5.4 |
+| `voice/lin_greeting.mp3` | 11.00 s | -27.5 | -20.7 | -2.4 |
+| `voice/lin_ascend.mp3` | 10.53 s | -27.4 | -20.6 | -2.4 |
+| `voice/lin_shen.mp3` | 11.81 s | -27.4 | -20.5 | -2.4 |
+| `voice/lin_release.mp3` | 12.12 s | -27.7 | -20.8 | -2.5 |
+| `voice/lin_summons.mp3` | 9.95 s | -27.1 | -20.2 | -2.4 |
+| `voice/lin_postgame.mp3` | 8.67 s | -28.2 | -21.3 | -2.4 |
+| `voice/hermit_greeting.mp3` | 8.20 s | -27.4 | -22.8 | -2.5 |
+| `voice/hermit_trade.mp3` | 10.19 s | -23.4 | -19.2 | -2.4 |
+| `voice/hermit_weakness.mp3` | 13.48 s | -24.0 | -19.8 | -2.2 |
+
+
+### Manifest: SFX and forge loop
+
+| File | Dur | LUFS before | LUFS after | Target | Peak after |
+|---|---|---|---|---|---|
+| `sfx/blade_clash.mp3` | 1.52 s | -26.0 | -19.1 | -18 | -3.8 |
+| `sfx/deflect.mp3` | 1.23 s | -16.7 | -18.2 | -18 | -5.3 |
+| `sfx/heavy_impact_armour.mp3` | 1.52 s | -13.4 | -18.0 | -18 | -6.1 |
+| `sfx/enemy_defeat.mp3` | 2.51 s | -14.8 | -18.2 | -18 | -5.5 |
+| `sfx/player_hurt.mp3` | 1.04 s | -21.2 | -18.9 | -18 | -3.4 |
+| `sfx/stance_break.mp3` | 2.04 s | -16.1 | -18.2 | -18 | -4.6 |
+| `sfx/heartbeat_low_health_loop.mp3` | 6.03 s | -16.3 | -18.4 | -18 | -3.9 |
+| `sfx/anvil_hammer.mp3` | 2.04 s | -34.5 | -18.2 | -18 | -3.8 |
+| `ambience/forge_interior_loop.mp3` | 20.04 s | -30.8 | -28.5 | -28 | -6.7 |
+
+`blade_clash` (-19.1) and `player_hurt` (-18.9) land 0.9 to 1.1 LU quieter than -18. Their raw peaks are sharp, so the -3 dBFS limiter ceiling stops the gain rising further. Every other file is within 0.5 LU of target. The forge loop is 0.5 LU under -28.
+
+### Clips over 12 s
+
+| File | Dur | Note |
+|---|---|---|
+| `voice/hermit_weakness.mp3` (and normalised copy) | 13.44 s raw, 13.48 s encoded | Cut by `SpatialAudio.luau:72` unless the lifetime is raised or passed in. |
+| `voice/lin_release.mp3` (and normalised copy) | 12.08 s raw, 12.12 s encoded | Same. Over by under 0.2 s. |
+| `ambience/forge_interior_loop.mp3` | 20 s | Looped, so the 12 s lifetime does not apply (`SpatialAudio.luau:70-72` sets the 12 s timer only inside `if not s.Looped`). |
+
+No v2 slice line exceeds 6.6 s.
+
+### Files and re-run
+
+- Normalised output: `audio/normalised/{voice,voice_v2,sfx,ambience}/*.mp3`, same names as the raw files.
+- Script: `audio/normalised/normalise.py` (re-runnable). Needs `soundfile pyloudnorm numpy scipy lameenc`. Run `python -I normalise.py --libs <dir with those packages>`. It writes `manifest.csv` beside it.
+- Format: mp3 at 160 kbps via LAME. I did not produce ogg. The existing registry uses `.ogg` sources (`assets/OVERWORLD_AUDIO_UPLOADED.json:20-29`); Roblox accepts mp3 (per the coordinator), so no conversion is needed.
+- Limits: peaks are sample peaks, not true peaks. Per-voice gain means single files vary by a few LU. I could not listen to the results, so limiter artefacts are unchecked by ear.
+- Barks (`voice/bark_*`) and the two wind beds were not normalised; they were not in the request.

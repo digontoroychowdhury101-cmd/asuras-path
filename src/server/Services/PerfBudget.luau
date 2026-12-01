@@ -1,10 +1,11 @@
 --!strict
 -- ModuleScript: ServerScriptService/AsurasPath/Services/PerfBudget
--- Ticket 18. Server-side sampler: Stats memory by tag, heartbeat rate, physics step p95, instance/part counts
--- under Map_Overworld (total and per region), terrain write progress and entity count. Values are published as
--- attributes on ReplicatedStorage.AsurasPath.Perf; a one-line summary is logged every LOG_EVERY samples and each
--- budget breach warns once per key. Off in live: runs only in Studio or when Perf already carries Enabled=true.
--- Everything external comes through `env` so tools/test_perf_budget.luau drives it with fakes.
+-- Server-side sampler: Stats memory by tag, heartbeat rate, physics step p95, instance/part counts
+-- under Map_Overworld (total and per region), terrain write progress and entity count, and the render load every
+-- client inherits from the map, the Sanctuary and the arena lights (MeshParts, local lights, shadow-casting lights).
+-- Values are published as attributes on ReplicatedStorage.AsurasPath.Perf; a one-line summary is logged every
+-- LOG_EVERY samples and each budget breach warns once per key. Off in live: runs only in Studio or when Perf already
+-- carries Enabled=true. Everything external comes through `env` so tools/test_perf_budget.luau drives it with fakes.
 local PerfBudget = {}
 PerfBudget.__index = PerfBudget
 
@@ -22,6 +23,9 @@ PerfBudget.Budgets = {
 	PartsPerRegion = { Max = 8000 }, -- applies to every Parts_<region> key
 }
 
+export type Tally = { Instances: number, Parts: number, MeshParts: number, Lights: number, ShadowLights: number }
+export type Counts = { Instances: number, Regions: { [string]: number }, Roots: { [string]: Tally }, Ms: number }
+
 local function limitFor(key: string): any?
 	local direct = PerfBudget.Budgets[key]
 	if direct then return direct end
@@ -29,8 +33,63 @@ local function limitFor(key: string): any?
 	return nil
 end
 
+local function newTally(): Tally
+	return { Instances = 0, Parts = 0, MeshParts = 0, Lights = 0, ShadowLights = 0 }
+end
+
+local function tally(into: Tally, items: { Instance })
+	for _, item in items do
+		into.Instances += 1
+		if item:IsA("BasePart") then
+			into.Parts += 1
+			if item:IsA("MeshPart") then into.MeshParts += 1 end
+		elseif item:IsA("Light") then
+			into.Lights += 1
+			if item.Shadows and item.Enabled then into.ShadowLights += 1 end
+		end
+	end
+end
+
+-- Walks the map one region at a time (never the whole map at once), then the Sanctuary and the arena lights, so every
+-- instance is visited once. `yield`, when given, runs after each walk and spreads the scan over frames. Ms is the
+-- time spent walking, without the yields.
+function PerfBudget.count(roots: { [string]: Instance? }, yield: (() -> ())?): Counts
+	local out: Counts = { Instances = 0, Regions = {}, Roots = {}, Ms = 0 }
+	local function walk(into: Tally, root: Instance)
+		local started = os.clock()
+		tally(into, root:GetDescendants())
+		out.Ms += (os.clock() - started) * 1000
+		if yield then yield() end
+	end
+	local map = roots.Map
+	if map then
+		local total = newTally()
+		for _, region in map:GetChildren() do
+			local t = newTally()
+			walk(t, region)
+			out.Regions[region.Name] = t.Parts
+			total.Instances += t.Instances + 1 -- the region itself
+			total.Parts += t.Parts
+			total.MeshParts += t.MeshParts
+			total.Lights += t.Lights
+			total.ShadowLights += t.ShadowLights
+		end
+		out.Instances = total.Instances
+		out.Roots.Map = total
+	end
+	for _, key in { "Sanctuary", "Arena" } do
+		local root = roots[key]
+		if root then
+			local t = newTally()
+			walk(t, root)
+			out.Roots[key] = t
+		end
+	end
+	return out
+end
+
 function PerfBudget.new(env: any): any
-	return setmetatable({ env = env, N = 0, HbN = 0, HbT = 0, Counts = {}, Warned = {}, Links = {}, Alive = false, Last = {} }, PerfBudget)
+	return setmetatable({ env = env, N = 0, HbN = 0, HbT = 0, Skip = 0, Counts = {}, Warned = {}, Links = {}, Alive = false, Last = {} }, PerfBudget)
 end
 
 local function round(v: number): number
@@ -50,9 +109,28 @@ function PerfBudget.Sample(self: any): { [string]: number }
 	m.Entities, m.StepP95Ms = ents.entities, ents.p95StepMs
 	local t = env.terrain()
 	m.TerrainTotal, m.TerrainDone, m.TerrainFailed = t.Total, t.Done, if t.Failed and t.Failed ~= 0 then 1 else 0 -- Failed is the error text (or nil) in the live Overworld.Stats
-	if (self.N - 1) % PerfBudget.COUNT_EVERY == 0 then self.Counts = env.count() end
+	if (self.N - 1) % PerfBudget.COUNT_EVERY == 0 then
+		-- The frames that carry the scan, and the one after it, stay out of HeartbeatHz: the sampler does not time itself.
+		self.Skip = math.huge
+		local ok, counts = pcall(env.count)
+		self.Skip = 1
+		if ok then
+			self.Counts = counts
+		elseif not self.Warned.count then
+			self.Warned.count = true
+			env.warn("[PerfBudget] count failed: " .. tostring(counts))
+		end
+	end
 	m.Instances_Map = self.Counts.Instances
 	for region, parts in self.Counts.Regions or {} do m["Parts_" .. region] = parts end
+	local lights, shadowLights = 0, 0
+	for root, tallied in self.Counts.Roots or {} do
+		if root ~= "Map" then m["Instances_" .. root] = tallied.Instances end
+		m["MeshParts_" .. root], m["Lights_" .. root], m["ShadowLights_" .. root] = tallied.MeshParts, tallied.Lights, tallied.ShadowLights
+		lights += tallied.Lights
+		shadowLights += tallied.ShadowLights
+	end
+	m.CountMs = self.Counts.Ms
 
 	for key, value in m do
 		if value ~= nil then
@@ -65,9 +143,9 @@ function PerfBudget.Sample(self: any): { [string]: number }
 		end
 	end
 	if self.N % PerfBudget.LOG_EVERY == 0 then
-		env.log(string.format("[PerfBudget] hb=%.1fHz step95=%.1fms voxels=%.0fMB phys=%.0fMB inst=%s ents=%d terrain=%d/%d",
+		env.log(string.format("[PerfBudget] hb=%.1fHz step95=%.1fms voxels=%.0fMB phys=%.0fMB inst=%s ents=%d terrain=%d/%d lights=%d shadowLights=%d scan=%.1fms",
 			m.HeartbeatHz or 0, m.StepP95Ms or 0, m.Mem_TerrainVoxels or 0, m.Mem_PhysicsParts or 0,
-			tostring(m.Instances_Map), m.Entities or 0, m.TerrainDone or 0, m.TerrainTotal or 0))
+			tostring(m.Instances_Map), m.Entities or 0, m.TerrainDone or 0, m.TerrainTotal or 0, lights, shadowLights, m.CountMs or 0))
 	end
 	self.Last = m
 	return m
@@ -77,6 +155,10 @@ function PerfBudget.Start(self: any)
 	if self.Alive then return end
 	self.Alive = true
 	table.insert(self.Links, self.env.heartbeat:Connect(function(dt: number)
+		if self.Skip > 0 then
+			self.Skip -= 1
+			return
+		end
 		self.HbN += 1
 		self.HbT += dt
 	end))
@@ -115,19 +197,11 @@ function PerfBudget.Boot(services: any): any?
 		end,
 		entities = function() return services.Characters.GetPerformance() end,
 		terrain = function() return services.Overworld.Stats() end,
-		count = function()
-			local out = { Instances = 0, Regions = {} }
-			local map = g.Workspace:FindFirstChild("Map_Overworld")
-			if not map then return out end
-			out.Instances = #map:GetDescendants()
-			for _, region in map:GetChildren() do
-				local n = 0
-				for _, d in region:GetDescendants() do
-					if d:IsA("BasePart") then n += 1 end
-				end
-				out.Regions[region.Name] = n
-			end
-			return out
+		-- One region or root per frame.
+		count = function(): Counts
+			local workspace = g.Workspace
+			return PerfBudget.count({ Map = workspace:FindFirstChild("Map_Overworld"), Sanctuary = workspace:FindFirstChild("Sanctuary"),
+				Arena = workspace:FindFirstChild("AsuraArenaLighting") }, function() task.wait() end)
 		end,
 	}
 	local perf = PerfBudget.new(env)

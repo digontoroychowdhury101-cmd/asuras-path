@@ -15,7 +15,13 @@ local TOP = 78
 local TRAIL_SPEED = 0.5
 local FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
-export type View = { Root: CanvasGroup, Name: TextLabel, Numbers: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Trailing: number, Shown: boolean, Id: number }
+-- The values last written to the plate. It redraws every frame of a fight inside a CanvasGroup, so a
+-- property is written only when its value moves.
+type Drawn = { Ratio: number?, Trailing: number?, Name: string?, Current: number?, Maximum: number?, Posture: number?, Color: Color3? }
+export type View = {
+	Root: CanvasGroup, Name: TextLabel, Numbers: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Trailing: number, Shown: boolean, Id: number,
+	Drawn: Drawn,
+}
 
 function Target.new(gui: ScreenGui): View
 	local root = HudKit.make("CanvasGroup", gui, {
@@ -51,7 +57,7 @@ function Target.new(gui: ScreenGui): View
 	local posture = HudKit.make("Frame", postureTrack, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
 	}) :: Frame
-	return { Root = root, Name = name, Numbers = numbers, Fill = fill, Trail = trail, Posture = posture, Trailing = 1, Shown = false, Id = 0 }
+	return { Root = root, Name = name, Numbers = numbers, Fill = fill, Trail = trail, Posture = posture, Trailing = 1, Shown = false, Id = 0, Drawn = {} }
 end
 
 local function show(view: View, on: boolean)
@@ -75,14 +81,36 @@ function Target.update(view: View, entity: any?, dt: number, blocked: boolean)
 	local maxHP = math.max(snapshot.MaxHP, 1)
 	local ratio = math.clamp(snapshot.ActiveHP / maxHP, 0, 1)
 	view.Trailing = if view.Trailing > ratio then math.max(ratio, view.Trailing - TRAIL_SPEED * dt) else ratio
-	view.Fill.Size = UDim2.fromScale(ratio, 1)
-	view.Trail.Size = UDim2.fromScale(view.Trailing, 1)
-	view.Name.Text = entity.Name
-	view.Numbers.Text = string.format("%d / %d", math.ceil(snapshot.ActiveHP), math.floor(maxHP + 0.5))
+	local drawn = view.Drawn
+	if drawn.Ratio ~= ratio then
+		view.Fill.Size = UDim2.fromScale(ratio, 1)
+		drawn.Ratio = ratio
+	end
+	if drawn.Trailing ~= view.Trailing then
+		view.Trail.Size = UDim2.fromScale(view.Trailing, 1)
+		drawn.Trailing = view.Trailing
+	end
+	if drawn.Name ~= entity.Name then
+		view.Name.Text = entity.Name
+		drawn.Name = entity.Name
+	end
+	local current, maximum = math.ceil(snapshot.ActiveHP), math.floor(maxHP + 0.5)
+	if drawn.Current ~= current or drawn.Maximum ~= maximum then
+		view.Numbers.Text = string.format("%d / %d", current, maximum)
+		drawn.Current, drawn.Maximum = current, maximum
+	end
 	local p = math.clamp(snapshot.Posture / math.max(snapshot.PostureCapacity, 1), 0, 1)
 	local broken = snapshot.State == "StanceBroken"
-	view.Posture.Size = UDim2.fromScale(if broken then 1 else p, 1)
-	view.Posture.BackgroundColor3 = if broken then C.Ivory elseif p > 0.8 then C.Blood else C.Gold
+	local posture = if broken then 1 else p
+	if drawn.Posture ~= posture then
+		view.Posture.Size = UDim2.fromScale(posture, 1)
+		drawn.Posture = posture
+	end
+	local color = if broken then C.Ivory elseif p > 0.8 then C.Blood else C.Gold
+	if drawn.Color ~= color then
+		view.Posture.BackgroundColor3 = color
+		drawn.Color = color
+	end
 	show(view, true)
 end
 

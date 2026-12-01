@@ -20,7 +20,9 @@ local STOREY = 7 -- studs above/below the player before a doorway shows a climb 
 local WIDTH = 3 -- line thickness, px
 
 export type Route = { Points: { Vector3 }, Names: { string }, Exit: string?, Stain: boolean? }
-export type View = { Segments: { Frame }, Nodes: { TextLabel }, Diameter: number }
+-- Drawn and Marked count the pool slots now showing; the Last* fields are the inputs they were drawn from.
+export type View = { Segments: { Frame }, Nodes: { TextLabel }, Diameter: number, Drawn: number, Marked: number,
+	LastRoute: Route?, LastOrigin: Vector3?, LastLook: Vector3?, LastRight: Vector3?, LastRange: number? }
 
 function Layer.new(disc: Frame, diameter: number): View
 	local segments, nodes = {}, {}
@@ -36,7 +38,18 @@ function Layer.new(disc: Frame, diameter: number): View
 			TextStrokeTransparency = 0.2,
 		})
 	end
-	return { Segments = segments, Nodes = nodes, Diameter = diameter }
+	return { Segments = segments, Nodes = nodes, Diameter = diameter, Drawn = 0, Marked = 0 }
+end
+
+-- Staged routes are rebuilt on each objective refresh and never edited afterwards, so equal
+-- points, exit and stain mean the same drawing.
+local function sameRoute(a: Route?, b: Route?): boolean
+	if a == b then return true end
+	if not a or not b or a.Exit ~= b.Exit or a.Stain ~= b.Stain or #a.Points ~= #b.Points then return false end
+	for index, point in a.Points do
+		if point ~= b.Points[index] then return false end
+	end
+	return true
 end
 
 -- The part of a -> b inside the rim circle (disc units: 1 = RANGE studs), or nil when outside.
@@ -64,7 +77,13 @@ local function glyph(route: Route, index: number, rise: number): (string, Color3
 end
 
 -- Projects the route around `origin` with the camera's flat basis (as SakuraMinimap places dots).
+-- The drawing is redone only when the route, the player's position or the heading changes.
 function Layer.step(view: View, route: Route?, origin: Vector3, look: Vector3, right: Vector3, range: number)
+	if origin == view.LastOrigin and look == view.LastLook and right == view.LastRight and range == view.LastRange
+		and sameRoute(route, view.LastRoute) then
+		return
+	end
+	view.LastRoute, view.LastOrigin, view.LastLook, view.LastRight, view.LastRange = route, origin, look, right, range
 	local drawn, marked = 0, 0
 	if route then
 		local px, py = 0, 0 -- the player sits at the centre
@@ -96,8 +115,10 @@ function Layer.step(view: View, route: Route?, origin: Vector3, look: Vector3, r
 			px, py = x, y
 		end
 	end
-	for i = drawn + 1, #view.Segments do view.Segments[i].Visible = false end
-	for i = marked + 1, #view.Nodes do view.Nodes[i].Visible = false end
+	-- Only slots shown by the previous drawing can still be visible.
+	for i = drawn + 1, view.Drawn do view.Segments[i].Visible = false end
+	for i = marked + 1, view.Marked do view.Nodes[i].Visible = false end
+	view.Drawn, view.Marked = drawn, marked
 end
 
 return table.freeze(Layer)

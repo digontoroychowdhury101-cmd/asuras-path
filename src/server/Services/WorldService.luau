@@ -26,6 +26,7 @@ local Progression = require(Shared.Shared.ProgressionRules)
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
+local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end) -- absent: plays the same, unlogged
 
 type Altar = World.Altar
 type FogGate = World.FogGate
@@ -1005,6 +1006,7 @@ local function endFight(gateId: string, victory: boolean)
 				enqueue(s, "BossDefeat", function(store: any): (boolean, string?)
 					return store:RecordBossDefeat(userId, fight.BossId, boss.Essence)
 				end)
+				if hasTelemetry then Telemetry.bossWon(s.Player, fight.BossId) end
 			end
 		end
 	end
@@ -1128,6 +1130,7 @@ local function updateGates()
 						s.Fight = nil
 						s.Player:SetAttribute("AsuraEncounter", nil)
 						Characters.Cue("BossParticipantLeft", userId, { boss = boss.Id })
+						if hasTelemetry then Telemetry.bossLost(s.Player, boss.Id, if e then "Fell" else "Left") end
 					end
 				else
 					living += 1
@@ -1476,6 +1479,7 @@ function WorldService.Start()
 		for gateId, fight in fights do
 			if fight.Participants[player.UserId] then
 				fight.Participants[player.UserId] = nil
+				if hasTelemetry then Telemetry.bossLost(player, fight.BossId, "Left") end
 				if next(fight.Participants) == nil then
 					endFight(gateId, false)
 				end

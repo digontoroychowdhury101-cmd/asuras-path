@@ -992,6 +992,10 @@ function AIService.SpawnMob(spawnId: string): number?
 	end
 	local agent = newAgent(id, "Mob", mob.Id, mob.AI, entry.Region, mob.Essence, home, patrol)
 	agent.SpawnId = spawnId
+	local spawned = Characters.GetEntity(id)
+	if spawned then
+		spawned.Model:SetAttribute("AsuraSpawn", spawnId) -- lets clients voice one named foe (QuestRules.Guard)
+	end
 	-- Only the old corridor leashes its foes to layout zones (batches 15-21); the overworld spawns have none.
 	if World.Regions.DesecratedMonastery then
 		local zoneId = Zones.Spawns[spawnId]
@@ -1186,7 +1190,10 @@ function AIService.SetBossTargets(bossId: string, participants: { number })
 	for _, id in BossDuo.members(bossId) do
 		local agent = agents[id]
 		if not agent then continue end
-		local allowed: { [number]: boolean } = {}
+		-- Rewritten in place, never replaced: an attack or hazard in flight holds this same table, so a player who
+		-- leaves the fight is out of reach of every hit it has yet to resolve.
+		local allowed: { [number]: boolean } = agent.Allowed or {}
+		table.clear(allowed)
 		for _, participant in participants do allowed[participant] = true end
 		agent.Allowed = allowed
 		if agent.Target ~= 0 and not allowed[agent.Target] then agent.Target = 0 end

@@ -886,6 +886,7 @@ do
 		play = function(key) return voice(key) end,
 		at = function(key, position) return voice(key, position) end,
 		destroy = function() for _, s in sounds do s:Destroy() end end,
+		group = function() end,
 	}
 	local region = "Sanctuary"
 	local position = roblox.Vector3.new(0, 600, 0)

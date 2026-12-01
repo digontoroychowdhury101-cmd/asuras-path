@@ -18,6 +18,10 @@ local TICKS = 24
 export type Card = { Button: TextButton, Name: TextLabel, Timer: TextLabel, Shade: Frame, Segments: { Frame }, Icon: CanvasGroup, Kind: string, Size: number, Key: TextLabel }
 export type View = { Root: Frame, Cards: { Card }, Menu: TextButton, MenuKey: TextLabel }
 
+type CardDisplay = { SlotId: string?, TimerSample: number?, TimerTenth: number?, Lit: number }
+type Display = { Cards: { CardDisplay }, TouchSize: Vector2? }
+local displays: { [View]: Display } = setmetatable({}, { __mode = "k" })
+
 local function badge(holder: Instance, size: number): TextLabel
 	local b = HudKit.make("Frame", holder, {
 		Name = "Key", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, size * 0.36, 0.5, size * 0.36),
@@ -29,9 +33,15 @@ end
 
 local function caption(key: TextLabel, text: string?)
 	local badgeFrame = key.Parent :: Frame
-	badgeFrame.Visible = text ~= nil and text ~= ""
-	key.Text = text or ""
-	badgeFrame.Size = UDim2.fromOffset(math.max(20, #key.Text * 7 + 8), 20)
+	local label = text or ""
+	local visible = label ~= ""
+	if badgeFrame.Visible ~= visible then
+		badgeFrame.Visible = visible
+	end
+	if key.Text ~= label then
+		key.Text = label
+		badgeFrame.Size = UDim2.fromOffset(math.max(20, #label * 7 + 8), 20)
+	end
 end
 
 local function captionLine(root: Frame, x: number, text: string): TextLabel
@@ -82,6 +92,7 @@ function Hud.new(gui: ScreenGui, cast: (number) -> (), menu: () -> ()): View
 	}) :: Frame
 	root.Destroying:Once(HudKit.bindScale(root, Layout.SpellBase))
 	local cards: { Card } = {}
+	local cardDisplays: { CardDisplay } = {}
 	for slot, x in SLOT_X do
 		local button = Sakura.roundButton(root, SLOT_SIZE, UDim2.fromOffset(x, ROW_Y), "")
 		button.Name = "SpellSlot" .. slot
@@ -111,51 +122,91 @@ function Hud.new(gui: ScreenGui, cast: (number) -> (), menu: () -> ()): View
 		end
 		button.Activated:Connect(function() cast(slot) end)
 		table.insert(cards, { Button = button, Name = name, Timer = timer, Shade = shade, Segments = segments, Icon = Icons.draw(holder, "Empty", SLOT_SIZE), Kind = "Empty", Size = SLOT_SIZE, Key = key })
+		cardDisplays[slot] = { Lit = 0 }
 	end
 	local menuButton = arsenalSeal(root)
 	local menuKey = badge(menuButton.Parent :: Frame, MENU_SIZE)
 	captionLine(root, MENU_X, "Arsenal")
 	menuButton.Activated:Connect(menu)
-	return { Root = root, Cards = cards, Menu = menuButton, MenuKey = menuKey }
+	local view: View = { Root = root, Cards = cards, Menu = menuButton, MenuKey = menuKey }
+	displays[view] = { Cards = cardDisplays }
+	return view
 end
 
 -- `keys` = { spell 1, spell 2, Arsenal } captions for the active device.
 function Hud.update(view: View, slots: { string }, cooldowns: { [string]: number }, now: number, qi: number, touch: boolean?, keys: { string }?)
-	-- Touch: the top-right corner above the combat buttons (HudLayout.Touch, batch 25); else bottom-right.
+	local display = displays[view]
 	local screen = view.Root.Parent
-	if touch and screen and screen:IsA("GuiBase2d") then
-		local r = Layout.touch(screen.AbsoluteSize.X, screen.AbsoluteSize.Y).Spells
-		view.Root.AnchorPoint, view.Root.Position = Vector2.zero, UDim2.fromOffset(math.floor(r.X), math.floor(r.Y))
-	else
-		view.Root.AnchorPoint, view.Root.Position = Vector2.new(1, 1), UDim2.new(1, -24, 1, -24)
+	local touchSize = if touch and screen and screen:IsA("GuiBase2d") then screen.AbsoluteSize else nil
+	if touchSize ~= display.TouchSize then
+		display.TouchSize = touchSize
+		if touchSize then
+			local r = Layout.touch(touchSize.X, touchSize.Y).Spells
+			view.Root.AnchorPoint, view.Root.Position = Vector2.zero, UDim2.fromOffset(math.floor(r.X), math.floor(r.Y))
+		else
+			view.Root.AnchorPoint, view.Root.Position = Vector2.new(1, 1), UDim2.new(1, -24, 1, -24)
+		end
 	end
 	local touchLayout = touch == true
-	if view.Root:GetAttribute("TouchLayout") ~= touchLayout then
+	local touchChanged = view.Root:GetAttribute("TouchLayout") ~= touchLayout
+	if touchChanged then
 		view.Root:SetAttribute("TouchLayout", touchLayout)
 		local menuHolder = view.Menu.Parent :: Frame
 		local scale = menuHolder:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", menuHolder)
 		scale.Scale = if touchLayout then 1.4 else 1
 	end
-	local captions = keys or {}
-	caption(view.MenuKey, if touch then nil else captions[3])
+	local captions = if touchLayout then nil else keys
+	caption(view.MenuKey, if captions then captions[3] else nil)
 	for slot, c in view.Cards do
-		caption(c.Key, if touch then nil else captions[slot])
+		local shown = display.Cards[slot]
+		caption(c.Key, if captions then captions[slot] else nil)
 		local id = slots[slot]
 		local s = if id then Spells.get(id) else nil
 		local remaining = if id then math.max(0, (cooldowns[id] or 0) - now) else 0
+		local cooling = remaining > 0
 		local ready = s ~= nil and remaining == 0 and qi >= s.QiCost
 		local kind = if s then s.Discipline else "Empty"
 		if kind ~= c.Kind then
 			c.Icon:Destroy()
 			c.Icon, c.Kind = Icons.draw(c.Button.Parent :: Frame, kind, c.Size), kind
 		end
-		c.Icon.GroupTransparency = if ready then 0 else 0.5
-		c.Shade.BackgroundTransparency = if remaining > 0 then 0.35 else 1
-		c.Name.Text = if s then (if touch then string.format("%d Qi", s.QiCost) else string.format("%s · %d Qi", s.Name, s.QiCost)) else "Empty slot"
-		c.Timer.Text = if remaining > 0 then string.format("%.1f", remaining) else ""
-		local lit = if s and remaining > 0 then math.ceil(remaining / s.Cooldown * TICKS) else 0
-		for n, f in c.Segments do
-			f.Visible = n <= lit
+		local iconTransparency = if ready then 0 else 0.5
+		if c.Icon.GroupTransparency ~= iconTransparency then
+			c.Icon.GroupTransparency = iconTransparency
+		end
+		if (c.Shade.BackgroundTransparency < 1) ~= cooling then
+			c.Shade.BackgroundTransparency = if cooling then 0.35 else 1
+		end
+		if shown.SlotId ~= id or touchChanged then
+			shown.SlotId = id
+			local text = if s then (if touchLayout then string.format("%d Qi", s.QiCost) else string.format("%s · %d Qi", s.Name, s.QiCost)) else "Empty slot"
+			if c.Name.Text ~= text then
+				c.Name.Text = text
+			end
+		end
+		if cooling then
+			local tenth = shown.TimerTenth
+			-- Let the formatter resolve values at rounding boundaries.
+			if remaining ~= shown.TimerSample and (not tenth or math.abs(remaining * 10 - tenth) >= 0.5) then
+				local text = string.format("%.1f", remaining)
+				if c.Timer.Text ~= text then
+					c.Timer.Text = text
+				end
+				local seconds = tonumber(text)
+				shown.TimerTenth = if seconds then math.round(seconds * 10) else nil
+				shown.TimerSample = remaining
+			end
+		elseif shown.TimerSample then
+			c.Timer.Text = ""
+			shown.TimerSample, shown.TimerTenth = nil, nil
+		end
+		local lit = if s and cooling then math.min(TICKS, math.ceil(remaining / s.Cooldown * TICKS)) else 0
+		if lit ~= shown.Lit then
+			local visible = lit > shown.Lit
+			for n = math.min(lit, shown.Lit) + 1, math.max(lit, shown.Lit) do
+				c.Segments[n].Visible = visible
+			end
+			shown.Lit = lit
 		end
 	end
 end

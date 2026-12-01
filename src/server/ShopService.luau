@@ -131,4 +131,5 @@ Shop.InfuseWeapon=Forge.Infuse
 Shop.EquipForged=Forge.Equip
 Shop.Armor=Forge.Armor
 Shop.Trade=Forge.Trade
+Shop.Sell=Forge.Sell
 return Shop

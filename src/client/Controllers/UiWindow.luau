@@ -92,15 +92,19 @@ function Window.new(gui: Instance, name: string, title: string, subtitle: string
 	local body = HudKit.make("Frame", group, {
 		Name = "Body", BackgroundTransparency = 1,
 	}) :: Frame
+	local laidTight: boolean?, laidSubtitle: boolean? = nil, nil
 	local function layout()
 		local size = holder.AbsoluteSize
 		local tight = size.X < (if left then 380 else 520) or size.Y < 430
+		local hasSubtitle = subtitleLabel.Text ~= ""
+		-- Open and close scale the holder every frame; the layout only changes at a breakpoint or with the subtitle.
+		if tight == laidTight and hasSubtitle == laidSubtitle then return end
+		laidTight, laidSubtitle = tight, hasSubtitle
 		local horizontal = if tight then 16 else 26
 		local vertical = if tight then 12 else 21
 		padding.PaddingLeft, padding.PaddingRight = UDim.new(0, horizontal), UDim.new(0, horizontal)
 		padding.PaddingTop, padding.PaddingBottom = UDim.new(0, vertical), UDim.new(0, vertical)
 		local titleHeight = if tight then 40 else 50
-		local hasSubtitle = subtitleLabel.Text ~= ""
 		titleFit.MaxTextSize = if tight then 37 elseif left then 49 else 44
 		titleLabel.Size = UDim2.new(1, -70, 0, titleHeight)
 		subtitleLabel.Position, subtitleLabel.Visible = UDim2.fromOffset(0, titleHeight), hasSubtitle

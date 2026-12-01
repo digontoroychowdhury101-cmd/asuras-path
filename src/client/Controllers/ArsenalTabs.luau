@@ -107,6 +107,8 @@ function Tabs.Forge(send: (any) -> (), inv: any, list: ScrollingFrame, _env: Env
 			local ready = state == "Ready"
 			local detail = { { Text = r.Kind .. " · Remembrance of " .. name, Color = T.Muted, Size = 14 },
 				{ Text = string.format(Catalog.ForgeStates[state], name), Color = if ready then T.Gold else T.Muted, Size = 14 } }
+			local price = Catalog.Prices[boss]
+			if price then table.insert(detail, 2, { Text = price, Color = T.Muted, Size = 14 }) end -- what the soul paid
 			local actions, armed, button = card(list, order, r.Name, detail, if ready then T.Gold else T.Ivory), false, nil :: TextButton?
 			button = action(actions, if ready then "Forge" else state, if ready then "Primary" else "Ghost", 112, ready, function()
 				if armed then send({ action = "Forge", id = id }); return end

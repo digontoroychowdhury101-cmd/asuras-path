@@ -5,24 +5,62 @@
 -- ancestor, or shutdown. A release never destroys from inside a Destroying callback: that used
 -- to re-enter the source part's own destruction and throw locked-Parent errors.
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Assets = require(Shared.Shared.PresentationAssets)
 local Audio = {}
 local LIFETIME = 12
+local CLIP_LOAD_TIMEOUT = 30
+local CLIP_END_MARGIN = 1
 local voices: {Sound} = {}
 local sources: {[Sound]: BasePart} = {} -- positional voice -> the source part it owns
+local timeouts: {[Sound]: thread} = {}
 local released: {[Sound]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local zone = "Open"
 local rng = Random.new()
+local function soundGroup(name: string): SoundGroup
+	local existing = SoundService:FindFirstChild(name)
+	if existing and existing:IsA("SoundGroup") then return existing end
+	local group = Instance.new("SoundGroup")
+	group.Name, group.Volume, group.Parent = name, 1, SoundService
+	return group
+end
+local dialogueGroup = soundGroup("Dialogue")
+local effectsGroup = soundGroup("Effects")
+local musicGroup = soundGroup("Music")
+local ambienceGroup = soundGroup("Ambience")
+-- Music and ambience sit 5 dB lower while any voice line or bark plays (audio.md section 6: duck 4 to 6 dB).
+local DUCK = 10 ^ (-5 / 20)
+local speaking: {[Sound]: boolean} = {}
+local ducked = false
+local function duck()
+	local down = next(speaking) ~= nil
+	if down == ducked then return end
+	ducked = down
+	local fade = TweenInfo.new(if down then 0.25 else 0.8)
+	for _, group in { musicGroup, ambienceGroup } do
+		TweenService:Create(group, fade, { Volume = if down then DUCK else 1 }):Play()
+	end
+end
+
 -- Keep existing combat cues usable while the new owned masters are awaiting upload.
 local FALLBACK: {[string]: string} = {
 	Clash="rbxasset://sounds/unsheath.wav", Flesh="rbxasset://sounds/swordslash.wav",
 	Blunt="rbxasset://sounds/action_jump_land.mp3", Stone="rbxasset://sounds/action_jump_land.mp3",
 }
+local function cancelTimeout(s: Sound)
+	local timeout = timeouts[s]
+	if timeout then
+		timeouts[s] = nil
+		task.cancel(timeout)
+	end
+end
 -- Idempotent. `destroying` = called while `s` or an ancestor is already being destroyed.
 local function release(s: Sound, destroying: boolean?)
 	if released[s] then return end
 	released[s] = true
+	if speaking[s] then speaking[s] = nil; duck() end
+	cancelTimeout(s)
 	local index = table.find(voices, s)
 	if index then table.remove(voices, index) end
 	local source = sources[s]
@@ -34,6 +72,16 @@ local function release(s: Sound, destroying: boolean?)
 		(source or s):Destroy() -- its Destroying callback finds `s` already released
 	end
 end
+local function scheduleRelease(s: Sound, seconds: number)
+	cancelTimeout(s)
+	timeouts[s] = task.delay(seconds, function()
+		timeouts[s] = nil
+		release(s)
+	end)
+end
+function Audio.stop(s: Sound?)
+	if s then release(s) end
+end
 function Audio.zone(value: string) zone = value end
 function Audio.id(key: string): string
 	local folder = SoundService:FindFirstChild("AsuraAudio")
@@ -42,18 +90,27 @@ function Audio.id(key: string): string
 	local owned = (Assets.Audio :: {[string]: string})[key]
 	return if owned and owned ~= "" then owned else FALLBACK[key] or ""
 end
-function Audio.play(key: string, parent: Instance, volume: number?, looped: boolean?, pitch: number?): Sound?
+function Audio.play(key: string, parent: Instance, volume: number?, looped: boolean?, pitch: number?, lifetime: (number | "ClipLength")?): Sound?
 	local id = Audio.id(key)
 	if id == "" then return nil end
 	for i = #voices, 1, -1 do if voices[i].Parent == nil then release(voices[i]) end end
+	local dialogue = key:sub(1, 6) == "Voice_" or key:sub(1, 5) == "Bark_"
 	if #voices >= Assets.Limits.Voices then
-		local victim = nil
-		for _, voice in voices do if not voice.Looped then victim = voice; break end end
+		-- Speech outranks effects. A full pool gives up its oldest effect first; only another line may cut a line,
+		-- so a burst of combat sounds never silences an NPC mid-sentence. Looped beds are never cut.
+		local victim: Sound? = nil
+		for _, voice in voices do
+			if not voice.Looped and voice.SoundGroup ~= dialogueGroup then victim = voice; break end
+		end
+		if not victim and dialogue then
+			for _, voice in voices do if not voice.Looped then victim = voice; break end end
+		end
 		if not victim then return nil end
 		release(victim)
 	end
 	local s = Instance.new("Sound")
 	s.Name, s.SoundId, s.Volume = "Asura_" .. key, id, math.clamp(volume or 0.6, 0, 1.4)
+	s.SoundGroup = if dialogue then dialogueGroup else effectsGroup
 	s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 7, 120
 	s.PlaybackSpeed = pitch or (if looped then 1 else rng:NextNumber(0.95, 1.05))
 	s.Looped = looped == true
@@ -69,10 +126,36 @@ function Audio.play(key: string, parent: Instance, volume: number?, looped: bool
 	s.Destroying:Once(function() release(s, true) end)
 	if not s.Looped then
 		s.Ended:Once(function() release(s) end)
-		task.delay(LIFETIME, release, s)
+		if lifetime == "ClipLength" then
+			local function setClipTimeout()
+				if released[s] then return end
+				local seconds = if s.TimeLength > 0 and s.PlaybackSpeed > 0
+					then s.TimeLength / s.PlaybackSpeed + CLIP_END_MARGIN else CLIP_LOAD_TIMEOUT
+				scheduleRelease(s, seconds)
+			end
+			if not s.IsLoaded then s.Loaded:Once(setClipTimeout) end
+			setClipTimeout()
+		else
+			scheduleRelease(s, lifetime or LIFETIME)
+		end
 	end
 	s:Play()
+	if dialogue then speaking[s] = true; duck() end
 	return s
+end
+-- Soundscape and boss music file their looped beds here so a voice line can duck them.
+function Audio.group(s: Sound?, name: "Music" | "Ambience")
+	if s then s.SoundGroup = if name == "Music" then musicGroup else ambienceGroup end
+end
+function Audio.voiceKey(npc: string, node: string): string
+	return "Voice_" .. npc .. "_" .. node
+end
+function Audio.playDialogue(npc: string, node: string): Sound?
+	return Audio.play(Audio.voiceKey(npc, node), SoundService, nil, false, 1, "ClipLength")
+end
+function Audio.characterDelay(length: number, count: number): number
+	if length <= 0 or count <= 0 then return 0.022 end
+	return math.clamp(length / count, 0.012, 0.06)
 end
 -- World-space cue on its own invisible source part; the part lives exactly as long as the voice.
 function Audio.at(key: string, position: Vector3, volume: number?, looped: boolean?): Sound?
@@ -93,6 +176,6 @@ function Audio.stats(): {Voices: number, Sources: number}
 end
 function Audio.destroy()
 	for i = #voices, 1, -1 do release(voices[i]) end
-	table.clear(voices); zone = "Open"
+	table.clear(voices); table.clear(speaking); duck(); zone = "Open"
 end
 return Audio

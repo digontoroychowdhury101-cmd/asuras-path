@@ -11,6 +11,19 @@ local Layout = require(Shared.Shared.LandmarkLayout) :: any
 local Ash = require(script.Parent.ArenaAsh)
 local Controller = {}
 Controller.__index = Controller
+-- The sun moves in whole steps, never by tween. A ClockTime change re-renders the shadow maps, and the composed clock had
+-- written it on every frame: at the Vesperhold gate render CPU p95 fell from 30.8 ms to 9.7 ms once it stepped
+-- (R&D pass, Dec 2026, outputs/research/asuras-path-development/perf-baseline.md).
+-- A step is 30 game seconds, an eighth of a degree of sun: 19 writes in 12 s at the overworld's clock rate.
+local SUN_STEP = 1 / 120 -- hours
+
+-- The clock value to write now, or nil while the sun is still within half a step of `target`. Shortest way round the dial.
+function Controller.sunStep(target: number, current: number): number?
+	local snapped = (math.floor(target / SUN_STEP + 0.5) * SUN_STEP) % 24
+	local gap = math.abs(snapped - current)
+	gap = math.min(gap, 24 - gap)
+	return if gap >= SUN_STEP * 0.5 then snapped else nil
+end
 
 function Controller.new(state: any, weather: any?): any
 	local self = setmetatable({ State = state, Weather = weather, Key = "", Elapsed = 1, Phase = 1, Boss = "", Tweens = {} }, Controller)
@@ -107,9 +120,11 @@ function Controller.Update(self: any, dt: number)
 		for name, values in composed do
 			local target = if name == "Lighting" then Lighting else Lighting:FindFirstChild(name)
 			if not target then continue end
-			if name == "Lighting" and math.abs(values.ClockTime - Lighting.ClockTime) > 12 then
-				-- The clock wraps at midnight: snap instead of tweening the long way round through the day.
-				Lighting.ClockTime = values.ClockTime
+			if name == "Lighting" and values.ClockTime ~= nil then
+				-- The clock is written in whole sun steps (SUN_STEP above), so the cascades are reused between steps. This also
+				-- covers the midnight wrap, which must never tween the long way round through the day.
+				local clock = Controller.sunStep(values.ClockTime, Lighting.ClockTime)
+				if clock then Lighting.ClockTime = clock end
 				values = table.clone(values); values.ClockTime = nil
 			end
 			local tween = TweenService:Create(target, TweenInfo.new(if entering then 2.4 else 0.4, Enum.EasingStyle.Sine), values)

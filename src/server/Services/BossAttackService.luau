@@ -9,13 +9,23 @@ local Hazards = require(script.Parent.BossHazards)
 local Handoff = require(script.Parent.EncounterHandoff)
 local Service = {}
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
-	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number }
+	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number? }
 local active: { [number]: Active } = {}
+-- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead.
+local function queuesWaves(a: Types.Attack): boolean
+	return (a.Repeats or 1) > 1 and a.Kind ~= "Breath" and a.Kind ~= "Gravity" and a.Kind ~= "Ritual"
+		and not (a.Kind == "Leap" and a.Element == "Frost")
+end
 function Service.cancel(id: number)
+	local current = active[id]
 	active[id] = nil
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if e then e.Model:SetAttribute("AsuraBossAttack", nil) end
+	-- Rings still queued on clients for a hazard that stopped early are retracted once; a hazard that ran its course has none.
+	if current and current.LastWave and Characters.Now() < current.LastWave then
+		Characters.Cue("BossHazardCancel", id, { move = current.Attack.Id, boss = if e then e.Model:GetAttribute("AsuraEncounter") else nil })
+	end
 end
 function Service.start(id: number, attack: Types.Attack, target: number, allowed: { [number]: boolean }?, now: number)
 	Service.cancel(id)
@@ -36,8 +46,9 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	Characters.SetGuard(id, false)
 	if attack.Kind ~= "Tail" then Characters.Face(id, aim) end
 	e.Model:SetAttribute("AsuraBossAttack", attack.Kind)
-	e.Model:SetAttribute("AsuraTelegraph", string.format("Perilous|%s|%.3f", attack.Id, impact))
-	Characters.Cue("Telegraph", id, { class = "Perilous", move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
+	local warning = Rules.warning(attack.Kind)
+	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, impact))
+	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element })
 	if attack.Motion then Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim), now, impact) end
 end
@@ -99,7 +110,7 @@ function Service.step(id: number, now: number): boolean
 			strike(id, current)
 			current.Pulse += 1
 			if current.Pulse < Rules.pulseCount(a) then
-				Characters.Cue("Telegraph", id, { class = "Perilous", kind = kind, counter = select(2, Rules.classify(kind)),
+				Characters.Cue("Telegraph", id, { class = Rules.warning(kind), kind = kind, counter = select(2, Rules.classify(kind)),
 					move = a.Id, impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
 			else Service.cancel(id); return true end
 		end
@@ -121,6 +132,8 @@ function Service.step(id: number, now: number): boolean
 			Characters.Cue("BossHazard", id, { move = a.Id, start = current.Impact, kind = kind, radius = a.Radius, speed = a.Speed or 36, duration = a.Duration,
 				repeats = a.Repeats or 1, interval = a.Interval or 1, element = a.Element, x = origin.X, y = origin.Y - 3 + 0.3, z = origin.Z,
 				ax = current.Aim.X, az = current.Aim.Z })
+			-- Timed from this cue, not the impact: each client counts its intervals from receiving it.
+			if queuesWaves(a) then current.LastWave = now + ((a.Repeats or 1) - 1) * (a.Interval or 1) end
 		end
 		if not Hazards.step(id, current.Hazard :: Hazards.Hazard, now) then Service.cancel(id) end
 	end

@@ -127,8 +127,9 @@ local function jsonBound(value: any): number
 end
 Store.JsonByteUpperBound = jsonBound
 
+local OVER_BUDGET = "Profile byte budget exceeded; archival required"
 local function bounded(record: any): any
-	assert(jsonBound(record) <= MAX_RECORD_BYTES, "Profile byte budget exceeded; archival required")
+	assert(jsonBound(record) <= MAX_RECORD_BYTES, OVER_BUDGET)
 	return record
 end
 
@@ -666,14 +667,25 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 			end
 			Bridge.reconcile(candidate, baseline)
 			candidate.lastSaveTime = self.options.now()
-			assert(self.schema.Validate(candidate))
-			return bounded({
+			-- An invalid or oversized record fails the same way on every attempt, so it is refused at once rather
+			-- than retried with backoff while the profile stays locked.
+			local valid, invalid = self.schema.Validate(candidate)
+			if not valid then
+				refused = invalid or "Profile failed validation"
+				return nil
+			end
+			local record = {
 				storageVersion = 2,
 				revision = old.revision + 1,
 				profile = candidate,
 				lastOperation = operationId,
 				session = if release then nil else { id = self.options.owner, expires = self.options.now() + self.options.leaseSeconds },
-			})
+			}
+			if jsonBound(record) > MAX_RECORD_BYTES then
+				refused = OVER_BUDGET
+				return nil
+			end
+			return record
 		end)
 	end, function()
 		return refused ~= nil or unchanged

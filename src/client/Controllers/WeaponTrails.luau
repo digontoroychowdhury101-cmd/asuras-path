@@ -24,13 +24,22 @@ local FADE = 0.15 -- shorter than any recovery, so a fading arc never reads as t
 local RANGE = 80
 local STALE = 0.5 -- records older than this (late replication, streaming in) are not drawn
 local LIVE = 0.15 -- a record this long past its active frames belongs to an earlier swing, even of the same move
+-- A move's own trace: one colour, unlit, fading from Near to Far along each segment. Every other move keeps the
+-- weapon's lit trail.
+type Style = { Color: Color3, Width: number, Near: number, Far: number }
+local STYLES: { [string]: Style } = { Jian_Heavy = { Color = Color3.fromRGB(156, 130, 93), Width = 0.12, Near = 0.56, Far = 0.85 } }
 
-local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number)
+local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?)
 	local item = Instance.new("Beam")
 	item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1
-	item.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
-	item.Transparency = NumberSequence.new(0.1, 0.35)
-	item.LightEmission, item.Width0, item.Width1 = 0.6, width, width
+	if style then
+		item.Color, item.Transparency, item.LightEmission = ColorSequence.new(style.Color), NumberSequence.new(style.Near, style.Far), 0
+	else
+		item.Color = ColorSequence.new(Color3.new(1, 1, 1), color)
+		item.Transparency = NumberSequence.new(0.1, 0.35)
+		item.LightEmission = 0.6
+	end
+	item.Width0, item.Width1 = width, width
 	item.Parent = carrier
 	TweenService:Create(item, TweenInfo.new(FADE), { Width0 = 0, Width1 = 0 }):Play()
 end
@@ -61,7 +70,8 @@ local function strikeFrame(root: CFrame, yaw: number?): CFrame
 end
 
 -- One growing trail. `tipAt(index)` gives a world-space tip and hilt for each sample passed since the last call.
-type Ribbon = { Key: string, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean? }
+type Ribbon = { Key: string, Model: Model, Carrier: BasePart, Last: Attachment?, Drawn: number, Color: Color3, Width: number, Debug: boolean?, Style: Style? }
+type GenericTrail = { Strike: Strike.Strike, Ribbon: Ribbon }
 
 local function grow(ribbon: Ribbon, upTo: number, tipAt: (number) -> (Vector3, Vector3))
 	local carrier = ribbon.Carrier
@@ -69,7 +79,7 @@ local function grow(ribbon: Ribbon, upTo: number, tipAt: (number) -> (Vector3, V
 		local tip, hilt = tipAt(index)
 		local current = point(carrier, carrier.CFrame:PointToObjectSpace(tip))
 		if ribbon.Last then
-			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width)
+			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style)
 		end
 		if ribbon.Debug then
 			beam(carrier, point(carrier, carrier.CFrame:PointToObjectSpace(hilt)), current, ribbon.Color, 0.06) -- the swept segment itself
@@ -80,6 +90,14 @@ end
 
 local function finish(ribbon: Ribbon)
 	Debris:AddItem(ribbon.Carrier, FADE + 0.05)
+end
+
+local function finishGeneric(trails: { [number]: GenericTrail }, id: number)
+	local entry = trails[id]
+	if entry then
+		finish(entry.Ribbon)
+		trails[id] = nil
+	end
 end
 
 -- Debug outline: the trajectory the server selected for this strike, whole, in its frame as the record is seen. A root
@@ -126,13 +144,13 @@ end
 function Controller.new(state: any): any
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "AsuraStrikeArcs", Workspace
-	return setmetatable({ State = state, Folder = folder, Seen = {} :: { [number]: string }, Ribbons = {} :: { [number]: Ribbon }, Generic = {} :: { [number]: any }, Strikes = {} :: { [number]: Strike.Strike }, Tick = 0, Animations = nil :: any }, Controller)
+	return setmetatable({ State = state, Folder = folder, Seen = {} :: { [number]: string }, Ribbons = {} :: { [number]: Ribbon }, Generic = {} :: { [number]: GenericTrail }, Strikes = {} :: { [number]: Strike.Strike }, Tick = 0, Animations = nil :: any }, Controller)
 end
 
 -- The trail of a baked swing, on its clip's clock. `strike` is the server's record of this swing, if it has arrived.
-local function bakedTrail(self: any, id: number, root: BasePart, model: Model, data: any, clip: number, key: string, strike: Strike.Strike?, debug: boolean)
+local function bakedTrail(self: any, id: number, root: BasePart, model: Model, data: any, clip: number, key: string, strike: Strike.Strike?, debug: boolean, move: string?)
 	local ribbon = self.Ribbons[id]
-	if ribbon and ribbon.Key ~= key then
+	if ribbon and (ribbon.Model ~= model or ribbon.Key ~= key) then
 		finish(ribbon)
 		ribbon = nil
 		self.Ribbons[id] = nil
@@ -143,8 +161,9 @@ local function bakedTrail(self: any, id: number, root: BasePart, model: Model, d
 	local samples = data.Samples
 	if not ribbon then
 		local weapon = string.split(key, "_")[1]
-		ribbon = { Key = key, Carrier = carrierAt(self.Folder, root.CFrame), Last = nil, Drawn = 0,
-			Color = (COLORS :: any)[weapon] or DEFAULT_COLOR, Width = 0.3, Debug = debug }
+		local style = if move then STYLES[move] else nil
+		ribbon = { Key = key, Model = model, Carrier = carrierAt(self.Folder, root.CFrame), Last = nil, Drawn = 0,
+			Color = (COLORS :: any)[weapon] or DEFAULT_COLOR, Width = if style then style.Width else 0.3, Debug = debug, Style = style }
 		self.Ribbons[id] = ribbon
 	end
 	if ribbon.Drawn >= #samples then
@@ -185,38 +204,24 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 			return frame:PointToWorldSpace(Vector3.new(tx, ty, tz)), frame:PointToWorldSpace(Vector3.new(hx, hy, hz))
 		end)
 		if reached > steps then
-			finish(ribbon)
-			self.Generic[id] = nil
+			finishGeneric(self.Generic, id)
 		end
 	elseif not ribbon.Last then
 		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
 		local carrier = ribbon.Carrier
 		ribbon.Last = point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(ax, ay, az))))
-		beam(carrier, ribbon.Last, point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(bx, by, bz)))), ribbon.Color, ribbon.Width)
-		finish(ribbon)
-		self.Generic[id] = nil
+		beam(carrier, ribbon.Last, point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(bx, by, bz)))), ribbon.Color, ribbon.Width, ribbon.Style)
+		finishGeneric(self.Generic, id)
 	end
 end
 
-function Controller.Update(self: any, dt: number)
-	self.Tick += dt
-	if self.Tick < 1 / 30 then
-		return
-	end
-	self.Tick = 0
+local function updateTrails(self: any, now: number)
 	local own = self.State:Own()
 	if not own or not own.Root then
 		return
 	end
-	local now, admitted = Workspace:GetServerTimeNow(), 0
+	local admitted = 0
 	local debug = Workspace:GetAttribute("AsuraDebugReach") == true
-	for id in self.Seen do
-		if not self.State:Get(id) then
-			self.Seen[id] = nil
-			self.Generic[id] = nil
-			self.Strikes[id] = nil
-		end
-	end
 	for id, e in self.State.Entities do
 		local root = e.Root
 		if not root or (own.Root.Position - root.Position).Magnitude > RANGE then
@@ -244,11 +249,8 @@ function Controller.Update(self: any, dt: number)
 			data = nil
 		end
 		if data then
-			bakedTrail(self, id, root, e.Model, data, clip, key, strike, debug)
-			if self.Generic[id] then
-				finish(self.Generic[id].Ribbon)
-				self.Generic[id] = nil
-			end
+			bakedTrail(self, id, root, e.Model, data, clip, key, strike, debug, move)
+			finishGeneric(self.Generic, id)
 		elseif self.Ribbons[id] then
 			finish(self.Ribbons[id])
 			self.Ribbons[id] = nil
@@ -258,11 +260,53 @@ function Controller.Update(self: any, dt: number)
 				draw(self.Folder, root, fresh)
 			end
 			if not data then
-				self.Generic[id] = { Strike = fresh, Ribbon = { Key = record, Carrier = carrierAt(self.Folder, CFrame.new(root.Position)),
-					Last = nil, Drawn = 0, Color = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, Width = 0.32, Debug = debug } :: Ribbon }
+				finishGeneric(self.Generic, id)
+				local style = if fresh.Move then STYLES[fresh.Move] else nil
+				self.Generic[id] = { Strike = fresh, Ribbon = { Key = record, Model = e.Model, Carrier = carrierAt(self.Folder, CFrame.new(root.Position)),
+					Last = nil, Drawn = 0, Color = (COLORS :: any)[fresh.Weapon] or DEFAULT_COLOR, Width = if style then style.Width else 0.32,
+					Debug = debug, Style = style } :: Ribbon }
 			end
 		end
-		strikeTrail(self, id, root, now)
+		local entry: GenericTrail? = self.Generic[id]
+		if entry and entry.Ribbon.Model ~= e.Model then
+			finishGeneric(self.Generic, id)
+		else
+			strikeTrail(self, id, root, now)
+		end
+	end
+end
+
+function Controller.Update(self: any, dt: number)
+	self.Tick += dt
+	if self.Tick < 1 / 30 then
+		return
+	end
+	self.Tick = 0
+	for id in self.Seen do
+		if not self.State:Get(id) then
+			self.Seen[id] = nil
+			self.Strikes[id] = nil
+		end
+	end
+	local now = Workspace:GetServerTimeNow()
+	updateTrails(self, now)
+	-- Cleanup also runs for actors skipped by the draw limit or range check.
+	for id, entry: GenericTrail in self.Generic do
+		local actor = self.State:Get(id)
+		if not actor or actor.Model ~= entry.Ribbon.Model or now - entry.Strike.Start >= math.max(entry.Strike.Active, 1e-3) then
+			finishGeneric(self.Generic, id)
+		end
+	end
+	for id, ribbon: Ribbon in self.Ribbons do
+		local actor = self.State:Get(id)
+		local data, _, key
+		if actor and actor.Model == ribbon.Model and self.Animations then
+			data, _, key = self.Animations:Swing(actor.Model)
+		end
+		if not data or key ~= ribbon.Key then
+			finish(ribbon)
+			self.Ribbons[id] = nil
+		end
 	end
 end
 

@@ -1,7 +1,7 @@
 --!strict
 -- Higher-order effects shared by the showcase sorceries: ground sigils, energy beams, crackling
--- lightning, glowing ground fissures, anime light rays, flash spheres, converging motes and one-shot
--- spark bursts. Built from SkillKit parts/emitters; everything lives in the caller's trove.
+-- lightning, glowing ground fissures, anime light rays, dark release pressure waves, converging motes
+-- and one-shot spark bursts. Built from SkillKit parts/emitters; everything lives in the caller's trove.
 local RunService = game:GetService("RunService")
 local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets)
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
@@ -59,16 +59,15 @@ function Fx.beam(trove: Kit.Trove, a0: Attachment, a1: Attachment, color: Color3
 	return beam
 end
 
--- Crackling bolt from `from` to `to`: jagged neon segments re-cut 20 times a second for `seconds`.
+local RECUT = 0.5 -- seconds between new bolt shapes: a shape change twice a second never strobes
+
+-- Crackling bolt from `from` to `to` for `seconds`: jagged neon segments at one steady brightness,
+-- drawn in place at once and re-cut every RECUT seconds, then hidden.
 function Fx.lightning(trove: Kit.Trove, parent: Instance, from: () -> Vector3, to: () -> Vector3, color: Color3, seconds: number)
 	local count = 9
 	local parts: { BasePart } = {}
 	for n = 1, count do parts[n] = Kit.part(parent, "Bolt", color, Vector3.new(0.18, 0.18, 1), CFrame.identity) end
-	local stop, clock = os.clock() + seconds, 0
-	Kit.add(trove, RunService.Heartbeat:Connect(function(dt: number)
-		clock += dt
-		if clock < 0.05 and os.clock() < stop then return end
-		clock = 0
+	local function cut()
 		local a, b = from(), to()
 		local last = a
 		for n, p in parts do
@@ -78,9 +77,23 @@ function Fx.lightning(trove: Kit.Trove, parent: Instance, from: () -> Vector3, t
 			local len = (point - last).Magnitude
 			p.Size = Vector3.new(0.16, 0.16, len)
 			p.CFrame = CFrame.lookAt((last + point) / 2, point)
-			p.Transparency = if os.clock() > stop then 1 else math.random() * 0.3
+			p.Transparency = 0.15
 			last = point
 		end
+	end
+	cut()
+	local stop, clock = os.clock() + seconds, 0
+	local link: RBXScriptConnection? = nil
+	link = Kit.add(trove, RunService.Heartbeat:Connect(function(dt: number)
+		if os.clock() > stop then
+			for _, p in parts do p.Transparency = 1 end
+			if link then link:Disconnect() end
+			return
+		end
+		clock += dt
+		if clock < RECUT then return end
+		clock = 0
+		cut()
 	end))
 end
 
@@ -112,13 +125,21 @@ function Fx.rays(trove: Kit.Trove, parent: Instance, at: CFrame, color: Color3, 
 	end
 end
 
--- A flash sphere that blooms to `size` and fades out.
+-- The release cue: a soft dark pressure wave that swells to `size` studs and fades in and out on one
+-- slow envelope. It never glows and casts no light. A dark shell at opacity `a` changes the luminance
+-- of what it covers by at most `a`, so it peaks at the shared luminance cap (a share of it with
+-- reduced flashes).
 function Fx.flash(trove: Kit.Trove, parent: Instance, at: Vector3, color: Color3, size: number, seconds: number)
-	local ball = Kit.part(parent, "FlashSphere", color, Vector3.one, CFrame.new(at), Enum.PartType.Ball)
-	-- F09: reduced flashes keep a share of the sphere and its light (it ignored the setting).
-	ball.Transparency = 1 - Comfort.flash(0.95)
-	Kit.light(ball, color, math.min(60, size * 2), Comfort.flash(8))
-	Kit.tween(trove, ball, seconds, { Size = Vector3.one * size, Transparency = 1 }, Enum.EasingStyle.Quart)
+	local rise = math.max(Comfort.MinRamp, seconds * 0.3)
+	local fall = math.max(Comfort.MinRamp, seconds * 0.7)
+	local shell = Kit.part(parent, "PressureWave", color:Lerp(Color3.new(0, 0, 0), 0.8), Vector3.one, CFrame.new(at), Enum.PartType.Ball)
+	shell.Material, shell.Transparency = Enum.Material.SmoothPlastic, 1
+	Kit.tween(trove, shell, rise + fall, { Size = Vector3.one * size }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	Kit.tween(trove, shell, rise, { Transparency = 1 - Comfort.flash(Comfort.LuminanceCap) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	Kit.after(trove, rise, function()
+		Kit.tween(trove, shell, fall, { Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	end)
+	Kit.after(trove, rise + fall, function() shell:Destroy() end)
 end
 
 -- Motes drawn inward to `holder` from a sphere of `radius` (the gathering of power).

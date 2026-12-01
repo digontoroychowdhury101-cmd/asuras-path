@@ -18,12 +18,16 @@ local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Per
 export type Plate = {
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
+	Adornee: BasePart?, Mode: string, Lift: number,
+	FillRatio: number, TrailRatio: number, PostureRatio: number, PostureColor: Color3, NameColor: Color3,
+	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
 
 function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	local billboard = HudKit.make("BillboardGui", gui, {
 		Name = "EnemyPlate", Size = UDim2.fromOffset(WIDTH + 30, 78), StudsOffsetWorldSpace = Vector3.new(0, HEIGHT, 0),
 		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = range * 1.5, ResetOnSpawn = false, Adornee = entity.Root,
+		Enabled = false, SizeOffset = Vector2.zero,
 	}) :: BillboardGui
 	local warn = HudKit.make("Frame", billboard, {
 		Name = "Warn", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 17), Size = UDim2.fromOffset(28, 28),
@@ -40,11 +44,11 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.2, Visible = false,
 	})
 	local name = HudKit.label(billboard, entity.Name, 14, Enum.Font.Garamond, C.Ivory, {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.fromOffset(WIDTH, 15), TextStrokeTransparency = 0.25,
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 34), Size = UDim2.fromOffset(WIDTH, 15), TextStrokeTransparency = 0.25, Visible = false,
 	})
 	local track = HudKit.make("Frame", billboard, {
 		Name = "Health", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 51), Size = UDim2.fromOffset(WIDTH, 9),
-		BackgroundColor3 = C.Track, BorderSizePixel = 0,
+		BackgroundColor3 = C.Track, BorderSizePixel = 0, Visible = false,
 	}) :: Frame
 	HudKit.make("UIStroke", track, { Color = C.Ink, Thickness = 1.5 })
 	local trail = HudKit.make("Frame", track, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Blossom, BorderSizePixel = 0 }) :: Frame
@@ -53,7 +57,7 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	for _, x in { 0, 1 } do Sakura.diamond(track, 10, UDim2.fromScale(x, 0.5), C.Gold, C.Ink) end
 	local postureTrack = HudKit.make("Frame", billboard, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 65), Size = UDim2.fromOffset(WIDTH * 0.75, 4),
-		BackgroundColor3 = C.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0,
+		BackgroundColor3 = C.Ink, BackgroundTransparency = 0.3, BorderSizePixel = 0, Visible = false,
 	}) :: Frame
 	local posture = HudKit.make("Frame", postureTrack, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
@@ -61,17 +65,10 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	return {
 		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack, Warn = warn, Ring = ring, RingStroke = ringStroke,
 		Cue = cue, Icon = nil, IconKind = "", Trailing = 1, Raw = "", Class = "", Start = 0, Impact = 0, Counter = nil,
+		Adornee = entity.Root, Mode = "Hidden", Lift = 0,
+		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
+		DeferredTelegraphTime = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory,
 	}
-end
-
--- Applies a PlateLayout placement. Focus keeps only the warning (the TargetPlate shows the rest);
--- Compact drops the name; `lift` (screen pixels) raises the plate clear of a neighbour.
-function Plate.mode(plate: Plate, mode: string, lift: number)
-	plate.Gui.Enabled = mode ~= "Hidden"
-	plate.Name.Visible = mode == "Full"
-	plate.Track.Visible = mode == "Full" or mode == "Compact"
-	plate.PostureTrack.Visible = plate.Track.Visible
-	plate.Gui.SizeOffset = Vector2.new(0, lift / plate.Gui.Size.Y.Offset) -- +Y raises the plate
 end
 
 -- True while an attack warning is (or is about to be) on screen.
@@ -80,19 +77,13 @@ function Plate.warning(plate: Plate, now: number): boolean
 	return remaining > -0.12 and remaining < 3
 end
 
--- Reads the NPC's published attack ("class|move|impactTime") and animates the warning ring.
-function Plate.telegraph(plate: Plate, model: Model, now: number)
-	local raw = model:GetAttribute("AsuraTelegraph")
-	if type(raw) == "string" and raw ~= plate.Raw then
-		plate.Raw = raw
-		local class, _, impact = string.match(raw, "^(%a+)|([^|]*)|([%d%.]+)$")
-		if class and tonumber(impact) then
-			plate.Class, plate.Start, plate.Impact, plate.Counter = class, now, tonumber(impact) :: number, nil
-		end
-	end
+local function drawTelegraph(plate: Plate, now: number)
 	local remaining = plate.Impact - now
 	local shown = Plate.warning(plate, now)
-	plate.Warn.Visible, plate.Cue.Visible = shown, shown
+	if shown ~= plate.WarningShown then
+		plate.WarningShown = shown
+		plate.Warn.Visible, plate.Cue.Visible = shown, shown
+	end
 	if not shown then return end
 	local perilous = plate.Class == "Perilous"
 	local kind = if perilous then "Perilous" elseif plate.Class == "Heavy" then "Heavy" else "Light"
@@ -110,16 +101,72 @@ function Plate.telegraph(plate: Plate, model: Model, now: number)
 	end
 	local lead = math.max(plate.Impact - plate.Start, 0.05)
 	local closing = math.clamp(remaining / lead, 0, 1)
-	plate.Ring.Size = UDim2.fromScale(1 + closing * 1.6, 1 + closing * 1.6)
+	local ringScale = 1 + closing * 1.6
+	if ringScale ~= plate.RingScale then
+		plate.RingScale = ringScale
+		plate.Ring.Size = UDim2.fromScale(ringScale, ringScale)
+	end
 	local window = remaining <= PARRY_WINDOW
-	plate.RingStroke.Color = if window then C.Gold elseif perilous then C.Crimson else C.Ivory
-	plate.RingStroke.Thickness = if window then 3 else 2
-	if perilous then
-		plate.Cue.Text = string.upper(plate.Counter or "Dodge") .. "!"
-		plate.Cue.TextColor3 = C.Crimson
-	else
-		plate.Cue.Text = if window then "PARRY!" else CLASS_TEXT[plate.Class] or "ATTACK"
-		plate.Cue.TextColor3 = if window then C.Gold else C.Ivory
+	local ringColor = if window then C.Gold elseif perilous then C.Crimson else C.Ivory
+	if ringColor ~= plate.RingColor then
+		plate.RingColor = ringColor
+		plate.RingStroke.Color = ringColor
+	end
+	local thickness = if window then 3 else 2
+	if thickness ~= plate.RingThickness then
+		plate.RingThickness = thickness
+		plate.RingStroke.Thickness = thickness
+	end
+	local cueText = if perilous then string.upper(plate.Counter or "Dodge") .. "!" elseif window then "PARRY!" else CLASS_TEXT[plate.Class] or "ATTACK"
+	if cueText ~= plate.CueText then
+		plate.CueText = cueText
+		plate.Cue.Text = cueText
+	end
+	local cueColor = if perilous then C.Crimson elseif window then C.Gold else C.Ivory
+	if cueColor ~= plate.CueColor then
+		plate.CueColor = cueColor
+		plate.Cue.TextColor3 = cueColor
+	end
+end
+
+-- Reads the NPC's published attack ("class|move|impactTime") and animates the warning ring.
+function Plate.telegraph(plate: Plate, model: Model, now: number)
+	local raw = model:GetAttribute("AsuraTelegraph")
+	if type(raw) == "string" and raw ~= plate.Raw then
+		plate.Raw = raw
+		local class, _, impact = string.match(raw, "^(%a+)|([^|]*)|([%d%.]+)$")
+		if class and tonumber(impact) then
+			plate.Class, plate.Start, plate.Impact, plate.Counter = class, now, tonumber(impact) :: number, nil
+		end
+	end
+	if plate.DeferredTelegraphTime == nil then drawTelegraph(plate, now) end
+end
+
+-- Focus keeps only the warning, and Compact hides the name.
+function Plate.mode(plate: Plate, mode: string, lift: number)
+	local enabled = mode ~= "Hidden"
+	local now = plate.DeferredTelegraphTime
+	plate.DeferredTelegraphTime = nil
+	if enabled and now then drawTelegraph(plate, now) end
+	if lift ~= plate.Lift then
+		plate.Lift = lift
+		plate.Gui.SizeOffset = Vector2.new(0, lift / plate.Gui.Size.Y.Offset) -- +Y raises the plate
+	end
+	local previous = plate.Mode
+	if mode ~= previous then
+		local name = mode == "Full"
+		if name ~= (previous == "Full") then
+			plate.Name.Visible = name
+		end
+		local bars = name or mode == "Compact"
+		if bars ~= (previous == "Full" or previous == "Compact") then
+			plate.Track.Visible, plate.PostureTrack.Visible = bars, bars
+		end
+		-- Update the plate before enabling it so it shows the current warning immediately.
+		if enabled ~= (previous ~= "Hidden") then
+			plate.Gui.Enabled = enabled
+		end
+		plate.Mode = mode
 	end
 end
 

@@ -43,15 +43,16 @@ local function round(f: GuiObject)
 end
 
 -- Hollow circle with a stroke `ratio` of its on-screen width; returns the stroke to animate.
-local function circle(gui: BillboardGui, color: Color3, scale: number, ratio: number, transparency: number, trove: Kit.Trove): UIStroke
+local function circle(gui: BillboardGui, color: Color3, scale: number, ratio: number, transparency: number, trove: Kit.Trove, connections: { RBXScriptConnection }?): UIStroke
 	local f = frame(gui, color, UDim2.fromScale(scale, scale))
 	f.BackgroundTransparency = 1
 	round(f)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color, stroke.Transparency, stroke.Parent = color, transparency, f
-	Kit.add(trove, RunService.Heartbeat:Connect(function()
+	local connection = Kit.add(trove, RunService.Heartbeat:Connect(function()
 		stroke.Thickness = math.max(1, gui.AbsoluteSize.X * scale * ratio)
 	end))
+	if connections then table.insert(connections, connection) end
 	return stroke
 end
 
@@ -62,11 +63,19 @@ Bb.seq, Bb.frame, Bb.round, Bb.circle = seq, frame, round, circle -- for the oth
 function Bb.ring(trove: Kit.Trove, adornee: Instance, glow: Color3, from: number, to: number, grow: number, hold: number, fade: number, weight: number?): BillboardGui
 	local gui = Bb.board(trove, adornee, from)
 	local w = weight or 1
-	local strokes = { circle(gui, glow, 0.92, 0.07 * w, 0.75, trove), circle(gui, glow, 0.92, 0.035 * w, 0.35, trove), circle(gui, WHITE, 0.92, 0.012 * w + 0.02 * (w - 1), 0, trove) } -- heavy rings are mostly white
+	local connections: { RBXScriptConnection } = {}
+	local strokes = {
+		circle(gui, glow, 0.92, 0.07 * w, 0.75, trove, connections),
+		circle(gui, glow, 0.92, 0.035 * w, 0.35, trove, connections),
+		circle(gui, WHITE, 0.92, 0.012 * w + 0.02 * (w - 1), 0, trove, connections), -- heavy rings are mostly white
+	}
 	Kit.tween(trove, gui, grow, { Size = UDim2.fromScale(to, to) }, Enum.EasingStyle.Quart)
 	Kit.after(trove, grow + hold, function()
 		for _, s in strokes do Kit.tween(trove, s, fade, { Transparency = 1 }) end
-		Kit.tween(trove, gui, fade, { Size = UDim2.fromScale(to * 1.08, to * 1.08) })
+		local fadeTween = Kit.tween(trove, gui, fade, { Size = UDim2.fromScale(to * 1.08, to * 1.08) })
+		Kit.add(trove, fadeTween.Completed:Once(function()
+			for _, connection in connections do connection:Disconnect() end
+		end))
 	end)
 	return gui
 end

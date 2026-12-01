@@ -7,7 +7,7 @@ local Rules=require(Shared.Shared.DialogueRules)
 local Budget=require(Shared.Shared.IntentProtocol)
 local Definitions=require(Shared.Shared.WorldDefinitions)
 local Ending=require(Shared.Shared.EndingRules)
-local Characters=require(script.Parent.CharacterService)
+local Quest=require(Shared.Shared.QuestRules)
 local AI=require(script.Parent.AIService)
 local World=require(script.Parent.WorldService)
 local Actions=require(script.Parent.DialogueActions)
@@ -21,12 +21,8 @@ local links: {RBXScriptConnection}={}
 local root: Folder?=nil
 local serial=0
 local PRESENT=24 -- studs: an NPC this close to the summoning altar answers in person
-local PURCHASES={Upgrade=true,Infuse=true,Equip=true,Level=true,Trade=true,Armor=true}
-local function nearby(player: Player,point: Vector3): boolean
- local e=Characters.GetActor(player.UserId)
- return e~=nil and not e.Duel and (e.Fighter.State=="Idle" or e.Fighter.State=="RestingAtShrine")
-  and not World.IsInBossFight(player.UserId) and not AI.IsHunting(player.UserId) and (e.Root.Position-point).Magnitude<=18
-end
+local PURCHASES={Upgrade=true,Infuse=true,Equip=true,Level=true,Trade=true,Sell=true,Armor=true}
+local nearby=Actions.near
 local function valid(player: Player,s: any): boolean
  return sessions[player.UserId]==s and os.clock()<s.Expires and nearby(player,s.Point)
 end
@@ -53,6 +49,7 @@ function Service.Open(player: Player,npc: string,altarId: string?)
  local node=n.Start
  local view=Actions.view(player.UserId)
  if npc=="Lin" and view then node=Ending.linNode(Ending.stage(view.bosses,view.story),projection) end
+ if view then node=Actions.opening(npc,view,altarId~=nil) or node end -- Lady Lin's errand and the smith's part in it
  local s={NPC=npc,Node=node,Panel=nil,Point=point,Expires=os.clock()+120,Revision=0,Projection=projection,Altar=altarId,Subject=subject}
  sessions[player.UserId]=s;send(player,s)
 end
@@ -99,8 +96,17 @@ local function handle(player: Player,p: any)
    remote:FireClient(player,{action="Close",reason=choice.Action})
    remote:FireClient(player,{action="Ending",choice=choice.Action,first=first==true});return
   end
-  s.Node=choice.Next;s.Panel=choice.Action
+  local quest=(Quest.Actions :: any)[choice.Action or ""]
+  if quest then -- the errand's step is recorded before the next line is spoken (QuestRules)
+   busy[id]=true;local success,ok,why=pcall(Actions.step,player,s.NPC,quest,function() return valid(player,s) end);busy[id]=nil
+   if not success then warn("[DialogueService] errand step failed: "..tostring(ok));why="Something went wrong. Speak to them again." end
+   if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end
+   if not valid(player,s) then return end -- the step stands; a panel closed while it was saved is never reopened
+  end
+  s.Node=choice.Next;s.Panel=if quest then nil else choice.Action
   if s.NPC=="Lin" and s.Node=="Greeting" then local v=Actions.view(id);if v then s.Node=Ending.linNode(Ending.stage(v.bosses,v.story),s.Projection) end end
+  if s.NPC=="Hermit" and s.Node=="Greeting" then local v=Actions.view(id);if v then s.Node=Quest.hermitNode(v.story) end end -- Return keeps the bell choice
+  if s.NPC=="Lin" and s.Node=="Shen" then local v=Actions.view(id);if v then s.Node=Quest.shenNode(v.inventory.LoreEntries) end end -- reveal stage 5 (Q14)
   if s.Panel=="Arsenal" then
    sessions[id]=nil;remote:FireClient(player,{action="Close"});Actions.panel(player,s.Panel);return
   end
@@ -116,9 +122,14 @@ local function handle(player: Player,p: any)
  local message=if success and ok then (err or "The path remembers.") else string.gsub(tostring(if success then err else ok),"^.-:%d+: ","")
  if valid(player,s) then send(player,s,message) else s.Owed=message end
 end
+local function bell(player: Player) -- the tongueless bell's prompt (QuestRules): Actions.lift answers, or nothing out of reach
+ local id=player.UserId;if busy[id] then return end
+ busy[id]=true;local done,reply=pcall(Actions.lift,player);busy[id]=nil
+ if done and reply then remote:FireClient(player,reply) end
+end
 function Service.Start()
  assert(not root,"DialogueService already started")
- local folder,connections=Build.build(function(p: Player,id: string) Service.Open(p,id) end,lore);root=folder;links=connections;
+ local folder,connections=Build.build(function(p: Player,id: string) Service.Open(p,id) end,lore,bell);root=folder;links=connections;
  table.insert(links,remote.OnServerEvent:Connect(handle))
  local elapsed=0
  table.insert(links,Run.Heartbeat:Connect(function(dt: number)

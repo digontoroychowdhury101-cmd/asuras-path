@@ -3,12 +3,23 @@ local Shared=game:GetService("ReplicatedStorage").AsurasPath
 local Progress=require(Shared.Shared.ProgressionRules)
 local Catalog=require(Shared.Shared.NarrativeCatalog)
 local Ending=require(Shared.Shared.EndingRules)
+local Quest=require(Shared.Shared.QuestRules)
 local Persistence=require(script.Parent.PersistenceService) :: any
 local Characters=require(script.Parent.CharacterService)
+local AI=require(script.Parent.AIService)
 local World=require(script.Parent.WorldService)
 local Shop=require(script.Parent.ShopService)
 local Loot=require(script.Parent.LootService)
 local Actions={}
+-- Who may act at a point: an idle or resting Emissary, outside duels and boss fights, hunted by no foe, within reach.
+function Actions.near(player: Player,point: Vector3,reach: number?): boolean
+ local e=Characters.GetActor(player.UserId)
+ return e~=nil and not e.Duel and (e.Fighter.State=="Idle" or e.Fighter.State=="RestingAtShrine")
+  and not World.IsInBossFight(player.UserId) and not AI.IsHunting(player.UserId) and (e.Root.Position-point).Magnitude<=(reach or 18)
+end
+local function reason(success: boolean,ok: any,err: any): string -- a refusal without the script prefix an assert adds
+ return (string.gsub(tostring(if success then err else ok),"^.-:%d+: ",""))
+end
 function Actions.view(id: number): any
  local p=Persistence.Get(id);if not p then return nil end
  local rested=0;for _,boss in Catalog.Sovereigns do if p.defeatedBosses[boss] then rested+=1 end end
@@ -25,6 +36,7 @@ function Actions.run(player: Player,s: any,packet: any,valid: ()->boolean): (boo
  elseif packet.action=="Armor" and s.Panel=="Armor" then
   return Shop.Armor(player.UserId,packet.verb,packet.id,packet.tier)
  elseif packet.action=="Trade" and s.Panel=="Trade" then return Shop.Trade(player.UserId,packet.id)
+ elseif packet.action=="Sell" and s.Panel=="Trade" then return Shop.Sell(player.UserId,packet.id,packet.count)
  elseif packet.action=="Level" and s.Panel=="Level" then
   assert(table.find(Progress.Attributes,packet.id),"Unknown attribute")
   if s.NPC~="Lin" then return false,"Seek Lady Lin" end
@@ -59,6 +71,43 @@ function Actions.decide(player: Player,s: any,choice: string,valid: ()->boolean)
  end)
  if not ok then return false,err end
  return true,first
+end
+-- Lady Lin's errand (QuestRules): every step is a set-only story flag, written in one transaction with any pay,
+-- so a repeated packet, a death or a rejoin never pays twice. Only "lift" pays: 205 Essence and one Spirit Iron Ore.
+function Actions.quest(player: Player,step: string,valid: ()->boolean): (boolean,string?)
+ World.Flush(player.UserId,3)
+ if not valid() then return false,"Too far away" end
+ if not Persistence.Get(player.UserId) then return false,"Profile session unavailable" end
+ return Persistence.Transaction(player.UserId,function(p: any)
+  assert(valid(),"Too far away")
+  local done,why=Quest.apply(step,p);assert(done,why)
+ end)
+end
+-- Where the errand's NPCs open: Lady Lin leads with it in person while the six still bind the Emissary. Summoned from an
+-- altar menu she keeps to the ascension, so a player who never took the errand is not held up on the way to level.
+function Actions.opening(npc: string,view: any,summoned: boolean): string?
+ if npc=="Gao" then return Quest.gaoNode(view.story) end
+ if npc=="Hermit" then return Quest.hermitNode(view.story) end
+ if npc=="Lin" and not summoned and Ending.stage(view.bosses,view.story)=="Bound" then return Quest.linNode(view.story) end
+ return nil
+end
+-- A dialogue choice that is an errand step (QuestRules.Actions), recorded before the next line is spoken and only by the
+-- NPC whose step it is. Returns whether it was recorded and, when refused, why.
+function Actions.step(player: Player,npc: string,quest: any,valid: ()->boolean): (boolean,string?)
+ if quest.Npc~=npc then return false,nil end
+ local success,ok,err=pcall(Actions.quest,player,quest.Step,valid)
+ if not (success and ok) then return false,reason(success,ok,err) end
+ Actions.refresh(player.UserId);return true,nil
+end
+-- The tongueless bell on the Bell Terrace road: the iron is lifted only at the bell with no foe hunting the Emissary, so
+-- the monk who keeps it falls first. Returns the answer for the client, or nil out of reach.
+function Actions.lift(player: Player): {[string]: any}?
+ if AI.IsHunting(player.UserId) then return {action="Refused",message="You cannot reach the bell while foes hunt you"} end
+ local function near(): boolean return Actions.near(player,Quest.Bell,Quest.Reach) end
+ if not near() then return nil end
+ local success,ok,err=pcall(Actions.quest,player,"lift",near)
+ if not (success and ok) then return {action="Refused",message=reason(success,ok,err)} end
+ Actions.refresh(player.UserId);return {action="Result",title=Quest.LiftTitle,message=Quest.LiftText}
 end
 function Actions.panel(player: Player,action: string)
  if action=="Arsenal" then Loot.Sync(player,true) end

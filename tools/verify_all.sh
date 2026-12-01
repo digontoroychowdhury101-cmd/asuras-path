@@ -39,6 +39,7 @@ echo "[3/14] Testing Asura Stage 3..."
 
 echo "[4/14] Testing Weapons & Spells Contracts and Omnidirectional Combat..."
 "$LUAU" tools/test_weapons_and_spells.luau
+"$LUAU" tools/test_perilous_guard.luau # perilous strikes never read as Blocked under a held or tap-spammed guard
 python3 tools/lune_compat.py tools/test_omni_combat.luau
 
 echo "[5/14] Testing Weapons & Spells Server Runtime..."
@@ -47,6 +48,7 @@ python3 tools/test_weapons_and_spells_runtime.py
 echo "[6/14] Testing Profile Integrity & Migrations..."
 "$LUAU" tools/test_profile_integrity.luau
 "$LUAU" tools/test_persistence_migration.luau
+"$LUAU" tools/test_transaction_semantics.luau # a lost reply debits once; refusals, the busy lock and the byte budget
 
 echo "[7/14] Testing Movement Controller & Kinetics..."
 python3 tools/test_movement.py
@@ -81,6 +83,7 @@ python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader 
 python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import, so --all skips it
 python3 tools/lune_compat.py tools/test_bellwood_fit.luau # colossal temple world fit, same reason
 python3 tools/lune_compat.py tools/test_shen_lake.luau # Shen's lake trial (win-106), same reason
+python3 tools/lune_compat.py tools/test_economy_slice.luau # first-hour economy: forge costs and the monk plus quest purse, same reason
 
 echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_backend.luau

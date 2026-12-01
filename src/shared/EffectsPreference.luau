@@ -18,6 +18,13 @@ Effects.CombatContrast = 0.45
 Effects.TextScales = table.freeze({ 1, 1.15, 1.3 })
 Effects.FlashFloor = 0.35 -- reduced flashes keep this share of a bloom's strength (still visible)
 Effects.MotionFloor = 0.25 -- reduced motion keeps this share of shake / kick (impacts still felt)
+-- Nothing may flash or strobe. Screen-wide effects (skill grades, impact frames, flash cues) share
+-- one budget: together they may move a pixel's relative luminance by at most LuminanceCap (a WCAG
+-- flash starts at 0.1), and no change of theirs is quicker than MinRamp seconds, which keeps every
+-- pattern of changes under three a second.
+Effects.LuminanceCap = 0.05
+Effects.MinRamp = 0.35
+Effects.Steepest = 2.4 / 1.055 -- steepest rise of relative luminance per unit of display value (sRGB at white)
 Effects.Default = table.freeze({ ReducedEffects = false, ReducedMotion = false, ReducedFlashes = false, TextScale = 1 })
 
 local prefs: Prefs = table.clone(Effects.Default) :: Prefs
@@ -103,6 +110,16 @@ end
 -- Screen bloom / flash strength after the comfort setting.
 function Effects.flash(strength: number): number
 	return if prefs.ReducedFlashes then strength * Effects.FlashFloor else strength
+end
+
+-- Most a colour grade (ColorCorrectionEffect channels) can move any pixel's relative luminance.
+-- Brightness and tint shift display values directly, contrast at most half as far (it pivots on
+-- mid-grey), and saturation moves luminance at most 0.7 per unit (saturated greens).
+function Effects.gradeAmplitude(grade: { [string]: any }): number
+	local tint = grade.TintColor
+	local darkening = if tint then 0.2126 * math.abs(1 - tint.R) + 0.7152 * math.abs(1 - tint.G) + 0.0722 * math.abs(1 - tint.B) else 0
+	local shift = math.abs(grade.Brightness or 0) + math.abs(grade.Contrast or 0) / 2 + darkening
+	return Effects.Steepest * shift + 0.7 * math.abs(grade.Saturation or 0)
 end
 
 -- Camera shake / kick magnitude after the comfort setting.

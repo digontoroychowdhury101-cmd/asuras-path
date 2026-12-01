@@ -21,6 +21,7 @@ local TAB_TEXT: { [string]: string } = { Weapons = "Weapons", Armor = "Armour", 
 export type View = {
 	Root: Frame, List: ScrollingFrame, Send: (any) -> (), Inventory: any, Label: (string) -> string,
 	Window: UiWindow.Window, Tab: string, Tabs: { [string]: TextButton }, Hint: TextLabel, Equipment: any, Content: Frame,
+	Laid: { Narrow: boolean?, Hint: boolean?, Route: Frame? },
 }
 
 local function hint(tab: string, label: (string) -> string): string
@@ -74,6 +75,10 @@ local function layout(view: View)
 	local narrow = body.AbsoluteSize.X < 510
 	local hasHint = view.Hint.Text ~= ""
 	local route = body:FindFirstChild("MenuRoute") :: Frame?
+	-- The window's scale tweens resize the body every frame; the layout depends only on these three.
+	local laid = view.Laid
+	if laid.Narrow == narrow and laid.Hint == hasHint and laid.Route == route then return end
+	laid.Narrow, laid.Hint, laid.Route = narrow, hasHint, route
 	local reserve = if route then 47 else 0
 	if hasHint and (narrow or not route) then reserve += 40 end
 	view.Content.Size = UDim2.new(1, 0, 1, -51 - reserve)
@@ -109,7 +114,7 @@ function Panel.new(gui: ScreenGui, send: (any) -> (), label: ((string) -> string
 	equipment.Root.Size, equipment.Root.Visible = UDim2.fromScale(1, 1), false
 	local keys = label or function(command: string): string return InputMap.label(command, "Keyboard") end
 	view = { Root = window.Root, List = list, Send = send, Inventory = nil, Label = keys, Window = window,
-		Tab = "Weapons", Tabs = {}, Hint = footer, Equipment = equipment, Content = content }
+		Tab = "Weapons", Tabs = {}, Hint = footer, Equipment = equipment, Content = content, Laid = {} }
 	for order, name in TABS do
 		local tab = Equipment.choice(tabs, TAB_TEXT[name], function() view.Tab = name; render(view) end)
 		tab.LayoutOrder, tab.Size = order, UDim2.new(0.25, -5, 1, 0)

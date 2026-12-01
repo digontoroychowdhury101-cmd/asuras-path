@@ -33,8 +33,9 @@ local T = UiKit.Theme
 -- Customization ------------------------------------------------------------------------------
 local WINDOW_SIZE = Vector2.new(1040, 660)
 local RES = WorldMap.Resolution
-local BUDGET_CLOSED, BUDGET_OPEN = 0.003, 0.009 -- seconds of raster work per frame (closed / open)
-local GRID, GRID_BATCH = 96, 450 -- fallback grid edge and Frames built per frame
+local RASTER_BUDGET = 0.009 -- seconds per frame, spent only while the map is open: the first open charts in about 1.4 s
+local STRIPE_ROWS = 8
+local GRID, GRID_BATCH = 96, 450
 local OPEN_ZOOM = 2.2
 local WHEEL_STEP, BUTTON_STEP = 1.25, 1.6
 local LAYOUT = WorldMap.Layout -- control rects and the marker's safe inset come from the same constants (WorldMap.insetFor)
@@ -50,11 +51,11 @@ end
 
 type Label = { Gui: TextLabel, Min: number }
 export type WorldMapView = typeof(setmetatable({} :: {
-	Input: any, Ui: any, State: any, Window: UiWindow.Window, Pane: Frame, Canvas: Frame, Image: ImageLabel, Editable: any?, Buf: buffer,
-	Row: number, Done: boolean, Grid: { Frame }?, GridNext: number, Status: TextLabel, Hint: TextLabel, LevelLabel: TextLabel,
+	Input: any, Ui: any, State: any, Window: UiWindow.Window, Pane: Frame, Canvas: Frame, Image: ImageLabel, Editable: EditableImage?, Buf: buffer?, Stripe: buffer?,
+	Row: number, Progress: number, RoutesPainted: boolean, Done: boolean, GridNext: number, Status: TextLabel, Hint: TextLabel, LevelLabel: TextLabel,
 	View: WorldMap.View, Dynamic: { Instance }, Labels: { Label }, Arrow: TextLabel, Pin: Frame, Waypoint: { X: number, Z: number }?,
 	Drag: { Input: InputObject, Start: Vector2, Last: Vector2, Moved: number }?, Level: string, Probe: number, Dirty: boolean,
-	Lobby: boolean, Bin: { any }, Zoomed: TextButton, PauseGrace: boolean, Legend: Frame, Last: { X: number, Z: number }?,
+	Lobby: boolean, Bin: { any }, OpenInput: { RBXScriptConnection }, Zoomed: TextButton, PauseGrace: boolean, Legend: Frame, Last: Vector3?,
 }, Controller))
 
 -- Pointer in GUI space (AsuraHUD ignores the inset, so mouse location already matches; touch needs it added).
@@ -91,6 +92,25 @@ local function swatch(parent: Instance, color: Color3, shape: string, order: num
 	return f
 end
 
+local function layoutCanvas(self: WorldMapView)
+	local left, top, edge = WorldMap.layout(self.View)
+	local position, size = UDim2.fromOffset(left, top), UDim2.fromOffset(edge, edge)
+	if self.Canvas.Position ~= position then self.Canvas.Position = position end
+	if self.Canvas.Size ~= size then self.Canvas.Size = size end
+end
+
+local function zoomAt(self: WorldMapView, factor: number, x: number, y: number)
+	local view = self.View
+	local previous = view.Zoom
+	WorldMap.zoomAbout(view, factor, x, y)
+	layoutCanvas(self)
+	if view.Zoom ~= previous then
+		for _, label in self.Labels do
+			label.Gui.Visible = view.Zoom >= label.Min
+		end
+	end
+end
+
 function Controller.new(input: any, ui: any, state: any): WorldMapView
 	local window = UiWindow.new(ui.Gui, "WorldMap", "World Map", "", WINDOW_SIZE, function() end)
 	local pane = HudKit.make("Frame", window.Body, {
@@ -99,18 +119,12 @@ function Controller.new(input: any, ui: any, state: any): WorldMapView
 	HudKit.make("UIStroke", pane, { Color = T.Edge, Thickness = 1, Transparency = 0.2 })
 	local canvas = HudKit.make("Frame", pane, { Name = "Canvas", BackgroundTransparency = 1, Size = UDim2.fromOffset(100, 100) }) :: Frame
 	local image = HudKit.make("ImageLabel", canvas, { Name = "Raster", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 1 }) :: ImageLabel
-	local editable: any = nil
-	pcall(function() -- EditableImage needs the experience setting; without it the grid below is used
-		local e = (AssetService :: any):CreateEditableImage({ Size = Vector2.new(RES, RES) })
-		image.ImageContent = (Content :: any).fromObject(e)
-		editable = e
-	end)
 
 	local self = setmetatable({
-		Input = input, Ui = ui, State = state, Window = window, Pane = pane, Canvas = canvas, Image = image, Editable = editable,
-		Buf = buffer.create(RES * RES * 4), Row = 0, Done = false, Grid = nil, GridNext = 0,
+		Input = input, Ui = ui, State = state, Window = window, Pane = pane, Canvas = canvas, Image = image,
+		Row = 0, Progress = -1, RoutesPainted = false, Done = false, GridNext = 0,
 		View = { W = 800, H = 500, Zoom = OPEN_ZOOM, U = 0.5, V = 0.5, Inset = WorldMap.insetFor(800, 500) }, Dynamic = {}, Labels = {}, Waypoint = nil, Drag = nil,
-		Level = "Surface", Probe = 0, Dirty = true, Lobby = true, Bin = {}, PauseGrace = false,
+		Level = "Surface", Probe = 0, Dirty = true, Lobby = true, Bin = {}, OpenInput = {}, PauseGrace = false,
 	} :: any, Controller) :: any
 	window.Close.Activated:Connect(function() self:Close() end)
 
@@ -144,7 +158,7 @@ function Controller.new(input: any, ui: any, state: any): WorldMapView
 	end
 	local function zoom(factor: number)
 		local v = self.View
-		WorldMap.zoomAbout(v, factor, v.W / 2, v.H / 2)
+		zoomAt(self, factor, v.W / 2, v.H / 2)
 	end
 	self.Zoomed = tool("+", 1, function() zoom(BUTTON_STEP) end)
 	tool("−", 2, function() zoom(1 / BUTTON_STEP) end)
@@ -178,33 +192,12 @@ function Controller.new(input: any, ui: any, state: any): WorldMapView
 
 	-- Drag pans; a press that barely moves is a click (waypoint). Wheel zooms about the pointer.
 	pane.InputBegan:Connect(function(event: InputObject)
-		if self.Drag == nil and (event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch) then
+		if UiWindow.isOpen(self.Window) and self.Drag == nil
+			and (event.UserInputType == Enum.UserInputType.MouseButton1 or event.UserInputType == Enum.UserInputType.Touch) then
 			local at = cursor(event)
 			self.Drag = { Input = event, Start = at, Last = at, Moved = 0 }
 		end
 	end)
-	table.insert(self.Bin, UserInputService.InputChanged:Connect(function(event: InputObject)
-		local drag = self.Drag
-		if drag and (event.UserInputType == Enum.UserInputType.MouseMovement or event == drag.Input) then
-			local at = cursor(event)
-			WorldMap.pan(self.View, at.X - drag.Last.X, at.Y - drag.Last.Y)
-			drag.Moved = math.max(drag.Moved, (at - drag.Start).Magnitude)
-			drag.Last = at
-		elseif event.UserInputType == Enum.UserInputType.MouseWheel and UiWindow.isOpen(self.Window) then
-			local at = UserInputService:GetMouseLocation() - pane.AbsolutePosition
-			if at.X >= 0 and at.Y >= 0 and at.X <= pane.AbsoluteSize.X and at.Y <= pane.AbsoluteSize.Y then
-				WorldMap.zoomAbout(self.View, if event.Position.Z > 0 then WHEEL_STEP else 1 / WHEEL_STEP, at.X, at.Y)
-			end
-		end
-	end))
-	table.insert(self.Bin, UserInputService.InputEnded:Connect(function(event: InputObject)
-		local drag = self.Drag
-		if drag and (event == drag.Input or (event.UserInputType == Enum.UserInputType.MouseButton1 and drag.Input.UserInputType == Enum.UserInputType.MouseButton1)) then
-			self.Drag = nil
-			if drag.Moved < CLICK_SLOP then self:Click(drag.Start - pane.AbsolutePosition) end
-		end
-	end))
-
 	table.insert(self.Bin, UserInputService.InputBegan:Connect(function(event: InputObject, processed: boolean)
 		if event.KeyCode == Enum.KeyCode.Escape then
 			self:Close() -- the engine menu opens as well; Escape never reaches the Respite window
@@ -226,23 +219,19 @@ end
 function Controller.Fit(self: WorldMapView)
 	local size = self.Pane.AbsoluteSize
 	local v = self.View
-	local resized = size.X > 1 and size.Y > 1 and (v.W ~= size.X or v.H ~= size.Y)
-	if resized then
-		v.W, v.H = size.X, size.Y
-	end
+	if size.X <= 1 or size.Y <= 1 or (v.W == size.X and v.H == size.Y) then return end
+	v.W, v.H = size.X, size.Y
 	v.Inset = WorldMap.insetFor(v.W, v.H) -- the real Tools/Legend rects at this size, never a fixed strip
 	WorldMap.clampView(v)
 	-- A new size moves the controls and the safe area: pull the arrow out from under them (a manual pan never resizes).
 	local last = self.Last
-	if resized and last and not WorldMap.markerInside(v, last.X, last.Z, 0) then
+	if last and not WorldMap.markerInside(v, last.X, last.Z, 0) then
 		WorldMap.follow(v, last.X, last.Z, 0)
 	end
-	local left, top, edge = WorldMap.layout(v)
-	self.Canvas.Position, self.Canvas.Size = UDim2.fromOffset(left, top), UDim2.fromOffset(edge, edge)
-	for _, label in self.Labels do
-		label.Gui.Visible = v.Zoom >= label.Min
-	end
-	self.Legend.Visible = v.H >= LAYOUT.LegendMinHeight
+	layoutCanvas(self)
+	-- Fit runs on every frame of the window's open and close tweens; the legend flips only at its height threshold.
+	local legend = v.H >= LAYOUT.LegendMinHeight
+	if self.Legend.Visible ~= legend then self.Legend.Visible = legend end
 end
 
 function Controller.Centre(self: WorldMapView)
@@ -250,11 +239,13 @@ function Controller.Centre(self: WorldMapView)
 	local root = own and own.Root
 	local v = self.View
 	if root then
-		WorldMap.centreOn(v, root.Position.X, root.Position.Z)
-		self.Last = { X = root.Position.X, Z = root.Position.Z }
+		local position = root.Position
+		WorldMap.centreOn(v, position.X, position.Z)
+		self.Last = position
 	else
 		WorldMap.clampView(v)
 	end
+	layoutCanvas(self)
 end
 
 -- Rebuilds the markers that depend on discoveries and level.
@@ -277,7 +268,7 @@ function Controller.Refresh(self: WorldMapView)
 		table.insert(self.Dynamic, mark)
 		local text = HudKit.label(self.Canvas, name, 12, HudKit.BodyFont, C.Ivory, {
 			Name = "Name_" .. name, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(u, 0, v, size * 0.5 + 2), Size = UDim2.fromOffset(160, 14),
-			ZIndex = layer, TextStrokeTransparency = 0.15, Visible = false,
+			ZIndex = layer, TextStrokeTransparency = 0.15, Visible = self.View.Zoom >= minZoom,
 		})
 		table.insert(self.Dynamic, text)
 		table.insert(self.Labels, { Gui = text, Min = minZoom })
@@ -299,52 +290,94 @@ end
 
 -- Raster ---------------------------------------------------------------------------------------
 
-local function flush(self: WorldMapView, from: number, to: number)
-	if not self.Editable or to <= from then return end
-	local count = to - from
-	local part = buffer.create(count * RES * 4)
-	buffer.copy(part, 0, self.Buf, from * RES * 4, count * RES * 4)
-	local ok = pcall(function() self.Editable:WritePixelsBuffer(Vector2.new(0, from), Vector2.new(RES, count), part) end)
-	if not ok then -- the image stopped answering: finish through the grid instead
-		self.Editable = nil
+local function writeRaster(self: WorldMapView, editable: EditableImage, from: number, count: number, pixels: buffer): boolean
+	local ok = pcall(editable.WritePixelsBuffer, editable, Vector2.new(0, from), Vector2.new(RES, count), pixels)
+	if not ok then
 		self.Image.Visible = false
+		self.Editable, self.Stripe = nil, nil
+		editable:Destroy()
 	end
+	return ok
 end
 
-local function stepRaster(self: WorldMapView, budget: number)
-	if not self.Done and self.Row < RES then
-		local started, first = os.clock(), self.Row
-		while self.Row < RES and os.clock() - started < budget do
-			WorldMap.paintRow(self.Buf, RES, self.Row)
-			self.Row += 1
+local function stepRaster(self: WorldMapView)
+	local buf = self.Buf
+	if not buf then
+		self.Buf = buffer.create(RES * RES * 4)
+		local ok = pcall(function()
+			local editable = AssetService:CreateEditableImage({ Size = Vector2.new(RES, RES) })
+			self.Editable = editable
+			if editable then self.Image.ImageContent = Content.fromObject(editable) end
+		end)
+		local editable = self.Editable
+		if editable then
+			if ok then
+				self.Stripe = buffer.create(STRIPE_ROWS * RES * 4)
+			else
+				self.Editable = nil
+				editable:Destroy()
+			end
 		end
-		if self.Row >= RES then
-			WorldMap.paintRoutes(self.Buf, RES)
-			first = 0 -- roads and rivers touch rows painted earlier
-		end
-		flush(self, first, self.Row)
-		self.Status.Text = if self.Row >= RES then "" else string.format("Charting the land… %d%%", math.floor(self.Row / RES * 100))
+		self.Status.Text = "Charting the land…"
+		return
 	end
-	if self.Row >= RES and not self.Editable then -- grid fallback, a few hundred Frames per frame
-		if not self.Grid then
-			self.Grid = {}
-			self.Image.Visible = false
+
+	if self.Row < RES then
+		local deadline = os.clock() + RASTER_BUDGET
+		repeat
+			WorldMap.paintRow(buf, RES, self.Row)
+			self.Row += 1
+			local editable, stripe = self.Editable, self.Stripe
+			if editable and stripe and self.Row < RES and self.Row % STRIPE_ROWS == 0 then
+				local from = self.Row - STRIPE_ROWS
+				buffer.copy(stripe, 0, buf, from * RES * 4, buffer.len(stripe))
+				writeRaster(self, editable, from, STRIPE_ROWS, stripe)
+			end
+		until self.Row == RES or os.clock() >= deadline
+		local progress = math.min(99, math.floor(self.Row / RES * 100))
+		if self.Progress ~= progress then
+			self.Progress = progress
+			self.Status.Text = string.format("Charting the land… %d%%", progress)
 		end
-		local grid = self.Grid :: { Frame }
-		local last = math.min(self.GridNext + GRID_BATCH, GRID * GRID)
-		for i = self.GridNext, last - 1 do
-			local col, row = i % GRID, i // GRID
-			local r, g, b = WorldMap.readPixel(self.Buf, RES, math.min(RES - 1, (col * RES) // GRID + RES // (2 * GRID)), math.min(RES - 1, (row * RES) // GRID + RES // (2 * GRID)))
-			grid[#grid + 1] = HudKit.make("Frame", self.Canvas, {
-				Name = "Cell", Position = UDim2.fromScale(col / GRID, row / GRID), Size = UDim2.fromScale(1 / GRID + 0.0006, 1 / GRID + 0.0006),
-				BackgroundColor3 = Color3.fromRGB(r, g, b), BorderSizePixel = 0, ZIndex = 1,
-			}) :: Frame
+		return
+	end
+
+	-- Routes cross earlier stripes, so paint them before uploading the whole image.
+	if not self.RoutesPainted then
+		WorldMap.paintRoutes(buf, RES)
+		self.RoutesPainted = true
+		return
+	end
+	local editable = self.Editable
+	if editable then
+		if writeRaster(self, editable, 0, RES, buf) then
+			self.Done = true
+			self.Buf, self.Stripe = nil, nil
+			self.Status.Text = ""
 		end
-		self.GridNext = last
-		self.Done = last >= GRID * GRID
-		self.Status.Text = if self.Done then "" else "Charting the land…"
-	elseif self.Row >= RES then
+		return
+	end
+
+	if self.GridNext == 0 then
+		self.Image.Visible = false
+		self.Status.Text = "Charting the land…"
+	end
+	local deadline = os.clock() + RASTER_BUDGET
+	local stop = math.min(self.GridNext + GRID_BATCH, GRID * GRID)
+	repeat
+		local i = self.GridNext
+		local col, row = i % GRID, i // GRID
+		local r, g, b = WorldMap.readPixel(buf, RES, math.min(RES - 1, (col * RES) // GRID + RES // (2 * GRID)), math.min(RES - 1, (row * RES) // GRID + RES // (2 * GRID)))
+		HudKit.make("Frame", self.Canvas, {
+			Name = "Cell", Position = UDim2.fromScale(col / GRID, row / GRID), Size = UDim2.fromScale(1 / GRID + 0.0006, 1 / GRID + 0.0006),
+			BackgroundColor3 = Color3.fromRGB(r, g, b), BorderSizePixel = 0, ZIndex = 1,
+		})
+		self.GridNext += 1
+	until self.GridNext == stop or os.clock() >= deadline
+	if self.GridNext == GRID * GRID then
 		self.Done = true
+		self.Buf = nil
+		self.Status.Text = ""
 	end
 end
 
@@ -359,6 +392,32 @@ local function busy(self: WorldMapView, fromMenu: boolean): boolean
 	return GuiService.MenuIsOpen or UserInputService:GetFocusedTextBox() ~= nil
 end
 
+local function connectInput(self: WorldMapView)
+	local pane = self.Pane
+	table.insert(self.OpenInput, UserInputService.InputChanged:Connect(function(event: InputObject)
+		local drag = self.Drag
+		if drag and (event.UserInputType == Enum.UserInputType.MouseMovement or event == drag.Input) then
+			local at = cursor(event)
+			WorldMap.pan(self.View, at.X - drag.Last.X, at.Y - drag.Last.Y)
+			layoutCanvas(self)
+			drag.Moved = math.max(drag.Moved, (at - drag.Start).Magnitude)
+			drag.Last = at
+		elseif event.UserInputType == Enum.UserInputType.MouseWheel and UiWindow.isOpen(self.Window) then
+			local at = UserInputService:GetMouseLocation() - pane.AbsolutePosition
+			if at.X >= 0 and at.Y >= 0 and at.X <= pane.AbsoluteSize.X and at.Y <= pane.AbsoluteSize.Y then
+				zoomAt(self, if event.Position.Z > 0 then WHEEL_STEP else 1 / WHEEL_STEP, at.X, at.Y)
+			end
+		end
+	end))
+	table.insert(self.OpenInput, UserInputService.InputEnded:Connect(function(event: InputObject)
+		local drag = self.Drag
+		if drag and (event == drag.Input or (event.UserInputType == Enum.UserInputType.MouseButton1 and drag.Input.UserInputType == Enum.UserInputType.MouseButton1)) then
+			self.Drag = nil
+			if drag.Moved < CLICK_SLOP then self:Click(drag.Start - pane.AbsolutePosition) end
+		end
+	end))
+end
+
 function Controller.Open(self: WorldMapView, fromMenu: boolean?)
 	if UiWindow.isOpen(self.Window) or self.Lobby or not Visibility.of(self.Ui).Guidance or busy(self, fromMenu == true) then
 		return
@@ -367,13 +426,13 @@ function Controller.Open(self: WorldMapView, fromMenu: boolean?)
 	self.PauseGrace = fromMenu == true -- Respite is still fading out when it hands over
 	self.View.Zoom = OPEN_ZOOM
 	UiWindow.open(self.Window)
-	self:Fit() -- real pane size and inset first, so Centre works on them, not on the previous open's
+	self:Fit()
 	self:Centre()
 	self:Refresh()
 	local device = self.Input.Device
 	self.Hint.Text = if device == "Keyboard" then string.format("Drag to pan · Click to place a waypoint · [%s] close", InputMap.label("Map", device))
 		elseif device == "Gamepad" then "Zoom with + or − · [B] close" else "Drag to pan · Tap to place a waypoint"
-	self:Fit()
+	connectInput(self)
 	ContextActionService:BindActionAtPriority(BACK, function(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 		if state == Enum.UserInputState.Begin then self:Close() end
 		return Enum.ContextActionResult.Sink
@@ -383,9 +442,11 @@ end
 
 -- Always releases input, even if the window is already fading, so no path can strand the player.
 function Controller.Close(self: WorldMapView)
+	for _, connection in self.OpenInput do connection:Disconnect() end
+	table.clear(self.OpenInput)
+	self.Drag = nil
 	if not UiWindow.isOpen(self.Window) and not self.Input.MenuOwners.Map then return end
 	ContextActionService:UnbindAction(BACK)
-	self.Drag = nil
 	if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.Window.Root) then GuiService.SelectedObject = nil end
 	self.Input:SetMenu(false, "Map")
 	if UiWindow.isOpen(self.Window) then UiWindow.close(self.Window) end
@@ -433,7 +494,7 @@ function Controller.Update(self: WorldMapView, dt: number)
 		open = false
 	end
 	if self.Lobby then return end
-	stepRaster(self, if open then BUDGET_OPEN else BUDGET_CLOSED)
+	if open and not self.Done then stepRaster(self) end
 	if not root then return end
 	local position = root.Position
 	self.Probe -= dt
@@ -451,21 +512,27 @@ function Controller.Update(self: WorldMapView, dt: number)
 	-- Follow: when the player's own movement carries the arrow out of the safe area, pan just enough to bring it back.
 	-- A manual pan that left the arrow outside is left alone (it was already outside before the player moved).
 	local last = self.Last
-	if last and self.Drag == nil and WorldMap.markerInside(self.View, last.X, last.Z, FOLLOW_MARGIN)
+	if last and self.Drag == nil and (last.X ~= position.X or last.Z ~= position.Z)
+		and WorldMap.markerInside(self.View, last.X, last.Z, FOLLOW_MARGIN)
 		and not WorldMap.markerInside(self.View, position.X, position.Z, FOLLOW_MARGIN) then
-		WorldMap.follow(self.View, position.X, position.Z, FOLLOW_MARGIN)
+		if WorldMap.follow(self.View, position.X, position.Z, FOLLOW_MARGIN) then
+			layoutCanvas(self)
+		end
 	end
-	self.Last = { X = position.X, Z = position.Z }
-	self:Fit()
+	self.Last = position
 	local u, v = Overworld.toMap(position.X, position.Z)
 	local camera = Workspace.CurrentCamera
 	local look = if camera then camera.CFrame.LookVector else Vector3.new(0, 0, -1)
-	self.Arrow.Position = UDim2.fromScale(math.clamp(u, 0, 1), math.clamp(v, 0, 1))
-	self.Arrow.Rotation = WorldMap.arrowRotation(WorldMap.bearing(look.X, look.Z))
-	self.Pin.Visible = way ~= nil
+	local arrowPosition = UDim2.fromScale(math.clamp(u, 0, 1), math.clamp(v, 0, 1))
+	local arrowRotation = WorldMap.arrowRotation(WorldMap.bearing(look.X, look.Z))
+	if self.Arrow.Position ~= arrowPosition then self.Arrow.Position = arrowPosition end
+	if self.Arrow.Rotation ~= arrowRotation then self.Arrow.Rotation = arrowRotation end
+	local showPin = way ~= nil
+	if self.Pin.Visible ~= showPin then self.Pin.Visible = showPin end
 	if way then
 		local wu, wv = Overworld.toMap(way.X, way.Z)
-		self.Pin.Position = UDim2.fromScale(wu, wv)
+		local pinPosition = UDim2.fromScale(wu, wv)
+		if self.Pin.Position ~= pinPosition then self.Pin.Position = pinPosition end
 	end
 end
 
@@ -476,7 +543,9 @@ function Controller.Destroy(self: WorldMapView)
 	end
 	table.clear(self.Bin)
 	self.Ui.OpenMap = nil
-	if self.Editable then pcall(function() self.Editable:Destroy() end) end
+	local editable = self.Editable
+	self.Editable, self.Buf, self.Stripe = nil, nil, nil
+	if editable then pcall(editable.Destroy, editable) end
 	self.Window.Root:Destroy()
 end
 

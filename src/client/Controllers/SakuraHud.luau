@@ -21,7 +21,7 @@ local SWAY = 26 -- pixels
 local ENGAGE_RADIUS = 45 -- a live hostile this close (or a boss encounter) counts as a fight
 local BLEND = 2.5 -- density change per second
 
-type Petal = { Gui: Frame, X: number, Y: number, Speed: number, Phase: number, Spin: number, Size: number, Alpha: number }
+type Petal = { Gui: Frame, X: number, Y: number, Speed: number, Phase: number, Spin: number, Size: number, Alpha: number, Contrast: number? }
 export type SakuraHud = typeof(setmetatable({} :: {
 	Ui: any, State: any, Map: any, Compass: Compass.View, Minimap: Minimap.View, Layer: Frame, Petals: { Petal }, Random: Random,
 	Density: number, Engaged: boolean, Probe: number,
@@ -77,11 +77,11 @@ function Controller.new(state: any, ui: any, pause: any, controls: any, map: any
 end
 
 function Controller.Update(self: SakuraHud, dt: number)
-	local hidden = not Visibility.of(self.Ui).Decor
-	self.Compass.Root.Visible = not hidden
-	self.Minimap.Root.Visible = not hidden
-	self.Layer.Visible = not hidden
-	if hidden then return end
+	local visible = Visibility.of(self.Ui).Decor
+	if self.Compass.Root.Visible ~= visible then self.Compass.Root.Visible = visible end
+	if self.Minimap.Root.Visible ~= visible then self.Minimap.Root.Visible = visible end
+	if self.Layer.Visible ~= visible then self.Layer.Visible = visible end
+	if not visible then return end
 	Compass.step(self.Compass)
 	-- The radar belongs to the lobby; beyond it the M map replaces it and the placed waypoint rides the compass.
 	-- Position keeps the radar off inside the overworld frame even where no region box holds the player.
@@ -100,15 +100,21 @@ function Controller.Update(self: SakuraHud, dt: number)
 	local contrast = if self.Engaged then Effects.CombatContrast else 1
 	local height = math.max(self.Layer.AbsoluteSize.Y, 1)
 	for index, p in self.Petals do
-		p.Gui.Visible = index <= shown
-		p.Gui.BackgroundTransparency = 1 - (1 - p.Alpha) * contrast
+		local show = index <= shown
+		if p.Gui.Visible ~= show then p.Gui.Visible = show end
+		-- Keep the drift, spin and random wraps continuous when a petal reappears.
 		p.Y += p.Speed * dt
 		p.Phase += dt * 1.6
 		if p.Y > height + 20 then
 			p.Y, p.X = -20, self.Random:NextNumber()
 		end
-		p.Gui.Position = UDim2.new(p.X, math.sin(p.Phase) * SWAY, 0, p.Y)
 		p.Gui.Rotation += p.Spin * dt
+		if not show then continue end
+		if p.Contrast ~= contrast then
+			p.Contrast = contrast
+			p.Gui.BackgroundTransparency = 1 - (1 - p.Alpha) * contrast
+		end
+		p.Gui.Position = UDim2.new(p.X, math.sin(p.Phase) * SWAY, 0, p.Y)
 		p.Gui.Size = UDim2.fromOffset(p.Size * (0.35 + 0.65 * math.abs(math.cos(p.Phase * 0.8))), p.Size * 0.62) -- tumbling flip
 	end
 end

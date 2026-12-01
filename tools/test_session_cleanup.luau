@@ -64,6 +64,30 @@ check(string.format("despawned enemies are untracked (%d live)", tracked), track
 state:Destroy()
 check("Destroy clears entities, waiters and links", next(state.Entities) == nil and next(state.Pending) == nil and #state.Connections == 0)
 
+-- 1b. A root or humanoid that streams out clears its entity field, and one that streams back in is picked up
+-- again. The shim does not fire ChildRemoved on reparent, so each removal fires it the way the engine does.
+local streamState = World.new(net)
+local body = Instance.new("Model"); body.Name = "Wanderer"; body.Parent = folder
+local bodyHumanoid = Instance.new("Humanoid"); bodyHumanoid.Parent = body
+local bodyRoot = Instance.new("Part"); bodyRoot.Name = "HumanoidRootPart"; bodyRoot.Parent = body
+body:SetAttribute("AsuraId", 20001)
+tagged:Fire(body)
+local streamed = streamState.Entities[20001]
+check("a tracked body holds its root and humanoid",
+	streamed ~= nil and streamed.Root == bodyRoot and streamed.Humanoid == bodyHumanoid and streamState:IsAlive(streamed))
+local sash = Instance.new("Part"); sash.Name = "Sash"; sash.Parent = body
+sash.Parent = nil; body.ChildRemoved:Fire(sash)
+check("removing another child keeps the root", streamed.Root == bodyRoot)
+bodyRoot.Parent = nil; body.ChildRemoved:Fire(bodyRoot)
+check("a streamed-out root clears the field and the body reads as not alive", streamed.Root == nil and not streamState:IsAlive(streamed))
+bodyHumanoid.Parent = nil; body.ChildRemoved:Fire(bodyHumanoid)
+check("a streamed-out humanoid clears its field", streamed.Humanoid == nil)
+local returned = Instance.new("Part"); returned.Name = "HumanoidRootPart"; returned.Parent = body
+check("a root that streams back in is picked up again", streamed.Root == returned and streamState:IsAlive(streamed))
+body.ChildRemoved:Fire(bodyRoot)
+check("a late removal of the old root keeps its successor", streamed.Root == returned)
+streamState:Destroy()
+
 -- 2. Ending controller: 200 respawns keep one Died link; Stop is idempotent across interrupts.
 local function character()
 	local model = Instance.new("Model")

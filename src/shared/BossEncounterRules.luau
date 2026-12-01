@@ -4,6 +4,11 @@ Rules.ThrustWindow = 0.1
 Rules.MinimumWarning = 0.65
 Rules.AttackKinds = table.freeze({ PerilousSweep = true, PerilousThrust = true, PerilousCut = true, PerilousGrab = true,
 	Shockwave = true, Barrage = true, Gravity = true, Ritual = true, Leap = true, Breath = true, Tail = true, ShieldCharge = true })
+-- The class a boss warning carries. It names the guard rule CombatRules.applyBossAttack keeps: a held guard stops
+-- Barrage and ShieldCharge and nothing else, so those two warn as Heavy and every other kind as Perilous.
+function Rules.warning(kind: string): string
+	return if kind == "Barrage" or kind == "ShieldCharge" then "Heavy" else "Perilous"
+end
 function Rules.classify(kind: string): (boolean, string)
 	if kind == "PerilousSweep" or kind == "Tail" then return true, "Double Jump" end
 	if kind == "PerilousThrust" or kind == "PerilousCut" then return true, "Deflect" end

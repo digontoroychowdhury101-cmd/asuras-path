@@ -17,6 +17,9 @@ local C = Sakura.Colors
 local SHOW_RANGE = 60 -- studs; locked targets always show
 local TRAIL_SPEED = 0.6 -- health fraction per second the damage trail drains
 
+local seen: { [any]: boolean } = {}
+local candidates: { PlateLayout.Candidate } = {}
+
 export type View = { Gui: ScreenGui, State: any, Plates: { [any]: Plate.Plate } }
 
 function Bars.new(gui: ScreenGui, state: any): View
@@ -40,8 +43,7 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 	local origin = own and own.Root and own.Root.Position
 	local now = Workspace:GetServerTimeNow()
 	local camera = Workspace.CurrentCamera
-	local seen: { [any]: boolean } = {}
-	local candidates: { PlateLayout.Candidate } = {}
+	local count = 0
 	for _, entity in state.Entities do
 		local snapshot = entity.Snapshot
 		if entity ~= own and not entity.Boss and entity.Root and snapshot and state:IsAlive(entity) and state:IsHostile(entity) and origin then
@@ -50,31 +52,70 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 				seen[entity] = true
 				local plate = view.Plates[entity] or Plate.build(view.Gui, entity, SHOW_RANGE)
 				view.Plates[entity] = plate
-				plate.Gui.Adornee = entity.Root
-				local ratio = math.clamp(snapshot.ActiveHP / math.max(snapshot.MaxHP, 1), 0, 1)
-				plate.Trailing = if plate.Trailing > ratio then math.max(ratio, plate.Trailing - TRAIL_SPEED * dt) else ratio
-				plate.Fill.Size = UDim2.fromScale(ratio, 1)
-				plate.Trail.Size = UDim2.fromScale(plate.Trailing, 1)
-				local p = math.clamp(snapshot.Posture / math.max(snapshot.PostureCapacity, 1), 0, 1)
-				local broken = snapshot.State == "StanceBroken"
-				plate.Posture.Size = UDim2.fromScale(if broken then 1 else p, 1)
-				plate.Posture.BackgroundColor3 = if broken and (os.clock() * 6) % 2 < 1 then C.Ivory elseif p > 0.8 then C.Crimson else C.Gold
-				plate.Name.TextColor3 = if entity == locked then C.Gold else C.Ivory
+				-- Read the attack now so layout can show the warning on the same frame.
+				plate.DeferredTelegraphTime = now
 				Plate.telegraph(plate, entity.Model, now)
 				local point = if camera then camera:WorldToViewportPoint(entity.Root.Position + Vector3.yAxis * 3.4) else Vector3.zero
-				table.insert(candidates, { Id = entity.Id, X = point.X, Y = point.Y, Distance = distance, Focus = entity == focus, Warning = Plate.warning(plate, now) })
+				local warning = Plate.warning(plate, now)
+				count += 1
+				local candidate = candidates[count]
+				if candidate then
+					candidate.Id, candidate.X, candidate.Y = entity.Id, point.X, point.Y
+					candidate.Distance, candidate.Focus, candidate.Warning = distance, entity == focus, warning
+				else
+					candidates[count] = { Id = entity.Id, X = point.X, Y = point.Y, Distance = distance, Focus = entity == focus, Warning = warning }
+				end
 			end
 		end
 	end
+	for i = #candidates, count + 1, -1 do candidates[i] = nil end
 	local placements = PlateLayout.arrange(candidates)
 	for entity, plate in view.Plates do
-		local placement = placements[entity.Id]
-		if placement then Plate.mode(plate, placement.Mode, placement.Lift) end
 		if not seen[entity] then
 			plate.Gui:Destroy()
 			view.Plates[entity] = nil
+			continue
 		end
+		local placement = placements[entity.Id]
+		if entity.Root ~= plate.Adornee then
+			plate.Adornee = entity.Root
+			plate.Gui.Adornee = entity.Root
+		end
+		local snapshot = entity.Snapshot
+		local ratio = math.clamp(snapshot.ActiveHP / math.max(snapshot.MaxHP, 1), 0, 1)
+		-- The damage trail keeps draining while the plate is hidden.
+		plate.Trailing = if plate.Trailing > ratio then math.max(ratio, plate.Trailing - TRAIL_SPEED * dt) else ratio
+		if placement.Mode ~= "Hidden" then
+			if ratio ~= plate.FillRatio then
+				plate.FillRatio = ratio
+				plate.Fill.Size = UDim2.fromScale(ratio, 1)
+			end
+			if plate.Trailing ~= plate.TrailRatio then
+				plate.TrailRatio = plate.Trailing
+				plate.Trail.Size = UDim2.fromScale(plate.Trailing, 1)
+			end
+			local p = math.clamp(snapshot.Posture / math.max(snapshot.PostureCapacity, 1), 0, 1)
+			local broken = snapshot.State == "StanceBroken"
+			local postureRatio = if broken then 1 else p
+			if postureRatio ~= plate.PostureRatio then
+				plate.PostureRatio = postureRatio
+				plate.Posture.Size = UDim2.fromScale(postureRatio, 1)
+			end
+			-- A broken stance holds one steady colour: nothing on the HUD may flash.
+			local postureColor = if broken then C.Ivory elseif p > 0.8 then C.Crimson else C.Gold
+			if postureColor ~= plate.PostureColor then
+				plate.PostureColor = postureColor
+				plate.Posture.BackgroundColor3 = postureColor
+			end
+			local nameColor = if entity == locked then C.Gold else C.Ivory
+			if nameColor ~= plate.NameColor then
+				plate.NameColor = nameColor
+				plate.Name.TextColor3 = nameColor
+			end
+		end
+		Plate.mode(plate, placement.Mode, placement.Lift)
 	end
+	table.clear(seen)
 end
 
 function Bars.destroy(view: View)

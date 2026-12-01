@@ -14,6 +14,7 @@ local World = require(Shared.Shared.WorldDefinitions)
 local Characters = require(script.Parent.CharacterService)
 local AI = require(script.Parent.AIService)
 local Persistence = require(script.Parent.PersistenceService) :: any
+local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end) -- absent: trains the same, unlogged
 local remote = Shared.Net:WaitForChild("TutorialIntent") :: RemoteEvent
 
 local Tutorial = {}
@@ -22,8 +23,7 @@ Tutorial.RingRadius = 32 -- non-lethal sparring ground around the phantom's home
 Tutorial.PERILOUS_WINDOW = 1.0 -- seconds around a published perilous impact
 type State = { Done: { [string]: boolean }, Elixirs: number?, Protected: boolean, Bucket: Budget.Bucket }
 local states: { [number]: State } = {}
-local connections: { RBXScriptConnection } = {}
-local disconnects: { () -> () } = {}
+local connections: { RBXScriptConnection }, disconnects: { () -> () } = {}, {}
 local running = false
 local home = assert(World.spawnById(Tutorial.SpawnId), "Sparring Phantom spawn missing")
 local HOME = Vector3.new(home.Placement.X, home.Placement.Y, home.Placement.Z)
@@ -42,7 +42,6 @@ end
 local function publish(player: Player, s: State)
 	player:SetAttribute("AsuraTutorial", Rules.serialize(s.Done))
 end
-
 local function persist(player: Player, s: State)
 	local snapshot = table.clone(s.Done)
 	task.spawn(function()
@@ -63,6 +62,7 @@ local function record(player: Player, signal: string)
 	persist(player, s)
 	local upcoming = Rules.current(s.Done)
 	Characters.Cue("TutorialStep", player.UserId, { step = step, nextStep = if upcoming then upcoming.Id else "", complete = upcoming == nil })
+	if hasTelemetry then Telemetry.trainingStep(player, step) end
 end
 
 local function perilous(attackerId: number): boolean
@@ -72,7 +72,6 @@ local function perilous(attackerId: number): boolean
 	local class, _, impact = string.match(tag, "^(%a+)|([^|]*)|([%d%.%-]+)$")
 	return class == "Perilous" and math.abs(Characters.Now() - (tonumber(impact) or -math.huge)) <= Tutorial.PERILOUS_WINDOW
 end
-
 local function onEvent(event: any, _point: Vector3?)
 	for _, player in Players:GetPlayers() do
 		local id = player.UserId
@@ -91,6 +90,7 @@ local function handle(player: Player, packet: any)
 	if packet.action == "Signal" and type(packet.signal) == "string" and Rules.ClientSignals[packet.signal] then
 		record(player, packet.signal)
 	elseif packet.action == "Skip" or packet.action == "Replay" then
+		if hasTelemetry and packet.action == "Skip" then Telemetry.trainingSkipped(player, s.Done) end
 		s.Done = if packet.action == "Skip" then { [Rules.Skipped] = true } else {}
 		publish(player, s)
 		persist(player, s)
@@ -102,6 +102,7 @@ local function poll()
 	for _, player in Players:GetPlayers() do
 		local id = player.UserId
 		local profile = Persistence.Get(id)
+		if hasTelemetry then Telemetry.opening(player, profile) end
 		local s: State? = states[id]
 		if not s and profile and profile.souls then
 			local created: State = { Done = Tutorial.initial(profile.souls), Elixirs = nil, Protected = false, Bucket = { tokens = 6, time = os.clock() } }
@@ -145,5 +146,4 @@ function Tutorial.Destroy()
 	for _, d in disconnects do d() end
 	table.clear(connections); table.clear(disconnects); table.clear(states)
 end
-
 return Tutorial

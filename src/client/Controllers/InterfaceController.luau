@@ -158,6 +158,21 @@ end
 
 type Gauge = { Root: Frame, Fill: Frame }
 
+local function setFill(widths: { [Frame]: number }, frame: Frame, fraction: number)
+	if widths[frame] == fraction then return end
+	widths[frame] = fraction
+	local size = UDim2.fromScale(fraction, 1)
+	if frame.Size ~= size then frame.Size = size end
+end
+
+local function setVisible(object: GuiObject, visible: boolean)
+	if object.Visible ~= visible then object.Visible = visible end
+end
+
+local function setText(object: TextLabel, text: string)
+	if object.Text ~= text then object.Text = text end
+end
+
 local function makeGauge(parent: Instance, name: string, x: number, y: number, width: number, height: number, color: Color3): Gauge
 	local root = make("Frame", parent, {
 		Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height),
@@ -179,7 +194,7 @@ end
 -- Inward posture bar (fills from both ends toward the centre)
 -------------------------------------------------------------------------------------------------
 
-type PostureBar = { Frame: Frame, Left: Frame, Right: Frame, Notch: Frame }
+type PostureBar = { Frame: Frame, Left: Frame, Right: Frame, Notch: Frame, Ratio: number?, Broken: boolean? }
 
 local function newPosture(parent: Instance, size: UDim2, position: UDim2, anchor: Vector2): PostureBar
 	local frame = make("Frame", parent, {
@@ -211,19 +226,26 @@ local function newPosture(parent: Instance, size: UDim2, position: UDim2, anchor
 	return { Frame = frame, Left = left, Right = right, Notch = notch }
 end
 
-local function setPosture(bar: PostureBar, ratio: number, broken: boolean, showEmpty: boolean?)
+local function setPosture(widths: { [Frame]: number }, bar: PostureBar, ratio: number, broken: boolean, showEmpty: boolean?)
 	local r = math.clamp(ratio, 0, 1)
-	local color = if broken then BLOOD elseif r < 0.6 then lerpColor(GOLD, EMBER, r / 0.6) else lerpColor(EMBER, BLOOD, (r - 0.6) / 0.4)
-	bar.Left.Size = UDim2.fromScale(r * 0.5, 1)
-	bar.Right.Size = UDim2.fromScale(r * 0.5, 1)
-	bar.Left.BackgroundColor3 = color
-	bar.Right.BackgroundColor3 = color
-	bar.Frame.Visible = showEmpty == true or r > 0.005 or broken
+	if bar.Ratio ~= r or bar.Broken ~= broken then
+		bar.Ratio, bar.Broken = r, broken
+		local color = if broken then BLOOD elseif r < 0.6 then lerpColor(GOLD, EMBER, r / 0.6) else lerpColor(EMBER, BLOOD, (r - 0.6) / 0.4)
+		setFill(widths, bar.Left, r * 0.5)
+		setFill(widths, bar.Right, r * 0.5)
+		if bar.Left.BackgroundColor3 ~= color then bar.Left.BackgroundColor3 = color end
+		if bar.Right.BackgroundColor3 ~= color then bar.Right.BackgroundColor3 = color end
+	end
+	setVisible(bar.Frame, showEmpty == true or r > 0.005 or broken)
 end
 
 -------------------------------------------------------------------------------------------------
 -- Construction
 -------------------------------------------------------------------------------------------------
+
+type TextBoundsCache = { Text: string?, Size: Vector2?, Height: number? }
+type Telegraph = { Billboard: BillboardGui, Glyph: TextLabel }
+type TelegraphPlayback = { Tween: Tween, Timeout: thread }
 
 type Fields = {
 	State: WorldState,
@@ -232,18 +254,28 @@ type Fields = {
 	Player: Player,
 	Gui: ScreenGui,
 	TouchHud: boolean,
+	FillWidths: { [Frame]: number },
 	HealthGauge: Gauge,
 	Recoverable: Frame,
+	LastRecoveryColor: Color3?,
 	Deficit: Frame,
 	StaminaGauge: Gauge,
+	StaminaBroken: boolean,
 	QiGauge: Gauge,
 	QiText: TextLabel,
+	MaxQi: number,
+	LastQi: number?,
+	LastMaxQi: number?,
 	OwnPosture: PostureBar,
 	HealthText: TextLabel,
+	LastHealth: number?,
+	LastHealthCeiling: number?,
 	LevelText: TextLabel,
 	WeaponName: TextLabel,
+	LastWeapon: string?,
 	OffhandName: TextLabel,
 	ElixirText: TextLabel,
+	LowElixirs: boolean,
 	EssenceText: TextLabel,
 	BossFrame: Frame,
 	BossTitle: TextLabel,
@@ -254,22 +286,24 @@ type Fields = {
 	BossEntity: number?,
 	BossId: string?,
 	BossMembers: { number },
+	BossFallen: { number }?,
 	BossScore: BossMusic.Score,
 	Duo: DuoBars.View,
 	Tags: VitalsTags.View,
 	Vitals: Frame,
 	Loadout: Frame,
 	Billboard: BillboardGui,
-	LockPosture: PostureBar,
-	LockHealth: Frame,
 	LockKanji: TextLabel,
+	LastLockReady: boolean?,
 	Deathblow: Frame,
 	DeathblowKanji: TextLabel,
 	DeathblowPrompt: TextLabel,
+	LastDeathblowKey: string?,
 	Toast: TextLabel,
 	ToastUntil: number,
+	ToastBounds: TextBoundsCache,
 	Callout: TextLabel?,
-	CalloutRoot: Instance?,
+	CalloutBounds: TextBoundsCache,
 	Banner: TextLabel,
 	BannerSub: TextLabel,
 	BannerUntil: number,
@@ -288,7 +322,8 @@ type Fields = {
 	-- Essence spilled by the current death; the EssenceLost cue can arrive before or after the KO.
 	DeathSpilled: number,
 	Veil: Frame,
-	Telegraphs: { BillboardGui },
+	Telegraphs: { [Telegraph]: TelegraphPlayback },
+	TelegraphPool: { Telegraph },
 	Connections: { RBXScriptConnection },
 	Disconnects: { () -> () },
 	OnIntent: ((action: string, variant: string?) -> ())?,
@@ -342,7 +377,7 @@ local function buildVitals(gui: ScreenGui): (Gauge, Frame, Frame, Gauge, Posture
 		BackgroundColor3 = EMBER, BorderSizePixel = 0, ZIndex = 2 }) :: Frame
 	local deficit = make("Frame", health.Root, { Name = "Deficit", AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Scar,
-		BorderSizePixel = 0, ZIndex = 2, ClipsDescendants = true }) :: Frame
+		BorderSizePixel = 0, ZIndex = 2, ClipsDescendants = true, Visible = false }) :: Frame
 	for x = 0, h.W, 8 do
 		make("Frame", deficit, { Position = UDim2.new(1, -x, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(1, h.H + 6), Rotation = 35, BackgroundColor3 = TRACK, BorderSizePixel = 0, ZIndex = 2 })
@@ -454,7 +489,7 @@ local function buildBoss(gui: ScreenGui): (Frame, TextLabel, TextLabel, Frame, F
 	return frame, title, phase, active, recoverable, posture
 end
 
-local function buildLockBillboard(gui: ScreenGui): (BillboardGui, PostureBar, Frame, TextLabel)
+local function buildLockBillboard(gui: ScreenGui): (BillboardGui, TextLabel)
 	local billboard = make("BillboardGui", gui, {
 		Name = "LockOn",
 		Size = UDim2.fromOffset(140, 150),
@@ -474,16 +509,6 @@ local function buildLockBillboard(gui: ScreenGui): (BillboardGui, PostureBar, Fr
 	}) :: Frame
 	corner(reticle, 5)
 	stroke(reticle, BLOOD, 2)
-	local posture = newPosture(billboard, UDim2.new(0.8, 0, 0, 5), UDim2.new(0.5, 0, 0, 6), Vector2.new(0.5, 0))
-	local healthTrack = make("Frame", billboard, {
-		Name = "Health",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 14),
-		Size = UDim2.new(0.6, 0, 0, 4),
-		BackgroundColor3 = TRACK,
-		BorderSizePixel = 0,
-	}) :: Frame
-	local health = make("Frame", healthTrack, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLOOD, BorderSizePixel = 0 }) :: Frame
 	local kanji = label(billboard, "!", 72, TITLE_FONT, BLOOD, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.62),
@@ -491,7 +516,7 @@ local function buildLockBillboard(gui: ScreenGui): (BillboardGui, PostureBar, Fr
 		TextStrokeTransparency = 0.2,
 		Visible = false,
 	})
-	return billboard, posture, health, kanji
+	return billboard, kanji
 end
 
 local function buildDeathblow(gui: ScreenGui): (Frame, TextLabel, TextLabel)
@@ -568,7 +593,7 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 	local health, recoverable, deficit, stamina, ownPosture, healthText, qi, qiText, levelText = buildVitals(gui)
 	local weaponName, offhand, elixir, essence = buildLoadout(gui)
 	local bossFrame, bossTitle, bossPhase, bossActive, bossRecoverable, bossPosture = buildBoss(gui)
-	local billboard, lockPosture, lockHealth, lockKanji = buildLockBillboard(gui)
+	local billboard, lockKanji = buildLockBillboard(gui)
 	local deathblow, deathblowKanji, deathblowPrompt = buildDeathblow(gui)
 	local death, deathTitle, deathSub, deathDetail = buildDeath(gui)
 	-- Full-screen veil for portal transitions (above the HUD, below nothing interactive).
@@ -627,18 +652,22 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		Player = player,
 		Gui = gui,
 		TouchHud = false,
+		FillWidths = {},
 		HealthGauge = health,
 		Recoverable = recoverable,
 		Deficit = deficit,
 		StaminaGauge = stamina,
+		StaminaBroken = false,
 		QiGauge = qi,
 		QiText = qiText,
+		MaxQi = 100,
 		OwnPosture = ownPosture,
 		HealthText = healthText,
 		LevelText = levelText,
 		WeaponName = weaponName,
 		OffhandName = offhand,
 		ElixirText = elixir,
+		LowElixirs = false,
 		EssenceText = essence,
 		BossFrame = bossFrame,
 		BossTitle = bossTitle,
@@ -650,16 +679,15 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		BossId = nil, BossMembers = {}, BossFallen = nil :: { number }?, BossScore = BossMusic.new(), Duo = DuoBars.new(bossFrame, gui),
 		Tags = VitalsTags.build(gui:FindFirstChild("Vitals") :: Frame), Vitals = gui:FindFirstChild("Vitals") :: Frame, Loadout = gui:FindFirstChild("Loadout") :: Frame,
 		Billboard = billboard,
-		LockPosture = lockPosture,
-		LockHealth = lockHealth,
 		LockKanji = lockKanji,
 		Deathblow = deathblow,
 		DeathblowKanji = deathblowKanji,
 		DeathblowPrompt = deathblowPrompt,
 		Toast = toast,
 		ToastUntil = 0,
+		ToastBounds = {},
 		Callout = nil,
-		CalloutRoot = nil,
+		CalloutBounds = {},
 		Banner = banner,
 		BannerSub = bannerSub,
 		BannerUntil = 0,
@@ -678,6 +706,7 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		DeathShown = false,
 		DeathSpilled = 0,
 		Telegraphs = {},
+		TelegraphPool = {},
 		Connections = {},
 		Disconnects = {},
 		OnIntent = nil,
@@ -687,19 +716,41 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 	}
 	local self = setmetatable(fields, Controller)
 	self:BuildAltar()
-	local playerGui = gui.Parent
-	if playerGui then
-		self.CalloutRoot = playerGui
-		local existingCallout = playerGui:FindFirstChild("CombatCallout", true)
-		if existingCallout and existingCallout:IsA("TextLabel") then
-			self.Callout = existingCallout
-		end
-		table.insert(self.Connections, playerGui.DescendantAdded:Connect(function(desc: Instance)
-			if desc.Name == "CombatCallout" and desc:IsA("TextLabel") then
-				self.Callout = desc
+	local added: RBXScriptConnection?
+	local ancestry: RBXScriptConnection?
+	local bounds: RBXScriptConnection?
+	local function watchCallout()
+		local function bind(child: Instance)
+			if self.Callout or child.Name ~= "CombatCallout" or not child:IsA("TextLabel") or child.Parent ~= gui then return end
+			if added then
+				added:Disconnect()
+				added = nil
 			end
-		end))
+			self.Callout = child
+			self.CalloutBounds.Height = nil
+			bounds = child:GetPropertyChangedSignal("TextBounds"):Connect(function()
+				self.CalloutBounds.Height = nil
+			end)
+			ancestry = child.AncestryChanged:Connect(function()
+				if child.Parent == gui then return end
+				if ancestry then ancestry:Disconnect() end
+				if bounds then bounds:Disconnect() end
+				ancestry, bounds, self.Callout = nil, nil, nil
+				watchCallout()
+			end)
+		end
+		local child = gui:FindFirstChild("CombatCallout")
+		if child and child:IsA("TextLabel") then bind(child) else added = gui.ChildAdded:Connect(bind) end
 	end
+	watchCallout()
+	table.insert(self.Disconnects, function()
+		if added then added:Disconnect() end
+		if ancestry then ancestry:Disconnect() end
+		if bounds then bounds:Disconnect() end
+	end)
+	table.insert(self.Connections, toast:GetPropertyChangedSignal("TextBounds"):Connect(function()
+		self.ToastBounds.Height = nil
+	end))
 	-- Panels are authored at 1080p; scale them with the viewport so phones stay legible and
 	-- large displays don't shrink the HUD to a corner.
 	local vitalsBase = HudLayout.Regions.Vitals.Base
@@ -710,6 +761,40 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 			table.insert(self.Disconnects, HudKit.bindScale(panel, base, floor))
 		end
 	end
+	local function watchAttributes(update: () -> (), ...: string)
+		for _, name in { ... } do
+			table.insert(self.Connections, player:GetAttributeChangedSignal(name):Connect(update))
+		end
+		update()
+	end
+	watchAttributes(function()
+		local normalized = player:GetAttribute("AsuraColosseum") and player:GetAttribute("AsuraArenaNormalized") == true
+		self.MaxQi = if normalized then 130 else math.max(1, tonumber(player:GetAttribute("AsuraMaxQi")) or 100)
+	end, "AsuraColosseum", "AsuraArenaNormalized", "AsuraMaxQi")
+	watchAttributes(function()
+		local elixirs = tonumber(player:GetAttribute("AsuraElixirs")) or 0
+		local maximum = tonumber(player:GetAttribute("AsuraElixirsMax")) or 0
+		setText(elixir, VitalsTags.flask(elixirs, maximum))
+		self.LowElixirs = maximum > 0 and elixirs <= 1 and elixirs ~= 0
+		if not self.LowElixirs then
+			local color = if elixirs == 0 then MUTED else GOLD
+			if elixir.TextColor3 ~= color then elixir.TextColor3 = color end
+		end
+		local transparency = if maximum > 0 then 0 else 0.4
+		if elixir.TextTransparency ~= transparency then elixir.TextTransparency = transparency end
+	end, "AsuraElixirs", "AsuraElixirsMax")
+	watchAttributes(function()
+		local name = player:GetAttribute("AsuraOffhand")
+		setText(offhand, if type(name) == "string" and name ~= "None" then "Off: " .. (WEAPON_NAME[name] or name) else "")
+	end, "AsuraOffhand")
+	watchAttributes(function()
+		local carried = tonumber(player:GetAttribute("AsuraUnbanked")) or 0
+		local banked = tonumber(player:GetAttribute("AsuraEssence")) or 0
+		setText(essence, if carried > 0 then string.format("%d ESSENCE  +%d carried", banked, carried) else string.format("%d ESSENCE", banked))
+	end, "AsuraEssence", "AsuraUnbanked")
+	watchAttributes(function()
+		setText(levelText, string.format("Lv. %d", tonumber(player:GetAttribute("AsuraLevel")) or 1))
+	end, "AsuraLevel")
 
 	table.insert(self.Disconnects, state:OnCue(function(cue: Cue)
 		self:OnCue(cue)
@@ -943,44 +1028,38 @@ end
 
 function Controller.ShowToast(self: Interface, text: string)
 	if not Visibility.of(self).Notices then return end -- nothing stale outlives the death screen
-	self.Toast.Text = text
+	setText(self.Toast, text)
 	self.Toast.TextTransparency = 0
 	self.Toast.TextStrokeTransparency = 0.6
 	self.ToastUntil = os.clock() + 2.4
 end
 
--- A perilous banner (CombatCallouts) outranks the toast: while both show, the toast drops under the
--- banner's text instead of crossing it (HudLayout.toastShift; Studio: "The fog binds you" sat 19 px
--- into "PERILOUS - DEFLECT"). The two labels live in different ScreenGuis, so compare screen pixels.
+local function textHeight(label: TextLabel, size: Vector2, cache: TextBoundsCache): number
+	local height = cache.Height
+	local text = label.Text
+	if height == nil or cache.Size ~= size or cache.Text ~= text then
+		local measured = label.TextBounds.Y
+		cache.Height, cache.Size, cache.Text = measured, size, text
+		return measured
+	end
+	return height
+end
+
+-- The toast yields to the combat callout. Both labels share the same screen inset.
 function Controller.YieldToast(self: Interface)
 	local toast = self.Toast
 	if toast.TextTransparency >= 1 then
 		return
 	end
-	local root = self.Gui.Parent
 	local callout = self.Callout
-	if callout and (not callout.Parent or (root and not callout:IsDescendantOf(root))) then
-		callout = nil
-		self.Callout = nil
-	end
-	if not callout and root and root ~= self.CalloutRoot then
-		self.CalloutRoot = root
-		local found = root:FindFirstChild("CombatCallout", true)
-		if found and found:IsA("TextLabel") then
-			callout = found
-			self.Callout = found
-		end
-	end
-	local function top(object: GuiObject): number
-		local gui = object:FindFirstAncestorWhichIsA("ScreenGui")
-		return object.AbsolutePosition.Y + (if gui and not gui.IgnoreGuiInset then GuiService:GetGuiInset().Y else 0)
-	end
-	local scale = toast.AbsoluteSize.Y / math.max(HudLayout.Toast.Height, 1)
+	local toastSize = toast.AbsoluteSize
+	local scale = toastSize.Y / math.max(HudLayout.Toast.Height, 1)
 	local current = toast.Position.Y.Offset + HudLayout.Toast.Bottom -- pixels already shifted, unscaled
 	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y)
-	if callout and callout.Text ~= "" and callout.TextTransparency < 0.5 then
-		local bottom = top(callout) + (callout.AbsoluteSize.Y + callout.TextBounds.Y) / 2
-		local slotTop = top(toast) - current * scale + (toast.AbsoluteSize.Y - toast.TextBounds.Y) / 2
+	if callout and callout.Parent == self.Gui and callout.Text ~= "" and callout.TextTransparency < 0.5 then
+		local calloutSize = callout.AbsoluteSize
+		local bottom = callout.AbsolutePosition.Y + (calloutSize.Y + textHeight(callout, calloutSize, self.CalloutBounds)) / 2
+		local slotTop = toast.AbsolutePosition.Y - current * scale + (toastSize.Y - textHeight(toast, toastSize, self.ToastBounds)) / 2
 		shift += HudLayout.toastShift(slotTop + shift * scale, bottom) / math.max(scale, 1e-3)
 	end
 	if math.abs(shift - current) > 0.5 then toast.Position = UDim2.new(0.5, 0, 1, -HudLayout.Toast.Bottom + shift) end
@@ -1002,35 +1081,48 @@ function Controller.ShowBanner(self: Interface, title: string, subtitle: string,
 	self.BannerUntil = os.clock() + duration
 end
 
+local function buildTelegraph(): Telegraph
+	local billboard = make("BillboardGui", nil, {
+		Name = "Telegraph", AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false,
+	}) :: BillboardGui
+	local glyph = label(billboard, "!", 40, TITLE_FONT, IVORY, {
+		Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.1,
+	})
+	return { Billboard = billboard, Glyph = glyph }
+end
+
 function Controller.Telegraph(self: Interface, entity: Entity, class: string, impact: number)
 	local root = entity.Root
 	if not root then
 		return
 	end
 	local perilous = class == "Perilous"
-	local billboard = make("BillboardGui", self.Gui, {
-		Name = "Telegraph",
-		Adornee = root,
-		Size = UDim2.fromOffset(if perilous then 110 else 50, if perilous then 110 else 50),
-		StudsOffset = Vector3.new(0, if entity.Boss then 5.5 else 4, 0),
-		AlwaysOnTop = true,
-		LightInfluence = 0,
-		ResetOnSpawn = false,
-	}) :: BillboardGui
-	local glyph = label(billboard, "!", if perilous then 96 else 40, TITLE_FONT, if perilous then BLOOD else IVORY, {
-		Size = UDim2.fromScale(1, 1),
-		TextStrokeTransparency = 0.1,
-	})
-	table.insert(self.Telegraphs, billboard)
+	local telegraph = table.remove(self.TelegraphPool) or buildTelegraph()
+	local billboard, glyph = telegraph.Billboard, telegraph.Glyph
+	local size = if perilous then 110 else 50
+	billboard.Size = UDim2.fromOffset(size, size)
+	billboard.StudsOffset = Vector3.new(0, if entity.Boss then 5.5 else 4, 0)
+	billboard.Adornee = root
+	glyph.TextSize = if perilous then 96 else 40
+	glyph.TextColor3 = if perilous then BLOOD else IVORY
+	glyph.TextTransparency = 0
+	billboard.Parent = self.Gui
 	local remaining = math.max(impact - workspace:GetServerTimeNow(), 0.15) + 0.25
-	TweenService:Create(glyph, TweenInfo.new(remaining, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 }):Play()
-	task.delay(remaining, function()
-		local index = table.find(self.Telegraphs, billboard)
-		if index then
-			table.remove(self.Telegraphs, index)
+	local tween = TweenService:Create(glyph, TweenInfo.new(remaining, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1 })
+	tween:Play()
+	local timeout = task.delay(remaining, function()
+		self.Telegraphs[telegraph] = nil
+		billboard.Parent = nil
+		billboard.Adornee = nil
+		tween:Cancel()
+		tween:Destroy()
+		if #self.TelegraphPool < 4 then
+			table.insert(self.TelegraphPool, telegraph)
+		else
+			billboard:Destroy()
 		end
-		billboard:Destroy()
 	end)
+	self.Telegraphs[telegraph] = { Tween = tween, Timeout = timeout }
 end
 
 -------------------------------------------------------------------------------------------------
@@ -1259,24 +1351,44 @@ end
 -------------------------------------------------------------------------------------------------
 
 function Controller.UpdateVitals(self: Interface, snapshot: Snapshot)
+	local widths = self.FillWidths
 	local maxHP = math.max(snapshot.MaxHP, 1)
 	local deficit = math.clamp(snapshot.PermanentDeficit / maxHP, 0, 1)
 	local active = math.clamp(snapshot.ActiveHP / maxHP, 0, 1 - deficit)
 	local recoverable = math.clamp(snapshot.RecoverableHP / maxHP + active, active, 1 - deficit)
-	self.HealthGauge.Fill.Size = UDim2.fromScale(active, 1)
-	self.Recoverable.Size = UDim2.fromScale(recoverable, 1)
-	self.Recoverable.BackgroundColor3 = if snapshot.RallyActive then lerpColor(EMBER, GOLD, 0.5 + Effects.flash(0.5) * math.sin(self.Clock * 6)) else EMBER
-	self.Deficit.Size = UDim2.fromScale(deficit, 1)
+	setFill(widths, self.HealthGauge.Fill, active)
+	setFill(widths, self.Recoverable, recoverable)
+	local recoveryColor = if snapshot.RallyActive then lerpColor(EMBER, GOLD, 0.5 + Effects.flash(0.5) * math.sin(self.Clock * 6)) else EMBER
+	if self.LastRecoveryColor ~= recoveryColor then
+		self.LastRecoveryColor = recoveryColor
+		self.Recoverable.BackgroundColor3 = recoveryColor
+	end
+	setFill(widths, self.Deficit, deficit)
+	setVisible(self.Deficit, deficit > 0)
 	local stamina = math.clamp(snapshot.Stamina / math.max(snapshot.MaxStamina, 1), 0, 1)
-	self.StaminaGauge.Fill.Size = UDim2.fromScale(stamina, 1)
-	self.StaminaGauge.Fill.BackgroundColor3 = if snapshot.State == "StaminaBroken" then MUTED else Style.Bone
-	local normalized = self.Player:GetAttribute("AsuraColosseum") and self.Player:GetAttribute("AsuraArenaNormalized") == true
-	local maxQi = if normalized then 130 else math.max(1, tonumber(self.Player:GetAttribute("AsuraMaxQi")) or 100)
-	self.QiText.Text = string.format("%d / %d", math.floor(snapshot.Qi), maxQi)
-	self.QiGauge.Fill.Size = UDim2.fromScale(math.clamp(snapshot.Qi / maxQi, 0, 1), 1)
-	setPosture(self.OwnPosture, snapshot.Posture / math.max(snapshot.PostureCapacity, 1), snapshot.State == "StanceBroken", true)
-	self.HealthText.Text = string.format("%d / %d", math.floor(snapshot.ActiveHP + 0.5), math.floor(maxHP - snapshot.PermanentDeficit + 0.5))
-	self.WeaponName.Text = Weapons.get(snapshot.Weapon).Name
+	setFill(widths, self.StaminaGauge.Fill, stamina)
+	local staminaBroken = snapshot.State == "StaminaBroken"
+	if self.StaminaBroken ~= staminaBroken then
+		self.StaminaBroken = staminaBroken
+		self.StaminaGauge.Fill.BackgroundColor3 = if staminaBroken then MUTED else Style.Bone
+	end
+	local maxQi = self.MaxQi
+	local qi = math.floor(snapshot.Qi)
+	if self.LastQi ~= qi or self.LastMaxQi ~= maxQi then
+		self.LastQi, self.LastMaxQi = qi, maxQi
+		self.QiText.Text = string.format("%d / %d", math.floor(snapshot.Qi), maxQi)
+	end
+	setFill(widths, self.QiGauge.Fill, math.clamp(snapshot.Qi / maxQi, 0, 1))
+	setPosture(widths, self.OwnPosture, snapshot.Posture / math.max(snapshot.PostureCapacity, 1), snapshot.State == "StanceBroken", true)
+	local health, ceiling = math.floor(snapshot.ActiveHP + 0.5), math.floor(maxHP - snapshot.PermanentDeficit + 0.5)
+	if self.LastHealth ~= health or self.LastHealthCeiling ~= ceiling then
+		self.LastHealth, self.LastHealthCeiling = health, ceiling
+		self.HealthText.Text = string.format("%d / %d", health, ceiling)
+	end
+	if self.LastWeapon ~= snapshot.Weapon then
+		self.LastWeapon = snapshot.Weapon
+		setText(self.WeaponName, Weapons.get(snapshot.Weapon).Name)
+	end
 	VitalsTags.update(self.Tags, snapshot, self.Clock)
 end
 
@@ -1284,36 +1396,43 @@ function Controller.UpdateLock(self: Interface, own: Entity?, ownSnapshot: Snaps
 	local target = self.Camera:LockedEntity()
 	local snapshot = target and target.Snapshot
 	if not target or not target.Root or not snapshot or not Visibility.of(self).Combat then
-		self.Billboard.Enabled = false
-		self.Deathblow.Visible = false
+		if self.Billboard.Enabled then self.Billboard.Enabled = false end
+		setVisible(self.Deathblow, false)
 		return
 	end
-	self.Billboard.Adornee = target.Root
-	self.Billboard.StudsOffset = Vector3.new(0, if target.Boss then 3 else 1.6, 0)
-	self.Billboard.Enabled = true
-	-- Health and posture for the locked foe live on its EnemyBars plate and the TargetPlate.
-	self.LockPosture.Frame.Visible = false
-	(self.LockHealth.Parent :: Frame).Visible = false
+	if self.Billboard.Adornee ~= target.Root then self.Billboard.Adornee = target.Root end
+	local offset = Vector3.new(0, if target.Boss then 3 else 1.6, 0)
+	if self.Billboard.StudsOffset ~= offset then self.Billboard.StudsOffset = offset end
+	if not self.Billboard.Enabled then self.Billboard.Enabled = true end
 	local distance = if own and own.Root then ((target.Root :: BasePart).Position - (own.Root :: BasePart).Position).Magnitude else math.huge
 	local ready = snapshot.State == "StanceBroken" and distance <= Settings.Deathblow.Range + 0.5
 		and ownSnapshot ~= nil and ownSnapshot.State ~= "KO"
-	self.LockKanji.Visible = snapshot.State == "StanceBroken"
-	self.LockKanji.TextTransparency = if ready then 0 else 0.55
-	self.Deathblow.Visible = ready
+	setVisible(self.LockKanji, snapshot.State == "StanceBroken")
+	if self.LastLockReady ~= ready then
+		self.LastLockReady = ready
+		self.LockKanji.TextTransparency = if ready then 0 else 0.55
+	end
+	setVisible(self.Deathblow, ready)
 	if ready then
 		local pulse = 0.5 + 0.5 * math.sin(self.Clock * 7)
 		self.DeathblowKanji.TextTransparency = 0.7 + 0.15 * pulse
 		local key = self.Input:Label("Heavy")
-		self.DeathblowPrompt.Text = if key ~= "" then string.format("DEATHBLOW   [%s]", key) else "DEATHBLOW   [HEAVY]"
+		if self.LastDeathblowKey ~= key then
+			self.LastDeathblowKey = key
+			setText(self.DeathblowPrompt, if key ~= "" then string.format("DEATHBLOW   [%s]", key) else "DEATHBLOW   [HEAVY]")
+		end
 	end
 end
 
 function Controller.UpdateBoss(self: Interface)
-	for _, id in self.BossFallen or {} do
-		local entity = self.State:Get(id)
-		if entity then
-			BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
-			ShenPresentation.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
+	local fallen = self.BossFallen
+	if fallen then
+		for _, id in fallen do
+			local entity = self.State:Get(id)
+			if entity then
+				BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
+				ShenPresentation.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)
+			end
 		end
 	end
 	if self.BossEntity == nil then return end
@@ -1329,9 +1448,10 @@ function Controller.UpdateBoss(self: Interface)
 		return
 	end
 	local active, recoverable, posture, broken = BossHud.values(self.BossFrame, self.State, self.BossMembers)
-	self.BossActive.Size = UDim2.fromScale(active, 1)
-	self.BossRecoverable.Size = UDim2.fromScale(recoverable, 1)
-	setPosture(self.BossPosture, posture, broken)
+	local widths = self.FillWidths
+	setFill(widths, self.BossActive, active)
+	setFill(widths, self.BossRecoverable, recoverable)
+	setPosture(widths, self.BossPosture, posture, broken)
 end
 
 function Controller.Update(self: Interface, dt: number)
@@ -1350,22 +1470,13 @@ function Controller.Update(self: Interface, dt: number)
 	self:UpdateLock(own, snapshot)
 	self:UpdateBoss()
 	local layers = Visibility.of(self)
-	self.Vitals.Visible, self.Loadout.Visible = layers.Vitals, layers.Vitals
-	self.BossFrame.Visible = self.BossEntity ~= nil and layers.Boss
-
-	local player = self.Player
-	local elixirs = tonumber(player:GetAttribute("AsuraElixirs")) or 0
-	local maximum = tonumber(player:GetAttribute("AsuraElixirsMax")) or 0
-	self.ElixirText.Text = VitalsTags.flask(elixirs, maximum)
-	local low = maximum > 0 and elixirs <= 1
-	self.ElixirText.TextColor3 = if elixirs == 0 then MUTED elseif low then lerpColor(EMBER, BLOOD, 0.5 + Effects.flash(0.5) * math.sin(self.Clock * 5)) else GOLD
-	self.ElixirText.TextTransparency = if maximum > 0 then 0 else 0.4
-	local offhand = player:GetAttribute("AsuraOffhand")
-	self.OffhandName.Text = if type(offhand) == "string" and offhand ~= "None" then "Off: " .. (WEAPON_NAME[offhand] or offhand) else ""
-	local essence = tonumber(player:GetAttribute("AsuraEssence")) or 0
-	local unbanked = tonumber(player:GetAttribute("AsuraUnbanked")) or 0
-	self.EssenceText.Text = if unbanked > 0 then string.format("%d ESSENCE  +%d carried", essence, unbanked) else string.format("%d ESSENCE", essence)
-	self.LevelText.Text = string.format("Lv. %d", tonumber(player:GetAttribute("AsuraLevel")) or 1)
+	setVisible(self.Vitals, layers.Vitals)
+	setVisible(self.Loadout, layers.Vitals)
+	setVisible(self.BossFrame, self.BossEntity ~= nil and layers.Boss)
+	if self.LowElixirs then
+		local color = lerpColor(EMBER, BLOOD, 0.5 + Effects.flash(0.5) * math.sin(self.Clock * 5))
+		if self.ElixirText.TextColor3 ~= color then self.ElixirText.TextColor3 = color end
+	end
 
 	if self.Altar.Visible then
 		local altar = if self.AltarId then World.Altars[self.AltarId] else nil
@@ -1406,6 +1517,14 @@ function Controller.Destroy(self: Interface)
 		connection:Disconnect()
 	end
 	table.clear(self.Connections)
+	for _, playback in self.Telegraphs do
+		task.cancel(playback.Timeout)
+		playback.Tween:Cancel()
+		playback.Tween:Destroy()
+	end
+	table.clear(self.Telegraphs)
+	for _, telegraph in self.TelegraphPool do telegraph.Billboard:Destroy() end
+	table.clear(self.TelegraphPool)
 	ContextActionService:UnbindAction(ALTAR_BACK)
 	self.Input:SetMenu(false, "Altar")
 	self.Gui:Destroy()

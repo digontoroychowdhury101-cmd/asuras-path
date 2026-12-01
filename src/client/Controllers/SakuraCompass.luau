@@ -19,7 +19,8 @@ local NUMBER_STEP = 30
 local MARKER_Y = 20 -- waypoint row between the bearing readout (top) and the line
 
 type Mark = { Gui: GuiObject, Bearing: number }
-export type View = { Root: Frame, Marks: { Mark }, Heading: TextLabel, Markers: { [string]: Mark } }
+-- LastHeading is the heading the marks and readout were last drawn for.
+export type View = { Root: Frame, Marks: { Mark }, Heading: TextLabel, Markers: { [string]: Mark }, LastHeading: number? }
 
 -- Pure math (no Roblox types) so tools/test_compass_bearing.luau can check it.
 function Compass.bearing(lookX: number, lookZ: number): number
@@ -115,6 +116,9 @@ function Compass.step(view: View)
 		marker.Gui.Position = UDim2.new(math.clamp(x, 0.04, 0.96), 0, 0, MARKER_Y)
 		marker.Gui.BackgroundTransparency =if math.abs(delta) > HALF_SPAN then 0.55 else 0.1
 	end
+	-- The marks and the readout depend on the heading alone, so an unchanged heading leaves them as drawn.
+	if heading == view.LastHeading then return end
+	view.LastHeading = heading
 	for _, mark in view.Marks do
 		local delta = Compass.offset(mark.Bearing, heading)
 		local shown = math.abs(delta) < HALF_SPAN and math.abs(delta) > 6

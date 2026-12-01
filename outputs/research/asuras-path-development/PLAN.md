@@ -1,0 +1,322 @@
+# Asura's Path research and development pass: plan
+
+Lead: Claude (Opus 5.5) in the Windows checkout `C:\Users\disha\AsurasPath`, branch `ux/onboarding-overhaul`.
+Started 1 Dec 2026. Update this file after each wave and before any handoff. After a context compaction, reread it before resuming.
+
+## Objective
+1. Run parallel research (audio, story, economy, terrain and tools, genre, VFX and animation) and read-only performance diagnosis.
+2. Record a measured Studio baseline, fix the worst verified bottleneck, re-measure the same workload, then repeat for the next one.
+3. Build one playable slice: a voiced NPC gives a quest, the player clears an encounter, and spends the reward at the blacksmith (Master Smith Gao). Add ambience, combat SFX, and one polished VFX and animation sequence.
+
+## Skills and workers (recorded 1 Dec 2026)
+| Item | Exact name | Purpose here | Status |
+|---|---|---|---|
+| ECC orchestration skill | `ecc:team-agent-orchestration` | One owner per card, file scope, state, evidence and a merge gate for each worker | Loaded by the lead |
+| ECC performance skill | `ecc:benchmark-optimization-loop` | Baseline, change one thing, re-measure the same workload | Load at the profiling step |
+| Roblox engineering | `ro-engineer:ro-engineer` plugin v1.0.2 (cache `ro-engineer/1.0.2`); project copy `.agents/skills/ro-engineer/SKILL.md` | All Luau implementation and review | Available, v1.0.2 meets the floor |
+| Anti-slop | `.agents/skills/antislop/` (MIT, vendored), mode "during" | Core rules plus `antislop-copywriting` for in-game text and docs, `antislop-code` for code, `antislop-ui` and `antislop-human` for ScreenGuis | Available |
+| Roblox Studio MCP skills | `rbx-perf-profiling`, `rbx-scene-analysis`, `rbx-docs-search` | MicroProfiler and scene evidence for the baseline | Load through `list_roblox_skills` first |
+| Worker: Sonnet research | `general-purpose`, model `sonnet` | Five research briefs | Available |
+| Worker: Gemini | `agy-worker` (Antigravity, Gemini 4 Neon High); wrapper runs on `sonnet` because Haiku hit its limit | Video selection, parts and models audit, UI audit | Available; agy has a 10-minute print timeout, so each job is kept small |
+| Worker: Codex | `codex-worker` (Codex, GPT-6.2 Sol High); wrapper runs on `sonnet` | VFX and animation video study, script and effect-lifetime diagnosis | Available |
+| Styl Editor | STYL plugin, installed 28 Nov as `Styl Animator.rbxmx` in `%LOCALAPPDATA%\Roblox\Plugins` | Styling work in Studio | Used 2 Dec: Animator Pro on the Jian heavy clip (see "Styl Editor record") |
+
+Unavailable or substituted:
+- agy (Gemini) hit a 429 quota limit on 2 Dec while writing the implementation backlog. Fallback: an Opus general-purpose agent ran the same brief.
+- Codex hit its usage limit on 2 Dec (back at 04:55). It stopped mid-edit on WeaponTrails, BossEffects, FoliageWind and the Sakura HUD, before UiWindow, ArsenalPanel and item inspection began. Fallback: Opus general-purpose agents finished or redid each card from the same brief.
+
+## Styl Editor record (2 Dec 2026)
+- **Where it is.** STYL Pro sits on the Studio Plugins tab: Animator, 2D Draw, Asset Library, Sound Design, VFX Creator, STYL Effects, Rig Studio, STYL+, STYL Revamp and Blender Mode. Its windows are DockWidgetPluginGuis such as StylRigAnimator, StylEffects and StylSoundDesign. Its interface draws in CoreGui.
+- **What was used.** Animator Pro, on a temporary R15 audition rig (`RD_StylAudition_Rig`) carrying the uploaded Jian.Heavy clip (`rbxassetid://137612205425483`). STYL imported the clip as Roblox Animation Editor work and turned its baked frames into editable keys: 15 animated tracks over frames 0 to 41 at 60 fps.
+- **What it showed:**
+  - The clip has 42 baked keyframes (0 to 683 ms) and no KeyframeMarkers. The heavy's release cue therefore has to come from the 300 ms clip-clock crossing, because `GetMarkerReachedSignal` would never fire. The Jian worker was told.
+  - Frame 18 (300 ms) holds the lunge release (`captures/styl_jian_heavy_f18_release.jpg`).
+  - STYL kept its densest keys in frames 7 to 17, the drive into the release (`captures/styl_animator_jian_heavy_timeline.jpg`). Its stock Punch recipe would place anticipation at frame 10.
+- **Place hygiene.** STYL saves its project data inside the place, at `ServerStorage.StylAnimator`: rig animations, tracks and a per-user folder. If that folder is not removed, any STYL work is saved with the place. I removed that folder, the audition rig and the temporary `RBX_ANIMSAVES` entry. Afterwards, nothing STYL-related remained outside CoreGui. No STYL script was inserted. The clip was inspected, not changed, and nothing was saved to Roblox during this step.
+
+## Wave 1 assignments (launched together)
+Every worker writes only its own file under `outputs/research/asuras-path-development/` and returns only the path. Research workers do not edit `src/`, `assets/`, `tools/`, `default.project.json` or Studio. The lead owns all Studio work and all shared implementation files.
+
+| Card | Owner | Output | Out of scope |
+|---|---|---|---|
+| R1 NPC voices and world audio | Sonnet `general-purpose` | `audio.md`, generated files in `audio/` | Lore canon, VFX implementation |
+| R2 Story and lore | Sonnet `general-purpose` | `story.md` | Economy balancing, voice casting |
+| R3 Currency, smithing and trade | Sonnet `general-purpose` | `economy.md` | Robux monetisation, production auction house |
+| R4 Terrain and external tools | Sonnet `general-purpose` | `terrain-and-tools.md` | Replacing engine systems, copying reference layouts, overriding the Bellwood creator reference and work order |
+| R5 Genre videos and reusable skill | Sonnet `general-purpose` (lead) paired with G1 | `genre-research.md`, project-local skill `.agents/skills/arpg-genre-practice/SKILL.md` | Live economy, monetisation implementation |
+| G1 Genre video selection | `agy-worker` | `genre-videos-agy.md` (merged by R5) | Same as R5 |
+| V1 VFX and animation footage | `codex-worker` | `vfx-animation.md` | Implementation (the lead builds the prototype) |
+| P1 Script cost | `codex-worker` | `perf-scripts.md` | Code changes |
+| P2 Combat and VFX lifetime | `codex-worker` | `perf-effects-lifetime.md` | Code changes |
+| P3 Parts, models and streaming | `agy-worker` | `perf-parts-models.md` | Code changes |
+| P4 UI cost | `agy-worker` | `perf-ui.md` | Code changes |
+| L1 Measured baseline | Lead | `perf-baseline.md`, `captures/` | — |
+
+Merge gate for research cards: the file exists, every claim names its source (repo path, URL with timestamp, or Studio capture), and every external asset or tool carries a verified licence.
+Merge gate for performance cards: a reproducible scenario, exact file or instance paths, and static leads kept apart from measured bottlenecks.
+
+## Dependencies
+- The slice quest needs R2 (quest beats), R3 (reward and forge numbers) and R1 (voice lines and SFX files).
+- The VFX and animation prototype needs V1.
+- The first performance fix needs L1 plus P1 to P4. Only measured bottlenecks are fixed. A static lead is fixed only after a capture confirms it.
+- R5 merges G1's file when it is ready. The lead tells R5 when G1 finishes.
+
+## Current decisions and limits
+- Never Publish. Save only to Development place 118614906972571 (universe 10777041159) after Play verification.
+- Never modify `places/AsurasPath.rbxlx` or `outputs/AsurasPath.rbxlx`. Never break the lobby, combat, progression, persistent IDs or the Shen barrier.
+- Keep module contracts, server authority (ForgeService checks distance and state again inside each transaction), and Schema version 4 attributes.
+- Sourcing: CC0, CC-BY (credited), MIT-style, ElevenLabs. No NC, ND, paid, unclear, Creator Store or Meshy.
+- Nothing may flash or strobe (photosensitivity).
+- Studio is shared with the landmark session [Finish win-132 landmark integration] (`local_ad556150-847e-4495-8e69-3ed2b3aa693f`). That session owns `BiomeDressing`, `Overworld`, `SaltreachKitRegistry`, the `*_KIT_UPLOADED.json` files, `kit_registry.py`, the landmark tests, `tools/blender/overworld/*` and `outputs/claude-open-world-2026-11-14/**`. Agree Play and save windows with it before entering Play.
+- Stage explicit paths only. Leave `.gitignore`, `outputs/ui-concepts-2026-11-28/`, the Obsidian sync files and the PROJECT_STATE STYL line untouched.
+
+## Existing systems the slice builds on (read 1 Dec)
+- NPCs: `src/shared/NarrativeCatalog.luau` holds Gao (Master Smith, Sanctuary forge), Lin (Shrine Maiden) and the Wandering Hermit (overworld `HermitHut`). Conversations run through `DialogueService` and `DialogueActions`, and `DialogueRules.valid` checks packet shapes.
+- Blacksmith: `src/server/ForgeService.luau` (Upgrade, Infuse, Equip, Armor; Trade at the Hermit). It checks proximity and state outside and inside `PersistenceService.Transaction`. `ForgeQuote` drives Gao's panel.
+- Currency: `qiEssence` in `ProfileSchema`. Materials: Spirit Iron Ore, Starfall Shard, Dragonite Core and gems in `NarrativeCatalog.Trades`.
+- Audio: `assets/OVERWORLD_AUDIO_UPLOADED.json` and the controllers `SoundscapeController`, `OverworldAmbience`, `SkillAudio` and `SpatialAudio`.
+- VFX: `CombatVfx`, `ImpactFrame`, `WeaponTrails`, `SkillFx`, `SpellVfx`, and on the server `SpellEffects` and `WeaponEffects`.
+
+## Performance protocol (L1)
+- The same workloads before and after each fix, with one client unless noted, Studio focused, and the same graphics settings.
+  - S1: Sanctuary spawn at the forge, idle for 60 s.
+  - S2: the Bellwood exit reveal camera from the handoff (`CFrame.lookAt((-3650,158.5,-2375),(-4200,300,-2200))`, FOV 70), plus Vesperhold, the known worst region.
+  - S3: one encounter repeated three times with a respawn between runs. Watch the instance count and memory for growth.
+- Record frame time, heartbeat, physics step, instance and primitive counts, memory by category, and MicroProfiler where available.
+- Rank by measured impact. Keep static leads in their own list until a capture confirms them.
+
+## Implementation milestones
+| Milestone | State |
+|---|---|
+| M1 Slice: voiced quest, encounter, forge spend | Built. Lin offers the bell errand, the monk on the Bell Terrace road fights, the player lifts the bell, Gao takes the ore, Lin closes it. The local run passes (`test_progression_runtime`, 184 checks): 45 + 205 Essence and 2 ore buy Jian +1. Studio Play pending. |
+| M2 Ambience and combat SFX in the slice | Built. Nine combat and forge cues plus the forge bed, all Approved and wired; `test_slice_audio_hooks` 135 passed, 0 failed. Studio listening check pending. |
+| M3 One polished VFX and animation sequence | Built 2 Dec (card C): the Jian heavy. Once per swing, at the 300 ms crossing on the clip's own clock, it plays one heavy whoosh. Each contact gets one unlit ember burst and one sound. A 40 ms attacker stop and a small camera nudge for the attacker only follow. The trace is thin brass. There is no light, flash or ring. `test_jian_heavy_presentation` 104 passed. Studio Play pending. |
+| M4 Worst verified bottleneck fixed and re-measured | Done 1 Dec. The sun moves in steps (`EnvironmentController`). Vesperhold, throttled: 81 to 181 frames in 12 s, render CPU p95 30.8 to 9.7 ms, worst frame 600 to 76 ms (`perf-baseline.md`). Next by impact: the Vesperhold shadow pass, a handoff to the landmark session. |
+| M5 NPC voice coverage beyond the slice | 24 of 24 dialogue nodes voiced (Gao 7, Lin 12, Hermit 5) plus two monk barks, measured 2 Dec by reading `NarrativeCatalog` against `PresentationAssets`. Lin's `ShenLate` (Q14, reveal stage 5) was added on 2 Dec: it replaces `Shen` once the Feast and Founder tablets are read (`QuestRules.shenNode`; `test_progression_runtime` 181 checks). |
+| M6 Merchant buying and selling | Built 2 Dec (card J, finished by the lead). The Hermit buys back his seven wares at fixed prices below his own: ore 10, shard 60, core 175, gems 150, talisman 100. Sales go one item per click, and the server sets every price. Stock and position are checked again inside the single write. `test_merchant_sell` 114 and `test_progression_runtime` 184 pass; the runtime suite sells through the real packet path. Studio Play pending: a held ware shows a "Sell 1" row, a click sells one, and the rows fit at phone width. |
+| M7 Auction house (ownership, duplicate requests, concurrent purchases, interrupted transactions) | Design written 2 Dec (`auction-house-design.md`, agy): escrow and buyer holds inside the leased profile, one listing key per sale settled by `UpdateAsync`, request ids recorded with each change, and recovery on rejoin. 18 cited repo lines checked, all match. It waits on creator answers, including a schema bump from 4 to 5 that the Schema version 4 rule does not allow without approval. |
+
+## Evidence paths
+- Research: `outputs/research/asuras-path-development/*.md`
+- Generated audio: `outputs/research/asuras-path-development/audio/`
+- Captures: `outputs/research/asuras-path-development/captures/`
+- Verification: `ASURA_BUILD_OUTPUT=work/verify.rbxlx bash tools/verify_all.sh`
+
+## Next actions
+1. Launch wave 1 (all cards above).
+2. Lead: open the three reference screenshots, load `rbx-perf-profiling`, agree a Play window with the landmark session, record L1.
+3. When reports land: resolve overlaps, pick the slice quest, then start the worst-bottleneck fix.
+
+## Wave log
+- Wave 1: launched 1 Dec 2026.
+- Wave 2: launched 2 Dec, 02:28.
+  - Card E (review of the wave-1 Codex diffs) approved with two fixes, both applied by the lead. The world map now charts at 9 ms per frame while open, so the first open takes about 1.4 s instead of 4 s. `textHeight` in InterfaceController is fixed for strict types. Suites passed: world map 464, HUD layout 274, rest dialogue 71, death note 6.
+  - agy wrote the M7 auction design. The lead spot-checked its citations.
+  - The lead added Lin's `ShenLate` node (Q14), so voice coverage is now 24 of 24 nodes.
+  - The bell frame was checked against the road data: the beam is parallel to the road (0.0°), 9 studs from the centre line.
+  - Card A finished. Boss waves queued on the client now clear on reset, defeat and the player's own leave. FoliageWind does less work per frame and sways identically: a 900-frame comparison against HEAD matched at quality levels 0, 3 and 10. The Sakura HUD writes changed properties only, so idle lobby GUI writes fell from 187 to 19 per frame (test harness, not Studio). The lead read the diffs and accepted them.
+  - Card F launched (Opus): a server cue so that a boss staggered mid-attack cancels its own queued waves. This follows up card A.
+  - Card B finished.
+    - UiWindow, ArsenalPanel and the inspection camera now skip layout during the open and close scale tween when nothing they depend on has changed.
+    - The camera fit uses the parts' box corners directly. It no longer builds proxy Models or ViewportModel objects, and it matched the old fit in 1800 of 1800 random cases.
+    - Suites: test_arsenal_codex 182, HUD layout 274 and device layout 90, all passing. The lead read the diffs and accepted them.
+    - Not done: the plain-frame shell, plinth caching, reuse of the ArmorView stage, and drag-only input listeners. Each would change what the player sees or needs Studio to judge.
+  - Card G launched (Opus): perf-ui leads 9, 10, 11 and 13 (TargetPlate, DuoBars, BossHud, HudVisibility, WaypointMarker, ObjectiveController). It also covers card B's two follow-ups: ArsenalEquipment layout and WorldMapController `Fit` during the scale tween.
+  - Card F finished. When a boss attack is cut short while a later ring is still queued on clients, the server now sends one `BossHazardCancel`, and BossEffects drops only that boss's rings. The new `test_boss_hazard_cancel.luau` (53 checks) failed against all four deliberately broken versions. The boss suites pass: presentation 247, encounters 325, Iron Bull 49, twins 46, contact 68 and omni 84. In live play only the archived Titan's World Tremor can send the cue. The lead read the diff and accepted it.
+  - Card H launched (Opus): perf-effects-lifetime C4. An in-flight boss attack keeps the participant list from its windup, so a player who respawns mid-hazard can be hit. H makes hits use the current participants.
+  - agy launched: read-only trace of the unconfirmed lifetime leads U1 to U3, written to `perf-effects-unconfirmed.md`.
+  - Studio window: the landmark session committed and pushed win-132 (41fc556). It holds Studio until about 04:05 for its Play checks and one save to Development. It serves a clean export of 41fc556 through rojo on port 34872, so none of this pass's uncommitted work reaches the saved place. The R&D Play and save comes after it messages "Studio free".
+  - Card C finished.
+    - WeaponTrails now finishes each swing's trail carrier exactly once, however the swing ends: completed, cancelled, replaced, out of range, streamed out or respawned. New checks T-03 to T-08 cover every one of these. Breaking the cleanup makes T-06 and T-07 fail.
+    - The Jian heavy is built as M3 describes. The server adds an optional `m` field to Jian_Heavy contact and whiff events only. Every existing field is unchanged, and no outcome reads the new field.
+    - Suites: `test_jian_heavy_presentation` 104 passed, and nine single-fault mutations were each caught. Also passing: slice audio 135, stage 3 motion 284, combat contact 68, boss presentation 247, live world mechanics 1050, and others. The lead's own run after the landmark session's warning also passed 104.
+    - The lead read the server, world-state, FighterAnimations and GameFeel diffs and accepted them.
+    - Risks, static and unmeasured in Studio: server clock drift could skip a stop or nudge, the nudge's size against the 0.05-stud limit is unknown, and two contacts within 80 ms share one sound.
+  - agy confirmed U1 to U3 statically (`perf-effects-unconfirmed.md`), and the lead's spot-check matched. Card I launched (Opus) to add guards in EnemyDissolve, BlazingSunShow, SunForms, VoidStage and BossCinematics.
+  - agy's root fix (clear `entity.Root` on `ChildRemoved` in WorldStateController) is held back, because 36 client files read `entity.Root`. agy launched a read-only audit of those readers (`root-readers-audit.md`) first.
+  - C6 (SpatialAudio timeouts) needed no work: the wave-1 edits already cancel the pending timeout on every release.
+  - Card H finished. `AIService.SetBossTargets` now rewrites each boss's participant table in place instead of replacing it. An attack or hazard in flight therefore skips a player who has left the fight.
+    - The new `test_boss_allowed.luau` (24 checks) fails 9 checks on the old code.
+    - These pass: encounters 325, hazard cancel 53, Iron Bull 49, twins 46, contact 68, omni 84, presentation 247, mixup 115, boss runtime.
+    - The lead checked every `Allowed` reader. All of them only read it, and nothing shares the table.
+    - **Creator-visible change:** a participant downed during the 1.25 s windup of Wu's Soul Spears or Shen's Prayer Beads is no longer dealt spears. The survivors face all five spears, as a solo player does.
+  - Card J launched (Opus) for M6, the Hermit sell-back. The sell prices are 12.5% of the buy price for ore and 25% for everything else.
+    - It adds the new `Forge.Sell`, one Sell branch, and Sell 1 rows in the Trade panel.
+    - Its new suite is `test_merchant_sell.luau`.
+    - It needs no schema change.
+- Wave 3 began on 2 Dec at 08:12, after the account's 5-hour usage limit (reset 07:20).
+  - The limit stopped cards D, G, I and J and the agy wrapper at about 04:00. All were resumed from where they stopped.
+  - Card D's backlog (`IMPLEMENTATION-BACKLOG.md`) covers PLAN, audio, economy and the genre reports. Card D is appending the perf, story, terrain and VFX sections.
+  - **Card G finished:** perf-ui leads 9, 10, 11 and 13, plus card B's two follow-ups.
+    - Before/after probes matched every property on every frame (2,148 frames), and all 8 negative controls were caught.
+    - Writes per frame dropped: TargetPlate 6.02 to 0.14, DuoBars 20 to about 0.2, HudVisibility 4.05 to 0.19.
+    - 11 suites pass. The lead accepted it.
+    - Skipped:
+      - the PortalTrigger tag, which needs SanctuaryAscent and a streaming check;
+      - re-parsing objective facts only on change, because missing one input would show a stale objective.
+  - **Codex is unavailable.** The CLI's default model `gpt-6.2-sol` is now rejected on this ChatGPT login ("not supported when using Codex with a ChatGPT account"), although earlier runs in this repo used it. Cards K1 to K6 exited before doing any work. Their work was reassigned:
+    - The lead built AU-13 (K3). In a full voice pool, speech now outranks effects. An effect never cuts a line, a new line cuts the oldest line, and looped beds are never cut. `test_slice_audio_hooks` has 7 new checks (142 passed); run against the old rule, 2 of them fail.
+    - Card L (Opus) writes the transaction-semantics (EC-20) and perilous-guard (GEN-4) suites.
+    - Card M (Opus) adds the hurt cue for damage with no combat event (AH-2b).
+    - agy simulates hours per level (GEN-12).
+    - The auction model test (EC-14) waits for the creator's auction decisions.
+  - The lead added the slice voices and SFX to `assets/CREDITS.md` (AU-15). The entry names the library voices (Eldrin for Gao, Simone for Lin, Arkadius for the Hermit, George for the monk) and the two models, and is written as prose, so the ending-credits check still passes (27 rows).
+  - Plan for the save: once every card is reviewed, run verify_all, then commit only this pass's paths. Then serve a `git archive` export of that commit through rojo, as the landmark session does, so its uncommitted work cannot reach the place. Play single-client, then multiplayer, then Save to Development, then push.
+  - **Root fix landed (lead).** agy's audit of the 36 reader files (`root-readers-audit.md`) found no reader that would break on a nil root. WorldStateController now clears `Root` or `Humanoid` when that exact instance leaves the model, and ChildAdded picks a returning one up again. A late removal of a replaced part cannot clear its successor.
+    - `test_session_cleanup` has 6 new checks (13 passed). A copy without the handler fails 2 of them.
+    - Every suite that loads the module passes: stage 3 motion 284, live world 1050, Jian heavy 104, combat contact 68, omni 84, stage 2 closure 57, stage 2 timing 111, hazard cancel 53, movement 59.
+  - **Card J finished (M6).** The Hermit's sell-back is in, and the lead accepted the diff.
+    - J found that selling could not reach the server: `DialogueRules.valid` had no `Sell` packet shape, so every sale was dropped. The lead added the shape, and added `Sell` to `PURCHASES`, so a sale against a stale panel gets "The offer changed" instead of silence.
+    - `test_progression_runtime` sells through the real packet path: a sale pays the Sell price, a ware no longer held is refused, and a stale panel gets a fresh quote (184 checks).
+    - EC-1 (double click) already holds. DialogueService drops packets while a trade is in flight and bumps the panel revision before charging, so a second click is refused.
+  - **agy: hours to level (GEN-12).** `tools/sim_level_hours.luau` runs the real ProgressionRules, and the doc is `level-hours.md`.
+    - Farming only, level 10 takes 4.3 h (Swordsmen) to 7.7 h (Monks). The forge ladder adds about half on top.
+    - No profile reaches level 30, or the first attribute soft cap, in 50 hours.
+    - The lead rewrote two findings. Finding 2's soft-cap sentence was garbled. Finding 3 was right (`+10` lands at level 17, since 7,905 < 7,920 Essence) but did not show why.
+  - **Dispatched:**
+    - Card N (Opus): onboarding funnel and boss win/loss analytics (GEN-1, 10, 28a, 28b) in TutorialService, through a new safe wrapper, plus one hook in WorldService.
+    - Card O (Opus): six perf leads outside the landmark files: LandscapeBudget culling and churn, the ArenaLighting cull, PerfBudget's single scan, and townsfolk shadows (PD-1, PM-A4b, PM-B1a, PM-A7, PM-A6, PM-B5).
+    - agy: read-only audit of 15 GEN design checks (`gen-checks-audit.md`).
+    - Card P (Opus): photosensitivity (VFX-4.1, 4.2, 4.4). It removes the full-viewport white impact frame, its 30 Hz line regeneration, unbudgeted global grade snaps and the bright SkillFx flash. Each effect keeps its composition.
+  - **Card M finished (AH-2b).** Falls, hazards and burns now play the hurt cue quietly (0.45). A combat hit's event and its health drop arrive in either order, so a drop waits 0.1 s for its event. No two hurt cues sound within 0.35 s, so a burn gives at most three a second. KO, heals, respawns and a new maximum stay silent.
+    - `test_slice_audio_hooks` has 10 new checks (152 passed). Five single-rule mutants each failed their own check.
+    - The lead read the block and accepted it.
+  - **Card L finished (EC-20, GEN-4).** Two plain suites, both now in verify_all:
+    - `test_transaction_semantics`: a lost reply debits once, a refusal never retries, and the busy lock and byte budget hold (47 checks).
+    - `test_perilous_guard`: perilous strikes never read as Blocked under a held or tap-spammed guard (90 checks).
+    - 13 deliberate breaks each failed a suite.
+  - **The lead fixed two of L's findings:**
+    - **Refusals are no longer retried.** A failed schema check, or a record over the byte budget, threw inside the UpdateAsync transform. The store retried it four times with 1, 2 and 4 s waits while the profile was locked, and the player saw a `ProfileStore.luau:131:` prefix. Both now refuse at once with the plain reason. `test_transaction_semantics` has 3 new checks (50); HEAD's store fails exactly those 3.
+    - **Boss warnings now tell the truth about the guard.** Every boss telegraph used to read "Perilous", but a held guard blocks Barrage and ShieldCharge (`CombatRules.luau:1253`). The new `BossEncounterRules.warning` makes those two read "Heavy", which the client already draws smaller.
+      - `test_boss_encounters` checks every attack kind against the real held-guard outcome (315). An always-Perilous copy fails the ShieldCharge and Barrage checks.
+      - The boss suites pass: presentation 247, hazard cancel 53, twins 46, allowed 24, omni 84, Shen 34.
+      - **Creator-visible:** the shield charge and the barrage now show the smaller Heavy warning.
+  - **For the creator (card L):** tapping guard 10 to 15 times a second still deflects about half to three quarters of perilous strikes. The spam window only decays to 0.030 s, and a successful deflect resets the count (`CombatSettings.luau:99`; `CombatRules.luau:1002`, `:1244`). The suite stops this getting more lenient; whether the floor should be lower is a design call.
+  - **SI-7b (lead).** The typewriter tick stays silent while a voice line plays. `test_dialogue_voice` has 2 new checks (29); the old line fails one of them.
+  - **ST-3.3 (lead).** The Hermit asks about the bells only after the iron is lifted. Before this, the choice was in his greeting from the first visit.
+    - `QuestRules.hermitNode` picks `GreetingBells` (his greeting plus the bell choice) from the Show stage on. `DialogueActions.opening` uses it, and Return from the bells keeps the choice.
+    - `Voice_Hermit_GreetingBells` reuses the Greeting voice id.
+    - The new node copies each choice, because the catalog's recursive freeze refuses a table it has already frozen.
+    - Checks: `test_quest_rules` 61 and `test_progression_runtime` 190. A `hermitNode` that ignores the lift fails the runtime suite.
+    - Also passing: dialogue voice 29, slice audio 152, rest dialogue 71, merchant sell 114, live world 1050, progression and lore 186.
+    - `DialogueController` was trimmed back to 149 lines; `test_rest_dialogue` caps it below 150.
+  - **Card D finished.** `IMPLEMENTATION-BACKLOG.md` has 265 rows: 152 pending, 82 done, 31 claimed. The pending rows sit in 13 clusters that share no files. Its next clusters are photosensitivity (card P), enemy plates and the posture-bar flash, combat core, audio licences, and AI perception.
+  - **Card I finished (U1, U2b, U3).** EnemyDissolve, BlazingSunShow, SunForms, VoidStage and BossCinematics now skip a root, head or hand that has streamed out while its model stays in Workspace. `test_detached_effects` drives the real modules at a virtual 60 Hz and compares each frame's writes (102 checks). The lead re-ran it and accepted the diff.
+  - **Posture bar (lead).** A broken stance flashed its bar between ivory and crimson three times a second. `EnemyBars` now holds one ivory colour, full, for the whole break. `test_enemy_bars` (4 checks) fails on HEAD's bar.
+  - **SG-1b (lead).** The monk who keeps the bell (spawn `Fo01_A`, `QuestRules.Guard`) now speaks.
+    - AIService tags each spawned mob with an `AsuraSpawn` attribute.
+    - GameFeelController plays `Bark_Monk_Sighted` (Q5) from his body, once a life, when he turns to Alert, Engage or Combat within 70 studs. It plays `Bark_Monk_Falls` (Q6) where he falls. Other foes stay silent.
+    - `test_slice_audio_hooks` has 7 new checks (159).
+  - **SG-3.4 (lead).** Each sovereign's forge cards carry one line on what the soul paid for its power (`ArsenalCatalog.Prices`, from story-grimdark.md sections 3.2 and 3.4). Text only. `test_boss_rewards` checks a line of at most 48 characters for every sovereign and every token in the forge order (144). **Creator review:** the seven lines are new player-facing text.
+  - **AU-4 (lead).** Music and ambience drop 5 dB while any voice line or bark plays; audio.md section 6 asks for 4 to 6. SpatialAudio adds `Music` and `Ambience` SoundGroups, fading them down in 0.25 s and back in 0.8 s. The Soundscape files its theme, wind and region beds, the water and its positional loops there. BossMusic files the boss score.
+    - `test_dialogue_voice` has 5 new checks (34). A line ducks both groups, a cut to the next line holds the duck, closing lifts it, an effect leaves the music alone, and the duck lifts when the last line expires. A copy with no duck fails two of them.
+    - `test_slice_audio_hooks` checks that the forge bed sits in Ambience (160).
+    - Not taken:
+      - audio.md's starting levels (Music 0.8, Ambience 0.7, Ui 0.8) are marked as inference and would change the mix the creator has heard. They wait for a listening pass in Studio.
+      - UI cues play through `PlayLocalSound` and get no group yet.
+      - `Effects` stays the Sfx group, since suites check that name.
+  - **Pre-commit review of the server diff (agy, `precommit-review-server.md`).** 16 files, no high findings. The lead read both medium findings in the source and fixed them in DialogueService:
+    - An errand step whose refresh threw left the dialogue lock set. The player could not talk, read or ring the bell until they rejoined. The step now runs under `pcall`, the error is logged, and the player gets a plain retry line.
+    - A step saved after the Emissary walked off went on to send the next line, reopening a panel the server had closed. The handler now checks the session again after the step.
+    - `test_progression_runtime` stages both (193). A copy without the `pcall` and a copy without the re-check each fail it.
+    - Not taken: the low finding, Qi past 2^53 at `ForgeService.luau:108`. The store already refuses such a record, and no play reaches it.
+  - **GEN audit (agy, partial).** `gen-checks-audit.md` covers 13 of the 15 GEN rows. GEN-27 and GEN-30 were not reached and stay in the backlog.
+  - **Codex unavailable.** codex-worker failed because the `gpt-6.2-sol` model its config pins is not available on the ChatGPT account. Its job went to an Opus agent instead: hardening `tools/legacy_world.py` against files that vanish mid-copy, the cause of the false `test_campaign_regions` failure. **Creator decision:** change the Codex config, or keep routing its work to Opus.
+  - **Studio is free.** The landmark session saved Development v185 from the clean 41fc556 sync and handed Studio back.
+  - **Wrap-up (creator, 2 Dec).** The session was near its usage limit. The creator asked for the Opus work to be wrapped up and flagged the number of failed background tasks.
+    - Card Q (SC-12, camera) was stopped two minutes after launch with no file changed. Its brief stays at `.claude/tmp/opus-card-q-camera.md`.
+    - Cards N, O and P and the legacy_world agent were told to finish and hand off.
+    - Most failed tasks in this pass were agents cut off together by the 5-hour usage limit: 9 at the 02:20 window and 5 at the 07:20 window. Every Codex run failed on its pinned model.
+  - **Card N finished (GEN-1, 10, 28a, 28b).** Training steps, a skip, three opening milestones and boss wins and losses report through one wrapper, `src/server/Services/Telemetry.luau`.
+    - Each report runs on its own thread inside `pcall`. TutorialService and WorldService load the wrapper guarded, so a missing or failing module only turns analytics off.
+    - Events: 10 funnel steps (`LockOn` to `Glide`, numbered by their place in `TutorialRules.Steps`), and the custom events `TrainingSkipped`, `OpeningMilestone`, `BossWon` and `BossLost` (`Fell` or `Left`).
+    - The lead mapped `Telemetry` in `default.project.json`.
+    - `test_telemetry` passes 49/0 on the lead's re-run. A copy without the once-per-step guard fails 4 checks.
+  - **Card P finished (VFX-4.1, 4.2, 4.4).** The impact frame has no opaque backdrop and redraws nothing. `SkillFx.flash` makes no light. Grades and frames now share one budget in `EffectsPreference`: at most 0.05 change in relative luminance, with eased ramps of at least 0.35 s.
+    - `test_photosensitivity` fails 124 checks on HEAD and passes 188/0 after the change, on the lead's re-run. Combat presentation passes 225.
+    - **Creator-visible:** the Blazing Sun and Supernova screen grades now reach only about 2 to 6% of their authored strength. The cap is one constant; raise it only after Studio captures show headroom.
+    - Still flashing outside its files, and back in the backlog: the FireCanvas, MangaFx, InkFrames and NovaInk layers; FireStorm's grade; the VoidStage bloom and tint cuts; BlazingSunShow's chest light; ShenLakeController's crack flash; VesperholdAtmosphere's double lightning; and the CombatVfx burst light (VFX-4.3).
+  - **legacy_world fix (Opus, for Codex).** `build()` skips a file only when another process really deleted it mid-copy, and no longer copies `lune_compat`'s generated files. In a race harness the old code failed about a third of its builds and the new code none of 300.
+    - Its one regions run exited 1 with all 421 checks passing. The lead's early verify_all was rebuilding the shared `work/legacy` folder at the same time.
+    - Two legacy suites must never run at once.
+  - **Rojo check (creator request).** Rojo 7.7.1 matches `toolchain.env`, and `start_sync.sh` serves port 34872. In the plugin, two-way sync is off, the first patch needs confirmation, and auto-connect to playtest servers is off.
+    - Auto-reconnect is on, and the plugin remembers this place as AsurasPath. So during a Studio check, serve only the committed snapshot on 34872, never the live tree.
+    - No rojo serve was running.
+  - **Card O finished (PD-1, PM-A4b, PM-A6, PM-A7, PM-B1a, SC-10, SC-19).** Only `LandscapeBudget` and `PerfBudget` changed.
+    - LandscapeBudget culls `LodDetail` canopy sub-meshes at 300 to 340 studs. Dress, Pinnacles and Frost join the detail culling, and Sanctuary detail culls past 900 studs. It also culls the arena lights.
+    - It listens on its own roots instead of all of Workspace, releases parts that stream out, and staggers its refresh. About 1,884 small foliage parts no longer have shadows forced on.
+    - PerfBudget walks the map one region at a time, then the Sanctuary and the arena lights, instead of two whole-map scans every 15 s.
+    - `test_landscape_far` passes 82/0. `test_perf_budget` passes 14/0 but was not extended. The new PerfBudget checks exist only in a scratch probe and still need adding to it.
+    - **Watch in the Studio check:** parts inside the 40 to 80 stud fade bands may look see-through. A server write of Transparency = 1 made while a mesh is culled is undone when the mesh comes back into range.
+    - PM-B5 (townsfolk shadows) was not started and is pending again.
+  - **Client pre-commit review (agy, partial).** agy timed out after 19 of the 41 client files (`precommit-review-client.md`). It found nothing high or medium.
+    - One low finding was not taken. `GameFeelController` indexes `Shared.Simulation` and `Shared.Shared` without `WaitForChild`. FighterAnimations, SkinWeaponFx, EnvironmentController and others already load the same way, and ReplicatedStorage is never streamed.
+    - Not reviewed: BossHud, CombatVfx, SpellVfx, WeaponTrails, BossEffects, BillboardFx, SkillKit, SunForms, BlazingSunShow, VoidStage, EnemyDissolve, BossCinematics, the Sakura HUD files, MinimapRoute, WaypointMarker, WorldMapController, ObjectiveController, HudVisibility, SpellHud, EnvironmentController, FoliageWind, FighterAnimations and BossMusic.
+  - **Backlog statuses.** Rows finished by cards I, L, M, N, O and P read DONE.
+    - The 13 GEN rows agy audited came back PARTIAL or GAP. They are PENDING again, with their verdicts in `gen-checks-audit.md`.
+    - GEN-27, GEN-30 and PM-B5 are PENDING again too.
+  - **verify_all passes** on the integrated tree (2 Dec, finished 09:24, 168 s). The landmark session's later edits to LandmarkWorld, OverworldService and VesperholdKit are its own and stay out of this commit.
+
+## Status, 2 December 2026, 09:30 (wrap-up)
+
+- **Committed:** this pass's code, tests and research are in one commit on `ux/onboarding-overhaul` (see `git log`). `verify_all` passed on the tree just before it.
+- **Not done: Studio.** This pass has had no Studio Play check yet, single-client or multiplayer, so it is not saved to Roblox.
+  - Check: the bell errand (the Gao and Lin close-out, and the bell frame lying along the road), the Hermit's GreetingBells, monk barks, the posture bar, price lines, music ducking, photosensitivity captures and card O's culling.
+  - Serve only the committed snapshot on port 34872. Remove `ServerStorage.StylAnimator`, then Save to Development 118614906972571. Never Publish.
+- **Backlog leftovers:**
+  - PM-B5.
+  - The PerfBudget probe checks, which belong in `test_perf_budget`.
+  - SC-12 (camera; card Q's brief is kept at `.claude/tmp/opus-card-q-camera.md`).
+  - SC-16.
+  - VFX-4.3 and the other flash sources listed under card P.
+  - The GEN audit gaps.
+  - The client files the review did not reach.
+- **Waiting on the creator:**
+  - Codex config.
+  - The Blazing Sun and Supernova grade cap.
+  - The seven SG-3.4 price lines.
+  - AU-4 starting levels.
+  - Card H's spear change.
+  - The deflect spam floor.
+  - The Heavy warning on the shield charge and barrage.
+  - M7 questions 1 to 4 and 7 (schema 4 to 5).
+  - EC-2, EC-3, EC-13.
+  - AU-1, AU-16, AU-17.
+  - SG-2 names.
+  - ST-1, ST-6.
+
+## Status, 2 December 2026, 02:40 (superseded by the 09:30 status above)
+
+- **Commits:** nothing from this pass is committed yet. The last commit is a79e49a. `verify_all` has not run on the current tree.
+- **Wave 1 (Codex), finished and verified by its own workers:**
+  - SpellVfx C2/C5
+  - WorldMapController (rank 4)
+  - C7: BillboardFx, SkillKit, SunForms
+  - ActionBar/CombatHud
+  - InterfaceController/VitalsTags
+  - EnemyBars/EnemyPlate/PlateLayout
+  - SpellHud
+
+  A read-only Opus review of these diffs is running (card E).
+- **Codex usage limit (until 04:55):**
+  - It stopped four cards partway through: WeaponTrails C1, BossEffects C3, FoliageWind and the Sakura HUD.
+  - UiWindow/Arsenal and item inspection never started.
+- **Wave 2 (Opus agents, launched 02:28).** Shared rules are in `.claude/tmp/opus-wave2-rules.md`.
+  - A: finish and verify BossEffects, FoliageWind and the Sakura HUD (SakuraHud, SakuraMinimap, MinimapRoute, SakuraCompass).
+  - B: UiWindow and ArsenalPanel, then ItemInspection, InspectionStage and ArmorView.
+  - C: finish WeaponTrails C1, then the Jian heavy-attack prototype (vfx-animation.md sections 3 and 4), with a new presentation test.
+  - D: IMPLEMENTATION-BACKLOG.md, from the agy brief.
+  - E: review of the finished wave-1 diffs.
+- **Slice audio:**
+  - All 35 clips read Approved on 2 Dec (02:35). They are wired in PresentationAssets and in the ledger.
+  - test_slice_audio_hooks: 135 passed, 0 failed.
+  - test_dialogue_voice: 27 passed, 0 failed.
+- **Styl Editor:** done; see the record above.
+- **Route Foundry "failure" explained:** "the kiln stands in Bamboo Pass" fails only in a private copy of the suite. `lune_compat.py` runs the six archived-campaign suites (test_route_foundry and five others) on the pre-cutover world, and it picks them out by file name, so a renamed copy runs on the current world instead. Under its own name the suite passes on the current tree (68 passed, 0 failed, 2 Dec).
+- **Next:**
+  1. Review the agents' Handoff Blocks.
+  2. Dispatch the backlog clusters: Opus now, Codex after 04:55, and agy when its quota returns.
+  3. Run `verify_all`.
+  4. Studio Play, single-client and multiplayer. This includes the bell errand: the Gao and Lin close-out, and the bell frame lying along the road.
+  5. Save to Roblox, add the PROJECT_STATE line, commit and push.
+  6. Write the final report, then return to the landmark loop.

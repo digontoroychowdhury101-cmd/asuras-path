@@ -3,6 +3,7 @@
 -- behind the shot, a Highlight that turns the caster into a
 -- solid silhouette, a key light, and the colour grades the reference cuts between. The parts are
 -- created on the caster's client only, never take queries, and leave with the cast's trove.
+local Workspace = game:GetService("Workspace")
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
 local Kit = require(script.Parent.SkillKit)
 local Cinema = require(script.Parent.SkillCinema)
@@ -33,6 +34,17 @@ end
 
 export type Void = { Walls: { BasePart }, Center: Vector3, Restore: () -> () }
 
+-- Whether `model`, or a model around it, is a fallen foe (AsuraDissolve); `seen` memoises each model.
+local function fallen(model: Instance?, seen: { [Instance]: boolean }): boolean
+	if not model then return false end
+	local known = seen[model]
+	if known == nil then
+		known = model:GetAttribute("AsuraDissolve") ~= nil or fallen(model:FindFirstAncestorOfClass("Model"), seen)
+		seen[model] = known
+	end
+	return known
+end
+
 -- Hides everything already in the world (except `keep`) and every HUD ScreenGui on this client,
 -- remembering what it changed. Effects created afterwards are untouched. Returns the restore.
 local function blackout(keep: { Instance }): () -> ()
@@ -42,7 +54,7 @@ local function blackout(keep: { Instance }): () -> ()
 		for _, k in keep do if d == k or d:IsDescendantOf(k) then return true end end
 		return false
 	end
-	for _, d in game:GetService("Workspace"):GetDescendants() do
+	for _, d in Workspace:GetDescendants() do
 		if (d:IsA("BasePart") or d:IsA("Decal")) and not kept(d) and (d :: any).Transparency < 1 then
 			parts[d] = (d :: any).Transparency;
 			(d :: any).Transparency = 1 -- a client-side write: never replicates, restored afterwards
@@ -61,13 +73,19 @@ local function blackout(keep: { Instance }): () -> ()
 	for _, a in game:GetService("Lighting"):GetChildren() do
 		if a:IsA("Atmosphere") then set(a, "Density", 0); set(a, "Haze", 0); set(a, "Glare", 0) end
 	end
-	local terrain = game:GetService("Workspace").Terrain
+	local terrain = Workspace.Terrain
 	set(terrain, "WaterTransparency", 1); set(terrain, "WaterReflectance", 0); set(terrain, "WaterWaveSize", 0)
 	local hud = Stage.hud()
 	return function()
 		hud()
-		for d, value in parts do if d.Parent then (d :: any).Transparency = value end end
-		for d in toggles do if d.Parent then (d :: any).Enabled = true end end
+		-- Only what is still in the world gets its look back (streamed-out parts are left alone), and a
+		-- fallen foe stays burned away: EnemyDissolve fades its body while the void is up.
+		local seen: { [Instance]: boolean } = {}
+		local function restorable(d: Instance): boolean
+			return d:IsDescendantOf(Workspace) and not fallen(d:FindFirstAncestorOfClass("Model"), seen)
+		end
+		for d, value in parts do if restorable(d) then (d :: any).Transparency = value end end
+		for d in toggles do if restorable(d) then (d :: any).Enabled = true end end
 		for _, p in props do (p[1] :: any)[p[2]] = p[3] end
 		table.clear(props)
 		table.clear(parts)

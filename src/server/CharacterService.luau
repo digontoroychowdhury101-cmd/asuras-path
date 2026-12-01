@@ -1249,9 +1249,24 @@ type Contact = {
 	Point: Vector3,
 	Bonus: number?,
 	Until: number,
+	Presentation: { [string]: any }?,
 }
 local GRACE_CAP = 0.1
 local pendingContacts: { Contact } = {}
+
+-- Moves whose confirmed results carry presentation metadata to clients, so a result is shown against the swing that
+-- caused it even when it resolves late. Presentation only: no outcome reads it.
+local PRESENTED: { [string]: boolean } = { Jian_Heavy = true }
+local eventPresentation: { [Event]: { [string]: any } } = {}
+
+-- Who swung which move from when, at whom (0 for a whiff), and when it touched; captured when the contact is made,
+-- before any grace can hold it past the attacker's next action.
+local function presentationOf(attacker: Entity, defender: Entity?, move: any, at: number?): { [string]: any }?
+	if not PRESENTED[move.Id] then
+		return nil
+	end
+	return { a = attacker.Id, d = if defender then defender.Id else 0, mv = move.Id, st = attacker.Fighter.MoveStart, c = at }
+end
 
 -- Upstream half of the defender's round trip plus a tick, capped; NPC defenders resolve at once.
 local function graceFor(defender: Entity): number
@@ -1276,6 +1291,7 @@ local function resolveContact(c: Contact, now: number)
 	}, frameEvents)
 	for index = before + 1, #frameEvents do
 		eventPoints[frameEvents[index]] = c.Point
+		eventPresentation[frameEvents[index]] = c.Presentation
 	end
 	if outcome == "Deflected" then
 		awardXp(defender, 15)
@@ -1327,6 +1343,7 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 					Snapshot = Combat.contactSnapshot(f, defender.Fighter, now, move),
 					Facing = facingAt(defender, attacker, rewindTo) >= FACING_DOT, Region = hit.Region, Point = hit.Point,
 					Bonus = if ankleHit then move.PostureDamage * 1.8 else nil, Until = now,
+					Presentation = presentationOf(attacker, defender, move, now),
 				}
 				if found then
 					table.insert(found, contact)
@@ -1401,6 +1418,7 @@ local function annotateWhiffs(from: number)
 			end
 			local _, tip = weaponSegment(strikeFrame(e), move, 1, e.Fighter.ReachBonus, omni)
 			eventPoints[event] = tip
+			eventPresentation[event] = presentationOf(e, nil, move, nil)
 		end
 	end
 end
@@ -1516,6 +1534,7 @@ local function flushEvents(now: number)
 	local batch = table.create(#frameEvents)
 	for index, event in frameEvents do
 		local point = eventPoints[event]
+		local presentation = eventPresentation[event]
 		for _, listener in eventListeners do
 			local ok, problem = pcall(listener, event, point)
 			if not ok then
@@ -1529,10 +1548,12 @@ local function flushEvents(now: number)
 			v = math.floor(event.Value * 100 + 0.5) / 100,
 			r = event.Region,
 			p = point,
+			m = if presentation then table.clone(presentation) else nil,
 		}
 	end
 	table.clear(frameEvents)
 	table.clear(eventPoints)
+	table.clear(eventPresentation)
 	eventRemote:FireAllClients({ v = PROTOCOL_TAG, t = now, e = batch })
 end
 
@@ -1719,6 +1740,7 @@ function Service.Destroy()
 	end
 	table.clear(frameEvents)
 	table.clear(eventPoints)
+	table.clear(eventPresentation)
 	table.clear(duels)
 end
 

@@ -425,6 +425,9 @@
           "EndingCredits": {
             "$path": "src/shared/EndingCredits.luau"
           },
+          "QuestRules": {
+            "$path": "src/shared/QuestRules.luau"
+          },
           "PresentationAssets": {
             "$path": "src/shared/PresentationAssets.luau"
           },
@@ -616,6 +619,9 @@
           },
           "TutorialService": {
             "$path": "src/server/Services/TutorialService.luau"
+          },
+          "Telemetry": {
+            "$path": "src/server/Services/Telemetry.luau"
           },
           "CostumeKit": {
             "$path": "src/server/Services/CostumeKit.luau"

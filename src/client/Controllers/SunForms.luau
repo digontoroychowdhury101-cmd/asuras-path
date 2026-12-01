@@ -43,9 +43,16 @@ local function flare(trove: Kit.Trove, at: Attachment, studs: number, count: num
 	table.insert(spikes, core)
 	local handle: Flare = { Scale = studs }
 	local base = math.random() * math.pi * 2
-	Kit.add(trove, RunService.Heartbeat:Connect(function()
+	local connection: RBXScriptConnection
+	connection = Kit.add(trove, RunService.Heartbeat:Connect(function()
+		-- The burst comes down once its eye leaves the world (the head streamed out), never left hanging there.
+		if not at:IsDescendantOf(Workspace) then
+			connection:Disconnect()
+			folder:Destroy()
+			return
+		end
 		local camera = Workspace.CurrentCamera
-		if not camera or not at.Parent then return end
+		if not camera then return end
 		local c, t = at.WorldPosition, os.clock()
 		local face = CFrame.lookAt(c, camera.CFrame.Position)
 		local frames: { CFrame } = {}
@@ -87,7 +94,9 @@ function Sun.eyes(trove: Kit.Trove, head: BasePart, studs: number): { Flare }
 end
 
 -- Gauntlet on a fist: two counter-spinning gold crescents, a sunburst, flame and recurring sparkles.
+-- A hand outside the world (streamed out) gets none, and the sparkles stop once it leaves.
 function Sun.gauntlet(trove: Kit.Trove, hand: BasePart)
+	if not hand:IsDescendantOf(Workspace) then return end
 	local a = Kit.attach(trove, hand, Vector3.zero, "SunFist")
 	Bb.arc(trove, a, Sun.Gold, 3.4, 0.42, 320)
 	Bb.arc(trove, a, Sun.Burst[2], 2.4, 0.3, -420)
@@ -96,12 +105,17 @@ function Sun.gauntlet(trove: Kit.Trove, hand: BasePart)
 	Kit.emitter(a, { Texture = Assets.Textures.Ember, Color = seq(Sun.Burst[2], Sun.Burst[4]), Size = NumberSequence.new(0.12, 0.02), Rate = 35,
 		Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(5, 10), Spread = 180, Accel = Vector3.new(0, -8, 0) })
 	local function twinkle()
-		local holder = Kit.attach(trove, hand, Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3, "FistSparkle")
-		Bb.sparkle(trove, holder, if math.random() < 0.5 then WHITE else Sun.Gold, 2.2, 0.5, (math.random() - 0.5) * 30)
-		Kit.after(trove, 0.5, function() holder:Destroy() end)
+		local sparkle = Kit.trove()
+		local cleanup = Kit.add(trove, function() Kit.clean(sparkle) end)
+		local holder = Kit.attach(sparkle, hand, Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3, "FistSparkle")
+		Bb.sparkle(sparkle, holder, if math.random() < 0.5 then WHITE else Sun.Gold, 2.2, 0.5, (math.random() - 0.5) * 30)
+		Kit.after(sparkle, 0.5, function()
+			cleanup()
+			Kit.release(trove, cleanup)
+		end)
 	end
 	Kit.add(trove, task.spawn(function()
-		while true do twinkle(); task.wait(0.22 + math.random() * 0.2) end
+		while hand:IsDescendantOf(Workspace) do twinkle(); task.wait(0.22 + math.random() * 0.2) end
 	end))
 end
 

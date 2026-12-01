@@ -17,6 +17,7 @@ export type Facts = {
 	-- True once the player has rested at any altar this session (teaches the rest loop first).
 	Rested: boolean,
 	Story: { [string]: boolean }?, -- six-sovereign ending flags (batch 22)
+	Errand: { Stage: string, Bell: Vector3 }?, -- Lady Lin's bell errand (QuestRules.stage) and where the bell hangs
 	-- The opening road (nil until the server has published them; the route then reads as before).
 	Opening: { [string]: boolean }?, -- durable milestones (ProgressionRules.milestones): Fought, Read, Forged
 	Training: boolean?, -- the ten-step training is unfinished and not skipped
@@ -159,6 +160,33 @@ local function smithStep(facts: Facts): Objective?
 		Target = if altar then { Kind = "Altar", Id = altar.Id } else nil }
 end
 
+-- Lady Lin's errand (QuestRules), once taken: the iron under the tongueless bell, then Gao. The bell hangs on the
+-- opening road itself (encounter Fo01, between the Monastery Gate and Bell Terrace altars), so it leads that road.
+local function bellStep(facts: Facts): Objective?
+	local errand = facts.Errand
+	if not errand then return nil end
+	local home = facts.Region == "Sanctuary" or facts.Region == nil
+	if errand.Stage == "Seek" then
+		if home then
+			return { Key = "BellRoad", Title = "Climb the Ascension Stairs",
+				Detail = "The northern gate opens on the " .. PORTAL_ARRIVAL.Name .. " · the bell hangs on the road past it", Target = { Kind = "Portal" } }
+		end
+		return { Key = "Bell", Title = "Take the iron from under the bell",
+			Detail = "A monk keeps the tongueless bell on the Bell Terrace road, past the glade · he will not step aside",
+			Target = { Kind = "Point", Position = errand.Bell } }
+	elseif errand.Stage == "Show" then
+		if home then
+			return { Key = "BellOre", Title = "Show the iron to Master Smith Gao", Detail = "His forge is west of the bonfire",
+				Target = { Kind = "Point", Position = SMITH } }
+		end
+		local altar = altarHere(facts)
+		return { Key = "BellOreHome", Title = "Bring the iron to Master Smith Gao",
+			Detail = if altar then "Kneel at the " .. altar.Name .. " and Travel to the " .. ROUTE[1].Name else "Rest at an altar and Travel to the " .. ROUTE[1].Name,
+			Target = if altar then { Kind = "Altar", Id = altar.Id } else nil }
+	end
+	return nil
+end
+
 local function opening(facts: Facts): Objective?
 	local done = facts.Opening
 	if not done or not facts.Altars[PORTAL_ARRIVAL.Id] or facts.Altars[ROUTE[4].Id] or facts.Altars[ROUTE[5].Id] or next(facts.Bosses or {}) ~= nil then
@@ -237,6 +265,8 @@ function Objectives.resolve(facts: Facts): Objective?
 			Target = { Kind = "Altar", Id = bonfire.Id },
 		}
 	end
+	local errand = bellStep(facts)
+	if errand then return errand end
 	local road = opening(facts)
 	if road then return road end
 	for _, altar in ROUTE do

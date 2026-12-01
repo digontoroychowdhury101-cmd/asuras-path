@@ -1,25 +1,19 @@
 --!strict
--- Conversations (physical NPCs and Lin's intentional altar projection) and the Codex reader.
--- Owns camera framing (PortraitCamera) and gameplay input while open and always gives both back:
--- on Leave/Escape/B, on the server ending the session, on death, on respawn and when a new
--- conversation replaces this one. Lin is summoned deliberately from the altar menu (ui.OnSummon);
--- after a farewell the player is returned to that altar menu so Travel stays one press away.
 local Players=game:GetService("Players")
 local UserInput=game:GetService("UserInputService")
 local GuiService=game:GetService("GuiService")
 local CollectionService=game:GetService("CollectionService")
 local Shared=game:GetService("ReplicatedStorage").AsurasPath
+local Audio=require(script.Parent.SpatialAudio)
 local View=require(script.Parent.DialogueView)
 local Kit=require(script.Parent.HudKit)
 local InputMap=require(Shared.Shared.InputMap)
 local Visibility=require(script.Parent.HudVisibility)
 local Portrait=require(script.Parent.PortraitCamera)
--- Codex owns its InputMap key alone (weapon swap moved off it).
 local CODEX_KEYS: {[Enum.KeyCode]: boolean}={}
 for _,name in (InputMap.get("Codex") :: any).Keys do CODEX_KEYS[(Enum.KeyCode :: any)[name]]=true end
 local Controller={};Controller.__index=Controller
--- The player's costume ignores spatial queries, so no probe sees a hat brim in an over-the-shoulder
--- shot (F04: it covered half of Lin's face): the local avatar is hidden while a portrait is framed.
+-- Costume parts ignore spatial queries and can occlude the speaker, so hide the local avatar.
 local function hideAvatar(self: any,character: Model?)
  for part,original in self.Hidden or {} do if part.Parent then part.LocalTransparencyModifier=original end end
  self.Hidden=nil
@@ -45,10 +39,8 @@ function Controller.new(camera: any,input: any,ui: any,state: any?): any
  local previousDevice=input.OnDeviceChanged
  input.OnDeviceChanged=function(device: string) if previousDevice then previousDevice(device) end;caption() end
  self.RestoreDevice=function() input.OnDeviceChanged=previousDevice end
- -- The altar menu's "Summon Lady Lin" choice; the server validates the kindled altar and distance.
  ui.OnSummon=function(altarId: string) self.Remote:FireServer({action="Summon",id=altarId}) end
- -- Also opened from the Respite menu (touch, controller) through ui.OpenCodex.
- ui.OpenCodex=function() if not self.Open then self.Remote:FireServer({action="Codex"}) end end
+ ui.OpenCodex=function() if not self.Open then self.Remote:FireServer({action="Codex"}) end end -- Respite menu shortcut
  table.insert(self.Links,codex.Activated:Connect(function() if not input.MenuOpen then self.Remote:FireServer({action="Codex"}) end end))
  table.insert(self.Links,UserInput.InputBegan:Connect(function(key: InputObject,used: boolean)
   if used or UserInput:GetFocusedTextBox() then return end
@@ -56,8 +48,7 @@ function Controller.new(camera: any,input: any,ui: any,state: any?): any
   -- Roblox reserves Escape for its own menu (the event arrives processed), so Backspace is the desktop back key, as in Respite.
   elseif self.Open and (key.KeyCode==Enum.KeyCode.Backspace or key.KeyCode==Enum.KeyCode.Escape or key.KeyCode==Enum.KeyCode.ButtonB) then self:Close(true) end
  end))
- -- Death, respawn and a blow all end the conversation with no menu: the game's KO keeps the same body, so the death screen is the signal that always fires.
- ui.OnDeathShown=function() self:Close(false) end
+ ui.OnDeathShown=function() self:Close(false) end -- KO keeps the same body, so Humanoid.Died can miss it.
  local lastHp: number?=nil
  table.insert(self.Links,game:GetService("RunService").Heartbeat:Connect(function()
   if not self.Open or not state then lastHp=nil;return end
@@ -77,8 +68,8 @@ function Controller.new(camera: any,input: any,ui: any,state: any?): any
  table.insert(self.Links,self.Remote.OnClientEvent:Connect(function(p: any) self:Receive(p) end))
  return self
 end
--- toAltar: a deliberate farewell/leave reopens the altar menu Lin was summoned from.
-function Controller.Close(self: any,toAltar: boolean?)
+function Controller.Close(self: any,toAltar: boolean?) -- A farewell or Leave returns to Lin's summoning altar.
+ Audio.stop(self.Voice);self.Voice=nil
  if self.Portrait then self.Portrait:Destroy();self.Portrait=nil end
  local altar=self.ReturnAltar;self.ReturnAltar=nil
  self.Generation+=1;local wasOpen=self.Open;self.Open=false;self.UI.DialogueOpen=false;self.View.Gui.Enabled=false;self.Camera.DialogueFrame=nil;hideAvatar(self,nil)
@@ -106,39 +97,48 @@ function Controller.Frame(self: any,p: any)
   spirit.Parent=workspace.CurrentCamera;spirit:PivotTo(CFrame.lookAt(spot,Vector3.new(viewer.X,spot.Y,viewer.Z)))
   self.Portrait=spirit;subject=spot+Vector3.new(0,2,0)
  end
- -- The panel covers the middle of the screen, so the face goes in the clear band between the top
- -- letterbox bar and the panel's top edge (F04: a centred head sat behind Lin's name on short screens).
  local speaker=self.Portrait or original
  local head=speaker and speaker:FindFirstChild("Head",true)
  local face=if head and head:IsA("BasePart") then head.Position else subject
- local screen=workspace.CurrentCamera.ViewportSize.Y
+ local screen=workspace.CurrentCamera.ViewportSize.Y -- Keep the face between the letterbox and panel.
  local inset=if self.View.Gui.IgnoreGuiInset then 0 else GuiService:GetGuiInset().Y
  self.Camera.DialogueFrame=Portrait.aim(Portrait.choose(subject,viewer,probe),face,if screen>inset then View.faceY(screen,inset) else 0.3)
  hideAvatar(self,character)
 end
+function Controller.resultTitle(title: unknown): string
+ local text=if type(title)=="string" then title else ""
+ local length=utf8.len(text) or 0
+ return if length>0 and length<=40 then text else "THE INSCRIPTION"
+end
 function Controller.Receive(self: any,p: any)
  if p.action=="Close" then self:Close(p.reason=="Farewell");return end
- if p.action=="Result" then self.UI:ShowBanner("THE INSCRIPTION",tostring(p.message),2);return end
+ if p.action=="Result" then self.UI:ShowBanner(Controller.resultTitle(p.title),tostring(p.message),2);return end
  if p.action=="Refused" then self.UI:ShowToast(tostring(p.message));return end
  if not p.view or self.UI.DeathShown then return end
  if self.UI.Altar.Visible then self.UI:CloseAltar() end
  if self.Portrait then self.Portrait:Destroy();self.Portrait=nil end -- a replacement conversation
  self.Generation+=1;local generation=self.Generation
+ Audio.stop(self.Voice);self.Voice=nil
  if not self.Open then self.Input:SetMenu(true,"Dialogue") end
  self.Open=true;self.UI.DialogueOpen=true;self.View.Gui.Enabled=true
  if p.action=="Dialogue" then
   self.Revision=p.revision;self.ReturnAltar=p.altar
   View.render(self.View,p,function(packet: any) packet.revision=self.Revision;self.Remote:FireServer(packet) end)
   self:Frame(p)
+  self.Voice=Audio.playDialogue(p.npc,p.node)
  else self.ReturnAltar=nil;self.Camera.DialogueFrame=nil;hideAvatar(self,nil);View.codex(self.View,p.view,p.id) end
+ local voice: Sound?=self.Voice
+ if voice then voice.Destroying:Once(function() if self.Voice==voice then self.Voice=nil end end) end
  self.View.Subtitle.MaxVisibleGraphemes=0
  local count=utf8.len(self.View.Subtitle.ContentText) or #self.View.Subtitle.Text
  task.spawn(function()
+  if voice and voice.TimeLength<=0 and count>0 then task.wait(0.1) end
   for i=1,count do
    if generation~=self.Generation then return end
    self.View.Subtitle.MaxVisibleGraphemes=i
-   if i%4==0 then Kit.cue(Kit.Sounds.Tick,0.08,0.8) end
-   task.wait(0.022)
+   local speaking=voice~=nil and voice.Parent~=nil and voice.IsPlaying
+   if i%4==0 and not speaking then Kit.cue(Kit.Sounds.Tick,0.08,0.8) end -- the tick stands in for a voice, so a spoken line types without it
+   task.wait(Audio.characterDelay(if speaking and voice then voice.TimeLength else 0,count))
   end
  end)
  self.View.Refocus()

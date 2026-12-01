@@ -10,13 +10,11 @@ Vfx.__index = Vfx
 local rng = Random.new()
 -- Effekseer speed easing gives embers a sharp attack and a lingering tapered tail.
 local taper = Easing.new(10, -20)
-local emberSize = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0.26),
-	NumberSequenceKeypoint.new(0.2, 0.26 * (1 - taper(0.2))),
-	NumberSequenceKeypoint.new(0.5, 0.26 * (1 - taper(0.5))),
-	NumberSequenceKeypoint.new(0.8, 0.26 * (1 - taper(0.8))),
-	NumberSequenceKeypoint.new(1, 0),
-})
+local function tapered(size: number): NumberSequence
+	local function at(t: number) return NumberSequenceKeypoint.new(t, size * (1 - taper(t))) end
+	return NumberSequence.new({ NumberSequenceKeypoint.new(0, size), at(0.2), at(0.5), at(0.8), NumberSequenceKeypoint.new(1, 0) })
+end
+local emberSize, thrustSize = tapered(0.26), tapered(0.09)
 function Vfx.new(folder: Folder): any return setmetatable({ Folder = folder, Bursts = {}, Shards = {} }, Vfx) end
 local function part(parent: Instance, name: string): Part
 	local p = Instance.new("Part")
@@ -24,12 +22,16 @@ local function part(parent: Instance, name: string): Part
 	p.Transparency, p.Size, p.Parent = 1, Vector3.one * 0.1, parent
 	return p
 end
-function Vfx.ring(self: any, point: Vector3, direction: Vector3, color: Color3, radius: number)
+-- Every impact carrier shares one budget: past it the oldest still alive is removed first.
+local function carrier(self: any, name: string, point: Vector3, direction: Vector3): Part
 	while #self.Bursts > 0 and self.Bursts[1].Parent == nil do table.remove(self.Bursts, 1) end
 	if #self.Bursts >= Assets.Limits.Bursts then local oldest=table.remove(self.Bursts,1); if oldest then oldest:Destroy() end end
-	local p = part(self.Folder, "DeflectShockwave")
-	table.insert(self.Bursts, p)
+	local p = part(self.Folder, name)
 	p.CFrame = CFrame.lookAt(point, point + (if direction.Magnitude > 0.1 then direction.Unit else Vector3.yAxis))
+	table.insert(self.Bursts, p); return p
+end
+function Vfx.ring(self: any, point: Vector3, direction: Vector3, color: Color3, radius: number)
+	local p = carrier(self, "DeflectShockwave", point, direction)
 	if not Comfort.reduced() and Assets.Textures.GithubWind ~= "" then
 		local gui = Instance.new("BillboardGui")
 		gui.Name, gui.Adornee, gui.Size, gui.LightInfluence = "EffekseerParryWind", p, UDim2.fromScale(0.3, 0.3), 0
@@ -78,11 +80,7 @@ function Vfx.arc(self: any, center: Vector3, forward: Vector3, radius: number, c
 	Debris:AddItem(p, 0.4)
 end
 function Vfx.burst(self: any, point: Vector3, direction: Vector3, color: Color3, count: number, speed: number, blood: boolean?): Part
-	while #self.Bursts > 0 and self.Bursts[1].Parent == nil do table.remove(self.Bursts, 1) end
-	if #self.Bursts >= Assets.Limits.Bursts then local oldest=table.remove(self.Bursts,1); if oldest then oldest:Destroy() end end
-	local p = part(self.Folder, if blood then "FleshImpact" else "BladeEmbers")
-	p.CFrame = CFrame.lookAt(point, point + (if direction.Magnitude > 0.1 then direction.Unit else Vector3.yAxis))
-	table.insert(self.Bursts, p)
+	local p = carrier(self, if blood then "FleshImpact" else "BladeEmbers", point, direction)
 	local texture = if blood then Assets.Textures.Blood else Assets.Textures.Ember
 	if texture ~= "" then
 		local e = Instance.new("ParticleEmitter")
@@ -110,6 +108,21 @@ function Vfx.burst(self: any, point: Vector3, direction: Vector3, color: Color3,
 		Tween:Create(flash, TweenInfo.new(0.1), { Brightness = 0 }):Play()
 	end
 	Debris:AddItem(p, 0.65); return p
+end
+-- The Jian heavy's contact: a short unlit spray, never a light, flash or ring; skipped without the ember texture.
+local thrustFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.2, 0.54), NumberSequenceKeypoint.new(1, 1) })
+local bodyTint = ColorSequence.new(Color3.fromRGB(150, 100, 80), Color3.fromRGB(91, 68, 60))
+local metalTint = ColorSequence.new(Color3.fromRGB(170, 143, 99), Color3.fromRGB(105, 86, 59))
+function Vfx.thrust(self: any, point: Vector3, direction: Vector3, metal: boolean): Part?
+	if Assets.Textures.Ember == "" then return nil end
+	local p = carrier(self, "ThrustEmbers", point, direction)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Enabled, e.Rate, e.EmissionDirection, e.LockedToPart = Assets.Textures.Ember, false, 0, Enum.NormalId.Front, false
+	e.SpreadAngle, e.Drag, e.Acceleration, e.RotSpeed = Vector2.new(15, 15), 4, Vector3.new(0, -18, 0), NumberRange.new(-20, 20)
+	e.Speed, e.Lifetime, e.Rotation = (if metal then NumberRange.new(7, 11) else NumberRange.new(5, 8)), NumberRange.new(0.09, 0.16), NumberRange.new(0, 360)
+	e.Size, e.Transparency, e.Color, e.LightEmission, e.LightInfluence = thrustSize, thrustFade, (if metal then metalTint else bodyTint), 0, 1
+	e.Parent = p; e:Emit(if Comfort.reduced() then 3 elseif metal then 8 else 6)
+	Debris:AddItem(p, 0.2); return p
 end
 function Vfx.Update(self: any, dt: number)
 	local params = RaycastParams.new(); params.FilterDescendantsInstances = {self.Folder}; params.RespectCanCollide = true

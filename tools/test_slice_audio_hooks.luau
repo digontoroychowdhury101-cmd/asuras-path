@@ -1,0 +1,489 @@
+--!strict
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local task = require("@lune/task")
+local Assets = require("../src/shared/PresentationAssets")
+local Strike = require("../src/simulation/StrikeGeometry")
+local Weapons = require("../src/simulation/WeaponSchema")
+local Vector3 = roblox.Vector3
+
+local passed, failed = 0, 0
+local function check(ok: boolean, message: string)
+	if ok then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL " .. message)
+	end
+end
+
+local function load(name: string, environment: {[string]: any}): any
+	local path = "src/client/Controllers/" .. name .. ".luau"
+	return luau.load(fs.readFile(path), { debugName = path, environment = environment })()
+end
+
+local function signal(): any
+	local pending: {()->()} = {}
+	return {
+		Once = function(_, callback: ()->()) table.insert(pending, callback) end,
+		Fire = function()
+			local callbacks = table.clone(pending)
+			table.clear(pending)
+			for _, callback in callbacks do callback() end
+		end,
+	}
+end
+
+local instances: {any} = {}
+local function new(class: string): any
+	local item: any = { Name = class, TimeLength = 0, Destroying = signal(), Ended = signal(), Loaded = signal() }
+	function item:IsA(name: string) return class == name or (class == "Part" and name == "BasePart") end
+	function item:Play() self.IsPlaying = true end
+	function item:Destroy()
+		self.Parent, self.IsPlaying = nil, false
+		self.Destroying:Fire()
+		for _, child in instances do
+			if child.Parent == self then child:Destroy() end
+		end
+	end
+	function item:FindFirstChild(name: string): any
+		for _, child in instances do
+			if child.Parent == self and child.Name == name then return child end
+		end
+		return nil
+	end
+	function item:GetAttribute(name: string): any return self[name] end
+	table.insert(instances, item)
+	return item
+end
+
+local soundService, workspace = new("SoundService"), new("Workspace")
+local forge = Vector3.new(-86, 603, 899)
+local region = "Sanctuary"
+local shared = {
+	Simulation = { StrikeGeometry = Strike, WeaponSchema = Weapons },
+	Shared = {
+		PresentationAssets = Assets,
+		QuestRules = { Guard = "Fo01_A" },
+		WorldDefinitions = { regionAt = function() return region end },
+		EnvironmentProfiles = { acoustics = function() return "Open" end },
+		Overworld = { Vesperhold = { X = 0, Y = 0, Z = 0, Yaw = 0 }, Nodes = {
+			S4_LakeMargin = { Position = Vector3.zero }, G3_Crossing = { Position = Vector3.zero },
+		} },
+		VesperholdLayout = { Firelight = {} },
+		LandmarkLayout = {
+			Landmarks = { Bellwood = { Origin = Vector3.zero, Yaw = 0, Tunnel = { Path = {} }, Basin = { TempleTop = 0 } } },
+			basinCentre = function() return Vector3.zero end,
+			basinLevels = function() return 0, 0 end,
+			gateSpot = function() return Vector3.zero end,
+			templeSpot = function() return Vector3.zero end,
+			basinEllipse = function() return math.huge end,
+		},
+	},
+}
+local services: {[string]: any} = {
+	SoundService = soundService,
+	Players = { LocalPlayer = new("Player") },
+	ReplicatedStorage = { WaitForChild = function() return shared end },
+	TweenService = { Create = function(_, sound, _, goal)
+		local complete = signal()
+		return { Completed = complete, Play = function() sound.Volume = goal.Volume; complete:Fire() end }
+	end },
+}
+local elapsed = 1
+local environment = {
+	game = { GetService = function(_, name: string) return assert(services[name], name) end },
+	Instance = { new = new }, workspace = workspace,
+	Vector3 = Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum,
+	TweenInfo = { new = function() return {} end }, task = task,
+	Random = { new = function() return { NextNumber = function() return 1.05 end } end },
+	require = function(module: any) return module end,
+	os = { clock = function() return elapsed end },
+}
+local Audio = load("SpatialAudio", environment)
+local function noop() end
+local presentation = { new = function()
+	return { Event = noop, burst = noop, ring = noop, blood = noop, Destroy = noop }
+end }
+local controllers = table.clone(environment) :: any
+controllers.script = { Parent = {
+	SpatialAudio = Audio, CombatVfx = presentation, CombatFeedback = presentation, WeaponTrails = presentation,
+	SkinWeaponFx = presentation, EnemyDissolve = presentation, FighterAnimations = presentation,
+} }
+local GameFeel = load("GameFeelController", controllers)
+local Soundscape = load("SoundscapeController", controllers)
+
+local own: any = { Id = 1, Kind = "Player", Root = { Position = forge }, Model = new("Model"), Snapshot = { State = "Idle", ActiveHP = 100, MaxHP = 100 } }
+local enemy: any = { Id = 2, Kind = "Enemy", Root = { Position = forge + Vector3.xAxis }, Model = new("Model") }
+local other: any = { Id = 3, Kind = "Player", Root = { Position = forge + Vector3.zAxis }, Model = new("Model") }
+local actors: {[number]: any} = { own, enemy, other }
+local sendEvent, sendCue
+local state = {
+	Own = function() return own end,
+	Get = function(_, id: number) return actors[id] end,
+	OnEvent = function(_, callback) sendEvent = callback; return noop end,
+	OnCue = function(_, callback) sendCue = callback; return noop end,
+}
+local feel = GameFeel.new(state, {})
+local space = Soundscape.new(state, { State = "" })
+local function event(kind: string, source: number, target: number, value: number?, time: number?)
+	assert(sendEvent)({ Kind = kind, Source = source, Target = target, Value = value or 0, Time = time or 10.1 })
+end
+local function cue(source: number)
+	assert(sendCue)({ Kind = "WeaponReinforced", Source = source, Data = { level = 1 } })
+end
+local function live(key: string): (any, number)
+	local first, count = nil, 0
+	for _, item in instances do
+		if item.Name == "Asura_" .. key and item.Parent and item.IsPlaying then
+			first, count = first or item, count + 1
+		end
+	end
+	return first, count
+end
+
+local ids = Assets.Audio :: {[string]: string}
+-- The hook checks start every slice slot blank and fill it themselves; the shipped ids are kept for the ledger check.
+local shipped = table.clone(ids)
+for _, key in { "BladeClash", "Deflect", "HeavyImpactArmour", "EnemyDefeat", "PlayerHurt", "StanceBreak", "HeartbeatLowHealth", "AnvilHammer", "ForgeInterior" } do
+	ids[key] = ""
+end
+local upload = "rbxassetid://1"
+local weapon = Weapons.get("Unarmed")
+local function strike(move: any)
+	enemy.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = 10, Active = 0.2,
+		Weapon = weapon.Id, Move = move.Id, Baked = false, Bonus = 0, Scale = 1 })
+end
+local hooks = {
+	{ Key = "BladeClash", Legacy = "Clash", Fire = function() event("Block", 1, 2) end },
+	{ Key = "BladeClash", Legacy = "Clash", Fire = function() event("GuardBreak", 1, 2) end },
+	{ Key = "Deflect", Legacy = "Clash", Fire = function() event("DeflectSpark", 1, 2) end },
+	{ Key = "HeavyImpactArmour", Legacy = "Clash", Fire = function() event("Armored", 1, 2, 12) end },
+	{ Key = "HeavyImpactArmour", Legacy = "Flesh", Fire = function() strike(weapon.Heavy); event("Hit", 2, 3, 12) end },
+	{ Key = "HeavyImpactArmour", Legacy = "Flesh", Fire = function() strike(weapon.Heavy); event("CounterHit", 2, 3, 12) end },
+	{ Key = "EnemyDefeat", Fire = function() event("KO", 1, 2) end },
+	{ Key = "PlayerHurt", Fire = function() event("Hit", 2, 1, 10) end },
+	{ Key = "PlayerHurt", Fire = function()
+		assert(sendEvent)({ Kind = "Hit", Source = 2, Target = 1, Value = 10, Time = 10.1, Point = Vector3.zero })
+	end },
+	{ Key = "PlayerHurt", Fire = function() event("Block", 2, 1, 1) end },
+	{ Key = "PlayerHurt", Fire = function() event("KO", 0, 1, 10) end },
+	{ Key = "StanceBreak", Legacy = "Clash", Fire = function() event("StanceBreak", 1, 2) end },
+	{ Key = "AnvilHammer", Fire = function() cue(1) end },
+}
+for index, hook in hooks do
+	local label = hook.Key .. " hook " .. index
+	hook.Fire()
+	check(ids[hook.Key] == "" and live(hook.Key) == nil, label .. " stays silent with a blank ID")
+	if hook.Legacy then check(live(hook.Legacy) ~= nil, label .. " keeps its current sound while blank") end
+	Audio.destroy()
+	ids[hook.Key] = upload
+	hook.Fire()
+	local sound, count = live(hook.Key)
+	check(count == 1 and sound.SoundId == upload and sound.SoundGroup.Name == "Effects", label .. " plays on Effects with an ID")
+	if hook.Legacy then check(live(hook.Legacy) == nil, label .. " replaces the corresponding legacy sound") end
+	Audio.destroy()
+	ids[hook.Key] = ""
+	elapsed += 1
+end
+
+ids.BladeClash, ids.StanceBreak = upload, upload
+event("Block", 1, 2)
+elapsed += 0.079
+event("GuardBreak", 1, 2)
+event("StanceBreak", 1, 2)
+local _, clashes = live("BladeClash")
+check(clashes == 1 and live("StanceBreak") ~= nil and live("Clash") == nil, "79 ms suppresses the same key while other keys play")
+elapsed += 0.002
+event("Block", 1, 2)
+_, clashes = live("BladeClash")
+check(clashes == 2, "81 ms permits the next play of the same key")
+ids.BladeClash, ids.StanceBreak = "", ""
+Audio.destroy()
+
+ids.EnemyDefeat, ids.PlayerHurt, ids.AnvilHammer, ids.HeavyImpactArmour = upload, upload, upload, upload
+event("KO", 2, 3, 10)
+event("KO", 2, 1, 0)
+event("Hit", 2, 1, 0)
+event("GuardBreak", 2, 1, 20)
+cue(3)
+check(live("EnemyDefeat") == nil, "player KOs stay silent on EnemyDefeat")
+check(live("PlayerHurt") == nil, "damage-free events and another player's damage stay silent on PlayerHurt")
+check(live("AnvilHammer") == nil, "another player's reinforcement stays silent")
+Audio.destroy()
+elapsed += 1
+strike(weapon.Heavy)
+event("Hit", 2, 3, 1, 12)
+strike(weapon.Light[1])
+event("Hit", 2, 3, 1)
+check(live("HeavyImpactArmour") == nil, "stale heavy strike records and light hits stay silent on HeavyImpactArmour")
+Audio.destroy()
+
+local function tick() space:Update(0.15) end
+own.Snapshot.ActiveHP = 29
+tick()
+check(ids.HeartbeatLowHealth == "" and live("HeartbeatLowHealth") == nil, "blank heartbeat ID stays silent at low health")
+check(ids.ForgeInterior == "" and live("ForgeInterior") == nil, "blank forge ID stays silent at the smith")
+
+ids.HeartbeatLowHealth = upload
+own.Snapshot.ActiveHP = 30
+tick()
+check(live("HeartbeatLowHealth") == nil, "exactly 30 percent does not start the heartbeat")
+own.Snapshot.ActiveHP = 29
+tick()
+local pulse = live("HeartbeatLowHealth")
+check(pulse ~= nil and pulse.Looped and pulse.Volume == 0 and pulse.Parent == soundService and pulse.PlaybackSpeed == 1,
+	"below 30 percent starts a silent, nonpositional loop ready to fade in")
+space:Update(0.075)
+check(pulse.Volume > 0 and pulse.Volume < 0.3, "heartbeat fades in between environment ticks")
+own.Snapshot.ActiveHP = 40
+for _ = 1, 5 do tick() end
+local playing, pulses = live("HeartbeatLowHealth")
+check(playing == pulse and pulses == 1 and pulse.Volume == 0.3, "40 percent holds a single heartbeat at the mix cap")
+own.Snapshot.ActiveHP = 41
+tick()
+check(pulse.Volume > 0 and pulse.Volume < 0.3, "above 40 percent starts a fade out")
+own.Snapshot.ActiveHP = 29
+tick()
+playing, pulses = live("HeartbeatLowHealth")
+check(playing == pulse and pulses == 1, "dropping below 30 during a fade reuses the same heartbeat")
+own.Snapshot.ActiveHP = 41
+tick()
+own.Snapshot.ActiveHP = 35
+for _ = 1, 5 do tick() end
+check(live("HeartbeatLowHealth") == nil, "the fade finishes in the hysteresis band after recovery")
+own.Snapshot.ActiveHP = 29
+tick()
+own.Snapshot.State = "KO"
+space:Update(0.01)
+check(live("HeartbeatLowHealth") == nil, "KO immediately releases the heartbeat")
+own.Snapshot.State = "Idle"
+tick()
+check(live("HeartbeatLowHealth") ~= nil, "a living low-health snapshot can start it again")
+own.Root = { Position = forge }
+own.Snapshot.ActiveHP = 35
+space:Update(0.01)
+check(live("HeartbeatLowHealth") == nil, "a replacement root clears the heartbeat and its hysteresis")
+
+ids.ForgeInterior = upload
+own.Root.Position = forge + Vector3.xAxis * 59
+tick()
+local bed = live("ForgeInterior")
+check(bed ~= nil and bed.Looped and bed.Parent.Position == forge and bed.RollOffMaxDistance == 60,
+	"inside 60 studs starts a positional loop at Gao's forge")
+check(bed.SoundGroup == soundService:FindFirstChild("Ambience"), "the forge bed sits in the Ambience group, which dialogue ducks")
+own.Root.Position = forge + Vector3.xAxis * 61
+tick()
+check(live("ForgeInterior") == nil and Audio.stats().Sources == 0, "outside 60 studs immediately releases the forge source")
+own.Root.Position = forge
+tick()
+local _, beds = live("ForgeInterior")
+check(beds == 1, "rapid reentry starts one forge loop")
+region = "Forest"
+tick()
+check(live("ForgeInterior") == nil, "forge loop requires Sanctuary")
+region = "Sanctuary"
+own.Snapshot.ActiveHP = 25
+tick()
+local actor = own
+own = nil
+tick()
+check(live("ForgeInterior") == nil and live("HeartbeatLowHealth") == nil, "losing the local character releases both loops")
+own = actor
+tick()
+space:Destroy()
+feel:Destroy()
+check(Audio.stats().Voices == 0 and Audio.stats().Sources == 0, "controller teardown releases audio voices and sources")
+
+-- The voice cap keeps speech: a full pool gives up its oldest effect, never a line being spoken, and only another
+-- line may cut a line. Looped beds are never cut.
+local cap = Assets.Limits.Voices
+local lineKey: string? = nil
+for key, id in Assets.Audio :: {[string]: string} do
+	if key:sub(1, 6) == "Voice_" and id ~= "" then lineKey = key; break end
+end
+check(lineKey ~= nil, "a voiced dialogue key exists for the cap checks")
+local spoken = lineKey or "Voice_Missing"
+local effects = {}
+for index = 1, cap do effects[index] = Audio.play("Clash", soundService, 0.5) end
+check(Audio.stats().Voices == cap, "effects fill the pool to its cap")
+local line = Audio.play(spoken, soundService, nil, false, 1, "ClipLength")
+check(line ~= nil and line.Parent == soundService and effects[1].Parent == nil and effects[2].Parent == soundService,
+	"a line in a full pool cuts the oldest effect only")
+Audio.destroy()
+local lines = {}
+for index = 1, cap do lines[index] = Audio.play(spoken, soundService, nil, false, 1, "ClipLength") end
+local refused = Audio.play("Clash", soundService, 0.5)
+local kept = true
+for _, sound in lines do kept = kept and sound.Parent == soundService end
+check(refused == nil and kept and Audio.stats().Voices == cap, "an effect never cuts a line: a pool of speech refuses it")
+local newest = Audio.play(spoken, soundService, nil, false, 1, "ClipLength")
+check(newest ~= nil and lines[1].Parent == nil and lines[2].Parent == soundService, "a new line cuts the oldest line")
+Audio.destroy()
+local loops = {}
+for index = 1, cap do loops[index] = Audio.play("Clash", soundService, 0.5, true) end
+local looseEffect, looseLine = Audio.play("Clash", soundService, 0.5), Audio.play(spoken, soundService)
+local held = true
+for _, sound in loops do held = held and sound.Parent == soundService end
+check(looseEffect == nil and looseLine == nil and held, "looped beds are never cut, by an effect or by a line")
+Audio.destroy()
+check(Audio.stats().Voices == 0 and Audio.stats().Sources == 0, "the cap checks leave no voice behind")
+
+-- The upload ledger and the Audio slots agree: an Approved row is wired with its own id, any other row stays blank.
+-- Rows are read by pattern (the Lune shim has no JSON decoder); each row lists cueKey and assetId first.
+local ledger = fs.readFile("assets/RD_SLICE_AUDIO_UPLOADED.json")
+local rows = 0
+for key, id, state in string.gmatch(ledger, '"cueKey": "([%w_]+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do
+	rows += 1
+	local slot = shipped[key]
+	check(type(slot) == "string", key .. " has an Audio slot")
+	if state == "Approved" then
+		check(slot == id, key .. " carries its Approved ledger id")
+	else
+		check(slot == "", key .. " stays blank until moderation approves it")
+	end
+end
+check(rows == 35, "the slice ledger lists all 35 uploads")
+
+-- Damage with no combat event (falls, hazards, burns) plays PlayerHurt at 0.45, read from own.Snapshot as the
+-- heartbeat reads it; one combat hit keeps one cue, its own, whichever of its event and health drop arrives first.
+do
+	(presentation :: any).new = function()
+		return { Event = noop, burst = noop, ring = noop, blood = noop, Update = noop, Destroy = noop }
+	end
+	local hurt = GameFeel.new(state, {})
+	local function frames(seconds: number)
+		for _ = 1, math.round(seconds * 60) do
+			elapsed += 1 / 60
+			hurt:Update(1 / 60)
+		end
+	end
+	local function fresh()
+		Audio.destroy()
+		elapsed += 1
+	end
+	own.Snapshot = { State = "Idle", ActiveHP = 100, MaxHP = 100 }
+	ids.PlayerHurt = ""
+	frames(0.1)
+	own.Snapshot.ActiveHP = 90
+	frames(0.5)
+	check(live("PlayerHurt") == nil, "a fall stays silent while PlayerHurt is blank")
+	ids.PlayerHurt = upload
+	fresh()
+	own.Snapshot.ActiveHP = 70
+	frames(0.15)
+	local fall, falls = live("PlayerHurt")
+	frames(1)
+	local _, after = live("PlayerHurt")
+	check(falls == 1 and after == 1 and fall.Volume == 0.45 and fall.Parent == soundService,
+		"a fall plays one nonpositional hurt cue at 0.45 within 0.15 s, and only once")
+
+	fresh()
+	event("Hit", 2, 1, 10)
+	frames(1 / 60)
+	own.Snapshot.ActiveHP = 60
+	frames(1)
+	local hit, hits = live("PlayerHurt")
+	check(hits == 1 and hit.Volume == 0.65, "a hit whose event arrives first plays one hurt cue, the combat one")
+	fresh()
+	own.Snapshot.ActiveHP = 50
+	frames(0.05)
+	event("Hit", 2, 1, 10)
+	frames(1)
+	hit, hits = live("PlayerHurt")
+	check(hits == 1 and hit.Volume == 0.65, "a hit whose health drop arrives first plays one hurt cue, the combat one")
+
+	fresh()
+	for _ = 1, 10 do
+		own.Snapshot.ActiveHP -= 2
+		frames(0.1)
+	end
+	frames(0.5)
+	local _, burns = live("PlayerHurt")
+	check(burns >= 1 and burns <= 3, "burn ticks every 0.1 s for 1 s play at least one and at most three hurt cues")
+	fresh()
+	for _ = 1, 7 do
+		own.Snapshot.ActiveHP -= 0.125
+		frames(1 / 30)
+	end
+	frames(0.2)
+	local early = live("PlayerHurt")
+	own.Snapshot.ActiveHP -= 0.125
+	frames(0.2)
+	local _, slow = live("PlayerHurt")
+	check(early == nil and slow == 1, "a burn losing under 1 HP a sample sounds once its loss reaches 1 HP")
+
+	fresh()
+	own.Snapshot.ActiveHP = 90
+	frames(0.5)
+	check(live("PlayerHurt") == nil, "a heal plays no hurt cue")
+	fresh()
+	own.Snapshot.ActiveHP, own.Snapshot.MaxHP = 72, 80
+	frames(0.5)
+	check(live("PlayerHurt") == nil, "a lower maximum rescales health without a hurt cue")
+	fresh()
+	own.Snapshot.ActiveHP = 60
+	frames(0.05)
+	own.Snapshot.ActiveHP, own.Snapshot.State = 0, "KO"
+	frames(0.5)
+	check(live("PlayerHurt") == nil, "KO plays no hurt cue, not even for a loss still waiting on its event")
+	fresh()
+	own.Snapshot = nil
+	frames(0.1)
+	own.Model, own.Root = new("Model"), { Position = forge }
+	own.Snapshot = { State = "Idle", ActiveHP = 100, MaxHP = 100 }
+	frames(0.5)
+	check(live("PlayerHurt") == nil, "a respawn from KO to full health plays no hurt cue")
+	hurt:Destroy()
+	Audio.destroy()
+end
+
+-- SG-1b: the bell's monk (QuestRules.Guard) speaks Q5 once a life, the first time he sees anyone near the Emissary,
+-- and Q6 where he falls. Another foe, a far sighting and his second sighting stay quiet.
+do
+	local barks = GameFeel.new(state, {})
+	local monk: any = { Id = 4, Kind = "Enemy", Root = { Position = forge + Vector3.new(20, 0, 0) }, Model = new("Model") }
+	local stranger: any = { Id = 5, Kind = "Enemy", Root = { Position = forge + Vector3.new(12, 0, 0) }, Model = new("Model") }
+	monk.Model.Parent, stranger.Model.Parent = workspace, workspace
+	monk.Model.AsuraSpawn, stranger.Model.AsuraSpawn = "Fo01_A", "Fo09_A"
+	actors[4], actors[5] = monk, stranger;
+	(state :: any).Entities = { own, monk, stranger }
+	local function poll()
+		elapsed += 0.25
+		barks:Update(0.25)
+	end
+	Audio.destroy()
+	monk.Model.AsuraAIMode, stranger.Model.AsuraAIMode = "Patrol", "Alert"
+	poll()
+	check(live("Bark_Monk_Sighted") == nil, "the bell's monk is quiet on patrol, and another monk's sighting never speaks his line")
+	monk.Root.Position = forge + Vector3.new(90, 0, 0)
+	monk.Model.AsuraAIMode = "Alert"
+	poll()
+	check(live("Bark_Monk_Sighted") == nil, "a sighting beyond 70 studs of the Emissary stays quiet")
+	monk.Root.Position = forge + Vector3.new(20, 0, 0)
+	poll()
+	local sighted, count = live("Bark_Monk_Sighted")
+	check(count == 1 and sighted.Parent == monk.Root and sighted.SoundGroup.Name == "Dialogue",
+		"the bell's monk speaks Q5 from his body, on the Dialogue group, once he sees someone near the Emissary")
+	for _, mode in { "Combat", "Return", "Patrol", "Alert" } do
+		monk.Model.AsuraAIMode = mode
+		poll()
+	end
+	_, count = live("Bark_Monk_Sighted")
+	check(count == 1, "Q5 plays once a life, not again on his next sighting")
+	event("KO", 1, 5)
+	check(live("Bark_Monk_Falls") == nil, "another monk's fall is silent on Q6")
+	event("KO", 1, 4)
+	local falls = live("Bark_Monk_Falls")
+	check(falls ~= nil and falls.SoundGroup.Name == "Dialogue", "the bell's monk speaks Q6 where he falls");
+	(state :: any).Entities = nil
+	actors[4], actors[5] = nil, nil
+	barks:Destroy()
+	Audio.destroy()
+end
+check(string.find(fs.readFile("src/server/Services/AIService.luau"), 'SetAttribute("AsuraSpawn", spawnId)', 1, true) ~= nil,
+	"AIService names each spawned foe's spawn on its model, which the bark hook reads")
+
+print(string.format("slice audio hooks: %d passed, %d failed", passed, failed))
+assert(failed == 0, "slice audio hook regressions")

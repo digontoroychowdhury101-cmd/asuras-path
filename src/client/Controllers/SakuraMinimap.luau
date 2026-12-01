@@ -19,6 +19,13 @@ local RANGE = 140 -- studs from centre to rim
 local DOT_POOL = 24
 local ALTAR_POOL = 8
 
+-- Altars never move (World is frozen at load), so their points are built once.
+local altarPositions: { Vector3 } = {}
+for _, altar in World.Altars do
+	local p = altar.Placement
+	table.insert(altarPositions, Vector3.new(p.X, p.Y, p.Z))
+end
+
 local CLUSTER = Vector2.new(35, 35) -- first blossom of the radar-less row, in root pixels
 local CLUSTER_STEP = 38
 local TOUCH_TARGET = 44
@@ -27,7 +34,8 @@ local TOUCH_TARGET = 44
 export type Button = { Glyph: string, Angle: number, Press: () -> (), Slot: number, MapOnly: boolean? }
 type Blossom = { Holder: GuiObject, Button: TextButton, Rim: UDim2, Row: UDim2, MapOnly: boolean }
 export type View = { Root: Frame, Disc: Frame, Letters: { [number]: TextLabel }, Dots: { Frame }, Altars: { Frame }, Region: TextLabel, State: any,
-	Route: RouteLayer.View, Blossoms: { Blossom }, Radar: boolean, Touch: boolean }
+	Route: RouteLayer.View, Blossoms: { Blossom }, Radar: boolean, Touch: boolean,
+	LastLook: Vector3?, LastOrigin: Vector3?, UsedDots: number, UsedAltars: number }
 
 local function dot(parent: Instance, size: number, color: Color3, diamond: boolean): Frame
 	local d = HudKit.make("Frame", parent, {
@@ -82,7 +90,7 @@ function Map.new(gui: ScreenGui, state: any, buttons: { Button }): View
 		table.insert(blossoms, { Holder = holder, Button = button, Rim = rim, Row = UDim2.fromOffset(CLUSTER.X + (b.Slot - 1) * CLUSTER_STEP, CLUSTER.Y), MapOnly = b.MapOnly == true })
 	end
 	return { Root = root, Disc = disc, Letters = letters, Dots = dots, Altars = altars, Region = region, State = state, Route = route,
-		Blossoms = blossoms, Radar = true, Touch = false }
+		Blossoms = blossoms, Radar = true, Touch = false, UsedDots = 0, UsedAltars = 0 }
 end
 
 -- Radar (lobby) or radar-less row (open world). Touch grows the Map blossom to a 44 pt target the way DeviceLayout does for the others.
@@ -106,9 +114,11 @@ local function place(gui: Frame, offset: Vector3, look: Vector3, right: Vector3)
 	local distance = math.sqrt(x * x + y * y)
 	local edge = distance > 0.86
 	if edge then x, y = x / distance * 0.86, y / distance * 0.86 end
-	gui.Position = UDim2.fromScale(0.5 + x * 0.5, 0.5 + y * 0.5)
-	gui.BackgroundTransparency = if edge then 0.55 else 0
-	gui.Visible = true
+	local position = UDim2.fromScale(0.5 + x * 0.5, 0.5 + y * 0.5)
+	if gui.Position ~= position then gui.Position = position end
+	-- A marker is solid (0) or rim-dimmed (0.55); a stored 0.55 does not read back exactly, so compare the state.
+	if (gui.BackgroundTransparency > 0) ~= edge then gui.BackgroundTransparency = if edge then 0.55 else 0 end
+	if not gui.Visible then gui.Visible = true end
 end
 
 -- `route` is ObjectiveController's staged route (ui.Route), nil when guidance is hidden. `radar`
@@ -120,41 +130,54 @@ function Map.step(view: View, route: RouteLayer.Route?, radar: boolean, touch: b
 	local own = view.State:Own()
 	local root = own and own.Root
 	if not camera or not root then return end
+	local origin: Vector3 = root.Position
 	local flat = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
 	local look = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 	local right = look:Cross(Vector3.yAxis)
-	local heading = math.atan2(look.X, -look.Z)
-	for bearing, letter in view.Letters do
-		local a = math.rad(bearing) - heading
-		letter.Position = UDim2.new(0.5, math.sin(a) * (DIAMETER * 0.5 - 13), 0.5, -math.cos(a) * (DIAMETER * 0.5 - 13))
+	local headingChanged = look ~= view.LastLook
+	if headingChanged then
+		view.LastLook = look
+		local heading = math.atan2(look.X, -look.Z)
+		for bearing, letter in view.Letters do
+			local a = math.rad(bearing) - heading
+			letter.Position = UDim2.new(0.5, math.sin(a) * (DIAMETER * 0.5 - 13), 0.5, -math.cos(a) * (DIAMETER * 0.5 - 13))
+		end
 	end
-	RouteLayer.step(view.Route, route, root.Position, look, right, RANGE)
+	RouteLayer.step(view.Route, route, origin, look, right, RANGE)
 	local used = 0
 	for _, entity in view.State.Entities do
-		if entity ~= own and entity.Root and used < #view.Dots and view.State:IsAlive(entity) then
-			local offset = entity.Root.Position - root.Position
+		if used == #view.Dots then break end
+		if entity ~= own and entity.Root and view.State:IsAlive(entity) then
+			local offset = entity.Root.Position - origin
 			if offset.Magnitude < RANGE * 2 then
 				used += 1
 				local d = view.Dots[used]
-				d.BackgroundColor3 = if view.State:IsHostile(entity) then C.Crimson else C.Blossom
+				local color = if view.State:IsHostile(entity) then C.Crimson else C.Blossom
+				if d.BackgroundColor3 ~= color then d.BackgroundColor3 = color end
 				place(d, offset, look, right)
 			end
 		end
 	end
-	for i = used + 1, #view.Dots do view.Dots[i].Visible = false end
-	used = 0
-	for _, altar in World.Altars do
-		local p = altar.Placement
-		local offset = Vector3.new(p.X, p.Y, p.Z) - root.Position
-		if offset.Magnitude < RANGE * 1.5 and used < #view.Altars then
-			used += 1
-			place(view.Altars[used], offset, look, right)
+	for i = used + 1, view.UsedDots do view.Dots[i].Visible = false end
+	view.UsedDots = used
+	if headingChanged or origin ~= view.LastOrigin then
+		view.LastOrigin = origin
+		used = 0
+		for _, position in altarPositions do
+			if used == #view.Altars then break end
+			local offset = position - origin
+			if offset.Magnitude < RANGE * 1.5 then
+				used += 1
+				place(view.Altars[used], offset, look, right)
+			end
 		end
+		for i = used + 1, view.UsedAltars do view.Altars[i].Visible = false end
+		view.UsedAltars = used
 	end
-	for i = used + 1, #view.Altars do view.Altars[i].Visible = false end
 	local id = Players.LocalPlayer:GetAttribute("AsuraRegion")
 	local info = if type(id) == "string" then World.Regions[id] else nil
-	view.Region.Text = if info then info.Name else ""
+	local name = if info then info.Name else ""
+	if view.Region.Text ~= name then view.Region.Text = name end
 end
 
 return table.freeze(Map)

@@ -146,4 +146,64 @@ local sovereign = road({ Bosses = { TwinSentinels = true }, Opening = {} })
 assert(sovereign.Key ~= "FirstMonk", "nor one who has felled a sovereign")
 assert(road({ Altars = { Altar_SanctuaryBonfire = true }, Opening = {}, Region = "Sanctuary", Rested = false }).Key == "FirstRest", "first rest stays first")
 assert(road({ Altars = { Altar_SanctuaryBonfire = true }, Opening = {}, Region = "Sanctuary", Rested = true }).Key == "Ascend:Altar_MonasteryGate", "then the gate")
+-- Lady Lin's bell errand (QuestRules): Errand = { Stage, Bell } sits between the first rest and the opening road.
+local BELL = Vector3.new(-2547, 84, -1611)
+local function errand(stage, o)
+	local f = { Errand = { Stage = stage, Bell = BELL } }
+	for k, v in o or {} do f[k] = v end
+	return f
+end
+-- Offer and a missing Errand change nothing: same Key, Title, Detail and Target as the old behaviour.
+for _, case in {
+	{ Region = "Sanctuary", Rested = false },
+	{ Region = "Sanctuary", Rested = true },
+	{ Region = "DesecratedMonastery", Rested = true, Altars = GATE },
+	{ Region = "DesecratedMonastery", Rested = true, Altars = CLOISTER, Opening = { Fought = true, Read = true }, Essence = 500, Forge = table.clone(AFFORD) },
+	{ Region = "BambooPass", Rested = true, Altars = GATE, Bloodstain = Vector3.new(1, 2, 3) },
+} do
+	local plain = Objectives.resolve(facts(case))
+	local withOffer = Objectives.resolve(facts({ Errand = { Stage = "Offer", Bell = BELL }, Region = case.Region, Rested = case.Rested, Altars = case.Altars,
+		Opening = case.Opening, Essence = case.Essence, Forge = case.Forge, Bloodstain = case.Bloodstain }))
+	assert(plain ~= nil and withOffer ~= nil, "errand: Offer leaves a step in place")
+	assert(plain.Key == withOffer.Key and plain.Title == withOffer.Title and plain.Detail == withOffer.Detail and plain.Target == withOffer.Target
+		or (plain.Target ~= nil and withOffer.Target ~= nil and plain.Target.Kind == withOffer.Target.Kind and plain.Target.Id == withOffer.Target.Id), "errand: Offer matches the old result for " .. plain.Key)
+end
+assert(Objectives.resolve(facts({ Region = "Sanctuary", Rested = true, Errand = nil })).Key == "Ascend:Altar_MonasteryGate", "errand: nil Errand keeps the old route")
+
+-- Seek: home goes through the gate, anywhere else points at the bell.
+local seekHome = Objectives.resolve(facts(errand("Seek", { Region = "Sanctuary", Rested = true })))
+assert(seekHome.Key == "BellRoad" and seekHome.Target.Kind == "Portal", "errand Seek at home: through the gate")
+local seekNil = Objectives.resolve(facts(errand("Seek", { Region = nil, Rested = true })))
+assert(seekNil.Key == "BellRoad" and seekNil.Target.Kind == "Portal", "errand Seek with no region: through the gate")
+local seekAway = Objectives.resolve(facts(errand("Seek", { Region = "DesecratedMonastery", Rested = true, Altars = GATE })))
+assert(seekAway.Key == "Bell" and seekAway.Target.Kind == "Point" and seekAway.Target.Position == BELL, "errand Seek in the field: the bell")
+assert(Objectives.resolve(facts(errand("Seek", { Region = "BambooPass", Rested = true }))).Key == "Bell", "errand Seek in any other region: the bell")
+
+-- Show: home marks Gao; away marks the region's last kindled altar, or nothing.
+local showHome = Objectives.resolve(facts(errand("Show", { Region = "Sanctuary", Rested = true })))
+assert(showHome.Key == "BellOre" and showHome.Target.Kind == "Point" and showHome.Target.Position == Objectives.Opening.Smith, "errand Show at home: Gao")
+local showAltar = Objectives.resolve(facts(errand("Show", { Region = "DesecratedMonastery", Rested = true, Altars = CLOISTER })))
+assert(showAltar.Key == "BellOreHome" and showAltar.Target.Kind == "Altar" and showAltar.Target.Id == "Altar_DesecratedCloister", "errand Show with a kindled altar: that altar")
+assert(string.find(showAltar.Detail, "Travel to the Primal Bonfire", 1, true), "errand Show names the Travel home")
+local showNone = Objectives.resolve(facts(errand("Show", { Region = "DesecratedMonastery", Rested = true, Altars = { Altar_SanctuaryBonfire = true } })))
+assert(showNone.Key == "BellOreHome" and showNone.Target == nil and string.find(showNone.Detail, "Rest at an altar", 1, true), "errand Show with no altar here: no marker")
+local showOther = Objectives.resolve(facts(errand("Show", { Region = "BambooPass", Rested = true, Altars = GATE })))
+assert(showOther.Key == "BellOreHome" and showOther.Target == nil, "errand Show: an altar in another region does not count")
+
+-- Done falls through to the opening road and the smith step.
+local doneRoad = Objectives.resolve(facts({ Errand = { Stage = "Done", Bell = BELL }, Region = "DesecratedMonastery", Rested = true, Altars = GATE, Opening = {}, Training = false, Essence = 500, Forge = table.clone(AFFORD), Bosses = {} }))
+assert(doneRoad.Key == "FirstMonk", "errand Done: the opening road resumes")
+local doneSmith = Objectives.resolve(facts({ Errand = { Stage = "Done", Bell = BELL }, Region = "Sanctuary", Rested = true, Altars = CLOISTER, Opening = { Fought = true, Read = true }, Essence = 500, Forge = table.clone(AFFORD), Bosses = {} }))
+assert(doneSmith.Key == "Forge" and doneSmith.Target.Position == Objectives.Opening.Smith, "errand Done: the smith step resumes")
+
+-- Precedence: boss and colosseum return nothing, the bloodstain wins, the first rest comes first.
+for _, stage in { "Seek", "Show" } do
+	assert(Objectives.resolve(facts(errand(stage, { InBoss = true, Rested = true }))) == nil, "errand " .. stage .. ": nothing inside a boss arena")
+	assert(Objectives.resolve(facts(errand(stage, { InColosseum = true, Rested = true }))) == nil, "errand " .. stage .. ": nothing inside the colosseum")
+	local stained = Objectives.resolve(facts(errand(stage, { Region = "DesecratedMonastery", Rested = true, Altars = GATE, Bloodstain = stain })))
+	assert(stained.Key == "Bloodstain", "errand " .. stage .. ": the bloodstain still wins")
+	local unrested = Objectives.resolve(facts(errand(stage, { Region = "Sanctuary", Rested = false })))
+	assert(unrested.Key == "FirstRest", "errand " .. stage .. ": the first rest still comes first")
+end
+
 print("Objectives: all checks passed (including six encounter routes)")

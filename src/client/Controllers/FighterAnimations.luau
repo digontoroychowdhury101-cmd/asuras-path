@@ -43,6 +43,9 @@ local BROKEN = { GuardBroken = true, StaminaBroken = true, StanceBroken = true }
 local SILENT = { KO = true, DeathblowAttacker = true, DeathblowVictim = true, RestingAtShrine = true }
 -- The authored clip a silent state plays, where one is published. Its keys own the whole body, feet included.
 local SET_PIECE: { [string]: any } = { DeathblowAttacker = "Deathblow_Attacker", DeathblowVictim = "Deathblow_Victim", RestingAtShrine = "AltarRest" }
+-- Clip second of each presented release beat (the Jian heavy's frame 18 at 60 fps). The clip carries no marker, so
+-- the beat is read off the clip's own clock as it crosses this time.
+local RELEASE: { [string]: number } = { Jian_Heavy = 0.3 }
 
 -- Every authored id, so replicated copies on other players' characters can be recognised.
 local AUTHORED: { [string]: boolean } = {}
@@ -71,6 +74,9 @@ for _, spec in Weapons.Weapons :: { [string]: any } do
 	MOVES[spec.RunningAttack.Id] = { Key = "Running", Move = spec.RunningAttack }
 	MOVES[spec.WeaponArt.Id] = { Key = "WeaponArt", Move = spec.WeaponArt }
 end
+
+-- One occurrence's release beat: its key, the clip time seen last frame (nil after a seat), and whether it has fired.
+type ReleaseWatch = { Key: string?, At: number?, Fired: boolean }
 
 type Actor = {
 	Model: Model,
@@ -105,6 +111,7 @@ type Actor = {
 	GroundPos: Vector3?,
 	GroundAt: number?,
 	Replicated: RBXScriptConnection?,
+	Release: ReleaseWatch,
 }
 
 local function review(slot: Catalog.Slot): string?
@@ -239,6 +246,7 @@ local function drive(self: any, actor: Actor, now: number, dt: number)
 				local factor, seat = Timing.correct(current.TimePosition, target, nominal, dt)
 				if seat then
 					current.TimePosition = math.clamp(target, 0, math.max(length - 1 / 60, 0))
+					actor.Release.At = nil -- a beat the seat jumps over is stale
 					self.Stats.Seats += 1
 					if actor.Pose then
 						actor.Pose:Transition()
@@ -379,7 +387,41 @@ function Animations.new(state: any): any
 			game:GetService("ContentProvider"):PreloadAsync(animations)
 		end)
 	end)
-	return setmetatable({ State = state, Actors = {} :: { [Model]: Actor }, Near = {}, Stats = { Seats = 0, Unloaded = 0 } }, Animations)
+	return setmetatable({
+		State = state, Actors = {} :: { [Model]: Actor }, Near = {}, Stats = { Seats = 0, Unloaded = 0 },
+		OnRelease = nil :: ((model: Model, move: string, key: string, at: Vector3) -> ())?,
+	}, Animations)
+end
+
+-- One frame of a release watch. True once per occurrence, on the frame its clip crosses `beat` from below. A clip first
+-- seen (or seated) past the beat never fires, and a crossing that lands at or past `late` is dropped: by then the cue
+-- would arrive after the blade it announces.
+function Animations.releaseStep(watch: ReleaseWatch, key: string, clip: number, beat: number, late: number): boolean
+	if watch.Key ~= key then
+		watch.Key, watch.At, watch.Fired = key, clip, false
+		return false
+	end
+	local previous = watch.At
+	watch.At = clip
+	if watch.Fired or previous == nil or previous >= beat or clip < beat then
+		return false
+	end
+	watch.Fired = true
+	return clip < late
+end
+
+-- Calls OnRelease when this actor's shown swing crosses its presented release beat on the clip's own clock.
+local function watchRelease(self: any, actor: Actor)
+	local move = actor.AttackMove
+	local beat = move and RELEASE[move]
+	local playing = actor.Action
+	if not beat or not playing or not playing.IsPlaying or playing.Length <= 0 then
+		return
+	end
+	local data, clip, key = self:Swing(actor.Model)
+	if data and Animations.releaseStep(actor.Release, key, clip, beat, data.ClipActiveEnd) and self.OnRelease then
+		self.OnRelease(actor.Model, move, key, actor.Root.Position)
+	end
 end
 
 -- Which dodge clip a direction shows, relative to the fighter's facing. A direction with no authored clip of its own
@@ -603,7 +645,8 @@ function Animations.Update(self: any, dt: number)
 			actor = { Model = model, Animator = animator, Root = entity.Root, Tracks = {}, Base = nil, Action = nil,
 				ActionKey = nil, Attack = false, Finished = nil, Serial = 0, AttackSerial = 0, AttackMove = nil, AttackSeq = nil, AttackIntent = nil,
 				LocalBegan = nil, Timeline = nil, Phases = nil, Duration = nil, Nominal = nil, BaseRate = 1, Held = false, Pose = nil, Step = Vector3.zero, Stepper = nil,
-				LastSeq = nil, LastState = nil, Ground = Vector3.zero, Weapon = nil, Definition = nil, Replicated = nil }
+				LastSeq = nil, LastState = nil, Ground = Vector3.zero, Weapon = nil, Definition = nil, Replicated = nil,
+				Release = { Key = nil, At = nil, Fired = false } }
 			local owner = Players:GetPlayerFromCharacter(model)
 			if owner and owner ~= Players.LocalPlayer then
 				local created = actor :: Actor
@@ -623,6 +666,7 @@ function Animations.Update(self: any, dt: number)
 		seen[model] = true
 		self:Step(entity, current)
 		drive(self, current, now, dt)
+		watchRelease(self, current)
 		local pose = current.Pose
 		if pose then
 			local state = entity.Snapshot.State

@@ -14,15 +14,24 @@ local C = Sakura.Colors
 Duo.Sigils = table.freeze({ "◆", "▲", "■", "●" })
 Duo.Replaced = table.freeze({ "Casing", "Health", "Posture", "HonoraryTitle" }) -- merged boss-bar parts
 
+-- The values a row last wrote. Rows redraw every frame of the fight, so a property is written only when its value moves.
+type Drawn = {
+	Name: string?, Fill: number?, Recover: number?, Posture: number?, Broken: boolean?, Status: string?,
+	Target: boolean?, Fallen: boolean?, Tag: boolean?,
+}
 export type Row = {
 	Id: number, Sigil: string, Root: Frame, Name: TextLabel, Status: TextLabel, Fill: Frame, Recover: Frame,
-	Posture: Frame, Stroke: UIStroke, Tag: BillboardGui?,
+	Posture: Frame, Stroke: UIStroke, Tag: BillboardGui?, Drawn: Drawn,
 }
 export type View = { Frame: Frame, Gui: ScreenGui, Root: Frame, Hint: TextLabel, Rows: { Row } }
+
+-- Every lock hint made by Duo.new, so `below` finds one without searching the whole PlayerGui.
+local hints: { [TextLabel]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 function Duo.new(frame: Frame, gui: ScreenGui): View
 	local root = Kit.make("Frame", frame, { Name = "DuoStrip", Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 58), BackgroundTransparency = 1, Visible = false }) :: Frame
 	local hint = Kit.label(frame, "", 13, Kit.BodyFont, Kit.Palette.Muted, { Name = "DuoHint", Position = UDim2.fromOffset(0, 94), Size = UDim2.new(1, 0, 0, 16), Visible = false })
+	hints[hint] = true
 	return { Frame = frame, Gui = gui, Root = root, Hint = hint, Rows = {} }
 end
 
@@ -33,8 +42,13 @@ function Duo.slot(hintBottom: number, floor: number): number
 	return math.max(hintBottom + 22, floor)
 end
 function Duo.below(gui: ScreenGui): UDim2?
-	local hint = gui.Parent and gui.Parent:FindFirstChild("DuoHint", true)
-	if not (hint and hint:IsA("GuiObject") and hint.Visible) then return nil end
+	local root, hint = gui.Parent, nil :: TextLabel?
+	if root then
+		for label in hints do
+			if label:IsDescendantOf(root) then hint = label; break end
+		end
+	end
+	if not (hint and hint.Visible) then return nil end
 	local y = Duo.slot(hint.AbsolutePosition.Y + hint.AbsoluteSize.Y, gui.AbsoluteSize.Y * 0.34 + gui.AbsolutePosition.Y)
 	return UDim2.new(0.5, 0, 0, y - gui.AbsolutePosition.Y) -- the guis may differ by the top-bar inset
 end
@@ -73,7 +87,7 @@ function Duo.bind(view: View, members: { number }, lockKey: string): boolean
 		local fill = Kit.make("Frame", track, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Crimson, BorderSizePixel = 0 }) :: Frame
 		local postureTrack = Kit.make("Frame", row, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.new(0.7, 0, 0, 5), BackgroundColor3 = C.Ink, BorderSizePixel = 0 }) :: Frame
 		local posture = Kit.make("Frame", postureTrack, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0 }) :: Frame
-		table.insert(view.Rows, { Id = id, Sigil = sigil, Root = row, Name = name, Status = status, Fill = fill, Recover = recover, Posture = posture, Stroke = stroke, Tag = nil })
+		table.insert(view.Rows, { Id = id, Sigil = sigil, Root = row, Name = name, Status = status, Fill = fill, Recover = recover, Posture = posture, Stroke = stroke, Tag = nil, Drawn = {} })
 	end
 	view.Hint.Text = if lockKey ~= "" then string.format("[%s] lock a foe · flick to switch", lockKey) else "lock a foe · flick to switch"
 	view.Root.Visible, view.Hint.Visible = true, true
@@ -95,20 +109,53 @@ function Duo.update(view: View, state: any, locked: any?, hidden: boolean)
 		local entity = state:Get(row.Id)
 		local s = entity and entity.Snapshot
 		if not entity or not s then continue end
-		row.Name.Text = row.Sigil .. "  " .. entity.Name
+		local drawn = row.Drawn
+		if drawn.Name ~= entity.Name then
+			row.Name.Text = row.Sigil .. "  " .. entity.Name
+			drawn.Name = entity.Name
+		end
 		if not row.Tag and entity.Root then row.Tag = tag(view, row, entity) end
 		local maximum = math.max(s.MaxHP, 1)
 		local fallen = s.State == "KO"
-		row.Fill.Size = UDim2.fromScale(if fallen then 0 else math.clamp(s.ActiveHP / maximum, 0, 1), 1)
-		row.Recover.Size = UDim2.fromScale(if fallen then 0 else math.clamp((s.ActiveHP + s.RecoverableHP) / maximum, 0, 1), 1)
+		local fill = if fallen then 0 else math.clamp(s.ActiveHP / maximum, 0, 1)
+		if drawn.Fill ~= fill then
+			row.Fill.Size = UDim2.fromScale(fill, 1)
+			drawn.Fill = fill
+		end
+		local recover = if fallen then 0 else math.clamp((s.ActiveHP + s.RecoverableHP) / maximum, 0, 1)
+		if drawn.Recover ~= recover then
+			row.Recover.Size = UDim2.fromScale(recover, 1)
+			drawn.Recover = recover
+		end
 		local broken = s.State == "StanceBroken"
-		row.Posture.Size = UDim2.fromScale(if broken then 1 else math.clamp(s.Posture / math.max(s.PostureCapacity, 1), 0, 1), 1)
-		row.Posture.BackgroundColor3 = if broken then C.Ivory else C.Gold
+		local posture = if broken then 1 else math.clamp(s.Posture / math.max(s.PostureCapacity, 1), 0, 1)
+		if drawn.Posture ~= posture then
+			row.Posture.Size = UDim2.fromScale(posture, 1)
+			drawn.Posture = posture
+		end
+		if drawn.Broken ~= broken then
+			row.Posture.BackgroundColor3 = if broken then C.Ivory else C.Gold
+			drawn.Broken = broken
+		end
 		local target = entity == locked
-		row.Status.Text = if fallen then "FALLEN" elseif broken then "BROKEN" elseif target then "◎ TARGET" else ""
-		row.Stroke.Transparency, row.Stroke.Thickness = if target then 0 else 0.6, if target then 2 else 1
-		row.Root.BackgroundTransparency = if fallen then 0.7 else 0.35
-		if row.Tag then row.Tag.Enabled = not hidden and not fallen end
+		local status = if fallen then "FALLEN" elseif broken then "BROKEN" elseif target then "◎ TARGET" else ""
+		if drawn.Status ~= status then
+			row.Status.Text = status
+			drawn.Status = status
+		end
+		if drawn.Target ~= target then
+			row.Stroke.Transparency, row.Stroke.Thickness = if target then 0 else 0.6, if target then 2 else 1
+			drawn.Target = target
+		end
+		if drawn.Fallen ~= fallen then
+			row.Root.BackgroundTransparency = if fallen then 0.7 else 0.35
+			drawn.Fallen = fallen
+		end
+		local tagged = not hidden and not fallen
+		if row.Tag and drawn.Tag ~= tagged then
+			row.Tag.Enabled = tagged
+			drawn.Tag = tagged
+		end
 	end
 end
 

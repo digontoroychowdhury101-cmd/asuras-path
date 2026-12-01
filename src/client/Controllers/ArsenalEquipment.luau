@@ -85,20 +85,27 @@ function Equipment.new(parent: Frame): any
 	})
 	HudKit.make("UITextSizeConstraint", nameplate, { MinTextSize = 15, MaxTextSize = 30 })
 	local view = { Root = root, Catalog = catalog, Detail = detail, Display = display, Stage = stage, Nameplate = nameplate, Selected = {}, Rows = {} }
+	-- The window's open and close tweens resize the root every frame, but the panes move only when the
+	-- breakpoint or one of the clamped sizes below changes, so repeating the last layout writes nothing.
+	local laid: { Columns: boolean?, Stage: number?, Side: number?, Text: number? } = {}
 	local function layout()
 		local width, height = root.AbsoluteSize.X, root.AbsoluteSize.Y
 		local columns = width >= 680 or (width >= 500 and height < 320)
 		if not columns then
 			local stageHeight = math.clamp(math.floor(height * 0.55), 110, 400)
+			if laid.Columns == false and laid.Stage == stageHeight then return end
 			display.Position, display.Size = UDim2.new(), UDim2.new(1, 0, 0, stageHeight)
 			catalog.Position, catalog.Size = UDim2.fromOffset(0, stageHeight + 12), UDim2.new(0.40, -5, 1, -stageHeight - 12)
 			detail.Position, detail.Size = UDim2.new(0.40, 7, 0, stageHeight + 12), UDim2.new(0.60, -7, 1, -stageHeight - 12)
+			laid.Columns, laid.Stage = false, stageHeight
 		else
 			local side = math.clamp(math.floor(width * 0.165), 108, 211)
 			local text = math.clamp(math.floor(width * 0.205), 135, 245)
+			if laid.Columns == true and laid.Side == side and laid.Text == text then return end
 			catalog.Position, catalog.Size = UDim2.new(), UDim2.new(0, side, 1, 0)
 			display.Position, display.Size = UDim2.fromOffset(side + 14, 0), UDim2.new(1, -side - text - 30, 1, 0)
 			detail.Position, detail.Size = UDim2.new(1, -text, 0, 0), UDim2.new(0, text, 1, 0)
+			laid.Columns, laid.Side, laid.Text = true, side, text
 		end
 	end
 	root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)

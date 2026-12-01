@@ -233,8 +233,16 @@ check("no Debris on audio sources", string.find(src("src/client/Controllers/Spat
 
 -- F09 (Studio, Reduced flashes on): Blazing Sun's skill bloom still peaked at its full 1.0.
 check("spell bloom honours reduced flashes", string.find(src("src/client/Controllers/VoidStage.luau"), "{ Intensity = Comfort.flash(intensity) }", 1, true) ~= nil)
-check("spell flash sphere and its light honour reduced flashes", string.find(src("src/client/Controllers/SkillFx.luau"), "ball.Transparency = 1 - Comfort.flash(0.95)", 1, true) ~= nil
-	and string.find(src("src/client/Controllers/SkillFx.luau"), "Comfort.flash(8)", 1, true) ~= nil)
+-- A spell's release cue never flashes: no light, nothing glowing, and its peak is the shared cap,
+-- scaled by reduced flashes.
+do
+	local fx = src("src/client/Controllers/SkillFx.luau")
+	local start = string.find(fx, "function Fx.flash(", 1, true)
+	local body = if start then string.sub(fx, start, (string.find(fx, "\nend\n", start, true) or #fx)) else ""
+	check("spell release cue makes no light and honours reduced flashes", body ~= ""
+		and string.find(body, "Kit.light(", 1, true) == nil and string.find(body, "Neon", 1, true) == nil
+		and string.find(body, "Comfort.flash(Comfort.LuminanceCap)", 1, true) ~= nil)
+end
 -- F09 (Studio): the bare Titan and Wu duel floors (slate 49,45,43) rendered black at dusk and dark
 -- costumes vanished on them; the floor tone, not the lights, carries the silhouette.
 do

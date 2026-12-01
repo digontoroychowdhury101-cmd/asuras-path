@@ -18,6 +18,7 @@ local Progress = require(ReplicatedStorage.AsurasPath.Shared.ProgressionRules)
 local TutorialRules = require(ReplicatedStorage.AsurasPath.Shared.TutorialRules)
 local Narrative = require(ReplicatedStorage.AsurasPath.Shared.NarrativeCatalog)
 local LakeRules = require(ReplicatedStorage.AsurasPath.Shared.ShenLakeRules)
+local Quest = require(ReplicatedStorage.AsurasPath.Shared.QuestRules)
 
 local P = HudKit.Palette
 local REFRESH = 0.2
@@ -39,6 +40,7 @@ export type ObjectiveController = typeof(setmetatable({} :: {
 	BossFelled: boolean,
 	PendingRegion: string?,
 	Elapsed: number,
+	Meters: number?, -- the distance Distance.Text last showed
 	Cleanup: { () -> () },
 }, Controller))
 
@@ -97,6 +99,7 @@ function Controller.Facts(self: ObjectiveController): Objectives.Facts
 	local opening = player:GetAttribute("AsuraOpening")
 	local training = player:GetAttribute("AsuraTutorial")
 	local tier = tonumber(player:GetAttribute("AsuraReinforce")) or 0
+	local story = Objectives.parseAltars(player:GetAttribute("AsuraStory"))
 	local forge: any = nil
 	if tier < Progress.MaxTier then
 		local cost, material, need = Progress.upgradeCost(tier)
@@ -117,7 +120,8 @@ function Controller.Facts(self: ObjectiveController): Objectives.Facts
 		BossFelled = self.BossFelled or bosses.GrandmasterShen == true,
 		ShenLakeActive = type(lakeState) == "string" and lakeState ~= "Dormant",
 		Rested = self.Rested,
-		Story = Objectives.parseAltars(player:GetAttribute("AsuraStory")),
+		Story = story,
+		Errand = { Stage = Quest.stage(story), Bell = Quest.Bell },
 	}
 end
 
@@ -145,15 +149,27 @@ end
 
 function Controller.Update(self: ObjectiveController, dt: number)
 	local guidance = Visibility.of(self.Ui).Guidance
-	self.Panel.Visible = self.Current ~= nil and guidance
+	-- Compared with the live property, not a cached value: Show also writes it.
+	local shown = self.Current ~= nil and guidance
+	if self.Panel.Visible ~= shown then self.Panel.Visible = shown end
 	self.Elapsed += dt
 	if self.Elapsed < REFRESH then
 		return
 	end
 	self.Elapsed = 0
-	local objective = Objectives.resolve(self:Facts())
+	local facts = self:Facts()
+	local objective = Objectives.resolve(facts)
 	if Objectives.changed(self.Current, objective) then
 		self:Show(objective)
+	end
+	-- The bell's prompt belongs to the errand: once this Emissary has lifted the iron it is hidden for them alone
+	-- (QuestRules honours the lift at Offer and Seek). Set every refresh, since streaming rebuilds the prompt.
+	local narrative = workspace:FindFirstChild("JadeCataclysm")
+	local bell = narrative and narrative:FindFirstChild("QuestBell")
+	local prompt = bell and bell:FindFirstChild("NarrativePrompt", true)
+	if prompt and prompt:IsA("ProximityPrompt") then
+		local errand = facts.Errand
+		prompt.Enabled = errand ~= nil and (errand.Stage == "Offer" or errand.Stage == "Seek")
 	end
 	local character = self.Player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -170,7 +186,10 @@ function Controller.Update(self: ObjectiveController, dt: number)
 	end
 	self.Ui.Route = route
 	local meters = self.Marker:Point(goal, if root then root.Position else nil, not guidance, stage and stage.Label, stage and stage.Remaining)
-	self.Distance.Text = if meters then string.format("%dm", meters) else ""
+	if meters ~= self.Meters then
+		self.Distance.Text = if meters then string.format("%dm", meters) else ""
+		self.Meters = meters
+	end
 end
 
 function Controller.Destroy(self: ObjectiveController)

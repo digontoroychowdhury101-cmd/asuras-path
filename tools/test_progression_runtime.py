@@ -115,6 +115,7 @@ local engine=Store.new(database,Schema,{owner="Runtime",now=function() return 10
 assert(engine:Load(7))
 local Persistence={Get=function(id) return engine:Get(id) end,Transaction=function(id,fn) return engine:Transaction(id,fn) end}
 local refreshes=0;local cues={}
+local warned={};warn=function(message) table.insert(warned,tostring(message)) end -- luau.exe has no warn; servers log through it
 local armorApplied=0
 local Characters={GetActor=function(id) return actors[id] end,Now=function() return clock end,RefreshProgression=function() refreshes+=1 end,ApplyArmor=function() armorApplied+=1 end,GetFighter=function(id) return actors[id] and actors[id].Fighter end,IsInDuel=function() return false end,Cue=function(kind) table.insert(cues,kind) end}
 actors[7]={Root=root,Fighter={State="Idle"},Duel=nil}
@@ -163,15 +164,16 @@ source = HEADER
 source += module("Forge", "src/server/ForgeService.luau", {
     "Shared.Shared.ProgressionRules": "Progress", "Shared.Shared.NarrativeCatalog": "Catalog", "Shared.Shared.ArmorRules": "ArmorRules",
     "script.Parent.PersistenceService": "Persistence", "script.Parent.CharacterService": "Characters"})
-source += "local Shop={UpgradeWeapon=Forge.Upgrade,InfuseWeapon=Forge.Infuse,EquipForged=Forge.Equip,Trade=Forge.Trade,Armor=Forge.Armor}\n"
+source += "local Shop={UpgradeWeapon=Forge.Upgrade,InfuseWeapon=Forge.Infuse,EquipForged=Forge.Equip,Trade=Forge.Trade,Sell=Forge.Sell,Armor=Forge.Armor}\n"
 source += module("EndingRules", "src/shared/EndingRules.luau", {})
 source += module("EndingCredits", "src/shared/EndingCredits.luau", {})
 source += module("Effects", "src/shared/EffectsPreference.luau", {})
+source += module("QuestRules", "src/shared/QuestRules.luau", {})
 source += module("Actions", "src/server/Services/DialogueActions.luau", {
-    "Shared.Shared.ProgressionRules": "Progress", "Shared.Shared.NarrativeCatalog": "Catalog", 
+    "Shared.Shared.ProgressionRules": "Progress", "Shared.Shared.NarrativeCatalog": "Catalog",
     "script.Parent.PersistenceService": "Persistence", "script.Parent.CharacterService": "Characters",
-    "script.Parent.WorldService": "World", "script.Parent.ShopService": "Shop", "script.Parent.LootService": "Loot",
-    "Shared.Shared.EndingRules": "EndingRules"})
+    "script.Parent.AIService": "AI", "script.Parent.WorldService": "World", "script.Parent.ShopService": "Shop",
+    "script.Parent.LootService": "Loot", "Shared.Shared.EndingRules": "EndingRules", "Shared.Shared.QuestRules": "QuestRules"})
 source += module("InputMap", "src/shared/InputMap.luau", {})
 # CastFigures builds real rig geometry (covered by test_cast_visuals.luau); here a figure is a model with torso and head.
 source += """local CastFigures={statue=function(parent,key,_ground)
@@ -181,13 +183,13 @@ source += """local CastFigures={statue=function(parent,key,_ground)
  return model,torso,head
 end}
 """
-source += module("NarrativeWorld", "src/server/Services/NarrativeWorld.luau", {"Shared.NarrativeCatalog": "Catalog", "Shared.InputMap": "InputMap", "script.Parent.CastFigures": "CastFigures"})
+source += module("NarrativeWorld", "src/server/Services/NarrativeWorld.luau", {"Shared.NarrativeCatalog": "Catalog", "Shared.InputMap": "InputMap", "script.Parent.CastFigures": "CastFigures", "Shared.QuestRules": "QuestRules"})
 source += module("DialogueService", "src/server/Services/DialogueService.luau", {
     "Shared.Shared.NarrativeCatalog": "Catalog", "Shared.Shared.DialogueRules": "DialogueRules",
     "Shared.Shared.IntentProtocol": "Budget", "Shared.Shared.WorldDefinitions": "Definitions",
-    "script.Parent.CharacterService": "Characters", "script.Parent.AIService": "AI",
+    "script.Parent.AIService": "AI",
     "script.Parent.WorldService": "World", "script.Parent.DialogueActions": "Actions", "script.Parent.NarrativeWorld": "NarrativeWorld",
-    "Shared.Shared.EndingRules": "EndingRules"})
+    "Shared.Shared.EndingRules": "EndingRules", "Shared.Shared.QuestRules": "QuestRules"})
 # The balcony's optional imported kit is Studio evidence; exercise its primitive visual fallback here.
 source += module("WagerWorld", "src/server/Services/WagerWorld.luau", {"game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.WorldDefinitions": "Definitions", "game:GetService(\"ReplicatedStorage\").AsurasPath.Shared.InputMap": "InputMap", "script.Parent:WaitForChild(\"SanctuaryKit\") :: ModuleScript": "error(\"visual mesh kit unavailable in detached fixture\")"})
 source += module("WagerService", "src/server/Services/WagerService.luau", {
@@ -207,7 +209,9 @@ source += module("View", "src/client/Controllers/DialogueView.luau", {
     "Shared.ProgressionRules": "Progress", "Shared.LevelPreview": "LevelPreview", "Shared.EffectsPreference": "Effects", "Shared.ForgeQuote": "ForgeQuote", "script.Parent.ArmorView": "ArmorView"})
 source += module("Portrait", "src/client/Controllers/PortraitCamera.luau", {})
 source += module("Visibility", "src/client/Controllers/HudVisibility.luau", {})
-source += module("DialogueClient", "src/client/Controllers/DialogueController.luau", {"script.Parent.DialogueView": "View", "script.Parent.HudKit": "Kit", "Shared.Shared.InputMap": "InputMap", "script.Parent.HudVisibility": "Visibility", "script.Parent.PortraitCamera": "Portrait"})
+# Voiced lines are covered by test_dialogue_voice.luau. Here no clip is registered, so the typewriter keeps its old pace.
+source += "local SpatialAudio={stop=function() end,playDialogue=function() return nil end,characterDelay=function() return 0.022 end}\n"
+source += module("DialogueClient", "src/client/Controllers/DialogueController.luau", {"script.Parent.DialogueView": "View", "script.Parent.HudKit": "Kit", "Shared.Shared.InputMap": "InputMap", "script.Parent.HudVisibility": "Visibility", "script.Parent.PortraitCamera": "Portrait", "script.Parent.SpatialAudio": "SpatialAudio"})
 source += module("EndingClient", "src/client/Controllers/EndingController.luau", {
     "Shared.Shared.EndingRules": "EndingRules", "Shared.Shared.EndingCredits": "EndingCredits",
     "Shared.Shared.EffectsPreference": "Effects", "script.Parent.HudKit": "Kit"})
@@ -358,9 +362,19 @@ send({action="Level",id="Vigor",revision=latest().revision})
 check(engine:Get(7).qiEssence==bank,"hunted player cannot level")
 hunting=false
 move(Catalog.NPCs.Hermit.X,Catalog.NPCs.Hermit.Y,Catalog.NPCs.Hermit.Z)
-DialogueService.Open(player,"Hermit");send({action="Choose",index=1,revision=latest().revision})
+DialogueService.Open(player,"Hermit")
+check(latest().node=="Greeting","the Hermit has no bell choice before the iron is lifted")
+check((function() for _,c in Catalog.NPCs.Hermit.Nodes.Greeting.Choices do if c.Next=="SevenPoured" then return false end end return Catalog.NPCs.Hermit.Nodes.GreetingBells.Choices[3].Next=="SevenPoured" end)(),"only the greeting after the lift carries the bell choice")
+send({action="Choose",index=1,revision=latest().revision})
 send({action="Trade",id="LastBreathTalisman",revision=latest().revision})
 check(engine:Get(7).inventory.Materials.LastBreathTalisman==1,"hermit sells a real inventory item")
+local beforeSale=engine:Get(7).qiEssence
+send({action="Sell",id="LastBreathTalisman",count=1,revision=latest().revision})
+check(engine:Get(7).inventory.Materials.LastBreathTalisman==0 and engine:Get(7).qiEssence==beforeSale+Catalog.Trades.LastBreathTalisman.Sell,"the hermit buys a ware back at his sell price through the real packet path")
+send({action="Sell",id="LastBreathTalisman",count=1,revision=latest().revision})
+check(engine:Get(7).qiEssence==beforeSale+Catalog.Trades.LastBreathTalisman.Sell and string.find(latest().message or "","Not enough",1,true)~=nil,"a ware no longer held is refused and pays nothing")
+send({action="Sell",id="SpiritIronOre",count=1,revision=latest().revision-1})
+check(string.find(latest().message or "","offer changed",1,true)~=nil,"a sale against a stale panel gets a fresh quote")
 hunting=true
 DialogueService.Open(player,"Hermit")
 check(latest().action=="Refused" and string.find(latest().message,"hunt",1,true)~=nil,"an NPC prompt while hunted says why instead of doing nothing")
@@ -658,6 +672,136 @@ arena.SpectatorBegin("shutdown",8,9,"Ash","Jade",clock+12,"Ring_SanctuaryPromena
 bank=engine:Get(7).qiEssence;wager({action="Wager",match="shutdown",fighter=8,amount=100})
 WagerService.Close(clock+5)
 check(engine:Get(7).qiEssence==bank,"shutdown refunds unfinished duels")
+-- Opening errand ("The Bell With No Tongue", QuestRules): Lin in person, the tongueless bell, Gao and stale replays.
+do
+ local snap=Store.Copy(engine:Get(7))
+ local savedPos=root.Position
+ assert(engine:Transaction(7,function(p)
+  p.defeatedBosses={};p.souls.world.bosses={};p.souls.world.story={}
+ end))
+ local function ore() return engine:Get(7).inventory.Materials.SpiritIronOre or 0 end
+ local function story() return engine:Get(7).souls.world.story end
+ local bellModel=folder:FindFirstChild("QuestBell")
+ local bellIron=bellModel and bellModel:FindFirstChild("Iron")
+ local bellPrompt=bellIron and bellIron:FindFirstChild("NarrativePrompt")
+ check(bellModel~=nil and bellModel.Attributes.AsuraQuest=="Bell" and bellPrompt~=nil,"NarrativeWorld builds QuestBell with AsuraQuest=Bell and Iron NarrativePrompt")
+ -- 1. No story flags: Lin in person opens at BellOffer; altar Summon still opens her usual node.
+ check(QuestRules.stage(story())=="Offer","no story flags starts errand at Offer stage")
+ move(Catalog.NPCs.Lin.X,Catalog.NPCs.Lin.Y,Catalog.NPCs.Lin.Z)
+ DialogueService.Open(player,"Lin")
+ check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="BellOffer" and latest().panel==nil,"Lin in person with no story flags opens at BellOffer")
+ move(bonfire.X,bonfire.Y+3,bonfire.Z)
+ send({action="Summon",id="Altar_SanctuaryBonfire"})
+ check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="Greeting","altar Summon path still opens Lin's usual node")
+ -- 2. Choose 1 (QuestAccept): BellQuest set, node BellAccepted, no panel, nothing paid; re-opening gives BellReminder.
+ move(Catalog.NPCs.Lin.X,Catalog.NPCs.Lin.Y,Catalog.NPCs.Lin.Z)
+ DialogueService.Open(player,"Lin")
+ local revAccept=latest().revision
+ local qi0,ore0=engine:Get(7).qiEssence,ore()
+ send({action="Choose",index=1,revision=revAccept})
+ check(story().BellQuest==true and QuestRules.stage(story())=="Seek","QuestAccept sets BellQuest and advances stage to Seek")
+ check(latest().action=="Dialogue" and latest().node=="BellAccepted" and latest().panel==nil,"QuestAccept advances to BellAccepted with no panel")
+ check(engine:Get(7).qiEssence==qi0 and ore()==ore0,"QuestAccept pays nothing")
+ -- 8a. Replayed stale-revision Choose on QuestAccept never records twice; Qi and ore stay put.
+ local pktCount,refBefore=#remotes.DialogueIntent.Packets,refreshes
+ send({action="Choose",index=1,revision=revAccept})
+ check(#remotes.DialogueIntent.Packets==pktCount and refreshes==refBefore and engine:Get(7).qiEssence==qi0 and ore()==ore0,"stale-revision Choose on QuestAccept is ignored and changes nothing")
+ DialogueService.Open(player,"Lin")
+ check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="BellReminder","re-opening Lin in person after accepting gives BellReminder")
+ -- 3. Bell prompt: hunting=true -> Refused and nothing paid; 30 studs away -> nothing sent, no pay, no flag.
+ move(QuestRules.Bell.X,QuestRules.Bell.Y,QuestRules.Bell.Z)
+ pktCount=#remotes.DialogueIntent.Packets
+ hunting=true;bellPrompt.Triggered:Fire(player);hunting=false
+ check(#remotes.DialogueIntent.Packets==pktCount+1 and latest().action=="Refused" and engine:Get(7).qiEssence==qi0 and ore()==ore0 and not story().BellQuestOre,"bell prompt while hunted refuses and pays nothing")
+ move(QuestRules.Bell.X+30,QuestRules.Bell.Y,QuestRules.Bell.Z)
+ pktCount=#remotes.DialogueIntent.Packets
+ bellPrompt.Triggered:Fire(player)
+ check(#remotes.DialogueIntent.Packets==pktCount and engine:Get(7).qiEssence==qi0 and ore()==ore0 and not story().BellQuestOre,"bell prompt 30 studs away sends nothing, pays nothing and sets no flag")
+ -- 4. At the bell, not hunting: Result with title THE BELL and Quest.LiftText; +205 Qi, +1 SpiritIronOre, BellQuestOre set.
+ move(QuestRules.Bell.X,QuestRules.Bell.Y,QuestRules.Bell.Z)
+ pktCount=#remotes.DialogueIntent.Packets
+ bellPrompt.Triggered:Fire(player)
+ check(#remotes.DialogueIntent.Packets==pktCount+1 and latest().action=="Result" and latest().title=="THE BELL" and latest().message==QuestRules.LiftText,"lifting at the bell sends Result titled THE BELL with Quest.LiftText")
+ check(engine:Get(7).qiEssence==qi0+205 and ore()==ore0+1,"lifting at the bell awards 205 Qi and 1 SpiritIronOre")
+ check(story().BellQuestOre==true and QuestRules.stage(story())=="Show","lifting at the bell sets BellQuestOre and advances stage to Show")
+ -- 5. Second trigger: Refused with 'The iron is already yours'; Qi and ore unchanged.
+ local qi1,ore1=engine:Get(7).qiEssence,ore()
+ pktCount=#remotes.DialogueIntent.Packets
+ bellPrompt.Triggered:Fire(player)
+ check(#remotes.DialogueIntent.Packets==pktCount+1 and latest().action=="Refused" and string.find(latest().message or "","The iron is already yours",1,true)~=nil,"second bell trigger is Refused with already-yours message")
+ check(engine:Get(7).qiEssence==qi1 and ore()==ore1,"second bell trigger leaves Qi and ore unchanged")
+ -- 5b. Story stage 3: once the iron is lifted the Hermit adds one choice about the bells, and Return keeps it.
+ move(Catalog.NPCs.Hermit.X,Catalog.NPCs.Hermit.Y,Catalog.NPCs.Hermit.Z)
+ DialogueService.Open(player,"Hermit")
+ check(latest().action=="Dialogue" and latest().node=="GreetingBells","the Hermit greets with the bell choice once the iron is lifted")
+ send({action="Choose",index=3,revision=latest().revision})
+ check(latest().node=="SevenPoured","the bell choice opens SevenPoured")
+ send({action="Choose",index=2,revision=latest().revision})
+ check(latest().node=="GreetingBells","Return from the bells keeps the bell choice")
+ send({action="Choose",index=4,revision=latest().revision})
+ check(latest().action=="Close","Farewell is still the last choice")
+ -- 6. Gao: BellOre -> choose 1 sets BellQuestDone & BellRing (no panel) -> Go on -> BellForge -> choose 1 opens Forge panel.
+ move(Catalog.NPCs.Gao.X,Catalog.NPCs.Gao.Y,Catalog.NPCs.Gao.Z)
+ DialogueService.Open(player,"Gao")
+ check(latest().action=="Dialogue" and latest().npc=="Gao" and latest().node=="BellOre","Gao opens at BellOre while carrying the iron")
+ send({action="Choose",index=1,revision=latest().revision})
+ check(story().BellQuestDone==true and QuestRules.stage(story())=="Done","showing iron to Gao sets BellQuestDone and advances stage to Done")
+ check(latest().action=="Dialogue" and latest().node=="BellRing" and latest().panel==nil,"QuestShow moves Gao to BellRing with no panel")
+ send({action="Choose",index=1,revision=latest().revision})
+ check(latest().action=="Dialogue" and latest().node=="BellForge" and latest().panel==nil,"Go on moves Gao to BellForge")
+ send({action="Choose",index=1,revision=latest().revision})
+ check(latest().action=="Dialogue" and latest().node=="Forge" and latest().panel=="Forge","choose 1 on BellForge opens the Forge panel")
+ -- 7. Lin in person: opens at BellDone; choose 1 sets BellQuestClosed and moves to Greeting; re-opening gives normal node.
+ move(Catalog.NPCs.Lin.X,Catalog.NPCs.Lin.Y,Catalog.NPCs.Lin.Z)
+ DialogueService.Open(player,"Lin")
+ check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="BellDone","Lin in person opens at BellDone after Gao sees the iron")
+ -- 7a. precommit-review-server.md: a step whose refresh throws must free the dialogue lock, and a step saved after the
+ -- Emissary walks off must not reopen the panel. Both cases record the close, so the flag is cleared after each.
+ local refresh,lin,warns0=Characters.RefreshProgression,Catalog.NPCs.Lin,#warned
+ Characters.RefreshProgression=function() Characters.RefreshProgression=refresh;error("refresh failed") end
+ send({action="Choose",index=1,revision=latest().revision})
+ check(latest().action=="Dialogue" and latest().node=="BellDone" and latest().message=="Something went wrong. Speak to them again." and #warned==warns0+1,"a refresh that throws after the step is logged and keeps Lin on her line")
+ assert(engine:Transaction(7,function(p) p.souls.world.story.BellQuestClosed=nil end))
+ Characters.RefreshProgression=function() Characters.RefreshProgression=refresh;move(lin.X+40,lin.Y,lin.Z) end
+ local pkt7a=#remotes.DialogueIntent.Packets
+ send({action="Choose",index=1,revision=latest().revision})
+ check(story().BellQuestClosed==true and #remotes.DialogueIntent.Packets==pkt7a,"the lock was freed, and a step saved after walking off sends no new line")
+ assert(engine:Transaction(7,function(p) p.souls.world.story.BellQuestClosed=nil end))
+ move(lin.X,lin.Y,lin.Z);DialogueService.Open(player,"Lin")
+ check(latest().node=="BellDone","with the flag cleared Lin opens at BellDone again")
+ local revClose=latest().revision
+ send({action="Choose",index=1,revision=revClose})
+ check(story().BellQuestClosed==true and latest().action=="Dialogue" and latest().node=="Greeting" and latest().panel==nil,"QuestClose sets BellQuestClosed and moves Lin to her Greeting node with no panel")
+ -- 8b. Replayed stale-revision Choose on QuestClose never records twice; Qi and ore stay put.
+ pktCount,refBefore=#remotes.DialogueIntent.Packets,refreshes
+ send({action="Choose",index=1,revision=revClose})
+ check(#remotes.DialogueIntent.Packets==pktCount and refreshes==refBefore and engine:Get(7).qiEssence==qi1 and ore()==ore1,"stale-revision Choose on QuestClose is ignored and keeps Qi and ore put")
+ DialogueService.Open(player,"Lin")
+ check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="Greeting","re-opening Lin in person after closing gives her normal Greeting node")
+ -- 9. Reveal stage 5 (Q14): "Tell me of Shen" keeps the Shen node until both the Feast and Founder tablets are read.
+ local function labelIndex(label) for i,c in Catalog.NPCs.Lin.Nodes[latest().node].Choices do if c.Label==label then return i end end;return nil end
+ check(QuestRules.shenNode(nil)=="Shen" and QuestRules.shenNode({Feast=true})=="Shen" and QuestRules.shenNode({Feast=true,Founder=true})=="ShenLate","shenNode needs both the Feast and Founder tablets")
+ assert(engine:Transaction(7,function(p) p.inventory.LoreEntries.Feast=nil;p.inventory.LoreEntries.Founder=true end))
+ send({action="Choose",index=labelIndex("Tell me of Shen"),revision=latest().revision})
+ check(latest().node=="Shen" and latest().panel==nil,"with only the Founders' Ledger read, Lin still tells the order's story")
+ send({action="Choose",index=1,revision=latest().revision})
+ assert(engine:Transaction(7,function(p) p.inventory.LoreEntries.Feast=true end))
+ send({action="Choose",index=labelIndex("Tell me of Shen"),revision=latest().revision})
+ check(latest().node=="ShenLate" and latest().panel==nil,"with Feast and Founder read, Lin answers with ShenLate (Q14)")
+ send({action="Choose",index=1,revision=latest().revision})
+ check(latest().node=="Greeting","Return from ShenLate goes back to Lin's Greeting")
+ -- Restore profile, flags and position before teardown.
+ hunting=false
+ move(savedPos.X,savedPos.Y,savedPos.Z)
+ assert(engine:Transaction(7,function(p)
+  p.defeatedBosses=Store.Copy(snap.defeatedBosses)
+  p.souls.world.bosses=Store.Copy(snap.souls.world.bosses)
+  p.souls.world.story=Store.Copy(snap.souls.world.story)
+  p.qiEssence=snap.qiEssence
+  p.inventory.Materials.SpiritIronOre=snap.inventory.Materials.SpiritIronOre
+  p.inventory.LoreEntries=Store.Copy(snap.inventory.LoreEntries)
+ end))
+end
 WagerService.Destroy();DialogueService.Destroy()
 assert(engine:Transaction(7,function(p) p.weaponMastery.Jian=1490 end))
 actors[7].Fighter.Weapon="Jian"

@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets)
 local BossRules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossAnimationRules)
+local Settings = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatSettings)
 
 local Dissolve = {}
 Dissolve.__index = Dissolve
@@ -30,10 +31,10 @@ function Dissolve.pose(base: CFrame, t: number, hip: number, creature: boolean?)
 	return base * CFrame.new(0, -hip, 0) * fall * CFrame.new(0, hip * (if creature then 0.35 else 1) - Dissolve.Sink * e, 0)
 end
 
-export type Controller = typeof(setmetatable({} :: { State: any, Playing: { [Model]: { Started: number, Base: CFrame, Hip: number, Faded: boolean, Creature: boolean, Authored: boolean } } }, Dissolve))
+export type Controller = typeof(setmetatable({} :: { State: any, Playing: { [Model]: { Started: number, Base: CFrame, Hip: number, Faded: boolean, Creature: boolean, Authored: boolean } }, Seen: { [number]: number } }, Dissolve))
 
 function Dissolve.new(state: any): Controller
-	return setmetatable({ State = state, Playing = {} }, Dissolve)
+	return setmetatable({ State = state, Playing = {}, Seen = {} }, Dissolve)
 end
 
 local function emitAsh(root: BasePart)
@@ -75,9 +76,16 @@ end
 
 function Dissolve.Update(self: Controller, _dt: number)
 	local now = os.clock()
+	-- Each foe dissolves once, from a root still in its model: a cached root that streamed out starts
+	-- nothing, and a root that streams back in never replays the fall. Ids outlive the corpse by 2 s.
+	for id, at in self.Seen do
+		if now - at > Settings.Respawn.EnemyCorpseTime + 2 then self.Seen[id] = nil end
+	end
 	for _, entity in self.State.Entities do
 		local model, root = entity.Model, entity.Root
-		if entity.Kind == "Enemy" and root and not self.Playing[model] and model.Parent and model:GetAttribute("AsuraDissolve") ~= nil then
+		if entity.Kind == "Enemy" and root and root.Parent == model and not self.Playing[model] and not self.Seen[entity.Id]
+			and model.Parent and model:GetAttribute("AsuraDissolve") ~= nil then
+			self.Seen[entity.Id] = now
 			local humanoid = entity.Humanoid
 			local hip = if humanoid then humanoid.HipHeight + root.Size.Y * 0.5 else 3
 			local authored = model:GetAttribute("AsuraAuthoredDeath") == true
@@ -105,6 +113,7 @@ end
 
 function Dissolve.Destroy(self: Controller)
 	table.clear(self.Playing)
+	table.clear(self.Seen)
 end
 
 return Dissolve

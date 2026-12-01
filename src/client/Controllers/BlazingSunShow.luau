@@ -9,6 +9,7 @@
 --   with the silhouette burning through, gradient wash, dark sun frame;
 --   +3.5 black silhouette, blazing star eyes, ember rain   +5.4 burning fists with gold crescents
 -- Void, camera, grading and 2D layers are the caster's; everyone nearby sees the fire in the world.
+local Workspace = game:GetService("Workspace")
 local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SkillFx)
 local Cinema = require(script.Parent.SkillCinema)
@@ -29,9 +30,10 @@ Show.FinalPulse = 4
 local EYES, FISTS, FINISH = 3.55, 5.45, 8.6 -- seconds after release
 local rgb = Color3.fromRGB
 
+-- Limbs can stream out while the model stays: a beat hung on one that has left the world is skipped.
 local function root(cast: any): BasePart?
 	local r = cast.Entity.Root
-	return if r and r.Parent then r else nil
+	return if r and r:IsDescendantOf(Workspace) then r else nil
 end
 
 local function sparkles(cast: any, trove: Kit.Trove, count: number)
@@ -39,6 +41,7 @@ local function sparkles(cast: any, trove: Kit.Trove, count: number)
 	if not r then return end
 	for n = 1, count do
 		Kit.after(trove, (n - 1) * 0.12, function()
+			if not r:IsDescendantOf(Workspace) then return end
 			local a = Kit.attach(trove, r, Vector3.new((math.random() - 0.5) * 6, 1 + math.random() * 3, -1 - math.random() * 2), "Twinkle")
 			Bb.sparkle(trove, a, Color3.new(1, 1, 1), 0.9, 0.5, (math.random() - 0.5) * 30)
 		end)
@@ -69,7 +72,7 @@ function Show.startup(cast: any)
 		Kit.after(tension, w * 0.33, function() Manga.boom(tension, Vector2.new(0.28, 0.48), w * 0.1) end)
 		Kit.after(tension, w * 0.39, function()
 			local base = root(cast) or r
-			if not base then return end
+			if not base or not base:IsDescendantOf(Workspace) then return end
 			cast.Bag.Void = Stage.void(cast.Trove, base.Position, 40, 2.8, 60, rgb(4, 2, 2), { cast.Entity.Model })
 			cast.Bag.Key = Stage.key(cast.Trove, base, rgb(255, 120, 50), 2.5)
 		end)
@@ -77,14 +80,16 @@ function Show.startup(cast: any)
 	if not r then return end
 	local chest = Sun.chest(tension, r)
 	Kit.after(tension, w * 0.42, function()
+		if not chest:IsDescendantOf(Workspace) then return end
 		local ember = Sun.ember(tension, chest)
 		Kit.tween(tension, ember, w * 0.4, { Size = UDim2.fromScale(3, 3) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	end)
 	Kit.after(tension, w * 0.8, function()
-		Sun.thorns(tension, chest, 4.2)
+		if chest:IsDescendantOf(Workspace) then Sun.thorns(tension, chest, 4.2) end
 		if cast.Own then Cinema.shake(cast.Cinema, 0.25, 1, 2) end
 	end)
 	Kit.after(tension, w * 0.88, function()
+		if not chest:IsDescendantOf(Workspace) then return end
 		local burst = Bb.starburst(tension, chest, Sun.Burst, 3, 14)
 		Kit.tween(tension, burst, w * 0.11, { Size = UDim2.fromScale(16, 16) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		Kit.light(chest, Sun.Burst[3], 30, 6)
@@ -121,7 +126,7 @@ function Show.release(cast: any, at: Vector3)
 	end
 	local head = Kit.head(model)
 	Kit.after(cast.Trove, EYES, function()
-		if not head then return end
+		if not head or not head:IsDescendantOf(Workspace) then return end
 		local eyes = Kit.trove()
 		cast.Bag.Eyes = eyes
 		Kit.add(cast.Trove, function() Kit.clean(eyes) end)

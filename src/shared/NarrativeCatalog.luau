@@ -5,7 +5,7 @@ export type Choice={Label: string,Next: string?,Action: string?,Close: boolean?}
 export type Node={Text: string,Choices: {Choice}}
 export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Start: string,Nodes: {[string]: Node}}
 export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi: number,Text: string}
-export type Trade={Name: string,Price: number}
+export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
 local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={}}
 Catalog.Premise="Grandmaster Shen devoured his disciples and shattered the celestial pillars. You are an Asura Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
@@ -42,9 +42,9 @@ Catalog.Lore={
  Pagoda={Title="VII · The Empty Throne",Region="CelestialPagoda",X=-132,Y=17,Z=-2262,Qi=200,Text="Above the clouded stair, the throne stood empty. Sovereignty was never a crown. It was the wound left where a soul had been."},
  Dawn={Title="VIII · The Unwritten Dawn",Region="CelestialPagoda",X=-20,Y=3,Z=-2500,Qi=250,Text="Gao forged no chain for the seventh soul. Lin kept no incense for its passing. The hermit alone smiled: 'Some endings must be chosen by the dead.'"},
 }
-Catalog.Trades={SpiritIronOre={Name="Spirit Iron Ore",Price=80},StarfallShard={Name="Starfall Shard",Price=240},DragoniteCore={Name="Dragonite Core",Price=700},
- CrimsonFireGem={Name="Crimson Fire Gem",Price=600},CelestialLightningGem={Name="Celestial Lightning Gem",Price=600},AbyssalVoidGem={Name="Abyssal Void Gem",Price=600},
- LastBreathTalisman={Name="Last Breath Talisman · prevents one fatal blow for 30s",Price=400}}
+Catalog.Trades={SpiritIronOre={Name="Spirit Iron Ore",Price=80,Sell=10},StarfallShard={Name="Starfall Shard",Price=240,Sell=60},DragoniteCore={Name="Dragonite Core",Price=700,Sell=175},
+ CrimsonFireGem={Name="Crimson Fire Gem",Price=600,Sell=150},CelestialLightningGem={Name="Celestial Lightning Gem",Price=600,Sell=150},AbyssalVoidGem={Name="Abyssal Void Gem",Price=600,Sell=150},
+ LastBreathTalisman={Name="Last Breath Talisman · prevents one fatal blow for 30s",Price=400,Sell=100}}
 Catalog.Sovereigns={"GrandmasterShen","VenerableBaize","SlumberingTitan","SovereignWu","TwinSentinels","AzureWyrm"}
 Catalog.LoreOrder={"Pillars","Feast","Bell","Emissary","Bamboo","Founder","Wraith","Pagoda","Dawn"}
 -- Batch 22: the six-sovereign ending (EndingRules picks the node). Release is spoken in person beside her
@@ -52,6 +52,30 @@ Catalog.LoreOrder={"Pillars","Feast","Bell","Emissary","Bamboo","Founder","Wrait
 Catalog.NPCs.Lin.Nodes.Release={Text="Six chains have fallen silent. The ferryman waits beyond the jade dawn. You may cross, Emissary—or remain a little longer, and carry their names where the living have forgotten.",Choices={{Label="Cross the river of souls",Next="Release",Action="Cross"},{Label="Remain a little longer",Next="Release",Action="Remain"},{Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Farewell",Close=true}}}
 Catalog.NPCs.Lin.Nodes.Summons={Text="Six chains have fallen silent. The crossing cannot be made through incense smoke, Emissary. Come home to the Primal Bonfire; I will be waiting beside it.",Choices={{Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Farewell",Close=true}}}
 Catalog.NPCs.Lin.Nodes.Postgame={Text="You crossed, and the river carried you back to the incense. Your path is your own now, Emissary. Walk it as long as you wish.",Choices={{Label="Walk the crossing again",Next="Postgame",Action="Cross"},{Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Farewell",Close=true}}}
+-- R&D slice (Dec 2026): the opening errand, "The Bell With No Tongue" (QuestRules picks Lin's and Gao's opening node;
+-- QuestAccept, QuestShow and QuestClose are server-recorded story flags). Lines are the grimdark v2 set
+-- (outputs/research/asuras-path-development/story-grimdark.md section 1, Q1-Q4, Q8-Q14), voiced as Voice_<Npc>_<Node>.
+-- ShenLate (Q14) replaces Shen once the Feast and Founder tablets are read (QuestRules.shenNode, DialogueService).
+do
+ local lin,gao,hermit=Catalog.NPCs.Lin.Nodes,Catalog.NPCs.Gao.Nodes,Catalog.NPCs.Hermit.Nodes
+ lin.BellOffer={Text="Gao's forge is out of ore. A monk on the Bell Terrace road guards a bell with its tongue cut out.",Choices={
+  {Label="I will bring the ore",Next="BellAccepted",Action="QuestAccept"},{Label="Who hung the bell?",Next="BellWho"},{Label="Something else",Next="Greeting"},{Label="Farewell",Close=true}}}
+ lin.BellWho={Text="I do not know. I count six and stop there.",Choices={{Label="I will bring the ore",Next="BellAccepted",Action="QuestAccept"},{Label="Return",Next="BellOffer"}}}
+ lin.BellAccepted={Text="Take what is under the bell. Bring it to Gao.",Choices={{Label="Something else",Next="Greeting"},{Label="Farewell",Close=true}}}
+ lin.BellReminder={Text="The monk is past the glade, where the road bends. Gao has nothing to hammer until you return.",Choices={{Label="Something else",Next="Greeting"},{Label="Farewell",Close=true}}}
+ lin.BellDone={Text="Gao says the iron rang. Spend what it earned and ask no questions.",Choices={{Label="I will spend it",Next="Greeting",Action="QuestClose"}}}
+ lin.ShenLate={Text="I told you six disciples. The table says otherwise.",Choices={{Label="Return",Next="Greeting"}}}
+ gao.BellOre={Text="Put it in my hand. I know that weight.",Choices={{Label="Give him the iron",Next="BellRing",Action="QuestShow"},{Label="Something else",Next="Greeting"},{Label="Farewell",Close=true}}}
+ gao.BellRing={Text="It rings. This was a bell, and a man gave himself to it.",Choices={{Label="Go on",Next="BellForge"}}}
+ gao.BellForge={Text="Bring me more. I will make your blade worth what it cost.",Choices={{Label="Reinforce my blade",Next="Forge",Action="Forge"},{Label="Farewell",Close=true}}}
+ -- GreetingBells is his greeting, spoken the same, with one more choice once the iron is lifted (QuestRules.hermitNode).
+ -- Each choice is copied: freeze below would otherwise meet a shared choice twice and refuse to freeze it again.
+ local bells={};for _,c in hermit.Greeting.Choices do table.insert(bells,table.clone(c)) end
+ table.insert(bells,#bells,{Label="Ask about the bells",Next="SevenPoured"})
+ hermit.GreetingBells={Text=hermit.Greeting.Text,Choices=bells}
+ hermit.SevenPoured={Text="Seven were poured. Six still hang.",Choices={{Label="And the seventh?",Next="SeventhBell"},{Label="Return",Next="Greeting"}}}
+ hermit.SeventhBell={Text="The seventh is on the Terrace. Nobody wants to explain it.",Choices={{Label="Return",Next="Greeting"}}}
+end
 -- Overworld cutover: the nine inscriptions keep their ids and rewards (so found entries stay found) and
 -- the Hermit moves to his hut; Overworld.Lore / POIs hold the placements.
 if Overworld.Active then

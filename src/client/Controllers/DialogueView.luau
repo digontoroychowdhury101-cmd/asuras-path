@@ -25,7 +25,7 @@ function View.faceY(screen: number,inset: number): number
  return (inset+(height*View.Letterbox+top)/2)/screen
 end
 local T=UiKit.Theme
-local PURCHASES={Level=true,Upgrade=true,Infuse=true,Equip=true,Trade=true,Armor=true}
+local PURCHASES={Level=true,Upgrade=true,Infuse=true,Equip=true,Trade=true,Sell=true,Armor=true}
 function View.new(parent: Instance): any
  local gui=Kit.make("ScreenGui",parent,{Name="JadeDialogue",ResetOnSpawn=false,DisplayOrder=85,IgnoreGuiInset=true,Enabled=false})
  Kit.make("Frame",gui,{Size=UDim2.fromScale(1,View.Letterbox),BackgroundColor3=T.Ink,BorderSizePixel=0})
@@ -134,9 +134,9 @@ function View.render(v: any,p: any,send: (any)->())
    View.button(v,"Infuse "..string.gsub(Catalog.Trades[gem].Name," Gem$","")..(if same then " · already infused" else " · "..Progress.InfusionCost.." Essence + 1 gem ("..have.." owned)"),buy({action="Infuse",id=affinity,weapon=q.Weapon}),nil,not same and data.qi>=Progress.InfusionCost and have>=1)
   end
  elseif p.panel=="Armor" then ArmorView.render(View,v,p,send,buy)
- elseif p.panel=="Trade" then
-  local ids={};for id in Catalog.Trades do table.insert(ids,id) end;table.sort(ids)
+ elseif p.panel=="Trade" then local ids={};for id in Catalog.Trades do table.insert(ids,id) end;table.sort(ids) -- sales go one per click, never "sell all", so a stray click cannot strip the ore Gao needs
   for _,id in ids do local t=Catalog.Trades[id];View.button(v,t.Name.." · "..t.Price.." Essence",buy({action="Trade",id=id}),nil,data.qi>=t.Price) end
+  View.note(v,"The Hermit buys back what he sells, for less than he asks.",T.Muted);for _,id in ids do local t,held=Catalog.Trades[id],data.inventory.Materials[id] or 0;if held>0 then View.button(v,"Sell 1 "..(string.match(t.Name,"^(.-) · ") or t.Name).." · "..t.Sell.." Essence ("..held.." held)",buy({action="Sell",id=id,count=1})) end end
  end
  for index,c in node.Choices do View.button(v,c.Label,buy({action="Choose",index=index})) end
 end

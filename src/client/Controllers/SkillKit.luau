@@ -21,6 +21,11 @@ function Kit.add<T>(trove: Trove, item: T): T
 	return item
 end
 
+function Kit.release<T>(trove: Trove, item: T)
+	local index = table.find(trove.Items, item)
+	if index then table.remove(trove.Items, index) end
+end
+
 function Kit.dispose(item: any)
 	local kind = typeof(item)
 	if kind == "Instance" then

@@ -92,4 +92,22 @@ function Forge.Trade(id: number,item: string): (boolean,string?)
   p.qiEssence-=trade.Price;p.inventory.Materials[item]=(p.inventory.Materials[item] or 0)+1
  end)
 end
+-- The Hermit buys back only his own wares, at the catalogue's Sell price, never a price the client names. The held count
+-- is checked again in the one write that moves the items and the Essence, so a stale cache cannot sell what is gone.
+function Forge.Sell(id: number,item: any,count: any): (boolean,string?)
+ local trade=Catalog.Trades[item];if not trade then return false,"Unknown trade" end
+ if type(count)~="number" or count~=count or count%1~=0 or count<1 or count>99 then return false,"Sell 1 to 99 at a time" end
+ local h=Catalog.NPCs.Hermit;local position=Vector3.new(h.X,h.Y,h.Z)
+ if not near(id,position) then return false,"Visit the Wandering Hermit" end
+ local profile=Persistence.Get(id);if not profile then return false,"Your record is unavailable" end
+ local name=string.match(trade.Name,"^(.-) · ") or trade.Name -- the talisman's catalogue name carries its effect after " · "
+ if (profile.inventory.Materials[item] or 0)<count then return false,"Not enough "..name end
+ local ok,err=Persistence.Transaction(id,function(p: any)
+  assert(near(id,position),"Visit the Wandering Hermit")
+  local m=p.inventory.Materials;assert((m[item] or 0)>=count,"Not enough "..name)
+  m[item]-=count;p.qiEssence+=count*trade.Sell
+ end)
+ if not ok then return false,err end
+ return true,"Sold "..count.." "..name.." for "..(count*trade.Sell).." Essence"
+end
 return table.freeze(Forge)

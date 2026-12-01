@@ -42,6 +42,11 @@ export type Entity = {
 	Connections: { RBXScriptConnection },
 }
 
+-- What the server attached to a confirmed result of a move with authored presentation: who swung which move from
+-- when, at whom (0 for a whiff), and when it touched. Every event of one contact shares one record, whose Kinds list
+-- that contact's events in batch order; Key names the contact.
+export type Presentation = { Attacker: number, Defender: number, Move: string, Start: number, Contact: number?, Kinds: { string }, Key: string }
+
 export type CombatEvent = {
 	Kind: string,
 	Source: number,
@@ -50,6 +55,7 @@ export type CombatEvent = {
 	Region: string?,
 	Point: Vector3?,
 	Time: number,
+	Presentation: Presentation?,
 }
 
 export type Cue = { Kind: string, Source: number, Data: { [string]: any }, Time: number }
@@ -303,6 +309,16 @@ function Controller.Track(self: WorldState, model: Model)
 			entity.Root = child
 		end
 	end))
+	-- A root or humanoid that streams out leaves its field at once, so readers stop drawing at the part's last
+	-- position and IsAlive drops the body until ChildAdded brings it back. Only the instance the entity holds is
+	-- cleared, so a late removal of a replaced part never clears its successor.
+	table.insert(entity.Connections, model.ChildRemoved:Connect(function(child: Instance)
+		if child == entity.Root then
+			entity.Root = nil
+		elseif child == entity.Humanoid then
+			entity.Humanoid = nil
+		end
+	end))
 	table.insert(entity.Connections, model.AncestryChanged:Connect(function(_, parent: Instance?)
 		if parent == nil then
 			self:Untrack(entity)
@@ -341,11 +357,20 @@ function Controller.Receive(self: WorldState, payload: any)
 	if type(payload.e) ~= "table" then
 		return
 	end
+	-- The whole batch is decoded before any event fires, so a contact's shared record already lists all its kinds.
+	local events: { CombatEvent } = {}
+	local contacts: { [string]: Presentation } = {}
 	for _, item in payload.e do
 		if type(item) == "table" and type(item.k) == "number" then
 			local kind = Combat.EventNames[item.k]
 			if kind then
-				fire(self.EventListeners, {
+				local presentation = Controller.presentation(item.m)
+				if presentation then
+					presentation = contacts[presentation.Key] or presentation
+					contacts[presentation.Key] = presentation
+					table.insert(presentation.Kinds, kind)
+				end
+				table.insert(events, {
 					Kind = kind,
 					Source = if type(item.s) == "number" then item.s else 0,
 					Target = if type(item.t) == "number" then item.t else 0,
@@ -353,10 +378,28 @@ function Controller.Receive(self: WorldState, payload: any)
 					Region = if type(item.r) == "string" then item.r else nil,
 					Point = if typeof(item.p) == "Vector3" then item.p else nil,
 					Time = time,
+					Presentation = presentation,
 				} :: CombatEvent)
 			end
 		end
 	end
+	for _, event in events do
+		fire(self.EventListeners, event)
+	end
+end
+
+-- One event's presentation metadata, or nil when it has none or any field is malformed (the event itself is kept).
+function Controller.presentation(raw: any): Presentation?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local attacker, defender, move, start, contact = raw.a, raw.d, raw.mv, raw.st, raw.c
+	if type(attacker) ~= "number" or type(defender) ~= "number" or type(move) ~= "string" or type(start) ~= "number"
+		or (contact ~= nil and type(contact) ~= "number") then
+		return nil
+	end
+	return { Attacker = attacker, Defender = defender, Move = move, Start = start, Contact = contact, Kinds = {},
+		Key = attacker .. ":" .. start .. ":" .. defender }
 end
 
 function Controller.Get(self: WorldState, id: number): Entity?

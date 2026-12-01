@@ -6,7 +6,6 @@ local Assets = ReplicatedStorage:WaitForChild("AsurasPath")
 local Vendor = script.Parent.Parent:WaitForChild("Vendor")
 local Spr = require(Vendor.Spr)
 local Trove = require(Vendor.Trove)
-local ViewportModel = require(Vendor.ViewportModel)
 local Effects = require(Assets.Shared.EffectsPreference)
 local Hud = require(script.Parent.HudKit)
 local Kit = require(script.Parent.UiKit)
@@ -20,13 +19,13 @@ local BRASS = Color3.fromRGB(220, 179, 117)
 local INK = Color3.fromRGB(13, 14, 16)
 
 type Lens = { Name: string, Yaw: number, Pitch: number, Fov: number, Duration: number }
-type Shot = Lens & { Fit: any }
+type Shot = Lens & { Corners: { Vector3 } }
 export type Stage = typeof(setmetatable({} :: {
 	Root: Frame, Viewport: ViewportFrame, Camera: Camera, FitCamera: Camera, World: WorldModel,
 	Hint: TextLabel, Message: TextLabel, Tabs: Frame, Rail: Frame, Controls: Frame,
 	Parts: { TextButton }, Shots: { Shot }, Selected: number, Key: string?, Serial: number,
-	Yaw: number, Pitch: number, Zoom: number, Tween: Tween?, Prop: Model?, Kind: string?,
-	Drag: InputObject?, Cursor: Vector2?, Alive: boolean, Life: any, Item: any, Change: any,
+	Yaw: number, Pitch: number, Zoom: number, Tween: Tween?, Prop: Model?, Kind: string?, Fitted: Shot?, FitAspect: number,
+	Drag: InputObject?, Cursor: Vector3?, Alive: boolean, Life: any, Item: any, Change: any,
 }, Inspection))
 
 local WEAPON = {
@@ -65,17 +64,37 @@ local function has(text: string, words: { string }): boolean
 	return false
 end
 
+local BOX = table.freeze({
+	Vector3.new(-1, -1, -1), Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(-1, 1, 1),
+	Vector3.new(1, -1, -1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1), Vector3.new(1, 1, 1),
+})
+
+-- Nearest camera at this orientation that keeps every corner in view: the ViewportModel fit (EgoMoose, MIT).
+local function fit(corners: { Vector3 }, orientation: CFrame, tanX: number, tanY: number): CFrame
+	local inverse = (orientation - orientation.Position):Inverse()
+	local furthest = math.huge
+	for _, corner in corners do furthest = math.min(furthest, (inverse * corner).Z) end
+	local hMax, hMin, vMax, vMin = -math.huge, math.huge, -math.huge, math.huge
+	for _, corner in corners do
+		local p = inverse * corner
+		local h, v = tanX * (furthest - p.Z), tanY * (furthest - p.Z)
+		hMax, hMin = math.max(hMax, p.X + h, p.X - h), math.min(hMin, p.X + h, p.X - h)
+		vMax, vMin = math.max(vMax, p.Y + v, p.Y - v), math.min(vMin, p.Y + v, p.Y - v)
+	end
+	local distance = math.max((hMax - hMin) / 2 / tanX, (vMax - vMin) / 2 / tanY)
+	return orientation * CFrame.new((hMax + hMin) / 2, (vMax + vMin) / 2, furthest + distance)
+end
+
+-- A shot keeps the box corners of its parts as they rest; framing never builds instances.
 local function addShot(self: Stage, lens: Lens, parts: { BasePart })
 	if #parts == 0 then return end
-	local proxy = self.Item:Add(Instance.new("Model")) :: Model
+	local corners = table.create(#parts * #BOX)
 	for _, p in parts do
-		local volume = Instance.new("Part")
-		volume.Size, volume.CFrame, volume.Parent = p.Size, p.CFrame, proxy
+		local cf, half = p.CFrame, p.Size / 2
+		for _, sign in BOX do table.insert(corners, cf * (half * sign)) end
 	end
-	local fit = ViewportModel.new(self.Viewport, self.FitCamera)
-	fit:SetModel(proxy)
 	local shot = table.clone(lens) :: any
-	shot.Fit = fit
+	shot.Corners = corners
 	table.insert(self.Shots, shot)
 end
 
@@ -94,13 +113,18 @@ end
 function Inspection.FrameShot(self: Stage, smooth: boolean)
 	local shot = self.Shots[self.Selected]
 	local size = self.Viewport.AbsoluteSize
-	if not shot or size.X <= 1 or size.Y <= 1 then return end
+	if not shot or size.X <= 1 or size.Y <= 1 then
+		self.Fitted = nil
+		return
+	end
 
-	-- Fit a narrower frustum for breathing room. Each shot is fitted at its own camera angle.
+	-- Fit a narrower frustum for breathing room. Each shot is fitted at its own camera angle,
+	-- with the field of view as the fit camera stores it.
 	self.FitCamera.FieldOfView = shot.Fov * .86
-	shot.Fit:Calibrate()
+	local aspect = size.X / size.Y
+	local tanY = math.tan(math.rad(self.FitCamera.FieldOfView / 2))
 	local orientation = CFrame.fromOrientation(math.rad(shot.Pitch) + self.Pitch, math.rad(shot.Yaw) + self.Yaw, 0)
-	local goal: CFrame = shot.Fit:GetMinimumFitCFrame(orientation)
+	local goal = fit(shot.Corners, orientation, math.tan(math.atan(tanY * aspect)), tanY)
 	if self.Zoom ~= 1 then
 		goal += goal.ZVector * self.Zoom * .35
 		goal -= goal.ZVector * .35
@@ -108,8 +132,10 @@ function Inspection.FrameShot(self: Stage, smooth: boolean)
 	self:StopShot()
 	if not smooth or Effects.reducedMotion() then
 		self.Camera.CFrame, self.Camera.FieldOfView = goal, shot.Fov
+		self.Fitted, self.FitAspect = shot, aspect
 		return
 	end
+	self.Fitted = nil
 	local tween = TweenService:Create(self.Camera, TweenInfo.new(shot.Duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
 		{ CFrame = goal, FieldOfView = shot.Fov })
 	self.Tween = tween
@@ -142,7 +168,7 @@ local function clearItem(self: Stage)
 	self.World:ClearAllChildren()
 	table.clear(self.Parts)
 	table.clear(self.Shots)
-	self.Prop, self.Kind = nil, nil
+	self.Prop, self.Kind, self.Fitted = nil, nil, nil
 	self.Controls.Visible, self.Hint.Visible, self.Rail.Visible = false, false, false
 	self.Message.Visible = true
 end
@@ -307,7 +333,7 @@ function Inspection.new(parent: Instance, properties: { [string]: any }?): Stage
 	local self: Stage = setmetatable({
 		Root = root, Viewport = viewport, Camera = camera, World = world, FitCamera = life:Add(Instance.new("Camera")),
 		Hint = hint, Message = message, Tabs = tabs, Rail = rail, Controls = controls, Parts = {}, Shots = {},
-		Selected = 1, Serial = 0, Yaw = 0, Pitch = 0, Zoom = 1, Alive = true, Life = life, Item = Trove.new(), Change = Trove.new(),
+		Selected = 1, Serial = 0, Yaw = 0, Pitch = 0, Zoom = 1, FitAspect = 0, Alive = true, Life = life, Item = Trove.new(), Change = Trove.new(),
 	}, Inspection)
 	local function changeZoom(multiplier: number)
 		self.Zoom = math.clamp(self.Zoom * multiplier, .32, 2.8)
@@ -325,17 +351,20 @@ function Inspection.new(parent: Instance, properties: { [string]: any }?): Stage
 	life:Connect(viewport.InputBegan, function(input)
 		if not self.Controls.Visible or self.Drag then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			self.Drag, self.Cursor = input, Vector2.new(input.Position.X, input.Position.Y)
+			self.Drag, self.Cursor = input, input.Position
 		end
 	end)
 	life:Connect(viewport.InputChanged, function(input)
 		if self.Controls.Visible and input.UserInputType == Enum.UserInputType.MouseWheel then changeZoom(1.14 ^ -input.Position.Z) end
 	end)
+	-- Global pointer input stays connected for the stage's whole life. With deferred signals a press and its
+	-- release can fire in one batch, so a listener connected at the press could miss the release.
 	life:Connect(Input.InputChanged, function(input)
-		if not self.Drag or not self.Cursor then return end
-		if input ~= self.Drag and not (self.Drag.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then return end
-		local point = Vector2.new(input.Position.X, input.Position.Y)
-		local delta = point - self.Cursor
+		local drag, cursor = self.Drag, self.Cursor
+		if not drag or not cursor then return end
+		if input ~= drag and not (drag.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement) then return end
+		local point = input.Position
+		local delta = point - cursor
 		self.Cursor = point
 		self.Yaw -= delta.X * .009
 		self.Pitch = math.clamp(self.Pitch - delta.Y * .006, -1, 1)
@@ -344,7 +373,13 @@ function Inspection.new(parent: Instance, properties: { [string]: any }?): Stage
 	life:Connect(Input.InputEnded, function(input)
 		if input == self.Drag then self.Drag, self.Cursor = nil, nil end
 	end)
-	life:Connect(viewport:GetPropertyChangedSignal("AbsoluteSize"), function() self:FrameShot(false) end)
+	life:Connect(viewport:GetPropertyChangedSignal("AbsoluteSize"), function()
+		-- Window open and close scale the viewport without reshaping it; a camera resting on its fit stays fitted.
+		local size = viewport.AbsoluteSize
+		local fitted = self.Fitted
+		if fitted and fitted == self.Shots[self.Selected] and math.abs(size.X / size.Y - self.FitAspect) < 1e-5 then return end
+		self:FrameShot(false)
+	end)
 	root.Destroying:Once(function()
 		self.Alive, self.Serial = false, self.Serial + 1
 		self:StopShot()

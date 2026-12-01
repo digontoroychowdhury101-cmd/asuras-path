@@ -23,6 +23,7 @@ function Music.set(score: Score, bossId: string, intensity: number)
 		else
 			score.Track = Audio.play("BossDrone", SoundService, 0.28, true)
 		end
+		Audio.group(score.Track, "Music") -- a voice line ducks the boss score with the rest of the music
 	end
 	score.Intensity = intensity
 	if score.Track then score.Track.PlaybackSpeed = 1 + (intensity - 1) * 0.12 end

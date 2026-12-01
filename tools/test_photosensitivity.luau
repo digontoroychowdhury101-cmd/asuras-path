@@ -1,0 +1,1001 @@
+--!nonstrict
+-- Photosensitivity guards for the skill screen effects, offline. ImpactFrame's grades and impact frame
+-- and SkillFx's flash cue and lightning run for real on the Roblox shim, with a virtual clock and a
+-- TweenService that records and interpolates. Luminance comes from a display-space model, not a render:
+-- paired Studio captures (brightest and darkest arenas, Celestial Negative, a skill that calls
+-- SkillFx.flash) are separate.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox") :: any
+
+local PATHS = {
+	Effects = "src/shared/EffectsPreference.luau",
+	Kit = "src/client/Controllers/SkillKit.luau",
+	Screen = "src/client/Controllers/ImpactFrame.luau",
+	Fx = "src/client/Controllers/SkillFx.luau",
+	Stage = "src/client/Controllers/VoidStage.luau",
+}
+local CAP = 0.05 -- the project's limit on effect-attributable luminance change at one pixel
+local RATE = 1 / 3 -- shortest transition: nothing on screen changes more than three times a second
+local STEEP = 2.4 / 1.055 -- steepest sRGB rise of relative luminance per unit of display value
+local OVERLAY = CAP / STEEP -- most stacked opacity a dark screen layer may reach, even over white
+local VIEW = roblox.Vector2.new(1920, 1080)
+local WHITE = roblox.Color3.new(1, 1, 1)
+local rgb = roblox.Color3.fromRGB
+local EPS = 1e-6
+
+local passed, failed = 0, 0
+local function check(name: string, ok: any, detail: any?)
+	if ok then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL  " .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else ""))
+	end
+end
+local function section(name: string, body: () -> ())
+	local ok, err = pcall(body)
+	if not ok then
+		failed += 1
+		print("FAIL  " .. name .. " raised: " .. tostring(err))
+	end
+end
+
+-------------------------------------------------------------------------------------------------
+-- Harness: virtual clock, recording TweenService, property hooks, services
+-------------------------------------------------------------------------------------------------
+
+local now = 0
+local queue = {}
+local errors: { string } = {}
+local function schedule(co: thread, at: number, ...)
+	table.insert(queue, { At = at, Co = co, Args = table.pack(...) })
+end
+local fakeTask = {}
+function fakeTask.spawn(f, ...)
+	local co = if type(f) == "thread" then f else coroutine.create(f)
+	local ok, err = coroutine.resume(co, ...)
+	if not ok then table.insert(errors, tostring(err)) end
+	return co
+end
+function fakeTask.defer(f, ...)
+	local co = if type(f) == "thread" then f else coroutine.create(f)
+	schedule(co, now, ...)
+	return co
+end
+function fakeTask.delay(t, f, ...)
+	local co = coroutine.create(f)
+	schedule(co, now + (t or 0), ...)
+	return co
+end
+function fakeTask.wait(t)
+	schedule(coroutine.running(), now + (t or 0))
+	coroutine.yield()
+	return t or 0
+end
+function fakeTask.cancel(co)
+	for i = #queue, 1, -1 do
+		if queue[i].Co == co then table.remove(queue, i) end
+	end
+end
+
+-- Writes made by module code to hooked properties (a tween's own steps are not recorded).
+local store = setmetatable({}, { __mode = "k" })
+local writes = {}
+local quiet = false
+local DEFAULTS = {
+	Brightness = 0, Contrast = 0, Saturation = 0, TintColor = WHITE,
+	BackgroundTransparency = 0, ImageTransparency = 0, BackgroundColor3 = rgb(163, 162, 165), ImageColor3 = WHITE,
+	Size = roblox.UDim2.new(0, 0, 0, 0), Position = roblox.UDim2.new(0, 0, 0, 0), Rotation = 0,
+}
+local function hook(class: string, prop: string)
+	roblox.implementProperty(class, prop, function(o)
+		local s = store[o]
+		local v = s and s[prop]
+		if v == nil then return DEFAULTS[prop] end
+		return v
+	end, function(o, v)
+		store[o] = store[o] or {}
+		store[o][prop] = v
+		if not quiet then table.insert(writes, { Instance = o, Property = prop, Value = v, At = now }) end
+	end)
+end
+for _, p in { "Brightness", "Contrast", "Saturation", "TintColor" } do hook("ColorCorrectionEffect", p) end
+for _, class in { "GuiObject", "ViewportFrame" } do
+	for _, p in { "BackgroundTransparency", "BackgroundColor3", "Size", "Position", "Rotation" } do hook(class, p) end
+end
+for _, p in { "ImageTransparency", "ImageColor3" } do hook("ViewportFrame", p) end
+
+local tweens = {}
+local active = {}
+local function lerp(a, b, u)
+	if type(a) == "number" and type(b) == "number" then return a + (b - a) * u end
+	local kind = typeof(a)
+	if (kind == "Color3" or kind == "Vector3") and typeof(b) == kind then return a:Lerp(b, u) end
+	return if u >= 1 then b else a
+end
+local function endTween(t, state: string)
+	local i = table.find(active, t)
+	if i then table.remove(active, i) end
+	t.State, t.Ended = state, now
+	for _, fn in table.clone(t.Listeners) do
+		local ok, err = pcall(fn, roblox.Enum.PlaybackState[state])
+		if not ok then table.insert(errors, tostring(err)) end
+	end
+end
+local function stepTweens()
+	for _, t in table.clone(active) do
+		if t.State == "Playing" then
+			local u = if t.Time > 0 then math.clamp((now - t.Started) / t.Time, 0, 1) else 1
+			quiet = true
+			for prop, goal in t.Goal do t.Instance[prop] = lerp(t.From[prop], goal, u) end
+			quiet = false
+			if u >= 1 then endTween(t, "Completed") end
+		end
+	end
+end
+local function newTween(instance, info, goal)
+	local t = { Instance = instance, Goal = goal, Time = info.Time or 1, Style = info.EasingStyle, Created = now, State = "Idle", Listeners = {} }
+	t.Completed = { Connect = function(_, fn)
+		table.insert(t.Listeners, fn)
+		return { Connected = true, Disconnect = function() end }
+	end }
+	function t.Play(self)
+		-- A newer tween on the same property cancels the older one, as in Roblox.
+		for _, other in table.clone(active) do
+			if other.Instance == self.Instance then
+				for prop in self.Goal do
+					if other.Goal[prop] ~= nil then
+						endTween(other, "Cancelled")
+						break
+					end
+				end
+			end
+		end
+		self.State, self.Started, self.From = "Playing", now, {}
+		for prop in self.Goal do self.From[prop] = self.Instance[prop] end
+		table.insert(active, self)
+	end
+	function t.Cancel(self)
+		if self.State == "Playing" then endTween(self, "Cancelled") end
+	end
+	function t.Destroy(self) self:Cancel() end
+	table.insert(tweens, t)
+	return t
+end
+
+-- Runs every callback due by `limit` in time order; `sample` also sees the screen at each callback,
+-- so a peak reached exactly when an envelope turns is measured, not skipped between frames.
+local function runDue(limit: number, sample: ((number) -> ())?)
+	while true do
+		local best, index = nil, nil
+		for i, item in queue do
+			if item.At <= limit + 1e-12 and (best == nil or item.At < best.At) then best, index = item, i end
+		end
+		if not best then return end
+		table.remove(queue, index)
+		if best.At > now then now = best.At end
+		stepTweens()
+		if sample then sample(now) end
+		if coroutine.status(best.Co) == "suspended" then
+			local ok, err = coroutine.resume(best.Co, table.unpack(best.Args, 1, best.Args.n))
+			if not ok then table.insert(errors, tostring(err)) end
+		end
+	end
+end
+local function advance(seconds: number, sample: ((number) -> ())?, dt: number?)
+	local stop = now + seconds
+	local step = dt or 1 / 60
+	while now < stop - 1e-9 do
+		local target = math.min(stop, now + step)
+		runDue(target, sample)
+		now = target
+		stepTweens()
+		if sample then sample(now) end
+	end
+end
+
+local Connection = { __type = "RBXScriptConnection" }
+Connection.__index = Connection
+function Connection.Disconnect(self) self.Connected = false end
+local heartbeat = { Links = {} }
+function heartbeat.Connect(self, fn)
+	local link = setmetatable({ Fn = fn, Connected = true }, Connection)
+	table.insert(self.Links, link)
+	return link
+end
+function heartbeat.Fire(self, dt)
+	for _, link in table.clone(self.Links) do
+		if link.Connected then
+			local ok, err = pcall(link.Fn, dt)
+			if not ok then table.insert(errors, tostring(err)) end
+		end
+	end
+end
+
+local created = {}
+local function newInstance(class: string)
+	local o = roblox.Instance.new(class)
+	table.insert(created, { Instance = o, At = now })
+	return o
+end
+
+local lighting = roblox.Instance.new("Lighting")
+local player = roblox.Instance.new("Player")
+local playerGui = roblox.Instance.new("PlayerGui")
+playerGui.Parent = player
+local camera = { ViewportSize = VIEW, CFrame = roblox.CFrame.new(0, 5, 12), FieldOfView = 70 }
+local Assets = { Textures = { Ember = "rbxassetid://1", Flame = "rbxassetid://2", Ribbon = "rbxassetid://3", Smoke = "rbxassetid://4" } }
+local services: { [string]: any } = {
+	Lighting = lighting,
+	Players = { LocalPlayer = player },
+	Workspace = { CurrentCamera = camera },
+	TweenService = { Create = function(_, instance, info, goal) return newTween(instance, info, goal) end },
+	RunService = { Heartbeat = heartbeat },
+}
+local function env(parent: any?)
+	return {
+		game = { GetService = function(_, name) return assert(services[name], name) end },
+		script = { Parent = parent or {} },
+		require = function(m) return m end,
+		task = fakeTask,
+		os = { clock = function() return now end, time = os.time },
+		Instance = { new = newInstance },
+		Color3 = roblox.Color3, Vector3 = roblox.Vector3, Vector2 = roblox.Vector2, CFrame = roblox.CFrame,
+		UDim2 = roblox.UDim2, UDim = roblox.UDim, Enum = roblox.Enum, NumberRange = roblox.NumberRange,
+		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+		TweenInfo = { new = function(t, style, direction) return { Time = t, EasingStyle = style, EasingDirection = direction } end },
+	}
+end
+local function load(path: string, parent: any?): any
+	return luau.load(fs.readFile(path), { debugName = path, environment = env(parent) })()
+end
+local Effects = load(PATHS.Effects)
+services.ReplicatedStorage = { AsurasPath = { Shared = { EffectsPreference = Effects, PresentationAssets = Assets } } }
+local Kit = load(PATHS.Kit)
+local Screen = load(PATHS.Screen, { SkillKit = Kit })
+local Fx = load(PATHS.Fx, { SkillKit = Kit })
+local Stage = load(PATHS.Stage, { SkillKit = Kit, SkillCinema = {} })
+local FLOOR = Effects.FlashFloor
+
+local function character(): any
+	local model = roblox.Instance.new("Model")
+	model.Name = "Caster"
+	for _, name in { "Head", "HumanoidRootPart", "LeftHand", "RightHand" } do
+		local p = roblox.Instance.new("Part")
+		p.Name, p.Parent = name, model
+	end
+	return model
+end
+local function flush(trove)
+	Kit.clean(trove)
+	advance(1.5)
+end
+
+-------------------------------------------------------------------------------------------------
+-- Luminance model: ColorCorrectionEffect in display space (brightness, contrast about mid-grey,
+-- saturation about Rec. 601 luma, then tint), relative luminance per WCAG
+-------------------------------------------------------------------------------------------------
+
+local function lin(v: number): number
+	v = math.clamp(v, 0, 1)
+	return if v <= 0.04045 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+end
+local function luminance(c): number
+	return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B)
+end
+local function correct(c: { number }, cc): { number }
+	local tint = cc.TintColor or WHITE
+	local t = { tint.R, tint.G, tint.B }
+	local out = {}
+	for i = 1, 3 do out[i] = ((c[i] + (cc.Brightness or 0)) - 0.5) * (1 + (cc.Contrast or 0)) + 0.5 end
+	local luma = 0.299 * out[1] + 0.587 * out[2] + 0.114 * out[3]
+	for i = 1, 3 do out[i] = math.clamp((luma + (out[i] - luma) * (1 + (cc.Saturation or 0))) * t[i], 0, 1) end
+	return out
+end
+-- Probe values crowd near white, where a small display change moves luminance most.
+local PROBES = { 0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 0.9, 0.95, 0.97, 0.98, 0.99, 0.995, 1 }
+local function worstGrade(list: { any }): number
+	if #list == 0 then return 0 end
+	local worst = 0
+	for _, r in PROBES do
+		for _, g in PROBES do
+			for _, b in PROBES do
+				local c = { r, g, b }
+				for _, cc in list do c = correct(c, cc) end
+				local before = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+				local d = math.abs(0.2126 * lin(c[1]) + 0.7152 * lin(c[2]) + 0.0722 * lin(c[3]) - before)
+				if d > worst then worst = d end
+			end
+		end
+	end
+	return worst
+end
+local function liveGrades(): { any }
+	local list = {}
+	for _, c in lighting:GetChildren() do
+		if c.ClassName == "ColorCorrectionEffect" then
+			table.insert(list, { Brightness = c.Brightness, Contrast = c.Contrast, Saturation = c.Saturation, TintColor = c.TintColor })
+		end
+	end
+	return list
+end
+local function screenDelta(): number
+	return worstGrade(liveGrades())
+end
+local SMOOTH = { Linear = true, Sine = true, Quad = true, Cubic = true, Quart = true, Quint = true, Exponential = true, Circular = true }
+local CHANNELS = { "Brightness", "Contrast", "Saturation", "TintColor" }
+local function channelWrites(cc, from: number): number
+	local n = 0
+	for i = from + 1, #writes do
+		local w = writes[i]
+		if w.Instance == cc and table.find(CHANNELS, w.Property) then n += 1 end
+	end
+	return n
+end
+local function tweensOn(instance, from: number, prop: string?): { any }
+	local list = {}
+	for i = from + 1, #tweens do
+		local t = tweens[i]
+		if t.Instance == instance and (prop == nil or t.Goal[prop] ~= nil) then table.insert(list, t) end
+	end
+	return list
+end
+local function allAtLeast(list: { any }, seconds: number): boolean
+	for _, t in list do
+		if t.Time < seconds - 1e-9 then return false end
+	end
+	return true
+end
+local function allSmooth(list: { any }): boolean
+	for _, t in list do
+		if t.Style == nil or not SMOOTH[t.Style.Name] then return false end
+	end
+	return true
+end
+local function isNeutral(cc): boolean
+	local t = cc.TintColor
+	return math.abs(cc.Brightness) < EPS and math.abs(cc.Contrast) < EPS and math.abs(cc.Saturation) < EPS
+		and math.abs(t.R - 1) < EPS and math.abs(t.G - 1) < EPS and math.abs(t.B - 1) < EPS
+end
+
+-------------------------------------------------------------------------------------------------
+-- P. The shared budget in EffectsPreference
+-------------------------------------------------------------------------------------------------
+
+section("P budget", function()
+	check("P-01 the shared luminance cap is 0.05", Effects.LuminanceCap == CAP, Effects.LuminanceCap)
+	check("P-02 no transition is shorter than a third of a second", type(Effects.MinRamp) == "number" and Effects.MinRamp >= RATE, Effects.MinRamp)
+	local seed, worstRatio = 17, 0
+	local function rand(): number
+		seed = (seed * 48271) % 2147483647
+		return seed / 2147483647
+	end
+	for _ = 1, 40 do
+		local g = { Brightness = rand() * 0.06 - 0.03, Contrast = rand() * 0.1 - 0.05, Saturation = rand() * 0.2 - 0.1,
+			TintColor = roblox.Color3.new(1 - rand() * 0.03, 1 - rand() * 0.03, 1 - rand() * 0.03) }
+		worstRatio = math.max(worstRatio, worstGrade({ g }) / Effects.gradeAmplitude(g))
+	end
+	for name, g in Stage.Grades do
+		local amplitude = Effects.gradeAmplitude(g)
+		if amplitude > 0 then worstRatio = math.max(worstRatio, worstGrade({ g }) / amplitude) end
+		if name == "Neutral" then check("P-03 a neutral grade costs nothing", amplitude == 0) end
+	end
+	check("P-04 a grade's amplitude never understates its modelled luminance change", worstRatio <= 1 + EPS, string.format("%.3f", worstRatio))
+	check("P-05 reduced flashes keeps a share, not none", Effects.flash(1) == 1 and FLOOR > 0 and FLOOR < 1)
+end)
+
+-------------------------------------------------------------------------------------------------
+-- A. Global grades: Screen.grade, settle and pulse
+-------------------------------------------------------------------------------------------------
+
+section("A grades", function()
+	local trove = Kit.trove()
+	local mark = #writes
+	local cc = Screen.grade(trove)
+	check("A-01 grade() adds a neutral colour grade under Lighting without touching a channel", cc.Parent == lighting
+		and cc.ClassName == "ColorCorrectionEffect" and isNeutral(cc) and channelWrites(cc, mark) == 0)
+	flush(trove)
+
+	-- Every settle the callers make (VoidStage grades and durations), plus the strongest grade there is.
+	for _, case in { { "Duotone", 0.04 }, { "Ember", 0.05 }, { "TealVoid", 0.3 }, { "Neutral", 0.5 }, { "Neutral", 0.2 }, { "White", 0 } } do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		local w, tw = #writes, #tweens
+		Screen.settle(t, grade, Stage.Grades[case[1]], case[2])
+		local peak = 0
+		advance(1, function() peak = math.max(peak, screenDelta()) end, 1 / 30)
+		local moves = tweensOn(grade, tw)
+		local label = case[1] .. " over " .. case[2] .. " s"
+		check("A-02 settle " .. label .. " moves only through tweens", channelWrites(grade, w) == 0 and #moves >= 1)
+		check("A-03 settle " .. label .. " eases for at least a third of a second", allAtLeast(moves, RATE) and allSmooth(moves))
+		check("A-04 settle " .. label .. " stays within the cap", peak <= CAP + EPS, string.format("%.4f", peak))
+		flush(t)
+	end
+
+	-- Reduced flashes scales every channel, tint included, by the same share.
+	local goals = {}
+	for _, reduced in { false, true } do
+		Effects.set({ ReducedFlashes = reduced })
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		local tw = #tweens
+		Screen.settle(t, grade, Stage.Grades.TealVoid, 0.3)
+		local moves = tweensOn(grade, tw)
+		goals[reduced] = if #moves > 0 then moves[#moves].Goal else {}
+		flush(t)
+	end
+	Effects.set({ ReducedFlashes = false })
+	local function ratio(key: string): number
+		local a, b = goals[false][key], goals[true][key]
+		if key == "TintColor" then
+			if not a or not b then return 1 end
+			return (1 - b.G) / (1 - a.G)
+		end
+		if a == nil or b == nil or a == 0 then return 1 end
+		return b / a
+	end
+	local scaledAll = true
+	for _, key in CHANNELS do
+		if math.abs(ratio(key) - FLOOR) > 1e-4 then scaledAll = false end
+	end
+	check("A-05 reduced flashes scales brightness, contrast, saturation and tint alike", scaledAll,
+		string.format("B %.2f C %.2f S %.2f T %.2f", ratio("Brightness"), ratio("Contrast"), ratio("Saturation"), ratio("TintColor")))
+
+	-- A pulse eases in, holds and eases out: no channel is ever set directly.
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		local w, tw = #writes, #tweens
+		local peak = 0
+		Screen.pulse(t, grade, Stage.Grades.White, 0.2, 0.1)
+		advance(2, function() peak = math.max(peak, screenDelta()) end, 1 / 30)
+		local moves = tweensOn(grade, tw)
+		check("A-06 pulse never snaps a channel", channelWrites(grade, w) == 0)
+		check("A-07 pulse eases in and out over at least a third of a second each", #moves >= 2 and allAtLeast(moves, RATE) and allSmooth(moves), #moves)
+		check("A-08 pulse returns to neutral within the cap", isNeutral(grade) and peak <= CAP + EPS and peak > 0, string.format("%.4f", peak))
+		flush(t)
+	end
+
+	-- Overlap: two casts' pulses at once, then a third while the first fades, never stack past the cap.
+	do
+		local ta, tb = Kit.trove(), Kit.trove()
+		local a, b = Screen.grade(ta), Screen.grade(tb)
+		local peak = 0
+		local function sample() peak = math.max(peak, screenDelta()) end
+		Screen.pulse(ta, a, Stage.Grades.White, 0.3, 0.4)
+		advance(0.1, sample, 1 / 30)
+		Screen.pulse(tb, b, Stage.Grades.White, 0.3, 0.4)
+		advance(0.8, sample, 1 / 30)
+		Screen.pulse(tb, b, Stage.Grades.Duotone, 0.2, 0.2)
+		advance(2, sample, 1 / 30)
+		check("A-09 two overlapping pulses never exceed the cap", peak <= CAP + EPS, string.format("%.4f", peak))
+		flush(ta)
+		flush(tb)
+	end
+
+	-- Overlapping settles across two grades, one interrupted mid-move.
+	do
+		local ta, tb = Kit.trove(), Kit.trove()
+		local a, b = Screen.grade(ta), Screen.grade(tb)
+		local peak = 0
+		local function sample() peak = math.max(peak, screenDelta()) end
+		Screen.settle(ta, a, Stage.Grades.Duotone, 0.04)
+		advance(0.2, sample, 1 / 30)
+		Screen.settle(tb, b, Stage.Grades.Ember, 0.05)
+		advance(0.2, sample, 1 / 30)
+		Screen.settle(ta, a, Stage.Grades.Neutral, 0.5)
+		advance(0.1, sample, 1 / 30)
+		Screen.settle(tb, b, Stage.Grades.White, 0)
+		advance(1.5, sample, 1 / 30)
+		Screen.settle(ta, a, Stage.Grades.TealVoid, 0.3)
+		advance(1.5, sample, 1 / 30)
+		check("A-10 overlapping settles on two grades never exceed the cap", peak <= CAP + EPS, string.format("%.4f", peak))
+		flush(ta)
+		flush(tb)
+	end
+
+	-- Ending a cast mid-grade eases back to neutral, then removes the effect.
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.settle(t, grade, Stage.Grades.Ember, 0.05)
+		advance(0.5)
+		local w, tw = #writes, #tweens
+		Kit.clean(t)
+		local fade = tweensOn(grade, tw, "Brightness")
+		local held = grade.Parent == lighting
+		advance(1)
+		check("A-11 ending a cast eases its grade out instead of cutting it", held and #fade >= 1 and allAtLeast(fade, RATE)
+			and channelWrites(grade, w) == 0 and grade.Parent == nil and isNeutral(grade))
+	end
+
+	-- The callers' own sequences: Blazing Sun and Celestial Supernova.
+	do
+		local errs = #errors
+		local peak = 0
+		local function sample() peak = math.max(peak, screenDelta()) end
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.settle(t, grade, Stage.Grades.Duotone, 0.04)
+		advance(1.2, sample, 1 / 30)
+		Screen.settle(t, grade or Screen.grade(t), Stage.Grades.Ember, 0.05)
+		advance(2, sample, 1 / 30)
+		Screen.settle(t, grade or Screen.grade(t), Stage.Grades.Neutral, 0.5)
+		advance(1.6, sample, 1 / 30)
+		local settled = isNeutral(grade)
+		Kit.clean(t)
+		advance(1, sample, 1 / 30)
+		check("A-12 Blazing Sun's grade sequence runs within the cap and leaves nothing", peak <= CAP + EPS and settled and grade.Parent == nil
+			and #errors == errs, string.format("%.4f", peak))
+		peak = 0
+		local s = Kit.trove()
+		local nova = Screen.grade(s)
+		Screen.settle(s, nova, Stage.Grades.TealVoid, 0.3)
+		advance(2, sample, 1 / 30)
+		Screen.settle(s, nova, Stage.Grades.Neutral, 0.2)
+		advance(1, sample, 1 / 30)
+		Kit.clean(s)
+		advance(1, sample, 1 / 30)
+		check("A-13 Celestial Supernova's grade sequence runs within the cap and leaves nothing", peak <= CAP + EPS and nova.Parent == nil
+			and #errors == errs, string.format("%.4f", peak))
+	end
+end)
+
+-------------------------------------------------------------------------------------------------
+-- B. The impact frame: Screen.frame
+-------------------------------------------------------------------------------------------------
+
+local function absSize(o): (number, number)
+	if o.ClassName == "ScreenGui" or o.Parent == nil then return VIEW.X, VIEW.Y end
+	local pw, ph = absSize(o.Parent)
+	local s = o.Size
+	local w, h = s.X.Scale * pw + s.X.Offset, s.Y.Scale * ph + s.Y.Offset
+	local aspect = o:FindFirstChildOfClass("UIAspectRatioConstraint")
+	if aspect then
+		local ratio = aspect.AspectRatio or 1
+		if aspect.DominantAxis == roblox.Enum.DominantAxis.Height then w = h * ratio else h = w / ratio end
+	end
+	return w, h
+end
+local function transparencyOf(o): number
+	if o.ClassName == "ViewportFrame" then return math.min(o.BackgroundTransparency, o.ImageTransparency) end
+	return o.BackgroundTransparency
+end
+local TRANSPARENCY = { BackgroundTransparency = true, ImageTransparency = true }
+local GEOMETRY = { Size = true, Position = true, Rotation = true }
+
+-- Runs one frame and records every layer's opacity, colour, writes and tweens until it is gone.
+local function runFrame(palette: string, reduced: boolean, seconds: number, interrupt: number?)
+	Effects.set({ ReducedFlashes = reduced })
+	local trove = Kit.trove()
+	local c0, tw0 = #created, #tweens
+	Screen.frame(trove, character(), seconds, Screen.Palettes[palette])
+	local built = #writes
+	local gui = nil
+	for i = c0 + 1, #created do
+		if created[i].Instance.ClassName == "ScreenGui" then gui = created[i].Instance end
+	end
+	local layers = {}
+	if gui then
+		for _, d in gui:GetDescendants() do
+			if d:IsA("GuiObject") or d.ClassName == "ViewportFrame" then
+				local w, h = absSize(d)
+				table.insert(layers, { Instance = d, Area = math.min(1, (w * h) / (VIEW.X * VIEW.Y)), Covers = w >= VIEW.X * 0.95 and h >= VIEW.Y * 0.95,
+					Initial = transparencyOf(d), MinBack = d.BackgroundTransparency,
+					MinImage = if d.ClassName == "ViewportFrame" then d.ImageTransparency else 1 })
+			end
+		end
+	end
+	local function sample()
+		for _, l in layers do
+			l.MinBack = math.min(l.MinBack, l.Instance.BackgroundTransparency)
+			if l.Instance.ClassName == "ViewportFrame" then l.MinImage = math.min(l.MinImage, l.Instance.ImageTransparency) end
+		end
+	end
+	local cleanedAt, wClean, twClean, presentAfterClean = nil, nil, nil, nil
+	if interrupt then
+		advance(interrupt, sample)
+		cleanedAt, wClean, twClean = now, #writes, #tweens
+		Kit.clean(trove)
+		presentAfterClean = gui ~= nil and gui.Parent ~= nil
+	end
+	advance(seconds + 2, sample)
+	for _, l in layers do
+		l.BackPeak, l.ImagePeak = 1 - l.MinBack, 1 - l.MinImage
+		l.Peak = math.max(l.BackPeak, l.ImagePeak)
+		l.Final = transparencyOf(l.Instance)
+	end
+	Effects.set({ ReducedFlashes = false })
+	local result = { Gui = gui, Layers = layers, Built = built, Tweens = tw0, Trove = trove, CleanedAt = cleanedAt,
+		WritesAtClean = wClean, TweensAtClean = twClean, PresentAfterClean = presentAfterClean, Gone = gui == nil or gui.Parent == nil }
+	flush(trove)
+	return result
+end
+
+section("B frame", function()
+	local runs = {}
+	for _, palette in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
+		for _, reduced in { false, true } do
+			local run = runFrame(palette, reduced, 0.5)
+			runs[palette .. (if reduced then "/reduced" else "")] = run
+			local label = palette .. (if reduced then " (reduced flashes)" else "")
+			check("B-00 " .. label .. " frame builds its discs, lines and silhouettes", run.Gui ~= nil and #run.Layers >= 50, #run.Layers)
+
+			local coverOk, opaqueOk, whiteOk, inkOk = true, true, true, true
+			local largeSum, smallMax = 0, 0
+			for _, l in run.Layers do
+				local o = l.Instance
+				if l.Covers and l.BackPeak > OVERLAY + EPS then coverOk = false end
+				if l.Peak >= 0.5 then opaqueOk = false end
+				if l.BackPeak > 1e-4 then
+					local c = o.BackgroundColor3
+					if math.min(c.R, c.G, c.B) >= 0.9 then whiteOk = false end
+					if luminance(c) > 0.06 then inkOk = false end
+				end
+				if l.ImagePeak > 1e-4 and luminance(o.ImageColor3) > 0.06 then inkOk = false end
+				if l.Area > 0.01 then largeSum += l.Peak else smallMax = math.max(smallMax, l.Peak) end
+			end
+			check("B-01 " .. label .. ": no full-viewport layer is drawn above a faint ink wash", coverOk)
+			check("B-02 " .. label .. ": no layer is opaque", opaqueOk)
+			check("B-03 " .. label .. ": no visible background is white", whiteOk)
+			check("B-04 " .. label .. ": every drawn colour is ink-dark", inkOk)
+			-- Large layers can all stack on one pixel; thin lines cross each other only where they fade out.
+			local stack = largeSum + smallMax
+			check("B-05 " .. label .. ": the stacked layers stay within the cap even over white", STEEP * stack <= CAP + EPS, string.format("%.4f", STEEP * stack))
+
+			local geometry, times = 0, {}
+			for i = run.Built + 1, #writes do
+				local w = writes[i]
+				for _, l in run.Layers do
+					if l.Instance == w.Instance and GEOMETRY[w.Property] then
+						geometry += 1
+						if times[#times] ~= w.At then table.insert(times, w.At) end
+						break
+					end
+				end
+			end
+			local burst = 0
+			for i = 1, #times do
+				local n = 0
+				for j = i, #times do
+					if times[j] - times[i] < 1 then n += 1 end
+				end
+				burst = math.max(burst, n)
+			end
+			check("B-06 " .. label .. ": no loop rebuilds the pattern once it is built", geometry == 0, geometry)
+			check("B-07 " .. label .. ": the pattern changes at most three times in any second", burst <= 3, burst)
+
+			local startsClear, endsClear, tweenOnly, slow, timing, oneEnvelope = true, true, true, true, nil, true
+			for _, l in run.Layers do
+				if l.Peak > 1e-4 then
+					if math.abs(l.Initial - 1) > EPS then startsClear = false end
+					if math.abs(l.Final - 1) > EPS then endsClear = false end
+					local mine = {}
+					for i = run.Tweens + 1, #tweens do
+						local t = tweens[i]
+						if t.Instance == l.Instance then
+							for prop in t.Goal do
+								if TRANSPARENCY[prop] then table.insert(mine, string.format("%.3f/%.3f", t.Created, t.Time)); break end
+							end
+							if t.Time < RATE - 1e-9 or not (t.Style and SMOOTH[t.Style.Name]) then slow = false end
+						end
+					end
+					local signature = table.concat(mine, ",")
+					if timing == nil then timing = signature elseif timing ~= signature then oneEnvelope = false end
+					for i = run.Built + 1, #writes do
+						local w = writes[i]
+						if w.Instance == l.Instance and TRANSPARENCY[w.Property] then tweenOnly = false end
+					end
+				end
+			end
+			check("B-08 " .. label .. ": every layer starts and ends fully clear", startsClear and endsClear)
+			check("B-09 " .. label .. ": layers fade only through eased tweens of at least a third of a second", tweenOnly and slow)
+			check("B-10 " .. label .. ": all layers ride one envelope", oneEnvelope and timing ~= nil and timing ~= "")
+			check("B-11 " .. label .. ": the frame is removed when its envelope ends", run.Gone)
+		end
+	end
+	for _, palette in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
+		local full, calm = runs[palette], runs[palette .. "/reduced"]
+		local same = #full.Layers == #calm.Layers and #full.Layers > 0
+		for i, l in full.Layers do
+			local r = calm.Layers[i]
+			if same and l.Peak > 1e-6 and (not r or math.abs(r.Peak / l.Peak - FLOOR) > 1e-3) then same = false end
+		end
+		check("B-12 " .. palette .. ": reduced flashes scales every layer by the same share", same)
+	end
+
+	-- Interrupted mid-envelope: the layers ease out, then the frame goes.
+	do
+		local run = runFrame("CelestialNegative", false, 1.2, 0.3)
+		local eased, direct = true, false
+		for _, l in run.Layers do
+			if l.Peak > 1e-4 then
+				local outs = 0
+				for i = run.TweensAtClean + 1, #tweens do
+					local t = tweens[i]
+					if t.Instance == l.Instance and (t.Goal.BackgroundTransparency == 1 or t.Goal.ImageTransparency == 1) and t.Time >= RATE - 1e-9 then outs += 1 end
+				end
+				if outs == 0 then eased = false end
+				for i = run.WritesAtClean + 1, #writes do
+					local w = writes[i]
+					if w.Instance == l.Instance and TRANSPARENCY[w.Property] then direct = true end
+				end
+			end
+		end
+		check("B-13 an interrupted frame eases out before it is removed", run.PresentAfterClean and eased and not direct and run.Gone)
+	end
+
+	-- The frame and the grades share one budget: a frame under a grade at the cap adds nothing.
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.settle(t, grade, Stage.Grades.White, 0)
+		advance(1)
+		local base = screenDelta()
+		local run = runFrame("Celestial", false, 0.5)
+		local stack = 0
+		for _, l in run.Layers do stack += l.Peak end
+		check("B-14 a frame on top of a full grade stays within the shared cap", base + STEEP * stack <= CAP + EPS,
+			string.format("%.4f + %.4f", base, STEEP * stack))
+		flush(t)
+	end
+end)
+
+-------------------------------------------------------------------------------------------------
+-- C. SkillFx.flash with each caller's arguments
+-------------------------------------------------------------------------------------------------
+
+section("C flash", function()
+	local callers = {
+		{ "Blazing Sun", rgb(255, 150, 40), 26, 0.6 },
+		{ "Celestial Supernova", WHITE, 18 * 1.4, 0.45 },
+		{ "Sutra", rgb(90, 220, 160), 7, 0.5 },
+	}
+	for _, case in callers do
+		for _, reduced in { false, true } do
+			Effects.set({ ReducedFlashes = reduced })
+			local label = case[1] .. (if reduced then " (reduced flashes)" else "")
+			local trove = Kit.trove()
+			local folder = roblox.Instance.new("Folder")
+			local c0, tw0 = #created, #tweens
+			Fx.flash(trove, folder, roblox.Vector3.new(0, 5, 0), case[2], case[3], case[4])
+			local lights, parts = 0, {}
+			for i = c0 + 1, #created do
+				local o = created[i].Instance
+				if o:IsA("Light") then lights += 1 end
+				if o:IsA("BasePart") then
+					table.insert(parts, { Instance = o, Initial = o.Transparency, Min = o.Transparency, Neon = o.Material == roblox.Enum.Material.Neon })
+				end
+			end
+			advance(case[4] + 2, function()
+				for _, p in parts do
+					p.Min = math.min(p.Min, p.Instance.Transparency)
+					if p.Instance.Material == roblox.Enum.Material.Neon and p.Instance.Transparency < 1 then p.Neon = true end
+				end
+			end)
+			local limit = if reduced then CAP * FLOOR else CAP
+			local glow, bright, peak, clear, gone, grows, slow = false, false, 0, true, true, false, true
+			for _, p in parts do
+				if p.Neon then glow = true end
+				if luminance(p.Instance.Color) > 0.06 and p.Min < 1 then bright = true end
+				peak = math.max(peak, 1 - p.Min)
+				if math.abs(p.Initial - 1) > EPS or math.abs(p.Instance.Transparency - 1) > EPS then clear = false end
+				if p.Instance.Parent ~= nil then gone = false end
+				for _, t in tweensOn(p.Instance, tw0) do
+					if t.Goal.Size and math.abs(t.Goal.Size.X - case[3]) < 1e-6 then grows = true end
+					if t.Goal.Transparency ~= nil and (t.Time < RATE - 1e-9 or not (t.Style and SMOOTH[t.Style.Name])) then slow = false end
+				end
+			end
+			check("C-01 " .. label .. ": the flash cue makes no light", lights == 0, lights)
+			check("C-02 " .. label .. ": it never glows or draws a bright colour", #parts > 0 and not glow and not bright)
+			check("C-03 " .. label .. ": its peak opacity stays within the cap", peak <= limit + EPS, string.format("%.3f", peak))
+			check("C-04 " .. label .. ": it starts and ends clear on eased fades and then leaves", clear and slow and gone)
+			check("C-05 " .. label .. ": it still swells to the caller's size", grows)
+			flush(trove)
+		end
+	end
+	Effects.set({ ReducedFlashes = false })
+end)
+
+-------------------------------------------------------------------------------------------------
+-- D. SkillFx.lightning (no caller today): a bolt may re-cut, never strobe
+-------------------------------------------------------------------------------------------------
+
+section("D lightning", function()
+	local trove = Kit.trove()
+	local folder = roblox.Instance.new("Folder")
+	local c0 = #created
+	local a, b = roblox.Vector3.new(0, 10, 0), roblox.Vector3.new(20, 2, 0)
+	local start = now
+	Fx.lightning(trove, folder, function() return a end, function() return b end, rgb(120, 200, 255), 2)
+	local parts = {}
+	for i = c0 + 1, #created do
+		local o = created[i].Instance
+		if o:IsA("BasePart") then table.insert(parts, o) end
+	end
+	local placed = #parts > 0
+	for _, p in parts do
+		if p.CFrame.P.Magnitude < 1e-6 then placed = false end
+	end
+	local function snapshot()
+		local s = {}
+		for i, p in parts do s[i] = { p.CFrame.P, p.Transparency } end
+		return s
+	end
+	local cuts, flicker = {}, 0
+	local last = snapshot()
+	for _ = 1, 150 do
+		now += 1 / 60
+		heartbeat:Fire(1 / 60)
+		local cur = snapshot()
+		local moved, dimmed = false, false
+		for i, s in cur do
+			if (s[1] - last[i][1]).Magnitude > 1e-6 then moved = true end
+			if math.abs(s[2] - last[i][2]) > 1e-6 then dimmed = true end
+		end
+		if moved then table.insert(cuts, now) end
+		if dimmed and now < start + 2 then flicker += 1 end
+		last = cur
+	end
+	local burst = 0
+	for i = 1, #cuts do
+		local n = 0
+		for j = i, #cuts do
+			if cuts[j] - cuts[i] < 1 then n += 1 end
+		end
+		burst = math.max(burst, n)
+	end
+	local hidden = true
+	for _, p in parts do
+		if p.Transparency < 1 then hidden = false end
+	end
+	check("D-01 the bolt is drawn where it belongs from its first frame", placed)
+	check("D-02 the bolt re-cuts at most three times in any second", burst <= 3, burst)
+	check("D-03 the bolt holds one brightness while it lives", flicker == 0, flicker)
+	check("D-04 the bolt is hidden when it ends", hidden)
+	flush(trove)
+end)
+
+-------------------------------------------------------------------------------------------------
+-- E. Callers: names, parameter lists and every call site in src
+-------------------------------------------------------------------------------------------------
+
+local function paramsAt(text: string, open: number): { { Name: string, Optional: boolean } }
+	local depth, start, pieces = 0, open + 1, {}
+	for i = open, #text do
+		local ch = string.sub(text, i, i)
+		if ch == "(" or ch == "{" then
+			depth += 1
+		elseif ch == ")" or ch == "}" then
+			depth -= 1
+			if depth == 0 then
+				local piece = string.sub(text, start, i - 1)
+				if string.match(piece, "%S") then table.insert(pieces, piece) end
+				break
+			end
+		elseif ch == "," and depth == 1 then
+			table.insert(pieces, string.sub(text, start, i - 1))
+			start = i + 1
+		end
+	end
+	local out = {}
+	for _, piece in pieces do
+		local name, kind = string.match(piece, "^%s*([%w_]+)%s*:?%s*(.-)%s*$")
+		table.insert(out, { Name = name or "?", Optional = kind ~= nil and string.sub(kind, -1) == "?" })
+	end
+	return out
+end
+local function argsAt(text: string, open: number): number
+	local depth, commas, content, quote = 0, 0, false, nil
+	local i = open
+	while i <= #text do
+		local ch = string.sub(text, i, i)
+		if quote then
+			if ch == "\\" then i += 1 elseif ch == quote then quote = nil end
+		elseif ch == '"' or ch == "'" then
+			quote, content = ch, true
+		elseif ch == "(" or ch == "{" or ch == "[" then
+			depth += 1
+			if depth > 1 then content = true end
+		elseif ch == ")" or ch == "}" or ch == "]" then
+			depth -= 1
+			if depth == 0 then return if content then commas + 1 else 0 end
+			content = true
+		elseif ch == "," and depth == 1 then
+			commas += 1
+		elseif not string.match(ch, "%s") then
+			content = true
+		end
+		i += 1
+	end
+	return -1
+end
+
+section("E callers", function()
+	local frameSource, fxSource = fs.readFile(PATHS.Screen), fs.readFile(PATHS.Fx)
+	local signatures = {
+		{ frameSource, "Screen", "grade", "function Screen.grade(", { "trove" } },
+		{ frameSource, "Screen", "pulse", "function Screen.pulse(", { "trove", "cc", "goal", "hold", "fade" } },
+		{ frameSource, "Screen", "settle", "function Screen.settle(", { "trove", "cc", "goal", "seconds" } },
+		{ frameSource, "Screen", "frame", "function Screen.frame(", { "trove", "model", "seconds", "palette" } },
+		{ frameSource, "Screen", "silhouette", "local function silhouette(", { "parent", "model", "view", "fov", "tint", "scale", "z", "flat" } },
+		{ fxSource, "Fx", "sigil", "function Fx.sigil(", { "trove", "parent", "at", "radius", "outer", "inner", "grow" } },
+		{ fxSource, "Fx", "fade", "function Fx.fade(", { "trove", "model", "seconds" } },
+		{ fxSource, "Fx", "beam", "function Fx.beam(", { "trove", "a0", "a1", "color", "width", "parent" } },
+		{ fxSource, "Fx", "lightning", "function Fx.lightning(", { "trove", "parent", "from", "to", "color", "seconds" } },
+		{ fxSource, "Fx", "cracks", "function Fx.cracks(", { "trove", "parent", "center", "count", "length", "glow", "seconds" } },
+		{ fxSource, "Fx", "rays", "function Fx.rays(", { "trove", "parent", "at", "color", "count", "length", "seconds" } },
+		{ fxSource, "Fx", "flash", "function Fx.flash(", { "trove", "parent", "at", "color", "size", "seconds" } },
+		{ fxSource, "Fx", "converge", "function Fx.converge(", { "holder", "color", "radius", "rate" } },
+		{ fxSource, "Fx", "burst", "function Fx.burst(", { "holder", "colors", "count", "speed", "texture" } },
+	}
+	local arity = { Screen = {}, Fx = {} }
+	for _, sig in signatures do
+		local at = string.find(sig[1], sig[4], 1, true)
+		local found = if at then paramsAt(sig[1], at + #sig[4] - 1) else {}
+		local names = {}
+		local required = 0
+		for _, p in found do
+			table.insert(names, p.Name)
+			if not p.Optional then required += 1 end
+		end
+		check("E-01 " .. sig[2] .. "." .. sig[3] .. " keeps its parameters", table.concat(names, ",") == table.concat(sig[5], ","), table.concat(names, ","))
+		arity[sig[2]][sig[3]] = { required, #found }
+	end
+	check("E-02 the public names are still exported", type(Screen.grade) == "function" and type(Screen.pulse) == "function"
+		and type(Screen.settle) == "function" and type(Screen.frame) == "function" and type(Screen.silhouette) == "function"
+		and type(Fx.flash) == "function" and type(Fx.flat) == "function" and typeof(Screen.Ink) == "Color3"
+		and typeof(Screen.Yellow) == "Color3" and typeof(Screen.Pale) == "Color3")
+	local palettesOk = true
+	for _, name in { "Fire", "FireNegative", "Celestial", "CelestialNegative" } do
+		local p = Screen.Palettes[name]
+		if not p or typeof(p.Back) ~= "Color3" or #p.Rings ~= 3 or typeof(p.Lines) ~= "Color3" or typeof(p.Body) ~= "Color3" or typeof(p.Rim) ~= "Color3" then
+			palettesOk = false
+		end
+	end
+	check("E-03 the four palettes keep their fields", palettesOk)
+
+	-- Every call site in src, through whatever name it requires the module by.
+	local files = {}
+	local function walk(dir: string)
+		for _, name in fs.readDir(dir) do
+			local path = dir .. "/" .. name
+			if fs.isDir(path) then walk(path) elseif string.sub(name, -5) == ".luau" then table.insert(files, path) end
+		end
+	end
+	walk("src")
+	local calls, bad = 0, {}
+	for _, path in files do
+		local text = fs.readFile(path)
+		for module, key in { ImpactFrame = "Screen", SkillFx = "Fx" } do
+			for alias in string.gmatch(text, "local ([%w_]+) = require%(script%.Parent%." .. module .. "%)") do
+				for at, name in string.gmatch(text, "()" .. alias .. "%.([%w_]+)%(") do
+					local bounds = arity[key][name]
+					if bounds then
+						local open = at + #alias + 1 + #name
+						local n = argsAt(text, open)
+						calls += 1
+						if n < bounds[1] or n > bounds[2] then table.insert(bad, path .. ": " .. alias .. "." .. name .. " with " .. n) end
+					end
+				end
+			end
+		end
+	end
+	check("E-04 every call site in src passes arguments the functions still take (" .. calls .. " calls)", calls >= 12 and #bad == 0, table.concat(bad, "; "))
+
+	-- FireCanvas draws its own crimson silhouette through Screen.silhouette.
+	local layer = roblox.Instance.new("Frame")
+	Screen.silhouette(layer, character(), roblox.CFrame.new(0, 5, 12), 70, rgb(120, 14, 6), 1, 7, true)
+	local view = layer:FindFirstChildOfClass("ViewportFrame")
+	check("E-05 FireCanvas's silhouette call still draws its tinted caster", view ~= nil and view.ImageColor3 == rgb(120, 14, 6)
+		and view.ZIndex == 7 and view.BackgroundTransparency == 1 and view.Size.X.Scale == 1)
+end)
+
+check("Z-01 no scheduled callback raised", #errors == 0, table.concat(errors, " | "))
+
+print(string.format("photosensitivity: %d passed, %d failed (static model; rendered luminance unmeasured in Studio)", passed, failed))
+if failed > 0 then
+	error("photosensitivity regression failed")
+end

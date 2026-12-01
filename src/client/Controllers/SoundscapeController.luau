@@ -40,14 +40,21 @@ local nearIce = Vector3.new(ice.X, ice.Y, ice.Z)
 local ravine = Overworld.Nodes.G3_Crossing.Position
 local ravineSound = Vector3.new(ravine.X, ravine.Y - 50, ravine.Z)
 local crypt = ridge * Vector3.new(570, 286, -332)
+local forge = Vector3.new(-86, 603, 899) -- Objectives.Opening.Smith
+local FORGE_RANGE = 60
+local HEARTBEAT_GAIN = 0.3
 local ambientKeys = { Snowfields = "FrostmereBlizzard", MountainAscent = "AshenStairWind" }
 -- win-87 ElevenLabs score: one quiet theme across the five overworld regions, picked by time of day; the lobby keeps its own.
 local overworld = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true }
 local MUSIC_GAIN = 0.2
 local Controller = {}
 Controller.__index = Controller
-local function stop(s: Sound?)
+local function stop(s: Sound?, immediate: boolean?)
 	if not s or not s.Parent then return end
+	if immediate then
+		Audio.stop(s)
+		return
+	end
 	local tween = Tween:Create(s, TweenInfo.new(0.7), { Volume = 0 })
 	tween.Completed:Once(function() s:Destroy() end); tween:Play()
 end
@@ -60,13 +67,14 @@ end
 local function setLoop(self: any, key: string, enabled: boolean, gain: number, at: Vector3?, min: number?, max: number?)
 	local sound = self.EnvironmentLoops[key]
 	if not enabled then
-		stop(sound)
+		stop(sound, key == "ForgeInterior")
 		self.EnvironmentLoops[key] = nil
 		return
 	end
 	if not sound or not sound.Parent then
 		sound = if at then Audio.at(key, at, gain, true) else Audio.play(key, SoundService, gain, true)
 		self.EnvironmentLoops[key] = sound
+		Audio.group(sound, "Ambience")
 		if sound and max then
 			sound.RollOffMinDistance = min or 7
 			sound.RollOffMaxDistance = max
@@ -74,6 +82,37 @@ local function setLoop(self: any, key: string, enabled: boolean, gain: number, a
 	elseif at then
 		local source = sound.Parent
 		if source and source:IsA("BasePart") then source.Position = at end
+	end
+end
+
+local function stopHeartbeat(self: any)
+	if self.Heartbeat then Audio.stop(self.Heartbeat) end
+	self.Heartbeat, self.HeartbeatRoot, self.HeartbeatWanted = nil, nil, false
+end
+
+local function updateHeartbeat(self: any, own: any, dt: number)
+	if not self.Heartbeat and Audio.id("HeartbeatLowHealth") == "" then return end
+	local root = own and own.Root
+	local snapshot = own and own.Snapshot
+	if not root or not snapshot or snapshot.State == "KO" or snapshot.ActiveHP <= 0 then
+		stopHeartbeat(self)
+		return
+	end
+	if root ~= self.HeartbeatRoot then stopHeartbeat(self) end
+	self.HeartbeatRoot = root
+	local fraction = snapshot.ActiveHP / math.max(snapshot.MaxHP, 1)
+	self.HeartbeatWanted = fraction < 0.3 or (self.HeartbeatWanted and fraction <= 0.4)
+	local sound = self.Heartbeat
+	if not sound or not sound.Parent then
+		self.Heartbeat = if self.HeartbeatWanted then Audio.play("HeartbeatLowHealth", SoundService, 0, true, 1) else nil
+	elseif self.HeartbeatWanted then
+		sound.Volume = math.min(HEARTBEAT_GAIN, sound.Volume + HEARTBEAT_GAIN * dt / 0.45)
+	else
+		sound.Volume = math.max(0, sound.Volume - HEARTBEAT_GAIN * dt / 0.7)
+		if sound.Volume == 0 then
+			Audio.stop(sound)
+			self.Heartbeat = nil
+		end
 	end
 end
 
@@ -87,6 +126,7 @@ local function score(self: any, key: string?)
 	if self.MusicKey == key and (key == nil or (self.Music and self.Music.Parent)) then return end
 	stop(self.Music)
 	self.Music, self.MusicKey = if key then Audio.play(key, SoundService, MUSIC_GAIN, true) else nil, key
+	Audio.group(self.Music, "Music")
 end
 
 local function nearestTorch(position: Vector3): Vector3?
@@ -129,6 +169,7 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	if self.AmbientKey ~= ambient or not (self.Ambient and self.Ambient.Parent) then
 		stop(self.Ambient)
 		self.Ambient = Audio.play(ambient, SoundService, gain, true)
+		Audio.group(self.Ambient, "Ambience")
 		self.AmbientKey = ambient
 	elseif ambient == "Wind" then
 		self.Ambient.Volume = gain
@@ -146,6 +187,7 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	local torch = if ridgeWeight > 0 then nearestTorch(position) else nil
 	setLoop(self, "VesperTorch", torch ~= nil, 0.34, torch, 6, 45)
 	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.48, crypt, 8, 60)
+	setLoop(self, "ForgeInterior", region == "Sanctuary" and (position - forge).Magnitude < FORGE_RANGE, 0.3, forge, 8, FORGE_RANGE)
 	setLoop(self, "BasinRainTunnel", tunnelAt ~= nil and landmark ~= nil and landmark:GetAttribute("BoreCarved") == true, 0.40, tunnelAt, 10, 70)
 	local shore: Vector3? = nil
 	if atBasin and ellipse > 1e-4 then
@@ -184,13 +226,16 @@ function Controller.new(state: any, movement: any, weather: any?): any
 end
 function Controller.Update(self: any, dt: number)
 	self.Time += dt; self.Tick += dt
-	if self.Tick < 0.15 then return end
-	self.Tick = 0
+	local environmentTick = self.Tick >= 0.15
+	if not environmentTick and not self.Heartbeat then return end
 	local own = self.State:Own()
+	updateHeartbeat(self, own, dt)
+	if not environmentTick then return end
+	self.Tick = 0
 	if not own or not own.Root then
 		stop(self.Loop); stop(self.Ambient); stop(self.Water); score(self, nil)
 		self.Loop, self.Ambient, self.Water, self.LastMovement = nil, nil, nil, ""
-		for _, sound in self.EnvironmentLoops do stop(sound) end
+		for key, sound in self.EnvironmentLoops do stop(sound, key == "ForgeInterior") end
 		table.clear(self.EnvironmentLoops)
 		return
 	end
@@ -223,6 +268,7 @@ function Controller.Update(self: any, dt: number)
 	if nearWater and not self.Water then
 		-- SpatialAudio owns the source part, so stopping the loop cannot re-enter its destruction.
 		self.Water = Audio.at("Water", Vector3.new(55, 1, -1015), 0.3, true)
+		Audio.group(self.Water, "Ambience")
 	elseif not nearWater and self.Water then stop(self.Water); self.Water = nil end
 	local active = own.Snapshot == nil or own.Snapshot.State ~= "KO"
 	local move = if active then self.Movement.State else ""
@@ -235,6 +281,7 @@ function Controller.Update(self: any, dt: number)
 	end
 end
 function Controller.Destroy(self: any)
+	stopHeartbeat(self)
 	if self.Loop then self.Loop:Destroy() end
 	if self.Ambient then self.Ambient:Destroy() end
 	if self.Water then self.Water:Destroy() end

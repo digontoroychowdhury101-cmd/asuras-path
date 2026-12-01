@@ -58,6 +58,13 @@ for _, kind in { "PerilousSweep", "PerilousGrab" } do
 	check(target.ActiveHP < target.MaxHP, "blocked perilous still deals damage")
 	if kind == "PerilousGrab" then check(target.State == "Recovery" and target.InvulnerableUntil > 5, "grab locks cinematic victim") end
 end
+-- A boss warning tells the truth about the guard: it reads Heavy exactly when a held guard blocks the attack.
+for kind in Rules.AttackKinds do
+	local source, target = fighter(1), fighter(2)
+	target.State = "Blocking"
+	local blocked = Combat.applyBossAttack(source, target, 5, 20, 20, kind, true, {}) == "Blocked"
+	check((Rules.warning(kind) == "Heavy") == blocked, "the " .. kind .. " warning matches the held-guard rule")
+end
 -- Stage 2: the thrust shares the ordinary deflect rule (half-tick tolerance, injury/spam scaling) but is
 -- capped at the baseline window, so a widened window (0.4 here) never widens a perilous deflect.
 local HALF = 0.5 / 60

@@ -13,7 +13,14 @@ local Tags = {}
 Tags.Health = table.freeze({ X = 38, Y = 32, W = 404, H = 16 })
 Tags.StatusY = 59
 
-export type View = { Notch: Frame, Rally: TextLabel, RallyScale: UIScale, Ceiling: TextLabel }
+type Vitals = {
+	MaxHP: number, ActiveHP: number, RecoverableHP: number, PermanentDeficit: number,
+	RallyActive: boolean, RallyRemaining: number,
+}
+export type View = {
+	Notch: Frame, Rally: TextLabel, RallyScale: UIScale, Ceiling: TextLabel,
+	LastRecoverable: number?, LastRallyTime: number?, LastRallyActive: boolean?, LastLost: number?, LastFraction: number?,
+}
 
 function Tags.build(frame: Frame): View
 	local h = Tags.Health
@@ -35,29 +42,53 @@ function Tags.build(frame: Frame): View
 	return { Notch = notch, Rally = rally, RallyScale = rallyScale, Ceiling = ceiling }
 end
 
--- Pure text rules (tested in tools/test_hud_layout.luau).
-function Tags.texts(s: { MaxHP: number, ActiveHP: number, RecoverableHP: number, PermanentDeficit: number, RallyActive: boolean, RallyRemaining: number }): (string, string)
-	local recoverable = math.floor(s.RecoverableHP + 0.5)
-	local rally = ""
-	if recoverable > 0 then
-		rally = if s.RallyActive then string.format("RALLY %.1fs · strike back", math.max(s.RallyRemaining, 0))
-			else string.format("+%d recoverable · flask", recoverable)
-	end
-	local lost = math.floor(s.PermanentDeficit + 0.5)
-	local ceiling = if lost > 0 then string.format("▼ max −%d · rest restores", lost) else ""
-	return rally, ceiling
+local function rallyText(recoverable: number, time: number?): string
+	if recoverable <= 0 then return "" end
+	return if time then string.format("RALLY %.1fs · strike back", time) else string.format("+%d recoverable · flask", recoverable)
 end
 
-function Tags.update(view: View, s: any, clock: number)
-	local rally, ceiling = Tags.texts(s)
-	view.Rally.Text, view.Rally.Visible = rally, rally ~= ""
-	view.Rally.TextColor3 = if s.RallyActive then C.Gold else C.Bone
-	view.RallyScale.Scale = if s.RallyActive then 1 + 0.08 * math.abs(math.sin(clock * 6)) else 1
-	view.Ceiling.Text, view.Ceiling.Visible = ceiling, ceiling ~= ""
+local function ceilingText(lost: number): string
+	return if lost > 0 then string.format("▼ max −%d · rest restores", lost) else ""
+end
+
+function Tags.texts(s: Vitals): (string, string)
+	local time = if s.RallyActive then math.max(s.RallyRemaining, 0) else nil
+	return rallyText(math.floor(s.RecoverableHP + 0.5), time), ceilingText(math.floor(s.PermanentDeficit + 0.5))
+end
+
+function Tags.update(view: View, s: Vitals, clock: number)
+	local recoverable = math.floor(s.RecoverableHP + 0.5)
+	local time = if s.RallyActive and recoverable > 0 then math.max(s.RallyRemaining, 0) else nil
+	if view.LastRecoverable ~= recoverable or view.LastRallyTime ~= time then
+		view.LastRecoverable, view.LastRallyTime = recoverable, time
+		local text = rallyText(recoverable, time)
+		if view.Rally.Text ~= text then view.Rally.Text = text end
+		local visible = recoverable > 0
+		if view.Rally.Visible ~= visible then view.Rally.Visible = visible end
+	end
+	if view.LastRallyActive ~= s.RallyActive then
+		view.LastRallyActive = s.RallyActive
+		local color = if s.RallyActive then C.Gold else C.Bone
+		if view.Rally.TextColor3 ~= color then view.Rally.TextColor3 = color end
+	end
+	local scale = if s.RallyActive then 1 + 0.08 * math.abs(math.sin(clock * 6)) else 1
+	if view.RallyScale.Scale ~= scale then view.RallyScale.Scale = scale end
+	local lost = math.floor(s.PermanentDeficit + 0.5)
+	if view.LastLost ~= lost then
+		view.LastLost = lost
+		local text = ceilingText(lost)
+		if view.Ceiling.Text ~= text then view.Ceiling.Text = text end
+		local visible = lost > 0
+		if view.Ceiling.Visible ~= visible then view.Ceiling.Visible = visible end
+		if view.Notch.Visible ~= visible then view.Notch.Visible = visible end
+	end
 	local maxHP = math.max(s.MaxHP, 1)
 	local fraction = math.clamp((maxHP - s.PermanentDeficit) / maxHP, 0, 1)
-	view.Notch.Visible = ceiling ~= ""
-	view.Notch.Position = UDim2.fromOffset(Tags.Health.X + Tags.Health.W * fraction, Tags.Health.Y + Tags.Health.H / 2)
+	if view.LastFraction ~= fraction then
+		view.LastFraction = fraction
+		local position = UDim2.fromOffset(Tags.Health.X + Tags.Health.W * fraction, Tags.Health.Y + Tags.Health.H / 2)
+		if view.Notch.Position ~= position then view.Notch.Position = position end
+	end
 end
 
 -- Flask charges as shapes: filled ◆ per charge, hollow ◇ per spent charge.

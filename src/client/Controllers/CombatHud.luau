@@ -67,8 +67,10 @@ function Controller.Update(self: CombatHud, dt: number)
 	local hidden = not layers.Combat
 	local snapshot = self.State:OwnSnapshot()
 	local locked = self.Camera:LockedEntity()
+	-- Press animations still advance while the bar is hidden.
 	ActionBar.update(self.Bar, snapshot, self.Input, locked ~= nil)
-	if hidden then self.Bar.Root.Visible = false end
+	local barVisible = not hidden and self.Bar.Device ~= "Touch"
+	if self.Bar.Root.Visible ~= barVisible then self.Bar.Root.Visible = barVisible end
 	local focus = locked
 	if not focus and os.clock() < self.FocusUntil then focus = self.State:Get(self.FocusId) end
 	if focus and not self.State:IsAlive(focus) then focus = nil end
@@ -81,7 +83,11 @@ function Controller.Update(self: CombatHud, dt: number)
 	end
 	local bossShown = ui.BossFrame ~= nil and ui.BossFrame.Visible
 	local plated = not hidden and not bossShown and focus ~= nil and not focus.Boss
-	if hidden then EnemyBars.destroy(self.Bars) else EnemyBars.step(self.Bars, dt, locked, if plated then focus else nil) end
+	if hidden then
+		if next(self.Bars.Plates) ~= nil then EnemyBars.destroy(self.Bars) end
+	else
+		EnemyBars.step(self.Bars, dt, locked, if plated then focus else nil)
+	end
 	Callouts.step(self.Callouts, dt, snapshot, hidden)
 	TargetPlate.update(self.Target, focus, dt, not plated)
 end

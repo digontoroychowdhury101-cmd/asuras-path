@@ -23,7 +23,7 @@ local MOVES: { { Kind: string, Name: string, Command: string, Hint: string? } } 
 	{ Kind = "Lock", Name = "Lock On", Command = "Lock" },
 }
 
-type Slot = { Command: string, Hint: string?, Mark: Frame, Rim: UIStroke, Scale: UIScale, Key: TextLabel, Icon: CanvasGroup, Lit: boolean, Until: number }
+type Slot = { Command: string, Hint: string?, Mark: Frame, Rim: UIStroke, Scale: UIScale, Key: TextLabel, Icon: CanvasGroup, Lit: boolean, Until: number, Dimmed: boolean }
 export type View = { Root: Frame, Slots: { [string]: Slot }, Device: string }
 
 local POP = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -70,7 +70,7 @@ function Bar.new(gui: ScreenGui): View
 		})
 		slots[move.Kind] = {
 			Command = move.Command, Hint = move.Hint, Mark = mark, Rim = rim,
-			Scale = scale, Key = key, Icon = icon, Lit = false, Until = 0,
+			Scale = scale, Key = key, Icon = icon, Lit = false, Until = 0, Dimmed = false,
 		}
 	end
 	return { Root = root, Slots = slots, Device = "" }
@@ -95,7 +95,6 @@ end
 
 function Bar.update(view: View, snapshot: any?, input: any, locked: boolean)
 	local device = tostring(input.Device)
-	view.Root.Visible = device ~= "Touch"
 	if device ~= view.Device then
 		view.Device = device
 		for _, slot in view.Slots do
@@ -105,18 +104,22 @@ function Bar.update(view: View, snapshot: any?, input: any, locked: boolean)
 	end
 	local now = os.clock()
 	local state = if snapshot then snapshot.State else "Idle"
-	local active: { [string]: boolean } = {
-		Block = snapshot ~= nil and (snapshot.Blocking or state == "Blocking" or state == "Blockstun"),
-		Parry = state == "Deflecting",
-		Dash = state == "Dashing",
-		Lock = locked,
-	}
+	local blocking = snapshot ~= nil and (snapshot.Blocking or state == "Blocking" or state == "Blockstun") == true
 	local flasks = tonumber(Players.LocalPlayer:GetAttribute("AsuraElixirs")) or 0
-	view.Slots.Heal.Icon.GroupTransparency = if flasks > 0 then 0 else 0.6
-	local winded = snapshot ~= nil and snapshot.State == "StaminaBroken"
+	local flaskEmpty = not (flasks > 0)
+	local winded = state == "StaminaBroken"
 	for kind, slot in view.Slots do
-		light(slot, active[kind] == true or now < slot.Until)
-		if kind ~= "Heal" then slot.Icon.GroupTransparency = if winded and kind ~= "Lock" then 0.55 else 0 end
+		local active = if kind == "Block" then blocking
+			elseif kind == "Parry" then state == "Deflecting"
+			elseif kind == "Dash" then state == "Dashing"
+			elseif kind == "Lock" then locked
+			else false
+		light(slot, active or now < slot.Until)
+		local dimmed = if kind == "Heal" then flaskEmpty else winded and kind ~= "Lock"
+		if slot.Dimmed ~= dimmed then
+			slot.Icon.GroupTransparency = if not dimmed then 0 elseif kind == "Heal" then 0.6 else 0.55
+			slot.Dimmed = dimmed
+		end
 	end
 end
 

@@ -1,0 +1,261 @@
+--!nonstrict
+-- Boss hazard waves stop with the attack: the real BossAttackService, BossHazards and BossTactics send one BossHazardCancel
+-- only while a later ring is still due, and the real BossEffects then drops only that boss's queued rings. Server
+-- collaborators and the client clock are stubs, and cues arrive with no latency; this is not a Studio view of the rings.
+-- Run from the project root: lune run tools/test_boss_hazard_cancel.luau
+local fs = require("@lune/fs")
+local Scene = require("./rig_scene")
+local Rules = require("../src/shared/BossEncounterRules")
+local Catalog = require("../src/shared/BossAttackCatalog")
+local V3, CF = Scene.V3, Scene.CF
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+local function near(a: number, b: number): boolean return math.abs(a - b) < 1e-6 end
+
+-- Server: a simulation clock, the cue log and the entities an attack reads.
+local now = 100
+local cues, entities = {}, {}
+local Characters = {
+	Now = function() return now end,
+	GetEntity = function(id) return entities[id] end,
+	Entities = function() return entities end,
+	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Source = id, Data = data, Time = now }) end,
+}
+for _, name in { "StopMoving", "SetGuard", "Face", "ApplyBossAttack", "Teleport" } do Characters[name] = function() end end
+local function actor(id: number, kind: string, position, encounter: string?)
+	local attributes = { AsuraEncounter = encounter }
+	local model = {}
+	function model:SetAttribute(key, value) attributes[key] = value end
+	function model:GetAttribute(key) return attributes[key] end
+	entities[id] = { Id = id, Kind = kind, Fighter = { State = "Idle" }, Model = model, Humanoid = { HipHeight = 6 },
+		Root = { Position = position, CFrame = CF.new(position), AssemblyLinearVelocity = V3.new(0, 0, 0) } }
+	return entities[id]
+end
+local game = { GetService = function()
+	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = {}, FogGates = {} } },
+		Simulation = { CombatRules = {} } } }
+end }
+local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
+	step = function() end, partner = function() return nil end }
+local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
+local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
+	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } } })
+local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, script = { Parent = { CharacterService = Characters,
+	BossAttackService = Attacks, BossMotion = Motion } } })
+
+local PLAYER, TITAN, PARTNER, LOCAL = 1, -10, -11, 7
+local allowed = { [PLAYER] = true }
+actor(PLAYER, "Player", V3.new(50, 3, 60))
+local function stepAt(id: number, t: number): boolean now = t; return Attacks.step(id, t) end
+local function count(kind: string, from: number, source: number?): number
+	local n = 0
+	for i = from, #cues do if cues[i].Kind == kind and (source == nil or cues[i].Source == source) then n += 1 end end
+	return n
+end
+local function find(kind: string, from: number)
+	for i = from, #cues do if cues[i].Kind == kind then return cues[i] end end
+	return nil
+end
+local function slice(from: number) return table.move(cues, from, #cues, 1, {}) end
+-- Starts `attack` a while after the last scenario and returns its impact time.
+local function launch(id: number, attack): number
+	now += 20
+	Attacks.start(id, attack, PLAYER, allowed, now)
+	return Rules.impact(now, attack.Windup)
+end
+
+-- Client: the real BossEffects on a stepped clock; every drawn ring leaves 32 parts at its origin.
+local clock, jobs = 0, {}
+local clientTask = {
+	delay = function(t, f) local job = { At = clock + t, Run = f }; table.insert(jobs, job); return job end,
+	cancel = function(job) local i = table.find(jobs, job); if i then table.remove(jobs, i) end end,
+}
+local function advance(to: number)
+	while true do
+		local due = nil
+		for _, job in jobs do if job.At <= to + 1e-9 and (due == nil or job.At < due.At) then due = job end end
+		if not due then break end
+		table.remove(jobs, table.find(jobs, due))
+		clock = due.At
+		due.Run()
+	end
+	clock = math.max(clock, to)
+end
+local drawn = {}
+local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
+	game = { GetService = function(_, name)
+		if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
+		if name == "Debris" then return { AddItem = function(_, part)
+			local x = math.round(part.Position.X)
+			drawn[x] = (drawn[x] or 0) + 1
+		end } end
+		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
+	end },
+	script = { Parent = { WorldStateController = {} } },
+	workspace = { CurrentCamera = Scene.Instance.new("Folder") },
+	task = clientTask,
+	TweenInfo = { new = function() return {} end },
+})
+local state = { LocalId = LOCAL, Get = function() return nil end }
+local function rings(x: number): number return math.floor((drawn[x] or 0) / 32) end
+local function fresh()
+	Effects.clear()
+	table.clear(drawn)
+	clock = 0
+end
+-- Delivers server cues at their server times, then runs the client on to `to`. `skip` withholds one kind.
+local function replay(list, to: number, skip: string?)
+	for _, cue in list do
+		if cue.Kind ~= skip then
+			advance(cue.Time)
+			Effects.cue(cue, state)
+		end
+	end
+	advance(to)
+end
+
+-- 1. A stagger between the Titan's two tremor rings: one cancel for that boss, and the second ring never draws.
+local tremor = Catalog.Titan[1]
+check("the Titan's World Tremor is a two-ring hazard", tremor.Id == "WorldTremor" and tremor.Kind == "Shockwave" and tremor.Repeats == 2
+	and near(tremor.Interval, 1.15))
+local titan = actor(TITAN, "Boss", V3.new(0, 3, 0), "SlumberingTitan")
+local from = #cues + 1
+local impact = launch(TITAN, tremor)
+stepAt(TITAN, impact - 0.5); stepAt(TITAN, impact); stepAt(TITAN, impact + 0.5)
+local hazard = find("BossHazard", from)
+check("the hazard cue carries both rings", hazard ~= nil and hazard.Data.repeats == 2 and near(hazard.Data.interval, 1.15) and near(hazard.Time, impact))
+titan.Fighter.State = "StanceBroken"
+stepAt(TITAN, impact + 0.6)
+local cancel = find("BossHazardCancel", from)
+check("a stagger between the rings sends one cancel, named for that boss", count("BossHazardCancel", from) == 1 and cancel.Source == TITAN
+	and cancel.Data.boss == "SlumberingTitan" and cancel.Data.move == "WorldTremor")
+stepAt(TITAN, impact + 0.7); Attacks.cancel(TITAN); Tactics.reset(TITAN)
+check("later steps and cancels of the stopped attack send nothing more", count("BossHazardCancel", from) == 1)
+fresh(); replay(slice(from), impact + 4)
+check("on the client the first ring draws and the second never does", rings(0) == 1)
+fresh(); replay(slice(from), impact + 4, "BossHazardCancel")
+check("without the cancel the second ring would still draw (control)", rings(0) == 2)
+titan.Fighter.State = "Idle"
+
+-- 2. Every attack-cancelling state sends exactly one cancel between the rings.
+for _, stagger in { "KO", "StanceBroken", "DeathblowVictim", "Hitstun", "GuardBroken" } do
+	local mark = #cues + 1
+	local hit = launch(TITAN, tremor)
+	stepAt(TITAN, hit); stepAt(TITAN, hit + 0.3)
+	titan.Fighter.State = stagger
+	stepAt(TITAN, hit + 0.4); stepAt(TITAN, hit + 0.5)
+	check(stagger .. " between the rings sends exactly one cancel", count("BossHazardCancel", mark) == 1)
+	titan.Fighter.State = "Idle"
+end
+
+-- 3. BossTactics' own cancels (reset, enrage, the Colossus kneel) pass through the attack service and cue once each.
+local colossus = { Archetype = "Colossus", Phases = { { Attacks = {} } } }
+for _, path in { "reset", "enrage", "kneel" } do
+	local mark = #cues + 1
+	local hit = launch(TITAN, tremor)
+	stepAt(TITAN, hit); stepAt(TITAN, hit + 0.3)
+	now = hit + 0.4
+	if path == "reset" then Tactics.reset(TITAN)
+	elseif path == "enrage" then Tactics.enrage(TITAN, {})
+	else titan.Fighter.State = "StanceBroken"; Tactics.step(TITAN, colossus, 1, PLAYER, allowed, now) end
+	check("Tactics " .. path .. " between the rings sends one cancel", count("BossHazardCancel", mark) == 1
+		and (path ~= "kneel" or count("BossKneel", mark) == 1))
+	titan.Fighter.State, titan.Humanoid.HipHeight = "Idle", 6
+	Tactics.reset(TITAN)
+end
+
+-- 4. No cancel when no later ring is due.
+local function staggered(attack, offset: number): number
+	local mark = #cues + 1
+	local start = now + 20
+	local hit = launch(TITAN, attack)
+	local t = start
+	while t + 0.1 < hit + offset do t += 0.1; stepAt(TITAN, t) end
+	titan.Fighter.State = "Hitstun"
+	stepAt(TITAN, hit + offset)
+	titan.Fighter.State = "Idle"
+	return count("BossHazardCancel", mark)
+end
+local hammer, bloodWave = Catalog.Bull[2], Catalog.Chimera[1]
+check("the Iron Bull's Colossal Hammer and Shen's Blood Wave are single rings", hammer.Id == "ColossalHammer" and hammer.Repeats == nil
+	and bloodWave.Id == "BloodWave" and bloodWave.Repeats == nil)
+check("a single-ring hazard staggered mid-ring sends no cancel", staggered(hammer, 0.6) == 0 and staggered(bloodWave, 0.6) == 0)
+check("a stagger during the windup sends no cancel", staggered(tremor, -0.5) == 0)
+check("a stagger after the last ring started sends no cancel", staggered(tremor, 1.6) == 0)
+do
+	local mark = #cues + 1
+	local hit = launch(TITAN, tremor)
+	local t, steps, running = now, 0, true
+	while running and steps < 400 do t += 0.1; steps += 1; running = stepAt(TITAN, t) end
+	check("a tremor that runs its course ends without a cancel", not running and count("BossHazard", mark) == 1
+		and count("BossHazardCancel", mark) == 0 and t >= hit + tremor.Radius / tremor.Speed + tremor.Interval)
+end
+
+-- 5. Two bosses: cancelling one boss's tremor leaves its partner's rings drawing.
+actor(PARTNER, "Boss", V3.new(200, 3, 0), "SlumberingTitan")
+do
+	local mark = #cues + 1
+	local hit = launch(TITAN, tremor)
+	Attacks.start(PARTNER, tremor, PLAYER, allowed, now)
+	for _, t in { hit - 0.5, hit, hit + 0.5 } do stepAt(TITAN, t); stepAt(PARTNER, t) end
+	titan.Fighter.State = "StanceBroken"
+	for _, t in { hit + 0.6, hit + 1, hit + 1.5, hit + 2 } do stepAt(TITAN, t); stepAt(PARTNER, t) end
+	titan.Fighter.State = "Idle"
+	check("only the staggered boss's attack sends a cancel", count("BossHazardCancel", mark, TITAN) == 1 and count("BossHazardCancel", mark, PARTNER) == 0)
+	fresh(); replay(slice(mark), hit + 4)
+	check("the staggered boss draws one ring and its partner both", rings(0) == 1 and rings(200) == 2)
+end
+
+-- 6. Fight-wide endings still clear every boss's rings; another participant leaving keeps them.
+local function wave(source: number, x: number)
+	return { Kind = "BossHazard", Source = source, Time = clock,
+		Data = { kind = "Shockwave", move = "Probe", radius = 30, speed = 30, repeats = 3, interval = 1, x = x, y = 0.3, z = 0 } }
+end
+for _, ending in { { "BossReset", TITAN, 1 }, { "BossDefeated", TITAN, 1 }, { "BossParticipantLeft", LOCAL, 1 }, { "BossParticipantLeft", 8, 3 } } do
+	fresh()
+	Effects.cue(wave(TITAN, 0), state); Effects.cue(wave(PARTNER, 200), state)
+	advance(0.5)
+	Effects.cue({ Kind = ending[1], Source = ending[2], Data = {}, Time = clock }, state)
+	advance(4.5)
+	check(string.format("%s from %d leaves %d ring(s) for each boss", ending[1], ending[2], ending[3]), rings(0) == ending[3] and rings(200) == ending[3])
+end
+
+-- 7. Every attack kind: the server cancels exactly when the client still holds a later ring for it.
+local probes = { { Kind = "Leap", Element = "Frost" } }
+for kind in Rules.AttackKinds do table.insert(probes, { Kind = kind }) end
+table.sort(probes, function(a, b) return a.Kind .. (a.Element or "") < b.Kind .. (b.Element or "") end)
+local retracted = {}
+for i, probe in probes do
+	local id, label = -100 - i, probe.Kind .. (if probe.Element then " (" .. probe.Element .. ")" else "")
+	local boss = actor(id, "Boss", V3.new(-300 - i * 10, 3, 0), "Probe")
+	local attack = { Id = "Probe", Kind = probe.Kind, Element = probe.Element, Windup = 1, Radius = 30, Damage = 1, Posture = 1,
+		Repeats = 3, Interval = 1, Speed = 30, Duration = 2, Count = 3 }
+	fresh()
+	local mark = #cues + 1
+	local hit = launch(id, attack)
+	stepAt(id, hit); stepAt(id, hit + 0.5)
+	replay(slice(mark), hit + 0.5)
+	local queued = #jobs > 0
+	boss.Fighter.State = "Hitstun"
+	local after = #cues + 1
+	stepAt(id, hit + 0.6)
+	local sent = count("BossHazardCancel", after)
+	check(label .. ": a cancel is sent exactly when a later ring is queued", sent <= 1 and (sent == 1) == queued)
+	replay(slice(after), hit + 0.6)
+	check(label .. ": nothing stays queued once the attack stops", #jobs == 0)
+	if sent == 1 then table.insert(retracted, label) end
+	entities[id] = nil
+end
+table.sort(retracted)
+check("exactly the ring-drawing kinds retract (" .. table.concat(retracted, ", ") .. ")", table.concat(retracted, ",") == "Barrage,Leap,Shockwave")
+
+-- 8. The cue reaches BossEffects through the existing boss-cue routing.
+local interface = fs.readFile("src/client/Controllers/InterfaceController.luau")
+check("boss cues, the cancel included, reach BossEffects by their Boss prefix", string.find(interface, 'string.sub(cue.Kind, 1, 4) == "Boss"', 1, true)
+	and string.find(interface, "BossEffects.cue(cue, self.State)", 1, true))
+
+print(string.format("boss hazard cancel: %d passed, %d failed", passed, failed))
+if failed > 0 then error("boss hazard cancel regression failed") end

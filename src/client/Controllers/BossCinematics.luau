@@ -1,4 +1,5 @@
 --!strict
+local Workspace = game:GetService("Workspace")
 local WorldState = require(script.Parent.WorldStateController)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Cinematics = {}
@@ -30,7 +31,10 @@ function Cinematics.step(shot: Shot?, state: WorldState.WorldState, camera: Came
 	local elapsed = os.clock() - shot.Start
 	local entity = state:Get(shot.Target)
 	local own = state:Own()
-	if elapsed >= shot.Duration or not entity or not entity.Root or not own or not own.Snapshot or own.Snapshot.State == "KO" then
+	-- A target root that has left its model or the world (streamed out) ends the shot: neither the
+	-- framing nor the finishing slow motion holds on where it was.
+	if elapsed >= shot.Duration or not entity or not entity.Root or entity.Root.Parent ~= entity.Model
+		or not entity.Root:IsDescendantOf(Workspace) or not own or not own.Snapshot or own.Snapshot.State == "KO" then
 		Cinematics.restore(shot); return false
 	end
 	local span = shot.Span
