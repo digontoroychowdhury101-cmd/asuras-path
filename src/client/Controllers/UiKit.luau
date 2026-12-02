@@ -61,7 +61,8 @@ end
 
 local T = UiKit.Theme
 local SKIN: { [Variant]: { Base: Color3, Hot: Color3, Text: Color3, Stroke: Color3, Alpha: number, Rim: number } } = {
-	Primary = { Base = T.Primary, Hot = T.PrimaryHot, Text = T.Ink, Stroke = T.Gold, Alpha = 0, Rim = 0 },
+	-- Primary is forged: lacquer with a gilt rim and gilt lettering, lifting toward warm bronze when hot.
+	Primary = { Base = Color3.fromRGB(30, 26, 22), Hot = Color3.fromRGB(58, 46, 33), Text = T.Primary, Stroke = T.Primary, Alpha = 0, Rim = 0.1 },
 	Secondary = { Base = T.Secondary, Hot = T.SecondaryHot, Text = T.Ivory, Stroke = T.Edge, Alpha = 0, Rim = 0.25 },
 	Danger = { Base = T.Danger, Hot = T.DangerHot, Text = T.Ivory, Stroke = T.Ember, Alpha = 0, Rim = 0.3 },
 	Ghost = { Base = T.Ink, Hot = T.Raised, Text = T.Ivory, Stroke = T.Edge, Alpha = 1, Rim = 1 },
@@ -76,8 +77,8 @@ function UiKit.button(parent: Instance, text: string, variant: Variant, onActiva
 	local skin = SKIN[variant]
 	local primary = variant == "Primary"
 	local button = HudKit.make("TextButton", parent, {
-		Name = text, Text = text, Font = if primary then Enum.Font.GothamMedium else UiKit.Theme.BodyFont,
-		TextSize = if primary then 17 else 16, TextColor3 = skin.Text, TextStrokeTransparency = 1, AutoButtonColor = false,
+		Name = text, Text = text, Font = if primary then UiKit.Theme.TitleFont else UiKit.Theme.BodyFont,
+		TextSize = if primary then 20 else 16, TextColor3 = skin.Text, TextStrokeTransparency = 1, AutoButtonColor = false,
 		BackgroundColor3 = skin.Base, BackgroundTransparency = skin.Alpha, BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 44), Selectable = true, ClipsDescendants = false,
 	}) :: TextButton
@@ -86,7 +87,7 @@ function UiKit.button(parent: Instance, text: string, variant: Variant, onActiva
 	}) :: UIStroke
 	if primary then
 		HudKit.make("Frame", button, { Name = "Bevel", Position = UDim2.fromOffset(1, 0), Size = UDim2.new(1, -2, 0, 1),
-			BackgroundColor3 = T.Ivory, BackgroundTransparency = 0.36, BorderSizePixel = 0 })
+			BackgroundColor3 = T.Primary, BackgroundTransparency = 0.7, BorderSizePixel = 0 })
 	end
 	local scale = HudKit.make("UIScale", button, {}) :: UIScale
 	local hovered, focused, pressed = false, false, false

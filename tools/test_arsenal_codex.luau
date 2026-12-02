@@ -179,7 +179,8 @@ do
 	local equipment = luau.load(src(C .. "ArsenalEquipment.luau"), { debugName = "ArsenalEquipment", environment = {
 		Enum = roblox.Enum, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Color3 = roblox.Color3,
 		game = { GetService = function(_, name) return services[name] end }, require = function(x) return x end,
-		script = { Parent = { HudKit = kit, UiKit = ui, ItemInspection = inspection } },
+		script = { Parent = { HudKit = kit, UiKit = ui, ItemInspection = inspection,
+			HudForge = { tracked = function(t) return t end, wheel = function(parent, name) return make("Frame", parent, { Name = name }) end } } },
 	} })()
 	local view = equipment.new(make("Frame"))
 	local inv = { weapons = { Jian = true, Catalyst = true }, mainhand = "Jian", offhand = "None",

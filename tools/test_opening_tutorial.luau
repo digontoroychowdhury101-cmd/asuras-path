@@ -237,7 +237,7 @@ check("handoff window published before its banner", string.find(pro, "ui.Handoff
 local pause, boot = src("src/client/Controllers/PauseMenu.luau"), src("src/client/Bootstrap.client.luau")
 check("Respite offers replay of training and opening", string.find(pause, '"Training", function() self:Close(); if ui.OnTraining then ui.OnTraining("Replay")', 1, true)
 	and string.find(pause, '"Opening", function() self:Close(); if ui.OnPrologue then ui.OnPrologue()', 1, true))
-check("bootstrap wires prologue camera, tutorial and replay", string.find(boot, "task.spawn(Prologue.Play, ui, input, camera)", 1, true) and string.find(boot, "tutorial:Update(frame)", 1, true)
+check("bootstrap wires prologue camera, tutorial and replay", string.find(boot, "\tPrologue.Play(ui, input, camera)", 1, true) and string.find(boot, "tutorial:Update(frame)", 1, true)
 	and string.find(boot, "task.spawn(Prologue.Play, ui, input, camera, true)", 1, true))
 local tc = src("src/client/Controllers/TutorialController.luau")
 check("lock-on reported only when locked on a hostile", string.find(tc, "self.State:IsHostile(target)", 1, true) ~= nil)

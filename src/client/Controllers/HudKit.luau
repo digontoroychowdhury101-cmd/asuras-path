@@ -19,7 +19,7 @@ HudKit.Palette = table.freeze({
 	Jade = Color3.fromRGB(121, 176, 152),
 })
 
-HudKit.TitleFont = Enum.Font.Antique
+HudKit.TitleFont = Enum.Font.Garamond
 HudKit.BodyFont = Enum.Font.Gotham
 
 -- Reference viewport height the HUD was authored against, and the factor clamp. The floor keeps

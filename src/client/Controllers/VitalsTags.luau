@@ -10,8 +10,8 @@ local C = require(script.Parent:WaitForChild("CombatHudStyle") :: ModuleScript)
 
 local Tags = {}
 
-Tags.Health = table.freeze({ X = 38, Y = 32, W = 404, H = 16 })
-Tags.StatusY = 59
+Tags.Health = table.freeze({ X = 48, Y = 30, W = 384, H = 14 })
+Tags.StatusY = 84
 
 type Vitals = {
 	MaxHP: number, ActiveHP: number, RecoverableHP: number, PermanentDeficit: number,

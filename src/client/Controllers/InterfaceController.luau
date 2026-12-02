@@ -30,6 +30,7 @@ require(script.Parent.BossCloth).start() -- skinned bosses: follows their tag fo
 local BossAnimations = require(script.Parent.BossAnimations)
 local DuoBars = require(script.Parent.DuoBars)
 local VitalsTags = require(script.Parent.VitalsTags)
+local Forge = require(script.Parent.HudForge)
 local Visibility = require(script.Parent.HudVisibility)
 local AltarAscension = require(script.Parent.AltarAscension)
 local LevelPreview = require(sharedFolder:WaitForChild("LevelPreview") :: ModuleScript)
@@ -62,7 +63,7 @@ local EDGE = Style.Edge
 local ALTAR_BACK = "AsuraAltarBack"
 local ALTAR_BACK_KEYS = { Enum.KeyCode.ButtonB, Enum.KeyCode.Backspace }
 
-local TITLE_FONT = Enum.Font.Antique
+local TITLE_FONT = Enum.Font.Garamond
 local BODY_FONT = Enum.Font.Garamond
 local NUMBER_FONT = Enum.Font.GothamMedium
 
@@ -344,33 +345,14 @@ end
 
 local function buildVitals(gui: ScreenGui): (Gauge, Frame, Frame, Gauge, PostureBar, TextLabel, Gauge, TextLabel, TextLabel)
 	local frame = plate(gui, "Vitals")
-	local back = make("Frame", frame, {
-		Name = "Vignette", Position = UDim2.fromOffset(12, 9), Size = UDim2.new(1, -24, 0, 106),
-		BackgroundColor3 = Style.Shade, BorderSizePixel = 0,
-	}) :: Frame
-	make("UIGradient", back, { Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.24, 0.21),
-		NumberSequenceKeypoint.new(0.65, 0.27), NumberSequenceKeypoint.new(1, 0.79),
-	}) })
+	-- A dark wash under the plate, faded at both sides, so ivory figures hold over snow and sky without a panel edge.
+	Forge.wash(frame, "Vignette", UDim2.fromOffset(-40, 0), UDim2.new(1, 80, 1, 0), 0.42)
 	local h = VitalsTags.Health
-	local casing = make("Frame", frame, {
-		Name = "Casing", Position = UDim2.fromOffset(h.X - 5, h.Y - 4), Size = UDim2.fromOffset(h.W + 10, h.H + 8),
-		BackgroundColor3 = Style.Patina, BorderSizePixel = 0,
-	}) :: Frame
-	make("UIGradient", casing, { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(168, 153, 123)) })
-	stroke(casing, EDGE, 1, 0.1)
-	for _, x in { h.X - 7, h.X + h.W + 7 } do
-		local cap = make("Frame", frame, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, h.Y + h.H / 2),
-			Size = UDim2.fromOffset(18, 18), Rotation = 45, BackgroundColor3 = INK, BorderSizePixel = 0 }) :: Frame
-		stroke(cap, EDGE, 1)
-		make("Frame", cap, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(6, 6), BackgroundColor3 = GOLD, BorderSizePixel = 0 })
-	end
-	local health = makeGauge(frame, "Health", h.X, h.Y, h.W, h.H, BLOOD)
+	local health = Forge.trough(frame, "Health", h.X, h.Y, h.W, h.H, BLOOD, true)
 	for _, split in { 0.25, 0.5, 0.75 } do
 		make("Frame", health.Root, {
-			Position = UDim2.fromScale(split, 0), Size = UDim2.fromOffset(1, 4),
-			BackgroundColor3 = IVORY, BackgroundTransparency = 0.5, BorderSizePixel = 0, ZIndex = 4,
+			Position = UDim2.fromScale(split, 0), Size = UDim2.fromOffset(1, 3),
+			BackgroundColor3 = IVORY, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 5,
 		})
 	end
 	local regain = make("Frame", health.Root, { Name = "Recoverable", Size = UDim2.fromScale(0, 1),
@@ -378,35 +360,32 @@ local function buildVitals(gui: ScreenGui): (Gauge, Frame, Frame, Gauge, Posture
 	local deficit = make("Frame", health.Root, { Name = "Deficit", AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = Style.Scar,
 		BorderSizePixel = 0, ZIndex = 2, ClipsDescendants = true, Visible = false }) :: Frame
-	for x = 0, h.W, 8 do
+	for x = 0, h.W, 7 do
 		make("Frame", deficit, { Position = UDim2.new(1, -x, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(1, h.H + 6), Rotation = 35, BackgroundColor3 = TRACK, BorderSizePixel = 0, ZIndex = 2 })
+			Size = UDim2.fromOffset(1, h.H + 6), Rotation = 35, BackgroundColor3 = Forge.Color.Lacquer, BorderSizePixel = 0, ZIndex = 2 })
 	end
-	local healthText = label(frame, "", 18, NUMBER_FONT, IVORY, {
-		Name = "HealthValue", Position = UDim2.fromOffset(347, 7), Size = UDim2.fromOffset(95, 20),
-		TextXAlignment = Enum.TextXAlignment.Right, TextScaled = true, TextStrokeTransparency = 0.32,
+	local healthText = label(frame, "", 15, NUMBER_FONT, IVORY, {
+		Name = "HealthValue", Position = UDim2.fromOffset(h.X + h.W - 110, 6), Size = UDim2.fromOffset(110, 17),
+		TextXAlignment = Enum.TextXAlignment.Right, TextScaled = true, TextStrokeTransparency = 0.5,
 	})
-	make("UITextSizeConstraint", healthText, { MinTextSize = 14, MaxTextSize = 18 })
-	local stamina = makeGauge(frame, "Stamina", 58, 71, 167, 6, Style.Bone)
-	for _, x in { 42, 47 } do
-		make("Frame", frame, { Position = UDim2.fromOffset(x, 70), Size = UDim2.fromOffset(2, 8), Rotation = 26,
-			BackgroundColor3 = Style.Bone, BorderSizePixel = 0 })
-	end
-	local qi = makeGauge(frame, "Qi", 260, 70, 115, 8, Style.Jade)
-	local qiSeal = make("Frame", frame, { Position = UDim2.fromOffset(246, 71), Size = UDim2.fromOffset(6, 6), Rotation = 45,
-		BackgroundColor3 = Style.Jade, BorderSizePixel = 0 }) :: Frame
-	stroke(qiSeal, INK, 1)
-	local qiText = label(frame, "", 15, NUMBER_FONT, IVORY, {
-		Name = "QiValue", Position = UDim2.fromOffset(378, 65), Size = UDim2.fromOffset(64, 18),
+	make("UITextSizeConstraint", healthText, { MinTextSize = 12, MaxTextSize = 15 })
+	-- Stamina (bone) and Qi (jade) share one thin line under the health trough, split at its centre.
+	local half = (h.W - 16) / 2
+	local stamina = Forge.trough(frame, "Stamina", h.X, h.Y + h.H + 9, half, 5, Forge.Color.Bone)
+	local qi = Forge.trough(frame, "Qi", h.X + h.W - half, h.Y + h.H + 9, half, 5, Forge.Color.Jade)
+	local qiText = label(frame, "", 13, NUMBER_FONT, Forge.Color.Jade, {
+		Name = "QiValue", Position = UDim2.fromOffset(h.X + h.W - 90, h.Y + h.H + 18), Size = UDim2.fromOffset(90, 15),
 		TextXAlignment = Enum.TextXAlignment.Right, TextScaled = true,
 	})
-	make("UITextSizeConstraint", qiText, { MinTextSize = 12, MaxTextSize = 15 })
-	local posture = newPosture(frame, UDim2.fromOffset(236, 4), UDim2.fromOffset(122, 87), Vector2.zero)
+	make("UITextSizeConstraint", qiText, { MinTextSize = 11, MaxTextSize = 13 })
+	-- Posture: a straw hairline centred over the health trough, filling inward from both ends.
+	local posture = newPosture(frame, UDim2.fromOffset(240, 3), UDim2.fromOffset(h.X + (h.W - 240) / 2, h.Y - 9), Vector2.zero)
+	posture.Frame.BackgroundColor3 = Forge.Color.Lacquer
 	posture.Notch.Rotation = 45
-	posture.Notch.Size = UDim2.fromOffset(6, 6)
-	posture.Notch.BackgroundColor3 = GOLD
-	local level = label(frame, "Lv. 1", 14, NUMBER_FONT, MUTED, {
-		Name = "Level", Position = UDim2.fromOffset(38, 98), Size = UDim2.fromOffset(67, 18), TextXAlignment = Enum.TextXAlignment.Left,
+	posture.Notch.Size = UDim2.fromOffset(5, 5)
+	posture.Notch.BackgroundColor3 = Forge.Color.Gilt
+	local level = label(frame, "Lv. 1", 13, NUMBER_FONT, MUTED, {
+		Name = "Level", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(h.X + h.W / 2, 98), Size = UDim2.fromOffset(70, 16),
 	})
 	return health, regain, deficit, stamina, posture, healthText, qi, qiText, level
 end
@@ -414,22 +393,25 @@ end
 local function buildLoadout(gui: ScreenGui): (TextLabel, TextLabel, TextLabel, TextLabel)
 	local frame = plate(gui, "Loadout")
 	frame.ZIndex = 2
-	local weapon = label(frame, "", 22, TITLE_FONT, IVORY, {
-		Name = "Weapon", Position = UDim2.fromOffset(38, 3), Size = UDim2.fromOffset(177, 24),
+	local h = VitalsTags.Health
+	local weapon = label(frame, "", 19, TITLE_FONT, IVORY, {
+		Name = "Weapon", Position = UDim2.fromOffset(h.X, 4), Size = UDim2.fromOffset(168, 20),
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	local offhand = label(frame, "", 13, NUMBER_FONT, MUTED, {
-		Name = "Offhand", Position = UDim2.fromOffset(219, 7), Size = UDim2.fromOffset(122, 20),
+	local offhand = label(frame, "", 12, NUMBER_FONT, MUTED, {
+		Name = "Offhand", Position = UDim2.fromOffset(h.X + 172, 8), Size = UDim2.fromOffset(100, 16),
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 	})
-	local elixir = label(frame, "FLASK —", 14, NUMBER_FONT, GOLD, {
-		Name = "Flask", Position = UDim2.fromOffset(107, 98), Size = UDim2.fromOffset(166, 18), TextScaled = true,
+	Forge.gourd(frame, "Gourd", UDim2.fromOffset(h.X - 2, 94), 20)
+	local elixir = label(frame, "FLASK —", 13, NUMBER_FONT, GOLD, {
+		Name = "Flask", Position = UDim2.fromOffset(h.X + 14, 98), Size = UDim2.fromOffset(150, 16), TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
 	})
-	make("UITextSizeConstraint", elixir, { MinTextSize = 12, MaxTextSize = 14 })
-	local essence = label(frame, "", 14, NUMBER_FONT, GOLD, {
-		Name = "Essence", Position = UDim2.fromOffset(279, 98), Size = UDim2.fromOffset(163, 18), TextXAlignment = Enum.TextXAlignment.Right, TextScaled = true,
+	make("UITextSizeConstraint", elixir, { MinTextSize = 11, MaxTextSize = 13 })
+	local essence = label(frame, "", 13, NUMBER_FONT, Forge.Color.Bone, {
+		Name = "Essence", Position = UDim2.fromOffset(h.X + h.W - 150, 98), Size = UDim2.fromOffset(150, 16), TextXAlignment = Enum.TextXAlignment.Right, TextScaled = true,
 	})
-	make("UITextSizeConstraint", essence, { MinTextSize = 11, MaxTextSize = 14 })
+	make("UITextSizeConstraint", essence, { MinTextSize = 11, MaxTextSize = 13 })
 	return weapon, offhand, elixir, essence
 end
 
@@ -443,49 +425,44 @@ local function buildBoss(gui: ScreenGui): (Frame, TextLabel, TextLabel, Frame, F
 		Visible = false,
 	}) :: Frame
 	make("UISizeConstraint", frame, { MaxSize = Vector2.new(900, 96), MinSize = Vector2.new(300, 96) })
-	local header = make("Frame", frame, {
-		Name = "Header", Position = UDim2.fromOffset(-8, -2), Size = UDim2.new(1, 16, 0, 31),
-		BackgroundColor3 = Style.Shade, BorderSizePixel = 0,
-	}) :: Frame
-	make("UIGradient", header, { Rotation = 90, Transparency = NumberSequence.new(0.26, 0.75) })
-	local title = label(frame, "", 24, TITLE_FONT, IVORY, {
-		Size = UDim2.new(0.66, -8, 0, 28), TextScaled = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextStrokeTransparency = 0.3,
+	Forge.wash(frame, "Header", UDim2.fromOffset(-40, -6), UDim2.new(1, 80, 0, 64), 0.5)
+	-- The name in Garamond over the bar's left end, the phase on the right.
+	local title = label(frame, "", 22, Forge.TitleFont, IVORY, {
+		Position = UDim2.fromOffset(26, 0), Size = UDim2.new(0.7, -26, 0, 26), TextScaled = true,
+		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.55,
 	})
-	local phase = label(frame, "", 15, NUMBER_FONT, GOLD, {
-		Position = UDim2.fromScale(0.66, 0), Size = UDim2.new(0.34, 0, 0, 28), TextScaled = true,
+	local phase = label(frame, "", 13, NUMBER_FONT, Forge.Color.Muted, {
+		Position = UDim2.fromScale(0.7, 0), Size = UDim2.new(0.3, 0, 0, 24), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 	})
-	make("UITextSizeConstraint", title, { MinTextSize = 12, MaxTextSize = 24 })
-	make("UITextSizeConstraint", phase, { MinTextSize = 10, MaxTextSize = 15 })
+	make("UITextSizeConstraint", title, { MinTextSize = 13, MaxTextSize = 22 })
+	make("UITextSizeConstraint", phase, { MinTextSize = 10, MaxTextSize = 13 })
 	local casing = make("Frame", frame, {
-		Name = "Casing", Position = UDim2.fromOffset(-5, 34), Size = UDim2.new(1, 10, 0, 20),
-		BackgroundColor3 = Style.Patina, BorderSizePixel = 0,
+		Name = "Casing", Position = UDim2.fromOffset(-3, 31), Size = UDim2.new(1, 6, 0, 16),
+		BackgroundColor3 = Forge.Color.Lacquer, BackgroundTransparency = 0.1, BorderSizePixel = 0,
 	}) :: Frame
-	stroke(casing, EDGE, 1, 0.2)
-	for _, side in { 0, 1 } do
-		local cap = make("Frame", casing, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(side, 0.5),
-			Size = UDim2.fromOffset(12, 12), BackgroundColor3 = INK, BorderSizePixel = 0, Rotation = 45 }) :: Frame
-		stroke(cap, EDGE, 1)
-		make("Frame", cap, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromOffset(4, 4), BackgroundColor3 = GOLD, BorderSizePixel = 0 })
-	end
-	local posture = newPosture(frame, UDim2.new(0.48, 0, 0, 4), UDim2.new(0.5, 0, 0, 64), Vector2.new(0.5, 0))
+	Forge.rim(casing, Forge.Color.Bronze, 0.3)
+	Forge.hairline(casing, "Reach", UDim2.new(0, -60, 0.5, 0), UDim2.new(0, 56, 0, 1), Forge.Color.Bronze, "left")
+	Forge.hairline(casing, "ReachRight", UDim2.new(1, 4, 0.5, 0), UDim2.new(0, 56, 0, 1), Forge.Color.Bronze, "right")
+	Forge.wheel(casing, "Seal", UDim2.new(0, -6, 0.5, 0), 26, Forge.Color.Bronze, 6)
+	Forge.chisel(casing, UDim2.new(1, 4, 0.5, 0), 20)
+	local posture = newPosture(frame, UDim2.new(0.48, 0, 0, 3), UDim2.new(0.5, 0, 0, 62), Vector2.new(0.5, 0))
+	posture.Frame.BackgroundColor3 = Forge.Color.Lacquer
 	posture.Notch.Rotation = 45
-	posture.Notch.Size = UDim2.fromOffset(6, 6)
+	posture.Notch.Size = UDim2.fromOffset(5, 5)
+	posture.Notch.BackgroundColor3 = Forge.Color.Gilt
 	local track = make("Frame", frame, {
 		Name = "Health",
-		Position = UDim2.fromOffset(0, 38),
-		Size = UDim2.new(1, 0, 0, 12),
-		BackgroundColor3 = TRACK,
-		BackgroundTransparency = 0.1,
+		Position = UDim2.fromOffset(0, 34),
+		Size = UDim2.new(1, 0, 0, 10),
+		BackgroundColor3 = Forge.Color.Trough,
 		BorderSizePixel = 0,
 	}) :: Frame
-	stroke(track, EDGE, 1, 0.2)
 	local recoverable = make("Frame", track, { Name = "Recoverable", Size = UDim2.fromScale(1, 1), BackgroundColor3 = EMBER, BorderSizePixel = 0 }) :: Frame
-	local active = make("Frame", track, { Name = "Active", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0 }) :: Frame
-	make("UIGradient", active, { Rotation = 90, Color = ColorSequence.new(Style.Blood, Color3.fromRGB(116, 30, 25)) })
+	local active = make("Frame", track, { Name = "Active", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 2 }) :: Frame
+	make("UIGradient", active, { Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 92, 76)), ColorSequenceKeypoint.new(0.3, Forge.Color.Cinnabar), ColorSequenceKeypoint.new(1, Forge.Color.CinnabarDeep),
+	}) })
 	return frame, title, phase, active, recoverable, posture
 end
 
@@ -1259,17 +1236,17 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if type(data.members) == "table" then self.BossMembers = data.members
 		elseif #self.BossMembers == 0 then self.BossMembers = { cue.Source } end
 		local boss = World.Bosses[self.BossId :: string]
-		self.BossTitle.Text = if boss then boss.Name else tostring(data.title or "")
+		self.BossTitle.Text = Forge.tracked(if boss then boss.Name else tostring(data.title or ""))
 		BossHud.decorate(self.BossFrame, if boss then boss.Title else "", if boss then math.max(#boss.Phases, #self.BossMembers) else 1)
 		if DuoBars.bind(self.Duo, self.BossMembers, DuoBars.lockKey(self.Input.Device)) and boss then
-			self.BossTitle.Text = string.match(boss.Title, "^([^:]+)") or boss.Name -- each member is named on its own row
+			self.BossTitle.Text = Forge.tracked(string.match(boss.Title, "^([^:]+)") or boss.Name) -- each member is named on its own row
 		end
 		self.BossPhase.Text = tostring(data.name or "")
 		self.BossFrame.Visible = true
 		BossMusic.set(self.BossScore, self.BossId :: string, 1)
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
 		self.BossPhase.Text = tostring(data.name or "")
-		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = tostring(data.survivor) end
+		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
 		self:ShowBanner(string.upper(tostring(data.name or "")), "", 2.4)
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
 		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)

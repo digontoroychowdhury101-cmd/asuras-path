@@ -11,7 +11,7 @@ local FOLDER = "AsuraArmor"
 local LIMBS = { "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
 -- Attire worn on the head stays: the sets dress the body, and the wanderer's face and hat are his.
-local HEAD_ATTIRE = { WovenHat = true, ShadowedFaceWrap = true, HairCap = true, Queue = true, Eye = true, Brow = true }
+local HEAD_ATTIRE = { WovenHat = true, ShadowedFaceWrap = true, HairCap = true, Queue = true, Eye = true, Brow = true, Headband = true, BandTail = true }
 
 local function template(set: string?): Model?
 	local assets = ServerStorage:FindFirstChild("AsuraAssets")

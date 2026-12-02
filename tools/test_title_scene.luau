@@ -1,0 +1,509 @@
+--!nonstrict
+-- Lune regression for the real-time title screen scene and camera motion.
+-- Run via emulator: python tools/lune_compat.py tools/test_title_scene.luau
+-- Covers pose amplitude bounds, continuity, travelling wind bounds, reduced-motion scaling,
+-- RenderStep/BulkMoveTo lifecycle, deprecated API guards, sway/instance budgets, camera post
+-- effects, and exact Lighting/Atmosphere/Sky restoration on destroy.
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox") :: any
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL " .. name)
+	end
+end
+
+local function load(path: string, env: { [string]: any }?): any
+	local e = table.clone(env or {})
+	e.Color3 = roblox.Color3
+	e.Vector3 = roblox.Vector3
+	e.Vector2 = roblox.Vector2
+	e.CFrame = roblox.CFrame
+	e.Enum = e.Enum or roblox.Enum
+	e.Instance = e.Instance or roblox.Instance
+	e.Random = e.Random or roblox.Random
+	e.NumberRange = e.NumberRange or roblox.NumberRange
+	e.NumberSequence = e.NumberSequence or roblox.NumberSequence
+	e.NumberSequenceKeypoint = e.NumberSequenceKeypoint or roblox.NumberSequenceKeypoint
+	e.ColorSequence = e.ColorSequence or roblox.ColorSequence
+	e.ColorSequenceKeypoint = e.ColorSequenceKeypoint or roblox.ColorSequenceKeypoint
+	return luau.load(fs.readFile(path), { debugName = path, environment = e })()
+end
+
+local function src(path: string): string
+	return fs.readFile(path)
+end
+
+local function has(path: string, text: string): boolean
+	return string.find(src(path), text, 1, true) ~= nil
+end
+
+local SCENE_PATH = "src/client/Controllers/TitleScene.luau"
+local MOTION_PATH = "src/client/Controllers/TitleMotion.luau"
+local stubScript = { Parent = { TitleScene = "TitleScene" } }
+
+local function makeFakeHarness(withPreExistingLighting: boolean)
+	local ws = roblox.Instance.new("Workspace")
+	local camera = roblox.Instance.new("Camera")
+	camera.Name = "Camera"
+	camera.CameraType = roblox.Enum.CameraType.Custom
+	camera.ViewportSize = roblox.Vector2.new(1920, 1080)
+	camera.CFrame = roblox.CFrame.identity
+	camera.Parent = ws
+	ws.CurrentCamera = camera
+
+	local bulkCalls: { { Parts: { any }, CFrames: { any }, Mode: any } } = {}
+	function ws:BulkMoveTo(parts: { any }, cframes: { any }, mode: any)
+		table.insert(bulkCalls, { Parts = parts, CFrames = table.clone(cframes), Mode = mode })
+		for i = 1, #parts do
+			parts[i].CFrame = cframes[i]
+		end
+	end
+
+	local lighting = roblox.Instance.new("Lighting")
+	local initialLighting = {
+		ClockTime = 14.25,
+		GeographicLatitude = 41.7,
+		Brightness = 2.1,
+		Ambient = roblox.Color3.fromRGB(70, 72, 80),
+		OutdoorAmbient = roblox.Color3.fromRGB(112, 118, 128),
+		ColorShift_Top = roblox.Color3.fromRGB(240, 238, 232),
+		ColorShift_Bottom = roblox.Color3.fromRGB(60, 62, 68),
+		ExposureCompensation = -0.15,
+		FogStart = 120,
+		FogEnd = 1800,
+		FogColor = roblox.Color3.fromRGB(180, 190, 200),
+	}
+	for k, v in initialLighting do
+		lighting[k] = v
+	end
+
+	local initialAtmos = nil
+	local existingAtmos = nil
+	local existingSky = nil
+	if withPreExistingLighting then
+		existingAtmos = roblox.Instance.new("Atmosphere")
+		initialAtmos = {
+			Density = 0.18,
+			Offset = 0.05,
+			Color = roblox.Color3.fromRGB(190, 205, 225),
+			Decay = roblox.Color3.fromRGB(100, 110, 130),
+			Glare = 0.1,
+			Haze = 0.8,
+		}
+		for k, v in initialAtmos do
+			existingAtmos[k] = v
+		end
+		existingAtmos.Parent = lighting
+
+		existingSky = roblox.Instance.new("Sky")
+		existingSky.Name = "WorldSky"
+		existingSky.Parent = lighting
+	end
+
+	local boundSteps: { [string]: { Priority: number, Fn: (number) -> () } } = {}
+	local bindNames: { string } = {}
+	local unbindNames: { string } = {}
+	local runService = {
+		BindToRenderStep = function(_, name: string, priority: number, fn: (number) -> ())
+			boundSteps[name] = { Priority = priority, Fn = fn }
+			table.insert(bindNames, name)
+		end,
+		UnbindFromRenderStep = function(_, name: string)
+			boundSteps[name] = nil
+			table.insert(unbindNames, name)
+		end,
+	}
+
+	local uis = {
+		MouseEnabled = true,
+		TouchEnabled = false,
+		GamepadEnabled = true,
+		_mouse = roblox.Vector2.new(960, 540),
+		_lastInput = roblox.Enum.UserInputType.MouseMovement,
+		_gamepad = {
+			{ KeyCode = roblox.Enum.KeyCode.Thumbstick2, Position = roblox.Vector3.new(0, 0, 0) },
+		},
+	}
+	function uis:GetMouseLocation()
+		return self._mouse
+	end
+	function uis:GetLastInputType()
+		return self._lastInput
+	end
+	function uis:GetGamepadState(_kind)
+		return self._gamepad
+	end
+
+	local reducedFlag = false
+	local effectsModule = {
+		reducedMotion = function()
+			return reducedFlag
+		end,
+	}
+	local effectsToken = { __effectsModule = true }
+	local repStorage = {
+		WaitForChild = function(_, name: string)
+			if name == "AsurasPath" then
+				return { Shared = { EffectsPreference = effectsToken } }
+			end
+			return nil
+		end,
+	}
+
+	local services: { [string]: any } = {
+		Workspace = ws,
+		Lighting = lighting,
+		RunService = runService,
+		UserInputService = uis,
+		ReplicatedStorage = repStorage,
+	}
+	local fakeGame = {
+		GetService = function(_, name: string)
+			return services[name]
+		end,
+	}
+
+	return {
+		game = fakeGame,
+		workspace = ws,
+		camera = camera,
+		lighting = lighting,
+		initialLighting = initialLighting,
+		initialAtmos = initialAtmos,
+		existingAtmos = existingAtmos,
+		existingSky = existingSky,
+		bulkCalls = bulkCalls,
+		boundSteps = boundSteps,
+		bindNames = bindNames,
+		unbindNames = unbindNames,
+		uis = uis,
+		effectsToken = effectsToken,
+		effectsModule = effectsModule,
+		setReduced = function(v: boolean)
+			reducedFlag = v
+		end,
+	}
+end
+
+local h = makeFakeHarness(true)
+local loadServiceCalls = 0
+local guardedGame = {
+	GetService = function(_, name: string)
+		loadServiceCalls += 1
+		return h.game:GetService(name)
+	end,
+}
+local TitleScene = load(SCENE_PATH, { game = guardedGame })
+local TitleMotion = load(MOTION_PATH, {
+	game = guardedGame,
+	script = stubScript,
+	require = function(target: any)
+		if target == "TitleScene" then
+			return TitleScene
+		end
+		if target == h.effectsToken then
+			return h.effectsModule
+		end
+		error("unexpected require: " .. tostring(target))
+	end,
+})
+check("neither module calls game:GetService at load time", loadServiceCalls == 0)
+
+-- 12. TitleMotion.Limits bounds.
+local L = TitleMotion.Limits
+check("Limits table exported", type(L) == "table")
+check("Limits.Lateral <= 4", L.Lateral > 0 and L.Lateral <= 4)
+check("Limits.Push <= 2", L.Push > 0 and L.Push <= 2)
+check("Limits.Yaw <= rad(2)", L.Yaw > 0 and L.Yaw <= math.rad(2) + 1e-9)
+check("Limits.Bob == 0.08", math.abs(L.Bob - 0.08) < 1e-9)
+check("Limits.Roll <= rad(0.3)", L.Roll > 0 and L.Roll <= math.rad(0.3) + 1e-9)
+check("Limits.Parallax <= 1.5", L.Parallax > 0 and L.Parallax <= 1.5)
+check("Limits.ParallaxYaw <= rad(1.5)", L.ParallaxYaw > 0 and L.ParallaxYaw <= math.rad(1.5) + 1e-9)
+check("Limits.GustSpeed == 6", L.GustSpeed == 6)
+check("Limits.MaxSway == 0.32", math.abs(L.MaxSway - 0.32) < 1e-9)
+
+-- 1 & 4. pose() amplitude bounds over 10,000 t samples at centre and corners.
+local EPS = 1e-4
+local maxPosBound = L.Lateral + L.Push + L.Bob + L.Parallax + EPS
+local maxYawBound = L.Yaw + L.ParallaxYaw + EPS
+local maxPitchBound = L.ParallaxYaw + EPS
+local maxRollBound = L.Roll + EPS
+local mice = {
+	roblox.Vector2.new(0, 0),
+	roblox.Vector2.new(1, 1),
+	roblox.Vector2.new(-1, -1),
+	roblox.Vector2.new(1, -1),
+}
+local posePosOk, poseYawOk, posePitchOk, poseRollOk = true, true, true, true
+local worstPos, worstYaw, worstPitch, worstRoll = 0, 0, 0, 0
+for i = 0, 9999 do
+	local t = i * 0.371 -- spans ~3710 s across all incommensurate beat periods
+	for _, mouse in mice do
+		local cf = TitleMotion.pose(t, mouse, false)
+		local pMag = cf.Position.Magnitude
+		local pitch, yaw, roll = cf:ToOrientation()
+		if pMag > worstPos then worstPos = pMag end
+		if math.abs(yaw) > worstYaw then worstYaw = math.abs(yaw) end
+		if math.abs(pitch) > worstPitch then worstPitch = math.abs(pitch) end
+		if math.abs(roll) > worstRoll then worstRoll = math.abs(roll) end
+		if pMag > maxPosBound then posePosOk = false end
+		if math.abs(yaw) > maxYawBound then poseYawOk = false end
+		if math.abs(pitch) > maxPitchBound then posePitchOk = false end
+		if math.abs(roll) > maxRollBound then poseRollOk = false end
+	end
+end
+check("pose position stays within amplitude bound (" .. string.format("%.3f <= %.3f", worstPos, maxPosBound) .. ")", posePosOk)
+check("pose yaw stays within Yaw + ParallaxYaw", poseYawOk)
+check("pose pitch stays within ParallaxYaw", posePitchOk)
+check("pose roll stays within Roll", poseRollOk)
+
+-- Verify mouse parallax actually responds and stays within Parallax / ParallaxYaw.
+local pZero = TitleMotion.pose(0, roblox.Vector2.new(0, 0), false)
+local pRight = TitleMotion.pose(0, roblox.Vector2.new(1, 0), false)
+local pShift = (pRight.Position - pZero.Position).Magnitude
+check("mouse parallax shifts camera toward cursor within bound", pShift > 1.0 and pShift <= L.Parallax + EPS)
+
+-- 2. Continuity over dt = 1/240 s.
+local contPosOk, contRotOk = true, true
+local worstDp, worstDr = 0, 0
+local dtStep = 1 / 240
+for i = 0, 1999 do
+	local t = i * 0.517
+	local a = TitleMotion.pose(t, roblox.Vector2.new(0.4, -0.3), false)
+	local b = TitleMotion.pose(t + dtStep, roblox.Vector2.new(0.4, -0.3), false)
+	local dp = (b.Position - a.Position).Magnitude
+	local _, dr = (a.Rotation:Inverse() * b.Rotation):ToAxisAngle()
+	if dp > worstDp then worstDp = dp end
+	if dr > worstDr then worstDr = dr end
+	if dp >= 0.02 then contPosOk = false end
+	if dr >= 0.005 then contRotOk = false end
+end
+check("pose position continuity < 0.02 studs (" .. string.format("%.5f", worstDp) .. ")", contPosOk)
+check("pose rotation continuity < 0.005 rad (" .. string.format("%.6f", worstDr) .. ")", contRotOk)
+
+-- 3. wind(t, x, z) bounded by MaxSway over grid and non-constant.
+local windOk = true
+local windMin, windMax = math.huge, -math.huge
+for ti = 0, 24 do
+	local t = ti * 1.37
+	for xi = -5, 5 do
+		local x = xi * 28
+		for zi = 0, 10 do
+			local z = -zi * 26
+			local w = TitleMotion.wind(t, x, z)
+			if math.abs(w) > L.MaxSway + 1e-9 then
+				windOk = false
+			end
+			if w < windMin then windMin = w end
+			if w > windMax then windMax = w end
+		end
+	end
+end
+check("wind bounded by MaxSway across (t, x, z) grid", windOk)
+check("wind varies smoothly across field and time", (windMax - windMin) > L.MaxSway * 0.8)
+
+-- 5. Reduced motion: drift <= 0.25 of full, roll == 0, parallax preserved.
+local fullPosMax, redPosMax = 0, 0
+local fullYawMax, redYawMax = 0, 0
+local redRollMax = 0
+local zeroMouse = roblox.Vector2.new(0, 0)
+for i = 0, 1999 do
+	local t = i * 0.43
+	local cfFull = TitleMotion.pose(t, zeroMouse, false)
+	local cfRed = TitleMotion.pose(t, zeroMouse, true)
+	local _, yFull = cfFull:ToOrientation()
+	local _, yRed, rRed = cfRed:ToOrientation()
+	if cfFull.Position.Magnitude > fullPosMax then fullPosMax = cfFull.Position.Magnitude end
+	if cfRed.Position.Magnitude > redPosMax then redPosMax = cfRed.Position.Magnitude end
+	if math.abs(yFull) > fullYawMax then fullYawMax = math.abs(yFull) end
+	if math.abs(yRed) > redYawMax then redYawMax = math.abs(yRed) end
+	if math.abs(rRed) > redRollMax then redRollMax = math.abs(rRed) end
+	local _, _, rRedCorner = TitleMotion.pose(t, roblox.Vector2.new(1, 1), true):ToOrientation()
+	if math.abs(rRedCorner) > redRollMax then redRollMax = math.abs(rRedCorner) end
+end
+check("reduced motion position drift <= 0.25 of full", fullPosMax > 1 and redPosMax <= fullPosMax * 0.25 + 1e-6)
+check("reduced motion yaw drift <= 0.25 of full", fullYawMax > 0.01 and redYawMax <= fullYawMax * 0.25 + 1e-6)
+check("reduced motion roll is strictly 0", redRollMax < 1e-9)
+local redParallax = (TitleMotion.pose(0, roblox.Vector2.new(1, 0), true).Position - TitleMotion.pose(0, zeroMouse, true).Position).Magnitude
+check("reduced motion keeps mouse parallax active", math.abs(redParallax - L.Parallax) < 1e-6)
+
+-- 8 & 9. TitleScene.build() budget, framing, camera post effects, and instance count.
+check("TitleScene.SWAY_BUDGET exported and <= 900", type(TitleScene.SWAY_BUDGET) == "number" and TitleScene.SWAY_BUDGET <= 900)
+local scene = TitleScene.build()
+check("scene.Root parented to Workspace", scene.Root.Parent == h.workspace)
+check("scene.Grass populated and within SWAY_BUDGET", #scene.Grass > 0 and #scene.Grass <= TitleScene.SWAY_BUDGET)
+check("scene.Rest and scene.Sway match Grass count", #scene.Rest == #scene.Grass and #scene.Sway == #scene.Grass)
+
+local totalInstances = 1 + #scene.Root:GetDescendants() + #scene.Effects
+check("total instance count under 2000 (" .. tostring(totalInstances) .. ")", totalInstances < 2000)
+
+-- Rule-of-thirds check at 16:9, 70 deg vertical FOV: Focus projects near NDC +1/3.
+local focusCam = scene.Home:PointToObjectSpace(scene.Focus)
+local tanHalfX = math.tan(math.rad(35)) * (16 / 9)
+local ndcX = focusCam.X / (-focusCam.Z * tanHalfX)
+check("torii Focus framed near right rule-of-thirds (" .. string.format("%.3f", ndcX) .. ")", math.abs(ndcX - (1 / 3)) < 0.05)
+
+-- Post effects on CurrentCamera.
+local wantedEffects = {
+	SunRaysEffect = false,
+	DepthOfFieldEffect = false,
+	BloomEffect = false,
+	ColorCorrectionEffect = false,
+}
+local allParentedToCam = true
+local bloomIntensityOk = true
+for _, eff in scene.Effects do
+	if eff.Parent ~= h.camera then
+		allParentedToCam = false
+	end
+	if wantedEffects[eff.ClassName] ~= nil then
+		wantedEffects[eff.ClassName] = true
+	end
+	if eff.ClassName == "BloomEffect" and eff.Intensity > 1.5 then
+		bloomIntensityOk = false
+	end
+end
+check("all post effects parented to CurrentCamera", allParentedToCam and #scene.Effects == 4)
+for cls, found in wantedEffects do
+	check("post effect created: " .. cls, found)
+end
+check("BloomEffect Intensity <= 1.5", bloomIntensityOk)
+
+-- Verify Lighting modified and Sky parked while active.
+check("build sets twilight ClockTime", math.abs(h.lighting.ClockTime - 17.7) < 0.1)
+check("build parks existing Sky child", h.existingSky.Parent == nil)
+
+-- 6. TitleMotion.start / step / stop lifecycle (live fakes).
+local stop = TitleMotion.start(scene, h.camera)
+check("start sets CameraType to Scriptable", h.camera.CameraType == roblox.Enum.CameraType.Scriptable)
+check("BindToRenderStep uses AsuraTitle", h.bindNames[1] == "AsuraTitle" and h.boundSteps.AsuraTitle ~= nil)
+
+local stepFn = h.boundSteps.AsuraTitle.Fn
+stepFn(1 / 60)
+check("first step calls BulkMoveTo exactly once", #h.bulkCalls == 1 and #h.bulkCalls[1].Parts == #scene.Grass)
+stepFn(1 / 60)
+check("second step calls BulkMoveTo once more", #h.bulkCalls == 2)
+check("step updates camera CFrame from Home", h.camera.CFrame ~= scene.Home)
+
+-- Touch input contributes nothing to parallax.
+h.uis._lastInput = roblox.Enum.UserInputType.Touch
+h.uis._mouse = roblox.Vector2.new(1920, 0)
+stepFn(1 / 60)
+check("touch frame still calls BulkMoveTo once", #h.bulkCalls == 3)
+
+-- Gamepad right stick takes over when mouse is idle.
+h.uis._lastInput = roblox.Enum.UserInputType.Gamepad1
+h.uis._gamepad[1].Position = roblox.Vector3.new(0.8, 0.4, 0)
+stepFn(0.1)
+stepFn(0.1)
+stepFn(0.1)
+check("gamepad fallback steps without extra BulkMoveTo", #h.bulkCalls == 6)
+
+stop()
+check("stop calls UnbindFromRenderStep with AsuraTitle", h.unbindNames[1] == "AsuraTitle" and h.boundSteps.AsuraTitle == nil)
+check("stop restores previous CameraType", h.camera.CameraType == roblox.Enum.CameraType.Custom)
+check("stop restores all grass to Rest in one BulkMoveTo", #h.bulkCalls == 7 and h.bulkCalls[7].CFrames[1] == scene.Rest[1])
+
+-- Idempotence: second stop() does nothing.
+stop()
+check("stop is idempotent", #h.unbindNames == 1 and #h.bulkCalls == 7)
+
+-- 10. destroy() restores Lighting, Atmosphere, and parked Sky exactly.
+TitleScene.destroy(scene)
+check("destroy removes Root from Workspace", scene.Root.Parent == nil)
+check("destroy clears Effects", #scene.Effects == 0 and #h.camera:GetChildren() == 0)
+local lightingRestored = true
+for k, v in h.initialLighting do
+	if h.lighting[k] ~= v then
+		lightingRestored = false
+	end
+end
+check("destroy restores every saved Lighting property exactly", lightingRestored)
+local atmosRestored = true
+for k, v in h.initialAtmos do
+	if h.existingAtmos[k] ~= v then
+		atmosRestored = false
+	end
+end
+check("destroy restores pre-existing Atmosphere properties", atmosRestored and h.existingAtmos.Parent == h.lighting)
+check("destroy restores parked Sky parent", h.existingSky.Parent == h.lighting)
+
+-- Also verify fresh Atmosphere creation & removal when Lighting starts without one, and custom origin shift.
+local h2 = makeFakeHarness(false)
+local TitleScene2 = load(SCENE_PATH, { game = h2.game })
+local customOrigin = roblox.CFrame.new(500, 120, -900)
+local scene2 = TitleScene2.build(customOrigin)
+check("build creates Atmosphere when none exists", h2.lighting:FindFirstChildOfClass("Atmosphere") ~= nil)
+check("custom origin shifts Home position to origin", (scene2.Home.Position - customOrigin.Position).Magnitude < 1e-5)
+TitleScene2.destroy(scene2)
+check("destroy removes created Atmosphere", h2.lighting:FindFirstChildOfClass("Atmosphere") == nil)
+
+-- Source checks for Lighting key-list discipline.
+local sceneSrc = src(SCENE_PATH)
+local motionSrc = src(MOTION_PATH)
+local targetBlock = string.match(sceneSrc, "local LIGHTING_TARGET:[^=]+=%s*(%b{})") or ""
+local keysBlock = string.match(sceneSrc, "local LIGHTING_KEYS:[^=]+=%s*(%b{})") or ""
+local allTargetKeysSaved = targetBlock ~= "" and keysBlock ~= ""
+for key in string.gmatch(targetBlock, "([%a_][%w_]*)%s*=") do
+	if not string.find(keysBlock, '"' .. key .. '"', 1, true) then
+		allTargetKeysSaved = false
+	end
+end
+check("every LIGHTING_TARGET key is listed in LIGHTING_KEYS", allTargetKeysSaved)
+local destroyBody = string.match(sceneSrc, "function TitleScene%.destroy%b().-$") or ""
+check("destroy iterates LIGHTING_KEYS", string.find(destroyBody, "LIGHTING_KEYS", 1, true) ~= nil)
+
+-- 7 & 11. No deprecated APIs, BodyMovers, Lightning, or Strobe in either module.
+local function hasDeprecatedCall(code: string, fnName: string): boolean
+	local pos = 1
+	while true do
+		local s, e = string.find(code, fnName .. "%s*%(", pos)
+		if not s then
+			return false
+		end
+		local before = if s > 1 then string.sub(code, math.max(1, s - 6), s - 1) else ""
+		local prevChar = if s > 1 then string.sub(code, s - 1, s - 1) else ""
+		local isMethodOrField = prevChar == "." or prevChar == ":" or string.match(prevChar, "[%w_]") ~= nil
+		if not isMethodOrField then
+			return true
+		end
+		if prevChar == "." and not string.find(before, "task%.$", 1) then
+			-- Allow non-global field calls only if not bare wait/spawn/delay; task.wait is safe.
+			pos = e + 1
+		else
+			pos = e + 1
+		end
+	end
+end
+
+local bodyMovers = { "BodyVelocity", "BodyGyro", "BodyPosition", "BodyForce", "BodyAngularVelocity" }
+for _, item in { { name = "TitleScene", code = sceneSrc }, { name = "TitleMotion", code = motionSrc } } do
+	check(item.name .. " is --!strict", string.sub(item.code, 1, 9) == "--!strict")
+	check(item.name .. " has no deprecated wait()", not hasDeprecatedCall(item.code, "wait"))
+	check(item.name .. " has no deprecated spawn()", not hasDeprecatedCall(item.code, "spawn"))
+	check(item.name .. " has no deprecated delay()", not hasDeprecatedCall(item.code, "delay"))
+	local hasBM = false
+	for _, bm in bodyMovers do
+		if string.find(item.code, bm, 1, true) then
+			hasBM = true
+		end
+	end
+	check(item.name .. " has no legacy BodyMovers", not hasBM)
+	local lower = string.lower(item.code)
+	check(item.name .. " has no Lightning or Strobe", not string.find(lower, "lightning", 1, true) and not string.find(lower, "strobe", 1, true))
+end
+
+check("TitleMotion uses AsuraTitle for bind and unbind", has(MOTION_PATH, 'STEP_NAME = "AsuraTitle"')
+	and has(MOTION_PATH, "BindToRenderStep(STEP_NAME") and has(MOTION_PATH, "UnbindFromRenderStep(STEP_NAME"))
+
+print(string.format("passed %d, failed %d", passed, failed))
+if failed > 0 then
+	process.exit(1)
+end

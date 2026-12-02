@@ -1,0 +1,94 @@
+--!nonstrict
+-- Lune regression for the December 2026 UI rebuild (outputs/research/ui-rebuild/DESIGN.md):
+-- the forged HUD kit, the appearance screen, the title screen's flow and the server side that
+-- dresses the live character in the chosen looks. Pure functions run; the rest is source wiring.
+-- Run from the project root: lune run tools/test_ui_rebuild.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox") :: any
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+local function src(path: string): string return fs.readFile(path) end
+local function has(path: string, text: string): boolean return string.find(src(path), text, 1, true) ~= nil end
+local C = "src/client/Controllers/"
+
+-- 1. HudForge: tracked capitals and the one-ornament palette.
+local Forge = luau.load(src(C .. "HudForge.luau"), { debugName = "HudForge", environment = {
+	Color3 = roblox.Color3, Enum = roblox.Enum, utf8 = utf8, string = string, table = table, math = math,
+} })()
+local thin = utf8.char(0x2009)
+check("tracked spaces letters with thin spaces", Forge.tracked("Shen") == table.concat({ "S", "H", "E", "N" }, thin))
+check("tracked keeps a wider gap between words", string.find(Forge.tracked("Asura's Path"), "S" .. thin .. thin .. thin .. "P", 1, true) ~= nil)
+check("gilt is reserved for focus (one accent)", Forge.Color.Gilt ~= Forge.Color.Bronze)
+check("names are set in Garamond", Forge.TitleFont == roblox.Enum.Font.Garamond)
+
+-- 2. Appearance screen: options, stepping and the shot.
+local catalog = { Cosmetics = {} }
+for _, id in { "Skin_Light", "Skin_Tan", "Skin_Deep", "Hair_None", "Hair_Crop", "Hair_Sweep", "Wrap_White", "Wrap_Crimson", "Wrap_Cyan", "Wrap_Gold",
+	"Accessory_None", "Accessory_RedBand", "Accessory_CyanBand", "Accessory_GoldBand" } do catalog.Cosmetics[id] = { id = id } end
+local stubScript = { Parent = { WaitForChild = function(_, n) return n end } }
+local service = { WaitForChild = function(self) return self end, AsurasPath = nil }
+service.AsurasPath = { Shared = { WaitForChild = function() return "Effects" end } }
+local Creation = luau.load(src(C .. "CharacterCreation.luau"), { debugName = "CharacterCreation", environment = {
+	game = { GetService = function() return service end }, script = stubScript,
+	require = function(m) return if m == "ShopCatalog" or m == service then catalog elseif m == "HudForge" then Forge else {} end,
+	CFrame = roblox.CFrame, Vector3 = roblox.Vector3, Color3 = roblox.Color3, Enum = roblox.Enum, table = table, math = math, string = string,
+} })()
+local wraps = Creation.Rows[3]
+check("rows cover the four saved looks", #Creation.Rows == 4 and Creation.Rows[1].Slot == "Skin" and Creation.Rows[4].Slot == "Accessory")
+check("only owned looks are offered", #Creation.owned(wraps, { Wrap_White = true, Wrap_Gold = true }) == 2)
+check("every free look is offered to a new profile", #Creation.owned(Creation.Rows[2], { Hair_None = true, Hair_Crop = true, Hair_Sweep = true }) == 3)
+check("stepping wraps forward", Creation.step({ "a", "b", "c" }, "c", 1) == "a")
+check("stepping wraps backward", Creation.step({ "a", "b", "c" }, "a", -1) == "c")
+check("an unknown current steps from the first", Creation.step({ "a", "b" }, "zz", 1) == "b")
+for slot, id in Creation.Defaults do
+	check("default " .. slot .. " is a named option", Creation.Names[id] ~= nil)
+end
+local body = roblox.CFrame.new(10, 5, 10)
+local shot = Creation.shot(body)
+check("the shot stands in front of the character", (shot.Position - body.Position).Magnitude > 6)
+check("the shot looks back toward the character", shot.LookVector:Dot((body.Position - shot.Position).Unit) > 0.95)
+local creation = src(C .. "CharacterCreation.luau")
+check("looks are saved through EquipCosmetic only", string.find(creation, 'action = "EquipCosmetic"', 1, true) ~= nil
+	and not string.find(creation, "BuyCosmetic", 1, true))
+check("creation names are this game's, not the arena's", not string.find(creation, "competition", 1, true) and not string.find(creation, "Champion", 1, true))
+check("creation parks input and frees it", string.find(creation, 'input:SetMenu(true, "Creation")', 1, true) and string.find(creation, 'input:SetMenu(false, "Creation")', 1, true))
+check("creation clears its camera shot", string.find(creation, "camera.DialogueFrame = nil", 1, true) ~= nil)
+
+-- 3. The server dresses the live character in the chosen looks.
+local look = src("src/server/FighterAppearance.luau")
+check("appearance reads the four look attributes", string.find(look, 'Skin = "AsuraSkin", Hair = "AsuraHair", Wrap = "AsuraWrap", Accessory = "AsuraAccessory"', 1, true) ~= nil)
+check("defaults keep the original wanderer", string.find(look, "Skin_Tan = SKIN", 1, true) and string.find(look, "Wrap_White = WRAP", 1, true)
+	and string.find(look, 'chosen(model, "Hair") or "Hair_Crop"', 1, true))
+check("a look change rebuilds attire and re-dresses armour", string.find(look, "attire:Destroy()\n\t\tAppearance.Apply(model, connections)\n\t\tif redress then redress(model) end", 1, true) ~= nil)
+check("spawn and equip both apply the looks", select(2, string.gsub(src("src/server/CharacterService.luau"), "Appearance%.Look%(", "")) == 2)
+check("armour keeps the headband", has("src/server/ArmorSkin.luau", "Headband = true, BandTail = true"))
+
+-- 4. Title screen flow.
+local title = src(C .. "TitleScreen.luau")
+local boot = src("src/client/Bootstrap.client.luau")
+check("title builds the field and starts the motion", string.find(title, "TitleScene.build()", 1, true) and string.find(title, "TitleMotion.start(scene, camera)", 1, true))
+check("title stops the motion and restores lighting", string.find(title, "stop()\n\tTitleScene.destroy(scene)", 1, true) ~= nil)
+check("title offers exactly Begin Journey and Settings", string.find(title, '{ "Begin Journey", "Settings" }', 1, true) ~= nil)
+check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
+check("title uses no deprecated scheduler", not string.find(title, "%f[%w.]wait%(") and not string.find(title, "%f[%w.]spawn%(") and not string.find(title, "%f[%w.]delay%("))
+check("game lighting pauses under the title", string.find(boot, "if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end", 1, true) ~= nil)
+check("opening runs title, newcomer creation, then prologue", string.find(boot, "TitleScreen.Run(ui, input", 1, true)
+	and string.find(boot, "Creation.Open(ui, input, camera, shopRemote)\n\telse", 1, true) and string.find(boot, "\tPrologue.Play(ui, input, camera)", 1, true))
+check("respite reaches the appearance screen", has(C .. "PauseMenu.luau", 'route(main, 9, "Appearance"') and string.find(boot, "ui.OnAppearance = function()", 1, true))
+check("respite stays shut under the title and creation", has(C .. "PauseMenu.luau", "ui.TitleActive == true or ui.CreationOpen == true"))
+check("the HUD hides under the title and creation", has(C .. "HudVisibility.luau", "ui.TitleActive == true or ui.CreationOpen == true"))
+
+-- 5. HUD: forged troughs on the vitals and boss bar, Garamond names.
+local ic = src(C .. "InterfaceController.luau")
+check("vitals use forged troughs", string.find(ic, 'Forge.trough(frame, "Health", h.X, h.Y, h.W, h.H, BLOOD, true)', 1, true) ~= nil)
+check("flask has its gourd", string.find(ic, 'Forge.gourd(frame, "Gourd"', 1, true) ~= nil)
+check("boss name is tracked Garamond", string.find(ic, "self.BossTitle.Text = Forge.tracked(", 1, true) ~= nil)
+check("boss bar carries the wheel seal", string.find(ic, 'Forge.wheel(casing, "Seal"', 1, true) ~= nil)
+check("menu titles are Garamond", has(C .. "HudKit.luau", "HudKit.TitleFont = Enum.Font.Garamond"))
+
+print(string.format("ui rebuild: %d passed, %d failed", passed, failed))
+if failed > 0 then error("ui rebuild failed") end

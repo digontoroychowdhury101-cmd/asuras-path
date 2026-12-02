@@ -26,16 +26,17 @@ gui.ResetOnSpawn = false
 
 local background = Instance.new("Frame")
 background.Size = UDim2.fromScale(1, 1)
-background.BackgroundColor3 = Color3.fromRGB(41, 35, 29)
+background.BackgroundColor3 = Color3.fromRGB(14, 13, 12)
 background.BorderSizePixel = 0
 background.Parent = gui
 
 local grade = Instance.new("UIGradient")
-grade.Rotation = 18
+-- Lacquer black lifting faintly toward a warm dusk at the lower edge, the colour the title screen opens on.
+grade.Rotation = 90
 grade.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(249, 241, 228)),
-	ColorSequenceKeypoint.new(0.62, Color3.fromRGB(142, 142, 142)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(98, 98, 98)),
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 150, 150)),
+	ColorSequenceKeypoint.new(0.7, Color3.fromRGB(255, 255, 255)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 214, 170)),
 })
 grade.Parent = background
 
@@ -64,7 +65,7 @@ local function caption(name: string, value: string, y: number, height: number, l
 	return label
 end
 
-caption("Title", "Asura's Path", 0, 86, 30, 83, Enum.Font.Antique, IVORY)
+caption("Title", "A\u{2009}S\u{2009}U\u{2009}R\u{2009}A\u{2009}'\u{2009}S\u{2009}\u{2009}\u{2009}P\u{2009}A\u{2009}T\u{2009}H", 0, 86, 30, 72, Enum.Font.Garamond, IVORY)
 
 local function engravedLine(parent: Instance, name: string, position: UDim2, size: UDim2, transparency: number): Frame
 	local line = Instance.new("Frame")
@@ -76,7 +77,7 @@ end
 
 local rule = engravedLine(plate, "TitleRule", UDim2.fromOffset(0, 93), UDim2.new(0.76, 0, 0, 1), 0.5)
 engravedLine(rule, "KnifeEdge", UDim2.fromOffset(0, 0), UDim2.fromOffset(54, 2), 0)
-local status = caption("Status", "Preparing your fighter", 107, 28, 14, 17, Enum.Font.GothamMedium, IVORY)
+local status = caption("Status", "Preparing your fighter", 107, 28, 13, 16, Enum.Font.Gotham, MUTED)
 local tip = caption("Hint", TIPS[1], 0, 42, 13, 16, Enum.Font.Gotham, MUTED)
 tip.Parent = background
 tip.AnchorPoint, tip.Position, tip.Size = Vector2.new(0, 1), UDim2.fromScale(0.10, 0.88), UDim2.new(0.80, 0, 0, 42)

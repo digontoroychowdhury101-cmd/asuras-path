@@ -8,6 +8,7 @@ local Weapons = require(Shared.Simulation.WeaponSchema)
 local HudKit = require(script.Parent.HudKit)
 local UiKit = require(script.Parent.UiKit)
 local ItemInspection = require(script.Parent.ItemInspection)
+local Forge = require(script.Parent.HudForge)
 
 local Equipment = {}
 local T = UiKit.Theme
@@ -15,7 +16,7 @@ local LEFT = Enum.TextXAlignment.Left
 local Y = Enum.AutomaticSize.Y
 local EQUIPPED = Color3.fromRGB(151, 199, 171)
 local EDGE = Color3.fromRGB(196, 155, 101)
-local ACTIVE = Color3.fromRGB(53, 38, 29)
+local ACTIVE = Color3.fromRGB(30, 26, 22)
 local LACQUER = Color3.fromRGB(15, 16, 18)
 
 type Entry = { Id: string, Name: string, Status: string, Equipped: boolean }
@@ -32,7 +33,7 @@ function Equipment.choice(parent: Instance, text: string, activate: () -> ()): T
 	local function paint()
 		local on = button:GetAttribute("AsuraSelected") == true
 		button.BackgroundColor3 = if on then ACTIVE else T.Raised
-		button.BackgroundTransparency = if on then 0.08 elseif hovered or focused then 0.4 else 1
+		button.BackgroundTransparency = if on then 0.3 elseif hovered or focused then 0.55 else 1
 		focus.Enabled = focused
 	end
 	button.MouseEnter:Connect(function() hovered = true; paint() end)
@@ -155,9 +156,9 @@ local function details(view: any, item: Entry, tab: string, inv: any, attributes
 	clear(detail)
 	detail.CanvasPosition = Vector2.zero
 	local id = item.Id
-	if view.Nameplate then view.Nameplate.Text = item.Name end
+	if view.Nameplate then view.Nameplate.Text = Forge.tracked(item.Name) end
 	local statusColor = if item.Equipped then EQUIPPED else T.Muted
-	line(detail, string.upper(item.Status), 13, statusColor, 0)
+	line(detail, item.Status, 14, statusColor, 0)
 	if tab == "Armor" then
 		local piece = Armor.Sets[id]
 		local owned = inv.armor and inv.armor[id]
@@ -225,16 +226,15 @@ function Equipment.render(view: any, tab: string, inv: any, attributes: { [strin
 			Name = "Divider", Position = UDim2.new(0, 9, 1, -1), Size = UDim2.new(1, -18, 0, 1),
 			BackgroundColor3 = T.Edge, BackgroundTransparency = 0.72, BorderSizePixel = 0,
 		})
-		local mark = HudKit.make("Frame", button, {
-			Name = "SelectionMark", Position = UDim2.fromOffset(0, 4), Size = UDim2.new(0, 4, 1, -8),
-			BackgroundColor3 = EDGE, BorderSizePixel = 0, Visible = false,
-		})
+		-- The selected row carries the wheel seal, the one ornament this screen uses.
+		local mark = Forge.wheel(button, "SelectionMark", UDim2.fromOffset(15, 17), 15, EDGE)
+		mark.Visible = false
 		local name = HudKit.label(button, item.Name, 17, T.BodyFont, T.Ivory, {
-			Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -17, 0, 24), TextXAlignment = LEFT,
+			Position = UDim2.fromOffset(30, 5), Size = UDim2.new(1, -37, 0, 24), TextXAlignment = LEFT,
 			TextTruncate = Enum.TextTruncate.AtEnd, TextStrokeTransparency = 1,
 		})
 		HudKit.label(button, item.Status, 13, T.BodyFont, if item.Equipped then EQUIPPED else T.Muted, {
-			Position = UDim2.fromOffset(10, 29), Size = UDim2.new(1, -17, 0, 17), TextXAlignment = LEFT, TextStrokeTransparency = 1,
+			Position = UDim2.fromOffset(30, 29), Size = UDim2.new(1, -37, 0, 17), TextXAlignment = LEFT, TextStrokeTransparency = 1,
 		})
 		view.Rows[item.Id] = { Button = button, Mark = mark, Name = name }
 	end

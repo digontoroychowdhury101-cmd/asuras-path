@@ -1,0 +1,24 @@
+# UI rebuild, December 2026
+
+What was built, where it lives and how it was checked. The design rules and the critique of the three inspiration images are in `DESIGN.md`. The shipped-game research is in `UI_RESEARCH.md`.
+
+## Built
+
+| Facet | Files | Notes |
+| --- | --- | --- |
+| Forged kit | `src/client/Controllers/HudForge.luau` | Lacquer troughs with a bronze rim and chisel ends, faded hairlines, the broken six-spoke wheel, the flask gourd, Garamond tracking. |
+| Combat HUD | `InterfaceController.luau` (`buildVitals`, `buildLoadout`, `buildBoss`), `VitalsTags.luau`, `BossHud.luau` | Posture hairline over a cinnabar health trough. Stamina (bone) and Qi (jade) are split under it. The gourd counts flasks. The boss name is in tracked Garamond, with the wheel seal on the bar. |
+| Type and buttons | `HudKit.luau`, `UiKit.luau`, `Loading.client.luau` | Titles moved from Antique to Garamond. Primary buttons are lacquer with gilt rims instead of beige blocks. The loading plate is lacquer black. |
+| Appearance (creation) | `CharacterCreation.luau`, `FighterAppearance.luau`, `ArmorSkin.luau`, `CharacterService.luau` (two `Appearance.Look` calls), `PauseMenu.luau` | Skin, hair, wraps and headband are the profile's own free looks, saved through `EquipCosmetic`. The server rebuilds the live character's attire, so the preview is the real character. Newcomers see it after the title, and anyone can reopen it from Respite. |
+| Arsenal | `ArsenalPanel.luau`, `ArsenalEquipment.luau` | Garamond tabs with a fading gilt underline. The wheel seal marks the selected row. The nameplate is tracked. Inspection still goes through the unchanged `ItemInspection` API. |
+| Title screen | `TitleScreen.luau` (menu, flow), `TitleScene.luau` and `TitleMotion.luau` (scene and motion, by agy) | A twilight pampas field, a stone torii, a temple ridge and layered mountains. Camera drift, breathing and mouse parallax run every frame, and the grass sways in a travelling gust. Menu: "Begin Journey" and "Settings". Game lighting pauses while it shows. |
+
+## Icon inspiration sheets
+
+`output/imagegen/icons/`: weapons, armour and headgear, talismans and consumables, HUD emblems. Prompts are in `PROMPTS.md`. These are inspiration only and are not uploaded or wired into the game.
+
+## Verification
+
+- Lune: `tools/test_ui_rebuild.luau` (new), `tools/test_title_scene.luau` (new) and the existing HUD, Arsenal, opening and device suites.
+- `verify_all`: see the commit.
+- Studio Play captures and the single-client and two-player results are recorded in `PLAYCHECK.md` once run.

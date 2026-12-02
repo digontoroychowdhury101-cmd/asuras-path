@@ -1,0 +1,152 @@
+--!strict
+-- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/TitleScreen
+-- The front of the game: a real-time twilight field (TitleScene) under a slowly drifting camera
+-- (TitleMotion), the name in spaced Garamond capitals and two menu lines. It opens from black after
+-- the loading plate, and closes to black on "Begin Journey", so the prologue's veil follows unseen.
+-- The game's own lighting and camera are paused while it shows (Bootstrap reads ui.TitleActive).
+-- Keyboard: Up/Down and Enter. Gamepad: D-pad and A. Mouse: hover and click.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
+local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
+local TitleScene = require(script.Parent:WaitForChild("TitleScene") :: ModuleScript)
+local TitleMotion = require(script.Parent:WaitForChild("TitleMotion") :: ModuleScript)
+
+local C = Forge.Color
+local Title = {}
+Title.Name = "ASURA'S PATH"
+Title.Items = table.freeze({ "Begin Journey", "Settings" })
+Title.FadeIn, Title.FadeOut = 1.8, 0.9
+
+-- Shows the title and yields until the player chooses Begin Journey. `openSettings` opens the
+-- Respite settings page and returns the window's root, whose Visible goes false when it closes.
+-- Returns the title's black cover, still opaque: the caller lifts it with Title.release once the
+-- next screen (creation or the prologue veil) is up, so the lobby never shows between them.
+function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): ScreenGui
+	local player = Players.LocalPlayer
+	ui.TitleActive = true
+	input:SetMenu(true, "Title")
+	local camera = Workspace.CurrentCamera
+	local scene = TitleScene.build()
+	local stop = TitleMotion.start(scene, camera)
+
+	local gui = Forge.make("ScreenGui", player:WaitForChild("PlayerGui"), {
+		Name = "AsuraTitle", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 70, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}) :: ScreenGui
+	local cover = Forge.make("Frame", gui, { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
+		BorderSizePixel = 0, ZIndex = 20 }) :: Frame
+	-- A low wash under the left third keeps the name and menu legible over bright sky.
+	local wash = Forge.make("Frame", gui, { Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0 }) :: Frame
+	Forge.make("UIGradient", wash, { Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.6, 0.82), NumberSequenceKeypoint.new(1, 1),
+	}) })
+
+	local block = Forge.make("Frame", gui, { Name = "Block", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.08, 0, 0.46, 0),
+		Size = UDim2.fromOffset(620, 330), BackgroundTransparency = 1 }) :: Frame
+	local scale = Forge.make("UIScale", block, {}) :: UIScale
+	local name = Forge.text(block, Forge.tracked(Title.Name), 66, Forge.TitleFont, Color3.new(1, 1, 1), {
+		Name = "Name", Size = UDim2.fromOffset(620, 80), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.82,
+		TextTransparency = 1,
+	})
+	-- Silver at the crown of each letter, warming to old gold at the foot: a chiselled face, not a glow.
+	Forge.make("UIGradient", name, { Rotation = 90, Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(246, 243, 236)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(222, 210, 186)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 146, 98)),
+	}) })
+	Forge.wheel(block, "Seal", UDim2.fromOffset(9, 98), 18, C.Bronze)
+	Forge.hairline(block, "Rule", UDim2.fromOffset(26, 98), UDim2.fromOffset(400, 1), C.Bronze, "right")
+
+	type Item = { Button: TextButton, Line: Frame, Label: string }
+	local items: { Item } = {}
+	local focus = 1
+	local choice = Instance.new("BindableEvent")
+	local function paint()
+		for i, item in items do
+			local on = i == focus
+			item.Button.TextColor3 = if on then C.Ivory else C.Muted
+			TweenService:Create(item.Line, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Size = UDim2.fromOffset(if on then 180 else 0, 1) }):Play()
+		end
+	end
+	for i, label in Title.Items do
+		local y = 140 + (i - 1) * 52
+		local button = Forge.make("TextButton", block, { Name = label, Position = UDim2.fromOffset(26, y), Size = UDim2.fromOffset(300, 36),
+			BackgroundTransparency = 1, AutoButtonColor = false, Text = label, Font = Forge.TitleFont, TextSize = 26, TextColor3 = C.Muted,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, TextStrokeTransparency = 0.8, TextStrokeColor3 = C.Lacquer, Selectable = true }) :: TextButton
+		local line = Forge.hairline(block, "Focus", UDim2.fromOffset(26, y + 38), UDim2.fromOffset(0, 1), C.Gilt, "right")
+		items[i] = { Button = button, Line = line, Label = label }
+		button.MouseEnter:Connect(function() focus = i; paint() end)
+		button.Activated:Connect(function() choice:Fire(label) end)
+	end
+	paint()
+
+	local function fit()
+		local size = gui.AbsoluteSize
+		scale.Scale = math.clamp(math.min(size.Y / 900, size.X / 1100), 0.55, 1.5)
+	end
+	fit()
+	local resize = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	local keys = UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
+		if processed or not gui.Enabled then return end
+		local step = InputMap.menuStep(io.KeyCode)
+		if step == "Up" then
+			focus = math.max(1, focus - 1); paint()
+		elseif step == "Down" then
+			focus = math.min(#items, focus + 1); paint()
+		elseif step == "Confirm" then
+			choice:Fire(items[focus].Label)
+		end
+	end)
+
+	-- Open: the field fades up from black, then the name, then the menu.
+	local slow = TweenInfo.new(Title.FadeIn, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+	TweenService:Create(cover, slow, { BackgroundTransparency = 1 }):Play()
+	task.delay(0.6, function()
+		TweenService:Create(name, TweenInfo.new(1.4, Enum.EasingStyle.Sine), { TextTransparency = 0 }):Play()
+		task.wait(0.7)
+		for _, item in items do
+			TweenService:Create(item.Button, TweenInfo.new(0.8, Enum.EasingStyle.Sine), { TextTransparency = 0 }):Play()
+		end
+	end)
+
+	while true do
+		local picked = choice.Event:Wait()
+		if picked == "Begin Journey" then break end
+		if picked == "Settings" and openSettings then
+			gui.Enabled = false
+			local window = openSettings()
+			while window and window.Visible do task.wait(0.1) end
+			gui.Enabled = true
+			paint()
+		end
+	end
+
+	keys:Disconnect(); resize:Disconnect()
+	local close = TweenService:Create(cover, TweenInfo.new(Title.FadeOut, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
+	close:Play()
+	close.Completed:Wait()
+	stop()
+	TitleScene.destroy(scene)
+	choice:Destroy()
+	ui.TitleActive = false
+	input:SetMenu(false, "Title")
+	for _, child in gui:GetChildren() do
+		if child ~= cover then child:Destroy() end
+	end
+	return gui
+end
+
+-- Fades the cover Title.Run returned and removes it.
+function Title.release(gui: ScreenGui, seconds: number?)
+	local cover = gui:FindFirstChild("Cover") :: Frame?
+	if not cover then gui:Destroy(); return end
+	local fade = TweenService:Create(cover, TweenInfo.new(seconds or 0.8, Enum.EasingStyle.Sine), { BackgroundTransparency = 1 })
+	fade.Completed:Once(function() gui:Destroy() end)
+	fade:Play()
+end
+
+return Title

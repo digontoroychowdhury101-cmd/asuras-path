@@ -744,6 +744,7 @@ local function onCharacter(player: Player, model: Model)
 	if e.Cosmetics then
 		model:SetAttribute("Trunks", e.Cosmetics.Trunks)
 		model:SetAttribute("Gloves", e.Cosmetics.Gloves)
+		Appearance.Look(model, e.Cosmetics, e.Connections)
 	end
 	if created then
 		notify(addedListeners, id, "Player")
@@ -2196,6 +2197,7 @@ function Service.UpdateCosmetics(userId: number, trunks: string?, gloves: string
 	end
 	if cosmetics then
 		e.Cosmetics = cosmetics
+		Appearance.Look(e.Model, cosmetics, e.Connections)
 	end
 	if trunks then
 		e.Model:SetAttribute("Trunks", trunks)

@@ -118,10 +118,12 @@ function Panel.new(gui: ScreenGui, send: (any) -> (), label: ((string) -> string
 	for order, name in TABS do
 		local tab = Equipment.choice(tabs, TAB_TEXT[name], function() view.Tab = name; render(view) end)
 		tab.LayoutOrder, tab.Size = order, UDim2.new(0.25, -5, 1, 0)
-		tab.Name, tab.TextSize, tab.TextScaled = name, 16, true
-		HudKit.make("UITextSizeConstraint", tab, { MinTextSize = 12, MaxTextSize = 17 })
-		HudKit.make("Frame", tab, { Name = "Underline", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -2),
-			Size = UDim2.new(0.66, 0, 0, 2), BackgroundColor3 = T.Gold, BorderSizePixel = 0 })
+		tab.Name, tab.TextSize, tab.TextScaled, tab.Font = name, 19, true, T.TitleFont
+		HudKit.make("UITextSizeConstraint", tab, { MinTextSize = 13, MaxTextSize = 20 })
+		local underline = HudKit.make("Frame", tab, { Name = "Underline", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3),
+			Size = UDim2.new(0.5, 0, 0, 1), BackgroundColor3 = T.Gold, BorderSizePixel = 0 })
+		HudKit.make("UIGradient", underline, { Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) })
 		view.Tabs[name] = tab
 	end
 	window.Body:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() layout(view) end)

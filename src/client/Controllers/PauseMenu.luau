@@ -100,10 +100,11 @@ function Menu.new(camera: any, input: any, ui: any, remote: RemoteEvent, control
 	section(main, 6, "Preferences")
 	route(main, 7, "Settings", function() self:Show("Settings") end)
 	route(main, 8, "Controls", function() self:Close(); controls:SetOpen(true) end)
+	route(main, 9, "Appearance", function() self:Close(); if ui.OnAppearance then ui.OnAppearance() end end)
 
-	section(main, 9, "Replay")
-	route(main, 10, "Training", function() self:Close(); if ui.OnTraining then ui.OnTraining("Replay") end end)
-	route(main, 11, "Opening", function() self:Close(); if ui.OnPrologue then ui.OnPrologue() end end)
+	section(main, 10, "Replay")
+	route(main, 11, "Training", function() self:Close(); if ui.OnTraining then ui.OnTraining("Replay") end end)
+	route(main, 12, "Opening", function() self:Close(); if ui.OnPrologue then ui.OnPrologue() end end)
 
 	local settings = page(self, "Settings")
 	settings.Size = UDim2.new(1, 0, 1, -76)
@@ -164,7 +165,7 @@ end
 function Menu.Blocked(self: PauseMenu): boolean
 	local ui = self.Ui
 	-- One window at a time: Respite opened over Lin or the Codex stacked two translucent panels (F03).
-	return ui.DeathShown or ui.PrologueActive == true or ui.EndingActive == true or ui.DialogueOpen == true or ui.Altar.Visible or self.Arsenal.Visible
+	return ui.DeathShown or ui.PrologueActive == true or ui.TitleActive == true or ui.CreationOpen == true or ui.EndingActive == true or ui.DialogueOpen == true or ui.Altar.Visible or self.Arsenal.Visible
 end
 
 function Menu.Show(self: PauseMenu, name: string)

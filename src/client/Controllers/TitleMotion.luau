@@ -1,0 +1,218 @@
+--!strict
+-- Pure camera drift, parallax, travelling wind field and single-BulkMoveTo render loop
+-- for the real-time title screen. Services are fetched inside start() only.
+
+local TitleScene = require(script.Parent.TitleScene)
+
+local TitleMotion = {}
+
+TitleMotion.Limits = table.freeze({
+	Lateral = 4,
+	Push = 2,
+	Yaw = math.rad(2),
+	Bob = 0.08,
+	Roll = math.rad(0.3),
+	Parallax = 1.5,
+	ParallaxYaw = math.rad(1.5),
+	GustSpeed = 6,
+	MaxSway = 0.32,
+})
+
+local TAU = math.pi * 2
+local STEP_NAME = "AsuraTitle"
+local PARALLAX_RATE = 5
+local REDUCED_DRIFT_SCALE = 0.2
+local WIND_DIR_X = 0.8
+local WIND_DIR_Z = 0.6
+local GUST_WAVELENGTH = 140
+local STICK_DEADZONE = 0.12
+local MOUSE_IDLE_SECONDS = 0.25
+
+-- Pure offset CFrame relative to Scene.Home. Incommensurate periods (23, 37, 51, 61 s) avoid visible looping.
+function TitleMotion.pose(t: number, mouse: Vector2, reduced: boolean?): CFrame
+	local limits = TitleMotion.Limits
+	local driftScale = if reduced then REDUCED_DRIFT_SCALE else 1
+
+	local mx = math.clamp(mouse.X, -1, 1)
+	local my = math.clamp(mouse.Y, -1, 1)
+	local mLen = math.sqrt(mx * mx + my * my)
+	if mLen > 1 then
+		mx /= mLen
+		my /= mLen
+	end
+
+	local waveX = 0.55 * math.sin(TAU * t / 23)
+		+ 0.30 * math.sin(TAU * t / 37 + 1.1)
+		+ 0.15 * math.sin(TAU * t / 61 + 2.4)
+	local waveZ = 0.50 * math.sin(TAU * t / 37 + 0.7)
+		+ 0.35 * math.sin(TAU * t / 51 + 1.9)
+		+ 0.15 * math.sin(TAU * t / 23 + 3.1)
+	local waveYaw = 0.50 * math.sin(TAU * t / 51 + 0.4)
+		+ 0.32 * math.sin(TAU * t / 23 + 2.2)
+		+ 0.18 * math.sin(TAU * t / 61 + 4.0)
+	local waveBob = math.sin(TAU * t / 5)
+	local waveRoll = 0.60 * math.sin(TAU * t / 61 + 0.9)
+		+ 0.40 * math.sin(TAU * t / 37 + 2.7)
+
+	local offsetX = waveX * limits.Lateral * driftScale + mx * limits.Parallax
+	local offsetY = waveBob * limits.Bob * driftScale - my * limits.Parallax
+	local offsetZ = waveZ * limits.Push * driftScale
+
+	-- YXZ order keeps yaw and pitch decoupled from roll so reduced motion holds roll at exactly zero.
+	local pitch = -my * limits.ParallaxYaw
+	local yaw = waveYaw * limits.Yaw * driftScale - mx * limits.ParallaxYaw
+	local roll = if reduced then 0 else waveRoll * limits.Roll
+
+	return CFrame.new(offsetX, offsetY, offsetZ) * CFrame.fromEulerAnglesYXZ(pitch, yaw, roll)
+end
+
+-- Travelling gust front along (0.8, 0.6) in XZ at GustSpeed studs/s plus per-blade flutter, bounded by MaxSway.
+function TitleMotion.wind(t: number, x: number, z: number): number
+	local limits = TitleMotion.Limits
+	local phase = (x * WIND_DIR_X + z * WIND_DIR_Z - limits.GustSpeed * t) / GUST_WAVELENGTH
+	local theta = phase * TAU
+	local swell = 0.58 * math.sin(theta) + 0.22 * math.sin(theta * 2.13 + 0.9) + 0.08
+	local bladeSeed = x * 0.37 + z * 0.53
+	local flutter = 0.12 * math.sin(t * 2.7 + bladeSeed) * (0.65 + 0.35 * math.cos(t * 1.15 - x * 0.19 + z * 0.29))
+	return math.clamp((swell + flutter) * limits.MaxSway, -limits.MaxSway, limits.MaxSway)
+end
+
+function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
+	local RunService = game:GetService("RunService")
+	local UserInputService = game:GetService("UserInputService")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Workspace = game:GetService("Workspace")
+
+	local Effects = require((ReplicatedStorage:WaitForChild("AsurasPath") :: any).Shared.EffectsPreference)
+
+	local previousCameraType = camera.CameraType
+	local previousFieldOfView = camera.FieldOfView
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = 70 -- the scene is framed for 70 degrees: torii on the right third at 16:9
+
+	local count = #scene.Grass
+	local parts: { BasePart } = table.create(count) :: { BasePart }
+	local restCFrames: { CFrame } = table.create(count, CFrame.identity)
+	local swayWeights: { number } = table.create(count, 0)
+	local pivotCFrames: { CFrame } = table.create(count, CFrame.identity)
+	local localRestCFrames: { CFrame } = table.create(count, CFrame.identity)
+	local baseX: { number } = table.create(count, 0)
+	local baseZ: { number } = table.create(count, 0)
+	local outCFrames: { CFrame } = table.create(count, CFrame.identity)
+
+	-- Precompute each blade's ground pivot B and rest-in-pivot frame once so step allocates no tables.
+	for i = 1, count do
+		local part = scene.Grass[i]
+		local restCf = scene.Rest[i]
+		local halfLength = part.Size.Y * 0.5
+		local basePoint = restCf.Position - restCf.UpVector * halfLength
+		parts[i] = part
+		restCFrames[i] = restCf
+		swayWeights[i] = scene.Sway[i]
+		pivotCFrames[i] = CFrame.new(basePoint)
+		localRestCFrames[i] = CFrame.new(-basePoint) * restCf
+		baseX[i] = basePoint.X
+		baseZ[i] = basePoint.Z
+		outCFrames[i] = restCf
+	end
+
+	local elapsed = 0
+	local smoothX = 0
+	local smoothY = 0
+	local lastMouseLoc: Vector2? = nil
+	local mouseIdle = MOUSE_IDLE_SECONDS
+	local targetX = 0
+	local targetY = 0
+
+	local function readGamepadStick(): (boolean, number, number)
+		local state = UserInputService:GetGamepadState(Enum.UserInputType.Gamepad1)
+		if state then
+			for _, input in state do
+				if input.KeyCode == Enum.KeyCode.Thumbstick2 then
+					local pos = input.Position
+					local mag = math.sqrt(pos.X * pos.X + pos.Y * pos.Y)
+					if mag > STICK_DEADZONE then
+						return true, math.clamp(pos.X, -1, 1), math.clamp(-pos.Y, -1, 1)
+					end
+					break
+				end
+			end
+		end
+		return false, 0, 0
+	end
+
+	local function sampleInput(dt: number)
+		local lastInput = UserInputService:GetLastInputType()
+		if lastInput == Enum.UserInputType.Touch then
+			targetX, targetY = 0, 0
+			return
+		end
+
+		local vp = camera.ViewportSize
+		local mouseActive = false
+		if UserInputService.MouseEnabled and vp.X > 0 and vp.Y > 0 then
+			local loc = UserInputService:GetMouseLocation()
+			if lastMouseLoc == nil or (loc - lastMouseLoc).Magnitude > 0.5 then
+				lastMouseLoc = loc
+				mouseIdle = 0
+				mouseActive = true
+				targetX = math.clamp((loc.X / vp.X) * 2 - 1, -1, 1)
+				targetY = math.clamp((loc.Y / vp.Y) * 2 - 1, -1, 1)
+			else
+				mouseIdle += dt
+			end
+		else
+			mouseIdle += dt
+		end
+
+		if not mouseActive and mouseIdle >= MOUSE_IDLE_SECONDS then
+			local hasStick, gx, gy = readGamepadStick()
+			if hasStick then
+				targetX, targetY = gx, gy
+			elseif lastInput == Enum.UserInputType.Gamepad1 then
+				targetX, targetY = 0, 0
+			end
+		end
+	end
+
+	local function step(dt: number)
+		local clampedDt = math.clamp(dt, 0, 0.1)
+		elapsed += clampedDt
+
+		sampleInput(clampedDt)
+		local alpha = 1 - math.exp(-clampedDt * PARALLAX_RATE)
+		smoothX += (targetX - smoothX) * alpha
+		smoothY += (targetY - smoothY) * alpha
+
+		local reduced = Effects.reducedMotion()
+		camera.CFrame = scene.Home * TitleMotion.pose(elapsed, Vector2.new(smoothX, smoothY), reduced)
+
+		if count > 0 then
+			for i = 1, count do
+				local lean = TitleMotion.wind(elapsed, baseX[i], baseZ[i]) * swayWeights[i]
+				local leanX = lean * WIND_DIR_Z
+				local leanZ = -lean * WIND_DIR_X
+				outCFrames[i] = pivotCFrames[i] * CFrame.Angles(leanX, 0, leanZ) * localRestCFrames[i]
+			end
+			Workspace:BulkMoveTo(parts, outCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+
+	RunService:BindToRenderStep(STEP_NAME, Enum.RenderPriority.Last.Value, step)
+
+	local stopped = false
+	return function()
+		if stopped then
+			return
+		end
+		stopped = true
+		RunService:UnbindFromRenderStep(STEP_NAME)
+		camera.CameraType = previousCameraType
+		camera.FieldOfView = previousFieldOfView
+		if count > 0 then
+			Workspace:BulkMoveTo(parts, restCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+end
+
+return TitleMotion

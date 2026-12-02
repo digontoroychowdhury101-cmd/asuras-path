@@ -51,6 +51,8 @@ local DeviceLayout = require(controllers:WaitForChild("DeviceLayout", timeout) :
 local LandscapeBudget = require(controllers:WaitForChild("LandscapeBudget", timeout) :: ModuleScript)
 local FoliageWind = require(controllers:WaitForChild("FoliageWind", timeout) :: ModuleScript)
 local ShenLake = require(controllers:WaitForChild("ShenLakeController", timeout) :: ModuleScript)
+local TitleScreen = require(controllers:WaitForChild("TitleScreen", timeout) :: ModuleScript)
+local Creation = require(controllers:WaitForChild("CharacterCreation", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -127,6 +129,7 @@ local shenLake = ShenLake.new(camera) -- Shen's lake trial: the crack, the gathe
 local devices = DeviceLayout.new(ui, input, { input.TouchGui, dialogue.View.Gui },
 	{ Window = spells.Panel.Window, Hint = spells.Panel.Hint }, pause)
 ui.OnPrologue = function() task.spawn(Prologue.Play, ui, input, camera, true) end -- Respite: replay opening
+ui.OnAppearance = function() task.spawn(Creation.Open, ui, input, camera, shopRemote) end -- Respite: appearance
 local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and player list off
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
@@ -233,7 +236,8 @@ RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, f
 	camera:Update(frame)
 	feel:Update(frame)
 	sanguine:Update(frame)
-	weather:Update(frame); environment:Update(frame); soundscape:Update(frame)
+	if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end -- the title lights its own field
+	soundscape:Update(frame)
 	ui:Update(frame)
 	colosseum:Update(frame)
  wagers:Update()
@@ -249,5 +253,20 @@ RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, f
 end)
 
 player:SetAttribute("AsuraClientReady", true)
-task.spawn(Prologue.Play, ui, input, camera)
+-- The opening: the title, then (for a newcomer) the appearance screen, then the prologue's veil.
+task.spawn(function()
+	local cover = TitleScreen.Run(ui, input, function()
+		pause:Open(); pause:Show("Settings")
+		return pause.Window.Root
+	end)
+	local deadline = os.clock() + 8
+	while player:GetAttribute("AsuraAltars") == nil and os.clock() < deadline do task.wait(0.1) end
+	if Prologue.isNewcomer(player:GetAttribute("AsuraAltars")) then
+		task.delay(0.4, TitleScreen.release, cover)
+		Creation.Open(ui, input, camera, shopRemote)
+	else
+		task.delay(0.4, TitleScreen.release, cover, 0.2)
+	end
+	Prologue.Play(ui, input, camera)
+end)
 print("[Asura's Path] Client ready: camlock, game feel, Souls HUD and Colosseum online.")

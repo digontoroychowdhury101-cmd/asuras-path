@@ -38,7 +38,7 @@ end
 -- The six inputs, in Flags order, read without building a table.
 local function read(ui: any): (boolean, boolean, boolean, boolean, boolean, boolean)
 	return ui.DeathShown == true,
-		ui.PrologueActive == true or ui.EndingActive == true, -- the crossing is cinematic too
+		ui.PrologueActive == true or ui.EndingActive == true or ui.TitleActive == true or ui.CreationOpen == true, -- the crossing, the title and the creation screen are cinematic too
 		ui.DialogueOpen == true,
 		ui.Altar ~= nil and ui.Altar.Visible == true,
 		ui.BossEntity ~= nil,

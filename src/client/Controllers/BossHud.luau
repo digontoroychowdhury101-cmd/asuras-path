@@ -8,8 +8,8 @@ local marks: { [Frame]: Marks } = setmetatable({}, { __mode = "k" }) :: any
 function Hud.decorate(frame: Frame, title: string, phases: number)
 	local old = frame:FindFirstChild("HonoraryTitle")
 	if old then old:Destroy() end
-	Kit.label(frame, title, 16, Enum.Font.Garamond, Kit.Palette.Gold, { Name = "HonoraryTitle", Position = UDim2.fromOffset(0, 26),
-		Size = UDim2.new(1, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
+	Kit.label(frame, title, 15, Enum.Font.Garamond, Kit.Palette.Muted, { Name = "HonoraryTitle", Position = UDim2.fromOffset(0, 70),
+		Size = UDim2.new(1, 0, 0, 18), TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, TextStrokeTransparency = 0.7 })
 	local track = frame:FindFirstChild("Health") :: Frame
 	for _, child in track:GetChildren() do if string.sub(child.Name, 1, 7) == "Segment" then child:Destroy() end end
 	local segments: { Frame } = {}

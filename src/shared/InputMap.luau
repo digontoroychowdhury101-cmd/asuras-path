@@ -142,4 +142,18 @@ function InputMap.conflicts(): { string }
 	return found
 end
 
+-- Menu navigation for full-screen menus that park gameplay input first (the title, the appearance
+-- screen). These keys only move a cursor while no command is listening, so they are not rebindable.
+local MENU_STEPS: { [string]: string } = {
+	Up = "Up", W = "Up", DPadUp = "Up",
+	Down = "Down", S = "Down", DPadDown = "Down",
+	Left = "Left", A = "Left", DPadLeft = "Left",
+	Right = "Right", D = "Right", DPadRight = "Right",
+	Return = "Confirm", KeypadEnter = "Confirm", Space = "Confirm", ButtonA = "Confirm",
+	Escape = "Back", ButtonB = "Back",
+}
+function InputMap.menuStep(key: Enum.KeyCode): string?
+	return MENU_STEPS[key.Name]
+end
+
 return table.freeze(InputMap)
