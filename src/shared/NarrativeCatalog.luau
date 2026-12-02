@@ -10,7 +10,7 @@ local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Tra
 Catalog.Premise="Shen, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
  Gao={Name="Master Smith Gao",X=-86,Y=603,Z=899,Color={74,57,49},Start="Greeting",Nodes={
-  Greeting={Text="I lost my eyes to the <i>Jade Cataclysm</i>. Still, I can hear the blood upon your blade. What burden have you brought?",Choices={
+  Greeting={Text="I lost my eyes to the <i>Splintering</i>. Still, I can hear the blood upon your blade. What burden have you brought?",Choices={
    {Label="Reinforce or infuse my weapon",Next="Forge",Action="Forge"},{Label="See to my armour",Next="Armor",Action="Armor"},{Label="What can a sovereign's soul become?",Next="Remembrance"},{Label="Farewell",Close=true}}},
   Armor={Text="A suit does not spare you the blow you could have stepped from. It spares you the one you could not. Weigh it.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},
   Forge={Text="Iron remembers every wound. Bring ore, starfall, and dragonite; I will teach your steel to remember you.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},

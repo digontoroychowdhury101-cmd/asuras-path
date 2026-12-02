@@ -179,11 +179,11 @@
     },
     "Voice_Gao_Greeting": {
       "cueKey": "Voice_Gao_Greeting",
-      "assetId": "rbxassetid://98721260447964",
-      "operationId": "73b96e7a-0c19-46d8-a9dc-35a356af42bd",
+      "assetId": "rbxassetid://78225790789507",
+      "operationId": "c879c87e-4025-446a-9a39-53df02e314c9",
       "source": "outputs/research/asuras-path-development/audio/normalised/voice/gao_greeting.mp3",
-      "sha256": "1eb11f2a6451cea601ac1cf6c3bab7e9d5a4ae6a88044db375d875a49f996b1d",
-      "seconds": 9.33,
+      "sha256": "29c7056fd6b10774a1ca2e146e49491c69a276feef4bbbfbab24dd1003552733",
+      "seconds": 8.67,
       "uploaded": "2026-12-02",
       "moderationState": "Approved",
       "moderationChecked": "2026-12-02 (Open Cloud assets/v1 moderationResult readback)"

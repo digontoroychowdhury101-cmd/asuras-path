@@ -356,14 +356,14 @@ The creator approved one tagged take of the monk's sighted bark, per `monk-voice
 
 ## Wave 4: Gao's greeting re-voiced for "the Splintering" (2 Dec, creator-approved)
 
-The creator renamed "Jade Cataclysm" to "the Splintering" and approved re-voicing Gao's greeting: "yes that's fine. as long as credits are never charged to my bank card." The new take is normalised and waits for upload. The game still plays the old greeting and shows the old text.
+The creator renamed "Jade Cataclysm" to "the Splintering" and approved re-voicing Gao's greeting: "yes that's fine. as long as credits are never charged to my bank card." The new take is uploaded, approved and wired in, and the dialogue text matches it.
 
 - **Settings:** as for Gao's other clips (`story-decisions.md`, Gao's greeting): model `eleven_v4`, voice Eldrin (`LvmvHEBEmMJBJw9UuhwO`), plain text, no tags, generations_count 1. Text: "I lost my eyes to the Splintering. Still, I can hear the blood upon your blade. What burden have you brought?"
 - **Cost:** 109 credits, matching the estimate. The counter rose from 10,856 to 10,965 of the plan's 40,000 included characters. Overage stayed at $0, so nothing was billed beyond the plan.
 - **Files:**
   - Raw: `audio/voice/gao_greeting.mp3`, replaced. The old raw was a byte-identical copy of `audio/auditions/gao_eldrin.mp3`, which stays.
   - Upload source: `audio/normalised/voice/gao_greeting.mp3`. It is the Gao group's recorded gain (-3.8 dB, `manifest.csv`) applied to this take alone, limited at -2.0 dBFS. The other Gao clips are untouched.
-  - The ledger row `Voice_Gao_Greeting` in `assets/RD_SLICE_AUDIO_UPLOADED.json` still describes the old upload (sha256 `1eb11f2a…`). The new source's sha256 is `29c7056f…`.
+  - The ledger row `Voice_Gao_Greeting` in `assets/RD_SLICE_AUDIO_UPLOADED.json` describes this take (sha256 `29c7056f…`). Nothing references the old upload, `rbxassetid://98721260447964` (sha256 `1eb11f2a…`), any more.
 
 | File | Length | Voiced | LUFS | Peak (dBFS) |
 |---|---|---|---|---|
@@ -371,10 +371,8 @@ The creator renamed "Jade Cataclysm" to "the Splintering" and approved re-voicin
 | Splintering take, raw | 8.64 s | 8.40 s | -17.4 | -1.6 |
 | Splintering take, normalised | 8.67 s | 8.38 s | -21.5 | -5.8 |
 
-- **Next, as one commit once Roblox approves the upload:**
-  - Upload the normalised file through the Studio MCP (`open_cloud_invoke`).
-  - Swap `Voice_Gao_Greeting` at `src/shared/PresentationAssets.luau:81`.
-  - Replace the ledger row: assetId, operationId, sha256, seconds 8.67, moderation.
-  - Update the Gao greeting row in `manifest.csv`.
-  - Change `src/shared/NarrativeCatalog.luau:13` to `<i>Splintering</i>`.
+- **Uploaded and wired (2 Dec, one commit):**
+  - Uploaded through the Studio MCP (`open_cloud_invoke`, Open Cloud assets/v1) as `rbxassetid://78225790789507`, operation `c879c87e-4025-446a-9a39-53df02e314c9`. The moderation readback went from Reviewing to Approved within about ten minutes.
+  - `src/shared/PresentationAssets.luau:81` carries the new id. The ledger row and the `manifest.csv` row describe the new take.
+  - `src/shared/NarrativeCatalog.luau:13` reads "I lost my eyes to the <i>Splintering</i>."
 - **Not checked by ear:** I cannot listen. The pass test is that Eldrin sounds like Gao's other three lines and says "Splintering" cleanly.
