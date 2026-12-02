@@ -44,7 +44,10 @@ for key in RoofFades.Keys do
 	count += 1
 	local piece = string.match(key, "^(.-)__Roof$")
 	check(key .. " is a roof row of a kit registry", piece ~= nil and type(registryRow(piece, key)) == "table")
+	check(key .. "'s kit has a Timber row, the frame tagged with it", piece ~= nil and type(registryRow(piece, piece .. "__Timber")) == "table")
 end
+check("the camera passes a listed kit's roof and timber only", RoofFades.Subs.Roof == true and RoofFades.Subs.Timber == true
+	and RoofFades.Subs.Stone == nil and table.isfrozen(RoofFades.Subs))
 check("seventeen walk-in roofs from the survey (" .. count .. ")", count == 17)
 check("the keys cannot be changed at run time", table.isfrozen(RoofFades.Keys))
 
@@ -61,7 +64,11 @@ check("a walk-in roof from the biome builder is tagged", RoofFades.walkIn(part("
 check("an alias placement keeps its registry key (Ravine_Lift_Station builds Amber_Lift_Station__Roof)",
 	RoofFades.walkIn(part("Amber_Lift_Station__Roof", "BiomeSub", "Roof")))
 check("a roof with no standing room under it is not", not RoofFades.walkIn(part("Bell_Gatehouse_Intact__Roof", "SliceSub", "Roof")))
-check("the walls and posts of a walk-in piece are not", not RoofFades.walkIn(part("Hermit_Hut__Timber", "SliceSub", "Timber")))
+check("a walk-in piece's timber frame is tagged with its roof", RoofFades.walkIn(part("Hermit_Hut__Timber", "SliceSub", "Timber")))
+check("and so is a biome-built one's", RoofFades.walkIn(part("Fisher_Hut_B__Timber", "BiomeSub", "Timber")))
+check("its stone walls are not", not RoofFades.walkIn(part("Hermit_Hut__Stone", "SliceSub", "Stone")))
+check("nor an unlisted piece's timber", not RoofFades.walkIn(part("Bell_Gatehouse_Intact__Timber", "SliceSub", "Timber")))
+check("nor a part whose name and sub disagree", not RoofFades.walkIn(part("Hermit_Hut__Timber", "SliceSub", "Roof")))
 check("a part that only borrows a roof's name is not", not RoofFades.walkIn(part("Amber_House_A__Roof")))
 local model = part("Amber_House_A__Roof", "BiomeSub", "Roof")
 model.Class = "Model"

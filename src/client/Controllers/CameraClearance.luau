@@ -152,14 +152,17 @@ end
 
 -- A roof the player can walk under carries AsuraCameraFade, on a folder of its parts or on the roof part
 -- itself (RoofFades tags the overworld's). The camera probe passes through it (Clearance.roofFilter), and
--- it fades while the lens-to-head line crosses, or the lens sits inside, its box.
-Clearance.RoofFade, Clearance.RoofMargin = 0.8, 1.5
+-- it fades while the lens-to-head line crosses, or the lens sits inside, its box. A part tagged on its own must
+-- also lie on that line itself, within SweepRadius: a timber frame's box spans its whole building, so the box alone
+-- would fade a house's trim, or the deck underfoot, whenever the player stood near it.
+Clearance.RoofFade, Clearance.RoofMargin, Clearance.SweepRadius = 0.8, 1.5, 0.6
 type Box = {
 	Min: Vector3,
 	Max: Vector3,
 	Parts: { BasePart },
 	Stale: boolean, -- a BasePart joined or left since the box was measured (streaming loads a long roof piece by piece)
 	Links: { RBXScriptConnection },
+	Sweep: RaycastParams?, -- a lone tagged part's sweep, made once so the filter is not rebuilt every frame
 }
 local boxes: { [Instance]: Box } = {}
 local roofs: { [Instance]: boolean } = {}
@@ -268,12 +271,24 @@ function Clearance.roofFilter(): ({ Instance }, number)
 	local list = roofList()
 	return list, roofVersion
 end
+-- Whether a lone tagged part lies on the head-to-lens line: a sweep from the head, so a lens buried in the mesh counts.
+local function onLine(part: BasePart, box: Box, lens: Vector3, head: Vector3): boolean
+	local sweep = box.Sweep
+	if not sweep then
+		sweep = RaycastParams.new()
+		sweep.FilterType = Enum.RaycastFilterType.Include
+		sweep.FilterDescendantsInstances = { part }
+		box.Sweep = sweep
+	end
+	return workspace:Spherecast(head, Clearance.SweepRadius, lens - head, sweep) ~= nil
+end
 function Clearance.roofs(lens: Vector3, head: Vector3)
 	local pad = Vector3.one * Clearance.RoofMargin -- a lens tucked just under the eave counts too
 	for _, folder in roofList() do
 		local box = boxOf(folder)
 		local hide = (box.Min + box.Max) * 0.5 - head
 		local near = hide.Magnitude < 60 and Clearance.crosses(lens, head, box.Min - pad, box.Max + pad)
+		if near and folder:IsA("BasePart") then near = onLine(folder :: BasePart, box, lens, head) end
 		if near ~= (roofs[folder] == true) then
 			roofs[folder] = near or nil
 			for _, part in box.Parts do part.LocalTransparencyModifier = if near then Clearance.RoofFade else 0 end

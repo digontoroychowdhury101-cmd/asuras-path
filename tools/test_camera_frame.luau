@@ -314,6 +314,12 @@ local function newWorld(sources)
 	end
 	local function meets(part, cast): boolean
 		if prop(part, "CanQuery") == false then return false end
+		if cast.FilterType == roblox.Enum.RaycastFilterType.Include then -- only the listed instances and their descendants
+			for _, keep in cast.FilterDescendantsInstances do
+				if within(part, keep) then return true end
+			end
+			return false
+		end
 		for _, skip in cast.FilterDescendantsInstances do
 			if within(part, skip) then return false end
 		end
@@ -364,7 +370,7 @@ local function newWorld(sources)
 		env.game, env.workspace = Game, workspace
 		return luau.load(source, { debugName = name, environment = env })()
 	end
-	w.Clearance = load("CameraClearance", sources.Clearance, { Vector3 = V3 })
+	w.Clearance = load("CameraClearance", sources.Clearance, { Vector3 = V3, Enum = roblox.Enum, RaycastParams = { new = params } })
 	local cinematics = { restore = function() end, begin = function() return nil end, step = function() return false end }
 	local siblings = folder({ WorldStateController = {}, BossCinematics = cinematics, PortraitCamera = { Fov = 52 }, CameraClearance = w.Clearance })
 	w.Controller = load("CameraController", sources.Controller, { script = { Parent = siblings }, require = function(m) return m end,
@@ -554,6 +560,22 @@ local function scene(w, expect)
 		expect("a walk-in roof tagged on its own part leaves the boom at full length", view.Occluded > 10 and view.BoomRatio == 1,
 			string.format("boom %.2f, ratio %.2f", view.Occluded, view.BoomRatio))
 		expect("and fades while it hides the player", fade(eave) == Clearance.RoofFade, fade(eave))
+	end)
+	-- A timber frame tagged the same way: a rafter a stud beside the lens-to-head line sits inside the padded box
+	-- (as a whole building's frame would) but not on the line, so it stays solid.
+	local rafter
+	w.at(4.4, function() -- placed and read before the steady window that opens at 4.5
+		local lens, head = prop(w.Camera, "CFrame").P, prop(w.Camera, "Focus").P
+		local mid, line = (lens + head) * 0.5, (lens - head).Unit
+		local side = line:Cross(V3.new(0, 1, 0)).Unit
+		rafter = w.New("Part", { Name = "Rafter", Size = V3.new(0.4, 0.4, 0.4), CFrame = CF.new(mid + side * 1.0), CollisionGroup = "WorldGeometry",
+			Anchored = true })
+		rafter.Parent = w.Map
+		w.tag(rafter, TAG, true)
+	end)
+	w.at(4.48, function()
+		expect("a tagged timber beside the line, though inside its padded box, stays solid", fade(rafter) == 0, fade(rafter))
+		expect("while the eave on the line stays faded", fade(eave) == Clearance.RoofFade, fade(eave))
 	end)
 	w.at(6.5, function() sword = w.part("Sword", hero.At, hero.Model) end)
 	w.at(7.2, function() w.camera(function() view:Impulse(V3.new(1, 0, 0), 1.5, 2) end) end)

@@ -2,7 +2,9 @@
 -- ModuleScript: ServerScriptService/AsurasPath/Services/RoofFades
 -- Walk-in roofs. A player can stand right under these overworld roof sub-meshes, so each carries AsuraCameraFade: the
 -- camera probe passes through it and CameraClearance fades it while it hides the player, instead of squeezing the boom
--- under the eaves. Walls, posts, ceilings and floors stay solid to the camera.
+-- under the eaves. The same kit's Timber sub-mesh (its posts, rafters and trim, one mesh) is tagged too: in Play on
+-- 2 December it stopped the boom at the eave before the roof did (hermit hut 36% full-length booms with the roof
+-- alone, 92% with roof and timber). Stone, plaster and other walls stay solid to the camera.
 -- The keys come from the Play survey of 2 December 2026 (outputs/research/asuras-path-development/PLAN.md). One sample of
 -- each roofed kit piece was raised in an empty spot and sampled 11 by 11 under its roof. A key is listed when, at some
 -- ground-level spot, the roof is the first thing overhead, with 6.5 to 24 studs of headroom. Not listed: the gatehouses,
@@ -36,12 +38,25 @@ RoofFades.Keys = table.freeze({
 	Frost_Fishing_Hut__Roof = true,
 })
 
--- A roof sub-mesh as SliceDressingService or BiomeDressingService raises it: a part named <key>, whose sub is Roof.
+-- The sub-meshes of a listed kit that the camera passes: its roof and its timber frame.
+RoofFades.Subs = table.freeze({ Roof = true, Timber = true })
+
+-- A sub-mesh as SliceDressingService or BiomeDressingService raises it: a part named <piece>__<sub>, carrying its sub,
+-- for a piece whose <piece>__Roof key is listed.
 function RoofFades.walkIn(instance: Instance): boolean
-	if not instance:IsA("BasePart") or RoofFades.Keys[instance.Name] ~= true then
+	if not instance:IsA("BasePart") then
 		return false
 	end
-	return (instance:GetAttribute("SliceSub") or instance:GetAttribute("BiomeSub")) == "Roof"
+	local sub = instance:GetAttribute("SliceSub") or instance:GetAttribute("BiomeSub")
+	if type(sub) ~= "string" or RoofFades.Subs[sub] ~= true then
+		return false
+	end
+	local suffix = "__" .. sub
+	local name = instance.Name
+	if string.sub(name, -#suffix) ~= suffix then
+		return false
+	end
+	return RoofFades.Keys[string.sub(name, 1, -#suffix - 1) .. "__Roof"] == true
 end
 
 -- Tags the walk-in roofs under the map now, then each one as it is raised (the biome builder raises and drops cells near
