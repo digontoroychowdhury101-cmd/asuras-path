@@ -52,12 +52,13 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	boss("VenerableBaize", "Baize", "The Frostbound", "BambooPass", 0, -1470, 1100, "Unarmed", Attacks.Baize, "Beast", 1.5, "Pillar")
 	boss("SlumberingTitan", "The Slumbering Titan", "Ancient of the Sunken Crypt", "SanctuaryDepths", 520, 880, 1600, "Guandao", Attacks.Titan, "Colossus", 3, "Lunge")
 	boss("SovereignWu", "Wu", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
-	boss("TwinSentinels", "General Zhao", "The Twin Sentinels: Zhao and the Iron Bull", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
+	boss("TwinSentinels", "General Zhao", "The Twin Sentinels: Zhao and the Iron Ox", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
 	boss("AzureWyrm", "Azure Wyrm", "Overlord of the Heavenly Summit", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
-	duo.Partner = { Name = "The Iron Bull", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
+	-- Shown as the Iron Ox (creator, 2 Dec 2026); the id, weapon id and "Bull" clip prefix keep the old name.
+	duo.Partner = { Name = "The Iron Ox", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
 		Attacks = Attacks.Bull, Affinity = "Iron", Scale = 1.7 }
 	duo.Affinity = "Lightning"
 	local shen = world.Bosses.GrandmasterShen

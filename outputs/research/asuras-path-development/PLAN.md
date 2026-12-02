@@ -330,7 +330,56 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
   - PerfBudget: card O's probe checks are now in `test_perf_budget`.
   - Flash sources from card P's list: the CombatVfx hit burst makes no light (VFX-4.3), the Shen lake crack no longer grades the whole screen, and a spell's hand light eases in and out. The rest are fixed under call 2. VesperholdAtmosphere's double lightning is landmark-owned and stays in the backlog.
 
-## Status, 2 December 2026, afternoon
+## Status, 2 December 2026, evening
+
+- **Creator answers (2 Dec, evening) and what each became:**
+  - **Iron Ox: yes** ("he should already be in the game but needs work. same as general zhao").
+    - The boss bar, duo title, codex line and maul now say the Iron Ox (`BossRoster.luau:55,61`, `ArsenalCatalog.luau:95`, `WeaponExpansion.luau:65`).
+    - Ids stay `IronBull`, `IronBullMaul` and the `Bull` clip prefix.
+    - What both Twins need is agy job B below.
+  - **"the Splintering": yes**, "as long as credits are never charged to my bank card".
+    - Gao's greeting is re-voiced: 109 credits, counter 10,965 of 40,000, overage $0 (`audio.md` wave 4).
+    - The upload, the id swap at `PresentationAssets.luau:81` and the `<i>Splintering</i>` text at `NarrativeCatalog.luau:13` land as one commit after Roblox approves the upload. The upload needs Studio.
+  - **Rnek: yes, `@rnek4919`**, plus https://www.artstation.com/rnek. Agy job C.
+  - **Shop:** "find a way to best integrate it, and research how roblox games integrate vip passes and roblox paid items in games".
+    - The research and the plan are in `monetization-integration.md`.
+    - The three progression offers and the VIP Style XP doubling are retired in code. The purchase gates stay closed.
+    - A cosmetic VIP pass and cosmetic products wait on the creator: names, perks, prices, and creating them on Roblox.
+  - **Camera: "fix them".** All three are fixed, test first (`test_camera_frame` 27/0):
+    - a roof whose parts stream in after it was first seen re-measures its box;
+    - a roof untagged while faded is drawn solid and forgotten;
+    - a limb that streams out mid-fade is reset while it is away.
+  - **FireStorm 3% look: "not sure ask a agy-worker what it thinks".** Agy job A.
+- **Agy queue** (quota back about 18:15; at most two at once; A and B first, then C):
+  - **A. FireStorm look (opinion, no code edits).**
+    - The question: during the Blazing Sun, while Duotone holds the mood room, FireStorm's own screen grade keeps about 3% of its tint, and the storm reads through its 3D fire (creator-calls entry above).
+    - Read the FireStorm grade and Duotone code (`grep -rn FireStorm src/client`), the no-flash rules (VFX-4.x) and `shen-vfx-style.md`.
+    - Judge whether 3% reads well against other options: 0%, a warmer grade of 8–12% outside the duotone, or a vignette-only heat edge.
+    - Write a recommendation with reasons, at most one page, in `firestorm-look-agy.md`.
+  - **B. Twin Sentinels audit (no code edits).**
+    - Measure General Zhao and the Iron Ox (ids `GeneralZhao`, `IronBull`, `TwinSentinels`) against the finish of Grandmaster Shen. Cover:
+      - model and rig, clip coverage and quality;
+      - moves and telegraphs, AI and the oath behaviour;
+      - the Desecrated Monastery arena, whether they are reachable in the active overworld;
+      - intro card, boss bar, music, audio, VFX;
+      - rewards and codex.
+    - Inputs: `BossRoster`, `BossAttackCatalog`, `BossAnimationRules`, `BossEncounterRules`, `LooksDuelists`, `tools/animation/general_zhao`, `tools/animation/opening_cast/bull_*`, `test_iron_bull`, `test_twins_monastery`, and the older handoffs.
+    - Output: a ranked work list with file evidence and effort, in `twins-audit-agy.md`.
+  - **C. Rnek study (writes `shen-vfx-style.md` only).**
+    - Study https://www.artstation.com/rnek and YouTube `@rnek4919`: shape language, colour ramps, timing, flipbooks, mesh slashes, and any breakdown text.
+    - Turn them into Roblox-feasible techniques for Shen: ParticleEmitter flipbooks, Beams and Trails, MeshPart slashes with scrolling textures, and nothing that flashes.
+    - Inspiration only: none of his assets are downloaded or reused.
+- **Studio, when the landmark session hands it over** (adds to the afternoon list below):
+  - upload Gao's greeting;
+  - check the Iron Ox on the boss bar;
+  - check a long roof streaming in, an untagged roof, and a limb streaming out mid-fade.
+- **Waiting on the creator:**
+  - the Codex config;
+  - the monk's tagged Q5 ("Passes, do Q6" or "Fails");
+  - the VIP pass and cosmetics decisions (`monetization-integration.md` section 6);
+  - card H's spear change, the Heavy warning, AU-16 and AU-17 (carried).
+
+## Status, 2 December 2026, afternoon (superseded by the evening status above)
 
 - **Creator calls:** nine of the ten are applied above. Call 1, the Codex config, waits for the creator.
 - **Agents:** every agent from the morning and the afternoon has finished. Both agy jobs ran out of quota (it resets about 18:15 on 2 Dec), and the lead reviewed and finished their work.

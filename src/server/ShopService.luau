@@ -11,7 +11,8 @@ local policyCache: {[number]: {expires: number,allowed: boolean}}={}
 Players.PlayerRemoving:Connect(function(player: Player) policyCache[player.UserId]=nil end)
 local function canRoll(id: number): boolean
  if not Config.Release.PurchasesIntegrationPassed then return true end
- -- Cash/spins are potentially paid once product delivery is enabled. Fail closed on policy errors.
+ -- No product sells Essence or spins (GEN-27), so rolls are not paid random items; this policy check stays
+ -- as a fail-closed guard for when purchases open.
  local cached=policyCache[id]
  if cached and cached.expires>os.clock() then return cached.allowed end
  local player=Players:GetPlayerByUserId(id)
@@ -48,7 +49,7 @@ function Shop.RollStyle(id: number,useToken: boolean)
   if selected.rarity=="Epic" or selected.rarity=="Legendary" then p.pityCounter=0 end
   local entry=assert(p.styles[selected.name]);isDuplicate=entry.unlocked
   if isDuplicate then
-   entry.xp+=Catalog.DuplicateXpBonus*(if p.ownedCosmetics.VIP_Pass then 2 else 1)
+   entry.xp+=Catalog.DuplicateXpBonus
    entry.level=Schema.Level(entry.xp)
   else entry.unlocked=true end
  end)
@@ -105,12 +106,14 @@ function Shop.SaveSettings(id: number,settings: any)
  end)
 end
 function Shop.BuyBundle() return false,"Developer products require a durable receipt" end
--- Shared server-side grant body for real delivery and the isolated synthetic adapter.
+-- Shared server-side grant body for real delivery and the isolated synthetic adapter. A product grants the
+-- cosmetics it lists and nothing else: no Essence, spins or boosts are ever sold (GEN-27).
 function Shop.GrantBundle(p: any,bundle: any)
- if bundle.bundleType=="Cash" then p.qiEssence+=bundle.amount
- elseif bundle.bundleType=="Spins" then p.styleSpins+=bundle.amount
- elseif bundle.bundleType=="Pass" then p.ownedCosmetics.VIP_Pass=true
- else error("Unsupported product") end
+ assert(bundle.bundleType=="Cosmetic","Unsupported product")
+ for _,item in bundle.items do
+  assert(Catalog.Cosmetics[item],"Unknown cosmetic")
+  p.ownedCosmetics[item]=true
+ end
 end
 function Shop.ProcessReceipt(receipt: any)
  local decision=Enum.ProductPurchaseDecision

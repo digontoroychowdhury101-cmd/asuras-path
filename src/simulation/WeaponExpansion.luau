@@ -62,7 +62,7 @@ local function strike(id: string, name: string, kind: string, index: number, t: 
  return m
 end
 function Expansion.bossSpecs(): {any}
- local maul={Id="IronBullMaul",Type="Odachi",Name="Iron Bull's Maul and Tower Shield",Grip="OneHanded",Reach=10,Weight=7,DeflectEfficiency=0.9,
+ local maul={Id="IronBullMaul",Type="Odachi",Name="Iron Ox's Maul and Tower Shield",Grip="OneHanded",Reach=10,Weight=7,DeflectEfficiency=0.9,
   GuardChip=0.25,BleedMultiplier=0.4,PostureMultiplier=1.4,BlockPostureResistance=1.5,MoveSpeedMultiplier=0.85,Stance="Iron Rampart",WeightClass="Colossal",
   Light={
    strike("IronBullMaul_L1","Iron Hook","Light",1,{18,5,24,10,12},15,20,9.5,100,1.5),

@@ -353,3 +353,28 @@ The creator approved one tagged take of the monk's sighted bark, per `monk-voice
   - Copy both takes over `voice_v2/monk_*.mp3` and re-run `normalise.py`.
   - Upload them and swap the two ids in `src/shared/PresentationAssets.luau:79-80`, `assets/RD_SLICE_AUDIO_UPLOADED.json` and `assets/CREDITS.md`.
 - **If it fails:** option (c), at most two library voices on the same text, about 110 to 165 credits. That also needs a go-ahead.
+
+## Wave 4: Gao's greeting re-voiced for "the Splintering" (2 Dec, creator-approved)
+
+The creator renamed "Jade Cataclysm" to "the Splintering" and approved re-voicing Gao's greeting: "yes that's fine. as long as credits are never charged to my bank card." The new take is normalised and waits for upload. The game still plays the old greeting and shows the old text.
+
+- **Settings:** as for Gao's other clips (`story-decisions.md`, Gao's greeting): model `eleven_v4`, voice Eldrin (`LvmvHEBEmMJBJw9UuhwO`), plain text, no tags, generations_count 1. Text: "I lost my eyes to the Splintering. Still, I can hear the blood upon your blade. What burden have you brought?"
+- **Cost:** 109 credits, matching the estimate. The counter rose from 10,856 to 10,965 of the plan's 40,000 included characters. Overage stayed at $0, so nothing was billed beyond the plan.
+- **Files:**
+  - Raw: `audio/voice/gao_greeting.mp3`, replaced. The old raw was a byte-identical copy of `audio/auditions/gao_eldrin.mp3`, which stays.
+  - Upload source: `audio/normalised/voice/gao_greeting.mp3`. It is the Gao group's recorded gain (-3.8 dB, `manifest.csv`) applied to this take alone, limited at -2.0 dBFS. The other Gao clips are untouched.
+  - The ledger row `Voice_Gao_Greeting` in `assets/RD_SLICE_AUDIO_UPLOADED.json` still describes the old upload (sha256 `1eb11f2a…`). The new source's sha256 is `29c7056f…`.
+
+| File | Length | Voiced | LUFS | Peak (dBFS) |
+|---|---|---|---|---|
+| Greeting in the game now | 9.33 s | 9.07 s | -22.2 | -5.9 |
+| Splintering take, raw | 8.64 s | 8.40 s | -17.4 | -1.6 |
+| Splintering take, normalised | 8.67 s | 8.38 s | -21.5 | -5.8 |
+
+- **Next, as one commit once Roblox approves the upload:**
+  - Upload the normalised file through the Studio MCP (`open_cloud_invoke`).
+  - Swap `Voice_Gao_Greeting` at `src/shared/PresentationAssets.luau:81`.
+  - Replace the ledger row: assetId, operationId, sha256, seconds 8.67, moderation.
+  - Update the Gao greeting row in `manifest.csv`.
+  - Change `src/shared/NarrativeCatalog.luau:13` to `<i>Splintering</i>`.
+- **Not checked by ear:** I cannot listen. The pass test is that Eldrin sounds like Gao's other three lines and says "Splintering" cleanly.

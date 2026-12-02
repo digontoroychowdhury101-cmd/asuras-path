@@ -503,6 +503,9 @@ local function scene(w, expect)
 	local canopy = w.roof("Canopy", { { "Slab", V3.new(8, 0.5, 8), V3.new(0, 7.75, 0) }, { "Eave", V3.new(8, 0.5, 0.5), V3.new(0, 7.25, 3.75) } })
 	w.tag(canopy, TAG, true)
 	local beam = w.roof("Beam", { { "Lintel", V3.new(4, 1, 2), V3.new(1, 6.5, 5) } })
+	-- A long roof first seen with only its far half streamed in; the near half arrives over the boom in play.
+	local gallery = w.roof("Gallery", { { "FarSlab", V3.new(4, 1, 2), V3.new(1, 6.5, -12) } })
+	w.tag(gallery, TAG, true)
 	local hero = w.rig("Hero", 1, "Player", V3.new(0, 3, 0))
 	local bandit = w.rig("Bandit", 2, "Enemy", V3.new(6, 3, -8))
 	local view = w.Controller.new(w.State)
@@ -522,7 +525,14 @@ local function scene(w, expect)
 		lostHand.Parent = nil
 	end)
 	w.at(2, function() newHand = w.part("LeftHand", crosser.At, crosser.Model) end)
+	w.at(2.6, function()
+		local slab = w.New("Part", { Name = "NearSlab", Size = V3.new(4, 0.5, 4), CFrame = CF.new(V3.new(1, 6.8, 4)), CanQuery = false, Anchored = true })
+		slab.Parent = gallery
+	end)
+	w.at(2.62, function() lostHand.Parent = crosser.Model end) -- the limb that left mid-fade streams back in
 	w.at(3, function() w.tag(beam, TAG, true) end)
+	w.at(3.3, function() w.tag(beam, TAG, false) end) -- untagged while faded
+	w.at(3.4, function() w.tag(beam, TAG, true) end)
 	w.at(3.5, function() lurker.Model.Parent = nil end) -- streams out whole while faded
 	w.at(3.6, function() w.State.Entities[4] = nil end)
 	w.at(4.3, function() -- the same model streams back in, off to the side
@@ -567,10 +577,17 @@ local function scene(w, expect)
 	w.at(2.55, function()
 		expect("a foe that walks out of the lens is drawn solid again", fade(crosser.Model.UpperTorso) == 0 and fade(newHand) == 0)
 	end)
+	w.at(2.64, function() expect("a limb that streamed out mid-fade comes back solid", fade(lostHand) == 0, fade(lostHand)) end)
+	w.at(2.7, function()
+		expect("a roof whose near half streams in after it was first seen fades over the player",
+			fade(gallery.NearSlab) == Clearance.RoofFade and fade(gallery.FarSlab) == Clearance.RoofFade, fade(gallery.NearSlab))
+	end)
 	w.at(3.2, function() expect("a roof tagged in play fades while it hides the player", fade(beam.Lintel) == Clearance.RoofFade) end)
+	w.at(3.35, function() expect("a roof untagged while faded is drawn solid", fade(beam.Lintel) == 0, fade(beam.Lintel)) end)
+	w.at(3.45, function() expect("and fades again when it is tagged back", fade(beam.Lintel) == Clearance.RoofFade) end)
 	w.at(4.2, function()
-		expect("the foe fades again as it walks back, with the limb that streamed in", fade(crosser.Model.UpperTorso) == Clearance.Fade
-			and fade(newHand) == Clearance.Fade)
+		expect("the foe fades again as it walks back, with the limbs that streamed in", fade(crosser.Model.UpperTorso) == Clearance.Fade
+			and fade(newHand) == Clearance.Fade and fade(lostHand) == Clearance.Fade)
 	end)
 	w.at(4.4, function()
 		expect("a foe that left while faded comes back solid", fade(lurker.Model.UpperTorso) == 0 and fade(lurker.Model.Head) == 0)
@@ -592,14 +609,16 @@ local function scene(w, expect)
 		if t > 7.5 and t <= 8 then view:Look(V2.new(2 * SWING, 0)) end
 	end)
 
-	expect("a limb that streamed out mid-fade is never written again", (w.LastFade[lostHand] or 0) < 90, w.LastFade[lostHand])
-	-- Outside Workspace, only the foe that left whole while faded is written: reset to solid for its return.
-	local stray = 0
+	-- Outside Workspace only resets to solid are written, ready for a return: the foe that left whole while
+	-- faded, and the limb that left mid-fade (streaming brings the same instance back).
+	local stray, lostReset = 0, false
 	for _, write in w.Detached do
-		if write.Value ~= 0 or not within(write.Part, lurker.Model) then stray += 1 end
+		if write.Part == lostHand and write.Value == 0 then lostReset = true end
+		if write.Value ~= 0 or not (within(write.Part, lurker.Model) or write.Part == lostHand) then stray += 1 end
 	end
-	expect("outside Workspace only a foe that left whole while faded is written, and only to reset it", #w.Detached > 0 and stray == 0,
-		stray .. " of " .. #w.Detached)
+	expect("a limb that streamed out mid-fade is reset to solid while it is away", lostReset)
+	expect("outside Workspace only the foe and the limb that left while faded are written, and only to reset them",
+		#w.Detached > 0 and stray == 0, stray .. " of " .. #w.Detached)
 	expect("teardown leaves no foe's descendant signals connected", live({ bandit.Model, crosser.Model, lurker.Model, passer.Model }) == 0)
 	return { Hero = hero, Crosser = crosser }
 end

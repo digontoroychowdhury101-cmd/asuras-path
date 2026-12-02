@@ -42,6 +42,15 @@ end
 assert(sumWeight == 1000, "Total style probability weight must equal exactly 1000 (100.0%)")
 assert(ShopCatalog.PityThreshold == 20, "Pity threshold contract is 20 rolls")
 
+-- GEN-27: a developer product grants only the cosmetics it lists; Essence, spins and boosts are never sold.
+for id, bundle in ShopCatalog.Bundles do
+	assert(bundle.bundleType == "Cosmetic", id .. " sells something other than cosmetics")
+	assert(#bundle.items > 0, id .. " grants nothing")
+	for _, item in bundle.items do
+		assert(ShopCatalog.Cosmetics[item] ~= nil, id .. " grants an unknown cosmetic: " .. item)
+	end
+end
+
 -- Verify deep freezing prevents mutation
 local freezeOk = pcall(function()
 	(ShopCatalog :: any).SpinCostCash = 0

@@ -92,7 +92,7 @@ Catalog.TokenOrder={"GrandmasterShen","DemonicChimera","VenerableBaize","Slumber
 -- so the line never reads as the player's cost (story-decisions.md section 3; text only).
 Catalog.Prices={GrandmasterShen="Shen paid with six vows that were not his",DemonicChimera="The Chimera paid with the last of Shen",
  VenerableBaize="Baize paid with his voice",SlumberingTitan="The Titan paid with his waking",SovereignWu="Wu paid with her sight of the stars",
- TwinSentinels="Zhao and the Bull paid with what kept them two",AzureWyrm="The Wyrm paid with his human shape"} :: {[string]: string}
+ TwinSentinels="Zhao and the Ox paid with what kept them two",AzureWyrm="The Wyrm paid with his human shape"} :: {[string]: string}
 -- The soul's name on its forge cards (ids stay; the cards used to spell out the id).
 Catalog.SoulNames={GrandmasterShen="Shen",DemonicChimera="the Demonic Chimera",VenerableBaize="Baize",SlumberingTitan="the Slumbering Titan",
  SovereignWu="Wu",TwinSentinels="the Twin Sentinels",AzureWyrm="the Azure Wyrm"} :: {[string]: string}

@@ -41,12 +41,10 @@ local function gather(root: Instance, into: { BasePart })
 	end
 end
 
--- A part that has left its model is skipped. A model that leaves Workspace keeps its parts, so a foe
--- that streams out mid-fade is still reset and comes back solid.
+-- Every covered part is written, including one that has left its model: streaming parents a limb (or a
+-- whole foe) to nil and later brings the same instance back, so a skipped reset would return it see-through.
 local function paint(parts: { BasePart }, value: number)
-	for _, part in parts do
-		if part.Parent then part.LocalTransparencyModifier = value end
-	end
+	for _, part in parts do part.LocalTransparencyModifier = value end
 end
 
 local function track(model: Model): Record
@@ -155,13 +153,20 @@ end
 -- Roofs over walkable lofts are decor the camera probe passes through (Rafters drum tower). A folder
 -- tagged AsuraCameraFade fades while the lens-to-head line crosses, or the lens sits inside, its box.
 Clearance.RoofFade, Clearance.RoofMargin = 0.8, 1.5
-type Box = { Min: Vector3, Max: Vector3, Parts: { BasePart } }
+type Box = {
+	Min: Vector3,
+	Max: Vector3,
+	Parts: { BasePart },
+	Stale: boolean, -- a BasePart joined or left since the box was measured (streaming loads a long roof piece by piece)
+	Links: { RBXScriptConnection },
+}
 local boxes: { [Instance]: Box } = {}
 local roofs: { [Instance]: boolean } = {}
 local tagged: { Instance }? = nil -- the tagged folders, kept current by the tag's added and removed signals
-local function boxOf(folder: Instance): Box
-	local box = boxes[folder]
-	if box then return box end
+-- Measures the folder's parts and bounds. While the roof is faded, a part that joined takes the fade
+-- and one that left is reset, ready for streaming to bring the same instance back.
+local function measure(folder: Instance, box: Box)
+	box.Stale = false
 	local lo, hi, parts = Vector3.one * math.huge, -Vector3.one * math.huge, {}
 	for _, d in folder:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -172,9 +177,42 @@ local function boxOf(folder: Instance): Box
 			lo, hi = lo:Min(d.Position - ext), hi:Max(d.Position + ext)
 		end
 	end
-	box = { Min = lo, Max = hi, Parts = parts }
+	if roofs[folder] then
+		local left: { [BasePart]: boolean } = {}
+		for _, part in box.Parts do left[part] = true end
+		for _, part in parts do
+			if left[part] then left[part] = nil else part.LocalTransparencyModifier = Clearance.RoofFade end
+		end
+		for part in left do part.LocalTransparencyModifier = 0 end
+	end
+	box.Min, box.Max, box.Parts = lo, hi, parts
+end
+local function newBox(folder: Instance): Box
+	local box: Box = { Min = Vector3.zero, Max = Vector3.zero, Parts = {}, Stale = true, Links = {} }
+	local function changed(d: Instance)
+		if d:IsA("BasePart") then box.Stale = true end
+	end
+	box.Links[1] = folder.DescendantAdded:Connect(changed)
+	box.Links[2] = folder.DescendantRemoving:Connect(changed)
 	boxes[folder] = box
 	return box
+end
+local function boxOf(folder: Instance): Box
+	local box = boxes[folder] or newBox(folder)
+	if box.Stale then measure(folder, box) end
+	return box
+end
+-- A folder that loses its tag, or leaves the game, is drawn solid and forgotten; its box is measured
+-- afresh if it comes back.
+local function release(folder: Instance)
+	local box = boxes[folder]
+	if box then
+		if roofs[folder] then
+			for _, part in box.Parts do part.LocalTransparencyModifier = 0 end
+		end
+		for _, link in box.Links do link:Disconnect() end
+	end
+	boxes[folder], roofs[folder] = nil, nil
 end
 -- One axis of the slab test: the part of [t0, t1] where the segment lies between l and h (empty if none).
 local function slab(o: number, v: number, l: number, h: number, t0: number, t1: number): (number, number)
@@ -208,6 +246,7 @@ local function roofList(): { Instance }
 	CollectionService:GetInstanceRemovedSignal("AsuraCameraFade"):Connect(function(folder: Instance)
 		local index = table.find(list, folder)
 		if index then table.remove(list, index) end
+		release(folder)
 	end)
 	for _, folder in CollectionService:GetTagged("AsuraCameraFade") do add(folder) end
 	tagged = list
@@ -221,7 +260,7 @@ function Clearance.roofs(lens: Vector3, head: Vector3)
 		local near = hide.Magnitude < 60 and Clearance.crosses(lens, head, box.Min - pad, box.Max + pad)
 		if near ~= (roofs[folder] == true) then
 			roofs[folder] = near or nil
-			for _, part in box.Parts do if part.Parent then part.LocalTransparencyModifier = if near then Clearance.RoofFade else 0 end end
+			for _, part in box.Parts do part.LocalTransparencyModifier = if near then Clearance.RoofFade else 0 end
 		end
 	end
 end

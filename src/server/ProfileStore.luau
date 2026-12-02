@@ -760,8 +760,7 @@ function Store.ApplyResult(self: Engine, id: number, matchId: string, result: an
 		end
 		local style = assert(p.styles[result.style])
 		assert(style.unlocked)
-		local multiplier = if p.ownedCosmetics.VIP_Pass then 2 else 1
-		style.xp += result.xp * multiplier
+		style.xp += result.xp -- no paid multiplier (GEN-27)
 		style.level = self.schema.Level(style.xp)
 		p.appliedMatches[matchId] = true
 		p.pendingMatches[matchId] = nil

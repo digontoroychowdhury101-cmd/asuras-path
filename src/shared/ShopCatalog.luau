@@ -1,6 +1,7 @@
 --!strict
 -- ModuleScript: ReplicatedStorage/AsurasPath/Shared/ShopCatalog
--- Immutable catalog of fighting style gacha probabilities, vanity cosmetics, and monetization pricing.
+-- Immutable catalog of fighting style gacha probabilities, vanity cosmetics, and the developer products
+-- (cosmetic only; outputs/research/asuras-path-development/monetization-integration.md).
 
 export type StyleDrop = {
 	name: string,
@@ -20,12 +21,13 @@ export type CosmeticItem = {
 	description: string,
 }
 
-export type CurrencyBundle = {
+-- A developer product. It grants only the cosmetics it lists: currency, spins and boosts are never sold
+-- (GEN-27). Prices are read live from MarketplaceService under managed pricing, so none is stored here.
+export type ProductBundle = {
 	id: string,
 	name: string,
-	bundleType: string, -- "Cash" | "Spins" | "Pass"
-	amount: number,
-	robuxPrice: number,
+	bundleType: string, -- "Cosmetic"
+	items: { string }, -- ids in Cosmetics
 	productId: number,
 	badge: string?,
 	description: string,
@@ -218,68 +220,9 @@ local ShopCatalog = {
 		},
 	} :: { [string]: CosmeticItem },
 
-	Bundles = {
-		Cash_Small = {
-			id = "Cash_Small",
-			name = "500 Fight Cash",
-			bundleType = "Cash",
-			amount = 500,
-			robuxPrice = 49,
-			productId = 10001,
-			badge = "POPULAR",
-			description = "Quick boost to your purse for rolls and gear.",
-		},
-		Cash_Medium = {
-			id = "Cash_Medium",
-			name = "2,500 Fight Cash",
-			bundleType = "Cash",
-			amount = 2500,
-			robuxPrice = 199,
-			productId = 10002,
-			badge = "+25% BONUS",
-			description = "Substantial fight purse for elite gloves and multi-spins.",
-		},
-		Cash_Large = {
-			id = "Cash_Large",
-			name = "10,000 Fight Cash",
-			bundleType = "Cash",
-			amount = 10000,
-			robuxPrice = 699,
-			productId = 10003,
-			badge = "BEST VALUE",
-			description = "Championship vault for complete discipline collection.",
-		},
-		Spins_5 = {
-			id = "Spins_5",
-			name = "5 Style Spins",
-			bundleType = "Spins",
-			amount = 5,
-			robuxPrice = 99,
-			productId = 10004,
-			badge = "STARTER",
-			description = "5 attempts at rolling rare and epic fighting disciplines.",
-		},
-		Spins_25 = {
-			id = "Spins_25",
-			name = "25 Style Spins",
-			bundleType = "Spins",
-			amount = 25,
-			robuxPrice = 399,
-			productId = 10005,
-			badge = "PITY GUARANTEED",
-			description = "Guarantees at least 1 Epic or Legendary discipline via pity threshold!",
-		},
-		VIP_Pass = {
-			id = "VIP_Pass",
-			name = "VIP Championship Pass",
-			bundleType = "Pass",
-			amount = 1,
-			robuxPrice = 499,
-			productId = 10006,
-			badge = "LIFETIME VIP",
-			description = "Permanent 2x Style XP earnings + Golden Octagon Nameplate.",
-		},
-	} :: { [string]: CurrencyBundle },
+	-- The prototype's Essence bundles, Style Spin packs and VIP product sold progression and are retired
+	-- (creator, 2 Dec 2026). Cosmetic products and a VIP pass wait on the creator's sign-off.
+	Bundles = {} :: { [string]: ProductBundle },
 }
 
 -- Validation assertion
