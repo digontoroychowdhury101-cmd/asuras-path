@@ -328,3 +328,28 @@ No v2 slice line exceeds 6.6 s.
 - Format: mp3 at 160 kbps via LAME. I did not produce ogg. The existing registry uses `.ogg` sources (`assets/OVERWORLD_AUDIO_UPLOADED.json:20-29`); Roblox accepts mp3 (per the coordinator), so no conversion is needed.
 - Limits: peaks are sample peaks, not true peaks. Per-voice gain means single files vary by a few LU. I could not listen to the results, so limiter artefacts are unchecked by ear.
 - Barks (`voice/bark_*`) and the two wind beds were not normalised; they were not in the request.
+
+## Wave 3: tagged Q5 retake (2 Dec, creator-approved)
+
+The creator approved one tagged take of the monk's sighted bark, per `monk-voice-recommendation.md` option (b): about 55 credits, at most about 80. Nothing is uploaded or wired yet. The take waits on the creator's ear.
+
+- **Settings:** model `eleven_v4`, voice George (`oylComjHJMHCmqidJk2u`, still callable in the workspace), generations_count 1, no `voice_settings`. Text: `[tired] Leave it hanging. [exhales] It has cost enough.`
+- **Cost:** 55 credits, matching the estimate. The account counter rose from 10,801 to 10,856, exactly the listed price this time. The tags are billed as characters (the text is 55 characters).
+- **Files:**
+  - Raw: `audio/auditions/monk_george_q5_tagged.mp3`.
+  - Level-matched: `audio/auditions/monk_george_q5_tagged_norm.mp3`. This is `normalise.py`'s Monk job run with this take in Q5's place: one gain over Q5 and Q6, -20 LUFS, peak at most -1.5 dBFS.
+  - The in-game files are unchanged.
+
+| File | Length | Voiced | LUFS | Peak (dBFS) |
+|---|---|---|---|---|
+| Q5 in the game now (`normalised/voice_v2/monk_sighted.mp3`) | 2.77 s | 2.60 s | -20.8 | -2.4 |
+| Tagged Q5, raw | 3.68 s | 3.43 s | -31.3 | -9.7 |
+| Tagged Q5, level-matched | 3.71 s | 3.49 s | -21.8 | -2.4 |
+
+- **Reading the numbers:** the tagged take is 0.9 s longer, the exhale between the two sentences. It is 1.9 LU quieter raw. Under the shared Monk gain it would ship 1 LU below today's Q5, and it would lift Q6 from -19.6 to -17.8 LUFS. A tagged Q6 would rebalance the pair.
+- **Pass test (the creator's ear):** it sounds worn, not kindly; the German accent is faint; and it reads as a different person from Gao and the Hermit.
+- **If it passes:**
+  - Generate Q6, `[tired] [softly] Let it hang.`, for about 29 credits, which needs the creator's go-ahead.
+  - Copy both takes over `voice_v2/monk_*.mp3` and re-run `normalise.py`.
+  - Upload them and swap the two ids in `src/shared/PresentationAssets.luau:79-80`, `assets/RD_SLICE_AUDIO_UPLOADED.json` and `assets/CREDITS.md`.
+- **If it fails:** option (c), at most two library voices on the same text, about 110 to 165 credits. That also needs a go-ahead.
