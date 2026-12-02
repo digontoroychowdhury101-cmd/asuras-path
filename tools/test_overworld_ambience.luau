@@ -16,7 +16,10 @@ end
 local ws = Instance.new("Folder")
 local tagged = {}
 local caps = {}
-local CollectionService = { GetTagged = function(_, tag) return if tag == "AsuraLanternLight" then tagged elseif tag == "AsuraGlowCap" then caps else {} end }
+local neons = {}
+local CollectionService = { GetTagged = function(_, tag)
+	return if tag == "AsuraLanternLight" then tagged elseif tag == "AsuraGlowCap" then caps elseif tag == "AsuraNightNeon" then neons else {}
+end }
 local env = setmetatable({ workspace = ws,
 	game = { GetService = function(_, name)
 		if name == "CollectionService" then return CollectionService end
@@ -25,7 +28,7 @@ local env = setmetatable({ workspace = ws,
 	require = function() return Wind end,
 	Instance = Instance, Vector3 = Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Vector2 = roblox.Vector2,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
-	ColorSequence = roblox.ColorSequence }, { __index = _G })
+	ColorSequence = roblox.ColorSequence, typeof = typeof }, { __index = _G })
 local Ambience = luau.load(fs.readFile("src/client/Controllers/OverworldAmbience.luau"), { debugName = "OverworldAmbience", environment = env })()
 
 local at = Vector3.new(-3000, 140, -2000)
@@ -96,8 +99,25 @@ check("day: no mushroom glows and the aura is off", not near.Enabled and not aur
 local respawned = Instance.new("Part")
 b:Update(1, at, { Lanterns = 1 }, wind, respawned)
 check("a respawned character gets the aura", respawned:FindFirstChildOfClass("PointLight") ~= nil and respawned:FindFirstChildOfClass("PointLight").Enabled)
+-- Night neon (win-132): the sword's edge inlay turns steady Neon after dusk, one switch each way (on above 0.35, off below 0.25),
+-- so a level wavering around dusk never makes it flicker; day restores the server's DayMaterial/DayColor.
+local Enum, Color3 = roblox.Enum, roblox.Color3
+local inlay = Instance.new("Part")
+inlay.Material, inlay.Color = Enum.Material.Metal, Color3.fromRGB(147, 152, 154)
+inlay:SetAttribute("DayMaterial", "Metal")
+inlay:SetAttribute("DayColor", inlay.Color)
+table.insert(neons, inlay)
+local trace = {}
+for _, level in { 0, 0.3, 0.34, 0.36, 0.3, 0.26, 0.4, 0.24, 0.3, 0.34, 1 } do
+	b:Update(1, at, { Lanterns = level }, wind, respawned)
+	table.insert(trace, if inlay.Material == Enum.Material.Neon then "N" else "d")
+end
+check("night neon switches once each way with hysteresis (" .. table.concat(trace) .. ")", table.concat(trace) == "dddNNNNdddN")
+check("night neon is a steady cool colour", inlay.Color.B > inlay.Color.R and inlay.Color.B > 0.8)
 b:Destroy()
 check("Destroy (leaving the overworld) switches the lanterns off", not tagged[1].Enabled)
+check("Destroy restores the inlay's day material and colour", inlay.Material == Enum.Material.Metal
+	and math.abs(inlay.Color.R - 147 / 255) < 1e-3 and math.abs(inlay.Color.B - 154 / 255) < 1e-3)
 check("Destroy darkens the mushrooms and removes the aura", not near.Enabled and respawned:FindFirstChildOfClass("PointLight") == nil)
 
 print(string.format("overworld ambience: %d passed, %d failed", passed, failed))

@@ -74,7 +74,32 @@ end
 -- Glowing mushroom caps (win-86): the server's tagged GlowSpores emitters, lit after dusk within CAP_RANGE of the camera only.
 local CAP_TAG, CAP_RANGE = "AsuraGlowCap", 160
 
+-- Night neon (win-132): parts the server tags NEON_TAG (the Colossal Sword's edge inlay, SliceDressingService.Template) carry their
+-- day look as DayMaterial/DayColor. After dusk they turn steady Neon. Each part switches once each way: on above NEON_ON, off below
+-- NEON_OFF, so a level hovering at dusk never makes it flicker. Never pulsed or animated.
+local NEON_TAG, NEON_ON, NEON_OFF, NEON_COLOR = "AsuraNightNeon", 0.35, 0.25, rgb(92, 150, 230)
+local neonLit: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function neon(level: number)
+	for _, p in CollectionService:GetTagged(NEON_TAG) do
+		local was = neonLit[p] == true
+		local on = if was then level > NEON_OFF else level > NEON_ON
+		if on ~= was and p:IsA("BasePart") then
+			neonLit[p] = on
+			if on then
+				p.Material, p.Color = Enum.Material.Neon, NEON_COLOR
+			else
+				local name, colour = p:GetAttribute("DayMaterial"), p:GetAttribute("DayColor")
+				local ok, material = pcall(function() return (Enum.Material :: any)[name] end)
+				p.Material = if ok and material then material else Enum.Material.Metal
+				if typeof(colour) == "Color3" then p.Color = colour end
+			end
+		end
+	end
+end
+
 local function lanterns(level: number, at: Vector3?)
+	neon(level)
 	for _, light in CollectionService:GetTagged(LANTERN_TAG) do
 		local on = level > 0.05
 		if light.Enabled ~= on then light.Enabled = on end
