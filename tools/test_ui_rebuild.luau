@@ -90,5 +90,11 @@ check("boss name is tracked Garamond", string.find(ic, "self.BossTitle.Text = Fo
 check("boss bar carries the wheel seal", string.find(ic, 'Forge.wheel(casing, "Seal"', 1, true) ~= nil)
 check("menu titles are Garamond", has(C .. "HudKit.luau", "HudKit.TitleFont = Enum.Font.Garamond"))
 
+-- 6. Rojo maps each controller by name: an unmapped module never reaches Studio and Bootstrap's require fails.
+local project = src("default.project.json")
+for _, name in { "HudForge", "TitleScene", "TitleMotion", "TitleScreen", "CharacterCreation" } do
+	check(name .. " is mapped into the place", string.find(project, '"src/client/Controllers/' .. name .. '.luau"', 1, true) ~= nil)
+end
+
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))
 if failed > 0 then error("ui rebuild failed") end

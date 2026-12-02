@@ -913,6 +913,21 @@
           },
           "Controllers": {
             "$className": "Folder",
+            "HudForge": {
+              "$path": "src/client/Controllers/HudForge.luau"
+            },
+            "TitleScene": {
+              "$path": "src/client/Controllers/TitleScene.luau"
+            },
+            "TitleMotion": {
+              "$path": "src/client/Controllers/TitleMotion.luau"
+            },
+            "TitleScreen": {
+              "$path": "src/client/Controllers/TitleScreen.luau"
+            },
+            "CharacterCreation": {
+              "$path": "src/client/Controllers/CharacterCreation.luau"
+            },
             "WorldStateController": {
               "$path": "src/client/Controllers/WorldStateController.luau"
             },
