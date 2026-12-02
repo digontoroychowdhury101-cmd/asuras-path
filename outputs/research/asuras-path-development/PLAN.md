@@ -369,10 +369,15 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
     - Study https://www.artstation.com/rnek and YouTube `@rnek4919`: shape language, colour ramps, timing, flipbooks, mesh slashes, and any breakdown text.
     - Turn them into Roblox-feasible techniques for Shen: ParticleEmitter flipbooks, Beams and Trails, MeshPart slashes with scrolling textures, and nothing that flashes.
     - Inspiration only: none of his assets are downloaded or reused.
-- **Studio, when the landmark session hands it over** (adds to the afternoon list below):
-  - upload Gao's greeting;
-  - check the Iron Ox on the boss bar;
-  - check a long roof streaming in, an untagged roof, and a limb streaming out mid-fade.
+- **Studio after the landmark session's handover (2 Dec, about 15:20 to 15:40):**
+  - Synced through Rojo's served folder (`work/win-133/rojo-src`, live on port 34872) and checked by hash in Studio: 983e78a (7 scripts), the landmark session's 3376b05 (2) and 2e0d2b3 (2). Every mapped script matches HEAD 2e0d2b3. The 26 retired, unmapped files stay out of Studio.
+  - Gao's greeting is uploaded as `rbxassetid://78225790789507` and Approved. In Play it loads at 8.67 s. Committed as 2e0d2b3.
+  - Single-client Play: no script errors. The console shows three "Asset type does not match" failures for `rbxassetid://203785492` (not in `src`) and one 37 Hz heartbeat dip while terrain builds. The foes carry the new names: "Oath-Bound Monk" ×27 and "Unrelieved Guard" ×27. The HUD shows one "500 ESSENCE" total, and Lin's plate fits at desktop width.
+  - **Iron Ox on the boss bar: could not be checked.** The active world builds no Twin Sentinels arena (no `Gate_TwinSentinels`, no `DesecratedMonastery`), so the Twins never spawn. The partner's name reaches the bar through `Characters.SpawnEnemy({ Name = partner.Name })` (`AIService.luau:1114`) and `DuoBars.luau:114`. Agy job B starts from this.
+  - **Roof fades: could not be checked live.** No roof carries `AsuraCameraFade`. Only `BambooFoundry` and `MonasterySecrets` add the tag, and both belong to the runtime retired at `Bootstrap.server.luau:399`. The three fixes stand on `test_camera_frame` (27/0). Tagging the new world's roofs needs the creator and the landmark session.
+  - The landmark session's Play of 6a028fa found 168 SurfaceAppearance load failures on Amberfall's bridge, monastery and footbridge. An idle character on the Village road was killed by an Oath-Bound Monk and an Unrelieved Guard, 29 and 43 studs off the road.
+  - Saved to Development 118614906972571 as version 200, with StylAnimator absent. Not published.
+  - Not run: the two-player check, and the rest of the afternoon list below.
 - **Waiting on the creator:**
   - the Codex config;
   - the monk's tagged Q5 ("Passes, do Q6" or "Fails");
