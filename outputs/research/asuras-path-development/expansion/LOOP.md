@@ -2,7 +2,7 @@
 
 **What it is.** A repeating job that takes one card at a time from [BOARD.md](BOARD.md), builds it, proves it works, saves it to Development and pushes it. Then it waits for the creator to accept the card. It keeps going until no card is ready or it needs a creator decision.
 
-**Status:** draft, 3 Dec 2026. The board fills in from `DESIGN.md` once the five research reports are in. Written with `ecc:loop-design-check`, `ecc:continuous-agent-loop` and `ecc:autonomous-loops`.
+**Status:** ready for stage 1 (section 10), 3 Dec 2026. All five research reports are in, `DESIGN.md` is complete, and `BOARD.md` holds the first three milestones. Written with `ecc:loop-design-check`, `ecc:continuous-agent-loop` and `ecc:autonomous-loops`.
 
 ## 1. Should this be a loop?
 
@@ -62,7 +62,7 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
 
 0. **Budget.** Call `get_usage`. If the 5-hour window is at 75% or more, sleep until it resets. If the weekly window is at 85% or more, stop and report.
 1. **Sync.** Run `git status` and `git fetch`, then fast-forward `ux/onboarding-overhaul` if the tree allows. Never stash or reset. Read the top of `BOARD.md`, `loop-notes.md` and `PROJECT_STATE.md`.
-2. **Pick.** Take the first `Rework` card. Otherwise take the first Ready card whose dependencies are Verified or Accepted and whose files no other session owns. Set it to `Building` with the time, and record the start commit in `loop-notes.md`.
+2. **Pick.** Resume a card left `Building` by an earlier iteration (an L card may need more than one). Otherwise take the first `Rework` card. Otherwise take the first Ready card whose dependencies are Verified or Accepted and whose files no other session owns. Set it to `Building` with the time, and record the start commit in `loop-notes.md`.
 3. **Tests first.** Write the card's acceptance tests, run them and see them fail (`ecc:tdd-workflow`).
 4. **Build.**
    - Luau: follow `ro-engineer`.
@@ -146,4 +146,9 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
 
 ## 12. Before launch: the creator's decisions
 
-These are filled in with `DESIGN.md`. The loop does not start until they are answered.
+The decisions, with options and the lead's recommendations, are in `DESIGN.md` section 9. The creator answers them in the table at the foot of `BOARD.md`.
+
+- **The loop starts without them.** Milestones 1 and 3 need no decision: the creator asked for the grave robbers, bandits, easter eggs and mini-quests by name, and the default guard reward (D7) uses the Warden's existing numbers.
+- **Cards that need a decision wait as `Needs creator`.** Milestone 2 (co-op) waits for D2. Vow beads wait for D1, wagers for D4, Borrowed Breath for D5, and combat tuning for D6.
+- **Until D3 is answered,** the loop may draft `Proposed` cards (section 8) but promotes none of them.
+- **When the creator answers,** the loop moves the cards that decision unblocks to `Ready` at the start of its next iteration and records the answer in `loop-notes.md`.

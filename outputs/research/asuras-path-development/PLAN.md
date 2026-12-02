@@ -374,11 +374,16 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
   - Cron 52f169d1, in this session, launches S1 and S2 at 18:12. S3 to S5 follow, two at a time, then the agy queue below (A, B, then C).
   - It replaced cron 98ed1856.
 - **Roof tagging stayed in the original session** (`local_b3cf0044` stood down). See "Roof fades, 2 December 2026, 16:55" above.
-- **Next:**
-  1. Synthesise the results into `expansion/DESIGN.md`.
-  2. Write the expansion plan and loop spec, loading `ecc:autonomous-loops`, `ecc:continuous-agent-loop` and `ecc:loop-design-check`.
-  3. Start the loop.
-  4. Commit and push.
+- **Done, 3 December:**
+  - All five reports are in `expansion/`: Elden Ring, Sekiro, Phantom Blade Zero, Baldur's Gate 3, and engagement and multiplayer.
+  - `expansion/DESIGN.md` merges them:
+    - mini-bosses need no save change, since the Warden's row and the `world.minibosses` flags already exist;
+    - quests get three doors, and attacks get a three-answer threat code;
+    - a co-op plan;
+    - ten creator decisions.
+  - `expansion/BOARD.md` holds four milestones of cards. Milestones 1 and 3 are Ready. Co-op (2) waits for decision D2 and the Twin Sentinels (4) for D9.
+  - `expansion/LOOP.md` is ready for stage 1: the first iteration runs by hand in its own session.
+- **Next:** the creator answers the decisions at the foot of `BOARD.md`, and the loop session builds card M1-01.
 
 ## Status, 2 December 2026, evening
 
@@ -401,12 +406,12 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
     - a limb that streams out mid-fade is reset while it is away.
   - **FireStorm 3% look: "not sure ask a agy-worker what it thinks".** Agy job A.
 - **Agy queue** (quota back about 18:15; at most two at once; A and B first, then C):
-  - **A. FireStorm look (opinion, no code edits).**
+  - **A. FireStorm look (opinion, no code edits).** **Done, 3 Dec:** `firestorm-look-agy.md`. agy recommends 0%, dropping FireStorm's own screen grade. It also reports that `ReducedFlashes` makes the grade stronger, which is backwards.
     - The question: during the Blazing Sun, while Duotone holds the mood room, FireStorm's own screen grade keeps about 3% of its tint, and the storm reads through its 3D fire (creator-calls entry above).
     - Read the FireStorm grade and Duotone code (`grep -rn FireStorm src/client`), the no-flash rules (VFX-4.x) and `shen-vfx-style.md`.
     - Judge whether 3% reads well against other options: 0%, a warmer grade of 8–12% outside the duotone, or a vignette-only heat edge.
     - Write a recommendation with reasons, at most one page, in `firestorm-look-agy.md`.
-  - **B. Twin Sentinels audit (no code edits).**
+  - **B. Twin Sentinels audit (no code edits).** **Done by Codex, 3 Dec** (the creator gave job B to codex-worker): `twins-audit-codex.md`. The Twins cannot be reached in the active world. Its ranked list is Milestone 4 on `expansion/BOARD.md`.
     - Measure General Zhao and the Iron Ox (ids `GeneralZhao`, `IronBull`, `TwinSentinels`) against the finish of Grandmaster Shen. Cover:
       - model and rig, clip coverage and quality;
       - moves and telegraphs, AI and the oath behaviour;
@@ -415,7 +420,7 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
       - rewards and codex.
     - Inputs: `BossRoster`, `BossAttackCatalog`, `BossAnimationRules`, `BossEncounterRules`, `LooksDuelists`, `tools/animation/general_zhao`, `tools/animation/opening_cast/bull_*`, `test_iron_bull`, `test_twins_monastery`, and the older handoffs.
     - Output: a ranked work list with file evidence and effort, in `twins-audit-agy.md`.
-  - **C. Rnek study (writes `shen-vfx-style.md` only).**
+  - **C. Rnek study (writes `shen-vfx-style.md` only).** **Running on agy, 3 Dec.**
     - Study https://www.artstation.com/rnek and YouTube `@rnek4919`: shape language, colour ramps, timing, flipbooks, mesh slashes, and any breakdown text.
     - Turn them into Roblox-feasible techniques for Shen: ParticleEmitter flipbooks, Beams and Trails, MeshPart slashes with scrolling textures, and nothing that flashes.
     - Inspiration only: none of his assets are downloaded or reused.
