@@ -492,6 +492,14 @@ local foliage, sound, envSource = fs.readFile("src/client/Controllers/FoliageWin
 check("FoliageWind falls back to the baked lobby wind", string.find(foliage, "else self.BaseWind", 1, true) ~= nil and string.find(foliage, "self.Weather.Wind", 1, true) ~= nil)
 check("Soundscape keeps the lobby 0.12 / 0.22 levels without weather wind", string.find(sound, "elseif region == \"Sanctuary\" then 0.12 else 0.22", 1, true) ~= nil
 	and string.find(sound, "Wind.ambience(w)", 1, true) ~= nil)
+-- music-ambience-levels.md 4.3: the periodic cues the voice duck used to miss now play on Ambience, and a boss score fades out.
+check("ridge cues, the ice crack and the monastery bell play on the Ambience bus, so speech ducks them",
+	string.find(sound, 'Audio%.at%("FrostmereIceCrack", nearIce, [%d%.]+%)%s+Audio%.group%(sound, "Ambience"%)') ~= nil
+	and string.find(sound, 'Audio%.at%(cue%.Key, cue%.Position, cue%.Gain%)%s+if sound then%s+Audio%.group%(sound, "Ambience"%)') ~= nil
+	and string.find(sound, 'Audio.group(Audio.at("Bell"', 1, true) ~= nil)
+check("a boss score lowers the ambience while it plays and fades out over 0.7 s when the fight ends",
+	has("src/client/Controllers/BossMusic.luau", "Audio.bossScore(true)") and has("src/client/Controllers/BossMusic.luau", "Audio.bossScore(false)")
+	and has("src/client/Controllers/BossMusic.luau", "TweenInfo.new(0.7), { Volume = 0 }") and not has("src/client/Controllers/BossMusic.luau", "score.Track:Stop()"))
 check("EnvironmentController keeps the keyed arena/boss path after the weather branch", string.find(envSource, "Profiles.get(key)", 1, true) ~= nil
 	and string.find(envSource, "self.Weather:Profile(if boss ~= \"\" and alive then", 1, true) ~= nil)
 do
@@ -525,6 +533,46 @@ do
 	weather.Cavern = 0
 	env:Update(0.2)
 	check("leaving the Hollow restores its sky and shadows even on the same combat profile", env.Key == "Combat:Forest" and sky.SkyboxBk == "OriginalSky" and lighting.GlobalShadows)
+	env:Destroy()
+end
+-- Review 2b: a jump of the composed clock (a night fight lighting its arena at 14:24) walks round the dial over a ramp
+-- instead of carrying the sun across the sky in one frame; ordinary drift still writes in whole steps at once.
+do
+	local lighting = newInstance("Lighting")
+	lighting.ClockTime = 2
+	local services = { Lighting = lighting, Players = { LocalPlayer = newInstance("Player") }, CollectionService = CollectionService,
+		ReplicatedStorage = { WaitForChild = function() return { Shared = { EnvironmentProfiles = "profiles", PresentationAssets = "assets",
+			WorldDefinitions = "world", LandmarkLayout = "layout" } } end },
+		TweenService = { Create = function() return { Play = function() end, Cancel = function() end } end } }
+	local modulesForEnvironment = { profiles = Profiles, assets = {}, world = World, layout = modules.LandmarkLayout,
+		ash = { new = function() return { Update = function() end, Destroy = function() end } end } }
+	local Environment = load("src/client/Controllers/EnvironmentController.luau", {
+		game = { GetService = function(_, name) return services[name] end },
+		script = { Parent = { ArenaAsh = "ash" } }, require = function(name) return modulesForEnvironment[name] end,
+		TweenInfo = { new = function() return {} end },
+	})
+	local actor = { Root = { Position = roblox.Vector3.new(shen.Spawn.X, shen.Spawn.Y, shen.Spawn.Z) } }
+	local target = 2
+	local weather = { Cavern = 0, Profile = function() return { Lighting = { ClockTime = target } } end }
+	local env = Environment.new({ Own = function() return actor end, OnCue = function() return function() end end, Entities = {} }, weather)
+	env.HollowFetch = true
+	env:Update(0.2)
+	target = 14.4
+	env:Update(0.2)
+	check("a twelve-hour clock jump does not move the sun in one frame", lighting.ClockTime == 2)
+	env:Update(0.2)
+	local function arc(a, b) return math.abs((b - a + 12) % 24 - 12) end -- hours apart, the short way round the dial
+	check(string.format("the sun walks toward the new hour over the ramp, the short way (at %.3f h)", lighting.ClockTime),
+		arc(lighting.ClockTime, 2) > 1 and arc(lighting.ClockTime, 14.4) < arc(2, 14.4) and arc(lighting.ClockTime, 14.4) > 6)
+	for _ = 1, 5 do env:Update(0.2) end
+	check("and arrives once the ramp is done", math.abs(lighting.ClockTime - 14.4) < 1e-9)
+	target = 14.41
+	env:Update(0.2)
+	check("ordinary drift still writes in one whole step", math.abs(lighting.ClockTime - 1729 / 120) < 1e-9)
+	lighting.ClockTime, target = 23.5, 0.5
+	env:Update(0.2)
+	env:Update(0.4)
+	check("a jump across midnight walks the short way round", lighting.ClockTime > 23.5 or lighting.ClockTime < 0.5)
 	env:Destroy()
 end
 local lobbyKey = Profiles.resolve("Sanctuary", false, 1, nil)
@@ -902,13 +950,14 @@ do
 		ReplicatedStorage = { WaitForChild = function() return { Shared = {
 			WorldDefinitions = { regionAt = function() return region end },
 			EnvironmentProfiles = Profiles, Wind = Wind, Overworld = Overworld,
-			LandmarkLayout = Layout, VesperholdLayout = Castle,
+			LandmarkLayout = Layout, VesperholdLayout = Castle, ShenLakeRules = { PhaseAttribute = "AsuraShenLakePhase" },
 		} } end },
 	}
+	local lakePhase: string? = nil
 	local Soundscape = load("src/client/Controllers/SoundscapeController.luau", {
 		game = { GetService = function(_, name) return signals[name] end },
 		script = { Parent = { SpatialAudio = audio } },
-		workspace = { GetAttribute = function(_, key) return key == "AsuraCavern" end, FindFirstChild = function()
+		workspace = { GetAttribute = function(_, key) if key == "AsuraShenLakePhase" then return lakePhase end return key == "AsuraCavern" end, FindFirstChild = function()
 			return { FindFirstChild = function()
 				return { FindFirstChild = function() return { GetAttribute = function() return true end } end }
 			end }
@@ -938,6 +987,16 @@ do
 	space:Update(0.2)
 	check("the hidden basin takes over the outdoor ambience below the rim", live("BasinBirdsInsects") and not live("FrostmereBlizzard"))
 	check("the Hollow's vault makes the basin ring like a cave", signals.SoundService.AmbientReverb == roblox.Enum.ReverbType.Cave)
+	lakePhase = "Stilled:100"
+	space:Update(0.2)
+	check("the basin birds fall silent while Shen's storm holds the lake", not live("BasinBirdsInsects") and live("Wind"))
+	lakePhase = "Fight:140"
+	space:Update(0.2)
+	check("and stay silent through his fight", not live("BasinBirdsInsects"))
+	lakePhase = "Dormant:200"
+	space:Update(0.2)
+	check("and sing again once he has fallen", live("BasinBirdsInsects") and not live("Wind"))
+	lakePhase = nil
 	local gate = Layout.gateSpot(basin)
 	position = roblox.Vector3.new(gate.X, gate.Y + 17, gate.Z)
 	space:Update(0.2)

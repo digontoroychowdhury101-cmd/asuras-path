@@ -1239,7 +1239,8 @@ end
 function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, damage: number, posture: number, kind: string, facing: boolean, events: { Event }?): HitOutcome
 	-- Same deflect rule as every other contact (Stage 2): the press's own window, scaled by head injury and spam
 	-- decay, with half-tick tolerance, never wider than the baseline window. A success resets the spam chain.
-	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isDeflectTimed(target, now, Settings.Posture.DeflectWindow) then
+	-- As for every perilous strike, only a deliberate press counts (isPerilousDeflectTimed).
+	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isPerilousDeflectTimed(target, now, Settings.Posture.DeflectWindow) then
 		if not Rules.isInvulnerable(target, now) then
 			target.DeflectChain = 0
 			target.LastDeflectPress = -NEVER
@@ -1340,6 +1341,14 @@ function Rules.isDeflectTimed(defender: Fighter, hitTime: number, cap: number?):
 	return delta >= -Tempo.HalfTick and delta <= window + Tempo.HalfTick
 end
 
+-- A perilous strike needs a deliberate press: the first of a burst, or one quick correction (DeflectChain 0 or 1).
+-- Later rapid presses keep their shrunken window for ordinary strikes but never deflect a perilous one, so mashing
+-- Guard cannot answer it. Boss perilous combos space their contacts at least 0.38 s apart, wider than
+-- DeflectSpamLockout, so one timed press per contact stays at chain 0.
+function Rules.isPerilousDeflectTimed(defender: Fighter, hitTime: number, cap: number?): boolean
+	return defender.DeflectChain <= Settings.Posture.PerilousDeflectChainMax and Rules.isDeflectTimed(defender, hitTime, cap)
+end
+
 local function hitstunFor(move: MoveData): number
 	return if move.Kind == "Light" then Settings.Stun.HitstunLight else Settings.Stun.HitstunHeavy
 end
@@ -1370,7 +1379,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local defenderWeapon = Weapons.Weapons[snap.DefenderWeapon]
 
 	-- 2. Perfect deflect: negate damage, heavy posture onto the attacker, spark.
-	if hit.Facing and move.Deflectable and Rules.isDeflectTimed(defender, at) then
+	if hit.Facing and move.Deflectable and (if move.Unblockable then Rules.isPerilousDeflectTimed(defender, at) else Rules.isDeflectTimed(defender, at)) then
 		local outcome = Weapons.deflectOutcome(move, attackerWeapon, defenderWeapon)
 		local bonus = Weapons.postureDamage(move,attackerWeapon)*(defenderWeapon.PostureReflect or 0)
 		local reflected = math.max(outcome.AttackerPosture-bonus, Settings.Posture.DeflectMinimumReflect)+bonus

@@ -14,8 +14,19 @@ local PATHS = {
 	Screen = "src/client/Controllers/ImpactFrame.luau",
 	Fx = "src/client/Controllers/SkillFx.luau",
 	Stage = "src/client/Controllers/VoidStage.luau",
+	Manga = "src/client/Controllers/MangaFx.luau",
+	Ink = "src/client/Controllers/InkFrames.luau",
+	Nova = "src/client/Controllers/NovaInk.luau",
+	Canvas = "src/client/Controllers/FireCanvas.luau",
+	Storm = "src/client/Controllers/FireStorm.luau",
+	BlazingSun = "src/client/Controllers/BlazingSunShow.luau",
+	Supernova = "src/client/Controllers/SupernovaShow.luau",
 }
-local CAP = 0.05 -- the project's limit on effect-attributable luminance change at one pixel
+local CAP = 0.05 -- flash-tier limit on effect-attributable luminance change at one pixel
+local MOOD_CAP = 0.55 -- mood-tier limit on slow, non-reversing scene colour grades
+local MOOD_RAMP = 0.40 -- shortest ramp in seconds for any mood-tier transition
+local MOOD_HOLD = 1.0 -- shortest hold in seconds before a mood grade may reverse direction
+local MOOD_RED = 0.75 -- ceiling on neutral/daylight linearised red ratio
 local RATE = 1 / 3 -- shortest transition: nothing on screen changes more than three times a second
 local STEEP = 2.4 / 1.055 -- steepest sRGB rise of relative luminance per unit of display value
 local OVERLAY = CAP / STEEP -- most stacked opacity a dark screen layer may reach, even over white
@@ -85,14 +96,18 @@ local writes = {}
 local quiet = false
 local DEFAULTS = {
 	Brightness = 0, Contrast = 0, Saturation = 0, TintColor = WHITE,
-	BackgroundTransparency = 0, ImageTransparency = 0, BackgroundColor3 = rgb(163, 162, 165), ImageColor3 = WHITE,
+	BackgroundTransparency = 0, ImageTransparency = 0, TextTransparency = 0,
+	BackgroundColor3 = rgb(163, 162, 165), ImageColor3 = WHITE,
 	Size = roblox.UDim2.new(0, 0, 0, 0), Position = roblox.UDim2.new(0, 0, 0, 0), Rotation = 0,
+	Intensity = 0,
 }
-local function hook(class: string, prop: string)
+local function hook(class: string, prop: string, defaultOverride: any?)
 	roblox.implementProperty(class, prop, function(o)
 		local s = store[o]
 		local v = s and s[prop]
-		if v == nil then return DEFAULTS[prop] end
+		if v == nil then
+			return if defaultOverride ~= nil then defaultOverride else DEFAULTS[prop]
+		end
 		return v
 	end, function(o, v)
 		store[o] = store[o] or {}
@@ -101,10 +116,13 @@ local function hook(class: string, prop: string)
 	end)
 end
 for _, p in { "Brightness", "Contrast", "Saturation", "TintColor" } do hook("ColorCorrectionEffect", p) end
-for _, class in { "GuiObject", "ViewportFrame" } do
+for _, class in { "GuiObject", "ViewportFrame", "TextLabel" } do
 	for _, p in { "BackgroundTransparency", "BackgroundColor3", "Size", "Position", "Rotation" } do hook(class, p) end
 end
 for _, p in { "ImageTransparency", "ImageColor3" } do hook("ViewportFrame", p) end
+hook("TextLabel", "TextTransparency", 0)
+hook("BloomEffect", "Intensity", 0)
+hook("BlurEffect", "Size", 0)
 
 local tweens = {}
 local active = {}
@@ -183,14 +201,23 @@ local function runDue(limit: number, sample: ((number) -> ())?)
 		end
 	end
 end
+local renderSteps: { [string]: (number) -> () } = {}
+local function fireRender(dt: number)
+	for _, fn in table.clone(renderSteps) do
+		local ok, err = pcall(fn, dt)
+		if not ok then table.insert(errors, tostring(err)) end
+	end
+end
 local function advance(seconds: number, sample: ((number) -> ())?, dt: number?)
 	local stop = now + seconds
 	local step = dt or 1 / 60
 	while now < stop - 1e-9 do
+		local prev = now
 		local target = math.min(stop, now + step)
 		runDue(target, sample)
 		now = target
 		stepTweens()
+		fireRender(now - prev)
 		if sample then sample(now) end
 	end
 end
@@ -224,14 +251,31 @@ local lighting = roblox.Instance.new("Lighting")
 local player = roblox.Instance.new("Player")
 local playerGui = roblox.Instance.new("PlayerGui")
 playerGui.Parent = player
-local camera = { ViewportSize = VIEW, CFrame = roblox.CFrame.new(0, 5, 12), FieldOfView = 70 }
-local Assets = { Textures = { Ember = "rbxassetid://1", Flame = "rbxassetid://2", Ribbon = "rbxassetid://3", Smoke = "rbxassetid://4" } }
+local camera = {
+	ViewportSize = VIEW, CFrame = roblox.CFrame.new(0, 5, 12), FieldOfView = 70,
+	WorldToViewportPoint = function(_, _pos) return roblox.Vector3.new(VIEW.X * 0.5, VIEW.Y * 0.4, 10), true end,
+}
+local workspace = roblox.Instance.new("Workspace")
+local terrain = { WaterTransparency = 0.5, WaterReflectance = 0.5, WaterWaveSize = 0.15 }
+roblox.implementProperty("Workspace", "CurrentCamera", function() return camera end, function(_, v) camera = v end)
+roblox.implementProperty("Workspace", "Terrain", function() return terrain end, function() end)
+roblox.implementMethod("Workspace", "BulkMoveTo", function(_, parts, frames)
+	for i, p in parts do p.CFrame = frames[i] end
+end)
+local Assets = { Textures = {
+	Ember = "rbxassetid://1", Flame = "rbxassetid://2", Ribbon = "rbxassetid://3", Smoke = "rbxassetid://4",
+	GithubFlame = "rbxassetid://5", GithubSmoke = "rbxassetid://6",
+} }
 local services: { [string]: any } = {
 	Lighting = lighting,
 	Players = { LocalPlayer = player },
-	Workspace = { CurrentCamera = camera },
+	Workspace = workspace,
 	TweenService = { Create = function(_, instance, info, goal) return newTween(instance, info, goal) end },
-	RunService = { Heartbeat = heartbeat },
+	RunService = {
+		Heartbeat = heartbeat,
+		BindToRenderStep = function(_, name: string, _priority: number, fn: (number) -> ()) renderSteps[name] = fn end,
+		UnbindFromRenderStep = function(_, name: string) renderSteps[name] = nil end,
+	},
 }
 local function env(parent: any?)
 	return {
@@ -255,8 +299,13 @@ local Effects = load(PATHS.Effects)
 services.ReplicatedStorage = { AsurasPath = { Shared = { EffectsPreference = Effects, PresentationAssets = Assets } } }
 local Kit = load(PATHS.Kit)
 local Screen = load(PATHS.Screen, { SkillKit = Kit })
-local Fx = load(PATHS.Fx, { SkillKit = Kit })
-local Stage = load(PATHS.Stage, { SkillKit = Kit, SkillCinema = {} })
+local Fx = load(PATHS.Fx, { SkillKit = Kit, ImpactFrame = Screen })
+local Stage = load(PATHS.Stage, { SkillKit = Kit, SkillCinema = { clipping = function() end } })
+local Manga = load(PATHS.Manga, { SkillKit = Kit, ImpactFrame = Screen })
+local Ink = load(PATHS.Ink, { SkillKit = Kit, MangaFx = Manga, ImpactFrame = Screen })
+local Nova = load(PATHS.Nova, { SkillKit = Kit, MangaFx = Manga, InkFrames = Ink, ImpactFrame = Screen })
+local Canvas = load(PATHS.Canvas, { SkillKit = Kit, ImpactFrame = Screen })
+local Storm = load(PATHS.Storm, { SkillKit = Kit, ImpactFrame = Screen })
 local FLOOR = Effects.FlashFloor
 
 local function character(): any
@@ -285,6 +334,11 @@ end
 local function luminance(c): number
 	return 0.2126 * lin(c.R) + 0.7152 * lin(c.G) + 0.0722 * lin(c.B)
 end
+local function redRatioOfColor(c): number
+	local rl, gl, bl = lin(c.R), lin(c.G), lin(c.B)
+	local total = rl + gl + bl
+	return if total > 0 then rl / total else 0
+end
 local function correct(c: { number }, cc): { number }
 	local tint = cc.TintColor or WHITE
 	local t = { tint.R, tint.G, tint.B }
@@ -293,6 +347,19 @@ local function correct(c: { number }, cc): { number }
 	local luma = 0.299 * out[1] + 0.587 * out[2] + 0.114 * out[3]
 	for i = 1, 3 do out[i] = math.clamp((luma + (out[i] - luma) * (1 + (cc.Saturation or 0))) * t[i], 0, 1) end
 	return out
+end
+local function gradeRedRatio(list: { any }): number
+	local probes = { { 128 / 255, 128 / 255, 128 / 255 }, { 230 / 255, 230 / 255, 225 / 255 } }
+	local worst = 0
+	for _, p in probes do
+		local c = { p[1], p[2], p[3] }
+		for _, cc in list do c = correct(c, cc) end
+		local rl, gl, bl = lin(c[1]), lin(c[2]), lin(c[3])
+		local total = rl + gl + bl
+		local r = if total > 0 then rl / total else 0
+		if r > worst then worst = r end
+	end
+	return worst
 end
 -- Probe values crowd near white, where a small display change moves luminance most.
 local PROBES = { 0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 0.9, 0.95, 0.97, 0.98, 0.99, 0.995, 1 }
@@ -306,6 +373,23 @@ local function worstGrade(list: { any }): number
 				for _, cc in list do c = correct(c, cc) end
 				local before = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 				local d = math.abs(0.2126 * lin(c[1]) + 0.7152 * lin(c[2]) + 0.0722 * lin(c[3]) - before)
+				if d > worst then worst = d end
+			end
+		end
+	end
+	return worst
+end
+local function worstStep(beforeList: { any }, afterList: { any }): number
+	local worst = 0
+	for _, r in PROBES do
+		for _, g in PROBES do
+			for _, b in PROBES do
+				local a, x = { r, g, b }, { r, g, b }
+				for _, cc in beforeList do a = correct(a, cc) end
+				for _, cc in afterList do x = correct(x, cc) end
+				local la = 0.2126 * lin(a[1]) + 0.7152 * lin(a[2]) + 0.0722 * lin(a[3])
+				local lx = 0.2126 * lin(x[1]) + 0.7152 * lin(x[2]) + 0.0722 * lin(x[3])
+				local d = math.abs(lx - la)
 				if d > worst then worst = d end
 			end
 		end
@@ -384,6 +468,18 @@ section("P budget", function()
 	end
 	check("P-04 a grade's amplitude never understates its modelled luminance change", worstRatio <= 1 + EPS, string.format("%.3f", worstRatio))
 	check("P-05 reduced flashes keeps a share, not none", Effects.flash(1) == 1 and FLOOR > 0 and FLOOR < 1)
+	check("P-06 mood tier constants are configured safely", Effects.MoodLuminanceCap == MOOD_CAP
+		and type(Effects.MoodMinRamp) == "number" and Effects.MoodMinRamp >= MOOD_RAMP
+		and type(Effects.MoodMinHold) == "number" and Effects.MoodMinHold >= MOOD_HOLD
+		and type(Effects.MoodRedCeiling) == "number" and Effects.MoodRedCeiling <= MOOD_RED
+		and type(Effects.MinRecut) == "number" and Effects.MinRecut >= RATE)
+	local moodOk = type(Effects.moodDelta) == "function"
+	if moodOk then
+		local td, tr = Effects.moodDelta(Stage.Grades.TealVoid)
+		local dd, dr = Effects.moodDelta(Stage.Grades.Duotone)
+		moodOk = math.abs(td - worstGrade({ Stage.Grades.TealVoid })) < 1e-4 and tr < MOOD_RED and dd > MOOD_CAP and dr > MOOD_RED
+	end
+	check("P-07 moodDelta matches the display-space model and flags saturated red", moodOk)
 end)
 
 -------------------------------------------------------------------------------------------------
@@ -404,13 +500,18 @@ section("A grades", function()
 		local grade = Screen.grade(t)
 		local w, tw = #writes, #tweens
 		Screen.settle(t, grade, Stage.Grades[case[1]], case[2])
-		local peak = 0
-		advance(1, function() peak = math.max(peak, screenDelta()) end, 1 / 30)
+		local peak, peakRed = 0, 0
+		advance(1, function()
+			local live = liveGrades()
+			peak = math.max(peak, worstGrade(live))
+			peakRed = math.max(peakRed, gradeRedRatio(live))
+		end, 1 / 30)
 		local moves = tweensOn(grade, tw)
 		local label = case[1] .. " over " .. case[2] .. " s"
 		check("A-02 settle " .. label .. " moves only through tweens", channelWrites(grade, w) == 0 and #moves >= 1)
 		check("A-03 settle " .. label .. " eases for at least a third of a second", allAtLeast(moves, RATE) and allSmooth(moves))
-		check("A-04 settle " .. label .. " stays within the cap", peak <= CAP + EPS, string.format("%.4f", peak))
+		check("A-04 settle " .. label .. " stays within the mood cap and red ceiling", peak <= MOOD_CAP + EPS and peakRed <= MOOD_RED + EPS,
+			string.format("delta %.4f red %.3f", peak, peakRed))
 		flush(t)
 	end
 
@@ -491,7 +592,7 @@ section("A grades", function()
 		advance(1.5, sample, 1 / 30)
 		Screen.settle(ta, a, Stage.Grades.TealVoid, 0.3)
 		advance(1.5, sample, 1 / 30)
-		check("A-10 overlapping settles on two grades never exceed the cap", peak <= CAP + EPS, string.format("%.4f", peak))
+		check("A-10 overlapping settles on two grades never exceed the mood cap", peak <= MOOD_CAP + EPS, string.format("%.4f", peak))
 		flush(ta)
 		flush(tb)
 	end
@@ -527,7 +628,7 @@ section("A grades", function()
 		local settled = isNeutral(grade)
 		Kit.clean(t)
 		advance(1, sample, 1 / 30)
-		check("A-12 Blazing Sun's grade sequence runs within the cap and leaves nothing", peak <= CAP + EPS and settled and grade.Parent == nil
+		check("A-12 Blazing Sun's grade sequence stays in the mood tier and keeps its look", peak <= MOOD_CAP + EPS and peak >= 0.45 and settled and grade.Parent == nil
 			and #errors == errs, string.format("%.4f", peak))
 		peak = 0
 		local s = Kit.trove()
@@ -538,8 +639,56 @@ section("A grades", function()
 		advance(1, sample, 1 / 30)
 		Kit.clean(s)
 		advance(1, sample, 1 / 30)
-		check("A-13 Celestial Supernova's grade sequence runs within the cap and leaves nothing", peak <= CAP + EPS and nova.Parent == nil
+		check("A-13 Celestial Supernova's grade sequence stays in the mood tier and keeps its look", peak <= MOOD_CAP + EPS and peak >= 0.15 and nova.Parent == nil
 			and #errors == errs, string.format("%.4f", peak))
+	end
+
+	-- A-14: rapid reversal cooldown on mood settles (defers reversal until MoodMinHold = 1.0 s).
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		local t0 = now
+		Screen.settle(t, grade, Stage.Grades.Duotone, 0.4)
+		advance(0.2)
+		local tw = #tweens
+		Screen.settle(t, grade, Stage.Grades.White, 0.4)
+		local earlyMoves = tweensOn(grade, tw)
+		advance(1.5)
+		local allMoves = tweensOn(grade, tw)
+		local waited = #earlyMoves == 0 and #allMoves >= 1 and (allMoves[1].Created - t0) >= MOOD_HOLD - 1e-4
+		check("A-14 mood settle defers a direction reversal until MoodMinHold", waited,
+			string.format("early=%d firstAt=%.3f", #earlyMoves, if #allMoves > 0 then allMoves[1].Created - t0 else -1))
+		flush(t)
+	end
+
+	-- A-15: Finding 13 (flash tier) switching directly from brightening pulse to darkening pulse cannot swing > LuminanceCap.
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.pulse(t, grade, Stage.Grades.White, 1.0, 0.4)
+		advance(0.4)
+		local before = liveGrades()
+		local peakStep = 0
+		Screen.pulse(t, grade, { Brightness = -0.5, Contrast = 0, Saturation = 0, TintColor = WHITE }, 0.5, 0.4)
+		advance(0.4, function() peakStep = math.max(peakStep, worstStep(before, liveGrades())) end, 1 / 30)
+		check("A-15 flash pulse measures step from current values and never swings past LuminanceCap", peakStep <= CAP + EPS, string.format("%.4f", peakStep))
+		flush(t)
+	end
+
+	-- A-16: Finding 13 (mood tier) switching directly from brightening settle to darkening settle cannot swing > MoodLuminanceCap.
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.settle(t, grade, Stage.Grades.White, 0.4)
+		advance(1.2)
+		local before = liveGrades()
+		local beforeDelta = worstGrade(before)
+		local peakStep = 0
+		Screen.settle(t, grade, Stage.Grades.Ember, 0.4)
+		advance(0.6, function() peakStep = math.max(peakStep, worstStep(before, liveGrades())) end, 1 / 30)
+		check("A-16 mood settle measures step from current values and never swings past MoodLuminanceCap", beforeDelta >= 0.45 and peakStep <= MOOD_CAP + EPS,
+			string.format("before=%.4f step=%.4f", beforeDelta, peakStep))
+		flush(t)
 	end
 end)
 
@@ -727,7 +876,21 @@ section("B frame", function()
 		check("B-13 an interrupted frame eases out before it is removed", run.PresentAfterClean and eased and not direct and run.Gone)
 	end
 
-	-- The frame and the grades share one budget: a frame under a grade at the cap adds nothing.
+	-- B-14 split: flash pulse and frame still share LuminanceCap (0.05), while a mood settle and
+	-- frame keep separate tier budgets (mood <= 0.55, frame <= 0.05).
+	do
+		local t = Kit.trove()
+		local grade = Screen.grade(t)
+		Screen.pulse(t, grade, Stage.Grades.White, 1, 0.4)
+		advance(0.4)
+		local base = screenDelta()
+		local run = runFrame("Celestial", false, 0.5)
+		local stack = 0
+		for _, l in run.Layers do stack += l.Peak end
+		check("B-14a a frame on top of a full flash pulse stays within the shared flash cap", base + STEEP * stack <= CAP + EPS,
+			string.format("%.4f + %.4f", base, STEEP * stack))
+		flush(t)
+	end
 	do
 		local t = Kit.trove()
 		local grade = Screen.grade(t)
@@ -735,10 +898,14 @@ section("B frame", function()
 		advance(1)
 		local base = screenDelta()
 		local run = runFrame("Celestial", false, 0.5)
-		local stack = 0
-		for _, l in run.Layers do stack += l.Peak end
-		check("B-14 a frame on top of a full grade stays within the shared cap", base + STEEP * stack <= CAP + EPS,
-			string.format("%.4f + %.4f", base, STEEP * stack))
+		local largeSum, smallMax = 0, 0
+		for _, l in run.Layers do
+			if l.Area > 0.01 then largeSum += l.Peak else smallMax = math.max(smallMax, l.Peak) end
+		end
+		local frameStack = largeSum + smallMax
+		check("B-14b a frame on top of a mood settle keeps mood <= 0.55 and frame <= 0.05",
+			base <= MOOD_CAP + EPS and base >= 0.45 and STEEP * frameStack <= CAP + EPS and frameStack > 0,
+			string.format("mood=%.4f frame=%.4f", base, STEEP * frameStack))
 		flush(t)
 	end
 end)
@@ -797,6 +964,29 @@ section("C flash", function()
 		end
 	end
 	Effects.set({ ReducedFlashes = false })
+	-- C-06: Finding 14 — Fx.flash reserves from ImpactFrame's flash budget so it cannot stack past LuminanceCap.
+	do
+		local ta, tb = Kit.trove(), Kit.trove()
+		local grade = Screen.grade(ta)
+		Screen.pulse(ta, grade, Stage.Grades.White, 1.0, 0.4)
+		advance(0.1)
+		local folder = roblox.Instance.new("Folder")
+		local c0 = #created
+		Fx.flash(tb, folder, roblox.Vector3.new(0, 5, 0), rgb(255, 150, 40), 26, 0.6)
+		local parts = {}
+		for i = c0 + 1, #created do
+			local o = created[i].Instance
+			if o:IsA("BasePart") then table.insert(parts, { Instance = o, Min = o.Transparency }) end
+		end
+		advance(1.5, function()
+			for _, p in parts do p.Min = math.min(p.Min, p.Instance.Transparency) end
+		end)
+		local peak = 0
+		for _, p in parts do peak = math.max(peak, 1 - p.Min) end
+		check("C-06 Fx.flash honours remaining flash room when a pulse already holds LuminanceCap", peak <= EPS, string.format("peak=%.4f", peak))
+		flush(ta)
+		flush(tb)
+	end
 end)
 
 -------------------------------------------------------------------------------------------------
@@ -991,6 +1181,437 @@ section("E callers", function()
 	local view = layer:FindFirstChildOfClass("ViewportFrame")
 	check("E-05 FireCanvas's silhouette call still draws its tinted caster", view ~= nil and view.ImageColor3 == rgb(120, 14, 6)
 		and view.ZIndex == 7 and view.BackgroundTransparency == 1 and view.Size.X.Scale == 1)
+end)
+
+-------------------------------------------------------------------------------------------------
+-- F. Showcase screen controllers (Defects 1-15 in section 4.4 and BlazingSunShow chest light)
+-------------------------------------------------------------------------------------------------
+
+-- Runs a 2D ScreenGui overlay builder, returning its layers, peak opacities, colours, recut burst,
+-- and tween timing until teardown.
+local function runOverlay(duration: number, reduced: boolean, build: (any) -> ())
+	Effects.set({ ReducedFlashes = reduced })
+	local trove = Kit.trove()
+	local c0, tw0 = #created, #tweens
+	build(trove)
+	local built = #writes
+	local gui = nil
+	for i = c0 + 1, #created do
+		if created[i].Instance.ClassName == "ScreenGui" then gui = created[i].Instance end
+	end
+	local layers = {}
+	if gui then
+		for _, d in gui:GetDescendants() do
+			if d:IsA("GuiObject") or d.ClassName == "ViewportFrame" or d.ClassName == "TextLabel" then
+				local w, h = absSize(d)
+				local grad = d:FindFirstChildOfClass("UIGradient")
+				local keypoints = if grad and grad.Color and grad.Color.Keypoints then grad.Color.Keypoints else nil
+				table.insert(layers, {
+					Instance = d,
+					Covers = w >= VIEW.X * 0.95 and h >= VIEW.Y * 0.95,
+					Keypoints = keypoints,
+					InitialBack = d.BackgroundTransparency,
+					InitialImage = if d.ClassName == "ViewportFrame" then d.ImageTransparency else 1,
+					InitialText = if d.ClassName == "TextLabel" then d.TextTransparency else 1,
+					MinBack = d.BackgroundTransparency,
+					MinImage = if d.ClassName == "ViewportFrame" then d.ImageTransparency else 1,
+					MinText = if d.ClassName == "TextLabel" then d.TextTransparency else 1,
+				})
+			end
+		end
+	end
+	local function sample()
+		for _, l in layers do
+			l.MinBack = math.min(l.MinBack, l.Instance.BackgroundTransparency)
+			if l.Instance.ClassName == "ViewportFrame" then l.MinImage = math.min(l.MinImage, l.Instance.ImageTransparency) end
+			if l.Instance.ClassName == "TextLabel" then l.MinText = math.min(l.MinText, l.Instance.TextTransparency) end
+		end
+	end
+	advance(duration, sample, 1 / 60)
+	local geometry, times = 0, {}
+	for i = built + 1, #writes do
+		local w = writes[i]
+		for _, l in layers do
+			if l.Instance == w.Instance and GEOMETRY[w.Property] then
+				geometry += 1
+				if times[#times] ~= w.At then table.insert(times, w.At) end
+				break
+			end
+		end
+	end
+	local burst = 0
+	for i = 1, #times do
+		local n = 0
+		for j = i, #times do
+			if times[j] - times[i] < 1 then n += 1 end
+		end
+		burst = math.max(burst, n)
+	end
+	for _, l in layers do
+		l.BackPeak = 1 - l.MinBack
+		l.ImagePeak = 1 - l.MinImage
+		l.TextPeak = 1 - l.MinText
+		l.Peak = math.max(l.BackPeak, l.ImagePeak, l.TextPeak)
+		l.FinalBack = l.Instance.BackgroundTransparency
+		l.FinalImage = if l.Instance.ClassName == "ViewportFrame" then l.Instance.ImageTransparency else 1
+		l.FinalText = if l.Instance.ClassName == "TextLabel" then l.Instance.TextTransparency else 1
+	end
+	local gone = gui == nil or gui.Parent == nil
+	Effects.set({ ReducedFlashes = false })
+	flush(trove)
+	return { Gui = gui, Layers = layers, Built = built, Tweens = tw0, Geometry = geometry, Burst = burst, Gone = gone }
+end
+
+local function overlayTweensOk(run, minSeconds: number): boolean
+	local anyVisible = false
+	for _, l in run.Layers do
+		if l.Peak > 1e-4 then
+			anyVisible = true
+			local fadeCount = 0
+			for i = run.Tweens + 1, #tweens do
+				local t = tweens[i]
+				if t.Instance == l.Instance and (t.Goal.BackgroundTransparency ~= nil or t.Goal.ImageTransparency ~= nil or t.Goal.TextTransparency ~= nil) then
+					fadeCount += 1
+					if t.Time < minSeconds - 1e-9 or not (t.Style and SMOOTH[t.Style.Name]) then return false end
+				end
+			end
+			if fadeCount < 2 then return false end
+		end
+	end
+	return anyVisible
+end
+
+section("F showcase defects", function()
+	-- F-01 (Defect 1): Manga.animate never re-cuts > 3 Hz, never halves duration under ReducedFlashes, and eases in/out.
+	do
+		local calls, peakFull, peakRed, aliveUnderReduced = 0, 0, 0, false
+		for _, reduced in { false, true } do
+			Effects.set({ ReducedFlashes = reduced })
+			local trove = Kit.trove()
+			local gui = Manga.screen(trove, 62)
+			local box = Manga.box(gui, rgb(60, 60, 60), 0.5)
+			box.Size = roblox.UDim2.fromScale(0.2, 0.2)
+			local t0 = now
+			local cutTimes = {}
+			local minT = 1
+			Manga.animate(trove, gui, 0.6, function()
+				if not reduced then
+					calls += 1
+					table.insert(cutTimes, now - t0)
+				end
+			end)
+			advance(0.45, function() minT = math.min(minT, box.BackgroundTransparency) end, 1 / 60)
+			if reduced then
+				aliveUnderReduced = gui.Parent ~= nil
+				peakRed = 1 - minT
+			else
+				peakFull = 1 - minT
+			end
+			advance(1.0, function() minT = math.min(minT, box.BackgroundTransparency) end, 1 / 60)
+			if not reduced then peakFull = math.max(peakFull, 1 - minT) else peakRed = math.max(peakRed, 1 - minT) end
+			flush(trove)
+		end
+		Effects.set({ ReducedFlashes = false })
+		check("F-01 Manga.animate stays <= 3 Hz, keeps duration under ReducedFlashes, and scales opacity",
+			calls <= 3 and aliveUnderReduced and peakFull > 0.1 and math.abs(peakRed / peakFull - FLOOR) < 1e-2,
+			string.format("calls=%d alive=%s ratio=%.2f", calls, tostring(aliveUnderReduced), if peakFull > 0 then peakRed / peakFull else 0))
+	end
+
+	-- F-02 (Defect 2): Ink.splatter has no opaque backdrop, no saturated red, no 30 Hz recut, eases >= MinRamp, and BlazingSunShow removes the 3-frame chain.
+	do
+		local run = runOverlay(1.5, false, function(t) Ink.splatter(t, 0.05) end)
+		local coverOk, redOk, clearOk, capOk = true, true, true, true
+		for _, l in run.Layers do
+			if l.Covers and l.BackPeak > OVERLAY + EPS then coverOk = false end
+			if l.BackPeak > 1e-4 then
+				if redRatioOfColor(l.Instance.BackgroundColor3) >= MOOD_RED then redOk = false end
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then clearOk = false end
+				if l.BackPeak > OVERLAY + EPS then capOk = false end
+			end
+		end
+		local sunSrc = fs.readFile(PATHS.BlazingSun)
+		local noChain = string.find(sunSrc, "Ink.shards(", 1, true) == nil and string.find(sunSrc, "Manga.groundFlash(", 1, true) == nil
+		check("F-02 Ink.splatter eases a faint non-red wash with no opaque backdrop or 3-frame burst chain",
+			coverOk and redOk and clearOk and capOk and run.Geometry == 0 and overlayTweensOk(run, RATE) and run.Gone and noChain,
+			string.format("cover=%s red=%s clear=%s cap=%s geo=%d chain=%s", tostring(coverOk), tostring(redOk), tostring(clearOk), tostring(capOk), run.Geometry, tostring(noChain)))
+	end
+
+	-- F-03 (Defect 3): Ink.shards drops the bright backdrop/glows, replaces saturated red with amber, eases >= MinRamp.
+	do
+		local run = runOverlay(1.5, false, function(t) Ink.shards(t, 0.06) end)
+		local coverOk, redOk, clearOk, capOk = true, true, true, true
+		for _, l in run.Layers do
+			if l.Covers and l.BackPeak > OVERLAY + EPS then coverOk = false end
+			if l.BackPeak > 1e-4 then
+				if redRatioOfColor(l.Instance.BackgroundColor3) >= MOOD_RED then redOk = false end
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then clearOk = false end
+				if l.BackPeak > OVERLAY + EPS then capOk = false end
+			end
+		end
+		check("F-03 Ink.shards drops bright backdrop and red sticks, easing within flash cap",
+			coverOk and redOk and clearOk and capOk and run.Geometry == 0 and overlayTweensOk(run, RATE) and run.Gone,
+			string.format("cover=%s red=%s clear=%s cap=%s geo=%d", tostring(coverOk), tostring(redOk), tostring(clearOk), tostring(capOk), run.Geometry))
+	end
+
+	-- F-04 (Defect 4): Manga.groundFlash has no opaque black/white full-screen split snap or 30 Hz recut.
+	do
+		local run = runOverlay(1.5, false, function(t) Manga.groundFlash(t, 0.1) end)
+		local capOk, whiteOk, clearOk = true, true, true
+		for _, l in run.Layers do
+			if l.BackPeak > OVERLAY + EPS then capOk = false end
+			if l.BackPeak > 1e-4 then
+				local c = l.Instance.BackgroundColor3
+				if math.min(c.R, c.G, c.B) >= 0.9 then whiteOk = false end
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then clearOk = false end
+			end
+		end
+		check("F-04 Manga.groundFlash eases a faint ink band with no white snap or recut",
+			capOk and whiteOk and clearOk and run.Geometry == 0 and overlayTweensOk(run, RATE) and run.Gone,
+			string.format("cap=%s white=%s clear=%s geo=%d", tostring(capOk), tostring(whiteOk), tostring(clearOk), run.Geometry))
+	end
+
+	-- F-05 (Defect 5): FireStorm routes its grade through mood tier, starts blur/puffs/sparks clear, no 12 Hz stepped sparks.
+	do
+		local trove = Kit.trove()
+		local c0, w0 = #created, #writes
+		local peakGrade = 0
+		Storm.engulf(trove, 2.45)
+		local blur, puffs, sparks, gradeInst = nil, {}, {}, nil
+		for i = c0 + 1, #created do
+			local o = created[i].Instance
+			if o.ClassName == "BlurEffect" then blur = o
+			elseif o.ClassName == "ColorCorrectionEffect" then gradeInst = o
+			elseif o.Name == "FlamePuff" then table.insert(puffs, o)
+			elseif o.Name == "SparkStreak" then table.insert(sparks, o) end
+		end
+		local blurStartsClear = blur ~= nil and blur.Size <= EPS
+		local partsStartClear = #puffs > 0 and #sparks > 0
+		for _, p in puffs do if p.Transparency < 1 - EPS then partsStartClear = false end end
+		for _, s in sparks do if s.Transparency < 1 - EPS then partsStartClear = false end end
+		advance(3.2, function() peakGrade = math.max(peakGrade, screenDelta()) end, 1 / 30)
+		local directWrites = if gradeInst then channelWrites(gradeInst, w0) else 1
+		local stormSrc = fs.readFile(PATHS.Storm)
+		local smoothSparks = string.find(stormSrc, "math.floor(t * 12", 1, true) == nil
+		check("F-05 FireStorm routes grade through mood tier, fades blur/puffs/sparks, and moves sparks smoothly",
+			blurStartsClear and partsStartClear and directWrites == 0 and peakGrade <= MOOD_CAP + EPS and smoothSparks,
+			string.format("blur=%s parts=%s writes=%d peak=%.4f sparks=%s", tostring(blurStartsClear), tostring(partsStartClear), directWrites, peakGrade, tostring(smoothSparks)))
+		flush(trove)
+	end
+
+	-- F-06 (Defect 6): Canvas.emerge captures ViewportFrame, eases silhouette and eyes in/out >= MinRamp, non-red tint.
+	do
+		local run = runOverlay(1.8, false, function(t) Canvas.emerge(t, character(), 0.7) end)
+		local viewFound, viewOk, redOk, eyesOk = false, true, true, true
+		for _, l in run.Layers do
+			if l.Instance.ClassName == "ViewportFrame" then
+				viewFound = true
+				if math.abs(l.InitialImage - 1) > EPS or math.abs(l.FinalImage - 1) > EPS or l.ImagePeak < 0.5 then viewOk = false end
+				if redRatioOfColor(l.Instance.ImageColor3) >= MOOD_RED then redOk = false end
+			elseif l.BackPeak > 1e-4 then
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then eyesOk = false end
+			end
+		end
+		check("F-06 Canvas.emerge eases its ViewportFrame silhouette and eyes with a non-red tint",
+			viewFound and viewOk and redOk and eyesOk and overlayTweensOk(run, RATE) and run.Gone,
+			string.format("view=%s/%s red=%s eyes=%s", tostring(viewFound), tostring(viewOk), tostring(redOk), tostring(eyesOk)))
+	end
+
+	-- F-07 (Defect 7): Canvas.wash starts clear, eases in/out >= MoodMinRamp to <= 0.55 opacity, no saturated crimson stop.
+	do
+		local full = runOverlay(1.8, false, function(t) Canvas.wash(t, 0.45) end)
+		local red = runOverlay(1.8, true, function(t) Canvas.wash(t, 0.45) end)
+		local washOk, redStopOk, gradFound = true, true, false
+		for _, l in full.Layers do
+			if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS or l.BackPeak > 0.55 + EPS then washOk = false end
+			if l.Keypoints then
+				gradFound = true
+				for _, kp in l.Keypoints do
+					if redRatioOfColor(kp.Value) >= MOOD_RED then redStopOk = false end
+				end
+			end
+		end
+		local redPeak = 0
+		for _, l in red.Layers do redPeak = math.max(redPeak, l.BackPeak) end
+		check("F-07 Canvas.wash eases in/out over MoodMinRamp with non-red gradient and ReducedFlashes scaling",
+			#full.Layers >= 1 and washOk and gradFound and redStopOk and overlayTweensOk(full, MOOD_RAMP) and redPeak <= 0.55 * FLOOR + 1e-3 and full.Gone,
+			string.format("wash=%s grad=%s/%s redPeak=%.3f", tostring(washOk), tostring(gradFound), tostring(redStopOk), redPeak))
+	end
+
+	-- F-08 (Defect 8): Canvas.sunFrame starts clear, eases in/out >= MoodMinRamp, <= 0.55 opacity, non-red colours.
+	do
+		local full = runOverlay(1.8, false, function(t) Canvas.sunFrame(t, 0.42) end)
+		local ok, redOk = true, true
+		for _, l in full.Layers do
+			if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS or l.BackPeak > 0.55 + EPS then ok = false end
+			if l.BackPeak > 1e-4 and redRatioOfColor(l.Instance.BackgroundColor3) >= MOOD_RED then redOk = false end
+		end
+		check("F-08 Canvas.sunFrame eases in/out over MoodMinRamp with non-red amber colours",
+			#full.Layers >= 5 and ok and redOk and overlayTweensOk(full, MOOD_RAMP) and full.Gone,
+			string.format("layers=%d ok=%s red=%s", #full.Layers, tostring(ok), tostring(redOk)))
+	end
+
+	-- F-09 (Defect 9): Stage.tint clamps duration to >= MoodMinRamp with smooth easing; BlazingSunShow uses non-red tint.
+	do
+		local trove = Kit.trove()
+		local void = Stage.void(trove, roblox.Vector3.zero, 20, 2, 20, rgb(4, 2, 2), {})
+		local tw = #tweens
+		Stage.tint(trove, void, rgb(96, 52, 18), 0.05)
+		local tintTweens = {}
+		for _, w in void.Walls do
+			for _, t in tweensOn(w, tw, "Color") do table.insert(tintTweens, t) end
+		end
+		local sunSrc = fs.readFile(PATHS.BlazingSun)
+		local noRedSnap = string.find(sunSrc, "rgb(96, 26, 10)", 1, true) == nil
+		check("F-09 Stage.tint clamps to MoodMinRamp with smooth easing and BlazingSunShow uses warm ember",
+			#tintTweens == 6 and allAtLeast(tintTweens, MOOD_RAMP) and allSmooth(tintTweens) and noRedSnap,
+			string.format("tweens=%d noRed=%s", #tintTweens, tostring(noRedSnap)))
+		flush(trove)
+	end
+
+	-- F-10 (Defect 10): Stage.void fades walls in over MoodMinRamp before hiding world, and fades walls out on remove.
+	do
+		local trove = Kit.trove()
+		local prop = roblox.Instance.new("Part")
+		prop.Name, prop.Transparency, prop.Parent = "WorldProp", 0, workspace
+		local tw0 = #tweens
+		local void = Stage.void(trove, roblox.Vector3.zero, 20, 2, 20, rgb(4, 2, 2), {})
+		local wallsStartClear = #void.Walls == 6
+		local riseTweens = {}
+		for _, w in void.Walls do
+			if math.abs(w.Transparency - 1) > EPS then wallsStartClear = false end
+			for _, t in tweensOn(w, tw0, "Transparency") do table.insert(riseTweens, t) end
+		end
+		local worldVisibleAtStart = prop.Transparency == 0
+		advance(0.5)
+		local worldHiddenAfterFade = prop.Transparency == 1
+		local twRemove = #tweens
+		Stage.remove(void)
+		local worldBackImmediately = prop.Transparency == 0
+		local wallsStillFading = void.Walls[1].Parent ~= nil
+		local fallTweens = {}
+		for _, w in void.Walls do
+			for _, t in tweensOn(w, twRemove, "Transparency") do table.insert(fallTweens, t) end
+		end
+		advance(0.6)
+		local wallsGoneAfterFade = void.Walls[1].Parent == nil
+		prop:Destroy()
+		check("F-10 Stage.void fades walls in/out over MoodMinRamp instead of snapping the world",
+			wallsStartClear and #riseTweens == 6 and allAtLeast(riseTweens, MOOD_RAMP) and allSmooth(riseTweens)
+			and worldVisibleAtStart and worldHiddenAfterFade and worldBackImmediately and wallsStillFading
+			and #fallTweens == 6 and allAtLeast(fallTweens, MOOD_RAMP) and allSmooth(fallTweens) and wallsGoneAfterFade,
+			string.format("clear=%s vis0=%s hid=%s back=%s fade=%s gone=%s", tostring(wallsStartClear), tostring(worldVisibleAtStart),
+				tostring(worldHiddenAfterFade), tostring(worldBackImmediately), tostring(wallsStillFading), tostring(wallsGoneAfterFade)))
+		flush(trove)
+	end
+
+	-- F-11 (Defect 11): Stage.bloom clamps rise >= MinRamp, eases to 0 on trove clean, and SupernovaShow scales 0.45 with Comfort.flash.
+	do
+		local trove = Kit.trove()
+		local tw0 = #tweens
+		local bloom = Stage.bloom(trove, 1, 26, 0.88, 0.05)
+		local rise = tweensOn(bloom, tw0, "Intensity")
+		advance(0.5)
+		local twClean = #tweens
+		Kit.clean(trove)
+		local stillParented = bloom.Parent == lighting
+		local fall = tweensOn(bloom, twClean, "Intensity")
+		advance(0.6)
+		local novaSrc = fs.readFile(PATHS.Supernova)
+		local scaledNova = string.find(novaSrc, "Comfort.flash(0.45)", 1, true) ~= nil
+		check("F-11 Stage.bloom eases in and out over MinRamp and SupernovaShow scales bloom with Comfort.flash",
+			#rise >= 1 and allAtLeast(rise, RATE) and stillParented and #fall >= 1 and allAtLeast(fall, RATE)
+			and bloom.Parent == nil and scaledNova,
+			string.format("rise=%d still=%s fall=%d gone=%s nova=%s", #rise, tostring(stillParented), #fall, tostring(bloom.Parent == nil), tostring(scaledNova)))
+	end
+
+	-- F-12 (Defect 12): Manga.boom eases scale & opacity >= MinRamp with Sine (not Back) and honours ReducedFlashes.
+	do
+		local full = runOverlay(1.8, false, function(t) Manga.boom(t, roblox.Vector2.new(0.28, 0.48), 0.51) end)
+		local red = runOverlay(1.8, true, function(t) Manga.boom(t, roblox.Vector2.new(0.28, 0.48), 0.51) end)
+		local scaleOk = false
+		for i = full.Tweens + 1, #tweens do
+			local t = tweens[i]
+			if t.Goal.Size ~= nil then
+				scaleOk = t.Time >= RATE - 1e-9 and t.Style ~= nil and SMOOTH[t.Style.Name] == true
+			end
+		end
+		local fullPeak, redPeak, clearOk = 0, 0, true
+		for _, l in full.Layers do
+			if l.BackPeak > 1e-4 then
+				fullPeak = math.max(fullPeak, l.BackPeak)
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then clearOk = false end
+			end
+		end
+		for _, l in red.Layers do redPeak = math.max(redPeak, l.BackPeak) end
+		check("F-12 Manga.boom eases smoothly over >= MinRamp and scales opacity under ReducedFlashes",
+			scaleOk and clearOk and overlayTweensOk(full, RATE) and fullPeak > 0.5 and math.abs(redPeak / fullPeak - FLOOR) < 1e-2 and full.Gone,
+			string.format("scale=%s clear=%s ratio=%.2f", tostring(scaleOk), tostring(clearOk), if fullPeak > 0 then redPeak / fullPeak else 0))
+	end
+
+	-- F-13 (Defect 13): Manga.streaks has no 30 Hz pattern recuts and eases in/out with ReducedFlashes opacity scaling.
+	do
+		local full = runOverlay(1.8, false, function(t) Manga.streaks(t, rgb(20, 80, 95), 0.56) end)
+		local red = runOverlay(1.8, true, function(t) Manga.streaks(t, rgb(20, 80, 95), 0.56) end)
+		local fullPeak, redPeak, clearOk = 0, 0, true
+		for _, l in full.Layers do
+			if l.BackPeak > 1e-4 then
+				fullPeak = math.max(fullPeak, l.BackPeak)
+				if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then clearOk = false end
+			end
+		end
+		for _, l in red.Layers do redPeak = math.max(redPeak, l.BackPeak) end
+		check("F-13 Manga.streaks glides without 30 Hz recuts and eases in/out",
+			full.Burst <= 3 and clearOk and overlayTweensOk(full, RATE) and fullPeak > 0.2 and math.abs(redPeak / fullPeak - FLOOR) < 1e-2 and full.Gone,
+			string.format("burst=%d clear=%s ratio=%.2f", full.Burst, tostring(clearOk), if fullPeak > 0 then redPeak / fullPeak else 0))
+	end
+
+	-- F-14 (Defect 14): NovaInk.dome/burst/streaks drop opaque B/W fills, dense hatching, and > 5 vertical stripes; SupernovaShow drops 3-frame chain.
+	do
+		local dome = runOverlay(1.5, false, function(t) Nova.dome(t, 0.06) end)
+		local burst = runOverlay(1.5, false, function(t) Nova.burst(t, 0.05) end)
+		local streaks = runOverlay(1.5, false, function(t) Nova.streaks(t, 0.12) end)
+		local allSafe = true
+		for _, run in { dome, burst, streaks } do
+			if run.Geometry > 0 or not overlayTweensOk(run, RATE) or not run.Gone then allSafe = false end
+			for _, l in run.Layers do
+				if l.Covers and l.BackPeak > OVERLAY + EPS then allSafe = false end
+				if l.BackPeak > OVERLAY + EPS then allSafe = false end
+				if l.BackPeak > 1e-4 then
+					local c = l.Instance.BackgroundColor3
+					if math.min(c.R, c.G, c.B) >= 0.9 then allSafe = false end
+					if math.abs(l.InitialBack - 1) > EPS or math.abs(l.FinalBack - 1) > EPS then allSafe = false end
+				end
+			end
+		end
+		local stripesOk = #streaks.Layers <= 4 and #streaks.Layers >= 1
+		local hatchOk = #dome.Layers < 40 and #burst.Layers < 40
+		local novaSrc = fs.readFile(PATHS.Supernova)
+		local noChain = string.find(novaSrc, "Ink.burst(", 1, true) == nil and string.find(novaSrc, "Ink.streaks(", 1, true) == nil
+		check("F-14 NovaInk removes B/W strobe, dense hatching, > 4 vertical stripes, and SupernovaShow 3-frame chain",
+			allSafe and stripesOk and hatchOk and noChain,
+			string.format("safe=%s stripes=%d dome=%d burst=%d noChain=%s", tostring(allSafe), #streaks.Layers, #dome.Layers, #burst.Layers, tostring(noChain)))
+	end
+
+	-- F-15 (Defect 15): Manga.fill caps peak opacity at 0.73 (mood tier) and clamps both legs >= MoodMinRamp.
+	do
+		local full = runOverlay(2.6, false, function(t) Manga.fill(t, WHITE, 1.1, 0.45, 0.35) end)
+		local red = runOverlay(2.6, true, function(t) Manga.fill(t, WHITE, 1.1, 0.45, 0.35) end)
+		local fullPeak, redPeak = 0, 0
+		for _, l in full.Layers do fullPeak = math.max(fullPeak, l.BackPeak) end
+		for _, l in red.Layers do redPeak = math.max(redPeak, l.BackPeak) end
+		check("F-15 Manga.fill caps whiteout peak at 0.73 (scaled by ReducedFlashes) with >= MoodMinRamp legs",
+			fullPeak <= 0.73 + 1e-3 and fullPeak >= 0.70 and math.abs(redPeak / fullPeak - FLOOR) < 1e-2
+			and overlayTweensOk(full, MOOD_RAMP) and full.Gone,
+			string.format("full=%.3f red=%.3f", fullPeak, redPeak))
+	end
+
+	-- F-16 (Review Finding 9): BlazingSunShow chest burst light scales with Comfort.flash and ramps up/down instead of snapping to 6.
+	do
+		local sunSrc = fs.readFile(PATHS.BlazingSun)
+		local noSnap = string.find(sunSrc, "Kit.light(chest, Sun.Burst[3], 30, 6)", 1, true) == nil
+		local scaled = string.find(sunSrc, "Comfort.flash(6)", 1, true) ~= nil and string.find(sunSrc, "Brightness = 0", 1, true) ~= nil
+		check("F-16 BlazingSunShow chest burst light ramps from/to 0 and scales with Comfort.flash", noSnap and scaled)
+	end
 end)
 
 check("Z-01 no scheduled callback raised", #errors == 0, table.concat(errors, " | "))

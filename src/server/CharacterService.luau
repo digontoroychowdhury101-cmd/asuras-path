@@ -1360,7 +1360,8 @@ end
 local function contactSettled(c: Contact): boolean
 	local df = c.Defender.Fighter
 	return c.Snapshot.Invulnerable or Combat.dashCovers(df, c.At)
-		or (c.Facing and c.Move.Deflectable == true and Combat.isDeflectTimed(df, c.At))
+		or (c.Facing and c.Move.Deflectable == true
+			and (if c.Move.Unblockable then Combat.isPerilousDeflectTimed(df, c.At) else Combat.isDeflectTimed(df, c.At)))
 end
 
 -- Holds a fresh contact for the defender's grace when a deflect or dash could still legally answer it.

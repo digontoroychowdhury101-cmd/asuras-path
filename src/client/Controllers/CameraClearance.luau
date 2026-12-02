@@ -16,41 +16,100 @@ function Clearance.shouldFade(cameraToBody: number, cameraToPlayer: number, body
 	return not locked and bodyToPlayer <= Clearance.Range and cameraToBody < cameraToPlayer - Clearance.Margin
 end
 
-local faded: { [Model]: { BasePart } } = {}
+export type Body = { Model: Model, Root: BasePart, Locked: boolean }
 
-local function setFade(model: Model, value: number)
-	local parts = faded[model]
-	if not parts then
-		parts = {}
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and d.Transparency < 1 then table.insert(parts, d) end
-		end
-		faded[model] = parts
+-- A body that has faded and is still in the fight. Its BaseParts stay cached until one joins or leaves
+-- the model. A fade covers the parts drawn (Transparency below 1) when it begins, and they are written
+-- only then and when it ends.
+type Record = {
+	Parts: { BasePart },
+	Stale: boolean, -- a BasePart joined or left since Parts was gathered
+	Faded: { BasePart }, -- the parts the current fade covers
+	Fading: boolean,
+	Front: number, -- the last frame the body stood in the lens
+	Seen: number, -- the last frame the body was in the fight
+	Links: { RBXScriptConnection },
+}
+
+local records: { [Model]: Record } = {}
+local frame = 0
+
+local function gather(root: Instance, into: { BasePart })
+	table.clear(into)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then table.insert(into, d) end
 	end
+end
+
+-- A part that has left its model is skipped. A model that leaves Workspace keeps its parts, so a foe
+-- that streams out mid-fade is still reset and comes back solid.
+local function paint(parts: { BasePart }, value: number)
 	for _, part in parts do
 		if part.Parent then part.LocalTransparencyModifier = value end
 	end
-	if value == 0 then faded[model] = nil end
+end
+
+local function track(model: Model): Record
+	local record: Record = { Parts = {}, Stale = true, Faded = {}, Fading = false, Front = 0, Seen = 0, Links = {} }
+	local function changed(d: Instance)
+		if d:IsA("BasePart") then record.Stale = true end
+	end
+	record.Links[1] = model.DescendantAdded:Connect(changed)
+	record.Links[2] = model.DescendantRemoving:Connect(changed)
+	records[model] = record
+	return record
+end
+
+local function forget(model: Model, record: Record)
+	for _, link in record.Links do link:Disconnect() end
+	records[model] = nil
+end
+
+local function fadeIn(model: Model, record: Record)
+	if record.Stale then
+		record.Stale = false
+		gather(model, record.Parts)
+	end
+	local faded = record.Faded
+	for _, part in record.Parts do
+		if part.Transparency < 1 then table.insert(faded, part) end
+	end
+	record.Fading = true
+	paint(faded, Clearance.Fade)
+end
+
+local function fadeOut(record: Record)
+	paint(record.Faded, 0)
+	table.clear(record.Faded)
+	record.Fading = false
 end
 
 -- Called once per camera frame with the hostile, living bodies the camera knows about.
-function Clearance.step(bodies: { { Model: Model, Root: BasePart, Locked: boolean } }, cameraPosition: Vector3, playerPosition: Vector3)
-	local keep: { [Model]: boolean } = {}
+function Clearance.step(bodies: { Body }, cameraPosition: Vector3, playerPosition: Vector3)
+	frame += 1
 	local toPlayer = (playerPosition - cameraPosition).Magnitude
 	for _, body in bodies do
-		local position = body.Root.Position
+		local model, position = body.Model, body.Root.Position
+		local record = records[model]
 		if Clearance.shouldFade((position - cameraPosition).Magnitude, toPlayer, (position - playerPosition).Magnitude, body.Locked) then
-			keep[body.Model] = true
-			setFade(body.Model, Clearance.Fade)
+			local entry = record or track(model)
+			entry.Front = frame
+			if not entry.Fading then fadeIn(model, entry) end
+			record = entry
 		end
+		if record then record.Seen = frame end
 	end
-	for model in faded do
-		if not keep[model] then setFade(model, 0) end
+	for model, record in records do
+		if record.Fading and record.Front ~= frame then fadeOut(record) end
+		if record.Seen ~= frame then forget(model, record) end
 	end
 end
 
 function Clearance.clear()
-	for model in faded do setFade(model, 0) end
+	for model, record in records do
+		if record.Fading then fadeOut(record) end
+		forget(model, record)
+	end
 end
 
 -- Post-F26 step 6. Crane: the extra downward pitch (radians) for a boom squeezed to `ratio` of its
@@ -66,13 +125,30 @@ Clearance.OwnNear = 4
 function Clearance.ownFade(lensToPivot: number): number
 	return 0.7 * math.clamp((Clearance.OwnNear - lensToPivot) / 2.5, 0, 1)
 end
+-- The player's BaseParts are cached like a body's and written only when the quantised fade changes.
 local ownModel: Model?, ownValue = nil, 0
+local ownParts: { BasePart } = {}
+local ownStale = true
+local ownLinks: { RBXScriptConnection } = {}
+local function ownChanged(d: Instance)
+	if d:IsA("BasePart") then ownStale = true end
+end
 function Clearance.own(model: Model, lensToPivot: number)
 	local value = math.floor(Clearance.ownFade(lensToPivot) * 20 + 0.5) / 20
 	if model == ownModel and value == ownValue then return end
+	if model ~= ownModel then
+		for _, link in ownLinks do link:Disconnect() end
+		ownLinks[1] = model.DescendantAdded:Connect(ownChanged)
+		ownLinks[2] = model.DescendantRemoving:Connect(ownChanged)
+		ownStale = true
+	end
 	ownModel, ownValue = model, value
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then d.LocalTransparencyModifier = value end
+	if ownStale then
+		ownStale = false
+		gather(model, ownParts)
+	end
+	for _, part in ownParts do
+		if part.Name ~= "HumanoidRootPart" then part.LocalTransparencyModifier = value end
 	end
 end
 
@@ -82,6 +158,7 @@ Clearance.RoofFade, Clearance.RoofMargin = 0.8, 1.5
 type Box = { Min: Vector3, Max: Vector3, Parts: { BasePart } }
 local boxes: { [Instance]: Box } = {}
 local roofs: { [Instance]: boolean } = {}
+local tagged: { Instance }? = nil -- the tagged folders, kept current by the tag's added and removed signals
 local function boxOf(folder: Instance): Box
 	local box = boxes[folder]
 	if box then return box end
@@ -99,29 +176,48 @@ local function boxOf(folder: Instance): Box
 	boxes[folder] = box
 	return box
 end
+-- One axis of the slab test: the part of [t0, t1] where the segment lies between l and h (empty if none).
+local function slab(o: number, v: number, l: number, h: number, t0: number, t1: number): (number, number)
+	if math.abs(v) < 1e-9 then
+		if o < l or o > h then return 1, 0 end
+		return t0, t1
+	end
+	local u0, u1 = (l - o) / v, (h - o) / v
+	if u0 > u1 then u0, u1 = u1, u0 end
+	return math.max(t0, u0), math.min(t1, u1)
+end
 -- Slab test: does the segment a->b cross the box (or start inside it)?
 function Clearance.crosses(a: Vector3, b: Vector3, lo: Vector3, hi: Vector3): boolean
-	local t0, t1, d = 0, 1, b - a
-	for _, axis in { "X", "Y", "Z" } do
-		local o, v, l, h = (a :: any)[axis], (d :: any)[axis], (lo :: any)[axis], (hi :: any)[axis]
-		if math.abs(v) < 1e-9 then
-			if o < l or o > h then return false end
-		else
-			local u0, u1 = (l - o) / v, (h - o) / v
-			if u0 > u1 then u0, u1 = u1, u0 end
-			t0, t1 = math.max(t0, u0), math.min(t1, u1)
-			if t0 > t1 then return false end
-		end
+	local d = b - a
+	local t0, t1 = slab(a.X, d.X, lo.X, hi.X, 0, 1)
+	if t0 > t1 then return false end
+	t0, t1 = slab(a.Y, d.Y, lo.Y, hi.Y, t0, t1)
+	if t0 > t1 then return false end
+	t0, t1 = slab(a.Z, d.Z, lo.Z, hi.Z, t0, t1)
+	return t0 <= t1
+end
+-- Engine services resolve on first use, so the pure clearance rules still load in offline regressions.
+local function roofList(): { Instance }
+	if tagged then return tagged end
+	local list: { Instance } = {}
+	local function add(folder: Instance)
+		if not table.find(list, folder) then table.insert(list, folder) end
 	end
-	return true
+	local CollectionService = game:GetService("CollectionService")
+	CollectionService:GetInstanceAddedSignal("AsuraCameraFade"):Connect(add)
+	CollectionService:GetInstanceRemovedSignal("AsuraCameraFade"):Connect(function(folder: Instance)
+		local index = table.find(list, folder)
+		if index then table.remove(list, index) end
+	end)
+	for _, folder in CollectionService:GetTagged("AsuraCameraFade") do add(folder) end
+	tagged = list
+	return list
 end
 function Clearance.roofs(lens: Vector3, head: Vector3)
-	-- Resolve the engine service here so the pure clearance rules still load in offline regressions.
-	local CollectionService = game:GetService("CollectionService")
-	for _, folder in CollectionService:GetTagged("AsuraCameraFade") do
+	local pad = Vector3.one * Clearance.RoofMargin -- a lens tucked just under the eave counts too
+	for _, folder in roofList() do
 		local box = boxOf(folder)
 		local hide = (box.Min + box.Max) * 0.5 - head
-		local pad = Vector3.one * Clearance.RoofMargin -- a lens tucked just under the eave counts too
 		local near = hide.Magnitude < 60 and Clearance.crosses(lens, head, box.Min - pad, box.Max + pad)
 		if near ~= (roofs[folder] == true) then
 			roofs[folder] = near or nil

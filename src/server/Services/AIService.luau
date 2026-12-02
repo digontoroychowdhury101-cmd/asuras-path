@@ -555,7 +555,11 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	local open = agent.Kind == "Mob"
 	local boss = agent.Boss
 	local gate = if boss then World.FogGates[boss.FogGate] else nil
-	local reachY = if boss and gate and gate.Summons then boss.Spawn.Y + 6 else 9
+	-- The wave runs along the ground its source stands on and reaches a root up to 6 studs above that
+	-- ground's standing height: an arena floor's 3, a summoned sovereign's spawn, or an overworld foe's own
+	-- root (the Hollow-Bell Warden's terrace is near Y 140, where a fixed arena height reached nobody).
+	local standY = if boss and gate and gate.Summons then boss.Spawn.Y elseif boss then 3 else origin.Y
+	local reachY = standY + 6
 	for _, e in Characters.Entities() do
 		if e.Kind == "Player" and (open or agent.Allowed and agent.Allowed[e.Id]) and e.Model.Parent
 			and e.Root.Position.Y <= reachY and (e.Root.Position - origin).Magnitude <= wave.Radius then

@@ -72,6 +72,7 @@ local shared = {
 			S4_LakeMargin = { Position = Vector3.zero }, G3_Crossing = { Position = Vector3.zero },
 		} },
 		VesperholdLayout = { Firelight = {} },
+		ShenLakeRules = { PhaseAttribute = "AsuraShenLakePhase" },
 		LandmarkLayout = {
 			Landmarks = { Bellwood = { Origin = Vector3.zero, Yaw = 0, Tunnel = { Path = {} }, Basin = { TempleTop = 0 } } },
 			basinCentre = function() return Vector3.zero end,
@@ -236,14 +237,14 @@ local pulse = live("HeartbeatLowHealth")
 check(pulse ~= nil and pulse.Looped and pulse.Volume == 0 and pulse.Parent == soundService and pulse.PlaybackSpeed == 1,
 	"below 30 percent starts a silent, nonpositional loop ready to fade in")
 space:Update(0.075)
-check(pulse.Volume > 0 and pulse.Volume < 0.3, "heartbeat fades in between environment ticks")
+check(pulse.Volume > 0 and pulse.Volume < 0.22, "heartbeat fades in between environment ticks")
 own.Snapshot.ActiveHP = 40
 for _ = 1, 5 do tick() end
 local playing, pulses = live("HeartbeatLowHealth")
-check(playing == pulse and pulses == 1 and pulse.Volume == 0.3, "40 percent holds a single heartbeat at the mix cap")
+check(playing == pulse and pulses == 1 and pulse.Volume == 0.22, "40 percent holds a single heartbeat at the mix cap")
 own.Snapshot.ActiveHP = 41
 tick()
-check(pulse.Volume > 0 and pulse.Volume < 0.3, "above 40 percent starts a fade out")
+check(pulse.Volume > 0 and pulse.Volume < 0.22, "above 40 percent starts a fade out")
 own.Snapshot.ActiveHP = 29
 tick()
 playing, pulses = live("HeartbeatLowHealth")

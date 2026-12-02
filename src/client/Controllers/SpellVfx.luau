@@ -5,12 +5,15 @@ local Workspace=game:GetService("Workspace")
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local simFolder=Shared:WaitForChild("Simulation")
 local Spells=require(simFolder:WaitForChild("SpellSchema") :: ModuleScript)
-local Assets=require(Shared.Shared.PresentationAssets)
+local sharedFolder=Shared:WaitForChild("Shared")
+local Assets=require(sharedFolder:WaitForChild("PresentationAssets") :: ModuleScript)
+local Comfort=require(sharedFolder:WaitForChild("EffectsPreference") :: ModuleScript)
 local Qi=require(script.Parent.QiVfx)
 local Vfx={}
 local colors: {[string]: Color3}={CelestialThunder=Color3.fromRGB(112,210,255),CrimsonFlame=Color3.fromRGB(255,91,42),AbyssalVoid=Color3.fromRGB(113,66,172),SpiritTalismans=Color3.fromRGB(91,236,194)}
 type Ward={Part: Part,Follower: thread?}
 local casting: {[number]: {[Instance]: boolean}}={}
+local glows: {[number]: () -> ()}={} -- each caster's hand light, by entity: the call that fades it out
 local wards: {[number]: Ward}={}
 local live: {[Instance]: boolean}={}
 local function part(name: string,position: Vector3,color: Color3,lifetime: number): Part
@@ -24,6 +27,21 @@ local function ring(position: Vector3,color: Color3,radius: number,duration: num
  TweenService:Create(p,TweenInfo.new(duration),{Size=Vector3.new(0.04,radius*2,radius*2),Transparency=1}):Play()
  return p
 end
+-- The caster's hand light eases in and out over MinRamp, even on a short or interrupted cast, so it never
+-- snaps on or off (EffectsPreference). Returns the call that fades it out.
+local function handLight(hand: BasePart,color: Color3): () -> ()
+ local light=Instance.new("PointLight");light.Color=color;light.Range=10;light.Brightness=0;light.Parent=hand
+ live[light]=true;light.Destroying:Once(function() live[light]=nil end)
+ local ease=TweenInfo.new(Comfort.MinRamp,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut)
+ TweenService:Create(light,ease,{Brightness=Comfort.flash(2)}):Play()
+ local faded=false
+ return function()
+  if faded then return end
+  faded=true
+  TweenService:Create(light,ease,{Brightness=0}):Play()
+  Debris:AddItem(light,Comfort.MinRamp+0.05)
+ end
+end
 local function beam(a: Vector3,b: Vector3,color: Color3,duration: number,thunder: boolean)
  local first=part("QiBeamOrigin",a,color,duration+0.3);first.Transparency=1
  local last=part("QiBeamHead",a,color,duration+0.3)
@@ -35,6 +53,8 @@ local function beam(a: Vector3,b: Vector3,color: Color3,duration: number,thunder
  TweenService:Create(last,TweenInfo.new(math.max(0.05,duration),Enum.EasingStyle.Linear),{Position=b}):Play()
 end
 function Vfx.cancel(id: number)
+ local fade=glows[id]
+ if fade then glows[id]=nil;fade() end
  local items=casting[id]
  if not items then return end
  casting[id]=nil
@@ -66,8 +86,8 @@ function Vfx.cue(cue: any,state: any)
   if hand and hand:IsA("BasePart") then
    local seal=Qi.seal(hand,color,duration);if seal then items[seal]=true end
    local glow=Instance.new("Highlight");glow.Adornee=hand;glow.FillColor=color;glow.FillTransparency=0.2;glow.OutlineTransparency=1;glow.Parent=p
-   local light=Instance.new("PointLight");light.Color=color;light.Range=10;light.Brightness=2;light.Parent=hand
-   Debris:AddItem(light,duration);items[light]=true
+   local fade=handLight(hand,color);glows[source]=fade
+   task.delay(duration,function() if glows[source]==fade then glows[source]=nil;fade() end end)
   end
   casting[source]=items
   for item in items do
@@ -133,6 +153,7 @@ function Vfx.cue(cue: any,state: any)
 end
 function Vfx.destroy()
  for id in casting do Vfx.cancel(id) end
+ table.clear(glows) -- their lights are in live, destroyed below
  for id in wards do clearWard(id) end
  for p in live do p:Destroy() end;table.clear(live)
 end

@@ -357,7 +357,7 @@ end
 World.Mobs = {
 	CorruptWanderingMonk = {
 		Id = "CorruptWanderingMonk",
-		Name = "Corrupt Wandering Monk",
+		Name = "Oath-Bound Monk",
 		Weapon = "Unarmed",
 		Stats = { MaxHP = 85, MaxStamina = 90, PostureCapacity = 80, StrengthScale = 0.9, DexterityScale = 0.9, PoiseArmor = 0.1 },
 		AI = profile({
@@ -379,7 +379,7 @@ World.Mobs = {
 	},
 	CursedSwordsman = {
 		Id = "CursedSwordsman",
-		Name = "Cursed Swordsman",
+		Name = "Unrelieved Guard",
 		Weapon = "Dao",
 		Scale = 1.2, -- the dead pagoda guard looms a head over the player
 		-- Lv1 tuning (2026-11-02 group trace): one unread chain at Dexterity 1.0 (the Dao's scaling) and combo
@@ -529,8 +529,8 @@ World.Spawns = {
 World.Bosses = {
 	GrandmasterShen = {
 		Id = "GrandmasterShen",
-		Name = "Grandmaster Shen",
-		Title = "Grandmaster Shen, the Fallen Abbot",
+		Name = "Shen",
+		Title = "The Fallen Abbot",
 		Region = "AshColosseum",
 		Arena = { Center = v(0, 20, -1960), Size = v(120, 60, 130) },
 		Spawn = at(0, 3, -1995, 180),

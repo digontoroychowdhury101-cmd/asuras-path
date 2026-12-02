@@ -93,5 +93,102 @@ do
 	check("loop exits after stop", #s2.waits == 0 and not next(s2.attrs))
 end
 
+-- 5. PerfBudget.count walks one region or root at a time, tallies render load, yields per walk,
+--    and keeps scan frames out of HeartbeatHz.
+do
+	local SUPER = {
+		Part = { "BasePart" },
+		MeshPart = { "BasePart", "MeshPart" },
+		PointLight = { "Light" },
+		SpotLight = { "Light" },
+		Folder = {},
+		Model = {},
+	}
+	local walks, events = {}, {}
+	local function node(class, name, kids, props)
+		local n = { Name = name, Kids = kids or {}, ClassName = class }
+		for k, v in props or {} do n[k] = v end
+		function n:IsA(c)
+			if c == class then return true end
+			for _, s in SUPER[class] do if s == c then return true end end
+			return false
+		end
+		function n:GetChildren() return self.Kids end
+		function n:GetDescendants()
+			walks[self.Name] = (walks[self.Name] or 0) + 1
+			table.insert(events, "walk")
+			local out = {}
+			local function rec(x) for _, k in x.Kids do table.insert(out, k); rec(k) end end
+			rec(self)
+			return out
+		end
+		return n
+	end
+
+	local forest = node("Folder", "Forest", {
+		node("Part", "a"),
+		node("MeshPart", "b"),
+		node("Model", "m", {
+			node("MeshPart", "c"),
+			node("PointLight", "l", {}, { Shadows = true, Enabled = true }),
+		}),
+	})
+	local lake = node("Folder", "Lake", {
+		node("Part", "d"),
+		node("SpotLight", "s", {}, { Shadows = true, Enabled = false }),
+	})
+	local map = node("Folder", "Map_Overworld", { forest, lake })
+	local sanctuary = node("Model", "Sanctuary", {
+		node("MeshPart", "e"),
+		node("PointLight", "p", {}, { Shadows = false, Enabled = true }),
+	})
+	local arena = node("Folder", "AsuraArenaLighting", {
+		node("Part", "anchor", {
+			node("PointLight", "f", {}, { Shadows = true, Enabled = true }),
+		}),
+	})
+	local roots = { Map = map, Sanctuary = sanctuary, Arena = arena }
+
+	local c = Perf.count(roots, function() table.insert(events, "yield") end)
+	check("the whole map is never walked", walks.Map_Overworld == nil)
+	check("each region and root walked once", walks.Forest == 1 and walks.Lake == 1 and walks.Sanctuary == 1 and walks.AsuraArenaLighting == 1)
+	check("map instances equal a full walk (9)", c.Instances == 9)
+	check("region parts", c.Regions.Forest == 3 and c.Regions.Lake == 1)
+	check("map render load", c.Roots.Map.MeshParts == 2 and c.Roots.Map.Lights == 2 and c.Roots.Map.ShadowLights == 1)
+	check("sanctuary tallied", c.Roots.Sanctuary ~= nil and c.Roots.Sanctuary.Instances == 2 and c.Roots.Sanctuary.MeshParts == 1 and c.Roots.Sanctuary.ShadowLights == 0)
+	check("arena tallied", c.Roots.Arena ~= nil and c.Roots.Arena.Lights == 1 and c.Roots.Arena.ShadowLights == 1)
+	check("a yield follows every walk", table.concat(events, ",") == "walk,yield,walk,yield,walk,yield,walk,yield")
+
+	local none = Perf.count({})
+	check("missing roots are fine", none.Instances == 0 and next(none.Roots) == nil)
+
+	local perf, s
+	perf, s = make({
+		count = function()
+			s.beat(2)
+			s.beat(2)
+			return Perf.count(roots)
+		end,
+	})
+	perf:Start()
+	for _ = 1, 60 do s.beat(1 / 60) end
+	perf:Sample()
+	s.beat(5)
+	for _ = 1, 60 do s.beat(1 / 60) end
+	perf:Sample()
+	check("scan frames stay out of HeartbeatHz", s.attrs.HeartbeatHz == 60)
+	check(
+		"render load published",
+		s.attrs.Instances_Map == 9
+			and s.attrs.MeshParts_Map == 2
+			and s.attrs.ShadowLights_Map == 1
+			and s.attrs.Instances_Sanctuary == 2
+			and s.attrs.Lights_Sanctuary == 1
+			and s.attrs.ShadowLights_Arena == 1
+			and s.attrs.CountMs ~= nil
+	)
+	check("no breach warnings on scan sample", #s.warns == 0)
+end
+
 print(string.format("perf budget: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_perf_budget failed") end

@@ -10,11 +10,13 @@ local Wind = require(Shared.Shared.Wind)
 local Overworld = require(Shared.Shared.Overworld)
 local LandmarkLayout = require(Shared.Shared.LandmarkLayout)
 local VesperholdLayout = require(Shared.Shared.VesperholdLayout)
+local ShenLakeRules = require(Shared.Shared.ShenLakeRules)
 local gate = Overworld.Vesperhold
 local ridge = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
--- Distance tests use the same rolloff as the played voice. The bell carries across the fork.
+-- Distance tests use the same rolloff as the played voice. The bell carries across the fork. These cues play on the
+-- Ambience bus, so speech and a boss score duck them.
 local ridgeCues = {
-	{ Key = "VesperBellGreat", Position = ridge * Vector3.new(-57, 71, -170), Range = 710, Min = 85, Gain = 0.45, Delay = 41 },
+	{ Key = "VesperBellGreat", Position = ridge * Vector3.new(-57, 71, -170), Range = 710, Min = 85, Gain = 0.40, Delay = 41 },
 	{ Key = "VesperBellDistant", Position = ridge * Vector3.new(-57, 71, -170), Range = 900, Min = 120, Gain = 0.30, Delay = 60, Distant = true },
 	{ Key = "VesperTimber", Position = ridge * Vector3.new(104, -11, 87), Range = 115, Gain = 0.32, Delay = 19 },
 	{ Key = "VesperRaven", Position = ridge * Vector3.new(-47, -15, 414), Range = 205, Gain = 0.31, Delay = 29 },
@@ -42,11 +44,14 @@ local ravineSound = Vector3.new(ravine.X, ravine.Y - 50, ravine.Z)
 local crypt = ridge * Vector3.new(570, 286, -332)
 local forge = Vector3.new(-86, 603, 899) -- Objectives.Opening.Smith
 local FORGE_RANGE = 60
-local HEARTBEAT_GAIN = 0.3
+local HEARTBEAT_GAIN = 0.22 -- a survival alert on Effects (no voice duck), held about 7 dB under speech
 local ambientKeys = { Snowfields = "FrostmereBlizzard", MountainAscent = "AshenStairWind" }
+-- Primary beds play at 0.30 unless listed; the blizzard sits lower to leave room for SnowNight on top of it.
+local BED_GAIN = { FrostmereBlizzard = 0.26 }
 -- win-87 ElevenLabs score: one quiet theme across the five overworld regions, picked by time of day; the lobby keeps its own.
 local overworld = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true }
-local MUSIC_GAIN = 0.2
+local MUSIC_GAIN = 0.32 -- over the stacked night beds once the Music and Ambience bus levels apply
+local SCORE_GAIN = { VesperChoir = 0.24 } -- inside the keep the choir takes the theme's place, a little under it
 local Controller = {}
 Controller.__index = Controller
 local function stop(s: Sound?, immediate: boolean?)
@@ -125,7 +130,7 @@ end
 local function score(self: any, key: string?)
 	if self.MusicKey == key and (key == nil or (self.Music and self.Music.Parent)) then return end
 	stop(self.Music)
-	self.Music, self.MusicKey = if key then Audio.play(key, SoundService, MUSIC_GAIN, true) else nil, key
+	self.Music, self.MusicKey = if key then Audio.play(key, SoundService, SCORE_GAIN[key] or MUSIC_GAIN, true) else nil, key
 	Audio.group(self.Music, "Music")
 end
 
@@ -163,9 +168,14 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	-- the Hollow's vault (LandmarkWorld sets workspace AsuraCavern): every sound in the basin rings like a cave
 	local reverb = if atBasin and workspace:GetAttribute("AsuraCavern") == true then Enum.ReverbType.Cave else Enum.ReverbType.NoReverb
 	if SoundService.AmbientReverb ~= reverb then SoundService.AmbientReverb = reverb end
-	local ambient = if atBasin then "BasinBirdsInsects" elseif ridgeWeight > 0.3 then "VesperWindSpires" else ambientKeys[region] or "Wind"
+	-- The birds fall silent from the relic's taking until Shen falls: through his storm and his fight on the lake
+	-- (the phase reads "<State>:<server time>").
+	local lake = workspace:GetAttribute(ShenLakeRules.PhaseAttribute)
+	local lakeState = if type(lake) == "string" then string.match(lake, "^(%a+):") else nil
+	local storm = lakeState == "Summoning" or lakeState == "Stilled" or lakeState == "Fight"
+	local ambient = if atBasin and not storm then "BasinBirdsInsects" elseif ridgeWeight > 0.3 then "VesperWindSpires" else ambientKeys[region] or "Wind"
 	if ambient ~= "Wind" and Audio.id(ambient) == "" then ambient = "Wind" end
-	local gain = if ambient == "Wind" then windVolume(self, region) else 0.30
+	local gain = if ambient == "Wind" then windVolume(self, region) else BED_GAIN[ambient] or 0.30
 	if self.AmbientKey ~= ambient or not (self.Ambient and self.Ambient.Parent) then
 		stop(self.Ambient)
 		self.Ambient = Audio.play(ambient, SoundService, gain, true)
@@ -176,31 +186,33 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	end
 
 	local dark = night(self)
-	setLoop(self, "ForestDay", region == "Forest" and not atBasin and not dark, 0.22)
-	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 0.32)
-	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.30)
+	setLoop(self, "ForestDay", region == "Forest" and not atBasin and not dark, 0.20)
+	setLoop(self, "ForestNight", region == "Forest" and not atBasin and dark, 0.22)
+	setLoop(self, "SnowNight", region == "Snowfields" and ridgeWeight <= 0.3 and dark, 0.20)
+	-- One score at a time: the keep's choir replaces the theme there, so it never plays against it or a boss score.
 	local theme = if not overworld[region] or SoundService:GetAttribute("AsuraBossMusic") ~= nil then nil
+		elseif insideKeep and ridgeWeight > 0 and Audio.id("VesperChoir") ~= "" then "VesperChoir"
 		elseif ridgeWeight > 0.3 then "ThemeVesperhold" elseif dark then "ThemeNight" else "ThemeDay"
 	score(self, theme)
-	setLoop(self, "VesperRain", ridgeWeight > 0 and rain, 0.28)
-	setLoop(self, "VesperChoir", insideKeep and ridgeWeight > 0, 0.16)
+	setLoop(self, "VesperRain", ridgeWeight > 0 and rain, 0.24)
 	local torch = if ridgeWeight > 0 then nearestTorch(position) else nil
-	setLoop(self, "VesperTorch", torch ~= nil, 0.34, torch, 6, 45)
-	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.48, crypt, 8, 60)
-	setLoop(self, "ForgeInterior", region == "Sanctuary" and (position - forge).Magnitude < FORGE_RANGE, 0.3, forge, 8, FORGE_RANGE)
-	setLoop(self, "BasinRainTunnel", tunnelAt ~= nil and landmark ~= nil and landmark:GetAttribute("BoreCarved") == true, 0.40, tunnelAt, 10, 70)
+	setLoop(self, "VesperTorch", torch ~= nil, 0.30, torch, 6, 45)
+	setLoop(self, "VesperCryptDrips", region == "Snowfields" and (position - crypt).Magnitude < 60, 0.34, crypt, 8, 60)
+	setLoop(self, "ForgeInterior", region == "Sanctuary" and (position - forge).Magnitude < FORGE_RANGE, 0.35, forge, 8, FORGE_RANGE)
+	setLoop(self, "BasinRainTunnel", tunnelAt ~= nil and landmark ~= nil and landmark:GetAttribute("BoreCarved") == true, 0.34, tunnelAt, 10, 70)
 	local shore: Vector3? = nil
 	if atBasin and ellipse > 1e-4 then
 		local r = 1 / math.sqrt(ellipse)
 		shore = Vector3.new(basinCentre.X + (position.X - basinCentre.X) * r, basinWater,
 			basinCentre.Z + (position.Z - basinCentre.Z) * r)
 	end
-	setLoop(self, "BasinLake", shore ~= nil and (position - (shore :: Vector3)).Magnitude < 82, 0.40, shore, 8, 82)
+	setLoop(self, "BasinLake", shore ~= nil and (position - (shore :: Vector3)).Magnitude < 82, 0.32, shore, 8, 82)
 	setLoop(self, "BasinRibbons", atBasin and (position - ribbons).Magnitude < 38, 0.26, ribbons, 5, 38)
 	local templeChimes = landmark and landmark:GetAttribute("ColossalTempleChimes")
 	local chimes = if typeof(templeChimes) == "Vector3" then templeChimes else defaultChimes
 	setLoop(self, "BasinChimes", atBasin and (position - chimes).Magnitude < 45, 0.23, chimes, 5, 45)
-	setLoop(self, "AmberfallRoar", region == "GoldenRavine" and (position - ravineSound).Magnitude < 250, 0.25, ravineSound, 30, 250)
+	-- 180 studs, not 250: this roar and the Amberfall Monastery gorge's waterfall no longer overlap on the road between.
+	setLoop(self, "AmberfallRoar", region == "GoldenRavine" and (position - ravineSound).Magnitude < 180, 0.30, ravineSound, 30, 180)
 	local sea: Vector3? = nil
 	if region == "AridBasin" then
 		local frame = Overworld.Frame
@@ -211,9 +223,10 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 			sea = candidate
 		end
 	end
-	setLoop(self, "SaltreachSurf", sea ~= nil, 0.36, sea, 20, 200)
+	setLoop(self, "SaltreachSurf", sea ~= nil, 0.32, sea, 20, 200)
 	if region == "Snowfields" and self.Time >= self.IceAt and (position - nearIce).Magnitude < 200 then
-		local sound = Audio.at("FrostmereIceCrack", nearIce, 0.40)
+		local sound = Audio.at("FrostmereIceCrack", nearIce, 0.35)
+		Audio.group(sound, "Ambience")
 		if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 200 end
 		self.IceAt = self.Time + 28 + math.random() * 15
 	end
@@ -251,6 +264,7 @@ function Controller.Update(self: any, dt: number)
 			if audible and self.Time >= self.RidgeAt[i] and (p - cue.Position).Magnitude < cue.Range then
 				local sound = Audio.at(cue.Key, cue.Position, cue.Gain)
 				if sound then
+					Audio.group(sound, "Ambience")
 					sound.RollOffMaxDistance = cue.Range
 					sound.RollOffMinDistance = cue.Min or 14
 				end
@@ -262,7 +276,7 @@ function Controller.Update(self: any, dt: number)
 	-- Water and bells are positioned in world space, so turning the camera changes their direction.
 	if region == "DesecratedMonastery" and self.Time >= self.BellAt then
 		self.BellAt = self.Time + 18 + math.random() * 14
-		Audio.at("Bell", Vector3.new(-62, 18, -820), 0.45)
+		Audio.group(Audio.at("Bell", Vector3.new(-62, 18, -820), 0.38), "Ambience") -- under speech, not over it
 	end
 	local nearWater = region == "DesecratedMonastery" and p.Z < -940 and p.Z > -1080
 	if nearWater and not self.Water then

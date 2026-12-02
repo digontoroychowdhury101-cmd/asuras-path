@@ -468,6 +468,12 @@ check("warden stands in the Forest at its Overworld.Minibosses placement", warde
 	and wardenSpawn.Placement.X == site.Placement.X and wardenSpawn.Placement.Z == site.Placement.Z and World.regionAt(wardenSpawn.Placement.X, wardenSpawn.Placement.Y, wardenSpawn.Placement.Z) == "Forest")
 check("the Hollow-Bell Warden is the only warden, and its reward flag is intact", count((function() local t = {} for _, e in World.Spawns do if e.Mob == "HollowBellWarden" then t[e.Id] = true end end return t end)()) == 1
 	and warden.Reward.Flag == "HollowBellWarden" and warden.Reward.ElixirCapacity == true)
+-- The Hollow Toll reaches players where the warden stands: AIService measures a foe's shockwave reach from its own
+-- root, not from an arena floor (a fixed Y 9 never reached the terrace). Its one-time reward shows on screen.
+local aiSource, uiSource = src("src/server/Services/AIService.luau"), src("src/client/Controllers/InterfaceController.luau")
+check("the warden's Hollow Toll reaches players on its terrace, far above an arena floor", site.Placement.Y > 9
+	and string.find(aiSource, "elseif boss then 3 else origin.Y", 1, true) ~= nil and string.find(aiSource, "local reachY = standY + 6", 1, true) ~= nil)
+check("the warden's reward banner reaches the player who earned it", string.find(uiSource, 'cue.Kind == "MinibossReward" and cue.Source == own', 1, true) ~= nil)
 local leashEdge = World.Regions.Forest.Bounds
 local reach = warden.AI.LeashRange + warden.AI.SightRange
 check("warden's leash disc stays inside the Forest", wardenSpawn.Placement.X - reach >= leashEdge.Center.X - leashEdge.Size.X / 2 and wardenSpawn.Placement.X + reach <= leashEdge.Center.X + leashEdge.Size.X / 2

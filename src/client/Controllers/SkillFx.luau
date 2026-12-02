@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Assets = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.PresentationAssets)
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
 local Kit = require(script.Parent.SkillKit)
+local Screen = require(script.Parent.ImpactFrame)
 local Fx = {}
 
 local function flat(cf: CFrame): CFrame return cf * CFrame.Angles(0, 0, math.pi / 2) end
@@ -127,18 +128,22 @@ end
 
 -- The release cue: a soft dark pressure wave that swells to `size` studs and fades in and out on one
 -- slow envelope. It never glows and casts no light. A dark shell at opacity `a` changes the luminance
--- of what it covers by at most `a`, so it peaks at the shared luminance cap (a share of it with
--- reduced flashes).
+-- of what it covers by at most `a`, so it reserves from the shared flash-tier luminance budget
+-- (never stacking past LuminanceCap with live pulses or impact frames).
 function Fx.flash(trove: Kit.Trove, parent: Instance, at: Vector3, color: Color3, size: number, seconds: number)
 	local rise = math.max(Comfort.MinRamp, seconds * 0.3)
 	local fall = math.max(Comfort.MinRamp, seconds * 0.7)
+	local want = Comfort.flash(Comfort.LuminanceCap) * 0.5
+	local peak = Screen.reserve(trove, want, rise + fall)
 	local shell = Kit.part(parent, "PressureWave", color:Lerp(Color3.new(0, 0, 0), 0.8), Vector3.one, CFrame.new(at), Enum.PartType.Ball)
 	shell.Material, shell.Transparency = Enum.Material.SmoothPlastic, 1
 	Kit.tween(trove, shell, rise + fall, { Size = Vector3.one * size }, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
-	Kit.tween(trove, shell, rise, { Transparency = 1 - Comfort.flash(Comfort.LuminanceCap) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	Kit.after(trove, rise, function()
-		Kit.tween(trove, shell, fall, { Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	end)
+	if peak > 0 then
+		Kit.tween(trove, shell, rise, { Transparency = 1 - peak }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		Kit.after(trove, rise, function()
+			Kit.tween(trove, shell, fall, { Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		end)
+	end
 	Kit.after(trove, rise + fall, function() shell:Destroy() end)
 end
 

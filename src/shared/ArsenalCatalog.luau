@@ -88,10 +88,14 @@ Catalog.ForgeStates={Ready="Remembrance held: forging is permanent and spends it
  Owned="Already yours: choose this soul's other gift",Locked="Defeat %s to earn its remembrance"} :: {[string]: string}
 -- Display order in Gao's forge: the six sovereigns, Shen's Chimera token after Shen.
 Catalog.TokenOrder={"GrandmasterShen","DemonicChimera","VenerableBaize","SlumberingTitan","SovereignWu","TwinSentinels","AzureWyrm"} :: {string}
--- What each soul paid for its power, one line on its forge cards (story-grimdark.md sections 3.2 and 3.4; text only).
-Catalog.Prices={GrandmasterShen="Paid with six disciples' vows",DemonicChimera="Paid with the last of Shen",
- VenerableBaize="Paid with Baize's voice",SlumberingTitan="Paid with the Titan's waking",SovereignWu="Paid with Wu's sight of the stars",
- TwinSentinels="Paid with the line between Zhao and the Bull",AzureWyrm="Paid with the Wyrm's human shape"} :: {[string]: string}
+-- What each soul paid for its power. Shown on its forge cards once its remembrance is held; the soul comes first,
+-- so the line never reads as the player's cost (story-decisions.md section 3; text only).
+Catalog.Prices={GrandmasterShen="Shen paid with six vows that were not his",DemonicChimera="The Chimera paid with the last of Shen",
+ VenerableBaize="Baize paid with his voice",SlumberingTitan="The Titan paid with his waking",SovereignWu="Wu paid with her sight of the stars",
+ TwinSentinels="Zhao and the Bull paid with what kept them two",AzureWyrm="The Wyrm paid with his human shape"} :: {[string]: string}
+-- The soul's name on its forge cards (ids stay; the cards used to spell out the id).
+Catalog.SoulNames={GrandmasterShen="Shen",DemonicChimera="the Demonic Chimera",VenerableBaize="Baize",SlumberingTitan="the Slumbering Titan",
+ SovereignWu="Wu",TwinSentinels="the Twin Sentinels",AzureWyrm="the Azure Wyrm"} :: {[string]: string}
 local function freeze(t: any)
  for _,v in t do if type(v)=="table" then freeze(v) end end
  table.freeze(t)

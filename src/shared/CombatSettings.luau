@@ -97,6 +97,7 @@ local Settings = {
 		DeflectReflectScale = 0.6,
 		DeflectMinimumReflect = 8,
 		DeflectChainFloor = 0.030,
+		PerilousDeflectChainMax = 1, -- a perilous strike needs the first press or one quick correction; a third rapid press never deflects it
 		DeflectSelfScale = 0.35,
 		BlockScale = 1.0,
 		BlockDamageScale = 0.0,

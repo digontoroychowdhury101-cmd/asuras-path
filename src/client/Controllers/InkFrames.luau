@@ -1,15 +1,20 @@
 --!strict
--- Single-beat impact frames that open the Blazing Sun blast: the red ink splatter and the white shard
--- burst. Each lasts two to four frames and re-cuts every frame like hand-drawn smears. Caster only.
+-- Faint ink-wash impact overlays that open the Blazing Sun blast: a warm ember splatter and an
+-- amber shard starburst. Built once (zero 30 Hz re-cuts), no opaque full-screen backdrop, and
+-- capped inside the flash-tier luminance budget on one eased rise/fall envelope. Caster only.
+local Effects = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 local Kit = require(script.Parent.SkillKit)
 local Manga = require(script.Parent.MangaFx)
+local Screen = require(script.Parent.ImpactFrame)
 local Ink = {}
 
 local rgb = Color3.fromRGB
-local WHITE, INK = Color3.new(1, 1, 1), rgb(6, 6, 8)
+local EMBER_INK = rgb(72, 42, 16) -- warm dark ember: L = 0.031 <= 0.06, linearised red ratio 0.695 < 0.75
+local RAY_INK = rgb(96, 66, 26) -- muted gold-ember ink: L = 0.055 <= 0.06, red ratio 0.608 < 0.75
+local AMBER_SHARD = rgb(230, 145, 50) -- warm amber (replaces saturated red): red ratio 0.715 < 0.75
 
 local function full(gui: ScreenGui, color: Color3): Frame
-	local back = Manga.box(gui, color)
+	local back = Manga.box(gui, color, 1)
 	back.Position, back.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
 	return back
 end
@@ -22,60 +27,72 @@ end
 
 Ink.full, Ink.stroke = full, stroke -- shared with NovaInk
 
--- Black frame splashed with blood-red ink around a white-hot star.
+-- Faint warm-ember ink splatter and radial rays around a muted starburst, built once on one eased envelope.
 function Ink.splatter(trove: Kit.Trove, seconds: number)
 	local gui, size = Manga.screen(trove, 62)
 	if not gui then return end
-	local back = full(gui, INK)
-	local drops: { Frame } = {}
-	for n = 1, 80 do drops[n] = Manga.blob(back, rgb(222, 18, 10)) end
-	local rays: { Frame } = {}
-	for n = 1, 24 do
-		rays[n] = Manga.box(back, if n % 3 == 0 then WHITE else rgb(255, 236, 90))
-		rays[n].ZIndex = 4
+	local budget, release = Screen.reserve(trove, Effects.flash(Effects.LuminanceCap))
+	if budget <= 0 then
+		gui:Destroy()
+		return
 	end
-	local star = Manga.blob(back, rgb(255, 250, 225))
+	-- At most 4 layers stack on any pixel (one drop + one ray + star + possible edge touch).
+	local opacity = budget / Effects.Steepest / 4
+	local layers: { Manga.Layer } = {}
+	local c = Vector2.new(size.X * 0.5, size.Y * 0.47)
+	for n = 1, 24 do
+		local f = Manga.blob(gui, EMBER_INK, 1)
+		local a = (n / 24) * math.pi * 2 + (math.random() - 0.5) * 0.2
+		local r = size.Y * (0.16 + 0.44 * ((n % 4) / 3))
+		local d = size.Y * (0.04 + 0.05 * (1 - r / (size.Y * 0.7)))
+		f.Position, f.Size = UDim2.fromOffset(c.X + math.cos(a) * r * 1.35, c.Y + math.sin(a) * r), UDim2.fromOffset(d * 1.3, d)
+		f.Rotation = math.deg(a)
+		table.insert(layers, { Object = f, Property = "BackgroundTransparency", Peak = opacity })
+	end
+	for n = 1, 16 do
+		local f = Manga.box(gui, RAY_INK, 1)
+		f.ZIndex = 4
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.5), NumberSequenceKeypoint.new(1, 0) })
+		fade.Parent = f
+		stroke(f, c, (n / 16) * math.pi * 2, size.Y * (0.18 + (n % 3) * 0.08), 4 + (n % 4) * 2)
+		table.insert(layers, { Object = f, Property = "BackgroundTransparency", Peak = opacity })
+	end
+	local star = Manga.blob(gui, RAY_INK, 1)
 	star.ZIndex = 5
-	Manga.animate(trove, gui, seconds, function()
-		local c = Vector2.new(size.X * 0.5, size.Y * 0.47)
-		for _, f in drops do
-			local a, r = math.random() * math.pi * 2, size.Y * (0.05 + 0.6 * math.random() ^ 1.3)
-			local d = size.Y * (0.08 + math.random() * 0.3) * (1.1 - r / (size.Y * 0.75))
-			f.Position, f.Size = UDim2.fromOffset(c.X + math.cos(a) * r * 1.4, c.Y + math.sin(a) * r), UDim2.fromOffset(d * (1 + math.random()), d)
-			f.Rotation = math.random() * 180
-		end
-		for n, f in rays do stroke(f, c, n / #rays * math.pi * 2 + math.random() * 0.3, size.Y * (0.14 + math.random() * 0.3), 4 + math.random() * 12) end
-		star.Position, star.Size = UDim2.fromOffset(c.X, c.Y), UDim2.fromOffset(size.Y * 0.2, size.Y * 0.2)
-	end)
+	star.Position, star.Size = UDim2.fromOffset(c.X, c.Y), UDim2.fromOffset(size.Y * 0.18, size.Y * 0.18)
+	table.insert(layers, { Object = star, Property = "BackgroundTransparency", Peak = opacity })
+	Manga.envelope(trove, gui, layers, seconds, Effects.MinRamp, release)
 end
 
--- Warm white flash of yellow, white and red sticks flying from the centre, a flare line through it.
+-- Faint amber shard burst radiating from the centre (no opaque white backdrop or red sticks).
 function Ink.shards(trove: Kit.Trove, seconds: number)
 	local gui, size = Manga.screen(trove, 62)
 	if not gui then return end
-	-- A hazy, washed-out flash the world still shows through, with a soft white heart.
-	local back = full(gui, rgb(250, 232, 214))
-	back.BackgroundTransparency = 0.3
-	for k, spec in { { 1.3, 0.75 }, { 0.95, 0.5 }, { 0.6, 0.15 } } do
-		local glow = Manga.blob(back, WHITE)
-		glow.Position, glow.Size, glow.BackgroundTransparency, glow.ZIndex = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(size.Y * spec[1], size.Y * spec[1]), spec[2], 1 + k
+	local budget, release = Screen.reserve(trove, Effects.flash(Effects.LuminanceCap))
+	if budget <= 0 then
+		gui:Destroy()
+		return
 	end
-	local colors = { WHITE, rgb(255, 236, 90), rgb(255, 176, 40), rgb(225, 40, 20) }
-	local sticks: { Frame } = {}
-	for n = 1, 48 do
-		sticks[n] = Manga.box(back, colors[(n % #colors) + 1])
-		sticks[n].ZIndex = 5
+	local opacity = budget / Effects.Steepest / 2 -- at most one stick + flare overlap on a pixel
+	local layers: { Manga.Layer } = {}
+	local colors = { AMBER_SHARD, RAY_INK, EMBER_INK }
+	local c = size / 2
+	for n = 1, 24 do
+		local f = Manga.box(gui, colors[(n % #colors) + 1], 1)
+		f.ZIndex = 5
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.4), NumberSequenceKeypoint.new(1, 0) })
+		fade.Parent = f
+		local a = (n / 24) * math.pi * 2
+		local from = c + Vector2.new(math.cos(a), math.sin(a)) * size.Y * 0.08
+		stroke(f, from, a, size.Y * (0.12 + (n % 4) * 0.07), 4 + (n % 3) * 2)
+		table.insert(layers, { Object = f, Property = "BackgroundTransparency", Peak = opacity })
 	end
-	local flare = Manga.box(back, WHITE)
+	local flare = Manga.box(gui, AMBER_SHARD, 1)
 	flare.Position, flare.Size, flare.ZIndex = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(size.X * 0.008, size.Y), 4
-	Manga.animate(trove, gui, seconds, function()
-		local c = size / 2
-		for _, f in sticks do
-			local a = math.random() * math.pi * 2
-			local from = c + Vector2.new(math.cos(a), math.sin(a)) * size.Y * math.random() * 0.12
-			stroke(f, from, a + (math.random() - 0.5) * 0.6, size.Y * (0.08 + math.random() * 0.4), 4 + math.random() * 9)
-		end
-	end)
+	table.insert(layers, { Object = flare, Property = "BackgroundTransparency", Peak = opacity })
+	Manga.envelope(trove, gui, layers, seconds, Effects.MinRamp, release)
 end
 
 return table.freeze(Ink)

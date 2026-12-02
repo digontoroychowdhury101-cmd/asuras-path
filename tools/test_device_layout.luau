@@ -132,7 +132,7 @@ local shop = src("src/server/ShopService.luau")
 check("the server stores comfort through the schema validator", string.find(shop, "Schema.ValidComfort(settings.comfort)", 1, true) ~= nil)
 check("Back reverts camera and comfort; Apply sends both", string.find(pause, "Effects.set(self.Saved.comfort)", 1, true) ~= nil and string.find(pause, "comfort = Effects.get() }", 1, true) ~= nil)
 check("the profile sync applies saved comfort", string.find(src("src/client/Bootstrap.client.luau"), "Effects.set(Effects.sanitize(settings.comfort))", 1, true) ~= nil)
-for path, needle in { ["CameraController.luau"] = "Effects.motion(magnitude)", ["BossEffects.luau"] = "Comfort.flash(0.4)", ["CombatVfx.luau"] = "Comfort.flash(3)",
+for path, needle in { ["CameraController.luau"] = "Effects.motion(magnitude)", ["BossEffects.luau"] = "Comfort.flash(0.4)", ["CombatVfx.luau"] = "if Comfort.reduced() then 3",
 	["DialogueView.luau"] = "Effects.textScale()", ["EndingController.luau"] = "Effects.reducedMotion()", ["CombatFeedback.luau"] = "Comfort.reducedMotion()" } do
 	check(path .. " reads the comfort setting", string.find(src(C .. path), needle, 1, true) ~= nil)
 end

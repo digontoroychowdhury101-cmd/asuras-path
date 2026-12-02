@@ -52,11 +52,14 @@ function Layout.arrange(candidates: { Candidate }): { [number]: Placement }
 		if mode ~= "Hidden" then
 			local y = c.Y
 			local moved = true
+			-- Every lift must raise the plate (above < y): y then only falls through the finite set of placed heights,
+			-- so the loop ends. Without it, a subtraction that rounds back onto the same y re-triggered forever.
 			while moved do
 				moved = false
 				for i, otherY in placedY do
-					if math.abs(placedX[i] - c.X) < Layout.Gap.X and math.abs(otherY - y) < Layout.Gap.Y and c.Y - (otherY - Layout.Gap.Y) <= Layout.MaxLift then
-						y = otherY - Layout.Gap.Y
+					local above = otherY - Layout.Gap.Y
+					if math.abs(placedX[i] - c.X) < Layout.Gap.X and math.abs(otherY - y) < Layout.Gap.Y and above < y and c.Y - above <= Layout.MaxLift then
+						y = above
 						moved = true
 						break
 					end

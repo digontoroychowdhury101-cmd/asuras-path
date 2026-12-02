@@ -172,6 +172,19 @@ for _, attack in perilous do
 		local outcome = attack.strike(spammed, spamAt, {})
 		check(attack.name .. ": the same deflect after spamming misses", outcome ~= "Deflected" and outcome ~= "Blocked" and spammed.ActiveHP < spamHp)
 		check(attack.name .. ": under spam a deflect only lands inside the spam floor", attack.sweep.wideDeflects == 0)
+		-- A perilous strike needs a deliberate press (DeflectChain 0 or 1), so a tap burst never deflects it.
+		check(attack.name .. ": a tap burst never deflects it, at any timing", (attack.sweep.outcomes.Deflected or 0) == 0)
+		local corrected, fixAt = guarding(62, function(k) return k == 56 or k == 60 end, 2)
+		check(attack.name .. ": one quick correction still deflects it",
+			corrected.DeflectChain == 1 and attack.strike(corrected, fixAt, {}) == "Deflected")
+		local third, thirdAt = guarding(61, function(k) return k == 52 or k == 56 or k == 60 end, 2)
+		local thirdHp = third.ActiveHP
+		check(attack.name .. ": the third rapid press misses it even inside its own window",
+			third.DeflectChain == 2 and Combat.isDeflectTimed(third, thirdAt)
+				and attack.strike(third, thirdAt, {}) ~= "Deflected" and third.ActiveHP < thirdHp)
+		local rested, restAt = guarding(72, function(k) return k == 40 or k == 44 or k == 48 or k == 68 end, 2)
+		check(attack.name .. ": after a pause the next press deflects it again",
+			rested.DeflectChain == 0 and attack.strike(rested, restAt, {}) == "Deflected")
 	else
 		local d, at = guarding(61, function(k) return k == 60 end, 2)
 		local hp = d.ActiveHP
@@ -193,6 +206,8 @@ for _, attack in ordinary do
 end
 local control = tapSweep(ordinary[1].strike)
 check("Jian light through tap-spammed guard is Blocked at some timings", (control.outcomes.Blocked or 0) > 0)
+check("Jian light through tap-spammed guard is still deflected at some timings (ordinary strikes keep the spam floor)",
+	(control.outcomes.Deflected or 0) > 0)
 
 print(string.format("perilous guard: %d passed, %d failed", passed, failed))
 if failed > 0 then error("perilous guard failed") end

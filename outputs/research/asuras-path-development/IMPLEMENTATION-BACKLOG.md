@@ -1,6 +1,6 @@
 # Asura's Path implementation backlog
 2026-12-02
-One row per actionable finding in the 17 R&D reports under `outputs/research/asuras-path-development/`, checked against the working tree on `ux/onboarding-overhaul` (HEAD 41fc556, R&D work uncommitted) at 03:35 AEDT, with statuses rechecked at 08:15 and 08:40 AEDT.
+One row per actionable finding in the 17 R&D reports under `outputs/research/asuras-path-development/`, checked against the working tree on `ux/onboarding-overhaul` (HEAD 41fc556, R&D work uncommitted) at 03:35 AEDT, with statuses rechecked at 08:15 and 08:40 AEDT, and again on the afternoon of 2 Dec after the creator's calls. DROPPED marks a row that a creator call closed. The row counts below are from 08:40.
 
 ## Row counts
 
@@ -66,10 +66,10 @@ The audio listing and the manifest produce no rows of their own. They are the ev
 
 | id | action (one line) | source (report + section) | files touched | kind | risk | Studio verify? | status |
 |---|---|---|---|---|---|---|---|
-| AU-1 | Creator listens to the auditions, loops and limited dialogue and chooses the monk voice | audio.md: headline 1; §9.1; Wave 2 | none | audio | none: listening and choice only | no | PENDING |
+| AU-1 | Creator listens to the auditions, loops and limited dialogue and chooses the monk voice | audio.md: headline 1; §9.1; Wave 2 | none | audio | none: listening and choice only | no | DONE |
 | AU-2 | Release voice and one-shot sounds at clip length (ClipLength lifetime) | audio.md: headline 2; §6.3 | `src/client/Controllers/SpatialAudio.luau` | audio | low: client sound lifetime | no | DONE |
 | AU-3 | Play speech at pitch 1 | audio.md: headline 3; §6.3 | `src/client/Controllers/SpatialAudio.luau` | audio | none: playback pitch only | no | DONE |
-| AU-4 | Add Music, Ambience, Sfx and Ui SoundGroups and duck them 4 to 6 dB under dialogue | audio.md: headline 4; §6 table | `src/client/Controllers/SpatialAudio.luau`; `src/client/Controllers/SoundscapeController.luau` | audio | low: mix levels only | yes | PENDING |
+| AU-4 | Add Music, Ambience, Sfx and Ui SoundGroups and duck them 4 to 6 dB under dialogue | audio.md: headline 4; §6 table | `src/client/Controllers/SpatialAudio.luau`; `src/client/Controllers/SoundscapeController.luau` | audio | low: mix levels only | yes | DONE |
 | AU-5 | Pace the typewriter to the voice clip length | audio.md: §6.2 | `src/client/Controllers/DialogueController.luau`; `src/client/Controllers/SpatialAudio.luau` | audio | low: dialogue pacing | no | DONE |
 | AU-6 | Play one voice clip per node and stop it on advance or close | audio.md: §6.1 | `src/client/Controllers/DialogueController.luau`; `src/client/Controllers/SpatialAudio.luau` | audio | low: dialogue only | no | DONE |
 | AU-7 | Wire the combat cues: blade clash, deflect, heavy impact on armour, stance break | audio.md: §4 SFX 1 to 2; §6.4 | `src/client/Controllers/GameFeelController.luau` | audio | low: client cues only | no | DONE |
@@ -112,23 +112,23 @@ The audio listing and the manifest produce no rows of their own. They are the ev
 | id | action (one line) | source (report + section) | files touched | kind | risk | Studio verify? | status |
 |---|---|---|---|---|---|---|---|
 | EC-1 | Stop a double click trading twice. It holds by design: DialogueService drops packets while a trade is in flight (line 69) and bumps the panel revision before charging (line 114) | economy.md: §1.5 | `src/server/Services/DialogueService.luau` | economy | none: verified, no change needed | no | DONE |
-| EC-2 | Creator: confirm that a bought gem plus the infusion fee (600 + 300 = 900) is the intended price | economy.md: §1.5 | `src/shared/NarrativeCatalog.luau` or `src/shared/ProgressionRules.luau`, only if changed | economy | low: price data only | no | PENDING |
-| EC-3 | Creator: decide whether the bloodstain should also hold the banked purse | economy.md: §1.5 | `src/server/ProfileStore.luau`, only if changed | economy | high: death-loss rule on persistent profiles | no | PENDING |
+| EC-2 | Creator: confirm that a bought gem plus the infusion fee (600 + 300 = 900) is the intended price | economy.md: §1.5 | `src/shared/NarrativeCatalog.luau` or `src/shared/ProgressionRules.luau`, only if changed | economy | low: price data only | no | DONE |
+| EC-3 | Creator: decide whether the bloodstain should also hold the banked purse | economy.md: §1.5 | `src/server/ProfileStore.luau`, only if changed | economy | high: death-loss rule on persistent profiles | no | DONE |
 | EC-4 | Verify the boss loot faucet: the orbs are cosmetic, and Essence comes only on a first defeat | economy.md: §1.5 | `src/server/Services/BossArenas.luau`; `src/server/Services/WorldService.luau` | economy | none: verified, no change needed | no | DONE |
-| EC-5 | Make the Broken flag survive `RPGInventory.migrate` and `validate` | economy.md: §3.2 | `src/shared/RPGInventory.luau` | economy | high: persistent inventory shape | no | PENDING |
-| EC-6 | Add `repairRefusal` and `repair`: cost max(100, floor(0.2 x upgradeCost(L-1))), half forge bonus while broken, no upgrade while broken | economy.md: §3.2 to §3.3 | `src/shared/ProgressionRules.luau` | economy | med: progression cost rules | no | PENDING |
-| EC-7 | Add `Forge.Repair`, re-checking distance and state inside the Transaction | economy.md: §3.4 steps 1 to 5 | `src/server/ForgeService.luau` | economy | med: new server purchase path | yes | PENDING |
-| EC-8 | Mark the equipped weapon Broken on a boss death when its Level is 1 or more | economy.md: §3.4 step 6 | `src/server/Services/WorldService.luau` | economy | high: death penalty on persistent gear | yes | PENDING |
-| EC-9 | Show Broken and RepairCost in `ForgeQuote.of` | economy.md: §3.4 step 7 | `src/shared/ForgeQuote.luau` | economy | low: panel data only | no | PENDING |
-| EC-10 | Add Repair to PURCHASES, to DialogueActions and to the DialogueRules packet shapes (a Sell packet was dropped until its shape existed) | economy.md: §3.4; PLAN.md wave log (card J, M6) | `src/server/Services/DialogueService.luau`; `src/server/Services/DialogueActions.luau`; `src/shared/DialogueRules.luau` | economy | low: dialogue routing | no | PENDING |
+| EC-5 | Make the Broken flag survive `RPGInventory.migrate` and `validate` | economy.md: §3.2 | `src/shared/RPGInventory.luau` | economy | high: persistent inventory shape | no | DROPPED |
+| EC-6 | Add `repairRefusal` and `repair`: cost max(100, floor(0.2 x upgradeCost(L-1))), half forge bonus while broken, no upgrade while broken | economy.md: §3.2 to §3.3 | `src/shared/ProgressionRules.luau` | economy | med: progression cost rules | no | DROPPED |
+| EC-7 | Add `Forge.Repair`, re-checking distance and state inside the Transaction | economy.md: §3.4 steps 1 to 5 | `src/server/ForgeService.luau` | economy | med: new server purchase path | yes | DROPPED |
+| EC-8 | Mark the equipped weapon Broken on a boss death when its Level is 1 or more | economy.md: §3.4 step 6 | `src/server/Services/WorldService.luau` | economy | high: death penalty on persistent gear | yes | DROPPED |
+| EC-9 | Show Broken and RepairCost in `ForgeQuote.of` | economy.md: §3.4 step 7 | `src/shared/ForgeQuote.luau` | economy | low: panel data only | no | DROPPED |
+| EC-10 | Add Repair to PURCHASES, to DialogueActions and to the DialogueRules packet shapes (a Sell packet was dropped until its shape existed) | economy.md: §3.4; PLAN.md wave log (card J, M6) | `src/server/Services/DialogueService.luau`; `src/server/Services/DialogueActions.luau`; `src/shared/DialogueRules.luau` | economy | low: dialogue routing | no | DROPPED |
 | EC-11 | Add `Forge.Sell`: sell table (ore 10, shard 60, core 175, gems 150, talisman 100), count 1 to 99, re-assert inside the Transaction, rate limit with `IntentProtocol.Take` | economy.md: §4 | `src/server/ForgeService.luau` | economy | med: new Essence source on persistent profiles | no | DONE |
 | EC-12 | Offer Sell at the Hermit: a Sell branch, the Trades lines and the trade panel | economy.md: §4 | `src/shared/NarrativeCatalog.luau`; `src/server/Services/DialogueActions.luau`; `src/client/Controllers/DialogueView.luau`; `src/shared/DialogueRules.luau`; `src/server/Services/DialogueService.luau` | economy | low: dialogue and panel only | yes | DONE |
-| EC-13 | Creator: decide on broken weapons and on weapon auctions | economy.md: Blockers | none | economy | high: persistent gear rules | no | PENDING |
+| EC-13 | Creator: decide on broken weapons and on weapon auctions | economy.md: Blockers | none | economy | high: persistent gear rules | no | DONE |
 | EC-14 | Write a pure auction-model test: list, buy, cancel, expire, fee and deposit, duplicate requests | economy.md: §7.5 | `NEW: tools/test_auction_model.luau` | tooling | none: offline test | no | PENDING |
 | EC-15 | Build the auction service: two-phase writes, request ids, recovery, 5% fee and 2% deposit | economy.md: §5.1 to §5.8 | `NEW: src/server/Services/AuctionService.luau`; `NEW: src/server/Services/AuctionLedger.luau`; `src/shared/ProfileSchema.luau`; `src/shared/RPGProfile.luau`; `src/server/Bootstrap.server.luau`; `src/shared/Config.luau`; `default.project.json` | economy | high: schema 4 to 5; items cross servers | yes | PENDING |
 | EC-16 | Make the slice loop pay for the first forge: 45 + 205 Essence and 2 ore buy Jian +1 | economy.md: §6 | `src/shared/QuestRules.luau`; `src/server/Services/DialogueActions.luau` | economy | low: one-time reward, paid once | no | DONE |
 | EC-17 | Add the economy slice suite | economy.md: §7.1 | `tools/test_economy_slice.luau` | tooling | none: test only | no | DONE |
-| EC-18 | Add a repair suite | economy.md: §7.2 | `NEW: tools/test_forge_repair.luau` | tooling | none: test only | no | PENDING |
+| EC-18 | Add a repair suite | economy.md: §7.2 | `NEW: tools/test_forge_repair.luau` | tooling | none: test only | no | DROPPED |
 | EC-19 | Add a merchant sell suite (114 checks pass) | economy.md: §7.3 | `tools/test_merchant_sell.luau` | tooling | none: test only | no | DONE |
 | EC-20 | Add a transaction-semantics suite: busy mutex, lastOperation idempotency, retries | economy.md: §7.4 | `tools/test_transaction_semantics.luau` | tooling | none: test only | no | DONE |
 | EC-21 | Add the settle-twice regression | economy.md: §7.6 | `tools/test_progression_and_lore.luau` | tooling | none: test only | no | DONE |
@@ -164,7 +164,7 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | GEN-28a | Log the onboarding funnel step by step | genre-videos-agy.md: (b) "Finding Success with your LiveOps Strategy" | `src/server/Services/TutorialService.luau` | tooling | low: logging only | no | DONE |
 | GEN-28b | Log boss wins and losses for each encounter | genre-videos-agy.md: (b) "Finding Success with your LiveOps Strategy" | `src/server/Services/WorldService.luau` | tooling | low: logging only | no | DONE |
 | GEN-29 | Give lethal and parryable warnings visual priority over the rest of the HUD | genre-videos-agy.md: (c) "The Power of Video Game HUDs" | `src/client/Controllers/CombatHud.luau`; `src/client/Controllers/EnemyPlate.luau` | UI-UX | low: HUD priority only | yes | PENDING |
-| GEN-30 | Check that the Hollow-Bell Warden works as an early optional boss | genre-videos-agy.md: (c) "FromSoftware's Outstanding Tutorial Design" | none | UI-UX | none: Play check | yes | PENDING |
+| GEN-30 | Check that the Hollow-Bell Warden works as an early optional boss | genre-videos-agy.md: (c) "FromSoftware's Outstanding Tutorial Design" | none | UI-UX | none: Play check | yes | DONE |
 | GEN-31 | Keep banners and toasts out of the combat queue during fights | genre-videos-agy.md: (c) "God of War Ragnarök" | `src/client/Controllers/InterfaceController.luau` | UI-UX | low: HUD timing | yes | PENDING |
 | GEN-32 | Teach locks before keys, and prompt keybinds again at 15 to 20 minutes | genre-videos-agy.md: (c) "The Gamer's Brain, Part 2" | `src/shared/TutorialRules.luau` | UI-UX | low: onboarding prompts | yes | PENDING |
 | GEN-33 | Review the time-to-kill edge of slow stances | genre-videos-agy.md: (a) "Dead Cells" | `src/simulation/WeaponSchema.luau`; `src/simulation/CombatRules.luau` | vfx-anim | med: weapon balance | no | PENDING |
@@ -229,7 +229,7 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | PM-B2 | Drop PreciseConvexDecomposition, Atomic and AsuraKeepFar on the 10 architectural landmark roles; set RenderFidelity | perf-parts-models.md: Part 2b lead 2 | `src/server/Services/LandmarkWorld.luau` (landmark-owned) | perf | med: landmark collision | yes | PENDING |
 | PM-B3 | Cut the Bellwood Hollow cavernLights burst of Neon parts, particles and a Beam | perf-parts-models.md: Part 2b lead 3 | `src/server/Services/LandmarkWorld.luau` (landmark-owned) | perf | low: cave visuals | yes | PENDING |
 | PM-B4 | Strip CanTouch, CanQuery and CastShadow in the dressing kitTemplate branches | perf-parts-models.md: Part 2b lead 4 | `src/server/Services/BiomeDressingService.luau` (landmark-owned); `src/server/Services/SliceDressingService.luau` (landmark-owned) | perf | low: dressing parts | yes | PENDING |
-| PM-B5 | Stop townsfolk casting double shadows and set R15 RenderFidelity | perf-parts-models.md: Part 2b lead 5 | `src/server/Services/TownsfolkService.luau` | perf | low: town NPC look | yes | PENDING |
+| PM-B5 | Stop townsfolk casting double shadows and set R15 RenderFidelity | perf-parts-models.md: Part 2b lead 5 | `src/server/Services/TownsfolkService.luau` | perf | low: town NPC look | yes | DONE |
 | PM-B6 | Strip CanTouch, CanQuery and CastShadow in `OverworldService` `part()` | perf-parts-models.md: Part 2b lead 6 | `src/server/Services/OverworldService.luau` (landmark-owned) | perf | med: collidable route parts | yes | PENDING |
 | PM-B7 | Strip BasePart properties in `RegionDecor.placeKit` and cap shadows on han, nature and Water | perf-parts-models.md: Part 2b lead 7 | `src/server/Services/RegionDecor.luau` (landmark-owned) | perf | low: decor only | yes | PENDING |
 | PM-B8 | Stop CampaignWorld mounting all five regions at startup | perf-parts-models.md: Part 2b lead 8 | `src/server/Bootstrap.server.luau` | perf | none: retired at line 399 | no | DONE |
@@ -251,7 +251,7 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | SC-9 | Wait for the rig pieces before building boss cloth solver state, and reduce far work | perf-scripts.md: rank 9 | `src/client/Controllers/BossCloth.luau`; `src/client/Controllers/ShenPresentation.luau` | perf | med: Shen presentation; barrier untouched | yes | PENDING |
 | SC-10 | Remove stale LandscapeBudget entries on stream-out; bucket or stagger the refresh | perf-scripts.md: rank 10 | `src/client/Controllers/LandscapeBudget.luau` | perf | low: client culling | yes | DONE |
 | SC-11 | Update weather inputs only on change, cache cover tags, and slow decorative work | perf-scripts.md: rank 11 | `src/client/Controllers/WeatherController.luau` (landmark-owned); `src/client/Controllers/OverworldAmbience.luau` (landmark-owned); `src/client/Controllers/VesperholdAtmosphere.luau` (landmark-owned) | perf | low: weather visuals | yes | PENDING |
-| SC-12 | Reuse camera frame scratch, cache clearance parts, and write transparency only on transitions | perf-scripts.md: rank 12 | `src/client/Controllers/CameraController.luau`; `src/client/Controllers/CameraClearance.luau` | perf | med: camera feel in combat | yes | PENDING |
+| SC-12 | Reuse camera frame scratch, cache clearance parts, and write transparency only on transitions | perf-scripts.md: rank 12 | `src/client/Controllers/CameraController.luau`; `src/client/Controllers/CameraClearance.luau` | perf | med: camera feel in combat | yes | DONE |
 | SC-13 | Reuse animation selection storage; cache attire and joint references | perf-scripts.md: rank 13 | `src/client/Controllers/CreatureMotion.luau`; `src/client/Controllers/FighterAnimations.luau` | perf | med: combat animation playback | yes | PENDING |
 | SC-14 | Resolve boss partners from encounter membership, and cache phase move lists | perf-scripts.md: rank 14 | `src/server/Services/BossTactics.luau`; `src/server/Services/BossMotion.luau`; `src/server/Services/AIService.luau` | perf | high: boss timing and telegraphs | yes | PENDING |
 | SC-15 | Send high-volume cosmetic cues only to relevant clients, or coalesce them | perf-scripts.md: rank 15 | `src/server/CharacterService.luau`; `src/client/Controllers/InputController.luau`; `src/client/Bootstrap.client.luau` | perf | high: combat event delivery | yes | PENDING |
@@ -315,18 +315,18 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | SG-1b | Play the monk barks Q5 (Sighted) and Q6 (Falls) from combat events | story-grimdark.md: §1 Q5, Q6 | `src/client/Controllers/GameFeelController.luau`; `src/shared/PresentationAssets.luau` | audio | low: client cue only | yes | PENDING |
 | SG-1c | Add Lin's late Shen line (Q14) after the Feast and Founder tablets | story-grimdark.md: §1 Q14 | `src/shared/NarrativeCatalog.luau`; `src/shared/QuestRules.luau`; `src/server/Services/DialogueService.luau` | story | low: new node | no | DONE |
 | SG-1d | Add Shen's Q15 line ("Seventh. You crawled back.") to his fight presentation | story-grimdark.md: §1 Q15 | `src/client/Controllers/ShenPresentation.luau`; `src/shared/ShenPresentationData.luau` | story | med: Shen fight presentation; barrier untouched | yes | PENDING |
-| SG-2.1 | Creator: choose Shen's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau`; `src/shared/NarrativeCatalog.luau` (Premise) | story | low: display text only | no | PENDING |
-| SG-2.2 | Creator: choose Baize's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/BossRoster.luau` | story | low: display text only | no | PENDING |
-| SG-2.3 | Creator: choose Wu's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/BossRoster.luau` | story | low: display text only | no | PENDING |
+| SG-2.1 | Creator: choose Shen's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau`; `src/shared/NarrativeCatalog.luau` (Premise) | story | low: display text only | no | DONE |
+| SG-2.2 | Creator: choose Baize's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/BossRoster.luau` | story | low: display text only | no | DONE |
+| SG-2.3 | Creator: choose Wu's display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/BossRoster.luau` | story | low: display text only | no | DONE |
 | SG-2.4 | Creator: choose the Twin Sentinels' display name (ids unchanged) | story-grimdark.md: §2 | `src/shared/BossRoster.luau` | story | low: display text only | no | PENDING |
 | SG-2.5 | Rename "Jade Cataclysm" to "the Breaking" in prose; Gao's voiced Greeting says it | story-grimdark.md: §2 | `src/shared/NarrativeCatalog.luau` | story | med: touches a voiced line (Section 2) | no | PENDING |
-| SG-2.6 | Creator: choose Lin's title | story-grimdark.md: §2 | `src/shared/NarrativeCatalog.luau` | story | low: title is not spoken | no | PENDING |
-| SG-2.7 | Creator: choose the Oath-Bound Monk's display name | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau` | story | low: display text only | no | PENDING |
-| SG-2.8 | Creator: choose the Post-Holder's display name | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau` | story | low: display text only | no | PENDING |
-| SG-2.9 | Drop "Asura" from prose and keep it in ids | story-grimdark.md: §2 | `src/shared/NarrativeCatalog.luau` | story | low: ids unchanged; voiced lines say "Emissary" | no | PENDING |
+| SG-2.6 | Creator: choose Lin's title | story-grimdark.md: §2 | `src/shared/NarrativeCatalog.luau` | story | low: title is not spoken | no | DONE |
+| SG-2.7 | Creator: choose the Oath-Bound Monk's display name | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau` | story | low: display text only | no | DONE |
+| SG-2.8 | Creator: choose the Post-Holder's display name | story-grimdark.md: §2 | `src/shared/WorldDefinitions.luau` | story | low: display text only | no | DONE |
+| SG-2.9 | Drop "Asura" from prose and keep it in ids | story-grimdark.md: §2 | `src/shared/NarrativeCatalog.luau` | story | low: ids unchanged; voiced lines say "Emissary" | no | DONE |
 | SG-3.1 | Show deep-time layers in the landmark dressing | story-grimdark.md: §3.1 | `src/server/Services/LandmarkWorld.luau` (landmark-owned); `tools/blender/` (landmark-owned) | story | low: landmark art | yes | PENDING |
 | SG-3.2 | Reframe Essence as the price the sovereigns paid, in panel text | story-grimdark.md: §3.2 | `src/shared/NarrativeCatalog.luau` | story | med: Lin's voiced lines mention it | no | PENDING |
-| SG-3.4 | Put the price into the Remembrance item text | story-grimdark.md: §3.4 | `src/shared/ArsenalCatalog.luau` | story | low: description text only | no | PENDING |
+| SG-3.4 | Put the price into the Remembrance item text | story-grimdark.md: §3.4 | `src/shared/ArsenalCatalog.luau` | story | low: description text only | no | DONE |
 | SG-3.5 | Have the monk bow and kneel before he fights | story-grimdark.md: §3.5 | `src/server/Services/AIService.luau`; `NEW: assets/animations/Monk_BowKneel.rbxmx` | vfx-anim | med: encounter start timing | yes | PENDING |
 | SG-3.6 | Add the Ashen roster slate: seven names, six legible | story-grimdark.md: §3.6; §5 stage 7 | `src/server/Services/LandmarkWorld.luau` (landmark-owned) | story | low: landmark prop | yes | PENDING |
 | SG-3.7 | Name the hands that carved each lore tablet | story-grimdark.md: §3.7 | `src/shared/NarrativeCatalog.luau` | story | low: lore text | no | PENDING |
@@ -337,7 +337,7 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 
 | id | action (one line) | source (report + section) | files touched | kind | risk | Studio verify? | status |
 |---|---|---|---|---|---|---|---|
-| ST-1 | Creator: approve the premise "The Seventh Seat" | story.md: §1 | none | story | low: canon only | no | PENDING |
+| ST-1 | Creator: approve the premise "The Seventh Seat" | story.md: §1 | none | story | low: canon only | no | DONE |
 | ST-2.1 | Show six lit censers and one cold stand at the Hearth | story.md: §2.1 | `src/server/Services/SanctuaryBonfire.luau` | story | low: lobby dressing; bonfire logic kept | yes | PENDING |
 | ST-2.2 | Add the Bell Wardens' token and their lines | story.md: §2.2 | `src/server/Services/AIService.luau`; `src/server/Services/WorldService.luau`; `src/shared/NarrativeCatalog.luau` | story | high: new drop on enemy defeat | yes | PENDING |
 | ST-2.3 | Add the Salt Compact, the Saltreach trade faction | story.md: §2.3 | `src/shared/NarrativeCatalog.luau`; `src/server/ForgeService.luau`; `src/shared/TownsfolkData.luau` | story | high: trade prices and persistence | yes | PENDING |
@@ -358,7 +358,7 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | ST-5.6 | Add a worn kneeling mat and red cloth ties on the rack | story.md: §5 item 6 | `src/server/Services/NarrativeWorld.luau` | story | low: prop only | yes | PENDING |
 | ST-5.7 | Add one flat bell-note bed at low level within 40 studs | story.md: §5 item 7 | `src/client/Controllers/SoundscapeController.luau`; `src/shared/PresentationAssets.luau` | audio | low: ambience only | yes | PENDING |
 | ST-5.8 | Wear a beaten path from the rack toward Bell Terrace | story.md: §5 item 8 | `src/shared/Overworld.luau` (landmark-owned) | terrain | low: path dressing | yes | PENDING |
-| ST-6 | Creator: answer the open questions (Shen among the six; the Emissary as seventh; the Wardens' AI gate) | story.md: §6 | none | story | low: canon decisions | no | PENDING |
+| ST-6 | Creator: answer the open questions (Shen among the six; the Emissary as seventh; the Wardens' AI gate) | story.md: §6 | none | story | low: canon decisions | no | DONE |
 
 ## terrain-and-tools.md (TR)
 
@@ -386,9 +386,24 @@ GEN-1 to GEN-22 follow the row order of genre-research.md §4. Rows 7, 8, 11, 13
 | VFX-3.5 | Add the presentation test and run the timing, contact and stage-2 suites | vfx-animation.md: §3 "Test plan" | `tools/test_jian_heavy_presentation.luau` | tooling | none: tests only | yes | DONE |
 | VFX-4.1 | Give Screen.grade, pulse and settle an amplitude, rate and overlap budget (per-pixel luminance change at most 0.05); scale saturation and tint under reduced flashes | vfx-animation.md: §4 table rows 1 and 2 | `src/client/Controllers/ImpactFrame.luau`; `src/shared/EffectsPreference.luau` | vfx-anim | med: changes the look of skill impacts | yes | DONE |
 | VFX-4.2 | Remove the full-viewport white background and the 30 Hz radial-line regeneration from Screen.frame | vfx-animation.md: §4 table row 3 | `src/client/Controllers/ImpactFrame.luau` | vfx-anim | med: Celestial Negative presentation | yes | DONE |
-| VFX-4.3 | Budget or remove the CombatVfx burst PointLight (line 106) and the bright deflect ring for every contact; the Jian heavy contact already has neither | vfx-animation.md: §4 table row 4 | `src/client/Controllers/CombatVfx.luau` | vfx-anim | low: client visuals | yes | PENDING |
+| VFX-4.3 | Budget or remove the CombatVfx burst PointLight (line 106) and the bright deflect ring for every contact; the Jian heavy contact already has neither | vfx-animation.md: §4 table row 4 | `src/client/Controllers/CombatVfx.luau` | vfx-anim | low: client visuals | yes | DONE |
 | VFX-4.4 | Replace SkillFx.flash's bright sphere and light with a cue that does not flash | vfx-animation.md: §4 table row 4 | `src/client/Controllers/SkillFx.luau` | vfx-anim | low: client visuals | yes | DONE |
 | VFX-4.5 | Record paired luminance captures in the brightest and darkest arenas, including near-camera metal contact and overlapping cues | vfx-animation.md: §4 closing paragraph | none | vfx-anim | none: captures only | yes | PENDING |
+
+## Afternoon additions, 2 December (AF)
+
+These rows came from the afternoon's reports and the lead's review, after the 08:40 count. They are not in the row counts above.
+
+| id | action (one line) | source (report + section) | files touched | kind | risk | Studio verify? | status |
+|---|---|---|---|---|---|---|---|
+| AF-1 | Load the eight client modules review 2b flagged with `WaitForChild(...) :: ModuleScript` instead of dot-indexing, so `--!strict` passes and a module that replicates late cannot error at boot | postcommit-review-client-2b.md: §7, §9, §10 (the low), §11 to §14, §17 | `src/client/Controllers/ObjectiveController.luau`; `src/client/Controllers/SpellHud.luau`; `src/client/Controllers/EnvironmentController.luau`; `src/client/Controllers/FoliageWind.luau`; `src/client/Controllers/FighterAnimations.luau`; `src/client/Controllers/BossMusic.luau`; `src/client/Controllers/LandscapeBudget.luau`; `src/client/Controllers/TargetPlate.luau` | code-health | low: module loading only | yes | PENDING |
+| AF-2 | Make `ProfileSchema.Migrate` keep the fields it does not know. `ProfileStore.luau:657` re-runs it on every save, so a server on older code would drop a newer field. Needed before any new save field ships, `market` included | auction-and-schema-research.md (creator call 6) | `src/shared/ProfileSchema.luau`; `src/server/ProfileStore.luau` | persistence | high: every save passes through it | yes | PENDING |
+| AF-3 | Add the `Master` and `Ui` SoundGroups from audio.md section 6, and play HudKit's UI sounds through `Ui` | music-ambience-levels.md: §4.1 item 3 | `src/client/Controllers/SpatialAudio.luau`; `src/client/Controllers/HudKit.luau` | audio | low: client mix | yes | PENDING |
+| AF-4 | Fade the ForgeInterior loop out over 0.7 s like the other beds, instead of stopping it dead | music-ambience-levels.md: §1.5 | `src/client/Controllers/SoundscapeController.luau` | audio | low: client loop | yes | PENDING |
+| AF-5 | Put WaterfallRoar on Ambience at 0.38 and cut `Roar` from 300 to 180 studs, so it stops doubling the Amberfall roar 7.4 dB above the other beds | music-ambience-levels.md: §3.2; §3.3 item 3 | `src/server/Services/LandmarkWorld.luau` (landmark-owned); `src/shared/LandmarkLayout.luau` (landmark-owned) | audio | low: one loop | yes | PENDING |
+| AF-6 | Bring the Vesperhold lightning under the flash budget: two swells in 0.5 s reach grade Brightness 0.12, against a 0.05 cap eased over at least 0.35 s | PLAN.md: card P's flash-source list | `src/client/Controllers/VesperholdAtmosphere.luau` (landmark-owned) | vfx-anim | low: client visuals | yes | PENDING |
+| AF-7 | Profile a first Blazing Sun cast with the MicroProfiler, on desktop and in phone emulation. The mood search costs about 104 ms on a first cast on desktop, the Ember settle about 52 ms of it | PLAN.md: creator call 2, lead fix | `src/client/Controllers/ImpactFrame.luau` | perf | none: measurement | yes | PENDING |
+| AF-8 | Build Shen's VFX, starting with the first slice of the style guide; meshes by Opus with the Blender skills | shen-vfx-style.md: §4 | Shen's boss VFX (files named when the slice is planned) | vfx-anim | med: boss presentation | yes | PENDING |
 
 ## Section 1: File ownership clusters
 

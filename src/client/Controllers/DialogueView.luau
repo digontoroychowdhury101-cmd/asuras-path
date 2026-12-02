@@ -136,7 +136,7 @@ function View.render(v: any,p: any,send: (any)->())
  elseif p.panel=="Armor" then ArmorView.render(View,v,p,send,buy)
  elseif p.panel=="Trade" then local ids={};for id in Catalog.Trades do table.insert(ids,id) end;table.sort(ids) -- sales go one per click, never "sell all", so a stray click cannot strip the ore Gao needs
   for _,id in ids do local t=Catalog.Trades[id];View.button(v,t.Name.." · "..t.Price.." Essence",buy({action="Trade",id=id}),nil,data.qi>=t.Price) end
-  View.note(v,"The Hermit buys back what he sells, for less than he asks.",T.Muted);for _,id in ids do local t,held=Catalog.Trades[id],data.inventory.Materials[id] or 0;if held>0 then View.button(v,"Sell 1 "..(string.match(t.Name,"^(.-) · ") or t.Name).." · "..t.Sell.." Essence ("..held.." held)",buy({action="Sell",id=id,count=1})) end end
+  View.note(v,"The Hermit buys back what he sells, for less than he asks.",T.Muted);for _,id in ids do local t,held=Catalog.Trades[id],data.inventory.Materials[id] or 0;if held>0 then View.button(v,"Sell 1 "..(string.match(t.Name,"^(.-) · ") or t.Name).." · "..t.Sell.." Essence ("..held.." held)",buy({action="Sell",id=id,count=1})) end end;View.note(v,"Master Smith Gao charges "..Progress.InfusionCost.." Essence to set a gem into a blade.",T.Muted) -- a bought gem's full price, before the walk to his anvil
  end
  for index,c in node.Choices do View.button(v,c.Label,buy({action="Choose",index=index})) end
 end

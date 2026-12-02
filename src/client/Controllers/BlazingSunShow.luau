@@ -9,7 +9,9 @@
 --   with the silhouette burning through, gradient wash, dark sun frame;
 --   +3.5 black silhouette, blazing star eyes, ember rain   +5.4 burning fists with gold crescents
 -- Void, camera, grading and 2D layers are the caster's; everyone nearby sees the fire in the world.
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SkillFx)
 local Cinema = require(script.Parent.SkillCinema)
@@ -66,7 +68,7 @@ function Show.startup(cast: any)
 	if cast.Own then
 		cast.Bag.Grade = Screen.grade(cast.Trove)
 		cast.Bag.Hud = Kit.add(cast.Trove, Stage.hud())
-		Stage.bloom(cast.Trove, 1, 26, 0.88, 0.4)
+		cast.Bag.Bloom = Stage.bloom(cast.Trove, 1, 26, 0.88, 0.4)
 		Screen.settle(cast.Trove, cast.Bag.Grade, Stage.Grades.Duotone, 0.04)
 		Shots.startup(cast)
 		Kit.after(tension, w * 0.33, function() Manga.boom(tension, Vector2.new(0.28, 0.48), w * 0.1) end)
@@ -89,10 +91,28 @@ function Show.startup(cast: any)
 		if cast.Own then Cinema.shake(cast.Cinema, 0.25, 1, 2) end
 	end)
 	Kit.after(tension, w * 0.88, function()
-		if not chest:IsDescendantOf(Workspace) then return end
+		if not chest:IsDescendantOf(Workspace) or not r:IsDescendantOf(Workspace) then return end
 		local burst = Bb.starburst(tension, chest, Sun.Burst, 3, 14)
-		Kit.tween(tension, burst, w * 0.11, { Size = UDim2.fromScale(16, 16) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		Kit.light(chest, Sun.Burst[3], 30, 6)
+		local ramp = math.max(Comfort.MinRamp or 0.35, w * 0.11)
+		Kit.tween(tension, burst, ramp, { Size = UDim2.fromScale(16, 16) }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		local host = Instance.new("Attachment")
+		host.Name, host.Position, host.Parent = "SunBurstLight", chest.Position, r
+		local light = Kit.light(host, Sun.Burst[3], 30, 0)
+		local riseTween = TweenService:Create(light, TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Brightness = Comfort.flash(6) })
+		riseTween:Play()
+		local closed = false
+		local function closeLight()
+			if closed then return end
+			closed = true
+			riseTween:Cancel()
+			if light.Parent then
+				TweenService:Create(light, TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Brightness = 0 }):Play()
+				task.delay(ramp, function() host:Destroy() end)
+			else
+				host:Destroy()
+			end
+		end
+		Kit.add(tension, closeLight)
 	end)
 end
 
@@ -113,12 +133,11 @@ function Show.release(cast: any, at: Vector3)
 	Fx.flash(cast.Trove, folder, at, Sun.Burst[2], 26, 0.6)
 	Fx.burst(Bb.anchor(folder, at), ColorSequence.new(Sun.Burst[1], Sun.Burst[4]), 70, 45)
 	if cast.Own then
-		-- Timed to the reference: red splatter, white shard burst, black/white ground, then the fire.
-		Ink.splatter(cast.Trove, 0.05)
-		Kit.after(cast.Trove, 0.055, function() Ink.shards(cast.Trove, 0.06) end)
-		Kit.after(cast.Trove, 0.115, function() Manga.groundFlash(cast.Trove, 0.1) end)
+		-- Single eased release ink overlay (no back-to-back hard-cut frames), then the firestorm and
+		-- softened canvas dissolves.
+		Ink.splatter(cast.Trove, 0.7)
 		Kit.after(cast.Trove, 0.22, function() Storm.engulf(cast.Trove, 2.45) end)
-		Kit.after(cast.Trove, 0.27, function() Canvas.emerge(cast.Trove, model, 0.3) end)
+		Kit.after(cast.Trove, 0.27, function() Canvas.emerge(cast.Trove, model, 0.7) end)
 		Kit.after(cast.Trove, 2.67, function() Canvas.wash(cast.Trove, 0.45) end)
 		Kit.after(cast.Trove, 3.12, function() Canvas.sunFrame(cast.Trove, 0.42) end)
 		Cinema.shake(cast.Cinema, 0.9, 0.5, 2)
@@ -132,9 +151,9 @@ function Show.release(cast: any, at: Vector3)
 		Kit.add(cast.Trove, function() Kit.clean(eyes) end)
 		local flares = Sun.eyes(eyes, head, 2.3)
 		if cast.Own then
-			if cast.Bag.Void then Stage.tint(cast.Trove, cast.Bag.Void, rgb(96, 26, 10), 0.05) end
+			if cast.Bag.Void then Stage.tint(cast.Trove, cast.Bag.Void, rgb(96, 52, 18), 0.4) end
 			cast.Bag.Mask = Stage.silhouette(eyes, model, rgb(8, 4, 3))
-			Screen.settle(cast.Trove, cast.Bag.Grade or Screen.grade(cast.Trove), Stage.Grades.Ember, 0.05)
+			Screen.settle(cast.Trove, cast.Bag.Grade or Screen.grade(cast.Trove), Stage.Grades.Ember, 0.4)
 		end
 		Kit.after(cast.Trove, FISTS - EYES, function()
 			for _, f in flares do f.Scale = 0.9 end
@@ -143,12 +162,18 @@ function Show.release(cast: any, at: Vector3)
 	end)
 	Kit.after(cast.Trove, FISTS, function()
 		for _, hand in Kit.hands(model) do Sun.gauntlet(cast.Trove, hand) end
-		if cast.Own and cast.Bag.Void then Stage.tint(cast.Trove, cast.Bag.Void, rgb(8, 4, 3), 0.3) end
+		if cast.Own and cast.Bag.Void then Stage.tint(cast.Trove, cast.Bag.Void, rgb(8, 4, 3), 0.4) end
 	end)
 	Kit.after(cast.Trove, FINISH, function()
 		if cast.Own then
 			Stage.remove(cast.Bag.Void)
 			if cast.Bag.Hud then cast.Bag.Hud() end
+			if cast.Bag.Bloom and cast.Bag.Bloom.Parent then
+				local b = cast.Bag.Bloom
+				local ramp = Comfort.MinRamp or 0.35
+				Kit.tween(cast.Trove, b, ramp, { Intensity = 0 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+				Kit.after(cast.Trove, ramp, function() if b.Parent then b:Destroy() end end)
+			end
 			Screen.settle(cast.Trove, cast.Bag.Grade or Screen.grade(cast.Trove), Stage.Grades.Neutral, 0.5)
 		end
 	end)

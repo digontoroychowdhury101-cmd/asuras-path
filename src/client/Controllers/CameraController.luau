@@ -79,6 +79,9 @@ type Fields = {
 	HeadTier: string,
 	Clock: number,
 	Params: RaycastParams,
+	Grouped: boolean, -- Params is set for the CameraProbe group
+	Ignore: { Instance }, -- the fighter models Params excludes until CameraProbe is registered
+	Bodies: { Clearance.Body }, -- the clearance pass's list, refilled each frame
 	Enabled: boolean,
  DialogueFrame: CFrame?,
 	OnLockChanged: ((id: number?) -> ())?,
@@ -171,6 +174,9 @@ function Controller.new(state: WorldState): CameraController
 		HeadTier = "None",
 		Clock = 0,
 		Params = params,
+		Grouped = false,
+		Ignore = {},
+		Bodies = {},
 		Enabled = true,
 		OnLockChanged = nil,
 	}
@@ -359,6 +365,56 @@ function Controller.EndBossShot(self: CameraController)
 	self.BossShotState = nil
 end
 
+-- The engine copies FilterDescendantsInstances on assignment, so the probe filter is set only when what
+-- it excludes changes: nothing once CameraProbe is registered, every fighter model before.
+local function probeFilter(self: Fields, params: RaycastParams)
+	if PhysicsService:IsCollisionGroupRegistered(PROBE_GROUP) then
+		if not self.Grouped then
+			self.Grouped = true
+			table.clear(self.Ignore)
+			params.CollisionGroup = PROBE_GROUP
+			params.FilterDescendantsInstances = {}
+		end
+		return
+	end
+	local ignore, count, changed = self.Ignore, 0, self.Grouped
+	for _, entity in self.State.Entities do
+		count += 1
+		if ignore[count] ~= entity.Model then
+			ignore[count], changed = entity.Model, true
+		end
+	end
+	while #ignore > count do
+		table.remove(ignore)
+		changed = true
+	end
+	if changed then
+		self.Grouped = false
+		params.FilterDescendantsInstances = ignore
+	end
+end
+
+-- The hostile, living bodies other than the player's own, written into one list reused every frame.
+local function hostileBodies(self: Fields, own: Entity): { Clearance.Body }
+	local bodies, count = self.Bodies, 0
+	for _, entity in self.State.Entities do
+		local root = entity.Root
+		if root and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
+			count += 1
+			local body = bodies[count]
+			if body then
+				body.Model, body.Root, body.Locked = entity.Model, root, entity.Id == self.Locked
+			else
+				bodies[count] = { Model = entity.Model, Root = root, Locked = entity.Id == self.Locked }
+			end
+		end
+	end
+	while #bodies > count do
+		table.remove(bodies)
+	end
+	return bodies
+end
+
 function Controller.Update(self: CameraController, dt: number)
 	local camera = Workspace.CurrentCamera
 	self.Camera = camera
@@ -446,16 +502,7 @@ function Controller.Update(self: CameraController, dt: number)
 	-- Occlusion: snap in immediately, ease back out. CameraProbe only collides with WorldGeometry;
 	-- before the server registers the groups, fall back to excluding every fighter model.
 	local params = self.Params
-	if PhysicsService:IsCollisionGroupRegistered(PROBE_GROUP) then
-		params.CollisionGroup = PROBE_GROUP
-		params.FilterDescendantsInstances = {}
-	else
-		local ignore: { Instance } = {}
-		for _, entity in self.State.Entities do
-			table.insert(ignore, entity.Model)
-		end
-		params.FilterDescendantsInstances = ignore
-	end
+	probeFilter(self, params)
 	-- Crane (post-F26 step 6): probe the un-craned boom; the more a wall squeezes it, the more the lens
 	-- swings up and looks down over the player (Studio: the sealed fog gate held it 4.5 studs off the head).
 	local shoulder = BASE_OFFSET.X * self.ShoulderSpring.Value
@@ -489,13 +536,7 @@ function Controller.Update(self: CameraController, dt: number)
 	local shake = rotation:VectorToWorldSpace(Vector3.new(self.Shake.X, self.Shake.Y, 0))
 	camera.CFrame = CFrame.new(position + shake) * rotation
 	camera.Focus = CFrame.new(pivot)
-	local bodies = {}
-	for _, entity in self.State.Entities do
-		local body = entity.Root
-		if body and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
-			table.insert(bodies, { Model = entity.Model, Root = body, Locked = entity.Id == self.Locked })
-		end
-	end
+	local bodies = hostileBodies(self, own)
 	Clearance.step(bodies, position + shake, root.Position)
 	Clearance.own(own.Model, (position - pivot).Magnitude)
 	Clearance.roofs(position + shake, pivot)

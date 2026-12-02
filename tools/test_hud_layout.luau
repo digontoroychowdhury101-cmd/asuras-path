@@ -122,6 +122,11 @@ check("crowd: a winding-up foe always shows", placed[9].Mode == "Compact")
 check("crowd: lift is bounded", placed[3].Lift <= Plates.MaxLift)
 local tie = Plates.arrange({ { Id = 7, X = 0, Y = 0, Distance = 5, Focus = false, Warning = false }, { Id = 3, X = 0, Y = 0, Distance = 5, Focus = false, Warning = false } })
 check("equal range ordering is stable by id", tie[3].Lift == 0 and tie[7].Lift == Plates.Gap.Y)
+-- Review 2b: -59.2344504591238 - 46 rounds so that |otherY - y| stays just under 46; the old loop lifted onto the same y forever.
+local rounding = Plates.arrange({ { Id = 1, X = 0, Y = -59.2344504591238, Distance = 1, Focus = false, Warning = false },
+	{ Id = 2, X = 0, Y = -60, Distance = 2, Focus = false, Warning = false } })
+check("a lift that rounds back onto the same height still ends, one gap above", rounding[1].Lift == 0
+	and math.abs(rounding[2].Lift - (-60 - (-59.2344504591238 - Plates.Gap.Y))) < 1e-9)
 
 -- 4. Health layers, flask and currency wording (#12, #35).
 local Tags = load(C .. "VitalsTags.luau", { script = stubScript, require = function() return { Colors = {} } end })
@@ -135,7 +140,9 @@ check("reduced ceiling: lasting loss and rest", rally == "" and ceiling == "▼ 
 check("full health: no tags", select(1, Tags.texts(snap({ Active = 106 }))) == "" and select(2, Tags.texts(snap({ Active = 106 }))) == "")
 check("flask pips are shapes", Tags.flask(1, 3) == "FLASK ◆◇◇" and Tags.flask(0, 3) == "FLASK ◇◇◇" and Tags.flask(0, 0) == "FLASK —")
 local ic = src(C .. "InterfaceController.luau")
-check("currency labelled as essence, Qi stays spell energy", string.find(ic, "\"%d ESSENCE", 1, true) and string.find(ic, "+%d carried", 1, true)
+check("the Discovery stinger plays on the Music bus at its own pitch, so a voice line ducks it",
+	string.find(ic, 'Audio.group(Audio.play("Discovery", SoundService, 0.40, false, 1), "Music")', 1, true) ~= nil)
+check("currency labelled as essence, Qi stays spell energy", string.find(ic, 'string.format("%d ESSENCE", saved + unsaved)', 1, true)
 	and string.find(ic, 'Name = "QiValue"', 1, true) and string.find(ic, 'self.QiText.Text = string.format("%d / %d", math.floor(snapshot.Qi), maxQi)', 1, true))
 check("boss reward no longer calls currency Qi", not string.find(ic, "Qi essence", 1, true))
 check("low flask pulses", string.find(ic, "elixirs <= 1", 1, true) ~= nil)

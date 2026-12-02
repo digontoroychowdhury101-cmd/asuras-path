@@ -7,7 +7,7 @@ export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Star
 export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi: number,Text: string}
 export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
 local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={}}
-Catalog.Premise="Grandmaster Shen devoured his disciples and shattered the celestial pillars. You are an Asura Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
+Catalog.Premise="Shen, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
  Gao={Name="Master Smith Gao",X=-86,Y=603,Z=899,Color={74,57,49},Start="Greeting",Nodes={
   Greeting={Text="I lost my eyes to the <i>Jade Cataclysm</i>. Still, I can hear the blood upon your blade. What burden have you brought?",Choices={
@@ -16,7 +16,7 @@ Catalog.NPCs={
   Forge={Text="Iron remembers every wound. Bring ore, starfall, and dragonite; I will teach your steel to remember you.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},
   Remembrance={Text="A fallen sovereign leaves a remembrance. Discover one and its weapon or sorcery becomes yours to forge. One soul, one choice.",Choices={{Label="Show discovered remembrances",Next="Greeting",Action="Arsenal"},{Label="Return",Next="Greeting"}}},
  }},
- Lin={Name="Lady Lin · Shrine Maiden",X=8,Y=603,Z=918,Color={145,121,117},Start="Greeting",Nodes={
+ Lin={Name="Lady Lin · Keeper of the Censers",X=8,Y=603,Z=918,Color={145,121,117},Start="Greeting",Nodes={
   Greeting={Text="Emissary, the incense knows your name. Your soul cannot cross while the six sovereigns bind the Abyss. Rest, and let stolen Qi become strength.",Choices={
    {Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Tell me of Shen",Next="Shen"},{Label="Farewell",Close=true}}},
   Ascend={Text="Vigor shelters the soul. Endurance steadies the stance. Strength and Dexterity guide steel; Arcane Qi gives sorrow a voice.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},

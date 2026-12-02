@@ -257,7 +257,118 @@ Merge gate for performance cards: a reproducible scenario, exact file or instanc
     - GEN-27, GEN-30 and PM-B5 are PENDING again too.
   - **verify_all passes** on the integrated tree (2 Dec, finished 09:24, 168 s). The landmark session's later edits to LandmarkWorld, OverworldService and VesperholdKit are its own and stay out of this commit.
 
-## Status, 2 December 2026, 09:30 (wrap-up)
+## Creator calls, 2 December (afternoon)
+
+The creator answered the open calls on 2 Dec. Each entry names the agent and its file, and is filled in as the work lands.
+
+- **1. Codex config:** the creator will fix it later. No codex-worker until then.
+- **5. Deflect-spam floor (lead).** Mashing Guard beat perilous attacks about half to three quarters of the time. Each rapid press shrank the deflect window only down to a 0.030 s floor, and the half-tick tolerance widened it further.
+  - Decision: a perilous strike needs a deliberate press, meaning the first press or one quick correction. This covers boss thrusts and cuts, and Unblockable weapon moves. The third rapid press keeps its window for ordinary strikes but never deflects a perilous one.
+  - Code: `CombatSettings.Posture.PerilousDeflectChainMax = 1`, and `CombatRules.isPerilousDeflectTimed`, used by `applyBossAttack`, `resolveHit` and CharacterService's `contactSettled`.
+  - Why: honest timing never trips it, because boss perilous combos space their contacts at least 0.38 s apart, wider than the 0.30 s spam window. Ordinary strikes keep today's feel, so fast combos can still be mashed. AI fighters press once per move.
+  - `test_perilous_guard`: 8 new checks fail on HEAD and pass now (107/0). These also pass: stage 2 timing 111, closure 57, combat contact 68, omni combat 84, boss encounters 337, ordinary foe fairness 26, and the other combat suites.
+- **6. Auction house and the schema bump (Sonnet research, lead decision).** See `auction-and-schema-research.md`.
+  - Decision: do not build the auction house yet. Multiplayer is not verified. The Hermit also sells every material at fixed prices with unlimited supply, so an auction capped at his prices would only be a discount board.
+  - No schema bump. When it is built, `market` goes in as an optional field under version 4, shipped with `Features.AuctionHouse` off until every server runs the new code. A bump would rewrite every save and cannot be undone by reverting code.
+  - Fix first: `ProfileStore` re-runs `Migrate` on every save and copies only the fields it knows (`ProfileStore.luau:657`), so an older server would drop `market`. `Migrate` should keep unknown fields before any new field ships.
+  - Order of work: merchant sell-back (done); telemetry on concurrent players and held materials; then the offline auction-model test (EC-14).
+  - If it is built: materials only, a board in the Sanctuary beside Gao, gated on the Hollow-Bell Warden, and refused where PolicyService says paid-item trading is not allowed. Check the current PolicyService docs first.
+- **2. Blazing Sun grade (agy assessment `blazing-sun-grade-assessment.md`, lead decision; agy built it and the lead verified it).** Two budgets replace one.
+  - Flashes, pulses and overlays keep card P's limit: at most 0.05 change in relative luminance, eased over at least 0.35 s.
+  - Slow mood grades and dissolves get a mood tier in `EffectsPreference`:
+    - up to 0.55 worst-pixel change (`MoodLuminanceCap`);
+    - ramps of at least 0.40 s (`MoodMinRamp`);
+    - no reversal within 1.0 s (`MoodMinHold`);
+    - a linearised red ratio of at most 0.75 (`MoodRedCeiling`);
+    - overlay re-cuts at least 0.35 s apart (`MinRecut`);
+    - the model itself is `moodDelta`.
+  - Overlapping mood grades share one cap. A grade step is measured from the grade's current values (review finding 13).
+  - Looks kept, modelled: Duotone about 69% and TealVoid 100%. Before, they kept 2 to 6%. The Supernova whiteout peaks at 73% opacity.
+  - All 15 defects in the assessment's section 4.4 are fixed, plus the Blazing Sun chest light and the SkillFx budget. Hard snaps, 30 Hz re-cuts and saturated reds become eased fades of 0.35 to 0.40 s in ambers. NovaInk's black-and-white strobe and 96 stripes become one faint ink overlay with at most 4 soft ribbons.
+  - `test_photosensitivity` passes 211/0, and 25 of its checks fail on HEAD: P-06, P-07, A-12 to A-16, B-14b, C-06, and F-01 to F-16. agy hit its quota while proving the HEAD failures, so the lead finished that run.
+  - Also passing: detached effects 102 (one step moved past the 0.40 s wall fade-in), Jian heavy 106, combat presentation 225, hazard cancel 53, Shen presentation 36, session cleanup 13, stage 3 motion 284, device layout 90, weather 541, landscape far 82, merchant sell 115, audiovisual, and progression runtime.
+  - **Lead fix, performance.** agy's mood search ran the 3,375-probe model about 270 times per cast. That was 338 ms of main-thread time on every Blazing Sun cast on this desktop, and several times that on a phone.
+    - `moodDelta` now runs its probes unrolled: 1.6 times faster, with identical results on 121 random grades.
+    - The search checks the tween path once, on its answer.
+    - A memo makes repeat casts free.
+    - A first cast now spends 104 ms across six settles; the worst is Ember, at about 50 ms.
+    - **Studio check:** MicroProfiler on a first Blazing Sun cast, on desktop and in phone emulation.
+  - **Creator-visible:** while Duotone holds the mood room, FireStorm's own screen grade keeps about 3% of its look. The storm reads through its 3D fire, not a screen blowout.
+- **3. Seven forge price lines (Opus, `story-decisions.md` section 3).** Each line names the soul first, so it never reads as the player's cost. It shows on that soul's two forge cards once its remembrance is held. The cards name the soul (`ArsenalCatalog.SoulNames`) instead of spelling out its id. Words only, no new cost.
+  - Shen paid with six vows that were not his. The Chimera paid with the last of Shen. Baize paid with his voice. The Titan paid with his waking. Wu paid with her sight of the stars. Zhao and the Bull paid with what kept them two. The Wyrm paid with his human shape.
+  - Applied with 9 and 10 (agy edited the files before its quota ran out; the lead reviewed the diff). `test_boss_rewards` (160) checks each line is at most 48 characters and names the soul first, that each soul has a forge name, and that a Locked card shows no line.
+- **4. Music and ambience levels (agy audit `music-ambience-levels.md`, lead fixes).**
+  - Buses: Music 0.8 and Ambience 0.7, under Dialogue and Effects at 1. The voice duck (-5 dB) and a new boss duck (Ambience -4 dB while a boss score plays) multiply those levels.
+  - A boss score fades out over 0.7 s instead of cutting off.
+  - Moved onto Ambience: the Shen lake storm, the ridge cues, the Frostmere ice crack and the Monastery bell. The storm now plays at 0.65 and 0.5; at 2.4 and 1.6 it clipped. The Discovery stinger moves to Music.
+  - The Vesper choir takes the theme's slot instead of playing over it. Basin birds go quiet while the lake storm is up. Amberfall's roar reaches 180 studs. The low-health heartbeat drops to 0.22. Beds and loops are trimmed to the audit's levels.
+  - Passing: dialogue voice 38, slice audio 160, weather composition 541, Shen presentation 36, HUD layout 276.
+  - Not taken: Master and Ui buses, and a fade-out for the forge interior loop. WaterfallRoar (0.38 on Ambience) and `LandmarkLayout`'s `Roar = 300` (to 180) are in landmark-owned files, so they went to the landmark session.
+- **7. EC-2, EC-3, EC-13 (agy, `economy-calls-ec2-ec3-ec13.md`; lead decision and code).**
+  - EC-2: the price stands. The Trade panel now says what Gao charges to set a gem, so a bought gem's full price is plain (`test_merchant_sell` 115).
+  - EC-3: the bloodstain keeps the whole purse. The HUD shows one essence total, because a death spills saved and unsaved alike and no part of it may read as banked (`test_death_note` 7, `test_hud_layout`).
+  - EC-13: weapons never break or wear, and are never listed between players. Any later auction stays materials-only. No code. EC-5 to EC-10 and EC-18 close as dropped.
+- **8. Monk voice (agy story read `monk-voice-story-agy.md`, Sonnet voice research `monk-voice-recommendation.md`).** Keep the voice and retake only the delivery with ElevenLabs tags, the sighted bark (Q5) first: about 55 credits, at most about 80. Nothing was generated. **Needs the creator's go-ahead to spend credits.** If the tagged Q5 still fails, audition at most two named voices (about 110 to 165 credits).
+- **9 and 10. Premise and display names (Opus, `story-decisions.md`, from the Malazan and ASOIAF research).**
+  - Premise: "The Seventh Seat". Seven disciples sat at Shen's table. He ate the six who held the pillar vows and left the seventh, whose vow never held. The seventh came back as the Emissary, which stays unsaid until Shen says it. Every tablet and voiced line already agrees, so the premise needs no code.
+  - Names: Shen, "The Fallen Abbot"; Baize, "The Frostbound"; Wu, "The Starless Oracle"; Lady Lin · Keeper of the Censers; Oath-Bound Monk; Unrelieved Guard. "Asura" leaves the story text and stays in the title. Applied with the Emissary wording and the codex's "Nine inscriptions". No id, saved field, template or voiced line changed. Passing: arsenal codex 182, boss rewards 160, Iron Bull 49, quest rules 61, boss presentation 247, opening tutorial 124, live world 1052, rest dialogue 71, and both objectives runners.
+  - **Studio check:** Shen's bar reads "Shen" over "The Fallen Abbot". Nameplates read "Oath-Bound Monk" and "Unrelieved Guard", and the monk's barks still play. Check Lin's title width at desktop and phone width. Locked forge cards show no price line.
+  - Held for the creator: the Iron Bull to the Iron Ox ("The Iron Bull" is a well-known Dragon Age character, and the creator supplied the sculpt under that name), and "Jade Cataclysm" to "the Splintering", which means re-voicing Gao's greeting (about 104 to 125 credits).
+- **Shen VFX (agy, `shen-vfx-style.md`).** A style guide and a first build list for Shen. The only "Rnek" found is an Unreal Engine VFX designer on YouTube (`@rnek4919`). There is no Roblox artist by that name, and agy could not play the videos, so the guide rests on the channel's descriptions and other showcases. **Creator check:** is that the Rnek meant? The build is a later pass, with meshes made by Opus with the Blender skills.
+- **Morning work, finished this afternoon:**
+  - Card Q (SC-12, camera, Opus): CameraController and CameraClearance. A new `test_camera_frame` (23) drives both at 60 Hz through foes in the lens, limbs and whole foes streaming out mid-fade, a body on the boom, and roofs. Shake 7, device layout 90, omni combat 84, twins 46 and movement 59 pass.
+    - **Kept as on HEAD, for the creator:** a roof's box is cached when first seen, so a roof seen before its parts stream in keeps a partial box. A roof that loses its tag while faded stays faded. A limb that streams out mid-fade stays at 0.6 transparency until the next fade.
+  - Client review, part 2 (agy, `postcommit-review-client-2b.md`): one high, one medium and eight low findings.
+    - High: PlateLayout could loop forever when a lift rounded back onto the same height. Every lift must now raise the plate. The reproducer in `test_hud_layout` hangs HEAD.
+    - Medium: a composed-clock jump, such as a night fight lighting its arena, carried the sun across the sky in one frame. The sun now walks the short way round over 1.2 s (2.4 s on the way in), still in whole sun steps (`test_weather_composition`).
+    - The eight lows (strict mode, `WaitForChild`, module fakes) go to the backlog.
+  - GEN-30 (agy, `gen-checks-audit-2.md`): the Hollow-Bell Warden's Hollow Toll never reached players on its terrace near Y 140, because the wave's reach height was fixed for arena floors. AIService now measures from the source's own ground (`test_live_world_mechanics`).
+  - GEN-27: the shop's Essence bundles, Style Spins starter offer and VIP Pass (double Style XP) sell progression, which the genre research rules out. Purchases are off in `Config`. **Creator decision:** remove them, or keep them off.
+  - PM-B5: covered townsfolk limbs and small garment pieces cast no shadow, so each resident casts one silhouette (`TownsfolkService`; new `test_townsfolk_shadows`, in verify_all).
+  - PerfBudget: card O's probe checks are now in `test_perf_budget`.
+  - Flash sources from card P's list: the CombatVfx hit burst makes no light (VFX-4.3), the Shen lake crack no longer grades the whole screen, and a spell's hand light eases in and out. The rest are fixed under call 2. VesperholdAtmosphere's double lightning is landmark-owned and stays in the backlog.
+
+## Status, 2 December 2026, afternoon
+
+- **Creator calls:** nine of the ten are applied above. Call 1, the Codex config, waits for the creator.
+- **Agents:** every agent from the morning and the afternoon has finished. Both agy jobs ran out of quota (it resets about 18:15 on 2 Dec), and the lead reviewed and finished their work.
+- **Committed:** this afternoon's code, tests and research are in one commit on `ux/onboarding-overhaul` (see `git log`). `verify_all` passed on the tree just before it.
+- **Not done: Studio.** No Studio Play check of this pass yet, single-client or two-player, so nothing is saved to Roblox. The landmark session holds Studio and hands it over when its own Play check ends.
+  - Check, single-client then two-player, with each result recorded separately:
+    - the Warden's toll on its terrace;
+    - a spell's hand light;
+    - the Shen lake crack and storm audio;
+    - one essence total on the HUD;
+    - Gao's fee note on the Trade panel;
+    - townsfolk shadows;
+    - plates near the top of the screen;
+    - a night fight's sun sweep;
+    - camera fades and roofs;
+    - the story names from calls 9 and 10;
+    - the audio mix, by ear;
+    - photosensitivity captures (VFX-4.5), the FireStorm look, and the MicroProfiler on a first Blazing Sun cast (AF-7).
+  - Serve only the committed snapshot on port 34872. Remove `ServerStorage.StylAnimator`, then Save to Development 118614906972571. Never Publish.
+- **Backlog leftovers:**
+  - AF-1 to AF-8: review 2b's eight lows, the `Migrate` fix for unknown fields, the Master and Ui buses, the forge loop's fade, WaterfallRoar, the Vesperhold lightning, the first-cast profile and the Shen VFX build.
+  - SC-16.
+  - VFX-4.5.
+  - The GEN audit gaps.
+  - The client files the reviews did not reach.
+- **Waiting on the creator:**
+  - Codex config.
+  - Renaming the Iron Bull to the Iron Ox.
+  - Renaming "Jade Cataclysm" to "the Splintering". This means re-voicing Gao's greeting, about 104 to 125 credits.
+  - The monk's Q5 retake, about 55 to 80 credits.
+  - GEN-27: remove the Essence bundles, the Style Spins offer and the VIP Pass, or keep them switched off.
+  - Whether `@rnek4919` is the Rnek meant.
+  - The three camera behaviours kept as they were on HEAD.
+  - FireStorm's screen grade keeping about 3% of its look during the Blazing Sun.
+  - Carried from the morning:
+    - card H's spear change;
+    - the Heavy warning on the shield charge and barrage;
+    - AU-16 and AU-17 (the ElevenLabs voice terms and Roblox policy on AI voice).
+
+## Status, 2 December 2026, 09:30 (wrap-up; superseded by the afternoon status above)
 
 - **Committed:** this pass's code, tests and research are in one commit on `ux/onboarding-overhaul` (see `git log`). `verify_all` passed on the tree just before it.
 - **Not done: Studio.** This pass has had no Studio Play check yet, single-client or multiplayer, so it is not saved to Roblox.

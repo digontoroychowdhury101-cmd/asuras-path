@@ -12,7 +12,7 @@ local Ending = require(Shared.EndingRules) :: any
 
 local Codex = {}
 Codex.Title = "MEMORIES OF THE JADE CATACLYSM"
-Codex.Tagline = "Eight inscriptions. Six souls. One path beyond death." -- the existing narrative line
+Codex.Tagline = "Nine inscriptions. Six souls. One path beyond death." -- the existing narrative line
 Codex.Instruction = "Read the jade memorial stones along the path (look for the glowing green script) to recover an inscription; "
 	.. "each first reading also grants Essence. Lay the six sovereigns to rest to fill the second ledger."
 

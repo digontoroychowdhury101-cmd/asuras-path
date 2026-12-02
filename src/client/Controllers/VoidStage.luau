@@ -3,13 +3,17 @@
 -- behind the shot, a Highlight that turns the caster into a
 -- solid silhouette, a key light, and the colour grades the reference cuts between. The parts are
 -- created on the caster's client only, never take queries, and leave with the cast's trove.
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
-local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
+local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 local Kit = require(script.Parent.SkillKit)
 local Cinema = require(script.Parent.SkillCinema)
 local Stage = {}
 
 local rgb = Color3.fromRGB
+local SMOOTH, BOTH_ENDS = Enum.EasingStyle.Sine, Enum.EasingDirection.InOut
+local function minRamp(): number return Comfort.MinRamp or 0.35 end
+local function moodRamp(): number return Comfort.MoodMinRamp or 0.40 end
 Stage.Grades = table.freeze({
 	TealVoid = { Brightness = -0.05, Contrast = 0.25, Saturation = -0.2, TintColor = rgb(170, 235, 240) },
 	Duotone = { Brightness = -0.04, Contrast = 0.6, Saturation = -1, TintColor = rgb(255, 120, 62) },
@@ -32,7 +36,7 @@ function Stage.hud(): () -> ()
 	end
 end
 
-export type Void = { Walls: { BasePart }, Center: Vector3, Restore: () -> () }
+export type Void = { Walls: { BasePart }, Center: Vector3, Restore: () -> (), Close: (() -> ())? }
 
 -- Whether `model`, or a model around it, is a fallen foe (AsuraDissolve); `seen` memoises each model.
 local function fallen(model: Instance?, seen: { [Instance]: boolean }): boolean
@@ -94,17 +98,23 @@ local function blackout(keep: { Instance }): () -> ()
 end
 
 -- A hollow box of thin Neon walls `half` studs out around `center`, floored `down` studs below it and
--- roofed `up` above, with the world and HUD hidden on this client so only the caster (and `keep`)
--- remain. The floor also covers terrain, which cannot be hidden.
+-- roofed `up` above. Walls fade in from Transparency = 1 over MoodMinRamp (0.40 s) before hiding the
+-- world behind them, and on removal the world restores behind the walls before they fade back out.
 function Stage.void(trove: Kit.Trove, center: Vector3, half: number, down: number, up: number, color: Color3, keep: { Instance }): Void
-	local unhide = blackout(keep)
-	Cinema.clipping(false) -- the hidden world still blocks rays; shots must not dodge invisible walls
+	local fade = moodRamp()
+	local unhide: (() -> ())? = nil
+	local closed = false
 	local function restore()
-		unhide()
+		if unhide then
+			local fn = unhide
+			unhide = nil
+			fn()
+		end
 		Cinema.clipping(true)
 	end
-	Kit.add(trove, restore)
-	local folder = Kit.folder(trove, "SkillVoid")
+	local folder = Instance.new("Folder")
+	folder.Name = "SkillVoid"
+	folder.Parent = Workspace
 	local walls: { BasePart } = {}
 	local height = up + down
 	local mid = center + Vector3.new(0, (up - down) / 2, 0)
@@ -113,32 +123,82 @@ function Stage.void(trove: Kit.Trove, center: Vector3, half: number, down: numbe
 		{ Vector3.new(1, height, half * 2), Vector3.new(half, 0, 0) }, { Vector3.new(1, height, half * 2), Vector3.new(-half, 0, 0) },
 		{ Vector3.new(half * 2, 1, half * 2), Vector3.new(0, height / 2 + 0.5, 0) }, { Vector3.new(half * 2, 1, half * 2), Vector3.new(0, -height / 2 - 0.5, 0) },
 	}
+	local riseTweens: { Tween } = {}
 	for _, s in spec do
 		local wall = Kit.part(folder, "VoidWall", color, s[1], CFrame.new(mid + s[2]))
 		-- Neon renders one flat colour per wall, so the box never shows its corners (matte shades per face).
-		-- Below about 60 in its brightest channel Neon crushes to black: pick void colours above that.
+		-- Start transparent and ease in over MoodMinRamp so the screen never snaps to black in one frame.
+		wall.Transparency = 1
 		table.insert(walls, wall)
+		table.insert(riseTweens, Kit.tween(trove, wall, fade, { Transparency = 0 }, SMOOTH, BOTH_ENDS))
 	end
-	return { Walls = walls, Center = center, Restore = restore }
+	Kit.after(trove, fade, function()
+		if closed or trove.Dead then return end
+		unhide = blackout(keep)
+		Cinema.clipping(false) -- the hidden world still blocks rays; shots must not dodge invisible walls
+	end)
+	local function close()
+		if closed then return end
+		closed = true
+		for _, t in riseTweens do t:Cancel() end
+		restore()
+		local anyVisible = false
+		for _, w in walls do
+			if w.Parent and w.Transparency < 1 - 1e-4 then
+				anyVisible = true
+				TweenService:Create(w, TweenInfo.new(fade, SMOOTH, BOTH_ENDS), { Transparency = 1 }):Play()
+			end
+		end
+		if anyVisible then
+			task.delay(fade, function()
+				for _, w in walls do if w.Parent then w:Destroy() end end
+				if folder.Parent then folder:Destroy() end
+			end)
+		else
+			for _, w in walls do if w.Parent then w:Destroy() end end
+			if folder.Parent then folder:Destroy() end
+		end
+	end
+	Kit.add(trove, close)
+	return { Walls = walls, Center = center, Restore = restore, Close = close }
 end
 
 function Stage.tint(trove: Kit.Trove, void: Void, color: Color3, seconds: number)
-	for _, w in void.Walls do Kit.tween(trove, w, seconds, { Color = color }) end
-end
-
-function Stage.remove(void: Void?)
-	if void then
-		void.Restore()
-		for _, w in void.Walls do w:Destroy() end
+	local duration = math.max(moodRamp(), seconds)
+	for _, w in void.Walls do
+		if w.Parent then Kit.tween(trove, w, duration, { Color = color }, SMOOTH, BOTH_ENDS) end
 	end
 end
 
--- A soft bloom pass on this client for the cast (the reference's glowing whites).
+function Stage.remove(void: Void?)
+	if not void then return end
+	if void.Close then
+		void.Close()
+		return
+	end
+	void.Restore()
+	for _, w in void.Walls do w:Destroy() end
+end
+
+-- A soft bloom pass on this client for the cast (the reference's glowing whites). Eases in and
+-- eases back to 0 on cast cleanup instead of hard-destroying.
 function Stage.bloom(trove: Kit.Trove, intensity: number, size: number, threshold: number, seconds: number): BloomEffect
-	local b = Kit.add(trove, Instance.new("BloomEffect"))
+	local b = Instance.new("BloomEffect")
 	b.Name, b.Intensity, b.Size, b.Threshold = "AsuraSkillBloom", 0, size, threshold
 	b.Parent = game:GetService("Lighting")
-	Kit.tween(trove, b, seconds, { Intensity = Comfort.flash(intensity) }) -- F09: honours reduced flashes
+	Kit.tween(trove, b, math.max(minRamp(), seconds), { Intensity = Comfort.flash(intensity) }, SMOOTH, BOTH_ENDS) -- F09: honours reduced flashes
+	Kit.add(trove, function()
+		if not b.Parent then return end
+		if b.Intensity <= 1e-4 then
+			b:Destroy()
+			return
+		end
+		local fade = minRamp()
+		TweenService:Create(b, TweenInfo.new(fade, SMOOTH, BOTH_ENDS), { Intensity = 0 }):Play()
+		task.delay(fade, function()
+			if b.Parent then b:Destroy() end
+		end)
+	end)
 	return b
 end
 

@@ -17,6 +17,9 @@ end
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local source = fs.readFile("src/client/Controllers/InterfaceController.luau")
+-- The HUD purse is one total: the whole of it spills on death, so it never shows a "carried" part beside a safe-looking one.
+check("the HUD shows one essence total, never a carried split", string.find(source, 'string.format("%d ESSENCE", saved + unsaved)', 1, true) ~= nil
+	and not string.find(source, "+%d carried", 1, true))
 local first = assert(string.find(source, "function Controller.ShowDeath", 1, true))
 local last = assert(string.find(source, "-- Fades to the portal's light", first, true))
 local chunk = "local Controller, TweenService, TweenInfo, Enum, World, task = ...\n" .. string.sub(source, first, last - 1) .. "\nreturn Controller"

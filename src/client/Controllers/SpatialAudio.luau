@@ -18,29 +18,36 @@ local timeouts: {[Sound]: thread} = {}
 local released: {[Sound]: boolean} = setmetatable({}, {__mode = "k"}) :: any
 local zone = "Open"
 local rng = Random.new()
-local function soundGroup(name: string): SoundGroup
+-- Bus levels (audio.md section 6): music sits 1.9 dB and ambience 3.1 dB under dialogue and effects, so the score
+-- reads over the beds. Each duck multiplies these levels; none resets a bus to unity.
+local MUSIC_LEVEL, AMBIENCE_LEVEL = 0.8, 0.7
+local function soundGroup(name: string, level: number): SoundGroup
 	local existing = SoundService:FindFirstChild(name)
-	if existing and existing:IsA("SoundGroup") then return existing end
-	local group = Instance.new("SoundGroup")
-	group.Name, group.Volume, group.Parent = name, 1, SoundService
+	local group = if existing and existing:IsA("SoundGroup") then existing :: SoundGroup else Instance.new("SoundGroup")
+	group.Name, group.Volume, group.Parent = name, level, SoundService
 	return group
 end
-local dialogueGroup = soundGroup("Dialogue")
-local effectsGroup = soundGroup("Effects")
-local musicGroup = soundGroup("Music")
-local ambienceGroup = soundGroup("Ambience")
--- Music and ambience sit 5 dB lower while any voice line or bark plays (audio.md section 6: duck 4 to 6 dB).
+local dialogueGroup = soundGroup("Dialogue", 1)
+local effectsGroup = soundGroup("Effects", 1)
+local musicGroup = soundGroup("Music", MUSIC_LEVEL)
+local ambienceGroup = soundGroup("Ambience", AMBIENCE_LEVEL)
+-- Music and ambience sit 5 dB lower while any voice line or bark plays (audio.md section 6: duck 4 to 6 dB);
+-- ambience sits a further 4 dB lower while a boss score plays, so the fight's music leads the region's beds.
 local DUCK = 10 ^ (-5 / 20)
+local BOSS_DUCK = 10 ^ (-4 / 20)
 local speaking: {[Sound]: boolean} = {}
-local ducked = false
+local ducked, bossScore = false, false
+local function mix(seconds: number)
+	local voice = if ducked then DUCK else 1
+	local fade = TweenInfo.new(seconds)
+	TweenService:Create(musicGroup, fade, { Volume = MUSIC_LEVEL * voice }):Play()
+	TweenService:Create(ambienceGroup, fade, { Volume = AMBIENCE_LEVEL * voice * (if bossScore then BOSS_DUCK else 1) }):Play()
+end
 local function duck()
 	local down = next(speaking) ~= nil
 	if down == ducked then return end
 	ducked = down
-	local fade = TweenInfo.new(if down then 0.25 else 0.8)
-	for _, group in { musicGroup, ambienceGroup } do
-		TweenService:Create(group, fade, { Volume = if down then DUCK else 1 }):Play()
-	end
+	mix(if down then 0.25 else 0.8)
 end
 
 -- Keep existing combat cues usable while the new owned masters are awaiting upload.
@@ -147,6 +154,12 @@ end
 function Audio.group(s: Sound?, name: "Music" | "Ambience")
 	if s then s.SoundGroup = if name == "Music" then musicGroup else ambienceGroup end
 end
+-- BossMusic calls this as a boss score starts and ends: the region's ambience eases 4 dB down under the fight.
+function Audio.bossScore(active: boolean)
+	if active == bossScore then return end
+	bossScore = active
+	mix(0.8)
+end
 function Audio.voiceKey(npc: string, node: string): string
 	return "Voice_" .. npc .. "_" .. node
 end
@@ -176,6 +189,6 @@ function Audio.stats(): {Voices: number, Sources: number}
 end
 function Audio.destroy()
 	for i = #voices, 1, -1 do release(voices[i]) end
-	table.clear(voices); table.clear(speaking); duck(); zone = "Open"
+	table.clear(voices); table.clear(speaking); duck(); Audio.bossScore(false); zone = "Open"
 end
 return Audio

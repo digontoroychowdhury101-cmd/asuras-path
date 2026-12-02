@@ -190,5 +190,13 @@ model.Parent = nil
 run(clock + 0.1)
 check("a departed actor's session ends", #beats == 0 and fxCount() == 0)
 
+-- The lake crack shakes the camera and plays its sounds; it never grades the whole screen (it used to snap +0.38 brightness).
+local lake = fs.readFile("src/client/Controllers/ShenLakeController.luau")
+check("the lake crack never grades the whole screen", not string.find(lake, "ColorCorrectionEffect", 1, true) and not string.find(lake, "Lighting", 1, true))
+-- The storm's wind layers play on the Ambience bus (speech and a boss score duck them) and under unity gain (at 2.4 and 1.6 they clipped).
+check("the lake storm's howl and gust play on the Ambience bus under unity gain", string.find(lake, 'Audio.group(howl, "Ambience")', 1, true) ~= nil
+	and string.find(lake, 'Audio.group(gust, "Ambience")', 1, true) ~= nil and string.find(lake, "self:Fade(howl, 0.65, rise)", 1, true) ~= nil
+	and string.find(lake, "self:Fade(gust, 0.5, rise)", 1, true) ~= nil)
+
 print(string.format("shen presentation: %d passed, %d failed (engine fakes; Studio look and sound separate)", passed, failed))
 if failed > 0 then error("shen presentation regression failed") end

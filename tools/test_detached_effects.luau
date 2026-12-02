@@ -743,7 +743,7 @@ scenario("blazing sun: the caster's own timeline inside the void", true, functio
 	rig(w, "Sentry", -2, "Enemy", V3.new(15, 3, -10))
 	local open = look(w)
 	local hero, _, before = blazingSun(w, true)
-	w.step(W * 0.39 + 0.05)
+	w.step(W * 0.39 + 0.45) -- after MoodMinRamp (0.40 s) void wall fade-in hides the world behind them
 	expect("the void hides the world and the HUD", shrine.Pillar.Transparency == 1 and w.PlayerGui.Hud.Enabled == false and count(w, "VoidWall") == 6)
 	expect("the caster stays drawn", hero.Model.UpperTorso.Transparency == 0 and named(w, "SkillKeyLight") == 1)
 	w.step(W + FINISH + 0.05)

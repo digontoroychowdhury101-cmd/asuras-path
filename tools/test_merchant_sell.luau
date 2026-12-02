@@ -210,6 +210,12 @@ check("each held ware gets one sell row", ward.Text == "Sell 1 Last Breath Talis
 local rows = 0
 for _, item in items do if string.find(item.Text, "^Sell ") then rows += 1 end end
 check("wares held at 0 or not at all get no row, and nothing offers to sell all", rows == 2)
+local fee, lastSell = nil, 0
+for i, item in items do
+	if item.Kind == "Note" and item.Text == "Master Smith Gao charges " .. Progress.InfusionCost .. " Essence to set a gem into a blade." then fee = i end
+	if string.find(item.Text, "^Sell ") then lastSell = i end
+end
+check("Gao's fee for setting a gem follows the sell rows, so a bought gem's full price is plain", fee ~= nil and fee > lastSell and items[fee].Color == "Muted")
 ore.Run()
 check("a sell click sends one item by id and nothing more", #sent == 1 and size(sent[1]) == 3 and sent[1].action == "Sell" and sent[1].id == "SpiritIronOre" and sent[1].count == 1)
 local locked = v.Locked

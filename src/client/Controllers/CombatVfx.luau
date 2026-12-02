@@ -102,11 +102,8 @@ function Vfx.burst(self: any, point: Vector3, direction: Vector3, color: Color3,
 			table.insert(self.Shards, { Part = shard, At = point, V = velocity, Life = rng:NextNumber(0.12,0.27), Bounced = false })
 		end
 	end
-	if not blood then
-		local flash = Instance.new("PointLight")
-		flash.Color, flash.Range, flash.Brightness, flash.Parent = color, 10, Comfort.flash(3), p
-		Tween:Create(flash, TweenInfo.new(0.1), { Brightness = 0 }):Play()
-	end
+	-- No light: a 0.1 s point flash on every hit strobed the floor in combos (EffectsPreference: nothing
+	-- changes quicker than MinRamp). The embers carry the impact, as the Jian heavy's contact does.
 	Debris:AddItem(p, 0.65); return p
 end
 -- The Jian heavy's contact: a short unlit spray, never a light, flash or ring; skipped without the ember texture.

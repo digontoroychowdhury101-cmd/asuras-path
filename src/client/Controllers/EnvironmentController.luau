@@ -25,8 +25,25 @@ function Controller.sunStep(target: number, current: number): number?
 	return if gap >= SUN_STEP * 0.5 then snapped else nil
 end
 
+-- A composed-clock jump wider than SWEEP_GAP hours (a night fight lighting its arena at 14:24, the way in from the lobby)
+-- would carry the sun across the sky in one frame. It walks round the dial instead, the short way, over the light's own
+-- tween time, never quicker than EffectsPreference's 0.35 s ramp. Ordinary drift (about 0.003 h an update) still snaps.
+local SWEEP_GAP = 0.1 -- hours
+local SWEEP_SECONDS = 1.2
+local function aimClock(self: any, target: number, duration: number): number
+	local sweep = self.Sweep
+	if not sweep then
+		if math.abs((target - Lighting.ClockTime + 12) % 24 - 12) <= SWEEP_GAP then return target end
+		sweep = { From = Lighting.ClockTime, Start = self.Now, Duration = duration }
+		self.Sweep = sweep
+	end
+	local t = (self.Now - sweep.Start) / sweep.Duration
+	if t >= 1 then self.Sweep = nil end
+	return (sweep.From + ((target - sweep.From + 12) % 24 - 12) * math.min(t, 1)) % 24
+end
+
 function Controller.new(state: any, weather: any?): any
-	local self = setmetatable({ State = state, Weather = weather, Key = "", Elapsed = 1, Phase = 1, Boss = "", Tweens = {} }, Controller)
+	local self = setmetatable({ State = state, Weather = weather, Key = "", Elapsed = 1, Now = 0, Phase = 1, Boss = "", Tweens = {} }, Controller)
 	self.Ash = Ash.new()
 	self.Sky = {}
 	local sky = Lighting:FindFirstChildOfClass("Sky")
@@ -76,6 +93,7 @@ function Controller.Update(self: any, dt: number)
 	local actor = self.State:Own()
 	self.Ash:Update(dt,if actor and actor.Root then actor.Root.Position else nil,self.Key)
 	self.Elapsed += dt
+	self.Now += dt
 	if self.Elapsed < 0.2 then return end
 	self.Elapsed = 0
 	local own = self.State:Own()
@@ -123,7 +141,7 @@ function Controller.Update(self: any, dt: number)
 			if name == "Lighting" and values.ClockTime ~= nil then
 				-- The clock is written in whole sun steps (SUN_STEP above), so the cascades are reused between steps. This also
 				-- covers the midnight wrap, which must never tween the long way round through the day.
-				local clock = Controller.sunStep(values.ClockTime, Lighting.ClockTime)
+				local clock = Controller.sunStep(aimClock(self, values.ClockTime, if entering then 2.4 else SWEEP_SECONDS), Lighting.ClockTime)
 				if clock then Lighting.ClockTime = clock end
 				values = table.clone(values); values.ClockTime = nil
 			end
@@ -138,6 +156,7 @@ function Controller.Update(self: any, dt: number)
 		return
 	end
 	self.Key = key
+	self.Sweep = nil -- the keyed profile tweens its own clock; a sweep left over would snap the sun on the way back
 	for _, tween in self.Tweens do tween:Cancel() end
 	table.clear(self.Tweens)
 	for _, light in CollectionService:GetTagged("AsuraArenaLight") do

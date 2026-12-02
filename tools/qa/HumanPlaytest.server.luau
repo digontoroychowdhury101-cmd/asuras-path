@@ -41,8 +41,8 @@ end
 local gate = World.FogGates.Gate_TwinSentinels
 local STATIONS = {
 	Yard = { Label = "1 Training yard", Kind = "Sparring Phantom", X = 15, Z = -705, Distance = 18 },
-	Monk = { Label = "2 Monk courtyard", Kind = "Corrupt Wandering Monk", X = 0, Z = -786, Distance = 16 },
-	Bridge = { Label = "3 Bridge swordsman (Jian)", Kind = "Cursed Swordsman", X = 0, Z = -960, Distance = 16, Weapon = "Jian" },
+	Monk = { Label = "2 Monk courtyard", Kind = "Oath-Bound Monk", X = 0, Z = -786, Distance = 16 },
+	Bridge = { Label = "3 Bridge swordsman (Jian)", Kind = "Unrelieved Guard", X = 0, Z = -960, Distance = 16, Weapon = "Jian" },
 	Twins = { Label = "4 Twin Sentinels gate", Gate = gate },
 }
 

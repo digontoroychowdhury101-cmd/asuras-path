@@ -788,9 +788,10 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		setText(offhand, if type(name) == "string" and name ~= "None" then "Off: " .. (WEAPON_NAME[name] or name) else "")
 	end, "AsuraOffhand")
 	watchAttributes(function()
-		local carried = tonumber(player:GetAttribute("AsuraUnbanked")) or 0
-		local banked = tonumber(player:GetAttribute("AsuraEssence")) or 0
-		setText(essence, if carried > 0 then string.format("%d ESSENCE  +%d carried", banked, carried) else string.format("%d ESSENCE", banked))
+		-- One total: a death spills the whole purse, saved and unsaved alike, so no part of it may read as banked.
+		local unsaved = tonumber(player:GetAttribute("AsuraUnbanked")) or 0
+		local saved = tonumber(player:GetAttribute("AsuraEssence")) or 0
+		setText(essence, string.format("%d ESSENCE", saved + unsaved))
 	end, "AsuraEssence", "AsuraUnbanked")
 	watchAttributes(function()
 		setText(levelText, string.format("Lv. %d", tonumber(player:GetAttribute("AsuraLevel")) or 1))
@@ -830,7 +831,8 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		found = now
 		if #new > 0 then
 			self:ShowBanner(string.upper(WorldMap.placeName(new[#new])), "Discovered", 3)
-			Audio.play("Discovery", SoundService, 0.55, false)
+			-- A musical stinger, not combat: it plays on the Music bus (a voice line ducks it) at its own pitch.
+			Audio.group(Audio.play("Discovery", SoundService, 0.40, false, 1), "Music")
 		end
 	end
 	discoveries()
@@ -1337,6 +1339,13 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		self:ShowToast(string.format("+%d %s  ·  Master Smith Gao forges with it", tonumber(data.count) or 1, tostring(MATERIAL_NAME[tostring(data.material)] or data.material)))
 	elseif cue.Kind == "GourdRefilled" and cue.Source == own then
 		self:ShowToast(string.format("Gourd refilled  (x%d)", tonumber(data.charges) or 0))
+	elseif cue.Kind == "MinibossReward" and cue.Source == own then
+		-- An optional foe's one-time reward (WorldService.grantMinibossReward): its banner, the Essence, and the gourd's new charge.
+		local gain = string.format("+%d essence", tonumber(data.essence) or 0)
+		self:ShowBanner(tostring(data.banner or "FOE VANQUISHED"),
+			if data.gourd then string.format("%s  ·  gourd +1  (x%d)", gain, tonumber(data.max) or 0) else gain, 4)
+		self.Banner.TextColor3 = GOLD
+		HudKit.cue(HudKit.Sounds.Objective, 0.8, 0.7)
 	elseif cue.Kind == "Telegraph" then
 		local entity = self.State:Get(cue.Source)
 		if entity and type(data.impact) == "number" then

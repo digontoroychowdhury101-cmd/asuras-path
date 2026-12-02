@@ -1,7 +1,6 @@
 --!strict
 -- The server phases drive the Bellwood crack and storm even before the lake streams in.
 local Workspace = game:GetService("Workspace")
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
@@ -14,6 +13,7 @@ local AnimationRules = require(Shared.BossAnimationRules)
 local BossAnimations = require(script.Parent.BossAnimations)
 local CameraController = require(script.Parent.CameraController)
 local OverworldAmbience = require(script.Parent.OverworldAmbience)
+local Audio = require(script.Parent.SpatialAudio)
 
 local Controller = {}
 Controller.__index = Controller
@@ -58,7 +58,7 @@ end
 function Controller.new(camera: CameraController.CameraController): any
 	local self = setmetatable({ Camera = camera, State = "Dormant", Since = 0, Storm = nil :: Model?,
 		Gust = nil :: Sound?, Howl = nil :: Sound?, SoundFades = {} :: { [Sound]: Tween },
-		CrackSounds = nil :: Folder?, Flash = nil :: ColorCorrectionEffect?, FlashTween = nil :: Tween?,
+		CrackSounds = nil :: Folder?,
 		ReleasePreview = nil :: (() -> ())?, Connection = nil :: RBXScriptConnection?,
 		Pending = {} :: { [thread]: boolean } }, Controller)
 	local function sync()
@@ -158,12 +158,6 @@ end
 
 function Controller.ClearCrack(self: any)
 	if self.ReleasePreview then self.ReleasePreview(); self.ReleasePreview = nil end
-	if self.FlashTween then
-		self.FlashTween:Cancel()
-		self.FlashTween:Destroy()
-		self.FlashTween = nil
-	end
-	if self.Flash then self.Flash:Destroy(); self.Flash = nil end
 	if self.CrackSounds then self.CrackSounds:Destroy(); self.CrackSounds = nil end
 end
 
@@ -189,18 +183,8 @@ function Controller.Crack(self: any)
 			end
 		end)
 	end
-	local flash = Instance.new("ColorCorrectionEffect")
-	flash.Name = "ShenLakeCrack"
-	flash.Brightness, flash.TintColor = Effects.flash(0.38), rgb(226, 236, 255)
-	flash.Parent = Lighting
-	local t = TweenService:Create(flash, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0, TintColor = rgb(255, 255, 255) })
-	self.Flash, self.FlashTween = flash, t
-	t:Play()
-	self:Later(1, function()
-		t:Destroy()
-		flash:Destroy()
-		self.Flash, self.FlashTween = nil, nil
-	end)
+	-- No screen flash: the crack used to snap the whole screen bright (+0.38 brightness in one frame), which
+	-- EffectsPreference forbids; under its 0.05 cap it would not show at all. The camera kick and sounds carry it.
 end
 
 local function emitter(parent: Instance, props: { [string]: any }): ParticleEmitter
@@ -245,16 +229,20 @@ function Controller.Gather(self: any, full: number?)
 		RotSpeed = NumberRange.new(60, 140), Rotation = NumberRange.new(0, 360), Drag = 0.6, LockedToPart = false })
 	-- Howl: one heard from the water (3D) and, while summoning, one carried through the whole basin (2D) that eases off once stilled.
 	local howl = sound(Assets.Audio.AshenStairWind or Assets.Audio.Wind, disc, 0, 0.78, true)
+	-- Both play on the Ambience bus, so speech and a boss score duck them, and both stay under unity gain: at the old
+	-- 2.4 and 1.6 the files' -3 dBFS peaks went past full scale and clipped.
 	howl.RollOffMode, howl.RollOffMinDistance, howl.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 60, 1300
+	Audio.group(howl, "Ambience")
 	howl:Play()
 	self.Howl = howl
 	local rise = if full then math.max(0.5, full - Workspace:GetServerTimeNow()) else 0.5
-	self:Fade(howl, 2.4, rise)
+	self:Fade(howl, 0.65, rise)
 	if full and self:Near() then
 		local gust = sound(Assets.Audio.Wind, SoundService, 0, 0.7, true)
+		Audio.group(gust, "Ambience")
 		gust:Play()
 		self.Gust = gust
-		self:Fade(gust, 1.6, rise)
+		self:Fade(gust, 0.5, rise)
 	end
 	storm.Parent = Workspace
 	self.Storm = storm

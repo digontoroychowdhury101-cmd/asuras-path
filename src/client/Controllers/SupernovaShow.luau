@@ -7,6 +7,7 @@
 --   flare line, ink dome and ink streak frames, the column   pulses: flare   final: slow whiteout
 -- Void, camera, grading and 2D frames are the caster's; everyone nearby sees the world effects.
 local RunService = game:GetService("RunService")
+local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 local Kit = require(script.Parent.SkillKit)
 local Fx = require(script.Parent.SkillFx)
 local Cinema = require(script.Parent.SkillCinema)
@@ -100,7 +101,7 @@ function Show.release(cast: any, ground: Vector3)
 	for _, p in cast.Bag.Arcs or {} do p:Destroy() end -- the crescents burn out in the blast
 	if cast.Bag.Widen then cast.Bag.Widen(10) end
 	local hub = Bb.anchor(folder, c)
-	if cast.Bag.Bloom then Kit.tween(cast.Trove, cast.Bag.Bloom, 0.6, { Intensity = 0.45 }) end -- keep the column cyan, not blown white
+	if cast.Bag.Bloom then Kit.tween(cast.Trove, cast.Bag.Bloom, 0.6, { Intensity = Comfort.flash(0.45) }) end -- keep the column cyan, not blown white
 	Shapes.blob(cast.Trove, hub, Planet.Cyan, RADIUS * 3.2, 5, 0.12, 0.2)
 	Fx.burst(hub, ColorSequence.new(WHITE, Planet.Gold), 60, 70)
 	Kit.after(cast.Trove, 0.12, function() Bb.ring(cast.Trove, hub, Planet.Cyan, RADIUS * 2.4, RADIUS * 3.3, 0.06, 0.03, 0.08, 4.5) end)
@@ -118,9 +119,9 @@ function Show.release(cast: any, ground: Vector3)
 	if cast.Own then
 		Cinema.shake(cast.Cinema, 0.8, 1.2, 2)
 		Shots.release(cast, ground, c, RADIUS)
-		Kit.after(cast.Trove, 0.36, function() Ink.dome(cast.Trove, 0.06) end)
-		Kit.after(cast.Trove, 0.42, function() Ink.burst(cast.Trove, 0.05) end)
-		Kit.after(cast.Trove, 0.47, function() Ink.streaks(cast.Trove, 0.12); Cinema.shake(cast.Cinema, 0.6, 1.4, 2) end)
+		-- Single eased ink dome overlay (replaces the 3-frame 0.23 s black/white inversion chain).
+		Kit.after(cast.Trove, 0.36, function() Ink.dome(cast.Trove, 0.7) end)
+		Kit.after(cast.Trove, 0.47, function() Cinema.shake(cast.Cinema, 0.6, 1.4, 2) end)
 	end
 end
 

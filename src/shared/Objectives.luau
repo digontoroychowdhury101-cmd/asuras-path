@@ -95,14 +95,14 @@ end
 
 local ENCOUNTERS: { { Id: string, Name: string, Region: string, Position: Vector3 } } = {
 	{ Id = "TwinSentinels", Name = "The Twin Sentinels", Region = "DesecratedMonastery", Position = Vector3.new(300, 3, -822) },
-	{ Id = "VenerableBaize", Name = "Venerable Baize", Region = "BambooPass", Position = Vector3.new(0, 3, -1362) },
-	{ Id = "GrandmasterShen", Name = "Grandmaster Shen", Region = "AshColosseum", Position = BOSS_APPROACH },
+	{ Id = "VenerableBaize", Name = "Baize", Region = "BambooPass", Position = Vector3.new(0, 3, -1362) },
+	{ Id = "GrandmasterShen", Name = "Shen", Region = "AshColosseum", Position = BOSS_APPROACH },
 	{ Id = "SlumberingTitan", Name = "The Slumbering Titan", Region = "SanctuaryDepths", Position = Vector3.new(520, 3, 988) },
-	{ Id = "SovereignWu", Name = "Sovereign Wu", Region = "CelestialPagoda", Position = Vector3.new(0, 3, -2272) },
+	{ Id = "SovereignWu", Name = "Wu", Region = "CelestialPagoda", Position = Vector3.new(0, 3, -2272) },
 	{ Id = "AzureWyrm", Name = "Azure Wyrm", Region = "SkyCitadel", Position = Vector3.new(0, 3, -2722) },
 }
 if Overworld.Active then -- the inactive sovereigns are never named as a next objective
-	ENCOUNTERS = { { Id = "GrandmasterShen", Name = "Grandmaster Shen", Region = Overworld.shenLake().Region, Position = BOSS_APPROACH } }
+	ENCOUNTERS = { { Id = "GrandmasterShen", Name = "Shen", Region = Overworld.shenLake().Region, Position = BOSS_APPROACH } }
 end
 Objectives.Encounters = ENCOUNTERS
 
@@ -306,7 +306,7 @@ function Objectives.resolve(facts: Facts): Objective?
 		if nextBoss then
 			if Overworld.Active and nextBoss.Id == "GrandmasterShen" then
 				if facts.ShenLakeActive then
-					return { Key = "ShenLake", Title = "Descend to Bellwood Lake", Detail = "Step onto the stilled water to face Grandmaster Shen",
+					return { Key = "ShenLake", Title = "Descend to Bellwood Lake", Detail = "Step onto the stilled water to face Shen",
 						Target = { Kind = "Point", Position = LAKE_APPROACH } }
 				end
 				return { Key = "Boss:GrandmasterShen", Title = "Climb the Bellwood temple", Detail = "Take the Abbot's relic from the upper hall",
@@ -322,7 +322,7 @@ function Objectives.resolve(facts: Facts): Objective?
 		return {
 			Key = "Boss",
 			Title = if Overworld.Active then "Climb the Bellwood temple" else "Pass the fog gate",
-			Detail = if Overworld.Active then "Take what the Fallen Abbot left in the upper hall" else "Grandmaster Shen awaits beyond the Ash Colosseum",
+			Detail = if Overworld.Active then "Take what the Fallen Abbot left in the upper hall" else "Shen awaits beyond the Ash Colosseum",
 			Target = { Kind = "Point", Position = BOSS_APPROACH },
 		}
 	end

@@ -1,13 +1,26 @@
 --!strict
-local CollectionService = game:GetService("CollectionService")
-local PhysicsService = game:GetService("PhysicsService")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local game: any = game
+local workspace: any = workspace
+local Instance: any = Instance
+local Vector3: any = Vector3
+local CFrame: any = CFrame
+local Color3: any = Color3
+local Enum: any = Enum
+local RaycastParams: any = RaycastParams
+local Content: any = Content
+local task: any = task
+local warn: any = warn
+local clock: () -> number = os.clock
 
-local Shared = ReplicatedStorage.AsurasPath.Shared
-local BiomeDressing = require(Shared.BiomeDressing)
-local Overworld = require(Shared.Overworld)
-local Data = require(Shared.TownsfolkData)
+local CollectionService: any = if game then game:GetService("CollectionService") else nil
+local PhysicsService: any = if game then game:GetService("PhysicsService") else nil
+local Players: any = if game then game:GetService("Players") else nil
+local ReplicatedStorage: any = if game then game:GetService("ReplicatedStorage") else nil
+
+local Shared: any = if ReplicatedStorage then ReplicatedStorage.AsurasPath.Shared else nil
+local BiomeDressing: any = if Shared then require(Shared.BiomeDressing) else nil
+local Overworld: any = if Shared then require(Shared.Overworld) else nil
+local Data = if Shared then require(Shared.TownsfolkData) else require("../../shared/TownsfolkData")
 
 local Service = {}
 local FOLDER_NAME = "Townsfolk_QasrMelh"
@@ -17,7 +30,7 @@ local WORLD_GROUP = "WorldGeometry"
 local ACTIVE_RADIUS = 400
 local TICK = 0.25
 local SPAWNS_PER_TICK = 4
-local RAY_DOWN = Vector3.new(0, -200, 0)
+local RAY_DOWN: any = if Vector3 then Vector3.new(0, -200, 0) else nil
 local GROUND_TOLERANCE = 3 -- studs between the terrain hit and Overworld.heightAt; the written surface sits up to ~2 above it (4-stud voxels, road fill)
 local GROUND_WAIT = 120 -- seconds to wait for that before spawning anyway
 
@@ -61,15 +74,19 @@ type Body = {
 	hem: number,
 	crown: number, -- height of the headwear top above the head's centre
 }
-local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2) -- a Cylinder's axis is X; this stands it on end
+local UPRIGHT: any = if CFrame then CFrame.Angles(0, 0, math.pi / 2) else nil -- a Cylinder's axis is X; this stands it on end
 local CROWN: { [Data.Headwear]: number } = { turban = 0.19, keffiyeh = 0.17, scarf = 0.17 }
-local MATERIALS: { [string]: Enum.Material } = {
-	Fabric = Enum.Material.SmoothPlastic, -- Roblox's Fabric renders as chunky knit at this scale; robes read as plain dyed cloth
-	Leather = Enum.Material.Leather,
-	Plaster = Enum.Material.Plaster,
-	Wood = Enum.Material.Wood,
-	SmoothPlastic = Enum.Material.SmoothPlastic,
-}
+local function buildMaterials(enumApi: any): { [string]: any }
+	if not enumApi then return {} end
+	return {
+		Fabric = enumApi.Material.SmoothPlastic, -- Roblox's Fabric renders as chunky knit at this scale; robes read as plain dyed cloth
+		Leather = enumApi.Material.Leather,
+		Plaster = enumApi.Material.Plaster,
+		Wood = enumApi.Material.Wood,
+		SmoothPlastic = enumApi.Material.SmoothPlastic,
+	}
+end
+local MATERIALS: { [string]: any } = buildMaterials(Enum)
 
 local function cut(limb: BasePart, size: Vector3, offset: CFrame, shape: Shape?): Cut
 	return { limb = limb, size = size, offset = offset, shape = shape or "Block" }
@@ -189,8 +206,26 @@ for side, sign in { L = -1, R = 1 } do
 			CFrame.new(sign * (leg.Size.X / 2 + 0.2), top - length + rise / 2, 0) * CFrame.Angles(0, -sign * math.pi / 2, 0), "Wedge")
 	end
 end
+-- Covered R15 limbs and small/layered garment accents skip shadows so each resident casts one silhouette.
+local COVERED_LIMBS: { [string]: boolean } = {
+	HumanoidRootPart = true,
+	UpperTorso = true,
+	LowerTorso = true,
+	LeftUpperArm = true,
+	RightUpperArm = true,
+	LeftUpperLeg = true,
+	RightUpperLeg = true,
+}
+local NO_SHADOW_PIECES: { [string]: boolean } = {
+	EyeL = true, EyeR = true,
+	Sash = true, Agal = true, WrapTail = true, Litham = true, Beard = true,
+	Pouch = true, Satchel = true, Apron = true, FlareL = true, FlareR = true, JarLip = true,
+}
 for name in Data.Pieces do
 	assert(CUTS[name], "No townsfolk cut for " .. name)
+end
+for name in NO_SHADOW_PIECES do
+	assert(Data.Pieces[name], "Unknown no-shadow townsfolk piece " .. name)
 end
 
 local function setupCollision()
@@ -224,7 +259,7 @@ local function garment(model: Model, spec: Cut, name: string, tint: Color3, mate
 	piece.CollisionGroup = GROUP
 	piece.Massless = true
 	piece.CanCollide, piece.CanTouch, piece.CanQuery = false, false, false
-	piece.CastShadow = true
+	piece.CastShadow = not NO_SHADOW_PIECES[name]
 	piece.Parent = model
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0, weld.Part1, weld.Parent = spec.limb, piece, piece
@@ -257,6 +292,9 @@ local function dress(model: Model, resident: Data.Resident, root: BasePart)
 			item.CollisionGroup = GROUP
 			item.Anchored = item == root
 			item.CanCollide, item.CanTouch, item.CanQuery = false, false, false
+			if COVERED_LIMBS[item.Name] then
+				item.CastShadow = false
+			end
 		end
 	end
 	local hull = garment(model, cut(root, Vector3.new(1.3, 2.2, 1.05), CFrame.new(0, -0.35, 0)), "WalkCollider", robe, Enum.Material.Fabric)
@@ -279,8 +317,7 @@ local function dress(model: Model, resident: Data.Resident, root: BasePart)
 		crown = headSize.Y / 2 + CROWN[attire.headwear],
 	}
 	for _, piece in attire.pieces do
-		local part = garment(model, CUTS[piece.name](frame, piece.scale), piece.name, color(piece.tint), MATERIALS[piece.material])
-		if piece.name == "EyeL" or piece.name == "EyeR" then part.CastShadow = false end
+		garment(model, CUTS[piece.name](frame, piece.scale), piece.name, color(piece.tint), MATERIALS[piece.material])
 	end
 end
 
@@ -400,6 +437,29 @@ local function tickWalker(walker: Walker, now: number, params: RaycastParams)
 	end
 end
 
+-- Runtime scripts cannot assign MeshPart.RenderFidelity directly (Plugin-only); cook through AssetService + ApplyMesh once on the template.
+local function setPerformanceFidelity(model: Model)
+	local AssetService = game:GetService("AssetService") :: any
+	for _, item in model:GetDescendants() do
+		if not item:IsA("MeshPart") then continue end
+		local mesh = item :: MeshPart
+		if mesh.RenderFidelity == Enum.RenderFidelity.Performance or mesh.MeshId == "" then continue end
+		local cooked: MeshPart? = nil
+		pcall(function()
+			local built = AssetService:CreateMeshPartAsync(Content.fromUri(mesh.MeshId), {
+				CollisionFidelity = mesh.CollisionFidelity,
+				RenderFidelity = Enum.RenderFidelity.Performance,
+				FluidFidelity = mesh.FluidFidelity,
+			})
+			cooked = built
+			local size, texture = mesh.Size, mesh.TextureContent
+			mesh:ApplyMesh(built)
+			mesh.Size, mesh.TextureContent = size, texture
+		end)
+		if cooked then cooked:Destroy() end
+	end
+end
+
 local function makeTemplate(): Model
 	-- SanctuaryService's smith uses the same blank-description R15 pattern.
 	local description = Instance.new("HumanoidDescription")
@@ -416,6 +476,7 @@ local function makeTemplate(): Model
 	if not ok then error(model) end
 	local animate = model:FindFirstChild("Animate")
 	if animate then animate:Destroy() end
+	setPerformanceFidelity(model)
 	model.Archivable = true
 	return model
 end
@@ -446,11 +507,11 @@ end
 
 -- Polls once a second until the terrain under the town centre matches the height field.
 local function awaitGround(session: Session, centre: Vector3, params: RaycastParams)
-	local deadline = os.clock() + GROUND_WAIT
+	local deadline = clock() + GROUND_WAIT
 	while session.running do
 		local hit = snap(centre, params)
 		if hit and math.abs(hit.Y - centre.Y) <= GROUND_TOLERANCE then return end
-		if os.clock() >= deadline then
+		if clock() >= deadline then
 			warn("[TownsfolkService] Qasr Melh terrain not settled after " .. GROUND_WAIT .. " s; spawning anyway")
 			return
 		end
@@ -482,7 +543,7 @@ local function run(session: Session)
 	local nextSpawnCheck = 0
 	local wasNear = false
 	while session.running do
-		local now = os.clock()
+		local now = clock()
 		local near = false
 		local excluded: { Instance } = { session.folder }
 		for _, player in Players:GetPlayers() do
@@ -561,6 +622,32 @@ function Service.Start()
 			warn("[TownsfolkService] " .. tostring(problem))
 		end
 	end)
+end
+
+-- Plain-Luau test hook (in the style of PerfBudget): binds fake engine globals/services when running outside Roblox.
+function Service._bindEnv(env: any)
+	game = env.game
+	workspace = env.workspace
+	Instance = env.Instance
+	Vector3 = env.Vector3
+	CFrame = env.CFrame
+	Color3 = env.Color3
+	Enum = env.Enum
+	RaycastParams = env.RaycastParams
+	Content = env.Content
+	task = env.task
+	warn = env.warn
+	clock = env.clock or os.clock
+	CollectionService = game:GetService("CollectionService")
+	PhysicsService = game:GetService("PhysicsService")
+	Players = game:GetService("Players")
+	ReplicatedStorage = game:GetService("ReplicatedStorage")
+	Shared = ReplicatedStorage.AsurasPath.Shared
+	BiomeDressing = Shared.BiomeDressing
+	Overworld = Shared.Overworld
+	RAY_DOWN = Vector3.new(0, -200, 0)
+	UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
+	MATERIALS = buildMaterials(Enum)
 end
 
 return Service

@@ -22,7 +22,7 @@ local SETTLE = 1.6 -- spawn hold plus a beat, so the avatar is standing still wh
 local LINES: { { string } } = {
  {"Shen devoured the souls of his disciples.", "THE JADE CATACLYSM"},
  {"The celestial pillars shattered. The Abyss awoke.", "Six Fallen Sovereigns bind the living to the dead."},
- {"You are an Asura Emissary, a phantom without an afterlife.", "The ferryman will not carry a soul still bound by six chains."},
+ {"You are the Emissary, a phantom without an afterlife.", "The ferryman will not carry a soul still bound by six chains."},
  {"Lay the six sovereigns to rest.", "Harvest Qi. Kindle the altars. Choose your path beyond death."},
 }
 

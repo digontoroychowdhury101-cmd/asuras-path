@@ -42,7 +42,10 @@ for id, r in Catalog.Recipes do
 end
 check("Shen's intentional double token kept", table.concat(Catalog.BossTokens.GrandmasterShen, ",") == "GrandmasterShen,DemonicChimera")
 for _, boss in Catalog.TokenOrder do
-	check(boss .. "'s forge cards carry a price line", type(Catalog.Prices[boss]) == "string")
+	local price = Catalog.Prices[boss]
+	check(boss .. "'s forge cards carry a price line of at most 48 characters", type(price) == "string" and #price > 0 and #price <= 48)
+	check(boss .. "'s price line names the soul first", type(price) == "string" and string.find(price, " paid with ", 1, true) ~= nil)
+	check(boss .. " has a forge name", type(Catalog.SoulNames[boss]) == "string" and #Catalog.SoulNames[boss] > 0)
 end
 check("General's rewards now General Zhao's", Catalog.Recipes.HeavenPiercingGuandao.Boss == "TwinSentinels" and Catalog.Recipes.Thunderfall.Boss == "TwinSentinels")
 check("legacy alias declared", Catalog.LegacyBosses.AshPagodaGeneral == "TwinSentinels")
@@ -120,6 +123,8 @@ check("legacy defeat record awards the canonical token", Inventory.owns(onlyDefe
 -- 5. UI uses the shared rule.
 local tabs = fs.readFile("src/client/Controllers/ArsenalTabs.luau")
 check("forge tab reads recipeState", string.find(tabs, "Inventory.recipeState(inv, id)", 1, true) ~= nil)
+check("forge cards take the soul's name from SoulNames", string.find(tabs, "Catalog.SoulNames[boss]", 1, true) ~= nil)
+check("a price line waits for its remembrance", string.find(tabs, 'if price and state ~= "Locked" then', 1, true) ~= nil)
 check("no boolean token comparison", not string.find(tabs, "remembrances%[.-%] == true"))
 local _, lines = string.gsub(tabs, "\n", "")
 check("ArsenalTabs strict and under 150 lines", string.sub(tabs, 1, 9) == "--!strict" and lines < 150)

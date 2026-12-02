@@ -876,7 +876,8 @@ do
 	reset()
 	batch({ { k = code.DeflectSpark, s = 2, t = 1, v = 0, p = point } })
 	seen = scan()
-	check("G-23 an untagged deflect keeps its stock burst, light, ring and feedback", seen.Stock == 1 and seen.Lights == 1 and seen.Rings == 1 and #feedback.Events == 1)
+	-- The stock burst's 0.1 s point light was a flash on every non-blood hit; it is gone (S-03), the rest stays.
+	check("G-23 an untagged deflect keeps its stock burst, ring and feedback, and lights nothing", seen.Stock == 1 and seen.Lights == 0 and seen.Rings == 1 and #feedback.Events == 1)
 
 	-- The release whoosh and who owns it.
 	reset()
@@ -924,6 +925,14 @@ do
 		and not string.find(feelSource, "ImpactFrame", 1, true))
 	local thrust = between(fs.readFile("src/client/Controllers/CombatVfx.luau"), "function Vfx.thrust(", "\nfunction ")
 	check("S-02 the contact burst makes no light and no flash", not string.find(thrust, "PointLight", 1, true) and not string.find(thrust, "flash", 1, true))
+	-- Every hit's burst used to snap a 10-stud light on and off in 0.1 s, which strobed the floor in combos.
+	local burst = between(fs.readFile("src/client/Controllers/CombatVfx.luau"), "function Vfx.burst(", "\nfunction ")
+	check("S-03 the hit burst makes no light", #burst > 0 and not string.find(burst, "PointLight", 1, true))
+	-- A spell's hand light starts dark and eases in and out over MinRamp; it never snaps to full brightness.
+	local spell = fs.readFile("src/client/Controllers/SpellVfx.luau")
+	check("S-04 the cast hand light eases in and out over MinRamp", string.find(spell, "light.Brightness=0", 1, true) ~= nil
+		and string.find(spell, "TweenInfo.new(Comfort.MinRamp", 1, true) ~= nil and not string.find(spell, "light.Brightness=2", 1, true)
+		and not string.find(spell, "Debris:AddItem(light,duration)", 1, true))
 end
 
 print(string.format("jian heavy presentation: %d passed, %d failed", passed, failed))

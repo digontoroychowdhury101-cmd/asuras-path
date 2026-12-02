@@ -103,12 +103,12 @@ function Tabs.Forge(send: (any) -> (), inv: any, list: ScrollingFrame, _env: Env
 		table.sort(ids, function(a, b) return Catalog.Recipes[a].Kind > Catalog.Recipes[b].Kind end) -- weapon, then spell
 		for _, id in ids do
 			order += 1
-			local r, name, state = Catalog.Recipes[id], (string.gsub(boss, "(%l)(%u)", "%1 %2")), Inventory.recipeState(inv, id)
+			local r, name, state = Catalog.Recipes[id], Catalog.SoulNames[boss] or (string.gsub(boss, "(%l)(%u)", "%1 %2")), Inventory.recipeState(inv, id)
 			local ready = state == "Ready"
 			local detail = { { Text = r.Kind .. " · Remembrance of " .. name, Color = T.Muted, Size = 14 },
 				{ Text = string.format(Catalog.ForgeStates[state], name), Color = if ready then T.Gold else T.Muted, Size = 14 } }
 			local price = Catalog.Prices[boss]
-			if price then table.insert(detail, 2, { Text = price, Color = T.Muted, Size = 14 }) end -- what the soul paid
+			if price and state ~= "Locked" then table.insert(detail, 2, { Text = price, Color = T.Muted, Size = 14 }) end -- what the soul paid, once its remembrance is held
 			local actions, armed, button = card(list, order, r.Name, detail, if ready then T.Gold else T.Ivory), false, nil :: TextButton?
 			button = action(actions, if ready then "Forge" else state, if ready then "Primary" else "Ghost", 112, ready, function()
 				if armed then send({ action = "Forge", id = id }); return end
