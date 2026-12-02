@@ -673,5 +673,43 @@ do
 	check("terrain grass: dressing still sees LeafyGrass (placement unchanged)", leafy > 0)
 end
 
+-- win-133: each landmark's own ground (LandmarkLayout TerrainBox) is written right after the altars, so its carve can start early --
+do
+	local LL = require("../src/shared/LandmarkLayout")
+	local boxes = {}
+	for id, lm in LL.Landmarks do
+		if lm.TerrainBox then boxes[id] = lm.TerrainBox end
+	end
+	local boxRank = Terrain.Priority(GLADE, boxes)
+	local bw = boxes.Bellwood
+	local keys = if bw then Terrain.TilesUnder(plan, bw) else {}
+	local listed = {}
+	for _, k in keys do listed[k] = true end
+	local exact = #keys > 0
+	for _, tile in plan do
+		local over = tile.X0 < bw.X1 and tile.X1 > bw.X0 and tile.Z0 < bw.Z1 and tile.Z1 > bw.Z0
+		exact = exact and over == (listed[tile.Key] == true)
+	end
+	check(string.format("TilesUnder lists exactly the plan tiles under Bellwood's TerrainBox (%d)", #keys), exact)
+	local under = {}
+	for _, box in boxes do
+		for _, k in Terrain.TilesUnder(plan, box) do under[k] = true end
+	end
+	local boxMax, altarMax, laterMin, same = -math.huge, -math.huge, math.huge, true
+	for _, tile in plan do
+		local r, r0 = boxRank(tile), rank(tile)
+		if under[tile.Key] then
+			if r > GLADE then boxMax = math.max(boxMax, r) end
+		else
+			same = same and r == r0
+			if r0 >= 1000 and r0 <= 1040 then altarMax = math.max(altarMax, r0) end
+			if r0 >= 1045 then laterMin = math.min(laterMin, r0) end
+		end
+	end
+	check("landmark ground ranks after every altar's tiles and before the ordinary encounters and the rest",
+		boxMax > GLADE and boxMax <= 1044 and altarMax < 1044 and laterMin > 1044)
+	check("with the boxes, every other tile keeps its rank", same)
+end
+
 print(string.format("overworld order: %d passed, %d failed", passed, failed))
 if failed > 0 then error("overworld order tests failed") end

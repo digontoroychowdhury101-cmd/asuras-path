@@ -544,9 +544,28 @@ function OverworldTerrain.SiteTiles(plan: { any }): { [string]: { string } }
 	return out
 end
 
+local function under(tile: any, box: { [string]: number }): boolean
+	return tile.X0 < box.X1 and tile.X1 > box.X0 and tile.Z0 < box.Z1 and tile.Z1 > box.Z0
+end
+
+-- Keys of the plan's tiles under box ({ X0, Z0, X1, Z1 }, world studs): the tiles whose writes could reach a fill inside it (a tile
+-- writes only inside its own columns).
+function OverworldTerrain.TilesUnder(plan: { any }, box: { [string]: number }): { string }
+	local out: { string } = {}
+	for _, tile in plan do
+		if under(tile, box) then
+			table.insert(out, tile.Key)
+		end
+	end
+	return out
+end
+
+local LANDMARK_RANK = 44 -- landmark ground: after every altar (route rank 40 at most), before the ordinary encounters (45)
+
 -- Tile ranking for Build: glade tiles (within gladeRadius of the gateway altar, nearest first), then the
--- site tiles in route order, then everything else along the route (nearest route node's rank).
-function OverworldTerrain.Priority(gladeRadius: number): (any) -> number
+-- site tiles in route order (the tiles under any of boxes, the landmarks' TerrainBox, just after the altars), then
+-- everything else along the route (nearest route node's rank).
+function OverworldTerrain.Priority(gladeRadius: number, boxes: { [string]: { [string]: number } }?): (any) -> number
 	local rank: { [string]: number } = {}
 	for i, id in Overworld.LongRoute do
 		rank[id] = i
@@ -576,6 +595,11 @@ function OverworldTerrain.Priority(gladeRadius: number): (any) -> number
 		for _, s in list do
 			if near(tile, s.P[1], s.P[2]) or near(tile, s.P[3], s.P[4]) then
 				siteRank = math.min(siteRank, s.Rank)
+			end
+		end
+		for _, box in boxes or {} do
+			if under(tile, box) then
+				siteRank = math.min(siteRank, LANDMARK_RANK)
 			end
 		end
 		if siteRank < math.huge then

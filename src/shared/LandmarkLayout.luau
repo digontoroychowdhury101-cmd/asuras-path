@@ -41,6 +41,11 @@ Layout.Landmarks = {
 	Bellwood = {
 		Region = "Forest",
 		Origin = { X = -3430, Y = 184, Z = -2350 },
+		-- TerrainBox (win-133): world XZ box round every terrain write the build makes (seats; bore, basin, lake, approach, Hollow),
+		-- 8 studs past the fills. The seats and the carve wait only for the generator's tiles under it, and the generator writes those
+		-- right after the altars (OverworldService). Waiting on the whole region held Bellwood's lake back for minutes.
+		-- tools/test_vesperhold_loader.luau checks every fill a build makes against it.
+		TerrainBox = { X0 = -4920, Z0 = -3160, X1 = -3360, Z1 = -1432 },
 		Yaw = 94,
 		FootprintRadius = 82, -- face bbox 126 x 104 half-diagonal
 		MinClearance = 250,
@@ -245,6 +250,7 @@ Layout.Landmarks = {
 	AmberfallBridge = {
 		Region = "GoldenRavine",
 		Origin = { X = -6050, Y = 292, Z = -2600 },
+		TerrainBox = { X0 = -6384, Z0 = -2656, X1 = -5720, Z1 = -2544 }, -- see Bellwood
 		Yaw = 180,
 		FootprintRadius = 290,
 		MinClearance = 250,
@@ -286,6 +292,7 @@ Layout.Landmarks = {
 	AmberfallMonastery = {
 		Region = "GoldenRavine",
 		Origin = { X = -6160, Y = 196, Z = -3720 },
+		TerrainBox = { X0 = -6200, Z0 = -3912, X1 = -5952, Z1 = -3488 }, -- see Bellwood
 		Yaw = 104,
 		FootprintRadius = 110,
 		MinClearance = 250,
@@ -338,6 +345,7 @@ Layout.Landmarks = {
 	SaltPalace = {
 		Region = "AridBasin",
 		Origin = { X = -9560, Y = 158, Z = -2310 },
+		TerrainBox = { X0 = -9808, Z0 = -2416, X1 = -9328, Z1 = -2128 }, -- see Bellwood
 		Yaw = 175,
 		FootprintRadius = 150,
 		MinClearance = 250,

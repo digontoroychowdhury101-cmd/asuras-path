@@ -1157,10 +1157,64 @@ function World.translucent(model: Instance, roles: { [string]: number })
 	end
 end
 
-function World.build(folders: { [string]: Instance }, waitReady: (string) -> boolean)
-	local Kit, Layout = deps()
+-- The pieces build() places for lm, each with the Fidelity it passes to Kit.place, for Kit.warm to load and cook ahead of
+-- placement. It mirrors build(); a piece missing here is still placed, only without a warm-up. The old temple hall is listed only
+-- when no colossal pack is configured, since it is placed only when the pack fails.
+function World.warmList(lm: any): { { Piece: string, Fidelity: { [string]: Enum.CollisionFidelity }? } }
+	local list = {}
+	local function add(model: string?, fidelity: { [string]: Enum.CollisionFidelity }?)
+		if model then table.insert(list, { Piece = model, Fidelity = fidelity }) end
+	end
+	for _, piece in lm.Pieces do add(piece.Model, World.Fidelity) end
+	local B = lm.Basin
+	local C = B and B.ColossalTemple
+	if C and #C.Pieces > 0 then
+		add(C.RootGrip and C.RootGrip.Model, nil)
+		for _, piece in C.Pieces do add(piece.Model, nil) end
+		if B.ShenLake then
+			add("Bellwood_AbbotTray", nil)
+			add("Bellwood_AbbotBeads", nil)
+		end
+		for _, f in C.Footings and C.Footings.Pieces or {} do add(f.Model, World.FootingFidelity) end
+		for _, bay in C.Approach and C.Approach.Bays or {} do add(bay.Model, World.CausewayFidelity) end
+	elseif B and B.Temple then
+		add(B.Temple.Model, World.Fidelity)
+	end
+	if B and B.Gate then add(B.Gate.Model, World.Fidelity) end
+	for _, s in B and B.Shallows or {} do add(s.Model, World.ShallowsFidelity) end
+	return list
+end
+
+-- id -> LandmarkLayout TerrainBox, for every landmark that declares one. OverworldService writes the tiles under each box right after
+-- the altars and answers Ready("Landmark_" .. id) once they are all written; build() waits on that instead of the whole region.
+function World.terrainBoxes(): { [string]: { X0: number, Z0: number, X1: number, Z1: number } }
+	local _, Layout = deps()
+	local boxes = {}
 	for id, lm in Layout.Landmarks do
+		if lm.TerrainBox then boxes[id] = lm.TerrainBox end
+	end
+	return boxes
+end
+
+-- first (OverworldService passes the gateway altar): landmarks nearer it start first, so their loads and cooks are served first.
+function World.build(folders: { [string]: Instance }, waitReady: (string) -> boolean, first: Vector3?)
+	local Kit, Layout = deps()
+	local began = os.clock()
+	local ids = {}
+	for id in Layout.Landmarks do table.insert(ids, id) end
+	table.sort(ids, function(a: string, b: string): boolean
+		if first then
+			local oa, ob = Layout.Landmarks[a].Origin, Layout.Landmarks[b].Origin
+			local da, db = (oa.X - first.X) ^ 2 + (oa.Z - first.Z) ^ 2, (ob.X - first.X) ^ 2 + (ob.Z - first.Z) ^ 2
+			if da ~= db then return da < db end
+		end
+		return a < b
+	end)
+	for _, id in ids do
+		local lm = Layout.Landmarks[id]
 		task.spawn(function()
+			-- Load and cook everything first, a few requests at a time (win-133: one at a time, Bellwood stood after about 386 s).
+			local warm = if Kit.warm then Kit.warm(World.warmList(lm)) else nil
 			local model = Instance.new("Model")
 			model.Name = "Landmark_" .. id
 			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- never a face without its crown
@@ -1256,7 +1310,19 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				World.shelters(lm).Parent = model
 			end
 			model.Parent = folders[lm.Region]
-			if placed > 0 and lm.Seats and waitReady(lm.Region) then -- no seat without the landmark it seats
+			-- Load timing (seconds after build began), read by Play checks: stood = every piece placed, carved = terrain done.
+			model:SetAttribute("AsuraStoodSeconds", os.clock() - began)
+			if warm then
+				model:SetAttribute("AsuraWarmAssets", warm.Assets)
+				model:SetAttribute("AsuraWarmCooks", warm.Cooks)
+				model:SetAttribute("AsuraWarmSeconds", warm.Seconds)
+				print(string.format("[LandmarkWorld] %s: %d model assets and %d collision cooks warmed in %.1f s; standing %.1f s after the build began.",
+					id, warm.Assets, warm.Cooks, warm.Seconds, os.clock() - began))
+			end
+			-- The terrain this landmark writes waits for the generator's tiles under it (they would refill it): those under its
+			-- TerrainBox when it has one, otherwise its whole region.
+			local groundArea = if lm.TerrainBox then "Landmark_" .. id else lm.Region
+			if placed > 0 and lm.Seats and waitReady(groundArea) then -- no seat without the landmark it seats
 				for k, f in World.seats(lm) do
 					World.writeSeat(Workspace.Terrain, f)
 					if k % 4 == 0 then task.wait() end
@@ -1264,7 +1330,7 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				model:SetAttribute("SeatsWritten", true)
 			end
 			-- No mesh, no hole: the bore is only carved under a placed shell, after the tiles that would refill it are written.
-			if placed > 0 and lm.Tunnel and waitReady(lm.Region) then
+			if placed > 0 and lm.Tunnel and waitReady(groundArea) then
 				local terrain = Workspace.Terrain
 				local sinceWait, volumeSinceWait = 0, 0
 				local function fill(f: any) -- one terrain write, then hand the frame back often enough that the server keeps ticking
@@ -1309,6 +1375,10 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 				end
 				model:SetAttribute("BoreCarved", true)
 				model:SetAttribute("BasinSculpted", #lake > 0)
+				model:SetAttribute("AsuraCarvedSeconds", os.clock() - began)
+				if warm then
+					print(string.format("[LandmarkWorld] %s: terrain carved %.1f s after the build began.", id, os.clock() - began))
+				end
 			end
 		end)
 	end

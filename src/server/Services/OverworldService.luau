@@ -55,6 +55,8 @@ local gladeKeys: { [string]: boolean } = {}
 local gladeSeconds: number? = nil
 local siteLeft: { [string]: number } = {} -- arrival point (altar id or barrier node) -> tiles still unwritten
 local tileSites: { [string]: { string } } = {}
+local landLeft: { [string]: number } = {} -- "Landmark_<id>" -> tiles under its TerrainBox still unwritten
+local tileLands: { [string]: { string } } = {}
 local sitesLeft = 0
 local sitesSeconds: number? = nil
 local allSeconds: number? = nil
@@ -547,7 +549,9 @@ local function guard()
 end
 
 local function generate()
-	local order = Terrain.Priority(GLADE_RADIUS)
+	-- Each landmark's own ground (LandmarkLayout TerrainBox) is written right after the altars, and its carve waits only on it.
+	local boxes = Landmarks.terrainBoxes()
+	local order = Terrain.Priority(GLADE_RADIUS, boxes)
 	local plan = Terrain.Plan()
 	total = #plan
 	local gate = Overworld.Altars[Overworld.Gateway].Placement
@@ -557,6 +561,15 @@ local function generate()
 		for _, key in keys do
 			tileSites[key] = tileSites[key] or {}
 			table.insert(tileSites[key], id)
+		end
+	end
+	for id, box in boxes do
+		local area = "Landmark_" .. id
+		local keys = Terrain.TilesUnder(plan, box)
+		landLeft[area] = #keys
+		for _, key in keys do
+			tileLands[key] = tileLands[key] or {}
+			table.insert(tileLands[key], area)
 		end
 	end
 	for _, tile in plan do
@@ -574,6 +587,15 @@ local function generate()
 			done += 1
 			for id in tile.Regions do
 				regionDone[id] = (regionDone[id] or 0) + 1
+				if root and regionDone[id] == regionTotal[id] then
+					root:SetAttribute("RegionReadySeconds_" .. id, os.clock() - startedAt) -- landmark carves wait on their region
+				end
+			end
+			for _, area in tileLands[tile.Key] or {} do
+				landLeft[area] -= 1
+				if root and landLeft[area] == 0 then
+					root:SetAttribute("GroundReadySeconds_" .. area, os.clock() - startedAt) -- that landmark's carve can start
+				end
 			end
 			for _, id in tileSites[tile.Key] or {} do
 				siteLeft[id] -= 1
@@ -618,7 +640,8 @@ local function generate()
 end
 
 -- Ready("Glade") (default): the gateway neighbourhood is written. Ready("Altars"): the tiles around every altar and the
--- barrier node. Ready(altarId or barrier node id), Ready("All"), or a region id.
+-- barrier node. Ready(altarId or barrier node id), Ready("All"), a region id, or Ready("Landmark_" .. id): the tiles under
+-- that landmark's TerrainBox (all the ground, if generate() registered no box by that name).
 function OverworldService.Ready(area: string?): boolean
 	if not Overworld.Active then
 		return true
@@ -635,6 +658,10 @@ function OverworldService.Ready(area: string?): boolean
 		return total > 0 and sitesLeft == 0
 	elseif siteLeft[area] then
 		return siteLeft[area] == 0
+	elseif landLeft[area] then
+		return landLeft[area] == 0
+	elseif string.sub(area, 1, 9) == "Landmark_" then
+		return total > 0 and done >= total
 	end
 	return (regionTotal[area] or 0) > 0 and (regionDone[area] or 0) >= regionTotal[area]
 end
@@ -722,9 +749,11 @@ function OverworldService.Start()
 	local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
 	require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
 	require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
+	local arrival = Overworld.Altars[Overworld.Gateway].Placement
+	map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- how long the Vesperhold builds above held Start
 	Landmarks.build(folders, function(area: string): boolean
 		return OverworldService.WaitReady(900, area)
-	end)
+	end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
 	each(B.Bridges, function(def, parent)
 		if def.Kind == "stone" then stoneBridge(def, parent) else ropeBridge(def, parent) end
 	end)

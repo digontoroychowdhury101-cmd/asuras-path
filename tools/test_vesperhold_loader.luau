@@ -58,7 +58,11 @@ local base = { game = { GetService = function(_, n) return services[n] end }, In
 local function load(path: string, env: any, name: string)
 	return luau.load(fs.readFile(path), { debugName = name, environment = setmetatable(env, { __index = _G }) })()
 end
-local Kit = load("src/server/Services/VesperholdKit.luau", table.clone(base), "VesperholdKit")
+local Kit = load("src/server/Services/VesperholdKit.luau", (function()
+	local env = table.clone(base)
+	env.task = require("@lune/task") -- the warm-up and shared requests park and resume threads (section 6b)
+	return env
+end)(), "VesperholdKit")
 
 -- Fakes -----------------------------------------------------------------------------------------------------------
 local nextId = 5000
@@ -267,6 +271,71 @@ check("a piece split over two assets loads both and places subs by center", spli
 	and (split:FindFirstChild("Spire_Needle_Tip__Lead").Position - V3(101, 23, 0)).Magnitude < 1e-3
 	and (split:FindFirstChild("Spire_Needle_Tip__Stone").Position - V3(100, 10, 0)).Magnitude < 1e-3)
 check("a split piece without centers is refused", Kit.place("Spire_Broken_Top", CFrame.new(), V3(1, 1, 1)) == nil)
+
+-- 6b. Warm-up (win-133, Bellwood load time): each load and cook once, at most LoadSlots / CookSlots at a time, before placement --
+do
+	local T = require("@lune/task")
+	local PRECISE, HULL = Enum.CollisionFidelity.PreciseConvexDecomposition, Enum.CollisionFidelity.Hull
+	local inFlight, peak, cooking, cookPeak = 0, 0, 0, 0
+	local cook = services.AssetService.CreateMeshPartAsync
+	services.AssetService.CreateMeshPartAsync = function(self, mesh, options)
+		cooking += 1
+		cookPeak = math.max(cookPeak, cooking)
+		T.wait(0.3) -- a cook takes a while
+		cooking -= 1
+		return cook(self, mesh, options)
+	end
+	local function slowSetup()
+		setup(registry)
+		inFlight, peak, cooking, cookPeak = 0, 0, 0, 0
+		Kit.LoadModel = function(id: string)
+			table.insert(loads, id)
+			inFlight += 1
+			peak = math.max(peak, inFlight)
+			T.wait(0.5) -- a LoadAsset round trip
+			inFlight -= 1
+			return if assets[id] then assets[id]:Clone() else nil
+		end
+	end
+	slowSetup()
+	Kit.LoadSlots, Kit.CookSlots = 2, 1
+	local stats, done = nil, false
+	T.spawn(function()
+		stats = Kit.warm({
+			{ Piece = "Hooded_Statue" }, -- only the _A variant is registered
+			{ Piece = "Lancet_Tall", Fidelity = { Stone = PRECISE } },
+			{ Piece = "Rose_Window_Great", Fidelity = { Stone = PRECISE } },
+			{ Piece = "Lancet_Tall", Fidelity = { Stone = PRECISE } }, -- listed twice: still one load and one cook
+			{ Piece = "Spire_Needle_Tip", Fidelity = { Stone = HULL, Lead = HULL } }, -- split over two assets
+			{ Piece = "Gibbet_Cage", Fidelity = { Iron = HULL } }, -- its asset does not load
+			{ Piece = "Nope" }, -- in no registry
+		})
+		done = true
+	end)
+	T.wait(60)
+	check("warm-up returns once every load and cook has finished, a failed load included", done and stats ~= nil)
+	check("warm-up loads each model asset once, at most LoadSlots at a time", stats ~= nil and stats.Assets == 6 and #loads == 6 and peak == 2)
+	check("warm-up cooks each mesh and fidelity once, at most CookSlots at a time",
+		stats ~= nil and stats.Cooks == 4 and collisionCooks == 4 and cookPeak == 1)
+	local beforeLoads, beforeCooks = #loads, collisionCooks
+	local lancet = Kit.place("Lancet_Tall", CFrame.new(), V3(1, 1, 1), { Fidelity = { Stone = PRECISE } })
+	local spire = Kit.place("Spire_Needle_Tip", CFrame.new(), V3(1, 1, 1), { Fidelity = { Stone = HULL, Lead = HULL } })
+	check("after warm-up, placement only clones: no load, no cook, the cooked collision kept",
+		lancet ~= nil and spire ~= nil and #loads == beforeLoads and collisionCooks == beforeCooks
+		and lancet:FindFirstChild("Lancet_Tall__Stone").CollisionFidelity == PRECISE
+		and spire:FindFirstChild("Spire_Needle_Tip__Lead").CollisionFidelity == HULL)
+	-- Two placements racing for one asset: the second waits on the first one's load and cook instead of repeating them.
+	slowSetup()
+	local a, b = nil, nil
+	T.spawn(function() a = Kit.place("Lancet_Tall", CFrame.new(), V3(1, 1, 1), { Fidelity = { Stone = PRECISE } }) end)
+	T.spawn(function() b = Kit.place("Lancet_Tall", CFrame.new(10, 0, 0), V3(1, 1, 1), { Fidelity = { Stone = PRECISE } }) end)
+	T.wait(10)
+	check("two placements racing for one asset share its load and its cook",
+		a ~= nil and b ~= nil and #loads == 1 and collisionCooks == 1 and b:FindFirstChild("Lancet_Tall__Stone").CollisionFidelity == PRECISE)
+	Kit.LoadSlots, Kit.CookSlots = 8, 4
+	services.AssetService.CreateMeshPartAsync = cook
+	setup(registry)
+end
 
 -- 7. GothicCitadel / GothicMarch with the real loader ---------------------------------------------------------------------
 local g = O.Vesperhold
@@ -657,10 +726,27 @@ do
 	local env = table.clone(base)
 	local fillOrder, wedges = {}, 0
 	local wsAttributes = {}
-	local ws = { Terrain = { FillBlock = function(_, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end,
-		FillWedge = function(_, _, _, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name) end,
-		FillBall = function(_, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end,
-		FillCylinder = function(_, _, _, _, m) fills += 1; table.insert(fillOrder, m.Name) end },
+	-- Terrain.Bounds[area] (win-133): the XZ box round every fill made after waitReady(area), since build() writes a landmark's
+	-- terrain straight after asking. Inside: each fill, padded by the 4-stud voxel it may touch, lies in box; tight: and the box ends
+	-- no more than 32 studs past them.
+	local ws = { Terrain = { Bounds = {}, Area = "",
+		Grow = function(t, cf, size)
+			local b = t.Bounds[t.Area] or { math.huge, math.huge, -math.huge, -math.huge }
+			t.Bounds[t.Area] = b
+			local x, _, z, r00, r01, r02, _, _, _, r20, r21, r22 = cf:GetComponents()
+			local ex = (math.abs(r00) * size.X + math.abs(r01) * size.Y + math.abs(r02) * size.Z) / 2
+			local ez = (math.abs(r20) * size.X + math.abs(r21) * size.Y + math.abs(r22) * size.Z) / 2
+			b[1], b[2], b[3], b[4] = math.min(b[1], x - ex), math.min(b[2], z - ez), math.max(b[3], x + ex), math.max(b[4], z + ez)
+		end,
+		Inside = function(t, area, box, tight)
+			local b = t.Bounds[area]
+			return b ~= nil and box ~= nil and b[1] - 4 >= box.X0 and b[2] - 4 >= box.Z0 and b[3] + 4 <= box.X1 and b[4] + 4 <= box.Z1
+				and (not tight or (box.X0 >= b[1] - 32 and box.Z0 >= b[2] - 32 and box.X1 <= b[3] + 32 and box.Z1 <= b[4] + 32))
+		end,
+		FillBlock = function(t, cf, size, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size) end,
+		FillWedge = function(t, cf, size, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size) end,
+		FillBall = function(t, c, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(CFrame.new(c), Vector3.new(2 * r, 2 * r, 2 * r)) end,
+		FillCylinder = function(t, cf, h, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, Vector3.new(2 * r, h, 2 * r)) end },
 		SetAttribute = function(_, k, v) wsAttributes[k] = v end }
 	env.game = { GetService = function(_, n) if n == "Workspace" then return ws end return services[n] end }
 	local waits = 0
@@ -681,8 +767,14 @@ do
 	W2.Textures = { Smoke = "rbxassetid://1", Leaf = "rbxassetid://2", GithubWind = "rbxassetid://4" }
 	W2.Audio = { BasinWaterfall = "rbxassetid://3" }
 	local forest = Instance.new("Folder")
-	-- only the Forest is ready: the other landmarks (Amberfall's bridge) write no terrain into these counts
-	W2.build({ Forest = forest }, function(region) if region ~= "Forest" then return false end; readyAsked = region; return true end)
+	-- only Bellwood's ground is ready: the other landmarks (Amberfall's bridge) write no terrain into these counts
+	W2.build({ Forest = forest }, function(area)
+		ws.Terrain.Area = area
+		if area ~= "Landmark_Bellwood" then return false end
+		readyAsked = area
+		return true
+	end)
+	check("Bellwood's hall build writes all its terrain inside its TerrainBox", ws.Terrain:Inside("Landmark_Bellwood", bw.TerrainBox, false))
 	local lm = forest:FindFirstChild("Landmark_Bellwood")
 	local footW = W2.frame(bw) * CFrame.new(bw.Pieces.Face.Foot.X, bw.Pieces.Face.Foot.Y, bw.Pieces.Face.Foot.Z)
 	check("build places every piece in the region folder", lm ~= nil and lm:FindFirstChild("Bellwood_GiantFace") and lm:FindFirstChild("Bellwood_GiantCrown"))
@@ -968,8 +1060,8 @@ do
 	check("gate footing fills the deep dish under the steps and towers up to the lake bed", footOk)
 	local lastRock, lastAir = 0, 0
 	for i = 1, #fillOrder - #gfills - #rfills do local m = fillOrder[i]; if m == "Rock" then lastRock = i elseif m == "Air" then lastAir = i end end
-	check("pack, basin, then the bore and passage cut through the rim, the lake, then the gate and route fills, after the region's terrain is ready",
-		readyAsked == "Forest" and fills == #packs + #W2.basin(bw) + #boxes + #W2.lake(bw) + #gfills + #rfills and #gfills > 0 and #rfills > 0
+	check("pack, basin, then the bore and passage cut through the rim, the lake, then the gate and route fills, after the ground under Bellwood is ready",
+		readyAsked == "Landmark_Bellwood" and fills == #packs + #W2.basin(bw) + #boxes + #W2.lake(bw) + #gfills + #rfills and #gfills > 0 and #rfills > 0
 		and fillOrder[1] == "Rock" and fillOrder[#fillOrder - #gfills - #rfills] == "Water"
 		and lastAir > lastRock and lm:GetAttribute("BoreCarved") == true and lm:GetAttribute("BasinSculpted") == true)
 	local nWedge = 0
@@ -989,7 +1081,11 @@ do
 		bw.Basin.ColossalTemple = colossal
 		local before = fills
 		local folder = Instance.new("Folder")
-		W2.build({ Forest = folder }, function(region) return region == "Forest" end)
+		ws.Terrain.Bounds = {}
+		W2.build({ Forest = folder }, function(area) ws.Terrain.Area = area; return area == "Landmark_Bellwood" end)
+		-- the colossal build writes the most terrain (approach, ridge, Hollow), so Bellwood's box is sized to it
+		check("Bellwood's colossal build writes all its terrain inside its TerrainBox, which ends within 32 studs of it",
+			ws.Terrain:Inside("Landmark_Bellwood", bw.TerrainBox, true))
 		local built = folder:FindFirstChild("Landmark_Bellwood")
 		local pack = built and built:FindFirstChild("Bellwood_ColossalTemple")
 		local grips = if colossal.RootGrip then 1 else 0 -- win-113: the root grip joins the pack once it places
@@ -1169,7 +1265,7 @@ do
 	fills = 0
 	W2.Kit = { place = function(piece) if piece == "Bellwood_GateTowers" then return nil end; local m = Instance.new("Model"); m.Name = piece; return m end }
 	local forest3 = Instance.new("Folder")
-	local okNoGate = pcall(W2.build, { Forest = forest3 }, function(region) return region == "Forest" end)
+	local okNoGate = pcall(W2.build, { Forest = forest3 }, function(area) return area == "Landmark_Bellwood" end)
 	local lm3 = forest3:FindFirstChild("Landmark_Bellwood")
 	check("gate kit missing: build still runs, places the rest, and fills no gate ledge",
 		okNoGate and lm3 ~= nil and lm3:FindFirstChild("Bellwood_TempleHall") ~= nil and lm3:FindFirstChild("Bellwood_GateTowers") == nil
@@ -1184,7 +1280,14 @@ do
 		fills = 0
 		W2.Kit = { place = function(piece) local m = Instance.new("Model"); m.Name = piece; return m end }
 		local ravine = Instance.new("Folder")
-		W2.build({ GoldenRavine = ravine }, function(region) return region == "GoldenRavine" end)
+		ws.Terrain.Bounds = {}
+		W2.build({ GoldenRavine = ravine }, function(area)
+			ws.Terrain.Area = area
+			return area == "Landmark_AmberfallBridge" or area == "Landmark_AmberfallMonastery"
+		end)
+		check("the bridge's and the monastery's seats each lie inside their own TerrainBox, which ends within 32 studs of them",
+			ws.Terrain:Inside("Landmark_AmberfallBridge", spec.TerrainBox, true)
+			and ws.Terrain:Inside("Landmark_AmberfallMonastery", LL.Landmarks.AmberfallMonastery.TerrainBox, true))
 		local br = ravine:FindFirstChild("Landmark_AmberfallBridge")
 		local gorge = br and br:FindFirstChild("GorgeFx")
 		local monk = LL.Landmarks.AmberfallMonastery -- the monastery shares the ravine, so its seats count in the same pass
@@ -1211,7 +1314,9 @@ do
 			return m
 		end }
 		local ravine = Instance.new("Folder")
-		W2.build({ GoldenRavine = ravine }, function(region) return region == "GoldenRavine" end)
+		W2.build({ GoldenRavine = ravine }, function(area)
+			return area == "Landmark_AmberfallBridge" or area == "Landmark_AmberfallMonastery"
+		end)
 		local mo = ravine:FindFirstChild("Landmark_AmberfallMonastery")
 		local kit = mo and mo:FindFirstChild("Amberfall_CliffMonastery")
 		local w1, w0, st = kit and kit:FindFirstChild("Amberfall_CliffMonastery__Water_1"), kit and kit:FindFirstChild("Amberfall_CliffMonastery__Water"),
@@ -1241,7 +1346,10 @@ do
 		fills = 0
 		W2.Kit = { place = function(piece) local m = Instance.new("Model"); m.Name = piece; return m end }
 		local basin = Instance.new("Folder")
-		W2.build({ AridBasin = basin }, function(region) return region == "AridBasin" end)
+		ws.Terrain.Bounds = {}
+		W2.build({ AridBasin = basin }, function(area) ws.Terrain.Area = area; return area == "Landmark_SaltPalace" end)
+		check("the salt palace's dune seats lie inside its TerrainBox, which ends within 32 studs of them",
+			ws.Terrain:Inside("Landmark_SaltPalace", spec.TerrainBox, true))
 		local sp = basin:FindFirstChild("Landmark_SaltPalace")
 		check("salt palace: places and writes every dune seat", sp ~= nil and sp:FindFirstChild("Saltreach_SaltPalace") ~= nil
 			and sp:GetAttribute("SeatsWritten") == true and fills == #spec.Seats)
@@ -1284,6 +1392,67 @@ do
 		local ghost = bare:FindFirstChild("Landmark_SaltPalace")
 		check("salt palace missing: no invisible wall stands without the palace", ghost ~= nil and ghost:FindFirstChild("Blockers") == nil)
 	end)()
+end
+
+-- 9b. Load order (win-133, Bellwood load time): each landmark warms what it will place before placing it, nearest the gateway first --
+do
+	-- A fresh copy: section 9 edits the cached require("../src/shared/LandmarkLayout") (it ends with Bellwood's colossal pack removed).
+	local LL = load("src/shared/LandmarkLayout.luau", table.clone(base), "LandmarkLayout")
+	local env = table.clone(base)
+	local ws = { Terrain = { FillBlock = function() end, FillWedge = function() end, FillBall = function() end, FillCylinder = function() end },
+		SetAttribute = function() end }
+	env.game = { GetService = function(_, n) if n == "Workspace" then return ws end return services[n] end }
+	env.task = { spawn = function(f) f() end, wait = function() return 0 end }
+	env.print = function() end
+	local W3 = load("src/server/Services/LandmarkWorld.luau", env, "LandmarkWorld")
+	local events = {}
+	W3.Kit = {
+		warm = function(jobs) table.insert(events, { Warm = jobs }); return { Assets = #jobs, Cooks = 0, Seconds = 0 } end,
+		place = function(piece) table.insert(events, { Place = piece }); local m = Instance.new("Model"); m.Name = piece; return m end,
+	}
+	W3.Layout, W3.Height = LL, O.heightAt
+	W3.Textures = { Smoke = "rbxassetid://1", Leaf = "rbxassetid://2", GithubWind = "rbxassetid://4" }
+	W3.Audio = { BasinWaterfall = "rbxassetid://3" }
+	local folders = {}
+	for _, id in O.RegionIds do folders[id] = Instance.new("Folder") end
+	local gate = O.Altars[O.Gateway].Placement
+	W3.build(folders, function() return false end, Vector3.new(gate.X, 0, gate.Z))
+	-- One run per landmark: its warm-up, then its placements (the fake task.spawn runs each landmark to the end).
+	local runs, count = {}, 0
+	for _, e in events do
+		if e.Warm then table.insert(runs, { Warm = e.Warm, Placed = {} })
+		elseif runs[#runs] then table.insert(runs[#runs].Placed, e.Place) end
+	end
+	for _ in LL.Landmarks do count += 1 end
+	check("every landmark warms once, before its first placement", #runs == count and events[1] ~= nil and events[1].Warm ~= nil)
+	local nearest, best = nil, math.huge
+	for id, lm in LL.Landmarks do
+		local d = (lm.Origin.X - gate.X) ^ 2 + (lm.Origin.Z - gate.Z) ^ 2
+		if d < best then nearest, best = id, d end
+	end
+	local bw = LL.Landmarks.Bellwood
+	local first = runs[1]
+	local jobsFor = {} -- piece -> the Fidelity tables it was warmed with (false: none)
+	for _, job in if first then first.Warm else {} do
+		jobsFor[job.Piece] = jobsFor[job.Piece] or {}
+		table.insert(jobsFor[job.Piece], job.Fidelity or false)
+	end
+	check("the landmark nearest the gateway, Bellwood, starts first", nearest == "Bellwood" and jobsFor[bw.Pieces.Face.Model] ~= nil)
+	local missing = {}
+	for _, piece in if first then first.Placed else {} do
+		if not jobsFor[piece] then table.insert(missing, piece) end
+	end
+	check("Bellwood's warm list covers every piece its build places" .. (if #missing > 0 then ": missing " .. table.concat(missing, ", ") else ""),
+		first ~= nil and #first.Placed > 40 and #missing == 0)
+	local C = bw.Basin.ColossalTemple
+	local function warmedWith(piece: string, fidelity: any): boolean
+		return jobsFor[piece] ~= nil and table.find(jobsFor[piece], fidelity) ~= nil
+	end
+	check("the warm-up cooks what the build collides: causeways, footings, shallows and gate; the colossal pack never collides",
+		warmedWith(C.Approach.Bays[1].Model, W3.CausewayFidelity) and warmedWith(C.Footings.Pieces[1].Model, W3.FootingFidelity)
+		and warmedWith(bw.Basin.Shallows[1].Model, W3.ShallowsFidelity) and warmedWith(bw.Basin.Gate.Model, W3.Fidelity)
+		and warmedWith(C.Pieces[1].Model, false))
+	check("the fallback temple hall is not warmed while the colossal pack is configured", jobsFor[bw.Basin.Temple.Model] == nil)
 end
 
 print(string.format("vesperhold loader: %d passed, %d failed", passed, failed))

@@ -24,6 +24,34 @@ local models: { [string]: Instance | boolean } = {}
 local templates: { [string]: {Sub} | boolean } = {}
 local collisionTemplates: { [MeshPart]: { [Enum.CollisionFidelity]: MeshPart | boolean } } = {}
 local lamps: { [PointLight]: boolean } = {}
+-- Requests already under way (asset -> threads waiting on it; source -> fidelity -> threads): a second caller waits for the
+-- first instead of repeating the load or the cook.
+local loading: { [string]: { thread } } = {}
+local cooking: { [MeshPart]: { [Enum.CollisionFidelity]: { thread } } } = {}
+
+-- Request slots (win-133, Bellwood load time): at most LoadSlots InsertService:LoadAsset and CookSlots
+-- AssetService:CreateMeshPartAsync calls run at once. Every caller shares them, served in request order, so the build that asks
+-- first is served first.
+Kit.LoadSlots, Kit.CookSlots = 8, 4
+type Gate = { Busy: number, Queue: { thread } }
+local loadGate: Gate = { Busy = 0, Queue = {} }
+local cookGate: Gate = { Busy = 0, Queue = {} }
+local function acquire(gate: Gate, slots: number)
+	if gate.Busy < slots then
+		gate.Busy += 1
+		return
+	end
+	table.insert(gate.Queue, coroutine.running())
+	coroutine.yield() -- release() hands its slot straight to this thread
+end
+local function release(gate: Gate)
+	local nextThread = table.remove(gate.Queue, 1)
+	if nextThread then
+		task.spawn(nextThread)
+	else
+		gate.Busy -= 1
+	end
+end
 
 local function registry(): any
 	if Kit.Registry == nil then
@@ -58,6 +86,16 @@ end
 local function loadModel(asset: string): Instance?
 	local hit = models[asset]
 	if hit ~= nil then return if hit == false then nil else hit :: Instance end
+	local waiting = loading[asset]
+	if waiting then
+		table.insert(waiting, coroutine.running())
+		coroutine.yield() -- the loading caller resumes this thread once the asset is in models
+		local done = models[asset]
+		return if done then done :: Instance else nil
+	end
+	local waiters: { thread } = {}
+	loading[asset] = waiters
+	acquire(loadGate, Kit.LoadSlots)
 	local ok, result = pcall(function()
 		local loader = Kit.LoadModel
 		if loader then return loader(asset) end
@@ -65,9 +103,12 @@ local function loadModel(asset: string): Instance?
 		if not id then return nil end
 		return game:GetService("InsertService"):LoadAsset(tonumber(id) :: number)
 	end)
+	release(loadGate)
 	local model = if ok and result and result:IsA("Model") then result else nil
 	if not model then warn("[VesperholdKit] Could not load " .. asset .. ". Keeping the authored stand-in.") end
 	models[asset] = model or false
+	if loading[asset] == waiters then loading[asset] = nil end
+	for _, thread in waiters do task.spawn(thread) end
 	return model
 end
 
@@ -221,11 +262,24 @@ local function collisionTemplate(source: MeshPart, fidelity: Enum.CollisionFidel
 	end
 	local hit = variants[fidelity]
 	if hit ~= nil then return if hit == false then source else hit :: MeshPart end
+	local pending = cooking[source]
+	local waiting = pending and pending[fidelity]
+	if waiting then
+		table.insert(waiting, coroutine.running())
+		coroutine.yield() -- the cooking caller resumes this thread once the variant is stored
+		local done = variants[fidelity]
+		return if done == nil or done == false then source else done :: MeshPart
+	end
+	local waiters: { thread } = {}
+	local inFlight = pending or {}
+	cooking[source] = inFlight
+	inFlight[fidelity] = waiters
 
 	-- Runtime scripts cannot assign CollisionFidelity. Cook a detached template once,
 	-- keeping the imported surface finish and all non-mesh properties on the clone.
 	local cooked: MeshPart? = nil
 	local variant: MeshPart? = nil
+	acquire(cookGate, Kit.CookSlots)
 	local ok, err = pcall(function()
 		local mesh = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(source.MeshId), {
 			CollisionFidelity = fidelity,
@@ -238,17 +292,17 @@ local function collisionTemplate(source: MeshPart, fidelity: Enum.CollisionFidel
 		copy:ApplyMesh(mesh)
 		copy.TextureContent = source.TextureContent
 	end)
+	release(cookGate)
 	if cooked then cooked:Destroy() end
-	hit = variants[fidelity] -- another caller can finish while the engine is cooking
-	if hit ~= nil or not ok then
+	if not ok then
 		if variant then variant:Destroy() end
-		if hit ~= nil then return if hit == false then source else hit :: MeshPart end
-		variants[fidelity] = false
+		variant = nil
 		warn(string.format("[VesperholdKit] Could not cook %s for %s. Using imported collision: %s",
 			fidelity.Name, source.Name, tostring(err)))
-		return source
 	end
 	variants[fidelity] = variant or false
+	if inFlight[fidelity] == waiters then inFlight[fidelity] = nil end
+	for _, thread in waiters do task.spawn(thread) end
 	return variant or source
 end
 
@@ -313,6 +367,70 @@ function Kit.place(piece: string, frame: CFrame, scale: Vector3, opts: Options?)
 	return model
 end
 
+-- Warm-up before placement. In the win-132 Play check, Landmark_Bellwood stood about 386 s after Play started: its 55 placements
+-- loaded 116 model assets and cooked 57 collision variants one after another. jobs lists the pieces a build will place, each with
+-- the Fidelity it will pass to place(). Every model asset they need loads, then every collision variant that Fidelity asks for
+-- cooks, each in its own thread under the shared slots. warm returns when all have finished, so the placements only clone. A piece
+-- in no registry is skipped, and place() falls back as before. Returns { Assets, Cooks, Seconds }.
+export type WarmJob = { Piece: string, Fidelity: { [string]: Enum.CollisionFidelity }? }
+function Kit.warm(jobs: { WarmJob }): { Assets: number, Cooks: number, Seconds: number }
+	local started = os.clock()
+	local wanted: { [string]: { { [string]: Enum.CollisionFidelity } } } = {}
+	local assets: { string } = {}
+	local seenAsset: { [string]: boolean } = {}
+	for _, job in jobs do
+		for _, name in { job.Piece, job.Piece .. "_A", job.Piece .. "_B" } do -- resolve() may pick either seeded variant
+			local entries = registry()[name] or Kit.landmarks()[name]
+			if type(entries) ~= "table" then continue end
+			local fids = wanted[name] or {}
+			wanted[name] = fids
+			if job.Fidelity then table.insert(fids, job.Fidelity) end
+			for _, e in entries do
+				if type(e) == "table" and type(e.Asset) == "string" and not seenAsset[e.Asset] then
+					seenAsset[e.Asset] = true
+					table.insert(assets, e.Asset)
+				end
+			end
+		end
+	end
+	local function each(list: { any }, run: (any) -> ()) -- runs every item in its own thread; returns when the last one finishes
+		local left, caller, parked = #list, coroutine.running(), false
+		for _, item in list do
+			task.spawn(function()
+				local ok, err = pcall(run, item)
+				if not ok then warn("[VesperholdKit] warm-up step failed: " .. tostring(err)) end
+				left -= 1
+				if left == 0 and parked then task.spawn(caller) end
+			end)
+		end
+		if left > 0 then
+			parked = true
+			coroutine.yield() -- the last item to finish resumes the caller
+		end
+	end
+	each(assets, loadModel)
+	local cooks: { { any } } = {}
+	local seenCook: { [MeshPart]: { [Enum.CollisionFidelity]: boolean } } = {}
+	for name, fids in wanted do
+		local subs = if #fids > 0 then template(name) else nil
+		for _, sub in subs or {} do
+			for _, fid in fids do
+				local f = fid[sub.Role]
+				if f and sub.Source.CollisionFidelity ~= f then
+					local seen = seenCook[sub.Source] or {}
+					seenCook[sub.Source] = seen
+					if not seen[f] then
+						seen[f] = true
+						table.insert(cooks, { sub.Source, f })
+					end
+				end
+			end
+		end
+	end
+	each(cooks, function(c) collisionTemplate(c[1], c[2]) end)
+	return { Assets = #assets, Cooks = #cooks, Seconds = os.clock() - started }
+end
+
 function Kit.Reset()
 	for _, variants in collisionTemplates do
 		for _, variant in variants do
@@ -326,6 +444,8 @@ function Kit.Reset()
 	table.clear(templates)
 	table.clear(collisionTemplates)
 	table.clear(lamps)
+	table.clear(loading) -- a request still in flight resumes its own waiters
+	table.clear(cooking)
 	Kit.Registry, Kit.LandmarkRegistry, Kit.LoadModel = nil,nil,nil
 end
 
