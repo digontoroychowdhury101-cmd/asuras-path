@@ -330,6 +330,29 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
   - PerfBudget: card O's probe checks are now in `test_perf_budget`.
   - Flash sources from card P's list: the CombatVfx hit burst makes no light (VFX-4.3), the Shen lake crack no longer grades the whole screen, and a spell's hand light eases in and out. The rest are fixed under call 2. VesperholdAtmosphere's double lightning is landmark-owned and stays in the backlog.
 
+## Roof fades, 2 December 2026, 16:55
+
+- **Built** (4b5c33c): `RoofFades` tags the roof part of 17 walk-in kits with `AsuraCameraFade`, both the parts already built and those the region-lazy dressing adds later.
+  - The kits: Amberfall's two houses, tea house, shrine, mausoleum, village gate, well, bell cluster, bell post, lift station and overlook pavilion; Bellwood's hermit hut, well and pilgrimage shelter; the Saltreach and Frostmere fishing huts.
+  - The camera probe leaves tagged roofs out in both collision modes, and CameraClearance fades a tagged part while it hides the player.
+  - `test_roof_fades` 40/0 and `test_camera_frame` 29/0; verify_all passes.
+- **Play, single client, then saved to Development v201** (not published, StylAnimator absent):
+  - The watch tags roofs as the dressing builds them: six near the Sanctuary within about two minutes (the hermit hut, three wells and two shelters).
+  - A live test with the real camera controller and a slab over the player's head: untagged, the boom is 7.81 studs and nothing fades; tagged, 10.65 studs and the slab fades to 0.80; untagged again, back to 7.81 and 0.00.
+  - At the hermit hut the hut's timber frame stops the camera at the eave, before the roof. The frame is one mesh, posts to rafters (y 127.5 to 144.7).
+  - Characters moved into the overworld went back to the Sanctuary within a minute (CharacterService logged a respawn), so the live fade was seen on the slab, not on a hut.
+- **Measured** on the built kits: server spherecasts of the 0.6-stud probe along the 10.5-stud boom, 8 headings at pitch −12° and −30°, from spots where the roof is the first thing overhead.
+
+  | Kit | Full booms before | Roof tagged | Roof and timber let through |
+  |---|---|---|---|
+  | Hermit hut | 35% | 36% | 92% |
+  | Two of the wells | 53% | 61% | 97–98% |
+  | Well in a walled terrace court | 28% | 32% | 48% (the court's walls) |
+  | Pilgrimage shelters | no spot: the timber ceiling is first overhead | | 98% |
+
+- **So the roof tag alone changes little for these kits.** Their timber frames block the camera first. Letting the probe through the frame as well, with the frame fading beside the roof, gives a full boom almost everywhere. It would also fade the posts, so it waits for the creator. Finer collision on the timber meshes is the other route, and those assets belong to the landmark session.
+- **Not run:** the two-player check. Amberfall, Saltreach and Frostmere kits were not built near the player, so they were not measured.
+
 ## Expansion pass, 2 December 2026, 16:25
 
 - **Creator's request** (verbatim in `expansion/BRIEFS.md`):
@@ -350,7 +373,7 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
   - Reason: the 5-hour usage window read 93% at 16:25 and resets at 18:10, and the standing rule is not to launch agents near the limit.
   - Cron 52f169d1, in this session, launches S1 and S2 at 18:12. S3 to S5 follow, two at a time, then the agy queue below (A, B, then C).
   - It replaced cron 98ed1856.
-- **Roof tagging moved to its own session**, "Tag walk-in roofs for camera fades" (`local_b3cf0044`). That session does the survey, tests, code, sync and save.
+- **Roof tagging stayed in the original session** (`local_b3cf0044` stood down). See "Roof fades, 2 December 2026, 16:55" above.
 - **Next:**
   1. Synthesise the results into `expansion/DESIGN.md`.
   2. Write the expansion plan and loop spec, loading `ecc:autonomous-loops`, `ecc:continuous-agent-loop` and `ecc:loop-design-check`.
