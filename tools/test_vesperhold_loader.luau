@@ -1340,6 +1340,8 @@ do
 		local roar = gorge and gorge:FindFirstChild("Mist1") and gorge.Mist1:FindFirstChild("WaterfallRoar")
 		check("monastery: the falls roar from the first spray bank, heard to its Roar range", roar ~= nil and roar.Looped
 			and roar.RollOffMaxDistance == spec.Gorge.Mist[1].Roar and roar.SoundId == "rbxassetid://3")
+		check("monastery: the roar plays at 0.38, tagged for each client's Ambience bus", roar ~= nil
+			and math.abs(roar.Volume - 0.38) < 1e-4 and roar:HasTag("AsuraAmbienceBed"))
 	end)()
 	;(function() -- win-116: the Buried Salt Palace writes its dunes, hangs salt spindrift and a pale haze (no leaves) and lights its gateway
 		local spec = LL.Landmarks.SaltPalace

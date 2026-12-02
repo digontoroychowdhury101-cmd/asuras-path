@@ -373,8 +373,11 @@ function World.gorgeFx(lm: any): Model
 			local id = World.Audio.BasinWaterfall
 			if id and id ~= "" then
 				local roar = Instance.new("Sound")
-				roar.Name, roar.SoundId, roar.Looped, roar.Volume = "WaterfallRoar", id, true, 0.7
+				roar.Name, roar.SoundId, roar.Looped, roar.Volume = "WaterfallRoar", id, true, 0.38
 				roar.RollOffMode, roar.RollOffMinDistance, roar.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 60, spec.Roar
+				-- The Ambience bus exists only on clients, so each client's soundscape files this tagged loop there: speech
+				-- and a boss score then duck it with the other beds (music-ambience-levels.md: 0.38 on that bus).
+				roar:AddTag("AsuraAmbienceBed")
 				roar.Parent = holder
 				roar.Playing = true
 			end

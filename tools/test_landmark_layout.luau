@@ -717,6 +717,14 @@ do
 		if p.Y - m.Size[3] / 2 < O.heightAt(p.X, p.Z) - 30 then wet = false end
 	end
 	check("the falls' spray hangs at their feet with the roar (no bank buried)", wet)
+	-- The falls' roar (Roar studs round the first spray bank) and the crossing's AmberfallRoar (SoundscapeController: 180
+	-- studs round a point 50 below G3_Crossing) never sound together, and the roar still carries up to the tower and the hall.
+	local bank = world(mo.Gorge.Mist[1].Kit[1], mo.Gorge.Mist[1].Kit[2], mo.Gorge.Mist[1].Kit[3])
+	local roarRange, crossing = mo.Gorge.Mist[1].Roar or 0, O.Nodes.G3_Crossing.Position
+	local function fromBank(q) return math.sqrt((q.X - bank.X) ^ 2 + (q.Y - bank.Y) ^ 2 + (q.Z - bank.Z) ^ 2) end
+	check("the falls' roar never overlaps the crossing's roar",
+		fromBank({ X = crossing.X, Y = crossing.Y - 50, Z = crossing.Z }) >= roarRange + 180)
+	check("the falls' roar carries up to the tower and the hall", fromBank(tower) < roarRange and fromBank(hall) < roarRange)
 	check("monastery kit carries a foot frame", mo.Pieces ~= nil and mo.Pieces.Monastery ~= nil and mo.Pieces.Monastery.Foot ~= nil)
 	check("the waterfall sheet is see-through", mo.Translucent ~= nil and (mo.Translucent.Water or 0) > 0)
 end

@@ -952,6 +952,9 @@ do
 			EnvironmentProfiles = Profiles, Wind = Wind, Overworld = Overworld,
 			LandmarkLayout = Layout, VesperholdLayout = Castle, ShenLakeRules = { PhaseAttribute = "AsuraShenLakePhase" },
 		} } end },
+		CollectionService = { GetTagged = function() return {} end, GetInstanceAddedSignal = function()
+			return { Connect = function() return { Disconnect = function() end } end }
+		end },
 	}
 	local lakePhase: string? = nil
 	local Soundscape = load("src/client/Controllers/SoundscapeController.luau", {

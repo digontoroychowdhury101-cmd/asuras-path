@@ -2,6 +2,7 @@
 local SoundService = game:GetService("SoundService")
 local Players = game:GetService("Players")
 local Tween = game:GetService("TweenService")
+local Tags = game:GetService("CollectionService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local World = require(Shared.Shared.WorldDefinitions)
 local Profiles = require(Shared.Shared.EnvironmentProfiles)
@@ -232,10 +233,20 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 	end
 end
 
+-- Loops the server places in the world (the Amberfall falls' roar) carry this tag. Filing them on the Ambience bus lets
+-- speech and a boss score duck them with the beds above; a bed that streams back in is filed again.
+local AMBIENCE_BED = "AsuraAmbienceBed"
+local function fileBed(item: Instance)
+	if item:IsA("Sound") then Audio.group(item, "Ambience") end
+end
+
 function Controller.new(state: any, movement: any, weather: any?): any
-	return setmetatable({ State = state, Movement = movement, Weather = weather, LastMovement = "", Loop = nil,
+	local self = setmetatable({ State = state, Movement = movement, Weather = weather, LastMovement = "", Loop = nil,
 		Ambient = nil, AmbientKey = nil, EnvironmentLoops = {}, Water = nil, Tick = 0,
-		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0 }, Controller)
+		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, Links = {} }, Controller)
+	for _, item in Tags:GetTagged(AMBIENCE_BED) do fileBed(item) end
+	table.insert(self.Links, Tags:GetInstanceAddedSignal(AMBIENCE_BED):Connect(fileBed))
+	return self
 end
 function Controller.Update(self: any, dt: number)
 	self.Time += dt; self.Tick += dt
@@ -295,6 +306,8 @@ function Controller.Update(self: any, dt: number)
 	end
 end
 function Controller.Destroy(self: any)
+	for _, link in self.Links do link:Disconnect() end
+	table.clear(self.Links)
 	stopHeartbeat(self)
 	if self.Loop then self.Loop:Destroy() end
 	if self.Ambient then self.Ambient:Destroy() end

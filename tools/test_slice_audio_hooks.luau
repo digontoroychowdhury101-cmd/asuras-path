@@ -83,7 +83,36 @@ local shared = {
 		},
 	},
 }
+-- CollectionService: the soundscape files every AsuraAmbienceBed sound (the server's waterfall roar) on the Ambience bus.
+local bedTag = "AsuraAmbienceBed"
+local tagged: {any} = {}
+local tagLinks: {[any]: boolean} = {}
+local tags = {
+	GetTagged = function(_, tag: string) return if tag == bedTag then table.clone(tagged) else {} end,
+	GetInstanceAddedSignal = function(_, tag: string)
+		return { Connect = function(_, callback: (any) -> ())
+			local link: any = { Tag = tag, Callback = callback }
+			link.Disconnect = function() tagLinks[link] = nil end
+			tagLinks[link] = true
+			return link
+		end }
+	end,
+}
+local function addTagged(item: any)
+	table.insert(tagged, item)
+	for link in tagLinks do
+		if link.Tag == bedTag then link.Callback(item) end
+	end
+end
+local function bedLinks(): number
+	local count = 0
+	for link in tagLinks do
+		if link.Tag == bedTag then count += 1 end
+	end
+	return count
+end
 local services: {[string]: any} = {
+	CollectionService = tags,
 	SoundService = soundService,
 	Players = { LocalPlayer = new("Player") },
 	ReplicatedStorage = { WaitForChild = function() return shared end },
@@ -127,7 +156,17 @@ local state = {
 	OnCue = function(_, callback) sendCue = callback; return noop end,
 }
 local feel = GameFeel.new(state, {})
+local roar = new("Sound")
+roar.Name = "WaterfallRoar"
+table.insert(tagged, roar)
 local space = Soundscape.new(state, { State = "" })
+local ambience = soundService:FindFirstChild("Ambience")
+check(ambience ~= nil and roar.SoundGroup == ambience and bedLinks() == 1,
+	"a tagged server loop already streamed in is filed on the Ambience bus, and the soundscape listens for more")
+local streamed, folder = new("Sound"), new("Folder")
+addTagged(streamed)
+addTagged(folder)
+check(streamed.SoundGroup == ambience and folder.SoundGroup == nil, "one that streams in later is filed too; a tagged non-Sound is left alone")
 local function event(kind: string, source: number, target: number, value: number?, time: number?)
 	assert(sendEvent)({ Kind = kind, Source = source, Target = target, Value = value or 0, Time = time or 10.1 })
 end
@@ -296,6 +335,7 @@ tick()
 space:Destroy()
 feel:Destroy()
 check(Audio.stats().Voices == 0 and Audio.stats().Sources == 0, "controller teardown releases audio voices and sources")
+check(bedLinks() == 0, "controller teardown disconnects its ambience-bed tag link")
 
 -- The voice cap keeps speech: a full pool gives up its oldest effect, never a line being spoken, and only another
 -- line may cut a line. Looped beds are never cut.
