@@ -330,6 +330,33 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
   - PerfBudget: card O's probe checks are now in `test_perf_budget`.
   - Flash sources from card P's list: the CombatVfx hit burst makes no light (VFX-4.3), the Shen lake crack no longer grades the whole screen, and a spell's hand light eases in and out. The rest are fixed under call 2. VesperholdAtmosphere's double lightning is landmark-owned and stays in the backlog.
 
+## Expansion pass, 2 December 2026, 16:25
+
+- **Creator's request** (verbatim in `expansion/BRIEFS.md`):
+  - a very lively world with a lot to do: endless lore, small easter eggs, mini-quests and play with friends;
+  - the feel of Phantom Blade Zero;
+  - mini-bosses such as grave robbers and bandits. Baize and the other bosses come later.
+  - Sonnet agents research Elden Ring, Sekiro, Baldur's Gate 3, Phantom Blade Zero, compulsion and multiplayer. Then Opus 5.5 writes the plan and a continuous loop.
+- **The lore is already done.** The creator pointed at the earlier subagents' research, which sits in three files:
+  - `story-decisions.md` 1.3: the canon premise.
+  - `story.md`: the factions, the history layers, and the incentive map, in which the Chapter calls the Compact "grave robbers".
+  - `story-grimdark.md`: the Malazan patterns.
+  - The briefs build on these files and on the earlier game research: `genre-research.md`, `genre-videos-agy.md`, `../research-2026-11-25/genre-top-games.md` and `aesthetics-grand-soul.md`.
+- **Briefs:**
+  - `expansion/CONTEXT.md` records what exists today.
+  - `expansion/BRIEFS.md` holds five slices: S1 Elden Ring, S2 Sekiro, S3 Phantom Blade Zero, S4 Baldur's Gate 3, S5 compulsion and multiplayer.
+  - Each slice writes one file in `expansion/` and loads `ecc:deep-research`.
+- **Held until 18:12.**
+  - Reason: the 5-hour usage window read 93% at 16:25 and resets at 18:10, and the standing rule is not to launch agents near the limit.
+  - Cron 52f169d1, in this session, launches S1 and S2 at 18:12. S3 to S5 follow, two at a time, then the agy queue below (A, B, then C).
+  - It replaced cron 98ed1856.
+- **Roof tagging moved to its own session**, "Tag walk-in roofs for camera fades" (`local_b3cf0044`). That session does the survey, tests, code, sync and save.
+- **Next:**
+  1. Synthesise the results into `expansion/DESIGN.md`.
+  2. Write the expansion plan and loop spec, loading `ecc:autonomous-loops`, `ecc:continuous-agent-loop` and `ecc:loop-design-check`.
+  3. Start the loop.
+  4. Commit and push.
+
 ## Status, 2 December 2026, evening
 
 - **Creator answers (2 Dec, evening) and what each became:**
