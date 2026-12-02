@@ -27,7 +27,9 @@ BiomeDressing.Order = { "GoldenRavine", "AridBasin", "Snowfields", "MountainAsce
 -- door brass and lamps and the Bellwood shelter's steps on local -Z, and the Canyon Tomb's rows aim its door by -Z. Rows that aim a
 -- front by local +Z (Overworld.routeFace, the precinct and Qasr court plans, the Colossal Sword's frame) turn half round here. The
 -- model turns about its bounding-box foot centre, so a row that shifts by an authored foot offset (precinct(), the sword's place())
--- lands its pivot where planned. Older rows that also aim +Z (the Amberfall and Bazaar street series, YawAdd) are not turned yet.
+-- lands its pivot where planned. The Amberfall and Bazaar street rows (YawAdd) aim +Z too, so their houses, stalls, arcades, tents,
+-- goods and the Bazaar well turn as well (win-133, after the 2 Dec Play look). The Amberfall wells and bells keep their yaw: their
+-- buckets and ropes already face the road.
 BiomeDressing.ImportYaw = {} :: { [string]: number }
 for _, piece in {
 	"Route_Waystone_Snow", "Route_Waystone_Basin", "Route_Waystone_Mountain", "Route_Pillar_Standing", "Route_Pillar_Broken",
@@ -36,6 +38,9 @@ for _, piece in {
 	"Qasr_Court_Dome_House", "Qasr_Cistern_Court", "Qasr_Watch_Tower", "Qasr_Court_Flat_House", "Saltreach_Colossal_Sword",
 	"Saltreach_Sword_Skirt", "Saltreach_Sword_Stele_1", "Saltreach_Sword_Stele_2", "Saltreach_Sword_Stele_3", "Saltreach_Sword_Stele_4",
 	"Saltreach_Sword_Stele_5", "Saltreach_Sword_Stele_6",
+	"Amber_House_A", "Amber_House_B", "Amber_TeaHouse", "Amber_Market_Stall", "Amber_Market_Stall_Wide", "Bazaar_House_A", "Bazaar_House_B",
+	"Bazaar_Tower_House", "Bazaar_Stall_Spice", "Bazaar_Stall_Rugs", "Bazaar_Stall_Pottery", "Bazaar_Arcade", "Bazaar_Goods_Pile", "Bazaar_Tent",
+	"Bazaar_Well",
 } do
 	BiomeDressing.ImportYaw[piece] = 180
 end
@@ -784,7 +789,8 @@ local function ravineHeroes(): { any }
 	extend(H, { series("Cairn_Shelf", "Ravine_Cairn", "Altar_RavineOverlook>G4_FarSide", 120, { 11, -11 }, { Start = 60 }) })
 	-- The ravine's people (win-118; creator, 29 Nov 2026: "amberfall does not look very full and detailed"). A village lines the flat road west of the far
 	-- side (past the mausoleum, toward the caravan descent; the crossing side is all bridge and chasm) and a market hamlet the approach from the Amber
-	-- Cave. Houses and stalls turn their +Z front to the road (YawAdd), stand only on level ground (Flat = footprint radius) and keep off it (16 wide);
+	-- Cave. Houses and stalls face the road (YawAdd aims local +Z at it, ImportYaw turns their authored front there), stand only on level ground
+	-- (Flat = footprint radius) and keep off it (16 wide);
 	-- lantern strings and banners run along the verges; gates span the road at the village ends.
 	local VL, MK = "G4_FarSide>B1_CaravanDescent", "G1_MouthSurface>Altar_RavineOverlook" -- win-129: a real road, so the market gate stands on it
 	local V = { Until = 0.45 }
@@ -860,7 +866,7 @@ local function basinHeroes(): { any }
 	-- markets, bazaars"). The street stands on a level terrace (Overworld Pad.Town, d 270..690 along the road): a gate at each end with wall
 	-- flanks, lime-washed houses with stalls at their doors, a well plaza with an arcade and palms halfway, a back row of houses and towers,
 	-- lantern lines strung across the street, and a caravan camp under palms outside the east gate. Distances are studs along the road (d);
-	-- fronts turn to the road (YawAdd), stand on level ground (Flat) and keep off it.
+	-- fronts face the road (YawAdd and ImportYaw, as the village), stand on level ground (Flat) and keep off it.
 	local TW = "B3_KilnWorks>B4_SaltPan"
 	local L = pathOf(TW).Length
 	local function u(d: number): number return d / L end

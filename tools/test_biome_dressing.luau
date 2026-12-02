@@ -1029,6 +1029,47 @@ for _, id in B.Order do
 		P.ByTier.Large, P.ByTier.Medium, P.ByTier.Small, secs))
 end
 
+-- Street fronts face their road (win-133). A street piece carries its door, counter or awning on its authored front, which the import
+-- lands on local -Z, so a row's final yaw must turn that front to its street. The Play look on 2 Dec found every one facing away.
+-- The Amberfall wells and bells are left out: their buckets and ropes already face the road.
+do
+	local FRONTED = { Amber_House_A = true, Amber_House_B = true, Amber_TeaHouse = true, Amber_Market_Stall = true, Amber_Market_Stall_Wide = true,
+		Bazaar_House_A = true, Bazaar_House_B = true, Bazaar_Tower_House = true, Bazaar_Stall_Spice = true, Bazaar_Stall_Rugs = true,
+		Bazaar_Stall_Pottery = true, Bazaar_Arcade = true, Bazaar_Goods_Pile = true, Bazaar_Tent = true, Bazaar_Well = true }
+	local streets = { B.pathOf("G4_FarSide>B1_CaravanDescent"), B.pathOf("G1_MouthSurface>Altar_RavineOverlook"), B.pathOf("B3_KilnWorks>B4_SaltPan") }
+	local function nearestOnStreet(x, z)
+		local bx, bz, bd = x, z, math.huge
+		for _, road in streets do
+			local pts = road.Points
+			for k = 2, #pts do
+				local ax, az = pts[k - 1][1], pts[k - 1][2]
+				local dx, dz = pts[k][1] - ax, pts[k][2] - az
+				local len2 = dx * dx + dz * dz
+				local t = if len2 > 0 then math.clamp(((x - ax) * dx + (z - az) * dz) / len2, 0, 1) else 0
+				local d = dist(x, z, ax + dx * t, az + dz * t)
+				if d < bd then bx, bz, bd = ax + dx * t, az + dz * t, d end
+			end
+		end
+		return bx, bz
+	end
+	local fronts, away = 0, {}
+	for _, id in { "GoldenRavine", "AridBasin" } do
+		for _, p in B.build(id).Placements do
+			local street = string.match(p.Id, "^(%a+)_")
+			if FRONTED[p.Piece] and (street == "Village" or street == "Market" or street == "Bazaar") then
+				fronts += 1
+				local rx, rz = nearestOnStreet(p.X, p.Z)
+				local tx, tz = rx - p.X, rz - p.Z
+				local len = math.sqrt(tx * tx + tz * tz)
+				local r = math.rad(p.Yaw)
+				if len > 0 and (-math.sin(r) * tx - math.cos(r) * tz) / len < math.cos(math.rad(60)) then table.insert(away, p.Id) end
+			end
+		end
+	end
+	check(string.format("the Village, Market and Bazaar streets place %d fronted pieces", fronts), fronts >= 100)
+	check(string.format("every street front faces its road within 60 degrees (%d face away: %s)", #away, table.concat(away, ", ", 1, math.min(#away, 6))), #away == 0)
+end
+
 -- Every kit slot is placed somewhere (the slot list stays honest)
 local unplaced = {}
 local function familyUsed(name)
