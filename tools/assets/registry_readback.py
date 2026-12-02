@@ -6,9 +6,15 @@
   python tools/assets/registry_readback.py forest <ledger.json> [--cache rb.json]
   python tools/assets/registry_readback.py landmark <ledger.json> <split_dir> [--cache rb.json]
       -> assets/LANDMARK_KIT_UPLOADED.json, same split handling as vesp (ledger keys landmark/<Piece>__pN).
-  python tools/assets/registry_readback.py region <ledger.json> [--cache rb.json]
-      -> region kits (ledger keys <kit>/<Piece>, kit = one of REGION_KITS) -> assets/<KIT>_KIT_UPLOADED.json; every sub
-         gets center = its MeshPart position from the model's bounding-box foot centre (the frame BiomeDressingService places on).
+  python tools/assets/registry_readback.py region <ledger.json> [<split_dir>] [--cache rb.json]
+      -> region kits (kit = one of REGION_KITS) -> assets/<KIT>_KIT_UPLOADED.json, MERGED: only the ledger's pieces are
+         replaced or added; other pieces and modelAssets entries are kept as they are. A failed entry writes nothing.
+         Unsplit ledger key <kit>/<Piece>: every sub's center = its MeshPart position from the model's bounding-box foot
+         centre (the frame BiomeDressingService places on); readback subs must match the upload manifest.
+         Split ledger keys <kit>/<Piece>__pN (needs <split_dir>, the glb_split.py output holding <Piece>/<Piece>.split.json):
+         every sub's center = split.json centres (not the readback centre); parts 2+ carry Asset = their assetId;
+         modelAssets[<Piece>] = part 1 (source assets/source/overworld/upload/<kit>/<Piece>__p1.glb). Readback subs must equal
+         split.json parts, every part must be in the ledger, and the union of parts must equal the manifest sub_meshes.
   python tools/assets/registry_readback.py forest <ledger.json> [--cache rb.json]
       -> re-uploads (ledger keys r2/<pack>/<Piece>) replace model, mesh and map IDs in the existing SLICE / HERO / BELLWOOD /
          BELLWOOD_FAR registries; centers are kept (same geometry) and the readback sub names must match the registry.
@@ -16,6 +22,7 @@ Then run tools/assets/kit_registry.py for each kit to validate and regenerate th
 """
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import date
@@ -25,6 +32,9 @@ STUDIO = os.environ.get("ASURA_CLOUD_STUDIO", "3a8c18c2-dd52-4834-89ac-3469ff0a5
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
 # Importer-shaped kits read by region(): manifest at assets/source/overworld/upload/<kit>/upload_manifest.json.
 REGION_KITS = ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts", "bellwood_ext")
+SPLIT_KEY = re.compile(r"(.+)__p\d+")  # region ledger key stem for one part of a split piece: <Piece>__pN
+REGION_NOTE = ("Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and "
+               "foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).")
 FOREST = {"slice": "SLICE", "hero": "HERO", "bellwood_far": "BELLWOOD_FAR",
           "bellwood_veg": "BELLWOOD", "bellwood_built_a": "BELLWOOD", "bellwood_built_b": "BELLWOOD"}
 LUAU = r'''
@@ -145,30 +155,121 @@ def vesp(ledger, split_dir, cache_path, prefix="vesp", kit_stem="VESPERHOLD"):
     print(f"wrote {kit_stem}: {len(models)} pieces, {sum(len(v) for v in pieces.values())} subs")
 
 
-def region(ledger, cache_path):
+def _manifest_subs(kit, piece, key, errs):
+    path = Path(f"assets/source/overworld/upload/{kit}/upload_manifest.json")
+    if not path.exists():
+        errs.append(f"{key}: missing {path}")
+        return None
+    listed = json.loads(path.read_text(encoding="utf-8"))["pieces"]
+    if piece not in listed:
+        errs.append(f"{key}: {piece} is not listed in {path}; add its sub_meshes to the manifest before registering it")
+        return None
+    return listed[piece]["sub_meshes"]
+
+
+def region(ledger, cache_path=None, split_dir=None):
+    """Region kits. Unsplit <kit>/<Piece> keys use the readback centre; split <kit>/<Piece>__pN keys use split.json.
+    Merges into assets/<KIT>_KIT_UPLOADED.json: only the ledger's pieces are replaced or added. Any error writes nothing."""
     entries = {k: v for k, v in ledger.items() if k.split("/")[0] in REGION_KITS and v.get("assetId")}
     cache = readback([v["assetId"] for v in entries.values()], cache_path, with_center=True)
-    regs, errs = {}, []
+    splits = {}
+    if split_dir:
+        splits = {f.name[:-len(".split.json")]: json.loads(f.read_text(encoding="utf-8")) for f in Path(split_dir).glob("*/*.split.json")}
+    errs, plain, parts = [], {}, {}
     for key, e in sorted(entries.items()):
-        kit, piece = key.split("/")
+        kit, _, stem = key.partition("/")
+        if not stem or "/" in stem:
+            errs.append(f"{key}: region key must be <kit>/<Piece> or <kit>/<Piece>__pN")
+            continue
         got = got_for(cache, key, e, errs)
         if got is None:
             continue
-        man = json.load(open(f"assets/source/overworld/upload/{kit}/upload_manifest.json"))["pieces"][piece]["sub_meshes"]
+        m = SPLIT_KEY.fullmatch(stem)
+        if m is None:
+            if stem in splits:
+                errs.append(f"{key}: {stem} has a split.json in split_dir; register its parts as {kit}/{stem}__pN")
+            else:
+                plain[(kit, stem)] = (key, e, got)
+        else:
+            parts.setdefault((kit, m.group(1)), {})[stem] = (key, e, got)
+
+    models, pieces, existing = {}, {}, {}
+
+    def old_registry(kit):
+        if kit not in existing:
+            path = Path(f"assets/{kit.upper()}_KIT_UPLOADED.json")
+            existing[kit] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        return existing[kit]
+
+    def uploaded(kit, piece, asset_id):  # a re-read of the same assetId keeps the date it was first registered
+        old = old_registry(kit).get("modelAssets", {}).get(piece, {})
+        return old["uploaded"] if old.get("assetId") == rid(asset_id) and old.get("uploaded") else date.today().isoformat()
+
+    for (kit, piece), (key, e, got) in sorted(plain.items()):
+        man = _manifest_subs(kit, piece, key, errs)
+        if man is None:
+            continue
         if sorted(got) != sorted(man):
             errs.append(f"{key}: readback subs {sorted(got)} != manifest {sorted(man)}")
             continue
-        reg = regs.setdefault(kit, {"note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and "
-                                            "foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
-                                    "modelAssets": {}, "pieces": {}})
-        reg["modelAssets"][piece] = {"assetId": rid(e["assetId"]), "operationId": e["operationId"], "uploaded": date.today().isoformat(),
-                                     "moderationState": e.get("moderation"), "source": f"assets/source/overworld/upload/{kit}/{piece}.glb"}
-        reg["pieces"][piece] = {sub: {**{k: v for k, v in f.items() if v}, "operations": {"Asset": e["operationId"]}} for sub, f in got.items()}
+        if any(f.get("center") is None for f in got.values()):
+            errs.append(f"{key}: readback has no center; re-read this assetId without the cache")
+            continue
+        models.setdefault(kit, {})[piece] = {"assetId": rid(e["assetId"]), "operationId": e["operationId"], "uploaded": uploaded(kit, piece, e["assetId"]),
+                                             "moderationState": e.get("moderation"), "source": f"assets/source/overworld/upload/{kit}/{piece}.glb"}
+        pieces.setdefault(kit, {})[piece] = {sub: {**{k: v for k, v in f.items() if v}, "operations": {"Asset": e["operationId"]}} for sub, f in got.items()}
+
+    for (kit, piece), group in sorted(parts.items()):
+        gkey = f"{kit}/{piece}"
+        sm = splits.get(piece)
+        if sm is None:
+            errs.append(f"{gkey}: __pN keys but no {piece}.split.json in split_dir (pass split_dir)")
+            continue
+        expect = {name[:-len(".glb")]: subs for name, subs in sm["parts"].items()}
+        p1 = f"{piece}__p1"
+        if p1 not in group:
+            errs.append(f"{gkey}: no part 1 ({p1}) in the ledger; parts present {sorted(group)}")
+            continue
+        if set(group) != set(expect):
+            errs.append(f"{gkey}: ledger parts {sorted(group)} != split.json parts {sorted(expect)}")
+            continue
+        before = len(errs)
+        for stem in sorted(group):
+            key, _, got = group[stem]
+            if sorted(got) != sorted(expect[stem]):
+                errs.append(f"{key}: readback subs {sorted(got)} != split part {expect[stem]}")
+            missing = [s for s in expect[stem] if s not in sm["centres"]]
+            if missing:
+                errs.append(f"{key}: split.json has no centre for {missing}")
+        man = _manifest_subs(kit, piece, gkey, errs)
+        union = [s for stem in group for s in expect[stem]]
+        if man is not None and sorted(union) != sorted(man):
+            errs.append(f"{gkey}: union of parts {sorted(union)} != manifest sub_meshes {sorted(man)}")
+        if len(errs) > before:
+            continue
+        p1_e = group[p1][1]
+        models.setdefault(kit, {})[piece] = {"assetId": rid(p1_e["assetId"]), "operationId": p1_e["operationId"], "uploaded": uploaded(kit, piece, p1_e["assetId"]),
+                                             "moderationState": p1_e.get("moderation"), "source": f"assets/source/overworld/upload/{kit}/{p1}.glb"}
+        out = pieces.setdefault(kit, {}).setdefault(piece, {})
+        for stem in sorted(group):
+            _, e, got = group[stem]
+            for sub, f in got.items():
+                entry = {k: v for k, v in f.items() if v and k != "center"}
+                entry["center"] = sm["centres"][sub]
+                entry["operations"] = {"Asset": e["operationId"]}
+                if stem != p1:
+                    entry["Asset"] = rid(e["assetId"])
+                out[sub] = entry
+
     if errs:
         sys.exit("\n".join(errs))
-    for kit, reg in regs.items():
-        Path(f"assets/{kit.upper()}_KIT_UPLOADED.json").write_text(json.dumps(reg, indent=2, sort_keys=True) + "\n")
-        print(f"wrote {kit.upper()}: {len(reg['modelAssets'])} pieces")
+    for kit in sorted(models):
+        reg = old_registry(kit)
+        reg.setdefault("note", REGION_NOTE)
+        reg["modelAssets"] = {**reg.get("modelAssets", {}), **models[kit]}
+        reg["pieces"] = {**reg.get("pieces", {}), **pieces[kit]}
+        Path(f"assets/{kit.upper()}_KIT_UPLOADED.json").write_text(json.dumps(reg, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"merged {kit.upper()}: {len(models[kit])} pieces replaced or added ({len(reg['pieces'])} in registry)")
 
 
 def forest(ledger, cache_path):
@@ -200,14 +301,24 @@ def forest(ledger, cache_path):
         print(f"updated {stem}: {sum(1 for k in entries if FOREST[k.split('/')[1]] == stem)} pieces")
 
 
-if __name__ == "__main__":
-    a = sys.argv[1:]
-    cache = a[a.index("--cache") + 1] if "--cache" in a else None
+def main(argv):
+    a = list(argv)
+    cache = None
+    if "--cache" in a:
+        i = a.index("--cache")
+        cache = a[i + 1]
+        del a[i:i + 2]
     if a[0] == "vesp":
         vesp(json.load(open(a[1])), a[2], cache)
     elif a[0] == "landmark":
         vesp(json.load(open(a[1])), a[2], cache, "landmark", "LANDMARK")
     elif a[0] == "region":
-        region(json.load(open(a[1])), cache)
+        if len(a) not in (2, 3):
+            sys.exit("usage: registry_readback.py region <ledger.json> [<split_dir>] [--cache rb.json]")
+        region(json.load(open(a[1])), cache, a[2] if len(a) == 3 else None)
     else:
         forest(json.load(open(a[1])), cache)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
