@@ -95,3 +95,12 @@ end
 - The registry files are generated (`tools/assets/kit_registry.py`, header line 1). Do not edit them by hand. The evidence stands as read.
 - The script (`work/win-132/playcheck_facings_server.luau`) reads only, unless `GOTO` is set. It prints built rows only. Rows outside the player's streamed cells do not appear.
 - The Bazaar pivots come from a sampled road export (`all-roads.tsv`). If the live `Overworld` road differs, trust the script's own printed positions.
+
+## Outcome (win-133)
+
+- Play look, 2 Dec (single client, a8c363b): every front-bearing piece on the three streets faced away from its road. The Bazaar well's bucket faced away too, so it turns with them. Both Amberfall wells already face the road and keep their yaw, as does the bell cluster.
+- Applied in a31b8e0: `BiomeDressing.ImportYaw` turns the 14 pieces above and `Bazaar_Well` by 180. `test_biome_dressing` checks all 120 street fronts against their road within 60 degrees; all 120 failed before the change.
+- Footprint: the model turns about its bounding-box foot centre, so the box and the road margins hold. The Bazaar house stair moves to the other end of its box, along the street.
+- Play after the fix, 2 Dec (single client, Studio scripts synced to a31b8e0): all 120 fronts stand from their meshes and face their road within 60 degrees (Market 10, Village 56, Bazaar 54). Each built yaw equals its plan yaw. Seen from the road, the Market and Village house doors and balconies, the stall counters and awnings, the Bazaar arcade's arches and the tiled house's doorway open onto the street.
+- Seen in passing: foes stand close to the Village street. A character left idle on the road there was killed by an Oath-Bound Monk 29 studs away and an Unrelieved Guard 43 studs away.
+- Not checked: two players.
