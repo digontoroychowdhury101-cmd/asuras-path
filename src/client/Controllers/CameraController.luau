@@ -80,7 +80,8 @@ type Fields = {
 	Clock: number,
 	Params: RaycastParams,
 	Grouped: boolean, -- Params is set for the CameraProbe group
-	Ignore: { Instance }, -- the fighter models Params excludes until CameraProbe is registered
+	Ignore: { Instance }, -- the fighter models (and roofs) Params excludes until CameraProbe is registered
+	RoofVersion: number, -- the CameraClearance.roofFilter count Params last took its roofs from
 	Bodies: { Clearance.Body }, -- the clearance pass's list, refilled each frame
 	Enabled: boolean,
  DialogueFrame: CFrame?,
@@ -176,6 +177,7 @@ function Controller.new(state: WorldState): CameraController
 		Params = params,
 		Grouped = false,
 		Ignore = {},
+		RoofVersion = -1,
 		Bodies = {},
 		Enabled = true,
 		OnLockChanged = nil,
@@ -365,15 +367,21 @@ function Controller.EndBossShot(self: CameraController)
 	self.BossShotState = nil
 end
 
--- The engine copies FilterDescendantsInstances on assignment, so the probe filter is set only when what
--- it excludes changes: nothing once CameraProbe is registered, every fighter model before.
+-- The probe passes through the walk-in roofs (CameraClearance fades them instead) and, until the server
+-- registers CameraProbe, through every fighter model. The engine copies FilterDescendantsInstances on
+-- assignment, so the filter is set only when one of those lists changes.
 local function probeFilter(self: Fields, params: RaycastParams)
+	local roofs, version = Clearance.roofFilter()
 	if PhysicsService:IsCollisionGroupRegistered(PROBE_GROUP) then
 		if not self.Grouped then
 			self.Grouped = true
 			table.clear(self.Ignore)
 			params.CollisionGroup = PROBE_GROUP
-			params.FilterDescendantsInstances = {}
+			self.RoofVersion = -1
+		end
+		if self.RoofVersion ~= version then
+			self.RoofVersion = version
+			params.FilterDescendantsInstances = roofs
 		end
 		return
 	end
@@ -382,6 +390,12 @@ local function probeFilter(self: Fields, params: RaycastParams)
 		count += 1
 		if ignore[count] ~= entity.Model then
 			ignore[count], changed = entity.Model, true
+		end
+	end
+	for _, roof in roofs do
+		count += 1
+		if ignore[count] ~= roof then
+			ignore[count], changed = roof, true
 		end
 	end
 	while #ignore > count do
@@ -500,7 +514,8 @@ function Controller.Update(self: CameraController, dt: number)
 	local swayRoll = self.Sway * math.sin(self.Clock * 0.6) + wobble * math.sin(self.Clock * 2.3)
 	local swayPitch = self.Sway * 0.5 * math.sin(self.Clock * 0.45 + 1.3) + wobble * math.cos(self.Clock * 1.7)
 	-- Occlusion: snap in immediately, ease back out. CameraProbe only collides with WorldGeometry;
-	-- before the server registers the groups, fall back to excluding every fighter model.
+	-- before the server registers the groups, fall back to excluding every fighter model. Walk-in roofs
+	-- are excluded either way.
 	local params = self.Params
 	probeFilter(self, params)
 	-- Crane (post-F26 step 6): probe the un-craned boom; the more a wall squeezes it, the more the lens

@@ -37,6 +37,7 @@ local BiomeDressing = require(Services:WaitForChild("BiomeDressingService") :: M
 local PerfBudget = require(Services:WaitForChild("PerfBudget") :: ModuleScript) :: any
 local perf: any = nil
 local WorldService = require(Services:WaitForChild("WorldService") :: ModuleScript)
+local RoofFades = require(Services:WaitForChild("RoofFades") :: ModuleScript) :: any
 local Townsfolk = require(Services:WaitForChild("TownsfolkService") :: ModuleScript) :: any
 local Colosseum = require(Services:WaitForChild("ColosseumService") :: ModuleScript)
 local Shop = require(Services:WaitForChild("ShopService") :: ModuleScript) :: any
@@ -405,6 +406,8 @@ local ok, problem = xpcall(function(): boolean
 	started.BiomeDressing = true
 	WorldService.Start()
 	started.World = true
+	local roofed, roofProblem = pcall(RoofFades.Start) -- walk-in roofs the camera passes through and fades; Map_Overworld exists by now
+	if not roofed then warn("[Asura] Roof fades skipped: " .. tostring(roofProblem)) end
 	Townsfolk.Start() -- Qasr Melh residents; after WorldService, which registers the WorldGeometry group they walk on
 	started.Townsfolk = true
 	started.Arsenal = true

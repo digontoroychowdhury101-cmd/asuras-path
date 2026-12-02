@@ -150,8 +150,9 @@ function Clearance.own(model: Model, lensToPivot: number)
 	end
 end
 
--- Roofs over walkable lofts are decor the camera probe passes through (Rafters drum tower). A folder
--- tagged AsuraCameraFade fades while the lens-to-head line crosses, or the lens sits inside, its box.
+-- A roof the player can walk under carries AsuraCameraFade, on a folder of its parts or on the roof part
+-- itself (RoofFades tags the overworld's). The camera probe passes through it (Clearance.roofFilter), and
+-- it fades while the lens-to-head line crosses, or the lens sits inside, its box.
 Clearance.RoofFade, Clearance.RoofMargin = 0.8, 1.5
 type Box = {
 	Min: Vector3,
@@ -162,13 +163,15 @@ type Box = {
 }
 local boxes: { [Instance]: Box } = {}
 local roofs: { [Instance]: boolean } = {}
-local tagged: { Instance }? = nil -- the tagged folders, kept current by the tag's added and removed signals
--- Measures the folder's parts and bounds. While the roof is faded, a part that joined takes the fade
--- and one that left is reset, ready for streaming to bring the same instance back.
+local tagged: { Instance }? = nil -- the tagged roofs, kept current by the tag's added and removed signals
+local roofVersion = 0 -- moves whenever the tagged list does, so the probe re-reads it only then
+-- Measures the roof's parts (the tagged part itself and any parts under it) and bounds. While the roof
+-- is faded, a part that joined takes the fade and one that left is reset, ready for streaming to bring
+-- the same instance back.
 local function measure(folder: Instance, box: Box)
 	box.Stale = false
 	local lo, hi, parts = Vector3.one * math.huge, -Vector3.one * math.huge, {}
-	for _, d in folder:GetDescendants() do
+	local function add(d: Instance)
 		if d:IsA("BasePart") then
 			table.insert(parts, d)
 			local cf, h = d.CFrame, d.Size * 0.5
@@ -177,6 +180,8 @@ local function measure(folder: Instance, box: Box)
 			lo, hi = lo:Min(d.Position - ext), hi:Max(d.Position + ext)
 		end
 	end
+	add(folder)
+	for _, d in folder:GetDescendants() do add(d) end
 	if roofs[folder] then
 		local left: { [BasePart]: boolean } = {}
 		for _, part in box.Parts do left[part] = true end
@@ -239,18 +244,29 @@ local function roofList(): { Instance }
 	if tagged then return tagged end
 	local list: { Instance } = {}
 	local function add(folder: Instance)
-		if not table.find(list, folder) then table.insert(list, folder) end
+		if not table.find(list, folder) then
+			table.insert(list, folder)
+			roofVersion += 1
+		end
 	end
 	local CollectionService = game:GetService("CollectionService")
 	CollectionService:GetInstanceAddedSignal("AsuraCameraFade"):Connect(add)
 	CollectionService:GetInstanceRemovedSignal("AsuraCameraFade"):Connect(function(folder: Instance)
 		local index = table.find(list, folder)
-		if index then table.remove(list, index) end
+		if index then
+			table.remove(list, index)
+			roofVersion += 1
+		end
 		release(folder)
 	end)
 	for _, folder in CollectionService:GetTagged("AsuraCameraFade") do add(folder) end
 	tagged = list
 	return list
+end
+-- The tagged roofs for the camera probe to pass through, and a count that moves whenever they change.
+function Clearance.roofFilter(): ({ Instance }, number)
+	local list = roofList()
+	return list, roofVersion
 end
 function Clearance.roofs(lens: Vector3, head: Vector3)
 	local pad = Vector3.one * Clearance.RoofMargin -- a lens tucked just under the eave counts too

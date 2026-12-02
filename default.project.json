@@ -785,6 +785,9 @@
           "RouteGates": {
             "$path": "src/server/Services/RouteGates.luau"
           },
+          "RoofFades": {
+            "$path": "src/server/Services/RoofFades.luau"
+          },
           "BambooGateArt": {
             "$path": "src/server/Services/BambooGateArt.luau"
           }

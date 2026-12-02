@@ -288,8 +288,9 @@ local function newWorld(sources)
 	end
 
 	-- A stand-in for the engine's spherecast: the nearest part whose box, grown by the radius, the ray
-	-- enters within reach (a part the sphere starts inside is not reported). CameraProbe meets only
-	-- WorldGeometry; any other group meets every queryable part the exclusion list does not cover.
+	-- enters within reach (a part the sphere starts inside is not reported). Like the engine, the
+	-- exclusion list holds in every group; within it, CameraProbe meets only WorldGeometry and any other
+	-- group meets every queryable part.
 	local function reach(origin, unit, length: number, part, radius: number): number?
 		local frame, half = prop(part, "CFrame"), prop(part, "Size") * 0.5
 		local a, b, c = frame.RightVector * half.X, frame.UpVector * half.Y, frame.LookVector * half.Z
@@ -313,11 +314,11 @@ local function newWorld(sources)
 	end
 	local function meets(part, cast): boolean
 		if prop(part, "CanQuery") == false then return false end
-		if cast.CollisionGroup == "CameraProbe" and w.Registered then
-			return prop(part, "CollisionGroup") == "WorldGeometry"
-		end
 		for _, skip in cast.FilterDescendantsInstances do
 			if within(part, skip) then return false end
+		end
+		if cast.CollisionGroup == "CameraProbe" and w.Registered then
+			return prop(part, "CollisionGroup") == "WorldGeometry"
 		end
 		return true
 	end
@@ -539,6 +540,20 @@ local function scene(w, expect)
 		w.place(lurker, V3.new(-9, 3, 2))
 		lurker.Model.Parent = w.Fighters
 		w.State.Entities[4] = lurker
+	end)
+	-- A walk-in roof as RoofFades tags the overworld's: one solid, queryable roof part in WorldGeometry,
+	-- tagged on itself (no folder), its eave over the boom.
+	local eave
+	w.at(4.35, function()
+		eave = w.New("Part", { Name = "Eave", Size = V3.new(4, 0.6, 3), CFrame = CF.new(V3.new(1, 6.2, 7.5)), CollisionGroup = "WorldGeometry",
+			Anchored = true })
+		eave.Parent = w.Map
+		w.tag(eave, TAG, true)
+	end)
+	w.at(4.45, function()
+		expect("a walk-in roof tagged on its own part leaves the boom at full length", view.Occluded > 10 and view.BoomRatio == 1,
+			string.format("boom %.2f, ratio %.2f", view.Occluded, view.BoomRatio))
+		expect("and fades while it hides the player", fade(eave) == Clearance.RoofFade, fade(eave))
 	end)
 	w.at(6.5, function() sword = w.part("Sword", hero.At, hero.Model) end)
 	w.at(7.2, function() w.camera(function() view:Impulse(V3.new(1, 0, 0), 1.5, 2) end) end)
