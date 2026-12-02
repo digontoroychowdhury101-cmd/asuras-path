@@ -381,7 +381,8 @@ Overworld.Nodes = {
 	S4_LakeMargin = node("subarea", "Snowfields", "S4", -4400, 540, -5800),
 	S5_WhitePass = node("subarea", "Snowfields", "S5", -5500, 900, -6800),
 	M1_PassFoot = node("subarea", "MountainAscent", "M1", -8300, 280, -4700),
-	M1_WhitePassFoot = node("subarea", "MountainAscent", "M1", -5800, 700, -6700),
+	-- Y 800 (win-133): the pass road fell 200 studs over 450, which is the grade limit. GroundLifts adds 100 back, so only the pass moves.
+	M1_WhitePassFoot = node("subarea", "MountainAscent", "M1", -5800, 800, -6700),
 	M2_RockSteps = node("subarea", "MountainAscent", "M2", -8050, 620, -5600),
 	M2_Gallery = node("junction", "MountainAscent", "M2", -8300, 820, -6400),
 	Altar_MountainRefuge = node("altar", "MountainAscent", "M3", -7750, 1000, -6500),
@@ -621,6 +622,10 @@ Overworld.TerrainDef = {
 	Summit = { X = -7200, Z = -8250, Y = 1650, Slope = 0.55, Peak = { X = -7200, Z = -8440 } },
 	DivideRaise = 35, -- crest sits this far above the Divide polyline's Y
 	DivideSlope = 0.35,
+	-- Ground lifts (win-133). Moving one node's Y changes the ground everywhere (the 1/d^2 blend), so a lift raises a local strip instead.
+	-- The To node keeps its pin at Y - Rise, and the lift adds Rise back. Along From to To it ramps from Start to End (fractions of the
+	-- way) and holds Rise past End. Across the line it is full within Core studs and fades out over Fade more.
+	GroundLifts = { { From = "S5_WhitePass", To = "M1_WhitePassFoot", Rise = 100, Start = 0.25, End = 0.75, Core = 110, Fade = 300 } },
 	Relief = { Forest = 14, GoldenRavine = 10, AridBasin = 12, Snowfields = 22, MountainAscent = 34 },
 	-- Rolling hills (win-87, creator: "elevation changes throughout"): kilometre swells Amp studs high per region (Amberfall
 	-- keeps its chasm and flat ravine floor; the Ashen Stair its massif), calm over
@@ -829,9 +834,11 @@ local function data(): any
 	end
 	local def = Overworld.TerrainDef
 	local px, pz, py = {}, {}, {}
+	local liftOf: { [string]: number } = {}
+	for _, l in def.GroundLifts do liftOf[l.To] = l.Rise end
 	for id, n in Overworld.Nodes do
 		if not def.Underground[id] and not def.RoadOnly[id] then
-			table.insert(px, n.Position.X); table.insert(pz, n.Position.Z); table.insert(py, n.Position.Y)
+			table.insert(px, n.Position.X); table.insert(pz, n.Position.Z); table.insert(py, n.Position.Y - (liftOf[id] or 0))
 		end
 	end
 	for _, p in def.Anchors do
@@ -870,7 +877,15 @@ local function data(): any
 		table.insert(crest, segment(p.X, p.Z, q.X, q.Z, p.Y + def.DivideRaise, q.Y + def.DivideRaise))
 	end
 	-- baseAt (used by roadPoints) only needs the nodes and the crest, so it is usable before the roads exist.
-	built = { n = #px, px = px, pz = pz, py = py, crestIndex = buildIndex(crest, 700) }
+	local lifts = {}
+	for _, l in def.GroundLifts do
+		local a, b = Overworld.Nodes[l.From].Position, Overworld.Nodes[l.To].Position
+		local reach = l.Core + l.Fade
+		table.insert(lifts, { ax = a.X, az = a.Z, ux = b.X - a.X, uz = b.Z - a.Z, len2 = (b.X - a.X) ^ 2 + (b.Z - a.Z) ^ 2, rise = l.Rise,
+			start = l.Start, stop = l.End, core = l.Core, fade = l.Fade, minX = math.min(a.X, b.X) - reach, maxX = math.max(a.X, b.X) + reach,
+			minZ = math.min(a.Z, b.Z) - reach, maxZ = math.max(a.Z, b.Z) + reach })
+	end
+	built = { n = #px, px = px, pz = pz, py = py, lifts = lifts, crestIndex = buildIndex(crest, 700) }
 	-- The view lane: glade altar to the summit temple.
 	local glade, temple = Overworld.Altars[Overworld.Gateway].Placement, Overworld.Landmarks.SummitTemple.Position
 	built.lane = segment(glade.X, glade.Z, temple.X, temple.Z, 0, 0)
@@ -1235,6 +1250,21 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 	return e * ko
 end
 
+-- Height a ground lift adds at x, z. Zero outside its box and before Start along its line.
+@native
+local function liftAt(L: any, x: number, z: number): number
+	if x < L.minX or x > L.maxX or z < L.minZ or z > L.maxZ then
+		return 0
+	end
+	local t = ((x - L.ax) * L.ux + (z - L.az) * L.uz) / L.len2
+	if t <= L.start then
+		return 0
+	end
+	local tc = math.min(t, 1)
+	local d = math.sqrt((x - L.ax - L.ux * tc) ^ 2 + (z - L.az - L.uz * tc) ^ 2) -- to the From-To line, rounded off past To
+	return L.rise * smooth((tc - L.start) / (L.stop - L.start)) * (1 - smooth((d - L.core) / L.fade))
+end
+
 -- Node-pinned surface with the summit massif and divide ridge, before road correction and relief.
 @native
 function Overworld.baseAt(x: number, z: number): number
@@ -1263,6 +1293,10 @@ function Overworld.baseAt(x: number, z: number): number
 	end
 	if top > -math.huge then
 		h = smax(h, top, 24)
+	end
+	-- Added last, so the road end tilt from roadPoints is unchanged.
+	for _, L in D.lifts do
+		h += liftAt(L, x, z)
 	end
 	return h
 end

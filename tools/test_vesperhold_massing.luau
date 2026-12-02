@@ -34,7 +34,9 @@ end
 -- Re-baselined win-131: the Amberfall market street from the Amber Cave mouth to the Overlook (road-only node, no new control point).
 -- Re-baselined win-132: the summit flight (SummitSteps) re-sited onto the road grade with a terrain bed under its slab; Qasr Melh's
 -- wider town blend (Pad.Town.Blend 100) and the cistern court's pit (Pad.Cistern).
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177141255.3852) < 1e-8 * 177141255.3852)
+-- Re-baselined win-133: the White Pass lift (Overworld TerrainDef.GroundLifts) raises the pass by up to 100 studs; nothing past 800 studs of
+-- M1_WhitePassFoot moves (largest change there 0.0001), so the new sum differs by the lift's own area only.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177235982.3426) < 1e-8 * 177235982.3426)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end
