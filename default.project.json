@@ -1021,8 +1021,8 @@
             "InspectionStage": {
               "$path": "src/client/Controllers/InspectionStage.luau"
             },
-            "InspectionCues": {
-              "$path": "src/client/Controllers/InspectionCues.luau"
+            "InspectionShots": {
+              "$path": "src/client/Controllers/InspectionShots.luau"
             },
             "CombatHudStyle": {
               "$path": "src/client/Controllers/CombatHudStyle.luau"

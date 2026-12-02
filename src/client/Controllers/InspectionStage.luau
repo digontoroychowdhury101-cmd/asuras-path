@@ -99,6 +99,8 @@ local function armorPlinth(parent: Instance, size: Vector3, bottom: number)
 		part(parent, name, Vector3.new(depth, radius * 2 * scale, radius * 1.64 * scale),
 			axis * CFrame.new(y, 0, 0), color, material, Enum.PartType.Cylinder)
 	end
+	local shadow = part(parent, "Contact shadow", Vector3.new(.02, radius * 4.2, radius * 4.2), CFrame.new(0, top - height * 1.12, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(0, 0, 0), Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+	shadow.Transparency = .6
 	ring("Basalt face", height * .52, .96, -height * .26, STONE, Enum.Material.Slate)
 	ring("Inlaid lip", height * .08, .985, -height * .54, BURNISHED, Enum.Material.Metal)
 	ring("Basalt foot", height * .47, 1.02, -height * .8, rgb(30, 28, 28), Enum.Material.Slate)
@@ -112,6 +114,8 @@ end
 local function weaponRest(parent: Instance, size: Vector3, bottom: number)
 	local length = math.max(1.36, size.X * .92)
 	local foot = CFrame.new(0, bottom - .19, 0)
+	local shadow = part(parent, "Contact shadow", Vector3.new(length * 1.12, .02, length * .42), CFrame.new(0, bottom - .31, 0), rgb(0, 0, 0), Enum.Material.SmoothPlastic)
+	shadow.Transparency = .6
 	part(parent, "Basalt block", Vector3.new(length, .24, length * .31), foot, STONE, Enum.Material.Slate)
 	part(parent, "Bronze lip", Vector3.new(length * .995, .029, length * .313), foot * CFrame.new(0, .092, 0), BURNISHED, Enum.Material.Metal)
 	part(parent, "Rosewood rail", Vector3.new(length * .89, .075, length * .233), foot * CFrame.new(0, .154, 0), rgb(60, 36, 32), Enum.Material.Wood)
