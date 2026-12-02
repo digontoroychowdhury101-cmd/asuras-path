@@ -349,7 +349,7 @@ for _, id in B.Order do
 			end
 		end
 	end
-	local masonryWant = if id == "Snowfields" then 7 else 0
+	local masonryWant = if id == "Snowfields" then 9 else 0
 	if #masonryBad > 0 then print("  " .. id .. " masonry problems: " .. table.concat(masonryBad, "; ", 1, math.min(#masonryBad, 10))) end
 	check(id .. ": " .. masonry .. " masonry heroes (want " .. masonryWant .. ") seat inside a pinnacle top, clear of the keep cores and cladding", masonry == masonryWant and #masonryBad == 0)
 

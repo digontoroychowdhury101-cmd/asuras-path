@@ -365,12 +365,12 @@ local ROUTES_KIT: { any } = {
 local ROUTES_BASIN_KIT: { any } = { -- its own looks: a sandstone stele where the Snowfields one is slate
 	{ "Route_Waystone_Basin", "b", "Column", 9.14, 9.58, 6.48, "Rubble:1086 Salt_Crust:1216 Stele:17688" },
 }
--- The Vesperhold precincts (win-132; vesperhold-precincts-plan.md, PrecinctsKitRegistry): the west front of a roofless nave on the P2
--- pinnacle and an ossuary court on P3, all in one frost-and-lichen stone atlas. Three uploaded pieces stay in the registry only:
--- Vesper_Viaduct_Span and Vesper_Gargoyle replace the V2 bays that GothicCitadel builds from VesperholdLayout (a castle change, not a
--- dressing row), and Vesper_Nave_Arcade waits on a seat (the precinct rows below say why).
+-- The Vesperhold precincts (win-132; vesperhold-precincts-plan.md, PrecinctsKitRegistry): a roofless nave and an ossuary court on the
+-- P3 pinnacle, all in one frost-and-lichen stone atlas. Two uploaded pieces stay in the registry only: Vesper_Viaduct_Span and
+-- Vesper_Gargoyle replace the V2 bays that GothicCitadel builds from VesperholdLayout (a castle change, not a dressing row).
 local PRECINCTS_KIT: { any } = {
 	{ "Vesper_Nave_West_Front", "b", "Arch", 69.9, 89.04, 15.8, "Stone:17720" },
+	{ "Vesper_Nave_Arcade", "b", "Arcade", 30.00, 59.70, 24.40, "Stone:7576" },
 	{ "Vesper_Ossuary_Wall", "b", "Wall", 40.01, 15.09, 5.99, "Stone:16060" },
 	{ "Vesper_Grave_Slab", "b", "Slab", 16.68, 7.53, 8.4, "Stone:8214" },
 	{ "Vesper_Charnel_House", "b", "Hall", 24, 21.8, 19.95, "Stone:13376" },
@@ -695,7 +695,7 @@ end
 local MASONRY_LIFT = 2
 local PRECINCT_FOOT: { [string]: { number } } = {
 	Vesper_Nave_West_Front = { 0, 0, 0.1 }, Vesper_Ossuary_Wall = { 0, 0, 0.01 },
-	Vesper_Grave_Slab = { -1.41, 0.47, -0.01 }, Vesper_Charnel_House = { 0, 0, 0.03 },
+	Vesper_Grave_Slab = { -1.41, 0.47, -0.01 }, Vesper_Charnel_House = { 0, 0, 0.03 }, Vesper_Nave_Arcade = { 0, 0, 0 },
 }
 local function precinct(id: string, piece: string, x: number, z: number, yaw: number, castleY: number, extra: any?): any
 	local f = PRECINCT_FOOT[piece]
@@ -1055,13 +1055,15 @@ local function snowHeroes(): { any }
 		routeMarker("RouteWaystone_19", "Route_Waystone_Snow", "Altar_SnowRefuge>S5_WhitePass", -4649, -6554),
 		routeMarker("RoutePillar_20", "Route_Pillar_Standing", "Altar_SnowRefuge>S5_WhitePass", -5308.1, -6863.6),
 	})
-	-- Vesperhold precincts (win-132): the nave's west front on the P2 pinnacle, turned out toward Snow Refuge, and the ossuary court
-	-- on P3, in the strip north of the keep's cladding. The front reads with the castle from the road, so it stands as a landmark; the
-	-- court streams with its cell. The nave's two Vesper_Nave_Arcade side walls are not placed: P2's strip north of the chapter is 34
-	-- studs and the nave needs about 41, so every seat clear of the cladding runs an arcade through the front. The creator picks the
-	-- fix (vesperhold-precincts-plan.md, "Seat review").
+	-- Vesperhold precincts (win-132): the nave stands on P3, north of the ossuary court's keep cladding, in the strip the V3 walk
+	-- leaves clear. The west front is a landmark turned toward Snow Refuge; its two arcades run north and south of it. The ossuary
+	-- court streams with its cell. Seats and margins: vesperhold-precincts-plan.md, "Seat review". P2 was abandoned because its
+	-- strip north of the chapter is 34 studs and the nave needs about 41, so every seat clear of the cladding ran an arcade
+	-- through the front.
 	extend(H, {
-		precinct("P2NaveFront", "Vesper_Nave_West_Front", -2684, -7055, -90, 150, { Landmark = true }),
+		precinct("P3NaveFront", "Vesper_Nave_West_Front", -2559.9, -5759, -90, 280, { Landmark = true }),
+		precinct("P3NaveArcadeN", "Vesper_Nave_Arcade", -2542, -5784, 0, 280),
+		precinct("P3NaveArcadeS", "Vesper_Nave_Arcade", -2542, -5734, 180, 280),
 		precinct("P3BoneWallA", "Vesper_Ossuary_Wall", -2508, -5798, -90, 280),
 		precinct("P3BoneWallB", "Vesper_Ossuary_Wall", -2508, -5756, -90, 280),
 		precinct("P3GravesA", "Vesper_Grave_Slab", -2518.1, -5786.5, -82, 280),
