@@ -709,9 +709,17 @@ local ASHEN = {
 	{ "Ash_Gate_Broken", 25, 18.2, 12.1, 1180, "Stone:1144 Timber:36" },
 	{ "Ash_Summit_Pagoda", 60, 160.6, 60, 28856, "Bronze:4544 Roof:9440 Stone:4048 Timber:10824" },
 	{ "Ash_Summit_Wing", 40, 60, 50, 9852, "Roof:3168 Stone:792 Timber:5892" },
+	-- revision 2 of the climb kit (win-133), in the kit rows' sub order
+	{ "Ash_Guard_Post", 15.21, 28, 15, 4288, "Masonry:2112 Soot_Hearth:628 Iron_Brazier:1292 Pennant_Cloth:256" },
+	{ "Ash_Pilgrim_Shelter", 26.83, 19.6, 19.29, 9642, "Rock_Overhang:4000 Masonry_Cairns:3328 Timber_Hearth:596 Iron_Hardware:342 Prayer_Cloth:1376" },
+	{ "Ash_Broken_Landing", 31.13, 15.65, 23.88, 4008, "Stair_Masonry:2024 Sheared_Rubble:1600 Iron_Cramps:384" },
+	{ "Ash_Chain_Anchor", 10.11, 15.81, 9.72, 3736, "Bedrock_Base:960 Rock_Collar:288 Iron_Ring:2488" },
+	{ "Ash_Chained_Rock_A", 65.66, 53.55, 56.36, 14968, "Rock_Mass:7680 Iron_Bands:2736 Anchor_Stubs:3936 Soot_Clefts:616" },
+	{ "Ash_Chained_Rock_B", 52.97, 46.09, 45.98, 11332, "Rock_Mass:6400 Iron_Bands:1744 Anchor_Stubs:2792 Soot_Clefts:396" },
+	{ "Ash_Chain_Segment", 19.95, 3.43, 3.43, 2496, "Iron_Links:2496" },
 }
 local KITS = { GoldenRavine = AMBERFALL, AridBasin = SALTREACH, Snowfields = FROSTMERE, MountainAscent = ASHEN }
-check("the manifests hold 72 + 37 + 32 + 34 pieces", #AMBERFALL == 72 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 34)
+check("the manifests hold 72 + 37 + 32 + 41 pieces", #AMBERFALL == 72 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 41)
 local function within(a, b) return math.abs(a - b) <= 0.05 * b end
 for id, rows in KITS do
 	for _, m in rows do

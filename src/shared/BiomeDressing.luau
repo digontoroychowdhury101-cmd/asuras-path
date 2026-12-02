@@ -351,6 +351,15 @@ local ASHEN_KIT: { any } = {
 	{ "Ash_Gate_Broken", "b", "Arch", 25, 18.2, 12.1, "Stone:1144 Timber:36" },
 	{ "Ash_Summit_Pagoda", "h", "Tower", 60, 160.6, 60, "Bronze:4544 Roof:9440 Stone:4048 Timber:10824" },
 	{ "Ash_Summit_Wing", "h", "Hall", 40, 60, 50, "Roof:3168 Stone:792 Timber:5892" },
+	-- The Ashen Stair climb kit, revision 2 (win-133; ashen-stair-climb-plan.md): uploaded in split parts and registered. No row places
+	-- them yet: the plan's probe table and chain-run fixes come first. The main mass leads each list, so a placeholder's body is the stone.
+	{ "Ash_Guard_Post", "b", "Column", 15.21, 28, 15, "Masonry:2112 Soot_Hearth:628 Iron_Brazier:1292 Pennant_Cloth:256" },
+	{ "Ash_Pilgrim_Shelter", "b", "Hall", 26.83, 19.6, 19.29, "Rock_Overhang:4000 Masonry_Cairns:3328 Timber_Hearth:596 Iron_Hardware:342 Prayer_Cloth:1376" },
+	{ "Ash_Broken_Landing", "b", "Hall", 31.13, 15.65, 23.88, "Stair_Masonry:2024 Sheared_Rubble:1600 Iron_Cramps:384" },
+	{ "Ash_Chain_Anchor", "b", "Column", 10.11, 15.81, 9.72, "Bedrock_Base:960 Rock_Collar:288 Iron_Ring:2488" },
+	{ "Ash_Chained_Rock_A", "r", "Rock", 65.66, 53.55, 56.36, "Rock_Mass:7680 Iron_Bands:2736 Anchor_Stubs:3936 Soot_Clefts:616" },
+	{ "Ash_Chained_Rock_B", "r", "Rock", 52.97, 46.09, 45.98, "Rock_Mass:6400 Iron_Bands:1744 Anchor_Stubs:2792 Soot_Clefts:396" },
+	{ "Ash_Chain_Segment", "b", "Column", 19.95, 3.43, 3.43, "Iron_Links:2496" },
 }
 -- The route marker kit (win-132; route-markers-kit.md, RoutesKitRegistry): waystones, way-pillars and a Colossus fragment that mark the
 -- long road runs across the four biomes. Route_Waystone_Forest dresses the Forest (SliceDressing). Colossus_Fragment_Fingers stays in
@@ -413,6 +422,9 @@ local LOOKS_ASH: { [string]: { any } } = {
 	Bark = { "Wood", BARK }, Boughs = { "Grass", PINE }, Leaves = { "Grass", PINE2 }, Stems = { "Wood", BARK }, Blades = { "Grass", GRS }, Crust = { "Grass", { 150, 160, 96 } }, Ends = { "Wood", { 170, 140, 100 } },
 	Stone = { "Slate", STN }, Steps = { "Slate", STN }, Wall = { "Slate", STN }, Walls = { "Slate", BAS }, Coping = { "Slate", BAS }, Roof = { "Slate", BAS }, Bronze = { "Metal", BRZ }, Glow = { "Neon", GLW },
 	Timber = { "Wood", TIM }, Poles = { "Wood", TIM }, Flags = { "Fabric", { 190, 40, 40 } }, Rope = { "Fabric", ROPE },
+	-- the climb kit (win-133): each root takes the look of its nearest existing one (stone, the dark coping slate, iron, the flags)
+	Masonry = { "Slate", STN }, Rock = { "Slate", STN }, Stair = { "Slate", STN }, Sheared = { "Slate", STN }, Bedrock = { "Slate", STN },
+	Soot = { "Slate", BAS }, Iron = { "Metal", IRON }, Anchor = { "Metal", IRON }, Pennant = { "Fabric", { 190, 40, 40 } }, Prayer = { "Fabric", { 190, 40, 40 } },
 }
 local LOOKS_ROUTES: { [string]: { any } } = {
 	Cairn = { "Slate", BAS }, Capstone = { "Slate", BAS }, Stele = { "Slate", STN }, Rope = { "Fabric", { 160, 70, 50 } }, Base = { "Limestone", ROK },
@@ -426,7 +438,8 @@ local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 },
 local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true, Piers = true, Arches = true, Deck = true, Steps = true, Walls = true, Wall = true, Coping = true, Hull = true, Bund = true,
 	Base = true, Body = true, Crust = true, Footing = true, LowerBedding = true, MiddleBedding = true, UpperBedding = true, Columns = true, Frame = true,
 	Guardian = true, Doorway = true, Treads = true, Landing = true, Hand = true,
-	Stele = true, Cairn = true, Capstone = true, Shaft = true, Capital = true, Drum = true, Stump = true, Skin = true } -- the route markers (win-132)
+	Stele = true, Cairn = true, Capstone = true, Shaft = true, Capital = true, Drum = true, Stump = true, Skin = true, -- the route markers (win-132)
+	Masonry = true, Rock = true, Stair = true, Sheared = true, Bedrock = true } -- the Ashen climb kit (win-133)
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },

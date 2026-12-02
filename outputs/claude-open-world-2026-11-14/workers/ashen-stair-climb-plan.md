@@ -283,3 +283,11 @@ Not paste-ready: `Climb_BrokenLanding_ChasmLip` (remove `AvoidRoad = 22`, keep `
 10. Re-check TrisLod (full chain headroom 615,016) and PartBudget through `B.plan`.
 11. Upload only after steps 1 to 10 pass: copy the seven GLBs to `assets/source/overworld/upload/ashen/`, register them in `assets/ASHEN_KIT_UPLOADED.json`, then place the rows.
 12. Look at the kit renders once geometry is final. This review did not check them.
+
+## Upload and kit wiring (win-133, 2 December 2026)
+
+- Maps (to-do step 1, done): colour maps are JPEG q90 and normal maps JPEG q95. The packed metal/roughness maps stay PNG, so nothing leaks into the metal channel (`work/win-132/reviews/ashen_maps.md`). Six pieces are split with `glb_split.py` into 3 or 4 parts each; the chain segment stays whole. That makes 20 files of 10.2 to 16.4 MB.
+- Upload: the creator asked for the upload ahead of steps 2 and 4 to 10. All 20 files went up as Model assets; moderation approved 20 of 20.
+- Registry: `registry_readback.py region` merged the seven pieces into `assets/ASHEN_KIT_UPLOADED.json`, now 41 pieces and 92 sub-meshes. Each sub of a split piece names its own part as its load target. `AshenKitRegistry.luau` is regenerated.
+- Kit wiring (to-do step 3, done): the seven `ASHEN_KIT` rows and ten `LOOKS_ASH` roots are in `BiomeDressing.luau`. Each sub list puts the main mass first. `Masonry`, `Rock`, `Stair`, `Sheared` and `Bedrock` join `HARD`, so a placeholder collides the way the mesh does. `test_biome_dressing`: 20354 passed, 0 failed. MountainAscent uses 34 of its 41 kit pieces.
+- Not placed: steps 2, 4 to 10 and 12 still stand, so no row places the seven pieces yet.

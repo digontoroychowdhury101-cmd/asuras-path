@@ -9,6 +9,31 @@ return {
 	["Ash_Boulder_C"] = {
 		["Ash_Boulder_C__Stone"] = { MeshId = "rbxassetid://127990345136903", Asset = "rbxassetid://93921132261507", ColorMap = "rbxassetid://101819035926952", NormalMap = "rbxassetid://138504206593510", RoughnessMap = "rbxassetid://73607351201014", MetalnessMap = "rbxassetid://135999056532719", center = { 0.0, 2.3, 0.0 } },
 	},
+	["Ash_Broken_Landing"] = {
+		["Ash_Broken_Landing__Iron_Cramps"] = { MeshId = "rbxassetid://98974716419129", Asset = "rbxassetid://98118746814195", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { 3.3589, 9.6028, 1.6491 } },
+		["Ash_Broken_Landing__Sheared_Rubble"] = { MeshId = "rbxassetid://126419706993229", Asset = "rbxassetid://137306820001561", ColorMap = "rbxassetid://108195654130049", NormalMap = "rbxassetid://101282455598682", RoughnessMap = "rbxassetid://89862126804509", MetalnessMap = "rbxassetid://130357394475479", center = { -8.2443, 4.2834, 0.8297 } },
+		["Ash_Broken_Landing__Stair_Masonry"] = { MeshId = "rbxassetid://99999745095431", Asset = "rbxassetid://100354719185755", ColorMap = "rbxassetid://93493168099140", NormalMap = "rbxassetid://109779206034293", RoughnessMap = "rbxassetid://108989568650672", MetalnessMap = "rbxassetid://130357394475479", center = { 0.0, 7.825, 0.0 } },
+	},
+	["Ash_Chain_Anchor"] = {
+		["Ash_Chain_Anchor__Bedrock_Base"] = { MeshId = "rbxassetid://84760024070371", Asset = "rbxassetid://111404739857479", ColorMap = "rbxassetid://108195654130049", NormalMap = "rbxassetid://101282455598682", RoughnessMap = "rbxassetid://89862126804509", MetalnessMap = "rbxassetid://130357394475479", center = { 0.0, 3.183, 0.0 } },
+		["Ash_Chain_Anchor__Iron_Ring"] = { MeshId = "rbxassetid://102206539952410", Asset = "rbxassetid://130313018900844", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { -0.2078, 9.8913, -0.0248 } },
+		["Ash_Chain_Anchor__Rock_Collar"] = { MeshId = "rbxassetid://97227710150752", Asset = "rbxassetid://106841413533129", ColorMap = "rbxassetid://93493168099140", NormalMap = "rbxassetid://109779206034293", RoughnessMap = "rbxassetid://108989568650672", MetalnessMap = "rbxassetid://130357394475479", center = { -0.2078, 5.425, -0.0248 } },
+	},
+	["Ash_Chain_Segment"] = {
+		["Ash_Chain_Segment__Iron_Links"] = { MeshId = "rbxassetid://78689188299228", Asset = "rbxassetid://118752597393631", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { 0.0, 1.71, 0.0 } },
+	},
+	["Ash_Chained_Rock_A"] = {
+		["Ash_Chained_Rock_A__Anchor_Stubs"] = { MeshId = "rbxassetid://137834859334059", Asset = "rbxassetid://140484333615318", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { -6.0117, 23.3991, 3.9253 } },
+		["Ash_Chained_Rock_A__Iron_Bands"] = { MeshId = "rbxassetid://110103027376040", Asset = "rbxassetid://140484333615318", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { 0.0227, 25.0817, -4.1075 } },
+		["Ash_Chained_Rock_A__Rock_Mass"] = { MeshId = "rbxassetid://135320534429848", Asset = "rbxassetid://136718176451225", ColorMap = "rbxassetid://108195654130049", NormalMap = "rbxassetid://101282455598682", RoughnessMap = "rbxassetid://89862126804509", MetalnessMap = "rbxassetid://130357394475479", center = { 2.8808, 25.4615, -2.9824 } },
+		["Ash_Chained_Rock_A__Soot_Clefts"] = { MeshId = "rbxassetid://115479023568830", Asset = "rbxassetid://131524909001016", ColorMap = "rbxassetid://135942745266831", NormalMap = "rbxassetid://115159147603514", RoughnessMap = "rbxassetid://75408475659313", MetalnessMap = "rbxassetid://130357394475479", center = { -0.1184, 27.457, -3.0548 } },
+	},
+	["Ash_Chained_Rock_B"] = {
+		["Ash_Chained_Rock_B__Anchor_Stubs"] = { MeshId = "rbxassetid://100934651802746", Asset = "rbxassetid://113496718159202", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { 6.3612, 16.1057, 8.6346 } },
+		["Ash_Chained_Rock_B__Iron_Bands"] = { MeshId = "rbxassetid://76466153273271", Asset = "rbxassetid://113496718159202", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { -2.4001, 23.4178, -3.6134 } },
+		["Ash_Chained_Rock_B__Rock_Mass"] = { MeshId = "rbxassetid://94975124346694", Asset = "rbxassetid://121016336657484", ColorMap = "rbxassetid://108195654130049", NormalMap = "rbxassetid://101282455598682", RoughnessMap = "rbxassetid://89862126804509", MetalnessMap = "rbxassetid://130357394475479", center = { -2.2673, 23.4772, -2.8855 } },
+		["Ash_Chained_Rock_B__Soot_Clefts"] = { MeshId = "rbxassetid://72013878053257", Asset = "rbxassetid://107334817277891", ColorMap = "rbxassetid://135942745266831", NormalMap = "rbxassetid://115159147603514", RoughnessMap = "rbxassetid://75408475659313", MetalnessMap = "rbxassetid://130357394475479", center = { -2.7976, 23.3612, -3.7846 } },
+	},
 	["Ash_Cliff_Corner"] = {
 		["Ash_Cliff_Corner__Stone"] = { MeshId = "rbxassetid://119653662439436", Asset = "rbxassetid://125881725137374", ColorMap = "rbxassetid://101819035926952", NormalMap = "rbxassetid://138504206593510", RoughnessMap = "rbxassetid://73607351201014", MetalnessMap = "rbxassetid://135999056532719", center = { 0.0, 16.09, 0.0 } },
 	},
@@ -25,6 +50,12 @@ return {
 		["Ash_Gate_Broken__Stone"] = { MeshId = "rbxassetid://113039871362790", Asset = "rbxassetid://90728295710302", ColorMap = "rbxassetid://108738858767869", NormalMap = "rbxassetid://113086003429248", RoughnessMap = "rbxassetid://108358559643628", MetalnessMap = "rbxassetid://97705925389417", center = { 0.0, 8.5, 0.0 } },
 		["Ash_Gate_Broken__Timber"] = { MeshId = "rbxassetid://109942857854454", Asset = "rbxassetid://90728295710302", ColorMap = "rbxassetid://102957606063131", NormalMap = "rbxassetid://85633225687470", RoughnessMap = "rbxassetid://135618191977201", MetalnessMap = "rbxassetid://105305968631028", center = { -0.15, 9.61, -1.11 } },
 	},
+	["Ash_Guard_Post"] = {
+		["Ash_Guard_Post__Iron_Brazier"] = { MeshId = "rbxassetid://119582847254881", Asset = "rbxassetid://85797229572305", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { 0.7875, 18.325, 0.5 } },
+		["Ash_Guard_Post__Masonry"] = { MeshId = "rbxassetid://136534141540938", Asset = "rbxassetid://138103164559153", ColorMap = "rbxassetid://93493168099140", NormalMap = "rbxassetid://109779206034293", RoughnessMap = "rbxassetid://108989568650672", MetalnessMap = "rbxassetid://130357394475479", center = { -0.6055, 13.15, 0.0 } },
+		["Ash_Guard_Post__Pennant_Cloth"] = { MeshId = "rbxassetid://74941160834231", Asset = "rbxassetid://138103164559153", ColorMap = "rbxassetid://107503067768843", NormalMap = "rbxassetid://113619517740122", RoughnessMap = "rbxassetid://124852897572906", MetalnessMap = "rbxassetid://130357394475479", center = { 5.835, 18.5698, -3.5815 } },
+		["Ash_Guard_Post__Soot_Hearth"] = { MeshId = "rbxassetid://139774193771254", Asset = "rbxassetid://129018014425096", ColorMap = "rbxassetid://135942745266831", NormalMap = "rbxassetid://115159147603514", RoughnessMap = "rbxassetid://75408475659313", MetalnessMap = "rbxassetid://130357394475479", center = { -0.6055, 16.1, 0.5 } },
+	},
 	["Ash_Lantern_Stone"] = {
 		["Ash_Lantern_Stone__Bronze"] = { MeshId = "rbxassetid://119035085546039", Asset = "rbxassetid://137191095887427", ColorMap = "rbxassetid://99534193566331", NormalMap = "rbxassetid://134473462891944", RoughnessMap = "rbxassetid://87683968915221", MetalnessMap = "rbxassetid://135361527911793", center = { 0.0, 8.65, 0.0 } },
 		["Ash_Lantern_Stone__Glow"] = { MeshId = "rbxassetid://116944189188943", Asset = "rbxassetid://137191095887427", ColorMap = "rbxassetid://93205476789310", NormalMap = "rbxassetid://114041101617482", RoughnessMap = "rbxassetid://121476398534218", MetalnessMap = "rbxassetid://112249682778278", center = { 0.0, 7.5, 0.0 } },
@@ -38,6 +69,13 @@ return {
 	},
 	["Ash_Lichen_B"] = {
 		["Ash_Lichen_B__Crust"] = { MeshId = "rbxassetid://114085322019001", Asset = "rbxassetid://92372816118818", ColorMap = "rbxassetid://114783948209136", NormalMap = "rbxassetid://83726905777640", RoughnessMap = "rbxassetid://81425682012173", MetalnessMap = "rbxassetid://97705925389417", center = { 0.0, 0.36, 0.0 } },
+	},
+	["Ash_Pilgrim_Shelter"] = {
+		["Ash_Pilgrim_Shelter__Iron_Hardware"] = { MeshId = "rbxassetid://140287088936774", Asset = "rbxassetid://84371259427006", ColorMap = "rbxassetid://117235370378392", NormalMap = "rbxassetid://75758119046314", RoughnessMap = "rbxassetid://98005764229660", MetalnessMap = "rbxassetid://90351274361899", center = { -0.0669, 9.303, -5.6323 } },
+		["Ash_Pilgrim_Shelter__Masonry_Cairns"] = { MeshId = "rbxassetid://95188068878836", Asset = "rbxassetid://80152715495887", ColorMap = "rbxassetid://93493168099140", NormalMap = "rbxassetid://109779206034293", RoughnessMap = "rbxassetid://108989568650672", MetalnessMap = "rbxassetid://130357394475479", center = { -0.4729, 7.5835, -2.5427 } },
+		["Ash_Pilgrim_Shelter__Prayer_Cloth"] = { MeshId = "rbxassetid://123791771120179", Asset = "rbxassetid://80152715495887", ColorMap = "rbxassetid://107503067768843", NormalMap = "rbxassetid://113619517740122", RoughnessMap = "rbxassetid://124852897572906", MetalnessMap = "rbxassetid://130357394475479", center = { -0.8817, 9.6337, -4.3939 } },
+		["Ash_Pilgrim_Shelter__Rock_Overhang"] = { MeshId = "rbxassetid://138407727252448", Asset = "rbxassetid://106283082372522", ColorMap = "rbxassetid://108195654130049", NormalMap = "rbxassetid://101282455598682", RoughnessMap = "rbxassetid://89862126804509", MetalnessMap = "rbxassetid://130357394475479", center = { 0.0, 9.8, 1.2966 } },
+		["Ash_Pilgrim_Shelter__Timber_Hearth"] = { MeshId = "rbxassetid://107423158145610", Asset = "rbxassetid://101536156379624", ColorMap = "rbxassetid://135942745266831", NormalMap = "rbxassetid://115159147603514", RoughnessMap = "rbxassetid://75408475659313", MetalnessMap = "rbxassetid://130357394475479", center = { -0.8729, 9.825, -3.0867 } },
 	},
 	["Ash_Pine_A"] = {
 		["Ash_Pine_A__Bark"] = { MeshId = "rbxassetid://121723052806782", Asset = "rbxassetid://77855104070069", ColorMap = "rbxassetid://72430608604582", NormalMap = "rbxassetid://83934801020642", RoughnessMap = "rbxassetid://90185014956488", MetalnessMap = "rbxassetid://97705925389417", center = { -1.84, 25.36, 0.31 } },
