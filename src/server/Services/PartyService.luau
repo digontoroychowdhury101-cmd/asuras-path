@@ -43,6 +43,11 @@ local nextAltarKey = 0
 local hintRevision = 0
 local Service = {}
 
+function Service.PartyIdOf(userId: number): string?
+	local party = Rules.findMemberParty(parties, userId)
+	return if party then party.id else nil
+end
+
 local function altarPart(tagged: Instance): BasePart?
 	if tagged:IsA("BasePart") then
 		return tagged

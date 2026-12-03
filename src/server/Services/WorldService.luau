@@ -18,6 +18,8 @@ local Settings = require(Shared.Shared.CombatSettings) :: any
 local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local AI = require(script.Parent:WaitForChild("AIService") :: ModuleScript)
+local PartyScaling = require(Shared.Shared.PartyScaling)
+local PartyService = require(script.Parent.PartyService)
 local BossArenas = require(script.Parent.BossArenas)
 local EncounterHandoff = require(script.Parent.EncounterHandoff)
 local BossRules = require(Shared.Shared.BossEncounterRules)
@@ -1206,6 +1208,50 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 	end
 end
 
+-- M2-03: a mob kill also pays each of the killer's party members near the foe their own Essence and ore.
+-- onEvent pays the killer as before; this second listener pays only the others, and never mastery.
+local function onPartyKill(event: any, _point: Vector3?)
+	if event.Kind ~= "KO" or sessions[event.Target] then
+		return
+	end
+	local agent = AI.GetAgent(event.Target)
+	if not agent or agent.Kind ~= "Mob" or agent.Essence <= 0 then
+		return
+	end
+	local killer = sessions[event.Source]
+	if not killer or killer.Leaving or not killer.Player.Parent then
+		return
+	end
+	local partyId = PartyService.PartyIdOf(killer.UserId)
+	local victim = Characters.GetEntity(event.Target)
+	if not partyId or not victim then
+		return
+	end
+	local members: { PartyScaling.Member } = {}
+	for userId, member in sessions do
+		if PartyService.PartyIdOf(userId) ~= partyId then
+			continue
+		end
+		local entity = Characters.GetEntity(userId)
+		local position = if entity and entity.Model.Parent then entity.Root.Position else nil
+		table.insert(members, {
+			userId = userId, position = if position then { X = position.X, Y = position.Y, Z = position.Z } else nil,
+			partyId = partyId, alive = entity ~= nil and entity.Fighter.State ~= "KO" and not entity.Respawning,
+			inDuel = Characters.IsInDuel(userId), leaving = member.Leaving or member.Player.Parent == nil,
+		})
+	end
+	local at = victim.Root.Position
+	local _, recipients = PartyScaling.resolve({ X = at.X, Y = at.Y, Z = at.Z }, killer.UserId, members)
+	for _, userId in recipients do
+		local recipient = sessions[userId]
+		if recipient and recipient ~= killer then
+			recipient.PendingOre = math.min(MAX_SAFE_INTEGER, recipient.PendingOre + 1)
+			recipient.Unbanked = math.min(MAX_SAFE_INTEGER, recipient.Unbanked + agent.Essence)
+			recipient.Player:SetAttribute("AsuraUnbanked", recipient.Unbanked)
+		end
+	end
+end
+
 local function onEvent(event: any, _point: Vector3?)
 	if event.Kind ~= "KO" then
 		return
@@ -1440,6 +1486,7 @@ function WorldService.Start()
 
 	Characters.SetHooks(hooks())
 	table.insert(disconnectors, Characters.Subscribe(onEvent))
+	table.insert(disconnectors, Characters.Subscribe(onPartyKill))
 	table.insert(disconnectors, Characters.OnEntityAdded(onPlayerAdded))
 	table.insert(disconnectors, Characters.OnCharacterSpawned(onCharacterSpawned))
 	table.insert(disconnectors, AI.OnBossDefeated(onBossDefeated))

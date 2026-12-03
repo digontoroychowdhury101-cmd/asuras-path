@@ -1957,3 +1957,91 @@ print(string.format("photosensitivity: %d passed, %d failed (static model; rende
 if failed > 0 then
 	error("photosensitivity regression failed")
 end
+
+local beforePartyScaleChecks = passed
+section("Party scale tag fades", function()
+	local path = "src/client/Controllers/PartyScaleTag.luau"
+	local tag = luau.load(fs.readFile(path), { debugName = path })()
+	check("Party scale tag fades take at least 0.35 s", tag.FadeSeconds >= 0.35 - EPS)
+	check("Party scale tag opacity starts clear", tag.fadeOpacity(0) == 0)
+	local peak = tag.fadeOpacity(1)
+	check("Party scale tag peak opacity is at most 0.85", peak > 0 and peak <= 0.85 + EPS)
+	check("Party scale tag eases at both ends", tag.fadeOpacity(0.25) < peak / 4
+		and tag.fadeOpacity(0.75) > 3 * peak / 4)
+	local rising, falling, monotonic = 0, 1, true
+	for _ = 1, 20 do
+		local nextRising = tag.fadeProgress(rising, true, tag.FadeSeconds / 20)
+		local nextFalling = tag.fadeProgress(falling, false, tag.FadeSeconds / 20)
+		monotonic = monotonic and tag.fadeOpacity(nextRising) > tag.fadeOpacity(rising)
+			and tag.fadeOpacity(nextFalling) < tag.fadeOpacity(falling)
+		rising, falling = nextRising, nextFalling
+	end
+	check("Party scale tag fades monotonically in and out", monotonic
+		and math.abs(tag.fadeOpacity(rising) - peak) <= EPS and tag.fadeOpacity(falling) <= EPS)
+	check("Party scale tag clamps progress after a long frame",
+		tag.fadeProgress(0.5, true, tag.FadeSeconds * 2) == 1
+		and tag.fadeProgress(0.5, false, tag.FadeSeconds * 2) == 0)
+end)
+
+section("Party scale tag lifecycle", function()
+	local scene = roblox.Instance.new("Folder")
+	local world = roblox.Instance.new("Folder", scene)
+	local entities = roblox.Instance.new("Folder", world)
+	world.Name, entities.Name = "AsurasPath", "Entities"
+	local function rig(parent, x, size)
+		local model = roblox.Instance.new("Model", parent)
+		local root = roblox.Instance.new("Part", model)
+		root.Name, root.Position = "HumanoidRootPart", roblox.Vector3.new(x, 0, 0)
+		model:SetAttribute("AsuraSizedFor", size)
+		return model, root
+	end
+
+	local character = rig(scene, 0, nil)
+	local near, anchor = rig(entities, 70, 2)
+	local far = rig(entities, 71, 3)
+	local tagged = rig(scene, 10, 3)
+	local tick = setmetatable({ Links = {} }, { __index = heartbeat })
+	local onDestroy
+	local adapted = {
+		Workspace = scene, Players = { LocalPlayer = { Character = character } }, RunService = { Heartbeat = tick },
+		CollectionService = { GetTagged = function() return { tagged } end },
+	}
+	local environment = env()
+	environment.game = { GetService = function(_, name) return assert(adapted[name]) end }
+	local tag = luau.load(fs.readFile("src/client/Controllers/PartyScaleTag.luau"), { environment = environment })()
+	tag.Start({ Destroying = { Once = function(_, listener) onDestroy = listener end } })
+	local errorsBefore = #errors
+	tick:Fire(0.01)
+	local gui = near:FindFirstChild("PartyScaleTag")
+	local label = gui and gui:FindFirstChildOfClass("TextLabel")
+	local taggedGui = tagged:FindFirstChild("PartyScaleTag")
+	check("Party scale tag uses the 70-stud cutoff and shows the two-player label",
+		gui and gui.Adornee == anchor and label and label.Text == "Sized for 2"
+			and label.TextTransparency > 0.99 and far:FindFirstChild("PartyScaleTag") == nil)
+	check("Party scale tag discovers hand-placed tagged enemies",
+		taggedGui and taggedGui:FindFirstChildOfClass("TextLabel").Text == "Sized for 3")
+	near:SetAttribute("AsuraSizedFor", 3)
+	tick:Fire(0.4)
+	check("Party scale tag updates its text in place at bounded opacity", label and label.Text == "Sized for 3"
+		and label.TextTransparency >= 0.15 - EPS and near:FindFirstChild("PartyScaleTag") == gui)
+	near:SetAttribute("AsuraSizedFor", nil)
+	tick:Fire(0.2)
+	check("Party scale tag retains a partially faded label when sizing clears", gui and gui.Parent == near
+		and label.TextTransparency > 0.15 and label.TextTransparency < 1)
+	tick:Fire(0.21)
+	check("Party scale tag removes the label after fading", gui and gui.Parent == nil)
+	tagged:Destroy()
+	tick:Fire(0.01)
+	check("Party scale tag cleans up a destroyed enemy", taggedGui and taggedGui.Parent == nil)
+	far:FindFirstChild("HumanoidRootPart").Position = roblox.Vector3.new(10, 0, 0)
+	tick:Fire(0.2)
+	local active = far:FindFirstChild("PartyScaleTag")
+	onDestroy()
+	check("Party scale tag owner teardown clears live labels and disconnects", active and active.Parent == nil
+		and not tick.Links[1].Connected and #errors == errorsBefore)
+	scene:Destroy()
+end)
+print(string.format("photosensitivity: %d passed, %d failed (%d party scale checks passed)", passed, failed, passed - beforePartyScaleChecks))
+if failed > 0 then
+	error("party scale tag photosensitivity regression failed")
+end

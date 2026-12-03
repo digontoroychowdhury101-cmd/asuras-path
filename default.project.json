@@ -356,6 +356,9 @@
           "BellCallRules": {
             "$path": "src/shared/BellCallRules.luau"
           },
+          "PartyScaling": {
+            "$path": "src/shared/PartyScaling.luau"
+          },
           "NarrativeCatalog": {
             "$path": "src/shared/NarrativeCatalog.luau"
           },
@@ -1185,6 +1188,9 @@
             },
             "BellCalls": {
               "$path": "src/client/Controllers/BellCalls.luau"
+            },
+            "PartyScaleTag": {
+              "$path": "src/client/Controllers/PartyScaleTag.luau"
             },
             "MasteryEffects": {
               "$path": "src/client/Controllers/MasteryEffects.luau"

@@ -281,6 +281,15 @@ function PartySafety.Start(owner: LocalScript)
 	if not ok then
 		warn("[Asura] Bell calls startup failed: " .. tostring(err))
 	end
+	local tagOk, tagError = pcall(function()
+		local controller = script.Parent.PartyScaleTag
+		if controller then
+			require(controller).Start(owner)
+		end
+	end)
+	if not tagOk then
+		warn("[Asura] Party scale tag startup failed: " .. tostring(tagError))
+	end
 end
 
 return PartySafety

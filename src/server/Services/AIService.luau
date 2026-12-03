@@ -3,6 +3,7 @@
 -- PvE combat coordinator. Every agent drives the same CombatRules fighter as a player does, through
 -- CharacterService intents; nothing here applies damage directly except authored boss shockwaves,
 -- which are telegraphed and routed through CombatRules.applyArea.
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +16,9 @@ local Tempo = require(Shared.Simulation.Tempo) :: any
 local Schema = require(Shared.Simulation.MoveSchema) :: any
 local Combat = require(Shared.Simulation.CombatRules)
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
+local PartyScaling = require(Shared.Shared.PartyScaling)
+local PartyService = require(script.Parent.PartyService)
+local BossAttacks = require(script.Parent.BossAttackService)
 local BossTactics = require(script.Parent.BossTactics)
 local BossDuo = require(script.Parent.BossDuo)
 local BossAppearance = require(script.Parent.BossAppearance)
@@ -69,6 +73,9 @@ type Agent = {
 	Pending: PendingAttack?,
 	SubmittedThreat: ThreatCode.Answer?,
 	ThreatModel: Model?,
+	ScaleBase: PartyScaling.Base,
+	ScaleSize: number,
+	NextScaleAt: number,
 	StrafeSign: number,
 	StrafeUntil: number,
 	-- Boss only
@@ -97,6 +104,7 @@ local PERILOUS_LEAD = 0.45
 local NOISE_LIFETIME = 1.5
 local LOS_HEIGHT = Vector3.new(0, 1.5, 0)
 local CLOSE_DETECT = 6
+local SCALE_INTERVAL = 0.25
 
 local agents: { [number]: Agent } = {}
 local turns: { [number]: { Holder: number, Since: number, Until: number } } = {} -- target id -> whose attack turn (MobSpacing)
@@ -110,6 +118,7 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 local ignoreDirty = true
 local running = false
+local partyMembers: { PartyScaling.Member }? = nil
 
 -------------------------------------------------------------------------------------------------
 -- Telegraphing (pure): schedules attacks so a warning always precedes impact by a fair margin.
@@ -639,9 +648,23 @@ local function applyPhase(agent: Agent, boss: BossDef, index: number, self: Enti
 	agent.Profile = phase.AI
 	agent.Deathblows = 0
 	Characters.ForceWeapon(agent.Id, phase.Weapon)
-	Characters.ApplyStats(agent.Id, phase.Stats, false)
 	local f = self.Fighter
+	-- ApplyStats carries deficit and recoverable HP in absolute units, so unscale first and rescale from
+	-- the new phase's base after. An agent built outside newAgent (the boss runtime harness) has no base.
+	local base: PartyScaling.Base? = agent.ScaleBase
+	local stats = phase.Stats
+	if base then
+		PartyScaling.apply(f, base, 1)
+		stats = table.clone(phase.Stats)
+		stats.MaxHP = stats.MaxHP or base.MaxHP
+		stats.PostureCapacity = stats.PostureCapacity or base.PostureCapacity
+	end
+	Characters.ApplyStats(agent.Id, stats, false)
 	f.Posture = 0
+	if base then
+		agent.ScaleBase = { MaxHP = f.MaxHP, PostureCapacity = f.PostureCapacity }
+		PartyScaling.apply(f, agent.ScaleBase, agent.ScaleSize)
+	end
 	f.KOProtected = index < #boss.Phases
 	if phase.Transition then
 		Characters.Tint(agent.Id, phase.Transition.BodyColor)
@@ -787,6 +810,66 @@ end
 -- Agent loop
 -------------------------------------------------------------------------------------------------
 
+local function scalingMembers(): { PartyScaling.Member }
+	if partyMembers then
+		return partyMembers
+	end
+	local members: { PartyScaling.Member } = {}
+	for _, player in Players:GetPlayers() do
+		local entity = Characters.GetEntity(player.UserId)
+		if entity and entity.Model.Parent then
+			local position = entity.Root.Position
+			table.insert(members, {
+				userId = player.UserId, position = { X = position.X, Y = position.Y, Z = position.Z },
+				partyId = PartyService.PartyIdOf(player.UserId),
+				alive = entity.Fighter.State ~= "KO" and not entity.Respawning,
+				inDuel = entity.Duel ~= nil, leaving = player.Parent == nil,
+			})
+		end
+	end
+	partyMembers = members
+	return members
+end
+
+local function updatePartyScale(agent: Agent, self: Entity, now: number)
+	local fighter = self.Fighter
+	if not PartyScaling.canRescale(fighter.State) or agent.Pending or agent.Shockwave
+		or agent.TransitionEnd < math.huge or (agent.Boss and BossAttacks.lastImpact(agent.Id) ~= nil) then
+		-- Refresh on the first safe step, even if the normal polling interval hasn't elapsed.
+		agent.NextScaleAt = now
+		return
+	end
+	if now < agent.NextScaleAt then
+		return
+	end
+	agent.NextScaleAt = now + SCALE_INTERVAL
+
+	local desired: number
+	if agent.Boss then
+		local living = 0
+		-- WorldService keeps Allowed in sync with the fight through SetBossTargets.
+		local allowed = agent.Allowed
+		if allowed then
+			for userId in allowed do
+				local participant = Characters.GetEntity(userId)
+				if participant and participant.Player and participant.Player.Parent and participant.Model.Parent
+					and participant.Fighter.State ~= "KO" and not participant.Respawning then
+					living += 1
+				end
+			end
+		end
+		desired = PartyScaling.size(living)
+	else
+		local position = self.Root.Position
+		desired = PartyScaling.resolve({ X = position.X, Y = position.Y, Z = position.Z }, nil, scalingMembers())
+	end
+	if desired ~= agent.ScaleSize then
+		PartyScaling.apply(fighter, agent.ScaleBase, desired)
+		agent.ScaleSize = desired
+		self.Model:SetAttribute("AsuraSizedFor", if desired >= 2 then desired else nil)
+	end
+end
+
 local function update(agent: Agent, now: number)
 	if agent.AwaitingEntry then return end
 	local self = Characters.GetEntity(agent.Id)
@@ -798,6 +881,7 @@ local function update(agent: Agent, now: number)
 		setMode(agent, "Dead", now)
 		return
 	end
+	updatePartyScale(agent, self, now)
 
 	local boss = agent.Boss
 	if boss and updateBoss(agent, boss, self, now) then
@@ -962,6 +1046,7 @@ local function update(agent: Agent, now: number)
 end
 
 local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: string, profile: AIProfile, region: string, essence: number, home: CFrame, patrol: { Vector3 }): Agent
+	local fighter = assert(Characters.GetEntity(entityId)).Fighter
 	local agent: Agent = {
 		Id = entityId,
 		Kind = kind,
@@ -990,6 +1075,9 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		ThreatModel = nil,
 		StrafeSign = 1,
 		StrafeUntil = -math.huge,
+		ScaleBase = { MaxHP = fighter.MaxHP, PostureCapacity = fighter.PostureCapacity },
+		ScaleSize = 1,
+		NextScaleAt = -math.huge,
 		Boss = nil,
 		AwaitingEntry = false,
 		Phase = 1,
@@ -1481,6 +1569,7 @@ function AIService.Start()
 	assert(not running, "AIService already started")
 	running = true
 	table.insert(disconnectors, Characters.OnStep(function(now: number, _dt: number)
+		partyMembers = nil
 		for i = #noises, 1, -1 do
 			if now - noises[i].Time > NOISE_LIFETIME then
 				table.remove(noises, i)
@@ -1508,6 +1597,7 @@ function AIService.Destroy()
 	table.clear(bossSpawns)
 	for bossId in table.clone(bossAgents) do AIService.DespawnBoss(bossId) end
 	running = false
+	partyMembers = nil
 	for _, disconnect in disconnectors do
 		disconnect()
 	end
