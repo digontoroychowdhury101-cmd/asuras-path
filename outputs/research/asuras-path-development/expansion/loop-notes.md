@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 21 · M4-05 · Entrance, oath and the pair's clue (4 Dec 2026)
+
+- **Started:** from 84bf5ee, usage 61% (weekly 45%).
+- **Build:** an Opus builder wrote `test_twins_entrance` first, then the entrance, sounds, clue, codex reveal and registry guard. It edited 10 files beyond the card's list, each justified, plus a safe snapshot addition to `lune_compat.py`. Review PASS; `verify_all` SUCCESS. Commit db3a01d.
+- **Studio (lock 06:28 to 06:35, Development v289):** nine scripts synced through one combined batch of guarded patches (two created, seven patched). `m4_05_entrance` PASS after a one-line probe fix (`ProfileSchema` sits beside `Shared`, not in it).
+- **Learned:**
+  - The patch generator's combined batch can be written by a script and pasted by a Sonnet helper; resume the same helper with SendMessage for the probe paste.
+  - A client watcher misses the first clip on a model that streams in already playing. Read clip starts on the server, or watch from before the spawn.
+- **Next:** Milestone 4's cards are all built. The board needs a refill (LOOP.md section 8), or M1-03's ruling to unblock M1-04 to M1-08.
+
 ## Iteration 20 · M4-04 · Rewards and old profiles in both kill orders (4 Dec 2026)
 
 - **Started:** from 633b385, usage 55% (weekly 44%).

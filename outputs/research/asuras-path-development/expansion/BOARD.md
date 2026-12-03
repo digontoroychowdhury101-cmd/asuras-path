@@ -763,7 +763,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     2. Old Ash Pagoda profiles keep their token and spent flag, but the old defeat flag does not count as the pair's (`BossArmaments.luau:13` says defeat records are re-keyed; no code does). So such a profile needs a court clear for Iron Oath and the sovereign count. That first clear pays the full first-defeat reward again: 4,000 Essence, 4 shards and 8 ore, plus Zhao's kill ore. Keep that, or re-key the old flag (no second pay, Iron Oath open at once)?
 
 ### M4-05 · Entrance, oath and the pair's clue
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit db3a01d, Development v289. Still owed: a look at Zhao's Intro in the entry shot (V1), the bars and overhead-tag capture (UI session), the two-player check, and the creator questions below.
 - **Creator:**
 - **Size:** M · **Depends on:** M4-02, M4-03 · **Design:** audit ranks 5 to 7
 - **Files:**
@@ -784,6 +784,29 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The title card, the bars and the overhead tag are UI-session files (`InterfaceController`, `BossHud`, `DuoBars`). Hand those changes off.
   - Models are rebuilt by Opus only.
 - **Evidence:**
+  - **Built (db3a01d):**
+    - **Entrance:** the shot frames both Twins (`BossCinematics.pairFrame`). Zhao plays `Intro`, then `IntroReady` when control returns. The Ox plays his Transform clip from 1.1 s, starting 0.78 s in, so the maul meets the shield at 1.4 s with an AnvilHammer clang. No new clip was needed.
+    - **Sounds:** each element has its own project sounds, tied to each warning's impact time. Lightning: a NovaCharge riser, a NovaInk crack and a light whoosh. Iron: AnvilHammer, then a heavy impact and Stone. A cancel, reset or player leaving silences them.
+    - **The clue:** an `OathTablet` on the west guard plinth, with no collision. It reads: "Two names were cut into this stone, and one oath beneath them: what the first lays down, the second takes up."
+    - **Codex:** the pair is revealed only after the clear flag.
+    - **Registry guard:** `tools/animation/registry_guard.py` keeps the Ox's and Shen's entries whenever Zhao's exporter runs (168 bound; the file is byte-identical).
+    - **Unchanged:** Shen's entrance.
+  - **Tests:** `test_twins_entrance` is new (174/0; it failed on HEAD). `--all` 81/0; the protected suites pass with no diff. Review PASS. `verify_all` SUCCESS.
+  - **Studio (v289), `m4_05_entrance` PASS for one player:**
+    - **Codex:** the pair is unbound on a fresh profile and after Shen, and named after a seeded first clear.
+    - **Tablet:** there is one, carrying the line, decorative and unlit, 32 studs from the gate.
+    - **Entry cue:** it lists both Twins, Zhao first, under the exact title "The Twin Sentinels: Zhao and the Iron Ox". The shot lasts 2.4 s, and the three clips are bound.
+    - **Specials:** every special warned with its element.
+    - **Client log:**
+      - The Ox's Transform, the AnvilHammer clang and Zhao's IntroReady all played.
+      - Lightning Spear gave one riser and three cracks, and every Zhao special used only lightning keys. Every Ox special used only iron keys.
+      - Iron Charge's impact sounds came 1.56 s after its clang (expected 1.50), and Colossal Hammer's 1.86 s after (expected 1.80).
+    - **Stills:** in V2 the carving is legible and unlit; in V3 it reads as part of the empty plinth from the approach.
+  - **Not seen:** the client watcher never logged Zhao's `Intro`. Zhao's model streamed in with the clip already started, so the watcher connected late; the server shows the clip bound. The entry video is in `work/m4_05/twins_entrance_v1.mp4`. The probe also measured the Twins moving 98.9 studs during the 2.4 s shot, although the server holds them. Both need a look.
+  - **For the creator:**
+    1. Is the carving's wording right?
+    2. Should the codex reveal the pair after any clear, or only an earned one? Today it follows the clear flag.
+    3. The lightning sounds are stand-ins, since the project has no thunder sound. A real thunderclap needs an ElevenLabs sound (within the credits) and your upload.
 
 ## Creator decisions
 
