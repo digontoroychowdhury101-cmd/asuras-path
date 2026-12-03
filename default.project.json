@@ -347,6 +347,9 @@
           "ArenaRules": {
             "$path": "src/shared/ArenaRules.luau"
           },
+          "PartyRules": {
+            "$path": "src/shared/PartyRules.luau"
+          },
           "NarrativeCatalog": {
             "$path": "src/shared/NarrativeCatalog.luau"
           },
@@ -510,6 +513,9 @@
             "$className": "RemoteEvent"
           },
           "WagerIntent": {
+            "$className": "RemoteEvent"
+          },
+          "PartyRemote": {
             "$className": "RemoteEvent"
           }
         },
@@ -733,6 +739,9 @@
           },
           "WagerService": {
             "$path": "src/server/Services/WagerService.luau"
+          },
+          "PartyService": {
+            "$path": "src/server/Services/PartyService.luau"
           },
           "PbrAssets": {
             "$path": "src/server/Services/PbrAssets.luau"
@@ -1152,6 +1161,9 @@
             },
             "WagerController": {
               "$path": "src/client/Controllers/WagerController.luau"
+            },
+            "PartyAltar": {
+              "$path": "src/client/Controllers/PartyAltar.luau"
             },
             "MasteryEffects": {
               "$path": "src/client/Controllers/MasteryEffects.luau"

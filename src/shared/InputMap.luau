@@ -3,7 +3,7 @@
 -- The one authoritative control scheme. Every binding (combat, spells, menus), every in-world
 -- ProximityPrompt key, the action bar, spell badges and the controls reference read from here, so
 -- a displayed key can never differ from the key that is accepted. Keys are Enum names so the map
--- stays testable outside Roblox; `Interact` is also the key every world prompt uses.
+-- stays testable outside Roblox. World prompts use Interact by default.
 local InputMap = {}
 
 export type Command =
@@ -93,21 +93,29 @@ function InputMap.lookup(owner: Owner, field: "Keys" | "Mouse" | "Pad"): { [stri
 	return result
 end
 
--- Every in-world prompt answers the Interact binding: one key for altars, NPCs, caches, lore,
--- fog gates, bloodstains, portals and the smith.
 InputMap.PromptKey = (byCommand.Interact :: Binding).Keys[1]
 InputMap.PromptPad = (byCommand.Interact :: Binding).Pad[1]
+InputMap.PartyPromptTag = "AsuraPartyPrompt"
+InputMap.PartyPromptKey = "U"
+InputMap.PartyPromptPad = "Unknown" -- All standard gamepad buttons already have bindings.
 
-function InputMap.applyPrompt(prompt: ProximityPrompt)
-	prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[InputMap.PromptKey]
-	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[InputMap.PromptPad]
+-- InputController reapplies the binding when a prompt is shown.
+local partyPrompts: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" })
+
+function InputMap.applyPrompt(prompt: ProximityPrompt, party: boolean?)
+	if party ~= nil then
+		partyPrompts[prompt] = if party then true else nil
+	end
+	local usePartyBinding = partyPrompts[prompt]
+	prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[if usePartyBinding then InputMap.PartyPromptKey else InputMap.PromptKey]
+	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[if usePartyBinding then InputMap.PartyPromptPad else InputMap.PromptPad]
 end
 
 export type PromptView = { Enabled: boolean, Key: string, Pad: string }
 export type Route = "Blocked" | "Prompt" | "Intent"
 
 -- Who owns an Interact press. Open menus and focused text boxes own every key; otherwise the
--- newest visible prompt on this device's Interact input owns it (touch USE drives any prompt),
+-- newest visible prompt on this device's Interact input owns it (tap party prompts directly),
 -- and only with no such prompt does the press become the server Interact intent.
 function InputMap.routeInteract(device: string, prompts: { PromptView }, blocked: boolean): (Route, number?)
 	if blocked then
@@ -115,7 +123,7 @@ function InputMap.routeInteract(device: string, prompts: { PromptView }, blocked
 	end
 	for index = #prompts, 1, -1 do
 		local prompt = prompts[index]
-		if prompt.Enabled and (device == "Touch"
+		if prompt.Enabled and ((device == "Touch" and prompt.Key ~= InputMap.PartyPromptKey)
 			or (device == "Keyboard" and prompt.Key == InputMap.PromptKey)
 			or (device == "Gamepad" and prompt.Pad == InputMap.PromptPad)) then
 			return "Prompt", index

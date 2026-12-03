@@ -253,6 +253,7 @@ RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, f
 	creatures:Update(frame)
 end)
 
+task.defer(function() local ok, err = pcall(function() require(controllers:WaitForChild("PartyAltar", timeout) :: ModuleScript).Start(script) end) if not ok then warn("[Asura] Party altar startup failed: " .. tostring(err)) end end)
 player:SetAttribute("AsuraClientReady", true)
 -- The opening: the title, then (for a newcomer) the appearance screen, then the prologue's veil.
 task.spawn(function()

@@ -436,6 +436,7 @@ local ok, problem = xpcall(function(): boolean
 		task.spawn(hydrate, player)
 	end
 
+	task.defer(function() local ok, err = pcall(function() require(Services:WaitForChild("PartyService", 10) :: ModuleScript).Start(script) end) if not ok then warn("[Asura] Party service startup failed: " .. tostring(err)) end end)
 	Workspace:SetAttribute(READY_ATTRIBUTE, true)
 	Workspace:SetAttribute("AsuraReady", true)
 	local rings = Colosseum.GetRings()
