@@ -173,3 +173,17 @@ Single-client Play on Development, saved as v238. Studio's BossBodies and BossAr
   For both tests, the probe moved the body onto the terrain. Before activating any of these bosses:
   1. Set each reserved Center Y to the terrain, or to a built arena slab, three studs under the spawn.
   2. Add a test that each reserved site's floor sits on the terrain.
+
+## Reserved arena heights set to the terrain (3 December 2026)
+
+`Overworld.ReservedArenas` centre Y (which is also the archived boss's spawn) is now heightAt + 4.5 rounded up. The future slab top (Y - 2) therefore sits 0.5 to 1.4 studs above the terrain surface at the centre. A new check in `test_boss_encounters.luau` fails if any site leaves that band.
+
+| Boss | Old Y | New Y | Footprint relief (heightAt) |
+|---|---|---|---|
+| VenerableBaize | 700 | 614 | 607-625 |
+| SovereignWu | 0 | 241 | 230-244 |
+| SlumberingTitan | 130 | 170 | 137-172 |
+| TwinSentinels | 150 | 182 | 131-206 |
+| AzureWyrm | 1300 | 1166 | 1102-1187 |
+
+The footprints are not flat. Activating a site needs a rectangular arena pad, like the barrier arena's, so the slab does not bury its uphill side or float on its downhill side. Twins and Wyrm need it most. verify_all passes.

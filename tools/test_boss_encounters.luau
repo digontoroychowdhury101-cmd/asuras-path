@@ -212,5 +212,12 @@ if okFs then
 	end
 	check(minGap >= 0.05, "the summit pad still seats the original slab without overlap")
 	check(maxGap <= 2, "the summit pad still sits within one step of its original slab")
+	-- Reserved (archived) sites: the spawn and the future slab top (spawn - 3 + FloorLift) sit just on the terrain
+	-- at the arena centre. Baize's was 89 studs in the air and Wu's 236 under the ravine floor (Play, v238).
+	for id, site in Overworld.ReservedArenas do
+		local c = site.Arena.Center
+		local gap = c.Y - 3 + (lift or 0) - (Overworld.heightAt(c.X, c.Z) + 2)
+		check(gap >= 0.05 and gap <= 2, string.format("reserved %s floor sits on the terrain (gap %.1f)", id, gap))
+	end
 end
 print(string.format("Boss encounters: %d checks passed", checks))

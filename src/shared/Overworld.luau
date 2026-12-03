@@ -275,12 +275,15 @@ function Overworld.shenLake(): any
 end
 
 -- Future arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
+-- Centre Y is the spawn: heightAt at the centre + 4.5, rounded up, so the future slab top (Y - 2) sits
+-- just above the terrain surface (heightAt + 2). The footprints are not flat (Twins and Wyrm fall 70-85
+-- studs across); activating a site needs an arena pad like the barrier's.
 Overworld.ReservedArenas = {
-	VenerableBaize = { Region = "Snowfields", Arena = { Center = v(-2400, 700, -8200), Size = v(180, 100, 180) } },
-	SlumberingTitan = { Region = "AridBasin", Arena = { Center = v(-9300, 130, -2000), Size = v(180, 100, 180) } },
-	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 0, -1700), Size = v(180, 100, 180) } },
-	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 150, -3100), Size = v(180, 100, 180) } },
-	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1300, -8400), Size = v(180, 100, 180) } },
+	VenerableBaize = { Region = "Snowfields", Arena = { Center = v(-2400, 614, -8200), Size = v(180, 100, 180) } },
+	SlumberingTitan = { Region = "AridBasin", Arena = { Center = v(-9300, 170, -2000), Size = v(180, 100, 180) } },
+	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
+	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3100), Size = v(180, 100, 180) } },
+	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1166, -8400), Size = v(180, 100, 180) } },
 }
 
 -------------------------------------------------------------------------------------------------
