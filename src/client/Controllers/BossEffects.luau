@@ -3,7 +3,18 @@ local Tween = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local WorldState = require(script.Parent.WorldStateController)
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
+-- An offline suite may load this controller without the catalog (test_boss_hazard_cancel); then no move is the Twins'.
+local Catalog = (require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossAttackCatalog) :: any) or {}
 local Effects = {}
+-- The Twins' specials by id (expansion M4-03): their warnings are drawn to the server's own reach. A Twin under the
+-- oath inherits its partner's moves with the same ids, so the reads follow the move, not the fighter.
+local TWINS: { [string]: boolean } = {}
+for _, list in { Catalog.Zhao or {}, Catalog.Bull or {} } do
+	for _, attack in list do TWINS[attack.Id] = true end
+end
+-- BossAttackService strikes a charge at every player whose root is within this many studs of the segment from where
+-- the Twin stood to where its target stood (Rules.segmentHit). The two must change together.
+local CHARGE_REACH = 5
 -- Shock waves scheduled for later, keyed by the boss that cast them: a fight that ends cancels every one not yet drawn,
 -- an attack the server cuts short cancels only that boss's.
 local pendingWaves: { [thread]: number } = {}
@@ -19,10 +30,11 @@ local function spark(position: Vector3, color: Color3, size: Vector3, duration: 
 	Debris:AddItem(p, duration)
 	return p
 end
-local function ring(origin: Vector3, radius: number, duration: number, color: Color3)
+local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?)
 	for i = 1, 32 do
 		local angle = i * math.pi * 2 / 32
 		local p = spark(origin, color, Vector3.new(1, 0.4, 1), duration + 0.2)
+		if name then p.Name = name end
 		p.CFrame *= CFrame.Angles(0, -angle, 0)
 		Tween:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
 			Size = Vector3.new(1, 0.4, radius * math.pi / 16), Transparency = 0.8 }):Play()
@@ -34,6 +46,28 @@ local function lane(origin: Vector3, aim: Vector3, color: Color3, duration: numb
 	if delta.Magnitude < 1 then return nil end
 	local p = spark((origin + endpoint) / 2, color, Vector3.new(28, 0.4, delta.Magnitude), duration)
 	p.CFrame, p.Transparency = CFrame.lookAt(p.Position, endpoint), 0.65
+	return p
+end
+-- A Twin's charge (expansion M4-03): the lane covers what the server strikes, the segment from origin to aim widened by
+-- CHARGE_REACH on every side, so it over-reaches only at its square corners. A fill runs from the Twin's end and meets
+-- the far end at impact, as a ring meets its edge. Both hold their transparency: nothing blinks.
+local function chargeLane(origin: Vector3, aim: Vector3, color: Color3, duration: number): Part
+	local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
+	local direction = if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis
+	local floor = origin.Y + 0.2
+	local back = Vector3.new(origin.X, floor, origin.Z) - direction * CHARGE_REACH
+	local front = Vector3.new(aim.X, floor, aim.Z) + direction * CHARGE_REACH
+	local length = (front - back).Magnitude
+	local p = spark((back + front) / 2, color, Vector3.new(CHARGE_REACH * 2, 0.4, length), duration)
+	p.Name, p.Transparency = "TwinsChargeLane", 0.65
+	p.CFrame = CFrame.lookAt(p.Position, front)
+	local fill = spark(back, color, Vector3.new(CHARGE_REACH * 2, 0.5, 0.2), duration)
+	fill.Name, fill.Transparency = "TwinsChargeFill", 0.45
+	fill.CFrame = CFrame.lookAt(back + direction * 0.1, front)
+	-- The fill goes with the lane on a reset or defeat. The server sends no cancel for a charge, so a staggered Twin's
+	-- lane stays up until its impact time, as the old ring did.
+	fill.Parent = p
+	Tween:Create(fill, TweenInfo.new(duration, Enum.EasingStyle.Linear), { CFrame = p.CFrame, Size = Vector3.new(CHARGE_REACH * 2, 0.5, length) }):Play()
 	return p
 end
 
@@ -115,7 +149,13 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
 	if cue.Kind == "Telegraph" and d.kind then
 		local duration = math.max(0.1, (tonumber(d.impact) or cue.Time + 1) - cue.Time)
+		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
 		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, 0.4, d.oz), origin, color, duration)
+		elseif twins and d.kind == "ShieldCharge" then
+			trackArea(chargeLane(Vector3.new(d.ox, origin.Y, d.oz), origin, color, duration), cue.Source)
+		elseif twins and d.kind == "Shockwave" and tonumber(d.radius) then
+			-- The hammer's wave leaves from where the Ox stands and runs its full radius (BossHazards), so its warning does too.
+			ring(Vector3.new(d.ox, origin.Y, d.oz), tonumber(d.radius) :: number, duration, color, "TwinsWave")
 		else ring(origin, math.min(tonumber(d.radius) or 15, 30), duration, color) end
 	elseif cue.Kind == "BossHazard" then
 		local radius, speed = tonumber(d.radius) or 30, tonumber(d.speed) or 36
@@ -130,7 +170,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 				local pending: thread
 				pending = task.delay(i * (tonumber(d.interval) or 1), function()
 					pendingWaves[pending] = nil
-					ring(origin, radius, radius / speed, color)
+					ring(origin, radius, radius / speed, color, if TWINS[tostring(d.move)] then "TwinsWave" else nil)
 				end)
 				pendingWaves[pending] = cue.Source
 			end

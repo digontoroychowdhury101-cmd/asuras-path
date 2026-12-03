@@ -100,5 +100,60 @@ check("swing cue for boss-only arms and looks with melee clips only", has("src/s
 check("client plays BossSwing as an action, not a transform", has("src/client/Controllers/InterfaceController.luau", "cue.Kind == \"BossSwing\""))
 check("clip slots match the moveset", #AnimRules.slots("IronBull", 1) == 13 and #AnimRules.slots("GeneralZhao", 1) == 13)
 
+-- 9. Expansion M4-03: the Ox's reads match the server. Iron Charge draws the lane the server's segment check strikes
+--    (BossAttackService strike), and Colossal Hammer's warning and its travelling wave both reach the full radius from
+--    where the Ox stands (BossHazards: the wave grows from the origin at Speed out to Radius). The real BossEffects runs
+--    on the offline harness (tools/boss_effects_scene.luau); the court floor is Y 179 and the Twins strike from Y 182.
+do
+	local Scene = require("./boss_effects_scene")
+	local Catalog = require("../src/shared/BossAttackCatalog")
+	local V3 = require("@lune/roblox").Vector3
+	local server = src("src/server/Services/BossAttackService.luau")
+	local reach = tonumber(string.match(server, "Rules%.segmentHit%(p%.X, p%.Z, origin%.X, origin%.Z, aim%.X, aim%.Z, ([%d%.]+)%)"))
+	check("M4-03: the server strikes a charge within a fixed reach of its segment", reach ~= nil
+		and string.find(server, 'if a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge" then', 1, true) ~= nil)
+	check("M4-03: the harness sends the server's Telegraph and BossHazard fields", string.find(server, Scene.TelegraphFields, 1, true) ~= nil
+		and string.find(server, Scene.HazardFields, 1, true) ~= nil)
+	check("M4-03: the hammer's wave grows from the Ox at its Speed out to its Radius", has("src/server/Services/BossHazards.luau",
+		"local duration = a.Duration or (if kind == \"Barrage\" then a.Radius / speed + 1 else a.Radius / speed)")
+		and has("src/shared/BossEncounterRules.luau", "and distance <= math.min(radius, elapsed * speed + 3)"))
+	local function find(list, id) for _, a in Catalog[list] do if a.Id == id then return a end end return nil end
+	local charge, hammer = find("Bull", "IronCharge"), find("Bull", "ColossalHammer")
+	check("M4-03: Iron Charge is the 50-stud ShieldCharge, Colossal Hammer the 65-stud wave at speed 26", charge.Kind == "ShieldCharge"
+		and charge.Radius == 50 and hammer.Kind == "Shockwave" and hammer.Radius == 65 and hammer.Speed == 26)
+	local rootY, ox = 182, V3.new(-1900, 182, -3100)
+	for _, case in { { "straight, at the full 50", V3.new(-1900, 182, -3050) }, { "short, 20 studs", V3.new(-1888, 182, -3116) },
+		{ "diagonal, 50 studs", V3.new(-1900 + 35.36, 182, -3100 - 35.36) } } do
+		local h = Scene.new()
+		local data = Scene.telegraph(charge, ox, case[2], rootY, 10)
+		local started = h.cue("Telegraph", data, 10)
+		local lane = h.named("TwinsChargeLane")[1]
+		local ok, detail = Scene.laneMatches(lane, ox, case[2], reach or 0)
+		check("M4-03: Iron Charge (" .. case[1] .. ") draws the server's lane: " .. detail, ok)
+		check("M4-03: Iron Charge's lane lies on the court floor", lane and math.abs(lane.Position.Y - (rootY - 3)) <= 0.5)
+		check("M4-03: Iron Charge draws a lane, not the 30-stud ring", select(3, h.ring(started)) == 0)
+		local fill = h.named("TwinsChargeFill")[1]
+		local tween
+		for _, t in started do if t.Part == fill then tween = t end end
+		check("M4-03: Iron Charge's fill runs the lane's length and reaches its far end at impact", tween and lane
+			and math.abs(tween.Goal.Size.Z - lane.Size.Z) < 1e-6 and (tween.Goal.CFrame.Position - lane.Position).Magnitude < 1e-6
+			and math.abs(tween.Info.Time - (data.impact - 10)) < 1e-6)
+		check("M4-03: nothing in Iron Charge's lane blinks (no transparency tween)", tween and tween.Goal.Transparency == nil and #started == 1)
+	end
+	local h = Scene.new()
+	local aim = V3.new(-1900, 182, -3080)
+	local data = Scene.telegraph(hammer, ox, aim, rootY, 4)
+	local centre, radius, pieces, duration = h.ring(h.cue("Telegraph", data, 4))
+	check(string.format("M4-03: Colossal Hammer's warning reaches %.1f studs (server 65)", radius), pieces > 0 and math.abs(radius - hammer.Radius) < 1e-6)
+	check("M4-03: Colossal Hammer's warning is centred on the Ox, where the wave starts", centre and math.abs(centre.X - ox.X) < 1e-6
+		and math.abs(centre.Z - ox.Z) < 1e-6)
+	check("M4-03: Colossal Hammer's warning closes at impact", math.abs(duration - (data.impact - 4)) < 1e-6)
+	local waveCentre, waveRadius, wavePieces, travel = h.ring(h.cue("BossHazard", Scene.hazard(hammer, ox, aim, data.impact), data.impact))
+	check(string.format("M4-03: Colossal Hammer's wave travels its full %.1f studs (server 65)", waveRadius), wavePieces > 0
+		and math.abs(waveRadius - hammer.Radius) < 1e-6 and waveCentre and math.abs(waveCentre.X - ox.X) < 1e-6 and math.abs(waveCentre.Z - ox.Z) < 1e-6)
+	check(string.format("M4-03: the drawn wave moves at the server's speed (%.2f s for 65 studs at 26)", travel), math.abs(travel - hammer.Radius / hammer.Speed) < 1e-6)
+	check("M4-03: the hammer's warning and wave are tagged for the Play probe's client check", #h.named("TwinsWave") == pieces + wavePieces)
+end
+
 print(string.format("iron bull: %d passed, %d failed", passed, failed))
 if failed > 0 then error("iron bull regression failed") end
