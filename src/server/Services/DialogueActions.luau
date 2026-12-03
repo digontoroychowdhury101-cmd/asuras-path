@@ -11,6 +11,20 @@ local World=require(script.Parent.WorldService)
 local Shop=require(script.Parent.ShopService)
 local Loot=require(script.Parent.LootService)
 local Actions={}
+type SharedListener = (player: Player, kind: "Lore" | "Step", id: string) -> ()
+local shared: {SharedListener}={}
+function Actions.OnShared(fn: SharedListener): () -> ()
+ table.insert(shared,fn)
+ return function()
+  local index=table.find(shared,fn);if index then table.remove(shared,index) end
+ end
+end
+function Actions.share(player: Player,kind: "Lore" | "Step",id: string)
+ for _,fn in table.clone(shared) do pcall(fn,player,kind,id) end
+end
+function Actions.clearShared()
+ table.clear(shared)
+end
 -- Who may act at a point: an idle or resting Emissary, outside duels and boss fights, hunted by no foe, within reach.
 function Actions.near(player: Player,point: Vector3,reach: number?): boolean
  local e=Characters.GetActor(player.UserId)

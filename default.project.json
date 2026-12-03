@@ -356,6 +356,9 @@
           "BellCallRules": {
             "$path": "src/shared/BellCallRules.luau"
           },
+          "WitnessRules": {
+            "$path": "src/shared/WitnessRules.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -745,6 +748,9 @@
           },
           "DialogueService": {
             "$path": "src/server/Services/DialogueService.luau"
+          },
+          "WitnessService": {
+            "$path": "src/server/Services/WitnessService.luau"
           },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"

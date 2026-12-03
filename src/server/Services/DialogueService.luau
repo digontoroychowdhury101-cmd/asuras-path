@@ -60,7 +60,7 @@ local function lore(player: Player,id: string)
  if not nearby(player,point) then return end
  busy[player.UserId]=true
  local ok,err=Actions.lore(player,id,function() return nearby(player,point) end);busy[player.UserId]=nil
- if ok then Actions.refresh(player.UserId);remote:FireClient(player,{action="Lore",id=id,view=Actions.view(player.UserId)})
+ if ok then Actions.refresh(player.UserId);remote:FireClient(player,{action="Lore",id=id,view=Actions.view(player.UserId)});Actions.share(player,"Lore",id)
  else remote:FireClient(player,{action="Result",message=tostring(err)}) end
 end
 local function handle(player: Player,p: any)
@@ -100,7 +100,7 @@ local function handle(player: Player,p: any)
   if quest then -- the errand's step is recorded before the next line is spoken (QuestRules)
    busy[id]=true;local success,ok,why=pcall(Actions.step,player,s.NPC,quest,function() return valid(player,s) end);busy[id]=nil
    if not success then warn("[DialogueService] errand step failed: "..tostring(ok));why="Something went wrong. Speak to them again." end
-   if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end
+   if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end;Actions.share(player,"Step",quest.Step)
    if not valid(player,s) then return end -- the step stands; a panel closed while it was saved is never reopened
   end
   s.Node=choice.Next;s.Panel=if quest then nil else choice.Action
@@ -125,7 +125,7 @@ end
 local function bell(player: Player) -- the tongueless bell's prompt (QuestRules): Actions.lift answers, or nothing out of reach
  local id=player.UserId;if busy[id] then return end
  busy[id]=true;local done,reply=pcall(Actions.lift,player);busy[id]=nil
- if done and reply then remote:FireClient(player,reply) end
+ if done and reply then remote:FireClient(player,reply);if reply.action=="Result" then Actions.share(player,"Step","lift") end end
 end
 function Service.Start()
  assert(not root,"DialogueService already started")

@@ -415,6 +415,7 @@ local ok, problem = xpcall(function(): boolean
 	RouteGates.Start()
 	Colosseum.Start()
  Dialogue.Start();started.Dialogue=true
+ local witnessStarted,witnessError=pcall(function() local witness=require(Services:WaitForChild("WitnessService",10) :: ModuleScript);witness.Start();table.insert(disconnectors,witness.Destroy) end);if not witnessStarted then warn("[Asura] Witness service startup failed: "..tostring(witnessError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true
