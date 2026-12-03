@@ -24,6 +24,7 @@ local EncounterHandoff = require(script.Parent.EncounterHandoff)
 local BossRules = require(Shared.Shared.BossEncounterRules)
 local LakeRules = require(Shared.Shared.ShenLakeRules)
 local Progression = require(Shared.Shared.ProgressionRules)
+local Hearth = require(Shared.Shared.HearthScene)
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
@@ -60,6 +61,7 @@ type Session = {
 	LastFlush: number,
 	Life: number,
 	DeathLife: number,
+	Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?, -- M5-02: live only, never saved
 }
 
 type Fight = {
@@ -342,6 +344,36 @@ local function discover(s: Session, position: Vector3)
 				return store:RecordDiscovery(s.UserId, id)
 			end)
 		end
+	end
+end
+
+-- Expansion M5-02, the hearth scene: a session holding any sovereign's defeat flag, out of a boss fight and near Lin or
+-- Gao, saves the scene's discovery once through ReadFind (pays nothing) and only then tells this player's client to play
+-- it, through the read-only attribute Hearth.Attribute. The client cannot ask for it; a seen scene never starts again.
+-- The server is not told when the title screen closes, and a returning player spawns beside Lin under it, so the step
+-- also waits until the session has walked away from where it was first seen (Hearth.begun; a server placement moves that
+-- point, Hearth.placed) and has then stood near the speakers for Hearth.Settle seconds.
+local function hearth(s: Session, position: Vector3, now: number)
+	local mark = s.Hearth
+	if not mark then
+		s.Hearth = { From = position, Last = position, Begun = false, Since = nil }
+		return
+	end
+	if not mark.Begun and Hearth.placed(mark.Last.X, mark.Last.Z, position.X, position.Z) then
+		mark.From = position
+	end
+	mark.Last = position
+	mark.Begun = mark.Begun or Hearth.begun(mark.From.X, mark.From.Z, position.X, position.Z)
+	if not mark.Begun or s.Fight or not Hearth.due(s.Bosses, s.Discoveries, position.X, position.Y, position.Z) then
+		mark.Since = nil
+		return
+	end
+	mark.Since = mark.Since or now
+	if now - (mark.Since :: number) < Hearth.Settle then
+		return
+	end
+	if WorldService.ReadFind(s.UserId, Hearth.Id) == "Read" then
+		s.Player:SetAttribute(Hearth.Attribute, Hearth.Id)
 	end
 end
 
@@ -1640,6 +1672,7 @@ function WorldService.Start()
 						s.Player:SetAttribute("AsuraRegion", region)
 					end
 					discover(s, position)
+					hearth(s, position, clock)
 				end
 				if clock - s.LastFlush >= FLUSH_INTERVAL then
 					flush(s)

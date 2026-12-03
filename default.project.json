@@ -380,6 +380,9 @@
           "ClearedGround": {
             "$path": "src/shared/ClearedGround.luau"
           },
+          "HearthScene": {
+            "$path": "src/shared/HearthScene.luau"
+          },
           "OddCorners": {
             "$path": "src/shared/OddCorners.luau"
           },
@@ -998,6 +1001,9 @@
         },
         "ClearedGround": {
           "$path": "src/client/Controllers/ClearedGround.client.luau"
+        },
+        "HearthScene": {
+          "$path": "src/client/Controllers/HearthScene.client.luau"
         },
         "Lift": {
           "$path": "src/client/Controllers/Lift.client.luau"
