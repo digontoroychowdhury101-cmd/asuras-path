@@ -365,6 +365,9 @@
           "HiddenWalls": {
             "$path": "src/shared/HiddenWalls.luau"
           },
+          "EasterEggs": {
+            "$path": "src/shared/EasterEggs.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -769,6 +772,9 @@
           },
           "HiddenWallService": {
             "$path": "src/server/Services/HiddenWallService.luau"
+          },
+          "EasterEggService": {
+            "$path": "src/server/Services/EasterEggService.luau"
           },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"

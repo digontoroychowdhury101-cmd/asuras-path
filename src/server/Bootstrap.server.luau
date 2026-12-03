@@ -434,6 +434,13 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, walls.Destroy)
 	end)
 	if not wallsStarted then warn("[Asura] Hidden walls startup failed: " .. tostring(wallsError)) end
+	-- Expansion M3-02: the five easter eggs and their notices (after WorldService).
+	local eggsStarted, eggsError = pcall(function()
+		local eggs = require(Services:WaitForChild("EasterEggService", 10) :: ModuleScript) :: any
+		eggs.Start()
+		table.insert(disconnectors, eggs.Destroy)
+	end)
+	if not eggsStarted then warn("[Asura] Easter eggs startup failed: " .. tostring(eggsError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true
