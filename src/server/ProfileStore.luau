@@ -218,9 +218,13 @@ function Store.DeriveStats(souls: Souls): DerivedStats
  local affinity=Progression.affinity(infusion,souls.attributes)
  local signature=rpg~=nil and Progression.masteryRank(rpg.Mastery[weapon] or 0)>=5
  local armor=ArmorRules.worn(rpg and rpg.Armor,rpg and rpg.ArmorSet) -- a stripped view (ranked sets rpg=nil) wears nothing
+ local beads=0 -- vow beads (M1-09): one per claimed mini-boss flag; a ranked view drops the world, so it has none
+ local flags=souls.world and souls.world.minibosses
+ if flags then for _ in flags do beads+=1 end end
+ local beadHP,beadPosture=Progression.vowBonus(beads)
  return {InfusionBurn=affinity.Burn,InfusionStun=affinity.Stun,GuardPierce=affinity.GuardPierce,VoidScale=affinity.VoidScale,SignatureFinisher=signature,
-  MaxHP=Settings.Health.MaxHP+stats.HPBonus, MaxStamina=Settings.Stamina.Max+stats.StaminaBonus,
-  PostureCapacity=Settings.Posture.StanceBreakThreshold+stats.PostureBonus+armor.Posture, Protection=armor.Protection, ArmorSpeed=armor.Speed, StrengthScale=stats.StrengthScale,
+  MaxHP=Settings.Health.MaxHP+stats.HPBonus+beadHP, MaxStamina=Settings.Stamina.Max+stats.StaminaBonus,
+  PostureCapacity=Settings.Posture.StanceBreakThreshold+stats.PostureBonus+armor.Posture+beadPosture, Protection=armor.Protection, ArmorSpeed=armor.Speed, StrengthScale=stats.StrengthScale,
   DexterityScale=stats.DexterityScale, MaxQi=stats.MaxQi, RallyScale=stats.RallyScale, SpellScale=stats.SpellScale}
 end
 

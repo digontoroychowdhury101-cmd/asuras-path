@@ -437,6 +437,7 @@ local function rankedStats(userId: number): any
 	view.inventory = table.clone(record.inventory)
 	view.inventory.reinforcement = {}
  view.rpg=nil
+	view.world = nil -- and no vow beads (M1-09): those are story progression as well
 	return ProfileStore.DeriveStats(view)
 end
 

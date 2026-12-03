@@ -74,4 +74,15 @@ function Rules.mastery(p: any,weapon: string,xp: number)
  if not p.inventory.Weapons[weapon] then return end
  p.weaponMastery[weapon]=math.min(9007199254740991,(p.weaponMastery[weapon] or 0)+xp)
 end
+-- Vow beads (expansion M1-09, creator's numbers of 3 Dec): one bead per guard's first defeat, read from the
+-- world.minibosses flags. Every four beads give a step of health and posture, up to six steps.
+Rules.VowBeads = table.freeze({ PerStep = 4, MaxSteps = 6, HealthPerStep = 6, PosturePerStep = 3 })
+function Rules.vowSteps(beads: number): number
+ local v = Rules.VowBeads
+ return math.clamp(math.floor(math.max(beads, 0) / v.PerStep), 0, v.MaxSteps)
+end
+function Rules.vowBonus(beads: number): (number, number)
+ local steps = Rules.vowSteps(beads)
+ return steps * Rules.VowBeads.HealthPerStep, steps * Rules.VowBeads.PosturePerStep
+end
 return table.freeze(Rules)
