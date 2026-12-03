@@ -832,7 +832,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - **For the creator:** (1) the Warden still respawns for a player who has beaten him, so the quiet scene sits beside a living Warden. Keep that, or keep him away for cleared players? (2) The figures are plain Parts. Want them modelled (an Opus Blender task) or kept simple? (3) Found while building, not changed: the Bell Terrace altar's dressing puts three retaining walls (`Set_TerraceCourt_08`, `_10`, `_11`) 4.5 to 16 studs from the Warden's spawn, inside his held ground. Intended?
 
 ### M5-02 · A hearth scene: Lin and Gao after the first sovereign
-- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Status:** Verified for one player (4 Dec 2026), commit 7b75d6b, Development v291. Still owed: a live skip by key and by tap, stills of both bubbles, and the two-player check (a second player sees nothing).
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** EX-23 · **Template:** T5
 - **What the player sees:** after the first sovereign falls, Lin and Gao talk once by the fire where they stand. They disagree about the six in a few short lines. The scene lasts under 45 seconds and can be skipped.
@@ -842,6 +842,14 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   3. The lines come from a fixed list, follow antislop, and change no dialogue node, choice or quest outcome.
   4. Any key or tap skips it. Nothing flashes.
   5. Tests cover the trigger gate, the length cap and the skip. The Play probe sees it trigger once. `PASS`.
+- **Evidence:** built by an Opus builder, tests first. Review round 1 FAIL on two blockers: the scene could fire, save as seen and be skipped by the click that dismisses the title screen; and lines 1 to 3 called the fallen sovereign "the disciple", which does not fit Shen. Round 2 PASS. `test_hearth_scene` 372/0, `--all` 83/0, `verify_all` SUCCESS.
+  - New: `src/shared/HearthScene.luau` (lines, timing, gate, skip rule) and `src/client/Controllers/HearthScene.client.luau` (LocalScript). `WorldService` adds a step to its once-a-second sweep. No remote; no dialogue node, choice or quest outcome changed.
+  - The gate is on the server: any sovereign flag, no boss fight, within 24 studs of Lin or Gao for 2 s, after the player has walked 6 flat studs from where the session was first seen (the server gets no title signal, and a player under the title cannot move). It then saves the `ByTheFire` discovery through `ReadFind` (pays nothing, schema 4) and only after a "Read" sets `AsuraHearthScene`. The client also waits until the title gui is gone.
+  - The lines: Lin, "A chain has gone slack. I lit incense for the one who wore it." Gao, "Light it for the Emissary. That one would have killed them." Lin, "I keep incense for all six. Each had a name before your chains." Gao, "And I forged the links that held them. I heard each one pull." Lin, "Then you heard them suffer, and you still call the chains a mercy." Gao, "They kept the Abyss shut. I never asked the chains to be kind." Lin, "Then why do you still listen for them at night?" Gao, "Because the others are still pulling, Lin. Your incense will not hold them." 41.6 s in all.
+  - Mobile cap: 0 parts, 0 sounds, 1 LocalScript, 2 BillboardGuis (plus at most two local markers if a speaker has not streamed in).
+  - Studio (Development v291): three scripts synced by guarded patch (hashes match). `m5_02_hearth` PASS (7 checks, ReadFind stood in, so no save was queued): no scene while not begun, without a flag, or when seen; marked once and told to the client beside Lin; nothing on the promenade; all restored. With the title closed on the client, a watcher saw `[HearthScene] played LinGao`, the eight lines one bubble at a time (Lin, Gao, alternating), and `[HearthScene] done` 41.7 s later with both bubbles removed.
+  - Not checked live: the skip (the client plays once per session, so a replay needs a fresh Play; the suite covers it), and readable stills of the bubbles (the one still taken was blocked by a pillar and the Colosseum panel).
+  - **For the creator:** (1) the scene starts about 2 s after the player walks up to Lin or Gao. Fine, or wait longer? (2) It is marked seen when it starts, so a skipped or interrupted scene never replays. Want a replay instead? (3) The discovery banner "BY THE FIRE · Discovered" and its stinger play as the scene opens (the banner is the UI session's). Keep, or ask the UI session to hide this one?
 
 ### M5-03 · Bowl Memories: three cracked bowls
 - **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)

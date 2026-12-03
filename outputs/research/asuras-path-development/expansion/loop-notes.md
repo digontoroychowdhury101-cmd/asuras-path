@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 24 · M5-02 · A hearth scene: Lin and Gao after the first sovereign (4 Dec 2026)
+
+- **Started:** from f8902f4, usage 16% (weekly 47%).
+- **Build:** an Opus builder, tests first. Review round 1 FAIL: the title-screen trigger (the bonfire is the start altar, so the scene saved as seen under the title and the dismissing click skipped it) and "the disciple" for Shen. Fixed with a walk-6-studs begin rule on the server, a title wait on the client, neutral lines and a readable discovery id. Round 2 PASS. `verify_all` SUCCESS. Commit 7b75d6b.
+- **Studio (lock 07:36 to 07:40, Development v291):** three scripts synced in one guarded batch (hashes match). `m5_02_hearth` PASS; with the title closed on the client, the whole scene played (41.7 s) and cleaned up.
+- **Learned:**
+  - The server never hears when the title screen closes. Anything that triggers near the start altar needs a begin rule the title cannot satisfy, such as walking a few studs.
+  - To watch a client scene in a probe Play, destroy `PlayerGui.AsuraTitle` on the client first.
+- **Next:** M5-03 (Bowl Memories).
+
 ## Iteration 23 · M5-01 · Cleared ground at the Warden's graves (4 Dec 2026)
 
 - **Started:** from 379b8e4, usage 11% (weekly 47%).
