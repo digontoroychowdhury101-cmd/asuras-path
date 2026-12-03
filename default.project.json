@@ -263,6 +263,9 @@
           "ShenPresentationData": {
             "$path": "src/shared/ShenPresentationData.luau"
           },
+          "TwinsPresentationData": {
+            "$path": "src/shared/TwinsPresentationData.luau"
+          },
           "BossRigs": {
             "$path": "src/shared/BossRigs.luau"
           },
@@ -1185,6 +1188,9 @@
             },
             "EncounterHandoffController": {
               "$path": "src/client/Controllers/EncounterHandoffController.luau"
+            },
+            "TwinsPresentation": {
+              "$path": "src/client/Controllers/TwinsPresentation.luau"
             },
             "CreatureMotion": {
               "$path": "src/client/Controllers/CreatureMotion.luau"

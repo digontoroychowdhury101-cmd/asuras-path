@@ -421,6 +421,12 @@ function Overworld.courtDressing(id: string): { any }
 			{ Solid = false, Light = { Range = 40, Brightness = 2.2, Color = { 255, 176, 96 } } })
 		-- Empty guard plinths framing the entrance on the forecourt.
 		add("GuardPlinth", { 10, 6, 10 }, c.X + side * 32, F + 2, court.Gate.Placement.Z + 16, 0, "Limestone", pal.Soot)
+		if id == "TwinSentinels" and side == -1 then
+			-- The pair's clue (M4-05): a slate face set into the west plinth's side toward the approach, its line carved by
+			-- BossArenas from NarrativeCatalog.Carvings. Decorative: no collision, no reward.
+			add("OathTablet", { 7, 4, 0.4 }, c.X + side * 32, F + 2.5, court.Gate.Placement.Z + 16 + 5 + 0.2, 0, "Slate", pal.Masonry,
+				{ Solid = false, Carving = "TwinOath" })
+		end
 	end
 	add("GateLintel", { 46, 4, 10 }, c.X, F + 35, gz, 0, "Limestone", pal.Soot, { Solid = false })
 	-- Cheeks either side of the door, from its edge to the piers, across the Ring: they close the walk between the fight

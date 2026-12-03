@@ -10,6 +10,7 @@ local Characters = require(script.Parent.CharacterService)
 local Routes = require(Shared.Shared.SanctuaryRoutes)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Overworld = require(Shared.Shared.Overworld)
+local Narrative = require(Shared.Shared.NarrativeCatalog)
 -- Expose an authored floor without moving it: the voxel ground must not cover an arena's lid. The smooth surface
 -- can protrude ~0.4 stud past the last voxel, so undercut inside the solid slab and let the Part lid own contact.
 local function exposeFloor(p: BasePart)
@@ -98,6 +99,18 @@ local function dressCourt(parent: Instance, bossId: string)
 		if piece.Kit then
 			local shell = Decor.han(model, "AsuraLobbyKit", piece.Kit, p.CFrame * CFrame.new(0, -piece.Size[2] / 2, 0), piece.Size[2] / 11.776619)
 			if shell then p.Transparency, p.CastShadow = 1, false end
+		end
+		local carving = piece.Carving and Narrative.Carvings[piece.Carving]
+		if carving then -- a line cut into the stone (M4-05), on the face toward the approach (+Z at yaw 0)
+			local gui = Instance.new("SurfaceGui")
+			gui.Face, gui.LightInfluence, gui.PixelsPerStud, gui.MaxDistance = Enum.NormalId.Back, 0.6, 40, 70
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			local label = Instance.new("TextLabel")
+			label.AnchorPoint, label.Position, label.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.8)
+			label.BackgroundTransparency, label.Text, label.TextWrapped, label.TextScaled = 1, carving.Text, true, true
+			label.Font, label.TextColor3 = Enum.Font.Antique, Color3.fromRGB(214, 198, 160)
+			label.Parent = gui
+			gui.Parent = p
 		end
 	end
 	return model

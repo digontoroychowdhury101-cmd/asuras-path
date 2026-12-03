@@ -32,6 +32,14 @@ local function bossName(id: string): string
 	return if id == "TwinSentinels" then (string.match(boss.Title or "", "^([^:]+)") or "The Twin Sentinels") else boss.Name
 end
 
+-- What a sovereign at rest is remembered by. The Twin Sentinels' entry keeps the pair's name as its title and, once
+-- the pair is at rest, names both fighters from the title's tail (M4-05): "Zhao and the Iron Ox, at rest".
+local function restHint(id: string): string
+	local boss = World.Bosses[id]
+	local pair = id == "TwinSentinels" and boss and string.match(boss.Title or "", ":%s*(.+)$")
+	return if pair then pair .. ", at rest" else "at rest"
+end
+
 -- The ending ledger line (batch 22): the same server flags as Lin and the objective tracker.
 Codex.Crossing = table.freeze({
 	Bound = "◇  The crossing · the ferryman waits for six silent chains",
@@ -56,7 +64,7 @@ function Codex.summary(data: any): Summary
 		local known = bosses[id] == true
 		if known then result.Rested += 1 end
 		local boss = World.Bosses[id]
-		table.insert(result.Souls, { Id = id, Title = if known then bossName(id) else "Unbound sovereign", Hint = if known then "at rest" else regionName(if boss and not boss.Inactive then boss.Region else nil), Known = known })
+		table.insert(result.Souls, { Id = id, Title = if known then bossName(id) else "Unbound sovereign", Hint = if known then restHint(id) else regionName(if boss and not boss.Inactive then boss.Region else nil), Known = known })
 	end
 	return result
 end

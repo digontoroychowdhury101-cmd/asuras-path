@@ -5,8 +5,9 @@ export type Choice={Label: string,Next: string?,Action: string?,Close: boolean?}
 export type Node={Text: string,Choices: {Choice}}
 export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Start: string,Nodes: {[string]: Node}}
 export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi: number,Text: string}
+export type Carving={Court: string,Text: string} -- a line cut into a court's stone: read in place, never collected, pays nothing
 export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
-local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={}}
+local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string},Carvings: {[string]: Carving}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={},Carvings={}}
 Catalog.Premise="Shen, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
  Gao={Name="Master Smith Gao",X=-86,Y=603,Z=899,Color={74,57,49},Start="Greeting",Nodes={
@@ -47,6 +48,8 @@ Catalog.Trades={SpiritIronOre={Name="Spirit Iron Ore",Price=80,Sell=10},Starfall
  LastBreathTalisman={Name="Last Breath Talisman · prevents one fatal blow for 30s",Price=400,Sell=100}}
 Catalog.Sovereigns={"GrandmasterShen","VenerableBaize","SlumberingTitan","SovereignWu","TwinSentinels","AzureWyrm"}
 Catalog.LoreOrder={"Pillars","Feast","Bell","Emissary","Bamboo","Founder","Wraith","Pagoda","Dawn"}
+-- Expansion M4-05: the pair's clue, carved into the Twin Sentinels' empty west guard plinth (Overworld.courtDressing, BossArenas).
+Catalog.Carvings={TwinOath={Court="TwinSentinels",Text="Two names were cut into this stone, and one oath beneath them: what the first lays down, the second takes up."}}
 -- Batch 22: the six-sovereign ending (EndingRules picks the node). Release is spoken in person beside her
 -- bonfire; Cross and Remain are server-recorded choices (story flags) that grant nothing and can be repeated.
 Catalog.NPCs.Lin.Nodes.Release={Text="Six chains have fallen silent. The ferryman waits beyond the jade dawn. You may cross, Emissary—or remain a little longer, and carry their names where the living have forgotten.",Choices={{Label="Cross the river of souls",Next="Release",Action="Cross"},{Label="Remain a little longer",Next="Release",Action="Remain"},{Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Farewell",Close=true}}}

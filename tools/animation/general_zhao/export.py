@@ -297,10 +297,16 @@ def mark_published(entry, record, path):
 
 def write_bindings(published):
     """ServerStorage.AsuraAssets.AsuraBossAnimations: one Animation per published clip, named by slot key, which
-    BossAppearance.bindAnimations copies onto the boss as AsuraBossAnimation_<name> attributes."""
-    children = [{"name": n, "className": "Animation", "properties": {"AnimationId": r["asset_id"]}}
-                for n, r in sorted(published.items())]
-    BINDINGS.write_text(json.dumps({"className": "Folder", "children": children}, indent=1) + "\n")
+    BossAppearance.bindAnimations copies onto the boss as AsuraBossAnimation_<name> attributes. The folder is shared
+    with the Ox and Shen, so it is rebuilt from all three ledgers (tools/animation/registry_guard.py, M4-05) and
+    never written if any look's published clip would be lost."""
+    sys.path.insert(0, str(HERE.parent))
+    import registry_guard
+    children = registry_guard.build(published)
+    found = registry_guard.problems(children, published)
+    if found:
+        raise SystemExit("AsuraBossAnimations.model.json not written: " + "; ".join(found))
+    BINDINGS.write_text(registry_guard.render(children))
 
 
 if __name__ == "__main__":

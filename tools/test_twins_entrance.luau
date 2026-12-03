@@ -1,0 +1,694 @@
+--!nonstrict
+-- Expansion M4-05 (the Twin Sentinels: entrance, oath and the pair's clue; audit ranks 5 to 7). Offline, through the real
+-- modules where the game has them:
+--   1. the entrance: the Intro shot frames both fighters, Zhao plays Intro then IntroReady, the Ox strikes maul on shield
+--      from the close of his oath clip, and Shen's entrance is untouched (EncounterHandoffController, TwinsPresentation,
+--      BossAnimations.present, BossCinematics, all loaded from source with stubbed engine services);
+--   2. the exact full title;
+--   3. iron and lightning moves sound different, tied to the server's cues (TwinsPresentation's scheduler);
+--   4. the shared animation registry: every published clip of Zhao, the Ox and Shen is bound, and Zhao's exporter rebuilds
+--      it from all three ledgers through tools/animation/registry_guard.py;
+--   5. the clue: one carved line on the court's empty guard plinth, drawn from NarrativeCatalog, no reward;
+--   6. the codex names the pair only after the first clear, through the real ProfileStore on an in-memory DataStore;
+--   7. the sovereign, reward and ending keys stay as they were.
+-- Run from the project root: lune run tools/test_twins_entrance.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
+local Vector3, CFrame, Instance = roblox.Vector3, roblox.CFrame, roblox.Instance
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any, detail: any?)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name .. (if detail ~= nil then "  (" .. tostring(detail) .. ")" else "")) end
+end
+local function src(path: string): string return fs.readFile(path) end
+local function has(path: string, text: string): boolean return string.find(src(path), text, 1, true) ~= nil end
+local function exists(path: string): boolean return fs.isFile(path) end
+
+-- The source with `env` as its globals (the boss_effects_scene pattern, inlined: lune_compat cannot nest helpers).
+local function load(path: string, env: { [string]: any }): any
+	local base = { Vector3 = Vector3, CFrame = CFrame, Instance = roblox.Instance, Enum = roblox.Enum, Color3 = roblox.Color3,
+		Vector2 = roblox.Vector2, UDim2 = roblox.UDim2,
+		math = math, table = table, string = string, type = type, typeof = typeof, tostring = tostring, tonumber = tonumber, pairs = pairs,
+		ipairs = ipairs, next = next, pcall = pcall, error = error, assert = assert, select = select, setmetatable = setmetatable,
+		getmetatable = getmetatable, rawget = rawget, print = print, warn = function() end, require = function(m) return m end }
+	for k, v in env do base[k] = v end
+	return luau.load(fs.readFile(path), { debugName = path, environment = base })()
+end
+
+local World = require("../src/shared/WorldDefinitions")
+local Overworld = require("../src/shared/Overworld")
+local Narrative = require("../src/shared/NarrativeCatalog")
+local Attacks = require("../src/shared/BossAttackCatalog")
+local AnimRules = require("../src/shared/BossAnimationRules")
+local HandoffRules = require("../src/shared/BossHandoff")
+local InputMap = require("../src/shared/InputMap")
+local Assets = require("../src/shared/PresentationAssets")
+local Ending = load("src/shared/EndingRules.luau", {})
+local Arsenal = require("../src/shared/ArsenalCatalog")
+local Armor = require("../src/shared/ArmorRules")
+local Store = require("../src/server/ProfileStore")
+local Profiles = require("../src/shared/ProfileSchema")
+
+local DATA = "src/shared/TwinsPresentationData.luau"
+local TWINS = "src/client/Controllers/TwinsPresentation.luau"
+check("the Twins' presentation data module exists", exists(DATA))
+check("the Twins' client presentation module exists", exists(TWINS))
+if not (exists(DATA) and exists(TWINS)) then
+	print(string.format("twins entrance: %d passed, %d failed", passed, failed))
+	error("twins entrance regression failed")
+end
+local Data = require("../src/shared/TwinsPresentationData")
+local boss = World.Bosses.TwinSentinels
+
+-- A tiny world the client modules read: entities by id, each a model with attributes and a root.
+local function entity(id: number, look: string, encounter: string?, at: any?)
+	local attrs = { AsuraLookKey = look, AsuraEncounter = encounter, AsuraBossPhase = 1 }
+	local model = { Name = look, Attrs = attrs }
+	function model:GetAttribute(n) return self.Attrs[n] end
+	function model:SetAttribute(n, v) self.Attrs[n] = v end
+	local root = { Parent = model, CFrame = at or CFrame.new(), Position = (at or CFrame.new()).Position }
+	function root:IsDescendantOf() return true end
+	return { Id = id, Model = model, Root = root, Snapshot = { State = "Idle" } }
+end
+local entities = {}
+local localEncounter = "TwinSentinels"
+local clock, server = 0, 1000
+local delayed = {}
+local function runDue()
+	table.sort(delayed, function(a, b) return a.At < b.At end)
+	while delayed[1] and delayed[1].At <= server + 1e-9 do
+		local item = table.remove(delayed, 1)
+		local ok, problem = coroutine.resume(item.Thread)
+		if not ok then error(problem, 0) end
+	end
+end
+local function advance(seconds: number)
+	local steps = math.max(1, math.floor(seconds / 0.05 + 0.5))
+	for _ = 1, steps do
+		clock += seconds / steps
+		server += seconds / steps
+		runDue()
+	end
+end
+local fakeTask = {
+	delay = function(t, fn)
+		local thread = coroutine.create(fn)
+		table.insert(delayed, { At = server + (t or 0), Thread = thread })
+		return thread
+	end,
+	cancel = function(thread)
+		for i, item in delayed do if item.Thread == thread then table.remove(delayed, i); return end end
+	end,
+}
+local played, presented = {}, {}
+local AudioStub = {}
+function AudioStub.play(key, parent, volume, looped, pitch)
+	table.insert(played, { Key = key, Parent = parent, Volume = volume, Pitch = pitch, At = server })
+	return { RollOffMaxDistance = 0 }
+end
+function AudioStub.id(key) return Assets.Audio[key] or "" end
+local AnimStub = {}
+function AnimStub.present(model, action, from, priority)
+	table.insert(presented, { Look = model.Attrs.AsuraLookKey, Action = action, From = from, Priority = priority, At = clock })
+	if model.Attrs.NoClip then return nil end
+	return { Length = if action == "Intro" then 2.4 elseif action == "IntroReady" then 0.6 else 2, TimePosition = from }
+end
+local state = { LocalId = 7 }
+function state:Get(id) return entities[id] end
+local own = { Snapshot = { State = "Idle" } }
+function state:Own() return own end
+local cueListener
+function state:OnCue(f) cueListener = f; return function() end end
+
+local Twins = load(TWINS, {
+	game = { GetService = function(_, n)
+		if n == "Players" then return { LocalPlayer = { GetAttribute = function(_, a) return if a == "AsuraEncounter" then localEncounter else nil end } } end
+		return { WaitForChild = function() return { Shared = { WaitForChild = function(_, m) return m end } } end }
+	end },
+	script = { Parent = { WaitForChild = function(_, n) return n end } },
+	require = function(m)
+		if m == "TwinsPresentationData" then return Data elseif m == "SpatialAudio" then return AudioStub elseif m == "BossAnimations" then return AnimStub end
+		return m
+	end,
+	os = { clock = function() return clock end, time = os.time },
+	workspace = { GetServerTimeNow = function() return server end },
+	task = fakeTask,
+})
+
+-- 1. The entrance -----------------------------------------------------------------------------------------------------
+do
+	-- The clips it asks for exist where the game binds them, at the lengths the plan assumes.
+	local states = src("tools/animation/general_zhao/states.py")
+	check("Zhao's Intro is a 2.4 s clip, the length of the Intro shot", string.find(states, 'clip("Intro", 2.4,', 1, true) ~= nil and HandoffRules.Shots.Intro == 2.4)
+	check("Zhao's IntroReady (0.6 s) fits in the camera's return and the readable lead",
+		string.find(states, 'clip("IntroReady", 0.6,', 1, true) ~= nil and 0.6 <= HandoffRules.Blend + HandoffRules.Lead)
+	local bull = src("tools/animation/opening_cast/bull_clips.py")
+	local transform = string.match(bull, "def transform%(%):(.-)\ndef ")
+	check("the Ox's oath clip (2.0 s) beats maul on shield at 1.72 s", transform ~= nil and string.find(transform, 'Clip(KEY + "Transform", 2.0,', 1, true) ~= nil
+		and string.find(transform, 'K(1.72, "whip"', 1, true) ~= nil and string.find(transform, "beats maul on shield", 1, true) ~= nil)
+	local z, o = Data.Entrance.GeneralZhao, Data.Entrance.IronBull
+	check("Zhao's entrance: Intro from its start at Action4, then IntroReady", z and z.Action == "Intro" and z.Start == 0 and z.From == 0
+		and z.Priority == "Action4" and z.Then == "IntroReady")
+	check("the Ox's entrance: his oath clip from 1.1 s, after he has risen, at Action4", o and o.Action == "Transform" and math.abs(o.From - 1.1) < 1e-9
+		and o.Priority == "Action4" and o.Contact == 1.72)
+	local beat = o.Start + (o.Contact - o.From)
+	check("the shield strike lands at 1.4 s, as Zhao's head lifts and inside the shot", math.abs(beat - 1.4) < 1e-6 and beat < HandoffRules.Shots.Intro
+		and math.abs(Data.beat(o) - beat) < 1e-9, beat)
+	check("the strike clip ends inside the shot", o.Start + (2.0 - o.From) <= HandoffRules.Shots.Intro + 1e-9)
+	check("only the Twins have an entrance plan", Data.Entrance.GrandmasterShen == nil and Data.Boss == "TwinSentinels")
+	check("the cue's clips resolve to the looks' own slots, not a stand-in", AnimRules.resolve("GeneralZhao", 1, "Intro", nil, "R15",
+		function(n) return if n == "AsuraBossAnimation_GeneralZhao_P1_Intro" then "rbxassetid://96106117705608" else nil end).Key == "GeneralZhao_P1_Intro")
+	-- BossAnimations.present: only the look's own authored clip, never the Strike or stock stand-in.
+	local anim = src("src/client/Controllers/BossAnimations.luau")
+	check("BossAnimations.present plays only the look's own authored clip", string.find(anim, "function Animations.present(", 1, true) ~= nil
+		and string.find(anim, 'resolved.Key == look .. "_P" .. phase .. "_" .. action', 1, true) ~= nil)
+end
+
+-- The handoff controller with the real TwinsPresentation, as the game wires them.
+local camera = { BossShotState = nil, Log = {} }
+function camera:BossShot(id, d) self.BossShotState = { Target = id, D = d }; table.insert(self.Log, "shot " .. tostring(id)) end
+function camera:EndBossShot() self.BossShotState = nil end
+local input = { OnCommand = nil, MenuOpen = false }
+function input:SetMenu(open) self.MenuOpen = open end
+function input:Label() return "E" end
+local sent = {}
+local pill = Instance.new("TextButton")
+local Controller = load("src/client/Controllers/EncounterHandoffController.luau", {
+	game = { GetService = function(_, n)
+		if n == "Players" then return { LocalPlayer = { GetAttribute = function(_, a) return if a == "AsuraEncounter" then localEncounter else nil end } } end
+		return { WaitForChild = function() return { Shared = { InputMap = InputMap } } end }
+	end },
+	script = { Parent = { WaitForChild = function(_, n) return n end } },
+	require = function(m)
+		if m == "UiKit" then return { button = function() return pill end } elseif m == "TwinsPresentation" then return Twins end
+		return m
+	end,
+})
+local handoff = Controller.new(state, camera, input, { Gui = Instance.new("ScreenGui") }, function(a) table.insert(sent, a) end)
+local court = Overworld.Courts.TwinSentinels
+local zhaoAt = CFrame.new(court.Spawn.X, court.Spawn.Y, court.Spawn.Z) * CFrame.Angles(0, math.rad(court.Spawn.Yaw), 0)
+local function spawnTwins()
+	entities[-9] = entity(-9, "GeneralZhao", "TwinSentinels", zhaoAt)
+	entities[-10] = entity(-10, "IronBull", "TwinSentinels", zhaoAt * CFrame.new(16, 0, 0))
+end
+local function intro(members, bossId)
+	cueListener({ Kind = "BossIntro", Source = members[1], Time = server, Data = { boss = bossId or "TwinSentinels", title = boss.Title, phase = 1,
+		members = members, participants = { 7 }, shot = HandoffRules.Shots.Intro } })
+end
+local function find(list, look, action)
+	for _, p in list do if p.Look == look and p.Action == action then return p end end
+	return nil
+end
+local function count(list, key)
+	local n = 0
+	for _, p in list do if p.Key == key then n += 1 end end
+	return n
+end
+
+do
+	spawnTwins()
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	local shot = camera.BossShotState
+	check("the Twins' entry shot frames both fighters, Zhao first", shot and shot.Target == -9 and shot.With and shot.With[1] == -9 and shot.With[2] == -10
+		and #shot.With == 2 and shot.D == 2.4)
+	handoff:Update()
+	local zi = find(presented, "GeneralZhao", "Intro")
+	check("Zhao's Intro plays from the shot's first frame at Action4", zi and zi.From == 0 and zi.Priority == "Action4" and zi.At == 0)
+	check("the Ox holds still until his cue", find(presented, "IronBull", "Transform") == nil)
+	for _ = 1, 16 do advance(0.05); handoff:Update() end -- to 0.8 s
+	local ot = find(presented, "IronBull", "Transform")
+	check("the Ox's shield strike starts 0.78 s in, from 1.1 s into his oath clip", ot and math.abs(ot.At - 0.78) <= 0.051 and math.abs(ot.From - (1.1 + ot.At - 0.78)) < 1e-6
+		and ot.Priority == "Action4", ot and string.format("at %.2f from %.3f", ot.At, ot.From))
+	check("Zhao's Intro is asked for once", #(function() local l = {} for _, p in presented do if p.Action == "Intro" then table.insert(l, p) end end return l end)() == 1)
+	local start = server - clock
+	for _ = 1, 14 do advance(0.05); handoff:Update() end -- to 1.5 s
+	local clang
+	for _, p in played do if p.Key == Data.Entrance.IronBull.Sound.Key then clang = p end end
+	check("the shield strike sounds as the maul meets the shield (1.4 s), from the Ox", clang and math.abs((clang.At - start) - 1.4) <= 0.051
+		and clang.Parent == entities[-10].Root, clang and string.format("%.3f", clang.At - start))
+	check("the clang is an owned iron sound", Assets.Audio[Data.Entrance.IronBull.Sound.Key] ~= nil and Data.Entrance.IronBull.Sound.Key == "AnvilHammer")
+	check("nothing steps into guard while the shot holds", find(presented, "GeneralZhao", "IntroReady") == nil)
+	-- The shot ends on its own: control returns, Zhao steps into guard.
+	advance(1.0)
+	camera.BossShotState = nil
+	handoff:Update()
+	local ready = find(presented, "GeneralZhao", "IntroReady")
+	check("when the shot ends, Zhao plays IntroReady from its start", ready and ready.From == 0 and ready.Priority == "Action")
+	check("input reopens with the shot", not input.MenuOpen and #sent == 0)
+	check("the Ox has no IntroReady to ask for", find(presented, "IronBull", "IntroReady") == nil)
+	handoff:Update(); advance(0.5); handoff:Update()
+	check("the entrance runs once", #presented == 3, #presented)
+end
+
+-- A skip before the Ox's beat: Zhao goes straight to guard, the Ox's strike and its clang never start.
+do
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	handoff:Update()
+	advance(0.3); handoff:Update()
+	input.OnCommand("Light")
+	check("a skip sends the Skip intent and ends the shot", sent[#sent] == "Skip" and camera.BossShotState == nil and not input.MenuOpen)
+	check("a skip puts Zhao into guard at once", find(presented, "GeneralZhao", "IntroReady") ~= nil)
+	for _ = 1, 30 do advance(0.05); handoff:Update() end
+	check("after a skip the Ox does not start his strike late", find(presented, "IronBull", "Transform") == nil)
+	check("after a skip no clang plays", count(played, "AnvilHammer") == 0)
+end
+
+-- A skip after the Ox's strike has begun: his clip plays on to its end, so its clang still lands, once.
+do
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	handoff:Update()
+	for _ = 1, 20 do advance(0.05); handoff:Update() end -- 1.0 s: the strike is under way
+	input.OnCommand("Light")
+	for _ = 1, 20 do advance(0.05); handoff:Update() end
+	check("a skip mid-strike keeps the strike's clang", find(presented, "IronBull", "Transform") ~= nil and count(played, "AnvilHammer") == 1)
+	check("and still puts Zhao into guard once", #(function() local l = {} for _, p in presented do if p.Action == "IntroReady" then table.insert(l, p) end end return l end)() == 1)
+end
+
+-- The Twins not yet streamed in when the cue lands: the clips start when they appear, at the right point.
+do
+	entities[-9], entities[-10] = nil, nil
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	handoff:Update()
+	check("with neither fighter in the client's world yet, nothing plays", #presented == 0)
+	advance(0.5)
+	spawnTwins()
+	handoff:Update()
+	local zi = find(presented, "GeneralZhao", "Intro")
+	check("Zhao's Intro starts when he appears, at the shot's time", zi and math.abs(zi.From - 0.5) < 1e-6, zi and zi.From)
+	cueListener({ Kind = "BossReset", Source = -9, Time = server, Data = {} })
+	for _ = 1, 30 do advance(0.05); handoff:Update() end
+	check("a reset ends the entrance: no strike, no clang, no guard step", find(presented, "IronBull", "Transform") == nil and count(played, "AnvilHammer") == 0
+		and find(presented, "GeneralZhao", "IntroReady") == nil)
+end
+
+-- Death mid-shot: no guard step for a fallen player's view; the Ox's pending clang is dropped.
+do
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	handoff:Update()
+	for _ = 1, 17 do advance(0.05); handoff:Update() end
+	own.Snapshot.State = "KO"; handoff:Update(); own.Snapshot.State = "Idle"
+	for _ = 1, 20 do advance(0.05); handoff:Update() end
+	check("death mid-shot ends the entrance without a guard step or the clang", find(presented, "GeneralZhao", "IntroReady") == nil and count(played, "AnvilHammer") == 0)
+end
+
+-- Shen's entrance is exactly as it was: one boss framed alone, no entrance clips, no sounds.
+do
+	table.clear(presented); table.clear(played)
+	entities[-20] = entity(-20, "GrandmasterShen", "GrandmasterShen")
+	localEncounter = "GrandmasterShen"
+	camera.BossShotState = nil
+	cueListener({ Kind = "BossIntro", Source = -20, Time = server, Data = { boss = "GrandmasterShen", members = { -20 }, participants = { 7 }, shot = 2.4 } })
+	handoff:Update()
+	check("Shen's entry shot frames him alone, as before", camera.BossShotState and camera.BossShotState.Target == -20 and camera.BossShotState.With == nil)
+	for _ = 1, 30 do advance(0.1); handoff:Update() end
+	camera.BossShotState = nil; handoff:Update()
+	check("Shen's entrance asks for no clip and plays no sound", #presented == 0 and #played == 0)
+	cueListener({ Kind = "Telegraph", Source = -20, Time = server, Data = { move = "FlowingJian", kind = "PerilousThrust", impact = server + 1, ox = 0, oz = 0 } })
+	advance(1.5)
+	check("Shen's moves get no Twins sound", #played == 0)
+	localEncounter = "TwinSentinels"
+	-- A one-member intro for the Twins' id (no partner listed) is framed alone and plays nothing.
+	camera.BossShotState = nil
+	intro({ -9 })
+	handoff:Update()
+	check("a lone member is framed as before", camera.BossShotState and camera.BossShotState.With == nil and #presented == 0)
+	camera.BossShotState = nil; handoff:Update()
+end
+check("Shen's camera path is unchanged in source", has("src/client/Controllers/BossCinematics.luau",
+	"local view = target + entity.Root.CFrame.LookVector * (span * 1.4 + 6) + entity.Root.CFrame.RightVector * (span * 0.55 + 3.5) + Vector3.new(0, span * 0.2 + 3.5, 0)"))
+check("ShenPresentation and the lake controller are not touched by the Twins' code", not has("src/client/Controllers/TwinsPresentation.luau", "ShenPresentation")
+	and not has("src/client/Controllers/ShenPresentation.luau", "TwinsPresentation"))
+
+-- The camera: both fighters on screen at a readable distance, held while they stream in.
+do
+	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
+		game = { GetService = function() return {} end },
+		script = { Parent = { WorldStateController = {}, PlaybackScale = { request = function() end, clear = function() end } } },
+		os = { clock = function() return clock end },
+	})
+	check("BossCinematics frames a pair", type(Cinematics.pairFrame) == "function")
+	local spanZhao, spanOx = 8.5, 11.5 -- the scaled sculpts' heights (scale 1.2 and 1.7; the shot's span is the taller one)
+	local zp, op = zhaoAt.Position, (zhaoAt * CFrame.new(16, 0, 0)).Position
+	local view, target = Cinematics.pairFrame(zhaoAt, { zp, op }, math.max(spanZhao, spanOx))
+	local cam = CFrame.lookAt(view, target)
+	local worst = 0
+	local inside = true
+	for _, body in { { zp, spanZhao }, { op, spanOx } } do
+		for _, point in { body[1] + Vector3.new(0, body[2] * 0.75, 0), body[1] - Vector3.new(0, 3, 0) } do
+			local q = cam:PointToObjectSpace(point)
+			local ahead = -q.Z
+			local h, v = math.deg(math.atan(math.abs(q.X) / ahead)), math.deg(math.atan(math.abs(q.Y) / ahead))
+			worst = math.max(worst, h)
+			inside = inside and ahead > 0 and h < 38 and v < 26 -- FOV 56 tall; a 16:9 frame is about 43 a side
+		end
+	end
+	check("both fighters, heads and feet, fall inside the frame", inside, string.format("widest %.1f degrees", worst))
+	local dz, dox = (view - zp).Magnitude, (view - op).Magnitude
+	check("the camera stands in front of them, close enough to read Zhao's face", (view - target):Dot(zhaoAt.LookVector) > 0 and dz <= 40 and dox <= 44,
+		string.format("Zhao %.1f, the Ox %.1f studs", dz, dox))
+	-- step(): held at the starting view until the pair is in the client's world, then eased onto the pair.
+	local live = {}
+	local view0 = CFrame.new(0, 300, 0)
+	local cstate = { Get = function(_, id) return live[id] end, Own = function() return own end }
+	local camObj = { CFrame = view0, Focus = view0, FieldOfView = 70 }
+	clock = 100
+	local shot = Cinematics.begin(camObj, cstate, -9, 2.4, false)
+	shot.With = { -9, -10 }
+	check("the pair shot holds while neither fighter has streamed in", Cinematics.step(shot, cstate, camObj) and (camObj.CFrame.Position - view0.Position).Magnitude < 1e-6)
+	live[-9], live[-10] = entity(-9, "GeneralZhao", "TwinSentinels", zhaoAt), entity(-10, "IronBull", "TwinSentinels", zhaoAt * CFrame.new(16, 0, 0))
+	live[-9].Model.GetExtentsSize = function() return Vector3.new(4, spanZhao, 3) end
+	live[-10].Model.GetExtentsSize = function() return Vector3.new(6, spanOx, 5) end
+	clock = 101
+	check("then it frames both", Cinematics.step(shot, cstate, camObj))
+	local expect = CFrame.lookAt(Cinematics.pairFrame(zhaoAt, { zp, op }, spanOx))
+	check("eased fully onto the pair framing", (camObj.CFrame.Position - expect.Position).Magnitude < 1e-3 and camObj.FieldOfView == 56)
+	live[-9] = nil
+	check("one fighter streaming out keeps the shot on the other", Cinematics.step(shot, cstate, camObj))
+	clock = 103
+	check("the pair shot ends on time", not Cinematics.step(shot, cstate, camObj))
+	shot = Cinematics.begin(camObj, cstate, -9, 2.4, false)
+	shot.With = { -9, -10 }
+	own.Snapshot.State = "KO"
+	check("the player's death ends a pair shot", not Cinematics.step(shot, cstate, camObj))
+	own.Snapshot.State = "Idle"
+	local single = Cinematics.begin(camObj, cstate, -10, 2.4, false)
+	check("a single shot without its target still ends at once, as before", not Cinematics.step({ Target = -9, Start = clock, Duration = 2.4, From = view0, Finish = false, Span = 6 }, cstate, camObj)
+		and single.With == nil)
+end
+
+-- 2. The exact full title ----------------------------------------------------------------------------------------------
+do
+	check("the fight's full title", boss.Title == "The Twin Sentinels: Zhao and the Iron Ox")
+	check("the two fighters' names", boss.Name == "General Zhao" and boss.Partner and boss.Partner.Name == "The Iron Ox")
+	check("the entry cue carries the full title", has("src/server/Services/AIService.luau", 'Characters.Cue("BossIntro", id, { boss = boss.Id, title = boss.Title,'))
+	check("the HUD's honorary line is the full title", has("src/client/Controllers/InterfaceController.luau", 'BossHud.decorate(self.BossFrame, if boss then boss.Title else ""'))
+	check("over the two rows, the title's head names the pair", string.match(boss.Title, "^([^:]+)") == "The Twin Sentinels"
+		and has("src/client/Controllers/InterfaceController.luau", 'string.match(boss.Title, "^([^:]+)")'))
+	check("the title's tail names both fighters", string.match(boss.Title, ":%s*(.+)$") == "Zhao and the Iron Ox")
+	check("the codex's pair name is the title's head", has("src/client/Controllers/CodexView.luau", 'string.match(boss.Title or "", "^([^:]+)")'))
+	check("Iron Oath and the forge name the pair the same way", Arsenal.SoulNames.TwinSentinels == "the Twin Sentinels"
+		and Armor.Sets.IronOath.Requirement == "Lay the Twin Sentinels to rest")
+end
+
+-- 3. Iron and lightning sound different, tied to the cues -------------------------------------------------------------
+do
+	local elements = {}
+	for _, list in { Attacks.Zhao, Attacks.Bull } do
+		for _, move in list do
+			local element = Data.Element[move.Id]
+			check(move.Id .. " has a sound element", element == "Lightning" or element == "Iron", element)
+			if move.Element then check(move.Id .. "'s sound element matches the catalogue", element == move.Element) end
+			elements[move.Id] = element
+		end
+	end
+	check("Zhao's moves are lightning, the Ox's iron", elements.LightningSpear == "Lightning" and elements.ThunderQuickstep == "Lightning"
+		and elements.IronCharge == "Iron" and elements.ColossalHammer == "Iron")
+	local keys = { Lightning = {}, Iron = {} }
+	for element, set in Data.Sfx do
+		for _, phase in { "Windup", "Impact" } do
+			check(element .. " has " .. phase .. " layers", set[phase] and #set[phase] > 0)
+			for _, layer in set[phase] or {} do
+				keys[element][layer.Key] = true
+				check(element .. " " .. phase .. " " .. layer.Key .. " is an owned project sound", type(Assets.Audio[layer.Key]) == "string"
+					and string.match(Assets.Audio[layer.Key], "^rbxassetid://%d+$") ~= nil)
+				check(element .. " " .. layer.Key .. " is anchored to the cue or the impact", layer.Anchor == "Cue" or layer.Anchor == "Impact")
+				check(element .. " " .. layer.Key .. " volume and pitch are sane", layer.Volume > 0 and layer.Volume <= 1 and layer.Pitch >= 0.5 and layer.Pitch <= 1.5
+					and layer.Rolloff >= 60)
+			end
+		end
+	end
+	local shared = {}
+	for key in keys.Lightning do if keys.Iron[key] then table.insert(shared, key) end end
+	check("no sound is both iron and lightning", #shared == 0, table.concat(shared, ", "))
+	check("the shield clang is iron", keys.Iron[Data.Entrance.IronBull.Sound.Key] == true)
+
+	local function telegraph(source, move, impactIn, first)
+		local d = { move = move, kind = "PerilousThrust", impact = server + impactIn }
+		if first then d.ox, d.oz = 0, 0 end
+		cueListener({ Kind = "Telegraph", Source = source, Time = server, Data = d })
+	end
+	local function keysFrom(list)
+		local s = {}
+		for _, p in list do s[p.Key] = (s[p.Key] or 0) + 1 end
+		return s
+	end
+	-- Lightning Spear: the riser before the first thrust, a crack on each of the three beats.
+	spawnTwins()
+	table.clear(played)
+	local t0 = server
+	telegraph(-9, "LightningSpear", 0.8, true)
+	advance(0.75)
+	telegraph(-9, "LightningSpear", 0.75, false)
+	advance(0.7)
+	telegraph(-9, "LightningSpear", 0.75, false)
+	advance(1.2)
+	local spear = keysFrom(played)
+	local lightningImpact = Data.Sfx.Lightning.Impact[1].Key
+	check("Lightning Spear: one windup riser, one crack per beat", spear[Data.Sfx.Lightning.Windup[1].Key] == 1 and spear[lightningImpact] == 3, (function()
+		local l = {} for k, n in spear do table.insert(l, k .. "=" .. n) end return table.concat(l, " ") end)())
+	local cracks = {}
+	for _, p in played do if p.Key == lightningImpact then table.insert(cracks, p.At - t0) end end
+	check("the cracks land on the server's impacts", #cracks == 3 and math.abs(cracks[1] - 0.8) <= 0.051 and math.abs(cracks[2] - 1.5) <= 0.051
+		and math.abs(cracks[3] - 2.2) <= 0.051, string.format("%.2f %.2f %.2f", cracks[1] or -1, cracks[2] or -1, cracks[3] or -1))
+	check("every Zhao sound plays from Zhao", (function() for _, p in played do if p.Parent ~= entities[-9].Root then return false end end return true end)())
+	for key in spear do check("Lightning Spear plays no iron sound: " .. key, not keys.Iron[key]) end
+	-- Iron Charge from the Ox: iron only, from the Ox.
+	table.clear(played)
+	telegraph(-10, "IronCharge", 1.5, true)
+	advance(2)
+	local charge = keysFrom(played)
+	local ironOnly = next(charge) ~= nil
+	for key in charge do ironOnly = ironOnly and keys.Iron[key] == true end
+	check("Iron Charge plays iron sounds only, windup and impact", ironOnly and charge[Data.Sfx.Iron.Windup[1].Key] == 1 and charge[Data.Sfx.Iron.Impact[1].Key] == 1)
+	check("the Ox's sounds play from the Ox", played[1] and played[1].Parent == entities[-10].Root)
+	-- The oath: Zhao swinging the Ox's hammer sounds iron; the sound follows the move.
+	table.clear(played)
+	telegraph(-9, "ColossalHammer", 1.8, true)
+	advance(2.2)
+	local oathIron = next(keysFrom(played)) ~= nil
+	for key in keysFrom(played) do oathIron = oathIron and keys.Iron[key] == true end
+	check("under the oath, Zhao's borrowed hammer sounds iron", oathIron)
+	-- Thunder Quickstep from the Ox under the oath: lightning.
+	table.clear(played)
+	telegraph(-10, "ThunderQuickstep", 1.0, true)
+	advance(1.4)
+	local oathLightning = next(keysFrom(played)) ~= nil
+	for key in keysFrom(played) do oathLightning = oathLightning and keys.Lightning[key] == true end
+	check("under the oath, the Ox's borrowed quickstep sounds lightning", oathLightning)
+	-- Cut short: a staggered Twin makes no impact sound; a reset drops what is pending.
+	table.clear(played)
+	telegraph(-10, "IronCharge", 1.5, true)
+	advance(0.5)
+	entities[-10].Snapshot.State = "StanceBroken"
+	advance(1.5)
+	entities[-10].Snapshot.State = "Idle"
+	check("a staggered Twin's cancelled strike makes no impact sound", count(played, Data.Sfx.Iron.Impact[1].Key) == 0 and count(played, Data.Sfx.Iron.Windup[1].Key) == 1)
+	table.clear(played)
+	telegraph(-9, "LightningSpear", 0.8, true)
+	cueListener({ Kind = "BossReset", Source = -9, Time = server, Data = {} })
+	advance(1.5)
+	check("a reset drops every pending Twins sound", #played == 0)
+	table.clear(played)
+	telegraph(-10, "ColossalHammer", 1.8, true)
+	cueListener({ Kind = "BossHazardCancel", Source = -10, Time = server, Data = { move = "ColossalHammer" } })
+	advance(2.2)
+	check("a cancelled hazard drops its pending sounds", count(played, Data.Sfx.Iron.Impact[1].Key) == 0)
+	-- Not ours: another fight's cues, or an outsider watching, play nothing; ordinary melee is left to GameFeel.
+	table.clear(played)
+	localEncounter = nil
+	telegraph(-9, "LightningSpear", 0.8, true)
+	advance(1)
+	check("a player outside the fight hears no Twins cue sound", #played == 0)
+	localEncounter = "TwinSentinels"
+	table.clear(played)
+	cueListener({ Kind = "BossSwing", Source = -9, Time = server, Data = { move = "Guandao_L1", impact = server + 0.2 } })
+	advance(0.5)
+	check("ordinary melee keeps its existing sounds (nothing added)", #played == 0)
+	check("the Twins' sounds are played through the shared voice pool", has(TWINS, "Audio.play(") and not has(TWINS, "Instance.new(\"Sound\")"))
+end
+
+-- 4. The shared animation registry -------------------------------------------------------------------------------------
+do
+	local folder = src("assets/animations/general_zhao/AsuraBossAnimations.model.json")
+	local bound, dupes = {}, 0
+	for name, id in string.gmatch(folder, '"name":%s*"([%w_]+)",%s*"className":%s*"Animation",%s*"properties":%s*{%s*"AnimationId":%s*"(rbxassetid://%d+)"') do
+		if bound[name] then dupes += 1 end
+		bound[name] = id
+	end
+	local function ledger(path: string, field: string)
+		local list, n = {}, 0
+		for name, id in string.gmatch(src(path), '"([%w_]+)":%s*{%s*"' .. field .. '":%s*"(rbxassetid://%d+)"') do list[name] = id; n += 1 end
+		return list, n
+	end
+	local zhao, nz = ledger("assets/animations/general_zhao/published.json", "asset_id")
+	local ox, no = ledger("assets/animations/opening_cast/bull/published.json", "id")
+	local shen, ns = ledger("assets/animations/opening_cast/shen/published.json", "id")
+	check("the ledgers hold 59 Zhao, 45 Ox and 64 Shen clips", nz == 59 and no == 45 and ns == 64, string.format("%d %d %d", nz, no, ns))
+	local total = 0
+	for _ in bound do total += 1 end
+	check("the shared folder binds 168 clips, no duplicates", total == 168 and dupes == 0, total)
+	for label, list in { Zhao = zhao, Ox = ox, Shen = shen } do
+		local missing, wrong = 0, 0
+		for name, id in list do
+			if not bound[name] then missing += 1 elseif bound[name] ~= id then wrong += 1 end
+		end
+		check(label .. "'s published clips are all bound with their own ids", missing == 0 and wrong == 0, string.format("missing %d, wrong %d", missing, wrong))
+	end
+	local unknown = 0
+	for name in bound do if not (zhao[name] or ox[name] or shen[name]) then unknown += 1 end end
+	check("the folder binds nothing outside the three ledgers", unknown == 0, unknown)
+	check("the entrance clips are bound", bound.GeneralZhao_P1_Intro and bound.GeneralZhao_P1_IntroReady and bound.IronBull_P1_Transform)
+	-- The guard and Zhao's exporter.
+	check("the registry guard exists", exists("tools/animation/registry_guard.py"))
+	local guard = if exists("tools/animation/registry_guard.py") then src("tools/animation/registry_guard.py") else ""
+	for _, ledgerPath in { "assets/animations/general_zhao/published.json", "assets/animations/opening_cast/bull/published.json",
+		"assets/animations/opening_cast/shen/published.json" } do
+		check("the guard reads " .. ledgerPath, string.find(guard, ledgerPath, 1, true) ~= nil)
+	end
+	check("the guard rebuilds the folder from all three ledgers and refuses a short one", string.find(guard, "def build(", 1, true) ~= nil
+		and string.find(guard, "def problems(", 1, true) ~= nil and string.find(guard, "--self-test", 1, true) ~= nil)
+	local export = src("tools/animation/general_zhao/export.py")
+	local bindings = string.match(export, "def write_bindings%(published%):(.-)\n\n\n")
+	check("Zhao's exporter writes the folder through the guard", bindings ~= nil and string.find(bindings, "registry_guard.build(", 1, true) ~= nil
+		and string.find(bindings, "registry_guard.problems(", 1, true) ~= nil)
+	check("Zhao's exporter no longer writes the folder from his ledger alone", bindings ~= nil and not string.find(bindings, "for n, r in sorted(published.items())", 1, true))
+	check("the other looks' registration scripts still keep each other's entries", has("tools/animation/opening_cast/register_bull.py", 'not c["name"].startswith("IronBull_")')
+		and has("tools/animation/opening_cast/register_shen.py", 'not c["name"].startswith("GrandmasterShen_")'))
+end
+
+-- 5. The clue: one carved line by the court ---------------------------------------------------------------------------
+do
+	local carving = Narrative.Carvings and Narrative.Carvings.TwinOath
+	check("the oath's carving is in the narrative catalogue", carving ~= nil and carving.Court == "TwinSentinels")
+	local text = carving and carving.Text or ""
+	check("the carving is short: two sentences, under 120 characters", #text > 20 and #text <= 120 and select(2, string.gsub(text, "[%.!?]", "")) <= 2, #text)
+	check("the carving names no one and gives nothing away by number", not string.find(text, "%d") and not string.find(text, "Zhao", 1, true)
+		and not string.find(text, "Ox", 1, true))
+	local lower = string.lower(text)
+	for _, word in { "testament", "journey", "unlock", "delve", "tapestry", "realm", "embark", "forever", "destiny", "—" } do
+		check("the carving avoids '" .. word .. "'", not string.find(lower, word, 1, true))
+	end
+	check("the carving pays nothing: it is not an inscription", Narrative.Lore.TwinOath == nil and not table.find(Narrative.LoreOrder, "TwinOath"))
+	local pieces = Overworld.courtDressing("TwinSentinels")
+	local tablet
+	for _, p in pieces do if p.Carving == "TwinOath" then tablet = p end end
+	check("one carved tablet stands in the court's dressing", tablet ~= nil and tablet.Name == "OathTablet")
+	if tablet then
+		local gate = court.Gate
+		local plinth
+		for _, p in pieces do
+			if p.Name == "GuardPlinth" and p.At.X < gate.Placement.X then plinth = p end
+		end
+		check("the tablet is set into the west guard plinth's face toward the way", plinth ~= nil
+			and math.abs(tablet.At.X - plinth.At.X) < 1e-6 and math.abs((tablet.At.Z - tablet.Size[3] / 2) - (plinth.At.Z + plinth.Size[3] / 2)) < 0.05
+			and tablet.At.Y - tablet.Size[2] / 2 >= plinth.At.Y - plinth.Size[2] / 2 and tablet.At.Y + tablet.Size[2] / 2 <= plinth.At.Y + plinth.Size[2] / 2)
+		check("the tablet is decorative: no collision, so no lane or check changes", tablet.Solid == false)
+		check("the tablet is read from the forecourt, near the door", (Vector3.new(tablet.At.X, 0, tablet.At.Z) - Vector3.new(gate.Outside.X, 0, gate.Outside.Z)).Magnitude < 40
+			and tablet.At.Z > gate.Placement.Z)
+	end
+	check("BossArenas carves the tablet's text from the catalogue", has("src/server/Services/BossArenas.luau", "Narrative.Carvings[piece.Carving]")
+		and has("src/server/Services/BossArenas.luau", "SurfaceGui"))
+	local dressing = Overworld.courtDressing("TwinSentinels")
+	check("the dressing stays deterministic with the tablet", #dressing == #Overworld.courtDressing("TwinSentinels"))
+end
+
+-- 6. The codex names the pair after the first clear -------------------------------------------------------------------
+do
+	-- CodexView reads its shared modules from ReplicatedStorage; hand it the real ones.
+	local Codex = load("src/client/Controllers/CodexView.luau", {
+		game = { GetService = function() return { AsurasPath = { Shared = { NarrativeCatalog = Narrative, WorldDefinitions = World, InputMap = InputMap,
+			EndingRules = Ending } } } end },
+	})
+	local data = {}
+	local db = { UpdateAsync = function(_, key, fn)
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local now = 5000
+	local store = Store.new(db, Profiles, { owner = "m4-05", now = function() return now end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	local function view(id)
+		local souls = store:Souls(id)
+		return { inventory = { LoreEntries = {} }, bosses = souls.world.bosses, story = souls.world.story }
+	end
+	local function twins(sum) for _, e in sum.Souls do if e.Id == "TwinSentinels" then return e end end return nil end
+	assert(store:Load(55))
+	assert(store:RecordBossDefeat(55, "GrandmasterShen", World.Bosses.GrandmasterShen.Essence))
+	local before = twins(Codex.summary(view(55)))
+	check("before the clear the codex keeps the pair unbound and unnamed", before and not before.Known and before.Title == "Unbound sovereign"
+		and not string.find(before.Hint, "Zhao", 1, true) and not string.find(before.Hint, "Ox", 1, true), before and before.Hint)
+	-- A wipe after Zhao falls: his kill credit (mastery and ore, WorldService's commit) moves no sovereign flag.
+	assert(store:Transaction(55, function(p)
+		p.inventory.Materials.SpiritIronOre = (p.inventory.Materials.SpiritIronOre or 0) + 1
+		local weapon = next(p.inventory.Weapons) -- mastery is kept only for an owned weapon
+		if weapon then p.weaponMastery[weapon] = (p.weaponMastery[weapon] or 0) + 250 end
+	end))
+	local wiped = twins(Codex.summary(view(55)))
+	check("Zhao's kill credit alone reveals nothing", wiped and not wiped.Known and wiped.Title == "Unbound sovereign")
+	local rested = Codex.summary(view(55)).Rested
+	assert(store:RecordBossDefeat(55, "TwinSentinels", boss.Essence))
+	local after = Codex.summary(view(55))
+	local entry = twins(after)
+	check("after the first clear the pair is at rest under its pair name", entry and entry.Known and entry.Title == "The Twin Sentinels")
+	check("and the codex names both fighters", entry and entry.Hint == "Zhao and the Iron Ox, at rest", entry and entry.Hint)
+	check("the clear counts one sovereign", after.Rested == rested + 1)
+	assert(store:RecordBossDefeat(55, "TwinSentinels", boss.Essence))
+	check("a replayed clear changes nothing in the codex", Codex.summary(view(55)).Rested == after.Rested and twins(Codex.summary(view(55))).Hint == entry.Hint)
+	for _, e in after.Souls do
+		if e.Known and e.Id ~= "TwinSentinels" then check(e.Id .. " keeps its plain 'at rest'", e.Hint == "at rest") end
+	end
+	-- An old Ash Pagoda flag is not the pair's clear (M4-04): the codex stays quiet.
+	local legacyView = { inventory = { LoreEntries = {} }, bosses = { AshPagodaGeneral = true } }
+	local legacy = twins(Codex.summary(legacyView))
+	check("an old Ash Pagoda flag does not reveal the pair", legacy and not legacy.Known and legacy.Title == "Unbound sovereign")
+	check("the existing codex suite's pair title still holds", has("tools/test_arsenal_codex.luau", 'full.Souls[5].Title == "The Twin Sentinels"'))
+end
+
+-- 7. Sovereign, reward and ending keys stay as they were ---------------------------------------------------------------
+do
+	check("six sovereigns, in order", table.concat(Narrative.Sovereigns, ",") == "GrandmasterShen,VenerableBaize,SlumberingTitan,SovereignWu,TwinSentinels,AzureWyrm")
+	check("the ending counts the same six", table.concat(Ending.Sovereigns, ",") == table.concat(Narrative.Sovereigns, ","))
+	check("the ending's flags", Ending.Flags.Released == "Released" and Ending.Flags.Crossed == "Crossed" and Ending.Flags.Remained == "Remained")
+	check("nine inscriptions, in order", table.concat(Narrative.LoreOrder, ",") == "Pillars,Feast,Bell,Emissary,Bamboo,Founder,Wraith,Pagoda,Dawn")
+	local qi = { Pillars = 100, Feast = 125, Bell = 125, Emissary = 150, Bamboo = 150, Founder = 125, Wraith = 175, Pagoda = 200, Dawn = 250 }
+	local loreCount = 0
+	for id, l in Narrative.Lore do
+		loreCount += 1
+		check("inscription " .. id .. " pays what it paid", qi[id] == l.Qi, l.Qi)
+	end
+	check("no new inscription", loreCount == 9)
+	local trades = {}
+	for id in Narrative.Trades do table.insert(trades, id) end
+	table.sort(trades)
+	check("the Hermit's trades", table.concat(trades, ",") == "AbyssalVoidGem,CelestialLightningGem,CrimsonFireGem,DragoniteCore,LastBreathTalisman,SpiritIronOre,StarfallShard")
+	check("ids: TwinSentinels, GeneralZhao, IronBull and the legacy alias", World.Bosses.TwinSentinels ~= nil and Data.Entrance.GeneralZhao and Data.Entrance.IronBull
+		and Arsenal.LegacyBosses.AshPagodaGeneral == "TwinSentinels" and boss.Partner.Weapon == "IronBullMaul")
+	check("the pair's two gifts", Arsenal.Recipes.HeavenPiercingGuandao.Boss == "TwinSentinels" and Arsenal.Recipes.Thunderfall.Boss == "TwinSentinels")
+	check("the pair's forge line", Arsenal.Prices.TwinSentinels == "Zhao and the Ox paid with what kept them two")
+	check("forge order", table.concat(Arsenal.TokenOrder, ",") == "GrandmasterShen,DemonicChimera,VenerableBaize,SlumberingTitan,SovereignWu,TwinSentinels,AzureWyrm")
+	check("Iron Oath: the pair's flag, 3,600 Essence and two Starfall Shards", Armor.Sets.IronOath.Boss == "TwinSentinels" and Armor.Sets.IronOath.Price == 3600
+		and Armor.Sets.IronOath.Material == "StarfallShard" and Armor.Sets.IronOath.Need == 2)
+	check("the clear pays 4,000 Essence", boss.Essence == 4000)
+	check("save schema version 4", has("src/shared/ProfileSchema.luau", "local CURRENT_SCHEMA_VERSION = 4"))
+	-- The first clear's payout through the real store.
+	local data = {}
+	local db = { UpdateAsync = function(_, key, fn)
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "m4-05-keys", now = function() return 7000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	assert(store:Load(66))
+	local essence = store:Souls(66).essence
+	assert(store:RecordBossDefeat(66, "TwinSentinels", boss.Essence))
+	local souls = store:Souls(66)
+	local got = store:Get(66)
+	check("the first clear: the pair's flag, its remembrance and 4,000 Essence", souls.world.bosses.TwinSentinels == true and souls.essence == essence + 4000
+		and souls.inventory.remembrances.TwinSentinels ~= nil)
+	check("the first clear's materials", got.inventory.Materials.SpiritIronOre ~= nil and got.inventory.Materials.StarfallShard ~= nil)
+end
+
+print(string.format("twins entrance: %d passed, %d failed", passed, failed))
+if failed > 0 then error("twins entrance regression failed") end

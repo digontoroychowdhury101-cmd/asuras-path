@@ -111,6 +111,23 @@ function Animations.preview(model: Model, action: string, impact: number): (() -
 	end
 end
 
+-- An entrance clip (TwinsPresentation, M4-05): the look's own authored clip for `action`, started `from` seconds in, at
+-- `priority`. Never a stand-in: Rules.resolve falls back to the Strike keys for an action a look lacks, so a look
+-- without its own clip plays nothing here and keeps its idle. The clip ends into the idle through syncFrame.
+function Animations.present(model: Model, action: string, from: number, priority: string?): AnimationTrack?
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	local look, phase = signature(model)
+	local resolved = Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
+	if not (resolved.Key == look .. "_P" .. phase .. "_" .. action or resolved.Key == look .. "_" .. action) then return nil end
+	if not play(model, action, nil, nil, true) then return nil end
+	local entry = playing[model]
+	local track = entry and entry.Track
+	if not track then return nil end
+	if priority then track.Priority = (Enum.AnimationPriority :: any)[priority] end
+	track.TimePosition = math.max(0, from)
+	return track
+end
+
 -- The one write of a boss track's speed: the rate the contact plan wants, times the scale hitstop and cinematics asked
 -- for. The clip time a slowdown costs (its debt) is repaid at MAX_RATE once it lifts, so the next contact is not late.
 local function writeRate(model: Model)
