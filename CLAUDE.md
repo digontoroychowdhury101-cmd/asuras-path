@@ -37,6 +37,7 @@ The creator is entirely vibe-coding this Roblox game and does not write code man
 - **Quality bar: "stunning".**
   - There is no total triangle cap.
   - Keep upload sub-meshes under 18–20k tris, never decimate, and use 2048 maps.
+  - Exception for the supplied boss sculpts (creator, 3 Dec 2026): Baize and the other bosses "can be slightly decimated without loss in visual appeal such that integration is easier". Keep the silhouette, face, eyes, claws and crest edges. Bake the lost detail into the normal map, and prove it with matched before/after renders. Kit and landmark geometry is still never decimated.
 - **Sourcing.**
   - Allowed: CC0, CC-BY (credit in `outputs/vesperhold/THIRD_PARTY.md` and `assets/CREDITS.md`) and MIT-style open models or repos, plus ElevenLabs SFX.
   - Never allowed: NC, ND, paid or unclear licences, or Creator Store models.

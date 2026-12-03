@@ -1,0 +1,8 @@
+{
+ "_about": "Venerable Baize phase 2 face landmarks for fit_quadruped.py, glTF units (+Y up, +Z face, +X the beast's left). The sculpt looks about 45 degrees to its left, so the head is off the midline. Measured from a front-surface depth map (max z per 25 mm cell): muzzle plateau at x 0.15..0.25, y -0.15..-0.20, z 0.92; open mouth between the upper lip (y about -0.20) and the chin (y -0.33).",
+ "skull": [0.07, -0.08, 0.78],
+ "nose": [0.21, -0.16, 0.92],
+ "hinge": [0.08, -0.20, 0.76],
+ "chin": [0.175, -0.33, 0.80],
+ "mouth": [0.215, -0.22, 0.895]
+}

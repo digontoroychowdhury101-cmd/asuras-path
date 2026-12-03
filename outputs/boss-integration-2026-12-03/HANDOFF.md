@@ -77,8 +77,37 @@ Run with `Blender -b --factory-startup --python tools/blender/boss_import/render
   - From behind it fans into about seven paired points.
   - Reducing it further means resculpting the sail and growing fur under it. That is the creator's decision; the guardian lions are the warning against heavy resculpting.
 
+## Baize phase 2 rig (creator: "fully animated, appendages moving, mouth, etc.")
+
+The crest stays as it is, by the creator's word ("do with the crest whatever you want as long as it looks good"). It is rigid on the spine and chest.
+
+1. **Decimation.** `decimate_study.py` rendered matched cameras at 0.5, 0.3 and 0.2.
+   - At 0.5 and 0.3 the face, eyes, fangs and claws look the same as the source. At 0.2 the horns show slight facets.
+   - The chosen ratio is 0.3: 860,804 to 258,241 triangles.
+   - Sheets: `work/boss_import/sheets/baize_p2_decimate*.jpg`.
+2. **Skeleton.** `fit_quadruped.py` (numpy, no Blender) writes `skeleton.json` and overlay views. It has 37 bones:
+   - `Root`, `Hips`, `Spine1`-`4`, `Neck1`-`3`, `Head` and `Jaw`.
+   - Each forelimb: `L_`/`R_` `Scapula`, `UpperArm`, `Forearm`, `ForePaw` and `ForeToes`.
+   - Each hind limb: `Thigh`, `Shin`, `HindPaw` and `HindToes`.
+   - `Tail1`-`8`.
+   - How it fits:
+     - Legs are traced up from each paw at that paw's own height, since the pose is a lunge.
+     - The spine is fitted to a quadratic.
+     - The tail is the separate piece `centre_tail` left, ordered by hops from where it meets the rump.
+   - The sculpt looks about 45° to its left, so the head is off the midline. Its face comes from `baize_p2_landmarks.json`, measured from a front-surface depth map.
+3. **Skin.** `rig_quadruped.py` decimates, builds `ARM_VenerableBaizeP2`, weights, splits and renders the pose gate.
+   - Weights are a function of position: inverse cube of the distance to each allowed bone, then 60 Laplacian passes over the welded surface, keeping the top four. Seam duplicates therefore weigh alike.
+   - The tail piece follows only `Hips` and the tail chain. Left bones never move the right side, and the reverse.
+   - The jaw is a flood fill from the chin below the mouth plane, so the upper sabres stay on the skull.
+   - The output is 15 chunks of about 17.2k triangles: 12 body and 3 tail. It writes `work/boss_import/baize_p2/rig/VenerableBaizeP2_rig.blend`, `.glb` and `manifest.json`.
+4. **Pose gate.** Sheets: `work/boss_import/baize_p2/rig/sheet_*.jpg` (rest, jaw open, jaw shut, extreme) and `sheet_wv.jpg` (weight colours).
+   - The jaw opens and shuts cleanly.
+   - Legs, spine and tail deform without tears.
+   - The first extreme pose turned each neck bone 10-12° about its local Z, which pitched the head into the forepaw. The angles are now halved; re-render on the next run.
+   - The bone names differ from RIG_RUNTIME.md's suggestion (`FrontL_Upper` and so on). `skeleton.json` is the contract, and clips must key those names.
+
 ## Next
 
-1. Get the creator's verdict on the Baize crest as it is now, and on the Iron Bull texture pass.
-2. Baize M1, model preparation in Blender: master `.blend`, split, skeleton for a quadruped rig (decided in M2), bind-pose contacts.
+1. Get the creator's verdict on the Iron Bull texture pass.
+2. Baize: run the same pass on phase 1 (decimation study, fit, rig). Then a Studio spike from RIG_RUNTIME.md: one skinned chunk with a clip keyed on these bone names, played by a Creature actor's Animator. After that, author clips (Idle, Walk, Run, Strike, MeteorPounce, FeralClaws, RidgeMaw, Transform, PostureBreak, Death).
 3. Write the boss-agnostic `tools/bootstrap.py` and the `BossProbe`, `boss_preview` and `BossFingerprint` harness (M2).
