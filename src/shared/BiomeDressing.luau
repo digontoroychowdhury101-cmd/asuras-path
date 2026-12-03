@@ -2351,6 +2351,12 @@ function BiomeDressing.plan(id: string, fresh: boolean?, tick: (() -> ())?): any
 	end
 	for _, ra in Overworld.ReservedArenas do arena(ra.Arena) end
 	arena(Overworld.Barrier.Arena)
+	-- Courts (expansion M4-01): the outer walls, forecourt and way stay clear too, out to 16 past each terrace pad.
+	for _, court in Overworld.Courts or {} do
+		for _, p in court.Pads do
+			table.insert(arenas, { X0 = p.X - p.HX - 16, X1 = p.X + p.HX + 16, Z0 = p.Z - p.HZ - 16, Z1 = p.Z + p.HZ + 16 })
+		end
+	end
 	local function inArena(x: number, z: number): boolean
 		for _, a in arenas do
 			if x >= a.X0 and x <= a.X1 and z >= a.Z0 and z <= a.Z1 then return true end

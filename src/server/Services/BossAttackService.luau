@@ -37,7 +37,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	if type(encounter) == "string" then impact = Handoff.defer(encounter, impact) end
 	local boss = if type(encounter) == "string" then World.Bosses[encounter] else nil
 	local gate = if boss then World.FogGates[boss.FogGate] else nil
-	local rootY = if boss and gate and gate.Summons then boss.Spawn.Y else 3
+	-- Shen's lake and a court (expansion M4-01) strike from the spawn's height.
+	local rootY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y else 3
 	local origin = Vector3.new(e.Root.Position.X, rootY, e.Root.Position.Z)
 	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0 }

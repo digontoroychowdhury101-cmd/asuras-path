@@ -285,17 +285,174 @@ function Overworld.shenLake(): any
 	return shenLakeCache
 end
 
--- Future arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
+-- Arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
 -- Centre Y is the spawn: heightAt at the centre + 4.5, rounded up, so the future slab top (Y - 2) sits
--- just above the terrain surface (heightAt + 2). The footprints are not flat (Twins and Wyrm fall 70-85
--- studs across); activating a site needs an arena pad like the barrier's.
+-- just above the terrain surface (heightAt + 2). The footprints are not flat (Wyrm falls 70-85 studs
+-- across); activating a site needs an arena pad like the barrier's. The Twins' site is live since
+-- expansion M4-01: its box is the court's footprint (Overworld.Courts), kept here so every clearance
+-- check that keeps paths, eggs and dressing off the reserved sites still covers it.
 Overworld.ReservedArenas = {
 	VenerableBaize = { Region = "Snowfields", Arena = { Center = v(-2400, 614, -8200), Size = v(180, 100, 180) } },
 	SlumberingTitan = { Region = "AridBasin", Arena = { Center = v(-9300, 170, -2000), Size = v(180, 100, 180) } },
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
-	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3100), Size = v(180, 100, 180) } },
+	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3100), Size = v(200, 100, 200) } },
 	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1166, -8400), Size = v(180, 100, 180) } },
 }
+
+-- Courts (expansion M4-01, decision D9): an archived boss's fight brought back on its reserved site, behind a shut gate
+-- the server opens. WorldDefinitions registers each court's gate, trigger, bounds and spawns together in World.CourtGates
+-- (never World.FogGates: Shen's lake stays the one fog gate), BossArenas builds the floor, walls and dressing, and
+-- WorldService admits only a player who has felled the gate's Requires boss, once the court is ready.
+--
+-- The Broken Processional Court of the Twin Sentinels, on the high shelf east of the Bellwood. Survey (heightAt before
+-- the pads, tools/test_twins_court.luau section 1): centre 177.5, 130.6..206.4 over the old 180 x 180 box; the shelf
+-- the way follows north stands 179..209. The court is a terrace at Floor (the voxel surface; the pad is two under it,
+-- the floor slab's top one over it), cut into the east slope and built up on the west. The fight box is 200 x 200:
+-- the arena fill lights (ArenaLightPlan, nine lanterns of range 60, checked by test_combat_presentation) light at most
+-- about 206 studs square, so AR02's 240 x 280 court waits on a larger fill budget. The gate is on the north face; the
+-- forecourt and the way run level from it to the shelf, which falls gently north toward the Gateway Glade (175 at
+-- Z -2600, 115 at -2200, 40 at -1400; the walk from the glade altar never climbs steeper than 8 degrees).
+local COURT_FLOOR = 179
+Overworld.Courts = {
+	TwinSentinels = {
+		Id = "TwinSentinels",
+		Name = "The Broken Processional Court",
+		Region = "Forest",
+		Requires = "GrandmasterShen",
+		Floor = COURT_FLOOR,
+		PadY = COURT_FLOOR - 2,
+		-- Centre Y 20 over the floor (ArenaLighting's rule), 100 tall.
+		Arena = { Center = v(-1900, COURT_FLOOR + 20, -3100), Size = v(200, 100, 200) },
+		-- Zhao stands at Spawn (facing the gate); AIService puts the Iron Ox at Spawn * CFrame.new(16, 0, 0), which at yaw 180
+		-- is 16 studs west: PartnerSpawn records where, so both spawn points are registered with the gate.
+		Spawn = at(-1892, COURT_FLOOR + 3, -3120, 180),
+		PartnerSpawn = at(-1908, COURT_FLOOR + 3, -3120, 180),
+		Gate = {
+			Id = "Gate_TwinSentinels",
+			Boss = "TwinSentinels",
+			Requires = "GrandmasterShen",
+			Court = true,
+			-- The door fills the wall's aperture up to the lintel (34 tall), so no jump clears it.
+			Placement = at(-1900, COURT_FLOOR + 17, -3000, 0),
+			Size = v(26, 34, 1.5),
+			Trigger = { Center = v(-1900, COURT_FLOOR + 10, -3011), Size = v(30, 20, 14) },
+			Inside = at(-1900, COURT_FLOOR + 3, -3019, 0),
+			Outside = at(-1900, COURT_FLOOR + 3, -2976, 0),
+			-- The forecourt before the door, between the piers: every player here who may enter goes in with whoever opens
+			-- the gate, so a party fights together. Outside stands in it.
+			Muster = { Center = v(-1900, COURT_FLOOR + 10, -2984), Size = v(46, 20, 32) },
+			-- The court's grounds, out to the backs of the broken outer walls (fight box + CourtRing + 6 a side). Anyone in
+			-- them but outside the Muster who is not fighting is put back at the gate.
+			Grounds = { Center = v(-1900, COURT_FLOOR + 20, -3100), Size = v(228, 100, 228) },
+		},
+		-- Terrain: rectangles (half extents) at PadY, eased over Blend. The arena pad runs 2 past the outer walls' backs
+		-- (half size + CourtRing + 6 + 2), so their feet stand on the terrace. The west side is built up over a valley that
+		-- falls to about 55 at X -2200, so the arena and forecourt pads ease out over 150 and 120 studs: a narrower blend
+		-- steps more than 6 studs per 4 (test_overworld_terrain). The way keeps to the shelf east of the valley's lip.
+		Pads = {
+			{ Id = "Arena", X = -1900, Z = -3100, HX = 116, HZ = 116, Blend = 150 },
+			{ Id = "Forecourt", X = -1860, Z = -2966, HX = 60, HZ = 24, Blend = 120 },
+			{ Id = "Way", X = -1790, Z = -2850, HX = 15, HZ = 92, Blend = 40 },
+		},
+		-- The route clue: two standards and a fallen wheel stone where the shelf path meets the way (BossArenas dressing).
+		Clue = at(-1790, COURT_FLOOR, -2766, 0),
+		Lines = {
+			Sealed = "The gate is barred from the far side. Scratched under the bar: not until Shen has fallen.",
+			Settling = "The court is still settling. Try the gate again shortly.",
+		},
+		-- Owed (later slice): authored meshes for the domes, arcades and statues (Opus, blender-director, heavy lock).
+		-- Until then the dressing is primitives in the AR02 palette, all outside the fight box but the flush inlays.
+		Palette = { Masonry = { 176, 162, 136 }, Soot = { 92, 84, 74 }, Floor = { 150, 142, 126 }, Inlay = { 104, 98, 88 },
+			Bronze = { 122, 92, 54 }, Cloth = { 150, 112, 64 } },
+	},
+}
+
+-- The court's dressing as data: { Name, Size {x, y, z}, At {X, Y, Z, Yaw}, Material, Color, Solid, Inlay, Light, Shape, Kit }.
+-- Solid pieces collide and block the camera; they all stand at least Ring studs outside the fight box, so no body, lunge
+-- or camera boom inside the court meets them. Inlays are flush lines on the floor slab: no collision, query or touch.
+-- Deterministic: the same list every call (tools/test_twins_court.luau checks it).
+Overworld.CourtRing = 8
+function Overworld.courtDressing(id: string): { any }
+	local court = Overworld.Courts[id]
+	assert(court, "No court " .. id)
+	local c, s, F, pal = court.Arena.Center, court.Arena.Size, court.Floor, court.Palette
+	local hx, hz, ring = s.X / 2, s.Z / 2, Overworld.CourtRing
+	local list = {}
+	local function add(name: string, size: { number }, x: number, y: number, z: number, yaw: number, material: string, color: { number }, extra: any?)
+		local piece = { Name = name, Size = size, At = at(x, y, z, yaw), Material = material, Color = color, Solid = true }
+		for k, val in extra or {} do piece[k] = val end
+		table.insert(list, piece)
+	end
+	-- Broken masonry on all four sides, 6 thick, inner face Ring outside the walls; heights 9..15 (never jumpable).
+	local function wallRun(axis: string, fixed: number, from: number, to: number, seed: number)
+		local n = math.floor((to - from) / 20 + 0.5)
+		local len = (to - from) / n
+		for k = 0, n - 1 do
+			local h = 9 + ((k * 37 + seed) % 7)
+			local mid = from + (k + 0.5) * len
+			local color = if (k + seed) % 3 == 0 then pal.Soot else pal.Masonry
+			if axis == "X" then
+				add("CourtWall", { len - 0.4, h, 6 }, mid, F + h / 2 - 1, fixed, 0, "Limestone", color)
+			else
+				add("CourtWall", { 6, h, len - 0.4 }, fixed, F + h / 2 - 1, mid, 0, "Limestone", color)
+			end
+		end
+	end
+	local west, east = c.X - hx - ring - 3, c.X + hx + ring + 3
+	local south, north = c.Z - hz - ring - 3, c.Z + hz + ring + 3
+	wallRun("Z", west, south - 3, north + 3, 1)
+	wallRun("Z", east, south - 3, north + 3, 4)
+	-- North: open 22 either side of the gate axis for the piers.
+	wallRun("X", north, c.X - hx - ring, c.X - 22, 2)
+	wallRun("X", north, c.X + 22, c.X + hx + ring, 5)
+	-- South: the far stair fills the middle 120.
+	wallRun("X", south, c.X - hx - ring, c.X - 60, 3)
+	wallRun("X", south, c.X + 60, c.X + hx + ring, 6)
+	-- The far stair: three worn tiers climbing away from the court, against the cut slope.
+	-- Each tier's top stands 6 over the last (the cut slope behind rises about that much per tier).
+	for k = 1, 3 do
+		add("FarStair", { 120 - (k - 1) * 12, 6 * k + 1, 10 }, c.X, F - 1 + (6 * k + 1) / 2, c.Z - hz - ring - 5 - (k - 1) * 10, 0, "Limestone", pal.Masonry)
+	end
+	-- Gate piers either side of the gate, a lintel over it (no collision: the camera passes), braziers on the piers.
+	local gz = court.Gate.Placement.Z + ring + 5 -- the piers' inner faces stand Ring outside the north wall
+	for _, side in { -1, 1 } do
+		add("GatePier", { 8, 34, 10 }, c.X + side * 19, F + 16, gz, 0, "Limestone", pal.Masonry, { Kit = "Ruin_Pillar" })
+		add("PierBrazier", { 4, 1.2, 4 }, c.X + side * 19, F + 37.6, gz, 0, "Metal", pal.Bronze,
+			{ Solid = false, Light = { Range = 40, Brightness = 2.2, Color = { 255, 176, 96 } } })
+		-- Empty guard plinths framing the entrance on the forecourt.
+		add("GuardPlinth", { 10, 6, 10 }, c.X + side * 32, F + 2, court.Gate.Placement.Z + 16, 0, "Limestone", pal.Soot)
+	end
+	add("GateLintel", { 46, 4, 10 }, c.X, F + 35, gz, 0, "Limestone", pal.Soot, { Solid = false })
+	-- Cheeks either side of the door, from its edge to the piers, across the Ring: they close the walk between the fight
+	-- box's wall and the outer walls, which otherwise opened off the forecourt behind the piers.
+	local gp = court.Gate.Placement
+	for _, side in { -1, 1 } do
+		add("GateCheek", { 10, 34, ring }, gp.X + side * 18, F + 16, gp.Z + ring / 2, 0, "Limestone", pal.Masonry)
+	end
+	-- Braziers on the top tier of the far stair.
+	for _, side in { -1, 1 } do
+		add("StairBrazier", { 4, 1.2, 4 }, c.X + side * 40, F + 18.6, c.Z - hz - ring - 25, 0, "Metal", pal.Bronze,
+			{ Solid = false, Light = { Range = 48, Brightness = 2.4, Color = { 255, 176, 96 } } })
+	end
+	-- Processional inlays: the axis line, two side lines and a band across the court, flush on the slab top (F + 1).
+	local top = F + 1
+	local function inlay(name: string, sx: number, sz: number, x: number, z: number)
+		add(name, { sx, 0.1, sz }, x, top + 0.04, z, 0, "Slate", pal.Inlay, { Solid = false, Inlay = true })
+	end
+	inlay("ProcessionLine", 3, s.Z - 24, c.X, c.Z)
+	inlay("ProcessionLine", 1.5, s.Z - 40, c.X - 40, c.Z)
+	inlay("ProcessionLine", 1.5, s.Z - 40, c.X + 40, c.Z)
+	inlay("ProcessionBand", s.X - 40, 2, c.X, c.Z - 40)
+	-- The route clue: two standards flanking the way's north end, faded cloth, and a fallen wheel stone beside them.
+	local clue = court.Clue
+	for _, side in { -1, 1 } do
+		add("ClueStandard", { 1.4, 24, 1.4 }, clue.X + side * 21, F + 11, clue.Z, 0, "Wood", pal.Soot)
+		add("ClueCloth", { 0.2, 9, 4 }, clue.X + side * 21 + side * 0.9, F + 17, clue.Z, 0, "Fabric", pal.Cloth, { Solid = false })
+	end
+	-- The wheel stone leans at the way's east edge; the lane west of it stays 26 wide.
+	add("WheelStone", { 1.6, 9, 9 }, clue.X + 14, F + 3.2, clue.Z - 4, 20, "Limestone", pal.Masonry, { Shape = "Cylinder" })
+	return list
+end
 
 -------------------------------------------------------------------------------------------------
 -- Landmarks (long-distance silhouettes, Persistent under streaming) and POIs
@@ -923,6 +1080,13 @@ local function data(): any
 	local arena = Overworld.Barrier.Arena
 	table.insert(pads, { X = arena.Center.X, Z = arena.Center.Z, Y = gateFloor, R = 0, HX = arena.Size.X / 2 + def.Pad.ArenaMargin,
 		HZ = arena.Size.Z / 2 + def.Pad.ArenaMargin, Blend = def.Pad.ArenaBlend, Id = "Arena_AshColosseum" })
+	-- Courts (expansion M4-01): the floor, forecourt and way, one level terrace at the court's PadY (Overworld.Courts).
+	for _, id in { "TwinSentinels" } do
+		local court = Overworld.Courts[id]
+		for _, p in court.Pads do
+			table.insert(pads, { X = p.X, Z = p.Z, Y = court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Id = "Court_" .. id .. "_" .. p.Id })
+		end
+	end
 	for id, c in Overworld.Caches do
 		if not def.Pad.SkipCaches[id] then
 			table.insert(pads, { X = c.Position.X, Z = c.Position.Z, Y = c.Position.Y, R = def.Pad.CacheRadius, Blend = def.Pad.CacheBlend, Id = id })
@@ -1834,9 +1998,16 @@ function Overworld.apply(world: any)
 		end
 	end
 	-- Inactive bosses keep their ids, remembrance and endings but have no region, arena or fog gate
-	-- in play: they sit on a reserved site (data only) and nothing spawns them.
+	-- in play: they sit on a reserved site (data only) and nothing spawns them. A boss with a court
+	-- (expansion M4-01: the Twin Sentinels) is live there instead, behind the court's gate, which is
+	-- registered with its trigger, bounds and spawn in world.CourtGates, never world.FogGates.
 	for id, boss in world.Bosses do
-		if id ~= lake.Boss then
+		local court = Overworld.Courts[id]
+		if court then
+			world.FogGates[boss.FogGate] = nil -- the old monastery gate (BossRoster)
+			boss.Region, boss.Arena, boss.Spawn, boss.FogGate, boss.Inactive = court.Region, court.Arena, court.Spawn, court.Gate.Id, nil
+			world.CourtGates[court.Gate.Id] = court.Gate
+		elseif id ~= lake.Boss then
 			local site = Overworld.ReservedArenas[id]
 			assert(site, "No reserved arena for inactive boss " .. id)
 			local c = site.Arena.Center

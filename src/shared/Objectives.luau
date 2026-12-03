@@ -318,6 +318,14 @@ function Objectives.resolve(facts: Facts): Objective?
 			return { Key = "Boss:" .. nextBoss.Id, Title = "Challenge " .. nextBoss.Name,
 				Detail = "Traverse the arena mist in " .. string.gsub(nextBoss.Region, "(%l)(%u)", "%1 %2"), Target = { Kind = "Point", Position = approach } }
 		end
+		-- With Shen felled, the Twin Sentinels' court opens (expansion M4-01). It is named here, not in ENCOUNTERS, so
+		-- nothing points at it before Shen falls.
+		local court = if Overworld.Active then Overworld.Courts.TwinSentinels else nil
+		if court and facts.Bosses[court.Requires] and not facts.Bosses[court.Id] then
+			return { Key = "Boss:" .. court.Id, Title = "Challenge the Twin Sentinels",
+				Detail = "Their court stands on the high shelf east of the Bellwood · from the Bamboo Shrine, go east, then north along the court's west wall to its gate",
+				Target = { Kind = "Point", Position = vec(court.Gate.Outside) } }
+		end
 	elseif not facts.BossFelled then
 		return {
 			Key = "Boss",

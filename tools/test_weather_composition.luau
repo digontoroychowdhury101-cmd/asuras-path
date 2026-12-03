@@ -471,7 +471,12 @@ local shen = World.Bosses.GrandmasterShen
 local legacy = { Center = { X = 0, Y = 20, Z = -1960 }, Size = { X = 120, Y = 60, Z = 130 } }
 check("a legacy Y 20 arena gets no lift", ArenaLighting.lift(legacy).Y == 0)
 check("the lake has no braziers or firepits", firePits == 0 and #lightsByKind.AsuraArenaLight == 0)
-local fills = lightsByKind.AsuraArenaFill
+-- Only the lake's lanterns: a court (expansion M4-01, the Twin Sentinels) lights its own floor.
+local fills = {}
+for _, light in lightsByKind.AsuraArenaFill do
+	local p = light.Parent.Position
+	if math.abs(p.X - shen.Arena.Center.X) <= shen.Arena.Size.X / 2 and math.abs(p.Z - shen.Arena.Center.Z) <= shen.Arena.Size.Z / 2 then table.insert(fills, light) end
+end
 local expectedFills = Plan.fills(shen.Arena)
 check("stillwater arena gets a full grid of fill lights", #fills == #expectedFills and #fills > 0)
 for i, light in fills do

@@ -185,6 +185,13 @@ export type FogGate = {
 	Outside: Placement,
 	-- No wall or mist prompt: the encounter opens only once summoned (Shen's lake trial, ShenLakeRules).
 	Summons: boolean?,
+	-- A court's gate (World.CourtGates, expansion M4-01): a shut door the server opens, only once the court is ready.
+	Court: boolean?,
+	-- The boss a player must have felled before the gate admits them.
+	Requires: string?,
+	-- A court's forecourt before the door (its party goes in together) and its grounds out to the outer walls.
+	Muster: Bounds?,
+	Grounds: Bounds?,
 }
 
 -- Layout anchors for the Shrine of the Ascendant, the sky lobby above the sea of clouds. The
@@ -738,6 +745,8 @@ World.FogGates = {
 		Outside = at(0, 3, -1880, 0),
 	},
 } :: { [string]: FogGate }
+-- Courts' gates (Overworld.Courts, expansion M4-01): registered apart from the fog gates, filled by Overworld.apply.
+World.CourtGates = {} :: { [string]: FogGate }
 
 Roster.apply(World, profile)
 local Armaments: any
@@ -929,7 +938,7 @@ do
 		local region = World.Regions[boss.Region]
 		assert(region and inside(region.Bounds, boss.Arena.Center), "Boss arena outside region " .. id)
 		assert(inside(boss.Arena, boss.Spawn), "Boss spawn outside arena " .. id)
-		local gate = World.FogGates[boss.FogGate]
+		local gate = World.FogGates[boss.FogGate] or World.CourtGates[boss.FogGate]
 		assert(boss.Inactive or (gate and gate.Boss == id), "Boss fog gate mismatch " .. id)
 		assert(#boss.Phases >= 1 and boss.Phases[1].Stats.MaxHP ~= nil, "Boss opening phase needs MaxHP " .. id)
 		for index, phase in boss.Phases do
@@ -943,7 +952,14 @@ do
 			end
 		end
 	end
-	for id, gate in World.FogGates do
+	local gates = table.clone(World.FogGates)
+	for id, gate in World.CourtGates do
+		assert(gates[id] == nil and gate.Court == true, "Court gate is also a fog gate " .. id)
+		assert(World.Bosses[gate.Boss] ~= nil and not World.Bosses[gate.Boss].Inactive and World.Bosses[gate.Boss].FogGate == id,
+			"Court gate's boss is not live " .. id)
+		gates[id] = gate
+	end
+	for id, gate in gates do
 		assert(gate.Id == id and World.Bosses[gate.Boss] ~= nil, "Fog gate boss missing " .. id)
 		local arena = World.Bosses[gate.Boss].Arena
 		assert(inside(arena, gate.Trigger.Center) and inside(arena, gate.Inside), "Fog gate trigger/inside must lie in the arena " .. id)
@@ -977,6 +993,10 @@ deepFreeze(World.Altars)
 deepFreeze(World.Mobs)
 deepFreeze(World.Spawns)
 deepFreeze(World.Bosses)
+-- Every live boss's FogGate id resolves through World.FogGates, a court's included (its lookups and the boss checks stay
+-- one path), while iterating World.FogGates still yields only the fog gates: Shen's lake stays the one fog gate.
+setmetatable(World.FogGates, { __index = World.CourtGates })
 deepFreeze(World.FogGates)
+deepFreeze(World.CourtGates)
 
 return table.freeze(World)

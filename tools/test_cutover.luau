@@ -43,6 +43,10 @@ check("one fog gate", count(World.FogGates) == 1 and World.FogGates.Gate_Bellwoo
 for id, boss in World.Bosses do
 	if id == "GrandmasterShen" then
 		check("shen is live", boss.Inactive == nil and boss.Region == "Forest" and World.FogGates[boss.FogGate] ~= nil)
+	elseif id == "TwinSentinels" then -- expansion M4-01: live in the Forest court, behind a court gate
+		check("twins are live in their court", boss.Inactive == nil and boss.Region == "Forest" and rawget(World.FogGates, boss.FogGate) == nil
+			and World.CourtGates[boss.FogGate] ~= nil and World.FogGates[boss.FogGate] == World.CourtGates[boss.FogGate]
+			and World.CourtGates[boss.FogGate].Requires == "GrandmasterShen")
 	else
 		check("archived boss " .. id, boss.Inactive == true and World.FogGates[boss.FogGate] == nil and World.Regions[boss.Region] ~= nil)
 	end

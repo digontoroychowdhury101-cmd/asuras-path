@@ -48,7 +48,9 @@ end
 -- Re-baselined win-134 (dwelling stair): the DwellingStair's Late bed, cut down the west chasm wall from the rim lip by the gate to
 -- the dwellings' terrace (up to 63 studs of cut at its wall side), and the ramp-end holds; changes stay within x -6316..-5936,
 -- z -3672..-3196, none at the rim gate, 0.12 or less on the monastery stair band; -139.4 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236126.8703) < 1e-8 * 177236126.8703)
+-- Re-baselined expansion M4-01: the Twin Sentinels' court terrace (Overworld.Courts pads at Y 177) on the high shelf east of the
+-- Bellwood; the ground moves only within x -2160..-1640, z -3360..-2720 (up to 73.6 studs of fill on the valley side); +2420.4.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177238547.2966) < 1e-8 * 177238547.2966)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

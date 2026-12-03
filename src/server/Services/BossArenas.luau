@@ -26,6 +26,10 @@ Arenas.FloorColor = Color3.fromRGB(118, 110, 100) -- duel floor tone (F09 readab
 -- height (+-0.9 jitter), so a coplanar slab z-fought into dark panels. Must exceed the jitter and stay a walkable step.
 Arenas.FloorLift = 1
 local walls: { [string]: { Part } } = {}
+-- Courts (World.CourtGates, expansion M4-01): their perimeter stays solid while unsealed, so only the server's gate admits.
+local shut: { [string]: boolean } = {}
+-- Each live non-lake arena's floor slab, by boss id (Arenas.ready).
+local floors: { [string]: BasePart } = {}
 -- Summoned arenas (Shen's lake, ShenLakeRules): the invisible floor that holds fighters on the stilled water, by boss id.
 local stills: { [string]: Part } = {}
 local function part(parent: Instance, name: string, size: Vector3, position: Vector3, color: Color3): Part
@@ -44,7 +48,7 @@ function Arenas.still(bossId: string, on: boolean)
 end
 function Arenas.seal(gateId: string, sealed: boolean)
 	for _, p in walls[gateId] or {} do
-		p.CanCollide = sealed
+		p.CanCollide = sealed or shut[gateId] == true
 		p.Transparency = if sealed then 0.45 else 1
 		p:SetAttribute("Sealed", sealed)
 	end
@@ -64,9 +68,57 @@ local function portal(parent: Instance, name: string, position: Vector3, destina
 		end
 	end)
 end
+local function rgb(c: { number }): Color3
+	return Color3.fromRGB(c[1], c[2], c[3])
+end
+-- A court's dressing (Overworld.courtDressing): solid pieces are world geometry outside the fight box; the rest neither
+-- collide nor stop a camera or a query. A piece with a Kit shows that kit model, its primitive kept as the hidden collider.
+local function dressCourt(parent: Instance, bossId: string)
+	local model = Instance.new("Model")
+	model.Name = bossId .. "Court"
+	model.Parent = parent
+	for _, piece in Overworld.courtDressing(bossId) do
+		local a = piece.At
+		local p = part(model, piece.Name, Vector3.new(piece.Size[1], piece.Size[2], piece.Size[3]), Vector3.zero, rgb(piece.Color))
+		p.CFrame = CFrame.new(a.X, a.Y, a.Z) * CFrame.Angles(0, math.rad(a.Yaw), 0)
+		p.Material = (Enum.Material :: any)[piece.Material]
+		if piece.Shape then p.Shape = (Enum.PartType :: any)[piece.Shape] end
+		p.CanCollide, p.CanQuery, p.CanTouch = piece.Solid, piece.Solid, false
+		if piece.Solid then
+			p.CollisionGroup = "WorldGeometry"
+		else
+			p.CastShadow = not piece.Inlay
+			p:SetAttribute("AsuraDecorative", true)
+		end
+		if piece.Light then
+			local light = Instance.new("PointLight")
+			light.Range, light.Brightness, light.Color, light.Shadows = piece.Light.Range, piece.Light.Brightness, rgb(piece.Light.Color), false
+			light.Parent = p
+		end
+		if piece.Kit then
+			local shell = Decor.han(model, "AsuraLobbyKit", piece.Kit, p.CFrame * CFrame.new(0, -piece.Size[2] / 2, 0), piece.Size[2] / 11.776619)
+			if shell then p.Transparency, p.CastShadow = 1, false end
+		end
+	end
+	return model
+end
+-- Whether a live arena can take a fight: its floor and walls are built and, in the overworld, the ground of its region is
+-- written (OverworldService sets RegionReadySeconds_<region> on Map_Overworld). WorldService asks before a court admits.
+function Arenas.ready(bossId: string): boolean
+	local boss = World.Bosses[bossId]
+	local floor = floors[bossId]
+	if not boss or boss.Inactive or not floor or not floor:IsDescendantOf(workspace) or #(walls[boss.FogGate] or {}) == 0 then
+		return false
+	end
+	if not Overworld.Active then return true end
+	local map = workspace:FindFirstChild("Map_Overworld")
+	return map ~= nil and map:GetAttribute("RegionReadySeconds_" .. boss.Region) ~= nil
+end
 function Arenas.build(root: Instance)
 	table.clear(walls)
 	table.clear(stills)
+	table.clear(shut)
+	table.clear(floors)
 	local old = root:FindFirstChild("BossArenas")
 	if old then old:Destroy() end
 	local folder = Instance.new("Folder")
@@ -106,6 +158,14 @@ function Arenas.build(root: Instance)
 		if boss.Region == "BambooPass" then
 			floor.MaterialVariant, floor.Color = "AsuraPaving", Color3.fromRGB(177, 179, 169)
 			exposeFloor(floor)
+		end
+		floors[boss.Id] = floor
+		local court = World.CourtGates[boss.FogGate]
+		if court then
+			-- Worn pale stone (AR02), mid enough that dark costumes still read on it (F09).
+			floor.Material, floor.Color = Enum.Material.Limestone, rgb(Overworld.Courts[boss.Id].Palette.Floor)
+			shut[boss.FogGate] = true
+			dressCourt(folder, boss.Id)
 		end
 		part(folder, boss.Id .. "Approach", Vector3.new(30, 4, 40), center + Vector3.new(0, -2, s.Z / 2 + 20), Color3.fromRGB(61, 56, 48))
 		local boundary: { Part } = {}

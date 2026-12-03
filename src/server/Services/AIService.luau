@@ -651,7 +651,8 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	-- The wave runs along the ground its source stands on and reaches a root up to 6 studs above that
 	-- ground's standing height: an arena floor's 3, a summoned sovereign's spawn, or an overworld foe's own
 	-- root (the Hollow-Bell Warden's terrace is near Y 140, where a fixed arena height reached nobody).
-	local standY = if boss and gate and gate.Summons then boss.Spawn.Y elseif boss then 3 else origin.Y
+	-- A court's floor (expansion M4-01) is its spawn's height too.
+	local standY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y elseif boss then 3 else origin.Y
 	-- A thrown wave keeps the thrower's standing height; a wave with Reach is lower (the grave-robber captain's
 	-- sweep: a jump clears it).
 	if pending.StandY then standY = pending.StandY end

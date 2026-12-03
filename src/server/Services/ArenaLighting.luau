@@ -30,7 +30,9 @@ function Lighting.Build(): Folder
 		local gate = World.FogGates[boss.FogGate]
 		local lake = gate and gate.Summons
 		local lift = if lake then Vector3.yAxis * (Overworld.shenLake().StillTop - Plan.FloorY) else Lighting.lift(boss.Arena)
-		if not lake then
+		-- A court's firelight stands on its gate piers and far stair (BossArenas dressing), out of the fight lanes.
+		local court = gate and gate.Court
+		if not lake and not court then
 			for i, base in Plan.braziers(boss.Arena) do
 				local at = base + lift
 				Pbr.place(folder,"AsuraFirePit",CFrame.new(at),5,"Longest")

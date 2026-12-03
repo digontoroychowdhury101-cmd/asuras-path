@@ -311,7 +311,12 @@ do
 	check("old regions retired by apply", w.Regions.DesecratedMonastery == nil and w.Regions.BambooPass == nil and w.Regions.SanctuaryDepths == nil
 		and w.Regions.CelestialPagoda == nil and w.Regions.SkyCitadel == nil and table.find(w.RegionOrder, "BambooPass") == nil)
 	for id, boss in w.Bosses do
-		if id ~= "GrandmasterShen" then
+		if id == "TwinSentinels" then -- expansion M4-01: live again in its court, behind a court gate (never a fog gate)
+			local region, courtGate = w.Regions[boss.Region], w.CourtGates and w.CourtGates[boss.FogGate]
+			check("Twin Sentinels live in their court", boss.Inactive == nil and rawget(w.FogGates, boss.FogGate) == nil and courtGate ~= nil
+				and courtGate.Court == true and courtGate.Requires == "GrandmasterShen" and boss.Arena == O.Courts.TwinSentinels.Arena and region ~= nil
+				and O.contains(region.Bounds, boss.Arena.Center.X, boss.Arena.Center.Y, boss.Arena.Center.Z) and O.contains(boss.Arena, boss.Spawn.X, boss.Spawn.Y, boss.Spawn.Z))
+		elseif id ~= "GrandmasterShen" then
 			local region = w.Regions[boss.Region]
 			check("inactive boss kept on a reserved site " .. id, boss.Inactive == true and w.FogGates[boss.FogGate] == nil and region ~= nil
 				and O.contains(region.Bounds, boss.Arena.Center.X, boss.Arena.Center.Y, boss.Arena.Center.Z) and O.contains(boss.Arena, boss.Spawn.X, boss.Spawn.Y, boss.Spawn.Z))

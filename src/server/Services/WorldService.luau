@@ -566,6 +566,12 @@ local function buildGate(gate: FogGate, parent: Folder)
 	wall.Transparency = 0.45
 	wall:SetAttribute("Sealed", false)
 	wall:SetAttribute("Boss", gate.Boss)
+	if gate.Court then
+		-- A court's gate is a shut bronze door: solid for everyone, sealed or not. Only the server moves a player through it.
+		wall.Material, wall.Color, wall.Transparency = Enum.Material.Metal, Color3.fromRGB(122, 92, 54), 0
+		wall.CanCollide, wall.CanQuery = true, true
+		wall:SetAttribute("Court", true)
+	end
 	wall.Parent = parent
 	gateParts[gate.Id] = wall
 end
@@ -574,6 +580,10 @@ local function setGate(gateId: string, sealed: boolean)
 	BossArenas.seal(gateId, sealed)
 	local wall = gateParts[gateId]
 	if not wall then
+		return
+	end
+	if wall:GetAttribute("Court") then
+		wall:SetAttribute("Sealed", sealed)
 		return
 	end
 	wall.CanCollide = sealed
@@ -900,6 +910,16 @@ local function lakeGate(): FogGate?
 	return nil
 end
 
+-- Whether a gate lets this player in: a court's gate needs its Requires boss felled (Shen, for the Twin Sentinels).
+local function admits(s: Session, gate: FogGate): boolean
+	return gate.Requires == nil or s.Bosses[gate.Requires] == true
+end
+
+-- A court takes no one until BossArenas reports its floor, walls and ground ready.
+local function courtReady(gate: FogGate): boolean
+	return not gate.Court or BossArenas.ready(gate.Boss)
+end
+
 local function showRelic(prompt: ProximityPrompt, available: boolean)
 	prompt.Enabled = available
 	local anchor = prompt.Parent
@@ -1007,16 +1027,16 @@ local function endFight(gateId: string, victory: boolean)
 	end
 	fights[gateId] = nil
 	setGate(gateId, false)
-	if fight.Gate.Summons then
-		if victory then
-			-- Put the survivors on the causeway before releasing the water under them.
-			for userId in fight.Participants do
-				local e = Characters.GetEntity(userId)
-				if e and e.Fighter.State ~= "KO" and not e.Respawning then
-					Characters.Teleport(userId, toCFrame(fight.Gate.Outside))
-				end
+	if (fight.Gate.Summons or fight.Gate.Court) and victory then
+		-- Put the survivors on the causeway before releasing the water under them; a court's victors leave by its gate.
+		for userId in fight.Participants do
+			local e = Characters.GetEntity(userId)
+			if e and e.Fighter.State ~= "KO" and not e.Respawning then
+				Characters.Teleport(userId, toCFrame(fight.Gate.Outside))
 			end
 		end
+	end
+	if fight.Gate.Summons then
 		setLake(LakeRules.step(lake.State, if victory then "Felled" else "Wipe", 0))
 	end
 	EncounterHandoff.forget(fight.BossId) -- no cutscene lock outlives its fight
@@ -1041,7 +1061,7 @@ local function endFight(gateId: string, victory: boolean)
 	local participants = {}
 	for userId in fight.Participants do table.insert(participants, userId) end
 	if victory then
-		local height = if fight.Gate.Summons then boss.Spawn.Y else 3
+		local height = if fight.Gate.Summons or fight.Gate.Court then boss.Spawn.Y else 3
 		BossArenas.loot(Vector3.new(boss.Arena.Center.X, height, boss.Arena.Center.Z), boss.Essence)
 	end
 	Characters.Cue(if victory then "BossDefeated" else "BossReset", fight.BossEntity,
@@ -1064,9 +1084,23 @@ local function startFight(gate: FogGate, entrants: { number })
 		local position = entityPosition(userId)
 		local e = Characters.GetEntity(userId)
 		if not participants[userId] and e and e.Fighter.State ~= "KO" and not e.Respawning and not Characters.IsInDuel(userId)
-			and position and inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) and not s.Bosses[boss.Id] and not s.Fight then
+			and position and (inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
+			and not s.Bosses[boss.Id] and not s.Fight and admits(s, gate) then
 			participants[userId] = true
 			table.insert(list, userId)
+		end
+	end
+	if gate.Court then
+		-- A court's party goes in together: whoever was taken from the forecourt stands beside the opener, inside.
+		local k = 0
+		for _, userId in list do
+			local position = entityPosition(userId)
+			if position and not inBounds(boss.Arena, position) then
+				k += 1
+				local i = gate.Inside
+				local dx = (if k % 2 == 1 then 4 else -4) * ((k + 1) // 2)
+				Characters.Teleport(userId, toCFrame({ X = i.X + dx, Y = i.Y, Z = i.Z, Yaw = i.Yaw }))
+			end
 		end
 	end
 	local entity = AI.SpawnBoss(boss.Id, list)
@@ -1095,6 +1129,9 @@ local function traverseGate(userId: number, gate: FogGate): (boolean, string)
 	if s.Bosses[gate.Boss] then return false, "BossFelled" end
 	if fights[gate.Id] then return false, "ArenaOccupied" end
 	if (e.Root.Position - toCFrame(gate.Placement).Position).Magnitude > 28 then return false, "TooFar" end
+	-- A court's gate stays shut to a player without its Requires boss, and to everyone until the court is ready
+	-- (openGate tells them which, in the court's words).
+	if not admits(s, gate) or not courtReady(gate) then return false, "Unavailable" end
 	Characters.Teleport(userId, toCFrame(gate.Inside))
 	startFight(gate, { userId })
 	if not fights[gate.Id] then
@@ -1110,8 +1147,15 @@ local armed: { [string]: { [number]: boolean } } = {}
 
 local function updateGates()
 	tickLake()
-	for gateId, gate in World.FogGates do
+	-- The fog gates and the courts' gates (World.CourtGates, expansion M4-01).
+	local gates: { [string]: FogGate } = table.clone(World.FogGates)
+	for id, gate in World.CourtGates or {} do gates[id] = gate end
+	for gateId, gate in gates do
 		local boss = World.Bosses[gate.Boss]
+		-- Inside the arena, or (a court) on its grounds out to the outer walls but not in the forecourt before the door.
+		local function trespass(p: Vector3): boolean
+			return inBounds(boss.Arena, p) or (gate.Grounds ~= nil and inBounds(gate.Grounds, p) and not (gate.Muster ~= nil and inBounds(gate.Muster, p)))
+		end
 		local fight = fights[gateId]
 		local gateArmed = armed[gateId] or {}
 		armed[gateId] = gateArmed
@@ -1139,12 +1183,22 @@ local function updateGates()
 			for userId, s in sessions do
 				local e = Characters.GetEntity(userId)
 				if e and e.Fighter.State ~= "KO" and not e.Respawning and not s.Bosses[boss.Id] and not s.Fight and not Characters.IsInDuel(userId)
-					and wasArmed[userId] and inBounds(gate.Trigger, e.Root.Position) then
+					and wasArmed[userId] and inBounds(gate.Trigger, e.Root.Position) and admits(s, gate) then
 					table.insert(entrants, userId)
 				end
 			end
-			if #entrants > 0 then
+			if #entrants > 0 and courtReady(gate) then
 				startFight(gate, entrants)
+			end
+			if gate.Court and fights[gateId] == nil then
+				-- The court's door and walls are the server's: whoever stands inside with no fight (a client that dropped the
+				-- door, a teleport) is put back at the gate.
+				for userId, s in sessions do
+					local position = entityPosition(userId)
+					if position and s.Fight == nil and trespass(position) then
+						Characters.Teleport(userId, toCFrame(gate.Outside))
+					end
+				end
 			end
 		elseif fight ~= nil then
 			local living = 0
@@ -1170,7 +1224,7 @@ local function updateGates()
 			for userId, s in sessions do
 				if not fight.Participants[userId] then
 					local position = entityPosition(userId)
-					if position and inBounds(boss.Arena, position) and s.Fight == nil then
+					if position and trespass(position) and s.Fight == nil then
 						Characters.Teleport(userId, toCFrame(gate.Outside))
 					end
 				end
@@ -1190,6 +1244,31 @@ end
 -------------------------------------------------------------------------------------------------
 -- Event wiring
 -------------------------------------------------------------------------------------------------
+
+-- A gate press from the prompt or the Interact key. When the court itself keeps its gate shut, it says why in its own
+-- words (Overworld.Courts[...].Lines) through the dialogue toast and answers CourtSealed or CourtSettling, which have no
+-- REASONS toast, so only the line shows; every other refusal (a fallen or respawning player included) keeps
+-- traverseGate's reason code.
+local dialogueRemote: RemoteEvent? = nil
+local function openGate(userId: number, gate: FogGate): (boolean, string)
+	local ok, reason = traverseGate(userId, gate)
+	local court = if gate.Court then Overworld.Courts[gate.Boss] else nil
+	local s, e = sessions[userId], Characters.GetEntity(userId)
+	if ok or not court or reason ~= "Unavailable" or not s or not e or e.Fighter.State == "KO" or e.Respawning then
+		return ok, reason
+	end
+	local code = if not admits(s, gate) then "CourtSealed" elseif not courtReady(gate) then "CourtSettling" else nil
+	if not code then
+		return ok, reason
+	end
+	local player = Players:GetPlayerByUserId(userId)
+	local net = Shared:FindFirstChild("Net")
+	dialogueRemote = dialogueRemote or (if net then net:FindFirstChild("DialogueIntent") :: RemoteEvent? else nil)
+	if player and dialogueRemote and court then
+		dialogueRemote:FireClient(player, { action = "Refused", message = if code == "CourtSealed" then court.Lines.Sealed else court.Lines.Settling })
+	end
+	return false, code :: string
+end
 
 -- An optional foe's one-time reward (World.Mobs[...].Reward: the Hollow-Bell Warden's gourd charge
 -- and 400 Essence) goes to the killer and every living player standing in the fight with it. The
@@ -1399,9 +1478,11 @@ local function hooks(): Characters.Hooks
 			if part and (position - part.Position).Magnitude <= INTERACT_RADIUS + PROMPT_SLACK then
 				return recoverStain(s)
 			end
-			for _, gate in World.FogGates do
-				local gatePart = gateParts[gate.Id]
-				if gatePart and (position - gatePart.Position).Magnitude <= GATE_RADIUS + PROMPT_SLACK then return traverseGate(userId, gate) end
+			for _, gates in { World.FogGates, World.CourtGates } do
+				for _, gate in gates do
+					local gatePart = gateParts[gate.Id]
+					if gatePart and (position - gatePart.Position).Magnitude <= GATE_RADIUS + PROMPT_SLACK then return openGate(userId, gate) end
+				end
 			end
 			local altar, distance = nearestAltar(position)
 			if altar and distance <= altar.Radius + PROMPT_SLACK then
@@ -1479,6 +1560,23 @@ function WorldService.Start()
 		table.insert(connections, prompt.Triggered:Connect(function(player: Player)
 			local ok, reason = traverseGate(player.UserId, gate)
 			player:SetAttribute("AsuraResult", (if ok then "" else "!") .. reason) -- refusals toast via InterfaceController.REASONS
+		end))
+	end
+	for _, gate in World.CourtGates do
+		-- A court's door: the server opens it for a player who has felled the gate's Requires boss (expansion M4-01).
+		buildGate(gate, gatesFolder)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText, prompt.ObjectText, prompt.HoldDuration = "Open", "The Court Gate", 0.35
+		InputMap.applyPrompt(prompt)
+		prompt.RequiresLineOfSight = false
+		-- At chest height on the door's outer face, not the middle of a 34-stud door.
+		local wall = gateParts[gate.Id]
+		local handle = Instance.new("Attachment")
+		handle.Name, handle.Position, handle.Parent = "CourtGateHandle", Vector3.new(0, -wall.Size.Y / 2 + 4, 1), wall
+		prompt.MaxActivationDistance, prompt.Parent = GATE_RADIUS, handle
+		table.insert(connections, prompt.Triggered:Connect(function(player: Player)
+			local ok, reason = openGate(player.UserId, gate)
+			player:SetAttribute("AsuraResult", (if ok then "" else "!") .. reason)
 		end))
 	end
 	setLake("Dormant")
