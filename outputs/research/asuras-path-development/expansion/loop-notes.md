@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 23 · M5-01 · Cleared ground at the Warden's graves (4 Dec 2026)
+
+- **Started:** from 379b8e4, usage 11% (weekly 47%).
+- **Build:** an Opus builder wrote `test_cleared_ground` first, then the scene data, the client LocalScript and a read-only `AsuraGuardsCleared` attribute in `WorldService`. Review PASS; the loop fixed one probe nit. `verify_all` SUCCESS. Commit 047d19d.
+- **Studio (lock 07:00 to 07:06, Development v290):** three scripts synced in one guarded batch. The first Play never loaded the profile (title screen, no errors, no world session); a restarted Play loaded it in 43 s. `m5_01_cleared` PASS; a client watcher confirmed the 43-part scene appears and goes with the flag.
+- **Learned:**
+  - If a probe reports "no world session", check the player's attributes for `AsuraEssence`. With none, the profile never loaded: restart Play rather than rerun the probe.
+  - A client-only scene can be shown for a still by setting the gate attribute on the client alone; it does not replicate, so the server's state is untouched.
+- **Next:** M5-02 (the Lin and Gao hearth scene).
+
 ## Iteration 22 · Board refill: Milestone 5 (4 Dec 2026)
 
 - **Started:** from 552f910, usage 11% (weekly 47%). No Ready card had its dependencies met: M1-04 to M1-08 and M2-06 all wait on the Blocked M1-03.

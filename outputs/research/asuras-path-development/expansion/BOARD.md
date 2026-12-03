@@ -815,7 +815,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8, because every Ready card waited on the Blocked M1-03. Each uses an approved template unchanged and touches nothing on the creator-only list, so the loop promoted them to Ready itself (D3, the first three of the day). The creator may still `Hold` or `Drop` any of them.
 
 ### M5-01 · Cleared ground at the Warden's graves
-- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Status:** Verified for one player (4 Dec 2026), commit 047d19d, Development v290. The two-player check (a player without the flag beside one with it) is still owed.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** EX-36 · **Template:** T5
 - **What the player sees:** once you have beaten the Hollow-Bell Warden, his arena in the Bellwood graves is quiet for you: a lit censer on a stone, a monk kneeling at the grave line, a porter resting on his pack. A player who has not beaten him sees the arena as it was.
@@ -824,6 +824,12 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   2. It is built on the client, streams with the Forest region and stays under 60 parts, with at most one steady light. Nothing flashes.
   3. It never blocks the arena floor, the Warden's spawn or another player's fight with him.
   4. Tests cover the flag gate and the part cap. The Play probe sees the scene on a test profile that holds the flag, and not on one without it. `PASS`.
+- **Evidence:** built by an Opus builder, tests first (`test_cleared_ground` failed on the missing module, then 5215/0). One review round, PASS (no blockers); the loop fixed one probe nit (it now puts the player's KO protection back as it was). `verify_all` SUCCESS; `--all` 82/0.
+  - New: `src/shared/ClearedGround.luau` (scene data and gate), `src/client/Controllers/ClearedGround.client.luau` (LocalScript, builds near the player, twice a second). `WorldService` publishes `AsuraGuardsCleared`, a read-only mirror of the session's guard flags, from `publish()` and after each reward outcome. Nothing new is saved; schema 4.
+  - The scene sits at the grave field's edge, at (-3073.9, -2089.9): censer, kneeling monk and resting porter, 30.6 to 35.3 studs from the Warden's spawn. No corner comes within 27 studs (his held ground is 25). Mobile cap: 43 parts, 1 steady PointLight (no shadows), 1 thin Smoke, 0 sounds, 1 LocalScript; every part anchored, no collision, query or touch.
+  - Studio (Development v290): three scripts synced by guarded patch (two created, one patched; hashes match the working files). The first Play hung before the profile loaded, with no errors; a restarted Play loaded in 43 s. `m5_01_cleared` PASS (17 checks): the attribute follows the flag both ways, terrain under each group within 1.2 studs, every group outside the fight, nothing on the server, flag restored. A client watcher saw the scene built (43 parts, 1 light at 1.2, 1 smoke, 0 solid, 0 query), the log line `[ClearedGround] shown HollowBellWarden`, and the scene removed when the flag went.
+  - Looked at in a still: the three figures sit on the ground at the field's edge, lit by the ember, clear of the graves. They are plain blocks, so they read as shapes at a distance rather than as a monk and a porter.
+  - **For the creator:** (1) the Warden still respawns for a player who has beaten him, so the quiet scene sits beside a living Warden. Keep that, or keep him away for cleared players? (2) The figures are plain Parts. Want them modelled (an Opus Blender task) or kept simple? (3) Found while building, not changed: the Bell Terrace altar's dressing puts three retaining walls (`Set_TerraceCourt_08`, `_10`, `_11`) 4.5 to 16 studs from the Warden's spawn, inside his held ground. Intended?
 
 ### M5-02 · A hearth scene: Lin and Gao after the first sovereign
 - **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
