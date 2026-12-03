@@ -187,3 +187,5 @@ Single-client Play on Development, saved as v238. Studio's BossBodies and BossAr
 | AzureWyrm | 1300 | 1166 | 1102-1187 |
 
 The footprints are not flat. Activating a site needs a rectangular arena pad, like the barrier arena's, so the slab does not bury its uphill side or float on its downhill side. Twins and Wyrm need it most. verify_all passes.
+
+Studio sync and Play check, Development v241 (single client). Studio's `Overworld.ReservedArenas` block was patched by exact-text match; the landmark loop's GrottoLift edit is untouched. Spawned with no manual move, Baize settled at root Y 615.7 on terrain at 610.9, and Wu at 242.1 on terrain at 238.2. Neither fell.
