@@ -213,8 +213,10 @@ def build_materials():
     rust_m = np.clip((field2k(n, 1.25, 403) - 0.05) * 1.25 + 0.25 * m2, 0.0, 1.0)
     deep_rust = np.clip((rust_m - 0.45) * 2.0, 0.0, 1.0)
     iron_c = np.array([0.16, 0.165, 0.175], dtype=np.float32) * (0.86 + 0.16 * m1[..., None])
-    rust_c = np.array([0.42, 0.17, 0.075], dtype=np.float32) * (0.85 + 0.18 * m2[..., None])
-    rust_hi = np.array([0.56, 0.25, 0.10], dtype=np.float32)
+    # win-134: umber rust, not orange (the hero renders read saturated orange blotches). Shipped as a re-toned ColorMap
+    # (tools/assets/ashen_rust_map.py rebuilds this map outside Blender).
+    rust_c = np.array([0.29, 0.18, 0.12], dtype=np.float32) * (0.85 + 0.18 * m2[..., None])
+    rust_hi = np.array([0.38, 0.24, 0.15], dtype=np.float32)
     col_i = iron_c * (1.0 - rust_m[..., None]) + rust_c * rust_m[..., None]
     col_i = col_i * (1.0 - 0.45 * deep_rust[..., None]) + rust_hi * (0.45 * deep_rust[..., None])
     metal_i = np.clip(0.92 - 0.85 * rust_m, 0.05, 0.95)

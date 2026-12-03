@@ -288,7 +288,7 @@
       "uploaded": "2026-11-21"
     }
   },
-  "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
+  "note": "win-134: the iron subs' ColorMap is the re-toned umber rust (Decal 96463658403510, image 118828993741147; tools/assets/ashen_rust_map.py), shipped as a ServerStorage.AsuraForestFinish SurfaceAppearance, because the uploaded models still carry the first map, 117235370378392. Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
   "pieces": {
     "Ash_Boulder_A": {
       "Ash_Boulder_A__Stone": {
@@ -343,7 +343,7 @@
     },
     "Ash_Broken_Landing": {
       "Ash_Broken_Landing__Iron_Cramps": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://98974716419129",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -408,7 +408,7 @@
       },
       "Ash_Chain_Anchor__Iron_Ring": {
         "Asset": "rbxassetid://130313018900844",
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://102206539952410",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -441,7 +441,7 @@
     },
     "Ash_Chain_Segment": {
       "Ash_Chain_Segment__Iron_Links": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://78689188299228",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -458,7 +458,7 @@
     },
     "Ash_Chained_Rock_A": {
       "Ash_Chained_Rock_A__Anchor_Stubs": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://137834859334059",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -473,7 +473,7 @@
         }
       },
       "Ash_Chained_Rock_A__Iron_Bands": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://110103027376040",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -522,7 +522,7 @@
     },
     "Ash_Chained_Rock_B": {
       "Ash_Chained_Rock_B__Anchor_Stubs": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://100934651802746",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -537,7 +537,7 @@
         }
       },
       "Ash_Chained_Rock_B__Iron_Bands": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://76466153273271",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -686,7 +686,7 @@
     },
     "Ash_Guard_Post": {
       "Ash_Guard_Post__Iron_Brazier": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://119582847254881",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",
@@ -849,7 +849,7 @@
     },
     "Ash_Pilgrim_Shelter": {
       "Ash_Pilgrim_Shelter__Iron_Hardware": {
-        "ColorMap": "rbxassetid://117235370378392",
+        "ColorMap": "rbxassetid://118828993741147",
         "MeshId": "rbxassetid://140287088936774",
         "MetalnessMap": "rbxassetid://90351274361899",
         "NormalMap": "rbxassetid://75758119046314",

@@ -254,9 +254,19 @@ Step 1 of the monastery approach is in `Overworld.luau` and `BiomeDressing.luau`
 - **Studio walk (Play, 3 December).**
   - The walk used 50 `Humanoid:MoveTo` legs of 15 studs or less, from G4 through the via node to the gate.
   - All 40 road legs were reached, with no misses. The road's terrain was written under all 23 path points, and the ChainLift station, pylons, cairns and bell posts had built.
-  - From the gate, a straight line down to the hall landing fails. Past the gate's planks, the terrain rises to Y 320–321 (z -3558 to -3596) before it drops to the hall. A walker following that line fell four times; the last legs, on the hall floor at Y 261, were reached.
-  - So the kit's stair does not run straight down from the gate, and the walk from gate to hall needs its own path. It belongs with the hall-to-ledge link below.
+  - The first walk from the gate to the hall used a straight test line. That line ran 15 to 20 studs west of the kit's stair, through the rim rock, so it failed.
+- **Gate to hall: the kit's own stair (Play, 3 December, second walk).**
+  - The stair hugs the cliff face, east of that line. It runs from the top landing at (-6153, 313.7, -3532) down to the landing at (-6154, 258, -3651), then along the hall floor to (-6142, 258, -3690).
+  - The tread positions come from the kit's builder and `wall.json`. A ray at each of the 22 points lands on `CliffMonastery__Planks` at the expected height.
+  - The top treads swing into the rim notch. Near tread 5 the flight jogs about 10 studs outward and leaves a 3-stud stretch with no tread. Underneath is the notch floor, 1.5 to 2 studs lower. The kit's `face()` returns -110 for the first tread, which pulls the smoothed inner edge inward.
+  - Walk: 58 legs of 4 studs or less, from the rim road's end down to the hall front. 56 were reached, with no falls, and the walker crossed the jog without jumping. Of the two misses, one was the harness starting mid-fall (a retry from the road walked straight onto the gate pad and the first tread). The other clipped the landing's south rail corner.
+  - The monastery is now walkable end to end: G4, the rim road, the gate, the stair, then the hall.
+- **The ledge at 200.** The kit's circulation runs from the hall (258) by the walkway to the tower gallery (252), then by the rope bridge to the spire pavilion. Nothing goes down to the ledge at 196 to 200. A hall-to-ledge link only matters if the service lift from the lower ledge (section 3) lands there. So it belongs with that lift, not before it.
 - **Still open:**
-  - The walk from the gate down to the hall: trace the kit stair, or clear the terrain hump behind the gate.
-  - The link from the hall to ledge 200, which has no stair yet.
-  - The service lift and the dwelling stair (sections 5 and 6).
+  - The service lift and lower ledge path (sections 3 and 5), with the hall-to-ledge link if the lift lands on the ledge.
+  - The dwelling stair (sections 5 and 6).
+  - **Grotto (defect d), measured in Play.** The landing builds on the ground at Y -104, not at its planned -60. The east wall falls from 160 at x -5800 to 13 at -5830, 1 at -5860, -105 at the landing and -160 at -5900. `OverworldService.lift` takes each station's Y from the ground, so a lift from the east rim would land at the landing's height without a code change. The lower station still needs a level seat on that slope (a terrain pad or a cut) beside the 20 by 14 landing.
+
+## 10. Aqueduct (win-134 check)
+
+The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its north pylon ends 15.3 studs off the caravan road's edge (23.3 from the centreline), so it can be walked to from the road. One option was to stand its middle arch over the road (17 clear, 13.8 at the battered feet). It was tried and dropped: on the road at x -6617 it would stand in the caravan village street, through seven houses, a stall and a lantern string. No change.

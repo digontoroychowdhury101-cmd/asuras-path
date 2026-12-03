@@ -61,3 +61,12 @@ Studio's Overworld and BiomeDressing were patched to the working copy, with the 
 - **Gate to hall: not a route yet.** The test line ran straight down from the gate (Y 313.7) to the hall landing. Behind the gate's planks, the terrain rises to Y 320–321, and the walker fell four times on that line. It reached the hall floor (Y 261) on the last legs. The kit's stair does not follow that line, so the walk from gate to hall is still open.
 
 Saved to Development v231 with the monastery rim road scripts (never published). StylAnimator was not present.
+
+## Stair, cistern and rust (single client, Play, 3 December, second pass)
+
+- **Gate to hall: pass.** The walk followed the kit's own stair (22 points from kit data, `amberfall-ravine-plan.md` §9), not the straight line. It reached 56 of 58 legs with no falls, from the gate (Y 313.7) to the hall front (Y 258). The step between treads 5 and 6 (a 3-stud gap, the floor 1.5 to 2 lower) was crossed without a jump.
+- **Qasr cistern: pass.** The court collision is PreciseConvexDecomposition, with no lid over the pool (floor 1 stud over the foot throughout). The walk went down the stair, across the pool, up the far lip with one jump (2.9 studs) and out under the well pavilion.
+- **Ashen rust.** The umber ColorMap (image 118828993741147) is in use as an `AsuraForestFinish` SurfaceAppearance on all nine iron subs: chain tiles, anchors, rock bands and stubs, landing cramps, brazier and shelter hardware. In Play the iron reads dark red-brown, not orange.
+- **Grotto landing.** The ground under the grotto entrance is at Y -104, on a steep wall. A lift down needs a level seat for its lower station first.
+
+Saved to Development v234 (never published). StylAnimator was not present.
