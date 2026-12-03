@@ -448,6 +448,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The boss victory banner still shows the boss's Essence to a player who earned none. The banner is in BossHud, a UI file.
     - The Studio probe `tools/probes/m2_03_scaling.luau` and the two-player Play check are owed.
   - Studio (v276): `m2_03_scaling` PASS. The Iron Ox reads MaxHP 1600 alone and 2240 with three fighters, and the packet v6 (74 bytes) round-trips. The two-player boss check (x1.2 health, x1.08 posture, "Sized for 2") is owed.
+  - Two-client boss check (the boss session, 4 Dec, Development v276, 9/9): Shen goes from 900/240 to 1080/259.2 with "Sized for 2" on both clients, and back to base 0.05 s after one player falls. The two-player mob-scaling and own-reward checks are still owed. Its harness is `tools/qa/BossScaleMultiClient.*` (boss session's next commit).
 
 ### M2-04 · The Lift
 - **Status:** Ready
