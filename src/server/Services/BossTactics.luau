@@ -47,14 +47,21 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 			Attacks.cancel(id)
 			e.Model:SetAttribute("AsuraVisceralTarget", "Head")
 			Characters.Cue("BossKneel", id, { duration = 2.5 })
-			-- Lower the head into the normal deathblow reach, then restore when posture recovers.
 			schedule.StandHip = e.Humanoid.HipHeight
-			e.Humanoid.HipHeight = 0
+			if e.Model:GetAttribute("AsuraBody") ~= nil then
+				-- A sculpt welded to the root would sink its legs into the floor: it keeps its height and bows its head
+				-- (BossBones), and the deathblow reaches it from its body's front (BossBodies.deathblowDistance).
+				e.Model:SetAttribute("AsuraKneeling", true)
+			else
+				-- Lower the head into the normal deathblow reach, then restore when posture recovers.
+				e.Humanoid.HipHeight = 0
+			end
 		end
 		return true
 	elseif schedule.Kneeling then
 		schedule.Kneeling = false
 		e.Model:SetAttribute("AsuraVisceralTarget", "Ankles")
+		e.Model:SetAttribute("AsuraKneeling", nil)
 		-- The scaled standing height, not a constant (F11: 6 sank the scale-3 Titan's feet 0.58 studs).
 		e.Humanoid.HipHeight = schedule.StandHip or e.Humanoid.HipHeight
 	end

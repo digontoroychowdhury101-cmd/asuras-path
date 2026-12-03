@@ -8,14 +8,15 @@
 local Bodies = {}
 
 export type Capsule = { Region: string, A: { number }, B: { number }, Radius: number }
-export type Shape = { Capsules: { Capsule }, Box: { number }, Reach: number }
+export type Shape = { Capsules: { Capsule }, Box: { number }, Reach: number, Swing: number? }
 export type Pillar = { X: number, Z: number, Half: number, Top: number, Base: number }
 
 local function c(region: string, a: { number }, b: { number }, radius: number): Capsule
 	return { Region = region, A = a, B = b, Radius = radius }
 end
 
--- Box = { centreY, halfX, halfY, halfZ } broad phase; Reach = furthest capsule surface from the root.
+-- Box = { centreY, halfX, halfY, halfZ } broad phase; Reach = furthest capsule surface from the root. Swing, when a
+-- skinned body has one, is the furthest any limb swings ahead of the root in its walk and attack poses (studs at scale 1).
 Bodies.Shapes = table.freeze({
 	-- Venerable Baize: a low frost beast, head forward, forelegs as the "arms".
 	Beast = { Capsules = {
@@ -52,7 +53,9 @@ Bodies.Shapes = table.freeze({
 		c("RightArm", { 1.5, 0.75, -0.06 }, { 2.27, -2.32, -0.06 }, 0.51),
 		c("LeftLeg", { -0.54, -0.4, -0.13 }, { -1.7, -2.39, -0.19 }, 0.54),
 		c("RightLeg", { 0.67, -0.4, -0.22 }, { 1.22, -2.39, -0.77 }, 0.54),
-	}, Box = { 0.05, 2.8, 3.05, 2.9 }, Reach = 3.8 },
+	-- Swing: the left fist swings 3.55 studs ahead in the walk (rest 2.85), the furthest of the 33 poses that
+	-- tools/blender/boss_import/phase_check.py sweeps, so the walk-in stops with its swinging fist short of the player.
+	}, Box = { 0.05, 2.8, 3.05, 2.9 }, Reach = 3.8, Swing = 3.55 },
 	-- Azure Wyrm: a horned dragon on four short legs; the tail is part of the body.
 	Dragon = { Capsules = {
 		c("Head", { 0, 0.55, -2.55 }, { 0, 1.05, -3.35 }, 0.7),
@@ -66,8 +69,13 @@ Bodies.Shapes = table.freeze({
 })
 
 -- World-geometry hulls (size x,y,z then centre x,y,z) that stop the long bodies at pillars and walls.
+-- TitanSculpt: the stone trunk and shoulders from the left fist's rest to the back, above the knees (the swinging fists
+-- and feet stay out, so a pillar stops the bulk, not a fingertip); Colossus wears the same box from spawn, so the
+-- skin resizes a hull that is already there (BossSkin applyBody).
+local TITAN_HULL = { 4.6, 2.6, 4.4, 0.15, 0.4, -0.4 }
 Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 },
-	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 } }) -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
+	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 }, -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
+	TitanSculpt = TITAN_HULL, Colossus = TITAN_HULL })
 
 -- A production skin with its own proportions brings its own body: BossSkin swaps the hurt capsules and the hull when the
 -- skin attaches and marks the actor AsuraBody = key, so the fight reads the body players see in that phase.
@@ -101,17 +109,34 @@ function Bodies.front(shape: Shape, scale: number): number
 	return most * scale
 end
 
--- A beast that fights with its own jaws and claws (Unarmed) closes until its muzzle is MuzzleGap short of the
+-- A beast that fights with its own jaws and claws (Unarmed) closes until its muzzle (or the furthest swing of a fist,
+-- Swing) is MuzzleGap short of the
 -- target's root, about half a stud clear of a player's chest, so the head never pushes into the player. Its swings
 -- land ClawReach past the muzzle, so they connect from that spot and the strike lands at the face the player
 -- sees. Both follow the body worn now, so the phase 2 sculpt stands further off than the costume. A boss that
 -- holds a weapon keeps its weapon's reach and spacing: a bonus would let hits land past the visible blade.
 Bodies.MuzzleGap = 1.5
 Bodies.ClawReach = 2.5
+-- The claw bonus is capped at 8 studs, or 4 per unit of scale for a giant (the scale-3 Titan's arm is three men long).
+function Bodies.bonusCap(scale: number): number
+	return math.max(8, 4 * scale)
+end
 function Bodies.bodyFight(shape: Shape?, weapon: string, scale: number, lightReach: number): (number?, number)
 	if not shape or weapon ~= "Unarmed" then return nil, 0 end
-	local front = Bodies.front(shape, scale)
-	return front + Bodies.MuzzleGap, math.clamp(front + Bodies.ClawReach - lightReach, 0, 8)
+	local front = math.max(Bodies.front(shape, scale), (shape.Swing or 0) * scale)
+	return front + Bodies.MuzzleGap, math.clamp(front + Bodies.ClawReach - lightReach, 0, Bodies.bonusCap(scale))
+end
+
+-- How far a deathblow has to reach a stance-broken actor. A boss wearing a sculpt with its own body is measured on the
+-- ground from its body's front, so the player strikes the stone they see; root to root, the scale-3 Titan's root sits
+-- 8.6 studs inside its chest and 6 above a player's, and a deathblow asked them to stand inside it. Others: root to root.
+function Bodies.deathblowDistance(victim: Instance?, victimAt: Vector3, attackerAt: Vector3): number
+	local key = if victim then victim:GetAttribute("AsuraBody") else nil
+	local shape = if type(key) == "string" then (Bodies.Shapes :: any)[key] :: Shape? else nil
+	if not shape or not victim or not victim:IsA("Model") then return (victimAt - attackerAt).Magnitude end
+	local dx, dz = victimAt.X - attackerAt.X, victimAt.Z - attackerAt.Z
+	local flat = math.sqrt(dx * dx + dz * dz)
+	return math.max(0, flat - Bodies.front(shape, victim:GetScale()))
 end
 Bodies.RootHeight = 3 -- root above the ground at scale 1 (HipHeight 2 + half the root)
 

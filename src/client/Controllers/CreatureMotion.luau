@@ -42,7 +42,7 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 	local leg = LEG_PHASE[role]
 	if leg then return math.sin(gait + leg) * math.rad(28) * stride, 0, 0 end
 	if role == "Neck" then
-		local lunge = if attack == "PerilousGrab" or attack == "Breath" then math.rad(-12) elseif attack then math.rad(-6) else 0
+		local lunge = if attack == "PerilousGrab" or attack == "Breath" or attack == "Kneel" then math.rad(-12) elseif attack then math.rad(-6) else 0
 		return math.sin(t * 1.3) * math.rad(3) + lunge, 0, 0
 	elseif role == "Jaw" then
 		return if attack == "PerilousGrab" or attack == "Breath" then math.rad(28) else math.rad(3) + math.sin(t * 2.1) * math.rad(2), 0, 0
@@ -59,8 +59,11 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 		return 0, 0, beat * side * tip
 	elseif role == "Orbit" then
 		return 0, t * math.rad(40), 0
-	elseif role == "Slam" then -- a colossus lifts both arms from the shoulder for the stomp and the ritual, and breathes between them
-		return if attack == "Shockwave" then math.rad(50) elseif attack == "Ritual" then math.rad(28) else math.sin(t * 0.9) * math.rad(2), 0, 0
+	elseif role == "Slam" then
+		-- a colossus spreads both arms out to its sides for the stomp and the ritual (a roll, so its fists rise wide of the
+		-- player in front, never toward them), and breathes between them; each arm's map weight gives its side
+		-- the grab opens the arms a little too, so the closing fingers clear the knees
+		return 0, 0, if attack == "Shockwave" then math.rad(35) elseif attack == "Ritual" then math.rad(20) elseif attack == "PerilousGrab" then math.rad(10) else math.sin(t * 0.9) * math.rad(1.5)
 	end
 	return 0, 0, 0
 end

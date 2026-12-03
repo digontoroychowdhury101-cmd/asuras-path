@@ -59,13 +59,14 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 			Trigger = { Center = vec(x, 10, z + 78), Size = vec(24, 20, 12) }, Inside = at(x, z + 70), Outside = at(x, z + 108) }
 	end
 	boss("VenerableBaize", "Baize", "The Frostbound", "BambooPass", 0, -1470, 1100, "Unarmed", Attacks.Baize, "Beast", 1.5, "Pillar")
-	boss("SlumberingTitan", "The Slumbering Titan", "Ancient of the Sunken Crypt", "SanctuaryDepths", 520, 880, 1600, "Guandao", Attacks.Titan, "Colossus", 3, "Lunge")
+	boss("SlumberingTitan", "The Slumbering Titan", "Ancient of the Sunken Crypt", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 3, "Lunge")
 	boss("SovereignWu", "Wu", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
 	boss("TwinSentinels", "General Zhao", "The Twin Sentinels: Zhao and the Iron Ox", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
 	boss("AzureWyrm", "Azure Wyrm", "Overlord of the Heavenly Summit", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
-	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026)
+	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026).
+	-- It fights with its own stone fists (Unarmed, creator 3 Dec 2026), spaced from its body by BossBodies.bodyFight.
 	local titan = world.Bosses.SlumberingTitan
 	titan.Phases = { titan.Phases[1] }
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).

@@ -28,14 +28,16 @@ local function quadruped(): { Link }
 end
 
 local function colossus(): { Link }
+	-- Checked pose by pose for phasing by tools/blender/boss_import/phase_check.py, which holds a copy of this table.
 	return table.freeze({
-		-- a biped walk: each arm swings with the opposite leg (the trot's diagonal pairs), the knee folds back against the thigh
-		link("L_UpperArm", "LegFL", 0.8), link("L_Forearm", "LegFL", 0.3),
-		link("R_UpperArm", "LegFR", 0.8), link("R_Forearm", "LegFR", 0.3),
-		link("L_Thigh", "LegHL", 0.7), link("L_Shin", "LegHL", -0.5),
-		link("R_Thigh", "LegHR", 0.7), link("R_Shin", "LegHR", -0.5),
-		-- both arms lift from the collarbone for the stomp and the ritual; the fingers close on the grab
-		link("L_Clavicle", "Slam", 1), link("R_Clavicle", "Slam", 1),
+		-- a pace: each arm swings with its own leg. The left fist hangs just ahead of the left knee, so a trot's opposite
+		-- swing drove the knee through it. The knee folds back against the thigh and the foot turns back level.
+		link("L_UpperArm", "LegHL", 0.5), link("L_UpperArm", "Slam", -1), link("L_Forearm", "LegHL", 0.2),
+		link("R_UpperArm", "LegHR", 0.5), link("R_UpperArm", "Slam", 1), link("R_Forearm", "LegHR", 0.2),
+		link("L_Thigh", "LegHL", 0.7), link("L_Shin", "LegHL", -0.5), link("L_Foot", "LegHL", -0.2),
+		link("R_Thigh", "LegHR", 0.7), link("R_Shin", "LegHR", -0.5), link("R_Foot", "LegHR", -0.2),
+		-- the arms spread out to the sides for the stomp and the ritual (left arm outward is a negative roll); the
+		-- fingers close on the grab
 		link("L_Fingers", "Jaw", -1), link("R_Fingers", "Jaw", -1),
 		link("Neck", "Neck", 0.5), link("Head", "Neck", 0.5),
 		link("Spine2", "Mane", 0.4), link("Chest", "Mane", 0.4), link("Column", "Mane", 0.6),

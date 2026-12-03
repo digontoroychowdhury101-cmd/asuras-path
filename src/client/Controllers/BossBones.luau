@@ -77,12 +77,18 @@ local function step(dt: number)
 		local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude / scale
 		s.Gait += dt * speed * 0.9
 		local stride = math.clamp(speed / 10, 0, 1)
-		local attack = s.Actor:GetAttribute("AsuraBossAttack")
+		-- a stance-broken giant keeps its height and bows its head (BossTactics sets AsuraKneeling on a sculpt body)
+		local attack = if s.Actor:GetAttribute("AsuraKneeling") == true then "Kneel" else s.Actor:GetAttribute("AsuraBossAttack")
 		local airborne = s.Root.Anchored or math.abs(velocity.Y) > 12
+		-- a bone with two roles (the Titan's upper arm walks and spreads) takes both turns, in map order
+		local pose: { [Bone]: CFrame } = {}
 		for _, l in s.Links do
 			local pitch, yaw, roll = Motion.angles(l.Role, clock, s.Gait, stride, if type(attack) == "string" then attack else nil, airborne)
-			l.Bone.Transform = Map.transform(l.Rest, pitch * l.Weight, yaw * l.Weight, roll * l.Weight)
+			local turn = Map.transform(l.Rest, pitch * l.Weight, yaw * l.Weight, roll * l.Weight)
+			local before = pose[l.Bone]
+			pose[l.Bone] = if before then before * turn else turn
 		end
+		for bone, transform in pose do bone.Transform = transform end
 	end
 	if not next(sessions) and not next(waiting) and beat then
 		beat:Disconnect()

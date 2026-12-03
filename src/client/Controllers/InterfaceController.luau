@@ -14,6 +14,7 @@ local simFolder = Shared:WaitForChild("Simulation")
 local sharedFolder = Shared:WaitForChild("Shared")
 local Weapons = require(simFolder:WaitForChild("WeaponSchema") :: ModuleScript) :: any
 local Settings = require(sharedFolder:WaitForChild("CombatSettings") :: ModuleScript) :: any
+local Bodies = require(sharedFolder:WaitForChild("BossBodies") :: ModuleScript) :: any
 local World = require(sharedFolder:WaitForChild("WorldDefinitions") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
@@ -1392,7 +1393,7 @@ function Controller.UpdateLock(self: Interface, own: Entity?, ownSnapshot: Snaps
 	local offset = Vector3.new(0, if target.Boss then 3 else 1.6, 0)
 	if self.Billboard.StudsOffset ~= offset then self.Billboard.StudsOffset = offset end
 	if not self.Billboard.Enabled then self.Billboard.Enabled = true end
-	local distance = if own and own.Root then ((target.Root :: BasePart).Position - (own.Root :: BasePart).Position).Magnitude else math.huge
+	local distance = if own and own.Root then Bodies.deathblowDistance((target.Root :: BasePart).Parent, (target.Root :: BasePart).Position, (own.Root :: BasePart).Position) else math.huge
 	local ready = snapshot.State == "StanceBroken" and distance <= Settings.Deathblow.Range + 0.5
 		and ownSnapshot ~= nil and ownSnapshot.State ~= "KO"
 	setVisible(self.LockKanji, snapshot.State == "StanceBroken")

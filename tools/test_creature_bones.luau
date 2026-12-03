@@ -72,19 +72,31 @@ for _, side in { "L_", "R_" } do
 end
 local titan = Bones.Maps.AsuraBoss_SlumberingTitan_P1
 check("the Titan has a bone map", titan ~= nil and #titan > 0)
-local tseen, troles = {}, {}
+local tseen, troles, walkOf, spreadOf = {}, {}, {}, {}
 for _, link in titan or {} do
 	check("Titan " .. link.Bone .. " is a bone of the rig", TITAN[link.Bone])
-	check("Titan " .. link.Bone .. " is driven by one role only", not tseen[link.Bone])
+	-- one role per bone, except an upper arm, which walks and also spreads for the stomp
+	local spare = string.find(link.Bone, "UpperArm") ~= nil and link.Role == "Slam"
+	check("Titan " .. link.Bone .. " is driven by one walking or posing role", spare or not tseen[link.Bone])
+	if spare then spreadOf[link.Bone] = link.Weight elseif string.sub(link.Role, 1, 3) == "Leg" then walkOf[link.Bone] = link.Role end
 	tseen[link.Bone], troles[link.Role] = true, true
 	check("Titan " .. link.Bone .. " weight is finite and at most a full turn", link.Weight == link.Weight and math.abs(link.Weight) <= 1 and link.Weight ~= 0)
 end
-for _, role in { "LegFL", "LegFR", "LegHL", "LegHR", "Neck", "Jaw", "Slam" } do check("the Titan map moves " .. role, troles[role]) end
+for _, role in { "LegHL", "LegHR", "Neck", "Jaw", "Slam" } do check("the Titan map moves " .. role, troles[role]) end
 check("the Titan's Root and Hips are never turned", not tseen.Root and not tseen.Hips)
-check("the Titan lifts its arms for the stomp", Motion.angles("Slam", 0, 0, 0, "Shockwave", false) > math.rad(40)
-	and math.abs(Motion.angles("Slam", 0, 0, 0, nil, false)) < math.rad(3))
--- a biped walk: the left arm swings against the left leg
-check("the Titan's left arm and left leg swing opposite", Motion.angles("LegFL", 0, math.pi / 2, 1, nil, false) * Motion.angles("LegHL", 0, math.pi / 2, 1, nil, false) < 0)
+-- a pace (checked for phasing by tools/blender/boss_import/phase_check.py): each arm swings with its own leg, so the
+-- left fist, which hangs ahead of the left knee, never meets it
+check("the Titan's arms pace with their own legs", walkOf.L_UpperArm == "LegHL" and walkOf.R_UpperArm == "LegHR")
+-- the stomp, ritual and grab spread the arms out sideways (a roll), never toward the player in front
+local function spread(attack: string?): (number, number)
+	local pitch, _, roll = Motion.angles("Slam", 0, 0, 0, attack, false)
+	return pitch, roll
+end
+local sp, sr = spread("Shockwave")
+check("the Titan spreads its arms for the stomp, sideways only", sp == 0 and sr > math.rad(30) and sr < math.rad(40))
+check("the ritual and the grab spread them less", select(2, spread("Ritual")) < sr and select(2, spread("PerilousGrab")) < select(2, spread("Ritual")))
+check("between attacks the arms only breathe", math.abs(select(2, spread(nil))) < math.rad(3))
+check("the two arms spread to opposite sides", spreadOf.L_UpperArm ~= nil and spreadOf.R_UpperArm ~= nil and spreadOf.L_UpperArm * spreadOf.R_UpperArm < 0)
 
 print(string.format("creature bones: %d passed, %d failed", passed, failed))
 if failed > 0 then error("creature bone checks failed") end

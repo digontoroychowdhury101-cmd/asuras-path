@@ -18,6 +18,7 @@ local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Combat = require(Shared.Simulation.CombatRules)
 local Strike = require(Shared.Simulation.StrikeGeometry)
 local Trajectories = require(Shared.Shared.StrikeTrajectories)
+local Bodies = require(Shared.Shared.BossBodies) :: any
 local Contact = require(Shared.Shared.ContactCues)
 local InputBuffer = require(Shared.Simulation.InputBuffer)
 local Tempo = require(Shared.Simulation.Tempo) :: any
@@ -979,7 +980,7 @@ local function findDeathblowTarget(attacker: Entity, now: number): Entity?
 	local bestDistance = math.huge
 	for _, other in entities do
 		if other.Fighter.State == "StanceBroken" and hostile(attacker, other) and alive(other) then
-			local distance = (other.Root.Position - attacker.Root.Position).Magnitude
+			local distance = Bodies.deathblowDistance(other.Model, other.Root.Position, attacker.Root.Position)
 			if distance < bestDistance then
 				local ok = Combat.canDeathblow(attacker.Fighter, other.Fighter, distance, facingDot(attacker, other), now)
 				if ok then

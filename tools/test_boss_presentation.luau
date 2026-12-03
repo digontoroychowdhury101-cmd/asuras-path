@@ -183,12 +183,14 @@ do
 	local scale = World.Bosses.VenerableBaize.Scale
 	check("Baize fights with its own claws", World.Bosses.VenerableBaize.Phases[2].Weapon == "Unarmed")
 	check("the sculpt's front is its muzzle", math.abs(Bodies.front(Bodies.Shapes.BaizeSculpt, 1) - 5.05) < 1e-6)
-	for _, key in { "Beast", "BaizeSculpt" } do
+	local titanScale = World.Bosses.SlumberingTitan.Scale
+	for _, case in { { "Beast", scale }, { "BaizeSculpt", scale }, { "TitanSculpt", titanScale } } do
+		local key, scale = case[1], case[2]
 		local shape = Bodies.Shapes[key]
-		local front = Bodies.front(shape, scale)
+		local front = math.max(Bodies.front(shape, scale), (shape.Swing or 0) * scale)
 		local standoff, bonus = Bodies.bodyFight(shape, "Unarmed", scale, light)
 		check(key .. ": the muzzle stops short of the player's chest", standoff ~= nil and standoff - front >= 1.5 - 1e-9)
-		check(key .. ": the claw reach fits the fighter's bonus cap", bonus >= 0 and bonus <= 8)
+		check(key .. ": the claw reach fits the fighter's bonus cap", bonus >= 0 and bonus <= Bodies.bonusCap(scale) and Bodies.bonusCap(scale) <= 4 * math.max(scale, 2))
 		check(key .. ": it swings from where it stops (AI swings within reach x 0.95)", (light + bonus) * 0.95 >= (standoff or math.huge))
 		for _, move in moves do
 			local _, _, _, tx, _, tz = Geometry.segment(move, 1, bonus)
@@ -196,6 +198,33 @@ do
 		end
 		check(key .. ": the old stop left the head in the player", light * 0.6 < front)
 	end
+	-- The Titan fights with its own stone fists (creator, 3 Dec 2026); its walk swings the left fist 3.55 studs ahead of
+	-- the root (phase_check.py), past the capsules' 2.88, so it stops with that swing short of the player.
+	local titanShape = Bodies.Shapes.TitanSculpt
+	check("the Titan fights with its own fists", World.Bosses.SlumberingTitan.Phases[1].Weapon == "Unarmed" and #World.Bosses.SlumberingTitan.Phases == 1)
+	check("the Titan's walk swings its fist past its capsules", titanShape.Swing ~= nil and titanShape.Swing > Bodies.front(titanShape, 1))
+	local ts = Bodies.bodyFight(titanShape, "Unarmed", titanScale, light)
+	check("the Titan stops with its swinging fist short of the player", ts ~= nil and math.abs(ts - (titanShape.Swing * titanScale + Bodies.MuzzleGap)) < 1e-6)
+	check("the Titan's skin and costume both wear the stone hull", Bodies.Hulls.TitanSculpt ~= nil and Bodies.Hulls.Colossus == Bodies.Hulls.TitanSculpt
+		and Bodies.ByTemplate.AsuraBoss_SlumberingTitan_P1 == "TitanSculpt")
+	local th = Bodies.Hulls.TitanSculpt
+	check("the Titan's hull stays above its feet and inside its reach", th[5] - th[2] / 2 > -3 and th[6] - th[3] / 2 > -titanShape.Swing)
+	-- A deathblow reaches a sculpt body from its front on the ground, not root to root: the Titan's root sits 8.6 studs
+	-- inside its chest and 6 above a player's root, so the old reach asked the player to stand inside the stone.
+	local titanActor = Instance.new("Model")
+	titanActor:ScaleTo(titanScale)
+	local tfront = Bodies.front(titanShape, titanScale)
+	local here, there = V3.new(0, 9, 0), V3.new(0, 3, -(tfront + 4))
+	check("an actor without a sculpt body is measured root to root", math.abs(Bodies.deathblowDistance(titanActor, here, there) - (here - there).Magnitude) < 1e-6)
+	titanActor:SetAttribute("AsuraBody", "TitanSculpt")
+	check("a sculpt body is measured from its front on the ground", math.abs(Bodies.deathblowDistance(titanActor, here, there) - 4) < 1e-6
+		and Bodies.deathblowDistance(titanActor, here, V3.new(0, 3, -1)) == 0)
+	local tactics = src("src/server/Services/BossTactics.luau")
+	check("a kneeling sculpt keeps its height and bows (no 6-stud sink into the floor)", tactics:find('e.Model:GetAttribute("AsuraBody") ~= nil', 1, true) ~= nil
+		and tactics:find('SetAttribute("AsuraKneeling", true)', 1, true) ~= nil and tactics:find('SetAttribute("AsuraKneeling", nil)', 1, true) ~= nil)
+	check("the server's deathblow and the lock prompt read the same distance",
+		src("src/server/CharacterService.luau"):find("Bodies.deathblowDistance(other.Model, other.Root.Position, attacker.Root.Position)", 1, true) ~= nil
+		and src("src/client/Controllers/InterfaceController.luau"):find("Bodies.deathblowDistance(", 1, true) ~= nil)
 	local p1 = Bodies.bodyFight(Bodies.Shapes.Beast, "Unarmed", scale, light)
 	local p2 = Bodies.bodyFight(Bodies.Shapes.BaizeSculpt, "Unarmed", scale, light)
 	check("the phase 2 sculpt stands further off than the costume", p1 ~= nil and p2 ~= nil and p2 > p1)
