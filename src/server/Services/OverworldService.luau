@@ -395,6 +395,17 @@ local function shelter(def: any, parent: Instance)
 	model.Parent = parent
 end
 
+-- A portal whose cave is carved and walkable (BiomeDressing.Interiors marked Carve) is open: the dark slab that stood for the
+-- passage would wall it off (win-134, the Amber Cave's two mouths).
+local function opensCarved(id: string): boolean
+	for _, specs in Biome.Interiors :: any do
+		for _, spec in specs do
+			if spec.Carve and (spec.Portal == id or spec.ThroughPortal == id) then return true end
+		end
+	end
+	return false
+end
+
 local function portal(def: any, parent: Instance)
 	local model = Instance.new("Model")
 	model.Name = def.Id
@@ -406,7 +417,9 @@ local function portal(def: any, parent: Instance)
 	end
 	local lintel = part(model, "Lintel", Vector3.new(24, 5, 7), cf * CFrame.new(0, 17.5, 0), DARK, Enum.Material.Basalt)
 	CollectionService:AddTag(lintel, SHELTER_TAG) -- cave-mouth ceiling: WeatherController treats it as cover
-	part(model, "Dark", Vector3.new(14, 16, 2), cf * CFrame.new(0, 6, 6), Color3.fromRGB(12, 12, 14), Enum.Material.Slate)
+	if not opensCarved(def.Id) then
+		part(model, "Dark", Vector3.new(14, 16, 2), cf * CFrame.new(0, 6, 6), Color3.fromRGB(12, 12, 14), Enum.Material.Slate)
+	end
 	model.Parent = parent
 end
 
@@ -526,6 +539,19 @@ local function focus(): { { number } }
 	return points
 end
 
+-- Air cuts of the carved interiors (carveInteriors), so the guard knows a body in a passage under a ridge has not fallen: the
+-- Amber Cave's floor (250) is below the ridge tiles' written shell, and the guard sent every walker in it back to the Overlook.
+local carvedCuts: { { CFrame: CFrame, Size: Vector3 } } = {}
+local function carvedFloorAt(p: Vector3): number?
+	for _, c in carvedCuts do
+		local l = c.CFrame:PointToObjectSpace(p)
+		if math.abs(l.X) <= c.Size.X / 2 and math.abs(l.Z) <= c.Size.Z / 2 and l.Y >= -c.Size.Y / 2 - 6 then
+			return c.CFrame.Y - c.Size.Y / 2 - 4 -- the rock tube's floor
+		end
+	end
+	return nil
+end
+
 -- A body over unwritten ground (or fallen below a written tile's floor) goes to the nearest written altar's
 -- spawn; nothing is kindled and the lobby is never the destination. Pure decisions: Terrain.Verdict / RescueAltar.
 local function guard()
@@ -536,7 +562,7 @@ local function guard()
 			local p = e.Root.Position
 			local why = Terrain.Verdict(p.X, p.Y, p.Z)
 			if why == "Fell" then
-				local floor = Landmarks.lowerFloorAt(folders, p)
+				local floor = Landmarks.lowerFloorAt(folders, p) or carvedFloorAt(p)
 				if floor then why = Terrain.Verdict(p.X, p.Y, p.Z, floor) end
 			end
 			if why then
@@ -554,17 +580,27 @@ local function guard()
 	end
 end
 
--- Carved interiors marked Carve (BiomeDressing.carveBoxes): once their region's terrain is written, the rock tube and the passage
--- cut (win-134: the under-crossing grotto, whose mouth was the wall's solid curtain over a floorless hollow).
-local function carveInteriors(regionId: string)
-	for _, spec in (Biome.Interiors :: any)[regionId] or {} do
-		if spec.Carve then
-			for _, b in Biome.carveBoxes(spec) do
-				local cf = CFrame.new(b.Center[1], b.Center[2], b.Center[3]) * CFrame.Angles(0, math.rad(b.Yaw), 0)
-				Workspace.Terrain:FillBlock(cf, Vector3.new(b.Size[1], b.Size[2], b.Size[3]), (Enum.Material :: any)[b.Material])
-				task.wait()
+-- Carved interiors marked Carve (BiomeDressing.carveBoxes): once the terrain of their region, and of the region they run through
+-- (Through), is written, the rock tube and the passage cut; a later tile write would refill them. win-134: the under-crossing
+-- grotto (its mouth was the wall's solid curtain over a floorless hollow) and the Amber Cave (a sealed void under the ridge).
+local carved: { [string]: boolean } = {}
+local function written(regionId: string): boolean
+	return regionTotal[regionId] ~= nil and regionDone[regionId] == regionTotal[regionId]
+end
+local function carveInteriors()
+	for regionId, specs in Biome.Interiors :: any do
+		for _, spec in specs do
+			if spec.Carve and not carved[spec.Id] and written(regionId) and (spec.Through == nil or written(spec.Through)) then
+				carved[spec.Id] = true
+				for _, b in Biome.carveBoxes(spec) do
+					local cf = CFrame.new(b.Center[1], b.Center[2], b.Center[3]) * CFrame.Angles(0, math.rad(b.Yaw), 0)
+					local size = Vector3.new(b.Size[1], b.Size[2], b.Size[3])
+					Workspace.Terrain:FillBlock(cf, size, (Enum.Material :: any)[b.Material])
+					if b.Material == "Air" then table.insert(carvedCuts, { CFrame = cf, Size = size }) end
+					task.wait()
+				end
+				if root then root:SetAttribute("Carved_" .. spec.Id, true) end
 			end
-			if root then root:SetAttribute("Carved_" .. spec.Id, true) end
 		end
 	end
 end
@@ -610,7 +646,7 @@ local function generate()
 				regionDone[id] = (regionDone[id] or 0) + 1
 				if root and regionDone[id] == regionTotal[id] then
 					root:SetAttribute("RegionReadySeconds_" .. id, os.clock() - startedAt) -- landmark carves wait on their region
-					task.spawn(carveInteriors, id)
+					task.spawn(carveInteriors)
 				end
 			end
 			for _, area in tileLands[tile.Key] or {} do

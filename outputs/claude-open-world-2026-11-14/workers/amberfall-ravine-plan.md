@@ -306,3 +306,49 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
   - Pieces: ribs stand on the floor; the four roof slabs are at -46 to -43; the brazier is on the floor.
   - Not seen: a rendered view, because the title scene holds the camera.
 - **Tests.** `test_biome_dressing` checks the carve boxes: the floor is at the seat's height, the Air starts at the mouth, the tube starts `TubeFrom` in and clears the lower lift station, and the seat is level at the mouth.
+
+## 13. Amber Cave carve (win-134; Play, 3 December, Development v251)
+
+- **Why it came next.** The Amber Cave sits on the main route (`F6_GullyCave > G1_AmberCave > Altar_RavineOverlook`). The ridge over it is gentle (297 to 330), so the route was never blocked. But the cave had the grotto's fault:
+  - Its passage is buried 50 to 80 studs under the ridge. The terrain shell leaves a sealed void there with no floor, and the mouths are solid ground.
+  - Its pieces took a ground ray from Y + 60, which found the ridge. So its ribs, braziers and roof slabs stood on the surface above the cave.
+- **Shared geometry.** `passage(spec)` now holds the interior's ends, floor and roof test. `buildInterior` (pieces) and `carveBoxes` (terrain) both read it, so the cut floor is the floor the pieces stand on.
+- **Sloped floors.** `carveBoxes` keeps the grotto's two boxes for a level floor. A sloped floor is cut in 4-stud slices (one voxel), each at its own floor height:
+  - Steps are 1.5 to 1.7 studs, which a character walks.
+  - The tubes come first and stop 1 stud under the lowest ground beside them, so the surface never rises.
+  - The Air cuts follow. Where `buildInterior` leaves a 24-stud slab unroofed (both mouths), the cut runs up through the surface as an open cutting.
+  - The Amber Cave becomes 93 tube slices and 96 cuts. The floor runs from 297 at the Ravine mouth down to 250, holds 250 under 55 to 80 studs of ground, and climbs to 308 at the Gully mouth.
+- **Pieces.** A carved interior's pieces stand at their own Y, as the grotto's do.
+- **Timing.** The cave crosses into the Forest box at its Gully mouth. `OverworldService` now carves a spec only when its region and its `Through` region are both written, so a later Forest tile cannot refill the far mouth.
+- **Tests.** `test_biome_dressing` gains 11 Amber Cave checks:
+  - tubes before cuts;
+  - cuts from mouth to mouth with no gap;
+  - steps under 2 studs;
+  - no tube through the ground;
+  - both mouths open to the sky;
+  - every piece Fixed and within 2 studs of the cut floor;
+  - every roof slab over a roofed cut.
+  The grotto's checks are unchanged.
+- **Play (single client): pass.**
+  - Voxels: Sandstone floor within 1.8 of the cut, 12 to 13 studs to the ceiling, both mouths open. The clear width at body height is 13 to 15 of the 16.
+  - Walk: 48 of 48 legs from the Ravine mouth to the Gully mouth (-4951, 311, -3499), with no rescues.
+  - All 42 pieces are inside the cave. Roof slab undersides are 12 to 13 above the floor.
+- **Fixed in Play.**
+  - Each portal had a dark slab across its mouth that stood for the passage. It is solid, so the walker stopped at it. `OverworldService` skips the slab for a portal whose interior is `Carve`, which covers AmberCaveMouth and GullyCaveMouth.
+  - The fall guard sent every walker in the cave back to the Overlook, because the 250 floor is below the ridge tiles' written shell. The guard now records each Air cut and takes its floor (`carvedFloorAt`).
+  - A flight's foot stood at its middle slice's floor, so it stuck out about 4 at the mouth. It now takes the lower cut floor half its run either side. A test checks this.
+  - The voxel grid rounds the floor's corners, and the braziers 2 in from the wall sank into the rock. In a carved cave they stand 4 in. They also carry `Probe = 6`, so the service finds the rock floor with a ray from 6 above the cut, inside the passage: the floor rises 1 to 3 above the cut at the sides. All six now stand on the rock with 10 to 12 of headroom.
+
+## 14. Falls lift: service lift and lower ledge (win-134; Play, 3 December, Development v251)
+
+- **Why a lift, not a stair.** The hall is at 258 and the lower ledge at the falls' foot at 40 to 52. A stair down the 200-stud face needs about 60 rises and a new cliff-stair model, and there is no room for one at hall level between the tower and the stair notch. A lift needs no new art: it reuses the GrottoLift's stations and cable.
+- **Where.** `FallsLift` runs from `G5_FallsHead` on the west rim (-6240, 332, -3815) down to `G10_FallsFoot` on the ledge (-6115, 45, -3815). That is 24 studs south of the tower gallery and 40 north of the falls. The rope bridge crosses its line at about 245, where the cable is near 52. It has no pylons.
+- **Rim lane.** `G5_MonasteryRoad > G5_FallsHead` (optional, 640) forks at the road's via node, not at the gate. A lane from the gate moved the gate ground by 2 to 4 and the cliff face by 4. From the via node, the gate is unchanged and the stair band moves 0.1. Both nodes are road-only.
+- **Lower seat.** `TerrainDef.Pad.FallsSeat` (Y 46, 28 by 32) is a late pad, levelled after the chasm carve like `GrottoSeat`. Before it, station B's footprint varied from 40.4 to 50.8.
+- **Play (single client): pass.**
+  - Down ride: lands at (-6115, 50.9, -3830) on Limestone at 47.9.
+  - Up ride: lands at (-6240, 335.4, -3800) on the rim ground at 332.5.
+  - Ledge walk from the landing to the foot of the shelf: 38 of 38 legs.
+  - Rim lane walk to `G5_MonasteryRoad`: 52 of 53 legs. The miss is the head node itself, inside station A.
+- **Tests.** `test_landmark_layout` lets the lift's poi and nodes stand inside the monastery clearance. `test_vesperhold_massing` is re-baselined for the lane and the seat. `test_ravine_span` checks that the carved mouths have no dark slab.
+- **Still open.** The dwelling stair, from the rim gate (307) down to the west-wall dwelling shelf (172; §5 and §6). It needs new Blender models: `Amber_Dwelling_Stair` and `Amber_Cliff_Dwelling` A and B.

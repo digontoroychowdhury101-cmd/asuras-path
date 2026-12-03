@@ -653,6 +653,8 @@ do
 	local nearest, nearestKind, gateNear, gateKind = math.huge, "", math.huge, ""
 	for _, p in points do
 		if p.kind == "node G5_MonasteryRim" then continue end -- the rim road's own end node stands on the gate
+		-- the monastery's own service lift (win-134): its POI and end nodes stand beside the tower by design
+		if p.kind == "poi FallsLift" or p.kind == "node G5_FallsHead" or p.kind == "node G10_FallsFoot" then continue end
 		for _, q in { o, tower, hall, spire } do
 			local d = math.sqrt((q.X - p.x) ^ 2 + (q.Z - p.z) ^ 2)
 			if d < nearest then nearest, nearestKind = d, p.kind end

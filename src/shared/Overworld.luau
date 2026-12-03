@@ -331,6 +331,7 @@ Overworld.POIs = {
 	poi("AmberCave", "Cave", "GoldenRavine", -5300, 250, -3350, "Underground", false),
 	poi("ChainLift", "Lift", "GoldenRavine", -5950, 290, -3180, "Surface", false),
 	poi("GrottoLift", "Lift", "GoldenRavine", -5810, 120, -2990, "Surface", false),
+	poi("FallsLift", "Lift", "GoldenRavine", -6178, 190, -3815, "Surface", false),
 	poi("UnderCrossingGrotto", "Cave", "GoldenRavine", -5900, -60, -3000, "Underground", true),
 	poi("CisternCavern", "Cave", "AridBasin", -8080, 30, -2260, "Underground", false),
 	poi("CisternStair", "Stair", "AridBasin", -8000, 60, -2400, "Surface", false),
@@ -379,6 +380,10 @@ Overworld.Nodes = {
 	G5_MonasteryRoad = node("junction", "GoldenRavine", nil, -6372, 291.9, -3222),
 	-- win-134: the grotto lift's rim station on the east rim, straight above the grotto. Road-only (TerrainDef.RoadOnly).
 	G3_GrottoRim = node("junction", "GoldenRavine", nil, -5725, 299, -3000),
+	-- win-134: the monastery's service lift beside the falls, from the lower ledge (the falls' foot) up to the west rim south of
+	-- the pagoda tower; a rim lane forks to it from the rim road. Both road-only (TerrainDef.RoadOnly).
+	G10_FallsFoot = node("junction", "GoldenRavine", nil, -6115, 45, -3815),
+	G5_FallsHead = node("junction", "GoldenRavine", nil, -6240, 332, -3815),
 	B1_CaravanDescent = node("subarea", "AridBasin", "B1", -7700, 150, -3000),
 	Altar_BasinCistern = node("altar", "AridBasin", "B2", -8100, 40, -2300),
 	B3_KilnWorks = node("subarea", "AridBasin", "B3", -8500, 120, -3300),
@@ -430,6 +435,8 @@ Overworld.Edges = {
 	edge("G5_MonasteryRoad", "G5_MonasteryRim", "optional", 395, "GoldenRavine"),
 	edge("Altar_RavineOverlook", "G3_GrottoRim", "optional", 250, "GoldenRavine"), -- the rim lane to the grotto lift
 	edge("G3_GrottoRim", "G3_Grotto", "shortcut", 180, "GoldenRavine"), -- carried by the GrottoLift
+	edge("G5_MonasteryRoad", "G5_FallsHead", "optional", 640, "GoldenRavine"), -- the rim lane to the falls lift, forking at the via node: kept off the gate and the stair notch
+	edge("G5_FallsHead", "G10_FallsFoot", "shortcut", 290, "GoldenRavine"), -- carried by the FallsLift
 	edge("G4_FarSide", "Altar_RavineOverlook", "shortcut", 800, "GoldenRavine"),
 	-- AridBasin: caravan road to the cistern and kiln, canyon alternate, salt pan loop, dune ruin
 	edge("G4_FarSide", "B1_CaravanDescent", "main", 1500, "AridBasin"),
@@ -508,6 +515,10 @@ Overworld.Blockout = {
 		-- win-134: rim to the grotto. Station B stands on TerrainDef.Pad.GrottoSeat, beside the landing at the grotto floor (-60).
 		-- No pylons: the line drops down the east wall. Exit -15: riders step off on the station's left, toward the landing.
 		{ Id = "GrottoLift", Region = "GoldenRavine", A = v(-5725, 0, -3000), B = v(-5877, 0, -2974), Pylons = 0, ShelfB = true, Exit = -15, Edges = { "G3_GrottoRim>G3_Grotto" } },
+		-- win-134: the rim (332) down beside the falls to the lower ledge (40 to 52), 24 studs south of the tower gallery and 40
+		-- north of the falls. The rope bridge crosses its line at about 245, where the cable is near 52. No pylons. Station B stands
+		-- on TerrainDef.Pad.FallsSeat.
+		{ Id = "FallsLift", Region = "GoldenRavine", A = v(-6240, 0, -3815), B = v(-6115, 0, -3815), Pylons = 0, ShelfB = true, Edges = { "G5_FallsHead>G10_FallsFoot" } },
 		{ Id = "TempleLift", Region = "MountainAscent", A = v(-7765, 0, -6480), B = v(-7175, 0, -8010), Edges = { "Altar_ColosseumAntechamber>Altar_MountainRefuge" } },
 	},
 	-- Roofed shelters: W across, D deep, Yaw degrees. Roofs carry the AsuraShelter tag.
@@ -628,7 +639,7 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true },
+	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -669,7 +680,10 @@ Overworld.TerrainDef = {
 		-- the grotto lift's lower seat (win-134): a level rock shelf on the east wall at the grotto floor (-60), beside its landing.
 		-- The wall there falls from about 1 (x -5860) to -105 (x -5879), so the pad builds the shelf out of the face. A box (HX x HZ,
 		-- world axes) under the station (z -2988..-2960) and the landing (z -3010..-2990).
-		GrottoSeat = { X = -5877, Z = -2984, Y = -60, HX = 12, HZ = 22, Blend = 10 } },
+		GrottoSeat = { X = -5877, Z = -2984, Y = -60, HX = 12, HZ = 22, Blend = 10 },
+		-- the falls lift's lower seat (win-134): the lower ledge falls from 52 (x -6130) to 40 (x -6100) across the station, which would
+		-- float 5 studs on its chasm side; a level box at 46 under the station and both its side exits (z -3830..-3800).
+		FallsSeat = { X = -6115, Z = -3815, Y = 46, HX = 14, HZ = 16, Blend = 8 } },
 	-- TownPaint* (win-132): along Qasr Melh's street (d TownPaintFrom..To on the kiln road, faded over TownPaintEndBlend past each end)
 	-- the limestone paving is full to TownPaintCore studs from the centreline and gives way to the basin paint over TownPaintBlend more,
 	-- in place of the hard roadW > 0.5 edge.
@@ -1042,10 +1056,14 @@ local function data(): any
 		end
 	end
 
-	local seat = def.Pad.GrottoSeat
-	-- Late: levelled after the chasm carve (sampleAt), since it sits inside the chasm and its Y is the finished ground.
-	local late = { { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Id = "GrottoSeat", Late = true } }
-	table.insert(pads, late[1])
+	-- Late: seats inside the chasm, levelled after the chasm carve (sampleAt), since their Y is the finished ground.
+	local late = {}
+	for _, id in { "GrottoSeat", "FallsSeat" } do
+		local seat = def.Pad[id]
+		local p = { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Id = id, Late = true }
+		table.insert(late, p)
+		table.insert(pads, p)
+	end
 
 	local D = built
 	D.Pads, D.Roads, D.latePads = pads, roads, late

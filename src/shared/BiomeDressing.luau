@@ -734,7 +734,10 @@ BiomeDressing.Interiors = {
 		-- G1: the Gully Cave links the Bellwood to Amberfall; this passage (owned here) spans both mouths. The Forest-side mouth
 		-- arch belongs to the Bellwood's dressing (ForestMouth), floor 250 is the G1 node's level under the surface mouth.
 		{ Id = "AmberCave", Kind = "Tunnel", Mode = "Carved", Poi = "AmberCave", Portal = "AmberCaveMouth", ThroughPortal = "GullyCaveMouth", Through = "Forest",
-			Profile = { { 0, "G" }, { 0.3, 250 }, { 0.6, 250 }, { 1, "G" } }, Width = 16, Height = 14, Roof = 3, Lights = true },
+			Profile = { { 0, "G" }, { 0.3, 250 }, { 0.6, 250 }, { 1, "G" } }, Width = 16, Height = 14, Roof = 3, Lights = true,
+			-- Carve (win-134): OverworldService cuts it once GoldenRavine and Forest are written; buried under 50-70 of ground, it was a
+			-- sealed void with no floor, and its ribs, braziers and roof slabs stood on the surface above.
+			Carve = true },
 		-- Under-crossing grotto (hidden POI): a chamber in the east chasm wall, 100 above the chasm floor, reached by the GrottoLift from the east rim.
 		{ Id = "UnderCrossingGrotto", Kind = "Grotto", Mode = "Carved", Poi = "UnderCrossingGrotto", A = { X = -5871, Z = -3000 }, B = { X = -5801, Z = -3000 },
 			Profile = { { 0, -60 }, { 1, -60 } }, Width = 26, Height = 14, Roof = 3, Fixed = true, Lights = true,
@@ -753,27 +756,122 @@ BiomeDressing.Interiors = {
 	},
 }
 
--- Terrain for a Carved interior marked Carve (win-134), as boxes in order: a rock tube round the passage, then the passage in
--- Air. The terrain writer only builds a shell under each column's surface, so a passage under a ledge has no floor and its mouth
--- is the wall's solid curtain; the tube gives it a floor, walls and roof, and the Air cut opens the mouth at A. Fixed floors only
--- (Profile[1]). The tube starts TubeFrom studs in from A (the cutting outside it is the ground already there) and closes 4
--- studs past B. Each box: Center { x, y, z }, Size { across, up, along }, Yaw (deg; local +Z runs A to B), Material.
-function BiomeDressing.carveBoxes(spec: any): { any }
-	local floor = spec.Profile[1][2]
-	local ax, az, bx, bz = spec.A.X, spec.A.Z, spec.B.X, spec.B.Z
+-- A carved or built interior's passage: its ends (A from Portal, A or the Shelter; B from ThroughPortal, B or the Shelter), the
+-- floor along it (Profile; "G" is the ground at that end), the ground beside it and whether terrain roofs it at distance d.
+-- Shared by buildInterior (pieces) and carveBoxes (terrain), so the cut floor is the floor the pieces stand on.
+local function passage(spec: any): any
+	local ax, az, bx, bz = 0, 0, 0, 0
+	if spec.Portal then
+		local mouthA = portal(spec.Portal)
+		ax, az = mouthA.X, mouthA.Z
+	elseif spec.A then
+		ax, az = spec.A.X, spec.A.Z
+	elseif spec.Shelter then
+		local shelter: any = nil
+		for _, sh in Overworld.Blockout.Shelters do
+			if sh.Id == spec.Shelter then shelter = sh end
+		end
+		local rad = math.rad(shelter.Yaw)
+		ax, az = shelter.X - math.cos(rad) * shelter.W / 2, shelter.Z + math.sin(rad) * shelter.W / 2
+		bx, bz = shelter.X + math.cos(rad) * shelter.W / 2, shelter.Z - math.sin(rad) * shelter.W / 2
+	end
+	if spec.ThroughPortal then
+		local p = portal(spec.ThroughPortal)
+		bx, bz = p.X, p.Z
+	elseif spec.B then
+		bx, bz = spec.B.X, spec.B.Z
+	end
 	local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
-	local ux, uz = (bx - ax) / len, (bz - az) / len
-	local yaw = math.deg(math.atan2(ux, uz))
+	local tx, tz = (bx - ax) / len, (bz - az) / len
+	local yaw = math.deg(math.atan2(tx, tz))
+	local g0, g1 = Overworld.heightAt(ax, az), Overworld.heightAt(bx, bz)
+	local built = spec.Mode == "Built"
+
+	local function floorAt(t: number): number
+		if not spec.Profile then
+			return Overworld.heightAt(ax + (bx - ax) * t, az + (bz - az) * t)
+		end
+		local prof = spec.Profile
+		local function val(e: any): number
+			if e[2] == "G" then return if e[1] == 0 then g0 else g1 end
+			return e[2]
+		end
+		for k = 2, #prof do
+			if t <= prof[k][1] then
+				local a, b = prof[k - 1], prof[k]
+				return val(a) + (val(b) - val(a)) * (t - a[1]) / math.max(b[1] - a[1], 1e-6)
+			end
+		end
+		return val(prof[#prof])
+	end
+	-- Lowest (or highest) ground over the centre and both sides w out (default the walls) at distance d along the passage.
+	local function groundAt(d: number, w: number?, highest: boolean?): number
+		local t = d / len
+		local x, z = ax + (bx - ax) * t, az + (bz - az) * t
+		local ww = w or spec.Width / 2
+		local pick = if highest then math.max else math.min
+		return pick(Overworld.heightAt(x, z), Overworld.heightAt(x - tz * ww, z + tx * ww), Overworld.heightAt(x + tz * ww, z - tx * ww))
+	end
+	local function roofedAt(d: number): boolean
+		if built then return true end
+		local t = d / len
+		return groundAt(d) - (floorAt(t) + spec.Height + spec.Roof) >= 2
+	end
+
+	return { AX = ax, AZ = az, BX = bx, BZ = bz, Len = len, TX = tx, TZ = tz, Yaw = yaw, floorAt = floorAt, groundAt = groundAt, roofedAt = roofedAt }
+end
+
+-- Terrain for a Carved interior marked Carve (win-134), as boxes in order: the rock tube round the passage, then the passage in
+-- Air. The terrain writer only builds a shell under each column's surface, so a buried passage has no floor and its mouth is
+-- solid ground; the tube gives it a floor, walls and roof, and the Air cut opens it. The tube starts TubeFrom studs in from A (the
+-- ground outside is already there), closes 4 studs past B and stops 1 under the lowest ground beside it, so it never raises the
+-- surface. A level floor (every Profile point one height) is one tube and one cut. A sloped floor is cut in Step-stud slices
+-- (default 4, one voxel) at the floor buildInterior gives its pieces, so it climbs in steps a character walks; where buildInterior
+-- leaves a 24-stud slab unroofed, the cut runs up through the surface as an open cutting. Each box: Center { x, y, z },
+-- Size { across, up, along }, Yaw (deg; local +Z runs A to B), Material.
+function BiomeDressing.carveBoxes(spec: any): { any }
+	local way = passage(spec)
+	local ax, az, ux, uz, len, yaw = way.AX, way.AZ, way.TX, way.TZ, way.Len, way.Yaw
 	local from = spec.TubeFrom or 0
-	local top = floor + spec.Height + spec.Roof + 3
 	local function box(d0: number, d1: number, w: number, y0: number, y1: number, material: string): any
 		local mid = (d0 + d1) / 2
 		return { Center = { ax + ux * mid, (y0 + y1) / 2, az + uz * mid }, Size = { w, y1 - y0, d1 - d0 }, Yaw = yaw, Material = material }
 	end
-	return {
-		box(from, len + 4, spec.Width + 8, floor - 4, top, "Sandstone"),
-		box(0, len, spec.Width, floor, floor + spec.Height, "Air"),
-	}
+	local level = true
+	for _, e in spec.Profile do
+		if e[2] ~= spec.Profile[1][2] then level = false end
+	end
+	if level then
+		local floor = spec.Profile[1][2]
+		return {
+			box(from, len + 4, spec.Width + 8, floor - 4, floor + spec.Height + spec.Roof + 3, "Sandstone"),
+			box(0, len, spec.Width, floor, floor + spec.Height, "Air"),
+		}
+	end
+	local step, slab, lap = spec.CarveStep or 4, 24, 0.5 -- lap: neighbouring rotated slices overlap, so no voxel seam between them
+	local tubes, cuts = {}, {}
+	local d = 0
+	while d < len do
+		local dEnd = math.min(d + slab, len)
+		local open = not (way.roofedAt(d) and way.roofedAt((d + dEnd) / 2) and way.roofedAt(dEnd))
+		local s = d
+		while s < dEnd do
+			local sEnd = math.min(s + step, dEnd)
+			local fl = way.floorAt((s + sEnd) / 2 / len)
+			local t0, t1 = math.max(s, from), if sEnd >= len then len + 4 else sEnd
+			local cap = math.min(way.groundAt(s, spec.Width / 2 + 4), way.groundAt(sEnd, spec.Width / 2 + 4)) - 1
+			local top = math.min(fl + spec.Height + spec.Roof + 3, cap)
+			if t1 > t0 and top > fl + 1 then
+				table.insert(tubes, box(t0 - lap, t1 + lap, spec.Width + 8, fl - 4, top, "Sandstone"))
+			end
+			local high = if open then math.max(way.groundAt(s, nil, true), way.groundAt(sEnd, nil, true)) + 4 else -math.huge
+			table.insert(cuts, box(s - lap, sEnd + lap, spec.Width, fl, math.max(fl + spec.Height, high), "Air"))
+			s = sEnd
+		end
+		d = dEnd
+	end
+	table.move(cuts, 1, #cuts, #tubes + 1, tubes)
+	return tubes
 end
 
 -------------------------------------------------------------------------------------------------
@@ -1384,7 +1482,8 @@ BiomeDressing.Defs = {
 -- Lifts: both ends must be built structures (hero stations tagged LiftEnd) and the map shows the link (a shortcut edge).
 BiomeDressing.Lifts = {
 	GoldenRavine = { { Id = "ChainLift", Edge = "G4_FarSide>Altar_RavineOverlook", Poi = "ChainLift" },
-		{ Id = "GrottoLift", Edge = "G3_GrottoRim>G3_Grotto", Poi = "GrottoLift" } },
+		{ Id = "GrottoLift", Edge = "G3_GrottoRim>G3_Grotto", Poi = "GrottoLift" },
+		{ Id = "FallsLift", Edge = "G5_FallsHead>G10_FallsFoot", Poi = "FallsLift" } },
 	AridBasin = {},
 	Snowfields = {},
 	MountainAscent = { { Id = "TempleLift", Edge = "Altar_ColosseumAntechamber>Altar_MountainRefuge", Poi = "TempleLift" } },
@@ -1548,64 +1647,9 @@ end
 
 -- Sample a carved or built interior every 8 studs; returns the record and appends placements.
 local function buildInterior(spec: any, region: string, placements: { any }, extraCircles: { any }): any
-	local ax, az, bx, bz = 0, 0, 0, 0
-	local mouthA: any = nil
-	if spec.Portal then
-		mouthA = portal(spec.Portal)
-		ax, az = mouthA.X, mouthA.Z
-	elseif spec.A then
-		ax, az = spec.A.X, spec.A.Z
-	elseif spec.Shelter then
-		local shelter: any = nil
-		for _, sh in Overworld.Blockout.Shelters do
-			if sh.Id == spec.Shelter then shelter = sh end
-		end
-		local rad = math.rad(shelter.Yaw)
-		ax, az = shelter.X - math.cos(rad) * shelter.W / 2, shelter.Z + math.sin(rad) * shelter.W / 2
-		bx, bz = shelter.X + math.cos(rad) * shelter.W / 2, shelter.Z - math.sin(rad) * shelter.W / 2
-	end
-	if spec.ThroughPortal then
-		local p = portal(spec.ThroughPortal)
-		bx, bz = p.X, p.Z
-	elseif spec.B then
-		bx, bz = spec.B.X, spec.B.Z
-	end
-	local len = worldDist(ax, az, bx, bz)
-	local tx, tz = (bx - ax) / len, (bz - az) / len
-	local yaw = math.deg(math.atan2(tx, tz))
-	local g0, g1 = Overworld.heightAt(ax, az), Overworld.heightAt(bx, bz)
-	local built = spec.Mode == "Built"
-
-	local function floorAt(t: number): number
-		if not spec.Profile then
-			return Overworld.heightAt(ax + (bx - ax) * t, az + (bz - az) * t)
-		end
-		local prof = spec.Profile
-		local function val(e: any): number
-			if e[2] == "G" then return if e[1] == 0 then g0 else g1 end
-			return e[2]
-		end
-		for k = 2, #prof do
-			if t <= prof[k][1] then
-				local a, b = prof[k - 1], prof[k]
-				return val(a) + (val(b) - val(a)) * (t - a[1]) / math.max(b[1] - a[1], 1e-6)
-			end
-		end
-		return val(prof[#prof])
-	end
-	-- Lowest ground over the centre and both walls at distance d along the passage.
-	local function groundAt(d: number): number
-		local t = d / len
-		local x, z = ax + (bx - ax) * t, az + (bz - az) * t
-		local w = spec.Width / 2
-		return math.min(Overworld.heightAt(x, z), Overworld.heightAt(x - tz * w, z + tx * w), Overworld.heightAt(x + tz * w, z - tx * w))
-	end
-	local function roofedAt(d: number): boolean
-		if built then return true end
-		local t = d / len
-		return groundAt(d) - (floorAt(t) + spec.Height + spec.Roof) >= 2
-	end
-
+	local way = passage(spec)
+	local ax, az, bx, bz, len, tx, tz, yaw = way.AX, way.AZ, way.BX, way.BZ, way.Len, way.TX, way.TZ, way.Yaw
+	local floorAt, roofedAt = way.floorAt, way.roofedAt
 	local rec: any = { Id = spec.Id, Kind = spec.Kind, Mode = spec.Mode, Poi = spec.Poi, Region = region, Through = spec.Through, Length = len, Width = spec.Width, Height = spec.Height,
 		RoofThickness = spec.Roof, Tag = "AsuraShelter", Yaw = yaw, A = { X = ax, Z = az }, B = { X = bx, Z = bz }, Fixed = spec.Fixed == true,
 		MouthA = if spec.Portal then { X = ax, Z = az } else nil, ForestMouth = if spec.ThroughPortal then { X = bx, Z = bz } else nil, Roofs = {}, Open = {} }
@@ -1625,7 +1669,7 @@ local function buildInterior(spec: any, region: string, placements: { any }, ext
 	local openStart: number? = nil
 	local roofLength, nRib, nBrazier = 0, 0, 0
 	local function place(suffix: string, piece: string, x: number, z: number, y: number, yawDeg: number, scale: number, extra: any?)
-		table.insert(placements, with({ Id = string.format("%s_%s", spec.Id, suffix), Piece = piece, Class = "Interior", Kind = "Interior", Cave = spec.Id, Fixed = spec.Fixed == true, X = x, Z = z, GX = x, GZ = z, Y = y,
+		table.insert(placements, with({ Id = string.format("%s_%s", spec.Id, suffix), Piece = piece, Class = "Interior", Kind = "Interior", Cave = spec.Id, Fixed = spec.Fixed == true or spec.Carve == true, X = x, Z = z, GX = x, GZ = z, Y = y,
 			Yaw = yawDeg + (BiomeDressing.ImportYaw[piece] or 0), Scale = scale, Sink = P[piece].Sink, Landmark = false, Cell = Slice.cellOf(x, z) }, extra))
 	end
 	while d < len do
@@ -1663,7 +1707,13 @@ local function buildInterior(spec: any, region: string, placements: { any }, ext
 			place("Rib" .. nRib, "Cave_Rib_Arch", x, z, fl, yaw, spec.Width / 16)
 			if spec.Lights and nRib % 2 == 0 then
 				nBrazier += 1
-				place("Brazier" .. nBrazier, "Cave_Brazier", x - tz * (spec.Width / 2 - 2) * (if nBrazier % 2 == 0 then 1 else -1), z + tx * (spec.Width / 2 - 2) * (if nBrazier % 2 == 0 then 1 else -1), fl, yaw, 1)
+				-- a carved passage's floor corners are rounded by the voxel grid (13 to 15 clear at body height in the 16-wide Amber Cave),
+				-- so its braziers stand 4 in from the wall, not 2, where the rock buried them (Play, 3 Dec)
+				-- and stands on the rock itself: Probe has the service cast a short ray from 6 above the cut floor, inside the void,
+				-- because the rounded floor rises 1 to 3 above the cut there and a 0.8-high fire pit at fl sank into it
+				local inset = spec.Width / 2 - (if spec.Carve then 4 else 2)
+				place("Brazier" .. nBrazier, "Cave_Brazier", x - tz * inset * (if nBrazier % 2 == 0 then 1 else -1), z + tx * inset * (if nBrazier % 2 == 0 then 1 else -1), fl, yaw, 1,
+					if spec.Carve then { Probe = 6 } else nil)
 			end
 		else
 			closeSpan(d)
@@ -1678,7 +1728,12 @@ local function buildInterior(spec: any, region: string, placements: { any }, ext
 		-- stairs where the floor climbs more than 8 per cent over the slab
 		local slope = (floorAt(math.min(dEnd / len, 1)) - floorAt(d / len)) / math.max(dEnd - d, 1)
 		if math.abs(slope) > 0.08 then
-			place("Stair" .. (d // slab + 1), "Cave_Stair_Run", x, z, fl, yaw + (if slope > 0 then 0 else 180), 1, { Climb = slope })
+			-- A carved cave's flight stands on its cut ramp: its Y is the flight's foot, so it takes the floor at its lower end (half its
+			-- run either side of the slab's middle). At the mid-slab floor its top stood 4 studs proud of the ramp at the Amber Cave's
+			-- mouth, a riser no one could climb (Play, 3 Dec).
+			local half = P.Cave_Stair_Run.Size[3] / 2
+			local stairY = if spec.Carve then math.min(floorAt(math.max(mid - half, 0) / len), floorAt(math.min(mid + half, len) / len)) else fl
+			place("Stair" .. (d // slab + 1), "Cave_Stair_Run", x, z, stairY, yaw + (if slope > 0 then 0 else 180), 1, { Climb = slope })
 		end
 		d += slab
 	end

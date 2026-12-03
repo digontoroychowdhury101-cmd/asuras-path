@@ -85,3 +85,19 @@ Saved to Development v240 (never published). StylAnimator was not present.
 - **Fixed: roof slabs on the ledge.** Two of the grotto's roof slabs stood on the ledge at Y 10. Fixed-floor interior pieces now use their own Y, and all four slabs are at -46 to -43.
 
 Saved to Development v243 (never published). StylAnimator was not present.
+
+## Amber Cave carve and falls lift (single client, Play, 3 December)
+
+- **Pass: through the Amber Cave.** The walk went from the Ravine mouth down to the 250 floor and out at the Gully mouth, 48 of 48 legs with no rescues. All 42 pieces are inside the cave.
+- **Fixed in Play.** Four faults turned up and were fixed:
+  - the portal's dark slab walled off the carved mouths;
+  - the fall guard rescued walkers from the floor under the ridge;
+  - a stair flight stuck up about 4 at the mouth;
+  - the braziers sat in the rounded rock. They now find the floor with a short ray from inside the cave, and all six stand on it.
+- **Pass: falls lift.**
+  - Down ride: lands on the lower ledge at Y 50.9.
+  - Up ride: lands on the west rim at 335.4.
+  - Ledge walk: 38 of 38 legs.
+  - Rim lane back to the monastery road: 52 of 53 legs. The miss is the head node inside the station.
+
+Saved to Development v251 (never published). StylAnimator was not present.

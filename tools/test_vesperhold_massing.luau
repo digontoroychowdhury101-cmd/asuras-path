@@ -41,7 +41,11 @@ end
 -- Re-baselined win-134 (grotto lift): the GrottoSeat shelf at Y -60 on the east chasm wall (x -5889..-5865, z -3006..-2962, up to 101
 -- studs of fill) and the rim lane from the Overlook to G3_GrottoRim (road-only; up to 4.4 studs within x -5840..-5405, z -3295..-2735);
 -- -35.6 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236422.7878) < 1e-8 * 177236422.7878)
+-- Re-baselined win-134 (falls lift): the rim lane from the rim road's via node (G5_MonasteryRoad) to the falls lift head
+-- (G5_FallsHead, road-only) across the west rim plateau; up to 5.2 studs within x -6490..-6100, z -4035..-3300, 0.1 or less on the
+-- monastery stair band and none at the rim gate; and the FallsSeat at Y 46 on the lower ledge (x -6129..-6101, z -3831..-3799, up to
+-- 9.6 studs of fill at its chasm edge); -156.6 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236266.2220) < 1e-8 * 177236266.2220)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

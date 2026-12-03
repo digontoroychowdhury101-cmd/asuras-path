@@ -18,7 +18,7 @@ local services = {
 	Workspace = {},
 	Players = {},
 	CollectionService = { AddTag = function(_, inst, tag) inst:AddTag(tag) end },
-	ReplicatedStorage = { WaitForChild = function() return { Shared = { Overworld = O, WorldDefinitions = {}, InputMap = {} } } end },
+	ReplicatedStorage = { WaitForChild = function() return { Shared = { Overworld = O, BiomeDressing = require("../src/shared/BiomeDressing"), WorldDefinitions = {}, InputMap = {} } } end },
 }
 local env = { game = { GetService = function(_, n) return services[n] end },
 	script = { Parent = { WaitForChild = function() return {} end } }, require = function(m) return m end,
@@ -155,6 +155,10 @@ for _, pdef in B.Portals do
 	local lintel = f:FindFirstChild(pdef.Id) and f[pdef.Id]:FindFirstChild("Lintel")
 	mouths += 1
 	if lintel and lintel:HasTag("AsuraShelter") then mouthTagged += 1 end
+	-- win-134: a mouth into a carved, walkable cave (the Amber Cave's two) is open; the others keep the dark slab
+	local carvedMouth = pdef.Id == "AmberCaveMouth" or pdef.Id == "GullyCaveMouth"
+	check(pdef.Id .. (if carvedMouth then " is open (no dark slab)" else " keeps its dark slab"),
+		(f[pdef.Id]:FindFirstChild("Dark") == nil) == carvedMouth)
 end
 check("every cave-mouth lintel is tagged AsuraShelter", mouths == #B.Portals and mouthTagged == mouths)
 

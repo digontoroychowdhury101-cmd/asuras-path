@@ -78,7 +78,7 @@ end
 -- (Ravine hero min 70 -> 55: cliff-stair flights on flat or sheer ground are now dropped, see STAIR_FAMILY.)
 -- Expected counts: { total min, total max, hero min, scatter min, interior min } and per-piece exact counts.
 local EXPECT = {
-	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 4, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
+	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 6, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
 	AridBasin = { 1200, 1900, 60, 1000, 15, { Basin_Gate_Statue = 1, Cave_Mouth_Arch = 1, Basin_Kiln_Shed = 1, Basin_Cistern_Pavilion = 1, Basin_Kiln_Stack = 2 } },
 	Snowfields = { 1200, 1900, 150, 1000, 0, { Snow_Watch_Beacon = 1, Snow_Refuge_Hut = 1, Snow_Windbreak = 8 } },
 	MountainAscent = { 1000, 1900, 60, 900, 5, { Summit_Temple_Pagoda = 1, Summit_Temple_Wing = 1, Mtn_Thousand_Steps_Gate = 1, Mtn_Lift_Station = 2, Mtn_Refuge_Hall = 1, Mtn_Pass_Gate = 1,
@@ -1214,6 +1214,98 @@ do
 	local half = math.max(p.Size[1], p.Size[3]) / 2
 	-- the tube's west end (x = A.X + TubeFrom along +x) against the station's east edge
 	check("carve: the tube clears the lower lift station", spec.A.X + spec.TubeFrom >= lift.B.X + half - 0.5)
+end
+
+-- The Amber Cave (win-134): a sloped floor buried under 50-80 of ground, cut in voxel steps. Tubes come before cuts, the cuts run
+-- end to end at the floor its pieces stand on, every step is walkable, the tubes never raise the surface, both mouths open to
+-- the sky, and every roof slab sits over a roofed cut (one whose top is the passage height, not the surface).
+do
+	local spec
+	for _, c in B.Interiors.GoldenRavine do if c.Id == "AmberCave" then spec = c end end
+	check("amber carve: the Amber Cave is marked Carve", spec ~= nil and spec.Carve == true)
+	local boxes = B.carveBoxes(spec)
+	local cuts, tubes, order = {}, {}, true
+	for _, b in boxes do
+		if b.Material == "Air" then table.insert(cuts, b) else
+			if #cuts > 0 then order = false end
+			table.insert(tubes, b)
+		end
+	end
+	check("amber carve: rock tubes first, then the Air cuts", order and #tubes > 0 and #cuts > 0)
+	local A, Bm
+	for _, pt in O.Blockout.Portals do
+		if pt.Id == spec.Portal then A = pt elseif pt.Id == spec.ThroughPortal then Bm = pt end
+	end
+	local len = dist(A.X, A.Z, Bm.X, Bm.Z)
+	local function along(b) return ((b.Center[1] - A.X) * (Bm.X - A.X) + (b.Center[3] - A.Z) * (Bm.Z - A.Z)) / len end
+	local function bottom(b) return b.Center[2] - b.Size[2] / 2 end
+	local function top(b) return b.Center[2] + b.Size[2] / 2 end
+	-- end to end, no gap between slices, steps a character walks (under 2 studs)
+	local reach, gap, maxStep = 0, 0, 0
+	for k, b in cuts do
+		local d0 = along(b) - b.Size[3] / 2
+		gap = math.max(gap, d0 - reach)
+		reach = math.max(reach, d0 + b.Size[3])
+		if k > 1 then maxStep = math.max(maxStep, math.abs(bottom(b) - bottom(cuts[k - 1]))) end
+	end
+	check("amber carve: the cuts start at the mouth and leave no gap", along(cuts[1]) - cuts[1].Size[3] / 2 <= 0 and gap <= 0)
+	check("amber carve: the cuts reach the far mouth", reach >= len)
+	check(string.format("amber carve: every floor step under 2 studs (%.2f)", maxStep), maxStep < 2)
+	-- the tubes stay under the ground beside them
+	local proud = 0
+	for _, b in tubes do
+		local d = along(b)
+		local cx, cz = A.X + (Bm.X - A.X) * d / len, A.Z + (Bm.Z - A.Z) * d / len
+		local px, pz = -(Bm.Z - A.Z) / len, (Bm.X - A.X) / len
+		local w = spec.Width / 2 + 4
+		local low = math.min(O.heightAt(cx, cz), O.heightAt(cx + px * w, cz + pz * w), O.heightAt(cx - px * w, cz - pz * w))
+		proud = math.max(proud, top(b) - low)
+	end
+	check(string.format("amber carve: no tube rises through the ground (%.2f)", proud), proud <= 0)
+	check("amber carve: the near mouth is open to the sky", top(cuts[1]) > O.heightAt(A.X, A.Z) + 2)
+	check("amber carve: the far mouth is open to the sky", top(cuts[#cuts]) > O.heightAt(Bm.X, Bm.Z) + 2)
+	-- the pieces stand on the cut floor, and roof slabs sit over roofed cuts
+	local ravine = B.build("GoldenRavine")
+	local worst, roofOpen, nPieces = 0, 0, 0
+	for _, p in ravine.Placements do
+		if p.Cave == spec.Id then
+			nPieces += 1
+			local d = ((p.X - A.X) * (Bm.X - A.X) + (p.Z - A.Z) * (Bm.Z - A.Z)) / len
+			local cut
+			for _, b in cuts do
+				if math.abs(along(b) - d) <= b.Size[3] / 2 then cut = b end
+			end
+			if p.Roof then
+				if not cut or math.abs(top(cut) - p.Y) > 2 then roofOpen += 1 end
+			elseif cut then
+				-- a flight's Y is its foot: the lower cut floor half its run either side of its middle
+				local foot = bottom(cut)
+				if p.Climb then
+					local half = B.Pieces.Cave_Stair_Run.Size[3] / 2
+					foot = math.huge
+					for _, dd in { math.max(d - half, 0), math.min(d + half, len) } do
+						for _, b in cuts do
+							if math.abs(along(b) - dd) <= b.Size[3] / 2 then foot = math.min(foot, bottom(b)) end
+						end
+					end
+				end
+				worst = math.max(worst, math.abs(foot - p.Y))
+			end
+		end
+	end
+	check("amber carve: its pieces stand at their own height (Fixed)", nPieces > 0)
+	for _, p in ravine.Placements do if p.Cave == spec.Id and not p.Fixed then check("amber carve: " .. p.Id .. " is Fixed", false) end end
+	check(string.format("amber carve: every piece is within 2 of the cut floor (%.2f)", worst), worst <= 2)
+	check("amber carve: every roof slab sits over a roofed cut (" .. roofOpen .. " do not)", roofOpen == 0)
+	-- its braziers find the rounded rock floor with a short ray from inside the passage, under the roof
+	local nProbe = 0
+	for _, p in ravine.Placements do
+		if p.Cave == spec.Id and p.Piece == "Cave_Brazier" then
+			nProbe += 1
+			check("amber carve: " .. p.Id .. " probes from inside the passage", p.Probe ~= nil and p.Probe > 2 and p.Probe < spec.Height)
+		end
+	end
+	check("amber carve: the cave has braziers", nProbe > 0)
 end
 
 for _, line in summary do print(line) end
