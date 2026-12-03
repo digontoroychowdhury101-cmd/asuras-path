@@ -136,6 +136,22 @@ Studio was first synced to HEAD: seven boss scripts were patched, and 34 related
   - `test_boss_presentation.luau` checks that the pillars stand on the arena floor.
   - Still to do: a Play re-run, then the same check for Wu.
 
+## Baize bone-clip spike: export (3 December 2026)
+
+Exports are in `work/boss_import/baize_p2/spike/`, from the phase 2 rig blend (left unchanged).
+
+- **Size.** With the three 2048 maps embedded, a GLB holds only about three chunks under Open Cloud's 20 MB file limit.
+- **Geometry only.** Without materials, all 15 chunks with the 37-bone skin come to 17.8 MB in one file, `BaizeP2_Rig_Geo.glb`. One Model upload therefore keeps every chunk on one skeleton, and no rejoin is needed.
+- **Maps.** They are uploaded once as Images: `T_BaizeP2_diffuse`, `_normal` and `_roughness` (the green channel of glTF's packed map). Metalness (the blue channel) is almost all zero, so it is left at SurfaceAppearance's default.
+- **Chunks.** They are spatial cuts, so each one carries several bones. The jaw shares chunk 03 with the left foreleg, and the head spans chunks 00, 02, 04 and 05.
+- **Spare test exports.** `BaizeP2_SpikeA.glb` (chunks 00, 02 and 03 with maps, 14.1 MB) and `BaizeP2_SpikeB.glb` (chunks 07 and 12, geometry only, 2.4 MB).
+- **Next.**
+  1. With the creator's consent, upload the model and the three maps.
+  2. Insert the model and give each MeshPart a SurfaceAppearance.
+  3. Check that the bones import under their names.
+  4. Build a KeyframeSequence on the bone names and register it with `AnimationClipProvider:RegisterAnimationClip` (jaw open, neck turn, foreleg swipe, tail sweep).
+  5. Play it through an Animator under an AnimationController, then under a Humanoid.
+
 ## Next
 
 1. Get the creator's verdict on the Iron Bull texture pass.
