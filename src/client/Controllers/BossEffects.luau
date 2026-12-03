@@ -7,6 +7,8 @@ local Effects = {}
 -- Shock waves scheduled for later, keyed by the boss that cast them: a fight that ends cancels every one not yet drawn,
 -- an attack the server cuts short cancels only that boss's.
 local pendingWaves: { [thread]: number } = {}
+local hazardAreas: { [Part]: number } = {}
+local phaseCovers: { [Model]: { Shell: Part, Offset: CFrame, Size: Vector3 } } = {}
 local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 197, 95), Frost = Color3.fromRGB(115, 220, 255), Thunder = Color3.fromRGB(100, 170, 255),
 	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46) }
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
@@ -29,9 +31,47 @@ end
 local function lane(origin: Vector3, aim: Vector3, color: Color3, duration: number)
 	local endpoint = aim + (aim - origin) * 2
 	local delta = endpoint - origin
-	if delta.Magnitude < 1 then return end
+	if delta.Magnitude < 1 then return nil end
 	local p = spark((origin + endpoint) / 2, color, Vector3.new(28, 0.4, delta.Magnitude), duration)
 	p.CFrame, p.Transparency = CFrame.lookAt(p.Position, endpoint), 0.65
+	return p
+end
+
+local function trackArea(part: Part?, owner: number)
+	if not part then return end
+	hazardAreas[part] = owner
+	part.Destroying:Connect(function() hazardAreas[part] = nil end)
+end
+
+function Effects.phaseCover(model: Model, elapsed: number)
+	local Rules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
+	local cover = Rules.PhaseCover.VenerableBaize
+	local camera, root = workspace.CurrentCamera, model:FindFirstChild("HumanoidRootPart")
+	if elapsed < cover.Begin or elapsed >= cover.Ends or not camera or not root or not root:IsA("BasePart") then return end
+	local current = phaseCovers[model]
+	if current and not current.Shell.Parent then current = nil end
+	if not current then
+		local bounds, size = model:GetBoundingBox()
+		local shell = Instance.new("Part")
+		shell.Name = "BaizeCrystalCover"
+		shell.Anchored, shell.CanCollide, shell.CanQuery, shell.CanTouch, shell.CastShadow = true, false, false, false, false
+		shell.Shape, shell.Material, shell.Color = Enum.PartType.Ball, Enum.Material.Ice, Color3.fromRGB(69, 16, 31)
+		current = { Shell = shell, Offset = root.CFrame:ToObjectSpace(bounds), Size = size * math.sqrt(3) }
+		phaseCovers[model] = current
+		local removed = model.Destroying:Connect(function() shell:Destroy() end)
+		shell.Destroying:Connect(function()
+			removed:Disconnect()
+			local registered = phaseCovers[model]
+			if registered and registered.Shell == shell then phaseCovers[model] = nil end
+		end)
+		Debris:AddItem(shell, cover.Ends - elapsed)
+	end
+	local close = math.clamp((elapsed - cover.Begin) / (cover.Closed - cover.Begin), 0, 1)
+	local open = math.clamp((elapsed - cover.Open) / (cover.Ends - cover.Open), 0, 1)
+	current.Shell.Size = current.Size * math.max(0.1, close)
+	current.Shell.CFrame = root.CFrame * current.Offset
+	current.Shell.Transparency = math.max(1 - close, open)
+	current.Shell.Parent = camera
 end
 -- `source` limits the cancel to one boss's waves; nil cancels every boss's.
 function Effects.clear(source: number?)
@@ -39,6 +79,18 @@ function Effects.clear(source: number?)
 		if source == nil or owner == source then
 			task.cancel(pending)
 			pendingWaves[pending] = nil
+		end
+	end
+	for part, owner in hazardAreas do
+		if source == nil or owner == source then
+			hazardAreas[part] = nil
+			part:Destroy()
+		end
+	end
+	if source == nil then
+		for model, current in phaseCovers do
+			phaseCovers[model] = nil
+			current.Shell:Destroy()
 		end
 	end
 end
@@ -49,11 +101,15 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		or (cue.Kind == "BossParticipantLeft" and cue.Source == state.LocalId) then
 		Effects.clear()
 		return
-	elseif cue.Kind == "BossHazardCancel" then -- the server stopped this boss's attack; a partner's waves still come
+	elseif cue.Kind == "BossHazardCancel" then
 		Effects.clear(cue.Source)
 		return
 	end
 	local d = cue.Data
+	if cue.Kind == "BossPhase" then
+		Effects.clear(cue.Source)
+		if d.boss == "VenerableBaize" then return end
+	end
 	local entity = state:Get(cue.Source)
 	local origin = if type(d.x) == "number" then Vector3.new(d.x, tonumber(d.y) or 0.5, tonumber(d.z) or 0) elseif entity and entity.Root then entity.Root.Position else Vector3.zero
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
@@ -63,11 +119,12 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		else ring(origin, math.min(tonumber(d.radius) or 15, 30), duration, color) end
 	elseif cue.Kind == "BossHazard" then
 		local radius, speed = tonumber(d.radius) or 30, tonumber(d.speed) or 36
-		if d.kind == "Breath" then lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3)
+		if d.kind == "Breath" then trackArea(lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3), cue.Source)
 		elseif d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost") then
 			local center = if d.kind == "Gravity" then Vector3.new(d.ax, 0.4, d.az) else origin
 			local p = spark(center, color, Vector3.new(0.4, radius * 2, radius * 2), tonumber(d.duration) or 3)
 			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 0.7
+			trackArea(p, cue.Source)
 		else
 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
 				local pending: thread

@@ -106,14 +106,29 @@ end
 -- the set change and BossSkin resolves AsuraBoss_<Look>_P<phase> from it (F10: the set changed
 -- first, so phase 2 kept resolving the _P1 template).
 function Appearance.phase(model: Model, animationSet: string?, index: number?)
-	model:SetAttribute("AsuraBossPhase", index or 1)
+	local phase = index or 1
+	local previous = model:GetAttribute("AsuraBossPhase")
+	model:SetAttribute("AsuraBossPhase", phase)
 	model:SetAttribute("AsuraAnimationSet", animationSet or "Boss")
-	Kit.phase(model, index or 1)
+	if phase == 1 or previous == phase then model:SetAttribute("AsuraBossPhaseTimeline", nil) end
+	if phase > 1 and model:FindFirstChild("AsuraBossSkinStaged") then
+		local ok, err = pcall(Skin.attach, model)
+		if not ok then warn("[Asura AV] " .. model.Name .. " could not reveal phase " .. phase .. ": " .. tostring(err)) end
+	end
+	Kit.phase(model, phase)
 	animationStatus(model)
 end
 
--- (2026-11-06) The next form, bound hidden on every client ahead of its reveal (BossSkin.stage); Appearance.phase at the reveal shows it.
 function Appearance.stage(model: Model, index: number)
+	local encounter = model:GetAttribute("AsuraEncounter")
+	local World = require(Shared.WorldDefinitions)
+	local Rules = require(Shared.BossEncounterRules)
+	local boss = if type(encounter) == "string" then World.Bosses[encounter] else nil
+	local phase = boss and boss.Phases[index]
+	local transition = phase and phase.Transition
+	if transition and transition.Reveal then
+		model:SetAttribute(Rules.PhaseTimelineAttribute, Rules.phaseTimeline(index, Characters.Now(), transition.Reveal, transition.Duration))
+	end
 	local ok, err = pcall(Skin.stage, model, index)
 	if not ok then warn("[Asura AV] " .. model.Name .. " could not stage phase " .. index .. ": " .. tostring(err)) end
 end

@@ -2,7 +2,14 @@
 -- Appends the campaign without a circular dependency on WorldDefinitions.
 local hasScript = pcall(function() return script.Parent end)
 local Attacks: any
-if hasScript then Attacks = require(script.Parent.BossAttackCatalog) else Attacks = require("./BossAttackCatalog") end
+local EncounterRules
+if hasScript then
+	Attacks = require(script.Parent.BossAttackCatalog)
+	EncounterRules = require(script.Parent.BossEncounterRules)
+else
+	Attacks = require("./BossAttackCatalog")
+	EncounterRules = require("./BossEncounterRules")
+end
 local Roster = {}
 local function vec(x: number, y: number, z: number): any return { X = x, Y = y, Z = z } end
 local function at(x: number, z: number): any return { X = x, Y = 3, Z = z, Yaw = 180 } end
@@ -42,10 +49,12 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	end
 	local function boss(id: string, name: string, title: string, region: string, x: number, z: number, hp: number, weapon: string, moves: any, archetype: string, scale: number, motion: string)
 		local gateId = "Gate_" .. id
+		local unbound = phase(2, "Unbound", weapon, hp, moves, motion)
+		unbound.Transition.Reveal = EncounterRules.PhaseReveal[id]
 		world.Bosses[id] = { Id = id, Name = name, Title = title, Region = region, Archetype = archetype, Scale = scale,
 			Arena = { Center = vec(x, 36, z), Size = vec(180, 100, 180) }, Spawn = at(x, z - 25), FogGate = gateId,
 			Essence = hp * 4, BodyColor = { 140, 154, 178 }, Victory = "LEGEND FELLED",
-			Phases = { phase(1, "Ancient Oath", weapon, hp, moves, motion), phase(2, "Unbound", weapon, hp, moves, motion) } }
+			Phases = { phase(1, "Ancient Oath", weapon, hp, moves, motion), unbound } }
 		world.FogGates[gateId] = { Id = gateId, Boss = id, Placement = { X = x, Y = 12, Z = z + 90, Yaw = 0 }, Size = vec(26, 24, 2),
 			Trigger = { Center = vec(x, 10, z + 78), Size = vec(24, 20, 12) }, Inside = at(x, z + 70), Outside = at(x, z + 108) }
 	end

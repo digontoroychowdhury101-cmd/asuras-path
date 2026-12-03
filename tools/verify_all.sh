@@ -80,6 +80,8 @@ python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_biome_dressing.luau
 "$LUAU" tools/test_roof_fades.luau # walk-in roofs: survey keys against the kit registries, and the tagging watch
 "$LUAU" tools/test_inspection.luau # item inspection: part presets, sorting, drag and zoom rules (InspectionShots)
+"$LUAU" tools/test_boss_phase_transition.luau # boss phase 1 to 2: reveal timing, prewarm queue, timeline attribute, score crossfade
+"$LUAU" tools/test_boss_harness.luau # boss QA harness: BossProbe command parsing, boss_preview deviation, BossFingerprint names
 "$LUAU" tools/test_townsfolk.luau
 "$LUAU" tools/test_townsfolk_shadows.luau
 python3 tools/lune_compat.py --all # includes test_vesperhold_massing / _loader / _atmosphere, test_slice_dressing, test_weather_composition

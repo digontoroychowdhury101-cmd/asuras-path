@@ -2,6 +2,44 @@
 local Rules = {}
 Rules.ThrustWindow = 0.1
 Rules.MinimumWarning = 0.65
+Rules.PhaseTimelineAttribute = "AsuraBossPhaseTimeline"
+Rules.PhaseCover = table.freeze({
+	VenerableBaize = table.freeze({ Begin = 0.12, Closed = 0.56, Open = 0.99, Ends = 1.19 }),
+})
+Rules.PhaseReveal = table.freeze({ VenerableBaize = 0.76, SovereignWu = 0.55 } :: { [string]: number })
+local phasePrewarm = table.freeze({ GrandmasterShen = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })
+
+function Rules.nextPhaseToWarm(look: string, phase: number): number?
+	return if phase == 1 and phasePrewarm[look] then 2 else nil
+end
+
+export type PhaseTimeline = { Phase: number, Start: number, Reveal: number, Ends: number }
+
+-- A single replicated value keeps the phase and all three server times together for stream-in.
+function Rules.phaseTimeline(phase: number, start: number, reveal: number, duration: number): string
+	return string.format("%d|%.6f|%.6f|%.6f", phase, start, start + reveal, start + duration)
+end
+
+function Rules.readPhaseTimeline(value: any): PhaseTimeline?
+	if type(value) ~= "string" then return nil end
+	local p, s, r, e = string.match(value, "^(%d+)|([%d.]+)|([%d.]+)|([%d.]+)$")
+	local phase, start, reveal, ends = tonumber(p), tonumber(s), tonumber(r), tonumber(e)
+	if not phase or not start or not reveal or not ends or start >= reveal or reveal >= ends then return nil end
+	return { Phase = phase, Start = start, Reveal = reveal, Ends = ends }
+end
+
+-- The actor attribute selects the form. The clock only seeks within that form's clip.
+function Rules.phaseTrackTime(timeline: PhaseTimeline, phase: number, now: number): number?
+	if now >= timeline.Ends then return nil end
+	if phase == timeline.Phase then return math.max(0, now - timeline.Reveal) end
+	return math.clamp(now - timeline.Start, 0, timeline.Reveal - timeline.Start)
+end
+
+function Rules.scoreChange(current: string?, requested: string, loaded: boolean): "Start" | "Keep" | "Crossfade"
+	if not current then return "Start" end
+	return if current ~= requested and loaded then "Crossfade" else "Keep"
+end
+
 Rules.AttackKinds = table.freeze({ PerilousSweep = true, PerilousThrust = true, PerilousCut = true, PerilousGrab = true,
 	Shockwave = true, Barrage = true, Gravity = true, Ritual = true, Leap = true, Breath = true, Tail = true, ShieldCharge = true })
 -- The class a boss warning carries. It names the guard rule CombatRules.applyBossAttack keeps: a held guard stops

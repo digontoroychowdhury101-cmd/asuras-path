@@ -137,9 +137,12 @@ end
 
 function Skin.attach(actor: Model): boolean
 	local library = ServerStorage:FindFirstChild("AsuraAssets")
+	local phase = actor:GetAttribute("AsuraBossPhase")
+	Skin.prewarm(actor, library, if type(phase) == "number" then phase else 1)
 	local template, names = Skin.resolve(library, actor)
 	local old = actor:FindFirstChild("AsuraBossSkin")
 	local staged = actor:FindFirstChild(STAGED)
+	if template and old and old:GetAttribute("Template") == template.Name then return true end
 	if staged and (not template or staged:GetAttribute("Template") ~= template.Name) then -- staged for a form this actor is not becoming (a reset): drop it
 		staged:Destroy()
 		staged = nil
@@ -147,10 +150,6 @@ function Skin.attach(actor: Model): boolean
 	if not template then
 		if not old then report(actor, "Fallback:Costume (no " .. names[1] .. " or " .. names[2] .. ")") end
 		return old ~= nil
-	end
-	if old and old:GetAttribute("Template") == template.Name then
-		Skin.prewarm(actor, library, if type(actor:GetAttribute("AsuraBossPhase")) == "number" then actor:GetAttribute("AsuraBossPhase") :: number else 1)
-		return true
 	end
 	local valid, reason = Pbr.validate(template)
 	if not valid then report(actor, "Invalid:" .. template.Name .. " " .. tostring(reason)); return false end
@@ -189,7 +188,6 @@ function Skin.attach(actor: Model): boolean
 	-- otherwise the costume weapon stays visible, so the drawn blade never doubles or vanishes.
 	model:SetAttribute("OwnsWeapon", ownsWeapon)
 	if anySkinned then actor:SetAttribute("AsuraTurnRate", Rigs.TurnRate) end
-	local phase = actor:GetAttribute("AsuraBossPhase") or 1
 	-- the swap is one step: the old form goes and the new one shows together, so no client draws a half-built body
 	if old then old:Destroy() end
 	if model == staged then
@@ -212,11 +210,10 @@ function Skin.attach(actor: Model): boolean
 		elseif not ownsWeapon and part:GetAttribute("AsuraRole") == "Weapon" and part:IsDescendantOf(actor:FindFirstChild("AsuraAttire") or model) then
 			-- a weapon-owning skin of the previous phase may have hidden this phase's costume weapon
 			local tag, base = part:GetAttribute("AsuraPhase"), part:GetAttribute("AsuraOpacity")
-			if tag == nil or tag == phase then part.Transparency = if type(base) == "number" then base else 0 end
+			if tag == nil or tag == (phase or 1) then part.Transparency = if type(base) == "number" then base else 0 end
 		end
 	end
 	report(actor, "Template:" .. template.Name)
-	Skin.prewarm(actor, library, if type(phase) == "number" then phase else 1)
 	return true
 end
 

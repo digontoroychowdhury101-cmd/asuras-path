@@ -13,7 +13,8 @@ local Timing = require(game:GetService("ReplicatedStorage").AsurasPath.Simulatio
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Animations = {}
 type Playing = { Signature: string, Key: string, Source: string, Track: AnimationTrack?, Move: string?, Contacts: { number }?,
-	First: number?, Target: number?, Speed: number?, HoldUntil: number?, Rate: number?, Debt: number?, WrittenAt: number? }
+	First: number?, Target: number?, Speed: number?, HoldUntil: number?, Rate: number?, Debt: number?, WrittenAt: number?,
+	PhaseTimeline: string?, Seek: boolean? }
 local playing: { [Model]: Playing } = {}
 local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- The gait layer: one Movement-priority track per actor, chosen from his planted root velocity and fighter state. It runs under the idle's joints and
@@ -21,6 +22,8 @@ local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- root, this only matches the feet to it.
 type Gait = { Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number }
 local gaits: { [Model]: Gait } = {}
+local warming: { [string]: boolean } = {}
+local warmedModels: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Server clock, the time base of every cue's impact (overridable for tests).
 function Animations.now(): number return workspace:GetServerTimeNow() end
@@ -37,9 +40,19 @@ local function signature(model: Model): (string, number, string)
 	return key, index, key .. "|" .. index .. "|" .. tostring(model:GetAttribute("AsuraAnimationSet"))
 end
 
+local function fadeTrack(track: AnimationTrack, seconds: number)
+	if track.Ended and (track.IsPlaying or track.WeightCurrent > 0) then
+		track.Ended:Once(function() track:Destroy() end)
+		track:Stop(seconds)
+	else
+		track:Stop(seconds)
+		track:Destroy()
+	end
+end
+
 local function stop(model: Model)
 	local previous = playing[model]
-	if previous and previous.Track then previous.Track:Stop(0.15); previous.Track:Destroy() end
+	if previous and previous.Track then fadeTrack(previous.Track, 0.15) end
 	playing[model] = nil
 end
 
@@ -127,7 +140,7 @@ local function writeRate(model: Model)
 end
 
 local function stopGait(gait: Gait)
-	if gait.Track then gait.Track:Stop(0.2); gait.Track:Destroy() end
+	if gait.Track then fadeTrack(gait.Track, 0.2) end
 	gait.Track, gait.Action, gait.Id = nil, nil, nil
 end
 
@@ -207,8 +220,81 @@ end
 
 local syncFrame: (model: Model, state: string?) -> ()
 
+local function prewarm(model: Model)
+	if warmedModels[model] or model:GetAttribute("AsuraBossPhases") ~= 2 or not model:GetAttribute("AsuraAnimationStatus") then return end
+	local look, phase = signature(model)
+	local Encounter = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
+	local nextPhase = Encounter.nextPhaseToWarm(look, phase)
+	warmedModels[model] = true
+	if not nextPhase then return end
+	local rig = rigOf(model, model:FindFirstChildOfClass("Humanoid"))
+	local clips, ids = {}, {}
+	local function queue(index: number, action: string)
+		local id = Rules.resolve(look, index, action, nil, rig, function(name) return model:GetAttribute(name) end).Id
+		if not id or warming[id] then return end
+		warming[id] = true
+		local clip = Instance.new("Animation")
+		clip.AnimationId = id
+		table.insert(clips, clip)
+		table.insert(ids, id)
+	end
+	queue(phase, "Transform")
+	for _, action in Rules.slots(look, nextPhase) do queue(nextPhase, action) end
+	for _, action in Rules.Reactions do queue(nextPhase, action) end
+	for action in Rules.Locomotion[look .. "_P" .. nextPhase] or Rules.Locomotion[look] or {} do queue(nextPhase, action) end
+	if #clips == 0 then return end
+	task.spawn(function()
+		local ok = pcall(function() game:GetService("ContentProvider"):PreloadAsync(clips, function(id, status)
+			if status ~= Enum.AssetFetchStatus.Success then warming[id] = nil end
+		end) end)
+		if not ok then for _, id in ids do warming[id] = nil end end
+		for _, clip in clips do clip:Destroy() end
+	end)
+end
+
+local function syncPhase(model: Model, state: string?): boolean
+	local stamp = model:GetAttribute("AsuraBossPhaseTimeline")
+	if type(stamp) ~= "string" or state == "KO" then return false end
+	local Encounter = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
+	local timeline = Encounter.readPhaseTimeline(stamp)
+	if not timeline then return false end
+	local look, phase, sig = signature(model)
+	local now = Animations.now()
+	local elapsed = Encounter.phaseTrackTime(timeline, phase, now)
+	if elapsed == nil then return false end
+	if look == "VenerableBaize" then
+		local Effects = require(script.Parent.BossEffects)
+		Effects.phaseCover(model, now - timeline.Start)
+	end
+	reacted[model] = nil
+	local entry = playing[model]
+	if not entry or entry.PhaseTimeline ~= stamp or entry.Signature ~= sig then
+		if not entry or entry.Signature ~= sig or string.sub(entry.Key, -10) ~= "_Transform" then
+			play(model, "Transform")
+			entry = playing[model]
+		end
+		if entry then entry.PhaseTimeline, entry.Seek = stamp, true end
+	end
+	local track = entry and entry.Track
+	if entry and track and track.Length > 0 and track.IsPlaying then
+		if entry.Seek then
+			track.TimePosition = math.min(elapsed * (entry.Rate or 1), math.max(track.Length - 0.04, 0))
+			entry.Seek = nil
+		end
+		if track.TimePosition >= track.Length - 0.04 then entry.Rate = 0 end
+	end
+	return true
+end
+
 -- Every frame: see syncFrame, then the one speed write.
 function Animations.sync(model: Model, state: string?)
+	prewarm(model)
+	if syncPhase(model, state) then
+		local gait = gaits[model]
+		if gait and gait.Track then stopGait(gait) end
+		writeRate(model)
+		return
+	end
 	syncFrame(model, state)
 	writeRate(model)
 	syncGait(model, state)
@@ -251,10 +337,10 @@ syncFrame = function(model: Model, state: string?)
 			previous.Rate = 1
 		end
 	end
-	if previous and previous.Signature == sig and (track == nil or track.IsPlaying) then return end
+	if previous and previous.PhaseTimeline == nil and previous.Signature == sig and (track == nil or track.IsPlaying) then return end
 	-- the server revealed the new form mid-transition: its own Transform carries on from the shared handoff pose
 	local look = signature(model)
-	if previous and previous.Signature ~= sig and Rules.RevealContinues[look] and string.sub(previous.Key, -10) == "_Transform" then
+	if previous and previous.PhaseTimeline == nil and previous.Signature ~= sig and Rules.RevealContinues[look] and string.sub(previous.Key, -10) == "_Transform" then
 		play(model, "Transform")
 		return
 	end
@@ -264,6 +350,7 @@ end
 -- A telegraphed move (its catalogue id, kind and server impact time) or the phase/oath transform. A
 -- cue for the move already playing re-times it toward the contact this impact belongs to.
 function Animations.action(model: Model, transform: boolean, move: string?, kind: string?, impact: number?)
+	if syncPhase(model, nil) then return end
 	local action = if transform then "Transform" elseif move and move ~= "" then move else "Strike"
 	local current = playing[model]
 	local track = current and current.Track
