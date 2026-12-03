@@ -3,7 +3,9 @@
 -- own module copies). Read the result from the script's "Log" and "Done" attributes.
 -- It moves the player to the Canyon Tomb forecourt, waits for the camp and its crew, checks the camp's budget and
 -- streaming, the locked ledger (through the prompt's own path), fells the three diggers and the captain (both knots), checks 60 and 400 once,
--- reads the ledger, fells the captain a second time and checks 60 again with no second 400.
+-- reads the ledger, fells the captain a second time and checks 60 again with no second 400. A profile that already
+-- holds the captain's flag or the ledger's discovery takes the later-visit path (NOTE lines in the Log). The open
+-- page's text fit is checked from a client screenshot, not here.
 local out = {}
 local function log(s)
 	table.insert(out, s)
@@ -28,6 +30,7 @@ local function check(name, condition, detail)
 	end
 end
 
+local held -- the probe's player entity, released after the run even if it errors
 local ok, err = pcall(function()
 	local SSS, RS, Players = game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), game:GetService("Players")
 	local Services = SSS.AsurasPath.Services
@@ -42,11 +45,13 @@ local ok, err = pcall(function()
 	local p = assert(waitFor(function() local list = Players:GetPlayers(); return if #list == 1 then list[1] else nil end, 45),
 		"run with one ready player")
 	local pid = p.UserId
-	local pe = assert(waitFor(function()
+	local pe
+	pe = assert(waitFor(function()
 		if not p.Character then p:LoadCharacter() end
 		local e = Chars.GetEntity(pid)
 		return if e and e.Root then e else nil
 	end, 30), "no player entity")
+	held = pe
 	local s = assert(waitFor(function() return WorldService.GetSession(pid) end, 30), "no world session")
 
 	-- To the forecourt, beside the road, facing the camp.
@@ -85,9 +90,14 @@ local ok, err = pcall(function()
 		return CampService.Read(p)
 	end
 	local playerGui = p:FindFirstChildOfClass("PlayerGui")
+	-- Earlier runs leave both flags on the Studio profile: each check below then takes its later-visit path.
 	local already = s.Minibosses[Camp.Flag] == true
+	local knewLedger = s.Discoveries[Camp.Discovery] == true
+	if knewLedger then
+		log("NOTE this profile has already read the ledger; the readings below expect Known, not a first find")
+	end
 	if already then
-		log("NOTE this profile already holds " .. Camp.Flag .. "; the 400 check expects none (as on any later visit)")
+		log("NOTE this profile already holds " .. Camp.Flag .. "; the 400 check expects none and the locked page is skipped")
 	else
 		check("before the captain falls the ledger is locked", readAtPage() == "Locked"
 			and (playerGui == nil or playerGui:FindFirstChild("GraveRobberLedger") == nil))
@@ -146,6 +156,11 @@ local ok, err = pcall(function()
 		if not e then break end
 		check("captain " .. round .. " has two knots", e.Model:GetAttribute("KnotsLeft") == 2, e.Model:GetAttribute("KnotsLeft"))
 		local before = total()
+		do -- why a guard might not have seen the player (review, 4 Dec): mode, target and last sighting before the finish
+			local agent = AI.GetAgent and AI.GetAgent(id)
+			log(string.format("captain %d before the finish: mode %s target %s lastSeen %s", round,
+				tostring(e.Model:GetAttribute("AsuraAIMode")), tostring(agent and agent.Target), tostring(agent and agent.LastSeen)))
+		end
 		finish(e)
 		check("captain " .. round .. ": one knot after the first deathblow", e.Model:GetAttribute("KnotsLeft") == 1 and e.Fighter.State ~= "KO",
 			e.Model:GetAttribute("KnotsLeft"))
@@ -158,29 +173,28 @@ local ok, err = pcall(function()
 		check("captain " .. round .. ": the reward flag is held", s.Minibosses[Camp.Flag] == true)
 		if round == 1 then
 			local essence = total()
-			local knewIt = s.Discoveries[Camp.Discovery] == true
 			local read = readAtPage()
-			check("after the captain falls the ledger reads", read == (if knewIt then "Known" else "Read"), read)
+			check("after the captain falls the ledger reads", read == (if knewLedger then "Known" else "Read"), read)
 			local gui = playerGui and playerGui:FindFirstChild("GraveRobberLedger")
-			local body = gui and gui:FindFirstChild("Lines", true)
-			local card = gui and gui:FindFirstChild("Card")
 			check("the page opens in the reader's PlayerGui", gui ~= nil and gui:IsA("BillboardGui"))
-			task.wait(0.2) -- one frame for text layout
-			check("the lines fit the card", body ~= nil and card ~= nil and body.TextFits
-				and body.TextBounds.Y <= card.AbsoluteSize.Y and body.TextBounds.X <= card.AbsoluteSize.X,
-				body and string.format("fits=%s bounds=%s card=%s size=%s", tostring(body.TextFits), tostring(body.TextBounds),
-					tostring(card and card.AbsoluteSize), tostring(body.TextSize)))
+			-- Whether the lines fit the card is a client measurement (the server reads the card as 0x0): the client
+			-- screenshot of the open page covers it, not this probe.
 			task.wait(2)
 			local listed = select(2, string.gsub("," .. (p:GetAttribute("AsuraDiscoveries") or "") .. ",", "," .. Camp.Discovery .. ",", ""))
-			check("reading the ledger sets the discovery once", s.Discoveries[Camp.Discovery] == true and listed == 1, listed)
+			check(if knewLedger then "the discovery is still held once" else "reading the ledger sets the discovery once",
+				s.Discoveries[Camp.Discovery] == true and listed == 1, listed)
 			check("reading the ledger pays nothing", total() == essence, total() - essence)
 			check("a second reading is known, not a second find", readAtPage() == "Known" and select(2, string.gsub(
 				"," .. (p:GetAttribute("AsuraDiscoveries") or "") .. ",", "," .. Camp.Discovery .. ",", "")) == 1)
 		end
 	end
-	pe.Root.Anchored = false
-	pe.Fighter.KOProtected = false
 	log(if failures == 0 then "PASS" else string.format("FAIL %d checks", failures))
 end)
+if held then
+	pcall(function()
+		held.Root.Anchored = false
+		held.Fighter.KOProtected = false
+	end)
+end
 if not ok then log("ERROR " .. tostring(err)) end
 script:SetAttribute("Done", true)

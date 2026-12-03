@@ -1527,7 +1527,13 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 	if knots and struck then
 		local before = knots.Left
 		if event.Kind == "Deathblow" then
-			GuardRoster.takeKnot(knots, struck.Fighter)
+			local by = Characters.GetEntity(event.Source)
+			if GuardRoster.takeKnot(knots, struck.Fighter) == "Rise" and by and isTargetable(victim, by) then
+				-- It stands again facing its finisher. Without this, a guard that never saw who broke it has no target
+				-- when it rises, walks "home" (it is home) and re-arms both knots (M1-03 Studio probe, v276).
+				victim.Target, victim.LastSeen, victim.LastKnown = by.Id, Characters.Now(), by.Root.Position
+				GuardRoster.sighted(knots)
+			end
 		elseif event.Kind == "Hit" or event.Kind == "CounterHit" or event.Kind == "Armored" then
 			-- Armored: a strike the guard's poise shrugged off still landed, so it still opens the fight.
 			local by = Characters.GetEntity(event.Source)

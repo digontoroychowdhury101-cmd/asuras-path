@@ -543,7 +543,7 @@ do
 		and limit.MinTextSize >= 14 and limit.MinTextSize == Camp.Page.MinBody and limit.MaxTextSize == Camp.Page.Body)
 	check("the card is the layout's size", gui ~= nil and gui.Size.X.Offset == Camp.Page.Width and gui.Size.Y.Offset == Camp.Page.Height)
 	-- The lines fit even at the largest size: Garamond's widest average glyph is about 0.5 em and its line about 1.25 em,
-	-- so this estimate overstates the rows (the Play probe reads TextFits for the real measure).
+	-- so this estimate overstates the rows (the real measure is a client screenshot of the open page: the server reads the card as 0x0).
 	local L = Camp.Page
 	local inner = L.Width - 2 * L.Pad
 	local bodyHeight = L.Height - 2 * L.Pad - L.TitleHeight - L.Gap

@@ -236,5 +236,188 @@ for _, path in walk("src/server", {}) do
 end
 check("only AIService handles knots on the server", #servers == 0, table.concat(servers, ", "))
 
+-- 6. The real AIService (loaded whole, engine stubbed) on the M1-03 probe's path: the grave-robber captain is
+-- spawned, reset, broken and finished twice, then a second captain is spawned after the first one's corpse is gone.
+-- A finish names its finisher, so a guard that never saw who broke it (Studio v276: the second captain) stands
+-- again in the fight with one knot, instead of walking "home" (it is home) and re-arming both.
+do
+	local luau = require("@lune/luau")
+	local roblox = require("@lune/roblox")
+	local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+	local mods = {
+		WorldDefinitions = World, Overworld = require("../src/shared/Overworld"), CombatSettings = Settings, Tempo = Tempo,
+		WeaponSchema = require("../src/simulation/WeaponSchema"), MoveSchema = require("../src/simulation/MoveSchema"),
+		CombatRules = Combat, PartyScaling = require("../src/shared/PartyScaling"), DamageShare = require("../src/shared/DamageShare"),
+		BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"),
+		BossBodies = require("../src/shared/BossBodies"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
+		MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
+		MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"),
+	}
+	local now, nextId, frameEvents, deferred = 1000, -1000000, {}, {}
+	local entities = {}
+	local hooks = { event = {}, added = {}, removed = {}, step = {} }
+	local sightBlocked = false -- true: the guard's sight ray never reaches anyone (it has not seen its finisher)
+	local function body(id: number, kind: string, cf: any, weapon: string)
+		local attributes = {}
+		return { Id = id, Kind = kind, Respawning = false, Fighter = Combat.new(id, weapon, now),
+			Root = { CFrame = cf, Position = cf.Position, AssemblyLinearVelocity = Vector3.new(0, 0, 0) },
+			Model = { Parent = true, Attributes = attributes, SetAttribute = function(_, k, v) attributes[k] = v end,
+				GetAttribute = function(_, k) return attributes[k] end, GetScale = function() return 1 end } }
+	end
+	local function place(e, cf) e.Root.CFrame = cf; e.Root.Position = cf.Position end
+	local function fire(list, ...) for _, fn in list do fn(...) end end
+	local function hook(list, fn) table.insert(list, fn); return function() end end
+	local noop = function() end
+	local Characters = {
+		Now = function() return now end, GetEntity = function(id) return entities[id] end, Entities = function() return entities end,
+		ScaleEnemy = noop, StopMoving = noop, MoveTo = noop, SetPace = noop, Cue = noop, Tint = noop, Cinematic = noop,
+		ForceWeapon = noop, ApplyArea = noop,
+		Subscribe = function(fn) return hook(hooks.event, fn) end, OnEntityAdded = function(fn) return hook(hooks.added, fn) end,
+		OnEntityRemoved = function(fn) return hook(hooks.removed, fn) end, OnStep = function(fn) return hook(hooks.step, fn) end,
+		OnCharacterSpawned = function() return noop end,
+	}
+	function Characters.SpawnEnemy(spec)
+		local id = nextId
+		nextId -= 1
+		local e = body(id, "Enemy", spec.CFrame, spec.Weapon)
+		if spec.Stats then Combat.applyStats(e.Fighter, spec.Stats, true) end
+		entities[id] = e
+		fire(hooks.added, id, "Enemy")
+		return id
+	end
+	function Characters.DespawnEnemy(id)
+		local e = entities[id]
+		if e then entities[id] = nil; e.Model.Parent = nil; fire(hooks.removed, id, e.Kind) end
+	end
+	function Characters.Teleport(id, cf) if entities[id] then place(entities[id], cf) end end
+	function Characters.RestoreFighter(id) -- CharacterService.RestoreFighter
+		local e = entities[id]
+		if not e or e.Fighter.State == "KO" then return end
+		Combat.restore(e.Fighter, now, true)
+		e.Fighter.State, e.Fighter.StateStart, e.Fighter.StateEnd = "Idle", now, math.huge
+	end
+	function Characters.SetGuard(id, held) if entities[id] then Combat.setGuard(entities[id].Fighter, held, now) end; return true end
+	function Characters.SetSprint(id, on) if entities[id] then Combat.setSprint(entities[id].Fighter, on, now) end; return true end
+	function Characters.ApplyStats(id, stats, refill) if entities[id] then Combat.applyStats(entities[id].Fighter, stats, refill) end end
+	function Characters.Face(id, at)
+		local e = entities[id]
+		local p = e and e.Root.Position
+		if p and (Vector3.new(at.X, p.Y, at.Z) - p).Magnitude > 1e-3 then place(e, CFrame.lookAt(p, Vector3.new(at.X, p.Y, at.Z))) end
+	end
+	function Characters.PushIntent(id, action)
+		local e = entities[id]
+		if e and (action == "Light" or action == "Heavy" or action == "WeaponArt") then Combat.tryAttack(e.Fighter, action, now) end
+		return e ~= nil
+	end
+	local Workspace = { FindFirstChild = function() return nil end, Raycast = function() return if sightBlocked then {} else nil end }
+	local function path(name: string): any
+		return setmetatable({ Name = name }, { __index = function(_, k)
+			if k == "WaitForChild" then return function(_, child) return path(child) end end
+			return path(k)
+		end })
+	end
+	local servers = {
+		CharacterService = Characters, PartyService = { PartyIdOf = function() return nil end },
+		BossAttackService = { lastImpact = function() return nil end },
+		BossTactics = { reset = noop, step = function() return false end, hold = noop },
+		BossDuo = { members = function() return {} end, alive = function() return nil end },
+		BossAppearance = {}, BossMotion = {}, EncounterHandoff = { SetHolder = noop },
+	}
+	local source = string.gsub(fs.readFile("src/server/Services/AIService.luau"), "\r\n", "\n")
+	local cut = assert(string.find(source, "\nreturn AIService%s*$"))
+	source = string.sub(source, 1, cut) .. "AIService.__agents = agents\nreturn AIService\n"
+	local env = setmetatable({
+		game = { GetService = function(_, name) return if name == "Workspace" then Workspace elseif name == "Players" then { GetPlayers = function() return {} end } else path(name) end },
+		script = path("script"), require = function(p) return mods[p.Name] or servers[p.Name] or error("no module " .. p.Name) end,
+		task = { defer = function(fn, ...) table.insert(deferred, { fn, ... }) end, spawn = function(fn, ...) fn(...) end, delay = noop, wait = noop },
+		Vector3 = Vector3, CFrame = CFrame, Random = roblox.Random, RaycastParams = roblox.RaycastParams, Enum = roblox.Enum,
+	}, { __index = _G })
+	local AI = luau.load(source, { environment = env, debugName = "AIService" })()
+	AI.Start()
+
+	-- One server tick in CharacterService's order: deferred work, the AI step, the fighters' timers, the events,
+	-- and corpses removed after EnemyCorpseTime.
+	local function tick()
+		local jobs = deferred
+		deferred = {}
+		for _, job in jobs do job[1](table.unpack(job, 2)) end
+		now += TICK
+		fire(hooks.step, now, TICK)
+		for _, e in entities do Combat.step(e.Fighter, now, TICK, frameEvents) end
+		local batch = frameEvents
+		frameEvents = {}
+		for _, event in batch do fire(hooks.event, event, nil) end
+		for id, e in entities do
+			if e.Kind == "Enemy" and e.Fighter.State == "KO" then
+				e.DespawnAt = e.DespawnAt or now + Settings.Respawn.EnemyCorpseTime
+				if now >= e.DespawnAt then Characters.DespawnEnemy(id) end
+			end
+		end
+	end
+	local function wait(seconds: number) local stop = now + seconds; while now < stop do tick() end end
+
+	local spawnId = mods.Overworld.Minibosses.GraveRobberCaptain.Spawn
+	local home = World.spawnById(spawnId).Placement
+	local player = body(PLAYER, "Player", CFrame.new(home.X + 40, home.Y, home.Z), "Jian")
+	player.Fighter.KOProtected = true
+	entities[PLAYER] = player
+	-- The probe's finish: stand 2.5 studs in front, break the posture outright (no blow lands), press Heavy.
+	local function finish(e)
+		local g = e.Root.Position
+		local spot = g + e.Root.CFrame.LookVector * 2.5
+		place(player, CFrame.lookAt(spot, Vector3.new(g.X, spot.Y, g.Z)))
+		wait(0.3)
+		Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, now, nil, PLAYER)
+		wait(0.1)
+		local ok = Combat.canDeathblow(player.Fighter, e.Fighter, (g - player.Root.Position).Magnitude, 1, now)
+		if ok then Combat.executeDeathblow(player.Fighter, e.Fighter, now, frameEvents) end
+		wait(2.5)
+		return ok
+	end
+	local function spawnFresh()
+		for _ = 1, 100 do
+			local id = AI.SpawnMob(spawnId)
+			if id and entities[id] and entities[id].Fighter.State ~= "KO" then
+				AI.ResetMob(spawnId)
+				return id
+			end
+			wait(0.2)
+		end
+		return nil
+	end
+
+	for _, blind in { true, false } do
+		sightBlocked = blind
+		local label = if blind then "unseen finisher" else "seen finisher"
+		for round = 1, 2 do
+			local id = spawnFresh()
+			local e = id and entities[id]
+			check(label .. ", captain " .. round .. " spawns with two knots", e ~= nil and e.Model:GetAttribute("KnotsLeft") == 2)
+			if not e then continue end
+			local agent = AI.__agents[id]
+			check(label .. ", captain " .. round .. ": the first finish lands", finish(e))
+			check(label .. ", captain " .. round .. ": one knot after the first finish", e.Model:GetAttribute("KnotsLeft") == 1
+				and e.Fighter.State ~= "KO", e.Model:GetAttribute("KnotsLeft"))
+			check(label .. ", captain " .. round .. ": it stands in the fight, not walking home", agent.Mode ~= "Return"
+				and agent.Mode ~= "Patrol" and agent.Mode ~= "Idle" and agent.Target == PLAYER, agent.Mode)
+			check(label .. ", captain " .. round .. ": the second finish lands", finish(e))
+			check(label .. ", captain " .. round .. " falls after the second", e.Fighter.State == "KO"
+				and e.Model:GetAttribute("KnotsLeft") == 0, e.Fighter.State)
+			wait(Settings.Respawn.EnemyCorpseTime + 1) -- the corpse goes, so the next round spawns a new captain
+		end
+	end
+
+	-- A guard whose fight ends (no target, nothing seen for SearchTime) still walks home and re-arms both knots.
+	sightBlocked = true
+	local id = spawnFresh()
+	local e, agent = entities[id], AI.__agents[id]
+	finish(e)
+	check("a mid-fight guard holds one knot", e.Model:GetAttribute("KnotsLeft") == 1)
+	agent.Target, agent.LastSeen = 0, now - 60
+	wait(1)
+	check("a guard that lost its fight goes home and re-arms both knots", e.Model:GetAttribute("KnotsLeft") == 2
+		and e.Fighter.KOProtected == true and e.Fighter.ActiveHP == e.Fighter.MaxHP, e.Model:GetAttribute("KnotsLeft"))
+end
+
 print(string.format("guard knots: %d passed, %d failed", passed, failed))
 if failed > 0 then error("guard knots regression failed") end
