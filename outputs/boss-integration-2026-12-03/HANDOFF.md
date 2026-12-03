@@ -288,10 +288,45 @@ The creator approved the refit ("Yes, refit them"). Phase 2 now fights with a bo
 - **Not covered:** multiplayer.
 - **Studio sync:** Studio's AIService is still the pre-M2-03 copy, so only the steering line was patched there.
 
-**Open: walk-in spacing.** `AIService.closeIn` stops a boss at weapon reach × 0.6, about 3.2 studs from the target's root. That rule ignores the hull and predates this refit. With the sculpt's head about 6 studs ahead of the root, the head overlaps the player at that range. Changing it moves combat spacing, so it needs the creator's call.
+**Walk-in spacing.** Settled in the next section.
 
 **Next.**
-- Decide the walk-in spacing.
+- Phase 1 rig upload (needs consent).
+- Authored clips.
+- Multiplayer check.
+
+## Baize walk-in spacing (3 December 2026)
+
+The creator said to "decide based on player experience and aesthetics". The decision: a beast that fights with its own jaws and claws stands with its muzzle 1.5 studs short of the player's root, about half a stud clear of the chest. Its claws reach 2.5 studs past the muzzle. The beast reads as close and threatening, its head never sinks into the player, and its strikes land at the face the player sees.
+
+**Rule (`BossBodies.bodyFight`).**
+- The front is the furthest capsule surface ahead of the root.
+- Standoff = front + `MuzzleGap` (1.5).
+- ReachBonus = front + `ClawReach` (2.5) − the weapon's first light reach, capped at 8.
+- It applies only to Unarmed bosses, so today only Baize. A boss holding a weapon (the Azure Wyrm's guandao) keeps its weapon's reach and spacing, because a bonus would let hits land past the visible blade.
+- It follows the body worn now (`shapeFor`), so the phase 2 sculpt stands further off than the costume.
+
+**Code.**
+- `AIService.fitBody` sets the bonus before both reach reads, and `closeIn` stops at the larger of reach × 0.6 and the standoff.
+- `BossMotion.bodyStop` lands lunges and pounces at least at the standoff.
+- `test_boss_presentation` section 3c checks the following, for both bodies:
+  - every Unarmed move reaches past the player's root from the standoff;
+  - the AI swings from where it stops;
+  - the bonus stays within the cap.
+
+| Body (scale 1.5) | Front | Old stop | New stop | Claw reach |
+|---|---|---|---|---|
+| Beast costume (phase 1) | 5.1 | 2.4 | 6.6 | 7.6 |
+| Baize sculpt (phase 2) | 7.6 | 2.4 | 9.1 | 10.1 |
+
+**Play check, single client (Studio, Development v253).** The player was held still on the arena floor.
+- **Phase 1:** Baize stopped at 6.6 and landed 13 hits in 20 s.
+- **Phase 2:** it stopped at 8.7 to 9.1 and landed 16 hits in 24 s.
+- **Side view:** the muzzle stops just short of the player's chest with no clipping (`baize-spacing/play_phase2_walkin_side.jpg`).
+- **Not covered:** multiplayer, and players moving freely.
+- **Studio sync:** Studio's BossBodies and BossMotion match the repo. Studio's AIService is still pre-M2-03, so it got anchored edits only.
+
+**Next.**
 - Phase 1 rig upload (needs consent).
 - Authored clips.
 - Multiplayer check.

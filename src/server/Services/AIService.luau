@@ -258,6 +258,17 @@ local function reachOf(agent: Agent, f: Combat.Fighter): number
 	return weapon.Light[1].Reach + f.ReachBonus
 end
 
+-- A clawed boss's spacing and claw reach come from the body it wears now (BossBodies.bodyFight), so a phase skin with
+-- a longer head stops further off and still lands its strikes. Returns the standoff, or nil for any other fighter.
+local function fitBody(agent: Agent, self: Entity): number?
+	if not agent.Boss then return nil end
+	local f = self.Fighter
+	local shape = Bodies.shapeFor(self.Model, agent.Boss.Archetype)
+	local standoff, bonus = Bodies.bodyFight(shape, f.Weapon, self.Model:GetScale(), Weapons.get(f.Weapon).Light[1].Reach)
+	if standoff then f.ReachBonus = bonus end
+	return standoff
+end
+
 -- A guard starts every fight with all its knots; the count goes out on its model for the UI to draw.
 local function armKnots(agent: Agent)
 	local knots = agent.Knots
@@ -463,7 +474,7 @@ local function closeIn(agent: Agent, self: Entity, target: Entity, reach: number
 		moveTo(agent, Vector3.new(x, to.Y, z))
 		return
 	end
-	local x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, reach * 0.6)
+	local x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, math.max(reach * 0.6, fitBody(agent, self) or 0))
 	local encounter = self.Model:GetAttribute("AsuraEncounter")
 	for _, id in if type(encounter) == "string" then BossDuo.members(encounter) else {} do
 		local partner = if id ~= agent.Id then Characters.GetEntity(id) else nil
@@ -498,6 +509,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		Characters.Face(agent.Id,phantom);moveTo(agent,phantom);return
 	end
 	local distance = (target.Root.Position - self.Root.Position).Magnitude
+	fitBody(agent, self)
 	local reach = reachOf(agent, f)
 	-- An ordinary foe keeps its attack turn while its own swing runs or it reels from the player's punish.
 	local turn = if agent.Boss then nil else turns[target.Id]
@@ -1027,6 +1039,7 @@ local function update(agent: Agent, now: number)
 	end
 
 	local distance = (target.Root.Position - self.Root.Position).Magnitude
+	fitBody(agent, self)
 	local reach = reachOf(agent, f)
 	if agent.Mode == "Engage" then
 		Characters.Face(agent.Id, target.Root.Position)

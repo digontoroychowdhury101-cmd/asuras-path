@@ -171,6 +171,46 @@ do
 		and src("src/server/Services/AIService.luau"):find("Bodies.hullFor(e.Model, agent.Boss.Archetype)", 1, true) ~= nil)
 end
 
+-- 3c. A clawed beast stands with its muzzle short of the player and still lands its strikes (creator: "decide based on
+-- player experience and aesthetics", 3 Dec 2026). Before this, Baize stopped at light reach x 0.6 (2.4 studs from the
+-- player's root) with its head 5 to 7.6 studs ahead of its own root, so the head sat inside the player.
+do
+	local Geometry = require("../src/simulation/StrikeGeometry")
+	local unarmed = Weapons.get("Unarmed")
+	local light = unarmed.Light[1].Reach
+	local moves = table.clone(unarmed.Light)
+	table.insert(moves, unarmed.Heavy)
+	local scale = World.Bosses.VenerableBaize.Scale
+	check("Baize fights with its own claws", World.Bosses.VenerableBaize.Phases[2].Weapon == "Unarmed")
+	check("the sculpt's front is its muzzle", math.abs(Bodies.front(Bodies.Shapes.BaizeSculpt, 1) - 5.05) < 1e-6)
+	for _, key in { "Beast", "BaizeSculpt" } do
+		local shape = Bodies.Shapes[key]
+		local front = Bodies.front(shape, scale)
+		local standoff, bonus = Bodies.bodyFight(shape, "Unarmed", scale, light)
+		check(key .. ": the muzzle stops short of the player's chest", standoff ~= nil and standoff - front >= 1.5 - 1e-9)
+		check(key .. ": the claw reach fits the fighter's bonus cap", bonus >= 0 and bonus <= 8)
+		check(key .. ": it swings from where it stops (AI swings within reach x 0.95)", (light + bonus) * 0.95 >= (standoff or math.huge))
+		for _, move in moves do
+			local _, _, _, tx, _, tz = Geometry.segment(move, 1, bonus)
+			check(key .. ": " .. move.Id .. " reaches past the player's root from the standoff", math.sqrt(tx * tx + tz * tz) >= (standoff or math.huge) + 0.5)
+		end
+		check(key .. ": the old stop left the head in the player", light * 0.6 < front)
+	end
+	local p1 = Bodies.bodyFight(Bodies.Shapes.Beast, "Unarmed", scale, light)
+	local p2 = Bodies.bodyFight(Bodies.Shapes.BaizeSculpt, "Unarmed", scale, light)
+	check("the phase 2 sculpt stands further off than the costume", p1 ~= nil and p2 ~= nil and p2 > p1)
+	local none, zero = Bodies.bodyFight(Bodies.Shapes.Dragon, "Guandao", 2.2, 7.5)
+	check("a boss with a held weapon keeps its weapon's spacing and reach", none == nil and zero == 0)
+	local actor = Instance.new("Model")
+	check("an actor without a skin body uses its archetype shape", Bodies.shapeFor(actor, "Beast") == Bodies.Shapes.Beast)
+	actor:SetAttribute("AsuraBody", "BaizeSculpt")
+	check("an actor marked with a skin body uses that shape", Bodies.shapeFor(actor, "Beast") == Bodies.Shapes.BaizeSculpt)
+	local ai, motion = src("src/server/Services/AIService.luau"), src("src/server/Services/BossMotion.luau")
+	check("both AI reach reads fit the body first", select(2, string.gsub(ai, "fitBody%(agent, self%)\n\tlocal reach = reachOf%(agent, f%)", "")) == 2)
+	check("a boss walks in to the body's standoff", ai:find("math.max(reach * 0.6, fitBody(agent, self) or 0)", 1, true) ~= nil)
+	check("a lunge or pounce lands at the body's standoff", motion:find("return math.max(stop, standoff or 0)", 1, true) ~= nil)
+end
+
 -- 4. Titan: slim shins and a camera that stays clear behind a player at the ankles (scale 3).
 local titan, scale = LOOKS.SlumberingTitan, 3
 local boxes = {}

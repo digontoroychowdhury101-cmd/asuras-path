@@ -41,7 +41,11 @@ local function bodyStop(e: any): number
 	local bossId = e.Model:GetAttribute("AsuraEncounter")
 	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
 	local hull = if boss then Bodies.hullFor(e.Model, boss.Archetype) else nil
-	return (if hull then math.max(hull[1], hull[3]) * 0.5 else 1) * e.Model:GetScale() + 2
+	local stop = (if hull then math.max(hull[1], hull[3]) * 0.5 else 1) * e.Model:GetScale() + 2
+	-- a clawed beast lands with its muzzle short of the mark, as it stands when it walks in (BossBodies.bodyFight)
+	local shape = if boss then Bodies.shapeFor(e.Model, boss.Archetype) else nil
+	local standoff = Bodies.bodyFight(shape, e.Fighter.Weapon, e.Model:GetScale(), Weapons.get(e.Fighter.Weapon).Light[1].Reach)
+	return math.max(stop, standoff or 0)
 end
 -- The living partner of a Twin (same encounter, another enemy body), and the spacing two bodies keep.
 function Motion.partner(e: any): any?

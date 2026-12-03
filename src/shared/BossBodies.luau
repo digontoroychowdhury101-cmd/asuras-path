@@ -70,6 +70,35 @@ end
 function Bodies.clearance(hull: { number }?, scale: number): number
 	return if hull then hull[3] * 0.5 * scale + 0.5 else 0
 end
+
+-- The hurt shape an actor has now, chosen the same way as hullFor.
+function Bodies.shapeFor(model: Instance?, archetype: string?): Shape?
+	local key = if model then model:GetAttribute("AsuraBody") else nil
+	if type(key) == "string" and (Bodies.Shapes :: any)[key] then return (Bodies.Shapes :: any)[key] end
+	return Bodies.shape(archetype)
+end
+
+-- How far the body's front (muzzle, or foreclaws if they reach further) stands ahead of the root.
+function Bodies.front(shape: Shape, scale: number): number
+	local most = 0
+	for _, capsule in shape.Capsules do
+		most = math.max(most, -capsule.A[3] + capsule.Radius, -capsule.B[3] + capsule.Radius)
+	end
+	return most * scale
+end
+
+-- A beast that fights with its own jaws and claws (Unarmed) closes until its muzzle is MuzzleGap short of the
+-- target's root, about half a stud clear of a player's chest, so the head never pushes into the player. Its swings
+-- land ClawReach past the muzzle, so they connect from that spot and the strike lands at the face the player
+-- sees. Both follow the body worn now, so the phase 2 sculpt stands further off than the costume. A boss that
+-- holds a weapon keeps its weapon's reach and spacing: a bonus would let hits land past the visible blade.
+Bodies.MuzzleGap = 1.5
+Bodies.ClawReach = 2.5
+function Bodies.bodyFight(shape: Shape?, weapon: string, scale: number, lightReach: number): (number?, number)
+	if not shape or weapon ~= "Unarmed" then return nil, 0 end
+	local front = Bodies.front(shape, scale)
+	return front + Bodies.MuzzleGap, math.clamp(front + Bodies.ClawReach - lightReach, 0, 8)
+end
 Bodies.RootHeight = 3 -- root above the ground at scale 1 (HipHeight 2 + half the root)
 
 function Bodies.shape(archetype: string?): Shape?
