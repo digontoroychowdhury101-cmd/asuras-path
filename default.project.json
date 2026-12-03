@@ -353,6 +353,9 @@
           "PartyRules": {
             "$path": "src/shared/PartyRules.luau"
           },
+          "BellCallRules": {
+            "$path": "src/shared/BellCallRules.luau"
+          },
           "NarrativeCatalog": {
             "$path": "src/shared/NarrativeCatalog.luau"
           },
@@ -519,6 +522,9 @@
             "$className": "RemoteEvent"
           },
           "PartyRemote": {
+            "$className": "RemoteEvent"
+          },
+          "BellCallRemote": {
             "$className": "RemoteEvent"
           }
         },
@@ -1173,6 +1179,12 @@
             },
             "PartyAltar": {
               "$path": "src/client/Controllers/PartyAltar.luau"
+            },
+            "PartySafety": {
+              "$path": "src/client/Controllers/PartySafety.luau"
+            },
+            "BellCalls": {
+              "$path": "src/client/Controllers/BellCalls.luau"
             },
             "MasteryEffects": {
               "$path": "src/client/Controllers/MasteryEffects.luau"

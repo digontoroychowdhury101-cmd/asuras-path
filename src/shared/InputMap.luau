@@ -98,17 +98,25 @@ InputMap.PromptPad = (byCommand.Interact :: Binding).Pad[1]
 InputMap.PartyPromptTag = "AsuraPartyPrompt"
 InputMap.PartyPromptKey = "U"
 InputMap.PartyPromptPad = "Unknown" -- All standard gamepad buttons already have bindings.
+local PLAYER_PROMPT_KEY = "N"
+InputMap.PlayerPromptKey = if Enum then Enum.KeyCode.N else (PLAYER_PROMPT_KEY :: any)
+InputMap.BellCallKey = if Enum then Enum.KeyCode.Y else ("Y" :: any)
+
+function InputMap.bellOptionKeys(): { Enum.KeyCode }
+	return { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
+end
 
 -- InputController reapplies the binding when a prompt is shown.
-local partyPrompts: { [ProximityPrompt]: boolean } = setmetatable({}, { __mode = "k" })
+local promptBindings: { [ProximityPrompt]: true | "Player" } = setmetatable({}, { __mode = "k" })
 
-function InputMap.applyPrompt(prompt: ProximityPrompt, party: boolean?)
-	if party ~= nil then
-		partyPrompts[prompt] = if party then true else nil
+function InputMap.applyPrompt(prompt: ProximityPrompt, binding: (boolean | "Player")?)
+	if binding ~= nil then
+		promptBindings[prompt] = if binding then binding else nil
 	end
-	local usePartyBinding = partyPrompts[prompt]
-	prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[if usePartyBinding then InputMap.PartyPromptKey else InputMap.PromptKey]
-	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[if usePartyBinding then InputMap.PartyPromptPad else InputMap.PromptPad]
+	local override = promptBindings[prompt]
+	prompt.KeyboardKeyCode = if override == "Player" then InputMap.PlayerPromptKey
+		else (Enum.KeyCode :: any)[if override then InputMap.PartyPromptKey else InputMap.PromptKey]
+	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[if override then InputMap.PartyPromptPad else InputMap.PromptPad]
 end
 
 export type PromptView = { Enabled: boolean, Key: string, Pad: string }
@@ -123,7 +131,7 @@ function InputMap.routeInteract(device: string, prompts: { PromptView }, blocked
 	end
 	for index = #prompts, 1, -1 do
 		local prompt = prompts[index]
-		if prompt.Enabled and ((device == "Touch" and prompt.Key ~= InputMap.PartyPromptKey)
+		if prompt.Enabled and ((device == "Touch" and prompt.Key ~= InputMap.PartyPromptKey and prompt.Key ~= PLAYER_PROMPT_KEY)
 			or (device == "Keyboard" and prompt.Key == InputMap.PromptKey)
 			or (device == "Gamepad" and prompt.Pad == InputMap.PromptPad)) then
 			return "Prompt", index

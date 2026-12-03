@@ -4,6 +4,7 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
+local BellCallRules = require(Shared.Shared.BellCallRules)
 local Budget = require(Shared.Shared.IntentProtocol)
 local InputMap = require(Shared.Shared.InputMap)
 local Rules = require(Shared.Shared.PartyRules)
@@ -20,6 +21,8 @@ local FIELDS: { [string]: { [string]: boolean } } = {
 	create = { action = true, partyId = true },
 	join = { action = true, partyId = true, altarKey = true },
 	leave = { action = true, partyId = true },
+	remove = { action = true, partyId = true, targetUserId = true },
+	call = { action = true, call = true, position = true },
 }
 
 type Altar = { key: number, tagged: Instance, part: BasePart, prompts: { ProximityPrompt } }
@@ -28,6 +31,8 @@ type Hints = { [Altar]: Rules.Party }
 type Watcher = { friendships: { [number]: Friendship }, hints: Hints, pending: Hints }
 local parties: Rules.Store = {}
 local budgets: { [Player]: Budget.Bucket } = {}
+local bellBudgets: { [number]: BellCallRules.Bucket } = {}
+local bellRemote: RemoteEvent? = nil
 local altars: { [Instance]: Altar } = {}
 local connections: { RBXScriptConnection } = {}
 local watching: { [Player]: Watcher } = {}
@@ -229,6 +234,47 @@ function Service.CreateAtAltar(player: Player, partyId: string): boolean
 	return true
 end
 
+local function livingPosition(player: Player): Vector3?
+	local character = player.Character
+	if character and character:IsDescendantOf(workspace) then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if humanoid and humanoid.Health > 0 and root and root:IsA("BasePart") then
+			return root.Position
+		end
+	end
+	return nil
+end
+
+function Service.SendBellCall(player: Player, call: unknown, position: unknown): boolean
+	local remote = bellRemote
+	if not running or not watching[player] or not remote
+		or not BellCallRules.validate(call, position, if position ~= nil then livingPosition(player) else nil) then
+		return false
+	end
+	local userId = player.UserId
+	local now = os.clock()
+	local bucket = bellBudgets[userId] or BellCallRules.newBucket(now)
+	bellBudgets[userId] = bucket
+	if not BellCallRules.take(bucket, now) then
+		return false
+	end
+	local message = { call = call, from = userId, position = position }
+	remote:FireClient(player, message)
+	local party = Rules.findMemberParty(parties, userId)
+	if party then
+		for _, memberId in party.members do
+			if memberId ~= userId then
+				local member = Players:GetPlayerByUserId(memberId)
+				if member and watching[member] then
+					remote:FireClient(member, message)
+				end
+			end
+		end
+	end
+	return true
+end
+
 local function handle(player: Player, payload: any)
 	if not running or not watching[player] or type(payload) ~= "table" or type(payload.action) ~= "string" then
 		return
@@ -238,13 +284,17 @@ local function handle(player: Player, payload: any)
 	if not fields or not takeBudget(player, os.clock()) then
 		return
 	end
-	local expected = if action == "join" then 3 else 2
+	local expected = if action == "join" or action == "remove" then 3 else 2
 	local count = 0
 	for key in payload do
 		if not fields[key] then
 			return
 		end
 		count += 1
+	end
+	if action == "call" then
+		Service.SendBellCall(player, payload.call, payload.position)
+		return
 	end
 	if count ~= expected or not validPartyId(payload.partyId) then
 		return
@@ -264,6 +314,12 @@ local function handle(player: Player, payload: any)
 		end
 	elseif action == "leave" and Rules.leave(parties, partyId, player.UserId).ok then
 		partyChanged()
+	elseif action == "remove" then
+		local target = payload.targetUserId
+		if type(target) == "number" and target > 0 and target < math.huge and target % 1 == 0
+			and Rules.remove(parties, partyId, player.UserId, target).ok then
+			partyChanged()
+		end
 	end
 end
 
@@ -365,10 +421,13 @@ function Service.Start(owner: Script)
 	assert(not running, "PartyService already started")
 	local remote = Shared.Net:FindFirstChild("PartyRemote")
 	assert(remote and remote:IsA("RemoteEvent"), "PartyRemote is missing")
+	local calls = Shared.Net:FindFirstChild("BellCallRemote")
+	assert(calls and calls:IsA("RemoteEvent"), "BellCallRemote is missing")
 	if owner.Parent == nil then
 		return
 	end
 	running = true
+	bellRemote = calls
 	table.insert(connections, CollectionService:GetInstanceAddedSignal(ALTAR_TAG):Connect(addAltar))
 	table.insert(connections, CollectionService:GetInstanceRemovedSignal(ALTAR_TAG):Connect(removeAltar))
 	table.insert(connections, remote.OnServerEvent:Connect(handle))
@@ -376,6 +435,7 @@ function Service.Start(owner: Script)
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
 		watching[player] = nil
 		budgets[player] = nil
+		bellBudgets[player.UserId] = nil
 		joining[player] = nil
 		refreshing[player] = nil
 		for _, watcher in watching do
@@ -390,6 +450,7 @@ function Service.Start(owner: Script)
 	end))
 	table.insert(connections, owner.Destroying:Connect(function()
 		running = false
+		bellRemote = nil
 		for _, connection in connections do
 			connection:Disconnect()
 		end
@@ -401,6 +462,7 @@ function Service.Start(owner: Script)
 		partyChanged()
 		table.clear(watching)
 		table.clear(budgets)
+		table.clear(bellBudgets)
 		table.clear(joining)
 		table.clear(refreshing)
 	end))

@@ -72,6 +72,20 @@ function Rules.leave(store: Store, partyId: string, userId: number): Result
 	return { ok = true, party = party }
 end
 
+function Rules.remove(store: Store, partyId: string, leaderId: number, targetId: number): Result
+	local party = store[partyId]
+	if not party then
+		return { ok = false, reason = "no_party" }
+	end
+	if party.leaderId ~= leaderId then
+		return { ok = false, reason = "not_leader" }
+	end
+	if leaderId == targetId then
+		return { ok = false, reason = "self" }
+	end
+	return Rules.leave(store, partyId, targetId)
+end
+
 function Rules.removeOnDisconnect(store: Store, userId: number): Result
 	local party = Rules.findMemberParty(store, userId)
 	if party then

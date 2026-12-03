@@ -1901,6 +1901,56 @@ section("Threat marks", function()
 	services.ReplicatedStorage.AsurasPath.Shared.ThreatCode = nil
 end)
 
+section("Bell call fades", function()
+	local function signal()
+		return setmetatable({ Links = {} }, { __index = heartbeat })
+	end
+	local incoming, destroyed = signal(), signal()
+	local remote = { IsA = function(_, class) return class == "RemoteEvent" end, OnClientEvent = incoming }
+	local shared = {
+		Net = { WaitForChild = function() return remote end },
+		Shared = {
+			EffectsPreference = Effects,
+			InputMap = load("src/shared/InputMap.luau"),
+			BellCallRules = load("src/shared/BellCallRules.luau"),
+		},
+	}
+	local adapted = table.clone(services)
+	adapted.ContextActionService = {}
+	adapted.ReplicatedStorage = { AsurasPath = shared }
+	adapted.SoundService = {}
+	adapted.UserInputService = { InputBegan = signal() }
+	local environment = env({ FindFirstChild = function() return nil end })
+	environment.game = { GetService = function(_, name) return assert(adapted[name], name) end }
+	environment.workspace = workspace
+	local path = "src/client/Controllers/BellCalls.luau"
+	local bellCalls = luau.load(fs.readFile(path), { debugName = path, environment = environment })()
+	bellCalls.Start({ Parent = true, Destroying = destroyed })
+	local at = #tweens
+	incoming:Fire({ call = "LookHere", from = 1, position = roblox.Vector3.new(1, 2, 3) })
+	local gui = playerGui:FindFirstChild("BellCall")
+	local label = gui and gui:FindFirstChildOfClass("TextLabel")
+	local anchor = gui and gui.Adornee
+	local fadeIn = tweens[at + 1]
+	check("Bell call starts clear", label and label.TextTransparency == 1 and fadeIn and fadeIn.Instance == label)
+	advance(3.99)
+	local fadeOut = tweens[at + 2]
+	check("Bell call eases both fades for at least 0.35 s", fadeIn and fadeOut
+		and fadeIn.Time >= 0.35 - EPS and fadeOut.Time >= 0.35 - EPS
+		and fadeIn.Style ~= nil and fadeIn.Style ~= roblox.Enum.EasingStyle.Linear
+		and fadeOut.Style ~= nil and fadeOut.Style ~= roblox.Enum.EasingStyle.Linear)
+	check("Bell call peak opacity is at most 0.85", fadeIn and fadeIn.Goal.TextTransparency >= 0.15 - EPS
+		and fadeOut and fadeOut.Goal.TextTransparency == 1)
+	check("Bell call remains until four seconds", gui and gui.Parent == playerGui)
+	advance(0.01)
+	check("Bell call and marker anchor expire at four seconds", gui and gui.Parent == nil and anchor and anchor.Parent == nil)
+	incoming:Fire({ call = "LookHere", from = 1, position = roblox.Vector3.new(1, 2, 3) })
+	local pending = playerGui:FindFirstChild("BellCall")
+	destroyed:Fire()
+	check("Bell call owner teardown clears active markers", pending and pending.Parent == nil
+		and playerGui:FindFirstChild("BellWheel") == nil and not incoming.Links[1].Connected)
+end)
+
 check("Z-01 no scheduled callback raised", #errors == 0, table.concat(errors, " | "))
 
 print(string.format("photosensitivity: %d passed, %d failed (static model; rendered luminance unmeasured in Studio)", passed, failed))

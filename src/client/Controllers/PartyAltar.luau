@@ -35,6 +35,14 @@ function PartyAltar.Start(owner: LocalScript)
 	if owner.Parent == nil then
 		return
 	end
+	task.defer(function()
+		local ok, err = pcall(function()
+			require(script.Parent.PartySafety).Start(owner)
+		end)
+		if not ok then
+			warn("[Asura] Party safety startup failed: " .. tostring(err))
+		end
+	end)
 	local player = Players.LocalPlayer
 	local prompts: { [ProximityPrompt]: boolean } = {}
 	local connections: { RBXScriptConnection } = {}

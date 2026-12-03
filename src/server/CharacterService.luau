@@ -272,7 +272,7 @@ local function hostile(a: Entity, b: Entity): boolean
 	if a.Duel ~= nil and a.Duel == b.Duel then
 		return true
 	end
-	return Workspace:GetAttribute("AsuraOpenPvP") == true and a.Duel == nil and b.Duel == nil
+	return false
 end
 
 local function flatUnit(v: Vector3): Vector3

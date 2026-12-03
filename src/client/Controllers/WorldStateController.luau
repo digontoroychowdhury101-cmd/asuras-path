@@ -442,7 +442,7 @@ function Controller.IsHostile(self: WorldState, entity: Entity): boolean
 	if entity.Kind == "Enemy" then
 		return true
 	end
-	return Workspace:GetAttribute("AsuraOpenPvP") == true
+	return false
 end
 
 function Controller.OnEvent(self: WorldState, listener: EventListener): () -> ()
