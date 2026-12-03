@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 17 · M4-01 · The Twins' court (4 Dec 2026)
+
+- **Started:** from 66f2659, usage 21% (weekly 40%). M1-04 to M1-08 and M2-06 wait on M1-03, so M4-01 is the first Ready card with its dependencies met.
+- **Build:** an Opus builder surveyed the site offline, checked the Bellwood overlap, wrote `test_twins_court` first, then the court. Review round 1 FAIL (a second player could never join), round 2 PASS. `verify_all` SUCCESS twice.
+- **Studio (lock about 04:00 to 04:25, Development v286):** nine scripts synced by hash. `m4_01_court` 22/22 PASS for one player.
+- **Learned:**
+  - The patch generator lost a blank line at the start of an inserted block, because Lua drops the line break straight after an opening `[==[`. The post-hash check caught it before any write. Test patches with `work/bin/luau/luau.exe` against `git show HEAD:<file>` first (memory `studio-sync-without-rojo`).
+  - A sub-agent can paste large patch and probe scripts into `execute_luau` verbatim, which keeps them out of the loop's own context.
+- **Next:** M4-02 (both kill orders, wipe and retry) and M4-03 (move reads) are Ready now that M4-01 is Verified. Owed for M4-01: the two-player check, a Studio replay of Shen's reset and victory, and the AR02 meshes.
+
 ## Iteration 16 · M2-04 · The Lift (4 Dec 2026)
 
 - **Started:** from 42630eb, usage 10% (weekly 38%).

@@ -617,7 +617,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Studio (v276): `m3_04_corners` PASS three times in one Play, solving each room in turn, with the wrong-step reset, one flag each and no Essence. All three rooms were photographed from their roads.
 
 ### M4-01 · The court on the reserved Forest site
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit 4e73cb6, Development v286. Still owed: the two-player check, a Studio replay of Shen's reset and victory (shared boss code changed), the AR02 meshes, and the creator's answer on the fight box size.
 - **Creator:**
 - **Size:** L · **Depends on:** nothing · **Design:** audit rank 1, decision D9
 - **Files:**
@@ -641,6 +641,30 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Do not restart the retired monastery builder. Use its layout only as a reference, and keep terrain ownership local (audit section 5).
   - The old summit gate stays unregistered.
 - **Evidence:**
+  - **Overlap (acceptance 7):** none. The court, forecourt and way stand 1,346 studs from the Bellwood terrain box, 2,534 from the colossal temple and 2,382 from its gate towers. No altar, node, POI, encounter or miniboss sits on the site. The Bellwood session confirmed it has no work there.
+  - **Survey (acceptance 1), done offline from the terrain code:** ground at the centre 177.5 (123.9 to 207.0 across 200 x 200). The court floor is at 179. The west side is built up over a valley falling to about 55, with pads that blend out over 150 studs (arena) and 120 (forecourt). The clue-to-gate way is level within 1 stud.
+  - **Design:**
+    - The court gate lives in a new `World.CourtGates`, so Shen's lake stays the only fog gate. A lookup fallback on `World.FogGates` still finds the court gate by id, while iterating `FogGates` yields only Shen's.
+    - Admission is checked on the server against `world.bosses.GrandmasterShen` on every path: the prompt, the Interact key, the trigger and the pull-in. Flagged players waiting in the forecourt (the Muster box) go in together on one press; unflagged ones stay outside and are never targeted. `SetBossTargets` keeps both Twins' Allowed lists equal.
+    - Before Shen the bronze door stays shut and shows one line: "The gate is barred from the far side. Scratched under the bar: not until Shen has fallen." The lore line comes from the real refusal, so a knocked-out player sees none.
+    - With no fight running, anyone inside the grounds is put back at the gate; during a fight, a non-fighter is ejected. Two gate cheeks close the corridor beside the door.
+    - The objective "Challenge the Twin Sentinels" appears after Shen and names the walk from the Bamboo Shrine, the nearest altar by walking route (1,284 studs, against 1,886 from the Gateway Glade).
+    - The Twins strike from the court floor (Y 182) through a one-line change each in AIService and BossAttackService, applied only when the gate is a court.
+    - Dressing uses primitives and the existing `Ruin_Pillar` kit part; every solid piece stands 8 or more studs outside the fight box.
+  - **Fight box 200 x 200, not AR02's 240 x 280:** the protected `test_combat_presentation` allows at most 9 fill lights of range 60, which light about 206 studs square.
+  - **Tests:** `test_twins_court` 119/0 (it failed on HEAD first), `test_overworld_data` 5,072 and `test_cutover` 537 (Twins lines only), `--all` 79/0. Protected suites pass with no diff. `verify_all` SUCCESS.
+  - **Two test lines outside the card's list (LOOP section 4, check 3):**
+    - `test_vesperhold_massing`: its whole-world terrain checksum covers the court; the court pads change ground only inside x -2160..-1640, z -3360..-2720. Re-baselined from 177236126.8703 to 177238547.2966, with a comment.
+    - `test_weather_composition`: the lake fill-light check assumed Shen's lake was the only live arena. It now counts only the lights inside Shen's arena, and still requires the lake's full set in place.
+  - **Review:** round 1 FAIL: a second flagged player could never join (the door moved only the presser). Fixed with the forecourt pull-in, plus the probe's altar walk, the lore line from the real refusal and the corridor. Round 2 PASS.
+  - **Studio (v286):** `m4_01_court` 22/22 PASS for one player. The court reports ready; the player walked 21 legs from the Bamboo Shrine to the gate in 58 s with no stalls; without Shen's flag the gate is refused and nothing spawns; placed inside with no fight the player is put back at the gate; with the flag the gate opens and both Twins spawn on the court floor, sized for the same party. No console errors beyond the baseline.
+  - **For the creator:**
+    1. Keep the 200 x 200 fight box, or raise the fill-light budget (a protected test) for AR02's 240 x 280?
+    2. Is the route right: from the Bamboo Shrine, with the clue at (-1790, 179, -2766)? The reviewer notes the clue stands at the north end of the way, off the shrine route.
+    3. Are the two lore lines right ("The gate is barred from the far side. Scratched under the bar: not until Shen has fallen." and "The court is still settling. Try the gate again shortly.")?
+    4. Victors are put outside the gate and cannot re-enter. Fine?
+    5. Any flagged player standing in the forecourt is pulled in when the gate opens, as on Shen's approach. Fine?
+  - **Owed:** the two-player check (two flagged players enter together and the Twins scale for two; an unflagged friend stays out); a Studio replay of Shen's reset and victory; a visual check of the west embankment (fill up to 73.6 studs) and of the clue from the route; the AR02 meshes for domes, arcades and statues (Opus with `blender-director`, under the heavy lock).
 
 ### M4-02 · Both kill orders, wipe and retry
 - **Status:** Ready
