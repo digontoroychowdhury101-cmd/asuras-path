@@ -852,7 +852,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - **For the creator:** (1) the scene starts about 2 s after the player walks up to Lin or Gao. Fine, or wait longer? (2) It is marked seen when it starts, so a skipped or interrupted scene never replays. Want a replay instead? (3) The discovery banner "BY THE FIRE · Discovered" and its stinger play as the scene opens (the banner is the UI session's). Keep, or ask the UI session to hide this one?
 
 ### M5-03 · Bowl Memories: three cracked bowls
-- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Status:** Verified for one player (4 Dec 2026), commit 84c0d6e, Development v292. Still owed: a still of each bowl from its road, a press of each prompt by hand, and the mobile and two-player checks.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** EX-32, held to T1 · **Template:** T1
 - **What the player sees:** a cracked offering bowl at three old sites, in three regions. Touching one gives a single line: one person and one fact about them.
@@ -862,6 +862,15 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   3. The lines are fixed, have no gore, and never explain why the seventh vow failed.
   4. EX-32's ten-second played memory is left out: T1 is a one-line reading.
   5. Tests cover the three ids and flags. The Play probe reads one bowl. `PASS`.
+- **Evidence:** built by an Opus builder, tests first (`test_bowl_memories` failed on the missing service, then 1480/0). One review round, PASS (no blockers); the loop then fixed two nits: Ren's line now names the Cliff Monastery and a plain bell cord (canon has no "cliff house" or "falls bell"), and the start-up require sits inside the pcall. `--all` 84/0, `verify_all` SUCCESS.
+  - Bowls (the Bellwood and the Saltreach were left out: the most crowded, and M1-04 and M2-06 plan fights there):
+    - `BowlMemoryRen`, "Bowl on the monastery road", GoldenRavine (-6258.0, 301.6, -3351.0), 37.8 studs off the road: "Brother Ren of the Cliff Monastery kept a spare bell cord coiled in this bowl."
+    - `BowlMemoryYun`, "Bowl on the White Pass road", Snowfields (-4342.5, 686.8, -6982.1), 43.9 studs off the road: "Sister Yun of the Ossuary Chapter dropped a pebble in this bowl for every grave she dug."
+    - `BowlMemoryDeng`, "Bowl on the stair road", MountainAscent (-7551.2, 984.9, -6562.6), 38.0 studs off the road: "Deng, a Compact porter, left a pinch of salt in this bowl each time he climbed the stair."
+  - New: `src/shared/BowlMemories.luau`, `src/server/Services/BowlMemoryService.luau`, and `src/server/BowlMemories.server.luau`, a start-up Script that waits for the server's ready attribute, so Bootstrap (another session's) stays untouched. Raised near players once the region is written, removed after. The prompt is checked on the server (session, reach, 0.3 s repeat guard, line of sight); the line goes to that player's PlayerGui only. No new remote; schema 4.
+  - Mobile cap: 8, 10 and 8 parts (26 in all), 0 sounds, no lights, Neon, particles or tweens, 1 Script.
+  - Studio (Development v292): three scripts created by guarded patch (hashes match). `m5_03_bowls` first run: Ren and Deng passed, Yun failed "raised near the player". The Overworld's safety had returned the player to the Snow Refuge altar ("stood over unwritten ground") because the Snowfields terrain was not yet written (region ready at 97.6 s). A manual stand raised Yun in 0.5 s on terrain within 1 stud of its floor, and a second run once every region was ready passed 41 checks with no failure (stand-in ReadFind, no save queued, Discoveries restored). A still of Deng's post shows it on the ground at the stair road; the player's avatar hid the bowl.
+  - **For the creator:** (1) the card allowed Essence by the tablet rule; the bowls pay nothing. Should each pay once? (2) Move the start-up Script into Bootstrap when its owner allows? (3) Are the names (Brother Ren, Sister Yun, Deng), their groups and the titles right? (4) Should EX-32's ten-second played memory become its own later card?
 
 ## Creator decisions
 

@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 25 · M5-03 · Bowl Memories: three cracked bowls (4 Dec 2026)
+
+- **Started:** from 5f4694c, usage 23% (weekly 48%).
+- **Build:** an Opus builder, tests first; a standalone start-up Script keeps Bootstrap untouched. Review PASS; the loop fixed two nits (canon names in Ren's line, the require inside the pcall). `verify_all` SUCCESS. Commit 84c0d6e.
+- **Studio (lock 08:04 to 08:11, Development v292):** three scripts created in one guarded batch. `m5_03_bowls` failed once on Yun only, because the Snowfields terrain was not yet written and the Overworld returned the player to the altar; the rerun once every region was ready passed 41 checks.
+- **Learned:**
+  - A probe that stands a player in a far region must first wait for that region's `RegionReadySeconds_<region>` (or `AllReadySeconds`) on `Map_Overworld`; otherwise the unwritten-ground guard sends the player home.
+  - A new server feature can start from its own Script that waits for the ready attribute, when Bootstrap belongs to another session.
+- **Next:** Milestone 5 is built. Every other Ready card still waits on M1-03, so the board needs a refill (LOOP.md section 8). Today's three drafts are used, so the next refill is due on 5 December.
+
 ## Iteration 24 · M5-02 · A hearth scene: Lin and Gao after the first sovereign (4 Dec 2026)
 
 - **Started:** from f8902f4, usage 16% (weekly 47%).
