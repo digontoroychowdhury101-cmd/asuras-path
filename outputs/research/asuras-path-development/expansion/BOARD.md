@@ -808,6 +808,47 @@ First the system, then the grave robbers and bandits the creator asked for, then
     2. Should the codex reveal the pair after any clear, or only an earned one? Today it follows the clear flag.
     3. The lightning sounds are stand-ins, since the project has no thunder sound. A real thunderclap needs an ElevenLabs sound (within the credits) and your upload.
 
+---
+
+## Milestone 5: small things between fights
+
+The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8, because every Ready card waited on the Blocked M1-03. Each uses an approved template unchanged and touches nothing on the creator-only list, so the loop promoted them to Ready itself (D3, the first three of the day). The creator may still `Hold` or `Drop` any of them.
+
+### M5-01 · Cleared ground at the Warden's graves
+- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** EX-36 · **Template:** T5
+- **What the player sees:** once you have beaten the Hollow-Bell Warden, his arena in the Bellwood graves is quiet for you: a lit censer on a stone, a monk kneeling at the grave line, a porter resting on his pack. A player who has not beaten him sees the arena as it was.
+- **Acceptance:**
+  1. The scene shows only for a player whose session holds the Warden's existing defeat flag. The server tells that player's client without a save change (schema 4 stays).
+  2. It is built on the client, streams with the Forest region and stays under 60 parts, with at most one steady light. Nothing flashes.
+  3. It never blocks the arena floor, the Warden's spawn or another player's fight with him.
+  4. Tests cover the flag gate and the part cap. The Play probe sees the scene on a test profile that holds the flag, and not on one without it. `PASS`.
+
+### M5-02 · A hearth scene: Lin and Gao after the first sovereign
+- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** EX-23 · **Template:** T5
+- **What the player sees:** after the first sovereign falls, Lin and Gao talk once by the fire where they stand. They disagree about the six in a few short lines. The scene lasts under 45 seconds and can be skipped.
+- **Acceptance:**
+  1. It triggers from an existing sovereign defeat flag and plays once per player. Its "seen" mark is a set-only discovery through `WorldService.ReadFind` that pays nothing.
+  2. It runs on that player's client; players nearby see nothing. It uses speech bubbles near the two NPCs, not a file the UI session owns.
+  3. The lines come from a fixed list, follow antislop, and change no dialogue node, choice or quest outcome.
+  4. Any key or tap skips it. Nothing flashes.
+  5. Tests cover the trigger gate, the length cap and the skip. The Play probe sees it trigger once. `PASS`.
+
+### M5-03 · Bowl Memories: three cracked bowls
+- **Status:** Ready (drafted and promoted by the loop, 4 Dec 2026)
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** EX-32, held to T1 · **Template:** T1
+- **What the player sees:** a cracked offering bowl at three old sites, in three regions. Touching one gives a single line: one person and one fact about them.
+- **Acceptance:**
+  1. One data row per bowl with a unique id, each placed inside a built region, off the fight zones planned for M1-04 and M2-06 and clear of every keep-out list.
+  2. Reading saves a discovery through `WorldService.ReadFind`. Any Essence follows the tablet rule, once per player.
+  3. The lines are fixed, have no gore, and never explain why the seventh vow failed.
+  4. EX-32's ten-second played memory is left out: T1 is a one-line reading.
+  5. Tests cover the three ids and flags. The Play probe reads one bowl. `PASS`.
+
 ## Creator decisions
 
 On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's suggestion for all of them." Options and reasons are in `DESIGN.md` section 9. New questions go in new rows.

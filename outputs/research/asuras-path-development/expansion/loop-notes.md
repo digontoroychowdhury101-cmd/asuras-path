@@ -18,6 +18,13 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 22 · Board refill: Milestone 5 (4 Dec 2026)
+
+- **Started:** from 552f910, usage 11% (weekly 47%). No Ready card had its dependencies met: M1-04 to M1-08 and M2-06 all wait on the Blocked M1-03.
+- **Refill (LOOP.md section 8, D3):** three cards drafted from `DESIGN.md` ideas not yet on the board, each on an approved template unchanged and clear of the creator-only list, so each was promoted to Ready. M5-01 Cleared ground at the Warden's graves (EX-36, T5); M5-02 a Lin and Gao hearth scene after the first sovereign (EX-23, T5); M5-03 Bowl Memories, three cracked bowls (EX-32 held to T1, without the played memory). That is the day's three.
+- **Passed over:** guard variants (T4) wait until M1-03's knot fault is understood, since a new guard could hit it too. Named Wanderers (EX-26) and Last Words (EX-22) need more than one template's systems.
+- **Next:** M5-01.
+
 ## Iteration 21 · M4-05 · Entrance, oath and the pair's clue (4 Dec 2026)
 
 - **Started:** from 84bf5ee, usage 61% (weekly 45%).
