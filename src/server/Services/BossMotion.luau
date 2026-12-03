@@ -26,7 +26,7 @@ local function pillarPerch(id: number, target: Vector3): (Vector3, number)
 		local c = boss.Arena.Center
 		for _, pillar in Bodies.pillars(boss) do
 			if (pillar.X < c.X) == (target.X >= c.X) and (pillar.Z < c.Z) == (target.Z >= c.Z) then
-				local hull = (Bodies.Hulls :: any)[boss.Archetype]
+				local hull = Bodies.hullFor(e.Model, boss.Archetype) -- the attached skin's body when it has one
 				local reach = if hull then math.max(hull[1], hull[3]) * 0.5 * scale else 2
 				return Vector3.new(pillar.X, Bodies.perchY(pillar, scale), pillar.Z), pillar.Half * math.sqrt(2) + reach
 			end
@@ -40,7 +40,7 @@ end
 local function bodyStop(e: any): number
 	local bossId = e.Model:GetAttribute("AsuraEncounter")
 	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
-	local hull = if boss then (Bodies.Hulls :: any)[boss.Archetype] else nil
+	local hull = if boss then Bodies.hullFor(e.Model, boss.Archetype) else nil
 	return (if hull then math.max(hull[1], hull[3]) * 0.5 else 1) * e.Model:GetScale() + 2
 end
 -- The living partner of a Twin (same encounter, another enemy body), and the spacing two bodies keep.

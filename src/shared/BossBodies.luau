@@ -26,6 +26,19 @@ Bodies.Shapes = table.freeze({
 		c("LeftLeg", { -0.8, -1.15, 1.25 }, { -0.8, -2.58, 1.4 }, 0.42),
 		c("RightLeg", { 0.8, -1.15, 1.25 }, { 0.8, -2.58, 1.4 }, 0.42),
 	}, Box = { -1.0, 1.8, 2.1, 3.6 }, Reach = 3.6 },
+	-- Venerable Baize's sculpt (phase 2 rig, model 114892056678829): longer, lower-headed and wider-legged than the stand-in
+	-- costume, so its skin carries its own body (BossSkin, Bodies.ByTemplate). Fitted 3 Dec 2026 to the rig's 311,774
+	-- vertices in the root's frame at scale 1: 47% of them lie inside these capsules and 73% within 0.3 studs (fur tips and
+	-- crest spikes stand clear); the stand-in capsules held 4%. Paws at y = -3, forelegs splayed to x 2.7, tail plume to z 5.4.
+	BaizeSculpt = { Capsules = {
+		c("Head", { -0.25, -0.4, -3.3 }, { -0.4, -0.75, -4.1 }, 0.95),
+		c("Torso", { 0, 0.1, -2.3 }, { 0, -0.1, 2.0 }, 1.4),
+		c("Torso", { -0.2, -0.4, 2.4 }, { 0.2, 1.2, 4.6 }, 0.8), -- the plumed tail
+		c("LeftArm", { -2.65, -1.17, -2.29 }, { -2.7, -2.3, -3.7 }, 0.8),
+		c("RightArm", { 2.65, -1.17, -2.29 }, { 2.7, -2.3, -3.7 }, 0.8),
+		c("LeftLeg", { -1.4, -0.72, 2.1 }, { -2.6, -2.2, 3.8 }, 0.8),
+		c("RightLeg", { 1.4, -0.72, 2.1 }, { 2.6, -2.2, 3.8 }, 0.8),
+	}, Box = { -0.55, 3.5, 2.55, 5.4 }, Reach = 6.0 },
 	-- Azure Wyrm: a horned dragon on four short legs; the tail is part of the body.
 	Dragon = { Capsules = {
 		c("Head", { 0, 0.55, -2.55 }, { 0, 1.05, -3.35 }, 0.7),
@@ -39,7 +52,24 @@ Bodies.Shapes = table.freeze({
 })
 
 -- World-geometry hulls (size x,y,z then centre x,y,z) that stop the long bodies at pillars and walls.
-Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 } })
+Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 },
+	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 } }) -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
+
+-- A production skin with its own proportions brings its own body: BossSkin swaps the hurt capsules and the hull when the
+-- skin attaches and marks the actor AsuraBody = key, so the fight reads the body players see in that phase.
+Bodies.ByTemplate = table.freeze({ AsuraBoss_VenerableBaize_P2 = "BaizeSculpt" } :: { [string]: string })
+
+-- The world hull an actor has now: its skin's body if one is attached, else its archetype's.
+function Bodies.hullFor(model: Instance?, archetype: string?): { number }?
+	local key = if model then model:GetAttribute("AsuraBody") else nil
+	if type(key) == "string" and (Bodies.Hulls :: any)[key] then return (Bodies.Hulls :: any)[key] end
+	return if archetype then (Bodies.Hulls :: any)[archetype] else nil
+end
+
+-- How far a walk keeps from a pillar: half the hull's length at this scale plus half a stud (AIService steering).
+function Bodies.clearance(hull: { number }?, scale: number): number
+	return if hull then hull[3] * 0.5 * scale + 0.5 else 0
+end
 Bodies.RootHeight = 3 -- root above the ground at scale 1 (HipHeight 2 + half the root)
 
 function Bodies.shape(archetype: string?): Shape?

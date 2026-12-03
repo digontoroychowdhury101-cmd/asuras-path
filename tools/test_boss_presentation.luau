@@ -114,6 +114,63 @@ for _, pair in { { "VenerableBaize", "Beast" }, { "AzureWyrm", "Dragon" } } do
 	check(pair[1] .. " broad-phase reach covers the capsules", shape.Reach >= 3.4)
 end
 
+-- 3b. Baize's sculpt body (phase 2 skin). Reference points: the uploaded rig's bones in the root's frame at scale 1, from the
+-- 3 Dec 2026 vertex fit (GLB aligned to the Studio bones within 0.008 studs). Each must lie on its region's capsule, so a
+-- blow at the head, a splayed foreleg or the tail plume lands where it is drawn.
+do
+	local shape, hull = Bodies.Shapes.BaizeSculpt, Bodies.Hulls.BaizeSculpt
+	local regions = { Head = true, Torso = true, LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true }
+	local caps = {}
+	for _, cap in shape.Capsules do
+		check("sculpt capsule region " .. cap.Region .. " is an injury region", regions[cap.Region])
+		table.insert(caps, { Region = cap.Region, A = V3.new(cap.A[1], cap.A[2], cap.A[3]), B = V3.new(cap.B[1], cap.B[2], cap.B[3]), R = cap.Radius })
+	end
+	local function on(region, p)
+		local best = math.huge
+		for _, cap in caps do if cap.Region == region then best = math.min(best, segDistance(p, cap.A, cap.B) - cap.R) end end
+		return best
+	end
+	for _, b in {
+		{ "Head", "Head", -0.39, -0.70, -4.07 }, { "Jaw", "Head", -0.44, -1.36, -3.96 }, { "Neck1", "Torso", 0, 0.01, -2.29 },
+		{ "Spine4", "Torso", 0, 0.03, -1.41 }, { "Hips", "Torso", 0, -0.19, 2.09 }, { "Tail1", "Torso", -0.23, -0.57, 2.18 }, { "Tail8", "Torso", 0.19, 1.2, 4.6 },
+		{ "L_UpperArm", "LeftArm", -2.71, -1.18, -2.24 }, { "L_ForeToes", "LeftArm", -2.71, -2.94, -3.89 },
+		{ "L_Thigh", "LeftLeg", -1.43, -0.72, 2.1 }, { "L_HindToes", "LeftLeg", -3.0, -2.8, 3.75 },
+	} do
+		local p = V3.new(b[3], b[4], b[5])
+		check("sculpt bone " .. b[1] .. " lies on its " .. b[2] .. " capsule", on(b[2], p) <= 0)
+		if b[3] < -0.5 then -- the right side mirrors the left
+			local mirrored = string.gsub(string.gsub(b[2], "Left", "Right"), "^L_", "R_")
+			check("sculpt bone " .. b[1] .. " mirrored lies on " .. mirrored, on(mirrored, V3.new(-b[3], b[4], b[5])) <= 0)
+		end
+	end
+	local box, furthest, lowest = shape.Box, 0, math.huge
+	local inBox = true
+	for _, cap in caps do
+		for _, p in { cap.A, cap.B } do
+			furthest = math.max(furthest, p.Magnitude + cap.R)
+			lowest = math.min(lowest, p.Y - cap.R)
+			if math.abs(p.X) + cap.R > box[2] + 1e-6 or math.abs(p.Y - box[1]) + cap.R > box[3] + 1e-6 or math.abs(p.Z) + cap.R > box[4] + 1e-6 then inBox = false end
+		end
+	end
+	check("sculpt broad-phase box holds every capsule", inBox)
+	check("sculpt reach covers the furthest capsule surface", shape.Reach >= furthest)
+	check("sculpt capsules stop at the ground (paws at y = -3)", lowest >= Schema.Ground - 0.15)
+	check("sculpt world hull stays off the floor", hull[6] and hull[5] - hull[2] / 2 > Schema.Ground + 1)
+	check("sculpt hull runs muzzle to haunch inside the capsules' length", hull[6] - hull[3] / 2 >= -box[4] and hull[6] + hull[3] / 2 <= box[4])
+	check("the phase 2 template brings the sculpt body", Bodies.ByTemplate.AsuraBoss_VenerableBaize_P2 == "BaizeSculpt")
+	local actor = Instance.new("Model")
+	check("an actor without a skin body uses its archetype hull", Bodies.hullFor(actor, "Beast") == Bodies.Hulls.Beast)
+	actor:SetAttribute("AsuraBody", "BaizeSculpt")
+	check("an actor marked with a skin body uses that hull", Bodies.hullFor(actor, "Beast") == hull)
+	check("steering clearance is half the hull at scale plus half a stud", math.abs(Bodies.clearance(hull, 1.5) - (hull[3] * 0.75 + 0.5)) < 1e-9)
+	local skinSrc = src("src/server/Services/BossSkin.luau")
+	check("BossSkin swaps the body when a skin attaches", skinSrc:find("applyBody(actor, template.Name)", 1, true) ~= nil
+		and skinSrc:find("Characters.ScaleEnemy(id, scale, shape)", 1, true) ~= nil)
+	check("lunge stop, perch and steering read the actor's current hull",
+		select(2, string.gsub(src("src/server/Services/BossMotion.luau"), "Bodies.hullFor%(e.Model, boss.Archetype%)", "")) == 2
+		and src("src/server/Services/AIService.luau"):find("Bodies.hullFor(e.Model, agent.Boss.Archetype)", 1, true) ~= nil)
+end
+
 -- 4. Titan: slim shins and a camera that stays clear behind a player at the ankles (scale 3).
 local titan, scale = LOOKS.SlumberingTitan, 3
 local boxes = {}
@@ -170,10 +227,13 @@ check("four frost pillars from shared data", #pillars == 4 and src("src/server/S
 -- Y 0, 600 studs under the floor, and a phase change mid-pounce dropped Baize into the void).
 check("frost pillars stand on the arena floor", pillars[1].Base == boss.Spawn.Y - 3
 	and src("src/server/Services/BossArenas.luau"):find("pillar.Base + pillar.Top / 2", 1, true) ~= nil)
-local clear = Bodies.Hulls.Beast[3] * 0.5 * boss.Scale + 0.5
-math.randomseed(11)
-local rng, inside, stuck = { NextNumber = function(_, a, b) return a + (b - a) * math.random() end }, 0, 0
+local rng = { NextNumber = function(_, a, b) return a + (b - a) * math.random() end }
 local c = boss.Arena.Center
+-- both bodies Baize fights in: the stand-in costume's hull (phase 1) and the sculpt's longer one (phase 2 skin)
+for _, body in { "Beast", "BaizeSculpt" } do
+local clear = Bodies.clearance(Bodies.Hulls[body], boss.Scale)
+math.randomseed(11)
+local inside, stuck = 0, 0
 for _ = 1, 160 do
 	local x, z = c.X + rng:NextNumber(-80, 80), c.Z + rng:NextNumber(-80, 80)
 	local tx, tz = c.X + rng:NextNumber(-80, 80), c.Z + rng:NextNumber(-80, 80)
@@ -192,8 +252,10 @@ for _ = 1, 160 do
 	end
 	if not arrived then stuck += 1 end
 end
-check("steered walks never enter a pillar's footprint", inside == 0)
-check("steered walks reach their goal", stuck == 0)
+check(body .. " steered walks never enter a pillar's footprint", inside == 0)
+check(body .. " steered walks reach their goal", stuck == 0)
+end
+local clear = Bodies.clearance(Bodies.Hulls.Beast, boss.Scale)
 local high, clipped, oldClipped = 0, 0, 0
 for k = 1, 40 do
 	local p = pillars[(k % 4) + 1]
@@ -280,7 +342,7 @@ template("AsuraBoss_GrandmasterShen_P2", { "Head", "UpperTorso" })
 local storage = { FindFirstChild = function(_, n) return if n == "AsuraAssets" then library else nil end }
 local prewarmFolder = Instance.new("Folder"); prewarmFolder.Name = "AsuraSkinPrewarm"
 local Skin = Scene.load("src/server/Services/BossSkin.luau", {
-	game = { GetService = function(_, n) return if n == "ServerStorage" then storage else { FindFirstChild = function() return prewarmFolder end, WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} } } } end } end },
+	game = { GetService = function(_, n) return if n == "ServerStorage" then storage else { FindFirstChild = function() return prewarmFolder end, WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} }, BossBodies = Bodies } } end } end },
 	script = { Parent = { PbrAssets = { validate = function() return true end } } } })
 local function actor(key, encounter, phase)
 	local rig = Scene.rig(key)

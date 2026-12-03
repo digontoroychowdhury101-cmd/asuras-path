@@ -256,13 +256,42 @@ Phase 2 of the Venerable Baize fight now shows the uploaded crimson rig instead 
 - **Screenshots:** in `baize-p2-wired/`. They show no skinning tears.
 - **Not covered:** multiplayer.
 
-**Fit gap (open).** The sculpt is longer, lower-headed and wider-legged than the stand-in hurtboxes.
-- The head bone sits about 1 stud (scale 1) beyond the head capsule's tip, and about 1.1 studs below it.
-- The forelegs splay to x ±2.7, where the arm capsules are at ±0.75.
-- So hits aimed at the visible head front or the splayed forelegs can miss. Refitting the Beast capsules and hull to the sculpt is a combat-tuning change and needs the creator's call.
+**Fit gap.** Closed by the refit below.
 
 **Next.**
 - Phase 1 rig upload (needs consent).
 - Authored clips uploaded as Animation assets.
-- Hurtbox refit decision.
+- Multiplayer check.
+
+## Baize sculpt hitboxes (3 December 2026)
+
+The creator approved the refit ("Yes, refit them"). Phase 2 now fights with a body fitted to the sculpt. Phase 1 keeps the Beast body, which matches its costume.
+
+**Fit.** The fit was measured offline against the rig's 311,774 vertices, in the root's frame at scale 1.
+- The Beast capsules held 4% of the vertices.
+- The `BaizeSculpt` capsules hold 47%, and 73% lie within 0.3 studs. Fur tips and crest spikes stand clear.
+- There are seven capsules: head, trunk, tail plume, two splayed forelegs (x ±2.7) and two hind legs.
+- The broad-phase box is 3.5 × 2.55 × 5.4 half-size, and Reach is 6.0.
+- The world hull is 3.0 × 1.8 × 7.2, offset (0, -0.4, -1.0). It covers the trunk from muzzle to haunch.
+
+**Code.**
+- `BossBodies` gained `Shapes.BaizeSculpt`, `Hulls.BaizeSculpt`, `ByTemplate`, `hullFor` and `clearance`.
+- When a skin attaches, `BossSkin.applyBody` swaps the hurt capsules (`CharacterService.ScaleEnemy`) and resizes `AsuraHull` and its weld. It marks the actor `AsuraBody`. A skin without its own body puts the archetype's body back.
+- `BossMotion` (lunge stop, pillar perch) and the `AIService` pillar steering read the hull the actor has now.
+- At scale 1.5, the lunge stop is 7.4 (was 5.75) and the pillar clearance is 5.9 (was 4.25).
+- `tools/test_boss_presentation.luau` checks that the bones lie on their capsules, that the box holds every capsule, the reach, the ground line, the hull, and the wiring.
+
+**Play check, single client (Studio, Development v252).**
+- **Phase 1:** hull 3.3 × 2.25 × 7.5, which is Beast × 1.5. No body attribute is set.
+- **Phase 2 at 45% HP:** `AsuraBody = BaizeSculpt`. The hull is 4.5 × 2.7 × 10.8 with weld offset (0, -0.6, -1.5). The server profile holds 7 capsules scaled ×1.5, a box of 5.25 × 3.83 × 8.1 and reach 9.
+- **AI:** it walked in from 24 studs and ran Startup, Active and Recovery cycles.
+- **Not covered:** multiplayer.
+- **Studio sync:** Studio's AIService is still the pre-M2-03 copy, so only the steering line was patched there.
+
+**Open: walk-in spacing.** `AIService.closeIn` stops a boss at weapon reach × 0.6, about 3.2 studs from the target's root. That rule ignores the hull and predates this refit. With the sculpt's head about 6 studs ahead of the root, the head overlaps the player at that range. Changing it moves combat spacing, so it needs the creator's call.
+
+**Next.**
+- Decide the walk-in spacing.
+- Phase 1 rig upload (needs consent).
+- Authored clips.
 - Multiplayer check.

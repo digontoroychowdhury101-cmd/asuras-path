@@ -13,8 +13,35 @@ local ServerStorage = game:GetService("ServerStorage")
 local Schema = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.CostumeSchema)
 local Rigs = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.BossRigs)
 local Pbr = require(script.Parent.PbrAssets)
+local Bodies = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.BossBodies)
 
 local Skin = {}
+
+-- (3 Dec 2026) A skin with its own proportions (Bodies.ByTemplate) brings its own hurt capsules and world hull, so a hit
+-- on the body players see in that phase is a hit the server sees; a skin without one puts the archetype's body back.
+-- Both are scaled with the actor, as at spawn (BossAppearance.apply, CharacterService.ScaleEnemy).
+local function applyBody(actor: Model, templateName: string)
+	local key = Bodies.ByTemplate[templateName]
+	local current = actor:GetAttribute("AsuraBody")
+	if key == current then return end
+	local archetype = actor:GetAttribute("AsuraArchetype")
+	local bodyKey = key or (if type(archetype) == "string" then archetype else nil)
+	local shape = if bodyKey then Bodies.shape(bodyKey) else nil
+	local spec = if bodyKey then (Bodies.Hulls :: any)[bodyKey] else nil
+	if not shape then return end
+	local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript) :: any
+	local id = Characters.GetEntityByModel(actor)
+	if not id then return end
+	local scale = actor:GetScale()
+	Characters.ScaleEnemy(id, scale, shape)
+	local hull = actor:FindFirstChild("AsuraHull")
+	local weld = hull and hull:FindFirstChild("AsuraBind")
+	if spec and hull and hull:IsA("BasePart") and weld and weld:IsA("Weld") then
+		hull.Size = Vector3.new(spec[1], spec[2], spec[3]) * scale
+		weld.C0 = CFrame.new(Vector3.new(spec[4], spec[5], spec[6]) * scale)
+	end
+	actor:SetAttribute("AsuraBody", key)
+end
 local reported: { [string]: boolean } = {}
 
 local function report(actor: Model, status: string)
@@ -213,6 +240,7 @@ function Skin.attach(actor: Model): boolean
 			if tag == nil or tag == (phase or 1) then part.Transparency = if type(base) == "number" then base else 0 end
 		end
 	end
+	applyBody(actor, template.Name)
 	report(actor, "Template:" .. template.Name)
 	return true
 end

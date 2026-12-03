@@ -434,7 +434,10 @@ local function moveTo(agent: Agent, point: Vector3)
 	local pillars = agent.Pillars
 	local e = if pillars and #pillars > 0 then Characters.GetEntity(agent.Id) else nil
 	if pillars and e then
-		local x, z = Bodies.steer(e.Root.Position.X, e.Root.Position.Z, point.X, point.Z, pillars, agent.Clearance)
+		-- the body it has now: a phase skin with its own proportions (BossSkin: AsuraBody) keeps its longer hull off the columns
+		local hull = if agent.Boss then Bodies.hullFor(e.Model, agent.Boss.Archetype) else nil
+		local clear = if hull then Bodies.clearance(hull, e.Model:GetScale()) else agent.Clearance
+		local x, z = Bodies.steer(e.Root.Position.X, e.Root.Position.Z, point.X, point.Z, pillars, clear)
 		point = Vector3.new(x, point.Y, z)
 	end
 	Characters.MoveTo(agent.Id, point)
