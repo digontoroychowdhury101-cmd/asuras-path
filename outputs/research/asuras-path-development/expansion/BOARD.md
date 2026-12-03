@@ -500,7 +500,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 ## Milestone 3: secrets and lore
 
 ### M3-01 · Walls that remember
-- **Status:** Ready
+- **Status:** Built: Studio owed (commit a1b07e7)
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** EX-12 · **Template:** T2
 - **What the player sees:** a thin crack shows in a wall from one angle. Three hits open a hidden room with one find. There are three such walls: in the Bellwood, the Saltreach and Frostmere.
@@ -509,7 +509,13 @@ First the system, then the grave robbers and bandits the creator asked for, then
   2. The server counts the hits. Opening a wall saves a discovery flag, and an opened wall stays open for that player.
   3. Each room holds one lore prop (template T1).
   4. Tests cover the hit count and the saved flag. The Play probe opens one wall. `PASS`.
-- **Evidence:**
+- **Evidence:** built by an Opus builder; one review round, PASS (no blockers). `verify_all` SUCCESS.
+  - Walls: Bellwood "Founders' store" (-2790.6, -2204.2), Saltreach "Weigher's cell" (-8626.2, -1915.8), Frostmere "Chapter lake store" (-3748.6, -6042.2). Each sits 45-60 studs off a road, and the placement test checks every keep-out list in Overworld, the landmarks and the dressing. 40, 40 and 32 parts, one steady light and one sound each.
+  - Hits come from CharacterService's Whiff event only (reach, facing, 1-stud blade tip, minimum gap); no new remote. The third hit saves a discovery through `WorldService.ReadFind` (its `after` flag is now optional; the M1-03 ledger lock is unchanged). Only the opener's client opens its copy; the seal stays solid on the server for everyone else.
+  - `test_walls_that_remember` 1439/0 on the real service, ReadFind and ProfileStore. Probe `tools/probes/m3_01_walls.luau` written, not yet run.
+  - Owed in Studio (from the review): run the probe; a two-client check where the opener walks in unanchored and the second player is blocked by the seal, each recorded separately; screenshots of one crack from the front, left and right; confirm a character steps onto the plinth without jumping.
+  - Review nits left for later: the blade tip is checked on depth only, so a swing ending on a pier can count; a Destroy then Start within one sweep would run two loops (Bootstrap never restarts it).
+  - Creator questions: (1) other players see the seal and cannot follow the opener in. Is that the intended per-player behaviour? (2) The draught uses the existing Wind sound at volume 0.12. Want a dedicated sound? (3) The Saltreach wall sits on the Basin Cistern to Dune Ruin road, not the town road. Is the weigher's text fine there?
 
 ### M3-02 · Five easter eggs from the lore's props
 - **Status:** Ready
