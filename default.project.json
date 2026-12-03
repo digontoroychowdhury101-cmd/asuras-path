@@ -395,6 +395,9 @@
           "BossBodies": {
             "$path": "src/shared/BossBodies.luau"
           },
+          "CreatureBones": {
+            "$path": "src/shared/CreatureBones.luau"
+          },
           "LooksDuelists": {
             "$path": "src/shared/LooksDuelists.luau"
           },
@@ -1002,6 +1005,9 @@
             },
             "BossCloth": {
               "$path": "src/client/Controllers/BossCloth.luau"
+            },
+            "BossBones": {
+              "$path": "src/client/Controllers/BossBones.luau"
             },
             "ShenPresentation": {
               "$path": "src/client/Controllers/ShenPresentation.luau"
