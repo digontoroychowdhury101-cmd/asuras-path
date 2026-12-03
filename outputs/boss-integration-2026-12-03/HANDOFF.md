@@ -157,3 +157,19 @@ Exports are in `work/boss_import/baize_p2/spike/`, from the phase 2 rig blend (l
 1. Get the creator's verdict on the Iron Bull texture pass.
 2. Baize: a Studio spike from RIG_RUNTIME.md, with one skinned chunk and a clip keyed on these bone names, played by a Creature actor's Animator. Then author clips (Idle, Walk, Run, Strike, MeteorPounce, FeralClaws, RidgeMaw, Transform, PostureBreak, Death) and bake the decimated detail into the normal maps. Ask the creator before the first push of boss asset files, because the repo is public.
 3. Write the boss-agnostic `tools/bootstrap.py` and the `BossProbe`, `boss_preview` and `BossFingerprint` harness (M2).
+
+## Phase transition Play re-run, Baize and Wu (3 December 2026)
+
+Single-client Play on Development, saved as v238. Studio's BossBodies and BossArenas now match 220a95d (hashes 59805422 and 882388984).
+
+- **Baize, phase change from standing.** Phase 2 at about 1.0 s, Recovery until 2.9 s, HP kept (495 of 1100). The first phase 2 pounce rose to the perch at Y 731.7, then landed back on the summit terrain at Y 615.
+- **Baize, phase change in mid-pounce** (the case that killed it before the fix). HP was cut while Baize was anchored in the air at Y 648. The flight cancelled, the root unanchored, and Baize dropped onto the terrain at Y 616 alive. It reached phase 2 at 1.0 s.
+- **Wu.** Phase 2 at about 0.66 s (reveal 0.55), Recovery until about 2.9 s, HP kept (562 of 1250), no drift on the ravine floor.
+- **Not yet tested:** multiplayer.
+- **Found: the reserved arena sites are placeholders.** Every boss but Shen is Inactive in the overworld (`Overworld.ReservedArenas`), so no arena, floor or pillars are built and nothing spawns them. The reserved heights do not match the terrain:
+  - Baize: Y 700 against summit terrain at about Y 611, so its pounce perch floats about 115 studs above the ground.
+  - Wu: Y 0 against ravine terrain at about Y 238, so a probe spawn falls into the void (to Y -406).
+
+  For both tests, the probe moved the body onto the terrain. Before activating any of these bosses:
+  1. Set each reserved Center Y to the terrain, or to a built arena slab, three studs under the spawn.
+  2. Add a test that each reserved site's floor sits on the terrain.
