@@ -18,6 +18,15 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 3 · M1-02 · Blocked after three rounds (3 Dec 2026)
+
+- **Built by** codex-worker (round 1) and agy-worker (rounds 2 and 3). `verify_all` SUCCESS with the card in the tree (threat code 47/0, photosensitivity 240/0).
+- **Round 1 FAIL:** marks were about 2% opaque (the full-screen flash cap applied to a small mark), the probe did not find the client mark, and interrupted fades were short. Fixed: 56 px marks with an area-weighted cap.
+- **Round 2 FAIL:** the cap stepped with the mark count, Dodge was unreachable, and the probe ignored resolution. Fixed. The leash case is truthful: the queued attack still fires.
+- **Round 3 FAIL (blocking):** fades are rate-limited (`dt/0.35`), so a partial change (to a capped sub-full peak) takes under 0.35 s. Fix: drive each mark and the cap with a fixed-length eased ramp (`ThreatCode.stepRamp`) and test a sub-full ramp. Not blocking: guard `anchorMark` with `IsDescendantOf(game)`, and rebind a retiring mark to a re-added root.
+- **State:** parked (3 Dec, after the usage reset) as commit on `expansion/m1-02-parked`, taken out of the tree by hash check, set `Blocked` on BOARD. Waiting on the creator: rework or hold.
+- **Paths:** new `src/shared/ThreatCode.luau`, `src/client/Controllers/ThreatMarks.luau`, `tools/test_threat_code.luau`, `tools/probes/m1_02_threat_marks.luau`. Edited: `AIService`, `GuardRoster`, `WorldDefinitions`, `CombatRules`, `WeaponSchema`, `Bootstrap.client`, `default.project.json` (two M1-02 entries only), `tools/test_photosensitivity.luau`. Not ours: `BiomeDressing`, `Overworld`, `test_landmark_layout`, `test_vesperhold_massing`.
+
 ## Iteration 2 · section 12 moves (3 Dec 2026)
 
 - **D1:** the creator approved the vow-bead numbers ("Use those numbers": +6 health and +3 posture per four beads, at most six steps). M1-09 moved to Ready.

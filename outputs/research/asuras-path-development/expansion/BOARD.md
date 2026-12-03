@@ -104,7 +104,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The UI session has the `KnotsLeft` attribute name for the knot pips.
 
 ### M1-02 · The three-answer threat code
-- **Status:** Ready
+- **Status:** Blocked (3 Dec 2026) after three failed review rounds. Code parked on the local ref `expansion/m1-02-parked`; nothing landed or reached Studio.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-01 · **Design:** EX-33, EX-05
 - **Files:**
@@ -130,6 +130,12 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - No edits to `EnemyBars`, `EnemyPlate`, `BossHud` or any other HUD file.
   - Nothing flashes.
 - **Evidence:**
+  - Built through workers. With the card in the tree, `verify_all` passed (`test_threat_code` 47/0, `test_photosensitivity` 240/0, no line removed). `test_combat_*`, `test_perilous_guard` and `test_shen_*` had no diff.
+  - Design: attribute `ThreatAnswer` in a new `Shared.ThreatCode`. Answers: Hollow Toll Clear (timing and damage unchanged), Sundering Qi Palm and Crescent Moon Cyclone Deflect, and guards by archetype (VowKeeper, CaptainAndCrew and Pair Deflect; Brute, Hunter and Beast Dodge). Tones from the project: `Bell`, `ShenJadeChime`, `BasinGong`.
+  - Round 1: the marks were about 2% opaque, because the full-screen flash cap was applied to a small mark. Fixed with 56 px marks and an area-weighted cap, since WCAG's flash thresholds depend on screen area.
+  - Round 2: the cap stepped when a second mark appeared, Dodge was unreachable, and the probe passed on a cancelled attack. All fixed. The leash case was found truthful: a queued attack still fires after the leash.
+  - Round 3, still blocking: fades are speed-limited, so a mark that settles below full strength (small screens with several marks) fades in under 0.35 s. The fix is small: drive each mark and the cap with the fixed-length eased ramp `ThreatCode.stepRamp` already has, and test a partial ramp.
+  - Not run: the Play probe (`tools/probes/m1_02_threat_marks.luau`, parked).
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
 - **Status:** Ready
