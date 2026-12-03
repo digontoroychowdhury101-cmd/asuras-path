@@ -1,6 +1,7 @@
 --!nonstrict
--- Unmapped Studio-only probe (post-F26 Step 4, Twin Sentinels greybox). Insert into ServerScriptService
--- during Play (never save); answers ServerStorage.TwinsQA:Invoke(op, ...).
+-- Unmapped Studio-only probe (post-F26 Step 4, Twin Sentinels; rewired to the M4-01 court gate and floor height for
+-- M4-02). Insert into ServerScriptService during Play (never save); answers ServerStorage.TwinsQA:Invoke(op, ...).
+-- "enter" opens the court's gate by Interact, which needs Shen's flag in the live session.
 -- Evidence types: entry placement, KO protection and heals are a seeded Studio diagnostic; "roll",
 -- "dash" and "deflect" runs push the player's own intents through the real CharacterService path at a
 -- fixed lead before the next Twin impact (server-timed, so also seeded). Boss AI, strikes, perilous
@@ -13,6 +14,10 @@ local Characters = require(SSS.AsurasPath.Services.CharacterService)
 local AI = require(SSS.AsurasPath.Services.AIService)
 local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local Rules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
+-- Expansion M4-02: the Twins fight in their court on the reserved Forest site (M4-01), not the old greybox at Y 3.
+local Overworld = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
+local COURT = Overworld.Courts.TwinSentinels
+local STAND = COURT.Floor + 3 -- a player's root on the court floor
 
 local FACING = math.deg(math.acos(0.15)) -- half cone in which a guard or deflect faces an attacker
 local impacts, events, cues = {}, {}, {}
@@ -118,10 +123,15 @@ function ops.info()
 	end
 	return table.concat(out, "\n")
 end
+-- The court's gate is a shut door the server opens (expansion M4-01): stand at it and press Interact. The server admits
+-- only a player whose session holds Shen's flag; this op never sets it (the M4-02 probe, tools/probes/m4_02_orders.luau,
+-- seeds and restores it).
 function ops.enter()
-	local trigger = World.FogGates.Gate_TwinSentinels.Trigger.Center
-	Characters.Teleport(own().Id, CFrame.new(trigger.X, 3, trigger.Z) * CFrame.Angles(0, 0, 0))
-	return "placed in the gate trigger"
+	local gate = COURT.Gate
+	Characters.Teleport(own().Id, CFrame.new(gate.Outside.X, STAND, gate.Placement.Z + 8))
+	task.wait(0.5)
+	local opened, why = Characters.GetHooks().Interact(own().Id)
+	return string.format("court gate: %s %s", tostring(opened), tostring(why))
 end
 function ops.protect(on) protect = on == true; return "protect " .. tostring(protect) end
 function ops.sustain(on) sustain = on == true; return "sustain " .. tostring(sustain) end
@@ -172,7 +182,7 @@ function ops.away(distance)
 			local me = own().Root.Position
 			local flat = (me - e.Root.Position) * Vector3.new(1, 0, 1)
 			local spot = e.Root.Position + flat.Unit * distance
-			Characters.Teleport(own().Id, CFrame.lookAt(Vector3.new(spot.X, 3, spot.Z), Vector3.new(e.Root.Position.X, 3, e.Root.Position.Z)))
+			Characters.Teleport(own().Id, CFrame.lookAt(Vector3.new(spot.X, STAND, spot.Z), Vector3.new(e.Root.Position.X, STAND, e.Root.Position.Z)))
 			return "away " .. distance
 		end
 	end
@@ -186,8 +196,8 @@ function ops.hold(seconds, distance)
 	if bull and distance then
 		local look = bull.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local spot = bull.Root.Position + look.Unit * distance
-		spot = Vector3.new(spot.X, 3, spot.Z)
-		Characters.Teleport(own().Id, CFrame.lookAt(spot, Vector3.new(bull.Root.Position.X, 3, bull.Root.Position.Z)))
+		spot = Vector3.new(spot.X, STAND, spot.Z)
+		Characters.Teleport(own().Id, CFrame.lookAt(spot, Vector3.new(bull.Root.Position.X, STAND, bull.Root.Position.Z)))
 	end
 	return "held"
 end
@@ -218,8 +228,8 @@ function ops.window(seconds, side)
 			last = f.Move.Id
 			local look = bull.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
 			local spot = bull.Root.Position + look.Unit * (if side == "front" then 4 else -4)
-			spot = Vector3.new(spot.X, 3, spot.Z)
-			Characters.Teleport(me.Id, CFrame.lookAt(spot, Vector3.new(bull.Root.Position.X, 3, bull.Root.Position.Z)))
+			spot = Vector3.new(spot.X, STAND, spot.Z)
+			Characters.Teleport(me.Id, CFrame.lookAt(spot, Vector3.new(bull.Root.Position.X, STAND, bull.Root.Position.Z)))
 			task.delay(0.03, function()
 				local d = bull.Root.Position - me.Root.Position
 				Characters.PushIntent(me.Id, "Light", nil, d.X / d.Magnitude, d.Z / d.Magnitude)
@@ -301,7 +311,7 @@ function ops.bull(seconds, punish)
 end
 -- Seeded: player and both Twins to fixed spots (player at x,z facing north; Twins 9 studs north).
 function ops.stage(x, z)
-	Characters.Teleport(own().Id, CFrame.lookAt(Vector3.new(x, 3, z), Vector3.new(x, 3, z - 10)))
+	Characters.Teleport(own().Id, CFrame.lookAt(Vector3.new(x, STAND, z), Vector3.new(x, STAND, z - 10)))
 	for i, e in twins() do
 		Characters.Teleport(e.Id, CFrame.lookAt(Vector3.new(x + (i - 1.5) * 8, e.Root.Position.Y, z - 9), Vector3.new(x, e.Root.Position.Y, z)))
 	end
@@ -327,8 +337,8 @@ function ops.face(name, distance, lx, lz)
 	for _, e in twins() do
 		if string.find(e.Model.Name, name, 1, true) then
 			local p = e.Root.Position
-			local spot = Vector3.new(p.X - (lx or 0) * (distance or 8), 3, p.Z - (lz or -1) * (distance or 8))
-			Characters.Teleport(own().Id, CFrame.lookAt(spot, Vector3.new(p.X, 3, p.Z)))
+			local spot = Vector3.new(p.X - (lx or 0) * (distance or 8), STAND, p.Z - (lz or -1) * (distance or 8))
+			Characters.Teleport(own().Id, CFrame.lookAt(spot, Vector3.new(p.X, STAND, p.Z)))
 			return "facing " .. e.Model.Name
 		end
 	end

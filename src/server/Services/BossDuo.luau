@@ -28,15 +28,22 @@ function Duo.present(bossId: string): boolean
 	end
 	return false
 end
+-- A Twin under a killing deathblow is already felled: its KO lands when the execution ends (CombatRules, the
+-- DeathblowVictim exit). Expansion M4-02: two falls that close together complete the fight with no oath.
+local function executed(id: number): boolean
+	local e = Characters.GetEntity(id)
+	return e ~= nil and e.Fighter.State == "DeathblowVictim" and (e.Fighter.PendingKO or e.Fighter.ActiveHP <= 0)
+end
 -- True when the encounter is won; the second value is the Twin who just swore the oath (the
--- caller opens the "Enrage" handoff for the participants).
+-- caller opens the "Enrage" handoff for the participants). A survivor already being executed swears
+-- nothing; its own KO completes the encounter.
 function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 	local encounter = encounters[bossId]
 	if not encounter or encounter.Finished then return false, nil end
 	Tactics.reset(victim)
 	local survivor = Duo.alive(bossId)
 	if survivor then
-		if #encounter.Members == 2 and not encounter.Enraged then
+		if #encounter.Members == 2 and not encounter.Enraged and not executed(survivor) then
 			encounter.Enraged = true
 			local e = Characters.GetEntity(survivor)
 			local boss = encounter.Boss

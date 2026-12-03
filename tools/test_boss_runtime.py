@@ -421,6 +421,67 @@ G.Setup({1});G.FailSpawn()
 check(not G.Enter(1,gate) and actors[1].Root.Position.Z==gate.Outside.Z,"failed spawn returns entrant outside safely")
 print("Boss fog coordinator: encounter and lake lifecycle passed")
 ''')
+# Expansion M4-02: both kill orders, a near-simultaneous double fall and a reset on the real BossDuo (the court, wipe and
+# retry run end to end in tools/test_twins_orders.luau).
+chunks.append(r'''
+local duoChecks=checks
+local twinsDef=World.Bosses.TwinSentinels
+local function oaths() local n=0;for _,c in cues do if c.Kind=="BossEnrage" then n+=1 end end;return n end
+local function pair(a:number,b:number):(any,any)
+ local z=actor(a,0,3,0);local o=actor(b,16,3,0)
+ z.Model.Name,o.Model.Name=twinsDef.Name,twinsDef.Partner.Name
+ Duo.register(twinsDef,{a,b});return z,o
+end
+-- The Ox first: Zhao swears the oath once, fully restored, and his fall completes the fight once.
+local z,o=pair(-50,-51);local before=oaths()
+z.Fighter.ActiveHP=30;o.Fighter.State="KO"
+local won,sworn=Duo.onKO(twinsDef.Id,-51)
+check(not won and sworn==-50,"Ox first: Zhao swears the oath")
+check(z.Fighter.ActiveHP==z.Fighter.MaxHP and z.Model:GetAttribute("AsuraBossEnraged")==true,"Ox first: Zhao is fully restored")
+check(oaths()==before+1 and cues[#cues].Data.survivor==twinsDef.Name,"Ox first: one oath cue, naming Zhao")
+z.Fighter.ActiveHP=10;Duo.onKO(twinsDef.Id,-51)
+check(z.Fighter.ActiveHP==10 and oaths()==before+1,"Ox first: a repeated KO swears no second oath")
+z.Fighter.State="KO"
+check(Duo.onKO(twinsDef.Id,-50),"Ox first: Zhao's fall completes the fight")
+check(not Duo.onKO(twinsDef.Id,-50) and not Duo.onKO(twinsDef.Id,-51),"Ox first: the fight completes once")
+Duo.forget(twinsDef.Id)
+-- Both down before either KO is read: complete once, no oath.
+z,o=pair(-52,-53);before=oaths()
+z.Fighter.State="KO";o.Fighter.State="KO";o.Fighter.ActiveHP=0
+local w1,s1=Duo.onKO(twinsDef.Id,-52);local w2=Duo.onKO(twinsDef.Id,-53)
+check(w1 and s1==nil and not w2 and oaths()==before and o.Fighter.ActiveHP==0,"double fall in one step: complete once, no oath")
+Duo.forget(twinsDef.Id)
+-- The partner is under a killing deathblow when the first KO is read: no oath, and its own KO completes the fight once.
+for _,first in {-54,-55} do
+ z,o=pair(-54,-55);before=oaths()
+ local second=if first==-54 then o else z
+ second.Fighter.State="DeathblowVictim";second.Fighter.ActiveHP=0;second.Fighter.PendingKO=true
+ actors[first].Fighter.State="KO"
+ local won1,sworn1=Duo.onKO(twinsDef.Id,first)
+ check(not won1 and sworn1==nil and oaths()==before and second.Model:GetAttribute("AsuraBossEnraged")==nil and second.Fighter.ActiveHP==0,
+  "a fall while the partner is being executed swears no oath")
+ second.Fighter.State="KO"
+ check(Duo.onKO(twinsDef.Id,second.Id) and not Duo.onKO(twinsDef.Id,second.Id),"the executed partner's KO completes the fight once")
+ Duo.forget(twinsDef.Id)
+end
+-- A reset cancels both members' attacks and motion; the next registration swears the oath afresh.
+z,o=pair(-56,-57)
+player.Fighter=Combat.new(1,"Jian",0);player.Root.Position=vec(0,3,12)
+now=90
+Scheduler.start(-56,thrust,1,allowed,now);Scheduler.start(-57,sweep,1,allowed,now)
+check(z.Root.Anchored and Scheduler.lastImpact(-56)~=nil and Scheduler.lastImpact(-57)~=nil,"both Twins have attacks pending")
+Duo.forget(twinsDef.Id)
+check(not z.Root.Anchored and Scheduler.lastImpact(-56)==nil and Scheduler.lastImpact(-57)==nil and #Duo.members(twinsDef.Id)==0,
+ "reset cancels both Twins' attacks and releases the lunge")
+local prior=#hits;now=95
+check(not Scheduler.step(-56,now) and not Scheduler.step(-57,now) and #hits==prior,"no canceled Twin attack lands after the reset")
+z.Fighter=Combat.new(-56,"Jian",0);o.Fighter=Combat.new(-57,"Jian",0);Duo.register(twinsDef,{-56,-57});before=oaths()
+o.Fighter.State="KO";Duo.onKO(twinsDef.Id,-57)
+check(oaths()==before+1,"after a reset the retry swears the oath again")
+Duo.forget(twinsDef.Id)
+for id=-57,-50 do actors[id]=nil end
+print(string.format("Twins kill orders: %d checks passed",checks-duoChecks))
+''')
 generated = ROOT / "work/test_boss_runtime.generated.luau"
 generated.parent.mkdir(exist_ok=True)
 generated.write_text("\n".join(chunks))
