@@ -359,6 +359,9 @@
           "WitnessRules": {
             "$path": "src/shared/WitnessRules.luau"
           },
+          "LiftRules": {
+            "$path": "src/shared/LiftRules.luau"
+          },
           "GraveRobberCamp": {
             "$path": "src/shared/GraveRobberCamp.luau"
           },
@@ -552,6 +555,9 @@
             "$className": "RemoteEvent"
           },
           "BellCallRemote": {
+            "$className": "RemoteEvent"
+          },
+          "LiftRemote": {
             "$className": "RemoteEvent"
           }
         },
@@ -773,6 +779,9 @@
           "WitnessService": {
             "$path": "src/server/Services/WitnessService.luau"
           },
+          "LiftService": {
+            "$path": "src/server/Services/LiftService.luau"
+          },
           "GraveRobberCampService": {
             "$path": "src/server/Services/GraveRobberCampService.luau"
           },
@@ -980,6 +989,9 @@
         },
         "WitnessBirds": {
           "$path": "src/client/Controllers/WitnessBirds.client.luau"
+        },
+        "Lift": {
+          "$path": "src/client/Controllers/Lift.client.luau"
         },
         "AsurasPath": {
           "$className": "Folder",

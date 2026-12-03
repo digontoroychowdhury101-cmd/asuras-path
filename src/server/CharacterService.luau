@@ -1926,6 +1926,20 @@ function Service.Teleport(id: number, cframe: CFrame)
 	end
 end
 
+-- Expansion M2-04 (LiftService): moves a knocked-out player's respawn to `at` (Service.Now time) and, given `spawn`,
+-- wakes them there instead of at their altar. Refused for a standing fighter, a duel or a respawn already under way.
+function Service.HoldRespawn(id: number, at: number, spawn: CFrame?): boolean
+	local e = entities[id]
+	if not e or e.Kind ~= "Player" or e.Fighter.State ~= "KO" or e.Duel ~= nil or e.Respawning then
+		return false
+	end
+	e.RespawnAt = at
+	if spawn then
+		e.SpawnOverride = spawn
+	end
+	return true
+end
+
 function Service.SetRespawnPoint(id: number, cframe: CFrame)
 	local e = entities[id]
 	if e then

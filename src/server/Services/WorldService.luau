@@ -109,6 +109,7 @@ type Interactable = (userId: number, position: Vector3) -> (boolean?, string?)
 local interactables: { Interactable } = {}
 local tickCounter = 0
 local running = false
+local lift: any = nil -- Expansion M2-04: LiftService, started at the end of WorldService.Start
 
 -------------------------------------------------------------------------------------------------
 -- Geometry helpers
@@ -687,15 +688,30 @@ local function onPlayerDeath(s: Session)
 		end
 		return ok, err
 	end)
-	s.Elixirs = s.MaxElixirs
-	s.ElixirsDirty = true
 	local altar = World.Altars[s.ActiveAltar] or World.startingAltar()
-	task.delay(Settings.Respawn.PlayerDelay, function()
+	local function refill()
+		s.Elixirs = s.MaxElixirs
+		s.ElixirsDirty = true
+	end
+	local function resetRegion()
 		if running then
 			AI.RespawnRegion(altar.Region, true, s.UserId)
 			AI.Shelter(s.UserId, altar.Placement.X, altar.Placement.Z, altar.Radius + ALTAR_SHELTER)
 		end
-	end)
+	end
+	-- M2-04: with a party friend near, the Lift may hold the player down where they fell. The gourd refill and the region
+	-- reset then wait until they return to the altar, and a Lift skips both. The Essence above has dropped either way.
+	if lift then
+		local asked, held = pcall(lift.Fell, s.UserId, position, function()
+			refill()
+			resetRegion()
+		end)
+		if asked and held == true then
+			return
+		end
+	end
+	refill()
+	task.delay(Settings.Respawn.PlayerDelay, resetRegion)
 end
 
 -------------------------------------------------------------------------------------------------
@@ -1525,6 +1541,7 @@ function WorldService.Start()
 		end
 		s.Leaving = true
 		destroyStain(s)
+		if lift then pcall(lift.Leaving, player.UserId) end -- M2-04: a held player's gourd refill, before the save
 		flush(s)
 		for gateId, fight in fights do
 			if fight.Participants[player.UserId] then
@@ -1553,10 +1570,34 @@ function WorldService.Start()
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player.UserId, "Player")
 	end
+	-- Expansion M2-04: the Lift. Started here, so Bootstrap is untouched; without it a knockout behaves as before.
+	local liftStarted, liftProblem = pcall(function()
+		local module = script.Parent:FindFirstChild("LiftService")
+		if not module then
+			error("LiftService is missing")
+		end
+		local service = require(module :: ModuleScript) :: any
+		service.Start({
+			InBossFight = WorldService.IsInBossFight,
+			Leaving = function(userId: number): boolean
+				local s = sessions[userId]
+				return s == nil or s.Leaving
+			end,
+			InCombat = function(userId: number): boolean
+				return AI.IsHunting(userId) or WorldService.IsInBossFight(userId)
+			end,
+		})
+		table.insert(disconnectors, service.Destroy)
+		lift = service
+	end)
+	if not liftStarted then
+		warn("[WorldService] Lift startup failed: " .. tostring(liftProblem))
+	end
 end
 
 function WorldService.Destroy()
 	running = false
+	lift = nil
 	for _, disconnect in disconnectors do
 		disconnect()
 	end
