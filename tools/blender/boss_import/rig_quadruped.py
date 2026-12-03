@@ -8,7 +8,8 @@ appendages moving, mouth, etc.").
 2. Build ARM_<stem> from fit_quadruped.py's skeleton.json.
 3. Weights are a function of position alone (inverse fourth power of the distance to each allowed bone, the four largest
    kept), so the duplicate vertices the glTF importer makes along every UV seam weigh exactly alike and the skin cannot
-   tear there. Allowed bones: the tail piece follows only Hips and the tail chain; the body never follows the tail; a
+   tear there. Allowed bones: the tail follows only Hips and the tail chain (a separate tail piece, or, when the tail
+   is joined to the body, what lies behind its root nearest a tail bone); the body never follows the tail past Tail1; a
    left bone never moves the right side, nor the reverse; the jaw takes what a flood fill from the chin reaches below
    the mouth plane (see jaw_region), softened at its edge. Then the weights are smoothed over the welded surface.
 4. Split into skinned chunks of at most CHUNK triangles by recursive bisection along the longest axis (the tail piece
@@ -186,21 +187,33 @@ def weights(obj, bones):
     lab, weld = pieces(co, faces)
     labels, counts = np.unique(lab, return_counts=True)
     body = labels[np.argmax(counts)]
-    tail_label = None
-    for l, c in sorted(zip(labels, counts), key=lambda t: -t[1]):
-        if l != body and c > 300 and abs(g[lab == l, 0].mean()) < 0.1:
-            tail_label = l
-            break
-    on_tail = lab == tail_label if tail_label is not None else np.zeros(n, bool)
     names = [b["name"] for b in bones if b["name"] != "Root"]
     by = {b["name"]: b for b in bones}
     H = {k: np.array(by[k]["head"]) for k in names}
     T = {k: np.array(by[k]["tail"]) for k in names}
     D = np.stack([seg_dist(g, H[k], T[k]) for k in names], 1)
+    tail_cols = [j for j, k in enumerate(names) if k.startswith("Tail")]
+    root_z = H["Tail1"][2] if "Tail1" in H else -9.0
+    tail_label = None
+    for l, c in sorted(zip(labels, counts), key=lambda t: -t[1]):
+        sel = lab == l
+        if l != body and c > 300 and abs(g[sel, 0].mean()) < 0.1 and g[sel, 2].mean() < root_z:
+            tail_label = l
+            break
+    connected = tail_label is None and bool(tail_cols)
+    if tail_label is not None:
+        on_tail = lab == tail_label
+    elif connected:
+        # the tail is part of the body (phase 1): it is whatever lies behind its root and is nearest a tail bone
+        on_tail = np.isin(np.argmin(D, 1), tail_cols) & (g[:, 2] < root_z)
+    else:
+        on_tail = np.zeros(n, bool)
     allow = np.ones_like(D, bool)
     for j, k in enumerate(names):
         tailish = k.startswith("Tail")
-        allow[:, j] &= np.where(on_tail, tailish or k == "Hips", not tailish)
+        # a joined tail may pull the rump with its first bone, so the join bends instead of creasing
+        body_ok = (not tailish) or (connected and k == "Tail1")
+        allow[:, j] &= np.where(on_tail, tailish or k == "Hips", body_ok)
         if k.startswith("L_"):
             allow[:, j] &= g[:, 0] > -SIDE_X
         if k.startswith("R_"):

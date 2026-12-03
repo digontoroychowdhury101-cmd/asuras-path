@@ -106,8 +106,22 @@ The crest stays as it is, by the creator's word ("do with the crest whatever you
    - The first extreme pose turned each neck bone 10-12° about its local Z, which pitched the head into the forepaw. The angles are now halved; re-render on the next run.
    - The bone names differ from RIG_RUNTIME.md's suggestion (`FrontL_Upper` and so on). `skeleton.json` is the contract, and clips must key those names.
 
+## Baize phase 1 rig
+
+The source is `work/boss_inputs/glb/Venerable-Baize-Phase-1-PBR.glb`, 1,000,000 triangles.
+
+- **Decimation.** At 0.5, 0.3 and 0.2 the face, cyan eyes, fangs and claws look the same as the source; 0.2 holds up too. The chosen ratio is 0.3: 300,000 triangles. Sheet: `work/boss_import/sheets/baize_p1_decimate.jpg`.
+- **Head.** It is turned about 46° to its left, like phase 2.
+  - The landmarks in `baize_p1_landmarks.json` come from the base-colour texture rather than depth: the cyan eyes give the facing, and the red mouth interior gives the mouth. That method suits any boss whose eyes or mouth have their own colour.
+- **Tail.** Phase 1's tail is joined to the body, not a separate piece.
+  - `fit_quadruped.py` now floods from the rump midline through everything behind the rump, leaving out the hind legs below the hips.
+  - `rig_quadruped.py` takes as tail what lies behind `Tail1` and is nearest a tail bone. It lets the rump follow `Tail1`, so the join bends instead of creasing.
+- **Result.** 17 chunks of about 17.6k triangles: 14 body and 3 tail.
+  - The pose gate passes: the jaw opens and shuts, the raised-paw swipe, spine and tail deform cleanly, and the third eye and horns ride the head.
+  - Output: `work/boss_import/baize_p1/rig/`.
+
 ## Next
 
 1. Get the creator's verdict on the Iron Bull texture pass.
-2. Baize: run the same pass on phase 1 (decimation study, fit, rig). Then a Studio spike from RIG_RUNTIME.md: one skinned chunk with a clip keyed on these bone names, played by a Creature actor's Animator. After that, author clips (Idle, Walk, Run, Strike, MeteorPounce, FeralClaws, RidgeMaw, Transform, PostureBreak, Death).
+2. Baize: a Studio spike from RIG_RUNTIME.md, with one skinned chunk and a clip keyed on these bone names, played by a Creature actor's Animator. Then author clips (Idle, Walk, Run, Strike, MeteorPounce, FeralClaws, RidgeMaw, Transform, PostureBreak, Death) and bake the decimated detail into the normal maps. Ask the creator before the first push of boss asset files, because the repo is public.
 3. Write the boss-agnostic `tools/bootstrap.py` and the `BossProbe`, `boss_preview` and `BossFingerprint` harness (M2).

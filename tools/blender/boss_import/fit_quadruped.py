@@ -258,7 +258,41 @@ def fit(path, landmarks=None):
             bone("Tail%d" % (i + 1), "Hips" if i == 0 else "Tail%d" % i, chain[i], chain[i + 1])
         print("TAIL piece %d points, %d hops, root gap %.3f" % (len(reach), int(d.max()), best))
     else:
-        print("TAIL none found")
+        # the tail is joined to the body (phase 1): flood from the rump midline through what lies behind the rump,
+        # leaving out the hind legs below the hips, then order by hops as above
+        rump_z = pelvis[2] - 0.05
+        hind = np.concatenate([tracks[k] for k in ("LHind", "RHind")])
+        idx = np.nonzero((weld_pos[:, 2] < rump_z) & (comp == body_label))[0]
+        P = weld_pos[idx]
+        dleg = np.full(len(P), 9.0)
+        for h in hind:
+            dleg = np.minimum(dleg, np.hypot(P[:, 0] - h[1], P[:, 2] - h[2]))
+        idx = idx[~((dleg < 0.12) & (P[:, 1] < pelvis[1]))]
+        mask = np.zeros(len(weld_pos), bool)
+        mask[idx] = True
+        adj = {}
+        for a, b, c in tri[mask[tri].all(1)]:
+            for u, v in ((a, b), (b, c), (c, a)):
+                adj.setdefault(u, set()).add(v)
+                adj.setdefault(v, set()).add(u)
+        nodes = np.array(list(adj))
+        start = nodes[np.argmin(np.linalg.norm(weld_pos[nodes] - [0.0, pelvis[1] + 0.05, rump_z], axis=1))]
+        hops, q = {start: 0}, deque([start])
+        while q:
+            u = q.popleft()
+            for v in adj[u]:
+                if v not in hops:
+                    hops[v] = hops[u] + 1
+                    q.append(v)
+        reach = np.array(list(hops))
+        d = np.array([hops[n] for n in reach], dtype=float)
+        edges = np.linspace(0, d.max(), TAIL_BONES + 1)
+        cents = [weld_pos[reach[(d >= edges[i]) & (d <= edges[i + 1])]].mean(0) for i in range(TAIL_BONES)]
+        root = np.array([0.0, pelvis[1], rump_z])
+        chain = [root] + cents[1:] + [weld_pos[reach[np.argmax(d)]]]
+        for i in range(TAIL_BONES):
+            bone("Tail%d" % (i + 1), "Hips" if i == 0 else "Tail%d" % i, chain[i], chain[i + 1])
+        print("TAIL joined: %d points, %d hops" % (len(reach), int(d.max())))
     for k, t in tracks.items():
         print("LEG %s trace %.3f..%.3f (%d slices)" % (k, t[0, 0], t[-1, 0], len(t)))
     return pos, bones

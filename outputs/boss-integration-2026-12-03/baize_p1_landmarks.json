@@ -1,0 +1,8 @@
+{
+ "_about": "Venerable Baize phase 1 face landmarks for fit_quadruped.py, glTF units (+Y up, +Z face, +X the beast's left). The head looks about 46 degrees to its left (forward 0.725, 0, 0.688). Found from the base-colour texture: the cyan main eyes at (0.101, -0.061, 0.861) and (0.175, -0.052, 0.783), a third eye above them, the red mouth interior centred at (0.151, -0.17, 0.797); nose, lip and chin are the front-most points along that facing in their height bands.",
+ "skull": [0.08, -0.052, 0.767],
+ "nose": [0.196, -0.123, 0.869],
+ "hinge": [0.093, -0.18, 0.742],
+ "chin": [0.13, -0.23, 0.815],
+ "mouth": [0.19, -0.17, 0.81]
+}
