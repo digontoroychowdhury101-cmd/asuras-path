@@ -1,5 +1,5 @@
 --!strict
-local Rules={}
+local Rules={WagersEnabled=false}
 function Rules.rank(elo: number,games: number): string
  if games==0 then return "Unranked" end
  if elo<1100 then return "Ash Disciple" elseif elo<1400 then return "Iron Vanguard"

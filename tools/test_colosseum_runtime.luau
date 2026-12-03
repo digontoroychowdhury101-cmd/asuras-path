@@ -177,7 +177,19 @@ Wagers.Start(Colosseum)
 Colosseum.Start()
 local function tick(seconds: number) local finish = clock + seconds; while clock < finish do clock += 0.3; heartbeat:Fire(0.3); task.wait(0) end end
 local function intent(player, payload) remotes.ColosseumIntent.OnServerEvent:Fire(player, payload); task.wait(0) end
-local function wager(match, fighter, amount) remotes.WagerIntent.OnServerEvent:Fire(spectator, { action = "Wager", match = match, fighter = fighter, amount = amount }); task.wait(0); clock += 1 end
+local function wager(match, fighter, amount)
+	local packets = remotes.WagerIntent.Sent
+	local before = #packets
+	remotes.WagerIntent.OnServerEvent:Fire(spectator, { action = "Wager", match = match, fighter = fighter, amount = amount })
+	task.wait(0); clock += 1
+	return if #packets == before + 1 then packets[#packets].P else nil
+end
+local function seedWager(match, fighter, amount)
+	assert(engine:Transaction(7, function(p)
+		p.qiEssence -= amount
+		p.arenaWagers[match] = { Fighter = fighter, Amount = amount, State = "Pending" }
+	end))
+end
 local function sent(id, action) local hit; for _, s in remotes.ColosseumIntent.Sent do if s.To == id and s.P.action == action then hit = s.P end end; return hit end
 local function cue(kind) local hit; for _, c in cues do if c.Kind == kind then hit = c.Data end end; return hit end
 local function live() local id; for m, s in started do if not ended[m] then id = m end end; return id end
@@ -195,20 +207,23 @@ local statsA, statsB = applied[8], applied[9]
 check("ranked applies normalized stats: a grinded build gains nothing", statsA and statsB and statsA.Ranked and statsA.Stats.MaxHP == statsB.Stats.MaxHP and statsA.Stats.MaxHP ~= nil)
 check("hooks serve normalized stats during the match", type(hooks.Stats(8)) == "table" and duelA.Attributes.AsuraArenaNormalized == true)
 local bank = qi(7)
-wager(ranked, 8, 100)
-check("a spectator wager escrows before the bell", qi(7) == bank - 100 and engine:Get(7).arenaWagers[ranked])
+local refused = wager(ranked, 8, 100)
+check("a spectator wager is refused before the bell", qi(7) == bank and engine:Get(7).arenaWagers[ranked] == nil
+	and refused and refused.message == "Wagers are closed.")
 remotes.WagerIntent.OnServerEvent:Fire(duelB, { action = "Wager", match = ranked, fighter = 9, amount = 100 }); task.wait(0)
 check("a duelist cannot wager on their own match", next(engine:Get(9).arenaWagers) == nil)
 tick(12.5)
-local before = qi(7); wager(ranked, 9, 100)
-check("the opening bell closes wagering", qi(7) == before)
+local before = qi(7); refused = wager(ranked, 9, 100)
+check("wagers are also refused after the bell", qi(7) == before and engine:Get(7).arenaWagers[ranked] == nil
+	and refused and refused.message == "Wagers are closed.")
+seedWager(ranked, 8, 100)
 -- KO and settlement.
 started[ranked].Done(ranked, 8, false, 1, {})
 tick(4)
 check("the winner's ELO rises and the loser's falls exactly once", engine:Get(8).colosseum.Wins == 1 and engine:Get(9).colosseum.Losses == 1 and engine:Get(8).elo > 1000 and engine:Get(9).elo < 1000)
 check("inboxes are cleared after settlement", engine:Get(8).pendingMatches[ranked] == nil and engine:Get(9).pendingMatches[ranked] == nil)
 tick(6)
-check("the winning wager pays 1.8x once", qi(7) == bank + 80)
+check("the pending winning wager refunds its stake once", qi(7) == bank and engine:Get(7).arenaWagers[ranked].State == "Settled")
 check("Colosseum.Recover after settlement duplicates nothing", Colosseum.Recover(8) and engine:Get(8).colosseum.Wins == 1)
 check("story stats return after the match", hooks.Stats(8) == "story:8" and ended[ranked] ~= nil)
 
@@ -228,12 +243,12 @@ check("an Open spar moves no rating", engine:Get(8).elo == elo and engine:Get(9)
 stand(8, onThreshold(1)); stand(9, onThreshold(2)); tick(3)
 intent(duelA, { action = "Enqueue" }); intent(duelB, { action = "Enqueue" }); tick(0.6)
 local forfeit = live()
-bank = qi(7); wager(forfeit, 9, 100); tick(12.5)
+bank = qi(7); tick(12.5); seedWager(forfeit, 9, 100)
 Colosseum.Disconnect(9); assert(engine:Release(9)); leave(9)
 tick(4)
 check("a leaver forfeits: the remaining duelist wins once", engine:Get(8).colosseum.Wins == 2)
 tick(6)
-check("a wager on the leaver is lost, not refunded", qi(7) == bank - 100)
+check("a pending wager on the leaver refunds its stake", qi(7) == bank and engine:Get(7).arenaWagers[forfeit].State == "Settled")
 join(9, "Jade"); stand(9, onThreshold(2))
 check("the leaver's pending result settles on rejoin, once", engine:Get(9).pendingMatches[forfeit] ~= nil and Colosseum.Recover(9)
 	and engine:Get(9).colosseum.Losses == 2 and engine:Get(9).pendingMatches[forfeit] == nil and Colosseum.Recover(9) and engine:Get(9).colosseum.Losses == 2)
@@ -262,13 +277,12 @@ down["AsuraMatches_v1:"] = nil; intent(duelA, { action = "Dequeue" }); intent(du
 tick(3)
 intent(duelA, { action = "Enqueue" }); intent(duelB, { action = "Enqueue" }); tick(8)
 local shut = live()
-bank = qi(7); wager(shut, 8, 100)
+bank = qi(7); seedWager(shut, 8, 100)
 local winsA, lossesB = engine:Get(8).colosseum.Wins, engine:Get(9).colosseum.Losses
 Colosseum.Close(); Wagers.Close(); task.wait(1)
 check("shutdown cancels the ranked match without rating changes", shut ~= nil and engine:Get(8).colosseum.Wins == winsA and engine:Get(9).colosseum.Losses == lossesB
 	and data[JOURNAL .. shut].state == "Cancelled")
-Wagers.Recover(7)
-check("shutdown refunds the spectator's stake", qi(7) == bank)
+check("shutdown refunds the spectator's pending stake", qi(7) == bank and engine:Get(7).arenaWagers[shut].State == "Settled")
 check("no Colosseum inbox entry survives shutdown", next(engine:Get(8).pendingMatches) == nil and next(engine:Get(9).pendingMatches) == nil)
 Colosseum.Destroy(); Wagers.Destroy()
 check("Destroy restores the story hooks", hooks == baseHooks)

@@ -636,21 +636,30 @@ scene:Destroy()
 client:Destroy()
 local arena={};WagerService.Start(arena)
 local c=Definitions.Sanctuary.Promenade;move(c.X+30,c.Y+15,c.Z)
-local function wager(p) clock+=1;remotes.WagerIntent.OnServerEvent:Fire(player,p) end
+local function wager(p)
+ local packets=remotes.WagerIntent.Packets;local before=#packets
+ clock+=1;remotes.WagerIntent.OnServerEvent:Fire(player,p)
+ return if #packets==before+1 then packets[#packets].Packet else nil
+end
+local function seedWager(match,fighter,amount)
+ assert(engine:Transaction(7,function(p)
+  p.qiEssence-=amount;p.arenaWagers[match]={Fighter=fighter,Amount=amount,State="Pending"}
+ end))
+end
 arena.SpectatorBegin("duel",8,9,"Ash","Jade",clock+12,"Ring_SanctuaryPromenade")
 bank=engine:Get(7).qiEssence
-wager({action="Wager",match="duel",fighter=8,amount=100})
-check(engine:Get(7).qiEssence==bank-100,"spectator wager escrows once through actual handler")
-wager({action="Wager",match="duel",fighter=8,amount=100})
-check(engine:Get(7).qiEssence==bank-100,"duplicate wager refused")
+local response=wager({action="Wager",match="duel",fighter=8,amount=100})
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.duel==nil and response and response.message=="Wagers are closed.","spectator wager is refused before the bell")
+response=wager({action="Wager",match="duel",fighter=8,amount=100})
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.duel==nil and response and response.message=="Wagers are closed.","repeat wager is refused without escrow")
+seedWager("duel",8,100)
 arena.SpectatorResult("duel",8,false)
-check(engine:Get(7).qiEssence==bank+80,"durable winning wager pays 1.8x")
-WagerService.Recover(7);check(engine:Get(7).qiEssence==bank+80,"recovery cannot repay settled wager")
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.duel.State=="Settled","a pending winning wager refunds exactly its stake")
+WagerService.Recover(7);check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.duel.Amount==100,"recovery leaves a settled wager untouched")
 local spectator=WagerClient.new(ui)
-wager({action="Refresh"})
-local panel=remotes.WagerIntent.Packets[#remotes.WagerIntent.Packets].Packet
+local panel=wager({action="Refresh"})
 remotes.WagerIntent.OnClientEvent:Fire(panel)
-check(spectator.Open and ui.Input.MenuOpen,"wager panel owns input")
+check(spectator.Open and ui.Input.MenuOpen and spectator.View.Subtitle.Text=="Wagers are closed.","closed wager panel shows the server message and owns input")
 spectator.View.Buttons[1].Activated:Fire()
 check(remotes.WagerIntent.Sent[#remotes.WagerIntent.Sent].action=="Refresh","spectator panel refresh is connected")
 move(0,0,0);spectator:Update()
@@ -658,20 +667,20 @@ check(not spectator.Open and not ui.Input.MenuOpen,"leaving balcony closes wager
 spectator:Destroy();move(c.X+30,c.Y+15,c.Z)
 arena.SpectatorBegin("late",8,9,"Ash","Jade",clock+1,"Ring_SanctuaryPromenade")
 bank=engine:Get(7).qiEssence;clock+=2
-wager({action="Wager",match="late",fighter=8,amount=100})
-check(engine:Get(7).qiEssence==bank,"opening bell closes wagers")
+response=wager({action="Wager",match="late",fighter=8,amount=100})
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.late==nil and response and response.message=="Wagers are closed.","wagers are also refused after the bell")
 arena.SpectatorBegin("self",7,9,"Ash","Jade",clock+12,"Ring_SanctuaryPromenade")
 wager({action="Wager",match="self",fighter=7,amount=100})
-check(engine:Get(7).qiEssence==bank,"combatants cannot wager")
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.self==nil,"combatants cannot wager")
 arena.SpectatorBegin("offline",8,9,"Ash","Jade",clock+12,"Ring_SanctuaryPromenade")
-wager({action="Wager",match="offline",fighter=8,amount=100});assert(engine:Release(7));player.Parent=false
+seedWager("offline",8,100);assert(engine:Release(7));player.Parent=false
 arena.SpectatorResult("offline",9,false)
 player.Parent=true;assert(engine:Load(7));WagerService.Recover(7)
-check(engine:Get(7).qiEssence==bank-100,"disconnect cannot evade losing stake")
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.offline.State=="Settled","rejoin refunds a pending stake even when its fighter lost")
 arena.SpectatorBegin("shutdown",8,9,"Ash","Jade",clock+12,"Ring_SanctuaryPromenade")
-bank=engine:Get(7).qiEssence;wager({action="Wager",match="shutdown",fighter=8,amount=100})
+bank=engine:Get(7).qiEssence;seedWager("shutdown",8,100)
 WagerService.Close(clock+5)
-check(engine:Get(7).qiEssence==bank,"shutdown refunds unfinished duels")
+check(engine:Get(7).qiEssence==bank and engine:Get(7).arenaWagers.shutdown.State=="Settled","shutdown refunds the pending stake for an unfinished duel")
 -- Opening errand ("The Bell With No Tongue", QuestRules): Lin in person, the tongueless bell, Gao and stale replays.
 do
  local snap=Store.Copy(engine:Get(7))
