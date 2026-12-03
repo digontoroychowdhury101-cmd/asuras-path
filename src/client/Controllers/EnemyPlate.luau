@@ -1,10 +1,11 @@
 --!strict
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/EnemyPlate
 -- One overhead enemy plate for EnemyBars: attack warning (icon + closing ring + cue text), name,
--- health bar with damage trail and diamond caps, and a centre-out posture bar.
+-- health bar with damage trail and diamond caps, a centre-out posture bar and, on a guard, its knots.
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
+local KnotPips = require(script.Parent:WaitForChild("KnotPips") :: ModuleScript)
 
 local Plate = {}
 local C = Sakura.Colors
@@ -18,14 +19,14 @@ local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Per
 export type Plate = {
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
-	Adornee: BasePart?, Mode: string, Lift: number,
+	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row,
 	FillRatio: number, TrailRatio: number, PostureRatio: number, PostureColor: Color3, NameColor: Color3,
 	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
 
 function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	local billboard = HudKit.make("BillboardGui", gui, {
-		Name = "EnemyPlate", Size = UDim2.fromOffset(WIDTH + 30, 78), StudsOffsetWorldSpace = Vector3.new(0, HEIGHT, 0),
+		Name = "EnemyPlate", Size = UDim2.fromOffset(WIDTH + 30, 88), StudsOffsetWorldSpace = Vector3.new(0, HEIGHT, 0),
 		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = range * 1.5, ResetOnSpawn = false, Adornee = entity.Root,
 		Enabled = false, SizeOffset = Vector2.zero,
 	}) :: BillboardGui
@@ -62,10 +63,12 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	local posture = HudKit.make("Frame", postureTrack, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
 	}) :: Frame
+	-- A guard's knots sit under the posture bar, where the eye already is when the stance breaks.
+	local knots = KnotPips.build(billboard, UDim2.new(0.5, 0, 0, 72), Vector2.new(0.5, 0), 10, C.Crimson, C.Gold)
 	return {
 		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack, Warn = warn, Ring = ring, RingStroke = ringStroke,
 		Cue = cue, Icon = nil, IconKind = "", Trailing = 1, Raw = "", Class = "", Start = 0, Impact = 0, Counter = nil,
-		Adornee = entity.Root, Mode = "Hidden", Lift = 0,
+		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots,
 		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
 		DeferredTelegraphTime = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory,
 	}

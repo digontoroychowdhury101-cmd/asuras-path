@@ -2,10 +2,11 @@
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/TargetPlate
 -- Top-centre health readout for the foe you are fighting (lock-on target, else whoever you last
 -- hit or were hit by). Shows name, a crimson health bar with exact numbers and a damage trail, and
--- posture. Sits in the boss bar's slot and stays hidden while a boss bar is showing.
+-- posture, and a guard's knots before the numbers. Sits in the boss bar's slot and stays hidden while a boss bar is showing.
 local TweenService = game:GetService("TweenService")
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local C = require(script.Parent.CombatHudStyle)
+local KnotPips = require(script.Parent:WaitForChild("KnotPips") :: ModuleScript)
 
 local Target = {}
 
@@ -20,6 +21,7 @@ local FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 type Drawn = { Ratio: number?, Trailing: number?, Name: string?, Current: number?, Maximum: number?, Posture: number?, Color: Color3? }
 export type View = {
 	Root: CanvasGroup, Name: TextLabel, Numbers: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Trailing: number, Shown: boolean, Id: number,
+	Knots: KnotPips.Row,
 	Drawn: Drawn,
 }
 
@@ -57,7 +59,9 @@ function Target.new(gui: ScreenGui): View
 	local posture = HudKit.make("Frame", postureTrack, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
 	}) :: Frame
-	return { Root = root, Name = name, Numbers = numbers, Fill = fill, Trail = trail, Posture = posture, Trailing = 1, Shown = false, Id = 0, Drawn = {} }
+	local knots = KnotPips.build(root, UDim2.new(1, -102, 0, 4), Vector2.new(1, 0), 11, C.Blood, C.Edge)
+	return { Root = root, Name = name, Numbers = numbers, Fill = fill, Trail = trail, Posture = posture, Trailing = 1, Shown = false, Id = 0, Drawn = {},
+		Knots = knots }
 end
 
 local function show(view: View, on: boolean)
@@ -77,7 +81,9 @@ function Target.update(view: View, entity: any?, dt: number, blocked: boolean)
 		show(view, false)
 		return
 	end
-	if entity.Id ~= view.Id then view.Id, view.Trailing = entity.Id, 1 end
+	local fresh = entity.Id ~= view.Id
+	if fresh then view.Id, view.Trailing = entity.Id, 1 end
+	KnotPips.draw(view.Knots, entity.Model, fresh)
 	local maxHP = math.max(snapshot.MaxHP, 1)
 	local ratio = math.clamp(snapshot.ActiveHP / maxHP, 0, 1)
 	view.Trailing = if view.Trailing > ratio then math.max(ratio, view.Trailing - TRAIL_SPEED * dt) else ratio

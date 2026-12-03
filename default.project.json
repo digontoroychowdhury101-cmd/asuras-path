@@ -1114,6 +1114,9 @@
             "EnemyPlate": {
               "$path": "src/client/Controllers/EnemyPlate.luau"
             },
+            "KnotPips": {
+              "$path": "src/client/Controllers/KnotPips.luau"
+            },
             "EnemyBars": {
               "$path": "src/client/Controllers/EnemyBars.luau"
             },

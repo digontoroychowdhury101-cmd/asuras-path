@@ -23,8 +23,10 @@ local Colors = { Ivory = "Ivory", Crimson = "Crimson", Gold = "Gold" }
 local function plate(): any
 	return { Gui = { Destroy = function() end }, Posture = {}, Fill = {}, Trail = {}, Name = {}, Trailing = 1 }
 end
+local knotDraws: { any } = {}
 local modules: { [string]: any } = {
 	SakuraKit = { Colors = Colors },
+	KnotPips = { draw = function(_row: any, model: any) table.insert(knotDraws, model) end },
 	EnemyPlate = { build = plate, telegraph = function() end, warning = function() return nil end, mode = function() end },
 	PlateLayout = {
 		arrange = function(list: { any })
@@ -48,7 +50,8 @@ local path = "src/client/Controllers/EnemyBars.luau"
 local Bars = luau.load(fs.readFile(path), { debugName = path, environment = env })() :: any
 
 local own = { Root = { Position = Vector3.new(0, 0, 0) } }
-local foe = { Id = 2, Root = { Position = Vector3.new(10, 0, 0) },
+local foeModel = { Name = "GuardModel" }
+local foe = { Id = 2, Model = foeModel, Root = { Position = Vector3.new(10, 0, 0) },
 	Snapshot = { ActiveHP = 50, MaxHP = 100, Posture = 100, PostureCapacity = 100, State = "StanceBroken" } }
 local state = {
 	Entities = { own, foe },
@@ -80,6 +83,21 @@ check(near.Crimson == true and brokenColour ~= "Crimson", "the broken colour dif
 foe.Snapshot.Posture = 20
 local calm = colours()
 check(calm.Gold == true, "a calm posture bar is gold")
+check(#knotDraws > 0 and knotDraws[#knotDraws] == foeModel, "the plate reads the foe's own model for its knots")
+
+-- KnotPips.count: what a published KnotsLeft value draws (pure, no instances).
+local pipsEnv = setmetatable({ game = { GetService = function() return {} end } }, { __index = getfenv() })
+local Pips = luau.load(fs.readFile("src/client/Controllers/KnotPips.luau"), { debugName = "KnotPips", environment = pipsEnv })() :: any
+local total, left = Pips.count(2, 0)
+check(total == 2 and left == 2, "a fresh guard with two knots draws two filled")
+total, left = Pips.count(1, 2)
+check(total == 2 and left == 1, "after one knot is cut, two marks with one filled")
+total, left = Pips.count(nil, 0)
+check(total == 0 and left == 0, "a foe without the attribute draws nothing")
+total, left = Pips.count(0 / 0, 2)
+check(total == 0, "a NaN value draws nothing")
+total, left = Pips.count(9, 0)
+check(total == 4 and left == 4, "no more than four marks")
 
 print(string.format("enemy bars: %d passed, %d failed", passed, failed))
 if failed > 0 then error("enemy bars regression failed") end

@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local Plate = require(script.Parent:WaitForChild("EnemyPlate") :: ModuleScript)
 local PlateLayout = require(script.Parent:WaitForChild("PlateLayout") :: ModuleScript)
+local KnotPips = require(script.Parent:WaitForChild("KnotPips") :: ModuleScript)
 
 local Bars = {}
 local C = Sakura.Colors
@@ -107,6 +108,7 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 				plate.PostureColor = postureColor
 				plate.Posture.BackgroundColor3 = postureColor
 			end
+			KnotPips.draw(plate.Knots, entity.Model)
 			local nameColor = if entity == locked then C.Gold else C.Ivory
 			if nameColor ~= plate.NameColor then
 				plate.NameColor = nameColor
