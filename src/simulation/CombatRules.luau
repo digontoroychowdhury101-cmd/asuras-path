@@ -85,6 +85,7 @@ export type MoveData = {
 	DeflectVulnerability: number,
 	Deflectable: boolean,
 	Unblockable: boolean,
+	Answer: string?,
 	HyperArmor: boolean,
 	StaminaCost: number,
 	QiCost: number,

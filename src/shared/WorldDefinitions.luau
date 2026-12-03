@@ -113,6 +113,7 @@ export type Shockwave = {
 	Damage: number,
 	Posture: number,
 	Unblockable: boolean,
+	Answer: string?,
 }
 
 export type BossPhase = {
@@ -438,7 +439,7 @@ World.Mobs = {
 			Range = 12,
 			IntervalMin = 10,
 			IntervalMax = 15,
-			Shockwave = { Windup = 1.1, Radius = 13, Damage = 26, Posture = 40, Unblockable = true },
+			Shockwave = { Windup = 1.1, Radius = 13, Damage = 26, Posture = 40, Unblockable = true, Answer = "Clear" },
 		},
 		Reward = { Flag = "HollowBellWarden", Essence = 400, ElixirCapacity = true, Banner = "THE HOLLOW BELL FALLS SILENT" },
 	},

@@ -28,6 +28,7 @@ local Zones = require(Shared.Shared.MonasteryZones)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Spacing = require(Shared.Shared.MobSpacing)
 local GuardRoster = require(Shared.Shared.GuardRoster)
+local ThreatCode = require(Shared.Shared.ThreatCode)
 
 type Entity = Characters.Entity
 type MobDef = World.MobDef
@@ -39,7 +40,7 @@ export type Mode = "Idle" | "Patrol" | "Alert" | "Engage" | "Combat" | "StanceBr
 export type TelegraphClass = "Light" | "Heavy" | "Perilous"
 export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number }
 
-type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number }
+type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
 type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean }
 
 type Agent = {
@@ -66,6 +67,8 @@ type Agent = {
 	GuardUntil: number,
 	RecomposeUntil: number,
 	Pending: PendingAttack?,
+	SubmittedThreat: ThreatCode.Answer?,
+	ThreatModel: Model?,
 	StrafeSign: number,
 	StrafeUntil: number,
 	-- Boss only
@@ -299,6 +302,54 @@ end
 -- Combat behaviour
 -------------------------------------------------------------------------------------------------
 
+local function meleeAnswer(move: Combat.MoveData, definition: string?): ThreatCode.Answer?
+	if not move.Unblockable then return nil end
+	local explicit = ThreatCode.answer(move.Answer)
+	if explicit then return explicit end
+	local archetype = if definition then GuardRoster.archetypeOf(definition) else nil
+	return (archetype and ThreatCode.answer(GuardRoster.ArchetypeAnswers[archetype])) or "Deflect"
+end
+
+local function clearThreat(agent: Agent)
+	local model = agent.ThreatModel
+	if model then
+		model:SetAttribute(ThreatCode.ATTRIBUTE_NAME, nil)
+		agent.ThreatModel = nil
+	end
+end
+
+local function syncThreat(agent: Agent, entity: Entity?, now: number)
+	local submitted = agent.SubmittedThreat
+	agent.SubmittedThreat = nil
+	local answer: ThreatCode.Answer? = nil
+	if entity and entity.Model.Parent and not agent.AwaitingEntry and entity.Fighter.State ~= "KO" then
+		local fighter = entity.Fighter
+		local move = fighter.Move
+		if agent.Shockwave then
+			answer = ThreatCode.answer(agent.Shockwave.Wave.Answer)
+		elseif agent.Pending and agent.Pending.Answer then
+			answer = agent.Pending.Answer
+		elseif submitted then
+			-- CharacterService consumes this tick's intent after the AI step.
+			answer = submitted
+		elseif move and fighter.State == "Startup" and now < fighter.StateEnd then
+			answer = meleeAnswer(move, agent.Definition)
+		end
+	end
+	if not (answer and entity) then
+		clearThreat(agent)
+		return
+	end
+	local model = entity.Model
+	if agent.ThreatModel ~= model then
+		clearThreat(agent)
+		agent.ThreatModel = model
+	end
+	if model:GetAttribute(ThreatCode.ATTRIBUTE_NAME) ~= answer then
+		model:SetAttribute(ThreatCode.ATTRIBUTE_NAME, answer)
+	end
+end
+
 local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: TelegraphClass, impactAt: number)
 	local e = Characters.GetEntity(agent.Id)
 	if e then
@@ -319,10 +370,12 @@ local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "H
 	local look = e and e.Model:GetAttribute("AsuraLookKey")
 	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil)
 	publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
+	local answer = if agent.Kind == "Mob" then meleeAnswer(move, agent.Definition) else nil
 	if attackAt <= now + 1e-6 then
 		Characters.PushIntent(agent.Id, action)
+		agent.SubmittedThreat = answer
 	else
-		agent.Pending = { Action = action, At = attackAt }
+		agent.Pending = { Action = action, At = attackAt, Answer = answer }
 	end
 end
 
@@ -770,6 +823,7 @@ local function update(agent: Agent, now: number)
 	if pending and now >= pending.At then
 		agent.Pending = nil
 		Characters.PushIntent(agent.Id, pending.Action)
+		agent.SubmittedThreat = pending.Answer
 	end
 
 	local target = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
@@ -932,6 +986,8 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		GuardUntil = -math.huge,
 		RecomposeUntil = -math.huge,
 		Pending = nil,
+		SubmittedThreat = nil,
+		ThreatModel = nil,
 		StrafeSign = 1,
 		StrafeUntil = -math.huge,
 		Boss = nil,
@@ -1041,6 +1097,8 @@ function AIService.ResetMob(spawnId: string): boolean
 	agent.Target = 0
 	agent.Pending = nil
 	agent.Shockwave = nil
+	agent.SubmittedThreat = nil
+	clearThreat(agent)
 	agent.NextSpecial = math.huge
 	agent.DeflectAt = math.huge
 	agent.PatrolIndex = 1
@@ -1379,6 +1437,7 @@ local function onRemoved(id: number, _kind: Characters.EntityKind)
 	if not agent then
 		return
 	end
+	clearThreat(agent)
 	BossTactics.reset(id)
 	agents[id] = nil
 	if agent.SpawnId and spawnAgents[agent.SpawnId] == id then
@@ -1431,6 +1490,7 @@ function AIService.Start()
 			update(agent, now)
 			if not agent.Boss then
 				local self = Characters.GetEntity(agent.Id)
+				syncThreat(agent, self, now)
 				local target = if self and agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 				local distance = if self and target then flat(target.Root.Position - self.Root.Position).Magnitude else math.huge
 				Characters.SetPace(agent.Id, Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
@@ -1452,7 +1512,8 @@ function AIService.Destroy()
 		disconnect()
 	end
 	table.clear(disconnectors)
-	for id in agents do
+	for id, agent in agents do
+		clearThreat(agent)
 		Characters.DespawnEnemy(id)
 	end
 	table.clear(agents)

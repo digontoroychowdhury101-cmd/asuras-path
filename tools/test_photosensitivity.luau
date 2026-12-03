@@ -1614,6 +1614,293 @@ section("F showcase defects", function()
 	end
 end)
 
+section("Threat marks", function()
+	local code = require("../src/shared/ThreatCode")
+	local oldViewport = camera.ViewportSize
+	camera.ViewportSize = roblox.Vector2.new(640, 360)
+	local smallArea = code.markAreaFraction(3, 640, 360)
+	local normalArea = code.markAreaFraction(3, 1280, 720)
+	Effects.set({ ReducedFlashes = false })
+	local flashCap = Effects.flash(Effects.LuminanceCap)
+	local smallPeak = code.opacityCap(smallArea, flashCap, Effects.Steepest)
+	local normalPeak = code.opacityCap(normalArea, flashCap, Effects.Steepest)
+	check("three threat marks at 640x360 stay within the area-weighted luminance cap",
+		smallPeak < 1 and Effects.Steepest * smallArea * smallPeak <= Effects.LuminanceCap + EPS)
+	check("three threat marks at 1280x720 can reach full opacity", normalPeak == 1)
+	local rampsOk = Effects.MinRamp >= 0.35
+	for _, mark in code.Marks do
+		rampsOk = rampsOk and mark.FadeIn >= 0.35 and mark.FadeOut >= 0.35
+	end
+	check("all threat mark fade ramps last at least 0.35 seconds", rampsOk)
+	local singleArea = code.markAreaFraction(1, camera.ViewportSize.X, camera.ViewportSize.Y)
+	services.ReplicatedStorage.AsurasPath.Shared.ThreatCode = code
+	local played, stopped = {}, {}
+	local marks = load("src/client/Controllers/ThreatMarks.luau", {
+		WorldStateController = {},
+		SpatialAudio = {
+			play = function(key)
+				table.insert(played, key)
+				return {}
+			end,
+			stop = function(sound)
+				if sound then table.insert(stopped, sound) end
+			end,
+		},
+	})
+	local function foe(id, kind)
+		local model = roblox.Instance.new("Model")
+		local root = roblox.Instance.new("Part")
+		root.Position, root.Parent = roblox.Vector3.zero, model
+		model.Parent = workspace
+		return { Id = id, Kind = kind, Model = model, Root = root }
+	end
+	local target, own = foe(-1, "Enemy"), foe(1, "Player")
+	local state = {
+		Entities = { [-1] = target },
+		Own = function() return own end,
+		IsAlive = function() return true end,
+		IsHostile = function() return true end,
+	}
+	local view = marks.new(state)
+	local function opacity(mark)
+		return 1 - mark.Group.GroupTransparency
+	end
+	for answer, strokes in { Deflect = 24, Dodge = 18, Clear = 25 } do
+		for _, reduced in { false, true } do
+			Effects.set({ ReducedFlashes = reduced })
+			target.Model:SetAttribute(code.ATTRIBUTE_NAME, answer)
+			marks.update(view, 0)
+			local mark = view.Marks[target][answer]
+			local size = mark.Gui.Size
+			check("ThreatMarks " .. answer .. " starts clear with its own geometry (" .. tostring(reduced) .. ")",
+				opacity(mark) == 0 and #mark.Group:GetChildren() == strokes
+				and size.X.Scale == 0 and size.Y.Scale == 0 and size.X.Offset == 56 and size.Y.Offset == 56
+				and mark.Gui:GetAttribute(code.MARK_ANSWER_ATTRIBUTE) == answer
+				and mark.Gui:GetAttribute(code.MARK_SHAPE_ATTRIBUTE) == code.Marks[answer].Shape)
+			local budget = Effects.flash(CAP)
+			local settle = code.rampSeconds(code.opacityCap(singleArea, budget, STEEP))
+			marks.update(view, 0.16)
+			local rising = opacity(mark)
+			marks.update(view, settle - 0.16)
+			local peak = opacity(mark)
+			check("ThreatMarks " .. answer .. " ramps within the configured cap (" .. tostring(reduced) .. ")",
+				rising > 0 and rising < peak and peak * STEEP * singleArea <= budget + EPS
+				and math.abs(peak - code.opacityCap(singleArea, budget, STEEP)) <= EPS)
+			target.Model:SetAttribute(code.ATTRIBUTE_NAME, nil)
+			marks.update(view, 0)
+			marks.update(view, settle - 0.05)
+			local falling = opacity(mark)
+			marks.update(view, 0.06)
+			check("ThreatMarks " .. answer .. " fades out and releases its GUI and tone (" .. tostring(reduced) .. ")",
+				falling > 0 and falling < rising and mark.Gui.Parent == nil and view.Marks[target] == nil
+				and played[#played] == code.Marks[answer].SoundKey and #stopped == #played)
+		end
+	end
+
+	Effects.set({ ReducedFlashes = false })
+	target.Model:SetAttribute(code.ATTRIBUTE_NAME, "Deflect")
+	marks.update(view, 0)
+	marks.update(view, code.rampSeconds(1) / 2)
+	local interrupted = view.Marks[target].Deflect
+	local half = opacity(interrupted)
+	target.Model:SetAttribute(code.ATTRIBUTE_NAME, nil)
+	marks.update(view, 0)
+	local atClear = opacity(interrupted)
+	marks.update(view, 0.349)
+	local beforeMinimum = opacity(interrupted)
+	marks.update(view, 0.002)
+	check("ThreatMarks keeps a half-strength mark fading for at least 0.35 seconds after the attribute clears",
+		math.abs(half - 0.5) <= EPS and atClear == half and beforeMinimum > 0 and beforeMinimum < half
+		and interrupted.Gui.Parent == nil and view.Marks[target] == nil)
+
+	local other = foe(-2, "Enemy")
+	state.Entities[other.Id] = other
+	target.Model:SetAttribute(code.ATTRIBUTE_NAME, "Deflect")
+	other.Model:SetAttribute(code.ATTRIBUTE_NAME, "Clear")
+	marks.update(view, 0)
+	marks.update(view, 0.35)
+	local first, second = view.Marks[target].Deflect, view.Marks[other].Clear
+	local capBefore = view.Cap
+	target.Model:SetAttribute(code.ATTRIBUTE_NAME, "Dodge")
+	marks.update(view, 0)
+	local capAtChange = view.Cap
+	marks.update(view, 0.175)
+	local midway = view.Marks[target].Dodge
+	local midSum = (opacity(first) + opacity(second) + opacity(midway)) * STEEP * singleArea
+	marks.update(view, 0.175)
+	local crossing = view.Marks[target].Dodge
+	check("ThreatMarks share the cap across simultaneous foes and changing answers",
+		midSum <= CAP + EPS and (opacity(first) + opacity(second) + opacity(crossing)) * STEEP * singleArea <= CAP + EPS
+		and capAtChange == capBefore and opacity(second) <= smallPeak + EPS and view.Cap <= smallPeak + EPS)
+	state.Entities[other.Id] = nil
+	other.Model.Parent = nil
+	marks.update(view, 0)
+	local anchorParent = second.Gui.Parent
+	local retiringAnchored = view.Marks[other] ~= nil and anchorParent ~= nil and anchorParent ~= other.Root
+		and anchorParent:IsA("Part") and second.Anchored == true
+	marks.update(view, 0.35)
+	check("ThreatMarks release streamed-out foes even during a windup",
+		retiringAnchored and view.Marks[other] == nil and second.Gui.Parent == nil)
+	marks.destroy(view)
+	check("ThreatMarks shutdown releases remaining marks and tones", next(view.Marks) == nil
+		and first.Gui.Parent == nil and crossing.Gui.Parent == nil and #stopped == #played)
+	target.Model:Destroy()
+	other.Model:Destroy()
+
+	local dt = 1 / 60
+	local maxStep = dt / Effects.MinRamp + EPS
+	local viewportArea = camera.ViewportSize.X * camera.ViewportSize.Y
+	local markFrac = code.MARK_PIXELS / viewportArea
+	local function sampleFrame(v: any, prev: { [any]: number }, budget: number): (boolean, boolean)
+		local stepOk, sumOk = true, true
+		local seen: { [any]: boolean } = {}
+		local lumSum = 0
+		for _, entityMarks in v.Marks do
+			for _, m in entityMarks do
+				seen[m] = true
+				local op = opacity(m)
+				local last = prev[m] or 0
+				if math.abs(op - last) > maxStep then
+					stepOk = false
+				end
+				prev[m] = op
+				lumSum += op * STEEP * markFrac
+			end
+		end
+		for m, last in prev do
+			if not seen[m] then
+				if math.abs(last) > maxStep then
+					stepOk = false
+				end
+				prev[m] = nil
+			end
+		end
+		if lumSum > budget + EPS then
+			sumOk = false
+		end
+		return stepOk, sumOk
+	end
+
+	for _, reduced in { false, true } do
+		Effects.set({ ReducedFlashes = reduced })
+		local budget = Effects.flash(Effects.LuminanceCap)
+
+		local foeA, foeB = foe(-10, "Enemy"), foe(-11, "Enemy")
+		local simState = {
+			Entities = { [foeA.Id] = foeA, [foeB.Id] = foeB },
+			Own = function() return own end,
+			IsAlive = function() return true end,
+			IsHostile = function() return true end,
+		}
+		local simView = marks.new(simState)
+		local prev: { [any]: number } = {}
+		local stepOk, sumOk = true, true
+		foeA.Model:SetAttribute(code.ATTRIBUTE_NAME, "Deflect")
+		for _ = 1, 30 do
+			marks.update(simView, dt)
+			local sOk, lOk = sampleFrame(simView, prev, budget)
+			stepOk = stepOk and sOk
+			sumOk = sumOk and lOk
+		end
+		foeB.Model:SetAttribute(code.ATTRIBUTE_NAME, "Clear")
+		local secondPeak = 0
+		for _ = 1, 72 do
+			marks.update(simView, dt)
+			local sOk, lOk = sampleFrame(simView, prev, budget)
+			stepOk = stepOk and sOk
+			sumOk = sumOk and lOk
+			local bMarks = simView.Marks[foeB]
+			if bMarks and bMarks.Clear then
+				secondPeak = math.max(secondPeak, opacity(bMarks.Clear))
+			end
+		end
+		check("ThreatMarks second mark at 640x360 ramps without a step (" .. tostring(reduced) .. ")",
+			stepOk and sumOk and secondPeak > 0,
+			string.format("stepOk=%s sumOk=%s secondPeak=%.4f", tostring(stepOk), tostring(sumOk), secondPeak))
+		marks.destroy(simView)
+		foeA.Model:Destroy()
+		foeB.Model:Destroy()
+
+		local dFoeA, dFoeB = foe(-12, "Enemy"), foe(-13, "Enemy")
+		local dState = {
+			Entities = { [dFoeA.Id] = dFoeA, [dFoeB.Id] = dFoeB },
+			Own = function() return own end,
+			IsAlive = function() return true end,
+			IsHostile = function() return true end,
+		}
+		local dView = marks.new(dState)
+		local dPrev: { [any]: number } = {}
+		local dStepOk, dSumOk = true, true
+		dFoeA.Model:SetAttribute(code.ATTRIBUTE_NAME, "Deflect")
+		dFoeB.Model:SetAttribute(code.ATTRIBUTE_NAME, "Clear")
+		for _ = 1, 36 do
+			marks.update(dView, dt)
+			local sOk, lOk = sampleFrame(dView, dPrev, budget)
+			dStepOk = dStepOk and sOk
+			dSumOk = dSumOk and lOk
+		end
+		local removedMark = dView.Marks[dFoeB].Clear
+		local startOp = opacity(removedMark)
+		dFoeB.Model.Parent = nil
+		local anchorOk = false
+		local monoOk = true
+		local lastOp = startOp
+		local stillPositiveBeforeMin = false
+		local earlyRelease = false
+		local releasedAt: number? = nil
+		local elapsed = 0
+		for frame = 1, 48 do
+			marks.update(dView, dt)
+			elapsed += dt
+			local sOk, lOk = sampleFrame(dView, dPrev, budget)
+			dStepOk = dStepOk and sOk
+			dSumOk = dSumOk and lOk
+			if frame == 1 then
+				local p = removedMark.Gui.Parent
+				local folder = p and p.Parent
+				anchorOk = p ~= nil and p ~= dFoeB.Root and p:IsA("Part")
+					and p.Anchored == true and p.CanCollide == false
+					and p.Transparency == 1
+					and folder ~= nil and folder:IsA("Folder")
+					and folder.Name == "ThreatMarkFades" and folder.Parent == workspace
+			end
+			if dView.Marks[dFoeB] ~= nil then
+				local curOp = opacity(removedMark)
+				if curOp > lastOp + EPS then
+					monoOk = false
+				end
+				lastOp = curOp
+				if elapsed >= Effects.MinRamp - dt - 1e-6 and elapsed < Effects.MinRamp - 1e-6 then
+					stillPositiveBeforeMin = curOp > 0 and curOp < startOp
+				end
+			else
+				if releasedAt == nil then
+					releasedAt = elapsed
+					if elapsed < Effects.MinRamp - 1e-6 then
+						earlyRelease = true
+					end
+				end
+			end
+		end
+		local releasedCleanly = releasedAt ~= nil and releasedAt >= Effects.MinRamp - 1e-6
+			and dView.Marks[dFoeB] == nil and removedMark.Gui.Parent == nil
+		check("ThreatMarks despawn fades out over at least 0.35 s (" .. tostring(reduced) .. ")",
+			dStepOk and dSumOk and startOp > 0 and anchorOk and monoOk and stillPositiveBeforeMin
+			and not earlyRelease and releasedCleanly,
+			string.format("step=%s sum=%s anchor=%s mono=%s pos=%s early=%s rel=%s",
+				tostring(dStepOk), tostring(dSumOk), tostring(anchorOk), tostring(monoOk),
+				tostring(stillPositiveBeforeMin), tostring(earlyRelease), tostring(releasedAt)))
+		marks.destroy(dView)
+		dFoeA.Model:Destroy()
+		dFoeB.Model:Destroy()
+	end
+
+	Effects.set({ ReducedFlashes = false })
+	own.Model:Destroy()
+	camera.ViewportSize = oldViewport
+	services.ReplicatedStorage.AsurasPath.Shared.ThreatCode = nil
+end)
+
 check("Z-01 no scheduled callback raised", #errors == 0, table.concat(errors, " | "))
 
 print(string.format("photosensitivity: %d passed, %d failed (static model; rendered luminance unmeasured in Studio)", passed, failed))

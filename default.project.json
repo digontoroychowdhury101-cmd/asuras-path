@@ -200,6 +200,9 @@
           "GuardRoster": {
             "$path": "src/shared/GuardRoster.luau"
           },
+          "ThreatCode": {
+            "$path": "src/shared/ThreatCode.luau"
+          },
           "InputMap": {
             "$path": "src/shared/InputMap.luau"
           },
@@ -1125,6 +1128,9 @@
             },
             "KnotPips": {
               "$path": "src/client/Controllers/KnotPips.luau"
+            },
+            "ThreatMarks": {
+              "$path": "src/client/Controllers/ThreatMarks.luau"
             },
             "EnemyBars": {
               "$path": "src/client/Controllers/EnemyBars.luau"

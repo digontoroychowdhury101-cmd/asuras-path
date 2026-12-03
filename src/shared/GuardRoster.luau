@@ -51,6 +51,16 @@ GuardRoster.Archetypes = table.freeze({
 	Beast = "Lunges: keep your spacing",
 } :: { [string]: string })
 
+-- Defaults for future perilous moves. An authored attack can choose a different answer.
+GuardRoster.ArchetypeAnswers = table.freeze({
+	VowKeeper = "Deflect",
+	Brute = "Dodge",
+	CaptainAndCrew = "Deflect",
+	Pair = "Deflect",
+	Hunter = "Dodge",
+	Beast = "Dodge",
+} :: { [string]: string })
+
 -- EX-02: the one counter each guard tests.
 GuardRoster.Lessons = table.freeze({
 	Thrust = "A perilous thrust: deflect it",
@@ -113,6 +123,16 @@ GuardRoster.Guards = table.freeze({
 	guard("DeserterQuartermaster", "A deserter quartermaster", "MountainAscent", "The Ashen Stair guard post", "VowKeeper", "FastString", "Planned",
 		"Quartermaster of a garrison that marched away long ago. It still collects the toll and counts it for them."),
 } :: { Guard })
+
+local archetypeById: { [string]: string } = {}
+for _, row in GuardRoster.Guards do
+	archetypeById[row.Id] = row.Archetype
+end
+
+-- Returns the Archetype of the guard whose Id matches mobId, or nil for non-guard foes.
+function GuardRoster.archetypeOf(mobId: string): string?
+	return archetypeById[mobId]
+end
 
 -- A foe has one knot unless its row says more. One knot is the ordinary rule, so it gets no knot state.
 function GuardRoster.newKnots(count: number?): Knots?

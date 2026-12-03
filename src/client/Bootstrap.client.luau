@@ -44,6 +44,7 @@ local SakuraHud = require(controllers:WaitForChild("SakuraHud", timeout) :: Modu
 local WorldMapView = require(controllers:WaitForChild("WorldMapController", timeout) :: ModuleScript)
 local CoreGuiPolicy = require(controllers:WaitForChild("CoreGuiPolicy", timeout) :: ModuleScript)
 local CombatHud = require(controllers:WaitForChild("CombatHud", timeout) :: ModuleScript)
+local ThreatMarks = require(controllers:WaitForChild("ThreatMarks", timeout) :: ModuleScript)
 local Tutorial = require(controllers:WaitForChild("TutorialController", timeout) :: ModuleScript)
 local Handoff = require(controllers:WaitForChild("EncounterHandoffController", timeout) :: ModuleScript)
 local CreatureMotion = require(controllers:WaitForChild("CreatureMotion", timeout) :: ModuleScript)
@@ -120,6 +121,7 @@ local pause = PauseMenu.new(camera, input, ui, shopRemote, controls, spells.Pane
 local worldMap = WorldMapView.new(input, ui, state) -- M map; sets ui.OpenMap for a Respite entry
 local sakura = SakuraHud.new(state, ui, pause, controls, worldMap)
 local combatHud = CombatHud.new(state, camera, input, ui)
+local threatMarks = ThreatMarks.new(state)
 local tutorial = Tutorial.new(state, camera, movement, input, ui) -- sets ui.OnTraining (Respite: replay training)
 local handoff = Handoff.new(state, camera, input, ui, function(action: string) send(action) end) -- boss cutscene lock + skip
 local creatures = CreatureMotion.new(state) -- procedural gait/wings/tail for creature bosses
@@ -199,6 +201,7 @@ local function destroy()
 	sakura:Destroy()
 	worldMap:Destroy()
 	combatHud:Destroy()
+	ThreatMarks.destroy(threatMarks)
 	tutorial:Destroy()
 	handoff:Destroy(); creatures:Destroy()
 	restoreCoreGui()
@@ -247,6 +250,7 @@ RunService:BindToRenderStep(RENDER_STEP, Enum.RenderPriority.Camera.Value + 1, f
 	worldMap:Update(frame)
 	sakura:Update(frame)
 	combatHud:Update(frame)
+	ThreatMarks.update(threatMarks, frame)
 	tutorial:Update(frame)
 	handoff:Update()
 	ending:Update(frame)
