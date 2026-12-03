@@ -71,10 +71,25 @@ local ok, problem = pcall(function()
 	local warden = assert(Characters.GetEntity(id))
 	foe = warden
 	warden.Model:SetAttribute(PROBE, true)
-	local function placePlayer()
+	local sight = RaycastParams.new()
+	sight.FilterType = Enum.RaycastFilterType.Exclude
+	sight.FilterDescendantsInstances = { own.Model, warden.Model }
+	local function placePlayer(distance: number?)
+		local reach = distance or 10
 		local position = warden.Root.Position
+		local look = warden.Root.CFrame.LookVector
 		-- Ten studs is inside both the Warden's twelve-stud trigger and the seventy-stud mark range.
-		local spot = position + warden.Root.CFrame.LookVector * 10
+		-- The Warden must see the player before its Hollow Toll, and terrace dressing can block the
+		-- spot straight ahead, so take the first of sixteen bearings with a clear sight line.
+		local spot = position + look * reach
+		local eye = position + Vector3.new(0, 2, 0)
+		for step = 0, 15 do
+			local candidate = position + CFrame.Angles(0, step * math.pi / 8, 0):VectorToWorldSpace(look) * reach
+			if not workspace:Raycast(eye, candidate + Vector3.new(0, 2, 0) - eye, sight) then
+				spot = candidate
+				break
+			end
+		end
 		Characters.Teleport(own.Id, CFrame.lookAt(spot, position))
 	end
 	own.Root.Anchored, own.Fighter.KOProtected = true, true
@@ -141,7 +156,15 @@ local ok, problem = pcall(function()
 				end)
 			end
 
+			local nextPlace = 0
 			assert(untilTrue(if answer == "Clear" then 25 else 2, function()
+				-- The Warden patrols a walled court and notices only what it can see. Until it does,
+				-- keep the player inside its six-stud close range on a clear bearing.
+				local mode = AI.GetMode(id)
+				if answer == "Clear" and (mode == "Idle" or mode == "Patrol") and os.clock() >= nextPlace then
+					placePlayer(5)
+					nextPlace = os.clock() + 0.5
+				end
 				return warden.Model:GetAttribute(ThreatCode.ATTRIBUTE_NAME) == answer
 			end), "answer missing in windup")
 			script:SetAttribute("ThreatSeen_" .. answer, true)

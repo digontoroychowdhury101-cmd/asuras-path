@@ -104,7 +104,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The UI session has the `KnotsLeft` attribute name for the knot pips.
 
 ### M1-02 · The three-answer threat code
-- **Status:** Built: Studio owed (3 Dec 2026), rework commit fdfea71. Studio was held by the UI session; the Play probe and save are queued in `loop-notes.md`.
+- **Status:** Verified (3 Dec 2026), rework commit fdfea71, Development v237.
 - **Creator:** Rework, 3 Dec ("Yes, rework it"): bring the code back from `expansion/m1-02-parked` and drive every mark fade with ThreatCode's fixed-length eased ramp, so a mark that settles below full strength still fades over at least 0.35 s, on small screens and with several marks showing.
 - **Size:** M · **Depends on:** M1-01 · **Design:** EX-33, EX-05
 - **Files:**
@@ -142,7 +142,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The round-3 `anchorMark` note is fixed: a GUI whose foe model was destroyed is skipped, not reparented.
   - Not blocking, left for later: dragging the window resizes the cap target every frame, so the marks lag over the budget during a drag (nothing flashes). A foe on the 70-stud range edge can rebuild its pending mark and replay its tone. A retiring mark is not rebound when its foe streams back in. The `FadeIn`/`FadeOut` constants are not read by the controller.
   - The four `Bootstrap.client` lines were committed with the UI session's OK.
-  - Owed: the Play probe and Development save (Studio queue).
+  - Studio (3 Dec): the eight scripts were hash-checked against the start commit and patched to HEAD fdfea71. Play probe PASS: the Warden's model carried `ThreatAnswer` in the windup for Deflect (Crescent Moon Cyclone), Dodge (the Brute row's default) and Clear (the Hollow Toll), each resolved with a warning window of at least 0.6 s, and the client saw the matching shape at about 0.66 opacity. Console matched the baseline. Saved to Development v237.
+  - The probe's first runs failed Clear for a probe reason: the terrace-court walls round the Warden's spawn block its sight on most bearings, so it never noticed the test player 10 studs ahead. The probe now picks a clear bearing and, for Clear, keeps the player within the Warden's 6-stud close range until it engages. The landmark session was told about the walls.
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
 - **Status:** Ready
@@ -343,7 +344,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Open: the two-player check (acceptance 5) is owed. Party prompts have no gamepad button, because every pad button is bound; that is the creator's call. A member's Invite and Leave share U, and Roblox shows one. An invite may land on a different server. A failed friend lookup is not cached.
 
 ### M2-02 · Safety kit and bell-calls
-- **Status:** Ready
+- **Status:** Building (3 Dec 2026, 16:40 AEDT), start commit 7562f44.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-41
 - **What the player sees:**
