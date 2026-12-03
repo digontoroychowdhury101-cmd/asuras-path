@@ -292,3 +292,17 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
   - Behind that curtain is the hollow under the shelf's shell. It has no floor at -60.
   - `BiomeDressing.Interiors` says the builder carves terrain Air for Carved interiors, but no service does it: nothing reads `Interiors` outside BiomeDressing and its tests. So the grotto has never been carved. The Amber Cave's passage uses the same contract, so check it too.
   - The lift reaches the landing, and the grotto POI is 21 studs from it. The cave itself needs a carve pass: Air through the passage, a floor slab at its Profile, and the mouth cut through the face. That is its own task.
+
+## 12. Grotto carve (win-134; Play, 3 December, Development v243)
+
+- **What cuts it.** `BiomeDressing.carveBoxes(spec)` turns a Carved interior marked `Carve` into two terrain boxes:
+  - a Sandstone tube, 8 studs wider than the passage, from 4 studs under the floor to 3 over the roof. It starts `TubeFrom` (6) studs in from the mouth and ends 4 studs past B;
+  - the passage itself in Air, from the mouth (A) to B, floor to floor + Height.
+  `OverworldService` fills both once the region's terrain is written, and marks `Carved_<Id>` on the map root. Only the grotto is marked. The Amber Cave still uses the old, uncut contract.
+- **Interior pieces.** Pieces of a fixed-floor interior now stand at their own Y (`Fixed`), not on a ground ray from Y + 60. That ray had set two roof slabs on top of the ledge above the grotto, at Y 10.
+- **Play, 3 December.**
+  - Voxels: floor -64 to -60, passage Air -60 to -46, roof -46 to -40, walls either side. The mouth is open onto the seat.
+  - Walk: from the landing through the mouth, along the passage to x -5811 near its far end, and back out. The floor is Sandstone at a steady height.
+  - Pieces: ribs stand on the floor; the four roof slabs are at -46 to -43; the brazier is on the floor.
+  - Not seen: a rendered view, because the title scene holds the camera.
+- **Tests.** `test_biome_dressing` checks the carve boxes: the floor is at the seat's height, the Air starts at the mouth, the tube starts `TubeFrom` in and clears the lower lift station, and the seat is level at the mouth.

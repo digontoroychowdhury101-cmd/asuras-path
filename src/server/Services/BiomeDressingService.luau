@@ -420,7 +420,9 @@ local function buildPiece(st: any, pl: any): boolean
 	local ok, inst = pcall(function()
 		-- A Masonry row (a Vesperhold precinct seat) stands on the castle at its own Y with no terrain ray, which could strike a
 		-- slope under the pinnacle. VOXEL_LIFT is the lift its Sink takes back (BiomeDressing MASONRY_LIFT).
-		return makePiece(pl, if pl.Masonry then pl.Y + VOXEL_LIFT elseif pl.Hang then pl.Y else ground(pl.GX, pl.GZ, pl.Y))
+		-- Fixed: a fixed-floor interior's pieces stand at their own Y; a ground ray from Y + 60 found the ledge above the grotto
+		-- and set two of its roof slabs on top of it (Play, 3 Dec)
+		return makePiece(pl, if pl.Masonry then pl.Y + VOXEL_LIFT elseif pl.Hang or pl.Fixed then pl.Y else ground(pl.GX, pl.GZ, pl.Y))
 	end)
 	if not ok then
 		st.Bad[pl.Id] = true

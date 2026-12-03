@@ -78,3 +78,10 @@ Saved to Development v234 (never published). StylAnimator was not present.
 - **Fails, older than the lift: into the grotto.** The walk stops at x -5866, against the wall's terrain curtain. Nothing carves the Carved interiors (§11 of `amberfall-ravine-plan.md`).
 
 Saved to Development v240 (never published). StylAnimator was not present.
+
+## Grotto carve (single client, Play, 3 December)
+
+- **Pass: into the grotto.** The terrain has the rock tube and the Air passage: floor -64 to -60, open -60 to -46, roof above. The walk goes from the landing through the mouth to x -5811 and back.
+- **Fixed: roof slabs on the ledge.** Two of the grotto's roof slabs stood on the ledge at Y 10. Fixed-floor interior pieces now use their own Y, and all four slabs are at -46 to -43.
+
+Saved to Development v243 (never published). StylAnimator was not present.

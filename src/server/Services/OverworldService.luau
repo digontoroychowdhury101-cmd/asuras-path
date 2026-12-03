@@ -554,6 +554,21 @@ local function guard()
 	end
 end
 
+-- Carved interiors marked Carve (BiomeDressing.carveBoxes): once their region's terrain is written, the rock tube and the passage
+-- cut (win-134: the under-crossing grotto, whose mouth was the wall's solid curtain over a floorless hollow).
+local function carveInteriors(regionId: string)
+	for _, spec in (Biome.Interiors :: any)[regionId] or {} do
+		if spec.Carve then
+			for _, b in Biome.carveBoxes(spec) do
+				local cf = CFrame.new(b.Center[1], b.Center[2], b.Center[3]) * CFrame.Angles(0, math.rad(b.Yaw), 0)
+				Workspace.Terrain:FillBlock(cf, Vector3.new(b.Size[1], b.Size[2], b.Size[3]), (Enum.Material :: any)[b.Material])
+				task.wait()
+			end
+			if root then root:SetAttribute("Carved_" .. spec.Id, true) end
+		end
+	end
+end
+
 local function generate()
 	-- Each landmark's own ground (LandmarkLayout TerrainBox) is written right after the altars, and its carve waits only on it.
 	local boxes = Landmarks.terrainBoxes()
@@ -595,6 +610,7 @@ local function generate()
 				regionDone[id] = (regionDone[id] or 0) + 1
 				if root and regionDone[id] == regionTotal[id] then
 					root:SetAttribute("RegionReadySeconds_" .. id, os.clock() - startedAt) -- landmark carves wait on their region
+					task.spawn(carveInteriors, id)
 				end
 			end
 			for _, area in tileLands[tile.Key] or {} do

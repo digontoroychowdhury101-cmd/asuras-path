@@ -737,7 +737,9 @@ BiomeDressing.Interiors = {
 			Profile = { { 0, "G" }, { 0.3, 250 }, { 0.6, 250 }, { 1, "G" } }, Width = 16, Height = 14, Roof = 3, Lights = true },
 		-- Under-crossing grotto (hidden POI): a chamber in the east chasm wall, 100 above the chasm floor, reached by the GrottoLift from the east rim.
 		{ Id = "UnderCrossingGrotto", Kind = "Grotto", Mode = "Carved", Poi = "UnderCrossingGrotto", A = { X = -5871, Z = -3000 }, B = { X = -5801, Z = -3000 },
-			Profile = { { 0, -60 }, { 1, -60 } }, Width = 26, Height = 14, Roof = 3, Fixed = true, Lights = true },
+			Profile = { { 0, -60 }, { 1, -60 } }, Width = 26, Height = 14, Roof = 3, Fixed = true, Lights = true,
+			-- Carve (win-134): OverworldService cuts it (BiomeDressing.carveBoxes); its mouth opens at A onto the GrottoLift seat.
+			Carve = true, TubeFrom = 6 },
 	},
 	AridBasin = {
 		-- B2: the cistern hall under the rise south of the altar; the altar pad is the open cutting in front of it.
@@ -750,6 +752,29 @@ BiomeDressing.Interiors = {
 		{ Id = "CliffGallery", Kind = "Gallery", Mode = "Built", Poi = "CliffGalleries", Shelter = "CliffGallery", Width = 14, Height = 11, Roof = 4, Lights = false },
 	},
 }
+
+-- Terrain for a Carved interior marked Carve (win-134), as boxes in order: a rock tube round the passage, then the passage in
+-- Air. The terrain writer only builds a shell under each column's surface, so a passage under a ledge has no floor and its mouth
+-- is the wall's solid curtain; the tube gives it a floor, walls and roof, and the Air cut opens the mouth at A. Fixed floors only
+-- (Profile[1]). The tube starts TubeFrom studs in from A (the cutting outside it is the ground already there) and closes 4
+-- studs past B. Each box: Center { x, y, z }, Size { across, up, along }, Yaw (deg; local +Z runs A to B), Material.
+function BiomeDressing.carveBoxes(spec: any): { any }
+	local floor = spec.Profile[1][2]
+	local ax, az, bx, bz = spec.A.X, spec.A.Z, spec.B.X, spec.B.Z
+	local len = math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)
+	local ux, uz = (bx - ax) / len, (bz - az) / len
+	local yaw = math.deg(math.atan2(ux, uz))
+	local from = spec.TubeFrom or 0
+	local top = floor + spec.Height + spec.Roof + 3
+	local function box(d0: number, d1: number, w: number, y0: number, y1: number, material: string): any
+		local mid = (d0 + d1) / 2
+		return { Center = { ax + ux * mid, (y0 + y1) / 2, az + uz * mid }, Size = { w, y1 - y0, d1 - d0 }, Yaw = yaw, Material = material }
+	end
+	return {
+		box(from, len + 4, spec.Width + 8, floor - 4, top, "Sandstone"),
+		box(0, len, spec.Width, floor, floor + spec.Height, "Air"),
+	}
+end
 
 -------------------------------------------------------------------------------------------------
 -- Biome definitions
@@ -1600,7 +1625,7 @@ local function buildInterior(spec: any, region: string, placements: { any }, ext
 	local openStart: number? = nil
 	local roofLength, nRib, nBrazier = 0, 0, 0
 	local function place(suffix: string, piece: string, x: number, z: number, y: number, yawDeg: number, scale: number, extra: any?)
-		table.insert(placements, with({ Id = string.format("%s_%s", spec.Id, suffix), Piece = piece, Class = "Interior", Kind = "Interior", Cave = spec.Id, X = x, Z = z, GX = x, GZ = z, Y = y,
+		table.insert(placements, with({ Id = string.format("%s_%s", spec.Id, suffix), Piece = piece, Class = "Interior", Kind = "Interior", Cave = spec.Id, Fixed = spec.Fixed == true, X = x, Z = z, GX = x, GZ = z, Y = y,
 			Yaw = yawDeg + (BiomeDressing.ImportYaw[piece] or 0), Scale = scale, Sink = P[piece].Sink, Landmark = false, Cell = Slice.cellOf(x, z) }, extra))
 	end
 	while d < len do

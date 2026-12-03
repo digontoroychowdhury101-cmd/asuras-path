@@ -1191,6 +1191,31 @@ do
 	check("chasm: " .. tiles .. " chain tiles placed", tiles >= 20)
 end
 
+-- Carved interiors (win-134): the grotto's carve boxes give its passage a floor at the GrottoSeat's height, its mouth opens at A,
+-- and the rock tube keeps clear of the GrottoLift's lower station.
+do
+	local spec
+	for _, c in B.Interiors.GoldenRavine do if c.Id == "UnderCrossingGrotto" then spec = c end end
+	check("carve: the grotto is marked Carve", spec ~= nil and spec.Carve == true)
+	local boxes = B.carveBoxes(spec)
+	local tube, air = boxes[1], boxes[2]
+	check("carve: rock tube first, then the Air passage", #boxes == 2 and tube.Material ~= "Air" and air.Material == "Air")
+	local seat = O.TerrainDef.Pad.GrottoSeat
+	check("carve: the passage floor is the seat's height", math.abs((air.Center[2] - air.Size[2] / 2) - seat.Y) < 1e-6)
+	check("carve: the tube's floor is 4 under the passage floor", math.abs((tube.Center[2] - tube.Size[2] / 2) - (seat.Y - 4)) < 1e-6)
+	-- along the passage: the Air cut starts at A; the tube starts TubeFrom in and ends 4 past B
+	local function startAlong(b) return math.sqrt((b.Center[1] - spec.A.X) ^ 2 + (b.Center[3] - spec.A.Z) ^ 2) - b.Size[3] / 2 end
+	check("carve: the Air cut starts at the mouth (A)", math.abs(startAlong(air)) < 1e-6)
+	check("carve: the tube starts TubeFrom in from A", math.abs(startAlong(tube) - spec.TubeFrom) < 1e-6)
+	check("carve: the seat is level at the mouth", math.abs(O.heightAt(spec.A.X, spec.A.Z) - seat.Y) < 0.75)
+	local lift
+	for _, l in O.Blockout.Lifts do if l.Id == "GrottoLift" then lift = l end end
+	local p = B.Pieces.Ravine_Lift_Station or B.Pieces.Amber_Lift_Station
+	local half = math.max(p.Size[1], p.Size[3]) / 2
+	-- the tube's west end (x = A.X + TubeFrom along +x) against the station's east edge
+	check("carve: the tube clears the lower lift station", spec.A.X + spec.TubeFrom >= lift.B.X + half - 0.5)
+end
+
 for _, line in summary do print(line) end
 for _, line in planLines do print(line) end
 for _, line in kitLines do print(line) end
