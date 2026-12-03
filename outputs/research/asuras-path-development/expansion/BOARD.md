@@ -518,7 +518,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Creator questions: (1) other players see the seal and cannot follow the opener in. Is that the intended per-player behaviour? (2) The draught uses the existing Wind sound at volume 0.12. Want a dedicated sound? (3) The Saltreach wall sits on the Basin Cistern to Dune Ruin road, not the town road. Is the weigher's text fine there?
 
 ### M3-02 · Five easter eggs from the lore's props
-- **Status:** Ready
+- **Status:** Built: Studio owed (commit d9a3611)
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** `DESIGN.md` section 3 · **Template:** T2
 - **What the player sees:**
@@ -535,7 +535,12 @@ First the system, then the grave robbers and bandits the creator asked for, then
   3. No line explains why the seventh vow failed.
   4. The flat bell's tone is eased, with no sudden loud start.
   5. Tests cover the five flags. The Play probe touches each egg. `PASS`.
-- **Evidence:**
+- **Evidence:** built by an Opus builder, tests first; one review round, PASS (no blockers). The loop then fixed three of the review's points: the bell line no longer implies tuned bells on the Terrace (canon: the seventh, flat bell hangs there), the seat notice names the shrine road, and the probe always frees its player. `verify_all` SUCCESS.
+  - Eggs: flat bell on the Hermit's road below the Bell Terrace (-2992.7, -2243.6); seventh censer above the Amberfall monastery (-6621.1, -3972.3); seventh bowl on the Saltreach canyon road ledge (-8617.4, -2905.5); seventh hook at a Frostmere cord rack (-3505.5, -6699.4); seventh seat at a table on the Bamboo Shrine to Cloister road (-3972.8, -3836.8). Each has a roadside notice 450-1060 studs away as its clue (the voiced tablets are pinned by other suites, so they were left alone).
+  - Each touch saves a discovery through `WorldService.ReadFind` and pays nothing; no new remote, schema 4. The bell rises from silence over 0.9 s, a half-tone flat, with a 5 s cooldown. No lights, Neon, particles or tweens. 127 parts in all, one sound.
+  - `test_easter_eggs` 4077/0 on the real service, ReadFind and ProfileStore; every line is checked against a banned list (vow, because, why, fail, curse and others). Probe `tools/probes/m3_02_eggs.luau` written, not yet run.
+  - Owed in Studio: run the probe; press one prompt by hand (the probe calls the service directly); screenshots of each egg and notice from its road; listen to the bell at 0.3 and to the discovery stinger that plays with it.
+  - Creator questions: (1) the banner names read FLAT BELL, SEVENTH CENSER, SEVENTH BOWL, SEVENTH HOOK, SEVENTH SEAT. Right? (2) Two eggs in the Bellwood and none on the Ashen Stair (no level, clear ground there). Fine? (3) The censer embers are colour only, no light. Want a dim steady light? (4) Everyone nearby hears the bell; the line and flag are per player. Intended?
 
 ### M3-03 · Witness birds
 - **Status:** Ready

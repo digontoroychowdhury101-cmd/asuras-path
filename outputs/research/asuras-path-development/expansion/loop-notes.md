@@ -18,6 +18,15 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 12 · M3-02 · Five easter eggs (3 Dec 2026)
+
+- **Started:** 21:35 AEDT, start commit d318cfe. Studio closed; no lock taken. M1-04 to M1-08, M2-04 and M2-06 still wait on Built cards.
+- **Built:** M3-02, commit d9a3611. An Opus builder wrote the test first and saw it fail. One review round, PASS. The loop fixed the bell line, the seat notice and the probe's cleanup afterwards. `verify_all` SUCCESS before and after.
+- **Learned:**
+  - The review read the lore source and caught a line that contradicted it (canon has one flat bell, the seventh, on the Terrace). Give the reviewer the narrative files to check egg and clue lines against.
+  - NarrativeCatalog tablet text is pinned by other suites, so new clue lines go on new notice props.
+- **Next:** the Studio queue once Studio is open, then M3-03 (witness birds) or M3-04 (odd corners), neither with dependencies.
+
 ## Iteration 11 · M3-01 · Walls that remember (3 Dec 2026)
 
 - **Studio queue:** not run; Studio stayed closed (no Studio listed at 20:59 or 21:20). No lock was taken.
@@ -131,6 +140,7 @@ Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Stud
 - **M2-05 (commit ff4b32d):** sync from HEAD the files changed in ff4b32d: DialogueService, DialogueActions and Bootstrap.server, plus the new WitnessRules (shared) and WitnessService. Run `tools/probes/m2_05_witness.luau` in Play, then save.
 - **M1-03 (commit 56a2457):** sync from HEAD the files changed in 56a2457 and create the new GraveRobberCamp (shared) and GraveRobberCampService (Services). In Play, run `tools/probes/m1_03_grave_robbers.luau` at the forecourt and take a screenshot of the open ledger page, then save.
 - **M3-01 (commit a1b07e7):** create the new HiddenWalls (shared), HiddenWallService (Services) and the HiddenWalls client script (Controllers), and sync Bootstrap.server and WorldService from HEAD (ReadFind). In a one-player Play, paste `tools/probes/m3_01_walls.luau` as a temporary Script in ServerScriptService and read its Log and Done attributes. Then a two-client check: the opener walks in unanchored and the second player stays blocked, recorded separately. Take screenshots of one crack from the front, left and right. Then save.
+- **M3-02 (commit d9a3611):** create the new EasterEggs (shared) and EasterEggService (Services), and sync Bootstrap.server from HEAD. In a one-player Play, run `tools/probes/m3_02_eggs.luau` as a temporary server Script and read its Log and Done attributes; press one egg's prompt by hand. Take screenshots of each egg and notice from its road, and listen to the bell. Then save.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 
