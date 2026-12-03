@@ -308,10 +308,11 @@ if first and after then
 	end
 	local sessions = { [A] = session(A, 0, 0), [B] = session(B, 20, 2), [C] = session(C, safe - 1, safe),
 		[D] = session(D, 0, 0), [E] = session(E, 0, 0) }
+	local here = require("@lune/roblox").Vector3.zero -- the game's bodies stand at Vector3s
 	local target = -1
-	local bodies = { [target] = { Root = { Position = origin } } }
+	local bodies = { [target] = { Root = { Position = here } } }
 	for id in sessions do
-		bodies[id] = { Root = { Position = origin }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
+		bodies[id] = { Root = { Position = here }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
 	end
 	local agent = { Kind = "Mob", Essence = 15, Definition = "TestMob" }
 	local handlers = luau.load(string.sub(source, first, after) .. "\nreturn { onEvent, onPartyKill }", { environment = {
@@ -319,7 +320,7 @@ if first and after then
 		PartyService = { PartyIdOf = function(id) return if id == D then nil else "party" end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end },
-		AI = { GetAgent = function() return agent end },
+		AI = { GetAgent = function() return agent end, Earned = function(_, id) return id ~= D end }, -- D did no damage; the 10% rule: test_damage_share
 		World = { Mobs = {} }, sessions = sessions, MAX_SAFE_INTEGER = safe,
 	} })()
 	local function onEvent(event)

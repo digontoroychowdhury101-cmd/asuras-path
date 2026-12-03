@@ -59,9 +59,9 @@ local function lore(player: Player,id: string)
  if AI.IsHunting(player.UserId) then remote:FireClient(player,{action="Refused",message="You cannot read while foes hunt you"});return end
  if not nearby(player,point) then return end
  busy[player.UserId]=true
- local ok,err=Actions.lore(player,id,function() return nearby(player,point) end);busy[player.UserId]=nil
- if ok then Actions.refresh(player.UserId);remote:FireClient(player,{action="Lore",id=id,view=Actions.view(player.UserId)});Actions.share(player,"Lore",id)
- else remote:FireClient(player,{action="Result",message=tostring(err)}) end
+ local success,ok,err=pcall(Actions.lore,player,id,function() return nearby(player,point) end);busy[player.UserId]=nil
+ if success and ok then Actions.refresh(player.UserId);remote:FireClient(player,{action="Lore",id=id,view=Actions.view(player.UserId)});Actions.share(player,"Lore",id)
+ else remote:FireClient(player,{action="Result",message=if success then tostring(err) else "Try reading again."}) end
 end
 local function handle(player: Player,p: any)
  if not Rules.valid(p) then return end

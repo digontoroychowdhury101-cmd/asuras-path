@@ -19,7 +19,6 @@ local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local AI = require(script.Parent:WaitForChild("AIService") :: ModuleScript)
 local PartyScaling = require(Shared.Shared.PartyScaling)
-local PartyService = require(script.Parent.PartyService)
 local BossArenas = require(script.Parent.BossArenas)
 local EncounterHandoff = require(script.Parent.EncounterHandoff)
 local BossRules = require(Shared.Shared.BossEncounterRules)
@@ -69,6 +68,7 @@ type Fight = {
 	BossEntity: number,
 	Participants: { [number]: boolean },
 	StartedAt: number,
+	Credited: { [number]: boolean }?, -- M2-03: set on victory; a participant not credited earns no boss reward
 }
 
 local WorldService = {}
@@ -84,7 +84,7 @@ local ALTAR_SHELTER = 4 -- studs past an altar's radius that its rest/respawn sh
 local FLUSH_INTERVAL = 20
 local MAX_SAFE_INTEGER = 9007199254740991
 local GATE_INTERVAL = 6 -- ticks (10 Hz)
-local BUSY_RETRIES = 40
+local BUSY_RETRIES = 3 -- ProfileStore.Transaction itself waits up to 10 s for a busy profile
 local POTENCY_STEP = 0.04
 -- Static level geometry joins WorldGeometry; CameraProbe collides with nothing else, so client
 -- camera spherecasts cast as CameraProbe see walls and floors but never characters or effects.
@@ -281,16 +281,25 @@ local function processQueue(s: Session)
 	task.spawn(function()
 		while #s.Queue > 0 do
 			local commit = table.remove(s.Queue, 1) :: Commit
-			local ok, err = false, "Profile is busy"
+			local ok, err, thrown = false, "Profile is busy", false
 			for _ = 1, BUSY_RETRIES do
-				ok, err = commit.Run(engine())
-				if ok or err ~= "Profile is busy" then
+				local ran, result, problem = pcall(function()
+					return commit.Run(engine())
+				end)
+				-- A commit that throws may have written before it threw, so it is not rolled back (that could pay twice);
+				-- the thread lives on for the commits behind it.
+				ok, err = (if ran then result else false), (if ran then problem else tostring(result))
+				thrown = not ran
+				if ok or thrown or err ~= "Profile is busy" then
 					break
 				end
 				task.wait(0.25)
 			end
 			if not ok then
-				if commit.OnFailure then commit.OnFailure() end
+				if commit.OnFailure and not thrown then
+					local ran, problem = pcall(commit.OnFailure)
+					if not ran then warn("[WorldService] " .. commit.Label .. " rollback failed: " .. tostring(problem)) end
+				end
 				warn(string.format("[WorldService] %s for %d failed: %s", commit.Label, s.UserId, tostring(err)))
 			end
 		end
@@ -1005,8 +1014,9 @@ local function endFight(gateId: string, victory: boolean)
 				s.Bosses[fight.BossId] = true
 				publish(s)
 				flush(s)
+				local credited = not fight.Credited or fight.Credited[userId] == true
 				enqueue(s, "BossDefeat", function(store: any): (boolean, string?)
-					return store:RecordBossDefeat(userId, fight.BossId, boss.Essence)
+					return store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited)
 				end)
 				if hasTelemetry then Telemetry.bossWon(s.Player, fight.BossId) end
 			end
@@ -1177,7 +1187,8 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 	for userId, s in sessions do
 		local e = Characters.GetEntity(userId)
 		if not s.Leaving and victim and e and e.Fighter.State ~= "KO" and not Characters.IsInDuel(userId)
-			and (e.Root.Position - victim.Root.Position).Magnitude <= MINIBOSS_SHARE then
+			and (e.Root.Position - victim.Root.Position).Magnitude <= MINIBOSS_SHARE
+			and AI.Earned(victimId, userId, if killer then killer.UserId else nil) then
 			recipients[userId] = s
 		end
 	end
@@ -1208,47 +1219,30 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 	end
 end
 
--- M2-03: a mob kill also pays each of the killer's party members near the foe their own Essence and ore.
--- onEvent pays the killer as before; this second listener pays only the others, and never mastery.
+-- M2-03: a mob kill also pays every other player near the foe who took a tenth of its health (creator, 3 Dec) their
+-- own Essence and ore, party or not. onEvent pays the killer; this pays only the others, and never mastery.
 local function onPartyKill(event: any, _point: Vector3?)
 	if event.Kind ~= "KO" or sessions[event.Target] then
 		return
 	end
 	local agent = AI.GetAgent(event.Target)
-	if not agent or agent.Kind ~= "Mob" or agent.Essence <= 0 then
-		return
-	end
-	local killer = sessions[event.Source]
-	if not killer or killer.Leaving or not killer.Player.Parent then
-		return
-	end
-	local partyId = PartyService.PartyIdOf(killer.UserId)
 	local victim = Characters.GetEntity(event.Target)
-	if not partyId or not victim then
+	if not agent or agent.Kind ~= "Mob" or agent.Essence <= 0 or not victim then
 		return
 	end
-	local members: { PartyScaling.Member } = {}
-	for userId, member in sessions do
-		if PartyService.PartyIdOf(userId) ~= partyId then
+	local at = victim.Root.Position
+	for userId, recipient in sessions do
+		if userId == event.Source or recipient.Leaving or not recipient.Player.Parent or Characters.IsInDuel(userId) then
 			continue
 		end
 		local entity = Characters.GetEntity(userId)
-		local position = if entity and entity.Model.Parent then entity.Root.Position else nil
-		table.insert(members, {
-			userId = userId, position = if position then { X = position.X, Y = position.Y, Z = position.Z } else nil,
-			partyId = partyId, alive = entity ~= nil and entity.Fighter.State ~= "KO" and not entity.Respawning,
-			inDuel = Characters.IsInDuel(userId), leaving = member.Leaving or member.Player.Parent == nil,
-		})
-	end
-	local at = victim.Root.Position
-	local _, recipients = PartyScaling.resolve({ X = at.X, Y = at.Y, Z = at.Z }, killer.UserId, members)
-	for _, userId in recipients do
-		local recipient = sessions[userId]
-		if recipient and recipient ~= killer then
-			recipient.PendingOre = math.min(MAX_SAFE_INTEGER, recipient.PendingOre + 1)
-			recipient.Unbanked = math.min(MAX_SAFE_INTEGER, recipient.Unbanked + agent.Essence)
-			recipient.Player:SetAttribute("AsuraUnbanked", recipient.Unbanked)
+		if not entity or not entity.Model.Parent or entity.Fighter.State == "KO" or entity.Respawning
+			or (entity.Root.Position - at).Magnitude > PartyScaling.RADIUS or not AI.Earned(event.Target, userId, event.Source) then
+			continue
 		end
+		recipient.PendingOre = math.min(MAX_SAFE_INTEGER, recipient.PendingOre + 1)
+		recipient.Unbanked = math.min(MAX_SAFE_INTEGER, recipient.Unbanked + agent.Essence)
+		recipient.Player:SetAttribute("AsuraUnbanked", recipient.Unbanked)
 	end
 end
 
@@ -1267,6 +1261,7 @@ local function onEvent(event: any, _point: Vector3?)
  if not agent or agent.Essence <= 0 then return end -- the Sparring Phantom pays nothing (no farming)
  local killer=sessions[event.Source]
  if killer and (killer.Leaving or not killer.Player.Parent) then killer=nil end
+ if killer and agent.Ledger and not agent.Ledger:earned(killer.UserId,event.Source) then killer=nil end -- M2-03: a tenth of the damage, or no reward
  if killer then
   local fighter=Characters.GetFighter(event.Source)
   local weapon=if fighter then fighter.Weapon else "Jian"
@@ -1283,8 +1278,16 @@ local function onEvent(event: any, _point: Vector3?)
 end
 
 local function onBossDefeated(bossId: string, _entityId: number)
+	local ledger = AI.BossLedger(bossId)
 	for gateId, fight in fights do
 		if fight.BossId == bossId then
+			if ledger then
+				local credited: { [number]: boolean } = {}
+				for userId in fight.Participants do
+					credited[userId] = ledger:earned(userId, nil)
+				end
+				fight.Credited = credited
+			end
 			endFight(gateId, true)
 		end
 	end

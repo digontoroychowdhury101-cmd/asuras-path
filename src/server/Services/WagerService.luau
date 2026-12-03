@@ -13,7 +13,8 @@ local CLOSED_MESSAGE="Wagers are closed."
 local matches: {[string]: any}={}
 local links: {RBXScriptConnection}={}
 local budgets: {[number]: Budget.Bucket}={}
-local busy: {[number]: boolean}={}
+local recovering: {[number]: boolean}={}
+local placing: {[number]: boolean}={}
 local root: Folder?=nil
 local arena: any=nil
 local running=false
@@ -51,17 +52,22 @@ local function refundPending(id: number): boolean
  return true
 end
 function Service.Recover(id: number)
- if not Rules.WagersEnabled then refundPending(id);return end
- if busy[id] then return end;busy[id]=true
- local p=Persistence.Get(id)
- if p then for matchId,bet in p.arenaWagers do if bet.State=="Pending" then
-  if matches[matchId] and matches[matchId].Phase~="Resolved" then continue end
-  local ok,record=Ledger:Read(matchId)
-  if ok and record and record.state~="Active" then
-   settle(id,matchId,record.results or {Refund=true})
+ if recovering[id] then return end
+ recovering[id]=true
+ local recovered,err=pcall(function()
+  if not Rules.WagersEnabled then refundPending(id);return end
+  local p=Persistence.Get(id)
+  if not p then return end
+  for matchId,bet in p.arenaWagers do
+   if bet.State~="Pending" or (matches[matchId] and matches[matchId].Phase~="Resolved") then continue end
+   local ok,record=Ledger:Read(matchId)
+   if ok and record and record.state~="Active" then
+    settle(id,matchId,record.results or {Refund=true})
+   end
   end
- end end end
- busy[id]=nil
+ end)
+ recovering[id]=nil
+ if not recovered then warn("[WagerService] recovery failed for "..id..": "..tostring(err)) end
 end
 function Service.Begin(id: string,a: number,b: number,an: string,bn: string,starts: number,ring: string)
  if not running or ring~="Ring_SanctuaryPromenade" then return end
@@ -114,25 +120,26 @@ local function handle(player: Player,p: any)
  local id=player.UserId;local now=os.clock();local b=budgets[id] or {tokens=4,time=now};budgets[id]=b
  if not Budget.Take(b,now,1,2,4) or not near(id) then return end
  if not Rules.WagersEnabled then panel(player);return end
- if busy[id] then return end
  if p.action=="Refresh" then panel(player);return end
  if type(p.match)~="string" or #p.match>64 or type(p.fighter)~="number" or not Rules.validWager(p.amount) then return end
+ if placing[id] then panel(player,"One moment...");return end
  local m=matches[p.match]
  if not m or not m.Ready or m.Phase=="Resolved" or workspace:GetServerTimeNow()>=m.Starts or (p.fighter~=m.A and p.fighter~=m.B) or id==m.A or id==m.B then return end
  local profile=Persistence.Get(id)
  if not profile then panel(player,"Profile session unavailable");return end
  if profile.arenaWagers[m.Id] then panel(player,"One wager per duel");return end
  if profile.qiEssence<p.amount then panel(player,"Not enough Qi");return end
- busy[id]=true
- local ok,err=Persistence.Transaction(id,function(profile: any)
+ placing[id]=true
+ local called,ok,err=pcall(Persistence.Transaction,id,function(profile: any)
   assert(near(id) and m.Phase~="Resolved" and workspace:GetServerTimeNow()<m.Starts,"Wagering has closed")
   assert(not profile.arenaWagers[m.Id],"One wager per duel")
   local n=0;for _ in profile.arenaWagers do n+=1 end
   assert(n<512,"Wager history is full")
   Rules.place(profile,m.Id,p.fighter,p.amount)
  end)
- busy[id]=nil
- if near(id) then panel(player,if ok then "Wager sealed · winners receive 1.8× the stake." else tostring(err)) end
+ placing[id]=nil
+ if not called then warn("[WagerService] placement failed for "..id..": "..tostring(ok));err="Try placing the wager again." end
+ if near(id) then panel(player,if called and ok then "Wager sealed · winners receive 1.8× the stake." else tostring(err)) end
 end
 function Service.Start(colosseum: any)
  assert(not running,"WagerService already started");running=true;arena=colosseum
@@ -141,7 +148,7 @@ function Service.Start(colosseum: any)
  local folder,connection=Build.make(function(p: Player) if near(p.UserId) then panel(p) end end);root=folder;table.insert(links,connection)
  table.insert(links,remote.OnServerEvent:Connect(handle))
  table.insert(links,Players.PlayerRemoving:Connect(function(p: Player)
-  local id=p.UserId;budgets[id]=nil;busy[id]=nil
+  local id=p.UserId;budgets[id]=nil
   for _,m in matches do
    if not m.Ready and (m.A==id or m.B==id) then
     m.PendingResult=nil

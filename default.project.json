@@ -362,6 +362,9 @@
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
+          "DamageShare": {
+            "$path": "src/shared/DamageShare.luau"
+          },
           "NarrativeCatalog": {
             "$path": "src/shared/NarrativeCatalog.luau"
           },

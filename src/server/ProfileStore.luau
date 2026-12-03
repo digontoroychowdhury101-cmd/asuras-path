@@ -635,6 +635,15 @@ end
 
 -- A mutation can return false to cancel an idempotent write. Errors cancel it with a refusal.
 function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> ...boolean, release: boolean?): (boolean, string?)
+	if self.busy[id] and not release then
+		local deadline = self.options.now() + 10
+		repeat
+			self.options.wait(0.05)
+			if self.options.now() >= deadline then
+				return false, "Profile is busy"
+			end
+		until not self.busy[id]
+	end
 	local localRecord = self.profiles[id]
 	if not localRecord or not localRecord.session or localRecord.session.expires <= self.options.now() then
 		return false, "Profile session unavailable"
@@ -813,6 +822,14 @@ function Store.SetElixirCharges(self: Engine, id: number, charges: number): (boo
 	end)
 end
 
+local function increaseElixirCapacity(p: any)
+	local elixirs = p.souls.inventory.elixirs
+	if elixirs.max < ELIXIR.MaxCharges then
+		elixirs.max += 1
+		elixirs.charges = math.min(elixirs.charges + 1, elixirs.max)
+	end
+end
+
 function Store.AddElixirCapacity(self: Engine, id: number): (boolean, string?)
 	local souls = self:Souls(id)
 	if not souls then
@@ -821,13 +838,7 @@ function Store.AddElixirCapacity(self: Engine, id: number): (boolean, string?)
 	if souls.inventory.elixirs.max >= ELIXIR.MaxCharges then
 		return false, "Gourd already at capacity"
 	end
-	return self:Transaction(id, function(p)
-		local elixirs = p.souls.inventory.elixirs
-		if elixirs.max < ELIXIR.MaxCharges then
-			elixirs.max += 1
-			elixirs.charges = math.min(elixirs.charges + 1, elixirs.max)
-		end
-	end)
+	return self:Transaction(id, increaseElixirCapacity)
 end
 
 function Store.GrantEssence(self: Engine, id: number, amount: number): (boolean, string?)
@@ -923,12 +934,16 @@ function Store.LevelAttribute(self: Engine, id: number, attribute: AttributeName
 	return ok, err
 end
 
-function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number): (boolean, string?)
+-- `credited` false (M2-03, creator 3 Dec: under a tenth of the damage) records the defeat, so progression moves,
+-- but grants no remembrance, materials or Essence. The remembrance can still come from a later credited victory.
+function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number, credited: boolean?): (boolean, string?)
 	if not identifier(bossId) or not integer(essence, 0, MAX_SAFE_INTEGER) then
 		return false, "Invalid boss record"
 	end
 	return self:Transaction(id, function(p)
-		Arsenal.award(p.souls.inventory, bossId)
+		if credited ~= false then
+			Arsenal.award(p.souls.inventory, bossId)
+		end
 		local bosses = p.souls.world.bosses
 		local count = 0
 		for _ in bosses do
@@ -936,6 +951,9 @@ function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essenc
 		end
 		if not bosses[bossId] and count < MAX_WORLD_ENTRIES then
 			bosses[bossId] = true
+			if credited == false then
+				return
+			end
             local materials=p.inventory.Materials
             materials.SpiritIronOre=(materials.SpiritIronOre or 0)+8
             materials.StarfallShard=(materials.StarfallShard or 0)+4
@@ -969,12 +987,9 @@ function Store.RecordMinibossDefeat(self: Engine, id: number, flag: string, esse
 		end
 		flags[flag] = true
 		p.souls.essence = math.min(MAX_SAFE_INTEGER, p.souls.essence + essence)
+		if elixirCapacity then increaseElixirCapacity(p) end
 		claimed = true
 	end)
-	if ok and claimed and elixirCapacity then
-		-- Store.AddElixirCapacity refuses a full gourd; the flag and essence above stand either way.
-		self:AddElixirCapacity(id)
-	end
 	return ok, err, ok and claimed
 end
 

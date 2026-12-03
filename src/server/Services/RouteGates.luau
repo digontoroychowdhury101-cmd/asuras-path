@@ -58,12 +58,14 @@ local function onLift(player: Player, gate: Vector3)
 	local e = Characters.GetActor(player.UserId)
 	-- A monk may be on you up here: the bar lifts in a fight, as a rest does, because the flag only opens a known way down.
 	if not e or e.Fighter.State == "KO" or e.Respawning or e.Duel or not Service.canLift(e.Root.Position, gate) then return end
-	local ok = Persistence.Transaction(player.UserId, function(p: any)
+	local ok, err = Persistence.Transaction(player.UserId, function(p: any)
 		p.routeFlags[ID] = true
 	end)
 	if ok then
 		refresh()
 		Characters.Cue("RouteOpened", player.UserId, { place = "the ridge stairs" })
+	else
+		warn("[RouteGates] Ridge gate lift failed for " .. player.UserId .. ": " .. tostring(err))
 	end
 end
 

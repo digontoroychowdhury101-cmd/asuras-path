@@ -11,7 +11,7 @@ local Persistence = require(script.Parent.PersistenceService)
 local World = require(script.Parent.WorldService)
 
 local remote = Shared.Net:WaitForChild("DialogueIntent") :: RemoteEvent
-local BUSY_RETRIES = 40
+local BUSY_RETRIES = 3 -- ProfileStore.Transaction itself waits up to 10 s for a busy profile
 type Kind = "Lore" | "Step"
 
 local stepNames: { [string]: string } = {

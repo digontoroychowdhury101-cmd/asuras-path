@@ -17,6 +17,7 @@ local Schema = require(Shared.Simulation.MoveSchema) :: any
 local Combat = require(Shared.Simulation.CombatRules)
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local PartyScaling = require(Shared.Shared.PartyScaling)
+local DamageShare = require(Shared.Shared.DamageShare)
 local PartyService = require(script.Parent.PartyService)
 local BossAttacks = require(script.Parent.BossAttackService)
 local BossTactics = require(script.Parent.BossTactics)
@@ -42,7 +43,7 @@ type Shockwave = World.Shockwave
 
 export type Mode = "Idle" | "Patrol" | "Alert" | "Engage" | "Combat" | "StanceBroken" | "Return" | "Cinematic" | "Dead"
 export type TelegraphClass = "Light" | "Heavy" | "Perilous"
-export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number }
+export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number, Ledger: DamageShare.Ledger }
 
 type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
 type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean }
@@ -74,6 +75,7 @@ type Agent = {
 	SubmittedThreat: ThreatCode.Answer?,
 	ThreatModel: Model?,
 	ScaleBase: PartyScaling.Base,
+	Ledger: DamageShare.Ledger,
 	ScaleSize: number,
 	NextScaleAt: number,
 	StrafeSign: number,
@@ -111,6 +113,7 @@ local turns: { [number]: { Holder: number, Since: number, Until: number } } = {}
 local spawnAgents: { [string]: number } = {}
 local bossAgents: { [string]: number } = {}
 local bossSpawns: { [string]: {} } = {}
+local bossLedgers: { [string]: DamageShare.Ledger } = {} -- one per fight, shared by a duo's members
 local noises: { Noise } = {}
 local bossListeners: { (bossId: string, entityId: number) -> () } = {}
 local disconnectors: { () -> () } = {}
@@ -964,6 +967,7 @@ local function update(agent: Agent, now: number)
 		moveTo(agent, agent.Home.Position)
 		if homeDistance <= 4 then
 			Characters.RestoreFighter(agent.Id)
+			if not agent.Boss then agent.Ledger:clear() end -- a duo shares one ledger; a boss fight resets by respawning
 			armKnots(agent)
 			setMode(agent, if #agent.Patrol > 0 then "Patrol" else "Idle", now)
 		end
@@ -1096,6 +1100,7 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		StrafeSign = 1,
 		StrafeUntil = -math.huge,
 		ScaleBase = { MaxHP = fighter.MaxHP, PostureCapacity = fighter.PostureCapacity },
+		Ledger = DamageShare.new(),
 		ScaleSize = 1,
 		NextScaleAt = -math.huge,
 		Boss = nil,
@@ -1271,6 +1276,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	end
 	local agent = newAgent(id, "Boss", boss.Id, opening.AI, boss.Region, boss.Essence, home, {})
 	agent.Boss = boss
+	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry
 	if not awaitingEntry then agent.Mode = "Engage" end
 	agent.Pillars = Bodies.pillars(boss)
@@ -1314,7 +1320,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		partnerPhase.AttackInterval = 4
 		partnerBoss.Phases, partnerBoss.Partner = { partnerPhase }, nil
 		local ally = newAgent(partnerId, "Boss", boss.Id, partnerPhase.AI, boss.Region, 0, home * CFrame.new(16, 0, 0), {})
-		ally.Boss, ally.Mode = partnerBoss, "Engage"
+		ally.Boss, ally.Mode, ally.Ledger = partnerBoss, "Engage", agent.Ledger
 		local partnerEntity = Characters.GetEntity(partnerId)
 		if partnerEntity then
 			applyPhase(ally, partnerBoss, 1, partnerEntity)
@@ -1412,7 +1418,18 @@ function AIService.GetAgent(entityId: number): AgentInfo?
 	if not agent then
 		return nil
 	end
-	return { Kind = agent.Kind, Definition = agent.Definition, SpawnId = agent.SpawnId, Region = agent.Region, Essence = agent.Essence }
+	return { Kind = agent.Kind, Definition = agent.Definition, SpawnId = agent.SpawnId, Region = agent.Region, Essence = agent.Essence, Ledger = agent.Ledger }
+end
+
+-- M2-03 (creator, 3 Dec): has this player taken at least a tenth of the foe's health? An unknown foe earns nothing.
+function AIService.Earned(entityId: number, userId: number, killerId: number?): boolean
+	local agent = agents[entityId]
+	return agent ~= nil and agent.Ledger:earned(userId, killerId)
+end
+
+-- The boss fight's ledger, kept after the boss falls until it spawns again.
+function AIService.BossLedger(bossId: string): DamageShare.Ledger?
+	return bossLedgers[bossId]
 end
 
 function AIService.GetMode(entityId: number): Mode?
@@ -1459,6 +1476,10 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 	local victim = agents[event.Target]
 	if not victim or victim.AwaitingEntry then
 		return
+	end
+	if DamageShare.COUNTED[event.Kind] then -- M2-03: each player's share of the health taken off this foe
+		local by = Characters.GetEntity(event.Source)
+		victim.Ledger:record(event.Kind, event.Source, event.Value, by ~= nil and by.Kind == "Player")
 	end
 	-- Guards (GuardRoster, EX-01, EX-03): a finish takes a knot, and so does the first strike of a player the
 	-- guard has not seen. The mode read here is from before this hit; the engage below comes after.

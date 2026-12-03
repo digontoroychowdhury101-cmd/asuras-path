@@ -41,10 +41,15 @@ local function reset()
 end
 
 -- Attempts and lease as PersistenceService builds the live engine; each backoff is recorded, not slept.
-local function player(owner: string, id: number, qi: number): any
+local function player(owner: string, id: number, qi: number, onWait: (() -> ())?): any
+	local now = 1000
 	local store = Store.new(db, Profiles, {
-		owner = owner, now = function() return 1000 end, attempts = 4, leaseSeconds = 180,
-		wait = function(seconds: number) table.insert(backoffs, seconds) end,
+		owner = owner, now = function() return math.floor(now) end, attempts = 4, leaseSeconds = 180,
+		wait = function(seconds: number)
+			now += seconds
+			table.insert(backoffs, seconds)
+			if onWait then onWait() end
+		end,
 	})
 	assert(store:Load(id))
 	assert(store:Transaction(id, function(p) p.qiEssence = qi end))
@@ -124,32 +129,43 @@ for _, errorOnCancel in { false, true } do
 	check(label .. "the cache is unchanged", same(store:Get(id), cached))
 end
 
--- 3. One transaction per profile at a time: a nested call and a call made while another is in flight
--- are refused with the busy message, which PersistenceService matches by its exact text.
+-- 3. Competing transactions wait for the active write, up to the busy deadline.
 do
-	local store = player("nested", 30, 1000)
-	local revision = stored(30).revision
-	local nestedOk, nestedErr
-	local ok = store:Transaction(30, function(p)
-		nestedOk, nestedErr = store:Transaction(30, debit(1))
-		p.qiEssence -= 10
-	end)
-	check("a nested transaction is refused as busy", nestedOk == false and nestedErr == BUSY)
-	check("the nested call never reached the DataStore", fault.calls == 1)
-	check("the outer transaction applies once", ok and stored(30).profile.qiEssence == 990 and stored(30).revision == revision + 1)
-end
-do
-	local store = player("in-flight", 31, 1000)
+	local store = player("in-flight", 31, 1000, coroutine.yield)
+	local revision = stored(31).revision
 	fault.pause = true
 	local first = coroutine.create(function() return store:Transaction(31, debit(100)) end)
+	local second = coroutine.create(function()
+		return store:Transaction(31, function(p)
+			assert(p.qiEssence == 900, "Second write ran before the first")
+			p.qiEssence -= 30
+		end)
+	end)
 	assert(coroutine.resume(first))
 	check("the first transaction is suspended inside UpdateAsync", coroutine.status(first) == "suspended")
-	local ok, err = store:Transaction(31, debit(30))
-	check("a transaction while another is in flight is refused as busy", ok == false and err == BUSY)
+	assert(coroutine.resume(second))
+	assert(coroutine.resume(second))
+	check("the second transaction checks the lock after each wake", coroutine.status(second) == "suspended" and fault.calls == 1)
+	local firstResumed, firstOk = coroutine.resume(first)
+	local secondResumed, secondOk = coroutine.resume(second)
+	check("both concurrent transactions succeed in order", firstResumed and firstOk and secondResumed and secondOk)
+	check("both writes reach the store and cache once", fault.calls == 2 and stored(31).revision == revision + 2
+		and stored(31).profile.qiEssence == 870 and store:Get(31).qiEssence == 870)
+end
+do
+	local store = player("timeout", 32, 1000)
+	fault.pause = true
+	local first = coroutine.create(function() return store:Transaction(32, debit(100)) end)
+	assert(coroutine.resume(first))
+	local released, releaseErr = store:Release(32)
+	check("release still reports busy immediately for the unload retry loop", not released and releaseErr == BUSY and #backoffs == 0)
+	local ok, err = store:Transaction(32, debit(30))
+	check("the waiting transaction returns the exact busy error at its deadline",
+		not ok and err == BUSY and #backoffs * 0.05 >= 10 and #backoffs * 0.05 < 10.1)
+	check("the timed-out transaction never reached the DataStore", fault.calls == 1)
 	local resumed, firstOk = coroutine.resume(first)
-	check("the in-flight transaction then applies once", resumed and firstOk and stored(31).profile.qiEssence == 900)
-	check("the refused transaction never reached the DataStore", fault.calls == 1)
-	check("the lock clears when the first transaction returns", store:Transaction(31, debit(30)) and stored(31).profile.qiEssence == 870)
+	check("the in-flight transaction still applies once", resumed and firstOk and stored(32).profile.qiEssence == 900)
+	check("a later transaction can acquire the lock", store:Transaction(32, debit(30)) and stored(32).profile.qiEssence == 870)
 end
 
 -- 4. The byte budget. Receipt ids of 200 characters, the longest the ledger accepts, grow the record fast.
@@ -205,6 +221,21 @@ do
 	local ok1 = store:Transaction(51, debit(100))
 	local ok2 = store:Transaction(51, debit(40))
 	check("the transaction after a retried one still applies", ok1 and ok2 and stored(51).profile.qiEssence == 860)
+end
+
+do
+	local store = player("miniboss", 60, 1000)
+	local before = stored(60)
+	local elixirs = before.profile.souls.inventory.elixirs
+	fault.lose = 1
+	local ok, err, claimed = store:RecordMinibossDefeat(60, "TestWarden", 100, true)
+	local after = stored(60)
+	local souls = after.profile.souls
+	check("a miniboss reward survives a lost reply in a single revision", ok and err == nil and claimed
+		and fault.calls == 2 and after.revision == before.revision + 1)
+	check("that revision holds the flag, Essence, and gourd charge", souls.world.minibosses.TestWarden
+		and souls.essence == 1100 and souls.inventory.elixirs.max == elixirs.max + 1
+		and souls.inventory.elixirs.charges == elixirs.charges + 1)
 end
 
 print(string.format("transaction semantics: %d passed, %d failed", passed, failed))

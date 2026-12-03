@@ -1,11 +1,4 @@
 --!strict
--- ModuleScript: ServerScriptService/AsurasPath/Services/TutorialService
--- Runs the opening training (TutorialRules) for fresh profiles. Steps advance only on proof judged
--- here from authoritative combat events, a drink that actually spent a gourd charge, or the two
--- client-only actions (lock-on, Air Glide) reported over TutorialIntent. Progress persists in the
--- souls record (world.tutorial) and is published as the AsuraTutorial attribute; Skip and Replay are
--- explicit requests. While training, the Sparring Phantom's ring is non-lethal for that player
--- (KOProtected floors health at 1) and the phantom returns after it falls. It drops no Essence.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Rules = require(Shared.Shared.TutorialRules)
@@ -21,15 +14,14 @@ local Tutorial = {}
 Tutorial.SpawnId = "DM_Sparring_Phantom"
 Tutorial.RingRadius = 32 -- non-lethal sparring ground around the phantom's home
 Tutorial.PERILOUS_WINDOW = 1.0 -- seconds around a published perilous impact
-type State = { Done: { [string]: boolean }, Elixirs: number?, Protected: boolean, Bucket: Budget.Bucket }
+type State = { Done: { [string]: boolean }, Elixirs: number?, Protected: boolean, Bucket: Budget.Bucket,
+	Dirty: boolean?, Writing: boolean?, RetryAt: number?, Failures: number? }
 local states: { [number]: State } = {}
 local connections: { RBXScriptConnection }, disconnects: { () -> () } = {}, {}
 local running = false
 local home = assert(World.spawnById(Tutorial.SpawnId), "Sparring Phantom spawn missing")
 local HOME = Vector3.new(home.Placement.X, home.Placement.Y, home.Placement.Z)
-
--- A profile with no training record that has already gone past the Monastery Gate predates the
--- tutorial: it starts complete. Pure.
+-- Profiles past the Monastery Gate with no training record predate the tutorial.
 function Tutorial.initial(souls: any): { [string]: boolean }
 	local done: { [string]: boolean } = {}
 	for id in souls.world.tutorial or {} do done[id] = true end
@@ -38,17 +30,23 @@ function Tutorial.initial(souls: any): { [string]: boolean }
 	end
 	return done
 end
-
-local function publish(player: Player, s: State)
-	player:SetAttribute("AsuraTutorial", Rules.serialize(s.Done))
-end
-local function persist(player: Player, s: State)
+local function saveProgress(id: number, s: State)
+	if not s.Dirty or s.Writing or os.clock() < (s.RetryAt or 0) then return end
+	s.Dirty, s.Writing = false, true
 	local snapshot = table.clone(s.Done)
 	task.spawn(function()
-		local ok, err = Persistence.Transaction(player.UserId, function(p: any)
+		local called, ok, err = pcall(Persistence.Transaction, id, function(p: any)
+			if states[id] ~= s then return false end
 			p.souls.world.tutorial = snapshot
 		end)
-		if not ok then warn("[TutorialService] progress not saved: " .. tostring(err)) end
+		s.Writing = false
+		if states[id] ~= s then return end
+		if called and ok then s.Failures = nil; return end
+		s.Dirty = true
+		local failures = (s.Failures or 0) + 1
+		local delay = if failures == 4 then 10 else 0.5 * 2 ^ (failures - 1)
+		s.Failures, s.RetryAt = failures % 4, os.clock() + delay
+		if failures == 4 then warn("[TutorialService] progress save deferred for " .. id .. ": " .. tostring(if called then err else ok)) end
 	end)
 end
 
@@ -58,8 +56,9 @@ local function record(player: Player, signal: string)
 	if not s or not step then return end
 	s.Done[step] = true
 	if Rules.finished(s.Done) then s.Done[Rules.Complete] = true end
-	publish(player, s)
-	persist(player, s)
+	s.Dirty = true
+	player:SetAttribute("AsuraTutorial", Rules.serialize(s.Done))
+	saveProgress(player.UserId, s)
 	local upcoming = Rules.current(s.Done)
 	Characters.Cue("TutorialStep", player.UserId, { step = step, nextStep = if upcoming then upcoming.Id else "", complete = upcoming == nil })
 	if hasTelemetry then Telemetry.trainingStep(player, step) end
@@ -92,8 +91,9 @@ local function handle(player: Player, packet: any)
 	elseif packet.action == "Skip" or packet.action == "Replay" then
 		if hasTelemetry and packet.action == "Skip" then Telemetry.trainingSkipped(player, s.Done) end
 		s.Done = if packet.action == "Skip" then { [Rules.Skipped] = true } else {}
-		publish(player, s)
-		persist(player, s)
+		s.Dirty = true
+		player:SetAttribute("AsuraTutorial", Rules.serialize(s.Done))
+		saveProgress(player.UserId, s)
 	end
 end
 
@@ -107,7 +107,7 @@ local function poll()
 		if not s and profile and profile.souls then
 			local created: State = { Done = Tutorial.initial(profile.souls), Elixirs = nil, Protected = false, Bucket = { tokens = 6, time = os.clock() } }
 			states[id], s = created, created
-			publish(player, created)
+			player:SetAttribute("AsuraTutorial", Rules.serialize(created.Done))
 		end
 		local e = Characters.GetEntity(id)
 		if s and e then
@@ -122,6 +122,7 @@ local function poll()
 				s.Elixirs = elixirs
 			end
 		end
+		if s then saveProgress(id, s) end
 	end
 	if phantomNeeded then AI.SpawnMob(Tutorial.SpawnId) end -- returns the live phantom if it still stands
 end
@@ -139,7 +140,6 @@ function Tutorial.Start()
 		end
 	end)
 end
-
 function Tutorial.Destroy()
 	running = false
 	for _, c in connections do c:Disconnect() end

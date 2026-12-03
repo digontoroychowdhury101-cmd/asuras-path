@@ -177,7 +177,11 @@ local function hydrate(player: Player)
 	-- Ranked inbox: a result committed elsewhere is applied exactly once before play resumes.
 	local recovered = false
 	for _ = 1, 3 do
-		recovered = Colosseum.Recover(userId)
+		local ok, result = pcall(Colosseum.Recover, userId)
+		recovered = ok and result
+		if not ok then
+			warn("[Asura] Ranked recovery failed for " .. userId .. ": " .. tostring(result))
+		end
 		if recovered or not player.Parent or shuttingDown then
 			break
 		end
