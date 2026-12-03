@@ -1591,9 +1591,11 @@ export type Snapshot = {
 -- skipped update are distinguishable. Bytes 58-61 carry the server tick of the sample and 62-69 its server
 -- clock (Workspace:GetServerTimeNow at sampling) so a client can age StateElapsed across transit.
 -- v5 (Stage 2 closure): bytes 70-73 carry the client intent that started the current action (0 = none).
+-- v6: health is stored in sixteenths of a point (ceiling 4095.9), so a boss scaled for a larger fight keeps its
+-- whole health rise instead of stopping at the old 1638 ceiling.
 Rules.PACKET_SIZE = 74
-Rules.PACKET_VERSION = 5
-local HP_SCALE = 40
+Rules.PACKET_VERSION = 6
+local HP_SCALE = 16
 
 local STATE_INDEX: { [string]: number } = {}
 for index, name in Schema.StateList do

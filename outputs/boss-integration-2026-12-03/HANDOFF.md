@@ -330,3 +330,19 @@ The creator said to "decide based on player experience and aesthetics". The deci
 - Phase 1 rig upload (needs consent).
 - Authored clips.
 - Multiplayer check.
+
+## Boss health by fighter count (3 December 2026)
+
+Creator rule: a boss gains 20% health for every party member fighting it. Read as base × (1 + 0.2 × (fighters − 1)): a solo fight is unchanged, two fighters face ×1.2, three ×1.4. Fighters are the living players sealed in with the boss (the fight roster, `agent.Allowed`), counted up to 8. Anyone who falls or leaves drops the count at the next safe moment.
+
+| Fighters | Health | Posture | Iron Ox (1600 / 460) |
+| --- | --- | --- | --- |
+| 1 | ×1.0 | ×1.0 | 1600 / 460 |
+| 2 | ×1.2 | ×1.08 | 1920 / 496.8 |
+| 3 | ×1.4 | ×1.16 | 2240 / 533.6 |
+
+- Posture rises by 0.4 of the health rise, close to the share the mob table already used, so a larger fight still breaks the boss's stance at a similar pace per player.
+- Mobs keep their own table (×1.0 / 1.6 / 2.1 by the largest party in 40 studs). Only bosses changed.
+- The combat packet stored health in fortieths of a point, which capped any fighter at 1638 HP. That cap held Iron Ox, Azure Wyrm and the Titan near ×1.02 whatever the party size. The packet now stores sixteenths (ceiling 4095.9, packet version 6), so the rise is applied in full.
+- The "Sized for N" tag over the boss now shows the real count, above 3 included.
+- Code: `PartyScaling.applyBoss` and `bossSize`; AIService `updatePartyScale` and `applyPhase`; `CombatRules` HP_SCALE. Tests: `tools/test_party_scaling.luau` (134 checks).

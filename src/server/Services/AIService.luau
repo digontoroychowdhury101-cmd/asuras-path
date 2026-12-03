@@ -669,7 +669,7 @@ local function applyPhase(agent: Agent, boss: BossDef, index: number, self: Enti
 	local base: PartyScaling.Base? = agent.ScaleBase
 	local stats = phase.Stats
 	if base then
-		PartyScaling.apply(f, base, 1)
+		PartyScaling.applyBoss(f, base, 1)
 		stats = table.clone(phase.Stats)
 		stats.MaxHP = stats.MaxHP or base.MaxHP
 		stats.PostureCapacity = stats.PostureCapacity or base.PostureCapacity
@@ -678,7 +678,7 @@ local function applyPhase(agent: Agent, boss: BossDef, index: number, self: Enti
 	f.Posture = 0
 	if base then
 		agent.ScaleBase = { MaxHP = f.MaxHP, PostureCapacity = f.PostureCapacity }
-		PartyScaling.apply(f, agent.ScaleBase, agent.ScaleSize)
+		PartyScaling.applyBoss(f, agent.ScaleBase, agent.ScaleSize)
 	end
 	f.KOProtected = index < #boss.Phases
 	if phase.Transition then
@@ -873,13 +873,17 @@ local function updatePartyScale(agent: Agent, self: Entity, now: number)
 				end
 			end
 		end
-		desired = PartyScaling.size(living)
+		desired = PartyScaling.bossSize(living)
 	else
 		local position = self.Root.Position
 		desired = PartyScaling.resolve({ X = position.X, Y = position.Y, Z = position.Z }, nil, scalingMembers())
 	end
 	if desired ~= agent.ScaleSize then
-		PartyScaling.apply(fighter, agent.ScaleBase, desired)
+		if agent.Boss then
+			PartyScaling.applyBoss(fighter, agent.ScaleBase, desired)
+		else
+			PartyScaling.apply(fighter, agent.ScaleBase, desired)
+		end
 		agent.ScaleSize = desired
 		self.Model:SetAttribute("AsuraSizedFor", if desired >= 2 then desired else nil)
 	end

@@ -3,8 +3,15 @@ local HEALTH = { 1, 1.6, 2.1 }
 local POSTURE = { 1, 1.25, 1.45 }
 local RADIUS = 40
 
--- Combat.pack stores HP and posture as u16 at scales of 40 and 100.
-local PACKET_MAX_HP = 65535 / 40
+-- Bosses (creator, 3 Dec 2026): health rises by a fifth of the base for every fighter beyond the first, so two
+-- fighters face 1.2x and three face 1.4x. Posture rises by BOSS_POSTURE_SHARE of that rise, close to the share
+-- the party table gives. Fighters are counted up to MAX_BOSS_FIGHTERS, enough for any sealed arena.
+local BOSS_STEP = 0.2
+local BOSS_POSTURE_SHARE = 0.4
+local MAX_BOSS_FIGHTERS = 8
+
+-- Combat.pack stores HP and posture as u16 at scales of 16 and 100.
+local PACKET_MAX_HP = 65535 / 16
 local PACKET_MAX_POSTURE = 65535 / 100
 
 export type Position = { read X: number, read Y: number, read Z: number }
@@ -27,10 +34,19 @@ export type Member = {
 	leaving: boolean,
 }
 
-local Scaling = { RADIUS = RADIUS }
+local Scaling = { RADIUS = RADIUS, BOSS_STEP = BOSS_STEP, BOSS_POSTURE_SHARE = BOSS_POSTURE_SHARE,
+	MAX_BOSS_FIGHTERS = MAX_BOSS_FIGHTERS }
 
 function Scaling.size(count: number): number
 	return if count ~= count then 1 else math.clamp(math.floor(count), 1, #HEALTH)
+end
+
+function Scaling.bossSize(count: number): number
+	return if count ~= count then 1 else math.clamp(math.floor(count), 1, MAX_BOSS_FIGHTERS)
+end
+
+function Scaling.bossHealthMultiplier(count: number): number
+	return 1 + BOSS_STEP * (Scaling.bossSize(count) - 1)
 end
 
 function Scaling.healthMultiplier(count: number): number
@@ -49,12 +65,11 @@ local function fit(base: number, multiplier: number, limit: number): number
 	return math.max(base, math.min(base * multiplier, limit))
 end
 
-function Scaling.apply(fighter: Fighter, base: Base, count: number): boolean
-	local size = Scaling.size(count)
-	local health = fit(base.MaxHP, HEALTH[size], PACKET_MAX_HP)
-	-- Posture rises by the table's share of the health rise actually given, so a boss whose health is
-	-- held under the packet limit never gains more posture than health.
-	local share = if size > 1 then (POSTURE[size] - 1) / (HEALTH[size] - 1) else 0
+-- Sets the caps to base x multiplier (within the packet limits) and keeps every pool's fraction of its cap.
+-- Posture rises by `share` of the health rise actually given, so a foe whose health is held under the packet
+-- limit never gains more posture than health. Returns false for a KO fighter or when nothing changes.
+local function rescale(fighter: Fighter, base: Base, multiplier: number, share: number): boolean
+	local health = fit(base.MaxHP, multiplier, PACKET_MAX_HP)
 	local rise = (health / math.max(base.MaxHP, 1e-9) - 1) * share
 	local posture = fit(base.PostureCapacity, 1 + rise, PACKET_MAX_POSTURE)
 	if fighter.State == "KO" or (fighter.MaxHP == health and fighter.PostureCapacity == posture) then
@@ -70,6 +85,18 @@ function Scaling.apply(fighter: Fighter, base: Base, count: number): boolean
 	fighter.MaxHP = health
 	fighter.PostureCapacity = posture
 	return true
+end
+
+-- A mob, sized by the largest party near it.
+function Scaling.apply(fighter: Fighter, base: Base, count: number): boolean
+	local size = Scaling.size(count)
+	local share = if size > 1 then (POSTURE[size] - 1) / (HEALTH[size] - 1) else 0
+	return rescale(fighter, base, HEALTH[size], share)
+end
+
+-- A boss, sized by the living fighters sealed in with it.
+function Scaling.applyBoss(fighter: Fighter, base: Base, count: number): boolean
+	return rescale(fighter, base, Scaling.bossHealthMultiplier(count), BOSS_POSTURE_SHARE)
 end
 
 function Scaling.resolve(foe: Position?, killerId: number?, members: { Member }): (number, { number })

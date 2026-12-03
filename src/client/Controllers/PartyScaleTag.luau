@@ -44,7 +44,7 @@ local function visibleSize(model: Model, origin: Vector3?): number?
 	end
 	local root = model:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") and (root.Position - origin).Magnitude <= RANGE then
-		return if size >= 3 then 3 else 2
+		return math.min(math.floor(size), 8) -- a boss counts every fighter sealed in with it, not just one party
 	end
 	return nil
 end
@@ -99,7 +99,7 @@ function PartyScaleTag.Start(owner: LocalScript)
 				view.gui:Destroy()
 				views[model] = nil
 			else
-				if size then view.label.Text = if size == 3 then "Sized for 3" else "Sized for 2" end
+				if size then view.label.Text = "Sized for " .. size end
 				local opacity = PartyScaleTag.fadeOpacity(view.progress)
 				view.label.TextTransparency = 1 - opacity
 				view.label.TextStrokeTransparency = 1 - opacity * 0.9

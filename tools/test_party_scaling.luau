@@ -58,7 +58,7 @@ for key, value in before do
 end
 check("KO fighter is untouched", not changed)
 
-local packetMaxHP = 65535 / 40
+local packetMaxHP = 65535 / 16
 local packetMaxPosture = 65535 / 100
 
 local function fighterAt(stats: Scaling.Base): Combat.Fighter
@@ -68,37 +68,53 @@ local function fighterAt(stats: Scaling.Base): Combat.Fighter
 	return target
 end
 
+-- Bosses (creator, 3 Dec 2026): +20% of base health for every fighter beyond the first.
+check("boss step is a fifth of base health", Scaling.BOSS_STEP == 0.2)
+for _, sample in { { 1, 1 }, { 2, 1.2 }, { 3, 1.4 }, { 4, 1.6 }, { 8, 2.4 } } do
+	check("boss health multiplier for " .. sample[1], close(Scaling.bossHealthMultiplier(sample[1]), sample[2]))
+end
+for _, sample in { { 0, 1 }, { 9, 8 }, { -2, 1 }, { 0 / 0, 1 }, { 2.9, 2 } } do
+	check("boss clamp " .. tostring(sample[1]), Scaling.bossSize(sample[1]) == sample[2])
+end
+
 local shen = { MaxHP = 900, PostureCapacity = 240 }
 local shenFighter = fighterAt(shen)
-Scaling.apply(shenFighter, shen, 3)
-check("size three Shen health fits the packet", shenFighter.MaxHP <= packetMaxHP
-	and math.abs(shenFighter.MaxHP - packetMaxHP) <= 1)
-local shenHealthRise = shenFighter.MaxHP / 900 - 1
-check("capped Shen posture rises by the table's share of the health rise given",
-	math.abs(shenFighter.PostureCapacity - 240 * (1 + shenHealthRise * 0.45 / 1.1)) < 1e-6)
-check("capped Shen posture rises less than its health", shenFighter.PostureCapacity / 240 < shenFighter.MaxHP / 900)
+for _, sample in { { 2, 1080, 259.2 }, { 3, 1260, 278.4 }, { 1, 900, 240 } } do
+	Scaling.applyBoss(shenFighter, shen, sample[1])
+	check("Shen with " .. sample[1] .. " fighters", close(shenFighter.MaxHP, sample[2])
+		and close(shenFighter.PostureCapacity, sample[3]))
+end
 
 local ironOx = { MaxHP = 1600, PostureCapacity = 460 }
 local oxFighter = fighterAt(ironOx)
-for size = 1, 3 do
-	Scaling.apply(oxFighter, ironOx, size)
-	check("Iron Ox health fits at size " .. size, oxFighter.MaxHP <= packetMaxHP)
-	check("Iron Ox posture fits at size " .. size, oxFighter.PostureCapacity <= packetMaxPosture)
+for _, sample in { { 2, 1920 }, { 3, 2240 }, { 8, 3840 } } do
+	Scaling.applyBoss(oxFighter, ironOx, sample[1])
+	check(`Iron Ox keeps the whole rise with {sample[1]} fighters`, close(oxFighter.MaxHP, sample[2])
+		and oxFighter.MaxHP <= packetMaxHP)
+	check(`Iron Ox posture fits and rises less than health with {sample[1]} fighters`,
+		oxFighter.PostureCapacity <= packetMaxPosture and oxFighter.PostureCapacity > 460
+			and oxFighter.PostureCapacity / 460 < oxFighter.MaxHP / 1600)
 end
-check("size three Iron Ox health reaches the packet limit", oxFighter.MaxHP == packetMaxHP)
-check("size three Iron Ox posture rises less than its health",
-	oxFighter.PostureCapacity / 460 < oxFighter.MaxHP / 1600 and oxFighter.PostureCapacity > 460)
+check("eight fighters hold Iron Ox posture at the packet limit", oxFighter.PostureCapacity == packetMaxPosture)
+local oxSnapshot = Combat.unpack(Combat.pack(oxFighter, 0))
+check("packet round-trips a 3840-HP boss", oxSnapshot ~= nil and oxSnapshot.MaxHP == 3840 and oxSnapshot.ActiveHP == 3840)
 for _, boss in { { 1600, 384 }, { 1250, 300 }, { 1100, 264 }, { 1000, 240 } } do
 	local bossBase = { MaxHP = boss[1], PostureCapacity = boss[2] }
 	for size = 2, 3 do
 		local bossFighter = fighterAt(bossBase)
-		Scaling.apply(bossFighter, bossBase, size)
-		check(string.format("%d-HP boss posture rises less than health at size %d", boss[1], size),
+		Scaling.applyBoss(bossFighter, bossBase, size)
+		check(string.format("%d-HP boss gains exactly %d%% with %d fighters", boss[1], (size - 1) * 20, size),
+			close(bossFighter.MaxHP, boss[1] * (1 + 0.2 * (size - 1))))
+		check(string.format("%d-HP boss posture rises less than health with %d fighters", boss[1], size),
 			bossFighter.PostureCapacity / boss[2] < bossFighter.MaxHP / boss[1])
 	end
 end
 
-local snapshot = Combat.unpack(Combat.pack(oxFighter, 0))
+local edge = { MaxHP = 4000, PostureCapacity = 300 }
+local edgeBoss = fighterAt(edge)
+Scaling.applyBoss(edgeBoss, edge, 8)
+check("boss health stops at the packet limit", edgeBoss.MaxHP == packetMaxHP)
+local snapshot = Combat.unpack(Combat.pack(edgeBoss, 0))
 check("packet round-trips health at its limit", snapshot ~= nil
 	and snapshot.MaxHP == packetMaxHP and snapshot.ActiveHP == packetMaxHP)
 local postureEdge = { MaxHP = 100, PostureCapacity = packetMaxPosture }
@@ -248,20 +264,31 @@ do
 	scriptedAttack = false
 	update(boss, body, 0.01)
 	update(duo, partner, 0.01)
-	check("AI uses the boss roster beyond mob range and scales both duo actors", attribute(-2) == 2 and attribute(-3) == 2
-		and body.Fighter.MaxHP == 160 and partner.Fighter.MaxHP == 160)
-	body.Fighter.RecoverableHP, body.Fighter.PermanentDeficit = 32, 16
+	check("AI uses the boss roster beyond mob range and gives both duo actors +20%", attribute(-2) == 2 and attribute(-3) == 2
+		and close(body.Fighter.MaxHP, 120) and close(partner.Fighter.MaxHP, 120) and close(body.Fighter.PostureCapacity, 86.4))
+	body.Fighter.RecoverableHP, body.Fighter.PermanentDeficit = 24, 12
 	applyPhase(boss, boss.Boss, 2, body)
 	check("boss phase reapplies the size from the new base and keeps the active fraction", attribute(-2) == 2
-		and body.Fighter.MaxHP == 320 and body.Fighter.PostureCapacity == 125 and body.Fighter.ActiveHP == 160)
+		and close(body.Fighter.MaxHP, 240) and close(body.Fighter.PostureCapacity, 108) and close(body.Fighter.ActiveHP, 120))
 	check("boss phase does not compound carried health resources",
-		close(body.Fighter.RecoverableHP, 32) and close(body.Fighter.PermanentDeficit, 16))
+		close(body.Fighter.RecoverableHP, 24) and close(body.Fighter.PermanentDeficit, 12))
 	applyPhase(boss, boss.Boss, 3, body)
-	check("phase omitting caps inherits the previous base instead of compounding", body.Fighter.MaxHP == 320
-		and body.Fighter.PostureCapacity == 125)
+	check("phase omitting caps inherits the previous base instead of compounding", close(body.Fighter.MaxHP, 240)
+		and close(body.Fighter.PostureCapacity, 108))
+	boss.Allowed[C] = true
+	for id = 1006, 1007 do
+		local player = { UserId = id, Parent = true }
+		bodies[id] = { Player = player, Model = { Parent = true }, Root = { Position = origin },
+			Fighter = { State = "Idle" }, Respawning = false }
+		boss.Allowed[id] = true
+	end
+	update(boss, body, 0.3)
+	check("five boss fighters give +80% and a tag for 5", attribute(-2) == 5 and close(body.Fighter.MaxHP, 360))
+	for id = 1006, 1007 do boss.Allowed[id] = nil end
+	boss.Allowed[C] = nil
 	bodies[B].Fighter.State = "KO"
-	update(boss, body, 0.4)
-	update(duo, partner, 0.4)
+	update(boss, body, 0.6)
+	update(duo, partner, 0.6)
 	check("fallen boss participant drops both actors back to their own base", attribute(-2) == nil and attribute(-3) == nil
 		and body.Fighter.MaxHP == 200 and partner.Fighter.MaxHP == 100)
 end
