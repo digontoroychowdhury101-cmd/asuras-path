@@ -56,8 +56,23 @@ Run with `Blender -b --factory-startup --python tools/blender/boss_import/render
 - **Phase 1→2 transitions** (codex-worker): audit and fixes in the boss services and controllers, with `tools/test_boss_phase_transition.luau`. The report goes to `outputs/research/boss-phase-transitions/AUDIT.md`.
 - **Dark-fantasy names** (agy-worker): an inventory of every name, title and voiced line, with three options per boss, in `outputs/research/boss-names/PROPOSAL.md`. IDs stay unchanged. The creator picks the names before any rename.
 
+## Baize phase 2 repair (creator: "Yes, repair it")
+
+`Blender -b --factory-startup --python tools/blender/boss_import/baize_p2_repair.py -- MODE work/boss_import/baize_p2`, where MODE is `preview`, `crest` or `tail`.
+
+- **Tail.** The -X tail is removed: 142,600 faces, found by a flood fill over welded positions inside a measured region. The +X tail stays, because phase 1's tail leans that way.
+- **Hip spikes.** The paired haunch spikes are removed: 4,201 faces. From the side they read as a fourth dorsal spine.
+- **Caps.** Each cut is capped on its own rim: 4 loops, 359 faces, using the UV of the nearest fur.
+  - The rim counts faces per welded edge. The importer splits every UV seam, so the plain `is_boundary` test also matched 304k seam edges. A first fill on those added 84k doubled faces, and that run was discarded.
+  - 2 welded edges remain open, a pinhole.
+- **Result.** 853,558 triangles, in `work/boss_import/baize_p2/Venerable-Baize-Phase-2-Crimson-OneTail.glb`. The comparison sheet is `work/boss_import/sheets/baize_p2_repair.jpg`.
+- **Crest.** The `crest` survey shows the crystal over the back is one fused sail of 96,551 faces. It runs from behind the head to mid-back, with the ruff and blades in a single piece.
+  - From the side it now reads as three blades: tall forward, large middle and smaller rear. That is the brief's order, and the concept has the same ruff-plus-three-blades layout.
+  - From behind it fans into about seven paired points.
+  - Reducing it further means resculpting the sail and growing fur under it. That is the creator's decision; the guardian lions are the warning against heavy resculpting.
+
 ## Next
 
-1. Get the creator's Gate A verdict, in particular on the Baize phase 2 repair and the Iron Bull texture pass.
+1. Get the creator's verdict on the Baize crest as it is now, and on the Iron Bull texture pass.
 2. Baize M1, model preparation in Blender: master `.blend`, split, skeleton for a quadruped rig (decided in M2), bind-pose contacts.
 3. Write the boss-agnostic `tools/bootstrap.py` and the `BossProbe`, `boss_preview` and `BossFingerprint` harness (M2).
