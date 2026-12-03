@@ -271,7 +271,7 @@ Step 1 of the monastery approach is in `Overworld.luau` and `BiomeDressing.luau`
 
 The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its north pylon ends 15.3 studs off the caravan road's edge (23.3 from the centreline), so it can be walked to from the road. One option was to stand its middle arch over the road (17 clear, 13.8 at the battered feet). It was tried and dropped: on the road at x -6617 it would stand in the caravan village street, through seven houses, a stall and a lantern string. No change.
 
-## 11. Grotto lift (win-134, in code, not yet seen in Play)
+## 11. Grotto lift (win-134; Play, 3 December, Development v240)
 
 - **Route.** A rim lane runs from the Overlook to `G3_GrottoRim` (-5725, 299, -3000), a road-only node. `GrottoLift` carries the rider from there to the grotto, and the map shows that leg as the shortcut `G3_GrottoRim>G3_Grotto`. The lift is a `Lift` POI.
 - **Rim station.** It stands 25 studs back from the rim edge (the rim drops at x -5750), so its whole footprint is on ground at Y 299.
@@ -280,7 +280,15 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
   - Ground at z -3000: -63 at x -5890, -60 from -5880 to -5870, -31 at -5860, then the old face.
 - **No code change in the lift.** `OverworldService.lift` takes each station's Y from the ground, which is now -60 at the seat. The line has no pylons (`Pylons = 0`), since it drops straight down the wall.
 - **Tests.** overworld data, terrain, blockout, world map, biome dressing and landmark layout all pass. The ravine now has four `Ravine_Lift_Station` heroes.
-- **Still to check in Play:**
-  - the seat's look from the crossing deck;
-  - that the ride lands on the seat beside the landing;
-  - that the carved grotto mouth opens onto the shelf.
+- **Play, 3 December.**
+  - Both stations and the landing built where planned. The rim station stands at Y 299. The lower station stands on the seat, which the terrain writes at -58 to -60 (Limestone). The landing is at -57.
+  - The ride passes. The real prompt (`InputHoldBegin` on the rim anchor) set the rider down on the seat at (-5879.5, -55, -2988.7). The rider then walked onto the landing (floor: the landing's mesh).
+- **Lift exit fix, for both lifts.** The first ride dropped the rider at the station's own frame, inside the station hero's stone plinth (top 7 studs up), and the rider could not move.
+  - The ChainLift had the same fault: its rider was stuck at the Overlook station.
+  - `OverworldService.lift` now sets riders down 15 studs to the side of the station, on the ground there. A def's `Exit` chooses the side; the grotto lift uses -15, toward the landing. The prompt reaches 19 studs, so a rider can ride straight back.
+  - ChainLift check: a ride from the Overlook set the rider standing on ground at (-6330, 295, -3165), outside station A's footprint.
+- **Grotto mouth: blocked. This is older than the lift.** From the landing, the walk stops at x -5866, against a rock curtain from -64 to -42.
+  - The terrain writer builds a shell: each column is solid from its surface down to its lowest neighbour minus the shell. So every steep face is a solid curtain.
+  - Behind that curtain is the hollow under the shelf's shell. It has no floor at -60.
+  - `BiomeDressing.Interiors` says the builder carves terrain Air for Carved interiors, but no service does it: nothing reads `Interiors` outside BiomeDressing and its tests. So the grotto has never been carved. The Amber Cave's passage uses the same contract, so check it too.
+  - The lift reaches the landing, and the grotto POI is 21 studs from it. The cave itself needs a carve pass: Air through the passage, a floor slab at its Profile, and the mouth cut through the face. That is its own task.

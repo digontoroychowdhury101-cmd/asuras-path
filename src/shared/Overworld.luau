@@ -506,8 +506,8 @@ Overworld.Blockout = {
 	Lifts = {
 		{ Id = "ChainLift", Region = "GoldenRavine", A = v(-6330, 0, -3180), B = v(-5590, 0, -3180), Edges = { "G4_FarSide>Altar_RavineOverlook" } },
 		-- win-134: rim to the grotto. Station B stands on TerrainDef.Pad.GrottoSeat, beside the landing at the grotto floor (-60).
-		-- No pylons: the line drops down the east wall.
-		{ Id = "GrottoLift", Region = "GoldenRavine", A = v(-5725, 0, -3000), B = v(-5877, 0, -2974), Pylons = 0, ShelfB = true, Edges = { "G3_GrottoRim>G3_Grotto" } },
+		-- No pylons: the line drops down the east wall. Exit -15: riders step off on the station's left, toward the landing.
+		{ Id = "GrottoLift", Region = "GoldenRavine", A = v(-5725, 0, -3000), B = v(-5877, 0, -2974), Pylons = 0, ShelfB = true, Exit = -15, Edges = { "G3_GrottoRim>G3_Grotto" } },
 		{ Id = "TempleLift", Region = "MountainAscent", A = v(-7765, 0, -6480), B = v(-7175, 0, -8010), Edges = { "Altar_ColosseumAntechamber>Altar_MountainRefuge" } },
 	},
 	-- Roofed shelters: W across, D deep, Yaw degrees. Roofs carry the AsuraShelter tag.

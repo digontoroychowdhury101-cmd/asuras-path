@@ -490,10 +490,16 @@ local function lift(def: any, parent: Instance)
 		anchor.Transparency = 1
 		model:SetAttribute("Station" .. k, here)
 	end
+	-- The rider steps off beside the station, not into it: BiomeDressing stands a station hero (about 23 x 24, its plinth 7 high)
+	-- on each platform, and a drop at the platform held the rider inside the plinth (Play, 3 Dec). Exit is the side offset in the
+	-- station's frame (default 15, right of the line; negative is left), on the ground there. The prompt reaches the exit spot.
+	local exit = def.Exit or 15
 	for k = 1, 2 do
 		local from, to = model:FindFirstChild("Anchor" .. k) :: BasePart, stations[3 - k]
-		prompt(from, "Ride the " .. def.Id, "Lift", 0.8, 14, function(player: Player)
-			carry(player, to * CFrame.new(0, 4, 0), def.Id, def.Id)
+		local side = to * CFrame.new(exit, 0, 0)
+		local landing = CFrame.new(side.X, ground(side.X, side.Z) + 4, side.Z) * to.Rotation
+		prompt(from, "Ride the " .. def.Id, "Lift", 0.8, math.abs(exit) + 4, function(player: Player)
+			carry(player, landing, def.Id, def.Id)
 		end)
 	end
 	model.Parent = parent

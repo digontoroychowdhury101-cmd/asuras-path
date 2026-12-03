@@ -70,3 +70,11 @@ Saved to Development v231 with the monastery rim road scripts (never published).
 - **Grotto landing.** The ground under the grotto entrance is at Y -104, on a steep wall. A lift down needs a level seat for its lower station first.
 
 Saved to Development v234 (never published). StylAnimator was not present.
+
+## Grotto lift (single client, Play, 3 December)
+
+- **Pass: the ride.** The real prompt on the rim station sets the rider on the seat at Y -60, beside the lower station. The rider walked onto the grotto landing.
+- **Fixed: riders landed inside the station.** Before the fix, a rider was dropped inside the station hero's plinth and could not move. The ChainLift had the same fault. Riders now step off 15 studs to the side, on the ground. A ChainLift ride from the Overlook now sets the rider on open ground at station A.
+- **Fails, older than the lift: into the grotto.** The walk stops at x -5866, against the wall's terrain curtain. Nothing carves the Carved interiors (§11 of `amberfall-ravine-plan.md`).
+
+Saved to Development v240 (never published). StylAnimator was not present.
