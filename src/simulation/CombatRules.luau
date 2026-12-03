@@ -890,7 +890,8 @@ end
 function Rules.step(f: Fighter, now: number, dt: number, events: { Event }?)
  if f.BurnUntil>now-dt and f.State~="KO" then
   local dealt=Rules.applyDamage(f,f.BurnRate*math.min(dt,math.max(0,f.BurnUntil-(now-dt))),"Chip",now)
-  if f.ActiveHP<=0 then clearMove(f);enter(f,"KO",now);emit(f,events,"KO",f.BurnSource,f.Id,dealt) end
+  -- Inside a finish the finish owns the outcome: its end KOs the victim and credits the finisher (M1-10).
+  if f.ActiveHP<=0 and f.State~="DeathblowVictim" then clearMove(f);enter(f,"KO",now);emit(f,events,"KO",f.BurnSource,f.Id,dealt) end
  end
 	-- Elixir resolves at the end of the drink unless interrupted; run before expiry so a tick at >= StateEnd does not clear it.
 	if f.PendingHeal > 0 and now >= f.PendingHealAt then
