@@ -561,7 +561,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Creator questions: (1) banner names "The Short Rope", "The Seven Bowls", "The Stair Roll". Right? (2) Heard halves last only for the session; a player who logs off between halves starts that story again. Saving each half would show a discovery banner per half. Which do you want? (3) A dedicated caw sound instead of VesperRaven? (4) The crow is about 2.4 studs long so it reads at a distance. Right size? (5) Once a story is found, either crow shows both halves. Keep that?
 
 ### M3-04 · Odd corners: the kit and the first three
-- **Status:** Ready
+- **Status:** Built: Studio owed (commit c59fb4d)
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** EX-30 · **Template:** T1 and T2
 - **What the player sees:** small strange places off the road, such as a hut where a monk teaches a goat to ring a bell, or a cellar of unlabelled bowls. Each has one puzzle and one line.
@@ -570,7 +570,13 @@ First the system, then the grave robbers and bandits the creator asked for, then
   2. Three rooms, in three different regions.
   3. Each room sets a discovery flag when solved.
   4. The Play probe solves one room. `PASS`.
-- **Evidence:**
+- **Evidence:** built by an Opus builder, tests first; one review round, PASS (no blockers). The builder then made the review's fixes: each loose bowl has its own label by position and a note says which one you carry; a restart guard like M3-01's; a repeated press is refused before the raycast; windows moved or raised so no prop can be pressed from outside; the tile line no longer claims the tile moves. `verify_all` SUCCESS.
+  - Rooms: "The goat's lesson" (Forest, -3266.4, -2683.7, 72 parts): ring three bells in the order a painted board shows. "The bowl store" (AridBasin, -8565.2, -1744.6, 52 parts): set the one bowl whose width and chip match the stand's ring and notch. "The tile floor" (GoldenRavine, -6946.8, -2944.4, 52 parts): press three floor tiles in the order a painted strip shows.
+  - Each room is one Atomic model under the 150-part cap, raised near players and removed 60 s after the last leaves. Presses are checked on the server (session, reach, line of sight, repeat guard); a wrong step resets quietly; progress is per player for the session. Solving saves a discovery through `WorldService.ReadFind` and pays nothing. One sound, the bell-hut chime (Bell slot, eased in). No lights, Neon, particles or tweens.
+  - `test_odd_corners` 3144/0 on the real service, ReadFind and ProfileStore, including a ray from every spot outside each room's walls. Probe `tools/probes/m3_04_corners.luau` written, not yet run.
+  - Owed in Studio: run the probe; walk into each room through its door (step, camera, darkness); press each prompt by hand; listen to the chime at its three pitches; screenshots from each road; mobile and two-player checks.
+  - For later cards: M1-04 (salt-road bandits) and M2-06 (crew camps) should keep their fights about 100 studs from the bowl store, 62 studs off the Basin Cistern to Dune Ruin road.
+  - Creator questions: (1) names "The goat's lesson", "The bowl store", "The tile floor". Right? (2) Puzzle progress lasts only for the session. Fine? (3) The rooms have no lights, only window gaps. A dim, steady light inside? (4) The bell hut and the M3-02 flat bell are on the same Hermit's road, about 500 studs apart. Fine?
 
 ---
 

@@ -18,6 +18,17 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 14 · M3-04 · Odd corners (3 Dec 2026)
+
+- **Started:** 22:59 AEDT, start commit 209ec80. Studio was closed at the start. At 23:30 it was open in Play, but the Titan session held `work/studio.lock` (taken 22:59), so the queue waits. That session was asked to say when it releases.
+- **Built:** M3-04, commit c59fb4d. An Opus builder wrote the test first. One review round, PASS; the same builder then made the review's fixes. `verify_all` SUCCESS before and after.
+- **Learned:**
+  - Window gaps let a server raycast reach props from outside. The odd-corners test now casts from every spot just outside each room's walls; later room kits should copy it.
+  - Puzzle props that look alike need their own prompt labels and a note on pick-up, or a wrong try feels like a broken room.
+  - verify_all in the shared tree failed once at stage 8 on the Titan session's uncommitted BossMotion (the harness had no `game`). A clean copy of HEAD needs `work/bin` and the ignored asset data files, so it is slow to set up. Asking the owning session to land its fix was quicker, and it did (7a5d4d7).
+- **Studio:** the Titan session released the lock (Development v263). The loop took it at 23:41 and a Studio agent is running the queue.
+- **Next:** record the queue's results. No Ready card is left without a dependency on a Built card (M1-04 to M1-08, M2-04, M2-06 and the M4 cards wait on Studio or on M4-01). M4-01 has no dependency but is size L. Take it next, unless the queue runs first.
+
 ## Iteration 13 · M3-03 · Witness birds (3 Dec 2026)
 
 - **Started:** 22:20 AEDT, start commit df381e9. Studio closed; no lock taken.
@@ -152,6 +163,7 @@ Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Stud
 - **M3-01 (commit a1b07e7):** create the new HiddenWalls (shared), HiddenWallService (Services) and the HiddenWalls client script (Controllers), and sync Bootstrap.server and WorldService from HEAD (ReadFind). In a one-player Play, paste `tools/probes/m3_01_walls.luau` as a temporary Script in ServerScriptService and read its Log and Done attributes. Then a two-client check: the opener walks in unanchored and the second player stays blocked, recorded separately. Take screenshots of one crack from the front, left and right. Then save.
 - **M3-02 (commit d9a3611):** create the new EasterEggs (shared) and EasterEggService (Services), and sync Bootstrap.server from HEAD. In a one-player Play, run `tools/probes/m3_02_eggs.luau` as a temporary server Script and read its Log and Done attributes; press one egg's prompt by hand. Take screenshots of each egg and notice from its road, and listen to the bell. Then save.
 - **M3-03 (commit 8966672, plus the M3-01 follow-up in the same commit):** create the new WitnessBirds (shared), WitnessBirdService (Services) and the WitnessBirds client script (Controllers); sync Bootstrap.server and HiddenWallService from HEAD. Run `tools/probes/m3_03_crows.luau` right after starting Play; press Listen by hand; screenshots of each post from its road; a two-player check that halves stay per player. Then save.
+- **M3-04 (commit c59fb4d):** create the new OddCorners (shared) and OddCornerService (Services); sync Bootstrap.server from HEAD. Run `tools/probes/m3_04_corners.luau`; walk into each room on foot; press each prompt by hand; screenshots from each road. Then save.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 
