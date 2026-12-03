@@ -420,7 +420,7 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
       - rewards and codex.
     - Inputs: `BossRoster`, `BossAttackCatalog`, `BossAnimationRules`, `BossEncounterRules`, `LooksDuelists`, `tools/animation/general_zhao`, `tools/animation/opening_cast/bull_*`, `test_iron_bull`, `test_twins_monastery`, and the older handoffs.
     - Output: a ranked work list with file evidence and effort, in `twins-audit-agy.md`.
-  - **C. Rnek study (writes `shen-vfx-style.md` only).** **Running on agy, 3 Dec.**
+  - **C. Rnek study (writes `shen-vfx-style.md` only).** **Done, 3 Dec:** agy read the public channel and ArtStation text, but could not watch the videos, so shapes, colours and timings stay unverified. Section 2 of `shen-vfx-style.md` now lists Roblox techniques with phone budgets, and suggests five changes to sections 4 and 6.
     - Study https://www.artstation.com/rnek and YouTube `@rnek4919`: shape language, colour ramps, timing, flipbooks, mesh slashes, and any breakdown text.
     - Turn them into Roblox-feasible techniques for Shen: ParticleEmitter flipbooks, Beams and Trails, MeshPart slashes with scrolling textures, and nothing that flashes.
     - Inspiration only: none of his assets are downloaded or reused.

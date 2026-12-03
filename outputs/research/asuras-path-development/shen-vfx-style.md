@@ -59,26 +59,124 @@ Rig attachment points already read by `ShenPresentation.luau:43-48, 98, 140, 202
 
 ## 2. Rnek
 
-### 2.1 What Was Found
-- **One exact VFX match found (Unreal Engine, not Roblox):** YouTube channel **Rnek** (`https://www.youtube.com/@rnek4919`), an Unreal Engine real-time VFX designer (Korean-English portfolio). Indexed uploads include *Unreal Engine VFX Portfolio_언리얼 엔진 VFX 포트폴리오* (~2 min 31 s), *OwnWork Hammer 04 PPS*, and *Unreal_VFX FragGrenade_Explosion*.
-- **No Roblox VFX match found:** No Roblox VFX artist, YouTube/X channel, DevForum resource, plugin, or asset toolkit was found under the exact name "Rnek" (or `rnekvfx`, `rnekfx`, `rnek4919`, `rnekz`, `rnek_`).
-- **What was searched:**
-  - Web and platform searches: `"Rnek" Roblox VFX`; `"rnek" vfx OR roblox OR youtube OR twitter OR x.com`; `"Rnek" game vfx OR effects OR flipbook OR particle`; `site:youtube.com "@rnek4919" OR "rnek" vfx`; `site:artstation.com "rnek" vfx`; `site:devforum.roblox.com "rnek" OR "rnekvfx"`; `"rnek" site:realtimevfx.com OR site:80.lv OR site:artstation.com`; `"Rnek" site:x.com OR site:twitter.com OR site:tiktok.com OR site:github.com OR site:itch.io`; `"rnek" VFX site:behance.net OR site:vimeo.com OR site:gumroad.com OR site:fab.com OR site:patreon.com`; `"rnek" "roblox" "vfx" plugin OR library OR module OR toolkit`; `"rnek" "Roblox" VFX OR "Rneko" OR "Snek" Roblox VFX`; `"Rnek" "언리얼" VFX OR 포트폴리오`; `"rnek4919" "Unreal Engine VFX Portfolio" description OR tools OR timestamps`.
-  - Repo search: `Select-String` for `rnek` across `docs/`, `outputs/research/asuras-path-development/`, and `PROJECT_STATE.md` returned zero matches.
-- **Visual analysis status (unverified):** Web search returned channel and video metadata for `@rnek4919` (Unreal Engine Niagara particle systems, melee hammer impacts, vertical beams, and grenade explosions), but direct video playback, frames, and chapter timestamps were not accessible in this environment. The exact shapes, frame timings, colour palettes, and layering inside `@rnek4919`'s clips are therefore **unverified**.
+Study date: 3 December 2026. The creator confirmed the target artist: YouTube channel `@rnek4919` (`https://www.youtube.com/@rnek4919`) and ArtStation profile `https://www.artstation.com/rnek`. Both profiles belong to the same Unreal Engine VFX artist (`Unreal Realistic VFX Designer` on YouTube; `Unreal VFX Artist` on ArtStation).
 
-### 2.2 Licence and Sourcing Check
-- **Rnek (`@rnek4919`):** Personal portfolio reel with no open licence, storefront, or downloadable pack found. Under default copyright (all rights reserved), no textures, flipbooks, or meshes from `@rnek4919` may be downloaded or reused.
-- **Nearby Roblox VFX toolkits surfaced during search (for clarity, in case "rnek" was shorthand or a typo):**
-  - **Sine VFX** (`sinevfx.xyz` / Roblox Creator Store): Paid commercial plugin ($7.99 USD or 3,000 Robux). **Not allowed** under repo sourcing rules (paid, Creator Store).
-  - **VFX Forge** (`zili.dev/forge` / Itch.io): Paid commercial lifetime-licence toolkit. **Not allowed**.
-  - **Snek's VFX Lab** (YouTube): After Effects montage editor for Roblox gameplay videos, not an in-engine VFX toolkit.
-  - **EasyVFX** (`github.com/VuxSussy/EasyVFX`): MIT-licensed Roblox plugin. Allowed in licence, but unnecessary because `src/client/Controllers/ShenPresentation.luau` already owns a cleaner, deterministic session and event queue.
+### 2.1 What Could Be Opened
 
-### 2.3 Recommendation on Rnek
-- **Recommendation:** Do not wait on Rnek to start Shen's VFX pass. Treat `@rnek4919` as unverified inspiration only, build Shen's effects in our existing `ShenPresentation.luau` architecture using the verified references in Section 3, and ask the creator to paste the exact link if "Rnek" meant a private Discord/X artist or a different spelling.
-- **Reason:** No licensed or verified Roblox workflow exists under that name, and the repo already has the exact boss cue router, attachment rigs, and tier system ready to drive real particles, beams, trails, and scrolling mesh shells.
-- **Cost:** Zero external spend; if the creator later sends a direct Rnek link, one short visual-pass update adjusts colour curves and flipbook timing without rewriting the Luau modules.
+We fetched public text metadata (HTML, XML RSS, and JSON) only. No images, textures, flipbooks, meshes, or videos were downloaded or played.
+
+**Opened in full (text metadata, HTTP 200):**
+- YouTube channel `@rnek4919` (`https://www.youtube.com/@rnek4919`, channel ID `UCwXpbvEonkW6733P_VhwfUw`, joined 18 October 2013), About tab, Posts tab (0 community posts), Videos tab, and RSS feed (`https://www.youtube.com/feeds/videos.xml?channel_id=UCwXpbvEonkW6733P_VhwfUw`).
+- All 24 owned YouTube watch pages on `@rnek4919` (titles, durations, publish dates, view counts, descriptions, chapter checks, caption checks, and comments on top uploads). Four music videos on the Playlists tab belong to other channels and are excluded.
+- ArtStation profile HTML (`https://www.artstation.com/rnek`), resume HTML (`https://rnek.artstation.com/resume`), profile JSON (`https://www.artstation.com/users/rnek.json`), and project index JSON (`https://www.artstation.com/users/rnek/projects.json`, 10 public projects).
+
+**Could not be opened or inspected:**
+- Individual ArtStation artwork pages (`https://www.artstation.com/artwork/<id>`), per-project JSON endpoints (`/projects/<id>.json`), and `https://rnek.artstation.com` returned HTTP 403. Per-asset ArtStation captions beyond `projects.json` are therefore **unverified**.
+- Video playback, frames, and still images were not viewed because this session has no video player and downloads no media. Every visual detail inside the clips is marked **unverified** below.
+
+**YouTube uploads opened (24 owned videos, newest first):**
+
+| Date | Title | Length | URL | Written Description |
+|---|---|---:|---|---|
+| 2026-11-30 | `OwnWork Water 06` | 18 s | `https://www.youtube.com/watch?v=-vuYa8nS0dE` | None |
+| 2026-10-30 | `OwnWork Hammer 04 PPS` | 20 s | `https://www.youtube.com/watch?v=rfHZRoG-zDk` | None |
+| 2026-09-28 | `Unreal_VFX FragGrenade_Explosion` | 6 s | `https://www.youtube.com/watch?v=Lu1o6hMw43w` | None |
+| 2026-09-18 | `Unreal Engine VFX Portfolio_언리얼 엔진 VFX 포트폴리오` | 151 s | `https://www.youtube.com/watch?v=LvXAvcrSHf4` | `Unreal Engine Effect Porfolio_2026`, re-edited and re-uploaded; older reel made private |
+| 2026-09-07 | `OwnWork Fire 08 PPS` | 19 s | `https://www.youtube.com/watch?v=fxzyqVwlHDM` | None |
+| 2026-07-26 | `OwnWork SF 005 PPS` | 19 s | `https://www.youtube.com/watch?v=imnZ5PriqCs` | None |
+| 2026-06-12 | `OwnWork IceWind 003 PPS` | 20 s | `https://www.youtube.com/watch?v=d_Ey8j6ebx0` | None |
+| 2026-05-21 | `OwnWork Fighter 004 PPS` | 12 s | `https://www.youtube.com/watch?v=0ivoy2LmeAQ` | None |
+| 2026-04-22 | `OwnWork Boss 3rd 03 PPS` | 35 s | `https://www.youtube.com/watch?v=QOvhwtvmM-8` | None |
+| 2026-03-27 | `OwnWork Projectile 01` | 19 s | `https://www.youtube.com/watch?v=rgORjNsi1fY` | None |
+| 2026-03-25 | `OwnWork Buff 001 06` | 21 s | `https://www.youtube.com/watch?v=oaHRV1jof4U` | None |
+| 2025-08-07 | `SF_Beam` | 20 s | `https://www.youtube.com/watch?v=JfxZiJnnn1Y` | `UE5` |
+| 2025-04-27 | `VFX Portpolio - HolyLight-ning` | 10 s | `https://www.youtube.com/watch?v=r6upK6j_4P8` | `라이트ㅡ닝` ("Lightning") |
+| 2025-04-17 | `WaterSplash` | 8 s | `https://www.youtube.com/watch?v=pBWLdZRBmJo` | `VFX 포트폴리오` ("VFX Portfolio") |
+| 2025-03-16 | `Boss 001` | 10 s | `https://www.youtube.com/watch?v=WYA5lQkA_w8` | None |
+| 2024-11-17 | `Ice Arrow` | 12 s | `https://www.youtube.com/watch?v=CYKd4HSsYp8` | None |
+| 2023-06-06 | `BlackHoleFX 습작` | 7 s | `https://www.youtube.com/watch?v=9OzKJ4FCc3E` | `5.1 나이아가라 습작입니다.` ("UE 5.1 Niagara study") |
+| 2022-08-11 | `NukeTest - UE5 Niagara` | 19 s | `https://www.youtube.com/watch?v=jKFen6LqFKM` | `핵폭발 재현 / ShockWave 버그 때문에 렌더링 안됨` ("Nuke recreation; ShockWave failed to render due to a bug") |
+| 2022-08-11 | `WorldScaning -UE5 Postprocess` | 18 s | `https://www.youtube.com/watch?v=9b1hQFTGw2o` | `에이펙스 블러드하운드 스캐닝 이펙트 재현 / 전혀 안 비슷함` ("Apex Bloodhound scan recreation; does not look similar") |
+| 2022-07-30 | `Mini Project` | 23 s | `https://www.youtube.com/watch?v=AsZqvRnLoVA` | `Niagara VFX 연습` ("Niagara VFX practice") |
+
+Four older 2022 uploads are school or first-month Unreal practice videos rather than combat VFX (`LiIExR3CKbs`, 63 s; `b-WWsv95z_I`, 66 s; `XbOVn0mHU48`, 87 s; `MdwIsVwgfzI`, 71 s).
+
+**ArtStation projects opened via `projects.json` (10 public projects, all video or video-clip entries, zero still-image breakdowns):**
+1. `Unreal Realistic Portfolio` (`https://www.artstation.com/artwork/31dgEJ`, 2026-08-06, video, description `"Unreal Realistic Portfolio"`)
+2. `SF_Beam` (`https://www.artstation.com/artwork/mA4r3Z`, 2025-08-07, video)
+3. `Arrow` (`https://www.artstation.com/artwork/nJeyaK`, 2025-06-27, video clip, `"UE5 VFX"`)
+4. `VFX Portpolio - HolyLight-ning` (`https://www.artstation.com/artwork/1NOExq`, 2025-04-27, video)
+5. `WaterSplash` (`https://www.artstation.com/artwork/5WoVA8`, 2025-04-17, video, `"VFX Portfolio"`)
+6. `FlameSword` (`https://www.artstation.com/artwork/a083YL`, 2025-04-03, video clip)
+7. `Boss_001` (`https://www.artstation.com/artwork/YGzR4X`, 2025-03-16, video)
+8. `FlameFighter` (`https://www.artstation.com/artwork/L48RZK`, 2024-12-18, video clip, `"UE 5.4"`)
+9. `Ice Arrow` (`https://www.artstation.com/artwork/5WK8lw`, 2024-11-16, video)
+10. `BlackHole FX` (`https://www.artstation.com/artwork/blJw4r`, 2023-06-06, video clip, 2 assets, `"Study Works / Unreal 5.1 Niagara"`)
+
+### 2.2 Findings
+
+- **Shape language:** Project titles show Rnek builds realistic Unreal Engine 5 combat effects across six recurring shape families: melee weapon arcs and slams (`FlameSword`, `OwnWork Hammer 04 PPS`, `OwnWork Fighter 004 PPS`, `FlameFighter`, `Boss 001`, `OwnWork Boss 3rd 03 PPS`), directional beams (`SF_Beam`, `OwnWork SF 005 PPS`), flying projectiles (`Ice Arrow`, `Arrow`, `OwnWork Projectile 01`), water splashes (`WaterSplash`, `OwnWork Water 06`), radial shockwaves and blasts (`NukeTest`, `FragGrenade_Explosion`, `BlackHole FX`), and character auras or ground/world scans (`OwnWork Buff 001 06`, `WorldScaning`). Exact slash arc curvature, impact star geometry, ring thickness, beam cross-sections, and ground decal shapes inside the clips are **unverified** because frames were not viewed.
+- **Colour ramps:** Titles and viewer comments indicate elemental domains (fire, water, ice/wind, holy lightning, sci-fi beam, black hole). Exact core, mid, and edge colours, fade curves, and HDR emissive strengths are **unverified**. Because the channel focuses on `"Unreal Realistic VFX"`, bright emissive cores and camera bloom are common risks that Shen's kit must not imitate under our `|ΔY| <= 0.05` cap.
+- **Timing:** Total clip durations are verified from YouTube metadata: single-effect studies run 6 s to 21 s (`FragGrenade_Explosion` 6 s, `BlackHoleFX` 7 s, `WaterSplash` 8 s, `Boss 001` and `HolyLight-ning` 10 s, `Ice Arrow` and `Fighter 004 PPS` 12 s, `Water 06` and `WorldScaning` 18 s, `Fire 08 PPS` / `SF 005 PPS` / `Projectile 01` / `NukeTest` 19 s, `Hammer 04 PPS` / `IceWind 003 PPS` / `SF_Beam` 20 s, `Buff 001 06` 21 s). The boss sequence (`OwnWork Boss 3rd 03 PPS`) runs 35 s, and the 2026 showreel runs 151 s. Internal anticipation, impact, and linger timings in frames or seconds are **unverified** and are not invented here.
+- **Flipbooks:** Every ArtStation project has `icons.image = false` and publishes only video clips (`assets_count = 1` on nine projects, `2` on `BlackHole FX`). Rnek publishes no flipbook texture sheets or metadata. Frame counts, grid layouts, and looping modes inside the videos are **unverified**.
+- **Mesh slashes and trails:** Sword, hammer, fighter, boss, arrow, and water titles correspond to weapon trails, mesh slash arcs, and splash shells in UE5 Niagara, and a viewer comment on `OwnWork Hammer 04 PPS` (`rfHZRoG-zDk`) references a transforming hammer/cannon weapon. Exact mesh silhouettes, sweep angles, ribbon counts, and UV scroll speeds are **unverified**.
+- **Layering:** One verified layering note comes directly from Rnek's `NukeTest` description: `"ShockWave 버그 때문에 렌더링 안됨"` (the ShockWave pass failed to render due to a bug), confirming that shockwaves are authored as a separate layer from the main explosion. Six 2026 clips also append `PPS` (`Boss 3rd 03 PPS`, `Fighter 004 PPS`, `IceWind 003 PPS`, `SF 005 PPS`, `Fire 08 PPS`, `Hammer 04 PPS`), and `WorldScaning` explicitly names `UE5 Postprocess`. What `PPS` stands for in Rnek's personal naming (likely post-process pass or portfolio sequence) is **unverified**. Exact layer counts and draw order per effect are **unverified**.
+- **Breakdown and process text:** Rnek writes almost no process text. Across 24 YouTube videos and 10 ArtStation posts, there are zero YouTube chapters, zero captions, zero shader breakdowns, and zero creator technical replies in the fetched comments. Verified written text is limited to engine tags (`Unreal Engine`, `Unreal 5.1 Niagara`, `UE 5.4`, `UE5`), the 2026 portfolio re-edit notice, the `NukeTest` ShockWave render bug note, the `WorldScaning` Apex Bloodhound study note, and a 2022 practice note (`작업일 : 2일`, two days of work).
+
+### 2.3 Roblox Techniques and Fit for Grandmaster Shen
+
+Because Rnek's frame-level details remain **unverified**, the techniques below adapt the verified effect families in Rnek's portfolio (boss melee arcs, hammer/polearm slams, water splashes, projectiles, shockwave rings, and character auras) into native Roblox instances shaped strictly for Shen's motifs: cast bronze bells, cold censers, drifting incense, ash, and stillwater.
+
+1. **`ParticleEmitter` flipbooks (incense, ash puffs, and water shear)**
+   - **Properties:** Use `FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4` on compact `512x512` grayscale PNG sheets tinted with `ColorSequence`. Avoid `Grid8x8` across multiple sheets so Shen stays inside the 4 MB texture RAM cap on top of Bellwood's `0.92 to 0.94 GB` baseline (`perf-baseline.md:93-95`).
+   - **Playback modes:** Set `FlipbookMode = Enum.ParticleFlipbookMode.OneShot` for impact ash bursts, bead-hit incense puffs, and water-shear splashes (the 16 frames map automatically across each particle's `Lifetime`, so `FlipbookFramerate` is not used). Set `FlipbookMode = Enum.ParticleFlipbookMode.Loop`, `FlipbookFramerate = NumberRange.new(12, 18)`, and `FlipbookStartRandom = true` for lingering cold-censer smoke and lake mist so particles never cycle in lockstep.
+   - **Luminance control:** Keep `LightEmission = 0` on ash, incense, smoke, and water spray, and `LightEmission <= 0.20` on bronze or jade flecks.
+   - **Fit for Shen:** Strong fit for rising cold-censer incense, dry ash kicked off cracked bronze, and lake spray rings (`WaterSplash` / `OwnWork Water 06` category adapted to dark foam and ash). Reject dense additive fireballs and frag blasts (`FragGrenade_Explosion`, `OwnWork Fire 08 PPS`, `NukeTest`), which clash with a cold, fallen monastery.
+
+2. **`Beam` and `Trail` (blade arcs, low sweeps, bead cords, and wakes)**
+   - **`Beam` setup:** Anchor two or three world `Attachment`s at the server hitbox radius and arc (`140°` to `170°`), bend with `CurveSize0` and `CurveSize1`, and scroll a tapered brush or ink-vein mask using `TextureMode = Enum.TextureMode.Wrap` (or `Stretch`), `TextureLength = 1.5..3.0`, and `TextureSpeed = 2.0..3.5`. Taper `Width0` and `Width1` toward the tail, or tween both widths to `0` over `>= 0.35 s`. Drive colour with a 3-stop `ColorSequence` (pale steel-mist `#E2EAE8` or bone-rose `#FFBAAA` leading edge -> weathered bronze `#BE9E5C` / jade-steel `#6E948A` / venous crimson `#D82C28` body -> dark slate `#2E3A38` or ash-ink `#221618` tail) and a 4-point `Transparency` `NumberSequence` (`0.75` head -> `0.20` crest -> `0.45` mid -> `1.0` tail). Cap `LightEmission <= 0.25` (multiplied by `EffectsPreference.flash()`).
+   - **`Trail` setup:** Span `BladeBase` to `BladeTip` (`ShenPresentation.luau:98-108`) with `Lifetime = 0.14..0.18 s`, `MinLength = 0.05`, `FaceCamera = false`, `WidthScale = NumberSequence.new(1, 0.20)`, `Transparency = NumberSequence.new(0.40, 1)`, and `LightEmission <= 0.25` (lowering the current `0.7` in `ShenPresentation.luau:105`). In Phase 2, add a second unlit (`LightEmission = 0`) dark ash-ink `Trail` offset slightly behind the blade so value contrast carries the silhouette instead of glow.
+   - **Fit for Shen:** Strong fit for guandao arcs, ankle-high water-shear sweeps, taut prayer-bead qi cords, and censer smoke ribbons. Reject continuous sci-fi laser beams (`SF_Beam`, `OwnWork SF 005 PPS`) and bright jagged lightning (`HolyLight-ning`), which break monastic tone and risk strobing.
+
+3. **`MeshPart` slash shells with a scrolling texture (cracked bronze rings and heavy arcs)**
+   - **Roblox API constraint:** Unlike Unreal Materials, Roblox `MeshPart` and `SurfaceAppearance` have no built-in UV panner property. Use two reliable patterns instead:
+     - **Flat floor rings and bell seals (`ShenFlatRingMesh`, ~96 tris):** Parent a `Texture` (`Face = Enum.NormalId.Top`) to the flat mesh and step `OffsetStudsU` / `OffsetStudsV` inside `ShenPresentation.luau`'s `Heartbeat` loop while tweening `Transparency` out over `>= 0.35 s`.
+     - **Curved 3D slash arcs and splash crowns (`ShenCrescentMesh` ~120 tris, `ShenSplashCrownMesh` ~240 tris):** Author a UV-mapped brush or cracked-bronze alpha mask on the mesh, rotate the `MeshPart` around its pivot axis to sweep the streak along the hitbox arc while tweening `Size` and `Transparency` (`>= 0.35 s` fade), and pair it with a curved `Beam` (`TextureSpeed > 0`) when extra motion along the rim is needed.
+   - **Ownership:** Set `Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false`, and `CastShadow = false` on every shell inside `workspace.CurrentCamera.ShenFx`, cleaned up by `Debris:AddItem()`.
+   - **Fit for Shen:** Strong fit for concentric cast-bronze bell-seal telegraphs, delayed crescent cuts (`HesitantMoon`, `WheelOfHeaven`, `RendingArc` finisher), and `GuandaoSkyfall` water-and-ash crowns. Reject screen-space post-process passes (`WorldScaning` and any `PPS` screen flash or distortion) and tall opaque domes that hide player footing.
+
+4. **A light at a hit, eased, never a flash (photosensitivity gate)**
+   - **Hard cap:** Never copy fast hit-flash `PointLight`s (`CombatVfx.luau:105-109`, `Brightness = 3` for `0.10 s`; `SpellVfx.luau:69`, `Brightness = 2`). Snapping a light on for `0.10 s` breaks `EffectsPreference.MinRamp = 0.35 s` (`src/shared/EffectsPreference.luau:28`) and spikes relative luminance.
+   - **Safe eased light pattern (heavy strikes only):** If a hit light is used on slow, single-hit impacts (`GuandaoSkyfall`, `BossPhase` shockwave, or `HesitantMoon`), spawn one anchored `Attachment` with a `PointLight` set to warm tarnished bronze `#BE9E5C` (Phase 1) or muted censer-amber `#C98A3E` (Phase 2), `Shadows = false`, `Range = 8..12` studs, and `Brightness` starting at `0`. Tween `Brightness` up with `Enum.EasingStyle.Sine` (`InOut`) over `>= 0.35 s` to at most `0.35` (`0` on `Low` tier and under `ReducedFlashes`), then tween back to `0` over `>= 0.45 s`. Allow at most one active hit light at a time, and never trigger hit lights on multi-hit strings (`FlowingJian`, `RendingArc`, `BossSwing`, `PrayerBeads`).
+   - **Verification rule:** Pixel luminance delta (`|ΔY| <= 0.05`) near the camera is **unverified** until checked in 60 fps Studio captures. If close-range capture exceeds `0.05`, drop the `PointLight` completely and rely on bronze surface rim tint and ash/incense contrast.
+   - **Fit for Shen:** A slow, dim bronze glow fits a struck temple bell or cold censer warming briefly on heavy impact. Quick white or red hit-flash lights do not fit Shen and are out.
+
+5. **Phone performance budget per effect**
+
+   Budgets align with `ShenPresentationData.Tiers` (`src/shared/ShenPresentationData.luau:56-60`), where `Low` covers phones (saved quality 1 to 3) and `ReducedEffects`. Every warning ring, primary blade trail, and `BloodWave` front edge stays visible on `Low`.
+
+   | Effect Category | Live Particles (`High / Mid / Phone-Low`) | Active `Beam` + `Trail` (`High / Mid / Phone-Low`) | VFX `MeshPart`s (`High / Mid / Phone-Low`) | Eased `PointLight` (`High / Mid / Phone-Low`) |
+   |---|---:|---:|---:|---:|
+   | Ordinary melee swing (`BossSwing`) | `6 / 4 / 0` | `2 / 2 / 1` | `0 / 0 / 0` | `0 / 0 / 0` |
+   | Cut / lunge (`FlowingJian`, `HesitantMoon`, `WheelOfHeaven`, `RendingArc`, `PhantomDrift`) | `14 / 9 / 4` | `3 / 3 / 2` | `1 / 1 / 0` | `0 / 0 / 0` |
+   | Projectile barrage (`PrayerBeads`, 7 beads) | `24 / 16 / 10` | `13 / 13 / 3` | `7 / 7 / 7` (instanced bead) | `0 / 0 / 0` |
+   | Low sweep or grab (`AbbotSweep`, `CrimsonEmbrace`) | `18 / 12 / 4` | `5 / 4 / 3` | `1 / 1 / 1` | `0 / 0 / 0` |
+   | Heavy slam, wave, or phase shift (`BloodWave`, `GuandaoSkyfall`, `BossPhase`) | `20 / 12 / 5` | `24 / 20 / 12` (or `1` ring mesh) | `2 / 2 / 1` (`<= 240` tris each) | `1 / 1 / 0` (eased, `Shadows = false`) |
+
+   **Global phone ceiling at peak overlap** (active wave + melee swing + lake mist): at most `60` live particles, `16` active `Beam`/`Trail` instances, `4` VFX `MeshPart`s, `0` shadow-casting VFX lights, and `<= 4 MB` added VFX texture RAM.
+
+### 2.4 Recommended Changes to Sections 4 and 6
+
+Do not apply these yet; fold them into Sections 4 and 6 on the next doc pass before implementation:
+1. **Expand Section 4.1 and 4.2 with cold censers and ash:** Pair the existing bell-bronze and stillwater motifs with cold-censer incense wisps (Phase 1) and dry ash / cracked smoldering bronze (Phase 2) so Shen reads as a fallen monastic abbot rather than generic red blood magic.
+2. **Fix the UV-scroll note in Sections 4.4 and 6.2:** Replace `"scrolling UV offset"` on `ShenCrescentMesh` and `ShenSplashCrownMesh` with pivot-rotated `MeshPart` + paired `Beam` (`TextureSpeed`), and restrict `Texture` `OffsetStudsU/V` scrolling to flat floor rings (`ShenFlatRingMesh`).
+3. **Tighten `Trail.LightEmission` and optional hit-light policy in Section 4.3:** Note that `ShenPresentation.luau:105` currently sets `Trail.LightEmission = Comfort.flash(0.7)` and must drop to `<= 0.25`. Clarify that fast moves keep zero `PointLight`, while an optional eased bronze `PointLight` (`>= 0.35 s` up, `>= 0.45 s` down, `Brightness <= 0.35`, off on `Low` and `ReducedFlashes`) is allowed on `GuandaoSkyfall` or `BossPhase` only if Studio captures confirm `|ΔY| <= 0.05`.
+4. **Add flipbook parameters and phone caps to Sections 4.3 and 6.1:** Record exact `Grid4x4` `OneShot` vs `Loop` (`12 to 18` fps, `FlipbookStartRandom = true`) settings on `ShenWaterSpray4x4` (reused with colour tint for both lake spray and censer incense/ash so texture count stays at 6), and add the phone ceiling (`<= 60` particles, `<= 16` beams/trails) beside the 4 MB texture RAM cap.
+5. **Optional creator visual spot-check before Slice B:** If the creator plays `OwnWork Boss 3rd 03 PPS` (`QOvhwtvmM-8`), `OwnWork Hammer 04 PPS` (`rfHZRoG-zDk`), and `OwnWork Water 06` (`-vuYa8nS0dE`) in a browser, only timing curves and colour ramps need tuning; the 6-texture kit and `ShenPresentation.luau` architecture stay unchanged.
+
+### 2.5 Licence Note (Inspiration Only)
+
+Rnek's YouTube channel (`@rnek4919`) and ArtStation portfolio (`artstation.com/rnek`) carry no open licence (all rights reserved under default copyright). This study is for inspiration only. No images, textures, flipbooks, meshes, shaders, or videos were downloaded, and none may be downloaded or reused. Copy no specific effect, shape, or colour scheme one-to-one; build every Shen texture and mesh in-house or from verified CC0/MIT sources credited in `assets/CREDITS.md`, adapted to Shen's bells, incense, ash, cracked bronze, and cold censers.
 
 ---
 
