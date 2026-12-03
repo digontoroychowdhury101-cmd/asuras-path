@@ -1585,6 +1585,9 @@ local function circles(heroes: { any }, extra: { any }): { any }
 	end
 	for _, m in Overworld.Minibosses do
 		home(m.Placement.X, m.Placement.Z, m.Id)
+		for _, crew in m.Crew or {} do -- a guard's crew (the grave-robber diggers) fights on the same cleared ground
+			home(crew.Placement.X, crew.Placement.Z, crew.Mob)
+		end
 	end
 	home(Overworld.Training.Placement.X, Overworld.Training.Placement.Z, "SparringPhantom")
 	for _, h in heroes do

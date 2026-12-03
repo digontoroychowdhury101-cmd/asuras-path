@@ -420,6 +420,13 @@ local ok, problem = xpcall(function(): boolean
 	Colosseum.Start()
  Dialogue.Start();started.Dialogue=true
  local witnessStarted,witnessError=pcall(function() local witness=require(Services:WaitForChild("WitnessService",10) :: ModuleScript);witness.Start();table.insert(disconnectors,witness.Destroy) end);if not witnessStarted then warn("[Asura] Witness service startup failed: "..tostring(witnessError)) end
+	-- Expansion M1-03: the grave-robber camp and its ledger (after WorldService).
+	local campStarted, campError = pcall(function()
+		local camp = require(Services:WaitForChild("GraveRobberCampService", 10) :: ModuleScript) :: any
+		camp.Start()
+		table.insert(disconnectors, camp.Destroy)
+	end)
+	if not campStarted then warn("[Asura] Grave-robber camp startup failed: " .. tostring(campError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true

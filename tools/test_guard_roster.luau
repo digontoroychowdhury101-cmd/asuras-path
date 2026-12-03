@@ -76,15 +76,15 @@ local function find(id: string): any
 	return nil
 end
 local warden = find("HollowBellWarden")
-check("the Hollow-Bell Warden is the one built guard", warden ~= nil and warden.Status == "Built" and warden.Region == "Forest")
+check("the Hollow-Bell Warden is built", warden ~= nil and warden.Status == "Built" and warden.Region == "Forest")
 for _, expected in {
-	{ Id = "GraveRobberCaptain", Region = "AridBasin", Lesson = "Sweep" }, -- M1-03
-	{ Id = "TollCaptain", Region = "AridBasin", Lesson = "Thrust" }, -- M1-04
-	{ Id = "DeserterQuartermaster", Region = "MountainAscent", Lesson = "FastString" }, -- M1-05
+	{ Id = "GraveRobberCaptain", Region = "AridBasin", Lesson = "Sweep", Status = "Built" }, -- M1-03 (built)
+	{ Id = "TollCaptain", Region = "AridBasin", Lesson = "Thrust", Status = "Planned" }, -- M1-04
+	{ Id = "DeserterQuartermaster", Region = "MountainAscent", Lesson = "FastString", Status = "Planned" }, -- M1-05
 } do
 	local guard = find(expected.Id)
 	check(expected.Id .. " is on the roster as its card names it", guard ~= nil and guard.Flag == expected.Id
-		and guard.Region == expected.Region and guard.Lesson == expected.Lesson and guard.Status == "Planned")
+		and guard.Region == expected.Region and guard.Lesson == expected.Lesson and guard.Status == expected.Status, guard and guard.Status)
 end
 
 -- With the reward flags already in the game, every roster flag still fits world.minibosses.

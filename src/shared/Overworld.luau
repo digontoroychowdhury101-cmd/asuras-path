@@ -132,6 +132,17 @@ Overworld.Lore = {
 -- Spawn keeps its stable id; WorldDefinitions.Spawns is repointed at ticket 08.
 Overworld.Minibosses = {
 	HollowBellWarden = { Id = "HollowBellWarden", Spawn = "DM_Warden_Graves", Region = "Forest", Subarea = "F2", Placement = at(-3060, 140, -2060, 90), Radius = 4 },
+	-- Expansion M1-03: the grave-robber camp on the Canyon Tomb forecourt (GraveRobberCamp.Homes, mapped to world
+	-- space by Camp.toWorld; test_grave_robbers re-derives each spot). Crew are the captain's diggers.
+	GraveRobberCaptain = {
+		Id = "GraveRobberCaptain", Spawn = "AR_GraveRobber_Captain", Region = "AridBasin", Subarea = "B5",
+		Placement = at(-9070.93, 159.578, -3869.48, -166.91), Radius = 3,
+		Crew = {
+			{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", Placement = at(-9057.46, 159.578, -3862.34, 103.09), Radius = 3 },
+			{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", Placement = at(-9058.27, 159.578, -3872.42, -76.91), Radius = 3 },
+			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 3 },
+		},
+	},
 }
 
 -- PvP rings keep their ids (saved match records name only the id); Ring_SanctuaryPromenade stays in the

@@ -41,7 +41,7 @@ function Dispatch.cue(self: any, cue: any)
 	if kind == "BossPhase" or kind == "BossEnrage" then
 		Magic.phase(self.Context, point, if entity and entity.Model then entity.Model:GetExtentsSize().Y else 8)
 	elseif kind == "BossDefeated" then Magic.death(self.Context, point)
-	elseif kind == "Shockwave" then Magic.impact(self.Context, point, tonumber(d.radius) or 4)
+	elseif kind == "Shockwave" and d.kind ~= "Salt" then Magic.impact(self.Context, point, tonumber(d.radius) or 4) -- thrown salt gets only the GameFeel puff
 	elseif kind == "SpellStartup" or kind == "SpellRelease" or kind == "SpellPulse" or kind == "ProjectileParry" then
 		local spell = if type(d.spell) == "string" then Spells.get(d.spell) else nil
 		Magic.spell(self.Context, point, if typeof(d.destination) == "Vector3" then d.destination else nil,

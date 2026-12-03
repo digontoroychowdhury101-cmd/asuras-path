@@ -359,6 +359,9 @@
           "WitnessRules": {
             "$path": "src/shared/WitnessRules.luau"
           },
+          "GraveRobberCamp": {
+            "$path": "src/shared/GraveRobberCamp.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -757,6 +760,9 @@
           },
           "WitnessService": {
             "$path": "src/server/Services/WitnessService.luau"
+          },
+          "GraveRobberCampService": {
+            "$path": "src/server/Services/GraveRobberCampService.luau"
           },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"

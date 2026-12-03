@@ -49,9 +49,19 @@ for id, boss in World.Bosses do
 end
 check("six bosses keep their ids", count(World.Bosses) == 6)
 
--- 4. Spawns: the relocated warden, the training phantom and (ticket 09) exactly the authored ordinary encounters, each inside its region (patrol included).
-check("warden, phantom and the authored encounters only", count(World.Spawns) == 2 + #O.EncounterSpots and World.spawnById("DM_Warden_Graves") ~= nil and World.spawnById("DM_Sparring_Phantom") ~= nil
-	and (function() for _, spot in O.EncounterSpots do if World.spawnById(spot.Spawn) == nil then return false end end return true end)())
+-- 4. Spawns: the relocated warden, the training phantom, (ticket 09) exactly the authored ordinary encounters and
+-- (expansion M1-03 on) each guard built after the cutover with its crew, each inside its region (patrol included).
+local guardSpawns: { string } = {}
+for id, guard in O.Minibosses do
+	if id ~= "HollowBellWarden" then
+		table.insert(guardSpawns, guard.Spawn)
+		for _, crew in guard.Crew or {} do table.insert(guardSpawns, crew.Spawn) end
+	end
+end
+check("warden, phantom, the authored encounters and the new guards only", count(World.Spawns) == 2 + #O.EncounterSpots + #guardSpawns
+	and World.spawnById("DM_Warden_Graves") ~= nil and World.spawnById("DM_Sparring_Phantom") ~= nil
+	and (function() for _, spot in O.EncounterSpots do if World.spawnById(spot.Spawn) == nil then return false end end return true end)()
+	and (function() for _, id in guardSpawns do if World.spawnById(id) == nil then return false end end return true end)())
 for _, entry in World.Spawns do
 	local region = World.Regions[entry.Region]
 	check("spawn in region " .. entry.Id, region ~= nil and inside(region.Bounds, entry.Placement.X, entry.Placement.Y, entry.Placement.Z))

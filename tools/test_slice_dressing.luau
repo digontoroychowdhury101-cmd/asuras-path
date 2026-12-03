@@ -225,7 +225,10 @@ local function home(x, z, mob)
 	circle(x, z, k)
 end
 for _, e in O.EncounterSpots do home(e.Placement.X, e.Placement.Z, e.Mob) end
-for _, m in O.Minibosses do home(m.Placement.X, m.Placement.Z, m.Id) end
+for _, m in O.Minibosses do
+	home(m.Placement.X, m.Placement.Z, m.Id)
+	for _, crew in m.Crew or {} do home(crew.Placement.X, crew.Placement.Z, crew.Mob) end -- M1-03: the captain's diggers
+end
 home(O.Training.Placement.X, O.Training.Placement.Z, "SparringPhantom")
 local heroes = {}
 for _, p in R.Placements do if p.Kind == "Hero" then table.insert(heroes, p) end end

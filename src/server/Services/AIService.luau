@@ -46,7 +46,8 @@ export type TelegraphClass = "Light" | "Heavy" | "Perilous"
 export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: string?, Region: string, Essence: number, Ledger: DamageShare.Ledger }
 
 type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
-type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean }
+-- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
+type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number? }
 
 type Agent = {
 	Id: number,
@@ -641,8 +642,8 @@ local function releaseShockwave(agent: Agent, self: Entity)
 		return
 	end
 	local wave = pending.Wave
-	local origin = self.Root.Position
-	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, x = origin.X, y = origin.Y, z = origin.Z })
+	local origin = pending.Origin or self.Root.Position
+	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, x = origin.X, y = origin.Y, z = origin.Z, kind = wave.Kind })
 	-- A boss strikes only its fight's participants; a mob's signature reaches whoever stands in it.
 	local open = agent.Kind == "Mob"
 	local boss = agent.Boss
@@ -651,7 +652,11 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	-- ground's standing height: an arena floor's 3, a summoned sovereign's spawn, or an overworld foe's own
 	-- root (the Hollow-Bell Warden's terrace is near Y 140, where a fixed arena height reached nobody).
 	local standY = if boss and gate and gate.Summons then boss.Spawn.Y elseif boss then 3 else origin.Y
+	-- A thrown wave keeps the thrower's standing height; a wave with Reach is lower (the grave-robber captain's
+	-- sweep: a jump clears it).
+	if pending.StandY then standY = pending.StandY end
 	local reachY = standY + 6
+	if wave.Reach then reachY = standY + wave.Reach end
 	for _, e in Characters.Entities() do
 		if e.Kind == "Player" and (open or agent.Allowed and agent.Allowed[e.Id]) and e.Model.Parent
 			and e.Root.Position.Y <= reachY and (e.Root.Position - origin).Magnitude <= wave.Radius then
@@ -785,10 +790,16 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 	return false
 end
 
--- An optional foe's signature (the Hollow-Bell Warden's Hollow Toll): the cancelable, telegraphed
--- shockwave a sovereign's Special throws, called when its target stands within Range. The foe
+-- A thrown wave follows its target until this long before impact, then lands where it was aimed: a dodge
+-- or a step out of the ring in the last moment answers it.
+local THROW_LOCK = 0.35
+local signatureLists: { [any]: { any } } = {}
+
+-- An optional foe's signatures (the Hollow-Bell Warden's Hollow Toll; the grave-robber captain's low sweep and
+-- thrown salt): the cancelable, telegraphed shockwave a sovereign's Special throws, called when its target
+-- stands within a signature's MinRange..Range. A foe with more than one picks among those in range. The foe
 -- holds still through the windup; a stagger, stance break or the walk home cancels it.
-local function updateSignature(agent: Agent, signature: any, self: Entity, now: number): boolean
+local function updateSignature(agent: Agent, mob: any, self: Entity, now: number): boolean
 	local f = self.Fighter
 	local pending = agent.Shockwave
 	if pending then
@@ -797,21 +808,43 @@ local function updateSignature(agent: Agent, signature: any, self: Entity, now: 
 			self.Model:SetAttribute("AsuraTelegraph", nil) -- the clip and the warning stop with it
 			return false
 		end
+		if pending.Wave.Thrown and pending.Target and now < pending.At - THROW_LOCK then
+			local aim = Characters.GetEntity(pending.Target)
+			if aim then
+				pending.Origin = aim.Root.Position
+				Characters.Face(agent.Id, aim.Root.Position)
+			end
+		end
 		if now >= pending.At then
 			releaseShockwave(agent, self) -- the telegraph stays: the client plays the toll's recovery out
 		end
 		Characters.StopMoving(agent.Id)
 		return true
 	end
+	local list = signatureLists[mob]
+	if not list then
+		list = mob.Signatures or { mob.Signature }
+		signatureLists[mob] = list
+	end
 	if agent.Mode ~= "Combat" then
-		agent.NextSpecial = now + agent.Rng:NextNumber(signature.IntervalMin * 0.4, signature.IntervalMin * 0.7)
+		agent.NextSpecial = now + agent.Rng:NextNumber(list[1].IntervalMin * 0.4, list[1].IntervalMin * 0.7)
 		return false
 	end
 	local target = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 	if not target or now < agent.NextSpecial or f.State ~= "Idle" then
 		return false
 	end
-	if (target.Root.Position - self.Root.Position).Magnitude > signature.Range then
+	local distance = (target.Root.Position - self.Root.Position).Magnitude
+	local signature, inRange = nil, 0
+	for _, each in list do
+		if distance <= each.Range and distance >= (each.MinRange or 0) then
+			inRange += 1
+			if inRange == 1 or agent.Rng:NextInteger(1, inRange) == 1 then
+				signature = each -- an even pick among those in range; one in range draws nothing
+			end
+		end
+	end
+	if not signature then
 		return false
 	end
 	agent.NextSpecial = now + agent.Rng:NextNumber(signature.IntervalMin, signature.IntervalMax)
@@ -819,8 +852,14 @@ local function updateSignature(agent: Agent, signature: any, self: Entity, now: 
 	Characters.StopMoving(agent.Id)
 	Characters.SetGuard(agent.Id, false)
 	Characters.Face(agent.Id, target.Root.Position)
+	self.Model:SetAttribute("AsuraSignature", signature.Id) -- before the telegraph, so the client picks the right clip
 	scheduleShockwave(agent, signature.Shockwave, now, true)
-	self.Model:SetAttribute("AsuraSignature", signature.Id)
+	local scheduled = agent.Shockwave
+	if scheduled and signature.Shockwave.Thrown then
+		scheduled.Origin = target.Root.Position
+		scheduled.StandY = self.Root.Position.Y
+		scheduled.Target = target.Id
+	end
 	return true
 end
 
@@ -910,7 +949,7 @@ local function update(agent: Agent, now: number)
 		return
 	end
 	local mob = if boss then nil else World.Mobs[agent.Definition]
-	if mob and mob.Signature and updateSignature(agent, mob.Signature, self, now) then
+	if mob and (mob.Signature or mob.Signatures) and updateSignature(agent, mob, self, now) then
 		return
 	end
 

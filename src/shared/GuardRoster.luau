@@ -97,7 +97,7 @@ GuardRoster.Guards = table.freeze({
 	guard("CliffBellRinger", "A cliff-monastery bell-ringer", "GoldenRavine", "The Cliff Monastery belfry", "Hunter", "Thrown", "Planned",
 		"Rings the Cliff Monastery's hours from the belfry ropes, and throws the spare clappers at anyone who climbs uninvited."),
 	-- The Saltreach
-	guard("GraveRobberCaptain", "Grave-robber captain", "AridBasin", "The Canyon Tomb forecourt", "CaptainAndCrew", "Sweep", "Planned",
+	guard("GraveRobberCaptain", "Grave-robber captain", "AridBasin", "The Canyon Tomb forecourt", "CaptainAndCrew", "Sweep", "Built",
 		"Runs a Salt Compact dig crew at the Canyon Tomb. Bell-bronze from old graves sells well in Qasr Melh."),
 	guard("TollCaptain", "Salt-road toll captain", "AridBasin", "A Saltreach caravan road", "CaptainAndCrew", "Thrust", "Planned",
 		"Guarded the Compact's caravans until the Compact stopped paying. Now it robs them and sells the ore back."),

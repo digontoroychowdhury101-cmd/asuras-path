@@ -91,7 +91,10 @@ export type MobDef = {
 	-- Optional foes (the Monastery's Hollow-Bell Warden): a telegraphed signature shockwave thrown
 	-- when its target is within Range, and a one-time reward kept under its own profile flag
 	-- (world.minibosses), apart from the sovereign bosses and their arsenal.
-	Signature: { Id: string, Range: number, IntervalMin: number, IntervalMax: number, Shockwave: Shockwave }?,
+	Signature: Signature?,
+	-- A foe with more than one signature (the grave-robber captain's low sweep and thrown salt). AIService picks one
+	-- whose range holds the target. The client plays a signature clip only for the single Signature above.
+	Signatures: { Signature }?,
 	Reward: { Flag: string, Essence: number, ElixirCapacity: boolean, Banner: string }?,
 	-- Body scale (Characters.ScaleEnemy: rig, skin, clips and hurtboxes together); nil is 1.
 	Scale: number?,
@@ -114,6 +117,25 @@ export type Shockwave = {
 	Posture: number,
 	Unblockable: boolean,
 	Answer: string?,
+	-- How far above the foe's standing height the wave reaches (nil is 6). A low sweep reaches 2.5, so a jump clears it.
+	Reach: number?,
+	-- Thrown: the wave lands where the target stands, followed until AIService THROW_LOCK (0.35 s) before impact.
+	Thrown: boolean?,
+	-- The landing look the client plays (nil: the earth-rupture ring and camera kick). "Salt": a small pale puff only.
+	Kind: string?,
+}
+
+export type Signature = {
+	Id: string,
+	Range: number,
+	MinRange: number?, -- nearer than this the foe does not use it (nil is 0)
+	IntervalMin: number,
+	IntervalMax: number,
+	Shockwave: Shockwave,
+	-- For a foe without its own Signature clip (the grave-robber captain): an existing authored attack clip
+	-- (AnimationCatalog character set and key, and the WeaponSchema move it was timed on), seated so its contact
+	-- frame lands at the impact.
+	Clip: { Character: string, Key: string, Move: string }?,
 }
 
 export type BossPhase = {
@@ -443,6 +465,81 @@ World.Mobs = {
 		},
 		Reward = { Flag = "HollowBellWarden", Essence = 400, ElixirCapacity = true, Banner = "THE HOLLOW BELL FALLS SILENT" },
 	},
+	-- Expansion M1-03 (GuardRoster, CaptainAndCrew): the Salt Compact's dig captain at the Canyon Tomb forecourt
+	-- (Overworld.Minibosses, GraveRobberCamp). Two knots. Its lesson is the low sweep (a jump or a dodge clears it);
+	-- its second perilous move is a handful of salt thrown where the target stands (dodge it). The Guandao moveset
+	-- and the plain Guandao model stand in for its pick-staff until M1-07. Default guard reward (D7): 60 a kill, 400 once.
+	GraveRobberCaptain = {
+		Id = "GraveRobberCaptain",
+		Name = "Grave-Robber Captain",
+		Weapon = "Guandao",
+		Scale = 1.1,
+		Knots = 2,
+		Stats = { MaxHP = 360, MaxStamina = 140, PostureCapacity = 160, StrengthScale = 1.05, DexterityScale = 0.9, PoiseArmor = 0.3 },
+		AI = profile({
+			-- It watches its open grave, not the road, so the crew meets a walker first.
+			SightRange = 30,
+			FieldOfView = 120,
+			HearingRange = 14,
+			Aggression = 0.6,
+			DeflectChance = 0.3,
+			GuardChance = 0.3,
+			ReactionTime = 0.26,
+			PatrolRadius = 3,
+			LeashRange = 60,
+			ComboContinueChance = 0.55,
+			HeavyChance = 0.3,
+			ArtChance = 0.06,
+			StrafeChance = 0.3,
+		}),
+		Essence = 60,
+		BodyColor = { 120, 100, 76 },
+		Signatures = {
+			{
+				Id = "LowSweep",
+				Range = 8,
+				IntervalMin = 6,
+				IntervalMax = 9,
+				Shockwave = { Windup = 0.9, Radius = 9, Damage = 22, Posture = 30, Unblockable = true, Answer = "Dodge", Reach = 2.5 },
+				Clip = { Character = "HollowBellWarden", Key = "Heavy", Move = "Guandao_Heavy" }, -- the Warden's Guandao arc
+			},
+			{
+				Id = "ThrownSalt",
+				Range = 20,
+				MinRange = 9,
+				IntervalMin = 8,
+				IntervalMax = 12,
+				Shockwave = { Windup = 1.0, Radius = 6, Damage = 12, Posture = 45, Unblockable = true, Answer = "Dodge", Thrown = true,
+					Kind = "Salt" },
+				Clip = { Character = "CorruptWanderingMonk", Key = "Light1", Move = "Unarmed_L1" }, -- a lead-hand flick for the throw
+			},
+		},
+		Reward = { Flag = "GraveRobberCaptain", Essence = 400, ElixirCapacity = false, Banner = "THE GRAVE-ROBBER CAPTAIN FALLS" },
+	},
+	-- The captain's crew (M1-03): a common foe with one knot that swings a short blade (Dao) in place of a spade.
+	GraveRobberDigger = {
+		Id = "GraveRobberDigger",
+		Name = "Grave-Robber Digger",
+		Weapon = "Dao",
+		Stats = { MaxHP = 95, MaxStamina = 95, PostureCapacity = 85, StrengthScale = 0.9, DexterityScale = 0.85, PoiseArmor = 0.1 },
+		AI = profile({
+			SightRange = 45,
+			FieldOfView = 110,
+			HearingRange = 26,
+			Aggression = 0.55,
+			DeflectChance = 0.15,
+			GuardChance = 0.35,
+			ReactionTime = 0.3,
+			PatrolRadius = 3,
+			LeashRange = 60,
+			ComboContinueChance = 0.5,
+			HeavyChance = 0.25,
+			ArtChance = 0.04,
+			StrafeChance = 0.3,
+		}),
+		Essence = 40,
+		BodyColor = { 140, 122, 96 },
+	},
 	-- Opening training partner (batch 10, TutorialService): waits on the Monastery Gate landing,
 	-- notices only someone who walks up to it, stays on the landing, strikes gently, uses its
 	-- unblockable Sundering Qi Palm (the perilous lesson) and breaks posture readily. No Essence.
@@ -661,6 +758,24 @@ if Overworld.Active then
 			end
 		end
 	end
+	-- Guards built after the cutover (expansion M1-03 on): a new spawn for each Overworld.Minibosses row that has
+	-- no old spawn to move, and one for each of its Crew. Same floor convention.
+	local guardIds: { string } = {}
+	for id in Overworld.Minibosses do
+		if id ~= "HollowBellWarden" then
+			table.insert(guardIds, id)
+		end
+	end
+	table.sort(guardIds)
+	for _, id in guardIds do
+		local guard = Overworld.Minibosses[id]
+		local p = guard.Placement
+		table.insert(World.Spawns, spawn(guard.Spawn, id, guard.Region, p.X, p.Z, p.Yaw, guard.Radius, p.Y + 2))
+		for _, crew in guard.Crew or {} do
+			local c = crew.Placement
+			table.insert(World.Spawns, spawn(crew.Spawn, crew.Mob, guard.Region, c.X, c.Z, c.Yaw, crew.Radius, c.Y + 2))
+		end
+	end
 	-- Ordinary encounters (ticket 09): the existing archetypes on the authored fighting ground, same floor convention.
 	for _, spot in Overworld.EncounterSpots do
 		local p = spot.Placement
@@ -786,6 +901,12 @@ do
 		if sig then
 			assert(sig.Range > 0 and sig.IntervalMin > 0 and sig.IntervalMax >= sig.IntervalMin, "Mob signature " .. id)
 			assert(sig.Shockwave.Windup >= 0.65 and sig.Shockwave.Radius > 0, "Mob signature shockwave " .. id)
+		end
+		for _, each in mob.Signatures or {} do
+			assert(mob.Signature == nil, "Mob has both Signature and Signatures " .. id)
+			assert(each.Range > (each.MinRange or 0) and each.IntervalMin > 0 and each.IntervalMax >= each.IntervalMin, "Mob signature " .. id)
+			local wave = each.Shockwave
+			assert(wave.Windup >= 0.65 and wave.Radius > 0 and (wave.Reach == nil or wave.Reach > 0), "Mob signature shockwave " .. id)
 		end
 		assert(mob.Scale == nil or (mob.Scale >= 0.8 and mob.Scale <= 1.6), "Mob scale " .. id)
 		if mob.Reward then

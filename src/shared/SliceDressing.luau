@@ -677,7 +677,7 @@ SliceDressing.Keep = {
 	-- camera), low plants only the fighting ground; nothing collides, so the chase space itself stays open.
 	Leash = { Tree = 0.5, Rock = 0.5, Shrub = 0.22, Fern = 0.16, Grass = 0.12 },
 }
-SliceDressing.MobLeash = { CorruptWanderingMonk = 90, CursedSwordsman = 110, HollowBellWarden = 70, SparringPhantom = 24 } :: { [string]: number }
+SliceDressing.MobLeash = { CorruptWanderingMonk = 90, CursedSwordsman = 110, HollowBellWarden = 70, GraveRobberCaptain = 60, GraveRobberDigger = 60, SparringPhantom = 24 } :: { [string]: number }
 
 -- Review captures (Studio, player height). From = world XZ or an Arc (+ Off); To = a hero id or world XZ; Eye above ground.
 SliceDressing.Eye = 5
@@ -878,6 +878,9 @@ local function circles(heroes: { any }): { any }
 	end
 	for _, m in Overworld.Minibosses do
 		home(m.Placement.X, m.Placement.Z, m.Id)
+		for _, crew in m.Crew or {} do -- a guard's crew (the grave-robber diggers) fights on the same cleared ground
+			home(crew.Placement.X, crew.Placement.Z, crew.Mob)
+		end
 	end
 	home(Overworld.Training.Placement.X, Overworld.Training.Placement.Z, "SparringPhantom")
 	-- Landmark groves: nothing tall on the landmark (ferns and grass hug its base), and the road-to-mouth lane open (circles LaneHalf + 4

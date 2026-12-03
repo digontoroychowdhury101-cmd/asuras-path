@@ -357,10 +357,14 @@ end
 -- An optional foe's signature (the Warden's Hollow Toll): while its Perilous shockwave telegraph
 -- ("Perilous|Shockwave|impact") stands, the clip is seated on the server's clock so its authored
 -- contact (the shockwave's Windup into the clip) lands at the impact, then plays its recovery out.
--- Returns the clip time, or nil when no signature is under way.
-local function signatureTime(actor: Actor, state: string): number?
+-- A foe with several signatures (the grave-robber captain) names the one under way in AsuraSignature, and each
+-- borrows an existing authored attack (Signature.Clip): its phases are the move's own, with the windup standing in
+-- for the move's startup, so the clip's contact frame lands at the impact.
+-- Returns the elapsed time (the clip time for the Warden's own clip), the slot and any phases; nil when no
+-- signature is under way.
+local function signatureTime(actor: Actor, state: string): (number?, Catalog.Slot?, Timing.Phases?)
 	local mob = if actor.Definition then World.Mobs[actor.Definition] else nil
-	if not mob or not mob.Signature or state ~= "Idle" then
+	if not mob or state ~= "Idle" or not (mob.Signature or mob.Signatures) then
 		return nil
 	end
 	local raw = actor.Model:GetAttribute("AsuraTelegraph")
@@ -368,11 +372,37 @@ local function signatureTime(actor: Actor, state: string): number?
 	if not impact then
 		return nil
 	end
-	local contact = mob.Signature.Shockwave.Windup
-	local position = contact - (impact - Workspace:GetServerTimeNow())
-	local loaded = track(actor, Catalog.character(actor.Definition, "Signature"))
-	local length = if loaded and loaded.Length > 0 then loaded.Length else contact
-	return if position < length then math.max(position, 0) else nil
+	if mob.Signature then
+		local contact = mob.Signature.Shockwave.Windup
+		local position = contact - (impact - Workspace:GetServerTimeNow())
+		local slot = Catalog.character(actor.Definition, "Signature")
+		local loaded = track(actor, slot)
+		local length = if loaded and loaded.Length > 0 then loaded.Length else contact
+		return (if position < length then math.max(position, 0) else nil), slot, nil
+	end
+	local id = actor.Model:GetAttribute("AsuraSignature")
+	local signature: any = nil
+	for _, each in mob.Signatures :: { any } do
+		if each.Id == id then
+			signature = each
+		end
+	end
+	local clip = signature and signature.Clip
+	local entry = clip and MOVES[clip.Move]
+	if not clip or not entry then
+		return nil
+	end
+	local slot = Catalog.character(clip.Character, clip.Key)
+	local loaded = track(actor, slot)
+	if not loaded then
+		return nil
+	end
+	local windup = signature.Shockwave.Windup
+	local own = Trajectories.phases(clip.Move, entry.Move.Timing, loaded.Length)
+	local phases: Timing.Phases = { Startup = windup, Active = own.Active, Total = windup + own.Total - own.Startup,
+		ClipContact = own.ClipContact, ClipActiveEnd = own.ClipActiveEnd, ClipLength = own.ClipLength }
+	local elapsed = windup - (impact - Workspace:GetServerTimeNow())
+	return (if elapsed < phases.Total then math.max(elapsed, 0) else nil), slot, phases
 end
 
 function Animations.new(state: any): any
@@ -540,10 +570,10 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 		local paced = if actor.Definition and Catalog.Gaits[actor.Definition] then walking else moving
 		base(actor, weaponSlot(actor, weapon, if paced then "Move" else "Idle"))
 	end
-	local signature = signatureTime(actor, state)
+	local signature, signatureSlot, signaturePhases = signatureTime(actor, state)
 	if signature then
 		local raw = actor.Model:GetAttribute("AsuraTelegraph")
-		action(actor, "Signature" .. tostring(raw), Catalog.character(actor.Definition, "Signature"), signature, true)
+		action(actor, "Signature" .. tostring(raw), signatureSlot, signature, true, signaturePhases)
 	elseif ATTACK[state] and move and MOVES[move] then
 		local entry = MOVES[move]
 		local timing = entry.Move.Timing

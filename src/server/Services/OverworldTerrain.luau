@@ -516,6 +516,9 @@ local function sites(): { [string]: { number } }
 	local spots: { any } = { Overworld.Training }
 	for _, m in Overworld.Minibosses do
 		table.insert(spots, m)
+		for _, crew in m.Crew or {} do -- a guard's crew (the grave-robber diggers) stand on the same ground
+			table.insert(spots, crew)
+		end
 	end
 	for _, m in Overworld.EncounterSpots or {} do -- ticket 09 encounters; AIService waits on each before its first spawn
 		table.insert(spots, m)

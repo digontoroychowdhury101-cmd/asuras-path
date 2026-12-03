@@ -236,12 +236,34 @@ function Controller.OnEvent(self: GameFeel, event: any)
  end
  self.Feedback:Event(event,direction)
 end
+-- Thrown salt lands as a low pale puff (the grave-robber captain): a few slow motes that drift and thin out over most
+-- of a second. No light emission, and no camera kick, ring or rupture: it reads as dust, not a blow.
+local Assets = require(Shared.Shared.PresentationAssets) :: any
+local SALT = Color3.fromRGB(226, 222, 210)
+local function saltPuff(folder: Instance, at: Vector3, radius: number)
+ local texture = Assets.Textures.Smoke
+ if type(texture) ~= "string" or texture == "" then return end
+ local p = Instance.new("Part")
+ p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "SaltPuff", true, false, false, false, false
+ p.Transparency, p.Size, p.CFrame = 1, Vector3.one * 0.1, CFrame.new(at)
+ local e = Instance.new("ParticleEmitter")
+ e.Texture, e.Enabled, e.Rate, e.EmissionDirection, e.LockedToPart = texture, false, 0, Enum.NormalId.Top, false
+ e.SpreadAngle, e.Drag, e.Acceleration = Vector2.new(70, 70), 2, Vector3.new(0, 1.5, 0)
+ e.Speed, e.Lifetime, e.Rotation = NumberRange.new(radius * 0.4, radius * 0.8), NumberRange.new(0.6, 0.9), NumberRange.new(0, 360)
+ e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 2.2) })
+ e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+ e.Color, e.LightEmission, e.LightInfluence = ColorSequence.new(SALT), 0, 1
+ e.Parent = p; p.Parent = folder; e:Emit(if Comfort.reduced() then 4 else 10)
+ game:GetService("Debris"):AddItem(p, 1.2)
+end
 function Controller.OnCue(self: GameFeel, cue: any)
  local own=self.State:Own()
  if not own or not own.Root then return end
  if cue.Kind=="Shockwave" then
   local d=cue.Data; local at=Vector3.new(tonumber(d.x) or 0,tonumber(d.y) or 0,tonumber(d.z) or 0)
   local radius=tonumber(d.radius) or 16
+  -- Thrown salt (the grave-robber captain): a small pale puff where it lands; no camera kick, ring or rupture.
+  if d.kind=="Salt" then saltPuff(self.Folder,at,math.min(radius,8)); return end
   local strength=math.clamp(1.2-(own.Root.Position-at).Magnitude/(radius*2.5),0,1)
   if strength<=0 then return end
   self.Camera:Impulse(own.Root.Position-at,strength,4*strength)

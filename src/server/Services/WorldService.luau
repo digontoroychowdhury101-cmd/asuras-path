@@ -1621,6 +1621,28 @@ function WorldService.GetSession(userId: number): any
 	return sessions[userId]
 end
 
+-- A find that is read rather than walked to (the grave-robber ledger, expansion M1-03): it opens only after
+-- the player earned the guard's reward (`after`, a world.minibosses flag) and records the discovery once. It
+-- pays nothing. Returns "Read" the first time, "Known" after, "Locked" before the flag, "NoSession" otherwise.
+function WorldService.ReadFind(userId: number, id: string, after: string): string
+	local s = sessions[userId]
+	if not s or s.Leaving then
+		return "NoSession"
+	end
+	if not s.Minibosses[after] then
+		return "Locked"
+	end
+	if s.Discoveries[id] then
+		return "Known"
+	end
+	s.Discoveries[id] = true
+	publishDiscoveries(s)
+	enqueue(s, "Discovery", function(store: any): (boolean, string?)
+		return store:RecordDiscovery(s.UserId, id)
+	end)
+	return "Read"
+end
+
 function WorldService.IsInBossFight(userId: number): boolean
 	local s = sessions[userId]
 	return s ~= nil and s.Fight ~= nil
