@@ -1,0 +1,69 @@
+--!nonstrict
+-- Creature bone maps (src/shared/CreatureBones.luau) against the uploaded Baize phase 2 rig's skeleton, and the transform
+-- arithmetic BossBones applies, on Lune's datatypes through tools/rig_scene.luau. This checks names and maths, not the
+-- engine's skinning or a Studio view (that is the Play check in outputs/boss-integration-2026-12-03/HANDOFF.md).
+local roblox = require("@lune/roblox")
+local Scene = require("./rig_scene")
+local CF, V3 = Scene.CF, Scene.V3
+local Bones = Scene.load("src/shared/CreatureBones.luau", {})
+local workspaceStub = { CurrentCamera = nil }
+local Motion = Scene.load("src/client/Controllers/CreatureMotion.luau", { game = { GetService = function() return workspaceStub end } })
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+local function near(a, b, e) return (a - b).Magnitude <= (e or 1e-4) end
+
+-- The 37 bones of model 114892056678829 (Studio read of ServerStorage.AsuraAssets.AsuraBoss_VenerableBaize_P2, 2026-12-03).
+local RIG = {}
+for _, name in { "Root", "Hips", "Spine1", "Spine2", "Spine3", "Spine4", "Neck1", "Neck2", "Neck3", "Head", "Jaw",
+	"L_Scapula", "L_UpperArm", "L_Forearm", "L_ForePaw", "L_ForeToes", "R_Scapula", "R_UpperArm", "R_Forearm", "R_ForePaw", "R_ForeToes",
+	"L_Thigh", "L_Shin", "L_HindPaw", "L_HindToes", "R_Thigh", "R_Shin", "R_HindPaw", "R_HindToes",
+	"Tail1", "Tail2", "Tail3", "Tail4", "Tail5", "Tail6", "Tail7", "Tail8" } do RIG[name] = true end
+
+local map = Bones.Maps.AsuraBoss_VenerableBaize_P2
+check("Baize phase 2 has a bone map", map ~= nil and #map > 0)
+local seen, roles = {}, {}
+for _, link in map or {} do
+	check(link.Bone .. " is a bone of the uploaded rig", RIG[link.Bone])
+	check(link.Bone .. " is driven by one role only", not seen[link.Bone])
+	seen[link.Bone] = true
+	roles[link.Role] = true
+	check(link.Bone .. " weight is finite and at most a full turn", link.Weight == link.Weight and math.abs(link.Weight) <= 1 and link.Weight ~= 0)
+	-- every role the map names is one CreatureMotion actually moves (a typo would leave the bone still)
+	local moved = false
+	for _, t in { 0.3, 1.1, 2.7 } do
+		local p, y, r = Motion.angles(link.Role, t, t * 3, 1, if link.Role == "Jaw" then "PerilousGrab" else nil, false)
+		if math.abs(p) + math.abs(y) + math.abs(r) > 1e-6 then moved = true end
+	end
+	check(link.Role .. " is a role CreatureMotion poses", moved)
+end
+for _, role in { "LegFL", "LegFR", "LegHL", "LegHR", "Neck", "Jaw", "Tail1" } do check("the map moves " .. role, roles[role]) end
+check("the Root and Hips bones are never turned (the body stays on the hurtboxes)", not seen.Root and not seen.Hips)
+
+-- The transform turns the bone about the root's axes at its own joint: rest * T == Angles * rest, joint fixed.
+for i, rest in { CF.new(1, 2, 3) * CF.Angles(0.4, -1.1, 0.25), CF.new(-0.5, 0, 4) * CF.Angles(-2.2, 0.3, 1.7), CF.identity } do
+	local T = Bones.transform(rest, 0.3, -0.2, 0.5)
+	local want = CF.Angles(0.3, -0.2, 0.5) * rest.Rotation
+	local got = (rest * T).Rotation
+	check("transform " .. i .. " turns about the root axes", near(got.XVector, want.XVector) and near(got.YVector, want.YVector) and near(got.ZVector, want.ZVector))
+	check("transform " .. i .. " keeps the joint in place", near(T.Position, V3.zero) and near((rest * T).Position, rest.Position))
+	local still = Bones.transform(rest, 0, 0, 0)
+	check("transform " .. i .. " at zero is the rest pose", near(still.XVector, V3.xAxis) and near(still.YVector, V3.yAxis) and near(still.Position, V3.zero))
+end
+
+-- The jaw opens downward for a grab: a point ahead of the jaw joint (-Z, the head's forward) drops.
+local jaw
+for _, link in map do if link.Bone == "Jaw" then jaw = link end end
+local p, y, r = Motion.angles("Jaw", 0, 0, 0, "PerilousGrab", false)
+local tip = CF.Angles(p * jaw.Weight, y * jaw.Weight, r * jaw.Weight) * V3.new(0, 0, -1)
+check("the jaw opens downward on a grab", tip.Y < -0.3)
+-- The forelegs swing in opposite phase (a trot), so the body never pogoes on two planted forepaws.
+local fl = Motion.angles("LegFL", 0, math.pi / 2, 1, nil, false)
+local fr = Motion.angles("LegFR", 0, math.pi / 2, 1, nil, false)
+check("the forelegs swing opposite", fl * fr < 0)
+
+print(string.format("creature bones: %d passed, %d failed", passed, failed))
+if failed > 0 then error("creature bone checks failed") end
+local _ = roblox

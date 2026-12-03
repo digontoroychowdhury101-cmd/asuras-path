@@ -227,3 +227,42 @@ With the creator's approval ("Yes"), uploaded to user 3148600636. All four asset
 4. Add BossAnimationRules entries for Baize.
 
 Registered clips work in Studio only, so live servers need uploaded animations.
+
+## Baize phase 2 skinned body wired into the fight (3 December 2026)
+
+Phase 2 of the Venerable Baize fight now shows the uploaded crimson rig instead of the block costume. Phase 1 keeps the costume until its own rig is uploaded (that upload still needs the creator's yes).
+
+**Template (Studio only, Development v246).** The template is `ServerStorage.AsuraAssets.AsuraBoss_VenerableBaize_P2`, built from rig model 114892056678829.
+- It is scaled 5.5× the 1 m = 1 stud import and rebuilt as a fresh Model, so its scale factor is 1. The roster's 1.5 then gives the in-game size.
+- At scale 1 it measures 7.3 wide, 5.5 tall and 9.9 long (tail included).
+- The paws are at y = -3 below the root, and the paw midpoint is at z 0.05 (the hull centre).
+- Each of the 15 MeshParts carries `AsuraBone=HumanoidRootPart`, `AsuraSkinned="true"`, an `AsuraBind` attachment, and all four maps.
+- Metalness uses the existing flat-black map `125081447625785`, checked in Studio by reading its pixels (all 0). Asset `81553928851811` is flat white, so it was not used. No new upload was needed.
+- `RootPart` holds the 37 bones and hangs off `model` by one Motor6D. The other 14 Motor6Ds, the AnimationController, InitialPoses and PackageLink were removed.
+
+**Code.**
+- `src/shared/CreatureBones.luau` maps the rig's bones to CreatureMotion roles, with weights.
+- `src/client/Controllers/BossBones.luau` drives those bones on each client: legs, jaw (negative weight, so it opens downward), neck and head, shoulder sway, and the eight tail links. It rests while `AsuraAuthoredMotion` is set and beyond 260 studs.
+- `BossCloth` starts BossBones, and stops polling skins that have no cloth data every frame.
+- The test is `tools/test_creature_bones.luau` (108 checks).
+- Gameplay is unchanged: hurtboxes, hull, AI and turn rate. Skinned skins already get `AsuraTurnRate` 220.
+
+**Play check, single client (Studio, 3 December 2026).**
+- **Spawn:** Baize stood on the Snowfields site at Y 614.6.
+- **Phase 1:** `Fallback:Costume`.
+- **Transition:** HP was set to 45%. Phase 2 began within 0.9 s with `Template:AsuraBoss_VenerableBaize_P2`: 15 of 15 meshes visible, tagged `AsuraSkinnedBoss`.
+- **Bones on the client:** the jaw idles and opens about 28° for PerilousGrab. The tail sweeps and the neck breathes. The legs swing up to 28° at 23.5 studs/s.
+- **Footing:** the toes sit within 0.4 studs of the uneven terrain.
+- **Screenshots:** in `baize-p2-wired/`. They show no skinning tears.
+- **Not covered:** multiplayer.
+
+**Fit gap (open).** The sculpt is longer, lower-headed and wider-legged than the stand-in hurtboxes.
+- The head bone sits about 1 stud (scale 1) beyond the head capsule's tip, and about 1.1 studs below it.
+- The forelegs splay to x ±2.7, where the arm capsules are at ±0.75.
+- So hits aimed at the visible head front or the splayed forelegs can miss. Refitting the Beast capsules and hull to the sculpt is a combat-tuning change and needs the creator's call.
+
+**Next.**
+- Phase 1 rig upload (needs consent).
+- Authored clips uploaded as Animation assets.
+- Hurtbox refit decision.
+- Multiplayer check.

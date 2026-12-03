@@ -136,6 +136,11 @@ local function step(dt: number)
 	local camera = workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 	for skin in waiting do
+		local template = skin:GetAttribute("Template")
+		if type(template) == "string" and not clothData(template) then
+			waiting[skin] = nil -- no cloth to simulate (a creature's bones are BossBones'); stop polling it every frame
+			continue
+		end
 		local s = build(skin)
 		if s then
 			sessions[skin], waiting[skin] = s, nil
@@ -185,6 +190,7 @@ local started = false
 function Cloth.start()
 	if started then return end
 	started = true
+	require(script.Parent.BossBones).start() -- the same tag: a skinned creature's skeleton
 	CollectionService:GetInstanceAddedSignal(Cloth.Tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Cloth.Tag):Connect(remove)
 	for _, item in CollectionService:GetTagged(Cloth.Tag) do add(item) end
