@@ -102,6 +102,7 @@ for _, name in { "TitleScene", "TitleMotion" } do
 	check(name .. " is mapped into ReplicatedFirst for the loading screen", string.find(project, '"src/loading/' .. name .. '.luau"', 1, true) ~= nil)
 end
 
+check("the item name steps back while inspection is on one part", has(C .. "ArsenalEquipment.luau", 'GetAttributeChangedSignal("InspectionFocus")'))
 check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)
 
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))

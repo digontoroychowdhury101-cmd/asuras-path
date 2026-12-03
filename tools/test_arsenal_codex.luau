@@ -170,7 +170,8 @@ do
 		return button
 	end
 	local inspection = { new = function()
-		return { Show = function(s, kind, id) s.Kind, s.Id = kind, id end, Clear = function(s) s.Id = nil end, Destroy = function(s) s.Disposed = true end }
+		return { Show = function(s, kind, id) s.Kind, s.Id = kind, id end, Clear = function(s) s.Id = nil end, Destroy = function(s) s.Disposed = true end,
+			Root = { GetAttribute = function() return nil end, GetAttributeChangedSignal = function() return { Connect = function() end } end } }
 	end }
 	local gui = {}
 	local services = { GuiService = gui, UserInputService = { GamepadEnabled = true }, ReplicatedStorage = { AsurasPath = {

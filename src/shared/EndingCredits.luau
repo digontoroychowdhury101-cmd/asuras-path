@@ -17,6 +17,7 @@ Credits.ThirdParty = table.freeze({
 	{ Work = "Dead Tree Trunk 02 · the sacred tree", By = "Poly Haven", License = "CC0", Source = "https://polyhaven.com/a/dead_tree_trunk_02" },
 	{ Work = "Pine Roots", By = "Poly Haven", License = "CC0", Source = "https://polyhaven.com/a/pine_roots" },
 	{ Work = "Rock Face 03 texture", By = "Poly Haven", License = "CC0", Source = "https://polyhaven.com/a/rock_face_03" },
+	{ Work = "Qwantani Sunset (Pure Sky) · the title sky", By = "Poly Haven", License = "CC0", Source = "https://polyhaven.com/a/qwantani_sunset_puresky" },
 	{ Work = "Bark Platanus texture", By = "Poly Haven", License = "CC0", Source = "https://polyhaven.com/a/bark_platanus" },
 	{ Work = "Leaf Set 024 texture", By = "ambientCG", License = "CC0", Source = "https://ambientcg.com/view?id=LeafSet024" },
 	{ Work = "Lion Statue - optimized · the Bellwood guardians", By = "nebulousflynn1 (Thomas Flynn)", License = "CC0-1.0", Source = "https://zenodo.org/records/10324226" },

@@ -323,6 +323,15 @@ local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vec
 	return (toriiRoot * CFrame.new(0, pillarHeight * 0.5, 0)).Position
 end
 
+-- Painted pampas clumps (original art from tools/gen_pampas_cards.py, uploaded 3 Dec 2026).
+local PAMPAS_CARDS = {
+	"rbxassetid://109795924543852",
+	"rbxassetid://80317881841325",
+	"rbxassetid://115303296971526",
+	"rbxassetid://139970158321375",
+	"rbxassetid://94507215643779",
+}
+
 local function buildPampas(
 	origin: CFrame,
 	rng: Random,
@@ -345,81 +354,31 @@ local function buildPampas(
 	end
 
 	local function spawnClump(cx: number, cz: number, minH: number, maxH: number): boolean
-		-- 5 swaying parts per clump: 3 stalks + plume body + translucent tip.
-		if #grass + 5 > TitleScene.SWAY_BUDGET then
+		-- One painted card per clump (tools/gen_pampas_cards.py): leaves, stems and feather heads in a
+		-- single alpha image, turned to the lens so the flat card never shows its edge.
+		if #grass + 1 > TitleScene.SWAY_BUDGET then
 			return false
 		end
-
-		local clumpHeight = rng:NextNumber(minH, maxH)
-		local yawBase = rng:NextNumber(0, math.pi * 2)
-		local stalkTone = rng:NextNumber(0, 1)
-		local stalkColor = Color3.fromRGB(92, 78, 46):Lerp(Color3.fromRGB(118, 98, 58), stalkTone)
-		local plumeColor = Color3.fromRGB(205, 180, 128):Lerp(Color3.fromRGB(232, 214, 170), rng:NextNumber(0, 1))
-		local tipColor = plumeColor:Lerp(Color3.fromRGB(242, 228, 192), 0.45)
-
-		local heroTopLocal = Vector3.new(cx, GROUND_Y + clumpHeight, cz)
-		local heroLeanX, heroLeanZ = 0, 0
-
-		for i = 1, 3 do
-			local h = clumpHeight * rng:NextNumber(0.82, 1.04)
-			local thick = math.clamp(h * 0.028, 0.10, 0.28)
-			local angle = yawBase + (i - 1) * (math.pi * 2 / 3) + rng:NextNumber(-0.35, 0.35)
-			local spread = rng:NextNumber(0.15, 0.55)
-			local sx = cx + math.cos(angle) * spread
-			local sz = cz + math.sin(angle) * spread
-			local tilt = math.rad(rng:NextNumber(3, 11))
-			local tx = math.sin(angle) * tilt
-			local tz = -math.cos(angle) * tilt
-
-			-- Block parts keep length along Size.Y so UpVector matches TitleMotion's base pivot formula.
-			local cf = origin * CFrame.new(sx, GROUND_Y, sz) * CFrame.Angles(tx, angle, tz) * CFrame.new(0, h * 0.5, 0)
-			local stalk = makePart("Part", "Stalk", Vector3.new(thick, h, thick), cf, stalkColor, Enum.Material.SmoothPlastic, false)
-			if not addSway(stalk, rng:NextNumber(0.4, 0.6)) then
-				return false
-			end
-			if i == 1 then
-				heroTopLocal = Vector3.new(sx, GROUND_Y + h * 0.72, sz)
-				heroLeanX, heroLeanZ = tx, tz
-			end
-		end
-
-		local plumeLen = math.clamp(clumpHeight * rng:NextNumber(0.42, 0.52), 1.0, 5.2)
-		local plumeWide = math.clamp(clumpHeight * rng:NextNumber(0.06, 0.085), 0.3, 0.8)
-		local plumeCf = origin
-			* CFrame.new(heroTopLocal.X, heroTopLocal.Y, heroTopLocal.Z)
-			* CFrame.Angles(heroLeanX * 0.8, yawBase, heroLeanZ * 0.8)
-			* CFrame.new(0, plumeLen * 0.42, 0)
-
-		local plume = makePart(
-			"Part",
-			"Plume",
-			Vector3.new(plumeWide, plumeLen, plumeWide),
-			plumeCf,
-			plumeColor,
-			Enum.Material.Fabric,
-			false,
-			0.06,
-			Enum.PartType.Ball
-		)
-		if not addSway(plume, rng:NextNumber(0.9, 0.96)) then
-			return false
-		end
-
-		local tipLen = plumeLen * 0.58
-		local tipWide = plumeWide * 0.78
-		local tipCf = plumeCf * CFrame.new(0, plumeLen * 0.34, 0)
-		local tip = makePart(
-			"Part",
-			"PlumeTip",
-			Vector3.new(tipWide, tipLen, tipWide),
-			tipCf,
-			tipColor,
-			Enum.Material.Fabric,
-			false,
-			rng:NextNumber(0.15, 0.35),
-			Enum.PartType.Ball
-		)
-		return addSway(tip, rng:NextNumber(0.95, 1.0))
+		local size = rng:NextNumber(minH, maxH) / 0.9 -- the painted heads reach 90% of the card
+		local centre = Vector3.new(cx, GROUND_Y + size * 0.48, cz)
+		local facing = CFrame.lookAt(centre, Vector3.new(0, centre.Y, 0))
+			* CFrame.Angles(0, math.rad(rng:NextNumber(-12, 12)), 0)
+		local card = makePart("Part", "PampasCard", Vector3.new(size, size, 0.05), origin * facing, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
+		local surface = Instance.new("SurfaceGui")
+		surface.Name = "Clump"
+		surface.Face = Enum.NormalId.Front
+		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		surface.PixelsPerStud = 40
+		surface.LightInfluence = 0.35 -- the heads hold their backlit cream at dusk
+		surface.Brightness = 1.15
+		surface.Parent = card
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.Image = PAMPAS_CARDS[rng:NextInteger(1, #PAMPAS_CARDS)]
+		image.ImageColor3 = Color3.fromRGB(255, 246, 232):Lerp(Color3.fromRGB(236, 214, 196), rng:NextNumber(0, 1))
+		image.Parent = surface
+		return addSway(card, rng:NextNumber(0.6, 0.9))
 	end
 
 	-- Foreground lower-third curtain: dense and tall, leaving a gentler sightline channel toward the torii.

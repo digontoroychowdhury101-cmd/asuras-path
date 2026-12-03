@@ -80,5 +80,8 @@ Slop or wrong for us:
    - Inspection opens through the existing ItemInspection API, unchanged.
 4. **Title screen**
    - A real-time twilight pampas field, a stone torii and hazy mountain ranges behind, with slow camera drift and mouse parallax.
+   - The loading screen is the same field: it is built in `ReplicatedFirst` while the game loads, so the first thing a player sees is already 3D.
+   - It is built from parts, not Terrain. Streaming drops distant client Terrain, so a Terrain field vanished before the title opened.
+   - Each pampas clump is one painted alpha card turned to the lens. The feather heads stay cream against the low sun because the card takes only a third of the scene light.
    - Left third: "ASURA'S PATH" in Garamond capitals over a hairline with the wheel divider.
    - Below it, two menu lines: "Begin Journey" and "Settings". Hovering draws a gold hairline under a line.

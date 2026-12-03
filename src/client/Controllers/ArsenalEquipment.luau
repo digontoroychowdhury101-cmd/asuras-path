@@ -85,7 +85,13 @@ function Equipment.new(parent: Frame): any
 		TextScaled = true, TextXAlignment = LEFT, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2,
 	})
 	HudKit.make("UITextSizeConstraint", nameplate, { MinTextSize = 15, MaxTextSize = 30 })
-	local view = { Root = root, Catalog = catalog, Detail = detail, Display = display, Stage = stage, Nameplate = nameplate, Selected = {}, Rows = {} }
+	-- A close-up on one part sets InspectionFocus; the name steps back so the part has the case to itself.
+	stage.Root:GetAttributeChangedSignal("InspectionFocus"):Connect(function()
+		local focused = stage.Root:GetAttribute("InspectionFocus") == true
+		game:GetService("TweenService"):Create(nameplate, TweenInfo.new(0.35, Enum.EasingStyle.Quad),
+			{ TextTransparency = if focused then 1 else 0 }):Play()
+	end)
+	local view ={ Root = root, Catalog = catalog, Detail = detail, Display = display, Stage = stage, Nameplate = nameplate, Selected = {}, Rows = {} }
 	-- The window's open and close tweens resize the root every frame, but the panes move only when the
 	-- breakpoint or one of the clamped sizes below changes, so repeating the last layout writes nothing.
 	local laid: { Columns: boolean?, Stage: number?, Side: number?, Text: number? } = {}

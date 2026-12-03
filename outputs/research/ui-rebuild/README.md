@@ -11,7 +11,13 @@ What was built, where it lives and how it was checked. The design rules and the 
 | Type and buttons | `HudKit.luau`, `UiKit.luau`, `Loading.client.luau` | Titles moved from Antique to Garamond. Primary buttons are lacquer with gilt rims instead of beige blocks. The loading plate is lacquer black. |
 | Appearance (creation) | `CharacterCreation.luau`, `FighterAppearance.luau`, `ArmorSkin.luau`, `CharacterService.luau` (two `Appearance.Look` calls), `PauseMenu.luau` | Skin, hair, wraps and headband are the profile's own free looks, saved through `EquipCosmetic`. The server rebuilds the live character's attire, so the preview is the real character. Newcomers see it after the title, and anyone can reopen it from Respite. |
 | Arsenal | `ArsenalPanel.luau`, `ArsenalEquipment.luau` | Garamond tabs with a fading gilt underline. The wheel seal marks the selected row. The nameplate is tracked. Inspection still goes through the unchanged `ItemInspection` API. |
-| Title screen | `TitleScreen.luau` (menu, flow), `TitleScene.luau` and `TitleMotion.luau` (scene and motion, by agy) | A twilight pampas field, a stone torii, a temple ridge and layered mountains. Camera drift, breathing and mouse parallax run every frame, and the grass sways in a travelling gust. Menu: "Begin Journey" and "Settings". Game lighting pauses while it shows. |
+| Loading and title | `src/loading/Loading.client.luau`, `src/loading/TitleScene.luau`, `src/loading/TitleMotion.luau` (mapped into `ReplicatedFirst.AsurasTitle`), `TitleScreen.luau` | The loading screen builds the 3D field at once and fades its veil over it. The title adopts that live field, so there is no cut between them. The field is a twilight pampas sea of painted cards, a stone torii, a pagoda ridge and three layers of prism peaks under a CC0 Poly Haven sunset sky (`assets/CREDITS.md`). Camera drift, breathing and mouse parallax run every frame, and a travelling gust moves the grass. `TitleScene.refresh` holds the dusk look after the server's Lighting arrives. Menu: "Begin Journey" and "Settings". |
+
+## Art sources
+
+- Sky: Qwantani Sunset (Pure Sky), Poly Haven, CC0. Cut into six faces by `tools/hdri_to_roblox_sky.py` with its sun turned to match Lighting's.
+- Pampas: five original cards painted by `tools/gen_pampas_cards.py` (PIL). The sources sit in the git-ignored `assets/source/title_pampas/`.
+- Tooling survey: `TOOLING_RESEARCH.md`.
 
 ## Icon inspiration sheets
 

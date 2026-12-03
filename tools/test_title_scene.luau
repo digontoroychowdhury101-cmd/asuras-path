@@ -24,6 +24,7 @@ local function load(path: string, env: { [string]: any }?): any
 	e.Color3 = roblox.Color3
 	e.Vector3 = roblox.Vector3
 	e.Vector2 = roblox.Vector2
+	e.UDim2 = roblox.UDim2
 	e.CFrame = roblox.CFrame
 	e.Enum = e.Enum or roblox.Enum
 	e.Instance = e.Instance or roblox.Instance
@@ -336,6 +337,17 @@ check("TitleScene.SWAY_BUDGET exported and <= 900", type(TitleScene.SWAY_BUDGET)
 local scene = TitleScene.build()
 check("scene.Root parented to Workspace", scene.Root.Parent == h.workspace)
 check("scene.Grass populated and within SWAY_BUDGET", #scene.Grass > 0 and #scene.Grass <= TitleScene.SWAY_BUDGET)
+do
+	local cards, painted = 0, 0
+	for _, part in scene.Grass do
+		if part.Name == "PampasCard" then
+			cards += 1
+			local label = part:FindFirstChild("Clump") and part.Clump:FindFirstChildOfClass("ImageLabel")
+			if part.Transparency == 1 and label and string.find(label.Image, "rbxassetid://", 1, true) then painted += 1 end
+		end
+	end
+	check("pampas clumps are painted cards (" .. cards .. ")", cards > 100 and painted == cards)
+end
 check("scene.Rest and scene.Sway match Grass count", #scene.Rest == #scene.Grass and #scene.Sway == #scene.Grass)
 
 local totalInstances = 1 + #scene.Root:GetDescendants() + #scene.Effects
