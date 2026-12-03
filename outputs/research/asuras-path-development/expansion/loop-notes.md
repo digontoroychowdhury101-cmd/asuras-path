@@ -21,6 +21,10 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 ## Iteration 6 · M2-02 · Safety kit and bell-calls (3 Dec 2026)
 
 - **Started:** 16:40 AEDT, start commit 7562f44. M1-03 waits on M1-02's Studio probe, so M2-02 is the first eligible card. Open-world PvP is already off unless the debug attribute `AsuraOpenPvP` is set, and no `test_combat_*` reads it, so the card needs no combat test change. Built by codex-worker; judged here.
+- **Judge round 1:** FAIL on acceptance 4 only. `verify_all` passed, and the code and remote checks hold. The failure is that PartySafety, SendBellCall and the remove handler had no behavioural tests. Seven smaller fixes ride along: un-hide during a duel, charge the request budget for invalid calls, cap the Look here ray at 60 studs, gate the wheel on the menu, hide particles and trails too, split the start line, and record the gamepad gap. Sent back to codex-worker.
+- **Result:** Built: Studio owed, commit 6e121a2. Review round 2 PASS: the reviewer broke the code nine ways in a scratch copy and each break failed its test. `verify_all` SUCCESS. The landmark loop held Studio, so the probe is queued.
+- **Learned:** a test that only greps the source proves little. The reviewer asked for mock-driven tests that fail when the behaviour breaks, and the builder's 41 mutation checks were the evidence that convinced it.
+- **Next:** run the Studio queue when the lock frees. M1-03 is eligible now that M1-02 is Verified; M2-03 and M2-05 are also open.
 
 ## Iteration 5 · M1-02 · Rework (3 Dec 2026)
 
@@ -57,7 +61,7 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
 
-Empty: the M1-02 probe ran on 3 Dec (PASS) and Development v237 holds it.
+- **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 

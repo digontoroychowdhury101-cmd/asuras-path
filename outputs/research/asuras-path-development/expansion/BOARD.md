@@ -344,7 +344,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Open: the two-player check (acceptance 5) is owed. Party prompts have no gamepad button, because every pad button is bound; that is the creator's call. A member's Invite and Leave share U, and Roblox shows one. An invite may land on a different server. A failed friend lookup is not cached.
 
 ### M2-02 · Safety kit and bell-calls
-- **Status:** Building (3 Dec 2026, 16:40 AEDT), start commit 7562f44.
+- **Status:** Built: Studio owed (3 Dec 2026), commit 6e121a2. The probe is queued in loop-notes.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-41
 - **What the player sees:**
@@ -359,6 +359,22 @@ First the system, then the grave robbers and bandits the creator asked for, then
   4. Tests cover each rule, and the two-player check passes.
 - **Boundaries:** this changes who can be hit, so it may change `test_combat_*` only with the creator's approval written on this card.
 - **Evidence:**
+  - **Design:**
+    - **Hostility:** outside a shared duel, players are never hostile to each other, on the server (`CharacterService` `hostile`) or the client (`WorldStateController.IsHostile`). The `AsuraOpenPvP` debug branch is gone, and duel rules are unchanged. Every damage path checks `hostile`: weapon and area hits, boss contact, deathblows, spells and burns.
+    - **Walk on:** each player gets local-only prompts on other players (key N) to hide or show them. The hide uses `LocalTransparencyModifier` and disables particles, trails, beams and billboards, then restores each one's previous state. It sends no remote and never touches party members. Hidden players reappear during a shared duel, and the hide is reapplied after a respawn.
+    - **Remove:** a leader looking at a member gets "Remove from party", which sends the exact fields `{action, partyId, targetUserId}`.
+    - **Bell-calls:** Y opens a three-option wheel. The wheel stays shut on the title, prologue and Respite screens and while the Roblox menu is open. The server takes only Danger, Rest and LookHere. A LookHere point must be finite and within 60 studs of the caller. Calls are rate-limited per player (burst 3, then one every 2 s) and go to the caller and their party only. Receivers see a marker for 4 s with eased fades of at least 0.35 s, at opacity 0.85 or less.
+  - **Tests:**
+    - `test_party_safety` 74/0, `test_party_safety_client` 32/0, `test_party_service_calls` 47/0, `test_party_rules` 75/0.
+    - `test_input_map` 497/0, `test_photosensitivity` 246/0, `verify_all` SUCCESS.
+    - `test_combat_*`, `test_perilous_guard` and `test_shen_*` are unchanged.
+  - **Review:** round 1 FAIL, because Walk on, bell-call fan-out and remove had no behavioural tests. Round 2 PASS. The reviewer broke the code nine ways in a scratch copy, and each break failed the test it should.
+  - **Gaps (not blocking):**
+    - A gamepad has no button for the wheel or for Walk on, and touch cannot open the wheel.
+    - The wheel can open over the Codex, Map and Arsenal windows. Y closes it.
+    - The Look here range is measured from the camera, so a long camera boom can pick a point the server drops.
+    - The server probe `tools/probes/m2_02_safety.luau` is owed in Studio.
+    - The two-player Play check is owed. The remove action needs two real accounts.
 
 ### M2-03 · Party scaling and own rewards
 - **Status:** Ready
