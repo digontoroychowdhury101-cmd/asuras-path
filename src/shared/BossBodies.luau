@@ -9,7 +9,7 @@ local Bodies = {}
 
 export type Capsule = { Region: string, A: { number }, B: { number }, Radius: number }
 export type Shape = { Capsules: { Capsule }, Box: { number }, Reach: number }
-export type Pillar = { X: number, Z: number, Half: number, Top: number }
+export type Pillar = { X: number, Z: number, Half: number, Top: number, Base: number }
 
 local function c(region: string, a: { number }, b: { number }, radius: number): Capsule
 	return { Region = region, A = a, B = b, Radius = radius }
@@ -47,20 +47,22 @@ function Bodies.shape(archetype: string?): Shape?
 end
 
 -- The frost pillars of Baize's arena (BossArenas builds them; AI and BossMotion avoid them).
+-- Base is the ground they stand on, three studs under the boss spawn like the arena floor: 0 in the
+-- old corridor, about 697 on the overworld summit. Top is the column's height above that ground.
 function Bodies.pillars(boss: any): { Pillar }
 	if not boss or boss.Archetype ~= "Beast" then return {} end
 	local list: { Pillar } = {}
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
-			table.insert(list, { X = boss.Arena.Center.X + x * 60, Z = boss.Arena.Center.Z + z * 50, Half = 4, Top = 30 })
+			table.insert(list, { X = boss.Arena.Center.X + x * 60, Z = boss.Arena.Center.Z + z * 50, Half = 4, Top = 30, Base = boss.Spawn.Y - 3 })
 		end
 	end
 	return list
 end
 
--- Root height standing on a pillar top: top + root height + a small gap so feet never sink.
+-- Root height standing on a pillar top: ground + column + root height + a small gap so feet never sink.
 function Bodies.perchY(pillar: Pillar, scale: number): number
-	return pillar.Top + Bodies.RootHeight * scale + 0.2
+	return pillar.Base + pillar.Top + Bodies.RootHeight * scale + 0.2
 end
 
 -- Walking: if the straight line to (tx,tz) passes within `clear` of a pillar's footprint, return

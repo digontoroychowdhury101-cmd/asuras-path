@@ -166,6 +166,10 @@ check("follow camera behind a player at either ankle never passes through the Ti
 local boss = World.Bosses.VenerableBaize
 local pillars = Bodies.pillars(boss)
 check("four frost pillars from shared data", #pillars == 4 and src("src/server/Services/BossArenas.luau"):find("Bodies.pillars(boss)", 1, true))
+-- The columns stand on the arena floor wherever the arena is (3 Dec 2026: on the summit they stood at
+-- Y 0, 600 studs under the floor, and a phase change mid-pounce dropped Baize into the void).
+check("frost pillars stand on the arena floor", pillars[1].Base == boss.Spawn.Y - 3
+	and src("src/server/Services/BossArenas.luau"):find("pillar.Base + pillar.Top / 2", 1, true) ~= nil)
 local clear = Bodies.Hulls.Beast[3] * 0.5 * boss.Scale + 0.5
 math.randomseed(11)
 local rng, inside, stuck = { NextNumber = function(_, a, b) return a + (b - a) * math.random() end }, 0, 0
@@ -197,22 +201,22 @@ for k = 1, 40 do
 	high = perchY
 	local a = rng:NextNumber(0, math.pi * 2)
 	local r = rng:NextNumber(4 + clear, 70)
-	local from = { p.X + math.cos(a) * r, 3 * boss.Scale, p.Z + math.sin(a) * r }
+	local from = { p.X + math.cos(a) * r, p.Base + 3 * boss.Scale, p.Z + math.sin(a) * r }
 	local perch, radius = { p.X, perchY, p.Z }, p.Half * math.sqrt(2) + 2.5 * boss.Scale
 	for step = 0, 40 do
 		local u = step / 40
 		for _, path in { Bodies.arc(from, perch, perchY, radius, false, true, u), Bodies.arc(perch, from, perchY, radius, true, false, u) } do
 			local d = math.sqrt((path[1] - p.X) ^ 2 + (path[3] - p.Z) ^ 2)
-			if d < p.Half + 2.5 * boss.Scale * 0.5 and path[2] - 3 * boss.Scale < p.Top - 0.01 then clipped += 1 end
+			if d < p.Half + 2.5 * boss.Scale * 0.5 and path[2] - 3 * boss.Scale < p.Base + p.Top - 0.01 then clipped += 1 end
 		end
 		local old = { from[1] + (perch[1] - from[1]) * u, from[2] + (perch[2] - from[2]) * u, from[3] + (perch[3] - from[3]) * u }
 		local d = math.sqrt((old[1] - p.X) ^ 2 + (old[3] - p.Z) ^ 2)
-		if d < p.Half + 2.5 * boss.Scale * 0.5 and old[2] - 3 * boss.Scale < p.Top - 0.01 then oldClipped += 1 end
+		if d < p.Half + 2.5 * boss.Scale * 0.5 and old[2] - 3 * boss.Scale < p.Base + p.Top - 0.01 then oldClipped += 1 end
 	end
 end
 check("pounce rises before and falls after the column (0 clipping samples)", clipped == 0)
 check("the old straight-line pounce clipped the column (regression proof)", oldClipped > 0)
-check("perched feet rest on the pillar top", math.abs(high - 3 * boss.Scale - pillars[1].Top - 0.2) < 1e-6)
+check("perched feet rest on the pillar top", math.abs(high - 3 * boss.Scale - pillars[1].Base - pillars[1].Top - 0.2) < 1e-6)
 
 -- 6. Real CostumeKit on rigs: non-colliding welded pieces, phases, hidden creature bodies.
 local Kit = Scene.load("src/server/Services/CostumeKit.luau", { game = { GetService = function() return { WaitForChild = function() return { Shared = { CostumeSchema = Schema, BossRigs = { ByTemplate = {} } } } end } end } })

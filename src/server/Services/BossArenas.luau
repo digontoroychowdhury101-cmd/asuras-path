@@ -127,10 +127,10 @@ function Arenas.build(root: Instance)
 		-- they are world geometry so the creature hull and the camera probe both meet them.
 		for _, pillar in Bodies.pillars(boss) do
 			local column = part(folder, "FrostPillar", Vector3.new(pillar.Half * 2, pillar.Top, pillar.Half * 2),
-				Vector3.new(pillar.X, pillar.Top / 2, pillar.Z), Color3.fromRGB(97, 128, 140))
+				Vector3.new(pillar.X, pillar.Base + pillar.Top / 2, pillar.Z), Color3.fromRGB(97, 128, 140))
 			column.CollisionGroup = "WorldGeometry"
 			if boss.Region == "BambooPass" then
-				local shell = Decor.han(folder, "AsuraLobbyKit", "Ruin_Pillar", CFrame.new(pillar.X, 0, pillar.Z), pillar.Top / 11.776619)
+				local shell = Decor.han(folder, "AsuraLobbyKit", "Ruin_Pillar", CFrame.new(pillar.X, pillar.Base, pillar.Z), pillar.Top / 11.776619)
 				if shell then column.Transparency, column.CastShadow = 1, false end
 			end
 		end

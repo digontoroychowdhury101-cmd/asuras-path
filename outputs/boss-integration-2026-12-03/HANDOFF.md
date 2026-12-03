@@ -120,6 +120,22 @@ The source is `work/boss_inputs/glb/Venerable-Baize-Phase-1-PBR.glb`, 1,000,000 
   - The pose gate passes: the jaw opens and shuts, the raised-paw swipe, spine and tail deform cleanly, and the third eye and horns ride the head.
   - Output: `work/boss_import/baize_p1/rig/`.
 
+## Phase transition Play check, Baize (3 December 2026)
+
+Studio was first synced to HEAD: seven boss scripts were patched, and 34 related scripts already matched. In Play, a temporary server probe script spawned Baize and set its HP to 45%. A client sampler logged every 0.1 s.
+
+- **Timing passes.**
+  - The crystal cover closes from 0.12 s.
+  - The body swaps to phase 2 at about 0.8 s, under the full cover.
+  - The cover opens from 1.0 s and is gone by 1.2 s.
+  - Baize is on the CreatureMotion stand-in and the Costume skin fallback, so no clips or score played.
+- **Defect, older than this work.** `Bodies.pillars` placed the four frost pillars, and the Meteor Pounce perch, from Y 0. On the summit the arena floor is at Spawn.Y − 3, about 697.
+  - Each pounce anchored Baize about 580 studs underground.
+  - A phase change mid-pounce cancels the flight and releases the anchor. Baize fell to Y −401 and died 2.6 s into the transition.
+- **Fix.** Each pillar now has `Base = boss.Spawn.Y - 3` (0 in the old corridor). `BossArenas` builds the columns on that base, and `perchY` adds it.
+  - `test_boss_presentation.luau` checks that the pillars stand on the arena floor.
+  - Still to do: a Play re-run, then the same check for Wu.
+
 ## Next
 
 1. Get the creator's verdict on the Iron Bull texture pass.
