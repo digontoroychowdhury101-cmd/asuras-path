@@ -8,7 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
@@ -19,6 +19,7 @@ local TitleMotion = require(titleFolder:WaitForChild("TitleMotion") :: ModuleScr
 
 local C = Forge.Color
 local Title = {}
+local MENU_ACTION = "AsuraTitleMenu"
 Title.Name = "ASURA'S PATH"
 Title.Items = table.freeze({ "Begin Journey", "Settings" })
 Title.FadeIn, Title.FadeOut = 1.8, 0.9
@@ -66,8 +67,8 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(246, 243, 236)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(222, 210, 186)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 146, 98)),
 	}) })
-	Forge.wheel(block, "Seal", UDim2.fromOffset(9, 98), 18, C.Bronze)
-	Forge.hairline(block, "Rule", UDim2.fromOffset(26, 98), UDim2.fromOffset(400, 1), C.Bronze, "right")
+	Forge.wheel(block, "Seal", UDim2.fromOffset(13, 98), 30, C.Bronze)
+	Forge.hairline(block, "Rule", UDim2.fromOffset(34, 98), UDim2.fromOffset(392, 1), C.Bronze, "right")
 
 	type Item = { Button: TextButton, Line: Frame, Label: string }
 	local items: { Item } = {}
@@ -99,8 +100,10 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	end
 	fit()
 	local resize = gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	local keys = UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
-		if processed or not gui.Enabled then return end
+	-- Bound above the default camera and movement, which would otherwise take the arrows and WASD.
+	ContextActionService:BindActionAtPriority(MENU_ACTION, function(_: string, state: Enum.UserInputState, io: InputObject): Enum.ContextActionResult
+		if not gui.Enabled then return Enum.ContextActionResult.Pass end
+		if state ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Sink end
 		local step = InputMap.menuStep(io.KeyCode)
 		if step == "Up" then
 			focus = math.max(1, focus - 1); paint()
@@ -109,7 +112,8 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		elseif step == "Confirm" then
 			choice:Fire(items[focus].Label)
 		end
-	end)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(InputMap.menuKeys()))
 
 	-- The loading screen's text sits over the same field: wait for it to dissolve before the menu.
 	local loading = player.PlayerGui:FindFirstChild("AsurasPathLoading")
@@ -142,7 +146,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		end
 	end
 
-	keys:Disconnect(); resize:Disconnect()
+	ContextActionService:UnbindAction(MENU_ACTION); resize:Disconnect()
 	local close = TweenService:Create(cover, TweenInfo.new(Title.FadeOut, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
 	close:Play()
 	close.Completed:Wait()

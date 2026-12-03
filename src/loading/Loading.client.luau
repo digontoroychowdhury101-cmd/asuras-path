@@ -12,6 +12,7 @@ local MUTED = Color3.fromRGB(190, 177, 155)
 local BRONZE = Color3.fromRGB(225, 195, 145)
 local ERROR = Color3.fromRGB(237, 155, 139)
 local SERVER_GRACE = 20
+local SERVER_GIVE_UP = 90 -- seconds before a server that never readied is reported as failed
 local TIPS = {
 	"Tap Guard just as a blow lands to deflect and crack your enemy's posture.",
 	"Rest at an incense altar to set your checkpoint and refill your gourd.",
@@ -153,7 +154,12 @@ while alive do
 	end
 	local elapsed = os.clock() - started
 	local serverUp = workspace:GetAttribute("AsuraReady") == true
-	if not serverUp and elapsed > SERVER_GRACE then
+	-- A fresh server can take longer than the grace to build the world (Studio Play often does):
+	-- say so plainly, and call it a failure only well past that.
+	if not serverUp and elapsed > SERVER_GRACE and elapsed <= SERVER_GIVE_UP then
+		status.Text = "The world is still being built" .. string.rep(".", math.floor(elapsed) % 4)
+		status.TextColor3 = IVORY
+	elseif not serverUp and elapsed > SERVER_GIVE_UP then
 		status.Text = if RunService:IsStudio() then "Server failed to start. Check Studio Output." else "Server is not responding. Try rejoining."
 		status.TextColor3 = ERROR
 	else

@@ -23,6 +23,7 @@ local thin = utf8.char(0x2009)
 check("tracked spaces letters with thin spaces", Forge.tracked("Shen") == table.concat({ "S", "H", "E", "N" }, thin))
 check("tracked keeps a wider gap between words", string.find(Forge.tracked("Asura's Path"), "S" .. thin .. thin .. thin .. "P", 1, true) ~= nil)
 check("gilt is reserved for focus (one accent)", Forge.Color.Gilt ~= Forge.Color.Bronze)
+check("the wheel seal is the rendered medallion", type(Forge.SealImage) == "string" and string.find(Forge.SealImage, "rbxassetid://", 1, true) == 1)
 check("names are set in Garamond", Forge.TitleFont == roblox.Enum.Font.Garamond)
 
 -- 2. Appearance screen: options, stepping and the shot.
@@ -104,6 +105,12 @@ for _, name in { "TitleScene", "TitleMotion" } do
 end
 
 check("the item name steps back while inspection is on one part", has(C .. "ArsenalEquipment.luau", 'GetAttributeChangedSignal("InspectionFocus")'))
+for _, name in { "TitleScreen", "CharacterCreation" } do
+	local body = src(C .. name .. ".luau")
+	check(name .. " binds menu keys above the camera and sinks them", string.find(body, "BindActionAtPriority(MENU_ACTION", 1, true)
+		and string.find(body, "table.unpack(InputMap.menuKeys())", 1, true) and string.find(body, "UnbindAction(MENU_ACTION)", 1, true)
+		and not string.find(body, "InputBegan", 1, true))
+end
 check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)
 
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))

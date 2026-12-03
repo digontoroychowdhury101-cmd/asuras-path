@@ -118,32 +118,14 @@ function Forge.trough(parent: Instance, name: string, x: number, y: number, w: n
 end
 
 -- The broken six-spoke wheel: a split ring with six short spokes, one spoke missing. `size` in px.
-function Forge.wheel(parent: Instance, name: string, center: UDim2, size: number, color: Color3?, zindex: number?): Frame
-	local tint = color or C.Bronze
-	local z = zindex or 5
-	local root = make("Frame", parent, { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center,
-		Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = z }) :: Frame
-	local ring = make("Frame", root, { Name = "Ring", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Lacquer,
-		BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = z }) :: Frame
-	make("UICorner", ring, { CornerRadius = UDim.new(0.5, 0) })
-	make("UIStroke", ring, { Color = tint, Thickness = math.max(1, math.floor(size / 14)), Transparency = 0.05 })
-	-- the break in the ring, lower right
-	make("Frame", root, { Name = "Break", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.86, 0.86),
-		Size = UDim2.fromOffset(math.max(2, size * 0.16), math.max(2, size * 0.16)), Rotation = 45,
-		BackgroundColor3 = C.Lacquer, BorderSizePixel = 0, ZIndex = z + 1 })
-	for i = 0, 5 do
-		if i == 2 then continue end -- the lost spoke
-		local angle = math.rad(i * 60 - 90)
-		local r = 0.27
-		make("Frame", root, { Name = "Spoke", AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5 + math.cos(angle) * r, 0.5 + math.sin(angle) * r),
-			Size = UDim2.fromOffset(math.max(1, size / 14), size * 0.24), Rotation = i * 60,
-			BackgroundColor3 = tint, BorderSizePixel = 0, ZIndex = z + 1 })
-	end
-	local hub = make("Frame", root, { Name = "Hub", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(math.max(2, size * 0.18), math.max(2, size * 0.18)), BackgroundColor3 = tint, BorderSizePixel = 0, ZIndex = z + 1 })
-	make("UICorner", hub, { CornerRadius = UDim.new(0.5, 0) })
-	return root
+-- The wheel seal: a rendered gilt medallion (tools/blender/ui/wheel_emblem.py), its ring broken at
+-- the lower right and one spoke lost. `color` only warms or cools the gilt a little.
+Forge.SealImage = "rbxassetid://80085033655839"
+function Forge.wheel(parent: Instance, name: string, center: UDim2, size: number, color: Color3?, zindex: number?): ImageLabel
+	local tint = Color3.new(1, 1, 1):Lerp(color or C.Bronze, 0.15)
+	return make("ImageLabel", parent, { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center,
+		Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = zindex or 5,
+		Image = Forge.SealImage, ImageColor3 = tint, ScaleType = Enum.ScaleType.Fit }) :: ImageLabel
 end
 
 -- The flask gourd: two stacked bulbs and a stopper, `height` px tall.

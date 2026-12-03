@@ -156,4 +156,14 @@ function InputMap.menuStep(key: Enum.KeyCode): string?
 	return MENU_STEPS[key.Name]
 end
 
+-- The keys a full-screen menu binds. The default camera and movement mark arrows and WASD as
+-- processed, so menus bind these at high priority and sink them instead of reading InputBegan.
+function InputMap.menuKeys(): { Enum.KeyCode }
+	local keys = {}
+	for name in MENU_STEPS do
+		table.insert(keys, (Enum.KeyCode :: any)[name])
+	end
+	return keys
+end
+
 return table.freeze(InputMap)

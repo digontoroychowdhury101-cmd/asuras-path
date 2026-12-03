@@ -8,7 +8,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
@@ -17,6 +17,7 @@ local Effects = require(ReplicatedStorage.AsurasPath.Shared:WaitForChild("Effect
 
 local C = Forge.Color
 local Creation = {}
+local MENU_ACTION = "AsuraCreationMenu"
 
 -- Rows in screen order. Names are written for this game; the catalog's names date from the arena.
 Creation.Rows = table.freeze({
@@ -100,7 +101,7 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	local scale = Forge.make("UIScale", column, {}) :: UIScale
 	Forge.make("UISizeConstraint", column, { MinSize = Vector2.new(300, 0) })
 
-	Forge.wheel(column, "Seal", UDim2.fromOffset(13, 22), 26, C.Bronze)
+	Forge.wheel(column, "Seal", UDim2.fromOffset(15, 21), 30, C.Bronze)
 	Forge.text(column, "The Emissary", 15, Forge.BodyFont, C.Muted, { Position = UDim2.fromOffset(36, 13), Size = UDim2.fromOffset(300, 18), TextXAlignment = Enum.TextXAlignment.Left })
 	Forge.text(column, Forge.tracked("Appearance"), 34, Forge.TitleFont, C.Ivory, {
 		Position = UDim2.fromOffset(0, 40), Size = UDim2.fromOffset(380, 42), TextXAlignment = Enum.TextXAlignment.Left,
@@ -201,8 +202,10 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	confirm.MouseEnter:Connect(function() confirmRim.Color, confirm.TextColor3 = C.Gilt, C.Gilt end)
 	confirm.MouseLeave:Connect(function() confirmRim.Color, confirm.TextColor3 = C.Bronze, C.Ivory end)
 	confirm.Activated:Connect(finish)
-	local keys = UserInputService.InputBegan:Connect(function(io: InputObject, processed: boolean)
-		if processed then return end
+	-- Bound above the default camera and movement, which would otherwise take the arrows and WASD
+	-- (Right orbited the camera and Down never left the first rows).
+	ContextActionService:BindActionAtPriority(MENU_ACTION, function(_: string, state: Enum.UserInputState, io: InputObject): Enum.ContextActionResult
+		if state ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Sink end
 		local step = InputMap.menuStep(io.KeyCode)
 		if step == "Up" then
 			focus = math.max(1, focus - 1); paint()
@@ -215,7 +218,8 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 		elseif step == "Confirm" or step == "Back" then
 			finish()
 		end
-	end)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(InputMap.menuKeys()))
 	-- The shot follows the character if the server moves it (spawn settle, respawn).
 	local follow = task.spawn(function()
 		while open do
@@ -231,7 +235,7 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	done.Event:Wait()
 	open = false
 	task.cancel(follow)
-	keys:Disconnect(); resize:Disconnect(); listen:Disconnect()
+	ContextActionService:UnbindAction(MENU_ACTION); resize:Disconnect(); listen:Disconnect()
 	received:Destroy(); done:Destroy()
 	camera.DialogueFrame = nil
 	ui.CreationOpen = false
