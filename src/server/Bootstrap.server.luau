@@ -441,6 +441,13 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, eggs.Destroy)
 	end)
 	if not eggsStarted then warn("[Asura] Easter eggs startup failed: " .. tostring(eggsError)) end
+	-- Expansion M3-03: the six crows' posts (after WorldService); the crows themselves are client-side.
+	local crowsStarted, crowsError = pcall(function()
+		local crows = require(Services:WaitForChild("WitnessBirdService", 10) :: ModuleScript) :: any
+		crows.Start()
+		table.insert(disconnectors, crows.Destroy)
+	end)
+	if not crowsStarted then warn("[Asura] Witness birds startup failed: " .. tostring(crowsError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true

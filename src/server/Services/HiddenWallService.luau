@@ -40,6 +40,7 @@ local NOTE_LEAVE = 6 -- studs past ReadDistance at which an open note closes
 type Count = { N: number, At: number }
 
 local running = false
+local generation = 0
 local models: { [string]: Model } = {}
 local idleSince: { [string]: number } = {}
 local counts: { [number]: { [string]: Count } } = {}
@@ -173,6 +174,7 @@ local function hitWall(player: Player, wall: Kit.Wall, root: BasePart, point: Ve
 	if frame:VectorToObjectSpace(root.CFrame.LookVector).Z < Kit.Hit.Facing then
 		return "Facing"
 	end
+	-- Depth only: a long blade swung square at the crack can end a stud or more to the side of it.
 	if not point or frame:PointToObjectSpace(point).Z < Kit.Front - Kit.Hit.Short then
 		return "Short"
 	end
@@ -356,12 +358,12 @@ local function sweep(map: Instance)
 	end
 end
 
-local function run()
+local function run(gen: number)
 	local map = Workspace:WaitForChild(Overworld.Root, 60)
 	if not map then
 		return
 	end
-	while running do
+	while running and gen == generation do
 		local ok, problem = pcall(sweep, map)
 		if not ok then
 			warn("[HiddenWalls] Sweep failed: " .. tostring(problem))
@@ -376,6 +378,7 @@ function Service.Start()
 		return
 	end
 	running = true
+	generation += 1
 	table.insert(disconnects, Characters.Subscribe(function(event: any, point: Vector3?)
 		onEvent(event, point)
 	end))
@@ -393,7 +396,7 @@ function Service.Start()
 		notes[player] = nil
 		counts[player.UserId] = nil
 	end))
-	task.spawn(run)
+	task.spawn(run, generation)
 end
 
 -- What the find's prompt does for this player (the M3-01 Play probe and test_walls_that_remember drive it).
@@ -420,6 +423,7 @@ end
 
 function Service.Destroy()
 	running = false
+	generation += 1
 	for _, disconnect in disconnects do
 		disconnect()
 	end

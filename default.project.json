@@ -368,6 +368,9 @@
           "EasterEggs": {
             "$path": "src/shared/EasterEggs.luau"
           },
+          "WitnessBirds": {
+            "$path": "src/shared/WitnessBirds.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -776,6 +779,9 @@
           "EasterEggService": {
             "$path": "src/server/Services/EasterEggService.luau"
           },
+          "WitnessBirdService": {
+            "$path": "src/server/Services/WitnessBirdService.luau"
+          },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"
           },
@@ -965,6 +971,9 @@
         },
         "HiddenWalls": {
           "$path": "src/client/Controllers/HiddenWalls.client.luau"
+        },
+        "WitnessBirds": {
+          "$path": "src/client/Controllers/WitnessBirds.client.luau"
         },
         "AsurasPath": {
           "$className": "Folder",

@@ -410,7 +410,14 @@ local function newPlayer(userId: number)
 	return player
 end
 local pa, pb = newPlayer(A), newPlayer(B)
-local Players = { GetPlayers = function() return players end, PlayerRemoving = { Connect = function() return { Disconnect = function() end } end } }
+local sweeps = 0
+local Players = {
+	GetPlayers = function()
+		sweeps += 1
+		return players
+	end,
+	PlayerRemoving = { Connect = function() return { Disconnect = function() end } end },
+}
 local Characters = {
 	GetEntity = function(id) return entities[id] end,
 	Subscribe = function(listener)
@@ -466,8 +473,8 @@ local function away(player, x: number, z: number)
 	player.Root.CFrame = CFrame.new(x, 200, z)
 end
 -- A swing that touched no foe, as CharacterService emits it, with its blade tip in the wall frame.
-local function whiff(userId: number, wall, tipZ: number, kind: string?)
-	local tip = (frameOf(wall) * CFrame.new(0, 3, tipZ)).Position
+local function whiff(userId: number, wall, tipZ: number, kind: string?, tipX: number?, tipY: number?)
+	local tip = (frameOf(wall) * CFrame.new(tipX or 0, tipY or 3, tipZ)).Position
 	for _, listener in listeners do
 		listener({ Kind = kind or "Whiff", Source = userId, Target = 0, Value = 0 }, tip)
 	end
@@ -710,6 +717,14 @@ check("walls with players near stay up", Service.Model(salt.Id) ~= nil and Servi
 Service.Destroy()
 check("stopping takes every wall down and stops listening", Service.Model(salt.Id) == nil and Service.Model(frost.Id) == nil
 	and #listeners == 0 and #interactables == 0)
+Service.Start()
+for tick = 1, 2 do
+	local beforeTick = sweeps
+	task.wait(0.5)
+	local ran = sweeps - beforeTick
+	check("one sweep on restart tick " .. tick, ran == 1, ran)
+end
+Service.Destroy()
 check("no sweep warned", warnings == 0, warnings)
 
 -------------------------------------------------------------------------------------------------
