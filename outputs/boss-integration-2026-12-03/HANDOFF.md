@@ -1,0 +1,63 @@
+# Boss integration, December 2026: handoff
+
+Started 3 December 2026. Creator: "get the boss integrations done and in the game ... move away from the chinese style to more dark fantasy, make sure transitions between phase 1 and 2 are perfect where it applies." Process: `outputs/boss-integration-playbook-2026-11-09/NEXT_BOSS_PROMPT.md`.
+
+## Inputs
+
+- The nine GLBs and the prompt pack come from the branch `boss-inputs-2026-11-05`, through `python3 tools/assets/fetch_boss_inputs.py --apply`: 35 files with matching SHA-256 hashes, written to `work/boss_inputs/`.
+- The creator's Drive folder asked for a Google sign-in, so it hasn't been compared against the branch copies.
+- Phases (creator's final choice, prompt pack line 9):
+  - Shen, Baize (crimson phase 2) and Wu have two phases.
+  - Titan and Wyrm have one.
+  - The Iron Bull keeps the Twin Sentinels survivor oath.
+  - `BossRoster.luau`'s `boss()` helper still gives every boss two phases.
+
+## Survey (M1 step 2)
+
+`python3 tools/blender/boss_import/survey.py` writes `work/boss_import/<stem>/survey.json`. Every GLB is one unrigged sculpt with no skin and no animation, and has 2048 maps.
+
+| Sculpt | Triangles | Meshes of 18k (at least) | Shells | Size (glTF units) |
+|---|---|---|---|---|
+| Baize phase 1 | 1,000,000 | 56 | 1 | 0.99 × 0.84 × 1.90 |
+| Baize phase 2, crimson | 1,000,000 | 56 | 2 | 1.81 × 1.00 × 1.90 |
+| Wu phase 1 | 1,000,000 | 56 | 11 | 1.15 × 1.90 × 0.75 |
+| Wu phase 2 | 1,000,000 | 56 | 7 | 1.27 × 1.90 × 0.74 |
+| Slumbering Titan | 1,000,000 | 56 | 2 | 1.64 × 1.90 × 1.54 |
+| Azure Wyrm | 1,000,000 | 56 | 1 | 0.71 × 0.57 × 1.90 |
+| Iron Bull | 500,000 | 28 | 2 | 1.39 × 1.91 × 0.92 |
+
+Shen's two 500k sculpts are already integrated (`outputs/grandmaster-shen-2026-11-05/`).
+
+## Gate A turnarounds
+
+Run with `Blender -b --factory-startup --python tools/blender/boss_import/render_source.py -- GLB OUTDIR 700`. The sheets are in `work/boss_import/sheets/<stem>.jpg`, with the concept on the left, then front, three-quarter, side and back.
+
+- **Baize phase 1:** matches the concept: ivory fur, swept horns, three cyan flank eyes and a plumed tail. Two differences:
+  - the forehead eye reads cyan in the texture, where the brief asks for red;
+  - the mane is golden-white, as the brief says.
+- **Baize phase 2, crimson:** needs repair before rigging.
+  - The sculpt is mirrored: one tail sweeps out on each side of the body, where the concept has one tail.
+  - It has many dorsal spikes, where the brief asks for exactly three prominent blades.
+  - The horns are black, where the concept has marble.
+  - The texture is flat red and white, with none of phase 1's fur and crystal detail.
+  - The brief allows local Blender repair ("detach fused ... repair ... malformed details") but not inventing a new beast.
+- **Wu, both phases:** close matches.
+  - The staff orb, the star charms (phase 1), the red orbs (phase 2) and the phase-2 halo are separate shells, so they become owned props.
+  - The robes are long cloth and will need lattices.
+- **Titan:** a close match, and one phase. The stone plates are rigid over the root body, with a pillar on the back.
+- **Wyrm:** a close match: charcoal scales, a long neck and tail, and two membrane wings. One phase.
+- **Iron Bull:** the silhouette matches, but the texture is flat clay-brown.
+  - It has no rusted iron.
+  - The eyes, mouth and shield rune don't glow as in the concept.
+  - The brief says to use only this GLB, so the fix is a texture and emissive pass, not a new model.
+
+## Parallel work
+
+- **Phase 1→2 transitions** (codex-worker): audit and fixes in the boss services and controllers, with `tools/test_boss_phase_transition.luau`. The report goes to `outputs/research/boss-phase-transitions/AUDIT.md`.
+- **Dark-fantasy names** (agy-worker): an inventory of every name, title and voiced line, with three options per boss, in `outputs/research/boss-names/PROPOSAL.md`. IDs stay unchanged. The creator picks the names before any rename.
+
+## Next
+
+1. Get the creator's Gate A verdict, in particular on the Baize phase 2 repair and the Iron Bull texture pass.
+2. Baize M1, model preparation in Blender: master `.blend`, split, skeleton for a quadruped rig (decided in M2), bind-pose contacts.
+3. Write the boss-agnostic `tools/bootstrap.py` and the `BossProbe`, `boss_preview` and `BossFingerprint` harness (M2).
