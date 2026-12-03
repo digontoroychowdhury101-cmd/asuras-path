@@ -154,5 +154,6 @@ The decisions, with options and the lead's recommendations, are in `DESIGN.md` s
   - D4: card P-01, which the loop takes as soon as its current card is done.
   - D7: the default guard reward stands for Milestone 1.
   - D9: Milestone 4, the Twin Sentinels.
-- **Still waiting:** the vow-bead numbers (D1, card M1-09). Borrowed Breath (D5) waits until the Lift ships, combat tuning (D6) until the first guards ship, and endings (D8) and the D10 calls until later.
+  - D1: card M1-09, vow beads. The creator set its numbers the same day.
+- **Still waiting:** Borrowed Breath (D5) waits until the Lift ships, combat tuning (D6) until the first guards ship, and endings (D8) and the D10 calls until later.
 - **New decisions** go in new rows of the same table. Until the creator answers one, the cards it blocks wait as `Needs creator`, and the loop moves them to `Ready` at the start of the iteration after the answer.

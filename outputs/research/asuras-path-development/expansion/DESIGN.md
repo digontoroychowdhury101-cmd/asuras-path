@@ -214,7 +214,7 @@ Shared servers, Colosseum duels, wagers and the ally-heal Sutra exist. Co-op doe
 
 ## 8. Progress without mob farming
 
-- **Vow beads** (Sekiro P3) need no save change: the bead count can be the number of `world.minibosses` flags (section 2.0). Every four beads would raise maximum health and posture at an altar. The creator chose vow beads (D1, 3 Dec). The bonus is a progression number, so the creator sets it; card M1-09 proposes numbers and waits for them. `test_progression_*` stays green.
+- **Vow beads** (Sekiro P3) need no save change: the bead count can be the number of `world.minibosses` flags (section 2.0). Every four beads would raise maximum health and posture at an altar. The creator chose vow beads (D1, 3 Dec). The bonus is a progression number, so the creator set it on card M1-09: +6 maximum health and +3 posture per four beads, six steps at most. `test_progression_*` stays green.
 - **Pillar shards** (Elden Ring P13) would need a new saved count, so a schema decision.
 - **Earned drops with odds shown** and a bad-luck counter (Co-op P14). Earned, never sold.
 - **A rested bonus, not streaks** (Co-op P15): a little extra Essence after a long break, with nothing lost for time away. An economy decision.

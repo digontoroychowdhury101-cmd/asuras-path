@@ -241,14 +241,14 @@ First the system, then the grave robbers and bandits the creator asked for, then
 
 ### M1-09 · Vow beads
 - **Status:** Needs creator (D1: the bonus numbers)
-- **Creator:**
+- **Creator:** Numbers approved, 3 Dec ("Use those numbers"). The loop moves this card to Ready at its next iteration.
 - **Size:** S · **Depends on:** nothing · **Design:** `DESIGN.md` section 8, decision D1
 - **Files:**
   - the derived-stat step (`Store.DeriveStats`, `src/server/ProfileStore.luau:213`, with `src/shared/ProgressionRules.luau`);
   - new `tools/test_vow_beads.luau`.
 - **What the player sees:** every guard beaten for the first time leaves a vow bead. Every fourth bead raises maximum health and posture a little. Beads come only from first defeats, so they cannot be farmed.
 - **Lore hook:** the order tied one bead to a cord for every vow kept. The guards' vows are broken, and you keep the beads.
-- **Proposed numbers, for the creator to confirm or change:** each step of four beads gives +6 maximum health (about one early Vigor level) and +3 posture (about two early Endurance levels). At most six steps (24 beads), so +36 health and +18 posture in all. The card waits until the creator sets the numbers.
+- **Numbers (set by the creator, 3 Dec):** each step of four beads gives +6 maximum health (about one early Vigor level) and +3 posture (about two early Endurance levels). At most six steps (24 beads), so +36 health and +18 posture in all.
 - **Acceptance:**
   1. The bead count is the number of `world.minibosses` flags, so the Warden's flag counts. No save change; schema version 4 is unchanged.
   2. Steps are the bead count divided by four, rounded down, up to the cap. The numbers live in one data table.
@@ -526,7 +526,7 @@ On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's sugge
 
 | # | Decision | Lead's recommendation | Creator |
 |---|---|---|---|
-| D1 | Mini-boss progress: vow beads, pillar shards, or neither | Vow beads, counted from the existing mini-boss flags | Agreed, 3 Dec. Card M1-09 waits for the bonus numbers |
+| D1 | Mini-boss progress: vow beads, pillar shards, or neither | Vow beads, counted from the existing mini-boss flags | Agreed, 3 Dec. Bonus numbers set the same day: +6 health and +3 posture per four beads, six steps at most (M1-09) |
 | D2 | Co-op first step | Altar party of three (Milestone 2) | Agreed, 3 Dec |
 | D3 | May the loop promote its own template cards, up to three a day? | Yes | Agreed, 3 Dec |
 | D4 | Wagers: winners receive 1.8 times an Essence stake | No pot until the Roblox rule is checked | Agreed, 3 Dec. Card P-01 |
