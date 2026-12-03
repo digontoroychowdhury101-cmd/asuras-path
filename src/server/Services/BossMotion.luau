@@ -1,4 +1,6 @@
 --!strict
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local Characters = require(script.Parent.CharacterService)
 local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local Bodies = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossBodies)
@@ -76,11 +78,43 @@ function Motion.approach(id: number, kind: string, aim: Vector3): Vector3
 	end
 	return Vector3.new(x, aim.Y, z)
 end
+-- A lunge is an anchored flight, so walls and pillars never stop it: it ends where the body's hull would first meet
+-- collidable world geometry on the way (Play, 3 Dec 2026: the Titan lunged at a player behind a wall and stood 2.9
+-- studs inside it). The hull is swept level at the body's own height; bodies, characters and decoration are ignored.
+-- It lands standing on the ground there, not at the target's root height: the scale-3 Titan's root stands 6.6 studs
+-- above a player's, so landing on the mark sank its legs into the floor until the Humanoid pushed it back up.
+local function wallStop(e: any, from: Vector3, to: Vector3): Vector3
+	local bossId = e.Model:GetAttribute("AsuraEncounter")
+	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
+	local hull = if boss then Bodies.hullFor(e.Model, boss.Archetype) else nil
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local length = flat.Magnitude
+	if not hull or length < 0.5 then return to end
+	local scale, direction = e.Model:GetScale(), flat / length
+	local start = CFrame.lookAt(from, from + direction) * CFrame.new(Vector3.new(hull[4], hull[5], hull[6]) * scale)
+	local ignore: { Instance } = { e.Model }
+	local bodies = e.Model.Parent
+	if bodies then table.insert(ignore, bodies) end
+	for _, player in Players:GetPlayers() do
+		if player.Character then table.insert(ignore, player.Character) end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local hit = Workspace:Blockcast(start, Vector3.new(hull[1], hull[2], hull[3]) * scale, flat, params)
+	local keep = if hit then math.max(0, hit.Distance - 0.5) else length
+	local x, z = from.X + direction.X * keep, from.Z + direction.Z * keep
+	local stand = e.Humanoid.HipHeight + e.Root.Size.Y / 2
+	local ground = Workspace:Raycast(Vector3.new(x, from.Y + 2, z), Vector3.new(0, -(stand + 60), 0), params)
+	return Vector3.new(x, if ground then ground.Position.Y + stand else from.Y, z)
+end
 function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if not e then return end
 	local target = Motion.clamp(id, destination)
+	if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end
 	local perch, clear = pillarPerch(id, target)
 	if kind == "Pillar" then -- the pounce comes down beside the mark, on the pillar's side (F11: it landed on the player)
 		local x, z = Bodies.closeIn(perch.X, perch.Z, target.X, target.Z, bodyStop(e))

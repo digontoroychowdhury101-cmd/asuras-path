@@ -380,3 +380,33 @@ The creator's word: import the bosses the way Shen was done, the Slumbering Tita
 - `BossSkin`: a template with `AsuraOwnsWeapon=true` hides the costume weapon and held weapon, because the Titan's fists are its weapon.
 
 **Template plan** (as Baize P2): 3.2 studs per sculpt unit at scale 1, so it stands about 6 studs tall and the roster's 3 makes it 18. Feet at y = -3, facing -Z, the root over the pelvis.
+
+## Slumbering Titan in the game (3 December 2026)
+
+The creator's word: "Fix eveyrthing first, ensure that the boss model looks high tier and ensure that there is no phasing. Then upload", and "Unarmed (Recommended)".
+
+1. **Before upload** (commit d9e7583):
+   - `phase_check.py` posed the rig 34 times: eight walk phases, each attack standing and at every walk phase, the breath and the kneel. It found no new intersection between body regions. The largest gap at a chunk seam is 1.4e-05, and the furthest a posed fist reaches in front is 3.55 studs (`titan-rig/phase_check.json`, `phase_sweep_*.jpg`).
+   - `bake_normals.py` baked the 1M sculpt into the 280k rig's normal map. The `titan-rig/beauty_*_source_decimated_baked.jpg` strips compare source, decimated and baked at the same cameras for the face, head, stone, both fists and the whole body.
+2. **Upload** (Open Cloud, Development universe):
+   - Model 101807583124820.
+   - Diffuse 82798624493592, normal 87454507777764, roughness 119171874822428, metalness 125081447625785.
+3. **Template.** `ServerStorage.AsuraAssets.AsuraBoss_SlumberingTitan_P1` is saved in the Development place (version 263). Every MeshPart's `AsuraBind` sits 0.17 studs lower at scale 1 (`AsuraSoleDrop = 0.17`), 0.51 at the fight's scale 3. Without that drop the soles stood 0.58 studs above the floor; with it they stand 0.08 above.
+4. **Probe method.** `execute_luau` keeps its own module cache, so a boss spawned through `require` there lives in shadow state, and the skin looks as if it never attached. Run the checks through a temporary server Script and a BindableFunction in Play instead, and read bones at RenderStepped after clicking past the title screen (BossBones rests beyond 260 studs from the camera).
+5. **Play results** (single client, Development place, reserved site at (-9300, 177, -2000)):
+   - The skin attaches through the normal spawn path. The bones animate on walk, stomp, grab and breath.
+   - The fists never enter the player. The closest finger bone came within 6.3 to 7.4 studs of the player's capsule. The Titan stands off at 11.4 to 12.1 studs (target 12.15).
+   - The kneel does not sink the body, and the deathblow reaches it (3.86 studs, limit 5).
+   - Screenshots: `titan-play/play_fight_front.jpg`, `play_fight_side_fist_clear.jpg`, `play_kneel_cue.jpg`.
+6. **Fixes from Play:**
+   - **Hull.** The trunk-only hull left the right fist 0.25 studs and the back stones 0.27 studs outside it, so a wall could take a fist. `BossBodies.TitanSculpt` now covers the standing body above the knees, the fists and the back stones included: 15.75 × 7.8 × 15.15 studs at scale 3.
+   - **Lunge into a wall.** A lunge is an anchored flight, so nothing stopped it. A Titan lunging at a player behind a wall ended 2.86 studs inside the wall. `BossMotion.wallStop` now sweeps the hull along the lunge (a Blockcast that ignores bodies and characters and only hits collidable parts) and ends the lunge 0.5 studs short of the first hit.
+   - **Lunge landing height.** The lunge also landed at the player's root height, which sank the scale-3 Titan's legs about 10 studs into the floor. It now lands standing on the ground.
+   - Re-test against a test wall: the hull stays 0.50 studs clear of the wall face, the deepest bone stays 2.55 studs short, no toe goes below the terrain, and the root holds at y 173.7 through the lunge.
+   - Tests: boss presentation 330/0, boss encounters 327/0, creature bones 177/0, boss allowed 24/0, hazard cancel 53/0, Twins monastery 46/0.
+
+**Not covered yet:**
+- Multiplayer.
+- A real arena's walls and pillars. The Titan's site is reserved and inactive: nothing spawns the Titan in normal play, and no arena is built there. The wall test used a temporary wall.
+- The wall stop changes every hull body's lunge: Beast, Dragon, Baize and Colossus. Their lunges should be watched once in Play.
+- While walking, a toe dips about 0.22 studs at the forward swing.

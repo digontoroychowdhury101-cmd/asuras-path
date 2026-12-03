@@ -69,10 +69,11 @@ Bodies.Shapes = table.freeze({
 })
 
 -- World-geometry hulls (size x,y,z then centre x,y,z) that stop the long bodies at pillars and walls.
--- TitanSculpt: the stone trunk and shoulders from the left fist's rest to the back, above the knees (the swinging fists
--- and feet stay out, so a pillar stops the bulk, not a fingertip); Colossus wears the same box from spawn, so the
--- skin resizes a hull that is already there (BossSkin applyBody).
-local TITAN_HULL = { 4.6, 2.6, 4.4, 0.15, 0.4, -0.4 }
+-- TitanSculpt: the whole standing body above the knees, the hanging fists and the back stones included (Play, 3 Dec 2026:
+-- the trunk-only box left the right fist 0.25 and the back stones 0.27 outside it, so a wall could take a fist). Only a
+-- walking fist's forward swing (Swing) passes it. Colossus wears the same box from spawn, so the skin resizes a hull that
+-- is already there (BossSkin applyBody).
+local TITAN_HULL = { 5.25, 2.6, 5.05, 0.15, 0.4, -0.425 }
 Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 },
 	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 }, -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
 	TitanSculpt = TITAN_HULL, Colossus = TITAN_HULL })

@@ -33,6 +33,12 @@ function V:Lerp(b:any,t:number) return self+(b-self)*t end
 local Vector3:any={new=vec,zero=vec(0,0,0),yAxis=vec(0,1,0),zAxis=vec(0,0,1)}
 local CFrame:any={new=function(p:any) return {Position=p,LookVector=vec(0,0,-1)} end,
  lookAt=function(p:any,t:any) return {Position=p,LookVector=(t-p).Unit} end}
+-- BossMotion's lunge wall stop casts into an empty world here: no players to ignore, nothing to hit.
+local services:any={Players={GetPlayers=function(_self:any) return {} end},
+ Workspace={Blockcast=function() return nil end,Raycast=function() return nil end}}
+local game:any={GetService=function(_self:any,name:string) return services[name] end}
+local RaycastParams:any={new=function() return {} end}
+local Enum:any={RaycastFilterType={Exclude="Exclude"}}
 local actors:any={}; local now=0; local cues:any={}; local hits:any={}
 local Characters:any={}
 function Characters.GetEntity(id:number) return actors[id] end

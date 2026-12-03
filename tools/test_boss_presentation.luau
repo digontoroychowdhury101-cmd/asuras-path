@@ -167,8 +167,16 @@ do
 	check("BossSkin swaps the body when a skin attaches", skinSrc:find("applyBody(actor, template.Name)", 1, true) ~= nil
 		and skinSrc:find("Characters.ScaleEnemy(id, scale, shape)", 1, true) ~= nil)
 	check("lunge stop, perch and steering read the actor's current hull",
-		select(2, string.gsub(src("src/server/Services/BossMotion.luau"), "Bodies.hullFor%(e.Model, boss.Archetype%)", "")) == 2
+		select(2, string.gsub(src("src/server/Services/BossMotion.luau"), "Bodies.hullFor%(e.Model, boss.Archetype%)", "")) == 3
 		and src("src/server/Services/AIService.luau"):find("Bodies.hullFor(e.Model, agent.Boss.Archetype)", 1, true) ~= nil)
+	local motionSrc = src("src/server/Services/BossMotion.luau")
+	check("a lunge ends where its hull would meet a wall (anchored flights ignore the world)",
+		motionSrc:find("Workspace:Blockcast(start, Vector3.new(hull[1], hull[2], hull[3]) * scale, flat, params)", 1, true) ~= nil
+		and motionSrc:find('if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end', 1, true) ~= nil
+		and motionSrc:find("params.RespectCanCollide = true", 1, true) ~= nil)
+	check("a hull body's lunge lands standing on the ground, not at the target's root height",
+		motionSrc:find("return Vector3.new(x, if ground then ground.Position.Y + stand else from.Y, z)", 1, true) ~= nil
+		and motionSrc:find("local stand = e.Humanoid.HipHeight + e.Root.Size.Y / 2", 1, true) ~= nil)
 end
 
 -- 3c. A clawed beast stands with its muzzle short of the player and still lands its strikes (creator: "decide based on
@@ -209,6 +217,8 @@ do
 		and Bodies.ByTemplate.AsuraBoss_SlumberingTitan_P1 == "TitanSculpt")
 	local th = Bodies.Hulls.TitanSculpt
 	check("the Titan's hull stays above its feet and inside its reach", th[5] - th[2] / 2 > -3 and th[6] - th[3] / 2 > -titanShape.Swing)
+	-- phase_check.json: the hanging fists stand 2.85 ahead of the root at rest, so a wall stops them with the trunk
+	check("the Titan's hull holds its fists at rest", th[6] - th[3] / 2 <= -2.85)
 	-- A deathblow reaches a sculpt body from its front on the ground, not root to root: the Titan's root sits 8.6 studs
 	-- inside its chest and 6 above a player's root, so the old reach asked the player to stand inside the stone.
 	local titanActor = Instance.new("Model")
