@@ -32,7 +32,7 @@ Loop: run
 The loop takes this card as soon as its current card is done.
 
 ### P-01 · Colosseum duels without a pot
-- **Status:** Ready
+- **Status:** Verified (3 Dec 2026), commit 79748f8, Development v222.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** `DESIGN.md` section 7 (the wager risk), decision D4
 - **Files:**
@@ -54,6 +54,13 @@ The loop takes this card as soon as its current card is done.
   - No change to the duel queue, ranks or duel rewards.
   - The panel's layout belongs to the UI session. If it needs more than the server's message, hand it off.
 - **Evidence:**
+  - Switch: `ArenaRules.WagersEnabled=false`. `WagerService` refuses a wager before any escrow, and the balcony panel always reads "Wagers are closed." with `open=false`. The wager code, the ledger store and schema 4 are kept.
+  - Refunds: every Pending stake is refunded in full on match end, on `Recover` (the 5 s loop and each join) and on `Close`. Settled records are untouched. A record already settled pays nothing a second time.
+  - Tests: `test_wagers_closed` 10/0, colosseum runtime 135/0, progression runtime 193 checks, `verify_all` SUCCESS. Only wager checks changed in both guard suites, and each removed payout check has a refund or refusal check in its place.
+  - Play probe (mock store): a seeded 120 stake was refunded by `Recover`, so Essence went from 500 to 620 with the record Settled. The probe then removed its record and Essence was 500 again. No console error beyond the baseline.
+  - Review: PASS. Not blocking: an off-balcony Refresh gets no reply while closed. The builder added a 512-record history cap in place of the old prune, which matters only if wagers reopen; that is for a reopen card.
+  - Roblox rule read on 3 Dec 2026 at about.roblox.com/community-standards (no update date shown): "No real money, Robux, or in-game items of value may be exchanged in connection with any gambling activities." Essence is likely an item of value, so the pot stays closed. The Terms of Use page refused automated reading.
+  - Hand-off: the balcony's "Bell sounded" rows and the panel's look are the UI session's.
 
 ---
 
@@ -62,7 +69,7 @@ The loop takes this card as soon as its current card is done.
 First the system, then the grave robbers and bandits the creator asked for, then the quest and the art around them.
 
 ### M1-01 · Guard roster and the two-knot rule
-- **Status:** Built: Studio owed (3 Dec 2026). The Play probe and the save to Development are queued in `loop-notes.md`.
+- **Status:** Verified (3 Dec 2026), commit 623f20f, Development v222.
 - **Creator:** Rework approved, 3 Dec: fix the co-op opener here, and move the burn-KO credit to its own card (M1-10).
 - **Size:** M · **Depends on:** nothing · **Design:** EX-01, EX-02, EX-03
 - **Files:**
@@ -92,7 +99,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The burn-KO credit race predates this card and moved to M1-10.
   - Play probe on the parked code, before the co-op fix: a two-knot Sparring Phantom took the first finish and stood at 140/140 with `KnotsLeft` 1. The second finish set `KnotsLeft` to 0 and killed it. No console error beyond the baseline.
   - The opener is not shown in Play: the Phantom sees all round, so it engages before a strike lands.
-  - Owed: a probe of the reworked code and the save to Development.
+  - Play probe of the reworked code (3 Dec, after the UI session freed Studio): a two-knot Sparring Phantom went `KnotsLeft` 2, then 1 standing at 140/140, then 0 and KO, with `Deathblow:84.0`. `tools/probes/m1_01_guard_knots.luau` logged PASS. The temporary `Knots = 2` line was removed and `WorldDefinitions` checked by hash. Saved to Development v222.
   - The acceptance-3 wording "dies on one break, as today" is inexact: a finish deals 60% of max HP, so an unhurt knotless foe survives one. The test checks that today's rule is unchanged.
   - The UI session has the `KnotsLeft` attribute name for the knot pips.
 
@@ -248,7 +255,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M1-09 · Vow beads
-- **Status:** Needs creator (D1: the bonus numbers)
+- **Status:** Verified (3 Dec 2026), commit 87561cb, Development v222.
 - **Creator:** Numbers approved, 3 Dec ("Use those numbers"). The loop moves this card to Ready at its next iteration.
 - **Size:** S · **Depends on:** nothing · **Design:** `DESIGN.md` section 8, decision D1
 - **Files:**
@@ -269,9 +276,13 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - A bead count on screen is a hand-off to the UI session.
   - No new saved count. That would be pillar shards, which the creator did not choose.
 - **Evidence:**
+  - `ProgressionRules.VowBeads` holds the numbers (4 beads a step, 6 steps, +6 health and +3 posture a step). `ProfileStore.DeriveStats` counts the `world.minibosses` flags, so the save is unchanged. Ranked views drop `world`, so duels carry no beads.
+  - `test_vow_beads` 39/0 and `verify_all` SUCCESS. Review: PASS.
+  - Live-server probe on copies of `DefaultSouls`, never a real record: 3 beads gave +0/+0 and 4 beads gave +6/+3. No console error beyond the baseline.
+  - Hand-off: the `LevelPreview` client preview does not add beads yet, and any bead count on screen is the UI session's.
 
 ### M1-10 · The finisher keeps the kill
-- **Status:** Ready
+- **Status:** Verified (3 Dec 2026), commit 75d3e1d, Development v222.
 - **Creator:** Split out of M1-01 at the creator's word, 3 Dec ("Rework, split burn").
 - **Size:** S · **Depends on:** nothing · **Design:** found in M1-01's third review
 - **Files:**
@@ -286,6 +297,9 @@ First the system, then the grave robbers and bandits the creator asked for, then
   4. `test_combat_*`, `test_perilous_guard` and `test_shen_*` show no diff and pass. If one must change, set `Needs creator` first.
 - **Boundaries:** combat rules only. No change to Essence amounts, rewards or the save.
 - **Evidence:**
+  - The burn tick no longer KOs a foe in `DeathblowVictim`; the finish's end KOs it and credits `DeathblowPartner`.
+  - `test_finisher_credit` 14/0 covers all three acceptance cases plus a burn that drops a finished foe to 0 inside the window. `verify_all` SUCCESS, and `test_combat_*`, `test_perilous_guard` and `test_shen_*` have no diff. Review: PASS.
+  - The race is a timing case, so it is covered by the suite on the real `CombatRules`. In Play the patched module loaded with no console error beyond the baseline.
 
 ---
 
@@ -294,8 +308,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 *Decision D2 (3 Dec): the altar party of three, built in this order. The loop moves these cards from `Needs creator` to `Ready` at the start of its next iteration (`LOOP.md` section 12). M2-02 still needs the creator's word, written on that card, before it changes `test_combat_*`. Every card here also needs the two-player Play check, recorded apart from the single-player one. Where the loop cannot run it, the card stays Verified for one player, and its Evidence says the two-player check is still owed.*
 
 ### M2-01 · Altar party
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** nothing · **Design:** EX-40
 - **What the player sees:** at an incense altar, "Invite" opens Roblox's own invite prompt. Up to three friends form a party.
 - **Acceptance:**
@@ -308,8 +322,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-02 · Safety kit and bell-calls
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-41
 - **What the player sees:**
   - Outside the Colosseum, you cannot hurt party members or strangers.
@@ -325,8 +339,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-03 · Party scaling and own rewards
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-42
 - **What the player sees:** foes fought by a party are tougher, and a banner says "Sized for 2". Every player gets their own Essence and drop.
 - **Acceptance:**
@@ -337,8 +351,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-04 · The Lift
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** S · **Depends on:** M2-03 · **Design:** EX-43
 - **What the player sees:** a fallen player kneels for 20 seconds. A friend holds interact to lift them at half health, once per fight. The fallen player can give up and return to the altar.
 - **Acceptance:**
@@ -348,8 +362,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-05 · Witness: shared steps, own conversations
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-44
 - **What the player sees:** a friend in bell-range shares your tablet reads and quest steps. Each of you gets your own dialogue window.
 - **Acceptance:**
@@ -359,8 +373,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-06 · Robber Crew hunts
-- **Status:** Needs creator (D2)
-- **Creator:**
+- **Status:** Ready
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M1-03, M2-03 · **Design:** EX-45
 - **What the player sees:** the Hermit sells a rumour that a crew has opened a grave. Tracks (spades, torn sacks, lamp oil) lead to a camp.
 - **Acceptance:**

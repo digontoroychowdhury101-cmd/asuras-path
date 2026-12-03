@@ -18,16 +18,36 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 2 · section 12 moves (3 Dec 2026)
+
+- **D1:** the creator approved the vow-bead numbers ("Use those numbers": +6 health and +3 posture per four beads, at most six steps). M1-09 moved to Ready.
+- **D2:** the altar party of three comes first. M2-01 to M2-06 moved to Ready. M2-02 still needs the creator's word on its card before it changes `test_combat_*`.
+- **D3:** the loop may promote its own template cards, up to three a day.
+- **D4:** P-01 (no pot) is Ready, and its approval covers its named wager checks only.
+
 ## Studio queue
 
-Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
+Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy"). Empty: the M1-01 probe ran on 3 Dec and Development v222 holds it.
 
-1. **M1-01.**
-   - Hash-patch from HEAD: AIService, WorldDefinitions and the new `Shared.GuardRoster`.
-   - Add a temporary `Knots = 2` line to the `SparringPhantom` row in the Edit place.
-   - In Play, run `tools/probes/m1_01_guard_knots.luau` as a temporary server `Script`. It expects `KnotsLeft` 2, 1, 0 and a KO, then logs `PASS`.
-   - Restore `WorldDefinitions` by hash.
-   - Delete `StylAnimator`, then save to Development.
+## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
+
+- **Studio:** took the lock after the UI session saved v220. Each card's files were hash-patched from the tree and checked against HEAD first. Saved to Development v222, then the lock was removed and the UI, Bellwood and landmark sessions were told.
+- **M1-01:** the reworked code passed its Play probe (`KnotsLeft` 2, 1, 0, then KO). Verified, commit 623f20f.
+- **M1-09:** vow beads. Review PASS, `test_vow_beads` 39/0, live DeriveStats probe on copies PASS. Verified, commit 87561cb.
+- **M1-10:** the finisher keeps the kill. Review PASS, `test_finisher_credit` 14/0. Verified, commit 75d3e1d.
+- **P-01:** wagers closed, built by codex-worker. Review PASS, `test_wagers_closed` 10/0, Play probe PASS. Verified, commit 79748f8.
+- **verify_all:** SUCCESS over the whole tree with all three cards.
+
+### Learned
+
+- **Profiles in Play.** The player sits on the title screen, so `PersistenceService.Get` is nil until a slot loads. A probe that needs a profile calls `PersistenceService.Load` itself. Studio uses the mock store (`IsMock`), so no real save is touched; a probe still removes any record it seeds.
+- **Plain Luau has no `io`.** A suite that reads source files imports `@lune/fs`, so `lune_compat --all` runs it and it needs no `verify_all.sh` line.
+- **Check for the lock first.** Before writing `work/studio.lock`, read it; a lock under 45 minutes old belongs to another session.
+
+### Next
+
+- M1-02 (three-answer threat code) now that M1-01 is Verified, then M1-03 onward.
+- M2-02 needs the creator's word on its card before it changes `test_combat_*`.
 
 ## Iteration 1, rework · M1-01
 
