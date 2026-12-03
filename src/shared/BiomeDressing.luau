@@ -182,6 +182,7 @@ local AMBERFALL_KIT: { any } = {
 	{ "Amber_Cliff_Stair_Low", "b", "Ramp", 6, 17.9, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
 	{ "Amber_Cliff_Stair_Mid", "b", "Ramp", 6, 24.2, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
 	{ "Amber_Cliff_Stair_Steep", "b", "Ramp", 6, 27.35, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Gentle", "b", "Ramp", 6, 11.6, 11.03, "Steps:968 Rope:92 Timber:200 Walls:968" }, -- win-134: the dwelling stair's 39-degree bed
 	{ "Amber_Grotto_Landing", "b", "Slab", 20.4, 2.55, 14.17, "Bronze:168 Coping:88 Glow:60 Stone:880" },
 	{ "Amber_Bell_Post", "b", "Column", 5.91, 12.02, 3.48, "Bronze:144 Cloth:32 Roof:736 Stone:88 Timber:148" },
 	{ "Amber_Cairn", "r", "Rock", 2.93, 3.65, 2.9, "Stone:400" },
@@ -471,7 +472,7 @@ end
 -- The refined flights keep their placeholder's tread data on the Steps sub: the hero builder picks a flight's family member by Steps * Rise
 -- and faces it up the slope, and BiomeDressingService draws the treads when the mesh is missing. { steps, rise, tread, width } (amberfall_ravine.py).
 for name, t in { Amber_Cliff_Stair = { 22, 0.9, 0.5, 4.6 }, Amber_Cliff_Stair_Low = { 22, 0.7, 0.5, 4.6 }, Amber_Cliff_Stair_Mid = { 22, 1, 0.5, 4.6 },
-	Amber_Cliff_Stair_Steep = { 22, 1.15, 0.5, 4.6 }, Amber_Cave_Stair = { 10, 0.8, 2, 8.2 } } do
+	Amber_Cliff_Stair_Steep = { 22, 1.15, 0.5, 4.6 }, Amber_Cliff_Stair_Gentle = { 22, 0.4, 0.5, 4.6 }, Amber_Cave_Stair = { 10, 0.8, 2, 8.2 } } do
 	local sb = P[name].Subs[1]
 	assert(sb.Name == "Steps", "BiomeDressing: " .. name .. " needs Steps first")
 	sb.Shape, sb.Steps, sb.Rise, sb.Tread, sb.Width, sb.B = "Steps", t[1], t[2], t[3], t[4], {}
@@ -484,7 +485,7 @@ BiomeDressing.Slots = { Ravine_Aqueduct_Arch = "Amber_Aqueduct_Hero", Basin_Gate
 	Ravine_Mausoleum = "Amber_Mausoleum", Ravine_Overlook_Pavilion = "Amber_Overlook_Pavilion", Ravine_Overlook_Parapet = "Amber_Parapet",
 	Ravine_Span_Pylon = "Amber_Span_Pylon", Ravine_Rope_Post = "Amber_Rope_Post", Ravine_Lift_Station = "Amber_Lift_Station", Ravine_Lift_Pylon = "Amber_Lift_Pylon",
 	Ravine_Cliff_Stair = "Amber_Cliff_Stair", Ravine_Cliff_Stair_Low = "Amber_Cliff_Stair_Low", Ravine_Cliff_Stair_Mid = "Amber_Cliff_Stair_Mid",
-	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post", Ravine_Cairn = "Amber_Cairn",
+	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Cliff_Stair_Gentle = "Amber_Cliff_Stair_Gentle", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post", Ravine_Cairn = "Amber_Cairn",
 	Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair" } :: { [string]: string }
 for slot, hero in BiomeDressing.Slots do
 	assert(P[hero] and P[slot] == nil, "BiomeDressing.Slots: " .. slot .. " / " .. hero)
@@ -600,7 +601,7 @@ end
 -- Stair flights that share a footprint and differ in climb. A flight takes the member whose top tread ends within -1..+2 studs of the ground at its high end, or is dropped
 -- (flat or sheer ground has nowhere to put it): columns stand from a flat underside, so a mismatched climb floats or buries the top.
 local STAIR_FAMILY: { [string]: { string } } = {}
-for _, family in { { "Ravine_Cliff_Stair_Low", "Ravine_Cliff_Stair", "Ravine_Cliff_Stair_Mid", "Ravine_Cliff_Stair_Steep" }, { "Basin_Cistern_Stair", "Basin_Cistern_Stair_Mid" },
+for _, family in { { "Ravine_Cliff_Stair_Gentle", "Ravine_Cliff_Stair_Low", "Ravine_Cliff_Stair", "Ravine_Cliff_Stair_Mid", "Ravine_Cliff_Stair_Steep" }, { "Basin_Cistern_Stair", "Basin_Cistern_Stair_Mid" },
 	{ "Mtn_Stair_Low", "Mtn_Stair_Run", "Mtn_Stair_Mid", "Mtn_Stair_Steep" } } do
 	for _, name in family do STAIR_FAMILY[name] = family end
 end
@@ -616,6 +617,7 @@ local function rampStairs(ramp: any, piece: string, rise: number, taller: { { an
 	for k = 1, n do
 		local t = (k - 0.5) / n
 		local x, z, pick = ramp.A.X + dx * t, ramp.A.Z + dz * t, piece
+		if ramp.Cut and t >= ramp.Cut[1] and t <= ramp.Cut[2] then continue end -- open where another stair crosses (Overworld ramp Cut)
 		if taller then
 			local sx, sz = math.sin(math.rad(yaw)) * 11, math.cos(math.rad(yaw)) * 11
 			local climb = math.abs(Overworld.heightAt(x + sx, z + sz) - Overworld.heightAt(x - sx, z - sz))
@@ -1733,7 +1735,8 @@ local function buildInterior(spec: any, region: string, placements: { any }, ext
 			-- mouth, a riser no one could climb (Play, 3 Dec).
 			local half = P.Cave_Stair_Run.Size[3] / 2
 			local stairY = if spec.Carve then math.min(floorAt(math.max(mid - half, 0) / len), floorAt(math.min(mid + half, len) / len)) else fl
-			place("Stair" .. (d // slab + 1), "Cave_Stair_Run", x, z, stairY, yaw + (if slope > 0 then 0 else 180), 1, { Climb = slope })
+			-- a flight climbs toward local -Z (its low end at +Z), so where the floor rises along the way it faces back along it
+			place("Stair" .. (d // slab + 1), "Cave_Stair_Run", x, z, stairY, yaw + (if slope > 0 then 180 else 0), 1, { Climb = slope })
 		end
 		d += slab
 	end

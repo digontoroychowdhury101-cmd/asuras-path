@@ -505,7 +505,10 @@ Overworld.Blockout = {
 	-- Ramps stand in for stairs where a route climbs more than 30 degrees (one slab, Humanoid slope is 89).
 	Ramps = {
 		{ Id = "ShelfEast", Region = "GoldenRavine", A = v(-5700, 296, -3200), B = v(-5775, 21, -3560), Width = 8, Edges = { "Altar_RavineOverlook>G4_FarSide" } },
-		{ Id = "ShelfWest", Region = "GoldenRavine", A = v(-6190, 288, -3200), B = v(-6040, 26, -3560), Width = 8, Edges = { "Altar_RavineOverlook>G4_FarSide" } },
+		-- Cut (fractions along A to B): no slab, rails or flights there. win-134: the dwelling stair crosses the west wall at 0.42, where the
+		-- carve left this slab standing 8 studs proud of its bed (Play, 3 Dec).
+		{ Id = "ShelfWest", Region = "GoldenRavine", A = v(-6190, 288, -3200), B = v(-6040, 26, -3560), Width = 8, Cut = { 0.35, 0.5 },
+			Edges = { "Altar_RavineOverlook>G4_FarSide" } },
 		{ Id = "ViewpointScramble", Region = "MountainAscent", A = v(-6960, 1047, -6583), B = v(-6850, 1094, -6595), Width = 6, Edges = { "Altar_MountainRefuge>M3_Viewpoint" } },
 		-- win-132: the flight starts on the road's own grade (road point 24 of the edge) and ends at the antechamber pad's
 		-- edge (radius 22), 32 degrees; Bed = the ground under it follows the slab (cut or filled, bank 10 studs). It was a

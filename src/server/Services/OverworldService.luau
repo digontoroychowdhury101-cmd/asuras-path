@@ -358,8 +358,13 @@ local function ramp(def: any, parent: Instance)
 	local model = Instance.new("Model")
 	model.Name = def.Id
 	local a, b = vec(def.A), vec(def.B)
-	span(model, "Slab", a, b, def.Width, 1.2, STONE)
-	rails(model, "Rail", a, b, def.Width, 3, false)
+	-- a Cut (fractions along A to B) leaves the slab and rails open where another stair crosses this one
+	local pieces = if def.Cut then { { a, a:Lerp(b, def.Cut[1]) }, { a:Lerp(b, def.Cut[2]), b } } else { { a, b } }
+	for k, ab in pieces do
+		local suffix = if k == 1 then "" else tostring(k)
+		span(model, "Slab" .. suffix, ab[1], ab[2], def.Width, 1.2, STONE)
+		rails(model, "Rail" .. suffix, ab[1], ab[2], def.Width, 3, false)
+	end
 	model.Parent = parent
 end
 

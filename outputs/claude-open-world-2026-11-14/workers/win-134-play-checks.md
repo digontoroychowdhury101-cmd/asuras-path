@@ -101,3 +101,15 @@ Saved to Development v243 (never published). StylAnimator was not present.
   - Rim lane back to the monastery road: 52 of 53 legs. The miss is the head node inside the station.
 
 Saved to Development v251 (never published). StylAnimator was not present.
+
+## Dwelling stair (single client, Play, 3 December)
+
+- **Pass: terrace to rim gate.** 21 of 21 legs, no stalls, with all 8 gentle flights standing.
+- **Pass: rim to terrace.** 20 of 20 legs. The root part was never more than 3.5 above the surface.
+- **Fixed in Play.**
+  - Uploaded stair meshes climb toward +Z, against every placement's -Z. The service now turns a Steps piece's real mesh a half turn.
+  - The ShelfWest blockout slab crossed the stair 8 studs proud. It is now cut open there (`Cut = { 0.35, 0.5 }`).
+- **Not checked.** A camera look at the flights; the Play client stayed on the title screen.
+- **Studio.** Studio dropped the Development place mid-session and was reopened. Team Create had kept the script edits.
+
+Saved to Development v257 (never published). StylAnimator was not present.

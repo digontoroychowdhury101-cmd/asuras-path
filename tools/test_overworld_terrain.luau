@@ -173,6 +173,38 @@ do
 		end
 	end
 	check("the summit flight has a bed", beds >= 1)
+	-- Ramps that cross in plan (win-134): one of them leaves its slab open (Cut) wherever its line passes within both half widths and 4
+	-- studs of the other's, or its slab stands across the other's stairs (ShelfWest stood 8 studs proud across the dwelling stair).
+	local function segDist(px, pz, r)
+		local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+		local t = math.clamp(((px - r.A.X) * dx + (pz - r.A.Z) * dz) / (dx * dx + dz * dz), 0, 1)
+		return math.sqrt((px - r.A.X - dx * t) ^ 2 + (pz - r.A.Z - dz * t) ^ 2)
+	end
+	local function openNear(r, other)
+		local clear = r.Width / 2 + other.Width / 2 + 4
+		for k = 0, 400 do
+			local t = k / 400
+			local x, z = r.A.X + (r.B.X - r.A.X) * t, r.A.Z + (r.B.Z - r.A.Z) * t
+			if segDist(x, z, other) < clear and not (r.Cut and t >= r.Cut[1] and t <= r.Cut[2]) then return false end
+		end
+		return true
+	end
+	local ramps = O.Blockout.Ramps
+	for i = 1, #ramps do
+		for j = i + 1, #ramps do
+			local r1, r2 = ramps[i], ramps[j]
+			if r1.Region == r2.Region and r1.Width and r2.Width then
+				local touches = false
+				for k = 0, 400 do
+					local t = k / 400
+					if segDist(r1.A.X + (r1.B.X - r1.A.X) * t, r1.A.Z + (r1.B.Z - r1.A.Z) * t, r2) < (r1.Width + r2.Width) / 2 then touches = true; break end
+				end
+				if touches then
+					check("ramps " .. r1.Id .. " and " .. r2.Id .. " cross: one leaves its slab open there (Cut)", openNear(r1, r2) or openNear(r2, r1))
+				end
+			end
+		end
+	end
 end
 
 -- 5. Summit is the highest point of the frame.

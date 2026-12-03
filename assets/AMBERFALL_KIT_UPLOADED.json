@@ -503,6 +503,13 @@
       "operationId": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7",
       "source": "assets/source/overworld/upload/amberfall/Amber_Well.glb",
       "uploaded": "2026-11-29"
+    },
+    "Amber_Cliff_Stair_Gentle": {
+      "assetId": "rbxassetid://108184767063958",
+      "moderationState": "Approved",
+      "operationId": "c77f8027-1127-4cb1-b363-3b1bc1bec873",
+      "source": "assets/source/overworld/upload/amberfall/Amber_Cliff_Stair_Gentle.glb",
+      "uploaded": "2026-12-03"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
@@ -3633,6 +3640,68 @@
         ],
         "operations": {
           "Asset": "a52d5278-c0a0-41ff-b40e-2cf2566f74f7"
+        }
+      }
+    },
+    "Amber_Cliff_Stair_Gentle": {
+      "Amber_Cliff_Stair_Gentle__Rope": {
+        "ColorMap": "rbxassetid://140094594508434",
+        "MeshId": "rbxassetid://75335269702593",
+        "MetalnessMap": "rbxassetid://121450073732046",
+        "NormalMap": "rbxassetid://130646674175819",
+        "RoughnessMap": "rbxassetid://89855021128602",
+        "center": [
+          0,
+          7.29,
+          -0.24
+        ],
+        "operations": {
+          "Asset": "c77f8027-1127-4cb1-b363-3b1bc1bec873"
+        }
+      },
+      "Amber_Cliff_Stair_Gentle__Steps": {
+        "ColorMap": "rbxassetid://86373494284380",
+        "MeshId": "rbxassetid://124669428662278",
+        "MetalnessMap": "rbxassetid://85653827050535",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          4.4,
+          0
+        ],
+        "operations": {
+          "Asset": "c77f8027-1127-4cb1-b363-3b1bc1bec873"
+        }
+      },
+      "Amber_Cliff_Stair_Gentle__Timber": {
+        "ColorMap": "rbxassetid://111242440555400",
+        "MeshId": "rbxassetid://131393886695388",
+        "MetalnessMap": "rbxassetid://127464222288763",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          0,
+          6.4,
+          -0.25
+        ],
+        "operations": {
+          "Asset": "c77f8027-1127-4cb1-b363-3b1bc1bec873"
+        }
+      },
+      "Amber_Cliff_Stair_Gentle__Walls": {
+        "ColorMap": "rbxassetid://139013335237738",
+        "MeshId": "rbxassetid://111281853192012",
+        "MetalnessMap": "rbxassetid://121450073732046",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          4.8,
+          0
+        ],
+        "operations": {
+          "Asset": "c77f8027-1127-4cb1-b363-3b1bc1bec873"
         }
       }
     }

@@ -585,6 +585,7 @@ local AMBERFALL = {
 	{ "Amber_Cliff_Stair_Low", 6, 17.9, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
 	{ "Amber_Cliff_Stair_Mid", 6, 24.2, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
 	{ "Amber_Cliff_Stair_Steep", 6, 27.35, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
+	{ "Amber_Cliff_Stair_Gentle", 6, 11.6, 11.03, 2228, "Steps:968 Rope:92 Timber:200 Walls:968" },
 	{ "Amber_Grotto_Landing", 20.4, 2.55, 14.17, 1196, "Bronze:168 Coping:88 Glow:60 Stone:880" },
 	{ "Amber_Bell_Post", 5.91, 12.02, 3.48, 1148, "Bronze:144 Cloth:32 Roof:736 Stone:88 Timber:148" },
 	{ "Amber_Cairn", 2.93, 3.65, 2.9, 400, "Stone:400" },
@@ -720,7 +721,7 @@ local ASHEN = {
 	{ "Ash_Chain_Segment", 19.95, 3.43, 3.43, 2496, "Iron_Links:2496" },
 }
 local KITS = { GoldenRavine = AMBERFALL, AridBasin = SALTREACH, Snowfields = FROSTMERE, MountainAscent = ASHEN }
-check("the manifests hold 72 + 37 + 32 + 41 pieces", #AMBERFALL == 72 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 41)
+check("the manifests hold 73 + 37 + 32 + 41 pieces", #AMBERFALL == 73 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 41)
 local function within(a, b) return math.abs(a - b) <= 0.05 * b end
 for id, rows in KITS do
 	for _, m in rows do
@@ -754,11 +755,12 @@ check("Ravine_Aqueduct_Arch is Amber_Aqueduct_Hero", B.Slots.Ravine_Aqueduct_Arc
 for slot, hero in { Ravine_Mausoleum = "Amber_Mausoleum", Ravine_Overlook_Pavilion = "Amber_Overlook_Pavilion", Ravine_Overlook_Parapet = "Amber_Parapet",
 	Ravine_Span_Pylon = "Amber_Span_Pylon", Ravine_Rope_Post = "Amber_Rope_Post", Ravine_Lift_Station = "Amber_Lift_Station", Ravine_Lift_Pylon = "Amber_Lift_Pylon",
 	Ravine_Cliff_Stair = "Amber_Cliff_Stair", Ravine_Cliff_Stair_Low = "Amber_Cliff_Stair_Low", Ravine_Cliff_Stair_Mid = "Amber_Cliff_Stair_Mid",
-	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Grotto_Landing = "Amber_Grotto_Landing", Ravine_Bell_Post = "Amber_Bell_Post",
+	Ravine_Cliff_Stair_Steep = "Amber_Cliff_Stair_Steep", Ravine_Cliff_Stair_Gentle = "Amber_Cliff_Stair_Gentle", Ravine_Grotto_Landing = "Amber_Grotto_Landing",
+	Ravine_Bell_Post = "Amber_Bell_Post",
 	Ravine_Cairn = "Amber_Cairn", Cave_Rib_Arch = "Amber_Cave_Rib", Cave_Roof_Slab = "Amber_Cave_Roof", Cave_Stair_Run = "Amber_Cave_Stair" } do
 	check(slot .. " is " .. hero, B.Slots[slot] == hero and B.Pieces[slot] == B.Pieces[hero] and B.Pieces[slot].Key == hero)
 end
-for name, climb in { Ravine_Cliff_Stair_Low = 15.4, Ravine_Cliff_Stair = 19.8, Ravine_Cliff_Stair_Mid = 22, Ravine_Cliff_Stair_Steep = 25.3, Cave_Stair_Run = 8 } do
+for name, climb in { Ravine_Cliff_Stair_Gentle = 8.8, Ravine_Cliff_Stair_Low = 15.4, Ravine_Cliff_Stair = 19.8, Ravine_Cliff_Stair_Mid = 22, Ravine_Cliff_Stair_Steep = 25.3, Cave_Stair_Run = 8 } do
 	local sb = B.Pieces[name].Subs[1]
 	check(name .. " climbs " .. climb .. " on its Steps sub", sb.Name == "Steps" and sb.Shape == "Steps" and math.abs(sb.Steps * sb.Rise - climb) < 0.05)
 end
@@ -1266,10 +1268,16 @@ do
 	check("amber carve: the far mouth is open to the sky", top(cuts[#cuts]) > O.heightAt(Bm.X, Bm.Z) + 2)
 	-- the pieces stand on the cut floor, and roof slabs sit over roofed cuts
 	local ravine = B.build("GoldenRavine")
-	local worst, roofOpen, nPieces = 0, 0, 0
+	local worst, roofOpen, nPieces, flights, backward = 0, 0, 0, 0, 0
 	for _, p in ravine.Placements do
 		if p.Cave == spec.Id then
 			nPieces += 1
+			if p.Climb then
+				-- a flight climbs toward local -Z: where the floor rises along the way (Climb > 0) its +Z points back along it
+				flights += 1
+				local fwd = math.sin(math.rad(p.Yaw)) * (Bm.X - A.X) / len + math.cos(math.rad(p.Yaw)) * (Bm.Z - A.Z) / len
+				if (p.Climb > 0) ~= (fwd < 0) then backward += 1 end
+			end
 			local d = ((p.X - A.X) * (Bm.X - A.X) + (p.Z - A.Z) * (Bm.Z - A.Z)) / len
 			local cut
 			for _, b in cuts do
@@ -1294,6 +1302,7 @@ do
 		end
 	end
 	check("amber carve: its pieces stand at their own height (Fixed)", nPieces > 0)
+	check("amber carve: " .. flights .. " flights climb toward local -Z up the rising floor (" .. backward .. " face down it)", flights > 0 and backward == 0)
 	for _, p in ravine.Placements do if p.Cave == spec.Id and not p.Fixed then check("amber carve: " .. p.Id .. " is Fixed", false) end end
 	check(string.format("amber carve: every piece is within 2 of the cut floor (%.2f)", worst), worst <= 2)
 	check("amber carve: every roof slab sits over a roofed cut (" .. roofOpen .. " do not)", roofOpen == 0)
@@ -1306,6 +1315,32 @@ do
 		end
 	end
 	check("amber carve: the cave has braziers", nProbe > 0)
+end
+-- The dwelling stair (win-134): its 39-degree bed takes the gentle flight (8.8 over 11), which the steeper four all miss
+do
+	local n = 0
+	for _, p in B.build("GoldenRavine").Placements do
+		if string.find(p.Id, "^DwellingStair_Stair_") then
+			n += 1
+			check(p.Id .. " is the gentle flight", p.Piece == "Ravine_Cliff_Stair_Gentle")
+		end
+	end
+	check(string.format("dwelling stair: most of its 8 flights stand (%d)", n), n >= 6)
+	-- a ramp's Cut is open: none of its flights stands there
+	local inCut = {}
+	for _, r in O.Blockout.Ramps do
+		if r.Cut then
+			for _, p in B.build(r.Region).Placements do
+				local k = tonumber(string.match(p.Id, "^" .. r.Id .. "_Stair_(%d+)$"))
+				if k then
+					local nFlights = math.max(1, math.ceil(math.abs(r.A.Y - r.B.Y) / 20))
+					local t = (k - 0.5) / nFlights
+					if t >= r.Cut[1] and t <= r.Cut[2] then table.insert(inCut, p.Id) end
+				end
+			end
+		end
+	end
+	check("no flight stands in a ramp's Cut (" .. table.concat(inCut, ", ") .. ")", #inCut == 0)
 end
 
 for _, line in summary do print(line) end

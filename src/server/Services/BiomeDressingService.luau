@@ -187,6 +187,12 @@ local function registryTry(pl: any, frame: CFrame, def: any, base: string): Inst
 		end
 		table.insert(list, { Key = key, Sub = sb, Entry = entry, Center = if c then Vector3.new(c[1], c[2], c[3]) else Vector3.new(0, def.Size[2] / 2, 0) })
 	end
+	-- Blender's +Y comes in as the mesh's local +Z, so an uploaded stair climbs toward +Z. Every placement (rampStairs, the hero builder, the
+	-- cave flights) and the Steps placeholder climb toward -Z, so a Steps piece's real mesh turns a half turn about its foot (win-134: the
+	-- dwelling stair's flights rose toward the terrace and ended in an 8.8 riser; Play, 3 Dec).
+	if def.Subs[1] and def.Subs[1].Shape == "Steps" then
+		frame *= CFrame.Angles(0, math.pi, 0)
+	end
 	local made: { Instance } = {}
 	for _, r in list do
 		local tpl = meshTemplate(r.Key, r.Entry)

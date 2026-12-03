@@ -353,7 +353,7 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
 - **Tests.** `test_landmark_layout` lets the lift's poi and nodes stand inside the monastery clearance. `test_vesperhold_massing` is re-baselined for the lane and the seat. `test_ravine_span` checks that the carved mouths have no dark slab.
 - **Still open.** The dwelling stair, from the rim gate (307) down to the west-wall dwelling shelf (172; §5 and §6). It needs new Blender models: `Amber_Dwelling_Stair` and `Amber_Cliff_Dwelling` A and B.
 
-## 15. Dwelling stair (win-134; offline, 3 December; upload and Play check queued)
+## 15. Dwelling stair (win-134; 3 December; walked in Play, Development v257)
 
 - **The terrace.** The dwellings' shelf is the chasm's own layered shelf (`TerrainDef.Chasm.Shelf`, 0.62 to 0.65 of the depth): a terrace about 30 studs wide down the west wall at x -6120..-6085, Y 158 to 185.
 - **ShelfWest is mostly buried.** Its slab runs up to 52 studs under the rim plateau (t 0.05 to 0.30) and up to 64 under this terrace (t 0.50 to 0.80). It has no bed, and the cliff flights stand only where the ground is steep. This is older than this pass and is left for a route pass.
@@ -370,12 +370,13 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
 - **Flights.**
   - The four cliff flights climb 54 to 66 degrees, so the dressing dropped all of them from the 39-degree bed: a flight must climb within -1 to +2 of the ground over its 11 studs.
   - The new `Amber_Cliff_Stair_Gentle` (`amberfall_ravine.py`, rise 0.4, 8.8 over 11) is built: 2,228 tris, largest sub-mesh 968, 6 x 11.6 x 11.
-  - Owed:
-    - upload it (Studio Open Cloud, the section 5 pipeline);
-    - register it with `kit_registry.py`;
-    - add `Ravine_Cliff_Stair_Gentle` to `STAIR_FAMILY` (first) and to the slot and flight tables.
+  - Uploaded through the section 5 pipeline (asset 108184767063958) and registered with `kit_registry.py`. `Ravine_Cliff_Stair_Gentle` is first in `STAIR_FAMILY` and in the slot and flight tables. All 8 flights stand on the bed.
 - **Tests.**
   - `test_overworld_terrain` treats a Late bed as a carve: it is left out of the 4-stud continuity check, its wall side must rise, and only its open side keeps the 45-degree bank rule.
   - `test_landmark_layout` lets `G6_WestShelf` stand 199 from the gate.
-- **Play check (queued).** Walk from the rim gate north along the lip to the stair head, then down the slab to the terrace. Check for no rescues and no stall at either end.
+- **Play check (single client, Development v257).** Terrace to rim gate: 21 of 21 legs. Back down: 20 of 20. No stalls, and the root part never stood more than 3.5 above the surface, so no falls.
+- **Fixed in Play.** Two faults turned up:
+  - **Every uploaded stair was mounted backwards.** Blender's +Y comes in as the mesh's local +Z, so the meshes climb toward +Z. Every placement and the Steps placeholder assume a climb toward -Z. Each flight rose toward the terrace and ended in an 8.8 riser. `BiomeDressingService` now turns a Steps piece's real mesh a half turn. The ShelfEast and ShelfWest flights were wrong the same way and are now right. The cave flights' yaw had been tuned to the turned mesh; it now follows the -Z rule, so the Amber Cave's real flights face as before and its placeholder is right too. A test pins the cave flights' direction.
+  - **ShelfWest's slab crossed the stair.** The carve left the old blockout slab 8 studs proud across the bed between flights 7 and 8. A ramp can now carry a `Cut` (fractions along A to B): no slab, rails or flights there. ShelfWest has `Cut = { 0.35, 0.5 }`. `test_overworld_terrain` now fails when two ramps cross in plan and neither leaves its slab open.
+- **Not checked.** A camera look at the flights on the bed. Their treads sit 0.1 to 0.3 under the terrain's surface, so the walker is mostly on the bed.
 - **Still open.** The cliff dwellings themselves (`Amber_Cliff_Dwelling` A and B, new models) on the terrace.
