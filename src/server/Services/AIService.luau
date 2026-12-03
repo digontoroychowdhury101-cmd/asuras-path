@@ -27,6 +27,7 @@ local AnimationRules = require(Shared.Shared.BossAnimationRules)
 local Zones = require(Shared.Shared.MonasteryZones)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Spacing = require(Shared.Shared.MobSpacing)
+local GuardRoster = require(Shared.Shared.GuardRoster)
 
 type Entity = Characters.Entity
 type MobDef = World.MobDef
@@ -81,6 +82,7 @@ type Agent = {
 	Pillars: { Bodies.Pillar }?, -- arena columns a long body steers around
 	Clearance: number,
 	Zone: Zones.Zone?, -- Monastery spawns fight only inside their zone (batch 15, #27)
+	Knots: GuardRoster.Knots?, -- guards only (a Mobs row with Knots): the server-owned knot count
 }
 
 type Noise = { Position: Vector3, Time: number }
@@ -242,6 +244,16 @@ end
 local function reachOf(agent: Agent, f: Combat.Fighter): number
 	local weapon = Weapons.get(f.Weapon)
 	return weapon.Light[1].Reach + f.ReachBonus
+end
+
+-- A guard starts every fight with all its knots; the count goes out on its model for the UI to draw.
+local function armKnots(agent: Agent)
+	local knots = agent.Knots
+	local e = if knots then Characters.GetEntity(agent.Id) else nil
+	if knots and e then
+		GuardRoster.arm(knots, e.Fighter)
+		e.Model:SetAttribute(GuardRoster.KnotAttribute, knots.Left)
+	end
 end
 
 -------------------------------------------------------------------------------------------------
@@ -795,6 +807,7 @@ local function update(agent: Agent, now: number)
 		moveTo(agent, agent.Home.Position)
 		if homeDistance <= 4 then
 			Characters.RestoreFighter(agent.Id)
+			armKnots(agent)
 			setMode(agent, if #agent.Patrol > 0 then "Patrol" else "Idle", now)
 		end
 		return
@@ -807,6 +820,9 @@ local function update(agent: Agent, now: number)
 	if seen then
 		agent.LastSeen = now
 		agent.LastKnown = seen.Root.Position
+		if agent.Knots then
+			GuardRoster.sighted(agent.Knots) -- seen coming: no quiet opener this fight, for anyone
+		end
 	end
 
 	if agent.Mode == "Idle" or agent.Mode == "Patrol" then
@@ -930,6 +946,7 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		Pillars = nil,
 		Clearance = 0,
 		Zone = nil,
+		Knots = nil,
 	}
 	agents[entityId] = agent
 	return agent
@@ -996,6 +1013,8 @@ function AIService.SpawnMob(spawnId: string): number?
 	end
 	local agent = newAgent(id, "Mob", mob.Id, mob.AI, entry.Region, mob.Essence, home, patrol)
 	agent.SpawnId = spawnId
+	agent.Knots = GuardRoster.newKnots(mob.Knots)
+	armKnots(agent)
 	local spawned = Characters.GetEntity(id)
 	if spawned then
 		spawned.Model:SetAttribute("AsuraSpawn", spawnId) -- lets clients voice one named foe (QuestRules.Guard)
@@ -1018,6 +1037,7 @@ function AIService.ResetMob(spawnId: string): boolean
 	Characters.SetGuard(id, false)
 	Characters.Teleport(id, agent.Home)
 	Characters.RestoreFighter(id)
+	armKnots(agent)
 	agent.Target = 0
 	agent.Pending = nil
 	agent.Shockwave = nil
@@ -1274,6 +1294,28 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 	if not victim or victim.AwaitingEntry then
 		return
 	end
+	-- Guards (GuardRoster, EX-01, EX-03): a finish takes a knot, and so does the first strike of a player the
+	-- guard has not seen. The mode read here is from before this hit; the engage below comes after.
+	local knots = victim.Knots
+	local struck = if knots then Characters.GetEntity(victim.Id) else nil
+	if knots and struck then
+		local before = knots.Left
+		if event.Kind == "Deathblow" then
+			GuardRoster.takeKnot(knots, struck.Fighter)
+		elseif event.Kind == "Hit" or event.Kind == "CounterHit" or event.Kind == "Armored" then
+			-- Armored: a strike the guard's poise shrugged off still landed, so it still opens the fight.
+			local by = Characters.GetEntity(event.Source)
+			if by and by.Kind == "Player" then
+				local distance = (by.Root.Position - struck.Root.Position).Magnitude
+				GuardRoster.opener(knots, struck.Fighter, GuardRoster.quiet(victim.Mode, victim.Target, by.Id, distance))
+			end
+		elseif event.Kind == "KO" then
+			knots.Left = 0
+		end
+		if knots.Left ~= before then
+			struck.Model:SetAttribute(GuardRoster.KnotAttribute, knots.Left)
+		end
+	end
 	if victim.Boss and (event.Kind == "Hit" or event.Kind == "CounterHit") then
 		-- Cosmetic: which way the blow came from, for the flinch and the cloth (BossAnimations, BossCloth). The mark changes even if the side does not.
 		local struck, by = Characters.GetEntity(victim.Id), Characters.GetEntity(event.Source)
@@ -1370,7 +1412,9 @@ local function onAdded(id: number, kind: Characters.EntityKind)
 		Characters.ApplyStats(id, mob.Stats, true)
 		local position = e.Root.Position
 		local region = World.regionAt(position.X, position.Y, position.Z) or "DesecratedMonastery"
-		newAgent(id, "Mob", mob.Id, mob.AI, region, mob.Essence, e.Root.CFrame, {})
+		local agent = newAgent(id, "Mob", mob.Id, mob.AI, region, mob.Essence, e.Root.CFrame, {})
+		agent.Knots = GuardRoster.newKnots(mob.Knots)
+		armKnots(agent)
 	end)
 end
 

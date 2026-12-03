@@ -18,6 +18,26 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Studio queue
+
+Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
+
+1. **M1-01.**
+   - Hash-patch from HEAD: AIService, WorldDefinitions and the new `Shared.GuardRoster`.
+   - Add a temporary `Knots = 2` line to the `SparringPhantom` row in the Edit place.
+   - In Play, run `tools/probes/m1_01_guard_knots.luau` as a temporary server `Script`. It expects `KnotsLeft` 2, 1, 0 and a KO, then logs `PASS`.
+   - Restore `WorldDefinitions` by hash.
+   - Delete `StylAnimator`, then save to Development.
+
+## Iteration 1, rework · M1-01
+
+- **Restarted:** 3 Dec 2026, by hand, after the creator chose "Rework, split burn". The code came back from `expansion/m1-01-parked`.
+- **Fix:** `GuardRoster.sighted` is called on every sighting in AIService's think step, so the opener is spent for the fight. Three new tests cover it.
+- **Split:** the burn-KO credit is card M1-10 (Ready).
+- **Judge:** checks 1 to 4 passed, and the fresh review gave PASS. The review rounds start again at one for a rework.
+- **Studio:** the UI session held the lock (taken 11:34), so the card landed as `Built: Studio owed` under the new LOOP.md rule.
+- **Learned:** before writing `work/studio.lock`, check whether it exists and is fresh. I overwrote the UI session's lock once, and restored it at once.
+
 ## Iteration 1 · M1-01 · Guard roster and the two-knot rule
 
 - **Started:** 3 Dec 2026, 11:08 AEDT, by hand (stage 1).

@@ -79,6 +79,7 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
    4. Delete `ServerStorage.StylAnimator`, the probe script, any probe-only line and any temporary rig.
    5. Save to Development, then release the lock.
    - A failed probe counts as a judge round: go back to step 5.
+   - **Studio busy** (the creator, 3 Dec: "chats should be continuously working"). If another session holds the lock, do not wait. Land the card in step 7 with checks 1 to 4 and 6 passed, as `Built: Studio owed`, and queue its probe and save under "Studio queue" in `loop-notes.md`. When the lock frees, run the queue oldest first. A card becomes `Verified` only after its probe and the save. Cards that depend on a `Built` card wait until it is `Verified`.
 7. **Land.**
    1. Add a `PROJECT_STATE.md` line of at most 60 words through an index blob, so the creator's STYL line stays unstaged.
    2. Check that `git diff --cached` is empty before staging anything else.

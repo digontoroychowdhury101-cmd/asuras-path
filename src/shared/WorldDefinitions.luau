@@ -95,6 +95,8 @@ export type MobDef = {
 	Reward: { Flag: string, Essence: number, ElixirCapacity: boolean, Banner: string }?,
 	-- Body scale (Characters.ScaleEnemy: rig, skin, clips and hurtboxes together); nil is 1.
 	Scale: number?,
+	-- Guards only (GuardRoster): how many finishes it takes to kill; nil is 1, the ordinary rule.
+	Knots: number?,
 }
 
 export type MobSpawn = {

@@ -62,8 +62,8 @@ The loop takes this card as soon as its current card is done.
 First the system, then the grave robbers and bandits the creator asked for, then the quest and the art around them.
 
 ### M1-01 · Guard roster and the two-knot rule
-- **Status:** Blocked: three failed judge rounds (3 Dec 2026). Code parked on local ref `expansion/m1-01-parked` (6f5f120); see `loop-notes.md`, iteration 1.
-- **Creator:**
+- **Status:** Built: Studio owed (3 Dec 2026). The Play probe and the save to Development are queued in `loop-notes.md`.
+- **Creator:** Rework approved, 3 Dec: fix the co-op opener here, and move the burn-KO credit to its own card (M1-10).
 - **Size:** M · **Depends on:** nothing · **Design:** EX-01, EX-02, EX-03
 - **Files:**
   - new `src/shared/GuardRoster.luau`;
@@ -87,12 +87,14 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Do not draw the knots: message the UI session with the attribute name and note it in Evidence.
   - No change to Shen, the Warden or any existing foe.
 - **Evidence:**
-  - Checks 1 to 4 passed on the parked code: `test_guard_roster` 207/0, `test_guard_knots` 58/0, and `verify_all` SUCCESS (before review rounds 2 and 3, which added small fixes and re-ran both suites).
-  - Studio Play probe on the real path, with a temporary `Knots = 2` Sparring Phantom: the first finish left it standing at 140/140 with `KnotsLeft` 1; the second set `KnotsLeft` to 0 and killed it. No console error beyond the baseline. Not saved to Development, since the card did not pass.
-  - Review: round 1 found the opener leaving a stance-broken guard finishable (fixed). Round 2 found an `Armored` strike skipping the opener (fixed) and co-op Alert memory (partly fixed). Round 3 found the co-op fix incomplete: `AIService` clears `Target` to 0 while the guard stays Alert. It also judged the burn-KO credit race blocking; the builder disputes that.
-  - Two open items for the rework are in `loop-notes.md`: the co-op opener fix, and a ruling on the burn-KO dispute.
-  - The acceptance-3 wording "dies on one break, as today" is inexact: a finish deals 60% of max HP, so an unhurt knotless foe survives one. The test checks today's rule unchanged.
-  - The UI session has the `KnotsLeft` attribute name; drawing it waits for this card.
+  - Rework (3 Dec): every sighting now spends the quiet opener (`GuardRoster.sighted`), so in co-op a target that clears gives no one a fresh opener. `test_guard_knots` 61/0, `test_guard_roster` 207/0, `verify_all` SUCCESS, and the guard suites have no diff.
+  - Review (fresh, after the rework): PASS. Not blocking: with one knot left, ordinary damage can kill the guard, which is the one-knot rule for every other foe.
+  - The burn-KO credit race predates this card and moved to M1-10.
+  - Play probe on the parked code, before the co-op fix: a two-knot Sparring Phantom took the first finish and stood at 140/140 with `KnotsLeft` 1. The second finish set `KnotsLeft` to 0 and killed it. No console error beyond the baseline.
+  - The opener is not shown in Play: the Phantom sees all round, so it engages before a strike lands.
+  - Owed: a probe of the reworked code and the save to Development.
+  - The acceptance-3 wording "dies on one break, as today" is inexact: a finish deals 60% of max HP, so an unhurt knotless foe survives one. The test checks that today's rule is unchanged.
+  - The UI session has the `KnotsLeft` attribute name for the knot pips.
 
 ### M1-02 · The three-answer threat code
 - **Status:** Ready
@@ -266,6 +268,23 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Boundaries:**
   - A bead count on screen is a hand-off to the UI session.
   - No new saved count. That would be pillar shards, which the creator did not choose.
+- **Evidence:**
+
+### M1-10 · The finisher keeps the kill
+- **Status:** Ready
+- **Creator:** Split out of M1-01 at the creator's word, 3 Dec ("Rework, split burn").
+- **Size:** S · **Depends on:** nothing · **Design:** found in M1-01's third review
+- **Files:**
+  - the `DeathblowVictim` window and the burn tick in `src/simulation/CombatRules.luau`;
+  - new `tools/test_finisher_credit.luau`.
+- **What the player sees:** a finish that kills always pays the player who landed it, even when a burn ticks during the finish.
+- **The fault:** a killing finish leaves the victim at 0 health for the 1.6 s `DeathblowVictim` window. A burn tick in that window can end it first, so the KO names `BurnSource` instead of the finisher, and the Essence, mastery and ore go to the burn's owner. This happens with any foe today. Guards make it more common, because their last knot's finish always kills.
+- **Acceptance:**
+  1. `test_finisher_credit`, on the real `CombatRules`: a foe finished to 0 health while burning by another fighter is KO'd with the finisher as the source, on time, once.
+  2. A burn that kills a foe outside any finish still credits `BurnSource`, as today.
+  3. A finish that does not kill is unchanged: the foe stands up at the window's end.
+  4. `test_combat_*`, `test_perilous_guard` and `test_shen_*` show no diff and pass. If one must change, set `Needs creator` first.
+- **Boundaries:** combat rules only. No change to Essence amounts, rewards or the save.
 - **Evidence:**
 
 ---

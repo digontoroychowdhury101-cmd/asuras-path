@@ -197,6 +197,9 @@
           "MobSpacing": {
             "$path": "src/shared/MobSpacing.luau"
           },
+          "GuardRoster": {
+            "$path": "src/shared/GuardRoster.luau"
+          },
           "InputMap": {
             "$path": "src/shared/InputMap.luau"
           },
