@@ -146,7 +146,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The probe's first runs failed Clear for a probe reason: the terrace-court walls round the Warden's spawn block its sight on most bearings, so it never noticed the test player 10 studs ahead. The probe now picks a clear bearing and, for Clear, keeps the player within the Warden's 6-stud close range until it engages. The landmark session was told about the walls.
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
-- **Status:** Building (4 Dec 2026): the Play probe failed (judge round 2 of 3). Code is in HEAD and in Development v276.
+- **Status:** Blocked (4 Dec 2026) after three failed rounds: in Studio, a knotted captain does not fall on the probe's finishes. The code stays in HEAD (56a2457, fix ccbf76b) and in Development v283; nothing new is parked. M1-04 to M1-08 and M2-06 stay waiting.
 - **Creator:**
 - **Size:** L · **Depends on:** M1-01, M1-02 · **Design:** `DESIGN.md` 2.4, EX-02 · **Template:** T4 (Captain and crew)
 - **Files:**
@@ -189,6 +189,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The ledger prices things in "ore". Is that the currency you want?
     - Only a player who earned the reward can read the ledger. Should the whole party be able to?
   - Studio (v276): `m1_03_grave_robbers` FAIL. The second captain never loses a knot: the first deathblow leaves it at 2, and the next checks then read "(Recovery)" and "pays 60 (0)". The text-fit check also fails on the server (card 0x0), while the client measured the card at 470x400 with TextFits true, so that check is the probe's. The next iteration fixes the knot fault first.
+  - Round 3 (ccbf76b, Development v283, 4 Dec 01:40): the fix made a finish target the finisher; offline `test_guard_knots` reproduces the walk-home re-arm and passes with the fix (89/0). In Studio the probe still fails 11 checks. Captain 1 now loses its first knot but stands Idle after the second finish (no KO, pays 0); captain 2 still holds 2 knots after the first. Before each finish the captain reads mode Patrol, target nil, lastSeen nil. So in Studio it never sees the player 2.5 studs away, and its state after the finish differs from the offline harness. Open question for the lead: is the probe's `finish()` a fair stand-in for a real deathblow in Play, or does the captain's sight ray hit the grave props? A hand test (fight the captain in Play) would settle it.
 
 ### M1-04 · Salt-road bandits and the toll captain
 - **Status:** Ready

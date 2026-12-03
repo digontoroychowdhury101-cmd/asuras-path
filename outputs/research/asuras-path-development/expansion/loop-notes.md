@@ -18,6 +18,15 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 15 · M1-03 rework · Blocked (4 Dec 2026)
+
+- **Started:** 01:01 after the usage reset. An Opus builder traced the v276 failure to the walk-home re-arm in AIService: a guard with no recent sighting walked home and re-armed both knots. A finish now targets the finisher. Review PASS, `verify_all` SUCCESS, commit ccbf76b.
+- **Studio (lock 01:26 to 01:42, Development v283):** AIService synced to ccbf76b by hash. The probe still fails 11 checks. Captain 1 drops one knot, then stands Idle after the second finish; captain 2 keeps both knots. Both read mode Patrol, target nil, lastSeen nil before the finish.
+- **Result:** Blocked after three failed rounds (review round 1, the v276 probe, this probe). The code was already landed, so nothing is parked.
+- **Also:** the boss session ran the two-client boss-health check on v276 and it passed 9/9 (recorded on M2-03). Its multi-client harness `tools/qa/BossScaleMultiClient.*` can run the other owed two-player checks.
+- **Learned:** offline harnesses stub sight and timing, so they can pass where Play fails. For a guard fight, a short hand test in Play is worth doing before the third round.
+- **Next:** the lead decides on M1-03, either a hand test in Play or a probe that fights through real input. Meanwhile M2-04 (The Lift) is Ready, since M2-03 is Verified.
+
 ## Studio run · the queue of eight cards (3-4 Dec 2026)
 
 - **Lock:** taken 23:41 on 3 Dec after the Titan session released it (Development v263); released 00:38 on 4 Dec. A Studio agent synced every mapped script to HEAD 90be5f2 (all 349 match by hash) and saved Development **v276**.
