@@ -786,6 +786,9 @@ local function ravineHeroes(): { any }
 	extend(H, { series("BellPost_Approach", "Ravine_Bell_Post", "G1_AmberCave>Altar_RavineOverlook", 95, { 11, -11 }, { Start = 70, End = 60 }) })
 	extend(H, { series("BellPost_Road", "Ravine_Bell_Post", "Altar_RavineOverlook>G3_Crossing", 55, { 12, -12 }, { Start = 40, Until = 0.3 }) })
 	extend(H, { series("Cairn_Rim", "Ravine_Cairn", "G4_FarSide>G4_NorthRim", 110, { 11, -11 }, { Start = 40 }) })
+	-- win-134: cairns and bell posts walk the rim road to the Cliff Monastery's gate
+	extend(H, { series("Cairn_Monastery", "Ravine_Cairn", "G5_MonasteryRoad>G5_MonasteryRim", 110, { 11, -11 }, { Start = 40 }) })
+	extend(H, { series("BellPost_Monastery", "Ravine_Bell_Post", "G5_MonasteryRoad>G5_MonasteryRim", 95, { -11, 11 }, { Start = 70, Until = 0.9 }) })
 	extend(H, { series("Cairn_Shelf", "Ravine_Cairn", "Altar_RavineOverlook>G4_FarSide", 120, { 11, -11 }, { Start = 60 }) })
 	-- The ravine's people (win-118; creator, 29 Nov 2026: "amberfall does not look very full and detailed"). A village lines the flat road west of the far
 	-- side (past the mausoleum, toward the caravan descent; the crossing side is all bridge and chasm) and a market hamlet the approach from the Amber

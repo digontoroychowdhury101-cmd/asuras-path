@@ -36,7 +36,9 @@ end
 -- wider town blend (Pad.Town.Blend 100) and the cistern court's pit (Pad.Cistern).
 -- Re-baselined win-133: the White Pass lift (Overworld TerrainDef.GroundLifts) raises the pass by up to 100 studs; nothing past 800 studs of
 -- M1_WhitePassFoot moves (largest change there 0.0001), so the new sum differs by the lift's own area only.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177235982.3426) < 1e-8 * 177235982.3426)
+-- Re-baselined win-134: the rim road to the Cliff Monastery gate (G5_MonasteryRim, road-only); the ground moves only in the
+-- ravine band x -6380..-6060, z -3620..-3180 (largest change about 5 studs), +476.0 on the sum. The road leaves G4 round the ChainLift station (G5_MonasteryRoad).
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236458.3599) < 1e-8 * 177236458.3599)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

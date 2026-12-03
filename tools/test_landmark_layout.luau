@@ -652,6 +652,7 @@ do
 	-- it keeps 250 from altars, collectibles and landmarks, and 200 from the rim road's roaming monk (Go02_B, 246 away).
 	local nearest, nearestKind, gateNear, gateKind = math.huge, "", math.huge, ""
 	for _, p in points do
+		if p.kind == "node G5_MonasteryRim" then continue end -- the rim road's own end node stands on the gate
 		for _, q in { o, tower, hall, spire } do
 			local d = math.sqrt((q.X - p.x) ^ 2 + (q.Z - p.z) ^ 2)
 			if d < nearest then nearest, nearestKind = d, p.kind end

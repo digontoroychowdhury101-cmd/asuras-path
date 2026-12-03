@@ -233,3 +233,30 @@ Terrain (not a model): the farm terraces and the lower service ledge need flat p
 - Frame time and draw cost of the new terraces and dwellings were not assessed (backlog item 13).
 - The Forest segment from the gateway (about 5550 studs) was counted from planned edge lengths, not walked.
 - `tools/test_landmark_layout.luau` was not run against the proposed layout.
+
+## 9. Integrated: the rim road to the monastery gate (win-134, 3 December 2026)
+
+Step 1 of the monastery approach is in `Overworld.luau` and `BiomeDressing.luau`. The survey behind it is `work/win-134/survey/monastery-approach.md` (local scratch).
+
+- **Nodes.**
+  - `G5_MonasteryRim` stands on the rim gate at (-6159, 313.7, -3526).
+  - `G5_MonasteryRoad` is a via node at (-6372, 291.9, -3222), south-west of the ChainLift's station A.
+  - Both are listed in `TerrainDef.RoadOnly`. As plain pins, their 1/d² blend would move the ground across the whole map. Road-only, the change stays inside the road's own corridor (x -6400 to -6060, z -3620 to -3140).
+- **Edges.** Two edges, both optional:
+  - `G4_FarSide > G5_MonasteryRoad`, 80 studs.
+  - `G5_MonasteryRoad > G5_MonasteryRim`, 395 studs.
+
+  The first route ran straight from G4 to the gate. The Studio walk stalled against `ChainLift_StationA` and its platform, which stand on that line. The via node takes the road round the station: the centreline now passes 9.6 studs clear of it. The road climbs from Y 290 to 313.7 and crosses no chasm.
+- **Dressing.** `Cairn_Monastery` (Ravine_Cairn, every 110 studs) and `BellPost_Monastery` (Ravine_Bell_Post, every 95 studs) line the second edge, on opposite sides.
+- **Encounters.** Go02_A moves to Y 290.1 and Go02_B to Y 290.3, because the road raises their ground by up to 0.52 studs.
+- **No stair ramp.** The plan's `MonasteryStair` ramp would duplicate the stair the Blender kit already has, from the gate at 313.7 down to the hall at 258.
+- **Tests.** In test_landmark_layout, the gate-clearance loop skips the road's own end node. test_vesperhold_massing is re-baselined for the new road nodes. HEAD reproduces the old baseline exactly.
+- **Studio walk (Play, 3 December).**
+  - The walk used 50 `Humanoid:MoveTo` legs of 15 studs or less, from G4 through the via node to the gate.
+  - All 40 road legs were reached, with no misses. The road's terrain was written under all 23 path points, and the ChainLift station, pylons, cairns and bell posts had built.
+  - From the gate, a straight line down to the hall landing fails. Past the gate's planks, the terrain rises to Y 320–321 (z -3558 to -3596) before it drops to the hall. A walker following that line fell four times; the last legs, on the hall floor at Y 261, were reached.
+  - So the kit's stair does not run straight down from the gate, and the walk from gate to hall needs its own path. It belongs with the hall-to-ledge link below.
+- **Still open:**
+  - The walk from the gate down to the hall: trace the kit stair, or clear the terrain hump behind the gate.
+  - The link from the hall to ledge 200, which has no stair yet.
+  - The service lift and the dwelling stair (sections 5 and 6).

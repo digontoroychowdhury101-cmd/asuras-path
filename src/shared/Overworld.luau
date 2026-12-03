@@ -184,7 +184,7 @@ Overworld.Encounters = {
 		-- win-128: the shelf route grades no road, so these two move to the far rim: Go02 holds the west bridgehead, Go01 the
 		-- caravan road beyond it (the east bridgehead sits inside the Overlook altar's leash clearance). Same ids.
 		group("Go01", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go01_A", "CursedSwordsman", -6541, -3225, 293.5, 280, 5 } }),
-		group("Go02", "GoldenRavine", "G3_Crossing>G4_FarSide", { { "Go02_A", "CursedSwordsman", -6262, -3170, 289.8, 265, 5 }, { "Go02_B", "CorruptWanderingMonk", -6273, -3178, 289.8, 265, 5 } }),
+		group("Go02", "GoldenRavine", "G3_Crossing>G4_FarSide", { { "Go02_A", "CursedSwordsman", -6262, -3170, 290.1, 265, 5 }, { "Go02_B", "CorruptWanderingMonk", -6273, -3178, 290.3, 265, 5 } }),
 		group("Go03", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go03_A", "CorruptWanderingMonk", -6733, -3155, 291.4, 308, 5 }, { "Go03_B", "CursedSwordsman", -6744, -3146, 290.9, 308, 5 } }),
 		group("Go04", "GoldenRavine", "G4_FarSide>B1_CaravanDescent", { { "Go04_A", "CursedSwordsman", -7187, -3018, 238.8, 244, 5 } }),
 		group("Go05", "GoldenRavine", "G4_FarSide>G4_NorthRim", { { "Go05_A", "CorruptWanderingMonk", -6607, -3621, 320.5, 204, 5 } }),
@@ -369,6 +369,10 @@ Overworld.Nodes = {
 	G3_Grotto = node("junction", "GoldenRavine", nil, -5900, -60, -3000),
 	G4_FarSide = node("subarea", "GoldenRavine", "G4", -6350, 290, -3150),
 	G4_NorthRim = node("junction", "GoldenRavine", nil, -6700, 330, -4150),
+	-- win-134: the Cliff Monastery's rim gate, where the kit's own stair starts down to the hall. Road-only (TerrainDef.RoadOnly).
+	G5_MonasteryRim = node("junction", "GoldenRavine", nil, -6159, 313.7, -3526),
+	-- The rim road leaves G4 south-west of the ChainLift's station A, which stands on the straight line to the gate (Play, 3 Dec).
+	G5_MonasteryRoad = node("junction", "GoldenRavine", nil, -6372, 291.9, -3222),
 	B1_CaravanDescent = node("subarea", "AridBasin", "B1", -7700, 150, -3000),
 	Altar_BasinCistern = node("altar", "AridBasin", "B2", -8100, 40, -2300),
 	B3_KilnWorks = node("subarea", "AridBasin", "B3", -8500, 120, -3300),
@@ -416,6 +420,8 @@ Overworld.Edges = {
 	edge("Altar_RavineOverlook", "G4_FarSide", "alternate", 1200, "GoldenRavine"),
 	edge("G3_Crossing", "G3_Grotto", "optional", 350, "GoldenRavine"),
 	edge("G4_FarSide", "G4_NorthRim", "optional", 1200, "GoldenRavine"),
+	edge("G4_FarSide", "G5_MonasteryRoad", "optional", 80, "GoldenRavine"), -- the rim road to the monastery gate, round the lift station
+	edge("G5_MonasteryRoad", "G5_MonasteryRim", "optional", 395, "GoldenRavine"),
 	edge("G4_FarSide", "Altar_RavineOverlook", "shortcut", 800, "GoldenRavine"),
 	-- AridBasin: caravan road to the cistern and kiln, canyon alternate, salt pan loop, dune ruin
 	edge("G4_FarSide", "B1_CaravanDescent", "main", 1500, "AridBasin"),
@@ -611,7 +617,7 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true },
+	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
