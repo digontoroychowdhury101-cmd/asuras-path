@@ -62,7 +62,7 @@ The loop takes this card as soon as its current card is done.
 First the system, then the grave robbers and bandits the creator asked for, then the quest and the art around them.
 
 ### M1-01 · Guard roster and the two-knot rule
-- **Status:** Ready
+- **Status:** Blocked: three failed judge rounds (3 Dec 2026). Code parked on local ref `expansion/m1-01-parked` (6f5f120); see `loop-notes.md`, iteration 1.
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** EX-01, EX-02, EX-03
 - **Files:**
@@ -87,6 +87,12 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Do not draw the knots: message the UI session with the attribute name and note it in Evidence.
   - No change to Shen, the Warden or any existing foe.
 - **Evidence:**
+  - Checks 1 to 4 passed on the parked code: `test_guard_roster` 207/0, `test_guard_knots` 58/0, and `verify_all` SUCCESS (before review rounds 2 and 3, which added small fixes and re-ran both suites).
+  - Studio Play probe on the real path, with a temporary `Knots = 2` Sparring Phantom: the first finish left it standing at 140/140 with `KnotsLeft` 1; the second set `KnotsLeft` to 0 and killed it. No console error beyond the baseline. Not saved to Development, since the card did not pass.
+  - Review: round 1 found the opener leaving a stance-broken guard finishable (fixed). Round 2 found an `Armored` strike skipping the opener (fixed) and co-op Alert memory (partly fixed). Round 3 found the co-op fix incomplete: `AIService` clears `Target` to 0 while the guard stays Alert. It also judged the burn-KO credit race blocking; the builder disputes that.
+  - Two open items for the rework are in `loop-notes.md`: the co-op opener fix, and a ruling on the burn-KO dispute.
+  - The acceptance-3 wording "dies on one break, as today" is inexact: a finish deals 60% of max HP, so an unhurt knotless foe survives one. The test checks today's rule unchanged.
+  - The UI session has the `KnotsLeft` attribute name; drawing it waits for this card.
 
 ### M1-02 · The three-answer threat code
 - **Status:** Ready

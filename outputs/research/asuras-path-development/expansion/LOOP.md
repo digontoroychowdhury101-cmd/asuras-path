@@ -35,11 +35,11 @@ Side states: `Needs creator`, `Blocked`, `Rework`.
 
 A card becomes Verified only when all seven checks pass on the commit being pushed:
 
-1. **Its own tests.** The acceptance tests were written first as Lune tests under `tools/`, seen to fail, and now pass.
-2. **The full suite.** `ASURA_BUILD_OUTPUT=work/verify.rbxlx bash tools/verify_all.sh` ends with `SUCCESS`.
-3. **Nothing weakened.** `git diff --numstat <card start>..HEAD -- tools/` shows no deleted test lines, unless the card names that test. The number of `tools/test_*` files does not fall.
+1. **Its own tests.** The acceptance tests were written first as Lune tests under `tools/`, seen to fail, and now pass. A suite that imports `@lune/` runs in `lune_compat.py --all`; a plain Luau suite runs only if it has its own line in `verify_all.sh`, so add one.
+2. **The full suite.** `ASURA_BUILD_OUTPUT=work/verify.rbxlx bash tools/verify_all.sh` ends with `SUCCESS`. On Windows, put the `python3` shim first on `PATH` (project memory `windows-python-verify`: UTF-8 and the `work/.venv` interpreter), or `lune_compat` fails on a cp1252 decode.
+3. **Nothing weakened.** The card's own test changes delete no test lines, unless the card names that test: before the commit, `git diff --numstat HEAD -- <the card's tools/ paths>`; after it, `git show --numstat <card commit> -- tools/`. A range diff over all of `tools/` is wrong here, because it counts other sessions' uncommitted work. The number of `tools/test_*` files does not fall.
 4. **Guard suites untouched.** `test_profile_integrity`, `test_persistence_migration`, `test_shen_integration`, `test_shen_lake`, `test_combat_*` and `test_progression_*` show no diff and stay green. A card may change one only if the creator approved that change on the card.
-5. **Studio Play, one player.** The card's probe script prints `PASS`, and the console shows no error line that is missing from the baseline list in `loop-notes.md`. The first iteration records that baseline.
+5. **Studio Play, one player.** The card's probe script prints `PASS`, and the console shows no error line that is missing from the baseline list in `loop-notes.md`. The first iteration records that baseline. Read the console after the server prints `Server ready` and the terrain completes, about 90 seconds into Play.
 6. **An independent review.** A reviewer agent with a fresh context, never the builder, reads the diff, the card and section 5, and reports no blocking finding.
 7. **Landed.** Saved to Development, committed with explicit paths and pushed. The Development version and the commit go in the card's `Evidence:` line.
 
@@ -61,7 +61,7 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
 ## 6. One iteration
 
 0. **Budget.** Call `get_usage`. If the 5-hour window is at 75% or more, sleep until it resets. If the weekly window is at 85% or more, stop and report.
-1. **Sync.** Run `git status` and `git fetch`, then fast-forward `ux/onboarding-overhaul` if the tree allows. Never stash or reset. Read the top of `BOARD.md`, `loop-notes.md` and `PROJECT_STATE.md`.
+1. **Sync.** Run `git status` and `git fetch`, then fast-forward `ux/onboarding-overhaul` if the tree allows. Never stash or reset. Read the top of `BOARD.md`, `loop-notes.md` and `PROJECT_STATE.md`. The lead edits `BOARD.md` too: read it again right before every edit to it.
 2. **Pick.** Resume a card left `Building` by an earlier iteration (an L card may need more than one). Otherwise take the first `Rework` card. Otherwise take the first Ready card whose dependencies are Verified or Accepted and whose files no other session owns. Set it to `Building` with the time, and record the start commit in `loop-notes.md`.
 3. **Tests first.** Write the card's acceptance tests, run them and see them fail (`ecc:tdd-workflow`).
 4. **Build.**
@@ -70,17 +70,19 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
    - Writing and art: follow `antislop`.
    - Code slices may go to codex-worker and audits to agy-worker, within the agent limits in section 9.
 5. **Judge.** Run checks 1 to 4, then the reviewer (check 6). On a failure, fix and judge again. After three failed rounds, mark the card `Blocked` with the reason and go to step 8.
+   - A blocked card's code must not stay uncommitted in the shared tree, where another session could commit half of it. Park it first: commit the card's files through a temporary index onto a local ref `expansion/<card>-parked`, which is never pushed or checked out. Then take only the card's own edits back out of the tree. If Studio holds them, revert them there by hash-guarded patch. Record the ref in the card's status and in `loop-notes.md`.
+   - When the builder disputes a finding, it records the dispute and its evidence for the lead. The finding still counts as a failed round.
 6. **Studio.**
    1. Take the Studio lock (section 9).
-   2. Sync by the hash-guarded method (project memory `studio-sync-without-rojo`).
-   3. Run the card's Play probe (check 5).
-   4. Delete `ServerStorage.StylAnimator` and any temporary rig.
+   2. Sync the card's working files by the hash-guarded method (project memory `studio-sync-without-rojo`): each Studio script must hash to the start commit's version before the patch and to the working file after it. The card lands only in step 7, so there is no commit to sync from yet. Hash Studio's copies first: a live sync from another session may already hold the working files.
+   3. Run the card's Play probe (check 5). An `execute_luau` `require` gets its own copy of every module, not the running game's, so run the probe as a temporary server `Script` in `ServerScriptService` that reports through attributes. `WorldDefinitions` is deep-frozen, so a probe-only row goes in as a temporary Edit-mode line before Play and comes out, checked by hash, after.
+   4. Delete `ServerStorage.StylAnimator`, the probe script, any probe-only line and any temporary rig.
    5. Save to Development, then release the lock.
    - A failed probe counts as a judge round: go back to step 5.
 7. **Land.**
    1. Add a `PROJECT_STATE.md` line of at most 60 words through an index blob, so the creator's STYL line stays unstaged.
    2. Check that `git diff --cached` is empty before staging anything else.
-   3. Stage explicit paths, commit and push.
+   3. Stage explicit paths, commit and push. If a file the card touched also holds another session's uncommitted hunks (`default.project.json` often does), commit only the card's hunk: build that file's blob from `git show HEAD:<file>` plus the card's change, and commit through a temporary index (`GIT_INDEX_FILE`, `read-tree HEAD`, `update-index --cacheinfo`, `write-tree`, `commit-tree`, `update-ref` with the old value).
 8. **Record.** Set the card to `Verified` or `Blocked`, with its evidence. In `loop-notes.md`, write what was learned and what comes next.
 9. **Pace.** Call `ScheduleWakeup` with the same loop prompt:
    - 120 s if the 5-hour window is under 50%;
