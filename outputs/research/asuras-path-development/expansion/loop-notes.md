@@ -18,6 +18,13 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 4 · M2-01 · Altar party (3 Dec 2026)
+
+- **Started:** 15:10 AEDT, start commit 0007d09. Built by codex-worker; judged here.
+- **Result:** Verified for one player, commit 147fe18, Development v233. Review round 1 FAIL (party prompts on Interact hid Rest), round 2 PASS. `test_party_rules` 75/0, `verify_all` SUCCESS, single-client Play probe PASS.
+- **Learned:** ProximityPrompts on one key show only one at a time, so new world prompts need their own key or Rest disappears. Roblox no longer returns invite recipients, so joins are friend-gated with the party id in `LaunchData`.
+- **Owed:** the two-player Play check; a gamepad button for party prompts (creator's call).
+
 ## Iteration 3 · M1-02 · Blocked after three rounds (3 Dec 2026)
 
 - **Built by** codex-worker (round 1) and agy-worker (rounds 2 and 3). `verify_all` SUCCESS with the card in the tree (threat code 47/0, photosensitivity 240/0).

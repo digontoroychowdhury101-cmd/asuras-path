@@ -314,7 +314,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 *Decision D2 (3 Dec): the altar party of three, built in this order. The loop moves these cards from `Needs creator` to `Ready` at the start of its next iteration (`LOOP.md` section 12). M2-02 still needs the creator's word, written on that card, before it changes `test_combat_*`. Every card here also needs the two-player Play check, recorded apart from the single-player one. Where the loop cannot run it, the card stays Verified for one player, and its Evidence says the two-player check is still owed.*
 
 ### M2-01 · Altar party
-- **Status:** Ready
+- **Status:** Verified for one player (3 Dec 2026), commit 147fe18, Development v233. The two-player check is still owed.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** nothing · **Design:** EX-40
 - **What the player sees:** at an incense altar, "Invite" opens Roblox's own invite prompt. Up to three friends form a party.
@@ -326,6 +326,14 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. Two-player check: two clients form a party and each sees the other's party state.
 - **Boundaries:** the party marks by the health bar are a hand-off to the UI session. No chat of our own.
 - **Evidence:**
+  - `PartyRules` (shared) holds the rules; `PartyService` owns the table. Requests go through one remote with an exact field set, a GUID check, a rate budget and a 12-stud altar range. A request naming a party the player is not in is rejected.
+  - Roblox no longer tells the game who was invited, so a join is friend-gated: the invite carries the party id in `LaunchData`, and the server accepts a joiner only while the party is live, has room (three with the leader), and the joiner is a Roblox friend of a member (`IsFriendsWithAsync`, cached 60 s).
+  - Leaving, disconnecting or the leader leaving passes the lead to the next member; a party of one ends. `test_party_rules` 75/0 covers these with stand-in players, and `test_input_map` 491/0.
+  - Review round 1 FAIL: the party prompts shared Rest's key, and Roblox shows one prompt per key, so Rest vanished. Fixed: party prompts use U and their own binding; Rest keeps Z / X. Round 2 PASS.
+  - `verify_all` SUCCESS. Single-client Play probe PASS: Rest enabled on Z, all three party prompts on U, solo `PartyId`, `PartyLeader` and `PartyMembers` replicate. Console matches the baseline. Saved Development v233.
+  - Both Bootstrap start lines (one each) were committed with the UI session's OK, by explicit path.
+  - Hand-off to the UI session: party marks read `PartyId`, `PartyLeader` and `PartyMembers`.
+  - Open: the two-player check (acceptance 5) is owed. Party prompts have no gamepad button, because every pad button is bound; that is the creator's call. A member's Invite and Leave share U, and Roblox shows one. An invite may land on a different server. A failed friend lookup is not cached.
 
 ### M2-02 · Safety kit and bell-calls
 - **Status:** Ready
