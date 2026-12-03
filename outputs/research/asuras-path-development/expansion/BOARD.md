@@ -667,7 +667,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **Owed:** the two-player check (two flagged players enter together and the Twins scale for two; an unflagged friend stays out); a Studio replay of Shen's reset and victory; a visual check of the west embankment (fill up to 73.6 studs) and of the clue from the route; the AR02 meshes for domes, arcades and statues (Opus with `blender-director`, under the heavy lock).
 
 ### M4-02 · Both kill orders, wipe and retry
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit d88e386, Development v287. Still owed: the two-player check (items 1, 3 and 5), a Studio replay of Shen's reset and victory, and the overhead-tag fix in the UI session's `DuoBars`.
 - **Creator:**
 - **Size:** M · **Depends on:** M4-01 · **Design:** audit rank 2
 - **Files:**
@@ -685,6 +685,15 @@ First the system, then the grave robbers and bandits the creator asked for, then
   7. After cleanup, the court holds no leftover parts, sounds or connections from the fight. The counts before and after go in Evidence.
   8. Tests cover items 1 to 5. The two-player Play check covers items 1, 3 and 5.
 - **Evidence:**
+  - **Tests first:** `test_twins_orders` (new, 79/0) and 15 appended checks in `test_boss_runtime.py` (nothing removed). On HEAD only one case failed, in both orders: a Twin that fell while its partner was under a killing deathblow swore the oath, and the oath's full restore cleared the partner's pending KO, so the dying Twin came back at full health.
+  - **Fix:** `BossDuo.luau:33-36` adds `executed(id)`, the same test CombatRules uses when a deathblow ends. The survivor of such a fall swears nothing, and its own KO completes the fight once. AIService, WorldService and BossEffects are unchanged, and the party-scale code is untouched. Shen has one member, so the branch never runs for him.
+  - **Covered offline:** both kill orders (one oath, full restore, one completion, repeated KO events pay nothing twice); two falls in one step and a fall during an execution (no oath); a wipe (no reward; both Twins, their attacks, the pending wave and the handoff gone) and a same-client retry with fresh Twins at base health for the new roster; unflagged, distant and late players kept out; one death of two leaves the fight running and both Twins rescale; a disconnect behaves the same. `--all` 80/0. Protected suites pass with no diff (`test_boss_runtime` only gains lines).
+  - **Review:** PASS in one round.
+  - **Studio (v287):** `m4_02_orders` PASS for one player: Zhao first and Ox first each swear one oath with a full restore; three seeded wipes end the fight with one reset and no victory; the same client re-enters with fresh Twins on new root parts; the double fall swears no oath. The first run failed one count because the Amberfall falls' roar, built by the landmark builder during Play, was counted as a fight leftover; the probe now leaves world ambience under `Map_Overworld` out.
+  - **Counts (acceptance 7):** before the first fight: 49 parts, 0 sounds and 0 emitters in the grounds, 0 sounds in the Workspace, 0 Twin bodies, no handoff. During: 81 parts, 2 Twin bodies, 2 pair members, handoff open. After the last cleanup: 49 parts, 0 sounds, 0 emitters, 0 Workspace sounds, 0 bodies, no handoff. Roblox cannot count script connections, so the probe counts the server's fight registrations instead.
+  - **Acceptance 6 (overhead tag): the audit's guess is right.** The bars stay correct after a stream-out or disconnect, but `DuoBars.luau:117` attaches the overhead tag to the Twin's root once and never re-attaches it. When the Twin streams back in on a new root part, the tag stays on the old one and disappears for the rest of the fight. `DuoBars` is a UI-session file, so the loop did not edit it. **Hand-off for the UI session:** right after line 117, add `if row.Tag and entity.Root and row.Tag.Adornee ~= entity.Root then row.Tag.Adornee = entity.Root end`.
+  - **For the creator:** when both Twins are executed close together, the finish camera does not play (`AIService.luau:1572-1576` still counts the executed partner as standing). HEAD behaved the same. Want the camera? It is a one-line change.
+  - **Owed:** the two-player check (both orders with the clear paid once to each player, a wipe of two and a retry, one death leaving the fight running, both Twins sized for two, the tag on a second client after a stream-out); a Studio replay of Shen's reset and victory.
 
 ### M4-03 · Move reads that match the server
 - **Status:** Ready

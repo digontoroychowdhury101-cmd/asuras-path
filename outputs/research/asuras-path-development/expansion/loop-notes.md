@@ -18,6 +18,15 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 18 · M4-02 · Both kill orders, wipe and retry (4 Dec 2026)
+
+- **Started:** from e50e185, usage 41% (weekly 42%).
+- **Build:** an Opus builder wrote the tests first; only the fall-during-execution case failed on HEAD. BossDuo fix (9 lines). Review PASS, `verify_all` SUCCESS. Commit d88e386.
+- **Studio (Development v287):** BossDuo synced by hash; `m4_02_orders` PASS after one probe fix (world ambience counted as a fight leftover).
+- **Learned:** a probe that counts Workspace-wide leftovers must leave out world builds that finish during Play (the landmark builder runs for about 70 s).
+- **Hand-off:** the overhead-tag fix in `DuoBars` belongs to the UI session; the exact line is on the card.
+- **Next:** M4-03 (move reads) is Ready; M4-04 now has its dependency met too.
+
 ## Iteration 17 · M4-01 · The Twins' court (4 Dec 2026)
 
 - **Started:** from 66f2659, usage 21% (weekly 40%). M1-04 to M1-08 and M2-06 wait on M1-03, so M4-01 is the first Ready card with its dependencies met.
