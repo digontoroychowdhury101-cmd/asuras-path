@@ -12,7 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
-local Catalog = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("ShopCatalog") :: ModuleScript) :: any
+local Catalog = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("ShopCatalog") :: ModuleScript) :: any -- mapped beside Shared, not in it
 local Effects = require(ReplicatedStorage.AsurasPath.Shared:WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local C = Forge.Color

@@ -96,5 +96,7 @@ for _, name in { "HudForge", "TitleScene", "TitleMotion", "TitleScreen", "Charac
 	check(name .. " is mapped into the place", string.find(project, '"src/client/Controllers/' .. name .. '.luau"', 1, true) ~= nil)
 end
 
+check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)
+
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))
 if failed > 0 then error("ui rebuild failed") end
