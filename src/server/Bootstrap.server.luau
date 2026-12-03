@@ -448,6 +448,13 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, crows.Destroy)
 	end)
 	if not crowsStarted then warn("[Asura] Witness birds startup failed: " .. tostring(crowsError)) end
+	-- Expansion M3-04: the odd-corner rooms and their puzzles (after WorldService).
+	local cornersStarted, cornersError = pcall(function()
+		local corners = require(Services:WaitForChild("OddCornerService", 10) :: ModuleScript) :: any
+		corners.Start()
+		table.insert(disconnectors, corners.Destroy)
+	end)
+	if not cornersStarted then warn("[Asura] Odd corners startup failed: " .. tostring(cornersError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true

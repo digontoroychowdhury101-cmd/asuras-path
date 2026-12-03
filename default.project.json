@@ -371,6 +371,9 @@
           "WitnessBirds": {
             "$path": "src/shared/WitnessBirds.luau"
           },
+          "OddCorners": {
+            "$path": "src/shared/OddCorners.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -781,6 +784,9 @@
           },
           "WitnessBirdService": {
             "$path": "src/server/Services/WitnessBirdService.luau"
+          },
+          "OddCornerService": {
+            "$path": "src/server/Services/OddCornerService.luau"
           },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"
