@@ -383,7 +383,11 @@ The creator answered the open calls on 2 Dec. Each entry names the agent and its
     - ten creator decisions.
   - `expansion/BOARD.md` holds four milestones of cards. Milestones 1 and 3 are Ready. Co-op (2) waits for decision D2 and the Twin Sentinels (4) for D9.
   - `expansion/LOOP.md` is ready for stage 1: the first iteration runs by hand in its own session.
-- **Next:** the creator answers the decisions at the foot of `BOARD.md`, and the loop session builds card M1-01.
+- **Decisions, 3 December:** the creator took the lead's recommendation on D1 to D9. The board gained:
+  - P-01: Colosseum wagers closed, with pending stakes refunded (D4);
+  - M1-09: vow beads, waiting for the bonus numbers (D1);
+  - M4-01 to M4-05: full Twin Sentinels cards for the Forest court, open after Shen, rewards kept (D9).
+- **Next:** the loop session finishes card M1-01, then takes P-01. Milestone 2 moves to Ready at its next iteration.
 
 ## Status, 2 December 2026, evening
 

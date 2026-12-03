@@ -23,7 +23,7 @@ Everything hangs on the approved lore: `../story-decisions.md` 1.3 and 2.3, `../
 - **Quests react.** Every road story has three ways through, and the world answers what you did in one line.
 - **Co-op.** Friends form a party of up to three at an altar. Foes scale to the party, each player gets their own rewards, and nobody can hurt a friend.
 - **Healthy hooks only:** curiosity, mastery and friends. There is no daily-login pressure, no paid randomness, and no punishment for missing a day.
-- **Your decisions.** Section 9 lists what only the creator can decide. The loop starts on cards that need none of them.
+- **Your decisions.** Section 9 lists what only the creator can decide. On 3 December the creator took the recommendation on D1 to D9.
 
 ## 1. What the research agrees on
 
@@ -210,11 +210,11 @@ Shared servers, Colosseum duels, wagers and the ally-heal Sutra exist. Co-op doe
 
 - **Party size:** three (Elden Ring P10, Co-op P1). PBZ P14 suggests five; three keeps scaling and phones manageable.
 - **Talking:** Roblox's own text and voice tools only. The game builds no chat of its own (Co-op P17).
-- **A risk the research found: wagers.** The Colosseum wager stakes Essence, and winners receive 1.8 times the stake (`src/server/Services/WagerService.luau:104`). Roblox's rules, as quoted in 2023, bar simulated betting with in-experience items of value. The current text was not read, so this is unverified. The safe version is duels for rank and a title, with no pot (Co-op P9). This is decision D4.
+- **A risk the research found: wagers.** The Colosseum wager stakes Essence, and winners receive 1.8 times the stake (`src/server/Services/WagerService.luau:104`). Roblox's rules, as quoted in 2023, bar simulated betting with in-experience items of value. The current text was not read, so this is unverified. The safe version is duels for rank and a title, with no pot (Co-op P9). This is decision D4: the creator chose no pot until the rule is checked (3 Dec), and card P-01 closes the pot.
 
 ## 8. Progress without mob farming
 
-- **Vow beads** (Sekiro P3) need no save change: the bead count can be the number of `world.minibosses` flags (section 2.0). Every four beads would raise maximum health and posture at an altar. The bonus is a progression number, so the creator sets it (D1), and `test_progression_*` stays green.
+- **Vow beads** (Sekiro P3) need no save change: the bead count can be the number of `world.minibosses` flags (section 2.0). Every four beads would raise maximum health and posture at an altar. The creator chose vow beads (D1, 3 Dec). The bonus is a progression number, so the creator sets it; card M1-09 proposes numbers and waits for them. `test_progression_*` stays green.
 - **Pillar shards** (Elden Ring P13) would need a new saved count, so a schema decision.
 - **Earned drops with odds shown** and a bad-luck counter (Co-op P14). Earned, never sold.
 - **A rested bonus, not streaks** (Co-op P15): a little extra Essence after a long break, with nothing lost for time away. An economy decision.
@@ -224,7 +224,7 @@ Shared servers, Colosseum duels, wagers and the ally-heal Sutra exist. Co-op doe
 
 ## 9. Decisions for the creator
 
-The loop starts on cards that need none of these. A card that needs one waits as `Needs creator`. Each row gives the lead's recommendation.
+Each row gives the lead's recommendation. On 3 December 2026 the creator took it for D1 to D9: "I agree with the lead's suggestion for all of them." The answers are recorded at the foot of `BOARD.md`, and D10 stays later. A card that needs a decision not yet made waits as `Needs creator`.
 
 | # | Decision | Options | Recommendation | Blocks |
 |---|---|---|---|---|

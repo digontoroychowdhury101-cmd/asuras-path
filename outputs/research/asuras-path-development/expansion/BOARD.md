@@ -11,7 +11,8 @@ Loop: run
 - The loop writes only `Status:` and `Evidence:`. The creator writes `Creator:` (`Accept`, `Rework: <note>`, `Hold` or `Drop`).
 - The loop takes cards in board order: a card left `Building` first, then the first `Rework` card, then the first `Ready` card whose dependencies are `Verified` or `Accepted`.
 - Every card also passes the seven checks in `LOOP.md` section 4 and the "every card" list in `DESIGN.md` section 10.
-- The lead wrote this first board from the creator's request: "small mini mini bosses like grave robbers, bandits", and "endless lore and small easter eggs and mini quests". Milestone 2 waits for decision D2.
+- The lead wrote this first board from the creator's request: "small mini mini bosses like grave robbers, bandits", and "endless lore and small easter eggs and mini quests".
+- On 3 December 2026 the creator answered decisions D1 to D9, taking the lead's recommendation on each. The answers are in the table at the foot of this board.
 
 ## Facts every card relies on
 
@@ -23,6 +24,36 @@ Loop: run
   - The original session's files: `ItemInspection`, `InspectionStage`, `InspectionCues`, `ArmorView`, `RoofFades` and `CameraClearance`.
   - Any file with uncommitted changes the loop did not make (check `git status`).
   - A card that needs one of these gets a hand-off message to the owner, noted in its Evidence.
+
+---
+
+## Policy: before the next guard
+
+The loop takes this card as soon as its current card is done.
+
+### P-01 · Colosseum duels without a pot
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** `DESIGN.md` section 7 (the wager risk), decision D4
+- **Files:**
+  - `src/server/Services/WagerService.luau` and `src/shared/ArenaRules.luau`;
+  - the wager checks in `tools/test_progression_runtime.py` and `tools/test_colosseum_runtime.luau`;
+  - new `tools/test_wagers_closed.luau`.
+- **What the player sees:** spectators still watch duels from the balcony, but they can no longer stake Essence on them. The wager panel says wagers are closed. Duelists still fight for rank.
+- **Why:** a spectator stakes 50 to 500 Essence on another player's duel, and winners receive 1.8 times the stake (`WagerService.luau:104`). Roblox's rules, as quoted in 2023, bar simulated betting with items of value, and the current text has not been read. The creator chose no pot until the rule is checked (D4, 3 Dec).
+- **Acceptance:**
+  1. One switch in `ArenaRules` closes wagers. While it is off, the server refuses every `Wager` action and takes no Essence. `Refresh` still answers, with a message that wagers are closed.
+  2. Every wager still `Pending` settles as a full refund of its stake, whether its match ends, the server shuts down or `Recover` runs at the next join. Nothing pays out and nothing is lost. `Settled` records stay as they are.
+  3. The save schema (version 4), the `arenaWagers` field and the `AsuraSpectatorWagers_v1` store are unchanged. No record is deleted.
+  4. Duels, ranks (ELO), match ids and the match journal are unchanged. `test_colosseum_runtime` keeps its duel and ELO checks, and they pass.
+  5. The creator's D4 answer approves changing the wager checks in `tools/test_progression_runtime.py` (lines 637 to 673 today) and in `tools/test_colosseum_runtime.luau`. The 1.8× payout checks become checks that wagers are refused and pending stakes refunded. No other line of a guard suite changes, and no check is removed without a replacement.
+  6. The rule check: read Roblox's current Community Standards and Terms of Use on gambling. Record the links, the date read and a one-sentence summary in Evidence. The pot stays off whatever they say; whether it ever returns is the creator's call.
+  7. Play probe: a spectator's wager is refused with the closed message and their Essence does not change, and a seeded pending wager refunds in full. `PASS`.
+- **Boundaries:**
+  - Keep the wager code behind the switch. Do not delete it.
+  - No change to the duel queue, ranks or duel rewards.
+  - The panel's layout belongs to the UI session. If it needs more than the server's message, hand it off.
+- **Evidence:**
 
 ---
 
@@ -208,11 +239,34 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Boundaries:** existing altar ids and positions stay as they are.
 - **Evidence:**
 
+### M1-09 · Vow beads
+- **Status:** Needs creator (D1: the bonus numbers)
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** `DESIGN.md` section 8, decision D1
+- **Files:**
+  - the derived-stat step (`Store.DeriveStats`, `src/server/ProfileStore.luau:213`, with `src/shared/ProgressionRules.luau`);
+  - new `tools/test_vow_beads.luau`.
+- **What the player sees:** every guard beaten for the first time leaves a vow bead. Every fourth bead raises maximum health and posture a little. Beads come only from first defeats, so they cannot be farmed.
+- **Lore hook:** the order tied one bead to a cord for every vow kept. The guards' vows are broken, and you keep the beads.
+- **Proposed numbers, for the creator to confirm or change:** each step of four beads gives +6 maximum health (about one early Vigor level) and +3 posture (about two early Endurance levels). At most six steps (24 beads), so +36 health and +18 posture in all. The card waits until the creator sets the numbers.
+- **Acceptance:**
+  1. The bead count is the number of `world.minibosses` flags, so the Warden's flag counts. No save change; schema version 4 is unchanged.
+  2. Steps are the bead count divided by four, rounded down, up to the cap. The numbers live in one data table.
+  3. The server adds the bonus where derived stats are computed. The client sends nothing.
+  4. With no beads, every derived stat equals today's value, so `test_progression_*` show no diff and pass.
+  5. Ranked Colosseum duels carry no bead bonus, the same way they carry no forge reinforcement (`rankedStats` in `ColosseumService.luau`).
+  6. `test_vow_beads`: 0, 3, 4, 8, 24 and 40 beads give 0, 0, 1, 2, 6 and 6 steps, with the expected health and posture.
+  7. Play probe: a test profile with four flags has the step's extra health and posture after an altar rest, and one with three has none. `PASS`.
+- **Boundaries:**
+  - A bead count on screen is a hand-off to the UI session.
+  - No new saved count. That would be pillar shards, which the creator did not choose.
+- **Evidence:**
+
 ---
 
 ## Milestone 2: play with friends
 
-*Waits for decision D2. Every card here also needs the two-player Play check, recorded apart from the single-player one. Where the loop cannot run it, the card stays Verified for one player, and its Evidence says the two-player check is still owed.*
+*Decision D2 (3 Dec): the altar party of three, built in this order. The loop moves these cards from `Needs creator` to `Ready` at the start of its next iteration (`LOOP.md` section 12). M2-02 still needs the creator's word, written on that card, before it changes `test_combat_*`. Every card here also needs the two-player Play check, recorded apart from the single-player one. Where the loop cannot run it, the card stays Verified for one player, and its Evidence says the two-player check is still owed.*
 
 ### M2-01 · Altar party
 - **Status:** Needs creator (D2)
@@ -355,39 +409,140 @@ First the system, then the grave robbers and bandits the creator asked for, then
 
 ## Milestone 4: the Twin Sentinels
 
-*Waits for decision D9. The audit is [../twins-audit-codex.md](../twins-audit-codex.md) (Codex, 3 Dec 2026). Players cannot reach the Twins in the active world: the cutover removed the gate and marks the encounter inactive (`src/shared/Overworld.luau:277-283`, `:1739-1763`). Both fighters have mapped models, published clips (59 for Zhao, 45 for the Iron Ox) and working pair logic. Detailed acceptance lists are written once D9 is answered, from the audit's ranked list.*
+*Decision D9 (3 Dec): the court goes on the reserved Forest site, the fight opens after Shen, and the existing rewards are kept. The cards follow the ranked list in [../twins-audit-codex.md](../twins-audit-codex.md) (Codex, 3 Dec 2026). Today players cannot reach the Twins: the cutover removed the gate and marks the encounter inactive (`src/shared/Overworld.luau:277-283`, `:1739-1763`). Both fighters have mapped models, published clips (59 for Zhao, 45 for the Iron Ox) and working pair logic.*
 
-| Card | Audit rank | Work | Size | Risk |
-|---|---|---|---|---|
-| M4-01 | 1 | Choose the court site and make it playable: approach, floor, gate, spawn and return | L | High: world progression and the Shen barrier, if shared setup changes |
-| M4-02 | 2 | Prove both kill orders, wipe and retry, disconnect and stream-out, with two clients | M | Medium |
-| M4-03 | 3 | Make the move reads match the server: charge lanes, the hammer wave, Zhao's light lead | M | High for combat, if shared timings change |
-| M4-04 | 4 | Verify rewards and old profiles for both kill orders | M | High: progression and persistent ids |
-| M4-05 | 5 to 7 | Entrance and oath presentation, model and clip polish in play, the oath clue and codex entry | M | Medium |
+**Rules for every card in this milestone:**
+- The ids `GeneralZhao`, `IronBull` and `TwinSentinels`, and the legacy alias, never change.
+- Shen's barrier (`Overworld.Barrier`, `Gate_AshColosseum`), Shen's lake, the lobby arrival and the corridor cutover stay as they are. `test_shen_integration` and `test_shen_lake` show no diff and pass. If shared boss code changes, Shen's reset and victory are played again in Studio.
+- The other four archived bosses stay inactive.
+- Each card needs the two-player Play check, recorded apart from the single-player one.
+- Kept as they are today (D9): the survivor's full restore and the Iron and Lightning exchange after the first fall; the clear's rewards; Iron Oath armor as the Ox's share; and the mastery and ore paid for Zhao's fall even when the attempt then fails (`outputs/post-f26-step6-2026-10-26/README.md`, "Bull weapon mastery"). The creator can change any of these on a card.
 
-- **Status:** Needs creator (D9)
+### M4-01 · The court on the reserved Forest site
+- **Status:** Ready
 - **Creator:**
+- **Size:** L · **Depends on:** nothing · **Design:** audit rank 1, decision D9
+- **Files:**
+  - `src/shared/Overworld.luau` (the reserved site and the cutover loop);
+  - `src/server/Services/BossArenas.luau`, `src/server/Services/WorldService.luau` (gate registration) and `src/shared/Objectives.luau`;
+  - the court's dressing;
+  - the Twins' lines in `tools/test_overworld_data.luau` (304 to 318 today) and `tools/test_cutover.luau`;
+  - new `tools/test_twins_court.luau`.
+- **What the player sees:** after Shen falls, a new objective points to a broken processional court in the Bellwood. Its gate opens for players who have beaten Shen. Before that it stays shut and gives one line of lore.
+- **Acceptance:**
+  1. Survey the ground at the reserved site (`-1900, 150, -3100`; the height 150 is a placeholder). The court, gate, entry, both spawn points and the return points use the surveyed height, which goes in Evidence.
+  2. Only `TwinSentinels` becomes active. Its gate, trigger, bounds and both spawn points are registered together, and the arena is checked ready before anyone is let in.
+  3. The server admits a player only if `world.bosses.GrandmasterShen` is set. The client cannot open the gate.
+  4. The court fits both fighters (the Ox stands 16 studs off Zhao), the 50-stud charge path and the camera boom. Nothing decorative stands in a fight lane, and lunges that end near each wall are tested, reusing the `test_twins_monastery` checks that still apply.
+  5. The objective appears only after Shen's defeat, and a clue to the route stands at a real entrance.
+  6. In `test_overworld_data` and `test_cutover`, only the Twins' lines change. The checks on Shen's barrier and on the other four archived bosses stay as they are and pass.
+  7. The court does not overlap the Bellwood temple work. Check the landmark layout and `outputs/claude-open-world-2026-11-14/handoff/CLAUDE_BELLWOOD_REPLACEMENT_HANDOFF.md` first. If it would overlap, stop, message the original session, and let the creator choose.
+  8. The court follows the AR02 brief (`outputs/visual-audit-2026-11-05/production/prompts/AR02_TWINSENTINELS_ARENA.md`) at the larger arena scale the creator asked for. Any new mesh is built by Opus with `blender-director`, under the heavy-job lock.
+  9. Play probe: a profile with Shen's flag walks from the nearest altar to the gate and enters, and both Twins spawn. A profile without the flag is refused. `PASS`.
+- **Boundaries:**
+  - Do not restart the retired monastery builder. Use its layout only as a reference, and keep terrain ownership local (audit section 5).
+  - The old summit gate stays unregistered.
+- **Evidence:**
 
-## Decisions waiting for the creator
+### M4-02 · Both kill orders, wipe and retry
+- **Status:** Ready
+- **Creator:**
+- **Size:** M · **Depends on:** M4-01 · **Design:** audit rank 2
+- **Files:**
+  - `BossDuo`, `AIService`, `WorldService` and `BossEffects`, only where a check fails;
+  - `tools/test_boss_runtime.py` (add cases, remove none);
+  - the Twins probe in `tools/qa/`, rewired to the new gate.
+- **What the player sees:** the fight plays the same whichever Twin falls first, and after a wipe it can be tried again at once, with no stuck gate, bar, fighter or hazard.
+- **Acceptance:**
+  1. Zhao first and Ox first: the survivor takes the oath once, fully restored, and the second fall completes the fight once.
+  2. Two falls at almost the same moment complete the fight once, with no oath.
+  3. A wipe resets both fighters and cancels their tactics, motion and pending waves. A retry from the same client works.
+  4. A player outside the court is kept out, and a late player stays outside.
+  5. In a two-player fight, one player's death leaves the fight running for the other.
+  6. After a disconnect or a stream-out, the fighters and their bars are still correct. The audit's guess that the overhead tag can point at an old root is checked, and the result recorded.
+  7. After cleanup, the court holds no leftover parts, sounds or connections from the fight. The counts before and after go in Evidence.
+  8. Tests cover items 1 to 5. The two-player Play check covers items 1, 3 and 5.
+- **Evidence:**
 
-Write the answer in the Creator column. Options and the lead's recommendations are in `DESIGN.md` section 9.
+### M4-03 · Move reads that match the server
+- **Status:** Ready
+- **Creator:**
+- **Size:** M · **Depends on:** M4-01 · **Design:** audit rank 3
+- **Files:**
+  - `src/client/Controllers/BossEffects.luau`;
+  - the Twins' cases in `tools/test_boss_presentation.luau` and `tools/test_iron_bull.luau` (add cases, remove none).
+- **What the player sees:** each charge shows its full lane, and the hammer's shockwave shows its full reach as it travels.
+- **Acceptance:**
+  1. Iron Charge (50 studs) and Thunder Quickstep (35 studs) draw lanes that match the server's segment check. The Colossal Hammer wave draws its full 65-stud radius as it travels. The shared ring keeps its 30-stud cap for every other boss.
+  2. Zhao's light-swing lead, and the overlap of one Twin's pulse with the other's melee, are measured in the court before anything changes. The numbers go in Evidence.
+  3. A capture shows Lightning Spear's three deflect beats (0.8, 1.5 and 2.2 s) can be read with the Ox in frame.
+  4. `test_combat_*` show no diff and pass. Nothing flashes, and `test_photosensitivity` passes.
+  5. Play probe: each special plays once in the court, and the probe finds its lane or wave. `PASS`.
+- **Boundaries:** a timing change is scoped to the Twins' looks and moves, and needs the creator's approval written on this card.
+- **Evidence:**
+
+### M4-04 · Rewards and old profiles in both kill orders
+- **Status:** Ready
+- **Creator:**
+- **Size:** M · **Depends on:** M4-02 · **Design:** audit rank 4, decision D9
+- **Files:** `tools/test_boss_rewards.luau` and `tools/test_boss_runtime.py` (add cases, remove none); reward code only where a test finds a fault.
+- **What the player sees:** whichever Twin falls first, the clear pays as it always has, and returning players keep what they earned before the court moved.
+- **Acceptance:**
+  1. The first full clear pays once per profile in either kill order: one sovereign, one remembrance, 4,000 Essence and the usual first-boss materials.
+  2. A wipe after Zhao falls pays his mastery and ore, as today. A later clear still pays the clear once.
+  3. Iron Oath armor still needs the pair's defeat flag, 3,600 Essence and two Starfall Shards.
+  4. A migrated profile with the legacy alias and a spent token keeps its claims and cannot claim twice.
+  5. Thunderfall's Salt Caravan cache listing is unchanged.
+  6. `test_profile_integrity`, `test_persistence_migration` and `test_progression_*` show no diff and pass. Schema version 4 is unchanged.
+  7. Play probe: two test profiles clear the fight, one in each order, and each gets the clear once. `PASS`.
+- **Evidence:**
+
+### M4-05 · Entrance, oath and the pair's clue
+- **Status:** Ready
+- **Creator:**
+- **Size:** M · **Depends on:** M4-02, M4-03 · **Design:** audit ranks 5 to 7
+- **Files:**
+  - `src/client/Controllers/EncounterHandoffController.luau`, `src/client/Controllers/BossMusic.luau` and the Twins' sound bindings;
+  - `src/shared/NarrativeCatalog.luau` for the clue;
+  - clip work under `tools/animation/`, only where a check finds a gap.
+- **What the player sees:** the two fighters are framed together at the start, and the Ox strikes his maul on his shield. Iron and lightning each have their own sound. A carved line near the court hints at the oath they share.
+- **Acceptance:**
+  1. The entrance frames both fighters and plays Zhao's `Intro` and `IntroReady` clips, which today's cue never asks for. The shield strike leads, taken from the end of the Ox's transform clip or a new clip cut from it. This is the lead's default for the audit's fifth question; a voiced line is a later creator call.
+  2. The fight uses the exact full title. The two named bars and the Ox's overhead tag can be read at fight distance, shown by a capture.
+  3. Iron and lightning moves have different sounds, tied to their cues: project sounds, or new ElevenLabs sounds inside the included credits after a usage check.
+  4. In play, check Zhao's face at intro distance and his grip at contact, and the Ox's outline and weapon contact at full speed, the turns, the oath change and both death holds. Add clips only where a check finds a gap.
+  5. Zhao's clip exporter rewrites the shared animation registry from his own ledger. After any run, the Ox's and Shen's entries are restored and checked.
+  6. One clue to the shared oath stands near the court, on a tablet or a notice line, and the codex reveals the pair after the first earned clear. Existing sovereign, reward and ending keys are unchanged.
+  7. Nothing flashes, and fades are eased.
+  8. The two-player Play check covers the entrance and the oath change.
+- **Boundaries:**
+  - The title card, the bars and the overhead tag are UI-session files (`InterfaceController`, `BossHud`, `DuoBars`). Hand those changes off.
+  - Models are rebuilt by Opus only.
+- **Evidence:**
+
+## Creator decisions
+
+On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's suggestion for all of them." Options and reasons are in `DESIGN.md` section 9. New questions go in new rows.
 
 | # | Decision | Lead's recommendation | Creator |
 |---|---|---|---|
-| D1 | Mini-boss progress: vow beads, pillar shards, or neither | Vow beads, counted from the existing mini-boss flags | |
-| D2 | Co-op first step | Altar party of three (Milestone 2) | |
-| D3 | May the loop promote its own template cards, up to three a day? | Yes | |
-| D4 | Wagers: winners receive 1.8 times an Essence stake | No pot until the Roblox rule is checked | |
-| D5 | Borrowed Breath | Later, after the Lift | |
-| D6 | Combat tuning: deflect payback, two-weapon swap | Not before the first guards ship | |
-| D7 | Guard rewards | Keep the default for Milestone 1 | |
-| D8 | Endings that remember | Later | |
-| D9 | The Twin Sentinels: where their court goes, whether they open before or after Shen, and the reward rules (the audit's five questions) | The reserved Forest site, open after Shen; keep the existing rewards | |
+| D1 | Mini-boss progress: vow beads, pillar shards, or neither | Vow beads, counted from the existing mini-boss flags | Agreed, 3 Dec. Card M1-09 waits for the bonus numbers |
+| D2 | Co-op first step | Altar party of three (Milestone 2) | Agreed, 3 Dec |
+| D3 | May the loop promote its own template cards, up to three a day? | Yes | Agreed, 3 Dec |
+| D4 | Wagers: winners receive 1.8 times an Essence stake | No pot until the Roblox rule is checked | Agreed, 3 Dec. Card P-01 |
+| D5 | Borrowed Breath | Later, after the Lift | Agreed, 3 Dec |
+| D6 | Combat tuning: deflect payback, two-weapon swap | Not before the first guards ship | Agreed, 3 Dec |
+| D7 | Guard rewards | Keep the default for Milestone 1 | Agreed, 3 Dec |
+| D8 | Endings that remember | Later | Agreed, 3 Dec |
+| D9 | The Twin Sentinels: where their court goes, whether they open before or after Shen, and the reward rules (the audit's five questions) | The reserved Forest site, open after Shen; keep the existing rewards | Agreed, 3 Dec. Milestone 4 cards |
 
 ## Hand-offs to other sessions
 
 - **The UI session:**
   - knots on the boss bar (M1-01);
+  - the wager panel, if it needs more than the server's message (P-01);
+  - a bead count on screen (M1-09);
   - party marks by the health bar (M2-01);
+  - the Twins' title card, bars and overhead tag (M4-05);
   - the open-vow ledger and Bell Tally pages (idea pool).
 - **The original session:** finishers with a camera cut and the camera and lock-on assist pack (PBZ P8 and P9).

@@ -2,7 +2,7 @@
 
 **What it is.** A repeating job that takes one card at a time from [BOARD.md](BOARD.md), builds it, proves it works, saves it to Development and pushes it. Then it waits for the creator to accept the card. It keeps going until no card is ready or it needs a creator decision.
 
-**Status:** ready for stage 1 (section 10), 3 Dec 2026. All five research reports are in, `DESIGN.md` is complete, and `BOARD.md` holds the first three milestones. Written with `ecc:loop-design-check`, `ecc:continuous-agent-loop` and `ecc:autonomous-loops`.
+**Status:** ready for stage 1 (section 10), 3 Dec 2026. All five research reports are in, `DESIGN.md` is complete, and `BOARD.md` holds a policy card and four milestones. The creator answered decisions D1 to D9 the same day (section 12). Written with `ecc:loop-design-check`, `ecc:continuous-agent-loop` and `ecc:autonomous-loops`.
 
 ## 1. Should this be a loop?
 
@@ -144,11 +144,15 @@ Cards with co-op or other multiplayer parts also need the two-player Play check,
 | Waiting to ask mid-run | Decisions come before launch (section 12). Anything new becomes a `Needs creator` card, not a guess. |
 | Stale docs | The loop reads the board, its notes and `PROJECT_STATE.md` every iteration, and checks `CONTEXT.md` every tenth. |
 
-## 12. Before launch: the creator's decisions
+## 12. The creator's decisions
 
-The decisions, with options and the lead's recommendations, are in `DESIGN.md` section 9. The creator answers them in the table at the foot of `BOARD.md`.
+The decisions, with options and the lead's recommendations, are in `DESIGN.md` section 9. On 3 December 2026 the creator answered D1 to D9 by taking every recommendation. The answers are in the table at the foot of `BOARD.md`.
 
-- **The loop starts without them.** Milestones 1 and 3 need no decision: the creator asked for the grave robbers, bandits, easter eggs and mini-quests by name, and the default guard reward (D7) uses the Warden's existing numbers.
-- **Cards that need a decision wait as `Needs creator`.** Milestone 2 (co-op) waits for D2. Vow beads wait for D1, wagers for D4, Borrowed Breath for D5, and combat tuning for D6.
-- **Until D3 is answered,** the loop may draft `Proposed` cards (section 8) but promotes none of them.
-- **When the creator answers,** the loop moves the cards that decision unblocks to `Ready` at the start of its next iteration and records the answer in `loop-notes.md`.
+- **What the answers unblock:**
+  - D2: Milestone 2. The loop moves its cards to `Ready` at the start of its next iteration and records the answer in `loop-notes.md`. M2-02 still needs the creator's word on that card before it changes `test_combat_*`.
+  - D3: the loop may promote its own template cards (section 8), up to three a day.
+  - D4: card P-01, which the loop takes as soon as its current card is done.
+  - D7: the default guard reward stands for Milestone 1.
+  - D9: Milestone 4, the Twin Sentinels.
+- **Still waiting:** the vow-bead numbers (D1, card M1-09). Borrowed Breath (D5) waits until the Lift ships, combat tuning (D6) until the first guards ship, and endings (D8) and the D10 calls until later.
+- **New decisions** go in new rows of the same table. Until the creator answers one, the cards it blocks wait as `Needs creator`, and the loop moves them to `Ready` at the start of the iteration after the answer.
