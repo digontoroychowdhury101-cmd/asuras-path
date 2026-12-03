@@ -362,6 +362,9 @@
           "GraveRobberCamp": {
             "$path": "src/shared/GraveRobberCamp.luau"
           },
+          "HiddenWalls": {
+            "$path": "src/shared/HiddenWalls.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -764,6 +767,9 @@
           "GraveRobberCampService": {
             "$path": "src/server/Services/GraveRobberCampService.luau"
           },
+          "HiddenWallService": {
+            "$path": "src/server/Services/HiddenWallService.luau"
+          },
           "WagerLedger": {
             "$path": "src/server/Services/WagerLedger.luau"
           },
@@ -950,6 +956,9 @@
         },
         "TownsfolkAnimator": {
           "$path": "src/client/Controllers/TownsfolkAnimator.client.luau"
+        },
+        "HiddenWalls": {
+          "$path": "src/client/Controllers/HiddenWalls.client.luau"
         },
         "AsurasPath": {
           "$className": "Folder",

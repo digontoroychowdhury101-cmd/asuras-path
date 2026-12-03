@@ -427,6 +427,13 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, camp.Destroy)
 	end)
 	if not campStarted then warn("[Asura] Grave-robber camp startup failed: " .. tostring(campError)) end
+	-- Expansion M3-01: the three hidden walls (after WorldService and CharacterService).
+	local wallsStarted, wallsError = pcall(function()
+		local walls = require(Services:WaitForChild("HiddenWallService", 10) :: ModuleScript) :: any
+		walls.Start()
+		table.insert(disconnectors, walls.Destroy)
+	end)
+	if not wallsStarted then warn("[Asura] Hidden walls startup failed: " .. tostring(wallsError)) end
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true
