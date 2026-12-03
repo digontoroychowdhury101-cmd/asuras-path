@@ -352,3 +352,30 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
   - Rim lane walk to `G5_MonasteryRoad`: 52 of 53 legs. The miss is the head node itself, inside station A.
 - **Tests.** `test_landmark_layout` lets the lift's poi and nodes stand inside the monastery clearance. `test_vesperhold_massing` is re-baselined for the lane and the seat. `test_ravine_span` checks that the carved mouths have no dark slab.
 - **Still open.** The dwelling stair, from the rim gate (307) down to the west-wall dwelling shelf (172; §5 and §6). It needs new Blender models: `Amber_Dwelling_Stair` and `Amber_Cliff_Dwelling` A and B.
+
+## 15. Dwelling stair (win-134; offline, 3 December; upload and Play check queued)
+
+- **The terrace.** The dwellings' shelf is the chasm's own layered shelf (`TerrainDef.Chasm.Shelf`, 0.62 to 0.65 of the depth): a terrace about 30 studs wide down the west wall at x -6120..-6085, Y 158 to 185.
+- **ShelfWest is mostly buried.** Its slab runs up to 52 studs under the rim plateau (t 0.05 to 0.30) and up to 64 under this terrace (t 0.50 to 0.80). It has no bed, and the cliff flights stand only where the ground is steep. This is older than this pass and is left for a route pass.
+- **The cut.** `Blockout.Ramps.DwellingStair` runs from the rim lip (-6138, 310.7, -3510), 30 studs north of the monastery gate, down to the terrace at (-6125, 161.9, -3330).
+  - It falls 149 over 181 studs, which is 39 degrees. That is gentler than the plan's 47 and the monastery flight's 52.
+  - The line was the least-cut line found by search.
+  - It has a 20-stud `Bed` marked `Late`. A ramp bed used to be laid before the chasm carve, which made this wall, so the carve would have removed it. A Late bed is laid after the carve and the late pads.
+  - The ground lies on the slab from end to end. The wall side is the cut rock face, up to 63 deep. The chasm side keeps a shoulder no steeper than 45 degrees.
+- **Graph.** The new node `G6_WestShelf` is road-only. The edge `G5_MonasteryRim > G6_WestShelf` is a shortcut, so no road is graded down the wall.
+- **Unchanged.**
+  - The rim gate ground does not move.
+  - The monastery stair band moves 0.12 at most, and the hall 0.03.
+  - All terrain changes stay within x -6316..-5936, z -3672..-3196. The massing sum is re-baselined (-139.4).
+- **Flights.**
+  - The four cliff flights climb 54 to 66 degrees, so the dressing dropped all of them from the 39-degree bed: a flight must climb within -1 to +2 of the ground over its 11 studs.
+  - The new `Amber_Cliff_Stair_Gentle` (`amberfall_ravine.py`, rise 0.4, 8.8 over 11) is built: 2,228 tris, largest sub-mesh 968, 6 x 11.6 x 11.
+  - Owed:
+    - upload it (Studio Open Cloud, the section 5 pipeline);
+    - register it with `kit_registry.py`;
+    - add `Ravine_Cliff_Stair_Gentle` to `STAIR_FAMILY` (first) and to the slot and flight tables.
+- **Tests.**
+  - `test_overworld_terrain` treats a Late bed as a carve: it is left out of the 4-stud continuity check, its wall side must rise, and only its open side keeps the 45-degree bank rule.
+  - `test_landmark_layout` lets `G6_WestShelf` stand 199 from the gate.
+- **Play check (queued).** Walk from the rim gate north along the lip to the stair head, then down the slab to the terrace. Check for no rescues and no stall at either end.
+- **Still open.** The cliff dwellings themselves (`Amber_Cliff_Dwelling` A and B, new models) on the terrace.

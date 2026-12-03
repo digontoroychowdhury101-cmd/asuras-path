@@ -384,6 +384,9 @@ Overworld.Nodes = {
 	-- the pagoda tower; a rim lane forks to it from the rim road. Both road-only (TerrainDef.RoadOnly).
 	G10_FallsFoot = node("junction", "GoldenRavine", nil, -6115, 45, -3815),
 	G5_FallsHead = node("junction", "GoldenRavine", nil, -6240, 332, -3815),
+	-- win-134: the cliff dwellings' terrace on the west wall (the chasm's 0.62 shelf, 158 to 185), at the foot of the dwelling stair
+	-- cut down the wall from the rim beside the monastery gate. Road-only (TerrainDef.RoadOnly).
+	G6_WestShelf = node("junction", "GoldenRavine", nil, -6125, 162.5, -3330),
 	B1_CaravanDescent = node("subarea", "AridBasin", "B1", -7700, 150, -3000),
 	Altar_BasinCistern = node("altar", "AridBasin", "B2", -8100, 40, -2300),
 	B3_KilnWorks = node("subarea", "AridBasin", "B3", -8500, 120, -3300),
@@ -437,6 +440,7 @@ Overworld.Edges = {
 	edge("G3_GrottoRim", "G3_Grotto", "shortcut", 180, "GoldenRavine"), -- carried by the GrottoLift
 	edge("G5_MonasteryRoad", "G5_FallsHead", "optional", 640, "GoldenRavine"), -- the rim lane to the falls lift, forking at the via node: kept off the gate and the stair notch
 	edge("G5_FallsHead", "G10_FallsFoot", "shortcut", 290, "GoldenRavine"), -- carried by the FallsLift
+	edge("G5_MonasteryRim", "G6_WestShelf", "shortcut", 260, "GoldenRavine"), -- the dwelling stair (Blockout.Ramps DwellingStair)
 	edge("G4_FarSide", "Altar_RavineOverlook", "shortcut", 800, "GoldenRavine"),
 	-- AridBasin: caravan road to the cistern and kiln, canyon alternate, salt pan loop, dune ruin
 	edge("G4_FarSide", "B1_CaravanDescent", "main", 1500, "AridBasin"),
@@ -508,6 +512,11 @@ Overworld.Blockout = {
 		-- straight slab into the pad centre and the pad's bank buried its middle 11 studs, so the stairs sank into the slope.
 		{ Id = "SummitSteps", Region = "MountainAscent", A = v(-7200, 1509.5, -7913), B = v(-7200.5, 1550, -7978), Width = 10, Bed = 10,
 			Edges = { "M4_ThousandSteps>Altar_ColosseumAntechamber" } },
+		-- win-134: the dwelling stair, cut down the west wall from the rim lip 30 studs north of the monastery gate to the cliff
+		-- dwellings' terrace (39 degrees, gentler than the monastery's own 52-degree flight). Late: its bed is laid after the chasm
+		-- carve, which made the wall and the terrace, so the cut (up to 27 deep at the lip) and the fill stay.
+		{ Id = "DwellingStair", Region = "GoldenRavine", A = v(-6138, 310.7, -3510), B = v(-6125, 161.9, -3330), Width = 8, Bed = 20, Late = true,
+			Edges = { "G5_MonasteryRim>G6_WestShelf" } },
 	},
 	-- Lifts: a station at each end (Y 0 = on the ground there), the rider is carried A to B or back with the portal fade.
 	Lifts = {
@@ -639,7 +648,7 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true },
+	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -947,6 +956,7 @@ local function data(): any
 		if r.Bed and dx * dx + dz * dz >= 1e-6 then -- a ramp with A at B has no direction: no bed, so no division by its length
 			local s = segment(r.A.X, r.A.Z, r.B.X, r.B.Z, r.A.Y, r.B.Y)
 			s.half, s.bank, s.len, s.cap = r.Width / 2 + 1, r.Bed, math.sqrt(s.len2), 6
+			s.late = r.Late == true -- laid after the chasm carve (a stair cut down the chasm wall)
 			local reach = s.half + s.bank
 			s.minX, s.maxX = math.min(s.x0, s.x1) - reach, math.max(s.x0, s.x1) + reach
 			s.minZ, s.maxZ = math.min(s.z0, s.z1) - reach, math.max(s.z0, s.z1) + reach
@@ -1454,7 +1464,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 
 	-- Ramp beds: the slab's own grade wins over the road and pad banks, so its stairs climb in a cutting or on a low fill.
 	for _, s in D.beds or EMPTY do
-		if x > s.minX and x < s.maxX and z > s.minZ and z < s.maxZ then
+		if not s.late and x > s.minX and x < s.maxX and z > s.minZ and z < s.maxZ then
 			local d, t = segDist(s, x, z)
 			local along = ((x - s.x0) * (s.x1 - s.x0) + (z - s.z0) * (s.z1 - s.z0)) / s.len
 			local w = (1 - smooth((d - s.half) / s.bank)) * smooth(along / s.cap) * smooth((s.len - along) / s.cap)
@@ -1491,6 +1501,16 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 		local dx, dz = math.max(math.abs(x - p.X) - p.HX, 0), math.max(math.abs(z - p.Z) - p.HZ, 0)
 		local w = 1 - smooth(math.sqrt(dx * dx + dz * dz) / p.Blend)
 		if w > 0 then h += w * (p.Y - h) end
+	end
+	for _, s in D.beds or EMPTY do -- Late beds: stairs cut down the chasm wall, laid on the carved ground
+		if s.late and x > s.minX and x < s.maxX and z > s.minZ and z < s.maxZ then
+			local d, t = segDist(s, x, z)
+			local along = ((x - s.x0) * (s.x1 - s.x0) + (z - s.z0) * (s.z1 - s.z0)) / s.len
+			local w = (1 - smooth((d - s.half) / s.bank)) * smooth(along / s.cap) * smooth((s.len - along) / s.cap)
+			if w > 0 then
+				h += w * (s.a + (s.b - s.a) * t - h)
+			end
+		end
 	end
 	return h, roadW, channelW, chasmW
 end

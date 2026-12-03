@@ -655,6 +655,8 @@ do
 		if p.kind == "node G5_MonasteryRim" then continue end -- the rim road's own end node stands on the gate
 		-- the monastery's own service lift (win-134): its POI and end nodes stand beside the tower by design
 		if p.kind == "poi FallsLift" or p.kind == "node G5_FallsHead" or p.kind == "node G10_FallsFoot" then continue end
+		-- and the dwelling stair's foot on the west-wall terrace, 199 below and north of the gate (win-134)
+		if p.kind == "node G6_WestShelf" then continue end
 		for _, q in { o, tower, hall, spire } do
 			local d = math.sqrt((q.X - p.x) ^ 2 + (q.Z - p.z) ^ 2)
 			if d < nearest then nearest, nearestKind = d, p.kind end

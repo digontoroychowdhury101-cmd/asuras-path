@@ -26,6 +26,17 @@ end
 
 -- 2. Continuity: 4-stud neighbours over the whole frame (borders included) never step more than ~6 studs
 -- except across the chasm and channel carves. A handful of converging-road banks may reach 12.
+-- A Late ramp's bed is a carve too (win-134): a stair cut down the chasm wall, whose uphill side is the cut rock face.
+local function inLateBed(x: number, z: number): boolean
+	for _, r in O.Blockout.Ramps do
+		if r.Bed and r.Late then
+			local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
+			local t = math.clamp(((x - r.A.X) * dx + (z - r.A.Z) * dz) / (dx * dx + dz * dz), 0, 1)
+			if math.sqrt((r.A.X + dx * t - x) ^ 2 + (r.A.Z + dz * t - z) ^ 2) <= r.Width / 2 + 1 + r.Bed + 4 then return true end
+		end
+	end
+	return false
+end
 do
 	local over6, worst, pairsN = 0, 0, 0
 	for x = F.MinX, F.MaxX - 4, 16 do
@@ -34,7 +45,7 @@ do
 			for _, d in { { 4, 0 }, { 0, 4 } } do
 				local h2, _, c2, ch2 = O.sampleAt(x + d[1], z + d[2])
 				-- The edge ring (cliffs up to the outer ranges) is steep on purpose; section 10 checks it separately.
-				if c == 0 and ch == 0 and c2 == 0 and ch2 == 0 and O.edgeInset(x, z) > 40 then
+				if c == 0 and ch == 0 and c2 == 0 and ch2 == 0 and O.edgeInset(x, z) > 40 and not inLateBed(x, z) then
 					local s = math.abs(h2 - h)
 					pairsN += 1
 					worst = math.max(worst, s)
@@ -138,8 +149,9 @@ do
 			end
 			check(string.format("ramp %s: end fades within a stud of the slab (worst %.2f)", r.Id, fade), fade <= 1)
 			-- The bank eases into the hillside: across the first 3 studs beside each stair edge the ground rises or falls
-			-- no steeper than 45 degrees, so no trench or wall opens beside the stairs.
-			local bank = 0
+			-- no steeper than 45 degrees, so no trench or wall opens beside the stairs. A Late ramp is cut down a cliff: its
+			-- uphill side is the cut face (any grade, but it must rise), and only its open side keeps the 45-degree shoulder.
+			local bank, wallRises = 0, true
 			for k = 0, 20 do
 				local t = (6 + (len - 12) * k / 20) / len
 				local x, z = r.A.X + dx * t, r.A.Z + dz * t
@@ -147,10 +159,17 @@ do
 					local e = r.Width / 2 + 1
 					local h0 = O.heightAt(x + nx * s * e, z + nz * s * e)
 					local h3 = O.heightAt(x + nx * s * (e + 3), z + nz * s * (e + 3))
-					bank = math.max(bank, math.abs(h3 - h0) / 3)
+					local far = O.heightAt(x + nx * s * (e + r.Bed), z + nz * s * (e + r.Bed))
+					local other = O.heightAt(x - nx * s * (e + r.Bed), z - nz * s * (e + r.Bed))
+					if r.Late and far > other then
+						wallRises = wallRises and h3 >= h0 - 0.5 -- the wall side
+					else
+						bank = math.max(bank, math.abs(h3 - h0) / 3)
+					end
 				end
 			end
 			check(string.format("ramp %s: bank grade beside the stairs %.2f (45 deg = 1.00)", r.Id, bank), bank <= 1)
+			if r.Late then check("ramp " .. r.Id .. ": its cut face rises beside the stairs", wallRises) end
 		end
 	end
 	check("the summit flight has a bed", beds >= 1)

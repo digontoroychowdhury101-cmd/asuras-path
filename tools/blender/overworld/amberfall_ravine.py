@@ -755,6 +755,9 @@ BUILD = [
     ("Amber_Cliff_Stair_Low", lambda: cliff_stair("Amber_Cliff_Stair_Low", 0.7, 2602)),
     ("Amber_Cliff_Stair_Mid", lambda: cliff_stair("Amber_Cliff_Stair_Mid", 1.0, 2603)),
     ("Amber_Cliff_Stair_Steep", lambda: cliff_stair("Amber_Cliff_Stair_Steep", 1.15, 2604)),
+    # win-134: the dwelling stair is cut down the west wall at 39 degrees; the four flights above climb 54 to 66 degrees and were
+    # all dropped from its bed (a flight must climb within -1..+2 of the ground over its 11 studs). 22 x 0.4 = 8.8 over 11.
+    ("Amber_Cliff_Stair_Gentle", lambda: cliff_stair("Amber_Cliff_Stair_Gentle", 0.4, 2605)),
     ("Amber_Grotto_Landing", grotto_landing), ("Amber_Bell_Post", bell_post), ("Amber_Cairn", cairn),
     ("Amber_Cave_Rib", cave_rib), ("Amber_Cave_Roof", cave_roof), ("Amber_Cave_Stair", cave_stair),
     ("Amber_House_A", lambda: house("Amber_House_A", 12.0, 10.0, True, 2701)),

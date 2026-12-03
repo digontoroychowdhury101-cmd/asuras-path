@@ -45,7 +45,10 @@ end
 -- (G5_FallsHead, road-only) across the west rim plateau; up to 5.2 studs within x -6490..-6100, z -4035..-3300, 0.1 or less on the
 -- monastery stair band and none at the rim gate; and the FallsSeat at Y 46 on the lower ledge (x -6129..-6101, z -3831..-3799, up to
 -- 9.6 studs of fill at its chasm edge); -156.6 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236266.2220) < 1e-8 * 177236266.2220)
+-- Re-baselined win-134 (dwelling stair): the DwellingStair's Late bed, cut down the west chasm wall from the rim lip by the gate to
+-- the dwellings' terrace (up to 63 studs of cut at its wall side), and the ramp-end holds; changes stay within x -6316..-5936,
+-- z -3672..-3196, none at the rim gate, 0.12 or less on the monastery stair band; -139.4 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236126.8703) < 1e-8 * 177236126.8703)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end
