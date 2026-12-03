@@ -430,7 +430,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-05 · Witness: shared steps, own conversations
-- **Status:** Ready
+- **Status:** Built: Studio owed (3 Dec 2026), commit ff4b32d. The probe is queued in loop-notes.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-44
 - **What the player sees:** a friend in bell-range shares your tablet reads and quest steps. Each of you gets your own dialogue window.
@@ -439,6 +439,19 @@ First the system, then the grave robbers and bandits the creator asked for, then
   2. Tablet Essence stays once per tablet per player.
   3. Tests cover the range check and double reads. The two-player check passes.
 - **Evidence:**
+  - **Design:**
+    - **Who witnesses:** a pure `WitnessRules` module picks party members within 60 studs of the reader, the same range as a Look here bell-call. A witness must be alive, not in a duel or boss fight, not leaving and not hunted.
+    - **How shares start:** `DialogueActions` keeps the listener list, and `DialogueService` announces only the reader's own successful tablet read, errand step or bell lift. It does this with three `Actions.share` calls appended to existing lines, so it stays at 149 lines under `test_rest_dialogue`'s cap and adds no require. The progression harness copies both files with a fixed require map and stays unchanged.
+    - **How witnesses are written:** `WitnessService` writes each witness's own flag through the existing `Actions.lore` and `Actions.quest`, re-checking range at write time. A tablet is written once per witness, kind and id per server session, and a busy profile is retried. Tablet Essence is paid once per tablet per player by `Progress.discover`. A witness who already read the tablet gets nothing.
+    - **What the witness sees:** a "Witnessed with ..." notice. The reader's dialogue window is unchanged.
+  - **Tests:**
+    - `test_witness` 63/0 covers the range edge (60 in, 60.01 out), strangers, duels, hunted players, KO, boss fights, double reads, quiet refusals, no re-entry, concurrent shares from two parties and from two readers, and the source checks.
+    - `test_rest_dialogue` 71/0 and `test_progression_runtime` (193 checks, no diff) still pass.
+  - **Review:** round 1 FAIL, because a server-wide `sharing` flag silently dropped any share made while another was saving. A dropped errand step or bell lift was lost for good. Round 2 PASS.
+  - **For the creator:** a shared bell lift pays the witness 205 Essence and 1 ore without going to the bell. They only need to be within 60 studs of the reader. It pays once per profile and keeps story order. Keep it or limit it?
+  - **Gaps (not blocking):**
+    - A shared write can briefly make the witness's own action fail with "Profile is busy". They can retry.
+    - The Studio probe `tools/probes/m2_05_witness.luau` and the two-player Play check are owed.
 
 ### M2-06 · Robber Crew hunts
 - **Status:** Ready

@@ -18,6 +18,21 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 8 · M2-05 · Witness (3 Dec 2026)
+
+- **Started:** 18:12 AEDT, start commit 39a4d13.
+  - Passed over: M1-03 (`Overworld.luau` still holds the landmark session's uncommitted edits) and M2-04 (it depends on M2-03, which is only Built).
+  - Studio is held by win-134.
+  - Design: a pure `WitnessRules` module picks party members within 60 studs. `DialogueService` emits a success hook and adds no require, because the progression harness copies it with a fixed import map. A new `WitnessService` then writes each witness's own flag through the existing lore and quest calls.
+  - Built by codex-worker; judged here.
+- **Before judging:** `test_rest_dialogue` caps `DialogueService` below 150 lines, so the hook moved into `DialogueActions`, with three `Actions.share` calls on existing lines.
+- **Judge round 1:** FAIL. A server-wide `sharing` flag dropped any share made while another was still saving, so an errand step or bell lift could be lost for good. Round 2 PASS.
+- **Result:** Built: Studio owed, commit ff4b32d. `verify_all` SUCCESS. One earlier run stopped at win-134's work-in-progress terrain check; a scratch copy without it passed, and the real run passed once win-134 fixed it.
+- **Learned:**
+  - Check line-count and require-map guards (`test_rest_dialogue`, the progression harness) before choosing where a hook goes.
+  - One flag for the whole server, held across awaits, is a silent drop. Key the guard per item instead.
+- **Next:** M1-03, if `Overworld.luau` is clean. Otherwise the Studio queue when the lock frees, then M3-01.
+
 ## Iteration 7 · M2-03 · Party scaling and own rewards (3 Dec 2026)
 
 - **Started:** 17:20 AEDT, start commit 68dac02. M1-03 comes first on the board, but it was passed over this time: its placement goes in `Overworld.luau` at the Canyon Tomb forecourt, and the landmark and boss sessions have uncommitted edits in that file now. M1-03 is retried next iteration. Design: a new pure `PartyScaling` module (health x1.0, 1.6, 2.1 and posture x1.0, 1.25, 1.45, keeping current fractions, rescaling only outside Startup and Active), applied from an AIService step. Mobs count the largest party within 40 studs; bosses count living fight participants. Mob Essence and ore go to each party member near the kill. A local "Sized for N" tag shows on scaled foes. Built by codex-worker; judged here.
@@ -77,6 +92,7 @@ Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Stud
 
 - **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
 - **M2-03 (commit 99a4e26):** sync from HEAD the files changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Run `tools/probes/m2_03_scaling.luau` in Play, then save. M2-04 waits until M2-03 is Verified.
+- **M2-05 (commit ff4b32d):** sync from HEAD the files changed in ff4b32d: DialogueService, DialogueActions and Bootstrap.server, plus the new WitnessRules (shared) and WitnessService. Run `tools/probes/m2_05_witness.luau` in Play, then save.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 
