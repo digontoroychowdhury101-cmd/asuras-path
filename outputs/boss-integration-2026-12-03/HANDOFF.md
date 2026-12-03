@@ -189,3 +189,41 @@ Single-client Play on Development, saved as v238. Studio's BossBodies and BossAr
 The footprints are not flat. Activating a site needs a rectangular arena pad, like the barrier arena's, so the slab does not bury its uphill side or float on its downhill side. Twins and Wyrm need it most. verify_all passes.
 
 Studio sync and Play check, Development v241 (single client). Studio's `Overworld.ReservedArenas` block was patched by exact-text match; the landmark loop's GrottoLift edit is untouched. Spawned with no manual move, Baize settled at root Y 615.7 on terrain at 610.9, and Wu at 242.1 on terrain at 238.2. Neither fell.
+
+## Baize bone-clip spike: result (3 December 2026), PASS
+
+With the creator's approval ("Yes"), uploaded to user 3148600636. All four assets are approved. The ledger is `work/boss_import/baize_p2/spike/uploads.json`.
+
+| Asset | ID |
+|---|---|
+| Model `AsuraBoss_VenerableBaize_P2_Rig` (BaizeP2_Rig_Geo.glb, 17.8 MB) | 114892056678829 |
+| Image `T_BaizeP2_diffuse` | 125671719914758 |
+| Image `T_BaizeP2_normal` | 113201976133876 |
+| Image `T_BaizeP2_roughness` | 122314387946256 |
+
+**Import**
+- 15 skinned MeshParts (names come in as `model`, `model.001` and so on, not the chunk names).
+- 37 bones, all with their source names, under `RootPart > Root`. The importer added an AnimationController.
+- The model inserts as a package.
+- Scale came in at 1 m = 1 stud, so the body was about 2 studs long. ScaleTo(7) gives 9.4 x 7.0 x 12.8 studs and scales the bones with it.
+- With a SurfaceAppearance on each part (colour, normal and roughness; no metalness), it matches the Blender look: black horns, red eyes, crimson mane and claws. No seams show between pieces.
+
+**Bones**
+- Setting `Bone.Transform` opens the jaw, turns the neck, lifts the left foreleg forward and sweeps the tail.
+- The skin, horns and mane follow, with no tearing at chunk borders.
+
+**Clip**
+- A KeyframeSequence was built on the bone names: a 2 s loop with jaw, neck, a swipe with each foreleg, and a tail sweep each way.
+- It was registered with `AnimationClipProvider:RegisterAnimationClip` and played in Play.
+- It runs under the AnimationController's Animator, and the client sees the same bone motion once the model is streamed (Persistent).
+- It runs the same way under a Humanoid's Animator on a copy; the anchored root stayed still.
+
+**Studio.** The rig is kept at `ServerStorage.BossRigSpikes.BaizeP2_RigSpike`, scaled and with its maps on. It is not wired into BossSkin. Saved Development v244.
+
+**Next**
+1. Upload the phase 1 rig the same way (it needs the creator's yes again).
+2. Teach BossSkin to use a skinned rig: bones driven by the boss Animator, the root kept as the entity's HumanoidRootPart.
+3. Author the clips (Idle, Walk, Run, Strike, MeteorPounce, FeralClaws, RidgeMaw, Transform, PostureBreak, Death) and publish them as Animation assets.
+4. Add BossAnimationRules entries for Baize.
+
+Registered clips work in Studio only, so live servers need uploaded animations.
