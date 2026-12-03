@@ -83,7 +83,21 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 	local ReplicatedStorage = game:GetService("ReplicatedStorage")
 	local Workspace = game:GetService("Workspace")
 
-	local Effects = require((ReplicatedStorage:WaitForChild("AsurasPath") :: any).Shared.EffectsPreference)
+	-- The loading screen starts this before ReplicatedStorage has replicated, so the reduced-motion
+	-- preference is looked up lazily and treated as off until it exists.
+	local Effects: any = nil
+	local function reducedMotion(): boolean
+		if not Effects then
+			local root = ReplicatedStorage:FindFirstChild("AsurasPath")
+			local shared = root and root:FindFirstChild("Shared")
+			local module = shared and shared:FindFirstChild("EffectsPreference")
+			if not module then return false end
+			local ok, loaded = pcall(require, module :: ModuleScript)
+			if not ok then return false end
+			Effects = loaded
+		end
+		return Effects.reducedMotion()
+	end
 
 	local previousCameraType = camera.CameraType
 	local previousFieldOfView = camera.FieldOfView
@@ -175,16 +189,22 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 		end
 	end
 
+	local sinceRefresh = 0
 	local function step(dt: number)
 		local clampedDt = math.clamp(dt, 0, 0.1)
 		elapsed += clampedDt
+		sinceRefresh += clampedDt
+		if sinceRefresh >= 1 then
+			sinceRefresh = 0
+			TitleScene.refresh(scene) -- reassert the field's look over late server replication
+		end
 
 		sampleInput(clampedDt)
 		local alpha = 1 - math.exp(-clampedDt * PARALLAX_RATE)
 		smoothX += (targetX - smoothX) * alpha
 		smoothY += (targetY - smoothY) * alpha
 
-		local reduced = Effects.reducedMotion()
+		local reduced = reducedMotion()
 		camera.CFrame = scene.Home * TitleMotion.pose(elapsed, Vector2.new(smoothX, smoothY), reduced)
 
 		if count > 0 then

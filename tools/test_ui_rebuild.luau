@@ -70,7 +70,10 @@ check("armour keeps the headband", has("src/server/ArmorSkin.luau", "Headband = 
 -- 4. Title screen flow.
 local title = src(C .. "TitleScreen.luau")
 local boot = src("src/client/Bootstrap.client.luau")
-check("title builds the field and starts the motion", string.find(title, "TitleScene.build()", 1, true) and string.find(title, "TitleMotion.start(scene, camera)", 1, true))
+check("title adopts the loading screen's live field, or builds one", string.find(title, "local live = TitleScene.Live", 1, true)
+	and string.find(title, "TitleScene.build()", 1, true) and string.find(title, "TitleMotion.start(scene, camera)", 1, true))
+local loading = src("src/loading/Loading.client.luau")
+check("the loading screen is the 3D field", string.find(loading, "pcall(TitleScene.build)", 1, true) and string.find(loading, "TitleScene.Live = {", 1, true))
 check("title stops the motion and restores lighting", string.find(title, "stop()\n\tTitleScene.destroy(scene)", 1, true) ~= nil)
 check("title offers exactly Begin Journey and Settings", string.find(title, '{ "Begin Journey", "Settings" }', 1, true) ~= nil)
 check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
@@ -92,8 +95,11 @@ check("menu titles are Garamond", has(C .. "HudKit.luau", "HudKit.TitleFont = En
 
 -- 6. Rojo maps each controller by name: an unmapped module never reaches Studio and Bootstrap's require fails.
 local project = src("default.project.json")
-for _, name in { "HudForge", "TitleScene", "TitleMotion", "TitleScreen", "CharacterCreation" } do
+for _, name in { "HudForge", "TitleScreen", "CharacterCreation" } do
 	check(name .. " is mapped into the place", string.find(project, '"src/client/Controllers/' .. name .. '.luau"', 1, true) ~= nil)
+end
+for _, name in { "TitleScene", "TitleMotion" } do
+	check(name .. " is mapped into ReplicatedFirst for the loading screen", string.find(project, '"src/loading/' .. name .. '.luau"', 1, true) ~= nil)
 end
 
 check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)

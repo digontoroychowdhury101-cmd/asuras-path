@@ -44,8 +44,8 @@ local function has(path: string, text: string): boolean
 	return string.find(src(path), text, 1, true) ~= nil
 end
 
-local SCENE_PATH = "src/client/Controllers/TitleScene.luau"
-local MOTION_PATH = "src/client/Controllers/TitleMotion.luau"
+local SCENE_PATH = "src/loading/TitleScene.luau"
+local MOTION_PATH = "src/loading/TitleMotion.luau"
 local stubScript = { Parent = { TitleScene = "TitleScene" } }
 
 local function makeFakeHarness(withPreExistingLighting: boolean)
@@ -148,14 +148,11 @@ local function makeFakeHarness(withPreExistingLighting: boolean)
 		end,
 	}
 	local effectsToken = { __effectsModule = true }
-	local repStorage = {
-		WaitForChild = function(_, name: string)
-			if name == "AsurasPath" then
-				return { Shared = { EffectsPreference = effectsToken } }
-			end
-			return nil
-		end,
-	}
+	-- Motion looks the preference up lazily (FindFirstChild), since the loading screen starts it early.
+	local function node(children: { [string]: any })
+		return setmetatable(children, { __index = { FindFirstChild = function(self, name: string) return rawget(self, name) end } })
+	end
+	local repStorage = node({ AsurasPath = node({ Shared = node({ EffectsPreference = effectsToken }) }) })
 
 	local services: { [string]: any } = {
 		Workspace = ws,
@@ -377,7 +374,7 @@ end
 check("BloomEffect Intensity <= 1.5", bloomIntensityOk)
 
 -- Verify Lighting modified and Sky parked while active.
-check("build sets twilight ClockTime", math.abs(h.lighting.ClockTime - 17.7) < 0.1)
+check("build sets twilight ClockTime (sun just above the horizon)", h.lighting.ClockTime >= 17.4 and h.lighting.ClockTime <= 18.1)
 check("build parks existing Sky child", h.existingSky.Parent == nil)
 
 -- 6. TitleMotion.start / step / stop lifecycle (live fakes).
@@ -441,7 +438,7 @@ local TitleScene2 = load(SCENE_PATH, { game = h2.game })
 local customOrigin = roblox.CFrame.new(500, 120, -900)
 local scene2 = TitleScene2.build(customOrigin)
 check("build creates Atmosphere when none exists", h2.lighting:FindFirstChildOfClass("Atmosphere") ~= nil)
-check("custom origin shifts Home position to origin", (scene2.Home.Position - customOrigin.Position).Magnitude < 1e-5)
+check("custom origin shifts Home to the origin, lifted to eye height", (scene2.Home.Position - (customOrigin.Position + customOrigin.UpVector * 7.5)).Magnitude < 1e-4)
 TitleScene2.destroy(scene2)
 check("destroy removes created Atmosphere", h2.lighting:FindFirstChildOfClass("Atmosphere") == nil)
 

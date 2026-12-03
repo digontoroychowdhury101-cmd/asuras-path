@@ -1,8 +1,11 @@
 --!strict
--- Runs in ReplicatedFirst without waiting for the shared HUD kit.
+-- Runs in ReplicatedFirst without waiting for the shared HUD kit. The loading screen is the title's
+-- 3D field: it builds the twilight scene (AsurasTitle.TitleScene) and starts its camera at once, shows
+-- the name and status over it, and leaves the scene running in TitleScene.Live for the title menu.
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local IVORY = Color3.fromRGB(245, 237, 222)
 local MUTED = Color3.fromRGB(190, 177, 155)
@@ -24,7 +27,24 @@ gui.DisplayOrder = 100
 gui.IgnoreGuiInset = true
 gui.ResetOnSpawn = false
 
+-- A lacquer wash under the left third keeps the type legible over the bright horizon.
+local wash = Instance.new("Frame")
+wash.Name = "Wash"
+wash.Size = UDim2.fromScale(0.62, 1)
+wash.BackgroundColor3 = Color3.fromRGB(14, 13, 12)
+wash.BorderSizePixel = 0
+wash.Parent = gui
+local washFade = Instance.new("UIGradient")
+washFade.Transparency = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.3),
+	NumberSequenceKeypoint.new(0.6, 0.72),
+	NumberSequenceKeypoint.new(1, 1),
+})
+washFade.Parent = wash
+
+-- The veil is opaque until the field is built, then lifts to reveal it.
 local background = Instance.new("Frame")
+background.Name = "Veil"
 background.Size = UDim2.fromScale(1, 1)
 background.BackgroundColor3 = Color3.fromRGB(14, 13, 12)
 background.BorderSizePixel = 0
@@ -88,6 +108,35 @@ tipLimit.Parent = tip
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
+-- Build the field behind the veil. If anything fails, the veil simply stays, as the old plate did.
+task.spawn(function()
+	local folder = ReplicatedFirst:WaitForChild("AsurasTitle", 10)
+	if not folder then return end
+	local okScene, TitleScene = pcall(require, folder:WaitForChild("TitleScene", 10) :: ModuleScript)
+	local okMotion, TitleMotion = pcall(require, folder:WaitForChild("TitleMotion", 10) :: ModuleScript)
+	if not (okScene and okMotion) then return end
+	while not workspace.CurrentCamera do task.wait() end
+	local built, scene = pcall(TitleScene.build)
+	if not built then warn("Title field failed to build: " .. tostring(scene)); return end
+	local stop = TitleMotion.start(scene, workspace.CurrentCamera)
+	TitleScene.Live = { Scene = scene, Stop = stop }
+	if not gui.Parent then return end
+	TweenService:Create(background, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+end)
+
+-- On ready, the loading text fades while the title menu fades in over the same field.
+local function dissolve()
+	local fade = TweenInfo.new(0.7, Enum.EasingStyle.Sine)
+	for _, item in gui:GetDescendants() do
+		if item:IsA("TextLabel") then
+			TweenService:Create(item, fade, { TextTransparency = 1 }):Play()
+		elseif item:IsA("Frame") and item.BackgroundTransparency < 1 then
+			TweenService:Create(item, fade, { BackgroundTransparency = 1 }):Play()
+		end
+	end
+	task.delay(0.75, function() gui:Destroy() end)
+end
+
 local started = os.clock()
 local alive = true
 script.Destroying:Once(function()
@@ -99,7 +148,7 @@ while alive do
 	local character = player.Character
 	if player:GetAttribute("AsuraClientReady") == true and hud and hud:FindFirstChild("Vitals")
 		and character and character:FindFirstChild("HumanoidRootPart") then
-		gui:Destroy()
+		dissolve()
 		break
 	end
 	local elapsed = os.clock() - started

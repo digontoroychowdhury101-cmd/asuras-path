@@ -19,6 +19,7 @@ type SavedSky = {
 }
 
 type SavedLighting = {
+	Sky: Sky?,
 	Properties: { [string]: any },
 	Atmosphere: Atmosphere?,
 	AtmosphereProps: { [string]: any }?,
@@ -28,8 +29,15 @@ type SavedLighting = {
 
 local TitleScene = {}
 TitleScene.SWAY_BUDGET = 900
+-- The loading screen builds the field and starts its camera, then leaves them here running;
+-- the title screen adopts them, so the player sees one continuous scene from first frame to menu.
+TitleScene.Live = nil :: { Scene: Scene, Stop: () -> () }?
 
-local DEFAULT_ORIGIN = CFrame.new(0, 2400, -24000)
+-- Turned 55 degrees so the low western sun rakes the field from front-left instead of the side.
+-- High above the world: at y 2400 the overworld's own terrain showed through the haze.
+local DEFAULT_ORIGIN = CFrame.new(0, 6000, -24000) * CFrame.Angles(0, math.rad(55), 0)
+-- Eye height over the origin: just above the pampas tops, so the field reads as a sea, not a wall of stalks.
+local CAMERA_LIFT = 7.5
 local GROUND_Y = -4.5
 local TORII_Z = -260
 local STATIC_GRASS_CAP = 260
@@ -58,17 +66,26 @@ local LIGHTING_KEYS: { string } = {
 }
 
 local LIGHTING_TARGET: { [string]: any } = {
-	ClockTime = 17.7,
+	ClockTime = 17.55, -- sun about 6 degrees up, matching the sun in the sky panorama
 	GeographicLatitude = 24,
 	Brightness = 1.65,
-	Ambient = Color3.fromRGB(48, 40, 48),
-	OutdoorAmbient = Color3.fromRGB(82, 68, 72),
+	Ambient = Color3.fromRGB(64, 52, 62),
+	OutdoorAmbient = Color3.fromRGB(118, 96, 104),
 	ColorShift_Top = Color3.fromRGB(255, 198, 138),
 	ColorShift_Bottom = Color3.fromRGB(56, 46, 58),
 	ExposureCompensation = 0.05,
 	FogStart = 420,
 	FogEnd = 4200,
 	FogColor = Color3.fromRGB(142, 128, 146),
+}
+
+local TITLE_SKY: { [string]: string } = {
+	SkyboxFt = "rbxassetid://78317443933015",
+	SkyboxBk = "rbxassetid://112651544331543",
+	SkyboxLf = "rbxassetid://75342364133466",
+	SkyboxRt = "rbxassetid://70599935022218",
+	SkyboxUp = "rbxassetid://101458391918376",
+	SkyboxDn = "rbxassetid://126656678824260",
 }
 
 local ATMOSPHERE_KEYS: { string } = {
@@ -81,12 +98,12 @@ local ATMOSPHERE_KEYS: { string } = {
 }
 
 local ATMOSPHERE_TARGET: { [string]: any } = {
-	Density = 0.32,
-	Offset = 0.2,
-	Color = Color3.fromRGB(238, 178, 128),
-	Decay = Color3.fromRGB(86, 62, 102),
-	Glare = 0.45,
-	Haze = 2.2,
+	Density = 0.3,
+	Offset = 0.05,
+	Color = Color3.fromRGB(206, 178, 150),
+	Decay = Color3.fromRGB(104, 112, 144),
+	Glare = 0.35,
+	Haze = 1.4,
 }
 
 local savedStates: { [Scene]: SavedLighting } = setmetatable({}, { __mode = "k" }) :: any
@@ -129,7 +146,7 @@ local function buildGround(origin: CFrame, parent: Instance)
 		"Plain",
 		Vector3.new(2048, 4, 2048),
 		origin * CFrame.new(0, GROUND_Y - 2, -900),
-		Color3.fromRGB(62, 52, 34),
+		Color3.fromRGB(96, 78, 52),
 		Enum.Material.Grass,
 		true
 	)
@@ -367,7 +384,7 @@ local function buildPampas(
 		end
 
 		local plumeLen = math.clamp(clumpHeight * rng:NextNumber(0.42, 0.52), 1.0, 5.2)
-		local plumeWide = math.clamp(clumpHeight * rng:NextNumber(0.10, 0.14), 0.45, 1.35)
+		local plumeWide = math.clamp(clumpHeight * rng:NextNumber(0.06, 0.085), 0.3, 0.8)
 		local plumeCf = origin
 			* CFrame.new(heroTopLocal.X, heroTopLocal.Y, heroTopLocal.Z)
 			* CFrame.Angles(heroLeanX * 0.8, yawBase, heroLeanZ * 0.8)
@@ -407,7 +424,7 @@ local function buildPampas(
 
 	-- Foreground lower-third curtain: dense and tall, leaving a gentler sightline channel toward the torii.
 	for _ = 1, 108 do
-		local z = -rng:NextNumber(6, 40)
+		local z = -rng:NextNumber(58, 110)
 		local halfW = math.max(12, -z * 1.15)
 		local x = rng:NextNumber(-halfW, halfW)
 		local minH, maxH = 6.0, 11.0
@@ -546,78 +563,6 @@ local function buildFarTempleRidge(origin: CFrame, parent: Instance)
 
 	local finial = makePart("Part", "TempleSpire", Vector3.new(1.8, 10, 1.8), templeBase * CFrame.new(0, 44, 0), templeColor, Enum.Material.Slate, false, 0.22)
 	finial.Parent = parent
-end
-
-local function buildMountains(origin: CFrame, parent: Instance)
-	-- Four atmospheric ranges stepping lighter and cooler with distance; every axis stays <= 2048 studs.
-	local layers = {
-		{
-			z = -1550,
-			color = Color3.fromRGB(60, 62, 70),
-			material = Enum.Material.Slate,
-			peaks = {
-				{ x = -1150, w = 780, h = 290, d = 380, ry = 14 },
-				{ x = -620, w = 720, h = 340, d = 360, ry = -168 },
-				{ x = -90, w = 680, h = 260, d = 340, ry = 12 },
-				{ x = 440, w = 740, h = 320, d = 380, ry = -172 },
-				{ x = 980, w = 820, h = 360, d = 400, ry = 8 },
-				{ x = 1480, w = 760, h = 295, d = 380, ry = -164 },
-			},
-		},
-		{
-			z = -2250,
-			color = Color3.fromRGB(88, 94, 110),
-			material = Enum.Material.Rock,
-			peaks = {
-				{ x = -1500, w = 1020, h = 440, d = 480, ry = -174 },
-				{ x = -840, w = 960, h = 510, d = 460, ry = 10 },
-				{ x = -160, w = 920, h = 420, d = 450, ry = -166 },
-				{ x = 520, w = 980, h = 490, d = 480, ry = 15 },
-				{ x = 1180, w = 1040, h = 540, d = 500, ry = -170 },
-				{ x = 1820, w = 960, h = 450, d = 460, ry = 6 },
-			},
-		},
-		{
-			z = -3050,
-			color = Color3.fromRGB(118, 128, 150),
-			material = Enum.Material.Slate,
-			peaks = {
-				{ x = -1750, w = 1280, h = 620, d = 560, ry = 8 },
-				{ x = -920, w = 1220, h = 710, d = 580, ry = -172 },
-				{ x = -60, w = 1180, h = 580, d = 540, ry = 14 },
-				{ x = 780, w = 1260, h = 690, d = 580, ry = -165 },
-				{ x = 1640, w = 1320, h = 640, d = 560, ry = 11 },
-			},
-		},
-		{
-			z = -3850,
-			color = Color3.fromRGB(150, 162, 185),
-			material = Enum.Material.Slate,
-			peaks = {
-				{ x = -2050, w = 1520, h = 780, d = 640, ry = -170 },
-				{ x = -1020, w = 1480, h = 880, d = 660, ry = 9 },
-				{ x = 40, w = 1440, h = 760, d = 640, ry = -168 },
-				{ x = 1100, w = 1520, h = 860, d = 660, ry = 13 },
-				{ x = 2100, w = 1500, h = 790, d = 640, ry = -174 },
-			},
-		},
-	}
-
-	for layerIndex, layer in layers do
-		for peakIndex, peak in layer.peaks do
-			local cf = origin * CFrame.new(peak.x, GROUND_Y + peak.h * 0.45, layer.z) * CFrame.Angles(0, math.rad(peak.ry), 0)
-			local wedge = makePart(
-				"WedgePart",
-				string.format("MountainL%dP%d", layerIndex, peakIndex),
-				Vector3.new(peak.w, peak.h, peak.d),
-				cf,
-				layer.color,
-				layer.material,
-				true
-			)
-			wedge.Parent = parent
-		end
-	end
 end
 
 local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
@@ -764,6 +709,18 @@ local function applyLighting(lighting: Lighting): SavedLighting
 		end
 	end
 
+	-- Qwantani Sunset (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0. Rotated so its sun sits
+	-- where Lighting's sun sets (assets/source/title_sky/SOURCES.md, tools/hdri_to_roblox_sky.py).
+	local sky = Instance.new("Sky")
+	sky.Name = "AsuraTitleSky"
+	for face, id in TITLE_SKY do
+		(sky :: any)[face] = id
+	end
+	sky.StarCount = 0
+	sky.MoonTextureId = ""
+	sky.SunAngularSize = 6
+	sky.Parent = lighting
+
 	local existingAtmos = lighting:FindFirstChildOfClass("Atmosphere")
 	local createdAtmosphere = false
 	local atmosProps: { [string]: any }? = nil
@@ -794,7 +751,34 @@ local function applyLighting(lighting: Lighting): SavedLighting
 		AtmosphereProps = atmosProps,
 		CreatedAtmosphere = createdAtmosphere,
 		ParkedSkies = parkedSkies,
+		Sky = sky,
 	}
+end
+
+-- Three hazed ranges of peaks. Each peak is a prism of two WedgeParts whose crest runs away from the
+-- camera, so its silhouette is a true peak rather than a flat-topped slab. Parts, not Terrain: the
+-- game streams with Opportunistic stream-out, which strips client Terrain this far from the player.
+local function buildPeaks(origin: CFrame, parent: Instance)
+	local rng = Random.new(17)
+	local function peak(x: number, z: number, width: number, height: number, length: number, color: Color3, material: Enum.Material)
+		local base = origin * CFrame.new(x, GROUND_Y + height * 0.5 - 6, z) * CFrame.Angles(0, math.rad(90 + rng:NextNumber(-24, 24)), 0)
+		local size = Vector3.new(length, height, width * 0.5)
+		for _, cf in { base * CFrame.new(0, 0, -width * 0.25), base * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -width * 0.25) } do
+			makePart("WedgePart", "Peak", size, cf, color, material, false).Parent = parent
+		end
+	end
+	for i = 1, 7 do
+		peak(-900 + i * 230 + rng:NextNumber(-60, 60), -1150 - rng:NextNumber(0, 120), rng:NextNumber(260, 420), rng:NextNumber(50, 110), 160,
+			Color3.fromRGB(74, 60, 44), Enum.Material.Grass)
+	end
+	for i = 1, 7 do
+		peak(-1300 + i * 330 + rng:NextNumber(-80, 80), -1750 - rng:NextNumber(0, 160), rng:NextNumber(420, 640), rng:NextNumber(170, 330), 200,
+			Color3.fromRGB(62, 60, 72), Enum.Material.Slate)
+	end
+	for i = 1, 6 do
+		peak(-1800 + i * 520 + rng:NextNumber(-120, 120), -2700 - rng:NextNumber(0, 220), rng:NextNumber(700, 1000), rng:NextNumber(380, 640), 260,
+			Color3.fromRGB(88, 92, 112), Enum.Material.Rock)
+	end
 end
 
 local function buildPostEffects(camera: Camera?, focusDistance: number): { Instance }
@@ -888,19 +872,22 @@ function TitleScene.build(origin: CFrame?): Scene
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
 	buildStaticGrass(originCf, rng, grassFolder)
 	buildFarTempleRidge(originCf, backdropFolder)
-	buildMountains(originCf, backdropFolder)
+	buildPeaks(originCf, backdropFolder)
 	buildAutumnLeaves(originCf, rng, leafFolder)
 	buildEmitters(originCf, emitterFolder)
 
-	local camPos = originCf.Position
+	local camPos = originCf.Position + originCf.UpVector * CAMERA_LIFT
 	local camRight = originCf.RightVector
 	local home = CFrame.lookAt(camPos, focus - camRight * toriiOffset, originCf.UpVector)
 
 	local saved = applyLighting(lighting)
+	root.Parent = ws
+	for _, item in backdropFolder:GetChildren() do
+		if string.sub(item.Name, 1, 8) == "FarRidge" then item:Destroy() end -- the peaks replace the boxy ridge
+	end
 	local focusDistance = (focus - camPos).Magnitude
 	local effects = buildPostEffects(ws.CurrentCamera, focusDistance)
 
-	root.Parent = ws
 
 	local scene: Scene = {
 		Root = root,
@@ -913,6 +900,42 @@ function TitleScene.build(origin: CFrame?): Scene
 	}
 	savedStates[scene] = saved
 	return scene
+end
+
+-- The loading screen builds the field before the server's own state has replicated. When the
+-- server's Lighting or Atmosphere arrive, they become the values restored on destroy and the
+-- title's are put back. TitleMotion calls this
+-- about once a second while the field is up.
+function TitleScene.refresh(scene: Scene)
+	local saved = savedStates[scene]
+	if not saved then
+		return
+	end
+	local lighting = game:GetService("Lighting")
+	for _, key in LIGHTING_KEYS do
+		local current = (lighting :: any)[key]
+		if current ~= LIGHTING_TARGET[key] then
+			saved.Properties[key] = current;
+			(lighting :: any)[key] = LIGHTING_TARGET[key]
+		end
+	end
+	-- An Atmosphere or Sky that replicated after the title built its own is parked until destroy.
+	for _, child in lighting:GetChildren() do
+		if (child:IsA("Atmosphere") and child ~= saved.Atmosphere) or child:IsA("Sky") and child.Name ~= "AsuraTitleSky" then
+			table.insert(saved.ParkedSkies, { Instance = child, Parent = child.Parent })
+			child.Parent = nil
+		end
+	end
+	local atmos = saved.Atmosphere
+	if atmos and atmos.Parent and saved.AtmosphereProps then
+		for _, key in ATMOSPHERE_KEYS do
+			local current = (atmos :: any)[key]
+			if current ~= ATMOSPHERE_TARGET[key] then
+				saved.AtmosphereProps[key] = current;
+				(atmos :: any)[key] = ATMOSPHERE_TARGET[key]
+			end
+		end
+	end
 end
 
 function TitleScene.destroy(scene: Scene)
@@ -931,6 +954,9 @@ function TitleScene.destroy(scene: Scene)
 		return
 	end
 	savedStates[scene] = nil
+	if saved.Sky then
+		saved.Sky:Destroy()
+	end
 
 	local lighting = game:GetService("Lighting")
 	for _, key in LIGHTING_KEYS do

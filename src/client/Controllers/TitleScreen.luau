@@ -13,8 +13,9 @@ local Workspace = game:GetService("Workspace")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
-local TitleScene = require(script.Parent:WaitForChild("TitleScene") :: ModuleScript)
-local TitleMotion = require(script.Parent:WaitForChild("TitleMotion") :: ModuleScript)
+local titleFolder = game:GetService("ReplicatedFirst"):WaitForChild("AsurasTitle")
+local TitleScene = require(titleFolder:WaitForChild("TitleScene") :: ModuleScript)
+local TitleMotion = require(titleFolder:WaitForChild("TitleMotion") :: ModuleScript)
 
 local C = Forge.Color
 local Title = {}
@@ -31,14 +32,22 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	ui.TitleActive = true
 	input:SetMenu(true, "Title")
 	local camera = Workspace.CurrentCamera
-	local scene = TitleScene.build()
-	local stop = TitleMotion.start(scene, camera)
+	-- Adopt the field the loading screen has been showing; build one only if it never ran.
+	local live = TitleScene.Live
+	TitleScene.Live = nil
+	local scene, stop
+	if live then
+		scene, stop = live.Scene, live.Stop
+	else
+		scene = TitleScene.build()
+		stop = TitleMotion.start(scene, camera)
+	end
 
 	local gui = Forge.make("ScreenGui", player:WaitForChild("PlayerGui"), {
 		Name = "AsuraTitle", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 70, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 	}) :: ScreenGui
 	local cover = Forge.make("Frame", gui, { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
-		BorderSizePixel = 0, ZIndex = 20 }) :: Frame
+		BorderSizePixel = 0, ZIndex = 20, BackgroundTransparency = if live then 1 else 0 }) :: Frame
 	-- A low wash under the left third keeps the name and menu legible over bright sky.
 	local wash = Forge.make("Frame", gui, { Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0 }) :: Frame
 	Forge.make("UIGradient", wash, { Transparency = NumberSequence.new({
@@ -102,6 +111,14 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		end
 	end)
 
+	-- The loading screen's text sits over the same field: wait for it to dissolve before the menu.
+	local loading = player.PlayerGui:FindFirstChild("AsurasPathLoading")
+	if loading then
+		gui.Enabled = false
+		while loading.Parent do task.wait(0.1) end
+		task.wait(0.4)
+		gui.Enabled = true
+	end
 	-- Open: the field fades up from black, then the name, then the menu.
 	local slow = TweenInfo.new(Title.FadeIn, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 	TweenService:Create(cover, slow, { BackgroundTransparency = 1 }):Play()

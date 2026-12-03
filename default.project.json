@@ -517,6 +517,15 @@
     },
     "ReplicatedFirst": {
       "$className": "ReplicatedFirst",
+      "AsurasTitle": {
+        "$className": "Folder",
+        "TitleScene": {
+          "$path": "src/loading/TitleScene.luau"
+        },
+        "TitleMotion": {
+          "$path": "src/loading/TitleMotion.luau"
+        }
+      },
       "AsurasPathLoading": {
         "$path": "src/loading/Loading.client.luau"
       }
@@ -915,12 +924,6 @@
             "$className": "Folder",
             "HudForge": {
               "$path": "src/client/Controllers/HudForge.luau"
-            },
-            "TitleScene": {
-              "$path": "src/client/Controllers/TitleScene.luau"
-            },
-            "TitleMotion": {
-              "$path": "src/client/Controllers/TitleMotion.luau"
             },
             "TitleScreen": {
               "$path": "src/client/Controllers/TitleScreen.luau"

@@ -106,6 +106,7 @@ local weather = Weather.new(state)
 local environment = Environment.new(state, weather)
 local soundscape = Soundscape.new(state, movement, weather)
 local ui = Interface.new(state, camera, input)
+ui.TitleActive = true -- the loading screen's field is already up; the title clears this when it closes
 local sanguine = Sanguine.new(state, ui) -- VFX-place visuals only; existing gameplay/camera/HUD stay authoritative.
 local spells = SpellController.new(state, ui, net, camera)
 local colosseum = Colosseum.new(state, input, ui, net)
