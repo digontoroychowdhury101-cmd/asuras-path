@@ -104,7 +104,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The UI session has the `KnotsLeft` attribute name for the knot pips.
 
 ### M1-02 · The three-answer threat code
-- **Status:** Blocked (3 Dec 2026) after three failed review rounds. Code parked on the local ref `expansion/m1-02-parked`; nothing landed or reached Studio.
+- **Status:** Built: Studio owed (3 Dec 2026), rework commit fdfea71. Studio was held by the UI session; the Play probe and save are queued in `loop-notes.md`.
 - **Creator:** Rework, 3 Dec ("Yes, rework it"): bring the code back from `expansion/m1-02-parked` and drive every mark fade with ThreatCode's fixed-length eased ramp, so a mark that settles below full strength still fades over at least 0.35 s, on small screens and with several marks showing.
 - **Size:** M · **Depends on:** M1-01 · **Design:** EX-33, EX-05
 - **Files:**
@@ -136,6 +136,13 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Round 2: the cap stepped when a second mark appeared, Dodge was unreachable, and the probe passed on a cancelled attack. All fixed. The leash case was found truthful: a queued attack still fires after the leash.
   - Round 3, still blocking: fades are speed-limited, so a mark that settles below full strength (small screens with several marks) fades in under 0.35 s. The fix is small: drive each mark and the cap with the fixed-length eased ramp `ThreatCode.stepRamp` already has, and test a partial ramp.
   - Not run: the Play probe (`tools/probes/m1_02_threat_marks.luau`, parked).
+  - Rework (creator, 3 Dec), round 4 PASS. Code restored from `expansion/m1-02-parked`; it applied cleanly over M2-01. Marks and the shared cap now move only on `ThreatCode.easeTo`. Each ramp lasts `max(0.35, 0.35 * pi/2 * change)` seconds, so even a small change takes 0.35 s, and the eased peak never beats the linear 0.35 s rate. A new goal restarts the ramp from the value on screen. The cap jumps only while no mark shows, so the first mark never waits. A retiring mark goes when its ramp to 0 ends. The old `approach` and `stepRamp` are gone.
+  - Tests: `test_threat_code` 53/0 adds ramp timing and per-frame step checks for full, sub-full (0.3, 0.807 to 0.538) and tiny changes. `test_photosensitivity` 240/0 retimes its mark checks to the ramp length; no check was removed. `verify_all` SUCCESS.
+  - The reviewer ran a 200k-frame model with answer swaps, despawns, resizes, ReducedFlashes toggles and dt spikes: no step above dt/0.35, no motion under 0.35 s.
+  - The round-3 `anchorMark` note is fixed: a GUI whose foe model was destroyed is skipped, not reparented.
+  - Not blocking, left for later: dragging the window resizes the cap target every frame, so the marks lag over the budget during a drag (nothing flashes). A foe on the 70-stud range edge can rebuild its pending mark and replay its tone. A retiring mark is not rebound when its foe streams back in. The `FadeIn`/`FadeOut` constants are not read by the controller.
+  - The four `Bootstrap.client` lines were committed with the UI session's OK.
+  - Owed: the Play probe and Development save (Studio queue).
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
 - **Status:** Ready

@@ -18,6 +18,13 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 5 · M1-02 · Rework (3 Dec 2026)
+
+- **Started:** 16:20 AEDT, start commit b21c61a. The creator chose Rework. Code restored from `expansion/m1-02-parked` (applied cleanly over M2-01).
+- **Result:** Built: Studio owed, commit fdfea71. Review round 4 PASS, `test_threat_code` 53/0, `test_photosensitivity` 240/0, `verify_all` SUCCESS. The UI session held Studio, so the probe is queued.
+- **Learned:** a cosine ramp peaks at pi/2 times the linear rate, so a fixed 0.35 s eased ramp would step faster than the old limit; stretching the length with the size of the change keeps both rules. The cap must jump while no mark shows, or a first mark under ReducedFlashes waits 0.35 s for the cap.
+- **Next:** run the Studio queue when the UI session frees the lock, then M2-03 or M2-05 (both depend on M2-01) or M1-03.
+
 ## Iteration 4 · M2-01 · Altar party (3 Dec 2026)
 
 - **Started:** 15:10 AEDT, start commit 0007d09. Built by codex-worker; judged here.
@@ -43,7 +50,9 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 ## Studio queue
 
-Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy"). Empty: the M1-01 probe ran on 3 Dec and Development v222 holds it.
+Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
+
+1. M1-02 (queued 3 Dec, commit fdfea71): hash-sync `ThreatCode`, `ThreatMarks`, `AIService`, `GuardRoster`, `WorldDefinitions`, `CombatRules`, `WeaponSchema`, `Bootstrap.client` from HEAD (each must match the start commit or HEAD first), run `tools/probes/m1_02_threat_marks.luau` as a temporary server Script, remove it and `ServerStorage.StylAnimator`, save to Development, then set M1-02 Verified.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 
