@@ -515,6 +515,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - `test_walls_that_remember` 1439/0 on the real service, ReadFind and ProfileStore. Probe `tools/probes/m3_01_walls.luau` written, not yet run.
   - Owed in Studio (from the review): run the probe; a two-client check where the opener walks in unanchored and the second player is blocked by the seal, each recorded separately; screenshots of one crack from the front, left and right; confirm a character steps onto the plinth without jumping.
   - Review nits left for later: the blade tip is checked on depth only, so a swing ending on a pier can count; a Destroy then Start within one sweep would run two loops (Bootstrap never restarts it).
+  - Follow-up (commit 8966672, codex): a restart can no longer run two sweep loops. A sideways and height bound on the blade tip was tried and dropped: an equipped Dao swung square at the crack ends 0.8 studs past it, so the bound would refuse fair hits. The depth check stays.
   - Creator questions: (1) other players see the seal and cannot follow the opener in. Is that the intended per-player behaviour? (2) The draught uses the existing Wind sound at volume 0.12. Want a dedicated sound? (3) The Saltreach wall sits on the Basin Cistern to Dune Ruin road, not the town road. Is the weigher's text fine there?
 
 ### M3-02 · Five easter eggs from the lore's props
@@ -543,7 +544,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Creator questions: (1) the banner names read FLAT BELL, SEVENTH CENSER, SEVENTH BOWL, SEVENTH HOOK, SEVENTH SEAT. Right? (2) Two eggs in the Bellwood and none on the Ashen Stair (no level, clear ground there). Fine? (3) The censer embers are colour only, no light. Want a dim steady light? (4) Everyone nearby hears the bell; the line and flag are per player. Intended?
 
 ### M3-03 · Witness birds
-- **Status:** Ready
+- **Status:** Built: Studio owed (commit 8966672)
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** EX-31 · **Template:** T5
 - **What the player sees:** six crows sit at old posts on the Bell Terrace road, in Qasr Melh and on the Ashen Stair. Each repeats half of what a dead monk once said, and pairs of halves make three short stories.
@@ -552,7 +553,12 @@ First the system, then the grave robbers and bandits the creator asked for, then
   2. Hearing both halves of a story sets a discovery flag.
   3. The crows run on the client and stream with their region.
   4. The Play probe hears one pair. `PASS`.
-- **Evidence:**
+- **Evidence:** built by an Opus builder, tests first; one review round, PASS (no blockers). The builder then made the review's fixes: one Ashen Stair crow moved 360 studs from the guard posts (M1-05 plans a fight there), the bowls line now sets out all seven and fills six (canon's empty seventh bowl), Listen needs line of sight, and the probe picks an unheard story. `verify_all` SUCCESS.
+  - Stories and crows: The Short Rope (Terrace road -2882.0, -2673.0; Ashen Stair -7850.2, -6157.4); The Seven Bowls (Qasr Melh well plaza -8872.5, -3151.0; Terrace road -3237.5, -2487.4); The Stair Roll (Ashen Stair -7915.7, -4688.2; Qasr Melh stalls -8926.3, -3037.3). The halves of each story are 1,900 to 6,000 studs apart.
+  - The server raises 5-part posts with a Listen prompt (12 studs, line of sight, 0.5 s repeat guard). Hearing both halves saves the story through `WorldService.ReadFind`, pays nothing; no new remote, schema 4. The crow (11 parts), its steady idle motion, a 9 s speech bubble and an eased caw (VesperRaven slot, 0.22) run on each player's client, near the player only. Nothing flashes.
+  - `test_witness_birds` 2640/0 on the real service, ReadFind, ProfileStore and client functions. Probe `tools/probes/m3_03_crows.luau` written, not yet run.
+  - Owed in Studio: run the probe right after starting Play; press Listen by hand and watch the idle motion, bubble and caw on desktop and the mobile emulator (the caw clip may hold several caws); screenshots of each post from its road; a two-player check that halves are kept per player.
+  - Creator questions: (1) banner names "The Short Rope", "The Seven Bowls", "The Stair Roll". Right? (2) Heard halves last only for the session; a player who logs off between halves starts that story again. Saving each half would show a discovery banner per half. Which do you want? (3) A dedicated caw sound instead of VesperRaven? (4) The crow is about 2.4 studs long so it reads at a distance. Right size? (5) Once a story is found, either crow shows both halves. Keep that?
 
 ### M3-04 · Odd corners: the kit and the first three
 - **Status:** Ready
