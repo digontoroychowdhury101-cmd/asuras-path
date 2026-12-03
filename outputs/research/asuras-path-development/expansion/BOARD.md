@@ -146,7 +146,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The probe's first runs failed Clear for a probe reason: the terrace-court walls round the Warden's spawn block its sight on most bearings, so it never noticed the test player 10 studs ahead. The probe now picks a clear bearing and, for Clear, keeps the player within the Warden's 6-stud close range until it engages. The landmark session was told about the walls.
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
-- **Status:** Built: Studio owed (3 Dec 2026), commit 56a2457. The probe is queued in loop-notes.
+- **Status:** Building (4 Dec 2026): the Play probe failed (judge round 2 of 3). Code is in HEAD and in Development v276.
 - **Creator:**
 - **Size:** L · **Depends on:** M1-01, M1-02 · **Design:** `DESIGN.md` 2.4, EX-02 · **Template:** T4 (Captain and crew)
 - **Files:**
@@ -188,6 +188,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The ledger opens on a simple server-made card. Should the UI session give it a proper reading panel?
     - The ledger prices things in "ore". Is that the currency you want?
     - Only a player who earned the reward can read the ledger. Should the whole party be able to?
+  - Studio (v276): `m1_03_grave_robbers` FAIL. The second captain never loses a knot: the first deathblow leaves it at 2, and the next checks then read "(Recovery)" and "pays 60 (0)". The text-fit check also fails on the server (card 0x0), while the client measured the card at 470x400 with TextFits true, so that check is the probe's. The next iteration fixes the knot fault first.
 
 ### M1-04 · Salt-road bandits and the toll captain
 - **Status:** Ready
@@ -361,7 +362,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Open: the two-player check (acceptance 5) is owed. Party prompts have no gamepad button, because every pad button is bound; that is the creator's call. A member's Invite and Leave share U, and Roblox shows one. An invite may land on a different server. A failed friend lookup is not cached.
 
 ### M2-02 · Safety kit and bell-calls
-- **Status:** Built: Studio owed (3 Dec 2026), commit 6e121a2. The probe is queued in loop-notes.
+- **Status:** Verified for one player (4 Dec 2026), commit 6e121a2, Development v276. The two-player check is still owed.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-41
 - **What the player sees:**
@@ -392,9 +393,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The Look here range is measured from the camera, so a long camera boom can pick a point the server drops.
     - The server probe `tools/probes/m2_02_safety.luau` is owed in Studio.
     - The two-player Play check is owed. The remove action needs two real accounts.
+  - Studio (v276): every solo check in `m2_02_safety` passes. "Players outside a duel are not hostile" needs two players and is owed.
 
 ### M2-03 · Party scaling and own rewards
-- **Status:** Built: Studio owed (3 Dec 2026). The rework is commit 1d3148f, on top of 99a4e26 and the boss session's 758ce4f. The probe is queued in loop-notes.
+- **Status:** Verified for one player (4 Dec 2026), commits 99a4e26, 1d3148f and 758ce4f, Development v276. The two-player checks are still owed.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. Rework (3 Dec): "Players must do efficient damage to bosses, for now, it'll be 10% total damage and only then can they get exp, currency, etc." Capped bosses: "Use blendr and import bosses into the game, same way Shen was done" (passed to the boss integration session). Boss health, told to the boss session: "Raise the boss's health by 20% for every party member that is fighting the boss". Built there as commit 758ce4f: health is base x (1 + 0.2 x (fighters - 1)), counting living fighters in the arena up to 8. Posture rises by 0.4 of that rise. The combat packet now stores health in sixteenths (v6, ceiling 4095.9), so 1600-health bosses scale fully.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-42
 - **What the player sees:** foes fought by a party are tougher, and a banner says "Sized for 2". Every player gets their own Essence and drop.
@@ -445,6 +447,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - Not counted toward a share: the last chip of a guarded KO and weapon-infusion burn ticks. A Block from an area attack counts damage before armour.
     - The boss victory banner still shows the boss's Essence to a player who earned none. The banner is in BossHud, a UI file.
     - The Studio probe `tools/probes/m2_03_scaling.luau` and the two-player Play check are owed.
+  - Studio (v276): `m2_03_scaling` PASS. The Iron Ox reads MaxHP 1600 alone and 2240 with three fighters, and the packet v6 (74 bytes) round-trips. The two-player boss check (x1.2 health, x1.08 posture, "Sized for 2") is owed.
 
 ### M2-04 · The Lift
 - **Status:** Ready
@@ -458,7 +461,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M2-05 · Witness: shared steps, own conversations
-- **Status:** Built: Studio owed (3 Dec 2026), commit ff4b32d. The probe is queued in loop-notes.
+- **Status:** Verified for one player (4 Dec 2026), commit ff4b32d, Development v276. The two-player witness check is still owed.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. 3 Dec: "ensure that there are no bugs like that in our code and fix" (the dropped-share flag: audit the code for the same bug). Done in commit 1d3148f:
   - The root cause: ProfileStore refused a second save while one was running. It now waits up to 10 s.
   - Fixed with it: tutorial progress, wagers, lore reading, ranked recovery, the WorldService save queue and the Warden's gourd charge.
@@ -482,6 +485,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **Gaps (not blocking):**
     - A shared write can briefly make the witness's own action fail with "Profile is busy". They can retry.
     - The Studio probe `tools/probes/m2_05_witness.luau` and the two-player Play check are owed.
+  - Studio (v276): `m2_05_witness` PASS (solo).
 
 ### M2-06 · Robber Crew hunts
 - **Status:** Ready
@@ -500,7 +504,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 ## Milestone 3: secrets and lore
 
 ### M3-01 · Walls that remember
-- **Status:** Built: Studio owed (commit a1b07e7)
+- **Status:** Verified for one player (4 Dec 2026), commit a1b07e7 (and the 8966672 follow-up), Development v276. The two-client walk-through is still owed.
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** EX-12 · **Template:** T2
 - **What the player sees:** a thin crack shows in a wall from one angle. Three hits open a hidden room with one find. There are three such walls: in the Bellwood, the Saltreach and Frostmere.
@@ -517,9 +521,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Review nits left for later: the blade tip is checked on depth only, so a swing ending on a pier can count; a Destroy then Start within one sweep would run two loops (Bootstrap never restarts it).
   - Follow-up (commit 8966672, codex): a restart can no longer run two sweep loops. A sideways and height bound on the blade tip was tried and dropped: an equipped Dao swung square at the crack ends 0.8 studs past it, so the bound would refuse fair hits. The depth check stays.
   - Creator questions: (1) other players see the seal and cannot follow the opener in. Is that the intended per-player behaviour? (2) The draught uses the existing Wind sound at volume 0.12. Want a dedicated sound? (3) The Saltreach wall sits on the Basin Cistern to Dune Ruin road, not the town road. Is the weigher's text fine there?
+  - Studio (v276): `m3_01_walls` 18 checks pass. The one failure is the server-side text-fit check (card 0x0), which a server cannot measure. The note's client screenshot is owed. Front, left and right shots of the crack were taken at dusk and are blurred, so the crack is hard to read.
 
 ### M3-02 · Five easter eggs from the lore's props
-- **Status:** Built: Studio owed (commit d9a3611)
+- **Status:** Verified for one player (4 Dec 2026), commit d9a3611, Development v276.
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** `DESIGN.md` section 3 · **Template:** T2
 - **What the player sees:**
@@ -542,9 +547,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - `test_easter_eggs` 4077/0 on the real service, ReadFind and ProfileStore; every line is checked against a banned list (vow, because, why, fail, curse and others). Probe `tools/probes/m3_02_eggs.luau` written, not yet run.
   - Owed in Studio: run the probe; press one prompt by hand (the probe calls the service directly); screenshots of each egg and notice from its road; listen to the bell at 0.3 and to the discovery stinger that plays with it.
   - Creator questions: (1) the banner names read FLAT BELL, SEVENTH CENSER, SEVENTH BOWL, SEVENTH HOOK, SEVENTH SEAT. Right? (2) Two eggs in the Bellwood and none on the Ashen Stair (no level, clear ground there). Fine? (3) The censer embers are colour only, no light. Want a dim steady light? (4) Everyone nearby hears the bell; the line and flag are per player. Intended?
+  - Studio (v276): `m3_02_eggs` PASS. All five eggs and five notices work and all five flags are set. Screenshots of every egg and notice were taken.
 
 ### M3-03 · Witness birds
-- **Status:** Built: Studio owed (commit 8966672)
+- **Status:** Verified for one player (4 Dec 2026), commit 8966672, Development v276. The two-player check is still owed.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** EX-31 · **Template:** T5
 - **What the player sees:** six crows sit at old posts on the Bell Terrace road, in Qasr Melh and on the Ashen Stair. Each repeats half of what a dead monk once said, and pairs of halves make three short stories.
@@ -559,9 +565,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - `test_witness_birds` 2640/0 on the real service, ReadFind, ProfileStore and client functions. Probe `tools/probes/m3_03_crows.luau` written, not yet run.
   - Owed in Studio: run the probe right after starting Play; press Listen by hand and watch the idle motion, bubble and caw on desktop and the mobile emulator (the caw clip may hold several caws); screenshots of each post from its road; a two-player check that halves are kept per player.
   - Creator questions: (1) banner names "The Short Rope", "The Seven Bowls", "The Stair Roll". Right? (2) Heard halves last only for the session; a player who logs off between halves starts that story again. Saving each half would show a discovery banner per half. Which do you want? (3) A dedicated caw sound instead of VesperRaven? (4) The crow is about 2.4 studs long so it reads at a distance. Right size? (5) Once a story is found, either crow shows both halves. Keep that?
+  - Studio (v276): `m3_03_crows` PASS. Six posts; The Short Rope heard, flag set once, no Essence. All six posts were photographed. The CrowBowlsMarket post stands against a palm trunk and may overlap it.
 
 ### M3-04 · Odd corners: the kit and the first three
-- **Status:** Built: Studio owed (commit c59fb4d)
+- **Status:** Verified for one player (4 Dec 2026), commit c59fb4d, Development v276.
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** EX-30 · **Template:** T1 and T2
 - **What the player sees:** small strange places off the road, such as a hut where a monk teaches a goat to ring a bell, or a cellar of unlabelled bowls. Each has one puzzle and one line.
@@ -590,6 +597,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - The other four archived bosses stay inactive.
 - Each card needs the two-player Play check, recorded apart from the single-player one.
 - Kept as they are today (D9): the survivor's full restore and the Iron and Lightning exchange after the first fall; the clear's rewards; Iron Oath armor as the Ox's share; and the mastery and ore paid for Zhao's fall even when the attempt then fails (`outputs/post-f26-step6-2026-10-26/README.md`, "Bull weapon mastery"). The creator can change any of these on a card.
+  - Studio (v276): `m3_04_corners` PASS three times in one Play, solving each room in turn, with the wrong-step reset, one flag each and no Essence. All three rooms were photographed from their roads.
 
 ### M4-01 · The court on the reserved Forest site
 - **Status:** Ready

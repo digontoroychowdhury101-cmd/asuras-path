@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Studio run · the queue of eight cards (3-4 Dec 2026)
+
+- **Lock:** taken 23:41 on 3 Dec after the Titan session released it (Development v263); released 00:38 on 4 Dec. A Studio agent synced every mapped script to HEAD 90be5f2 (all 349 match by hash) and saved Development **v276**.
+- **Hash guard:** CharacterService and AIService in Studio were mixes of committed hunks from earlier partial syncs, so they matched no single commit. HEAD held every hunk in both, so the lead had them patched to HEAD. The Titan session's BossMotion and BossBodies were newer than HEAD at the start, and HEAD caught up with them at 7a5d4d7.
+- **Results:** Verified for one player: M2-02, M2-03, M2-05, M3-01, M3-02, M3-03, M3-04. M1-03's probe failed (the second captain never loses a knot), so it goes back to Building for its next judge round.
+- **Owed:** every two-player check; the M1-03 ledger card and M3-01 note as client GUI screenshots.
+- **Learned:** a probe that measures GUI text on the server always fails (card 0x0). Drop the check from server probes and take a client screenshot instead.
+- **Studio profile:** the Play runs left these finds on the Studio test profile: Founder lore, the five eggs, The Short Rope and the three rooms. Later probes on this profile take their "already found" paths.
+- **Next:** after the usage window resets, rework M1-03 (the captain's knots). M2-04 is now Ready, since M2-03 is Verified.
+
 ## Iteration 14 · M3-04 · Odd corners (3 Dec 2026)
 
 - **Started:** 22:59 AEDT, start commit 209ec80. Studio was closed at the start. At 23:30 it was open in Play, but the Titan session held `work/studio.lock` (taken 22:59), so the queue waits. That session was asked to say when it releases.
@@ -156,14 +166,7 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
 
-- **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
-- **M2-03 (commits 99a4e26 and 1d3148f, after the boss session's 758ce4f):** sync from HEAD the files changed in 99a4e26 and 1d3148f, plus the new DamageShare (shared). Changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Changed in 1d3148f: AIService, WorldService, WitnessService, ProfileStore, TutorialService, RouteGates, WagerService, DialogueService and Bootstrap.server. The boss session syncs its own 758ce4f files (PartyScaling, CombatRules, PartyScaleTag and AIService's rescale lines), so sync AIService only after them. Development (v257) has none of M2-03 or 758ce4f yet, so sync everything from HEAD in one go, CombatRules included (the boss session asked for this). Run `tools/probes/m2_03_scaling.luau` in Play and check that a mob KO pays the killer. Boss check for 758ce4f: with two players sealed in a boss fight, MaxHP is base x1.2, posture x1.08 and the tag reads "Sized for 2". When one falls, both go back to base at the next safe step. The Iron Ox (1600) reads 1920, not 1638, which is the packet v6 check. Then save. M2-04 waits until M2-03 is Verified.
-- **M2-05 (commit ff4b32d):** sync from HEAD the files changed in ff4b32d: DialogueService, DialogueActions and Bootstrap.server, plus the new WitnessRules (shared) and WitnessService. Run `tools/probes/m2_05_witness.luau` in Play, then save.
-- **M1-03 (commit 56a2457):** sync from HEAD the files changed in 56a2457 and create the new GraveRobberCamp (shared) and GraveRobberCampService (Services). In Play, run `tools/probes/m1_03_grave_robbers.luau` at the forecourt and take a screenshot of the open ledger page, then save.
-- **M3-01 (commit a1b07e7):** create the new HiddenWalls (shared), HiddenWallService (Services) and the HiddenWalls client script (Controllers), and sync Bootstrap.server and WorldService from HEAD (ReadFind). In a one-player Play, paste `tools/probes/m3_01_walls.luau` as a temporary Script in ServerScriptService and read its Log and Done attributes. Then a two-client check: the opener walks in unanchored and the second player stays blocked, recorded separately. Take screenshots of one crack from the front, left and right. Then save.
-- **M3-02 (commit d9a3611):** create the new EasterEggs (shared) and EasterEggService (Services), and sync Bootstrap.server from HEAD. In a one-player Play, run `tools/probes/m3_02_eggs.luau` as a temporary server Script and read its Log and Done attributes; press one egg's prompt by hand. Take screenshots of each egg and notice from its road, and listen to the bell. Then save.
-- **M3-03 (commit 8966672, plus the M3-01 follow-up in the same commit):** create the new WitnessBirds (shared), WitnessBirdService (Services) and the WitnessBirds client script (Controllers); sync Bootstrap.server and HiddenWallService from HEAD. Run `tools/probes/m3_03_crows.luau` right after starting Play; press Listen by hand; screenshots of each post from its road; a two-player check that halves stay per player. Then save.
-- **M3-04 (commit c59fb4d):** create the new OddCorners (shared) and OddCornerService (Services); sync Bootstrap.server from HEAD. Run `tools/probes/m3_04_corners.luau`; walk into each room on foot; press each prompt by hand; screenshots from each road. Then save.
+- Ran 4 Dec 2026 (Development v276); see "Studio run" above. Still owed: every two-player check, the M1-03 and M3-01 GUI screenshots, and M1-03's probe after its knot fix.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 
