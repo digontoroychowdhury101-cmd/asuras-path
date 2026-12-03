@@ -18,6 +18,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 16 · M2-04 · The Lift (4 Dec 2026)
+
+- **Started:** from 42630eb, usage 10% (weekly 38%).
+- **Build:** an Opus builder wrote `test_the_lift` first, then `LiftRules`, `LiftService`, the `Lift` client script and small hooks in WorldService and CharacterService. Review round 1 FAIL (an early release locked other friends out), round 2 PASS. `verify_all` SUCCESS.
+- **Studio (lock 02:05 to 02:40, Development v284):** five files synced by hash; `m2_04_lift` 26/26 PASS for one player after a probe fix.
+- **Learned:**
+  - A fresh body sits at a displaced point for up to about 2 s before CharacterService restores it to its spawn. A probe that reads a respawn's position must wait for `IsSettling` to clear.
+  - A Python sync generator on Windows must write with `newline=''` and emit `\n` escapes, or the Luau patch carries raw line breaks inside quoted strings and fails to parse.
+- **Next:** M2-04's two-player check joins the owed list. The next Ready card with its dependencies met is M4-01, unless the lead settles M1-03 first.
+
 ## Iteration 15 · M1-03 rework · Blocked (4 Dec 2026)
 
 - **Started:** 01:01 after the usage reset. An Opus builder traced the v276 failure to the walk-home re-arm in AIService: a guard with no recent sighting walked home and re-armed both knots. A finish now targets the finisher. Review PASS, `verify_all` SUCCESS, commit ccbf76b.

@@ -452,7 +452,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Two-client boss check (the boss session, 4 Dec, Development v276, 9/9): Shen goes from 900/240 to 1080/259.2 with "Sized for 2" on both clients, and back to base 0.05 s after one player falls. The two-player mob-scaling and own-reward checks are still owed. Its harness is `tools/qa/BossScaleMultiClient.*` (boss session's next commit).
 
 ### M2-04 · The Lift
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit 6344878, Development v284. The two-player check is still owed.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** S · **Depends on:** M2-03 · **Design:** EX-43
 - **What the player sees:** a fallen player kneels for 20 seconds. A friend holds interact to lift them at half health, once per fight. The fallen player can give up and return to the altar.
@@ -461,6 +461,21 @@ First the system, then the grave robbers and bandits the creator asked for, then
   2. Carried Essence still drops where the player fell. The Lift restores health only.
   3. Tests cover the timer, the once-per-fight rule and giving up. The two-player check passes.
 - **Evidence:**
+  - **Design:**
+    - **Who stays down:** a knocked-out party player on the ground who has not been lifted this fight, with a party friend within 60 studs who is standing and not in a duel, a boss fight or leaving. The server holds the respawn for 20 s (`CharacterService.HoldRespawn`). Solo knockouts, duel knockouts and boss-fight knockouts behave exactly as before.
+    - **The Lift:** a friend holds interact for 1.5 s. The prompt shows at 8 studs, the server checks 10 studs every 0.1 s and times the hold itself. The player wakes where they fell, at half health. A hold let go early frees the body for another friend.
+    - **Returning:** giving up, the 20 s timer, or every friend going down or leaving sends the player to the altar at once.
+    - **Once per fight:** the flag clears after 20 s out of combat or on waking at the altar.
+    - **Essence and the region:** the death record and the Essence drop happen at the knockout, as before. For a held player the gourd refill and the region reset wait for the altar return; a Lift skips both, so enemies don't refill mid-fight. Leaving while held still refills the gourd before the save.
+    - `LiftRules` (pure), `LiftService`, the `Lift` client script and `Net.LiftRemote`. WorldService starts the service, so Bootstrap is untouched. The save schema is unchanged.
+  - **Tests:** `test_the_lift` 161/0 (rules, the real service on stubs, the real `HoldRespawn` and `onPlayerDeath`, wiring). `--all` 78/78. Protected suites pass with no diff. `verify_all` SUCCESS.
+  - **Review:** round 1 FAIL: a friend who let go early locked every other friend out. Four smaller fixes went in with it (a lift on a body already respawning, leaving while held skipped the gourd refill, the prompt floated at a mid-air knockout point, Destroy left state). Round 2 PASS.
+  - **Studio (v284):** `m2_04_lift` 26/26 PASS for one player, with the Studio-only unseen friend: solo knockout unchanged, held down with the timer and prompt, no respawn at 3.5 s, give-up and the 20 s timer return to the altar, the Lift wakes the player where they fell at half health with the Essence still dropped, and a second knockout in the same fight is not held. The first run failed one check because the probe read the position during CharacterService's normal spawn settle (about 2 s); the probe now waits for the settle.
+  - **For the creator:**
+    1. A lifted player wakes beside their own bloodstain and can pick the Essence straight back up, so a party death costs nothing. Keep it, or make the stain recoverable only after an altar visit?
+    2. No kneel pose was built; the fallen body uses the existing knockout fall. Do you want a kneel pose?
+    3. Numbers: 60-stud friend range, 1.5 s hold, 20 s of calm to end a fight, Qi kept from the fall. Keep?
+  - **Owed:** the two-player check: the prompt shows only on a friend's client, a real 1.5 s hold lifts, walking out of 10 studs cancels it, the card's countdown and give-up button work, and the friend falling too sends the first player home.
 
 ### M2-05 · Witness: shared steps, own conversations
 - **Status:** Verified for one player (4 Dec 2026), commit ff4b32d, Development v276. The two-player witness check is still owed.
