@@ -18,6 +18,17 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 19 · M4-03 · Move reads that match the server (4 Dec 2026)
+
+- **Started:** from 390eb82, usage 48% (weekly 43%).
+- **Build:** an Opus builder wrote the tests first (23 failed on HEAD), then the lane and the hammer's warning in BossEffects. Review PASS; its two notes fixed (a wrong comment, the probe's cleanup now in separate `pcall`s). `verify_all` SUCCESS on the second run. Commit 0bbe95a.
+- **Studio (lock 04:51 to 05:05, Development v288):** BossEffects synced by hash; `m4_03_reads` PASS for one player; client sizes match the server.
+- **Learned:**
+  - Run nothing else that uses `lune_compat` while `verify_all` runs. Both write `tools/_lune_<suite>.generated.luau`, and `test_photosensitivity` failed once on a clash.
+  - A probe player stays on the title screen, whose camera and depth of field cover the view. For a capture, bind a client camera at a late render priority and turn the title's depth of field off.
+  - Screenshots take about 2 s each, too slow for beats 0.7 s apart. Use `video_capture` and check on-screen state with a client log. There is no ffmpeg on this PC to pull frames.
+- **Next:** M4-04 (rewards in both kill orders) is Ready; M4-05 now has both dependencies met.
+
 ## Iteration 18 · M4-02 · Both kill orders, wipe and retry (4 Dec 2026)
 
 - **Started:** from e50e185, usage 41% (weekly 42%).

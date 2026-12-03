@@ -696,7 +696,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **Owed:** the two-player check (both orders with the clear paid once to each player, a wipe of two and a retry, one death leaving the fight running, both Twins sized for two, the tag on a second client after a stream-out); a Studio replay of Shen's reset and victory.
 
 ### M4-03 · Move reads that match the server
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit 0bbe95a, Development v288. Still owed: the creator's look at the spear capture (`work/m4_03/lightning_spear_twins_court.mp4`) and the three questions below.
 - **Creator:**
 - **Size:** M · **Depends on:** M4-01 · **Design:** audit rank 3
 - **Files:**
@@ -711,6 +711,19 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. Play probe: each special plays once in the court, and the probe finds its lane or wave. `PASS`.
 - **Boundaries:** a timing change is scoped to the Twins' looks and moves, and needs the creator's approval written on this card.
 - **Evidence:**
+  - **What was wrong:** the server strikes Iron Charge and Thunder Quickstep at anyone within 5 studs of the line from where the Twin stood to where its target stood at windup (`BossAttackService` strike, `segmentHit(..., 5)`). The client drew a ring capped at 30 studs on the target. Colossal Hammer's wave already ran its full 65 from the Ox, but its warning was a 30-stud ring on the target.
+  - **Fix (client only, no timing change):** `BossEffects.luau` looks the Twins' specials up by move id in `BossAttackCatalog`, so a Twin under the oath keeps the inherited reads. A charge draws a lane 10 studs wide over the struck segment, 5 studs past each end, with a fill that reaches the far end at impact. Both hold their transparency, so nothing flashes. The hammer's warning is centred on the Ox at 65. Every other boss keeps the 30-stud ring cap, Shen's included.
+  - **Tests first:** `test_iron_bull` +25 and `test_boss_presentation` +9, appended only, through a new helper (`tools/boss_effects_scene.luau`) that runs the real BossEffects. 23 failed on HEAD. Now 74/0 and 339/0; `test_photosensitivity` 259/0; `test_combat_*`, `test_shen_*`, `test_boss_*`, `test_progression_*` and `test_perilous_guard` pass with no diff. `--all` 80/0. Review PASS; `verify_all` SUCCESS.
+  - **Studio (v288), `m4_03_reads` PASS for one player:** each special played once in the court. Thunder Quickstep's segment was 24.67 studs and the client drew a lane 10.00 wide and 34.67 long; Iron Charge's 43.19 drew 10.00 by 53.19. The server struck the player at each lane's far end. The hammer's wave and warning share the Ox as centre, radius 65 at speed 26, and every wave piece the client drew reached 65.0.
+  - **Measured before any change (acceptance 2), a 40 s free fight:**
+    - Zhao's light-swing lead: 45 swings, 0.159 to 0.192 s, median 0.159 (planned 0.150, 0.150, 0.183 for his three lights). The Ox's: 19 swings, 0.176 to 0.326 s, median 0.226 (planned 0.217, 0.167, 0.317). Shen has a 0.25 s override; the Twins have none.
+    - Pulses against partner melee: 28 perilous pulses (Zhao 19, the Ox 9) against 71 partner melee impacts. Distance to the nearest pulse: median 0.808 s, min 0.026 s. 38 of the 71 land within the pair's 0.9 s gap, and 14 land while the hammer's wave is still travelling. The closest were the Ox's swings 0.03 to 0.37 s from Zhao's Lightning Spear beats.
+  - **Spear capture (acceptance 3):** the beats land at 0.800, 1.500 and 2.200 s. A client log showed all three warnings with Zhao and the Ox both on screen, the Ox 6 to 8 studs from Zhao. The video is in `work/m4_03/` for the creator to judge readability. The first take is blurred by the title screen's depth of field, which a probe player never leaves.
+  - **For the creator:**
+    1. Zhao's light lead is 0.16 s, below Shen's 0.25. With the Ox's melee often within 0.4 s of a spear beat, raise the Twins' light lead to 0.25? That is a timing change and needs your approval.
+    2. Lightning Spear is struck by the same 5-stud line but still draws a 30-stud ring on the target and 15-stud rings on Zhao. Give it a lane too?
+    3. A charge runs to wherever the target stood, not its listed 35 or 50 studs: one free-fight lane was 111 studs long. Cap the charge at its listed distance? That changes reach and needs your approval.
+  - **Known:** the server sends no cancel for a charge, so a staggered Twin's lane stays up until its impact time, as the old ring did.
 
 ### M4-04 · Rewards and old profiles in both kill orders
 - **Status:** Ready
