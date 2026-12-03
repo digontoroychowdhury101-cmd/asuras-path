@@ -377,8 +377,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The two-player Play check is owed. The remove action needs two real accounts.
 
 ### M2-03 · Party scaling and own rewards
-- **Status:** Rework (3 Dec 2026): the creator set a 10% damage rule. Built code is at commit 99a4e26. The probe is queued in loop-notes.
-- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. Rework (3 Dec): "Players must do efficient damage to bosses, for now, it'll be 10% total damage and only then can they get exp, currency, etc." Capped bosses: "Use blendr and import bosses into the game, same way Shen was done" (passed to the boss integration session).
+- **Status:** Built: Studio owed (3 Dec 2026). The rework is commit 1d3148f, on top of 99a4e26 and the boss session's 758ce4f. The probe is queued in loop-notes.
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. Rework (3 Dec): "Players must do efficient damage to bosses, for now, it'll be 10% total damage and only then can they get exp, currency, etc." Capped bosses: "Use blendr and import bosses into the game, same way Shen was done" (passed to the boss integration session). Boss health, told to the boss session: "Raise the boss's health by 20% for every party member that is fighting the boss". Built there as commit 758ce4f: health is base x (1 + 0.2 x (fighters - 1)), counting living fighters in the arena up to 8. Posture rises by 0.4 of that rise. The combat packet now stores health in sixteenths (v6, ceiling 4095.9), so 1600-health bosses scale fully.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-42
 - **What the player sees:** foes fought by a party are tougher, and a banner says "Sized for 2". Every player gets their own Essence and drop.
 - **Acceptance:**
@@ -409,13 +409,24 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - Round 1 FAIL on a boundary: a wiring change to `test_progression_runtime.py`. It was reverted, and party pay moved to its own listener so the kill handler matches HEAD.
     - Round 2 PASS. The reviewer broke the code six ways in a scratch copy, and each break failed its test.
     - Before judging, `applyPhase` scaling was guarded so the boss runtime harness, which builds a boss without a scale base, runs as at HEAD.
+  - **Rework, the 10% rule (commit 1d3148f):**
+    - **Ledger:** each foe keeps a `DamageShare` ledger of the health every player takes off it, from Hit, CounterHit, Armored, Deathblow and Block events. A KO is not counted, because it repeats the blow before it. A boss fight keeps one ledger, shared by a duo. A mob that walks home and heals starts a new one.
+    - **The rule:** a player earns if their share is at least 10% of all the health players took off the foe.
+    - **Mobs:** the killer needs 10% for mastery, ore and Essence. Every other player within 40 studs with 10% gets their own Essence and ore, party or not, but never mastery. A stolen last blow still pays the fighter who did the work.
+    - **The Hollow-Bell Warden:** only fighters with 10% claim its one-time reward.
+    - **Bosses:** a participant under 10% keeps the defeat, so progression moves, but gets no remembrance, materials or Essence (`RecordBossDefeat` takes `credited`). A later victory with 10% still grants the remembrance.
+    - **Tests:** `test_damage_share` 51/0 covers the ledger, the real WorldService mob, party and Warden paths, endFight with onBossDefeated, and the real store. `test_party_scaling` 134/0. Both protected harnesses are unchanged and pass. `verify_all` SUCCESS.
+    - **Review:** round 1 FAIL. Uncredited players still got the boss loot, a throwing save could pay twice, and a stolen last blow paid no one. All three were fixed, and round 2 PASS.
   - **For the creator:**
-    - Step-in farming: partners can wait 41 studs away and step in for the last hit, so three players earn 3x Essence for 2.1x health. One fix is to pay only members who were counted during the fight.
-    - The capped bosses (Iron Ox, Azure Wyrm, Titan) barely scale. Widening the packet or reducing damage taken would change combat, and needs your approval.
+    - Answered by the 10% rule: step-in farming (partners waiting 41 studs away to take the last hit).
+    - Answered, and built by the boss session: the capped bosses now scale (see the Creator line).
+    - New: a player who reaches a boss's first defeat under 10% loses that boss's Essence and materials for good, because they are a first-defeat reward. Should a later victory with 10% pay them?
   - **Gaps (not blocking):**
     - The `Pending`, `Shockwave` and `TransitionEnd` guards are untested.
     - The tag is not counted in the luminance budget, and its text changes from 2 to 3 with no fade.
     - `applyStats` clamps health and posture at 1600 and 600, below the packet caps.
+    - Not counted toward a share: the last chip of a guarded KO and weapon-infusion burn ticks. A Block from an area attack counts damage before armour.
+    - The boss victory banner still shows the boss's Essence to a player who earned none. The banner is in BossHud, a UI file.
     - The Studio probe `tools/probes/m2_03_scaling.luau` and the two-player Play check are owed.
 
 ### M2-04 · The Lift
@@ -431,7 +442,9 @@ First the system, then the grave robbers and bandits the creator asked for, then
 
 ### M2-05 · Witness: shared steps, own conversations
 - **Status:** Built: Studio owed (3 Dec 2026), commit ff4b32d. The probe is queued in loop-notes.
-- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. 3 Dec: "ensure that there are no bugs like that in our code and fix" (the dropped-share flag: audit the code for the same bug).
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. 3 Dec: "ensure that there are no bugs like that in our code and fix" (the dropped-share flag: audit the code for the same bug). Done in commit 1d3148f:
+  - The root cause: ProfileStore refused a second save while one was running. It now waits up to 10 s.
+  - Fixed with it: tutorial progress, wagers, lore reading, ranked recovery, the WorldService save queue and the Warden's gourd charge.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-44
 - **What the player sees:** a friend in bell-range shares your tablet reads and quest steps. Each of you gets your own dialogue window.
 - **Acceptance:**

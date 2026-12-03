@@ -18,6 +18,21 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 9 · M2-03 rework and the M2-05 audit (3 Dec 2026)
+
+- **Creator, 3 Dec:**
+  - "Players must do efficient damage to bosses, for now, it'll be 10% total damage and only then can they get exp, currency, etc."
+  - "Use blendr and import bosses into the game, same way Shen was done" (passed to the boss session).
+  - "ensure that there are no bugs like that in our code and fix".
+- **Built (commit 1d3148f):**
+  - A DamageShare ledger per foe. Every reward path now asks it: mob kill, contributor share, the Warden, boss loot.
+  - The audit found that ProfileStore refused a second save instead of waiting, plus five smaller cases. All are fixed: codex did the persistence files, and the loop fixed the WorldService save queue.
+- **Review:** round 1 FAIL (boss loot leaked, a throwing save could pay twice, a stolen last blow paid no one). Round 2 PASS. `verify_all` SUCCESS.
+- **Learned:**
+  - `test_retired_unreachable` only prints "REACHABLE BUT UNMAPPED". A new shared module also needs a `default.project.json` entry, or its require fails in game. `test_damage_share` now checks the entry.
+  - The boss session edited AIService at the same time. Each session committed only its own hunks, and its commit landed first.
+- **Next:** at 82% of the 5-hour window the loop waited for the 09:00Z reset. Then run the Studio queue when the lock frees, or M1-03 or M3-01.
+
 ## Iteration 8 · M2-05 · Witness (3 Dec 2026)
 
 - **Started:** 18:12 AEDT, start commit 39a4d13.
@@ -91,7 +106,7 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
 
 - **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
-- **M2-03 (commit 99a4e26):** sync from HEAD the files changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Run `tools/probes/m2_03_scaling.luau` in Play, then save. M2-04 waits until M2-03 is Verified.
+- **M2-03 (commits 99a4e26 and 1d3148f, after the boss session's 758ce4f):** sync from HEAD the files changed in 99a4e26 and 1d3148f, plus the new DamageShare (shared). Changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Changed in 1d3148f: AIService, WorldService, WitnessService, ProfileStore, TutorialService, RouteGates, WagerService, DialogueService and Bootstrap.server. The boss session syncs its own 758ce4f files (PartyScaling, CombatRules, PartyScaleTag and AIService's rescale lines), so sync AIService only after them. Run `tools/probes/m2_03_scaling.luau` in Play, check that a mob KO pays the killer, then save. M2-04 waits until M2-03 is Verified.
 - **M2-05 (commit ff4b32d):** sync from HEAD the files changed in ff4b32d: DialogueService, DialogueActions and Bootstrap.server, plus the new WitnessRules (shared) and WitnessService. Run `tools/probes/m2_05_witness.luau` in Play, then save.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
