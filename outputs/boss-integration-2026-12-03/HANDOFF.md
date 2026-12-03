@@ -346,7 +346,10 @@ Creator rule: a boss gains 20% health for every party member fighting it. Read a
 - The combat packet stored health in fortieths of a point, which capped any fighter at 1638 HP. That cap held Iron Ox, Azure Wyrm and the Titan near ×1.02 whatever the party size. The packet now stores sixteenths (ceiling 4095.9, packet version 6), so the rise is applied in full.
 - The "Sized for N" tag over the boss now shows the real count, above 3 included.
 - Code: `PartyScaling.applyBoss` and `bossSize`; AIService `updatePartyScale` and `applyPhase`; `CombatRules` HP_SCALE. Tests: `tools/test_party_scaling.luau` (134 checks).
-- Studio, single client (expansion loop, Development v276 synced to 90be5f2, 4 December): Iron Ox reads 1600 alone and 2240 with three fighters (x1.4), and the 74-byte packet v6 round-trips. Multiplayer: the two-player Play check (x1.2 health, x1.08 posture, "Sized for 2", back to base when one falls) cannot run through the MCP and is still owed.
+- Studio, single client (expansion loop, Development v276 synced to 90be5f2, 4 December): Iron Ox reads 1600 alone and 2240 with three fighters (x1.4), and the 74-byte packet v6 round-trips.
+- Studio, multiplayer (two real local clients, Development v276, 4 December; nothing saved): 9 of 9 checks pass. Shen, spawned with both players as the roster, goes from 900 / 240 to 1080 / 259.2 with `AsuraSizedFor` 2. Both clients read his MaxHealth as 1080 and show "Sized for 2" over him from 15 studs. When one player is felled, Shen returns to 900 / 240 within 0.05 s, and the other client then reads 900.
+  - Evidence type: a seeded diagnostic, not a played fight. The harness is `tools/qa/BossScaleMultiClient.server.luau` and `.client.luau`. It is unmapped and runs from memory through `StudioTestService:ExecuteMultiplayerTestAsync(2)`.
+  - The lake has no floor until the relic wake. In runs 2 and 3 Shen fell to y −408 and was KO for the whole window, and the ground guard returned both players to an altar. The probe now sets Shen on written ground beside them, anchored and under the combat lock. The attack-timing guards on the rescale (no change mid-swing) are therefore covered by the unit tests, not by this run.
 
 ## Slumbering Titan rig (3 December 2026)
 
