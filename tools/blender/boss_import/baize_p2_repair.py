@@ -18,7 +18,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.kdtree import KDTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
@@ -42,8 +42,10 @@ def beyond(point, x, z):
     return (x - point[0]) * RUN[0] + (z - point[1]) * RUN[1] > 0
 
 
-def in_region(v):
+def in_region(v, side=1):
+    """side 1 reads the rules as measured on the -X tail; side -1 mirrors them onto the kept +X tail."""
     x, y, z = gltf(v)
+    x *= side
     if not beyond(HIP_POINT, x, z):
         return False
     if not beyond(PLUME_POINT, x, z) and not (STUB_Y[0] <= y <= STUB_Y[1]):
@@ -55,11 +57,11 @@ def weld_key(co):
     return (round(co.x * 1e5), round(co.y * 1e5), round(co.z * 1e5))
 
 
-def tail_faces(bm):
+def tail_faces(bm, side=1):
     """Flood from the tip through faces that share a welded position: the importer splits vertices at UV seams, so edge
     adjacency alone stops at every seam."""
-    tip = min(bm.verts, key=lambda v: v.co.x)
-    region = {f for f in bm.faces if all(in_region(v.co) for v in f.verts)}
+    tip = min(bm.verts, key=lambda v: side * v.co.x)
+    region = {f for f in bm.faces if all(in_region(v.co, side) for v in f.verts)}
     by_key = {}
     for f in region:
         for v in f.verts:
@@ -148,10 +150,24 @@ def close_root(bm, rim_keys):
     for v in bm.verts:
         kd.insert(v.co, v.index)
     kd.balance()
-    vert_uv = {}
+    vert_uv, vert_face = {}, {}
     for f in bm.faces:
         for loop in f.loops:
             vert_uv.setdefault(loop.vert.index, loop[uv].uv.copy())
+            vert_face.setdefault(loop.vert.index, f)
+
+    def density(centre):
+        """UV length per world length on the surviving faces around centre."""
+        num = den = 0.0
+        for _, idx, _ in kd.find_n(centre, 40):
+            f = vert_face.get(idx)
+            if not f:
+                continue
+            for a, b in zip(f.loops, list(f.loops[1:]) + [f.loops[0]]):
+                num += (a[uv].uv - b[uv].uv).length
+                den += (a.vert.co - b.vert.co).length
+        return num / den if den else 0.0
+
     pos = {}
     for e in bm.edges:
         for v in e.verts:
@@ -192,13 +208,48 @@ def close_root(bm, rim_keys):
         edges = [bm.edges.new((made[a], made[b])) for a, b in rim_keys if a in members and b in members]
         faces = [g for g in bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=edges)["geom"]
                  if isinstance(g, bmesh.types.BMFace)]
+        centre = sum((pos[k] for k in comp), Vector()) / len(comp)
+        # a flat fill reads as a sliced-off facet on a round haunch: grow interior vertices, relax them with the rim
+        # fixed, then dome them out along the surface normal
+        rim_verts = set(made.values())
+        # two pokes then a beauty pass: subdivide_edges with grid fill on this fan destroyed the rim vertices (probe, 3 Dec)
+        poked = bmesh.ops.poke(bm, faces=bmesh.ops.poke(bm, faces=faces)["faces"])["faces"]
+        bmesh.ops.beautify_fill(bm, faces=poked, edges=list({e for f in poked for e in f.edges
+                                                               if not (e.verts[0] in rim_verts and e.verts[1] in rim_verts)}))
+        # the cap is its own island (its rim vertices are new), so a flood from the rim finds exactly its vertices
+        island, frontier = set(rim_verts), list(rim_verts)
+        while frontier:
+            v = frontier.pop()
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                if o not in island:
+                    island.add(o)
+                    frontier.append(o)
+        grown = island - rim_verts
+        faces = list({f for v in island for f in v.link_faces})
+        r = sum((pos[k] - centre).length for k in comp) / len(comp)
+        for _ in range(30):
+            new = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in grown}
+            for v, c in new.items():
+                v.co = c
+        for v in grown:
+            d = (v.co - centre) - out * (v.co - centre).dot(out)
+            v.co += out * r * 0.3 * max(0.0, 1.0 - (d.length / r) ** 2)
+        # one planar UV patch per cap, centred on the fur nearest the cap's middle: per-vertex nearest UVs straddled
+        # several atlas islands across one triangle and drew streaks
+        _, idx0, _ = kd.find(centre)
+        uv0 = vert_uv.get(idx0)
+        scale = density(centre) * 0.6  # a little under true density keeps the patch inside its island
+        axis_u = out.orthogonal().normalized()
+        axis_v = out.cross(axis_u)
         for f in faces:
             f.normal_update()
             if f.normal.dot(out) < 0:
                 f.normal_flip()
             for loop in f.loops:
-                _, idx, _ = kd.find(loop.vert.co)
-                loop[uv].uv = vert_uv.get(idx, loop[uv].uv)
+                d = loop.vert.co - centre
+                if uv0 is not None:
+                    loop[uv].uv = (uv0.x + d.dot(axis_u) * scale, uv0.y + d.dot(axis_v) * scale)
         print("RIM loop: %d edges, %d cap faces" % (len(edges), len(faces)))
         cap += faces
     return cap
@@ -220,6 +271,36 @@ def base_color(obj):
     px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
     img.pixels.foreach_get(px)
     return px.reshape(img.size[1], img.size[0], 4)
+
+
+def centre_tail(bm):
+    """The kept tail leaves from the side of the +X hip and curls out sideways, so the beast reads lopsided. Phase 1's
+    tail rises from the rump midline and curls in the side plane. Detach the kept tail at its root, swing it about the
+    root so its run points straight back, and set its root into the rump on the midline, sunk by half its own radius
+    so no seam shows. Both openings are capped later with the other rims."""
+    kept = tail_faces(bm, -1)
+    report(kept)
+    count = {}
+    for f in kept:
+        for e in f.edges:
+            k = edge_key(e)
+            count[k] = count.get(k, 0) + 1
+    root_keys = {p for k, n in count.items() if n == 1 for p in k}
+    root = [Vector(k) / 1e5 for k in root_keys]
+    R = sum(root, Vector()) / len(root)
+    radius = max((p - R).length for p in root)
+    body = set(bm.faces) - kept
+    cut = bmesh.ops.split(bm, geom=list(kept), use_only_faces=False)
+    tail = {g for g in cut["geom"] if isinstance(g, bmesh.types.BMVert)}
+    away = sum(((v.co - R) for v in tail), Vector()) / len(tail)
+    turn = math.atan2(away.x, away.y)  # Blender +Y is glTF -Z, straight back from the rump
+    rot = Matrix.Rotation(turn, 3, "Z")
+    band = [v.co for f in body for v in f.verts if abs(v.co.x) < 0.03 and abs(v.co.z - R.z) < 0.05]
+    target = Vector((0.0, max(c.y for c in band) - radius * 0.5, R.z))
+    for v in tail:
+        v.co = rot @ (v.co - R) + target
+    print("CENTRE root (%.3f,%.3f,%.3f) radius %.3f turned %.1f deg to (%.3f,%.3f,%.3f), %d verts" % (
+        *R, radius, math.degrees(turn), *target, len(tail)))
 
 
 def crest_pieces(obj, bm, tail):
@@ -334,6 +415,7 @@ def main():
     bmesh.ops.delete(bm, geom=loose, context="VERTS")
     wire = [e for e in bm.edges if not e.link_faces]
     bmesh.ops.delete(bm, geom=wire, context="EDGES")
+    centre_tail(bm)
     rim = open_keys(bm) - already_open
     print("RIM edges", len(rim))
     bm.verts.index_update()

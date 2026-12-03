@@ -54,6 +54,7 @@ The creator is entirely vibe-coding this Roblox game and does not write code man
   - Never break the lobby, combat, progression, persistent IDs or the Shen barrier.
   - Stage explicit paths only.
   - Run one heavy Blender job at a time, under `work/vesperhold-claude/heavy.lock`.
+  - Blender skills are imperative (creator, 3 Dec 2026). Before any Blender modelling, repair, rig, render or export, through the MCP or a headless script, invoke both `blender-director` and `blender-modeler` with the Skill tool, fresh for each model task, then the specialists it routes to. Only Opus 5.5 builds models.
   - Run single-client and multiplayer checks on Windows and record their results separately.
 
 ## Modern Luau Standards
