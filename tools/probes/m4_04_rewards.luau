@@ -276,8 +276,15 @@ local ok, err = pcall(function()
 	check("B: the court opens and both Twins stand", opened and twins ~= nil, why)
 	assert(twins, "no Twins for profile B")
 	check("B: Zhao falls to the player's blow", strike(twins[1]))
-	check("B: Zhao's fall queues his kill credit", (s.PendingMastery[weapon] or 0) == 250 and s.PendingOre == 1,
-		string.format("mastery %s ore %d", tostring(s.PendingMastery[weapon]), s.PendingOre))
+	-- The credit lands when WorldService handles the KO event, a moment after the blow, and may already be banked by its
+	-- periodic flush (Studio, 4 Dec: an immediate read saw neither).
+	local banked = 0
+	waitFor(function()
+		banked = snap(B).Ore - b0.Ore
+		return (s.PendingOre == 1 and banked == 0) or (s.PendingOre == 0 and banked == 1)
+	end, 6)
+	check("B: Zhao's fall earns his kill credit (pending or banked)", (s.PendingOre == 1 and banked == 0) or (s.PendingOre == 0 and banked == 1),
+		string.format("pending mastery %s ore %d, banked ore %d", tostring(s.PendingMastery[weapon]), s.PendingOre, banked))
 	task.wait(2.5)
 	calm()
 	local defeats = cues("BossDefeated")

@@ -726,7 +726,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **Known:** the server sends no cancel for a charge, so a staggered Twin's lane stays up until its impact time, as the old ring did.
 
 ### M4-04 · Rewards and old profiles in both kill orders
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), commit 1438d68, probe fix in the records commit; Development v288 (no script change, nothing new to save). Still owed: the two creator questions below.
 - **Creator:**
 - **Size:** M · **Depends on:** M4-02 · **Design:** audit rank 4, decision D9
 - **Files:** `tools/test_boss_rewards.luau` and `tools/test_boss_runtime.py` (add cases, remove none); reward code only where a test finds a fault.
@@ -740,6 +740,27 @@ First the system, then the grave robbers and bandits the creator asked for, then
   6. `test_profile_integrity`, `test_persistence_migration` and `test_progression_*` show no diff and pass. Schema version 4 is unchanged.
   7. Play probe: two test profiles clear the fight, one in each order, and each gets the clear once. `PASS`.
 - **Evidence:**
+  - **Payout as traced (no fault, no src change):**
+    - **The clear:** 4,000 Essence (`BossRoster.luau:56`, Zhao's 1,000 hp × 4), banked by `endFight` through `RecordBossDefeat` (`ProfileStore.luau:939-966`). It pays on the first defeat only: one remembrance, the pair's flag, 8 Spirit Iron Ore, 4 Starfall Shards, 2 Dragonite Cores and one gem. The gem rotates with the number of bosses beaten; after Shen it is the Celestial Lightning gem.
+    - **Kill credit:** 250 mastery and 1 ore for whoever fells Zhao (`WorldService.luau:1363-1365`). The Ox pays none.
+    - **Iron Oath:** the pair's flag, 3,600 Essence and 2 Starfall Shards (`ArmorRules.luau:30-32`).
+    - **Salt Caravan:** pays Thunderfall only (`ArsenalCatalog.luau:41`).
+    - **Legacy alias:** `AshPagodaGeneral` → `TwinSentinels` (`ArsenalCatalog.luau:85`).
+  - **Tests:** `test_boss_rewards` +95 checks (append only), driving the real BossDuo, AIService, WorldService and ProfileStore.
+    - **Kill orders:** Zhao first and Ox first, each in both subscriber orders, pay the clear and Zhao's kill credit once.
+    - **No double pay:** a repeated KO, a repeated defeat and a replayed record pay nothing.
+    - **Wipes:** a wipe after Zhao falls pays his credit and no clear; a wipe after the Ox falls pays nothing; a retry pays the clear once.
+    - **Also covered:** the double fall, two players, Iron Oath's limits, migrated profiles (spent and unspent token) and the Salt Caravan claim and reload.
+    - **Results:** on HEAD no case showed a fault. 255/0; the protected suites pass with no diff; `--all` 80/0. Review: no reward fault found, one blocking probe fix. `verify_all` SUCCESS.
+  - **Studio, `m4_04_rewards` PASS for one player:**
+    - **How it ran:** Studio's in-memory mock only. The probe pointed the save engine at test profiles and deep-compared the real profile afterwards: unchanged.
+    - **Profile A, Zhao first:** one clear with 4,000 Essence and the materials, one kill credit, a replayed record paid nothing, and the victor was refused at the gate.
+    - **Profile B:** Zhao fell, then a wipe: his credit, no clear. The retry, Ox first, paid the clear once.
+    - **Profile C, migrated with a spent token:** the token stayed spent, with no forge before or after, and a replayed record paid nothing.
+    - **Probe fixes along the way:** the first run failed one check that read Zhao's kill credit straight after the blow, before WorldService had handled the KO. The check now waits up to 6 s. Review fixes: the autosave stamp is left out of the compare, and the session is restored before the engine swap.
+  - **For the creator:**
+    1. Zhao's kill credit (250 mastery, 1 ore) pays every attempt where he falls, so repeated Zhao-first wipes repeat it. Keep, or pay once per clear?
+    2. Old Ash Pagoda profiles keep their token and spent flag, but the old defeat flag does not count as the pair's (`BossArmaments.luau:13` says defeat records are re-keyed; no code does). So such a profile needs a court clear for Iron Oath and the sovereign count. That first clear pays the full first-defeat reward again: 4,000 Essence, 4 shards and 8 ore, plus Zhao's kill ore. Keep that, or re-key the old flag (no second pay, Iron Oath open at once)?
 
 ### M4-05 · Entrance, oath and the pair's clue
 - **Status:** Ready

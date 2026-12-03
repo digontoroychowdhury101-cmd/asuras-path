@@ -18,6 +18,14 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 20 · M4-04 · Rewards and old profiles in both kill orders (4 Dec 2026)
+
+- **Started:** from 633b385, usage 55% (weekly 44%).
+- **Build:** an Opus builder traced the payout, appended 95 checks to `test_boss_rewards`, found no fault and changed no src. Review FAIL on the probe only (its deep compare would trip on the autosave stamp), fixed by the loop. `verify_all` SUCCESS. Commit 1438d68.
+- **Studio (lock 05:34 to 05:38):** no sync needed. `m4_04_rewards` PASS on the third run; the first two failed one probe check that read Zhao's credit before the KO event had landed. The probe was patched in place in Studio and in the repo, with lengths checked equal. Nothing new to save.
+- **Learned:** a probe that pays rewards can point `Persistence.Engine` at in-memory test stores. It is safe only on Studio's mock (`StudioLiveData = false`); prove it with a deep compare that leaves `lastSaveTime` out.
+- **Next:** M4-05 (entrance, oath and the pair's clue) is Ready with both dependencies met.
+
 ## Iteration 19 · M4-03 · Move reads that match the server (4 Dec 2026)
 
 - **Started:** from 390eb82, usage 48% (weekly 43%).
