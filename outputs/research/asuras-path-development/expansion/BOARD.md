@@ -377,8 +377,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The two-player Play check is owed. The remove action needs two real accounts.
 
 ### M2-03 · Party scaling and own rewards
-- **Status:** Built: Studio owed (3 Dec 2026), commit 99a4e26. The probe is queued in loop-notes.
-- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
+- **Status:** Rework (3 Dec 2026): the creator set a 10% damage rule. Built code is at commit 99a4e26. The probe is queued in loop-notes.
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. Rework (3 Dec): "Players must do efficient damage to bosses, for now, it'll be 10% total damage and only then can they get exp, currency, etc." Capped bosses: "Use blendr and import bosses into the game, same way Shen was done" (passed to the boss integration session).
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-42
 - **What the player sees:** foes fought by a party are tougher, and a banner says "Sized for 2". Every player gets their own Essence and drop.
 - **Acceptance:**
@@ -431,7 +431,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 
 ### M2-05 · Witness: shared steps, own conversations
 - **Status:** Built: Studio owed (3 Dec 2026), commit ff4b32d. The probe is queued in loop-notes.
-- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
+- **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2. 3 Dec: "ensure that there are no bugs like that in our code and fix" (the dropped-share flag: audit the code for the same bug).
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-44
 - **What the player sees:** a friend in bell-range shares your tablet reads and quest steps. Each of you gets your own dialogue window.
 - **Acceptance:**
