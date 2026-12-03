@@ -59,6 +59,8 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 		return 0, 0, beat * side * tip
 	elseif role == "Orbit" then
 		return 0, t * math.rad(40), 0
+	elseif role == "Slam" then -- a colossus lifts both arms from the shoulder for the stomp and the ritual, and breathes between them
+		return if attack == "Shockwave" then math.rad(50) elseif attack == "Ritual" then math.rad(28) else math.sin(t * 0.9) * math.rad(2), 0, 0
 	end
 	return 0, 0, 0
 end

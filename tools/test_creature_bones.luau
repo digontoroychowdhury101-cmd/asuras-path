@@ -64,6 +64,28 @@ local fl = Motion.angles("LegFL", 0, math.pi / 2, 1, nil, false)
 local fr = Motion.angles("LegFR", 0, math.pi / 2, 1, nil, false)
 check("the forelegs swing opposite", fl * fr < 0)
 
+-- The Slumbering Titan's 28-bone biped (tools/blender/boss_import/fit_colossus.py: skeleton.json of the uploaded rig).
+local TITAN = {}
+for _, name in { "Root", "Hips", "Spine1", "Spine2", "Spine3", "Chest", "Neck", "Head", "Antler", "Column" } do TITAN[name] = true end
+for _, side in { "L_", "R_" } do
+	for _, name in { "Clavicle", "UpperArm", "Forearm", "Hand", "Fingers", "Thigh", "Shin", "Foot", "Toes" } do TITAN[side .. name] = true end
+end
+local titan = Bones.Maps.AsuraBoss_SlumberingTitan_P1
+check("the Titan has a bone map", titan ~= nil and #titan > 0)
+local tseen, troles = {}, {}
+for _, link in titan or {} do
+	check("Titan " .. link.Bone .. " is a bone of the rig", TITAN[link.Bone])
+	check("Titan " .. link.Bone .. " is driven by one role only", not tseen[link.Bone])
+	tseen[link.Bone], troles[link.Role] = true, true
+	check("Titan " .. link.Bone .. " weight is finite and at most a full turn", link.Weight == link.Weight and math.abs(link.Weight) <= 1 and link.Weight ~= 0)
+end
+for _, role in { "LegFL", "LegFR", "LegHL", "LegHR", "Neck", "Jaw", "Slam" } do check("the Titan map moves " .. role, troles[role]) end
+check("the Titan's Root and Hips are never turned", not tseen.Root and not tseen.Hips)
+check("the Titan lifts its arms for the stomp", Motion.angles("Slam", 0, 0, 0, "Shockwave", false) > math.rad(40)
+	and math.abs(Motion.angles("Slam", 0, 0, 0, nil, false)) < math.rad(3))
+-- a biped walk: the left arm swings against the left leg
+check("the Titan's left arm and left leg swing opposite", Motion.angles("LegFL", 0, math.pi / 2, 1, nil, false) * Motion.angles("LegHL", 0, math.pi / 2, 1, nil, false) < 0)
+
 print(string.format("creature bones: %d passed, %d failed", passed, failed))
 if failed > 0 then error("creature bone checks failed") end
 local _ = roblox

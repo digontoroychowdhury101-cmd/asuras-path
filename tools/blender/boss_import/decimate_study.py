@@ -66,9 +66,18 @@ def shots(obj):
     hhi = Vector((max(p.x for p in head), max(p.y for p in head), max(p.z for p in head)))
     hcen, hsize = (hlo + hhi) / 2, max(hhi - hlo)
     full = max(size) * 1.08
-    return [("side", cen, Vector((1, 0, 0)), full), ("q1", cen, Vector((0.7, -0.7, 0.25)).normalized(), full),
+    cams = [("side", cen, Vector((1, 0, 0)), full), ("q1", cen, Vector((0.7, -0.7, 0.25)).normalized(), full),
             ("headfront", hcen, Vector((0, -1, 0.1)).normalized(), hsize * 1.15),
             ("headside", hcen, Vector((1, -0.15, 0.05)).normalized(), hsize * 1.15)]
+    # Optional close-ups for bodies whose frontmost part is not the head (the Titan's hands hang furthest forward):
+    # STUDY_FOCUS=path.json holding [{"name", "center": glTF [x, y, z], "dir": glTF [x, y, z], "size"}].
+    focus = os.environ.get("STUDY_FOCUS")
+    if focus:
+        with open(focus) as f:
+            for c in json.load(f):
+                g, d = c["center"], c["dir"]
+                cams.append((c["name"], Vector((g[0], -g[2], g[1])), Vector((d[0], -d[2], d[1])).normalized(), c["size"]))
+    return cams
 
 
 def render(sc, co, cams, tag):

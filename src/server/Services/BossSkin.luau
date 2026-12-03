@@ -94,7 +94,8 @@ local function bindClone(actor: Model, template: Model): (Model?, string?, boole
 	local model = template:Clone()
 	model:ScaleTo(actor:GetScale())
 	local coverage: { [string]: boolean } = {}
-	local ownsWeapon, anySkinned = false, false
+	-- a body that is its own weapon (the Titan's stone fists) says so on the template: no costume weapon or held blade shows
+	local ownsWeapon, anySkinned = template:GetAttribute("AsuraOwnsWeapon") == true, false
 	for _, part in model:GetDescendants() do
 		if not part:IsA("BasePart") then continue end
 		if part:GetAttribute("AsuraRole") == "Glow" then part.CastShadow = false end

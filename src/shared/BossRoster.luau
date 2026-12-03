@@ -65,6 +65,9 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	boss("AzureWyrm", "Azure Wyrm", "Overlord of the Heavenly Summit", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
+	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026)
+	local titan = world.Bosses.SlumberingTitan
+	titan.Phases = { titan.Phases[1] }
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Iron Ox (creator, 2 Dec 2026); the id, weapon id and "Bull" clip prefix keep the old name.
 	duo.Partner = { Name = "The Iron Ox", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },

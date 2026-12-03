@@ -346,3 +346,37 @@ Creator rule: a boss gains 20% health for every party member fighting it. Read a
 - The combat packet stored health in fortieths of a point, which capped any fighter at 1638 HP. That cap held Iron Ox, Azure Wyrm and the Titan near ×1.02 whatever the party size. The packet now stores sixteenths (ceiling 4095.9, packet version 6), so the rise is applied in full.
 - The "Sized for N" tag over the boss now shows the real count, above 3 included.
 - Code: `PartyScaling.applyBoss` and `bossSize`; AIService `updatePartyScale` and `applyPhase`; `CombatRules` HP_SCALE. Tests: `tools/test_party_scaling.luau` (134 checks).
+
+## Slumbering Titan rig (3 December 2026)
+
+The creator's word: import the bosses the way Shen was done, the Slumbering Titan first. The Titan is one sculpt (1,000,000 triangles, unrigged), so it fights in one phase.
+
+1. **Decimation.** `decimate_study.py` rendered matched cameras at 0.5, 0.3 and 0.2, with close-ups on both hands and the face (`STUDY_FOCUS`, since the hands hang further forward than the head).
+   - At 0.3 the fingers, face mask and chipped slab edges match the source. At 0.2 the antler tips thin and dark specks show on the foot stones and the ankle cuff.
+   - The rig uses 0.28 (280k triangles), one step under 0.3, so the geometry-only upload fits Open Cloud's 20 MB limit. Weights as floats take 5.9 MB of it.
+   - Sheets: `titan-rig/decimate_*.jpg`.
+2. **Skeleton.** `grid_views.py` renders exact orthographic views. Joint seeds were read from them into `tools/blender/boss_import/titan_landmarks.json`.
+   - `fit_colossus.py` traces each leg up from the ground and each arm up from the fingertips, and snaps the joints to the traced centreline. A snap over 0.12 is refused: the right elbow kept its seed.
+   - 28 bones: `Root`, `Hips`, `Spine1`-`3`, `Chest`, `Neck`, `Head`, `Antler`, `Column`, and for each side `Clavicle`, `UpperArm`, `Forearm`, `Hand`, `Fingers`, `Thigh`, `Shin`, `Foot`, `Toes`.
+   - Frame: glTF +X is the Titan's left. Overlays: `titan-rig/skeleton_*.jpg`.
+3. **Skin.** `rig_colossus.py`.
+   - **Weights.** Inverse cube of the distance to each bone, then 60 surface smoothing passes, at most four influences.
+   - **Surface regions.** The hand hangs by the knee and the arm lies against the back boulder, so straight-line distance pulled the wrong limb. Each vertex now takes the bone it reaches first across the welded surface, and blends only with that bone's parent and children. The leg and back streaks of the first run are gone.
+   - **Stone.** Stone is told from root by the base-colour map: grey or light is stone, 30% of the surface. The map's pixels are used as stored (sRGB); converting them again first marked 97% as stone.
+   - **Slabs.** Each slab of 40 or more vertices moves rigidly per bone, with a three-pass blend at its seams, so plates crack apart instead of stretching. The column and antler follow their own bone whole.
+   - **Output.** 16 chunks of 17.5k triangles or fewer on `ARM_SlumberingTitan` (`work/boss_import/titan/rig/`).
+4. **Pose gate.** Sheet: `titan-rig/pose_gate_rest_reach_stomp_crouch_grab.jpg`, with class colours in `titan-rig/stone_root_classes.jpg`.
+   - Stomp, crouch, head turn and the finger grab deform without tears.
+   - A 65° overhead reach still stretches the root fibres at the left armpit. In-game motion stays well inside that: the arms swing up to 22° walking and lift 50° from the collarbone for the stomp.
+5. **Upload files.** `export_upload.py` writes `work/boss_import/titan/upload/`: `SlumberingTitan_Rig_Geo.glb` plus `T_SlumberingTitan_diffuse`, `_normal` and `_roughness` (2048). The upload needs the creator's yes.
+
+**Code ready for the template** (inert until `ServerStorage.AsuraAssets.AsuraBoss_SlumberingTitan_P1` exists):
+- `BossRoster`: the Titan fights one phase, so the KO ends it.
+- `CreatureBones` gives `AsuraBoss_SlumberingTitan_P1` a biped map:
+  - Each arm swings with the opposite leg, and the knees fold back.
+  - Both collarbones lift on the stomp (Shockwave) and the ritual, using the new CreatureMotion role `Slam`.
+  - The fingers close on CryptHand, and the neck, spine and back column breathe.
+- `BossBodies.TitanSculpt` holds the hurt capsules fitted to the sculpt: 57% of vertices inside, 88% within 0.3 studs. The legs keep `LeftLeg`/`RightLeg`, so the Ankles visceral target still works. It has no hull, because the Colossus never had one.
+- `BossSkin`: a template with `AsuraOwnsWeapon=true` hides the costume weapon and held weapon, because the Titan's fists are its weapon.
+
+**Template plan** (as Baize P2): 3.2 studs per sculpt unit at scale 1, so it stands about 6 studs tall and the roster's 3 makes it 18. Feet at y = -3, facing -Z, the root over the pelvis.

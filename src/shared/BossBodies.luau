@@ -39,6 +39,20 @@ Bodies.Shapes = table.freeze({
 		c("LeftLeg", { -1.4, -0.72, 2.1 }, { -2.6, -2.2, 3.8 }, 0.8),
 		c("RightLeg", { 1.4, -0.72, 2.1 }, { 2.6, -2.2, 3.8 }, 0.8),
 	}, Box = { -0.55, 3.5, 2.55, 5.4 }, Reach = 6.0 },
+	-- The Slumbering Titan's sculpt (rig_colossus.py, 3.2 studs per sculpt unit): a hunched stone colossus, face sunk under
+	-- the shoulder slab, its left arm hanging forward to the knee and its right hand on the ground at its side. Fitted
+	-- 3 Dec 2026 to the sculpt's vertices in the root's frame at scale 1: 57% lie inside these capsules and 88% within
+	-- 0.3 studs (antler tips and the root curtain stand clear). Feet at y = -3, the back column's cap at y = 3.1. The legs
+	-- keep the LeftLeg/RightLeg regions, so the ankle visceral target still lands where the feet are.
+	TitanSculpt = { Capsules = {
+		c("Head", { 0.38, 1.33, -1.47 }, { 0.42, 1.2, -2.05 }, 0.38),
+		c("Torso", { 0.03, 0.05, 0.06 }, { 0.16, 1.26, -0.13 }, 1.22),
+		c("Torso", { 0.64, 2.03, 0.32 }, { 1.22, 2.93, 1.15 }, 0.42), -- the column on its back
+		c("LeftArm", { -1.12, 0.94, -1.18 }, { -1.54, -1.55, -2.37 }, 0.51),
+		c("RightArm", { 1.5, 0.75, -0.06 }, { 2.27, -2.32, -0.06 }, 0.51),
+		c("LeftLeg", { -0.54, -0.4, -0.13 }, { -1.7, -2.39, -0.19 }, 0.54),
+		c("RightLeg", { 0.67, -0.4, -0.22 }, { 1.22, -2.39, -0.77 }, 0.54),
+	}, Box = { 0.05, 2.8, 3.05, 2.9 }, Reach = 3.8 },
 	-- Azure Wyrm: a horned dragon on four short legs; the tail is part of the body.
 	Dragon = { Capsules = {
 		c("Head", { 0, 0.55, -2.55 }, { 0, 1.05, -3.35 }, 0.7),
@@ -57,7 +71,7 @@ Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon 
 
 -- A production skin with its own proportions brings its own body: BossSkin swaps the hurt capsules and the hull when the
 -- skin attaches and marks the actor AsuraBody = key, so the fight reads the body players see in that phase.
-Bodies.ByTemplate = table.freeze({ AsuraBoss_VenerableBaize_P2 = "BaizeSculpt" } :: { [string]: string })
+Bodies.ByTemplate = table.freeze({ AsuraBoss_VenerableBaize_P2 = "BaizeSculpt", AsuraBoss_SlumberingTitan_P1 = "TitanSculpt" } :: { [string]: string })
 
 -- The world hull an actor has now: its skin's body if one is attached, else its archetype's.
 function Bodies.hullFor(model: Instance?, archetype: string?): { number }?

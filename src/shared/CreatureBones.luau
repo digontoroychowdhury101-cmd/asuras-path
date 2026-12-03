@@ -27,8 +27,25 @@ local function quadruped(): { Link }
 	return table.freeze(list)
 end
 
+local function colossus(): { Link }
+	return table.freeze({
+		-- a biped walk: each arm swings with the opposite leg (the trot's diagonal pairs), the knee folds back against the thigh
+		link("L_UpperArm", "LegFL", 0.8), link("L_Forearm", "LegFL", 0.3),
+		link("R_UpperArm", "LegFR", 0.8), link("R_Forearm", "LegFR", 0.3),
+		link("L_Thigh", "LegHL", 0.7), link("L_Shin", "LegHL", -0.5),
+		link("R_Thigh", "LegHR", 0.7), link("R_Shin", "LegHR", -0.5),
+		-- both arms lift from the collarbone for the stomp and the ritual; the fingers close on the grab
+		link("L_Clavicle", "Slam", 1), link("R_Clavicle", "Slam", 1),
+		link("L_Fingers", "Jaw", -1), link("R_Fingers", "Jaw", -1),
+		link("Neck", "Neck", 0.5), link("Head", "Neck", 0.5),
+		link("Spine2", "Mane", 0.4), link("Chest", "Mane", 0.4), link("Column", "Mane", 0.6),
+	})
+end
+
 Bones.Maps = table.freeze({
 	AsuraBoss_VenerableBaize_P2 = quadruped(),
+	-- the Slumbering Titan's 28-bone biped (tools/blender/boss_import/rig_colossus.py, fit_colossus.py)
+	AsuraBoss_SlumberingTitan_P1 = colossus(),
 } :: { [string]: { Link } })
 
 -- Pure: the Transform that turns a bone by (pitch, yaw, roll) about the root's axes while its joint stays put. `rest` is the

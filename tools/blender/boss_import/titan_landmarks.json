@@ -1,0 +1,23 @@
+{
+ "_about": "Slumbering Titan joint seeds, glTF units (+Y up, face +Z, +X the Titan's left), read from grid_views.py renders. fit_colossus.py snaps every limb joint below the torso to the limb centreline traced up from its foot or hand.",
+ "pelvis": [0.05, -0.10, -0.12],
+ "spine1": [0.04, 0.05, -0.14],
+ "spine2": [0.02, 0.20, -0.12],
+ "spine3": [0.0, 0.32, -0.06],
+ "chest": [0.0, 0.40, 0.04],
+ "neck": [-0.04, 0.42, 0.20],
+ "head": [-0.07, 0.40, 0.36],
+ "face": [-0.08, 0.36, 0.52],
+ "antler_base": [-0.10, 0.50, 0.45],
+ "antler_tip": [0.02, 0.72, 0.66],
+ "column_base": [-0.15, 0.62, -0.22],
+ "column_top": [-0.35, 0.92, -0.50],
+ "L_arm": {"clavicle": [0.12, 0.38, 0.05], "shoulder": [0.40, 0.28, 0.25], "elbow": [0.52, 0.04, 0.42],
+           "wrist": [0.53, -0.32, 0.58], "knuckles": [0.53, -0.50, 0.66], "tips": [0.50, -0.64, 0.50]},
+ "R_arm": {"clavicle": [-0.12, 0.36, -0.05], "shoulder": [-0.42, 0.22, -0.10], "elbow": [-0.56, -0.16, -0.26],
+           "wrist": [-0.64, -0.52, -0.16], "knuckles": [-0.68, -0.74, -0.10], "tips": [-0.64, -0.92, -0.02]},
+ "L_leg": {"hip": [0.22, -0.14, -0.08], "knee": [0.48, -0.44, 0.04], "ankle": [0.56, -0.74, -0.10],
+           "ball": [0.63, -0.88, 0.02], "toe": [0.65, -0.90, 0.16]},
+ "R_leg": {"hip": [-0.16, -0.14, -0.05], "knee": [-0.27, -0.44, 0.05], "ankle": [-0.31, -0.74, 0.08],
+           "ball": [-0.37, -0.88, 0.25], "toe": [-0.38, -0.90, 0.40]}
+}
