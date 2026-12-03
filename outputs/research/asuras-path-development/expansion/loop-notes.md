@@ -18,6 +18,20 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 7 · M2-03 · Party scaling and own rewards (3 Dec 2026)
+
+- **Started:** 17:20 AEDT, start commit 68dac02. M1-03 comes first on the board, but it was passed over this time: its placement goes in `Overworld.luau` at the Canyon Tomb forecourt, and the landmark and boss sessions have uncommitted edits in that file now. M1-03 is retried next iteration. Design: a new pure `PartyScaling` module (health x1.0, 1.6, 2.1 and posture x1.0, 1.25, 1.45, keeping current fractions, rescaling only outside Startup and Active), applied from an AIService step. Mobs count the largest party within 40 studs; bosses count living fight participants. Mob Essence and ore go to each party member near the kill. A local "Sized for N" tag shows on scaled foes. Built by codex-worker; judged here.
+- **Before judging:**
+  - Two fixes came first. A 900-health boss at 2.1x would pass `Combat.pack`'s u16 health limit of 1638.375, so scaled values are capped there. Posture then follows a fixed share of the health rise actually given, so it still rises less than health.
+  - `verify_all` also caught `test_boss_runtime`. That harness builds a boss with no scale base and runs `applyPhase`, so `applyPhase` scaling is now guarded and the harness runs as at HEAD.
+- **Judge round 1:** FAIL on a boundary. I had changed the wiring in `test_progression_runtime.py` (the harness copies `onEvent` alone), and LOOP.md:41 bars any diff to `test_progression_*`. It was reverted. Party pay moved to its own KO listener, `onPartyKill`, so `onEvent` matches HEAD byte for byte.
+- **Judge round 2:** PASS.
+- **Result:** Built: Studio owed, commit 99a4e26. `verify_all` SUCCESS, on the fourth run: three runs collided with other sessions' `verify_all` over the shared `work/legacy` files, so the fourth waited until no other run was going.
+- **Learned:**
+  - Harnesses lift private functions out of service source by text slices (`onEvent`, the `applyPhase` range). Keep a new helper outside those slices, or add a new listener, rather than calling it from inside one.
+  - Concurrent `verify_all` runs clobber `work/legacy`, so wait for others to finish.
+- **Next:** M1-03, if the landmark and boss sessions have committed their `Overworld.luau` edits. Otherwise M2-05.
+
 ## Iteration 6 · M2-02 · Safety kit and bell-calls (3 Dec 2026)
 
 - **Started:** 16:40 AEDT, start commit 7562f44. M1-03 waits on M1-02's Studio probe, so M2-02 is the first eligible card. Open-world PvP is already off unless the debug attribute `AsuraOpenPvP` is set, and no `test_combat_*` reads it, so the card needs no combat test change. Built by codex-worker; judged here.
@@ -62,6 +76,7 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Studio busy").
 
 - **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
+- **M2-03 (commit 99a4e26):** sync from HEAD the files changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Run `tools/probes/m2_03_scaling.luau` in Play, then save. M2-04 waits until M2-03 is Verified.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 

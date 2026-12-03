@@ -377,7 +377,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - The two-player Play check is owed. The remove action needs two real accounts.
 
 ### M2-03 · Party scaling and own rewards
-- **Status:** Ready
+- **Status:** Built: Studio owed (3 Dec 2026), commit 99a4e26. The probe is queued in loop-notes.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M2-01 · **Design:** EX-42
 - **What the player sees:** foes fought by a party are tougher, and a banner says "Sized for 2". Every player gets their own Essence and drop.
@@ -387,6 +387,36 @@ First the system, then the grave robbers and bandits the creator asked for, then
   3. Each player's reward is their own and goes through the existing reward calls.
   4. Tests cover one, two and three players. The two-player check passes.
 - **Evidence:**
+  - **Design:**
+    - **Scaling module:** a pure `PartyScaling` module. Health is x1.0, x1.6 and x2.1. Posture rises by the same share of whatever health rise a foe actually gets (about 0.41 of it), so it always rises less than health. Current fractions are kept, and every rescale starts from base, so nothing compounds.
+    - **When it rescales:** AIService rescales each agent every 0.25 s, but never in Startup, Active or KO, during a pending shockwave, or in a phase transition. A phase change unscales first, then rescales from the new phase's base.
+    - **Who counts:** for a mob, the largest party within 40 studs; strangers never add to another party's count. For a boss, its living fight participants; every participant already receives the boss reward through RecordBossDefeat.
+    - **Rewards:** the kill handler pays the killer exactly as before. A second KO listener pays each of the killer's party members within 40 studs their own Essence and ore, never mastery. Duellists, dead players and leaving players get nothing.
+    - **Tag:** a local "Sized for 2" or "Sized for 3" tag appears over scaled foes within 70 studs. It fades in and out over 0.4 s at no more than 0.85 opacity.
+  - **Packet cap:**
+    - `Combat.pack` sends health and posture as u16 values, which top out at 1638.375 health and 655.35 posture. Scaled health is capped there, so the bars never wrap.
+    - Bosses held below the table multiplier (effective health multiplier at two and three players):
+      - Shen: 1.6 and 1.82;
+      - Baize: 1.49;
+      - Wu: 1.31;
+      - General Zhao: 1.6 and 1.64;
+      - Iron Ox, Azure Wyrm and Titan: about 1.02.
+  - **Tests:**
+    - `test_party_scaling` 113/0 runs the real `applyPhase`, the AIService step and both WorldService KO handlers with mocks.
+    - `test_photosensitivity` 259/0 includes the tag's fades. `verify_all` SUCCESS.
+    - `test_combat_*`, `test_perilous_guard`, `test_shen_*`, `test_boss_*` and `test_progression_*` are unchanged.
+  - **Review:**
+    - Round 1 FAIL on a boundary: a wiring change to `test_progression_runtime.py`. It was reverted, and party pay moved to its own listener so the kill handler matches HEAD.
+    - Round 2 PASS. The reviewer broke the code six ways in a scratch copy, and each break failed its test.
+    - Before judging, `applyPhase` scaling was guarded so the boss runtime harness, which builds a boss without a scale base, runs as at HEAD.
+  - **For the creator:**
+    - Step-in farming: partners can wait 41 studs away and step in for the last hit, so three players earn 3x Essence for 2.1x health. One fix is to pay only members who were counted during the fight.
+    - The capped bosses (Iron Ox, Azure Wyrm, Titan) barely scale. Widening the packet or reducing damage taken would change combat, and needs your approval.
+  - **Gaps (not blocking):**
+    - The `Pending`, `Shockwave` and `TransitionEnd` guards are untested.
+    - The tag is not counted in the luminance budget, and its text changes from 2 to 3 with no fade.
+    - `applyStats` clamps health and posture at 1600 and 600, below the packet caps.
+    - The Studio probe `tools/probes/m2_03_scaling.luau` and the two-player Play check are owed.
 
 ### M2-04 · The Lift
 - **Status:** Ready
