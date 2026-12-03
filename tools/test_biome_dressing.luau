@@ -78,7 +78,7 @@ end
 -- (Ravine hero min 70 -> 55: cliff-stair flights on flat or sheer ground are now dropped, see STAIR_FAMILY.)
 -- Expected counts: { total min, total max, hero min, scatter min, interior min } and per-piece exact counts.
 local EXPECT = {
-	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 2, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
+	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 4, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
 	AridBasin = { 1200, 1900, 60, 1000, 15, { Basin_Gate_Statue = 1, Cave_Mouth_Arch = 1, Basin_Kiln_Shed = 1, Basin_Cistern_Pavilion = 1, Basin_Kiln_Stack = 2 } },
 	Snowfields = { 1200, 1900, 150, 1000, 0, { Snow_Watch_Beacon = 1, Snow_Refuge_Hut = 1, Snow_Windbreak = 8 } },
 	MountainAscent = { 1000, 1900, 60, 900, 5, { Summit_Temple_Pagoda = 1, Summit_Temple_Wing = 1, Mtn_Thousand_Steps_Gate = 1, Mtn_Lift_Station = 2, Mtn_Refuge_Hall = 1, Mtn_Pass_Gate = 1,

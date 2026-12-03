@@ -270,3 +270,17 @@ Step 1 of the monastery approach is in `Overworld.luau` and `BiomeDressing.luau`
 ## 10. Aqueduct (win-134 check)
 
 The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its north pylon ends 15.3 studs off the caravan road's edge (23.3 from the centreline), so it can be walked to from the road. One option was to stand its middle arch over the road (17 clear, 13.8 at the battered feet). It was tried and dropped: on the road at x -6617 it would stand in the caravan village street, through seven houses, a stall and a lantern string. No change.
+
+## 11. Grotto lift (win-134, in code, not yet seen in Play)
+
+- **Route.** A rim lane runs from the Overlook to `G3_GrottoRim` (-5725, 299, -3000), a road-only node. `GrottoLift` carries the rider from there to the grotto, and the map shows that leg as the shortcut `G3_GrottoRim>G3_Grotto`. The lift is a `Lift` POI.
+- **Rim station.** It stands 25 studs back from the rim edge (the rim drops at x -5750), so its whole footprint is on ground at Y 299.
+- **Lower station and seat.** `TerrainDef.Pad.GrottoSeat` is a level box at Y -60, the grotto's carved floor. It spans x -5889 to -5865 and z -3006 to -2962. It is levelled after the chasm carve (`sampleAt`), because a pad inside the chasm would otherwise be cut 450 studs lower.
+  - It builds a rock shelf out of the east wall. Station B stands on it at (-5877, -2974), and the grotto landing at (-5879, -3000) now sits on rock, not in mid-air.
+  - Ground at z -3000: -63 at x -5890, -60 from -5880 to -5870, -31 at -5860, then the old face.
+- **No code change in the lift.** `OverworldService.lift` takes each station's Y from the ground, which is now -60 at the seat. The line has no pylons (`Pylons = 0`), since it drops straight down the wall.
+- **Tests.** overworld data, terrain, blockout, world map, biome dressing and landmark layout all pass. The ravine now has four `Ravine_Lift_Station` heroes.
+- **Still to check in Play:**
+  - the seat's look from the crossing deck;
+  - that the ride lands on the seat beside the landing;
+  - that the carved grotto mouth opens onto the shelf.

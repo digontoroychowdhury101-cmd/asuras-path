@@ -649,7 +649,7 @@ local function liftEnds(lift: any, piece: string, pylon: string, pylons: number,
 	local l = math.sqrt(dx * dx + dz * dz)
 	local yawAB = math.deg(math.atan2(dx, dz))
 	table.insert(out, at(lift.Id .. "_StationA", piece, lift.A.X, lift.A.Z, yawAB, { LiftEnd = lift.Id }))
-	table.insert(out, at(lift.Id .. "_StationB", piece, lift.B.X, lift.B.Z, yawAB + 180, { LiftEnd = lift.Id }))
+	table.insert(out, at(lift.Id .. "_StationB", piece, lift.B.X, lift.B.Z, yawAB + 180, { LiftEnd = lift.Id, Shelf = lift.ShelfB })) -- ShelfB: a seat in the chasm
 	for k = 1, pylons do -- pylons up the line (both ends, inward), on the ground only
 		local d = 40 + 38 * (k - 1)
 		local s, spec = side or 20, { Ground = true, AvoidRoad = 12 }
@@ -735,7 +735,7 @@ BiomeDressing.Interiors = {
 		-- arch belongs to the Bellwood's dressing (ForestMouth), floor 250 is the G1 node's level under the surface mouth.
 		{ Id = "AmberCave", Kind = "Tunnel", Mode = "Carved", Poi = "AmberCave", Portal = "AmberCaveMouth", ThroughPortal = "GullyCaveMouth", Through = "Forest",
 			Profile = { { 0, "G" }, { 0.3, 250 }, { 0.6, 250 }, { 1, "G" } }, Width = 16, Height = 14, Roof = 3, Lights = true },
-		-- Under-crossing grotto (hidden POI): a chamber in the east chasm wall, 100 above the chasm floor, reached by cliff stairs.
+		-- Under-crossing grotto (hidden POI): a chamber in the east chasm wall, 100 above the chasm floor, reached by the GrottoLift from the east rim.
 		{ Id = "UnderCrossingGrotto", Kind = "Grotto", Mode = "Carved", Poi = "UnderCrossingGrotto", A = { X = -5871, Z = -3000 }, B = { X = -5801, Z = -3000 },
 			Profile = { { 0, -60 }, { 1, -60 } }, Width = 26, Height = 14, Roof = 3, Fixed = true, Lights = true },
 	},
@@ -778,7 +778,7 @@ local function ravineHeroes(): { any }
 		if r.Region == "GoldenRavine" then extend(H, rampStairs(r, "Ravine_Cliff_Stair", 20)) end
 	end
 	for _, l in Overworld.Blockout.Lifts do
-		if l.Region == "GoldenRavine" then extend(H, liftEnds(l, "Ravine_Lift_Station", "Ravine_Lift_Pylon", 2, -24)) end -- pylons on the far side of the line from the straight deck road
+		if l.Region == "GoldenRavine" then extend(H, liftEnds(l, "Ravine_Lift_Station", "Ravine_Lift_Pylon", l.Pylons or 2, -24)) end -- pylons on the far side of the line from the straight deck road
 	end
 	local mouth = portal("AmberCaveMouth")
 	table.insert(H, at("AmberCaveMouthArch", "Cave_Mouth_Arch", mouth.X, mouth.Z, 0, { CaveMouth = "AmberCave" }))
@@ -1358,7 +1358,8 @@ BiomeDressing.Defs = {
 
 -- Lifts: both ends must be built structures (hero stations tagged LiftEnd) and the map shows the link (a shortcut edge).
 BiomeDressing.Lifts = {
-	GoldenRavine = { { Id = "ChainLift", Edge = "G4_FarSide>Altar_RavineOverlook", Poi = "ChainLift" } },
+	GoldenRavine = { { Id = "ChainLift", Edge = "G4_FarSide>Altar_RavineOverlook", Poi = "ChainLift" },
+		{ Id = "GrottoLift", Edge = "G3_GrottoRim>G3_Grotto", Poi = "GrottoLift" } },
 	AridBasin = {},
 	Snowfields = {},
 	MountainAscent = { { Id = "TempleLift", Edge = "Altar_ColosseumAntechamber>Altar_MountainRefuge", Poi = "TempleLift" } },

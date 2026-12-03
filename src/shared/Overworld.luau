@@ -327,6 +327,7 @@ Overworld.POIs = {
 	poi("GullyCave", "Cave", "Forest", -4950, 150, -3500, "Underground", false),
 	poi("AmberCave", "Cave", "GoldenRavine", -5300, 250, -3350, "Underground", false),
 	poi("ChainLift", "Lift", "GoldenRavine", -5950, 290, -3180, "Surface", false),
+	poi("GrottoLift", "Lift", "GoldenRavine", -5810, 120, -2990, "Surface", false),
 	poi("UnderCrossingGrotto", "Cave", "GoldenRavine", -5900, -60, -3000, "Underground", true),
 	poi("CisternCavern", "Cave", "AridBasin", -8080, 30, -2260, "Underground", false),
 	poi("CisternStair", "Stair", "AridBasin", -8000, 60, -2400, "Surface", false),
@@ -373,6 +374,8 @@ Overworld.Nodes = {
 	G5_MonasteryRim = node("junction", "GoldenRavine", nil, -6159, 313.7, -3526),
 	-- The rim road leaves G4 south-west of the ChainLift's station A, which stands on the straight line to the gate (Play, 3 Dec).
 	G5_MonasteryRoad = node("junction", "GoldenRavine", nil, -6372, 291.9, -3222),
+	-- win-134: the grotto lift's rim station on the east rim, straight above the grotto. Road-only (TerrainDef.RoadOnly).
+	G3_GrottoRim = node("junction", "GoldenRavine", nil, -5725, 299, -3000),
 	B1_CaravanDescent = node("subarea", "AridBasin", "B1", -7700, 150, -3000),
 	Altar_BasinCistern = node("altar", "AridBasin", "B2", -8100, 40, -2300),
 	B3_KilnWorks = node("subarea", "AridBasin", "B3", -8500, 120, -3300),
@@ -422,6 +425,8 @@ Overworld.Edges = {
 	edge("G4_FarSide", "G4_NorthRim", "optional", 1200, "GoldenRavine"),
 	edge("G4_FarSide", "G5_MonasteryRoad", "optional", 80, "GoldenRavine"), -- the rim road to the monastery gate, round the lift station
 	edge("G5_MonasteryRoad", "G5_MonasteryRim", "optional", 395, "GoldenRavine"),
+	edge("Altar_RavineOverlook", "G3_GrottoRim", "optional", 250, "GoldenRavine"), -- the rim lane to the grotto lift
+	edge("G3_GrottoRim", "G3_Grotto", "shortcut", 180, "GoldenRavine"), -- carried by the GrottoLift
 	edge("G4_FarSide", "Altar_RavineOverlook", "shortcut", 800, "GoldenRavine"),
 	-- AridBasin: caravan road to the cistern and kiln, canyon alternate, salt pan loop, dune ruin
 	edge("G4_FarSide", "B1_CaravanDescent", "main", 1500, "AridBasin"),
@@ -497,6 +502,9 @@ Overworld.Blockout = {
 	-- Lifts: a station at each end (Y 0 = on the ground there), the rider is carried A to B or back with the portal fade.
 	Lifts = {
 		{ Id = "ChainLift", Region = "GoldenRavine", A = v(-6330, 0, -3180), B = v(-5590, 0, -3180), Edges = { "G4_FarSide>Altar_RavineOverlook" } },
+		-- win-134: rim to the grotto. Station B stands on TerrainDef.Pad.GrottoSeat, beside the landing at the grotto floor (-60).
+		-- No pylons: the line drops down the east wall.
+		{ Id = "GrottoLift", Region = "GoldenRavine", A = v(-5725, 0, -3000), B = v(-5877, 0, -2974), Pylons = 0, ShelfB = true, Edges = { "G3_GrottoRim>G3_Grotto" } },
 		{ Id = "TempleLift", Region = "MountainAscent", A = v(-7765, 0, -6480), B = v(-7175, 0, -8010), Edges = { "Altar_ColosseumAntechamber>Altar_MountainRefuge" } },
 	},
 	-- Roofed shelters: W across, D deep, Yaw degrees. Roofs carry the AsuraShelter tag.
@@ -617,7 +625,7 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true },
+	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -654,7 +662,11 @@ Overworld.TerrainDef = {
 		-- the Colossal Sword's shrine platform (win-122): one level pad beside the salt-pan-to-canyon road, D studs along it, Off to its side
 		Sword = { A = "B4_SaltPan", B = "B5_Canyon", D = 380, Off = 82, R = 50, Blend = 55 },
 		-- the Canyon Tomb's forecourt (win-124): cut level into the rising canyon side, left of the same road near its canyon end
-		Tomb = { A = "B4_SaltPan", B = "B5_Canyon", D = 1300, Off = -112, R = 66, Blend = 60 } },
+		Tomb = { A = "B4_SaltPan", B = "B5_Canyon", D = 1300, Off = -112, R = 66, Blend = 60 },
+		-- the grotto lift's lower seat (win-134): a level rock shelf on the east wall at the grotto floor (-60), beside its landing.
+		-- The wall there falls from about 1 (x -5860) to -105 (x -5879), so the pad builds the shelf out of the face. A box (HX x HZ,
+		-- world axes) under the station (z -2988..-2960) and the landing (z -3010..-2990).
+		GrottoSeat = { X = -5877, Z = -2984, Y = -60, HX = 12, HZ = 22, Blend = 10 } },
 	-- TownPaint* (win-132): along Qasr Melh's street (d TownPaintFrom..To on the kiln road, faded over TownPaintEndBlend past each end)
 	-- the limestone paving is full to TownPaintCore studs from the centreline and gives way to the basin paint over TownPaintBlend more,
 	-- in place of the hard roadW > 0.5 edge.
@@ -1027,8 +1039,13 @@ local function data(): any
 		end
 	end
 
+	local seat = def.Pad.GrottoSeat
+	-- Late: levelled after the chasm carve (sampleAt), since it sits inside the chasm and its Y is the finished ground.
+	local late = { { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Id = "GrottoSeat", Late = true } }
+	table.insert(pads, late[1])
+
 	local D = built
-	D.Pads, D.Roads = pads, roads
+	D.Pads, D.Roads, D.latePads = pads, roads, late
 	D.roadIndex = buildIndex(roadSegs, def.Road.Half + def.Road.MaxBlend)
 	D.channelIndex = buildIndex(channelSegs, 80)
 	local wet = {}
@@ -1397,6 +1414,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 	local padW = 0
 	local wsum, wt = 0, 0
 	for _, p in (pads or D.Pads) do
+		if p.Late then continue end
 		local dx, dz = x - p.X, z - p.Z
 		if p.HX then -- rectangular pad: distance to the box
 			dx, dz = math.max(math.abs(dx) - p.HX, 0), math.max(math.abs(dz) - p.HZ, 0)
@@ -1448,6 +1466,11 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 		end
 	end
 	h -= chasmCarve
+	for _, p in D.latePads do -- seats inside the chasm, level at their finished height
+		local dx, dz = math.max(math.abs(x - p.X) - p.HX, 0), math.max(math.abs(z - p.Z) - p.HZ, 0)
+		local w = 1 - smooth(math.sqrt(dx * dx + dz * dz) / p.Blend)
+		if w > 0 then h += w * (p.Y - h) end
+	end
 	return h, roadW, channelW, chasmW
 end
 

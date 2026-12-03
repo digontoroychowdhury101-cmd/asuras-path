@@ -38,7 +38,10 @@ end
 -- M1_WhitePassFoot moves (largest change there 0.0001), so the new sum differs by the lift's own area only.
 -- Re-baselined win-134: the rim road to the Cliff Monastery gate (G5_MonasteryRim, road-only); the ground moves only in the
 -- ravine band x -6380..-6060, z -3620..-3180 (largest change about 5 studs), +476.0 on the sum. The road leaves G4 round the ChainLift station (G5_MonasteryRoad).
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236458.3599) < 1e-8 * 177236458.3599)
+-- Re-baselined win-134 (grotto lift): the GrottoSeat shelf at Y -60 on the east chasm wall (x -5889..-5865, z -3006..-2962, up to 101
+-- studs of fill) and the rim lane from the Overlook to G3_GrottoRim (road-only; up to 4.4 studs within x -5840..-5405, z -3295..-2735);
+-- -35.6 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177236422.7878) < 1e-8 * 177236422.7878)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end
