@@ -92,7 +92,7 @@ for i in range(6):
     if i == 2:
         continue  # the lost spoke
     a = math.radians(-(-90 + i * 60))
-    bevelled(spoke(f"SM_SealSpoke{i}", a, 0.16, 0.74, 0.085, 0.05, 0.075), 0.02)
+    bevelled(spoke(f"SM_SealSpoke{i}", a, 0.16, 0.74, 0.11, 0.065, 0.075), 0.025)
 bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.2, depth=0.2, rotation=(math.pi / 2, 0, 0))
 hub = bpy.context.active_object
 hub.name = "SM_SealHub"
@@ -115,8 +115,8 @@ ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
 ao.inputs["Distance"].default_value = 0.12
 tone = nt.nodes.new("ShaderNodeMix")
 tone.data_type = "RGBA"
-tone.inputs[6].default_value = (0.16, 0.07, 0.02, 1)  # grime
-tone.inputs[7].default_value = (0.95, 0.60, 0.20, 1)  # gold
+tone.inputs[6].default_value = (0.09, 0.04, 0.012, 1)  # grime
+tone.inputs[7].default_value = (0.95, 0.58, 0.18, 1)  # polished gold
 nt.links.new(ao.outputs["AO"], tone.inputs[0])
 nt.links.new(tone.outputs[2], bsdf.inputs["Base Color"])
 noise = nt.nodes.new("ShaderNodeTexNoise")
@@ -124,7 +124,7 @@ noise.inputs["Scale"].default_value = 70
 noise.inputs["Detail"].default_value = 8
 rough = nt.nodes.new("ShaderNodeMapRange")
 rough.inputs["From Min"].default_value, rough.inputs["From Max"].default_value = 0.42, 0.62
-rough.inputs["To Min"].default_value, rough.inputs["To Max"].default_value = 0.34, 0.22
+rough.inputs["To Min"].default_value, rough.inputs["To Max"].default_value = 0.28, 0.14
 nt.links.new(noise.outputs["Fac"], rough.inputs["Value"])
 nt.links.new(rough.outputs["Result"], bsdf.inputs["Roughness"])
 bsdf.inputs["Metallic"].default_value = 1.0
@@ -132,17 +132,17 @@ for obj in scene.objects:
     if obj.type == "MESH":
         obj.data.materials.append(mat)
 
-# A field of black lacquer behind the spokes, so the seal still reads as one medallion at 18 px.
+# A field of cinnabar lacquer behind the spokes, deep enough that the gilt reads against it at 20 px.
 bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=0.74, depth=0.04, location=(0, 0.06, 0), rotation=(math.pi / 2, 0, 0))
 field = bpy.context.active_object
 field.name = "SM_SealEnamel"
 lacquer = bpy.data.materials.new("MAT_SealLacquer")
 lacquer.use_nodes = True
 lq = next(n for n in lacquer.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-lq.inputs["Base Color"].default_value = (0.010, 0.005, 0.004, 1)
-lq.inputs["Roughness"].default_value = 0.3
-lq.inputs["Coat Weight"].default_value = 0.5
-lq.inputs["Coat Roughness"].default_value = 0.08
+lq.inputs["Base Color"].default_value = (0.055, 0.005, 0.003, 1)
+lq.inputs["Roughness"].default_value = 0.35
+lq.inputs["Coat Weight"].default_value = 0.6
+lq.inputs["Coat Roughness"].default_value = 0.04
 field.data.materials.append(lacquer)
 
 # Key from the upper left, a warm rim from the lower right, a soft fill.
@@ -165,7 +165,7 @@ if args.hdri:
     env = world.node_tree.nodes.new("ShaderNodeTexEnvironment")
     env.image = bpy.data.images.load(args.hdri)
     world.node_tree.links.new(env.outputs["Color"], background.inputs["Color"])
-    background.inputs["Strength"].default_value = 0.6
+    background.inputs["Strength"].default_value = 0.35
 else:
     background.inputs["Color"].default_value = (0.05, 0.045, 0.04, 1)
 
@@ -185,11 +185,9 @@ render.film_transparent = True
 render.resolution_x = render.resolution_y = args.size
 render.image_settings.file_format = "PNG"
 render.image_settings.color_mode = "RGBA"
-try:
-    scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Punchy"
-except TypeError:
-    pass
+# Standard, not AgX: an interface icon wants the gilt and the cinnabar saturated, not filmic.
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.exposure = -0.3
 render.filepath = args.out
 bpy.ops.render.render(write_still=True)
 print("wrote", args.out)

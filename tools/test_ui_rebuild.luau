@@ -26,6 +26,19 @@ check("gilt is reserved for focus (one accent)", Forge.Color.Gilt ~= Forge.Color
 check("the wheel seal is the rendered medallion", type(Forge.SealImage) == "string" and string.find(Forge.SealImage, "rbxassetid://", 1, true) == 1)
 check("names are set in Garamond", Forge.TitleFont == roblox.Enum.Font.Garamond)
 
+-- The title sky: every face credited by its current ID (a re-upload that missed the credits, or
+-- the credits that missed a re-upload, fails here), and no Part-built peaks in front of the
+-- rendered ranges.
+local titleScene = src("src/loading/TitleScene.luau")
+local credits = src("assets/CREDITS.md")
+local faces = 0
+for face, id in string.gmatch(titleScene, 'Skybox(%a%a) = "rbxassetid://(%d+)"') do
+	faces += 1
+	check("title sky " .. face .. " " .. id .. " is credited", string.find(credits, face .. " " .. id, 1, true) ~= nil)
+end
+check("title sky has six faces", faces == 6)
+check("the title builds no Part peaks or far ridge", not string.find(titleScene, "buildPeaks", 1, true) and not string.find(titleScene, "FarRidge", 1, true))
+
 -- 2. Appearance screen: options, stepping and the shot.
 local catalog = { Cosmetics = {} }
 for _, id in { "Skin_Light", "Skin_Tan", "Skin_Deep", "Hair_None", "Hair_Crop", "Hair_Sweep", "Wrap_White", "Wrap_Crimson", "Wrap_Cyan", "Wrap_Gold",

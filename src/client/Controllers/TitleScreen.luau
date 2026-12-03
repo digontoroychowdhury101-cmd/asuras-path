@@ -67,8 +67,8 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(246, 243, 236)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(222, 210, 186)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 146, 98)),
 	}) })
-	Forge.wheel(block, "Seal", UDim2.fromOffset(13, 98), 30, C.Bronze)
-	Forge.hairline(block, "Rule", UDim2.fromOffset(34, 98), UDim2.fromOffset(392, 1), C.Bronze, "right")
+	Forge.wheel(block, "Seal", UDim2.fromOffset(19, 99), 40, C.Bronze)
+	Forge.hairline(block, "Rule", UDim2.fromOffset(46, 99), UDim2.fromOffset(380, 1), C.Bronze, "right")
 
 	type Item = { Button: TextButton, Line: Frame, Label: string }
 	local items: { Item } = {}

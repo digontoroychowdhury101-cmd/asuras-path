@@ -117,12 +117,11 @@ function Forge.trough(parent: Instance, name: string, x: number, y: number, w: n
 	return { Root = root, Fill = fill }
 end
 
--- The broken six-spoke wheel: a split ring with six short spokes, one spoke missing. `size` in px.
--- The wheel seal: a rendered gilt medallion (tools/blender/ui/wheel_emblem.py), its ring broken at
--- the lower right and one spoke lost. `color` only warms or cools the gilt a little.
-Forge.SealImage = "rbxassetid://80085033655839"
+-- The wheel seal: a rendered gilt medallion on cinnabar lacquer (tools/blender/ui/wheel_emblem.py),
+-- its ring broken at the lower right and one spoke lost. `color` only warms or cools the gilt a little.
+Forge.SealImage = "rbxassetid://82391432463460"
 function Forge.wheel(parent: Instance, name: string, center: UDim2, size: number, color: Color3?, zindex: number?): ImageLabel
-	local tint = Color3.new(1, 1, 1):Lerp(color or C.Bronze, 0.15)
+	local tint = Color3.new(1, 1, 1):Lerp(color or C.Bronze, 0.08)
 	return make("ImageLabel", parent, { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = center,
 		Size = UDim2.fromOffset(size, size), BackgroundTransparency = 1, ZIndex = zindex or 5,
 		Image = Forge.SealImage, ImageColor3 = tint, ScaleType = Enum.ScaleType.Fit }) :: ImageLabel

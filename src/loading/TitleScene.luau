@@ -80,12 +80,12 @@ local LIGHTING_TARGET: { [string]: any } = {
 }
 
 local TITLE_SKY: { [string]: string } = {
-	SkyboxFt = "rbxassetid://78317443933015",
-	SkyboxBk = "rbxassetid://112651544331543",
-	SkyboxLf = "rbxassetid://70599935022218",
-	SkyboxRt = "rbxassetid://75342364133466",
-	SkyboxUp = "rbxassetid://123295030585392",
-	SkyboxDn = "rbxassetid://126656678824260",
+	SkyboxFt = "rbxassetid://90006579443312",
+	SkyboxBk = "rbxassetid://129993789962136",
+	SkyboxLf = "rbxassetid://135055010883790",
+	SkyboxRt = "rbxassetid://76910055950274",
+	SkyboxUp = "rbxassetid://130009115981042",
+	SkyboxDn = "rbxassetid://129601057919521",
 }
 
 local ATMOSPHERE_KEYS: { string } = {
@@ -464,81 +464,6 @@ local function buildStaticGrass(origin: CFrame, rng: Random, parent: Instance)
 	end
 end
 
-local function buildFarTempleRidge(origin: CFrame, parent: Instance)
-	local ridgeColor = Color3.fromRGB(74, 74, 82)
-	local templeColor = Color3.fromRGB(88, 90, 98)
-	local ridgeZ = -600
-
-	local ridgeParts = {
-		{ x = -220, y = 18, z = ridgeZ - 12, sx = 340, sy = 46, sz = 130, ry = 8 },
-		{ x = -90, y = 26, z = ridgeZ, sx = 240, sy = 62, sz = 110, ry = -4 },
-		{ x = 80, y = 14, z = ridgeZ - 24, sx = 320, sy = 38, sz = 120, ry = 175 },
-		{ x = 310, y = 22, z = ridgeZ - 18, sx = 360, sy = 54, sz = 135, ry = -165 },
-	}
-	for idx, r in ridgeParts do
-		local cf = origin * CFrame.new(r.x, GROUND_Y + r.y, r.z) * CFrame.Angles(0, math.rad(r.ry), 0)
-		local mass = makePart("WedgePart", "FarRidge" .. idx, Vector3.new(r.sx, r.sy, r.sz), cf, ridgeColor, Enum.Material.Slate, false, 0.08)
-		mass.Parent = parent
-	end
-
-	-- Hazy tiered temple perched left of centre to counterbalance the torii on the right third.
-	local templeBase = origin * CFrame.new(-118, GROUND_Y + 52, ridgeZ + 6) * CFrame.Angles(0, math.rad(12), 0)
-	local terrace = makePart("Part", "TempleTerrace", Vector3.new(44, 8, 30), templeBase * CFrame.new(0, 0, 0), templeColor, Enum.Material.Slate, false, 0.2)
-	terrace.Parent = parent
-
-	local tiers = {
-		{ y = 9, w = 32, h = 11, d = 22, eaveW = 46, eaveH = 5.5, eaveD = 32 },
-		{ y = 22, w = 22, h = 9, d = 16, eaveW = 34, eaveH = 5.0, eaveD = 24 },
-		{ y = 33, w = 13, h = 7, d = 10, eaveW = 22, eaveH = 4.5, eaveD = 16 },
-	}
-	for idx, tier in tiers do
-		local core = makePart("Part", "TempleTier" .. idx, Vector3.new(tier.w, tier.h, tier.d), templeBase * CFrame.new(0, tier.y, 0), templeColor, Enum.Material.Slate, false, 0.2)
-		core.Parent = parent
-
-		local roofY = tier.y + tier.h * 0.5 + tier.eaveH * 0.45
-		local frontEave = makePart(
-			"WedgePart",
-			"TempleEaveF" .. idx,
-			Vector3.new(tier.eaveW, tier.eaveH, tier.eaveD * 0.5),
-			templeBase * CFrame.new(0, roofY, tier.eaveD * 0.25) * CFrame.Angles(0, math.pi, 0),
-			templeColor,
-			Enum.Material.Slate,
-			false,
-			0.2
-		)
-		frontEave.Parent = parent
-
-		local backEave = makePart(
-			"WedgePart",
-			"TempleEaveB" .. idx,
-			Vector3.new(tier.eaveW, tier.eaveH, tier.eaveD * 0.5),
-			templeBase * CFrame.new(0, roofY, -tier.eaveD * 0.25),
-			templeColor,
-			Enum.Material.Slate,
-			false,
-			0.2
-		)
-		backEave.Parent = parent
-
-		for _, side in { -1, 1 } do
-			local wing = makePart(
-				"WedgePart",
-				"TempleFlare" .. idx .. (if side < 0 then "L" else "R"),
-				Vector3.new(tier.eaveD * 0.6, tier.eaveH * 0.85, 7),
-				templeBase * CFrame.new(side * (tier.eaveW * 0.5 + 2.4), roofY + 0.6, 0) * CFrame.Angles(0, math.rad(side * -90), 0),
-				templeColor,
-				Enum.Material.Slate,
-				false,
-				0.2
-			)
-			wing.Parent = parent
-		end
-	end
-
-	local finial = makePart("Part", "TempleSpire", Vector3.new(1.8, 10, 1.8), templeBase * CFrame.new(0, 44, 0), templeColor, Enum.Material.Slate, false, 0.22)
-	finial.Parent = parent
-end
-
 local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
 	local crimson = Color3.fromRGB(150, 40, 30)
 	local amber = Color3.fromRGB(205, 130, 40)
@@ -683,8 +608,9 @@ local function applyLighting(lighting: Lighting): SavedLighting
 		end
 	end
 
-	-- Qwantani Sunset (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0. Rotated so its sun sits
-	-- where Lighting's sun sets (assets/source/title_sky/SOURCES.md, tools/hdri_to_roblox_sky.py).
+	-- Qwantani Sunset (Pure Sky) by Greg Zaal and Jarod Guest, Poly Haven, CC0, with ranges of misty
+	-- mountains rendered into it under its own light (tools/blender/ui/title_ranges.py). Rotated so its
+	-- sun sits where Lighting's sun sets (assets/source/title_sky/SOURCES.md, tools/hdri_to_roblox_sky.py).
 	local sky = Instance.new("Sky")
 	sky.Name = "AsuraTitleSky"
 	for face, id in TITLE_SKY do
@@ -727,32 +653,6 @@ local function applyLighting(lighting: Lighting): SavedLighting
 		ParkedSkies = parkedSkies,
 		Sky = sky,
 	}
-end
-
--- Three hazed ranges of peaks. Each peak is a prism of two WedgeParts whose crest runs away from the
--- camera, so its silhouette is a true peak rather than a flat-topped slab. Parts, not Terrain: the
--- game streams with Opportunistic stream-out, which strips client Terrain this far from the player.
-local function buildPeaks(origin: CFrame, parent: Instance)
-	local rng = Random.new(17)
-	local function peak(x: number, z: number, width: number, height: number, length: number, color: Color3, material: Enum.Material)
-		local base = origin * CFrame.new(x, GROUND_Y + height * 0.5 - 6, z) * CFrame.Angles(0, math.rad(90 + rng:NextNumber(-24, 24)), 0)
-		local size = Vector3.new(length, height, width * 0.5)
-		for _, cf in { base * CFrame.new(0, 0, -width * 0.25), base * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, -width * 0.25) } do
-			makePart("WedgePart", "Peak", size, cf, color, material, false).Parent = parent
-		end
-	end
-	for i = 1, 7 do
-		peak(-900 + i * 230 + rng:NextNumber(-60, 60), -1150 - rng:NextNumber(0, 120), rng:NextNumber(260, 420), rng:NextNumber(50, 110), 160,
-			Color3.fromRGB(74, 60, 44), Enum.Material.Grass)
-	end
-	for i = 1, 7 do
-		peak(-1300 + i * 330 + rng:NextNumber(-80, 80), -1750 - rng:NextNumber(0, 160), rng:NextNumber(420, 640), rng:NextNumber(170, 330), 200,
-			Color3.fromRGB(62, 60, 72), Enum.Material.Slate)
-	end
-	for i = 1, 6 do
-		peak(-1800 + i * 520 + rng:NextNumber(-120, 120), -2700 - rng:NextNumber(0, 220), rng:NextNumber(700, 1000), rng:NextNumber(380, 640), 260,
-			Color3.fromRGB(88, 92, 112), Enum.Material.Rock)
-	end
 end
 
 local function buildPostEffects(camera: Camera?, focusDistance: number): { Instance }
@@ -823,10 +723,6 @@ function TitleScene.build(origin: CFrame?): Scene
 	grassFolder.Name = "PampasGrass"
 	grassFolder.Parent = root
 
-	local backdropFolder = Instance.new("Folder")
-	backdropFolder.Name = "Backdrop"
-	backdropFolder.Parent = root
-
 	local leafFolder = Instance.new("Folder")
 	leafFolder.Name = "AutumnLeaves"
 	leafFolder.Parent = root
@@ -845,8 +741,6 @@ function TitleScene.build(origin: CFrame?): Scene
 	local focus = buildTorii(originCf, toriiOffset, toriiFolder)
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
 	buildStaticGrass(originCf, rng, grassFolder)
-	buildFarTempleRidge(originCf, backdropFolder)
-	buildPeaks(originCf, backdropFolder)
 	buildAutumnLeaves(originCf, rng, leafFolder)
 	buildEmitters(originCf, emitterFolder)
 
@@ -856,9 +750,6 @@ function TitleScene.build(origin: CFrame?): Scene
 
 	local saved = applyLighting(lighting)
 	root.Parent = ws
-	for _, item in backdropFolder:GetChildren() do
-		if string.sub(item.Name, 1, 8) == "FarRidge" then item:Destroy() end -- the peaks replace the boxy ridge
-	end
 	local focusDistance = (focus - camPos).Magnitude
 	local effects = buildPostEffects(ws.CurrentCamera, focusDistance)
 

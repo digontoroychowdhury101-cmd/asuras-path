@@ -101,8 +101,8 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	local scale = Forge.make("UIScale", column, {}) :: UIScale
 	Forge.make("UISizeConstraint", column, { MinSize = Vector2.new(300, 0) })
 
-	Forge.wheel(column, "Seal", UDim2.fromOffset(15, 21), 30, C.Bronze)
-	Forge.text(column, "The Emissary", 15, Forge.BodyFont, C.Muted, { Position = UDim2.fromOffset(36, 13), Size = UDim2.fromOffset(300, 18), TextXAlignment = Enum.TextXAlignment.Left })
+	Forge.wheel(column, "Seal", UDim2.fromOffset(17, 21), 34, C.Bronze)
+	Forge.text(column, "The Emissary", 15, Forge.BodyFont, C.Muted, { Position = UDim2.fromOffset(42, 13), Size = UDim2.fromOffset(300, 18), TextXAlignment = Enum.TextXAlignment.Left })
 	Forge.text(column, Forge.tracked("Appearance"), 34, Forge.TitleFont, C.Ivory, {
 		Position = UDim2.fromOffset(0, 40), Size = UDim2.fromOffset(380, 42), TextXAlignment = Enum.TextXAlignment.Left,
 	})
