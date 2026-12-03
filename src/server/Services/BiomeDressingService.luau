@@ -262,7 +262,9 @@ end
 -- baseY is the ground at the placement's foot; the piece sinks by its Sink so slopes show no gap.
 local function makePiece(pl: any, baseY: number): Instance
 	local def = Biome.Pieces[pl.Piece]
-	local frame = CFrame.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * CFrame.Angles(0, math.rad(pl.Yaw), 0)
+	local b = pl.Basis -- a Hang chain tile carries its full orientation (BiomeDressing chasmHeroes)
+	local frame = if b then CFrame.fromMatrix(Vector3.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z), Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6]))
+		else CFrame.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * CFrame.Angles(0, math.rad(pl.Yaw), 0)
 	local inst: Instance
 	local template = kitTemplate(pl.Piece)
 	if template then
@@ -418,7 +420,7 @@ local function buildPiece(st: any, pl: any): boolean
 	local ok, inst = pcall(function()
 		-- A Masonry row (a Vesperhold precinct seat) stands on the castle at its own Y with no terrain ray, which could strike a
 		-- slope under the pinnacle. VOXEL_LIFT is the lift its Sink takes back (BiomeDressing MASONRY_LIFT).
-		return makePiece(pl, if pl.Masonry then pl.Y + VOXEL_LIFT else ground(pl.GX, pl.GZ, pl.Y))
+		return makePiece(pl, if pl.Masonry then pl.Y + VOXEL_LIFT elseif pl.Hang then pl.Y else ground(pl.GX, pl.GZ, pl.Y))
 	end)
 	if not ok then
 		st.Bad[pl.Id] = true

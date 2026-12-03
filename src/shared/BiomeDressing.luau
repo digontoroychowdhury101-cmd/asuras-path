@@ -1093,6 +1093,128 @@ local function snowHeroes(): { any }
 	return H
 end
 
+-------------------------------------------------------------------------------------------------
+-- The chained rocks (win-134). Two rocks hang over the slope east of the Thousand Steps road. Four chains hold them: Rock A's
+-- upper stub runs to an anchor on the ridge, its keel to an anchor on the lower slope, a cross-tie runs to Rock B, and Rock B's
+-- upper stub runs to an anchor in the east. The rocks, the anchors and every chain tile are Hang rows: they stand at their own Y,
+-- with no ground ray, and a chain tile carries its full Basis.
+-- Stub data come from the kit manifest (work/vesperhold-claude/ashen-climb/manifest.json, Blender axes): the last stub link's
+-- centre, its width axis and the run direction. The import lands Blender (x, y, z) on local (-x, z, y) about the bounding-box foot
+-- centre (registry readback of the stubs' centre). Each chain is made of Ash_Chain_Segment tiles: four links, pitch 4.5 at scale 1,
+-- tiled every four pitches, and scaled so whole tiles fill the run. The roll is set at the anchor end, where a player can walk up:
+-- the last link hooks the anchor ring's tube on the pull side.
+-------------------------------------------------------------------------------------------------
+
+local HANG_BOX: { [string]: { number } } = { -- Blender bounding box { minX, maxX, minY, maxY, minZ }
+	Ash_Chained_Rock_A = { -28.409, 37.25, -24.595, 31.764, -26.466 },
+	Ash_Chained_Rock_B = { -30.025, 22.945, -20.678, 25.305, -24.307 },
+	Ash_Chain_Anchor = { -5.261, 4.846, -4.835, 4.885, -4.0 },
+}
+local HANG_STUB: { [string]: any } = { -- piece, last link centre, its width axis, run direction (Blender)
+	A_NW = { "Ash_Chained_Rock_A", { -14.69, 28.979, 16.832 }, { 0.226, -0.312, 0.923 }, { -0.421, 0.823, 0.381 } },
+	A_E = { "Ash_Chained_Rock_A", { 34.285, -1.871, 0.74 }, { 0.011, 0.895, -0.445 }, { 0.923, -0.181, -0.341 } },
+	A_S = { "Ash_Chained_Rock_A", { 10.673, -14.66, -22.533 }, { 0.987, 0.157, -0.039 }, { 0.06, -0.581, -0.812 } },
+	B_W = { "Ash_Chained_Rock_B", { -27.076, 2.441, 0.271 }, { -0.128, -0.986, 0.107 }, { -0.902, 0.16, 0.401 } },
+	B_NE = { "Ash_Chained_Rock_B", { 8.726, 22.301, 4.221 }, { -0.085, 0.269, 0.959 }, { 0.362, 0.905, -0.221 } },
+}
+local RING_CENTRE, RING_R, RING_TUBE = { 0, -0.6, 9.2 }, 2.15, 0.582 -- the anchor ring (Blender); its axis is Blender X
+local LINK_PITCH, LINK_INNER, SEG_LIFT = 4.5, 2.25, 1.71 -- SEG_LIFT: the segment's registry centre above its foot
+local CROSS_GAP = 40.5 -- Rock A's E stub link to Rock B's W stub link: nine pitches, so the cross-tie is two tiles at scale 1
+
+local function vadd(a: { number }, b: { number }, k: number?): { number } local f = k or 1; return { a[1] + b[1] * f, a[2] + b[2] * f, a[3] + b[3] * f } end
+local function vsub(a: { number }, b: { number }): { number } return { a[1] - b[1], a[2] - b[2], a[3] - b[3] } end
+local function vdot(a: { number }, b: { number }): number return a[1] * b[1] + a[2] * b[2] + a[3] * b[3] end
+local function vcross(a: { number }, b: { number }): { number } return { a[2] * b[3] - a[3] * b[2], a[3] * b[1] - a[1] * b[3], a[1] * b[2] - a[2] * b[1] } end
+local function vlen(a: { number }): number return math.sqrt(vdot(a, a)) end
+local function vunit(a: { number }): { number } local l = vlen(a); return { a[1] / l, a[2] / l, a[3] / l } end
+-- Blender point or direction to the piece's local frame, then into the world for a pose { X, Y, Z, Yaw } (CFrame.Angles(0, yaw, 0))
+local function hangLocal(piece: string, q: { number }): { number }
+	local b = HANG_BOX[piece]
+	return { -(q[1] - (b[1] + b[2]) / 2), q[3] - b[5], q[2] - (b[3] + b[4]) / 2 }
+end
+local function turnY(yaw: number, v: { number }): { number }
+	local c, s = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+	return { v[1] * c + v[3] * s, v[2], -v[1] * s + v[3] * c }
+end
+local function stubWorld(pose: any, key: string): ({ number }, { number }, { number })
+	local st = HANG_STUB[key]
+	local o = { pose.X, pose.Y, pose.Z }
+	return vadd(o, turnY(pose.Yaw, hangLocal(st[1], st[2]))), turnY(pose.Yaw, { -st[3][1], st[3][3], st[3][2] }), turnY(pose.Yaw, { -st[4][1], st[4][3], st[4][2] })
+end
+
+-- Tiles from link centre s0 (a stub's last link, not part of the run) to e: the run's last link (extra 0), or the far stub's last
+-- link (extra 1). wEven is the width axis of the run's even links. Returns the rows and the run's facts for the tests.
+local function chainTiles(id: string, s0: { number }, e: { number }, wEven: { number }, extra: number): ({ any }, any)
+	local D = vlen(vsub(e, s0))
+	local d = vunit(vsub(e, s0))
+	local k = math.max(1, math.floor((D / LINK_PITCH - extra) / 4 + 0.5))
+	local p = D / (4 * k + extra)
+	local s = p / LINK_PITCH
+	local X = { -d[1], -d[2], -d[3] }
+	local Z = vunit(vsub(wEven, vadd({ 0, 0, 0 }, d, vdot(wEven, d))))
+	local Y = vcross(Z, X)
+	local rows = {}
+	for m = 0, k - 1 do
+		local c = vadd(s0, d, p * (4 * m + 2.5))
+		local o = vadd(c, Y, -SEG_LIFT * s)
+		table.insert(rows, at(string.format("%s_%02d", id, m + 1), "Ash_Chain_Segment", o[1], o[3], math.deg(math.atan2(d[1], d[3])),
+			{ Y = o[2], Sink = 0, Scale = s, Hang = true, Cliff = true, Basis = { X[1], X[2], X[3], Y[1], Y[2], Y[3] } }))
+	end
+	return rows, { Id = id, From = s0, To = e, Dir = d, Pitch = p, Scale = s, Tiles = k, Extra = extra, WidthEven = Z }
+end
+
+BiomeDressing.Chasm = { Runs = {} :: { any }, Rocks = {} :: { [string]: any }, Anchors = {} :: { [string]: any } }
+
+local function chasmHeroes(): { any }
+	local out: { any } = {}
+	table.clear(BiomeDressing.Chasm.Runs)
+	local A = { X = -7110, Y = 1408, Z = -7680, Yaw = 155 }
+	local aE, aEw, aEd = stubWorld(A, "A_E")
+	local bLast = vadd(aE, aEd, CROSS_GAP)
+	local B = { X = 0, Y = 0, Z = 0, Yaw = 152 }
+	local bOff = turnY(B.Yaw, hangLocal("Ash_Chained_Rock_B", HANG_STUB.B_W[2]))
+	B.X, B.Y, B.Z = bLast[1] - bOff[1], bLast[2] - bOff[2], bLast[3] - bOff[3]
+	for _, r in { { "Chasm_Rock_A", "Ash_Chained_Rock_A", A }, { "Chasm_Rock_B", "Ash_Chained_Rock_B", B } } do
+		table.insert(out, at(r[1], r[2], r[3].X, r[3].Z, r[3].Yaw, { Y = r[3].Y, Sink = 0, Hang = true, Cliff = true }))
+		BiomeDressing.Chasm.Rocks[r[1]] = r[3]
+	end
+	-- Stub to anchor: the anchor stands on the lowest ground within 5 studs, its ring axis (local X) along the run.
+	local function toAnchor(id: string, pose: any, key: string, ax: number, az: number)
+		local s0, w0, sd = stubWorld(pose, key)
+		local lo = math.huge
+		for k = 0, 8 do
+			local r = if k == 8 then 0 else 5
+			lo = math.min(lo, Overworld.heightAt(ax + math.cos(k * math.pi / 4) * r, az + math.sin(k * math.pi / 4) * r))
+		end
+		local yaw = math.deg(math.atan2(-(az - s0[3]), ax - s0[1]))
+		table.insert(out, at(id .. "_Anchor", "Ash_Chain_Anchor", ax, az, yaw, { Y = lo, Sink = 0, Hang = true, Cliff = true }))
+		local rc = vadd({ ax, lo, az }, turnY(yaw, hangLocal("Ash_Chain_Anchor", RING_CENTRE)))
+		local axis = turnY(yaw, { 1, 0, 0 })
+		local d = vunit(vsub(rc, s0))
+		local pull = { -d[1], -d[2], -d[3] }
+		local u = vunit(vsub(pull, vadd({ 0, 0, 0 }, axis, vdot(pull, axis))))
+		local hook = vadd(rc, u, RING_R)
+		local e = vadd(hook, d, -(LINK_INNER - RING_TUBE))
+		local wOdd = vunit(vcross(d, vcross(axis, u)))
+		local rows, run = chainTiles(id, s0, e, vcross(wOdd, d), 0)
+		run.Stub, run.StubDir, run.StubWidth, run.Ring, run.RingAxis, run.Hook = key, sd, w0, rc, axis, hook
+		BiomeDressing.Chasm.Anchors[id] = { X = ax, Y = lo, Z = az, Yaw = yaw }
+		table.insert(BiomeDressing.Chasm.Runs, run)
+		for _, row in rows do table.insert(out, row) end
+	end
+	toAnchor("Chasm_Chain_A_Ridge", A, "A_NW", -7122, -7868)
+	toAnchor("Chasm_Chain_A_Keel", A, "A_S", -7140, -7579)
+	toAnchor("Chasm_Chain_B_East", B, "B_NE", -6871, -7761)
+	-- Cross-tie: link widths turn about the run from Rock A's stub; Rock B's stub link sits in the air, 40+ studs up.
+	local bW, _, bWd = stubWorld(B, "B_W")
+	local d = vunit(vsub(bW, aE))
+	local rows, run = chainTiles("Chasm_Chain_A_B", aE, bW, vcross(d, aEw), 1)
+	run.Stub, run.StubDir, run.StubWidth, run.FarStubDir = "A_E", aEd, aEw, bWd
+	table.insert(BiomeDressing.Chasm.Runs, run)
+	for _, row in rows do table.insert(out, row) end
+	return out
+end
+
 local function mountainHeroes(): { any }
 	local H: { any } = {
 		at("SummitPagoda", "Summit_Temple_Pagoda", -7320, -8030, 0, { Landmark = true }),
@@ -1127,6 +1249,22 @@ local function mountainHeroes(): { any }
 		routeMarker("RoutePillar_22", "Route_Pillar_Standing", "M1_WhitePassFoot>Altar_MountainRefuge", -6609.6, -6462.5),
 		routeMarker("RouteWaystone_23", "Route_Waystone_Mountain", "M1_WhitePassFoot>Altar_MountainRefuge", -7378.1, -6722.6),
 	})
+	-- The Ashen climb (win-134, ashen-stair-climb-plan.md): guard posts at the pass foot, the refuge approach and the White Pass spur;
+	-- pilgrim shelters on the lower steps and the gallery turn; broken landings; the chained rocks. Sink keeps each skirt in the
+	-- ground on its downhill side (the plan's probe). The ThousandStepsMid and ChasmOverlook shelters have no site within 70 studs
+	-- that buries less than 12 studs uphill, so they are not placed. The gallery turn and chasm-lip pieces moved to the nearest
+	-- passing ground (burial 9.1 and 4.2).
+	extend(H, {
+		at("Climb_GuardPost_PassFoot", "Ash_Guard_Post", -8244, -4838, 54, { Ground = true, AvoidRoad = 18 }),
+		at("Climb_GuardPost_RefugeApproach", "Ash_Guard_Post", -7920, -5905, -82, { Ground = true, AvoidRoad = 18, Sink = 3.1 }),
+		at("Climb_GuardPost_WhitePassSpur", "Ash_Guard_Post", -6348, -6768, 39, { Ground = true, AvoidRoad = 18, Sink = 1.7 }),
+		at("Climb_Shelter_LowerSteps", "Ash_Pilgrim_Shelter", -8266, -5148, 78, { Ground = true, AvoidRoad = 20, Sink = 6.9 }),
+		at("Climb_Shelter_GalleryTurn", "Ash_Pilgrim_Shelter", -7988, -6566, -18, { Ground = true, AvoidRoad = 20, Sink = 7.2 }),
+		at("Climb_BrokenLanding_RockSteps", "Ash_Broken_Landing", -8092, -5668, 142, { Ground = true, AvoidRoad = 20 }),
+		at("Climb_BrokenLanding_ViewpointEdge", "Ash_Broken_Landing", -7010, -6576, 96, { Ground = true, AvoidRoad = 20 }),
+		at("Climb_BrokenLanding_ChasmLip", "Ash_Broken_Landing", -7082, -7910, 90, { Cliff = true, Sink = 2.8 }),
+	})
+	extend(H, chasmHeroes())
 	return H
 end
 
@@ -1660,7 +1798,7 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			local gx, gz = x + fx * math.cos(rad) + fz * math.sin(rad), z - fx * math.sin(rad) + fz * math.cos(rad)
 			local h = { Id = spec.Id, Piece = name, Class = "Hero", Kind = if spec.Interior then "Interior" else "Hero", X = x, Z = z, GX = gx, GZ = gz,
 				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = spec.Sink or piece.Sink, Landmark = spec.Landmark == true,
-				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
+				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, Hang = spec.Hang == true, Basis = spec.Basis, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
 			table.insert(heroes, h)
 			table.insert(placements, h)
 		end

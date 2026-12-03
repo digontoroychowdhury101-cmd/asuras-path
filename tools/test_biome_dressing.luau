@@ -81,7 +81,8 @@ local EXPECT = {
 	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 2, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
 	AridBasin = { 1200, 1900, 60, 1000, 15, { Basin_Gate_Statue = 1, Cave_Mouth_Arch = 1, Basin_Kiln_Shed = 1, Basin_Cistern_Pavilion = 1, Basin_Kiln_Stack = 2 } },
 	Snowfields = { 1200, 1900, 150, 1000, 0, { Snow_Watch_Beacon = 1, Snow_Refuge_Hut = 1, Snow_Windbreak = 8 } },
-	MountainAscent = { 1000, 1900, 60, 900, 5, { Summit_Temple_Pagoda = 1, Summit_Temple_Wing = 1, Mtn_Thousand_Steps_Gate = 1, Mtn_Lift_Station = 2, Mtn_Refuge_Hall = 1, Mtn_Pass_Gate = 1 } },
+	MountainAscent = { 1000, 1900, 60, 900, 5, { Summit_Temple_Pagoda = 1, Summit_Temple_Wing = 1, Mtn_Thousand_Steps_Gate = 1, Mtn_Lift_Station = 2, Mtn_Refuge_Hall = 1, Mtn_Pass_Gate = 1,
+		Ash_Guard_Post = 3, Ash_Pilgrim_Shelter = 2, Ash_Broken_Landing = 3, Ash_Chain_Anchor = 3, Ash_Chained_Rock_A = 1, Ash_Chained_Rock_B = 1 } },
 }
 local LANDMARK_REACH = 150
 local summary, usedPieces = {}, {}
@@ -143,7 +144,7 @@ for _, id in B.Order do
 		local thru
 		for _, c in R.Interiors do if c.Id == p.Cave and c.Through then thru = O.Regions[c.Through].Bounds end end
 		check(id .. ": " .. p.Id .. " inside the region box", B.inBox(bounds, p.X, p.Z) or (thru ~= nil and B.inBox(thru, p.X, p.Z)))
-		if p.Kind ~= "Interior" and not p.Masonry then -- Masonry heroes stand on the castle; the masonry check below seats them
+		if p.Kind ~= "Interior" and not p.Masonry and not p.Hang then -- Masonry heroes stand on the castle (the masonry check seats them); Hang rows hang (the chasm check)
 			worst = math.max(worst, math.abs(p.Y - O.heightAt(p.GX, p.GZ)))
 		end
 	end
@@ -1087,6 +1088,108 @@ for _, name in unplaced do
 	if not inKit then table.insert(unplacedOther, name) end
 end
 check("every older kit slot is placed at least once (unplaced: " .. table.concat(unplacedOther, ",") .. ")", #unplacedOther == 0)
+
+-- The chained rocks (win-134): BiomeDressing.Chasm publishes each chain run; the tiles are re-read from the MountainAscent heroes.
+do
+	local heroes = {}
+	for _, h in B.build("MountainAscent").Heroes do heroes[h.Id] = h end
+	local function v(a, b, k) return { a[1] + b[1] * k, a[2] + b[2] * k, a[3] + b[3] * k } end
+	local function dot(a, b) return a[1] * b[1] + a[2] * b[2] + a[3] * b[3] end
+	local function len(a) return math.sqrt(dot(a, a)) end
+	local function sub(a, b) return { a[1] - b[1], a[2] - b[2], a[3] - b[3] } end
+	local function cross(a, b) return { a[2] * b[3] - a[3] * b[2], a[3] * b[1] - a[1] * b[3], a[1] * b[2] - a[2] * b[1] } end
+	local function ang(a, b) return math.deg(math.acos(math.clamp(dot(a, b) / (len(a) * len(b)), -1, 1))) end
+	local function roadDist(x, z)
+		local m = math.huge
+		for _, sg in roads do
+			local p, q = sg[1], sg[2]
+			local dx, dz = q[1] - p[1], q[2] - p[2]
+			local l2 = dx * dx + dz * dz
+			local t = if l2 > 0 then math.clamp(((x - p[1]) * dx + (z - p[2]) * dz) / l2, 0, 1) else 0
+			m = math.min(m, dist(x, z, p[1] + dx * t, p[2] + dz * t))
+		end
+		return m
+	end
+	check("chasm: four chain runs", #B.Chasm.Runs == 4)
+	local tiles = 0
+	for _, run in B.Chasm.Runs do
+		local tag = "chasm " .. run.Id
+		check(tag .. ": tile scale " .. string.format("%.3f", run.Scale) .. " within 0.9..1.1", run.Scale >= 0.9 and run.Scale <= 1.1)
+		local links, bad = {}, {}
+		for m = 1, run.Tiles do
+			local h = heroes[string.format("%s_%02d", run.Id, m)]
+			if not h then table.insert(bad, "tile " .. m .. " missing"); continue end
+			tiles += 1
+			local b = h.Basis
+			local X, Y = { b[1], b[2], b[3] }, { b[4], b[5], b[6] }
+			if math.abs(len(X) - 1) > 1e-6 or math.abs(len(Y) - 1) > 1e-6 or math.abs(dot(X, Y)) > 1e-6 then table.insert(bad, "tile " .. m .. " basis not orthonormal") end
+			if not (h.Hang and h.Sink == 0 and math.abs(h.Scale - run.Scale) < 1e-9) then table.insert(bad, "tile " .. m .. " not a Hang row at the run's scale") end
+			local c = v({ h.X, h.Y, h.Z }, Y, 1.71 * h.Scale)
+			-- the segment's links sit at local x +6.75, +2.25, -2.25, -6.75 (scale 1); local +X points back up the run
+			for _, lx in { 6.75, 2.25, -2.25, -6.75 } do table.insert(links, { pos = v(c, X, lx * h.Scale), width = if lx == 6.75 or lx == -2.25 then cross(X, Y) else Y }) end
+		end
+		check(tag .. ": " .. run.Tiles .. " tiles placed as Hang rows (" .. table.concat(bad, "; ") .. ")", #bad == 0)
+		-- one chain: each link one pitch from the last, the first one pitch from the stub link, link widths alternating
+		local gaps = {}
+		local prev, prevW = run.From, run.StubWidth
+		for i, l in links do
+			local g = len(sub(l.pos, prev))
+			if math.abs(g - run.Pitch) > 0.01 then table.insert(gaps, string.format("link %d gap %.2f", i, g)) end
+			if i > 1 and math.abs(dot(l.width, prevW)) > 1e-6 then table.insert(gaps, "link " .. i .. " not turned 90 degrees") end
+			prev, prevW = l.pos, l.width
+		end
+		if run.Extra == 1 then
+			local g = len(sub(run.To, prev))
+			if math.abs(g - run.Pitch) > 0.01 then table.insert(gaps, string.format("far stub gap %.2f", g)) end
+		elseif len(sub(run.To, prev)) > 0.01 then
+			table.insert(gaps, "last link off the hook")
+		end
+		check(tag .. ": " .. #links .. " links at pitch " .. string.format("%.2f", run.Pitch) .. ", stub to end (" .. table.concat(gaps, "; ", 1, math.min(#gaps, 4)) .. ")", #gaps == 0 and #links == 4 * run.Tiles)
+		local bend = ang(run.StubDir, run.Dir)
+		check(tag .. ": leaves its stub within 12 degrees (" .. string.format("%.1f", bend) .. ")", bend <= 12)
+		if run.FarStubDir then
+			local far = ang(run.FarStubDir, { -run.Dir[1], -run.Dir[2], -run.Dir[3] })
+			check(tag .. ": meets the far stub within 12 degrees (" .. string.format("%.1f", far) .. ")", far <= 12)
+			check(tag .. ": first link turned 90 degrees to the stub link", math.abs(dot(links[1].width, run.StubWidth)) < 0.05)
+		else
+			-- the last link threads the ring: its width crosses the ring tube's tangent at the hook, and the hook is on the ring
+			local u = sub(run.Hook, run.Ring)
+			local tangent = cross(run.RingAxis, u)
+			check(tag .. ": hook on the ring (" .. string.format("%.3f", len(u)) .. ")", math.abs(len(u) - 2.15) < 1e-6)
+			check(tag .. ": last link threads the ring tube", math.abs(dot(links[#links].width, tangent)) / len(tangent) < 0.02)
+			check(tag .. ": ring axis level and within 10 degrees of the run", math.abs(run.RingAxis[2]) < 1e-9
+				and ang({ run.RingAxis[1], 0, run.RingAxis[3] }, { run.Dir[1], 0, run.Dir[3] }) <= 10)
+		end
+		-- clear of the ground (voxel surface 2 studs above heightAt, plus 2) except the last 10 studs into the anchor; and off the road
+		local D = len(sub(run.To, run.From))
+		local low, nearRoad = math.huge, math.huge
+		for t = 0, D, 2 do
+			local p = v(run.From, run.Dir, t)
+			if run.Extra == 1 or D - t > 10 then low = math.min(low, p[2] - (O.heightAt(p[1], p[3]) + 2)) end
+			nearRoad = math.min(nearRoad, math.max(roadDist(p[1], p[3]), p[2] - O.heightAt(p[1], p[3]) - 30))
+		end
+		check(tag .. ": clears the ground by 2+ studs (" .. string.format("%.1f", low) .. ")", low >= 2)
+		check(tag .. ": keeps 30 studs off every road or 30 above it (" .. string.format("%.0f", nearRoad) .. ")", nearRoad >= 30)
+	end
+	for id, r in B.Chasm.Rocks do
+		local top = -math.huge
+		for rr = 0, 32, 4 do for k = 0, 15 do
+			local a = k * math.pi / 8
+			top = math.max(top, O.heightAt(r.X + math.cos(a) * rr, r.Z + math.sin(a) * rr) + 2)
+		end end
+		check("chasm " .. id .. " hangs 10+ studs over the ground within 32 studs (" .. string.format("%.1f", r.Y - top) .. ")", r.Y - top >= 10)
+		check("chasm " .. id .. " is a Hang row at its pose", heroes[id] ~= nil and heroes[id].Hang and heroes[id].Y == r.Y and heroes[id].Sink == 0)
+	end
+	local a, b = B.Chasm.Rocks.Chasm_Rock_A, B.Chasm.Rocks.Chasm_Rock_B
+	check("chasm rocks stand 60+ studs apart (centres)", dist(a.X, a.Z, b.X, b.Z) >= 60)
+	for id, an in B.Chasm.Anchors do
+		local hi = -math.huge
+		for k = 0, 7 do hi = math.max(hi, O.heightAt(an.X + math.cos(k * math.pi / 4) * 5, an.Z + math.sin(k * math.pi / 4) * 5)) end
+		check("chasm " .. id .. " anchor foot at or under the ground, its ring clear (uphill burial " .. string.format("%.1f", hi - an.Y) .. " < 9)", an.Y <= O.heightAt(an.X, an.Z) and hi - an.Y < 9)
+		check("chasm " .. id .. " anchor 30+ studs off the road", roadDist(an.X, an.Z) >= 30)
+	end
+	check("chasm: " .. tiles .. " chain tiles placed", tiles >= 20)
+end
 
 for _, line in summary do print(line) end
 for _, line in planLines do print(line) end
