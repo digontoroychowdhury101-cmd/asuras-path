@@ -105,7 +105,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 
 ### M1-02 · The three-answer threat code
 - **Status:** Blocked (3 Dec 2026) after three failed review rounds. Code parked on the local ref `expansion/m1-02-parked`; nothing landed or reached Studio.
-- **Creator:**
+- **Creator:** Rework, 3 Dec ("Yes, rework it"): bring the code back from `expansion/m1-02-parked` and drive every mark fade with ThreatCode's fixed-length eased ramp, so a mark that settles below full strength still fades over at least 0.35 s, on small screens and with several marks showing.
 - **Size:** M · **Depends on:** M1-01 · **Design:** EX-33, EX-05
 - **Files:**
   - attack data for new guards;
