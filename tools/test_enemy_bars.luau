@@ -86,7 +86,8 @@ check(calm.Gold == true, "a calm posture bar is gold")
 check(#knotDraws > 0 and knotDraws[#knotDraws] == foeModel, "the plate reads the foe's own model for its knots")
 
 -- KnotPips.count: what a published KnotsLeft value draws (pure, no instances).
-local pipsEnv = setmetatable({ game = { GetService = function() return {} end } }, { __index = getfenv() })
+local pipsEnv = setmetatable({ game = { GetService = function() return {} end },
+	Color3 = { fromRGB = function(r: number, g: number, b: number) return { R = r / 255, G = g / 255, B = b / 255 } end } }, { __index = getfenv() })
 local Pips = luau.load(fs.readFile("src/client/Controllers/KnotPips.luau"), { debugName = "KnotPips", environment = pipsEnv })() :: any
 local total, left = Pips.count(2, 0)
 check(total == 2 and left == 2, "a fresh guard with two knots draws two filled")

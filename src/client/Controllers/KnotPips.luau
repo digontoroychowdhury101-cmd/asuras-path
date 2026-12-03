@@ -1,13 +1,14 @@
 --!strict
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/KnotPips
 -- A guard's knots as a row of small diamonds by its name: filled for each knot it still holds,
--- hollow for each one already cut. The server publishes what is left on the foe's model under
+-- dark-cored for each one already cut. The server publishes what is left on the foe's model under
 -- GuardRoster.KnotAttribute, only on foes with two or more knots; the HUD only reads it. The count
 -- shown is the most the plate has seen, since the attribute carries only what is left.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Pips = {}
 local MAX_SHOWN = 4
+local CUT_CORE = Color3.fromRGB(16, 11, 9)
 
 local attributeName: string? = nil
 local function attribute(): string
@@ -79,8 +80,11 @@ function Pips.draw(row: Row, model: Instance?, fresh: boolean?)
 	for i, mark in row.Marks do
 		local holder = mark.Parent :: Frame
 		holder.Visible = i <= total
-		-- Filled for knots still held, hollow for the ones already cut.
-		mark.BackgroundTransparency = if i <= left then 0 else 1
+		-- Filled for knots still held. A cut knot keeps a dark, half-clear core inside its edge, so
+		-- it still reads against a bright sky or a lit wall.
+		local held = i <= left
+		mark.BackgroundColor3 = if held then row.Fill else CUT_CORE
+		mark.BackgroundTransparency = if held then 0 else 0.35
 	end
 end
 
