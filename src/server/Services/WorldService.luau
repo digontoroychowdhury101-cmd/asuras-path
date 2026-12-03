@@ -216,6 +216,19 @@ local function publishDiscoveries(s: Session)
 	s.Player:SetAttribute("AsuraDiscoveries", table.concat(ids, ","))
 end
 
+-- Read-only mirror of the guards this session has beaten (world.minibosses flags), sorted and comma-joined. The client's
+-- ClearedGround scenes read it (expansion M5-01); the server never reads it back.
+local function publishCleared(s: Session)
+	local ids: { string } = {}
+	for id, beaten in s.Minibosses do
+		if beaten then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	s.Player:SetAttribute("AsuraGuardsCleared", table.concat(ids, ","))
+end
+
 local function publish(s: Session)
 	local record = souls(s.UserId)
 	local player = s.Player
@@ -250,6 +263,7 @@ local function publish(s: Session)
 		table.sort(altars)
 		player:SetAttribute("AsuraAltars", table.concat(altars, ","))
 		publishDiscoveries(s)
+		publishCleared(s)
 		-- Read-only progress mirror for the client objective tracker; never read back by the server.
 		local bosses: { string } = {}
 		for id, defeated in s.Bosses do
@@ -1306,8 +1320,10 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 					gourd = grew, max = s.MaxElixirs })
 			elseif ok then
 				s.Minibosses[reward.Flag] = true -- already claimed on an earlier visit
+				publish(s) -- the cleared-guards mirror (AsuraGuardsCleared) follows the settled flag
 			else
 				s.Minibosses[reward.Flag] = nil -- a failed write may retry on the next defeat
+				publish(s)
 			end
 			return ok, err
 		end)

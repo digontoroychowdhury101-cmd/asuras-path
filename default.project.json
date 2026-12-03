@@ -377,6 +377,9 @@
           "WitnessBirds": {
             "$path": "src/shared/WitnessBirds.luau"
           },
+          "ClearedGround": {
+            "$path": "src/shared/ClearedGround.luau"
+          },
           "OddCorners": {
             "$path": "src/shared/OddCorners.luau"
           },
@@ -992,6 +995,9 @@
         },
         "WitnessBirds": {
           "$path": "src/client/Controllers/WitnessBirds.client.luau"
+        },
+        "ClearedGround": {
+          "$path": "src/client/Controllers/ClearedGround.client.luau"
         },
         "Lift": {
           "$path": "src/client/Controllers/Lift.client.luau"
