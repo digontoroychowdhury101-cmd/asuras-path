@@ -1,0 +1,37 @@
+<roblox version="4"><Item class="Folder" referent="TK7"><Properties><string name="Name">TitleKit</string></Properties>
+<Item class="MeshPart" referent="TK1"><Properties><string name="Name">SM_TitleGround_C</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>0.0</X><Y>20.38701295852661</Y><Z>-1000.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>2040.0</X><Y>65.0641622543335</Y><Z>2040.0</Z></Vector3><Vector3 name="size"><X>2040.0</X><Y>65.0641622543335</Y><Z>2040.0</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://103500716149960</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties></Item>
+<Item class="MeshPart" referent="TK2"><Properties><string name="Name">SM_TitleGround_L</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>-2036.0</X><Y>10.032053470611572</Y><Z>-1000.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>2040.0</X><Y>37.33020305633545</Y><Z>2040.0</Z></Vector3><Vector3 name="size"><X>2040.0</X><Y>37.33020305633545</Y><Z>2040.0</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://92018104795189</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties></Item>
+<Item class="MeshPart" referent="TK3"><Properties><string name="Name">SM_TitleGround_R</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>2036.0</X><Y>19.85712718963623</Y><Z>-1000.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>2040.0</X><Y>58.247453689575195</Y><Z>2040.0</Z></Vector3><Vector3 name="size"><X>2040.0</X><Y>58.247453689575195</Y><Z>2040.0</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://73872548024984</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties></Item>
+<Item class="MeshPart" referent="TK4"><Properties><string name="Name">SM_TitleMound</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>107.88382458686829</X><Y>-1.2000000476837158</Y><Z>-260.00000762939453</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>205.6296591758728</X><Y>8.400000095367432</Y><Z>153.18675231933594</Z></Vector3><Vector3 name="size"><X>205.6296591758728</X><Y>8.400000095367432</Y><Z>153.18675231933594</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://131638670021629</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties></Item>
+<Item class="MeshPart" referent="TK6"><Properties><string name="Name">SM_TitleTorii</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>0.0</X><Y>22.85084342956543</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>54.5</X><Y>45.70168685913086</Y><Z>6.199999809265137</Z></Vector3><Vector3 name="size"><X>54.5</X><Y>45.70168685913086</Y><Z>6.199999809265137</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://76038216117664</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties><Item class="SurfaceAppearance" referent="TK5"><Properties><string name="Name">SurfaceAppearance</string><token name="AlphaMode">0</token><Content name="ColorMapContent"><uri>rbxassetid://127291076952571</uri></Content><Content name="NormalMapContent"><uri>rbxassetid://81252226728781</uri></Content><Content name="RoughnessMapContent"><uri>rbxassetid://126242509418997</uri></Content></Properties></Item></Item>
+</Item></roblox>

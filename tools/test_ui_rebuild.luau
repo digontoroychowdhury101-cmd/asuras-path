@@ -39,6 +39,31 @@ end
 check("title sky has six faces", faces == 6)
 check("the title builds no Part peaks or far ridge", not string.find(titleScene, "buildPeaks", 1, true) and not string.find(titleScene, "FarRidge", 1, true))
 
+-- The title kit (Blender torii, field and mound): every uploaded piece is in the library Rojo maps
+-- beside TitleScene, under the name TitleScene asks for, with its mesh and the torii's maps.
+local kitJson = src("assets/TITLE_KIT_UPLOADED.json")
+local library = src("assets/models/AsuraTitleKit.rbxmx")
+check("the title kit is mapped beside TitleScene", string.find(src("default.project.json"),
+	'"TitleKit": {%s*"$path": "assets/models/AsuraTitleKit.rbxmx"') ~= nil)
+local pieceCount = 0
+for name, body in string.gmatch(kitJson, '"(SM_Title[%w_]+)": (%b{})') do
+	pieceCount += 1
+	local mesh = string.match(body, '"mesh": (%d+)')
+	check("title kit " .. name .. " is in the library", string.find(library, '<string name="Name">' .. name .. "</string>", 1, true) ~= nil)
+	check("title kit " .. name .. " carries its mesh", mesh ~= nil and string.find(library, "rbxassetid://" .. mesh, 1, true) ~= nil)
+	check("title kit " .. name .. " is asked for by TitleScene", string.find(titleScene, '"' .. name .. '"', 1, true) ~= nil)
+	local tris = tonumber(string.match(body, '"tris": (%d+)'))
+	local largest = 0
+	for v in string.gmatch(string.match(body, '"size": (%b[])') or "", "[%d%.]+") do largest = math.max(largest, tonumber(v) or math.huge) end
+	check("title kit " .. name .. " fits a MeshPart", tris ~= nil and tris <= 18000 and largest > 0 and largest <= 2048)
+	for _, map in { "color", "normal", "roughness" } do
+		local id = string.match(body, '"' .. map .. '": (%d+)')
+		if id then check("title torii " .. map .. " map is in the library", string.find(library, "rbxassetid://" .. id, 1, true) ~= nil) end
+	end
+end
+check("title kit has the torii, mound and three field panels", pieceCount == 5)
+check("the title keeps its Part torii and field without the kit", string.find(titleScene, '"ToriiKasagi"', 1, true) ~= nil and string.find(titleScene, '"Plain"', 1, true) ~= nil)
+
 -- 2. Appearance screen: options, stepping and the shot.
 local catalog = { Cosmetics = {} }
 for _, id in { "Skin_Light", "Skin_Tan", "Skin_Deep", "Hair_None", "Hair_Crop", "Hair_Sweep", "Wrap_White", "Wrap_Crimson", "Wrap_Cyan", "Wrap_Gold",

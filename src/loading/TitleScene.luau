@@ -139,14 +139,52 @@ local function makePart(
 	return part
 end
 
+-- Meshes rendered in Blender (tools/blender/ui/title_torii.py, title_ground.py), mapped in as
+-- ReplicatedFirst.AsurasTitle.TitleKit (assets/models/AsuraTitleKit.rbxmx). Each MeshPart's CFrame is
+-- its place in its frame: the field in the title origin's, the torii about its own ground centre.
+-- Without the kit, the Part field and Part torii below stand in.
+local GROUND_COLOR = Color3.fromRGB(96, 78, 52)
+local FIELD_PIECES = { "SM_TitleGround_C", "SM_TitleGround_L", "SM_TitleGround_R" }
+
+local function kitPiece(name: string): MeshPart?
+	local here = script :: Instance?
+	local kit = here and here.Parent and here.Parent:FindFirstChild("TitleKit")
+	local piece = kit and kit:FindFirstChild(name)
+	return if piece and piece:IsA("MeshPart") then piece else nil
+end
+
+local function placeKit(template: MeshPart, frame: CFrame, parent: Instance): MeshPart
+	local part = template:Clone()
+	part.CFrame = frame * template.CFrame
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+	part.CastShadow = true
+	part.Parent = parent
+	return part
+end
+
 local function buildGround(origin: CFrame, parent: Instance)
+	-- The rolling field: flat where the pampas stand, its far edge hidden behind a band of rises.
+	local pieces: { MeshPart } = {}
+	for _, name in FIELD_PIECES do
+		local piece = kitPiece(name)
+		if piece then
+			table.insert(pieces, piece)
+		end
+	end
+	if #pieces == #FIELD_PIECES then
+		for _, template in pieces do
+			local part = placeKit(template, origin, parent)
+			part.Material, part.Color = Enum.Material.Grass, GROUND_COLOR
+		end
+		return
+	end
 	-- Kept at 2048 studs per horizontal axis (Roblox BasePart size limit) while reaching past the far ridge.
 	local ground = makePart(
 		"Part",
 		"Plain",
 		Vector3.new(2048, 4, 2048),
 		origin * CFrame.new(0, GROUND_Y - 2, -900),
-		Color3.fromRGB(96, 78, 52),
+		GROUND_COLOR,
 		Enum.Material.Grass,
 		true
 	)
@@ -155,6 +193,19 @@ end
 
 local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vector3
 	local moundTopY = GROUND_Y + 7.5
+	local pillarHeight = 40
+	local toriiRoot = origin * CFrame.new(toriiX, moundTopY, TORII_Z) * CFrame.Angles(0, math.rad(-14), 0)
+	local focus = (toriiRoot * CFrame.new(0, pillarHeight * 0.5, 0)).Position
+
+	-- The weathered granite torii on its own rise, as one mesh each.
+	local toriiMesh, moundMesh = kitPiece("SM_TitleTorii"), kitPiece("SM_TitleMound")
+	if toriiMesh and moundMesh then
+		local mound = placeKit(moundMesh, origin, parent)
+		mound.Material, mound.Color = Enum.Material.Grass, GROUND_COLOR
+		placeKit(toriiMesh, toriiRoot, parent)
+		return focus
+	end
+
 	local baseCf = origin * CFrame.new(toriiX, GROUND_Y, TORII_Z) * CFrame.Angles(0, math.rad(-14), 0)
 	local moundColor = Color3.fromRGB(64, 54, 36)
 
@@ -181,12 +232,10 @@ local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vec
 		wedge.Parent = parent
 	end
 
-	local toriiRoot = origin * CFrame.new(toriiX, moundTopY, TORII_Z) * CFrame.Angles(0, math.rad(-14), 0)
 	local stone = Color3.fromRGB(74, 70, 64)
 	local darkStone = Color3.fromRGB(58, 55, 51)
 	local mossStone = Color3.fromRGB(62, 74, 56)
 
-	local pillarHeight = 40
 	local mossHeight = pillarHeight * 0.35
 	local upperHeight = pillarHeight - mossHeight
 	local halfSpan = 13.5
@@ -320,7 +369,7 @@ local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vec
 		flare.Parent = parent
 	end
 
-	return (toriiRoot * CFrame.new(0, pillarHeight * 0.5, 0)).Position
+	return focus
 end
 
 -- Painted pampas clumps (original art from tools/gen_pampas_cards.py, uploaded 3 Dec 2026).

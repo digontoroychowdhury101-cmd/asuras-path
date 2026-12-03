@@ -536,6 +536,9 @@
         },
         "TitleMotion": {
           "$path": "src/loading/TitleMotion.luau"
+        },
+        "TitleKit": {
+          "$path": "assets/models/AsuraTitleKit.rbxmx"
         }
       },
       "AsurasPathLoading": {

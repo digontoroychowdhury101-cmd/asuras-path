@@ -1,0 +1,93 @@
+{
+  "library": "TitleKit",
+  "source": "tools/blender/ui/title_torii.py and tools/blender/ui/title_ground.py",
+  "export": "assets/source/ui/title_torii and assets/source/ui/title_ground (not in git; rebuild with the scripts)",
+  "axes": "Roblox import maps Blender (x, y, z) to (-x, z, y); positions read back with InsertService:LoadAsset on 3 Dec 2026 matched",
+  "credit": "Original project geometry and procedural materials",
+  "physics": "Decorative. Anchored with collision, query and touch off.",
+  "pieces": {
+    "SM_TitleTorii": {
+      "asset": 133050558742719,
+      "mesh": 76038216117664,
+      "frame": "torii ground centre",
+      "size": [
+        54.5,
+        45.70168685913086,
+        6.199999809265137
+      ],
+      "centre": [
+        0.0,
+        22.85084342956543,
+        0.0
+      ],
+      "tris": 7852,
+      "color": 127291076952571,
+      "normal": 81252226728781,
+      "roughness": 126242509418997
+    },
+    "SM_TitleGround_C": {
+      "asset": 115506285508992,
+      "mesh": 103500716149960,
+      "frame": "title origin",
+      "size": [
+        2040.0,
+        65.0641622543335,
+        2040.0
+      ],
+      "centre": [
+        0.0,
+        20.38701295852661,
+        -1000.0
+      ],
+      "tris": 12288
+    },
+    "SM_TitleGround_L": {
+      "asset": 115506285508992,
+      "mesh": 92018104795189,
+      "frame": "title origin",
+      "size": [
+        2040.0,
+        37.33020305633545,
+        2040.0
+      ],
+      "centre": [
+        -2036.0,
+        10.032053470611572,
+        -1000.0
+      ],
+      "tris": 6144
+    },
+    "SM_TitleGround_R": {
+      "asset": 115506285508992,
+      "mesh": 73872548024984,
+      "frame": "title origin",
+      "size": [
+        2040.0,
+        58.247453689575195,
+        2040.0
+      ],
+      "centre": [
+        2036.0,
+        19.85712718963623,
+        -1000.0
+      ],
+      "tris": 6144
+    },
+    "SM_TitleMound": {
+      "asset": 115506285508992,
+      "mesh": 131638670021629,
+      "frame": "title origin",
+      "size": [
+        205.6296591758728,
+        8.400000095367432,
+        153.18675231933594
+      ],
+      "centre": [
+        107.88382458686829,
+        -1.2000000476837158,
+        -260.00000762939453
+      ],
+      "tris": 2576
+    }
+  }
+}
