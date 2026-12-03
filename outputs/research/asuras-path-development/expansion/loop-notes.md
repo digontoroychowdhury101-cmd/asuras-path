@@ -18,6 +18,17 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 
+## Iteration 10 · M1-03 · The grave-robber camp (3 Dec 2026)
+
+- **Studio queue:** not run. Studio was closed at 19:44 (both windows shut cleanly). The lock was taken at 20:01 and released, nothing was synced, and Development stays at v257. The queue waits for the creator to open the place.
+- **Built:** M1-03, commit 56a2457.
+  - An Opus builder did the work. Round 1 FAIL: the ledger path was never run, the text overflowed, and the captain had no animations. Round 2 PASS.
+  - `verify_all` SUCCESS.
+- **Learned:**
+  - A server-side probe can't prove that GUI text fits. Use a Play screenshot as the evidence.
+  - `test_combat_contact` caps CombatVfx under 150 lines, so new effects go in GameFeelController.
+- **Next:** the Studio queue once Studio is open, then M1-04.
+
 ## Iteration 9 · M2-03 rework and the M2-05 audit (3 Dec 2026)
 
 - **Creator, 3 Dec:**
@@ -108,6 +119,7 @@ Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Stud
 - **M2-02 (commit 6e121a2):** sync from HEAD the files changed in 6e121a2: CharacterService, PartyService, PartyRules, InputMap, the new BellCallRules, WorldStateController, PartyAltar, and the new PartySafety and BellCalls. Also add the BellCallRemote RemoteEvent beside PartyRemote. Then run the server probe `tools/probes/m2_02_safety.luau` in Play, save to Development, and mark the card Verified for one player. The two-player check stays owed.
 - **M2-03 (commits 99a4e26 and 1d3148f, after the boss session's 758ce4f):** sync from HEAD the files changed in 99a4e26 and 1d3148f, plus the new DamageShare (shared). Changed in 99a4e26: AIService, WorldService, PartyService and PartySafety, plus the new PartyScaling (shared) and PartyScaleTag (client). Changed in 1d3148f: AIService, WorldService, WitnessService, ProfileStore, TutorialService, RouteGates, WagerService, DialogueService and Bootstrap.server. The boss session syncs its own 758ce4f files (PartyScaling, CombatRules, PartyScaleTag and AIService's rescale lines), so sync AIService only after them. Development (v257) has none of M2-03 or 758ce4f yet, so sync everything from HEAD in one go, CombatRules included (the boss session asked for this). Run `tools/probes/m2_03_scaling.luau` in Play and check that a mob KO pays the killer. Boss check for 758ce4f: with two players sealed in a boss fight, MaxHP is base x1.2, posture x1.08 and the tag reads "Sized for 2". When one falls, both go back to base at the next safe step. The Iron Ox (1600) reads 1920, not 1638, which is the packet v6 check. Then save. M2-04 waits until M2-03 is Verified.
 - **M2-05 (commit ff4b32d):** sync from HEAD the files changed in ff4b32d: DialogueService, DialogueActions and Bootstrap.server, plus the new WitnessRules (shared) and WitnessService. Run `tools/probes/m2_05_witness.luau` in Play, then save.
+- **M1-03 (commit 56a2457):** sync from HEAD the files changed in 56a2457 and create the new GraveRobberCamp (shared) and GraveRobberCampService (Services). In Play, run `tools/probes/m1_03_grave_robbers.luau` at the forecourt and take a screenshot of the open ledger page, then save.
 
 ## Iteration 2 · M1-09, M1-10, P-01, and the M1-01 probe (3 Dec 2026)
 

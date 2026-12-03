@@ -146,7 +146,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The probe's first runs failed Clear for a probe reason: the terrace-court walls round the Warden's spawn block its sight on most bearings, so it never noticed the test player 10 studs ahead. The probe now picks a clear bearing and, for Clear, keeps the player within the Warden's 6-stud close range until it engages. The landmark session was told about the walls.
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
-- **Status:** Ready
+- **Status:** Built: Studio owed (3 Dec 2026), commit 56a2457. The probe is queued in loop-notes.
 - **Creator:**
 - **Size:** L · **Depends on:** M1-01, M1-02 · **Design:** `DESIGN.md` 2.4, EX-02 · **Template:** T4 (Captain and crew)
 - **Files:**
@@ -171,6 +171,23 @@ First the system, then the grave robbers and bandits the creator asked for, then
   8. Play probe: at the forecourt, the probe defeats the diggers and the captain, checks that the flag is set once, and reads the ledger. `PASS`.
 - **Boundaries:** build on the existing forecourt (`src/shared/Overworld.luau:650`, win-124). Do not move the road or the Tomb.
 - **Evidence:**
+  - **Built (commit 56a2457):**
+    - **Foes:** rows for `GraveRobberCaptain` (Knots 2) and `GraveRobberDigger` (one knot) in WorldDefinitions. The captain's two signature attacks are chosen by range: LowSweep, whose 2.5-stud reach a jump or dodge clears, and ThrownSalt (perilous, `Answer = "Dodge"`), which tracks its target until 0.35 s before impact. The Warden behaves and looks exactly as before.
+    - **Camp:** placed at the forecourt with three diggers (Overworld.Minibosses Crew), and the dressing keeps their spots clear. The camp has 86 parts, 2 sounds, one steady light and no Neon, and streams in within 1000 studs of the Saltreach.
+    - **Reward:** 400 once and 60 a kill through `RecordMinibossDefeat`, flag `GraveRobberCaptain`, under the 10% damage rule.
+    - **Ledger page:** after the captain falls, a player who earned the reward can read it at the camp. It records a discovery, pays no Essence, and the card's text fits.
+  - **Tests:** `test_grave_robbers` 1545/0 runs the real signature code, WorldService, ProfileStore, the camp service, the clip seating and the landing cue. `test_guard_roster`, `test_cutover`, `test_biome_dressing` and `test_slice_dressing` were updated for the new built guard, with no assertion loosened. The protected suites have no diff. `verify_all` SUCCESS.
+  - **Review:** round 1 FAIL: the ledger's player path was never run, its text overflowed, and the captain's attacks had no animation. All were fixed, and round 2 PASS.
+  - **Owed:** the Studio probe `tools/probes/m1_03_grave_robbers.luau` (acceptance 8), with a screenshot of the open page, because a server-side text-fit check may read 0.
+  - **Notes:**
+    - Fighting the diggers first comes only from where they stand.
+    - The stacked crates sit above the sweep's reach.
+    - The swing and throw clips are borrowed stand-ins until M1-07.
+  - **For the creator:**
+    - The salt's warning ring is drawn at the captain, not where the salt lands. Moving it needs a client change.
+    - The ledger opens on a simple server-made card. Should the UI session give it a proper reading panel?
+    - The ledger prices things in "ore". Is that the currency you want?
+    - Only a player who earned the reward can read the ledger. Should the whole party be able to?
 
 ### M1-04 · Salt-road bandits and the toll captain
 - **Status:** Ready
