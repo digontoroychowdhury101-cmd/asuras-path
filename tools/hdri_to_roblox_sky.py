@@ -2,7 +2,8 @@
 """Convert a linear Radiance HDR panorama to six sRGB Roblox skybox faces.
 
 World +Y is up. Azimuth is atan2(X, -Z), measured from -Z toward +X:
-0° = Ft, 90° = Rt, 180° = Bk, 270° = Lf. Elevation is positive above
+0° = Ft, 90° = Lf, 180° = Bk, 270° = Rt. Roblox draws SkyboxLf on the +X side
+and SkyboxRt on the -X side (checked in Studio, 3 Dec 2026). Elevation is positive above
 the horizon. With zero yaw, the panorama center is azimuth 0°, azimuth
 increases to the right, and the wrap at the left and right edges is 180°.
 Positive --yaw adds to the source azimuth and leaves elevation unchanged.
@@ -12,15 +13,16 @@ are the world ray directions. The table includes all rotations and flips.
 
     Roblox property      File    World ray (X, Y, Z)
     SkyboxFt             Ft.png  ( u, -v, -1)
-    SkyboxRt             Rt.png  ( 1, -v,  u)
+    SkyboxLf             Lf.png  ( 1, -v,  u)
     SkyboxBk             Bk.png  (-u, -v,  1)
-    SkyboxLf             Lf.png  (-1, -v, -u)
-    SkyboxUp             Up.png  ( u,  1, -v)
+    SkyboxRt             Rt.png  (-1, -v, -u)
+    SkyboxUp             Up.png  (-v,  1, -u)
     SkyboxDn             Dn.png  ( u, -1,  v)
 
-The side images join right edge to left edge in table order. Up's bottom
-edge meets Ft's top edge, and Dn's top edge meets Ft's bottom edge, both
-left to right. All six images are written in the orientation sampled here.
+The side images join right edge to left edge in table order. Up is turned
+a quarter left of the usual cube layout, which is how Roblox lays it (checked
+in Studio, 3 Dec 2026): its right edge meets Ft's top edge. Dn's top edge meets
+Ft's bottom edge, left to right; Dn sits under the title's ground and is unchecked. All six images are written in the orientation sampled here.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ from PIL import Image, PngImagePlugin
 
 
 DEFAULT_EXPOSURE = -0.25
-SIDE_DIRECTIONS = ("Ft", "Rt", "Bk", "Lf")
+SIDE_DIRECTIONS = ("Ft", "Lf", "Bk", "Rt")
 FACE_NAMES = SIDE_DIRECTIONS + ("Up", "Dn")
 LUMA = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 
@@ -158,14 +160,14 @@ def detect_sun(luminance: np.ndarray) -> tuple[float, float]:
 def face_ray(name: str, u: np.ndarray, v: np.ndarray) -> tuple:
     if name == "Ft":
         return u, -v, -1
-    if name == "Rt":
+    if name == "Lf":
         return 1, -v, u
     if name == "Bk":
         return -u, -v, 1
-    if name == "Lf":
+    if name == "Rt":
         return -1, -v, -u
     if name == "Up":
-        return u, 1, -v
+        return -v, 1, -u
     if name == "Dn":
         return u, -1, v
     raise ValueError(f"Unknown face {name}")
@@ -219,7 +221,7 @@ def main() -> int:
     parser.add_argument("--input", required=True, type=Path, help="2:1 Radiance .hdr panorama")
     parser.add_argument("--output-dir", required=True, type=Path, help="Folder for the six PNG faces")
     parser.add_argument("--yaw", required=True, type=float,
-                        help="Degrees from Ft (-Z) toward Rt (+X)")
+                        help="Degrees from Ft (-Z) toward +X (SkyboxLf)")
     parser.add_argument("--size", type=int, default=1024, help="Face width and height (default 1024)")
     parser.add_argument("--exposure", type=float, default=DEFAULT_EXPOSURE,
                         help=f"Stops relative to sky metering (default {DEFAULT_EXPOSURE:+.2f} EV)")

@@ -91,7 +91,7 @@ function Equipment.new(parent: Frame): any
 		game:GetService("TweenService"):Create(nameplate, TweenInfo.new(0.35, Enum.EasingStyle.Quad),
 			{ TextTransparency = if focused then 1 else 0 }):Play()
 	end)
-	local view ={ Root = root, Catalog = catalog, Detail = detail, Display = display, Stage = stage, Nameplate = nameplate, Selected = {}, Rows = {} }
+	local view = { Root = root, Catalog = catalog, Detail = detail, Display = display, Stage = stage, Nameplate = nameplate, Selected = {}, Rows = {} }
 	-- The window's open and close tweens resize the root every frame, but the panes move only when the
 	-- breakpoint or one of the clamped sizes below changes, so repeating the last layout writes nothing.
 	local laid: { Columns: boolean?, Stage: number?, Side: number?, Text: number? } = {}

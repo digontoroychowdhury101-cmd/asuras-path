@@ -83,6 +83,7 @@ check("opening runs title, newcomer creation, then prologue", string.find(boot, 
 	and string.find(boot, "Creation.Open(ui, input, camera, shopRemote)\n\telse", 1, true) and string.find(boot, "\tPrologue.Play(ui, input, camera)", 1, true))
 check("respite reaches the appearance screen", has(C .. "PauseMenu.luau", 'route(main, 9, "Appearance"') and string.find(boot, "ui.OnAppearance = function()", 1, true))
 check("respite stays shut under the title and creation", has(C .. "PauseMenu.luau", "ui.TitleActive == true or ui.CreationOpen == true"))
+check("region banners wait for the title and creation to close", has(C .. "InterfaceController.luau", "if self.TitleActive == true or self.CreationOpen == true then return end"))
 check("the HUD hides under the title and creation", has(C .. "HudVisibility.luau", "ui.TitleActive == true or ui.CreationOpen == true"))
 
 -- 5. HUD: forged troughs on the vitals and boss bar, Garamond names.

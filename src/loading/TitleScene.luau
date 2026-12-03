@@ -82,9 +82,9 @@ local LIGHTING_TARGET: { [string]: any } = {
 local TITLE_SKY: { [string]: string } = {
 	SkyboxFt = "rbxassetid://78317443933015",
 	SkyboxBk = "rbxassetid://112651544331543",
-	SkyboxLf = "rbxassetid://75342364133466",
-	SkyboxRt = "rbxassetid://70599935022218",
-	SkyboxUp = "rbxassetid://101458391918376",
+	SkyboxLf = "rbxassetid://70599935022218",
+	SkyboxRt = "rbxassetid://75342364133466",
+	SkyboxUp = "rbxassetid://123295030585392",
 	SkyboxDn = "rbxassetid://126656678824260",
 }
 
@@ -381,6 +381,20 @@ local function buildPampas(
 		return addSway(card, rng:NextNumber(0.6, 0.9))
 	end
 
+	-- Near band: big soft heads close to the lens frame the lower third and fall into the near blur.
+	-- A channel stays open along the sightline to the torii.
+	for _ = 1, 46 do
+		local z = -rng:NextNumber(14, 56)
+		local halfW = -z * 1.15
+		local x = rng:NextNumber(-halfW, halfW)
+		local sightline = toriiX * (z / TORII_Z)
+		if math.abs(x - sightline) > 5 - z * 0.1 then
+			if not spawnClump(x, z, 7, 12) then
+				return
+			end
+		end
+	end
+
 	-- Foreground lower-third curtain: dense and tall, leaving a gentler sightline channel toward the torii.
 	for _ = 1, 108 do
 		local z = -rng:NextNumber(58, 110)
@@ -429,8 +443,9 @@ local function buildStaticGrass(origin: CFrame, rng: Random, parent: Instance)
 		local h: number
 		local w: number
 		if i <= 150 then
-			z = -rng:NextNumber(5, 55)
-			h = rng:NextNumber(1.4, 3.2)
+			-- Low ground cover only: the near band of painted clumps carries the foreground.
+			z = -rng:NextNumber(18, 55)
+			h = rng:NextNumber(0.6, 1.4)
 			w = rng:NextNumber(0.5, 1.2)
 		else
 			z = -rng:NextNumber(56, 230)

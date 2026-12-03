@@ -1046,6 +1046,8 @@ end
 
 function Controller.ShowBanner(self: Interface, title: string, subtitle: string, duration: number)
 	if not Visibility.of(self).Notices then return end
+	-- The region a player spawns into announces itself while the title is still up; the title owns the screen.
+	if self.TitleActive == true or self.CreationOpen == true then return end
 	self.Banner.TextColor3 = IVORY
 	self.Banner.Position = UDim2.fromScale(0.5, 0.22)
 	self.BannerSub.Position = UDim2.fromScale(0.5, 0.27)
