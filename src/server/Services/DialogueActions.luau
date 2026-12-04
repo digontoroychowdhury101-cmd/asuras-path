@@ -38,7 +38,7 @@ function Actions.view(id: number): any
  local p=Persistence.Get(id);if not p then return nil end
  local rested=0;for _,boss in Catalog.Sovereigns do if p.defeatedBosses[boss] then rested+=1 end end
  return {sovereigns=rested,story=table.clone(p.souls.world.story or {}),qi=p.qiEssence,attributes=p.attributes,inventory=p.inventory,loadout=p.equippedLoadout,mastery=p.weaponMastery,
-  colosseum=p.colosseum,cost=Progress.levelCost(Progress.level(p.attributes)),bosses=p.defeatedBosses,
+  colosseum=p.colosseum,cost=Progress.levelCost(Progress.level(p.attributes)),bosses=p.defeatedBosses,unpaidBosses=table.clone(p.souls.world.unpaidBosses or {}),
   altars=p.unlockedAltars,tier=(p.inventory.Weapons[p.equippedLoadout.MainWeapon] or {Level=0}).Level}
 end
 function Actions.run(player: Player,s: any,packet: any,valid: ()->boolean): (boolean,string?)

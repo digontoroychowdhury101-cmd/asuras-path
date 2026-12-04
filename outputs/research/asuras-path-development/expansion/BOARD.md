@@ -204,7 +204,12 @@ The loop takes this card as soon as its current card is done.
 - **R-02 · The shared finish shot (O-D12, M4-02).** When both Twins fall together, one finish camera covers both. Acceptance: tests for the together and apart orders; the camera hands back cleanly; nothing flashes. **Status:** Ready.
 - **R-03 · The Twins' clue on the shrine route (O-D9, M4-01).** Move the clue onto the Bamboo Shrine route. Acceptance: the clue stands on the route on written ground; a test pins its place; the old spot is empty. **Status:** Ready.
 - **R-04 · A victor may help a friend in the court (O-D11, M4-01).** A flagged victor re-enters the court only while helping a friend's fight; the Twins stay down for the victor alone (D11). Acceptance: tests for victor alone (kept out, no Twins), victor with an unflagged friend (both in), and no second reward; a two-player check is owed. **Status:** Ready.
-- **R-05 · The codex reveals the pair after an earned clear (O-D15, M4-05).** Acceptance: the codex entry stays hidden until the clear is earned, and old profiles that hold the clear see it. Schema 4. **Status:** Ready.
+- **R-05 · The codex reveals the pair after an earned clear (O-D15, M4-05).** Acceptance: the codex entry stays hidden until the clear is earned, and old profiles that hold the clear see it. Schema 4. **Status:** Verified for one player (offline). **Evidence (4 Dec):**
+  - An earned clear is `world.bosses.TwinSentinels` with no `world.unpaidBosses` mark (C-01, 7b35c61). `DialogueActions`' view payload now carries `unpaidBosses`. `CodexView.summary` hides the pair, its name and its rested count while a mark stands, and leaves every other sovereign as it was.
+  - Test first: a new block 6b in `test_twins_entrance` runs the real store through an uncredited, then a credited, Twins defeat. Five cases failed on the HEAD sources (185/5); all pass now (190/0). The no-clear, earned, old-profile (no field) and other-sovereign cases pass too.
+  - Suites that load `CodexView` or `DialogueActions` all pass: `test_arsenal_codex` 182, `test_hearth_scene` 372, `test_live_world_mechanics` 1105, `test_witness` 63 and eight more. Schema 4.
+  - Note: as D15 says, an uncredited defeat still moves progression, so the ending still counts the owed clear. Only the codex reveal waits.
+  - A Sonnet review passed. Two low notes, left as they are under D15: Lin's "N/6 souls at rest" line (`DialogueView`, the UI session's) and the codex's crossing stage still count an owed Twins clear, as progression does.
 
 ### Creator-answer cards
 

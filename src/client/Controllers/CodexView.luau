@@ -60,8 +60,9 @@ function Codex.summary(data: any): Summary
 		if known then result.Found += 1 end
 		table.insert(result.Inscriptions, { Id = id, Title = if known then l.Title else "Undiscovered inscription", Hint = regionName(l.Region), Known = known })
 	end
+	local unpaid = data.unpaidBosses or {} -- R-05: an owed mark (an uncredited defeat) is not an earned clear
 	for _, id in Catalog.Sovereigns do
-		local known = bosses[id] == true
+		local known = bosses[id] == true and not (id == "TwinSentinels" and unpaid[id] == true)
 		if known then result.Rested += 1 end
 		local boss = World.Bosses[id]
 		table.insert(result.Souls, { Id = id, Title = if known then bossName(id) else "Unbound sovereign", Hint = if known then restHint(id) else regionName(if boss and not boss.Inactive then boss.Region else nil), Known = known })

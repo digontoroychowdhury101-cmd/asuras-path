@@ -613,7 +613,7 @@ do
 	local store = Store.new(db, Profiles, { owner = "m4-05", now = function() return now end, wait = function() end, attempts = 1, leaseSeconds = 180 })
 	local function view(id)
 		local souls = store:Souls(id)
-		return { inventory = { LoreEntries = {} }, bosses = souls.world.bosses, story = souls.world.story }
+		return { inventory = { LoreEntries = {} }, bosses = souls.world.bosses, story = souls.world.story, unpaidBosses = souls.world.unpaidBosses }
 	end
 	local function twins(sum) for _, e in sum.Souls do if e.Id == "TwinSentinels" then return e end end return nil end
 	assert(store:Load(55))
@@ -646,6 +646,66 @@ do
 	local legacy = twins(Codex.summary(legacyView))
 	check("an old Ash Pagoda flag does not reveal the pair", legacy and not legacy.Known and legacy.Title == "Unbound sovereign")
 	check("the existing codex suite's pair title still holds", has("tools/test_arsenal_codex.luau", 'full.Souls[5].Title == "The Twin Sentinels"'))
+end
+
+-- 6b. R-05 (creator O-D15): the pair is revealed only by an EARNED clear. A defeat under a tenth of the damage is an owed
+-- mark (world.unpaidBosses) until a later credited victory clears it. Old profiles with the clear and no mark still see it.
+do
+	local Codex = load("src/client/Controllers/CodexView.luau", {
+		game = { GetService = function() return { AsurasPath = { Shared = { NarrativeCatalog = Narrative, WorldDefinitions = World, InputMap = InputMap,
+			EndingRules = Ending } } } end },
+	})
+	local data = {}
+	local db = { UpdateAsync = function(_, key, fn)
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "r-05", now = function() return 7000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	local essence = World.Bosses.TwinSentinels.Essence
+	local function view(id)
+		local souls = store:Souls(id)
+		return { inventory = { LoreEntries = {} }, bosses = souls.world.bosses, story = souls.world.story, unpaidBosses = souls.world.unpaidBosses }
+	end
+	local function twins(sum) for _, e in sum.Souls do if e.Id == "TwinSentinels" then return e end end return nil end
+	local function known(sum, id) for _, e in sum.Souls do if e.Id == id then return e.Known end end return nil end
+
+	assert(store:Load(56))
+	assert(store:RecordBossDefeat(56, "GrandmasterShen", World.Bosses.GrandmasterShen.Essence))
+	local none = twins(Codex.summary(view(56)))
+	check("R-05: no clear keeps the pair hidden", none and not none.Known and none.Title == "Unbound sovereign")
+
+	assert(store:RecordBossDefeat(56, "TwinSentinels", essence, false))
+	local owedSouls = store:Souls(56)
+	check("R-05: an uncredited defeat is a clear with an owed mark", owedSouls.world.bosses.TwinSentinels == true and owedSouls.world.unpaidBosses.TwinSentinels == true)
+	local owed = twins(Codex.summary(view(56)))
+	check("R-05: a clear with an owed mark keeps the pair hidden", owed and not owed.Known and owed.Title == "Unbound sovereign", owed and owed.Title)
+	check("R-05: the owed pair names nothing", owed and not string.find(owed.Hint, "Voss", 1, true) and not string.find(owed.Hint, "Bulwark", 1, true), owed and owed.Hint)
+	check("R-05: an owed pair does not count as rested", Codex.summary(view(56)).Rested == 1, Codex.summary(view(56)).Rested)
+
+	assert(store:RecordBossDefeat(56, "VenerableBaize", World.Bosses.VenerableBaize.Essence, false))
+	check("R-05: an owed Baize is still at rest in the codex", known(Codex.summary(view(56)), "VenerableBaize") == true)
+	check("R-05: an owed Baize does not reveal or hide the pair", twins(Codex.summary(view(56))).Known == false)
+
+	assert(store:RecordBossDefeat(56, "TwinSentinels", essence))
+	local paid = store:Souls(56)
+	check("R-05: a later credited victory clears the owed mark", paid.world.unpaidBosses.TwinSentinels == nil)
+	local earned = twins(Codex.summary(view(56)))
+	check("R-05: a clear with no mark shows the pair", earned and earned.Known and earned.Title == "The Twin Sentinels", earned and earned.Title)
+	check("R-05: and names both fighters", earned and earned.Hint == "Marshal Voss and the Horned Bulwark, at rest", earned and earned.Hint)
+
+	assert(store:Load(57))
+	assert(store:RecordBossDefeat(57, "TwinSentinels", essence))
+	local fresh = twins(Codex.summary(view(57)))
+	check("R-05: a credited first clear with no mark shows the pair", fresh and fresh.Known)
+
+	local legacy = twins(Codex.summary({ inventory = { LoreEntries = {} }, bosses = { TwinSentinels = true }, story = {} }))
+	check("R-05: an old profile with the clear and no unpaidBosses field shows the pair", legacy and legacy.Known and legacy.Title == "The Twin Sentinels")
+	local empty = twins(Codex.summary({ inventory = { LoreEntries = {} }, bosses = { TwinSentinels = true }, story = {}, unpaidBosses = {} }))
+	check("R-05: an empty unpaidBosses shows the pair", empty and empty.Known)
+	local otherMark = twins(Codex.summary({ inventory = { LoreEntries = {} }, bosses = { TwinSentinels = true, VenerableBaize = true }, story = {}, unpaidBosses = { VenerableBaize = true } }))
+	check("R-05: another sovereign's owed mark does not hide the pair", otherMark and otherMark.Known)
+	local shenOwed = Codex.summary({ inventory = { LoreEntries = {} }, bosses = { GrandmasterShen = true, TwinSentinels = true }, story = {}, unpaidBosses = { GrandmasterShen = true } })
+	check("R-05: an owed Shen is still at rest in the codex", known(shenOwed, "GrandmasterShen") == true)
+	check("R-05: the server ships the owed marks to the codex", has("src/server/Services/DialogueActions.luau", "unpaidBosses"))
 end
 
 -- 7. Sovereign, reward and ending keys stay as they were ---------------------------------------------------------------
