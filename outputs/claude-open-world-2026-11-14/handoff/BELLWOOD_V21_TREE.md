@@ -57,7 +57,14 @@ The new tree doubles the old tree's part count and is the largest single landmar
 - **Two-player Play** (`tools/qa/BellwoodTreeMultiClient.*`, two local clients, stations swapped): PASS. The client at the temple had all 665 tree parts, the root grip and no empty parts each round (7.2 fps p95 300 ms, then 11.9 fps p95 143 ms); the far client had streamed the tree out.
 - **Saved** to Development 118614906972571 as v317. Studio's `Overworld.luau` was set back to HEAD first, so another session's uncommitted edit stayed out of the save.
 
-Owed: a frame-time check on a real low-end device at the approach, and a clear-weather look at the upper roots.
+### Low-quality check in Studio (4 December 2026, after v317)
+
+Single client, past the title and creation screens, camera held on the approach view (temple foot, 45 up and 580 out), all 665 tree parts streamed in.
+
+- **Looks.** At graphics quality 2, 4 and 10 the tree and temple render in full: `captures/win/bellwood_v21/play_quality2_approach.jpg` and `play_quality10_approach.jpg`. Quality 2 drops the storm and reads the crown more crisply. Studio would not hold quality 1: it accepts the setting, then returns to 2 within seconds. A first frame taken at "1" showed the temple as dark stepped blocks with no tree, but that frame came seconds after the character was moved, and the tree was back once the level read 2, so it was most likely meshes still loading. Quality 1 itself is untested.
+- **Cost.** The MicroProfiler's `gpu_device_time` read 1.70 ms a frame with the tree shown, hidden (its 665 parts moved out locally), and with the camera facing away, so on this PC the counter does not separate the tree from the rest of the frame. Wall frame time is no better: Studio throttles to about 15 fps when its window is not in front. The main thread was busy about 1.2 ms a frame. No Studio measurement here stands in for a weak phone.
+
+Owed: frame time and the quality-1 look on a real low-end phone at the approach, in the Roblox app on the phone itself, and a clear-weather look at the upper roots.
 
 ## Steps used after the upload
 
