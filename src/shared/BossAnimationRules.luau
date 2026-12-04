@@ -73,7 +73,8 @@ Rules.Contacts = table.freeze({
 -- Measured: Shen's lights land 0.15 s after the cue (Guandao startup 12 frames / tempo 1.4), under a player's ~0.25 s reaction, so the cut
 -- landed before it could be read. The AI delays the swing's start (Telegraph.plan) so impact is at least this long after the cue; the client
 -- plays the windup at its slowest sync rate to meet it. Move ids, frame data, contacts and parry windows are unchanged.
-Rules.LightLead = table.freeze({ GrandmasterShen = 0.25 } :: { [string]: number })
+-- The Twins read as Shen does (expansion R-01, O-D13): a light swing's look shows 0.25 s before it lands.
+Rules.LightLead = table.freeze({ GrandmasterShen = 0.25, GeneralZhao = 0.25, IronBull = 0.25 } :: { [string]: number })
 -- How far a track may be sped up or slowed to make its contact; beyond that it holds or skips ahead.
 Rules.SyncSpeed = table.freeze({ Min = 0.6, Max = 1.6 })
 

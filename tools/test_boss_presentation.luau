@@ -879,5 +879,68 @@ do
 	end
 end
 
+-- 14. Expansion R-01 (O-D13, M4-03): the Twins' light-telegraph lead is Shen's 0.25 s; Lightning Spear draws the same ground
+--     lane a charge draws, with the same segment reach; each charge's lunge stops at its listed distance; no transition is
+--     shorter than a third of a second (test_photosensitivity's RATE). Appended cases only.
+do
+	local EffectsScene = require("./boss_effects_scene")
+	local FLASH_RATE = 1 / 3
+	local function attackOf(list, id) for _, a in Attacks[list] do if a.Id == id then return a end end return nil end
+	local lead = AnimRules.LightLead
+	check("R-01: Shen's light-telegraph lead is 0.25 s (the reference)", lead.GrandmasterShen == 0.25)
+	check(string.format("R-01: Zhao's light-telegraph lead is 0.25 s, as Shen's (now %s)", tostring(lead.GeneralZhao)), lead.GeneralZhao == 0.25)
+	check(string.format("R-01: the Iron Ox's light-telegraph lead is 0.25 s, as Shen's (now %s)", tostring(lead.IronBull)), lead.IronBull == 0.25)
+
+	-- Lightning Spear: a ground lane in the charge's telegraph language, struck along the segment the server checks.
+	local server = src("src/server/Services/BossAttackService.luau")
+	local reach = tonumber(string.match(server, "Rules%.segmentHit%(p%.X, p%.Z, origin%.X, origin%.Z, aim%.X, aim%.Z, ([%d%.]+)%)")) or 0
+	local spear = attackOf("Zhao", "LightningSpear")
+	local zhao = V3.new(-1900, 182, -3100)
+	for _, case in { { "14 studs", V3.new(-1900 + 14, 182, -3100) }, { "full 30", V3.new(-1900, 182, -3130) } } do
+		local h = EffectsScene.new()
+		local started = h.cue("Telegraph", EffectsScene.telegraph(spear, zhao, case[2], 182, 0), 0)
+		local ok, detail = EffectsScene.laneMatches(h.named("TwinsChargeLane")[1], zhao, case[2], reach)
+		check("R-01: Lightning Spear (" .. case[1] .. ") draws the lane the server's segment check strikes: " .. detail, ok)
+		check("R-01: Lightning Spear (" .. case[1] .. ") draws no 30-stud ring", select(3, h.ring(started)) == 0)
+		-- No new flashing: the lane holds its transparency (no tween touches it) and every tween lasts at least a third of a second.
+		local steady, slow = #started > 0, false
+		for _, t in started do
+			if t.Goal.Transparency ~= nil then steady = false end
+			if t.Info.Time < FLASH_RATE then slow = true end
+		end
+		check("R-01: Lightning Spear (" .. case[1] .. ") holds its transparency and eases over at least a third of a second", steady and not slow)
+	end
+	-- The later pulses are cued without the origin or aim, so they would draw a ring: the repeat cue must carry the lane's fields.
+	local pulse = string.match(server, "Characters%.Cue%(\"Telegraph\", id, %{ class = Rules%.warning%(kind%)(.-)impact = current%.Impact %+ Rules%.pulseOffset")
+	check("R-01: Lightning Spear's later pulses carry origin and aim, so they draw the lane too", pulse ~= nil
+		and string.find(pulse, "ox = ", 1, true) ~= nil and string.find(pulse, "oz = ", 1, true) ~= nil
+		and string.find(pulse, " x = ", 1, true) ~= nil and string.find(pulse, " z = ", 1, true) ~= nil)
+
+	-- Each charge stops at its listed distance: the lunge's travel never exceeds the move's Radius, however far the target stands.
+	local charges = {}
+	for list, moves in Attacks do
+		for _, a in moves do if a.Kind == "ShieldCharge" then table.insert(charges, { list = list, attack = a }) end end
+	end
+	check("R-01: the Twins have two charges (Thunder Quickstep, Iron Charge)", #charges == 2)
+	local chargeStop = Bodies.chargeStop
+	check("R-01: BossBodies exposes chargeStop(fx, fz, tx, tz, stop, limit), the lunge's capped end", type(chargeStop) == "function")
+	check("R-01: BossMotion caps a lunge through Bodies.chargeStop", string.find(src("src/server/Services/BossMotion.luau"), "Bodies.chargeStop(", 1, true) ~= nil)
+	for _, entry in charges do
+		local a = entry.attack
+		for _, distance in { 60, 90 } do
+			-- The Twin stands at the origin, its target `distance` studs away on +X; the body stops 2.5 studs short of the target.
+			local x, z = 0, 0
+			if chargeStop then x, z = chargeStop(0, 0, distance, 0, 2.5, a.Radius) end
+			local travel = math.sqrt(x * x + z * z)
+			check(string.format("R-01: %s travels at most its listed %g studs (target %d away, travel %.2f)", a.Id, a.Radius, distance, travel),
+				chargeStop ~= nil and travel <= a.Radius + 1e-6)
+		end
+		-- A near target is not shortened: the body still closes to its stop point (12 studs away, stopping 2.5 short: 9.5 travelled).
+		local x, z = 0, 0
+		if chargeStop then x, z = chargeStop(0, 0, 12, 0, 2.5, a.Radius) end
+		check(string.format("R-01: %s still closes on a near target (9.5 studs travelled)", a.Id), chargeStop ~= nil and math.abs(x - 9.5) < 1e-6 and math.abs(z) < 1e-6)
+	end
+end
+
 print(string.format("boss presentation: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss presentation regression failed") end

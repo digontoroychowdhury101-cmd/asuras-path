@@ -192,7 +192,15 @@ The loop takes this card as soon as its current card is done.
 
 *From the O-D rows (4 Dec), in priority order. The loop takes them after O-06, before M5-05 and M5-06. Each lands as its own commit under its own title, with a test that fails first and a Sonnet review. Protected suites gain appended cases only. EX-32 is drafted at the next day's refill (today's three drafted cards are used).*
 
-- **R-01 · Twins strike reads (O-D13, M4-03).** Raise the Twins' light lead from 0.16 s to 0.25 s, as Shen's; give Lightning Spear a ground lane in the same telegraph language as the other strikes; cap each charge at its listed distance. Acceptance: the reads suite proves all three; the M4 probes still pass; no flashing. **Status:** Ready.
+- **R-01 · Twins strike reads (O-D13, M4-03).** Raise the Twins' light lead from 0.16 s to 0.25 s, as Shen's; give Lightning Spear a ground lane in the same telegraph language as the other strikes; cap each charge at its listed distance. Acceptance: the reads suite proves all three; the M4 probes still pass; no flashing. **Status:** Built: Studio owed (the M4 probes). **Evidence (4 Dec):**
+  - Test first: 17 appended cases in `test_boss_presentation` failed on HEAD. They now pass, 358/0.
+  - `LightLead` gains GeneralZhao and IronBull at 0.25 s, Shen's lead. They are keyed as AIService reads `AsuraLookKey`.
+  - Lightning Spear draws the charge's lane, matching the server's segment and its 5-stud reach. Its later pulses carry the lane's origin and aim, for Twins moves only, so other bosses' pulses are unchanged.
+  - A ShieldCharge (Thunder Quickstep 35, Iron Charge 50) caps its aim at its listed distance, so the lane, the strike and the body all stop there. `Bodies.chargeStop` caps the body's travel on both the close-in and flank paths, and a near target is still closed on.
+  - No transparency tween was added; every tween lasts at least 1/3 s.
+  - Suites pass: `test_twins_orders` 79, `test_twins_court` 119, `test_twins_entrance` 174, `test_twins_monastery` 46, `test_iron_bull` 74, `test_boss_hazard_cancel` 53, `test_boss_allowed` 24, `test_boss_encounters` 361, `test_photosensitivity` 259, `test_combat_presentation` 225.
+  - A Sonnet review passed, with no finding at medium or above. Its one low note: a capped body ends about one body-stop short of the lane's end, the same gap as before.
+  - Owed: the M4 Studio probes.
 - **R-02 · The shared finish shot (O-D12, M4-02).** When both Twins fall together, one finish camera covers both. Acceptance: tests for the together and apart orders; the camera hands back cleanly; nothing flashes. **Status:** Ready.
 - **R-03 · The Twins' clue on the shrine route (O-D9, M4-01).** Move the clue onto the Bamboo Shrine route. Acceptance: the clue stands on the route on written ground; a test pins its place; the old spot is empty. **Status:** Ready.
 - **R-04 · A victor may help a friend in the court (O-D11, M4-01).** A flagged victor re-enters the court only while helping a friend's fight; the Twins stay down for the victor alone (D11). Acceptance: tests for victor alone (kept out, no Twins), victor with an unflagged friend (both in), and no second reward; a two-player check is owed. **Status:** Ready.

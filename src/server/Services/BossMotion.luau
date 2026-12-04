@@ -63,7 +63,7 @@ end
 function Motion.duoGap(a: any, b: any): number
 	return 2.5 * (a.Model:GetScale() + b.Model:GetScale())
 end
-function Motion.approach(id: number, kind: string, aim: Vector3): Vector3
+function Motion.approach(id: number, kind: string, aim: Vector3, limit: number?): Vector3
 	local e = Characters.GetEntity(id)
 	if not e or (kind ~= "Lunge" and kind ~= "Aerial") then return aim end
 	local at = e.Root.Position
@@ -76,6 +76,8 @@ function Motion.approach(id: number, kind: string, aim: Vector3): Vector3
 		local stop = math.max(bodyStop(e), Weapons.get(e.Fighter.Weapon).Light[1].Reach * 0.6)
 		x, z = Bodies.flank(at.X, at.Z, aim.X, aim.Z, stop, o.X, o.Z, Motion.duoGap(e, partner))
 	end
+	-- A charge travels no farther than its listed distance (expansion R-01), the flank swing included.
+	if limit then x, z = Bodies.chargeStop(at.X, at.Z, x, z, 0, limit) end
 	return Vector3.new(x, aim.Y, z)
 end
 -- A lunge is an anchored flight, so walls and pillars never stop it: it ends where the body's hull would first meet

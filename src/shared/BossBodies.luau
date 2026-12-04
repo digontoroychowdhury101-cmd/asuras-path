@@ -234,6 +234,16 @@ function Bodies.closeIn(fx: number, fz: number, tx: number, tz: number, stop: nu
 	return tx + dx / d * stop, tz + dz / d * stop
 end
 
+-- A charge's end (expansion R-01): the closeIn point, but never more than `limit` studs from where the body started, so
+-- a charge stops at its listed distance however far its target stands. A nearer target is closed on as before.
+function Bodies.chargeStop(fx: number, fz: number, tx: number, tz: number, stop: number, limit: number): (number, number)
+	local x, z = Bodies.closeIn(fx, fz, tx, tz, stop)
+	local dx, dz = x - fx, z - fz
+	local d = math.sqrt(dx * dx + dz * dz)
+	if d <= limit or d < 1e-6 then return x, z end
+	return fx + dx / d * limit, fz + dz / d * limit
+end
+
 -- The engage point for one of two bodies closing on the same target (the Twins, F10: Zhao and the
 -- Bull both stood on the same closeIn point, 0.6 studs apart): the closeIn point, swung round the
 -- target until it is at least `gap` from the partner at (ox, oz).

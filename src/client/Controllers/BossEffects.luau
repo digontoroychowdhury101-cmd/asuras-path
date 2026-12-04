@@ -151,7 +151,8 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		local duration = math.max(0.1, (tonumber(d.impact) or cue.Time + 1) - cue.Time)
 		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
 		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, 0.4, d.oz), origin, color, duration)
-		elseif twins and d.kind == "ShieldCharge" then
+		-- Lightning Spear strikes the same segment a charge does, so it draws the same lane (expansion R-01).
+		elseif twins and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then
 			trackArea(chargeLane(Vector3.new(d.ox, origin.Y, d.oz), origin, color, duration), cue.Source)
 		elseif twins and d.kind == "Shockwave" and tonumber(d.radius) then
 			-- The hammer's wave leaves from where the Ox stands and runs its full radius (BossHazards), so its warning does too.

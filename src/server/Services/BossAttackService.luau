@@ -7,7 +7,15 @@ local Characters = require(script.Parent.CharacterService)
 local Motion = require(script.Parent.BossMotion)
 local Hazards = require(script.Parent.BossHazards)
 local Handoff = require(script.Parent.EncounterHandoff)
+local Catalog = require(Shared.Shared.BossAttackCatalog)
 local Service = {}
+-- The Twins' moves by id (expansion R-01): their later pulses carry the lane's origin and aim, as their first cue does.
+local TWINS: { [string]: boolean } = {}
+-- An offline suite may load this service without the catalog; then no move is the Twins'.
+local attackLists = (Catalog :: any) or {}
+for _, list in { attackLists.Zhao or {}, attackLists.Bull or {} } do
+	for _, attack in list do TWINS[attack.Id] = true end
+end
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
 	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number? }
 local active: { [number]: Active } = {}
@@ -41,6 +49,12 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local rootY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y else 3
 	local origin = Vector3.new(e.Root.Position.X, rootY, e.Root.Position.Z)
 	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
+	-- A charge reaches its listed distance and no farther (expansion R-01): the marked lane, the strike and the body all stop there.
+	local limit = if attack.Kind == "ShieldCharge" then attack.Radius else nil
+	if limit then
+		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
+		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end
+	end
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0 }
 	local _, counter = Rules.classify(attack.Kind)
 	Characters.StopMoving(id)
@@ -51,7 +65,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, impact))
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element })
-	if attack.Motion then Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim), now, impact) end
+	if attack.Motion then Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact) end
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)
@@ -111,8 +125,12 @@ function Service.step(id: number, now: number): boolean
 			strike(id, current)
 			current.Pulse += 1
 			if current.Pulse < Rules.pulseCount(a) then
+				local twins = TWINS[a.Id] == true
 				Characters.Cue("Telegraph", id, { class = Rules.warning(kind), kind = kind, counter = select(2, Rules.classify(kind)),
-					move = a.Id, impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
+					move = a.Id, element = if twins then a.Element else nil,
+					ox = if twins then current.Origin.X else nil, oz = if twins then current.Origin.Z else nil, x = if twins then current.Aim.X else nil,
+					y = if twins then current.Origin.Y - 3 else nil, z = if twins then current.Aim.Z else nil,
+					impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
 			else Service.cancel(id); return true end
 		end
 	else
