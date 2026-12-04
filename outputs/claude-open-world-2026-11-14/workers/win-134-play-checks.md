@@ -124,3 +124,56 @@ Saved to Development v257 (never published). StylAnimator was not present.
 - **Not checked.** Multiplayer, and the lanterns at night.
 
 Saved to Development v294 (never published). StylAnimator was not present.
+
+## Ashen climb rerun (two players, 4 December)
+
+Studio 39cc3589 on the Development place. Every mapped script matched HEAD 7cadc11 except WorldService, which lacked the bell start from f9e5ce2; that one was patched by a hash-guarded edit. The harness was `tools/qa/AshenMultiClient.server.luau` and `.client.luau`, run as `ExecuteMultiplayerTestAsync(2, {})` and kept in memory only. The server held both players at two stations at once, 90 s per round, and then swapped them. Each client visited the chasm twice.
+
+**Run 1** (six rounds):
+
+| Item | Client 1 | Client 2 |
+|---|---|---|
+| Ashen chasm | **Pass** on its second visit (round 5): 30 chain tiles, 3 anchors, 2 rocks, every piece with its mesh. Its first visit (round 1) arrived before the chasm had built: 12 tiles, 1 anchor, 1 rock. | **Pass** on both visits (rounds 2 and 6): 30 tiles, 3 anchors, 2 rocks, all with meshes |
+| CrowRopeStair | **Pass** in round 6: 5 parts, prompt present, 27 studs away | **Not seen** (round 4) |
+| CrowRollStair | **Not seen** (round 2) | **Not seen** (round 1) |
+| BowlMemoryDeng | **Not seen** (round 4) | **Not seen** (rounds 3 and 5) |
+
+Why: the crows and the bowl rise only after the map sets `RegionReadySeconds_MountainAscent`. In this run that came about 9.5 minutes in, so only the last round could see them. Run 2 holds both players in the region until it is ready, then checks.
+
+**Run 2** (four rounds, 45 s each, after the region was ready): `RegionReadySeconds_MountainAscent` was set at 306 s and the harness waited 267 s for it. **Passed.**
+
+| Item | Client 1 | Client 2 |
+|---|---|---|
+| Ashen chasm | **Pass** (round 4): 30 tiles, 3 anchors, 2 rocks, all with meshes | **Pass** (round 3): 30 tiles, 3 anchors, 2 rocks, all with meshes |
+| CrowRopeStair | **Pass** (round 1): 5 parts, prompt, 27 studs | **Pass** (round 2): 5 parts, prompt, 27 studs |
+| CrowRollStair | **Pass** (round 3): 5 parts, prompt, 25 studs | **Pass** (round 4): 5 parts, prompt, 25 studs |
+| BowlMemoryDeng | **Pass** (round 2): 8 parts, prompt, 29 studs | **Pass** (round 1): 8 parts, prompt, 29 studs |
+
+Two-player result: both clients read the chasm pieces, anchors and rocks, both Ashen Stair crows and Deng's bowl in the same run. The earlier single-client pass predates the crows and bowl; this run does not stand in for a single-client check of them.
+
+## Bellwood guardian lions and side and rear footings (4 December)
+
+Studio 39cc3589 on the Development place, scripts at HEAD. The harness was `tools/qa/BellwoodGuardiansMultiClient.server.luau` and `.client.luau`, kept in memory only. The server waited for the temple pack, then held each player 40 s at two stations in the pack's foot frame: front (`foot * (0, 115, 420)`, before the guardians) and rear (`foot * (0, 150, -520)`, behind the rear footings). Each client then reported what it had.
+
+The first two-player try timed out waiting for `AsuraBlockoutBuilt`, which can take more than six minutes with two clients. The harness now waits for the pack itself, for up to 900 s.
+
+**Single client** (plain Play; the pack stood at 86 s): **pass** at both stations.
+**Two players** (`ExecuteMultiplayerTestAsync(2, {})`; the pack stood at 112 s; the players held opposite stations, then swapped): **pass** for both clients at both stations.
+
+Every report, single-client and two-player, was the same:
+
+| Item | Result |
+|---|---|
+| Bellwood_ColossalGuardianEast | 4 MeshParts, 34.8 studs tall, bottom at Y 180.0 |
+| Bellwood_ColossalGuardianWest | 4 MeshParts, 33.0 studs tall, bottom at Y 183.5 |
+| Side and rear footings | 17 of 17 models, 61 MeshParts |
+| Empty MeshId / missing SurfaceAppearance | 0 / 0 |
+
+## Bellwood v21 upper roots in clear weather (4 December)
+
+Single client, past the title and creation screens. The world epoch was moved so the Forest weather was Clear at 12:00, and the client reported `AsuraWeather = Clear`. The camera was held 200 studs in front of the 26 upper root parts (Y above 380). Capture: `captures/win/bellwood_v21/play_clear_upper_roots.jpg`.
+
+- The roots read as grained grey-brown bark gripping the upper tiers. No root face reads flat white; the pale patches in this frame are the roof tiles' sheen. The flat-white faces seen in storm light were storm lighting, not the bark.
+- The capture has two artefacts I could not trace: a hard vertical brightness split down the middle of the frame, and static yellow zigzag strokes like lightning. No GUI layer, Beam or camera child accounts for them. Two frames taken seconds apart were pixel-identical, so the capture may be a stale composite while the Studio window was not in front. Worth one look by eye in Studio.
+
+After the runs: all QA objects removed, no StylAnimator, all 366 mapped scripts at HEAD ddc85e0. Saved to Roblox (Development 118614906972571), version 336. Note for the boss session: `src/shared/ArenaFaces.luau` (required by BossArenas) has no entry in `default.project.json`, so a Rojo sync or a fresh place build would leave it out. Studio's copy matches HEAD.
