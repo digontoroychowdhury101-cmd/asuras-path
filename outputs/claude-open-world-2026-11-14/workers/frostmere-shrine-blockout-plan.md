@@ -1,5 +1,20 @@
 # Frostmere Frozen Waterfall Shrine: layout blockout for approval
 
+> **Superseded by the creator, 4 Dec 2026.** The creator said the shrine and waterfall "do not look colossal and grand enough" and approved the colossal redesign ("Yes, build it"): `tools/blender/landmarks/frostmere_colossal_massing.py`, stills in `captures/frostmere-colossal/`. This page is kept for its measurements and reveals only.
+>
+> **Orchestrator decisions (creator may overrule):**
+> - Baize's court is 220 x 220 with a 6-stud architecture margin. The court is entered from the west (`Arena.Entrance = "-X"`).
+> - Ownership: win-134 owns the basin art, the terrain, and the `ReservedArenas.VenerableBaize` site and slab. The Titan session owns the spawn, rules, perch pillars and BossBodies. The expansion loop owns `ArenaLightPlan` (above 200 x 200, declare `FillSpacing`).
+>
+> **Terrain built (commit 089cf8d, `Overworld.TerrainDef.Frostmere`):**
+> - A cirque round (-2010, -4720), open to the west: the floor at 373, rising about 150 to a crest at r 420, higher on the north shoulder.
+> - Pads at 373: the court (-1990, -4720, 126 x 116), the tower foot (-1834, 40 x 70) and the forecourt (-2178, 62 x 70).
+> - The gate terrace at 410 (-2600, -4690).
+> - A 40-wide processional way bed from (-2556, 410) down to (-2234, 373).
+> - The written surface is 375. The planned arena is centre (-2000, 378, -4720), slab top 376, the tower face at x -1884.
+>
+> **Hero tower:** `Frost_OssuaryBellTower`, 340 tall, from `tools/blender/landmarks/frost_ossuary_tower.py`.
+
 This blockout is built only while Play is running, from `tools/blockout/frostmere_shrine_blockout.server.luau`. Paste the file into a Server `execute_luau` during Play. Nothing is saved to the place, and no meshes or terrain are locked until the creator approves the layout.
 
 The captures are in `captures/blockout/`. Each shot is listed below with the file it was saved as.
