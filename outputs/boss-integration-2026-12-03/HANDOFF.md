@@ -540,7 +540,9 @@ The client report now carries the skin status, template, meshes shown and body.
 | Underhall_PillarSnapped | 100356586041561 |
 | Underhall_PillarFallen | 104205401341602 |
 
-The ledger is `work/titan_underhall_upload/uploads.json`. The registry readback (`registry_readback.py landmark`, a Studio LoadAsset) and the `kit_registry.py` pack entry are still owed. They wait for a Studio slot.
+The ledger is `work/titan_underhall_upload/uploads.json`. **Registered (4 Dec):** the readback read all four models (six sub-meshes). Only the Underhall entries were merged into `assets/LANDMARK_KIT_UPLOADED.json`, and `titan_underhall_kit` was added to the `kit_registry.py` landmark pack list and its test fixtures, so `LandmarkKitRegistry` carries all four pieces.
+
+**Registry caveat:** `kit_registry.py landmark` on the live tree now refuses 357 `Bellwood_ColossalTemple__*` subs. The colossal manifest was rewritten for the v21 temple, with v20 kept as `manifest.v20.json`, while the committed registry still holds v20. The module was therefore generated in a temp root with the v20 manifest. Its diff against HEAD is only the four Underhall pieces. Whoever lands v21 regenerates against its own manifest.
 
 **Dais** (`tools/blender/landmarks/titan_underhall_dais.py`). It is 44 x 28 x 4 in three steps.
 - **Steps:** a riser course set back under oversailing tread slabs, so each step throws a shadow line.
@@ -550,7 +552,17 @@ The ledger is `work/titan_underhall_upload/uploads.json`. The registry readback 
 - **Iron:** two leaded staples with chain stubs.
 - **Status:** clay passed at 8,792 stone and 1,160 iron tris.
 - **Bake:** the first GPU bake crashed the AMD HIP driver (0xC0000005) at 561k HIGH tris. The HIGH is now subdivided to 0.42 studs (272k), and `VESP_CYCLES_CPU=1` forced a CPU bake, which passed on `rock_04` and `metal_plate_02` at 2048.
-- **Upload:** embedded at 10.8 MB, one file, no split. **Approved** as model asset **107032331960377** (same ledger). Its readback waits with the pillars'.
+- **Upload:** embedded at 10.8 MB, one file, no split. **Approved** as model asset **107032331960377** (same ledger). Read back and registered with the pillars.
+
+**Sealing pillar** (`tools/blender/landmarks/titan_underhall_sealing.py`, `UHS_MODE=clay|bake`). It is 36.6 tall, the sleeve is radius 6, and the footing is radius 7.6.
+- **Story:** a jade core sleeved in coursed granite. The binding staple was driven into the jade, the core split along it, and the sleeve burst open course by course on the side facing the dais. The opening, staple and chain face **-Y**, so the layout yaws the pillar toward the Titan.
+- **Pieces:** the two jade halves are hewn octagonal and lean apart, with stepped fracture tops at 33.4 and 36.6. The staple plate and eye carry four heavy links (2.4-stud links) falling 22 degrees toward his back. The full taut run is placed in Roblox. There are three fallen sleeve blocks and two jade flakes.
+- **Tris:** LOW Stone 6,854, Jade 1,340 and Iron 840 (9,034 total, under the 15k hero budget). HIGH is 272k, baked on CPU.
+- **Bake:** Stone on `rock_04` with ashlar joints carved into the HIGH. Jade on `dark_rock` tinted to the brief's jade: the first bake measured (92,146,98), the re-bake (86,156,116), against a target of (88,160,128). Iron on `metal_plate_02`.
+- **Crack glow:** not baked. A shadowless light and a thin Neon strip go in at placement.
+- **Normals:** clay pass 2 found the open sleeve grid inside-out (1,667 faces inward). Cycles renders backfaces, but Roblox would cull them. The grid now orients from its own reference face. A probe shows the outer faces outward, the inner faces toward the axis and the cap up. The uploaded Snapped pillar's fracture face was probed too: 226 faces up, 1 down.
+- **Upload:** embedded at 14.5 MB, one file. **Approved** as model asset **87384250307730**. Its readback waits for the next Studio slot.
+- **Sheets:** `titan-underhall/kit/Underhall_SealingPillar_clay_sheet.jpg` and `Underhall_SealingPillar_bake_sheet.jpg`.
 
 **Site.** The hall floor is at **Y 152** (agy-worker, `titan-underhall/SITE_HEIGHTS.md`). The lowest surface over the 240 x 240 footprint is 237.46, which leaves 17.5 studs of rock over a 68-stud nave ceiling. The placement findings are in `titan-underhall/PLACEMENT_AUDIT.md`. Its B4 is fixed: `LandmarkWorld.boreFloorAt` returns nil for a landmark with no `Tunnel`.
 

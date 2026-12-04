@@ -284,7 +284,7 @@ class KitRegistry(unittest.TestCase):
         d.mkdir(parents=True)
         subs = ["Bellwood_GiantFace__Shell", "Bellwood_GiantFace__Floor"]
         (d / "manifest.json").write_text(json.dumps({"pieces": {"Bellwood_GiantFace": {"sub_meshes": {s: 10 for s in subs}}}}))
-        for pack in ("bellwood_temple", "bellwood_temple_colossal", "bellwood_colonnade", "bellwood_lotus", "bellwood_maple", "bellwood_beads", "bellwood_footings", "bellwood_root_grip", "amberfall_bridge", "amberfall_monastery", "saltreach_palace"):  # every landmark pack needs its manifest
+        for pack in ("bellwood_temple", "bellwood_temple_colossal", "bellwood_colonnade", "bellwood_lotus", "bellwood_maple", "bellwood_beads", "bellwood_footings", "bellwood_root_grip", "amberfall_bridge", "amberfall_monastery", "saltreach_palace", "titan_underhall_kit"):  # every landmark pack needs its manifest
             t = self.root / "assets/source/landmarks" / pack
             t.mkdir(parents=True)
             (t / "manifest.json").write_text(json.dumps({"pieces": {}}))
@@ -311,7 +311,7 @@ class KitRegistry(unittest.TestCase):
     def test_landmark_lotus_pack_registers_floating_pieces(self):
         # The lake lotus / lily-pad kit (assets/source/landmarks/bellwood_lotus) validates and writes with the other landmark packs.
         packs = {"bellwood_face": {}, "bellwood_temple": {}, "bellwood_gate": {}, "bellwood_temple_colossal": {}, "bellwood_colonnade": {}, "bellwood_maple": {}, "bellwood_beads": {}, "bellwood_footings": {},
-                 "bellwood_root_grip": {}, "amberfall_bridge": {}, "amberfall_monastery": {}, "saltreach_palace": {},
+                 "bellwood_root_grip": {}, "amberfall_bridge": {}, "amberfall_monastery": {}, "saltreach_palace": {}, "titan_underhall_kit": {},
                  "bellwood_lotus": {"LilyPad_Cluster_A": ["LilyPad_Cluster_A__Pad"], "Lotus_Bloom_A": ["Lotus_Bloom_A__Pad", "Lotus_Bloom_A__Petals"]}}
         for pack, pieces in packs.items():
             d = self.root / "assets/source/landmarks" / pack
@@ -354,6 +354,10 @@ class KitRegistry(unittest.TestCase):
     def test_landmark_kit_includes_amberfall_monastery_pack(self):
         # Amberfall's Cliff Monastery on the chasm's west wall (assets/source/landmarks/amberfall_monastery).
         self.assertIn("amberfall_monastery", K.KITS["landmark"][2])
+
+    def test_landmark_kit_includes_titan_underhall_pack(self):
+        # The Slumbering Titan's drowned hall: pillars and dais (assets/source/landmarks/titan_underhall_kit).
+        self.assertIn("titan_underhall_kit", K.KITS["landmark"][2])
 
     def test_landmark_kit_includes_saltreach_palace_pack(self):
         # Saltreach's Buried Salt Palace on the rise north of the salt pan (assets/source/landmarks/saltreach_palace).

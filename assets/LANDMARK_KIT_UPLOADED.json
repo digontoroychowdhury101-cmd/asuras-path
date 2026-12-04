@@ -143,6 +143,30 @@
       "moderationState": "Approved",
       "operationId": "e15f132c-ee69-4616-acec-4d3adeec4136",
       "uploaded": "2026-11-29"
+    },
+    "Underhall_Dais": {
+      "assetId": "rbxassetid://107032331960377",
+      "moderationState": "Approved",
+      "operationId": "52590fac-fec8-4950-bcfe-c3c57b058f3f",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_PillarFallen": {
+      "assetId": "rbxassetid://104205401341602",
+      "moderationState": "Approved",
+      "operationId": "a29301ca-ce32-428b-bffe-56d7a89d6ab9",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_PillarSnapped": {
+      "assetId": "rbxassetid://100356586041561",
+      "moderationState": "Approved",
+      "operationId": "9ee411b6-e55d-4c28-aaaf-34144aea1b10",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_PillarStanding": {
+      "assetId": "rbxassetid://116984133360786",
+      "moderationState": "Approved",
+      "operationId": "c0294447-5c2d-4e36-9ab2-2695f2f6eeb5",
+      "uploaded": "2026-12-04"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -12044,6 +12068,74 @@
         ],
         "operations": {
           "Asset": "8591577b-79b0-4ad1-9f7d-2542390ba727"
+        }
+      }
+    },
+    "Underhall_Dais": {
+      "Underhall_Dais__Iron": {
+        "ColorMap": "rbxassetid://90386537696334",
+        "MeshId": "rbxassetid://93781127528884",
+        "MetalnessMap": "rbxassetid://110457487930509",
+        "NormalMap": "rbxassetid://118506008270246",
+        "RoughnessMap": "rbxassetid://78419473432945",
+        "operations": {
+          "Asset": "52590fac-fec8-4950-bcfe-c3c57b058f3f"
+        }
+      },
+      "Underhall_Dais__Stone": {
+        "ColorMap": "rbxassetid://110773719627692",
+        "MeshId": "rbxassetid://111620323844469",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://98479829927332",
+        "RoughnessMap": "rbxassetid://131016032201022",
+        "operations": {
+          "Asset": "52590fac-fec8-4950-bcfe-c3c57b058f3f"
+        }
+      }
+    },
+    "Underhall_PillarFallen": {
+      "Underhall_PillarFallen__Stone": {
+        "ColorMap": "rbxassetid://120987933334013",
+        "MeshId": "rbxassetid://92026871014497",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://77497051141539",
+        "RoughnessMap": "rbxassetid://131697825221540",
+        "operations": {
+          "Asset": "a29301ca-ce32-428b-bffe-56d7a89d6ab9"
+        }
+      }
+    },
+    "Underhall_PillarSnapped": {
+      "Underhall_PillarSnapped__Iron": {
+        "ColorMap": "rbxassetid://121555620258678",
+        "MeshId": "rbxassetid://88491180300650",
+        "MetalnessMap": "rbxassetid://90577594959191",
+        "NormalMap": "rbxassetid://104196275210551",
+        "RoughnessMap": "rbxassetid://80479686215202",
+        "operations": {
+          "Asset": "9ee411b6-e55d-4c28-aaaf-34144aea1b10"
+        }
+      },
+      "Underhall_PillarSnapped__Stone": {
+        "ColorMap": "rbxassetid://89695260455755",
+        "MeshId": "rbxassetid://140053224970250",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://110403903315232",
+        "RoughnessMap": "rbxassetid://105466073661645",
+        "operations": {
+          "Asset": "9ee411b6-e55d-4c28-aaaf-34144aea1b10"
+        }
+      }
+    },
+    "Underhall_PillarStanding": {
+      "Underhall_PillarStanding__Stone": {
+        "ColorMap": "rbxassetid://113996620073383",
+        "MeshId": "rbxassetid://123469888053444",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://113548014592570",
+        "RoughnessMap": "rbxassetid://78172347571053",
+        "operations": {
+          "Asset": "c0294447-5c2d-4e36-9ab2-2695f2f6eeb5"
         }
       }
     }
