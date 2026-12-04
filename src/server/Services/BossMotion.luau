@@ -6,7 +6,9 @@ local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Wor
 local Bodies = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossBodies)
 local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema)
 local Motion = {}
-type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string, Perch: Vector3, Anchored: boolean, Clear: number }
+type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number }
+type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
+	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit? }
 local flights: { [number]: Flight } = {}
 function Motion.clamp(id: number, point: Vector3): Vector3
 	local e = Characters.GetEntity(id)
@@ -128,13 +130,14 @@ local function wallStop(e: any, from: Vector3, to: Vector3): Vector3
 	local ground = Workspace:Raycast(Vector3.new(x, from.Y + 2, z), Vector3.new(0, -(stand + 60), 0), params)
 	return Vector3.new(x, if ground then ground.Position.Y + stand else from.Y, z)
 end
-function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number)
+function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if not e then return end
 	local target = Motion.clamp(id, destination)
 	if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end
-	local perch, clear, built = pillarPerch(id, target)
+	local perch, clear, built = Vector3.zero, 0, false
+	if kind == "Pillar" then perch, clear, built = pillarPerch(id, target) end
 	if kind == "Pillar" and not built then
 		-- No built column on that side: leap straight at the mark instead, landing short of it on the boss's side.
 		kind = "Aerial"
@@ -146,10 +149,29 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	end
 	flights[id] = { From = e.Root.Position, To = target, Start = now, Impact = impact, Clear = clear,
 		Kind = kind, Perch = perch,
-		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then 28 elseif kind == "Teleport" then 0 else 4,
-		Anchored = e.Root.Anchored }
+		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then aerialHeight or 28 elseif kind == "Teleport" then 0 else 4,
+		Anchored = e.Root.Anchored, Face = face }
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
+end
+function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number): number
+	Motion.cancel(id)
+	local e = Characters.GetEntity(id)
+	if not e then return now end
+	local from = e.Root.Position
+	local offset = Vector3.new(from.X - center.X, 0, from.Z - center.Z)
+	if offset.Magnitude < 1 then offset = e.Root.CFrame.LookVector end
+	local angle = math.atan2(offset.Z, offset.X)
+	local entry = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius
+	local radians = math.pi * 2 * laps
+	local launch = math.max(0.8, (entry - from).Magnitude / speed)
+	local impact = now + launch + radians * radius / speed
+	flights[id] = { From = from, To = entry, Start = now, Impact = impact, Height = 0, Kind = "Orbit",
+		Perch = entry, Clear = 0, Anchored = e.Root.Anchored,
+		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch } }
+	e.Root.Anchored = true
+	Characters.StopMoving(id)
+	return impact
 end
 function Motion.step(id: number, now: number)
 	local flight, e = flights[id], Characters.GetEntity(id)
@@ -167,7 +189,18 @@ function Motion.step(id: number, now: number)
 		point = Vector3.new(p[1], p[2], p[3])
 	end
 	local direction = flight.To - flight.From
-	local look = Vector3.new(direction.X, 0, direction.Z)
+	local look = flight.Face or Vector3.new(direction.X, 0, direction.Z)
+	local orbit = flight.Orbit
+	if orbit then
+		local elapsed = now - flight.Start
+		local progress = math.clamp((elapsed - orbit.Launch) / (flight.Impact - flight.Start - orbit.Launch), 0, 1)
+		local angle = orbit.Angle + orbit.Radians * progress
+		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local tangent = Vector3.new(-radial.Z, 0, radial.X)
+		local launch = math.clamp(elapsed / orbit.Launch, 0, 1)
+		point = if launch < 1 then flight.From:Lerp(flight.To, launch) else orbit.Center + radial * orbit.Radius
+		look = look:Lerp(tangent, math.clamp((launch - 0.65) / 0.35, 0, 1))
+	end
 	e.Model:PivotTo(if look.Magnitude > 0.1 then CFrame.lookAt(point, point + Vector3.new(look.X, 0, look.Z)) else CFrame.new(point))
 	if t >= 1 then Motion.cancel(id) end
 end

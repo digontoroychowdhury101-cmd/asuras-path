@@ -62,7 +62,12 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	boss("SlumberingTitan", "Cairn", "The Unwoken Colossus", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 3, "Lunge")
 	boss("SovereignWu", "Hester", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
 	boss("TwinSentinels", "Marshal Voss", "The Twin Sentinels: Marshal Voss and the Horned Bulwark", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
-	boss("AzureWyrm", "Skarn", "Wyrm of the Ashen Stair", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
+	boss("AzureWyrm", "Skarn", "Wyrm of the Ashen Stair", "SkyCitadel", 0, -2830, 1600, "Unarmed", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
+	local wyrm = world.Bosses.AzureWyrm
+	local opening = wyrm.Phases[1]
+	wyrm.Phases = { opening }
+	opening.AI.SightRange, opening.AI.HearingRange = 650, 650
+	opening.GapCloser = nil
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
 	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026).

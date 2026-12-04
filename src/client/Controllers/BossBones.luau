@@ -70,7 +70,7 @@ local function step(dt: number)
 			continue
 		end
 		if s.Actor:GetAttribute("AsuraAuthoredMotion") == true then rest(s); continue end
-		if (s.Root.Position - eye).Magnitude > Motion.Range then continue end
+		if (s.Root.Position - eye).Magnitude > Motion.rangeFor(s.Actor) then continue end
 		s.Resting = false
 		local scale = math.max(s.Actor:GetScale(), 0.1)
 		local velocity = s.Root.AssemblyLinearVelocity

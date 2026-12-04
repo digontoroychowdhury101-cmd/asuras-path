@@ -16,8 +16,16 @@ local attackLists = (Catalog :: any) or {}
 for _, list in { attackLists.Zhao or {}, attackLists.Bull or {} } do
 	for _, attack in list do TWINS[attack.Id] = true end
 end
+type WyrmMove = typeof(Catalog.Wyrm[1])
+local wyrmMoves: { [string]: WyrmMove } = {}
+for _, attack in attackLists.Wyrm or {} do wyrmMoves[attack.Id] = attack end
+type WyrmAttack = {
+	Move: WyrmMove, Stage: number, Forward: Vector3, Floor: number, Stand: number,
+	Points: { Vector3 }, Hit: { [number]: boolean }, Sweep: number, Ends: number?,
+	Departure: number?, ProtectedUntil: number?, PriorProtection: number?, Gusts: { Attachment },
+}
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
-	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number? }
+	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack? }
 local active: { [number]: Active } = {}
 -- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead.
 local function queuesWaves(a: Types.Attack): boolean
@@ -30,9 +38,104 @@ function Service.cancel(id: number)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if e then e.Model:SetAttribute("AsuraBossAttack", nil) end
+	local wyrm = current and current.Wyrm
+	if wyrm then
+		if e and wyrm.ProtectedUntil and e.Fighter.InvulnerableUntil == wyrm.ProtectedUntil then
+			e.Fighter.InvulnerableUntil = wyrm.PriorProtection or -math.huge
+		end
+		for _, gust in wyrm.Gusts do gust:Destroy() end
+		if not wyrm.Ends or Characters.Now() < wyrm.Ends then
+			if e then e.Model:SetAttribute("AsuraTelegraph", nil) end
+			Characters.Cue("BossHazardCancel", id, { move = wyrm.Move.Id, boss = "AzureWyrm" })
+		end
+	end
 	-- Rings still queued on clients for a hazard that stopped early are retracted once; a hazard that ran its course has none.
 	if current and current.LastWave and Characters.Now() < current.LastWave then
 		Characters.Cue("BossHazardCancel", id, { move = current.Attack.Id, boss = if e then e.Model:GetAttribute("AsuraEncounter") else nil })
+	end
+end
+local function flat(vector: Vector3): Vector3
+	return Vector3.new(vector.X, 0, vector.Z)
+end
+local function direction(vector: Vector3, fallback: Vector3): Vector3
+	local horizontal = flat(vector)
+	return if horizontal.Magnitude > 0.01 then horizontal.Unit else fallback
+end
+local function rotate(vector: Vector3, angle: number): Vector3
+	local c, s = math.cos(angle), math.sin(angle)
+	return Vector3.new(vector.X * c - vector.Z * s, 0, vector.X * s + vector.Z * c)
+end
+local function wyrmCue(id: number, name: string, current: Active, w: WyrmAttack, point: Vector3, when: number, stage: string?)
+	local a = w.Move
+	Characters.Cue(name, id, { move = a.Id, kind = a.Kind, element = a.Element, stage = stage,
+		class = Rules.warning(a.Kind), counter = select(2, Rules.classify(a.Kind)), target = current.Target,
+		impact = when, start = when, radius = a.Radius, duration = a.Duration, arc = a.Arc, width = a.HalfWidth,
+		x = point.X, y = w.Floor, z = point.Z, fx = w.Forward.X, fz = w.Forward.Z,
+		ox = current.Origin.X, oy = current.Origin.Y, oz = current.Origin.Z, height = a.OrbitHeight })
+end
+local function wyrmTell(id: number, e: any, current: Active, w: WyrmAttack, point: Vector3, impact: number, stage: string?)
+	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", Rules.warning(w.Move.Kind), w.Move.Id, impact))
+	wyrmCue(id, "Telegraph", current, w, point, impact, stage)
+end
+local function markThunder(id: number, e: any, current: Active, w: WyrmAttack, center: Vector3)
+	local aim = current.Aim
+	table.insert(w.Points, aim)
+	local inward = direction(center - aim, Vector3.zAxis)
+	for _, spread in { 32, 56 } do
+		for i = 0, 11 do
+			if #w.Points >= (w.Move.Count or 7) then break end
+			local point = Motion.clamp(id, aim + rotate(inward, i * math.pi / 6) * spread)
+			local clear = true
+			for _, marked in w.Points do
+				if (marked - point).Magnitude < w.Move.Radius * 2 then clear = false; break end
+			end
+			if clear then table.insert(w.Points, point) end
+		end
+	end
+	for i, point in w.Points do
+		local impact = current.Impact + (i - 1) * (w.Move.Interval or 0)
+		if i == 1 then wyrmTell(id, e, current, w, point, impact, "mark")
+		else wyrmCue(id, "BossHazard", current, w, point, impact, "mark") end
+	end
+end
+local function startWyrm(id: number, e: any, victim: any, current: Active, a: WyrmMove, boss: World.BossDef, now: number)
+	local floor = boss.Spawn.Y - 3
+	local root = e.Root.Position
+	local forward = direction(victim.Root.Position - root, e.Root.CFrame.LookVector)
+	local w: WyrmAttack = { Move = a, Stage = 0, Forward = forward, Floor = floor,
+		Stand = floor + 1 + e.Humanoid.HipHeight + e.Root.Size.Y / 2, Points = {}, Hit = {}, Sweep = -1, Gusts = {} }
+	current.Wyrm = w
+	current.Origin = root
+	current.Aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, floor, victim.Root.Position.Z))
+	Characters.StopMoving(id)
+	Characters.SetGuard(id, false)
+	e.Model:SetAttribute("AsuraBossAttack", if a.Id == "WingSweep" then "WingSweep" else a.Kind)
+	local arena = boss.Arena
+	local center = Vector3.new(arena.Center.X, floor, arena.Center.Z)
+	if a.Id == "Orbit" then
+		local radius = math.min(a.OrbitRadius or 200, math.min(arena.Size.X, arena.Size.Z) / 2)
+		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now)
+	elseif a.Id == "StormVanish" then
+		w.Departure = now + (a.Duration or 1.2)
+		current.Impact = math.max(current.Impact, w.Departure + a.Windup)
+		local outward = direction(current.Aim - center, direction(center - root, Vector3.zAxis))
+		local left, right = rotate(outward, math.pi / 4), rotate(outward, -math.pi / 4)
+		local side = if left:Dot(root - center) < right:Dot(root - center) then left else right
+		current.Aim = Motion.clamp(id, center + side * a.Radius)
+		local rise = Vector3.new(root.X, floor + (a.OrbitHeight or 52), root.Z)
+		Motion.begin(id, "Aerial", rise, now, w.Departure, 0, forward)
+		wyrmCue(id, "BossTeleport", current, w, root, current.Impact, "depart")
+	elseif a.Id == "DescendingThunder" then
+		markThunder(id, e, current, w, center)
+	elseif a.Id == "HeavenlyBreathRun" then
+		local hover = Vector3.new(root.X, floor + (a.OrbitHeight or 30), root.Z)
+		current.Origin = hover
+		Motion.begin(id, "Aerial", hover, now, current.Impact, a.AerialHeight, rotate(forward, -math.rad(a.Arc or 100) / 2))
+		wyrmTell(id, e, current, w, hover, current.Impact, "mark")
+	else
+		Characters.Face(id, root + forward * a.Radius)
+		if a.Id == "WingSweep" then Motion.begin(id, "Aerial", root, now, current.Impact, 3, forward) end
+		wyrmTell(id, e, current, w, root, current.Impact, "mark")
 	end
 end
 function Service.start(id: number, attack: Types.Attack, target: number, allowed: { [number]: boolean }?, now: number)
@@ -44,6 +147,14 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local impact = Rules.impact(now, attack.Windup)
 	if type(encounter) == "string" then impact = Handoff.defer(encounter, impact) end
 	local boss = if type(encounter) == "string" then World.Bosses[encounter] else nil
+	local wyrm = if encounter == "AzureWyrm" then wyrmMoves[attack.Id] else nil
+	if boss and wyrm then
+		local current: Active = { Attack = attack, Impact = impact, Origin = e.Root.Position, Aim = victim.Root.Position,
+			Target = target, Allowed = allowed, Pulse = 0 }
+		active[id] = current
+		startWyrm(id, e, victim, current, wyrm, boss, now)
+		return
+	end
 	local gate = if boss then World.FogGates[boss.FogGate] else nil
 	-- Shen's lake and a court (expansion M4-01) strike from the spawn's height.
 	local rootY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y else 3
@@ -65,7 +176,9 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, impact))
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element })
-	if attack.Motion then Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact) end
+	if attack.Motion then
+		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight)
+	end
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)
@@ -81,7 +194,135 @@ end
 function Service.lastImpact(id: number): number?
 	local current = active[id]
 	if not current then return nil end
+	local w = current.Wyrm
+	if w then
+		if w.Ends then return w.Ends end
+		return current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
+			elseif w.Move.Id == "HeavenlyBreathRun" then w.Move.Duration or 3 else 0)
+	end
 	return current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+end
+local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vector3, sweep: number?)
+	local a = w.Move
+	for target in current.Allowed or {} do
+		local victim = Characters.GetEntity(target)
+		if not victim or not victim.Model.Parent or victim.Respawning or victim.Fighter.State == "KO" then continue end
+		local p = victim.Root.Position
+		if p.Y < w.Floor or p.Y > w.Floor + (a.Height or 8) then continue end
+		local offset = flat(p - point)
+		local hit: boolean
+		if sweep then
+			if w.Hit[target] then continue end
+			local angle = math.atan2(w.Forward.X * offset.Z - w.Forward.Z * offset.X, w.Forward:Dot(offset))
+			local ray = rotate(w.Forward, math.clamp(angle, w.Sweep, sweep))
+			local tip = point + ray * a.Radius
+			hit = Rules.segmentHit(p.X, p.Z, point.X, point.Z, tip.X, tip.Z, a.HalfWidth or 7)
+		elseif a.Id == "WingSweep" then
+			hit = Rules.cutHit(w.Forward.X, w.Forward.Z, offset.X, offset.Z, a.Radius, a.Arc or 120)
+		else
+			hit = offset.Magnitude <= a.Radius
+		end
+		if not hit then continue end
+		if sweep then w.Hit[target] = true end
+		if a.Gust then
+			-- Resolve defense before the gust owns any movement.
+			if Characters.ApplyArea(id, target, a.Damage, a.Posture, true) ~= "Hit" then continue end
+			local c = World.Bosses.AzureWyrm.Arena.Center
+			local outward = direction(p - Vector3.new(c.X, w.Floor, c.Z), w.Forward)
+			local span = 0.4
+			local attachment = Instance.new("Attachment")
+			attachment.Name = "AzureWyrmGust"
+			local velocity = Instance.new("LinearVelocity")
+			velocity.Attachment0 = attachment
+			velocity.RelativeTo = Enum.ActuatorRelativeTo.World
+			velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+			velocity.PrimaryTangentAxis, velocity.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
+			velocity.PlaneVelocity = Vector2.new(outward.X, outward.Z) * (a.Gust / span)
+			velocity.MaxForce = victim.Root.AssemblyMass * 1500
+			velocity.Parent = attachment
+			attachment.Parent = victim.Root
+			table.insert(w.Gusts, attachment)
+			game:GetService("Debris"):AddItem(attachment, span)
+		else
+			Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind)
+		end
+	end
+end
+local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now: number)
+	if not current.Allowed or next(current.Allowed) == nil then Service.cancel(id); return end
+	if w.Ends then
+		if now >= w.Ends then Service.cancel(id) end
+		return
+	end
+	local a = w.Move
+	if a.Id == "StormVanish" and w.Stage == 0 and now >= (w.Departure or math.huge) then
+		w.Stage = 1
+		current.Impact = math.max(current.Impact, now + a.Windup)
+		w.PriorProtection = e.Fighter.InvulnerableUntil
+		w.ProtectedUntil = current.Impact
+		e.Fighter.InvulnerableUntil = math.max(e.Fighter.InvulnerableUntil, current.Impact)
+		Motion.begin(id, "Aerial", e.Root.Position, now, current.Impact, 0, w.Forward)
+		wyrmCue(id, "BossTeleport", current, w, current.Aim, current.Impact, "warn")
+	end
+	if now < current.Impact then return end
+	if a.Id == "Orbit" and w.Stage == 0 then
+		local target = Characters.GetEntity(current.Target)
+		if not (target and current.Allowed[current.Target] and target.Fighter.State ~= "KO" and not target.Respawning) then
+			for other in current.Allowed do
+				local candidate = Characters.GetEntity(other)
+				if candidate and candidate.Fighter.State ~= "KO" and not candidate.Respawning then
+					current.Target, target = other, candidate
+					break
+				end
+			end
+		end
+		local mark = if target and current.Allowed[current.Target] then target.Root.Position else current.Aim
+		local aim = Motion.clamp(id, Vector3.new(mark.X, w.Stand, mark.Z))
+		current.Aim = Motion.clamp(id, Motion.approach(id, "Aerial", aim, nil))
+		current.Origin = e.Root.Position
+		current.Impact = Rules.impact(now, a.Windup)
+		w.Stage = 1
+		wyrmTell(id, e, current, w, current.Aim, current.Impact, "dive")
+		Motion.begin(id, "Aerial", current.Aim, now, current.Impact, a.AerialHeight)
+	elseif a.Id == "StormVanish" then
+		local point = Vector3.new(current.Aim.X, w.Stand, current.Aim.Z)
+		Characters.Teleport(id, CFrame.lookAt(point, point + direction(current.Origin - point, w.Forward)))
+		wyrmCue(id, "BossTeleport", current, w, current.Aim, now, "arrive")
+		w.Ends = now + 0.75
+	elseif a.Id == "DescendingThunder" then
+		local interval = a.Interval or 0
+		while current.Pulse < #w.Points and now >= current.Impact + current.Pulse * interval do
+			current.Pulse += 1
+			local point = w.Points[current.Pulse]
+			wyrmHits(id, current, w, point)
+			wyrmCue(id, "BossHazard", current, w, point, now, "strike")
+		end
+		if current.Pulse == #w.Points then w.Ends = now + 1.2 end
+	elseif a.Id == "HeavenlyBreathRun" then
+		local duration = a.Duration or 3
+		local halfArc = math.rad(a.Arc or 100) / 2
+		if w.Stage == 0 then
+			w.Stage, w.Sweep = 1, -halfArc
+			Motion.begin(id, "Aerial", current.Origin, now, current.Impact + duration, 0, w.Forward)
+			wyrmCue(id, "BossHazard", current, w, current.Origin, current.Impact, "sweep")
+		end
+		local progress = math.clamp((now - current.Impact) / duration, 0, 1)
+		local angle = (2 * progress - 1) * halfArc
+		local facing = rotate(w.Forward, angle)
+		e.Model:PivotTo(CFrame.lookAt(current.Origin, current.Origin + facing))
+		wyrmHits(id, current, w, current.Origin, angle)
+		w.Sweep = angle
+		if progress == 1 then
+			local landing = Vector3.new(current.Origin.X, w.Stand, current.Origin.Z)
+			Motion.begin(id, "Aerial", landing, now, now + 0.65, 0, facing)
+			w.Ends = now + 1.8
+		end
+	else
+		local point = if a.Id == "Orbit" then current.Aim else current.Origin
+		wyrmHits(id, current, w, point)
+		wyrmCue(id, "BossHazard", current, w, point, now, "strike")
+		w.Ends = now + (if a.Id == "Orbit" then 2 else 1.35)
+	end
 end
 local function strike(id: number, current: Active)
 	local e = Characters.GetEntity(id)
@@ -114,6 +355,10 @@ function Service.step(id: number, now: number): boolean
 		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then Service.cancel(id); return false end
 	Characters.StopMoving(id)
 	Motion.step(id, now)
+	if current.Wyrm then
+		stepWyrm(id, e, current, current.Wyrm, now)
+		return true
+	end
 	if now < current.Impact then return true end
 	local a = current.Attack
 	local kind = a.Kind

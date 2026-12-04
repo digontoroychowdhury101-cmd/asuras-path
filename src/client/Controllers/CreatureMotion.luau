@@ -12,6 +12,12 @@ local Motion = {}
 Motion.__index = Motion
 Motion.Range = 260 -- studs from the camera beyond which poses rest
 
+function Motion.rangeFor(model: Model): number
+	local range = model:GetAttribute("AsuraBossMotionRange")
+	if type(range) ~= "number" then return Motion.Range end
+	return if model:GetAttribute("AsuraBossAwaiting") == true then 0 else math.max(Motion.Range, range)
+end
+
 type Joint = { Weld: Weld, Part: BasePart, Role: string, Hinge: Vector3, Parent: Vector3? }
 type Rig = { Joints: { Joint }, Gait: number, Count: number, Recheck: number }
 export type Controller = typeof(setmetatable({} :: { State: any, Rigs: { [Model]: Rig }, Clock: number }, Motion))
@@ -75,7 +81,7 @@ function Motion.Update(self: Controller, dt: number)
 	for _, entity in self.State.Entities do
 		local model, root = entity.Model, entity.Root
 		local attire = if entity.Kind == "Enemy" and root and model:GetAttribute("AsuraCostume") ~= nil then model:FindFirstChild("AsuraAttire") else nil
-		if not attire or not root or (root.Position - eye).Magnitude > Motion.Range then continue end
+		if not attire or not root or (root.Position - eye).Magnitude > Motion.rangeFor(model) then continue end
 		local known = self.Rigs[model]
 		if model:GetAttribute("AsuraAuthoredMotion") == true then -- an authored track owns the joints (BossAnimations)
 			if known then for _, joint in known.Joints do joint.Weld.C1 = CFrame.identity end end

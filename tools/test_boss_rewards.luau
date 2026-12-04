@@ -315,6 +315,7 @@ do
 			.. " onEvent = onEvent, onBossDefeated = onBossDefeated }"
 		local env = {
 			World = World, BossRules = BossRules, LakeRules = LakeRules, Characters = Characters, AI = AIService,
+			Overworld = require("../src/shared/Overworld"), -- updateGates reads Overworld.Courts for an open court's rim fall
 			BossArenas = { ready = function() return true end, loot = function() end, still = function() end },
 			EncounterHandoff = Handoff, Progression = Progression, Recovery = Recovery,
 			Workspace = { SetAttribute = function() end, GetServerTimeNow = function() return now end },

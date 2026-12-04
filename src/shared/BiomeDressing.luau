@@ -1400,8 +1400,10 @@ local function mountainHeroes(): { any }
 	}
 	extend(H, shelters("MountainAscent", { MountainRefuge = "Mtn_Refuge_Hall" }))
 	extend(H, ring("RefugeWindbreak", "Mtn_Windbreak", -7750, -6500, 52, 5))
+	-- The Storm Trail's five flights up to the Wyrm's crown (Storm* and CrownStair) are cut stairs of the crown kit, outside this region's part budget.
 	for _, r in Overworld.Blockout.Ramps do
-		if r.Region == "MountainAscent" then extend(H, rampStairs(r, "Mtn_Stair_Run", 10, { { "Mtn_Stair_Mid", 12.9 }, { "Mtn_Stair_Steep", 16 } })) end
+		local stormTrail = string.sub(r.Id, 1, 5) == "Storm" or r.Id == "CrownStair"
+		if r.Region == "MountainAscent" and not stormTrail then extend(H, rampStairs(r, "Mtn_Stair_Run", 10, { { "Mtn_Stair_Mid", 12.9 }, { "Mtn_Stair_Steep", 16 } })) end
 	end
 	for _, l in Overworld.Blockout.Lifts do
 		if l.Region == "MountainAscent" then extend(H, liftEnds(l, "Mtn_Lift_Station", "Mtn_Lift_Pylon", 5)) end
@@ -2356,8 +2358,11 @@ function BiomeDressing.sites(id: string): { any }
 		local _, _, _, chasmW = Overworld.sampleAt(x, z)
 		return chasmW >= 0.05
 	end
+	-- The Storm Trail's landings are narrow cliff shelves and its crown gate opens onto the Wyrm's court floor: no set piece fits there.
+	local shelf: { [string]: boolean } = { M6_CrownGate = true }
+	for _, l in Overworld.TerrainDef.WyrmApex.Landings do shelf[l.Node] = true end
 	for nid, nd in Overworld.Nodes do -- altars, subareas and junctions of the route graph (the barrier node is the lead's gate, left alone)
-		if nd.Region == id and nd.Kind ~= "barrier" and not under[nid] and not overSpan(nd.Position.X, nd.Position.Z) then
+		if nd.Region == id and nd.Kind ~= "barrier" and not under[nid] and not shelf[nid] and not overSpan(nd.Position.X, nd.Position.Z) then
 			table.insert(out, { Id = nid, Kind = if nd.Kind == "altar" then "Altar" else "Node", X = nd.Position.X, Z = nd.Position.Z })
 		end
 	end

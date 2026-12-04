@@ -1,10 +1,11 @@
 --!strict
 type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge"
-type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport"
+type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport" | "Orbit"
 type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Pulses: { number }?, Arc: number?, Motion: Motion?, Element: string?, Unblockable: boolean?, DisplayName: string?, Fan: boolean?, Rise: number?,
+	AerialHeight: number?, OrbitRadius: number?, OrbitHeight: number?, Laps: number?, HalfWidth: number?, Gust: number?,
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
@@ -54,9 +55,13 @@ local Catalog = {
 		move("ColossalHammer", "Shockwave", 65, 34, 1.8, { Speed = 26, Height = 7, Element = "Iron" }),
 	},
 	Wyrm = {
-		move("HeavenlyBreathRun", "Breath", 140, 36, 2, { Motion = "Aerial", Duration = 3, Height = 10, Element = "Thunder" }),
-		move("AzureTail", "Tail", 28, 32, 1.15),
-		move("DescendingThunder", "Leap", 110, 42, 1.8, { Motion = "Aerial", Speed = 42, Height = 9, Element = "Thunder" }),
+		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8, Element = "Thunder" }),
+		move("AzureTail", "Tail", 30, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
+		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 120, Height = 8, Gust = 40, Element = "Thunder" }),
+		move("DescendingThunder", "Leap", 10, 16, 1.2, { Count = 7, Interval = 0.24, Height = 10, Element = "Thunder" }),
+		move("StormVanish", "Leap", 180, 0, 1.5, { Duration = 1.2, OrbitHeight = 52, Element = "Thunder" }),
+		move("HeavenlyBreathRun", "Breath", 180, 36, 2, { Motion = "Aerial", AerialHeight = 0, OrbitHeight = 30,
+			Arc = 100, Duration = 3, HalfWidth = 7, Height = 10, Element = "Thunder" }),
 	},
 }
 return Catalog

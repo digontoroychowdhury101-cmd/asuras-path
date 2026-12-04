@@ -969,6 +969,9 @@ local function admits(s: Session, gate: FogGate): boolean
 end
 
 -- A court takes no one until BossArenas reports it ready.
+local OPEN_COURT_PREVIEW = 100 -- studs from an open court's gate at which its guardian appears at rest
+local previewAt: { [string]: number } = {}
+
 local function courtReady(gate: FogGate): boolean
 	return not gate.Court or BossArenas.ready(gate.Boss)
 end
@@ -1324,6 +1327,18 @@ local function updateGates()
 					local position = entityPosition(userId)
 					if position and s.Fight == nil and trespass(position) then
 						Characters.Teleport(userId, toCFrame(gate.Outside))
+					end
+				end
+			end
+			-- An open court has no walls to hide its guardian: it lies at rest on the floor once anyone nears the gate.
+			if gate.OpenRim and fights[gateId] == nil and os.clock() >= (previewAt[gateId] or 0) then
+				previewAt[gateId] = os.clock() + 1
+				local door = toCFrame(gate.Placement).Position
+				for userId in sessions do
+					local position = entityPosition(userId)
+					if position and (position - door).Magnitude <= OPEN_COURT_PREVIEW then
+						if courtReady(gate) then task.spawn(AI.PreviewBoss, gate.Boss) end
+						break
 					end
 				end
 			end

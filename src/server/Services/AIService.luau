@@ -85,6 +85,9 @@ type Agent = {
 	-- Boss only
 	Boss: BossDef?,
 	AwaitingEntry: boolean,
+	WyrmCursor: number?,
+	WyrmRest: { [Weld | Bone]: CFrame }?,
+	WyrmRestSkin: Instance?,
 	Phase: number,
 	Deathblows: number,
 	Allowed: { [number]: boolean }?,
@@ -853,6 +856,41 @@ local function finishTransition(agent: Agent, boss: BossDef, self: Entity, now: 
 	setMode(agent, "Combat", now)
 end
 
+local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
+	if BossAttacks.step(agent.Id, now) then return true end
+	local allowed = agent.Allowed
+	if not allowed then return true end
+	local target = Characters.GetEntity(agent.Target)
+	if not target or not isTargetable(agent, target) then
+		target = nil
+		local best = agent.Profile.SightRange
+		for id in allowed do
+			local candidate = Characters.GetEntity(id)
+			if not candidate or not isTargetable(agent, candidate) then continue end
+			local distance = (candidate.Root.Position - self.Root.Position).Magnitude
+			if distance <= best then target, best = candidate, distance end
+		end
+		agent.Target = if target then target.Id else 0
+	end
+	if not target or self.Fighter.State ~= "Idle" then return true end
+	if agent.Mode ~= "Combat" then setMode(agent, "Combat", now) end
+	local moves = boss.Phases[1].Attacks
+	if not moves then return true end
+	local distance = flat(target.Root.Position - self.Root.Position).Magnitude
+	local cursor = agent.WyrmCursor or 0
+	for offset = 0, #moves - 1 do
+		local i = (cursor + offset) % #moves + 1
+		local attack = moves[i]
+		local close = attack.Id == "AzureTail" or attack.Id == "WingSweep" or attack.Id == "HeavenlyBreathRun"
+		if close and distance > attack.Radius then continue end
+		agent.WyrmCursor = i
+		agent.Pending = nil
+		BossAttacks.start(agent.Id, attack, target.Id, allowed, now)
+		return true
+	end
+	return true
+end
+
 local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
 	local f = self.Fighter
 	if agent.TransitionEnd < math.huge then
@@ -890,6 +928,7 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 		Characters.StopMoving(agent.Id)
 		return true
 	end
+	if boss.Id == "AzureWyrm" then return updateWyrm(agent, boss, self, now) end
 	if BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now) then
 		agent.Pending = nil
 		return true
@@ -1060,8 +1099,90 @@ local function updatePartyScale(agent: Agent, self: Entity, now: number)
 	end
 end
 
+local function wyrmRestTurn(role: string): Vector3
+	local side = if string.sub(role, -1) == "L" then 1 else -1
+	if string.sub(role, 1, 4) == "Wing" then
+		return Vector3.new(0, 38 * side, 12 * side)
+	elseif role == "Neck" or role == "Jaw" then
+		return Vector3.new(-28, 0, 0)
+	elseif string.sub(role, 1, 4) == "Tail" then
+		return Vector3.new(0, 36, 0)
+	elseif string.sub(role, 1, 3) == "Leg" then
+		return Vector3.new(if string.sub(role, 4, 4) == "F" then 28 else -28, 0, 0)
+	end
+	return Vector3.zero
+end
+
+local function foldWyrmAttire(model: Model, rest: { [Weld | Bone]: CFrame })
+	local attire = model:FindFirstChild("AsuraAttire")
+	if not attire then return end
+	local joints: { [string]: { { Weld: Weld, Pivot: Vector3, Shoulder: Vector3? } } } = {}
+	for _, part in attire:GetChildren() do
+		local role, hinge = part:GetAttribute("AsuraJoint"), part:GetAttribute("AsuraPivot")
+		local weld = part:FindFirstChild("AsuraBind")
+		if not part:IsA("BasePart") or not weld or not weld:IsA("Weld") or type(role) ~= "string" or typeof(hinge) ~= "Vector3" then continue end
+		local shoulder = part:GetAttribute("AsuraPivot2")
+		local joint = { Weld = weld, Pivot = weld.C0:PointToWorldSpace(hinge * part.Size),
+			Shoulder = if typeof(shoulder) == "Vector3" then weld.C0:PointToWorldSpace(shoulder * part.Size) else nil }
+		local group = joints[role] or {}
+		joints[role] = group
+		table.insert(group, joint)
+	end
+	local function turn(pivot: Vector3, degrees: Vector3): CFrame
+		return CFrame.new(pivot) * CFrame.Angles(math.rad(degrees.X), math.rad(degrees.Y), math.rad(degrees.Z)) * CFrame.new(-pivot)
+	end
+	local curl = CFrame.identity
+	for i = 1, 4 do
+		local group = joints["Tail" .. i]
+		if not group then continue end
+		curl *= turn(group[1].Pivot, wyrmRestTurn("Tail"))
+		for _, joint in group do
+			rest[joint.Weld] = joint.Weld.C0
+			joint.Weld.C0 = curl * joint.Weld.C0
+		end
+		joints["Tail" .. i] = nil
+	end
+	for role, group in joints do
+		for _, joint in group do
+			local pose = turn(joint.Pivot, wyrmRestTurn(role))
+			if role == "Jaw" and joints.Neck then pose = turn(joints.Neck[1].Pivot, wyrmRestTurn("Neck")) end
+			if joint.Shoulder then pose = turn(joint.Shoulder, wyrmRestTurn((string.gsub(role, "Tip", "")))) * pose end
+			rest[joint.Weld] = joint.Weld.C0
+			joint.Weld.C0 = pose * joint.Weld.C0
+		end
+	end
+end
+
+local function foldWyrmSkin(agent: Agent)
+	local rest, e = agent.WyrmRest, Characters.GetEntity(agent.Id)
+	if not rest or not e then return end
+	local skin = e.Model:FindFirstChild("AsuraBossSkin")
+	if not skin or skin == agent.WyrmRestSkin then return end
+	agent.WyrmRestSkin = skin
+	local maps = require(Shared.Shared.CreatureBones)
+	local template = skin:GetAttribute("Template")
+	local map = if type(template) == "string" then maps.Maps[template] else nil
+	if not map then return end
+	local turns: { [Bone]: CFrame } = {}
+	for _, link in map do
+		local bone = skin:FindFirstChild(link.Bone, true)
+		if not bone or not bone:IsA("Bone") then continue end
+		local degrees = wyrmRestTurn(link.Role) * link.Weight
+		local frame = e.Root.CFrame:ToObjectSpace(bone.WorldCFrame)
+		local turn = maps.transform(frame, math.rad(degrees.X), math.rad(degrees.Y), math.rad(degrees.Z))
+		turns[bone] = (turns[bone] or CFrame.identity) * turn
+	end
+	for bone, turn in turns do
+		rest[bone] = bone.CFrame
+		bone.CFrame *= turn
+	end
+end
+
 local function update(agent: Agent, now: number)
-	if agent.AwaitingEntry then return end
+	if agent.AwaitingEntry then
+		if agent.WyrmRest then foldWyrmSkin(agent) end
+		return
+	end
 	local self = Characters.GetEntity(agent.Id)
 	if not self then
 		return
@@ -1498,9 +1619,19 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 		entity.Model:SetAttribute("AsuraBossTitle", boss.Title)
 		entity.Model:SetAttribute("AsuraEncounter", boss.Id)
 		BossAppearance.apply(entity.Model, boss.Archetype, boss.Scale)
+		if boss.Id == "AzureWyrm" then
+			local size = boss.Arena.Size
+			entity.Model:SetAttribute("AsuraBossMotionRange", math.sqrt(size.X ^ 2 + size.Z ^ 2) + 60)
+			if awaitingEntry then
+				local rest: { [Weld | Bone]: CFrame } = {}
+				foldWyrmAttire(entity.Model, rest)
+				agent.WyrmRest = rest
+			end
+		end
 		if awaitingEntry then
 			local stand = entity.Humanoid.HipHeight + entity.Root.Size.Y * 0.5
-			Characters.Teleport(id, home + Vector3.yAxis * (stand - 3))
+			local floorLift = if boss.Id == "AzureWyrm" then 1 else 0
+			Characters.Teleport(id, home + Vector3.yAxis * (stand - 3 + floorLift))
 		end
 	end
 	local members = { id }
@@ -1551,6 +1682,13 @@ function AIService.SpawnBoss(bossId: string, participants: { number }?): number?
 		local agent, entity = agents[id], Characters.GetEntity(id)
 		if not agent or not agent.AwaitingEntry or not entity then return id end
 		agent.AwaitingEntry = false
+		if agent.WyrmRest then
+			for joint, frame in agent.WyrmRest do
+				if not joint.Parent then continue end
+				if joint:IsA("Weld") then joint.C0 = frame else joint.CFrame = frame end
+			end
+			agent.WyrmRest, agent.WyrmRestSkin = nil, nil
+		end
 		setMode(agent, "Engage", Characters.Now())
 		Characters.Cinematic(id, 0)
 		entity.Root.Anchored = false
@@ -1605,6 +1743,9 @@ function AIService.DespawnBoss(bossId: string)
 	Handoff.forget(bossId)
 	BossDuo.forget(bossId)
 	bossAgents[bossId] = nil
+	if bossId == "AzureWyrm" then
+		for _, id in members do BossAttacks.cancel(id) end
+	end
 	for _, id in members do agents[id] = nil; Characters.DespawnEnemy(id) end
 end
 
@@ -1754,6 +1895,7 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 	elseif event.Kind == "KO" then
 		setMode(victim, "Dead", Characters.Now())
 		local boss = victim.Boss
+		if boss and boss.Id == "AzureWyrm" then BossAttacks.cancel(victim.Id) end
 		local won, oath = false, nil
 		if boss then won, oath = BossDuo.onKO(boss.Id, victim.Id) end
 		if boss and oath then

@@ -621,7 +621,7 @@ check("Shen's legacy override names still count", AnimRules.resolve("Grandmaster
 	attrs({ AsuraBossAnimation_Shen_Phase2_Transform = "rbxassetid://555" })).Source == "Override")
 check("malformed overrides are ignored", AnimRules.resolve("SovereignWu", 1, "Idle", nil, "R15", attrs({ AsuraBossAnimation_SovereignWu_Idle = "555" })).Source == "Stock")
 check("status names the stand-ins honestly", AnimRules.status("GrandmasterShen", 1, "R15", none) == "Fallback:Stock 0/13 authored (first missing GrandmasterShen_P1_Idle)"
-	and string.find(AnimRules.status("AzureWyrm", 2, "Creature", none), "Fallback:CreatureMotion 0/6", 1, true) ~= nil)
+	and string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "Fallback:CreatureMotion 0/8", 1, true) ~= nil)
 local all = {}
 for _, action in AnimRules.slots("IronBull", 1) do all["AsuraBossAnimation_IronBull_" .. action] = "rbxassetid://9" end
 check("status reports a fully authored actor (Bull: 5 + 6 maul/shield swings + Zhao's 2 on the oath)", AnimRules.status("IronBull", 1, "R15", attrs(all)) == "Authored 13/13")
