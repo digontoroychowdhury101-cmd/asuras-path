@@ -625,6 +625,65 @@ World.Mobs = {
 		Essence = 40,
 		BodyColor = { 134, 114, 88 },
 	},
+	-- Expansion M1-05 (GuardRoster, VowKeeper): the deserter quartermaster, still counting a toll for a garrison that
+	-- marched away, holding the shoulder southwest of Climb_GuardPost_PassFoot (Overworld.Minibosses, StairDeserterPost).
+	-- Two knots. Its lesson is deflect timing on a fast string: the Jian's four light cuts, chained without a gap
+	-- (ComboContinueChance = 1, ThinkRate = 9, PostureGuard = 1, no heavy, no art). Every cut is deflectable, and a clean deflect
+	-- breaks the chain into Blockstun and builds posture. It is plain AI tuning on an existing moveset, so AIService, the
+	-- cues and every existing foe are untouched. The Jian stands in for its garrison sword until M1-07.
+	-- Default guard reward (D7): 60 a kill, 400 once, flag DeserterQuartermaster.
+	DeserterQuartermaster = {
+		Id = "DeserterQuartermaster",
+		Name = "Quartermaster Seln",
+		Weapon = "Jian",
+		Scale = 1.06,
+		Knots = 2,
+		Stats = { MaxHP = 340, MaxStamina = 145, PostureCapacity = 88, StrengthScale = 1.0, DexterityScale = 1.05, PoiseArmor = 0.25 },
+		AI = profile({
+			SightRange = 28,
+			FieldOfView = 120,
+			HearingRange = 12,
+			Aggression = 0.78,
+			DeflectChance = 0.22,
+			GuardChance = 0.16,
+			ReactionTime = 0.25,
+			PatrolRadius = 3,
+			LeashRange = 45,
+			ComboContinueChance = 1,
+			ThinkRate = 9,
+			PostureGuard = 1,
+			HeavyChance = 0,
+			ArtChance = 0,
+			StrafeChance = 0.18,
+		}),
+		Essence = 60,
+		BodyColor = { 97, 104, 112 },
+		Reward = { Flag = "DeserterQuartermaster", Essence = 400, ElixirCapacity = false, Banner = "THE QUARTERMASTER FALLS" },
+	},
+	-- The quartermaster's two pass hands (M1-05): common foes with one knot fighting with a short Dao.
+	StairDeserter = {
+		Id = "StairDeserter",
+		Name = "Stair Deserter",
+		Weapon = "Dao",
+		Stats = { MaxHP = 110, MaxStamina = 95, PostureCapacity = 80, StrengthScale = 0.9, DexterityScale = 0.88, PoiseArmor = 0.1 },
+		AI = profile({
+			SightRange = 38,
+			FieldOfView = 125,
+			HearingRange = 20,
+			Aggression = 0.52,
+			DeflectChance = 0.12,
+			GuardChance = 0.26,
+			ReactionTime = 0.31,
+			PatrolRadius = 3,
+			LeashRange = 45,
+			ComboContinueChance = 0.32,
+			HeavyChance = 0.25,
+			ArtChance = 0,
+			StrafeChance = 0.26,
+		}),
+		Essence = 40,
+		BodyColor = { 111, 110, 103 },
+	},
 	-- Opening training partner (batch 10, TutorialService): waits on the Monastery Gate landing,
 	-- notices only someone who walks up to it, stays on the landing, strikes gently, uses its
 	-- unblockable Sundering Qi Palm (the perilous lesson) and breaks posture readily. No Essence.

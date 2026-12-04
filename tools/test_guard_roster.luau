@@ -80,7 +80,7 @@ check("the Hollow-Bell Warden is built", warden ~= nil and warden.Status == "Bui
 for _, expected in {
 	{ Id = "GraveRobberCaptain", Region = "AridBasin", Lesson = "Sweep", Status = "Built" }, -- M1-03 (built)
 	{ Id = "TollCaptain", Region = "AridBasin", Lesson = "Thrust", Status = "Built" }, -- M1-04 (built)
-	{ Id = "DeserterQuartermaster", Region = "MountainAscent", Lesson = "FastString", Status = "Planned" }, -- M1-05
+	{ Id = "DeserterQuartermaster", Region = "MountainAscent", Lesson = "FastString", Status = "Built" }, -- M1-05 (built)
 } do
 	local guard = find(expected.Id)
 	check(expected.Id .. " is on the roster as its card names it", guard ~= nil and guard.Flag == expected.Id

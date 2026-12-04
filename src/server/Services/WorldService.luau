@@ -1848,6 +1848,21 @@ function WorldService.Start()
 			warn("[WorldService] Salt-road camp startup failed: " .. tostring(saltRoadProblem))
 		end
 	end
+	-- Expansion M1-05: the stair deserters' toll box and ledger at Pass Foot. Started here so Bootstrap stays untouched.
+	local stairPostModule = script.Parent:FindFirstChild("StairDeserterPostService")
+	if stairPostModule and stairPostModule:IsA("ModuleScript") then
+		local stairPostStarted, stairPostProblem = pcall(function()
+			local service = require(stairPostModule) :: any
+			service.Start({
+				ReadFind = WorldService.ReadFind,
+				RegisterInteractable = WorldService.RegisterInteractable,
+			})
+			table.insert(disconnectors, service.Destroy)
+		end)
+		if not stairPostStarted then
+			warn("[WorldService] Stair deserter post startup failed: " .. tostring(stairPostProblem))
+		end
+	end
 end
 
 function WorldService.Destroy()

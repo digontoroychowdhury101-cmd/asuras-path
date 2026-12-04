@@ -374,6 +374,9 @@
           "SaltRoadCamp": {
             "$path": "src/shared/SaltRoadCamp.luau"
           },
+          "StairDeserterPost": {
+            "$path": "src/shared/StairDeserterPost.luau"
+          },
           "HiddenWalls": {
             "$path": "src/shared/HiddenWalls.luau"
           },
@@ -811,6 +814,9 @@
           },
           "SaltRoadCampService": {
             "$path": "src/server/Services/SaltRoadCampService.luau"
+          },
+          "StairDeserterPostService": {
+            "$path": "src/server/Services/StairDeserterPostService.luau"
           },
           "HiddenWallService": {
             "$path": "src/server/Services/HiddenWallService.luau"

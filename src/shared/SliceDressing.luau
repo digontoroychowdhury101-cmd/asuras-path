@@ -677,7 +677,7 @@ SliceDressing.Keep = {
 	-- camera), low plants only the fighting ground; nothing collides, so the chase space itself stays open.
 	Leash = { Tree = 0.5, Rock = 0.5, Shrub = 0.22, Fern = 0.16, Grass = 0.12 },
 }
-SliceDressing.MobLeash = { CorruptWanderingMonk = 90, CursedSwordsman = 110, HollowBellWarden = 70, GraveRobberCaptain = 60, GraveRobberDigger = 60, TollCaptain = 60, SaltRoadBandit = 60, SparringPhantom = 24 } :: { [string]: number }
+SliceDressing.MobLeash = { CorruptWanderingMonk = 90, CursedSwordsman = 110, HollowBellWarden = 70, GraveRobberCaptain = 60, GraveRobberDigger = 60, TollCaptain = 60, SaltRoadBandit = 60, DeserterQuartermaster = 45, StairDeserter = 45, SparringPhantom = 24 } :: { [string]: number }
 
 -- Review captures (Studio, player height). From = world XZ or an Arc (+ Off); To = a hero id or world XZ; Eye above ground.
 SliceDressing.Eye = 5

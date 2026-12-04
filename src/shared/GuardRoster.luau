@@ -120,8 +120,8 @@ GuardRoster.Guards = table.freeze({
 	-- The Ashen Stair
 	guard("ChainedRockBrute", "A chained-rock brute", "MountainAscent", "The chained rocks", "Brute", "Grab", "Planned",
 		"Hauled chained rock up the Ashen Stair for the summit temple. The chain is still on its wrist."),
-	guard("DeserterQuartermaster", "A deserter quartermaster", "MountainAscent", "The Ashen Stair guard post", "VowKeeper", "FastString", "Planned",
-		"Quartermaster of a garrison that marched away long ago. It still collects the toll and counts it for them."),
+	guard("DeserterQuartermaster", "Quartermaster Seln", "MountainAscent", "The Pass Foot guard post on the Ashen Stair", "VowKeeper", "FastString", "Built",
+		"Seln keeps the toll box at Pass Foot and counts each coin for a garrison that marched away."),
 } :: { Guard })
 
 local archetypeById: { [string]: string } = {}

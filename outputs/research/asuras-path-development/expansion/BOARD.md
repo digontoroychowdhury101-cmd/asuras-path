@@ -430,7 +430,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **For the creator:** the toll captain's thrust is answered by a deflect (the card named the thrust, not the answer).
 
 ### M1-05 · Stair deserters and the quartermaster
-- **Status:** Ready
+- **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe (`tools/probes/m1_05_stair_deserters.luau`, including the cut-one deflect step), the Studio-measured cost, a screenshot and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** `DESIGN.md` 2.5 · **Template:** T4 (Vow-keeper)
 - **Files:** new rows and a placement; a toll-box prop; new `tools/test_stair_deserters.luau`.
@@ -446,6 +446,26 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. The same cost cap and probe pattern as M1-03. `PASS`.
 - **Boundaries:** place it at the built guard post. If the post is not built, use the nearest built Ashen Stair site and record it in Evidence.
 - **Evidence:**
+  - **Built:** drafted by a Sonnet builder (two agy attempts failed on the headless permission block and then the agy quota). Review fixes were made by codex. The orchestrator reviewed the fixes and corrected one stale comment.
+    - **Rows:**
+      - `DeserterQuartermaster` "Quartermaster Seln": `Knots = 2`, Jian. Lesson `FastString`, unique in the Ashen Stair; its only other guard, `ChainedRockBrute`, keeps `Grab`. Settings: `ComboContinueChance = 1`, `ThinkRate = 9`, `PostureGuard = 1`, no heavy, no art, PostureCapacity 88.
+      - `StairDeserter`: a common foe with a Dao.
+      - Plain AI tuning; `AIService`, the cues and Bootstrap are untouched.
+    - **Spot:** the guard post was built. The toll box is at (-8276, 300.08, -4814), about 40 studs from `Climb_GuardPost_PassFoot`. The camp is at least 30 studs from the road (Seln's sight range is 28). One companion spawn sits 24 studs from the road, under a 20-stud gate.
+    - **Camp:** `StairDeserterPost` / `StairDeserterPostService`, started from `WorldService`. It has 104 parts, 2 sounds, one steady light, no Neon and no particles.
+    - **Reward:** 400 once, 60 a kill, flag `DeserterQuartermaster`, through RecordMinibossDefeat.
+    - **Ledger:** the toll book reads through `ReadFind` only (discovery `StairTollLedger`, no Essence), with a server distance check. Its tally agrees line to line (four counted plus one under the hinge, 12 + 5 = 17).
+  - **Tests:** `test_stair_deserters` 1718/0 (red first, 13/19); guard_roster 213/0. Protected suites: no diff.
+    - Clean deflects break him in 11, with real posture decay.
+    - The minimum gap between impacts is 0.217 s.
+    - After a hit, the next cut lands 0.117 s after defence opens, which is 0.017 s beyond the deflect window. That margin is thin; judge it in Studio.
+    - Every cut telegraphs.
+  - **verify_all:** SUCCESS on a clean snapshot. In the shared checkout, `test_stair_deserters` cannot load because of another session's uncommitted `BiomeDressing.luau` ("no look for LowerJawTeeth").
+  - **Review (Sonnet):** FAIL, with two must-fixes; both are fixed.
+    - Deflects barely broke him: capacity was 155, and the test disabled decay.
+    - Nothing proved the string was readable: the gap and defendable-after-hit checks were added, plus a probe deflect step.
+    - Nits taken: the road gate, the ledger names, the stray ledger line, and the probe fighting the deserter away from Seln.
+    - Nits left: the service near-copies `SaltRoadCampService`, so a shared helper should come with the next camp card.
 
 ### M1-06 · The Chapter's ledger: the first road story with three doors
 - **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe for door 1 (acceptance 8), the greyed-line UI hand-off, a screenshot and the two-player check.

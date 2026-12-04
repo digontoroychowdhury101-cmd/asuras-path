@@ -153,6 +153,17 @@ Overworld.Minibosses = {
 			{ Spawn = "AR_TollRoad_Bandit_B", Mob = "SaltRoadBandit", Placement = at(-8730.20, 152.112, -1658.27, -92.70), Radius = 3 },
 		},
 	},
+	-- Expansion M1-05: the deserter quartermaster and two pass hands on the shoulder southwest of the built
+	-- Climb_GuardPost_PassFoot (StairDeserterPost.Homes maps to world space by Post.toWorld; test_stair_deserters
+	-- re-derives each spot and its clearance from every site).
+	DeserterQuartermaster = {
+		Id = "DeserterQuartermaster", Spawn = "MA_Stair_Quartermaster", Region = "MountainAscent", Subarea = "M1",
+		Placement = at(-8272, 297.515390, -4806, 112), Radius = 3,
+		Crew = {
+			{ Spawn = "MA_Stair_Deserter_A", Mob = "StairDeserter", Placement = at(-8280, 295.786019, -4798, 105), Radius = 3 },
+			{ Spawn = "MA_Stair_Deserter_B", Mob = "StairDeserter", Placement = at(-8266, 298.468723, -4800, 128), Radius = 3 },
+		},
+	},
 }
 
 -- PvP rings keep their ids (saved match records name only the id); Ring_SanctuaryPromenade stays in the
