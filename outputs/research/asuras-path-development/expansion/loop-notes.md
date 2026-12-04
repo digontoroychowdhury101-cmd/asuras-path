@@ -19,6 +19,16 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iteration 28 · M2-06 · Robber Crew hunts (5 Dec 2026)
+
+- **Started:** from a2b7acf, usage 55% of the 5-hour window (weekly 82%).
+- **Why this card:** it is the only Ready card whose dependencies are met. M1-03 and M2-03 are Verified for one player. M1-07 and M1-08 wait on M1-04 and M1-05, which are Built with Studio owed. O-03, O-04 and O-06 need a Studio turn.
+- **How it is built:** a Sonnet builder writes the tests first, in the clean worktree `work/m1_06/clean`, then a Sonnet review. agy is out of quota.
+- **Paused, 01:10:**
+  - The Sonnet builder was cut off when the session ended. Its partial work stays in the worktree: `RobberCrews.luau`, the test, the Hermit dialogue and the `WorldService` start.
+  - Codex hit its usage limit; it resets at about 04:19.
+  - The weekly window is at 84%, so the card waits for codex rather than another Claude builder. The same brief is rerun when codex resets.
+
 ## Iteration 27 · O-01 · A fair probe for the grave-robber captain (4 Dec 2026)
 
 - **Build:** a Sonnet builder rewrote only `finish()` in `tools/probes/m1_03_grave_robbers.luau`: a real Light opens the fight, then break, check, Heavy.

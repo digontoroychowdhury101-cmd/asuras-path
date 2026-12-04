@@ -770,7 +770,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Studio (v276): `m2_05_witness` PASS (solo).
 
 ### M2-06 · Robber Crew hunts
-- **Status:** Ready
+- **Status:** Building, paused (5 Dec 2026, from a2b7acf). The loop stopped when weekly usage reached 86%. The partial work is uncommitted in the worktree `work/m1_06/clean`: `RobberCrews.luau`, `test_robber_crews.luau`, the Hermit dialogue and the `WorldService` start. Resume with codex after its usage limit resets.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M1-03, M2-03 · **Design:** EX-45
 - **What the player sees:** the Hermit sells a rumour that a crew has opened a grave. Tracks (spades, torn sacks, lamp oil) lead to a camp.
