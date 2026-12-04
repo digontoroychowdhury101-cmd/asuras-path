@@ -7,12 +7,16 @@ court floor to the finial, the court face 32 in front of the shaft centre (world
 thirds of the height and thinning round the front. Replaces the rejected pagoda (Frost_BellTower_Iced, 84 tall), which stays in the kit unplaced.
 
 Kit frame (frostmere_common): 1 BU = 1 stud, Z up, the shaft centre on the court floor at the origin, the court face toward -Y (Roblox +Z).
-  - Plinth z 0..20, battered and rusticated, 112 wide, running back 68 under the ice. The porch is a pointed recess in its court face (16 wide, 8 deep):
-    an ossuary wall of skulls and bone ends at its back and the small mourning bell hung inside, lip 9 above the floor, so it is reachable from the court.
-  - Three shaft stages (96, 76, 56 tall; 64, 58, 52 wide), each with paired corner buttresses and set-offs, lancets on the three open faces, a band
-    course, a bone frieze of skulls in niches and a deep corbelled eave.
-  - The belfry (48 wide, 48 tall), open on four sides under pointed arches, the great bronze bell hung from a bronze headstock. Neither bell has a
-    clapper (the player brings it). Then the stepped crown and a bronze finial at 340.
+Revised 4 Dec 2026 after the creator's review ("all of the above"): more colossal, darker and grimmer, more frozen, more ossuary ornament.
+  - Plinth z 0..28, 152 wide, battered and rusticated in six set-back courses, its front 72 ahead of the shaft centre (the kit's frontmost face; it is
+    placed at world x -1884) and running back 100 under the ice. A broken parapet rings the snow terrace; fallen blocks lie on it and along the flanks.
+    The porch is a pointed recess (18 wide, 10 deep): an ossuary wall of skulls and bone ends, and the mourning bell, lip 9 above the floor.
+    Over it a steep gable with a great skull on crossed femurs and skulls along both rakes; six lantern niches in the court face.
+  - Three shaft stages (92, 76, 58 tall; 80, 68, 56 wide). Paired corner buttresses with flared, snow-capped feet on the lower two, femur ribs bound
+    up the open faces' buttresses, lancets ringed with skulls on the court face and frozen solid on the flanks, rimed band courses, a bone frieze and a
+    corbel table with corbels lost. Frozen cascades hang from every eave (none in front of the court-face lancets).
+  - The belfry (54 wide, 54 tall) on heavy corner piers, open on four sides, the great bronze bell (lip radius 11.5). Neither bell has a clapper (the
+    player brings it). Then the stepped crown and a bronze finial at 340.
 Sub-meshes are split by section and material so each stays under 18k triangles and each collides on its own in Roblox.
 New maps: Oss_Stone, Oss_StoneBase (the plinth), Oss_StoneDark and Oss_Bone (a frieze row, a skull face and plain bone in one atlas) at 2048, Oss_Bronze and Oss_Ice 1024, Oss_Void and Oss_Glow 256.
 The snow reuses the Frostmere kit's Frost_Snow. The plinth's lantern niches hold Glow_Lanterns; the game adds the lights.
@@ -25,14 +29,14 @@ exec(compile(Path(__file__).read_text(encoding="utf-8"), "frostmere_common.py", 
 
 NAME = "Frost_OssuaryBellTower"
 TOP = 340.0
-STAGES = [(64.0, 96.0), (58.0, 76.0), (52.0, 56.0)]  # (width, height); stage 0 stands on the plinth at z 20
-PLINTH_H = 20.0
-BELFRY_W, BELFRY_H = 48.0, 48.0
-EAVE = [10.0, 9.0, 8.0]  # cornice overhang per stage
+STAGES = [(80.0, 92.0), (68.0, 76.0), (56.0, 58.0)]  # (width, height); stage 0 stands on the plinth at z 28
+PLINTH_H = 28.0
+BELFRY_W, BELFRY_H = 54.0, 54.0
+EAVE = [11.0, 10.0, 9.0]  # cornice overhang per stage
 
 
 # ------------------------------------------------------------------------------------------ maps
-def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, grime=0.35, cracks=0.6):
+def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, grime=0.35, cracks=0.6, moss=0.3, hoar=0.18):
     """Tileable coursed ashlar: `rows` courses in the tile, blocks 5..10 studs long, recessed joints, chamfered arrises, rain grime, rime on upper arrises."""
     R = np.random.default_rng(seed)
     px = n / tile_studs
@@ -76,19 +80,23 @@ def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, gri
     c = np.array(base) * np.where(joint[..., None], 0.45, tonemap[..., None]) * (0.92 + 0.06 * f1[..., None])
     c = c * (1 - grime * rain[..., None]) + np.array([0.12, 0.11, 0.10]) * grime * rain[..., None] * 0.5
     c = c * (1 + 0.09 * age[..., None]) * (1 - 0.6 * crack[..., None])
+    mo = np.clip((field(n, 2.2, seed + 8) - 0.5) * 0.9, 0, 1) * moss  # dark moss in broad patches
+    c = c * (1 - mo[..., None]) + np.array([0.15, 0.18, 0.12]) * mo[..., None]
+    ho = np.clip((field(n, 2.4, seed + 9) - 1.0) * 0.8, 0, 1) * hoar  # hoarfrost crust in broad patches (a fine field read as speckle)
+    c = c + (np.array([0.84, 0.88, 0.93]) - c) * ho[..., None]
     c = c * np.where(pit[..., None] > 1.7, 0.72, 1.0)
     c = c + (np.array([0.86, 0.90, 0.96]) - c) * (0.55 * top_edge[..., None])
     h = hgt * 0.6 + 0.05 * f1 + 0.025 * f2 - 0.06 * np.clip(pit - 1.5, 0, 2) - 0.2 * crack
-    rough = np.where(joint, 0.96, 0.8 + 0.07 * f2 - 0.12 * top_edge)
+    rough = np.where(joint, 0.96, 0.8 + 0.07 * f2 - 0.12 * top_edge) + 0.08 * mo - 0.15 * ho
     return c, h, rough
 
 
 def stone_maps():
-    c, h, r = ashlar(2048, 32.0, 8, (0.71, 0.66, 0.57), 6101, 7, 10)
+    c, h, r = ashlar(2048, 32.0, 8, (0.60, 0.56, 0.49), 6101, 7, 10, grime=0.45, cracks=0.8)
     mk("Oss_Stone", c, h, r, 6.0)
-    c, h, r = ashlar(2048, 32.0, 8, (0.52, 0.48, 0.42), 6105, 8, 11, tone=0.15, grime=0.5, cracks=0.9)
+    c, h, r = ashlar(2048, 32.0, 8, (0.42, 0.39, 0.34), 6105, 8, 11, tone=0.15, grime=0.6, cracks=1.0, moss=0.5, hoar=0.15)
     mk("Oss_StoneBase", c, h, r, 7.0)
-    c, h, r = ashlar(2048, 16.0, 8, (0.47, 0.43, 0.37), 6111, 6, 9, tone=0.08, grime=0.25, cracks=0.4)  # warm, to sit with the bone stone
+    c, h, r = ashlar(2048, 16.0, 8, (0.38, 0.35, 0.31), 6111, 6, 9, tone=0.08, grime=0.3, cracks=0.5, moss=0.2)  # warm, to sit with the bone stone
     mk("Oss_StoneDark", c, h, r, 6.0)
     n = 256
     v = 0.03 + 0.01 * field(n, 1.0, 6121)
@@ -165,9 +173,9 @@ def bone_maps():
     q = (u < 1024) & (v < 1024)
     h[q] = np.where(sm[q], 0.2 + 0.7 * sh[q], 0.2)
     dark[q] = np.where(sm[q], sd[q], 0.3)
-    col = np.array([0.80, 0.76, 0.66]) * (0.9 + 0.07 * f1[..., None]) * (1 - 0.82 * dark[..., None])
+    col = np.array([0.68, 0.62, 0.51]) * (0.9 + 0.07 * f1[..., None]) * (1 - 0.82 * dark[..., None])
     grime = np.clip((field(n, 1.2, 6134, 10.0) - 0.2) * 0.5, 0, 1)
-    col = col * (1 - 0.35 * grime[..., None]) + np.array([0.18, 0.15, 0.10]) * 0.35 * grime[..., None]
+    col = col * (1 - 0.5 * grime[..., None]) + np.array([0.18, 0.15, 0.10]) * 0.5 * grime[..., None]
     col = col * np.where(pit[..., None] > 1.8, 0.75, 1.0)
     mk("Oss_Bone", col, h, 0.72 + 0.1 * f2 + 0.2 * dark, 7.0)
 
@@ -284,11 +292,11 @@ def band(bm, rz, W, half, z0, h, proj, tile_w):
             l[uvl].uv = ((t + half) / (2 * half) * tiles, 0.5 + 0.5 * fz) if front else (0.75 + 0.2 * (t + half) / (2 * half), 0.1 + 0.3 * fz)
 
 
-def skull(bm, x, y, z, s, rz=0.0, tilt=0.0):
+def skull(bm, x, y, z, s, rz=0.0, tilt=0.0, seg=(12, 8)):
     """A front-facing skull (cranium, the jaw lost) s studs tall; UVs front-projected onto the Oss_Bone skull face. Its base sits at z."""
     uvl = bm.loops.layers.uv.verify()
     before = set(bm.faces)
-    vs = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.5)["verts"]
+    vs = bmesh.ops.create_uvsphere(bm, u_segments=seg[0], v_segments=seg[1], radius=0.5)["verts"]
     for v in vs:
         cx, cy, cz = v.co
         v.co = Vector((cx * (0.92 - 0.25 * max(0.0, -cz) ** 2) * s, cy * (0.9 if cy < 0 else 0.75) * s, (cz * 1.05 + (0.08 if cz > 0 else 0.0)) * s))
@@ -372,73 +380,150 @@ def icicles(bm, rz, W, half, z, count, seed, lmax):
 
 
 # ------------------------------------------------------------------------------------------ the tower
+def plain_uv(bm, faces):
+    """Move the faces' UVs into the Oss_Bone atlas's plain-bone quadrant (long bones, ribs)."""
+    uvl = bm.loops.layers.uv.verify()
+    for f in faces:
+        for l in f.loops:
+            u, v = l[uvl].uv
+            l[uvl].uv = (0.55 + 0.4 * (u % 1.0), 0.05 + 0.4 * (v % 1.0))
+
+
+def femur(bm, p0, p1, r):
+    """A long bone from p0 to p1 with knuckled ends (the ossuary's ribs and crossed bones)."""
+    before = set(bm.faces)
+    fr = [0.0, 0.035, 0.13, 0.5, 0.87, 0.965, 1.0]
+    rad = [1.15, 1.45, 0.72, 0.6, 0.72, 1.45, 1.15]
+    tube(bm, [p0.lerp(p1, f) for f in fr], [r * k for k in rad], sides=8)
+    plain_uv(bm, [f for f in bm.faces if f not in before])
+
+
+def ice_curtain(bm, x, y, ztop, L, rx, ry, rz, seed, sides=20, rings=12, uvs=16.0):
+    """A frozen cascade hanging from an eave's lip: a fluted sheet rx wide along the face, ry deep, narrowing to a point L below."""
+    R = random.Random(seed)
+    sd, ph = R.uniform(0, 100), R.uniform(0, TAU)
+    tan, out = Vector((math.cos(rz), math.sin(rz), 0)), Vector((math.sin(rz), -math.cos(rz), 0))
+    uvl = bm.loops.layers.uv.verify()
+    rows = []
+    for j in range(rings + 1):
+        f = j / rings
+        sc = 1 - 0.88 * f ** 0.8
+        z = ztop - L * f + (0.8 * noise.noise(Vector((f * 4, sd, 0))) if 0 < j < rings else 0.0)
+        row = []
+        for k in range(sides):
+            a = TAU * k / sides
+            m = 1 + 0.14 * math.sin(7 * a + ph + 3 * f) + 0.2 * noise.noise(Vector((math.cos(a) + sd, math.sin(a), f * 3)))
+            p = Vector((x, y, z)) + tan * math.cos(a) * rx * sc * m + out * math.sin(a) * ry * sc * m
+            row.append(bm.verts.new(p))
+        rows.append(row)
+    per = max(1, round(TAU * rx / uvs))
+    for j in range(rings):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            fc = bm.faces.new((rows[j][k], rows[j][k2], rows[j + 1][k2], rows[j + 1][k]))
+            for l, kk in zip(fc.loops, (k, k + 1, k + 1, k)):
+                l[uvl].uv = (kk / sides * per, l.vert.co.z / uvs)
+    tip = bm.verts.new(Vector((x, y, ztop - L - 2.5)))
+    for k in range(sides):
+        fc = bm.faces.new((rows[-1][(k + 1) % sides], rows[-1][k], tip))
+        for l in fc.loops:
+            l[uvl].uv = (l.vert.co.x / uvs, l.vert.co.z / uvs)
+    fc = bm.faces.new(rows[0])
+    for l in fc.loops:
+        l[uvl].uv = (l.vert.co.x / uvs, l.vert.co.y / uvs)
+
+
 def tower():
     rng.seed(6200)
     R = random.Random(6200)
-    S_pl, S = bmesh.new(), [bmesh.new() for _ in STAGES]
+    S_plf, S_pls, S = bmesh.new(), bmesh.new(), [bmesh.new() for _ in STAGES]
     S_bel, S_cr = bmesh.new(), bmesh.new()
-    T_lo, T_mid, T_hi = bmesh.new(), bmesh.new(), bmesh.new()
-    VOID, BONE_P, BONE_F, BRZ, ICE_B, ICE_S, ICE_F, SNOW, GLOW = (bmesh.new() for _ in range(9))
-    NICHES = (-43.0, -26.0, 26.0, 43.0)  # lantern niches in the plinth's court face, either side of the porch
+    T_pl, T_lo, T_mid, T_hi = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    VOID, BONE_P, BONE_F, BONE_W, BONE_R, BRZ = (bmesh.new() for _ in range(6))
+    ICE_B, ICE_S, ICE_C, ICE_F, SNOW, GLOW = (bmesh.new() for _ in range(6))
+    NICHES = (-62.0, -44.0, -26.0, 26.0, 44.0, 62.0)  # lantern niches in the plinth's court face
 
-    # --- plinth: battered core, rusticated courses on the court face and flanks, a stepped base moulding and a cornice
-    PW, PB, PF = 56.0, 68.0, -32.0  # half-width, back, court face (y)
-    pa, pR, pz = 8.0, 11.0, 8.0  # the porch: half-span, arch radius, springing
-    FW = -PF  # the court face's half-width in fpt terms
+    # --- plinth: a battered, rusticated base 152 wide and 172 deep, 28 tall, a snow terrace on it in front of the shaft
+    PW, PB, PF, H = 76.0, 100.0, -72.0, PLINTH_H
+    pa, pR, pz, pd = 9.0, 12.5, 10.0, 10.0  # the porch: half-span, arch radius, springing, depth
+    FW = -PF
 
     def side_span(rz, ext_front=0.0, inset=0.0):
-        """t range of a flank (rz = +-pi/2) from the court face (extended by ext_front) to the back."""
         return (PF - ext_front + inset, PB) if rz > 0 else (-PB, -PF + ext_front - inset)
 
-    bx(S_pl, (-PW + 1 - pa) / 2, (PF + 1 + PB) / 2, 0, PW - 1 - pa, PB - PF - 1, PLINTH_H, bev=0.0, uvs=32)
-    bx(S_pl, (PW - 1 + pa) / 2, (PF + 1 + PB) / 2, 0, PW - 1 - pa, PB - PF - 1, PLINTH_H, bev=0.0, uvs=32)
-    bx(S_pl, 0, (PF + 8 + PB) / 2, 0, 2 * pa, PB - PF - 8, PLINTH_H, bev=0.0, uvs=32)
-    for dz, pr in ((0.0, 2.2), (1.4, 1.5), (2.6, 0.8)):  # base moulding, stepped
-        for t0, t1 in ((-PW - pr, -pa - 1.8), (pa + 1.8, PW + pr)):
-            fbox(T_lo, 0.0, FW, t0, t1, dz, dz + 1.4, -1, pr, bev=0.12)
+    for x0, x1 in ((-PW + 1, -pa), (pa, PW - 1)):
+        bx(S_plf, (x0 + x1) / 2, (PF + 1 + PB) / 2, 0, x1 - x0, PB - PF - 1, H, bev=0.0, uvs=32)
+    bx(S_plf, 0, (PF + pd + PB) / 2, 0, 2 * pa, PB - PF - pd, H, bev=0.0, uvs=32)
+    for dz, pr in ((0.0, 2.6), (1.5, 1.8), (2.8, 1.0)):  # base moulding, stepped
+        for t0, t1 in ((-PW - pr, -pa - 2.0), (pa + 2.0, PW + pr)):
+            fbox(T_pl, 0.0, FW, t0, t1, dz, dz + 1.5, -1, pr, bev=0.12)
         for rz in (math.pi / 2, -math.pi / 2):
-            fbox(T_lo, rz, PW, *side_span(rz, pr), dz, dz + 1.4, -1, pr, bev=0.12)
-    for c in range(4):  # rusticated courses, each set back a little (the batter)
-        z0, inset = 4.0 + c * 3.6, 0.35 * c
+            fbox(T_pl, rz, PW, *side_span(rz, pr), dz, dz + 1.5, -1, pr, bev=0.12)
+    for c in range(6):  # rusticated courses, each set back (the batter); a few blocks have fallen out
+        z0, inset = 4.2 + c * 3.6, 0.55 * c
         for rz in OPEN:
             W = (FW if rz == 0.0 else PW) - inset
             span = (-PW + inset, PW - inset) if rz == 0.0 else side_span(rz, 0.0, inset)
             t = span[0]
             while t < span[1] - 0.5:
                 L = min(R.uniform(6.0, 10.0), span[1] - t)
-                gaps = [(-pa - 2, pa + 2)] + ([(tc - 3.2, tc + 3.2) for tc in NICHES] if c < 3 else []) if rz == 0.0 else []
+                gaps = ([(-pa - 2, pa + 2)] + ([(tc - 3.6, tc + 3.6) for tc in NICHES] if c < 4 else [])) if rz == 0.0 else []
                 hit = next(((lo, hi) for lo, hi in gaps if t + L > lo and t < hi), None)
-                if hit:  # leave the porch mouth, its jambs and the niches open
+                if hit:
                     if t < hit[0] - 1.0:
                         L = hit[0] - t
                     else:
                         t = hit[1]
                         continue
-                fbox(S_pl, rz, W, t + 0.18, t + L - 0.18, z0 + 0.18, z0 + 3.42, -0.5, 0.9 + R.uniform(-0.15, 0.2), bev=0.45, uvs=32)
+                if R.random() > 0.06:
+                    fbox(S_plf if rz == 0.0 else S_pls, rz, W, t + 0.2, t + L - 0.2, z0 + 0.2, z0 + 3.4, -0.5, 1.0 + R.uniform(-0.2, 0.3), bev=0.5, uvs=32)
                 t += L
-    for t0, t1 in ((-PW - 1.5, -pa - 2), (pa + 2, PW + 1.5)):  # cornice
-        fbox(T_lo, 0.0, FW, t0, t1, PLINTH_H - 2.2, PLINTH_H, -1, 1.6, bev=0.2)
-    fbox(T_lo, 0.0, FW, -pa - 2, pa + 2, PLINTH_H - 1.2, PLINTH_H, -1, 1.6, bev=0.2)
+    for t0, t1 in ((-PW - 1.8, -pa - 2), (pa + 2, PW + 1.8)):  # cornice
+        fbox(T_pl, 0.0, FW, t0, t1, H - 2.4, H, -1, 1.8, bev=0.2)
     for rz in (math.pi / 2, -math.pi / 2):
-        fbox(T_lo, rz, PW, *side_span(rz, 1.5), PLINTH_H - 2.2, PLINTH_H, -1, 1.6, bev=0.2)
-    for x0, x1 in ((-PW, -34.0), (34.0, PW)):  # snow on the plinth's shoulders (the shaft covers the middle)
-        bx(SNOW, (x0 + x1) / 2, (PF + PB) / 2, PLINTH_H, x1 - x0 + 2.6, PB - PF + 1.0, 0.9, bev=0.35, jag=0.4, uvs=12)
+        fbox(T_pl, rz, PW, *side_span(rz, 1.8), H - 2.4, H, -1, 1.8, bev=0.2)
+    bx(SNOW, 0, (PF + PB) / 2, H, 2 * PW + 2.6, PB - PF + 1.0, 1.0, bev=0.4, jag=0.5, uvs=12)  # the terrace's snow
+    for rz in OPEN:  # a parapet round the terrace, broken in places
+        W = FW if rz == 0.0 else PW
+        span = (-PW, PW) if rz == 0.0 else side_span(rz)
+        t = span[0]
+        while t < span[1] - 1.0:
+            L = min(8.0, span[1] - t)
+            if rz == 0.0 and t + L > -pa - 12 and t < pa + 12:  # the portal's gable stands here
+                t = pa + 12
+                continue
+            r = R.random()
+            if r > 0.14:
+                top = H + 1.0 + (3.6 if r > 0.3 else R.uniform(1.0, 2.6))
+                fbox(T_pl, rz, W, t + 0.1, t + L - 0.1, H + 0.6, top, -3.0, -0.6, bev=0.25, jag=(0.0 if r > 0.3 else 0.8))
+                if r > 0.3:
+                    fbox(T_pl, rz, W, t, t + L, top, top + 0.8, -3.3, -0.3, bev=0.2)
+                    fbox(SNOW, rz, W, t + 0.1, t + L - 0.1, top + 0.8, top + 1.3, -3.2, -0.4, bev=0.15, uvs=12)
+            else:  # fallen: its stones lie on the terrace
+                p = fpt(rz, W, t + L / 2, 0, -5.5)
+                bx(S_pls, p.x, p.y, H + 0.5, R.uniform(2.0, 3.5), R.uniform(1.5, 2.5), R.uniform(1.2, 2.0), rz=R.uniform(0, TAU), bev=0.4, jag=0.5, uvs=32)
+            t += L
+    for _ in range(18):  # rubble along the flanks, fallen from the tower over the years
+        sx = R.choice((-1, 1))
+        x, y = sx * R.uniform(PW + 1.5, PW + 10.0), R.uniform(PF + 6, PB - 10)
+        s = R.uniform(1.6, 5.0)
+        bx(S_pls, x, y, -1.0, s * R.uniform(0.8, 1.4), s * R.uniform(0.7, 1.2), s * R.uniform(0.5, 0.9), rz=R.uniform(0, TAU), bev=0.5, jag=0.7, uvs=32)
 
-    # --- the porch: a pointed recess 16 wide in the court face, jambs, voussoirs and hood, the ossuary wall and the mourning bell
+    # --- the porch: a pointed recess 18 wide and 10 deep, jambs, voussoirs and hood, the ossuary wall and the mourning bell
     inner, _ = arch(pa, pR, 0.0)
     apex = pz + inner[-1][1]
-    spandrels(T_lo, 0.0, FW, pa, pR, pz, PLINTH_H, -8.0, 0.0)
+    spandrels(T_pl, 0.0, FW, pa, pR, pz, H, -pd, 0.0)
     for sgn in (-1, 1):
-        t0, t1 = sorted((sgn * pa, sgn * (pa + 1.8)))
-        fbox(T_lo, 0.0, FW, t0, t1, 0.8, pz - 1.2, -0.5, 1.2, bev=0.2)  # jamb shafts
-        c_ = sgn * (pa + 0.9)
-        fbox(T_lo, 0.0, FW, c_ - 1.6, c_ + 1.6, pz - 1.2, pz, -0.5, 1.6, bev=0.25)  # capitals
-        fbox(T_lo, 0.0, FW, c_ - 1.5, c_ + 1.5, 0, 0.8, -0.5, 1.5, bev=0.2)  # bases
-    arch_ring(T_lo, 0.0, FW, pa, pR, 2.4, pz, -0.5, 1.2, n=9)
-    arch_ring(T_lo, 0.0, FW, pa + 2.4, pR + 2.4, 0.9, pz, -0.5, 1.8, n=9)  # the hood mould
-    bx(VOID, 0, PF + 8.2, 0, 2 * pa, 0.4, apex, bev=0.0)  # a dark backing behind the bone wall
+        t0, t1 = sorted((sgn * pa, sgn * (pa + 2.0)))
+        fbox(T_pl, 0.0, FW, t0, t1, 0.9, pz - 1.3, -0.5, 1.3, bev=0.2)
+        c_ = sgn * (pa + 1.0)
+        fbox(T_pl, 0.0, FW, c_ - 1.8, c_ + 1.8, pz - 1.3, pz, -0.5, 1.8, bev=0.25)
+        fbox(T_pl, 0.0, FW, c_ - 1.7, c_ + 1.7, 0, 0.9, -0.5, 1.7, bev=0.2)
+    arch_ring(T_pl, 0.0, FW, pa, pR, 2.6, pz, -0.5, 1.3, n=9)
+    arch_ring(T_pl, 0.0, FW, pa + 2.6, pR + 2.6, 1.0, pz, -0.5, 1.9, n=9)
+    bx(VOID, 0, PF + pd + 0.2, 0, 2 * pa, 0.4, apex, bev=0.0)
 
-    def halfw(zz):  # the porch opening's half-width at height zz
+    def halfw(zz):
         if zz <= pz:
             return pa
         dz = zz - pz
@@ -456,25 +541,44 @@ def tower():
         if row % 2 == 0:
             n_ = int(2 * lim / 0.82)
             for i in range(n_):
-                bone_end(BONE_P, -lim + (i + 0.5) * 2 * lim / n_, PF + 7.0, zc + 0.45, 0.32, 1.2, (0.78, 0.2))
+                bone_end(BONE_P, -lim + (i + 0.5) * 2 * lim / n_, PF + pd - 1.2, zc + 0.45, 0.32, 1.2, (0.78, 0.2))
         else:
             n_ = int(2 * lim / 1.72)
             for i in range(n_):
-                skull(BONE_P, -lim + (i + 0.5) * 2 * lim / n_, PF + 7.4, zc + 0.04, 1.55, rz=R.uniform(-0.25, 0.25), tilt=R.uniform(-0.12, 0.12))
+                skull(BONE_P, -lim + (i + 0.5) * 2 * lim / n_, PF + pd - 0.6, zc + 0.04, 1.55, rz=R.uniform(-0.25, 0.25), tilt=R.uniform(-0.12, 0.12), seg=(10, 7))
         zc += rh
         row += 1
-    # the portal: an outer order, flanking piers and a steep gable over the porch carrying a great skull, so the door reads from the court
-    arch_ring(T_lo, 0.0, FW, pa + 3.3, pR + 3.3, 2.0, pz, -0.5, 2.4, n=9)
+    by = PF + 6.0  # the mourning bell; its lip 9 above the court, so it can be reached
+    bx(BRZ, 0, (by + PF + pd) / 2, 16.0, 0.9, PF + pd - by + 0.4, 0.8, bev=0.1)
+    bx(BRZ, 0, by, 14.9, 0.7, 0.7, 1.9, bev=0.1)
+    lathe_bell(BRZ, 5.6, 3.0, 9.0, y=by, seg=32)
+
+    # --- the portal: an outer order, buttressed piers and a steep gable rising over the parapet with a great skull on crossed bones
+    arch_ring(T_pl, 0.0, FW, pa + 3.6, pR + 3.6, 2.2, pz, -0.5, 2.6, n=9)
     for sgn in (-1, 1):
-        t0, t1 = sorted((sgn * (pa + 5.6), sgn * (pa + 9.4)))
-        fbox(T_lo, 0.0, FW, t0, t1, 0, 27.0, -0.5, 2.6, bev=0.3)
-        prism(T_lo, [fpt(0.0, FW, t0, 27.0, -0.5), fpt(0.0, FW, t1, 27.0, -0.5), fpt(0.0, FW, (t0 + t1) / 2, 32.0, -0.5)], dvec(0.0, -0.5, 2.6), 16)
-    prism(T_lo, [fpt(0.0, FW, -(pa + 5.6), 21.0, -0.5), fpt(0.0, FW, pa + 5.6, 21.0, -0.5), fpt(0.0, FW, 0.0, 37.0, -0.5)], dvec(0.0, -0.5, 1.6), 16)
-    prism(T_lo, [fpt(0.0, FW, -(pa + 6.6), 20.4, 1.0), fpt(0.0, FW, pa + 6.6, 20.4, 1.0), fpt(0.0, FW, 0.0, 38.4, 1.0)], dvec(0.0, 1.0, 2.3), 16)
-    prism(VOID, [fpt(0.0, FW, -5.0, 23.0, 2.3), fpt(0.0, FW, 5.0, 23.0, 2.3), fpt(0.0, FW, 0.0, 32.5, 2.3)], dvec(0.0, 2.3, 2.4), 8)
-    skull(BONE_P, 0.0, PF - 2.4, 24.4, 5.0)  # its brow 4.7 past the court face, still inside the 6-stud margin
+        t0, t1 = sorted((sgn * (pa + 6.2), sgn * (pa + 10.8)))
+        fbox(T_pl, 0.0, FW, t0, t1, 0, 36.0, -0.5, 3.0, bev=0.3)
+        prism(T_pl, [fpt(0.0, FW, t0, 36.0, -0.5), fpt(0.0, FW, t1, 36.0, -0.5), fpt(0.0, FW, (t0 + t1) / 2, 43.0, -0.5)], dvec(0.0, -0.5, 3.0), 16)
+        prism(T_pl, [fpt(0.0, FW, t0, 0.0, 3.0), fpt(0.0, FW, t0, 0.0, 6.0), fpt(0.0, FW, t0, 12.0, 3.0)], fpt(0.0, FW, t1, 0, 0) - fpt(0.0, FW, t0, 0, 0), 16)
+    prism(T_pl, [fpt(0.0, FW, -(pa + 6.2), 25.0, -0.5), fpt(0.0, FW, pa + 6.2, 25.0, -0.5), fpt(0.0, FW, 0.0, 50.0, -0.5)], dvec(0.0, -0.5, 1.8), 16)
+    prism(T_pl, [fpt(0.0, FW, -(pa + 7.4), 24.2, 1.1), fpt(0.0, FW, pa + 7.4, 24.2, 1.1), fpt(0.0, FW, 0.0, 51.8, 1.1)], dvec(0.0, 1.1, 2.6), 16)
+    I_ = [(-7.0, 27.5), (7.0, 27.5), (0.0, 44.0)]  # a sunk stone tympanum framed by a moulding, the bone relief on it
+    O_ = [(-8.8, 26.5), (8.8, 26.5), (0.0, 46.4)]
+    prism(S_plf, [fpt(0.0, FW, t, zz, 2.6) for t, zz in I_], dvec(0.0, 2.6, 2.8), 32)
+    for i in range(3):
+        j = (i + 1) % 3
+        prism(T_pl, [fpt(0.0, FW, *O_[i], 2.6), fpt(0.0, FW, *O_[j], 2.6), fpt(0.0, FW, *I_[j], 2.6), fpt(0.0, FW, *I_[i], 2.6)], dvec(0.0, 2.6, 3.6), 16)
+    for sgn in (-1, 1):  # crossed bones behind the great skull
+        femur(BONE_P, fpt(0.0, FW, -6.0 * sgn, 28.5, 3.4), fpt(0.0, FW, 6.0 * sgn, 41.5, 3.4), 0.55)
+    skull(BONE_P, 0.0, PF - 3.0, 29.5, 6.0, seg=(16, 10))
+    for sgn in (-1, 1):  # skulls along the gable's rakes
+        for i in range(7):
+            f = (i + 0.5) / 7
+            t, zz = sgn * (pa + 7.0) * (1 - f), 25.0 + 26.0 * f
+            p = fpt(0.0, FW, t, 0, 2.9)
+            skull(BONE_P, p.x, p.y, zz, 1.6, rz=R.uniform(-0.2, 0.2), seg=(10, 7))
     for tc in NICHES:  # lantern niches: a dark pointed recess, a framed head, a sill and a glowing stone lantern
-        nz, nw, nh = 6.5, 3.2, 6.0
+        nz, nw, nh = 7.0, 3.6, 7.0
         inner_n, _ = arch(nw / 2, nw * 0.75, 0.0, 6)
         sp = nz + nh - inner_n[-1][1]
         prism(VOID, [fpt(0.0, FW, tc - nw / 2, nz, -1.0), fpt(0.0, FW, tc + nw / 2, nz, -1.0), fpt(0.0, FW, tc + nw / 2, sp, -1.0),
@@ -483,37 +587,38 @@ def tower():
             for (a0, b0), (a1, b1) in zip(inner_n, inner_n[1:]):
                 prism(VOID, [fpt(0.0, FW, tc + sgn * a0, sp + b0, -1.0), fpt(0.0, FW, tc + sgn * a1, sp + b1, -1.0), fpt(0.0, FW, tc, sp + b1, -1.0),
                              fpt(0.0, FW, tc, sp + b0, -1.0)], dvec(0.0, -1.0, -0.9), 8)
-            j0, j1 = sorted((tc + sgn * nw / 2, tc + sgn * (nw / 2 + 1.0)))
-            fbox(T_lo, 0.0, FW, j0, j1, nz - 0.2, sp, -1.0, 1.2, bev=0.15)
-        arch_ring(T_lo, 0.0, FW, nw / 2, nw * 0.75, 1.0, sp, -1.0, 1.2, n=6, t0=tc)
-        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.6, tc + nw / 2 + 1.6, nz - 1.6, nz, -1.0, 1.9, bev=0.2)
-        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.6, tc + nw / 2 + 1.6, 3.6, nz - 1.6, -1.0, 0.9, bev=0.2)  # a plain panel under the sill
-        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.2, tc + nw / 2 + 1.2, sp + nw * 0.75 + 1.2, 14.8, -1.0, 0.9, bev=0.2)  # the stone over the head
-        fbox(T_lo, 0.0, FW, tc - 1.0, tc + 1.0, nz, nz + 0.5, -0.9, 0.5, bev=0.1)  # the lantern's foot
-        fbox(GLOW, 0.0, FW, tc - 0.75, tc + 0.75, nz + 0.5, nz + 2.6, -0.8, 0.4, bev=0.08)
-        fbox(T_lo, 0.0, FW, tc - 1.05, tc + 1.05, nz + 2.6, nz + 3.2, -0.9, 0.55, bev=0.12)  # its cap
-        fbox(SNOW, 0.0, FW, tc - nw / 2 - 1.4, tc + nw / 2 + 1.4, nz, nz + 0.4, 0.0, 1.8, bev=0.12, uvs=12)
-    # the mourning bell, hung from a bronze bracket out of the back wall; lip 9 above the court, so it can be reached
-    by = PF + 4.2
-    bx(BRZ, 0, (by + PF + 8.0) / 2, 15.0, 0.9, PF + 8.0 - by + 0.4, 0.8, bev=0.1)
-    bx(BRZ, 0, by, 13.9, 0.7, 0.7, 1.9, bev=0.1)
-    lathe_bell(BRZ, 4.6, 2.6, 9.0, y=by, seg=32)
+            j0, j1 = sorted((tc + sgn * nw / 2, tc + sgn * (nw / 2 + 1.1)))
+            fbox(T_pl, 0.0, FW, j0, j1, nz - 0.2, sp, -1.0, 1.3, bev=0.15)
+        arch_ring(T_pl, 0.0, FW, nw / 2, nw * 0.75, 1.1, sp, -1.0, 1.3, n=6, t0=tc)
+        fbox(T_pl, 0.0, FW, tc - nw / 2 - 1.8, tc + nw / 2 + 1.8, nz - 1.7, nz, -1.0, 2.0, bev=0.2)
+        fbox(T_pl, 0.0, FW, tc - nw / 2 - 1.8, tc + nw / 2 + 1.8, 3.8, nz - 1.7, -1.0, 1.0, bev=0.2)
+        fbox(T_pl, 0.0, FW, tc - nw / 2 - 1.3, tc + nw / 2 + 1.3, sp + nw * 0.75 + 1.3, 18.6, -1.0, 1.0, bev=0.2)
+        fbox(T_pl, 0.0, FW, tc - 1.1, tc + 1.1, nz, nz + 0.5, -0.9, 0.5, bev=0.1)
+        fbox(GLOW, 0.0, FW, tc - 0.85, tc + 0.85, nz + 0.5, nz + 2.9, -0.8, 0.4, bev=0.08)
+        fbox(T_pl, 0.0, FW, tc - 1.15, tc + 1.15, nz + 2.9, nz + 3.5, -0.9, 0.55, bev=0.12)
+        fbox(SNOW, 0.0, FW, tc - nw / 2 - 1.6, tc + nw / 2 + 1.6, nz, nz + 0.45, 0.0, 1.9, bev=0.12, uvs=12)
 
     # --- the shaft: three stages
-    z = PLINTH_H
-    lancet_h, lancet_w, frieze_h = [26.0, 22.0, 18.0], [6.0, 5.0, 4.2], [7.0, 6.0, 5.2]
+    z = H
+    lancet_h, lancet_w, frieze_h = [30.0, 24.0, 20.0], [7.0, 6.0, 5.0], [8.0, 7.0, 6.0]
+    bws, ps, talus, talus_h = [12.0, 10.0, 8.0], [10.0, 8.0, 6.0], [12.0, 6.0, 0.0], [16.0, 10.0, 0.0]
     for k, (w, h) in enumerate(STAGES):
         W, top = w / 2, z + h
         trim = (T_lo, T_mid, T_hi)[k]
         bx(S[k], 0, 0, z, w, w, h + 0.5, bev=0.0, uvs=32)
-        fz = top - 9.0 - frieze_h[k]  # the frieze's foot; the band course is under it, the corbel table over it
-        bw, p = 10.0 - 2 * k, 8.0 - 2 * k
+        fz = top - 9.0 - frieze_h[k]
+        bw, p = bws[k], ps[k]
         z1, z2 = z + h * 0.42, fz - 1.8 - 0.9 * p - 0.5
-        for rz in FACES:  # paired buttresses at each corner with two set-offs, stopping under the band course
+        for rz in FACES:  # paired buttresses with a flared foot and two set-offs; bone ribs up the open faces' buttresses
             for sgn in (-1, 1):
                 t0, t1 = (W - bw, W) if sgn > 0 else (-W, -W + bw)
                 along = fpt(rz, W, t1, 0, 0) - fpt(rz, W, t0, 0, 0)
                 fbox(S[k], rz, W, t0, t1, z, z1, -0.5, p, bev=0.3, uvs=32)
+                if talus[k]:
+                    prism(S[k], [fpt(rz, W, t0, z, p - 0.2), fpt(rz, W, t0, z, p + talus[k]), fpt(rz, W, t0, z + talus_h[k], p - 0.2)], along, 32)
+                    prism(SNOW, [fpt(rz, W, t0 + 0.3, z + 0.3, p + talus[k] - 0.4), fpt(rz, W, t0 + 0.3, z + talus_h[k] + 0.4, p - 0.2),
+                                 fpt(rz, W, t0 + 0.3, z + talus_h[k] + 0.9, p - 0.5), fpt(rz, W, t0 + 0.3, z + 1.0, p + talus[k] - 0.7)],
+                          fpt(rz, W, t1 - 0.3, 0, 0) - fpt(rz, W, t0 + 0.3, 0, 0), 12)
                 prism(S[k], [fpt(rz, W, t0, z1, -0.5), fpt(rz, W, t0, z1, p), fpt(rz, W, t0, z1 + 0.5 * p, 0.6 * p), fpt(rz, W, t0, z1 + 0.5 * p, -0.5)], along, 32)
                 fbox(S[k], rz, W, t0 + 0.4, t1 - 0.4, z1 + 0.5 * p - 0.01, z2, -0.5, 0.6 * p, bev=0.3, uvs=32)
                 prism(S[k], [fpt(rz, W, t0 + 0.4, z2, -0.5), fpt(rz, W, t0 + 0.4, z2, 0.6 * p), fpt(rz, W, t0 + 0.4, z2 + 0.9 * p, -0.5)],
@@ -521,133 +626,161 @@ def tower():
                 q = [fpt(rz, W, t0 + 0.2, z1 + 0.15, p + 0.3), fpt(rz, W, t0 + 0.2, z1 + 0.5 * p + 0.15, 0.6 * p),
                      fpt(rz, W, t0 + 0.2, z1 + 0.5 * p + 0.9, 0.6 * p - 0.3), fpt(rz, W, t0 + 0.2, z1 + 0.8, p - 0.1)]
                 prism(SNOW, q, fpt(rz, W, t1 - 0.2, 0, 0) - fpt(rz, W, t0 + 0.2, 0, 0), 12)
+                if k < 2 and rz != math.pi:
+                    tc = (t0 + t1) / 2
+                    for off in (-0.22, 0.22):
+                        femur(BONE_R, fpt(rz, W, tc + off * bw, z + talus_h[k] + 2.5, p + 0.5), fpt(rz, W, tc + off * bw, z1 - 2.0, p + 0.5), 0.5 + 0.1 * (1 - k))
+                    for zz in (z + talus_h[k] + 1.2, z1 - 1.0):  # the bands that bind them
+                        fbox(T_lo if k == 0 else T_mid, rz, W, t0 + 1.0, t1 - 1.0, zz - 0.6, zz + 0.6, p - 0.2, p + 1.2, bev=0.2)
         o = EAVE[k]
-        for rz in FACES:  # band course, bone frieze, its fillet, the corbel table
+        for rz in FACES:  # band course with rime, bone frieze, fillet, a corbel table with some corbels lost
             fbox(trim, rz, W, -W - 1.4, W + 1.4, fz - 1.8, fz, -0.5, 1.4, bev=0.25)
+            fbox(SNOW, rz, W, -W - 1.2, W + 1.2, fz, fz + 0.5, 0.1, 1.5, bev=0.15, uvs=12)
             band(BONE_F, rz, W, W, fz, frieze_h[k], 0.35, frieze_h[k] * 3.2)
             fbox(trim, rz, W, -W - 0.4, W + 0.4, fz + frieze_h[k], fz + frieze_h[k] + 0.8, -0.5, 0.9, bev=0.15)
             nc = max(4, round(2 * W / 6.5))
             for i in range(nc + 1):
+                if R.random() < 0.1:
+                    continue
                 t = -W + 2 * W * i / nc
                 for j, (pz0, pz1, pr) in enumerate(((top - 9.0, top - 6.0, 0.35), (top - 6.0, top - 3.0, 0.65), (top - 3.0, top, 0.95))):
-                    fbox(trim, rz, W, t - 1.3 + 0.15 * j, t + 1.3 - 0.15 * j, pz0, pz1, -0.5, o * pr, bev=0.2)
-        bx(trim, 0, 0, top - 0.6, 2 * (W + o), 2 * (W + o), 0.6, bev=0.15)  # the eave's soffit
-        frustum(trim, W + o + 0.01, W + o - 2.6, top, 3.4, uvs=16)  # its sloped cornice
-        frustum(SNOW, W + o - 0.4, W + o - 3.2, top + 2.9, 1.3, uvs=12)
-        for rz in FACES:
-            if not (rz == 0.0 and k == 0):
-                icicles(ICE_F, rz, W + o - 0.6, W + o - 1.0, top - 0.6, 26 if rz == math.pi else 14, 6300 + k * 10 + int(rz * 7), 12.0 - 2 * k)
-        # lancets on the court face and the flanks: a dark panel in a projecting pointed frame, a sill with snow
+                    fbox(trim, rz, W, t - 1.4 + 0.15 * j, t + 1.4 - 0.15 * j, pz0, pz1, -0.5, o * pr, bev=0.2)
+        bx(trim, 0, 0, top - 0.6, 2 * (W + o), 2 * (W + o), 0.6, bev=0.15)
+        frustum(trim, W + o + 0.01, W + o - 2.8, top, 3.6, uvs=16)
+        frustum(SNOW, W + o - 0.3, W + o - 3.4, top + 3.0, 1.6, uvs=12)
+        drop = [70.0, 58.0, 44.0][k]
+        for rz in FACES:  # icicles everywhere; frozen cascades off the back and flanks, and at the court face's corners
+            icicles(ICE_F, rz, W + o - 0.6, W + o - 1.0, top - 0.6, 34 if rz == math.pi else 22, 6300 + k * 10 + int(rz * 7), 14.0 - 2 * k)
+            spots = [-0.82, 0.82] if rz == 0.0 else ([-0.5, 0.05, 0.6] if rz == math.pi else [-0.6, 0.45])
+            for s_ in spots:
+                t = s_ * (W + o - 3.0)
+                pnt = fpt(rz, W + o - 2.2, t, 0, 0)
+                ice_curtain(ICE_C, pnt.x, pnt.y, top + 1.5, drop * R.uniform(0.55, 1.0), R.uniform(3.5, 6.5), R.uniform(1.8, 2.8), rz, 6600 + k * 50 + int(rz * 10) + int(s_ * 100))
+        # lancets: court face dark and ringed with skulls; the flanks' lower two stages frozen solid
         lw, lh = lancet_w[k], lancet_h[k]
-        zl = z + (h - frieze_h[k] - 9.0) * 0.5 - lh * 0.5
+        zl = z + talus_h[k] * 0.5 + (h - talus_h[k] * 0.5 - frieze_h[k] - 9.0) * 0.5 - lh * 0.5
         R_ = lw * 0.75
         inner_l, _ = arch(lw / 2, R_, 0.0)
         spring = zl + lh - inner_l[-1][1]
-        thin = lambda rz: dvec(rz, 0.05, 0.15)  # noqa: E731
         for rz in OPEN:
+            frozen = rz != 0.0 and k < 2
+            pane, d1 = (ICE_F, 0.9) if frozen else (VOID, 0.15)
             for c in (-1, 0, 1):
                 t = c * (w - 2 * bw) / 3.3
-                prism(VOID, [fpt(rz, W, t - lw / 2, zl, 0.05), fpt(rz, W, t + lw / 2, zl, 0.05), fpt(rz, W, t + lw / 2, spring, 0.05),
-                             fpt(rz, W, t - lw / 2, spring, 0.05)], thin(rz), 8)
+                prism(pane, [fpt(rz, W, t - lw / 2, zl, 0.05), fpt(rz, W, t + lw / 2, zl, 0.05), fpt(rz, W, t + lw / 2, spring, 0.05),
+                             fpt(rz, W, t - lw / 2, spring, 0.05)], dvec(rz, 0.05, d1), 8)
                 for sgn in (1, -1):
                     for (a0, b0), (a1, b1) in zip(inner_l, inner_l[1:]):
-                        prism(VOID, [fpt(rz, W, t + sgn * a0, spring + b0, 0.05), fpt(rz, W, t + sgn * a1, spring + b1, 0.05),
-                                     fpt(rz, W, t, spring + b1, 0.05), fpt(rz, W, t, spring + b0, 0.05)], thin(rz), 8)
-                    j0, j1 = sorted((t + sgn * lw / 2, t + sgn * (lw / 2 + 0.9)))
-                    fbox(trim, rz, W, j0, j1, zl, spring, -0.5, 1.1, bev=0.15)  # jambs
-                arch_ring(trim, rz, W, lw / 2, R_, 0.9, spring, -0.5, 1.1, n=6, t0=t)
-                fbox(trim, rz, W, t - lw / 2 - 1.4, t + lw / 2 + 1.4, zl - 1.2, zl, -0.5, 1.8, bev=0.2)  # sill
-                fbox(SNOW, rz, W, t - lw / 2 - 1.2, t + lw / 2 + 1.2, zl, zl + 0.45, 0.2, 1.7, bev=0.15, uvs=12)
+                        prism(pane, [fpt(rz, W, t + sgn * a0, spring + b0, 0.05), fpt(rz, W, t + sgn * a1, spring + b1, 0.05),
+                                     fpt(rz, W, t, spring + b1, 0.05), fpt(rz, W, t, spring + b0, 0.05)], dvec(rz, 0.05, d1), 8)
+                    j0, j1 = sorted((t + sgn * lw / 2, t + sgn * (lw / 2 + 1.0)))
+                    fbox(trim, rz, W, j0, j1, zl, spring, -0.5, 1.2, bev=0.15)
+                arch_ring(trim, rz, W, lw / 2, R_, 1.0, spring, -0.5, 1.2, n=6, t0=t)
+                fbox(trim, rz, W, t - lw / 2 - 1.5, t + lw / 2 + 1.5, zl - 1.3, zl, -0.5, 2.0, bev=0.2)
+                fbox(SNOW, rz, W, t - lw / 2 - 1.3, t + lw / 2 + 1.3, zl, zl + 0.5, 0.2, 1.9, bev=0.15, uvs=12)
+                if frozen:
+                    icicles(ICE_F, rz, W + 1.6, lw / 2 + 1.0, zl - 1.3, 5, 6900 + k * 7 + c, 5.0)
+                if rz == 0.0:  # a ring of skulls round the frame, and down its jambs
+                    s_ = [1.4, 1.2, 1.0][k]
+                    _, ring_o = arch(lw / 2, R_, 1.0 + 0.55 * s_, 6)
+                    pts = [(sgn * a, spring + b) for sgn in (1, -1) for a, b in ring_o[:-1]] + [(0.0, spring + ring_o[-1][1])]
+                    pts += [(sgn * (lw / 2 + 1.0 + 0.55 * s_), zz) for sgn in (1, -1) for zz in (zl + 1.0 + i * (spring - zl - 2.0) / 2 for i in range(3))]
+                    for a, zz in pts:
+                        p_ = fpt(rz, W, t + a, 0, 1.0)
+                        skull(BONE_W, p_.x, p_.y, zz - 0.55 * s_, s_, rz=R.uniform(-0.3, 0.3), seg=(8, 6))
         z = top
 
-    # --- the belfry: four corner piers, pointed openings on all four faces, spandrels, a floor, a parapet and the head course
+    # --- the belfry: four heavy corner piers, pointed openings on all four faces, a parapet, the head course and pinnacles
     B = BELFRY_W / 2
     zb = z
     bx(T_hi, 0, 0, zb, BELFRY_W, BELFRY_W, 2.0, bev=0.2)
-    oa, oR = 12.0, 15.0
-    spring = zb + 26.0
+    oa, oR = 13.0, 16.5
+    spring = zb + 28.0
     for sx in (-1, 1):
         for sy in (-1, 1):
-            bx(S_bel, sx * (B - 6), sy * (B - 6), zb, 12.0, 12.0, BELFRY_H, bev=0.3, uvs=32)
-            for ax, ay in ((sx * (B - 12.6), sy * (B - 6)), (sx * (B - 6), sy * (B - 12.6))):  # attached shafts on the opening jambs
-                cyl(T_hi, ax, ay, zb + 2.0, 1.1, 1.1, spring - zb - 3.4, seg=10, uvs=8)
-                bx(T_hi, ax, ay, spring - 1.4, 3.4, 3.4, 1.4, bev=0.25)
+            bx(S_bel, sx * (B - 7), sy * (B - 7), zb, 14.0, 14.0, BELFRY_H, bev=0.3, uvs=32)
+            for ax, ay in ((sx * (B - 14.6), sy * (B - 7)), (sx * (B - 7), sy * (B - 14.6))):
+                cyl(T_hi, ax, ay, zb + 2.0, 1.2, 1.2, spring - zb - 3.6, seg=10, uvs=8)
+                bx(T_hi, ax, ay, spring - 1.6, 3.6, 3.6, 1.6, bev=0.25)
     for rz in FACES:
-        spandrels(S_bel, rz, B, oa, oR, spring, zb + BELFRY_H, -12.0, 0.0, n=9, uvs=32)
-        arch_ring(T_hi, rz, B, oa, oR, 2.2, spring, -0.5, 1.2, n=9)
-        arch_ring(T_hi, rz, B, oa - 1.4, oR - 1.4, 1.4, spring, -12.0, -10.4, n=9)  # an inner order seen through the opening
-        fbox(T_hi, rz, B, -oa, oa, zb + 2.0, zb + 6.5, -2.0, -0.6, bev=0.2)  # parapet
-        fbox(T_hi, rz, B, -oa - 0.2, oa + 0.2, zb + 6.5, zb + 7.4, -2.4, -0.2, bev=0.2)  # its coping
-        fbox(SNOW, rz, B, -oa, oa, zb + 7.4, zb + 7.9, -2.3, -0.3, bev=0.15, uvs=12)
-        icicles(ICE_F, rz, B + 0.9, oa + 2.0, zb + BELFRY_H + 0.6, 12 if rz == math.pi else 6, 6400 + int(rz * 7), 7.0)
-        for i in range(9):
-            t = -B + 2 * B * i / 8
-            fbox(T_hi, rz, B, t - 1.1, t + 1.1, zb + BELFRY_H - 2.0, zb + BELFRY_H + 0.6, -0.5, 3.2, bev=0.2)
+        spandrels(S_bel, rz, B, oa, oR, spring, zb + BELFRY_H, -14.0, 0.0, n=9, uvs=32)
+        arch_ring(T_hi, rz, B, oa, oR, 2.4, spring, -0.5, 1.4, n=9)
+        arch_ring(T_hi, rz, B, oa - 1.5, oR - 1.5, 1.5, spring, -14.0, -12.3, n=9)
+        fbox(T_hi, rz, B, -oa, oa, zb + 2.0, zb + 7.0, -2.2, -0.6, bev=0.2)
+        fbox(T_hi, rz, B, -oa - 0.2, oa + 0.2, zb + 7.0, zb + 7.9, -2.6, -0.2, bev=0.2)
+        fbox(SNOW, rz, B, -oa, oa, zb + 7.9, zb + 8.4, -2.5, -0.3, bev=0.15, uvs=12)
+        icicles(ICE_F, rz, B + 1.0, B + 2.0, zb + BELFRY_H + 0.6, 16 if rz == math.pi else 10, 6400 + int(rz * 7), 8.0)
+        if rz != 0.0:
+            pnt = fpt(rz, B + 2.2, R.uniform(-8, 8), 0, 0)
+            ice_curtain(ICE_C, pnt.x, pnt.y, zb + BELFRY_H + 2.0, R.uniform(18, 30), 4.0, 2.0, rz, 6800 + int(rz * 10))
+        for i in range(11):
+            t = -B + 2 * B * i / 10
+            fbox(T_hi, rz, B, t - 1.2, t + 1.2, zb + BELFRY_H - 2.2, zb + BELFRY_H + 0.6, -0.5, 3.6, bev=0.2)
     zh = zb + BELFRY_H
-    bx(T_hi, 0, 0, zh, BELFRY_W + 8.0, BELFRY_W + 8.0, 0.6, bev=0.15)
-    frustum(T_hi, B + 4.0, B + 1.6, zh + 0.6, 3.0, uvs=16)
-    frustum(SNOW, B + 3.6, B + 1.4, zh + 3.4, 1.0, uvs=12)
-    for sx in (-1, 1):  # squat corner pinnacles break the belfry's box against the sky
-        for sy in (-1, 1):
-            px, py = sx * (B - 1.0), sy * (B - 1.0)
-            bx(S_cr, px, py, zh + 3.0, 5.0, 5.0, 7.0, bev=0.3, uvs=32)
-            bx(T_hi, px, py, zh + 9.6, 6.0, 6.0, 1.0, bev=0.2)
-            frustum(S_cr, 2.8, 0.25, zh + 10.6, 8.0, uvs=32, cx=px, cy=py)
-            frustum(SNOW, 2.9, 1.4, zh + 10.5, 2.0, uvs=12, cx=px, cy=py)
-    # the great bell and its headstock
-    bx(BRZ, 0, 0, zb + 35.0, BELFRY_W - 8.0, 3.4, 3.4, bev=0.3)
+    bx(T_hi, 0, 0, zh, BELFRY_W + 9.0, BELFRY_W + 9.0, 0.6, bev=0.15)
+    frustum(T_hi, B + 4.5, B + 1.8, zh + 0.6, 3.0, uvs=16)
+    frustum(SNOW, B + 4.1, B + 1.6, zh + 3.4, 1.0, uvs=12)
     for sx in (-1, 1):
-        bx(BRZ, sx * 3.2, 0, zb + 32.6, 1.2, 2.6, 2.6, bev=0.15)
-    lathe_bell(BRZ, 21.0, 10.0, zb + 12.5, seg=56)
+        for sy in (-1, 1):
+            px, py = sx * (B - 1.5), sy * (B - 1.5)
+            bx(S_cr, px, py, zh + 3.0, 6.0, 6.0, 9.0, bev=0.3, uvs=32)
+            bx(T_hi, px, py, zh + 11.6, 7.0, 7.0, 1.2, bev=0.2)
+            frustum(S_cr, 3.3, 0.3, zh + 12.8, 10.0, uvs=32, cx=px, cy=py)
+            frustum(SNOW, 3.4, 1.6, zh + 12.7, 2.4, uvs=12, cx=px, cy=py)
+    bx(BRZ, 0, 0, zb + 38.5, BELFRY_W - 8.0, 3.6, 3.6, bev=0.3)
+    for sx in (-1, 1):
+        bx(BRZ, sx * 3.6, 0, zb + 36.0, 1.3, 2.8, 2.8, bev=0.15)
+    lathe_bell(BRZ, 24.0, 11.5, zb + 13.0, seg=56)
     z = zh + 3.6
 
     # --- the crown: stepped slabs, each with a weathered top and snow, a pyramidal cap and the bronze finial
-    for w, h in ((44.0, 7.0), (35.0, 6.5), (27.0, 6.0), (19.0, 5.5)):
+    for w, h in ((46.0, 5.0), (37.0, 4.5), (28.0, 4.5), (19.0, 4.0)):
         bx(S_cr, 0, 0, z, w, w, h - 1.6, bev=0.3, uvs=32)
         frustum(T_hi, w / 2 + 0.8, w / 2 - 1.4, z + h - 1.6, 1.6, uvs=16)
         frustum(SNOW, w / 2 + 0.3, w / 2 - 1.6, z + h - 0.15, 0.7, uvs=12)
         z += h
-    frustum(S_cr, 9.5, 3.0, z, 4.5, uvs=32)
-    z += 4.5
-    fin = [(0.02, 0.0), (2.6, 0.0), (2.6, 0.7), (1.6, 1.2), (1.4, 1.6), (2.4, 2.6), (2.9, 3.6), (2.4, 4.6), (1.0, 5.3), (0.7, 5.6), (1.4, 5.9),
-           (1.4, 6.3), (0.5, 6.6), (0.25, TOP - z - 0.2), (0.02, TOP - z)]
+    frustum(S_cr, 9.5, 3.0, z, 3.4, uvs=32)
+    z += 3.4
+    fin = [(0.02, 0.0), (2.2, 0.0), (2.2, 0.6), (1.3, 1.0), (1.2, 1.4), (2.0, 2.2), (2.4, 3.0), (2.0, 3.8), (0.9, 4.4), (0.6, 4.7), (1.2, 5.0),
+           (1.2, 5.3), (0.45, 5.6), (0.22, TOP - z - 0.2), (0.02, TOP - z)]
     lathe(BRZ, fin, z0=z, seg=24, turns=3, uvs=3.0)
 
-    # --- the ice: heaped on the fall side (+Y) to two thirds of the height, thinner tongues round the flanks, none on the court face
-    ice_mass(ICE_B, 0.0, 58.0, 44.0, 228.0, 6501, lean=(0.0, -14.0), squash=(1.15, 0.8))
-    ice_mass(ICE_B, -30.0, 66.0, 26.0, 150.0, 6502, lean=(6.0, -8.0))
-    ice_mass(ICE_B, 32.0, 64.0, 24.0, 126.0, 6503, lean=(-5.0, -8.0))
-    ice_mass(ICE_S, -44.0, 10.0, 18.0, 166.0, 6511, lean=(8.0, 2.0), squash=(0.8, 1.2), sides=36, rings=20)
-    ice_mass(ICE_S, 44.0, 12.0, 16.0, 138.0, 6512, lean=(-7.0, 2.0), squash=(0.8, 1.2), sides=36, rings=20)
-    ice_mass(ICE_S, -50.0, 38.0, 14.0, 96.0, 6513, lean=(4.0, -2.0), sides=30, rings=16)
-    ice_mass(ICE_S, 50.0, 40.0, 13.0, 80.0, 6514, lean=(-4.0, -2.0), sides=30, rings=16)
+    # --- the glacier: heaped on the fall side (+Y) to two thirds of the height, tongues round the flanks, none on the court face
+    ice_mass(ICE_B, 0.0, 80.0, 58.0, 250.0, 6501, lean=(0.0, -18.0), squash=(1.2, 0.8))
+    ice_mass(ICE_B, -42.0, 90.0, 32.0, 172.0, 6502, lean=(8.0, -10.0))
+    ice_mass(ICE_B, 44.0, 88.0, 30.0, 150.0, 6503, lean=(-7.0, -10.0))
+    ice_mass(ICE_S, -60.0, 22.0, 22.0, 196.0, 6511, lean=(10.0, 2.0), squash=(0.8, 1.25), sides=36, rings=22)
+    ice_mass(ICE_S, 60.0, 24.0, 20.0, 164.0, 6512, lean=(-9.0, 2.0), squash=(0.8, 1.25), sides=36, rings=22)
+    ice_mass(ICE_S, -68.0, 60.0, 18.0, 112.0, 6513, lean=(4.0, -2.0), sides=30, rings=16)
+    ice_mass(ICE_S, 68.0, 62.0, 16.0, 96.0, 6514, lean=(-4.0, -2.0), sides=30, rings=16)
 
-    subs = [("Stone_Plinth", S_pl, "Oss_StoneBase"), ("Stone_Stage0", S[0], "Oss_Stone"), ("Stone_Stage1", S[1], "Oss_Stone"), ("Stone_Stage2", S[2], "Oss_Stone"),
-            ("Stone_Belfry", S_bel, "Oss_Stone"), ("Stone_Crown", S_cr, "Oss_Stone"), ("Trim_Lower", T_lo, "Oss_StoneDark"), ("Trim_Middle", T_mid, "Oss_StoneDark"),
-            ("Trim_Upper", T_hi, "Oss_StoneDark"), ("Void", VOID, "Oss_Void"), ("Bone_Porch", BONE_P, "Oss_Bone"), ("Bone_Frieze", BONE_F, "Oss_Bone"),
-            ("Bronze", BRZ, "Oss_Bronze"), ("Ice_Back", ICE_B, "Oss_Ice"), ("Ice_Flanks", ICE_S, "Oss_Ice"), ("Ice_Fringe", ICE_F, "Oss_Ice"), ("Glow_Lanterns", GLOW, "Oss_Glow"),
-            ("Snow", SNOW, "Frost_Snow")]
+    subs = [("Stone_PlinthFront", S_plf, "Oss_StoneBase"), ("Stone_PlinthFlanks", S_pls, "Oss_StoneBase"), ("Stone_Stage0", S[0], "Oss_Stone"),
+            ("Stone_Stage1", S[1], "Oss_Stone"), ("Stone_Stage2", S[2], "Oss_Stone"), ("Stone_Belfry", S_bel, "Oss_Stone"), ("Stone_Crown", S_cr, "Oss_Stone"),
+            ("Trim_Plinth", T_pl, "Oss_StoneDark"), ("Trim_Lower", T_lo, "Oss_StoneDark"), ("Trim_Middle", T_mid, "Oss_StoneDark"), ("Trim_Upper", T_hi, "Oss_StoneDark"),
+            ("Void", VOID, "Oss_Void"), ("Bone_Porch", BONE_P, "Oss_Bone"), ("Bone_Frieze", BONE_F, "Oss_Bone"), ("Bone_Windows", BONE_W, "Oss_Bone"),
+            ("Bone_Ribs", BONE_R, "Oss_Bone"), ("Bronze", BRZ, "Oss_Bronze"), ("Ice_Back", ICE_B, "Oss_Ice"), ("Ice_Flanks", ICE_S, "Oss_Ice"),
+            ("Ice_Cascades", ICE_C, "Oss_Ice"), ("Ice_Fringe", ICE_F, "Oss_Ice"), ("Glow_Lanterns", GLOW, "Oss_Glow"), ("Snow", SNOW, "Frost_Snow")]
     for sub, bm, mat in subs:
-        obj(NAME, sub, bm, MATS[mat], smooth=(sub == "Bronze"))
+        obj(NAME, sub, bm, MATS[mat], smooth=(sub in ("Bronze", "Bone_Ribs")))
 
 
 # ------------------------------------------------------------------------------------------ review renders
 def hero_shots():
     sc = bpy.context.scene
     cam = sc.camera
-    sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.56, 0.66, 0.80, 1)
+    sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.50, 0.58, 0.70, 1)
     sun = bpy.data.objects["sun"]
-    sun.data.energy = 3.2
-    sun.rotation_euler = (math.radians(55), 0.0, math.radians(-140))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(58), 0.0, math.radians(-140))
     for o in bpy.data.objects:
         if o.name.startswith("Ref_Figure"):
             o.hide_render = False
-            o.location = (-14.0, -40.0, 0.0)
+            o.location = (-16.0, -80.0, 0.0)
     g = bpy.data.objects["Ground"]
-    g.scale, g.location = (900, 900, 1), Vector((0, 0, 0))
-    shots = [("court", (0, -236, 7), (0, 0, 168), 16), ("three_quarter", (-210, -300, 70), (0, 10, 170), 22),
-             ("porch", (9, -66, 6), (0, -27, 11), 32), ("fall_side", (230, 210, 90), (0, 20, 150), 24),
-             ("belfry", (-70, -150, 300), (0, 0, 280), 30)]
+    g.scale, g.location = (1200, 1200, 1), Vector((0, 0, 0))
+    shots = [("court", (0, -300, 7), (0, 0, 172), 16), ("three_quarter", (-270, -380, 80), (0, 10, 172), 22),
+             ("porch", (12, -112, 7), (0, -66, 14), 30), ("fall_side", (300, 290, 100), (0, 30, 150), 24),
+             ("belfry", (-90, -170, 320), (0, 0, 290), 30)]
     out = []
     for name, eye, tgt, lens in shots:
         p = CAP / f"ossuary_tower_{name}.png"

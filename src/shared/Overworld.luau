@@ -292,7 +292,13 @@ end
 -- expansion M4-01: its box is the court's footprint (Overworld.Courts), kept here so every clearance
 -- check that keeps paths, eggs and dressing off the reserved sites still covers it.
 Overworld.ReservedArenas = {
-	VenerableBaize = { Region = "Snowfields", Arena = { Center = v(-2400, 614, -8200), Size = v(180, 100, 180) } },
+	-- Baize fights in the Ossuary court of the Frostmere basin (creator, 4 Dec 2026: the basin is colossal and the ring 220 across):
+	-- the slab top at 376 over the court pad at 373 (TerrainDef.Frostmere), the bell tower east of the ring, the approach slab
+	-- from the west (x -2150..-2110, the -X entrance face). Fill lanterns at 70 like the Twins' court: the default 80 grid leaves the 220 ring dark.
+	VenerableBaize = {
+		Region = "Snowfields",
+		Arena = { Center = v(-2000, 378, -4720), Size = v(220, 100, 220), Entrance = "-X", FillSpacing = 70 },
+	},
 	-- The Titan is mossed stone over a body of roots: he sleeps under the deep Bellwood, below the flat highland shelf between
 	-- the Bamboo Shrine and the Desecrated Cloister (creator, 4 Dec 2026: the Saltreach salt pan did not match him; the fight
 	-- is to be an underground ruined temple). Site search over the Forest: 8 studs of relief across the box, 330 off the

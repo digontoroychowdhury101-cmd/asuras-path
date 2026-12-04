@@ -27,3 +27,4 @@ Families and pieces:
 - CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Upper = 12096 tris
 - CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Lower = 12480 tris
 - CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Lower = 12480 tris
+- CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Ice_Cascades = 15540 tris
