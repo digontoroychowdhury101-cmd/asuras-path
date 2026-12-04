@@ -50,7 +50,10 @@ end
 -- z -3672..-3196, none at the rim gate, 0.12 or less on the monastery stair band; -139.4 on the sum.
 -- Re-baselined expansion M4-01: the Twin Sentinels' court terrace (Overworld.Courts pads at Y 177) on the high shelf east of the
 -- Bellwood; the ground moves only within x -2160..-1640, z -3360..-2720 (up to 73.6 studs of fill on the valley side); +2420.4.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177238547.2966) < 1e-8 * 177238547.2966)
+-- Re-baselined win-134 (Frostmere basin): the cirque round Baize's court (Overworld frostmereLift), its court, tower-foot,
+-- forecourt and gate-terrace pads and the processional way bed; the ground moves only within 760 studs of (-2010, -4720)
+-- (x -2675..-1600 and z -5475..-3975 on this grid, up to 271 studs of fill on the north rim); +338424.1.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177576971.3912) < 1e-8 * 177576971.3912)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

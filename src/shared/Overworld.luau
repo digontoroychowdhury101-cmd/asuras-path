@@ -845,6 +845,32 @@ Overworld.TerrainDef = {
 	-- The To node keeps its pin at Y - Rise, and the lift adds Rise back. Along From to To it ramps from Start to End (fractions of the
 	-- way) and holds Rise past End. Across the line it is full within Core studs and fades out over Fade more.
 	GroundLifts = { { From = "S5_WhitePass", To = "M1_WhitePassFoot", Rise = 100, Start = 0.25, End = 0.75, Core = 110, Fade = 300 } },
+	-- The Frostmere basin (win-134): Baize's court under the frozen falls. The creator approved the colossal massing on 4 Dec 2026
+	-- (tools/blender/landmarks/frostmere_colossal_massing.py, captures/frostmere-colossal).
+	-- The cirque (frostmereLift): scree slopes round the court, open to the west.
+	--   - The ground climbs from Floor at Inner studs from X, Z to Floor + Rise at Inner + Ramp, holds to Crest, then eases back
+	--     to the land over Fall.
+	--   - Round the arc it fades out past Arc degrees (0 = east, the falls; -90 = north) over ArcFade.
+	--   - Rise is up to 18% higher on the north shoulder and wanders 15% round the arc.
+	--   - It only ever adds ground. The rock crags and the icefall stand on it as meshes.
+	-- Pads are boxes at heightAt Y; the written surface is 2 over.
+	--   - Court: the 220 ring and its margin at 373, under the reserved slab top at 376 (ReservedArenas.VenerableBaize).
+	--   - TowerFoot: the bell tower's plinth east of the ring, level with it. Narrower than the court, so the court's corners stay off the
+	--     rim wall (a full-width pad there made the steepest 4-stud steps of the basin, up to 7.0).
+	--   - Forecourt: level with the court, under the approach slab (x -2150..-2110).
+	--   - GateTerrace: at 410, where the S1 road passes at 412. It stops 49 short of Sn01's spawn, so the road and the spawn keep
+	--     their ground.
+	-- Way: the processional way from the gate terrace down to the forecourt, a bed like a ramp's (no slab), 40 wide and
+	-- 7 degrees. Its ends sit 6 inside the two pads, where the bed fades in. Landings and flights stand on it as meshes.
+	-- Stepped landing pads were tried first: their blends spilled 2.3 onto the forecourt and put rises in the way.
+	Frostmere = { X = -2010, Z = -4720, Floor = 373, Rise = 150, Inner = 120, Ramp = 300, Crest = 420, Fall = 340, Arc = 100, ArcFade = 40,
+		Pads = {
+			{ Id = "Court", X = -1990, Z = -4720, HX = 126, HZ = 116, Y = 373, Blend = 120 },
+			{ Id = "TowerFoot", X = -1834, Z = -4720, HX = 40, HZ = 70, Y = 373, Blend = 90 },
+			{ Id = "Forecourt", X = -2178, Z = -4720, HX = 62, HZ = 70, Y = 373, Blend = 60 },
+			{ Id = "GateTerrace", X = -2600, Z = -4690, HX = 50, HZ = 35, Y = 410, Blend = 30 },
+		},
+		Way = { A = v(-2556, 410, -4720), B = v(-2234, 373, -4720), Width = 40, Bed = 44 } },
 	Relief = { Forest = 14, GoldenRavine = 10, AridBasin = 12, Snowfields = 22, MountainAscent = 34 },
 	-- Rolling hills (win-87, creator: "elevation changes throughout"): kilometre swells Amp studs high per region (Amberfall
 	-- keeps its chasm and flat ravine floor; the Ashen Stair its massif), calm over
@@ -1095,8 +1121,12 @@ local function data(): any
 	for _, id in { "TwinSentinels" } do
 		local court = Overworld.Courts[id]
 		for _, p in court.Pads do
-			table.insert(pads, { X = p.X, Z = p.Z, Y = court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Id = "Court_" .. id .. "_" .. p.Id })
+			table.insert(pads, { X = p.X, Z = p.Z, Y = court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Yaw = p.Yaw, Id = "Court_" .. id .. "_" .. p.Id })
 		end
+	end
+	-- The Frostmere basin (TerrainDef.Frostmere): Baize's court, its forecourt, the landings and the gate terrace.
+	for _, p in def.Frostmere.Pads do
+		table.insert(pads, { X = p.X, Z = p.Z, Y = p.Y, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Id = "Frostmere_" .. p.Id })
 	end
 	for id, c in Overworld.Caches do
 		if not def.Pad.SkipCaches[id] then
@@ -1151,6 +1181,15 @@ local function data(): any
 			s.minZ, s.maxZ = math.min(s.z0, s.z1) - reach, math.max(s.z0, s.z1) + reach
 			table.insert(beds, s)
 		end
+	end
+	do -- the Frostmere processional way (TerrainDef.Frostmere.Way): a bed with no slab
+		local w = def.Frostmere.Way
+		local s = segment(w.A.X, w.A.Z, w.B.X, w.B.Z, w.A.Y, w.B.Y)
+		s.half, s.bank, s.len, s.cap, s.late = w.Width / 2 + 1, w.Bed, math.sqrt(s.len2), 6, false
+		local reach = s.half + s.bank
+		s.minX, s.maxX = math.min(s.x0, s.x1) - reach, math.max(s.x0, s.x1) + reach
+		s.minZ, s.maxZ = math.min(s.z0, s.z1) - reach, math.max(s.z0, s.z1) + reach
+		table.insert(beds, s)
 	end
 	built.beds = beds
 
@@ -1259,12 +1298,18 @@ local function data(): any
 	local late = {}
 	for _, id in { "GrottoSeat", "FallsSeat" } do
 		local seat = def.Pad[id]
-		local p = { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Id = id, Late = true }
+		local p = { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Yaw = seat.Yaw, Id = id, Late = true }
 		table.insert(late, p)
 		table.insert(pads, p)
 	end
 
 	local D = built
+	for _, p in pads do
+		if p.HX and p.Yaw then
+			local r = math.rad(p.Yaw)
+			p.C, p.S = math.cos(r), math.sin(r)
+		end
+	end
 	D.Pads, D.Roads, D.latePads = pads, roads, late
 	D.roadIndex = buildIndex(roadSegs, def.Road.Half + def.Road.MaxBlend)
 	D.channelIndex = buildIndex(channelSegs, 80)
@@ -1493,6 +1538,25 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 	return e * ko
 end
 
+-- Ground the Frostmere cirque adds at x, z over h (TerrainDef.Frostmere): scree slopes round Baize's court, open to the west.
+@native
+local function frostmereLift(x: number, z: number, h: number): number
+	local fm = Overworld.TerrainDef.Frostmere
+	local dx, dz = x - fm.X, z - fm.Z
+	local reach = fm.Crest + fm.Fall
+	if dx * dx + dz * dz >= reach * reach then
+		return 0
+	end
+	local r = math.sqrt(dx * dx + dz * dz)
+	local a = math.deg(math.atan2(dz, dx))
+	local w = (1 - smooth((math.abs(a) - fm.Arc) / fm.ArcFade)) * (1 - smooth((r - fm.Crest) / fm.Fall))
+	if w <= 0 then
+		return 0
+	end
+	local rise = fm.Rise * (1 + 0.18 * smooth(-a / 60)) * (1 + 0.15 * math.noise(a / 23 + 5.13, 2.71))
+	return math.max(0, w * (fm.Floor + rise * smooth((r - fm.Inner) / fm.Ramp) - h))
+end
+
 -- Height a ground lift adds at x, z. Zero outside its box and before Start along its line.
 @native
 local function liftAt(L: any, x: number, z: number): number
@@ -1586,6 +1650,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 		+ 0.1 * math.noise(x / 33 + 7.91, z / 33 - 23.57) + 0.03 * math.noise(x / 13 - 11.43, z / 13 + 5.29))
 	h += edgeDelta(x, z, h)
 	h += relief(D, x, z, h, W, clr) -- before the roads and pads, so they ease into it over their own banks
+	h += frostmereLift(x, z, h) -- the Frostmere cirque, also before the pads that cut Baize's court into it
 	local gate = Overworld.Vesperhold
 	local side, along = z - gate.Z, gate.X - x
 	if math.abs(side) < 340 and along > -480 and along < 590 then
@@ -1633,10 +1698,15 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 
 	local padW = 0
 	local wsum, wt = 0, 0
+	-- Optional Yaw is in degrees, in the CFrame.Angles(0, Yaw, 0) frame used by sunkAt.
 	for _, p in (pads or D.Pads) do
 		if p.Late then continue end
 		local dx, dz = x - p.X, z - p.Z
 		if p.HX then -- rectangular pad: distance to the box
+			if p.C then
+				local cs, sn = p.C, p.S
+				dx, dz = dx * cs - dz * sn, dx * sn + dz * cs
+			end
 			dx, dz = math.max(math.abs(dx) - p.HX, 0), math.max(math.abs(dz) - p.HZ, 0)
 		end
 		local d = math.sqrt(dx * dx + dz * dz)
@@ -1687,8 +1757,13 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 	end
 	h -= chasmCarve
 	for _, p in D.latePads do -- seats inside the chasm, level at their finished height
-		local dx, dz = math.max(math.abs(x - p.X) - p.HX, 0), math.max(math.abs(z - p.Z) - p.HZ, 0)
-		local w = 1 - smooth(math.sqrt(dx * dx + dz * dz) / p.Blend)
+		local dx, dz = x - p.X, z - p.Z
+		if p.C then
+			local cs, sn = p.C, p.S
+			dx, dz = dx * cs - dz * sn, dx * sn + dz * cs
+		end
+		local ex, ez = math.max(math.abs(dx) - p.HX, 0), math.max(math.abs(dz) - p.HZ, 0)
+		local w = 1 - smooth(math.sqrt(ex * ex + ez * ez) / p.Blend)
 		if w > 0 then h += w * (p.Y - h) end
 	end
 	for _, s in D.beds or EMPTY do -- Late beds: stairs cut down the chasm wall, laid on the carved ground
@@ -1931,7 +2006,12 @@ function Overworld.padsNear(x0: number, z0: number, x1: number, z1: number): { a
 	local cx, cz, qx, qz = (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2
 	local out = {}
 	for _, p in D.Pads do
-		local dx, dz = math.max(math.abs(cx - p.X) - qx - (p.HX or 0), 0), math.max(math.abs(cz - p.Z) - qz - (p.HZ or 0), 0)
+		local hx, hz = p.HX or 0, p.HZ or 0
+		if p.C then
+			local cs, sn = math.abs(p.C), math.abs(p.S)
+			hx, hz = hx * cs + hz * sn, hx * sn + hz * cs
+		end
+		local dx, dz = math.max(math.abs(cx - p.X) - qx - hx, 0), math.max(math.abs(cz - p.Z) - qz - hz, 0)
 		if math.sqrt(dx * dx + dz * dz) <= p.R + p.Blend then
 			table.insert(out, p)
 		end

@@ -825,5 +825,94 @@ do
 	check("palace kit carries a foot frame", sp.Pieces ~= nil and sp.Pieces.Palace ~= nil and sp.Pieces.Palace.Foot ~= nil)
 end
 
+-- Every landmark: generic guards for every entry in Layout.Landmarks.
+do
+	local allowedOverhang = {}
+	local landmarkIds = {}
+	for id in L.Landmarks do
+		table.insert(landmarkIds, id)
+	end
+	table.sort(landmarkIds)
+
+	local function hasNumericXYZ(value)
+		return type(value) == "table" and type(value.X) == "number"
+			and type(value.Y) == "number" and type(value.Z) == "number"
+	end
+
+	local boxes, origins = {}, {}
+	for _, id in landmarkIds do
+		local lm = L.Landmarks[id]
+		local region = O.Regions[lm.Region]
+		local origin, radius = lm.Origin, lm.FootprintRadius
+		local validOrigin = hasNumericXYZ(origin)
+		check(id .. " names an Overworld region", region ~= nil)
+		check(id .. " Origin has numeric X, Y and Z", validOrigin)
+		check(id .. " Yaw is numeric", type(lm.Yaw) == "number")
+		check(id .. " FootprintRadius is numeric and > 0", type(radius) == "number" and radius > 0)
+		check(id .. " MinClearance is numeric and >= 250", type(lm.MinClearance) == "number" and lm.MinClearance >= 250)
+		if validOrigin and type(radius) == "number" then
+			origins[id] = origin
+		end
+
+		check(id .. " Pieces is a table", type(lm.Pieces) == "table")
+		if type(lm.Pieces) == "table" then
+			for key, piece in lm.Pieces do
+				check(string.format("%s piece %s has a string Model and numeric Foot X, Y and Z", id, tostring(key)),
+					type(piece) == "table" and type(piece.Model) == "string" and hasNumericXYZ(piece.Foot))
+			end
+		end
+
+		local box = lm.TerrainBox
+		local boxSize = "no TerrainBox"
+		if box ~= nil then
+			local numericBounds = type(box) == "table" and type(box.X0) == "number" and type(box.X1) == "number"
+				and type(box.Z0) == "number" and type(box.Z1) == "number"
+			local ordered = numericBounds and box.X0 < box.X1 and box.Z0 < box.Z1
+			check(id .. " TerrainBox has numeric bounds with X0 < X1 and Z0 < Z1", ordered)
+			boxSize = if numericBounds then string.format("%gx%g", box.X1 - box.X0, box.Z1 - box.Z0) else "invalid TerrainBox"
+			if ordered then
+				boxes[id] = box
+				check(id .. " TerrainBox contains Origin in XZ", validOrigin
+					and box.X0 <= origin.X and origin.X <= box.X1 and box.Z0 <= origin.Z and origin.Z <= box.Z1)
+				if region then
+					local center, size = region.Bounds.Center, region.Bounds.Size
+					local x0 = math.max(0, center.X - size.X / 2 - box.X0)
+					local x1 = math.max(0, box.X1 - (center.X + size.X / 2))
+					local z0 = math.max(0, center.Z - size.Z / 2 - box.Z0)
+					local z1 = math.max(0, box.Z1 - (center.Z + size.Z / 2))
+					if x0 > 0 or x1 > 0 or z0 > 0 or z1 > 0 then
+						print(string.format("  %s (%s) TerrainBox overhang (studs): X0=%g X1=%g Z0=%g Z1=%g",
+							id, lm.Region, x0, x1, z0, z1))
+					end
+					local limits = allowedOverhang[id] or { X0 = 0, X1 = 0, Z0 = 0, Z1 = 0 }
+					check(id .. " TerrainBox lies inside its region bounds",
+						x0 <= limits.X0 and x1 <= limits.X1 and z0 <= limits.Z0 and z1 <= limits.Z1)
+				end
+			end
+		end
+		print(string.format("  %s (%s): %s", id, tostring(lm.Region), boxSize))
+	end
+
+	for i, aId in landmarkIds do
+		for j = i + 1, #landmarkIds do
+			local bId = landmarkIds[j]
+			local pair = aId .. " / " .. bId
+			local aBox, bBox = boxes[aId], boxes[bId]
+			if aBox and bBox then
+				local overlap = aBox.X0 < bBox.X1 and bBox.X0 < aBox.X1 and aBox.Z0 < bBox.Z1 and bBox.Z0 < aBox.Z1
+				check(pair .. " TerrainBoxes do not overlap", not overlap)
+			end
+			local a, b = origins[aId], origins[bId]
+			if a and b then
+				local dx, dz = a.X - b.X, a.Z - b.Z
+				local distance = math.sqrt(dx * dx + dz * dz)
+				local minimum = math.max(L.Landmarks[aId].FootprintRadius, L.Landmarks[bId].FootprintRadius) + 100
+				check(string.format("%s origin separation is >= max FootprintRadius + 100 (%g vs %g studs)",
+					pair, distance, minimum), distance >= minimum)
+			end
+		end
+	end
+end
+
 print(string.format("landmark layout: %d passed, %d failed", passed, failed))
 if failed > 0 then error("landmark layout failed") end

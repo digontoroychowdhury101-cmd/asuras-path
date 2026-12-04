@@ -890,5 +890,103 @@ do
 	check("the salt pan's flat interior stays solid salt", inner >= 50 and innerSalt == inner)
 end
 
+-- 19. Rectangular pads with optional yaw.
+do
+	local x, z = -2000, -4720
+	local y = O.heightAt(x, z) + 20
+	local pad = { X = x, Z = z, Y = y, HX = 40, HZ = 10, R = 0, Blend = 20 }
+	local axisAligned = { table.clone(pad) }
+	pad.Yaw = 30
+	local r = math.rad(pad.Yaw)
+	pad.C, pad.S = math.cos(r), math.sin(r)
+	local turned = { pad }
+	local along = O.sampleAt(x + pad.C * 35, z - pad.S * 35, turned)
+	check("turned pad is flat 35 studs along local X", math.abs(along - y) < 0.01)
+	-- 35 studs along world X gives local Z = 17.5, so the point is 7.5 studs into the blend.
+	local across = O.sampleAt(x + 35, z, turned)
+	check("turned pad blends away from its top along world X", math.abs(across - y) > 1)
+
+	for _, point in { { 35, 0 }, { 0, 20 }, { 0, 31 } } do
+		local px, pz = x + point[1], z + point[2]
+		local dx, dz = math.max(math.abs(px - x) - pad.HX, 0), math.max(math.abs(pz - z) - pad.HZ, 0)
+		local t = math.clamp((math.sqrt(dx * dx + dz * dz) - pad.R) / pad.Blend, 0, 1)
+		local w = 1 - t * t * (3 - 2 * t)
+		local expected = O.sampleAt(px, pz, {})
+		if w > 0 then expected += w * (y - expected) end
+		check(string.format("pad without yaw matches the original box at (%d, %d)", point[1], point[2]),
+			O.sampleAt(px, pz, axisAligned) == expected)
+	end
+end
+
+-- 20. The Frostmere basin (win-134): Baize's court under the frozen falls, cut into a cirque open to the west.
+do
+	local fm = def.Frostmere
+	local byId = {}
+	for _, p in D.Pads do byId[p.Id] = p end
+	local listed = true
+	for _, p in fm.Pads do
+		local q = byId["Frostmere_" .. p.Id]
+		listed = listed and q ~= nil and q.X == p.X and q.Z == p.Z and q.Y == p.Y and q.HX == p.HX and q.HZ == p.HZ
+	end
+	check("every Frostmere pad is in the pad list", listed)
+	local function span(x0, x1, z0, z1)
+		local lo, hi = math.huge, -math.huge
+		for x = x0, x1, 4 do
+			for z = z0, z1, 4 do
+				local h = O.heightAt(x, z)
+				lo, hi = math.min(lo, h), math.max(hi, h)
+			end
+		end
+		return lo, hi
+	end
+	-- the 220 ring and its 6-stud margin, the forecourt and the approach slab before the west entrance
+	local lo, hi = span(-2116, -1884, -4836, -4604)
+	check(string.format("the court is flat at the floor (%.2f..%.2f)", lo, hi), lo >= fm.Floor - 0.25 and hi <= fm.Floor + 0.25)
+	lo, hi = span(-2236, -2120, -4786, -4654)
+	check(string.format("the forecourt is level with the court (%.2f..%.2f)", lo, hi), lo >= fm.Floor - 0.25 and hi <= fm.Floor + 0.25)
+	for _, p in fm.Pads do
+		check("Frostmere " .. p.Id .. " stands at its height", math.abs(O.heightAt(p.X, p.Z) - p.Y) <= 0.25)
+	end
+	-- the processional way only descends from the gate terrace to the forecourt, in steps a walker takes
+	local rises, worst = 0, 0
+	for x = -2600, -2120, 4 do
+		local d = O.heightAt(x + 4, -4720) - O.heightAt(x, -4720)
+		if d > 0.05 then rises += 1 end
+		worst = math.max(worst, math.abs(d))
+	end
+	check(string.format("the way descends to the court (%d rises, worst step %.2f)", rises, worst), rises == 0 and worst <= 6)
+	-- the S1 road keeps its grade past the gate terrace, and Sn01 its ground
+	local roadWorst, n = 0, 0
+	for _, r in D.Roads do
+		if r.A == "Altar_BambooShrine" and r.B == "S1_HeadwaterGorge" then
+			for _, p in r.Points do
+				if p[2] > -4800 and p[2] < -4600 then
+					n += 1
+					roadWorst = math.max(roadWorst, math.abs(O.heightAt(p[1], p[2]) - p[3]))
+				end
+			end
+		end
+	end
+	check(string.format("the S1 road keeps its grade past the gate terrace (worst %.2f)", roadWorst), n >= 5 and roadWorst <= 3)
+	local sn01
+	for _, g in O.Encounters.Groups do for _, s in g.Spawns do if s.Id == "Sn01_A" then sn01 = s end end end
+	check("Sn01 keeps its ground", sn01 ~= nil and math.abs(O.heightAt(sn01.X, sn01.Z) - sn01.Y) <= 0.5)
+	-- the cirque closes round the court on the north, east and south and leaves the west open
+	local function at(a, r)
+		return O.heightAt(fm.X + r * math.cos(math.rad(a)), fm.Z + r * math.sin(math.rad(a)))
+	end
+	local north, south, ring = 0, 0, true
+	for _, a in { -90, -60, -30, 30, 60, 90 } do
+		ring = ring and at(a, 420) >= fm.Floor + 100
+		if a < 0 then north += at(a, 420) / 3 else south += at(a, 420) / 3 end
+	end
+	check("the cirque stands 100+ over the floor round the court", ring)
+	check(string.format("its north shoulder is the higher (%.0f vs %.0f)", north, south), north > south)
+	check(string.format("the west stays open (%.0f)", at(180, 300)), at(180, 300) < fm.Floor + 60)
+	local inside = true
+	for k = 0, 15 do inside = inside and math.abs(at(k * 22.5, 110) - fm.Floor) <= 0.25 end
+	check("no scree reaches into the ring", inside)
+end
+
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))
 if failed > 0 then error("overworld terrain checks failed") end
