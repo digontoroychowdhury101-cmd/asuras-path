@@ -64,6 +64,85 @@ The loop takes this card as soon as its current card is done.
 
 ---
 
+## Owed checks
+
+*The lead's sweep, 4 Dec 2026. Many cards are Verified for one player but still owe checks the loop could not run at the time. These cards gather those checks, so they are done before more is built. The loop takes them in this order once its current card is done. A failure found here goes back to its card as a Rework note for the creator; these cards change no game code.*
+
+### O-01 · A fair probe for the grave-robber captain
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** M1-03's round-3 evidence
+- **Files:** `tools/probes/m1_03_grave_robbers.luau` only.
+- **Why:** this answers M1-03's open question for the lead. The probe's `finish()` is not a fair stand-in for a real deathblow:
+  - it breaks posture with `Combat.addPosture`, which raises no `Hit` event, so the captain never engages. Before each finish it reads Patrol with no target, and only a hit moves a guard to Engage (`AIService.luau`, the `onEvent` hit branch);
+  - its fixed waits (0.3, 0.1 and 2.5 s) do not wait for the captain to be finishable again. `addPosture` does nothing while a fighter is `StanceBroken`, `DeathblowVictim` or `DeathblowAttacker` (`CombatRules.luau:647`), so a second break that lands during the first finish turns the Heavy into a plain hit. That matches captain 1 standing in Recovery with no KO.
+- **Acceptance:**
+  1. Before each finish, the probe opens the fight as a player does: at least one real Light strike through `Chars.PushIntent`. The captain's mode before the finish is no longer Patrol or Idle, and the log shows it.
+  2. The probe waits, with a timeout, until the captain can take a posture break, breaks it, checks `StanceBroken`, then pushes the Heavy and checks that the knot count dropped.
+  3. Captains 1 and 2 each go 2, 1, then KO, paying 60 a kill and 400 once, and the ledger checks pass as before. `PASS` on Development.
+  4. A hand fight in Play beats the captain with two finishes and a fall, driven by keyboard input through the Studio MCP. Recorded apart from the probe.
+  5. If the fair probe still fails, record the state trace (mode, target, fighter state and knots at each step) and set this card `Blocked` with the cause.
+- **Boundaries:** no `src` change on this card. M1-03 stays Blocked until the creator writes on it; the evidence goes on both cards.
+- **Evidence:**
+
+### O-02 · Shen's reset and victory, played again after the Twins work
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** the Milestone 4 rules
+- **Files:** a new probe under `tools/probes/`. Reuse `tools/qa/BossProbe.server.luau` where it fits.
+- **Why:** M4-01 and M4-02 changed shared boss code (court gates beside the fog gates, and the rule for a fall under a pending deathblow). So did the boss-health scaling in 758ce4f. The Milestone 4 rules ask for Shen's reset and victory to be played again in Studio, and Shen's barrier is a hard limit.
+- **Acceptance:**
+  1. `test_shen_integration`, `test_shen_lake`, `test_cutover` and `test_overworld_data` pass on HEAD, with counts in Evidence.
+  2. Studio, one player, on Development, with a test profile: take the relic and enter the stilled lake, then wipe. Shen resets in full, and the lake and gate return to their state before the fight, with no bar, hazard or music left behind.
+  3. Then win: the victory pays once, the flag saves, and the barrier (`Gate_AshColosseum`) behaves as before.
+  4. In the same session, the Twins' court gate stays shut before the win and opens after it.
+  5. The real profile is unchanged, compared in full as in M4-04's probe. The probe prints `PASS`.
+- **Boundaries:** no `src` change. A failure goes to the lead and the creator at once, as a `Blocked` card with the trace.
+- **Evidence:**
+
+### O-03 · The two-player sweep
+- **Status:** Ready
+- **Creator:**
+- **Size:** M · **Depends on:** nothing · **Design:** `LOOP.md` section 4
+- **Files:** probes under `tools/probes/two_player/`, on the pattern of the two-client boss check (`tools/qa/BossScaleMultiClient.*`, commit bb4ac22).
+- **Why:** twelve cards are Verified for one player only.
+- **Acceptance:**
+  1. Studio two-client sessions on Development (a server and two players) run each owed check:
+     - M2-01: two clients form a party, and each sees the other's party state;
+     - M2-02: no damage between party members, or between strangers outside the Colosseum; "Walk on" applies to one viewer only; bell-calls are rate-limited;
+     - M2-03: a foe scales for two in range, and each player gets their own reward under the 10 percent rule;
+     - M2-04: one player lifts the other, once per fight;
+     - M2-05: a shared tablet read and quest step, with Essence once per player;
+     - M3-01: a wall opened by one player stays shut for the other;
+     - M3-03: one player hears a crow pair, and the other's flags do not change;
+     - M4-01: two flagged players enter together, and an unflagged one stays out;
+     - M4-02: items 1, 3 and 5;
+     - M4-05: both players see the entrance and the oath change;
+     - M5-01: a player without the Warden's flag, beside one with it, sees no scene;
+     - M5-02: a second player sees no bubbles.
+  2. Each result goes in its card's Evidence as a "Two-player:" line with the Development version, and its Status drops "still owed".
+  3. Test profiles only. Nothing is saved to a real profile.
+- **Boundaries:** a failure becomes a Rework note on its card for the creator. It is not fixed here.
+- **Evidence:**
+
+### O-04 · Stills, hand presses and the creator's questions
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** nothing
+- **Files:** stills under `work/stills/` (local); new `expansion/CREATOR_REVIEW.md`.
+- **Acceptance:**
+  1. Owed captures, each with the Development version:
+     - M1-03 and M3-01: the open reading pages (the GUI screenshots owed since the v276 run);
+     - M4-05: Zhao's Intro in the entry shot (V1);
+     - M5-02: both bubbles, and a live skip by key and by tap;
+     - M5-03: each bowl seen from its road, a press of each prompt by hand, and a phone-sized check in the Device Emulator.
+  2. `CREATOR_REVIEW.md` lists each still or clip (with the existing `work/m4_03/lightning_spear_twins_court.mp4`), with its card and what to look at.
+  3. The same page gathers every open "For the creator" question from Verified cards, grouped by card with a one-line recommendation each, so the creator can answer them in one sitting.
+- **Boundaries:** nothing in `work/` is staged.
+- **Evidence:**
+
+---
+
 ## Milestone 1: foes worth meeting on the roads
 
 First the system, then the grave robbers and bandits the creator asked for, then the quest and the art around them.
