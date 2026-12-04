@@ -19,7 +19,7 @@ local function check(name: string, condition: any)
 	end
 end
 
-local function load(path: string, env: { [string]: any }?): any
+local function load(path: string, env: { [string]: any }?, source: string?): any
 	local e = table.clone(env or {})
 	e.Color3 = roblox.Color3
 	e.Vector3 = roblox.Vector3
@@ -34,7 +34,7 @@ local function load(path: string, env: { [string]: any }?): any
 	e.NumberSequenceKeypoint = e.NumberSequenceKeypoint or roblox.NumberSequenceKeypoint
 	e.ColorSequence = e.ColorSequence or roblox.ColorSequence
 	e.ColorSequenceKeypoint = e.ColorSequenceKeypoint or roblox.ColorSequenceKeypoint
-	return luau.load(fs.readFile(path), { debugName = path, environment = e })()
+	return luau.load(source or fs.readFile(path), { debugName = path, environment = e })()
 end
 
 local function src(path: string): string
@@ -366,6 +366,69 @@ end
 
 local totalInstances = 1 + #scene.Root:GetDescendants() + #scene.Effects
 check("total instance count under 2000 (" .. tostring(totalInstances) .. ")", totalInstances < 2000)
+
+do
+	local source = src(SCENE_PATH)
+	local registry = string.match(source, "local FLOWER_CARDS%s*=%s*(%b{})") or ""
+	local species, fixtureIds, variants = {}, {}, 0
+	-- Leave one variant unassigned in the fixture so the build has to skip a placeholder beside live IDs.
+	local fixture = string.gsub(registry, '{ Species = "([^"]+)", Id = "rbxassetid://%d+" }', function(name)
+		variants += 1
+		species[name] = true
+		local id = "rbxassetid://" .. (if variants == 1 then 0 else 910000 + variants)
+		if variants > 1 then
+			fixtureIds[id] = name
+		end
+		return string.format('{ Species = "%s", Id = "%s" }', name, id)
+	end)
+	local distinctSpecies = 0
+	for _ in species do distinctSpecies += 1 end
+	check("FLOWER_CARDS has at least five distinct species", distinctSpecies >= 5)
+
+	local function inspectFlowers(built)
+		local count, wedges, unassigned = 0, 0, 0
+		local unlit, knownImages = true, true
+		local present = {}
+		for _, part in built.Root:GetDescendants() do
+			if part:IsA("WedgePart") then wedges += 1 end
+			if part.Name == "FlowerCard" then
+				count += 1
+				local surface = part:FindFirstChildOfClass("SurfaceGui")
+				local image = surface and surface:FindFirstChildOfClass("ImageLabel")
+				local id = image and image.Image
+				local name = fixtureIds[id]
+				unlit = unlit and surface ~= nil and surface.LightInfluence == 0
+				knownImages = knownImages and name ~= nil
+				if name then present[name] = true end
+				if id == "rbxassetid://0" then unassigned += 1 end
+			end
+		end
+		local distinct = 0
+		for _ in present do distinct += 1 end
+		return count, wedges, unassigned, unlit, knownImages, distinct
+	end
+
+	local _, wedges, unassigned = inspectFlowers(scene)
+	check("no WedgePart exists anywhere in the title scene", wedges == 0)
+	check("the actual registry draws no unassigned flowers", unassigned == 0)
+
+	local fixtureSource = if registry == "" then source else
+		string.gsub(source, "local FLOWER_CARDS%s*=%s*%b{}", function()
+			return "local FLOWER_CARDS = " .. fixture
+		end, 1)
+	local flowerHarness = makeFakeHarness(false)
+	local flowerSceneModule = load(SCENE_PATH, { game = flowerHarness.game }, fixtureSource)
+	local flowerScene = flowerSceneModule.build()
+	local count, _, emptyIds, unlit, knownImages, distinct = inspectFlowers(flowerScene)
+	check("between 300 and 700 flower cards with assigned images (" .. count .. ")", count >= 300 and count <= 700)
+	check("all flower cards have LightInfluence 0", count > 0 and unlit)
+	check("mixed registry skips the unassigned entry and draws all species",
+		count > 0 and emptyIds == 0 and knownImages and distinct == distinctSpecies)
+	check("sway stays within SWAY_BUDGET with flowers", #flowerScene.Grass <= flowerSceneModule.SWAY_BUDGET)
+	local instances = 1 + #flowerScene.Root:GetDescendants() + #flowerScene.Effects
+	check("populated scene stays under 2000 instances (" .. instances .. ")", instances < 2000)
+	flowerSceneModule.destroy(flowerScene)
+end
 
 -- Rule-of-thirds check at 16:9, 70 deg vertical FOV: Focus projects near NDC +1/3.
 local focusCam = scene.Home:PointToObjectSpace(scene.Focus)

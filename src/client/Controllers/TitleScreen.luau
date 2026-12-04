@@ -60,17 +60,8 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	local block = Forge.make("Frame", gui, { Name = "Block", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.08, 0, 0.46, 0),
 		Size = UDim2.fromOffset(620, 330), BackgroundTransparency = 1 }) :: Frame
 	local scale = Forge.make("UIScale", block, {}) :: UIScale
-	local name = Forge.text(block, Forge.tracked(Title.Name), 66, Forge.TitleFont, Color3.new(1, 1, 1), {
-		Name = "Name", Size = UDim2.fromOffset(620, 80), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.6,
-		TextTransparency = 1,
-	})
-	-- Silver at the crown of each letter, warming to old gold at the foot: a chiselled face, not a glow.
-	Forge.make("UIGradient", name, { Rotation = 90, Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(246, 243, 236)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(222, 210, 186)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 146, 98)),
-	}) })
-	Forge.wheel(block, "Seal", UDim2.fromOffset(19, 99), 40, C.Bronze)
-	Forge.hairline(block, "Rule", UDim2.fromOffset(46, 99), UDim2.fromOffset(380, 1), C.Bronze, "right")
+	-- The engraved wordmark carries its own wheel and rule (creator, 4 Dec: "more elaborate and intricate").
+	local _, nameFill, nameOrnament = TitleScene.wordmark(block, UDim2.fromOffset(620, 116))
 
 	type Item = { Button: TextButton, Line: Frame, Label: string }
 	local items: { Item } = {}
@@ -130,7 +121,9 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	TweenService:Create(cover, slow, { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(wash, slow, { BackgroundTransparency = 0 }):Play() -- shown whole, it dropped the frame's brightness in one step
 	task.delay(0.6, function()
-		TweenService:Create(name, TweenInfo.new(1.4, Enum.EasingStyle.Sine), { TextTransparency = 0 }):Play()
+		for _, layer in { nameFill, nameOrnament } do
+			TweenService:Create(layer, TweenInfo.new(1.4, Enum.EasingStyle.Sine), { ImageTransparency = 0 }):Play()
+		end
 		task.wait(0.7)
 		for _, item in items do
 			TweenService:Create(item.Button, TweenInfo.new(0.8, Enum.EasingStyle.Sine), { TextTransparency = 0 }):Play()

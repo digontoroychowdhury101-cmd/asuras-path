@@ -132,6 +132,13 @@ check("title wash stays deep across the block", string.find(title, "NumberSequen
 -- The title review (4 Dec) saw a one-frame drop in brightness as the title appeared: the wash came on whole.
 check("title wash fades in rather than appearing in one frame", string.find(title, 'Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0, BackgroundTransparency = 1', 1, true) ~= nil
 	and string.find(title, "TweenService:Create(wash, slow, { BackgroundTransparency = 0 }):Play()", 1, true) ~= nil)
+-- Creator, 4 Dec: "the game title font should be more elaborate and intricate". The name is now the engraved wordmark.
+check("title wordmark is two uploaded layers", string.find(titleScene, 'TitleScene.WordmarkFill = "rbxassetid://83288809464583"', 1, true) ~= nil
+	and string.find(titleScene, 'TitleScene.WordmarkOrnament = "rbxassetid://76185029372030"', 1, true) ~= nil
+	and string.find(titleScene, "function TitleScene.wordmark(", 1, true) ~= nil)
+check("title menu shows the wordmark, not a Garamond name", string.find(title, "TitleScene.wordmark(block", 1, true) ~= nil
+	and not string.find(title, "Forge.tracked(Title.Name)", 1, true))
+check("loading plate shows the wordmark", string.find(loading, ".wordmark(plate", 1, true) ~= nil)
 check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
 check("title uses no deprecated scheduler", not string.find(title, "%f[%w.]wait%(") and not string.find(title, "%f[%w.]spawn%(") and not string.find(title, "%f[%w.]delay%("))
 check("game lighting pauses under the title", string.find(boot, "if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end", 1, true) ~= nil)

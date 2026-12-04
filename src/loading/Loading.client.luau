@@ -87,7 +87,19 @@ local function caption(name: string, value: string, y: number, height: number, l
 	return label
 end
 
-caption("Title", "A\u{2009}S\u{2009}U\u{2009}R\u{2009}A\u{2009}'\u{2009}S\u{2009}\u{2009}\u{2009}P\u{2009}A\u{2009}T\u{2009}H", 0, 86, 30, 72, Enum.Font.Garamond, IVORY)
+-- The engraved wordmark, shared with the title menu. The spaced Garamond line stays only as a fallback.
+local titleFolder = ReplicatedFirst:WaitForChild("AsurasTitle", 5)
+local sceneModule = titleFolder and titleFolder:FindFirstChild("TitleScene")
+local okWordmark, SceneLib = false, nil :: any
+if sceneModule and sceneModule:IsA("ModuleScript") then
+	okWordmark, SceneLib = pcall(require, sceneModule)
+end
+if okWordmark and SceneLib and SceneLib.wordmark then
+	local _, fill, ornament = SceneLib.wordmark(plate, UDim2.new(0.76, 0, 0, 86))
+	fill.ImageTransparency, ornament.ImageTransparency = 0, 0
+else
+	caption("Title", "A\u{2009}S\u{2009}U\u{2009}R\u{2009}A\u{2009}'\u{2009}S\u{2009}\u{2009}\u{2009}P\u{2009}A\u{2009}T\u{2009}H", 0, 86, 30, 72, Enum.Font.Garamond, IVORY)
+end
 
 local function engravedLine(parent: Instance, name: string, position: UDim2, size: UDim2, transparency: number): Frame
 	local line = Instance.new("Frame")
@@ -164,6 +176,8 @@ local function dissolve()
 	for _, item in gui:GetDescendants() do
 		if item:IsA("TextLabel") then
 			TweenService:Create(item, fade, { TextTransparency = 1 }):Play()
+		elseif item:IsA("ImageLabel") then
+			TweenService:Create(item, fade, { ImageTransparency = 1 }):Play()
 		elseif item:IsA("Frame") and item.BackgroundTransparency < 1 then
 			TweenService:Create(item, fade, { BackgroundTransparency = 1 }):Play()
 		end

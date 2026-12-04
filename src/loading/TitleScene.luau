@@ -29,6 +29,50 @@ type SavedLighting = {
 
 local TitleScene = {}
 TitleScene.SWAY_BUDGET = 900
+
+-- The engraved ASURA'S PATH wordmark (original art from tools/gen_title_wordmark.py, uploaded 4 Dec 2026). Letters and
+-- ornament are separate layers, so the letters can take a silver-to-gold face and the flourishes bronze.
+TitleScene.WordmarkFill = "rbxassetid://83288809464583"
+TitleScene.WordmarkOrnament = "rbxassetid://76185029372030"
+TitleScene.WordmarkAspect = 2048 / 382
+
+-- Builds the wordmark in `parent`, held to its aspect inside `size`. It starts hidden: tween both layers'
+-- ImageTransparency to 0 to show it.
+function TitleScene.wordmark(parent: Instance, size: UDim2, position: UDim2?): (Frame, ImageLabel, ImageLabel)
+	local frame = Instance.new("Frame")
+	frame.Name = "Wordmark"
+	frame.BackgroundTransparency = 1
+	frame.Size = size
+	frame.Position = position or UDim2.new()
+	local aspect = Instance.new("UIAspectRatioConstraint")
+	aspect.AspectRatio = TitleScene.WordmarkAspect
+	aspect.Parent = frame
+	local function layer(name: string, image: string, color: Color3, z: number): ImageLabel
+		local label = Instance.new("ImageLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Image = image
+		label.ImageColor3 = color
+		label.ImageTransparency = 1
+		label.ZIndex = z
+		label.Parent = frame
+		return label
+	end
+	local ornament = layer("Ornament", TitleScene.WordmarkOrnament, Color3.fromRGB(225, 195, 145), 1)
+	local fill = layer("Fill", TitleScene.WordmarkFill, Color3.new(1, 1, 1), 2)
+	-- Silver at the crown of each letter, warming to old gold at the foot: a chiselled face, not a glow.
+	local face = Instance.new("UIGradient")
+	face.Rotation = 90
+	face.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(246, 243, 236)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(222, 210, 186)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 146, 98)),
+	})
+	face.Parent = fill
+	frame.Parent = parent
+	return frame, fill, ornament
+end
 -- The loading screen builds the field and starts its camera, then leaves them here running;
 -- the title screen adopts them, so the player sees one continuous scene from first frame to menu.
 TitleScene.Live = nil :: { Scene: Scene, Stop: () -> () }?
@@ -108,7 +152,7 @@ local ATMOSPHERE_TARGET: { [string]: any } = {
 local savedStates: { [Scene]: SavedLighting } = setmetatable({}, { __mode = "k" }) :: any
 
 local function makePart(
-	className: "Part" | "WedgePart",
+	className: "Part",
 	name: string,
 	size: Vector3,
 	cframe: CFrame,
@@ -221,16 +265,18 @@ local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vec
 	)
 	crest.Parent = parent
 
-	-- Four broad wedges ease the rise into the plain without hard steps.
-	local slopeSpecs = {
-		{ name = "RiseFront", size = Vector3.new(44, 7.5, 42), cf = CFrame.new(0, 3.75, 35) * CFrame.Angles(0, math.pi, 0) },
-		{ name = "RiseBack", size = Vector3.new(44, 7.5, 42), cf = CFrame.new(0, 3.75, -35) },
-		{ name = "RiseLeft", size = Vector3.new(28, 7.5, 46), cf = CFrame.new(-45, 3.75, 0) * CFrame.Angles(0, math.rad(90), 0) },
-		{ name = "RiseRight", size = Vector3.new(28, 7.5, 46), cf = CFrame.new(45, 3.75, 0) * CFrame.Angles(0, math.rad(-90), 0) },
-	}
-	for _, spec in slopeSpecs do
-		local wedge = makePart("WedgePart", spec.name, spec.size, baseCf * spec.cf, moundColor, Enum.Material.Grass, true)
-		wedge.Parent = parent
+	for level = 1, 3 do
+		local height = level * 1.8
+		local terrace = makePart(
+			"Part",
+			"ToriiRiseTerrace",
+			Vector3.new(122 - level * 20, height, 114 - level * 21),
+			baseCf * CFrame.new(0, height / 2, 0),
+			GROUND_COLOR,
+			Enum.Material.Grass,
+			true
+		)
+		terrace.Parent = parent
 	end
 
 	local stone = Color3.fromRGB(74, 70, 64)
@@ -353,16 +399,15 @@ local function buildTorii(origin: CFrame, toriiX: number, parent: Instance): Vec
 	)
 	kasagi.Parent = parent
 
-	-- Upturned kasagi eaves from angled WedgeParts.
+	-- The fallback beam rises toward both ends.
 	for _, side in { -1, 1 } do
 		local flare = makePart(
-			"WedgePart",
+			"Part",
 			if side < 0 then "ToriiKasagiTipLeft" else "ToriiKasagiTipRight",
-			Vector3.new(4.6, 3.4, 10.5),
+			Vector3.new(10.5, 2.5, 4.6),
 			toriiRoot
-				* CFrame.new(side * 22.2, pillarHeight + 4.2, 0)
-				* CFrame.Angles(0, math.rad(side * -90), 0)
-				* CFrame.Angles(math.rad(-14), 0, 0),
+				* CFrame.new(side * 22.2, pillarHeight + 3.9, 0)
+				* CFrame.Angles(0, 0, math.rad(side * 14)),
 			darkStone,
 			Enum.Material.Slate,
 			true
@@ -381,6 +426,29 @@ local PAMPAS_CARDS = {
 	"rbxassetid://139970158321375",
 	"rbxassetid://94507215643779",
 }
+
+local function makeClumpCard(
+	origin: CFrame, name: string, x: number, z: number, size: number,
+	yaw: number, id: string, lightInfluence: number
+): (BasePart, ImageLabel)
+	local centre = Vector3.new(x, GROUND_Y + size * 0.48, z)
+	local facing = CFrame.lookAt(centre, Vector3.new(0, centre.Y, 0)) * CFrame.Angles(0, yaw, 0)
+	local card = makePart("Part", name, Vector3.new(size, size, 0.05), origin * facing, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
+	local surface = Instance.new("SurfaceGui")
+	surface.Name = "Clump"
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 40
+	surface.LightInfluence = lightInfluence
+	surface.Brightness = 1.15
+	surface.Parent = card
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Size = UDim2.fromScale(1, 1)
+	image.Image = id
+	image.Parent = surface
+	return card, image
+end
 
 local function buildPampas(
 	origin: CFrame,
@@ -410,24 +478,10 @@ local function buildPampas(
 			return false
 		end
 		local size = rng:NextNumber(minH, maxH) / 0.9 -- the painted heads reach 90% of the card
-		local centre = Vector3.new(cx, GROUND_Y + size * 0.48, cz)
-		local facing = CFrame.lookAt(centre, Vector3.new(0, centre.Y, 0))
-			* CFrame.Angles(0, math.rad(rng:NextNumber(-12, 12)), 0)
-		local card = makePart("Part", "PampasCard", Vector3.new(size, size, 0.05), origin * facing, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
-		local surface = Instance.new("SurfaceGui")
-		surface.Name = "Clump"
-		surface.Face = Enum.NormalId.Front
-		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		surface.PixelsPerStud = 40
-		surface.LightInfluence = 0.35 -- the heads hold their backlit cream at dusk
-		surface.Brightness = 1.15
-		surface.Parent = card
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Size = UDim2.fromScale(1, 1)
-		image.Image = PAMPAS_CARDS[rng:NextInteger(1, #PAMPAS_CARDS)]
+		local yaw = math.rad(rng:NextNumber(-12, 12))
+		local id = PAMPAS_CARDS[rng:NextInteger(1, #PAMPAS_CARDS)]
+		local card, image = makeClumpCard(origin, "PampasCard", cx, cz, size, yaw, id, 0.35)
 		image.ImageColor3 = Color3.fromRGB(255, 246, 232):Lerp(Color3.fromRGB(236, 214, 196), rng:NextNumber(0, 1))
-		image.Parent = surface
 		return addSway(card, rng:NextNumber(0.6, 0.9))
 	end
 
@@ -483,6 +537,97 @@ local function buildPampas(
 	end
 end
 
+-- Painted flower clumps (original art from tools/gen_flower_cards.py, uploaded 4 Dec 2026), in generator
+-- order with two variants of each species.
+local FLOWER_CARDS = {
+	{ Species = "higanbana", Id = "rbxassetid://102044674224154" },
+	{ Species = "higanbana", Id = "rbxassetid://92619420137653" },
+	{ Species = "kikyo", Id = "rbxassetid://96374742887851" },
+	{ Species = "kikyo", Id = "rbxassetid://137291746786074" },
+	{ Species = "hagi", Id = "rbxassetid://104286058344197" },
+	{ Species = "hagi", Id = "rbxassetid://98133447973466" },
+	{ Species = "ominaeshi", Id = "rbxassetid://127213566928401" },
+	{ Species = "ominaeshi", Id = "rbxassetid://125883770185083" },
+	{ Species = "cosmos", Id = "rbxassetid://104775411037037" },
+	{ Species = "cosmos", Id = "rbxassetid://83111732892534" },
+}
+
+-- The drift centres and radii are measured in the flat part of the field.
+local FLOWER_DRIFTS = {
+	{ X = -8, Depth = 20, Width = 7, Length = 7, Count = 9, Size = 7.5, Species = { "kikyo" } },
+	{ X = 1, Depth = 26, Width = 6, Length = 10, Count = 10, Size = 9, Species = { "cosmos", "kikyo" } },
+	{ X = 22, Depth = 22, Width = 10, Length = 10, Count = 12, Size = 9.5, Species = { "higanbana" } },
+	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 39, Size = 7.8, Species = { "higanbana", "hagi" } },
+	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 38, Size = 6.6, Species = { "kikyo", "hagi" } },
+	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 53, Size = 7.0, Species = { "cosmos" } },
+	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 56, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
+	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 30, Size = 5.4, Species = { "hagi", "kikyo" } },
+	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 52, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
+	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 45, Size = 5.7, Species = { "hagi", "higanbana" } },
+	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 28, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
+	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 25, Size = 4.4, Species = { "cosmos" } },
+	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 13, Size = 3.1, Species = { "ominaeshi" } },
+	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 11, Size = 3.4, Species = { "hagi" } },
+}
+
+local function buildFlowers(origin: CFrame, rng: Random, toriiX: number, parent: Instance)
+	local cardsBySpecies: { [string]: { string } } = {}
+	for _, card in FLOWER_CARDS do
+		if card.Id ~= "rbxassetid://0" then
+			local ids = cardsBySpecies[card.Species] or {}
+			table.insert(ids, card.Id)
+			cardsBySpecies[card.Species] = ids
+		end
+	end
+	if next(cardsBySpecies) == nil then
+		return
+	end
+
+	local folder = Instance.new("Folder")
+	folder.Name = "Flowers"
+	folder.Parent = parent
+	local count = 0
+	for _, drift in FLOWER_DRIFTS do
+		local primary = cardsBySpecies[drift.Species[1]]
+		local secondary = cardsBySpecies[drift.Species[2] or ""]
+		for _ = 1, drift.Count do
+			if count >= 700 then
+				return
+			end
+			local ids = if rng:NextNumber() < 0.24 then secondary or primary else primary or secondary
+			if not ids then
+				continue
+			end
+			local angle = rng:NextNumber(0, 2 * math.pi)
+			local radius = math.sqrt(1 - math.sqrt(rng:NextNumber()))
+			local depth = drift.Depth + math.sin(angle) * drift.Length * radius
+			local x = drift.X + math.cos(angle) * drift.Width * radius
+			local size = drift.Size * rng:NextNumber(0.74, 1.21)
+			if x < -depth * RULE_OF_THIRDS_TAN then
+				if rng:NextNumber() < 0.55 then
+					continue
+				end
+				size *= 0.72
+			end
+			local pathX = toriiX * depth / -TORII_Z
+			local pathHalfWidth = 3.5 + depth * 0.035
+			if math.abs(x - pathX) < pathHalfWidth + size * 0.5 then
+				continue
+			end
+			local moundX = (x - toriiX) / 88
+			local moundZ = (-depth - TORII_Z) / 61
+			if moundX * moundX + moundZ * moundZ < 1 then
+				continue
+			end
+			local yaw = math.rad(rng:NextNumber(-12, 12))
+			local id = ids[rng:NextInteger(1, #ids)]
+			local card = makeClumpCard(origin, "FlowerCard", x, -depth, size, yaw, id, 0)
+			card.Parent = folder
+			count += 1
+		end
+	end
+end
+
 local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
 	local crimson = Color3.fromRGB(150, 40, 30)
 	local amber = Color3.fromRGB(205, 130, 40)
@@ -498,7 +643,7 @@ local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
 			* CFrame.new(x, y, z)
 			* CFrame.Angles(math.rad(rng:NextNumber(-16, 16)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-16, 16)))
 
-		local leaf = makePart("WedgePart", "AutumnLeaf" .. i, size, cf, color, Enum.Material.SmoothPlastic, false)
+		local leaf = makePart("Part", "AutumnLeaf" .. i, size, cf, color, Enum.Material.SmoothPlastic, false)
 		leaf.Parent = parent
 	end
 end
@@ -760,6 +905,7 @@ function TitleScene.build(origin: CFrame?): Scene
 	local focus = buildTorii(originCf, toriiOffset, toriiFolder)
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
 	buildAutumnLeaves(originCf, rng, leafFolder)
+	buildFlowers(originCf, rng, toriiOffset, root)
 	buildEmitters(originCf, emitterFolder)
 
 	local camPos = originCf.Position + originCf.UpVector * CAMERA_LIFT
