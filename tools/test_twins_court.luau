@@ -38,6 +38,26 @@ local c, hx, hz = A.Center, A.Size.X / 2, A.Size.Z / 2
 local ring = O.CourtRing
 local notes = {}
 
+-- M4-01 survey, from Bamboo Shrine to the gate approach.
+local shrineRoute = {
+	{ -2600, -3600 }, { -2560, -3550 }, { -2500, -3490 }, { -2470, -3430 }, { -2430, -3370 }, { -2370, -3380 },
+	{ -2310, -3430 }, { -2280, -3370 }, { -2250, -3330 }, { -2190, -3330 }, { -2130, -3330 }, { -2070, -3270 },
+	{ -2050, -3210 }, { -2050, -3150 }, { -2050, -3090 }, { -2050, -3030 }, { -2030, -2980 }, { -1970, -2980 },
+	{ -1900, -2980 },
+}
+local function closestOnShrineRoute(x: number, z: number)
+	local nearest, leg, px, pz = math.huge, 0, 0, 0
+	for i = 1, #shrineRoute - 1 do
+		local a, b = shrineRoute[i], shrineRoute[i + 1]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local t = math.clamp(((x - a[1]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz), 0, 1)
+		local qx, qz = a[1] + t * dx, a[2] + t * dz
+		local distance = math.sqrt((x - qx) ^ 2 + (z - qz) ^ 2)
+		if distance < nearest then nearest, leg, px, pz = distance, i, qx, qz end
+	end
+	return nearest, leg, px, pz
+end
+
 -- 1. Survey: the ground before the court's pads (sampleAt with them left out), and the terrace the pads make.
 do
 	local D = O.terrainData()
@@ -73,16 +93,25 @@ do
 	end
 	check("forecourt and way are level at PadY", wayLevel)
 	check("pad two under the floor (voxel surface)", court.PadY == F - 2)
-	-- The walk from the route clue down the way, across the forecourt to the gate, stays level.
-	local walk, rise = { { court.Clue.X, court.Clue.Z }, { court.Clue.X, -2942 }, { -1800, -2960 }, { gate.Outside.X, gate.Outside.Z } }, 0
+	local _, clueLeg, routeX, routeZ = closestOnShrineRoute(court.Clue.X, court.Clue.Z)
+	local walk = { { routeX, routeZ } }
+	for i = clueLeg + 1, #shrineRoute do table.insert(walk, shrineRoute[i]) end
+	table.insert(walk, { gate.Placement.X, gate.Placement.Z + ring })
+	local worstGrade = 0
 	for i = 1, #walk - 1 do
 		local a, b = walk[i], walk[i + 1]
-		local n = math.ceil(math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2) / 4)
-		for k = 0, n do
-			rise = math.max(rise, math.abs(O.heightAt(a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n) - court.PadY))
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local length = math.sqrt(dx * dx + dz * dz)
+		local n = math.ceil(length / 4)
+		local last = O.heightAt(a[1], a[2])
+		for k = 1, n do
+			local h = O.heightAt(a[1] + dx * k / n, a[2] + dz * k / n)
+			worstGrade = math.max(worstGrade, math.abs(h - last) / (length / n))
+			last = h
 		end
 	end
-	check("clue to gate is a level walk (within a stud)", rise <= 1)
+	table.insert(notes, string.format("Bamboo Shrine route from clue to gate: steepest grade %.3f", worstGrade))
+	check("clue to gate stays at or below grade 0.35", worstGrade <= 0.35)
 	-- Every solid piece's foot stays within a stud of the ground under it (the far stair's tiers sit on the cut slope).
 	local worstFoot, worstName = 0, ""
 	for _, piece in O.courtDressing("TwinSentinels") do
@@ -106,12 +135,13 @@ do
 	check("the outer walls stand clear of the world edge's rise (inset >= 40)", inset >= 40)
 end
 
--- 2. The Bellwood temple work: no overlap, and the approach runs away from it.
+-- 2. Bellwood and reserved-site clearance.
 do
 	local bw = L.Landmarks.Bellwood
 	local tb = bw.TerrainBox
 	local x0, x1 = c.X - hx - ring - 6, c.X + hx + ring + 6
-	local z0, z1 = c.Z - hz - ring - 30, court.Clue.Z + 10
+	local z0, z1 = c.Z - hz - ring - 30, c.Z + hz + ring + 6
+	for _, p in court.Pads do z1 = math.max(z1, p.Z + p.HZ) end
 	local dx = math.max(tb.X0 - x1, x0 - tb.X1, 0)
 	local dz = math.max(tb.Z0 - z1, z0 - tb.Z1, 0)
 	local gap = math.sqrt(dx * dx + dz * dz)
@@ -126,7 +156,10 @@ do
 	check("court, forecourt and way 1000+ studs clear of the Bellwood TerrainBox", gap >= 1000)
 	check("outside the basin with a 300-stud pad", ellipse >= 1)
 	check("2000+ studs from the colossal temple and the gate towers", flat(temple, c) >= 2000 and flat(towers, c) >= 2000)
-	check("the way runs east of the Bellwood, never toward it", court.Clue.X > tb.X1 + 1000 and court.Clue.Z > gate.Placement.Z)
+	local clue = court.Clue
+	local clueDX = math.max(tb.X0 - clue.X, clue.X - tb.X1, 0)
+	local clueDZ = math.max(tb.Z0 - clue.Z, clue.Z - tb.Z1, 0)
+	check("the clue is 1000+ studs clear of the Bellwood TerrainBox", math.sqrt(clueDX * clueDX + clueDZ * clueDZ) >= 1000)
 	-- Nothing else stands on the site.
 	local clear = true
 	local function away(p) return p.X < x0 - 20 or p.X > x1 + 20 or p.Z < z0 - 20 or p.Z > z1 + 20 end
@@ -136,6 +169,47 @@ do
 	for _, s in O.EncounterSpots do clear = clear and away(s.Placement) end
 	for _, m in O.Minibosses do clear = clear and away(m.Placement) end
 	check("no altar, node, POI, encounter or miniboss on the court's footprint", clear)
+end
+
+-- R-03. The Bamboo Shrine route marker and its footing.
+do
+	local clue = court.Clue
+	check("R-03 the clue anchor is within 4 studs of the Bamboo Shrine route", closestOnShrineRoute(clue.X, clue.Z) <= 4)
+	local grounds = gate.Grounds
+	local wallHX, wallHZ = grounds.Size.X / 2, grounds.Size.Z / 2
+	local grounded = math.abs(clue.Y - (O.heightAt(clue.X, clue.Z) + 2)) <= 1
+	local outside = math.abs(clue.X - grounds.Center.X) > wallHX or math.abs(clue.Z - grounds.Center.Z) > wallHZ
+	local oldClear, routeClear = true, true
+	local pieces, worstFoot = {}, 0
+	for _, piece in O.courtDressing("TwinSentinels") do
+		local name = piece.Name
+		if name == "ClueStandard" or name == "ClueCloth" or name == "WheelStone" then
+			pieces[name] = (pieces[name] or 0) + 1
+			local at, size = piece.At, piece.Size
+			local yaw = math.rad(at.Yaw)
+			local cs, sn = math.cos(yaw), math.sin(yaw)
+			local ex = (math.abs(cs) * size[1] + math.abs(sn) * size[3]) / 2
+			local ez = (math.abs(sn) * size[1] + math.abs(cs) * size[3]) / 2
+			local radius = math.sqrt(size[1] ^ 2 + size[3] ^ 2) / 2
+			outside = outside and (math.abs(at.X - grounds.Center.X) > wallHX + ex or math.abs(at.Z - grounds.Center.Z) > wallHZ + ez)
+			oldClear = oldClear and flat(at, { X = -1790, Z = -2766 }) >= 30 + radius
+			routeClear = routeClear and closestOnShrineRoute(at.X, at.Z) >= 5 + radius
+			if name ~= "ClueCloth" then
+				local foot = at.Y - size[2] / 2
+				for _, corner in { { 0, 0 }, { -0.5, -0.5 }, { -0.5, 0.5 }, { 0.5, -0.5 }, { 0.5, 0.5 } } do
+					local dx, dz = corner[1] * size[1], corner[2] * size[3]
+					local surface = O.heightAt(at.X + dx * cs + dz * sn, at.Z - dx * sn + dz * cs) + 2
+					worstFoot = math.max(worstFoot, math.abs(foot - surface))
+				end
+			end
+		end
+	end
+	table.insert(notes, string.format("Bamboo Shrine clue: largest footing-to-surface gap %.2f studs", worstFoot))
+	check("R-03 two standards, two cloths and one wheel stone", pieces.ClueStandard == 2 and pieces.ClueCloth == 2 and pieces.WheelStone == 1)
+	check("R-03 the clue anchor and solid feet are within a stud of written ground", grounded and worstFoot <= 1)
+	check("R-03 the clue and its pieces are outside the outer walls' footprint", outside)
+	check("R-03 the old clue spot is clear for 30 studs", oldClear)
+	check("R-03 the clue pieces leave 5 studs clear beside the route centreline", routeClear)
 end
 
 -- 3. Registration: one live boss on the court, its gate, trigger, bounds and both spawns together.
@@ -238,7 +312,7 @@ do
 	local cheeks = {}
 	local way
 	for _, p in court.Pads do if p.Id == "Way" then way = p end end
-	local laneX0, laneX1 = way.X - way.HX, way.X + 11 -- the walking lane west of the wheel stone
+	local laneX0, laneX1 = way.X - way.HX, way.X + way.HX
 	for _, piece in list do
 		local x, z, sx, sz = piece.At.X, piece.At.Z, piece.Size[1], piece.Size[3]
 		local yaw = math.rad(piece.At.Yaw or 0)

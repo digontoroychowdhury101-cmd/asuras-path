@@ -366,8 +366,8 @@ Overworld.Courts = {
 			{ Id = "Forecourt", X = -1860, Z = -2966, HX = 60, HZ = 24, Blend = 120 },
 			{ Id = "Way", X = -1790, Z = -2850, HX = 15, HZ = 92, Blend = 40 },
 		},
-		-- The route clue: two standards and a fallen wheel stone where the shelf path meets the way (BossArenas dressing).
-		Clue = at(-1790, COURT_FLOOR, -2766, 0),
+		-- Bamboo Shrine route marker at the turn along the west wall.
+		Clue = at(-2050, 178, -3210, 0),
 		Lines = {
 			Sealed = "The gate is barred from the far side. Scratched under the bar: not until Shen has fallen.",
 			Settling = "The court is still settling. Try the gate again shortly.",
@@ -461,14 +461,18 @@ function Overworld.courtDressing(id: string): { any }
 	inlay("ProcessionLine", 1.5, s.Z - 40, c.X - 40, c.Z)
 	inlay("ProcessionLine", 1.5, s.Z - 40, c.X + 40, c.Z)
 	inlay("ProcessionBand", s.X - 40, 2, c.X, c.Z - 40)
-	-- The route clue: two standards flanking the way's north end, faded cloth, and a fallen wheel stone beside them.
+	-- Both standards and the wheel stone stand on the west verge.
 	local clue = court.Clue
+	local vergeX = clue.X - 11
 	for _, side in { -1, 1 } do
-		add("ClueStandard", { 1.4, 24, 1.4 }, clue.X + side * 21, F + 11, clue.Z, 0, "Wood", pal.Soot)
-		add("ClueCloth", { 0.2, 9, 4 }, clue.X + side * 21 + side * 0.9, F + 17, clue.Z, 0, "Fabric", pal.Cloth, { Solid = false })
+		local z = clue.Z + side * 7
+		local foot = Overworld.heightAt(vergeX, z) + 2 - 0.15
+		add("ClueStandard", { 1.4, 24, 1.4 }, vergeX, foot + 12, z, 0, "Wood", pal.Soot)
+		add("ClueCloth", { 0.2, 9, 4 }, vergeX + 0.7, foot + 18, z, 0, "Fabric", pal.Cloth, { Solid = false })
 	end
-	-- The wheel stone leans at the way's east edge; the lane west of it stays 26 wide.
-	add("WheelStone", { 1.6, 9, 9 }, clue.X + 14, F + 3.2, clue.Z - 4, 20, "Limestone", pal.Masonry, { Shape = "Cylinder" })
+	local wheelX = vergeX - 2
+	local wheelFoot = Overworld.heightAt(wheelX, clue.Z) + 2 - 0.15
+	add("WheelStone", { 1.6, 9, 9 }, wheelX, wheelFoot + 4.5, clue.Z, 20, "Limestone", pal.Masonry, { Shape = "Cylinder" })
 	return list
 end
 

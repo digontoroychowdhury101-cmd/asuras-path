@@ -100,8 +100,10 @@ local ok, err = pcall(function()
 		return hit and hit.Position.Y
 	end
 	local groundAtClue, groundAtGate = raycastDown(court.Clue.X, court.Clue.Z), raycastDown(gate.Outside.X, gate.Outside.Z)
-	check("the terrain is written level at the clue and the gate", groundAtClue ~= nil and groundAtGate ~= nil
-		and math.abs(groundAtClue - court.Floor) <= 2.5 and math.abs(groundAtGate - court.Floor) <= 2.5,
+	-- R-03: the clue stands on the shrine route's own slope west of the court, not on the court terrace, so its ground is
+	-- checked against the written surface (heightAt + 2), the gate's against the court floor.
+	check("the terrain is written at the clue and level at the gate", groundAtClue ~= nil and groundAtGate ~= nil
+		and math.abs(groundAtClue - (Overworld.heightAt(court.Clue.X, court.Clue.Z) + 2)) <= 2.5 and math.abs(groundAtGate - court.Floor) <= 2.5,
 		string.format("clue %s gate %s", tostring(groundAtClue), tostring(groundAtGate)))
 
 	-- 2. From the nearest altar to the gate, on foot.
