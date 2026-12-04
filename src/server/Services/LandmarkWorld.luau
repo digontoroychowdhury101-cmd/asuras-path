@@ -73,6 +73,7 @@ function World.carves(lm: any): { { CFrame: CFrame, Size: Vector3 } }
 end
 
 local function boreFloorAt(lm: any, position: Vector3): number?
+	if not (lm.Tunnel and lm.Tunnel.Path) then return nil end -- a hall or other cavity has no bore
 	local frame = World.frame(lm)
 	local point = frame:PointToObjectSpace(position)
 	local path = route(lm.Tunnel)

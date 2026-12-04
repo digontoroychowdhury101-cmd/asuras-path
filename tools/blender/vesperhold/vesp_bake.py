@@ -42,6 +42,8 @@ def cycles(samples=4):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     try:
+        if os.environ.get("VESP_CYCLES_CPU"):  # a large HIGH can crash the AMD HIP driver (Underhall dais, 4 Dec 2026)
+            raise RuntimeError("CPU requested")
         prefs = bpy.context.preferences.addons["cycles"].preferences
         for dev_type in ("METAL", "OPTIX", "CUDA", "HIP", "ONEAPI"):
             try:

@@ -521,3 +521,36 @@ The client report now carries the skin status, template, meshes shown and body.
 - Authored clips, uploaded as Animation assets.
 - Re-fit the frost pillars and perch when the landmark loop sends the shrine site.
 - Activating Baize in the overworld has no owner yet.
+
+## Titan Underhall kit, pieces 1 and 2 (4 December 2026)
+
+**Pillars** (`tools/blender/landmarks/titan_underhall_pillars.py`). Each pillar is 50 studs tall: an 11 x 11 plinth, seven drums settled off true, a cushion capital, and one carved band of seven bowls on the third drum.
+- **Standing:** 5,230 LOW tris.
+- **Snapped:** 3,406 stone and 940 iron. The fourth drum is sheared across with a hard arris and a stepped ledge, and two spalls lie on the floor. An iron collar and a stub of chain sit on the second drum.
+- **Fallen:** 5,652. A sheared stump, the drums turned on the floor, and the capital farthest out, on its side, with one abacus corner broken off.
+- **Bake:** each is baked onto Poly Haven `rock_04` (CC0, already credited) at 2048. `medieval_blocks_03` was tried first and dropped, because its block grid made the monolithic drums look brick-clad.
+- **Deviation from the brief:** each variant has one baked 2048 set, shared by every instance of it, instead of one tiling set across the kit.
+- **Collision:** primitive Box and Cylinder colliders are listed in the manifest (piece space, Z up).
+
+**Upload** (creator's yes, relayed by the orchestrator). The maps were embedded with `vesp_embed`, at 5.4 to 6.8 MB per file. A pilot went first. All three are **Approved**:
+
+| Piece | Model asset |
+|---|---|
+| Underhall_PillarStanding | 116984133360786 |
+| Underhall_PillarSnapped | 100356586041561 |
+| Underhall_PillarFallen | 104205401341602 |
+
+The ledger is `work/titan_underhall_upload/uploads.json`. The registry readback (`registry_readback.py landmark`, a Studio LoadAsset) and the `kit_registry.py` pack entry are still owed. They wait for a Studio slot.
+
+**Dais** (`tools/blender/landmarks/titan_underhall_dais.py`). It is 44 x 28 x 4 in three steps.
+- **Steps:** a riser course set back under oversailing tread slabs, so each step throws a shadow line.
+- **Wear:** the back and sides have heaved: slabs lifted, risers shoved out, and one tread cracked in two. The front flight has held.
+- **Seat:** a chamfered monolith, worn hollow on top.
+- **Riser carving:** seven bowls on the top riser.
+- **Iron:** two leaded staples with chain stubs.
+- **Status:** clay passed at 8,792 stone and 1,160 iron tris.
+- **Bake:** the first GPU bake crashed the AMD HIP driver (0xC0000005) at 561k HIGH tris. The HIGH is now subdivided to 0.42 studs, and `VESP_CYCLES_CPU=1` forces a CPU bake. The re-bake waits for the heavy lock.
+
+**Site.** The hall floor is at **Y 152** (agy-worker, `titan-underhall/SITE_HEIGHTS.md`). The lowest surface over the 240 x 240 footprint is 237.46, which leaves 17.5 studs of rock over a 68-stud nave ceiling. The placement findings are in `titan-underhall/PLACEMENT_AUDIT.md`. Its B4 is fixed: `LandmarkWorld.boreFloorAt` returns nil for a landmark with no `Tunnel`.
+
+**Review sheets:** `titan-underhall/kit/Underhall_Pillars_clay_sheet.jpg` and `Underhall_Pillars_baked_sheet.jpg`.
