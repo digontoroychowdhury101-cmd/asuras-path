@@ -467,3 +467,19 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
   - ear check of both;
   - upload both OGGs and add the keys `OssuaryGreatBell` and `OssuaryMourningBell` to `PresentationAssets.Audio` (the keys `src/client/Controllers/Bells.client.luau` plays from each bell's SoundKey);
   - Play check.
+- **Great bell review and v2 (codex-worker):** the original take's strike swells in over about 0.5 s, and its true peak ran 2 to 5 dB hotter than the other strikes. `normalised/sfx/ossuary_great_bell_v2.ogg`: -18.5 LUFS, -3.1 dBTP, otherwise unchanged; it is the fallback. Review: `normalised/sfx/ossuary_bells_review.md`.
+- **Great bell regenerated (orchestrator decision: regenerate for a hard, immediate strike):**
+  - **Counter:** 11,078 of 40,000 before, 11,129 after; overage 0 USD. Priced with `estimate_only` first (3 takes, inside the included characters), then one run of 3 generations, 17 credits each (`eleven_text_to_sound_v3`, prompt influence 0.3).
+  - **Prompt:** "Large cast bronze temple bell struck once by a heavy wooden mallet: one hard, immediate strike at the very start, no swell or fade-in, deep hum fundamental near 60 to 100 Hz, long slow shimmering ring decaying over about 13 seconds to silence. Dry, mono, no reverb tail, no other sounds."
+  - **Raw takes:** `sfx/ossuary_great_bell_v3a.mp3`, `_v3b.mp3`, `_v3c.mp3` (13.0 s each).
+  - **Processing (own check):** trimmed to 10 ms before the strike with a 5 ms fade-in; no time-stretch or EQ. Normalised to -18.5 LUFS with a peak limiter, true peak -3.4 dBFS, mono Vorbis q5: `normalised/sfx/ossuary_great_bell_v3a.ogg`, `_v3b.ogg`, `_v3c.ogg`.
+
+| Take | Onset to peak, raw (processed) | Lowest strong partial | Spectral centroid | -40 dB after strike | Second strikes |
+|---|---|---|---|---|---|
+| Original | 486 ms | about 105 Hz | n/a | 11.3 s | none |
+| v3a | 56 ms (200 ms once limited) | 301 Hz | 632 Hz | 6.7 s | none |
+| **v3b** | **26 ms (17 ms)** | **180 Hz** | **341 Hz** | **6.7 s** | **none** |
+| v3c | 56 ms (34 ms) | 281 Hz | 483 Hz | 4.7 s | faint re-rises at 5.1 and 7.7 s (35 to 47 dB down) |
+
+  - **Pick: v3b.** It has the cleanest attack and the deepest tone of the three, with no second strike. Trade-off: it is higher (180 Hz against 105 Hz) and its ring is shorter (-40 dB at 6.7 s against 11.3 s) than the original. If an ear check prefers the original's depth over the strike, v2 is kept untouched. The mourning bell is derived from the original take and is unchanged.
+  - **Still owed:** the ear check of v3b against v2; upload of the chosen file.
