@@ -101,7 +101,7 @@ The loop takes this card as soon as its current card is done.
 - **Evidence:** item 1 on HEAD: `test_shen_lake` 31/0, `test_cutover` 537/0, `test_overworld_data` 5072/0, `test_shen_integration.py` "Shen integration: ok" (it prints no count). The new probe `tools/probes/o_02_shen.luau` (Sonnet builder) runs on an in-memory test profile and compares the real profile in full: setup, court-before (the Twins' gate refused without Shen's flag), relic, fight and wipe (full reset, lake back to its snapshot, one BossReset, nothing paid), win (paid once, flag held, the lake Dormant again, no Ash Colosseum wall), court-after (the Twins' gate opens), restore. Studio, Development, three Plays: setup and court-before PASS each time; the relic stage timed out with no press. Run 1 also showed the restore requiring the lake rules from a wrong path, so the test engine stayed in that Play's memory (the real profile compared unchanged); fixed, with a fallback that always puts the real engine and cue path back. Hazards and music are client-only; the probe checks their server proxies. To finish: click Begin Journey, hold Z at the plinth when Stage reads "relic".
 
 ### O-03 · The two-player sweep
-- **Status:** Ready
+- **Status:** Building
 - **Creator:**
 - **Size:** M · **Depends on:** nothing · **Design:** `LOOP.md` section 4
 - **Files:** probes under `tools/probes/two_player/`, on the pattern of the two-client boss check (`tools/qa/BossScaleMultiClient.*`, commit bb4ac22).
@@ -123,7 +123,14 @@ The loop takes this card as soon as its current card is done.
   2. Each result goes in its card's Evidence as a "Two-player:" line with the Development version, and its Status drops "still owed".
   3. Test profiles only. Nothing is saved to a real profile.
 - **Boundaries:** a failure becomes a Rework note on its card for the creator. It is not fixed here.
-- **Evidence:**
+- **Evidence:** (4 Dec, expansion loop; in progress)
+  - The harness is written: `tools/probes/two_player/` holds Part 1 (M2-01 to M2-05) and Part 2 (M3-01, M3-03, M4-01, M4-02 items 1, 3 and 5, M4-05, M5-01, M5-02), with a README.
+  - It runs the in-memory pattern of `BossScaleMultiClient` (two local clients through `StudioTestService`) and works on Studio mock profiles only. Nothing is saved, everything changed is restored, and no `Probe*` is left behind.
+  - Both parts compile. Neither has run yet; the Studio runs are owed.
+  - Known gaps:
+    - Studio's two test accounts are not Roblox friends, so the friend-gated party join cannot form. Party-dependent checks then report "owed" rather than pass.
+    - Real input (prompt holds, skips) and sounds stay owed to a hand.
+    - M4-02's completed-fight pay is not run, because it would write both profiles.
 
 ### O-04 · Stills, hand presses and the creator's questions
 - **Status:** Building
@@ -185,7 +192,7 @@ The loop takes this card as soon as its current card is done.
   - Item 5 done: the 255 is real. The top-level block prints 160 and the M4-04 block 95, and the runner shows only the last line. Recorded on M4-04.
   - Item 6 settled: the creator said "Yes" to 4e73cb6 (D14). The UI session gave its OK for the six `Bootstrap.server` edits (1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672, c59fb4d) on 4 Dec. Neither needs a `CREATOR_REVIEW.md` question now.
   - Later (UI session's notes on ff4b32d, not blocking): `Bootstrap.server` line 422 is semicolon-chained; and five `WaitForChild(name, 10)` calls in turn could add 50 s to server start, where `FindFirstChild` would fail fast. Any `Bootstrap` edit still needs the UI session's OK.
-  - Items 1 to 3 owed: the P-01, M1-09 and M1-10 probes are being written; M3-01 needs a client probe for its text fit; M4-05 item 4 needs a per-frame trace (98.9 studs: likely in-flight attack motion or Humanoid momentum, which the hold does not stop) and the Intro watcher fix (it attaches only if `AsuraEncounter` is already set).
+  - Items 1 to 3 owed: the P-01, M1-09 and M1-10 probes are written (`tools/probes/p_01_wagers_closed`, `m1_09_vow_beads`, `m1_10_finisher_credit`; all compile) and await a Studio run. P-01 needs a client paste at Stage "wager". M1-09's ranked check mirrors the projection on a copy; M3-01 needs a client probe for its text fit; M4-05 item 4 needs a per-frame trace (98.9 studs: likely in-flight attack motion or Humanoid momentum, which the hold does not stop) and the Intro watcher fix (it attaches only if `AsuraEncounter` is already set).
 
 
 ### Orchestrator rework queue
