@@ -29,3 +29,5 @@ Families and pieces:
 - CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Lower = 12480 tris
 - CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Ice_Cascades = 15540 tris
 - CHECKPOINT ossuary: 3 pieces (Frost_OssuaryBellTower, Frost_OssuaryGreatBell, Frost_OssuaryMourningBell); largest sub-mesh Frost_OssuaryBellTower__Skull_WindowsLo3 = 16713 tris
+- CHECKPOINT ossuary: 3 pieces (Frost_OssuaryBellTower, Frost_OssuaryGreatBell, Frost_OssuaryMourningBell); largest sub-mesh Frost_OssuaryBellTower__Skull_WindowsLo3 = 16713 tris
+- CHECKPOINT ossuary: 3 pieces (Frost_OssuaryBellTower, Frost_OssuaryGreatBell, Frost_OssuaryMourningBell); largest sub-mesh Frost_OssuaryBellTower__Skull_WindowsLo3 = 16713 tris

@@ -18,7 +18,7 @@ Revised 4 Dec 2026 after the creator's review ("all of the above"): more colossa
   - The belfry (54 wide, 54 tall) on heavy corner piers, open on four sides, the great bronze bell (lip radius 11.5). Neither bell has a clapper (the
     player brings it). Then the stepped crown and a bronze finial at 340.
 Sub-meshes are split by section and material so each stays under 18k triangles and each collides on its own in Roblox.
-New maps: Oss_Stone, Oss_StoneBase (the plinth), Oss_StoneDark and Oss_Bone (a frieze row, a skull face and plain bone in one atlas) at 2048, Oss_Bronze and Oss_Ice 1024, Oss_Void and Oss_Glow 256.
+New maps: Oss_Stone, Oss_StoneBase (the plinth), Oss_StoneDark and Oss_Bone (a frieze row, a skull face and plain bone in one atlas) at 2048, Oss_Bronze and Oss_Ice 1024, Oss_Bell (the bell bodies, unwrapped once) 2048, Oss_Void and Oss_Glow 256.
 The snow reuses the Frostmere kit's Frost_Snow. The plinth's lantern niches hold Glow_Lanterns; the game adds the lights.
 """
 from pathlib import Path
@@ -199,14 +199,69 @@ def frame_maps():
     mk("Oss_Rope", np.array([0.40, 0.33, 0.23]) * (0.6 + 0.4 * tw[..., None]) * (0.9 + 0.08 * f2[..., None]), 0.3 + 0.4 * tw, np.full((n, n), 0.92), 5.0)
 
 
+# Aged dark bronze, no verdigris (creator, 4 Dec: "not sure why there's random green"): a warm brown-gold cast body, near-black
+# tarnish in what weather and hands never reach, and the metal worn bright where it is struck, pulled or brushed.
+BRZ_BASE, BRZ_TARNISH, BRZ_WORN = np.array([0.36, 0.24, 0.12]), np.array([0.12, 0.085, 0.055]), np.array([0.56, 0.41, 0.22])
+
+
+def bronze_compose(name, T, W, h, tint, k):
+    """T tarnish and W wear (0..1), h height for the normal map, tint a small per-texel tone; writes the four maps of `name`."""
+    T, W = np.clip(T, 0, 1), np.clip(W, 0, 1)
+    col = BRZ_BASE * tint[..., None]
+    col = col * (1 - T[..., None]) + BRZ_TARNISH * T[..., None]
+    col = col * (1 - W[..., None]) + BRZ_WORN * W[..., None]
+    material(name, save(name + "_Color", col), save(name + "_Roughness", np.clip(0.44 + 0.24 * T - 0.20 * W, 0, 1), True),
+             save(name + "_Normal", nmap(h, 3.0), True), save(name + "_Metal", np.clip(0.92 - 0.30 * T + 0.08 * W, 0, 1), True))
+
+
 def bronze_maps():
+    """Oss_Bronze, tiled: the finial, the porch rail and the bell fittings. Tarnish in mottled patches, worn bright on the high spots."""
     n = 1024
-    f1, f2 = field(n, 1.5, 6141), field(n, 1.1, 6142, 6.0)
-    ver = np.clip((f2 * 0.8 + f1 * 0.35 - 0.85) * 1.5, 0, 1)  # verdigris in runs, most of the bell still bronze
-    base = np.array([0.40, 0.27, 0.14]) * (0.9 + 0.08 * field(n, 0.8, 6143)[..., None])
-    col = base * (1 - ver[..., None]) + np.array([0.30, 0.54, 0.47]) * ver[..., None]
-    material("Oss_Bronze", save("Oss_Bronze_Color", col), save("Oss_Bronze_Roughness", 0.38 + 0.42 * ver, True),
-             save("Oss_Bronze_Normal", nmap(0.5 + 0.06 * f1 + 0.04 * ver, 3.0), True), save("Oss_Bronze_Metal", 0.95 - 0.85 * ver, True))
+    f1, f2, f3 = field(n, 1.5, 6141), field(n, 1.1, 6142, 6.0), field(n, 0.8, 6143)
+    T = np.clip((f2 * 0.6 + f1 * 0.3 - 0.3) * 0.8, 0, 1) * 0.8
+    W = np.clip((f1 - 1.2) * 0.8, 0, 1) * 0.6
+    bronze_compose("Oss_Bronze", T, W, 0.5 + 0.06 * f1 + 0.03 * T, 0.92 + 0.08 * f3, 3.0)
+
+
+BELL_PROFILE = ([(0.02, 1.0), (0.50, 1.0), (0.60, 0.95), (0.60, 0.80), (0.63, 0.60), (0.70, 0.40), (0.82, 0.20), (0.94, 0.08), (1.0, 0.02), (1.0, 0.0)],
+                [(0.89, 0.0), (0.86, 0.06), (0.75, 0.18), (0.62, 0.38), (0.55, 0.60), (0.52, 0.80), (0.44, 0.92), (0.02, 0.93)])
+BELL_HR = (24.0, 11.5)  # the great bell; the mourning bell's proportions differ by a few percent, so the same map fits both
+
+
+def bell_fracs():
+    """Each profile point's share of the closed profile's length: the bell body's v (lathe_bell unwraps it once, 0 at the crown, 1 back at it)."""
+    H, R = BELL_HR
+    pts = [(r * R, z * H) for r, z in BELL_PROFILE[0] + BELL_PROFILE[1]]
+    acc = [0.0]
+    for (r0, z0), (r1, z1) in zip(pts, pts[1:] + pts[:1]):
+        acc.append(acc[-1] + math.hypot(r1 - r0, z1 - z0))
+    return [a / acc[-1] for a in acc], acc[-1]
+
+
+def bell_maps():
+    """Oss_Bell, the bell bodies at 2048: u once round, v down the outside, over the lip and up the inside. Cast mouldings (two rings at the
+    shoulder, two over the sound bow, one at the lip) stand proud and are worn bright on top with tarnish in their feet; the lip and the
+    clapper's strike ring are polished; the inside is dark; tarnish runs down the outside from the shoulder."""
+    n = 2048
+    fr, total = bell_fracs()
+    v = (np.arange(n) + 0.5) / n
+    lerp = lambda a, b, t: fr[a] + (fr[b] - fr[a]) * t
+    g = lambda c, w: np.exp(-((v - c) / w) ** 2)
+    w = 0.45 / total  # a moulding about 0.9 studs wide on the great bell
+    rings = [lerp(2, 3, 0.35), lerp(2, 3, 0.62), lerp(5, 6, 0.22), lerp(5, 6, 0.42), lerp(7, 8, 0.45)]
+    h1 = sum(g(c, w) for c in rings)
+    feet = sum(g(c - 1.7 * w, 0.6 * w) + g(c + 1.7 * w, 0.6 * w) for c in rings)
+    inside = np.clip((v - fr[11]) / max(fr[12] - fr[11], 1e-6), 0, 1)
+    T1 = 0.80 * inside + 0.35 * (v < fr[1]) + 0.25 * g(fr[3], 2 * w) + 0.55 * feet
+    W1 = (0.7 * h1 + 0.8 * np.clip(g(fr[9], 0.9 * w) + g(fr[10], 0.9 * w) + 0.6 * g(fr[8], 0.8 * w), 0, 1) + 0.35 * g(lerp(10, 11, 0.7), 1.6 * w)
+          + 0.35 * g(fr[2], 1.2 * w))
+    f1, f2, f3 = field(n, 1.4, 6151), field(n, 1.2, 6152, 3.0), field(n, 0.9, 6153)
+    outer = (v < fr[9])[:, None]
+    streak = np.clip((f2 * 0.7 - 0.45) * 0.9, 0, 1) * outer * 0.3  # faint runs down the outside
+    mottle = np.clip((f1 * 0.5 - 0.1) * 0.7, 0, 1) * 0.45
+    T = np.clip(T1[:, None] + streak + mottle - 0.6 * W1[:, None], 0, 1)
+    W = np.clip(W1[:, None] * (0.85 + 0.15 * np.clip(f3, -1, 1)), 0, 1)
+    bronze_compose("Oss_Bell", T, W, 0.5 + 0.16 * h1[:, None] + 0.02 * f1, 0.92 + 0.08 * f3, 3.0)
 
 
 # ------------------------------------------------------------------------------------------ geometry helpers
@@ -440,11 +495,13 @@ def bone_end(bm, x, y, z, r, length, uv0):
             l[uvl].uv = (uv0[0] + 0.05 * (c.x - x) / r, uv0[1] + 0.05 * (c.z - z) / r)
 
 
-def lathe_bell(bm, H, R, z_lip, x=0.0, y=0.0, seg=48):
-    """A hollow bell: crown at z_lip + H, lip radius R, no clapper; three canons on the crown."""
-    o = [(0.02, 1.0), (0.50, 1.0), (0.60, 0.95), (0.60, 0.80), (0.63, 0.60), (0.70, 0.40), (0.82, 0.20), (0.94, 0.08), (1.0, 0.02), (1.0, 0.0)]
-    i_ = [(0.89, 0.0), (0.86, 0.06), (0.75, 0.18), (0.62, 0.38), (0.55, 0.60), (0.52, 0.80), (0.44, 0.92), (0.02, 0.93)]
-    lathe(bm, [(r * R, z * H) for r, z in o + i_], x=x, y=y, z0=z_lip, seg=seg, turns=6, uvs=4.0)
+def lathe_bell(bm, H, R, z_lip, x=0.0, y=0.0, seg=48, fit=None):
+    """A hollow bell: crown at z_lip + H, lip radius R, no clapper; three canons on the crown (into `fit` when given). The body is unwrapped
+    once round and once down its profile for Oss_Bell (bell_maps); its v runs 0 at the crown, down the outside, over the lip, up the inside."""
+    prof = [(r * R, z * H) for r, z in BELL_PROFILE[0] + BELL_PROFILE[1]]
+    total = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(prof, prof[1:] + prof[:1]))
+    lathe(bm, prof, x=x, y=y, z0=z_lip, seg=seg, turns=1, uvs=total)
+    bm = fit if fit is not None else bm
     for k in range(3):
         a = k * math.pi / 3
         pts = [Vector((x + math.cos(a) * R * 0.25 * s, y + math.sin(a) * R * 0.25 * s, z_lip + H - 0.1 + R * 0.32 * math.sin(math.pi * (s + 1) / 2)))
@@ -961,23 +1018,25 @@ def tower():
 def great_bell():
     """The great bell with its headstock and gudgeons, modelled in place; it swings about BELLS[GREAT]["pivot"] on kit X."""
     zb, AX = BELLS[GREAT]["lip_z"] - 13.0, BELLS[GREAT]["pivot"][2]
-    G = bmesh.new()
-    lathe_bell(G, 24.0, 11.5, zb + 13.0, seg=56)
-    bx(G, 0, 0, AX - 1.8, 24.0, 3.6, 3.6, bev=0.3)  # the headstock, its underside on the crown
+    G, F = bmesh.new(), bmesh.new()
+    lathe_bell(G, 24.0, 11.5, zb + 13.0, seg=56, fit=F)
+    bx(F, 0, 0, AX - 1.8, 24.0, 3.6, 3.6, bev=0.3)  # the headstock, its underside on the crown
     for sx in (-1, 1):
-        bx(G, sx * 3.6, 0, zb + 36.0, 1.3, 2.8, 1.4, bev=0.15)  # straps over the canons
-        bx(G, sx * 13.6, 0, AX - 0.6, 3.6, 1.2, 1.2, bev=0.05)  # gudgeons into the bearings
-    obj(GREAT, "Bronze", G, MATS["Oss_Bronze"], smooth=True)
+        bx(F, sx * 3.6, 0, zb + 36.0, 1.3, 2.8, 1.4, bev=0.15)  # straps over the canons
+        bx(F, sx * 13.6, 0, AX - 0.6, 3.6, 1.2, 1.2, bev=0.05)  # gudgeons into the bearings
+    obj(GREAT, "Bronze", G, MATS["Oss_Bell"], smooth=True)
+    obj(GREAT, "Fittings", F, MATS["Oss_Bronze"], smooth=True)
 
 
 def mourning_bell():
     """The porch's mourning bell and its stem; it swings about BELLS[MOURN]["pivot"] on kit X."""
     y = BELLS[MOURN]["pivot"][1]
-    G = bmesh.new()
-    bx(G, 0, y, 14.6, 0.7, 0.7, 1.8, bev=0.1)
-    cyl(G, 0, y, 16.0, 0.55, 0.55, 0.8, seg=8, uvs=4.0)
-    lathe_bell(G, 5.6, 3.0, 9.0, y=y, seg=32)
-    obj(MOURN, "Bronze", G, MATS["Oss_Bronze"], smooth=True)
+    G, F = bmesh.new(), bmesh.new()
+    bx(F, 0, y, 14.6, 0.7, 0.7, 1.8, bev=0.1)
+    cyl(F, 0, y, 16.0, 0.55, 0.55, 0.8, seg=8, uvs=4.0)
+    lathe_bell(G, 5.6, 3.0, 9.0, y=y, seg=32, fit=F)
+    obj(MOURN, "Bronze", G, MATS["Oss_Bell"], smooth=True)
+    obj(MOURN, "Fittings", F, MATS["Oss_Bronze"], smooth=True)
 
 
 # ------------------------------------------------------------------------------------------ review renders
@@ -1012,6 +1071,7 @@ stone_maps()
 oss_ice()
 bone_maps()
 bronze_maps()
+bell_maps()
 frame_maps()
 if SCAN_SKULLS:
     scan_maps()
