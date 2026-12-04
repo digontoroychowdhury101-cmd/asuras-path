@@ -379,4 +379,29 @@ The hero stands where section 1 measured it, at (-6650, -3290), yaw 90. Its nort
   - **Every uploaded stair was mounted backwards.** Blender's +Y comes in as the mesh's local +Z, so the meshes climb toward +Z. Every placement and the Steps placeholder assume a climb toward -Z. Each flight rose toward the terrace and ended in an 8.8 riser. `BiomeDressingService` now turns a Steps piece's real mesh a half turn. The ShelfEast and ShelfWest flights were wrong the same way and are now right. The cave flights' yaw had been tuned to the turned mesh; it now follows the -Z rule, so the Amber Cave's real flights face as before and its placeholder is right too. A test pins the cave flights' direction.
   - **ShelfWest's slab crossed the stair.** The carve left the old blockout slab 8 studs proud across the bed between flights 7 and 8. A ramp can now carry a `Cut` (fractions along A to B): no slab, rails or flights there. ShelfWest has `Cut = { 0.35, 0.5 }`. `test_overworld_terrain` now fails when two ramps cross in plan and neither leaves its slab open.
 - **Not checked.** A camera look at the flights on the bed. Their treads sit 0.1 to 0.3 under the terrain's surface, so the walker is mostly on the bed.
-- **Still open.** The cliff dwellings themselves (`Amber_Cliff_Dwelling` A and B, new models) on the terrace.
+- **Done since.** The cliff dwellings stand on the terrace (section 16).
+
+## 16. Cliff dwellings (win-134; 4 December; Play, Development v294)
+
+- **The models.** `Amber_Cliff_Dwelling_A` and `_B` are built procedurally by `cliff_dwelling()` in `tools/blender/overworld/amberfall_ravine.py`.
+  - Each is a lacquered timber front with plaster panels and pointed lattice windows, under a small curled eave on brackets.
+  - The front is set in a rough sandstone surround: a back mass, jamb stacks with proud facing stones, and an overhang lip with hanging teeth. The rock blocks use `mode="timber"`, so their bedding lies level like the ravine wall's.
+  - A stone threshold of three slabs steps down toward the chasm.
+  - A: window, door, window; a stone lantern; firewood.
+  - B: an off-centre door, a wide and a narrow window, prayer flags strung rock to rock, an offering niche with candles and a water jar, and a bench.
+  - Sizes: A is 6932 tris, 18.5 x 14.56 x 13.65; B is 7804 tris, 18.85 x 14.77 x 13.65. The largest sub-mesh is 2804 tris. Nothing was decimated.
+  - The frame is the foot, 2.6 under the threshold.
+  - Renders: `captures/kit/amberfall/eye_Amber_Cliff_Dwelling_A.png` and `_B.png`.
+- **Uploaded** through the section 5 pipeline, both Approved: A is asset 130695826814209 and B is 94204480007279. Registered with `kit_registry.py`, with `ImportYaw` 180 so the authored front turns with the placement.
+- **Placed** as GoldenRavine heroes, with `Shelf` set because the terrace is a ledge inside the chasm mask. Both have yaw 90, so the fronts face east toward the chasm.
+  - `CliffDwelling_A` is at (-6131.5, -3290), 40 studs north of the stair foot, with Sink 3.1.
+  - `CliffDwelling_B` is at (-6140, -3235), with Sink 2.7.
+  - The back rock sits in the wall's toe. Behind each threshold the ground stands 17 or more above it.
+- **Tests.** `test_biome_dressing` checks that each dwelling faces east, that its lowest step meets the terrace, that its back rock is in the wall and that the stair foot keeps 30 clear.
+- **Play check (single client, Development v294).**
+  - Both dwellings stream in with their real meshes: 7 and 9 MeshParts.
+  - The first Sinks (3.3 and 3.2) left terrain 0.3 and 0.8 above the doorstep at the door. Both were raised in Play: A by 0.2, B by 0.5.
+  - The terrace walk, from the stair foot north past both fronts and back, passed 13 of 13 legs with no rescues.
+  - Both doorsteps can be climbed and stepped back off. The walker stands on the Stone sub-mesh at 162.2 (A) and 163.6 (B).
+  - Camera stills, taken with the title GUI hidden and the camera held by a late render step: the steps meet the ground and nothing comes through the doorstep. B's threshold shows more block at its low end, where the terrace falls away along the wall.
+- **Not checked.** Multiplayer. The night look of the lanterns (the stills were taken in the evening light, and the Glow sub-meshes read dim).

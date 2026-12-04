@@ -553,6 +553,178 @@ def house(N, W, D, two, seed):
     obj(N, "Cloth", c, MATS["Amb_Cloth"])
 
 
+def pointed_ring(t, xc, y, zs, w, th=0.28, d=0.5, k=5):
+    """An equilateral pointed arch in the XZ plane: two arcs of radius w, each struck from the opposite springer at (xc -+ w/2, zs);
+    timber segments k per side. Apex at zs + 0.866 w."""
+    for side in (-1, 1):
+        cx = xc - side * w / 2  # the left arc is struck from the right springer, and the reverse
+        a0 = math.pi if side == -1 else 0.0
+        a1 = 2 * math.pi / 3 if side == -1 else math.pi / 3
+        for i in range(k):
+            s, e = a0 + (a1 - a0) * i / k, a0 + (a1 - a0) * (i + 1) / k
+            p0 = Vector((cx + w * math.cos(s), 0, zs + w * math.sin(s)))
+            p1 = Vector((cx + w * math.cos(e), 0, zs + w * math.sin(e)))
+            m, dv = (p0 + p1) / 2, p1 - p0
+            n0 = nf(t)
+            bx(t, 0, 0, -th / 2, dv.length + 0.06, d, th, mode="timber", bev=0.03)
+            move(t, n0, m.x, y, m.z, ry=-math.atan2(dv.z, dv.x))
+
+
+def arch_x(xc, w, zs, z):
+    """Half width of an equilateral pointed arch (span w, springing zs) at height z."""
+    if z <= zs:
+        return w / 2
+    dz = z - zs
+    return max(0.0, math.sqrt(max(w * w - dz * dz, 0.0)) - w / 2)
+
+
+def pointed_window(t, p, xc, x0, x1, sill, w, y, zt):
+    """A pointed lattice window of span w in a plaster bay [x0, x1] that runs to zt: frame, lattice, head bars, and plaster round it
+    (below the sill, either side, the spandrels in strips that follow the arc, and above the apex)."""
+    zs = sill + 1.9
+    apex = zs + 0.866 * w
+    bx(t, xc, y - 0.05, sill - 0.25, w + 0.6, 0.6, 0.25, mode="timber", bev=0.03)  # sill board
+    for sx in (-1, 1):
+        bx(t, xc + sx * (w / 2 + 0.12), y, sill, 0.26, 0.5, zs - sill, mode="timber", bev=0.03)
+    pointed_ring(t, xc, y, zs, w + 0.24, 0.26, 0.5)
+    lattice(t, xc - w / 2 + 0.1, xc + w / 2 - 0.1, sill, zs, y + 0.12, d=0.12, n=4)
+    for k in (-1, 0, 1):  # head bars, each up to the arc
+        x = xc + k * w / 4
+        top = zs + math.sqrt(max(w * w - (abs(x - xc) + w / 2) ** 2, 0.0))
+        bx(t, x, y + 0.12, zs, 0.12, 0.12, top - zs, mode="timber", bev=0.0)
+    pw = 0.4
+    bx(p, (x0 + x1) / 2, y + 0.35, 0.8, x1 - x0, pw, sill - 0.8, bev=0.04)
+    for sx, xa, xb in ((-1, x0, xc - w / 2 - 0.25), (1, xc + w / 2 + 0.25, x1)):
+        if xb - xa > 0.05:
+            bx(p, (xa + xb) / 2, y + 0.35, sill, xb - xa, pw, zt - sill, bev=0.04)
+    n = 5
+    for i in range(n):  # spandrels: strips whose inner edges follow the arc
+        za, zb = zs + (apex - zs) * i / n, zs + (apex - zs) * (i + 1) / n
+        hx = arch_x(xc, w + 0.5, zs, zb)
+        for sx in (-1, 1):
+            xa, xb = (xc - w / 2 - 0.25, xc - hx) if sx < 0 else (xc + hx, xc + w / 2 + 0.25)
+            if xb - xa > 0.05:
+                bx(p, (xa + xb) / 2, y + 0.35, za, xb - xa, pw, zb - za + 0.02, bev=0.0)
+    bx(p, xc, y + 0.35, apex - 0.05, w + 0.5, pw, zt - apex + 0.05, bev=0.04)
+
+
+def cliff_dwelling(N, B, seed):
+    """A dwelling cut into the ravine's west wall (win-134): a lacquered timber front with plaster panels and pointed lattice windows, set in
+    a rough rock surround under a rock overhang, with a small curved eave on brackets and a stone threshold that steps down toward the chasm.
+    B (variant): an off-centre door, a wide and a narrow window, prayer flags strung from rock to rock, an offering niche with candles, a bench.
+    Front -Y; the back rock (y > 0.6) sits in the cliff. 16 x 12 x 12."""
+    rr = random.Random(seed)
+    w, s, p, t, rf, g, c = L(), L(), L(), L(), L(), L(), L()
+    ro, bz = L(), L()
+    TOP = 7.8  # the frame's head beam
+    # rock: the back mass the front is cut into, the jambs either side, the overhang
+    # mode "timber" lays the sandstone streaks along each block's long side, so the bedding runs level as in the ravine wall
+    bx(w, 0, 3.0, -2.6, 17.0, 4.8, 14.4, mode="timber", bev=0.3, jag=0.35)
+    for sx in (-1, 1):
+        z = -2.4
+        while z < 9.6:
+            h = rr.uniform(1.6, 2.6)
+            wide = 1.0 - 0.35 * max(z, 0.0) / 9.6  # the jamb widens toward its foot
+            bx(w, sx * (rr.uniform(6.9, 7.4) + 0.4 * (1 - wide)), rr.uniform(0.4, 0.9), z, rr.uniform(2.0, 2.8) * (0.8 + 0.6 * wide),
+               rr.uniform(4.6, 5.6), h + 0.3, rz=rr.uniform(-0.12, 0.12), mode="timber", bev=0.25, jag=0.4)
+            n0 = nf(w)  # a facing stone, set proud and tilted, so the jamb's face is not one plane
+            bx(w, 0, 0, -h * 0.4, rr.uniform(1.2, 1.9), rr.uniform(0.9, 1.4), h * 0.8, mode="timber", bev=0.2, jag=0.35)
+            move(w, n0, sx * rr.uniform(6.5, 7.3), rr.uniform(-2.5, -1.9), z + h / 2, ry=rr.uniform(-0.15, 0.15), rx=rr.uniform(-0.1, 0.1))
+            z += h
+        for k in range(2):  # fallen blocks at the foot of the jamb
+            bx(w, sx * rr.uniform(7.6, 8.6), rr.uniform(-4.2, -2.6), -1.6, rr.uniform(1.2, 1.9), rr.uniform(1.2, 1.8), rr.uniform(1.4, 2.2),
+               rz=rr.uniform(-0.6, 0.6), bev=0.2, jag=0.3)
+    x = -8.6
+    while x < 8.6:  # the overhang: a lip of blocks, deeper and lower at the middle
+        wd = min(rr.uniform(2.6, 3.6), 8.6 - x)
+        mid = 1.0 - abs(x + wd / 2) / 8.6
+        bx(w, x + wd / 2, rr.uniform(-0.2, 0.4) - 1.2 * mid, 9.5 - 0.3 * mid + rr.uniform(-0.15, 0.15), wd + 0.3, rr.uniform(6.4, 7.2) + 1.6 * mid,
+           rr.uniform(2.2, 2.8), rz=rr.uniform(-0.05, 0.05), mode="timber", bev=0.3, jag=0.45)
+        if abs(x + wd / 2) > 3.0:  # a tooth of rock hangs under the lip, clear of the eave
+            n0 = nf(w)
+            bx(w, 0, 0, -0.5, wd * 0.5, 1.4, 1.0, mode="timber", bev=0.2, jag=0.3)
+            move(w, n0, x + wd / 2, -2.9 - 0.8 * mid, 9.1, ry=rr.uniform(-0.2, 0.2))
+        x += wd
+    # the threshold: a paved platform and steps down to the terrace
+    for x0, x1 in ((-6.4, -2.2), (-2.2, 2.2), (2.2, 6.4)):
+        bx(s, (x0 + x1) / 2, -2.3, -2.6, x1 - x0 - 0.06, 5.4, 3.4, bev=0.12)
+    dx = -2.6 if B else 0.0  # the steps sit before the door
+    for k, (yy, top) in enumerate(((-5.6, 0.3), (-6.7, -0.2), (-7.7, -0.7))):
+        bx(s, dx + rr.uniform(-0.1, 0.1), yy, -2.6, 4.2 - 0.3 * k, 1.1, top + 2.6, bev=0.1)
+    # the front: bays between lacquered posts
+    y = -0.3
+    bays = [(-5.6, -1.0, "door"), (-1.0, 3.4, "win"), (3.4, 5.6, "small")] if B else [(-5.6, -1.8, "win"), (-1.8, 1.8, "door"), (1.8, 5.6, "win")]
+    for xp in sorted({b[0] for b in bays} | {b[1] for b in bays}):
+        bx(t, xp, y, 0.8, 0.55, 0.6, TOP - 0.8, mode="timber", bev=0.04)
+    bx(t, 0, y, 0.6, 11.9, 0.7, 0.4, mode="timber", bev=0.04)  # sole plate
+    bx(t, 0, y - 0.05, TOP, 12.6, 0.8, 0.55, mode="timber", bev=0.05)  # head beam
+    for x0, x1, kind in bays:
+        xc = (x0 + x1) / 2
+        if kind == "door":
+            dw = 2.6
+            for sx in (-1, 1):
+                bx(t, xc + sx * dw / 4, y + 0.55, 0.8, dw / 2 - 0.04, 0.18, 4.6, mode="timber", bev=0.03)  # the two leaves, a little in
+                for zz in (1.6, 3.2, 4.8):
+                    bx(t, xc + sx * dw / 4, y + 0.42, zz, dw / 2 - 0.3, 0.1, 0.16, mode="timber", bev=0.0)
+            bx(t, xc, y - 0.2, 5.4, dw + 1.2, 0.8, 0.5, mode="timber", bev=0.04)  # lintel
+            for sx in (-1, 1):
+                bx(t, xc + sx * (dw / 2 + 0.2), y, 0.8, 0.3, 0.55, 4.6, mode="timber", bev=0.03)
+                if x1 - x0 - dw > 1.4:
+                    bx(p, xc + sx * ((x1 - x0) / 2 + dw / 2 + 0.35) / 2, y + 0.35, 0.8, (x1 - x0) / 2 - dw / 2 - 0.35, 0.4, TOP - 0.8, bev=0.04)
+            bx(p, xc, y + 0.35, 5.9, x1 - x0 - 0.4, 0.4, TOP - 5.9, bev=0.04)
+            bx(t, xc, y - 0.32, 6.25, 1.6, 0.12, 0.9, mode="timber", bev=0.02)  # name board
+            for sx in (-1, 1):  # noren on its rod
+                bx(c, xc + sx * (dw / 4 + 0.02), y - 0.75, 3.2, dw / 2 - 0.1, 0.06, 2.0, bev=0.0)
+            tube(t, [Vector((xc - dw / 2 - 0.2, y - 0.75, 5.25)), Vector((xc + dw / 2 + 0.2, y - 0.75, 5.25))], [0.07, 0.07], sides=4)
+        else:
+            ww = 1.2 if kind == "small" else min(2.2, x1 - x0 - 1.4)
+            pointed_window(t, p, xc, x0 + 0.27, x1 - 0.27, 2.4 if kind == "small" else 2.0, ww, y, TOP)
+    # the eave: a short curved roof on a row of brackets, tucked under the rock lip
+    brackets(t, -5.4, 5.4, y - 0.3, TOP - 0.9, 5)
+    roof_rect(rf, 7.0, 1.9, TOP + 0.5, 1.2, curl=1.1, flat=0.35, thick=0.45, y=-1.9, n=10)
+    for sx in (-1, 1):
+        tube(t, [Vector((sx * 4.0, -3.3, TOP + 0.6)), Vector((sx * 4.0, -3.3, TOP - 0.2))], [0.04, 0.04], sides=3)
+        paper_lantern(g, sx * 4.0, -3.3, TOP - 0.75, 0.45, 0.9)
+    if B:
+        # prayer flags strung across the rock lip, sagging, every flag a little turned
+        pts = [Vector((-7.2 + 14.4 * k / 10, -3.0, 9.1 - 0.9 * math.sin(math.pi * k / 10))) for k in range(11)]
+        tube(ro, pts, [0.05] * len(pts), sides=4)
+        for k in range(1, 10):
+            q = pts[k]
+            n0 = nf(c)
+            bx(c, 0, 0, -0.95, 0.7, 0.04, 0.9, bev=0.0)
+            move(c, n0, q.x, q.y, q.z, rz=rr.uniform(-0.25, 0.25))
+        # offering niche on the north jamb: a ledge, a little roof, a bronze bowl and three candles
+        nx = -6.9
+        bx(s, nx, -2.6, 2.6, 1.6, 1.2, 0.35, bev=0.06)
+        for k in range(2):
+            bx(s, nx + 0.5 - k, -2.6, 0.8, 0.35, 0.9, 1.8, bev=0.06)
+        lathe(bz, [(0.05, 0), (0.35, 0), (0.5, 0.2), (0.45, 0.35), (0.05, 0.3)], nx + 0.25, -2.6, 2.95, seg=10)
+        for k, (cx, ch) in enumerate(((-0.45, 0.5), (-0.15, 0.35), (0.6, 0.45))):
+            cyl(g, nx + cx, -2.7 + 0.15 * k, 2.95, 0.09, 0.09, ch, seg=6)
+        roof_rect(rf, 1.1, 0.8, 4.0, 0.55, curl=0.6, flat=0.3, thick=0.2, x=nx, y=-2.5, n=6)
+        bx(t, 4.4, -3.6, 0.8, 2.6, 0.7, 0.18, mode="timber", bev=0.03)  # a bench by the narrow window
+        for sx in (-1, 1):
+            bx(t, 4.4 + sx * 1.05, -3.6, 0.8, 0.22, 0.5, 0.95, mode="timber", bev=0.02)
+        lathe(s, [(0.05, 0), (0.45, 0), (0.6, 0.4), (0.5, 0.95), (0.35, 1.05), (0.4, 1.15), (0.05, 1.15)], 5.8, -2.8, 0.8, seg=10)  # water jar
+    else:
+        stone_lantern(s, s, rf, g, 6.4, -4.6, 0.8)
+        for k in range(3):  # firewood against the south jamb
+            for j in range(3 - k):
+                xx = -6.1 + j * 0.5 + 0.25 * k
+                tube(t, [Vector((xx, -3.6, 1.05 + k * 0.45)), Vector((xx, -1.4, 1.05 + k * 0.45))], [0.22, 0.22], sides=5)
+    obj(N, "Walls", w, MATS["Amb_StoneDark"])
+    obj(N, "Stone", s, MATS["Amb_Stone"])
+    obj(N, "Plaster", p, MATS["Amb_Plaster"])
+    obj(N, "Timber", t, MATS["Amb_Lacquer"])
+    obj(N, "Roof", rf, MATS["Amb_Roof"])
+    obj(N, "Glow", g, MATS["Amb_Glow"])
+    obj(N, "Cloth", c, MATS["Amb_Cloth"])
+    if B:
+        obj(N, "Rope", ro, MATS["Amb_Rope"])
+        obj(N, "Bronze", bz, MATS["Amb_Bronze"])
+
+
 def teahouse():
     N = "Amber_TeaHouse"
     s, p, t, tw, rf, g, c, b = L(), L(), L(), L(), L(), L(), L(), L()
@@ -767,6 +939,9 @@ BUILD = [
     ("Amber_Market_Stall_Wide", lambda: market_stall("Amber_Market_Stall_Wide", 2712, True)),
     ("Amber_Bell_Cluster", bell_cluster), ("Amber_Banner_Pole", banner_pole), ("Amber_Lantern_String", lantern_string),
     ("Amber_Well", well), ("Amber_Village_Gate", village_gate),
+    # win-134: the dwellings cut into the west wall above the terrace at the dwelling stair's foot
+    ("Amber_Cliff_Dwelling_A", lambda: cliff_dwelling("Amber_Cliff_Dwelling_A", False, 2801)),
+    ("Amber_Cliff_Dwelling_B", lambda: cliff_dwelling("Amber_Cliff_Dwelling_B", True, 2802)),
 ]
 
 prep()

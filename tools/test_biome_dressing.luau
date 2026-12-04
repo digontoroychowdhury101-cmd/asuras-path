@@ -596,6 +596,8 @@ local AMBERFALL = {
 	{ "Amber_Cave_Roof", 24.7, 2.9, 23.75, 320, "Stone:320" },
 	{ "Amber_Cave_Stair", 10, 8.57, 20.02, 880, "Steps:440 Walls:440" },
 	{ "Amber_House_A", 19.14, 18.7, 16.87, 3856, "Cloth:24 Glow:280 Plaster:176 Roof:1088 Stone:448 Timber:1840" },
+	{ "Amber_Cliff_Dwelling_A", 18.5, 14.56, 13.65, 6932, "Cloth:24 Glow:324 Plaster:588 Roof:924 Stone:572 Timber:2784 Walls:1716" },
+	{ "Amber_Cliff_Dwelling_B", 18.85, 14.77, 13.65, 7804, "Bronze:100 Cloth:132 Glow:340 Plaster:588 Roof:1504 Rope:84 Stone:536 Timber:2804 Walls:1716" },
 	{ "Amber_House_B", 16.94, 12.53, 14.66, 2508, "Cloth:24 Glow:280 Roof:1088 Stone:448 Timber:668" },
 	{ "Amber_TeaHouse", 28.41, 21.8, 23.84, 9004, "Bronze:1080 Cloth:24 Glow:980 Goods:960 Plaster:220 Roof:2400 Stone:792 Timber:2548" },
 	{ "Amber_Market_Stall", 11.69, 6.72, 7.83, 2184, "Cloth:132 Goods:1700 Rope:32 Timber:320" },
@@ -724,7 +726,7 @@ local ASHEN = {
 	{ "Ash_Chain_Segment", 19.95, 3.43, 3.43, 2496, "Iron_Links:2496" },
 }
 local KITS = { GoldenRavine = AMBERFALL, AridBasin = SALTREACH, Snowfields = FROSTMERE, MountainAscent = ASHEN }
-check("the manifests hold 73 + 37 + 32 + 41 pieces", #AMBERFALL == 73 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 41)
+check("the manifests hold 75 + 37 + 32 + 41 pieces", #AMBERFALL == 75 and #SALTREACH == 37 and #FROSTMERE == 32 and #ASHEN == 41)
 local function within(a, b) return math.abs(a - b) <= 0.05 * b end
 for id, rows in KITS do
 	for _, m in rows do
@@ -1344,6 +1346,27 @@ do
 		end
 	end
 	check("no flight stands in a ramp's Cut (" .. table.concat(inCut, ", ") .. ")", #inCut == 0)
+end
+-- The cliff dwellings (win-134): on the terrace below the dwelling stair, fronts east toward the chasm, back rock in the wall.
+-- The frame is the foot; the threshold's top is 3.4 above it, the lowest step 6.3 in front of the frame and the back rock's rear 6.8 behind.
+do
+	local foot = O.Nodes.G6_WestShelf.Position
+	local seen = {}
+	for _, p in B.build("GoldenRavine").Placements do
+		if p.Piece == "Amber_Cliff_Dwelling_A" or p.Piece == "Amber_Cliff_Dwelling_B" then
+			seen[p.Piece] = true
+			local r = math.rad(p.Yaw)
+			local fx, fz = -math.sin(r), -math.cos(r) -- the authored front, after ImportYaw
+			check(p.Id .. " faces east toward the chasm", fx > math.cos(math.rad(30)))
+			local top = O.heightAt(p.X, p.Z) - p.Sink + 3.4
+			local below = top - O.heightAt(p.X + fx * 6.3, p.Z + fz * 6.3)
+			check(string.format("%s: its lowest step meets the terrace (threshold %.1f above the ground there)", p.Id, below), below >= 0.5 and below <= 3.5)
+			local behind = O.heightAt(p.X - fx * 6.8, p.Z - fz * 6.8) - top
+			check(string.format("%s: its back rock is in the wall (ground %.1f over the threshold)", p.Id, behind), behind >= 8)
+			check(p.Id .. " keeps 30 clear of the stair foot", dist(p.X, p.Z, foot.X, foot.Z) >= 30)
+		end
+	end
+	check("both cliff dwellings stand", seen.Amber_Cliff_Dwelling_A == true and seen.Amber_Cliff_Dwelling_B == true)
 end
 
 for _, line in summary do print(line) end

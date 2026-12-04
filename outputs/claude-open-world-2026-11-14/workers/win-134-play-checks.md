@@ -113,3 +113,14 @@ Saved to Development v251 (never published). StylAnimator was not present.
 - **Studio.** Studio dropped the Development place mid-session and was reopened. Team Create had kept the script edits.
 
 Saved to Development v257 (never published). StylAnimator was not present.
+
+## Cliff dwellings (single client, Play, 4 December)
+
+- **Pass: placement.** Both dwellings stream in with their real meshes (7 and 9 MeshParts), facing east. Their back rock is in the wall.
+- **Tuned in Play.** At the first Sinks, terrain stood 0.3 (A) and 0.8 (B) above the doorstep at the door. Sink is now 3.1 and 2.7, and the stills show a clean doorstep.
+- **Pass: terrace walk.** From the stair foot north past both fronts and back: 13 of 13 legs, no rescues.
+- **Pass: doorsteps.** Both can be climbed and stepped back off. The walker stands on the Stone sub-mesh.
+- **Stills.** Taken with the title GUI hidden and the camera held by a late `BindToRenderStep`. That is how to get a world look while the Play client sits on the title screen.
+- **Not checked.** Multiplayer, and the lanterns at night.
+
+Saved to Development v294 (never published). StylAnimator was not present.

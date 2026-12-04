@@ -40,7 +40,7 @@ for _, piece in {
 	"Saltreach_Sword_Stele_5", "Saltreach_Sword_Stele_6",
 	"Amber_House_A", "Amber_House_B", "Amber_TeaHouse", "Amber_Market_Stall", "Amber_Market_Stall_Wide", "Bazaar_House_A", "Bazaar_House_B",
 	"Bazaar_Tower_House", "Bazaar_Stall_Spice", "Bazaar_Stall_Rugs", "Bazaar_Stall_Pottery", "Bazaar_Arcade", "Bazaar_Goods_Pile", "Bazaar_Tent",
-	"Bazaar_Well",
+	"Bazaar_Well", "Amber_Cliff_Dwelling_A", "Amber_Cliff_Dwelling_B",
 } do
 	BiomeDressing.ImportYaw[piece] = 180
 end
@@ -190,6 +190,9 @@ local AMBERFALL_KIT: { any } = {
 	{ "Amber_Cave_Roof", "b", "Slab", 24.7, 2.9, 23.75, "Stone:320" },
 	{ "Amber_Cave_Stair", "b", "Ramp", 10, 8.57, 20.02, "Steps:440 Walls:440" },
 	{ "Amber_House_A", "b", "Hall", 19.14, 18.7, 16.87, "Cloth:24 Glow:280 Plaster:176 Roof:1088 Stone:448 Timber:1840" },
+	-- win-134: dwellings cut into the ravine's west wall on the terrace below the dwelling stair; their foot is 2.6 under the threshold
+	{ "Amber_Cliff_Dwelling_A", "b", "Hall", 18.5, 14.56, 13.65, "Cloth:24 Glow:324 Plaster:588 Roof:924 Stone:572 Timber:2784 Walls:1716" },
+	{ "Amber_Cliff_Dwelling_B", "b", "Hall", 18.85, 14.77, 13.65, "Bronze:100 Cloth:132 Glow:340 Plaster:588 Roof:1504 Rope:84 Stone:536 Timber:2804 Walls:1716" },
 	{ "Amber_House_B", "b", "Hall", 16.94, 12.53, 14.66, "Cloth:24 Glow:280 Roof:1088 Stone:448 Timber:668" },
 	{ "Amber_TeaHouse", "b", "Hall", 28.41, 21.8, 23.84, "Bronze:1080 Cloth:24 Glow:980 Goods:960 Plaster:220 Roof:2400 Stone:792 Timber:2548" },
 	{ "Amber_Market_Stall", "b", "Hall", 11.69, 6.72, 7.83, "Cloth:132 Goods:1700 Rope:32 Timber:320" },
@@ -948,6 +951,13 @@ local function ravineHeroes(): { any }
 		edge("Market_Gate", "Amber_Village_Gate", MK, 0.12, 0, { Road = true, Ground = true, Flat = 9 }),
 		edge("Market_TeaHouse", "Amber_TeaHouse", MK, 0.78, -36, { YawAdd = -90, Flat = 12, AvoidRoad = 22 }),
 		edge("Market_Well", "Amber_Well", MK, 0.55, 22, { YawAdd = 90, Flat = 5, AvoidRoad = 14 }),
+	})
+	-- Cliff dwellings (win-134): two homes cut into the west wall on the terrace below the dwelling stair, 40 and 95 studs north of its
+	-- foot (Shelf: the terrace is a ledge in the chasm wall). Yaw 90 turns the front east; the back rock sits in the wall's toe. Sink sets the threshold just under
+	-- the terrace (the frame is the foot, 2.6 under the threshold): tuned in Play so the doorstep clears the ground and the steps meet it.
+	extend(H, {
+		at("CliffDwelling_A", "Amber_Cliff_Dwelling_A", -6131.5, -3290, 90, { Sink = 3.1, Shelf = true }),
+		at("CliffDwelling_B", "Amber_Cliff_Dwelling_B", -6140, -3235, 90, { Sink = 2.7, Shelf = true }),
 	})
 	-- Route markers (win-132): a sandstone caravan waystone on the descent to the basin, a fallen way-pillar past the crossing's far end
 	extend(H, {
