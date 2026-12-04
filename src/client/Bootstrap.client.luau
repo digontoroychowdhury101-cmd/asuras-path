@@ -268,7 +268,7 @@ player:SetAttribute("AsuraClientReady", true)
 -- The opening: the title, then (for a newcomer) the appearance screen, then the prologue's veil.
 task.spawn(function()
 	local cover = TitleScreen.Run(ui, input, function()
-		pause:Open(); pause:Show("Settings")
+		pause:OpenSettings(true)
 		return pause.Window.Root
 	end)
 	local deadline = os.clock() + 8

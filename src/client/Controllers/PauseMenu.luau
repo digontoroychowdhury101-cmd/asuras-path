@@ -30,7 +30,7 @@ export type Saved = { fov: number, sensitivity: number, leftHanded: boolean, com
 export type PauseMenu = typeof(setmetatable({} :: {
 	Window: UiWindow.Window, Camera: any, Input: any, Ui: any, Remote: RemoteEvent, Controls: any,
 	Arsenal: GuiObject, Pages: { [string]: ScrollingFrame }, First: { [string]: TextButton }, Saved: Saved,
-	SettingsFooter: Frame, SaveStatus: TextLabel,
+	SettingsFooter: Frame, SaveStatus: TextLabel, SettingsFromTitle: boolean,
 	Refresh: () -> (), Bin: UiKit.Bin,
 }, Menu))
 
@@ -80,9 +80,19 @@ local function stepper(parent: Instance, order: number, text: string, step: (dir
 	return function() value.Text = step(0) end, first :: TextButton
 end
 
+local function backFromSettings(self: PauseMenu)
+	if not UiWindow.isOpen(self.Window) then return end
+	if self.SettingsFromTitle then
+		self:Close()
+	else
+		self:Revert()
+		self:Show("Main")
+	end
+end
+
 function Menu.new(camera: any, input: any, ui: any, remote: RemoteEvent, controls: any, arsenal: GuiObject): PauseMenu
 	local self: any = setmetatable({ Camera = camera, Input = input, Ui = ui, Remote = remote, Controls = controls, Arsenal = arsenal, Pages = {}, First = {}, Bin = {},
-		Saved = { fov = camera.Fov, sensitivity = camera.Sensitivity, leftHanded = false, comfort = Effects.get() } }, Menu)
+		Saved = { fov = camera.Fov, sensitivity = camera.Sensitivity, leftHanded = false, comfort = Effects.get() }, SettingsFromTitle = false }, Menu)
 	self.Window = UiWindow.new(ui.Gui, "RespiteMenu", "Respite", "", WINDOW_SIZE, function() self:Close() end, { LeftRail = true })
 
 	local main = page(self, "Main")
@@ -133,7 +143,7 @@ function Menu.new(camera: any, input: any, ui: any, remote: RemoteEvent, control
 		remote:FireServer({ action = "SaveSettings", settings = { fov = camera.Fov, sensitivity = camera.Sensitivity, leftHanded = self.Saved.leftHanded, comfort = Effects.get() } })
 	end)
 	apply.Position, apply.Size = UDim2.fromOffset(0, 25), UDim2.new(1, -88, 0, 46)
-	local back = UiKit.button(footer, "Back", "Secondary", function() self:Revert(); self:Show("Main") end)
+	local back = UiKit.button(footer, "Back", "Secondary", function() backFromSettings(self) end)
 	back.AnchorPoint, back.Position, back.Size = Vector2.new(1, 0), UDim2.new(1, 0, 0, 25), UDim2.fromOffset(80, 46)
 	self.First.Settings = first
 
@@ -186,19 +196,29 @@ function Menu.Toggle(self: PauseMenu)
 	if UiWindow.isOpen(self.Window) then self:Close() elseif not self:Blocked() then self:Open() end
 end
 
-function Menu.Open(self: PauseMenu)
+local function open(self: PauseMenu, pageName: string)
 	self.Input:SetMenu(true, "Pause")
 	UiWindow.open(self.Window)
-	self:Show("Main")
+	self:Show(pageName)
 	ContextActionService:BindActionAtPriority("AsuraRespiteBack", function(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 		if state == Enum.UserInputState.Begin then
-			if self.Pages.Settings.Visible then self:Revert(); self:Show("Main") else self:Close() end
+			if self.Pages.Settings.Visible then backFromSettings(self) else self:Close() end
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 2, table.unpack(BACK_KEYS))
 end
 
+function Menu.Open(self: PauseMenu)
+	open(self, "Main")
+end
+
+function Menu.OpenSettings(self: PauseMenu, fromTitle: boolean)
+	self.SettingsFromTitle = fromTitle
+	open(self, "Settings")
+end
+
 function Menu.Close(self: PauseMenu)
+	self.SettingsFromTitle = false
 	if not UiWindow.isOpen(self.Window) then return end
 	ContextActionService:UnbindAction("AsuraRespiteBack")
 	self:Revert()

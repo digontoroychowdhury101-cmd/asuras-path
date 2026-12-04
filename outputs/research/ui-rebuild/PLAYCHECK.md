@@ -27,7 +27,7 @@ The single-client and two-player results are recorded separately, as the project
 | Twins tag after streaming, BossPaid banner, party prompt pad | Not run in Play. These need a Twins fight, a boss kill with a payout, or a gamepad. Lune suites cover them: `test_ui_rebuild`, `test_boss_paid_banner`, `test_party_rules`, `test_input_map`. | |
 
 Notes:
-1. Studio's synthetic mouse clicks did not reach the Settings footer's Back button, and the synthetic Escape did not close the panel. I hid the panel from a client script so the title loop could resume, which proves the title waits on `window.Visible` as its code says. Whether Back works for a real player was not proved in this run. Check it by hand next session.
+1. Studio's synthetic mouse clicks did not reach the Settings footer's Back button, and the synthetic Escape did not close the panel. I hid the panel from a client script so the title loop could resume, which proves the title waits on `window.Visible` as its code says. Whether Back works for a real player was not proved in this run. Fixed and checked on 4 December, fifth pass, below.
 2. On the creation screen, the queue hair and the face wrap render as dark noisy blocks. That is character art, not UI. It is noted here for the art loop.
 3. Place data asks for asset 203785492 with the wrong content type, three times at boot. It is not in `src/` and predates this work.
 
@@ -105,3 +105,15 @@ Cause: the place sets a MaterialService base override on Grass (`AsuraMeadow`), 
 Fix (orchestrator decision, creator may overrule): `src/loading/TitleScene.luau` sets the ground and mound tint to (200, 165, 115) and drops the wedge tufts. The painted pampas clumps already carry the foreground. Two new checks in `tools/test_title_scene.luau`, "no wedge ground tufts" and "ground tint is bright enough for the meadow texture", failed before the fix (74 passed, 2 failed) and pass after it (76 passed, 0 failed).
 
 Play, single client, with the committed code: at Level02 there are 0 tufts and the field is a readable warm brown (`captures/title_ground_lifted_no_tufts_q02_2026-12-04.jpg`). At Level21 the field reads as sunlit ground rather than a dark void (`captures/title_ground_lifted_no_tufts_q21_2026-12-04.jpg`, taken during the trial with the same tint and no tufts).
+
+## 4 December, fifth pass: Back from the title's Settings
+
+Bug: the title opened Settings through the Respite menu. Back (the button, ButtonB and Backspace) then showed the Respite main page instead of returning to the title. That page offers World map, Codex, Training and other routes that don't apply before the player has a character.
+
+Fix, built by codex-worker and reviewed here:
+- `src/client/Controllers/PauseMenu.luau` has `OpenSettings(fromTitle)`. When Settings was opened from the title, Back reverts unsaved changes and closes the window, and the title resumes. Inside the game, Back still returns to Respite Main.
+- `src/client/Bootstrap.client.luau` calls `pause:OpenSettings(true)` from the title.
+
+New test, `tools/test_title_settings_back.luau`: it failed before the fix (16 passed, 7 failed) and passes after it (23 passed, 0 failed). test_ui_rebuild (94/0) and test_device_layout (90/0) also pass.
+
+Play, single client: from the title, Down then Return opened Settings with Main hidden (`captures/title_settings_open_2026-12-04.jpg`). Backspace closed the window and the title came back with Settings focused, and Main was never shown (`captures/title_settings_back_returns_2026-12-04.jpg`). The in-game path (Respite > Settings > Back) is covered by the test only. It was not played.
