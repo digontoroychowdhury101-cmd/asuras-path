@@ -284,6 +284,106 @@ local function armKnots(agent: Agent)
 end
 
 -------------------------------------------------------------------------------------------------
+-- Stays down (expansion M5-04, creator decision D11)
+-------------------------------------------------------------------------------------------------
+-- A foe whose row carries StaysDown (only the Hollow-Bell Warden so far) stays down for players who hold its defeat flag
+-- (Reward.Flag), as a beaten mini-boss does in Elden Ring, Sekiro and Dark Souls while ordinary foes return on a rest.
+-- WorldService hands over `holdsFlag` (the live session's flags); without it every foe rises as before.
+--   * It is raised or respawned only while a standing player without the flag is within StaysDown.Near of its post.
+--     A spawn the gate refuses is held: the sweep below raises it when such a player comes near.
+--   * It never picks a flag holder as a new foe. A flag holder may join a fight already under way, as a summoned helper.
+--   * Once no player without the flag is within StaysDown.Settle (a fallen one still counts: the Lift may raise them) and
+--     its foe is not one of them, it is taken down and held, even mid-fight with a helper: in a Souls game the host's
+--     death or leaving sends the helpers home and resets the boss.
+-- A killed one stays dead until a rest or a death respawns its region, as before; only a held one rises on its own.
+local holdsFlag: ((userId: number, flag: string) -> boolean)? = nil
+local held: { [string]: boolean } = {} -- spawn id -> the gate kept it down
+local rising: { [string]: boolean } = {} -- spawn id -> its rig is loading
+local nextSettle = -math.huge
+local SETTLE_INTERVAL = 1
+
+-- The flag and the rule of a foe that stays down, or nil (no rule, no reward flag, or no check handed over).
+local function staysDown(definition: string): (string?, { Near: number, Settle: number }?)
+	local mob = World.Mobs[definition]
+	local rule = if mob then mob.StaysDown else nil
+	local reward = if mob then mob.Reward else nil
+	if rule and reward and holdsFlag then
+		return reward.Flag, rule
+	end
+	return nil, nil
+end
+
+local function fightUnderWay(agent: Agent): boolean
+	return agent.Mode == "Engage" or agent.Mode == "Combat" or agent.Mode == "StanceBroken"
+end
+
+-- A flag holder is no new foe for it; inside a fight already under way it is fair game.
+local function spared(agent: Agent, e: Entity): boolean
+	if agent.Boss or fightUnderWay(agent) then
+		return false
+	end
+	local flag = staysDown(agent.Definition)
+	local check = holdsFlag
+	return flag ~= nil and check ~= nil and check(e.Id, flag)
+end
+
+-- Is a player without the flag within `radius` (flat) of (x, z)? `standing`: count only one on their feet.
+local function unclearedNear(flag: string, x: number, z: number, radius: number, standing: boolean): boolean
+	local check = holdsFlag
+	if not check then
+		return true
+	end
+	for _, e in Characters.Entities() do
+		if e.Kind == "Player" and e.Model.Parent and not (standing and (e.Fighter.State == "KO" or e.Respawning)) then
+			local p = e.Root.Position
+			if (p.X - x) ^ 2 + (p.Z - z) ^ 2 <= radius * radius and not check(e.Id, flag) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+-- May a standing one stay up? A player without the flag is near, or its foe is one.
+local function mayStay(agent: Agent, flag: string, rule: { Near: number, Settle: number }): boolean
+	local post = agent.Home.Position
+	if unclearedNear(flag, post.X, post.Z, rule.Settle, false) then
+		return true
+	end
+	local foe = if agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
+	local check = holdsFlag
+	return foe ~= nil and foe.Kind == "Player" and check ~= nil and not check(foe.Id, flag)
+end
+
+-- Takes a standing one down and holds its spawn (onRemoved forgets the agent and its threat mark).
+local function putDown(spawnId: string, id: number)
+	held[spawnId] = true
+	spawnAgents[spawnId] = nil
+	Characters.DespawnEnemy(id)
+end
+
+-- Once a second from the server step: raise a held one for a player without the flag, take down one no such player needs.
+local function settleStaysDown()
+	for _, entry in World.Spawns do
+		local flag, rule = staysDown(entry.Mob)
+		if not flag or not rule then
+			continue
+		end
+		local id = spawnAgents[entry.Id]
+		local agent = if id then agents[id] else nil
+		local entity = if id then Characters.GetEntity(id) else nil
+		if id and agent and entity then
+			if entity.Fighter.State ~= "KO" and not mayStay(agent, flag, rule) then
+				putDown(entry.Id, id)
+			end
+		elseif held[entry.Id] and not rising[entry.Id]
+			and unclearedNear(flag, entry.Placement.X, entry.Placement.Z, rule.Near, true) then
+			task.spawn(AIService.SpawnMob, entry.Id)
+		end
+	end
+end
+
+-------------------------------------------------------------------------------------------------
 -- Perception
 -------------------------------------------------------------------------------------------------
 
@@ -297,7 +397,7 @@ local function perceive(agent: Agent, self: Entity, now: number): (Entity?, Vect
 	local bestDistance = math.huge
 	local heard: Vector3? = nil
 	for _, e in Characters.Entities() do
-		if isTargetable(agent, e) and e.Model.Parent then
+		if isTargetable(agent, e) and e.Model.Parent and not spared(agent, e) then
 			local offset = e.Root.Position - origin
 			local distance = offset.Magnitude
 			if distance <= profile.SightRange then
@@ -1201,15 +1301,44 @@ function AIService.SpawnMob(spawnId: string): number?
 		return nil
 	end
 	local mob = World.Mobs[entry.Mob]
+	-- M5-04: a foe that stays down rises only for a player without its flag (held back otherwise).
+	local flag, rule = staysDown(entry.Mob)
+	if flag and rule then
+		if rising[spawnId] then
+			return nil
+		end
+		if not unclearedNear(flag, entry.Placement.X, entry.Placement.Z, rule.Near, true) then
+			held[spawnId] = true
+			return nil
+		end
+		held[spawnId] = nil
+		rising[spawnId] = true
+	end
 	local home = toCFrame(entry.Placement)
-	local id = Characters.SpawnEnemy({
+	local spec = {
 		Name = mob.Name,
 		Weapon = mob.Weapon,
 		CFrame = home,
 		Stats = mob.Stats,
 		Definition = mob.Id,
 		BodyColor = mob.BodyColor,
-	})
+	}
+	local id: number?
+	if flag then
+		-- M5-04: a failed rise (an error or no rig) leaves it held, so the sweep tries again; `rising` never sticks.
+		local ok, result = pcall(Characters.SpawnEnemy, spec)
+		rising[spawnId] = nil
+		if not ok or not result then
+			if not ok then
+				warn("[AIService] " .. spawnId .. " could not rise: " .. tostring(result))
+			end
+			held[spawnId] = true
+			return nil
+		end
+		id = result
+	else
+		id = Characters.SpawnEnemy(spec)
+	end
 	if not id then
 		return nil
 	end
@@ -1242,6 +1371,12 @@ function AIService.ResetMob(spawnId: string): boolean
 	local agent = if id then agents[id] else nil
 	if not id or not agent or not Characters.GetEntity(id) then
 		return false
+	end
+	-- M5-04: a rest with no player without its flag near takes a foe that stays down down, instead of resetting it.
+	local flag, rule = staysDown(agent.Definition)
+	if flag and rule and not mayStay(agent, flag, rule) then
+		putDown(spawnId, id)
+		return true
 	end
 	Characters.SetGuard(id, false)
 	Characters.Teleport(id, agent.Home)
@@ -1492,6 +1627,11 @@ function AIService.IsHunting(playerId: number): boolean
 	return false
 end
 
+-- M5-04: WorldService's check, "does this player hold this defeat flag?" (nil: every foe rises as before).
+function AIService.SetStaysDownCheck(check: ((userId: number, flag: string) -> boolean)?)
+	holdsFlag = check
+end
+
 function AIService.OnBossDefeated(listener: (bossId: string, entityId: number) -> ()): () -> ()
 	table.insert(bossListeners, listener)
 	return function()
@@ -1672,6 +1812,10 @@ function AIService.Start()
 				Characters.SetPace(agent.Id, Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
 			end
 		end
+		if holdsFlag and now >= nextSettle then -- M5-04
+			nextSettle = now + SETTLE_INTERVAL
+			settleStaysDown()
+		end
 	end))
 	table.insert(disconnectors, Characters.Subscribe(onEvent))
 	table.insert(disconnectors, Characters.OnEntityRemoved(onRemoved))
@@ -1697,6 +1841,9 @@ function AIService.Destroy()
 	table.clear(spawnAgents)
 	table.clear(bossAgents)
 	table.clear(noises)
+	table.clear(held)
+	table.clear(rising)
+	nextSettle = -math.huge
 end
 
 return AIService

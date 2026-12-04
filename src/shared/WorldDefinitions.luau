@@ -100,6 +100,10 @@ export type MobDef = {
 	Scale: number?,
 	-- Guards only (GuardRoster): how many finishes it takes to kill; nil is 1, the ordinary rule.
 	Knots: number?,
+	-- Expansion M5-04 (D11): a foe with a Reward that stays down for players holding its Reward.Flag (AIService). It rises
+	-- only while a player without the flag stands within Near studs of its post, and goes down again once none is within
+	-- Settle and it is not fighting one. nil: it rises for everyone, as before.
+	StaysDown: { Near: number, Settle: number }?,
 }
 
 export type MobSpawn = {
@@ -471,6 +475,10 @@ World.Mobs = {
 			Shockwave = { Windup = 1.1, Radius = 13, Damage = 26, Posture = 40, Unblockable = true, Answer = "Clear" },
 		},
 		Reward = { Flag = "HollowBellWarden", Essence = 400, ElixirCapacity = true, Banner = "THE HOLLOW BELL FALLS SILENT" },
+		-- M5-04 (D11): beaten, he stays down for that player. He rises when a player without the flag comes within 150
+		-- studs (well past his 40-stud sight, so he stands before anyone sees him) and goes down again past 200, the
+		-- cleared scene's own drop ring (ClearedGround Kit.Drop).
+		StaysDown = { Near = 150, Settle = 200 },
 	},
 	-- Expansion M1-03 (GuardRoster, CaptainAndCrew): the Salt Compact's dig captain at the Canyon Tomb forecourt
 	-- (Overworld.Minibosses, GraveRobberCamp). Two knots. Its lesson is the low sweep (a jump or a dodge clears it);

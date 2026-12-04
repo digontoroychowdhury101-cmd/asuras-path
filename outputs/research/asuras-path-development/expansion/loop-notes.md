@@ -19,6 +19,13 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iteration 26 · M5-04 · The Warden stays down for those who beat him (4 Dec 2026)
+
+- **Started:** from dcb990a, usage 3% of a new window (weekly 50%).
+- **Build:** an Opus builder, tests first; data opt-in (`StaysDown` on the Warden's row), a gate in `AIService` and a flag check handed over by `WorldService`. Review (Sonnet) PASS; the loop fixed the stuck-`rising` path and the probe's restore order, and added a failed-rise case (107/0). `verify_all` SUCCESS.
+- **Studio:** owed. The lock was held by other sessions (12:38, then 12:49), so the card lands as `Built: Studio owed`.
+- **Lead's queue:** O-01 to O-06 next, in order, then M5-05 and M5-06. From now on a card commit carries only its own card's scope.
+
 ## Iteration 25 · M5-03 · Bowl Memories: three cracked bowls (4 Dec 2026)
 
 - **Started:** from 5f4694c, usage 23% (weekly 48%).

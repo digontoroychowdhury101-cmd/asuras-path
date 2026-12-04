@@ -231,6 +231,13 @@ local function publishCleared(s: Session)
 	s.Player:SetAttribute("AsuraGuardsCleared", table.concat(ids, ","))
 end
 
+-- Expansion M5-04 (D11): does this player's live session hold a guard's defeat flag? AIService asks it for a foe that
+-- stays down (World.Mobs[...].StaysDown). A player with no session does not, so the guard rises for them as before.
+local function holdsGuardFlag(userId: number, flag: string): boolean
+	local s = sessions[userId]
+	return s ~= nil and s.Minibosses[flag] == true
+end
+
 local function publish(s: Session)
 	local record = souls(s.UserId)
 	local player = s.Player
@@ -1704,6 +1711,7 @@ function WorldService.Start()
 		end
 	end))
 
+	AI.SetStaysDownCheck(holdsGuardFlag) -- M5-04: before the regions are populated, so a beaten Warden is held from the start
 	-- Rig creation yields on asset loads; populate regions off the startup path.
 	task.spawn(function()
 		for _, id in World.RegionOrder do
@@ -1745,6 +1753,7 @@ end
 function WorldService.Destroy()
 	running = false
 	lift = nil
+	AI.SetStaysDownCheck(nil)
 	for _, disconnect in disconnectors do
 		disconnect()
 	end
