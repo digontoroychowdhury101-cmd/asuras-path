@@ -146,6 +146,14 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	end
 	local entity = state:Get(cue.Source)
 	local origin = if type(d.x) == "number" then Vector3.new(d.x, tonumber(d.y) or 0.5, tonumber(d.z) or 0) elseif entity and entity.Root then entity.Root.Position else Vector3.zero
+	-- The Azure Wyrm's moves (every Wyrm cue names its stage) draw azure-white in WyrmEffects: marks, strikes, the breath sweep, the vanish.
+	local wyrmCue = d.stage ~= nil and (cue.Kind == "Telegraph" or cue.Kind == "BossHazard" or cue.Kind == "BossTeleport")
+		and entity ~= nil and entity.Model ~= nil and entity.Model:GetAttribute("AsuraEncounter") == "AzureWyrm"
+	local wyrmModule = if wyrmCue and script.Parent.FindFirstChild then script.Parent:FindFirstChild("WyrmEffects") else nil
+	if wyrmModule and wyrmModule:IsA("ModuleScript") then
+		(require(wyrmModule) :: any).cue(cue, origin, entity, nil, trackArea, hazardAreas)
+		return
+	end
 	local wuMove = (d.move == "SoulSpears" or d.move == "StarlessSingularity" or d.move == "BloodflameRitual")
 		and (cue.Kind == "Telegraph" or cue.Kind == "BossHazard" or cue.Kind == "BossProjectile")
 	local wuTeleport = cue.Kind == "BossTeleport" and entity ~= nil and entity.Model ~= nil
@@ -161,7 +169,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	if cue.Kind == "Telegraph" and d.kind then
 		local duration = math.max(0.1, (tonumber(d.impact) or cue.Time + 1) - cue.Time)
 		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
-		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, 0.4, d.oz), origin, color, duration)
+		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, origin.Y + 0.4, d.oz), origin, color, duration)
 		-- Lightning Spear strikes the same segment a charge does, so it draws the same lane (expansion R-01).
 		elseif twins and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then
 			trackArea(chargeLane(Vector3.new(d.ox, origin.Y, d.oz), origin, color, duration), cue.Source)

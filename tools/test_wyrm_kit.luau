@@ -3,7 +3,7 @@
 -- (CharacterService, BossMotion, a simulation clock). It checks marks, strikes, the vanish, the breath sweep, the wing gust,
 -- the orbit dive and cancels. It does not show the client effects or the flight in Studio.
 -- Run from the project root: lune run tools/test_wyrm_kit.luau
-local _ = require("@lune/fs") -- a direct @lune import puts this suite in lune_compat --all (verify_all)
+local Roblox = require("@lune/roblox") :: any -- a direct @lune import also puts this suite in lune_compat --all (verify_all)
 local Scene = require("./rig_scene")
 local Rules = require("../src/shared/BossEncounterRules")
 local Catalog = require("../src/shared/BossAttackCatalog")
@@ -215,6 +215,78 @@ reset()
 actor(-50, "Boss", V3.new(0, 3, 0), "SlumberingTitan")
 local ok = pcall(Attacks.start, -50, Catalog.Titan[1], P1, { [P1] = true }, now)
 check("a non-Wyrm boss starts without the Wyrm path", ok)
+
+-- 9. The client: BossEffects hands every staged Wyrm cue to WyrmEffects, and WyrmEffects draws only azure and white (never red).
+local wyrmCues = {}
+for _, c in cues do if c.Source == WYRM and c.Data.stage ~= nil then table.insert(wyrmCues, c) end end
+local routed = {}
+local fakeWyrm = { IsA = function() return true end, cue = function(cue) table.insert(routed, cue) end }
+local wyrmModel = Scene.Instance.new("Model")
+wyrmModel:SetAttribute("AsuraEncounter", "AzureWyrm")
+local wyrmActor = { Model = wyrmModel, Root = nil }
+local Router = Scene.load("src/client/Controllers/BossEffects.luau", {
+	game = { GetService = function(_, name)
+		if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
+		if name == "Debris" then return { AddItem = function() end } end
+		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end }, BossAttackCatalog = Catalog } } }
+	end },
+	script = { Parent = { WorldStateController = {}, FindFirstChild = function(_, name) return if name == "WyrmEffects" then fakeWyrm else nil end } },
+	workspace = { CurrentCamera = Scene.Instance.new("Folder") },
+	task = { delay = function() return {} end, cancel = function() end },
+	TweenInfo = { new = function() return {} end },
+})
+local clientState = { LocalId = 99, Get = function(_, id) return if id == WYRM then wyrmActor else nil end }
+for _, c in wyrmCues do Router.cue({ Kind = c.Kind, Source = c.Source, Data = c.Data, Time = c.Time }, clientState) end
+check("BossEffects routes every staged Wyrm cue to WyrmEffects", #wyrmCues > 20 and #routed == #wyrmCues)
+
+local camera = Scene.Instance.new("Camera")
+camera.CFrame = CF.new(0, 40, 0)
+local clock = 0
+local Wyrm = Scene.load("src/client/Controllers/WyrmEffects.luau", {
+	game = { GetService = function(_, name)
+		if name == "RunService" then return { RenderStepped = { Connect = function() return { Disconnect = function() end } end } } end
+		if name == "Debris" then return { AddItem = function() end } end
+		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
+	end },
+	workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
+	Random = { new = function(seed)
+		local state = seed % 2147483647 + 1
+		return { NextNumber = function(_, lo, hi)
+			state = (state * 16807) % 2147483647
+			return (lo or 0) + ((hi or 1) - (lo or 0)) * state / 2147483647
+		end }
+	end },
+	ColorSequence = Roblox.ColorSequence, NumberSequence = Roblox.NumberSequence, NumberSequenceKeypoint = Roblox.NumberSequenceKeypoint,
+	NumberRange = Roblox.NumberRange, ColorSequenceKeypoint = Roblox.ColorSequenceKeypoint,
+})
+local tracked = 0
+local stagesDrawn = {}
+for _, c in wyrmCues do
+	clock = c.Time
+	local before = #camera:GetDescendants()
+	local d = c.Data
+	-- Lune's ParticleEmitter has no Emit: that call (the storm cloud's burst) is the one error allowed here.
+	local ok, err = pcall(Wyrm.cue, { Kind = c.Kind, Source = c.Source, Data = d, Time = c.Time }, V3.new(d.x or 0, d.y or 0, d.z or 0),
+		wyrmActor, nil, function() tracked += 1 end, {})
+	if not ok and not string.find(tostring(err), "'Emit'", 1, true) then check("WyrmEffects runs " .. tostring(d.stage) .. ": " .. tostring(err), false) end
+	if #camera:GetDescendants() > before then stagesDrawn[d.stage] = true end
+end
+check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
+	and stagesDrawn.depart and stagesDrawn.arrive)
+local red, colours = 0, 0
+local function judge(c)
+	if c == nil then return end -- an emitter colour never set reads nil in Lune
+	colours += 1
+	if c.R > c.B + 1e-3 then red += 1 end
+end
+for _, item in camera:GetDescendants() do
+	if item:IsA("BasePart") then judge(item.Color) end
+	if item:IsA("ParticleEmitter") or item:IsA("Beam") or item:IsA("Trail") then
+		if item.Color then for _, k in item.Color.Keypoints do judge(k.Value) end end
+	end
+	if item:IsA("PointLight") or item:IsA("SpotLight") then judge(item.Color) end
+end
+check(string.format("every Wyrm effect colour is azure or white, never red (%d colours)", colours), colours > 20 and red == 0)
 
 print(string.format("wyrm kit: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_wyrm_kit failed") end

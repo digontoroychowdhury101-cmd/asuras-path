@@ -41,7 +41,7 @@ local function animate(root: Part, start: number, ends: number, update: (number)
 		update(math.clamp((now - start) / math.max(ends - start, 0.01), 0, 1))
 	end
 	local connection = RunService.RenderStepped:Connect(step)
-	root.Destroying:Once(function() connection:Disconnect() end)
+	root.Destroying:Connect(function() connection:Disconnect() end) -- Destroying fires once
 	step()
 end
 
@@ -216,7 +216,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		end
 		for _, item in model:GetDescendants() do capture(item) end
 		local added = model.DescendantAdded:Connect(capture)
-		root.Destroying:Once(function()
+		root.Destroying:Connect(function() -- Destroying fires once
 			added:Disconnect()
 			for p, before in opacity do if p.Parent then p.LocalTransparencyModifier = before end end
 		end)
