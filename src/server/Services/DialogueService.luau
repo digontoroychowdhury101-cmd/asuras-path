@@ -35,7 +35,7 @@ end
 -- unless her physical self already stands beside it (the Sanctuary bonfire), where she speaks in person.
 -- Point is where the session is validated (the altar when summoned); Subject is who the camera frames.
 function Service.Open(player: Player,npc: string,altarId: string?)
- local n=Catalog.NPCs[npc];if not n or busy[player.UserId] then return end
+ local n=Catalog.NPCs[npc];if not n or n.Unplaced or busy[player.UserId] then return end
  local point=Vector3.new(n.X,n.Y,n.Z);local subject=point;local projection=false
  if altarId then
   local a=Definitions.Altars[altarId];if not a then return end
@@ -46,7 +46,7 @@ function Service.Open(player: Player,npc: string,altarId: string?)
  if not nearby(player,point) or not Actions.view(player.UserId) then return end
  World.Flush(player.UserId,3)
  if not nearby(player,point) then return end
- local node=n.Start
+ if Quest.matchesNpc("Digger",npc) and Actions.ledgerSpeaker(player,root)~=npc then return end;local node=n.Start
  local view=Actions.view(player.UserId)
  if npc=="Lin" and view then node=Ending.linNode(Ending.stage(view.bosses,view.story),projection) end
  if view then node=Actions.opening(npc,view,altarId~=nil) or node end -- Lady Lin's errand and the smith's part in it
@@ -101,7 +101,7 @@ local function handle(player: Player,p: any)
    busy[id]=true;local success,ok,why=pcall(Actions.step,player,s.NPC,quest,function() return valid(player,s) end);busy[id]=nil
    if not success then warn("[DialogueService] errand step failed: "..tostring(ok));why="Something went wrong. Speak to them again." end
    if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end;Actions.share(player,"Step",quest.Step)
-   if not valid(player,s) then return end -- the step stands; a panel closed while it was saved is never reopened
+   local notice=Quest.Ledger.noticeFor(quest.Step);if notice then remote:FireClient(player,{action="Result",title="FROSTMERE",message=notice}) end;if not valid(player,s) then return end -- the step stands; a panel closed while it was saved is never reopened
   end
   s.Node=choice.Next;s.Panel=if quest then nil else choice.Action
   if s.NPC=="Lin" and s.Node=="Greeting" then local v=Actions.view(id);if v then s.Node=Ending.linNode(Ending.stage(v.bosses,v.story),s.Projection) end end

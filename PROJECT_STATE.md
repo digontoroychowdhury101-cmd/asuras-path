@@ -1,3 +1,5 @@
+**5 Dec 2026, M1-06 the Chapter's ledger (expansion loop):** a Frostmere gravedigger's road story with three server-checked doors: the captain's ledger, a frightened digger talked round (ArcaneQi 12), or the robbed bowl. Objective steps one at a time; per-player notices. test_road_story_ledger 320/0, Sonnet round 2 PASS, verify_all SUCCESS on a clean snapshot. Next: the door-1 Studio probe.
+
 **4 Dec 2026, M5-06 porter fix (expansion loop):** the quiet scene's porter now has continuous wrists and jointed hands, rolled cuffs, woven straw sandals with cords, soft stubble, a wrapped collar and a cloth sash (Opus; 14.1k tris at most, no decimation). All three figures are ready. Next: the creator's upload, then the client swap and a Studio probe.
 
 **4 Dec 2026, M1-04 salt-road bandits (expansion loop):** the toll captain (Knots 2, a deflect-answered thrust corridor) and two bandits hold a Compact cart on the Basin Cistern road. The cargo list reads as a discovery, no Essence. 400 once, 60 a kill. test_salt_road_bandits 1665/0, verify_all SUCCESS. Next: the Studio probe, a screenshot, the two-player check.

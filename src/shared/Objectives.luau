@@ -16,8 +16,9 @@ export type Facts = {
 	ShenLakeActive: boolean?,
 	-- True once the player has rested at any altar this session (teaches the rest loop first).
 	Rested: boolean,
-	Story: { [string]: boolean }?, -- six-sovereign ending flags (batch 22)
+	Story: { [string]: boolean }?, -- saved story flags replicated in AsuraStory
 	Errand: { Stage: string, Bell: Vector3 }?, -- Lady Lin's bell errand (QuestRules.stage) and where the bell hangs
+	Ledger: { Stage: string }?, -- Chapter gravedigger's ledger road story (QuestRules.Ledger.stage)
 	-- The opening road (nil until the server has published them; the route then reads as before).
 	Opening: { [string]: boolean }?, -- durable milestones (ProgressionRules.milestones): Fought, Read, Forged
 	Training: boolean?, -- the ten-step training is unfinished and not skipped
@@ -187,6 +188,25 @@ local function bellStep(facts: Facts): Objective?
 	return nil
 end
 
+-- Expansion M1-06: the Chapter gravedigger's road story (QuestRules.Ledger). Shows one step once accepted; nil before or after.
+local function ledgerStep(facts: Facts): Objective?
+	local ledger = facts.Ledger
+	if not ledger or ledger.Stage ~= "Accepted" then return nil end
+	local story = facts.Story or {}
+	if story.CarryingRobbedBowl then
+		return { Key = "LedgerBowl", Title = "Return the robbed bowl", Detail = "Lay the robbed bowl before the Chapter digger" }
+	end
+	if story.LedgerFromDigger then
+		return { Key = "LedgerHandover", Title = "Return the ledger", Detail = "Take the ledger to the Chapter digger at the Frostmere ossuary" }
+	end
+	return {
+		Key = "Ledger",
+		Title = "Get the grave robbers' ledger",
+		Detail = "Take the ledger at the Canyon Tomb camp, or bring the robbed bowl to the Frostmere digger",
+		Target = nil,
+	}
+end
+
 local function opening(facts: Facts): Objective?
 	local done = facts.Opening
 	if not done or not facts.Altars[PORTAL_ARRIVAL.Id] or facts.Altars[ROUTE[4].Id] or facts.Altars[ROUTE[5].Id] or next(facts.Bosses or {}) ~= nil then
@@ -267,6 +287,8 @@ function Objectives.resolve(facts: Facts): Objective?
 	end
 	local errand = bellStep(facts)
 	if errand then return errand end
+	local ledger = ledgerStep(facts)
+	if ledger then return ledger end
 	local road = opening(facts)
 	if road then return road end
 	for _, altar in ROUTE do

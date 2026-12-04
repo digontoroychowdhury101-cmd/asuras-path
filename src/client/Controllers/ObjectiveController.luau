@@ -122,6 +122,7 @@ function Controller.Facts(self: ObjectiveController): Objectives.Facts
 		Rested = self.Rested,
 		Story = story,
 		Errand = { Stage = Quest.stage(story), Bell = Quest.Bell },
+		Ledger = { Stage = Quest.Ledger.stage(story) },
 	}
 end
 

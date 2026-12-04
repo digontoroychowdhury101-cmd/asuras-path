@@ -1,9 +1,11 @@
 --!strict
 local hasScript=pcall(function() return script.Parent end)
 local Overworld: any=if hasScript then require(script.Parent.Overworld) else require("./Overworld")
-export type Choice={Label: string,Next: string?,Action: string?,Close: boolean?}
+local Camp=if hasScript then require(script.Parent.GraveRobberCamp) else require("./GraveRobberCamp")
+export type Requires={Kind: string,Name: string?,Min: number?,Set: string?}
+export type Choice={Label: string,Next: string?,Action: string?,Close: boolean?,Requires: Requires?}
 export type Node={Text: string,Choices: {Choice}}
-export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Start: string,Nodes: {[string]: Node}}
+export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Start: string,Unplaced: boolean?,Nodes: {[string]: Node}}
 export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi: number,Text: string}
 export type Carving={Court: string,Text: string} -- a line cut into a court's stone: read in place, never collected, pays nothing
 export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
@@ -79,6 +81,56 @@ do
  hermit.SevenPoured={Text="Seven were poured. Six still hang.",Choices={{Label="And the seventh?",Next="SeventhBell"},{Label="Return",Next="Greeting"}}}
  hermit.SeventhBell={Text="The seventh is on the Terrace. Nobody wants to explain it.",Choices={{Label="Return",Next="Greeting"}}}
 end
+-- Expansion M1-06: "The Chapter's ledger" (Frostmere ossuary road story with three doors and stand-in).
+-- The figures stand beside the approach lane. NarrativeWorld places their feet 1.8 studs below the portrait point.
+local function diggerY(x: number,z: number): number return Overworld.heightAt(x,z)+2+1.8 end
+local primaryX,standinX,forecourtZ=-2200,-2232,-4696
+local function ledgerChoices(offer: boolean): {any}
+ local choices: {any}={
+  {Label="I took this ledger from the captain",Next="LedgerThanks",Action="LedgerBreak",Requires={Kind="Flag",Set="GraveRobberCaptain"}},
+  {Label="The digger gave me this ledger",Next="LedgerThanks",Action="LedgerRelease",Requires={Kind="Flag",Set="LedgerFromDigger"}},
+  {Label="Lay the robbed bowl before him",Next="LedgerThanks",Action="LedgerSettle",Requires={Kind="Flag",Set="CarryingRobbedBowl"}},
+  {Label="Farewell",Close=true},
+ }
+ if offer then table.insert(choices,1,{Label="I will bring you the ledger",Next="LedgerAccepted",Action="LedgerAccept"}) end
+ return choices
+end
+Catalog.NPCs.Gravedigger={Name="Chapter Gravedigger",X=primaryX,Y=diggerY(primaryX,forecourtZ),Z=forecourtZ,Color={92,86,78},Start="LedgerAsk",Unplaced=not Overworld.Active,Nodes={
+ LedgerAsk={
+  Text="Salt Compact men opened the graves by Canyon Tomb. They wrote down what they took. Bring me their ledger so I can mark the graves again.",
+  Choices=ledgerChoices(true),
+ },
+ LedgerAccepted={
+  Text="Their camp is outside Canyon Tomb. Bring the captain's ledger, ask the digger for it, or bring back the bowl from the open grave.",
+  Choices=ledgerChoices(false),
+ },
+ LedgerThanks={
+  Text="The stones will keep their names again. The Chapter buries, and our watch over these graves is done.",
+  Choices={{Label="Farewell",Close=true}},
+ },
+}}
+Catalog.NPCs.ChapterDigger={Name="Chapter Digger",X=standinX,Y=diggerY(standinX,forecourtZ),Z=forecourtZ,Color={84,79,72},Start="LedgerAsk",Unplaced=not Overworld.Active,Nodes={
+ LedgerAsk={
+  Text="The elder left me the ossuary roll. The Compact took goods from the graves at Canyon Tomb. Bring me their ledger so I can fill in the missing names.",
+  Choices=ledgerChoices(true),
+ },
+ LedgerAccepted={
+  Text="Look outside Canyon Tomb. The captain keeps a ledger. One of the diggers knows it, too. If you find a bronze bowl in the open grave, bring it here.",
+  Choices=ledgerChoices(false),
+ },
+ LedgerThanks={
+  Text="I have the names in the roll now. No bell will ring for them, only earth and stone as the Chapter promised.",
+  Choices={{Label="Farewell",Close=true}},
+ },
+}}
+local campDiggerX,campDiggerZ=Camp.toWorld(46,-34)
+Catalog.NPCs.FrightenedDigger={Name="Frightened Digger",X=campDiggerX,Y=diggerY(campDiggerX,campDiggerZ),Z=campDiggerZ,Color={112,86,58},Start="LedgerCamp",Unplaced=not Overworld.Active,Nodes={
+ LedgerCamp={Text="I only kept count. There is a name under that bowl. Can you read it?",Choices={
+  {Label="ArcaneQi 12: name the bowl",Next="LedgerHandover",Action="LedgerPersuade",Requires={Kind="Attribute",Name="ArcaneQi",Min=12}},
+  {Label="Farewell",Close=true},
+ }},
+ LedgerHandover={Text="Here. Take the ledger to the Chapter. The grave numbers are in it.",Choices={{Label="Farewell",Close=true}}},
+}}
 -- Overworld cutover: the nine inscriptions keep their ids and rewards (so found entries stay found) and
 -- the Hermit moves to his hut; Overworld.Lore / POIs hold the placements.
 if Overworld.Active then

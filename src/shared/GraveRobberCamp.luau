@@ -43,6 +43,8 @@ Camp.Flag = "GraveRobberCaptain" -- world.minibosses: the ledger opens once this
 Camp.Discovery = "GraveRobberLedger" -- world.discoveries: set by the first reading; pays nothing
 Camp.LedgerPart = "LedgerPage"
 Camp.ReadDistance = 10
+Camp.BowlPart = "GraveBowl"
+Camp.BowlDistance = 8
 
 -- Homes in the camp frame; Overworld.Minibosses.GraveRobberCaptain holds the same spots in world space. A yaw of 0
 -- faces the road, -90 faces local +X. The captain watches its grave with its back half to the road; the three
@@ -108,7 +110,7 @@ Camp.Props = table.freeze({
 	prop("LinenBundle", { 4.2, 1, 1 }, { 25.4, 0.75, -35.7 }, "Linen", "Fabric", { Shape = "Cylinder" }),
 	prop("BundleCord", { 0.12, 1.06, 1.06 }, { 24.3, 0.75, -35.7 }, "Cord", "Fabric", { Shape = "Cylinder" }),
 	prop("BundleCord", { 0.12, 1.06, 1.06 }, { 26.6, 0.75, -35.7 }, "Cord", "Fabric", { Shape = "Cylinder" }),
-	prop("GraveBowl", { 0.45, 1.1, 1.1 }, { 28.2, 0.48, -36.4 }, "Bronze", "Metal", turned(UPRIGHT, { Shape = "Cylinder" })),
+	prop(Camp.BowlPart, { 0.45, 1.1, 1.1 }, { 28.2, 0.48, -36.4 }, "Bronze", "Metal", turned(UPRIGHT, { Shape = "Cylinder" })),
 	prop("GraveBowlInside", { 0.05, 0.85, 0.85 }, { 28.2, 0.72, -36.4 }, "BowlInside", "Metal", turned(UPRIGHT, { Shape = "Cylinder" })),
 	-- The spoil heap, with a spade still in it.
 	prop("Spoil", { 4.5, 4.5, 4.5 }, { 34, -1.3, -33.5 }, "Spoil", "Sand", { Shape = "Ball", Solid = true }),

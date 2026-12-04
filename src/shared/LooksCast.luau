@@ -108,4 +108,20 @@ local function gao(): Schema.Look
 	return { Key = "Gao", Rig = "Humanoid", Pieces = list, Budget = 40 }
 end
 
-return table.freeze({ Lin = lin(), Hermit = hermit(), Gao = gao() })
+local function digger(key: string, coat: { number }, hood: { number }, look: { number }): Schema.Look
+	local list = {
+		P("Hood", "Head", { 1.32, 0.85, 1.25 }, { 0, 0.24, 0.12 }, hood, "Fabric"),
+		P("Collar", "UpperTorso", { 2.08, 0.26, 1.04 }, { 0, 0.57, 0.02 }, hood, "Fabric"),
+		P("Sash", "LowerTorso", { 2.08, 0.23, 1.04 }, { 0, 0.08, 0 }, LEATHER, "Fabric"),
+	}
+	pair(list, "CoatHem", "LeftUpperLeg", { 1.06, 0.82, 1.04 }, { -0.03, 0.12, 0 }, coat, "Fabric")
+	face(list, SOOT, GREY)
+	return { Key = key, Rig = "Humanoid", Pieces = list, Budget = 12, Body = { { 181, 148, 116 }, coat }, Look = look }
+end
+
+return table.freeze({
+	Lin = lin(), Hermit = hermit(), Gao = gao(),
+	Gravedigger = digger("Gravedigger", { 92, 86, 78 }, { 71, 67, 64 }, { -2200, -4720 }),
+	ChapterDigger = digger("ChapterDigger", { 84, 79, 72 }, { 108, 99, 86 }, { -2232, -4720 }),
+	FrightenedDigger = digger("FrightenedDigger", { 112, 86, 58 }, { 93, 72, 55 }, { -9060, -3850 }),
+})

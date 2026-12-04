@@ -58,7 +58,7 @@ function Kit.build(open: (Player,string)->(),lore: (Player,string)->(),bell: ((P
  local root=Instance.new("Folder");root.Name="JadeCataclysm";root.Parent=World
  local links: {RBXScriptConnection}={}
  for id,n in Catalog.NPCs do
-  if id=="Gao" then continue end -- the smith is a live rig dressed by SanctuaryService
+  if id=="Gao" or n.Unplaced then continue end -- the smith is a live rig dressed by SanctuaryService; unplaced NPCs wait for their site
   -- Authored figure (LooksCast) where the robe block stood: feet at its hem, head at portrait height.
   local model,torso,head=Figures.statue(root,id,Vector3.new(n.X,n.Y-1.8,n.Z));model:SetAttribute("DialogueNPC",id)
   local label=Instance.new("BillboardGui");label.Size=UDim2.fromOffset(220,36);label.StudsOffset=Vector3.new(0,4,0);label.MaxDistance=36;label.Parent=head

@@ -103,12 +103,22 @@ function Actions.opening(npc: string,view: any,summoned: boolean): string?
  if npc=="Gao" then return Quest.gaoNode(view.story) end
  if npc=="Hermit" then return Quest.hermitNode(view.story) end
  if npc=="Lin" and not summoned and Ending.stage(view.bosses,view.story)=="Bound" then return Quest.linNode(view.story) end
+ if Quest.matchesNpc("Digger",npc) then return Quest.Ledger.ledgerNode(view.story) end
+ if npc=="FrightenedDigger" and (view.story or {})[Quest.Ledger.Flags.Handover] then return "LedgerHandover" end
  return nil
+end
+function Actions.ledgerSpeaker(player: Player,root: Folder?): string
+ return Quest.Ledger.diggerFor(function(id: string)
+  local figure=if root then root:FindFirstChild(id) else nil
+  local torso=if figure and figure:IsA("Model") then figure.PrimaryPart else nil
+  local prompt=if torso then torso:FindFirstChildOfClass("ProximityPrompt") else nil
+  return torso~=nil and prompt~=nil and prompt.Enabled and Actions.near(player,torso.Position,prompt.MaxActivationDistance)
+ end)
 end
 -- A dialogue choice that is an errand step (QuestRules.Actions), recorded before the next line is spoken and only by the
 -- NPC whose step it is. Returns whether it was recorded and, when refused, why.
 function Actions.step(player: Player,npc: string,quest: any,valid: ()->boolean): (boolean,string?)
- if quest.Npc~=npc then return false,nil end
+ if not Quest.matchesNpc(quest.Npc,npc) then return false,nil end
  local success,ok,err=pcall(Actions.quest,player,quest.Step,valid)
  if not (success and ok) then return false,reason(success,ok,err) end
  Actions.refresh(player.UserId);return true,nil

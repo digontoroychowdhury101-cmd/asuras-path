@@ -19,6 +19,7 @@ local Camp = require(Shared.Shared.GraveRobberCamp)
 local InputMap = require(Shared.Shared.InputMap) :: any
 local Assets = require(Shared.Shared.PresentationAssets) :: any
 local WorldService = require(script.Parent:WaitForChild("WorldService") :: ModuleScript) :: any
+local DialogueActions = require(script.Parent:WaitForChild("DialogueActions") :: ModuleScript)
 
 local Service = {}
 
@@ -224,6 +225,25 @@ local function build(map: Instance)
 		prompt.Parent = page
 		prompt.Triggered:Connect(function(player: Player) onRead(player) end) -- dies with the model
 	end
+	local bowl = parts[Camp.BowlPart]
+	if bowl and DialogueActions then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "TakeRobbedBowl"
+		prompt.ActionText = "Take"
+		prompt.ObjectText = "Bronze bowl"
+		prompt.MaxActivationDistance = Camp.BowlDistance
+		prompt.RequiresLineOfSight = false
+		InputMap.applyPrompt(prompt)
+		prompt.Parent = bowl
+		prompt.Triggered:Connect(function(player: Player)
+			local function inReach(): boolean
+				return model == m and DialogueActions.near(player, bowl.Position, Camp.BowlDistance)
+			end
+			if not inReach() then return end
+			local ok = DialogueActions.quest(player, "ledgerBowl", inReach)
+			if ok then DialogueActions.refresh(player.UserId) end
+		end)
+	end
 	m:SetAttribute("AsuraCampParts", #Camp.Props)
 	m.Parent = map
 	model = m
@@ -298,11 +318,15 @@ function Service.Start()
 		return
 	end
 	running = true
-	-- The Interact key beside the page is the prompt's own key; acknowledge it quietly.
+	-- Acknowledge the Interact key quietly when a camp prompt handles it.
 	disconnectInteract = WorldService.RegisterInteractable(function(_userId: number, position: Vector3): (boolean?, string?)
 		local page = pagePart()
 		if page and (position - page.Position).Magnitude <= Camp.ReadDistance + 1 then
 			return true, "Ledger"
+		end
+		local bowl = if model then model:FindFirstChild(Camp.BowlPart) else nil
+		if bowl and bowl:IsA("BasePart") and (position - bowl.Position).Magnitude <= Camp.BowlDistance then
+			return true, "Bowl"
 		end
 		return nil, nil
 	end)

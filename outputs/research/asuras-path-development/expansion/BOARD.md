@@ -448,7 +448,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M1-06 · The Chapter's ledger: the first road story with three doors
-- **Status:** Ready
+- **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe for door 1 (acceptance 8), the greyed-line UI hand-off, a screenshot and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** EX-18, EX-19, EX-20, EX-21 · **Template:** T3 (mini-quest)
 - **Files:**
@@ -472,6 +472,26 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - No change to the Bell quest or to any existing quest's outcome.
   - Change quest data only. If the dialogue window needs a change, hand it off to the UI session.
 - **Evidence:**
+  - **Built:** drafted by agy-worker; reworked twice by codex-worker after the orchestrator's design check and the Sonnet review; integrated by the orchestrator.
+    - **The three doors**, each checked on the server inside the save transaction:
+      - door 1, the ledger taken from the fallen captain (flag `GraveRobberCaptain`), ending `LedgerBroken`;
+      - door 2, Weighed Words ArcaneQi 12 with the frightened digger at the M1-03 camp (`LedgerFromDigger`), then the gravedigger, ending `LedgerReleased`;
+      - door 3, the robbed bowl from the opened grave (`CarryingRobbedBowl`, a server ProximityPrompt with an 8-stud reach check, only after accepting, set-only, no Essence), ending `LedgerSettled`.
+    - Flags are set-only, and no door locks the story. A failed check returns its number and sets nothing.
+    - The objective card shows one step at a time: get the ledger, then return the ledger or return the bowl.
+    - The accept line hides once the quest is accepted. One Frostmere notice goes to the finishing player only.
+    - **Placement:** the Chapter Gravedigger is at (-2200, 376.8, -4696) on the Frostmere ossuary forecourt. The stand-in Chapter Digger, at (-2232, 376.8, -4696), takes the role when the gravedigger is missing, disabled or out of reach.
+    - Save schema 4 is unchanged, and so is the Bell quest. M1-03 gains only the bowl prompt and its digger's dialogue (still 86 parts, 2 sounds).
+  - **Tests:** `test_road_story_ledger` went 307/9 red, then 320/0. It drives DialogueService.Open with stub remotes for the stand-in and the per-player notice. Also passing: quest_rules 61, grave_robbers 1545, witness 63, progression_and_lore 212 and persistence_migration 61. lune --all is 92/0 on a clean HEAD+M1-06. verify_all SUCCESS on a clean snapshot (HEAD 99129e2 plus this patch, with the ignored assets linked in). The shared checkout's verify fails `test_overworld_terrain` only because of the Wyrm apex session's uncommitted Overworld.luau.
+  - **Review (Sonnet):**
+    - Round 1 FAIL: loose source-grep wiring checks, no per-player notice test, and an objective card stuck on step one.
+    - Round 2 PASS after codex's fixes.
+    - Before that, the orchestrator's design check moved door 2 to the camp digger, placed both diggers (they had sat at 0,0,0), added the bowl pickup and rewrote the door-1 line.
+  - **Hand-off (UI session):** DialogueView should draw a failed `Requires` line greyed, with its number. The server already sends the data.
+  - **For the creator:**
+    - All the ledger, digger and notice wording is new and provisional (`work/m1_06/NOTES.md` lists it).
+    - Door 2 needs the player free of foes at the hostile camp.
+    - The stand-in always stands 32 studs from the gravedigger. Should it appear only when he is absent?
 
 ### M1-07 · Weapons and looks for the first three guards
 - **Status:** Ready
