@@ -2,7 +2,8 @@
 -- the Source of a temporary Script in ServerScriptService during a one-player Play (an execute_luau require gets its
 -- own module copies). Read the result from the script's "Log" and "Done" attributes.
 -- It moves the player to the Canyon Tomb forecourt, waits for the camp and its crew, checks the camp's budget and
--- streaming, the locked ledger (through the prompt's own path), fells the three diggers and the captain (both knots), checks 60 and 400 once,
+-- streaming, the locked ledger (through the prompt's own path), fells the three diggers and the captain (both knots; each finish is
+-- preceded by a real Light strike and waits for the captain to be breakable, O-01), checks 60 and 400 once,
 -- reads the ledger, fells the captain a second time and checks 60 again with no second 400. A profile that already
 -- holds the captain's flag or the ledger's discovery takes the later-visit path (NOTE lines in the Log). The open
 -- page's text fit is checked from a client screenshot, not here.
@@ -124,12 +125,81 @@ local ok, err = pcall(function()
 		pe.Model:PivotTo(CFrame.lookAt(spot, Vector3.new(g.X, spot.Y, g.Z)))
 		task.wait(0.3)
 	end
-	local function finish(e)
+	-- O-01 (4 Dec): a fair stand-in for a real deathblow. The player opens the fight with a real Light strike (a hit is
+	-- what moves a guard to Engage), then waits until the captain can take a posture break, breaks it, and pushes the
+	-- Heavy only while it is StanceBroken. AIService's agent info carries no Target, so "target" below is
+	-- AI.IsHunting(pid): true when an agent of the Engage, Combat or Cinematic mode has the player as its target.
+	local trace = {}
+	local function snap(e, id, step)
+		local line = string.format("  [%s] mode %s hunting %s fighter %s knots %s player %s", step, tostring(AI.GetMode(id)),
+			tostring(AI.IsHunting(pid)), tostring(e.Fighter.State), tostring(e.Model:GetAttribute("KnotsLeft")),
+			tostring(pe.Fighter.State))
+		table.insert(trace, line)
+		return line
+	end
+	local function flushTrace(label)
+		log("TRACE " .. label)
+		for _, line in trace do log(line) end
+	end
+	local BLOCKED = { StanceBroken = true, DeathblowVictim = true, DeathblowAttacker = true, KO = true }
+	-- Breakable and not mid-swing: a break during the captain's own Startup or Active left the player under its blow,
+	-- and a Heavy from a player who cannot act is a plain hit, not a deathblow (CombatRules.canDeathblow).
+	local OPEN = { Idle = true, Recovery = true, Blocking = true, Guard = true, Walking = true }
+	local function playerIdle()
+		return pe.Fighter.State == "Idle"
+	end
+	local function openFight(e, id, label)
+		for attempt = 1, 4 do
+			waitFor(playerIdle, 4)
+			stand(e)
+			Chars.PushIntent(pid, "Light")
+			local mode = waitFor(function()
+				local m = AI.GetMode(id)
+				return if m ~= nil and m ~= "Patrol" and m ~= "Idle" then m else nil
+			end, 2)
+			snap(e, id, label .. " strike " .. attempt)
+			if mode then return mode end
+		end
+		return nil
+	end
+	-- Returns "Rise" (a knot dropped, still standing), "Fall" (KO) or nil with the reason in the trace.
+	local function finish(e, id, label)
+		local knotsBefore = e.Model:GetAttribute("KnotsLeft")
+		local mode = openFight(e, id, label)
+		if knotsBefore ~= nil and (e.Model:GetAttribute("KnotsLeft") or knotsBefore) < knotsBefore then
+			log(string.format("NOTE %s: the opening Light was the quiet opener (%s to %s)", label, tostring(knotsBefore),
+				tostring(e.Model:GetAttribute("KnotsLeft"))))
+		end
+		log(string.format("%s before the finish: mode %s hunting %s", label, tostring(mode or AI.GetMode(id)), tostring(AI.IsHunting(pid))))
+		if not mode then return nil, "never left Patrol or Idle" end
+		if e.Fighter.State == "KO" then return "Fall" end
+		local before = e.Model:GetAttribute("KnotsLeft")
+		if before ~= nil and before <= 0 then return "Fall" end
+		local ready = waitFor(function() return playerIdle() and OPEN[e.Fighter.State] == true end, 8)
+			or (e.Fighter.State == "StanceBroken" and playerIdle()) -- a strike that already broke it needs no second break
+		snap(e, id, label .. " ready")
+		if not ready then return nil, "captain never became breakable: " .. tostring(e.Fighter.State) end
 		stand(e)
-		Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
-		task.wait(0.1)
-		Chars.PushIntent(pid, "Heavy")
-		task.wait(2.5)
+		if e.Fighter.State ~= "StanceBroken" then
+			Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
+		end
+		snap(e, id, label .. " broken")
+		if e.Fighter.State ~= "StanceBroken" then return nil, "posture break did not land: " .. tostring(e.Fighter.State) end
+		local deadline, pushedAt = os.clock() + 6, 0
+		local function done()
+			return e.Fighter.State == "KO" or (before ~= nil and (e.Model:GetAttribute("KnotsLeft") or before) < before)
+		end
+		repeat
+			if e.Fighter.State == "StanceBroken" and playerIdle() and os.clock() - pushedAt > 1.5 then
+				stand(e)
+				Chars.PushIntent(pid, "Heavy")
+				pushedAt = os.clock()
+			end
+			task.wait(0.1)
+		until done() or os.clock() >= deadline
+		snap(e, id, label .. " after the Heavy")
+		if not done() then return nil, "the Heavy did not take a knot: " .. tostring(e.Fighter.State) end
+		return if e.Fighter.State == "KO" or (e.Model:GetAttribute("KnotsLeft") or 1) <= 0 then "Fall" else "Rise"
 	end
 
 	-- The crew first.
@@ -156,16 +226,32 @@ local ok, err = pcall(function()
 		if not e then break end
 		check("captain " .. round .. " has two knots", e.Model:GetAttribute("KnotsLeft") == 2, e.Model:GetAttribute("KnotsLeft"))
 		local before = total()
-		do -- why a guard might not have seen the player (review, 4 Dec): mode, target and last sighting before the finish
-			local agent = AI.GetAgent and AI.GetAgent(id)
-			log(string.format("captain %d before the finish: mode %s target %s lastSeen %s", round,
-				tostring(e.Model:GetAttribute("AsuraAIMode")), tostring(agent and agent.Target), tostring(agent and agent.LastSeen)))
+		trace = {}
+		local failedBefore = failures
+		snap(e, id, "spawned")
+		-- Up to three finishes: 2, 1, then KO. A quiet opener by the first Light (EX-03: a guard that has not seen the
+		-- player) may already take a knot; that shows in the sequence and as a NOTE, and the finishes then number fewer.
+		local sequence = { tostring(e.Model:GetAttribute("KnotsLeft")) }
+		local fell, why = false, nil
+		for step = 1, 3 do
+			local result
+			result, why = finish(e, id, string.format("captain %d finish %d", round, step))
+			table.insert(sequence, if result == "Fall" then "KO" else tostring(e.Model:GetAttribute("KnotsLeft")))
+			if not result then break end
+			if result == "Fall" then fell = true break end
+			waitFor(function() return not BLOCKED[e.Fighter.State] end, 8) -- the knot is taken; let it stand again
 		end
-		finish(e)
-		check("captain " .. round .. ": one knot after the first deathblow", e.Model:GetAttribute("KnotsLeft") == 1 and e.Fighter.State ~= "KO",
-			e.Model:GetAttribute("KnotsLeft"))
-		finish(e)
-		check("captain " .. round .. " falls after the second", e.Fighter.State == "KO", e.Fighter.State)
+		local fellInTime = fell and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
+		local seq = table.concat(sequence, ",")
+		local descending = true
+		for i = 2, #sequence do
+			local a, b = tonumber(sequence[i - 1]), tonumber(sequence[i])
+			if sequence[i] ~= "KO" and (a == nil or b == nil or b >= a) then descending = false end
+		end
+		check("captain " .. round .. " goes through its knots to a fall", fellInTime and descending, seq .. (if why then " / " .. why else ""))
+		log("NOTE captain " .. round .. " knots after each finish: " .. seq)
+		check("captain " .. round .. " falls", e.Fighter.State == "KO", e.Fighter.State)
+		if failures > failedBefore then flushTrace("captain " .. round) end
 		task.wait(3) -- the reward commits through the save queue
 		local gained = total() - before
 		local expected = 60 + (if round == 1 and not already then reward else 0)

@@ -19,6 +19,12 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iteration 27 · O-01 · A fair probe for the grave-robber captain (4 Dec 2026)
+
+- **Build:** a Sonnet builder rewrote only `finish()` in `tools/probes/m1_03_grave_robbers.luau`: a real Light opens the fight, then break, check, Heavy.
+- **Studio (same lock, v296):** run 1 failed on captain 2 (the break landed during its own Startup; the Heavy came as a plain hit). The loop tightened readiness to "open, not mid-swing" and the Heavy to an Idle player; run 2 PASS. The hand fight by keyboard (item 4) is owed.
+- **For the lead:** M1-03's round-3 failure was the probe's. M1-03 stays Blocked until the creator writes on it.
+
 ## Iteration 26 · M5-04 · The Warden stays down for those who beat him (4 Dec 2026)
 
 - **Started:** from dcb990a, usage 3% of a new window (weekly 50%).

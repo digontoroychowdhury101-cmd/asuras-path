@@ -69,7 +69,7 @@ The loop takes this card as soon as its current card is done.
 *The lead's sweep, 4 Dec 2026. Many cards are Verified for one player but still owe checks the loop could not run at the time. These cards gather those checks, so they are done before more is built. The loop takes them in this order once its current card is done. A failure found here goes back to its card as a Rework note for the creator. Apart from O-05, these cards change no game code.*
 
 ### O-01 · A fair probe for the grave-robber captain
-- **Status:** Ready
+- **Status:** Verified for one player (4 Dec 2026), Development v296. Still owed: item 4, the hand fight driven by keyboard input.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** M1-03's round-3 evidence
 - **Files:** `tools/probes/m1_03_grave_robbers.luau` only.
@@ -83,7 +83,7 @@ The loop takes this card as soon as its current card is done.
   4. A hand fight in Play beats the captain with two finishes and a fall, driven by keyboard input through the Studio MCP. Recorded apart from the probe.
   5. If the fair probe still fails, record the state trace (mode, target, fighter state and knots at each step) and set this card `Blocked` with the cause.
 - **Boundaries:** no `src` change on this card. M1-03 stays Blocked until the creator writes on it; the evidence goes on both cards.
-- **Evidence:**
+- **Evidence:** the probe's finish now opens each fight with a real Light through `Chars.PushIntent` (each logged in Combat mode, hunting the player), waits until the player is Idle and the captain is open (Idle or Recovery, not mid-swing), breaks it, checks `StanceBroken`, and pushes the Heavy only while the player can act; the trace logs mode, hunting, fighter state, knots and the player's state at each step. Run 1 (Development, before the save): captain 1 went 2, 1, KO on two real finishes and paid 460 (60 and the 400 once), the ledger read and set its discovery once; captain 2 failed, `2,2`, because the break landed during the captain's own Startup and the Heavy came as a plain hit (the trace showed it Idle after). The readiness rule was tightened to "open, not mid-swing" and the Heavy waits for an Idle player. Run 2: `PASS`, both captains 2, 1, KO on two finishes each, 60 a kill and no second 400, the ledger Known. Neither run hit the quiet opener. `AIService.GetAgent` carries no Target, so "hunting" is `AI.IsHunting(pid)`. No `src` change.
 
 ### O-02 · Shen's reset and victory, played again after the Twins work
 - **Status:** Ready
@@ -302,6 +302,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - Only a player who earned the reward can read the ledger. Should the whole party be able to?
   - Studio (v276): `m1_03_grave_robbers` FAIL. The second captain never loses a knot: the first deathblow leaves it at 2, and the next checks then read "(Recovery)" and "pays 60 (0)". The text-fit check also fails on the server (card 0x0), while the client measured the card at 470x400 with TextFits true, so that check is the probe's. The next iteration fixes the knot fault first.
   - Round 3 (ccbf76b, Development v283, 4 Dec 01:40): the fix made a finish target the finisher; offline `test_guard_knots` reproduces the walk-home re-arm and passes with the fix (89/0). In Studio the probe still fails 11 checks. Captain 1 now loses its first knot but stands Idle after the second finish (no KO, pays 0); captain 2 still holds 2 knots after the first. Before each finish the captain reads mode Patrol, target nil, lastSeen nil. So in Studio it never sees the player 2.5 studs away, and its state after the finish differs from the offline harness. Open question for the lead: is the probe's `finish()` a fair stand-in for a real deathblow in Play, or does the captain's sight ray hit the grave props? A hand test (fight the captain in Play) would settle it.
+  - **O-01 (4 Dec, Development v296):** a fair probe (a real Light opens each fight, the break waits until the captain is open and the Heavy until the player can act) felled both captains 2, 1, KO on two real finishes each, 60 a kill and 400 once: `PASS`. The round-3 failure was the old probe's, not the captain's: a break during a finish or the captain's own swing turned the Heavy into a plain hit. The card stays Blocked until the creator writes on it.
 
 ### M1-04 · Salt-road bandits and the toll captain
 - **Status:** Ready
