@@ -585,3 +585,34 @@ The ledger is `work/titan_underhall_upload/uploads.json`. **Registered (4 Dec):*
 - **Registered:** the readback read all nine (14 sub-meshes), and they were merged into `assets/LANDMARK_KIT_UPLOADED.json` by `work/titan_underhall_upload/prep_new_pieces.mjs`. `LandmarkKitRegistry` now holds 1,125 sub-meshes in 38 pieces. `test_underhall_kit.py` reports 0 pending.
 - **Shared maps:** Roblox deduplicated the mirrors' Color, Normal and Roughness maps onto the base piece's IDs. Only the ceiling Roots MetalnessMap came back as a second ID, one shared by all three ceiling mirrors.
 - **Placement:** follows `titan-underhall/shell_layout.json` (70 instances). The lip's `barrier` is an invisible anchored Cylinder over the oculus (local Z 95.5, size 7 x 52 x 52).
+
+## Baize in the Frostmere court, and the lost templates (4 to 5 December 2026)
+
+**Why the templates kept vanishing.** `rojo serve` (7.7.1) runs beside Studio, and the Rojo plugin is connected. `ServerStorage.AsuraAssets` is mapped by `$path` to an rbxmx, so `ignoreUnknownInstances` defaulted to false. Each time the plugin reconnected, it deleted every AsuraAssets child the project does not list, including the three Studio-only boss templates. That is why the window that opened at v306 already lacked them, and why they were gone again after Studio closed at 23:36. The loss came from the sync, not from one particular save.
+- **Fix:** `default.project.json` now sets `"$ignoreUnknownInstances": true` on AsuraAssets. Mapped children still sync, and the place still builds (400 mapped sources).
+- **Rebuilt:** all three templates, with `tools/qa/BuildBossTemplate.luau`, from rigs 112369283687288, 114892056678829 and 101807583124820. Baize P1 has 17 meshes and 37 bones; P2 has 15 and 37; Titan P1 has 16 and 28.
+- **Every session, before Save to Roblox:** run `tools/qa/PreSaveAssetCheck.luau` in Edit.
+- **Rojo also pushes uncommitted working-tree edits into Studio.** In this run, an unfinished `BiomeDressing` stopped the server from booting ("no look for LowerJawTeeth"). Before a Play check or a save, sync Studio to HEAD (`tools/qa/studio_sync.py`), then confirm with `--dry-run` that 0 scripts differ.
+
+**Perches on air.** BossArenas builds no FrostPillars for an inactive boss, yet Baize pounced to the perches of all four unbuilt pillars and held at Y 409.7. The fix is in `BossMotion` (0830122): a Pillar pounce needs a built column, found by a raycast at its top. Where none stands, the pounce becomes an Aerial leap that lands short of the mark.
+
+**Play check, single client (Studio, scripts at HEAD).**
+- **Spawn:** court floor at terrain Y 375, with no columns built (each pillar spot hits Terrain at 375). Baize spawned at (-2000, 378, -4720) with MaxHP 1100.
+- **Pounces:** over 90 s, Baize pounced 7 times; all were Pillar moves, now Aerial. Each peaked at Y 407.5 to 407.8 over his own spot, 33 studs from the centre. None went to a pillar spot (±60, ±50), so he never held on air.
+  - The player was held 7 studs away, inside his stop distance, so each leap rose and came down in place.
+- **Phase change:** HP set to 45%. Phase 2 came in 0.91 s: `Template:AsuraBoss_VenerableBaize_P2` and `BaizeSculpt`, with HP kept (495 of 1100). The client sees 15 skinned meshes and 37 bones.
+
+**Play check, two players (recorded apart).** This used `tools/qa/BossScaleMultiClient.*` with `BossScaleQA_Boss = "VenerableBaize"`, injected in memory and removed afterwards. Both players were held in the court at Y 380.
+- **Run 1 failed in the harness, not in the game.** Terrain generation took 437 s, and afterwards a player entity was nil. The harness now waits up to 60 s for both bodies before holding them.
+- **Run 2: PASS, 9 of 9.**
+  - Health scaled to 1320 (1100 x 1.2) and posture to 285.12.
+  - Both clients see `Template:AsuraBoss_VenerableBaize_P1`, 17 meshes shown, `BaizeP1Sculpt`, MaxHealth 1320 and "Sized for 2".
+  - When A was knocked out, Baize went back to 1100 and 264 in 0.11 s.
+
+**Underhall shell preview (Studio, Edit, 5 December 2026).** All 70 layout instances were placed by `VesperholdKit.place` at the hall origin (-3950, 152, -3500): 92 MeshParts, none failed. The preview was removed before the save.
+- **Walls, haunches and ceiling** join into one stratified rock vault, with root strands hanging from the haunches and ceiling. See `titan-underhall/kit/Underhall_shell_studio_nave.jpg`.
+- **The oculus lip** reads as a rock ring with roots through the opening (`Underhall_shell_studio_oculus.jpg`).
+- **Fit gap to fix:** the layout leaves out four ceiling tiles (x 0 and -43 at z 40 and 80; about 86 x 80 studs), but the lip covers only about a 52-stud disc. Sky showed past the ring in Edit; in the game it would be terrain rock. Before the runtime build, either fill the corners with ceiling mirror tiles or leave out fewer tiles.
+- **The Play view was not checked.** The title rig keeps the client camera and streaming at the title field, so a Play capture of the hall needs the player past Begin Journey.
+
+**Saved** to Development as **version 358**, with scripts at cc08243 (0 differing), `PreSaveAssetCheck` PASS (49 checks) and no StylAnimator. Nothing was published.

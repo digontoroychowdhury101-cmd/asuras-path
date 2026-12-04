@@ -915,6 +915,7 @@
       "$className": "ServerStorage",
       "AsuraAssets": {
         "$path": "assets/models/AsuraAssets_Phase5.rbxmx",
+        "$ignoreUnknownInstances": true,
         "AsuraBossAnimations": {
           "$path": "assets/animations/general_zhao/AsuraBossAnimations.model.json"
         },

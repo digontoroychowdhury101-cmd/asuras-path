@@ -71,6 +71,8 @@ local ok, err = xpcall(function()
 		C.Teleport(p.UserId, f)
 		event:FireClient(p, "Hold", f)
 	end
+	-- A long generation can outlast a body (5 Dec 2026: entity nil after 437 s); wait for both to stand again.
+	assert(untilTrue(function() return C.GetEntity(A.UserId) ~= nil and C.GetEntity(B.UserId) ~= nil end, 60), "players respawned after generation")
 	for i, p in { A, B } do
 		C.GetEntity(p.UserId).Fighter.KOProtected = true
 		hold(p, if i == 1 then -5 else 5)
