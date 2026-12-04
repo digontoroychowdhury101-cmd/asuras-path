@@ -40,7 +40,6 @@ local DEFAULT_ORIGIN = CFrame.new(0, 6000, -24000) * CFrame.Angles(0, math.rad(5
 local CAMERA_LIFT = 7.5
 local GROUND_Y = -4.5
 local TORII_Z = -260
-local STATIC_GRASS_CAP = 260
 local LEAF_COUNT = 40
 -- 16:9 framing at 70 deg vertical FOV puts NDC +1/3 (right rule-of-thirds line) at tan(35) * (16/9) / 3.
 local RULE_OF_THIRDS_TAN = math.tan(math.rad(35)) * (16 / 9) / 3
@@ -143,7 +142,9 @@ end
 -- ReplicatedFirst.AsurasTitle.TitleKit (assets/models/AsuraTitleKit.rbxmx). Each MeshPart's CFrame is
 -- its place in its frame: the field in the title origin's, the torii about its own ground centre.
 -- Without the kit, the Part field and Part torii below stand in.
-local GROUND_COLOR = Color3.fromRGB(96, 78, 52)
+-- Grass takes the place's AsuraMeadow override, whose dark texture multiplies this tint. Low graphics quality
+-- adds no sky fill or sun glare, so a darker tint left the field near-black there.
+local GROUND_COLOR = Color3.fromRGB(200, 165, 115)
 local FIELD_PIECES = { "SM_TitleGround_C", "SM_TitleGround_L", "SM_TitleGround_R" }
 
 local function kitPiece(name: string): MeshPart?
@@ -482,37 +483,6 @@ local function buildPampas(
 	end
 end
 
-local function buildStaticGrass(origin: CFrame, rng: Random, parent: Instance)
-	local baseColor = Color3.fromRGB(84, 78, 46)
-	local warmColor = Color3.fromRGB(96, 86, 48)
-	local darkColor = Color3.fromRGB(70, 66, 38)
-
-	for i = 1, math.min(240, STATIC_GRASS_CAP) do
-		local z: number
-		local h: number
-		local w: number
-		if i <= 150 then
-			-- Low ground cover only: the near band of painted clumps carries the foreground.
-			z = -rng:NextNumber(18, 55)
-			h = rng:NextNumber(0.6, 1.4)
-			w = rng:NextNumber(0.5, 1.2)
-		else
-			z = -rng:NextNumber(56, 230)
-			h = rng:NextNumber(0.9, 2.2)
-			w = rng:NextNumber(0.8, 1.8)
-		end
-		local x = rng:NextNumber(-(-z * 1.15), -z * 1.15)
-		local tone = rng:NextNumber(0, 1)
-		local color = if tone < 0.5 then darkColor:Lerp(baseColor, tone * 2) else baseColor:Lerp(warmColor, (tone - 0.5) * 2)
-		local cf = origin
-			* CFrame.new(x, GROUND_Y + h * 0.45, z)
-			* CFrame.Angles(math.rad(rng:NextNumber(-8, 8)), rng:NextNumber(0, math.pi * 2), math.rad(rng:NextNumber(-8, 8)))
-
-		local blade = makePart("WedgePart", "GroundTuft", Vector3.new(w, h, rng:NextNumber(1.2, 2.6)), cf, color, Enum.Material.Grass, false)
-		blade.Parent = parent
-	end
-end
-
 local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
 	local crimson = Color3.fromRGB(150, 40, 30)
 	local amber = Color3.fromRGB(205, 130, 40)
@@ -789,7 +759,6 @@ function TitleScene.build(origin: CFrame?): Scene
 	buildGround(originCf, groundFolder)
 	local focus = buildTorii(originCf, toriiOffset, toriiFolder)
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
-	buildStaticGrass(originCf, rng, grassFolder)
 	buildAutumnLeaves(originCf, rng, leafFolder)
 	buildEmitters(originCf, emitterFolder)
 

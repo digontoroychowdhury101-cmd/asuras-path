@@ -349,6 +349,20 @@ do
 	check("pampas clumps are painted cards (" .. cards .. ")", cards > 100 and painted == cards)
 end
 check("scene.Rest and scene.Sway match Grass count", #scene.Rest == #scene.Grass and #scene.Sway == #scene.Grass)
+-- Grass parts take the place's AsuraMeadow override, whose dark texture multiplies the tint. At low graphics
+-- quality nothing lifts it, so the field went near-black and the wedge tufts read as black shards (PLAYCHECK.md).
+do
+	local tufts, groundParts, dim = 0, 0, 0
+	for _, part in scene.Root:GetDescendants() do
+		if part.Name == "GroundTuft" then tufts += 1 end
+	end
+	for _, part in scene.Root.Ground:GetChildren() do
+		groundParts += 1
+		if part.Color.R < 0.7 then dim += 1 end
+	end
+	check("no wedge ground tufts in the title field (" .. tufts .. ")", tufts == 0)
+	check("ground tint is bright enough for the meadow texture", groundParts > 0 and dim == 0)
+end
 
 local totalInstances = 1 + #scene.Root:GetDescendants() + #scene.Effects
 check("total instance count under 2000 (" .. tostring(totalInstances) .. ")", totalInstances < 2000)

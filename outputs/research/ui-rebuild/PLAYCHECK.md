@@ -93,3 +93,15 @@ Cause: the title camera is Scriptable, and `src/loading/TitleMotion.luau` set it
 Fix: the title's render step now holds `camera.Focus` on the torii. `tools/test_title_scene.luau` has a new check, "step holds camera Focus on the torii". It failed before the fix (73 passed, 1 failed) and passes after it (74 passed, 0 failed).
 
 Play, single client, at Level02: Focus sits on the torii (282.5 studs from the camera). The torii, pampas, leaves and ground all render. Evidence: `captures/title_low_quality_level02_focus_fix_2026-12-04.jpg`, against the empty plain in `captures/title_low_quality_level02_empty_field_2026-12-04.jpg`. At this quality the near ground reads close to black because the low-quality lighting has no shadow or fill. The field is still readable. Level01 could not be tested: Studio returns it to Level02, so Level02 is the lowest this PC can check. A real low-end phone is still owed.
+
+## 4 December, fourth pass: the title ground at low quality
+
+Cause: the place sets a MaterialService base override on Grass (`AsuraMeadow`), and its texture is dark. That texture multiplies each part's tint. The title's ground, mound and 240 wedge "GroundTuft" pieces were Grass with dark tints, (96, 78, 52) and darker. At Level21, sun rays, bloom and atmosphere glare lift the frame. Level02 has none of these, so the ground averaged about (10, 8, 6), and the tufts' backlit faces read as black shards whichever way they were turned. Studio trials at Level02, one variable at a time:
+- SmoothPlastic ground was clearly brighter. This proved the light was arriving and the material was the dark part.
+- A tint of (200, 165, 115) on Grass lifted the field to a warm brown: `captures/title_ground_lifted_tufts_q02_2026-12-04.jpg`.
+- Brighter tuft tints, and turning every tuft toward or away from the camera, still left dark shards.
+- With the tufts gone the foreground is clean.
+
+Fix (orchestrator decision, creator may overrule): `src/loading/TitleScene.luau` sets the ground and mound tint to (200, 165, 115) and drops the wedge tufts. The painted pampas clumps already carry the foreground. Two new checks in `tools/test_title_scene.luau`, "no wedge ground tufts" and "ground tint is bright enough for the meadow texture", failed before the fix (74 passed, 2 failed) and pass after it (76 passed, 0 failed).
+
+Play, single client, with the committed code: at Level02 there are 0 tufts and the field is a readable warm brown (`captures/title_ground_lifted_no_tufts_q02_2026-12-04.jpg`). At Level21 the field reads as sunlit ground rather than a dark void (`captures/title_ground_lifted_no_tufts_q21_2026-12-04.jpg`, taken during the trial with the same tint and no tufts).
