@@ -55,6 +55,7 @@ local ShenLake = require(controllers:WaitForChild("ShenLakeController", timeout)
 local TitleScreen = require(controllers:WaitForChild("TitleScreen", timeout) :: ModuleScript)
 local Creation = require(controllers:WaitForChild("CharacterCreation", timeout) :: ModuleScript)
 local LedgerPanel = require(controllers:WaitForChild("LedgerPanel", timeout) :: ModuleScript)
+local PartyStrip = require(controllers:WaitForChild("PartyStrip", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -136,6 +137,7 @@ ui.OnPrologue = function() task.spawn(Prologue.Play, ui, input, camera, true) en
 ui.OnAppearance = function() task.spawn(Creation.Open, ui, input, camera, shopRemote) end -- Respite: appearance
 local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and player list off
 local stopLedgerPanel = LedgerPanel.start()
+local stopPartyStrip = PartyStrip.start(state, ui.Gui) -- the other party members beside the vitals
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
 end
@@ -208,6 +210,7 @@ local function destroy()
 	handoff:Destroy(); creatures:Destroy()
 	restoreCoreGui()
 	stopLedgerPanel()
+	stopPartyStrip()
 	pause:Destroy()
 	controls:Destroy()
 	objective:Destroy()

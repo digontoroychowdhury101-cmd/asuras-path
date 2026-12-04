@@ -32,4 +32,11 @@ What was built, where it lives and how it was checked. The design rules and the 
 
 - Lune: `tools/test_ui_rebuild.luau` (new), `tools/test_title_scene.luau` (new) and the existing HUD, Arsenal, opening and device suites.
 - `verify_all`: see the commit.
-- Studio Play captures and the single-client and two-player results are recorded in `PLAYCHECK.md` once run.
+- Studio Play captures and the single-client and two-player results are recorded in `PLAYCHECK.md` (first run: 4 December, Development v309).
+
+## Party strip (4 December)
+
+`src/client/Controllers/PartyStrip.luau` shows the other members of the player's party. Each gets a Garamond name over a thin cinnabar trough. A fallen member reads FALLEN over an empty trough, and the leader has a muted "leader" tag. The strip hides when the player is in no party, and also during cinematics and dialogue (HudVisibility layer "Vitals").
+- It reads `PartyId`, `PartyLeader` and `PartyMembers` from the local player, and health from the replicated fighter, falling back to the Humanoid.
+- Orchestrator decision, creator may overrule: the strip sits to the left of the vitals plate, because the key row is directly under the plate. On touch, or where the left side is too narrow, it moves above the plate.
+- Test: `tools/test_party_strip.luau`, 32 checks. A run against a mutant without FALLEN, the leader tag and the Vitals layer failed exactly those 4. It has not yet been seen in Play with a real party.

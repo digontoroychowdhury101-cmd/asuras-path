@@ -1234,6 +1234,9 @@
             "LedgerPanel": {
               "$path": "src/client/Controllers/LedgerPanel.luau"
             },
+            "PartyStrip": {
+              "$path": "src/client/Controllers/PartyStrip.luau"
+            },
             "ThreatMarks": {
               "$path": "src/client/Controllers/ThreatMarks.luau"
             },
