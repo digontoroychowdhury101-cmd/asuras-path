@@ -26,6 +26,12 @@ local bells: { [Instance]: BellState } = {}
 local lastPlayerPull: { [number]: number } = {}
 local connections: { RBXScriptConnection } = {}
 
+local function swingTarget(model: Model): Model
+	return BellSwing.resolveSwingTarget(model, model:GetChildren(), function(child: Instance)
+		return child.ClassName, child.Name
+	end) :: Model
+end
+
 local function promptPart(model: Model): BasePart?
 	local name = model:GetAttribute("PromptPart")
 	if type(name) == "string" and name ~= "" then
@@ -61,9 +67,11 @@ local function bind(model: Instance)
 
 	local bellId = model:GetAttribute("BellId")
 	local id = if type(bellId) == "string" and bellId ~= "" then bellId else model.Name
-	if not model.PrimaryPart then
-		-- A Model without a PrimaryPart does not replicate its WorldPivot.
-		model:SetAttribute("BellRestPivot", model:GetPivot())
+	-- A Model without a PrimaryPart does not replicate its WorldPivot. The pivot belongs to what swings: the "Swing"
+	-- sub-model when the bell has one (its rope stays still), else the whole bell.
+	local swing = swingTarget(model)
+	if not swing.PrimaryPart then
+		swing:SetAttribute("BellRestPivot", swing:GetPivot())
 	end
 	if model:GetAttribute("RingStart") == nil then
 		model:SetAttribute("RingStart", Workspace:GetServerTimeNow())
@@ -120,8 +128,9 @@ local function bind(model: Instance)
 
 		state.lastPull = now
 		lastPlayerPull[userId] = now
-		if not model.PrimaryPart then
-			model:SetAttribute("BellRestPivot", model:GetPivot())
+		local swinging = swingTarget(model)
+		if not swinging.PrimaryPart then
+			swinging:SetAttribute("BellRestPivot", swinging:GetPivot())
 		end
 		model:SetAttribute("RingStart", now)
 		model:SetAttribute("RingAmplitude", newAmplitude)

@@ -11,6 +11,25 @@ local function check(name: string, condition: boolean)
 	end
 end
 
+check("swing target name", BellSwing.swingTargetName == "Swing")
+check("Swing Model is a swing target", BellSwing.isSwingTarget("Model", "Swing"))
+check("Swing Part is not a swing target", not BellSwing.isSwingTarget("Part", "Swing"))
+check("Model with another name is not a swing target", not BellSwing.isSwingTarget("Model", "Rope"))
+
+local bellModel = { className = "Model", name = "OssuaryBell" }
+local ropePart = { className = "Part", name = "Swing" }
+local movingModel = { className = "Model", name = "Swing" }
+local function identity(child: { className: string, name: string }): (string, string)
+	return child.className, child.name
+end
+
+check("direct Swing Model wins over a same-named Part",
+	BellSwing.resolveSwingTarget(bellModel, { ropePart, movingModel }, identity) == movingModel)
+check("same-named Part alone falls back to the tagged model",
+	BellSwing.resolveSwingTarget(bellModel, { ropePart }, identity) == bellModel)
+check("empty child list falls back to the tagged model",
+	BellSwing.resolveSwingTarget(bellModel, {}, identity) == bellModel)
+
 local amplitude, period, damping, strikeAngle = 32, 3.4, 14, 18
 check("swing starts at zero", BellSwing.angle(0, amplitude, period, damping) == 0)
 check("negative time clamps to zero", BellSwing.angle(-1, amplitude, period, damping) == 0)

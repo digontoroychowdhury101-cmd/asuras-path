@@ -38,11 +38,18 @@ local function soundPart(model: Model): BasePart?
 	return promptPart or model.PrimaryPart or firstPart
 end
 
+local function swingTarget(model: Model): Model
+	return BellSwing.resolveSwingTarget(model, model:GetChildren(), function(child: Instance)
+		return child.ClassName, child.Name
+	end) :: Model
+end
+
 local function bind(model: Instance)
 	if not model:IsA("Model") or bound[model] then
 		return
 	end
 	local boundAt = Workspace:GetServerTimeNow()
+	local target = swingTarget(model)
 	local rest: CFrame? = nil
 	local authoredPivot: CFrame? = nil
 	local render: RBXScriptConnection? = nil
@@ -55,8 +62,8 @@ local function bind(model: Instance)
 		if render then
 			render:Disconnect()
 			render = nil
-			if rest and model:IsDescendantOf(Workspace) then
-				model:PivotTo(rest)
+			if rest and target:IsDescendantOf(Workspace) then
+				target:PivotTo(rest)
 			end
 		end
 	end
@@ -89,14 +96,14 @@ local function bind(model: Instance)
 			stopAnimation()
 			return
 		end
-		local serverPivot = model:GetAttribute("BellRestPivot")
-		if not model.PrimaryPart and typeof(serverPivot) == "CFrame" and serverPivot ~= authoredPivot then
+		local serverPivot = target:GetAttribute("BellRestPivot")
+		if not target.PrimaryPart and typeof(serverPivot) == "CFrame" and serverPivot ~= authoredPivot then
 			stopAnimation()
-			model.WorldPivot = serverPivot
+			target.WorldPivot = serverPivot
 			authoredPivot = serverPivot
-			rest = model:GetPivot()
-		elseif not rest and model:FindFirstChildWhichIsA("BasePart", true) then
-			rest = model:GetPivot()
+			rest = target:GetPivot()
+		elseif not rest and target:FindFirstChildWhichIsA("BasePart", true) then
+			rest = target:GetPivot()
 		end
 
 		local start = model:GetAttribute("RingStart")
@@ -135,7 +142,7 @@ local function bind(model: Instance)
 			render:Disconnect()
 		end
 		render = RunService.RenderStepped:Connect(function()
-			if not model:IsDescendantOf(Workspace) then
+			if not model:IsDescendantOf(Workspace) or (target ~= model and target.Parent ~= model) then
 				stopAnimation()
 				return
 			end
@@ -150,12 +157,34 @@ local function bind(model: Instance)
 				return
 			end
 			local angle = BellSwing.angle(elapsed, amplitude, period, damping)
-			model:PivotTo(pivot * CFrame.fromAxisAngle(axis, math.rad(angle)))
+			target:PivotTo(pivot * CFrame.fromAxisAngle(axis, math.rad(angle)))
 		end)
+	end
+
+	local pivotChanged = target:GetAttributeChangedSignal("BellRestPivot"):Connect(refresh)
+	local function refreshTarget()
+		local nextTarget = swingTarget(model)
+		if nextTarget == target then
+			return
+		end
+		-- Restoring a swinging parent also moves the child that just streamed in.
+		local incomingPivot = if target == model and render and nextTarget:FindFirstChildWhichIsA("BasePart", true)
+			then nextTarget:GetPivot() else nil
+		stopAnimation()
+		if incomingPivot then
+			nextTarget:PivotTo(incomingPivot)
+		end
+		pivotChanged:Disconnect()
+		target = nextTarget
+		rest = nil
+		authoredPivot = nil
+		pivotChanged = target:GetAttributeChangedSignal("BellRestPivot"):Connect(refresh)
+		refresh()
 	end
 
 	bound[model] = function()
 		stopAnimation()
+		pivotChanged:Disconnect()
 		for _, connection in connections do
 			connection:Disconnect()
 		end
@@ -163,11 +192,13 @@ local function bind(model: Instance)
 			Audio.stop(sound)
 		end
 	end
-	for _, attribute in { "RingStart", "RingAmplitude", "BellRestPivot" } do
+	for _, attribute in { "RingStart", "RingAmplitude" } do
 		table.insert(connections, model:GetAttributeChangedSignal(attribute):Connect(refresh))
 	end
+	table.insert(connections, model.ChildAdded:Connect(refreshTarget))
+	table.insert(connections, model.ChildRemoved:Connect(refreshTarget))
 	table.insert(connections, model.DescendantAdded:Connect(function(descendant: Instance)
-		if not rest and descendant:IsA("BasePart") then
+		if not rest and descendant:IsA("BasePart") and (target == model or descendant:IsDescendantOf(target)) then
 			refresh()
 		end
 	end))

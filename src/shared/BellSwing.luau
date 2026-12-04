@@ -1,6 +1,22 @@
 --!strict
 local BellSwing = {}
 
+BellSwing.swingTargetName = "Swing"
+
+function BellSwing.isSwingTarget(className: string, name: string): boolean
+	return className == "Model" and name == BellSwing.swingTargetName
+end
+
+-- Pass direct children and an identity reader so the lookup also works with CLI fixtures.
+function BellSwing.resolveSwingTarget<T>(model: T, children: { T }, identity: (T) -> (string, string)): T
+	for _, child in children do
+		if BellSwing.isSwingTarget(identity(child)) then
+			return child
+		end
+	end
+	return model
+end
+
 export type Defaults = {
 	read maxAngle: number,
 	read period: number,
