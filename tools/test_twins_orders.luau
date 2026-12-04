@@ -577,5 +577,96 @@ do
 		.. "): the tag is not re-adorned, so it vanishes until the next bind. Owner fix in DuoBars.update"))
 end
 
+-- 8. R-02 (O-D12): two falls together share one finish shot. The BossFinish cue names the partner, and the body the shot
+-- is for carries AsuraFinishPair. A fight won after an oath keeps its finish on the last to fall, with no pair.
+local function paired(e, partner): boolean
+	return e.Model:GetAttribute("AsuraFinishPair") == partner
+end
+-- a) Both bodies down in one step: one shared finish, each Twin named as the other's partner.
+setup({ [1] = true })
+enter(1)
+zhao, ox = twins()
+table.clear(cues)
+zhao.Fighter.State, zhao.Fighter.ActiveHP = "KO", 0
+ox.Fighter.State, ox.Fighter.ActiveHP = "KO", 0
+AIService.onEvent({ Kind = "KO", Source = 1, Target = zhao.Id, Value = 0 }, nil)
+AIService.onEvent({ Kind = "KO", Source = 1, Target = ox.Id, Value = 0 }, nil)
+local shotCue = lastCue("BossFinish")
+check("R-02 one step: one shared finish cue", cueCount("BossFinish") == 1 and shotCue ~= nil)
+check("R-02 one step: the cue names the other Twin as its partner", shotCue ~= nil
+	and shotCue.Data.with == (if shotCue.Id == zhao.Id then ox.Id else zhao.Id))
+check("R-02 one step: the shot's body carries the partner", shotCue ~= nil and paired(actors[shotCue.Id], shotCue.Data.with))
+-- b) The partner is mid-execution when the first Twin falls: the shared finish starts at that first fall.
+for _, order in { "Zhao", "Ox" } do
+	setup({ [1] = true })
+	enter(1)
+	zhao, ox = twins()
+	local first, second = if order == "Zhao" then zhao else ox, if order == "Zhao" then ox else zhao
+	second.Fighter.State, second.Fighter.ActiveHP, second.Fighter.PendingKO = "DeathblowVictim", 0, true
+	table.clear(cues)
+	ko(first.Id, 1)
+	local c = lastCue("BossFinish")
+	check(order .. " falls while the other is being executed: one shared finish at the first fall", cueCount("BossFinish") == 1
+		and c ~= nil and c.Id == first.Id and c.Data.with == second.Id)
+	check(order .. " falls while the other is being executed: the first body carries the pair", paired(first, second.Id))
+	ko(second.Id, 2)
+	check(order .. " falls while the other is being executed: the second KO adds no second finish", cueCount("BossFinish") == 1)
+end
+-- c) Apart: the oath is sworn, then the second Twin's own deathblow finishes it. The finish stays on the last to fall, no pair.
+for _, order in { "Zhao", "Ox" } do
+	setup({ [1] = true })
+	enter(1)
+	zhao, ox = twins()
+	local first, second = if order == "Zhao" then zhao else ox, if order == "Zhao" then ox else zhao
+	ko(first.Id, 1)
+	check(order .. " apart: the oath is sworn", cueCount("BossEnrage") == 1)
+	second.Fighter.State, second.Fighter.ActiveHP, second.Fighter.PendingKO = "DeathblowVictim", 0, true
+	table.clear(cues)
+	AIService.onEvent({ Kind = "Deathblow", Source = 1, Target = second.Id, Value = 0 }, nil)
+	ko(second.Id, 1)
+	local c = lastCue("BossFinish")
+	check(order .. " apart: the finish is on the last to fall, as before", cueCount("BossFinish") == 1 and c ~= nil
+		and c.Id == second.Id and c.Data.with == nil)
+	check(order .. " apart: no pair is named", not paired(second, first.Id) and not paired(first, second.Id))
+end
+
+-- d) The race: one Twin is already KO (its KO event still queued) when the other's deathblow lands. AIService sees the first
+-- KO and sends a plain finish; BossDuo's pairFinish must not send a second. One BossFinish per fight, and a retry after a wipe
+-- (a fresh encounter) still gets its own.
+for _, order in { "Zhao", "Ox" } do
+	setup({ [1] = true })
+	enter(1)
+	zhao, ox = twins()
+	local first, second = if order == "Zhao" then zhao else ox, if order == "Zhao" then ox else zhao
+	table.clear(cues)
+	first.Fighter.State, first.Fighter.ActiveHP = "KO", 0 -- killed outside the step: its KO event is still queued
+	second.Fighter.State, second.Fighter.ActiveHP, second.Fighter.PendingKO = "DeathblowVictim", 0, true
+	AIService.onEvent({ Kind = "Deathblow", Source = 1, Target = second.Id, Value = 0 }, nil)
+	AIService.onEvent({ Kind = "KO", Source = 1, Target = first.Id, Value = 0 }, nil)
+	ko(second.Id, 1)
+	check(order .. " queued-KO race: exactly one BossFinish", cueCount("BossFinish") == 1)
+	-- Wipe and retry: the same fight again still gets its finish shot.
+	setup({ [1] = true })
+	enter(1)
+	zhao, ox = twins()
+	table.clear(cues)
+	zhao.Fighter.State, zhao.Fighter.ActiveHP = "KO", 0
+	ox.Fighter.State, ox.Fighter.ActiveHP = "KO", 0
+	AIService.onEvent({ Kind = "KO", Source = 1, Target = zhao.Id, Value = 0 }, nil)
+	AIService.onEvent({ Kind = "KO", Source = 1, Target = ox.Id, Value = 0 }, nil)
+	check(order .. " queued-KO race, then a retry after a wipe: the retry still sends one BossFinish", cueCount("BossFinish") == 1)
+end
+-- e) A wipe mid-fight (the first finish claimed, then the party falls and the Twins reset): the retry's finish is not suppressed.
+setup({ [1] = true })
+enter(1)
+zhao, ox = twins()
+zhao.Fighter.State, zhao.Fighter.ActiveHP = "KO", 0
+ox.Fighter.State, ox.Fighter.ActiveHP, ox.Fighter.PendingKO = "DeathblowVictim", 0, true
+AIService.onEvent({ Kind = "Deathblow", Source = 1, Target = ox.Id, Value = 0 }, nil)
+check("a claimed finish is the fight's only one", Duo.claimFinish(boss.Id) == false)
+setup({ [1] = true })
+enter(1)
+check("a new fight (retry after a wipe) can claim its finish again", Duo.claimFinish(boss.Id) == true and Duo.claimFinish(boss.Id) == false)
+
 print(string.format("twins orders: %d passed, %d failed", passed, failed))
 if failed > 0 then error("twins orders regression failed") end

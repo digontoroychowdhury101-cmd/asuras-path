@@ -356,9 +356,9 @@ function Controller.SetMovement(self: CameraController, gliding: boolean, slidin
 	self.Gliding, self.Sliding, self.SlideTurn = gliding, sliding, turn
 end
 
-function Controller.BossShot(self: CameraController, id: number, duration: number, finish: boolean?)
+function Controller.BossShot(self: CameraController, id: number, duration: number, finish: boolean?, partner: number?)
 	BossCinematics.restore(self.BossShotState)
-	self.BossShotState = BossCinematics.begin(self.Camera, self.State, id, duration, finish == true)
+	self.BossShotState = BossCinematics.begin(self.Camera, self.State, id, duration, finish == true, partner)
 end
 
 -- Ends any boss shot now (skip, reset, leaving, death) and restores slowed tracks.

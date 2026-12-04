@@ -750,5 +750,180 @@ do
 	check("the first clear's materials", got.inventory.Materials.SpiritIronOre ~= nil and got.inventory.Materials.StarfallShard ~= nil)
 end
 
+-- R-02 (O-D12, expansion M4-02): one finish shot covers both Twins when they fell together, and frames the last to fall when
+-- they fell apart, as before. The server names the partner on the last body (AsuraFinishPair, set by BossDuo); BossCinematics
+-- pairs the shot with it, resolving it on each frame until it arrives. The shot never changes a transparency or a brightness.
+do
+	local now = 300
+	local slowed, released = {}, {}
+	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
+		game = { GetService = function() return {} end },
+		script = { Parent = { WorldStateController = {}, PlaybackScale = {
+			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
+			clear = function(key) table.insert(released, key) end } } },
+		os = { clock = function() return now end },
+	})
+	local function fighter(id: number, look: string, at: any, span: number)
+		local e = entity(id, look, "TwinSentinels", at)
+		e.Model.GetExtentsSize = function() return Vector3.new(4, span, 3) end
+		return e
+	end
+	local live = {}
+	local player = { Model = { Name = "Player", GetAttribute = function() return nil end }, Root = { Position = Vector3.new(0, 0, 40) },
+		Snapshot = { State = "Idle" } }
+	local cstate = { Get = function(_, id) return live[id] end, Own = function() return player end }
+	local function camera(): any return { CFrame = CFrame.new(0, 300, 0), Focus = CFrame.new(), FieldOfView = 70 } end
+	local function wasSlowed(model: any, key: string): boolean
+		for _, r in slowed do if r.Model == model and r.Key == key and r.Scale == 0.25 then return true end end
+		return false
+	end
+	-- Heads and feet of each body inside the 56-degree frame (the bound the entrance check above uses).
+	local function inFrame(cam: any, bodies: { any }): boolean
+		for _, body in bodies do
+			for _, point in { body.Position + Vector3.new(0, body.Span * 0.75, 0), body.Position - Vector3.new(0, 3, 0) } do
+				local q = cam.CFrame:PointToObjectSpace(point)
+				local ahead = -q.Z
+				if ahead <= 0 then return false end
+				if math.deg(math.atan(math.abs(q.X) / ahead)) >= 38 or math.deg(math.atan(math.abs(q.Y) / ahead)) >= 26 then return false end
+			end
+		end
+		return true
+	end
+
+	-- Together: Zhao and the Ox fell at once; the server names the partner on the last body (the Ox), and the shot pairs them.
+	live[-21], live[-22] = fighter(-21, "GeneralZhao", CFrame.new(-4, 0, 0), 8), fighter(-22, "IronBull", CFrame.new(5, 0, 3), 8)
+	live[-22].Model:SetAttribute("AsuraFinishPair", -21)
+	local cam = camera()
+	now = 300
+	local shot = Cinematics.begin(cam, cstate, -22, 1.3, true)
+	check("R-02 together: the finish pairs the last to fall with its partner", shot.With ~= nil and shot.With[1] == -22 and shot.With[2] == -21)
+	check("R-02 together: the partner's clips slow with the shot", wasSlowed(live[-21].Model, "Finish") and wasSlowed(live[-22].Model, "Finish"))
+	now = 301
+	check("R-02 together: the pair shot is running at mid-shot", Cinematics.step(shot, cstate, cam))
+	check("R-02 together: the frame is centred on the midpoint of both Twins", math.abs(cam.Focus.Position.X - 0.5) < 1e-3
+		and math.abs(cam.Focus.Position.Z - 1.5) < 1e-3, string.format("focus %.2f, %.2f", cam.Focus.Position.X, cam.Focus.Position.Z))
+	check("R-02 together: both Twins, heads and feet, are inside the one frame", inFrame(cam, {
+		{ Position = Vector3.new(-4, 0, 0), Span = 8 }, { Position = Vector3.new(5, 0, 3), Span = 8 } }))
+	check("R-02 together: the pair frame is the 56-degree shot", cam.FieldOfView == 56)
+	local before = cam.CFrame
+	now = 301.4
+	check("R-02 together: the shot ends on time", not Cinematics.step(shot, cstate, cam))
+	check("R-02 together: the camera is handed back untouched", (cam.CFrame.Position - before.Position).Magnitude < 1e-9)
+	check("R-02 together: the finish slow motion is released", released[#released] == "Finish")
+
+	-- Apart: no pair is named; the shot frames the last to fall alone, slows only its own clips, as before.
+	slowed, released = {}, {}
+	live[-31], live[-32] = fighter(-31, "GeneralZhao", CFrame.new(-4, 0, 0), 8), fighter(-32, "IronBull", CFrame.new(5, 0, 3), 8)
+	cam = camera()
+	now = 300
+	shot = Cinematics.begin(cam, cstate, -32, 1.3, true)
+	now = 300.5
+	check("R-02 apart: the finish stays on the last to fall", Cinematics.step(shot, cstate, cam) and shot.With == nil)
+	check("R-02 apart: the shot frames the last to fall", math.abs(cam.Focus.Position.X - 5) < 1e-3 and math.abs(cam.Focus.Position.Z - 3) < 1e-3)
+	check("R-02 apart: the shot is at the finish's 46-degree view", cam.FieldOfView == 46)
+	check("R-02 apart: the partner's clips are not slowed", not wasSlowed(live[-31].Model, "Finish"))
+	now = 301.4
+	check("R-02 apart: the shot ends and releases the slow motion", not Cinematics.step(shot, cstate, cam) and released[#released] == "Finish")
+
+	-- The pair's name arrives a frame after the cue: the shot picks the partner up.
+	live[-41], live[-42] = fighter(-41, "GeneralZhao", CFrame.new(-4, 0, 0), 8), fighter(-42, "IronBull", CFrame.new(5, 0, 3), 8)
+	cam = camera()
+	now = 300
+	local late = Cinematics.begin(cam, cstate, -41, 1.3, true)
+	check("R-02 late name: no pair until the server's name is in the world", late.With == nil)
+	live[-41].Model:SetAttribute("AsuraFinishPair", -42)
+	now = 300.2
+	check("R-02 late name: the next frame pairs the shot", Cinematics.step(late, cstate, cam) and late.With ~= nil and late.With[2] == -42)
+
+	-- The player's own death ends a pair shot at once, as it ends a single one.
+	local dying = Cinematics.begin(cam, cstate, -41, 1.3, true)
+	player.Snapshot.State = "KO"
+	now = 300.1
+	check("R-02 together: the player's death ends the pair shot", not Cinematics.step(dying, cstate, cam))
+	player.Snapshot.State = "Idle"
+end
+-- R-02 follow-up: the cue can name the partner at once (begin's trailing partner), and a name that arrives late by attribute
+-- eases the camera into the pair framing instead of snapping.
+do
+	local now = 300
+	local slowed = {}
+	local Cinematics = load("src/client/Controllers/BossCinematics.luau", {
+		game = { GetService = function() return {} end },
+		script = { Parent = { WorldStateController = {}, PlaybackScale = {
+			request = function(model, key, scale) table.insert(slowed, { Model = model, Key = key, Scale = scale }) end,
+			clear = function() end } } },
+		os = { clock = function() return now end },
+	})
+	local function fighter(id: number, look: string, at: any)
+		local e = entity(id, look, "TwinSentinels", at)
+		e.Model.GetExtentsSize = function() return Vector3.new(4, 8, 3) end
+		return e
+	end
+	local live = {}
+	local player = { Model = { Name = "Player", GetAttribute = function() return nil end }, Root = { Position = Vector3.new(0, 0, 40) },
+		Snapshot = { State = "Idle" } }
+	local cstate = { Get = function(_, id) return live[id] end, Own = function() return player end }
+	local function camera(): any return { CFrame = CFrame.new(0, 300, 0), Focus = CFrame.new(), FieldOfView = 70 } end
+
+	-- Named by the cue: no attribute anywhere, and the pair is framed from the very first step.
+	live[-51], live[-52] = fighter(-51, "GeneralZhao", CFrame.new(-4, 0, 0)), fighter(-52, "IronBull", CFrame.new(5, 0, 3))
+	local cam = camera()
+	now = 300
+	local shot = Cinematics.begin(cam, cstate, -52, 1.3, true, -51)
+	check("R-02 cue partner: the shot is a pair at begin", shot.With ~= nil and shot.With[1] == -52 and shot.With[2] == -51)
+	local wasSlowed = false
+	for _, r in slowed do if r.Model == live[-51].Model and r.Scale == 0.25 then wasSlowed = true end end
+	check("R-02 cue partner: the partner's clips slow with the shot", wasSlowed)
+	now = 300.05
+	check("R-02 cue partner: first step runs the pair shot", Cinematics.step(shot, cstate, cam))
+	check("R-02 cue partner: the first step already frames both (midpoint focus, 56 degrees)",
+		math.abs(cam.Focus.Position.X - 0.5) < 1e-3 and math.abs(cam.Focus.Position.Z - 1.5) < 1e-3 and cam.FieldOfView == 56)
+	check("R-02 cue partner: no ease is needed", shot.Ease == nil)
+	check("R-02 cue partner: an absent or self partner leaves the shot single",
+		Cinematics.begin(cam, cstate, -52, 1.3, true, nil).With == nil and Cinematics.begin(cam, cstate, -52, 1.3, true, -52).With == nil)
+
+	-- Named late by the attribute: the camera glides from the single framing, in position and lens, over at least 1/3 s.
+	live[-61], live[-62] = fighter(-61, "GeneralZhao", CFrame.new(-4, 0, 0)), fighter(-62, "IronBull", CFrame.new(5, 0, 3))
+	cam = camera()
+	now = 300
+	local late = Cinematics.begin(cam, cstate, -62, 2.0, true)
+	now = 300.7
+	Cinematics.step(late, cstate, cam)
+	check("R-02 late name: the shot is single and at the finish lens first", late.With == nil and cam.FieldOfView == 46)
+	local lastPos, lastFov = cam.CFrame.Position, cam.FieldOfView
+	live[-62].Model:SetAttribute("AsuraFinishPair", -61)
+	now = 300.75
+	Cinematics.step(late, cstate, cam)
+	check("R-02 late name: the step that learns the name does not move the camera or the lens",
+		(cam.CFrame.Position - lastPos).Magnitude < 1e-6 and cam.FieldOfView == lastFov and late.With ~= nil)
+	local steps, jumps, fovs, t = {}, {}, {}, 300.75
+	local from = cam.CFrame.Position
+	while t < 301.3 do
+		t += 0.1
+		now = t
+		local before, beforeFov = cam.CFrame.Position, cam.FieldOfView
+		Cinematics.step(late, cstate, cam)
+		table.insert(jumps, (cam.CFrame.Position - before).Magnitude)
+		table.insert(fovs, math.abs(cam.FieldOfView - beforeFov))
+		table.insert(steps, cam.FieldOfView)
+	end
+	local total = (cam.CFrame.Position - from).Magnitude
+	local worst, worstFov = 0, 0
+	for i = 1, #jumps do worst, worstFov = math.max(worst, jumps[i]), math.max(worstFov, fovs[i]) end
+	check("R-02 late name: no single 0.1 s step covers more than a third of the way in", total > 1 and worst <= total * 0.34 + 1e-6,
+		string.format("worst %.2f of %.2f", worst, total))
+	check("R-02 late name: the lens eases too, never a jump past a third of the 10-degree change", worstFov <= 10 * 0.34 + 1e-6)
+	check("R-02 late name: the ease lands on the 56-degree pair framing", cam.FieldOfView == 56
+		and math.abs(cam.Focus.Position.X - 0.5) < 1e-3)
+	check("R-02 late name: it takes at least a third of a second", late.Ease ~= nil and steps[1] > 46 and steps[2] > steps[1] and steps[3] < 56)
+end
+do
+	local text = src("src/client/Controllers/BossCinematics.luau")
+	check("R-02 nothing flashes: BossCinematics changes no transparency, brightness or tween", not string.find(text, "Transparency", 1, true)
+		and not string.find(text, "Brightness", 1, true) and not string.find(text, "TweenService", 1, true))
+	check("R-02 the server and client agree on the pair attribute", has("src/server/Services/BossDuo.luau", '"AsuraFinishPair"')
+		and has("src/client/Controllers/BossCinematics.luau", '"AsuraFinishPair"'))
+end
+
 print(string.format("twins entrance: %d passed, %d failed", passed, failed))
 if failed > 0 then error("twins entrance regression failed") end

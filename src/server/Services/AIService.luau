@@ -1713,7 +1713,7 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 			local other = Characters.GetEntity(member)
 			if member ~= victim.Id and other and other.Fighter.State ~= "KO" then final = false end
 		end
-		if final then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id }) end
+		if final and BossDuo.claimFinish(victim.Boss.Id) then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id }) end
 	elseif (event.Kind == "Hit" or event.Kind == "CounterHit") and victim.Mode ~= "Combat" and victim.Mode ~= "Cinematic" then
 		local source = Characters.GetEntity(event.Source)
 		sheltered[event.Source] = nil -- striking a foe (a spell included) ends the altar shelter

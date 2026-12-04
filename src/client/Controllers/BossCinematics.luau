@@ -6,7 +6,8 @@ local Cinematics = {}
 local SLOW_MOTION = 0.25
 -- With: a pair to frame together instead of Target alone (the Twin Sentinels' entry, M4-05); Spans caches their heights.
 export type Shot = { Target: number, Start: number, Duration: number, From: CFrame, Finish: boolean, Span: number, With: { number }?,
-	Spans: { [number]: number }? }
+	Spans: { [number]: number }?, Partner: number?, Slowed: boolean?, Ease: { From: CFrame, Fov: number, Start: number }? }
+local EASE_TIME = 0.4 -- a pair framing learned mid-shot is eased into over this long (at least a third of a second)
 -- Framing grows with the actor (batch 11): a scale-3 Titan or a winged Wyrm is framed whole
 -- instead of the camera sitting inside its body at the old fixed 14 studs.
 function Cinematics.span(model: Model?): number
@@ -14,7 +15,40 @@ function Cinematics.span(model: Model?): number
 	local ok, size = pcall(function() return model:GetExtentsSize() end)
 	return if ok then math.clamp(math.max(size.Y, size.Z * 0.8), 6, 40) else 6
 end
-function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: number, duration: number, finish: boolean): Shot
+-- R-02 (O-D12): BossDuo names the other Twin on the last body when both fell together (AsuraFinishPair), and the finish
+-- then frames both. Only the server knows the fall was together, so a finish without the name frames its one body.
+local PAIR_ATTRIBUTE = "AsuraFinishPair"
+local function finishPartner(state: WorldState.WorldState, id: number): number?
+	local entity = state:Get(id)
+	local partner = if entity then entity.Model:GetAttribute(PAIR_ATTRIBUTE) else nil
+	if type(partner) == "number" and partner ~= id and state:Get(partner) then return partner end
+	return nil
+end
+
+-- Slows the partner's clips with the finish, once its body is in the client's world.
+local function slowPartner(shot: Shot, state: WorldState.WorldState)
+	if shot.Slowed or not shot.Partner then return end
+	local body = state:Get(shot.Partner)
+	if not body then return end
+	shot.Slowed = true
+	PlaybackScale.request(body.Model, "Finish", SLOW_MOTION, shot.Start + shot.Duration, true)
+end
+
+-- Pairs a finishing shot with its partner once the name is known: from the cue (begin's partner), or from the replicated
+-- attribute, which can arrive after the cue. A name learned mid-shot (camera given) eases from the single framing.
+local function attachPair(shot: Shot, state: WorldState.WorldState, camera: Camera?)
+	if not shot.Finish then return end
+	if not shot.With then
+		local partner = finishPartner(state, shot.Target)
+		if not partner then return end
+		shot.With, shot.Partner = { shot.Target, partner }, partner
+		if camera then shot.Ease = { From = camera.CFrame, Fov = camera.FieldOfView, Start = os.clock() } end
+	end
+	slowPartner(shot, state)
+end
+
+-- partner: the other Twin of a shared finish, when the cue names it; the pair is framed from the first step.
+function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: number, duration: number, finish: boolean, partner: number?): Shot
 	-- A finishing shot slows both bodies' clips through their playback owners, whichever clips they start during it.
 	if finish then
 		for _, entity in { state:Get(id), state:Own() } do
@@ -22,8 +56,11 @@ function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: numb
 		end
 	end
 	local entity = state:Get(id)
-	return { Target = id, Start = os.clock(), Duration = duration, From = camera.CFrame, Finish = finish,
+	local shot: Shot = { Target = id, Start = os.clock(), Duration = duration, From = camera.CFrame, Finish = finish,
 		Span = Cinematics.span(entity and entity.Model) }
+	if finish and type(partner) == "number" and partner ~= id then shot.With, shot.Partner = { id, partner }, partner end
+	attachPair(shot, state)
+	return shot
 end
 -- Two fighters in one frame: the camera stands in front of the lead (Zhao), back far enough that both bodies,
 -- head to foot, fit the 56-degree shot, and looks at the point between them. Returns (view, target).
@@ -54,9 +91,17 @@ local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera
 	end
 	if not lead then camera.CFrame = shot.From; return true end -- neither has streamed in yet: hold where the player stood
 	local view, target = Cinematics.pairFrame(lead, points, span)
-	camera.CFrame = shot.From:Lerp(CFrame.lookAt(view, target), math.clamp(elapsed / 0.65, 0, 1))
+	local ease = shot.Ease
+	if ease then
+		-- Learned late: glide from where the single framing left the camera, in place and lens, never in one step.
+		local t = math.clamp((os.clock() - ease.Start) / EASE_TIME, 0, 1)
+		camera.CFrame = ease.From:Lerp(CFrame.lookAt(view, target), t)
+		camera.FieldOfView = ease.Fov + (56 - ease.Fov) * t
+	else
+		camera.CFrame = shot.From:Lerp(CFrame.lookAt(view, target), math.clamp(elapsed / 0.65, 0, 1))
+		camera.FieldOfView = 56
+	end
 	camera.Focus = CFrame.new(target)
-	camera.FieldOfView = 56
 	return true
 end
 function Cinematics.restore(shot: Shot?)
@@ -67,7 +112,8 @@ function Cinematics.step(shot: Shot?, state: WorldState.WorldState, camera: Came
 	local elapsed = os.clock() - shot.Start
 	local entity = state:Get(shot.Target)
 	local own = state:Own()
-	if shot.With and not shot.Finish then
+	attachPair(shot, state, camera)
+	if shot.With then
 		if elapsed >= shot.Duration or not own or not own.Snapshot or own.Snapshot.State == "KO" then Cinematics.restore(shot); return false end
 		return stepPair(shot, state, camera, elapsed)
 	end

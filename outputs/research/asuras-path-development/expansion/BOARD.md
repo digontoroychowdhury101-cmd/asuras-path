@@ -201,7 +201,16 @@ The loop takes this card as soon as its current card is done.
   - Suites pass: `test_twins_orders` 79, `test_twins_court` 119, `test_twins_entrance` 174, `test_twins_monastery` 46, `test_iron_bull` 74, `test_boss_hazard_cancel` 53, `test_boss_allowed` 24, `test_boss_encounters` 361, `test_photosensitivity` 259, `test_combat_presentation` 225.
   - A Sonnet review passed, with no finding at medium or above. Its one low note: a capped body ends about one body-stop short of the lane's end, the same gap as before.
   - Owed: the M4 Studio probes.
-- **R-02 · The shared finish shot (O-D12, M4-02).** When both Twins fall together, one finish camera covers both. Acceptance: tests for the together and apart orders; the camera hands back cleanly; nothing flashes. **Status:** Ready.
+- **R-02 · The shared finish shot (O-D12, M4-02).** When both Twins fall together, one finish camera covers both. Acceptance: tests for the together and apart orders; the camera hands back cleanly; nothing flashes. **Status:** Built: Studio owed (a look in Studio and the two-player check). **Evidence (4 Dec):**
+  - The finish shot is the `BossFinish` cue. In a true together fall it was never sent, so there was no finish shot at all. `BossDuo` now sends it once no oath was sworn, naming the partner (`with`, and the `AsuraFinishPair` attribute). `BossCinematics` frames both bodies with the existing pair framing. Apart falls are unchanged.
+  - Review fixes:
+    - At most one `BossFinish` goes out per fight (`Duo.claimFinish`, a one-line guard at `AIService:1716`). A retry after a wipe claims it again.
+    - `Cinematics.begin` and `CameraController.BossShot` take an optional partner, so the pair shot can start at once.
+    - A partner learned late from the attribute eases in over 0.4 s with no snap.
+  - Owed (UI session): `InterfaceController` should pass `tonumber(data.with)` to `BossShot`.
+  - Test first: 15 cases (9 in orders, 6 in entrance) failed before the fix, and 9 more before the review fixes. All pass now: `test_twins_orders` 100/0, `test_twins_entrance` 221/0.
+  - Other suites pass: `test_photosensitivity` 259, `test_boss_presentation` 358, `test_boss_encounters` 361, `test_camera_frame` 31, `test_twins_court` 119 and `test_boss_runtime.py`.
+  - The Sonnet review's third note stands as intended: two Twins dying by plain damage in the same step now get the shared finish shot.
 - **R-03 · The Twins' clue on the shrine route (O-D9, M4-01).** Move the clue onto the Bamboo Shrine route. Acceptance: the clue stands on the route on written ground; a test pins its place; the old spot is empty. **Status:** Ready.
 - **R-04 · A victor may help a friend in the court (O-D11, M4-01).** A flagged victor re-enters the court only while helping a friend's fight; the Twins stay down for the victor alone (D11). Acceptance: tests for victor alone (kept out, no Twins), victor with an unflagged friend (both in), and no second reward; a two-player check is owed. **Status:** Ready.
 - **R-05 · The codex reveals the pair after an earned clear (O-D15, M4-05).** Acceptance: the codex entry stays hidden until the clear is earned, and old profiles that hold the clear see it. Schema 4. **Status:** Verified for one player (offline). **Evidence (4 Dec):**

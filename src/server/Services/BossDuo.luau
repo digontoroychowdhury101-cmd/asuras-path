@@ -4,7 +4,10 @@ local Tactics = require(script.Parent.BossTactics)
 local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local HandoffRules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossHandoff)
 local Duo = {}
-type Encounter = { Members: { number }, Enraged: boolean, Finished: boolean, Boss: World.BossDef }
+type Encounter = { Members: { number }, Enraged: boolean, Finished: boolean, Boss: World.BossDef, Paired: boolean? }
+
+-- The last Twin's body names its partner for one shared finish (R-02). BossCinematics reads the same name.
+local FINISH_PAIR = "AsuraFinishPair"
 local encounters: { [string]: Encounter } = {}
 function Duo.register(boss: World.BossDef, members: { number })
 	encounters[boss.Id] = { Members = members, Enraged = false, Finished = false, Boss = boss }
@@ -34,6 +37,16 @@ local function executed(id: number): boolean
 	local e = Characters.GetEntity(id)
 	return e ~= nil and e.Fighter.State == "DeathblowVictim" and (e.Fighter.PendingKO or e.Fighter.ActiveHP <= 0)
 end
+-- R-02 (O-D12): a fight with no oath was two falls at almost the same moment, so one finish shot covers both Twins.
+-- The cue goes out once: at the first fall that proves it (its partner is mid-execution), or at the win if both fell at once.
+local function pairFinish(encounter: Encounter, bossId: string, victim: number, partner: number)
+	if encounter.Paired then return end -- a finish cue already went out for this fight
+	encounter.Paired = true
+	local body = Characters.GetEntity(victim)
+	if body then body.Model:SetAttribute(FINISH_PAIR, partner) end
+	Characters.Cue("BossFinish", victim, { boss = bossId, with = partner })
+end
+
 -- True when the encounter is won; the second value is the Twin who just swore the oath (the
 -- caller opens the "Enrage" handoff for the participants). A survivor already being executed swears
 -- nothing; its own KO completes the encounter.
@@ -58,9 +71,22 @@ function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 				return false, survivor
 			end
 		end
+		if #encounter.Members == 2 and not encounter.Enraged and executed(survivor) then pairFinish(encounter, bossId, victim, survivor) end
 		return false, nil
 	end
 	encounter.Finished = true
+	if #encounter.Members == 2 and not encounter.Enraged then
+		pairFinish(encounter, bossId, victim, if encounter.Members[1] == victim then encounter.Members[2] else encounter.Members[1])
+	end
+	return true
+end
+-- One BossFinish per fight: the first sender claims it and later ones skip. A fight with no encounter (not a duo) is always free.
+-- register() makes a fresh encounter, so a retry after a wipe claims again.
+function Duo.claimFinish(bossId: string): boolean
+	local encounter = encounters[bossId]
+	if not encounter then return true end
+	if encounter.Paired then return false end
+	encounter.Paired = true
 	return true
 end
 function Duo.forget(bossId: string)
