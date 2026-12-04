@@ -14,8 +14,8 @@ Kit frame (frostmere_common): 1 BU = 1 stud, Z up, the shaft centre on the court
   - The belfry (48 wide, 48 tall), open on four sides under pointed arches, the great bronze bell hung from a bronze headstock. Neither bell has a
     clapper (the player brings it). Then the stepped crown and a bronze finial at 340.
 Sub-meshes are split by section and material so each stays under 18k triangles and each collides on its own in Roblox.
-New maps: Oss_Stone, Oss_StoneDark and Oss_Bone (a frieze row, a skull face and plain bone in one atlas) at 2048, Oss_Bronze 1024, Oss_Void 256.
-The ice and snow reuse the Frostmere kit's Frost_Ice and Frost_Snow.
+New maps: Oss_Stone, Oss_StoneBase (the plinth), Oss_StoneDark and Oss_Bone (a frieze row, a skull face and plain bone in one atlas) at 2048, Oss_Bronze and Oss_Ice 1024, Oss_Void and Oss_Glow 256.
+The snow reuses the Frostmere kit's Frost_Snow. The plinth's lantern niches hold Glow_Lanterns; the game adds the lights.
 """
 from pathlib import Path
 
@@ -32,7 +32,7 @@ EAVE = [10.0, 9.0, 8.0]  # cornice overhang per stage
 
 
 # ------------------------------------------------------------------------------------------ maps
-def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, grime=0.35):
+def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, grime=0.35, cracks=0.6):
     """Tileable coursed ashlar: `rows` courses in the tile, blocks 5..10 studs long, recessed joints, chamfered arrises, rain grime, rime on upper arrises."""
     R = np.random.default_rng(seed)
     px = n / tile_studs
@@ -68,25 +68,46 @@ def ashlar(n, tile_studs, rows, base, seed, joint_px, chamfer_px, tone=0.12, gri
         tonemap[m] = tones[k] * (d > joint_px)
         top_edge[m] = np.exp(-np.clip(rh - 1 - fy[m] - joint_px, 0, None) / (chamfer_px * 1.5)) * (d > joint_px)
     f1, f2, pit = field(n, 1.5, seed + 1), field(n, 0.6, seed + 2), field(n, 0.3, seed + 3)
-    rain = np.clip((field(n, 1.2, seed + 4, 12.0) - 0.3) * 0.7, 0, 1)
+    rain = np.clip((field(n, 1.7, seed + 4, 4.0) - 0.4) * 0.5, 0, 1)  # broad, soft runs (narrow ones read as stripes)
+    age = field(n, 2.2, seed + 5)  # large patches of older, darker stone
+    cr = np.abs(field(n, 0.8, seed + 6))
+    crack = np.exp(-(cr / 0.035) ** 2) * (field(n, 1.6, seed + 7) > 0.45) * cracks  # frost cracks, in patches
     joint = tonemap == 0
     c = np.array(base) * np.where(joint[..., None], 0.45, tonemap[..., None]) * (0.92 + 0.06 * f1[..., None])
     c = c * (1 - grime * rain[..., None]) + np.array([0.12, 0.11, 0.10]) * grime * rain[..., None] * 0.5
+    c = c * (1 + 0.09 * age[..., None]) * (1 - 0.6 * crack[..., None])
     c = c * np.where(pit[..., None] > 1.7, 0.72, 1.0)
     c = c + (np.array([0.86, 0.90, 0.96]) - c) * (0.55 * top_edge[..., None])
-    h = hgt * 0.6 + 0.05 * f1 + 0.025 * f2 - 0.06 * np.clip(pit - 1.5, 0, 2)
+    h = hgt * 0.6 + 0.05 * f1 + 0.025 * f2 - 0.06 * np.clip(pit - 1.5, 0, 2) - 0.2 * crack
     rough = np.where(joint, 0.96, 0.8 + 0.07 * f2 - 0.12 * top_edge)
     return c, h, rough
 
 
 def stone_maps():
-    c, h, r = ashlar(2048, 32.0, 8, (0.74, 0.71, 0.64), 6101, 7, 10)
+    c, h, r = ashlar(2048, 32.0, 8, (0.71, 0.66, 0.57), 6101, 7, 10)
     mk("Oss_Stone", c, h, r, 6.0)
-    c, h, r = ashlar(2048, 16.0, 8, (0.44, 0.42, 0.40), 6111, 6, 9, tone=0.08, grime=0.25)
+    c, h, r = ashlar(2048, 32.0, 8, (0.52, 0.48, 0.42), 6105, 8, 11, tone=0.15, grime=0.5, cracks=0.9)
+    mk("Oss_StoneBase", c, h, r, 7.0)
+    c, h, r = ashlar(2048, 16.0, 8, (0.47, 0.43, 0.37), 6111, 6, 9, tone=0.08, grime=0.25, cracks=0.4)  # warm, to sit with the bone stone
     mk("Oss_StoneDark", c, h, r, 6.0)
     n = 256
     v = 0.03 + 0.01 * field(n, 1.0, 6121)
     mk("Oss_Void", np.repeat(v[..., None], 3, 2) * np.array([1.0, 1.0, 1.15]), v, np.full((n, n), 1.0), 1.0)
+    g = np.linspace(-1, 1, 256)
+    gv, gu = np.meshgrid(g, g, indexing="ij")
+    gl = np.clip(1 - np.sqrt(gu ** 2 + gv ** 2) * 0.8, 0, 1)[..., None]
+    mk("Oss_Glow", np.array([0.85, 0.38, 0.08]) * (1 - gl) + np.array([1.0, 0.86, 0.55]) * gl, np.full((256, 256), 0.5), np.full((256, 256), 0.4), 1.0)
+
+
+def oss_ice():
+    """Old glacier ice: pale, milky blue, white frost runs down the flutes, bluer deep in the hollows (the kit's Frost_Ice read toy-cyan at this size)."""
+    n = 1024
+    f1, runs, deep = field(n, 1.3, 6151), field(n, 1.0, 6152, 8.0), field(n, 1.9, 6153)
+    frost = np.clip((runs - 0.3) * 0.9, 0, 1)
+    col = np.array([0.66, 0.79, 0.88]) * (0.94 + 0.05 * f1[..., None])
+    col = col * (1 - 0.3 * np.clip(-deep, 0, 1)[..., None]) + np.array([0.30, 0.52, 0.70]) * 0.3 * np.clip(-deep, 0, 1)[..., None]
+    col = col + (np.array([0.93, 0.96, 0.99]) - col) * frost[..., None] * 0.8
+    mk("Oss_Ice", col, 0.5 + 0.08 * f1 + 0.05 * runs, 0.18 + 0.45 * frost + 0.06 * f1, 3.0)
 
 
 def _skull(u, v, cx, cy, s):
@@ -154,8 +175,8 @@ def bone_maps():
 def bronze_maps():
     n = 1024
     f1, f2 = field(n, 1.5, 6141), field(n, 1.1, 6142, 6.0)
-    ver = np.clip((f1 * 0.7 + f2 * 0.6 - 0.2) * 1.4, 0, 1)  # verdigris patches and runs
-    base = np.array([0.50, 0.33, 0.17]) * (0.9 + 0.08 * field(n, 0.8, 6143)[..., None])
+    ver = np.clip((f2 * 0.8 + f1 * 0.35 - 0.85) * 1.5, 0, 1)  # verdigris in runs, most of the bell still bronze
+    base = np.array([0.40, 0.27, 0.14]) * (0.9 + 0.08 * field(n, 0.8, 6143)[..., None])
     col = base * (1 - ver[..., None]) + np.array([0.30, 0.54, 0.47]) * ver[..., None]
     material("Oss_Bronze", save("Oss_Bronze_Color", col), save("Oss_Bronze_Roughness", 0.38 + 0.42 * ver, True),
              save("Oss_Bronze_Normal", nmap(0.5 + 0.06 * f1 + 0.04 * ver, 3.0), True), save("Oss_Bronze_Metal", 0.95 - 0.85 * ver, True))
@@ -206,11 +227,11 @@ def fbox(bm, rz, W, t0, t1, z0, z1, d0, d1, bev=0.15, uvs=16.0, jag=0.0):
     bx(bm, p.x, p.y, z0, abs(t1 - t0), abs(d1 - d0), z1 - z0, rz=rz, bev=bev, uvs=uvs, jag=jag)
 
 
-def frustum(bm, hw0, hw1, z0, h, uvs=16.0):
+def frustum(bm, hw0, hw1, z0, h, uvs=16.0, cx=0.0, cy=0.0):
     """Square frustum, half-width hw0 at z0 to hw1 at z0 + h (a sloped cornice, a weathered cap)."""
     q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
-    lo = [bm.verts.new(Vector((sx * hw0, sy * hw0, z0))) for sx, sy in q]
-    hi = [bm.verts.new(Vector((sx * hw1, sy * hw1, z0 + h))) for sx, sy in q]
+    lo = [bm.verts.new(Vector((cx + sx * hw0, cy + sy * hw0, z0))) for sx, sy in q]
+    hi = [bm.verts.new(Vector((cx + sx * hw1, cy + sy * hw1, z0 + h))) for sx, sy in q]
     fs = [bm.faces.new(lo[::-1]), bm.faces.new(hi)]
     for i in range(4):
         j = (i + 1) % 4
@@ -357,7 +378,8 @@ def tower():
     S_pl, S = bmesh.new(), [bmesh.new() for _ in STAGES]
     S_bel, S_cr = bmesh.new(), bmesh.new()
     T_lo, T_mid, T_hi = bmesh.new(), bmesh.new(), bmesh.new()
-    VOID, BONE_P, BONE_F, BRZ, ICE_B, ICE_S, ICE_F, SNOW = (bmesh.new() for _ in range(8))
+    VOID, BONE_P, BONE_F, BRZ, ICE_B, ICE_S, ICE_F, SNOW, GLOW = (bmesh.new() for _ in range(9))
+    NICHES = (-43.0, -26.0, 26.0, 43.0)  # lantern niches in the plinth's court face, either side of the porch
 
     # --- plinth: battered core, rusticated courses on the court face and flanks, a stepped base moulding and a cornice
     PW, PB, PF = 56.0, 68.0, -32.0  # half-width, back, court face (y)
@@ -384,9 +406,14 @@ def tower():
             t = span[0]
             while t < span[1] - 0.5:
                 L = min(R.uniform(6.0, 10.0), span[1] - t)
-                if rz == 0.0 and t + L > -pa - 2 and t < pa + 2:  # leave the porch mouth and its jambs
-                    t = pa + 2
-                    continue
+                gaps = [(-pa - 2, pa + 2)] + ([(tc - 3.2, tc + 3.2) for tc in NICHES] if c < 3 else []) if rz == 0.0 else []
+                hit = next(((lo, hi) for lo, hi in gaps if t + L > lo and t < hi), None)
+                if hit:  # leave the porch mouth, its jambs and the niches open
+                    if t < hit[0] - 1.0:
+                        L = hit[0] - t
+                    else:
+                        t = hit[1]
+                        continue
                 fbox(S_pl, rz, W, t + 0.18, t + L - 0.18, z0 + 0.18, z0 + 3.42, -0.5, 0.9 + R.uniform(-0.15, 0.2), bev=0.45, uvs=32)
                 t += L
     for t0, t1 in ((-PW - 1.5, -pa - 2), (pa + 2, PW + 1.5)):  # cornice
@@ -436,6 +463,36 @@ def tower():
                 skull(BONE_P, -lim + (i + 0.5) * 2 * lim / n_, PF + 7.4, zc + 0.04, 1.55, rz=R.uniform(-0.25, 0.25), tilt=R.uniform(-0.12, 0.12))
         zc += rh
         row += 1
+    # the portal: an outer order, flanking piers and a steep gable over the porch carrying a great skull, so the door reads from the court
+    arch_ring(T_lo, 0.0, FW, pa + 3.3, pR + 3.3, 2.0, pz, -0.5, 2.4, n=9)
+    for sgn in (-1, 1):
+        t0, t1 = sorted((sgn * (pa + 5.6), sgn * (pa + 9.4)))
+        fbox(T_lo, 0.0, FW, t0, t1, 0, 27.0, -0.5, 2.6, bev=0.3)
+        prism(T_lo, [fpt(0.0, FW, t0, 27.0, -0.5), fpt(0.0, FW, t1, 27.0, -0.5), fpt(0.0, FW, (t0 + t1) / 2, 32.0, -0.5)], dvec(0.0, -0.5, 2.6), 16)
+    prism(T_lo, [fpt(0.0, FW, -(pa + 5.6), 21.0, -0.5), fpt(0.0, FW, pa + 5.6, 21.0, -0.5), fpt(0.0, FW, 0.0, 37.0, -0.5)], dvec(0.0, -0.5, 1.6), 16)
+    prism(T_lo, [fpt(0.0, FW, -(pa + 6.6), 20.4, 1.0), fpt(0.0, FW, pa + 6.6, 20.4, 1.0), fpt(0.0, FW, 0.0, 38.4, 1.0)], dvec(0.0, 1.0, 2.3), 16)
+    prism(VOID, [fpt(0.0, FW, -5.0, 23.0, 2.3), fpt(0.0, FW, 5.0, 23.0, 2.3), fpt(0.0, FW, 0.0, 32.5, 2.3)], dvec(0.0, 2.3, 2.4), 8)
+    skull(BONE_P, 0.0, PF - 2.4, 24.4, 5.0)  # its brow 4.7 past the court face, still inside the 6-stud margin
+    for tc in NICHES:  # lantern niches: a dark pointed recess, a framed head, a sill and a glowing stone lantern
+        nz, nw, nh = 6.5, 3.2, 6.0
+        inner_n, _ = arch(nw / 2, nw * 0.75, 0.0, 6)
+        sp = nz + nh - inner_n[-1][1]
+        prism(VOID, [fpt(0.0, FW, tc - nw / 2, nz, -1.0), fpt(0.0, FW, tc + nw / 2, nz, -1.0), fpt(0.0, FW, tc + nw / 2, sp, -1.0),
+                     fpt(0.0, FW, tc - nw / 2, sp, -1.0)], dvec(0.0, -1.0, -0.9), 8)
+        for sgn in (1, -1):
+            for (a0, b0), (a1, b1) in zip(inner_n, inner_n[1:]):
+                prism(VOID, [fpt(0.0, FW, tc + sgn * a0, sp + b0, -1.0), fpt(0.0, FW, tc + sgn * a1, sp + b1, -1.0), fpt(0.0, FW, tc, sp + b1, -1.0),
+                             fpt(0.0, FW, tc, sp + b0, -1.0)], dvec(0.0, -1.0, -0.9), 8)
+            j0, j1 = sorted((tc + sgn * nw / 2, tc + sgn * (nw / 2 + 1.0)))
+            fbox(T_lo, 0.0, FW, j0, j1, nz - 0.2, sp, -1.0, 1.2, bev=0.15)
+        arch_ring(T_lo, 0.0, FW, nw / 2, nw * 0.75, 1.0, sp, -1.0, 1.2, n=6, t0=tc)
+        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.6, tc + nw / 2 + 1.6, nz - 1.6, nz, -1.0, 1.9, bev=0.2)
+        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.6, tc + nw / 2 + 1.6, 3.6, nz - 1.6, -1.0, 0.9, bev=0.2)  # a plain panel under the sill
+        fbox(T_lo, 0.0, FW, tc - nw / 2 - 1.2, tc + nw / 2 + 1.2, sp + nw * 0.75 + 1.2, 14.8, -1.0, 0.9, bev=0.2)  # the stone over the head
+        fbox(T_lo, 0.0, FW, tc - 1.0, tc + 1.0, nz, nz + 0.5, -0.9, 0.5, bev=0.1)  # the lantern's foot
+        fbox(GLOW, 0.0, FW, tc - 0.75, tc + 0.75, nz + 0.5, nz + 2.6, -0.8, 0.4, bev=0.08)
+        fbox(T_lo, 0.0, FW, tc - 1.05, tc + 1.05, nz + 2.6, nz + 3.2, -0.9, 0.55, bev=0.12)  # its cap
+        fbox(SNOW, 0.0, FW, tc - nw / 2 - 1.4, tc + nw / 2 + 1.4, nz, nz + 0.4, 0.0, 1.8, bev=0.12, uvs=12)
     # the mourning bell, hung from a bronze bracket out of the back wall; lip 9 above the court, so it can be reached
     by = PF + 4.2
     bx(BRZ, 0, (by + PF + 8.0) / 2, 15.0, 0.9, PF + 8.0 - by + 0.4, 0.8, bev=0.1)
@@ -530,6 +587,13 @@ def tower():
     bx(T_hi, 0, 0, zh, BELFRY_W + 8.0, BELFRY_W + 8.0, 0.6, bev=0.15)
     frustum(T_hi, B + 4.0, B + 1.6, zh + 0.6, 3.0, uvs=16)
     frustum(SNOW, B + 3.6, B + 1.4, zh + 3.4, 1.0, uvs=12)
+    for sx in (-1, 1):  # squat corner pinnacles break the belfry's box against the sky
+        for sy in (-1, 1):
+            px, py = sx * (B - 1.0), sy * (B - 1.0)
+            bx(S_cr, px, py, zh + 3.0, 5.0, 5.0, 7.0, bev=0.3, uvs=32)
+            bx(T_hi, px, py, zh + 9.6, 6.0, 6.0, 1.0, bev=0.2)
+            frustum(S_cr, 2.8, 0.25, zh + 10.6, 8.0, uvs=32, cx=px, cy=py)
+            frustum(SNOW, 2.9, 1.4, zh + 10.5, 2.0, uvs=12, cx=px, cy=py)
     # the great bell and its headstock
     bx(BRZ, 0, 0, zb + 35.0, BELFRY_W - 8.0, 3.4, 3.4, bev=0.3)
     for sx in (-1, 1):
@@ -558,10 +622,10 @@ def tower():
     ice_mass(ICE_S, -50.0, 38.0, 14.0, 96.0, 6513, lean=(4.0, -2.0), sides=30, rings=16)
     ice_mass(ICE_S, 50.0, 40.0, 13.0, 80.0, 6514, lean=(-4.0, -2.0), sides=30, rings=16)
 
-    subs = [("Stone_Plinth", S_pl, "Oss_Stone"), ("Stone_Stage0", S[0], "Oss_Stone"), ("Stone_Stage1", S[1], "Oss_Stone"), ("Stone_Stage2", S[2], "Oss_Stone"),
+    subs = [("Stone_Plinth", S_pl, "Oss_StoneBase"), ("Stone_Stage0", S[0], "Oss_Stone"), ("Stone_Stage1", S[1], "Oss_Stone"), ("Stone_Stage2", S[2], "Oss_Stone"),
             ("Stone_Belfry", S_bel, "Oss_Stone"), ("Stone_Crown", S_cr, "Oss_Stone"), ("Trim_Lower", T_lo, "Oss_StoneDark"), ("Trim_Middle", T_mid, "Oss_StoneDark"),
             ("Trim_Upper", T_hi, "Oss_StoneDark"), ("Void", VOID, "Oss_Void"), ("Bone_Porch", BONE_P, "Oss_Bone"), ("Bone_Frieze", BONE_F, "Oss_Bone"),
-            ("Bronze", BRZ, "Oss_Bronze"), ("Ice_Back", ICE_B, "Frost_Ice"), ("Ice_Flanks", ICE_S, "Frost_Ice"), ("Ice_Fringe", ICE_F, "Frost_Ice"),
+            ("Bronze", BRZ, "Oss_Bronze"), ("Ice_Back", ICE_B, "Oss_Ice"), ("Ice_Flanks", ICE_S, "Oss_Ice"), ("Ice_Fringe", ICE_F, "Oss_Ice"), ("Glow_Lanterns", GLOW, "Oss_Glow"),
             ("Snow", SNOW, "Frost_Snow")]
     for sub, bm, mat in subs:
         obj(NAME, sub, bm, MATS[mat], smooth=(sub == "Bronze"))
@@ -593,9 +657,9 @@ def hero_shots():
 
 
 prep()
-ice_mat()
 snow_mat()
 stone_maps()
+oss_ice()
 bone_maps()
 bronze_maps()
 run_family([(NAME, tower)])

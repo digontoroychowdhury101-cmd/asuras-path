@@ -24,3 +24,6 @@ Families and pieces:
 - CHECKPOINT built: 9 pieces (Frost_Fishing_Hut, Cairn, Dock_Section, Prayer_Flags, Brazier, Stair_Run, Retaining_Wall, Sled, Lantern); largest sub-mesh Frost_Cairn__Stone = 4800 tris
 - CHECKPOINT hero: 1 piece (Frost_Beacon_Hero, 18 x 100 x 18.05); largest sub-mesh Frost_Beacon_Hero__Stone = 6432 tris; renders eye_Frost_Beacon_Hero.png and eye_Frost_Beacon_Hero_top.png
 - CHECKPOINT pack: 32 pieces, 18 materials, upload_manifest.json + UPLOAD.md in assets/source/overworld/upload/frostmere/; largest sub-mesh Frost_Cliff_Corner__Stone = 17504 tris (cap 18000); manifest_check: problems none. (Earlier duplicate lines from veg/rock/hero tweak re-runs were merged here.)
+- CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Upper = 12096 tris
+- CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Lower = 12480 tris
+- CHECKPOINT ossuary: 1 pieces (Frost_OssuaryBellTower); largest sub-mesh Frost_OssuaryBellTower__Trim_Lower = 12480 tris
