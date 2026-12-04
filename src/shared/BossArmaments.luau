@@ -10,7 +10,8 @@ function Armaments.apply(world: any)
  end
  -- The former "General of the Ash Pagoda" (a thunder clone of Shen's first phase in the Bamboo Pass)
  -- is retired: General Zhao of the Twin Sentinels now carries its glaive and Thunderfall, and
- -- ArsenalCatalog.LegacyBosses re-keys its old remembrance tokens and defeat records.
+ -- ArsenalCatalog.LegacyBosses re-keys its old remembrance tokens; defeat records are not re-keyed, so an old
+ -- Ash Pagoda profile still owes the Twins' first clear and Iron Oath.
  world.Bosses.AshPagodaGeneral=nil
  world.FogGates.Gate_AshPagoda=nil
 end

@@ -674,6 +674,24 @@ do
 	check("Salt Caravan: the claim and Thunderfall survive a reload", cback.caches.SaltCaravan == true and cback.spells.Thunderfall == true)
 	assert(creload:Release(802))
 
+	-- 6j. An old Ash Pagoda profile (world.bosses holds only the retired AshPagodaGeneral) owes the Twins' first clear:
+	-- the first-defeat Essence and materials pay once, and Iron Oath stays closed until the pair is beaten (M4-04 Q2).
+	assert(store4:Load(851))
+	assert(store4:Transaction(851, function(p) p.souls.world.bosses = { AshPagodaGeneral = true } end))
+	local oldSouls = store4:Souls(851)
+	check("old Ash Pagoda profile: world.bosses holds only the retired General", oldSouls.world.bosses.AshPagodaGeneral == true
+		and oldSouls.world.bosses.TwinSentinels == nil and oldSouls.world.bosses.GrandmasterShen == nil)
+	setFunds(851, 3600, 2)
+	check("old Ash Pagoda profile: Iron Oath stays closed before the Twins", Armor.acquireRefusal(store4:Get(851), "IronOath") == oath.Requirement)
+	local oldStart = snap(851)
+	check("old Ash Pagoda profile: the Twins' first clear is recorded", store4:RecordBossDefeat(851, boss.Id, boss.Essence))
+	paid("old Ash Pagoda profile: the Twins' first clear pays the first-defeat Essence and materials", oldStart, snap(851), CLEAR)
+	check("old Ash Pagoda profile: Iron Oath opens once the Twins are beaten", Armor.acquireRefusal(store4:Get(851), "IronOath") == nil)
+	local oldCleared = snap(851)
+	check("old Ash Pagoda profile: a repeated Twins record pays nothing", store4:RecordBossDefeat(851, boss.Id, boss.Essence)
+		and snap(851).Essence == oldCleared.Essence and snap(851).Ore == oldCleared.Ore)
+	assert(store4:Release(851))
+
 	print(string.format("boss rewards M4-04 (Twin Sentinels): %d passed, %d failed", ok4, bad4))
 	if bad4 > 0 then error("boss rewards M4-04 regression failed") end
 end
