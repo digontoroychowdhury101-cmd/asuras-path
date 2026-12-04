@@ -973,6 +973,33 @@ local function courtReady(gate: FogGate): boolean
 	return not gate.Court or BossArenas.ready(gate.Boss)
 end
 
+-- Expansion R-04 (O-D11): a court's victor (the court boss's flag already set) may re-enter only while helping a friend's
+-- fight. "Helping" is the fight's own roster: a victor goes in only beside at least one player who has not yet felled
+-- the boss, may enter the court and is ready to fight. The Twins stay down for a victor alone (D11).
+local function victorOf(s: Session, gate: FogGate): boolean
+	return gate.Court == true and s.Bosses[gate.Boss] == true
+end
+
+local function readyToFight(userId: number, s: Session, gate: FogGate): boolean
+	local e = Characters.GetEntity(userId)
+	return e ~= nil and e.Fighter.State ~= "KO" and not e.Respawning and not s.Fight and not Characters.IsInDuel(userId)
+		and not s.Bosses[gate.Boss] and admits(s, gate)
+end
+
+-- Whether a friend (not a victor) is ready to fight beside `userId`, standing in the court's forecourt or its fight box.
+local function friendWaiting(userId: number, gate: FogGate): boolean
+	local boss = World.Bosses[gate.Boss]
+	for otherId, other in sessions do
+		if otherId ~= userId and readyToFight(otherId, other, gate) then
+			local position = entityPosition(otherId)
+			if position and (inBounds(boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position))) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function showRelic(prompt: ProximityPrompt, available: boolean)
 	prompt.Enabled = available
 	local anchor = prompt.Parent
@@ -1156,9 +1183,20 @@ local function startFight(gate: FogGate, entrants: { number })
 		local e = Characters.GetEntity(userId)
 		if not participants[userId] and e and e.Fighter.State ~= "KO" and not e.Respawning and not Characters.IsInDuel(userId)
 			and position and (inBounds(if gate.Summons then gate.Trigger else boss.Arena, position) or (gate.Muster ~= nil and inBounds(gate.Muster, position)))
-			and not s.Bosses[boss.Id] and not s.Fight and admits(s, gate) then
+			and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and admits(s, gate) then
 			participants[userId] = true
 			table.insert(list, userId)
+		end
+	end
+	if gate.Court then
+		-- R-04: a victor fights only beside a friend; with no one who has yet to fell the boss, the victors stay out.
+		local helped = false
+		for _, userId in list do
+			local s = sessions[userId]
+			if s and not victorOf(s, gate) then helped = true end
+		end
+		if not helped then
+			return
 		end
 	end
 	if gate.Court then
@@ -1193,10 +1231,28 @@ local function startFight(gate: FogGate, entrants: { number })
 	Characters.Cue("FogGateSealed", entity, { gate = gate.Id, boss = boss.Id, title = boss.Title, participants = list })
 end
 
+-- R-04: a victor's press with a friend ready in the forecourt or the fight box. The friend is taken in with them at the seal
+-- (startFight); the victor goes in only on that roster. Same refusals as traverseGate for the rest.
+local function helpFriend(userId: number, gate: FogGate): (boolean, string)
+	local e = Characters.GetEntity(userId)
+	if not e then return false, "Unavailable" end
+	if fights[gate.Id] then return false, "ArenaOccupied" end
+	if (e.Root.Position - toCFrame(gate.Placement).Position).Magnitude > 28 then return false, "TooFar" end
+	if not courtReady(gate) then return false, "Unavailable" end
+	Characters.Teleport(userId, toCFrame(gate.Inside))
+	startFight(gate, { userId })
+	if not fights[gate.Id] then
+		Characters.Teleport(userId, toCFrame(gate.Outside))
+		return false, "Unavailable"
+	end
+	return true, "FogTraversed"
+end
+
 local function traverseGate(userId: number, gate: FogGate): (boolean, string)
 	local s, e = session(userId), Characters.GetEntity(userId)
 	if not s or not e or e.Fighter.State == "KO" or e.Respawning then return false, "Unavailable" end
 	if s.Fight or Characters.IsInDuel(userId) then return false, "InBossFight" end
+	if victorOf(s, gate) and friendWaiting(userId, gate) then return helpFriend(userId, gate) end -- R-04
 	if s.Bosses[gate.Boss] then return false, "BossFelled" end
 	if fights[gate.Id] then return false, "ArenaOccupied" end
 	if (e.Root.Position - toCFrame(gate.Placement).Position).Magnitude > 28 then return false, "TooFar" end
@@ -1253,13 +1309,13 @@ local function updateGates()
 			local entrants: { number } = {}
 			for userId, s in sessions do
 				local e = Characters.GetEntity(userId)
-				if e and e.Fighter.State ~= "KO" and not e.Respawning and not s.Bosses[boss.Id] and not s.Fight and not Characters.IsInDuel(userId)
+				if e and e.Fighter.State ~= "KO" and not e.Respawning and (not s.Bosses[boss.Id] or victorOf(s, gate)) and not s.Fight and not Characters.IsInDuel(userId)
 					and wasArmed[userId] and inBounds(gate.Trigger, e.Root.Position) and admits(s, gate) then
 					table.insert(entrants, userId)
 				end
 			end
 			if #entrants > 0 and courtReady(gate) then
-				startFight(gate, entrants)
+				startFight(gate, entrants) -- a court's startFight turns away a party of victors alone (R-04)
 			end
 			if gate.Court and fights[gateId] == nil then
 				-- The court's door and walls are the server's: whoever stands inside with no fight (a client that dropped the

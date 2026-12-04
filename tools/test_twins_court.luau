@@ -352,7 +352,7 @@ do
 		entityPosition = function(id) return actors[id] and actors[id].Root.Position end,
 		session = function(id) return sessions[id] end,
 		publish = function() end, flush = function() end, souls = function() return nil end,
-		enqueue = function(_, _, run) run({ RecordBossDefeat = function() return true end }) end,
+		enqueue = function(_, _, run) run(G.store or { RecordBossDefeat = function() return true end }) end,
 	}
 	local api = luau.load(string.sub(source, first, last - 1) .. "\nreturn { traverseGate = traverseGate, updateGates = updateGates, endFight = endFight, admits = admits, courtReady = courtReady }",
 		{ debugName = "WorldService gates", environment = env })()
@@ -531,6 +531,99 @@ do
 	check("no fight: the forecourt is left alone", near(G.at(1), waiting))
 	-- Shen's lake path is untouched: an unflagged player is never asked for a Requires boss there.
 	check("the lake gate has no Requires", World.FogGates.Gate_BellwoodLake.Requires == nil and World.FogGates.Gate_BellwoodLake.Court == nil)
+end
+
+-- 7b. Expansion R-04 (O-D11): a victor (the TwinSentinels flag) re-enters the court only while helping a friend's fight.
+-- "Helping" is the fight's own roster: a victor goes in only with at least one non-victor who is admitted and ready.
+do
+	local api, log, S = G.api, G.log, G.sessions
+	local Store = require("../src/server/ProfileStore")
+	local Profiles = require("../src/shared/ProfileSchema")
+	local function near(p, q) return math.abs(p.X - q.X) < 1e-6 and math.abs(p.Z - q.Z) < 1e-6 end
+	local function victors(ids: { number }, flagged: { [number]: boolean }, victor: { [number]: boolean })
+		G.setup(ids, flagged)
+		for id in victor do S[id].Bosses.TwinSentinels = true end
+		G.log.Ready = true
+	end
+
+	-- (1) Victor alone: kept out, no Twins.
+	victors({ 1 }, { [1] = true }, { [1] = true })
+	local ok, why = api.traverseGate(1, gate)
+	check("R-04: a victor alone is refused as felled", not ok and why == "BossFelled" and log.Spawned == nil and near(G.at(1), gate.Outside))
+	ok, why = G.open(1, gate)
+	check("R-04: openGate keeps a lone victor out too", not ok and log.Spawned == nil and S[1].Fight == nil)
+	victors({ 1 }, { [1] = true }, { [1] = true })
+	api.updateGates()
+	G.put(1, gate.Trigger.Center)
+	api.updateGates()
+	check("R-04: a lone victor walking to the trigger starts nothing", log.Spawned == nil and G.fights[gate.Id] == nil)
+	G.put(1, A.Center)
+	api.updateGates()
+	check("R-04: a lone victor inside the court is put back at the gate", near(G.at(1), gate.Outside) and S[1].Fight == nil and log.Spawned == nil)
+
+	-- (2) Victor with an unflagged friend: both in, the fight runs. Friend presses, victor waits in the forecourt.
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
+	G.put(1, gate.Outside, 6, 2)
+	ok, why = api.traverseGate(2, gate)
+	check("R-04: the friend's press takes the waiting victor in too", ok and log.Spawned and #log.Spawned.List == 2
+		and table.find(log.Spawned.List, 1) ~= nil and table.find(log.Spawned.List, 2) ~= nil)
+	check("R-04: both stand inside the sealed fight", World.contains(A, G.at(1).X, G.at(1).Y, G.at(1).Z) and World.contains(A, G.at(2).X, G.at(2).Y, G.at(2).Z)
+		and S[1].Fight == gate.Id and S[2].Fight == gate.Id and G.sealed[gate.Id] == true)
+	api.updateGates()
+	check("R-04: the Twins target both", log.Targets and #log.Targets.List == 2 and log.Targets.List[1] == 1 and log.Targets.List[2] == 2)
+	-- The victor may press first, with the friend waiting.
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
+	G.put(2, gate.Outside, 8, 3)
+	ok, why = api.traverseGate(1, gate)
+	check("R-04: a victor's press with a friend waiting opens the fight for both", ok and log.Spawned and #log.Spawned.List == 2 and S[1].Fight == gate.Id and S[2].Fight == gate.Id)
+	-- Walking in to the trigger: victor and friend together start it; the victor never starts it alone.
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
+	api.updateGates()
+	G.put(1, gate.Trigger.Center)
+	G.put(2, gate.Trigger.Center, 4, 0)
+	api.updateGates()
+	check("R-04: a victor and a friend walking in together start the fight", log.Spawned and #log.Spawned.List == 2 and table.find(log.Spawned.List, 1) ~= nil)
+	-- A friend who is not admitted (no Shen flag) is no helper: the victor stays out.
+	victors({ 1, 2 }, { [1] = true }, { [1] = true })
+	G.put(2, gate.Outside, 8, 3)
+	ok, why = api.traverseGate(1, gate)
+	check("R-04: a friend without Shen's flag does not open the court to a victor", not ok and log.Spawned == nil and near(G.at(1), gate.Outside))
+	-- Another victor is no friend either.
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true, [2] = true })
+	G.put(2, gate.Outside, 8, 3)
+	ok = api.traverseGate(1, gate)
+	check("R-04: two victors together are still kept out", not ok and log.Spawned == nil and S[2].Fight == nil)
+	-- A downed friend is no helper.
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
+	G.put(2, gate.Outside, 8, 3)
+	G.actors[2].Fighter.State = "KO"
+	ok = api.traverseGate(1, gate)
+	check("R-04: a downed friend does not count", not ok and log.Spawned == nil)
+
+	-- (3) No second reward: the real store pays the victor nothing beyond the repeat rule; the friend gets the first clear.
+	local data: { [string]: any } = {}
+	local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "r04", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	assert(store:Load(1)); assert(store:Load(2))
+	assert(store:RecordBossDefeat(1, "TwinSentinels", World.Bosses.TwinSentinels.Essence, true)) -- the victor's own first clear, earlier
+	local before = store:Souls(1).essence
+	local friendBefore = store:Souls(2).essence
+	victors({ 1, 2 }, { [1] = true, [2] = true }, { [1] = true })
+	G.store = store
+	G.put(1, gate.Outside, 6, 2)
+	ok = api.traverseGate(2, gate)
+	assert(ok)
+	api.endFight(gate.Id, true)
+	G.store = nil
+	check("R-04: the victor's Essence does not move on a repeat win", store:Souls(1).essence == before)
+	check("R-04: the victor's flag stays set and nothing is owed", store:Souls(1).world.bosses.TwinSentinels == true and next(store:Souls(1).world.unpaidBosses or {}) == nil)
+	check("R-04: the friend still earns the first clear", store:Souls(2).essence == friendBefore + World.Bosses.TwinSentinels.Essence
+		and store:Souls(2).world.bosses.TwinSentinels == true)
+	check("R-04: both leave by the gate", near(G.at(1), gate.Outside) and near(G.at(2), gate.Outside))
+	ok, why = api.traverseGate(1, gate)
+	check("R-04: after the win the victor alone is kept out again", not ok and why == "BossFelled")
 end
 
 -- 8. Both partners keep one roster: the real AIService.SetBossTargets on a two-member duo (bb4ac22: each Twin rescales
