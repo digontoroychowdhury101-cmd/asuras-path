@@ -66,7 +66,7 @@ The loop takes this card as soon as its current card is done.
 
 ## Owed checks
 
-*The lead's sweep, 4 Dec 2026. Many cards are Verified for one player but still owe checks the loop could not run at the time. These cards gather those checks, so they are done before more is built. The loop takes them in this order once its current card is done. A failure found here goes back to its card as a Rework note for the creator; these cards change no game code.*
+*The lead's sweep, 4 Dec 2026. Many cards are Verified for one player but still owe checks the loop could not run at the time. These cards gather those checks, so they are done before more is built. The loop takes them in this order once its current card is done. A failure found here goes back to its card as a Rework note for the creator. Apart from O-05, these cards change no game code.*
 
 ### O-01 · A fair probe for the grave-robber captain
 - **Status:** Ready
@@ -139,6 +139,39 @@ The loop takes this card as soon as its current card is done.
   2. `CREATOR_REVIEW.md` lists each still or clip (with the existing `work/m4_03/lightning_spear_twins_court.mp4`), with its card and what to look at.
   3. The same page gathers every open "For the creator" question from Verified cards, grouped by card with a one-line recommendation each, so the creator can answer them in one sitting.
 - **Boundaries:** nothing in `work/` is staged.
+- **Evidence:**
+
+### O-05 · A nested profile write refuses at once again
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** nothing · **Design:** the lead's audit of 1d3148f, 4 Dec
+- **Files:** `src/server/ProfileStore.luau` (`Store.Transaction` only), `tools/test_transaction_semantics.luau` (section 3).
+- **Why:** 1d3148f, titled M2-03, also carried the M2-05 save fixes. One of them makes `Store.Transaction` wait up to 10 s for a busy profile instead of refusing. That is right for a second thread, but a call made from inside another write's own mutate callback now waits on itself for 10 s, yielding inside the write, before it fails. The test that proved a nested call is refused at once was removed in the same commit and not replaced.
+- **Acceptance:**
+  1. Test first. Restore a section 3 check: a `Transaction` on the same profile from inside a mutate callback returns `false` with the exact busy text at once, never calls `wait`, and never reaches the DataStore; the outer write applies once. It fails on HEAD.
+  2. Keep the new checks: a second thread waits for the first write and both apply in order; the 10 s deadline still refuses.
+  3. Fix: `Transaction` remembers which thread holds the profile, refuses its own nested call at once, and waits only for another thread.
+  4. Search `src/` for any write made from inside a mutate callback, and list what you find in Evidence. None should rely on the wait.
+  5. `test_profile_integrity`, `test_persistence_migration` and every `test_progression_*` pass unchanged. A Sonnet review passes. `verify_all` SUCCESS.
+- **Boundaries:** schema 4, DataStore names and saved fields unchanged. No other `ProfileStore` change. Persistence is a hard limit: a doubt goes to the lead before commit.
+- **Evidence:**
+
+### O-06 · Evidence the audit could not reproduce
+- **Status:** Ready
+- **Creator:**
+- **Size:** S · **Depends on:** O-01 to O-04 · **Design:** the lead's audit of every Verified card, 4 Dec
+- **Files:** probes under `tools/probes/`; `CREATOR_REVIEW.md`; Evidence lines on the named cards.
+- **Why:** each named commit exists, the guard suites are untouched and pass, and schema 4 holds. But some Verified cards rest on evidence that cannot be run again from the repo, or on a probe that did not print `PASS`.
+- **Acceptance:**
+  1. P-01, M1-09 and M1-10: commit the Studio probe each used (or write one) and run it on Development until it prints `PASS`. P-01's probe also refuses a spectator's wager and leaves Essence unchanged (its item 7).
+  2. M3-01: rerun its probe. Its last run passed 18 checks and failed the server-side text fit, and its acceptance asks for `PASS`. Replace the blurred crack stills.
+  3. M4-05: cover item 4 (Zhao's face and grip, the Ox's outline, turns, death holds) or list it as owed. Explain why the Twins moved 98.9 studs in the 2.4 s shot while the server held them, and why the watcher never saw Zhao's `Intro` clip.
+  4. M2-03: bring its Evidence up to date with 758ce4f (x1.2 and x1.4, combat `PACKET_VERSION` 6).
+  5. M4-04: record what `test_boss_rewards` prints today (95 checks) beside the 255 claimed, and say why they differ.
+  6. In `CREATOR_REVIEW.md`, add one question each for:
+     - 4e73cb6, which changed two tests outside M4-01's files: the terrain checksum constant in `test_vesperhold_massing`, and `test_weather_composition`'s Shen-lake light count, narrowed to Shen's arena. LOOP section 5 needs the creator's yes for both.
+     - the six commits that edited `Bootstrap.server` with no OK from the UI session recorded: 1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672 and c59fb4d. The lead has asked the UI session to look at them; record its answer.
+- **Boundaries:** no `src` change. A probe that fails becomes a Rework note on its card for the creator.
 - **Evidence:**
 
 ---
