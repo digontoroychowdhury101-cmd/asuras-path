@@ -131,6 +131,27 @@ end
 
 -- 3. Competing transactions wait for the active write, up to the busy deadline.
 do
+	local waits = 0
+	local store = player("nested", 30, 1000, function() waits += 1 end)
+	local revision = stored(30).revision
+	local nestedOk, nestedErr, nestedWaits, callsDuring
+	local ok = store:Transaction(30, function(p)
+		local callsBefore = fault.calls
+		local waitsBefore = waits
+		nestedOk, nestedErr = store:Transaction(30, debit(1))
+		nestedWaits = waits - waitsBefore
+		callsDuring = callsBefore == 1 and fault.calls == 1
+		p.qiEssence -= 10
+	end)
+	check("a nested transaction is refused as busy at once", nestedOk == false and nestedErr == BUSY and nestedWaits == 0)
+	check("the nested transaction never waits", nestedWaits == 0)
+	check("the nested call never reached the DataStore", callsDuring and fault.calls == 1)
+	check("the outer transaction applies once", ok == true and stored(30).profile.qiEssence == 990
+		and stored(30).revision == revision + 1 and store:Get(30).qiEssence == 990)
+	check("after the refused nested call the profile is not wedged: a later write applies", store:Transaction(30, debit(1)) == true
+		and stored(30).profile.qiEssence == 989)
+end
+do
 	local store = player("in-flight", 31, 1000, coroutine.yield)
 	local revision = stored(31).revision
 	fault.pause = true

@@ -142,7 +142,7 @@ The loop takes this card as soon as its current card is done.
 - **Evidence:**
 
 ### O-05 · A nested profile write refuses at once again
-- **Status:** Ready
+- **Status:** Verified for one player (offline card; no Studio part)
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** the lead's audit of 1d3148f, 4 Dec
 - **Files:** `src/server/ProfileStore.luau` (`Store.Transaction` only), `tools/test_transaction_semantics.luau` (section 3).
@@ -154,7 +154,13 @@ The loop takes this card as soon as its current card is done.
   4. Search `src/` for any write made from inside a mutate callback, and list what you find in Evidence. None should rely on the wait.
   5. `test_profile_integrity`, `test_persistence_migration` and every `test_progression_*` pass unchanged. A Sonnet review passes. `verify_all` SUCCESS.
 - **Boundaries:** schema 4, DataStore names and saved fields unchanged. No other `ProfileStore` change. Persistence is a hard limit: a doubt goes to the lead before commit.
-- **Evidence:**
+- **Evidence:** (4 Dec, expansion loop)
+  - Test first: the restored section 3 block failed on HEAD (the nested call waited 10 s, then failed). It now passes, with a fifth check that a later write applies after the refusal, so the profile is never left wedged.
+  - Fix: `Store.Transaction` keeps a weak table, per engine, of which thread holds each profile. A nested call from that same thread returns `false, "Profile is busy"` at once. Another thread still waits up to 10 s. The write runs under `pcall`, so the holder and the busy mark clear on every exit, an error included. Nothing else in `ProfileStore` changed. Schema, DataStore names and saved fields are unchanged.
+  - Search of `src/` for writes made inside a mutate callback: none. `ShopService:127`, `ProfileStore:1004` and `LootService:100` each call `Transaction` from plain server code, so none relies on the wait.
+  - Suites: `test_transaction_semantics` 58/0. `test_profile_integrity`, `test_persistence_migration` and every `test_progression_*` pass unchanged.
+  - `verify_all` rc=1, but its only failures are two other cards' test-first cases, which are not in this commit: R-01 in `test_boss_presentation` and C-01 in `test_damage_share`. Every other suite passed.
+  - A Sonnet review passed.
 
 ### O-06 · Evidence the audit could not reproduce
 - **Status:** Ready

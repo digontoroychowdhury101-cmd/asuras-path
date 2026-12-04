@@ -633,8 +633,19 @@ function Store.Get(self: Engine, id: number): any
 	return copy(record.profile)
 end
 
+local transactionHolders = setmetatable({} :: { [Engine]: { [number]: thread } }, { __mode = "k" })
+
 -- A mutation can return false to cancel an idempotent write. Errors cancel it with a refusal.
 function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> ...boolean, release: boolean?): (boolean, string?)
+	local holders = transactionHolders[self]
+	if not holders then
+		holders = {}
+		transactionHolders[self] = holders
+	end
+	local caller = coroutine.running()
+	if holders[id] == caller then
+		return false, "Profile is busy"
+	end
 	if self.busy[id] and not release then
 		local deadline = self.options.now() + 10
 		repeat
@@ -651,12 +662,13 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 	if self.busy[id] then
 		return false, "Profile is busy"
 	end
-	self.busy[id] = true
 	self.operation += 1
 	local operationId = self.options.owner .. ":" .. self.operation
 	local refused: string? = nil
 	local unchanged = false
-	local ok, result = self:Retry(function()
+	self.busy[id] = true
+	holders[id] = caller
+	local retryCompleted, ok, result = pcall(self.Retry, self, function()
 		return self.dataStore:UpdateAsync("Player_" .. id, function(old: any): any
 			refused = nil
 			unchanged = false
@@ -703,7 +715,9 @@ function Store.Transaction(self: Engine, id: number, mutate: (profile: any) -> .
 	end, function()
 		return refused ~= nil or unchanged
 	end)
+	holders[id] = nil
 	self.busy[id] = nil
+	if not retryCompleted then error(ok, 0) end
 	if refused then return false, refused end
 	if unchanged then return true, nil end
 	if not ok or not result then
