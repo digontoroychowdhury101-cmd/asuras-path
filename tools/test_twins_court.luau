@@ -223,19 +223,19 @@ do
 	check("the gate asks for Shen", gate.Court == true and gate.Requires == "GrandmasterShen" and court.Requires == gate.Requires and gate.Boss == "TwinSentinels")
 	check("Shen's lake stays the one fog gate", count(World.FogGates) == 1 and World.FogGates.Gate_BellwoodLake ~= nil and World.FogGates.Gate_AshColosseum == nil)
 	local wyrm = World.Bosses.AzureWyrm
-	check("two court gates", count(World.CourtGates) == 2)
+	check("one court gate per court", count(World.CourtGates) == count(O.Courts))
 	check("the Azure Wyrm is live at the open Storm Crown", wyrm.Inactive == nil and wyrm.Arena == crown.Arena
 		and crown.OpenRim == true and crown.Arena.OpenSky == true and wyrm.FogGate == crown.Gate.Id)
 	check("the Storm Crown gate is only registered as a court gate", World.CourtGates[crown.Gate.Id] == crown.Gate
 		and World.FogGates[crown.Gate.Id] == crown.Gate and rawget(World.FogGates, crown.Gate.Id) == nil)
 	local others = 0
 	for id, boss in World.Bosses do
-		if id ~= "GrandmasterShen" and id ~= "TwinSentinels" and id ~= "AzureWyrm" then
+		if id ~= "GrandmasterShen" and not O.Courts[id] then
 			others += 1
 			check(id .. " stays archived", boss.Inactive == true)
 		end
 	end
-	check("three other archived bosses", others == 3)
+	check("every boss without a court stays archived", others == count(World.Bosses) - count(O.Courts) - 1)
 	local function inArena(p) return World.contains(A, p.X, p.Y, p.Z) end
 	local tc, ts = gate.Trigger.Center, gate.Trigger.Size
 	check("trigger inside the court", inArena({ X = tc.X - ts.X / 2, Y = tc.Y, Z = tc.Z - ts.Z / 2 }) and inArena({ X = tc.X + ts.X / 2, Y = tc.Y, Z = tc.Z + ts.Z / 2 - 0.01 }))
@@ -437,13 +437,19 @@ do
 	check("it points at the court's gate", after and after.Target and after.Target.Kind == "Point" and after.Target.Position.X == gate.Outside.X
 		and after.Target.Position.Z == gate.Outside.Z)
 	local done = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true }))
-	check("after the Twins it points to the Storm Crown", done and done.Key == "Boss:AzureWyrm" and done.Target.Kind == "Point"
-		and done.Target.Position.X == crown.Gate.Outside.X and done.Target.Position.Y == crown.Gate.Outside.Y
-		and done.Target.Position.Z == crown.Gate.Outside.Z)
+	-- Courts are offered in region order (Golden Ravine before Mountain Ascent): the Starless Observatory, then the Storm Crown.
+	local obs = O.Courts.SovereignWu
+	check("after the Twins it points to the Starless Observatory", done and done.Key == "Boss:SovereignWu" and done.Target.Kind == "Point"
+		and done.Target.Position.X == obs.Gate.Outside.X and done.Target.Position.Y == obs.Gate.Outside.Y
+		and done.Target.Position.Z == obs.Gate.Outside.Z)
+	local next = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true, SovereignWu = true }))
+	check("after the Observatory it points to the Storm Crown", next and next.Key == "Boss:AzureWyrm" and next.Target.Kind == "Point"
+		and next.Target.Position.X == crown.Gate.Outside.X and next.Target.Position.Y == crown.Gate.Outside.Y
+		and next.Target.Position.Z == crown.Gate.Outside.Z)
 	local atCrown = Objectives.resolve(facts({ GrandmasterShen = true }, crown.Region))
 	check("the local court takes priority when both are open", atCrown and atCrown.Key == "Boss:AzureWyrm")
-	local allFelled = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true, AzureWyrm = true }))
-	check("after both courts it moves on", allFelled and allFelled.Key == "Duel")
+	local allFelled = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true, SovereignWu = true, AzureWyrm = true }))
+	check("after every court it moves on", allFelled and allFelled.Key == "Duel")
 	check("Encounters still name Shen only", #Objectives.Encounters == 1 and Objectives.Encounters[1].Id == "GrandmasterShen")
 end
 

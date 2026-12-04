@@ -191,6 +191,7 @@ function Cloth.start()
 	if started then return end
 	started = true
 	require(script.Parent.BossBones).start() -- the same tag: a skinned creature's skeleton
+	require(script.Parent.BossOrbits).start() -- Sovereign Wu's orbiting charms, bloodflame orbs and halo (WuOrbits)
 	CollectionService:GetInstanceAddedSignal(Cloth.Tag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(Cloth.Tag):Connect(remove)
 	for _, item in CollectionService:GetTagged(Cloth.Tag) do add(item) end

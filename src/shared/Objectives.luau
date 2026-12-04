@@ -249,6 +249,8 @@ local COURT_LINES: { [string]: { Title: string, Detail: string } } = {
 		Detail = "Their court stands on the high shelf east of the Bellwood · from the Bamboo Shrine, go east, then north along the court's west wall to its gate" },
 	AzureWyrm = { Title = "Challenge Skarn, Wyrm of the Ashen Stair",
 		Detail = "His storm crowns the summit east of Shen's peak · from the viewpoint above the White Pass, take the Storm Trail north and climb the cut stairs to the arch" },
+	SovereignWu = { Title = "Challenge Hester, the Starless Oracle",
+		Detail = "Her ruined observatory stands on the Golden Ravine plateau · from the Caravan Descent, take the road south to the shelf and climb the stair east to the west door" },
 }
 
 function Objectives.resolve(facts: Facts): Objective?

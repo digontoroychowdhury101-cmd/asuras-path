@@ -437,6 +437,9 @@
           "CreatureBones": {
             "$path": "src/shared/CreatureBones.luau"
           },
+          "WuOrbits": {
+            "$path": "src/shared/WuOrbits.luau"
+          },
           "LooksDuelists": {
             "$path": "src/shared/LooksDuelists.luau"
           },
@@ -1102,6 +1105,12 @@
             },
             "BossBones": {
               "$path": "src/client/Controllers/BossBones.luau"
+            },
+            "BossOrbits": {
+              "$path": "src/client/Controllers/BossOrbits.luau"
+            },
+            "WuEffects": {
+              "$path": "src/client/Controllers/WuEffects.luau"
             },
             "ShenPresentation": {
               "$path": "src/client/Controllers/ShenPresentation.luau"

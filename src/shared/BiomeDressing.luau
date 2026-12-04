@@ -1828,12 +1828,15 @@ end
 
 -- Walkable edges of a region, as segments: the biome's corridor spine (lift lines are flown, not walked).
 local FLOWN: { [string]: boolean } = { ["G4_FarSide>Altar_RavineOverlook"] = true, ["Altar_ColosseumAntechamber>Altar_MountainRefuge"] = true }
+-- Roads that get no corridor scatter. The Observatory road crosses open plateau that the ravine's other roads already dress;
+-- its 1,100 studs of scatter would put the Golden Ravine over its LOD tris budget.
+local BARE: { [string]: boolean } = { ["B1_CaravanDescent>G11_ObservatoryShelf"] = true }
 local function walks(region: string): { any }
 	local out: { any } = {}
 	for _, e in Overworld.Edges do
 		local key = e.A .. ">" .. e.B
 		local under = Overworld.TerrainDef.Underground
-		if e.Region == region and not FLOWN[key] and not (under[e.A] and under[e.B]) then
+		if e.Region == region and not FLOWN[key] and not BARE[key] and not (under[e.A] and under[e.B]) then
 			table.insert(out, pathOf(key))
 		end
 	end

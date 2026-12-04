@@ -38,10 +38,10 @@ for _, id in { "Altar_SanctuaryDepths", "Altar_CelestialPagoda", "Altar_SkyCitad
 end
 check("portal lands on the glade", World.Altars[World.Sanctuary.PortalDestination].Region == "Forest")
 
--- 3. Shen's barrier and the two court gates are live. Archived bosses keep their ids.
+-- 3. Shen's barrier and the three court gates are live. Archived bosses keep their ids.
 check("one fog gate", count(World.FogGates) == 1 and World.FogGates.Gate_BellwoodLake ~= nil) -- win-106: Shen moved to the Bellwood lake
-local courtRegions = { TwinSentinels = "Forest", AzureWyrm = "MountainAscent" }
-check("two court gates", count(World.CourtGates) == 2)
+local courtRegions = { TwinSentinels = "Forest", AzureWyrm = "MountainAscent", SovereignWu = "GoldenRavine" }
+check("three court gates", count(World.CourtGates) == 3)
 for id, boss in World.Bosses do
 	if id == "GrandmasterShen" then
 		check("shen is live", boss.Inactive == nil and boss.Region == "Forest" and World.FogGates[boss.FogGate] ~= nil)

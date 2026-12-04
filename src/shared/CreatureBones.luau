@@ -44,11 +44,23 @@ local function colossus(): { Link }
 	})
 end
 
+local function sorceress(): { Link }
+	return table.freeze({
+		link("Neck", "Neck", 0.25), link("Head", "Neck", 0.25),
+		link("Spine2", "Mane", 0.24),
+		-- A negative pitch weight lifts the left arm forward while the neck dips into a cast.
+		link("L_UpperArm", "Neck", -0.85), link("L_Forearm", "Neck", -0.55),
+		link("L_UpperArm", "Slam", -0.4), link("R_UpperArm", "Slam", 0.3),
+	})
+end
+
 Bones.Maps = table.freeze({
 	AsuraBoss_VenerableBaize_P1 = quadruped(),
 	AsuraBoss_VenerableBaize_P2 = quadruped(),
 	-- the Slumbering Titan's 28-bone biped (tools/blender/boss_import/rig_colossus.py, fit_colossus.py)
 	AsuraBoss_SlumberingTitan_P1 = colossus(),
+	AsuraBoss_SovereignWu_P1 = sorceress(),
+	AsuraBoss_SovereignWu_P2 = sorceress(),
 } :: { [string]: { Link } })
 
 -- Pure: the Transform that turns a bone by (pitch, yaw, roll) about the root's axes while its joint stays put. `rest` is the

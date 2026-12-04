@@ -306,6 +306,10 @@ function Overworld.shenLake(): any
 	return shenLakeCache
 end
 
+local COURT_FLOOR = 179
+local CROWN_FLOOR = 1640 -- TerrainDef.WyrmApex.Y + 2, the voxel surface of the Storm Crown
+local OBS_FLOOR = 238 -- Observatory pad Y + 2, the voxel surface
+
 -- Arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
 -- Centre Y is the spawn: heightAt at the centre + 4.5, rounded up, so the future slab top (Y - 2) sits
 -- just above the terrain surface (heightAt + 2). The footprints are not flat (Wyrm falls 70-85 studs
@@ -326,7 +330,8 @@ Overworld.ReservedArenas = {
 	-- shrine-cloister road, 340 from anything placed. The box stays on the shelf until the Underhall is carved below it
 	-- (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md), then drops to the hall floor.
 	SlumberingTitan = { Region = "Forest", Arena = { Center = v(-3950, 246, -3500), Size = v(180, 100, 180) } },
-	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
+	-- Sovereign Wu uses the Starless Observatory footprint.
+	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, OBS_FLOOR + 3, -1830), Size = v(240, 100, 240) } },
 	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3140), Size = v(240, 100, 280) } },
 	-- The Wyrm fights on the Storm Crown (TerrainDef.WyrmApex, 4 Dec 2026): the court's footprint, as for the Twins.
 	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6400, 1643, -8250), Size = v(440, 100, 440) } },
@@ -346,8 +351,6 @@ Overworld.ReservedArenas = {
 -- range 60, worst reach about 0.81 (ArenaLightPlan; test_combat_presentation). The gate is on the north face; the
 -- forecourt and the way run level from it to the shelf, which falls gently north toward the Gateway Glade (175 at
 -- Z -2600, 115 at -2200, 40 at -1400; the walk from the glade altar never climbs steeper than 8 degrees).
-local COURT_FLOOR = 179
-local CROWN_FLOOR = 1640 -- TerrainDef.WyrmApex.Y + 2, the voxel surface of the Storm Crown
 Overworld.Courts = {
 	TwinSentinels = {
 		Id = "TwinSentinels",
@@ -447,9 +450,44 @@ Overworld.Courts = {
 		Palette = { Masonry = { 112, 114, 118 }, Soot = { 58, 60, 66 }, Floor = { 92, 94, 98 }, Inlay = { 70, 84, 104 },
 			Bronze = { 96, 104, 112 }, Cloth = { 54, 92, 148 } },
 	},
+	SovereignWu = {
+		Id = "SovereignWu",
+		Name = "The Starless Observatory",
+		Region = "GoldenRavine",
+		Requires = "GrandmasterShen",
+		Floor = OBS_FLOOR,
+		PadY = OBS_FLOOR - 2,
+		Arena = { Center = v(-7100, OBS_FLOOR + 20, -1830), Size = v(240, 100, 240), Entrance = "-X", FillSpacing = 70 },
+		Spawn = at(-7100, OBS_FLOOR + 3, -1830, 90),
+		Gate = {
+			Id = "Gate_SovereignWu",
+			Boss = "SovereignWu",
+			Requires = "GrandmasterShen",
+			Court = true,
+			Placement = at(-7220, OBS_FLOOR + 17, -1830, -90),
+			Size = v(26, 34, 1.5),
+			Trigger = { Center = v(-7209, OBS_FLOOR + 10, -1830), Size = v(14, 20, 30) },
+			Inside = at(-7201, OBS_FLOOR + 3, -1830, -90),
+			Outside = at(-7244, OBS_FLOOR + 3, -1830, -90),
+			Muster = { Center = v(-7236, OBS_FLOOR + 10, -1830), Size = v(32, 20, 46) },
+			Grounds = { Center = v(-7100, OBS_FLOOR + 20, -1830), Size = v(268, 100, 268) },
+		},
+		Pads = {
+			{ Id = "Arena", X = -7100, Z = -1830, HX = 136, HZ = 136, Blend = 120 },
+			{ Id = "Forecourt", X = -7262, Z = -1830, HX = 42, HZ = 40, Blend = 60 },
+			{ Id = "ShelfLanding", X = -7500, Z = -1925, HX = 30, HZ = 30, Y = 210, Blend = 40 },
+		},
+		Lines = {
+			Sealed = "A star-chart lock holds the observatory door. Cut under it: the sky here opens only for one who has felled Shen.",
+			Settling = "The stars over the observatory have not settled yet. Try the door again shortly.",
+		},
+		-- The kit in tools/blender/landmarks/starless_observatory.py replaces this blockout once uploaded.
+		Palette = { Masonry = { 58, 56, 62 }, Soot = { 34, 32, 38 }, Floor = { 70, 68, 76 }, Inlay = { 118, 90, 54 },
+			Bronze = { 92, 70, 44 }, Cloth = { 72, 44, 104 } },
+	},
 }
 
--- The court's dressing as data: { Name, Size {x, y, z}, At {X, Y, Z, Yaw}, Material, Color, Solid, Inlay, Light, Shape, Kit }.
+-- The court's dressing as data: { Name, Size {x, y, z}, At {X, Y, Z, Yaw}, Material, Color, Solid, Inlay, Light, Shape, Roll, Kit }.
 -- Solid pieces collide and block the camera; they all stand at least Ring studs outside the fight box, so no body, lunge
 -- or camera boom inside the court meets them. Inlays are flush lines on the floor slab: no collision, query or touch.
 -- Deterministic: the same list every call (tools/test_twins_court.luau checks it).
@@ -482,9 +520,69 @@ function Overworld.crownDressing(court: any): { any }
 	end
 	return list
 end
+function Overworld.observatoryDressing(court: any): { any }
+	local c, s, F, pal = court.Arena.Center, court.Arena.Size, court.Floor, court.Palette
+	local hx, hz, ring = s.X / 2, s.Z / 2, Overworld.CourtRing
+	local list = {}
+	local function add(name: string, size: { number }, x: number, y: number, z: number, yaw: number, material: string, color: { number }, extra: any?)
+		local piece = { Name = name, Size = size, At = at(x, y, z, yaw), Material = material, Color = color, Solid = true }
+		for k, value in extra or {} do piece[k] = value end
+		table.insert(list, piece)
+	end
+
+	local px, pz = hx + ring + 7, hz + ring + 7
+	for _, pier in {
+		{ -px, -78, 64 }, { -px, 78, 32 },
+		{ -86, -pz, 28 }, { -27, -pz, 64 }, { 61, -pz, 64 },
+		{ px, -83, 64 }, { px, -26, 36 }, { px, 89, 64 },
+		{ 79, pz, 24 }, { 19, pz, 64 }, { -42, pz, 64 }, { -102, pz, 64 },
+	} do
+		local x, z, h = c.X + pier[1], c.Z + pier[2], pier[3]
+		add("ObservatoryPier", { 14, h, 14 }, x, Overworld.heightAt(x, z) + 1 + h / 2, z, 0, "Slate",
+			if h == 64 then pal.Masonry else pal.Soot)
+	end
+
+	local door = court.Gate.Placement
+	for _, side in { -1, 1 } do
+		local x, z = door.X - ring - 7, door.Z + side * 24
+		add("ObservatoryGatePier", { 14, 76, 14 }, x, F + 37, z, 0, "Slate", pal.Masonry)
+		add("ObservatoryBanner", { 0.2, 20, 8 }, x - 7.1, F + 48, z, 0, "Fabric", pal.Cloth, { Solid = false })
+	end
+
+	local function inlay(name: string, ax: number, az: number, bx: number, bz: number, width: number)
+		local dx, dz = bx - ax, bz - az
+		add(name, { math.sqrt(dx * dx + dz * dz) + 0.2, 0.1, width }, (ax + bx) / 2, F + 1.04, (az + bz) / 2,
+			-math.deg(math.atan2(dz, dx)), "Slate", pal.Inlay, { Solid = false, Inlay = true })
+	end
+	for _, radius in { 48, 92 } do
+		for k = 0, 23 do
+			local a, b = k * math.pi / 12, (k + 1) * math.pi / 12
+			inlay("StarChartCircle", c.X + radius * math.cos(a), c.Z + radius * math.sin(a),
+				c.X + radius * math.cos(b), c.Z + radius * math.sin(b), 1.1)
+		end
+	end
+	for k = 0, 7 do
+		local a = k * math.pi / 4
+		local dx, dz = math.cos(a), math.sin(a)
+		inlay("StarChartRay", c.X + 10 * dx, c.Z + 10 * dz, c.X + 92 * dx, c.Z + 92 * dz, 0.7)
+	end
+
+	local x, z = c.X + hx + ring + 30, c.Z + 24
+	local y = Overworld.heightAt(x, z) + 1
+	add("ArmillaryPlinth", { 4, 40, 40 }, x, y + 2, z, 0, "Slate", pal.Soot, { Shape = "Cylinder", Roll = 90 })
+	add("ArmillaryPlinth", { 5, 30, 30 }, x, y + 6.5, z, 0, "Slate", pal.Masonry, { Shape = "Cylinder", Roll = 90 })
+	add("ArmillaryPlinth", { 2, 24, 24 }, x, y + 10, z, 0, "Metal", pal.Bronze, { Shape = "Cylinder", Roll = 90 })
+	local ballZ = z + 34
+	add("FallenArmillary", { 24, 24, 24 }, x + 5, Overworld.heightAt(x + 5, ballZ) + 13, ballZ, 0, "Metal", pal.Bronze, { Shape = "Ball" })
+	return list
+end
+
 function Overworld.courtDressing(id: string): { any }
 	local court = Overworld.Courts[id]
 	assert(court, "No court " .. id)
+	if id == "SovereignWu" then
+		return Overworld.observatoryDressing(court)
+	end
 	if court.OpenRim then
 		return Overworld.crownDressing(court)
 	end
@@ -678,6 +776,8 @@ Overworld.Nodes = {
 	-- win-134: the cliff dwellings' terrace on the west wall (the chasm's 0.62 shelf, 158 to 185), at the foot of the dwelling stair
 	-- cut down the wall from the rim beside the monastery gate. Road-only (TerrainDef.RoadOnly).
 	G6_WestShelf = node("junction", "GoldenRavine", nil, -6125, 162.5, -3330),
+	G11_ObservatoryShelf = node("junction", "GoldenRavine", nil, -7500, 212, -1925),
+	G11_ObservatoryGate = node("junction", "GoldenRavine", nil, -7280, OBS_FLOOR, -1830),
 	B1_CaravanDescent = node("subarea", "AridBasin", "B1", -7700, 150, -3000),
 	Altar_BasinCistern = node("altar", "AridBasin", "B2", -8100, 40, -2300),
 	B3_KilnWorks = node("subarea", "AridBasin", "B3", -8500, 120, -3300),
@@ -744,6 +844,8 @@ Overworld.Edges = {
 	edge("G5_FallsHead", "G10_FallsFoot", "shortcut", 290, "GoldenRavine"), -- carried by the FallsLift
 	edge("G5_MonasteryRim", "G6_WestShelf", "shortcut", 260, "GoldenRavine"), -- the dwelling stair (Blockout.Ramps DwellingStair)
 	edge("G4_FarSide", "Altar_RavineOverlook", "shortcut", 800, "GoldenRavine"),
+	edge("B1_CaravanDescent", "G11_ObservatoryShelf", "optional", 1096, "GoldenRavine"),
+	edge("G11_ObservatoryShelf", "G11_ObservatoryGate", "shortcut", 242, "GoldenRavine"),
 	-- AridBasin: caravan road to the cistern and kiln, canyon alternate, salt pan loop, dune ruin
 	edge("G4_FarSide", "B1_CaravanDescent", "main", 1500, "AridBasin"),
 	edge("B1_CaravanDescent", "Altar_BasinCistern", "main", 900, "AridBasin"),
@@ -849,6 +951,9 @@ Overworld.Blockout = {
 		-- carve, which made the wall and the terrace, so the cut (up to 27 deep at the lip) and the fill stay.
 		{ Id = "DwellingStair", Region = "GoldenRavine", A = v(-6138, 310.7, -3510), B = v(-6125, 161.9, -3330), Width = 8, Bed = 20, Late = true,
 			Edges = { "G5_MonasteryRim>G6_WestShelf" } },
+		{ Id = "ObservatoryStair", Region = "GoldenRavine", A = v(-7500, 210, -1925), B = v(-7280, OBS_FLOOR - 2, -1830),
+			Width = 12, Bed = 12, Shoulder = 3, Late = true,
+			Edges = { "G11_ObservatoryShelf>G11_ObservatoryGate" } },
 	},
 	-- Lifts: a station at each end (Y 0 = on the ground there), the rider is carried A to B or back with the portal fade.
 	Lifts = {
@@ -982,7 +1087,7 @@ Overworld.TerrainDef = {
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
 	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
 		M6_StormTrail = true, M6_StormGlen = true, M6_Ledge1 = true, M6_Ledge2 = true, M6_Ledge3 = true, M6_Ledge4 = true,
-		M6_CrownGate = true },
+		M6_CrownGate = true, G11_ObservatoryShelf = true, G11_ObservatoryGate = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -1284,11 +1389,11 @@ local function data(): any
 	local arena = Overworld.Barrier.Arena
 	table.insert(pads, { X = arena.Center.X, Z = arena.Center.Z, Y = gateFloor, R = 0, HX = arena.Size.X / 2 + def.Pad.ArenaMargin,
 		HZ = arena.Size.Z / 2 + def.Pad.ArenaMargin, Blend = def.Pad.ArenaBlend, Id = "Arena_AshColosseum" })
-	-- Courts (expansion M4-01): the floor, forecourt and way, one level terrace at the court's PadY (Overworld.Courts).
-	for _, id in { "TwinSentinels", "AzureWyrm" } do
+	-- Court pads share the terrace height unless a landing has its own elevation.
+	for _, id in { "TwinSentinels", "AzureWyrm", "SovereignWu" } do
 		local court = Overworld.Courts[id]
 		for _, p in court.Pads do
-			table.insert(pads, { X = p.X, Z = p.Z, Y = court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Yaw = p.Yaw, Id = "Court_" .. id .. "_" .. p.Id })
+			table.insert(pads, { X = p.X, Z = p.Z, Y = p.Y or court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Yaw = p.Yaw, Id = "Court_" .. id .. "_" .. p.Id })
 		end
 	end
 	-- The Frostmere basin (TerrainDef.Frostmere): Baize's court, its forecourt, the landings and the gate terrace.
@@ -1341,7 +1446,9 @@ local function data(): any
 		local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
 		if r.Bed and dx * dx + dz * dz >= 1e-6 then -- a ramp with A at B has no direction: no bed, so no division by its length
 			local s = segment(r.A.X, r.A.Z, r.B.X, r.B.Z, r.A.Y, r.B.Y)
-			s.half, s.bank, s.len, s.cap = r.Width / 2 + 1, r.Bed, math.sqrt(s.len2), 6
+			-- A level shoulder supports the stair edges where the bed crosses fill.
+			local shoulder = r.Shoulder or 0
+			s.half, s.bank, s.len, s.cap = r.Width / 2 + 1 + shoulder, r.Bed - shoulder, math.sqrt(s.len2), 6
 			s.late = r.Late == true -- laid after the chasm carve (a stair cut down the chasm wall)
 			local reach = s.half + s.bank
 			s.minX, s.maxX = math.min(s.x0, s.x1) - reach, math.max(s.x0, s.x1) + reach

@@ -82,7 +82,7 @@ local function dressCourt(parent: Instance, bossId: string)
 	for _, piece in Overworld.courtDressing(bossId) do
 		local a = piece.At
 		local p = part(model, piece.Name, Vector3.new(piece.Size[1], piece.Size[2], piece.Size[3]), Vector3.zero, rgb(piece.Color))
-		p.CFrame = CFrame.new(a.X, a.Y, a.Z) * CFrame.Angles(0, math.rad(a.Yaw), 0)
+		p.CFrame = CFrame.new(a.X, a.Y, a.Z) * CFrame.Angles(0, math.rad(a.Yaw), math.rad(piece.Roll or 0))
 		p.Material = (Enum.Material :: any)[piece.Material]
 		if piece.Shape then p.Shape = (Enum.PartType :: any)[piece.Shape] end
 		p.CanCollide, p.CanQuery, p.CanTouch = piece.Solid, piece.Solid, false
