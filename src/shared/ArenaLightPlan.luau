@@ -1,9 +1,7 @@
 --!strict
 -- ModuleScript: ReplicatedStorage/AsurasPath/Shared/ArenaLightPlan
--- Where boss-arena lights go. The four corner braziers are the arena's character light but
--- leave the centre of every arena (where the duel actually happens) outside their reach, so a
--- grid of shadowless overhead fill lanterns guarantees neutral light on every floor point.
--- Shared and pure so the coverage can be checked without the engine.
+-- Corner braziers leave the centre dark. A grid of overhead lanterns fills the floor
+-- unless the arena is lit by the sky.
 local Plan = {}
 
 Plan.FloorY = 0 -- arena floors sit at Y 0 (spawns at Y 3)
@@ -15,7 +13,7 @@ Plan.Fill = table.freeze({ Height = 18, Range = 60, Brightness = 0.9, MaxSpacing
 -- light falloff makes the last stretch of the range too dim to separate actors from the floor.
 Plan.Reach = 0.85
 
-type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number }, FillSpacing: number? }
+type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number }, FillSpacing: number?, OpenSky: boolean? }
 
 function Plan.braziers(arena: Arena): { Vector3 }
 	local c, s, inset = arena.Center, arena.Size, Plan.Brazier.Inset
@@ -37,6 +35,7 @@ end
 
 function Plan.fills(arena: Arena): { Vector3 }
 	local result: { Vector3 } = {}
+	if arena.OpenSky then return result end
 	local spacing = arena.FillSpacing or Plan.Fill.MaxSpacing
 	for _, x in axis(arena.Center.X, arena.Size.X, spacing) do
 		for _, z in axis(arena.Center.Z, arena.Size.Z, spacing) do

@@ -968,7 +968,7 @@ local function admits(s: Session, gate: FogGate): boolean
 	return gate.Requires == nil or s.Bosses[gate.Requires] == true
 end
 
--- A court takes no one until BossArenas reports its floor, walls and ground ready.
+-- A court takes no one until BossArenas reports it ready.
 local function courtReady(gate: FogGate): boolean
 	return not gate.Court or BossArenas.ready(gate.Boss)
 end
@@ -1328,6 +1328,9 @@ local function updateGates()
 				end
 			end
 		elseif fight ~= nil then
+			local court = if gate.Court then Overworld.Courts[boss.Id] else nil
+			local fallY = if court and court.OpenRim then court.Floor - court.FallBelow else nil
+			local top = boss.Arena.Center.Y + boss.Arena.Size.Y / 2
 			local living = 0
 			for userId in fight.Participants do
 				local e = Characters.GetEntity(userId)
@@ -1343,7 +1346,11 @@ local function updateGates()
 					end
 				else
 					living += 1
-					if not inBounds(boss.Arena, e.Root.Position) then
+					local position = e.Root.Position
+					if fallY and position.Y < fallY then
+						-- Death runs the normal KO flow. Zero health debounces deferred death signals.
+						if e.Humanoid.Health > 0 then e.Humanoid.Health = 0 end
+					elseif (not fallY or position.Y > top) and not inBounds(boss.Arena, position) then
 						Characters.Teleport(userId, toCFrame(gate.Inside))
 					end
 				end

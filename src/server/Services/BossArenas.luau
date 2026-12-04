@@ -116,14 +116,18 @@ local function dressCourt(parent: Instance, bossId: string)
 	end
 	return model
 end
--- Whether a live arena can take a fight: its floor and walls are built and, in the overworld, the ground of its region is
--- written (OverworldService sets RegionReadySeconds_<region> on Map_Overworld). WorldService asks before a court admits.
+local function hasPerimeter(boss: World.BossDef): boolean
+	local court = if Overworld.Active then Overworld.Courts[boss.Id] else nil
+	return not ((court and court.OpenRim == true) or (boss.Arena :: any).OpenSky == true)
+end
+-- Court readiness needs a built floor, any required walls, and written terrain.
 function Arenas.ready(bossId: string): boolean
 	local boss = World.Bosses[bossId]
 	local floor = floors[bossId]
-	if not boss or boss.Inactive or not floor or not floor:IsDescendantOf(workspace) or #(walls[boss.FogGate] or {}) == 0 then
+	if not boss or boss.Inactive or not floor or not floor:IsDescendantOf(workspace) then
 		return false
 	end
+	if hasPerimeter(boss) and #(walls[boss.FogGate] or {}) == 0 then return false end
 	if not Overworld.Active then return true end
 	local map = workspace:FindFirstChild("Map_Overworld")
 	return map ~= nil and map:GetAttribute("RegionReadySeconds_" .. boss.Region) ~= nil
@@ -178,7 +182,6 @@ function Arenas.build(root: Instance)
 		if court then
 			-- Worn pale stone (AR02), mid enough that dark costumes still read on it (F09).
 			floor.Material, floor.Color = Enum.Material.Limestone, rgb(Overworld.Courts[boss.Id].Palette.Floor)
-			shut[boss.FogGate] = true
 			dressCourt(folder, boss.Id)
 		end
 		-- The entrance face (Arena.Entrance, ArenaFaces) is north (+Z) unless the site says otherwise; only the fog
@@ -187,14 +190,17 @@ function Arenas.build(root: Instance)
 		local approach = Faces.approach(s, entrance)
 		local function v3(t: { number }): Vector3 return Vector3.new(t[1], t[2], t[3]) end
 		part(folder, boss.Id .. "Approach", v3(approach.Size), center + v3(approach.Offset), Color3.fromRGB(61, 56, 48))
-		local boundary: { Part } = {}
-		for _, spec in Faces.walls(s, entrance) do
-			local wall = part(folder, "AshPerimeter", v3(spec.Size), center + v3(spec.Offset), Color3.fromRGB(198, 163, 81))
-			wall.Material = Enum.Material.ForceField
-			table.insert(boundary, wall)
+		if hasPerimeter(boss) then
+			if court then shut[boss.FogGate] = true end
+			local boundary: { Part } = {}
+			for _, spec in Faces.walls(s, entrance) do
+				local wall = part(folder, "AshPerimeter", v3(spec.Size), center + v3(spec.Offset), Color3.fromRGB(198, 163, 81))
+				wall.Material = Enum.Material.ForceField
+				table.insert(boundary, wall)
+			end
+			walls[boss.FogGate] = boundary
+			Arenas.seal(boss.FogGate, false)
 		end
-		walls[boss.FogGate] = boundary
-		Arenas.seal(boss.FogGate, false)
 		-- Shared layout (BossBodies): AI steering and the pounce path avoid these exact columns, and
 		-- they are world geometry so the creature hull and the camera probe both meet them.
 		for _, pillar in Bodies.pillars(boss) do

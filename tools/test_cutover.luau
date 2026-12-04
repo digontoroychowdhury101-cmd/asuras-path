@@ -38,15 +38,17 @@ for _, id in { "Altar_SanctuaryDepths", "Altar_CelestialPagoda", "Altar_SkyCitad
 end
 check("portal lands on the glade", World.Altars[World.Sanctuary.PortalDestination].Region == "Forest")
 
--- 3. Gates and bosses: only Shen's barrier exists; the five archived bosses keep ids but have no gate or live arena.
+-- 3. Shen's barrier and the two court gates are live. Archived bosses keep their ids.
 check("one fog gate", count(World.FogGates) == 1 and World.FogGates.Gate_BellwoodLake ~= nil) -- win-106: Shen moved to the Bellwood lake
+local courtRegions = { TwinSentinels = "Forest", AzureWyrm = "MountainAscent" }
+check("two court gates", count(World.CourtGates) == 2)
 for id, boss in World.Bosses do
 	if id == "GrandmasterShen" then
 		check("shen is live", boss.Inactive == nil and boss.Region == "Forest" and World.FogGates[boss.FogGate] ~= nil)
-	elseif id == "TwinSentinels" then -- expansion M4-01: live in the Forest court, behind a court gate
-		check("twins are live in their court", boss.Inactive == nil and boss.Region == "Forest" and rawget(World.FogGates, boss.FogGate) == nil
+	elseif courtRegions[id] then
+		check(id .. " is live in its court", boss.Inactive == nil and boss.Region == courtRegions[id] and rawget(World.FogGates, boss.FogGate) == nil
 			and World.CourtGates[boss.FogGate] ~= nil and World.FogGates[boss.FogGate] == World.CourtGates[boss.FogGate]
-			and World.CourtGates[boss.FogGate].Requires == "GrandmasterShen")
+			and World.CourtGates[boss.FogGate] == O.Courts[id].Gate and World.CourtGates[boss.FogGate].Requires == "GrandmasterShen")
 	else
 		check("archived boss " .. id, boss.Inactive == true and World.FogGates[boss.FogGate] == nil and World.Regions[boss.Region] ~= nil)
 	end

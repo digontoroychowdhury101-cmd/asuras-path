@@ -34,6 +34,7 @@ if not court then
 	error("twins court regression failed")
 end
 local A, gate, F = court.Arena, court.Gate, court.Floor
+local crown = O.Courts.AzureWyrm
 local c, hx, hz = A.Center, A.Size.X / 2, A.Size.Z / 2
 local ring = O.CourtRing
 local notes = {}
@@ -221,15 +222,20 @@ do
 	check("a boss's FogGate id still resolves through World.FogGates", World.FogGates[tw.FogGate] == gate)
 	check("the gate asks for Shen", gate.Court == true and gate.Requires == "GrandmasterShen" and court.Requires == gate.Requires and gate.Boss == "TwinSentinels")
 	check("Shen's lake stays the one fog gate", count(World.FogGates) == 1 and World.FogGates.Gate_BellwoodLake ~= nil and World.FogGates.Gate_AshColosseum == nil)
-	check("the old monastery gate is not a fog gate; one court gate", rawget(World.FogGates, "Gate_TwinSentinels") == nil and count(World.CourtGates) == 1)
+	local wyrm = World.Bosses.AzureWyrm
+	check("two court gates", count(World.CourtGates) == 2)
+	check("the Azure Wyrm is live at the open Storm Crown", wyrm.Inactive == nil and wyrm.Arena == crown.Arena
+		and crown.OpenRim == true and crown.Arena.OpenSky == true and wyrm.FogGate == crown.Gate.Id)
+	check("the Storm Crown gate is only registered as a court gate", World.CourtGates[crown.Gate.Id] == crown.Gate
+		and World.FogGates[crown.Gate.Id] == crown.Gate and rawget(World.FogGates, crown.Gate.Id) == nil)
 	local others = 0
 	for id, boss in World.Bosses do
-		if id ~= "GrandmasterShen" and id ~= "TwinSentinels" then
+		if id ~= "GrandmasterShen" and id ~= "TwinSentinels" and id ~= "AzureWyrm" then
 			others += 1
 			check(id .. " stays archived", boss.Inactive == true)
 		end
 	end
-	check("four other archived bosses", others == 4)
+	check("three other archived bosses", others == 3)
 	local function inArena(p) return World.contains(A, p.X, p.Y, p.Z) end
 	local tc, ts = gate.Trigger.Center, gate.Trigger.Size
 	check("trigger inside the court", inArena({ X = tc.X - ts.X / 2, Y = tc.Y, Z = tc.Z - ts.Z / 2 }) and inArena({ X = tc.X + ts.X / 2, Y = tc.Y, Z = tc.Z + ts.Z / 2 - 0.01 }))
@@ -364,6 +370,49 @@ do
 	check("biome scatter keeps off the court's pads", has("src/shared/BiomeDressing.luau", "for _, court in Overworld.Courts or {} do"))
 end
 
+do
+	local workspace = Scene.Instance.new("Folder")
+	local map = Scene.Instance.new("Folder")
+	map.Name, map.Parent = "Map_Overworld", workspace
+	local world = table.clone(World)
+	local services = { ReplicatedStorage = { AsurasPath = { Shared = {
+		WorldDefinitions = world, Overworld = O, BossBodies = Bodies, ArenaFaces = require("../src/shared/ArenaFaces"),
+		NarrativeCatalog = require("../src/shared/NarrativeCatalog"),
+	} } } }
+	local arenas = Scene.load("src/server/Services/BossArenas.luau", {
+		game = { GetService = function(_, name) return services[name] end },
+		script = { Parent = { RegionDecor = { han = function() return nil end } } },
+		workspace = workspace,
+	})
+	check("the Storm Crown needs its floor before it is ready", not arenas.ready(crown.Id))
+	arenas.build(workspace)
+	local folder = workspace:FindFirstChild("BossArenas")
+	local twinsWalls, crownWalls = 0, 0
+	for _, part in folder:GetChildren() do
+		if part.Name ~= "AshPerimeter" then continue end
+		if math.abs(part.Position.X - c.X) <= hx then twinsWalls += 1 end
+		if math.abs(part.Position.X - crown.Arena.Center.X) <= crown.Arena.Size.X / 2 then crownWalls += 1 end
+	end
+	check("the Storm Crown builds no perimeter walls", crownWalls == 0)
+	check("the Twins still build five perimeter walls", twinsWalls == 5)
+	check("the Storm Crown waits for its region terrain", not arenas.ready(crown.Id))
+	map:SetAttribute("RegionReadySeconds_" .. crown.Region, 1)
+	map:SetAttribute("RegionReadySeconds_" .. court.Region, 1)
+	check("the Storm Crown becomes ready without walls", arenas.ready(crown.Id))
+	check("the Twins become ready with walls", arenas.ready(court.Id))
+
+	local openRim = table.clone(World.Bosses.AzureWyrm)
+	openRim.Arena = table.clone(openRim.Arena)
+	openRim.Arena.OpenSky = nil
+	local openSky = table.clone(World.Bosses.TwinSentinels)
+	openSky.Arena = table.clone(openSky.Arena)
+	openSky.Arena.OpenSky = true
+	world.Bosses = { AzureWyrm = openRim, TwinSentinels = openSky }
+	arenas.build(workspace)
+	check("either flag alone allows a wall-free arena to be ready", workspace:FindFirstChild("BossArenas"):FindFirstChild("AshPerimeter") == nil
+		and arenas.ready(crown.Id) and arenas.ready(court.Id))
+end
+
 -- 6. The objective: only after Shen falls, at the court's gate.
 do
 	local function loadModule(path: string, env: any)
@@ -378,8 +427,8 @@ do
 	end })
 	local altars = { Altar_SanctuaryBonfire = true }
 	for _, a in Objectives.Route do altars[a.Id] = true end
-	local function facts(bosses)
-		return { Region = "Forest", Bosses = bosses, Altars = altars, InBoss = false, InColosseum = false, BossFelled = false, Rested = true }
+	local function facts(bosses, region)
+		return { Region = region or "Forest", Bosses = bosses, Altars = altars, InBoss = false, InColosseum = false, BossFelled = false, Rested = true }
 	end
 	local before = Objectives.resolve(facts({}))
 	check("before Shen the trail leads to Shen", before and before.Key == "Boss:GrandmasterShen")
@@ -388,7 +437,13 @@ do
 	check("it points at the court's gate", after and after.Target and after.Target.Kind == "Point" and after.Target.Position.X == gate.Outside.X
 		and after.Target.Position.Z == gate.Outside.Z)
 	local done = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true }))
-	check("with both felled it moves on", done and done.Key ~= "Boss:TwinSentinels")
+	check("after the Twins it points to the Storm Crown", done and done.Key == "Boss:AzureWyrm" and done.Target.Kind == "Point"
+		and done.Target.Position.X == crown.Gate.Outside.X and done.Target.Position.Y == crown.Gate.Outside.Y
+		and done.Target.Position.Z == crown.Gate.Outside.Z)
+	local atCrown = Objectives.resolve(facts({ GrandmasterShen = true }, crown.Region))
+	check("the local court takes priority when both are open", atCrown and atCrown.Key == "Boss:AzureWyrm")
+	local allFelled = Objectives.resolve(facts({ GrandmasterShen = true, TwinSentinels = true, AzureWyrm = true }))
+	check("after both courts it moves on", allFelled and allFelled.Key == "Duel")
 	check("Encounters still name Shen only", #Objectives.Encounters == 1 and Objectives.Encounters[1].Id == "GrandmasterShen")
 end
 
@@ -615,6 +670,48 @@ do
 	check("no fight: the forecourt is left alone", near(G.at(1), waiting))
 	-- Shen's lake path is untouched: an unflagged player is never asked for a Requires boss there.
 	check("the lake gate has no Requires", World.FogGates.Gate_BellwoodLake.Requires == nil and World.FogGates.Gate_BellwoodLake.Court == nil)
+end
+
+do
+	local api, log = G.api, G.log
+	local crownGate = crown.Gate
+	local center = crown.Arena.Center
+	local x = center.X + crown.Arena.Size.X / 2 + 45
+	local fallY = crown.Floor - crown.FallBelow
+	local health, deaths = 100, 0
+	G.setup({ 1, 2 }, { [1] = true, [2] = true })
+	G.put(1, crownGate.Outside)
+	G.put(2, crownGate.Outside, 8)
+	G.actors[1].Humanoid = setmetatable({}, {
+		__index = function() return health end,
+		__newindex = function(_, key, value)
+			assert(key == "Health" and value == 0, "expected the humanoid death path")
+			health, deaths = value, deaths + 1
+		end,
+	})
+	log.Ready = true
+	check("the Storm Crown fight starts", api.traverseGate(1, crownGate))
+	table.clear(log.Teleports)
+	G.put(1, { X = x, Y = crown.Floor, Z = center.Z })
+	api.updateGates()
+	check("a Storm Crown fighter can cross the fight bounds toward the rim", #log.Teleports == 0 and health == 100)
+	G.put(1, { X = x, Y = fallY, Z = center.Z })
+	api.updateGates()
+	check("the Storm Crown fall threshold is exclusive", #log.Teleports == 0 and health == 100)
+	G.put(1, { X = center.X, Y = fallY - 1, Z = center.Z })
+	api.updateGates()
+	api.updateGates()
+	check("a fall triggers humanoid death once while KO is pending", deaths == 1 and health == 0 and #log.Teleports == 0)
+	G.actors[1].Fighter.State = "KO"
+	api.updateGates()
+	check("the normal KO cleanup leaves the other Wyrm fighter in combat", G.sessions[1].Fight == nil
+		and G.sessions[1].Player:GetAttribute("AsuraEncounter") == nil and G.fights[crownGate.Id] ~= nil
+		and log.Targets.Id == crown.Id and #log.Targets.List == 1 and log.Targets.List[1] == 2)
+	table.clear(log.Teleports)
+	G.put(2, { X = center.X, Y = center.Y + crown.Arena.Size.Y / 2 + 1, Z = center.Z })
+	api.updateGates()
+	check("above the Storm Crown bounds still returns a fighter to the gate", #log.Teleports == 1
+		and G.at(2) == V3.new(crownGate.Inside.X, crownGate.Inside.Y, crownGate.Inside.Z))
 end
 
 -- 7b. Expansion R-04 (O-D11): a victor (the TwinSentinels flag) re-enters the court only while helping a friend's fight.

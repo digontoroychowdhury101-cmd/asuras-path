@@ -74,7 +74,7 @@ check("shrine golden hour", s.Lighting.ClockTime == 17.4 and s.Lighting.Brightne
 check("shrine fill reads floors and faces", L(s.Lighting.Ambient) >= F.Ambient and L(s.Lighting.OutdoorAmbient) >= F.Outdoor)
 check("night sky only Colosseum and phase two", Profiles.nightSky("Combat:AshColosseum") and Profiles.nightSky("Unbound:BambooPass") and not Profiles.nightSky("Combat:BambooPass"))
 
--- 2. Arena lights: braziers alone leave each centre dark; with fill every floor point is lit.
+-- 2. Arena lights: open sky takes no fills. Other arenas need fills for full floor coverage.
 -- D17 (creator on M4-01 Q1, "whatever looks better"): an arena that declares its own FillSpacing may have 16 lanterns,
 -- at a spacing of 70 or less; every other arena keeps 9. Before C-03: 225 passed; the Twins' court had 9 at 200 x 200.
 local function withinFillBudget(arena: any, fills: { any }): boolean
@@ -85,6 +85,10 @@ for id, boss in World.Bosses do
 	local braziers, fills = Plan.braziers(boss.Arena), Plan.fills(boss.Arena)
 	local legacy, dark = Plan.worstReach(boss.Arena, braziers, Plan.Brazier.Range, 2)
 	check(id .. " braziers alone leave dark floor (worst " .. string.format("%.2f", legacy) .. ")", legacy > 1 and dark ~= nil)
+	if boss.Arena.OpenSky then
+		check(id .. " open sky plans zero fills", #fills == 0)
+		continue
+	end
 	local worst = Plan.worstReach(boss.Arena, fills, Plan.Fill.Range, 2)
 	check(id .. " fill lights cover the whole floor (worst " .. string.format("%.2f", worst) .. ")", worst <= Plan.Reach)
 	check(id .. " fill light budget", withinFillBudget(boss.Arena, fills))
@@ -99,6 +103,7 @@ do
 	-- never spreads to arenas that do not need it (Baize's 220 court is the next expected to declare).
 	for id, boss in World.Bosses do
 		local a = boss.Arena
+		if a.OpenSky then continue end
 		if a.FillSpacing then
 			local plainArena = { Center = a.Center, Size = a.Size }
 			check("C-03 " .. id .. " declares a spacing only because the default grid leaves dark floor",

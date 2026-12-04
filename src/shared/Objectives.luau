@@ -243,6 +243,14 @@ function Objectives.changed(shown: Objective?, latest: Objective?): boolean
 	return shown.Key ~= latest.Key or shown.Title ~= latest.Title or shown.Detail ~= latest.Detail
 end
 
+-- Each live court's objective line, named here so nothing points at a court before its Requires boss falls.
+local COURT_LINES: { [string]: { Title: string, Detail: string } } = {
+	TwinSentinels = { Title = "Challenge the Twin Sentinels",
+		Detail = "Their court stands on the high shelf east of the Bellwood · from the Bamboo Shrine, go east, then north along the court's west wall to its gate" },
+	AzureWyrm = { Title = "Challenge Skarn, Wyrm of the Ashen Stair",
+		Detail = "His storm crowns the summit east of Shen's peak · from the viewpoint above the White Pass, take the Storm Trail north and climb the cut stairs to the arch" },
+}
+
 function Objectives.resolve(facts: Facts): Objective?
 	if facts.InColosseum or facts.InBoss then
 		return nil
@@ -340,12 +348,20 @@ function Objectives.resolve(facts: Facts): Objective?
 			return { Key = "Boss:" .. nextBoss.Id, Title = "Challenge " .. nextBoss.Name,
 				Detail = "Traverse the arena mist in " .. string.gsub(nextBoss.Region, "(%l)(%u)", "%1 %2"), Target = { Kind = "Point", Position = approach } }
 		end
-		-- With Shen felled, the Twin Sentinels' court opens (expansion M4-01). It is named here, not in ENCOUNTERS, so
-		-- nothing points at it before Shen falls.
-		local court = if Overworld.Active then Overworld.Courts.TwinSentinels else nil
-		if court and facts.Bosses[court.Requires] and not facts.Bosses[court.Id] then
-			return { Key = "Boss:" .. court.Id, Title = "Challenge the Twin Sentinels",
-				Detail = "Their court stands on the high shelf east of the Bellwood · from the Bamboo Shrine, go east, then north along the court's west wall to its gate",
+		local court, rank = nil, math.huge
+		if Overworld.Active then
+			for id, candidate in Overworld.Courts do
+				if facts.Bosses[id] or (candidate.Requires and not facts.Bosses[candidate.Requires]) then continue end
+				local order = if candidate.Region == facts.Region then 0 else table.find(Overworld.RegionIds, candidate.Region) or math.huge
+				if not court or order < rank or (order == rank and id < court.Id) then
+					court, rank = candidate, order
+				end
+			end
+		end
+		if court then
+			local lines = COURT_LINES[court.Id]
+			return { Key = "Boss:" .. court.Id, Title = if lines then lines.Title else "Challenge the guardian of " .. court.Name,
+				Detail = if lines then lines.Detail else "Its gate stands in " .. string.gsub(court.Region, "(%l)(%u)", "%1 %2"),
 				Target = { Kind = "Point", Position = vec(court.Gate.Outside) } }
 		end
 	elseif not facts.BossFelled then
