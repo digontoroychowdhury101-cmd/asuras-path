@@ -567,3 +567,21 @@ The ledger is `work/titan_underhall_upload/uploads.json`. **Registered (4 Dec):*
 **Site.** The hall floor is at **Y 152** (agy-worker, `titan-underhall/SITE_HEIGHTS.md`). The lowest surface over the 240 x 240 footprint is 237.46, which leaves 17.5 studs of rock over a 68-stud nave ceiling. The placement findings are in `titan-underhall/PLACEMENT_AUDIT.md`. Its B4 is fixed: `LandmarkWorld.boreFloorAt` returns nil for a landmark with no `Tunnel`.
 
 **Review sheets:** `titan-underhall/kit/Underhall_Pillars_clay_sheet.jpg`, `Underhall_Pillars_baked_sheet.jpg` and `Underhall_Dais_bake_sheet.jpg`.
+
+**Cave shell and sinkhole lip (uploaded 4 Dec).** Built by `titan_underhall_shell.py` and `titan_underhall_lip.py` (ddc85e0). Each was embedded as one file under 12 MB with no split, and uploaded in three batches: bases, mirrors and lip. All nine are **Approved**:
+
+| Piece | Model asset |
+|---|---|
+| Underhall_ShellWall | 97135998935130 |
+| Underhall_ShellWall_M | 126561112129368 |
+| Underhall_ShellHaunch | 133708998510768 |
+| Underhall_ShellHaunch_M | 124847525660321 |
+| Underhall_ShellCeiling | 79029147545903 |
+| Underhall_ShellCeiling_MX | 98993722467683 |
+| Underhall_ShellCeiling_MY | 95110407246374 |
+| Underhall_ShellCeiling_MXY | 84231400458186 |
+| Underhall_SinkholeLip | 70374112583081 |
+
+- **Registered:** the readback read all nine (14 sub-meshes), and they were merged into `assets/LANDMARK_KIT_UPLOADED.json` by `work/titan_underhall_upload/prep_new_pieces.mjs`. `LandmarkKitRegistry` now holds 1,125 sub-meshes in 38 pieces. `test_underhall_kit.py` reports 0 pending.
+- **Shared maps:** Roblox deduplicated the mirrors' Color, Normal and Roughness maps onto the base piece's IDs. Only the ceiling Roots MetalnessMap came back as a second ID, one shared by all three ceiling mirrors.
+- **Placement:** follows `titan-underhall/shell_layout.json` (70 instances). The lip's `barrier` is an invisible anchored Cylinder over the oculus (local Z 95.5, size 7 x 52 x 52).

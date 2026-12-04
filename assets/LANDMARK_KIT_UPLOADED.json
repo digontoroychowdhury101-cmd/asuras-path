@@ -173,6 +173,60 @@
       "moderationState": "Approved",
       "operationId": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96",
       "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellCeiling": {
+      "assetId": "rbxassetid://79029147545903",
+      "moderationState": "Approved",
+      "operationId": "499e0859-d413-44e8-b752-011b206473e9",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellHaunch": {
+      "assetId": "rbxassetid://133708998510768",
+      "moderationState": "Approved",
+      "operationId": "6ccbd2f6-4d47-4c1a-9bff-3b72f470f2e7",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellWall": {
+      "assetId": "rbxassetid://97135998935130",
+      "moderationState": "Approved",
+      "operationId": "6fb90c67-38a7-4eaa-841b-725da59838aa",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellCeiling_MX": {
+      "assetId": "rbxassetid://98993722467683",
+      "moderationState": "Approved",
+      "operationId": "66d6f595-b063-4563-8854-495d430ce85b",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellCeiling_MXY": {
+      "assetId": "rbxassetid://84231400458186",
+      "moderationState": "Approved",
+      "operationId": "886be2d3-ea7a-450c-a2ca-a08005e30d5f",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellCeiling_MY": {
+      "assetId": "rbxassetid://95110407246374",
+      "moderationState": "Approved",
+      "operationId": "b5e0e55b-d571-46ab-a65f-128539c99bb9",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellHaunch_M": {
+      "assetId": "rbxassetid://124847525660321",
+      "moderationState": "Approved",
+      "operationId": "846f01fc-b77f-4f1b-839a-ab463253d1dc",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_ShellWall_M": {
+      "assetId": "rbxassetid://126561112129368",
+      "moderationState": "Approved",
+      "operationId": "cf4c7b29-7733-4c87-b973-9c9d41ae787c",
+      "uploaded": "2026-12-04"
+    },
+    "Underhall_SinkholeLip": {
+      "assetId": "rbxassetid://70374112583081",
+      "moderationState": "Approved",
+      "operationId": "ecc72c45-860e-453e-b905-15d05f3d0e15",
+      "uploaded": "2026-12-04"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -200,7 +254,7 @@
         "NormalMap": "rbxassetid://100337282691428",
         "RoughnessMap": "rbxassetid://140386268470283",
         "center": [
-          -258.0,
+          -258,
           369.5,
           -0.6952
         ],
@@ -230,7 +284,7 @@
         "NormalMap": "rbxassetid://124985785379693",
         "RoughnessMap": "rbxassetid://133618434156982",
         "center": [
-          258.0,
+          258,
           366.3902,
           -0.6952
         ],
@@ -310,7 +364,7 @@
         "NormalMap": "rbxassetid://111551762542764",
         "RoughnessMap": "rbxassetid://86373117211598",
         "center": [
-          0.0,
+          0,
           315.4264,
           -0.6952
         ],
@@ -358,7 +412,7 @@
         "NormalMap": "rbxassetid://107140106043133",
         "RoughnessMap": "rbxassetid://120889111238997",
         "center": [
-          258.0,
+          258,
           399.1658,
           -0.6952
         ],
@@ -374,7 +428,7 @@
         "NormalMap": "rbxassetid://107140106043133",
         "RoughnessMap": "rbxassetid://120889111238997",
         "center": [
-          -258.0,
+          -258,
           399.1658,
           -0.6952
         ],
@@ -454,7 +508,7 @@
         "NormalMap": "rbxassetid://81159706086899",
         "RoughnessMap": "rbxassetid://129776487667669",
         "center": [
-          258.0,
+          258,
           407.9002,
           -0.6952
         ],
@@ -470,7 +524,7 @@
         "NormalMap": "rbxassetid://81159706086899",
         "RoughnessMap": "rbxassetid://129776487667669",
         "center": [
-          -258.0,
+          -258,
           407.9002,
           -0.6952
         ],
@@ -486,7 +540,7 @@
         "NormalMap": "rbxassetid://87818997050696",
         "RoughnessMap": "rbxassetid://119006028375521",
         "center": [
-          -258.0,
+          -258,
           330.1,
           -0.6952
         ],
@@ -502,7 +556,7 @@
         "NormalMap": "rbxassetid://139150760517074",
         "RoughnessMap": "rbxassetid://78370823840503",
         "center": [
-          258.0,
+          258,
           330.1,
           -0.6952
         ],
@@ -901,9 +955,9 @@
         "NormalMap": "rbxassetid://120926341867043",
         "RoughnessMap": "rbxassetid://120332523645807",
         "center": [
-          0.0,
+          0,
           11.4727,
-          0.0
+          0
         ],
         "operations": {
           "Asset": "f2074776-6b27-495e-bd2b-558b700a799e"
@@ -948,9 +1002,9 @@
         "NormalMap": "rbxassetid://107684813365685",
         "RoughnessMap": "rbxassetid://101937587312813",
         "center": [
-          0.0,
+          0,
           11.2731,
-          0.0
+          0
         ],
         "operations": {
           "Asset": "ab684278-02d8-470e-80a8-537ab3d62f5c"
@@ -1011,9 +1065,9 @@
         "NormalMap": "rbxassetid://133993229396499",
         "RoughnessMap": "rbxassetid://92658351655266",
         "center": [
-          0.0,
+          0,
           4.5066,
-          0.0
+          0
         ],
         "operations": {
           "Asset": "56e9ea83-5aaa-4d5c-9338-f87cd4331b0e"
@@ -1075,9 +1129,9 @@
         "NormalMap": "rbxassetid://121518982565206",
         "RoughnessMap": "rbxassetid://113720599900053",
         "center": [
-          0.0,
+          0,
           4.5053,
-          0.0
+          0
         ],
         "operations": {
           "Asset": "b3438a95-d310-4b67-a259-371ee3c416aa"
@@ -15668,7 +15722,7 @@
         "NormalMap": "rbxassetid://139041077644737",
         "RoughnessMap": "rbxassetid://124799623143921",
         "center": [
-          0.0,
+          0,
           3.803,
           -0.4402
         ],
@@ -15715,9 +15769,9 @@
         "NormalMap": "rbxassetid://102030188253338",
         "RoughnessMap": "rbxassetid://121100121524846",
         "center": [
-          0.0,
+          0,
           5.0686,
-          0.0
+          0
         ],
         "operations": {
           "Asset": "90c44ecb-7f41-4ca6-ba23-97a53b782cc5"
@@ -15777,7 +15831,7 @@
         "NormalMap": "rbxassetid://92945996947115",
         "RoughnessMap": "rbxassetid://129135340229970",
         "center": [
-          0.0,
+          0,
           14.6335,
           17.9526
         ],
@@ -17416,7 +17470,7 @@
         "NormalMap": "rbxassetid://100352326504926",
         "RoughnessMap": "rbxassetid://118130645468041",
         "center": [
-          0.0,
+          0,
           3.5,
           0.122
         ],
@@ -17541,7 +17595,7 @@
         "RoughnessMap": "rbxassetid://90314040344643",
         "center": [
           0.13,
-          55.0,
+          55,
           48.7249
         ],
         "operations": {
@@ -17790,6 +17844,164 @@
         "RoughnessMap": "rbxassetid://129312925774548",
         "operations": {
           "Asset": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96"
+        }
+      }
+    },
+    "Underhall_ShellCeiling": {
+      "Underhall_ShellCeiling__Rock": {
+        "ColorMap": "rbxassetid://83804007854195",
+        "MeshId": "rbxassetid://73112909553991",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://75644375243381",
+        "RoughnessMap": "rbxassetid://74255759300910",
+        "operations": {
+          "Asset": "499e0859-d413-44e8-b752-011b206473e9"
+        }
+      },
+      "Underhall_ShellCeiling__Roots": {
+        "ColorMap": "rbxassetid://76293354260719",
+        "MeshId": "rbxassetid://86963828952979",
+        "MetalnessMap": "rbxassetid://121477170961581",
+        "NormalMap": "rbxassetid://79976041170554",
+        "RoughnessMap": "rbxassetid://71388554550094",
+        "operations": {
+          "Asset": "499e0859-d413-44e8-b752-011b206473e9"
+        }
+      }
+    },
+    "Underhall_ShellHaunch": {
+      "Underhall_ShellHaunch__Rock": {
+        "ColorMap": "rbxassetid://102837406302232",
+        "MeshId": "rbxassetid://115634283440982",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://119354079689461",
+        "RoughnessMap": "rbxassetid://82490764275764",
+        "operations": {
+          "Asset": "6ccbd2f6-4d47-4c1a-9bff-3b72f470f2e7"
+        }
+      }
+    },
+    "Underhall_ShellWall": {
+      "Underhall_ShellWall__Rock": {
+        "ColorMap": "rbxassetid://73940572790491",
+        "MeshId": "rbxassetid://114821587876787",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://89796119302625",
+        "RoughnessMap": "rbxassetid://86629096920719",
+        "operations": {
+          "Asset": "6fb90c67-38a7-4eaa-841b-725da59838aa"
+        }
+      }
+    },
+    "Underhall_ShellCeiling_MX": {
+      "Underhall_ShellCeiling_MX__Rock": {
+        "ColorMap": "rbxassetid://83804007854195",
+        "MeshId": "rbxassetid://107944381696440",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://75644375243381",
+        "RoughnessMap": "rbxassetid://74255759300910",
+        "operations": {
+          "Asset": "66d6f595-b063-4563-8854-495d430ce85b"
+        }
+      },
+      "Underhall_ShellCeiling_MX__Roots": {
+        "ColorMap": "rbxassetid://76293354260719",
+        "MeshId": "rbxassetid://70600233389102",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://79976041170554",
+        "RoughnessMap": "rbxassetid://71388554550094",
+        "operations": {
+          "Asset": "66d6f595-b063-4563-8854-495d430ce85b"
+        }
+      }
+    },
+    "Underhall_ShellCeiling_MXY": {
+      "Underhall_ShellCeiling_MXY__Rock": {
+        "ColorMap": "rbxassetid://83804007854195",
+        "MeshId": "rbxassetid://92637384626179",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://75644375243381",
+        "RoughnessMap": "rbxassetid://74255759300910",
+        "operations": {
+          "Asset": "886be2d3-ea7a-450c-a2ca-a08005e30d5f"
+        }
+      },
+      "Underhall_ShellCeiling_MXY__Roots": {
+        "ColorMap": "rbxassetid://76293354260719",
+        "MeshId": "rbxassetid://109135494387307",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://79976041170554",
+        "RoughnessMap": "rbxassetid://71388554550094",
+        "operations": {
+          "Asset": "886be2d3-ea7a-450c-a2ca-a08005e30d5f"
+        }
+      }
+    },
+    "Underhall_ShellCeiling_MY": {
+      "Underhall_ShellCeiling_MY__Rock": {
+        "ColorMap": "rbxassetid://83804007854195",
+        "MeshId": "rbxassetid://134182341991511",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://75644375243381",
+        "RoughnessMap": "rbxassetid://74255759300910",
+        "operations": {
+          "Asset": "b5e0e55b-d571-46ab-a65f-128539c99bb9"
+        }
+      },
+      "Underhall_ShellCeiling_MY__Roots": {
+        "ColorMap": "rbxassetid://76293354260719",
+        "MeshId": "rbxassetid://121971811362107",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://79976041170554",
+        "RoughnessMap": "rbxassetid://71388554550094",
+        "operations": {
+          "Asset": "b5e0e55b-d571-46ab-a65f-128539c99bb9"
+        }
+      }
+    },
+    "Underhall_ShellHaunch_M": {
+      "Underhall_ShellHaunch_M__Rock": {
+        "ColorMap": "rbxassetid://102837406302232",
+        "MeshId": "rbxassetid://83675990003088",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://119354079689461",
+        "RoughnessMap": "rbxassetid://82490764275764",
+        "operations": {
+          "Asset": "846f01fc-b77f-4f1b-839a-ab463253d1dc"
+        }
+      }
+    },
+    "Underhall_ShellWall_M": {
+      "Underhall_ShellWall_M__Rock": {
+        "ColorMap": "rbxassetid://73940572790491",
+        "MeshId": "rbxassetid://73808044964679",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://89796119302625",
+        "RoughnessMap": "rbxassetid://86629096920719",
+        "operations": {
+          "Asset": "cf4c7b29-7733-4c87-b973-9c9d41ae787c"
+        }
+      }
+    },
+    "Underhall_SinkholeLip": {
+      "Underhall_SinkholeLip__Rock": {
+        "ColorMap": "rbxassetid://116408114865147",
+        "MeshId": "rbxassetid://90803571084584",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://124956335165279",
+        "RoughnessMap": "rbxassetid://94934943964639",
+        "operations": {
+          "Asset": "ecc72c45-860e-453e-b905-15d05f3d0e15"
+        }
+      },
+      "Underhall_SinkholeLip__Roots": {
+        "ColorMap": "rbxassetid://133288855858815",
+        "MeshId": "rbxassetid://70683938712584",
+        "MetalnessMap": "rbxassetid://80133406256108",
+        "NormalMap": "rbxassetid://126821576113148",
+        "RoughnessMap": "rbxassetid://131490269027454",
+        "operations": {
+          "Asset": "ecc72c45-860e-453e-b905-15d05f3d0e15"
         }
       }
     }

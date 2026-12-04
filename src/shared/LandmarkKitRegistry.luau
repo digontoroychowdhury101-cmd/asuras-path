@@ -1169,4 +1169,36 @@ return {
 		["Underhall_SealingPillar__Jade"] = { MeshId = "rbxassetid://74710421613549", Asset = "rbxassetid://87384250307730", ColorMap = "rbxassetid://93827904486511", NormalMap = "rbxassetid://91072070813635", RoughnessMap = "rbxassetid://77022624517501", MetalnessMap = "rbxassetid://103214585572346" },
 		["Underhall_SealingPillar__Stone"] = { MeshId = "rbxassetid://104914056832829", Asset = "rbxassetid://87384250307730", ColorMap = "rbxassetid://140568567202964", NormalMap = "rbxassetid://100992428526588", RoughnessMap = "rbxassetid://129312925774548", MetalnessMap = "rbxassetid://103214585572346" },
 	},
+	["Underhall_ShellCeiling"] = {
+		["Underhall_ShellCeiling__Rock"] = { MeshId = "rbxassetid://73112909553991", Asset = "rbxassetid://79029147545903", ColorMap = "rbxassetid://83804007854195", NormalMap = "rbxassetid://75644375243381", RoughnessMap = "rbxassetid://74255759300910", MetalnessMap = "rbxassetid://80133406256108" },
+		["Underhall_ShellCeiling__Roots"] = { MeshId = "rbxassetid://86963828952979", Asset = "rbxassetid://79029147545903", ColorMap = "rbxassetid://76293354260719", NormalMap = "rbxassetid://79976041170554", RoughnessMap = "rbxassetid://71388554550094", MetalnessMap = "rbxassetid://121477170961581" },
+	},
+	["Underhall_ShellCeiling_MX"] = {
+		["Underhall_ShellCeiling_MX__Rock"] = { MeshId = "rbxassetid://107944381696440", Asset = "rbxassetid://98993722467683", ColorMap = "rbxassetid://83804007854195", NormalMap = "rbxassetid://75644375243381", RoughnessMap = "rbxassetid://74255759300910", MetalnessMap = "rbxassetid://80133406256108" },
+		["Underhall_ShellCeiling_MX__Roots"] = { MeshId = "rbxassetid://70600233389102", Asset = "rbxassetid://98993722467683", ColorMap = "rbxassetid://76293354260719", NormalMap = "rbxassetid://79976041170554", RoughnessMap = "rbxassetid://71388554550094", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellCeiling_MXY"] = {
+		["Underhall_ShellCeiling_MXY__Rock"] = { MeshId = "rbxassetid://92637384626179", Asset = "rbxassetid://84231400458186", ColorMap = "rbxassetid://83804007854195", NormalMap = "rbxassetid://75644375243381", RoughnessMap = "rbxassetid://74255759300910", MetalnessMap = "rbxassetid://80133406256108" },
+		["Underhall_ShellCeiling_MXY__Roots"] = { MeshId = "rbxassetid://109135494387307", Asset = "rbxassetid://84231400458186", ColorMap = "rbxassetid://76293354260719", NormalMap = "rbxassetid://79976041170554", RoughnessMap = "rbxassetid://71388554550094", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellCeiling_MY"] = {
+		["Underhall_ShellCeiling_MY__Rock"] = { MeshId = "rbxassetid://134182341991511", Asset = "rbxassetid://95110407246374", ColorMap = "rbxassetid://83804007854195", NormalMap = "rbxassetid://75644375243381", RoughnessMap = "rbxassetid://74255759300910", MetalnessMap = "rbxassetid://80133406256108" },
+		["Underhall_ShellCeiling_MY__Roots"] = { MeshId = "rbxassetid://121971811362107", Asset = "rbxassetid://95110407246374", ColorMap = "rbxassetid://76293354260719", NormalMap = "rbxassetid://79976041170554", RoughnessMap = "rbxassetid://71388554550094", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellHaunch"] = {
+		["Underhall_ShellHaunch__Rock"] = { MeshId = "rbxassetid://115634283440982", Asset = "rbxassetid://133708998510768", ColorMap = "rbxassetid://102837406302232", NormalMap = "rbxassetid://119354079689461", RoughnessMap = "rbxassetid://82490764275764", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellHaunch_M"] = {
+		["Underhall_ShellHaunch_M__Rock"] = { MeshId = "rbxassetid://83675990003088", Asset = "rbxassetid://124847525660321", ColorMap = "rbxassetid://102837406302232", NormalMap = "rbxassetid://119354079689461", RoughnessMap = "rbxassetid://82490764275764", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellWall"] = {
+		["Underhall_ShellWall__Rock"] = { MeshId = "rbxassetid://114821587876787", Asset = "rbxassetid://97135998935130", ColorMap = "rbxassetid://73940572790491", NormalMap = "rbxassetid://89796119302625", RoughnessMap = "rbxassetid://86629096920719", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_ShellWall_M"] = {
+		["Underhall_ShellWall_M__Rock"] = { MeshId = "rbxassetid://73808044964679", Asset = "rbxassetid://126561112129368", ColorMap = "rbxassetid://73940572790491", NormalMap = "rbxassetid://89796119302625", RoughnessMap = "rbxassetid://86629096920719", MetalnessMap = "rbxassetid://80133406256108" },
+	},
+	["Underhall_SinkholeLip"] = {
+		["Underhall_SinkholeLip__Rock"] = { MeshId = "rbxassetid://90803571084584", Asset = "rbxassetid://70374112583081", ColorMap = "rbxassetid://116408114865147", NormalMap = "rbxassetid://124956335165279", RoughnessMap = "rbxassetid://94934943964639", MetalnessMap = "rbxassetid://80133406256108" },
+		["Underhall_SinkholeLip__Roots"] = { MeshId = "rbxassetid://70683938712584", Asset = "rbxassetid://70374112583081", ColorMap = "rbxassetid://133288855858815", NormalMap = "rbxassetid://126821576113148", RoughnessMap = "rbxassetid://131490269027454", MetalnessMap = "rbxassetid://80133406256108" },
+	},
 }
