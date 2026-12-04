@@ -441,3 +441,29 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 - **Changes (all circular in N, seam stays clean):** hiss raised so the mono sum (L+R)/2 holds 15.4% in 2 to 8 kHz (v3: 6.8%), 80% shared between channels; hiss gain follows the bed's own 200 ms envelope (r 0.82 own check); bed rings notched (1141 Hz, 775 Hz, 501 Hz); hiss edge now a raised-cosine roll-off from 5.5 to 9 kHz instead of a 7 kHz wall.
 - **Numbers (own check):** -28.1 LUFS, peak -15.8 dBFS, last/first 50 ms -28.9/-28.6 dB, wrap step 0.0139 vs p99 step 0.0180, 0 dropouts, 100 ms span 4.1 dB. Ring prominence over local median 1141/775/501 Hz: 9.5/10.8/5.9 dB in the bed, now 1.5/4.8/2.3 dB.
 - **agy audit (slot 2, claimed and released): PASS on all five checks.** Mono 2 to 8 kHz 15.5%, no cliff at 7 kHz (a steep knee near 7.5 to 8 kHz is worth a listen), ring prominence 4.6/5.1/-1.3 dB by its own method, envelope coupling r 0.60 by its own band split, no voices or music. Fit: cold wind bed for dark fantasy. Ear check still owed.
+
+### Ossuary bells (4 Dec 2026, win-134; creator: both bells ring, sounds from ElevenLabs, agy-worker reviews)
+
+- **Counter (`account_get_usage`, Starter):** before the first take 11,027 of 40,000, after the two first takes 11,061, after the mourning bell retake 11,078. Overage 0 USD throughout. Each run was priced with `estimate_only` first and made one generation (`eleven_text_to_sound_v3`). No add-ons.
+- **Great bell, `sfx/ossuary_great_bell.mp3` (one take): PASS (agy-worker audit, its own measurement).**
+  - One strike at 0.555 s. Strike tone 106 Hz, inharmonic partials at 143, 283 (strongest), 520, 729 and 901 Hz. Nothing above 2 kHz.
+  - Smooth tail: -43 dB at 8 s, -60 dB at 13 s. No clipping; raw peak -8.2 dBFS.
+  - Written to `normalised/sfx/ossuary_great_bell.ogg`: trimmed to 10 ms before the strike, mono, -18.4 LUFS, true peak -1.19 dBFS, 14.46 s.
+  - Its 13 s tail overlaps the next strike (every 1.7 s while swinging), so a swinging bell drones, as a real one does.
+- **Mourning bell, first take `sfx/ossuary_mourning_bell.mp3`: REJECT.** Two hits (0.13 and 0.24 s), and 97% of the energy at 4 to 8 kHz: a bright ting.
+- **Retake `sfx/ossuary_mourning_bell_v2.mp3` (17 credits): REJECT (agy audit, exit 0).**
+  - Problems: a rattle double hit; 99.9% of the energy above 2 kHz (strongest 5.8 kHz); -40 dB already at 0.96 s.
+  - ElevenLabs renders "bell" bright whatever the prompt says, so no third generation.
+- **Final mourning bell: derived from the passed great bell take**, `normalised/derive_mourning_bell.py` (our own processing, no new generation).
+  - Processing: raised 1.45x by resampling, low-pass at 1.8 kHz, 3.2 s kept with an extra exponential decay (tau 0.62 s from the strike), mono at -18 LUFS.
+  - Output: `normalised/sfx/ossuary_mourning_bell.ogg`.
+- **Mourning bell audit (agy-worker; agy itself timed out, so the worker measured):**
+  - One strike at 0.014 s; strongest partial 411 Hz, ratio 1.452 to the great bell's 283 Hz.
+  - 92.5% of the energy below 900 Hz, none above 2 kHz.
+  - -40 dB at 2.0 s; true peak -3.2 dBFS; -18.0 LUFS.
+  - Flagged: an 8 dB bloom in the 300 to 600 Hz band at 0.26 s. After its suggested fix (decay from the strike), 6.6 dB at 0.2 s, and a 0.55 dB largest tail step (2.25 s to -40 dB).
+  - Accepted: the bloom is the great bell's own hum bloom, which passed. Same metal, smaller voice.
+- **Owed:**
+  - ear check of both;
+  - upload both OGGs and add the keys `OssuaryGreatBell` and `OssuaryMourningBell` to `PresentationAssets.Audio` (the keys `src/client/Controllers/Bells.client.luau` plays from each bell's SoundKey);
+  - Play check.

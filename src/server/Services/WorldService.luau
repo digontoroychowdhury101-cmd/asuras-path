@@ -1822,6 +1822,17 @@ function WorldService.Start()
 	if not liftStarted then
 		warn("[WorldService] Lift startup failed: " .. tostring(liftProblem))
 	end
+	local bellModule = script.Parent:FindFirstChild("BellService")
+	if bellModule and bellModule:IsA("ModuleScript") then
+		local bellStarted, bellProblem = pcall(function()
+			local service = require(bellModule)
+			service.Start()
+			table.insert(disconnectors, service.Destroy)
+		end)
+		if not bellStarted then
+			warn("[WorldService] Bell startup failed: " .. tostring(bellProblem))
+		end
+	end
 end
 
 function WorldService.Destroy()

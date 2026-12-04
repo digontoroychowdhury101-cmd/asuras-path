@@ -365,6 +365,9 @@
           "LiftRules": {
             "$path": "src/shared/LiftRules.luau"
           },
+          "BellSwing": {
+            "$path": "src/shared/BellSwing.luau"
+          },
           "GraveRobberCamp": {
             "$path": "src/shared/GraveRobberCamp.luau"
           },
@@ -797,6 +800,9 @@
           "LiftService": {
             "$path": "src/server/Services/LiftService.luau"
           },
+          "BellService": {
+            "$path": "src/server/Services/BellService.luau"
+          },
           "GraveRobberCampService": {
             "$path": "src/server/Services/GraveRobberCampService.luau"
           },
@@ -1016,6 +1022,9 @@
         },
         "Lift": {
           "$path": "src/client/Controllers/Lift.client.luau"
+        },
+        "Bells": {
+          "$path": "src/client/Controllers/Bells.client.luau"
         },
         "AsurasPath": {
           "$className": "Folder",
