@@ -934,6 +934,9 @@ Overworld.Blockout = {
 		-- (about 19 degrees, on its own contours), each from one
 		-- level landing (TerrainDef.WyrmApex.Landings) to the next. A stair leaves a landing 24 studs uphill of where the one
 		-- below arrives, so neither the flights nor their beds touch. Late (all but the spur stair): laid after the landings, so the cut (uphill) and fill stay.
+		-- The Storm Trail leaves the viewpoint (a scramble node, so no road) down a cut stair onto the trail's head.
+		{ Id = "StormScramble", Region = "MountainAscent", A = v(-6788, 1101.6, -6590), B = v(-6650, 1028.5, -6475), Width = 8, Bed = 12, Late = true,
+			Edges = { "M3_Viewpoint>M6_StormTrail" } },
 		{ Id = "StormLedge1", Region = "MountainAscent", A = v(-6545, 1089.3, -7490), B = v(-6575, 1145, -7598), Width = 12, Bed = 12,
 			Edges = { "M6_StormGlen>M6_Ledge1" } },
 		{ Id = "StormLedge2", Region = "MountainAscent", A = v(-6551, 1145, -7605), B = v(-6220, 1285, -7700), Width = 12, Bed = 12, Late = true,
@@ -1898,7 +1901,11 @@ function Overworld.baseAt(x: number, z: number): number
 	local S = def.Summit
 	h = smax(h, S.Y - S.Slope * math.sqrt((x - S.Peak.X) ^ 2 + (z - S.Peak.Z) ^ 2), 40)
 	local A = def.WyrmApex
-	h = smax(h, A.Y - A.Slope * Overworld.apexRim(x, z), A.Blend)
+	-- A blend that is exactly max(h, cone) once the two differ by Blend: the sqrt smax lifts every height a little,
+	-- so far from the crown it moved written ground (the bowls and hooks of Frostmere).
+	local cone = A.Y - A.Slope * Overworld.apexRim(x, z)
+	local gap = math.abs(h - cone)
+	h = math.max(h, cone) + (if gap < A.Blend then (A.Blend - gap) ^ 2 / (4 * A.Blend) else 0)
 
 	local top = -math.huge
 	for _, s in near(D.crestIndex, x, z) do

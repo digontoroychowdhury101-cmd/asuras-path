@@ -55,7 +55,12 @@ end
 -- (x -2675..-1600 and z -5475..-3975 on this grid, up to 271 studs of fill on the north rim); +338424.1.
 -- Re-baselined expansion C-03 (D17): the Twins' court grows south to 240 x 280 (arena pad HX 136, HZ 156 at Z -3140); the
 -- ground moves only within x -2175..-1625, z -3425..-2850 (largest change 60.3 studs); -7470.8 on the sum. Owner's OK, 4 Dec.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177569500.6035) < 1e-8 * 177569500.6035)
+-- Re-baselined expansion M4 (Sovereign Wu, 690d6da): the Starless Observatory pad on the Golden Ravine plateau; the ground moves
+-- only within x -7875..-6850, z -3150..-1575 (up to 46.5 studs); +3196.5 on the sum.
+-- Re-baselined Wyrm apex (25db4f2 and the Storm Trail fix): the Storm Crown (TerrainDef.WyrmApex), its calm skirt, the Storm Trail
+-- road, landings and cut-stair beds; the ground moves only within x -7275..-5500, z -9200..-6300 (up to 539.7 studs raised at the
+-- crown). The crown's blend is now exactly max(h, cone) beyond Blend, so nothing farther moves; +1774856.3 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179347553.4478) < 1e-8 * 179347553.4478)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end
