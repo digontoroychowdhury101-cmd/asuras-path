@@ -1,0 +1,2658 @@
+{
+  "seed": "underhall-shell",
+  "constants": {
+    "slice_width": 48,
+    "haunch_z": 38,
+    "haunch_reach": 22,
+    "ceiling_z": 65,
+    "oculus_centre": [
+      8,
+      72
+    ],
+    "oculus_radius": 22,
+    "oculus_clearance": 24,
+    "wall_x": [
+      -132,
+      132
+    ],
+    "wall_y": [
+      -126,
+      126
+    ],
+    "ceiling_x": [
+      -110,
+      110
+    ],
+    "ceiling_y": [
+      -104,
+      104
+    ],
+    "temple_floor_size": [
+      240,
+      240
+    ],
+    "tunnel_y": -20,
+    "tunnel_z": 45
+  },
+  "yaw_convention": "Yaw rotates about +Z in degrees, counter-clockwise seen from above. Local -Y maps to (sin(t), -cos(t)).",
+  "roblox_convention": "Landmark kit import turns glTF 180 degrees about +Y (tools/assets/glb_split.py). Blender (x, y, z) maps to Roblox (-x, z, y) in studs relative to the hall origin. Blender +Z yaw keeps its sign about Roblox +Y. CFrame stores the authored pivot position followed by the row-major rotation matrix.",
+  "variants": [
+    {
+      "name": "Underhall_ShellWall",
+      "piece": "Underhall_ShellWall",
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellWall_M",
+      "piece": "Underhall_ShellWall",
+      "mirror_x": true,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellHaunch",
+      "piece": "Underhall_ShellHaunch",
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellHaunch_M",
+      "piece": "Underhall_ShellHaunch",
+      "mirror_x": true,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellCeiling",
+      "piece": "Underhall_ShellCeiling",
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellCeiling_MX",
+      "piece": "Underhall_ShellCeiling",
+      "mirror_x": true,
+      "mirror_y": false
+    },
+    {
+      "name": "Underhall_ShellCeiling_MY",
+      "piece": "Underhall_ShellCeiling",
+      "mirror_x": false,
+      "mirror_y": true
+    },
+    {
+      "name": "Underhall_ShellCeiling_MXY",
+      "piece": "Underhall_ShellCeiling",
+      "mirror_x": true,
+      "mirror_y": true
+    },
+    {
+      "name": "Underhall_SinkholeLip",
+      "piece": "Underhall_SinkholeLip",
+      "mirror_x": false,
+      "mirror_y": false
+    }
+  ],
+  "rules": [
+    "Yaw rotates about +Z in degrees, counter-clockwise seen from above. Local -Y maps to (sin(t), -cos(t)).",
+    "Rotation maps (lx, ly) to (lx*cos(t) - ly*sin(t), lx*sin(t) + ly*cos(t)).",
+    "Wall yaw aims local -Y into the hall. Wall slices are evenly spaced with seeded X mirrors.",
+    "Each haunch uses its wall slice's X, Y, yaw and mirror, and reaches inward to the roof.",
+    "Ceiling yaw is 0. Each column shares an X mirror and each row shares a Y mirror.",
+    "Omit a tile when the closest point on its square is less than 24 studs from the oculus centre.",
+    "Ceiling grid and wall slice indices are zero-based and increase along the plan axes.",
+    "Corner overlap spans are measured along the named slice. Nominal wall lines meet at a point.",
+    "Leave a placement gap at the east-wall tunnel mouth using the listed haunches.",
+    "Place the sinkhole lip at the shaft axis at hall-floor level."
+  ],
+  "instances": [
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -108.0,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          108.0,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          108.0,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -64.8,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          64.8,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          64.8,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -21.6,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          21.6,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          21.6,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        21.6,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          -21.6,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -21.6,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        64.8,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          -64.8,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -64.8,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        108.0,
+        -126,
+        0
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -108.0,
+          0,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -108.0,
+          0,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -108.0,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          108.0,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          108.0,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -64.8,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          64.8,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          64.8,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -21.6,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          21.6,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          21.6,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        21.6,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -21.6,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -21.6,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        64.8,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          -64.8,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -64.8,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        108.0,
+        126,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -108.0,
+          0,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -108.0,
+          0,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        -102.0,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          -102.0
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          -102.0,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        -61.2,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          -61.2
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          -61.2,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        -20.4,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          -20.4
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          -20.4,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        20.4,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          20.4
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          20.4,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        61.2,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          61.2
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          61.2,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        132,
+        102.0,
+        0
+      ],
+      "yaw_deg": 270,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          -132,
+          0,
+          102.0
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          0,
+          102.0,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        -102.0,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          -102.0
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          -102.0,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        -61.2,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          -61.2
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          -61.2,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        -20.4,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          -20.4
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          -20.4,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        20.4,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          20.4
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          20.4,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        61.2,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall_M",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          61.2
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          61.2,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellWall",
+      "position": [
+        -132,
+        102.0,
+        0
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellWall",
+      "roblox": {
+        "position": [
+          132,
+          0,
+          102.0
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          0,
+          102.0,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -108.0,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          108.0,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          108.0,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -64.8,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          64.8,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          64.8,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -21.6,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          21.6,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          21.6,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        21.6,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          -21.6,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -21.6,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        64.8,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          -64.8,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -64.8,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        108.0,
+        -126,
+        38
+      ],
+      "yaw_deg": 180,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -108.0,
+          38,
+          -126
+        ],
+        "yaw_deg": 180,
+        "cframe": [
+          -108.0,
+          38,
+          -126,
+          -1.0,
+          0,
+          1.2246467991473532e-16,
+          0,
+          1,
+          0,
+          -1.2246467991473532e-16,
+          0,
+          -1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -108.0,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          108.0,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          108.0,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -64.8,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          64.8,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          64.8,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -21.6,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          21.6,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          21.6,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        21.6,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -21.6,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -21.6,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        64.8,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          -64.8,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -64.8,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        108.0,
+        126,
+        38
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -108.0,
+          38,
+          126
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -108.0,
+          38,
+          126,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        -102.0,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          -102.0
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          -102.0,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        -61.2,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          -61.2
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          -61.2,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        -20.4,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          -20.4
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          -20.4,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        20.4,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          20.4
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          20.4,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        61.2,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          61.2
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          61.2,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        132,
+        102.0,
+        38
+      ],
+      "yaw_deg": 270,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          -132,
+          38,
+          102.0
+        ],
+        "yaw_deg": 270,
+        "cframe": [
+          -132,
+          38,
+          102.0,
+          -1.8369701987210297e-16,
+          0,
+          -1.0,
+          0,
+          1,
+          0,
+          1.0,
+          0,
+          -1.8369701987210297e-16
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        -102.0,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          -102.0
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          -102.0,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        -61.2,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          -61.2
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          -61.2,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        -20.4,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          -20.4
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          -20.4,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        20.4,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          20.4
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          20.4,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        61.2,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": true,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch_M",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          61.2
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          61.2,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellHaunch",
+      "position": [
+        -132,
+        102.0,
+        38
+      ],
+      "yaw_deg": 90,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_ShellHaunch",
+      "roblox": {
+        "position": [
+          132,
+          38,
+          102.0
+        ],
+        "yaw_deg": 90,
+        "cframe": [
+          132,
+          38,
+          102.0,
+          6.123233995736766e-17,
+          0,
+          1.0,
+          0,
+          1,
+          0,
+          -1.0,
+          0,
+          6.123233995736766e-17
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -86.0,
+        -80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          86.0,
+          65,
+          -80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          86.0,
+          65,
+          -80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -43.0,
+        -80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          43.0,
+          65,
+          -80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          43.0,
+          65,
+          -80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        0.0,
+        -80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -0.0,
+          65,
+          -80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -0.0,
+          65,
+          -80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        43.0,
+        -80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -43.0,
+          65,
+          -80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -43.0,
+          65,
+          -80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        86.0,
+        -80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling_MX",
+      "roblox": {
+        "position": [
+          -86.0,
+          65,
+          -80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -86.0,
+          65,
+          -80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -86.0,
+        -40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          86.0,
+          65,
+          -40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          86.0,
+          65,
+          -40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -43.0,
+        -40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          43.0,
+          65,
+          -40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          43.0,
+          65,
+          -40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        0.0,
+        -40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -0.0,
+          65,
+          -40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -0.0,
+          65,
+          -40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        43.0,
+        -40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -43.0,
+          65,
+          -40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -43.0,
+          65,
+          -40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        86.0,
+        -40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling_MX",
+      "roblox": {
+        "position": [
+          -86.0,
+          65,
+          -40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -86.0,
+          65,
+          -40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -86.0,
+        0.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          86.0,
+          65,
+          0.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          86.0,
+          65,
+          0.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -43.0,
+        0.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          43.0,
+          65,
+          0.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          43.0,
+          65,
+          0.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        0.0,
+        0.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -0.0,
+          65,
+          0.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -0.0,
+          65,
+          0.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        43.0,
+        0.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -43.0,
+          65,
+          0.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -43.0,
+          65,
+          0.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        86.0,
+        0.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling_MX",
+      "roblox": {
+        "position": [
+          -86.0,
+          65,
+          0.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -86.0,
+          65,
+          0.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -86.0,
+        40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          86.0,
+          65,
+          40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          86.0,
+          65,
+          40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -43.0,
+        40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          43.0,
+          65,
+          40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          43.0,
+          65,
+          40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        86.0,
+        40.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling_MX",
+      "roblox": {
+        "position": [
+          -86.0,
+          65,
+          40.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -86.0,
+          65,
+          40.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -86.0,
+        80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          86.0,
+          65,
+          80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          86.0,
+          65,
+          80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -43.0,
+        80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          43.0,
+          65,
+          80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          43.0,
+          65,
+          80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        86.0,
+        80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": true,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling_MX",
+      "roblox": {
+        "position": [
+          -86.0,
+          65,
+          80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -86.0,
+          65,
+          80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    },
+    {
+      "piece": "Underhall_SinkholeLip",
+      "position": [
+        8,
+        72,
+        0
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": null,
+      "variant": "Underhall_SinkholeLip",
+      "roblox": {
+        "position": [
+          -8,
+          0,
+          72
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -8,
+          0,
+          72,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      }
+    }
+  ],
+  "omitted_ceiling": [
+    {
+      "centre": [
+        0.0,
+        40.0
+      ],
+      "column": 2,
+      "row": 3,
+      "closest_point_distance": 8.0,
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "centre": [
+        43.0,
+        40.0
+      ],
+      "column": 3,
+      "row": 3,
+      "closest_point_distance": 13.601470508735444,
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "centre": [
+        0.0,
+        80.0
+      ],
+      "column": 2,
+      "row": 4,
+      "closest_point_distance": 0.0,
+      "mirror_x": false,
+      "mirror_y": false
+    },
+    {
+      "centre": [
+        43.0,
+        80.0
+      ],
+      "column": 3,
+      "row": 4,
+      "closest_point_distance": 11.0,
+      "mirror_x": false,
+      "mirror_y": false
+    }
+  ],
+  "corner_overlaps": [
+    {
+      "slice": "south[0]",
+      "perpendicular_wall": "west",
+      "axis": "x",
+      "slice_span": [
+        -132.0,
+        -84.0
+      ],
+      "overlap_span": [
+        -132,
+        -132
+      ]
+    },
+    {
+      "slice": "south[5]",
+      "perpendicular_wall": "east",
+      "axis": "x",
+      "slice_span": [
+        84.0,
+        132.0
+      ],
+      "overlap_span": [
+        132,
+        132
+      ]
+    },
+    {
+      "slice": "north[0]",
+      "perpendicular_wall": "west",
+      "axis": "x",
+      "slice_span": [
+        -132.0,
+        -84.0
+      ],
+      "overlap_span": [
+        -132,
+        -132
+      ]
+    },
+    {
+      "slice": "north[5]",
+      "perpendicular_wall": "east",
+      "axis": "x",
+      "slice_span": [
+        84.0,
+        132.0
+      ],
+      "overlap_span": [
+        132,
+        132
+      ]
+    },
+    {
+      "slice": "east[0]",
+      "perpendicular_wall": "south",
+      "axis": "y",
+      "slice_span": [
+        -126.0,
+        -78.0
+      ],
+      "overlap_span": [
+        -126,
+        -126
+      ]
+    },
+    {
+      "slice": "east[5]",
+      "perpendicular_wall": "north",
+      "axis": "y",
+      "slice_span": [
+        78.0,
+        126.0
+      ],
+      "overlap_span": [
+        126,
+        126
+      ]
+    },
+    {
+      "slice": "west[0]",
+      "perpendicular_wall": "south",
+      "axis": "y",
+      "slice_span": [
+        -126.0,
+        -78.0
+      ],
+      "overlap_span": [
+        -126,
+        -126
+      ]
+    },
+    {
+      "slice": "west[5]",
+      "perpendicular_wall": "north",
+      "axis": "y",
+      "slice_span": [
+        78.0,
+        126.0
+      ],
+      "overlap_span": [
+        126,
+        126
+      ]
+    }
+  ],
+  "tunnel_mouth_haunch": [
+    {
+      "position": [
+        132,
+        -20.4,
+        38
+      ],
+      "mirror_x": true
+    }
+  ],
+  "counts": {
+    "Underhall_ShellWall": 24,
+    "Underhall_ShellHaunch": 24,
+    "Underhall_ShellCeiling": 21,
+    "Underhall_SinkholeLip": 1,
+    "omitted_ceiling": 4
+  }
+}

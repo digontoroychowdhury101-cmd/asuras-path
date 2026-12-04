@@ -129,6 +129,8 @@ echo "[12/14] Testing Audiovisual Modules & Imported Media (engine fakes)..."
 python3 tools/test_audiovisual.py
 python3 tools/test_github_reuse.py
 python3 tools/test_kit_registry.py
+python3 tools/test_underhall_kit.py
+python3 tools/test_underhall_shell_layout.py
 python3 tools/test_vesperhold_layout_sizes.py
 
 echo "[13/14] Syntax-compiling every source script..."
