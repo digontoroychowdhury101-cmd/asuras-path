@@ -1074,6 +1074,17 @@ local function tickLake()
 end
 
 local function endFight(gateId: string, victory: boolean)
+	-- "8 Spirit Iron Ore, 1 Crimson Fire Gem": a short, stable list for the reward line (expansion C-01).
+	local function materialList(materials: { [string]: number }): string
+		local names = {}
+		for name in materials do table.insert(names, name) end
+		table.sort(names)
+		local parts = {}
+		for _, name in names do
+			table.insert(parts, string.format("%d %s", materials[name], (string.gsub(name, "(%l)(%u)", "%1 %2"))))
+		end
+		return table.concat(parts, ", ")
+	end
 	local fight = fights[gateId]
 	if not fight then
 		return
@@ -1105,7 +1116,14 @@ local function endFight(gateId: string, victory: boolean)
 				flush(s)
 				local credited = not fight.Credited or fight.Credited[userId] == true
 				enqueue(s, "BossDefeat", function(store: any): (boolean, string?)
-					return store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited)
+					local ok, err, paid = store:RecordBossDefeat(userId, fight.BossId, boss.Essence, credited)
+					-- Expansion C-01: once the write lands, the earner alone hears what it paid (BossHud's reward line). A victory
+					-- that paid nothing, or a refused write, sends no cue. An offline suite may load this without the per-player cue.
+					if ok and paid and Characters.CueTo and (paid.essence > 0 or next(paid.materials) ~= nil) then
+						Characters.CueTo(s.Player, "BossPaid", fight.BossEntity, { boss = fight.BossId,
+							paid = { essence = paid.essence, materials = materialList(paid.materials), owed = paid.owed == true } })
+					end
+					return ok, err
 				end)
 				if hasTelemetry then Telemetry.bossWon(s.Player, fight.BossId) end
 			end

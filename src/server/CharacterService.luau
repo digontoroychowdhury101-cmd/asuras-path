@@ -2095,6 +2095,12 @@ function Service.Cue(kind: string, sourceId: number, payload: { [string]: any })
 	eventRemote:FireAllClients({ v = PROTOCOL_TAG, t = simTime, cue = kind, s = sourceId, d = payload })
 end
 
+-- The same cue, sent to one player only (expansion C-01: the reward line only its earner sees). A player who has left gets none.
+function Service.CueTo(player: Player, kind: string, sourceId: number, payload: { [string]: any })
+	if player.Parent == nil then return end
+	eventRemote:FireClient(player, { v = PROTOCOL_TAG, t = simTime, cue = kind, s = sourceId, d = payload })
+end
+
 function Service.SpawnEnemy(spec: EnemySpec): number?
 	assert(Weapons.Weapons[spec.Weapon] ~= nil, "Unknown enemy weapon")
 	return spawnEnemy(spec, nil)

@@ -255,6 +255,44 @@ do
 	check("the fight ends", fights.gate == nil)
 end
 
+-- C-01: once each write lands, the earner alone gets a BossPaid cue with what it paid; an unpaid victory sends none.
+do
+	local first = assert(string.find(world, "local function endFight(", 1, true))
+	local after = assert(string.find(world, "\nlocal function startFight(", first, true))
+	local sessions = { [A] = session(A), [B] = session(B), [C] = session(C) }
+	for _, s in sessions do (s :: any).Bosses = {} end
+	local results: { [number]: any } = {
+		[A] = { true, nil, { essence = 900, materials = { SpiritIronOre = 8, CrimsonFireGem = 1 }, owed = false } },
+		[B] = { true, nil, { essence = 900, materials = { StarfallShard = 4 }, owed = true } },
+		[C] = { true, nil, { essence = 0, materials = {}, owed = false } },
+	}
+	local sent: { [number]: any } = {}
+	local fights: any = { gate = { Gate = { Boss = "Wu" }, BossId = "Wu", BossEntity = -9, Participants = { [A] = true, [B] = true, [C] = true }, StartedAt = 0 } }
+	local env: any = {
+		fights = fights, sessions = sessions, setGate = function() end, hasTelemetry = false,
+		EncounterHandoff = { forget = function() end }, World = { Bosses = { Wu = { Essence = 900, Arena = { Center = { X = 0, Z = 0 } } } } },
+		publish = function() end, flush = function() end,
+		enqueue = function(_s, _label, run)
+			run({ RecordBossDefeat = function(_, userId) return table.unpack(results[userId], 1, 3) end })
+		end,
+		BossArenas = { loot = function() end }, Vector3 = Vector3,
+		Characters = { Cue = function() end, GetEntity = function() return nil end,
+			CueTo = function(player, kind, source, data)
+				for id, s in sessions do if s.Player == player then sent[id] = { kind = kind, source = source, data = data } end end
+			end },
+		AI = { BossLedger = function() return nil end, DespawnBoss = function() end },
+		table = table, next = next, string = string, type = type, tostring = tostring,
+	}
+	local endFight = luau.load(string.sub(world, first, after) .. "\nreturn endFight", { environment = env })()
+	endFight("gate", true)
+	local a, b = sent[A], sent[B]
+	check("C-01 a paid victory sends BossPaid to that player with its Essence and a short material list", a ~= nil and a.kind == "BossPaid"
+		and a.source == -9 and a.data.boss == "Wu" and a.data.paid.essence == 900
+		and a.data.paid.materials == "1 Crimson Fire Gem, 8 Spirit Iron Ore" and a.data.paid.owed == false)
+	check("C-01 a payment that clears an owed mark says so", b ~= nil and b.data.paid.owed == true and b.data.paid.materials == "4 Starfall Shard")
+	check("C-01 a victory that paid nothing sends no BossPaid", sent[C] == nil)
+end
+
 do
 	-- The real store: an uncredited defeat moves progression and grants nothing; a later credited one gives the remembrance.
 	local data: { [string]: any } = {}
@@ -307,6 +345,150 @@ do
 	check("commits behind a throwing commit and a throwing rollback still run", ran[1] == "Next" and ran[2] == "Last")
 	check("the queue is free again afterwards", s.Processing == false and #s.Queue == 0)
 	check("each failure is warned once", warnings == 4)
+end
+
+-- C-01: Owed marks and settlement must fail now. Progression, no-pay, repeat-pay, and version checks are guards.
+do
+	local data: { [string]: any } = {}
+	local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "share", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	local function sameMaterials(before: { [string]: number }, after: { [string]: number }): boolean
+		for id, amount in before do
+			if after[id] ~= amount then return false end
+		end
+		for id, amount in after do
+			if before[id] ~= amount then return false end
+		end
+		return true
+	end
+
+	assert(store:Load(79))
+	local essence = assert(store:Souls(79)).essence
+	local initialMaterials = data.Player_79.profile.inventory.Materials
+	assert(store:RecordBossDefeat(79, "OweWu", 900, false))
+	local first = assert(store:Souls(79))
+	local firstOwed = (first.world :: any).unpaidBosses
+	check("C-01 carried first defeat records boss progression", first.world.bosses.OweWu == true)
+	check("C-01 carried first defeat grants no Essence, materials, or remembrance", first.essence == essence
+		and sameMaterials(initialMaterials, data.Player_79.profile.inventory.Materials)
+		and not Inventory.owns(first.inventory, "OweWu") and next(first.inventory.remembrances) == nil)
+	check("C-01 carried first defeat marks its boss owed", type(firstOwed) == "table" and firstOwed.OweWu == true)
+	check("C-01 boss defeat keeps stored Souls version 4", data.Player_79.profile.souls.version == 4)
+
+	assert(store:RecordBossDefeat(79, "OweWu", 900, false))
+	local second = assert(store:Souls(79))
+	local secondOwed = (second.world :: any).unpaidBosses
+	local owedCount = 0
+	if type(secondOwed) == "table" then
+		for _ in secondOwed do owedCount += 1 end
+	end
+	check("C-01 carried repeat grants no Essence, materials, or remembrance", second.essence == essence
+		and sameMaterials(initialMaterials, data.Player_79.profile.inventory.Materials)
+		and not Inventory.owns(second.inventory, "OweWu") and next(second.inventory.remembrances) == nil)
+	check("C-01 carried repeat keeps exactly one owed mark", type(secondOwed) == "table"
+		and secondOwed.OweWu == true and owedCount == 1)
+
+	assert(store:RecordBossDefeat(79, "OweWu", 900, true))
+	local credited = assert(store:Souls(79))
+	local creditedOwed = (credited.world :: any).unpaidBosses
+	local creditedMaterials = data.Player_79.profile.inventory.Materials
+	local gems = (creditedMaterials.CrimsonFireGem or 0) + (creditedMaterials.CelestialLightningGem or 0)
+		+ (creditedMaterials.AbyssalVoidGem or 0)
+	check("C-01 first credited victory pays the owed Essence and materials and clears the mark", credited.essence == essence + 900
+		and creditedMaterials.SpiritIronOre == 8 and creditedMaterials.StarfallShard == 4
+		and creditedMaterials.DragoniteCore == 2 and gems == 1
+		and type(creditedOwed) == "table" and creditedOwed.OweWu == nil)
+	assert(store:RecordBossDefeat(79, "OweWu", 900))
+	check("C-01 further credited victory leaves Essence and materials unchanged",
+		assert(store:Souls(79)).essence == credited.essence and sameMaterials(creditedMaterials, data.Player_79.profile.inventory.Materials))
+
+	assert(store:Load(80))
+	assert(store:RecordBossDefeat(80, "OweCourt", 900))
+	local paidEssence = assert(store:Souls(80)).essence
+	local paidMaterials = data.Player_80.profile.inventory.Materials
+	assert(store:RecordBossDefeat(80, "OweCourt", 900, true))
+	local repeatMaterials = data.Player_80.profile.inventory.Materials
+	check("C-01 credited repeat on an already-paid boss keeps 8 ore and the same rewards", repeatMaterials.SpiritIronOre == 8
+		and assert(store:Souls(80)).essence == paidEssence and sameMaterials(paidMaterials, repeatMaterials))
+end
+
+-- C-01: Legacy normalisation must fail now. Loading and leaving old boss flags unowed are guards.
+do
+	local data: { [string]: any } = {}
+	local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "share", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	assert(store:Load(81))
+	assert(store:Release(81))
+	data.Player_81.profile.souls.world.unpaidBosses = nil
+	assert(store:Load(82))
+	assert(store:RecordBossDefeat(82, "OweLegacy", 900))
+	assert(store:Release(82))
+	data.Player_82.profile.souls.world.unpaidBosses = nil
+
+	local fresh = Store.new(db, Profiles, { owner = "reload", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	local loaded = fresh:Load(81)
+	check("C-01 old profile without unpaidBosses loads", type(loaded) == "table")
+	local owed = loaded and loaded.souls.world.unpaidBosses
+	check("C-01 old profile loads with an empty unpaidBosses table", type(owed) == "table" and next(owed) == nil)
+
+	assert(fresh:Load(82))
+	assert(assert(fresh:Souls(82)).world.bosses.OweLegacy == true)
+	assert(fresh:RecordBossDefeat(82, "OweLegacy", 900, false))
+	local legacyOwed = (assert(fresh:Souls(82)).world :: any).unpaidBosses
+	check("C-01 carried repeat of a legacy boss creates no owed mark", legacyOwed == nil
+		or (type(legacyOwed) == "table" and next(legacyOwed) == nil))
+end
+
+-- C-01: Missing defaults and accepting 513 marks must fail now. The version and valid sizes are guards.
+do
+	local souls = Store.DefaultSouls()
+	check("C-01 default Souls pass validation", Store.ValidateSouls(souls))
+	check("C-01 default Souls version is 4", souls.version == 4)
+	local worldState: any = souls.world
+	local defaultOwed = worldState.unpaidBosses
+	check("C-01 default Souls have an empty unpaidBosses table", type(defaultOwed) == "table" and next(defaultOwed) == nil)
+
+	local owed: { [string]: boolean } = {}
+	for index = 1, 512 do
+		owed["Owe" .. index] = true
+	end
+	worldState.unpaidBosses = owed
+	check("C-01 validation accepts 512 owed bosses", Store.ValidateSouls(souls))
+	owed.Owe513 = true
+	check("C-01 validation rejects 513 owed bosses", Store.ValidateSouls(souls) == false)
+end
+
+-- C-01 guard: The current migrator drops the fixture field. Once the field exists, all 512 marks must survive.
+do
+	local data: { [string]: any } = {}
+	local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
+		local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	end }
+	local store = Store.new(db, Profiles, { owner = "share", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+	assert(store:Load(83))
+	local seeded: { [string]: boolean } = {}
+	for index = 1, 512 do
+		seeded["Owe" .. index] = true
+	end
+	assert(store:Transaction(83, function(profile)
+		profile.souls.world.unpaidBosses = seeded
+	end))
+	local savedOwed = data.Player_83.profile.souls.world.unpaidBosses
+	assert(savedOwed.Owe1 == true and savedOwed.Owe512 == true)
+
+	assert(store:RecordBossDefeat(83, "OweOverflow", 900, false))
+	local owed = data.Player_83.profile.souls.world.unpaidBosses
+	local count = 0
+	if type(owed) == "table" then
+		for _ in owed do count += 1 end
+	end
+	local fieldMissing = (Store.DefaultSouls().world :: any).unpaidBosses == nil
+	check("C-01 filled unpaidBosses set rejects a new mark and stays at 512", (fieldMissing and owed == nil)
+		or (type(owed) == "table" and owed.OweOverflow == nil and count == 512))
 end
 
 print(string.format("damage share: %d passed, %d failed", passed, failed))

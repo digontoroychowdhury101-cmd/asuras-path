@@ -39,7 +39,7 @@ export type Inventory = {
 	elixirs: Elixirs,
 	reinforcement: { [string]: number },
 }
-export type WorldState = { altars: { [string]: boolean }, activeAltar: string, bosses: { [string]: boolean }, bloodstain: Bloodstain?, tutorial: { [string]: boolean }?, story: { [string]: boolean }?, minibosses: { [string]: boolean }?, discoveries: { [string]: boolean }? }
+export type WorldState = { altars: { [string]: boolean }, activeAltar: string, bosses: { [string]: boolean }, unpaidBosses: { [string]: boolean }?, bloodstain: Bloodstain?, tutorial: { [string]: boolean }?, story: { [string]: boolean }?, minibosses: { [string]: boolean }?, discoveries: { [string]: boolean }? }
 export type Souls = {
 	version: number,
 	level: number,
@@ -251,7 +251,7 @@ function Store.DefaultSouls(startingAltar: string?): Souls
 		-- story: six-sovereign ending flags (EndingRules.Flags); they only ever gain entries.
 		-- minibosses: optional foes whose one-time reward was claimed (World.Mobs[...].Reward.Flag).
 		-- discoveries: overworld finds already made. Additive optional field, schema stays 4; an older server drops it on its next save.
-		world = { altars = { [altar] = true }, activeAltar = altar, bosses = {}, bloodstain = nil, tutorial = {}, story = {}, minibosses = {}, discoveries = {} },
+		world = { altars = { [altar] = true }, activeAltar = altar, bosses = {}, bloodstain = nil, unpaidBosses = {}, tutorial = {}, story = {}, minibosses = {}, discoveries = {} },
 		deaths = 0,
 	}
 end
@@ -349,6 +349,9 @@ function Store.ValidateSouls(raw: any): (boolean, string?)
 	local world = raw.world
 	if type(world) ~= "table" or not validFlagSet(world.altars) or not validFlagSet(world.bosses) then
 		return false, "Invalid world state"
+	end
+	if world.unpaidBosses ~= nil and not validFlagSet(world.unpaidBosses) then
+		return false, "Invalid unpaid bosses"
 	end
 	if not identifier(world.activeAltar) or world.altars[world.activeAltar] ~= true then
 		return false, "Active altar must be activated"
@@ -464,6 +467,12 @@ function Store.MigrateSouls(raw: any, startingAltar: string?): Souls
 		if validFlagSet(world.bosses) then
 			for id in world.bosses do
 				souls.world.bosses[id] = true
+			end
+		end
+		if validFlagSet(world.unpaidBosses) then
+			local unpaidBosses = (souls.world :: any).unpaidBosses
+			for id in world.unpaidBosses do
+				unpaidBosses[id] = true
 			end
 		end
 		if validFlagSet(world.minibosses) then -- older records have claimed none
@@ -950,33 +959,59 @@ end
 
 -- `credited` false (M2-03, creator 3 Dec: under a tenth of the damage) records the defeat, so progression moves,
 -- but grants no remembrance, materials or Essence. The remembrance can still come from a later credited victory.
-function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number, credited: boolean?): (boolean, string?)
+function Store.RecordBossDefeat(self: Engine, id: number, bossId: string, essence: number, credited: boolean?): (boolean, string?, { essence: number, materials: { [string]: number }, owed: boolean }?)
 	if not identifier(bossId) or not integer(essence, 0, MAX_SAFE_INTEGER) then
-		return false, "Invalid boss record"
+		return false, "Invalid boss record", nil
 	end
-	return self:Transaction(id, function(p)
-		if credited ~= false then
-			Arsenal.award(p.souls.inventory, bossId)
-		end
-		local bosses = p.souls.world.bosses
+	local paid
+	local ok, err = self:Transaction(id, function(p)
+		paid = { essence = 0, materials = {}, owed = false }
+		local souls = p.souls
+		local bosses = souls.world.bosses
+		local unpaidBosses = souls.world.unpaidBosses
+		local alreadyDefeated = bosses[bossId] == true
+		local owed = unpaidBosses[bossId] == true
 		local count = 0
 		for _ in bosses do
 			count += 1
 		end
-		if not bosses[bossId] and count < MAX_WORLD_ENTRIES then
+		local firstDefeat = not alreadyDefeated and count < MAX_WORLD_ENTRIES
+		if firstDefeat then
 			bosses[bossId] = true
-			if credited == false then
-				return
+		end
+		if credited == false then
+			if firstDefeat and not owed then
+				local unpaidCount = 0
+				for _ in unpaidBosses do
+					unpaidCount += 1
+				end
+				if unpaidCount < MAX_WORLD_ENTRIES then
+					unpaidBosses[bossId] = true
+				end
 			end
-            local materials=p.inventory.Materials
-            materials.SpiritIronOre=(materials.SpiritIronOre or 0)+8
-            materials.StarfallShard=(materials.StarfallShard or 0)+4
-            materials.DragoniteCore=(materials.DragoniteCore or 0)+2
-            local gems={"CrimsonFireGem","CelestialLightningGem","AbyssalVoidGem"}
-            local gem=gems[(count%3)+1];materials[gem]=(materials[gem] or 0)+1
-			p.souls.essence = math.min(MAX_SAFE_INTEGER, p.souls.essence + essence)
+			return
+		end
+
+		Arsenal.award(souls.inventory, bossId)
+		local function pay()
+			local gems = { "CrimsonFireGem", "CelestialLightningGem", "AbyssalVoidGem" }
+			local otherBosses = if alreadyDefeated then count - 1 else count
+			local gem = gems[(otherBosses % #gems) + 1]
+			local grants = { SpiritIronOre = 8, StarfallShard = 4, DragoniteCore = 2, [gem] = 1 }
+			local materials = p.inventory.Materials
+			for material, quantity in grants do
+				materials[material] = (materials[material] or 0) + quantity
+			end
+			local banked = math.min(MAX_SAFE_INTEGER - souls.essence, essence)
+			souls.essence += banked
+			paid = { essence = banked, materials = grants, owed = owed }
+		end
+		if firstDefeat or owed then
+			pay()
+			unpaidBosses[bossId] = nil
 		end
 	end)
+	return ok, err, if ok then paid else nil
 end
 
 -- Optional foes (the Hollow-Bell Warden): the first defeat sets world.minibosses[flag] and banks
