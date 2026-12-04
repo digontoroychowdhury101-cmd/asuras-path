@@ -115,6 +115,8 @@ function Duo.update(view: View, state: any, locked: any?, hidden: boolean)
 			drawn.Name = entity.Name
 		end
 		if not row.Tag and entity.Root then row.Tag = tag(view, row, entity) end
+		-- A root that streams back in is a new part: move the tag onto it, or it stays on the old one, unseen.
+		if row.Tag and entity.Root and row.Tag.Adornee ~= entity.Root then row.Tag.Adornee = entity.Root end
 		local maximum = math.max(s.MaxHP, 1)
 		local fallen = s.State == "KO"
 		local fill = if fallen then 0 else math.clamp(s.ActiveHP / maximum, 0, 1)

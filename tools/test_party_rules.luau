@@ -117,12 +117,15 @@ local KeyCode = setmetatable({}, { __index = function(_, name) return name end }
 local InputMap = luau.load(mapSource, { environment = { Enum = { KeyCode = KeyCode } } })()
 check("party keys differ from the Rest keys", InputMap.PartyPromptKey ~= InputMap.PromptKey
 	and InputMap.PartyPromptPad ~= InputMap.PromptPad)
+-- The pad button is a deliberate share with Sprint (orchestrator decision 4 Dec 2026, creator may overrule): every
+-- pad button is bound, Sprint yields while a party prompt shows (InputController), and prompts are off while the
+-- altar menu, dialogue or a cinematic is up (HudVisibility), so D-Left's menu step never meets a party prompt.
 for _, binding in InputMap.Bindings do
 	check("party keys differ from " .. binding.Command, not table.find(binding.Keys, InputMap.PartyPromptKey)
-		and not table.find(binding.Pad, InputMap.PartyPromptPad))
+		and (binding.Command == "Sprint" or not table.find(binding.Pad, InputMap.PartyPromptPad)))
 end
-check("party keys differ from menu navigation keys", InputMap.menuStep({ Name = InputMap.PartyPromptKey }) == nil
-	and InputMap.menuStep({ Name = InputMap.PartyPromptPad }) == nil)
+check("party key differs from menu navigation keys", InputMap.menuStep({ Name = InputMap.PartyPromptKey }) == nil)
+check("party pad shares only Sprint's button", InputMap.PartyPromptPad == "DPadLeft")
 
 if sourceOk then
 	check("PartyService tags the prompt and applies the party binding",

@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("HearthScene") :: ModuleScript)
+local player = Players.LocalPlayer
 
 -- The scene's timeline. show(speaker, text) puts a line in that speaker's bubble and takes the other's down; clear()
 -- takes every bubble down; say(line) logs. start, step, skip and stop take the clock in seconds.
@@ -28,6 +29,7 @@ local function newScene(show: (string, string) -> (), clear: () -> (), say: (str
 		playing = false
 		current = 0
 		clear()
+		if player then player:SetAttribute(Kit.PlayingAttribute, false) end
 		say(Kit.LogTag .. " " .. reason)
 	end
 
@@ -44,6 +46,7 @@ local function newScene(show: (string, string) -> (), clear: () -> (), say: (str
 			return
 		end
 		playing, startedAt, current = true, now, 0
+		if player then player:SetAttribute(Kit.PlayingAttribute, true) end
 		say(Kit.LogTag .. " played " .. Kit.Name)
 	end
 
@@ -84,7 +87,6 @@ local function newScene(show: (string, string) -> (), clear: () -> (), say: (str
 end
 
 -- Wiring.
-local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local bubbles: { [string]: BillboardGui } = {}
 local markers: { [string]: Attachment } = {}

@@ -97,7 +97,8 @@ InputMap.PromptKey = (byCommand.Interact :: Binding).Keys[1]
 InputMap.PromptPad = (byCommand.Interact :: Binding).Pad[1]
 InputMap.PartyPromptTag = "AsuraPartyPrompt"
 InputMap.PartyPromptKey = "U"
-InputMap.PartyPromptPad = "Unknown" -- All standard gamepad buttons already have bindings.
+-- Deliberately shares Sprint's D-Left; InputController makes Sprint yield while a party prompt shows.
+InputMap.PartyPromptPad = "DPadLeft"
 local PLAYER_PROMPT_KEY = "N"
 InputMap.PlayerPromptKey = if Enum then Enum.KeyCode.N else (PLAYER_PROMPT_KEY :: any)
 InputMap.BellCallKey = if Enum then Enum.KeyCode.Y else ("Y" :: any)
@@ -116,7 +117,9 @@ function InputMap.applyPrompt(prompt: ProximityPrompt, binding: (boolean | "Play
 	local override = promptBindings[prompt]
 	prompt.KeyboardKeyCode = if override == "Player" then InputMap.PlayerPromptKey
 		else (Enum.KeyCode :: any)[if override then InputMap.PartyPromptKey else InputMap.PromptKey]
-	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[if override then InputMap.PartyPromptPad else InputMap.PromptPad]
+	-- Player prompts take no pad button; party prompts take PartyPromptPad; the rest share Interact's.
+	prompt.GamepadKeyCode = (Enum.KeyCode :: any)[if override == "Player" then "Unknown"
+		elseif override then InputMap.PartyPromptPad else InputMap.PromptPad]
 end
 
 export type PromptView = { Enabled: boolean, Key: string, Pad: string }

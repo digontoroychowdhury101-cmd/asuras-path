@@ -19,6 +19,7 @@ local Kit = {}
 Kit.Id = "ByTheFire" -- the saved discovery (world.discoveries), set once through WorldService.ReadFind; its banner reads "BY THE FIRE"
 Kit.Name = "LinGao"
 Kit.Attribute = "AsuraHearthScene" -- on the player, set by WorldService to Id once the discovery is saved
+Kit.PlayingAttribute = "AsuraHearthPlaying" -- client-only, unset until playback starts
 Kit.LogTag = "[HearthScene]"
 Kit.Sovereigns = Catalog.Sovereigns -- any one of these session Bosses flags opens it
 Kit.Near = 24 -- studs (3D) from Lin or Gao; the Sanctuary spawn beside the bonfire is 8 from Lin

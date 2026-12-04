@@ -100,6 +100,22 @@ local NOTICES: { [string]: string } = {
 	BeadsTaken = "The beads teach you the Sutra of Mending. Slot it from the Spells tab.",
 }
 
+-- When the boss victory banner rose (os.clock): a BossPaid payout written under it lands while it is still up.
+local victoryAt = -math.huge
+
+-- The payout line under the victory banner (or as a toast after it). Nothing when there is nothing to say.
+local function paidLine(paid: { essence: number?, materials: string?, owed: boolean? }): string
+	local essence = math.floor(tonumber(paid.essence) or 0)
+	local materials = if type(paid.materials) == "string" then paid.materials else ""
+	if essence <= 0 and materials == "" then return "" end
+	local parts: { string } = {}
+	if essence > 0 then table.insert(parts, string.format("+%d essence", essence)) end
+	if materials ~= "" then table.insert(parts, materials) end
+	local text = table.concat(parts, " · ")
+	if paid.owed == true then text ..= " · owed from your first defeat" end
+	return text
+end
+
 -------------------------------------------------------------------------------------------------
 -- Instance helpers
 -------------------------------------------------------------------------------------------------
@@ -808,9 +824,30 @@ function Controller.new(state: WorldState, camera: CameraController, input: Inpu
 		local new = WorldMap.newDiscoveries(found, now)
 		found = now
 		if #new > 0 then
-			self:ShowBanner(string.upper(WorldMap.placeName(new[#new])), "Discovered", 3)
-			-- A musical stinger, not combat: it plays on the Music bus (a voice line ducks it) at its own pitch.
-			Audio.group(Audio.play("Discovery", SoundService, 0.40, false, 1), "Music")
+			local id = new[#new]
+			local Kit = require(sharedFolder:WaitForChild("HearthScene") :: ModuleScript)
+			local function showDiscovery()
+				self:ShowBanner(string.upper(WorldMap.placeName(id)), "Discovered", 3)
+				-- A musical stinger, not combat: it plays on the Music bus (a voice line ducks it) at its own pitch.
+				Audio.group(Audio.play("Discovery", SoundService, 0.40, false, 1), "Music")
+			end
+			if id == Kit.Id then
+				task.spawn(function()
+					local deadline = os.clock() + 75
+					while self.Gui.Parent do
+						local playing = player:GetAttribute(Kit.PlayingAttribute)
+						local currentTime = os.clock()
+						if playing == false or (playing == nil and currentTime >= deadline) then
+							showDiscovery()
+							return
+						end
+						if currentTime >= deadline + Kit.MaxSeconds then return end
+						task.wait(0.1)
+					end
+				end)
+			else
+				showDiscovery()
+			end
 		end
 	end
 	discoveries()
@@ -1204,6 +1241,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		local included = type(participants) == "table" and table.find(participants, own) ~= nil
 		local involved = encounter ~= nil and (encounter == self.BossId or encounter == ownEncounter)
 		if cue.Kind == "BossParticipantLeft" then involved = cue.Source == own end
+		if cue.Kind == "BossPaid" then involved = true end -- sent only to the player it paid (CharacterService.CueTo)
 		if not included and not involved then return end
 	end
 	local sourceEntity = self.State:Get(cue.Source)
@@ -1254,13 +1292,14 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
 		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 	elseif cue.Kind == "BossFinish" then
-		self.Camera:BossShot(cue.Source, 1.3, true)
+		self.Camera:BossShot(cue.Source, 1.3, true, tonumber(data.with))
 	elseif cue.Kind == "BossKneel" then
 		self:ShowToast("Ankles shattered — strike the head!")
 	elseif cue.Kind == "BossGrab" and data.target == own then
 		self.Camera:BossShot(cue.Source, tonumber(data.duration) or 1.2)
 	elseif cue.Kind == "BossDefeated" then
-		self:ShowBanner(tostring(data.banner or "GREAT FOE VANQUISHED"), string.format("+%d essence", tonumber(data.essence) or 0), 4)
+		self:ShowBanner(tostring(data.banner or "GREAT FOE VANQUISHED"), "", 4)
+		victoryAt = os.clock()
 		self.Banner.TextColor3 = GOLD
 		self.Banner.ZIndex, self.BannerSub.ZIndex = 20, 20
 		self.Banner.Position = UDim2.fromScale(0.5, 0.45)
@@ -1287,6 +1326,13 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		BossMusic.stop(self.BossScore)
 		task.delay(12, BossAnimations.prune) -- the corpse is removed after EnemyCorpseTime
 		ShenPresentation.clear()
+	elseif cue.Kind == "BossPaid" then
+		-- The earner's payout, a second or more after the victory: under the banner while it is up, else a toast.
+		local paid = if type(data.paid) == "table" then data.paid else {}
+		local text = paidLine(paid)
+		if text ~= "" then
+			if os.clock() - victoryAt < 4 then self.BannerSub.Text = text else self:ShowToast(text) end
+		end
 	elseif cue.Kind == "BossReset" or cue.Kind == "BossParticipantLeft" then
 		BossAnimations.prune()
 		ShenPresentation.clear()

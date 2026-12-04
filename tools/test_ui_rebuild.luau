@@ -151,5 +151,59 @@ for _, name in { "TitleScreen", "CharacterCreation" } do
 end
 check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)
 
+-- DuoBars: a Twin whose root streams out and back gets a new root part; the overhead tag must follow
+-- it (Expansion M4-02, acceptance 6), and a root that is gone leaves the tag where it was.
+do
+	local function object(props)
+		local o = props or {}
+		o.Destroy = function() o.Destroyed = true end
+		o.FindFirstChild = function() return nil end
+		return o
+	end
+	local auto = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function(_, j) return j end }); rawset(t, k, v); return v end })
+	local Kit = { BodyFont = "Body", Palette = { Muted = 0, Ember = 0 },
+		make = function(_, parent, props) local o = object(props); o.Parent = parent; return o end,
+		label = function(parent, text, _, _, _, props) local o = object(props); o.Parent, o.Text = parent, text; return o end }
+	local box = function(...) return { ... } end
+	local folder = { WaitForChild = function(self, name) return self[name] end }
+	folder.HudKit, folder.SakuraKit = Kit, { Colors = setmetatable({}, { __index = function() return 0 end }) }
+	local shared = { WaitForChild = function(self, name) return self[name] end }
+	shared.Shared = { WaitForChild = function() return { label = function() return "Q" end } end }
+	local DuoBars = luau.load(src(C .. "DuoBars.luau"), { debugName = "DuoBars", environment = {
+		script = { Parent = folder }, require = function(m) return m end, Enum = auto, Vector3 = roblox.Vector3,
+		UDim2 = { new = box, fromOffset = box, fromScale = box }, Vector2 = { new = box },
+		game = { GetService = function() return { WaitForChild = function() return shared end } end },
+	} })()
+	local function twin(id, name, root)
+		return { Id = id, Name = name, Root = root, Model = { GetExtentsSize = function() return roblox.Vector3.new(4, 9, 4) end },
+			Snapshot = { State = "Idle", MaxHP = 1000, ActiveHP = 800, RecoverableHP = 0, Posture = 0, PostureCapacity = 300 } }
+	end
+	local first, back = { Name = "first root" }, { Name = "streamed back" }
+	local tracked = { [-1] = twin(-1, "Marshal Voss", first), [-2] = twin(-2, "The Horned Bulwark", { Name = "ox" }) }
+	local state = { Get = function(_, id) return tracked[id] end }
+	local view = DuoBars.new(object(), object())
+	DuoBars.bind(view, { -1, -2 }, "Q")
+	DuoBars.update(view, state, nil, false)
+	local row = view.Rows[1]
+	check("the duo tag starts on the Twin's root", row.Tag and row.Tag.Adornee == first)
+	tracked[-1] = twin(-1, "Marshal Voss", nil)
+	DuoBars.update(view, state, nil, false)
+	check("a root that streamed out leaves the tag in place", row.Tag.Adornee == first)
+	tracked[-1] = twin(-1, "Marshal Voss", back)
+	DuoBars.update(view, state, nil, false)
+	check("the duo tag follows a root that streamed back in", row.Tag.Adornee == back)
+end
+
+-- Creation: the button and its hint sit on a corner scrim, not straight on the lit world, and the
+-- scrim fades out before its top and left edges so it draws no box.
+do
+	local creation = src(C .. "CharacterCreation.luau")
+	local shadeAt = string.find(creation, 'Name = "CornerShade"', 1, true)
+	local confirmAt = string.find(creation, 'Name = "Confirm"', 1, true)
+	check("creation has a corner scrim drawn under the button", shadeAt ~= nil and confirmAt ~= nil and shadeAt < confirmAt)
+	check("the corner scrim is clear along its top and left edges", string.find(creation, "NumberSequenceKeypoint.new(0.5, 1)", 1, true) ~= nil)
+	check("the creation hint carries a firm stroke", string.find(creation, "TextStrokeTransparency = 0.3", 1, true) ~= nil)
+end
+
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))
 if failed > 0 then error("ui rebuild failed") end

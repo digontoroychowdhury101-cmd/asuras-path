@@ -54,6 +54,7 @@ local FoliageWind = require(controllers:WaitForChild("FoliageWind", timeout) :: 
 local ShenLake = require(controllers:WaitForChild("ShenLakeController", timeout) :: ModuleScript)
 local TitleScreen = require(controllers:WaitForChild("TitleScreen", timeout) :: ModuleScript)
 local Creation = require(controllers:WaitForChild("CharacterCreation", timeout) :: ModuleScript)
+local LedgerPanel = require(controllers:WaitForChild("LedgerPanel", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -134,6 +135,7 @@ local devices = DeviceLayout.new(ui, input, { input.TouchGui, dialogue.View.Gui 
 ui.OnPrologue = function() task.spawn(Prologue.Play, ui, input, camera, true) end -- Respite: replay opening
 ui.OnAppearance = function() task.spawn(Creation.Open, ui, input, camera, shopRemote) end -- Respite: appearance
 local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and player list off
+local stopLedgerPanel = LedgerPanel.start()
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
 end
@@ -205,6 +207,7 @@ local function destroy()
 	tutorial:Destroy()
 	handoff:Destroy(); creatures:Destroy()
 	restoreCoreGui()
+	stopLedgerPanel()
 	pause:Destroy()
 	controls:Destroy()
 	objective:Destroy()

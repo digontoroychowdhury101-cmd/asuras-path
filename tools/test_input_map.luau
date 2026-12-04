@@ -111,6 +111,19 @@ check("all prompt sites found", promptSites >= 11)
 print(string.format("prompt sites %d, shared-key applications %d", promptSites, appliedSites))
 check("Codex button caption derived", string.find(fs.readFile("src/client/Controllers/DialogueController.luau"), "Codex %[J%]") == nil)
 
+-- 4. Party prompts on gamepad: D-Left, shared with Sprint on purpose; Sprint yields while one shows.
+check("PartyPromptPad is DPadLeft", Map.PartyPromptPad == "DPadLeft")
+check("party pad shares Sprint's pad binding (deliberate)", has(Map.get("Sprint").Pad, Map.PartyPromptPad))
+check("party pad differs from Rest's pad (Interact keeps X)", Map.PartyPromptPad ~= Map.PromptPad and Map.PromptPad == "ButtonX")
+local controllerSource = fs.readFile("src/client/Controllers/InputController.luau")
+local beganAt = string.find(controllerSource, "function Controller.Began", 1, true)
+local endedAt = string.find(controllerSource, "function Controller.Ended", 1, true)
+local beganBody = if beganAt and endedAt then string.sub(controllerSource, beganAt, endedAt) else ""
+check("Began yields Sprint while a party prompt shows", string.find(beganBody, 'command == "Sprint"', 1, true) ~= nil
+	and string.find(beganBody, "partyPromptShown()", 1, true) ~= nil)
+check("party prompt check reads the shared pad and tag", string.find(controllerSource, "InputMap.PartyPromptPad", 1, true) ~= nil
+	and string.find(controllerSource, "InputMap.PartyPromptTag", 1, true) ~= nil)
+
 print(string.format("input map: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("input map regression failed")

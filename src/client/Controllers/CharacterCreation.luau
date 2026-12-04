@@ -135,6 +135,13 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 		end
 	end
 
+	-- The button and its hint sit on a lacquer fade from the corner, so the lit world behind them
+	-- cannot wash them out. It is clear from the diagonal midline back, so it draws no edge.
+	local corner = Forge.make("Frame", gui, { Name = "CornerShade", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1),
+		Size = UDim2.fromScale(0.5, 0.4), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0 }) :: Frame
+	Forge.make("UIGradient", corner, { Rotation = 45, Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(0.78, 0.55), NumberSequenceKeypoint.new(1, 0.2),
+	}) })
 	local confirm = Forge.make("TextButton", gui, { Name = "Confirm", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -64, 1, -56),
 		Size = UDim2.fromOffset(250, 54), BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.15, AutoButtonColor = false,
 		Text = "Enter the Path", Font = Forge.TitleFont, TextSize = 24, TextColor3 = C.Ivory }) :: TextButton
@@ -144,6 +151,7 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	Forge.chisel(confirm, UDim2.new(1, 0, 0.5, 0), 14)
 	local hint = Forge.text(gui, "Change it later from the Respite menu.", 13, Forge.BodyFont, C.Muted, {
 		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -64, 1, -28), Size = UDim2.fromOffset(320, 16), TextXAlignment = Enum.TextXAlignment.Right,
+		TextStrokeTransparency = 0.3,
 	})
 	local hintScale = Forge.make("UIScale", hint, {}) :: UIScale
 

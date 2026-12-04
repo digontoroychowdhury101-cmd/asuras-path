@@ -155,6 +155,17 @@ end
 local shownPrompts: { ProximityPrompt } = {}
 local heldPrompt: ProximityPrompt? = nil
 
+-- A visible party prompt claims D-Left (InputMap.PartyPromptPad), which Sprint shares; Sprint yields to it.
+local function partyPromptShown(): boolean
+	for _, prompt in shownPrompts do
+		if prompt.Enabled and (prompt.GamepadKeyCode.Name == InputMap.PartyPromptPad
+			or prompt:HasTag(InputMap.PartyPromptTag)) then
+			return true
+		end
+	end
+	return false
+end
+
 local function buildTouchGui(self: InputController)
 	-- Buttons hang off a bottom-right cluster that scales with the viewport, so the top of the
 	-- cluster never climbs into the Roblox top bar on short landscape phones.
@@ -564,6 +575,9 @@ function Controller.Began(self: InputController, input: InputObject, processed: 
 		command = MOUSE[input.UserInputType]
 	elseif device == "Gamepad" then
 		command = GAMEPAD[input.KeyCode]
+	end
+	if command == "Sprint" and device == "Gamepad" and input.KeyCode.Name == InputMap.PartyPromptPad and partyPromptShown() then
+		return -- D-Left is shared with a party prompt: Sprint does not toggle while one shows
 	end
 	if command ~= nil then
 		self:Press(command :: Command)
