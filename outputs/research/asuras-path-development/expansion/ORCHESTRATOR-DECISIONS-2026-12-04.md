@@ -54,7 +54,48 @@ Owners: EL is the expansion loop, LL the landmark and biome loop, UI the UI rebu
 | Arena sizes | The clearance table in arena-clearance.md | Adopt 180/200/220/240/240 with a 6-stud architecture margin, within the protected budget's current limits. | LL, TB |
 | Frostmere shrine, Canyon Tomb | Layout approval | Go ahead with the blockouts as built, and take the visual pass to the "stunning" bar. Stills go to the creator, who may overrule. | LL |
 
-## Still for the creator (hard limits)
+## Creator answers, 4 December 2026
+
+The creator answered the hard-limit list. Each line quotes the answer.
+
+| Item | Creator's answer | What happens |
+|---|---|---|
+| M2-03, a later 10% victory paying first-defeat rewards | "Not sure what this means this is for you to decide, as long as the core loops are interesting." | Delegated. A Sonnet research pass runs, then the orchestrator decides; see below. |
+| M4-04 Q2, re-key the old Ash Pagoda flags or pay the first clear again | "whichever looks better" | Delegated, decided the same way. |
+| M4-01 Q1, raise the protected fill-light budget for a 240x280 court | "whatever looks better" | Delegated, decided the same way. |
+| O-06, 4e73cb6 changing two tests outside M4-01's files | "Yes" | Accepted. The expansion loop records it. |
+| New sounds: the draught, the caw, the thunder | "feel free to use elevenlabs, there is an opensource repo called voicestudio which you can connect to and use and determine if it is good, always have agy-worker audit sound." | Approved. ElevenLabs stays inside the included monthly characters (no card charges). VoiceStudio is being evaluated, licence first. Every new sound gets an agy-worker audit before it ships. |
+| Boss asset uploads: the Baize phase 1 rig, the Titan underhall kit | "Yes." | Approved. The Titan and boss session uploads them. |
+
+### The three delegated calls, decided
+
+These were decided after a Sonnet research pass, under the creator's delegation. The creator may still overrule any of them.
+
+- **M2-03: yes, pay once later.**
+  - A first defeat under 10% marks the boss owed in a new additive set, `world.unpaidBosses`. Schema stays 4, the persistent IDs are unchanged, and old profiles owe nothing.
+  - The first later victory at 10% or more pays the first-defeat Essence and materials once, then clears the mark.
+  - `RecordBossDefeat` (`ProfileStore.luau:953-980`) pulls the payout into one `pay()`. `unpaidBosses` counts against `MAX_WORLD_ENTRIES`.
+  - Tests go in `test_damage_share`: uncredited, then uncredited, then credited pays once; then nothing more; and a profile without the field still loads.
+  - The BossHud banner shows Essence only when paid (UI session).
+  - Why: being carried should not burn a one-time reward for good, and a single owed mark cannot be farmed.
+- **M4-04 Q2: keep the full first clear, with no re-key.**
+  - Old Ash Pagoda profiles earn the Twins' first-clear pay and Iron Oath by beating the court.
+  - Correct the comment at `BossArmaments.luau:13`: remembrance tokens are re-keyed, defeat records are not.
+  - Add a `test_boss_rewards` check: a profile holding only AshPagodaGeneral owes the Twins' first clear, and Iron Oath stays closed.
+  - Why: the Twins are a new, harder duo fight. A re-key would open Iron Oath and the sovereign count without fighting them.
+- **M4-01 Q1: build the 240x280 court with its own light budget.**
+  - `ArenaLightPlan.fills` reads an optional `Arena.FillSpacing` (default 80).
+  - The Twins' court declares 240x280 and `FillSpacing = 70`, which gives 16 fill lights at range 60. The worst-point reach is about 0.81, under the 0.85 limit.
+  - `test_combat_presentation.luau:84` allows 16 only for arenas that declare a spacing. Every other arena stays at 9 or fewer, `Range <= 60` stays, and a spacing above 70 fails.
+  - Update `test_twins_court`, and re-check the arena pad and the west embankment.
+  - Check the frame time on Studio's low-end phone emulation. If it's too slow, fall back to 12 lights at lower graphics quality.
+  - Why: the creator wants larger arenas, and a per-arena budget keeps the guard strict everywhere else.
+- **VoiceStudio: not adopted.**
+  - debpalash/VoiceStudio makes speech only, with no sound effects. Its app is AGPL-3.0, and its default OmniVoice model is CC-BY-NC.
+  - The project's own inventory clears no model for commercial use.
+  - ElevenLabs makes the three sounds, with an agy-worker audit of each.
+
+## Still for the creator (hard limits), as first listed; now answered above
 
 - **M2-03:** should a later 10% victory pay the first-defeat rewards? This changes progression saves.
 - **M4-04 Q2:** re-key old Ash Pagoda flags, or pay the first clear again? This affects persistent IDs and progression.
