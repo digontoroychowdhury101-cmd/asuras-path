@@ -293,7 +293,12 @@ end
 -- check that keeps paths, eggs and dressing off the reserved sites still covers it.
 Overworld.ReservedArenas = {
 	VenerableBaize = { Region = "Snowfields", Arena = { Center = v(-2400, 614, -8200), Size = v(180, 100, 180) } },
-	SlumberingTitan = { Region = "AridBasin", Arena = { Center = v(-9300, 170, -2000), Size = v(180, 100, 180) } },
+	-- The Titan is mossed stone over a body of roots: he sleeps under the deep Bellwood, below the flat highland shelf between
+	-- the Bamboo Shrine and the Desecrated Cloister (creator, 4 Dec 2026: the Saltreach salt pan did not match him; the fight
+	-- is to be an underground ruined temple). Site search over the Forest: 8 studs of relief across the box, 330 off the
+	-- shrine-cloister road, 340 from anything placed. The box stays on the shelf until the Underhall is carved below it
+	-- (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md), then drops to the hall floor.
+	SlumberingTitan = { Region = "Forest", Arena = { Center = v(-3950, 246, -3500), Size = v(180, 100, 180) } },
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
 	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3100), Size = v(200, 100, 200) } },
 	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1166, -8400), Size = v(180, 100, 180) } },

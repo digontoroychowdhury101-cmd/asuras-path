@@ -6,6 +6,7 @@
 -- Rule under test (creator, 3 Dec 2026): health = base x (1 + 0.2 x (fighters - 1)), posture rises by 0.4 of that rise.
 -- Launch (in memory only, never saved): inject this Script, BossScaleMultiClient.client.luau as a LocalScript and a
 -- RemoteEvent "BossScaleQA" in ReplicatedStorage, then StudioTestService:ExecuteMultiplayerTestAsync(2, {}).
+-- Boss under test: ReplicatedStorage attribute BossScaleQA_Boss (a World.Bosses id), Shen when unset (Titan: 4 Dec 2026).
 -- Results: "[BossScale] PASS|FAIL|INFO ..." lines and one "[BossScale RESULT] {json}", also returned through EndTest.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
@@ -60,7 +61,8 @@ local ok, err = xpcall(function()
 	local gen = untilTrue(function() local st = OW.Stats(); return st.Total ~= nil and st.Done >= st.Total end, 900)
 	info("overworld terrain generation finished", { done = gen, stats = OW.Stats() })
 
-	local boss = World.Bosses.GrandmasterShen
+	local boss = World.Bosses[RS:GetAttribute("BossScaleQA_Boss") or "GrandmasterShen"]
+	assert(boss, "no such boss")
 	local base = boss.Phases[1].Stats
 	local spawn = Vector3.new(boss.Spawn.X, boss.Spawn.Y, boss.Spawn.Z)
 	local function hold(p, dx)
@@ -82,9 +84,9 @@ local ok, err = xpcall(function()
 	info("players after the lake hold (the ground guard may have moved them)", { A = vec(C.GetEntity(A.UserId).Root.Position), B = vec(site) })
 
 	local id = AI.SpawnBoss(boss.Id, { A.UserId, B.UserId })
-	check(id ~= nil, "Shen spawned with both players as the fight roster", id)
+	check(id ~= nil, boss.Name .. " spawned with both players as the fight roster", id)
 	local e = id and C.GetEntity(id)
-	assert(e, "no Shen entity")
+	assert(e, "no boss entity")
 	do
 		local stand = e.Humanoid.HipHeight + e.Root.Size.Y * 0.5
 		local params = RaycastParams.new()
@@ -92,22 +94,22 @@ local ok, err = xpcall(function()
 		local skip = { e.Model }
 		for _, p in { A, B } do if p.Character then table.insert(skip, p.Character) end end
 		params.FilterDescendantsInstances = skip
-		local at = site + Vector3.new(0, 0, -16)
+		local at = site + Vector3.new(0, 0, if boss.Id == "GrandmasterShen" then -16 else -28) -- a hull body stands clear of the players
 		local hit = workspace:Raycast(at + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0), params)
 		local groundY = if hit then hit.Position.Y else site.Y - 3
 		e.Root.Anchored = true
 		C.Cinematic(id, math.huge)
 		C.Teleport(id, CFrame.lookAt(Vector3.new(at.X, groundY + stand, at.Z), Vector3.new(site.X, groundY + stand, site.Z)))
-		info("Shen staged beside the players", { at = vec(e.Root.Position), ground = hit ~= nil, state = e.Fighter.State })
+		info(boss.Name .. " staged beside the players", { at = vec(e.Root.Position), ground = hit ~= nil, state = e.Fighter.State })
 	end
-	info("Shen caps at spawn", { maxHP = e.Fighter.MaxHP, posture = e.Fighter.PostureCapacity, base = { base.MaxHP, base.PostureCapacity } })
+	info(boss.Name .. " caps at spawn", { maxHP = e.Fighter.MaxHP, posture = e.Fighter.PostureCapacity, base = { base.MaxHP, base.PostureCapacity } })
 
 	local want2 = { hp = base.MaxHP * 1.2, posture = base.PostureCapacity * 1.08 }
 	local scaled = untilTrue(function()
 		return e.Model:GetAttribute("AsuraSizedFor") == 2 and close(e.Fighter.MaxHP, want2.hp)
 	end, 20)
 	check(scaled and close(e.Fighter.PostureCapacity, want2.posture),
-		"two living fighters: Shen health x1.2, posture x1.08, AsuraSizedFor 2",
+		"two living fighters: " .. boss.Name .. " health x1.2, posture x1.08, AsuraSizedFor 2",
 		{ maxHP = e.Fighter.MaxHP, wantHP = want2.hp, posture = e.Fighter.PostureCapacity, wantPosture = want2.posture,
 			sizedFor = e.Model:GetAttribute("AsuraSizedFor"), activeFraction = e.Fighter.ActiveHP / e.Fighter.MaxHP })
 
@@ -127,9 +129,9 @@ local ok, err = xpcall(function()
 		A = vec(C.GetEntity(A.UserId).Root.Position), B = vec(C.GetEntity(B.UserId).Root.Position) })
 	for _, p in { A, B } do
 		local r = report(p)
-		check(r.found == true and close(r.maxHealth, want2.hp), "client " .. p.UserId .. " sees Shen MaxHealth " .. want2.hp, r)
+		check(r.found == true and close(r.maxHealth, want2.hp), "client " .. p.UserId .. " sees " .. boss.Name .. " MaxHealth " .. want2.hp, r)
 		if r.tagRunning then
-			check(r.tag == "Sized for 2", "client " .. p.UserId .. " shows 'Sized for 2' over Shen", { tag = r.tag, transparency = r.tagTransparency })
+			check(r.tag == "Sized for 2", "client " .. p.UserId .. " shows 'Sized for 2' over " .. boss.Name, { tag = r.tag, transparency = r.tagTransparency })
 		else
 			info("client " .. p.UserId .. " has no party tag view (controller not started on this client)", r)
 		end
@@ -173,7 +175,7 @@ local ok, err = xpcall(function()
 		states = states, attackAttr = e.Model:GetAttribute("AsuraBossAttack"), aState = aState and aState.Fighter.State,
 		aRespawning = aState and aState.Respawning, shenAt = vec(e.Root.Position), bAt = vec(C.GetEntity(B.UserId).Root.Position) })
 	check(dropped and close(e.Fighter.PostureCapacity, base.PostureCapacity),
-		"one fighter left: Shen back to base health and posture, tag cleared",
+		"one fighter left: " .. boss.Name .. " back to base health and posture, tag cleared",
 		{ maxHP = e.Fighter.MaxHP, posture = e.Fighter.PostureCapacity, sizedFor = e.Model:GetAttribute("AsuraSizedFor"),
 			seconds = os.clock() - fellAt, bAlive = C.GetEntity(B.UserId).Fighter.State ~= "KO" })
 

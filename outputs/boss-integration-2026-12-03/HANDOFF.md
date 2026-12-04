@@ -414,3 +414,54 @@ The creator's word: "Fix eveyrthing first, ensure that the boss model looks high
 - A real arena's walls and pillars. The Titan's site is reserved and inactive: nothing spawns the Titan in normal play, and no arena is built there. The wall test used a temporary wall.
 - The wall stop changes every hull body's lunge: Beast, Dragon, Baize and Colossus. Their lunges should be watched once in Play.
 - While walking, a toe dips about 0.22 studs at the forward swing.
+
+## Lunges after the wall stop (4 December 2026)
+
+The question was whether Shen, Zhao, the Ox and the Titan still lunge and charge the same distance in open ground. Baize uses Pillar, Wu Teleport and the Wyrm Aerial, so the wall stop never runs for them. The Twins are Zhao and the Ox.
+
+- **Offline** (`tools/test_boss_runtime.py`, 50 checks):
+  - Shen and the Twins: no hull, so no sweep is cast, and each lands exactly on its mark.
+  - The scale-3 Titan in open ground: one sweep of the 15.75 × 7.8 × 15.15 hull. The flat gap to the mark is under 0.01 studs, and he lands standing on the ground.
+  - A wall 10 studs out stops him at 9.5 on the flight line.
+  - With no ground under the mark, he keeps his height.
+- **Studio** (single client, Play, Development place, through a temporary probe Script):
+
+  | Boss | Flat distance | Wanted | Note |
+  |---|---|---|---|
+  | Shen | 50.99 | 50.99 | |
+  | Zhao | 50.99 | 50.99 | Drops 3-9 studs after the flight, as before (no hull) |
+  | The Ox | 50.99 | 50.99 | Drops 3-9 studs after the flight, as before (no hull) |
+  | Titan, meadow site | 84.85 and 77.78 | 84.85 and 77.78 | Landed root 9.58 above the ground (stand height 9.60); lowest root in flight 8.05 and 9.60 |
+
+## The Titan's arena moves underground (4 December 2026)
+
+The creator, about the site: "The slumbering titan does not match his environment."
+
+Then: "it should be an arena-style battle, thinking of some massive underground ruined temple/cave like structure … the way the slumbering titan activates or wakes up is by the player mistakenly thinking he is good."
+
+- **Brief, wake design and Baize contrast:** `titan-underhall/BRIEF.md`.
+- **Site:** under the deep Bellwood shelf, (-3950, 246, -3500).
+- **The wake:** the pilgrims' "Sleeping Elder", a bowl the player chooses to fill, and the line "Seventh. Is it morning?"
+- **Blockout:** `tools/blender/landmarks/titan_underhall.py`; renders in `titan-underhall/blockout/*.jpg`.
+- **Concept images and audit:** `titan-underhall/inspiration/*.jpg` (Codex, gpt-image) and `titan-underhall/AUDIT.md`.
+- **Not built yet:** the kit pieces, the terrain void, the placement, the wake prompt and the seated pose. Item 2 (pillars and walls in a real arena) waits for this hall.
+
+## Titan with two players (4 December 2026), recorded apart from the single-client results
+
+Run: `tools/qa/BossScaleMultiClient.*` with `ReplicatedStorage.BossScaleQA_Boss = "SlumberingTitan"`, launched with `StudioTestService:ExecuteMultiplayerTestAsync(2, {})` on the Development place. The harness was injected in memory and removed afterwards; nothing was saved.
+
+Rule: health = base × (1 + 0.2 × (fighters − 1)), and posture rises by 0.4 of that rise.
+
+Result: **9 of 9 PASS.**
+
+| Check | Result |
+|---|---|
+| Two real clients | Booted |
+| Spawn roster | The Titan spawned with both players |
+| Two fighters, server | Health 1920 (1600 × 1.2); posture 414.72 (384 × 1.08); `AsuraSizedFor` 2 |
+| Two fighters, clients | Both see MaxHealth 1920 and the "Sized for 2" label |
+| Player A KO (seeded damage) | Back to 1600 and 384 within 0.27 s; player B alive |
+
+Note: after the drop, client B's label still read "Sized for 2" while its MaxHealth showed 1600, at label transparency 0.15. This is a fade-out lag or a stale label. It is recorded, not fixed.
+
+Terrain generation took 350 s with three Studio windows open.

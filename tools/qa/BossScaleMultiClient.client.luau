@@ -1,6 +1,7 @@
 --!nonstrict
 -- Unmapped Studio-only client half of tools/qa/BossScaleMultiClient.server.luau. On the server's cue: holds the character
 -- at a placed spot, or reports what this client sees of Shen (Humanoid health caps, the "Sized for N" party tag).
+local BOSS = game:GetService("ReplicatedStorage"):GetAttribute("BossScaleQA_Boss") or "GrandmasterShen" -- the boss under test
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
@@ -9,7 +10,7 @@ if not event or not game:GetService("RunService"):IsStudio() then return end
 
 local function shen()
 	for _, d in workspace:GetDescendants() do
-		if d:IsA("Model") and d:GetAttribute("AsuraLookKey") == "GrandmasterShen" and d:FindFirstChildOfClass("Humanoid") then return d end
+		if d:IsA("Model") and (d:GetAttribute("AsuraLookKey") == BOSS or d:GetAttribute("AsuraEncounter") == BOSS) and d:FindFirstChildOfClass("Humanoid") then return d end
 	end
 	return nil
 end
@@ -31,7 +32,7 @@ event.OnClientEvent:Connect(function(op, arg)
 		local shenRoot = model and model:FindFirstChild("HumanoidRootPart")
 		local count = 0
 		for _, d in workspace:GetDescendants() do
-			if d:IsA("Model") and d:GetAttribute("AsuraLookKey") == "GrandmasterShen" then count += 1 end
+			if d:IsA("Model") and (d:GetAttribute("AsuraLookKey") == BOSS or d:GetAttribute("AsuraEncounter") == BOSS) then count += 1 end
 		end
 		local h = model and model:FindFirstChildOfClass("Humanoid")
 		local gui = model and model:FindFirstChild("PartyScaleTag")

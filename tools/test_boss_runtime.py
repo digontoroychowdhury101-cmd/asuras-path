@@ -31,11 +31,21 @@ V.__div=function(a:any,b:any) return vec(a.X/b,a.Y/b,a.Z/b) end
 function V:Dot(b:any) return self.X*b.X+self.Y*b.Y+self.Z*b.Z end
 function V:Lerp(b:any,t:number) return self+(b-self)*t end
 local Vector3:any={new=vec,zero=vec(0,0,0),yAxis=vec(0,1,0),zAxis=vec(0,0,1)}
-local CFrame:any={new=function(p:any) return {Position=p,LookVector=vec(0,0,-1)} end,
- lookAt=function(p:any,t:any) return {Position=p,LookVector=(t-p).Unit} end}
--- BossMotion's lunge wall stop casts into an empty world here: no players to ignore, nothing to hit.
+-- Frames compose by adding offsets (no rotation): enough for the lunge wall stop, which only reads the cast's hit distance.
+local CF:any={}
+CF.__mul=function(a:any,b:any) return setmetatable({Position=a.Position+b.Position,LookVector=a.LookVector},CF) end
+local CFrame:any={new=function(p:any) return setmetatable({Position=p,LookVector=vec(0,0,-1)},CF) end,
+ lookAt=function(p:any,t:any) return setmetatable({Position=p,LookVector=(t-p).Unit},CF) end}
+-- BossMotion's lunge wall stop casts into this world: no players to ignore; a wall only when wallAt is set (the hit distance
+-- along the cast), and ground only when groundY is set. Each Blockcast is kept so a test can read what was swept.
+local world:any={wallAt=nil,groundY=nil,casts={}}
 local services:any={Players={GetPlayers=function(_self:any) return {} end},
- Workspace={Blockcast=function() return nil end,Raycast=function() return nil end}}
+ Workspace={Blockcast=function(_self:any,start:any,size:any,direction:any,_params:any)
+  table.insert(world.casts,{Start=start,Size=size,Direction=direction})
+  return if world.wallAt and world.wallAt<=direction.Magnitude then {Distance=world.wallAt} else nil end,
+ Raycast=function(_self:any,origin:any,direction:any,_params:any)
+  if world.groundY and origin.Y>=world.groundY and origin.Y+direction.Y<=world.groundY then return {Position=vec(origin.X,world.groundY,origin.Z)} end
+  return nil end}}
 local game:any={GetService=function(_self:any,name:string) return services[name] end}
 local RaycastParams:any={new=function() return {} end}
 local Enum:any={RaycastFilterType={Exclude="Exclude"}}
@@ -56,7 +66,7 @@ end
 function Characters.RestoreFighter(id:number) actors[id].Fighter.ActiveHP=actors[id].Fighter.MaxHP end
 function Characters.Cinematic(id:number,duration:number) Combat.cinematic(actors[id].Fighter,now,duration) end
 local function actor(id:number,x:number,y:number,z:number):any
- local root:any={Position=vec(x,y,z),CFrame=CFrame.lookAt(vec(x,y,z),vec(x,y,z-1)),Anchored=false,AssemblyLinearVelocity=Vector3.zero}
+ local root:any={Position=vec(x,y,z),CFrame=CFrame.lookAt(vec(x,y,z),vec(x,y,z-1)),Anchored=false,AssemblyLinearVelocity=Vector3.zero,Size=vec(2,2,1)}
  local model:any={Attributes={}}
  function model:SetAttribute(k:string,v:any) self.Attributes[k]=v end
  function model:GetAttribute(k:string) return self.Attributes[k] end
@@ -114,6 +124,45 @@ source.Root.Position=vec(0,3,0)
 source.Fighter=Combat.new(-1,"Jian",3)
 Scheduler.start(-1,thrust,1,allowed,4);Scheduler.cancel(-1)
 check(not source.Root.Anchored and source.Model:GetAttribute("AsuraBossAttack")==nil,"reset cancels warning and releases anchor")
+-- Lunges after the wall stop (BossMotion.wallStop, 3 Dec 2026). Only a body with a hull is swept: Shen (Duelist), Zhao and
+-- the Iron Ox (Duo) have none, so they land exactly on the clamped mark as before, at the mark's height, without a cast.
+-- (Baize pounces from pillars, Wu teleports and the Wyrm flies; none of them lunge.)
+local function lungeTo(id:number,encounter:string,from:any,mark:any,t0:number):any
+ local e=actors[id] or actor(id,from.X,from.Y,from.Z)
+ e.Root.Position,e.Kind=from,"Enemy";e.Model:SetAttribute("AsuraEncounter",encounter)
+ Motion.begin(id,"Lunge",mark,t0,t0+1);Motion.step(id,t0+1)
+ return e.Root.Position
+end
+for _,encounter in {"GrandmasterShen","TwinSentinels"} do
+ local site=World.Bosses[encounter].Arena.Center
+ local from,mark=vec(site.X,site.Y,site.Z),vec(site.X+30,site.Y-4,site.Z-20)
+ world.casts,world.groundY={},site.Y-20
+ local landed=lungeTo(-20,encounter,from,mark,20)
+ check(#world.casts==0,encounter.." lunge casts nothing (no hull)")
+ check((landed-mark).Magnitude<0.01,encounter.." lunge lands on the mark as before")
+end
+actors[-20].Model:SetAttribute("AsuraEncounter",nil)
+-- The Titan's hull in open ground: the same ground distance as before, standing on the floor instead of at the mark's height.
+local tsite=World.Bosses.SlumberingTitan.Arena.Center
+local tfrom,tmark=vec(tsite.X,tsite.Y,tsite.Z),vec(tsite.X+30,tsite.Y-6.6,tsite.Z-20)
+world.casts,world.wallAt,world.groundY={},nil,tsite.Y-9
+local titan=actor(-21,tfrom.X,tfrom.Y,tfrom.Z);titan.Model.Attributes.__scale=3
+local landed=lungeTo(-21,"SlumberingTitan",tfrom,tmark,22)
+local flatGap=vec(landed.X-tmark.X,0,landed.Z-tmark.Z).Magnitude
+check(#world.casts==1 and flatGap<0.01,"Titan lunge in open ground covers the same ground distance")
+check(math.abs(landed.Y-(world.groundY+titan.Humanoid.HipHeight+titan.Root.Size.Y/2))<0.01,"Titan lunge lands standing on the floor")
+local swept=world.casts[1].Size
+check(math.abs(swept.X-5.25*3)<0.01 and math.abs(swept.Z-5.05*3)<0.01,"Titan lunge sweeps its scaled hull")
+-- A wall 10 studs along the way: the lunge stops half a stud short of it, on the line it was flying.
+world.casts,world.wallAt={},10
+landed=lungeTo(-21,"SlumberingTitan",tfrom,tmark,24)
+local along=vec(landed.X-tfrom.X,0,landed.Z-tfrom.Z)
+local line=vec(tmark.X-tfrom.X,0,tmark.Z-tfrom.Z).Unit
+check(math.abs(along.Magnitude-9.5)<0.01 and along.Unit:Dot(line)>0.999,"Titan lunge stops half a stud short of a wall")
+world.wallAt,world.groundY=nil,nil
+-- No ground below (a cliff edge): it keeps its own height rather than dropping to the mark's.
+landed=lungeTo(-21,"SlumberingTitan",tfrom,tmark,26)
+check(math.abs(landed.Y-tfrom.Y)<0.01,"Titan lunge over no ground keeps its height")
 local prior=#hits
 now=8;check(not Scheduler.step(-1,now) and #hits==prior,"canceled attack cannot fire later")
 -- Expanding rings apply exactly once per pulse, including frame jumps.
