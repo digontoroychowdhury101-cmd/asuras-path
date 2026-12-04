@@ -27,7 +27,12 @@ end
 -- 2. Continuity: 4-stud neighbours over the whole frame (borders included) never step more than ~6 studs
 -- except across the chasm and channel carves. A handful of converging-road banks may reach 12.
 -- A Late ramp's bed is a carve too (win-134): a stair cut down the chasm wall, whose uphill side is the cut rock face.
+-- So is a Storm Trail landing (Wyrm apex): a level shelf cut into the crown's 1.25 face, its back wall the cut face.
 local function inLateBed(x: number, z: number): boolean
+	for _, l in O.TerrainDef.WyrmApex.Landings do
+		local at = O.Nodes[l.Node].Position
+		if math.max(math.abs(x - at.X) - l.HX, math.abs(z - at.Z) - l.HZ) <= l.Blend + 4 then return true end
+	end
 	for _, r in O.Blockout.Ramps do
 		if r.Bed and r.Late then
 			local dx, dz = r.B.X - r.A.X, r.B.Z - r.A.Z
@@ -986,6 +991,74 @@ do
 	local inside = true
 	for k = 0, 15 do inside = inside and math.abs(at(k * 22.5, 110) - fm.Floor) <= 0.25 end
 	check("no scree reaches into the ring", inside)
+end
+
+-- 21. The Storm Crown (Wyrm apex, 4 Dec 2026): the Azure Wyrm's open summit court, under Shen's peak, reached by the Storm Trail.
+do
+	local court, A = O.Courts.AzureWyrm, def.WyrmApex
+	local lo, hi = math.huge, -math.huge
+	local half = court.Arena.Size.X / 2
+	for x = court.Arena.Center.X - half, court.Arena.Center.X + half, 8 do
+		for z = court.Arena.Center.Z - half, court.Arena.Center.Z + half, 8 do
+			local h = O.heightAt(x, z)
+			lo, hi = math.min(lo, h), math.max(hi, h)
+		end
+	end
+	check(string.format("the crown is flat at the court's pad under the whole arena (%.2f..%.2f)", lo, hi), lo >= court.PadY - 0.25 and hi <= court.PadY + 0.25)
+	check("the crown stays under Shen's summit", A.Y < def.Summit.Y)
+	-- the rim matters: 60 studs past the grounds on every side the ground has dropped well below the fall line
+	local g = court.Gate.Grounds
+	local edge = g.Size.X / 2 + 60
+	local drops = 0
+	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+		local worst = -math.huge
+		for k = -3, 3 do
+			local x = g.Center.X + d[1] * edge + d[2] * k * 60
+			local z = g.Center.Z + d[2] * edge + d[1] * k * 60
+			worst = math.max(worst, O.heightAt(x, z))
+		end
+		if worst < court.Floor - court.FallBelow - 40 then drops += 1 end
+	end
+	check(string.format("the crown falls away on all four sides (%d of 4)", drops), drops == 4)
+	-- the gate, the muster and the crown stair's head stand on the floor
+	local gate = court.Gate
+	check("the crown gate stands on the pad", math.abs(O.heightAt(gate.Placement.X, gate.Placement.Z) - court.PadY) <= 0.25)
+	check("the crown muster stands on the pad", math.abs(O.heightAt(gate.Muster.Center.X, gate.Muster.Center.Z) - court.PadY) <= 0.25)
+	local top
+	for _, r in O.Blockout.Ramps do if r.Id == "CrownStair" then top = r.B end end
+	check("the crown stair ends on the crown", top ~= nil and math.abs(O.heightAt(top.X, top.Z) - court.PadY) <= 0.5)
+	-- the trail: on each landing the walk from one flight's head to the next flight's foot is level at the node
+	local byEnd = {}
+	for _, r in O.Blockout.Ramps do
+		if string.sub(r.Id, 1, 10) == "StormLedge" or r.Id == "CrownStair" then byEnd[r.Edges[1]] = r end
+	end
+	for _, l in A.Landings do
+		local at = O.Nodes[l.Node].Position
+		local inn, out
+		for key, r in byEnd do
+			if string.sub(key, -#l.Node - 1) == ">" .. l.Node then inn = r end
+			if string.sub(key, 1, #l.Node + 1) == l.Node .. ">" then out = r end
+		end
+		local llo, lhi = math.huge, -math.huge
+		if inn and out then
+			for k = 0, 10 do
+				local x = inn.B.X + (out.A.X - inn.B.X) * k / 10
+				local z = inn.B.Z + (out.A.Z - inn.B.Z) * k / 10
+				local h = O.heightAt(x, z)
+				llo, lhi = math.min(llo, h), math.max(lhi, h)
+			end
+		end
+		check(string.format("Storm Trail landing %s is level between its flights (%.2f..%.2f)", l.Node, llo, lhi), llo >= at.Y - 0.5 and lhi <= at.Y + 0.5)
+	end
+	local flights = 0
+	for _, r in O.Blockout.Ramps do
+		if string.sub(r.Id, 1, 10) == "StormLedge" or r.Id == "CrownStair" then
+			flights += 1
+			local run = math.sqrt((r.B.X - r.A.X) ^ 2 + (r.B.Z - r.A.Z) ^ 2)
+			check(string.format("Storm Trail flight %s climbs at %.1f degrees", r.Id, math.deg(math.atan((r.B.Y - r.A.Y) / run))), (r.B.Y - r.A.Y) / run <= math.tan(math.rad(33)))
+		end
+	end
+	check("the Storm Trail has its five flights", flights == 5)
 end
 
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))

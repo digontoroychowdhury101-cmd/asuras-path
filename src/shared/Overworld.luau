@@ -328,7 +328,8 @@ Overworld.ReservedArenas = {
 	SlumberingTitan = { Region = "Forest", Arena = { Center = v(-3950, 246, -3500), Size = v(180, 100, 180) } },
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
 	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3140), Size = v(240, 100, 280) } },
-	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1166, -8400), Size = v(180, 100, 180) } },
+	-- The Wyrm fights on the Storm Crown (TerrainDef.WyrmApex, 4 Dec 2026): the court's footprint, as for the Twins.
+	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6400, 1643, -8250), Size = v(440, 100, 440) } },
 }
 
 -- Courts (expansion M4-01, decision D9): an archived boss's fight brought back on its reserved site, behind a shut gate
@@ -346,6 +347,7 @@ Overworld.ReservedArenas = {
 -- forecourt and the way run level from it to the shelf, which falls gently north toward the Gateway Glade (175 at
 -- Z -2600, 115 at -2200, 40 at -1400; the walk from the glade altar never climbs steeper than 8 degrees).
 local COURT_FLOOR = 179
+local CROWN_FLOOR = 1640 -- TerrainDef.WyrmApex.Y + 2, the voxel surface of the Storm Crown
 Overworld.Courts = {
 	TwinSentinels = {
 		Id = "TwinSentinels",
@@ -398,6 +400,53 @@ Overworld.Courts = {
 		Palette = { Masonry = { 176, 162, 136 }, Soot = { 92, 84, 74 }, Floor = { 150, 142, 126 }, Inlay = { 104, 98, 88 },
 			Bronze = { 122, 92, 54 }, Cloth = { 150, 112, 64 } },
 	},
+	-- The Storm Crown (Wyrm apex, 4 Dec 2026; outputs/boss-integration-2026-12-03/wyrm-apex/): the Azure Wyrm's summit, the flat top
+	-- of TerrainDef.WyrmApex, reached by the Storm Trail (M6_ nodes) that leaves the White Pass road at the viewpoint saddle and climbs
+	-- the crown's south face in four ledges to a stair cut up to the rim. Open to the sky and walled by nothing: OpenRim courts get
+	-- no perimeter walls, and a fighter who goes over the edge and falls past FallBelow under the floor is knocked out (WorldService).
+	-- The fight box (440 square) runs to within 42 studs of the rim on every side; the broken pillar ring stands in that margin.
+	AzureWyrm = {
+		Id = "AzureWyrm",
+		Name = "The Storm Crown",
+		Region = "MountainAscent",
+		Requires = "GrandmasterShen",
+		Floor = CROWN_FLOOR,
+		PadY = CROWN_FLOOR - 2,
+		OpenRim = true,
+		FallBelow = 25,
+		-- Open sky: no fill lanterns (ArenaLightPlan); the storm and the day light it.
+		Arena = { Center = v(-6400, CROWN_FLOOR + 20, -8250), Size = v(440, 100, 440), OpenSky = true },
+		-- Skarn lies coiled at the centre, facing the stair (+Z).
+		Spawn = at(-6400, CROWN_FLOOR + 3, -8250, 180),
+		Gate = {
+			Id = "Gate_AzureWyrm",
+			Boss = "AzureWyrm",
+			Requires = "GrandmasterShen",
+			Court = true,
+			OpenRim = true,
+			-- The storm veil hangs in the ruined arch at the head of the crown stair, on the fight box's south face.
+			Placement = at(-6400, CROWN_FLOOR + 17, -8030, 0),
+			Size = v(26, 34, 1.5),
+			Trigger = { Center = v(-6400, CROWN_FLOOR + 10, -8041), Size = v(30, 20, 14) },
+			Inside = at(-6400, CROWN_FLOOR + 3, -8049, 0),
+			Outside = at(-6400, CROWN_FLOOR + 3, -8008, 0),
+			-- The landing between the arch and the rim, where the stair arrives.
+			Muster = { Center = v(-6400, CROWN_FLOOR + 10, -8010), Size = v(46, 20, 40) },
+			-- The whole crown top: anyone on it outside the Muster who is not fighting is put back at the gate.
+			Grounds = { Center = v(-6400, CROWN_FLOOR + 20, -8250), Size = v(524, 100, 524) },
+		},
+		Pads = {
+			{ Id = "Crown", X = -6400, Z = -8250, HX = 240, HZ = 240, Blend = 30 },
+		},
+		Lines = {
+			Sealed = "A veil of storm fills the arch. Cut in the lintel: the stair answers only one who has felled Shen.",
+			Settling = "The storm has not yet settled on the crown. Try the arch again shortly.",
+		},
+		-- Owed: the authored crown kit (colossal broken pillars, rim lip, arch, stair balustrades; Opus, blender-director, heavy lock).
+		-- Until then the dressing is a primitive blockout, all outside the fight box.
+		Palette = { Masonry = { 112, 114, 118 }, Soot = { 58, 60, 66 }, Floor = { 92, 94, 98 }, Inlay = { 70, 84, 104 },
+			Bronze = { 96, 104, 112 }, Cloth = { 54, 92, 148 } },
+	},
 }
 
 -- The court's dressing as data: { Name, Size {x, y, z}, At {X, Y, Z, Yaw}, Material, Color, Solid, Inlay, Light, Shape, Kit }.
@@ -405,9 +454,40 @@ Overworld.Courts = {
 -- or camera boom inside the court meets them. Inlays are flush lines on the floor slab: no collision, query or touch.
 -- Deterministic: the same list every call (tools/test_twins_court.luau checks it).
 Overworld.CourtRing = 8
+
+-- The Storm Crown's blockout (an OpenRim court): a ring of colossal broken pillars in the margin between the fight box and the
+-- rim, and the two arch piers flanking the storm veil. Every piece stands at least CourtRing outside the box.
+function Overworld.crownDressing(court: any): { any }
+	local c, s, F, pal = court.Arena.Center, court.Arena.Size, court.Floor, court.Palette
+	local half, ring = s.X / 2, Overworld.CourtRing
+	local list = {}
+	local function add(name: string, size: { number }, x: number, z: number, material: string, color: { number }, shape: string?)
+		table.insert(list, { Name = name, Size = size, At = at(x, F + size[2] / 2 - 1, z, 0), Material = material, Color = color,
+			Solid = true, Shape = shape })
+	end
+	local r = half + ring + 10 -- pillar centres; each pillar is 14 across, so its inner face is ring + 3 outside the box
+	for k = 0, 11 do
+		local a = (k + 0.5) * math.pi / 6
+		local px, pz = c.X + math.sin(a) * r * 1.12, c.Z + math.cos(a) * r * 1.12
+		local lim = half + ring + 7
+		px, pz = math.clamp(px, c.X - lim - 12, c.X + lim + 12), math.clamp(pz, c.Z - lim - 12, c.Z + lim + 12)
+		if math.abs(px - c.X) < lim and math.abs(pz - c.Z) < lim then
+			if math.abs(px - c.X) > math.abs(pz - c.Z) then px = c.X + math.sign(px - c.X) * lim else pz = c.Z + math.sign(pz - c.Z) * lim end
+		end
+		local h = 46 + ((k * 37) % 5) * 11 -- 46..90: broken off at different heights
+		add("CrownPillar", { 14, h, 14 }, px, pz, "Slate", if k % 3 == 0 then pal.Soot else pal.Masonry)
+	end
+	for _, side in { -1, 1 } do
+		add("CrownArchPier", { 8, 40, 8 }, c.X + side * 21, c.Z + half + ring + 4, "Slate", pal.Masonry)
+	end
+	return list
+end
 function Overworld.courtDressing(id: string): { any }
 	local court = Overworld.Courts[id]
 	assert(court, "No court " .. id)
+	if court.OpenRim then
+		return Overworld.crownDressing(court)
+	end
 	local c, s, F, pal = court.Arena.Center, court.Arena.Size, court.Floor, court.Palette
 	local hx, hz, ring = s.X / 2, s.Z / 2, Overworld.CourtRing
 	local list = {}
@@ -619,6 +699,17 @@ Overworld.Nodes = {
 	M4_ThousandSteps = node("subarea", "MountainAscent", "M4", -7400, 1300, -7300),
 	Altar_ColosseumAntechamber = node("altar", "MountainAscent", "M5", -7200, 1550, -8000),
 	Gate_AshColosseum = node("barrier", "MountainAscent", nil, -7200, 1583, -8140),
+	-- The Storm Trail (Wyrm apex, 4 Dec 2026), all road-only (TerrainDef.RoadOnly): it leaves the White Pass road at the viewpoint
+	-- saddle and follows a glen north to the foot of the Storm Crown's south face. The face is climbed in four cut stairs
+	-- (Blockout.Ramps StormLedge1-4) that turn on level landings (TerrainDef.WyrmApex.Landings, one per Ledge node), then the
+	-- crown stair goes up to the arch at the rim (CrownGate).
+	M6_StormTrail = node("junction", "MountainAscent", "M6", -6643, 1028, -6469),
+	M6_StormGlen = node("junction", "MountainAscent", "M6", -6545, 1090, -7490),
+	M6_Ledge1 = node("junction", "MountainAscent", "M6", -6563, 1145, -7604),
+	M6_Ledge2 = node("junction", "MountainAscent", "M6", -6220, 1285, -7712),
+	M6_Ledge3 = node("junction", "MountainAscent", "M6", -6580, 1405, -7812),
+	M6_Ledge4 = node("junction", "MountainAscent", "M6", -6220, 1535, -7912),
+	M6_CrownGate = node("junction", "MountainAscent", "M6", -6400, 1638, -7992),
 }
 
 local function edge(a: string, b: string, kind: string, length: number, region: string, lock: string?)
@@ -686,6 +777,17 @@ Overworld.Edges = {
 	edge("Altar_MountainRefuge", "M3_Viewpoint", "optional", 1100, "MountainAscent"),
 	edge("G4_NorthRim", "M1_PassFoot", "optional", 2000, "MountainAscent"),
 	edge("Altar_ColosseumAntechamber", "Altar_MountainRefuge", "shortcut", 1650, "MountainAscent"), -- temple lift
+	-- The Storm Trail to the Wyrm's crown (M6_ nodes). The viewpoint is a scramble node, so its link to the trailhead is a trail;
+	-- the trailhead itself stands on the White Pass road.
+	edge("M3_Viewpoint", "M6_StormTrail", "optional", 220, "MountainAscent"),
+	edge("M6_StormTrail", "M6_StormGlen", "optional", 1100, "MountainAscent"),
+	-- The face itself is climbed on stairs, not roads (shortcut edges, like the dwelling stair): a road levels a bench up to
+	-- 148 studs wide on a 1.25 face, and stacked ledges 80 apart fought over the ground between them.
+	edge("M6_StormGlen", "M6_Ledge1", "shortcut", 470, "MountainAscent"), -- Blockout.Ramps StormLedge1
+	edge("M6_Ledge1", "M6_Ledge2", "shortcut", 470, "MountainAscent"), -- StormLedge2
+	edge("M6_Ledge2", "M6_Ledge3", "shortcut", 470, "MountainAscent"), -- StormLedge3
+	edge("M6_Ledge3", "M6_Ledge4", "shortcut", 470, "MountainAscent"), -- StormLedge4
+	edge("M6_Ledge4", "M6_CrownGate", "shortcut", 250, "MountainAscent"), -- the crown stair (Blockout.Ramps CrownStair)
 }
 
 -- The full tour without fast travel (plan target ~15,700 studs, 15-25 minutes of play).
@@ -726,6 +828,22 @@ Overworld.Blockout = {
 		-- straight slab into the pad centre and the pad's bank buried its middle 11 studs, so the stairs sank into the slope.
 		{ Id = "SummitSteps", Region = "MountainAscent", A = v(-7200, 1509.5, -7913), B = v(-7200.5, 1550, -7978), Width = 10, Bed = 10,
 			Edges = { "M4_ThousandSteps>Altar_ColosseumAntechamber" } },
+		-- The Storm Trail (Wyrm apex): a stair up the glen's spur to the first landing (25 degrees, its foot on the road's end), then three across the Storm Crown's south face
+		-- (about 19 degrees, on its own contours), each from one
+		-- level landing (TerrainDef.WyrmApex.Landings) to the next. A stair leaves a landing 24 studs uphill of where the one
+		-- below arrives, so neither the flights nor their beds touch. Late (all but the spur stair): laid after the landings, so the cut (uphill) and fill stay.
+		{ Id = "StormLedge1", Region = "MountainAscent", A = v(-6545, 1089.3, -7490), B = v(-6575, 1145, -7598), Width = 12, Bed = 12,
+			Edges = { "M6_StormGlen>M6_Ledge1" } },
+		{ Id = "StormLedge2", Region = "MountainAscent", A = v(-6551, 1145, -7605), B = v(-6220, 1285, -7700), Width = 12, Bed = 12, Late = true,
+			Edges = { "M6_Ledge1>M6_Ledge2" } },
+		{ Id = "StormLedge3", Region = "MountainAscent", A = v(-6220, 1285, -7724), B = v(-6580, 1405, -7800), Width = 12, Bed = 12, Late = true,
+			Edges = { "M6_Ledge2>M6_Ledge3" } },
+		{ Id = "StormLedge4", Region = "MountainAscent", A = v(-6580, 1405, -7824), B = v(-6220, 1535, -7900), Width = 12, Bed = 12, Late = true,
+			Edges = { "M6_Ledge3>M6_Ledge4" } },
+		-- The crown stair, the grand flight: from the last landing diagonally up to the rim (28 degrees), its head on the crown's
+		-- flat top by the arch.
+		{ Id = "CrownStair", Region = "MountainAscent", A = v(-6220, 1535, -7924), B = v(-6400, 1638, -7992), Width = 12, Bed = 12, Late = true,
+			Edges = { "M6_Ledge4>M6_CrownGate" } },
 		-- win-134: the dwelling stair, cut down the west wall from the rim lip 30 studs north of the monastery gate to the cliff
 		-- dwellings' terrace (39 degrees, gentler than the monastery's own 52-degree flight). Late: its bed is laid after the chasm
 		-- carve, which made the wall and the terrace, so the cut (up to 27 deep at the lip) and the fill stay.
@@ -862,7 +980,9 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true },
+	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
+		M6_StormTrail = true, M6_StormGlen = true, M6_Ledge1 = true, M6_Ledge2 = true, M6_Ledge3 = true, M6_Ledge4 = true,
+		M6_CrownGate = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -871,6 +991,21 @@ Overworld.TerrainDef = {
 	-- X, Z centre the massif noise (spurs, crown); the cone itself peaks at Peak, behind the arena, so the arena
 	-- floor (a flat pad) is not under the summit and stays open to the sky.
 	Summit = { X = -7200, Z = -8250, Y = 1650, Slope = 0.55, Peak = { X = -7200, Z = -8440 } },
+	-- The Storm Crown (Wyrm apex, 4 Dec 2026): the Azure Wyrm's summit, the second crown of the range east of Shen's peak across a
+	-- saddle. A flat rounded-square top (Half from the centre to the rim, corners rounded over Corner) at Y, falling at Slope
+	-- outside it to meet the mountain; Crag roughens only the faces. The region relief noise and the massif terraces fade out
+	-- inside Calm (+ CalmFade) of the rim (Overworld.apexCalm), so they do not steepen the faces past the 6-per-4 continuity limit. Kept under the summit (test_overworld_terrain section 5).
+	-- Centre (X, Z) is the Wyrm court's (Overworld.Courts.AzureWyrm); the court pad flattens the top to its floor.
+	-- Landings: the Storm Trail's hairpins, one level shelf per Ledge node (X, Z, Y = the node), cut into the south face after the
+	-- carves (Late, like the chasm seats). A stair arrives 12 studs downhill of the centre and the next leaves 12 uphill
+	-- (the first is a corner: the spur stair arrives from the south and the face stair leaves east, 25 apart).
+	-- Late = false: the first landing and the spur stair are laid with the pads (the spur stair climbs out of the road's end,
+	-- banked both sides, not cut into the face), so the stair's bed still wins over the landing at its head.
+	-- Y is 5 above the face where the stair arrives, so the shelf is cut into the face, not built out on a fill. The first
+	-- stair starts on the road's end at the glen, on a spur west of the face's toe, so the road ends on gentle ground.
+	WyrmApex = { X = -6400, Z = -8250, Y = 1638, Half = 262, Corner = 90, Slope = 1.25, Crag = 8, Blend = 30, Calm = 470, CalmFade = 160,
+		Landings = { { Node = "M6_Ledge1", HX = 16, HZ = 12, Blend = 10, Late = false }, { Node = "M6_Ledge2", HX = 14, HZ = 20, Blend = 10 },
+			{ Node = "M6_Ledge3", HX = 14, HZ = 20, Blend = 10 }, { Node = "M6_Ledge4", HX = 14, HZ = 20, Blend = 10 } } },
 	DivideRaise = 35, -- crest sits this far above the Divide polyline's Y
 	DivideSlope = 0.35,
 	-- Ground lifts (win-133). Moving one node's Y changes the ground everywhere (the 1/d^2 blend), so a lift raises a local strip instead.
@@ -1150,7 +1285,7 @@ local function data(): any
 	table.insert(pads, { X = arena.Center.X, Z = arena.Center.Z, Y = gateFloor, R = 0, HX = arena.Size.X / 2 + def.Pad.ArenaMargin,
 		HZ = arena.Size.Z / 2 + def.Pad.ArenaMargin, Blend = def.Pad.ArenaBlend, Id = "Arena_AshColosseum" })
 	-- Courts (expansion M4-01): the floor, forecourt and way, one level terrace at the court's PadY (Overworld.Courts).
-	for _, id in { "TwinSentinels" } do
+	for _, id in { "TwinSentinels", "AzureWyrm" } do
 		local court = Overworld.Courts[id]
 		for _, p in court.Pads do
 			table.insert(pads, { X = p.X, Z = p.Z, Y = court.PadY, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Yaw = p.Yaw, Id = "Court_" .. id .. "_" .. p.Id })
@@ -1332,6 +1467,12 @@ local function data(): any
 		local seat = def.Pad[id]
 		local p = { X = seat.X, Z = seat.Z, Y = seat.Y, R = 0, HX = seat.HX, HZ = seat.HZ, Blend = seat.Blend, Yaw = seat.Yaw, Id = id, Late = true }
 		table.insert(late, p)
+		table.insert(pads, p)
+	end
+	for _, l in def.WyrmApex.Landings do -- the Storm Trail's hairpin landings, level at their node's height
+		local at = Overworld.Nodes[l.Node].Position
+		local p = { X = at.X, Z = at.Z, Y = at.Y, R = 0, HX = l.HX, HZ = l.HZ, Blend = l.Blend, Id = "Landing_" .. l.Node, Late = l.Late ~= false }
+		if p.Late then table.insert(late, p) end
 		table.insert(pads, p)
 	end
 
@@ -1529,7 +1670,7 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 		local M, S = def.Massif, def.Summit
 		local dx, dz = x - S.X, z - S.Z
 		local r = math.max(math.sqrt(dx * dx + dz * dz), 1)
-		local mh = wM * smooth((h - 380) / 260)
+		local mh = wM * smooth((h - 380) / 260) * Overworld.apexCalm(x, z)
 		local q = (h + 45 * math.noise(x / 310 + 4.7, z / 310 - 8.3)) / M.Terrace
 		local step = (math.floor(q) + smooth((q - math.floor(q) - (1 - M.Riser)) / M.Riser)) * M.Terrace
 		e += mh * M.Cut * (step - q * M.Terrace)
@@ -1604,6 +1745,31 @@ local function liftAt(L: any, x: number, z: number): number
 	return L.rise * smooth((tc - L.start) / (L.stop - L.start)) * (1 - smooth((d - L.core) / L.fade))
 end
 
+-- Distance outside the Storm Crown's flat top (TerrainDef.WyrmApex): 0 on the top, else studs past its rounded-square rim,
+-- plus a slow crag wobble that grows in over the first 40 studs so the rim line itself stays clean.
+@native
+function Overworld.apexRim(x: number, z: number): number
+	local A = Overworld.TerrainDef.WyrmApex
+	local inner = A.Half - A.Corner
+	local qx, qz = math.max(math.abs(x - A.X) - inner, 0), math.max(math.abs(z - A.Z) - inner, 0)
+	local d = math.sqrt(qx * qx + qz * qz) - A.Corner
+	if d <= 0 then
+		return 0
+	end
+	local crag = A.Crag * (math.noise(x / 140 + 21.7, z / 140 - 14.3) + 0.3 * math.noise(x / 70 - 6.6, z / 70 + 30.1))
+	return math.max(d + crag * smooth(d / 40), 0)
+end
+
+-- 0 over the Storm Crown and its faces, easing to 1 past Calm + CalmFade studs from the rim: scales the relief noise and massif
+-- terraces there (sampleAt, relief), which would otherwise stack on the crown's slope.
+@native
+function Overworld.apexCalm(x: number, z: number): number
+	local A = Overworld.TerrainDef.WyrmApex
+	local inner = A.Half - A.Corner
+	local qx, qz = math.max(math.abs(x - A.X) - inner, 0), math.max(math.abs(z - A.Z) - inner, 0)
+	return smooth((math.sqrt(qx * qx + qz * qz) - A.Corner - A.Calm) / A.CalmFade)
+end
+
 -- Node-pinned surface with the summit massif and divide ridge, before road correction and relief.
 @native
 function Overworld.baseAt(x: number, z: number): number
@@ -1624,6 +1790,8 @@ function Overworld.baseAt(x: number, z: number): number
 
 	local S = def.Summit
 	h = smax(h, S.Y - S.Slope * math.sqrt((x - S.Peak.X) ^ 2 + (z - S.Peak.Z) ^ 2), 40)
+	local A = def.WyrmApex
+	h = smax(h, A.Y - A.Slope * Overworld.apexRim(x, z), A.Blend)
 
 	local top = -math.huge
 	for _, s in near(D.crestIndex, x, z) do
@@ -1677,7 +1845,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 		amp += w * def.Relief[id]
 	end
 	local clr = clearingAt(x, z)
-	amp *= 1 - 0.8 * clr
+	amp *= (1 - 0.8 * clr) * Overworld.apexCalm(x, z)
 	h += amp * (math.noise(x / 260 + 17.31, z / 260 - 9.77) + 0.35 * math.noise(x / 90 - 3.17, z / 90 + 41.13)
 		+ 0.1 * math.noise(x / 33 + 7.91, z / 33 - 23.57) + 0.03 * math.noise(x / 13 - 11.43, z / 13 + 5.29))
 	h += edgeDelta(x, z, h)
