@@ -1,0 +1,363 @@
+==========================================================
+ Running Full Verification Suite for Asura's Path
+==========================================================
+[1/14] Testing Asura Stage 1...
+Asura Stage 1: all checks passed
+[2/14] Testing Asura Stage 2...
+Asura Stage 2: all checks passed
+[3/14] Testing Asura Stage 3...
+Asura Stage 3: all checks passed
+[4/14] Testing Weapons & Spells Contracts and Omnidirectional Combat...
+Phase 2 weapons and spells: 404 checks passed
+perilous guard: 107 passed, 0 failed
+PASS     test_omni_combat.luau: omni combat: 84 passed, 0 failed (local regression; Studio, hardware and human play separate)
+[5/14] Testing Weapons & Spells Server Runtime...
+Phase 2 server effects: 19 scenarios passed
+[6/14] Testing Profile Integrity & Migrations...
+PASS profile integrity: invalid numbers, nested corruption, locked styles, future versions, valid-data preservation and table isolation
+persistence migration (Overworld.Active): 61 passed, 0 failed
+transaction semantics: 62 passed, 0 failed
+[7/14] Testing Movement Controller & Kinetics...
+PASS: 59 kinetic movement/input/effects assertions (engine fakes; Studio contact QA separate)
+[8/14] Testing Boss Encounters & Runtime...
+Boss encounters: 333 checks passed
+miniboss reward: 16 passed, 0 failed
+guard roster: 209 passed, 0 failed
+Boss runtime: 50 checks passed
+Boss HUD: 2 checks passed
+Boss phase coordinator: 9 checks passed
+Boss fog coordinator: encounter and lake lifecycle passed
+Twins kill orders: 15 checks passed
+Shen integration: ok
+Boss mix-up: 115 checks passed
+P1 ok: rest drift 1.143, sprint trail 0.17
+P2 ok: rest drift 1.187, sprint trail 0.39
+cloth sim: ok
+[9/14] Testing Objectives System...
+Objectives: all checks passed (including six encounter routes)
+Objectives overworld route: all checks passed
+[10/14] Testing Progression, Lore, Review & Campaign Region Regressions...
+PASS progression and lore: 186 checks
+PASS progression runtime: 193 checks
+PASS ending credits: 29 sourced rows and project lines match assets/CREDITS.md
+Review regressions: 21 checks passed
+chain built and walked in 41.0s
+campaign regions: 421 passed, 0 failed
+  BambooPass        1407 parts  203 colliding  26 lights  31 emitters
+  AshColosseum       217 parts  105 colliding  20 lights  26 emitters
+  SanctuaryDepths    310 parts   97 colliding  20 lights  18 emitters
+  CelestialPagoda    268 parts  120 colliding  11 lights  13 emitters
+  SkyCitadel         201 parts   90 colliding   8 lights  15 emitters
+  Sanctuary routes   356 parts   88 colliding  14 lights   0 emitters
+campaign build: 27 passed, 0 failed
+overworld data: 5131 passed, 0 failed
+overworld encounters: 35 groups, 54 foes; 2306 passed, 0 failed
+continuity: 468995 pairs, worst step 9.0, 75 over 6
+roads: 41, 7402 grade samples, worst grade 0.535 (30 deg = 0.577)
+summit: max 1667.5 at -7200,-8450
+divide: 64 samples, smallest crest margin 20.0
+amberfall grass share east 0.79 west 0.01
+band: first dry material x from -5628 to -4932 over 26 rows
+gate corridor surface 1580.00..1580.00 vs floor 1580
+antechamber approach: worst drop toward the gate 0.00
+arena + corridor surface 1580.00..1580.00 vs floor 1580, walk line worst step 0.00
+edge: 804 samples, 572 above reach, 158 sea, 74 between
+edge cliff worst 4-stud step 33.1
+edge: least inset of any authored place 92 (TwinSentinels)
+line of sight to y 1730: clearance 11.5 (54.4 beyond 300 studs)
+line of sight to y 1810: clearance 11.8 (57.3 beyond 300 studs)
+massif above 700: 7285 samples, cliffs 0.060, ledges 0.107
+bellwood ridge relief p05..p95 spread 97.1
+shell east edge            voxels   3037 ->   6939 (x2.28), gaps 1251 -> 0
+shell east edge 2          voxels   3024 ->   3388 (x1.12), gaps 28 -> 0
+shell south edge           voxels   3040 ->   5297 (x1.74), gaps 768 -> 0
+shell south edge 2         voxels   3026 ->   3431 (x1.13), gaps 0 -> 0
+shell SW coast             voxels   3072 ->   3072 (x1.00), gaps 0 -> 0
+shell SW coast 2           voxels   3059 ->   4412 (x1.44), gaps 744 -> 0
+shell summit north face    voxels   3037 ->   4039 (x1.33), gaps 0 -> 0
+shell summit north face 2  voxels   3027 ->   3972 (x1.31), gaps 0 -> 0
+shell N cliffs             voxels   3029 ->   3631 (x1.20), gaps 0 -> 0
+shell clearing tile voxels 2874 -> 3138 (x1.092)
+shell: steep tiles x1.40, whole-frame grid sample x1.156 voxels
+memory: 484 of 4356 tiles sampled; voxels shell 8 = 17.14M (162 MB expected), shell 12 = 21.61M (204 MB, Studio read 198-202)
+fault B: road 1100 long, climbs 80, worst grade up 0.17 down 0.01 (30 deg = 0.577)
+fault B: ridge crest samples 30+ above both flanks: 7 of 7, between the altars: 7
+fault B: terrace 140, ring at 250 lowest 94, 16 of 36 points 10+ below
+fault D: 709 samples within 30 studs of the glade altar, not forest floor: none
+fault E: 2 corridor roads, 3180 samples (1194 on the carriageway), pale materials: none
+padsNear: 33 pad tiles, 38148 samples identical=true, 43 of 47 pads culled per tile on average
+cistern pit: rim 153.50, 25 pool columns, the highest 0.65 below the floor slab; 0.000 cut outside the court
+qasr street paint: crown 665/665 limestone, edge band (Off 19..23) 162/798 limestone
+salt rim: 175 of 359 flat rim columns salt; 1451 of 1451 flat columns 40+ studs in
+overworld terrain: 172 passed, 0 failed
+bake: rows 1.651s, routes 0.008s (old bake on this machine: about 1.7s rows)
+tint: 20 border walks, worst adjacent-pixel step 13.04 /255
+world map: 466 passed, 0 failed
+roots: src/loading/Loading.client.luau, src/server/Bootstrap.server.luau, src/server/BowlMemories.server.luau, src/server/Services/OverworldTerrainWorker.server.luau, src/client/Bootstrap.client.luau, src/client/Controllers/TownsfolkAnimator.client.luau, src/client/Controllers/HiddenWalls.client.luau, src/client/Controllers/WitnessBirds.client.luau, src/client/Controllers/ClearedGround.client.luau, src/client/Controllers/HearthScene.client.luau, src/client/Controllers/Lift.client.luau, src/client/Controllers/Bells.client.luau
+mapped modules: 366, reachable: 361, mapped-but-unreachable: 5
+
+MAPPED BUT UNREACHABLE (candidates to unmap):
+  PartyScaleTag                src/client/Controllers/PartyScaleTag.luau | required by: nobody (orphan)
+  SolarForms                   src/client/Controllers/SolarForms.luau | required by: nobody (orphan)
+  Spr                          src/client/Vendor/Spr.luau | required by: nobody (orphan)
+  ViewportModel                src/client/Vendor/ViewportModel.luau | required by: nobody (orphan)
+  PresentationAudit            src/server/Services/PresentationAudit.luau | required by: nobody (orphan)
+
+DYNAMIC REQUIRES (manual review; edges added for literal names in the file):
+  src/client/Controllers/BellCalls.luau:86 require(audioModule)
+    -> conservative targets: SpatialAudio
+  src/client/Controllers/LedgerPanel.luau:11 require((script.Parent :: Instance):WaitForChild("HudForge") :: ModuleScript)
+    -> conservative targets: HudForge, GraveRobberCamp
+  src/client/Controllers/PartyAltar.luau:33 require(rulesModule)
+  src/client/Controllers/PartyAltar.luau:34 require(inputMapModule)
+    -> conservative targets: InputMap, PartyRules
+  src/client/Controllers/PartySafety.luau:287 require(controller)
+    -> conservative targets: none
+  src/server/Services/BossAppearance.luau:22 require(Shared:WaitForChild(source) :: ModuleScript)
+    -> conservative targets: LooksBeasts, LooksDuelists, LooksSovereigns
+  src/server/Services/OverworldTerrainWorker.server.luau:14 require((script.Parent :: any).Parent.OverworldTerrainCompute)
+    -> conservative targets: none
+  src/server/Services/VesperholdKit.luau:74 require(shared:FindFirstChild(name) :: ModuleScript)
+    -> conservative targets: BellwoodExtKitRegistry, BellwoodKitRegistry, LandmarkKitRegistry, SaltreachKitRegistry, SliceKitRegistry, VesperholdKitRegistry
+  src/server/Services/WorldService.luau:1808 require(module :: ModuleScript)
+  src/server/Services/WorldService.luau:1828 require(bellModule)
+    -> conservative targets: CharacterService, PersistenceService, ProfileStore, RecoveryRules, AIService, BellService, LiftService, Telemetry, Config
+  src/shared/ArsenalFacts.luau:12 require(if sim then root.Parent.Simulation[name] else root[name])
+    -> conservative targets: ArsenalCatalog, LevelPreview, CombatRules, MoveSchema, SpellRules, SpellSchema, WeaponSchema
+  src/shared/BiomeDressing.luau:2242 require((script :: any).Parent[moduleName])
+    -> conservative targets: AmberfallKitRegistry, AshenKitRegistry, FrostmereKitRegistry, HeroKitRegistry, PrecinctsKitRegistry, RoutesKitRegistry, SaltreachKitRegistry
+  src/shared/CampaignZones.luau:10 require((script.Parent :: any)[name])
+  src/shared/CampaignZones.luau:11 require("./" .. name)
+    -> conservative targets: AshColosseumLayout, BambooPassLayout, CelestialPagodaLayout, SkyCitadelLayout, SunkenCryptLayout
+  src/shared/SliceDressing.luau:643 require((script :: any).Parent[moduleName])
+    -> conservative targets: BellwoodExtKitRegistry, BellwoodFarKitRegistry, BellwoodKitRegistry, HeroKitRegistry, RoutesKitRegistry, SliceKitRegistry, VesperholdKitRegistry
+
+REACHABLE BUT UNMAPPED (would fail at runtime unless guarded):
+  src/server/Services/BossArenas.luau -> src/shared/ArenaFaces.luau
+
+RETIRED on disk (creator-facing, not mapped):
+  src/server/Services/MonasteryService.luau (present)
+  src/server/Services/CampaignWorld.luau (present)
+  src/server/Services/CampaignTerrain.luau (present)
+  src/server/Services/CampaignBounds.luau (present)
+  src/server/Services/BambooDressing.luau (present)
+  src/server/Services/PagodaDressing.luau (present)
+  src/server/Services/CitadelDressing.luau (present)
+  src/server/Services/MonasteryGrounds.luau (present)
+  src/server/Services/MonasteryTerrain.luau (present)
+  src/server/Services/MonasteryAtmosphere.luau (present)
+  src/server/Services/MonasteryBounds.luau (present)
+  src/server/Services/BambooEcology.luau (present)
+  src/server/Services/BambooFoundry.luau (present)
+  src/server/Services/ColosseumDressing.luau (present)
+  src/server/Services/CryptDressing.luau (present)
+  src/server/Services/MonasteryDressing.luau (present)
+  src/server/Services/MonasteryHalls.luau (present)
+  src/server/Services/MonasteryLandmarks.luau (present)
+  src/server/Services/MonasteryPockets.luau (present)
+  src/server/Services/MonasteryRuins.luau (present)
+  src/server/Services/MonasterySecrets.luau (present)
+  src/server/Services/MonasterySurvey.luau (present)
+  src/shared/MonasteryRidgeProfile.luau (present)
+
+TESTS/TOOLS that mention retired modules (they load src directly; informational):
+  tools/legacy_world.py: MonasteryService, CampaignWorld
+  tools/monastery_scene.luau: MonasteryGrounds, MonasteryTerrain, MonasteryAtmosphere, MonasteryHalls, MonasteryLandmarks, MonasteryPockets, MonasteryRuins, MonasterySecrets, MonasteryRidgeProfile
+  tools/test_boss_encounters.luau: MonasteryService, CampaignWorld, CampaignTerrain, MonasteryTerrain
+  tools/test_campaign_build.py: CampaignWorld, CampaignTerrain, CampaignBounds, BambooDressing, PagodaDressing, CitadelDressing, BambooEcology, BambooFoundry, ColosseumDressing, CryptDressing
+  tools/test_campaign_regions.py: CampaignBounds
+  tools/test_cutover.luau: MonasteryService, CampaignWorld
+  tools/test_github_reuse.luau: MonasteryRidgeProfile
+  tools/test_github_reuse.py: MonasteryTerrain, MonasteryRidgeProfile
+  tools/test_monastery_discovery.luau: MonasteryTerrain, MonasteryPockets, MonasterySecrets
+  tools/test_monastery_route.luau: MonasteryService, CampaignWorld, CampaignTerrain, CampaignBounds, BambooDressing, PagodaDressing, CitadelDressing, MonasteryGrounds, MonasteryTerrain, MonasteryAtmosphere, MonasteryBounds, BambooEcology, BambooFoundry, ColosseumDressing, CryptDressing, MonasteryDressing, MonasteryHalls, MonasteryLandmarks, MonasteryPockets, MonasteryRuins, MonasterySecrets, MonasterySurvey, MonasteryRidgeProfile
+  tools/test_route_foundry.luau: BambooFoundry
+  tools/test_twins_court.luau: MonasteryGrounds
+  tools/test_twins_monastery.luau: MonasteryGrounds, MonasterySecrets
+
+retired unreachable: passed (23 retired names, none mapped or reachable)
+.{"DIFFERENT": 0, "add": 2, "same": 0}
+Dry run: no source files written. Add --apply to restore missing files.
+{"DIFFERENT": 0, "add": 2, "same": 0}
+Restored 2 missing files; no existing file overwritten
+DIFFERENT (preserved): assets/source/overworld/a.glb
+{"DIFFERENT": 1, "add": 0, "same": 1}
+Restored 0 missing files; no existing file overwritten
+..s
+----------------------------------------------------------------------
+Ran 4 tests in 0.042s
+
+OK (skipped=1)
+GoldenRavine    placements 1453 = hero 174 + interior 50 + scatter 1229 (R68 T46 S200 F116 G799)  parts 2457/2880  tris 3.20M (2.93M lod)  cells 81  dropped 57  1.1s
+AridBasin       placements 1755 = hero 175 + interior 19 + scatter 1561 (R135 T25 S404 F107 G890)  parts 2567/2629  tris 3.66M (3.39M lod)  cells 168  dropped 28  2.9s
+Snowfields      placements 1354 = hero 188 + interior  0 + scatter 1166 (R93 T113 S190 F260 G510)  parts 2894/2894  tris 2.59M (2.59M lod)  cells 209  dropped 98  3.5s
+MountainAscent  placements 1223 = hero 134 + interior  7 + scatter 1082 (R138 T91 S204 F127 G522)  parts 1644/2017  tris 2.99M (2.76M lod)  cells 156  dropped 19  2.5s
+GoldenRavine    plan  814 placements, parts 1038/1500 (trimmed   0, masked 687), sites  9, sets  65, scales L83 M305 S426  0.0s
+AridBasin       plan  944 placements, parts 1233/1500 (trimmed   0, masked 874), sites 10, sets  72, scales L137 M429 S378  0.1s
+Snowfields      plan  832 placements, parts 1045/1500 (trimmed   0, masked 591), sites 10, sets  72, scales L106 M279 S447  0.1s
+MountainAscent  plan  742 placements, parts 1358/1500 (trimmed   0, masked 566), sites 12, sets  88, scales L135 M214 S393  0.1s
+GoldenRavine    kit use 69/75 (unused Amber_Aqueduct_Span_A,Amber_Aqueduct_Span_Tall,Amber_Boulder_C,Amber_Cliff_Stair,Amber_Retaining_Wall_B,Amber_Stair_Worn)  set pieces 65 (built 26)  parts 1038/1500
+AridBasin       kit use 37/37 (all)  set pieces 72 (built 31)  parts 1233/1500
+Snowfields      kit use 32/32 (all)  set pieces 72 (built 26)  parts 1045/1500
+MountainAscent  kit use 41/41 (all)  set pieces 88 (built 34)  parts 1358/1500
+test_biome_dressing: 21197 passed, 0 failed
+roof fades: 62 passed, 0 failed
+inspection: 97 passed, 0 failed
+Boss phase transition: 17 passed, 0 failed
+boss harness: 38 passed, 0 failed
+PASS townsfolk: 24 residents, valid anchors and palettes, deterministic positions and attire (at most 17 extra parts each), client gait curves
+townsfolk shadows: 16 passed, 0 failed
+PASS     test_armor.luau: armour: 87 passed, 0 failed (local rules only; visuals, replication and live saves are separate)
+PASS     test_arsenal_codex.luau: arsenal codex: 182 passed, 0 failed
+PASS     test_boss_allowed.luau: boss allowed: 24 passed, 0 failed
+PASS     test_boss_encounters.luau: Boss encounters: 361 checks passed
+PASS     test_boss_hazard_cancel.luau: boss hazard cancel: 53 passed, 0 failed
+PASS     test_boss_paid_banner.luau: test_boss_paid_banner: 14 passed, 0 failed
+PASS     test_boss_presentation.luau: boss presentation: 358 passed, 0 failed
+PASS     test_boss_rewards.luau: boss rewards M4-04 (Twin Sentinels): 101 passed, 0 failed
+PASS     test_boss_rigs.luau: boss rigs: 68 passed, 0 failed (emulated attachments; the engine's solver and Studio playback are separate)
+PASS     test_bowl_memories.luau: bowl memories: 3 bowls, 26 parts in all, 0 sounds; 1502 passed, 0 failed
+PASS     test_camera_frame.luau: camera frame: 31 passed, 0 failed
+PASS     test_camera_shake.luau: camera shake: 7 passed, 0 failed
+PASS     test_campaign_ledger.luau: campaign ledger: 104 passed, 0 failed (seeded state, not earned play)
+PASS     test_cast_visuals.luau: cast visuals: 51 passed, 0 failed
+PASS     test_cleared_ground.luau: cleared ground: 1 scene, 43 parts, 1 light, 1 smoke; 5215 passed, 0 failed
+PASS     test_colosseum_runtime.luau: colosseum runtime: 135 passed, 0 failed (local mocks; live DataStore and multi-client not exercised)
+PASS     test_combat_contact.luau: combat contact: 68 passed, 0 failed
+PASS     test_combat_presentation.luau: combat presentation: 237 passed, 0 failed
+PASS     test_compass_bearing.luau: compass bearing: 1828 passed, 0 failed
+PASS     test_creature_bones.luau: creature bones: 210 passed, 0 failed
+PASS     test_cutover.luau: cutover: 537 passed, 0 failed
+PASS     test_damage_share.luau: damage share: 72 passed, 0 failed
+PASS     test_death_note.luau: death note: 7 passed, 0 failed
+PASS     test_detached_effects.luau: detached effects: 102 passed, 0 failed
+PASS     test_device_layout.luau: device layout: 90 passed, 0 failed (geometry + emulation; no phone, tablet or controller hardware)
+PASS     test_dialogue_voice.luau: PASS dialogue voice: 38 passed, 0 failed
+PASS     test_easter_eggs.luau: easter eggs: 5 eggs, 5 notices, 127 parts in all, 1 sound; 4147 passed, 0 failed
+PASS     test_enemy_bars.luau: enemy bars: 10 passed, 0 failed
+PASS     test_finisher_credit.luau: finisher credit: 14 passed, 0 failed
+PASS     test_grave_robbers.luau: grave robbers: 86 parts, 2 sounds; 1545 passed, 0 failed
+PASS     test_guard_knots.luau: guard knots: 89 passed, 0 failed
+PASS     test_hearth_banner.luau: hearth banner: 6 passed, 0 failed
+PASS     test_hearth_scene.luau: hearth scene: 8 lines, 100 words, 41.6 s; 372 passed, 0 failed
+PASS     test_hud_layout.luau: hud layout: 276 passed, 0 failed
+PASS     test_input_map.luau: input map: 547 passed, 0 failed
+PASS     test_iron_bull.luau: iron bull: 74 passed, 0 failed
+PASS     test_jian_heavy_presentation.luau: jian heavy presentation: 106 passed, 0 failed
+PASS     test_landscape_far.luau: landscape far: 82 passed, 0 failed
+PASS     test_ledger_panel.luau: ledger panel: 29 passed, 0 failed
+PASS     test_live_world_mechanics.luau: live world mechanics: 1105 passed, 0 failed
+PASS     test_merchant_sell.luau: merchant sell: 115 passed, 0 failed
+PASS     test_monastery_discovery.luau: monastery discovery: 60 passed, 0 failed
+PASS     test_monastery_route.luau: monastery route: 82 passed, 0 failed
+PASS     test_odd_corners.luau: odd corners: 3 rooms, 176 parts in all, 1 sound; 3165 passed, 0 failed
+PASS     test_omni_combat.luau: omni combat: 84 passed, 0 failed (local regression; Studio, hardware and human play separate)
+PASS     test_opening_tutorial.luau: opening tutorial: 124 passed, 0 failed
+PASS     test_ordinary_foe_fairness.luau: ordinary foe fairness: 26 passed, 0 failed (offline behaviour; feel needs human play)
+PASS     test_overworld_ambience.luau: overworld ambience: 31 passed, 0 failed
+PASS     test_overworld_blockout.luau: overworld blockout: 10 passed, 0 failed
+PASS     test_overworld_order.luau: overworld order: 527 passed, 0 failed
+PASS     test_party_rules.luau: 76 passed, 0 failed
+PASS     test_party_safety.luau: 74 passed, 0 failed
+PASS     test_party_safety_client.luau: 32 passed, 0 failed
+PASS     test_party_scaling.luau: 134 passed, 0 failed
+PASS     test_party_service_calls.luau: 47 passed, 0 failed
+PASS     test_party_strip.luau: party strip: 32 passed, 0 failed
+PASS     test_photosensitivity.luau: photosensitivity: 259 passed, 0 failed (13 party scale checks passed)
+PASS     test_quest_rules.luau: PASS quest rules: 61 checks, 0 failed
+PASS     test_ravine_span.luau: ravine span: 28 passed, 0 failed
+PASS     test_recovery_lifecycle.luau: recovery lifecycle: 109 passed, 0 failed
+PASS     test_rest_dialogue.luau: rest dialogue: 71 passed, 0 failed
+PASS     test_route_foundry.luau: route foundry: 68 passed, 0 failed (local rules only; Studio geometry, input and live saves are separate)
+PASS     test_sanguine_dispatch.luau: sanguine dispatch: 30 passed, 0 failed (state/render adapters; Studio visual acceptance separate)
+PASS     test_session_cleanup.luau: session cleanup: 13 passed, 0 failed (emulated counts; no profiler or Studio session)
+PASS     test_shen_presentation.luau: shen presentation: 36 passed, 0 failed (engine fakes; Studio look and sound separate)
+PASS     test_slice_audio_hooks.luau: slice audio hooks: 163 passed, 0 failed
+PASS     test_slice_dressing.luau: slice dressing: 1485 passed, 0 failed
+PASS     test_stage2_closure.luau: stage 2 closure: 57 passed, 0 failed (offline behaviour; Studio and two-client fairness separate)
+PASS     test_stage2_timing.luau: stage 2 timing: 111 passed, 0 failed (offline behaviour; Studio, latency and feel separate)
+PASS     test_stage3_motion.luau: stage 3 motion: 284 passed, 0 failed (offline behaviour; Studio, frame order and feel separate)
+PASS     test_telemetry.luau: telemetry: 49 passed, 0 failed
+PASS     test_the_lift.luau: M2-04 the Lift: 161 passed, 0 failed
+PASS     test_threat_code.luau: threat code: 53 passed, 0 failed
+PASS     test_title_scene.luau: passed 76, failed 0
+PASS     test_twins_court.luau: twins court: 147 passed, 0 failed
+PASS     test_twins_entrance.luau: twins entrance: 221 passed, 0 failed
+PASS     test_twins_monastery.luau: twins + monastery: 46 passed, 0 failed
+PASS     test_twins_orders.luau: twins orders: 100 passed, 0 failed
+PASS     test_ui_rebuild.luau: ui rebuild: 94 passed, 0 failed
+PASS     test_vesperhold_atmosphere.luau: vesperhold atmosphere: 27 passed, 0 failed
+PASS     test_vesperhold_loader.luau: vesperhold loader: 264 passed, 0 failed
+PASS     test_vesperhold_massing.luau: passed 15428, failed 0
+PASS     test_vow_beads.luau: vow beads: 39 passed, 0 failed
+PASS     test_wagers_closed.luau: wagers closed: 10 passed, 0 failed
+PASS     test_walls_that_remember.luau: walls that remember: 3 walls, 32 to 40 parts each, 1 sound each; 1462 passed, 0 failed
+PASS     test_warden_stays_down.luau: warden stays down: 107 passed, 0 failed
+PASS     test_weather_composition.luau: weather composition: 541 passed, 0 failed
+PASS     test_witness.luau: M2-05 witness: 63 passed, 0 failed
+PASS     test_witness_birds.luau: witness birds: 3 stories, 6 crows, 30 post parts in all, 11 parts a crow, 1 sound a crow; 2682 passed, 0 failed
+PASS     test_landmark_layout.luau: landmark layout: 194 passed, 0 failed
+PASS     test_bellwood_fit.luau: bellwood fit: 13 passed, 0 failed
+PASS     test_shen_lake.luau: shen lake: 31 passed, 0 failed
+PASS     test_economy_slice.luau: PASS economy slice: 25 checks, 0 failed
+[11/14] Testing Backend Persistence & Commercial Systems (local mocks)...
+PASS backend: leases, expiry/fencing, bounded retries, load failure protection, callback replay, commit-response loss, receipts across reconnect, schema migration, durable result inbox recovery, exactly-once results, practice rejection and request schemas
+[Commercial Test] 1. ProfileSchema Invariants & Migration...
+[Commercial Test] 2. ShopCatalog Immutability & Drop Probability Sums...
+[Commercial Test] 3. ELO Rating Calculation & Division Belts...
+[Commercial Test] 4. Matchmaking Queue & Expanding Search Window...
+[Commercial Test] 5. Multi-Arena Cage Allocation & Release...
+[Commercial Test] 6. Gacha Pity Counter Simulation...
+PASS Commercial Systems: ProfileSchema integrity, ShopCatalog immutability, ELO rating math, expanding queue brackets, multi-arena cage allocation, and gacha pity guarantee.
+[12/14] Testing Audiovisual Modules & Imported Media (engine fakes)...
+perf budget: 26 passed, 0 failed
+PASS: 45 audiovisual runtime assertions (engine fakes; Studio QA separate)
+C:\Users\disha\AppData\Local\Temp\claude\s\484846543379\scratchpad\wt_c7f2e3f\tools\test_audiovisual.py:78: DeprecationWarning: Testing an element's truth value will always return True in future versions.  Use specific 'len(elem)' or 'elem is not None' test instead.
+  if surface:
+PASS: 13 imported templates, 101 complete PBR MeshParts; saved Automatic fidelity
+PASS: 0 PBR exports validated; audio format/peak/DC checks passed (available media only)
+PASS: 280 GitHub terrain/effect numerical checks
+PASS: 3 qualifying pinned repositories, 8 verified CC0 assets
+...................Bell_Stair__Stone.NormalMap: not a rbxassetid://<positive integer> string (None)
+REFUSED: 1 problem(s); nothing written
+.missing sub-mesh Bell_Stair__Rail (use --allow-missing to omit)
+REFUSED: 1 problem(s); nothing written
+.Bell_Stair__Stone: modelAssets.Bell_Stair.assetId is not a rbxassetid://<positive integer> string ('rbxassetid://abc')
+Bell_Stair__Rail: modelAssets.Bell_Stair.assetId is not a rbxassetid://<positive integer> string ('rbxassetid://abc')
+REFUSED: 2 problem(s); nothing written
+.Bell_Stair__Stone.MeshId: not a rbxassetid://<positive integer> string ('rbxassetid://12ab56')
+REFUSED: 1 problem(s); nothing written
+.......Arcade_Bay_40__Ghost: not a sub-mesh in the kit/props/trees manifest
+REFUSED: 1 problem(s); nothing written
+.
+----------------------------------------------------------------------
+Ran 30 tests in 0.913s
+
+OK
+wrote BellwoodFarKitRegistry.luau: 2 sub-meshes in 1 pieces
+OK: 2 sub-meshes in 1 pieces
+wrote BellwoodFarKitRegistry.luau: 2 sub-meshes in 1 pieces
+OK: 2 sub-meshes in 1 pieces
+wrote LandmarkKitRegistry.luau: 3 sub-meshes in 2 pieces
+wrote LandmarkKitRegistry.luau: 3 sub-meshes in 2 pieces
+wrote SliceKitRegistry.luau: 1 sub-meshes in 1 pieces
+wrote SliceKitRegistry.luau: 2 sub-meshes in 1 pieces
+wrote SliceKitRegistry.luau: 2 sub-meshes in 1 pieces
+wrote SliceKitRegistry.luau: 2 sub-meshes in 1 pieces
+wrote VesperholdKitRegistry.luau: 0 sub-meshes in 0 pieces
+wrote VesperholdKitRegistry.luau: 3 sub-meshes in 3 pieces
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.049s
+
+OK
+[13/14] Syntax-compiling every source script...
+Compiled 92 KLOC into 5006 KB bytecode (read 0.07s, parse 0.09s, compile 0.18s)
+[14/14] Compiling Roblox Place to work/verify-c7f2e3f.rbxlx ...
+Building project 'AsurasPath'
+Built project to verify-c7f2e3f.rbxlx
+Built C:\Users\disha\AppData\Local\Temp\claude\s\484846543379\scratchpad\wt_c7f2e3f\work\verify-c7f2e3f.rbxlx: 398 mapped sources; 6643 distinct Roblox asset IDs referenced
+==========================================================
+ SUCCESS: All local checks passed; place built at work/verify-c7f2e3f.rbxlx
+ (saved outputs/AsurasPath.rbxlx left unchanged)
+==========================================================
