@@ -56,6 +56,7 @@ type Bucket = Protocol.Bucket
 local SHUTDOWN_BUDGET = 25
 local FLUSH_BUDGET = 8
 local LOAD_RETRY_DELAY = 2
+local ALTAR_GROUND_WAIT = 20 -- seconds a joining player waits, at most, for the overworld altars' ground
 
 local connections: { RBXScriptConnection } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
@@ -191,6 +192,14 @@ local function hydrate(player: Player)
 		warn("[Asura] Ranked recovery deferred for " .. userId .. "; it retries at the next queue entry")
 	end
 	loading[userId] = nil
+	if not player.Parent or shuttingDown then
+		return
+	end
+	-- The overworld builds after the server is ready, so on a young server a returning warrior's altar may still be
+	-- writing its ground. Wait (bounded) for the altar tiles before the character spawns there; later this returns at once.
+	if OverworldWorld and OverworldWorld.WaitReady then
+		OverworldWorld.WaitReady(ALTAR_GROUND_WAIT, "Altars")
+	end
 	if not player.Parent or shuttingDown then
 		return
 	end

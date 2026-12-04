@@ -823,23 +823,9 @@ function OverworldService.Start()
 		end
 	end)
 	task.spawn(function()
-		local built, problem = pcall(function()
-			buildLandmarks()
-			task.wait()
-			local gate = Overworld.Vesperhold
-			local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
-			require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
-			task.wait()
-			require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
-			task.wait()
-			if not running then
-				return
-			end
-			local arrival = Overworld.Altars[Overworld.Gateway].Placement
-			map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- how long the Vesperhold builds took after Start
-			Landmarks.build(folders, function(area: string): boolean
-				return OverworldService.WaitReady(900, area)
-			end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
+		-- Arrival pieces first (bridges, ramps, lifts, shelters, portals, the return gate: well under a second), then Ready()
+		-- opens; the heavy landmark and Vesperhold builds (about 48 s in Studio, 4 Dec 2026) follow without holding anyone.
+		local arrived, arrivalProblem = pcall(function()
 			each(B.Bridges, function(def, parent)
 				if def.Kind == "stone" then stoneBridge(def, parent) else ropeBridge(def, parent) end
 			end)
@@ -849,6 +835,28 @@ function OverworldService.Start()
 			each(B.Shelters, shelter)
 			each(B.Portals, portal)
 			each({ B.ReturnGate }, returnGate)
+		end)
+		if not arrived then
+			warn("[Overworld] Background arrival pieces failed: " .. tostring(arrivalProblem))
+		end
+		blockoutDone = true -- the portals and dressings stop waiting even after a failure, as they did when Start raised it
+		local built, problem = pcall(function()
+			if not running then
+				return
+			end
+			local arrival = Overworld.Altars[Overworld.Gateway].Placement
+			Landmarks.build(folders, function(area: string): boolean
+				return OverworldService.WaitReady(900, area)
+			end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
+			task.wait()
+			buildLandmarks()
+			task.wait()
+			local gate = Overworld.Vesperhold
+			local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
+			require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
+			task.wait()
+			require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
+			map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- when the blockout landmarks and Vesperhold stood
 			local parts = 0
 			for _, d in map:GetDescendants() do
 				parts += if d:IsA("BasePart") then 1 else 0
@@ -860,7 +868,6 @@ function OverworldService.Start()
 		if not built then
 			warn("[Overworld] Background blockout build failed: " .. tostring(problem))
 		end
-		blockoutDone = true -- the portals and dressings stop waiting even after a failure, as they did when Start raised it
 	end)
 	print("[Overworld] Map_Overworld raised; blockout and terrain building in the background.")
 end
