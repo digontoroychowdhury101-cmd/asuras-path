@@ -119,6 +119,7 @@ python3 tools/lune_compat.py tools/test_landmark_layout.luau # no @lune/ import,
 python3 tools/lune_compat.py tools/test_bellwood_fit.luau # colossal temple world fit, same reason
 python3 tools/lune_compat.py tools/test_shen_lake.luau # Shen's lake trial (win-106), same reason
 python3 tools/lune_compat.py tools/test_economy_slice.luau # first-hour economy: forge costs and the monk plus quest purse, same reason
+python3 tools/lune_compat.py tools/test_frostmere_dragon.luau # Frostmere Ice Dragon slots (LANDMARK-BUILD-SPEC 4), same reason
 
 echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_backend.luau

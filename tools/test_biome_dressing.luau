@@ -41,7 +41,7 @@ for name, p in B.Pieces do
 	check(name .. " tris are the sub-mesh sum", p.Tris == subTris and p.MeshParts == #p.Subs and p.PlaceholderParts >= 1)
 	check(name .. " has a radius and sink", p.Radius > 0 and p.Sink >= 0)
 end
-check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 300) -- win-118: 27 ravine and village pieces; win-132: Qasr courts, Sword v2
+check("kit slot list has the expected size (" .. slotCount .. ")", slotCount >= 140 and slotCount <= 320) -- win-118: 27 ravine and village pieces; win-132: Qasr courts, Sword v2; the Ice Dragon's 6
 check("the four biomes are listed in order", #B.Order == 4 and B.Order[1] == "GoldenRavine" and B.Order[4] == "MountainAscent")
 
 -- Exclusion circles re-derived from Overworld (the slice test's list; heroes are added per biome)

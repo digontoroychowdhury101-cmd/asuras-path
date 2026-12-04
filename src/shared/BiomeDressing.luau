@@ -393,6 +393,17 @@ local PRECINCTS_KIT: { any } = {
 	{ "Vesper_Grave_Slab", "b", "Slab", 16.68, 7.53, 8.4, "Stone:8214" },
 	{ "Vesper_Charnel_House", "b", "Hall", 24, 21.8, 19.95, "Stone:13376" },
 }
+-- The Frostmere Ice Dragon (LANDMARK-BUILD-SPEC section 4): blockouts until its GLBs upload, then FrostmereKitRegistry takes over. Kept apart from
+-- FROSTMERE_KIT so that manifest's row count (test_biome_dressing) is unchanged. Sizes and tris from parts/dragon.json; the bones collide in the
+-- placeholder (hero family), the ice heaves do not.
+local DRAGON_KIT: { any } = {
+	{ "Frost_Dragon_Skull", "h", "Rock", 46.75, 42.55, 125.1, "Cranium:14948 HornsTeeth:7084 IceHeaveIcicles:3950 Jaw:7576" },
+	{ "Frost_Dragon_RibArch_Tall", "h", "Arch", 61.52, 55.41, 44.05, "Bone:8304 Ice:5986 Snow:124" },
+	{ "Frost_Dragon_RibArch_Broken", "h", "Arch", 58.67, 41.8, 29.53, "Bone:4208 Ice:2424 Snow:108" },
+	{ "Frost_Dragon_SpineTail", "h", "Wall", 20.75, 27.73, 133.91, "Ice:2726 Snow:440 TailTip:2732 Vertebrae:9408" },
+	{ "Frost_Dragon_IceHeave_A", "r", "Slab", 24.82, 7.64, 15.55, "IceSlabs:900 SnowDrift:960" },
+	{ "Frost_Dragon_IceHeave_B", "r", "Slab", 16.8, 5.91, 12.76, "IceSlabs:704 SnowDrift:1600" },
+}
 
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
 -- Material and colour by the sub name's first word, per kit (the stone palette differs: amber sandstone against pale shore stone).
@@ -441,6 +452,11 @@ local LOOKS_ROUTES: { [string]: { any } } = {
 }
 local LOOKS_ROUTES_BASIN: { [string]: { any } } = { Stele = { "Sandstone", SND }, Rubble = { "Sandstone", SND }, Salt = { "Salt", SLT } }
 local LOOKS_PRECINCTS: { [string]: { any } } = { Stone = { "Slate", { 104, 106, 112 } } } -- the castle's cold grey slate
+local BONE, TEETH = { 214, 206, 188 }, { 232, 226, 206 }
+local LOOKS_DRAGON: { [string]: { any } } = {
+	Cranium = { "Limestone", BONE }, Jaw = { "Limestone", BONE }, HornsTeeth = { "Limestone", TEETH }, IceHeaveIcicles = { "Glacier", ICE }, Bone = { "Limestone", BONE },
+	Ice = { "Glacier", ICE }, Snow = { "Snow", SNW }, Vertebrae = { "Limestone", BONE }, TailTip = { "Limestone", BONE }, IceSlabs = { "Glacier", ICE }, SnowDrift = { "Snow", SNW },
+}
 local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 }, Amber_Maple_Gold = { 212, 164, 56 }, Amber_Maple_Sapling = { 190, 110, 50 }, Amber_RedTrunk_A = { 186, 98, 52 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
@@ -448,11 +464,12 @@ local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true,
 	Base = true, Body = true, Crust = true, Footing = true, LowerBedding = true, MiddleBedding = true, UpperBedding = true, Columns = true, Frame = true,
 	Guardian = true, Doorway = true, Treads = true, Landing = true, Hand = true,
 	Stele = true, Cairn = true, Capstone = true, Shaft = true, Capital = true, Drum = true, Stump = true, Skin = true, -- the route markers (win-132)
-	Masonry = true, Rock = true, Stair = true, Sheared = true, Bedrock = true } -- the Ashen climb kit (win-133)
+	Masonry = true, Rock = true, Stair = true, Sheared = true, Bedrock = true, -- the Ashen climb kit (win-133)
+	Bone = true, Cranium = true, Jaw = true, Vertebrae = true, TailTip = true } -- the Ice Dragon's bones
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },
-	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS } } do
+	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS }, { DRAGON_KIT, LOOKS_DRAGON } } do
 	for _, row in group[1] do
 		local name, fam, arch, X, Y, Z = row[1], row[2], row[3], row[4], row[5], row[6]
 		assert(P[name] == nil and Slice.Pieces[name] == nil, "BiomeDressing kit: duplicate piece " .. name)
@@ -1227,6 +1244,26 @@ local function snowHeroes(): { any }
 		precinct("P3GravesB", "Vesper_Grave_Slab", -2517.9, -5758.5, -105, 280),
 		precinct("P3GravesC", "Vesper_Grave_Slab", -2510, -5726.5, -87, 280),
 		precinct("P3Charnel", "Vesper_Charnel_House", -2516, -5704, -90, 280),
+	})
+	-- The Frostmere Ice Dragon on the frozen lake (LANDMARK-BUILD-SPEC section 4). Frost pieces have no ImportYaw, so a kit piece's front is its
+	-- local +Z (the Blender -Y front) and yaw = atan2(dx, dz) turns that front to the world direction (dx, dz). The skull turns on its neck:
+	-- 40 degrees off the spine's line (yaw 52) toward the Altar_SnowRefuge > S4_LakeMargin approach (bearing 133); each spine piece's head end
+	-- points back at the piece before it, toward the skull. Each piece stands on its own ice height (no lake pad yet). Clearances from the
+	-- IceMarker series and roads are checked in tools/test_frostmere_dragon.luau.
+	extend(H, {
+		at("Dragon_Skull", "Frost_Dragon_Skull", -4235, -5675, 92),
+		at("Dragon_RibArch_Tall_1", "Frost_Dragon_RibArch_Tall", -4300, -5725, 52),
+		at("Dragon_RibArch_Tall_2", "Frost_Dragon_RibArch_Tall", -4345, -5752, 59),
+		at("Dragon_RibArch_Broken", "Frost_Dragon_RibArch_Broken", -4385, -5789, 47),
+		at("Dragon_SpineTail_A", "Frost_Dragon_SpineTail", -4447, -5842, 50),
+		at("Dragon_SpineTail_B", "Frost_Dragon_SpineTail", -4538, -5919, 50),
+		-- heaved ice: skull throat, rib feet and the spine plunge point (A = the larger slab cluster, B = the smaller)
+		at("Dragon_IceHeave_01", "Frost_Dragon_IceHeave_A", -4216, -5693, 210),
+		at("Dragon_IceHeave_02", "Frost_Dragon_IceHeave_A", -4321, -5698, 290),
+		at("Dragon_IceHeave_03", "Frost_Dragon_IceHeave_B", -4280, -5751, 35),
+		at("Dragon_IceHeave_04", "Frost_Dragon_IceHeave_B", -4362, -5724, 150),
+		at("Dragon_IceHeave_05", "Frost_Dragon_IceHeave_A", -4406, -5767, 95),
+		at("Dragon_IceHeave_06", "Frost_Dragon_IceHeave_B", -4492, -5880, 320),
 	})
 	return H
 end
