@@ -17,9 +17,25 @@ function Motion.clamp(id: number, point: Vector3): Vector3
 	return Vector3.new(math.clamp(point.X, c.X - s.X / 2 + 12, c.X + s.X / 2 - 12), point.Y,
 		math.clamp(point.Z, c.Z - s.Z / 2 + 12, c.Z + s.Z / 2 - 12))
 end
+-- Whether the column is built: something solid stands at its top. BossArenas builds no columns for an inactive boss on a
+-- reserved site (Baize staged in the Frostmere court, 4 Dec 2026, perched at Y 409.7 on four columns that were not there).
+local function columnStands(e: any, pillar: any): boolean
+	local ignore: { Instance } = { e.Model }
+	for _, player in Players:GetPlayers() do
+		if player.Character then table.insert(ignore, player.Character) end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local top = pillar.Base + pillar.Top
+	local hit = Workspace:Raycast(Vector3.new(pillar.X, top + 2, pillar.Z), Vector3.new(0, -5, 0), params)
+	return hit ~= nil
+end
 -- The pillar across the arena from the target, perched on its top (feet just above it), plus the
--- horizontal radius within which the body must stay above the column.
-local function pillarPerch(id: number, target: Vector3): (Vector3, number)
+-- horizontal radius within which the body must stay above the column. The third value is false when that column is
+-- not built, so a pounce never holds on air.
+local function pillarPerch(id: number, target: Vector3): (Vector3, number, boolean)
 	local e = Characters.GetEntity(id)
 	local bossId = e and e.Model:GetAttribute("AsuraEncounter")
 	local boss = if type(bossId) == "string" then World.Bosses[bossId] else nil
@@ -28,13 +44,14 @@ local function pillarPerch(id: number, target: Vector3): (Vector3, number)
 		local c = boss.Arena.Center
 		for _, pillar in Bodies.pillars(boss) do
 			if (pillar.X < c.X) == (target.X >= c.X) and (pillar.Z < c.Z) == (target.Z >= c.Z) then
+				if not columnStands(e, pillar) then break end
 				local hull = Bodies.hullFor(e.Model, boss.Archetype) -- the attached skin's body when it has one
 				local reach = if hull then math.max(hull[1], hull[3]) * 0.5 * scale else 2
-				return Vector3.new(pillar.X, Bodies.perchY(pillar, scale), pillar.Z), pillar.Half * math.sqrt(2) + reach
+				return Vector3.new(pillar.X, Bodies.perchY(pillar, scale), pillar.Z), pillar.Half * math.sqrt(2) + reach, true
 			end
 		end
 	end
-	return Motion.clamp(id, target + Vector3.new(50, 31, -50)), 0
+	return Motion.clamp(id, target + Vector3.new(50, 31, -50)), 0, false
 end
 -- Where a lunge or aerial landing should end: a body short of the marked point on the boss's
 -- side, not inside the target (F10: Shen's Flowing Jian ended 0.2 studs from the player and
@@ -117,8 +134,13 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	if not e then return end
 	local target = Motion.clamp(id, destination)
 	if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end
-	local perch, clear = pillarPerch(id, target)
-	if kind == "Pillar" then -- the pounce comes down beside the mark, on the pillar's side (F11: it landed on the player)
+	local perch, clear, built = pillarPerch(id, target)
+	if kind == "Pillar" and not built then
+		-- No built column on that side: leap straight at the mark instead, landing short of it on the boss's side.
+		kind = "Aerial"
+		local x, z = Bodies.closeIn(e.Root.Position.X, e.Root.Position.Z, target.X, target.Z, bodyStop(e))
+		target = Vector3.new(x, target.Y, z)
+	elseif kind == "Pillar" then -- the pounce comes down beside the mark, on the pillar's side (F11: it landed on the player)
 		local x, z = Bodies.closeIn(perch.X, perch.Z, target.X, target.Z, bodyStop(e))
 		target = Vector3.new(x, target.Y, z)
 	end

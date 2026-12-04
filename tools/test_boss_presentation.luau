@@ -925,6 +925,13 @@ do
 	local chargeStop = Bodies.chargeStop
 	check("R-01: BossBodies exposes chargeStop(fx, fz, tx, tz, stop, limit), the lunge's capped end", type(chargeStop) == "function")
 	check("R-01: BossMotion caps a lunge through Bodies.chargeStop", string.find(src("src/server/Services/BossMotion.luau"), "Bodies.chargeStop(", 1, true) ~= nil)
+	do -- 4 Dec 2026: Baize staged in the Frostmere court perched on four unbuilt columns at Y 409.7
+		local motion = src("src/server/Services/BossMotion.luau")
+		check("a pillar perch needs a built column (raycast at its top)",
+			string.find(motion, "if not columnStands(e, pillar) then break end", 1, true) ~= nil)
+		check("a Pillar pounce with no built column becomes an Aerial leap",
+			string.find(motion, 'if kind == "Pillar" and not built then', 1, true) ~= nil and string.find(motion, 'kind = "Aerial"', 1, true) ~= nil)
+	end
 	for _, entry in charges do
 		local a = entry.attack
 		for _, distance in { 60, 90 } do

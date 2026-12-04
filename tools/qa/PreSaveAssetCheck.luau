@@ -1,0 +1,127 @@
+--!strict
+-- Read-only pre-save check for the Development place. Run it through Studio MCP execute_luau in Edit mode before every
+-- File > Save to Roblox; never Publish. It changes nothing.
+--
+-- Why: on 4 Dec 2026 a save from a stale Studio window (PlaceVersion 306) dropped the three Studio-only boss templates
+-- (Baize P1 and P2, Titan P1). Baize then fought as the block costume. Rojo-mapped assets come back from the repo;
+-- Studio-only ones exist nowhere else, so this check guards them and flags QA leftovers that must not be saved.
+--
+-- Output: "MISSING <path> <why>", "STRAY <path> <why>" and "OK <n> checks" lines; returns one summary line.
+-- Exit rule for the saving session: save only when the summary reads "PreSaveAssetCheck PASS".
+--
+-- Upkeep: a new Rojo-mapped ServerStorage model goes in ROJO_TOP or ROJO_ASSETS; a new Studio-only boss template goes in
+-- TEMPLATES with its MeshPart and Bone counts (BuildBossTemplate.luau prints them).
+
+local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+
+-- default.project.json ServerStorage children (top level and under AsuraAssets), plus the AsuraAssets_Phase5 pieces the
+-- dressing services look up by name (MonasteryDressing, SanctuaryDressing, RegionDecor, PbrAssets, Slice/BiomeDressing).
+local ROJO_TOP = {
+	"AsuraAssets", "AsuraLobbyKit", "AsuraSanctuaryVista", "AsuraGuardianLion", "AsuraGuardianLionMirror", "AsuraReliquaryKit",
+	"AsuraBambooKit", "AsuraHanHD", "AsuraHanKit", "AsuraSanctuaryDetail", "AsuraLivingBamboo", "AsuraBambooBreakage",
+	"AsuraBambooFrostSteps", "AsuraBambooFrostSupport", "AsuraFoundryKit", "AsuraVesperholdGlass", "AsuraForestFinish",
+	"AsuraStoneFinish",
+}
+local ROJO_ASSETS = {
+	"AsuraBossAnimations", "AsuraBoss_CorruptWanderingMonk", "AsuraBoss_CursedSwordsman", "AsuraBoss_HollowBellWarden",
+	"AsuraBoss_IronBull", "AsuraBoss_GeneralZhao", "AsuraBoss_GrandmasterShen_P1", "AsuraBoss_GrandmasterShen_P2",
+	"AsuraArmor_CinnabarGuard", "AsuraArmor_AshenPilgrim", "AsuraArmor_IronOath", "AsuraWeapon_Jian",
+	"AsuraColossusStatue", "AsuraIronGate", "AsuraDeadTrunk", "AsuraRoots", "AsuraRuinPillar", "AsuraFirePit", "AsuraStone",
+	"AsuraRomanRail", "AsuraFoundationRuin", "AsuraBrassLantern", "AsuraTempleRuin", "AsuraRuinArch", "FusedTreeStatue",
+}
+-- Studio-only skinned boss templates (BossSkin looks up AsuraBoss_<look>_P<phase>): saved only in the place.
+local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: boolean } } = {
+	{ Name = "AsuraBoss_VenerableBaize_P1", Meshes = 17, Bones = 37, OwnsWeapon = false }, -- rig 112369283687288
+	{ Name = "AsuraBoss_VenerableBaize_P2", Meshes = 15, Bones = 37, OwnsWeapon = false }, -- rig 114892056678829
+	{ Name = "AsuraBoss_SlumberingTitan_P1", Meshes = 16, Bones = 28, OwnsWeapon = true }, -- rig 101807583124820
+}
+local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
+
+local ok, problems = 0, 0
+local function pass() ok += 1 end
+local function missing(path: string, why: string)
+	problems += 1
+	print("MISSING " .. path .. " " .. why)
+end
+local function stray(path: string, why: string)
+	problems += 1
+	print("STRAY " .. path .. " " .. why)
+end
+local function count(root: Instance): (number, number, number)
+	local all, meshes, bones = 0, 0, 0
+	for _, d in root:GetDescendants() do
+		all += 1
+		if d:IsA("MeshPart") then meshes += 1 elseif d:IsA("Bone") then bones += 1 end
+	end
+	return all, meshes, bones
+end
+
+assert(RunService:IsStudio() and not RunService:IsRunning(), "Run PreSaveAssetCheck in Studio Edit mode")
+
+for _, name in ROJO_TOP do
+	local item = ServerStorage:FindFirstChild(name)
+	if not item then missing("ServerStorage." .. name, "(Rojo-mapped; rebuild or resync from the repo)")
+	elseif select(1, count(item)) == 0 then missing("ServerStorage." .. name, "is empty")
+	else pass() end
+end
+
+local library = ServerStorage:FindFirstChild("AsuraAssets")
+if library then
+	for _, name in ROJO_ASSETS do
+		local item = library:FindFirstChild(name)
+		if not item then missing("ServerStorage.AsuraAssets." .. name, "(Rojo-mapped)")
+		elseif select(1, count(item)) == 0 then missing("ServerStorage.AsuraAssets." .. name, "is empty")
+		else pass() end
+	end
+	local anims = library:FindFirstChild("AsuraBossAnimations")
+	local clips = 0
+	if anims then for _, a in anims:GetChildren() do if a:IsA("Animation") then clips += 1 end end end
+	if clips < MIN_BOSS_ANIMATIONS then missing("ServerStorage.AsuraAssets.AsuraBossAnimations", string.format("has %d of %d clips", clips, MIN_BOSS_ANIMATIONS))
+	else pass() end
+
+	for _, spec in TEMPLATES do
+		local path = "ServerStorage.AsuraAssets." .. spec.Name
+		local template = library:FindFirstChild(spec.Name)
+		if not template or not template:IsA("Model") then
+			missing(path, "(Studio-only; rebuild with tools/qa/BuildBossTemplate.luau from its rig)")
+			continue
+		end
+		local _, meshes, bones = count(template)
+		if meshes ~= spec.Meshes or bones ~= spec.Bones then
+			missing(path, string.format("has %d MeshParts and %d bones, expected %d and %d", meshes, bones, spec.Meshes, spec.Bones))
+			continue
+		end
+		local bad = 0
+		for _, part in template:GetDescendants() do
+			if not part:IsA("MeshPart") then continue end
+			local finish = part:FindFirstChildOfClass("SurfaceAppearance")
+			local mapped = finish ~= nil and finish.ColorMapContent.Uri ~= nil and finish.NormalMapContent.Uri ~= nil
+			if not part:FindFirstChild("AsuraBind") or part:GetAttribute("AsuraSkinned") ~= "true" or not mapped then bad += 1 end
+		end
+		if bad > 0 then missing(path, bad .. " MeshParts lack AsuraBind, AsuraSkinned or SurfaceAppearance maps")
+		elseif template:GetAttribute("AsuraOwnsWeapon") ~= spec.OwnsWeapon then missing(path, "AsuraOwnsWeapon should be " .. tostring(spec.OwnsWeapon))
+		else pass() end
+	end
+end
+
+-- Leftovers that must never be saved: plugin data, QA injections and preview builds.
+if ServerStorage:FindFirstChild("StylAnimator") then stray("ServerStorage.StylAnimator", "(STYL Pro plugin data; delete before saving)") else pass() end
+local qaRoots: { Instance } = { game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), workspace }
+local scripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
+if scripts then table.insert(qaRoots, scripts) end
+local strays = 0
+for _, root in qaRoots do
+	for _, child in root:GetChildren() do
+		local n = child.Name
+		if string.match(n, "^QA_") or string.match(n, "QA$") or string.match(n, "^ImportedBossRig") or string.match(n, "Preview$") then
+			stray(child:GetFullName(), "(QA or preview leftover)")
+			strays += 1
+		end
+	end
+end
+if strays == 0 then pass() end
+
+print(string.format("OK %d checks", ok))
+return if problems == 0 then string.format("PreSaveAssetCheck PASS (%d checks)", ok)
+	else string.format("PreSaveAssetCheck FAIL (%d problems, %d OK)", problems, ok)
