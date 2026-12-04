@@ -19,6 +19,7 @@ Maps (2048): Drg_Bone (tiled bone, grain along each bone), Drg_Ice (opaque glaci
 Env: FROST_ONLY=Name1,Name2 builds a subset; FROST_NORENDER=1 skips renders.
 """
 from pathlib import Path
+from mathutils.bvhtree import BVHTree
 
 FAMILY = "dragon"
 __file__ = str(Path(__file__).resolve().parents[1] / "overworld" / "frostmere_common.py")  # the kit helpers resolve their siblings and ROOT from __file__
@@ -27,7 +28,8 @@ exec(compile(Path(__file__).read_text(encoding="utf-8"), "frostmere_common.py", 
 SKULL, TALL, BROKEN, SPINE = "Frost_Dragon_Skull", "Frost_Dragon_RibArch_Tall", "Frost_Dragon_RibArch_Broken", "Frost_Dragon_SpineTail"
 HEAVE_A, HEAVE_B = "Frost_Dragon_IceHeave_A", "Frost_Dragon_IceHeave_B"
 SUB_CAP = 17500
-S = 1.45  # skull scale: the head is drawn in a 44-stud-long frame, then scaled (about 64 long)
+S = 2.3  # skull scale: the head is drawn in a 44-stud-long frame, then scaled (about 100 long, as tall as the rib arches)
+KS = S / 1.45  # sizes first tuned at S 1.45 (ice collar, surface pitting) grow by this
 GAPE = math.radians(22.0)  # the concept's skull lies low with the mouth a third open
 ZUP = Vector((0, 0, 1))
 
@@ -41,7 +43,7 @@ def bone_maps():
     crack = np.exp(-(crf / 0.035) ** 2) * (field(n, 1.5, 7106) > 0.3)
     stain = np.clip(field(n, 1.6, 7107, 2.0) * 0.5, 0, 1)
     frost = np.clip((field(n, 1.4, 7108) - 0.6) * 0.8, 0, 1)
-    col = np.array([0.78, 0.76, 0.70]) * (0.92 + 0.05 * low[..., None] + 0.035 * grain[..., None])
+    col = np.array([0.68, 0.64, 0.57]) * (0.92 + 0.05 * low[..., None] + 0.035 * grain[..., None])  # matches the skull's weathered bone
     col = col * (1 - 0.3 * stain[..., None]) + np.array([0.44, 0.41, 0.36]) * 0.3 * stain[..., None]
     col = col * (1 - 0.55 * crack[..., None]) * np.where(pit[..., None] > 1.9, 0.74, 1.0)
     col = col + (np.array([0.86, 0.90, 0.95]) - col) * frost[..., None] * 0.45
@@ -485,6 +487,17 @@ def mirror(elems):
     return out
 
 
+def upper_teeth(sg):
+    """(x, y, length) along the upper jaw margin in the closed cranium frame: close-set, a canine near the front, a fang at the back of the snout."""
+    fs = [i / 12 for i in range(13)]
+    return [(sg * (5.6 - 1.9 * f), -6 - 20.5 * f, 8.4 if i == 10 else (6.6 if i == 3 else 3.2 + 2.6 * f)) for i, f in enumerate(fs)]
+
+
+def lower_teeth(sg):
+    fs = [i / 10 for i in range(11)]
+    return [(sg * (6.6 - 3.4 * f), -2 - 22 * f, 7.4 if i == 8 else 3.0 + 2.8 * f) for i, f in enumerate(fs)]
+
+
 def cranium_elems():
     """The cranium closed, in a 44-stud frame: snout tip at y -30, occiput y +15, jaw hinge at (+-8, 9, -4)."""
     E = [((0, 9, 1), (8.5, 7.5, 7.5), False), ((0, 3, 4), (7.5, 8, 4.6), False), ((0, -4, 3.4), (7.0, 6.0, 3.6), False),
@@ -493,9 +506,12 @@ def cranium_elems():
          ((3.5, 13.5, 7.5), (2.2, 2.4, 2.6), False)]  # the last: horn bosses
     for i, y in enumerate((-9, -14, -19, -24, -28)):
         E.append(((0, y, 2.4 - 0.55 * i), (6.0 - 0.7 * i, 3.4, 3.5 - 0.38 * i), False))
-    E += [((6.9, -3.5, 1.4), (3.0, 3.4, 3.0), True), ((5.9, -12, 0.2), (1.6, 4.2, 1.9), True), ((2.2, -26.5, 2.0), (1.1, 2.6, 1.3), True),
+    E += [((6.9, -3.5, 1.4), (3.0, 3.4, 3.0), True), ((5.9, -12, 0.2), (1.6, 4.2, 1.9), True), ((2.4, -26.0, 2.4), (1.7, 3.3, 1.8), True),
           ((4.6, 7, 6.6), (2.4, 3.2, 2.6), True), ((7.7, 4, -0.6), (1.4, 3.0, 2.0), True), ((0, -11, -3.6), (4.0, 16.0, 2.6), True),
           ((0, 8, -4.5), (5.0, 6.0, 3.0), True)]  # orbits, antorbital fenestrae, nostrils, temporal openings, palate, braincase floor
+    E += [((6.6, -3.2, 5.0), (2.6, 5.5, 1.5), False),  # the brow ridge, overhanging the socket so it reads dark from below
+          ((0, 6, 8.6), (1.1, 8.0, 2.2), False), ((0, -16, 5.0), (1.0, 6.0, 1.4), False), ((1.6, -22, 4.2), (0.9, 5.0, 1.2), False)]  # sagittal and nasal crests, nostril rims
+    E += [((x, y, -1.6), (1.25, 1.1, 1.5), False) for x, y, _ in upper_teeth(1)]  # tooth sockets: a scalloped bony margin
     return mirror(E)
 
 
@@ -506,6 +522,7 @@ def jaw_elems():
         f = i / 6
         E.append(((3.2 + 4.9 * f, -25 + 33 * f, -6.0 + 0.6 * f), (1.6, 3.4, 2.4 + 1.0 * f), False))
     E += [((7.6, 4.5, -3.2), (1.3, 2.4, 2.6), False), ((8.2, 10, -5.0), (1.9, 2.6, 2.1), False), ((6.4, -3, -5.9), (1.0, 4.4, 1.3), True)]
+    E += [((x, y, -4.6), (1.15, 1.0, 1.3), False) for x, y, _ in lower_teeth(1)]  # tooth sockets
     return mirror(E)
 
 
@@ -524,17 +541,31 @@ def skull_pose():
     return jaw @ open_, jaw
 
 
-def tooth_row(bm, M, pts_xy, z, down, lengths, seed, curve_back=0.25):
+def seat(bvh, M, local, toward):
+    """Where a point hanging off the jaw meets the bone: a ray from 8 units out (in the mouth) toward the bone along `toward` (closed frame),
+    against the game mesh. Returns (surface point, world direction into the bone) or (None, dir) if nothing is hit."""
+    d = (M.to_3x3() @ toward).normalized()
+    hit = bvh.ray_cast(M @ (local - toward * 8.0), d, 24.0 * S)
+    return (hit[0] if hit[0] is not None else None), d
+
+
+def tooth_row(bm, M, teeth, z, down, seed, bvh, curve_back=0.25):
+    """Teeth seated in the bone: each root is snapped to the remeshed jaw margin (a ray from the mouth) and sunk into it."""
     R = random.Random(seed)
     sgn = -1 if down else 1
-    for (x, y), L in zip(pts_xy, lengths):
+    into = Vector((0, 0, -sgn))
+    for x, y, L in teeth:
         base = Vector((x, y, z))
         d = Vector((0, curve_back, sgn)).normalized()
         tip = base + d * L + Vector((-0.12 * x, 0, 0)) * (L / 6)
         mid = base + Vector((0, 0, sgn * L * 0.55))
-        rb = R.uniform(0.55, 0.75) * (0.7 + L / 14)
-        ps = [M @ p for p in (base - Vector((0, 0, sgn * 0.6)), mid, tip)]
-        sweep(bm, ps, [(rb, rb * 0.8), (rb * 0.62, rb * 0.5), (0.06, 0.06)], sides=7, uvs=4.0, seed=seed + int(y * 10))
+        rb = R.uniform(0.38, 0.48) * (0.8 + L / 12) * S  # in studs: a tooth thickens with the skull
+        hit, dw = seat(bvh, M, base, into)
+        off = (hit + dw * 0.25 * S - M @ base) if hit is not None else Vector()
+        c = bez(base + into * 1.2, base, mid, tip, 10)  # one smooth curve from the socket to the point
+        ps = [M @ p + off for p in c]
+        rads = [(rb * (1.2 - 0.2 * min(1.0, 4 * i / 9)) * (1 - i / 9) ** 0.85 + 0.05, 0.0) for i in range(10)]
+        sweep(bm, ps, [(r, r * 0.8) for r, _ in rads], sides=8, uvs=4.0, seed=seed + int(y * 10))
 
 
 def horn(bm, M, pts, r0, seed, ridges=True):
@@ -547,7 +578,7 @@ def horn(bm, M, pts, r0, seed, ridges=True):
         if ridges and f < 0.75:
             k *= 1 + 0.07 * math.sin(f * 40)
         rads.append((r0 * k, r0 * k * 0.85))
-    sweep(bm, [M @ p for p in c], rads, sides=12, uvs=6.0, wob=0.04, seed=seed)
+    sweep(bm, [M @ p for p in c], [(a * KS, b * KS) for a, b in rads], sides=12, uvs=6.0, wob=0.04, seed=seed)  # radii grow with the skull
 
 
 def remesh_low(o, target):
@@ -592,6 +623,71 @@ def unwrap(o):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
+def bake_noise(low, size):
+    """Object-space noise for the skull composite, as two EMIT bakes, each channel standardised over the covered texels.
+    UV-space noise jumped at every smart-UV island edge (the stepped patches on the snout and brow); this runs on across seams and from cranium to jaw.
+    Returns f1 (broad tint and frost break-up), f2 (grain), crf (crack lines where it crosses zero, stretched along the skull), the crack mask
+    and streak (stretched down the skull's height: grime runs)."""
+    m = bpy.data.materials.new("noise_tmp")
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    nt = m.node_tree
+    N = nt.nodes
+    for n in list(N):
+        N.remove(n)
+    out, em, cc, tc = N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeEmission"), N.new("ShaderNodeCombineColor"), N.new("ShaderNodeTexCoord")
+    img = N.new("ShaderNodeTexImage")
+    N.active = img
+    nt.links.new(cc.outputs[0], em.inputs["Color"])
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+
+    def noise(scale, stretch, detail, offset):
+        mp = N.new("ShaderNodeMapping")
+        mp.inputs["Location"].default_value, mp.inputs["Scale"].default_value = offset, stretch
+        nz = N.new("ShaderNodeTexNoise")
+        nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = scale, detail
+        nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+        nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+        return nz.outputs["Fac"]
+
+    passes = [[(0.06, (1, 1, 1), 3.0, (11, 3, 7)), (0.9, (1, 1, 1), 2.0, (5, 17, 2)), (0.12, (1, 0.25, 1), 2.0, (23, 9, 31))],
+              [(0.1, (1, 1, 1), 2.0, (41, 13, 3)), (0.3, (1, 1, 0.12), 3.0, (7, 29, 11)), (0.1, (1, 1, 1), 2.0, (41, 13, 3))]]
+    keep = list(low.data.materials)
+    low.data.materials.clear()
+    low.data.materials.append(m)
+    chans = []
+    for spec in passes:
+        for i, s in enumerate(spec):
+            for l in list(cc.inputs[i].links):
+                nt.links.remove(l)
+            nt.links.new(noise(*s), cc.inputs[i])
+        im = bpy.data.images.new("bk_noise", size, size, alpha=False, float_buffer=True, is_data=True)
+        img.image = im
+        bpy.ops.object.select_all(action="DESELECT")
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.bake(type="EMIT", margin=16)
+        a = np.empty(size * size * 4, np.float32)
+        im.pixels.foreach_get(a)
+        a = a.reshape(size, size, 4)
+        chans += [a[..., k].copy() for k in range(3)]
+        bpy.data.images.remove(im)
+    low.data.materials.clear()
+    for mm in keep:
+        low.data.materials.append(mm)
+    bpy.data.materials.remove(m)
+    cover = chans[0] > 1e-6
+    res = []
+    for c in chans[:5]:
+        z = np.zeros_like(c)
+        v = c[cover]
+        z[cover] = (v - v.mean()) / (v.std() + 1e-6)
+        res.append(z)
+    return res
+
+
 def bake_skull_part(low, high, mname, size=2048):
     """Bake normal (fine copy -> game mesh), AO and object-space normal on the game mesh; compose Color / Roughness; build the material."""
     sc = bpy.context.scene
@@ -629,17 +725,19 @@ def bake_skull_part(low, high, mname, size=2048):
         im.pixels.foreach_get(a)
         out[kind] = a.reshape(size, size, 4)[..., :3].copy()
         bpy.data.images.remove(im)
+    f1, f2, crf, cmask, streak = bake_noise(low, size)
     sc.render.engine = eng
     ao = np.clip(out["AO"][..., 0], 0, 1)
     upz = np.clip(out["OBJN"][..., 2] * 2 - 1, -1, 1)
-    f1, f2, crf = field(size, 1.7, 7701), field(size, 0.6, 7702), field(size, 1.0, 7703, 3.0)
-    crack = np.exp(-(crf / 0.03) ** 2) * (field(size, 1.5, 7704) > 0.4)
+    crack = np.exp(-(crf / 0.02) ** 2) * (cmask > 0.6)
     frost = np.clip((upz - 0.45) * 2.2, 0, 1) * np.clip(0.6 + 0.5 * f1, 0, 1)
-    col = np.array([0.79, 0.77, 0.71]) * (0.92 + 0.05 * f1[..., None] + 0.02 * f2[..., None])
-    col = col * (0.30 + 0.70 * (ao ** 1.25)[..., None])
-    wash = (np.clip(0.55 - ao, 0, 0.55) / 0.55)[..., None]  # dark crevice wash in the sockets and fenestrae
-    col = col * (1 - 0.35 * wash) + np.array([0.20, 0.17, 0.13]) * 0.35 * wash
-    col = col * (1 - 0.5 * crack[..., None])
+    col = np.array([0.66, 0.62, 0.55]) * (0.90 + 0.07 * f1[..., None] + 0.025 * f2[..., None])  # weathered grey-brown bone
+    col = col * (0.22 + 0.78 * (ao ** 1.5)[..., None])
+    wash = (np.clip(0.6 - ao, 0, 0.6) / 0.6)[..., None]  # dark crevice wash in the sockets, fenestrae and under the brow
+    col = col * (1 - 0.5 * wash) + np.array([0.15, 0.12, 0.09]) * 0.5 * wash
+    grime = (np.clip(streak * 0.5 - 0.15, 0, 1) * np.clip(0.4 - upz, 0, 1))[..., None]  # runs down the sides and under the jaw
+    col = col * (1 - 0.4 * grime) + np.array([0.24, 0.20, 0.15]) * 0.4 * grime
+    col = col * (1 - 0.3 * crack[..., None])
     col = col + (np.array([0.88, 0.92, 0.97]) - col) * frost[..., None] * 0.55
     rough = 0.70 + 0.12 * (1 - ao) + 0.04 * f2 - 0.12 * frost
     m = material(mname, save(mname + "_Color", np.clip(col, 0, 1)), save(mname + "_Roughness", np.clip(rough, 0, 1), True),
@@ -663,7 +761,7 @@ def register(piece, sub, o):
 def skull():
     Mc, Mj = skull_pose()
     parts = {}
-    for key, elems, M, target in (("Cranium", cranium_elems(), Mc, 11000), ("Jaw", jaw_elems(), Mj, 6000)):
+    for key, elems, M, target in (("Cranium", cranium_elems(), Mc, 15500), ("Jaw", jaw_elems(), Mj, 9000)):
         pos, cuts = [e for e in elems if not e[2]], [e for e in elems if e[2]]
         hi = mball(f"DrgHi{key}", pos, 0.22)
         hi.data.transform(M)
@@ -672,7 +770,8 @@ def skull():
         hi.data.update()
         for v in hi.data.vertices:  # bone surface: shallow pitting and grain, carried into the normal map by the bake
             p = v.co.copy()
-            v.co = p + v.normal * (0.10 * noise.noise(p * 0.9 + sd) + 0.05 * noise.noise(Vector((p.x * 3, p.y * 0.6, p.z * 3)) + sd))
+            q = p / KS
+            v.co = p + v.normal * KS * (0.10 * noise.noise(q * 0.9 + sd) + 0.05 * noise.noise(Vector((q.x * 3, q.y * 0.6, q.z * 3)) + sd))
         lo = mball(f"DrgLo{key}", pos, 0.5)
         lo.data.transform(M)
         carve(lo, cuts, M)
@@ -681,9 +780,10 @@ def skull():
         unwrap(lo)
         hi.hide_render = True
         parts[key] = (lo, hi)
+    bvh = {k: BVHTree.FromPolygons([v.co.copy() for v in parts[k][0].data.vertices], [tuple(f.vertices) for f in parts[k][0].data.polygons]) for k in parts}
     hs = bmesh.new()  # horns, brow and cheek spines (cranium), jaw spurs, crest spikes and the fangs: tiled bone
     for sg in (-1, 1):
-        horn(hs, Mc, GREAT_HORN(sg), 1.8, 7801 + sg)
+        horn(hs, Mc, GREAT_HORN(sg), 2.4, 7801 + sg)
         horn(hs, Mc, [Vector((sg * 7.2, 11, 4.0)), Vector((sg * 10, 13, 9.0)), Vector((sg * 12.5, 15, 13.0)), Vector((sg * 14, 19, 15.0))], 1.2, 7811 + sg)
         horn(hs, Mc, [Vector((sg * 6.5, -2.5, 5.6)), Vector((sg * 7.6, 0.5, 8.2)), Vector((sg * 8.6, 3.5, 9.4)), Vector((sg * 9.4, 6.0, 9.6))], 0.75, 7821 + sg, False)
         horn(hs, Mc, [Vector((sg * 9.6, 2.0, -1.4)), Vector((sg * 11.5, 4.5, -1.0)), Vector((sg * 13.0, 7.0, -0.2)), Vector((sg * 14.0, 9.5, 0.8))], 0.8, 7831 + sg, False)
@@ -691,32 +791,40 @@ def skull():
     for i, y in enumerate((16.5, 18.5, 20.5)):  # crest spikes along the frill
         horn(hs, Mc, [Vector((0, y - 1.5, 9.0 - i * 0.8)), Vector((0, y - 1.0, 11.5 - i)), Vector((0, y - 0.3, 13.5 - i)), Vector((0, y + 0.7, 14.5 - i))],
              0.7 - 0.1 * i, 7850 + i, False)
-    for sg in (-1, 1):  # close-set rows, a fang near the front of each
-        up = [i / 10 for i in range(11)]
-        tooth_row(hs, Mc, [(sg * (5.6 - 1.9 * f), -6 - 20.5 * f) for f in up], -2.6, True, [7.6 if i == 8 else 3.0 + 2.4 * f for i, f in enumerate(up)], 7860 + sg)
-        lo_ = [i / 8 for i in range(9)]
-        tooth_row(hs, Mj, [(sg * (6.6 - 3.4 * f), -2 - 22 * f) for f in lo_], -4.1, False, [6.8 if i == 6 else 2.8 + 2.6 * f for i, f in enumerate(lo_)], 7870 + sg)
+    for sg in (-1, 1):  # close-set rows seated in their sockets
+        tooth_row(hs, Mc, upper_teeth(sg), -2.6, True, 7860 + sg, bvh["Cranium"])
+        tooth_row(hs, Mj, lower_teeth(sg), -4.1, False, 7870 + sg, bvh["Jaw"])
     obj(SKULL, "HornsTeeth", hs, MATS["Drg_Bone"], smooth=True)
     ice = bmesh.new()
     R = random.Random(7900)
-    for _ in range(9):  # icicles under the raised upper jaw and the cheeks
-        p = Mc @ Vector((R.uniform(-5, 5), R.uniform(-24, 4), -2.8))
-        L = min(p.z - 2.0, R.uniform(2, 9))
-        if L > 0.8:
-            icicle(ice, p.x, p.y, p.z, L, R.uniform(0.3, 0.6))
+    for sg in (-1, 1):  # icicles hung from the upper jaw margin between the teeth, rooted on the bone
+        t = upper_teeth(sg)
+        for (x0, y0, _), (x1, y1, _) in zip(t, t[1:]):
+            hit, _d = seat(bvh["Cranium"], Mc, Vector(((x0 + x1) / 2, (y0 + y1) / 2, -2.6)), Vector((0, 0, 1)))
+            if hit is not None and R.random() < 0.75:
+                L = min(hit.z - 2.0, R.uniform(2.5, 9.0) * KS)
+                if L > 1.0:
+                    icicle(ice, hit.x, hit.y, hit.z + 0.4, L, R.uniform(0.35, 0.7) * KS)
+    for _ in range(14):  # and from the brow, cheeks and palate (rooted by a ray up from below)
+        lp = Vector((R.uniform(-8, 8), R.uniform(-22, 6), -6.0))
+        hit, _d = seat(bvh["Cranium"], Mc, lp, Vector((0, 0, 1)))
+        if hit is not None:
+            L = min(hit.z - 2.0, R.uniform(2.0, 7.0) * KS)
+            if L > 1.0:
+                icicle(ice, hit.x, hit.y, hit.z + 0.4, L, R.uniform(0.3, 0.6) * KS)
     for sg in (-1, 1):  # and under the great horns
         hc = bez(*GREAT_HORN(sg), 11)
         for f in (0.35, 0.6, 0.85):
             p = Mc @ hc[int(f * 10)]
-            icicle(ice, p.x, p.y, p.z - 1.0, R.uniform(2.0, 6.0), R.uniform(0.35, 0.6))
+            icicle(ice, p.x, p.y, p.z - 1.0, R.uniform(2.0, 6.0) * KS, R.uniform(0.35, 0.6) * KS)
     for sg in (-1, 1):  # the pressure collar round the jaw: rubble along both rami and the chin, slabs heaved outward
         for y in (-22, -8, 6):
             p = Mj @ Vector((sg * 7.5, y, -7.5))
-            collar(ice, Vector((p.x, p.y, 0.0)), Vector((sg, 0, 0)), 4.5, 7910 + y + sg * 3, n_slab=(1, 2), n_lump=(3, 5))
+            collar(ice, Vector((p.x, p.y, 0.0)), Vector((sg, 0, 0)), 4.5 * KS, 7910 + y + sg * 3, n_slab=(0, 1), n_lump=(3, 4), big=1.1)  # low: the jaw stays in view
     chin = Mj @ Vector((0, -30, -7))
-    collar(ice, Vector((chin.x, chin.y, 0.0)), Vector((0, -1, 0)), 5.0, 7950, n_slab=(2, 3), n_lump=(4, 6))
+    collar(ice, Vector((chin.x, chin.y, 0.0)), Vector((0, -1, 0)), 5.0 * KS, 7950, n_slab=(1, 2), n_lump=(4, 6), big=1.2)  # low, so the chin and its teeth show
     back = Mj @ Vector((0, 16, -7))
-    collar(ice, Vector((back.x, back.y, 0.0)), Vector((0, 1, 0)), 7.0, 7960, n_slab=(3, 4), n_lump=(5, 7), big=1.2)
+    collar(ice, Vector((back.x, back.y, 0.0)), Vector((0, 1, 0)), 7.0 * KS, 7960, n_slab=(3, 4), n_lump=(5, 7), big=1.2 * KS)
     obj(SKULL, "IceHeaveIcicles", ice, MATS["Drg_Ice"])
     for key, mname in (("Cranium", "Drg_Skull"), ("Jaw", "Drg_Jaw")):
         lo, hi = parts[key]
@@ -728,7 +836,7 @@ def skull():
 
 # ------------------------------------------------------------------------------------------ review renders
 LAYOUT = [  # the lake assembly for the review shots only (BiomeDressing owns the game placement): piece, x, y, yaw (deg)
-    (SKULL, 0, 0, 0), (TALL, 3, 52, -6), (TALL, 10, 92, -12), (BROKEN, 22, 135, -20), (SPINE, 48, 222, -18), (SPINE, 88, 340, -8),
+    (SKULL, 0, -55, 0), (TALL, 3, 52, -6), (TALL, 10, 92, -12), (BROKEN, 22, 135, -20), (SPINE, 48, 222, -18), (SPINE, 88, 340, -8),
     (HEAVE_A, -22, 30, 40), (HEAVE_B, 26, 70, -30), (HEAVE_A, 34, 112, 120), (HEAVE_B, 12, 168, 75), (HEAVE_B, 66, 282, 10),
 ]
 
@@ -753,9 +861,9 @@ def lake_shots():
     for o in bpy.data.objects:
         if o.name.startswith("Ref_Figure"):
             o.hide_render = False
-            o.location = (10.0, -46.0, 0.0)
-    shots = [("skull_eye", (44, -68, 5.5), (0, 0, 18), 35), ("tunnel_walk", (3, 18, 5.5), (8, 90, 16), 30),
-             ("road_far", (300, -240, 75), (30, 120, 14), 50), ("skull_front", (0, -95, 9), (0, 0, 20), 40),
+            o.location = (16.0, -128.0, 0.0)
+    shots = [("skull_eye", (70, -150, 6.0), (0, -60, 26), 35), ("tunnel_walk", (3, 18, 5.5), (8, 90, 16), 30),
+             ("road_far", (360, -330, 95), (20, 70, 14), 42), ("skull_front", (6, -215, 10), (0, -60, 28), 40),
              ("broken_arch", (-40, 120, 8), (22, 135, 18), 30), ("tail", (120, 300, 20), (70, 300, 6), 35)]
     out = []
     for name, eye, tgt, lens in shots:

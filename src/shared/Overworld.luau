@@ -1403,6 +1403,8 @@ local function data(): any
 	for _, p in def.Frostmere.Pads do
 		table.insert(pads, { X = p.X, Z = p.Z, Y = p.Y, R = 0, HX = p.HX, HZ = p.HZ, Blend = p.Blend, Id = "Frostmere_" .. p.Id })
 	end
+	-- The frozen lake: flat at the lake POI height so the Ice Dragon bones stand level. Blend 140: the shore rises ~40 within 80 studs.
+	table.insert(pads, { X = def.FrozenLake.X, Z = def.FrozenLake.Z, Y = 540, R = def.FrozenLake.R, Blend = 140, Id = "FrozenLake" })
 	for id, c in Overworld.Caches do
 		if not def.Pad.SkipCaches[id] then
 			table.insert(pads, { X = c.Position.X, Z = c.Position.Z, Y = c.Position.Y, R = def.Pad.CacheRadius, Blend = def.Pad.CacheBlend, Id = id })

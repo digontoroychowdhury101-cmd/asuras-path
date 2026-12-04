@@ -60,7 +60,9 @@ end
 -- Re-baselined Wyrm apex (25db4f2 and the Storm Trail fix): the Storm Crown (TerrainDef.WyrmApex), its calm skirt, the Storm Trail
 -- road, landings and cut-stair beds; the ground moves only within x -7275..-5500, z -9200..-6300 (up to 539.7 studs raised at the
 -- crown). The crown's blend is now exactly max(h, cone) beyond Blend, so nothing farther moves; +1774856.3 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179347553.4478) < 1e-8 * 179347553.4478)
+-- Re-baselined Frostmere Ice Dragon: the FrozenLake pad (Y 540, R 300, Blend 140) levels the lake under the bones; the ground
+-- moves only within x -4825..-3975, z -6225..-5375 (up to 40.9 studs); -16246.1 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179331307.3890) < 1e-8 * 179331307.3890)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

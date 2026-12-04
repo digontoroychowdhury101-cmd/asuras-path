@@ -83,7 +83,7 @@ end
 
 -- The slots, keyed by their hero Id. Sizes are the kit's bounding box, X x Y(up) x Z.
 local FIXED = {
-	{ id = "Dragon_Skull", piece = "Frost_Dragon_Skull", size = { 46.75, 42.55, 125.1 } },
+	{ id = "Dragon_Skull", piece = "Frost_Dragon_Skull", size = { 64.51, 67.81, 193.98 } },
 	{ id = "Dragon_RibArch_Tall_1", piece = "Frost_Dragon_RibArch_Tall", size = { 61.52, 55.41, 44.05 } },
 	{ id = "Dragon_RibArch_Tall_2", piece = "Frost_Dragon_RibArch_Tall", size = { 61.52, 55.41, 44.05 } },
 	{ id = "Dragon_RibArch_Broken", piece = "Frost_Dragon_RibArch_Broken", size = { 58.67, 41.8, 29.53 } },
@@ -206,6 +206,28 @@ local jawOff = if approach then angleOff(skull.Yaw, skull.X, skull.Z, approach[1
 local neckOff = angleOff(skull.Yaw, tall1.X, tall1.Z, skull.X, skull.Z)
 check(string.format("(f) the skull turns toward the Refuge approach (off by %.1f deg) within 45 of its neck (off by %.1f)", jawOff, neckOff),
 	jawOff <= 45 and neckOff <= 45)
+
+-- (g) the frozen lake is a flat pad at 540: every slot stands on it, the rim holds 540, and the blend is gentle
+local worstSlot = 0
+for id, h in byId do
+	local dh = math.abs(O.heightAt(h.X, h.Z) - 540)
+	worstSlot = math.max(worstSlot, dh)
+	if dh > 1 then print("  slot " .. id .. " ground " .. O.heightAt(h.X, h.Z)) end
+end
+check(string.format("(g) every dragon slot centre is at 540 +- 1 (worst %.2f)", worstSlot), worstSlot <= 1)
+local lakeDef = O.TerrainDef.FrozenLake
+local worstRim, worstFall, finite = 0, 0, true
+for k = 0, 5 do
+	local a = math.rad(k * 60 + 17)
+	local c, s = math.cos(a), math.sin(a)
+	local rim = O.heightAt(lakeDef.X + c * lakeDef.R, lakeDef.Z + s * lakeDef.R)
+	local out = O.heightAt(lakeDef.X + c * (lakeDef.R + 80), lakeDef.Z + s * (lakeDef.R + 80))
+	if out ~= out or math.abs(out) == math.huge then finite = false end
+	worstRim = math.max(worstRim, math.abs(rim - 540))
+	worstFall = math.max(worstFall, math.abs(out - rim) / 80)
+end
+check(string.format("(g) six rim points at R 300 are within 2 of 540 (worst %.2f)", worstRim), worstRim <= 2)
+check(string.format("(g) six points at R 380 are finite and the R 300 to 380 slope is under 0.35 (worst %.3f)", worstFall), finite and worstFall < 0.35)
 
 print(string.format("frostmere dragon: %d passed, %d failed", passed, failed))
 print(string.format("  approach point (%.1f, %.1f), %.1f studs from the skull; nearest IceMarker %.1f; nearest road %.1f; Tall gaps %.1f / %.1f", approach[1], approach[2], dist(skull.X, skull.Z, approach[1], approach[2]), worstMarker, worstRoad, gap12, gap23))

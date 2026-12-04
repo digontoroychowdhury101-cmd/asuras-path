@@ -13,6 +13,7 @@
 local hasScript = pcall(function() return script.Parent end)
 local Overworld: any = if hasScript then require(script.Parent.Overworld) else require("./Overworld")
 local Slice: any = if hasScript then require(script.Parent.SliceDressing) else require("./SliceDressing")
+local EasterEggs: any = if hasScript then require(script.Parent.EasterEggs) else require("./EasterEggs")
 
 local BiomeDressing = {}
 
@@ -397,7 +398,7 @@ local PRECINCTS_KIT: { any } = {
 -- FROSTMERE_KIT so that manifest's row count (test_biome_dressing) is unchanged. Sizes and tris from parts/dragon.json; the bones collide in the
 -- placeholder (hero family), the ice heaves do not.
 local DRAGON_KIT: { any } = {
-	{ "Frost_Dragon_Skull", "h", "Rock", 46.75, 42.55, 125.1, "Cranium:14948 HornsTeeth:7084 IceHeaveIcicles:3950 Jaw:7576" },
+	{ "Frost_Dragon_Skull", "h", "Rock", 64.51, 67.81, 193.98, "Cranium:15156 HornsTeeth:13052 IceHeaveIcicles:3700 Jaw:11500" },
 	{ "Frost_Dragon_RibArch_Tall", "h", "Arch", 61.52, 55.41, 44.05, "Bone:8304 Ice:5986 Snow:124" },
 	{ "Frost_Dragon_RibArch_Broken", "h", "Arch", 58.67, 41.8, 29.53, "Bone:4208 Ice:2424 Snow:108" },
 	{ "Frost_Dragon_SpineTail", "h", "Wall", 20.75, 27.73, 133.91, "Ice:2726 Snow:440 TailTip:2732 Vertebrae:9408" },
@@ -1251,14 +1252,14 @@ local function snowHeroes(): { any }
 	-- points back at the piece before it, toward the skull. Each piece stands on its own ice height (no lake pad yet). Clearances from the
 	-- IceMarker series and roads are checked in tools/test_frostmere_dragon.luau.
 	extend(H, {
-		at("Dragon_Skull", "Frost_Dragon_Skull", -4235, -5675, 92),
+		at("Dragon_Skull", "Frost_Dragon_Skull", -4213, -5658, 92),
 		at("Dragon_RibArch_Tall_1", "Frost_Dragon_RibArch_Tall", -4300, -5725, 52),
 		at("Dragon_RibArch_Tall_2", "Frost_Dragon_RibArch_Tall", -4345, -5752, 59),
 		at("Dragon_RibArch_Broken", "Frost_Dragon_RibArch_Broken", -4385, -5789, 47),
 		at("Dragon_SpineTail_A", "Frost_Dragon_SpineTail", -4447, -5842, 50),
 		at("Dragon_SpineTail_B", "Frost_Dragon_SpineTail", -4538, -5919, 50),
 		-- heaved ice: skull throat, rib feet and the spine plunge point (A = the larger slab cluster, B = the smaller)
-		at("Dragon_IceHeave_01", "Frost_Dragon_IceHeave_A", -4216, -5693, 210),
+		at("Dragon_IceHeave_01", "Frost_Dragon_IceHeave_A", -4195, -5712, 210),
 		at("Dragon_IceHeave_02", "Frost_Dragon_IceHeave_A", -4321, -5698, 290),
 		at("Dragon_IceHeave_03", "Frost_Dragon_IceHeave_B", -4280, -5751, 35),
 		at("Dragon_IceHeave_04", "Frost_Dragon_IceHeave_B", -4362, -5724, 150),
@@ -1619,6 +1620,11 @@ local function circles(heroes: { any }, extra: { any }): { any }
 	end
 	for _, p in Overworld.Blockout.Portals do
 		add(p.X, p.Z, K.SpanEnd)
+	end
+	-- Easter egg and notice sites: nothing grows on a hook rack or a notice board, whatever the budget trim keeps.
+	for _, site in EasterEggs.sites() do
+		local half = 0.5 * math.sqrt(site.Site.Foot[1] ^ 2 + site.Site.Foot[2] ^ 2)
+		add(site.Site.X, site.Site.Z, { Tree = half + 24, Shrub = half + 12, Fern = half + 10, Grass = half + 9, Rock = half + 20 })
 	end
 	local function home(x: number, z: number, mob: string)
 		local leash = Slice.MobLeash[mob]
