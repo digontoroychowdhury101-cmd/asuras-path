@@ -376,7 +376,7 @@ do
 	print(string.format("  footings: %d pieces, nearest gate clearance %.0f studs", #F.Pieces, minGate))
 end
 
--- Root grip (win-113): the braided roots replace every pack bark section under z 160 (Roots02-07, BarkTwigs03/05/07), and
+-- Root grip (win-113): the braided roots replace every pack bark section under z 160 (sectors 00-15), and
 -- nothing above the cut, which they join.
 do
 	local RG = B.ColossalTemple.RootGrip
@@ -385,7 +385,11 @@ do
 	if RG then
 		check("root grip: model is registered", K[RG.Model] ~= nil)
 		local lower = function(key: string): boolean
-			return key:match("^Bellwood_ColossalTemple__Roots0[2-7]_") ~= nil or key:match("^Bellwood_ColossalTemple__BarkTwigs0[357]_") ~= nil
+			local _, sector = key:match("^Bellwood_ColossalTemple__(Roots)(%d%d%d?)_")
+			if sector == nil then
+				_, sector = key:match("^Bellwood_ColossalTemple__(BarkTwigs)(%d%d%d?)_")
+			end
+			return sector ~= nil and tonumber(sector) < 16
 		end
 		local replaced, exact = {}, true
 		for _, key in RG.Replaces do
