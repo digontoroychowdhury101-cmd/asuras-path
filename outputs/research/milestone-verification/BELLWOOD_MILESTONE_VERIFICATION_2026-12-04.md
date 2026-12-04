@@ -52,6 +52,23 @@ verify_all checks local regressions under engine emulation. It does not show tha
 
 The Studio queue runs through `work/studio.lock`, in this order: landmark loop, UI rebuild, Titan, expansion. Each session already has its worker assigned. The two agy slots are held by the expansion loop and the landmark loop, and each session keeps one codex-worker on its own slice.
 
+## Update, 21:40
+
+Closed since the report was written:
+
+- **Check 1 (Ashen two-player), PASS in `516cd59`.** In one run, after MountainAscent was ready (306 s), both clients read the chasm (30 tiles, 3 anchors, 2 rocks), both Ashen Stair crows and Deng's bowl. Development v336.
+- **Check 8, PASS in `516cd59`.** The guardian lions and all 17 side and rear footings passed single-client and two-player.
+- **Check 9, PASS in `516cd59`.** The v21 upper roots read as bark in clear weather. Two capture artefacts are noted, cause unknown.
+- **Check 5 (title two-player at HEAD), PASS 16/16.** Run by the UI session. Development v339.
+- **Check 6, PASS.** Settings Back works with a real mouse click and with gamepad ButtonB.
+
+Still open:
+
+- Checks 2 to 4 need the creator on a real phone.
+- Check 7: IsFriendsWithAsync returns false for local test players -1 and -2, so the party-strip check still needs a Studio-only seam.
+- Checks 10 to 13.
+- New: during the title-to-game handover, a cyan band and a teal torii show on the far ground from about 2.5 s to 8.4 s after Play. The UI session owns it; the cause is not found yet.
+
 ## Verdict
 
 - **Local checks:** PASS at `c7f2e3f`.
