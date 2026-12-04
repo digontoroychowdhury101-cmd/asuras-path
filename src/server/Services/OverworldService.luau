@@ -45,6 +45,7 @@ local connections: { RBXScriptConnection } = {}
 local transit: { [number]: number } = {}
 local startedAt = 0
 local failed: string? = nil
+local blockoutDone = false -- the background blockout pass has finished (or failed); Ready() waits on it
 local total = 0
 local done = 0
 local regionTotal: { [string]: number } = {}
@@ -709,7 +710,7 @@ function OverworldService.Ready(area: string?): boolean
 	if not Overworld.Active then
 		return true
 	end
-	if failed then
+	if failed or not blockoutDone then
 		return false
 	end
 	area = area or "Glade"
@@ -782,6 +783,7 @@ function OverworldService.Start()
 	end
 	assert(not running, "OverworldService already started")
 	running = true
+	blockoutDone = false
 	startedAt = os.clock()
 	applyGround()
 	local existing = Workspace:FindFirstChild(Overworld.Root)
@@ -807,29 +809,8 @@ function OverworldService.Start()
 			end
 		end
 	end
-	buildLandmarks()
-	local gate = Overworld.Vesperhold
-	local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
-	require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
-	require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
-	local arrival = Overworld.Altars[Overworld.Gateway].Placement
-	map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- how long the Vesperhold builds above held Start
-	Landmarks.build(folders, function(area: string): boolean
-		return OverworldService.WaitReady(900, area)
-	end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
-	each(B.Bridges, function(def, parent)
-		if def.Kind == "stone" then stoneBridge(def, parent) else ropeBridge(def, parent) end
-	end)
-	each(B.Ramps, ramp)
-	each(B.Lifts, lift)
-	each(B.Shelters, shelter)
-	each(B.Portals, portal)
-	each({ B.ReturnGate }, returnGate)
-	local parts = 0
-	for _, d in map:GetDescendants() do
-		parts += if d:IsA("BasePart") then 1 else 0
-	end
-	map:SetAttribute("AsuraParts", parts)
+	-- The map is raised empty and terrain starts at once; the blockout and the Vesperhold builds fill it in the background,
+	-- so they no longer hold the server's ready flag (players waited on the loading screen through all of them).
 	map.Parent = Workspace
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
 		transit[player.UserId] = nil
@@ -841,7 +822,47 @@ function OverworldService.Start()
 			task.wait(GUARD_PERIOD)
 		end
 	end)
-	print(string.format("[Overworld] Map_Overworld raised: %d parts; terrain generating in the background.", parts))
+	task.spawn(function()
+		local built, problem = pcall(function()
+			buildLandmarks()
+			task.wait()
+			local gate = Overworld.Vesperhold
+			local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
+			require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
+			task.wait()
+			require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
+			task.wait()
+			if not running then
+				return
+			end
+			local arrival = Overworld.Altars[Overworld.Gateway].Placement
+			map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- how long the Vesperhold builds took after Start
+			Landmarks.build(folders, function(area: string): boolean
+				return OverworldService.WaitReady(900, area)
+			end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
+			each(B.Bridges, function(def, parent)
+				if def.Kind == "stone" then stoneBridge(def, parent) else ropeBridge(def, parent) end
+			end)
+			task.wait()
+			each(B.Ramps, ramp)
+			each(B.Lifts, lift)
+			each(B.Shelters, shelter)
+			each(B.Portals, portal)
+			each({ B.ReturnGate }, returnGate)
+			local parts = 0
+			for _, d in map:GetDescendants() do
+				parts += if d:IsA("BasePart") then 1 else 0
+			end
+			map:SetAttribute("AsuraParts", parts)
+			map:SetAttribute("AsuraBlockoutBuilt", true)
+			print(string.format("[Overworld] Map_Overworld blockout built in %.1fs: %d parts.", os.clock() - startedAt, parts))
+		end)
+		if not built then
+			warn("[Overworld] Background blockout build failed: " .. tostring(problem))
+		end
+		blockoutDone = true -- the portals and dressings stop waiting even after a failure, as they did when Start raised it
+	end)
+	print("[Overworld] Map_Overworld raised; blockout and terrain building in the background.")
 end
 
 -- Builders exposed for tools/test_ravine_span.luau.
@@ -849,6 +870,7 @@ OverworldService.Build = { StoneBridge = stoneBridge, Shelter = shelter, Portal 
 
 function OverworldService.Destroy()
 	running = false
+	blockoutDone = false
 	for _, c in connections do
 		c:Disconnect()
 	end

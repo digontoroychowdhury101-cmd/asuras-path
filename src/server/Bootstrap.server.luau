@@ -388,37 +388,57 @@ end
 -- Startup
 -------------------------------------------------------------------------------------------------
 
+-- Boot timing: each step's seconds, so the loading screen's wait can be traced to the step that holds it.
+local bootStarted = os.clock()
+local bootLast = bootStarted
+local bootSteps: { { any } } = {}
+local function mark(step: string)
+	local now = os.clock()
+	table.insert(bootSteps, { step, now - bootLast })
+	bootLast = now
+end
+
 local ok, problem = xpcall(function(): boolean
 	Validator.Validate(Config)
 	Environment.Apply()
 	assert(type(Lag.MAX_REWIND) == "number" and Lag.MAX_REWIND > 0, "LagCompensation rewind budget missing")
 	assert(getmetatable(Persistence.Engine) == ProfileStore, "Persistence must run on the ProfileStore engine")
 
+	mark("Validate")
 	Persistence.Start()
+	mark("Persistence")
 	Characters.Start()
 	started.Characters = true
+	mark("Characters")
 	AI.Start()
 	started.AI = true
+	mark("AI")
 	Sanctuary.Start()
 	started.Sanctuary = true
+	mark("Sanctuary")
 	-- MonasteryService and CampaignWorld (the old corridor) are retired from the runtime; their sources stay for review.
 	OverworldWorld.Start() -- Map_Overworld blockout and background terrain; before WorldService so its folder suppresses greybox
 	started.Overworld = true
+	mark("Overworld")
 	SliceDressing.Start()
 	started.SliceDressing = true
 	BiomeDressing.Start()
 	started.BiomeDressing = true
+	mark("Dressing")
 	WorldService.Start()
 	started.World = true
+	mark("World")
 	local roofed, roofProblem = pcall(RoofFades.Start) -- walk-in roofs the camera passes through and fades; Map_Overworld exists by now
 	if not roofed then warn("[Asura] Roof fades skipped: " .. tostring(roofProblem)) end
 	Townsfolk.Start() -- Qasr Melh residents; after WorldService, which registers the WorldGeometry group they walk on
 	started.Townsfolk = true
 	started.Arsenal = true
+	mark("RoofsTownsfolk")
 	Magic.Start(); Loot.Start(); WeaponEffects.Start()
 	RouteGates.Start()
 	Colosseum.Start()
  Dialogue.Start();started.Dialogue=true
+	mark("CombatAndDialogue")
  local witnessStarted,witnessError=pcall(function() local witness=require(Services:WaitForChild("WitnessService",10) :: ModuleScript);witness.Start();table.insert(disconnectors,witness.Destroy) end);if not witnessStarted then warn("[Asura] Witness service startup failed: "..tostring(witnessError)) end
 	-- Expansion M1-03: the grave-robber camp and its ledger (after WorldService).
 	local campStarted, campError = pcall(function()
@@ -455,12 +475,14 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, corners.Destroy)
 	end)
 	if not cornersStarted then warn("[Asura] Odd corners startup failed: " .. tostring(cornersError)) end
+	mark("ExpansionServices")
  Tutorial.Start();started.Tutorial=true
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true
 	local presented, presentationError = pcall(Presentation.Start)
 	if not presented then warn("[Asura AV] Dressing skipped: " .. tostring(presentationError)) end
 	perf = PerfBudget.Boot({ Characters = Characters, Overworld = OverworldWorld }) -- nil outside Studio unless Perf.Enabled
+	mark("TutorialPresentation")
 
 	table.insert(disconnectors, Characters.Subscribe(onCombatEvent))
 	table.insert(disconnectors, Characters.OnEntityAdded(onEntityAdded))
@@ -477,6 +499,21 @@ local ok, problem = xpcall(function(): boolean
 	end
 
 	task.defer(function() local ok, err = pcall(function() require(Services:WaitForChild("PartyService", 10) :: ModuleScript).Start(script) end) if not ok then warn("[Asura] Party service startup failed: " .. tostring(err)) end end)
+	mark("Players")
+	local bootTotal = os.clock() - bootStarted
+	local slowest = table.clone(bootSteps)
+	table.sort(slowest, function(a, b) return a[2] > b[2] end)
+	local parts = {}
+	for i = 1, math.min(5, #slowest) do
+		table.insert(parts, string.format("%s %.2fs", slowest[i][1], slowest[i][2]))
+	end
+	local everyStep = {}
+	for _, step in bootSteps do
+		table.insert(everyStep, string.format("%s=%.3f", step[1], step[2]))
+	end
+	Workspace:SetAttribute("AsuraBootSeconds", bootTotal)
+	Workspace:SetAttribute("AsuraBootSteps", table.concat(everyStep, ";"))
+	print(string.format("[Asura] Boot %.2fs to ready; slowest: %s", bootTotal, table.concat(parts, ", ")))
 	Workspace:SetAttribute(READY_ATTRIBUTE, true)
 	Workspace:SetAttribute("AsuraReady", true)
 	local rings = Colosseum.GetRings()

@@ -9,6 +9,35 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$DIR"
 
+# One run at a time across sessions: runs share generated files under work/ and tools/, and a second run's cleanup
+# unlinks or locks files the first still reads (FileNotFoundError, WinError 32). mkdir is atomic. A lock older than
+# 30 minutes is stale and removed; set ASURA_SESSION to name the holder.
+VERIFY_LOCK="work/verify.lock"
+mkdir -p work
+verify_release() {
+    rm -f "$VERIFY_LOCK/owner"
+    rmdir "$VERIFY_LOCK" 2>/dev/null || true
+}
+verify_waited=0
+until mkdir "$VERIFY_LOCK" 2>/dev/null; do
+    if [ -n "$(find "$VERIFY_LOCK" -maxdepth 0 -mmin +30 2>/dev/null)" ]; then
+        echo "verify_all: removing stale lock ($(cat "$VERIFY_LOCK/owner" 2>/dev/null || echo unknown))"
+        verify_release
+        continue
+    fi
+    if [ "$verify_waited" -ge 1800 ]; then
+        echo "verify_all: lock still held after 30 min by $(cat "$VERIFY_LOCK/owner" 2>/dev/null || echo unknown)"
+        exit 1
+    fi
+    if [ $((verify_waited % 60)) -eq 0 ]; then
+        echo "verify_all: waiting for another run ($(cat "$VERIFY_LOCK/owner" 2>/dev/null || echo unknown))"
+    fi
+    sleep 5
+    verify_waited=$((verify_waited + 5))
+done
+echo "${ASURA_SESSION:-unnamed} $(date +%Y-%m-%dT%H:%M:%S%z) pid $$" > "$VERIFY_LOCK/owner"
+trap verify_release EXIT
+
 LUAU="work/bin/luau/luau"
 LUAU_COMPILE="work/bin/luau/luau-compile"
 
