@@ -1,3 +1,5 @@
+**4 Dec 2026, M5-06 porter fix (expansion loop):** the quiet scene's porter now has continuous wrists and jointed hands, rolled cuffs, woven straw sandals with cords, soft stubble, a wrapped collar and a cloth sash (Opus; 14.1k tris at most, no decimation). All three figures are ready. Next: the creator's upload, then the client swap and a Studio probe.
+
 **4 Dec 2026, M1-04 salt-road bandits (expansion loop):** the toll captain (Knots 2, a deflect-answered thrust corridor) and two bandits hold a Compact cart on the Basin Cistern road. The cargo list reads as a discovery, no Essence. 400 once, 60 a kill. test_salt_road_bandits 1665/0, verify_all SUCCESS. Next: the Studio probe, a screenshot, the two-player check.
 
 - 2026-12-04 (Windows) Ossuary bells recoloured (creator: "random green"): verdigris removed; aged dark bronze, the bell bodies unwrapped once with cast rings worn bright, a polished lip, tarnish in the feet and a dark inside. Matched before/after stills. Not yet uploaded, so no IDs or Play check change. Next: tower and bell upload, placement, Frostmere Play.

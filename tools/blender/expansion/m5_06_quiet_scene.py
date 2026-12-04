@@ -6,7 +6,8 @@ block, three sticks of incense in its ash, two mandarins and a cup of tea beside
 
   "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup --python-exit-code 1 \
       -P tools/blender/expansion/m5_06_quiet_scene.py -- <clay|full> [out_dir]
-  default out_dir: work/expansion/m5_06      env: M506_BAKE=2048 (bake size)  M506_NORENDER=1  M506_ONLY=Monk,Porter,Censer
+  default out_dir: work/expansion/m5_06 (give any other out_dir as an absolute path)   env: M506_BAKE=2048 (bake size)  M506_NORENDER=1
+  M506_ONLY=Monk,Porter,Censer  M506_RENDERS=<stills dir> (default outputs/expansion/m5_06)
 
 Reuse: built on the opening cast's code, not its meshes (NOTES.md says why the meshes do not fit). Geometry helpers
 are tools/blender/zhao_v2/lib.py; both heads come from the opening cast's head sculptor (tools/blender/opening_cast/
@@ -44,7 +45,7 @@ for p in (BL / "zhao_v2", BL / "opening_cast"):
 import cast_mats as cm  # noqa: E402
 import heads  # noqa: E402
 import mats as zm  # noqa: E402
-from lib import Piece, curve_pts, gauss, lathe, rot, slab, tr, tube  # noqa: E402
+from lib import Piece, curve_pts, frames, gauss, lathe, rot, slab, tr, tube  # noqa: E402
 
 V = Vector
 G = gauss
@@ -52,7 +53,7 @@ ROOT = HERE.parents[2]
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 MODE = ARGS[0] if ARGS else "clay"
 OUT = Path(ARGS[1]) if len(ARGS) > 1 else ROOT / "work/expansion/m5_06"
-RENDERS = ROOT / "outputs/expansion/m5_06"
+RENDERS = Path(os.environ.get("M506_RENDERS", ROOT / "outputs/expansion/m5_06"))
 BAKE = int(os.environ.get("M506_BAKE", "2048"))
 ONLY = set(filter(None, os.environ.get("M506_ONLY", "Monk,Porter,Censer").split(",")))
 TRI_CAP = 17500
@@ -343,9 +344,18 @@ def head_weights(kind):
     def stubble(x, y, z):
         hairline = -0.2 + 0.39 * smooth((y + 0.1) / 0.32) - 0.03 * G((abs(x) - 0.2) ** 2, 0.03) * smooth(y / 0.15)
         scalp = smooth((z - hairline) / 0.025) * (0.5 if monk else 1.6)
-        beard = (0.0 if monk else 0.75) * smooth((-0.2 - z) / 0.03) * smooth((y - 0.05) / 0.06) \
-            * (1 - G(x * x, 0.05) * G((z + 0.2) ** 2, 0.02))
         ax = abs(x)
+        if monk:
+            beard = 0.0
+        else:
+            # Porter fix pass (4 Dec): a few days' growth, kept low (the material reads weights under 0.5 as stubble,
+            # not hair). It follows the jaw from the sideburns, fills the chin and the upper lip, spares the lips,
+            # and fades over several centimetres at every edge: up the cheeks, down the neck and round the jaw.
+            cheek = -0.205 + 0.3 * max(0.0, ax - 0.06) + 0.75 * max(0.0, ax - 0.19)   # mouth corner up to the sideburn
+            jaw = smooth((cheek - z) / 0.1) * smooth((z + 0.5) / 0.1) * smooth((y + 0.06) / 0.14)
+            lip_up = smooth((0.08 - ax) / 0.04) * G((z + 0.165) ** 2, 0.013)
+            lips = G(x * x, 0.06) * G((z + 0.2) ** 2, 0.016)
+            beard = 0.34 * max(jaw, 0.75 * lip_up) * (1 - 0.92 * lips)
         bz = 0.066 + 0.30 * (ax - 0.03) - 1.1 * (ax - 0.03) ** 2
         brow = (1.1 if monk else 1.6) * smooth((ax - 0.022) / 0.012) * smooth((0.19 - ax) / 0.03) \
             * G((z - bz) ** 2, 0.008 + 0.005 * smooth((0.1 - ax) / 0.07)) * smooth(y / 0.12)
@@ -573,43 +583,301 @@ def porter_disp(hi):
     return d
 
 
-def foot(pc, ankle, outward, hi, side):
-    """An upright bare foot on its heel with a straw sandal and cords; the sole faces +Y (his front)."""
+SOLE_TOP = 0.02      # foot-local y of the sandal's upper face (the plantar plane); the sole grows towards +y from it
+SOLE_THICK = 0.058   # about 1.7 cm at the cast's scale (a 0.8-stud foot is about 24 cm)
+
+
+def foot(pc, ankle, legdir, hi, side):
+    """An upright bare foot on its heel in a straw waraji; the sole faces +Y (his front). Foot-local frame: x across
+    (+x = world +X, so the big toe is on -side*x), y out of the sole, z heel to toe. Porter fix pass (4 Dec): the
+    plantar side is flattened onto the sole so the toes and ball rest on the straw, the sole is a thin rounded woven
+    mat (not a board), and the cords run through side and heel loops, cross the instep and wrap the ankle."""
     fa = V((0.16 * side, 0.36, 0.92)).normalized()
     ex, ey, ez = frame_basis(fa, V((0, 1, 0)))
+    # the foot to the ball; the toes are separate below, so they read as toes lying on the straw, not one lump
     rows = [(0.0, -0.10, 0.06, 0.02, 0.05, 2.2), (0.05, -0.10, 0.105, 0.07, 0.09, 2.2), (0.15, -0.09, 0.125, 0.09, 0.15, 2.3),
-            (0.30, -0.06, 0.135, 0.08, 0.13, 2.4), (0.50, -0.03, 0.15, 0.07, 0.09, 2.6), (0.64, -0.02, 0.145, 0.06, 0.065, 2.8),
-            (0.75, -0.02, 0.12, 0.05, 0.05, 2.6), (0.80, -0.02, 0.05, 0.03, 0.03, 2.2)]
+            (0.30, -0.06, 0.135, 0.08, 0.13, 2.4), (0.50, -0.03, 0.15, 0.07, 0.09, 2.6), (0.62, -0.02, 0.148, 0.062, 0.07, 2.8),
+            (0.68, -0.02, 0.13, 0.05, 0.05, 2.6), (0.71, -0.02, 0.07, 0.03, 0.03, 2.2)]
     st = Stack(rows)
     O = ankle - (ey * -0.12 + ez * 0.2)
     M = Matrix((ex, ey, ez)).transposed()
 
     def W(p):
         return O + M @ p
-    na = 28 if hi else 12
-    zs = st.zs(0.0, 0.80, 0.02 if hi else 0.09)
-    grid = []
-    for z in zs:
-        row = []
-        for k in range(na):
-            a = TAU * k / na
-            p = st.pt(a, z)
-            if hi and z > 0.62:   # toes
-                p += V((0, 0, 0.012 * math.cos(TAU * 2.5 * (p.x / 0.3 + 0.5)) * smooth((z - 0.62) / 0.08)))
-            row.append(W(p))
-        grid.append(row)
+    med = -side   # sign of x on the big-toe side
+
+    def foot_pt(a, z):
+        p = st.pt(a, z)
+        c = math.cos(a)
+        if c > 0:     # the plantar side pressed flat onto the straw (just into it, so no light shows between)
+            cy, rx, ryf, ryb, pp = st.at(z)
+            p.y += (SOLE_TOP - (cy + ryf)) * smooth(c / 0.55)
+            p.y = min(p.y, SOLE_TOP + 0.004)
+        if hi and z > 0.5 and c < 0:   # the long tendons running to the toes
+            ph = (med * p.x / 0.135 + 1) / 2 * 4.2
+            p.y -= 0.004 * (0.5 + 0.5 * math.cos(TAU * ph)) * smooth((z - 0.5) / 0.1) * -c
+        return p
+    na = 32 if hi else 18
+    zs = st.zs(0.0, 0.71, 0.02 if hi else 0.07)
+    grid = [[W(foot_pt(TAU * k / na, z)) for k in range(na)] for z in zs]
     pc.grid(grid, "SKIN", closed_u=True, cap0=True, cap1=True)
-    # sandal sole: a woven straw slab under the sole side
-    P = []
-    for z in [lerp(-0.03, 0.80, k / (12 if hi else 5)) for k in range((12 if hi else 5) + 1)]:
-        cy, rx, ryf, ryb, p = st.at(max(0.0, min(0.8, z)))
-        w = max(rx, 0.1) + 0.02
-        P.append([W(V((w * u, 0.075, z))) for u in (-1, -0.5, 0, 0.5, 1)])
-    slab(pc, P, 0.05, "STRAW")
-    cord = [V((-0.03, 0.1, 0.62)), V((-0.135, 0.02, 0.42)), V((-0.13, -0.17, 0.26)), V((0.0, -0.24, 0.21)), V((0.13, -0.17, 0.26)),
-            V((0.135, 0.02, 0.42)), V((0.03, 0.1, 0.62))]
-    tube(pc, [W(p) for p in curve_pts(cord, 30 if hi else 12)], 0.02, 6 if hi else 4, "ROPE")
+    # toes: big toe on the medial side, each resting on the sole and rounding off at the tip
+    for xo, r0, L in ((0.083, 0.041, 0.80), (0.026, 0.03, 0.787), (-0.026, 0.028, 0.762), (-0.071, 0.026, 0.736), (-0.108, 0.023, 0.706)):
+        x = med * xo
+        yc = SOLE_TOP + 0.004 - r0
+        n = 10 if hi else 6
+        pts = [V((x * (1 + 0.04 * k / (n - 1)), yc - 0.014 * (1 - k / (n - 1)) ** 2, lerp(0.6, L - r0 * 0.25, k / (n - 1)))) for k in range(n)]
+
+        def tr_(t, r0=r0):
+            r = r0 * (1.0 - 0.12 * t)
+            if t > 0.7:
+                r *= math.sqrt(max(0.06, 1 - ((t - 0.7) / 0.3) ** 2))
+            if hi:
+                r += 0.003 * G((t - 0.45) ** 2, 0.01)
+            return r
+        tube(pc, [W(q) for q in pts], tr_, 10 if hi else 6, "SKIN")
+
+    # sole: a rounded-rectangle woven mat, rounded edges, slightly shorter at the heel than the foot
+    v0, v1 = -0.012, 0.795
+    vc, hl = (v0 + v1) / 2, (v1 - v0) / 2
+
+    def half_w(v):
+        prof = cr(((0.0, 0.10), (0.12, 0.128), (0.3, 0.148), (0.5, 0.162), (0.64, 0.162), (0.74, 0.15), (0.8, 0.135)), v, 1)
+        e = min(1.0, abs(v - vc) / hl)
+        return prof * (1 - e ** 3.2) ** (1 / 3.2)
+    nv, nu = (42, 23) if hi else (13, 9)
+    vs = [vc - hl * math.cos(math.pi * (0.012 + 0.976 * i / (nv - 1))) for i in range(nv)]
+    P, TH = [], []
+    for v in vs:
+        w = half_w(v)
+        row, th = [], []
+        for j in range(nu):
+            u = -1 + 2 * j / (nu - 1)
+            x = w * u
+            edge = min(w - abs(x), hl - abs(v - vc))
+            e = min(1.0, max(0.0, edge / 0.022))
+            sag = 0.003 * (1 - u * u) * (1 - ((v - vc) / hl) ** 2)          # worn hollow where the foot presses
+            row.append(W(V((x, SOLE_TOP + SOLE_THICK / 2 + sag * 0.5, v))))
+            th.append(SOLE_THICK * (0.3 + 0.7 * math.sqrt(max(0.0, 1 - (1 - e) ** 2))) - sag)
+        P.append(row)
+        TH.append(th)
+    slab(pc, P, lambda i, j: TH[i][j], "WARAJI")
+
+    def edge_pt(v, sgn, out=0.004):
+        return V((sgn * (half_w(v) + out), SOLE_TOP + SOLE_THICK * 0.5, v))
+    r_cd = 0.013
+    seg = 7 if hi else 5
+    # loops (chichi) at the sole edge: two each side and one each side at the heel
+    for sgn in (1, -1):
+        for v in (0.40, 0.11):
+            c = edge_pt(v, sgn, 0.012)
+            ring = [c + V((sgn * 0.012 * math.cos(t), 0.024 * math.sin(t), 0.0)) for t in [TAU * k / 10 for k in range(11)]]
+            tube(pc, [W(p) for p in ring], 0.007, 5 if hi else 4, "ROPE", cap0=False, cap1=False)
+
+    def surf(a, z, off=r_cd * 0.75):
+        p = foot_pt(a, z)
+        n = (foot_pt(a + 0.01, z) - foot_pt(a - 0.01, z)).cross(foot_pt(a, z + 0.01) - foot_pt(a, z - 0.01))
+        if n.length < 1e-9:
+            return p
+        n.normalize()
+        if n.dot(p - V((0, st.at(z)[0], z))) < 0:
+            n = -n
+        return p + n * off
+
+    def path_on(ctrl, n):
+        return [surf(q.x, q.y) for q in curve_pts([V((a, z, 0)) for a, z in ctrl], n)]
+    ns = 3 if hi else 1   # sample density factor
+    # the leg just above the ankle, in foot space: the cords end in a turn and a half round it
+    ld = (M.transposed() @ legdir).normalized()
+    ac = V((0.0, -0.12, 0.2)) + ld * 0.085
+    u1 = ld.cross(V((1, 0, 0))).normalized()
+    u2 = ld.cross(u1).normalized()
+
+    def ankle_pt(t, turn=0.0, R=0.158):
+        return ac + ld * (0.03 * turn) + (u1 * math.cos(t) + u2 * math.sin(t)) * R
+    helix = [ankle_pt(TAU * 1.5 * k / 48 + 0.3, 1.5 * k / 48) for k in range(49)]
+    tube(pc, [W(p) for p in helix[::1 if hi else 2]], r_cd, seg, "ROPE")
+
+    def helix_near(target):
+        return min(helix, key=lambda q: (q - target).length)
+    # front thong: up between the big and second toe, over the toe roots to the instep
+    top = surf(math.pi - med * 0.1, 0.5)
+    thong = [V((med * 0.054, SOLE_TOP - 0.004, 0.672)), V((med * 0.054, SOLE_TOP - 0.05, 0.655))] + \
+        path_on([(math.pi - med * 0.3, 0.6), (math.pi - med * 0.1, 0.5)], 4 * ns)
+    tube(pc, [W(p) for p in curve_pts(thong, 8 * ns)], r_cd, seg, "ROPE")
+    for sgn in (1, -1):
+        out = math.pi - sgn * (math.pi / 2 + 0.25)     # just past the widest point of the foot, on the sole side
+        # instep V from the thong head out to the front loops
+        tube(pc, [W(p) for p in path_on([(math.pi - med * 0.1, 0.5), (math.pi - sgn * 0.8, 0.465), (out, 0.42)], 6 * ns)]
+             + [W(edge_pt(0.40, sgn, 0.012))], r_cd, seg, "ROPE")
+        # from the front loop back across the instep (the two cross) and on round the ankle turns
+        path = [edge_pt(0.40, sgn, 0.012)] + path_on([(out, 0.37), (math.pi - sgn * 0.9, 0.33), (math.pi, 0.295),
+                                                    (math.pi + sgn * 0.9, 0.265), (math.pi + sgn * (math.pi / 2 - 0.1), 0.24)], 8 * ns)
+        path.append(helix_near(path[-1]))
+        tube(pc, [W(p) for p in path], r_cd, seg, "ROPE")
+        # heel loop up the side of the heel to the ankle turns
+        path = [edge_pt(0.11, sgn, 0.012)] + path_on([(math.pi - sgn * (math.pi / 2 + 0.2), 0.12), (math.pi - sgn * (math.pi / 2 - 0.25), 0.17)],
+                                                    4 * ns)
+        path.append(helix_near(path[-1]))
+        tube(pc, [W(p) for p in path], r_cd, seg, "ROPE")
+    # the knot on the outer ankle and its two short ends
+    kp = helix_near(V((-med * 0.2, -0.2, 0.34)))
+    kn = kp + (kp - ac).normalized() * 0.012
+    lathe(pc, [(0.0, -0.028), (0.022, -0.018), (0.028, 0.0), (0.022, 0.018), (0.0, 0.028)], 8 if hi else 6, "ROPE", tr(W(kn)))
+    for k, dz in enumerate((-0.07, -0.1)):
+        tail = [kn, kn + V((-med * 0.025, 0.02 + 0.01 * k, dz * 0.5)), kn + V((-med * 0.03, 0.035, dz))]
+        tube(pc, [W(p) for p in curve_pts(tail, 6 if hi else 4)], lambda t: r_cd * (1 - 0.3 * t), seg, "ROPE")
     return O
+
+
+def arm_hand(body, skin, s, S, E, Wr, fd, pnorm, hi, curl=0.55):
+    """Porter fix pass (4 Dec). One continuous skin surface from inside the sleeve down the forearm, through a tapered
+    wrist that bends into the back of the hand, with real fingers on both master and game; and a sleeve whose end is
+    rolled into a soft cuff that turns in and hugs the forearm, so no gap or step shows at the cuff or the wrist."""
+    ax = (Wr - E).normalized()
+    ex_h, ey_h, ez_h = frame_basis(fd, pnorm)                       # the hand: across, out of the palm, to the fingers
+    ezf = ax
+    eyf = (pnorm - ezf * pnorm.dot(ezf)).normalized()
+    exf = eyf.cross(ezf)
+    qf = Matrix((exf, eyf, ezf)).transposed().to_quaternion()
+    qh = Matrix((ex_h, ey_h, ez_h)).transposed().to_quaternion()
+    if qf.dot(qh) < 0:
+        qh.negate()
+    na = 24 if hi else 14
+    Lf = (Wr - E).length
+    # forearm section (axial x from the elbow: half-width across, half-depth): full under the cuff, the muscle belly
+    # in the upper third, then a long taper to a flat wrist
+    FORE = [(0.0, 0.128, 0.122, 2.0), (0.22, 0.130, 0.117, 2.0), (0.36, 0.122, 0.104, 2.1), (0.55, 0.104, 0.084, 2.2),
+            (0.74, 0.090, 0.066, 2.3), (Lf - 0.035, 0.083, 0.057, 2.4)]
+
+    def fsec(x):
+        return cr(FORE, x, 1), cr(FORE, x, 2), cr(FORE, x, 3)
+
+    def ring(c, q, w, h, p, shift=0.0, disp=None):
+        Mq = q.to_matrix()
+        X, Y = Mq.col[0], Mq.col[1]
+        out = []
+        for k in range(na):
+            t = TAU * k / na
+            r = 1.0 + (disp(t) if disp else 0.0)
+            out.append(c + X * (shift + sgp(math.cos(t), p) * w * r) + Y * (sgp(math.sin(t), p) * h * r))
+        return out
+    rows = []
+    x0 = 0.06
+    for i in range(10 if hi else 5):                               # forearm, straight along ax
+        x = lerp(x0, Lf - 0.07, i / ((10 if hi else 5) - 1))
+        w, h, p = fsec(x)
+        disp = None
+        if hi:   # the long muscles of the forearm and a hint of the radius near the wrist
+            disp = (lambda t, x=x: 0.035 * math.cos(2 * t - 0.6 * s) * smooth((0.5 - x) / 0.3)
+                    + 0.02 * G((math.cos(t) - 0.95 * s) ** 2, 0.08) * smooth((x - 0.55) / 0.2))
+        rows.append(ring(E + ax * x, qf, w, h, p, disp=disp))
+    # wrist bend: quadratic Bezier from the forearm line into the hand axis, frames slerped
+    B0, B1, B2 = Wr - ax * 0.07, Wr, Wr + fd * 0.07
+    nb = 6 if hi else 3
+    for i in range(1, nb + 1):
+        t = i / (nb + 1)
+        c = B0 * (1 - t) ** 2 + B1 * 2 * t * (1 - t) + B2 * t * t
+        w = lerp(0.083, 0.093, smooth(t))
+        h = lerp(0.057, 0.058, t) - 0.004 * math.sin(math.pi * t)  # the wrist crease thins it a touch
+        rows.append(ring(c, qf.slerp(qh, smooth(t)), w, h, lerp(2.4, 2.8, t)))
+
+    def axis(sv):   # hand centre line from Wr, curling towards the palm past the knuckles
+        if curl < 1e-3 or sv <= 0.3:
+            return Wr + ez_h * sv, ez_h, ey_h
+        R = 0.25 / curl
+        th = (sv - 0.3) / R
+        p = Wr + ez_h * 0.3 + ez_h * (R * math.sin(th)) + ey_h * (R * (1 - math.cos(th)))
+        return p, ez_h * math.cos(th) + ey_h * math.sin(th), ey_h * math.cos(th) - ez_h * math.sin(th)
+    thumb = ex_h * -s
+    # palm (sv, half-width, half-depth, shift towards the thumb for the thenar pad)
+    PALM = [(0.07, 0.096, 0.058, 0.006), (0.12, 0.104, 0.057, 0.01), (0.19, 0.111, 0.054, 0.006), (0.26, 0.114, 0.05, 0.0),
+            (0.30, 0.112, 0.046, 0.0), (0.318, 0.096, 0.036, 0.0), (0.328, 0.06, 0.02, 0.0)]
+    for sv, w, h, sh in (PALM if hi else PALM[0:1] + PALM[2:]):
+        c = axis(sv)[0]
+        rows.append(ring(c, qh, w, h, 3.0, shift=sh * -s))   # +shift moves towards the thumb (thumb = ex_h * -s)
+    skin.grid(rows, "SKIN", closed_u=True, cap0=True, cap1=True)
+    # fingers: four on master and game (the game keeps them, so the hand never reads as a mitten). Each is three
+    # phalanges bent a little more at every joint, as a resting hand lies; side by side, tapering, round-tipped.
+    def digit(base, d0, bendax, segs, bends, r0, nseg):
+        pts, d, q = [base - d0 * 0.03, base], d0, base
+        for ln, bend in zip(segs, bends):
+            d = (Matrix.Rotation(bend, 3, bendax) @ d).normalized()
+            q = q + d * ln
+            pts.append(q)
+        path = curve_pts(pts, nseg)
+
+        def rad(t):
+            r = r0 * (1.0 - 0.22 * t)
+            if t > 0.8:
+                r *= math.sqrt(max(0.08, 1 - ((t - 0.8) / 0.2) ** 2))
+            if hi:   # the joints a touch fuller
+                r += 0.0035 * G((t - 0.38) ** 2, 0.006) + 0.0025 * G((t - 0.68) ** 2, 0.005)
+            return r
+        tube(skin, path, rad, 10 if hi else 7, "SKIN")
+    bend_ax = ex_h * s   # rotating about this turns a finger towards the palm (ey_h)
+    if (Matrix.Rotation(0.3, 3, bend_ax) @ ez_h).dot(ey_h) < 0:
+        bend_ax = -bend_ax
+    for i, (xo, L, r0, extra) in enumerate(((0.081, 0.215, 0.0275, 0.0), (0.027, 0.235, 0.0285, 0.03), (-0.027, 0.222, 0.0275, 0.06),
+                                            (-0.079, 0.178, 0.0245, 0.12))):
+        x = xo * -s                                    # index on the thumb side (thumb = ex_h * -s)
+        base = axis(0.29)[0] + ex_h * x + ey_h * 0.012 - ez_h * (0.012 * i)
+        d0 = (ez_h + ex_h * (x * 0.25)).normalized()   # a slight fan from the knuckles
+        segs = (L * 0.46, L * 0.3, L * 0.24)
+        bends = (0.22 + extra, 0.38 + extra, 0.26)
+        digit(base, d0, bend_ax, segs, bends, r0, 14 if hi else 7)
+    tb = Wr + ez_h * 0.05 + thumb * 0.05 + ey_h * 0.014
+    td = (ez_h * 0.85 + thumb * 0.36 + ey_h * 0.3).normalized()   # lying along the index finger
+    tax = td.cross(ey_h).normalized()
+    if (Matrix.Rotation(0.3, 3, tax) @ td).dot(ez_h - thumb * 0.6) < td.dot(ez_h - thumb * 0.6):
+        tax = -tax
+    digit(tb, td, tax, (0.11, 0.08, 0.062), (0.12, 0.22, 0.18), 0.042, 12 if hi else 7)
+
+    # sleeve: shoulder to the cuff, a rounded elbow, then the rolled cuff that turns in onto the forearm
+    dSE = (S - E).normalized()
+    path = curve_pts([S, (S + E) / 2 + V((0.05 * s, 0, 0)), E + dSE * 0.11, E + ax * 0.05, E + ax * 0.13], 34 if hi else 12)
+    T, N, Bn = frames(path)
+    nas = 28 if hi else 14
+    srows = []
+    elbow_t = 0.68
+    for i, c in enumerate(path):
+        t = i / (len(path) - 1)
+        R = lerp(0.212, 0.182, t)
+        row = []
+        for k in range(nas):
+            th = TAU * k / nas
+            d = N[i] * math.cos(th) + Bn[i] * math.sin(th)
+            rr = R
+            if hi:   # bunched folds in the crook of the elbow, a soft drape below
+                inner = max(0.0, d.dot((ax + dSE).normalized()))
+                rr += 0.014 * inner * math.sin(t * 70) * G((t - elbow_t) ** 2, 0.006) + 0.005 * math.sin(t * 40 + th * 2)
+            row.append(c + d * rr)
+        srows.append(row)
+    Ne, Be = N[-1], Bn[-1]
+    Ce = path[-1]
+
+    def r_fore(d, x):
+        w, h, _ = fsec(x)
+        dx, dy = d.dot(exf), d.dot(eyf)
+        return 1.0 / math.sqrt((dx / w) ** 2 + (dy / h) ** 2)
+    # cuff profile: (axial distance past the sleeve's end, offset outside the forearm)
+    prof = [(0.005, 0.052), (0.03, 0.058), (0.065, 0.06), (0.095, 0.055), (0.112, 0.043), (0.121, 0.026), (0.122, 0.013),
+            (0.114, 0.005), (0.085, 0.002), (0.02, -0.004)]
+    if hi:
+        prof = [tuple(p) for p in curve_pts([V((a, b, 0)) for a, b in prof], 30)]
+        prof = [(p[0], p[1]) for p in prof]
+    xe = (Ce - E).dot(ax)
+    for j, (dax, off) in enumerate(prof):
+        row = []
+        for k in range(nas):
+            th = TAU * k / nas
+            d = Ne * math.cos(th) + Be * math.sin(th)
+            o = off
+            if hi and j < len(prof) * 0.6:   # the rolled turns show as two soft ridges
+                o += 0.006 * math.cos((dax / 0.11) * TAU * 1.5) + 0.003 * math.sin(th * 3 + dax * 40)
+            row.append(Ce + ax * dax + d * (r_fore(d, xe + dax) + o))
+        srows.append(row)
+    body.grid(srows, "HEMP", closed_u=True, cap0=True, cap1=True)
 
 
 def build_porter(hi, mats, coll):
@@ -628,13 +896,21 @@ def build_porter(hi, mats, coll):
     body.grid(rows, "HEMP", closed_u=True)
     hem = [rows[-1][k] + V((0, 0, 0.0)) for k in range(na)]
     tube(body, hem + hem[:2], (0.03, 0.026), 8 if hi else 5, "HEMP", cap0=False, cap1=False)
-    for s in (1, -1):   # crossed collar trim
-        path = [(math.pi * s, 1.96), (2.4 * s, 1.95), (1.6 * s, 1.92), (1.0 * s, 1.86), (0.5 * s, 1.74), (0.15 * s, 1.5),
-                (-0.15 * s, 1.25), (-0.35 * s, 1.02)]
+    for s in (1, -1):   # crossed collar trim, left panel over right: the under (right) panel's edge ends where it tucks
+        path = [(math.pi * s, 1.96), (2.4 * s, 1.95), (1.6 * s, 1.92), (1.0 * s, 1.86), (0.5 * s, 1.74), (0.15 * s, 1.5)]
+        path += [(-0.15 * s, 1.25), (-0.35 * s, 1.02)] if s < 0 else [(-0.03, 1.37)]
         surface_band(body, st, path, 0.12, 0.024, 0.026 + (0.005 if s < 0 else 0.0), "TRIM", 60 if hi else 16)
-    ring_tube(body, st, 0.95, 0.04, 0.075, 0.032, 160 if hi else 48, "OBI")
-    kc = st.pt(0.2, 0.95, 0.1)
-    lathe(body, [(0.0, -0.07), (0.07, -0.05), (0.08, 0.0), (0.07, 0.05), (0.0, 0.07)], 12 if hi else 7, "OBI", tr(kc) @ rot("X", 90))
+    # obi: a flat cloth sash (soft square section, not a round tube) tied at his right front, two ends hanging
+    nob = 160 if hi else 48
+    path = [st.pt(TAU * k / nob, 0.95, 0.034 + d(TAU * k / nob, 0.95)) for k in range(nob)]
+    tube(body, path + path[:2], (0.088, 0.024), 12 if hi else 8, "OBI", cap0=False, cap1=False, p=3.4)
+    kc = st.pt(0.22, 0.955, 0.075)
+    kn = (st.pt(0.22, 0.955, 1.0) - st.pt(0.22, 0.955, 0.0)).normalized()
+    km = tr(kc) @ Matrix((kn.cross(V((0, 0, 1))).normalized(), V((0, 0, 1)), kn)).transposed().to_4x4()
+    lathe(body, [(0.0, -0.035), (0.05, -0.03), (0.068, -0.005), (0.06, 0.025), (0.035, 0.042), (0.0, 0.046)], 16 if hi else 8,
+          "OBI", km, sx=1.15, sy=0.85)
+    for a0, z1, w in ((0.16, 0.63, 0.075), (0.3, 0.68, 0.065)):   # the two ends, over the jacket's skirt
+        surface_band(body, st, [(0.22, 0.92), (lerp(0.22, a0, 0.5), 0.8), (a0, z1)], w, 0.016, 0.072, "OBI", 14 if hi else 5)
     # legs: indigo trousers to mid-shin, linen wraps to the ankle
     feet = []
     for s, K, A in ((-1, V((-0.40, 0.80, 0.48)), V((-0.50, 1.98, 0.26))), (1, V((0.44, 0.78, 0.53)), V((0.58, 1.93, 0.26)))):
@@ -653,24 +929,15 @@ def build_porter(hi, mats, coll):
             tube(body, leg[:cut], lambda t: rad(t * cut / n), 16, "TROUSER")
         wrap = leg[cut - 4:]
         tube(body, wrap, lambda t: lerp(0.19, 0.145, t) + (0.006 * (0.5 + 0.5 * math.sin(t * 70)) if hi else 0.0), 24 if hi else 14, "LINEN")
-        feet.append((A, s))
+        feet.append((A, s, (K - A).normalized()))
     skin = Piece(f"Porter_Skin_{tag}", "Head")
-    for A, s in feet:
-        foot(skin, A, s, hi, s)
-    # arms: hemp sleeves to past the elbow with a rolled cuff, bare forearms, hands on the thighs
+    for A, s, ld in feet:
+        foot(skin, A, ld, hi, s)
+    # arms: hemp sleeves to past the elbow, rolled into a cuff that hugs the bare forearm; hands resting on the thighs
     for s in (1, -1):
         S, E, Wr = V((0.60 * s, -0.74, 1.70)), V((0.82 * s, -0.42, 0.80)), V((0.55 * s, 0.42, 0.80))
-        up = curve_pts([S, (S + E) / 2 + V((0.05 * s, 0, 0)), E, E + (Wr - E).normalized() * 0.2], 30 if hi else 10)
-        tube(body, up, lambda t: lerp(0.21, 0.185, t) + (0.006 * math.sin(t * 40) if hi else 0.0), 24 if hi else 10, "HEMP")
-        cuff = E + (Wr - E).normalized() * 0.2
-        ax = (Wr - E).normalized()
-        u = ax.cross(V((0, 0, 1))).normalized()
-        w = ax.cross(u)
-        ring = [cuff + (u * math.cos(t) + w * math.sin(t)) * 0.19 for t in [TAU * k / 24 for k in range(25)]]
-        tube(body, ring, 0.028, 8 if hi else 5, "HEMP", cap0=False, cap1=False)
-        tube(skin, curve_pts([E + ax * 0.05, (E + Wr) / 2, Wr], 14 if hi else 5), lambda t: lerp(0.125, 0.095, t), 16 if hi else 8, "SKIN")
-        fd = V((-0.12 * s, 0.62, -0.5)).normalized()
-        hand(skin, Wr + fd * 0.01, fd, V((0.1 * s, 0.25, -1)), 1.0 * -s, hi, curl=0.55)
+        fd = V((-0.12 * s, 0.62, 0.02)).normalized()     # the hand lies along the top of the thigh, palm down and in
+        arm_hand(body, skin, s, S, E, Wr, fd, V((-0.2 * s, -0.1, -1)), hi, curl=0.18)
     ob_body = body.finish(coll, mats)
     ob_skin = skin.finish(coll, mats)
 
@@ -866,19 +1133,48 @@ def cloth(g, a, b, fade, weave=320, mud=(0.35, 0.02), mud_amt=0.85, rough=(0.82,
     g.finish(col, g.rng(big, 0.3, 0.7, rough[0], rough[1]), 0.0, h, bump=0.25, dist=0.003, sheen=sheen)
 
 
-def skin_live(g, a, b, ruddy, hair_col):
+def skin_live(g, a, b, ruddy, hair_col, shadow=None):
+    """shadow: None keeps one stubble ramp (the monk). A colour splits the weight: up to 0.5 is a soft, grainy beard
+    shadow of that colour (porter fix pass, 4 Dec); 0.5 and over is hair (scalp, brows)."""
     base = g.mix(a, b, g.rng(g.noise(18, 6), 0.3, 0.7))
     base = g.mix(base, ruddy, g.math("MULTIPLY", g.rng(g.noise(3, 3), 0.4, 0.7), 0.35))
     stub = g.n("ShaderNodeAttribute", attribute_name="stubble", attribute_type="GEOMETRY").outputs["Fac"]
     soot = g.n("ShaderNodeAttribute", attribute_name="soot", attribute_type="GEOMETRY").outputs["Fac"]
-    dots = g.rng(g.noise(900, 2, 0.5), 0.42, 0.62, 0.45, 1.0)
-    base = g.mix(base, hair_col, g.math("MULTIPLY", g.math("MULTIPLY", stub, dots), 0.9, True))
+    if shadow is None:
+        dots = g.rng(g.noise(900, 2, 0.5), 0.42, 0.62, 0.45, 1.0)
+        base = g.mix(base, hair_col, g.math("MULTIPLY", g.math("MULTIPLY", stub, dots), 0.9, True))
+    else:
+        grain = g.rng(g.noise(260, 3, 0.6), 0.35, 0.65, 0.72, 1.0)
+        beard = g.math("MULTIPLY", g.rng(stub, 0.0, 0.5, 0.0, 0.5), grain, True)
+        base = g.mix(base, shadow, beard)
+        hair = g.math("MULTIPLY", g.rng(stub, 0.5, 1.0), g.rng(g.noise(900, 2, 0.5), 0.42, 0.62, 0.6, 1.0), True)
+        base = g.mix(base, hair_col, hair)
     base = g.mix(base, (0.06, 0.035, 0.03), g.math("MULTIPLY", soot, 0.6, True))
     pores = g.voronoi(900, "F1")
     wr = g.noise(60, 3, 0.5, g.scale(g.coord(), (1, 1, 6)))
     col = g.mix(base, g.rng(g.cavity(0.02), 0.2, 1.0, 0.5, 1.0), 1.0, blend="MULTIPLY")
     h = g.math("ADD", g.math("MULTIPLY", pores, 0.25), g.math("MULTIPLY", wr, 0.6))
     g.finish(col, g.rng(g.noise(20, 4), 0.3, 0.7, 0.5, 0.7), 0.0, h, bump=0.3, dist=0.002, sss=0.15, spec=0.35)
+
+
+def waraji(g):
+    """Waraji sole on the slab's detail UV (u across the sole, v heel to toe): rope warps along the length with tight
+    rice-straw weft packed across them, pale and sun-dried, grimed where the ground and the heel wear it."""
+    s = g.sep(g.uv())
+    warp = g.math("ABSOLUTE", g.math("SINE", g.math("MULTIPLY", s[0], 6.2832 * 2.5)))
+    weft = g.math("SINE", g.math("MULTIPLY", g.math("ADD", s[1], g.math("MULTIPLY", g.noise(7, 3), 0.004)), 6.2832 * 64))
+    weft = g.math("MULTIPLY", g.math("ADD", weft, 1.0), 0.5)
+    ridge = g.rng(warp, 0.0, 0.25, 1.0, 0.0)                     # warp cords show as seams across the weft
+    h = g.math("ADD", g.math("MULTIPLY", weft, 0.6), g.math("MULTIPLY", ridge, 0.5))
+    h = g.math("ADD", h, g.math("MULTIPLY", g.noise(90, 3, 0.6), 0.25))
+    strand = g.rng(g.noise(40, 4, 0.6, g.scale(g.uv(), (30, 1.5, 1))), 0.3, 0.7)
+    col = g.mix((0.30, 0.235, 0.12), (0.19, 0.14, 0.07), strand)
+    col = g.mix(col, (0.12, 0.095, 0.06), g.math("MULTIPLY", ridge, 0.45))
+    col = g.mix(col, (0.06, 0.045, 0.03), g.math("MULTIPLY", g.rng(g.noise(6, 5, 0.6), 0.45, 0.7), 0.55, True))
+    col = g.mix(col, (0.05, 0.04, 0.03), g.math("MULTIPLY", g.rng(s[1], 0.25, 0.0), 0.5))    # trodden dark at the heel
+    col = g.mix(col, g.rng(weft, 0.0, 1.0, 0.72, 1.04), 1.0, blend="MULTIPLY")
+    col = g.mix(col, g.rng(g.cavity(0.02), 0.1, 1.0, 0.5, 1.0), 1.0, blend="MULTIPLY")
+    g.finish(col, g.rng(weft, 0, 1, 0.92, 0.8), 0.0, h, bump=0.6, dist=0.003, sheen=0.25)
 
 
 def oldwood(g, a=(0.07, 0.05, 0.034), b=(0.03, 0.022, 0.016), grey=(0.10, 0.095, 0.085)):
@@ -953,7 +1249,9 @@ def material_set():
         "KASAYA_HEM": lambda g: cloth(g, (0.04, 0.02, 0.012), (0.025, 0.014, 0.009), (0.07, 0.05, 0.04), weave=420),
         "SASH": lambda g: cloth(g, (0.045, 0.028, 0.018), (0.025, 0.016, 0.011), (0.08, 0.06, 0.045), weave=420),
         "SKIN": lambda g: skin_live(g, (0.30, 0.18, 0.12), (0.22, 0.125, 0.085), (0.32, 0.13, 0.08), (0.05, 0.045, 0.04)),
-        "SKIN_PORTER": lambda g: skin_live(g, (0.25, 0.135, 0.08), (0.16, 0.085, 0.05), (0.30, 0.11, 0.06), (0.018, 0.016, 0.015)),
+        "SKIN_PORTER": lambda g: skin_live(g, (0.25, 0.135, 0.08), (0.16, 0.085, 0.05), (0.30, 0.11, 0.06), (0.018, 0.016, 0.015),
+                                           shadow=(0.095, 0.072, 0.064)),
+        "WARAJI": waraji,
         "EYE": zm.eye, "BEAD": cm.bead, "CORD": zm.cord, "IRON": zm.iron, "HAIR": lambda g: zm.hair(g, True),
         "WOOD": oldwood, "LACQUER_BOWL": lacquer_black,
         "HEMP": lambda g: cloth(g, (0.20, 0.165, 0.11), (0.12, 0.10, 0.068), (0.28, 0.25, 0.19), weave=220),

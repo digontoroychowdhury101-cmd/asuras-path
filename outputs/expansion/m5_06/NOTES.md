@@ -36,7 +36,7 @@ textures or Meshy output were used. Nothing new is owed to `assets/CREDITS.md` o
 | Maps | `work/expansion/m5_06/maps/Vesp_QuietScene_<Group>__<Atlas>_{Color,Roughness,Metal,Normal}.png` |
 | Maps embedded, ready to upload | `work/expansion/m5_06/embedded/QuietScene_<Group>.glb` |
 | Split for upload | `work/expansion/m5_06/upload/<Group>/` (`glb_split.py` output with `split.json`) |
-| Data | `work/expansion/m5_06/manifest.json` (offsets, sizes, tris, maps), `quiet_scene.blend` |
+| Data | `work/expansion/m5_06/manifest.json` (offsets, sizes, tris, maps), `quiet_scene.blend` (first pass, all groups), `quiet_scene_porter.blend` (porter fix pass) |
 | Stills | `outputs/expansion/m5_06/*.png` (listed below) |
 
 `work/` is never committed. Re-run the script to rebuild everything.
@@ -51,14 +51,14 @@ master. The master's detail (weave, folds, wrinkles, chips) is baked into the no
 | QuietScene_Monk__Robe | 12,368 | 126,660 |
 | QuietScene_Monk__Head | 7,590 | 46,044 |
 | QuietScene_Monk__Gear | 2,004 | 5,060 |
-| QuietScene_Porter__Body | 9,684 | 95,704 |
-| QuietScene_Porter__Head | 8,846 | 51,924 |
+| QuietScene_Porter__Body | 10,170 | 99,608 |
+| QuietScene_Porter__Head | 14,142 | 69,120 |
 | QuietScene_Porter__Gear | 9,228 | 73,820 |
 | QuietScene_Censer__Stone | 2,816 | 32,384 |
 | QuietScene_Censer__Censer | 1,880 | 5,280 |
 | QuietScene_Censer__Offerings | 1,218 | 2,280 |
 
-The scene totals 55,634 triangles across nine MeshParts.
+The scene totals 61,416 triangles across nine MeshParts.
 
 ## Textures
 
@@ -66,13 +66,13 @@ There are five 2048 x 2048 sets, each with Color, Roughness, Metal and Normal (O
 
 - `Vesp_QuietScene_Monk__Figure` covers the robe, kasaya, sash, head, hands and mala.
 - `Vesp_QuietScene_Monk__Gear` covers the khakkhara staff and the lacquer bowl.
-- `Vesp_QuietScene_Porter__Figure` covers the jacket, trousers, leg wraps, sandals, head and headband.
+- `Vesp_QuietScene_Porter__Figure` covers the jacket, obi, trousers, leg wraps, waraji, arms, hands, feet, head and headband.
 - `Vesp_QuietScene_Porter__Gear` covers the bundle, carrying frame, stick and straw hat.
 - `Vesp_QuietScene_Censer__Censer` is shared by the altar stone, the bronze censer, the incense, the mandarins and the
   tea cup.
 
 `vesp_embed` writes Color as JPEG q90, with metallic-roughness and normal as PNG. Each sub-mesh carries one material,
-named after its atlas, so SurfaceAppearance maps one to one. The embedded GLBs are 11.8 MB (Monk), 15.1 MB (Porter)
+named after its atlas, so SurfaceAppearance maps one to one. The embedded GLBs are 11.8 MB (Monk), 15.1 MB (Porter, re-embedded after the fix pass)
 and 6.8 MB (Censer). Each splits into a single part, under the 20 MB upload limit.
 
 The first bake left ghost outlines on the robe's lap, the porter's chest and the altar stone. The cause was the
@@ -96,7 +96,8 @@ sinks 0.3 studs below the floor, matching `Kit.Sink`.
 Placement offsets come from `manifest.json`, in Roblox axes relative to the group frame:
 
 - **Monk:** Robe (0, 1.108, 0.179), Head (0, 2.261, -0.354), Gear (0.067, 0.175, -0.29). Overall size 3.45 x 3.40 x 5.52.
-- **Porter:** Body (0, 0.857, -0.453), Head (0, 1.363, -0.567), Gear (0.722, 1.832, 0.743). Overall size 3.89 x 4.40 x 5.46.
+- **Porter:** Body (0, 0.857, -0.453), Head (0, 1.387, -0.552), Gear (0.722, 1.832, 0.743). Overall size 3.89 x 4.40 x 5.43.
+  The fix pass moved the Head sub-mesh's centre, because its feet and hands changed shape. The pose and footprint did not change.
 - **Censer:** Stone (0.01, 0.409, 0.008), Censer (0, 2.019, 0), Offerings (0.025, 1.294, -0.32). Overall size 2.42 x 3.25 x 2.01.
 
 These offsets are each MeshPart's bounding-box centre, which is where Roblox puts a MeshPart's CFrame. Set each part to
@@ -107,7 +108,7 @@ group's bottom-centre point. The registry readback stores those split centres. A
 `manifest.json` to get back to the group frame:
 
 - Monk: (0.067, -0.3, -0.29)
-- Porter: (0.722, -0.368, 0.327)
+- Porter: (0.722, -0.368, 0.341)
 - Censer: (0.01, -0.3, 0.008)
 
 Then set each part to `frame * CFrame.new(foot) * CFrame.new(split_centre)`. Both routes give the same placement:
@@ -155,7 +156,44 @@ for the in-game ones until Studio takes them.
 
 ## Known small faults (from the stills; fix if they show in game)
 
-- The porter's bare forearms meet the hands and cuffs with a visible step at the wrist.
-- His straw sandal soles read a little thick and square from the front.
 - A thin light seam runs along the top of the monk's left shoulder, at a UV island edge.
-- The porter's stubble bakes as a fairly hard-edged dark patch on the chin.
+- A faint light bake seam crosses the back of the porter's left hand near the wrist, and a small light fleck shows on
+  his left sleeve beside the obi. Both are UV island edges and are only visible in close-ups.
+- The porter's eyebrows are still hard-edged painted strokes. Softening them was outside this pass.
+
+## Porter fix pass (4 Dec)
+
+Opus with blender-director, blender-modeler, character-artist, materials, texture-workflow and qa-review. The monk and
+the censer altar were not rebuilt or re-baked. Only the Porter group was baked, exported, embedded and split again.
+The scene stills were rendered from the shipped GLBs (the accepted Monk and Censer, plus the new Porter). The
+per-figure Porter stills come from the bake run. One Porter-only run was needed: the three-group run ran out of memory
+while four Studio sessions were open. Matched before/after stills from the same camera were compared, then the `_prev`
+copy was deleted.
+
+- **Wrists and hands.** The forearm, wrist and hand are now one continuous surface. The forearm has a muscle belly in
+  its upper third and tapers to a flat wrist. The surface bends into the back of the hand, with a slight crease and a
+  thenar pad. The game mesh now has four jointed fingers and a thumb. Each finger bends a little more at every joint,
+  and the fingertips are rounded. Before, the game hand was a mitten. The hands now lie on top of the thighs, palm down
+  and turned inwards. Before, they sank into the trousers.
+- **Sleeves.** Each sleeve ends in a rolled cuff with two soft turns. The cuff turns in and hugs the forearm's
+  elliptical section, so there is no gap and no step from any angle. The flat cap and separate ring are gone. The elbow
+  is rounded, and the master has folds bunched in the crook of the arm.
+- **Waraji.** The foot's sole is pressed flat onto the straw. The sole is a woven mat 0.058 studs (about 1.7 cm) thick,
+  with a rounded-rectangle outline, rounded edges and a slight hollow under the foot. Its new `WARAJI` material has
+  rope warps and packed rice-straw weft on the slab's UV. It is darker at the heel and grimed underneath. The foot ends
+  at the ball, and five separate toes lie on the sole. The big toe is longest, and the tips are rounded. The cords
+  follow the foot's surface: a thong between the big and second toes, a V over the instep to the front loops, cords
+  crossing the instep from those loops, and heel-loop cords. All of them end in a turn and a half round the ankle, with
+  a knot and two short ends. Previously the sole was a square-ended flat slab that floated up to about 2 cm clear of the
+  foot, so it read as a thick board.
+- **Stubble.** The beard weight is now 0.34 at most. It follows the jaw from the mouth corner up to the sideburn, fills
+  the chin and upper lip, and spares the lips. It fades over 0.1 design units at the cheek and fades again down the
+  neck and round the jaw. The porter's skin material reads weights under 0.5 as a grainy grey-brown shadow and
+  weights of 0.5 and over as hair. The scalp and brows are unchanged. The monk's material and weights are unchanged.
+- **Collar and obi.** The crossed collar was an X like a harness. It is now a proper left-over-right wrap. The under
+  panel's edge ends where it tucks, and the over edge runs down under the obi. The obi is now a flat cloth sash with a
+  soft square section, about 5 cm deep. It is tied with a knot at his right front, and two ends hang over the jacket's
+  skirt. Before, it was a round tube with a disc button.
+- **Not changed.** The knees and trouser legs, the head shape, the gear, the pose, the footprint and the Body and Gear
+  offsets.
+- **Script.** `M506_RENDERS` now overrides the stills folder, so preview and staging runs do not overwrite `outputs/`.
