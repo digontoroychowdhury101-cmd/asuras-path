@@ -6,7 +6,7 @@
 --      landmarks, the dressing plans, the M3-01 walls, the M3-02 eggs and notices, the M3-03 crow posts, the M3-04 odd
 --      corners, the M5-01 cleared ground, the grave-robber camp, the Ashen Stair guard posts and the Twins' court;
 --   2. touching a bowl saves its discovery once through the real WorldService.ReadFind against the real ProfileStore
---      ("Read", then "Known") and pays no Essence; schema 4 and the DataStore keys are unchanged;
+--      ("Read", then "Known") and pays 60 Essence on the first touch (M5-05);
 --   3. each line is fixed and plain, names one person and one thing they did, has no gore and explains nothing about
 --      the seventh vow;
 --   4. no played memory: one line on a note card, no sound, no light, no tween;
@@ -412,16 +412,26 @@ for i = 1, #Kit.Bowls do
 end
 
 -------------------------------------------------------------------------------------------------
--- 2. The real ReadFind (no `after`): saved once, set-only, pays nothing
+-- 2. The real ReadPaidFind (M5-05): saved once, set-only, 60 Essence with the first reading; ReadFind still pays nothing
 -------------------------------------------------------------------------------------------------
 local world = read("src/server/Services/WorldService.luau")
 local A, B2 = 5301, 5302
 local data: { [string]: any } = {}
 local recorded = 0
+local refuseSave = false
+local saveOk: boolean?
 local db = { UpdateAsync = function(_self: any, key: string, fn: (any) -> any): any
-	local updated = fn(Store.Copy(data[key])); if updated then data[key] = Store.Copy(updated) end; return Store.Copy(updated)
+	local updated = fn(Store.Copy(data[key]))
+	if updated then
+		if refuseSave then error("Test save refused") end
+		data[key] = Store.Copy(updated)
+	end
+	return Store.Copy(updated)
 end }
-local store = Store.new(db, Profiles, { owner = "bowlmemories", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+local function newStore(owner: string)
+	return Store.new(db, Profiles, { owner = owner, now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180 })
+end
+local store = newStore("bowlmemories")
 assert(store:Load(A))
 assert(store:Load(B2))
 local sessions: { [number]: any } = {}
@@ -448,18 +458,27 @@ do
 	local after = assert(string.find(world, "\nend\n", first, true))
 	local env = {
 		WorldService = {}, sessions = sessions, publishDiscoveries = publishDiscoveries,
+		-- The full publish also mirrors the banked Essence; here it records the discovery list the same way.
+		publish = publishDiscoveries,
 		enqueue = function(_s, _label, run)
-			local ok = run({ RecordDiscovery = function(_, ...)
-				local a, b, c = store:RecordDiscovery(...)
-				if c then recorded += 1 end
-				return a, b, c
-			end })
-			assert(ok)
+			saveOk = run({
+				RecordDiscovery = function(_, ...)
+					local ok, err, first = store:RecordDiscovery(...)
+					if first then recorded += 1 end
+					return ok, err, first
+				end,
+				Souls = function(_, userId) return store:Souls(userId) end,
+			})
 		end,
 	}
 	ReadFind = luau.load(string.sub(world, first, after + 4) .. "\nreturn WorldService.ReadFind", { environment = env })()
 	local body = string.sub(world, first, after)
 	check("ReadFind pays nothing", not has(body, "Unbanked") and not has(body, "Essence") and has(body, "RecordDiscovery"))
+	local paidFirst = assert(string.find(world, "function WorldService.ReadPaidFind(", 1, true))
+	local paidAfter = assert(string.find(world, "\nend\n", paidFirst, true))
+	local ReadPaid = luau.load(string.sub(world, paidFirst, paidAfter + 4) .. "\nreturn WorldService.ReadPaidFind", { environment = env })()
+	-- The bowls' service calls ReadPaidFind; this harness name keeps the touch cases below unchanged.
+	ReadFind = function(userId, id, _after, reward) return ReadPaid(userId, id, reward) end
 end
 
 -------------------------------------------------------------------------------------------------
@@ -535,6 +554,7 @@ end
 local WorldStub = {
 	GetSession = function(userId) return sessions[userId] end,
 	ReadFind = function(...) return ReadFind(...) end,
+	ReadPaidFind = function(userId, id, reward) return ReadFind(userId, id, nil, reward) end,
 	RegisterInteractable = function(handler)
 		table.insert(interactables, handler)
 		return function() local at = table.find(interactables, handler); if at then table.remove(interactables, at) end end
@@ -646,9 +666,13 @@ for n, bowl in Kit.Bowls do
 	check(id .. ": the ray is cast for the check", rays > 0)
 
 	-- The first touch, as a player's own trigger arrives.
+	local savedBefore = data["Player_" .. A]
 	prompt.Triggered:Fire(pa)
+	local savedAfter = data["Player_" .. A]
 	check(id .. ": the first touch saves the flag once", store:Souls(A).world.discoveries[id] == true and recorded == before + 1
 		and sessions[A].Discoveries[id] == true)
+	check(id .. ": the first touch saves the flag and 60 Essence in one revision", savedAfter.revision == savedBefore.revision + 1
+		and savedAfter.profile.souls.world.discoveries[id] == true and savedAfter.profile.qiEssence == savedBefore.profile.qiEssence + 60)
 	check(id .. ": the flag is published to the player", publishes == pubBefore + 1 and has("," .. published[A] .. ",", "," .. id .. ","))
 	local note, title, line = noteOf(pa)
 	check(id .. ": the line shows on a card to that player only", note ~= nil and note.ClassName == "BillboardGui" and line ~= nil
@@ -658,7 +682,8 @@ for n, bowl in Kit.Bowls do
 	check(id .. ": a later touch is Known and saves nothing", Service.Touch(pa, id) == "Known" and recorded == before + 1
 		and publishes == pubBefore + 1)
 	check(id .. ": the line shows again on a later touch", (select(3, noteOf(pa))) ~= nil and (select(3, noteOf(pa))).Text == bowl.Line)
-	check(id .. ": touching pays no Essence", store:Souls(A).essence == essenceA and sessions[A].Unbanked == 0)
+	check(id .. ": a repeat adds no Essence or revision", store:Souls(A).essence == essenceA + n * 60
+		and sessions[A].Unbanked == 0 and data["Player_" .. A].revision == savedAfter.revision)
 	clock += 1
 end
 check("three flags saved for the toucher", (function()
@@ -686,8 +711,8 @@ do
 	local bowl = Kit.Bowls[3]
 	stand(pb, bowl.Site, 0, -4)
 	local n = recorded
-	check("a second player's touch saves their own flag", Service.Touch(pb, bowl.Id) == "Read" and recorded == n + 1
-		and store:Souls(B2).world.discoveries[bowl.Id] == true and store:Souls(B2).essence == essenceB)
+	check("a second player's touch saves their own flag and 60 Essence", Service.Touch(pb, bowl.Id) == "Read" and recorded == n + 1
+		and store:Souls(B2).world.discoveries[bowl.Id] == true and store:Souls(B2).essence == essenceB + 60)
 	away(pb, 0, 0)
 end
 
@@ -703,7 +728,39 @@ do
 		and not (store:Souls(5303).world.discoveries or {})[bowl.Id] and (noteOf(pc)) == nil)
 	away(pc, 0, 0)
 end
--- A rejoin keeps every flag (set-only, from the profile).
+-- M5-05 persistence across a refused save, a legacy discovery and a fresh store load.
+do
+	local bowl = Kit.Bowls[1]
+	stand(pb, bowl.Site, 0, -4)
+	local before = data["Player_" .. B2]
+	local pubBefore = publishes
+	refuseSave = true
+	Service.Touch(pb, bowl.Id)
+	refuseSave = false
+	check("a refused discovery save leaves the persisted flag and balance untouched", saveOk == false and data["Player_" .. B2] == before
+		and not before.profile.souls.world.discoveries[bowl.Id] and before.profile.qiEssence == essenceB + 60)
+	check("a refused discovery save leaves the cached and published state untouched", not store:Souls(B2).world.discoveries[bowl.Id]
+		and store:Souls(B2).essence == before.profile.qiEssence and not sessions[B2].Discoveries[bowl.Id] and publishes == pubBefore)
+	clock += 1
+	check("a later touch after refusal saves both together", Service.Touch(pb, bowl.Id) == "Read"
+		and store:Souls(B2).world.discoveries[bowl.Id] == true and store:Souls(B2).essence == before.profile.qiEssence + 60)
+	away(pb, 0, 0)
+end
+do
+	local legacy = newPlayer(5304)
+	local bowl = Kit.Bowls[1]
+	assert(store:Load(legacy.UserId))
+	assert(store:RecordDiscovery(legacy.UserId, bowl.Id))
+	join(legacy.UserId)
+	stand(legacy, bowl.Site, 0, -4)
+	local before = data["Player_" .. legacy.UserId]
+	check("a legacy discovery reads as Known without back pay", Service.Touch(legacy, bowl.Id) == "Known"
+		and data["Player_" .. legacy.UserId] == before)
+	away(legacy, 0, 0)
+end
+assert(store:Release(A))
+store = newStore("bowlmemories-rejoin")
+assert(store:Load(A))
 sessions[A] = nil
 join(A)
 check("after a rejoin the three flags stand", (function()
@@ -713,6 +770,13 @@ check("after a rejoin the three flags stand", (function()
 	end
 	return true
 end)())
+local savedOnRejoin = data["Player_" .. A]
+for _, bowl in Kit.Bowls do
+	stand(pa, bowl.Site, 0, -4)
+	clock += 1
+	check(bowl.Id .. ": a rejoin reads as Known with the original payment", Service.Touch(pa, bowl.Id) == "Known"
+		and store:Souls(A).essence == essenceA + 180 and data["Player_" .. A] == savedOnRejoin)
+end
 
 -- Streaming: taken down a minute after the last player leaves, notes closed.
 local lastModel = Service.Model(Kit.Bowls[3].Id)
@@ -755,10 +819,10 @@ check("the starter waits for the server to be ready, then starts the service in 
 	and has(starter, "GetAttributeChangedSignal") and has(starter, "WaitForChild(\"BowlMemoryService\"") and has(starter, "pcall(function()") and has(starter, "Service.Start()"))
 check("the starter stops the service on shutdown", has(starter, "BindToClose") and has(starter, "Service.Destroy"))
 check("Bootstrap is not touched for the bowls", not has(read("src/server/Bootstrap.server.luau"), "BowlMemory"))
-check("each bowl saves through ReadFind with no flag before it", has(serviceSource, "WorldService.ReadFind(player.UserId, bowl.Id)"))
+check("each bowl saves its reward through ReadPaidFind without a gate", has(serviceSource, "WorldService.ReadPaidFind(player.UserId, bowl.Id, Kit.Essence)"))
 check("the server checks line of sight with a raycast", has(serviceSource, "Workspace:Raycast(") and has(serviceSource, "RaycastParams.new()"))
-check("no new remote, no Essence, no combat rule", not has(serviceSource, "RemoteEvent") and not has(serviceSource, "RemoteFunction")
-	and not has(serviceSource, "Essence") and not has(serviceSource, "Unbanked") and not has(serviceSource, "CombatRules"))
+check("no new remote, separate grant or combat rule", not has(serviceSource, "RemoteEvent") and not has(serviceSource, "RemoteFunction")
+	and not has(serviceSource, "GrantEssence") and not has(serviceSource, "Unbanked") and not has(serviceSource, "CombatRules"))
 check("the service makes nothing that flashes or sounds (no tweens, Neon, lights, particles, sounds, random)",
 	not has(serviceSource, "TweenService") and not has(serviceSource, "Neon") and not has(serviceSource, "Light")
 	and not has(serviceSource, "ParticleEmitter") and not has(serviceSource, "Sound") and not has(serviceSource, "math.random")

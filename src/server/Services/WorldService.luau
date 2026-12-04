@@ -1915,6 +1915,34 @@ function WorldService.ReadFind(userId: number, id: string, after: string?): stri
 	return "Read"
 end
 
+-- A find whose first reading pays (the cracked bowls, expansion M5-05, decision D12): the discovery and `reward` are saved
+-- together in one transaction by the tablet rule (ProfileStore.RecordDiscovery), so a find is never kept without its pay
+-- or paid twice; a reading before this card was unpaid and stays so. The find joins the live set, and the banked total
+-- shows, only once the save confirms it. ReadFind above stays the unpaid path. Returns "Read" when a save was queued,
+-- "Known" after, "NoSession" otherwise.
+function WorldService.ReadPaidFind(userId: number, id: string, reward: number): string
+	local s = sessions[userId]
+	if not s or s.Leaving then
+		return "NoSession"
+	end
+	if s.Discoveries[id] then
+		return "Known"
+	end
+	enqueue(s, "Discovery", function(store: any): (boolean, string?)
+		local ok, err = store:RecordDiscovery(s.UserId, id, reward)
+		if ok then
+			local saved = store:Souls(s.UserId)
+			local found = saved and saved.world.discoveries
+			if found and found[id] and not s.Discoveries[id] then
+				s.Discoveries[id] = true
+				publish(s) -- the banked Essence and the discovery list together
+			end
+		end
+		return ok, err
+	end)
+	return "Read"
+end
+
 function WorldService.IsInBossFight(userId: number): boolean
 	local s = sessions[userId]
 	return s ~= nil and s.Fight ~= nil

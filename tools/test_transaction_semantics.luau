@@ -259,5 +259,29 @@ do
 		and souls.inventory.elixirs.charges == elixirs.charges + 1)
 end
 
+do
+	local id, discovery = 61, "BowlMemoryRen"
+	local store = player("paid-discovery", id, 1000)
+	local revision = stored(id).revision
+	fault.lose = 1
+	local ok, err, recorded = store:RecordDiscovery(id, discovery, 60)
+	local saved = stored(id)
+	check("a paid discovery survives a lost reply in one revision", ok and err == nil and recorded
+		and fault.calls == 2 and saved.revision == revision + 1)
+	check("the discovery set and both Essence views land together", saved.profile.souls.world.discoveries[discovery]
+		and saved.profile.souls.essence == 1060 and saved.profile.qiEssence == 1060
+		and saved.profile.inventory.LoreEntries[discovery] == nil)
+	local repeatOk, _, repeated = store:RecordDiscovery(id, discovery, 60)
+	check("the persisted discovery prevents another award", repeatOk and not repeated and store:Souls(id).essence == 1060)
+end
+do
+	local id, discovery = 62, "BowlMemoryYun"
+	local store = player("discovery-at-essence-limit", id, 9007199254740991 - 30)
+	local before = stored(id)
+	local ok, _, recorded = store:RecordDiscovery(id, discovery, 60)
+	check("a bowl remains unread if the full reward would exceed the balance limit", not ok and not recorded
+		and stored(id) == before and not store:Souls(id).world.discoveries[discovery])
+end
+
 print(string.format("transaction semantics: %d passed, %d failed", passed, failed))
 if failed > 0 then error("transaction semantics failed") end

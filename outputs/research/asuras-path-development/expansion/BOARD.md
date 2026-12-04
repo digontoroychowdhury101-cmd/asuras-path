@@ -1094,7 +1094,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
 - **Questions for the creator:** (1) Are 150 studs (he rises) and 200 (he goes down) right? He stands well before his 40-stud sight reaches anyone. (2) A cleared helper sees the quiet scene (M5-01) beside the risen Warden while helping a friend. Is that fine? (3) He vanishes mid-fight once the friend without the flag has gone (left, or moved past 200 studs), as a Souls boss resets when the host dies. Is that right?
 
 ### M5-05 · Bowls pay once
-- **Status:** Ready (creator decision D12, 4 Dec 2026)
+- **Status:** Built: Studio owed (the Play probe's +60 once on a test store; the M5-03 probe stubs ReadFind, so it needs a paid variant) (creator decision D12, 4 Dec 2026)
 - **Creator:** D12
 - **Size:** S · **Depends on:** M5-03 · **Design:** D12 · **Template:** T1 (the tablet rule)
 - **What the player sees:** the first reading of each cracked bowl pays 60 Essence, as a tablet pays on its first reading. Later readings pay nothing.
@@ -1102,6 +1102,12 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   1. The payment goes through the same path a tablet's first reading uses, once per player per bowl, and is saved with the discovery in one step: never paid twice, never a discovery without its payment.
   2. A player who read a bowl before this card is not paid later.
   3. Tests cover the first reading, a repeat, a rejoin and a failed save. The Play probe sees +60 once on a test store. `PASS`.
+- **Evidence (4 Dec, codex-worker build, orchestrator fixes):**
+  - `ProfileStore.RecordDiscovery` takes an optional Essence and pays it through the tablet rule (`ProgressionRules.discover`) over `world.discoveries`, in the same transaction as the flag. A flag already saved pays nothing, so bowls read before this card are never paid later. Schema 4 unchanged.
+  - New `WorldService.ReadPaidFind` queues that save; the find joins the live set, and `publish` shows the banked Essence, only after the save confirms. `ReadFind` is byte-identical, so the six suites that pin "ReadFind pays nothing" are untouched. `BowlMemoryService` calls `ReadPaidFind(player.UserId, bowl.Id, Kit.Essence)`; `Kit.Essence = 60`.
+  - Test first: the new section of `test_bowl_memories` failed 14 before the change; first reading, repeat, rejoin on a fresh store, a legacy flag and a refused save then retry all pass: 1502/0 (1492 before). `test_transaction_semantics` 62/0 (58 before): a lost reply, no second pay and the balance cap.
+  - Other suites: damage share 72, grave robbers 1545, easter eggs 4147, hearth 372, odd corners 3165, walls 1462, witness birds 2682. verify_all: every suite passes except one landmark-layout check that fails on another session's uncommitted registry merge.
+  - A Sonnet review found nothing blocking: rapid touches cannot pay twice (the store run is ordered and the flag is checked inside it), and the two Essence views stay in step. Low notes: a known discovery still writes a revision, as before this card; a refused save shows the line without the pay and retries on the next touch; bowls count in `world.discoveries`, not the Lore milestone, as before.
 
 ### M5-06 · A real monk and porter at the Warden's graves
 - **Status:** Ready (creator decision D13, 4 Dec 2026)

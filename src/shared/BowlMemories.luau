@@ -2,7 +2,7 @@
 -- ModuleScript: ReplicatedStorage/AsurasPath/Shared/BowlMemories
 -- Expansion M5-03, "Bowl Memories: three cracked bowls" (DESIGN.md EX-32, held to template T1 "Lore prop"). A cracked
 -- offering bowl on a stone post at three old roadside sites, one in each of three regions. Touching one shows a single
--- line, one person and one fact about them, and saves its discovery once through WorldService.ReadFind (pays nothing).
+-- line, one person and one fact about them. The first reading saves the discovery and pays 60 Essence (M5-05).
 -- EX-32's ten-second played memory is left out: T1 is a one-line reading.
 -- Engine-free data: one row per bowl with its parts and its line. Services/BowlMemoryService builds them;
 -- tools/test_bowl_memories.luau checks every spot against the ground, the roads and every keep-out list.
@@ -43,6 +43,7 @@ Kit.RoleAttribute = "AsuraBowlRole" -- on each part: its Role
 Kit.Prop = "Bowl" -- the part that carries the prompt
 Kit.Action = "Touch"
 Kit.Object = "Cracked bowl"
+Kit.Essence = 60
 Kit.FloorLift = 2 -- the written voxel surface stands this far above heightAt
 Kit.FloorPad = 0.3 -- the footing's top stands this far above the highest written ground under it
 -- Card budget (M5-03, mobile): twelve parts a bowl at most, no sound, no light.

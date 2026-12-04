@@ -3,9 +3,9 @@
 -- Expansion M5-03, "Bowl Memories: three cracked bowls" (template T1). Raises the three bowls (Shared/BowlMemories) near
 -- players and answers their prompts. Started by the BowlMemories Script once the server is ready.
 --
--- Touching a bowl shows its one line to the toucher on a small card (the easter eggs' card) and records the bowl's id as
--- a discovery through WorldService.ReadFind (saved once, set-only, schema 4 unchanged, pays nothing). The prompt's
--- Triggered event arrives on the server with its player, so no remote is opened. A touch counts only for a player with
+-- Touching a bowl shows its one line to the reader. The first reading saves the discovery and pays 60 Essence
+-- together through WorldService.ReadPaidFind. The prompt's Triggered event supplies the player on the server.
+-- A touch counts only for a player with
 -- a loaded world session, standing within the prompt's reach (plus 2 studs of slack), not within REPEAT seconds of
 -- their last touch on that bowl (checked before the ray), and with a clear line of sight to it (a server raycast).
 -- Nothing here sounds, lights, glows, tweens or flickers.
@@ -145,7 +145,7 @@ local function inSight(root: BasePart, part: BasePart): boolean
 	return hit == nil or hit.Instance == part
 end
 
--- A bowl's prompt. Returns ReadFind's answer ("Read" the first time, "Known" after), or a refusal that shows and saves
+-- A bowl's prompt. Returns ReadPaidFind's answer ("Read" the first time, "Known" after), or a refusal that shows and saves
 -- nothing: "NoSite" (unknown id), "NoProp" (not raised), "NoSession" (the profile is loading or leaving), "TooFar",
 -- "Busy" (a repeat within REPEAT seconds) or "Blocked" (something solid between).
 local function onTouch(player: Player, id: string): string
@@ -179,7 +179,7 @@ local function onTouch(player: Player, id: string): string
 	if not inSight(root, part) then
 		return "Blocked"
 	end
-	local result = WorldService.ReadFind(player.UserId, bowl.Id) -- publishes the discovery before the line is shown
+	local result = WorldService.ReadPaidFind(player.UserId, bowl.Id, Kit.Essence)
 	showNote(player, bowl, part)
 	return result
 end

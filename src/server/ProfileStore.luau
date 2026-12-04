@@ -1042,9 +1042,10 @@ function Store.RecordMinibossDefeat(self: Engine, id: number, flag: string, esse
 	return ok, err, ok and claimed
 end
 
--- Overworld finds: idempotent, capped like the other world maps. Returns whether this call recorded it.
-function Store.RecordDiscovery(self: Engine, id: number, discovery: string): (boolean, string?, boolean)
-	if not identifier(discovery) then
+-- Returns whether this call added the discovery and its optional first-read reward.
+function Store.RecordDiscovery(self: Engine, id: number, discovery: string, essence: number?): (boolean, string?, boolean)
+	local reward = essence or 0
+	if not identifier(discovery) or not integer(reward, 0, MAX_SAFE_INTEGER) then
 		return false, "Invalid discovery", false
 	end
 	local recorded = false
@@ -1056,11 +1057,14 @@ function Store.RecordDiscovery(self: Engine, id: number, discovery: string): (bo
 		for _ in found do
 			count += 1
 		end
-		if found[discovery] or count >= MAX_WORLD_ENTRIES then
+		recorded = false
+		if count >= MAX_WORLD_ENTRIES then
 			return
 		end
-		found[discovery] = true
-		recorded = true
+		-- The tablet rule takes its flag set through LoreEntries. Give it the existing world discovery set.
+		local reading = { inventory = { LoreEntries = found }, qiEssence = p.qiEssence }
+		recorded = Progression.discover(reading, discovery, reward)
+		p.qiEssence = reading.qiEssence
 	end)
 	return ok, err, ok and recorded
 end
