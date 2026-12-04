@@ -86,7 +86,7 @@ The loop takes this card as soon as its current card is done.
 - **Evidence:** the probe's finish now opens each fight with a real Light through `Chars.PushIntent` (each logged in Combat mode, hunting the player), waits until the player is Idle and the captain is open (Idle or Recovery, not mid-swing), breaks it, checks `StanceBroken`, and pushes the Heavy only while the player can act; the trace logs mode, hunting, fighter state, knots and the player's state at each step. Run 1 (Development, before the save): captain 1 went 2, 1, KO on two real finishes and paid 460 (60 and the 400 once), the ledger read and set its discovery once; captain 2 failed, `2,2`, because the break landed during the captain's own Startup and the Heavy came as a plain hit (the trace showed it Idle after). The readiness rule was tightened to "open, not mid-swing" and the Heavy waits for an Idle player. Run 2: `PASS`, both captains 2, 1, KO on two finishes each, 60 a kill and no second 400, the ledger Known. Neither run hit the quiet opener. `AIService.GetAgent` carries no Target, so "hunting" is `AI.IsHunting(pid)`. No `src` change.
 
 ### O-02 · Shen's reset and victory, played again after the Twins work
-- **Status:** Ready
+- **Status:** Building (4 Dec 2026, 13:10), from 299a6b6
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** the Milestone 4 rules
 - **Files:** a new probe under `tools/probes/`. Reuse `tools/qa/BossProbe.server.luau` where it fits.
@@ -174,6 +174,17 @@ The loop takes this card as soon as its current card is done.
 - **Boundaries:** no `src` change. A probe that fails becomes a Rework note on its card for the creator.
 - **Evidence:**
 
+
+### Orchestrator rework queue
+
+*From the O-D rows (4 Dec), in priority order. The loop takes them after O-06, before M5-05 and M5-06. Each lands as its own commit under its own title, with a test that fails first and a Sonnet review. Protected suites gain appended cases only. EX-32 is drafted at the next day's refill (today's three drafted cards are used).*
+
+- **R-01 · Twins strike reads (O-D13, M4-03).** Raise the Twins' light lead from 0.16 s to 0.25 s, as Shen's; give Lightning Spear a ground lane in the same telegraph language as the other strikes; cap each charge at its listed distance. Acceptance: the reads suite proves all three; the M4 probes still pass; no flashing. **Status:** Ready.
+- **R-02 · The shared finish shot (O-D12, M4-02).** When both Twins fall together, one finish camera covers both. Acceptance: tests for the together and apart orders; the camera hands back cleanly; nothing flashes. **Status:** Ready.
+- **R-03 · The Twins' clue on the shrine route (O-D9, M4-01).** Move the clue onto the Bamboo Shrine route. Acceptance: the clue stands on the route on written ground; a test pins its place; the old spot is empty. **Status:** Ready.
+- **R-04 · A victor may help a friend in the court (O-D11, M4-01).** A flagged victor re-enters the court only while helping a friend's fight; the Twins stay down for the victor alone (D11). Acceptance: tests for victor alone (kept out, no Twins), victor with an unflagged friend (both in), and no second reward; a two-player check is owed. **Status:** Ready.
+- **R-05 · The codex reveals the pair after an earned clear (O-D15, M4-05).** Acceptance: the codex entry stays hidden until the clear is earned, and old profiles that hold the clear see it. Schema 4. **Status:** Ready.
+
 ---
 
 ## Milestone 1: foes worth meeting on the roads
@@ -258,7 +269,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - The probe's first runs failed Clear for a probe reason: the terrace-court walls round the Warden's spawn block its sight on most bearings, so it never noticed the test player 10 studs ahead. The probe now picks a clear bearing and, for Clear, keeps the player within the Warden's 6-stud close range until it engages. The landmark session was told about the walls.
 
 ### M1-03 · The grave-robber camp at the Canyon Tomb
-- **Status:** Blocked (4 Dec 2026) after three failed rounds: in Studio, a knotted captain does not fall on the probe's finishes. The code stays in HEAD (56a2457, fix ccbf76b) and in Development v283; nothing new is parked. M1-04 to M1-08 and M2-06 stay waiting.
+- **Status:** Verified for one player (4 Dec 2026), Development v296, unblocked by O-D1. Its own probe, made fair by O-01, passed: both captains 2, 1, KO on real finishes, 60 a kill and 400 once (commit 299a6b6). Still owed: a screenshot of the open page (O-04), the hand fight (O-01 item 4) and the two-player check. M1-04 to M1-08 and M2-06 no longer wait on it.
 - **Creator:**
 - **Size:** L · **Depends on:** M1-01, M1-02 · **Design:** `DESIGN.md` 2.4, EX-02 · **Template:** T4 (Captain and crew)
 - **Files:**
@@ -1038,6 +1049,30 @@ On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's sugge
 | D11 | Does the Hollow-Bell Warden come back for a player who has beaten him (M5-01)? | The creator: "I don't think so but decide based on mechanics of highly successful rpg games similar to ours". Lead's call: no. In Elden Ring, Sekiro and Dark Souls a beaten boss or mini-boss stays dead through rests, while ordinary foes return; a player can still be summoned to help someone else. So he stays down for those who beat him, and they can still help a player who has not | Decided by the lead on the creator's word, 4 Dec. Card M5-04 |
 | D12 | Should the M5-03 bowls pay Essence once? | The creator: "decide based on mechanics of highly successful rpg games similar to ours". Lead's call: yes, a small amount once. Elden Ring and Sekiro pay small sums for out-of-the-way finds, while lore alone (messages, Hollow Knight's tablets) pays nothing; this game's tablets already pay once on their first reading. Each bowl pays 60 Essence once, one guard kill's worth (D7), below the smallest tablet (100) | Decided by the lead on the creator's word, 4 Dec. Card M5-05 |
 | D13 | Should the Cleared ground's monk and porter be properly modelled? | The creator: "yes" | Agreed, 4 Dec. Card M5-06 |
+
+*O-D rows: the orchestrator's answers to open creator questions (`ORCHESTRATOR-DECISIONS-2026-12-04.md`, bba030b), under the creator's standing rule of 4 Dec. Only the expansion loop's rows are copied here. The six hard-limit items in that file stay with the creator.*
+
+| # | Decision | Orchestrator decision | Creator |
+|---|---|---|---|
+| O-D1 | M1-03: the Blocked card | Unblock it; re-run its probe the way O-01 does (real finishes); Verified only on a pass. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D2 | M1-03 Q1: the salt's warning ring sits on the captain, not where the salt lands | Leave it; revisit with the M4-03 lane work if players misread it. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D3 | M1-03 Q3: ledger prices in "ore" | Keep: a diegetic record; Essence stays the one currency. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D4 | M1-03 Q4: does the whole party read the ledger? | Yes, as M2-05's shared reads. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D5 | M2-04 Q1 to Q3: a lifted player picks their Essence back up; a kneel pose; 60 studs, 1.5 s hold, 20 s calm | Keep the pick-up and the numbers; no kneel pose for now. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D6 | M2-05 Q1: the witness is paid by a shared bell lift | Keep; it pays once per profile. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D7 | M3-01 Q1, Q3: others cannot follow the seal's opener in; the Saltreach wall on the Cistern to Ruin road | Intended (discoveries are per player); the wall's place is fine. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D8 | M3-02, M3-03, M3-04: banner and find names; no egg on the Ashen Stair; dim lights; everyone near hears the bell; session-only halves and puzzle progress; crow size and halves; the bell hut 500 studs off | Keep all; no added lights (colour and window gaps carry the dark, and it saves the mobile light budget). Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D9 | M4-01 Q2: the Twins' clue is off the shrine route | Move it onto the Bamboo Shrine route. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D10 | M4-01 Q3, Q5: lore lines; forecourt players pulled in | Keep both. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D11 | M4-01 Q4: victors kept out of the court | A flagged victor may re-enter only while helping a friend's fight; the boss stays down for the victor (D11). Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D12 | M4-02: a finish camera when both Twins fall together | Yes: add the shared finish shot. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D13 | M4-03 Q1 to Q3: the Twins' light lead; a Lightning Spear lane; charge length | Raise the lead from 0.16 s to 0.25 s, as Shen's; give Lightning Spear a lane (one telegraph language); cap each charge at its listed distance. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D14 | M4-04 Q1: Zhao's kill credit pays on every attempt | Keep; the yield is small. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D15 | M4-05 Q1, Q2: carving wording; codex reveal | Keep the wording (judge it again in the still); reveal the pair only after an earned clear. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D16 | M5-01 Q3: retaining walls inside the Warden's held ground | Intended, while the hull and approach stay clear. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D17 | M5-02 Q1, Q2: the 2 s start; a skipped scene never replays | Keep both. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D18 | M5-03 Q2 to Q4: the bowls' start-up Script; Ren, Yun and Deng; EX-32 played memory | The Script stays separate; keep the three; EX-32 as a low-priority card. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
+| O-D19 | M5-04 Q1 to Q3: rises at 150, down at 200; the helper sees the quiet scene; he vanishes when the friend leaves | Keep all three: Souls-style leashing and reset. Orchestrator decision, creator may overrule | Not yet answered; the loop builds on it |
 
 ## Hand-offs to other sessions
 
