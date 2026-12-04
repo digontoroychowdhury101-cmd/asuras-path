@@ -1164,4 +1164,9 @@ return {
 	["Underhall_PillarStanding"] = {
 		["Underhall_PillarStanding__Stone"] = { MeshId = "rbxassetid://123469888053444", Asset = "rbxassetid://116984133360786", ColorMap = "rbxassetid://113996620073383", NormalMap = "rbxassetid://113548014592570", RoughnessMap = "rbxassetid://78172347571053", MetalnessMap = "rbxassetid://103214585572346" },
 	},
+	["Underhall_SealingPillar"] = {
+		["Underhall_SealingPillar__Iron"] = { MeshId = "rbxassetid://131484596432290", Asset = "rbxassetid://87384250307730", ColorMap = "rbxassetid://74652696863524", NormalMap = "rbxassetid://119391819215981", RoughnessMap = "rbxassetid://133819630157457", MetalnessMap = "rbxassetid://109375704124140" },
+		["Underhall_SealingPillar__Jade"] = { MeshId = "rbxassetid://74710421613549", Asset = "rbxassetid://87384250307730", ColorMap = "rbxassetid://93827904486511", NormalMap = "rbxassetid://91072070813635", RoughnessMap = "rbxassetid://77022624517501", MetalnessMap = "rbxassetid://103214585572346" },
+		["Underhall_SealingPillar__Stone"] = { MeshId = "rbxassetid://104914056832829", Asset = "rbxassetid://87384250307730", ColorMap = "rbxassetid://140568567202964", NormalMap = "rbxassetid://100992428526588", RoughnessMap = "rbxassetid://129312925774548", MetalnessMap = "rbxassetid://103214585572346" },
+	},
 }

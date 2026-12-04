@@ -561,7 +561,7 @@ The ledger is `work/titan_underhall_upload/uploads.json`. **Registered (4 Dec):*
 - **Bake:** Stone on `rock_04` with ashlar joints carved into the HIGH. Jade on `dark_rock` tinted to the brief's jade: the first bake measured (92,146,98), the re-bake (86,156,116), against a target of (88,160,128). Iron on `metal_plate_02`.
 - **Crack glow:** not baked. A shadowless light and a thin Neon strip go in at placement.
 - **Normals:** clay pass 2 found the open sleeve grid inside-out (1,667 faces inward). Cycles renders backfaces, but Roblox would cull them. The grid now orients from its own reference face. A probe shows the outer faces outward, the inner faces toward the axis and the cap up. The uploaded Snapped pillar's fracture face was probed too: 226 faces up, 1 down.
-- **Upload:** embedded at 14.5 MB, one file. **Approved** as model asset **87384250307730**. Its readback waits for the next Studio slot.
+- **Upload:** embedded at 14.5 MB, one file. **Approved** as model asset **87384250307730**. It was read back (three sub-meshes) and registered after v21 landed (376fe6b), so `kit_registry.py landmark` now runs on the live tree. `LandmarkKitRegistry` holds all five Underhall pieces.
 - **Sheets:** `titan-underhall/kit/Underhall_SealingPillar_clay_sheet.jpg` and `Underhall_SealingPillar_bake_sheet.jpg`.
 
 **Site.** The hall floor is at **Y 152** (agy-worker, `titan-underhall/SITE_HEIGHTS.md`). The lowest surface over the 240 x 240 footprint is 237.46, which leaves 17.5 studs of rock over a 68-stud nave ceiling. The placement findings are in `titan-underhall/PLACEMENT_AUDIT.md`. Its B4 is fixed: `LandmarkWorld.boreFloorAt` returns nil for a landmark with no `Tunnel`.

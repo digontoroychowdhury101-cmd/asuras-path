@@ -167,6 +167,12 @@
       "moderationState": "Approved",
       "operationId": "c0294447-5c2d-4e36-9ab2-2695f2f6eeb5",
       "uploaded": "2026-12-04"
+    },
+    "Underhall_SealingPillar": {
+      "assetId": "rbxassetid://87384250307730",
+      "moderationState": "Approved",
+      "operationId": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96",
+      "uploaded": "2026-12-04"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -17752,6 +17758,38 @@
         "RoughnessMap": "rbxassetid://78172347571053",
         "operations": {
           "Asset": "c0294447-5c2d-4e36-9ab2-2695f2f6eeb5"
+        }
+      }
+    },
+    "Underhall_SealingPillar": {
+      "Underhall_SealingPillar__Iron": {
+        "ColorMap": "rbxassetid://74652696863524",
+        "MeshId": "rbxassetid://131484596432290",
+        "MetalnessMap": "rbxassetid://109375704124140",
+        "NormalMap": "rbxassetid://119391819215981",
+        "RoughnessMap": "rbxassetid://133819630157457",
+        "operations": {
+          "Asset": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96"
+        }
+      },
+      "Underhall_SealingPillar__Jade": {
+        "ColorMap": "rbxassetid://93827904486511",
+        "MeshId": "rbxassetid://74710421613549",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://91072070813635",
+        "RoughnessMap": "rbxassetid://77022624517501",
+        "operations": {
+          "Asset": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96"
+        }
+      },
+      "Underhall_SealingPillar__Stone": {
+        "ColorMap": "rbxassetid://140568567202964",
+        "MeshId": "rbxassetid://104914056832829",
+        "MetalnessMap": "rbxassetid://103214585572346",
+        "NormalMap": "rbxassetid://100992428526588",
+        "RoughnessMap": "rbxassetid://129312925774548",
+        "operations": {
+          "Asset": "6ee8f0f5-93df-4623-9b9b-21b3a30a8a96"
         }
       }
     }
