@@ -79,7 +79,7 @@ local warden = find("HollowBellWarden")
 check("the Hollow-Bell Warden is built", warden ~= nil and warden.Status == "Built" and warden.Region == "Forest")
 for _, expected in {
 	{ Id = "GraveRobberCaptain", Region = "AridBasin", Lesson = "Sweep", Status = "Built" }, -- M1-03 (built)
-	{ Id = "TollCaptain", Region = "AridBasin", Lesson = "Thrust", Status = "Planned" }, -- M1-04
+	{ Id = "TollCaptain", Region = "AridBasin", Lesson = "Thrust", Status = "Built" }, -- M1-04 (built)
 	{ Id = "DeserterQuartermaster", Region = "MountainAscent", Lesson = "FastString", Status = "Planned" }, -- M1-05
 } do
 	local guard = find(expected.Id)

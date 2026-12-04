@@ -1,3 +1,5 @@
+**4 Dec 2026, M1-04 salt-road bandits (expansion loop):** the toll captain (Knots 2, a deflect-answered thrust corridor) and two bandits hold a Compact cart on the Basin Cistern road. The cargo list reads as a discovery, no Essence. 400 once, 60 a kill. test_salt_road_bandits 1665/0, verify_all SUCCESS. Next: the Studio probe, a screenshot, the two-player check.
+
 - 2026-12-04 (Windows) Ossuary bells recoloured (creator: "random green"): verdigris removed; aged dark bronze, the bell bodies unwrapped once with cast rings worn bright, a polished lip, tarnish in the feet and a dark inside. Matched before/after stills. Not yet uploaded, so no IDs or Play check change. Next: tower and bell upload, placement, Frostmere Play.
 UI sixth pass (a2b87bb1): the loading veil now preloads the title field (sky, ground overrides, kit) before lifting; test_ui_rebuild 97/0. Title two-player 16/16; Settings Back passes by real mouse and ButtonB. Friend probe false, so the party seam is owed. Open: a cyan far-ground band 2.5–8.4 s after Play, cause unfound. Development v339 saved.
 

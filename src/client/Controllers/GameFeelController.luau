@@ -264,6 +264,8 @@ function Controller.OnCue(self: GameFeel, cue: any)
   local radius=tonumber(d.radius) or 16
   -- Thrown salt (the grave-robber captain): a small pale puff where it lands; no camera kick, ring or rupture.
   if d.kind=="Salt" then saltPuff(self.Folder,at,math.min(radius,8)); return end
+  -- Pole thrust (the toll captain, M1-04): a heavy whoosh only; no camera kick, ring or rupture.
+  if d.kind=="Thrust" then Audio.at("GithubWhooshHeavy",at,0.55); return end
   local strength=math.clamp(1.2-(own.Root.Position-at).Magnitude/(radius*2.5),0,1)
   if strength<=0 then return end
   self.Camera:Impulse(own.Root.Position-at,strength,4*strength)

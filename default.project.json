@@ -371,6 +371,9 @@
           "GraveRobberCamp": {
             "$path": "src/shared/GraveRobberCamp.luau"
           },
+          "SaltRoadCamp": {
+            "$path": "src/shared/SaltRoadCamp.luau"
+          },
           "HiddenWalls": {
             "$path": "src/shared/HiddenWalls.luau"
           },
@@ -805,6 +808,9 @@
           },
           "GraveRobberCampService": {
             "$path": "src/server/Services/GraveRobberCampService.luau"
+          },
+          "SaltRoadCampService": {
+            "$path": "src/server/Services/SaltRoadCampService.luau"
           },
           "HiddenWallService": {
             "$path": "src/server/Services/HiddenWallService.luau"

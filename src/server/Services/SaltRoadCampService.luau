@@ -1,0 +1,378 @@
+--!strict
+-- ModuleScript: ServerScriptService/AsurasPath/Services/SaltRoadCampService
+-- Expansion M1-04. Raises the salt-road bandits' toll camp and stopped Compact cart (Shared/SaltRoadCamp) on the
+-- Basin Cistern to Dune Ruin caravan road and answers its cargo-list note. The toll captain and its two bandits
+-- spawn through WorldDefinitions/AIService like any other foe.
+--
+-- Streaming: the camp is one Atomic model under Map_Overworld, raised once a player is within Camp.Activate studs
+-- of the Saltreach's box and the ground under the captain is written (SiteReady_Spawn_<captain>), and removed
+-- Camp.UnloadAfter seconds after the last player leaves that range.
+-- Seating: each prop (or rigid assembly via Anchor) seats on the written terrain surface via downward
+-- workspace:Raycast with RaycastParams, falling back to Overworld.heightAt + Camp.FloorLift.
+-- The cargo list: a prompt on the cart's tailgate. WorldService.ReadFind decides: before the player has beaten the
+-- toll captain the note refuses (a toast); after, it shows to that player alone with the struck-through line and
+-- records Camp.Discovery once. Reading pays no Essence.
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
+local Overworld = require(Shared.Shared.Overworld) :: any
+local Camp = require(Shared.Shared.SaltRoadCamp)
+local InputMap = require(Shared.Shared.InputMap) :: any
+local Assets = require(Shared.Shared.PresentationAssets) :: any
+
+export type WorldApi = {
+	ReadFind: (userId: number, id: string, after: string?) -> string,
+	RegisterInteractable: (handler: (userId: number, position: Vector3) -> (boolean?, string?)) -> () -> (),
+}
+
+local Service = {}
+
+local SWEEP = 0.5 -- seconds between range checks
+local PAGE_GUI = "SaltRoadCargoList"
+local PAGE_SECONDS = 45 -- an open note closes after this long, or once its reader walks off
+local PAGE_LEAVE = 6 -- studs past ReadDistance at which an open note closes
+
+local running = false
+local model: Model? = nil
+local idleSince: number? = nil
+local connections: { RBXScriptConnection } = {}
+local disconnectInteract: (() -> ())? = nil
+local worldApi: WorldApi = nil :: any
+local open: { [Player]: { Gui: BillboardGui, Until: number } } = {}
+
+local function color(key: string): Color3
+	local rgb = Camp.Colors[key]
+	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+
+-- Sample the written terrain surface at (x, z) with a downward RaycastParams raycast, falling back to heightAt + FloorLift.
+local function surfaceY(x: number, z: number, rayParams: RaycastParams?): number
+	local fallback = Overworld.heightAt(x, z) + Camp.FloorLift
+	if rayParams then
+		local ok, hit = pcall(function()
+			return Workspace:Raycast(Vector3.new(x, fallback + 12, z), Vector3.new(0, -32, 0), rayParams)
+		end)
+		if ok and hit then
+			return hit.Position.Y
+		end
+	end
+	return fallback
+end
+
+local function placeCFrame(row: Camp.Prop, rayParams: RaycastParams?, cache: { [string]: number }): CFrame
+	local ax, az = row.At[1], row.At[3]
+	local anchor = row.Anchor
+	local gx, gz = if anchor then anchor[1] else ax, if anchor then anchor[2] else az
+	local key = string.format("%.2f,%.2f", gx, gz)
+	local floor = cache[key]
+	if floor == nil then
+		local wx, wz = Camp.toWorld(gx, gz)
+		floor = surfaceY(wx, wz, rayParams)
+		cache[key] = floor
+	end
+	local x, z = Camp.toWorld(ax, az)
+	local frame = CFrame.new(x, floor + row.At[2], z) * CFrame.Angles(0, math.rad(Camp.Frame.Yaw), 0)
+	if row.Turn then
+		frame *= CFrame.Angles(math.rad(row.Turn[1]), math.rad(row.Turn[2]), math.rad(row.Turn[3]))
+	end
+	return frame
+end
+
+local function closePage(player: Player)
+	local entry = open[player]
+	open[player] = nil
+	if entry and entry.Gui.Parent then
+		entry.Gui:Destroy()
+	end
+end
+
+local function notePart(): BasePart?
+	local m = model
+	local part = if m then m:FindFirstChild(Camp.NotePart) else nil
+	return if part and part:IsA("BasePart") then part else nil
+end
+
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	return if root and root:IsA("BasePart") then root else nil
+end
+
+-- The cargo list as its reader sees it: a parchment card above the cart's tailgate, in that player's PlayerGui only.
+local function showPage(player: Player, page: BasePart): BillboardGui?
+	closePage(player)
+	local playerGui = player:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return nil
+	end
+	local layout = Camp.Page
+	local gui = Instance.new("BillboardGui")
+	gui.Name = PAGE_GUI
+	gui.Adornee = page
+	gui.Size = UDim2.fromOffset(layout.Width, layout.Height)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = Camp.ReadDistance + PAGE_LEAVE + 4
+	gui.ResetOnSpawn = false
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.Size = UDim2.fromScale(1, 1)
+	card.BackgroundColor3 = color("Parchment")
+	card.BackgroundTransparency = 0.05
+	card.BorderSizePixel = 0
+	card.Parent = gui
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, layout.Pad), UDim.new(0, layout.Pad)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, layout.Pad), UDim.new(0, layout.Pad)
+	pad.Parent = card
+	local title = Instance.new("TextLabel")
+	title.Name = "Title"
+	title.BackgroundTransparency = 1
+	title.Size = UDim2.new(1, 0, 0, layout.TitleHeight)
+	title.Font = Enum.Font.Garamond
+	title.TextSize = layout.TitleSize
+	title.TextColor3 = Color3.fromRGB(46, 34, 24)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Text = Camp.Note.Title
+	title.Parent = card
+	local body = Instance.new("TextLabel")
+	body.Name = "Lines"
+	body.BackgroundTransparency = 1
+	body.Position = UDim2.fromOffset(0, layout.TitleHeight + layout.Gap)
+	body.Size = UDim2.new(1, 0, 1, -(layout.TitleHeight + layout.Gap))
+	body.Font = Enum.Font.Garamond
+	body.TextSize = layout.Body
+	body.TextScaled = true
+	body.RichText = true
+	body.TextColor3 = Color3.fromRGB(58, 44, 32)
+	body.TextWrapped = true
+	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Text = Camp.noteRichText()
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = layout.MinBody
+	limit.MaxTextSize = layout.Body
+	limit.Parent = body
+	body.Parent = card
+	gui.Parent = playerGui
+	open[player] = { Gui = gui, Until = os.clock() + PAGE_SECONDS }
+	return gui
+end
+
+local remote: RemoteEvent? = nil
+local function refuse(player: Player)
+	local net = Shared:FindFirstChild("Net")
+	remote = remote or (if net then net:FindFirstChild("DialogueIntent") :: RemoteEvent? else nil)
+	if remote then
+		remote:FireClient(player, { action = "Refused", message = Camp.Refusal })
+	end
+end
+
+-- The prompt's path: in reach of the note, WorldService.ReadFind decides; a locked note refuses with a toast, an
+-- open one shows. Returns ReadFind's answer, or "NoPage" (the camp is not raised) or "TooFar".
+local function onRead(player: Player): string
+	local page, root = notePart(), rootOf(player)
+	if not page then
+		return "NoPage"
+	end
+	if not root or (root.Position - page.Position).Magnitude > Camp.ReadDistance + 2 then
+		return "TooFar"
+	end
+	local result = worldApi.ReadFind(player.UserId, Camp.Discovery, Camp.Flag)
+	if result == "Locked" then
+		refuse(player)
+	elseif result == "Read" or result == "Known" then
+		showPage(player, page)
+	end
+	return result
+end
+
+local function makeGroundParams(): RaycastParams?
+	local terrain = Workspace:FindFirstChildOfClass("Terrain")
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = if terrain then { terrain } else {}
+	params.IgnoreWater = true
+	return if terrain then params else nil
+end
+
+local function build(map: Instance)
+	local m = Instance.new("Model")
+	m.Name = Camp.Id
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local rayParams = makeGroundParams()
+	local floors: { [string]: number } = {}
+	local parts: { [string]: BasePart } = {}
+	for _, row in Camp.Props do
+		local part = Instance.new("Part")
+		part.Name = row.Name
+		if row.Shape then
+			part.Shape = (Enum.PartType :: any)[row.Shape]
+		end
+		part.Size = Vector3.new(row.Size[1], row.Size[2], row.Size[3])
+		part.CFrame = placeCFrame(row, rayParams, floors)
+		part.Anchored = true
+		part.CanCollide = row.Solid == true
+		part.CanTouch = false
+		part.CanQuery = row.Solid == true or row.Name == Camp.NotePart
+		part.Color = color(row.Color)
+		part.Material = (Enum.Material :: any)[row.Material]
+		part.Transparency = row.Transparency or 0
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = m
+		parts[row.Name] = parts[row.Name] or part
+	end
+	local glow = parts[Camp.Light.On]
+	if glow then
+		local light = Instance.new("PointLight")
+		light.Range = Camp.Light.Range
+		light.Brightness = Camp.Light.Brightness
+		light.Color = color("LampGlow")
+		light.Shadows = false
+		light.Parent = glow
+	end
+	for _, bed in Camp.Sounds do
+		local on = parts[bed.On]
+		local id = Assets.Audio and Assets.Audio[bed.Key]
+		if on and id then
+			local sound = Instance.new("Sound")
+			sound.Name = bed.Name
+			sound.SoundId = id
+			sound.Looped = true
+			sound.Volume = bed.Volume
+			sound.RollOffMode = Enum.RollOffMode.InverseTapered
+			sound.RollOffMinDistance = 6
+			sound.RollOffMaxDistance = bed.Reach
+			sound.Parent = on
+			sound.Playing = true
+		end
+	end
+	local page = parts[Camp.NotePart]
+	if page then
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ReadCargoList"
+		prompt.ActionText = "Read"
+		prompt.ObjectText = "Cargo list"
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = Camp.ReadDistance
+		prompt.RequiresLineOfSight = false
+		InputMap.applyPrompt(prompt)
+		prompt.Parent = page
+		prompt.Triggered:Connect(function(player: Player) onRead(player) end) -- dies with the model
+	end
+	m:SetAttribute("AsuraCampParts", #Camp.Props)
+	m.Parent = map
+	model = m
+end
+
+local function unload()
+	for player in open do
+		closePage(player)
+	end
+	local m = model
+	model = nil
+	if m then
+		m:Destroy() -- its prompt's connection dies with it
+	end
+end
+
+-- Studs from (x, z) to the region's box in XZ (0 inside it).
+local function boxDistance(bounds: any, x: number, z: number): number
+	local dx = math.max(math.abs(x - bounds.Center.X) - bounds.Size.X / 2, 0)
+	local dz = math.max(math.abs(z - bounds.Center.Z) - bounds.Size.Z / 2, 0)
+	return math.sqrt(dx * dx + dz * dz)
+end
+
+local function sweep(map: Instance)
+	local bounds = Overworld.Regions[Camp.Region].Bounds
+	local near = math.huge
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root then
+			near = math.min(near, boxDistance(bounds, root.Position.X, root.Position.Z))
+		end
+	end
+	if near <= Camp.Activate then
+		idleSince = nil
+		local captain = Overworld.Minibosses[Camp.Captain].Spawn
+		if not model and map:GetAttribute("SiteReady_Spawn_" .. captain) then
+			build(map)
+		end
+	elseif model then
+		idleSince = idleSince or os.clock()
+		if os.clock() - (idleSince :: number) >= Camp.UnloadAfter then
+			unload()
+		end
+	end
+	local page = notePart()
+	for player, entry in open do
+		local root = rootOf(player)
+		if not page or not root or player.Parent ~= Players or os.clock() >= entry.Until
+			or (root.Position - page.Position).Magnitude > Camp.ReadDistance + PAGE_LEAVE then
+			closePage(player)
+		end
+	end
+end
+
+local function run()
+	local map = Workspace:WaitForChild(Overworld.Root, 60)
+	if not map then
+		return
+	end
+	while running do
+		local ok, problem = pcall(sweep, map)
+		if not ok then
+			warn("[SaltRoadCamp] Sweep failed: " .. tostring(problem))
+		end
+		task.wait(SWEEP)
+	end
+end
+
+-- Started by WorldService.Start() (so Bootstrap stays untouched). Accepts WorldService's API table to avoid circular require.
+function Service.Start(api: WorldApi?)
+	if not Overworld.Active or running then
+		return
+	end
+	worldApi = api or (require(script.Parent:WaitForChild("WorldService") :: ModuleScript) :: any)
+	running = true
+	-- The Interact key beside the note is the prompt's own key; acknowledge it quietly.
+	disconnectInteract = worldApi.RegisterInteractable(function(_userId: number, position: Vector3): (boolean?, string?)
+		local page = notePart()
+		if page and (position - page.Position).Magnitude <= Camp.ReadDistance + 1 then
+			return true, "CargoList"
+		end
+		return nil, nil
+	end)
+	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
+		open[player] = nil
+	end))
+	task.spawn(run)
+end
+
+-- What the note's prompt does for this player (the M1-04 Play probe and test_salt_road_bandits drive it).
+function Service.Read(player: Player): string
+	return onRead(player)
+end
+
+-- The live camp model, or nil while it is not raised (the M1-04 Play probe reads it).
+function Service.Model(): Model?
+	return model
+end
+
+function Service.Destroy()
+	running = false
+	if disconnectInteract then
+		disconnectInteract()
+		disconnectInteract = nil
+	end
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	unload()
+end
+
+return Service

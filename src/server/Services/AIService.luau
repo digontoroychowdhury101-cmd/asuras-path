@@ -47,7 +47,8 @@ export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: str
 
 type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
 -- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
-type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number? }
+-- DirX/DirZ: horizontal aim direction for a linear thrust corridor (wave.HalfWidth).
+type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number? }
 
 type Agent = {
 	Id: number,
@@ -758,10 +759,22 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	if pending.StandY then standY = pending.StandY end
 	local reachY = standY + 6
 	if wave.Reach then reachY = standY + wave.Reach end
+	local halfWidth, dirX, dirZ = wave.HalfWidth, pending.DirX, pending.DirZ
 	for _, e in Characters.Entities() do
 		if e.Kind == "Player" and (open or agent.Allowed and agent.Allowed[e.Id]) and e.Model.Parent
-			and e.Root.Position.Y <= reachY and (e.Root.Position - origin).Magnitude <= wave.Radius then
-			Characters.ApplyArea(agent.Id, e.Id, wave.Damage, wave.Posture, wave.Unblockable)
+			and e.Root.Position.Y <= reachY then
+			local hit = false
+			if halfWidth and dirX and dirZ then
+				local rx, rz = e.Root.Position.X - origin.X, e.Root.Position.Z - origin.Z
+				local along = rx * dirX + rz * dirZ
+				local side = math.abs(rx * dirZ - rz * dirX)
+				hit = along >= -1 and along <= wave.Radius and side <= halfWidth
+			else
+				hit = (e.Root.Position - origin).Magnitude <= wave.Radius
+			end
+			if hit then
+				Characters.ApplyArea(agent.Id, e.Id, wave.Damage, wave.Posture, wave.Unblockable)
+			end
 		end
 	end
 end
@@ -909,10 +922,19 @@ local function updateSignature(agent: Agent, mob: any, self: Entity, now: number
 			self.Model:SetAttribute("AsuraTelegraph", nil) -- the clip and the warning stop with it
 			return false
 		end
-		if pending.Wave.Thrown and pending.Target and now < pending.At - THROW_LOCK then
+		if (pending.Wave.Thrown or pending.Wave.HalfWidth) and pending.Target and now < pending.At - THROW_LOCK then
 			local aim = Characters.GetEntity(pending.Target)
 			if aim then
-				pending.Origin = aim.Root.Position
+				if pending.Wave.Thrown then
+					pending.Origin = aim.Root.Position
+				end
+				if pending.Wave.HalfWidth then
+					local dx, dz = aim.Root.Position.X - self.Root.Position.X, aim.Root.Position.Z - self.Root.Position.Z
+					local len = math.sqrt(dx * dx + dz * dz)
+					if len > 1e-4 then
+						pending.DirX, pending.DirZ = dx / len, dz / len
+					end
+				end
 				Characters.Face(agent.Id, aim.Root.Position)
 			end
 		end
@@ -959,6 +981,12 @@ local function updateSignature(agent: Agent, mob: any, self: Entity, now: number
 	if scheduled and signature.Shockwave.Thrown then
 		scheduled.Origin = target.Root.Position
 		scheduled.StandY = self.Root.Position.Y
+		scheduled.Target = target.Id
+	elseif scheduled and signature.Shockwave.HalfWidth then
+		local dx, dz = target.Root.Position.X - self.Root.Position.X, target.Root.Position.Z - self.Root.Position.Z
+		local len = math.sqrt(dx * dx + dz * dz)
+		scheduled.DirX = if len > 1e-4 then dx / len else 0
+		scheduled.DirZ = if len > 1e-4 then dz / len else 1
 		scheduled.Target = target.Id
 	end
 	return true

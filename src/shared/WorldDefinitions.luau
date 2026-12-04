@@ -126,7 +126,9 @@ export type Shockwave = {
 	Reach: number?,
 	-- Thrown: the wave lands where the target stands, followed until AIService THROW_LOCK (0.35 s) before impact.
 	Thrown: boolean?,
-	-- The landing look the client plays (nil: the earth-rupture ring and camera kick). "Salt": a small pale puff only.
+	-- HalfWidth: a linear forward thrust corridor (length Radius, half-width HalfWidth along aim direction, locked at THROW_LOCK).
+	HalfWidth: number?,
+	-- The landing look the client plays (nil: the earth-rupture ring and camera kick). "Salt": a small pale puff; "Thrust": pole whoosh only.
 	Kind: string?,
 }
 
@@ -556,6 +558,73 @@ World.Mobs = {
 		Essence = 40,
 		BodyColor = { 140, 122, 96 },
 	},
+	-- Expansion M1-04 (GuardRoster, CaptainAndCrew): unpaid Compact caravan-guard captain holding the Basin Cistern
+	-- to Dune Ruin road (Overworld.Minibosses, SaltRoadCamp). Two knots. Its lesson is the long toll-pole thrust
+	-- (Answer = "Deflect", Unblockable = false, linear corridor HalfWidth = 2.5): a timed deflect or held block
+	-- stops it, and a dodge or late sidestep clears the lane. The Guandao moveset and plain Guandao model stand in
+	-- for its bell-tipped toll-pole until M1-07. Default guard reward (D7): 60 a kill, 400 once, flag TollCaptain.
+	TollCaptain = {
+		Id = "TollCaptain",
+		Name = "Toll Captain",
+		Weapon = "Guandao",
+		Scale = 1.1,
+		Knots = 2,
+		Stats = { MaxHP = 380, MaxStamina = 140, PostureCapacity = 165, StrengthScale = 1.05, DexterityScale = 0.95, PoiseArmor = 0.3 },
+		AI = profile({
+			-- Stands behind the stopped cart, so the two bandits ahead of the toll bar meet an approaching walker first.
+			SightRange = 30,
+			FieldOfView = 120,
+			HearingRange = 14,
+			Aggression = 0.62,
+			DeflectChance = 0.35,
+			GuardChance = 0.35,
+			ReactionTime = 0.25,
+			PatrolRadius = 3,
+			LeashRange = 60,
+			ComboContinueChance = 0.55,
+			HeavyChance = 0.3,
+			ArtChance = 0.06,
+			StrafeChance = 0.3,
+		}),
+		Essence = 60,
+		BodyColor = { 112, 92, 70 },
+		Signatures = {
+			{
+				Id = "TollThrust",
+				Range = 14,
+				IntervalMin = 6,
+				IntervalMax = 9,
+				Shockwave = { Windup = 0.85, Radius = 14, HalfWidth = 2.5, Damage = 24, Posture = 36, Unblockable = false,
+					Answer = "Deflect", Kind = "Thrust" },
+				Clip = { Character = "HollowBellWarden", Key = "Running", Move = "Guandao_Running" }, -- borrowed Guandao thrust stand-in until M1-07
+			},
+		},
+		Reward = { Flag = "TollCaptain", Essence = 400, ElixirCapacity = false, Banner = "THE TOLL CAPTAIN FALLS" },
+	},
+	-- The toll captain's crew (M1-04): unpaid caravan guard, a common foe with one knot fighting with a short Dao.
+	SaltRoadBandit = {
+		Id = "SaltRoadBandit",
+		Name = "Salt-Road Bandit",
+		Weapon = "Dao",
+		Stats = { MaxHP = 100, MaxStamina = 95, PostureCapacity = 85, StrengthScale = 0.9, DexterityScale = 0.9, PoiseArmor = 0.1 },
+		AI = profile({
+			SightRange = 45,
+			FieldOfView = 115,
+			HearingRange = 26,
+			Aggression = 0.58,
+			DeflectChance = 0.18,
+			GuardChance = 0.35,
+			ReactionTime = 0.3,
+			PatrolRadius = 3,
+			LeashRange = 60,
+			ComboContinueChance = 0.5,
+			HeavyChance = 0.25,
+			ArtChance = 0.04,
+			StrafeChance = 0.3,
+		}),
+		Essence = 40,
+		BodyColor = { 134, 114, 88 },
+	},
 	-- Opening training partner (batch 10, TutorialService): waits on the Monastery Gate landing,
 	-- notices only someone who walks up to it, stays on the landing, strikes gently, uses its
 	-- unblockable Sundering Qi Palm (the perilous lesson) and breaks posture readily. No Essence.
@@ -924,7 +993,8 @@ do
 			assert(mob.Signature == nil, "Mob has both Signature and Signatures " .. id)
 			assert(each.Range > (each.MinRange or 0) and each.IntervalMin > 0 and each.IntervalMax >= each.IntervalMin, "Mob signature " .. id)
 			local wave = each.Shockwave
-			assert(wave.Windup >= 0.65 and wave.Radius > 0 and (wave.Reach == nil or wave.Reach > 0), "Mob signature shockwave " .. id)
+			assert(wave.Windup >= 0.65 and wave.Radius > 0 and (wave.Reach == nil or wave.Reach > 0)
+				and (wave.HalfWidth == nil or wave.HalfWidth > 0), "Mob signature shockwave " .. id)
 		end
 		assert(mob.Scale == nil or (mob.Scale >= 0.8 and mob.Scale <= 1.6), "Mob scale " .. id)
 		if mob.Reward then

@@ -99,7 +99,7 @@ GuardRoster.Guards = table.freeze({
 	-- The Saltreach
 	guard("GraveRobberCaptain", "Grave-robber captain", "AridBasin", "The Canyon Tomb forecourt", "CaptainAndCrew", "Sweep", "Built",
 		"Runs a Salt Compact dig crew at the Canyon Tomb. Bell-bronze from old graves sells well in Qasr Melh."),
-	guard("TollCaptain", "Salt-road toll captain", "AridBasin", "A Saltreach caravan road", "CaptainAndCrew", "Thrust", "Planned",
+	guard("TollCaptain", "Salt-road toll captain", "AridBasin", "The Basin Cistern to Dune Ruin road", "CaptainAndCrew", "Thrust", "Built",
 		"Guarded the Compact's caravans until the Compact stopped paying. Now it robs them and sells the ore back."),
 	guard("CisternThiefMaster", "A cistern thief-master", "AridBasin", "The Qasr Melh cistern court", "Hunter", "Thrown", "Planned",
 		"Runs the bazaar's thieves from the dry cistern. Most of what goes missing in Qasr Melh passes through its hands."),

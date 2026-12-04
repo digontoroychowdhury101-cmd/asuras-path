@@ -143,6 +143,16 @@ Overworld.Minibosses = {
 			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 3 },
 		},
 	},
+	-- Expansion M1-04: unpaid caravan guards stopping a Compact cart on Altar_BasinCistern>B6_DuneRuin segment 38
+	-- (SaltRoadCamp.Homes, mapped to world space by Camp.toWorld; test_salt_road_bandits re-derives each spot).
+	TollCaptain = {
+		Id = "TollCaptain", Spawn = "AR_TollRoad_Captain", Region = "AridBasin", Subarea = "B6",
+		Placement = at(-8763.67, 150.740, -1654.56, -77.70), Radius = 3,
+		Crew = {
+			{ Spawn = "AR_TollRoad_Bandit_A", Mob = "SaltRoadBandit", Placement = at(-8731.35, 152.183, -1668.26, -62.70), Radius = 3 },
+			{ Spawn = "AR_TollRoad_Bandit_B", Mob = "SaltRoadBandit", Placement = at(-8730.20, 152.112, -1658.27, -92.70), Radius = 3 },
+		},
+	},
 }
 
 -- PvP rings keep their ids (saved match records name only the id); Ring_SanctuaryPromenade stays in the

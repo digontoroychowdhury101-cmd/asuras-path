@@ -1833,6 +1833,21 @@ function WorldService.Start()
 			warn("[WorldService] Bell startup failed: " .. tostring(bellProblem))
 		end
 	end
+	-- Expansion M1-04: the salt-road bandits' camp and cargo list. Started here so Bootstrap stays untouched.
+	local saltRoadModule = script.Parent:FindFirstChild("SaltRoadCampService")
+	if saltRoadModule and saltRoadModule:IsA("ModuleScript") then
+		local saltRoadStarted, saltRoadProblem = pcall(function()
+			local service = require(saltRoadModule) :: any
+			service.Start({
+				ReadFind = WorldService.ReadFind,
+				RegisterInteractable = WorldService.RegisterInteractable,
+			})
+			table.insert(disconnectors, service.Destroy)
+		end)
+		if not saltRoadStarted then
+			warn("[WorldService] Salt-road camp startup failed: " .. tostring(saltRoadProblem))
+		end
+	end
 end
 
 function WorldService.Destroy()
