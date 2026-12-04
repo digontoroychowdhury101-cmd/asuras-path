@@ -168,6 +168,16 @@ do
 	check("the Iron Ox spawns on PartnerSpawn (Spawn * 16 studs)", math.abs(ox.X - court.PartnerSpawn.X) < 1e-3 and math.abs(ox.Z - court.PartnerSpawn.Z) < 1e-3)
 	check("AIService still places the partner 16 studs off", has("src/server/Services/AIService.luau", "home * CFrame.new(16, 0, 0)"))
 	check("the reserved site record matches the court", O.ReservedArenas.TwinSentinels.Arena.Center.X == c.X and O.ReservedArenas.TwinSentinels.Arena.Size.Z == A.Size.Z)
+	-- C-03 (D17): AR02's 240 x 280, grown south so the gate face, forecourt and way did not move.
+	local R = O.ReservedArenas.TwinSentinels.Arena
+	check("C-03 the court is 240 x 280 on its own fill spacing of 70", A.Size.X == 240 and A.Size.Z == 280 and A.FillSpacing == 70)
+	check("C-03 the reserved box is the court's whole footprint", R.Center.X == c.X and R.Center.Z == c.Z and R.Size.X == A.Size.X and R.Size.Z == A.Size.Z)
+	check("C-03 the gate face stayed at Z -3000", c.Z + hz == -3000 and gate.Placement.Z == -3000)
+	check("C-03 the grounds run to the outer walls' backs", gate.Grounds.Center.Z == c.Z and gate.Grounds.Size.X == A.Size.X + 2 * (ring + 6)
+		and gate.Grounds.Size.Z == A.Size.Z + 2 * (ring + 6))
+	local pad
+	for _, p in court.Pads do if p.Id == "Arena" then pad = p end end
+	check("C-03 the arena pad runs 2 past the outer walls' backs", pad and pad.Z == c.Z and pad.HX == hx + ring + 8 and pad.HZ == hz + ring + 8)
 end
 
 -- 4. Fit: both fighters, the Iron Charge, the lunges against each wall and the camera boom.

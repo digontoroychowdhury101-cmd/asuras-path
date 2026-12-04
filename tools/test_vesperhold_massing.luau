@@ -53,7 +53,9 @@ end
 -- Re-baselined win-134 (Frostmere basin): the cirque round Baize's court (Overworld frostmereLift), its court, tower-foot,
 -- forecourt and gate-terrace pads and the processional way bed; the ground moves only within 760 studs of (-2010, -4720)
 -- (x -2675..-1600 and z -5475..-3975 on this grid, up to 271 studs of fill on the north rim); +338424.1.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177576971.3912) < 1e-8 * 177576971.3912)
+-- Re-baselined expansion C-03 (D17): the Twins' court grows south to 240 x 280 (arena pad HX 136, HZ 156 at Z -3140); the
+-- ground moves only within x -2175..-1625, z -3425..-2850 (largest change 60.3 studs); -7470.8 on the sum. Owner's OK, 4 Dec.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 177569500.6035) < 1e-8 * 177569500.6035)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

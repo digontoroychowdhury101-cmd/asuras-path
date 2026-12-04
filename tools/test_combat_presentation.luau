@@ -75,13 +75,51 @@ check("shrine fill reads floors and faces", L(s.Lighting.Ambient) >= F.Ambient a
 check("night sky only Colosseum and phase two", Profiles.nightSky("Combat:AshColosseum") and Profiles.nightSky("Unbound:BambooPass") and not Profiles.nightSky("Combat:BambooPass"))
 
 -- 2. Arena lights: braziers alone leave each centre dark; with fill every floor point is lit.
+-- D17 (creator on M4-01 Q1, "whatever looks better"): an arena that declares its own FillSpacing may have 16 lanterns,
+-- at a spacing of 70 or less; every other arena keeps 9. Before C-03: 225 passed; the Twins' court had 9 at 200 x 200.
+local function withinFillBudget(arena: any, fills: { any }): boolean
+	local budget = if arena.FillSpacing then 16 else 9
+	return #fills <= budget and Plan.Fill.Range <= 60 and (arena.FillSpacing == nil or arena.FillSpacing <= 70)
+end
 for id, boss in World.Bosses do
 	local braziers, fills = Plan.braziers(boss.Arena), Plan.fills(boss.Arena)
 	local legacy, dark = Plan.worstReach(boss.Arena, braziers, Plan.Brazier.Range, 2)
 	check(id .. " braziers alone leave dark floor (worst " .. string.format("%.2f", legacy) .. ")", legacy > 1 and dark ~= nil)
 	local worst = Plan.worstReach(boss.Arena, fills, Plan.Fill.Range, 2)
 	check(id .. " fill lights cover the whole floor (worst " .. string.format("%.2f", worst) .. ")", worst <= Plan.Reach)
-	check(id .. " fill light budget", #fills <= 9 and Plan.Fill.Range <= 60)
+	check(id .. " fill light budget", withinFillBudget(boss.Arena, fills))
+end
+-- 2b. C-03: the per-arena budget itself, on the real court and on made-up arenas.
+do
+	local V = roblox.Vector3.new
+	local twins = World.Bosses.TwinSentinels and World.Bosses.TwinSentinels.Arena
+	check("C-03 the Twins' court is 240 x 280 with FillSpacing 70 and 16 lanterns", twins ~= nil and twins.Size.X == 240
+		and twins.Size.Z == 280 and twins.FillSpacing == 70 and #Plan.fills(twins) == 16)
+	-- An arena declares its own spacing only when the default grid would leave dark floor, so the 16-lantern budget
+	-- never spreads to arenas that do not need it (Baize's 220 court is the next expected to declare).
+	for id, boss in World.Bosses do
+		local a = boss.Arena
+		if a.FillSpacing then
+			local plainArena = { Center = a.Center, Size = a.Size }
+			check("C-03 " .. id .. " declares a spacing only because the default grid leaves dark floor",
+				Plan.worstReach(plainArena, Plan.fills(plainArena), Plan.Fill.Range, 2) > Plan.Reach)
+		else
+			check("C-03 " .. id .. " keeps the default 9 or fewer", #Plan.fills(a) <= 9)
+		end
+	end
+	local big = { Center = V(0, 0, 0), Size = V(220, 100, 220), FillSpacing = 70 }
+	local bigFills = Plan.fills(big)
+	check("C-03 a 220 arena at spacing 70 gets 16 lanterns, all lit", #bigFills == 16 and Plan.worstReach(big, bigFills, Plan.Fill.Range, 2) <= Plan.Reach)
+	local plain = { Center = V(0, 0, 0), Size = V(220, 100, 220) }
+	local plainFills = Plan.fills(plain)
+	check("C-03 the same arena undeclared keeps 9 lanterns and leaves dark floor", #plainFills == 9
+		and Plan.worstReach(plain, plainFills, Plan.Fill.Range, 2) > Plan.Reach)
+	check("C-03 the guard passes the declared 220 arena", withinFillBudget(big, bigFills))
+	local loose = { Center = V(0, 0, 0), Size = V(150, 100, 150), FillSpacing = 75 }
+	check("C-03 a declared spacing above 70 fails the guard even with few lanterns", #Plan.fills(loose) <= 9
+		and not withinFillBudget(loose, Plan.fills(loose)))
+	local crowded = { Center = V(0, 0, 0), Size = V(240, 100, 280) }
+	check("C-03 16 lanterns without a declared spacing fail the guard", not withinFillBudget(crowded, bigFills))
 end
 
 -- 3. Audio lifetime under Roblox-like locking: re-entering a destruction in progress throws.

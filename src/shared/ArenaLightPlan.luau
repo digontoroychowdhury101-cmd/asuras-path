@@ -8,12 +8,14 @@ local Plan = {}
 
 Plan.FloorY = 0 -- arena floors sit at Y 0 (spawns at Y 3)
 Plan.Brazier = table.freeze({ Inset = 0.34, Height = 3, Range = 55, Brightness = 3 })
+-- MaxSpacing is the default grid pitch. An arena larger than about 206 studs square may declare its own,
+-- Arena.FillSpacing (decision D17), which test_combat_presentation holds to 70 or less and 16 lanterns.
 Plan.Fill = table.freeze({ Height = 18, Range = 60, Brightness = 0.9, MaxSpacing = 80 })
 -- A floor point counts as lit when it lies inside this share of a light's range; Roblox point
 -- light falloff makes the last stretch of the range too dim to separate actors from the floor.
 Plan.Reach = 0.85
 
-type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number } }
+type Arena = { Center: { X: number, Y: number, Z: number }, Size: { X: number, Y: number, Z: number }, FillSpacing: number? }
 
 function Plan.braziers(arena: Arena): { Vector3 }
 	local c, s, inset = arena.Center, arena.Size, Plan.Brazier.Inset
@@ -24,8 +26,8 @@ function Plan.braziers(arena: Arena): { Vector3 }
 	return result
 end
 
-local function axis(center: number, size: number): { number }
-	local count = math.max(1, math.ceil(size / Plan.Fill.MaxSpacing))
+local function axis(center: number, size: number, spacing: number): { number }
+	local count = math.max(1, math.ceil(size / spacing))
 	local result: { number } = {}
 	for i = 1, count do
 		table.insert(result, center + (i - (count + 1) / 2) * size / count)
@@ -35,8 +37,9 @@ end
 
 function Plan.fills(arena: Arena): { Vector3 }
 	local result: { Vector3 } = {}
-	for _, x in axis(arena.Center.X, arena.Size.X) do
-		for _, z in axis(arena.Center.Z, arena.Size.Z) do
+	local spacing = arena.FillSpacing or Plan.Fill.MaxSpacing
+	for _, x in axis(arena.Center.X, arena.Size.X, spacing) do
+		for _, z in axis(arena.Center.Z, arena.Size.Z, spacing) do
 			table.insert(result, Vector3.new(x, Plan.FloorY + Plan.Fill.Height, z))
 		end
 	end

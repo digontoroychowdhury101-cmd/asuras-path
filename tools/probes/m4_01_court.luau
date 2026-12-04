@@ -9,10 +9,11 @@
 --      ready once the Forest's ground is written;
 --   2. the player walks from the nearest altar, the Whispering Bamboo Shrine, to the gate, the route the objective names
 --      (a walk; a teleport only if a leg stalls, and the log says so). Nearest by walking, not only by the crow: a
---      shortest-path search over the terrain (grade at most 0.35, the walled court excluded; work/m4_01/route2.luau)
---      gives 1,284 studs from the Bamboo Shrine (938 straight) against 1,886 from the Gateway Glade (1,604 straight)
---      and 1,980 from the Bell Terrace. The legs below are that search's waypoints: north-east off the shrine's shelf,
---      east along z -3320, north up the court's west wall, then east along its north face to the door. The leg near
+--      shortest-path search over the terrain (grade at most 0.35, the walled court excluded; work/m4_01/route2.luau,
+--      and route3.luau for the 240 x 280 court of C-03) gives 1,258 studs from the Bamboo Shrine (938 straight); the
+--      200 x 200 court's search gave 1,284 against 1,886 from the Gateway Glade and 1,980 from the Bell Terrace. The legs
+--      below are route3's waypoints: north-east off the shrine's shelf, east along z -3330 past the far stair, north up
+--      the court's west wall at x -2050, then east along its north face to the door. The leg near
 --      (-2500, -3490) passes about 100 studs from the Fo05 pair;
 --   3. without Shen's flag the Interact key at the gate is refused (CourtSealed) and nothing spawns; placed inside the
 --      court with no fight, the player is put back outside the gate;
@@ -111,8 +112,8 @@ local ok, err = pcall(function()
 	local e = assert(standing(), "the player fell at the altar")
 	check("the player starts at the Bamboo Shrine altar", (e.Root.Position - home.Position).Magnitude <= 12)
 	local legs = { { -2600, -3600 }, { -2560, -3550 }, { -2500, -3490 }, { -2470, -3430 }, { -2430, -3370 }, { -2370, -3380 },
-		{ -2310, -3430 }, { -2290, -3370 }, { -2270, -3320 }, { -2210, -3320 }, { -2150, -3320 }, { -2090, -3320 }, { -2040, -3270 },
-		{ -2030, -3210 }, { -2030, -3150 }, { -2030, -3090 }, { -2030, -3030 }, { -2010, -2980 }, { -1950, -2980 },
+		{ -2310, -3430 }, { -2280, -3370 }, { -2250, -3330 }, { -2190, -3330 }, { -2130, -3330 }, { -2070, -3270 },
+		{ -2050, -3210 }, { -2050, -3150 }, { -2050, -3090 }, { -2050, -3030 }, { -2030, -2980 }, { -1970, -2980 },
 		{ gate.Outside.X, gate.Outside.Z }, { gate.Outside.X, gate.Placement.Z + 8 } }
 	local walked, stalls, started = true, 0, os.clock()
 	for _, leg in legs do

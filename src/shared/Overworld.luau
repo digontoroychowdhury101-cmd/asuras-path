@@ -300,7 +300,7 @@ Overworld.ReservedArenas = {
 	-- (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md), then drops to the hall floor.
 	SlumberingTitan = { Region = "Forest", Arena = { Center = v(-3950, 246, -3500), Size = v(180, 100, 180) } },
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, 241, -1700), Size = v(180, 100, 180) } },
-	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3100), Size = v(200, 100, 200) } },
+	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3140), Size = v(240, 100, 280) } },
 	AzureWyrm = { Region = "MountainAscent", Arena = { Center = v(-6200, 1166, -8400), Size = v(180, 100, 180) } },
 }
 
@@ -312,9 +312,10 @@ Overworld.ReservedArenas = {
 -- The Broken Processional Court of the Twin Sentinels, on the high shelf east of the Bellwood. Survey (heightAt before
 -- the pads, tools/test_twins_court.luau section 1): centre 177.5, 130.6..206.4 over the old 180 x 180 box; the shelf
 -- the way follows north stands 179..209. The court is a terrace at Floor (the voxel surface; the pad is two under it,
--- the floor slab's top one over it), cut into the east slope and built up on the west. The fight box is 200 x 200:
--- the arena fill lights (ArenaLightPlan, nine lanterns of range 60, checked by test_combat_presentation) light at most
--- about 206 studs square, so AR02's 240 x 280 court waits on a larger fill budget. The gate is on the north face; the
+-- the floor slab's top one over it), cut into the east slope and built up on the west. The fight box is AR02's 240 x 280
+-- (decision D17, card C-03), grown south from the 200 x 200 first build so the gate face stayed at Z -3000. The default
+-- nine fill lanterns light at most about 206 studs square, so the court declares FillSpacing 70: sixteen lanterns of
+-- range 60, worst reach about 0.81 (ArenaLightPlan; test_combat_presentation). The gate is on the north face; the
 -- forecourt and the way run level from it to the shelf, which falls gently north toward the Gateway Glade (175 at
 -- Z -2600, 115 at -2200, 40 at -1400; the walk from the glade altar never climbs steeper than 8 degrees).
 local COURT_FLOOR = 179
@@ -327,7 +328,7 @@ Overworld.Courts = {
 		Floor = COURT_FLOOR,
 		PadY = COURT_FLOOR - 2,
 		-- Centre Y 20 over the floor (ArenaLighting's rule), 100 tall.
-		Arena = { Center = v(-1900, COURT_FLOOR + 20, -3100), Size = v(200, 100, 200) },
+		Arena = { Center = v(-1900, COURT_FLOOR + 20, -3140), Size = v(240, 100, 280), FillSpacing = 70 },
 		-- Zhao stands at Spawn (facing the gate); AIService puts the Iron Ox at Spawn * CFrame.new(16, 0, 0), which at yaw 180
 		-- is 16 studs west: PartnerSpawn records where, so both spawn points are registered with the gate.
 		Spawn = at(-1892, COURT_FLOOR + 3, -3120, 180),
@@ -348,14 +349,14 @@ Overworld.Courts = {
 			Muster = { Center = v(-1900, COURT_FLOOR + 10, -2984), Size = v(46, 20, 32) },
 			-- The court's grounds, out to the backs of the broken outer walls (fight box + CourtRing + 6 a side). Anyone in
 			-- them but outside the Muster who is not fighting is put back at the gate.
-			Grounds = { Center = v(-1900, COURT_FLOOR + 20, -3100), Size = v(228, 100, 228) },
+			Grounds = { Center = v(-1900, COURT_FLOOR + 20, -3140), Size = v(268, 100, 308) },
 		},
 		-- Terrain: rectangles (half extents) at PadY, eased over Blend. The arena pad runs 2 past the outer walls' backs
 		-- (half size + CourtRing + 6 + 2), so their feet stand on the terrace. The west side is built up over a valley that
 		-- falls to about 55 at X -2200, so the arena and forecourt pads ease out over 150 and 120 studs: a narrower blend
 		-- steps more than 6 studs per 4 (test_overworld_terrain). The way keeps to the shelf east of the valley's lip.
 		Pads = {
-			{ Id = "Arena", X = -1900, Z = -3100, HX = 116, HZ = 116, Blend = 150 },
+			{ Id = "Arena", X = -1900, Z = -3140, HX = 136, HZ = 156, Blend = 150 },
 			{ Id = "Forecourt", X = -1860, Z = -2966, HX = 60, HZ = 24, Blend = 120 },
 			{ Id = "Way", X = -1790, Z = -2850, HX = 15, HZ = 92, Blend = 40 },
 		},
