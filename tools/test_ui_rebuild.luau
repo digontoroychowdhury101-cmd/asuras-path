@@ -113,6 +113,16 @@ check("title adopts the loading screen's live field, or builds one", string.find
 	and string.find(title, "TitleScene.build()", 1, true) and string.find(title, "TitleMotion.start(scene, camera)", 1, true))
 local loading = src("src/loading/Loading.client.luau")
 check("the loading screen is the 3D field", string.find(loading, "pcall(TitleScene.build)", 1, true) and string.find(loading, "TitleScene.Live = {", 1, true))
+-- Handover check, 4 Dec: lifted on build, the field showed a default blue sky, then a sky-coloured sheen along the far
+-- ground for six seconds until its textures streamed in.
+do
+	local preload = string.find(loading, "ContentProvider:PreloadAsync(content)", 1, true)
+	local lift = string.find(loading, "TweenService:Create(background, TweenInfo.new(2.4", 1, true)
+	check("the loading veil lifts only after the field's content has loaded", preload ~= nil and lift ~= nil and preload < lift
+		and string.find(loading, "MaterialService:GetBaseMaterialOverride(", 1, true) ~= nil
+		and string.find(loading, "FIELD_PRELOAD_CAP", 1, true) ~= nil)
+	check("the loading text waits for the field before dissolving", string.find(loading, "if not fieldPending and player:GetAttribute(\"AsuraClientReady\") == true", 1, true) ~= nil)
+end
 check("title stops the motion and restores lighting", string.find(title, "stop()\n\tTitleScene.destroy(scene)", 1, true) ~= nil)
 check("title offers exactly Begin Journey and Settings", string.find(title, '{ "Begin Journey", "Settings" }', 1, true) ~= nil)
 -- Play check, 4 Dec: Muted menu text and the light wash vanished into the sunset behind the block.

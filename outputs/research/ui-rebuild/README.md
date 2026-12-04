@@ -32,7 +32,8 @@ What was built, where it lives and how it was checked. The design rules and the 
 
 - Lune: `tools/test_ui_rebuild.luau` (new), `tools/test_title_scene.luau` (new) and the existing HUD, Arsenal, opening and device suites.
 - `verify_all`: see the commit.
-- Studio Play captures and the single-client and two-player results are recorded in `PLAYCHECK.md` (first run: 4 December, Development v309).
+- Studio Play captures and the single-client and two-player results are recorded in `PLAYCHECK.md` (first run: 4 December, Development v309; latest: sixth pass, Development v339).
+- Open from the sixth pass: a cyan band on the far ground during the first seconds of the title (cause not found), and the party strip with two real members (Studio test players cannot be friends).
 
 ## Party strip (4 December)
 

@@ -117,3 +117,37 @@ Fix, built by codex-worker and reviewed here:
 New test, `tools/test_title_settings_back.luau`: it failed before the fix (16 passed, 7 failed) and passes after it (23 passed, 0 failed). test_ui_rebuild (94/0) and test_device_layout (90/0) also pass.
 
 Play, single client: from the title, Down then Return opened Settings with Main hidden (`captures/title_settings_open_2026-12-04.jpg`). Backspace closed the window and the title came back with Settings focused, and Main was never shown (`captures/title_settings_back_returns_2026-12-04.jpg`). The in-game path (Respite > Settings > Back) is covered by the test only. It was not played.
+
+## 4 December, sixth pass: handover, title two-player at HEAD, Settings Back by mouse and gamepad, friend probe
+
+Studio session under `work/studio.lock` (a2b87bb1, claimed 21:21, released 21:36). Before any Play, all 366 mapped scripts matched HEAD ddc85e0 by source hash. No source changed between ddc85e0 and 516cd59, and the only working-tree change in `src` is the loading fix below.
+
+### Single client
+
+**Handover, loading to title (open defect).** The title wash fades in as intended, with no one-frame drop where it appears. Two recordings and plain screenshots all show the same problem. From about 2.5 s to 8.4 s after Play starts, a cyan band lies along the far ground, and the torii reads teal. Then the band goes and the torii turns dark in one frame. The mean frame brightness steps +7.7 at the band's start and −2.7 at its end. These steps, not the wash, fit the title review's "one-frame step". Evidence: `captures/2026-12-04_handover_cyan_band_frames.png` (the frames just before the start and just before the end), `captures/2026-12-04_handover_band_present.jpg` and `captures/2026-12-04_handover_band_settled.jpg`.
+- Ruled out by experiment:
+  - No instance added near the field, and no change to Lighting, the Atmosphere, the post effects or the camera children during the window.
+  - Not the video recorder: the band appears without it.
+  - Not the sky's environment map: removing and restoring the sky did not bring it back.
+  - Not the camera arriving or new geometry: a second field built 1 s earlier at a new location had no band.
+  - Not quality Level04 or Level08 held still.
+- Untested lead: the server builds the world in the same Studio process during those seconds (`PerfBudget` reported 24.9 Hz). The band may come from the engine's automatic quality stepping through levels as the frame rate recovers. Owed: find the level or engine state that draws it, and check a live client, where the server runs elsewhere.
+
+**Loading preload (built, reasoned, not proven on a cold cache).** The first recording opened on a default blue sky for a few frames: the title skybox had not arrived when the loading veil lifted. `src/loading/Loading.client.luau` now preloads the field (scene root, the title sky, and the MaterialService overrides for Grass and Slate) before the veil lifts. It caps the wait at 8 s, and the loading text waits for it before dissolving. Two new checks in `tools/test_ui_rebuild.luau` failed before the change (95 passed, 2 failed) and pass after it (97/0). In Studio the content was already cached, so only the absence of the blue sky is shown: the preload's effect on a cold first join is owed.
+
+**Settings Back, real input.** From the title, a real mouse click on Settings opened the Respite settings page and hid the title. A real click on the footer Back button closed the window and brought the title back. ButtonB, sent through Studio's input injection rather than a physical pad, did the same. Respite Main was never shown.
+
+### Two players (StudioTestService, 2 local clients, HEAD plus the loading change)
+
+16 checks passed, 0 failed:
+- Both clients ran the title, with the five-piece TitleKit.
+- Each HUD shows its own health ("100 / 100"; both players are at 100, so this check cannot tell own from other).
+- Each client sees both characters with the server's attire and looks (23 pieces each).
+- No private GUI leaks.
+- Observed, not judged: both clients still had the loading screen at report time, about 1 s after both were ready. No earlier run recorded this value.
+
+Friend probe: `IsFriendsWithAsync` between local test players −1 and −2 returns false both ways, without error. PartyService's friend rule therefore cannot form a party between Studio test players. I did not add the Studio-only seam (orchestrator decision, creator may overrule). The party strip with two real members is owed: it needs a live pair of friends, or a seam limited to `RunService:IsStudio()` and negative UserIds.
+
+### Studio hygiene
+
+Harness removed, `ServerStorage.StylAnimator` absent, and QualityLevel returned to Automatic in Edit (it had carried Level04 over from a Client test). Saved to Roblox as Development v339. Never published.

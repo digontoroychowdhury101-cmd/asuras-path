@@ -3,6 +3,7 @@
 -- 3D field: it builds the twilight scene (AsurasTitle.TitleScene) and starts its camera at once, shows
 -- the name and status over it, and leaves the scene running in TitleScene.Live for the title menu.
 local Players = game:GetService("Players")
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -109,8 +110,34 @@ tipLimit.Parent = tip
 gui.Parent = playerGui
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
+-- The field's sky, ground material and textures stream in after it is built. Shown at once, it opened on
+-- a default blue sky, then a sky-coloured sheen along the far ground until the roughness maps arrived.
+local FIELD_PRELOAD_CAP = 8 -- seconds; past this the veil lifts on whatever has arrived
+local fieldPending = true
+
+local function preloadField(scene: any)
+	local started = os.clock()
+	local function left(): number return FIELD_PRELOAD_CAP - (os.clock() - started) end
+	-- The ground's material override lives in MaterialService, which replicates after ReplicatedFirst runs.
+	while not game:IsLoaded() and left() > 0 do task.wait(0.1) end
+	local content: { Instance } = { scene.Root }
+	local sky = game:GetService("Lighting"):FindFirstChild("AsuraTitleSky")
+	if sky then table.insert(content, sky) end
+	local MaterialService = game:GetService("MaterialService")
+	for _, material in { Enum.Material.Grass, Enum.Material.Slate } do
+		local variant = MaterialService:FindFirstChild(MaterialService:GetBaseMaterialOverride(material), true)
+		if variant then table.insert(content, variant) end
+	end
+	local done = false
+	task.spawn(function()
+		pcall(function() ContentProvider:PreloadAsync(content) end)
+		done = true
+	end)
+	while not done and left() > 0 do task.wait(0.1) end
+end
+
 -- Build the field behind the veil. If anything fails, the veil simply stays, as the old plate did.
-task.spawn(function()
+local function raiseField()
 	local folder = ReplicatedFirst:WaitForChild("AsurasTitle", 10)
 	if not folder then return end
 	local okScene, TitleScene = pcall(require, folder:WaitForChild("TitleScene", 10) :: ModuleScript)
@@ -121,8 +148,14 @@ task.spawn(function()
 	if not built then warn("Title field failed to build: " .. tostring(scene)); return end
 	local stop = TitleMotion.start(scene, workspace.CurrentCamera)
 	TitleScene.Live = { Scene = scene, Stop = stop }
+	preloadField(scene)
 	if not gui.Parent then return end
 	TweenService:Create(background, TweenInfo.new(2.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+end
+task.spawn(function()
+	local ok, err = pcall(raiseField)
+	if not ok then warn("Title field failed: " .. tostring(err)) end
+	fieldPending = false
 end)
 
 -- On ready, the loading text fades while the title menu fades in over the same field.
@@ -147,7 +180,7 @@ end)
 while alive do
 	local hud = playerGui:FindFirstChild("AsuraHUD")
 	local character = player.Character
-	if player:GetAttribute("AsuraClientReady") == true and hud and hud:FindFirstChild("Vitals")
+	if not fieldPending and player:GetAttribute("AsuraClientReady") == true and hud and hud:FindFirstChild("Vitals")
 		and character and character:FindFirstChild("HumanoidRootPart") then
 		dissolve()
 		break
