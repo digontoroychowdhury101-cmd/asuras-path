@@ -206,6 +206,8 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 
 		local reduced = reducedMotion()
 		camera.CFrame = scene.Home * TitleMotion.pose(elapsed, Vector2.new(smoothX, smoothY), reduced)
+		-- The engine keeps geometry and lighting detail near Focus. Left at the spawn, it culled the field at low quality.
+		camera.Focus = CFrame.new(scene.Focus)
 
 		if count > 0 then
 			for i = 1, count do

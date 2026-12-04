@@ -400,6 +400,9 @@ check("first step calls BulkMoveTo exactly once", #h.bulkCalls == 1 and #h.bulkC
 stepFn(1 / 60)
 check("second step calls BulkMoveTo once more", #h.bulkCalls == 2)
 check("step updates camera CFrame from Home", h.camera.CFrame ~= scene.Home)
+-- A Scriptable camera keeps whatever Focus it had (the spawn, about 24,000 studs away). The engine
+-- scales geometry and lighting detail around Focus, so at low graphics quality the field went unrendered.
+check("step holds camera Focus on the torii", h.camera.Focus ~= nil and (h.camera.Focus.Position - scene.Focus).Magnitude < 0.01)
 
 -- Touch input contributes nothing to parallax.
 h.uis._lastInput = roblox.Enum.UserInputType.Touch

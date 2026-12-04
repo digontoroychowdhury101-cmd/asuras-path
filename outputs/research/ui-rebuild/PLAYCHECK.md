@@ -80,8 +80,16 @@ Placement (info): the strip sat at x 311 to 461, with the vitals plate starting 
 
 Pass at graphics Level21. The name holds against the sunset, and the unfocused menu items read in Bone. Evidence: `captures/title_legibility_fix_q21_2026-12-04.jpg`.
 
-**New finding:** at Automatic quality on this machine (Level02), the title field draws nothing behind the menu. The torii, the pampas and the ground are all missing, leaving an empty plain under the sky. Evidence: `captures/title_low_quality_level02_empty_field_2026-12-04.jpg`. The field is fine at Level21. This needs its own fix, probably the render fidelity or distance of the TitleKit meshes. It is not fixed here.
+**New finding:** at Automatic quality on this machine (Level02), the title field draws nothing behind the menu. The torii, the pampas and the ground are all missing, leaving an empty plain under the sky. Evidence: `captures/title_low_quality_level02_empty_field_2026-12-04.jpg`. The field is fine at Level21. Fixed in the next pass, below.
 
 ### Studio hygiene
 
 Rojo had synced the uncommitted working-copy `WorldService.luau` into Studio. I restored it to HEAD (hash 351395954) before saving. WorldService, TitleScreen, the client Bootstrap and PartyStrip all matched HEAD at save time. QualityLevel was returned to Automatic, `ServerStorage.StylAnimator` was absent, and the QA harness was removed. Saved to Roblox as Development v324. Never published.
+
+## 4 December, third pass: the title field at low graphics quality
+
+Cause: the title camera is Scriptable, and `src/loading/TitleMotion.luau` set its CFrame every frame but never its `Focus`. Focus stayed at the spawn, about 24,000 studs from the title field. Roblox keeps geometry and lighting detail near Focus, so at low quality it dropped the whole field.
+
+Fix: the title's render step now holds `camera.Focus` on the torii. `tools/test_title_scene.luau` has a new check, "step holds camera Focus on the torii". It failed before the fix (73 passed, 1 failed) and passes after it (74 passed, 0 failed).
+
+Play, single client, at Level02: Focus sits on the torii (282.5 studs from the camera). The torii, pampas, leaves and ground all render. Evidence: `captures/title_low_quality_level02_focus_fix_2026-12-04.jpg`, against the empty plain in `captures/title_low_quality_level02_empty_field_2026-12-04.jpg`. At this quality the near ground reads close to black because the low-quality lighting has no shadow or fill. The field is still readable. Level01 could not be tested: Studio returns it to Level02, so Level02 is the lowest this PC can check. A real low-end phone is still owed.
