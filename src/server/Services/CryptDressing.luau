@@ -85,7 +85,7 @@ function Dressing.Build(map: Instance, _layout: any, rng: Random)
 	Fx.mist(set, CFrame.new(380, -4, 875), Vector3.new(46, 6, 48), 2, 18, TEAL)
 	-- Way signs: back to the shrine at the landing, down to the nave from the gallery.
 	sign(set, "RETURN TO THE SHRINE  ↑", CFrame.new(520, 38, 1077.6))
-	sign(set, "THE TITAN'S HALL  ↓", CFrame.new(455, 19, 1077.6))
+	sign(set, "THE CAIRN'S HALL  ↓", CFrame.new(455, 19, 1077.6))
 end
 
 return Dressing

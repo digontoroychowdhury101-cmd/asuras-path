@@ -787,15 +787,15 @@ do
  check(#remotes.DialogueIntent.Packets==pktCount and refreshes==refBefore and engine:Get(7).qiEssence==qi1 and ore()==ore1,"stale-revision Choose on QuestClose is ignored and keeps Qi and ore put")
  DialogueService.Open(player,"Lin")
  check(latest().action=="Dialogue" and latest().npc=="Lin" and latest().node=="Greeting","re-opening Lin in person after closing gives her normal Greeting node")
- -- 9. Reveal stage 5 (Q14): "Tell me of Shen" keeps the Shen node until both the Feast and Founder tablets are read.
+ -- 9. Reveal stage 5 (Q14): "Tell me of Anselm" keeps the Shen node until both the Feast and Founder tablets are read.
  local function labelIndex(label) for i,c in Catalog.NPCs.Lin.Nodes[latest().node].Choices do if c.Label==label then return i end end;return nil end
  check(QuestRules.shenNode(nil)=="Shen" and QuestRules.shenNode({Feast=true})=="Shen" and QuestRules.shenNode({Feast=true,Founder=true})=="ShenLate","shenNode needs both the Feast and Founder tablets")
  assert(engine:Transaction(7,function(p) p.inventory.LoreEntries.Feast=nil;p.inventory.LoreEntries.Founder=true end))
- send({action="Choose",index=labelIndex("Tell me of Shen"),revision=latest().revision})
+ send({action="Choose",index=labelIndex("Tell me of Anselm"),revision=latest().revision})
  check(latest().node=="Shen" and latest().panel==nil,"with only the Founders' Ledger read, Lin still tells the order's story")
  send({action="Choose",index=1,revision=latest().revision})
  assert(engine:Transaction(7,function(p) p.inventory.LoreEntries.Feast=true end))
- send({action="Choose",index=labelIndex("Tell me of Shen"),revision=latest().revision})
+ send({action="Choose",index=labelIndex("Tell me of Anselm"),revision=latest().revision})
  check(latest().node=="ShenLate" and latest().panel==nil,"with Feast and Founder read, Lin answers with ShenLate (Q14)")
  send({action="Choose",index=1,revision=latest().revision})
  check(latest().node=="Greeting","Return from ShenLate goes back to Lin's Greeting")

@@ -220,4 +220,44 @@ if okFs then
 		check(gap >= 0.05 and gap <= 2, string.format("reserved %s floor sits on the terrain (gap %.1f)", id, gap))
 	end
 end
+-- Arena entrance faces (ArenaFaces): unset keeps the original north layout exactly; the other faces rotate it.
+do
+	local Faces = require("../src/shared/ArenaFaces")
+	local size = { X = 220, Z = 200 }
+	local north = Faces.walls(size, nil)
+	local legacy = { -- the hard-coded north layout this replaced
+		{ { 2, 100, 200 }, { -110, 48, 0 } }, { { 2, 100, 200 }, { 110, 48, 0 } }, { { 220, 100, 2 }, { 0, 48, -100 } },
+		{ { 97, 100, 2 }, { -61.5, 48, 100 } }, { { 97, 100, 2 }, { 61.5, 48, 100 } },
+	}
+	check(#north == 5, "five perimeter pieces with an entrance")
+	for i, want in legacy do
+		for k = 1, 3 do
+			check(near(north[i].Size[k], want[1][k]) and near(north[i].Offset[k], want[2][k]), "unset entrance keeps the north layout, piece " .. i)
+		end
+	end
+	local a = Faces.approach(size, nil)
+	check(near(a.Offset[3], 120) and a.Size[3] == 40 and a.Size[1] == 30, "unset entrance keeps the north approach slab")
+	for _, face in { "+Z", "-Z", "+X", "-X" } do
+		local nx, nz = Faces.normal(face :: any)
+		local walls = Faces.walls(size, face :: any)
+		check(#walls == 5, face .. ": five perimeter pieces")
+		local onFace, gapOk = 0, true
+		for _, w in walls do
+			local out = if nx ~= 0 then w.Offset[1] * nx else w.Offset[3] * nz
+			local half = if nx ~= 0 then size.X / 2 else size.Z / 2
+			if near(out, half) then
+				onFace += 1
+				local along = if nx ~= 0 then math.abs(w.Offset[3]) - w.Size[3] / 2 else math.abs(w.Offset[1]) - w.Size[1] / 2
+				gapOk = gapOk and near(along, Faces.Aperture / 2)
+			end
+		end
+		check(onFace == 2 and gapOk, face .. ": the entrance face is split round a 26-stud aperture")
+		local ap = Faces.approach(size, face :: any)
+		local out = if nx ~= 0 then ap.Offset[1] * nx else ap.Offset[3] * nz
+		local depth = if nx ~= 0 then ap.Size[1] else ap.Size[3]
+		local half = if nx ~= 0 then size.X / 2 else size.Z / 2
+		check(near(out - depth / 2, half) and ap.Offset[2] == -2, face .. ": the approach slab starts at the entrance face, outside the floor")
+	end
+	check(not pcall(Faces.walls, size, "up" :: any), "an unknown entrance face is refused")
+end
 print(string.format("Boss encounters: %d checks passed", checks))

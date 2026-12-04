@@ -441,8 +441,15 @@ Then: "it should be an arena-style battle, thinking of some massive underground 
 
 - **Brief, wake design and Baize contrast:** `titan-underhall/BRIEF.md`.
 - **Site:** under the deep Bellwood shelf, (-3950, 246, -3500).
-- **The wake:** the pilgrims' "Sleeping Elder", a bowl the player chooses to fill, and the line "Seventh. Is it morning?"
-- **Blockout:** `tools/blender/landmarks/titan_underhall.py`; renders in `titan-underhall/blockout/*.jpg`.
+- **The wake:** the pilgrims' "Sleeping Elder" and an empty cracked clay bowl the player chooses to fill with water from the drip pool. It costs nothing, so a player with 0 Essence is never locked out. He rises and says "The bowls are set." The line never says "Seventh"; only Shen does.
+- **Agy audit (`titan-underhall/AUDIT.md`), applied to the brief:**
+  - The ceiling is 60-68 and the pillars 46-54, to suit the real 20-stud rig.
+  - The dais and the bowl sit inside the ring. His pillar shard is offset east, with one chain.
+  - Debris is outside the ring, and the entry is a wall gallery from an east tunnel into the south vestibule.
+  - The four ring pillars are to be registered in `BossBodies.pillars` for the Colossus.
+  - Lighting has at most three shadow-casting lights and 12 studs of Terrain shell. The kit uses shared tiling materials.
+  - Orchestrator decision, creator may overrule. The audit's claim that phase 2 isn't crimson was wrong: the supplied sculpt is crimson.
+- **Blockout:** `tools/blender/landmarks/titan_underhall.py`, now at v2; renders are in `titan-underhall/blockout/*.jpg`.
 - **Concept images and audit:** `titan-underhall/inspiration/*.jpg` (Codex, gpt-image) and `titan-underhall/AUDIT.md`.
 - **Not built yet:** the kit pieces, the terrain void, the placement, the wake prompt and the seated pose. Item 2 (pillars and walls in a real arena) waits for this hall.
 
@@ -462,6 +469,6 @@ Result: **9 of 9 PASS.**
 | Two fighters, clients | Both see MaxHealth 1920 and the "Sized for 2" label |
 | Player A KO (seeded damage) | Back to 1600 and 384 within 0.27 s; player B alive |
 
-Note: after the drop, client B's label still read "Sized for 2" while its MaxHealth showed 1600, at label transparency 0.15. This is a fade-out lag or a stale label. It is recorded, not fixed.
+Note: after the drop, client B's label still read "Sized for 2" while its MaxHealth showed 1600, at label transparency 0.15. The report came within 0.4 s of the drop. That is inside `PartyScaleTag.luau` lines 96-106, where the label keeps its text while it fades and is then destroyed, so this is the designed fade, not a stale label. The harness now waits 0.6 s before that report; the next two-player sweep (O-03) should find the label gone.
 
 Terrain generation took 350 s with three Studio windows open.

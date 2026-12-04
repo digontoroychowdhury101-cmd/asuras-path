@@ -117,7 +117,7 @@ check("partial: discovered titles, locked hidden", partial.Inscriptions[1].Title
 check("partial: selecting a discovered entry shows its text", Codex.body(partial, "Bamboo") == Narrative.Lore.Bamboo.Text)
 check("partial: selecting a locked entry never shows its text", Codex.body(partial, "Dawn") ~= Narrative.Lore.Dawn.Text and not string.find(Codex.body(partial, "Dawn"), Narrative.Lore.Dawn.Text, 1, true))
 check("partial: remaining count", string.find(Codex.body(partial, nil), "7 inscriptions remain", 1, true) ~= nil)
-check("partial: rested sovereign named, others unbound", partial.Souls[1].Title == "Shen" and partial.Souls[2].Title == "Unbound sovereign")
+check("partial: rested sovereign named, others unbound", partial.Souls[1].Title == "Anselm" and partial.Souls[2].Title == "Unbound sovereign")
 local all, beaten = {}, {}
 for _, id in Narrative.LoreOrder do all[id] = true end
 for _, id in Narrative.Sovereigns do beaten[id] = true end

@@ -8,7 +8,7 @@ export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi:
 export type Carving={Court: string,Text: string} -- a line cut into a court's stone: read in place, never collected, pays nothing
 export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
 local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string},Carvings: {[string]: Carving}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={},Carvings={}}
-Catalog.Premise="Shen, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
+Catalog.Premise="Anselm, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
  Gao={Name="Master Smith Gao",X=-86,Y=603,Z=899,Color={74,57,49},Start="Greeting",Nodes={
   Greeting={Text="I lost my eyes to the <i>Splintering</i>. Still, I can hear the blood upon your blade. What burden have you brought?",Choices={
@@ -19,7 +19,7 @@ Catalog.NPCs={
  }},
  Lin={Name="Lady Lin · Keeper of the Censers",X=8,Y=603,Z=918,Color={145,121,117},Start="Greeting",Nodes={
   Greeting={Text="Emissary, the incense knows your name. Your soul cannot cross while the six sovereigns bind the Abyss. Rest, and let stolen Qi become strength.",Choices={
-   {Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Tell me of Shen",Next="Shen"},{Label="Farewell",Close=true}}},
+   {Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Tell me of Anselm",Next="Shen"},{Label="Farewell",Close=true}}},
   Ascend={Text="Vigor shelters the soul. Endurance steadies the stance. Strength and Dexterity guide steel; Arcane Qi gives sorrow a voice.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},
   Shen={Text="He called it salvation. Six disciples became sovereigns, their souls chained to the broken pillars. Lay all six to rest, and the road beyond death may open.",Choices={{Label="Return",Next="Greeting"}}},
  }},
@@ -33,7 +33,7 @@ Catalog.NPCs={
 -- Batches 17/20: the Bamboo and Pagoda tablets stand on their regions' authored routes (layout marks;
 -- Wraith had stood inside Baize's arena and Dawn on Wu's arena wall). Y is the floor + 3.
 Catalog.Lore={
- Pillars={Title="I · The Six Pillars",Region="DesecratedMonastery",X=13,Y=3,Z=-740,Qi=100,Text="Six celestial pillars held the Abyss beneath the jade mountain. Each bore a disciple's vow. Shen alone was trusted with their names."},
+ Pillars={Title="I · The Six Pillars",Region="DesecratedMonastery",X=13,Y=3,Z=-740,Qi=100,Text="Six celestial pillars held the Abyss beneath the jade mountain. Each bore a disciple's vow. Anselm alone was trusted with their names."},
  Feast={Title="II · The Last Supper",Region="DesecratedMonastery",X=48,Y=3,Z=-830,Qi=125,Text="The bowls were set for seven. At dawn, only the master's shadow remained. It cast six faces upon the wall."},
  Bell={Title="III · A Bell Without Echo",Region="DesecratedMonastery",X=-55,Y=3,Z=-918,Qi=125,Text="The monastery bell rang once when the first pillar fell. The second swallowed its echo. The sixth silenced the dead."},
  Emissary={Title="IV · The Uncrossed River",Region="DesecratedMonastery",X=72,Y=3,Z=-1070,Qi=150,Text="A phantom stood at the river of souls. The ferryman counted six chains around its heart. 'Return them to rest,' he said, 'and I shall return for you.'"},

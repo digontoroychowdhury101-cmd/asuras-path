@@ -38,31 +38,31 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	world.Regions.DesecratedMonastery.Bounds.Size.X = 900
 	local ai = profile({ SightRange = 220, FieldOfView = 360, HearingRange = 200, LeashRange = 1000,
 		AlertTime = 0.15, Aggression = 0.85, PatrolRadius = 0, ThinkRate = 15, ComboContinueChance = 0.8 })
-	local function phase(index: number, name: string, weapon: string, hp: number, moves: any, motion: string): any
+	local function phase(index: number, name: string, animationSet: string, weapon: string, hp: number, moves: any, motion: string): any
 		return { Index = index, Name = name, Weapon = weapon, HPFraction = if index == 2 then 0.5 else nil,
 			OnDeathblow = index == 2, Stats = { MaxHP = hp, MaxStamina = 260, PostureCapacity = hp * 0.24,
 				StrengthScale = 1.6, DexterityScale = 1.5, PoiseArmor = 0.5 }, AI = table.clone(ai),
-			AnimationSet = name, Attacks = moves, AttackInterval = if index == 2 then 2.2 else 3.2,
+			AnimationSet = animationSet, Attacks = moves, AttackInterval = if index == 2 then 2.2 else 3.2,
 			GapCloser = { Range = 40, Delay = 2.5, Cooldown = 7, Motion = motion },
 			Transition = if index == 2 then { Duration = 2.8, BodyColor = { 80, 110, 160 },
 				Shockwave = { Windup = 1.8, Radius = 32, Damage = 24, Posture = 40, Unblockable = true } } else nil }
 	end
 	local function boss(id: string, name: string, title: string, region: string, x: number, z: number, hp: number, weapon: string, moves: any, archetype: string, scale: number, motion: string)
 		local gateId = "Gate_" .. id
-		local unbound = phase(2, "Unbound", weapon, hp, moves, motion)
+		local unbound = phase(2, "Vow Unmade", "Unbound", weapon, hp, moves, motion)
 		unbound.Transition.Reveal = EncounterRules.PhaseReveal[id]
 		world.Bosses[id] = { Id = id, Name = name, Title = title, Region = region, Archetype = archetype, Scale = scale,
 			Arena = { Center = vec(x, 36, z), Size = vec(180, 100, 180) }, Spawn = at(x, z - 25), FogGate = gateId,
 			Essence = hp * 4, BodyColor = { 140, 154, 178 }, Victory = "LEGEND FELLED",
-			Phases = { phase(1, "Ancient Oath", weapon, hp, moves, motion), unbound } }
+			Phases = { phase(1, "Chained Vow", "Ancient Oath", weapon, hp, moves, motion), unbound } }
 		world.FogGates[gateId] = { Id = gateId, Boss = id, Placement = { X = x, Y = 12, Z = z + 90, Yaw = 0 }, Size = vec(26, 24, 2),
 			Trigger = { Center = vec(x, 10, z + 78), Size = vec(24, 20, 12) }, Inside = at(x, z + 70), Outside = at(x, z + 108) }
 	end
-	boss("VenerableBaize", "Baize", "The Frostbound", "BambooPass", 0, -1470, 1100, "Unarmed", Attacks.Baize, "Beast", 1.5, "Pillar")
-	boss("SlumberingTitan", "The Slumbering Titan", "Ancient of the Sunken Crypt", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 3, "Lunge")
-	boss("SovereignWu", "Wu", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
-	boss("TwinSentinels", "General Zhao", "The Twin Sentinels: Zhao and the Iron Ox", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
-	boss("AzureWyrm", "Azure Wyrm", "Overlord of the Heavenly Summit", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
+	boss("VenerableBaize", "Drust", "The Blood-Rimed Mute", "BambooPass", 0, -1470, 1100, "Unarmed", Attacks.Baize, "Beast", 1.5, "Pillar")
+	boss("SlumberingTitan", "Cairn", "The Unwoken Colossus", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 3, "Lunge")
+	boss("SovereignWu", "Hester", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
+	boss("TwinSentinels", "Marshal Voss", "The Twin Sentinels: Marshal Voss and the Horned Bulwark", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
+	boss("AzureWyrm", "Skarn", "Wyrm of the Ashen Stair", "SkyCitadel", 0, -2830, 1600, "Guandao", Attacks.Wyrm, "Dragon", 2.2, "Aerial")
 	local duo = world.Bosses.TwinSentinels
 	duo.Phases = { duo.Phases[1] }
 	-- The Titan is one supplied sculpt, so one form: the KO ends the fight (Titan imported the way Shen was, 3 Dec 2026).
@@ -70,8 +70,8 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	local titan = world.Bosses.SlumberingTitan
 	titan.Phases = { titan.Phases[1] }
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
-	-- Shown as the Iron Ox (creator, 2 Dec 2026); the id, weapon id and "Bull" clip prefix keep the old name.
-	duo.Partner = { Name = "The Iron Ox", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
+	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
+	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
 		Attacks = Attacks.Bull, Affinity = "Iron", Scale = 1.7 }
 	duo.Affinity = "Lightning"
 	local shen = world.Bosses.GrandmasterShen

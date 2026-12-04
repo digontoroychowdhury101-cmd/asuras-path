@@ -11,6 +11,7 @@ local Routes = require(Shared.Shared.SanctuaryRoutes)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Overworld = require(Shared.Shared.Overworld)
 local Narrative = require(Shared.Shared.NarrativeCatalog)
+local Faces = require(Shared.Shared.ArenaFaces)
 -- Expose an authored floor without moving it: the voxel ground must not cover an arena's lid. The smooth surface
 -- can protrude ~0.4 stud past the last voxel, so undercut inside the solid slab and let the Part lid own contact.
 local function exposeFloor(p: BasePart)
@@ -180,17 +181,15 @@ function Arenas.build(root: Instance)
 			shut[boss.FogGate] = true
 			dressCourt(folder, boss.Id)
 		end
-		part(folder, boss.Id .. "Approach", Vector3.new(30, 4, 40), center + Vector3.new(0, -2, s.Z / 2 + 20), Color3.fromRGB(61, 56, 48))
+		-- The entrance face (Arena.Entrance, ArenaFaces) is north (+Z) unless the site says otherwise; only the fog
+		-- aperture stays open there, and the approach slab runs out from it.
+		local entrance = (boss.Arena :: any).Entrance
+		local approach = Faces.approach(s, entrance)
+		local function v3(t: { number }): Vector3 return Vector3.new(t[1], t[2], t[3]) end
+		part(folder, boss.Id .. "Approach", v3(approach.Size), center + v3(approach.Offset), Color3.fromRGB(61, 56, 48))
 		local boundary: { Part } = {}
-		-- Entrance is on the north face; only the fog aperture remains open there.
-		for _, spec in {
-			{ Vector3.new(2, 100, s.Z), Vector3.new(-s.X / 2, 48, 0) },
-			{ Vector3.new(2, 100, s.Z), Vector3.new(s.X / 2, 48, 0) },
-			{ Vector3.new(s.X, 100, 2), Vector3.new(0, 48, -s.Z / 2) },
-			{ Vector3.new((s.X - 26) / 2, 100, 2), Vector3.new(-(s.X + 26) / 4, 48, s.Z / 2) },
-			{ Vector3.new((s.X - 26) / 2, 100, 2), Vector3.new((s.X + 26) / 4, 48, s.Z / 2) },
-		} do
-			local wall = part(folder, "AshPerimeter", spec[1], center + spec[2], Color3.fromRGB(198, 163, 81))
+		for _, spec in Faces.walls(s, entrance) do
+			local wall = part(folder, "AshPerimeter", v3(spec.Size), center + v3(spec.Offset), Color3.fromRGB(198, 163, 81))
 			wall.Material = Enum.Material.ForceField
 			table.insert(boundary, wall)
 		end

@@ -411,7 +411,7 @@ do
 
 	-- 6a. The numbers the clear is built from, as the code has them today.
 	check("the Twins' clear is worth 4,000 Essence (BossRoster hp 1000 x 4)", boss.Essence == 4000 and boss.Phases[1].Stats.MaxHP == 1000)
-	check("the pair is one boss id with the Ox as partner", boss.Partner ~= nil and boss.Partner.Name == "The Iron Ox" and World.Bosses.IronBull == nil
+	check("the pair is one boss id with the Bulwark as partner", boss.Partner ~= nil and boss.Partner.Name == "The Horned Bulwark" and World.Bosses.IronBull == nil
 		and World.Bosses.GeneralZhao == nil)
 	check("the pair carries one remembrance, not Shen's double", Catalog.BossTokens.TwinSentinels == nil)
 	check("the Twins are one of the six sovereigns", table.find(Narrative.Sovereigns, "TwinSentinels") ~= nil)

@@ -560,7 +560,7 @@ do
 			Snapshot = { State = "Idle", MaxHP = 1000, ActiveHP = 800, RecoverableHP = 0, Posture = 0, PostureCapacity = 300 } }
 	end
 	local oldRoot, newRoot = { Name = "HumanoidRootPart (first)" }, { Name = "HumanoidRootPart (streamed back)" }
-	local tracked = { [-1] = entity(-1, "General Zhao", oldRoot), [-2] = entity(-2, "The Iron Ox", { Name = "OxRoot" }) }
+	local tracked = { [-1] = entity(-1, "Marshal Voss", oldRoot), [-2] = entity(-2, "The Horned Bulwark", { Name = "OxRoot" }) }
 	local state = { Get = function(_, id) return tracked[id] end }
 	DuoBars.bind(view, { -1, -2 }, "Q")
 	DuoBars.update(view, state, nil, false)
@@ -568,7 +568,7 @@ do
 	check("acceptance 6: Zhao's row and tag are drawn", row and row.Tag and row.Tag.Adornee == oldRoot)
 	-- WorldStateController: a root that streams out clears entity.Root; the one that streams back is a new instance. A
 	-- whole model that streams out is untracked and re-tracked as a new entity with the same id.
-	tracked[-1] = entity(-1, "General Zhao", newRoot)
+	tracked[-1] = entity(-1, "Marshal Voss", newRoot)
 	tracked[-1].Snapshot.ActiveHP = 400
 	DuoBars.update(view, state, nil, false)
 	check("acceptance 6: after a stream-out the bar still reads the fighter's health", near(row.Drawn.Fill, 0.4))

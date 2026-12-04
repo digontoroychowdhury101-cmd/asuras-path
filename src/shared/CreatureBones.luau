@@ -45,6 +45,7 @@ local function colossus(): { Link }
 end
 
 Bones.Maps = table.freeze({
+	AsuraBoss_VenerableBaize_P1 = quadruped(),
 	AsuraBoss_VenerableBaize_P2 = quadruped(),
 	-- the Slumbering Titan's 28-bone biped (tools/blender/boss_import/rig_colossus.py, fit_colossus.py)
 	AsuraBoss_SlumberingTitan_P1 = colossus(),

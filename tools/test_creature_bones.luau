@@ -1,11 +1,11 @@
 --!nonstrict
--- Creature bone maps (src/shared/CreatureBones.luau) against the uploaded Baize phase 2 rig's skeleton, and the transform
--- arithmetic BossBones applies, on Lune's datatypes through tools/rig_scene.luau. This checks names and maths, not the
--- engine's skinning or a Studio view (that is the Play check in outputs/boss-integration-2026-12-03/HANDOFF.md).
+-- Check the Baize bone maps against the shared skeleton, and the transforms on Lune's datatypes through rig_scene.
+-- Actual skinning requires a Studio Play check.
 local roblox = require("@lune/roblox")
 local Scene = require("./rig_scene")
 local CF, V3 = Scene.CF, Scene.V3
 local Bones = Scene.load("src/shared/CreatureBones.luau", {})
+local Bodies = require("../src/shared/BossBodies")
 local workspaceStub = { CurrentCamera = nil }
 local Motion = Scene.load("src/client/Controllers/CreatureMotion.luau", { game = { GetService = function() return workspaceStub end } })
 
@@ -41,6 +41,40 @@ for _, link in map or {} do
 end
 for _, role in { "LegFL", "LegFR", "LegHL", "LegHR", "Neck", "Jaw", "Tail1" } do check("the map moves " .. role, roles[role]) end
 check("the Root and Hips bones are never turned (the body stays on the hurtboxes)", not seen.Root and not seen.Hips)
+
+local p1Template = "AsuraBoss_VenerableBaize_P1"
+local p1Map = Bones.Maps[p1Template]
+check("Baize phase 1 maps all the same bones as phase 2", p1Map ~= nil and #p1Map == #map)
+for i, link in p1Map or {} do
+	local p2Link = map[i]
+	check("Baize phase 1 drives " .. link.Bone .. " with its shared quadruped role",
+		p2Link and link.Bone == p2Link.Bone and link.Role == p2Link.Role and link.Weight == p2Link.Weight)
+end
+
+local p1Body = Bodies.ByTemplate[p1Template]
+check("the phase 1 template brings its own sculpt body", p1Body == "BaizeP1Sculpt")
+local shape = Bodies.shape(p1Body)
+check("the phase 1 body has seven capsules", shape and #shape.Capsules == 7)
+local regions = {}
+local boxCovers, reachCovers = shape ~= nil, shape ~= nil
+if shape then
+	local box = shape.Box
+	for _, capsule in shape.Capsules do
+		regions[capsule.Region] = (regions[capsule.Region] or 0) + 1
+		for _, point in { capsule.A, capsule.B } do
+			local x, y, z, radius = point[1], point[2], point[3], capsule.Radius
+			boxCovers = boxCovers and math.abs(x) + radius <= box[2]
+				and math.abs(y - box[1]) + radius <= box[3] and math.abs(z) + radius <= box[4]
+			reachCovers = reachCovers and V3.new(x, y, z).Magnitude + radius <= shape.Reach
+		end
+	end
+end
+for region, count in { Head = 1, Torso = 2, LeftArm = 1, RightArm = 1, LeftLeg = 1, RightLeg = 1 } do
+	check("Baize phase 1 capsule count for " .. region, regions[region] == count)
+end
+check("the phase 1 broad-phase box and reach cover every capsule", boxCovers and reachCovers)
+local hull = Bodies.hullFor(nil, p1Body)
+check("the phase 1 body has a world hull", hull and #hull == 6 and hull[1] > 0 and hull[2] > 0 and hull[3] > 0)
 
 -- The transform turns the bone about the root's axes at its own joint: rest * T == Angles * rest, joint fixed.
 for i, rest in { CF.new(1, 2, 3) * CF.Angles(0.4, -1.1, 0.25), CF.new(-0.5, 0, 4) * CF.Angles(-2.2, 0.3, 1.7), CF.identity } do

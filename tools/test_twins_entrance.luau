@@ -384,13 +384,13 @@ end
 
 -- 2. The exact full title ----------------------------------------------------------------------------------------------
 do
-	check("the fight's full title", boss.Title == "The Twin Sentinels: Zhao and the Iron Ox")
-	check("the two fighters' names", boss.Name == "General Zhao" and boss.Partner and boss.Partner.Name == "The Iron Ox")
+	check("the fight's full title", boss.Title == "The Twin Sentinels: Marshal Voss and the Horned Bulwark")
+	check("the two fighters' names", boss.Name == "Marshal Voss" and boss.Partner and boss.Partner.Name == "The Horned Bulwark")
 	check("the entry cue carries the full title", has("src/server/Services/AIService.luau", 'Characters.Cue("BossIntro", id, { boss = boss.Id, title = boss.Title,'))
 	check("the HUD's honorary line is the full title", has("src/client/Controllers/InterfaceController.luau", 'BossHud.decorate(self.BossFrame, if boss then boss.Title else ""'))
 	check("over the two rows, the title's head names the pair", string.match(boss.Title, "^([^:]+)") == "The Twin Sentinels"
 		and has("src/client/Controllers/InterfaceController.luau", 'string.match(boss.Title, "^([^:]+)")'))
-	check("the title's tail names both fighters", string.match(boss.Title, ":%s*(.+)$") == "Zhao and the Iron Ox")
+	check("the title's tail names both fighters", string.match(boss.Title, ":%s*(.+)$") == "Marshal Voss and the Horned Bulwark")
 	check("the codex's pair name is the title's head", has("src/client/Controllers/CodexView.luau", 'string.match(boss.Title or "", "^([^:]+)")'))
 	check("Iron Oath and the forge name the pair the same way", Arsenal.SoulNames.TwinSentinels == "the Twin Sentinels"
 		and Armor.Sets.IronOath.Requirement == "Lay the Twin Sentinels to rest")
@@ -568,8 +568,8 @@ do
 	check("the oath's carving is in the narrative catalogue", carving ~= nil and carving.Court == "TwinSentinels")
 	local text = carving and carving.Text or ""
 	check("the carving is short: two sentences, under 120 characters", #text > 20 and #text <= 120 and select(2, string.gsub(text, "[%.!?]", "")) <= 2, #text)
-	check("the carving names no one and gives nothing away by number", not string.find(text, "%d") and not string.find(text, "Zhao", 1, true)
-		and not string.find(text, "Ox", 1, true))
+	check("the carving names no one and gives nothing away by number", not string.find(text, "%d") and not string.find(text, "Voss", 1, true)
+		and not string.find(text, "Bulwark", 1, true))
 	local lower = string.lower(text)
 	for _, word in { "testament", "journey", "unlock", "delve", "tapestry", "realm", "embark", "forever", "destiny", "—" } do
 		check("the carving avoids '" .. word .. "'", not string.find(lower, word, 1, true))
@@ -620,7 +620,7 @@ do
 	assert(store:RecordBossDefeat(55, "GrandmasterShen", World.Bosses.GrandmasterShen.Essence))
 	local before = twins(Codex.summary(view(55)))
 	check("before the clear the codex keeps the pair unbound and unnamed", before and not before.Known and before.Title == "Unbound sovereign"
-		and not string.find(before.Hint, "Zhao", 1, true) and not string.find(before.Hint, "Ox", 1, true), before and before.Hint)
+		and not string.find(before.Hint, "Voss", 1, true) and not string.find(before.Hint, "Bulwark", 1, true), before and before.Hint)
 	-- A wipe after Zhao falls: his kill credit (mastery and ore, WorldService's commit) moves no sovereign flag.
 	assert(store:Transaction(55, function(p)
 		p.inventory.Materials.SpiritIronOre = (p.inventory.Materials.SpiritIronOre or 0) + 1
@@ -634,7 +634,7 @@ do
 	local after = Codex.summary(view(55))
 	local entry = twins(after)
 	check("after the first clear the pair is at rest under its pair name", entry and entry.Known and entry.Title == "The Twin Sentinels")
-	check("and the codex names both fighters", entry and entry.Hint == "Zhao and the Iron Ox, at rest", entry and entry.Hint)
+	check("and the codex names both fighters", entry and entry.Hint == "Marshal Voss and the Horned Bulwark, at rest", entry and entry.Hint)
 	check("the clear counts one sovereign", after.Rested == rested + 1)
 	assert(store:RecordBossDefeat(55, "TwinSentinels", boss.Essence))
 	check("a replayed clear changes nothing in the codex", Codex.summary(view(55)).Rested == after.Rested and twins(Codex.summary(view(55))).Hint == entry.Hint)
@@ -668,7 +668,7 @@ do
 	check("ids: TwinSentinels, GeneralZhao, IronBull and the legacy alias", World.Bosses.TwinSentinels ~= nil and Data.Entrance.GeneralZhao and Data.Entrance.IronBull
 		and Arsenal.LegacyBosses.AshPagodaGeneral == "TwinSentinels" and boss.Partner.Weapon == "IronBullMaul")
 	check("the pair's two gifts", Arsenal.Recipes.HeavenPiercingGuandao.Boss == "TwinSentinels" and Arsenal.Recipes.Thunderfall.Boss == "TwinSentinels")
-	check("the pair's forge line", Arsenal.Prices.TwinSentinels == "Zhao and the Ox paid with what kept them two")
+	check("the pair's forge line", Arsenal.Prices.TwinSentinels == "Voss and the Bulwark paid with being two")
 	check("forge order", table.concat(Arsenal.TokenOrder, ",") == "GrandmasterShen,DemonicChimera,VenerableBaize,SlumberingTitan,SovereignWu,TwinSentinels,AzureWyrm")
 	check("Iron Oath: the pair's flag, 3,600 Essence and two Starfall Shards", Armor.Sets.IronOath.Boss == "TwinSentinels" and Armor.Sets.IronOath.Price == 3600
 		and Armor.Sets.IronOath.Material == "StarfallShard" and Armor.Sets.IronOath.Need == 2)

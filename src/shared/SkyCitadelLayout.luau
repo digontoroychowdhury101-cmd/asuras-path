@@ -60,7 +60,7 @@ L.zone(r, "SC_Bastion", "the last bastion", -74, 74, -2670, -2738)
 L.zone(r, "SC_Arena", "the summit", -98, 98, -2738, -2928)
 L.door(r, "SC_Bridge", "SC_Stair", 0, -20, -2620, "Heaven's stair")
 L.door(r, "SC_Stair", "SC_Bastion", 0, 0, -2670, "Last bastion")
-L.door(r, "SC_Bastion", "SC_Arena", 0, 0, -2738, "Wyrm's fog gate")
+L.door(r, "SC_Bastion", "SC_Arena", 0, 0, -2738, "Skarn's fog gate")
 r.SpawnZones = { SC_Monk_Bridge = "SC_Bridge", SC_Swordsman_Gate = "SC_Stair" }
 r.Groves = {}
 

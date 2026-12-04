@@ -94,7 +94,7 @@ L.door(r, "SD_Descent", "SD_DescentStair", 502, 30, 1056, "Descent stair")
 L.door(r, "SD_DescentStair", "SD_Gallery", 468, 15, 1056, "Incense gallery")
 L.door(r, "SD_Gallery", "SD_GalleryStair", 455, 15, 1022, "Gallery stair")
 L.door(r, "SD_GalleryStair", "SD_Nave", 455, 0.2, 988, "Gallery foot")
-L.door(r, "SD_Nave", "SD_Arena", 520, 0.2, 970, "Titan's fog gate")
+L.door(r, "SD_Nave", "SD_Arena", 520, 0.2, 970, "Cairn's fog gate")
 L.door(r, "SD_Nave", "SD_Ossuary", 380, 0.2, 968, "Ossuary")
 L.door(r, "SD_Ossuary", "SD_Reliquary", 366, 0.2, 901, "Sarcophagus lids") -- the pit lip; the line then runs down the lids
 L.door(r, "SD_Reliquary", "SD_Loft", 380, 16, 832, "Bone stair")

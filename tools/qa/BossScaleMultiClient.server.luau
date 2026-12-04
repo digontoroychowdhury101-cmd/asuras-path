@@ -180,6 +180,7 @@ local ok, err = xpcall(function()
 			seconds = os.clock() - fellAt, bAlive = C.GetEntity(B.UserId).Fighter.State ~= "KO" })
 
 	if B.Parent then
+		task.wait(0.6) -- PartyScaleTag fades out over 0.4 s keeping its last text, then destroys the label
 		local r = report(B)
 		info("client B after the drop", r)
 	end

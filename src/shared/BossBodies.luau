@@ -27,6 +27,18 @@ Bodies.Shapes = table.freeze({
 		c("LeftLeg", { -0.8, -1.15, 1.25 }, { -0.8, -2.58, 1.4 }, 0.42),
 		c("RightLeg", { 0.8, -1.15, 1.25 }, { 0.8, -2.58, 1.4 }, 0.42),
 	}, Box = { -1.0, 1.8, 2.1, 3.6 }, Reach = 3.6 },
+	-- Venerable Baize's phase 1 rig has staggered paws and a long, curled tail.
+	-- Fitted to 346,060 rest vertices at scale 1: 65.0% lie inside the capsules and 89.7% inside or within 0.3 studs.
+	-- The mane crest and outer tail tufts stand clear. The lowest paw is at y = -3.
+	BaizeP1Sculpt = { Capsules = {
+		c("Head", { -0.22, -0.56, -2.18 }, { -0.61, -1.19, -2.72 }, 0.91),
+		c("Torso", { 0.16, -0.31, -2.1 }, { -0.27, -0.86, 2.48 }, 1.46),
+		c("Torso", { -0.04, -1.2, 3.35 }, { 0.03, 0.38, 5.9 }, 0.85), -- the plumed tail
+		c("LeftArm", { -0.96, -1.02, 0.31 }, { -2.1, -2.34, -2.03 }, 0.69),
+		c("RightArm", { 1.49, -1.36, -1.02 }, { 1.63, -2.17, -3.03 }, 0.83),
+		c("LeftLeg", { -0.09, -0.88, 2.08 }, { -0.83, -2.24, 4.04 }, 0.76),
+		c("RightLeg", { 0.33, -0.67, 1.83 }, { 1.35, -2.29, 1.63 }, 0.71),
+	}, Box = { -0.9, 2.8, 2.15, 6.8 }, Reach = 6.8 },
 	-- Venerable Baize's sculpt (phase 2 rig, model 114892056678829): longer, lower-headed and wider-legged than the stand-in
 	-- costume, so its skin carries its own body (BossSkin, Bodies.ByTemplate). Fitted 3 Dec 2026 to the rig's 311,774
 	-- vertices in the root's frame at scale 1: 47% of them lie inside these capsules and 73% within 0.3 studs (fur tips and
@@ -75,12 +87,17 @@ Bodies.Shapes = table.freeze({
 -- is already there (BossSkin applyBody).
 local TITAN_HULL = { 5.25, 2.6, 5.05, 0.15, 0.4, -0.425 }
 Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 },
+	BaizeP1Sculpt = { 2.8, 1.8, 6.35, -0.05, -0.52, -0.37 }, -- muzzle to haunch, above the paws
 	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 }, -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
 	TitanSculpt = TITAN_HULL, Colossus = TITAN_HULL })
 
 -- A production skin with its own proportions brings its own body: BossSkin swaps the hurt capsules and the hull when the
 -- skin attaches and marks the actor AsuraBody = key, so the fight reads the body players see in that phase.
-Bodies.ByTemplate = table.freeze({ AsuraBoss_VenerableBaize_P2 = "BaizeSculpt", AsuraBoss_SlumberingTitan_P1 = "TitanSculpt" } :: { [string]: string })
+Bodies.ByTemplate = table.freeze({
+	AsuraBoss_VenerableBaize_P1 = "BaizeP1Sculpt",
+	AsuraBoss_VenerableBaize_P2 = "BaizeSculpt",
+	AsuraBoss_SlumberingTitan_P1 = "TitanSculpt",
+} :: { [string]: string })
 
 -- The world hull an actor has now: its skin's body if one is attached, else its archetype's.
 function Bodies.hullFor(model: Instance?, archetype: string?): { number }?

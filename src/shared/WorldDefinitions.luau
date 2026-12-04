@@ -18,7 +18,8 @@ type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motio
 
 export type Vec3 = { X: number, Y: number, Z: number }
 export type Placement = { X: number, Y: number, Z: number, Yaw: number }
-export type Bounds = { Center: Vec3, Size: Vec3 }
+-- Entrance: a boss arena's open face (ArenaFaces); unset means +Z (north).
+export type Bounds = { Center: Vec3, Size: Vec3, Entrance: ("+Z" | "-Z" | "+X" | "-X")? }
 export type RegionId = "Sanctuary" | "DesecratedMonastery" | "BambooPass" | "AshColosseum" | "SanctuaryDepths" | "CelestialPagoda" | "SkyCitadel" | "Forest" | "GoldenRavine" | "AridBasin" | "Snowfields" | "MountainAscent"
 export type WeaponType = "Unarmed" | "Jian" | "Dao" | "Guandao" | "Catalyst" | "PrayerOfTheDefiled" | "CalamityBoneCleaver" | "HeavenPiercingGuandao"
 
@@ -644,7 +645,7 @@ World.Spawns = {
 World.Bosses = {
 	GrandmasterShen = {
 		Id = "GrandmasterShen",
-		Name = "Shen",
+		Name = "Anselm",
 		Title = "The Fallen Abbot",
 		Region = "AshColosseum",
 		Arena = { Center = v(0, 20, -1960), Size = v(120, 60, 130) },
@@ -655,7 +656,7 @@ World.Bosses = {
 		Phases = {
 			{
 				Index = 1,
-				Name = "Disciplined Master",
+				Name = "Chained Vow",
 				Weapon = "Guandao", -- the supplied sculpt carries the guandao in both forms (BossArmaments)
 				MixUp = { Jitter = 0.35, Feint = 0.2, Flourish = 0.14 },
 				HPFraction = nil,
@@ -695,7 +696,7 @@ World.Bosses = {
 			{
 				Index = 2,
 				MixUp = { Jitter = 0.45, Feint = 0.28, Flourish = 0.08 },
-				Name = "Demonic Chimera",
+				Name = "The Sundered Host",
 				Weapon = "Guandao",
 				HPFraction = 0.5,
 				OnDeathblow = true,

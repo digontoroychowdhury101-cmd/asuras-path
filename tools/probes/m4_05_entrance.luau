@@ -16,7 +16,7 @@
 --   6a. the clue: the court's OathTablet carries NarrativeCatalog.Carvings.TwinOath, is non-solid and decorative, set in
 --      the west guard plinth's face, near the gate;
 --   6b. the codex, on an in-memory store: unbound before, still unbound after Shen only, the pair named after a seeded
---      first clear ("The Twin Sentinels" / "Zhao and the Iron Ox, at rest").
+--      first clear ("The Twin Sentinels" / "Marshal Voss and the Horned Bulwark, at rest").
 -- Client side (the clips, the frame, the sounds) cannot be seen from here: run the client snippet first.
 --
 -- Client snippet: run in the Play client (execute_luau in the client) BEFORE the probe's Stage reads "entering". It
@@ -148,7 +148,7 @@ local ok, err = pcall(function()
 		assert(engine:RecordBossDefeat(key, "TwinSentinels", boss.Essence))
 		local rested = entry()
 		check("codex, after the seeded first clear: the pair's name and both fighters", rested and rested.Known and rested.Title == "The Twin Sentinels"
-			and rested.Hint == "Zhao and the Iron Ox, at rest", rested and (rested.Title .. " / " .. rested.Hint))
+			and rested.Hint == "Marshal Voss and the Horned Bulwark, at rest", rested and (rested.Title .. " / " .. rested.Hint))
 	end
 
 	local player = assert(waitFor(function() local list = Players:GetPlayers(); return if #list == 1 then list[1] else nil end, 45),
@@ -231,7 +231,7 @@ local ok, err = pcall(function()
 	local d = intro and intro.D or {}
 	check("the entry cue lists both Twins, Zhao first", type(d.members) == "table" and #d.members == 2 and d.members[1] == zhao.Id and d.members[2] == ox.Id
 		and zhao.Model:GetAttribute("AsuraLookKey") == "GeneralZhao" and ox.Model:GetAttribute("AsuraLookKey") == "IronBull")
-	check("the entry cue carries the exact full title", d.title == "The Twin Sentinels: Zhao and the Iron Ox", d.title)
+	check("the entry cue carries the exact full title", d.title == "The Twin Sentinels: Marshal Voss and the Horned Bulwark", d.title)
 	check("the entry shot is 2.4 s", d.shot == 2.4, d.shot)
 	for _, case in { { zhao, "GeneralZhao_P1_Intro" }, { zhao, "GeneralZhao_P1_IntroReady" }, { ox, "IronBull_P1_Transform" } } do
 		local id = case[1].Model:GetAttribute("AsuraBossAnimation_" .. case[2])
