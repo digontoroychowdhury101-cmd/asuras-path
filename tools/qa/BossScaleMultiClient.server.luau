@@ -103,6 +103,8 @@ local ok, err = xpcall(function()
 		info(boss.Name .. " staged beside the players", { at = vec(e.Root.Position), ground = hit ~= nil, state = e.Fighter.State })
 	end
 	info(boss.Name .. " caps at spawn", { maxHP = e.Fighter.MaxHP, posture = e.Fighter.PostureCapacity, base = { base.MaxHP, base.PostureCapacity } })
+	untilTrue(function() return e.Model:GetAttribute("AsuraSkinStatus") ~= nil end, 5) -- BossSkin attaches just after spawn
+	info(boss.Name .. " skin on the server", { skin = e.Model:GetAttribute("AsuraSkinStatus"), body = e.Model:GetAttribute("AsuraBody") })
 
 	local want2 = { hp = base.MaxHP * 1.2, posture = base.PostureCapacity * 1.08 }
 	local scaled = untilTrue(function()

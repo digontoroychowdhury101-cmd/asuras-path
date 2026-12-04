@@ -472,3 +472,52 @@ Result: **9 of 9 PASS.**
 Note: after the drop, client B's label still read "Sized for 2" while its MaxHealth showed 1600, at label transparency 0.15. The report came within 0.4 s of the drop. That is inside `PartyScaleTag.luau` lines 96-106, where the label keeps its text while it fades and is then destroyed, so this is the designed fade, not a stale label. The harness now waits 0.6 s before that report; the next two-player sweep (O-03) should find the label gone.
 
 Terrain generation took 350 s with three Studio windows open.
+
+## Baize phase 1 in the game (4 December 2026)
+
+The creator approved the upload ("Yes."), relayed by the orchestrator. Uploaded to user 3148600636; all four assets are approved. The ledger is `work/boss_import/baize_p1/upload/uploads.json` (local only; `work/` is ignored).
+
+| Asset | ID |
+|---|---|
+| Model `VenerableBaizeP1_Rig_Geo.glb` (19.8 MB, 17 chunks of about 17.6k triangles, 37 bones) | 112369283687288 |
+| Image `T_VenerableBaizeP1_diffuse` | 94199861667996 |
+| Image `T_VenerableBaizeP1_normal` (baked from the 1M sculpt) | 110180991341930 |
+| Image `T_VenerableBaizeP1_roughness` | 121533797281513 |
+| Metalness: the existing flat-black map | 125081447625785 |
+
+**Normal bake.** The 1,000,000-triangle sculpt was baked onto the 300,000-triangle rig at 2048, tangent space, in Cycles. In the matched before and after renders, the face, eyes, fangs, claws, tail and mane read the same, and the bake brings back the skin wrinkles the decimation flattened. Sheet: `work/boss_import/sheets/baize_p1_bake.jpg`.
+
+**Template.** `ServerStorage.AsuraAssets.AsuraBoss_VenerableBaize_P1` was built by `tools/qa/BuildBossTemplate.luau` (Codex) at scale 5.5. It matches the phase 2 template bone for bone:
+- 17 MeshParts, each with `AsuraBone = HumanoidRootPart`, `AsuraSkinned = "true"`, an `AsuraBind` and a SurfaceAppearance with all four maps;
+- one Motor6D, and 37 bones under `RootPart`;
+- the head toward -Z, the paws at y -3, and a size of 5.46 x 4.64 x 10.45 studs at scale 1.
+
+`BossTemplateCheck` does not apply: its R15 limb checks are for upright humanoids.
+
+**Studio sync.** Studio's BossBodies (it was at 7a5d4d7) and CreatureBones (at d9e7583) were replaced with HEAD, and both hashes were checked. The change only adds: `BaizeP1Sculpt`, the P1 template's body and bone map, and `chargeStop`.
+
+**Play check, single client (Studio).**
+- **Phase 1:** `Template:AsuraBoss_VenerableBaize_P1`, `AsuraBody = BaizeP1Sculpt`. The hull is 4.2 x 2.7 x 9.5 at scale 1.5, and all 17 meshes are visible.
+- **Walk-in:** Baize holds at 7.1 to 7.3 studs from the held player. The P1 body's standoff is 7.29.
+  - Twice in 20 s he pounced to the perch at Y 645.7 and came back.
+- **Phase change:** HP was set to 45%. Phase 2 came in 0.8 s: `Template:..._P2`, `BaizeSculpt`, hull 4.5 x 2.7 x 10.8, 15 meshes. HP was kept (495 of 1100).
+- **Bones on the client:** over 3 s the jaw moved 5.4°, the tail 14.2°, the neck 7.3° and the spine 4.2°. The legs rest while he stands.
+  - Bones only move once the player is past the title screen. Before that, the camera is 16,800 studs away, outside BossBones' 260-stud range.
+- **Screenshot:** `baize-p1-wired/play_p1_single.jpg`. Ivory fur, the cyan eyes, mane, claws and the plumed tail render with no skinning tears.
+- **Open:** the perch pillars stand on the old summit site. Their base (Y 611) is 8.8 studs under the ground at the perch, so the perch is 26 studs up. This is waiting on the Frostmere shrine move.
+
+**Play check, two players (recorded apart).** This run used `tools/qa/BossScaleMultiClient.*` with `BossScaleQA_Boss = "VenerableBaize"`, injected in memory and removed before the save.
+
+Result: **10 of 10 PASS.**
+- Health scaled to 1320 (1100 × 1.2) and posture to 285.12.
+- Each client sees `Template:AsuraBoss_VenerableBaize_P1`, 17 meshes shown, `BaizeP1Sculpt`, MaxHealth 1320 and "Sized for 2".
+- When player A was knocked out, Baize went back to 1100 and 264 within 0.05 s.
+
+The client report now carries the skin status, template, meshes shown and body.
+
+**Saved** to Development as version 303. Nothing was published.
+
+**Next.**
+- Authored clips, uploaded as Animation assets.
+- Re-fit the frost pillars and perch when the landmark loop sends the shrine site.
+- Activating Baize in the overworld has no owner yet.

@@ -37,6 +37,14 @@ event.OnClientEvent:Connect(function(op, arg)
 		local h = model and model:FindFirstChildOfClass("Humanoid")
 		local gui = model and model:FindFirstChild("PartyScaleTag")
 		local label = gui and gui:FindFirstChildOfClass("TextLabel")
+		-- the skin this client sees (BossSkin parents it under the actor as AsuraBossSkin) and how many of its meshes show
+		local skin = model and model:FindFirstChild("AsuraBossSkin")
+		local skinShown = 0
+		if skin then
+			for _, d in skin:GetDescendants() do
+				if d:IsA("MeshPart") and d.Transparency < 1 then skinShown += 1 end
+			end
+		end
 		local anyTag = false
 		for _, d in workspace:GetDescendants() do
 			if d.Name == "PartyScaleTag" and d:IsA("BillboardGui") then anyTag = true break end
@@ -49,6 +57,8 @@ event.OnClientEvent:Connect(function(op, arg)
 			shenRoot = shenRoot and { math.round(shenRoot.Position.X), math.round(shenRoot.Position.Y), math.round(shenRoot.Position.Z) },
 			me = root and { math.round(root.Position.X), math.round(root.Position.Y), math.round(root.Position.Z) },
 			shenModels = count,
+			skinStatus = model and model:GetAttribute("AsuraSkinStatus"), skinTemplate = skin and skin:GetAttribute("Template"),
+			skinShown = skinShown, body = model and model:GetAttribute("AsuraBody"),
 		})
 	end
 end)
