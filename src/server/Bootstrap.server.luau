@@ -196,9 +196,11 @@ local function hydrate(player: Player)
 		return
 	end
 	-- The overworld builds after the server is ready, so on a young server a returning warrior's altar may still be
-	-- writing its ground. Wait (bounded) for the altar tiles before the character spawns there; later this returns at once.
-	if OverworldWorld and OverworldWorld.WaitReady then
-		OverworldWorld.WaitReady(ALTAR_GROUND_WAIT, "Altars")
+	-- writing its ground. Wait (bounded) for that altar's tiles before the character spawns there; a Sanctuary altar,
+	-- or any altar once the server has run a few seconds, returns at once.
+	if OverworldWorld and OverworldWorld.WaitSpawnGround then
+		local world = profile.souls.world
+		OverworldWorld.WaitSpawnGround(if type(world) == "table" then world.activeAltar else nil, ALTAR_GROUND_WAIT)
 	end
 	if not player.Parent or shuttingDown then
 		return

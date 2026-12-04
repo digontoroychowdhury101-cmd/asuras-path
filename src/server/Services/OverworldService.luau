@@ -742,6 +742,15 @@ function OverworldService.WaitReady(timeout: number, area: string?): boolean
 	return true
 end
 
+-- A joining warrior spawns at their last altar. Only an overworld altar has ground still being written on a young server:
+-- wait (bounded) for that altar's tiles; any other altar (the Sanctuary's) returns at once. False on timeout or failure.
+function OverworldService.WaitSpawnGround(altarId: string?, timeout: number): boolean
+	if not Overworld.Active or type(altarId) ~= "string" or Overworld.Altars[altarId] == nil then
+		return true
+	end
+	return OverworldService.WaitReady(timeout, altarId)
+end
+
 -- Ownership: the instances under Map_Overworld and every terrain tile box written (Terrain.Manifest).
 function OverworldService.Manifest(): any
 	local names = {}
