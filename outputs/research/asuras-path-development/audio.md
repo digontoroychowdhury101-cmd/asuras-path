@@ -376,3 +376,68 @@ The creator renamed "Jade Cataclysm" to "the Splintering" and approved re-voicin
   - `src/shared/PresentationAssets.luau:81` carries the new id. The ledger row and the `manifest.csv` row describe the new take.
   - `src/shared/NarrativeCatalog.luau:13` reads "I lost my eyes to the <i>Splintering</i>."
 - **Not checked by ear:** I cannot listen. The pass test is that Eldrin sounds like Gao's other three lines and says "Splintering" cleanly.
+
+## S-01 (D18), 4 Dec 2026: draught, caw, thunder
+
+Three ElevenLabs sound effects, model `eleven_text_to_sound_v3`, `prompt_influence` 0.5, `generations_count` 1, one generation each, no retries. Nothing uploaded and no `src/` edit yet.
+
+**Counter (`account_get_usage`, Starter plan):** before 10,965 of 40,000 characters, overage 0 USD; after 11,007, overage 0 USD. Used 42 (tool prices 20 + 5 + 16.7). Estimates were 125 in total, so about 29,000 stayed free. No add-on, top-up or usage billing was touched.
+
+| File (raw, `audio/sfx/`) | Prompt (all end "No voices, no music.") | Settings | Credits | Raw dur | LUFS | Peak |
+|---|---|---|---|---|---|---|
+| `s01_draught_loop.mp3` | Soft cold air draught seeping through a narrow crack in an old stone wall, low hollow whisper, faint stone-cavity resonance, steady and quiet, no gusts, dark fantasy crypt. | 6 s, loop on | 20 | 6.00 s | -35.2 | -17.6 |
+| `s01_crow_caw.mp3` | A single crow caw, one harsh raspy call from a large black raven, dry, close, short natural tail, no other birds, no wind. | 1.5 s | 5 | 1.48 s | -26.7 | -15.9 |
+| `s01_thunder.mp3` | One huge thunderclap, sharp electric crack then a deep rolling boom with a long rumbling tail fading into distance, dark fantasy storm, no rain. | 5 s | 16.7 | 5.00 s | -17.2 | -1.4 |
+
+Measured with soundfile (libsndfile mp3 decode) and pyloudnorm; peaks are sample peaks. No ffmpeg on this machine.
+
+**Fixes made by re-cutting (no regeneration), script `audio/normalised/normalise_s01.py`:**
+- Draught: the raw "loop" fades from -34 to -55 dB over its first 1.6 s and the ends differ by 7.4 dB (50 ms RMS), so it does not loop. The deliverable is the steady part from 2.3 s, gust-levelled (250 ms RMS pulled to its median), 0.5 s equal-power crossfade, 3.2 s. Seam energy within 0.4 dB. The first audit also caught a once-per-loop swell and an mp3 encoder-delay dropout, so the loop ships as a gapless OGG written straight from floats (`normalised/sfx/s01_draught_loop_xf.ogg`). The mp3 copies are not deliverables.
+- Caw: the generator gave two calls (0.04 to 0.40 s and 0.74 to 1.10 s). Kept the first, 5 ms in, 60 ms out: `sfx/s01_crow_caw_trim.mp3`, 0.52 s.
+
+**Normalised copies (`audio/normalised/sfx/`)**
+
+| File | Dur | LUFS after | Target | Peak after |
+|---|---|---|---|---|
+| `s01_draught_loop_xf.ogg` | 3.20 s | -28.1 | -28 (ambience bed) | -13.7 |
+| `s01_crow_caw_trim.mp3` | 0.52 s | -18.4 | -18 (SFX) | -9.4 |
+| `s01_thunder.mp3` | 5.04 s | -18.4 | -18 (SFX) | -3.9 |
+
+**agy-worker audit (slot 2; the agent cannot listen, so it judged from measurements and spectra):**
+- Thunder: PASS. Raw peak -1.4 dBFS, no clipping; crack at 0.10 s, rumble tail fades to -88 dB, no rain or tonal lines. Use the normalised copy.
+- Caw: raw REJECT (two calls). The trim PASSES on re-audit: one call, clean start and end, no click.
+- Draught: raw REJECT. First _xf copy REJECT (gust swell, encoder dropout). On re-audit the gust, dropout and whistle checks cleared (envelope span 1.4 dB at 250 ms, no 3.2 s periodicity, 82% of energy below 150 Hz) but a 25 to 35 ms notch at the end of the OGG remained, caused by decoding the mp3 end padding. I rebuilt the OGG from floats; I checked it myself (last 1 ms -32.6 dB, first 1 ms -37.9 dB, body about -30). This last rebuild was not re-run through agy.
+- Still owed: an ear check on the draught character (it is a low rumble, 82% below 150 Hz, and may barely register on phone speakers) and on the caw.
+
+**Wiring for the upload step (current placeholders):**
+- Draught: `src/shared/HiddenWalls.luau:148` (`draught()`, Key "Wind", Volume 0.12, Reach 16), used at `:200`, `:245`, `:283`; played by `src/server/Services/HiddenWallService.luau:270-285` (looped). `Wind` is `rbxassetid://122450130719273` at `src/shared/PresentationAssets.luau:13`, shared with other beds, so add a new key (for example `HiddenDraught`) and change `Key` in `draught()` only.
+- Caw: `src/shared/WitnessBirds.luau:69` (`Kit.Caw.Key = "VesperRaven"`, Pitch 1.12, Peak 0.22), read at `src/client/Controllers/WitnessBirds.client.luau:107`. `VesperRaven` is `rbxassetid://87773898781698` (`PresentationAssets.luau:35`), also the ridge ambience at `SoundscapeController.luau:23`, so add a new key (for example `WitnessCaw`) and point `Kit.Caw.Key` at it; `tools/test_witness_birds.luau:773` hard-codes `VesperRaven` in its fake Assets.
+- Thunder: `src/shared/TwinsPresentationData.luau:47-50`, `Data.Sfx.Lightning.Impact`; no thunderclap exists (comment at `:43`). Add a layer, for example Key `TwinsThunder`, Anchor Impact, Onset 0, Rolloff 130, and set its Volume at wiring time. `GithubThunder` (`PresentationAssets.luau:98`, `rbxassetid://91094113748034`) is a texture key, not audio.
+
+### S-01 draught retry (the one allowed, 4 Dec 2026)
+
+Reason: the agy re-audit passed the first loop's integrity but failed its character (80.8% of energy under 150 Hz, 0.02% at 2 to 8 kHz, so cold room tone, and a 30 ms dip near 3.1 s).
+
+- **Counter:** before the retry 11,007 of 40,000, overage 0 USD; after 11,027, overage 0 USD (20 credits). Combined S-01 total 62 of the 40,000. One generation, no add-ons.
+- **Take:** `sfx/s01_draught_loop_v2.mp3`, 6.0 s, loop on, `prompt_influence` 0.5, -25.9 LUFS, peak -16.2. Prompt: "A thin cold draught whistling and hissing through a narrow crack in old stone, breathy airflow with soft whistle and hiss in the mids and highs, very little low rumble, steady with no gusts, loopable. No voices, no music."
+- **Result:** the model gave one steady whistle, not hiss. 99.8% of its energy is a single line near 1.7 kHz (33 to 42 dB above the surrounding band, wandering about 120 Hz), with 0.16% at 2 to 8 kHz. There is no breathy high band.
+- **Layering (script `normalised/normalise_s01_draught_v2.py`, env `NEW_DB`, `GUST`):** both takes levelled and crossfaded to 3.0 s, mixed, -28 LUFS, gapless OGG from floats.
+  - agy audit of the mix with the whistle at -4 dB (the first variant): REJECT. Loudness, clipping, seam (join step 0.0007, no dropout) and artefacts were fine, but the 1.7 kHz line reads as a whine; the envelope was too flat (5th to 95th percentile 2.7 dB); only 0.06% sat above 2 kHz. Its fix was a wide 18 to 22 dB cut of the line and 4 to 6 dB of restored swell.
+  - Current `normalised/sfx/s01_draught_loop_v2_xf.ogg` (whistle at -18 dB, half the gust levelling kept; self-checked, not re-audited): 3.00 s, -28.0 LUFS, peak -12.8; 80% below 150 Hz, 11% at 500 to 2000 Hz, 0.02% above 2 kHz; 100 ms envelope span 6.3 dB; 10 ms minimum -40.9 vs median -30.4; ends -29.6 and -33.6 dB; no dip near 2.9 to 3.1 s that exceeds the earlier one.
+- **Verdict:** the character problem is not fixed. At -18 dB the whistle is a faint accent and the bed is the same dark rumble as the first loop; louder, it is a whine. Neither take supplies breathy air above 2 kHz. Options for the coordinator and creator: accept the rumble bed (it fits the crypt but will barely play on phones), have the creator approve a third generation, or add a procedural filtered-noise hiss in Blender or DSP (our own material, no credits). Ear check owed whichever is chosen.
+- Slot 2 claimed for the audit and released.
+
+### S-01 draught v3: procedural air layer (4 Dec 2026, orchestrator option 3)
+
+- **No ElevenLabs credits, no third generation; the counter is unchanged at 11,027 of 40,000, overage 0 USD.** The whistle take (`s01_draught_loop_v2.*`) is dropped.
+- **Air layer is procedural:** generated by our own script, `audio/normalised/normalise_s01_draught_v3.py`, with no third-party content. Random-phase spectrum, inverse FFT of exactly N samples (wraps exactly), band 800 Hz to 7 kHz peaking near 2.5 kHz, a different seed per channel, laid over the first ElevenLabs rumble bed (`normalised/sfx/s01_draught_loop_xf.ogg`).
+- **File:** `audio/normalised/sfx/s01_draught_loop_v3_xf.ogg`, 3.20 s stereo, -28.0 LUFS, peak -15.0 dBFS. Per channel 2 to 8 kHz holds 12 to 13%, 500 to 2000 Hz about 11%, under 150 Hz about 69%. Seam: last vs first 50 ms -28.9 vs -28.4 dB; wrap step 0.0115 against a 99th-percentile step of 0.0149. 100 ms envelope span 5.9 dB.
+- **agy audit of the first v3 build (hiss at 10% by mono measure, hiss-only drift): REJECT on character only.** Loudness, clipping, seam, dropouts and artefacts passed. It found the hiss too low against the body (per-channel 2 to 8 kHz was 17 to 18%; my mono-mean measure had hidden part of it), the drift invisible (0.4 dB), and the hiss not gusting with the rumble (envelope correlation 0.04). It proposed more hiss (30 to 35% share), which conflicts with the 5 to 15% brief, so I kept the brief.
+- **Final build (self-checked, not re-audited):** share measured per channel at 13%, and one shared gust (about +-1.5 dB, integer cycles) over bed and hiss together so they move as one. Ear check on whether it reads as air through a crack, not noise, is still owed.
+
+### Draught v4: DSP fix pass (4 Dec 2026)
+
+- **Procedural layer, no third-party content, ElevenLabs counter unchanged (11,027 of 40,000, overage 0 USD).** `audio/normalised/normalise_s01_draught_v4.py` (v3 kept) writes `audio/normalised/sfx/s01_draught_loop_v4_xf.ogg`, 3.20 s stereo, gapless OGG.
+- **Changes (all circular in N, seam stays clean):** hiss raised so the mono sum (L+R)/2 holds 15.4% in 2 to 8 kHz (v3: 6.8%), 80% shared between channels; hiss gain follows the bed's own 200 ms envelope (r 0.82 own check); bed rings notched (1141 Hz, 775 Hz, 501 Hz); hiss edge now a raised-cosine roll-off from 5.5 to 9 kHz instead of a 7 kHz wall.
+- **Numbers (own check):** -28.1 LUFS, peak -15.8 dBFS, last/first 50 ms -28.9/-28.6 dB, wrap step 0.0139 vs p99 step 0.0180, 0 dropouts, 100 ms span 4.1 dB. Ring prominence over local median 1141/775/501 Hz: 9.5/10.8/5.9 dB in the bed, now 1.5/4.8/2.3 dB.
+- **agy audit (slot 2, claimed and released): PASS on all five checks.** Mono 2 to 8 kHz 15.5%, no cliff at 7 kHz (a steep knee near 7.5 to 8 kHz is worth a listen), ring prominence 4.6/5.1/-1.3 dB by its own method, envelope coupling r 0.60 by its own band split, no voices or music. Fit: cold wind bed for dark fantasy. Ear check still owed.
