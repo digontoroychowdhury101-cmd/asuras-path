@@ -482,9 +482,13 @@ do
 	for i = 1, 6 do ok = ok and set["rbxassetid://" .. i] == 1 end
 	check("hollowMaps: each temple and gate map once, nothing from other pieces", ok)
 	local real = L.hollowMaps(require("../src/shared/LandmarkKitRegistry"))
-	local hasStair = false
-	for _, id in real do if id == "rbxassetid://101954435353952" then hasStair = true end end
-	check(string.format("hollowMaps on the real registry covers the colossal pack (%d maps)", #real), #real > 400 and hasStair)
+	-- One map from a temple part (Masonry00, kept since v20) and one from the v21 tree (Crown32), so a tree swap cannot drop either.
+	local hasTemple, hasTree = false, false
+	for _, id in real do
+		if id == "rbxassetid://129108748381958" then hasTemple = true end
+		if id == "rbxassetid://130057815753362" then hasTree = true end
+	end
+	check(string.format("hollowMaps on the real registry covers the colossal pack (%d maps)", #real), #real > 400 and hasTemple and hasTree)
 	local bw = L.Landmarks.Bellwood
 	check("the Hollow preload starts at least 600 studs before the giant's face", (bw.Basin.Cavern.Preload or 0) >= bw.Basin.Back + 600)
 end

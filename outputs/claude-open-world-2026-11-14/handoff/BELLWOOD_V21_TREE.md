@@ -1,6 +1,6 @@
 # Bellwood hero tree v21 (4 December 2026)
 
-The creator said "Yes, build v21". This note covers the tree rebuild, the bake and the staged upload. The upload itself is the creator's call; nothing has been uploaded or saved to Roblox.
+The creator said "Yes, build v21", then "Yes, upload them". This note covers the tree rebuild, the bake, the upload, the registry merge and the Play checks. The v21 tree is in Development v317.
 
 ## What changed from v20
 
@@ -43,11 +43,23 @@ Two things differ from the shipped look because of this PC, not the tree: `ceram
 
 `stage_full.py` with `BELLWOOD_TASK=work/claude-bellwood-v21`, `BELLWOOD_PACK=work/claude-bellwood-v21/pack` and `BELLWOOD_NO_PILOT=1` wrote 124 GLBs to `work/claude-bellwood-v21/upload/temple/` (`Bellwood_ColossalTemple__p1.glb` to `p124.glb`). Each file is at most 19.5 MB; together they hold 686 meshes and 9,749,792 triangles, about 2 GB.
 
-These are local files under `work/` and are not committed. They go up through `tools/assets/upload_batch.py` with a new ledger (`work/claude-bellwood-v21/upload-ledger.json`, `landmark=work/claude-bellwood-v21/upload/temple`), scoped to the verified Studio session as in `CODEX_BELLWOOD_V20_HANDOFF.md` section "Roblox upload and registration". There is no pilot part this time. The creator decides when.
+These are local files under `work/` and are not committed. They go up through `tools/assets/upload_batch.py` with a new ledger (`work/claude-bellwood-v21/upload-ledger.json`, `landmark=work/claude-bellwood-v21/upload/temple`), scoped to the verified Studio session as in `CODEX_BELLWOOD_V20_HANDOFF.md` section "Roblox upload and registration". There is no pilot part this time.
 
 The new tree doubles the old tree's part count and is the largest single landmark so far. There is no total triangle cap, but the Play check below should watch the frame time at the approach.
 
-## After the creator uploads
+## Upload, merge and Play (4 December 2026)
+
+- **Upload.** All 124 GLBs Approved, no moderation failures (`work/claude-bellwood-v21/upload-ledger.json`; p1 is asset 123016742660374). Two Studio reconnects interrupted the run; the ledger resumed without re-sending anything.
+- **Readback and merge.** `read_full.py` tree-only mode: kept 219, added 686, final 905. Every temple record is byte-identical. Two fixes went into `read_full.py` first: the registry is written in its existing layout (insertion order, no trailing newline), and the three part-1 tree subs get their own `Asset` (the p1 model), because `vesp()` leaves part-1 subs to inherit `modelAssets`, which still names the v20 pilot. `kit_registry.py landmark` regenerated `LandmarkKitRegistry.luau` (1108 sub-meshes in 28 pieces).
+- **Tests.** test_kit_registry OK, bellwood tree delta 6/0, bellwood fit 13/0, test_read_full_tree 8 OK, verify_all 14/14. `test_landmark_layout` had checked for a v20 crown map as its "colossal pack" sentinel; it now checks one kept temple map (Masonry00) and one v21 crown map (Crown32).
+- **Studio probe.** `TREE PROBE PASS`: 665 expected and found (686 less the 21 the root grip replaces), no empty meshes, no map failures, 40 preloads with no failures.
+- **Single-client Play.** The overworld built in 117 s. The crown reads as crossed limbs and the root grip joins cleanly. In storm light the bark and fringe read pale lavender, and some upper root faces read flat white; the bark material is v20's, so this is likely not new, but it is worth a look in clear weather. Frame time in Studio (throttled, 66.8 ms floor): facing the temple 11.8 fps, p95 146 to 210 ms; tree hidden 12.7 fps, p95 74 ms; facing away 13.3 fps, p95 84 ms. The tree costs little on average but adds hitches.
+- **Two-player Play** (`tools/qa/BellwoodTreeMultiClient.*`, two local clients, stations swapped): PASS. The client at the temple had all 665 tree parts, the root grip and no empty parts each round (7.2 fps p95 300 ms, then 11.9 fps p95 143 ms); the far client had streamed the tree out.
+- **Saved** to Development 118614906972571 as v317. Studio's `Overworld.luau` was set back to HEAD first, so another session's uncommitted edit stayed out of the save.
+
+Owed: a frame-time check on a real low-end device at the approach, and a clear-weather look at the upper roots.
+
+## Steps used after the upload
 
 1. Rebuild the `Bellwood_ColossalTemple` registry entry: drop the 335 old tree names, add the 686 new ones, keep the 219 temple parts with their current IDs. `read_full.py` (raw branch) now has a tree-only mode: `BELLWOOD_TREE_ONLY=1 BELLWOOD_DELTA=work/claude-bellwood-v21/delta.json`, with `--dry-run` offline (old 554, remove 335, keep 219, add 686, final 905) and 8 offline tests in `test_read_full_tree.py`. It keeps every temple record byte-identical. 332 of the 335 old names come back with new records, because the names follow the same sector scheme; 3 go away. Leave `modelAssets["Bellwood_ColossalTemple"]` as it is: it records the v20 pilot (Lantern02, a kept temple part), and the game reads each part's own `Asset` id.
 2. Run `./work/bin/luau/luau.exe tools/test_bellwood_fit.luau` and `python tools/test_bellwood_tree_delta.py`.
