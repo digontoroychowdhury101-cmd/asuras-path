@@ -163,7 +163,7 @@ The loop takes this card as soon as its current card is done.
   - A Sonnet review passed.
 
 ### O-06 · Evidence the audit could not reproduce
-- **Status:** Ready
+- **Status:** Building
 - **Creator:**
 - **Size:** S · **Depends on:** O-01 to O-04 · **Design:** the lead's audit of every Verified card, 4 Dec
 - **Files:** probes under `tools/probes/`; `CREATOR_REVIEW.md`; Evidence lines on the named cards.
@@ -178,7 +178,12 @@ The loop takes this card as soon as its current card is done.
      - 4e73cb6, which changed two tests outside M4-01's files: the terrain checksum constant in `test_vesperhold_massing`, and `test_weather_composition`'s Shen-lake light count, narrowed to Shen's arena. LOOP section 5 needs the creator's yes for both.
      - the six commits that edited `Bootstrap.server` with no OK from the UI session recorded: 1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672 and c59fb4d. The lead has asked the UI session to look at them; record its answer.
 - **Boundaries:** no `src` change. A probe that fails becomes a Rework note on its card for the creator.
-- **Evidence:**
+- **Evidence:** (4 Dec, expansion loop; in progress)
+  - Item 4 done: M2-03's Evidence gains a dated update for 758ce4f (`HP_SCALE` 16, `PACKET_VERSION` 6, every boss at x1.2 and x1.4). `test_party_scaling` reruns 134/0.
+  - Item 5 done: the 255 is real. The top-level block prints 160 and the M4-04 block 95, and the runner shows only the last line. Recorded on M4-04.
+  - Item 6 settled: the creator said "Yes" to 4e73cb6 (D14). The UI session gave its OK for the six `Bootstrap.server` edits (1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672, c59fb4d) on 4 Dec. Neither needs a `CREATOR_REVIEW.md` question now.
+  - Later (UI session's notes on ff4b32d, not blocking): `Bootstrap.server` line 422 is semicolon-chained; and five `WaitForChild(name, 10)` calls in turn could add 50 s to server start, where `FindFirstChild` would fail fast. Any `Bootstrap` edit still needs the UI session's OK.
+  - Items 1 to 3 owed: the P-01, M1-09 and M1-10 probes are being written; M3-01 needs a client probe for its text fit; M4-05 item 4 needs a per-frame trace (98.9 studs: likely in-flight attack motion or Humanoid momentum, which the hold does not stop) and the Intro watcher fix (it attaches only if `AsuraEncounter` is already set).
 
 
 ### Orchestrator rework queue
@@ -560,6 +565,11 @@ First the system, then the grave robbers and bandits the creator asked for, then
       - Wu: 1.31;
       - General Zhao: 1.6 and 1.64;
       - Iron Ox, Azure Wyrm and Titan: about 1.02.
+  - **Update (4 Dec, O-06): since 758ce4f, 3 Dec, the two lists above are out of date.**
+    - Combat now packs health at `HP_SCALE = 16` (`Rules.PACKET_VERSION = 6`), so the health cap is 4095.94 (`PartyScaling.PACKET_MAX_HP = 65535 / 16`). Posture still tops out at 655.35.
+    - Every boss now scales by `1 + 0.2 x (fighters - 1)`: x1.2 with two, x1.4 with three, up to eight fighters. A boss's posture takes 0.4 of its health rise. No boss is held below its multiplier any more.
+    - Mobs are unchanged: health x1.0, x1.6 and x2.1, posture about 0.41 of the health rise.
+    - `test_party_scaling` reruns 134/0 on HEAD after the C-02 commit, 67dbf0a.
   - **Tests:**
     - `test_party_scaling` 113/0 runs the real `applyPhase`, the AIService step and both WorldService KO handlers with mocks.
     - `test_photosensitivity` 259/0 includes the tag's fades. `verify_all` SUCCESS.
@@ -891,6 +901,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - **Wipes:** a wipe after Zhao falls pays his credit and no clear; a wipe after the Ox falls pays nothing; a retry pays the clear once.
     - **Also covered:** the double fall, two players, Iron Oath's limits, migrated profiles (spent and unspent token) and the Salt Caravan claim and reload.
     - **Results:** on HEAD no case showed a fault. 255/0; the protected suites pass with no diff; `--all` 80/0. Review: no reward fault found, one blocking probe fix. `verify_all` SUCCESS.
+    - **Count (4 Dec, O-06):** the 255 holds. `test_boss_rewards` prints two totals: the top-level block (160) and the M4-04 block (95). `lune_compat` shows only the last line, so the audit saw 95. With the six C-02 checks (67dbf0a), the M4-04 block now prints 101, so the file runs 261.
   - **Studio, `m4_04_rewards` PASS for one player:**
     - **How it ran:** Studio's in-memory mock only. The probe pointed the save engine at test profiles and deep-compared the real profile afterwards: unchanged.
     - **Profile A, Zhao first:** one clear with 4,000 Essence and the materials, one kill credit, a replayed record paid nothing, and the victor was refused at the gate.
