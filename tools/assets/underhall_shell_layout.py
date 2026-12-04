@@ -18,6 +18,10 @@ CEILING_Z = 65
 OCULUS_CENTRE = (8, 72)
 OCULUS_RADIUS = 22
 OCULUS_CLEARANCE = 24
+# Outer radius of Underhall_SinkholeLip: half the 88 stud bbox in
+# assets/source/landmarks/titan_underhall_kit/manifest.json (bbox_min/max -44..44 in X and Y).
+LIP_OUTER_RADIUS = 44
+COLLAR_GAP = OCULUS_RADIUS + 1  # A collar tile's closest point stays this far from the centre.
 WALL_X = (-132, 132)
 WALL_Y = (-126, 126)
 CEILING_X = (-110, 110)
@@ -159,6 +163,30 @@ def plan(seed=DEFAULT_SEED) -> dict:
             else:
                 ceiling.append(_instance(CEILING, [cx, cy, CEILING_Z], 0, mirror_x, mirror_y))
 
+    # The grid tiles skipped above leave a hole wider than the oculus. A collar of the same
+    # ceiling pieces, shifted outward, closes it so only the opening itself stays empty.
+    # Tiles overlap each other, the kept tiles and the lip's rock ring. None covers the opening.
+    half_x = half
+    south = oy - COLLAR_GAP - half
+    west = ox - COLLAR_GAP - half
+    east = ox + COLLAR_GAP + half
+    north_edge = CEILING_Y[1] - half
+    collar_centres = [
+        (west, oy), (east, oy),              # beside the opening
+        (west, north_edge), (east, north_edge),  # up to the haunch line
+        (ox - 4, south), (ox + 44, south),   # below the opening
+    ]
+    collar = []
+    for cx, cy in collar_centres:
+        mirror_x = columns[min(range(len(columns)), key=lambda i: abs(columns[i][0] - cx))][1]
+        mirror_y = rows[min(range(len(rows)), key=lambda i: abs(rows[i][0] - cy))][1]
+        closest = math.hypot(max(abs(ox - cx) - half_x, 0), max(abs(oy - cy) - half, 0))
+        assert closest >= COLLAR_GAP, (cx, cy, closest)
+        tile = _instance(CEILING, [cx, cy, CEILING_Z], 0, mirror_x, mirror_y)
+        tile["collar"] = True
+        tile["closest_point_distance"] = closest
+        collar.append(tile)
+
     lip = _instance(LIP, [*OCULUS_CENTRE, 0], 0, False)
     return {
         "seed": seed,
@@ -170,6 +198,8 @@ def plan(seed=DEFAULT_SEED) -> dict:
             "oculus_centre": list(OCULUS_CENTRE),
             "oculus_radius": OCULUS_RADIUS,
             "oculus_clearance": OCULUS_CLEARANCE,
+            "lip_outer_radius": LIP_OUTER_RADIUS,
+            "collar_gap": COLLAR_GAP,
             "wall_x": list(WALL_X),
             "wall_y": list(WALL_Y),
             "ceiling_x": list(CEILING_X),
@@ -190,20 +220,23 @@ def plan(seed=DEFAULT_SEED) -> dict:
             "Wall yaw aims local -Y into the hall. Wall slices are evenly spaced with seeded X mirrors.",
             "Each haunch uses its wall slice's X, Y, yaw and mirror, and reaches inward to the roof.",
             "Ceiling yaw is 0. Each column shares an X mirror and each row shares a Y mirror.",
-            "Omit a tile when the closest point on its square is less than 24 studs from the oculus centre.",
+            "Omit a grid tile when the closest point on its square is less than 24 studs from the oculus centre.",
+            "Add a collar of ceiling tiles, flagged collar, whose closest point is at least 23 studs from the oculus centre. "
+            "Only the oculus (radius 22) stays open, and the lip (outer radius 44) covers the band above it.",
             "Ceiling grid and wall slice indices are zero-based and increase along the plan axes.",
             "Corner overlap spans are measured along the named slice. Nominal wall lines meet at a point.",
             "Leave a placement gap at the east-wall tunnel mouth using the listed haunches.",
             "Place the sinkhole lip at the shaft axis at hall-floor level.",
         ],
-        "instances": [*walls, *haunches, *ceiling, lip],
+        "instances": [*walls, *haunches, *ceiling, *collar, lip],
         "omitted_ceiling": omitted,
         "corner_overlaps": corners,
         "tunnel_mouth_haunch": tunnel_haunches,
         "counts": {
             WALL: len(walls),
             HAUNCH: len(haunches),
-            CEILING: len(ceiling),
+            CEILING: len(ceiling) + len(collar),
+            "ceiling_collar": len(collar),
             LIP: 1,
             "omitted_ceiling": len(omitted),
         },

@@ -11,6 +11,8 @@
     ],
     "oculus_radius": 22,
     "oculus_clearance": 24,
+    "lip_outer_radius": 44,
+    "collar_gap": 23,
     "wall_x": [
       -132,
       132
@@ -98,7 +100,8 @@
     "Wall yaw aims local -Y into the hall. Wall slices are evenly spaced with seeded X mirrors.",
     "Each haunch uses its wall slice's X, Y, yaw and mirror, and reaches inward to the roof.",
     "Ceiling yaw is 0. Each column shares an X mirror and each row shares a Y mirror.",
-    "Omit a tile when the closest point on its square is less than 24 studs from the oculus centre.",
+    "Omit a grid tile when the closest point on its square is less than 24 studs from the oculus centre.",
+    "Add a collar of ceiling tiles, flagged collar, whose closest point is at least 23 studs from the oculus centre. Only the oculus (radius 22) stays open, and the lip (outer radius 44) covers the band above it.",
     "Ceiling grid and wall slice indices are zero-based and increase along the plan axes.",
     "Corner overlap spans are measured along the named slice. Nominal wall lines meet at a point.",
     "Leave a placement gap at the east-wall tunnel mouth using the listed haunches.",
@@ -2452,6 +2455,222 @@
       }
     },
     {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -39.0,
+        72,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          39.0,
+          65,
+          72
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          39.0,
+          65,
+          72,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 23.0
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        55.0,
+        72,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -55.0,
+          65,
+          72
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -55.0,
+          65,
+          72,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 23.0
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        -39.0,
+        80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          39.0,
+          65,
+          80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          39.0,
+          65,
+          80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 23.0
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        55.0,
+        80.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -55.0,
+          65,
+          80.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -55.0,
+          65,
+          80.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 23.0
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        4,
+        25.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -4,
+          65,
+          25.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -4,
+          65,
+          25.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 23.0
+    },
+    {
+      "piece": "Underhall_ShellCeiling",
+      "position": [
+        52,
+        25.0,
+        65
+      ],
+      "yaw_deg": 0,
+      "mirror_x": false,
+      "mirror_y": false,
+      "variant": "Underhall_ShellCeiling",
+      "roblox": {
+        "position": [
+          -52,
+          65,
+          25.0
+        ],
+        "yaw_deg": 0,
+        "cframe": [
+          -52,
+          65,
+          25.0,
+          1.0,
+          0,
+          0.0,
+          0,
+          1,
+          0,
+          -0.0,
+          0,
+          1.0
+        ]
+      },
+      "collar": true,
+      "closest_point_distance": 30.479501308256342
+    },
+    {
       "piece": "Underhall_SinkholeLip",
       "position": [
         8,
@@ -2651,7 +2870,8 @@
   "counts": {
     "Underhall_ShellWall": 24,
     "Underhall_ShellHaunch": 24,
-    "Underhall_ShellCeiling": 21,
+    "Underhall_ShellCeiling": 27,
+    "ceiling_collar": 6,
     "Underhall_SinkholeLip": 1,
     "omitted_ceiling": 4
   }

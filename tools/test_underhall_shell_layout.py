@@ -29,11 +29,42 @@ def coverage_gaps(centres, width, start, end):
     return gaps
 
 
-def oculus_distance(centre):
+def oculus_distance(centre, half=24):
     cx, cy = centre
-    closest_x = min(max(8, cx - 24), cx + 24)
-    closest_y = min(max(72, cy - 24), cy + 24)
+    closest_x = min(max(8, cx - half), cx + half)
+    closest_y = min(max(72, cy - half), cy + half)
     return math.hypot(closest_x - 8, closest_y - 72)
+
+
+def check_ceiling_coverage(check, plan, tiles):
+    """Sample the ceiling footprint inside the haunch line on a 2 stud grid."""
+    consts = plan["constants"]
+    ox, oy = consts["oculus_centre"]
+    inner, outer = consts["oculus_radius"], consts["lip_outer_radius"]
+    half = consts["slice_width"] / 2
+    # Lip outer radius is half the 88 stud bbox in the kit manifest.
+    manifest = json.loads((ROOT / "assets/source/landmarks/titan_underhall_kit/manifest.json")
+                          .read_text(encoding="utf-8"))["pieces"]["Underhall_SinkholeLip"]
+    check("lip outer radius matches the kit manifest bbox",
+          outer == (manifest["bbox_max"][0] - manifest["bbox_min"][0]) / 2 == 44)
+    footprints = [(t["position"][0] - half, t["position"][0] + half,
+                   t["position"][1] - half, t["position"][1] + half) for t in tiles]
+    (x0, x1), (y0, y1) = consts["ceiling_x"], consts["ceiling_y"]
+    uncovered, intruding, samples = [], [], 0
+    for ix in range(int((x1 - x0) / 2) + 1):
+        for iy in range(int((y1 - y0) / 2) + 1):
+            x, y = x0 + 2 * ix, y0 + 2 * iy
+            samples += 1
+            inside = any(a <= x <= b and c <= y <= d for a, b, c, d in footprints)
+            distance = math.hypot(x - ox, y - oy)
+            if distance >= outer and not inside:
+                uncovered.append((x, y))
+            if distance < inner and inside:
+                intruding.append((x, y))
+    check(f"every sample at or beyond the lip outer radius {outer} is under a ceiling tile "
+          f"({samples} samples, {len(uncovered)} uncovered)", not uncovered)
+    check(f"no ceiling tile covers the oculus opening of radius {inner} ({len(intruding)} intruding)",
+          not intruding)
 
 
 def rotation_rows(cframe):
@@ -75,7 +106,9 @@ def main():
         pieces[instance["piece"]].append(instance)
     walls = pieces["Underhall_ShellWall"]
     haunches = pieces["Underhall_ShellHaunch"]
-    ceiling = pieces["Underhall_ShellCeiling"]
+    all_ceiling = pieces["Underhall_ShellCeiling"]
+    ceiling = [t for t in all_ceiling if not t.get("collar")]
+    collar = [t for t in all_ceiling if t.get("collar")]
     omitted = plan["omitted_ceiling"]
     runs = {
         "south": (0, -126, -132, 132, 180, (0, 1)),
@@ -140,6 +173,11 @@ def main():
           bool(omitted) and all(oculus_distance(t["centre"]) < 24
           and math.isclose(t["closest_point_distance"], oculus_distance(t["centre"])) for t in omitted))
     check("kept ceiling tiles clear the oculus", all(oculus_distance(t["position"][:2]) >= 24 for t in ceiling))
+    check("collar tiles keep 23 studs from the oculus centre and record their distances",
+          bool(collar) and all(oculus_distance(t["position"][:2]) >= 23
+          and math.isclose(t["closest_point_distance"], oculus_distance(t["position"][:2]))
+          and t["position"][2] == 65 and t["yaw_deg"] == 0 for t in collar))
+    check_ceiling_coverage(check, plan, all_ceiling)
     column_centres, row_centres = sorted(columns), sorted(rows)
     check("omitted grid indices identify their centres",
           all(t["centre"] == [column_centres[t["column"]], row_centres[t["row"]]] for t in omitted))
@@ -166,7 +204,7 @@ def main():
 
     check("piece counts match their instance lists",
           plan["counts"] == {**{piece: len(items) for piece, items in pieces.items()},
-                             "omitted_ceiling": len(omitted)})
+                             "ceiling_collar": len(collar), "omitted_ceiling": len(omitted)})
 
     expected_variants = {
         "Underhall_ShellWall": ("Underhall_ShellWall", False, False),
