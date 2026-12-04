@@ -52,3 +52,36 @@ Info:
 - At report time both clients were still on the title, with the loading plate and title GUI present. Neither client pressed Begin Journey, and no `AsuraCreation` GUI was open.
 
 Saved to Roblox as Development v309, with `ServerStorage.StylAnimator` absent. Never published.
+
+## 4 December, second pass: party strip and title legibility (Development v324)
+
+### Party strip, single client
+
+Pass. In a solo session the strip hides, as it should with no party. With party attributes set by hand and the second member not in the server, both rows read "Away" and are dimmed. Evidence: `captures/party_strip_single_absent_2026-12-04.jpg`.
+
+### Party strip, two players (StudioTestService, 2 local clients)
+
+The harness was `tools/qa/PartyStripQA.server.luau` and `.client.luau`. It was injected in memory, removed before the save, and never saved. Studio test players are not friends, so the harness writes the three attributes PartyService would write. The health each client reads is the real replicated fighter. **16 of 16 checks passed, 0 failed.**
+
+| Round | Check | Result |
+| --- | --- | --- |
+| 0, no party | Both clients hide the strip | Pass |
+| 1, party of two | Each client shows one row naming the other player, and no second row | Pass |
+| 1 | The leader tag shows only on the non-leader's client | Pass |
+| 1 | Both clients show the other at full health | Pass |
+| 2, B at 30 % | The leader's client sees B's trough at 30 %, and B still sees the leader at full | Pass |
+| 3, B at 0 | The leader's client reads FALLEN over an empty trough | Pass |
+| 4, disbanded | Both clients hide the strip | Pass |
+| Setup | Both players joined, fighters exist, both clients booted | Pass |
+
+Placement (info): the strip sat at x 311 to 461, with the vitals plate starting at x 479. That is the left-of-plate placement with an 18 px gap. The full-screen layer stayed hidden in this run because both clients remained on the title. The rows were read from the GUI tree, not seen on screen.
+
+### Title legibility fix
+
+Pass at graphics Level21. The name holds against the sunset, and the unfocused menu items read in Bone. Evidence: `captures/title_legibility_fix_q21_2026-12-04.jpg`.
+
+**New finding:** at Automatic quality on this machine (Level02), the title field draws nothing behind the menu. The torii, the pampas and the ground are all missing, leaving an empty plain under the sky. Evidence: `captures/title_low_quality_level02_empty_field_2026-12-04.jpg`. The field is fine at Level21. This needs its own fix, probably the render fidelity or distance of the TitleKit meshes. It is not fixed here.
+
+### Studio hygiene
+
+Rojo had synced the uncommitted working-copy `WorldService.luau` into Studio. I restored it to HEAD (hash 351395954) before saving. WorldService, TitleScreen, the client Bootstrap and PartyStrip all matched HEAD at save time. QualityLevel was returned to Automatic, `ServerStorage.StylAnimator` was absent, and the QA harness was removed. Saved to Roblox as Development v324. Never published.
