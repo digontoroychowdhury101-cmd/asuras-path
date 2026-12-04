@@ -13,6 +13,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local World = require("../src/shared/WorldDefinitions")
+local Overworld = require("../src/shared/Overworld")
 local Combat = require("../src/simulation/CombatRules")
 local PartyScaling = require("../src/shared/PartyScaling")
 local DamageShare = require("../src/shared/DamageShare")
@@ -176,7 +177,7 @@ do
 		.. cut(source, "local function onBossDefeated(", "local function onPlayerAdded(")
 		.. "\nreturn { traverseGate = traverseGate, updateGates = updateGates, endFight = endFight, onBossDefeated = onBossDefeated }"
 	local env = {
-		World = World, BossRules = BossRules, LakeRules = LakeRules, Characters = Characters, AI = AIService,
+		World = World, Overworld = Overworld, BossRules = BossRules, LakeRules = LakeRules, Characters = Characters, AI = AIService,
 		BossArenas = { ready = function() return true end, loot = function() log.Loot += 1 end, still = function() end },
 		EncounterHandoff = Handoff,
 		Workspace = { SetAttribute = function() end, GetServerTimeNow = function() return now end },
