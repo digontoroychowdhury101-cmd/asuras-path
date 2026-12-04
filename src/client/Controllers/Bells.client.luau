@@ -213,6 +213,43 @@ local function unbind(instance: Instance)
 	end
 end
 
+-- The local player's rope pull (STYL trial). Off until BellPull holds an uploaded Animation ID.
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local BellPull = require(Shared:WaitForChild("BellPull") :: ModuleScript)
+local pullTrack: AnimationTrack? = nil
+local pullCharacter: Model? = nil
+
+ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt, player: Player)
+	local id = BellPull.animationId
+	if player ~= Players.LocalPlayer or not id or not BellPull.isBellPrompt(prompt.Name) then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildWhichIsA("Humanoid")
+	local animator = humanoid and humanoid:FindFirstChildWhichIsA("Animator")
+	if not character or not animator then
+		return
+	end
+	if pullCharacter ~= character or not pullTrack then
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not ok or not track then
+			return
+		end
+		track.Priority = Enum.AnimationPriority.Action
+		track.Looped = false
+		pullTrack, pullCharacter = track, character
+	end
+	local track = pullTrack :: AnimationTrack
+	if not track.IsPlaying then
+		track:Play(0.1)
+	end
+end)
+
 CollectionService:GetInstanceAddedSignal(TAG):Connect(bind)
 CollectionService:GetInstanceRemovedSignal(TAG):Connect(unbind)
 for _, instance in CollectionService:GetTagged(TAG) do
