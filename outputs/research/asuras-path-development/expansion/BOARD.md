@@ -872,6 +872,38 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Studio (Development v292): three scripts created by guarded patch (hashes match). `m5_03_bowls` first run: Ren and Deng passed, Yun failed "raised near the player". The Overworld's safety had returned the player to the Snow Refuge altar ("stood over unwritten ground") because the Snowfields terrain was not yet written (region ready at 97.6 s). A manual stand raised Yun in 0.5 s on terrain within 1 stud of its floor, and a second run once every region was ready passed 41 checks with no failure (stand-in ReadFind, no save queued, Discoveries restored). A still of Deng's post shows it on the ground at the stair road; the player's avatar hid the bowl.
   - **For the creator:** (1) the card allowed Essence by the tablet rule; the bowls pay nothing. Should each pay once? (2) Move the start-up Script into Bootstrap when its owner allows? (3) Are the names (Brother Ren, Sister Yun, Deng), their groups and the titles right? (4) Should EX-32's ten-second played memory become its own later card?
 
+### M5-04 · The Warden stays down for those who beat him
+- **Status:** Ready (creator decision D11, 4 Dec 2026)
+- **Creator:** D11
+- **Size:** M · **Depends on:** M5-01 · **Design:** D11 · **Template:** none (creator-approved change to an existing foe)
+- **What the player sees:** after you beat the Hollow-Bell Warden, resting at an altar no longer brings him back for you. His graves hold only the quiet scene. If a friend who has not beaten him comes, he rises for them, and you can stand with them and help, as a summoned helper does.
+- **Acceptance:**
+  1. The server does not raise or respawn the Warden while every player near his arena already holds his defeat flag. Resting at an altar still brings back ordinary foes.
+  2. When a player without the flag is near, he rises for that player as today. He does not start a fight with a player who holds the flag, but such a player may join a fight already under way. That player earns no second reward; the kill pays as M2-03's party rules already do.
+  3. Nothing else changes: other foes, the guard roster, the two knots, the threat marks, the default reward (D7), save schema 4, and the party-scale code in `AIService`.
+  4. Tests cover the gate with every mix of players near: none cleared, all cleared, mixed, and a cleared player who joins a fight already under way. The Play probe shows him absent for a cleared player after a rest and present for one without the flag. `PASS`.
+
+### M5-05 · Bowls pay once
+- **Status:** Ready (creator decision D12, 4 Dec 2026)
+- **Creator:** D12
+- **Size:** S · **Depends on:** M5-03 · **Design:** D12 · **Template:** T1 (the tablet rule)
+- **What the player sees:** the first reading of each cracked bowl pays 60 Essence, as a tablet pays on its first reading. Later readings pay nothing.
+- **Acceptance:**
+  1. The payment goes through the same path a tablet's first reading uses, once per player per bowl, and is saved with the discovery in one step: never paid twice, never a discovery without its payment.
+  2. A player who read a bowl before this card is not paid later.
+  3. Tests cover the first reading, a repeat, a rejoin and a failed save. The Play probe sees +60 once on a test store. `PASS`.
+
+### M5-06 · A real monk and porter at the Warden's graves
+- **Status:** Ready (creator decision D13, 4 Dec 2026)
+- **Creator:** D13
+- **Size:** L · **Depends on:** M5-01 · **Design:** D13 · **Template:** none (creator-approved art)
+- **What the player sees:** the kneeling monk and the resting porter of M5-01's quiet scene are proper figures, robed and posed, in the game's art style, instead of stacks of blocks. The censer gets a matching model.
+- **Acceptance:**
+  1. First check what the project already has: a monk or porter mesh, a rig or a pose clip that can be reused. Reuse comes before a new build.
+  2. Any new model is built only by Opus, with `blender-director` and `blender-modeler` and the specialists they route to, under `work/vesperhold-claude/heavy.lock`. Every source is CC0, CC-BY (credited) or MIT; no Meshy and no Creator Store. Each upload sub-mesh stays under 18 to 20 thousand triangles, with 2048 maps, never decimated.
+  3. The scene keeps its rules: client-side, no collision, query or touch, at most one steady light, nothing flashes, and the same gate and place.
+  4. Matched stills of the scene before and after, from the probe's spot, by day and at dusk. The Play probe still passes. `PASS`.
+
 ## Creator decisions
 
 On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's suggestion for all of them." Options and reasons are in `DESIGN.md` section 9. New questions go in new rows.
@@ -887,6 +919,9 @@ On 3 December 2026 the creator answered D1 to D9: "I agree with the lead's sugge
 | D7 | Guard rewards | Keep the default for Milestone 1 | Agreed, 3 Dec |
 | D8 | Endings that remember | Later | Agreed, 3 Dec |
 | D9 | The Twin Sentinels: where their court goes, whether they open before or after Shen, and the reward rules (the audit's five questions) | The reserved Forest site, open after Shen; keep the existing rewards | Agreed, 3 Dec. Milestone 4 cards |
+| D11 | Does the Hollow-Bell Warden come back for a player who has beaten him (M5-01)? | The creator: "I don't think so but decide based on mechanics of highly successful rpg games similar to ours". Lead's call: no. In Elden Ring, Sekiro and Dark Souls a beaten boss or mini-boss stays dead through rests, while ordinary foes return; a player can still be summoned to help someone else. So he stays down for those who beat him, and they can still help a player who has not | Decided by the lead on the creator's word, 4 Dec. Card M5-04 |
+| D12 | Should the M5-03 bowls pay Essence once? | The creator: "decide based on mechanics of highly successful rpg games similar to ours". Lead's call: yes, a small amount once. Elden Ring and Sekiro pay small sums for out-of-the-way finds, while lore alone (messages, Hollow Knight's tablets) pays nothing; this game's tablets already pay once on their first reading. Each bowl pays 60 Essence once, one guard kill's worth (D7), below the smallest tablet (100) | Decided by the lead on the creator's word, 4 Dec. Card M5-05 |
+| D13 | Should the Cleared ground's monk and porter be properly modelled? | The creator: "yes" | Agreed, 4 Dec. Card M5-06 |
 
 ## Hand-offs to other sessions
 

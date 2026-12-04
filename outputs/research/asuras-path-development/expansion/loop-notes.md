@@ -17,6 +17,7 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 ## Creator answers recorded
 
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
+- **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
 ## Iteration 25 · M5-03 · Bowl Memories: three cracked bowls (4 Dec 2026)
 
