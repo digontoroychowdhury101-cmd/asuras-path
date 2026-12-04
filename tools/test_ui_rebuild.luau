@@ -119,6 +119,9 @@ check("title offers exactly Begin Journey and Settings", string.find(title, '{ "
 check("unfocused title items are Bone, not Muted", string.find(title, "if on then C.Ivory else C.Bone", 1, true) ~= nil
 	and not string.find(title, "TextColor3 = C.Muted", 1, true))
 check("title wash stays deep across the block", string.find(title, "NumberSequenceKeypoint.new(0.5, 0.52)", 1, true) ~= nil)
+-- The title review (4 Dec) saw a one-frame drop in brightness as the title appeared: the wash came on whole.
+check("title wash fades in rather than appearing in one frame", string.find(title, 'Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0, BackgroundTransparency = 1', 1, true) ~= nil
+	and string.find(title, "TweenService:Create(wash, slow, { BackgroundTransparency = 0 }):Play()", 1, true) ~= nil)
 check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
 check("title uses no deprecated scheduler", not string.find(title, "%f[%w.]wait%(") and not string.find(title, "%f[%w.]spawn%(") and not string.find(title, "%f[%w.]delay%("))
 check("game lighting pauses under the title", string.find(boot, "if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end", 1, true) ~= nil)

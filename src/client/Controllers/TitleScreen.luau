@@ -52,7 +52,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	-- A low wash under the left third keeps the name and menu legible over bright sky. The sun sets
 	-- about a quarter of the way across, right behind the menu (Play check, 4 Dec), so the wash
 	-- stays deep through the middle of the block and dims the sun's glow a little.
-	local wash = Forge.make("Frame", gui, { Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0 }) :: Frame
+	local wash = Forge.make("Frame", gui, { Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0, BackgroundTransparency = 1 }) :: Frame
 	Forge.make("UIGradient", wash, { Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.5, 0.52), NumberSequenceKeypoint.new(0.8, 0.86), NumberSequenceKeypoint.new(1, 1),
 	}) })
@@ -128,6 +128,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	-- Open: the field fades up from black, then the name, then the menu.
 	local slow = TweenInfo.new(Title.FadeIn, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
 	TweenService:Create(cover, slow, { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(wash, slow, { BackgroundTransparency = 0 }):Play() -- shown whole, it dropped the frame's brightness in one step
 	task.delay(0.6, function()
 		TweenService:Create(name, TweenInfo.new(1.4, Enum.EasingStyle.Sine), { TextTransparency = 0 }):Play()
 		task.wait(0.7)
