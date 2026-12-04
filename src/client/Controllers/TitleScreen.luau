@@ -49,17 +49,19 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	}) :: ScreenGui
 	local cover = Forge.make("Frame", gui, { Name = "Cover", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
 		BorderSizePixel = 0, ZIndex = 20, BackgroundTransparency = if live then 1 else 0 }) :: Frame
-	-- A low wash under the left third keeps the name and menu legible over bright sky.
+	-- A low wash under the left third keeps the name and menu legible over bright sky. The sun sets
+	-- about a quarter of the way across, right behind the menu (Play check, 4 Dec), so the wash
+	-- stays deep through the middle of the block and dims the sun's glow a little.
 	local wash = Forge.make("Frame", gui, { Name = "Wash", Size = UDim2.fromScale(0.55, 1), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0 }) :: Frame
 	Forge.make("UIGradient", wash, { Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.6, 0.82), NumberSequenceKeypoint.new(1, 1),
+		NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.5, 0.52), NumberSequenceKeypoint.new(0.8, 0.86), NumberSequenceKeypoint.new(1, 1),
 	}) })
 
 	local block = Forge.make("Frame", gui, { Name = "Block", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.08, 0, 0.46, 0),
 		Size = UDim2.fromOffset(620, 330), BackgroundTransparency = 1 }) :: Frame
 	local scale = Forge.make("UIScale", block, {}) :: UIScale
 	local name = Forge.text(block, Forge.tracked(Title.Name), 66, Forge.TitleFont, Color3.new(1, 1, 1), {
-		Name = "Name", Size = UDim2.fromOffset(620, 80), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.82,
+		Name = "Name", Size = UDim2.fromOffset(620, 80), TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.6,
 		TextTransparency = 1,
 	})
 	-- Silver at the crown of each letter, warming to old gold at the foot: a chiselled face, not a glow.
@@ -77,7 +79,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	local function paint()
 		for i, item in items do
 			local on = i == focus
-			item.Button.TextColor3 = if on then C.Ivory else C.Muted
+			item.Button.TextColor3 = if on then C.Ivory else C.Bone -- Muted vanished into the sunset; the gilt line marks focus
 			TweenService:Create(item.Line, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 				{ Size = UDim2.fromOffset(if on then 180 else 0, 1) }):Play()
 		end
@@ -85,8 +87,8 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	for i, label in Title.Items do
 		local y = 140 + (i - 1) * 52
 		local button = Forge.make("TextButton", block, { Name = label, Position = UDim2.fromOffset(26, y), Size = UDim2.fromOffset(300, 36),
-			BackgroundTransparency = 1, AutoButtonColor = false, Text = label, Font = Forge.TitleFont, TextSize = 26, TextColor3 = C.Muted,
-			TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, TextStrokeTransparency = 0.8, TextStrokeColor3 = C.Lacquer, Selectable = true }) :: TextButton
+			BackgroundTransparency = 1, AutoButtonColor = false, Text = label, Font = Forge.TitleFont, TextSize = 26, TextColor3 = C.Bone,
+			TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, TextStrokeTransparency = 0.5, TextStrokeColor3 = C.Lacquer, Selectable = true }) :: TextButton
 		local line = Forge.hairline(block, "Focus", UDim2.fromOffset(26, y + 38), UDim2.fromOffset(0, 1), C.Gilt, "right")
 		items[i] = { Button = button, Line = line, Label = label }
 		button.MouseEnter:Connect(function() focus = i; paint() end)

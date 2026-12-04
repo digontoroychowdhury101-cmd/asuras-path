@@ -115,6 +115,10 @@ local loading = src("src/loading/Loading.client.luau")
 check("the loading screen is the 3D field", string.find(loading, "pcall(TitleScene.build)", 1, true) and string.find(loading, "TitleScene.Live = {", 1, true))
 check("title stops the motion and restores lighting", string.find(title, "stop()\n\tTitleScene.destroy(scene)", 1, true) ~= nil)
 check("title offers exactly Begin Journey and Settings", string.find(title, '{ "Begin Journey", "Settings" }', 1, true) ~= nil)
+-- Play check, 4 Dec: Muted menu text and the light wash vanished into the sunset behind the block.
+check("unfocused title items are Bone, not Muted", string.find(title, "if on then C.Ivory else C.Bone", 1, true) ~= nil
+	and not string.find(title, "TextColor3 = C.Muted", 1, true))
+check("title wash stays deep across the block", string.find(title, "NumberSequenceKeypoint.new(0.5, 0.52)", 1, true) ~= nil)
 check("title raises and clears TitleActive", string.find(title, "ui.TitleActive = true", 1, true) and string.find(title, "ui.TitleActive = false", 1, true))
 check("title uses no deprecated scheduler", not string.find(title, "%f[%w.]wait%(") and not string.find(title, "%f[%w.]spawn%(") and not string.find(title, "%f[%w.]delay%("))
 check("game lighting pauses under the title", string.find(boot, "if not ui.TitleActive then weather:Update(frame); environment:Update(frame) end", 1, true) ~= nil)
