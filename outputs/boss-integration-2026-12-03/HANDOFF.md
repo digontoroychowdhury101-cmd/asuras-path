@@ -549,8 +549,9 @@ The ledger is `work/titan_underhall_upload/uploads.json`. The registry readback 
 - **Riser carving:** seven bowls on the top riser.
 - **Iron:** two leaded staples with chain stubs.
 - **Status:** clay passed at 8,792 stone and 1,160 iron tris.
-- **Bake:** the first GPU bake crashed the AMD HIP driver (0xC0000005) at 561k HIGH tris. The HIGH is now subdivided to 0.42 studs, and `VESP_CYCLES_CPU=1` forces a CPU bake. The re-bake waits for the heavy lock.
+- **Bake:** the first GPU bake crashed the AMD HIP driver (0xC0000005) at 561k HIGH tris. The HIGH is now subdivided to 0.42 studs (272k), and `VESP_CYCLES_CPU=1` forced a CPU bake, which passed on `rock_04` and `metal_plate_02` at 2048.
+- **Upload:** embedded at 10.8 MB, one file, no split. **Approved** as model asset **107032331960377** (same ledger). Its readback waits with the pillars'.
 
 **Site.** The hall floor is at **Y 152** (agy-worker, `titan-underhall/SITE_HEIGHTS.md`). The lowest surface over the 240 x 240 footprint is 237.46, which leaves 17.5 studs of rock over a 68-stud nave ceiling. The placement findings are in `titan-underhall/PLACEMENT_AUDIT.md`. Its B4 is fixed: `LandmarkWorld.boreFloorAt` returns nil for a landmark with no `Tunnel`.
 
-**Review sheets:** `titan-underhall/kit/Underhall_Pillars_clay_sheet.jpg` and `Underhall_Pillars_baked_sheet.jpg`.
+**Review sheets:** `titan-underhall/kit/Underhall_Pillars_clay_sheet.jpg`, `Underhall_Pillars_baked_sheet.jpg` and `Underhall_Dais_bake_sheet.jpg`.
