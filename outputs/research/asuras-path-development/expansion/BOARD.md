@@ -86,7 +86,7 @@ The loop takes this card as soon as its current card is done.
 - **Evidence:** the probe's finish now opens each fight with a real Light through `Chars.PushIntent` (each logged in Combat mode, hunting the player), waits until the player is Idle and the captain is open (Idle or Recovery, not mid-swing), breaks it, checks `StanceBroken`, and pushes the Heavy only while the player can act; the trace logs mode, hunting, fighter state, knots and the player's state at each step. Run 1 (Development, before the save): captain 1 went 2, 1, KO on two real finishes and paid 460 (60 and the 400 once), the ledger read and set its discovery once; captain 2 failed, `2,2`, because the break landed during the captain's own Startup and the Heavy came as a plain hit (the trace showed it Idle after). The readiness rule was tightened to "open, not mid-swing" and the Heavy waits for an Idle player. Run 2: `PASS`, both captains 2, 1, KO on two finishes each, 60 a kill and no second 400, the ledger Known. Neither run hit the quiet opener. `AIService.GetAgent` carries no Target, so "hunting" is `AI.IsHunting(pid)`. No `src` change.
 
 ### O-02 · Shen's reset and victory, played again after the Twins work
-- **Status:** Building (4 Dec 2026, 13:10), from 299a6b6
+- **Status:** Built: Studio owed (4 Dec 2026). The probe needs a real hold of the relic prompt, and Studio MCP keyboard and mouse input did not reach the Play client (neither the title's Begin Journey nor the prompt), so items 2 to 5 wait for a hand at the keys.
 - **Creator:**
 - **Size:** S · **Depends on:** nothing · **Design:** the Milestone 4 rules
 - **Files:** a new probe under `tools/probes/`. Reuse `tools/qa/BossProbe.server.luau` where it fits.
@@ -98,7 +98,7 @@ The loop takes this card as soon as its current card is done.
   4. In the same session, the Twins' court gate stays shut before the win and opens after it.
   5. The real profile is unchanged, compared in full as in M4-04's probe. The probe prints `PASS`.
 - **Boundaries:** no `src` change. A failure goes to the lead and the creator at once, as a `Blocked` card with the trace.
-- **Evidence:**
+- **Evidence:** item 1 on HEAD: `test_shen_lake` 31/0, `test_cutover` 537/0, `test_overworld_data` 5072/0, `test_shen_integration.py` "Shen integration: ok" (it prints no count). The new probe `tools/probes/o_02_shen.luau` (Sonnet builder) runs on an in-memory test profile and compares the real profile in full: setup, court-before (the Twins' gate refused without Shen's flag), relic, fight and wipe (full reset, lake back to its snapshot, one BossReset, nothing paid), win (paid once, flag held, the lake Dormant again, no Ash Colosseum wall), court-after (the Twins' gate opens), restore. Studio, Development, three Plays: setup and court-before PASS each time; the relic stage timed out with no press. Run 1 also showed the restore requiring the lake rules from a wrong path, so the test engine stayed in that Play's memory (the real profile compared unchanged); fixed, with a fallback that always puts the real engine and cue path back. Hazards and music are client-only; the probe checks their server proxies. To finish: click Begin Journey, hold Z at the plinth when Stage reads "relic".
 
 ### O-03 · The two-player sweep
 - **Status:** Ready
