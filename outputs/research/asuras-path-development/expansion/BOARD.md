@@ -126,7 +126,7 @@ The loop takes this card as soon as its current card is done.
 - **Evidence:**
 
 ### O-04 · Stills, hand presses and the creator's questions
-- **Status:** Ready
+- **Status:** Building
 - **Creator:**
 - **Size:** S · **Depends on:** nothing
 - **Files:** stills under `work/stills/` (local); new `expansion/CREATOR_REVIEW.md`.
@@ -139,7 +139,9 @@ The loop takes this card as soon as its current card is done.
   2. `CREATOR_REVIEW.md` lists each still or clip (with the existing `work/m4_03/lightning_spear_twins_court.mp4`), with its card and what to look at.
   3. The same page gathers every open "For the creator" question from Verified cards, grouped by card with a one-line recommendation each, so the creator can answer them in one sitting.
 - **Boundaries:** nothing in `work/` is staged.
-- **Evidence:**
+- **Evidence:** (4 Dec, expansion loop; in progress)
+  - Items 2 and 3 done: `expansion/CREATOR_REVIEW.md` lists the questions, decisions and captures. An agy-worker sweep found 52 creator questions across 18 cards; none is open, and each is answered by a D-row, an O-D row or the orchestrator file. The page lists every orchestrator decision for overruling, plus three small points: a creator note on the M4-03 lead, gamepad buttons for the bell wheel and "Walk on", and the P-01 pot.
+  - Item 1 owed: the clip `work/m4_03/lightning_spear_twins_court.mp4` is ready. The GUI pages (M1-03, M4-05 bars) and the key and tap presses (M5-02, M5-03) need a hand, because MCP input does not reach the Play client. The M3-01 crack set and the M5-03 road views can be taken from an Edit-mode camera on the next Studio turn.
 
 ### O-05 · A nested profile write refuses at once again
 - **Status:** Verified for one player (offline card; no Studio part)
