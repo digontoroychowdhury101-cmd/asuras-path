@@ -91,6 +91,48 @@
       "source": "assets/source/overworld/upload/frostmere/Frost_Dock_Section.glb",
       "uploaded": "2026-11-21"
     },
+    "Frost_Dragon_IceHeave_A": {
+      "assetId": "rbxassetid://122147124925191",
+      "moderationState": "Approved",
+      "operationId": "1a512078-8158-4d37-a6e0-f2b408f16155",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_IceHeave_A.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Dragon_IceHeave_B": {
+      "assetId": "rbxassetid://134550596404938",
+      "moderationState": "Approved",
+      "operationId": "4ab03e2e-3086-44d5-af65-f8c5ff9368fb",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_IceHeave_B.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Dragon_RibArch_Broken": {
+      "assetId": "rbxassetid://81287527222130",
+      "moderationState": "Approved",
+      "operationId": "b6d6b009-6194-4d7a-99f9-8014329bb4f9",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_RibArch_Broken__p1.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Dragon_RibArch_Tall": {
+      "assetId": "rbxassetid://110077089057070",
+      "moderationState": "Approved",
+      "operationId": "a96e2a4f-6879-4e2c-b919-fab80eb46fcd",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_RibArch_Tall__p1.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Dragon_Skull": {
+      "assetId": "rbxassetid://133848390980625",
+      "moderationState": "Approved",
+      "operationId": "b497ebb6-bf83-4c7b-9fca-6faa8b74f495",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_Skull__p1.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Dragon_SpineTail": {
+      "assetId": "rbxassetid://79352339639034",
+      "moderationState": "Approved",
+      "operationId": "08bab421-f3f3-4916-ac12-fd85b6754675",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Dragon_SpineTail__p1.glb",
+      "uploaded": "2026-12-05"
+    },
     "Frost_Fallen_Log": {
       "assetId": "rbxassetid://117867831888368",
       "moderationState": "Approved",
@@ -167,6 +209,48 @@
       "operationId": "4f8fe791-cdc9-40d7-b3e0-cb371b454996",
       "source": "assets/source/overworld/upload/frostmere/Frost_Lantern.glb",
       "uploaded": "2026-11-21"
+    },
+    "Frost_Obs_Armillary": {
+      "assetId": "rbxassetid://132407296012278",
+      "moderationState": "Approved",
+      "operationId": "fc0f00e3-5d85-4bcb-8c79-80d9437ce2ae",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_Armillary.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Obs_Balustrade": {
+      "assetId": "rbxassetid://123460294662788",
+      "moderationState": "Approved",
+      "operationId": "80de0aa3-f039-46a2-bbd2-322eb7ad0de3",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_Balustrade.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Obs_Pier": {
+      "assetId": "rbxassetid://79751141667385",
+      "moderationState": "Approved",
+      "operationId": "211bdcb0-e874-4e08-a1a2-c0ffebbd388c",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_Pier.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Obs_PierSnapped": {
+      "assetId": "rbxassetid://129049663671873",
+      "moderationState": "Approved",
+      "operationId": "488182fc-0831-4220-a5ea-687d033e2a4c",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_PierSnapped.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Obs_Rib": {
+      "assetId": "rbxassetid://74147497915781",
+      "moderationState": "Approved",
+      "operationId": "ae7d910d-7240-4f16-9aec-994af4647864",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_Rib.glb",
+      "uploaded": "2026-12-05"
+    },
+    "Frost_Obs_RibBroken": {
+      "assetId": "rbxassetid://125630663702242",
+      "moderationState": "Approved",
+      "operationId": "95bc2c3d-2aa4-4564-9a8a-a651c158af28",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Obs_RibBroken.glb",
+      "uploaded": "2026-12-05"
     },
     "Frost_Prayer_Flags": {
       "assetId": "rbxassetid://80614695242457",
@@ -610,6 +694,293 @@
         ],
         "operations": {
           "Asset": "272bee0c-b00b-4351-9600-3bd657cd9062"
+        }
+      }
+    },
+    "Frost_Dragon_IceHeave_A": {
+      "Frost_Dragon_IceHeave_A__IceSlabs": {
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://85219674066734",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          -0.37,
+          3.82,
+          0
+        ],
+        "operations": {
+          "Asset": "1a512078-8158-4d37-a6e0-f2b408f16155"
+        }
+      },
+      "Frost_Dragon_IceHeave_A__SnowDrift": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://92317077900648",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0,
+          2.37,
+          0.05
+        ],
+        "operations": {
+          "Asset": "1a512078-8158-4d37-a6e0-f2b408f16155"
+        }
+      }
+    },
+    "Frost_Dragon_IceHeave_B": {
+      "Frost_Dragon_IceHeave_B__IceSlabs": {
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://126659293279653",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          -0.81,
+          2.95,
+          0.05
+        ],
+        "operations": {
+          "Asset": "4ab03e2e-3086-44d5-af65-f8c5ff9368fb"
+        }
+      },
+      "Frost_Dragon_IceHeave_B__SnowDrift": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://129603578782528",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0,
+          2.23,
+          0
+        ],
+        "operations": {
+          "Asset": "4ab03e2e-3086-44d5-af65-f8c5ff9368fb"
+        }
+      }
+    },
+    "Frost_Dragon_RibArch_Broken": {
+      "Frost_Dragon_RibArch_Broken__Bone": {
+        "ColorMap": "rbxassetid://72532419579068",
+        "MeshId": "rbxassetid://76434830448780",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://101224580052669",
+        "RoughnessMap": "rbxassetid://101390993145229",
+        "center": [
+          2.1182,
+          20.8999,
+          -0.0919
+        ],
+        "operations": {
+          "Asset": "b6d6b009-6194-4d7a-99f9-8014329bb4f9"
+        }
+      },
+      "Frost_Dragon_RibArch_Broken__Ice": {
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://108965689011186",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          0.0,
+          16.7328,
+          0.0965
+        ],
+        "operations": {
+          "Asset": "b6d6b009-6194-4d7a-99f9-8014329bb4f9"
+        }
+      },
+      "Frost_Dragon_RibArch_Broken__Snow": {
+        "Asset": "rbxassetid://82350553205675",
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://133915730286968",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          -1.3681,
+          34.7754,
+          -0.3035
+        ],
+        "operations": {
+          "Asset": "3960e6f3-4965-4e8e-a14f-1f69b75181e4"
+        }
+      }
+    },
+    "Frost_Dragon_RibArch_Tall": {
+      "Frost_Dragon_RibArch_Tall__Bone": {
+        "ColorMap": "rbxassetid://72532419579068",
+        "MeshId": "rbxassetid://133793085902290",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://101224580052669",
+        "RoughnessMap": "rbxassetid://101390993145229",
+        "center": [
+          0.7435,
+          27.7062,
+          2.5359
+        ],
+        "operations": {
+          "Asset": "a96e2a4f-6879-4e2c-b919-fab80eb46fcd"
+        }
+      },
+      "Frost_Dragon_RibArch_Tall__Ice": {
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://120864919786550",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          0.0,
+          21.6457,
+          -0.5162
+        ],
+        "operations": {
+          "Asset": "a96e2a4f-6879-4e2c-b919-fab80eb46fcd"
+        }
+      },
+      "Frost_Dragon_RibArch_Tall__Snow": {
+        "Asset": "rbxassetid://73796442617392",
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://115923826114420",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0.7982,
+          44.9067,
+          1.5266
+        ],
+        "operations": {
+          "Asset": "56eeb0b3-08c2-4bad-8a1d-ce03efdbeabc"
+        }
+      }
+    },
+    "Frost_Dragon_Skull": {
+      "Frost_Dragon_Skull__Cranium": {
+        "ColorMap": "rbxassetid://140256659147613",
+        "MeshId": "rbxassetid://123802028112018",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://82192380768542",
+        "RoughnessMap": "rbxassetid://106939400405532",
+        "center": [
+          -0.0001,
+          35.0545,
+          -24.292
+        ],
+        "operations": {
+          "Asset": "b497ebb6-bf83-4c7b-9fca-6faa8b74f495"
+        }
+      },
+      "Frost_Dragon_Skull__HornsTeeth": {
+        "ColorMap": "rbxassetid://72532419579068",
+        "MeshId": "rbxassetid://102556164108150",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://101224580052669",
+        "RoughnessMap": "rbxassetid://101390993145229",
+        "center": [
+          0.0,
+          37.9283,
+          11.8968
+        ],
+        "operations": {
+          "Asset": "b497ebb6-bf83-4c7b-9fca-6faa8b74f495"
+        }
+      },
+      "Frost_Dragon_Skull__IceHeaveIcicles": {
+        "Asset": "rbxassetid://73129213126751",
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://74716165039984",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          1.435,
+          32.9963,
+          -8.9342
+        ],
+        "operations": {
+          "Asset": "8871530b-2a97-4594-8f9a-b02dffabc8df"
+        }
+      },
+      "Frost_Dragon_Skull__Jaw": {
+        "ColorMap": "rbxassetid://83594925702436",
+        "MeshId": "rbxassetid://98867669763110",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://85362033185311",
+        "RoughnessMap": "rbxassetid://122166643969262",
+        "center": [
+          -0.0001,
+          10.8513,
+          -35.3753
+        ],
+        "operations": {
+          "Asset": "b497ebb6-bf83-4c7b-9fca-6faa8b74f495"
+        }
+      }
+    },
+    "Frost_Dragon_SpineTail": {
+      "Frost_Dragon_SpineTail__Ice": {
+        "ColorMap": "rbxassetid://96681850506488",
+        "MeshId": "rbxassetid://77445939078049",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://126804698569281",
+        "RoughnessMap": "rbxassetid://90140020084439",
+        "center": [
+          -0.2212,
+          10.234,
+          -15.2485
+        ],
+        "operations": {
+          "Asset": "08bab421-f3f3-4916-ac12-fd85b6754675"
+        }
+      },
+      "Frost_Dragon_SpineTail__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://97745868411275",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          -1.7051,
+          14.1243,
+          -3.124
+        ],
+        "operations": {
+          "Asset": "08bab421-f3f3-4916-ac12-fd85b6754675"
+        }
+      },
+      "Frost_Dragon_SpineTail__TailTip": {
+        "Asset": "rbxassetid://70945630250613",
+        "ColorMap": "rbxassetid://72532419579068",
+        "MeshId": "rbxassetid://131553604659786",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://101224580052669",
+        "RoughnessMap": "rbxassetid://101390993145229",
+        "center": [
+          2.9144,
+          8.2164,
+          57.9832
+        ],
+        "operations": {
+          "Asset": "808b9cec-eb07-4629-9d7f-ef530fe6255e"
+        }
+      },
+      "Frost_Dragon_SpineTail__Vertebrae": {
+        "Asset": "rbxassetid://70945630250613",
+        "ColorMap": "rbxassetid://72532419579068",
+        "MeshId": "rbxassetid://130372888384593",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://101224580052669",
+        "RoughnessMap": "rbxassetid://101390993145229",
+        "center": [
+          -1.0337,
+          13.8629,
+          -4.4644
+        ],
+        "operations": {
+          "Asset": "808b9cec-eb07-4629-9d7f-ef530fe6255e"
         }
       }
     },
@@ -1127,6 +1498,333 @@
         ],
         "operations": {
           "Asset": "4f8fe791-cdc9-40d7-b3e0-cb371b454996"
+        }
+      }
+    },
+    "Frost_Obs_Armillary": {
+      "Frost_Obs_Armillary__Bronze": {
+        "ColorMap": "rbxassetid://79014389031850",
+        "MeshId": "rbxassetid://125887237386420",
+        "MetalnessMap": "rbxassetid://112677337245054",
+        "NormalMap": "rbxassetid://127898791179238",
+        "RoughnessMap": "rbxassetid://125082806230539",
+        "center": [
+          11.26,
+          16.38,
+          4.09
+        ],
+        "operations": {
+          "Asset": "fc0f00e3-5d85-4bcb-8c79-80d9437ce2ae"
+        }
+      },
+      "Frost_Obs_Armillary__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://115189924923897",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          2.51,
+          12.44,
+          -0.75
+        ],
+        "operations": {
+          "Asset": "fc0f00e3-5d85-4bcb-8c79-80d9437ce2ae"
+        }
+      },
+      "Frost_Obs_Armillary__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://127222251318630",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          -0.03,
+          16.29,
+          -0.11
+        ],
+        "operations": {
+          "Asset": "fc0f00e3-5d85-4bcb-8c79-80d9437ce2ae"
+        }
+      },
+      "Frost_Obs_Armillary__Stone": {
+        "ColorMap": "rbxassetid://134251541969112",
+        "MeshId": "rbxassetid://85092739378017",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://136041511840307",
+        "RoughnessMap": "rbxassetid://112950373800755",
+        "center": [
+          -0.43,
+          10.08,
+          0
+        ],
+        "operations": {
+          "Asset": "fc0f00e3-5d85-4bcb-8c79-80d9437ce2ae"
+        }
+      }
+    },
+    "Frost_Obs_Balustrade": {
+      "Frost_Obs_Balustrade__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://128650044780591",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          1.95,
+          4.08,
+          0.16
+        ],
+        "operations": {
+          "Asset": "80de0aa3-f039-46a2-bbd2-322eb7ad0de3"
+        }
+      },
+      "Frost_Obs_Balustrade__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://131301119414265",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0,
+          6.76,
+          0
+        ],
+        "operations": {
+          "Asset": "80de0aa3-f039-46a2-bbd2-322eb7ad0de3"
+        }
+      },
+      "Frost_Obs_Balustrade__Stone": {
+        "ColorMap": "rbxassetid://90740028181046",
+        "MeshId": "rbxassetid://98116029589705",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://92858662895266",
+        "RoughnessMap": "rbxassetid://86077324089815",
+        "center": [
+          0,
+          6.25,
+          0
+        ],
+        "operations": {
+          "Asset": "80de0aa3-f039-46a2-bbd2-322eb7ad0de3"
+        }
+      }
+    },
+    "Frost_Obs_Pier": {
+      "Frost_Obs_Pier__Bronze": {
+        "ColorMap": "rbxassetid://139313074668855",
+        "MeshId": "rbxassetid://127362181864097",
+        "MetalnessMap": "rbxassetid://101494245905939",
+        "NormalMap": "rbxassetid://121163520849023",
+        "RoughnessMap": "rbxassetid://89874016492729",
+        "center": [
+          0.06,
+          49.9,
+          -0.97
+        ],
+        "operations": {
+          "Asset": "211bdcb0-e874-4e08-a1a2-c0ffebbd388c"
+        }
+      },
+      "Frost_Obs_Pier__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://104872642847608",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          -1.6,
+          35.64,
+          -1.33
+        ],
+        "operations": {
+          "Asset": "211bdcb0-e874-4e08-a1a2-c0ffebbd388c"
+        }
+      },
+      "Frost_Obs_Pier__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://95646018476036",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0,
+          39.24,
+          0
+        ],
+        "operations": {
+          "Asset": "211bdcb0-e874-4e08-a1a2-c0ffebbd388c"
+        }
+      },
+      "Frost_Obs_Pier__Stone": {
+        "ColorMap": "rbxassetid://102321876327947",
+        "MeshId": "rbxassetid://92158410590770",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://140162434773941",
+        "RoughnessMap": "rbxassetid://74862127888166",
+        "center": [
+          0.18,
+          42.13,
+          -0.97
+        ],
+        "operations": {
+          "Asset": "211bdcb0-e874-4e08-a1a2-c0ffebbd388c"
+        }
+      }
+    },
+    "Frost_Obs_PierSnapped": {
+      "Frost_Obs_PierSnapped__Bronze": {
+        "ColorMap": "rbxassetid://133522091673058",
+        "MeshId": "rbxassetid://88664208740909",
+        "MetalnessMap": "rbxassetid://127010746630394",
+        "NormalMap": "rbxassetid://103720372141149",
+        "RoughnessMap": "rbxassetid://121192051099228",
+        "center": [
+          3.39,
+          29.95,
+          -1.37
+        ],
+        "operations": {
+          "Asset": "488182fc-0831-4220-a5ea-687d033e2a4c"
+        }
+      },
+      "Frost_Obs_PierSnapped__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://129235701127002",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          -4.91,
+          21.6,
+          4.43
+        ],
+        "operations": {
+          "Asset": "488182fc-0831-4220-a5ea-687d033e2a4c"
+        }
+      },
+      "Frost_Obs_PierSnapped__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://102514027972908",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0,
+          25.72,
+          -0.03
+        ],
+        "operations": {
+          "Asset": "488182fc-0831-4220-a5ea-687d033e2a4c"
+        }
+      },
+      "Frost_Obs_PierSnapped__Stone": {
+        "ColorMap": "rbxassetid://133514131323982",
+        "MeshId": "rbxassetid://113081465912187",
+        "MetalnessMap": "rbxassetid://74609180664322",
+        "NormalMap": "rbxassetid://86512095855261",
+        "RoughnessMap": "rbxassetid://113217235333303",
+        "center": [
+          -5.34,
+          27.51,
+          6.16
+        ],
+        "operations": {
+          "Asset": "488182fc-0831-4220-a5ea-687d033e2a4c"
+        }
+      }
+    },
+    "Frost_Obs_Rib": {
+      "Frost_Obs_Rib__Bronze": {
+        "ColorMap": "rbxassetid://134352157653267",
+        "MeshId": "rbxassetid://97062533908724",
+        "MetalnessMap": "rbxassetid://116030060786550",
+        "NormalMap": "rbxassetid://99138189152503",
+        "RoughnessMap": "rbxassetid://116918004596280",
+        "center": [
+          0,
+          40.62,
+          0
+        ],
+        "operations": {
+          "Asset": "ae7d910d-7240-4f16-9aec-994af4647864"
+        }
+      },
+      "Frost_Obs_Rib__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://85564863706092",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          -5.8,
+          44.35,
+          -0.15
+        ],
+        "operations": {
+          "Asset": "ae7d910d-7240-4f16-9aec-994af4647864"
+        }
+      },
+      "Frost_Obs_Rib__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://132968050971514",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          0.72,
+          42,
+          0
+        ],
+        "operations": {
+          "Asset": "ae7d910d-7240-4f16-9aec-994af4647864"
+        }
+      }
+    },
+    "Frost_Obs_RibBroken": {
+      "Frost_Obs_RibBroken__Bronze": {
+        "ColorMap": "rbxassetid://117213020818417",
+        "MeshId": "rbxassetid://123338809756551",
+        "MetalnessMap": "rbxassetid://90170183876675",
+        "NormalMap": "rbxassetid://123464911706684",
+        "RoughnessMap": "rbxassetid://93039792702316",
+        "center": [
+          0,
+          28.42,
+          0
+        ],
+        "operations": {
+          "Asset": "95bc2c3d-2aa4-4564-9a8a-a651c158af28"
+        }
+      },
+      "Frost_Obs_RibBroken__Ice": {
+        "ColorMap": "rbxassetid://136481252078237",
+        "MeshId": "rbxassetid://83146096970047",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://109822933656510",
+        "RoughnessMap": "rbxassetid://90984517213220",
+        "center": [
+          3.87,
+          22.64,
+          -0.48
+        ],
+        "operations": {
+          "Asset": "95bc2c3d-2aa4-4564-9a8a-a651c158af28"
+        }
+      },
+      "Frost_Obs_RibBroken__Snow": {
+        "ColorMap": "rbxassetid://74823239704869",
+        "MeshId": "rbxassetid://115744492769901",
+        "MetalnessMap": "rbxassetid://77142788450127",
+        "NormalMap": "rbxassetid://135387672639835",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          1.76,
+          33.16,
+          -0.49
+        ],
+        "operations": {
+          "Asset": "95bc2c3d-2aa4-4564-9a8a-a651c158af28"
         }
       }
     },

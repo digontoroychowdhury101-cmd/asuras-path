@@ -42,7 +42,19 @@ The Pier and PierSnapped sizes include the foot drift. Their placeholder collide
 - test_vesperhold_massing is re-baselined for the pad: -15,228.8 on the sum.
 - The site is 738 studs from Watchpost Ruins. No site within 600 studs met the relief and clearance rules.
 
+## Upload (5 Dec 2026)
+
+- The six Observatory GLBs and the six Ice Dragon GLBs carried 2048 PNG maps and came to 10–63 MB. `work/win-134/pack_frost.py` re-encodes the embedded maps in place, using the same rules as vesp_embed: colour becomes JPEG q90 and the normal map JPEG q92 4:4:4, metal/roughness stays lossless PNG, and the geometry and 2048 size are unchanged. The Observatory pieces dropped to 4–8 MB and the dragon to 10–26 MB.
+- `glb_split.py` split the Skull, both RibArches and the SpineTail into two parts each.
+- 16 uploads, all Approved; ledger at `win-134-frost-obs-dragon-ledger.json`.
+- `registry_readback.py region` merged 12 pieces, and `kit_registry.py frostmere` now lists 44 pieces. The 13 new materials (Drg_*, Vesp_Observatory_*) were added to the git-ignored `upload_manifest.json`.
+- Play, single client:
+  - all 11 dragon slots are textured meshes; the skull is 64 x 67 x 193;
+  - all 25 Observatory slots are textured: 6 Pier, 4 PierSnapped, 3 Rib, 3 RibBroken, the Armillary and 8 Balustrade at radius 155.
+- PreSaveAssetCheck PASS (51). Development v386 saved.
+
 ## Owed
 
-- Upload the six GLBs, reusing Wu's Stone and Bronze assets once Wu's kit is uploaded. Then register them in FrostmereKitRegistry, run Play with one client and with two, and Save to Roblox.
+- The two-player Play check.
+- In-game captures (the title-screen camera blocked a capture).
 - An establishing render of the assembled ring, to check against the concept's dome silhouette.
