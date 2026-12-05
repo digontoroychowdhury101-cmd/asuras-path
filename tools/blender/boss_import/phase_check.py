@@ -40,8 +40,8 @@ REGION_MIN = 0.9                # a vertex belongs to a region when that region 
 MOTION = [
     ("L_UpperArm", "LegHL", 0.5), ("L_UpperArm", "Slam", -1), ("L_Forearm", "LegHL", 0.2),
     ("R_UpperArm", "LegHR", 0.5), ("R_UpperArm", "Slam", 1), ("R_Forearm", "LegHR", 0.2),
-    ("L_Thigh", "LegHL", 0.7), ("L_Shin", "LegHL", -0.5), ("L_Foot", "LegHL", -0.2),
-    ("R_Thigh", "LegHR", 0.7), ("R_Shin", "LegHR", -0.5), ("R_Foot", "LegHR", -0.2),
+    ("L_Thigh", "LegHL", 0.7), ("L_Shin", "LegHL", -0.1), ("L_Foot", "LegHL", -0.6),
+    ("R_Thigh", "LegHR", 0.7), ("R_Shin", "LegHR", -0.1), ("R_Foot", "LegHR", -0.6),
     ("L_Fingers", "Jaw", -1), ("R_Fingers", "Jaw", -1),
     ("Neck", "Neck", 0.5), ("Head", "Neck", 0.5),
     ("Spine2", "Mane", 0.4), ("Chest", "Mane", 0.4), ("Column", "Mane", 0.6),
@@ -59,7 +59,11 @@ PAIRS = [("L_arm", "torso"), ("R_arm", "torso"), ("L_arm", "L_leg"), ("L_arm", "
 def angles(role, t, gait, stride, attack):
     """CreatureMotion.angles, radians (pitch, yaw, roll) about the root's axes."""
     if role in LEG_PHASE:
-        return math.sin(gait + LEG_PHASE[role]) * math.radians(28) * stride, 0, 0
+        # CreatureBones.stance, the Titan's planted-foot wave (BossBones uses it for maps with a CreatureBones.Gaits entry;
+        # its swing-half knee lift and the hips bob are not posed here)
+        u = (gait + LEG_PHASE[role]) % (2 * math.pi)
+        sweep = 1 - 2 * u / math.pi if u < math.pi else -math.cos(u - math.pi)
+        return sweep * math.radians(28) * stride, 0, 0
     if role == "Neck":
         lunge = math.radians(-12) if attack in ("PerilousGrab", "Breath", "Kneel") else math.radians(-6) if attack else 0
         return math.sin(t * 1.3) * math.radians(3) + lunge, 0, 0

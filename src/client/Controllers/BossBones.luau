@@ -17,14 +17,15 @@ local Bones = {}
 Bones.Tag = "AsuraSkinnedBoss"
 
 type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
-type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean }
+type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
+type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
 local beat: RBXScriptConnection? = nil
 
 -- Everything a frame needs, or nil while the actor or a bone is still streaming in.
-local function build(skin: Model, map: { Map.Link }): Session?
+local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?): Session?
 	local actor = skin.Parent
 	if not actor or not actor:IsA("Model") then return nil end
 	local root = actor:FindFirstChild("HumanoidRootPart")
@@ -40,13 +41,24 @@ local function build(skin: Model, map: { Map.Link }): Session?
 		bone.Transform = CFrame.identity
 		table.insert(links, { Bone = bone, Role = entry.Role, Weight = entry.Weight, Rest = root.CFrame:ToObjectSpace(bone.WorldCFrame) })
 	end
-	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false }
+	-- a planted-foot gait (CreatureBones.Gaits) also folds the knee and levels the foot of each swinging leg
+	local flex: { Flex } = {}
+	for name, f in if profile then profile.Flex else {} do
+		local bone = found[name]
+		if not bone then return nil end
+		table.insert(flex, { Bone = bone, Role = f.Role, Weight = f.Weight, Rest = root.CFrame:ToObjectSpace(bone.WorldCFrame) })
+	end
+	local hips = if profile then found[profile.Hips] else nil
+	if profile and not hips then return nil end
+	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
+		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity }
 end
 
 local function rest(s: Session)
 	if s.Resting then return end
 	s.Resting = true
 	for _, l in s.Links do l.Bone.Transform = CFrame.identity end
+	if s.Hips then s.Hips.Transform = CFrame.identity end
 end
 
 local function step(dt: number)
@@ -58,7 +70,7 @@ local function step(dt: number)
 			waiting[skin] = nil -- a skin with no creature bones (Shen's cloth is BossCloth's)
 			continue
 		end
-		local s = if map then build(skin, map) else nil
+		local s = if map then build(skin, map, Map.Gaits[template :: string]) else nil
 		if s then sessions[skin], waiting[skin] = s, nil end
 	end
 	local camera = Workspace.CurrentCamera
@@ -75,8 +87,17 @@ local function step(dt: number)
 		local scale = math.max(s.Actor:GetScale(), 0.1)
 		local velocity = s.Root.AssemblyLinearVelocity
 		local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude / scale
-		s.Gait += dt * speed * 0.9
-		local stride = math.clamp(speed / 10, 0, 1)
+		local profile = s.Profile
+		local stride
+		if profile then
+			-- the planted foot keeps pace with the ground; walking backwards runs the wave backwards
+			local rate
+			rate, stride = Map.cadence(profile, speed)
+			s.Gait += dt * rate * (if velocity:Dot(s.Root.CFrame.LookVector) < 0 then -1 else 1)
+		else
+			s.Gait += dt * speed * 0.9
+			stride = math.clamp(speed / 10, 0, 1)
+		end
 		-- a stance-broken giant keeps its height and bows its head (BossTactics sets AsuraKneeling on a sculpt body)
 		local attack = if s.Actor:GetAttribute("AsuraKneeling") == true then "Kneel" else s.Actor:GetAttribute("AsuraBossAttack")
 		local airborne = s.Root.Anchored or math.abs(velocity.Y) > 12
@@ -84,9 +105,23 @@ local function step(dt: number)
 		local pose: { [Bone]: CFrame } = {}
 		for _, l in s.Links do
 			local pitch, yaw, roll = Motion.angles(l.Role, clock, s.Gait, stride, if type(attack) == "string" then attack else nil, airborne)
+			local phase = if profile then Map.LegPhase[l.Role] else nil
+			if phase then pitch = Map.Swing * stride * (Map.stance(s.Gait + phase)) end
 			local turn = Map.transform(l.Rest, pitch * l.Weight, yaw * l.Weight, roll * l.Weight)
 			local before = pose[l.Bone]
 			pose[l.Bone] = if before then before * turn else turn
+		end
+		for _, f in s.Flex do
+			local _, lift = Map.stance(s.Gait + Map.LegPhase[f.Role])
+			local turn = Map.transform(f.Rest, (profile :: Map.Gait).Lift * stride * lift * f.Weight, 0, 0)
+			local before = pose[f.Bone]
+			pose[f.Bone] = if before then before * turn else turn
+		end
+		if s.Hips then
+			-- the hips ride the planted leg: lower as its foot would rise at the ends of a stance, so the foot stays down
+			local drop = -Map.plantedHeight(profile :: Map.Gait, s.Gait, stride) * scale
+			local hips = s.Hips :: Bone
+			pose[hips] = CFrame.new(s.HipsRest:VectorToObjectSpace(Vector3.new(0, drop, 0))) * (pose[hips] or CFrame.identity)
 		end
 		for bone, transform in pose do bone.Transform = transform end
 	end

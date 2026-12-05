@@ -775,3 +775,23 @@ Walking on into the fog wall admits the player: they come out inside the court a
 **Finding for the creator: scale.** At the fight's look scale of 2.2, the skinned Wyrm is about 21 studs long and two to three player heights tall. On the 440-stud summit that reads small for a Placidusax-scale apex. Raising it means changing his scale in the boss data (hitboxes, hull, orbit radius and breath reach scale with it, and Play needs rechecking). That is a creator decision; nothing was changed.
 
 The place is unchanged from v393, so nothing new was saved. PreSaveAssetCheck read PASS (52), and `work/studio.lock` is released.
+
+## Titan planted-foot gait (5 December 2026): the foot-skate fix
+
+The orchestrator asked for the fix the offline check proposed. It is applied for the Titan only. Baize, the Wyrm and Wu keep the old trot.
+
+- **`CreatureBones.Gaits.AsuraBoss_SlumberingTitan_P1`:**
+  - Stance wave (`Bones.stance`): each leg sweeps linearly from front to back through its stance half and returns on a cosine through its swing half.
+  - Cadence (`Bones.cadence`): the phase rate makes the planted foot move back as fast as the ground moves under it, `Reach` 1.24 scale-1 studs per radian. Under 1 stud/s (scale 1) the stride shrinks and the cadence holds, so a standing Titan rests at his bind pose.
+  - Swing lift: the knee flexes 30° and the foot levels again.
+  - Hips bob: `Hips` drops by `plantedHeight`, so the planted ball stays at its rest height. The rule allows hips to move; every limb bone still only rotates.
+- **Colossus leg weights:** shin -0.5 → -0.1 and foot -0.2 → -0.6. The sum stays 0, so the sole stays level. With the old fold the foot stood 0.145 studs (scale 1) higher at the front of a stance than at the back, so no hips bob could keep both ends down. The new weights level them to within 0.0001. The thigh, and so the knee and fist clearance, is unchanged.
+- **`BossBones`:** walking backwards runs the wave backwards. Hips reset with the other bones when authored motion takes over.
+- **Skate measure:** `tools/test_creature_bones.luau`, 546/0. It runs the landmark leg through the full rotation chain at 0.4, 1, 2.3 and 4 studs/s:
+  - Foot slip: 0.4-0.7% of the ground travelled per stance, down from about 76%.
+  - Planted ball height: exactly rest height, -2.8160, so there is no sink and no float.
+  - The swinging foot clears the ground by more than 0.1 studs at scale 1.
+- **Joint rule:** `test_animation_rigidity.py` still finds 42 failing clips, all Shen's (the open LeftUpperArm glide). The Titan has no clips.
+- **Not re-checked:** `phase_check.py` (Blender) has the new weights and wave but was not rerun, so the shin and foot poses haven't been re-checked for intersections. Play hasn't been checked either.
+
+**Underhall captures of the tunnel and the wake:** left for later. The runtime build has no east tunnel and no wake prompt yet. Without window focus, the earlier Play attempt left the MCP capture on a stale frame.

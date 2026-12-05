@@ -166,6 +166,74 @@ check("the Wyrm's Root and Hips are never turned", not wseen.Root and not wseen.
 check("the Wyrm template brings its sculpt body", Bodies.ByTemplate.AsuraBoss_AzureWyrm_P1 == "WyrmSculpt"
 	and Bodies.Shapes.WyrmSculpt ~= nil and Bodies.Hulls.WyrmSculpt ~= nil)
 
+-- The Titan's planted-foot gait (creator, 5 Dec 2026: feet planted in a pose must not slide or sink). This is the skate
+-- measure: the left leg from tools/blender/boss_import/titan_landmarks.json (glTF units, y up, +z forward; Roblox studs at
+-- scale 1 are (-x, y, -z) x 3.2) runs BossBones' full rotation chain while the body walks forward, and the ball of the
+-- planted foot must hold its place on the ground through each stance.
+local gait = Bones.Gaits.AsuraBoss_SlumberingTitan_P1
+check("the Titan has a planted-foot gait", gait ~= nil)
+local function rb(x, y, z) return V3.new(-x, y, -z) * 3.2 end
+local HIP, KNEE, ANKLE, BALL = rb(0.22, -0.14, -0.08), rb(0.48, -0.44, 0.04), rb(0.56, -0.74, -0.10), rb(0.63, -0.88, 0.02)
+local weights = {}
+for _, l in Bones.Maps.AsuraBoss_SlumberingTitan_P1 do
+	if l.Role == "LegHL" and string.sub(l.Bone, 1, 2) == "L_" then weights[l.Bone] = l.Weight end
+end
+check("the Titan's left leg is mapped as thigh, shin and foot", weights.L_Thigh and weights.L_Shin and weights.L_Foot)
+check("the colossus foot weight keeps the sole level", math.abs(weights.L_Thigh + weights.L_Shin + weights.L_Foot) < 1e-9)
+local thighV, shankV = KNEE - HIP, ANKLE - KNEE
+check("the gait's leg matches the landmarks and the map weights",
+	math.abs(gait.Thigh[1] - thighV.Y) < 1e-6 and math.abs(gait.Thigh[2] - thighV.Z) < 1e-6 and gait.Thigh[3] == weights.L_Thigh
+	and math.abs(gait.Shank[1] - shankV.Y) < 1e-6 and math.abs(gait.Shank[2] - shankV.Z) < 1e-6
+	and math.abs(gait.Shank[3] - (weights.L_Thigh + weights.L_Shin)) < 1e-9)
+local function ball(u: number, stride: number): Vector3
+	local sweep, lift = Bones.stance(u + Bones.LegPhase.LegHL)
+	local p = Bones.Swing * stride * sweep
+	local raise = gait.Lift * stride * lift
+	local at = weights.L_Thigh * p
+	local as = weights.L_Shin * p + gait.Flex.L_Shin.Weight * raise
+	local af = weights.L_Foot * p + gait.Flex.L_Foot.Weight * raise
+	local knee = HIP + CF.Angles(at, 0, 0):VectorToWorldSpace(KNEE - HIP)
+	local ankle = knee + CF.Angles(at + as, 0, 0):VectorToWorldSpace(ANKLE - KNEE)
+	return ankle + CF.Angles(at + as + af, 0, 0):VectorToWorldSpace(BALL - ANKLE)
+end
+local restBall = ball(math.pi / 2, 0)
+for _, speed in { 0.4, 1, 2.3, 4 } do
+	local rate, stride = Bones.cadence(gait, speed)
+	local dt, u, bodyZ = 1 / 240, 0, 0
+	local worst, lowest, highest, stances = 0, math.huge, -math.huge, 0
+	local inStance, first, last, travelled = false, 0, 0, 0
+	for _ = 1, 240 * 8 do
+		u += rate * dt
+		bodyZ -= speed * dt -- walking forward is -Z
+		local local_ = (u + Bones.LegPhase.LegHL) % (2 * math.pi)
+		local planted = local_ > 0.05 * math.pi and local_ < 0.95 * math.pi
+		-- the hips ride the planted leg (BossBones: Hips drops by plantedHeight)
+		local b = ball(u, stride) - V3.new(0, Bones.plantedHeight(gait, u, stride), 0)
+		if planted then
+			local world = bodyZ + b.Z
+			if not inStance then inStance, first, travelled = true, world, 0 end
+			last = world
+			travelled += speed * dt
+			lowest = math.min(lowest, b.Y)
+			highest = math.max(highest, b.Y)
+		elseif inStance then
+			inStance, stances = false, stances + 1
+			worst = math.max(worst, math.abs(last - first) / travelled)
+		end
+	end
+	print(string.format("Titan stance at %.1f studs/s (scale 1): %d stances, foot slip %.1f%% of ground travel, ball %.4f to %.4f (rest %.4f)",
+		speed, stances, worst * 100, lowest, highest, restBall.Y))
+	check(string.format("the Titan's planted foot holds at %.1f studs/s", speed), stances >= 2 and worst < 0.05)
+	check(string.format("the Titan's planted foot neither sinks nor lifts at %.1f studs/s", speed),
+		lowest >= restBall.Y - 1e-3 and highest <= restBall.Y + 1e-3)
+end
+local _, liftMid = Bones.stance(1.5 * math.pi)
+local midSwing = 1.5 * math.pi - Bones.LegPhase.LegHL
+check("the swinging foot lifts clear of the ground",
+	liftMid == 1 and ball(midSwing, 1).Y - Bones.plantedHeight(gait, midSwing, 1) > restBall.Y + 0.1)
+local rateIdle, strideIdle = Bones.cadence(gait, 0)
+check("standing still the legs rest at their bind pose", strideIdle == 0 and rateIdle > 0)
+
 print(string.format("creature bones: %d passed, %d failed", passed, failed))
 if failed > 0 then error("creature bone checks failed") end
 local _ = roblox
