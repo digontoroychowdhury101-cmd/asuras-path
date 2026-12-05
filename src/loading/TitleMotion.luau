@@ -22,11 +22,12 @@ local TAU = math.pi * 2
 local STEP_NAME = "AsuraTitle"
 local PARALLAX_RATE = 5
 local REDUCED_DRIFT_SCALE = 0.2
-local WIND_DIR_X = 0.8
-local WIND_DIR_Z = 0.6
+local WIND_DIR_X = TitleScene.WIND_DIR_X
+local WIND_DIR_Z = TitleScene.WIND_DIR_Z
 local GUST_WAVELENGTH = 90
 local REDUCED_SWAY_SCALE = 0.3
 local MAX_TWIST = 0.07
+local RIBBON_FLAP = 9 -- rad/s: the ribbon's tail cracks about 1.4 times a second, its ripples faster
 local STICK_DEADZONE = 0.12
 local MOUSE_IDLE_SECONDS = 0.25
 
@@ -139,6 +140,8 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 		outCFrames[i] = restCf
 	end
 
+	local ribbons = scene.Ribbons or {}
+
 	local elapsed = 0
 	local smoothX = 0
 	local smoothY = 0
@@ -230,6 +233,22 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 				outCFrames[i] = pivotCFrames[i] * CFrame.Angles(leanX, twist, leanZ) * localRestCFrames[i]
 			end
 			Workspace:BulkMoveTo(parts, outCFrames, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+
+		-- The ribbon streams downwind as the gusts rise, sags as they ease, and its tail whips across the wind.
+		local flapScale = if reduced then REDUCED_SWAY_SCALE else 1
+		for _, ribbon in ribbons do
+			local strength = math.clamp(TitleMotion.wind(elapsed, ribbon.WindX, ribbon.WindZ) / TitleMotion.Limits.MaxSway, 0, 1)
+			local stream = 0.5 + 0.5 * strength
+			local phase = elapsed * RIBBON_FLAP + ribbon.Phase
+			local flap = (math.sin(phase) + 0.35 * math.sin(phase * 2.3 + 0.7)) * flapScale
+			local length = ribbon.Length
+			ribbon.Tip.Position = ribbon.Root
+				+ ribbon.Downwind * (length * stream)
+				+ ribbon.Side * (length * 0.4 * flap)
+				- ribbon.Up * (length * (1 - stream) * 0.8 - length * 0.1 * math.sin(phase * 0.6) * flapScale)
+			ribbon.Beam.CurveSize0 = length * 0.22 * math.sin(phase * 1.7 + 0.4) * flapScale
+			ribbon.Beam.CurveSize1 = length * 0.16 * math.sin(phase * 1.7 + 2.2) * flapScale
 		end
 	end
 

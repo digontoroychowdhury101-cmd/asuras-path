@@ -11,6 +11,21 @@ export type Scene = {
 	Rest: { CFrame },
 	Sway: { number },
 	Effects: { Instance },
+	Ribbons: { Ribbon },
+}
+
+-- One ribbon tail on the broken spear. Vectors are in the shaft's space; WindX/WindZ is where the wind is sampled.
+export type Ribbon = {
+	Beam: Beam,
+	Tip: Attachment,
+	Root: Vector3,
+	Downwind: Vector3,
+	Side: Vector3,
+	Up: Vector3,
+	Length: number,
+	Phase: number,
+	WindX: number,
+	WindZ: number,
 }
 
 type SavedSky = {
@@ -25,10 +40,16 @@ type SavedLighting = {
 	AtmosphereProps: { [string]: any }?,
 	CreatedAtmosphere: boolean,
 	ParkedSkies: { SavedSky },
+	Watch: { RBXScriptConnection },
 }
 
 local TitleScene = {}
 TitleScene.SWAY_BUDGET = 900 -- pampas and flower cards that lean in the wind
+-- The wind blows along (0.8, 0, 0.6) in world XZ. TitleMotion leans the field and the ribbon along it.
+TitleScene.WIND_DIR_X = 0.8
+TitleScene.WIND_DIR_Z = 0.6
+local WIND_DIR_X = TitleScene.WIND_DIR_X
+local WIND_DIR_Z = TitleScene.WIND_DIR_Z
 
 -- The engraved ASURA'S PATH wordmark (original art from tools/gen_title_wordmark.py, uploaded 4 Dec 2026). Letters and
 -- ornament are separate layers, so the letters can take a silver-to-gold face and the flourishes bronze.
@@ -77,9 +98,10 @@ end
 -- the title screen adopts them, so the player sees one continuous scene from first frame to menu.
 TitleScene.Live = nil :: { Scene: Scene, Stop: () -> () }?
 
--- Turned 55 degrees so the low western sun rakes the field from front-left instead of the side.
+-- Turned 70 degrees so the low western sun rakes the field from front-left. At 55 it set right behind "PATH" on the
+-- loading plate (Play check, 5 Dec); 70 puts it in open sky between the title and the torii.
 -- High above the world: at y 2400 the overworld's own terrain showed through the haze.
-local DEFAULT_ORIGIN = CFrame.new(0, 6000, -24000) * CFrame.Angles(0, math.rad(55), 0)
+local DEFAULT_ORIGIN = CFrame.new(0, 6000, -24000) * CFrame.Angles(0, math.rad(70), 0)
 -- Eye height over the origin: just above the pampas tops, so the field reads as a sea, not a wall of stalks.
 local CAMERA_LIFT = 7.5
 local GROUND_Y = -4.5
@@ -579,26 +601,31 @@ local FLOWER_DRIFTS = {
 	{ X = -8, Depth = 20, Width = 7, Length = 7, Count = 9, Size = 7.5, Species = { "kikyo" } },
 	{ X = 1, Depth = 26, Width = 6, Length = 10, Count = 10, Size = 9, Species = { "cosmos", "kikyo" } },
 	{ X = 22, Depth = 22, Width = 10, Length = 10, Count = 12, Size = 9.5, Species = { "higanbana" } },
-	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 23, Size = 7.8, Species = { "higanbana", "hagi" } },
+	-- The strip left of centre under the title (thin in the 5 Dec L21 still), listed early so the cap never starves it.
+	{ X = -30, Depth = 45, Width = 16, Length = 14, Count = 12, Size = 6.4, Species = { "hagi", "kikyo" } },
+	{ X = -62, Depth = 75, Width = 22, Length = 20, Count = 12, Size = 6.0, Species = { "cosmos", "higanbana" } },
+	{ X = -55, Depth = 130, Width = 34, Length = 30, Count = 12, Size = 5.0, Species = { "ominaeshi", "kikyo" } },
+	{ X = -120, Depth = 140, Width = 34, Length = 30, Count = 10, Size = 4.6, Species = { "higanbana", "hagi" } },
+	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 18, Size = 7.8, Species = { "higanbana", "hagi" } },
 	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 20, Size = 6.6, Species = { "kikyo", "hagi" } },
 	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 19, Size = 7.0, Species = { "cosmos" } },
-	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 19, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
+	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 15, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
 	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 11, Size = 5.4, Species = { "hagi", "kikyo" } },
-	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 16, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
-	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 14, Size = 5.7, Species = { "hagi", "higanbana" } },
+	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 13, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
+	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 11, Size = 5.7, Species = { "hagi", "higanbana" } },
 	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 11, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
-	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 9, Size = 4.4, Species = { "cosmos" } },
+	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 7, Size = 4.4, Species = { "cosmos" } },
 	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 5, Size = 3.1, Species = { "ominaeshi" } },
 	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 5, Size = 3.4, Species = { "hagi" } },
 	{ X = -30, Depth = 32, Width = 15, Length = 11, Count = 12, Size = 6.2, Species = { "hagi", "cosmos" } },
 	{ X = 13, Depth = 40, Width = 7, Length = 15, Count = 10, Size = 6.8, Species = { "kikyo", "higanbana" } },
-	{ X = 62, Depth = 38, Width = 22, Length = 16, Count = 18, Size = 8.0, Species = { "higanbana", "cosmos" } },
-	{ X = 98, Depth = 76, Width = 26, Length = 26, Count = 14, Size = 7.0, Species = { "ominaeshi", "higanbana" } },
+	{ X = 62, Depth = 38, Width = 22, Length = 16, Count = 14, Size = 8.0, Species = { "higanbana", "cosmos" } },
+	{ X = 98, Depth = 76, Width = 26, Length = 26, Count = 11, Size = 7.0, Species = { "ominaeshi", "higanbana" } },
 	{ X = -76, Depth = 86, Width = 30, Length = 30, Count = 12, Size = 5.8, Species = { "cosmos", "hagi" } },
-	{ X = 152, Depth = 108, Width = 30, Length = 30, Count = 10, Size = 5.4, Species = { "cosmos", "ominaeshi" } },
+	{ X = 152, Depth = 108, Width = 30, Length = 30, Count = 8, Size = 5.4, Species = { "cosmos", "ominaeshi" } },
 	{ X = -96, Depth = 172, Width = 50, Length = 40, Count = 12, Size = 4.6, Species = { "higanbana", "kikyo" } },
 	{ X = -30, Depth = 226, Width = 60, Length = 30, Count = 12, Size = 3.6, Species = { "hagi", "ominaeshi" } },
-	{ X = 205, Depth = 214, Width = 45, Length = 35, Count = 10, Size = 3.8, Species = { "higanbana", "cosmos" } },
+	{ X = 205, Depth = 214, Width = 45, Length = 35, Count = 8, Size = 3.8, Species = { "higanbana", "cosmos" } },
 	{ X = -14, Depth = 12, Width = 8, Length = 4, Count = 6, Size = 5, Species = { "cosmos", "kikyo" } },
 	{ X = 17, Depth = 13, Width = 6, Length = 4, Count = 5, Size = 5, Species = { "higanbana", "hagi" } },
 	{ X = -34, Depth = 18, Width = 12, Length = 8, Count = 10, Size = 5.5, Species = { "kikyo", "hagi" } },
@@ -611,7 +638,7 @@ local FLOWER_INSTANCE_CAP = 1240
 local FLOWER_CLUMP_CAP = 900
 
 local function clumpsPerCard(depth: number): number
-	return if depth < 14 then 1 elseif depth < 60 then 2 else 3
+	return if depth < 14 then 1 elseif depth < 40 then 2 else 3
 end
 
 local function buildFlowers(
@@ -653,10 +680,10 @@ local function buildFlowers(
 			local height = drift.Size * rng:NextNumber(0.74, 1.21)
 			-- Under the menu and the loading hint the field stays lower and a little thinner.
 			if x < -depth * RULE_OF_THIRDS_TAN then
-				if rng:NextNumber() < 0.3 then
+				if rng:NextNumber() < 0.15 then
 					continue
 				end
-				height *= 0.8
+				height *= 0.88
 			end
 			local k = clumpsPerCard(depth)
 			local width = height * (1 + 0.42 * (k - 1))
@@ -717,6 +744,83 @@ local function buildAutumnLeaves(origin: CFrame, rng: Random, parent: Instance)
 		local leaf = makePart("Part", "AutumnLeaf" .. i, size, cf, color, Enum.Material.SmoothPlastic, false)
 		leaf.Parent = parent
 	end
+end
+
+-- A broken spear and a rusted jian stand in the foreground (creator, 5 Dec: "a rusted sword sticking out ... half broken
+-- spear with a red ribbon attached to the top that also sways and moves with the wind"; then "much larger and ... at the
+-- forefront of the screen"). Both are Blender hero meshes in the TitleKit (tools/blender/ui/title_relics.py), stood upright
+-- about their ground entry and leaned here. Their feet sit below the frame, so they rise out of the bottom edge either side
+-- of the path. The ribbon is two solid Beams knotted at the spear's RibbonKnot; TitleMotion bends them with the same wind
+-- the flowers feel, a few property writes a frame and no new instances. Without the kit meshes nothing is drawn: a Part
+-- stand-in read as a toy at this size.
+local RIBBON_RED = Color3.fromRGB(168, 22, 28)
+local SPEAR_AT = CFrame.new(14.5, GROUND_Y, -14) * CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(-4), 0, math.rad(-8))
+local JIAN_AT = CFrame.new(-4, GROUND_Y, -11) * CFrame.Angles(0, math.rad(-30), 0) * CFrame.Angles(math.rad(6), 0, math.rad(8))
+local RIBBONS = {
+	{ Offset = 0.25, Length = 5.2, Width = 0.7, Phase = 0 },
+	{ Offset = -0.25, Length = 3.8, Width = 0.55, Phase = 2.1 },
+}
+
+local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
+	local spearMesh, jianMesh = kitPiece("SM_TitleRelic_Spear"), kitPiece("SM_TitleRelic_Jian")
+	if not (spearMesh and jianMesh) then
+		return {}
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Relics"
+	folder.Parent = parent
+	local spear = placeKit(spearMesh, origin * SPEAR_AT, folder)
+	placeKit(jianMesh, origin * JIAN_AT, folder)
+
+	local knot = spear:FindFirstChild("RibbonKnot")
+	if not (knot and knot:IsA("Attachment")) then
+		return {}
+	end
+	-- Ribbon frames, in the spear's own space so the step loop only adds vectors.
+	local knotWorld = knot.WorldPosition
+	local wind = Vector3.new(WIND_DIR_X, 0, WIND_DIR_Z)
+	local side = Vector3.new(-WIND_DIR_Z, 0, WIND_DIR_X)
+	local downwind = spear.CFrame:VectorToObjectSpace(wind)
+	local sideLocal = spear.CFrame:VectorToObjectSpace(side)
+	local upLocal = spear.CFrame:VectorToObjectSpace(Vector3.yAxis)
+	local ribbons: { Ribbon } = {}
+	for i, spec in RIBBONS do
+		local rootLocal = spear.CFrame:PointToObjectSpace(knotWorld + side * spec.Offset)
+		local a0 = Instance.new("Attachment")
+		a0.Name = "RibbonRoot" .. i
+		-- The curve bends along each attachment's X axis: across the wind, so the tail ripples side to side.
+		a0.CFrame = CFrame.fromMatrix(rootLocal, sideLocal, upLocal)
+		a0.Parent = spear
+		local a1 = Instance.new("Attachment")
+		a1.Name = "RibbonTip" .. i
+		a1.CFrame = CFrame.fromMatrix(rootLocal + downwind * spec.Length, sideLocal, upLocal)
+		a1.Parent = spear
+		local beam = Instance.new("Beam")
+		beam.Name = "Ribbon" .. i
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Color = ColorSequence.new(RIBBON_RED, RIBBON_RED:Lerp(Color3.new(0, 0, 0), 0.3))
+		beam.Transparency = NumberSequence.new(0)
+		beam.LightInfluence = 0.85
+		beam.Width0 = spec.Width
+		beam.Width1 = spec.Width * 0.4
+		beam.Segments = 16
+		beam.FaceCamera = true
+		beam.Parent = spear
+		table.insert(ribbons, {
+			Beam = beam,
+			Tip = a1,
+			Root = rootLocal,
+			Downwind = downwind,
+			Side = sideLocal,
+			Up = upLocal,
+			Length = spec.Length,
+			Phase = spec.Phase,
+			WindX = knotWorld.X,
+			WindZ = knotWorld.Z,
+		})
+	end
+	return ribbons
 end
 
 local function buildEmitters(origin: CFrame, parent: Instance)
@@ -943,6 +1047,7 @@ local function applyLighting(lighting: Lighting): SavedLighting
 		AtmosphereProps = atmosProps,
 		CreatedAtmosphere = createdAtmosphere,
 		ParkedSkies = parkedSkies,
+		Watch = {},
 		Sky = sky,
 	}
 end
@@ -1034,6 +1139,7 @@ function TitleScene.build(origin: CFrame?): Scene
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
 	buildAutumnLeaves(originCf, rng, leafFolder)
 	buildFlowers(originCf, rng, toriiOffset, root, grass, rest, sway)
+	local ribbons = buildRelics(originCf, root)
 	buildEmitters(originCf, emitterFolder)
 
 	local camPos = originCf.Position + originCf.UpVector * CAMERA_LIFT
@@ -1054,8 +1160,27 @@ function TitleScene.build(origin: CFrame?): Scene
 		Rest = rest,
 		Sway = sway,
 		Effects = effects,
+		Ribbons = ribbons,
 	}
 	savedStates[scene] = saved
+	-- The server's Sky, Atmosphere and Lighting values replicate in the first seconds. Left beside the title's until
+	-- the next once-a-second refresh, they relit the field from a daylight sky: a cyan band along the far ground and a
+	-- teal torii from about 5 s to 10 s (PLAYCHECK, ninth pass). They are parked or overridden as soon as they arrive.
+	local pending = false
+	local function reassert()
+		if pending or savedStates[scene] == nil then return end
+		pending = true
+		task.defer(function()
+			pending = false
+			TitleScene.refresh(scene)
+		end)
+	end
+	table.insert(saved.Watch, lighting.ChildAdded:Connect(function(child)
+		if child:IsA("Sky") or child:IsA("Atmosphere") then reassert() end
+	end))
+	table.insert(saved.Watch, lighting.Changed:Connect(function(property)
+		if LIGHTING_TARGET[property] ~= nil then reassert() end
+	end))
 	return scene
 end
 
@@ -1111,6 +1236,9 @@ function TitleScene.destroy(scene: Scene)
 		return
 	end
 	savedStates[scene] = nil
+	for _, connection in saved.Watch do
+		connection:Disconnect()
+	end
 	if saved.Sky then
 		saved.Sky:Destroy()
 	end

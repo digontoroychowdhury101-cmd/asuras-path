@@ -195,3 +195,24 @@ Single client, Studio Play at HEAD cdb2bb3 plus this change. Creator's request: 
   - Studio Play ran at about 15 fps at both Level21 and Level01. That is Studio's server, client and capture load, not a phone figure; check on a real phone.
 - **Save checks.** PreSaveAssetCheck PASS (52 checks); StylAnimator absent; QualityLevel back to Automatic in Client and Edit; the temporary plate helper removed.
 - **Still open:** the cyan handover band showed again, along the horizon about 5 s in. The sun still sits behind "PATH" on the plate.
+
+## 5 December, ninth pass: sun, handover band, left strip and the broken spear (Development v401)
+
+Single client, Studio Play at HEAD 806f271 plus this change. Orchestrator: move the sun clear of "PATH", remove the cyan handover band at its source and fill the thin strip left of centre. Creator, mid-pass: "maybe a rusted sword sticking out as half broken spear with a red ribbon attached to the top that also sways and moves with the wind".
+
+- **Sun.** The title origin turns 70° instead of 55°, so the low sun sits right of "PATH" and below its rule. The wordmark reads against open sky, and the light still rakes across the field toward the lens.
+- **Handover band: found and fixed.** The server's Sky (`AsuraSky`), Atmosphere and Lighting values replicate in the first 0.3 s. They sat beside the title's until the once-a-second refresh parked them, about 3 s in. That lit the field from a daylight sky: a cyan sheet along the far ground and a teal torii from about 5 s to 10 s.
+  - A 0.1 s probe of Lighting, Sky, Atmosphere, Terrain and descendant counts timed the swap. In three runs on the old code, horizon green stepped from about 100 to 145 at 2.5 to 3 s on video and settled near 7.5 s. Lighting changed at no point during the band.
+  - The fix: `TitleScene.build` now listens to `Lighting.ChildAdded` and `Lighting.Changed`. It parks a late Sky or Atmosphere, and reasserts the title's values, on the next deferred step. The server sky now leaves at 0.33 s.
+  - With the fix, one recorded run shows no step at all: horizon green stays at about 112 from 2 s on. Capture: `captures/2026-12-05_handover_band_before_after.jpg` (top: old code at 5 s; bottom: the fix at 4 s).
+  - The band was timing-dependent before, so one more clean run on a live client would close it for good.
+- **Left strip.** Four drifts (hagi, kikyō, cosmos, higanbana, ominaeshi) fill the strip under the title. Two-clump cards now start at depth 14 instead of 60, and the left third thins by 15% instead of 30%.
+- **Broken spear, rusted jian and red ribbon: first cut rejected, rebuilding.** A first version built from Parts (a splintered shaft with a red knot, a jian, and two red Beam ribbons bent by the flowers' wind) stood 30 to 38 studs out beside the path.
+  - The creator rejected it: "they look absolutely terrible, the quality is garbage, they need to be much larger and appear at the forefront of the screen".
+  - Its captures are kept as the record: `captures/2026-12-05_relics_menu_L21.jpg`, `captures/2026-12-05_relics_menu_L01.jpg` and `captures/2026-12-05_relics_ribbon_L21.mp4`.
+  - **Now.** `TitleScene` clones `SM_TitleRelic_Spear` and `SM_TitleRelic_Jian` from the TitleKit and stands them in the foreground, their feet below the frame: the spear right of the torii at 14 studs, the jian left of the path at 11 studs. The ribbon Beams hang from the spear mesh's `RibbonKnot` attachment and keep the wind motion.
+  - Without the kit meshes nothing is drawn. There is no Part stand-in.
+  - **Meshes.** An Opus subagent is building both as Blender hero meshes (`tools/blender/ui/title_relics.py`, 2048 maps) for upload into the kit. v401 carries no relics yet.
+- **Tests.** test_title_scene 94/0. New checks: kit relics placed with no Parts, two wired ribbons, the ribbon moves and keeps its length with no new instances, no relics without the kit, and a late server Sky parked at once. test_ui_rebuild 100/0.
+- **Save checks.** PreSaveAssetCheck PASS (52 checks). StylAnimator absent. QualityLevel back to Automatic in Client and Edit. The band probe removed. Studio matched HEAD plus this change. A Play smoke run of the saved code showed the title sky and atmosphere only and no new errors. Saved as Development v401. Never published.
+- **Still open:** the hero relic meshes, then their Play captures at Level21 and Level01. The near depth of field may need easing so the foreground relics stay crisp. Smoothness on a real phone also needs checking.

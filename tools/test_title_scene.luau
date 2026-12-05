@@ -34,6 +34,8 @@ local function load(path: string, env: { [string]: any }?, source: string?): any
 	e.NumberSequenceKeypoint = e.NumberSequenceKeypoint or roblox.NumberSequenceKeypoint
 	e.ColorSequence = e.ColorSequence or roblox.ColorSequence
 	e.ColorSequenceKeypoint = e.ColorSequenceKeypoint or roblox.ColorSequenceKeypoint
+	-- Deferred work runs at once here, so a deferred reassert is visible to the next check.
+	e.task = e.task or { defer = function(fn, ...) fn(...) end }
 	return luau.load(source or fs.readFile(path), { debugName = path, environment = e })()
 end
 
@@ -198,7 +200,26 @@ local guardedGame = {
 		return h.game:GetService(name)
 	end,
 }
-local TitleScene = load(SCENE_PATH, { game = guardedGame })
+-- A TitleKit holding only the two relic meshes: the torii and field fall back to Parts, the relics come from the kit.
+local kitHome = roblox.Instance.new("Folder")
+kitHome.Name = "AsurasTitle"
+local kit = roblox.Instance.new("Folder")
+kit.Name = "TitleKit"
+kit.Parent = kitHome
+for _, spec in { { "SM_TitleRelic_Spear", roblox.Vector3.new(0.6, 12, 0.6) }, { "SM_TitleRelic_Jian", roblox.Vector3.new(1.6, 11, 0.3) } } do
+	local mesh = roblox.Instance.new("MeshPart")
+	mesh.Name = spec[1]
+	mesh.Size = spec[2]
+	mesh.CFrame = roblox.CFrame.new(0, spec[2].Y / 2 - 1, 0)
+	mesh.Parent = kit
+	if spec[1] == "SM_TitleRelic_Spear" then
+		local knot = roblox.Instance.new("Attachment")
+		knot.Name = "RibbonKnot"
+		knot.Position = roblox.Vector3.new(0, 4.6, 0)
+		knot.Parent = mesh
+	end
+end
+local TitleScene = load(SCENE_PATH, { game = guardedGame, script = { Parent = kitHome } })
 local TitleMotion = load(MOTION_PATH, {
 	game = guardedGame,
 	script = stubScript,
@@ -456,6 +477,8 @@ do
 		if d:IsA("ParticleEmitter") and (d.Name == "WindPetals" or d.Name == "PampasFluff") then streams += 1 end
 	end
 	check("petals and pampas fluff ride the wind", streams == 2)
+	check("without the kit meshes no relic or ribbon is drawn (no Part stand-in)",
+		flowerScene.Root:FindFirstChild("Relics") == nil and #flowerScene.Ribbons == 0)
 	check("all flower cards have LightInfluence 0", count > 0 and unlit)
 	check("mixed registry skips the unassigned entry and draws all species",
 		count > 0 and emptyIds == 0 and knownImages and distinct == distinctSpecies)
@@ -498,6 +521,10 @@ end
 check("BloomEffect Intensity <= 1.5", bloomIntensityOk)
 
 -- Verify Lighting modified and Sky parked while active.
+local lateSky = roblox.Instance.new("Sky")
+lateSky.Name = "ServerDaySky"
+lateSky.Parent = h.lighting
+check("a server Sky that replicates after the build is parked at once", lateSky.Parent == nil)
 check("build sets twilight ClockTime (sun just above the horizon)", h.lighting.ClockTime >= 17.4 and h.lighting.ClockTime <= 18.1)
 check("build parks existing Sky child", h.existingSky.Parent == nil)
 
@@ -507,6 +534,18 @@ check("start sets CameraType to Scriptable", h.camera.CameraType == roblox.Enum.
 check("BindToRenderStep uses AsuraTitle", h.bindNames[1] == "AsuraTitle" and h.boundSteps.AsuraTitle ~= nil)
 
 local stepFn = h.boundSteps.AsuraTitle.Fn
+local relics = scene.Root:FindFirstChild("Relics")
+local wired = 0
+for _, ribbon in scene.Ribbons do
+	local beam = ribbon.Beam
+	if beam:IsA("Beam") and beam.Attachment1 == ribbon.Tip and beam.Attachment0 ~= nil and beam.Texture == nil then wired += 1 end
+end
+check("the broken spear and the rusted jian stand in the foreground, from the kit",
+	relics ~= nil and relics:FindFirstChild("SM_TitleRelic_Spear") ~= nil and relics:FindFirstChild("SM_TitleRelic_Jian") ~= nil
+		and relics:FindFirstChildOfClass("Part") == nil)
+check("two solid red ribbons hang from the spear (" .. wired .. ")", #scene.Ribbons == 2 and wired == 2)
+local ribbonStart = scene.Ribbons[1].Tip.Position
+local relicCount = #relics:GetDescendants()
 stepFn(1 / 60)
 check("first step calls BulkMoveTo exactly once", #h.bulkCalls == 1 and #h.bulkCalls[1].Parts == #scene.Grass)
 stepFn(1 / 60)
@@ -529,6 +568,12 @@ stepFn(0.1)
 stepFn(0.1)
 stepFn(0.1)
 check("gamepad fallback steps without extra BulkMoveTo", #h.bulkCalls == 6)
+local tip = scene.Ribbons[1].Tip.Position
+local reach = (tip - scene.Ribbons[1].Root).Magnitude
+check("the ribbon moves in the wind and stays its length (" .. string.format("%.2f", reach) .. ")",
+	(tip - ribbonStart).Magnitude > 0.05 and reach > 0.5 * scene.Ribbons[1].Length and reach < 1.3 * scene.Ribbons[1].Length
+		and scene.Ribbons[1].Beam.CurveSize0 ~= 0)
+check("the ribbon makes no instances as it moves", #relics:GetDescendants() == relicCount)
 
 stop()
 check("stop calls UnbindFromRenderStep with AsuraTitle", h.unbindNames[1] == "AsuraTitle" and h.boundSteps.AsuraTitle == nil)
