@@ -43,6 +43,7 @@ The creator is entirely vibe-coding this Roblox game and does not write code man
   - Never allowed: NC, ND, paid or unclear licences, or Creator Store models.
   - Meshy: not available. The creator has no Pro account, so there is no API key (22 Nov 2026). Build hero props procedurally in Blender or from verified CC0/CC-BY/MIT sources. Never spend Meshy credits.
   - Verify each licence on the asset's own page before downloading.
+  - GPL tools (creator, 5 Dec 2026): GPL Blender add-ons and other GPL tools may be installed locally and used to make assets, since GPL covers the tool's code, not what it makes. Never copy GPL code into this repository. Repos with no licence stay off limits.
 - **Anti-slop craft rules (creator, 22 Nov 2026).** Use antislop when making anything in the project, including models, world art, UI, in-game text, docs and code comments. Mode is "during": apply it while building, without asking. The vendored MIT copy and a guide to which skill fits which job are in `.agents/skills/antislop/` (start with `SOURCE.md`).
 - **Animation rules (creator, 5 Dec 2026).** Animate limbs as joint chains:
   - The forearm turns at the elbow under the upper arm, the shin at the knee and the hand at the wrist. Never move a limb as a loose attachment, and never put translation or scale on a limb joint. Only the root or hips and held props may move position.

@@ -333,7 +333,7 @@ Our rules win in every row.
 
 Checked on 5 December 2026. Repository licences come from GitHub's licence field, then the licence file, the Blender extension manifest or the source header where GitHub reported none. Our rule allows CC0, CC-BY and MIT-style licences and forbids NC, ND, paid and unclear ones. He links to Tripo with referral offers, so read his Tripo advice with that in mind (S8 reply, S19 reply).
 
-**How GPL tools fit (needs the creator's confirmation).** Blender itself is GPL, and GPL covers a tool's code, not the models made with it. Our reading: GPL Blender add-ons may be installed locally as tools. Never copy their code into this repository, because that would bring GPL duties with it. A strict reading of "MIT-style" would exclude them, so ask the creator before the first GPL add-on goes in.
+**How GPL tools fit (creator approved, 5 Dec 2026).** Blender itself is GPL, and GPL covers a tool's code, not the models made with it. Our reading: GPL Blender add-ons may be installed locally as tools. Never copy their code into this repository, because that would bring GPL duties with it. The creator approved this on 5 Dec 2026: GPL tools may be installed locally; their code never enters the repository.
 
 **Repositories with no licence are off limits.** No licence means all rights reserved, so they count as unclear.
 
@@ -396,7 +396,7 @@ Checked on 5 December 2026. Repository licences come from GitHub's licence field
 | [Tripo-Studio-MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP) | Agent control of Tripo Studio. | None found, and the service is paid | **Not allowed.** |
 | Blender Lab MCP (projects.blender.org/lab/blender_mcp) | Blender's own MCP. | Not checked (not on GitHub) | Check before use. |
 
-**Most worth trying, all permissive:** GarmentCode for cloth, Dem Bones and the MIT weight-transfer code for rigs, OpenCV or NumPy for silhouette scoring, and fake-bpy-module for writing scripts. GPL tools wait on the creator's answer about GPL above.
+**Most worth trying, all permissive:** GarmentCode for cloth, Dem Bones and the MIT weight-transfer code for rigs, OpenCV or NumPy for silhouette scoring, and fake-bpy-module for writing scripts. GPL tools are approved as local tools (see above).
 
 ## Modelling checklist (from 0xkense1)
 
