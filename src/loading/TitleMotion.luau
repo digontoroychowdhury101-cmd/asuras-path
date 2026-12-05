@@ -27,9 +27,89 @@ local WIND_DIR_Z = TitleScene.WIND_DIR_Z
 local GUST_WAVELENGTH = 90
 local REDUCED_SWAY_SCALE = 0.3
 local MAX_TWIST = 0.07
-local RIBBON_FLAP = 9 -- rad/s: the ribbon's tail cracks about 1.4 times a second, its ripples faster
+-- The ribbon is a verlet chain in the spear's space: gravity, drag toward the moving air, and a flutter wave in the air
+-- itself that runs from the knot to the tail and grows along it, as a real streamer flaps. Studs and seconds.
+local RIBBON_FLAP = 7 -- rad/s: about 1.1 flaps a second, the wave reaching the tail a little later
+local RIBBON_WAVE = 5.5 -- radians of wave phase along the ribbon: just under one ripple on it at a time
+local RIBBON_GRAVITY = 30
+local RIBBON_DRAG = 4 -- 1/s: light cloth: about 40 degrees off the shaft in a lull, 65 in the strongest gust
+local RIBBON_CALM, RIBBON_GUST = 6, 18 -- air speed, studs/s: it hangs near the shaft in a lull, lifts out in a gust
+local RIBBON_FLUTTER_AIR = 11 -- studs/s of flutter in the air at the tail, whatever the gust
+local RIBBON_SUBSTEP = 1 / 120
+local RIBBON_SETTLE = 3 -- seconds simulated before the first frame, so the ribbon never drops in from its start pose
 local STICK_DEADZONE = 0.12
 local MOUSE_IDLE_SECONDS = 0.25
+
+-- Advances one ribbon's chain by dt. strength is the gust (0 to 1) at the knot; flutter scales the flap.
+function TitleMotion.stepRibbon(ribbon: TitleScene.Ribbon, t: number, dt: number, strength: number, flutter: number)
+	local points, prev = ribbon.Points, ribbon.Prev
+	local n = #points
+	local steps = math.clamp(math.ceil(dt / RIBBON_SUBSTEP - 1e-6), 1, 12)
+	local h = dt / steps
+	local speed = RIBBON_CALM + (RIBBON_GUST - RIBBON_CALM) * strength
+	local gravity = ribbon.Up * -RIBBON_GRAVITY
+	for s = 1, steps do
+		local ts = t - dt + s * h
+		for i = 2, n do
+			local p = points[i]
+			local u = (i - 1) / (n - 1)
+			local wave = math.sin(ts * RIBBON_FLAP - u * RIBBON_WAVE + ribbon.Phase)
+			local lift = math.sin(ts * RIBBON_FLAP * 0.53 - u * 3.1 + ribbon.Phase * 1.7)
+			-- The camera looks across the wind's side axis, so the flap is mostly vertical where the lens can see it.
+			local flap = RIBBON_FLUTTER_AIR * u * flutter
+			local air = ribbon.Downwind * speed
+				+ ribbon.Up * (flap * (0.85 * wave + 0.3 * lift))
+				+ ribbon.Side * (flap * 0.4 * lift)
+			local velocity = (p - prev[i]) / h
+			local accel = (air - velocity) * RIBBON_DRAG + gravity
+			points[i] = p + (p - prev[i]) + accel * (h * h)
+			prev[i] = p
+		end
+		-- Inextensible: three relaxation passes, the knot end pinned.
+		for _ = 1, 3 do
+			for i = 1, n - 1 do
+				local a, b = points[i], points[i + 1]
+				local d = b - a
+				local len = d.Magnitude
+				if len > 1e-6 then
+					local fix = d * ((len - ribbon.Rest) / len)
+					if i == 1 then
+						points[2] = b - fix
+					else
+						points[i] = a + fix * 0.5
+						points[i + 1] = b - fix * 0.5
+					end
+				end
+			end
+		end
+	end
+end
+
+-- Lays the two Beams along the chain: each knot faces along the ribbon, and each handle is a third of its span, so the
+-- two curves meet smoothly at the middle knot. The tail narrows and widens as if turning in the wind.
+function TitleMotion.drawRibbon(ribbon: TitleScene.Ribbon, t: number)
+	local points = ribbon.Points
+	local n = #points
+	local mid = 1 + (n - 1) // 2
+	local spots = { 1, mid, n }
+	for k, i in spots do
+		local ahead = points[math.min(i + 1, n)] - points[math.max(i - 1, 1)]
+		local along = if ahead.Magnitude > 1e-6 then ahead.Unit else -ribbon.Up
+		local across = along:Cross(ribbon.Up)
+		across = if across.Magnitude > 1e-3 then across.Unit else ribbon.Side
+		ribbon.Knots[k].CFrame = CFrame.fromMatrix(points[i], along, across:Cross(along))
+	end
+	local turn = 0.35 + 0.65 * math.abs(math.cos(t * 4.3 + ribbon.Phase))
+	local turnMid = 0.7 + 0.3 * math.abs(math.cos(t * 4.3 + ribbon.Phase + 1.2))
+	for j, beam in ribbon.Beams do
+		local span = (points[spots[j + 1]] - points[spots[j]]).Magnitude / 3
+		beam.CurveSize0 = span
+		beam.CurveSize1 = span
+	end
+	ribbon.Beams[1].Width1 = ribbon.Width * 0.75 * turnMid
+	ribbon.Beams[2].Width0 = ribbon.Width * 0.75 * turnMid
+	ribbon.Beams[2].Width1 = ribbon.Width * 0.42 * turn
+end
 
 -- Pure offset CFrame relative to Scene.Home. Incommensurate periods (23, 37, 51, 61 s) avoid visible looping.
 function TitleMotion.pose(t: number, mouse: Vector2, reduced: boolean?): CFrame
@@ -141,6 +221,13 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 	end
 
 	local ribbons = scene.Ribbons or {}
+	for _, ribbon in ribbons do
+		local strength = math.clamp(TitleMotion.wind(0, ribbon.WindX, ribbon.WindZ) / TitleMotion.Limits.MaxSway, 0, 1)
+		for k = 1, RIBBON_SETTLE * 30 do
+			TitleMotion.stepRibbon(ribbon, k / 30 - RIBBON_SETTLE, 1 / 30, strength, 1)
+		end
+		TitleMotion.drawRibbon(ribbon, 0)
+	end
 
 	local elapsed = 0
 	local smoothX = 0
@@ -235,20 +322,12 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 			Workspace:BulkMoveTo(parts, outCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
 
-		-- The ribbon streams downwind as the gusts rise, sags as they ease, and its tail whips across the wind.
-		local flapScale = if reduced then REDUCED_SWAY_SCALE else 1
+		-- The ribbon streams downwind as the gusts rise, sags as they ease, and flaps along its length.
+		local flutter = if reduced then REDUCED_SWAY_SCALE else 1
 		for _, ribbon in ribbons do
 			local strength = math.clamp(TitleMotion.wind(elapsed, ribbon.WindX, ribbon.WindZ) / TitleMotion.Limits.MaxSway, 0, 1)
-			local stream = 0.5 + 0.5 * strength
-			local phase = elapsed * RIBBON_FLAP + ribbon.Phase
-			local flap = (math.sin(phase) + 0.35 * math.sin(phase * 2.3 + 0.7)) * flapScale
-			local length = ribbon.Length
-			ribbon.Tip.Position = ribbon.Root
-				+ ribbon.Downwind * (length * stream)
-				+ ribbon.Side * (length * 0.4 * flap)
-				- ribbon.Up * (length * (1 - stream) * 0.8 - length * 0.1 * math.sin(phase * 0.6) * flapScale)
-			ribbon.Beam.CurveSize0 = length * 0.22 * math.sin(phase * 1.7 + 0.4) * flapScale
-			ribbon.Beam.CurveSize1 = length * 0.16 * math.sin(phase * 1.7 + 2.2) * flapScale
+			TitleMotion.stepRibbon(ribbon, elapsed, clampedDt, strength, flutter)
+			TitleMotion.drawRibbon(ribbon, elapsed)
 		end
 	end
 

@@ -537,14 +537,26 @@ local stepFn = h.boundSteps.AsuraTitle.Fn
 local relics = scene.Root:FindFirstChild("Relics")
 local wired = 0
 for _, ribbon in scene.Ribbons do
-	local beam = ribbon.Beam
-	if beam:IsA("Beam") and beam.Attachment1 == ribbon.Tip and beam.Attachment0 ~= nil and beam.Texture == nil then wired += 1 end
+	local head, tail = ribbon.Beams[1], ribbon.Beams[2]
+	if head and tail and head.Attachment0 == ribbon.Knots[1] and head.Attachment1 == ribbon.Knots[2]
+		and tail.Attachment0 == ribbon.Knots[2] and tail.Attachment1 == ribbon.Knots[3] and head.Texture == nil then
+		wired += 1
+	end
 end
+local fallen = 0
+for _, child in relics:GetChildren() do
+	if child.Name:sub(1, 6) == "Fallen" and child:IsA("MeshPart") then fallen += 1 end
+end
+check("eight fallen weapons stand in the midfield, none carrying a ribbon knot (" .. fallen .. ")",
+	fallen == 8 and #relics:GetChildren() == 10)
+local red = TitleScene.RIBBON_RED
+check("the ribbon is a dull oxblood, not a bright red", red.R < 0.45 and red.R > red.G * 2 and red.G < 0.15)
+check("the ribbons are long (" .. scene.Ribbons[1].Length .. ")", scene.Ribbons[1].Length >= 9 and scene.Ribbons[2].Length >= 7)
 check("the broken spear and the rusted jian stand in the foreground, from the kit",
 	relics ~= nil and relics:FindFirstChild("SM_TitleRelic_Spear") ~= nil and relics:FindFirstChild("SM_TitleRelic_Jian") ~= nil
 		and relics:FindFirstChildOfClass("Part") == nil)
 check("two solid red ribbons hang from the spear (" .. wired .. ")", #scene.Ribbons == 2 and wired == 2)
-local ribbonStart = scene.Ribbons[1].Tip.Position
+local ribbonStart = scene.Ribbons[1].Knots[3].Position
 local relicCount = #relics:GetDescendants()
 stepFn(1 / 60)
 check("first step calls BulkMoveTo exactly once", #h.bulkCalls == 1 and #h.bulkCalls[1].Parts == #scene.Grass)
@@ -568,11 +580,38 @@ stepFn(0.1)
 stepFn(0.1)
 stepFn(0.1)
 check("gamepad fallback steps without extra BulkMoveTo", #h.bulkCalls == 6)
-local tip = scene.Ribbons[1].Tip.Position
-local reach = (tip - scene.Ribbons[1].Root).Magnitude
-check("the ribbon moves in the wind and stays its length (" .. string.format("%.2f", reach) .. ")",
-	(tip - ribbonStart).Magnitude > 0.05 and reach > 0.5 * scene.Ribbons[1].Length and reach < 1.3 * scene.Ribbons[1].Length
-		and scene.Ribbons[1].Beam.CurveSize0 ~= 0)
+local ribbon1 = scene.Ribbons[1]
+local tip = ribbon1.Knots[3].Position
+local reach = (tip - ribbon1.Knots[1].Position).Magnitude
+local chain = 0
+for i = 1, #ribbon1.Points - 1 do
+	chain += (ribbon1.Points[i + 1] - ribbon1.Points[i]).Magnitude
+end
+check("the ribbon moves in the wind and stays its length (reach " .. string.format("%.2f", reach) .. ", chain "
+	.. string.format("%.2f", chain) .. ")",
+	(tip - ribbonStart).Magnitude > 0.05 and reach > 0.5 * ribbon1.Length and reach <= ribbon1.Length + 0.01
+		and math.abs(chain - ribbon1.Length) < 0.05 * ribbon1.Length and ribbon1.Beams[1].CurveSize0 > 0)
+-- In a steady strong wind the chain streams downwind; in still air it hangs.
+do
+	local probe = { Points = {}, Prev = {}, Rest = 1, Downwind = roblox.Vector3.new(1, 0, 0), Side = roblox.Vector3.new(0, 0, 1),
+		Up = roblox.Vector3.new(0, 1, 0), Length = 8, Width = 0.3, Phase = 0, WindX = 0, WindZ = 0 }
+	for i = 1, 9 do
+		probe.Points[i] = roblox.Vector3.new(0, -(i - 1), 0)
+		probe.Prev[i] = probe.Points[i]
+	end
+	for k = 1, 240 do
+		TitleMotion.stepRibbon(probe, k / 60, 1 / 60, 1, 0)
+	end
+	local gust = probe.Points[9]
+	check("a full gust streams the ribbon near flat downwind (" .. string.format("%.2f, %.2f", gust.X, gust.Y) .. ")",
+		gust.X > 6 and gust.Y > -4.5)
+	for k = 241, 480 do
+		TitleMotion.stepRibbon(probe, k / 60, 1 / 60, 0, 1)
+	end
+	local lull = probe.Points[9]
+	check("in a lull it sags lower but still trails downwind (" .. string.format("%.2f, %.2f", lull.X, lull.Y) .. ")",
+		lull.Y < gust.Y and lull.X > 1)
+end
 check("the ribbon makes no instances as it moves", #relics:GetDescendants() == relicCount)
 
 stop()

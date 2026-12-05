@@ -241,3 +241,23 @@ Single client, Studio Play at HEAD f6d2396 plus this change. The creator rejecte
   - The creator's look at the relics.
   - One more clean live-client run for the handover band.
   - Smoothness on a real phone.
+
+## 6 December, eleventh pass: a fallen battlefield, a full foreground and a cloth ribbon (Development v407)
+
+Single client, Studio Play at HEAD a44edd5 plus this change. Creator: "add some more details now, determine what is best and fits the game aesthetic"; "add more surrounding flowers, need to really fill up the foreground"; the red ribbon's "movement physics need work and the colour is too vibrant, it should be a more sordid red colour and also longer".
+
+- **Creator decision (6 Dec, via the orchestrator).** Asked "Keep the spear and jian like this, or make them bigger?", the creator answered "Keep as is". The hero spear (scale 1.4, 10 studs out) and jian (scale 1.7, 19 studs out) keep their v405 size and placement; do not resize them.
+- **Detail chosen: an old battlefield.** Eight more weapons stand in the midfield, leaning and sunk in the grass 26 to 110 studs out, tips breaking the skyline on the way to the torii. They reuse the two approved hero meshes at scales 1.2 to 1.4, so there are no new uploads and the art standard stays the same. Each was placed in screen space, clear of the menu, the torii column and the path. Only the hero spear keeps a ribbon knot.
+- **Foreground flowers.** Six new drifts pack the band 14 to 26 studs out, edge to edge and taller than the field, so they rise into the bottom of the frame. The drift list now runs near to far, so the flower instance cap trims the far band (flowers about 10 px tall) instead of the lens edge. The scene stays under the phone budget: 1,980 of 2,000 instances.
+- **Ribbon.**
+  - **Colour.** Dried oxblood (64, 18, 17), greying to (46, 23, 20) at the tail, fully lit, so it no longer glows.
+  - **Length.** 9.5 and 7.5 studs, up from 5.6 and 4.2.
+  - **Motion.** Each ribbon is now a 9-point verlet chain in the spear's space. Gravity and drag act toward moving air, and a flutter wave in the air runs from the knot to the tail, growing along it, mostly in the screen plane. It droops to about 40° in a lull and streams to about 65° in a gust. Two Beams per ribbon meet smoothly at a middle knot, and the tail narrows as if turning. It is simulated for 3 s before the first frame.
+  - **Bug fixed.** The ribbon took the field wind as a world direction, but the field's wind is relative to the title origin, which is turned 70°. That pointed it at the lens, where its flap was invisible. It now flies across the frame.
+- **Captures.** `captures/2026-12-06_title_details_L21.jpg`, `captures/2026-12-06_title_details_L01.jpg` and `captures/2026-12-06_ribbon_cloth_L21.mp4` (10 s, cropped). At L01 both ribbons read as long dark curves, and the fallen weapons read across the field.
+- **Tests.** test_title_scene 99/0. New checks: eight fallen weapons with no knot, a dull oxblood colour, the ribbon lengths, the chain keeping its length, and a probe chain that streams near flat in a full gust and sags lower but still trails downwind in a lull.
+- **Save checks.** PreSaveAssetCheck PASS (52 checks). StylAnimator absent. No QA_ instances. QualityLevel back to Automatic in Client and Edit. Studio scripts matched HEAD plus this change (0 differ), which supersedes the stale TitleScene sync flagged in a44edd5. Saved as Development v407. Never published.
+- **Still open.**
+  - The creator's look.
+  - One clean live-client handover-band run.
+  - Smoothness on a real phone.

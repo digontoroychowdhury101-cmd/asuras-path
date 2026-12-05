@@ -15,14 +15,18 @@ export type Scene = {
 }
 
 -- One ribbon tail on the broken spear. Vectors are in the shaft's space; WindX/WindZ is where the wind is sampled.
+-- A ribbon is a chain of points (spear space) that TitleMotion simulates; two Beams draw it through three knots.
 export type Ribbon = {
-	Beam: Beam,
-	Tip: Attachment,
-	Root: Vector3,
+	Beams: { Beam },
+	Knots: { Attachment },
+	Points: { Vector3 },
+	Prev: { Vector3 },
+	Rest: number,
 	Downwind: Vector3,
 	Side: Vector3,
 	Up: Vector3,
 	Length: number,
+	Width: number,
 	Phase: number,
 	WindX: number,
 	WindZ: number,
@@ -611,39 +615,49 @@ local FLOWER_CARDS = {
 -- The drift centres and radii are measured in the flat part of the field. The last nine fill the ground the first
 -- pass left bare (creator, 5 Dec: "more flowers, there is empty space"): the left foreground under the menu, the path's
 -- edges, the ground just before the lens, the right foreground, both flanks of the midfield and the far band either side of the torii mound.
+--
+-- The drifts are listed near to far: the instance cap trims the list's tail, so the lens edge fills first and the far
+-- band (flowers about ten pixels tall) gives up cards. The first six pack the foreground edge to edge (creator, 6 Dec:
+-- "add more surrounding flowers, need to really fill up the foreground"), taller than the field so they rise into the
+-- bottom of the frame.
 local FLOWER_DRIFTS = {
-	{ X = -8, Depth = 20, Width = 7, Length = 7, Count = 9, Size = 7.5, Species = { "kikyo" } },
-	{ X = 1, Depth = 26, Width = 6, Length = 10, Count = 10, Size = 9, Species = { "cosmos", "kikyo" } },
-	{ X = 22, Depth = 22, Width = 10, Length = 10, Count = 12, Size = 9.5, Species = { "higanbana" } },
-	-- The strip left of centre under the title (thin in the 5 Dec L21 still), listed early so the cap never starves it.
-	{ X = -30, Depth = 45, Width = 16, Length = 14, Count = 12, Size = 6.4, Species = { "hagi", "kikyo" } },
-	{ X = -62, Depth = 75, Width = 22, Length = 20, Count = 12, Size = 6.0, Species = { "cosmos", "higanbana" } },
-	{ X = -55, Depth = 130, Width = 34, Length = 30, Count = 12, Size = 5.0, Species = { "ominaeshi", "kikyo" } },
-	{ X = -120, Depth = 140, Width = 34, Length = 30, Count = 10, Size = 4.6, Species = { "higanbana", "hagi" } },
-	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 18, Size = 7.8, Species = { "higanbana", "hagi" } },
-	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 20, Size = 6.6, Species = { "kikyo", "hagi" } },
-	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 19, Size = 7.0, Species = { "cosmos" } },
-	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 15, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
-	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 11, Size = 5.4, Species = { "hagi", "kikyo" } },
-	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 13, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
-	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 11, Size = 5.7, Species = { "hagi", "higanbana" } },
-	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 11, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
-	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 7, Size = 4.4, Species = { "cosmos" } },
-	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 5, Size = 3.1, Species = { "ominaeshi" } },
-	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 5, Size = 3.4, Species = { "hagi" } },
-	{ X = -30, Depth = 32, Width = 15, Length = 11, Count = 12, Size = 6.2, Species = { "hagi", "cosmos" } },
-	{ X = 13, Depth = 40, Width = 7, Length = 15, Count = 10, Size = 6.8, Species = { "kikyo", "higanbana" } },
-	{ X = 62, Depth = 38, Width = 22, Length = 16, Count = 14, Size = 8.0, Species = { "higanbana", "cosmos" } },
-	{ X = 98, Depth = 76, Width = 26, Length = 26, Count = 11, Size = 7.0, Species = { "ominaeshi", "higanbana" } },
-	{ X = -76, Depth = 86, Width = 30, Length = 30, Count = 12, Size = 5.8, Species = { "cosmos", "hagi" } },
-	{ X = 152, Depth = 108, Width = 30, Length = 30, Count = 8, Size = 5.4, Species = { "cosmos", "ominaeshi" } },
-	{ X = -96, Depth = 172, Width = 50, Length = 40, Count = 12, Size = 4.6, Species = { "higanbana", "kikyo" } },
-	{ X = -30, Depth = 226, Width = 60, Length = 30, Count = 12, Size = 3.6, Species = { "hagi", "ominaeshi" } },
-	{ X = 205, Depth = 214, Width = 45, Length = 35, Count = 8, Size = 3.8, Species = { "higanbana", "cosmos" } },
+	{ X = -24, Depth = 15, Width = 10, Length = 5, Count = 11, Size = 7.0, Species = { "kikyo", "hagi" } },
+	{ X = -6, Depth = 14, Width = 8, Length = 4, Count = 9, Size = 7.0, Species = { "cosmos", "kikyo" } },
+	{ X = 26, Depth = 16, Width = 8, Length = 5, Count = 9, Size = 7.5, Species = { "higanbana" } },
+	{ X = -40, Depth = 24, Width = 12, Length = 7, Count = 11, Size = 7.5, Species = { "cosmos", "higanbana" } },
+	{ X = -2, Depth = 23, Width = 7, Length = 6, Count = 9, Size = 8.0, Species = { "hagi", "ominaeshi" } },
+	{ X = 40, Depth = 26, Width = 10, Length = 8, Count = 10, Size = 8.0, Species = { "higanbana", "cosmos" } },
 	{ X = -14, Depth = 12, Width = 8, Length = 4, Count = 6, Size = 5, Species = { "cosmos", "kikyo" } },
 	{ X = 17, Depth = 13, Width = 6, Length = 4, Count = 5, Size = 5, Species = { "higanbana", "hagi" } },
 	{ X = -34, Depth = 18, Width = 12, Length = 8, Count = 10, Size = 5.5, Species = { "kikyo", "hagi" } },
+	{ X = -8, Depth = 20, Width = 7, Length = 7, Count = 9, Size = 7.5, Species = { "kikyo" } },
+	{ X = 22, Depth = 22, Width = 10, Length = 10, Count = 12, Size = 9.5, Species = { "higanbana" } },
+	{ X = 1, Depth = 26, Width = 6, Length = 10, Count = 10, Size = 9, Species = { "cosmos", "kikyo" } },
+	{ X = -30, Depth = 32, Width = 15, Length = 11, Count = 12, Size = 6.2, Species = { "hagi", "cosmos" } },
+	{ X = 62, Depth = 38, Width = 22, Length = 16, Count = 14, Size = 8.0, Species = { "higanbana", "cosmos" } },
+	{ X = 13, Depth = 40, Width = 7, Length = 15, Count = 10, Size = 6.8, Species = { "kikyo", "higanbana" } },
+	{ X = -30, Depth = 45, Width = 16, Length = 14, Count = 12, Size = 6.4, Species = { "hagi", "kikyo" } },
+	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 18, Size = 7.8, Species = { "higanbana", "hagi" } },
+	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 20, Size = 6.6, Species = { "kikyo", "hagi" } },
 	{ X = 6, Depth = 58, Width = 10, Length = 14, Count = 10, Size = 6, Species = { "ominaeshi", "cosmos" } },
+	{ X = -62, Depth = 75, Width = 22, Length = 20, Count = 12, Size = 6.0, Species = { "cosmos", "higanbana" } },
+	{ X = 98, Depth = 76, Width = 26, Length = 26, Count = 11, Size = 7.0, Species = { "ominaeshi", "higanbana" } },
+	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 19, Size = 7.0, Species = { "cosmos" } },
+	{ X = -76, Depth = 86, Width = 30, Length = 30, Count = 12, Size = 5.8, Species = { "cosmos", "hagi" } },
+	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 15, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
+	{ X = 152, Depth = 108, Width = 30, Length = 30, Count = 8, Size = 5.4, Species = { "cosmos", "ominaeshi" } },
+	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 11, Size = 5.4, Species = { "hagi", "kikyo" } },
+	{ X = -55, Depth = 130, Width = 34, Length = 30, Count = 12, Size = 5.0, Species = { "ominaeshi", "kikyo" } },
+	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 13, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
+	{ X = -120, Depth = 140, Width = 34, Length = 30, Count = 10, Size = 4.6, Species = { "higanbana", "hagi" } },
+	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 11, Size = 5.7, Species = { "hagi", "higanbana" } },
+	{ X = -96, Depth = 172, Width = 50, Length = 40, Count = 12, Size = 4.6, Species = { "higanbana", "kikyo" } },
+	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 11, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
+	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 7, Size = 4.4, Species = { "cosmos" } },
+	{ X = 205, Depth = 214, Width = 45, Length = 35, Count = 8, Size = 3.8, Species = { "higanbana", "cosmos" } },
+	{ X = -30, Depth = 226, Width = 60, Length = 30, Count = 12, Size = 3.6, Species = { "hagi", "ominaeshi" } },
+	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 5, Size = 3.1, Species = { "ominaeshi" } },
+	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 5, Size = 3.4, Species = { "hagi" } },
 }
 
 -- A card is a Part, a SurfaceGui and one image per clump. Several clumps share a card past the near band, so the field
@@ -764,19 +778,39 @@ end
 -- spear with a red ribbon attached to the top that also sways and moves with the wind"; then "much larger and ... at the
 -- forefront of the screen"). Both are Blender hero meshes in the TitleKit (tools/blender/ui/title_relics.py), stood upright
 -- about their ground entry and leaned here. The spear rises out of the bottom edge right of the torii, 10 studs out; the
--- jian stands whole on the path's left verge at 19, its face to the lens. The ribbon is two solid
--- Beams knotted at the spear's RibbonKnot; TitleMotion bends them with the same wind
--- the flowers feel, a few property writes a frame and no new instances. Without the kit meshes nothing is drawn: a Part
--- stand-in read as a toy at this size.
-local RIBBON_RED = Color3.fromRGB(168, 22, 28)
+-- jian stands whole on the path's left verge at 19, its face to the lens. Each ribbon is a chain of points knotted at
+-- the spear's RibbonKnot, drawn as two Beams joined smoothly at its middle; TitleMotion simulates the chain in the same
+-- wind the flowers feel, a few property writes a frame and no new instances. Without the kit meshes nothing is drawn: a
+-- Part stand-in read as a toy at this size.
+-- Old dried oxblood, darker and greyer toward the frayed tail (creator, 6 Dec: "too vibrant, it should be a more sordid
+-- red colour and also longer").
+local RIBBON_RED = Color3.fromRGB(64, 18, 17)
+TitleScene.RIBBON_RED = RIBBON_RED
+local RIBBON_TAIL = Color3.fromRGB(46, 23, 20)
+local RIBBON_POINTS = 9
 -- Heroic scale: the spear rises from the bottom edge to two-fifths of the way down the frame; the jian's hilt clears the
 -- skyline.
 local SPEAR_SCALE, JIAN_SCALE = 1.4, 1.7
 local SPEAR_AT = CFrame.new(8.5, GROUND_Y, -10) * CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(-4), 0, math.rad(-7))
 local JIAN_AT = CFrame.new(JIAN_SPOT.X, GROUND_Y, JIAN_SPOT.Y) * CFrame.Angles(0, math.rad(12), 0) * CFrame.Angles(math.rad(6), 0, math.rad(7))
 local RIBBONS = {
-	{ Offset = 0.12, Length = 5.6, Width = 0.32, Phase = 0 },
-	{ Offset = -0.12, Length = 4.2, Width = 0.24, Phase = 2.1 },
+	{ Offset = 0.12, Length = 9.5, Width = 0.34, Phase = 0 },
+	{ Offset = -0.12, Length = 7.5, Width = 0.26, Phase = 2.1 },
+}
+
+-- Beyond the hero pair the field is an old battleground: the same two meshes, smaller with distance, stand leaning and
+-- sunk in the grass from 26 to 110 studs out, their tips just breaking the skyline on the way to the torii. Each was
+-- placed in screen space (x is where its foot lands across a 1914-pixel frame) clear of the menu, the torii column
+-- and the path. Lean is degrees about the forward and side axes; Sink buries the foot.
+local FALLEN = {
+	{ Mesh = "SM_TitleRelic_Spear", X = -30.3, Depth = 30, Scale = 1.4, Yaw = 40, LeanX = 6, LeanZ = -16, Sink = 1.5 },
+	{ Mesh = "SM_TitleRelic_Jian", X = -18, Depth = 26, Scale = 1.4, Yaw = -20, LeanX = -5, LeanZ = 10, Sink = 0.8 },
+	{ Mesh = "SM_TitleRelic_Spear", X = -11, Depth = 46, Scale = 1.3, Yaw = 75, LeanX = 10, LeanZ = 22, Sink = 2 },
+	{ Mesh = "SM_TitleRelic_Jian", X = 11.5, Depth = 64, Scale = 1.3, Yaw = 30, LeanX = 4, LeanZ = -8, Sink = 0.8 },
+	{ Mesh = "SM_TitleRelic_Spear", X = 32.4, Depth = 40, Scale = 1.35, Yaw = -35, LeanX = -6, LeanZ = -14, Sink = 1.2 },
+	{ Mesh = "SM_TitleRelic_Jian", X = 46.3, Depth = 30, Scale = 1.4, Yaw = 160, LeanX = 8, LeanZ = -24, Sink = 1.5 },
+	{ Mesh = "SM_TitleRelic_Spear", X = -98.9, Depth = 80, Scale = 1.2, Yaw = 95, LeanX = 4, LeanZ = 28, Sink = 1 },
+	{ Mesh = "SM_TitleRelic_Spear", X = 66, Depth = 110, Scale = 1.3, Yaw = 10, LeanX = -4, LeanZ = 8, Sink = 1 },
 }
 
 local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
@@ -801,6 +835,19 @@ local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
 	end
 	local spear = placeScaled(spearMesh, origin * SPEAR_AT, SPEAR_SCALE)
 	placeScaled(jianMesh, origin * JIAN_AT, JIAN_SCALE)
+	for _, fallen in FALLEN do
+		local mesh = if fallen.Mesh == "SM_TitleRelic_Spear" then spearMesh else jianMesh
+		local at = CFrame.new(fallen.X, GROUND_Y - fallen.Sink, -fallen.Depth)
+			* CFrame.Angles(0, math.rad(fallen.Yaw), 0)
+			* CFrame.Angles(math.rad(fallen.LeanX), 0, math.rad(fallen.LeanZ))
+		local part = placeScaled(mesh, origin * at, fallen.Scale)
+		part.Name = "Fallen" .. fallen.Mesh:sub(4)
+		-- Only the hero spear carries ribbons.
+		local knot = part:FindFirstChild("RibbonKnot")
+		if knot then
+			knot:Destroy()
+		end
+	end
 
 	local knot = spear:FindFirstChild("RibbonKnot")
 	if not (knot and knot:IsA("Attachment")) then
@@ -808,43 +855,60 @@ local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
 	end
 	-- Ribbon frames, in the spear's own space so the step loop only adds vectors.
 	local knotWorld = knot.WorldPosition
-	local wind = Vector3.new(WIND_DIR_X, 0, WIND_DIR_Z)
-	local side = Vector3.new(-WIND_DIR_Z, 0, WIND_DIR_X)
+	-- The field's wind is in the title origin's frame. The ribbon takes it a little more across the frame than the
+	-- flowers do (an eddy round the shaft), so it flies across the lens rather than toward it.
+	local wind = origin:VectorToWorldSpace(Vector3.new(0.95, 0, 0.3).Unit)
+	local side = origin:VectorToWorldSpace(Vector3.new(-0.3, 0, 0.95).Unit)
 	local downwind = spear.CFrame:VectorToObjectSpace(wind)
 	local sideLocal = spear.CFrame:VectorToObjectSpace(side)
 	local upLocal = spear.CFrame:VectorToObjectSpace(Vector3.yAxis)
 	local ribbons: { Ribbon } = {}
+	-- The chain starts hanging half downwind; TitleMotion settles it before the first frame.
+	local hang = (downwind - upLocal).Unit
 	for i, spec in RIBBONS do
 		local rootLocal = spear.CFrame:PointToObjectSpace(knotWorld + side * spec.Offset)
-		local a0 = Instance.new("Attachment")
-		a0.Name = "RibbonRoot" .. i
-		-- The curve bends along each attachment's X axis: across the wind, so the tail ripples side to side.
-		a0.CFrame = CFrame.fromMatrix(rootLocal, sideLocal, upLocal)
-		a0.Parent = spear
-		local a1 = Instance.new("Attachment")
-		a1.Name = "RibbonTip" .. i
-		a1.CFrame = CFrame.fromMatrix(rootLocal + downwind * spec.Length, sideLocal, upLocal)
-		a1.Parent = spear
-		local beam = Instance.new("Beam")
-		beam.Name = "Ribbon" .. i
-		beam.Attachment0 = a0
-		beam.Attachment1 = a1
-		beam.Color = ColorSequence.new(RIBBON_RED, RIBBON_RED:Lerp(Color3.new(0, 0, 0), 0.3))
-		beam.Transparency = NumberSequence.new(0)
-		beam.LightInfluence = 0.85
-		beam.Width0 = spec.Width
-		beam.Width1 = spec.Width * 0.4
-		beam.Segments = 16
-		beam.FaceCamera = true
-		beam.Parent = spear
+		local rest = spec.Length / (RIBBON_POINTS - 1)
+		local points, prev = {}, {}
+		for j = 1, RIBBON_POINTS do
+			points[j] = rootLocal + hang * rest * (j - 1)
+			prev[j] = points[j]
+		end
+		local knots: { Attachment } = {}
+		for j, name in { "Root", "Mid", "Tip" } do
+			local knot = Instance.new("Attachment")
+			knot.Name = "Ribbon" .. name .. i
+			knot.CFrame = CFrame.fromMatrix(points[1 + (j - 1) * (RIBBON_POINTS - 1) // 2], hang, sideLocal:Cross(hang))
+			knot.Parent = spear
+			knots[j] = knot
+		end
+		local beams: { Beam } = {}
+		for j = 1, 2 do
+			local beam = Instance.new("Beam")
+			beam.Name = "Ribbon" .. i .. (if j == 1 then "Head" else "Tail")
+			beam.Attachment0 = knots[j]
+			beam.Attachment1 = knots[j + 1]
+			local from = RIBBON_RED:Lerp(RIBBON_TAIL, (j - 1) * 0.5)
+			beam.Color = ColorSequence.new(from, RIBBON_RED:Lerp(RIBBON_TAIL, j * 0.5))
+			beam.Transparency = NumberSequence.new(0)
+			beam.LightInfluence = 1
+			beam.Width0 = spec.Width * (if j == 1 then 1 else 0.75)
+			beam.Width1 = spec.Width * (if j == 1 then 0.75 else 0.42)
+			beam.Segments = 12
+			beam.FaceCamera = true
+			beam.Parent = spear
+			beams[j] = beam
+		end
 		table.insert(ribbons, {
-			Beam = beam,
-			Tip = a1,
-			Root = rootLocal,
+			Beams = beams,
+			Knots = knots,
+			Points = points,
+			Prev = prev,
+			Rest = rest,
 			Downwind = downwind,
 			Side = sideLocal,
 			Up = upLocal,
 			Length = spec.Length,
+			Width = spec.Width,
 			Phase = spec.Phase,
 			WindX = knotWorld.X,
 			WindZ = knotWorld.Z,
