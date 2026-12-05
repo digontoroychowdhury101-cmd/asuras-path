@@ -52,6 +52,7 @@ The creator is entirely vibe-coding this Roblox game and does not write code man
   - Study a licensed animation pack (CC0, CC-BY or MIT) as reference, reverse-engineering how the limbs move against the torso in R6 and R15. Author original clips from that study, and record what it teaches for other agents.
   - Apply all of this to Shen and to every existing clip and model.
   - `tools/test_animation_rigidity.py` enforces the joint rule.
+- **Modelling study (creator, 5 Dec 2026).** Every Blender model task also reads `docs/modeling/0XKENSE1_NOTES.md` (what @0xkense1's posts teach) and runs its end-of-file checklist on the model before export. Where those notes and these rules disagree, these rules win (its section 11 lists the cases).
 - **Bellwood temple.**
   - `assets/source/landmarks/bellwood_temple_colossal/creator-stair-reference.png` is the target, recreated closely. It overrides older temple art direction.
   - The bare hero tree comes first.
