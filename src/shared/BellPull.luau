@@ -7,7 +7,7 @@ local BellSwing: any = if hasScript then require((script :: any).Parent:WaitForC
 local BellPull = {}
 
 -- Only an owned, uploaded Animation ID belongs here; nil keeps the pull off.
-BellPull.animationId = nil :: string?
+BellPull.animationId = "rbxassetid://127499684881582" :: string?
 BellPull.promptName = "OssuaryBellPrompt"
 
 BellPull.keys = table.freeze({
