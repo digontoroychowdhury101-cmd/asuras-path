@@ -383,6 +383,9 @@
           "StairDeserterPost": {
             "$path": "src/shared/StairDeserterPost.luau"
           },
+          "RobberCrews": {
+            "$path": "src/shared/RobberCrews.luau"
+          },
           "HiddenWalls": {
             "$path": "src/shared/HiddenWalls.luau"
           },
@@ -826,6 +829,9 @@
           },
           "StairDeserterPostService": {
             "$path": "src/server/Services/StairDeserterPostService.luau"
+          },
+          "RobberCrewService": {
+            "$path": "src/server/Services/RobberCrewService.luau"
           },
           "HiddenWallService": {
             "$path": "src/server/Services/HiddenWallService.luau"

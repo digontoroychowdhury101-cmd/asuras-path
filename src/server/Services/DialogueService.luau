@@ -31,9 +31,7 @@ local function send(player: Player,s: any,message: string?)
  remote:FireClient(player,{action="Dialogue",npc=s.NPC,node=s.Node,panel=s.Panel,revision=s.Revision,
   point=s.Subject or s.Point,projection=s.Projection,altar=s.Altar,view=Actions.view(player.UserId),message=message})
 end
--- altarId: Lin summoned from the altar menu. Her spirit is projected to the altar (intentional),
--- unless her physical self already stands beside it (the Sanctuary bonfire), where she speaks in person.
--- Point is where the session is validated (the altar when summoned); Subject is who the camera frames.
+-- A summoned Lin validates at the altar. Her subject stays at her body if it is already in reach.
 function Service.Open(player: Player,npc: string,altarId: string?)
  local n=Catalog.NPCs[npc];if not n or n.Unplaced or busy[player.UserId] then return end
  local point=Vector3.new(n.X,n.Y,n.Z);local subject=point;local projection=false
@@ -97,20 +95,22 @@ local function handle(player: Player,p: any)
    remote:FireClient(player,{action="Ending",choice=choice.Action,first=first==true});return
   end
   local quest=(Quest.Actions :: any)[choice.Action or ""]
-  if quest then -- the errand's step is recorded before the next line is spoken (QuestRules)
-   busy[id]=true;local success,ok,why=pcall(Actions.step,player,s.NPC,quest,function() return valid(player,s) end);busy[id]=nil
-   if not success then warn("[DialogueService] errand step failed: "..tostring(ok));why="Something went wrong. Speak to them again." end
-   if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end;Actions.share(player,"Step",quest.Step)
-   local notice=Quest.Ledger.noticeFor(quest.Step);if notice then remote:FireClient(player,{action="Result",title="FROSTMERE",message=notice}) end;if not valid(player,s) then return end -- the step stands; a panel closed while it was saved is never reopened
+  local commits=quest~=nil or choice.Action=="CrewRumour"
+  local message: string?=nil
+  if commits then
+   busy[id]=true;local success,ok,why=pcall(Actions.choose,player,s.NPC,choice.Action,quest,function() return valid(player,s) end);busy[id]=nil
+   if not success then warn("[DialogueService] dialogue choice failed: "..tostring(ok));why="Something went wrong. Speak to them again." end
+   if not (success and ok) then if why and valid(player,s) then send(player,s,why) end;return end
+   if quest then Actions.share(player,"Step",quest.Step) end
+   local notice=quest and Quest.Ledger.noticeFor(quest.Step);if notice then remote:FireClient(player,{action="Result",title="FROSTMERE",message=notice}) end
+   if not valid(player,s) then return end
+   message=why
   end
-  s.Node=choice.Next;s.Panel=if quest then nil else choice.Action
-  if s.NPC=="Lin" and s.Node=="Greeting" then local v=Actions.view(id);if v then s.Node=Ending.linNode(Ending.stage(v.bosses,v.story),s.Projection) end end
-  if s.NPC=="Hermit" and s.Node=="Greeting" then local v=Actions.view(id);if v then s.Node=Quest.hermitNode(v.story) end end -- Return keeps the bell choice
-  if s.NPC=="Lin" and s.Node=="Shen" then local v=Actions.view(id);if v then s.Node=Quest.shenNode(v.inventory.LoreEntries) end end -- reveal stage 5 (Q14)
+  s.Node=Actions.followup(id,s.NPC,choice.Next,s.Projection);s.Panel=if commits then nil else choice.Action
   if s.Panel=="Arsenal" then
    sessions[id]=nil;remote:FireClient(player,{action="Close"});Actions.panel(player,s.Panel);return
   end
-  send(player,s);return
+  send(player,s,message);return
  end
  -- The confirmation is spent before anything is charged: redelivering it can never buy again, even if
  -- the session is briefly invalid when the answer is due and no fresh panel goes out straight away.

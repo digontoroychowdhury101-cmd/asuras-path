@@ -2,6 +2,7 @@
 local hasScript=pcall(function() return script.Parent end)
 local Overworld: any=if hasScript then require(script.Parent.Overworld) else require("./Overworld")
 local Camp=if hasScript then require(script.Parent.GraveRobberCamp) else require("./GraveRobberCamp")
+local Crews=if hasScript then require(script.Parent.RobberCrews) else require("./RobberCrews")
 export type Requires={Kind: string,Name: string?,Min: number?,Set: string?}
 export type Choice={Label: string,Next: string?,Action: string?,Close: boolean?,Requires: Requires?}
 export type Node={Text: string,Choices: {Choice}}
@@ -77,6 +78,9 @@ do
  -- Each choice is copied: freeze below would otherwise meet a shared choice twice and refuse to freeze it again.
  local bells={};for _,c in hermit.Greeting.Choices do table.insert(bells,table.clone(c)) end
  table.insert(bells,#bells,{Label="Ask about the bells",Next="SevenPoured"})
+ -- M2-06: the crew rumour is sold from the Weakness reply, so both greetings keep their choices and order.
+ table.insert(hermit.Weakness.Choices,1,{Label="Ask where robbers are digging ("..Crews.Price.." Essence)",Next="CrewAsked",Action="CrewRumour"})
+ hermit.CrewAsked={Text="There are three diggers. Bring a friend.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}}
  hermit.GreetingBells={Text=hermit.Greeting.Text,Choices=bells}
  hermit.SevenPoured={Text="Seven were poured. Six still hang.",Choices={{Label="And the seventh?",Next="SeventhBell"},{Label="Return",Next="Greeting"}}}
  hermit.SeventhBell={Text="The seventh is on the Terrace. Nobody wants to explain it.",Choices={{Label="Return",Next="Greeting"}}}

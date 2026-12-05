@@ -441,7 +441,12 @@ do
 			DialogueActions = {
 				near = function() return true end, view = function() return {} end,
 				opening = function() return "BellOffer" end, refresh = function() end,
-				lore = function() return not failAction end, step = function() return not failAction end,
+				lore = function() return not failAction end,
+				choose = function(_, npc, action, quest)
+					assert(npc == "Lin" and Quest.Actions[action] == quest and quest.Step == "accept")
+					return not failAction
+				end,
+				followup = actualActions.followup,
 				lift = function() return { action = if failAction then "Refused" else "Result" } end,
 				share = actualActions.share,
 			},

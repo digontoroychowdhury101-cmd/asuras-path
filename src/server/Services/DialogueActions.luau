@@ -97,6 +97,45 @@ function Actions.quest(player: Player,step: string,valid: ()->boolean): (boolean
   local done,why=Quest.apply(step,p);assert(done,why)
  end)
 end
+export type RumourQuote={Charge: (any)->(),Confirm: ()->(boolean,string?),Refund: (any)->()}
+type RumourHandler=(Player)->(RumourQuote?,string?)
+local rumourHandler: RumourHandler?=nil
+local buyingRumour: {[number]: boolean}={}
+function Actions.setRumour(handler: RumourHandler?)
+ rumourHandler=handler
+end
+function Actions.rumour(player: Player,npc: string,valid: ()->boolean): (boolean,string?)
+ if npc~="Hermit" then return false,"Speak to the Hermit." end
+ local handler=rumourHandler
+ if not handler then return false,"The Hermit has no rumour today." end
+ local id=player.UserId
+ if buyingRumour[id] then return false,"The Hermit is waiting for your payment." end
+ World.Flush(id,3)
+ if not valid() then return false,"Too far away" end
+ if buyingRumour[id] or handler~=rumourHandler then return false,"Ask the Hermit again." end
+ local quote,why=handler(player);if not quote then return false,why end
+ if not Persistence.Get(id) then return false,"Profile session unavailable" end
+ buyingRumour[id]=true
+ local success,ok,answer=pcall(function()
+  local saved,err=Persistence.Transaction(id,function(p: any)
+   assert(valid(),"Too far away")
+   quote.Charge(p)
+  end)
+  if not saved then return false,err end
+  local confirmed,message=quote.Confirm()
+  if confirmed then return true,message end
+  local refunded,problem=Persistence.Transaction(id,quote.Refund)
+  if not refunded then
+   warn("[DialogueActions] Crew rumour refund failed for "..id..": "..tostring(problem))
+   return false,"The crew is gone and the Essence refund failed."
+  end
+  return false,message
+ end)
+ buyingRumour[id]=nil
+ if not success then error(ok,0) end
+ if ok then Actions.refresh(id) end
+ return ok,answer
+end
 -- Where the errand's NPCs open: Lady Lin leads with it in person while the six still bind the Emissary. Summoned from an
 -- altar menu she keeps to the ascension, so a player who never took the errand is not held up on the way to level.
 function Actions.opening(npc: string,view: any,summoned: boolean): string?
@@ -106,6 +145,19 @@ function Actions.opening(npc: string,view: any,summoned: boolean): string?
  if Quest.matchesNpc("Digger",npc) then return Quest.Ledger.ledgerNode(view.story) end
  if npc=="FrightenedDigger" and (view.story or {})[Quest.Ledger.Flags.Handover] then return "LedgerHandover" end
  return nil
+end
+function Actions.followup(id: number,npc: string,node: string,projection: boolean): string
+ if node=="Greeting" and (npc=="Hermit" or npc=="Lin") then
+  local view=Actions.view(id)
+  if view then
+   if npc=="Hermit" then return Quest.hermitNode(view.story) end
+   return Ending.linNode(Ending.stage(view.bosses,view.story),projection)
+  end
+ elseif npc=="Lin" and node=="Shen" then
+  local view=Actions.view(id)
+  if view then return Quest.shenNode(view.inventory.LoreEntries) end
+ end
+ return node
 end
 function Actions.ledgerSpeaker(player: Player,root: Folder?): string
  return Quest.Ledger.diggerFor(function(id: string)
@@ -122,6 +174,13 @@ function Actions.step(player: Player,npc: string,quest: any,valid: ()->boolean):
  local success,ok,err=pcall(Actions.quest,player,quest.Step,valid)
  if not (success and ok) then return false,reason(success,ok,err) end
  Actions.refresh(player.UserId);return true,nil
+end
+function Actions.choose(player: Player,npc: string,action: string,quest: any,valid: ()->boolean): (boolean,string?)
+ if action=="CrewRumour" then
+  local ok,message=Actions.rumour(player,npc,valid)
+  return ok,if not ok and message then reason(true,ok,message) else message
+ end
+ return Actions.step(player,npc,quest,valid)
 end
 -- The tongueless bell on the Bell Terrace road: the iron is lifted only at the bell with no foe hunting the Emissary, so
 -- the monk who keeps it falls first. Returns the answer for the client, or nil out of reach.

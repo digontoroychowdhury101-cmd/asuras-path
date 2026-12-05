@@ -770,7 +770,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Studio (v276): `m2_05_witness` PASS (solo).
 
 ### M2-06 · Robber Crew hunts
-- **Status:** Building, paused (5 Dec 2026, from a2b7acf). The loop stopped when weekly usage reached 86%. The partial work is uncommitted in the worktree `work/m1_06/clean`: `RobberCrews.luau`, `test_robber_crews.luau`, the Hermit dialogue and the `WorldService` start. Resume with codex after its usage limit resets.
+- **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe (`tools/probes/m2_06_robber_crews.luau`), the two-player check, a screenshot and the device cost check.
 - **Creator:** D2 agreed, 3 Dec (an altar party of three first). Moved to Ready by the loop, iteration 2.
 - **Size:** M · **Depends on:** M1-03, M2-03 · **Design:** EX-45
 - **What the player sees:** the Hermit sells a rumour that a crew has opened a grave. Tracks (spades, torn sacks, lamp oil) lead to a camp.
@@ -780,6 +780,32 @@ First the system, then the grave robbers and bandits the creator asked for, then
   3. The crew despawns out of range.
   4. Tests cover the spawn limits, and the two-player check passes.
 - **Evidence:**
+  - **Built:** a Sonnet builder started it; after the session ended it was finished by codex. The orchestrator fixed two protected-suite breaks: the rumour moved out of the Hermit's greetings, and the packet-stripping path was removed (see below).
+  - **Rumour:**
+    - The Hermit sells it for 80 Essence from his "Whisper a sovereign's weakness" reply, once per player per crew, through `Persistence.Transaction`.
+    - Both greetings keep their choices, because the protected `test_progression_runtime` pins their order.
+    - A packet that carries a client price, target or amount is rejected and charges nothing.
+    - If the crew has gone by the time the sale confirms, the same flow refunds the 80.
+  - **Crews:** `RobberCrews` and `RobberCrewService`, started from `WorldService`.
+    - Three `GraveRobberDigger` rows at one of four Saltreach sites: Wash, Shoulder, Rise and Flats.
+    - At most one crew per region.
+    - A spawn starts a 6 to 10 minute cooldown before the next crew becomes eligible. This is an orchestrator decision; the creator may overrule it.
+    - A camp raises within 260 studs of a player and despawns after 45 seconds with nobody within 420 studs.
+  - **Drops:**
+    - Each player rolls separately, under the M2-03 rules, rechecked at the final kill: 10 to 20 Essence and 1 to 2 Spirit Iron Ore.
+    - The tally reads through `ReadFind`, as an unpaid discovery. No miniboss reward.
+  - **Cost:** 49 parts, one light, one looping sound, no Neon and no particles.
+  - **Tests:**
+    - `test_robber_crews` 411/0, `test_witness` 63/0 (its dialogue stub was updated), `test_progression_runtime` 193.
+    - quest_rules, road_story_ledger, damage_share and party_scaling are all 0 failed.
+    - `verify_all` SUCCESS on the clean worktree.
+    - No red count was recorded: codex's runner was denied at the time.
+  - **Review (codex, in place of Sonnet to save Claude usage):** FAIL with four must-fixes, all fixed.
+    1. A charge for a hunt that had gone: now refunded.
+    2. The interval: settled as the eligibility cooldown.
+    3. Bonus eligibility: now rechecked at the final kill.
+    4. The purchase test: now drives the real `DialogueService` handler.
+    - Codex's first answer to item 4 accepted packets with extra fields and stripped them. The orchestrator removed that path: such packets are rejected, as before.
 
 ---
 

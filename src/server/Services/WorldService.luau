@@ -19,6 +19,7 @@ local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local AI = require(script.Parent:WaitForChild("AIService") :: ModuleScript)
 local PartyScaling = require(Shared.Shared.PartyScaling)
+local Crews = require(Shared.Shared.RobberCrews)
 local BossArenas = require(script.Parent.BossArenas)
 local EncounterHandoff = require(script.Parent.EncounterHandoff)
 local BossRules = require(Shared.Shared.BossEncounterRules)
@@ -1885,6 +1886,22 @@ function WorldService.Start()
 			warn("[WorldService] Stair deserter post startup failed: " .. tostring(stairPostProblem))
 		end
 	end
+	local crewModule = script.Parent:FindFirstChild("RobberCrewService")
+	if crewModule and crewModule:IsA("ModuleScript") then
+		local crewStarted, crewProblem = pcall(function()
+			local service = require(crewModule) :: any
+			service.Start({
+				ReadFind = WorldService.ReadFind,
+				GrantDrop = WorldService.GrantCrewDrop,
+				RegisterInteractable = WorldService.RegisterInteractable,
+				GetSession = WorldService.GetSession,
+			})
+			table.insert(disconnectors, service.Destroy)
+		end)
+		if not crewStarted then
+			warn("[WorldService] Robber crew startup failed: " .. tostring(crewProblem))
+		end
+	end
 end
 
 function WorldService.Destroy()
@@ -1976,6 +1993,16 @@ function WorldService.ReadFind(userId: number, id: string, after: string?): stri
 		return store:RecordDiscovery(s.UserId, id)
 	end)
 	return "Read"
+end
+
+function WorldService.GrantCrewDrop(userId: number, drop: Crews.Drop): boolean
+	local s = sessions[userId]
+	if not s or s.Leaving or not s.Player.Parent then
+		return false
+	end
+	Crews.applyDrop(s, drop)
+	s.Player:SetAttribute("AsuraUnbanked", s.Unbanked)
+	return true
 end
 
 -- A find whose first reading pays (the cracked bowls, expansion M5-05, decision D12): the discovery and `reward` are saved

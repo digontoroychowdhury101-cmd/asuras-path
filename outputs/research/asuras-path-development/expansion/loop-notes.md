@@ -29,6 +29,8 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
   - Codex hit its usage limit; it resets at about 04:19.
   - The weekly window is at 84%, so the card waits for codex rather than another Claude builder. The same brief is rerun when codex resets.
 - **Stopped, 02:07:** weekly usage reached 86% (the stop is at 85%) and the 5-hour window 87%. The loop stops under section 6 step 0. Nothing else is in flight. M1-04, M1-05 and M1-06 wait on the Studio queue.
+- **Landed later on 5 Dec:** the lead said to resume with codex only. M2-06 is Built: Studio owed.
+- **Learned:** the Hermit's greetings are pinned by the protected `test_progression_runtime` (both their order and Farewell's place), and `test_witness` caps `DialogueService` at 149 lines. Add new NPC lines under a sub-node, and keep new logic in `DialogueActions`.
 
 ## Iteration 27 · O-01 · A fair probe for the grave-robber captain (4 Dec 2026)
 

@@ -977,13 +977,27 @@ function World.spawnsIn(region: RegionId): { MobSpawn }
 	return result
 end
 
+-- Spawn rows made while the server runs (expansion M2-06's robber crews). They live apart from the frozen World.Spawns,
+-- so neither the boot spawn nor a rest's RespawnRegion ever raises them; only their owner does, through AI.SpawnMob.
+World.DynamicSpawns = {} :: { [string]: MobSpawn }
+
+function World.registerSpawn(entry: MobSpawn)
+	assert(World.Mobs[entry.Mob], "registerSpawn: unknown mob " .. tostring(entry.Mob))
+	assert(World.DynamicSpawns[entry.Id] == nil and World.spawnById(entry.Id) == nil, "registerSpawn: duplicate spawn id " .. entry.Id)
+	World.DynamicSpawns[entry.Id] = entry
+end
+
+function World.unregisterSpawn(id: string)
+	World.DynamicSpawns[id] = nil
+end
+
 function World.spawnById(id: string): MobSpawn?
 	for _, entry in World.Spawns do
 		if entry.Id == id then
 			return entry
 		end
 	end
-	return nil
+	return World.DynamicSpawns[id]
 end
 
 -- Phase that should be active at an HP fraction and deathblow count (monotonic: never regresses).
