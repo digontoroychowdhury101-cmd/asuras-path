@@ -636,3 +636,38 @@ Skarn, Wyrm of the Ashen Stair: the supplied sculpt `Azure-Wyrm-Grimdark-PBR.glb
 - After upload: the `AsuraBoss_AzureWyrm_P1` template, the `BossBodies` WyrmSculpt capsules and hull fitted to the rig's vertices, and a `PreSaveAssetCheck` entry.
 - Studio: sync to HEAD, then Play with one client and with two, recorded apart, then Save to Development.
 - The Storm Crown kit in Blender, from the six plates in `wyrm-apex/inspiration/kit/`.
+
+## Azure Wyrm in Play on the Storm Crown (5 December 2026), single client and two players recorded apart
+
+Studio ran source identical to HEAD (0bd64eb; 7bbbd57 changes no source). The Wyrm wore the stand-in Dragon costume (scale 2.2) because the rig is not uploaded: `Skarn skin Fallback:Costume`. Court floor top: Y 1641.
+
+**Single client (PASS).**
+- Skarn waits coiled at the court centre (`AsuraBossAwaiting`) while the player stands on the landing.
+- Interact at the gate returned `true FogTraversed`, followed by BossIntro and FogGateSealed.
+- All six moves cycled: Orbit, AzureTail, WingSweep, DescendingThunder (7 marks, 7 strikes), StormVanish (3 teleports) and HeavenlyBreathRun.
+- He orbited at Y 1690 (about 49 above the floor) with a radius of about 200.
+- Grounded, his root sat at Y 1648 and his lowest visible part at Y 1641.4, so he was not perched on air.
+- The vanish arrival hovers at Y 1670 for about 3 s, then drops to the floor.
+- The player's root never came within 2.0 studs of the floor.
+- The HUD showed the "SKARN, Wyrm of the Ashen Stair" boss bar.
+
+**Two players (PASS, 10/10).** `tools/qa/WyrmCourtMultiClient.server.luau` runs with the BossScaleMultiClient client half, both injected in memory through `ExecuteMultiplayerTestAsync(2)` and never saved.
+- Both clients booted.
+- Skarn waited coiled when the climbers reached the gate.
+- One Interact admitted both players and sealed them in.
+- Skarn was sized for two: MaxHP 1920 = 1600 × 1.2, `AsuraSizedFor` 2.
+- In 80 s of live fight, he was grounded and idle in 13 samples, every one with his lowest part within 1.5 studs of the floor. He was airborne in 173 samples, with his highest root 51 above the floor.
+- Neither fighter went lower than 2 studs above the floor.
+- All six moves were cued: Orbit 4, AzureTail 4, WingSweep 4, DescendingThunder 14, StormVanish 3 (depart, warn, arrive), HeavenlyBreathRun 2.
+- Both clients saw Skarn at MaxHealth 1920.
+
+Two harness fixes came first; neither was a game fault:
+- The gate prompt reaches 20 studs from the wall's centre, which stands 17 above the floor, so the climbers now stand 12 studs in front of it.
+- StormVanish is cued only as `BossTeleport`, so its move name is now read from that cue.
+
+Studio was left clean, with no QA objects and no StylAnimator, and PreSaveAssetCheck read PASS (51). The place content still matches the saved v379, so nothing new was saved. `work/studio.lock` is released.
+
+**Not covered yet.**
+- The skinned rig in the fight: it waits for the creator's yes to the upload, then the template.
+- The wing roll sign, which needs the rig.
+- A walked climb of the Storm Trail: both checks entered at the gate landing.
