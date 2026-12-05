@@ -15,7 +15,21 @@ The Bull's meshes, mesh IDs and normal map (72440714638359) are unchanged. The f
 
 EmissiveStrength is 2 and EmissiveTint is amber (255, 170, 60), set on all 39 SurfaceAppearances. The emissive mask works in the live Studio build: the eyes and the shield sigil glow amber in an Edit capture. The persistent copy is `assets/models/AsuraBoss_IronBull.rbxmx`, which Rojo maps; only these fields changed.
 
+## Play, single client (5 Dec 2026): PASS
+
+- With the Shen flag granted, walking into the court's trigger starts the duo fight (`AsuraEncounter = TwinSentinels`). The HUD shows "The Twin Sentinels" with both bars: Marshal Voss (Zhao template) and The Horned Bulwark.
+- The Bulwark wears `AsuraBoss_IronBull` in Play. All 39 SurfaceAppearances carry the emissive mask.
+- Both sentinels fight, raising perilous Deflect and Air Glide prompts.
+- No script errors.
+
+## Play, two players (5 Dec 2026): PASS, 9/9
+
+`tools/qa/BossScaleMultiClient` with `BossScaleQA_Boss = "TwinSentinels"`, run in memory with two local clients and never saved.
+
+- Both clients see both sentinel models.
+- Marshal Voss scales to x1.2 health (1200) and x1.08 posture, and each client shows "Sized for 2".
+- When A falls, he returns to his base 1000 and 240 within 0.03 s.
+
 ## Not covered
 
-- Play with the Twins (single client): owed in this Studio turn.
-- The two-player Twins check belongs to expansion loop O-03 (M4-01, M4-02 and M4-05).
+- The fuller two-player Twins pass (expansion loop O-03: M4-01, M4-02 and M4-05) still checks the duo's shared beats. This run covers only spawn, scaling and both clients' view.

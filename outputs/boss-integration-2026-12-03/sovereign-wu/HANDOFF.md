@@ -1,6 +1,6 @@
 # Sovereign Wu (Hester, the Starless Oracle): handoff, 5 Dec 2026
 
-Session 709512818842. The court, the route and the client presentation are in the game build. The two body models are rigged, baked and exported, and wait on the creator's consent to upload.
+Session 709512818842. The court, the route and the client presentation are in the game build. Both body models are uploaded, built as templates, and fight in Play.
 
 ## In the build (committed)
 
@@ -38,20 +38,35 @@ All uploads are to user 3148600636, Development universe, and every asset is **A
 - **Still to do:** swap `observatoryDressing` to Kit pieces. That needs Overworld.luau; tell the Wyrm and landmark-loop sessions before editing it.
 - **The inspiration JPGs** stay out of git. The arena prompt drew on the commercial mood screenshot.
 
-## Remaining Studio steps
+## Play, single client (5 Dec 2026): PASS
 
-1. Upload P1 and P2, read back the mesh and map IDs, and record them here.
-2. In Studio (claim `work/studio.lock`), import each rig and run `tools/qa/BuildBossTemplate.luau` with this Config:
-   - TemplateName `AsuraBoss_SovereignWu_P1` / `_P2`.
-   - Scale: about 1.9 units tall, so roughly 3.2 studs per unit like the Titan; check against the roster's 1.2.
-   - The baked Maps.
-   - OwnsWeapon true (the staff is part of the body).
-   - SoleDrop from the read-back: she hovers, so set it to the levitation gap, not her feet.
-3. Run `tools/qa/PreSaveAssetCheck.luau`, remove `ServerStorage.StylAnimator`, then Play:
-   - single client: the court gate, the fight, phase 2 prewarm with no gap, the orbits and the move VFX;
-   - two players.
-   Record the two results separately. Save to Roblox, Development 118614906972571 only. Never Publish.
-4. Sound effects: ElevenLabs inside the included characters (check usage first). Each new sound needs the agy-worker audit, which is out of quota until about 9 Dec.
+Studio synced to 1475e0c, with a temporary BossProbe copy (`BOSS_ID = "SovereignWu"`) that was removed before the save.
+
+- **Gate.** A player without Grandmaster Shen is put back outside (x -7244). With the flag granted on the mock session, walking into the trigger starts the fight (`AsuraEncounter = SovereignWu`).
+- **Phase 1, "Chained Vow".**
+  - The P1 template is worn: 16 MeshParts, 44 bones, scale 1.2. She hovers 0.47 studs over the floor (mesh base 239.47, floor 239.0).
+  - She keeps her distance as the Sorcerer archetype does (she held about 32 studs), throws Soul Spears (`AsuraBossAttack = Barrage`), and opens with Catalyst light and heavy strikes.
+  - The perilous "Air Glide" prompt showed. The boss bar shows "Hester, The Starless Oracle" with its phase mark, and the star charms orbit.
+- **Phase 2, "Vow Unmade".** The phase change and the P2 skin swap land on the same server tick: 15 MeshParts, 47 bones, no gap. The grade turns to bloodflame, with red orbs and the halo. In Combat mode she keeps casting Soul Spears.
+- **Console.** No script errors from the fight. The only noise is "content representation is being generated" on fresh uploads, which is Roblox still processing them.
+- **Animations.** `AsuraAnimationStatus = Fallback:Stock 0/5 authored`: no Wu clips are authored yet, so she moves on stock clips. Authoring Wu's five clips is a follow-up.
+
+## Play, two players (5 Dec 2026): PASS, 9/9
+
+`tools/qa/BossScaleMultiClient` with `BossScaleQA_Boss = "SovereignWu"`, run in memory through StudioTestService (two local clients). The scripts were removed afterwards and nothing was saved.
+
+- Both clients booted. Hester spawned with both players as the roster.
+- Two fighters scale her to health x1.2 (1500) and posture x1.08 (324), with `AsuraSizedFor 2`.
+- Each client sees MaxHealth 1500, "Sized for 2" over her, and her P1 skin (`AsuraBoss_SovereignWu_P1`, 16 of 16 meshes shown).
+- When player A falls to seeded damage, she drops back to her base 1250 and 300 within 0.08 s. Client B still sees her at 1250.
+
+**Saved.** Studio was synced to HEAD 0bd64eb (0 scripts differ), the QA scripts were removed, and PreSaveAssetCheck passed 51 checks. Then it was saved to Development 118614906972571 as **v379**. Not published.
+
+## Still to do
+
+- Sound effects: ElevenLabs inside the included characters (check usage first). Each new sound needs the agy-worker audit, which is out of quota until about 9 Dec.
+- Wu animation clips (five, P1 and P2).
+- Swap `observatoryDressing` to the kit pieces.
 
 ## Scripts
 
