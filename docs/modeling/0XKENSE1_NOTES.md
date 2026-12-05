@@ -8,6 +8,7 @@ Add under "Standing creator decisions", after the Blender skills bullet:
 
 ```markdown
 - **Modelling study (creator, 5 Dec 2026).** Every Blender model task also reads `docs/modeling/0XKENSE1_NOTES.md` and runs its end-of-file checklist on the model before export. Where those notes and these rules disagree, these rules win (section 11 lists the cases).
+- **GPL tools (creator, 5 Dec 2026).** GPL Blender add-ons may be installed locally as tools; their code never enters this repository. Repositories with no licence stay excluded.
 ```
 
 ## Sources read
@@ -333,7 +334,7 @@ Our rules win in every row.
 
 Checked on 5 December 2026. Repository licences come from GitHub's licence field, then the licence file, the Blender extension manifest or the source header where GitHub reported none. Our rule allows CC0, CC-BY and MIT-style licences and forbids NC, ND, paid and unclear ones. He links to Tripo with referral offers, so read his Tripo advice with that in mind (S8 reply, S19 reply).
 
-**How GPL tools fit (creator approved, 5 Dec 2026).** Blender itself is GPL, and GPL covers a tool's code, not the models made with it. Our reading: GPL Blender add-ons may be installed locally as tools. Never copy their code into this repository, because that would bring GPL duties with it. The creator approved this on 5 Dec 2026: GPL tools may be installed locally; their code never enters the repository.
+**How GPL tools fit (creator approved, 5 Dec 2026).** Blender itself is GPL, and GPL covers a tool's code, not the models made with it. So GPL Blender add-ons may be installed locally as tools. Never copy their code into this repository, because that would bring GPL duties with it.
 
 **Repositories with no licence are off limits.** No licence means all rights reserved, so they count as unclear.
 
