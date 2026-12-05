@@ -13,6 +13,7 @@ local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Overworld = require(Shared.Shared.Overworld) :: any
+local UnderhallLayout = if Overworld.UnderhallEnabled then require(Shared.Shared.UnderhallLayout) else nil
 local World = require(Shared.Shared.WorldDefinitions) :: any
 local InputMap = require(Shared.Shared.InputMap) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript) :: any
@@ -548,11 +549,20 @@ end
 -- Air cuts of the carved interiors (carveInteriors), so the guard knows a body in a passage under a ridge has not fallen: the
 -- Amber Cave's floor (250) is below the ridge tiles' written shell, and the guard sent every walker in it back to the Overlook.
 local carvedCuts: { { CFrame: CFrame, Size: Vector3 } } = {}
+local UNDERHALL = "TitanUnderhall"
 local function carvedFloorAt(p: Vector3): number?
 	for _, c in carvedCuts do
 		local l = c.CFrame:PointToObjectSpace(p)
 		if math.abs(l.X) <= c.Size.X / 2 and math.abs(l.Z) <= c.Size.Z / 2 and l.Y >= -c.Size.Y / 2 - 6 then
 			return c.CFrame.Y - c.Size.Y / 2 - 4 -- the rock tube's floor
+		end
+	end
+	if UnderhallLayout and root then
+		local hall = root:FindFirstChild(UNDERHALL)
+		local o, size = UnderhallLayout.Origin, UnderhallLayout.Hall.Size
+		if hall and hall:GetAttribute("UnderhallBuilt") == true
+			and math.abs(p.X - o[1]) <= size[1] / 2 and math.abs(p.Z - o[3]) <= size[3] / 2 then
+			return o[2]
 		end
 	end
 	return nil
@@ -614,6 +624,10 @@ end
 local function generate()
 	-- Each landmark's own ground (LandmarkLayout TerrainBox) is written right after the altars, and its carve waits only on it.
 	local boxes = Landmarks.terrainBoxes()
+	if UnderhallLayout then
+		local o, size = UnderhallLayout.Origin, UnderhallLayout.Rock.Size
+		boxes[UNDERHALL] = { X0 = o[1] - size[1] / 2, Z0 = o[3] - size[3] / 2, X1 = o[1] + size[1] / 2, Z1 = o[3] + size[3] / 2 }
+	end
 	local order = Terrain.Priority(GLADE_RADIUS, boxes)
 	local plan = Terrain.Plan()
 	total = #plan
@@ -764,6 +778,103 @@ function OverworldService.Stats(): any
 	return { Total = total, Done = done, GladeSeconds = gladeSeconds, AltarsSeconds = sitesSeconds, AllSeconds = allSeconds, Failed = failed, GladeTiles = gladeTotal }
 end
 
+type UnderhallPlan = typeof(require(Shared.Shared.UnderhallLayout))
+type UnderhallPlacement = (string, CFrame, Vector3, { Fidelity: { [string]: Enum.CollisionFidelity } }) -> Model?
+local underhallBuilding: { [Instance]: boolean } = {}
+
+local function underhallCollider(parent: Instance, name: string, cf: CFrame, size: Vector3, shape: Enum.PartType?)
+	local p = Instance.new("Part")
+	p.Name, p.CFrame, p.Size = name, cf, size
+	p.Shape = shape or Enum.PartType.Block
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, true, true, false
+	p.Transparency, p.CastShadow = 1, false
+	p.Parent = parent
+end
+
+local function buildUnderhall(layout: UnderhallPlan, terrain: Terrain, parent: Instance,
+	raycast: (Vector3, Vector3, RaycastParams) -> RaycastResult?, place: UnderhallPlacement, tilesReady: () -> boolean): boolean
+	local existing = parent:FindFirstChild(UNDERHALL)
+	if existing and existing:GetAttribute("UnderhallBuilt") == true then return true end
+	if underhallBuilding[parent] then return false end
+	underhallBuilding[parent] = true
+	local hall = Instance.new("Folder")
+	hall.Name = UNDERHALL
+	local ok, problem = pcall(function()
+		local origin = CFrame.new(table.unpack(layout.Origin))
+		local oculus = origin * Vector3.new(table.unpack(layout.Oculus))
+		local params = RaycastParams.new()
+		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { terrain }
+		params.IgnoreWater = true
+		local hit: RaycastResult? = nil
+		local deadline = os.clock() + 120
+		repeat
+			if parent.Parent == nil then error("map removed") end
+			if tilesReady() then
+				hit = raycast(oculus + Vector3.new(0, 128, 0), Vector3.new(0, -128, 0), params)
+				if hit and hit.Instance == terrain then break end
+			end
+			task.wait(0.25)
+		until os.clock() >= deadline
+		assert(hit and hit.Instance == terrain, "terrain did not reach the oculus")
+
+		local function put(piece: string, frame: CFrame, fidelity: { [string]: Enum.CollisionFidelity }?): Model
+			local model = place(piece, frame, Vector3.one, { Fidelity = fidelity or {} })
+			assert(model, "missing kit piece " .. piece)
+			model.Parent = hall
+			return model
+		end
+		for _, row in layout.Rows do
+			if parent.Parent == nil then error("map removed") end
+			put(row.Piece, origin * CFrame.new(table.unpack(row.Frame)) * CFrame.new(table.unpack(row.Foot)))
+		end
+
+		local cylinder = Enum.PartType.Cylinder
+		local vertical = CFrame.Angles(0, 0, math.pi / 2)
+		for _, point in { { -52, 18 }, { 52, 18 }, { -52, -46 }, { 52, -46 }, { 106, 78 }, { 106, 2 }, { 106, -74 } } do
+			local foot = origin * CFrame.new(point[1], 0, point[2])
+			local pillar = put("Underhall_PillarStanding", foot)
+			underhallCollider(pillar, "Plinth", foot * CFrame.new(0, 1.25, 0), Vector3.new(11, 2.5, 11))
+			underhallCollider(pillar, "Shaft", foot * CFrame.new(0, 26.25, 0) * vertical, Vector3.new(47.5, 8.4, 8.4), cylinder)
+		end
+		local hull = { Stone = Enum.CollisionFidelity.Hull }
+		for _, point in { { 104, 40 }, { 104, -36 }, { -104, 84 } } do
+			put("Underhall_PillarSnapped", origin * CFrame.new(point[1], 0, point[2]), hull)
+		end
+		put("Underhall_PillarFallen", origin * CFrame.new(98, 0, -100) * CFrame.Angles(0, math.rad(8), 0), hull)
+		local dais = origin * CFrame.new(0, 0, 74)
+		local daisModel = put("Underhall_Dais", dais)
+		for step = 0, 2 do
+			underhallCollider(daisModel, "Tread", dais * CFrame.new(0, (step + 0.5) * 4 / 3, 0),
+				Vector3.new(44 - 5.2 * step, 4 / 3, 28 - 5.2 * step))
+		end
+		underhallCollider(daisModel, "Seat", dais * CFrame.new(0, 5.6, 5.2), Vector3.new(16.6, 3.2, 7))
+		local seal = origin * CFrame.new(-22, 0, 86) * CFrame.Angles(0, -math.atan2(22, 12), 0)
+		local sealModel = put("Underhall_SealingPillar", seal)
+		underhallCollider(sealModel, "Footing", seal * CFrame.new(0, 1, 0) * vertical, Vector3.new(2, 15.2, 15.2), cylinder)
+		underhallCollider(sealModel, "Sleeve", seal * CFrame.new(0, 14, 0) * vertical, Vector3.new(24, 12, 12), cylinder)
+		underhallCollider(sealModel, "Core", seal * CFrame.new(0, 31.5, 0) * vertical, Vector3.new(11, 6.6, 6.6), cylinder)
+
+		if parent.Parent == nil then error("map removed") end
+		local shaft = layout.Shaft
+		local barrier = 2 * shaft.Radius + 4
+		underhallCollider(hall, "OculusBarrier", CFrame.new(oculus.X, hit.Position.Y - 2, oculus.Z) * vertical,
+			Vector3.new(4, barrier, barrier), cylinder)
+		-- Overworld terrain is a thin surface crust. Pack rock before cutting the buried room.
+		terrain:FillBlock(origin * CFrame.new(table.unpack(layout.Rock.Center)), Vector3.new(table.unpack(layout.Rock.Size)), Enum.Material.Rock)
+		terrain:FillBlock(origin * CFrame.new(table.unpack(layout.Hall.Center)), Vector3.new(table.unpack(layout.Hall.Size)), Enum.Material.Air)
+		terrain:FillCylinder(CFrame.new(oculus.X, oculus.Y + shaft.CenterY, oculus.Z), shaft.Height, shaft.Radius, Enum.Material.Air)
+		terrain:FillBlock(origin * CFrame.new(table.unpack(layout.Floor.Center)), Vector3.new(table.unpack(layout.Floor.Size)), Enum.Material.Slate)
+		hall:SetAttribute("UnderhallBuilt", true)
+		hall.Parent = parent
+	end)
+	underhallBuilding[parent] = nil
+	if not ok then
+		hall:Destroy()
+		warn("[Overworld] Underhall build stopped: " .. tostring(problem))
+	end
+	return ok
+end
+
 -------------------------------------------------------------------------------------------------
 -- Lifecycle
 -------------------------------------------------------------------------------------------------
@@ -825,6 +936,17 @@ function OverworldService.Start()
 		transit[player.UserId] = nil
 	end))
 	task.spawn(generate)
+	if UnderhallLayout then
+		local layout = UnderhallLayout
+		task.defer(function()
+			local kit = require(script.Parent.VesperholdKit)
+			buildUnderhall(layout, Workspace.Terrain, map, function(at, direction, params)
+				return Workspace:Raycast(at, direction, params)
+			end, kit.place, function()
+				return OverworldService.Ready("Landmark_" .. UNDERHALL)
+			end)
+		end)
+	end
 	task.spawn(function()
 		while running do
 			guard()
@@ -882,7 +1004,7 @@ function OverworldService.Start()
 end
 
 -- Builders exposed for tools/test_ravine_span.luau.
-OverworldService.Build = { StoneBridge = stoneBridge, Shelter = shelter, Portal = portal }
+OverworldService.Build = { StoneBridge = stoneBridge, Shelter = shelter, Portal = portal, Underhall = buildUnderhall }
 
 function OverworldService.Destroy()
 	running = false

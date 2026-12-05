@@ -308,6 +308,9 @@
           "LandmarkLayout": {
             "$path": "src/shared/LandmarkLayout.luau"
           },
+          "UnderhallLayout": {
+            "$path": "src/shared/UnderhallLayout.luau"
+          },
           "AmberfallKitRegistry": {
             "$path": "src/shared/AmberfallKitRegistry.luau"
           },

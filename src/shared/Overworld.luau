@@ -11,6 +11,7 @@ local Overworld: any = {}
 
 -- Offline tests of the archived campaign builders text-replace this line with false to load the old corridor world.
 Overworld.Active = true
+Overworld.UnderhallEnabled = false
 Overworld.Root = "Map_Overworld"
 -- Region transitions blend over this many studs centred on each shared border.
 Overworld.Blend = 200
@@ -310,6 +311,11 @@ local COURT_FLOOR = 179
 local CROWN_FLOOR = 1640 -- TerrainDef.WyrmApex.Y + 2, the voxel surface of the Storm Crown
 local OBS_FLOOR = 238 -- Observatory pad Y + 2, the voxel surface
 
+-- With the Underhall on, the spawn is the hall floor (UnderhallLayout.Origin Y 152) + 4.5, rounded up, as for the other sites.
+function Overworld.getSlumberingTitanCenter(enabled: boolean): { X: number, Y: number, Z: number }
+	return if enabled then v(-3950, 157, -3500) else v(-3950, 246, -3500)
+end
+
 -- Arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
 -- Centre Y is the spawn: heightAt at the centre + 4.5, rounded up, so the future slab top (Y - 2) sits
 -- just above the terrain surface (heightAt + 2). The footprints are not flat (Wyrm falls 70-85 studs
@@ -329,7 +335,7 @@ Overworld.ReservedArenas = {
 	-- is to be an underground ruined temple). Site search over the Forest: 8 studs of relief across the box, 330 off the
 	-- shrine-cloister road, 340 from anything placed. The box stays on the shelf until the Underhall is carved below it
 	-- (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md), then drops to the hall floor.
-	SlumberingTitan = { Region = "Forest", Arena = { Center = v(-3950, 246, -3500), Size = v(180, 100, 180) } },
+	SlumberingTitan = { Region = "Forest", Arena = { Center = Overworld.getSlumberingTitanCenter(Overworld.UnderhallEnabled), Size = v(180, 100, 180) } },
 	-- Sovereign Wu uses the Starless Observatory footprint.
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, OBS_FLOOR + 3, -1830), Size = v(240, 100, 240) } },
 	TwinSentinels = { Region = "Forest", Arena = { Center = v(-1900, 182, -3140), Size = v(240, 100, 280) } },
