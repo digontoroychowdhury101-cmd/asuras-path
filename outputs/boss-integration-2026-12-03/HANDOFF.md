@@ -795,3 +795,18 @@ The orchestrator asked for the fix the offline check proposed. It is applied for
 - **Not re-checked:** `phase_check.py` (Blender) has the new weights and wave but was not rerun, so the shin and foot poses haven't been re-checked for intersections. Play hasn't been checked either.
 
 **Underhall captures of the tunnel and the wake:** left for later. The runtime build has no east tunnel and no wake prompt yet. Without window focus, the earlier Play attempt left the MCP capture on a stale frame.
+
+## Titan planted-foot gait in Play (6 December 2026), single client
+
+The creator approved re-uploading the fixed clips ("Yes, re-upload them"). The Titan has none: his walk is code (`CreatureBones` and `BossBones`), so there are no clip or asset IDs to change. The fix ships with the scripts.
+
+Studio already ran f6d2396: `plantedHeight` was present in both modules.
+
+- **Setup:** the Titan was spawned on the shelf, at scale 3. He sleeps until woken, so the AI never walks him. A Play-only server script drove `Humanoid:Move` along his facing at WalkSpeed 12, forward and back, with AutoRotate on.
+- **Client measurement:** `L_Toes` and `R_Toes` `TransformedWorldCFrame` were sampled every frame, taking the lower toe as the planted one.
+- **Slip:** the planted toe's step is a median 3.4% of the body's, frame by frame. The 90th percentile, 130%, is the handover frames: the background client drew about 15 fps, and the "lower toe" choice flips between frames.
+- **Sink:** over 150 walking frames the planted toe stayed 0.15 to 1.24 studs above the terrain under it (5th to 95th percentile, median 0.69). It never went below the ground.
+- **Walking sideways:** an earlier drive along world X, which doesn't turn him to face his travel, read 94-100% slip. The stride swings only fore and aft, so a sideways move can't be held. In a fight the AI turns him toward his target first.
+- **Save:** I did not save to Development. The UI session saved v405 at ad67142, which contains f6d2396, after Studio was confirmed to hold the fix. PreSaveAssetCheck: PASS (52 checks).
+- **Lock:** another session started Play while I held `studio.lock`, so I released it and handed Studio over.
+- **Mistake:** my one sync from a stale f6d2396 snapshot set Studio's in-memory TitleScene back to its f6d2396 version. I told the UI session to re-sync it before its next save.
