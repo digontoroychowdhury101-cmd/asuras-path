@@ -616,3 +616,23 @@ The ledger is `work/titan_underhall_upload/uploads.json`. **Registered (4 Dec):*
 - **The Play view was not checked.** The title rig keeps the client camera and streaming at the title field, so a Play capture of the hall needs the player past Begin Journey.
 
 **Saved** to Development as **version 358**, with scripts at cc08243 (0 differing), `PreSaveAssetCheck` PASS (49 checks) and no StylAnimator. Nothing was published.
+
+## Azure Wyrm rig (5 December 2026)
+
+Skarn, Wyrm of the Ashen Stair: the supplied sculpt `Azure-Wyrm-Grimdark-PBR.glb` (1M tris, one shell, 2048 maps), rigged for the Storm Crown fight. The Blender skills ran fresh for this model (blender-director, blender-modeler, creature-artist, rigging, texture-workflow).
+
+1. **Decimation.** The study (`decimate_study.py`, 1.0/0.5/0.3/0.2) showed 0.3 matching the source and 0.2 thinning the barbels slightly. The rig first ran at 0.28, but its geometry-only GLB came to **20.2 MB, over Open Cloud's 20 MB limit**: the 46 bones' float weights take 5.7 MB. It now runs at **0.26** (260k tris), and the GLB is 18.7 MB.
+2. **Skeleton.** `fit_quadruped.py` found only one paw: the Wyrm crouches with its feet at four depths. So `fit_dragon.py` builds the skeleton from joints measured off the `grid_views.py` renders (`wyrm_landmarks.json`), with overlays to check them. It has 46 bones with Baize's names: Hips, Spine1..4, Neck1..4, Head, Jaw, the legs, and Tail1..9. Each wing adds `L_Wing1..3` (humerus, forearm, leading finger) and `Sec_L_Membrane`.
+3. **Rig.** `rig_quadruped.py` (now with `ASURA_STEM`) keeps each wing to its own bones and the chest, so the back never lifts with a beat. Body skin follows a wing only through Wing1, at the shoulder. That makes 16 skinned chunks, the largest 16,956 tris, with at most 4 influences.
+4. **Proof.** `outputs/boss-integration-2026-12-03/wyrm-apex/` holds the evidence:
+   - `bake_source_decimated_baked.jpg`: source, decimated and baked-normal renders matched for the face, teeth, barbels, claws, wing membrane and tail fin.
+   - `rig_jaw_rest_shut_open.jpg`: the jaw at rest, shut and open.
+   - `rig_wings_fold_spread.jpg`: the wings folded over the back and spread wide, with no tears.
+5. **Upload files.** `work/boss_import/wyrm/upload/` holds `AzureWyrm_Rig_Geo.glb` plus `T_AzureWyrm_diffuse`, `_normal` (baked) and `_roughness` (2048). **Not uploaded yet.** The orchestrator approved the upload on 5 Dec on the creator's standing rulings. As with Baize and the Titan, it waits for the creator's own yes.
+6. **Game side.** `CreatureBones.Maps.AsuraBoss_AzureWyrm_P1` uses Baize's quadruped roles plus `WingL/WingR` on Wing1 and `WingTipL/WingTipR` on Wing3. The tail weight is 0.2 per bone across nine bones. Check the wing roll sign in Play: beast-left is taken as the root's -X.
+7. **Rojo.** `default.project.json` now maps `WyrmEffects` and `WyrmApexAtmosphere` (client Controllers). It also maps `ArenaFaces` (Shared), which `BossArenas` requires but no entry mapped; the UI session's pre-save check found the gap.
+
+**Next.**
+- After upload: the `AsuraBoss_AzureWyrm_P1` template, the `BossBodies` WyrmSculpt capsules and hull fitted to the rig's vertices, and a `PreSaveAssetCheck` entry.
+- Studio: sync to HEAD, then Play with one client and with two, recorded apart, then Save to Development.
+- The Storm Crown kit in Blender, from the six plates in `wyrm-apex/inspiration/kit/`.

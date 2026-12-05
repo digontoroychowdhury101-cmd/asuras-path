@@ -30,7 +30,8 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, SKEL, OUT = (os.path.abspath(a) for a in argv[:3])
 RATIO = float(argv[3]) if len(argv) > 3 else 0.3
 _base = os.path.splitext(os.path.basename(SRC))[0]
-STEM = _base.split("-Phase-")[0].replace("-", "") + ("P" + _base.split("-Phase-")[1][0] if "-Phase-" in _base else "")
+STEM = os.environ.get("ASURA_STEM") or (
+    _base.split("-Phase-")[0].replace("-", "") + ("P" + _base.split("-Phase-")[1][0] if "-Phase-" in _base else ""))
 os.makedirs(OUT, exist_ok=True)
 CHUNK = 18000
 SIDE_X = 0.06       # glTF units; past this a vertex is firmly on one side
@@ -218,6 +219,21 @@ def weights(obj, bones):
             allow[:, j] &= g[:, 0] > -SIDE_X
         if k.startswith("R_"):
             allow[:, j] &= g[:, 0] < SIDE_X
+    # Wings (fit_dragon.py's L_Wing1..3 and Sec_L_Membrane): a wing is what lies nearest one of its own bones, off the
+    # tail. It follows only its own wing and the chest it springs from; the body follows a wing only through Wing1, so
+    # the shoulder skin bends with the humerus and the back never lifts with a wing beat.
+    chest = next((b["parent"] for b in bones if b["name"].endswith("_Wing1")), None)
+    for side in ("L", "R"):
+        cols = [j for j, k in enumerate(names) if k.startswith(side + "_Wing") or k == "Sec_%s_Membrane" % side]
+        if not cols:
+            continue
+        on_wing = np.isin(np.argmin(D, 1), cols) & ~on_tail
+        for j, k in enumerate(names):
+            if j in cols:
+                allow[:, j] &= on_wing | (k == side + "_Wing1")
+            elif k != chest:
+                allow[:, j] &= ~on_wing
+        print("WING %s %d verts" % (side, int(on_wing.sum())))
     edges = welded_edges(weld, faces)
     jw = jaw_region(g, weld, edges, H["Jaw"], T["Jaw"], np.array(by["Jaw"]["mouth"]), on_tail)
     jaw = names.index("Jaw")
@@ -369,7 +385,10 @@ POSES = {
                 "L_UpperArm": (-35, 0, 0), "L_Forearm": (30, 0, 0), "L_ForePaw": (-25, 0, 0),
                 "R_Thigh": (30, 0, 0), "R_Shin": (-35, 0, 0), "R_HindPaw": (30, 0, 0),
                 "Spine2": (0, 0, 6), "Spine3": (0, 0, 6),
-                **{"Tail%d" % i: (0, 0, 14) for i in range(1, 9)}},
+                **{"Tail%d" % i: (0, 0, 14) for i in range(1, 13)}},
+    # a winged skeleton only: the wings opened and raised for a beat, the membranes spread
+    "wings": {"L_Wing1": (0, 0, -35), "L_Wing2": (0, 0, -25), "L_Wing3": (0, 0, -15), "Sec_L_Membrane": (0, 0, -20),
+              "R_Wing1": (0, 0, 35), "R_Wing2": (0, 0, 25), "R_Wing3": (0, 0, 15), "Sec_R_Membrane": (0, 0, 20)},
 }
 
 
@@ -407,6 +426,8 @@ def main():
     pose(arm, {})
     render(sc, co, shots, "rest")
     for tag, spec in POSES.items():
+        if not any(k in arm.pose.bones for k in spec):
+            continue
         pose(arm, spec)
         render(sc, co, shots, tag)
     pose(arm, {})

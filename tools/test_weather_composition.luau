@@ -25,6 +25,7 @@ local function newInstance(class)
 			if k == "FindFirstChild" then return function(_, n) for _, kid in kids do if kid.Name == n and not kid.Dead then return kid end end end end
 			if k == "FindFirstChildOfClass" then return function(_, c) for _, kid in kids do if kid.ClassName == c and not kid.Dead then return kid end end end end
 			if k == "Destroy" then return function() props.Dead = true; for _, kid in kids do kid:Destroy() end end end
+			if k == "Emit" and class == "ParticleEmitter" then return function() end end
 			if k == "SetAttribute" then return function(_, n, v) props.Attr[n] = v end end
 			if k == "GetAttribute" then return function(_, n) return props.Attr[n] end end
 			return props[k]
@@ -289,8 +290,21 @@ local ambienceCalls = {}
 local ambienceStub = { new = function() return { Update = function(_, _dt, _at, rates) if rates then table.insert(ambienceCalls, rates) end end, Destroy = function() table.insert(ambienceCalls, "destroyed") end } end }
 local modules = { LandmarkLayout = load("src/shared/LandmarkLayout.luau"), VesperholdAtmosphere = atmosphereStub, OverworldAmbience = ambienceStub, Config = Config, Overworld = Overworld, EnvironmentProfiles = Profiles, Wind = Wind, EffectsPreference = { reducedMotion = function() return reducedMotion end, reduced = function() return reducedEffects end } }
 local services = { Players = { LocalPlayer = player }, CollectionService = CollectionService, ReplicatedStorage = { WaitForChild = function() return shared end } }
+local controllers = newInstance("Folder")
+controllers.VesperholdAtmosphere, controllers.OverworldAmbience = "VesperholdAtmosphere", "OverworldAmbience"
+local wyrmScript = newInstance("ModuleScript")
+wyrmScript.Name, wyrmScript.Parent = "WyrmApexAtmosphere", controllers
+local wyrmEffects = load("src/shared/EffectsPreference.luau", { task = require("@lune/task") })
+modules[wyrmScript] = load("src/client/Controllers/WyrmApexAtmosphere.luau", {
+	game = { GetService = function() return { WaitForChild = function()
+		return { Shared = { EnvironmentProfiles = Profiles, PresentationAssets = load("src/shared/PresentationAssets.luau"), EffectsPreference = wyrmEffects } }
+	end } end },
+	require = function(module) return module end, workspace = workspaceFake,
+	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	Random = { new = function() return { NextNumber = function(_, lo, hi) return (lo + hi) / 2 end } end },
+})
 local controllerEnv = { game = { GetService = function(_, name) return services[name] end }, workspace = workspaceFake,
-	script = { Parent = { VesperholdAtmosphere = "VesperholdAtmosphere", OverworldAmbience = "OverworldAmbience" } },
+	script = { Parent = controllers },
 	require = function(name) return modules[name] end }
 local Weather = load("src/client/Controllers/WeatherController.luau", controllerEnv)
 local state = { Own = function() return own end }
@@ -1107,6 +1121,105 @@ do
 	local outside = weather:Profile(nil)
 	check("controller: basin centre composes a lifted profile, a forest point does not",
 		inside ~= nil and outside ~= nil and insideBasin == 1 and weather.Basin == 0 and inside.Lighting.ExposureCompensation > outside.Lighting.ExposureCompensation)
+end
+
+do
+	local court = Overworld.Courts.AzureWyrm
+	local x, y, z = court.Arena.Center.X, court.Floor, court.Arena.Center.Z
+	local V = roblox.Vector3.new
+	local crown = V(x, y, z)
+	local below = Profiles.wyrmApexWeight(V(x, 1100, z), crown)
+	local trail = Profiles.wyrmApexWeight(V(x, 1350, z + 500), crown)
+	check("Wyrm storm fades in along the high trail", below == 0 and trail > 0 and trail < 1)
+
+	local input = { Weights = { MountainAscent = 1 }, Time = noon, Mix = { Clear = 1 } }
+	local clear, clearWind = Profiles.compose(input)
+	local clearDeck = Profiles.clouds(input)
+	input.WyrmApex = trail
+	local approach, approachWind = Profiles.compose(input)
+	local approachDeck = Profiles.clouds(input)
+	input.WyrmApex = 1
+	local storm = Profiles.compose(input)
+	local stormDeck = Profiles.clouds(input)
+	check("the trail blends brightness and wind into the summit storm",
+		clear.Lighting.Brightness > approach.Lighting.Brightness and approach.Lighting.Brightness > storm.Lighting.Brightness
+		and clearWind.WindGain < approachWind.WindGain and approachWind.WindGain < Profiles.WyrmApex.WindGain)
+	check("the trail thickens the cloud deck into the cool summit cover",
+		clearDeck.Cover < approachDeck.Cover and approachDeck.Cover < stormDeck.Cover
+		and stormDeck.Cover == Profiles.WyrmApex.Cover and stormDeck.Color == Profiles.WyrmApex.Cloud)
+
+	local model = newInstance("Model")
+	model:SetAttribute("AsuraEncounter", court.Id)
+	model:SetAttribute("AsuraBossAwaiting", true)
+	local entity = { Model = model, Alive = true }
+	local crownWeather = Weather.new({
+		Own = state.Own, Entities = { entity }, IsAlive = function(_, boss) return boss.Alive end,
+	})
+	place(x, y, z)
+	crownWeather:Sample()
+	local sea = workspaceFake:FindFirstChild("WyrmApexCloudSea")
+	check("the crown owns eight cloud banks in one folder and uses the storm deck",
+		sea ~= nil and #sea:GetChildren() == 8 and crownWeather.Clouds.Cover == Profiles.WyrmApex.Cover)
+	for _, bank in sea:GetChildren() do
+		local p = bank.CFrame.Position
+		check("a rolling cloud bank sits beyond and below the crown rim",
+			(p - V(x, p.Y, z)).Magnitude > court.Arena.Size.X / 2 and p.Y >= 1400 and p.Y <= 1490
+			and bank.CanCollide == false and bank.CanQuery == false and bank.CanTouch == false and bank.CastShadow == false
+			and bank:FindFirstChild("RollingCloud") ~= nil)
+	end
+
+	player:SetAttribute("AsuraEncounter", court.Id)
+	crownWeather:Sample()
+	check("the arena gets the fixed storm grade while the waiting Wyrm has no lightning",
+		crownWeather:Profile({ Phase = 1 }) == Profiles.get("Combat:AzureWyrm") and not crownWeather.WyrmLightning)
+	model:SetAttribute("AsuraBossAwaiting", nil)
+	crownWeather:Sample()
+	check("the live Wyrm enables lightning with no combat precipitation", crownWeather.WyrmLightning and crownWeather.Fx == nil and crownWeather.SnowFx == nil)
+	crownWeather:Update(10)
+	crownWeather:Update(wyrmEffects.MinRamp)
+	local bolt = sea:FindFirstChild("DistantLightning")
+	local beam = bolt and bolt:FindFirstChildOfClass("Beam")
+	check("the first pulse is a distant beam", beam ~= nil and beam.Enabled and (bolt.CFrame.Position - crown).Magnitude > 1000)
+	crownWeather:Update(wyrmEffects.MinRamp)
+	check("lightning fades between pulses", beam and not beam.Enabled)
+	crownWeather:Update(0.12 + wyrmEffects.MinRamp)
+	check("lightning swells again", beam and beam.Enabled)
+	reducedEffects = true
+	crownWeather:Update(0.016)
+	check("reduced effects clear a live bolt immediately", bolt and bolt.Dead and sea:FindFirstChild("DistantLightning") == nil)
+	reducedEffects = false
+	wyrmEffects.set({ ReducedFlashes = true })
+	crownWeather:Update(10)
+	crownWeather:Update(wyrmEffects.MinRamp)
+	local softer = sea:FindFirstChild("DistantLightning"):FindFirstChildOfClass("Beam")
+	local key = softer.Transparency.Keypoints[1]
+	check("reduced flashes lower the peak beam opacity", softer.Enabled and near(if type(key) == "number" then key else key.Value, 1 - 0.8 * wyrmEffects.FlashFloor))
+	wyrmEffects.set({ ReducedFlashes = false })
+
+	place(x, 1145, z)
+	crownWeather:Sample()
+	check("dropping below sea strength clears the current bolt and beam references",
+		sea.Dead and softer.Dead and crownWeather.WyrmAtmos.Bolt == nil and #crownWeather.WyrmAtmos.Beams == 0)
+	place(x, y, z)
+	crownWeather:Sample()
+	sea = workspaceFake:FindFirstChild("WyrmApexCloudSea")
+	crownWeather:Update(10)
+	local nextBolt = sea:FindFirstChild("DistantLightning")
+	entity.Alive = false
+	crownWeather:Sample()
+	crownWeather:Update(0.016)
+	check("the Wyrm's defeat removes lightning and keeps the sea", not crownWeather.WyrmLightning and nextBolt and nextBolt.Dead and not sea.Dead)
+	player:SetAttribute("AsuraEncounter", nil)
+	place(-3000, 140, -2000)
+	crownWeather:Sample()
+	check("leaving the crown destroys its cloud folder", sea.Dead and crownWeather.WyrmAtmos == nil)
+	place(x, y, z)
+	crownWeather:Sample()
+	local respawnSea = workspaceFake:FindFirstChild("WyrmApexCloudSea")
+	own = nil
+	crownWeather:Sample()
+	check("losing the character removes a recreated crown cloud folder", respawnSea ~= nil and respawnSea.Dead)
+	crownWeather:Destroy()
 end
 
 print(string.format("weather composition: %d passed, %d failed", passed, failed))

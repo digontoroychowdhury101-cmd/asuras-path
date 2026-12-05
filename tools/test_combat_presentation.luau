@@ -56,6 +56,32 @@ for region in Profiles.Biomes do
 	local fill = Profiles.arena(region).Fill
 	check(region .. " fill is bright and near neutral", L(fill) >= 200 and math.max(fill.R, fill.G, fill.B) - math.min(fill.R, fill.G, fill.B) <= 0.2)
 end
+do
+	local storm = Profiles.get("Combat:AzureWyrm")
+	local l, a = storm.Lighting, storm.CB_Atmosphere
+	check("Azure Wyrm storm holds the combat lighting floor",
+		L(l.Ambient) >= F.Ambient and L(l.OutdoorAmbient) >= F.Outdoor and l.ExposureCompensation >= F.Exposure
+		and a.Density <= F.Density and a.Haze <= F.Haze)
+	local Overworld = load("src/shared/Overworld.luau")
+	local court = Overworld.Courts.AzureWyrm
+	local V = roblox.Vector3.new
+	local crown = V(court.Arena.Center.X, court.Floor, court.Arena.Center.Z)
+	local bellwood = load("src/shared/LandmarkLayout.luau").Landmarks.Bellwood.Origin
+	check("Wyrm storm weight is zero in Bellwood", Profiles.wyrmApexWeight(V(bellwood.X, bellwood.Y, bellwood.Z), crown) == 0)
+	check("Wyrm storm weight is zero 4000 studs away at the same height", Profiles.wyrmApexWeight(crown + V(4000, 0, 0), crown) == 0)
+	check("Wyrm storm weight is full on the crown floor", Profiles.wyrmApexWeight(crown, crown) >= 0.99)
+	for _, name in { "Lightning", "LightningCore", "Sea", "Cloud" } do
+		local color = Profiles.WyrmApex[name]
+		check("Wyrm " .. name .. " stays cool", color.R <= color.G and color.R < color.B)
+	end
+	for group, values in storm do
+		for name, color in values do
+			if type(color) ~= "number" then
+				check("Wyrm " .. group .. "." .. name .. " stays cool", color.R <= color.G and color.R < color.B)
+			end
+		end
+	end
+end
 -- The cause: the shared night profile every first phase used is far below the floor.
 check("legacy Colosseum night fails the floor", L(Profiles.AshColosseum.Lighting.OutdoorAmbient) < F.Outdoor and Profiles.AshColosseum.CB_Atmosphere.Density > F.Density)
 local s = Profiles.Sanctuary

@@ -17,6 +17,11 @@ local Effects = require(Shared.Shared.EffectsPreference)
 local Atmosphere = require(script.Parent.VesperholdAtmosphere) :: any
 local Ambience = require(script.Parent.OverworldAmbience) :: any
 
+local wyrmCourt = Overworld.Courts.AzureWyrm
+local wyrmArena = wyrmCourt.Arena.Center
+local WYRM_CENTER = Vector3.new(wyrmArena.X, wyrmCourt.Floor, wyrmArena.Z)
+local wyrmModule = script.Parent:FindFirstChild("WyrmApexAtmosphere")
+
 local FX_TAG, SHELTER_TAG = "AsuraWeatherFx", "AsuraShelter"
 -- Rate is particles per second at full intensity; Fall is the downward pull, Share how much of the wind carries them.
 -- Rain is a velocity-aligned streak: Size is its length in studs (Fall * 0.02 s of motion blur, 1.4 studs), stretched by
@@ -76,6 +81,8 @@ function Controller.Reset(self: any)
 	if self.Clouds then self.Clouds:Destroy(); self.Clouds = nil end
 	if self.Ambience then self.Ambience:Destroy(); self.Ambience = nil end
 	if self.Atmos then self.Atmos:Destroy(); self.Atmos = nil end
+	if self.WyrmAtmos then self.WyrmAtmos:Destroy(); self.WyrmAtmos = nil end
+	self.WyrmLightning = false
 	self.Ridge, self.Basin, self.Cavern = 0, 0, 0
 	for kind in table.clone(self.Emitters) do drop(self, kind) end
 	if self.Fx then self.Fx:Destroy() end
@@ -197,13 +204,14 @@ function Controller.Sample(self: any)
 	local player = Players.LocalPlayer
 	local encounter = player:GetAttribute("AsuraEncounter")
 	local ridge = if region == "Snowfields" then Overworld.vesperholdWeight(position.X, position.Z) else 0
+	local summit = Profiles.wyrmApexWeight(position, WYRM_CENTER)
 	local basin = if region == "Forest" then LandmarkLayout.basinWeight(position.X, position.Z) else 0
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
 	local mix = Profiles.weatherBlend(weights, t)
 	-- One volumetric deck over the whole overworld; the ridge thickens the same instance (Profiles.clouds), never a second one.
-	local sky = Profiles.clouds({ Weights = weights, Mix = mix, Time = t, Vesperhold = ridge })
+	local sky = Profiles.clouds({ Weights = weights, Mix = mix, Time = t, Vesperhold = ridge, WyrmApex = summit })
 	if sky then
 		if not self.Clouds then
 			local clouds = Instance.new("Clouds")
@@ -222,9 +230,30 @@ function Controller.Sample(self: any)
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end
 	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix,
 		Sheltered = covered, Comfort = Effects.reducedMotion() or Effects.reduced(),
-		Vesperhold = ridge, Basin = basin, Cavern = cavern })
+		Vesperhold = ridge, Basin = basin, Cavern = cavern, WyrmApex = summit })
 	self.Active, self.Composed, self.Info = true, profile, info
 	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
+	self.WyrmLightning = false
+	if summit > 0 then
+		if not self.WyrmAtmos and wyrmModule and wyrmModule:IsA("ModuleScript") then
+			self.WyrmAtmos = require(wyrmModule).new(WYRM_CENTER)
+		end
+		if self.WyrmAtmos then
+			self.WyrmAtmos:SetCloudSea(summit, self.Comfort, self.Wind.X, self.Wind.Z)
+			if encounter == wyrmCourt.Id and (not own.Snapshot or own.Snapshot.State ~= "KO") then
+				for _, entity in self.State.Entities do
+					if entity.Model:GetAttribute("AsuraEncounter") == wyrmCourt.Id
+						and entity.Model:GetAttribute("AsuraBossAwaiting") ~= true and self.State:IsAlive(entity) then
+						self.WyrmLightning = true
+						break
+					end
+				end
+			end
+		end
+	elseif self.WyrmAtmos then
+		self.WyrmAtmos:Destroy()
+		self.WyrmAtmos = nil
+	end
 	-- Weather stays out of a fight: the arena look and readability floor belong to the encounter.
 	local fighting = type(encounter) == "string" and encounter ~= ""
 	precipitation(self, position, if fighting then {} else info.Precip, fighting or covered)
@@ -237,6 +266,9 @@ function Controller.Sample(self: any)
 end
 
 function Controller.Profile(self: any, boss: any?): any?
+	if boss and self.Active and Players.LocalPlayer:GetAttribute("AsuraEncounter") == wyrmCourt.Id then
+		return Profiles.get("Combat:AzureWyrm")
+	end
 	return if boss then nil else self.Composed
 end
 
@@ -256,6 +288,9 @@ function Controller.Update(self: any, dt: number)
 		if self.Clouds and self.DeckColor then -- a strike pulses the cloud layer pale blue-white
 			self.Clouds.Color = self.DeckColor:Lerp(Color3.fromRGB(214, 224, 255), 0.85 * self.Atmos.Flash)
 		end
+	end
+	if self.WyrmAtmos then
+		self.WyrmAtmos:Update(dt, self.WyrmLightning and not Effects.reducedMotion() and not Effects.reduced())
 	end
 	if self.Ambience then
 		local camera = workspace.CurrentCamera

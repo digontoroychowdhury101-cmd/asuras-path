@@ -27,6 +27,25 @@ local function quadruped(): { Link }
 	return table.freeze(list)
 end
 
+local function dragon(): { Link }
+	-- the Azure Wyrm's 46-bone winged quadruped (tools/blender/boss_import/fit_dragon.py, rig_quadruped.py): the body
+	-- keeps Baize's quadruped roles; each wing beats from the humerus and its leading finger adds the tip's beat on top
+	local list = {
+		link("L_UpperArm", "LegFL", 1), link("L_Forearm", "LegFL", -0.5),
+		link("R_UpperArm", "LegFR", 1), link("R_Forearm", "LegFR", -0.5),
+		link("L_Thigh", "LegHL", 1), link("L_Shin", "LegHL", 0.6),
+		link("R_Thigh", "LegHR", 1), link("R_Shin", "LegHR", 0.6),
+		link("Neck1", "Neck", 0.3), link("Neck2", "Neck", 0.3), link("Neck3", "Neck", 0.3), link("Head", "Neck", 0.3),
+		link("Jaw", "Jaw", -1),
+		link("Spine3", "Mane", 0.4), link("Spine4", "Mane", 0.4),
+		link("L_Wing1", "WingL", 1), link("L_Wing3", "WingTipL", 1),
+		link("R_Wing1", "WingR", 1), link("R_Wing3", "WingTipR", 1),
+	}
+	-- nine tail bones: a lighter weight each, so the whole tail swings about as far as Baize's eight
+	for k = 1, 9 do table.insert(list, link("Tail" .. k, "Tail" .. k, 0.2)) end
+	return table.freeze(list)
+end
+
 local function colossus(): { Link }
 	-- Checked pose by pose for phasing by tools/blender/boss_import/phase_check.py, which holds a copy of this table.
 	return table.freeze({
@@ -59,6 +78,7 @@ Bones.Maps = table.freeze({
 	AsuraBoss_VenerableBaize_P2 = quadruped(),
 	-- the Slumbering Titan's 28-bone biped (tools/blender/boss_import/rig_colossus.py, fit_colossus.py)
 	AsuraBoss_SlumberingTitan_P1 = colossus(),
+	AsuraBoss_AzureWyrm_P1 = dragon(),
 	AsuraBoss_SovereignWu_P1 = sorceress(),
 	AsuraBoss_SovereignWu_P2 = sorceress(),
 } :: { [string]: { Link } })

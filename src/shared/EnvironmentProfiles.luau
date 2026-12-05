@@ -130,6 +130,19 @@ for region, values in combat do
 	byKey["Combat:" .. region] = values
 	byKey["Unbound:" .. region] = unbound(values)
 end
+local wyrmStorm = profile(13.6, rgb(72, 82, 100), rgb(112, 124, 143), rgb(216, 230, 250),
+	rgb(137, 155, 180), 0.27, 1.65, -0.06, 0, -0.23)
+wyrmStorm.Lighting.Brightness = 1.18
+wyrmStorm.Lighting.EnvironmentDiffuseScale = 0.65
+wyrmStorm.Lighting.EnvironmentSpecularScale = 0.45
+wyrmStorm.CB_Atmosphere.Offset, wyrmStorm.CB_Atmosphere.Glare = 0.32, 0
+wyrmStorm.CB_ColorCorrection.Contrast = 0.12
+wyrmStorm.CB_Bloom.Intensity = 0.08
+byKey["Combat:AzureWyrm"] = wyrmStorm
+Profiles.WyrmApex = table.freeze({
+	Cover = 0.96, Density = 0.81, Cloud = rgb(100, 116, 138), WindGain = 1.7,
+	Sea = rgb(181, 197, 218), Lightning = rgb(159, 201, 255), LightningCore = rgb(225, 243, 255),
+})
 Profiles.Biomes = table.freeze(table.clone(combat))
 
 function Profiles.get(key: string): any
@@ -223,6 +236,12 @@ Profiles.Climate = climate
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+function Profiles.wyrmApexWeight(position: Vector3, center: Vector3): number
+	local dx, dz = position.X - center.X, position.Z - center.Z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	return smooth((700 - distance) / 350) * smooth((position.Y - 1100) / 420)
 end
 local function lum(c: Color3): number
 	return Profiles.luminance(c)
@@ -382,7 +401,7 @@ local function guard(p: any, comfort: boolean)
 end
 
 -- input: { Weights = Overworld.blendAt(...) or nil outside the overworld, Time = world seconds, Mix = weather mix,
---          Sheltered, Comfort, Vesperhold, Basin, Cavern (0..1 weights), Boss = { Phase, Arena } when a fight is on }.
+--          Sheltered, Comfort, Vesperhold, Basin, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
 -- Returns the Lighting-child profile (nil = not the open overworld: lobby and domain keep their own path) and
 -- { Hour, Daylight, Precip = { Rain/Snow/Dust = 0..1 }, WindGain }.
 function Profiles.compose(input: any): (any?, any)
@@ -468,6 +487,12 @@ function Profiles.compose(input: any): (any?, any)
 		grade.Saturation += (0.06 - grade.Saturation) * cave
 		grade.TintColor = grade.TintColor:Lerp(rgb(255, 246, 236), cave)
 	end
+	local summit = input.WyrmApex or 0
+	if summit > 0 then
+		p = average({ { P = p, W = 1 - summit }, { P = wyrmStorm, W = summit } })
+		p.Lighting.ClockTime = hour
+		gain += (Profiles.WyrmApex.WindGain - gain) * summit
+	end
 	guard(p, input.Comfort == true)
 	return p, { Hour = hour, Daylight = daylight, Precip = precip, WindGain = gain }
 end
@@ -507,7 +532,16 @@ function Profiles.clouds(input: any): { Cover: number, Density: number, Color: C
 		density += (Profiles.RidgeDeck.Density - density) * ridge
 		color = color:Lerp(Profiles.RidgeDeck.Color, ridge)
 	end
-	return { Cover = math.clamp(cover, 0, if ridge > 0 then 0.98 else 0.92), Density = math.clamp(density, 0, 1), Color = color }
+	local summit = input.WyrmApex or 0
+	local maxCover = if ridge > 0 then 0.98 else 0.92
+	if summit > 0 then
+		local storm = Profiles.WyrmApex
+		cover = math.min(cover, maxCover) * (1 - summit) + storm.Cover * summit
+		density += (storm.Density - density) * summit
+		color = color:Lerp(storm.Cloud, summit)
+		maxCover = math.max(maxCover, storm.Cover)
+	end
+	return { Cover = math.clamp(cover, 0, maxCover), Density = math.clamp(density, 0, 1), Color = color }
 end
 
 -- Ambient life (win-80): 0..1 rates per kind for OverworldAmbience. Motes are sunlit pollen and dust, Leaves fall from the

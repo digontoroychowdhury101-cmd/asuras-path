@@ -308,6 +308,9 @@
           "LandmarkLayout": {
             "$path": "src/shared/LandmarkLayout.luau"
           },
+          "ArenaFaces": {
+            "$path": "src/shared/ArenaFaces.luau"
+          },
           "UnderhallLayout": {
             "$path": "src/shared/UnderhallLayout.luau"
           },
@@ -1298,6 +1301,9 @@
             "BossEffects": {
               "$path": "src/client/Controllers/BossEffects.luau"
             },
+            "WyrmEffects": {
+              "$path": "src/client/Controllers/WyrmEffects.luau"
+            },
             "BossAnimations": {
               "$path": "src/client/Controllers/BossAnimations.luau"
             },
@@ -1327,6 +1333,9 @@
             },
             "WeatherController": {
               "$path": "src/client/Controllers/WeatherController.luau"
+            },
+            "WyrmApexAtmosphere": {
+              "$path": "src/client/Controllers/WyrmApexAtmosphere.luau"
             },
             "VesperholdAtmosphere": {
               "$path": "src/client/Controllers/VesperholdAtmosphere.luau"
