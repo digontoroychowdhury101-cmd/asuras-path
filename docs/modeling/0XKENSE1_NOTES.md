@@ -40,7 +40,7 @@ Add under "Standing creator decisions", after the Blender skills bullet:
 | S22 | [2126115207802147030](https://x.com/0xKense1/status/2126115207802147030) | 27 Nov: reply with the time per stage. |
 | S23 | [2126061549563326606](https://x.com/0xKense1/status/2126061549563326606) | 27 Nov: 13 tools to rig, texture, light and ship characters. |
 
-Also seen as a search snippet only: [2128851679630053634](https://x.com/0xKense1/status/2128851679630053634), where he says the agent wrote the spring bones in Python without touching the UI. His other articles (agents, security, assistants, memory) are not about modelling and were skipped. The linked GitHub tools are listed with what he says they do. Their licences were not checked here.
+Also seen as a search snippet only: [2128851679630053634](https://x.com/0xKense1/status/2128851679630053634), where he says the agent wrote the spring bones in Python without touching the UI. His other articles (agents, security, assistants, memory) are not about modelling and were skipped. The linked tools, Tripo, Mixamo and Roblox's `generate_mesh` are checked against our sourcing rules in section 13.
 
 ## 1. Pick the route by the object
 
@@ -315,7 +315,7 @@ Our rules win in every row.
 | Unity Humanoid and Mixamo bone names (S1, S3). | Roblox R15 and custom Roblox rigs. | Use Roblox rig names and the Roblox import rules above. |
 | Hood and cape motion from a cloth sim or spring chains (S5, S6, S8). | Animation joint-chain rules: limbs rotate at joints, no translation or stretch on limb joints. | Sim cloth only for static drape or for cloth bones; never move limb joints by translation. |
 | A 28-skill Blender pipeline from EL4CTEO/blender-skills (S7). | Our installed Blender skills come from arjun988/blender-skills; `blender-director` and `blender-modeler` are mandatory. | Keep our installed skills. His QA example maps onto our `qa-review` skill. |
-| Linked tools (Blender MCP servers, rembg, Wiggle 2, Spring Bones, Principled Baker, QuadriFlow, Instant Meshes, QRemeshify, Robust Weight Transfer, Dem Bones, Bone Widget, Magic UV, TexTools, UVgami, Ucupaint, Material Combiner, Geometry Script, Node To Python, GarmentCode, BlenderProc, Expy Kit and others). | Verify each licence on its own page before download. | Unverified here. Check each repository's licence before any session installs it. |
+| Linked tools (Blender MCP servers, rembg, Wiggle 2, Spring Bones, Principled Baker, QuadriFlow, Instant Meshes, QRemeshify, Robust Weight Transfer, Dem Bones, Bone Widget, Magic UV, TexTools, UVgami, Ucupaint, Material Combiner, Geometry Script, Node To Python, GarmentCode, BlenderProc, Expy Kit and others). | Verify each licence on its own page before download. | Checked on 5 Dec 2026; see [section 13](#13-his-tools-and-services-checked-against-our-sourcing-rules). |
 
 ## 12. How this applies to Asura's Path
 
@@ -329,11 +329,80 @@ Our rules win in every row.
 
 **Session discipline.** One part or one clip per session. 768 px check renders. Three fix rounds, then stop and report. Every step a rerunnable script. Numbers printed next to every screenshot.
 
+## 13. His tools and services, checked against our sourcing rules
+
+Checked on 5 December 2026. Repository licences come from GitHub's licence field, then the licence file, the Blender extension manifest or the source header where GitHub reported none. Our rule allows CC0, CC-BY and MIT-style licences and forbids NC, ND, paid and unclear ones. He links to Tripo with referral offers, so read his Tripo advice with that in mind (S8 reply, S19 reply).
+
+**How GPL tools fit (needs the creator's confirmation).** Blender itself is GPL, and GPL covers a tool's code, not the models made with it. Our reading: GPL Blender add-ons may be installed locally as tools. Never copy their code into this repository, because that would bring GPL duties with it. A strict reading of "MIT-style" would exclude them, so ask the creator before the first GPL add-on goes in.
+
+**Repositories with no licence are off limits.** No licence means all rights reserved, so they count as unclear.
+
+### Services
+
+| Service | What the terms say | Verdict for Asura's Path |
+|---|---|---|
+| Tripo ([pricing](https://www.tripo3d.ai/pricing)) | The free plan (200 credits a month) gives public models for non-commercial use only. Commercial use and private models need a paid plan: Pro is $20 a month for 3,000 credits, Max $90 a month. Credit packs start at $10. | **Not allowed.** Free output is non-commercial (NC). Commercial output costs money, which needs the creator's explicit yes. The Tripo-Developer SDKs and MCP (MIT) only drive this paid service, and Tripo-Studio-MCP has no licence. |
+| TripoSR ([repo](https://github.com/VAST-AI-Research/TripoSR)) | Open single-image-to-mesh model; the code is MIT. | **Possible, unverified.** Check the model-weights licence on its own page first. Single-image output guesses the back (S3) and is unlikely to meet "stunning"; use it only as a blockout aid. |
+| Mixamo ([Adobe FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html)) | Free with an Adobe ID, no subscription. Characters and animations are royalty-free for personal, commercial and non-profit work, video games included. It runs under Adobe's own terms, not an open licence. | **Not allowed under current rules.** The creator's 5 Dec animation rule names CC0, CC-BY or MIT reference packs, and Mixamo is none of these. Using it also needs an Adobe account, which only the creator can create. Changing this is the creator's decision. |
+| Roblox Studio Assistant `generate_mesh` ([docs](https://create.roblox.com/docs/assistant/guide)) | Text or image prompt to a textured mesh. Optional triangle cap, default 10,000. A selected Part sets the bounding box. Up to eight named segments per model. Every result uploads to the account as a Model asset, even if deleted (S13), and the creator answers for its rights. | **Not for shipped art.** It is neither CC0, CC-BY nor MIT, the generated look falls short of "stunning", and each call leaves an asset on the account. `generate_procedural_model` (limited to 50 per rolling 24 hours) is the same. |
+| Roblox Assistant asset insertion | Assistant can search and insert free and paid Creator Store assets on its own (`InsertService:GetFreeModels`). | **Forbidden** by our Creator Store rule. When using Assistant, say "no Creator Store assets" and check what it inserts. |
+| Roblox mesh segmentation | Splits an imported mesh into named parts (early preview). | **Worth a trial on our own meshes,** because the input is our asset. Untested. |
+
+### Repositories
+
+| Tool | What it does (his words, summarised) | Licence | Verdict |
+|---|---|---|---|
+| [rembg](https://github.com/danielgatis/rembg) | Cuts the background off a concept image. | MIT | Allowed. Its segmentation models download separately; check their licences. |
+| [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) | 28-skill Blender pipeline for agents. | MIT | Allowed; compare with our installed arjun988 skills before adding anything. |
+| [djeada/blender-mcp-server](https://github.com/djeada/blender-mcp-server) | Typed Blender MCP tools. | MIT | Allowed. We already have a Blender MCP. |
+| [seehiong/blender-mcp-bridge](https://github.com/seehiong/blender-mcp-bridge) | 98-tool Blender MCP. | MIT | Allowed; same note. |
+| [fake-bpy-module](https://github.com/nutti/fake-bpy-module) | Blender API stubs for code completion. | MIT | Allowed; development aid only. |
+| [blender_vscode](https://github.com/JacquesLucke/blender_vscode) | Run and debug Blender Python from VS Code. | MIT | Allowed. |
+| [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) | Sewing patterns as Python, then draped. | MIT | Allowed; promising for robes and capes. |
+| [EpicGames/BlenderTools](https://github.com/EpicGames/BlenderTools) | Send to Unreal. | MIT | Allowed, but of no use for Roblox. |
+| [QuadriFlow](https://github.com/hjwdzh/QuadriFlow) | Quad remeshing. | MIT (README) | Allowed; already built into Blender's Remesh. |
+| [Instant Meshes](https://github.com/wjakob/instant-meshes) | Quad remeshing. | BSD-style licence file | Allowed once the licence text is read in full. |
+| [Dem Bones](https://github.com/electronicarts/dem-bones) | Bones and weights from example poses. | BSD-3-Clause | Allowed. |
+| [OpenCV](https://github.com/opencv/opencv) | Image maths; he uses it for silhouette scoring. | Apache-2.0 | Allowed; NumPy alone also works. |
+| [rin-23 Robust Skin Weights Transfer](https://github.com/rin-23/RobustSkinWeightsTransferCode) | Original code behind the weight-transfer add-on. | MIT | Allowed as the permissive route. |
+| [Robust Weight Transfer add-on](https://github.com/sentfromspacevr/robust-weight-transfer) | One-click weight transfer, armpits and crotch included. | GPL-3.0 | GPL tool (see above). |
+| [Blender MCP, ahujasid](https://github.com/ahujasid/blender-mcp) | Claude drives Blender. | GPL-3.0 | GPL tool. |
+| [bpy-dev/blender-mcp](https://github.com/bpy-dev/blender-mcp) | Headless .blend editing, API lookup. | GPL-3.0 | GPL tool. |
+| [Animation Retargeting](https://github.com/Mwni/blender-animation-retargeting) | Moves clips between skeletons. | GPL-3.0-or-later (manifest) | GPL tool. Useful for our CC0 reference packs, not for Mixamo. |
+| [Wiggle 2](https://github.com/shteeve3d/blender-wiggle-2) | Spring motion on chains, capes, hair. | GPL-3.0 | GPL tool. Bake the result to keyframes; Roblox will not run it. |
+| [Principled Baker](https://github.com/danielenger/Principled-Baker) | Bakes PBR maps. Last updated 2023. | GPL header in source, no licence file | GPL tool; check it works in Blender 5.3. |
+| [Expy Kit](https://github.com/pKrime/Expy-Kit) | Flattens and renames rigs for game export. | GPL header in source, no licence file | GPL tool. |
+| [Geometry Script](https://github.com/carson-katri/geometry-script) | Geometry Nodes and shaders as Python. | GPL-3.0 | GPL tool. |
+| [Node To Python](https://github.com/BrendanParmer/NodeToPython) | Node graph to readable Python. | GPL-3.0 | GPL tool. |
+| [QRemeshify](https://github.com/ksami/QRemeshify) | Quad remeshing in Blender. | GPL-3.0 | GPL tool. |
+| [TexTools](https://github.com/franMarz/TexTools-Blender) | UV and bake tools. | GPL (licence file) | GPL tool. |
+| [Magic UV](https://github.com/nutti/Magic-UV) | UV copy and paste and more. | GPL (licence file) | GPL tool. |
+| [UVgami](https://github.com/danielboxer/UVgami) | Automatic unwrapping. | GPL-3.0 | GPL tool. |
+| [Ucupaint](https://github.com/ucupumar/ucupaint) | Layered texture painting. | GPL-3.0 | GPL tool. |
+| [Material Combiner](https://github.com/Grim-es/material-combiner-addon) | Atlases materials. | GPL-3.0 | GPL tool. |
+| [Bone Widget](https://github.com/waylow/boneWidget) | Rig control shapes. | GPL-3.0 | GPL tool. |
+| [ActionPoser](https://github.com/Arminando/ActionPoser) | Action-constraint rigs. | GPL-2.0 | GPL tool. |
+| [Tissue](https://github.com/alessandro-zomparelli/tissue) | Pattern repeats over surfaces. | GPL-3.0-or-later (source header) | GPL tool. |
+| [Sverchok](https://github.com/nortikin/sverchok) | Node-based parametric modelling. | GPL-3.0 | GPL tool. |
+| [BlenderProc](https://github.com/DLR-RM/BlenderProc) | Renders colour, depth, normals and masks. | GPL-3.0 | GPL tool. |
+| [blender-cli-rendering](https://github.com/yuki-koyama/blender-cli-rendering) | Command-line render scripts. | GPL-3.0 | GPL tool. |
+| [Blender Launcher V2](https://github.com/Victor-IX/Blender-Launcher-V2) | Keeps exact Blender builds. | GPL-3.0 | GPL tool. |
+| [LeoMoon LightStudio](https://github.com/leomoon-studios/leomoon-lightstudio) | Studio lighting rig. | GPL-3.0 | GPL tool. |
+| [Camera Shakify](https://github.com/EatTheFuture/camera_shakify) | Handheld camera shake. | GPL-3.0 (code) | GPL tool. |
+| [io_scene_psk_psa](https://github.com/DarklightGames/io_scene_psk_psa) | Unreal PSK/PSA formats. | GPL-3.0 | No use for Roblox. |
+| [AnimAide](https://github.com/aresdevo/animaide) | Easing and blending keys. | No licence file; the source header names no licence | **Unclear: not allowed** until a licence is found. |
+| [Spring Bones](https://github.com/artellblender/springbones) | Spring on bone chains. | None found | **Unclear: not allowed.** Use Wiggle 2 or our own script. |
+| [Blender MCP Assembly Skill](https://github.com/ProfRino/Blender-MCP-Assembly-Skill) | Teaches scale, rotation and overlap checks. | None found | **Unclear: not allowed.** Section 4 covers the same checks. |
+| [Tripo-Studio-MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP) | Agent control of Tripo Studio. | None found, and the service is paid | **Not allowed.** |
+| Blender Lab MCP (projects.blender.org/lab/blender_mcp) | Blender's own MCP. | Not checked (not on GitHub) | Check before use. |
+
+**Most worth trying, all permissive:** GarmentCode for cloth, Dem Bones and the MIT weight-transfer code for rigs, OpenCV or NumPy for silhouette scoring, and fake-bpy-module for writing scripts. GPL tools wait on the creator's answer about GPL above.
+
 ## Modelling checklist (from 0xkense1)
 
 Run on every model, before export. Our rules win where they differ.
 
-1. Route: is it a ruler shape (code it) or organic (supplied sculpt, verified CC0/CC-BY/MIT source)? No paid generator without the creator's yes.
+1. Route: is it a ruler shape (code it) or organic (supplied sculpt, verified CC0/CC-BY/MIT source)? No paid generator without the creator's yes. No Tripo, Mixamo, Studio `generate_mesh` or Creator Store output. Tools only from section 13's allowed list.
 2. Reference: orthographic views at one scale, or a camera matched to a perspective reference. True size written down in metres and studs. Blender version recorded.
 3. Parts list: every part's size, position and parent in a JSON file, checked before any geometry.
 4. Rules fixed: metres, origin at the base centre, forward axis, sub-mesh budget under 18–20k triangles, bevel rule, 2048 maps.
