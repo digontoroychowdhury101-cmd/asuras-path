@@ -699,3 +699,18 @@ The flag `Overworld.UnderhallEnabled` was set to true in Studio's memory only, w
 - To get captures: focus Studio, then use `tools/qa/underhall_play_view.py`. With the flag on, first stop it from placing its own preview (its server half would duplicate the runtime build).
 - Two players walking into the hall, the east tunnel, and the wake flow.
 - Unrelated to the Titan: the console showed nine meshes that are not in the repo still being processed ("Asset content representation is being generated"), probably another session's new uploads.
+
+## Azure Wyrm rig uploaded (5 December 2026)
+
+The creator said "Yes, upload it", relayed by the orchestrator. Uploaded by Open Cloud as the creator (user 3148600636). Every asset was Approved:
+- Rig model `AzureWyrm_Rig_Geo` (0.26, 46 bones, 16 chunks, 18.7 MB): **105400497517891**.
+- Decals, 2048 each: diffuse **92547535230063**, baked normal **120094596773139**, roughness **99149594275481**.
+- The Decal uploads' child operations name the image IDs, still pending moderation at upload: diffuse 105237148039804, normal 90348142292862, roughness 80555618742603. Confirm each by resolving the Decal's Texture in Studio before wiring the SurfaceAppearance.
+- The ledger is at `work/boss_import/wyrm/upload/ledger.json` (gitignored).
+
+**Next (needs Studio):**
+- the `AsuraBoss_AzureWyrm_P1` template from the rig (`BuildBossTemplate.luau`)
+- the `BossBodies` WyrmSculpt capsules and hull fitted to the rig
+- a `PreSaveAssetCheck` entry
+- Play with one client and with two, checking the wing roll sign
+- PreSaveAssetCheck, then Save to Development
