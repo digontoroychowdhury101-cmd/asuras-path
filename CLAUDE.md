@@ -44,6 +44,14 @@ The creator is entirely vibe-coding this Roblox game and does not write code man
   - Meshy: not available. The creator has no Pro account, so there is no API key (22 Nov 2026). Build hero props procedurally in Blender or from verified CC0/CC-BY/MIT sources. Never spend Meshy credits.
   - Verify each licence on the asset's own page before downloading.
 - **Anti-slop craft rules (creator, 22 Nov 2026).** Use antislop when making anything in the project, including models, world art, UI, in-game text, docs and code comments. Mode is "during": apply it while building, without asking. The vendored MIT copy and a guide to which skill fits which job are in `.agents/skills/antislop/` (start with `SOURCE.md`).
+- **Animation rules (creator, 5 Dec 2026).** Animate limbs as joint chains:
+  - The forearm turns at the elbow under the upper arm, the shin at the knee and the hand at the wrist. Never move a limb as a loose attachment, and never put translation or scale on a limb joint. Only the root or hips and held props may move position.
+  - Keep the character's proportions; nothing stretches or leaves its socket.
+  - Apply the 12 principles of animation, staging and anticipation above all.
+  - Feet planted in a pose must not slide or sink.
+  - Study a licensed animation pack (CC0, CC-BY or MIT) as reference, reverse-engineering how the limbs move against the torso in R6 and R15. Author original clips from that study, and record what it teaches for other agents.
+  - Apply all of this to Shen and to every existing clip and model.
+  - `tools/test_animation_rigidity.py` enforces the joint rule.
 - **Bellwood temple.**
   - `assets/source/landmarks/bellwood_temple_colossal/creator-stair-reference.png` is the target, recreated closely. It overrides older temple art direction.
   - The bare hero tree comes first.
