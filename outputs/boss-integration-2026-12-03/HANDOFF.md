@@ -671,3 +671,31 @@ Studio was left clean, with no QA objects and no StylAnimator, and PreSaveAssetC
 - The skinned rig in the fight: it waits for the creator's yes to the upload, then the template.
 - The wing roll sign, which needs the rig.
 - A walked climb of the Storm Trail: both checks entered at the gate landing.
+
+## Titan Underhall in Play with the flag on (5 December 2026), single client and two players recorded apart
+
+The flag `Overworld.UnderhallEnabled` was set to true in Studio's memory only, with scripts at fb8b49c (studio_sync dry-run: 0 differing). It was set back to false afterwards. Nothing was saved or published.
+
+**Single client: pass.**
+- `Workspace.Map_Overworld.TitanUnderhall` reached `UnderhallBuilt` 67 s after Play started. It holds 89 models: the 76 shell rows plus 13 kit pieces, 145 parts in all.
+- Terrain-only raycasts:
+  - The slate floor reads Y 154.0 at five points across the hall.
+  - The ceiling over the nave reads Y 222.
+  - A ray down the oculus from Y 300 reaches the floor, so the shaft is open.
+- The `OculusBarrier` collides at (-3958, 242.9, -3428).
+- The reserved Titan arena centre is (-3950, 157, -3500).
+- The client streamed the container and the ceiling terrain.
+- A test `AIService.SpawnBoss("SlumberingTitan")` put him at root (-3950, 163.6, -3500.6), Idle. His box runs from 153.6 to 175.1, which leaves 47 studs of headroom.
+- Heartbeat held at 60 Hz.
+- **Floor offset:** the floor reads 2 studs above the layout origin (152). That is how smooth terrain renders one solid voxel layer of the 4-stud slate slab. The kit feet sit 2 studs into the slate. That may hide the plinth bases slightly. Look at it in a capture before changing `Floor`.
+
+**Two players: 9 of 9 pass** (`BossScaleMultiClient`, Boss = SlumberingTitan, two local clients):
+- The Titan's health was 1920 and his posture 414.72, sized for 2. Both clients saw MaxHealth 1920 and the "Sized for 2" label.
+- After A's seeded knockout, he returned to 1600 and 384 within 0.14 s.
+- The harness stages the boss beside the players at the title area, not in the hall. This run therefore proves scaling and replication with the flag on, not two players inside the Underhall.
+
+**Not covered.**
+- In-game captures: there was no desktop access to bring the Studio window forward. The client view stayed on a stale frame, even with the camera in the nave.
+- To get captures: focus Studio, then use `tools/qa/underhall_play_view.py`. With the flag on, first stop it from placing its own preview (its server half would duplicate the runtime build).
+- Two players walking into the hall, the east tunnel, and the wake flow.
+- Unrelated to the Titan: the console showed nine meshes that are not in the repo still being processed ("Asset content representation is being generated"), probably another session's new uploads.
