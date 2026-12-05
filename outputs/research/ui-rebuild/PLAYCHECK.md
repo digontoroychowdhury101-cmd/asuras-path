@@ -151,3 +151,26 @@ Friend probe: `IsFriendsWithAsync` between local test players −1 and −2 retu
 ### Studio hygiene
 
 Harness removed, `ServerStorage.StylAnimator` absent, and QualityLevel returned to Automatic in Edit (it had carried Level04 over from a Client test). Saved to Roblox as Development v339. Never published.
+
+## 5 December, seventh pass: flowers and the engraved wordmark (Development v370)
+
+Single client, Studio Play at HEAD 9151bed, viewport 1914 x 801. Creator's request (4 Dec): "the game title font should be more elaborate and intricate, there should be way more flowers as well."
+
+Before Play, Studio was restored to HEAD. Eight scripts had drifted: BiomeDressing, CreatureBones, EnvironmentProfiles, Overworld, WorldService, Bells, BossCloth and BossEffects. They were restored with `tools/qa/studio_sync.py` run from a git-archive snapshot of HEAD; the recheck showed 0 differences. Five identical duplicate scripts were removed: BellSwing, SaltRoadCamp, BellService, SaltRoadCampService and PartyStrip.
+
+- **Flowers.** The field holds 364 FlowerCards (red spider lily, kikyō, patrinia, cosmos) in drifts along both sides of the path. At Level02 they keep full colour, because the cards use LightInfluence 0. The pale pampas in the foreground is softened by the depth of field at Level21.
+  - Captures: `captures/2026-12-05_flowers_wordmark_menu_L21.jpg` and `…_menu_L02.jpg`.
+- **Wordmark on the menu.** It is crisp at both levels.
+  - Phone size: the menu's UIScale at its 0.55 floor gives a wordmark 341 x 64 px. It reads at that width, inline engraving and centre rule included.
+  - Captures: `captures/2026-12-05_wordmark_phone_341px_actual.png` (true pixels), `…_341px_x3.png` (enlarged 3x with nearest-neighbour scaling) and `…_phone_scale055_full.jpg`.
+  - This was a 0.55 scale in the Studio viewport, not a device emulator.
+- **Wordmark on the loading plate.** A copy of the plate was frozen by a temporary ReplicatedFirst helper, removed before the save.
+  - Captures: `captures/2026-12-05_flowers_wordmark_plate_L21.jpg` and `…_plate_L02.jpg`.
+  - **Open finding:** the plate's wordmark sits 75 px lower than the menu's, so the setting sun lands right behind "PATH". At Level21 the bloom softens "TH". Lift the plate's wordmark or deepen the plate's wash there.
+- **Style note** for the creator: the wordmark leans toward Western wood type.
+- **Save checks.**
+  - QualityLevel was reset to Automatic in Client and Edit. Edit had been left at Level04.
+  - PreSaveAssetCheck PASS (49 checks). StylAnimator was absent.
+  - Saved to Development v370, never published.
+- **Defect at HEAD** (another session's area): default.project.json maps neither `src/shared/ArenaFaces.luau`, which BossArenas requires, nor `src/client/Controllers/WyrmEffects.luau`. The Studio copy of ArenaFaces matches HEAD and was kept.
+- **Still open:** the cyan handover band and the party seam (Studio test players are never friends).
