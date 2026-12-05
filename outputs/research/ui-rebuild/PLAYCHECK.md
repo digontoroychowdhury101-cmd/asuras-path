@@ -174,3 +174,24 @@ Before Play, Studio was restored to HEAD. Eight scripts had drifted: BiomeDressi
   - Saved to Development v370, never published.
 - **Defect at HEAD** (another session's area): default.project.json maps neither `src/shared/ArenaFaces.luau`, which BossArenas requires, nor `src/client/Controllers/WyrmEffects.luau`. The Studio copy of ArenaFaces matches HEAD and was kept.
 - **Still open:** the cyan handover band and the party seam (Studio test players are never friends).
+
+## 5 December, eighth pass: a fuller field in a strong wind (Development v395)
+
+Single client, Studio Play at HEAD cdb2bb3 plus this change. Creator's request: "the loading screen should have more flowers, there is empty space, also some strong wind flowing such that flowers are always swaying violently".
+
+- **More flowers, within budget.** Past the near band, cards carry two or three painted clumps on one SurfaceGui. The field now holds 704 clumps on 267 cards, up from 374 on 374.
+  - Thirteen new drifts fill the bare ground: just before the lens, the left foreground under the hint, the path's edges, the right foreground, both midfield flanks and the far band either side of the torii mound.
+  - The scene is 1,962 instances against its 2,000 cap. The flower share is capped at 1,240.
+  - Capture: `captures/2026-12-05_wind_flowers_plate_L21.jpg`.
+- **Strong, constant wind.** Flower cards now lean with the pampas: 476 cards in one `BulkMoveTo` a frame, which creates no instances and redraws no SurfaceGui.
+  - The wind combines a steady downwind lean, gust fronts at 14 studs/s, a slow gust envelope, a per-clump flutter rate and a small twist. MaxSway is 0.6 rad.
+  - Tests check that every point swings at least 0.2 rad within 8 s and that neighbours stay out of step.
+  - Reduced motion keeps 30% of the sway.
+  - Clip: `captures/2026-12-05_wind_flowers_plate_L21.mp4` (13 s).
+- **On the wind.** New WindPetals (spider-lily red, kikyō violet, cosmos pink) and PampasFluff streams join faster, denser leaves. At Level01 the engine thins the particles; the leaning cards carry the wind there.
+- **Minimum graphics.**
+  - Capture: `captures/2026-12-05_wind_flowers_plate_L01.jpg`. Flowers keep full colour and the title stays readable.
+  - The wind maths measured 0.24 ms a frame for 476 cards on this PC.
+  - Studio Play ran at about 15 fps at both Level21 and Level01. That is Studio's server, client and capture load, not a phone figure; check on a real phone.
+- **Save checks.** PreSaveAssetCheck PASS (52 checks); StylAnimator absent; QualityLevel back to Automatic in Client and Edit; the temporary plate helper removed.
+- **Still open:** the cyan handover band showed again, along the horizon about 5 s in. The sun still sits behind "PATH" on the plate.

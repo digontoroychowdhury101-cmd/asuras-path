@@ -28,7 +28,7 @@ type SavedLighting = {
 }
 
 local TitleScene = {}
-TitleScene.SWAY_BUDGET = 900
+TitleScene.SWAY_BUDGET = 900 -- pampas and flower cards that lean in the wind
 
 -- The engraved ASURA'S PATH wordmark (original art from tools/gen_title_wordmark.py, uploaded 4 Dec 2026). Letters and
 -- ornament are separate layers, so the letters can take a silver-to-gold face and the flourishes bronze.
@@ -427,6 +427,26 @@ local PAMPAS_CARDS = {
 	"rbxassetid://94507215643779",
 }
 
+-- A flat card turned to the lens with one SurfaceGui. `sink` lowers it into the ground by that fraction of its height,
+-- so a wide card's lifted edge keeps its stems rooted when the wind leans it.
+local function makeCard(
+	origin: CFrame, name: string, x: number, z: number, width: number, height: number,
+	yaw: number, lightInfluence: number, sink: number
+): (BasePart, SurfaceGui)
+	local centre = Vector3.new(x, GROUND_Y + height * (0.48 - sink), z)
+	local facing = CFrame.lookAt(centre, Vector3.new(0, centre.Y, 0)) * CFrame.Angles(0, yaw, 0)
+	local card = makePart("Part", name, Vector3.new(width, height, 0.05), origin * facing, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, false, 1)
+	local surface = Instance.new("SurfaceGui")
+	surface.Name = "Clump"
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = 40
+	surface.LightInfluence = lightInfluence
+	surface.Brightness = 1.15
+	surface.Parent = card
+	return card, surface
+end
+
 local function makeClumpCard(
 	origin: CFrame, name: string, x: number, z: number, size: number,
 	yaw: number, id: string, lightInfluence: number
@@ -552,25 +572,57 @@ local FLOWER_CARDS = {
 	{ Species = "cosmos", Id = "rbxassetid://83111732892534" },
 }
 
--- The drift centres and radii are measured in the flat part of the field.
+-- The drift centres and radii are measured in the flat part of the field. The last nine fill the ground the first
+-- pass left bare (creator, 5 Dec: "more flowers, there is empty space"): the left foreground under the menu, the path's
+-- edges, the ground just before the lens, the right foreground, both flanks of the midfield and the far band either side of the torii mound.
 local FLOWER_DRIFTS = {
 	{ X = -8, Depth = 20, Width = 7, Length = 7, Count = 9, Size = 7.5, Species = { "kikyo" } },
 	{ X = 1, Depth = 26, Width = 6, Length = 10, Count = 10, Size = 9, Species = { "cosmos", "kikyo" } },
 	{ X = 22, Depth = 22, Width = 10, Length = 10, Count = 12, Size = 9.5, Species = { "higanbana" } },
-	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 39, Size = 7.8, Species = { "higanbana", "hagi" } },
-	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 38, Size = 6.6, Species = { "kikyo", "hagi" } },
-	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 53, Size = 7.0, Species = { "cosmos" } },
-	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 56, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
-	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 30, Size = 5.4, Species = { "hagi", "kikyo" } },
-	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 52, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
-	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 45, Size = 5.7, Species = { "hagi", "higanbana" } },
-	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 28, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
-	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 25, Size = 4.4, Species = { "cosmos" } },
-	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 13, Size = 3.1, Species = { "ominaeshi" } },
-	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 11, Size = 3.4, Species = { "hagi" } },
+	{ X = 34, Depth = 45, Width = 18, Length = 20, Count = 23, Size = 7.8, Species = { "higanbana", "hagi" } },
+	{ X = -16, Depth = 56, Width = 22, Length = 25, Count = 20, Size = 6.6, Species = { "kikyo", "hagi" } },
+	{ X = 7, Depth = 84, Width = 26, Length = 31, Count = 19, Size = 7.0, Species = { "cosmos" } },
+	{ X = 58, Depth = 91, Width = 25, Length = 30, Count = 19, Size = 7.6, Species = { "higanbana", "ominaeshi" } },
+	{ X = -43, Depth = 112, Width = 34, Length = 35, Count = 11, Size = 5.4, Species = { "hagi", "kikyo" } },
+	{ X = 28, Depth = 132, Width = 32, Length = 38, Count = 16, Size = 6.2, Species = { "ominaeshi", "cosmos" } },
+	{ X = 107, Depth = 143, Width = 35, Length = 38, Count = 14, Size = 5.7, Species = { "hagi", "higanbana" } },
+	{ X = 3, Depth = 188, Width = 55, Length = 39, Count = 11, Size = 4.8, Species = { "kikyo", "ominaeshi" } },
+	{ X = 148, Depth = 188, Width = 39, Length = 29, Count = 9, Size = 4.4, Species = { "cosmos" } },
+	{ X = -19, Depth = 263, Width = 41, Length = 39, Count = 5, Size = 3.1, Species = { "ominaeshi" } },
+	{ X = 209, Depth = 273, Width = 29, Length = 36, Count = 5, Size = 3.4, Species = { "hagi" } },
+	{ X = -30, Depth = 32, Width = 15, Length = 11, Count = 12, Size = 6.2, Species = { "hagi", "cosmos" } },
+	{ X = 13, Depth = 40, Width = 7, Length = 15, Count = 10, Size = 6.8, Species = { "kikyo", "higanbana" } },
+	{ X = 62, Depth = 38, Width = 22, Length = 16, Count = 18, Size = 8.0, Species = { "higanbana", "cosmos" } },
+	{ X = 98, Depth = 76, Width = 26, Length = 26, Count = 14, Size = 7.0, Species = { "ominaeshi", "higanbana" } },
+	{ X = -76, Depth = 86, Width = 30, Length = 30, Count = 12, Size = 5.8, Species = { "cosmos", "hagi" } },
+	{ X = 152, Depth = 108, Width = 30, Length = 30, Count = 10, Size = 5.4, Species = { "cosmos", "ominaeshi" } },
+	{ X = -96, Depth = 172, Width = 50, Length = 40, Count = 12, Size = 4.6, Species = { "higanbana", "kikyo" } },
+	{ X = -30, Depth = 226, Width = 60, Length = 30, Count = 12, Size = 3.6, Species = { "hagi", "ominaeshi" } },
+	{ X = 205, Depth = 214, Width = 45, Length = 35, Count = 10, Size = 3.8, Species = { "higanbana", "cosmos" } },
+	{ X = -14, Depth = 12, Width = 8, Length = 4, Count = 6, Size = 5, Species = { "cosmos", "kikyo" } },
+	{ X = 17, Depth = 13, Width = 6, Length = 4, Count = 5, Size = 5, Species = { "higanbana", "hagi" } },
+	{ X = -34, Depth = 18, Width = 12, Length = 8, Count = 10, Size = 5.5, Species = { "kikyo", "hagi" } },
+	{ X = 6, Depth = 58, Width = 10, Length = 14, Count = 10, Size = 6, Species = { "ominaeshi", "cosmos" } },
 }
 
-local function buildFlowers(origin: CFrame, rng: Random, toriiX: number, parent: Instance)
+-- A card is a Part, a SurfaceGui and one image per clump. Several clumps share a card past the near band, so the field
+-- holds about twice the clumps of one-clump cards for the same instance and SurfaceGui count (low-end phones).
+local FLOWER_INSTANCE_CAP = 1240
+local FLOWER_CLUMP_CAP = 900
+
+local function clumpsPerCard(depth: number): number
+	return if depth < 14 then 1 elseif depth < 60 then 2 else 3
+end
+
+local function buildFlowers(
+	origin: CFrame,
+	rng: Random,
+	toriiX: number,
+	parent: Instance,
+	grass: { BasePart },
+	rest: { CFrame },
+	sway: { number }
+)
 	local cardsBySpecies: { [string]: { string } } = {}
 	for _, card in FLOWER_CARDS do
 		if card.Id ~= "rbxassetid://0" then
@@ -586,32 +638,34 @@ local function buildFlowers(origin: CFrame, rng: Random, toriiX: number, parent:
 	local folder = Instance.new("Folder")
 	folder.Name = "Flowers"
 	folder.Parent = parent
-	local count = 0
+	local instances, clumps = 0, 0
 	for _, drift in FLOWER_DRIFTS do
 		local primary = cardsBySpecies[drift.Species[1]]
 		local secondary = cardsBySpecies[drift.Species[2] or ""]
+		if not (primary or secondary) then
+			continue
+		end
 		for _ = 1, drift.Count do
-			if count >= 700 then
-				return
-			end
-			local ids = if rng:NextNumber() < 0.24 then secondary or primary else primary or secondary
-			if not ids then
-				continue
-			end
 			local angle = rng:NextNumber(0, 2 * math.pi)
 			local radius = math.sqrt(1 - math.sqrt(rng:NextNumber()))
 			local depth = drift.Depth + math.sin(angle) * drift.Length * radius
 			local x = drift.X + math.cos(angle) * drift.Width * radius
-			local size = drift.Size * rng:NextNumber(0.74, 1.21)
+			local height = drift.Size * rng:NextNumber(0.74, 1.21)
+			-- Under the menu and the loading hint the field stays lower and a little thinner.
 			if x < -depth * RULE_OF_THIRDS_TAN then
-				if rng:NextNumber() < 0.55 then
+				if rng:NextNumber() < 0.3 then
 					continue
 				end
-				size *= 0.72
+				height *= 0.8
+			end
+			local k = clumpsPerCard(depth)
+			local width = height * (1 + 0.42 * (k - 1))
+			if instances + 2 + k > FLOWER_INSTANCE_CAP or clumps + k > FLOWER_CLUMP_CAP or #grass >= TitleScene.SWAY_BUDGET then
+				return
 			end
 			local pathX = toriiX * depth / -TORII_Z
 			local pathHalfWidth = 3.5 + depth * 0.035
-			if math.abs(x - pathX) < pathHalfWidth + size * 0.5 then
+			if math.abs(x - pathX) < pathHalfWidth + width * 0.3 then
 				continue
 			end
 			local moundX = (x - toriiX) / 88
@@ -620,10 +674,27 @@ local function buildFlowers(origin: CFrame, rng: Random, toriiX: number, parent:
 				continue
 			end
 			local yaw = math.rad(rng:NextNumber(-12, 12))
-			local id = ids[rng:NextInteger(1, #ids)]
-			local card = makeClumpCard(origin, "FlowerCard", x, -depth, size, yaw, id, 0)
+			local card, surface = makeCard(origin, "FlowerCard", x, -depth, width, height, yaw, 0, if k > 1 then 0.06 else 0)
+			for j = 1, k do
+				local ids = if rng:NextNumber() < 0.3 then secondary or primary else primary or secondary
+				local scale = if k == 1 then 1 else rng:NextNumber(0.72, 1)
+				local share = scale * height / width
+				local image = Instance.new("ImageLabel")
+				image.Name = "Clump" .. j
+				image.BackgroundTransparency = 1
+				image.AnchorPoint = Vector2.new(0.5, 1)
+				image.Size = UDim2.fromScale(share, scale)
+				image.Position = UDim2.fromScale(math.clamp((j - 0.5) / k + rng:NextNumber(-0.07, 0.07), share / 2, 1 - share / 2), 1)
+				image.ZIndex = rng:NextInteger(1, 3)
+				image.Image = (ids :: { string })[rng:NextInteger(1, #(ids :: { string }))]
+				image.Parent = surface
+			end
 			card.Parent = folder
-			count += 1
+			table.insert(grass, card)
+			table.insert(rest, card.CFrame)
+			table.insert(sway, rng:NextNumber(0.7, 0.95))
+			instances += 2 + k
+			clumps += k
 		end
 	end
 end
@@ -671,8 +742,8 @@ local function buildEmitters(origin: CFrame, parent: Instance)
 	local leaves = Instance.new("ParticleEmitter")
 	leaves.Name = "DriftingLeaves"
 	leaves.Texture = LEAF_TEXTURE
-	leaves.Rate = 3
-	leaves.Speed = NumberRange.new(1.2, 2.4)
+	leaves.Rate = 7
+	leaves.Speed = NumberRange.new(2.5, 4.5)
 	leaves.RotSpeed = NumberRange.new(-120, 120)
 	leaves.Rotation = NumberRange.new(0, 360)
 	leaves.Lifetime = NumberRange.new(10, 15)
@@ -694,7 +765,7 @@ local function buildEmitters(origin: CFrame, parent: Instance)
 		NumberSequenceKeypoint.new(0.75, 0.6),
 		NumberSequenceKeypoint.new(1, 0),
 	})
-	leaves.Acceleration = driftDir * 2.4 + Vector3.new(0, -0.85, 0)
+	leaves.Acceleration = driftDir * 6 + Vector3.new(0, -0.85, 0)
 	leaves.Drag = 0.45
 	leaves.SpreadAngle = Vector2.new(35, 35)
 	leaves.LightEmission = 0
@@ -753,6 +824,63 @@ local function buildEmitters(origin: CFrame, parent: Instance)
 	embers.LightInfluence = 0.2
 	embers.LockedToPart = false
 	embers.Parent = emberAnchor
+
+	-- Strong wind (creator, 5 Dec): petals torn from the drifts and pampas fluff stream across the lens, low and fast.
+	local function windStream(name: string, texture: string, localOffset: Vector3, size: Vector3): ParticleEmitter
+		local stream = Instance.new("ParticleEmitter")
+		stream.Name = name
+		stream.Texture = texture
+		stream.EmissionDirection = Enum.NormalId.Top
+		stream.SpreadAngle = Vector2.new(25, 25)
+		stream.Acceleration = driftDir * 9 + Vector3.new(0, -0.4, 0)
+		stream.Drag = 0.3
+		stream.LightEmission = 0
+		stream.LockedToPart = false
+		stream.Parent = makeAnchor(name .. "Part", localOffset, size)
+		return stream
+	end
+
+	local petals = windStream("WindPetals", LEAF_TEXTURE, Vector3.new(-46, 4, -40), Vector3.new(30, 8, 70))
+	petals.Rate = 12
+	petals.Speed = NumberRange.new(3, 6)
+	petals.Lifetime = NumberRange.new(5, 8)
+	petals.Rotation = NumberRange.new(0, 360)
+	petals.RotSpeed = NumberRange.new(-260, 260)
+	petals.Size = NumberSequence.new(0.16, 0.22)
+	petals.Squash = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.5),
+		NumberSequenceKeypoint.new(0.3, -0.5),
+		NumberSequenceKeypoint.new(0.6, 0.5),
+		NumberSequenceKeypoint.new(1, -0.4),
+	})
+	petals.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.08, 0),
+		NumberSequenceKeypoint.new(0.85, 0.1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	-- Spider-lily red, kikyō violet and cosmos pink, the drifts' own colours.
+	petals.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 52, 38)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 120, 214)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(236, 176, 190)),
+	})
+	petals.LightInfluence = 0.4
+
+	local fluff = windStream("PampasFluff", ASH_TEXTURE, Vector3.new(-50, 6, -60), Vector3.new(30, 10, 90))
+	fluff.Rate = 9
+	fluff.Speed = NumberRange.new(4, 7)
+	fluff.Lifetime = NumberRange.new(4, 7)
+	fluff.Size = NumberSequence.new(0.25, 0.4)
+	fluff.Squash = NumberSequence.new(-0.6)
+	fluff.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.12, 0.45),
+		NumberSequenceKeypoint.new(0.8, 0.55),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	fluff.Color = ColorSequence.new(Color3.fromRGB(240, 226, 200))
+	fluff.LightInfluence = 0.6
 end
 
 local function applyLighting(lighting: Lighting): SavedLighting
@@ -905,7 +1033,7 @@ function TitleScene.build(origin: CFrame?): Scene
 	local focus = buildTorii(originCf, toriiOffset, toriiFolder)
 	buildPampas(originCf, rng, toriiOffset, grassFolder, grass, rest, sway)
 	buildAutumnLeaves(originCf, rng, leafFolder)
-	buildFlowers(originCf, rng, toriiOffset, root)
+	buildFlowers(originCf, rng, toriiOffset, root, grass, rest, sway)
 	buildEmitters(originCf, emitterFolder)
 
 	local camPos = originCf.Position + originCf.UpVector * CAMERA_LIFT

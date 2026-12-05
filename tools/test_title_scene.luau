@@ -224,8 +224,8 @@ check("Limits.Bob == 0.08", math.abs(L.Bob - 0.08) < 1e-9)
 check("Limits.Roll <= rad(0.3)", L.Roll > 0 and L.Roll <= math.rad(0.3) + 1e-9)
 check("Limits.Parallax <= 1.5", L.Parallax > 0 and L.Parallax <= 1.5)
 check("Limits.ParallaxYaw <= rad(1.5)", L.ParallaxYaw > 0 and L.ParallaxYaw <= math.rad(1.5) + 1e-9)
-check("Limits.GustSpeed == 6", L.GustSpeed == 6)
-check("Limits.MaxSway == 0.32", math.abs(L.MaxSway - 0.32) < 1e-9)
+check("Limits.GustSpeed == 14", L.GustSpeed == 14)
+check("Limits.MaxSway == 0.6", math.abs(L.MaxSway - 0.6) < 1e-9)
 
 -- 1 & 4. pose() amplitude bounds over 10,000 t samples at centre and corners.
 local EPS = 1e-4
@@ -306,6 +306,26 @@ for ti = 0, 24 do
 end
 check("wind bounded by MaxSway across (t, x, z) grid", windOk)
 check("wind varies smoothly across field and time", (windMax - windMin) > L.MaxSway * 0.8)
+-- Strong, constant wind (creator, 5 Dec): every clump keeps swinging, and neighbours a few studs apart do not move together.
+do
+	local stillest, lockstep, samples = math.huge, 0, 0
+	for xi = -4, 4 do
+		for zi = 1, 8 do
+			local x, z = xi * 23, -zi * 19
+			local lo, hi = math.huge, -math.huge
+			for ti = 0, 79 do
+				local w = TitleMotion.wind(ti * 0.1, x, z)
+				lo, hi = math.min(lo, w), math.max(hi, w)
+			end
+			stillest = math.min(stillest, hi - lo)
+			local a, b = TitleMotion.wind(3.3, x, z), TitleMotion.wind(3.3, x + 3, z)
+			samples += 1
+			if math.abs(a - b) < 0.01 then lockstep += 1 end
+		end
+	end
+	check("every point of the field swings at least 0.2 rad within 8 s (" .. string.format("%.3f", stillest) .. ")", stillest >= 0.2)
+	check("neighbouring clumps are out of step", lockstep <= samples * 0.2)
+end
 
 -- 5. Reduced motion: drift <= 0.25 of full, roll == 0, parallax preserved.
 local fullPosMax, redPosMax = 0, 0
@@ -392,15 +412,20 @@ do
 		for _, part in built.Root:GetDescendants() do
 			if part:IsA("WedgePart") then wedges += 1 end
 			if part.Name == "FlowerCard" then
-				count += 1
 				local surface = part:FindFirstChildOfClass("SurfaceGui")
-				local image = surface and surface:FindFirstChildOfClass("ImageLabel")
-				local id = image and image.Image
-				local name = fixtureIds[id]
 				unlit = unlit and surface ~= nil and surface.LightInfluence == 0
-				knownImages = knownImages and name ~= nil
-				if name then present[name] = true end
-				if id == "rbxassetid://0" then unassigned += 1 end
+				local images = 0
+				for _, image in (if surface then surface:GetChildren() else {}) do
+					if image:IsA("ImageLabel") then
+						images += 1
+						count += 1
+						local name = fixtureIds[image.Image]
+						knownImages = knownImages and name ~= nil
+						if name then present[name] = true end
+						if image.Image == "rbxassetid://0" then unassigned += 1 end
+					end
+				end
+				knownImages = knownImages and images >= 1 and images <= 3
 			end
 		end
 		local distinct = 0
@@ -420,7 +445,17 @@ do
 	local flowerSceneModule = load(SCENE_PATH, { game = flowerHarness.game }, fixtureSource)
 	local flowerScene = flowerSceneModule.build()
 	local count, _, emptyIds, unlit, knownImages, distinct = inspectFlowers(flowerScene)
-	check("between 300 and 700 flower cards with assigned images (" .. count .. ")", count >= 300 and count <= 700)
+	check("between 550 and 900 flower clumps with assigned images (" .. count .. ")", count >= 550 and count <= 900)
+	local flowerSway = 0
+	for _, part in flowerScene.Grass do
+		if part.Name == "FlowerCard" then flowerSway += 1 end
+	end
+	check("flower cards lean in the wind (" .. flowerSway .. " in Grass)", flowerSway > 150)
+	local streams = 0
+	for _, d in flowerScene.Root:GetDescendants() do
+		if d:IsA("ParticleEmitter") and (d.Name == "WindPetals" or d.Name == "PampasFluff") then streams += 1 end
+	end
+	check("petals and pampas fluff ride the wind", streams == 2)
 	check("all flower cards have LightInfluence 0", count > 0 and unlit)
 	check("mixed registry skips the unassigned entry and draws all species",
 		count > 0 and emptyIds == 0 and knownImages and distinct == distinctSpecies)

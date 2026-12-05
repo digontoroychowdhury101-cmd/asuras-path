@@ -14,8 +14,8 @@ TitleMotion.Limits = table.freeze({
 	Roll = math.rad(0.3),
 	Parallax = 1.5,
 	ParallaxYaw = math.rad(1.5),
-	GustSpeed = 6,
-	MaxSway = 0.32,
+	GustSpeed = 14,
+	MaxSway = 0.6,
 })
 
 local TAU = math.pi * 2
@@ -24,7 +24,9 @@ local PARALLAX_RATE = 5
 local REDUCED_DRIFT_SCALE = 0.2
 local WIND_DIR_X = 0.8
 local WIND_DIR_Z = 0.6
-local GUST_WAVELENGTH = 140
+local GUST_WAVELENGTH = 90
+local REDUCED_SWAY_SCALE = 0.3
+local MAX_TWIST = 0.07
 local STICK_DEADZONE = 0.12
 local MOUSE_IDLE_SECONDS = 0.25
 
@@ -66,15 +68,20 @@ function TitleMotion.pose(t: number, mouse: Vector2, reduced: boolean?): CFrame
 	return CFrame.new(offsetX, offsetY, offsetZ) * CFrame.fromEulerAnglesYXZ(pitch, yaw, roll)
 end
 
--- Travelling gust front along (0.8, 0.6) in XZ at GustSpeed studs/s plus per-blade flutter, bounded by MaxSway.
+-- A strong, constant wind along (0.8, 0.6) in XZ (creator, 5 Dec: "flowers are always swaying violently"). A steady
+-- push leans everything downwind; gust fronts travel across the field at GustSpeed studs/s and a slow gust envelope
+-- swells and eases the whole field; each clump flutters at its own rate, set by where it stands, so neighbours never
+-- move in lockstep. Bounded by MaxSway.
 function TitleMotion.wind(t: number, x: number, z: number): number
 	local limits = TitleMotion.Limits
 	local phase = (x * WIND_DIR_X + z * WIND_DIR_Z - limits.GustSpeed * t) / GUST_WAVELENGTH
 	local theta = phase * TAU
-	local swell = 0.58 * math.sin(theta) + 0.22 * math.sin(theta * 2.13 + 0.9) + 0.08
-	local bladeSeed = x * 0.37 + z * 0.53
-	local flutter = 0.12 * math.sin(t * 2.7 + bladeSeed) * (0.65 + 0.35 * math.cos(t * 1.15 - x * 0.19 + z * 0.29))
-	return math.clamp((swell + flutter) * limits.MaxSway, -limits.MaxSway, limits.MaxSway)
+	local gust = 0.82 + 0.18 * math.sin(TAU * t / 7.3) + 0.1 * math.sin(TAU * t / 2.9 + 1.3)
+	local swell = 0.3 * math.sin(theta) + 0.1 * math.sin(theta * 2.13 + 0.9)
+	local seed = x * 0.37 + z * 0.53
+	local rate = 4.2 + 1.8 * math.sin(seed * 1.7)
+	local flutter = 0.32 * math.sin(t * rate + seed) + 0.08 * math.sin(t * rate * 2.3 + seed * 2.1)
+	return math.clamp((0.28 + swell + flutter) * gust * limits.MaxSway, -limits.MaxSway, limits.MaxSway)
 end
 
 function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
@@ -112,6 +119,7 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 	local localRestCFrames: { CFrame } = table.create(count, CFrame.identity)
 	local baseX: { number } = table.create(count, 0)
 	local baseZ: { number } = table.create(count, 0)
+	local twistSeed: { number } = table.create(count, 0)
 	local outCFrames: { CFrame } = table.create(count, CFrame.identity)
 
 	-- Precompute each blade's ground pivot B and rest-in-pivot frame once so step allocates no tables.
@@ -127,6 +135,7 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 		localRestCFrames[i] = CFrame.new(-basePoint) * restCf
 		baseX[i] = basePoint.X
 		baseZ[i] = basePoint.Z
+		twistSeed[i] = basePoint.X * 0.61 + basePoint.Z * 0.29
 		outCFrames[i] = restCf
 	end
 
@@ -210,11 +219,15 @@ function TitleMotion.start(scene: TitleScene.Scene, camera: Camera): () -> ()
 		camera.Focus = CFrame.new(scene.Focus)
 
 		if count > 0 then
+			-- One batched move of existing cards a frame: no instances are made, and no SurfaceGui redraws.
+			local swayScale = if reduced then REDUCED_SWAY_SCALE else 1
 			for i = 1, count do
-				local lean = TitleMotion.wind(elapsed, baseX[i], baseZ[i]) * swayWeights[i]
+				local weight = swayWeights[i] * swayScale
+				local lean = TitleMotion.wind(elapsed, baseX[i], baseZ[i]) * weight
 				local leanX = lean * WIND_DIR_Z
 				local leanZ = -lean * WIND_DIR_X
-				outCFrames[i] = pivotCFrames[i] * CFrame.Angles(leanX, 0, leanZ) * localRestCFrames[i]
+				local twist = MAX_TWIST * weight * math.sin(elapsed * 3.1 + twistSeed[i])
+				outCFrames[i] = pivotCFrames[i] * CFrame.Angles(leanX, twist, leanZ) * localRestCFrames[i]
 			end
 			Workspace:BulkMoveTo(parts, outCFrames, Enum.BulkMoveMode.FireCFrameChanged)
 		end
