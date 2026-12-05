@@ -748,3 +748,14 @@ Studio was cleaned before saving (QA objects removed, no StylAnimator) and PreSa
 - A walked climb of the Storm Trail.
 - The Storm Crown kit in Blender, from the six plates.
 - Beauty captures of the skinned fight: in Play the scripted camera kept framing the court floor, so no stills of him were taken.
+
+## Titan motion against the 5 December animation rule (offline check)
+
+- **Joints: pass.** The Titan has no authored clips: there are no Titan files under `assets/animations`, and `BossAnimationRules.Custom` is empty. All his limb motion is `BossBones` applying `CreatureBones.transform`, which is `rest⁻¹ · Angles · rest`, a pure rotation at each bone's joint. No limb bone gets any translation or scale. The root moves him as a whole.
+- **Stretch probe:** `work/anim_stretch_probe.py` flags only Shen's 64 clips, worst 3.875 on `Glaive`. That is a held prop, which the rule allows to move. Every other set reads 0.000.
+- **Sink: pass.** `titan-rig/phase_check.json` gives at most 0.0007 studs below rest across the walk poses.
+- **Foot slide: fails. Not fixed, because the fix is not clear-cut.**
+  - The `colossus()` weights are thigh 0.7, shin -0.5 and foot -0.2 of 28°. On the `titan_landmarks.json` leg (hip, knee and ankle about 0.30 units apart vertically, 3.2 studs per unit at scale 1), the foot swings only about ±0.42 studs at full stride.
+  - `BossBones` advances the gait at 0.9 rad per scale-1 stud. Over the stance half of each cycle, the planted foot therefore travels about 24% of the ground the body covers. Below stride 1 (speed / scale under 10) the swing shrinks further.
+  - Result: the feet skate forward. A per-template cadence alone cannot fix it, because a small swing then needs very fast steps.
+  - Proposed fix: a per-template leg length in `CreatureBones` that sets both the stride floor and the cadence, then a foot-contact probe in `phase_check.py` to prove it. Measure his real walk speed first. In the Underhall he may mostly stand and stomp, which would make this minor.
