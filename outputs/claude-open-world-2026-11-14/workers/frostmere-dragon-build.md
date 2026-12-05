@@ -61,4 +61,4 @@ The slots are in `snowHeroes()` in `src/shared/BiomeDressing.luau`, on the Froze
 - Re-baselined test_vesperhold_massing for the pad: -16,246.1 on the sum. The ground moves only within x -4825..-3975, z -6225..-5375.
 - Scatter now keeps clear of every easter egg and notice site (`circles()` in BiomeDressing). Before this, the pad shifted the grass budget trim, and a tuft landed on SeventhHook.
 - The Broken arch's flank overlaps the end of the S4 road at the lake centre. Players can walk around it. Check this in Play.
-- Ruined Observatory: the Sovereign Wu session builds a reusable observatory kit (Dome_Broken, ArmillarySphere and plinth, Column, ArchModule and ArchFragment, StairModule, Balustrade) for Wu's Starless Observatory. The Frostmere observatory should reuse it with a snow and ice pass.
+- Ruined Observatory: built on Wu's kit with a snow and ice pass; see `frostmere-observatory-build.md`.

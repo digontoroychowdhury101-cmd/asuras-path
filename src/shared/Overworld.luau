@@ -1411,6 +1411,7 @@ local function data(): any
 	end
 	-- The frozen lake: flat at the lake POI height so the Ice Dragon bones stand level. Blend 140: the shore rises ~40 within 80 studs.
 	table.insert(pads, { X = def.FrozenLake.X, Z = def.FrozenLake.Z, Y = 540, R = def.FrozenLake.R, Blend = 140, Id = "FrozenLake" })
+	table.insert(pads, { X = -4230, Z = -7410, Y = 707, R = 165, Blend = 251, Id = "FrostObservatory" })
 	for id, c in Overworld.Caches do
 		if not def.Pad.SkipCaches[id] then
 			table.insert(pads, { X = c.Position.X, Z = c.Position.Z, Y = c.Position.Y, R = def.Pad.CacheRadius, Blend = def.Pad.CacheBlend, Id = id })

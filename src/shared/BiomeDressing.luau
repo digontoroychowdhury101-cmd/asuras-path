@@ -406,6 +406,20 @@ local DRAGON_KIT: { any } = {
 	{ "Frost_Dragon_IceHeave_B", "r", "Slab", 16.8, 5.91, 12.76, "IceSlabs:704 SnowDrift:1600" },
 }
 
+local FROST_OBS_KIT: { any } = {
+	{ "Frost_Obs_Pier", "h", "ObservatoryPier", 36.8, 74.83, 35.49, "Bronze:1132 Ice:3460 Snow:808 Stone:3098" },
+	{ "Frost_Obs_PierSnapped", "h", "ObservatoryPierSnapped", 43.62, 48.3, 42.65, "Bronze:1032 Ice:2280 Snow:3292 Stone:3348" },
+	{ "Frost_Obs_Rib", "h", "ObservatoryRib", 150.21, 81.25, 25.2, "Bronze:5216 Ice:940 Snow:1512" },
+	{ "Frost_Obs_RibBroken", "h", "ObservatoryRib", 44.96, 53.66, 6.59, "Bronze:4284 Ice:240 Snow:632" },
+	{ "Frost_Obs_Armillary", "h", "Tower", 45.44, 26.64, 29.76, "Bronze:2648 Ice:1020 Snow:2304 Stone:3694" },
+	{ "Frost_Obs_Balustrade", "h", "Wall", 16.2, 9.82, 2.6, "Ice:140 Snow:192 Stone:1350" },
+}
+local LOOKS_FROST_OBS: { [string]: { any } } = {
+	Stone = { "Slate", STN }, Bronze = { "Metal", BRZ, true }, Ice = { "Glacier", ICE }, Snow = { "Snow", SNW },
+}
+-- Centred silhouettes offset from the rib spring or the start of the rail.
+local OBS_SILHOUETTE_X: { [string]: number } = { Frost_Obs_Rib = 69.79, Frost_Obs_RibBroken = 16.17, Frost_Obs_Balustrade = 7.9 }
+
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
 -- Material and colour by the sub name's first word, per kit (the stone palette differs: amber sandstone against pale shore stone).
 local LOOKS_AMBER: { [string]: { any } } = {
@@ -470,7 +484,8 @@ local HARD: { [string]: boolean } = { Floor = true, Stone = true, Timber = true,
 local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = true }
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },
-	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS }, { DRAGON_KIT, LOOKS_DRAGON } } do
+	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS }, { DRAGON_KIT, LOOKS_DRAGON },
+	{ FROST_OBS_KIT, LOOKS_FROST_OBS } } do
 	for _, row in group[1] do
 		local name, fam, arch, X, Y, Z = row[1], row[2], row[3], row[4], row[5], row[6]
 		assert(P[name] == nil and Slice.Pieces[name] == nil, "BiomeDressing kit: duplicate piece " .. name)
@@ -480,7 +495,7 @@ for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT },
 			local look = group[2][root]
 			assert(look, "BiomeDressing kit: no look for " .. subName)
 			local color = if root == "Leaves" and LEAF_TINT[name] then LEAF_TINT[name] else look[2]
-			local hard = (fam == "b" or fam == "h") and HARD[root] == true
+			local hard = (fam == "b" or fam == "h") and (HARD[root] == true or look[3] == true)
 			table.insert(subs, s(subName, look[1], color, tonumber(tris) :: number, hard, string.find(subName, "_Detail$") ~= nil, if (root == "Bark" or root == "Trunk") and UPRIGHT[arch] then "Cylinder" else nil))
 		end
 		local sink = if fam == "h" then 3 elseif fam == "r" then math.clamp(0.1 * Y, 0.3, 2.5) elseif fam == "b" then (if Y < 12 then 0.3 else 0.8) elseif UPRIGHT[arch] then 0.8 else 0.2
@@ -1266,6 +1281,52 @@ local function snowHeroes(): { any }
 		at("Dragon_IceHeave_05", "Frost_Dragon_IceHeave_A", -4406, -5767, 95),
 		at("Dragon_IceHeave_06", "Frost_Dragon_IceHeave_B", -4492, -5880, 320),
 	})
+	local observatory: any
+	for _, pad in Overworld.terrainData().Pads do
+		if pad.Id == "FrostObservatory" then
+			observatory = pad
+			break
+		end
+	end
+	if not observatory then
+		return H -- no FrostObservatory pad in Overworld: the ring waits for it
+	end
+	local x, z = observatory.X, observatory.Z
+	local springOffset, springHeight = 5.2, 59.2 -- Bronze springer tip in starless_observatory.py.
+	local pierCount, snappedCount = 0, 0
+	local ribs = { [0] = 1, [2] = 2, [8] = 3 }
+	for i = 0, 9 do
+		local angle = 36 * i
+		local dx, dz = math.cos(math.rad(angle)), math.sin(math.rad(angle))
+		local px, pz = x + 140 * dx, z + 140 * dz
+		local yaw = 180 - angle
+		if i >= 4 and i <= 7 then
+			snappedCount += 1
+			table.insert(H, at(string.format("Obs_PierSnapped_%02d", snappedCount), "Frost_Obs_PierSnapped", px, pz, yaw, { Sink = 0 }))
+			if snappedCount <= 3 then
+				table.insert(H, at(string.format("Obs_RibBroken_%02d", snappedCount), "Frost_Obs_RibBroken", x + 119 * dx, z + 119 * dz, yaw, { Sink = 0 }))
+			end
+		else
+			pierCount += 1
+			table.insert(H, at(string.format("Obs_Pier_%02d", pierCount), "Frost_Obs_Pier", px, pz, yaw, { Sink = 0 }))
+			local rib = ribs[i]
+			if rib then
+				table.insert(H, at(string.format("Obs_Rib_%02d", rib), "Frost_Obs_Rib", px - springOffset * dx, pz - springOffset * dz,
+					yaw, { Sink = -springHeight }))
+			end
+		end
+	end
+	table.insert(H, at("Obs_Armillary", "Frost_Obs_Armillary", x + 38, z + 14, 25, { Sink = 0 }))
+	local railRadius, railLength = 155, 16
+	local railStep = 2 * math.asin(railLength / (2 * railRadius))
+	for arc, start in { 70, 250 } do
+		for i = 0, 3 do
+			local angle = math.rad(start) + i * railStep
+			local id = string.format("Obs_Balustrade_%02d", (arc - 1) * 4 + i + 1)
+			local yaw = -90 - math.deg(angle + railStep / 2)
+			table.insert(H, at(id, "Frost_Obs_Balustrade", x + railRadius * math.cos(angle), z + railRadius * math.sin(angle), yaw, { Sink = 0 }))
+		end
+	end
 	return H
 end
 
@@ -2202,6 +2263,10 @@ local SIL: { [string]: { { any } } } = {
 	Tuft = { { "Block", 0, 0, 0, 1, 1, 0.45, "leaf" } },
 	Hall = { { "Block", 0, 0, 0, 0.62, 1, 1, "body" }, { "Wedge", 0, 0, 0.62, 1, 1, 1, "top" } },
 	Arch = { { "Block", -0.4, 0, 0, 0.8, 0.2, 1, "body" }, { "Block", 0.4, 0, 0, 0.8, 0.2, 1, "body" }, { "Block", 0, 0, 0.8, 1, 1, 1, "body" } },
+	ObservatoryPier = { { "Wedge", 0, 0, 0, 0.03, 1, 1, "Snow" }, { "Block", 0, 0, 0, 1, 15 / 36.8, 15 / 35.49, "Stone" } },
+	ObservatoryPierSnapped = { { "Wedge", 0, 0, 0, 0.03, 1, 1, "Snow" }, { "Block", 0, 0, 0, 1, 15 / 43.62, 15 / 42.65, "Stone" } },
+	ObservatoryRib = { { "Block", -0.41, 0, 0, 0.40, 0.18, 0.45, "body" }, { "Block", -0.245, 0, 0.29, 0.65, 0.25, 0.45, "body" },
+		{ "Block", -0.005, 0, 0.55, 0.84, 0.35, 0.45, "body" }, { "Block", 0.305, 0, 0.74, 1, 0.39, 0.9, "body" } },
 	Arcade = { { "Block", -0.4, 0, 0, 0.8, 0.1, 1, "body" }, { "Block", 0, 0, 0, 0.8, 0.1, 1, "body" }, { "Block", 0.4, 0, 0, 0.8, 0.1, 1, "body" },
 		{ "Block", 0, 0, 0.8, 1, 1, 1, "body" } },
 }
@@ -2229,6 +2294,8 @@ local function pickSub(subs: { any }, role: string): number
 		return find(function(sb: any): boolean return sb.Name:find("Roof") ~= nil or sb.Name:find("Head") ~= nil or sb.Name:find("Fire") ~= nil or sb.Name:find("Crown") ~= nil end) or #subs
 	elseif role == "trunk" then
 		return find(function(sb: any): boolean return sb.Name == "Bark" or sb.Name == "Trunk" end) or 1
+	elseif role ~= "leaf" then
+		return find(function(sb: any): boolean return sb.Name == role end) or 1
 	end
 	-- leaf: the main foliage sub, never the LOD detail one
 	-- (palms: Fronds, never the Dates or the Trunk)
@@ -2444,7 +2511,15 @@ function BiomeDressing.plan(id: string, fresh: boolean?, tick: (() -> ())?): any
 			end
 		end
 		if keep then
-			table.insert(out, with(pl, { Tier = piece.Tier, Parts = piece.Parts, Rank = rank }))
+			local planned = with(pl, { Tier = piece.Tier, Parts = piece.Parts, Rank = rank })
+			local offset = OBS_SILHOUETTE_X[pl.Piece]
+			if offset and not BiomeDressing.Registry[pl.Piece] then
+				local yaw = math.rad(pl.Yaw)
+				planned.X = pl.X + offset * math.cos(yaw)
+				planned.Z = pl.Z - offset * math.sin(yaw)
+				planned.Cell = Slice.cellOf(planned.X, planned.Z)
+			end
+			table.insert(out, planned)
 		end
 	end
 
