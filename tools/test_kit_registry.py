@@ -284,7 +284,7 @@ class KitRegistry(unittest.TestCase):
         d.mkdir(parents=True)
         subs = ["Bellwood_GiantFace__Shell", "Bellwood_GiantFace__Floor"]
         (d / "manifest.json").write_text(json.dumps({"pieces": {"Bellwood_GiantFace": {"sub_meshes": {s: 10 for s in subs}}}}))
-        for pack in ("bellwood_temple", "bellwood_temple_colossal", "bellwood_colonnade", "bellwood_lotus", "bellwood_maple", "bellwood_beads", "bellwood_footings", "bellwood_root_grip", "amberfall_bridge", "amberfall_monastery", "saltreach_palace", "titan_underhall_kit"):  # every landmark pack needs its manifest
+        for pack in ("bellwood_temple", "bellwood_temple_colossal", "bellwood_colonnade", "bellwood_lotus", "bellwood_maple", "bellwood_beads", "bellwood_footings", "bellwood_root_grip", "amberfall_bridge", "amberfall_monastery", "saltreach_palace", "titan_underhall_kit", "starless_observatory_kit"):  # every landmark pack needs its manifest
             t = self.root / "assets/source/landmarks" / pack
             t.mkdir(parents=True)
             (t / "manifest.json").write_text(json.dumps({"pieces": {}}))
@@ -311,7 +311,7 @@ class KitRegistry(unittest.TestCase):
     def test_landmark_lotus_pack_registers_floating_pieces(self):
         # The lake lotus / lily-pad kit (assets/source/landmarks/bellwood_lotus) validates and writes with the other landmark packs.
         packs = {"bellwood_face": {}, "bellwood_temple": {}, "bellwood_gate": {}, "bellwood_temple_colossal": {}, "bellwood_colonnade": {}, "bellwood_maple": {}, "bellwood_beads": {}, "bellwood_footings": {},
-                 "bellwood_root_grip": {}, "amberfall_bridge": {}, "amberfall_monastery": {}, "saltreach_palace": {}, "titan_underhall_kit": {},
+                 "bellwood_root_grip": {}, "amberfall_bridge": {}, "amberfall_monastery": {}, "saltreach_palace": {}, "titan_underhall_kit": {}, "starless_observatory_kit": {},
                  "bellwood_lotus": {"LilyPad_Cluster_A": ["LilyPad_Cluster_A__Pad"], "Lotus_Bloom_A": ["Lotus_Bloom_A__Pad", "Lotus_Bloom_A__Petals"]}}
         for pack, pieces in packs.items():
             d = self.root / "assets/source/landmarks" / pack

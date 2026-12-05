@@ -35,6 +35,8 @@ local TEMPLATES: { { Name: string, Meshes: number, Bones: number, OwnsWeapon: bo
 	{ Name = "AsuraBoss_VenerableBaize_P1", Meshes = 17, Bones = 37, OwnsWeapon = false }, -- rig 112369283687288
 	{ Name = "AsuraBoss_VenerableBaize_P2", Meshes = 15, Bones = 37, OwnsWeapon = false }, -- rig 114892056678829
 	{ Name = "AsuraBoss_SlumberingTitan_P1", Meshes = 16, Bones = 28, OwnsWeapon = true }, -- rig 101807583124820
+	{ Name = "AsuraBoss_SovereignWu_P1", Meshes = 16, Bones = 44, OwnsWeapon = true }, -- rig 100782015096643 (the staff is part of the body)
+	{ Name = "AsuraBoss_SovereignWu_P2", Meshes = 15, Bones = 47, OwnsWeapon = true }, -- rig 71798617834221
 }
 local MIN_BOSS_ANIMATIONS = 168 -- assets/animations/general_zhao/AsuraBossAnimations.model.json
 

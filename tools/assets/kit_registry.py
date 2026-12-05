@@ -28,7 +28,7 @@ KITS = {
     "landmark": ("LANDMARK", "LandmarkKitRegistry", ("bellwood_face", "bellwood_temple", "bellwood_gate", "bellwood_temple_colossal",
                                               "bellwood_colonnade", "bellwood_lotus", "bellwood_maple", "bellwood_beads", "bellwood_footings",
                                               "bellwood_root_grip", "amberfall_bridge", "amberfall_monastery",
-                                              "saltreach_palace", "titan_underhall_kit")),
+                                              "saltreach_palace", "titan_underhall_kit", "starless_observatory_kit")),
 }
 # Kits whose registry may not exist yet (nothing uploaded): validate() returns an empty registry and the module is written empty.
 OPTIONAL = {"vesperhold", "landmark"}

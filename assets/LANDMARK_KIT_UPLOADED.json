@@ -227,6 +227,42 @@
       "moderationState": "Approved",
       "operationId": "ecc72c45-860e-453e-b905-15d05f3d0e15",
       "uploaded": "2026-12-04"
+    },
+    "Observatory_Pier": {
+      "assetId": "rbxassetid://127442511662142",
+      "moderationState": "Approved",
+      "operationId": "2bd5271a-7614-4973-bb5f-4e85d88606df",
+      "uploaded": "2026-12-05"
+    },
+    "Observatory_PierSnapped": {
+      "assetId": "rbxassetid://121309898022449",
+      "moderationState": "Approved",
+      "operationId": "6c3dedab-c544-4490-a961-476c627ca571",
+      "uploaded": "2026-12-05"
+    },
+    "Observatory_Rib": {
+      "assetId": "rbxassetid://83760477703935",
+      "moderationState": "Approved",
+      "operationId": "76a053aa-724d-41f3-9295-46aa34268850",
+      "uploaded": "2026-12-05"
+    },
+    "Observatory_RibBroken": {
+      "assetId": "rbxassetid://90041720356115",
+      "moderationState": "Approved",
+      "operationId": "4de8c183-ace2-478a-af98-82a1a5805ea0",
+      "uploaded": "2026-12-05"
+    },
+    "Observatory_Armillary": {
+      "assetId": "rbxassetid://129320461676930",
+      "moderationState": "Approved",
+      "operationId": "fdc95a21-bdb4-470e-9807-67a626643169",
+      "uploaded": "2026-12-05"
+    },
+    "Observatory_Balustrade": {
+      "assetId": "rbxassetid://109071119209603",
+      "moderationState": "Approved",
+      "operationId": "c799b917-9f20-450a-8a94-46a3e466a52f",
+      "uploaded": "2026-12-05"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target; part 1 of a split piece). pieces = sub-mesh MeshId/maps read from a verified LoadAsset; split pieces carry per-sub Asset and center (tools/assets/glb_split.py).",
@@ -18002,6 +18038,108 @@
         "RoughnessMap": "rbxassetid://131490269027454",
         "operations": {
           "Asset": "ecc72c45-860e-453e-b905-15d05f3d0e15"
+        }
+      }
+    },
+    "Observatory_Pier": {
+      "Observatory_Pier__Bronze": {
+        "ColorMap": "rbxassetid://139313074668855",
+        "MeshId": "rbxassetid://91340602178987",
+        "MetalnessMap": "rbxassetid://101494245905939",
+        "NormalMap": "rbxassetid://97108965694799",
+        "RoughnessMap": "rbxassetid://89874016492729",
+        "operations": {
+          "Asset": "2bd5271a-7614-4973-bb5f-4e85d88606df"
+        }
+      },
+      "Observatory_Pier__Stone": {
+        "ColorMap": "rbxassetid://102321876327947",
+        "MeshId": "rbxassetid://126098736315313",
+        "MetalnessMap": "rbxassetid://125811410897020",
+        "NormalMap": "rbxassetid://135898078305493",
+        "RoughnessMap": "rbxassetid://74862127888166",
+        "operations": {
+          "Asset": "2bd5271a-7614-4973-bb5f-4e85d88606df"
+        }
+      }
+    },
+    "Observatory_PierSnapped": {
+      "Observatory_PierSnapped__Bronze": {
+        "ColorMap": "rbxassetid://133522091673058",
+        "MeshId": "rbxassetid://129095465059541",
+        "MetalnessMap": "rbxassetid://127010746630394",
+        "NormalMap": "rbxassetid://86411759850435",
+        "RoughnessMap": "rbxassetid://121192051099228",
+        "operations": {
+          "Asset": "6c3dedab-c544-4490-a961-476c627ca571"
+        }
+      },
+      "Observatory_PierSnapped__Stone": {
+        "ColorMap": "rbxassetid://133514131323982",
+        "MeshId": "rbxassetid://114931665157387",
+        "MetalnessMap": "rbxassetid://125811410897020",
+        "NormalMap": "rbxassetid://106671988766447",
+        "RoughnessMap": "rbxassetid://113217235333303",
+        "operations": {
+          "Asset": "6c3dedab-c544-4490-a961-476c627ca571"
+        }
+      }
+    },
+    "Observatory_Rib": {
+      "Observatory_Rib__Bronze": {
+        "ColorMap": "rbxassetid://134352157653267",
+        "MeshId": "rbxassetid://88783550084358",
+        "MetalnessMap": "rbxassetid://116030060786550",
+        "NormalMap": "rbxassetid://124074178475975",
+        "RoughnessMap": "rbxassetid://116918004596280",
+        "operations": {
+          "Asset": "76a053aa-724d-41f3-9295-46aa34268850"
+        }
+      }
+    },
+    "Observatory_RibBroken": {
+      "Observatory_RibBroken__Bronze": {
+        "ColorMap": "rbxassetid://117213020818417",
+        "MeshId": "rbxassetid://95555866022251",
+        "MetalnessMap": "rbxassetid://90170183876675",
+        "NormalMap": "rbxassetid://77160019600343",
+        "RoughnessMap": "rbxassetid://93039792702316",
+        "operations": {
+          "Asset": "4de8c183-ace2-478a-af98-82a1a5805ea0"
+        }
+      }
+    },
+    "Observatory_Armillary": {
+      "Observatory_Armillary__Bronze": {
+        "ColorMap": "rbxassetid://79014389031850",
+        "MeshId": "rbxassetid://128970260760694",
+        "MetalnessMap": "rbxassetid://112677337245054",
+        "NormalMap": "rbxassetid://125772360287690",
+        "RoughnessMap": "rbxassetid://125082806230539",
+        "operations": {
+          "Asset": "fdc95a21-bdb4-470e-9807-67a626643169"
+        }
+      },
+      "Observatory_Armillary__Stone": {
+        "ColorMap": "rbxassetid://134251541969112",
+        "MeshId": "rbxassetid://110240850296535",
+        "MetalnessMap": "rbxassetid://125811410897020",
+        "NormalMap": "rbxassetid://90232605884373",
+        "RoughnessMap": "rbxassetid://112950373800755",
+        "operations": {
+          "Asset": "fdc95a21-bdb4-470e-9807-67a626643169"
+        }
+      }
+    },
+    "Observatory_Balustrade": {
+      "Observatory_Balustrade__Stone": {
+        "ColorMap": "rbxassetid://90740028181046",
+        "MeshId": "rbxassetid://137260496552402",
+        "MetalnessMap": "rbxassetid://125811410897020",
+        "NormalMap": "rbxassetid://128370295201803",
+        "RoughnessMap": "rbxassetid://86077324089815",
+        "operations": {
+          "Asset": "c799b917-9f20-450a-8a94-46a3e466a52f"
         }
       }
     }

@@ -15,21 +15,30 @@ Session 709512818842. The court, the route and the client presentation are in th
   - `WuOrbits` / `BossOrbits`: five star charms in phase 1; five bloodflame orbs and an eight-arc broken halo in phase 2. The orbiting objects are sockets on the rig.
   - `WuEffects`: the Soul Spears volley, the Starless Singularity lens, the Bloodflame pentagon sigil and columns, and the teleport void slit. BossEffects routes Wu's cues to it.
   - The `sorceress` bone map in `CreatureBones` (P1 and P2).
-- **Tests.** test_biome_dressing: no new failures (the five MountainAscent plan failures predate this work and belong to the Storm Trail terrain). test_wu_court 28/0, test_wu_effects 43/0, test_wu_orbits 118/0, test_twins_court 163/0, test_cutover 580/0, test_overworld_data 5783/0.
+- **Tests.** test_biome_dressing: no new failures (the five MountainAscent plan failures predate this work and belong to the Storm Trail terrain). bowl_memories, easter_eggs and walls_that_remember (heightAt) also came from the Storm Crown terrain (25db4f2, found by a heightAt bisect); the Wyrm session fixes them in its next commit, which also re-baselines test_vesperhold_massing and accounts for the Observatory pad there. boss_rewards' harness got Overworld in ccb1f8e. test_wu_court 28/0, test_wu_effects 43/0, test_wu_orbits 118/0, test_twins_court 163/0, test_cutover 580/0, test_overworld_data 5783/0.
 
-## Waiting on the creator
+## Uploaded (5 Dec 2026, creator: "for iron bull adopt it, upload sovereign wu")
 
-1. **Upload consent** for the two body models (Roblox asset uploads):
-   - `work/boss_import/wu/upload_p1/`: SovereignWuP1_Rig_Geo.glb (18.6 MB, 16 chunks of at most 17.5k tris, 43 bones) plus the diffuse and roughness maps. Use `bake_p1/T_SovereignWuP1_normal.png` as the normal map, not the export's copy.
-   - `work/boss_import/wu/upload_p2/`: SovereignWuP2_Rig_Geo.glb (19.3 MB, 15 chunks) plus maps. The normal map is `bake_p2/T_SovereignWuP2_normal.png`.
-   - Slight decimation (allowed for supplied boss sculpts). Matched source, decimated and baked stills are in `work/boss_import/wu/bake_p1_sheet.jpg` and the `bake_p*/beauty_*` files.
-2. **The Starless Observatory kit** (six pieces, 2048 maps, no decimation), in `assets/source/landmarks/starless_observatory_kit/`:
-   - Pier, PierSnapped, Rib, RibBroken, Armillary and Balustrade.
-   - Contact sheet: `renders/Observatory_bake_sheet.jpg`.
-   - Upload, register in a kit registry, then swap `observatoryDressing` to Kit pieces.
-3. **Pushing the inspiration JPGs.** `inspiration/` is held out of git. The arena prompt drew on the creator's mood screenshot (commercial; it stays local), so it needs a yes before it goes into the public repo.
+All uploads are to user 3148600636, Development universe, and every asset is **Approved**. The ledgers are in `work/wu_upload/` (local only).
 
-## After consent, in order
+- **P1 rig** 100782015096643, 19,497,748 bytes. Maps: diffuse 77885880044617, normal 122903258862951 (baked from the sculpt), roughness 72229344873512, metalness 125081447625785 (the shared flat black).
+- **P2 rig** 71798617834221, 20,233,764 bytes. Open Cloud's cap is 20 MiB, not 20,000,000; the Titan precedent showed this. Maps: diffuse 72406273243575, normal 77496385591032, roughness 119738777075963.
+- **Templates** (Studio, BuildBossTemplate at scale 3.2), both 6.08 studs tall at scale 1:
+  - `AsuraBoss_SovereignWu_P1`: 16 MeshParts, 44 bones.
+  - `AsuraBoss_SovereignWu_P2`: 15 MeshParts, 47 bones.
+  - SoleDrop is -0.2 for both: she hovers about 0.64 studs, with the hem clear of the floor. Nothing authored a hover height, so this is a choice; tune it in Play if needed.
+  - PreSaveAssetCheck lists both templates (51 checks).
+- **Observatory kit**, six pieces, read back as 9 sub-meshes. Merged into `assets/LANDMARK_KIT_UPLOADED.json` and registered (`starless_observatory_kit` in `kit_registry.py`):
+  - Armillary 129320461676930;
+  - Balustrade 109071119209603;
+  - Pier 127442511662142;
+  - PierSnapped 121309898022449;
+  - Rib 83760477703935;
+  - RibBroken 90041720356115.
+- **Still to do:** swap `observatoryDressing` to Kit pieces. That needs Overworld.luau; tell the Wyrm and landmark-loop sessions before editing it.
+- **The inspiration JPGs** stay out of git. The arena prompt drew on the commercial mood screenshot.
+
+## Remaining Studio steps
 
 1. Upload P1 and P2, read back the mesh and map IDs, and record them here.
 2. In Studio (claim `work/studio.lock`), import each rig and run `tools/qa/BuildBossTemplate.luau` with this Config:

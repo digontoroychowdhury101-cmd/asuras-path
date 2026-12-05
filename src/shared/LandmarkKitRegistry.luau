@@ -1133,6 +1133,27 @@ return {
 		["Bellwood_TempleHall__Tiles"] = { MeshId = "rbxassetid://89019636093126", Asset = "rbxassetid://113452079836448", ColorMap = "rbxassetid://135510187565233", NormalMap = "rbxassetid://120135599768307", RoughnessMap = "rbxassetid://109872803726064", MetalnessMap = "rbxassetid://77579942535104", center = { 22.0668, 41.4025, -4.113 } },
 		["Bellwood_TempleHall__Tiles_2"] = { MeshId = "rbxassetid://113514291525217", Asset = "rbxassetid://113452079836448", ColorMap = "rbxassetid://135510187565233", NormalMap = "rbxassetid://120135599768307", RoughnessMap = "rbxassetid://109872803726064", MetalnessMap = "rbxassetid://77579942535104", center = { -22.1077, 41.4025, -4.113 } },
 	},
+	["Observatory_Armillary"] = {
+		["Observatory_Armillary__Bronze"] = { MeshId = "rbxassetid://128970260760694", Asset = "rbxassetid://129320461676930", ColorMap = "rbxassetid://79014389031850", NormalMap = "rbxassetid://125772360287690", RoughnessMap = "rbxassetid://125082806230539", MetalnessMap = "rbxassetid://112677337245054" },
+		["Observatory_Armillary__Stone"] = { MeshId = "rbxassetid://110240850296535", Asset = "rbxassetid://129320461676930", ColorMap = "rbxassetid://134251541969112", NormalMap = "rbxassetid://90232605884373", RoughnessMap = "rbxassetid://112950373800755", MetalnessMap = "rbxassetid://125811410897020" },
+	},
+	["Observatory_Balustrade"] = {
+		["Observatory_Balustrade__Stone"] = { MeshId = "rbxassetid://137260496552402", Asset = "rbxassetid://109071119209603", ColorMap = "rbxassetid://90740028181046", NormalMap = "rbxassetid://128370295201803", RoughnessMap = "rbxassetid://86077324089815", MetalnessMap = "rbxassetid://125811410897020" },
+	},
+	["Observatory_Pier"] = {
+		["Observatory_Pier__Bronze"] = { MeshId = "rbxassetid://91340602178987", Asset = "rbxassetid://127442511662142", ColorMap = "rbxassetid://139313074668855", NormalMap = "rbxassetid://97108965694799", RoughnessMap = "rbxassetid://89874016492729", MetalnessMap = "rbxassetid://101494245905939" },
+		["Observatory_Pier__Stone"] = { MeshId = "rbxassetid://126098736315313", Asset = "rbxassetid://127442511662142", ColorMap = "rbxassetid://102321876327947", NormalMap = "rbxassetid://135898078305493", RoughnessMap = "rbxassetid://74862127888166", MetalnessMap = "rbxassetid://125811410897020" },
+	},
+	["Observatory_PierSnapped"] = {
+		["Observatory_PierSnapped__Bronze"] = { MeshId = "rbxassetid://129095465059541", Asset = "rbxassetid://121309898022449", ColorMap = "rbxassetid://133522091673058", NormalMap = "rbxassetid://86411759850435", RoughnessMap = "rbxassetid://121192051099228", MetalnessMap = "rbxassetid://127010746630394" },
+		["Observatory_PierSnapped__Stone"] = { MeshId = "rbxassetid://114931665157387", Asset = "rbxassetid://121309898022449", ColorMap = "rbxassetid://133514131323982", NormalMap = "rbxassetid://106671988766447", RoughnessMap = "rbxassetid://113217235333303", MetalnessMap = "rbxassetid://125811410897020" },
+	},
+	["Observatory_Rib"] = {
+		["Observatory_Rib__Bronze"] = { MeshId = "rbxassetid://88783550084358", Asset = "rbxassetid://83760477703935", ColorMap = "rbxassetid://134352157653267", NormalMap = "rbxassetid://124074178475975", RoughnessMap = "rbxassetid://116918004596280", MetalnessMap = "rbxassetid://116030060786550" },
+	},
+	["Observatory_RibBroken"] = {
+		["Observatory_RibBroken__Bronze"] = { MeshId = "rbxassetid://95555866022251", Asset = "rbxassetid://90041720356115", ColorMap = "rbxassetid://117213020818417", NormalMap = "rbxassetid://77160019600343", RoughnessMap = "rbxassetid://93039792702316", MetalnessMap = "rbxassetid://90170183876675" },
+	},
 	["Saltreach_SaltPalace"] = {
 		["Saltreach_SaltPalace__Gilt"] = { MeshId = "rbxassetid://99205733436404", Asset = "rbxassetid://132729253333340", ColorMap = "rbxassetid://101180745912842", NormalMap = "rbxassetid://120454151389725", RoughnessMap = "rbxassetid://103489821944155", MetalnessMap = "rbxassetid://105675619991689", center = { 65.686, 156.835, 2.1169 } },
 		["Saltreach_SaltPalace__Gilt_2"] = { MeshId = "rbxassetid://131883039998350", Asset = "rbxassetid://132729253333340", ColorMap = "rbxassetid://101180745912842", NormalMap = "rbxassetid://120454151389725", RoughnessMap = "rbxassetid://103489821944155", MetalnessMap = "rbxassetid://105675619991689", center = { -66.806, 150.995, 2.1169 } },
