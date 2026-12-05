@@ -37,7 +37,8 @@ local function dragon(): { Link }
 		link("R_Thigh", "LegHR", 1), link("R_Shin", "LegHR", 0.6),
 		link("Neck1", "Neck", 0.3), link("Neck2", "Neck", 0.3), link("Neck3", "Neck", 0.3), link("Head", "Neck", 0.3),
 		link("Jaw", "Jaw", -1),
-		link("Spine3", "Mane", 0.4), link("Spine4", "Mane", 0.4),
+		-- the Wyrm's spine is Spine1..3 (Spine3 is the chest the wings hang from)
+		link("Spine2", "Mane", 0.4), link("Spine3", "Mane", 0.4),
 		link("L_Wing1", "WingL", 1), link("L_Wing3", "WingTipL", 1),
 		link("R_Wing1", "WingR", 1), link("R_Wing3", "WingTipR", 1),
 	}

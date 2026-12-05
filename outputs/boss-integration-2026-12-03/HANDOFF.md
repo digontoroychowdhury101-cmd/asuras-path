@@ -714,3 +714,37 @@ The creator said "Yes, upload it", relayed by the orchestrator. Uploaded by Open
 - a `PreSaveAssetCheck` entry
 - Play with one client and with two, checking the wing roll sign
 - PreSaveAssetCheck, then Save to Development
+
+## Azure Wyrm template and skinned Play (5 December 2026)
+
+**Template.** `ServerStorage.AsuraAssets.AsuraBoss_AzureWyrm_P1` is saved in Development **v393**. It was built with `BuildBossTemplate.luau` from rig 105400497517891:
+- scale 5, 16 MeshParts, 46 bones
+- 3.57 × 2.84 × 9.51 studs at scale 1, head toward −Z, paws at y = −3
+- maps: colour 105237148039804, normal 90348142292862 and roughness 80555618742603 (each image ID resolved from its Decal in Studio), plus metalness 125081447625785, the existing flat-black map Baize uses. PbrAssets rejects a skin without all four maps ("incomplete PBR maps"), so no new upload was needed.
+- **`AsuraSoleDrop = 0.18`**: without it, his lowest skinned point stood 0.42 studs above the floor when grounded; with it, 0.03.
+
+**Body.** `BossBodies.WyrmSculpt` has 14 capsules along the skeleton: head and jaw, neck, trunk, two tail segments, four legs, and two thin Torso capsules per wing. Scored by `fit_body.py` at scale 5 against the rig's 347,050 rest vertices: 78% lie inside and 99% within 0.3 studs. The hull runs from muzzle to haunch, `ByTemplate.AsuraBoss_AzureWyrm_P1 = "WyrmSculpt"`, and `PreSaveAssetCheck` has the template entry (16 meshes, 46 bones).
+
+**Joint chains (creator's rule, 5 Dec).** The Wyrm has no exported clips. BossBones poses each bone with `CreatureBones.transform`, a pure rotation about its own joint. `test_creature_bones` now checks every Wyrm link in every attack and in flight: it turns in place, with no translation and no scale. Root and Hips are never turned, and every link names a real rig bone. The dragon map's `Spine4` link, which named no bone, is now `Spine2`.
+
+**Single client (PASS).**
+- The skin attaches with all 16 meshes (`Template:AsuraBoss_AzureWyrm_P1`, body WyrmSculpt).
+- The gate admits by Interact (`FogTraversed`), and MaxHP is 1600.
+- In 70 s of fight he was grounded and idle in 11 samples, each with his lowest skinned point 0.03 studs above the floor, and airborne in 206, with his highest root 51 above the floor.
+- The player never went lower than 2 studs above the floor.
+- **Wing roll sign checked:** on the client, the two wingtips rose and fell together in 39 of 44 moving samples, with the beast's left wing at −X.
+
+**Two players (PASS, 10/10, skinned).** `WyrmCourtMultiClient`:
+- one Interact admitted and sealed both players
+- MaxHP 1920 on the server and on both clients
+- 13 grounded samples, all within 1.5 studs of the floor
+- highest flight 51 studs above the floor
+- all six moves cued: Orbit 4, AzureTail 4, WingSweep 4, DescendingThunder 14, StormVanish 3, HeavenlyBreathRun 2
+- neither fighter went lower than 2 studs above the floor
+
+Studio was cleaned before saving (QA objects removed, no StylAnimator) and PreSaveAssetCheck read PASS (52). The save is **v393**, and `work/studio.lock` is released.
+
+**Next.**
+- A walked climb of the Storm Trail.
+- The Storm Crown kit in Blender, from the six plates.
+- Beauty captures of the skinned fight: in Play the scripted camera kept framing the court floor, so no stills of him were taken.

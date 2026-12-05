@@ -78,6 +78,26 @@ Bodies.Shapes = table.freeze({
 		c("LeftLeg", { -0.95, -1.3, 1.2 }, { -1.0, -2.55, 1.35 }, 0.45),
 		c("RightLeg", { 0.95, -1.3, 1.2 }, { 1.0, -2.55, 1.35 }, 0.45),
 	}, Box = { -0.6, 2.1, 2.4, 4.9 }, Reach = 5.8 },
+	-- The Azure Wyrm's sculpt (rig model 105400497517891, template scale 5): a long, low dragon crouched with its head down
+	-- and forward, wings half-folded over the back. Capsules follow the skeleton's joints (fit_dragon.py); fitted 5 Dec 2026
+	-- to the rig's 347,050 rest vertices in the root's frame at scale 1: 78% lie inside and 99% within 0.3 studs. Paws at
+	-- y = -3, muzzle at z -3.55, tail tip at z 5.96. The wings are thin Torso capsules (shoulder to wrist, then the finger).
+	WyrmSculpt = { Capsules = {
+		c("Head", { -0.01, -1.63, -2.64 }, { -0.01, -2.08, -3.51 }, 0.31),
+		c("Head", { -0.01, -1.86, -2.66 }, { -0.01, -2.48, -3.34 }, 0.33), -- the jaw
+		c("Torso", { -0.01, -1.58, -0.29 }, { -0.01, -1.63, -2.64 }, 0.55), -- the neck
+		c("Torso", { -0.01, -1.76, 1.81 }, { -0.01, -1.58, -0.29 }, 0.42),
+		c("Torso", { -0.01, -1.76, 1.81 }, { -0.01, -2.16, 4.31 }, 0.38), -- the tail
+		c("Torso", { -0.01, -2.16, 4.31 }, { -0.01, -2.68, 5.96 }, 0.48), -- the tail fin
+		c("LeftArm", { -0.41, -1.68, -0.24 }, { -0.76, -2.53, -0.69 }, 0.36),
+		c("RightArm", { 0.39, -1.68, -0.44 }, { 0.69, -2.53, -1.79 }, 0.46),
+		c("LeftLeg", { -0.41, -1.73, 1.71 }, { -0.51, -2.53, 1.71 }, 0.41),
+		c("RightLeg", { 0.39, -1.73, 1.36 }, { 0.59, -2.53, 0.96 }, 0.41),
+		c("Torso", { -0.36, -1.13, 0.01 }, { -1.41, -0.58, 2.91 }, 0.46), -- left wing
+		c("Torso", { -1.41, -0.58, 2.91 }, { -1.71, -1.38, 4.36 }, 0.17),
+		c("Torso", { 0.34, -1.13, 0.01 }, { 1.29, -0.23, 2.71 }, 0.48), -- right wing
+		c("Torso", { 1.29, -0.23, 2.71 }, { 1.74, -0.68, 4.11 }, 0.17),
+	}, Box = { -1.45, 1.95, 1.75, 6.45 }, Reach = 7.0 },
 })
 
 -- World-geometry hulls (size x,y,z then centre x,y,z) that stop the long bodies at pillars and walls.
@@ -89,7 +109,8 @@ local TITAN_HULL = { 5.25, 2.6, 5.05, 0.15, 0.4, -0.425 }
 Bodies.Hulls = table.freeze({ Beast = { 2.2, 1.5, 5.0, 0, -0.45, 0.05 }, Dragon = { 2.6, 1.7, 6.2, 0, -0.45, 0.4 },
 	BaizeP1Sculpt = { 2.8, 1.8, 6.35, -0.05, -0.52, -0.37 }, -- muzzle to haunch, above the paws
 	BaizeSculpt = { 3.0, 1.8, 7.2, 0, -0.4, -1.0 }, -- the sculpt's trunk from muzzle to haunch; the splayed paws and tail plume stay out
-	TitanSculpt = TITAN_HULL, Colossus = TITAN_HULL })
+	TitanSculpt = TITAN_HULL, Colossus = TITAN_HULL,
+	WyrmSculpt = { 2.0, 1.7, 5.9, 0, -1.85, -0.65 } }) -- muzzle to haunch, above the paws; the wings and tail stay out
 
 -- A production skin with its own proportions brings its own body: BossSkin swaps the hurt capsules and the hull when the
 -- skin attaches and marks the actor AsuraBody = key, so the fight reads the body players see in that phase.
@@ -97,6 +118,7 @@ Bodies.ByTemplate = table.freeze({
 	AsuraBoss_VenerableBaize_P1 = "BaizeP1Sculpt",
 	AsuraBoss_VenerableBaize_P2 = "BaizeSculpt",
 	AsuraBoss_SlumberingTitan_P1 = "TitanSculpt",
+	AsuraBoss_AzureWyrm_P1 = "WyrmSculpt",
 } :: { [string]: string })
 
 -- The world hull an actor has now: its skin's body if one is attached, else its archetype's.

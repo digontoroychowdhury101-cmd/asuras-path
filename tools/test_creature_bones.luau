@@ -132,6 +132,40 @@ check("the ritual and the grab spread them less", select(2, spread("Ritual")) < 
 check("between attacks the arms only breathe", math.abs(select(2, spread(nil))) < math.rad(3))
 check("the two arms spread to opposite sides", spreadOf.L_UpperArm ~= nil and spreadOf.R_UpperArm ~= nil and spreadOf.L_UpperArm * spreadOf.R_UpperArm < 0)
 
+-- The Azure Wyrm's 46-bone winged rig (model 105400497517891; tools/blender/boss_import/fit_dragon.py skeleton.json).
+local WYRM = {}
+for _, name in { "Root", "Hips", "Spine1", "Spine2", "Spine3", "Neck1", "Neck2", "Neck3", "Neck4", "Head", "Jaw",
+	"Tail1", "Tail2", "Tail3", "Tail4", "Tail5", "Tail6", "Tail7", "Tail8", "Tail9" } do WYRM[name] = true end
+for _, side in { "L_", "R_" } do
+	for _, name in { "Scapula", "UpperArm", "Forearm", "ForePaw", "ForeToes", "Thigh", "Shin", "HindPaw", "HindToes",
+		"Wing1", "Wing2", "Wing3" } do WYRM[side .. name] = true end
+	WYRM["Sec_" .. side .. "Membrane"] = true
+end
+local wyrm = Bones.Maps.AsuraBoss_AzureWyrm_P1
+check("the Wyrm has a bone map", wyrm ~= nil and #wyrm > 0)
+local wseen, wroles = {}, {}
+for _, link in wyrm or {} do
+	check("Wyrm " .. link.Bone .. " is a bone of the rig", WYRM[link.Bone])
+	check("Wyrm " .. link.Bone .. " is driven by one role only", not wseen[link.Bone])
+	wseen[link.Bone], wroles[link.Role] = true, true
+	check("Wyrm " .. link.Bone .. " weight is finite and at most a full turn", link.Weight == link.Weight and math.abs(link.Weight) <= 1 and link.Weight ~= 0)
+	-- joint chains only (creator, 5 Dec 2026): every pose of every role turns the bone about its own joint, never moves it
+	local rest = CF.new(1, 2, 3) * CF.Angles(0.3, -0.7, 0.2)
+	for _, attack in { "Orbit", "WingSweep", "PerilousGrab", "" } do
+		for _, airborne in { false, true } do
+			local p, y, r = Motion.angles(link.Role, 1.3, 2.1, 1, if attack == "" then nil else attack, airborne)
+			local T = Bones.transform(rest, p * link.Weight, y * link.Weight, r * link.Weight)
+			check("Wyrm " .. link.Bone .. " turns in place (" .. attack .. ")", near(T.Position, V3.zero) and near((rest * T).Position, rest.Position))
+		end
+	end
+end
+for _, role in { "LegFL", "LegFR", "LegHL", "LegHR", "Neck", "Jaw", "Tail1", "WingL", "WingR", "WingTipL", "WingTipR" } do
+	check("the Wyrm map moves " .. role, wroles[role])
+end
+check("the Wyrm's Root and Hips are never turned", not wseen.Root and not wseen.Hips)
+check("the Wyrm template brings its sculpt body", Bodies.ByTemplate.AsuraBoss_AzureWyrm_P1 == "WyrmSculpt"
+	and Bodies.Shapes.WyrmSculpt ~= nil and Bodies.Hulls.WyrmSculpt ~= nil)
+
 print(string.format("creature bones: %d passed, %d failed", passed, failed))
 if failed > 0 then error("creature bone checks failed") end
 local _ = roblox
