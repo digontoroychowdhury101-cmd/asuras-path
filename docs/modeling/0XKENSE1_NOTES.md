@@ -8,7 +8,6 @@ Add under "Standing creator decisions", after the Blender skills bullet:
 
 ```markdown
 - **Modelling study (creator, 5 Dec 2026).** Every Blender model task also reads `docs/modeling/0XKENSE1_NOTES.md` and runs its end-of-file checklist on the model before export. Where those notes and these rules disagree, these rules win (section 11 lists the cases).
-- **GPL tools (creator, 5 Dec 2026).** GPL Blender add-ons may be installed locally as tools; their code never enters this repository. Repositories with no licence stay excluded.
 ```
 
 ## Sources read
