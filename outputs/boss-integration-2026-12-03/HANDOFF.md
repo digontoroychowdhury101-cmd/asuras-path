@@ -759,3 +759,19 @@ Studio was cleaned before saving (QA objects removed, no StylAnimator) and PreSa
   - `BossBones` advances the gait at 0.9 rad per scale-1 stud. Over the stance half of each cycle, the planted foot therefore travels about 24% of the ground the body covers. Below stride 1 (speed / scale under 10) the swing shrinks further.
   - Result: the feet skate forward. A per-template cadence alone cannot fix it, because a small swing then needs very fast steps.
   - Proposed fix: a per-template leg length in `CreatureBones` that sets both the stride floor and the cadence, then a foot-contact probe in `phase_check.py` to prove it. Measure his real walk speed first. In the Underhall he may mostly stand and stomp, which would make this minor.
+
+## Storm Trail walked, and the skinned fight captured (5 December 2026)
+
+**Walked climb (single client, PASS).** Studio was synced to 02f72b1. The client's own Humanoid walked from the trailhead (`M6_StormTrail`) to the court:
+- the road to `M6_StormGlen` by pathfinding (the path solved)
+- then each stair end to end: `StormLedge1..4` and their landings, then `CrownStair` to the gate landing
+
+The walk took **127 s**, with **0 stalls**, no jumps needed, no gaps or invisible walls, and no drop over **1.7 studs**. A server Script injected in memory KO-protected the player and started them at the trailhead.
+
+Walking on into the fog wall admits the player: they come out inside the court at z −8063, and the fight starts without an Interact.
+
+**Captures** (`wyrm-apex/play/`): `skinned_fight_wide.jpg` shows Skarn on the summit among the blockout pillars, and `skinned_fight_close.jpg` shows him beside the player with his wings raised. The scales, claws and wing membranes read under the storm light.
+
+**Finding for the creator: scale.** At the fight's look scale of 2.2, the skinned Wyrm is about 21 studs long and two to three player heights tall. On the 440-stud summit that reads small for a Placidusax-scale apex. Raising it means changing his scale in the boss data (hitboxes, hull, orbit radius and breath reach scale with it, and Play needs rechecking). That is a creator decision; nothing was changed.
+
+The place is unchanged from v393, so nothing new was saved. PreSaveAssetCheck read PASS (52), and `work/studio.lock` is released.
