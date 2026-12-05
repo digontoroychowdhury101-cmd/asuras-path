@@ -492,6 +492,17 @@ local function makeClumpCard(
 	return card, image
 end
 
+-- The jian stands whole at 19 studs on the path's left verge, right of the sun's glare, where its guard reads against the
+-- hazy ranges. No pampas or flower card nearer the lens may stand across it.
+local JIAN_SPOT = Vector2.new(1.5, -19)
+local function hidesJian(x: number, z: number, width: number): boolean
+	local depth = -z
+	if depth >= -JIAN_SPOT.Y + 1 then
+		return false
+	end
+	return math.abs(x / depth - JIAN_SPOT.X / -JIAN_SPOT.Y) < 0.1 + width * 0.5 / depth
+end
+
 local function buildPampas(
 	origin: CFrame,
 	rng: Random,
@@ -522,6 +533,9 @@ local function buildPampas(
 		local size = rng:NextNumber(minH, maxH) / 0.9 -- the painted heads reach 90% of the card
 		local yaw = math.rad(rng:NextNumber(-12, 12))
 		local id = PAMPAS_CARDS[rng:NextInteger(1, #PAMPAS_CARDS)]
+		if hidesJian(cx, cz, size) then
+			return true
+		end
 		local card, image = makeClumpCard(origin, "PampasCard", cx, cz, size, yaw, id, 0.35)
 		image.ImageColor3 = Color3.fromRGB(255, 246, 232):Lerp(Color3.fromRGB(236, 214, 196), rng:NextNumber(0, 1))
 		return addSway(card, rng:NextNumber(0.6, 0.9))
@@ -692,7 +706,7 @@ local function buildFlowers(
 			end
 			local pathX = toriiX * depth / -TORII_Z
 			local pathHalfWidth = 3.5 + depth * 0.035
-			if math.abs(x - pathX) < pathHalfWidth + width * 0.3 then
+			if math.abs(x - pathX) < pathHalfWidth + width * 0.3 or hidesJian(x, -depth, width) then
 				continue
 			end
 			local moundX = (x - toriiX) / 88
@@ -749,16 +763,20 @@ end
 -- A broken spear and a rusted jian stand in the foreground (creator, 5 Dec: "a rusted sword sticking out ... half broken
 -- spear with a red ribbon attached to the top that also sways and moves with the wind"; then "much larger and ... at the
 -- forefront of the screen"). Both are Blender hero meshes in the TitleKit (tools/blender/ui/title_relics.py), stood upright
--- about their ground entry and leaned here. Their feet sit below the frame, so they rise out of the bottom edge either side
--- of the path. The ribbon is two solid Beams knotted at the spear's RibbonKnot; TitleMotion bends them with the same wind
+-- about their ground entry and leaned here. The spear rises out of the bottom edge right of the torii, 10 studs out; the
+-- jian stands whole on the path's left verge at 19, its face to the lens. The ribbon is two solid
+-- Beams knotted at the spear's RibbonKnot; TitleMotion bends them with the same wind
 -- the flowers feel, a few property writes a frame and no new instances. Without the kit meshes nothing is drawn: a Part
 -- stand-in read as a toy at this size.
 local RIBBON_RED = Color3.fromRGB(168, 22, 28)
-local SPEAR_AT = CFrame.new(14.5, GROUND_Y, -14) * CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(-4), 0, math.rad(-8))
-local JIAN_AT = CFrame.new(-4, GROUND_Y, -11) * CFrame.Angles(0, math.rad(-30), 0) * CFrame.Angles(math.rad(6), 0, math.rad(8))
+-- Heroic scale: the spear rises from the bottom edge to two-fifths of the way down the frame; the jian's hilt clears the
+-- skyline.
+local SPEAR_SCALE, JIAN_SCALE = 1.4, 1.7
+local SPEAR_AT = CFrame.new(8.5, GROUND_Y, -10) * CFrame.Angles(0, math.rad(25), 0) * CFrame.Angles(math.rad(-4), 0, math.rad(-7))
+local JIAN_AT = CFrame.new(JIAN_SPOT.X, GROUND_Y, JIAN_SPOT.Y) * CFrame.Angles(0, math.rad(12), 0) * CFrame.Angles(math.rad(6), 0, math.rad(7))
 local RIBBONS = {
-	{ Offset = 0.25, Length = 5.2, Width = 0.7, Phase = 0 },
-	{ Offset = -0.25, Length = 3.8, Width = 0.55, Phase = 2.1 },
+	{ Offset = 0.12, Length = 5.6, Width = 0.32, Phase = 0 },
+	{ Offset = -0.12, Length = 4.2, Width = 0.24, Phase = 2.1 },
 }
 
 local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
@@ -769,8 +787,20 @@ local function buildRelics(origin: CFrame, parent: Instance): { Ribbon }
 	local folder = Instance.new("Folder")
 	folder.Name = "Relics"
 	folder.Parent = parent
-	local spear = placeKit(spearMesh, origin * SPEAR_AT, folder)
-	placeKit(jianMesh, origin * JIAN_AT, folder)
+	-- A cloned MeshPart scales by Size; its offset from the ground entry and its RibbonKnot scale with it.
+	local function placeScaled(template: MeshPart, at: CFrame, scale: number): MeshPart
+		local part = placeKit(template, at, folder)
+		part.Size = template.Size * scale
+		part.CFrame = at * CFrame.new(template.CFrame.Position * scale) * template.CFrame.Rotation
+		for _, child in part:GetChildren() do
+			if child:IsA("Attachment") then
+				child.Position *= scale
+			end
+		end
+		return part
+	end
+	local spear = placeScaled(spearMesh, origin * SPEAR_AT, SPEAR_SCALE)
+	placeScaled(jianMesh, origin * JIAN_AT, JIAN_SCALE)
 
 	local knot = spear:FindFirstChild("RibbonKnot")
 	if not (knot and knot:IsA("Attachment")) then
@@ -1069,7 +1099,7 @@ local function buildPostEffects(camera: Camera?, focusDistance: number): { Insta
 	dof.FocusDistance = focusDistance
 	dof.InFocusRadius = 180
 	dof.FarIntensity = 0.25
-	dof.NearIntensity = 0.35
+	dof.NearIntensity = 0.12 -- the relics stand 10 and 19 studs out; heavier near blur smeared them
 	if camera then
 		dof.Parent = camera
 	end

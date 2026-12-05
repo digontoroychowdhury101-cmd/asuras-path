@@ -1,4 +1,4 @@
-<roblox version="4"><Item class="Folder" referent="TK7"><Properties><string name="Name">TitleKit</string></Properties>
+<roblox version="4"><Item class="Folder" referent="TK12"><Properties><string name="Name">TitleKit</string></Properties>
 <Item class="MeshPart" referent="TK1"><Properties><string name="Name">SM_TitleGround_C</string>
 <bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
 <CoordinateFrame name="CFrame"><X>0.0</X><Y>20.38701295852661</Y><Z>-1000.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
@@ -27,11 +27,25 @@
 <Content name="MeshContent"><uri>rbxassetid://131638670021629</uri></Content>
 <token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
 </Properties></Item>
-<Item class="MeshPart" referent="TK6"><Properties><string name="Name">SM_TitleTorii</string>
+<Item class="MeshPart" referent="TK6"><Properties><string name="Name">SM_TitleRelic_Jian</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>0.0</X><Y>3.9644</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.9</X><Y>9.9289</Y><Z>1.24</Z></Vector3><Vector3 name="size"><X>1.9</X><Y>9.9289</Y><Z>1.24</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://112904847654141</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties><Item class="SurfaceAppearance" referent="TK5"><Properties><string name="Name">SurfaceAppearance</string><token name="AlphaMode">0</token><Content name="ColorMapContent"><uri>rbxassetid://75693725510707</uri></Content><Content name="NormalMapContent"><uri>rbxassetid://95309162659138</uri></Content><Content name="RoughnessMapContent"><uri>rbxassetid://98451577270321</uri></Content><Content name="MetalnessMapContent"><uri>rbxassetid://115055069052399</uri></Content></Properties></Item></Item>
+<Item class="MeshPart" referent="TK9"><Properties><string name="Name">SM_TitleRelic_Spear</string>
+<bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
+<CoordinateFrame name="CFrame"><X>0.0</X><Y>5.031</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+<Vector3 name="InitialSize"><X>1.9</X><Y>12.222</Y><Z>1.7</Z></Vector3><Vector3 name="size"><X>1.9</X><Y>12.222</Y><Z>1.7</Z></Vector3>
+<Content name="MeshContent"><uri>rbxassetid://105281438493828</uri></Content>
+<token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
+</Properties><Item class="SurfaceAppearance" referent="TK7"><Properties><string name="Name">SurfaceAppearance</string><token name="AlphaMode">0</token><Content name="ColorMapContent"><uri>rbxassetid://119870134576237</uri></Content><Content name="NormalMapContent"><uri>rbxassetid://73945284008816</uri></Content><Content name="RoughnessMapContent"><uri>rbxassetid://123794704248732</uri></Content></Properties></Item><Item class="Attachment" referent="TK8"><Properties><string name="Name">RibbonKnot</string><CoordinateFrame name="CFrame"><X>-0.3408</X><Y>4.389</Y><Z>-0.0163</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item>
+<Item class="MeshPart" referent="TK11"><Properties><string name="Name">SM_TitleTorii</string>
 <bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
 <CoordinateFrame name="CFrame"><X>0.0</X><Y>22.85084342956543</Y><Z>0.0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
 <Vector3 name="InitialSize"><X>54.5</X><Y>45.70168685913086</Y><Z>6.199999809265137</Z></Vector3><Vector3 name="size"><X>54.5</X><Y>45.70168685913086</Y><Z>6.199999809265137</Z></Vector3>
 <Content name="MeshContent"><uri>rbxassetid://76038216117664</uri></Content>
 <token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
-</Properties><Item class="SurfaceAppearance" referent="TK5"><Properties><string name="Name">SurfaceAppearance</string><token name="AlphaMode">0</token><Content name="ColorMapContent"><uri>rbxassetid://127291076952571</uri></Content><Content name="NormalMapContent"><uri>rbxassetid://81252226728781</uri></Content><Content name="RoughnessMapContent"><uri>rbxassetid://126242509418997</uri></Content></Properties></Item></Item>
+</Properties><Item class="SurfaceAppearance" referent="TK10"><Properties><string name="Name">SurfaceAppearance</string><token name="AlphaMode">0</token><Content name="ColorMapContent"><uri>rbxassetid://127291076952571</uri></Content><Content name="NormalMapContent"><uri>rbxassetid://81252226728781</uri></Content><Content name="RoughnessMapContent"><uri>rbxassetid://126242509418997</uri></Content></Properties></Item></Item>
 </Item></roblox>

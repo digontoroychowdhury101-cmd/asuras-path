@@ -216,3 +216,28 @@ Single client, Studio Play at HEAD 806f271 plus this change. Orchestrator: move 
 - **Tests.** test_title_scene 94/0. New checks: kit relics placed with no Parts, two wired ribbons, the ribbon moves and keeps its length with no new instances, no relics without the kit, and a late server Sky parked at once. test_ui_rebuild 100/0.
 - **Save checks.** PreSaveAssetCheck PASS (52 checks). StylAnimator absent. QualityLevel back to Automatic in Client and Edit. The band probe removed. Studio matched HEAD plus this change. A Play smoke run of the saved code showed the title sky and atmosphere only and no new errors. Saved as Development v401. Never published.
 - **Still open:** the hero relic meshes, then their Play captures at Level21 and Level01. The near depth of field may need easing so the foreground relics stay crisp. Smoothness on a real phone also needs checking.
+
+## 6 December, tenth pass: hero spear and jian in the foreground (Development v405)
+
+Single client, Studio Play at HEAD f6d2396 plus this change. The creator rejected the Part-built relics and asked for them "much larger" and "at the forefront of the screen", built with an Opus subagent.
+
+- **Meshes.** The Opus subagent built both relics in Blender (`tools/blender/ui/title_relics.py`, procedural only, 2048 maps, no third-party sources) and uploaded them into the TitleKit, which now holds 7 pieces.
+  - `SM_TitleRelic_Spear`: a splintered, rust-banded shaft with a broken head, 12,370 tris. A `RibbonKnot` attachment marks where the ribbons tie on.
+  - `SM_TitleRelic_Jian`: a rusted jian with a guard, tassel and pommel ring, 15,278 tris, with a metalness map.
+  - Blender renders: `captures/2026-12-05_relic_spear_render.jpg` and `captures/2026-12-05_relic_jian_render.jpg`.
+  - At upload, moderation still showed the spear's roughness map and the jian's metalness map as "Reviewing". They rendered in this Play check.
+- **Placement.**
+  - The spear stands at scale 1.4, 10 studs out and right of the torii, with its foot below the frame. It reads as a dark foreground silhouette against the higanbana, and its two red ribbons stream on the field's wind.
+  - The jian stands at scale 1.7, 19 studs out, on the path's left verge, right of the sun's glare. Its hilt and guard read against the hazy far ranges.
+  - Pampas cards and flowers no longer spawn on the line of sight to the jian.
+  - Near depth-of-field intensity is now 0.12, down from 0.35, so the foreground relics stay crisp.
+- **Captures.**
+  - At Level21 (`captures/2026-12-06_hero_relics_menu_L21.jpg`), both relics read and the sun glare washes the field gold.
+  - At Level01 (`captures/2026-12-06_hero_relics_menu_L01.jpg`), both read as dark silhouettes. The ribbon flattens into a thin red arc, still clearly a ribbon.
+  - Ribbon motion: `captures/2026-12-06_hero_relics_ribbon_L21.mp4` (8 s, cropped).
+- **Tests.** test_title_scene 94/0 and test_ui_rebuild 114/0, whose kit count is now 7.
+- **Save checks.** PreSaveAssetCheck PASS (52 checks). StylAnimator absent. No QA_ instances. QualityLevel back to Automatic in Client and Edit. Studio scripts matched HEAD plus this change (0 differ). Saved as Development v405. Never published.
+- **Still open.**
+  - The creator's look at the relics.
+  - One more clean live-client run for the handover band.
+  - Smoothness on a real phone.

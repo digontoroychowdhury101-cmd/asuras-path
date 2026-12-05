@@ -61,7 +61,7 @@ for name, body in string.gmatch(kitJson, '"(SM_Title[%w_]+)": (%b{})') do
 		if id then check("title torii " .. map .. " map is in the library", string.find(library, "rbxassetid://" .. id, 1, true) ~= nil) end
 	end
 end
-check("title kit has the torii, mound and three field panels", pieceCount == 5)
+check("title kit has the torii, mound, three field panels and the two relics", pieceCount == 7)
 check("the title keeps its Part torii and field without the kit", string.find(titleScene, '"ToriiKasagi"', 1, true) ~= nil and string.find(titleScene, '"Plain"', 1, true) ~= nil)
 
 -- 2. Appearance screen: options, stepping and the shot.

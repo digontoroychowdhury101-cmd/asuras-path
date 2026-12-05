@@ -1,7 +1,7 @@
 {
   "library": "TitleKit",
-  "source": "tools/blender/ui/title_torii.py and tools/blender/ui/title_ground.py",
-  "export": "assets/source/ui/title_torii and assets/source/ui/title_ground (not in git; rebuild with the scripts)",
+  "source": "tools/blender/ui/title_torii.py, tools/blender/ui/title_ground.py and tools/blender/ui/title_relics.py",
+  "export": "assets/source/ui/title_torii, assets/source/ui/title_ground and assets/source/ui/title_relics (not in git; rebuild with the scripts)",
   "axes": "Roblox import maps Blender (x, y, z) to (-x, z, y); positions read back with InsertService:LoadAsset on 3 Dec 2026 matched",
   "credit": "Original project geometry and procedural materials",
   "physics": "Decorative. Anchored with collision, query and touch off.",
@@ -88,6 +88,50 @@
         -260.00000762939453
       ],
       "tris": 2576
+    },
+    "SM_TitleRelic_Spear": {
+      "asset": 138940884293531,
+      "mesh": 105281438493828,
+      "frame": "relic ground entry",
+      "size": [
+        1.9,
+        12.222,
+        1.7
+      ],
+      "centre": [
+        0.0,
+        5.031,
+        0.0
+      ],
+      "tris": 12370,
+      "color": 119870134576237,
+      "normal": 73945284008816,
+      "roughness": 123794704248732,
+      "knot": [
+        -0.3408,
+        9.42,
+        -0.0163
+      ]
+    },
+    "SM_TitleRelic_Jian": {
+      "asset": 116364274874933,
+      "mesh": 112904847654141,
+      "frame": "relic ground entry",
+      "size": [
+        1.9,
+        9.9289,
+        1.24
+      ],
+      "centre": [
+        0.0,
+        3.9644,
+        0.0
+      ],
+      "tris": 15278,
+      "color": 75693725510707,
+      "normal": 95309162659138,
+      "roughness": 98451577270321,
+      "metalness": 115055069052399
     }
   }
 }

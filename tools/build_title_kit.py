@@ -3,8 +3,10 @@
 
 The kit is a Folder of MeshParts mapped to ReplicatedFirst.AsurasTitle.TitleKit, so the loading screen
 has them before anything else replicates. Each MeshPart's CFrame is its place in its frame: the field
-pieces in the title origin's, the torii about its own ground centre. src/loading/TitleScene.luau clones
-them into place and sets material and colour itself. Rerun after a re-upload.
+pieces in the title origin's, the torii about its own ground centre, the relics about their ground entry.
+A piece with a "knot" gets a RibbonKnot Attachment at that point (stored part-relative, so its
+WorldPosition lands on the knot wherever the part is placed). src/loading/TitleScene.luau clones them into
+place and sets material and colour itself. Rerun after a re-upload.
 """
 import json
 from pathlib import Path
@@ -36,17 +38,25 @@ def content(name, asset):
 def piece(name, d):
     surface = ""
     if "color" in d:
+        metal = content("MetalnessMapContent", d["metalness"]) if "metalness" in d else ""
         surface = (f'<Item class="SurfaceAppearance" referent="{ref()}"><Properties><string name="Name">SurfaceAppearance</string>'
                    f'<token name="AlphaMode">0</token>{content("ColorMapContent", d["color"])}'
-                   f'{content("NormalMapContent", d["normal"])}{content("RoughnessMapContent", d["roughness"])}'
+                   f'{content("NormalMapContent", d["normal"])}{content("RoughnessMapContent", d["roughness"])}{metal}'
                    f'</Properties></Item>')
+    knot = ""
+    if "knot" in d:
+        # Attachment CFrames are relative to the part, whose CFrame sits at the bounding-box centre,
+        # so the knot (given in the piece's ground-entry frame) is offset by that centre.
+        local = [round(k - c, 4) for k, c in zip(d["knot"], d["centre"])]
+        knot = (f'<Item class="Attachment" referent="{ref()}"><Properties><string name="Name">RibbonKnot</string>'
+                f'{frame("CFrame", local)}</Properties></Item>')
     return f'''<Item class="MeshPart" referent="{ref()}"><Properties><string name="Name">{name}</string>
 <bool name="Anchored">true</bool><bool name="CanCollide">false</bool><bool name="CanQuery">false</bool><bool name="CanTouch">false</bool>
 {frame("CFrame", d["centre"])}
 {vec("InitialSize", d["size"])}{vec("size", d["size"])}
 {content("MeshContent", d["mesh"])}
 <token name="CollisionFidelity">2</token><token name="RenderFidelity">1</token>
-</Properties>{surface}</Item>'''
+</Properties>{surface}{knot}</Item>'''
 
 
 body = "\n".join(piece(n, d) for n, d in sorted(DATA["pieces"].items()))
