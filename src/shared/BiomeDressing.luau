@@ -1961,6 +1961,48 @@ local function walks(region: string): { any }
 end
 BiomeDressing.walks = walks
 
+-- Distance to a spine (a list of paths) through a 64 stud grid. Each segment is filed under every cell its box, grown by reach,
+-- touches, so a point within reach of a segment always finds it in its own cell. The query returns the exact distance (the same
+-- segDist calls and argument order as a full scan, so the same floats) whenever the true distance is reach or less, and some
+-- value above reach otherwise. Callers that only act within reach therefore behave exactly as with the full scan.
+local SPINE_CELL = 64
+function BiomeDressing.spineIndex(spine: { any }, reach: number): (number, number) -> number
+	local cells: { [number]: { number } } = {}
+	local segs: { number } = {}
+	for _, path in spine do
+		local pts = path.Points
+		for k = 2, #pts do
+			local ax, az, bx, bz = pts[k - 1][1], pts[k - 1][2], pts[k][1], pts[k][2]
+			table.insert(segs, ax)
+			table.insert(segs, az)
+			table.insert(segs, bx)
+			table.insert(segs, bz)
+			local s = #segs - 3
+			for cx = math.floor((math.min(ax, bx) - reach) / SPINE_CELL), math.floor((math.max(ax, bx) + reach) / SPINE_CELL) do
+				for cz = math.floor((math.min(az, bz) - reach) / SPINE_CELL), math.floor((math.max(az, bz) + reach) / SPINE_CELL) do
+					local key = cx * 65536 + cz
+					local list = cells[key]
+					if not list then
+						list = {}
+						cells[key] = list
+					end
+					table.insert(list, s)
+				end
+			end
+		end
+	end
+	return function(x: number, z: number): number
+		local list = cells[math.floor(x / SPINE_CELL) * 65536 + math.floor(z / SPINE_CELL)]
+		local dmin = math.huge
+		if list then
+			for _, s in list do
+				dmin = math.min(dmin, segDist(segs[s], segs[s + 1], segs[s + 2], segs[s + 3], x, z))
+			end
+		end
+		return dmin
+	end
+end
+
 -- Placements for one biome: { Placements, Heroes, Interiors, Counts, ByClass, Cells, MeshParts, PlaceholderParts, Tris, TrisLod, Bounds,
 -- Lanes, RoadSegments, Dropped }. Pure and memoised (build(id, true) rebuilds); same seed and terrain, same list.
 -- tick (optional) is called inside every long loop so a server can yield between slices (BiomeDressingService passes a pacer).
@@ -2124,18 +2166,10 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 	local list = circles(heroes, extraCircles)
 
 	-- Distance to the spine is measured from each 64 stud block's centre first: blocks farther than the reach (+ block half
-	-- diagonal) skip the exact test, which keeps the long snow and mountain spines cheap.
+	-- diagonal) skip the exact test. Both tests go through a grid index of the spine, exact up to that reach, so each query
+	-- tests only the segments near it (the full scan cost Snowfields and MountainAscent seconds of planning).
 	local spineReach, blockD = C.Half + C.Fade, {}
-	local function spineDist(x: number, z: number): number
-		local dmin = math.huge
-		for _, path in spine do
-			local pts = path.Points
-			for k = 2, #pts do
-				dmin = math.min(dmin, segDist(pts[k - 1][1], pts[k - 1][2], pts[k][1], pts[k][2], x, z))
-			end
-		end
-		return dmin
-	end
+	local spineDist = BiomeDressing.spineIndex(spine, spineReach + 46)
 	local function corridorWeight(x: number, z: number): number
 		local bx, bz = math.floor(x / 64), math.floor(z / 64)
 		local key = bx * 65536 + bz

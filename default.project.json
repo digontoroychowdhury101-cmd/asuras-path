@@ -338,6 +338,9 @@
           "BiomeDressing": {
             "$path": "src/shared/BiomeDressing.luau"
           },
+          "WaystoneSigns": {
+            "$path": "src/shared/WaystoneSigns.luau"
+          },
           "TownsfolkData": {
             "$path": "src/shared/TownsfolkData.luau"
           },

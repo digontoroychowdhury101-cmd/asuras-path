@@ -1409,6 +1409,25 @@ do
 	local lantern = got.GateWaystone_Lantern
 	check("the waystone lantern stands on the way's axis", lantern ~= nil and lantern.Z == way.A.Z)
 	check("the waystone lantern is built at any distance", lantern ~= nil and lantern.Landmark == true)
+
+	-- The carved lines (WaystoneSigns): each sign names a stele placed here; each arm is one of the sign piece's arms, used
+	-- once, follows a walkable edge out of the node the stele stands at, and is a line of 60 characters or fewer.
+	local Signs = require("../src/shared/WaystoneSigns")
+	local edges: { [string]: any } = {}
+	for _, e in O.Edges do edges[e.A .. ">" .. e.B] = e end
+	for name, sign in Signs.Signs do
+		check(name .. ": its stele is placed", got[sign.Stele] ~= nil)
+		local used: { [string]: boolean } = {}
+		for _, arm in sign.Arms do
+			check(name .. ": " .. arm.Arm .. " is an arm of the sign, used once", (arm.Arm == "ArmHigh" or arm.Arm == "ArmLow") and not used[arm.Arm])
+			used[arm.Arm] = true
+			local e = edges[arm.Leg]
+			check(name .. ": " .. arm.Leg .. " is a walkable edge", e ~= nil and #B.pathOf(arm.Leg).Points >= 2)
+			local node = e and O.Nodes[e.A]
+			check(name .. ": " .. arm.Leg .. " leaves from within 60 studs of the stele", node ~= nil and got[sign.Stele] ~= nil and dist(node.Position.X, node.Position.Z, got[sign.Stele].X, got[sign.Stele].Z) <= 60)
+			check(name .. ": " .. arm.Arm .. " carries one line of 60 characters or fewer", utf8.len(arm.Text) ~= nil and utf8.len(arm.Text) <= 60 and not string.find(arm.Text, "\n"))
+		end
+	end
 end
 
 for _, line in summary do print(line) end

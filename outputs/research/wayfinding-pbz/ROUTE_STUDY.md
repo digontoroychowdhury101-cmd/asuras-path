@@ -550,6 +550,19 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
   - The forecourt altar is `Altar_OssuaryForecourt` (Ossuary Forecourt), a new id, additive only. It stands on the forecourt's north side at (-2190, 373, -4766), off the way's axis, and is not on the tracker's long route. `tools/test_altar_ids.luau` pins every older id.
   - The court has no boss requirement: the R5 band and the border pillars already gate Frostmere.
 - The landmark loop times the walk in Studio when its queue turn comes.
+- **Arch: model script written (8 Dec).** `tools/blender/overworld/gate_terrace_arch.py` builds `Frost_Gate_Arch`.
+  - A two-centred pointed arch, 46 clear over the 44 bed, apex 34.8.
+  - 99 coursed ashlar blocks, a voussoir ring with a pendant keystone, impost bands, four buttresses, a gable with coping, two pinnacles, snow drifts, and a bronze wheel on the tympanum.
+  - A still bronze bell hangs from the keystone 30 studs up, clear of the axis.
+  - Renders wait for heavy.lock. Upload, registry and placement come after the renders pass.
+- **Door bar: nothing to build while the court has no requirement.** The bar shows only while the court is shut for a player. The orchestrator's 8 Dec ruling leaves it always open, so the bar would never appear. Build it, a BiomeDressing-free client part like M5-09's bell, when a requirement is set.
+- **Lookout: survey done (offline, `Overworld.heightAt`, 8 Dec).** The south arm gives a ledge 65 to 100 studs over the court floor:
+  - around (-2059, -4444) at 456 (cirque angle 100 degrees, radius 280);
+  - or out to (-2140, -4363) at 475 (110 degrees, radius 380).
+  - Every candidate sees the court: the sight line clears the ground by about 4.6.
+  - None sees back to the Bamboo Shrine. The arm's own crest blocks it, by 7 studs at the 110-degree, radius-380 spot and by 55 to 136 nearer the court. So the view home needs the ledge at the crest's outer edge, or a cut.
+  - The ground falls south from the terrace (410 at z -4655, 375 to 390 at z -4555), so a path leaving the terrace's south edge drops out of the axis's view.
+  - Still to do (game code, not dressing): a ground lift for the path and ledge in `TerrainDef`, the find, and the one-way forecourt gate. The gate is saved per player, as M3-01 keeps opened walls. No new mesh: the path and gate can use the Frostmere kit (`Frost_Stair_Run`, `Frost_Retaining_Wall`, `Frost_Lantern`) and Parts.
 
 **What the route relies on (for the landmark loop):**
 

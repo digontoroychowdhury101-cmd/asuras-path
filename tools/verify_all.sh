@@ -109,6 +109,7 @@ python3 tools/test_campaign_build.py
 python3 tools/test_retired_unreachable.py
 python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_biome_dressing.luau
+"$LUAU" tools/test_biome_spine_index.luau # planner corridor: the grid spine index matches the full scan within reach
 "$LUAU" tools/test_roof_fades.luau # walk-in roofs: survey keys against the kit registries, and the tagging watch
 "$LUAU" tools/test_inspection.luau # item inspection: part presets, sorting, drag and zoom rules (InspectionShots)
 "$LUAU" tools/test_boss_phase_transition.luau # boss phase 1 to 2: reveal timing, prewarm queue, timeline attribute, score crossfade
