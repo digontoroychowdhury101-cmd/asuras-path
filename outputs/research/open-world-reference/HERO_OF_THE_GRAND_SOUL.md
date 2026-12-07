@@ -484,5 +484,10 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
    - The orchestrator relayed R1, R4, R5, R8 and section 8 to the landmark loop (`local_61c51544`), with the Golden Ravine redesign as the top item. The Storm Crown's rim lip under R4's arena rule went the same way on 8 Dec.
    - Combat Systems (`local_8036ed34`) has the boss-access and combat-onboarding points.
 3. **Open.**
-   - pbz-wayfinding (`local_da4d4032`) landed checkpoint 1 on 8 Dec: its sources and traced route (`outputs/research/wayfinding-pbz/ROUTE_STUDY.md`). Compared the same day: its first region also names a far goal and a near one (R1), and its bell checkpoints and threads set originality limits on R2 and R6. Its sections 3–7, including an Asura's Path route, are still to come. Compare again when they land; this chat's notes for it are in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
+   - pbz-wayfinding (`local_da4d4032`) landed checkpoints 1 and 2 of `outputs/research/wayfinding-pbz/ROUTE_STUDY.md` on 8 Dec (sections 1–6). Compared the same day, the two references agree, and nothing conflicts:
+     - both name a far goal and a near direction early (R1; its section 6.1, item 4);
+     - both lose players who hold the tools. Here, a player with the map and fast travel did not know where to go or where the entries led (video V4@45:51–46:37). There, nothing shows the route between fixed points (its section 5). R8 and R9 here, and its item 8 (a map that shows how the roads connect, from `Overworld.Edges`), answer both;
+     - both studies recommend a rest point at the boss door (R7; its item 2). Whether the Grand Soul reference has one is still open (section 6);
+     - both keep our bells as landmarks and sound, never checkpoints, and our altars as the rest points (R2; its section 6.2). Its bell checkpoints and red threads set the originality limits in R2 and R6.
+   - Its section 7, the Asura's Path route, is still to come; compare again when it lands. This chat's notes for it are in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
    - Boss-storytelling (`local_e963c545`) overlaps R6 and R7; canon-world merges the two.
