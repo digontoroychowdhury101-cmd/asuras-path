@@ -213,6 +213,25 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
       `Characters.Teleport` (`src/server/CharacterService.luau:1910`) asks the client to stream around the destination
       without waiting for it.
   - The OS log shows bursts of 46,000 and 54,000 pages/s in that window, so part of the size is this PC's paging.
+  - **Client lead (static review and Lune probe, 8 Dec).** On any camera move over 120 studs in one frame (a teleport,
+    respawn or cut), `LandscapeBudget.Step` calls `Refresh()`.
+    - `Refresh()` runs `updatePart` on every tracked map mesh and `updateShadow` on every tagged foliage shadow, all in
+      that frame. Each row reads `Position`, and any that change write `LocalTransparencyModifier`, `Transparency` or
+      `CastShadow`.
+    - The suite pins this on purpose ("a camera jump settles every mesh in one frame"), so nothing pops.
+    - A probe on `test_landscape_far`'s fakes, with rows spread over 8,000 studs and a 7,000-stud jump:
+
+      | Rows | Ordinary frame | Jump frame | Meshes changed in that frame |
+      |---|---|---|---|
+      | 5,000 | 0.3 ms | 3.6 ms | 230 |
+      | 20,000 | 0.4 ms | 18.2 ms | 895 |
+      | 50,000 | 3.4 ms | 87.9 ms | 2,245 |
+
+      That is plain Luau. Roblox property reads and writes cost more per row.
+    - The real row count is unknown. The harness now keeps the module's own `LandscapePeakMs` and `LandscapeTracked`
+      publishes (64e627b), and queue 12 reads them at both teleports.
+    - Ruled out statically: `FoliageWind` (a short ancestor walk per added part) and `CameraClearance` (it only marks a
+      box stale).
 - **Moves.** Stalls follow specific moves:
   - AzureTail telegraph: 209 ms, 1.2 s after the telegraph.
   - WingSweep hazard: 121, 116 and 300 ms in the 0.7 s after it starts.
