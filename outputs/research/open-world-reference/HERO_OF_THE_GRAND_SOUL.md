@@ -207,6 +207,7 @@ The owners named are the sessions that hold those files today.
   The card's first line names the pavilion. The summit stays unnamed until later.
 - **Why.**
   - The reference's narration names a far goal in its first minute (beyond the castle) and a near one (the white light) (video V1@1:57–2:19).
+  - Phantom Blade Zero does the same in its first region: the hero's first line names a far town, and the stream is the near goal (`outputs/research/wayfinding-pbz/ROUTE_STUDY.md`, section 2, step 1).
   - It opens its main region by walking the player out of a dark cave into a lit vista, with the goal across a chasm (live 2026-11-09 A09–A11, E02).
   - Where it gives no such cue, players learn the wrong way by dying (video V2@3:34–3:58).
 - **Check.**
@@ -232,6 +233,7 @@ The owners named are the sessions that hold those files today.
   - A pure test that the toll's bearing equals RouteGuide's staged target, never the straight line across a ravine.
   - A Play capture with the sound source marked.
 - **Watch.** The existing bell calls (`BellCallRules`: Danger, Rest and Look here) are player-to-player pings within 60 studs. The toll is a solo cue and needs its own bell sound, so the two are never confused.
+- **Originality.** Phantom Blade Zero's checkpoints are bells. One heals, opens the map and is said to help find the path, and ringing one draws threads on the map (`ROUTE_STUDY.md` section 2, steps 4 and 9). That study's section 6 will rule out bell checkpoints and the red-thread look. The toll stays a sound from a bearing: it marks no rest point, heals nothing, draws nothing on the map, and no voice explains it. Our altars stay the rest points.
 - **Owner.** UI rebuild session (`local_648d051f`) for the compass mark; audio as the orchestrator assigns it.
 
 ### R3. The first overworld altar shows what altars do (first journey)
@@ -267,10 +269,11 @@ The owners named are the sessions that hold those files today.
   - The probe reports no unmarked lethal edge on the first journey.
   - A Studio Play walk ends with zero rescues (gate 8 of the expansion plan, widened to the whole first journey).
 - **Decided (orchestrator, 8 Dec, provisional; the creator may overrule).**
-  - On the overworld, a fall costs less than a combat death. The player returns to the last safe ground with a modest health cost, keeps progress and essence, and sees no death screen.
+  - On the overworld, a fall costs less than a combat death. The player returns to the last safe ground at a cost of 15–30% of maximum health, keeps progress and essence, and sees no death screen.
   - Inside a boss arena, a fall counts as that fight's normal defeat and retry.
+  - The landmark loop builds both halves.
 - **What the decision changes here.**
-  - Today a fall does no damage. Health drops only through the void, hazards and scripts (`CharacterService.luau:502`). An edge is lethal in effect when its drop ends over unwritten ground or below the written floor. There the overworld guard sends the body to the nearest written altar's spawn at no cost (`OverworldService.luau:571-597`). Under the decision, the guard returns the player to the last safe ground with a modest health cost instead. That needs a new safe-ground point and a health cost in the guard.
+  - Today a fall does no damage. Health drops only through the void, hazards and scripts (`CharacterService.luau:502`). An edge is lethal in effect when its drop ends over unwritten ground or below the written floor. There the overworld guard sends the body to the nearest written altar's spawn at no cost (`OverworldService.luau:571-597`). Under the decision, the guard returns the player to the last safe ground at the 15–30% health cost instead. That needs a safe-ground point and the health cost in the guard.
   - The reference had three outcomes for a fall: back to the cave, back beside the fragment, or a Defeat screen (live 2026-11-09 E03, E11, E12). One rule for the overworld and one for arenas removes that guesswork.
   - The lip rule still stands. A cheaper fall still costs the player the route they were reading.
   - Every arena with an open edge must show that edge before the fight starts, because a fall there now ends the attempt. Today that is the Storm Crown:
@@ -294,11 +297,11 @@ The owners named are the sessions that hold those files today.
 - **Why.**
   - The reference warns of a too-hard place only through a greyed map list (live 2026-11-09 A02), or by letting an over-levelled enemy kill the player (video V2@3:34–3:58).
   - Deepwoken puts its harder sea behind gates in a wall, and its wiki gives a power band for the starter island (DEEPWOKEN_COMPARISON.md, D-02 and D-07).
-  - A visible gate that reports the danger lets the player choose, instead of learning by dying.
+  - A visible gate that states the level a region was made for lets the player choose, instead of learning by dying.
 - **Check.**
   - A layout test that each main-road crossing has a pillar pair within 60 studs of the road.
   - A pure test of the sigil rule against the level bands.
-- **Settled (orchestrator, 8 Dec; the creator may overrule).** `outputs/orchestration/LEVEL_BANDS_2026-12-08.md` sets the bands against the player's `AsuraLevel`: the Bellwood 1–4, Frostmere and Amberfall 3–5, the Saltreach 4–6, the Ashen Stair 5–7. The sigils only advise, and no pillar blocks a path. Pillars stand at all five main-road crossings, not just the three above, and none goes on the Shen barrier or the lake gate.
+- **Settled (orchestrator, 8 Dec; the creator may overrule).** The bands, the sigil rule and the pillar sites are in [LEVEL_BANDS_2026-12-08.md](../../orchestration/LEVEL_BANDS_2026-12-08.md). One correction to this recommendation: no foe is stronger in a later region, so a band states the level a region was made for, not how strong its enemies are.
 - **Owner.** Landmark and biome loop for the pillars, the sigil states and the band data.
 
 ### R6. Six chains point the way to the six sovereigns (boss access: finding and returning)
@@ -324,6 +327,7 @@ The owners named are the sessions that hold those files today.
 - **Why.**
   - Reference players reach later bosses by memory and NPC leads, and still lose the way (video V3@2:42–2:56; V4@44:33–46:37).
   - This turns a fact of our canon into the finder, so the cue explains itself inside the story.
+- **Originality.** In Phantom Blade Zero, red threads pull the hero toward a checkpoint and close paths (`ROUTE_STUDY.md` section 2, steps 4 and 9). The chains here stay a compass mark at a bearing: no strand in the world, no line on the map, and nothing that blocks a path.
 - **Check.**
   - A pure test that each chain's bearing equals the court gate's bearing.
   - A pure test that a chain appears only after its court's required boss has fallen.
@@ -480,5 +484,5 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
    - The orchestrator relayed R1, R4, R5, R8 and section 8 to the landmark loop (`local_61c51544`), with the Golden Ravine redesign as the top item. The Storm Crown's rim lip under R4's arena rule went the same way on 8 Dec.
    - Combat Systems (`local_8036ed34`) has the boss-access and combat-onboarding points.
 3. **Open.**
-   - pbz-wayfinding (`local_da4d4032`) stopped before its route study landed (`CANON_MAP.md` section 5.5), so the turn at the clue standards and the gate's look from a distance have no study yet. Its notes from this chat wait in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
+   - pbz-wayfinding (`local_da4d4032`) landed checkpoint 1 on 8 Dec: its sources and traced route (`outputs/research/wayfinding-pbz/ROUTE_STUDY.md`). Compared the same day: its first region also names a far goal and a near one (R1), and its bell checkpoints and threads set originality limits on R2 and R6. Its sections 3–7, including an Asura's Path route, are still to come. Compare again when they land; this chat's notes for it are in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
    - Boss-storytelling (`local_e963c545`) overlaps R6 and R7; canon-world merges the two.
