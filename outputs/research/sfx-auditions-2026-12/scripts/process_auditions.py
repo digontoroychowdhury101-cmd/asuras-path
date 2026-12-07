@@ -87,9 +87,16 @@ SOUNDS = {
     "skarn_storm": dict(set="skarn", cls="bed", label="Skarn: storm-bed rumble", secs=10.0, infl=0.4, loop=True,
         prompt="Low distant storm rumble: continuous deep thunder rolling far off inside heavy clouds, a slow sub-bass drone with faint static crackles. No rain, no howling wind, no close strike, no voices, no music.",
         takes={"a": "xVLdlMMbJlsMiGe6p5JU", "b": "xxPjlcuUOs9WyrY0jm7P"}),
+    # Follow-up (8 Dec, about 03:45 AEDT, orchestrator): a steady bed to sit under the swell, and an upper wing layer for phones.
+    "skarn_bed": dict(set="skarn", cls="bed", label="Skarn: steady storm bed", secs=10.0, infl=0.5, loop=True,
+        prompt="Steady distant thunder rumble bed: constant low rolling thunder far away inside heavy storm clouds, the same even level from start to end, no swells, no sudden strikes, faint static crackle. No rain, no howling wind, no voices, no music.",
+        takes={"a": "HePRjhlHYGwQHfsjUNCC", "b": "MfpkLa1qgqnqDHaYbi4X"}),
+    "skarn_push": dict(set="skarn", cls="hit", label="Skarn: wing push (upper layer)", secs=1.0, infl=0.5, loop=False,
+        prompt="One huge leathery wing flap: a fast whoosh of air pushed through a heavy membrane, airy swish with a soft leathery snap at the end of the stroke, close, dry. No voices, no roar, no music.",
+        takes={"a": "jl4QPinmZcw0Vw5Okhdo", "b": "ITdSxAWWMqWBAJJ78Ut1", "c": "1bjPamK9Z7vOZVzXcDYp"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
-RULES = {"hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
+RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks
 XF = 1.0      # s, loop crossfade
 GAP = 0.25    # s of silence between steps on a sheet
@@ -307,11 +314,18 @@ def raw_stats(x, sr):
             "lr_corr": corr, "mono_loss_db": loss}
 
 
+def phone(x, sr):
+    """Phone-speaker simulation: 4th-order 300 Hz high-pass, then 4th-order 8 kHz low-pass."""
+    sos = butter(4, 8000.0, "lowpass", fs=sr, output="sos")
+    y = highpass(x, sr, 300.0, 4)
+    return np.stack([sosfilt(sos, y[:, c]) for c in range(y.shape[1])], axis=1)
+
+
 def out_stats(back, bs):
     """lufs_small: integrated loudness after a 4th-order 300 Hz high-pass, a rough stand-in for phone and laptop speakers."""
     li, padded = lufs_i(back, bs)
     return {"seconds": len(back) / bs, "channels": back.shape[1], "lufs_i": li, "lufs_padded": padded, "mmax": mmax(back, bs), "tp": tpeak(back),
-            "lufs_small": lufs_i(highpass(back, bs, 300.0, 4), bs)[0]}
+            "lufs_small": lufs_i(highpass(back, bs, 300.0, 4), bs)[0], "lufs_phone": lufs_i(phone(back, bs), bs)[0]}
 
 
 def record(sound, take, kind, name, srcs, raw, out, lv, **extra):
@@ -535,7 +549,7 @@ def flat_row(row):
          "downmix": row.get("downmix", ""),
          "gain_db": rnd(lv.get("gain_db")), "limiter_db": rnd(lv.get("limiter_db")), "shortfall_lu": rnd(lv.get("shortfall_lu")),
          "seconds": rnd(out["seconds"], 3), "channels": out["channels"], "lufs_i": rnd(out["lufs_i"]), "lufs_i_padded": out["lufs_padded"],
-         "mmax": rnd(out["mmax"]), "true_peak_dbtp": rnd(out["tp"]), "lufs_small_speaker": rnd(out["lufs_small"]),
+         "mmax": rnd(out["mmax"]), "true_peak_dbtp": rnd(out["tp"]), "lufs_small_speaker": rnd(out["lufs_small"]), "lufs_phone": rnd(out.get("lufs_phone")),
          "onset_ms": (row.get("cut") or {}).get("onset_ms"),
          "attacks_ms": " ".join(str(a) for a in row.get("attacks", [])), "centroid_hz": rnd(row.get("centroid"), 0)}
     for n, _, _ in BANDS:
@@ -593,7 +607,7 @@ def page():
         out.append(f"<h2>{esc(s['label'])}</h2><p class=\"p\">{esc(s['prompt'])}</p>"
                    f"<p>{s['secs']} s, prompt influence {s['infl']}{', loop on' if s['loop'] else ''}. Level: {rule}.</p>")
         out.append("<table><tr><th>File</th><th>Listen</th><th>Seconds</th><th>LUFS-I</th><th>M max</th><th>True peak</th>"
-                   "<th>Small speaker</th><th>Notes</th></tr>")
+                   "<th>Small speaker</th><th>Phone</th><th>Notes</th></tr>")
         for row in ROWS:
             if row["sound"] != sound or row["kind"] == "step":
                 continue
@@ -601,7 +615,7 @@ def page():
             loop = " loop" if row["kind"] in ("loop", "chain") else ""
             out.append(f"<tr><td>{esc(row['file'])}</td><td><audio controls preload=\"none\"{loop} src=\"{esc(row['file'])}\"></audio></td>"
                        f"<td>{o['seconds']:.2f}</td><td>{o['lufs_i']:.1f}</td><td>{o['mmax']:.1f}</td><td>{o['tp']:.1f}</td>"
-                       f"<td>{o['lufs_small']:.1f}</td><td>{esc(notes(row))}</td></tr>")
+                       f"<td>{o['lufs_small']:.1f}</td><td>{o.get('lufs_phone', float('nan')):.1f}</td><td>{esc(notes(row))}</td></tr>")
         out.append("</table>")
     out.append("</body></html>")
     return "\n".join(out)
@@ -617,6 +631,144 @@ def jsonable(o):
     return str(o)
 
 
+def bandpass(m, sr, lo, hi, order=2):
+    sos = butter(order, [lo, hi], "bandpass", fs=sr, output="sos")
+    return sosfilt(sos, m)
+
+
+def env_lin(m, sr, win=0.010):
+    return np.sqrt(uniform_filter1d(m ** 2, size=max(1, int(win * sr))))
+
+
+def phone_db(y, sr):
+    return lufs_i(phone(y, sr), sr)[0]
+
+
+def fit_layer(base, layer, sr, want_phone=-27.0):
+    """Mix gain for an upper layer: the lowest that lifts the levelled mix to want_phone LUFS through the phone simulation,
+    and never more than 3 LU under the base's own loudness, so the sub-bass body stays the larger part."""
+    lb = lufs_i(base, sr)[0]
+    best = None
+    for rel in np.arange(-24.0, -2.9, 0.5):  # layer loudness relative to the base, LU
+        g = lin(lb + rel - lufs_i(layer, sr)[0])
+        y, lv = level(base + layer * g, sr, "hit")
+        best = (rel, y, lv)
+        if phone_db(y, sr) >= want_phone:
+            break
+    return best
+
+
+def oneshot_mono(src, sr_expect=None):
+    x, sr = load(src)
+    if raw_stats(x, sr)["dc"] > 0.002:
+        x = x - x.mean(axis=0)
+    mono, how = to_mono(highpass(x, sr, *HP_ONESHOT))
+    y, cut = trim(mono, sr)
+    return y, sr, cut
+
+
+def whump_layers():
+    """Phone-audible upper layers for the wing whump (orchestrator, 8 Dec: heard on phones, felt in the sub-bass).
+    offline: soft saturation of the whump itself (tanh, the harmonics kept from 250 Hz to 2 kHz) plus an air push, white
+    noise band-passed to 1-3 kHz and shaped by the whump's own 10 ms envelope. Fixed noise seed, so a re-run gives the
+    same audio. push_X: the whump with generated wing-push take X laid on at the whump's onset."""
+    rng = np.random.default_rng(20261208)
+    for take in SOUNDS["skarn_whump"]["takes"]:
+        src = os.path.join(RAW, f"skarn_whump_{take}.mp3")
+        y, sr, cut = oneshot_mono(src)
+        m = y[:, 0]
+        pk = np.abs(m).max() + 1e-12
+        harm = bandpass(np.tanh(4.0 * m / pk) * pk, sr, 250.0, 2000.0)
+        e = env_lin(m, sr)
+        air = bandpass(rng.standard_normal(len(m)), sr, 1000.0, 3000.0) * (e / (e.max() + 1e-12)) ** 1.5
+        layer = (harm / (np.abs(harm).max() + 1e-12) + 0.7 * air / (np.abs(air).max() + 1e-12))[:, None]
+        rel, out, lv = fit_layer(y, layer, sr)
+        name = f"skarn_whump_{take}_phone.ogg"
+        back, bs, gapless, _ = encode(os.path.join(OUT, name), out, sr, RULES["hit"][1])
+        cen, bands = spectrum(back[:, 0], bs)
+        record("skarn_whump", take, "layered", name, [src], None, out_stats(back, bs), lv, centroid=cen, bands=bands, gapless=gapless,
+               note=f"offline upper layer (saturation harmonics 250 Hz-2 kHz + 1-3 kHz air push) at {rel:+.1f} LU against the whump")
+    base_take = "b"  # the provisional whump pick
+    src = os.path.join(RAW, f"skarn_whump_{base_take}.mp3")
+    y, sr, cut = oneshot_mono(src)
+    for take in SOUNDS["skarn_push"]["takes"]:
+        psrc = os.path.join(RAW, f"skarn_push_{take}.mp3")
+        p, psr, pcut = oneshot_mono(psrc)
+        assert psr == sr
+        n = max(len(y), len(p))
+        a = np.zeros((n, 1)); a[:len(y)] = y
+        b = np.zeros((n, 1)); b[:len(p)] = p
+        rel, out, lv = fit_layer(a, b, sr)
+        name = f"skarn_whump_{base_take}_push_{take}.ogg"
+        back, bs, gapless, _ = encode(os.path.join(OUT, name), out, sr, RULES["hit"][1])
+        cen, bands = spectrum(back[:, 0], bs)
+        record("skarn_push", take, "layered", name, [src, psrc], None, out_stats(back, bs), lv, centroid=cen, bands=bands, gapless=gapless,
+               note=f"whump {base_take} with generated wing push {take} at its onset, push at {rel:+.1f} LU against the whump")
+
+
+def swell_oneshots():
+    """The storm takes as one-shots for the cloud tell: stereo (2D), 30 Hz high-pass, the near-silent lead cut to 0.25 s
+    before the envelope first comes within 20 dB of its peak, 50 ms fade in and 400 ms fade out, levelled to -24 LUFS-I."""
+    for take in SOUNDS["skarn_storm"]["takes"]:
+        src = os.path.join(RAW, f"skarn_storm_{take}.mp3")
+        x, sr = load(src)
+        raw = raw_stats(x, sr)
+        x = highpass(x - x.mean(axis=0), sr, *HP_ONESHOT)
+        e = env_db(x.mean(axis=1), sr, 0.250)  # 250 ms, so a single static crackle does not set the peak
+        a = max(0, int(np.argmax(e >= e.max() - 20.0)) - int(0.25 * sr))
+        y = fade(x[a:], int(0.050 * sr), int(0.400 * sr))
+        y, lv = level(y, sr, "swell")
+        name = f"skarn_storm_{take}_swell.ogg"
+        back, bs, gapless, _ = encode(os.path.join(OUT, name), y, sr, RULES["swell"][1])
+        hop = int(0.01 * bs)
+        km = kweight(back, bs)
+        w = int(0.4 * bs)
+        ms = [float((km[i:i + w] ** 2).sum(axis=1).mean()) for i in range(0, max(1, len(km) - w), hop)]
+        peak_s = (int(np.argmax(ms)) * hop + w / 2) / bs
+        cen, bands = spectrum(back.mean(axis=1), bs)
+        record("skarn_storm", take, "swell", name, [src], raw, out_stats(back, bs), lv, centroid=cen, bands=bands, gapless=gapless,
+               swell_db=swell(back, bs), note=f"one-shot swell, cut {a / sr:.2f} s of lead; loudest 400 ms centred at {peak_s:.2f} s")
+
+
+def steady_bed(seconds=16.0, grain=2.5, xf=0.8):
+    """A steady storm bed built from the generated "steady" takes, which each came back as a single swell after about 3 s
+    of near silence. Only the sustained part of each take is used: 250 ms envelope within 14 dB of that take's peak, in runs
+    of at least 1 s, with both takes matched to one loudness first. Grains of 2.5 s are drawn from those runs (fixed seed)
+    and chained with 0.8 s equal-power crossfades, and the result is closed into a loop like the others."""
+    rng = np.random.default_rng(20261208)
+    runs, srcs, sr0 = [], [], None
+    for take in SOUNDS["skarn_bed"]["takes"]:
+        src = os.path.join(RAW, f"skarn_bed_{take}.mp3")
+        x, sr = load(src)
+        sr0 = sr0 or sr
+        x = highpass(x - x.mean(axis=0), sr, *HP_ONESHOT)
+        x = x * lin(-28.0 - lufs_i(x, sr)[0])
+        e = env_db(x.mean(axis=1), sr, 0.250)
+        ok = e >= e.max() - 14.0
+        edges = np.flatnonzero(np.diff(np.concatenate([[0], ok.astype(int), [0]])))
+        for s, t in zip(edges[::2], edges[1::2]):
+            if t - s >= int(1.0 * sr):
+                runs.append(x[s:t])
+        srcs.append(src)
+    g, n = int(grain * sr0), int(xf * sr0)
+    co, si = xfade(n)
+    out = None
+    while out is None or len(out) < int(seconds * sr0) + int(XF * sr0):
+        r = runs[int(rng.integers(len(runs)))]
+        a = int(rng.integers(0, max(1, len(r) - g)))
+        piece = r[a:a + g]
+        if len(piece) < 2 * n:
+            continue
+        out = piece if out is None else np.vstack([out[:-n], out[-n:] * co + piece[:n] * si, piece[n:]])
+    y, lv = level(loop_one(out, sr0), sr0, "bed")
+    name = "skarn_bed_steady_loop.ogg"
+    back, bs, gapless, _ = encode(os.path.join(OUT, name), y, sr0, RULES["bed"][1])
+    cen, bands = spectrum(back.mean(axis=1), bs)
+    record("skarn_bed", "ab", "chain", name, srcs, None, out_stats(back, bs), lv, seam=seam(back, bs), swell_db=swell(back, bs),
+           lra=lra(back, bs), centroid=cen, bands=bands, gapless=gapless,
+           note=f"steady bed from the sustained parts of both takes ({len(runs)} runs), {grain} s grains, {xf} s crossfades")
+
+
 STEP_TAKES = [footstep_steps(sound, take) for sound, s in SOUNDS.items() if s["cls"] == "steps" for take in s["takes"]]
 STEP_LEVEL = step_level(STEP_TAKES)
 for sound, s in SOUNDS.items():
@@ -629,6 +781,10 @@ for sound, s in SOUNDS.items():
                 footstep_files(info, STEP_LEVEL)
     else:
         beds(sound)
+if args.set == "skarn":
+    swell_oneshots()
+    steady_bed()
+    whump_layers()
 
 flat = [flat_row(r) for r in ROWS]
 with open(os.path.join(OUT, "manifest.csv"), "w", newline="", encoding="utf-8") as f:
