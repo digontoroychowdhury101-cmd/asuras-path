@@ -15,16 +15,17 @@ local C = Sakura.Colors
 local HEIGHT = 3.4 -- studs above the root part
 local WIDTH = 150 -- health bar width (px)
 -- The ring turns gold this long before impact: the deflect window from the combat rules plus a
--- reaction lead. A player who presses on seeing the gold, about 0.12 s later, lands inside the
--- window; a cue at the window's own start would leave 0.10 s, too short to react to.
-Plate.ReactionLead = 0.12
+-- reaction lead (TIMING_CONTRACT: cue = DeflectWindow + ReactionLead). A press counts for a
+-- reaction time from the lead to the lead plus the window: 0.17 to 0.27 s, around ordinary
+-- reaction. A cue at the window's own start would leave 0.10 s, too short to react to.
+Plate.ReactionLead = 0.17
 local PARRY_WINDOW = Settings.Posture.DeflectWindow + Plate.ReactionLead
 local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Perilous = "PERILOUS" }
 
 export type Plate = {
 	Gui: BillboardGui, Name: TextLabel, Fill: Frame, Trail: Frame, Posture: Frame, Track: Frame, PostureTrack: Frame, Warn: Frame, Ring: Frame, RingStroke: UIStroke,
 	Cue: TextLabel, Icon: CanvasGroup?, IconKind: string, Trailing: number, Raw: string, Class: string, Start: number, Impact: number, Counter: string?,
-	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row,
+	Adornee: BasePart?, Mode: string, Lift: number, Knots: KnotPips.Row, OpenMark: TextLabel, OpenShown: boolean,
 	FillRatio: number, TrailRatio: number, PostureRatio: number, PostureColor: Color3, NameColor: Color3,
 	DeferredTelegraphTime: number?, WarningShown: boolean, RingScale: number, RingColor: Color3, RingThickness: number, CueText: string, CueColor: Color3,
 }
@@ -68,12 +69,18 @@ function Plate.build(gui: ScreenGui, entity: any, range: number): Plate
 	local posture = HudKit.make("Frame", postureTrack, {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
 	}) :: Frame
+	-- "OPEN" beside the posture bar while the foe can neither guard nor deflect: the recoil after a
+	-- deflected blow or a dodged swing's recovery, the window for a free counter. Steady, never flashing.
+	local openMark = HudKit.label(billboard, "OPEN", 10, Enum.Font.GothamBold, C.Ivory, {
+		Name = "Open", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, WIDTH * 0.375 + 4, 0, 67), Size = UDim2.fromOffset(30, 12),
+		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.2, Visible = false,
+	})
 	-- A guard's knots sit under the posture bar, where the eye already is when the stance breaks.
 	local knots = KnotPips.build(billboard, UDim2.new(0.5, 0, 0, 72), Vector2.new(0.5, 0), 10, C.Crimson, C.Gold)
 	return {
 		Gui = billboard, Name = name, Fill = fill, Trail = trail, Posture = posture, Track = track, PostureTrack = postureTrack, Warn = warn, Ring = ring, RingStroke = ringStroke,
 		Cue = cue, Icon = nil, IconKind = "", Trailing = 1, Raw = "", Class = "", Start = 0, Impact = 0, Counter = nil,
-		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots,
+		Adornee = entity.Root, Mode = "Hidden", Lift = 0, Knots = knots, OpenMark = openMark, OpenShown = false,
 		FillRatio = 1, TrailRatio = 1, PostureRatio = 0, PostureColor = C.Gold, NameColor = C.Ivory,
 		DeferredTelegraphTime = nil, WarningShown = false, RingScale = 1, RingColor = C.Ivory, RingThickness = 2, CueText = "", CueColor = C.Ivory,
 	}

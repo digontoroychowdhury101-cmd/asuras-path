@@ -21,7 +21,7 @@ end
 local clock = 0
 local Colors = { Ivory = "Ivory", Crimson = "Crimson", Gold = "Gold" }
 local function plate(): any
-	return { Gui = { Destroy = function() end }, Posture = {}, Fill = {}, Trail = {}, Name = {}, Trailing = 1 }
+	return { Gui = { Destroy = function() end }, Posture = {}, Fill = {}, Trail = {}, Name = {}, Trailing = 1, OpenMark = { Visible = false }, OpenShown = false }
 end
 local knotDraws: { any } = {}
 local modules: { [string]: any } = {
@@ -100,14 +100,26 @@ check(total == 0, "a NaN value draws nothing")
 total, left = Pips.count(9, 0)
 check(total == 4 and left == 4, "no more than four marks")
 
+-- The "OPEN" mark follows the snapshot's Open flag (counter window), steady while it holds.
+foe.Snapshot.Open = true
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Visible == true, "an open foe shows the OPEN mark")
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Visible == true, "the OPEN mark holds steady while the foe stays open")
+foe.Snapshot.Open = nil
+Bars.step(view, 1 / 12, nil, nil)
+check(view.Plates[foe].OpenMark.Visible == false, "the OPEN mark clears with the flag (and stays off before the field exists)")
+local callouts = fs.readFile("src/client/Controllers/CombatCallouts.luau")
+check(string.find(callouts, "snapshot.Open ~= true", 1, true) ~= nil, "an open fighter's Blockstun never reads as guarding")
+
 -- The parry cue follows the combat rule's deflect window plus a reaction lead, never a bare literal.
 local plateSource = fs.readFile("src/client/Controllers/EnemyPlate.luau")
 local CombatSettings = require("../src/shared/CombatSettings")
 local lead = tonumber(string.match(plateSource, "Plate%.ReactionLead = ([%d%.]+)"))
 check(string.find(plateSource, "PARRY_WINDOW = Settings.Posture.DeflectWindow + Plate.ReactionLead", 1, true) ~= nil,
 	"the parry cue is read from CombatSettings.Posture.DeflectWindow")
-check(lead ~= nil and lead > 0.08 and lead < 0.2, "the reaction lead is a human reaction time")
-check(lead ~= nil and math.abs(CombatSettings.Posture.DeflectWindow + lead - 0.22) < 1e-9, "the cue still turns gold 0.22 s before impact at today's window")
+check(lead ~= nil and lead >= 0.12 and lead <= 0.25, "the reaction lead is a human reaction time")
+check(lead ~= nil and math.abs(lead - 0.17) < 1e-9, "the lead is the timing contract's 0.17 s (gold 0.27 s before impact at today's window)")
 
 print(string.format("enemy bars: %d passed, %d failed", passed, failed))
 if failed > 0 then error("enemy bars regression failed") end

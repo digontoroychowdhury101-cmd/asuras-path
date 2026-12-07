@@ -9,7 +9,7 @@ local Contact = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.C
 local DuoBars = require(script.Parent:WaitForChild("DuoBars") :: ModuleScript)
 local Callouts = {}
 local MAX_POPUPS, POPUP_TIME, CALLOUT_TIME = 16, 0.85, 0.75
-local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblow = true }
+local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblow = true, Armored = true } -- Armored: a hit hyper armour took without a stagger
 local WARNING, CRITICAL, INFO = 3, 2, 1
 export type View = {
 	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number,
@@ -100,8 +100,8 @@ function Callouts.event(view: View, event: any): number?
 	local amount = tostring(math.max(1, math.floor(event.Value + 0.5)))
 	if DAMAGE_KINDS[event.Kind] then
 		local special = event.Kind == "CounterHit" or event.Kind == "Deathblow"
-		popup(view, target, amount, if onMe then C.Danger elseif special then C.Gold else C.Ivory, if special then 30 else 24)
-		if mine and event.Kind == "CounterHit" then shout(view, "COUNTER", C.Gold, 34) end
+		if event.Kind ~= "Armored" or event.Value > 0 then popup(view, target, amount, if onMe then C.Danger elseif special then C.Gold else C.Ivory, if special then 30 else 24) end -- armour that held for 0 shows no number
+		if mine and event.Kind == "CounterHit" then shout(view, "COUNTER", C.Gold, 34) elseif mine and event.Kind == "Armored" then shout(view, "ARMOURED · NO STAGGER", C.Muted, 28) end
 		if mine and event.Kind == "Deathblow" then shout(view, "DEATHBLOW", C.Danger, 46, CRITICAL) end
 	elseif event.Kind == "Block" then
 		popup(view, target, if event.Value >= 1 then amount else "Blocked", C.Muted, 18)
@@ -137,7 +137,7 @@ function Callouts.step(view: View, dt: number, snapshot: any?, hidden: boolean)
 		view.Text.BorderSizePixel = 0
 	end
 	local state = if snapshot then snapshot.State else "Idle"; view.OwnState = state
-	local guarding = snapshot ~= nil and not hidden and (snapshot.Blocking or state == "Blocking" or state == "Blockstun" or state == "Deflecting")
+	local guarding = snapshot ~= nil and not hidden and snapshot.Open ~= true and (snapshot.Blocking or state == "Blocking" or state == "Blockstun" or state == "Deflecting") -- Open: a deflected recoil or dodged recovery is a Blockstun that cannot guard
 	view.Guard.Visible = guarding
 	if guarding and snapshot then
 		local p = math.clamp(snapshot.Posture / math.max(snapshot.PostureCapacity, 1), 0, 1)

@@ -109,6 +109,11 @@ function Bars.step(view: View, dt: number, locked: any?, focus: any?)
 				plate.Posture.BackgroundColor3 = postureColor
 			end
 			KnotPips.draw(plate.Knots, entity.Model)
+			local open = snapshot.Open == true and placement.Mode ~= "Hidden"
+			if open ~= plate.OpenShown then
+				plate.OpenShown = open
+				plate.OpenMark.Visible = open
+			end
 			local nameColor = if entity == locked then C.Gold else C.Ivory
 			if nameColor ~= plate.NameColor then
 				plate.NameColor = nameColor

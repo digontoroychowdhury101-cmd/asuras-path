@@ -88,3 +88,11 @@ The Respite menu's Appearance route now opens a dedicated screen, `CharacterCust
 - Local: `test_look_rules` 102/0 and `test_look_service` 75/0, both run by verify_all. `test_ui_rebuild` loads the screen with stubbed services and checks the turned shot and the close, unbind and key wiring.
 - Static review by an Opus reviewer: five confirmed bugs, all fixed. Cancel was dropped when the bucket was empty, previews read the profile before the rate check, the client gave up on Apply before the server, Cancel and Apply could race, and a late respawn preview could reach a newer screen. The hangs on a partly synced place are fixed too.
 - **Owed:** Studio single-client and two-player runs (queued in `work/STUDIO_QUEUE.md`).
+
+## Combat Systems HUD requests (8 December)
+
+- **Parry cue:** the enemy plate's gold "PARRY!" ring reads `CombatSettings.Posture.DeflectWindow` plus `Plate.ReactionLead` (0.17 s). Today it turns gold 0.27 s before impact, so a press counts for reaction times from 0.17 to 0.27 s. The rule is recorded in Combat Systems' `TIMING_CONTRACT.md`.
+- **Open:** while `snapshot.Open` is true (a deflected attacker's recoil, or a dodged swing's recovery), the guard ring does not read as guarding, and the enemy plate shows a steady "OPEN" beside its posture bar.
+- **Clean evade:** an own `Evade` with Value > 0 reads "CLEAN EVADE · COUNTER" instead of "EVADED".
+- **Armoured hit:** an `Armored` contact pops its damage number (none when it dealt 0 health), and the attacker reads "ARMOURED · NO STAGGER".
+- All four are safe before the combat branch merges: the new fields are nil and the new event never arrives, so today's screens are unchanged. Tests: `test_enemy_bars` and `test_combat_contact`.
