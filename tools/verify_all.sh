@@ -125,6 +125,7 @@ python3 tools/lune_compat.py tools/test_frostmere_dragon.luau # Frostmere Ice Dr
 python3 tools/lune_compat.py tools/test_frostmere_observatory.luau # Frostmere Ruined Observatory slots (LANDMARK-BUILD-SPEC 4), same reason
 python3 tools/lune_compat.py tools/test_frostmere_ossuary.luau # Frostmere Ossuary bell tower slots (LANDMARK-BUILD-SPEC 4)
 python3 tools/lune_compat.py tools/test_ossuary_bell_wiring.luau # Frostmere Ossuary bell wiring
+python3 tools/lune_compat.py tools/test_region_gates.luau # R5 level bands and the sealing pillars at the main-road borders
 
 echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_backend.luau

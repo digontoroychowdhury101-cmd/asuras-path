@@ -57,6 +57,11 @@ Overworld.Regions = {
 	-- folder up recursively, and one root suppresses the greybox of every overworld region.
 	AshColosseum = region("AshColosseum", "Ash Colosseum", "Sanctum", box(-7270, -7130, -8325, -8175, 1565, 1635), { 58, 54, 52 }, "Basalt", "EmberCrowd"),
 }
+-- Level bands (R5; outputs/orchestration/LEVEL_BANDS_2026-12-08.md): the AsuraLevel a first-time player should have on arrival. They
+-- state design intent only (no enemy has a level). The sealing pillars' sigils read them (RegionGates); the Ash Colosseum has none.
+for id, band in { Forest = { 1, 4 }, Snowfields = { 3, 5 }, GoldenRavine = { 3, 5 }, AridBasin = { 4, 6 }, MountainAscent = { 5, 7 } } do
+	Overworld.Regions[id].LevelBand = { Min = band[1], Max = band[2] }
+end
 
 -- Shared borders: 150..400 stud authored bands (terrain, vegetation and material gradient).
 Overworld.Bands = {

@@ -512,6 +512,9 @@
           "EnvironmentProfiles": {
             "$path": "src/shared/EnvironmentProfiles.luau"
           },
+          "RegionGates": {
+            "$path": "src/shared/RegionGates.luau"
+          },
           "RouteGates": {
             "$path": "src/shared/RouteGates.luau"
           }
@@ -929,6 +932,9 @@
           "SanctuaryEcology": {
             "$path": "src/server/Services/SanctuaryEcology.luau"
           },
+          "RegionGateService": {
+            "$path": "src/server/Services/RegionGateService.luau"
+          },
           "RouteGates": {
             "$path": "src/server/Services/RouteGates.luau"
           },
@@ -1059,6 +1065,9 @@
         },
         "Lift": {
           "$path": "src/client/Controllers/Lift.client.luau"
+        },
+        "RegionSigils": {
+          "$path": "src/client/Controllers/RegionSigils.client.luau"
         },
         "Bells": {
           "$path": "src/client/Controllers/Bells.client.luau"
