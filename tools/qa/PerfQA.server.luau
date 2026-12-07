@@ -1,0 +1,398 @@
+--!nonstrict
+-- Unmapped Studio-only harness (lag pass, 7 Dec 2026): the server half of the comparable lag baselines.
+-- One Play session runs every route in order, so each session yields all three baselines:
+--   entry   cold Play start to the player in control (the client half times the title, veil and handoff),
+--           then 30 s settled where the player stands, then the rest of the overworld generation;
+--   travel  a fixed glide from the Headwater Gorge north up to the Vesperhold gate and east through it (cold pass),
+--           then the same line back (warm pass);
+--   boss    the Azure Wyrm's court on the Storm Crown, opened by Interact as a player does, 60 s of the live fight
+--           with seeded light attacks from every player and their health held full.
+-- Evidence type: seeded Studio diagnostic. Studio Play frame times carry Studio's own load and this PC's GPU;
+-- device numbers need a real client. The fight, streaming, generation, VFX and audio are the live game.
+-- Launch (in memory only, never saved): inject this Script into ServerScriptService, PerfQA.client.luau as a LocalScript in
+-- ReplicatedFirst and a RemoteEvent "PerfQA" in ReplicatedStorage. Set the ReplicatedStorage attributes PerfQA_Players
+-- (1 or 2) and optionally PerfQA_Routes ("entry,travel,boss" by default). Then Play, or
+-- StudioTestService:ExecuteMultiplayerTestAsync(2, {}). Read _G.PerfQA.state() and _G.PerfQA.result() on the server.
+-- Remove all three, and the attributes, before PreSaveAssetCheck.
+local Run = game:GetService("RunService")
+if not Run:IsStudio() then return end
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Stats = game:GetService("Stats")
+local Http = game:GetService("HttpService")
+local event = RS:WaitForChild("PerfQA", 15)
+if not event then return end
+
+local T0 = os.clock()
+local WANT = RS:GetAttribute("PerfQA_Players") or 1
+local ROUTES = {}
+for name in string.gmatch(RS:GetAttribute("PerfQA_Routes") or "entry,travel,boss", "[^,%s]+") do ROUTES[name] = true end
+
+-- The glide: north from the Headwater Gorge (S1) up the ridge to the Vesperhold gate, then east through it along the
+-- processional axis (Overworld.Vesperhold faces west across the bridge). Heights come from the ground under each frame.
+local TRAVEL = {
+	points = { { -2800, -5100 }, { -2800, -5900 }, { -2850, -6400 }, { -2560, -6400 } },
+	speed = 32, -- studs per second, a sprint
+	height = 8, -- studs above whatever is under the glide
+	settle = 10,
+}
+local FIGHT_SECONDS = 60
+
+local S = {
+	phases = { "boot" }, phase = 1, marks = {}, secs = {}, spikes = {}, clients = {}, errors = {},
+	n = 0, hb = {}, hbPhase = {},
+}
+local function now() return os.clock() - T0 end
+local function mark(label, extra)
+	table.insert(S.marks, { t = math.round(now() * 100) / 100, server = workspace:GetServerTimeNow(), label = label, extra = extra })
+	print(string.format("[PerfQA] %.1f s %s %s", now(), label, if extra ~= nil then Http:JSONEncode(extra) else ""))
+end
+local function setPhase(name)
+	table.insert(S.phases, name)
+	S.phase = #S.phases
+	mark("phase " .. name)
+	event:FireAllClients("Phase", name)
+end
+
+-- Server frame: the Heartbeat delta. A stall is a long gap between Heartbeats, felt by every player as rubber-banding.
+Run.Heartbeat:Connect(function(dt)
+	local n = S.n + 1
+	S.n = n
+	local ms = dt * 1000
+	S.hb[n], S.hbPhase[n] = ms, S.phase
+	if ms > 50 and #S.spikes < 400 then
+		local cue = S.lastCue
+		table.insert(S.spikes, { t = math.round(now() * 100) / 100, ms = math.round(ms * 10) / 10, phase = S.phases[S.phase],
+			instances = Stats.InstanceCount, cue = cue and string.format("%s:%s@%.2f", cue.kind, tostring(cue.what), cue.t) })
+	end
+end)
+
+local function stat(key)
+	local ok, value = pcall(function() return (Stats :: any)[key] end)
+	return if ok and type(value) == "number" then value else nil
+end
+local function tagMb(name)
+	local ok, mb = pcall(function() return Stats:GetMemoryUsageMbForTag((Enum.DeveloperMemoryTag :: any)[name]) end)
+	return if ok then math.round(mb * 10) / 10 else nil
+end
+
+local Services = game:GetService("ServerScriptService"):WaitForChild("AsurasPath", 30)
+local C, AI, OW, World
+local function services()
+	if C then return true end
+	local ok = pcall(function()
+		C = require(Services:FindFirstChild("CharacterService", true))
+		AI = require(Services:FindFirstChild("AIService", true))
+		OW = require(Services:FindFirstChild("OverworldService", true))
+		World = require(Services:FindFirstChild("WorldService", true))
+	end)
+	return ok and C ~= nil
+end
+
+-- One row a second: server load, network, memory, generation progress and the combat step's own timing.
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local row = { t = math.round(now()), phase = S.phases[S.phase], players = #Players:GetPlayers(),
+			hbMs = stat("HeartbeatTimeMs"), physMs = stat("PhysicsStepTimeMs"), sendKbps = stat("DataSendKbps"),
+			recvKbps = stat("DataReceiveKbps"), instances = stat("InstanceCount"), primitives = stat("PrimitivesCount"),
+			moving = stat("MovingPrimitivesCount"), contacts = stat("ContactsCount"),
+			memMb = math.round(Stats:GetTotalMemoryUsageMb()), luaMb = tagMb("LuaHeap"), instMb = tagMb("Instances"),
+			physMb = tagMb("PhysicsParts"), terrainMb = tagMb("TerrainVoxels") }
+		if services() then
+			local okG, g = pcall(OW.Stats)
+			if okG and g then row.genDone, row.genTotal = g.Done, g.Total end
+			local okP, p = pcall(C.GetPerformance)
+			if okP and p then row.stepP95, row.stepMax, row.dropped, row.entities = p.p95StepMs, p.maxStepMs, p.droppedSteps, p.entities end
+		end
+		local pings = {}
+		for _, p in Players:GetPlayers() do
+			local okPing, ping = pcall(function() return p:GetNetworkPing() end)
+			if okPing then table.insert(pings, math.round(ping * 1000)) end
+		end
+		row.pingMs = pings
+		table.insert(S.secs, row)
+	end
+end)
+
+local function untilTrue(fn, seconds)
+	local deadline = os.clock() + seconds
+	repeat
+		local ok, value = pcall(fn)
+		if ok and value then return true end
+		task.wait(0.25)
+	until os.clock() > deadline
+	return false
+end
+
+-- Probe: times the game's own entry points through their module tables (the game calls them as Module.Fn, so a
+-- wrapper here sees every call) and logs combat cues during the fight, so each server stall has a named neighbour.
+-- In memory for this Play session only; stopProbe() puts the originals back.
+local probe = { cues = {}, calls = {}, wrapped = {} }
+local function wrap(tbl, name, label, onCall)
+	local orig = tbl and tbl[name]
+	if type(orig) ~= "function" or probe.wrapped[label] then return end
+	probe.wrapped[label] = { tbl = tbl, name = name, orig = orig }
+	tbl[name] = function(...)
+		local t0 = os.clock()
+		local r = table.pack(orig(...))
+		local ms = (os.clock() - t0) * 1000
+		if onCall then onCall(ms, ...) end
+		if ms > 5 and #probe.calls < 300 then
+			table.insert(probe.calls, { t = math.round(now() * 100) / 100, what = label, ms = math.round(ms * 10) / 10, phase = S.phases[S.phase] })
+		end
+		return table.unpack(r, 1, r.n)
+	end
+end
+local function startProbe()
+	wrap(C, "Cue", "Cue", function(ms, kind, _source, payload)
+		local phase = S.phases[S.phase]
+		if phase ~= "bossSetup" and phase ~= "boss" then return end
+		local what = if type(payload) == "table" then (payload.move or payload.name or payload.boss or payload.class) else nil
+		local entry = { t = math.round(now() * 100) / 100, kind = kind, what = what, ms = math.round(ms * 10) / 10 }
+		S.lastCue = entry
+		if #probe.cues < 600 then table.insert(probe.cues, entry) end
+	end)
+	wrap(C, "SpawnEnemy", "SpawnEnemy")
+	wrap(C, "DespawnEnemy", "DespawnEnemy")
+	wrap(C, "Teleport", "Teleport")
+	wrap(AI, "SpawnBoss", "SpawnBoss")
+	wrap(AI, "DespawnBoss", "DespawnBoss")
+end
+local function stopProbe()
+	for _, w in probe.wrapped do w.tbl[w.name] = w.orig end
+	table.clear(probe.wrapped)
+end
+
+local controlled, done = {}, {}
+event.OnServerEvent:Connect(function(player, op, data)
+	if op == "Mark" then
+		if data == "control" and not controlled[player.UserId] then
+			controlled[player.UserId] = now()
+			mark("client control", { user = player.UserId })
+		end
+	elseif op == "RouteDone" then
+		done[player.UserId] = data or true
+	elseif op == "Report" then
+		S.clients[tostring(player.UserId)] = data
+	end
+end)
+
+local function playersList()
+	local list = Players:GetPlayers()
+	table.sort(list, function(a, b) return a.UserId < b.UserId end)
+	return list
+end
+
+local function travel(points, label)
+	local list = playersList()
+	local first = points[1]
+	local second = points[2]
+	local dir = Vector3.new(second[1] - first[1], 0, second[2] - first[2]).Unit
+	local side = Vector3.new(-dir.Z, 0, dir.X)
+	setPhase(label .. "Setup")
+	for i, p in list do
+		local e = C.GetEntity(p.UserId)
+		if e then
+			e.Fighter.KOProtected = true
+			local at = Vector3.new(first[1], 0, first[2]) + side * ((i - 1) * 12)
+			local hit = workspace:Raycast(at + Vector3.new(0, 2000, 0), Vector3.new(0, -4000, 0))
+			local y = if hit then hit.Position.Y + TRAVEL.height else 700
+			C.Teleport(p.UserId, CFrame.lookAt(Vector3.new(at.X, y, at.Z), Vector3.new(at.X, y, at.Z) + dir))
+		end
+	end
+	task.wait(TRAVEL.settle)
+	table.clear(done)
+	setPhase(label)
+	local length = 0
+	for i = 2, #points do
+		length += (Vector3.new(points[i][1], 0, points[i][2]) - Vector3.new(points[i - 1][1], 0, points[i - 1][2])).Magnitude
+	end
+	for i, p in list do
+		event:FireClient(p, "Route", { points = points, speed = TRAVEL.speed, height = TRAVEL.height, lane = (i - 1) * 12 })
+	end
+	local finished = untilTrue(function()
+		for _, p in list do if not done[p.UserId] then return false end end
+		return true
+	end, length / TRAVEL.speed + 90)
+	mark(label .. " done", { finished = finished, length = math.round(length), clients = done })
+end
+
+local function fight()
+	local Overworld = require(RS.AsurasPath.Shared.Overworld)
+	local court = Overworld.Courts.AzureWyrm
+	local gate = court.Gate
+	local list = playersList()
+	local function wyrm()
+		for _, e in C.Entities() do
+			if e.Kind == "Enemy" and e.Model and e.Model:GetAttribute("AsuraEncounter") == "AzureWyrm" and e.Fighter.State ~= "KO" then return e end
+		end
+		return nil
+	end
+	setPhase("bossSetup")
+	local saved = {}
+	for i, p in list do
+		local s = World.GetSession(p.UserId)
+		if s then
+			saved[p.UserId] = s.Bosses.GrandmasterShen
+			s.Bosses.GrandmasterShen = true -- the court opens only after Shen; restored below, this live session only
+		end
+		local e = C.GetEntity(p.UserId)
+		if e then e.Fighter.KOProtected = true end
+		C.Teleport(p.UserId, CFrame.new(gate.Outside.X + (if i == 1 then -4 else 4), court.Floor + 3, gate.Placement.Z + 12))
+	end
+	local awaiting = untilTrue(function() return wyrm() ~= nil end, 45)
+	mark("wyrm present", { present = awaiting })
+	task.wait(8) -- the court and the storm stream in around the landing before the gate opens
+	local opened = {}
+	for _, p in list do
+		local okI, a, b = pcall(function() return C.GetHooks().Interact(p.UserId) end)
+		opened[p.Name] = tostring(okI) .. " " .. tostring(a) .. " " .. tostring(b)
+	end
+	local sealed = untilTrue(function()
+		for _, p in list do if not World.IsInBossFight(p.UserId) then return false end end
+		return true
+	end, 15)
+	mark("court gate", { sealed = sealed, opened = opened })
+	setPhase("boss")
+	local t0 = os.clock()
+	local beat = 0
+	while os.clock() - t0 < FIGHT_SECONDS do
+		beat += 1
+		local w = wyrm()
+		for _, p in list do
+			local e = C.GetEntity(p.UserId)
+			if e then
+				e.Fighter.ActiveHP = e.Fighter.MaxHP
+				-- a three-swing string then a short rest, every player, toward Skarn
+				if w and beat % 4 ~= 0 then
+					local d = (w.Root.Position - e.Root.Position) * Vector3.new(1, 0, 1)
+					if d.Magnitude > 0.1 then d = d.Unit end
+					pcall(C.PushIntent, p.UserId, "Light", nil, d.X, d.Z)
+				end
+			end
+		end
+		task.wait(0.35)
+	end
+	mark("fight window over", { seconds = math.round(os.clock() - t0), inFight = World.IsInBossFight(list[1].UserId) })
+	setPhase("bossDone")
+	pcall(function() AI.DespawnBoss("AzureWyrm") end)
+	for _, p in list do
+		local s = World.GetSession(p.UserId)
+		if s then s.Bosses.GrandmasterShen = saved[p.UserId] end
+	end
+end
+
+local status = "running"
+task.spawn(function()
+	local ok, err = xpcall(function()
+		assert(untilTrue(function() return #Players:GetPlayers() >= WANT end, 600), "players never joined")
+		mark("players joined", { count = #Players:GetPlayers() })
+		assert(untilTrue(function() return workspace:GetAttribute("AsuraReady") == true end, 600), "AsuraReady never set")
+		mark("AsuraReady")
+		assert(untilTrue(services, 60), "services")
+		startProbe()
+		if ROUTES.entry then
+			setPhase("join")
+			-- every client reports control once its veil lifts; the title waits for a press, so allow a long while
+			untilTrue(function()
+				for _, p in Players:GetPlayers() do if not controlled[p.UserId] then return false end end
+				return true
+			end, 900)
+			setPhase("settle")
+			task.wait(30)
+		end
+		setPhase("generation")
+		local gen = untilTrue(function() local g = OW.Stats(); return g.Total ~= nil and g.Done >= g.Total end, 1200)
+		local okG, g = pcall(OW.Stats)
+		mark("generation finished", { done = gen, stats = if okG then g else nil })
+		-- PerfQA_Delay: extra seconds before the routes, so a run without the entry route still starts them after the
+		-- background builds (blockout, landmarks) have finished, as a run with the entry route does
+		local delay = RS:GetAttribute("PerfQA_Delay")
+		if type(delay) == "number" and delay > 0 then
+			setPhase("delay")
+			task.wait(delay)
+		end
+		-- a long generation can outlast a body: wait until every player stands again
+		untilTrue(function()
+			for _, p in Players:GetPlayers() do if C.GetEntity(p.UserId) == nil then return false end end
+			return true
+		end, 60)
+		if ROUTES.travel then
+			travel(TRAVEL.points, "travelCold")
+			local back = table.clone(TRAVEL.points)
+			for i = 1, math.floor(#back / 2) do back[i], back[#back + 1 - i] = back[#back + 1 - i], back[i] end
+			travel(back, "travelWarm")
+		end
+		if ROUTES.boss then fight() end
+		setPhase("end")
+		event:FireAllClients("Report", WANT >= 2) -- two clients: they send their rows too, since EndTest closes them
+		untilTrue(function()
+			for _, p in Players:GetPlayers() do if S.clients[tostring(p.UserId)] == nil then return false end end
+			return true
+		end, 20)
+	end, debug.traceback)
+	stopProbe()
+	status = if ok then "done" else "error"
+	if not ok then
+		table.insert(S.errors, tostring(err))
+		warn("[PerfQA] harness stopped: " .. tostring(err))
+	end
+	mark("harness " .. status)
+	if WANT >= 2 then
+		-- StudioTestService:ExecuteMultiplayerTestAsync in the edit session returns this JSON
+		task.wait(1)
+		pcall(function() game:GetService("StudioTestService"):EndTest(_G.PerfQA.result()) end)
+	end
+end)
+
+-- Percentiles over one phase's server frames.
+local function summarize(values)
+	table.sort(values)
+	local n = #values
+	if n == 0 then return { n = 0 } end
+	local total, over50, over100 = 0, 0, 0
+	for _, v in values do
+		total += v
+		if v > 50 then over50 += 1 end
+		if v > 100 then over100 += 1 end
+	end
+	local function q(p) return math.round(values[math.clamp(math.ceil(n * p), 1, n)] * 100) / 100 end
+	return { n = n, mean = math.round(total / n * 100) / 100, p50 = q(0.5), p95 = q(0.95), p99 = q(0.99), max = q(1),
+		over50 = over50, over100 = over100 }
+end
+
+_G.PerfQA = {
+	state = function()
+		return Http:JSONEncode({ status = status, phase = S.phases[S.phase], t = math.round(now()), marks = #S.marks,
+			controlled = controlled, clients = (function() local k = {} for id in S.clients do table.insert(k, id) end return k end)(),
+			errors = S.errors })
+	end,
+	result = function()
+		local byPhase = {}
+		for i = 1, S.n do
+			local name = S.phases[S.hbPhase[i]]
+			byPhase[name] = byPhase[name] or {}
+			table.insert(byPhase[name], S.hb[i])
+		end
+		local heartbeat = {}
+		for name, values in byPhase do heartbeat[name] = summarize(values) end
+		return Http:JSONEncode({ kind = "Seeded Studio diagnostic: lag baseline, server half", players = WANT, status = status,
+			heartbeat = heartbeat, marks = S.marks, spikes = S.spikes, errors = S.errors, clients = S.clients,
+			probe = { cues = probe.cues, calls = probe.calls } })
+	end,
+	seconds = function(from, to)
+		local rows = {}
+		for _, row in S.secs do
+			if row.t >= (from or 0) and row.t <= (to or math.huge) then table.insert(rows, row) end
+		end
+		return Http:JSONEncode(rows)
+	end,
+}
+-- Studio's command bar and the MCP run in their own Lua VM and see another _G, so the harness also answers through a
+-- BindableFunction: ServerScriptService.PerfQA.PerfQACall:Invoke("state" | "result" | "seconds", from, to).
+local call = Instance.new("BindableFunction")
+call.Name = "PerfQACall"
+call.OnInvoke = function(op, a, b) return _G.PerfQA[op](a, b) end
+call.Parent = script
+mark("server harness up", { players = WANT })

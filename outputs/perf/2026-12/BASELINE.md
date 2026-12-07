@@ -1,0 +1,239 @@
+# Lag baselines, December 2026
+
+Lag pass (perf-lag session, started by the orchestrator), 7 to 8 December 2026 AEDT. Development place 118614906972571.
+
+- **Raw numbers.** `runs/1p-studio-2026-12-07-run1.md` and `runs/2p-studio-2026-12-07-attempt1-degraded.md`. Runs 2 and 3
+  are summarised in full here.
+- **Earlier work, kept as it was.**
+  - `outputs/claude-followup-2026-10-21/F01_BASELINE.md`: October, older build.
+  - `outputs/research/asuras-path-development/perf-baseline.md`.
+  - `outputs/research/asuras-path-development/perf-scripts.md`: static leads.
+  - `outputs/research-2026-11-26/vesperhold-perf-baseline-proposal.md`.
+  - `.scratch/asuras-open-world/issues/18-performance-budget.md`.
+- **Fixes and retests** go in `FIXES.md`.
+
+## What this decides (short version)
+
+Steady play is smooth: in every settled phase the median frame is 16.6 to 17.0 ms and p95 is 18 to 19 ms, close to 60 fps.
+The lag players feel comes in bursts:
+
+| Rank | Burst | Measured (Studio single-client) | Proposed cap | Owner |
+|---|---|---|---|---|
+| 1 | Arrival after a long teleport (court entry, fast travel, respawn far away) | 0.26 to 3.2 s of stalls in the first 5 s; 6 to 14 frames over 100 ms | No frame over 100 ms after the first second of an arrival; at most 500 ms of stall in total in the first 5 s | Lag pass attributes it next (Studio turn); then the owner of what it finds |
+| 2 | Region dressing on the first visit (Snowfields: 854 placements, 1,094 parts) | Run 1: 1.7 s stall and 14.5 fps for 10 s at the travel teleport, the same moment Snowfields was planned | At most 4 ms of dressing work a frame on the server; a region's parts arrive over at least 2 s | Landmark and biome loop (`local_61c51544`) |
+| 3 | Azure Wyrm moves | WingSweep 300 ms, AzureTail 209 ms, HeavenlyBreathRun 127 ms (run 3); fight max 662 to 697 ms (runs 1 and 2) | No frame over 50 ms when a telegraph or hazard starts | Azure Wyrm (`local_bde69e06`) |
+| 4 | Boot and join (Play Solo) | Play-start stall 3.2 to 4.0 s; join max 2.1 to 2.2 s, 16 to 28 frames over 100 ms; title max 444 ms | After the menu is ready, no frame over 100 ms on the title screen | UI rebuild (`local_648d051f`) for the client boot; lag pass for the server share |
+| 5 | This PC's memory | 15.1 GB RAM, 43 to 61 GB committed, about 15,000 pages/s (median) paged in even during single-client runs | Two-player performance comes from real devices only | Orchestrator and creator (`local_49bb5ffa`) |
+
+Two-player and phone numbers are not in yet (sections 5 and 6). Every number below is Studio's own load on a PC short of
+memory. Use them to rank causes, not as what a player sees.
+
+## 1. Method
+
+- **Harness.** `tools/qa/PerfQA.server.luau` (Script in ServerScriptService) and `tools/qa/PerfQA.client.luau` (LocalScript
+  in ReplicatedFirst), with a RemoteEvent `ReplicatedStorage.PerfQA`. Neither is mapped in `default.project.json`. They are
+  injected into Studio only for a run and removed before any save.
+  - The server records every Heartbeat delta.
+  - The client records every RenderStepped delta, plus render CPU and GPU time, window focus and `GameplayPaused`.
+  - The server drives the routes and wraps `Characters.Cue`, `SpawnEnemy`, `DespawnEnemy`, `Teleport`,
+    `AIService.SpawnBoss` and `DespawnBoss`. Any stall can then be tied to the last combat cue, and slow calls get timed.
+- **Routes**, run in this order in one Play session:
+  1. **Entry.** Cold Play start, title, Begin Journey, character creation (newcomer), story prologue, player in control.
+  2. **Settle**, 30 s.
+  3. **Traversal seam.** Teleport to Headwater Gorge (-2800, -5100), then a glide north to (-2800, -5900), on to (-2850,
+     -6400) at the Vesperhold gate, then east to (-2560, -6400). That is 1,592 studs at 32 studs/s, 8 studs above the
+     ground, with the camera looking ahead. It runs first cold, then warm along the same line back.
+  4. **Boss.** Teleport to the Azure Wyrm court gate, `Interact` to open the fight, then 60 s of seeded light attacks with
+     HP held.
+- **Settings.**
+  - Studio Rendering.QualityLevel Level21 (set for comparability with the October baseline; restored to Level01 after).
+  - In-game graphics level saved at 10.
+  - Viewport 1914x801, Studio window in front.
+  - `Workspace` streaming as in `default.project.json`: on, PauseOutsideLoadedArea, Opportunistic, radius 128 to 1024.
+- **Play Solo shares one thread.** The server and client run on Studio's one main thread, so a stall on either side
+  stops both. The server heartbeat therefore also measures the client's frame, give or take the render. In run 1 the two
+  lists agree to within a few ms per phase.
+- **Machine.** Ryzen 7 7800X3D, 8 logical cores, 15.1 GB RAM. An OS sampler logged paging every second during runs 2
+  and 3: available memory 16 to 1,800 MB (median about 740 MB), 15,000 pages/s paged in at the median, 44,000 to 47,000
+  at p95, and up to 167,000. Studio held about 6 GB private with only about 1 GB resident. Stall sizes therefore vary a lot
+  from run to run. Only stalls that come back at the same event are ranked here.
+
+## 2. Evidence by type
+
+| Type | Status |
+|---|---|
+| Static review | Earlier leads in `outputs/research/asuras-path-development/perf-scripts.md`. One new sample: a 2 s client ScriptProfiler capture puts `WorldStateController` `decode` (state attribute replication, line 284) at 40 ms of 2 s, about 2% of the client's time. That is a steady cost, not a hitch. |
+| Local regression | None yet. No game code has changed. |
+| Studio single-client | Three runs, below. |
+| Studio multiplayer | One attempt, aborted as paging-bound. Functional only (section 5). |
+| Device profiling | None yet. A phone run has been asked of the orchestrator (section 6). |
+
+## 3. Studio single-client baselines
+
+All values are milliseconds per frame. n is the frame count, mean is the average, and >50 and >100 count hitches.
+
+- **Server** is the Heartbeat delta on the server. In Play Solo this tracks the client's frame.
+- **Client** is the RenderStepped delta. Run 1 only; runs 2 and 3 pulled the server side only.
+
+### 3.1 Cold entry: title to the player in control
+
+Client entry marks, run 1 (seconds from the client's first frame):
+
+| loading shown | game loaded | client ready | loading gone | menu ready | Begin to title closed | creation shown | control |
+|---|---|---|---|---|---|---|---|
+| 0.00 | 0.38 | 3.42 | 5.92 | 8.54 | 0.79 s after the press | 0.12 s after | 27.6 s after Confirm |
+
+- The 27.6 s from Confirm to control is the newcomer story: 4 lines of 6.07 s, a 1.6 s settle and a 1.4 s lift, skippable
+  by any key. It is not load time.
+- A returning player skips creation and the story, and waits at most 8 s for ready, then a 0.6 s lift. That path was not
+  measured.
+- The two-player attempt's focused client matched: loading gone 6.28 s, menu ready 8.83 s.
+
+| Phase | Run | Side | n | mean | p50 | p95 | p99 | max | >50 | >100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Play start (boot) | 1 / 2 / 3 | server | 3 | | | | | 4,031 / 3,517 / 3,153 | | |
+| Join (title, creation, story) | 1 | server | 8,168 | 18.22 | 16.95 | 21.04 | 32.84 | 2,230 | 48 | 28 |
+| Join | 2 | server | 9,275 | 17.90 | 16.95 | 20.99 | 29.90 | 2,129 | 36 | 16 |
+| Join, before the title | 1 | client | 183 | 46.68 | 17.52 | 34.48 | 674.64 | 3,850 | 7 | 6 |
+| Title screen | 1 | client | 1,779 | 18.86 | 17.37 | 28.04 | 65.16 | 444 | 24 | 6 |
+| Creation and story | 1 | client | 6,193 | 17.06 | 16.69 | 18.75 | 22.27 | 655 | 15 | 10 |
+| Settle, in control | 1 | client | 1,774 | 17.08 | 16.67 | 21.14 | 38.07 | 135 | 13 | 2 |
+
+- **During the title and creation screens, the server is still building the world.**
+  - Terrain: 4,356 tiles in 41 to 45 s.
+  - Map_Overworld blockout: 12,580 parts in 127 to 133 s.
+  - Slice dressing: 80 cells in 50 to 57 s.
+  - Bellwood: 221 model assets and 57 collision cooks warmed in 76 to 80 s.
+  - PerfBudget logged "HeartbeatHz 1.4 to 1.6 breaches min 55" in that window.
+- **On a live server**, that work runs on the server's own thread. A player feels it as late or rubber-banding server
+  responses and as streamed parts arriving, not as the same frame stalls. The client-only share needs the two-player or
+  device run to separate.
+
+### 3.2 Traversal through the heaviest seam (Headwater Gorge to the Vesperhold gate)
+
+| Phase | Run | Side | n | mean | p50 | p95 | p99 | max | >50 | >100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Teleport and first stream-in (10 s) | 1 | server | 146 | 67.91 | 17.04 | 411.44 | 889.59 | 1,698 | 18 | 12 |
+| | 1 | client | 143 | 69.08 | 17.81 | 434.06 | 885.73 | 1,697 | 18 | 14 |
+| | 2 | server | 529 | 18.97 | 16.95 | 18.03 | 134.57 | 263 | 8 | 6 |
+| Cold glide (50 s) | 1 | server | 2,874 | 17.40 | 16.95 | 18.05 | 39.79 | 245 | 20 | 11 |
+| | 1 | client | 2,873 | 17.36 | 16.59 | 19.26 | 40.98 | 258 | 22 | 11 |
+| | 2 | server | 2,975 | 16.84 | 16.94 | 18.04 | 20.01 | 144 | 7 | 1 |
+| Warm glide back (50 s) | 1 | server | 2,971 | 16.83 | 16.95 | 18.04 | 25.06 | 117 | 5 | 1 |
+| | 1 | client | 2,972 | 16.83 | 16.62 | 19.12 | 27.95 | 119 | 5 | 1 |
+| | 2 | server | 2,996 | 16.72 | 16.87 | 18.13 | 19.82 | 91 | 3 | 0 |
+
+- **Run 1.** The teleport frames show render CPU of 182 to 452 ms, which is client-side work, not only server.
+  - The game log shows PerfBudget sampling 13.2 Hz at the teleport, followed by "Snowfields planned: 854 placements,
+    1094/1500 parts, 72 set pieces, 20.6 s".
+  - Region-lazy dressing for the region the player had just entered was therefore planned and placed during this window.
+- **Run 2** had the same teleport, but the worst frame was only 263 ms. Its console was not kept, so it is not known
+  whether Snowfields dressing ran in the same window. The attribution run settles this (section 7).
+- **In both runs:**
+  - the cold glide hitches more than the warm one: 11 against 1 frame over 100 ms in run 1, and 1 against 0 in run 2;
+  - the client never paused for streaming during the glides (0 pauses);
+  - instances rose only from 122,978 to 123,100 on the cold glide.
+
+### 3.3 Boss fight: Azure Wyrm, one player
+
+| Phase | Run | Side | n | mean | p50 | p95 | p99 | max | >50 | >100 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Court arrival (teleport to the gate, wyrm spawn, intro, gate seal; 8 s) | 1 | server | 448 | 18.90 | 16.95 | 26.18 | 61.21 | 415 | 6 | 3 |
+| | 1 | client | 448 | 18.94 | 16.93 | 27.34 | 66.22 | 405 | 8 | 2 |
+| | 2 | server | 375 | 30.94 | 16.86 | 19.13 | 261.81 | 3,180 | 10 | 8 |
+| | 3 | server | 262 | 35.18 | 16.95 | 71.10 | 464.12 | 1,761 | 16 | 12 |
+| Fight (60 s) | 1 | server | 3,406 | 17.66 | 16.95 | 18.04 | 31.51 | 698 | 22 | 12 |
+| | 1 | client | 3,404 | 17.66 | 16.66 | 19.16 | 34.72 | 711 | 23 | 13 |
+| | 2 | server | 3,473 | 17.30 | 16.94 | 18.13 | 30.06 | 662 | 12 | 7 |
+| | 3 | server | 3,528 | 17.09 | 16.95 | 18.05 | 26.99 | 300 | 16 | 6 |
+
+Run 3 is the boss route only, after a 90 s wait once generation had finished, with the cue and call probe on.
+
+- **Arrival.** 13 stalls of 81 to 1,761 ms in the 5 s after the court teleport: 132, 118, 127, 229, 464, 180, 1,091,
+  1,761, 194, 117, 208, 81 and 199 ms.
+  - Over the same window, the wrapped server calls took only 108 ms: Teleport 21.9 ms and the wyrm's SpawnEnemy 86.4 ms.
+  - About 95% of the arrival stall is therefore outside the game's Lua entry points. The likely candidates are stream-in of
+    the court region (the teleport moves the player across the map, and `Characters.Teleport` asks the client to stream
+    around the destination without waiting), boss setup on the client, or engine work.
+  - The OS log shows bursts of 46,000 and 54,000 pages/s in that window, so part of the size is this PC's paging.
+- **Moves.** Stalls follow specific moves:
+  - AzureTail telegraph: 209 ms, 1.2 s after the telegraph.
+  - WingSweep hazard: 121, 116 and 300 ms in the 0.7 s after it starts.
+  - HeavenlyBreathRun hazard: 127 and 122 ms, starting within 10 ms of it.
+  - Orbit, the 13 DescendingThunder hazards, StormVanish and the intro left no stall over 80 ms.
+- **Move sequence seen:** Orbit, AzureTail, WingSweep, DescendingThunder, HeavenlyBreathRun, with 3 StormVanish teleports.
+- **Server step.** In run 1, one combat step of 368 ms fell at the wyrm's arrival; otherwise the step p95 stayed at 1.2
+  to 1.5 ms.
+
+## 4. What does not lag
+
+- Steady movement, the warm glide, the settled overworld and most of the fight sit at p50 16.6 to 17.0 ms and p95 18 to
+  19 ms.
+- Server heartbeat cost in settled phases averages 1.0 to 1.8 ms a frame.
+- Physics step p95 stays at 1.2 to 1.5 ms.
+- Send rate is about 275 kbps.
+
+These phases need no caps beyond the existing PerfBudget ones: HeartbeatHz at least 55, StepP95 at most 18.2 ms, terrain
+voxels at most 200 MB, at most 8,000 parts per region.
+
+## 5. Two players
+
+- **Status: not measured.** Attempt 1 (7 Dec, 23:52) ran `StudioTestService:ExecuteMultiplayerTestAsync(2, {})` and was
+  aborted in the generation phase.
+- **Why.** The PC had 1.3 GB available and 61.3 GB committed, and was paging at 24,700 pages/s. The test server held
+  7.9 GB private with 470 MB resident and ran at 4 to 15 Hz. Terrain reached 2,663 of 4,356 tiles in 502 s (the
+  single-client run finished in 45 s).
+- **Studio rule since 8 Dec 00:05.** Two-player Studio counts as functional evidence only (replication, outcomes,
+  ownership), labelled paging-bound. Two-player performance comes from real devices.
+- **Reproduction:** `runs/2p-studio-2026-12-07-attempt1-degraded.md`.
+- **Owner:** orchestrator, to schedule a quiet window or two real clients.
+
+## 6. Devices
+
+- **Status: none yet.** A phone run has been asked of the orchestrator. It needs the creator.
+- **Steps.**
+  1. Join the Development place on the phone (it needs a published build; never Publish without the creator, so this
+     waits on them).
+  2. Press Ctrl+F7 or open the MicroProfiler from the in-game settings.
+  3. Walk the traversal route.
+  4. Enter the Azure Wyrm court.
+  5. Fight for 60 s.
+  6. Dump the MicroProfiler at the court arrival and at a WingSweep.
+
+## 7. Next steps (in order)
+
+1. **Attribute the arrival stall.** It needs one Studio turn of about 25 minutes, with the same harness, the boss route
+   and `PerfQA_Delay` at 90, plus:
+   - `ScriptProfilerService` on server and client across the arrival and the first WingSweep. These work from the MCP:
+     `ServerStart(1000)`, and `ClientStart(player, 1000)` from the Client data model.
+   - The client instance count sampled at 4 Hz.
+
+   If Lua is under about 300 ms of the 5 s, the cost is stream-in volume, and the fixes are pre-streaming before the
+   pivot and less content in the court's streaming radius. Otherwise it is the scripts the profile names.
+2. **Check what dressing costs at the moment of the teleport.** Re-run the traversal route with the console kept, to see
+   whether Snowfields planning lines up with the 1.7 s stall.
+3. **Fix the largest measured cause first.** Agree each change with its owner, then retest the same routes at the same
+   settings and record before and after in `FIXES.md`.
+4. **Collect the missing evidence.** Two players in a quiet window, and the phone.
+
+## 8. Reproduction
+
+1. Take both Studio locks (`work/STUDIO_QUEUE.md`).
+2. Open the Development place.
+3. In the Edit data model, inject the harness:
+   - the source of `tools/qa/PerfQA.server.luau` as Script `ServerScriptService.PerfQA`;
+   - `tools/qa/PerfQA.client.luau` as LocalScript `ReplicatedFirst.PerfQA`;
+   - a RemoteEvent `ReplicatedStorage.PerfQA`.
+4. Set ReplicatedStorage attributes:
+   - `PerfQA_Players` = 1;
+   - `PerfQA_Routes`: leave it unset for all routes, or set it to "boss" for the boss route only;
+   - `PerfQA_Delay` (optional) = seconds to wait after generation.
+5. Set `settings().Rendering.QualityLevel = Enum.QualityLevel.Level21`.
+6. Start Play, bring the window to the front, press Return on the title and click `AsuraCreation.Confirm`.
+7. Read the results through the BindableFunction `PerfQACall` under each harness script, from the Server and Client data
+   models: `Invoke("result")` on the server; `Invoke("summary")` and `Invoke("rows")` on the client.
+8. After the run:
+   1. Stop Play.
+   2. Destroy the three objects and clear the three attributes.
+   3. Restore QualityLevel to Level01.
+   4. Release the locks.
