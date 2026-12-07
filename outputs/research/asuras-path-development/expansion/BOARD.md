@@ -63,7 +63,7 @@ The loop takes this card as soon as its current card is done.
   - Hand-off: the balcony's "Bell sounded" rows and the panel's look are the UI session's.
 
 ### P-02 · Enemies and places pay by region
-- **Status:** Ready (8 Dec 2026). Build after M5-08.
+- **Status:** Building (8 Dec 2026, from db59bbd, codex builder)
 - **Creator:** Orchestrator decision on the creator's delegation, 8 Dec 2026: [LEVEL_BANDS_RESEARCH_2026-12-08.md](../../../orchestration/LEVEL_BANDS_RESEARCH_2026-12-08.md) section 4, rows 4 to 10 (committed 27b55ca). It also answers D7 for guards outside the Bellwood.
 - **Size:** M · **Depends on:** nothing · **Design:** the level-bands doc, sections 1, 2 and 4
 - **Files:**
