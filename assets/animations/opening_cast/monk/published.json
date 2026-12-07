@@ -23,6 +23,12 @@
     "length": 0.3166700005531311,
     "slot": "CorruptWanderingMonk.GuardImpact"
   },
+  "Monk_HangingPalm": {
+    "id": "rbxassetid://130794519613496",
+    "keyframes": 62,
+    "length": 1.5499999523162842,
+    "slot": "CorruptWanderingMonk.HangingPalm"
+  },
   "Monk_Heavy": {
     "id": "rbxassetid://76312818754143",
     "keyframes": 38,

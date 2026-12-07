@@ -251,6 +251,7 @@ Catalog.Characters = {
 		Death = "rbxassetid://82065381623710",
 		Guard = "rbxassetid://89391756631562",
 		GuardImpact = "rbxassetid://96590951733793",
+		HangingPalm = "rbxassetid://130794519613496",
 		Heavy = "rbxassetid://76312818754143",
 		Hitstun_Heavy = "rbxassetid://71073626356373",
 		Hitstun_Light = "rbxassetid://81542772922509",

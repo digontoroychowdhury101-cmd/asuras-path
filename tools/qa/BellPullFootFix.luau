@@ -18,7 +18,8 @@
 local M = {}
 
 M.SIDES = { "Left", "Right" }
-M.CLIP_ID = "rbxassetid://127499684881582"
+-- The live clip: the fix published on 8 Dec 2026. The STYL original it was solved from is rbxassetid://127499684881582.
+M.CLIP_ID = "rbxassetid://107456328220854"
 M.JOINT_POSE = { Root = "LowerTorso", Hip = "UpperLeg", Knee = "LowerLeg", Ankle = "Foot" }
 -- Each joint and the part it moves (its Part1, or its Attachment1's parent).
 M.JOINT_CHILD = {

@@ -47,6 +47,17 @@ local withPalm = setmetatable({
 	end,
 }, { __index = Catalog })
 
+-- The monk's set as it was before the clip was published: no HangingPalm slot, so section C keeps its meaning
+-- whatever the live catalog holds.
+local withoutPalm = setmetatable({
+	character = function(definition, key)
+		if definition == MONK and key == "HangingPalm" then
+			return nil
+		end
+		return Catalog.character(definition, key)
+	end,
+}, { __index = Catalog })
+
 -------------------------------------------------------------------------------------------------
 -- Harness: one server clock and engine services faked as in test_jian_heavy_presentation
 -------------------------------------------------------------------------------------------------
@@ -243,7 +254,7 @@ end
 -------------------------------------------------------------------------------------------------
 
 do
-	local s = scene(Catalog, MONK, PALM)
+	local s = scene(withoutPalm, MONK, PALM)
 	swing(s, 20)
 	check("C-01 the monk without a Hanging Palm clip plays its own Heavy", playing(s, monkHeavyId))
 	check("C-02 and loads no other attack clip", s.Tracks[PALM_ID] == nil)

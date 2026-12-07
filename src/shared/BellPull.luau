@@ -1,5 +1,6 @@
 --!strict
--- The player's rope pull on an ossuary bell (authored in STYL Animator, 4 Dec 2026).
+-- The player's rope pull on an ossuary bell (authored in STYL Animator, 4 Dec 2026; feet re-planted on 8 Dec by
+-- tools/qa/BellPullFootFix.luau, which kept the timing).
 -- Times are seconds after the ring prompt fires; BellSwing decides when the bell actually strikes.
 local hasScript = pcall(function() return script.Parent end)
 local BellSwing: any = if hasScript then require((script :: any).Parent:WaitForChild("BellSwing")) else require("./BellSwing")
@@ -7,7 +8,7 @@ local BellSwing: any = if hasScript then require((script :: any).Parent:WaitForC
 local BellPull = {}
 
 -- Only an owned, uploaded Animation ID belongs here; nil keeps the pull off.
-BellPull.animationId = "rbxassetid://127499684881582" :: string?
+BellPull.animationId = "rbxassetid://107456328220854" :: string?
 BellPull.promptName = "OssuaryBellPrompt"
 
 BellPull.keys = table.freeze({
