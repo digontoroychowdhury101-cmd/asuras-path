@@ -20,7 +20,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Type | What ran | Result |
 |---|---|---|
 | Static review | Read-through of the prototype, the STYL runtime (scratch copy only, not committed) and the current boss telegraph path in `src/` | Findings below. `luau-analyze` still reports strict-mode errors (untyped `self` in metatable methods, and one cast in `SlamTelegraph`); fix them before promoting into `src/` |
-| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 193 passed, 0 failed (169 before the ColossalHammer checks, 153 before the ground-tone checks) |
+| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 204 passed, 0 failed (193 before the dark-ground checks, 169 before the ColossalHammer checks, 153 before the ground-tone checks) |
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
 | Sandbox single-client, second slot | The same sandbox, rebuilt from 515879e, 8 Dec 08:25 to 08:31 (queue item 13) | Phone re-capture of the dark fill (untimed, window not focused). Then, holding heavy.lock with the window focused: the ColossalHammer 60 fps run and a 6.5 s video for the agy audit. Results below |
 | Device check | none | Owed: a real phone at its lowest graphics level |
@@ -246,7 +246,15 @@ The phone re-capture (8 Dec 08:26, Galaxy A06 preset, quality 1, `captures/reada
 | Clay | 3.35 -> 3.35 | 7% -> 7% | unchanged |
 | Grass | 2.84 -> 2.83 | 77% -> 85% | 38.8 -> 37.7 |
 
-Grass is now the weakest ground. It is dark enough to keep the bright fill, yet the red against its green reaches only 2.8:1. It needs its own answer, such as a brighter ring core or a pale under-ring. That work is open.
+Grass is now the weakest ground. It is dark enough to keep the bright fill, yet the red against its green reaches only 2.8:1.
+
+**Grass: lighter red, built and awaiting its re-capture.**
+- Over dark ground, the half-clear Neon fill renders as roughly its own colour. A fill of (220, 35, 52) rendered at about (225, 31, 23).
+- So the contrast is the fill's luminance against the ground's rendered luminance. That simple model (`GroundTone.predictedNeon`) reproduces all three dark-ground captures: grass 2.79 against 2.83 measured, basalt 3.41 against 3.42, clay 3.28 against 3.35.
+- It also shows why opacity cannot fix grass: even pure red tops out near 3.4:1 there. The red has to get lighter.
+- The bright fill is now (255, 72, 60). The model predicts grass 2.78 to 4.01, basalt 3.40 to 4.90 and clay 3.28 to 4.72.
+- Sand and snow keep the dark fill, so they are unchanged.
+- The Lune test holds these numbers (204 passed). The phone re-capture is queued.
 
 The shape carries the timing for colour-blind players, not red: a ring the fill closes on, and the commit pulse.
 
@@ -300,7 +308,7 @@ Combat Systems (`local_8036ed34-e289-40e5-84db-28cec0a334cf`) owns attack, parry
 
 Studio steps need both Studio locks and the sandbox only: never the Development place, never Save to Roblox, never Publish.
 
-1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 193 passed.
+1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 204 passed.
 2. Build the sandbox: `work/bin/rojo/rojo.exe build outputs/research/styl-vfx/prototype/sandbox.project.json -o work/styl-vfx-sandbox.rbxl`. Open the file in its own Studio window.
 3. If Rojo is not serving, copy the sources in: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --sync`.
 4. Run `prototype/studio/build_template.luau` in the Edit data model (`execute_luau`).
@@ -319,7 +327,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - The first 6.5 s video (`work/styl-vfx/video/`, kept out of git) shows the account's own avatar, so it never leaves this PC.
 - The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) is the one for the agy audit. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player.
 - Seven stills from the second video (0.5, 1.5, 2.2, 3.0, 4.3, 5.2 and 6.3 s) were each checked: a plain default avatar, no interface, no names.
-- One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector.
+- One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector. The lighter bright fill makes the sand half of such a wave slightly worse than before.
 - ColossalHammer has its desktop timing and a video, but no phone-viewport captures.
 - `luau-analyze` reports type errors in `SlamDirector` where it infers the class's untyped `self` table, and one cast in `readCue`. HEAD has the same kinds, and the new lines add more of them. They do not affect running it. Type the class when promoting it.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
@@ -336,7 +344,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/server/SlamDirector.luau` | Sends cues; resolves a slam with `task.delay` and sweeps a wave every step; handles cancel |
 | `prototype/boot/SlamServer.server.luau`, `prototype/boot/TelegraphClient.client.luau` | Sandbox wiring: remotes, boss, probe attributes |
 | `prototype/sandbox.project.json` | The sandbox place: grounds, far pad, streaming settings |
-| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (193 checks) |
+| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (204 checks) |
 | `prototype/studio/build_template.luau` | Builds the GroundSlam template, standing in for STYL authoring |
 | `prototype/studio/checks.luau`, `prototype/studio/run_checks.py` | Studio checks against the sandbox only |
 | `prototype/studio/readability.py` | Colour, contrast and colour-vision metrics, and the contact sheet |

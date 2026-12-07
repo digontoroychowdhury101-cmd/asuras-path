@@ -4,6 +4,8 @@
 -- clay and basalt in the phone captures, but fell to 1.3:1 on sand and 1.6:1 on snow, where it turns pink (RECIPE.md,
 -- "Readability"). Ground brighter than LightGround therefore gets a dark crimson fill, lit like the ground and laid on
 -- thicker, so its brightness differs from the ground for every kind of colour vision. Colours are 0-255 sRGB.
+-- The bright fill was then lightened from (220, 35, 52) to (255, 72, 60): grass, most of the overworld floor, read
+-- only 2.83:1 against the old red, and no opacity could fix it, since even pure red tops out near 3.4:1 there.
 local Tone = {}
 
 -- Relative luminance of the ground's base colour above which the dark fill is used. Calibrated on the sandbox grounds:
@@ -21,7 +23,7 @@ export type Fill = {
 	Gain: number,
 }
 
-Tone.Bright = table.freeze({ Style = "Bright", R = 220, G = 35, B = 52, Material = "Neon", Base = 0.22, Gain = 0.25 }) :: Fill
+Tone.Bright = table.freeze({ Style = "Bright", R = 255, G = 72, B = 60, Material = "Neon", Base = 0.22, Gain = 0.25 }) :: Fill
 Tone.Dark = table.freeze({ Style = "Dark", R = 122, G = 14, B = 26, Material = "SmoothPlastic", Base = 0.35, Gain = 0.5 }) :: Fill
 
 local function linear(channel: number): number
@@ -55,6 +57,14 @@ function Tone.predicted(fill: Fill, r: number, g: number, b: number): number
 	local ground = Tone.luminance(r, g, b)
 	local mixed = alpha * Tone.luminance(fill.R, fill.G, fill.B) + (1 - alpha) * ground
 	return Tone.contrast(mixed, ground)
+end
+
+-- Contrast of a full bright (Neon) fill over dark ground, given the luminance the ground renders at. Over dark ground
+-- the half-clear Neon fill renders as roughly its own colour (phone captures, 8 Dec: (220, 35, 52) rendered as about
+-- (225, 31, 23)), so the ratio is the fill's luminance against the ground's. Calibrated against those captures: grass
+-- 2.79 modelled against 2.83 measured, basalt 3.41 against 3.42, clay 3.28 against 3.35.
+function Tone.predictedNeon(fill: Fill, renderedGround: number): number
+	return Tone.contrast(Tone.luminance(fill.R, fill.G, fill.B), renderedGround)
 end
 
 return Tone

@@ -547,13 +547,35 @@ end
 check("grey just above LightGround gets the dark fill", GroundTone.fill(126, 126, 126).Style == "Dark")
 check("grey just below LightGround keeps the bright fill", GroundTone.fill(120, 120, 120).Style == "Bright")
 -- The model reproduces the phone captures' light-ground contrast for the old fill (sand 1.32, snow 1.62 measured).
-check("model matches measured sand contrast within 0.1", math.abs(predicted(GroundTone.Bright, "sand") - 1.32) <= 0.1)
-check("model matches measured snow contrast within 0.1", math.abs(predicted(GroundTone.Bright, "snow") - 1.62) <= 0.1)
+-- The fill the phone captures of 8 Dec 00:26 measured, before the dark fill and before the bright fill was lightened.
+local OLD_BRIGHT = { Style = "Bright", R = 220, G = 35, B = 52, Material = "Neon", Base = 0.22, Gain = 0.25 }
+check("model matches measured sand contrast within 0.1", math.abs(predicted(OLD_BRIGHT, "sand") - 1.32) <= 0.1)
+check("model matches measured snow contrast within 0.1", math.abs(predicted(OLD_BRIGHT, "snow") - 1.62) <= 0.1)
 check("dark fill reaches 3:1 on sand", predicted(GroundTone.Dark, "sand") >= 3)
 check("dark fill reaches 3:1 on snow", predicted(GroundTone.Dark, "snow") >= 3)
 check("fills stay below full opacity", GroundTone.Dark.Base + GroundTone.Dark.Gain < 1 and GroundTone.Bright.Base + GroundTone.Bright.Gain < 1)
 print(string.format("ground tone: sand %.2f -> %.2f, snow %.2f -> %.2f (predicted full-fill contrast, bright -> dark)",
-	predicted(GroundTone.Bright, "sand"), predicted(GroundTone.Dark, "sand"), predicted(GroundTone.Bright, "snow"), predicted(GroundTone.Dark, "snow")))
+	predicted(OLD_BRIGHT, "sand"), predicted(GroundTone.Dark, "sand"), predicted(OLD_BRIGHT, "snow"), predicted(GroundTone.Dark, "snow")))
+
+-- Dark ground. Over it the Neon fill renders as roughly its own colour, so the ratio is the fill's luminance against
+-- the ground's rendered luminance (median of the masked pixels in the 8 Dec 08:26 captures, Galaxy A06, quality 1).
+local RENDERED = { grass = 0.0279, basalt = 0.0137, clay = 0.0161 }
+local MEASURED_OLD = { grass = 2.83, basalt = 3.42, clay = 3.35 }
+for name, ground in RENDERED do
+	check("neon model matches the old fill's measured contrast on " .. name .. " within 0.1",
+		math.abs(GroundTone.predictedNeon(OLD_BRIGHT :: any, ground) - MEASURED_OLD[name]) <= 0.1)
+	check("the lightened bright fill reaches 3.5:1 on " .. name, GroundTone.predictedNeon(GroundTone.Bright, ground) >= 3.5)
+	check("the lightened bright fill is no worse than the old on " .. name,
+		GroundTone.predictedNeon(GroundTone.Bright, ground) >= GroundTone.predictedNeon(OLD_BRIGHT :: any, ground))
+end
+check("sand and snow still get the dark fill, unchanged", toneOf("sand") == GroundTone.Dark and toneOf("snow") == GroundTone.Dark
+	and GroundTone.Dark.R == 122 and GroundTone.Dark.G == 14 and GroundTone.Dark.B == 26)
+check("the bright fill is still red: red dominates and green stays under a third of it",
+	GroundTone.Bright.R == 255 and GroundTone.Bright.G < GroundTone.Bright.R / 3 and GroundTone.Bright.B < GroundTone.Bright.R / 3)
+print(string.format("dark ground (neon model): grass %.2f -> %.2f, basalt %.2f -> %.2f, clay %.2f -> %.2f (old -> lightened bright fill)",
+	GroundTone.predictedNeon(OLD_BRIGHT :: any, RENDERED.grass), GroundTone.predictedNeon(GroundTone.Bright, RENDERED.grass),
+	GroundTone.predictedNeon(OLD_BRIGHT :: any, RENDERED.basalt), GroundTone.predictedNeon(GroundTone.Bright, RENDERED.basalt),
+	GroundTone.predictedNeon(OLD_BRIGHT :: any, RENDERED.clay), GroundTone.predictedNeon(GroundTone.Bright, RENDERED.clay)))
 
 -- The reference shockwave (ColossalHammer, timings from Combat Systems): a front that runs out from the boss.
 local hammer = Telegraph.ColossalHammer
