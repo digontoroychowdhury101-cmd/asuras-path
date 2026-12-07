@@ -260,7 +260,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone.
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
-- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. It has not been checked frame by frame for private details; check it before it goes to any outside reviewer.
+- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. Its stills (0.5 to 6.3 s, pulled with Windows' own media API by a scratch script) show no interface and no names, but they show the account's own avatar. The sandbox now sets `StarterPlayer.LoadCharacterAppearance` to false, so later captures and videos use a plain default avatar; only the next recording goes to the agy audit.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
 ## Files
