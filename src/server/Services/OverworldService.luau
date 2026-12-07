@@ -17,6 +17,8 @@ local UnderhallLayout = if Overworld.UnderhallEnabled then require(Shared.Shared
 local World = require(Shared.Shared.WorldDefinitions) :: any
 local InputMap = require(Shared.Shared.InputMap) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript) :: any
+local PreStream = require(script.Parent:WaitForChild("PreStream") :: ModuleScript)
+local Trickle = require(script.Parent:WaitForChild("Trickle") :: ModuleScript)
 local Terrain = require(script.Parent:WaitForChild("OverworldTerrain") :: ModuleScript) :: any
 local Landmarks = require(script.Parent:WaitForChild("LandmarkWorld") :: ModuleScript)
 local Biome = require(Shared.Shared.BiomeDressing) :: any
@@ -436,6 +438,8 @@ local function carry(player: Player, destination: CFrame, toId: string, toName: 
 		return
 	end
 	transit[userId] = clock + COOLDOWN
+	-- The far end streams in behind the fade (PreStream; perf-lag 8 Dec): the pivot below lands in loaded space.
+	PreStream.start(player, e.Root.Position, destination.Position)
 	Characters.Cinematic(userId, FADE * 2)
 	Characters.Cue("PortalTransit", userId, { to = toId, name = toName, fade = FADE })
 	task.delay(FADE, function()
@@ -975,9 +979,13 @@ function OverworldService.Start()
 			task.wait()
 			local gate = Overworld.Vesperhold
 			local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
-			require(script.Parent.GothicMarch).build(folders.Snowfields, gateFrame)
+			-- Vesperhold is built off-world and then trickled in (Trickle; perf-lag 8 Dec): built straight into the region its
+			-- Persistent castle reached every client in one frame (about 3,600 instances; a 121 to 168 ms client frame).
+			local march = require(script.Parent.GothicMarch).build(Instance.new("Folder"), gateFrame)
+			Trickle.into(march, folders.Snowfields)
 			task.wait()
-			require(script.Parent.GothicCitadel).build(folders.Snowfields, gateFrame)
+			local castle = require(script.Parent.GothicCitadel).build(Instance.new("Folder"), gateFrame)
+			Trickle.into(castle, folders.Snowfields)
 			map:SetAttribute("LandmarksQueuedSeconds", os.clock() - startedAt) -- when the blockout landmarks and Vesperhold stood
 			local parts = 0
 			for _, d in map:GetDescendants() do

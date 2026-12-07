@@ -25,6 +25,7 @@ local Overworld = require(Shared.Shared.Overworld) :: any
 local InputMap = require(Shared.Shared.InputMap)
 local Animations = require(Shared.Shared.AnimationCatalog)
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
+local PreStream = require(script.Parent:WaitForChild("PreStream") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
 local WorldService = require(script.Parent:WaitForChild("WorldService") :: ModuleScript)
 local Colossus = require(script.Parent:WaitForChild("SanctuaryColossus") :: ModuleScript)
@@ -327,6 +328,8 @@ local function onPortal(hit: BasePart)
 	transit[userId] = clock + PORTAL_COOLDOWN + (if gated then PORTAL_READY_WAIT else 0)
 	Characters.Cinematic(userId, PORTAL_FADE * 2)
 	if not waiting then
+		-- The glade streams in behind the fade (PreStream; perf-lag 8 Dec), so the pivot lands in loaded space.
+		PreStream.start(player, e.Root.Position, arrivalCFrame(DESTINATION).Position)
 		Characters.Cue("PortalTransit", userId, { to = DESTINATION.Id, name = DESTINATION.Name, fade = PORTAL_FADE })
 	end
 	task.delay(PORTAL_FADE, function()
@@ -342,6 +345,7 @@ local function onPortal(hit: BasePart)
 					end
 					return
 				end
+				PreStream.start(player, nil, arrivalCFrame(DESTINATION).Position) -- the glade is written now: stream it behind the fade
 				Characters.Cue("PortalTransit", userId, { to = DESTINATION.Id, name = DESTINATION.Name, fade = PORTAL_FADE })
 				task.wait(PORTAL_FADE)
 			end

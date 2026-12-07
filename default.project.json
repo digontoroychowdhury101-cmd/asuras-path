@@ -815,6 +815,12 @@
           "BossArenas": {
             "$path": "src/server/Services/BossArenas.luau"
           },
+          "PreStream": {
+            "$path": "src/server/Services/PreStream.luau"
+          },
+          "Trickle": {
+            "$path": "src/server/Services/Trickle.luau"
+          },
           "ProfileBridge": {
             "$path": "src/server/ProfileBridge.luau"
           },

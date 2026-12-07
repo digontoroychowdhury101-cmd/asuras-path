@@ -18,6 +18,7 @@ local Settings = require(Shared.Shared.CombatSettings) :: any
 local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
 local AI = require(script.Parent:WaitForChild("AIService") :: ModuleScript)
+local PreStream = require(script.Parent:WaitForChild("PreStream") :: ModuleScript)
 local PartyScaling = require(Shared.Shared.PartyScaling)
 local Crews = require(Shared.Shared.RobberCrews)
 local BossArenas = require(script.Parent.BossArenas)
@@ -913,27 +914,52 @@ local function levelUp(s: Session, attribute: string): (boolean, string)
 end
 
 -- Travel between activated altars: only while at an activated altar, then rest at the destination.
+local TRAVEL_STREAM = 1 -- seconds altar travel waits at most for the destination to stream in (PreStream; perf-lag 8 Dec)
+local travelling: { [number]: boolean } = {}
+local function travelRefusal(s: Session, altarId: string): (string?, any)
+	if s.Fight then
+		return "InBossFight", nil
+	end
+	if AI.IsHunting(s.UserId) then
+		return "EnemiesNearby", nil
+	end
+	local origin = nearAltar(s)
+	if not origin then
+		return "NotAtAltar", nil
+	end
+	if origin.Id == altarId then
+		return "AlreadyHere", nil
+	end
+	return nil, origin
+end
 local function travel(s: Session, altarId: string): (boolean, string)
 	local destination = World.Altars[altarId]
 	if not destination or not s.Altars[altarId] then
 		return false, "AltarNotKindled"
 	end
-	if s.Fight then
-		return false, "InBossFight"
+	local refusal, origin = travelRefusal(s, altarId)
+	if refusal then
+		return false, refusal
 	end
-	if AI.IsHunting(s.UserId) then
-		return false, "EnemiesNearby"
-	end
-	local origin = nearAltar(s)
-	if not origin then
-		return false, "NotAtAltar"
-	end
-	if origin.Id == altarId then
-		return false, "AlreadyHere"
+	if travelling[s.UserId] then
+		return false, "Travelling"
 	end
 	-- Land within resting reach, facing the altar, so the rest below can set the checkpoint.
 	local spawn, part = toCFrame(destination.Spawn), altarParts[altarId]
 	local at = if part then Recovery.arrival(spawn.Position, part.Position, destination.Radius) else spawn.Position
+	-- Stream the destination in before the pivot, then check again: the wait is up to TRAVEL_STREAM s.
+	local player = Players:GetPlayerByUserId(s.UserId)
+	local entity = Characters.GetEntity(s.UserId)
+	travelling[s.UserId] = true
+	PreStream.start(player, if entity then entity.Root.Position else nil, at)(TRAVEL_STREAM)
+	travelling[s.UserId] = nil
+	if not player or player.Parent == nil or sessions[s.UserId] ~= s then
+		return false, "Unavailable"
+	end
+	refusal, origin = travelRefusal(s, altarId)
+	if refusal then
+		return false, refusal
+	end
 	Characters.Teleport(s.UserId, if part and at ~= spawn.Position then CFrame.lookAt(at, Vector3.new(part.Position.X, at.Y, part.Position.Z)) else spawn)
 	Characters.Cue("AltarTravel", s.UserId, { from = origin.Id, to = altarId })
 	local fighter = Characters.GetFighter(s.UserId)

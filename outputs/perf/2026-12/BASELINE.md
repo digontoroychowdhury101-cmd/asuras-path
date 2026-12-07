@@ -466,6 +466,9 @@ Status, 8 Dec 07:35:
   - spreading Bellwood's terrain carve and the blockout's last batch over frames;
   - cheaper corridor and spine distances in BiomeDressing planning.
   Each needs its owner's agreement.
+- 07:58: the orchestrator gave perf-lag the first two (07:42), and they are fixes 2 (PreStream) and 3 (Trickle for
+  Vesperhold) in FIXES.md. Bellwood's carve stays unchanged until queue 5c attributes its 223 ms frame. The BiomeDressing
+  planning measurements went to the landmark loop.
 
 ## 8. Reproduction
 

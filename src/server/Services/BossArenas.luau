@@ -7,6 +7,7 @@ local InputMap = require(Shared.Shared.InputMap)
 local Rules = require(Shared.Shared.BossEncounterRules)
 local Bodies = require(Shared.Shared.BossBodies)
 local Characters = require(script.Parent.CharacterService)
+local PreStream = require(script.Parent.PreStream)
 local Routes = require(Shared.Shared.SanctuaryRoutes)
 local Campaign = require(Shared.Shared.CampaignZones)
 local Overworld = require(Shared.Shared.Overworld)
@@ -56,6 +57,8 @@ function Arenas.seal(gateId: string, sealed: boolean)
 	end
 end
 -- `destination` arrives facing `yaw` (degrees, 0 = -Z), so every portal leg lands looking along its route.
+local PORTAL_STREAM = 1 -- seconds a portal waits at most for its far end to stream in
+local traversing: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function portal(parent: Instance, name: string, position: Vector3, destination: Vector3, yaw: number?)
 	local anchor = part(parent, name, Vector3.new(8, 10, 2), position, Color3.fromRGB(170, 148, 80))
 	anchor.CanCollide, anchor.Material, anchor.Transparency = false, Enum.Material.ForceField, 0.3
@@ -64,9 +67,24 @@ local function portal(parent: Instance, name: string, position: Vector3, destina
 	InputMap.applyPrompt(prompt)
 	prompt.MaxActivationDistance, prompt.Parent = 12, anchor
 	prompt.Triggered:Connect(function(player: Player)
-		local e = Characters.GetEntity(player.UserId)
-		if e and e.Fighter.State ~= "KO" and not Characters.IsInDuel(e.Id) and (e.Root.Position - position).Magnitude <= 15 then
-			Characters.Teleport(e.Id, CFrame.new(destination) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+		local function ready(): any
+			local e = Characters.GetEntity(player.UserId)
+			if e and e.Fighter.State ~= "KO" and not Characters.IsInDuel(e.Id) and (e.Root.Position - position).Magnitude <= 15 then
+				return e
+			end
+			return nil
+		end
+		local e = ready()
+		if e and not traversing[player] then
+			-- Stream the far end in before the pivot (PreStream; perf-lag 8 Dec), then check again: the wait is up to
+			-- PORTAL_STREAM s, and a second press meanwhile is ignored.
+			traversing[player] = true
+			PreStream.start(player, e.Root.Position, destination)(PORTAL_STREAM)
+			traversing[player] = nil
+			e = ready()
+			if e then
+				Characters.Teleport(e.Id, CFrame.new(destination) * CFrame.Angles(0, math.rad(yaw or 0), 0))
+			end
 		end
 	end)
 end
