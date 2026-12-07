@@ -48,7 +48,16 @@ local function sample(seconds)
 	end
 	local slips, clears = {}, {}
 	local frames, walking, travel = 0, 0, 0
-	local swingMin, swingMax = math.huge, -math.huge -- L_Thigh's turn (degrees), proof BossBones is swinging the leg here
+	local swingMax = 0 -- L_Thigh's largest turn (degrees) from its rest, proof BossBones is posing the leg on this client
+	-- A test client still sits at the title camera (0, 6000, -24000) and BossBones rests a boss beyond 260 studs of the
+	-- camera, so hold the camera beside him while sampling, as a player's camera would be; after TitleMotion's own step.
+	local camera = workspace.CurrentCamera
+	local savedType = camera.CameraType
+	Run:BindToRenderStep("TitanGaitQACamera", Enum.RenderPriority.Last.Value + 1, function()
+		camera.CameraType = Enum.CameraType.Scriptable
+		local at = root.Position
+		camera.CFrame = CFrame.lookAt(at + Vector3.new(0, 18, 70), at)
+	end)
 	local prevBody, prevToe, prevPos = nil, nil, nil
 	local t0 = os.clock()
 	while os.clock() - t0 < seconds do
@@ -57,9 +66,8 @@ local function sample(seconds)
 		local body = root.Position
 		if prevBody then travel += ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude end
 		if toes.L_Thigh then
-			local x = toes.L_Thigh.Transform:ToEulerAnglesXYZ()
-			local d = math.deg(x)
-			swingMin, swingMax = math.min(swingMin, d), math.max(swingMax, d)
+			local _, angle = toes.L_Thigh.Transform:ToAxisAngle()
+			swingMax = math.max(swingMax, math.deg(angle))
 		end
 		local l, r = toes.L_Toes.TransformedWorldCFrame.Position, toes.R_Toes.TransformedWorldCFrame.Position
 		local cl, cr = clearance(l), clearance(r)
@@ -81,12 +89,14 @@ local function sample(seconds)
 		prevBody = body
 	end
 	local elapsed = os.clock() - t0
+	Run:UnbindFromRenderStep("TitanGaitQACamera")
+	camera.CameraType = savedType
 	local clearMin = nil
 	for _, c in clears do clearMin = if clearMin then math.min(clearMin, c) else c end
 	event:FireServer("Report", {
 		bones = true, frames = frames, walking = walking, fps = math.round(frames / elapsed),
-		travel = math.round(travel * 10) / 10, thighSwing = if swingMax >= swingMin then math.round((swingMax - swingMin) * 10) / 10 else nil,
-		endRoot = { root.Position.X, root.Position.Y, root.Position.Z },
+		travel = math.round(travel * 10) / 10, thighSwing = math.round(swingMax * 10) / 10,
+		endRoot = { root.Position.X, root.Position.Y, root.Position.Z }, endTime = workspace:GetServerTimeNow(),
 		slipMedian = pct(slips, 0.5), slipP75 = pct(slips, 0.75), slipP90 = pct(slips, 0.9),
 		clearP5 = pct(clears, 0.05), clearMedian = pct(clears, 0.5), clearP95 = pct(clears, 0.95),
 		clearMin = clearMin and math.round(clearMin * 1000) / 1000,
