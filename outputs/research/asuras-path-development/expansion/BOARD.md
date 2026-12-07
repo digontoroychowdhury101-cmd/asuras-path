@@ -1402,7 +1402,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Players who read a bowl before this card get "Known" and never see that bowl's scene (accepted on the card). Codex build, Sonnet review PASS.
 
 ### M5-09 · Cleared ground at the Bell Terrace: a bell hanging still
-- **Status:** Building (8 Dec 2026, from de4ab752, codex builder; promoted the same day)
+- **Status:** Built: Studio owed (8 Dec 2026). Owed: the Play probe `tools/probes/m5_09_terrace_bell.luau`, the day and dusk stills, and the two-player check.
 - **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged, and the same pattern M5-01 and M5-07 shipped: one new scene row for `ClearedGround`, shown to a player whose session already holds an existing guard flag (`HollowBellWarden`). It saves nothing, changes no fight, no reward and no quest. Promoted under LOOP section 8 (D3).
 - **Size:** S · **Depends on:** M5-01 (Verified for one player) · **Design:** EX-36, canon gap G2 · **Template:** T5
 - **Files:**
@@ -1427,6 +1427,10 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - No sound is added, and no text appears on or near the bell.
   - If the builder finds an existing bell prop at the Terrace, it leaves that prop alone and moves the scene's site.
 - **Evidence:**
+  - **Built:** codex-worker (8 Dec), in a clean worktree from de4ab752. `TerraceBell` is a 39-part scene of plain Parts, on level ground about 108 studs from the Terrace altar: two timber posts and a beam on footings, a bell of stacked cylinders with a 16-box rim hanging at rest from an iron hanger, a still clapper, and the rope run along the beam and down a post with three wraps and a knot. Aged dark bronze, no green. The client controller and the `AsuraGuardsCleared` mirror needed no change.
+  - **Tests:** the new `test_cleared_ground_bell` failed 4 of 11 checks before the scene existed, then 434/0. `test_cleared_ground` 5,217/0, `test_cleared_ground_tomb` 3,679/0, `test_bowl_memories` 1,631/0, `test_warden_stays_down` 111/0, `test_witness_birds` 3,841/0, `test_odd_corners` 6,008/0. verify_all SUCCESS on the clean worktree (heavy.lock taken in the queue order, 06:13 to 06:19).
+  - **Count lines changed (only these):** `test_cleared_ground.luau:50` `check("two scenes so far", #Kit.Scenes == 2, ...)` to `check("three scenes so far", #Kit.Scenes == 3, ...)`; `test_bowl_memories.luau:236` `clearedCount == 2` to `clearedCount == 3`.
+  - **Review (Sonnet):** PASS. Every acceptance item and keep-out is read from the real data. Nits left for the Studio still: the bell's sound bow disc sits 0.3 studs above the rim, so from below it reads slightly lidded; the clapper ball hangs 0.3 below the rim.
 
 ## Creator decisions
 

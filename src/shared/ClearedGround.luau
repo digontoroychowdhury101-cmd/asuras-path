@@ -64,6 +64,7 @@ Kit.Colors = table.freeze({
 	OldWood = { 96, 72, 50 },
 	Granite = { 104, 100, 94 },
 	Bronze = { 122, 92, 46 }, -- the incense altars' censer bronze
+	AgedBronze = { 92, 64, 40 },
 	Incense = { 112, 66, 46 },
 	Ember = { 255, 140, 60 },
 	Fruit = { 214, 128, 38 },
@@ -205,6 +206,53 @@ local function tombGroup(name: string, x: number, z: number, yaw: number, rows: 
 	})
 end
 
+local BELL_SITE: Site = table.freeze({
+	X = -2920,
+	Z = -1928,
+	Yaw = 8,
+	Why = "The level shoulder across the Terrace approach from the Hermit's road, clear of the pavilion and the road watch",
+})
+
+local TERRACE_BELL: { Row } = {
+	{ Name = "FootingL", Size = { 1.65, 0.6, 1.65 }, At = { -3.35, 0, 0 }, Color = "Granite", Material = "Slate" },
+	{ Name = "FootingR", Size = { 1.65, 0.6, 1.65 }, At = { 3.35, 0, 0 }, Color = "Granite", Material = "Slate" },
+	{ Name = "PostL", Size = { 0.82, 7.1, 0.9 }, At = { -3.35, 3.85, 0 }, Color = "OldWood", Material = "Wood" },
+	{ Name = "PostR", Size = { 0.82, 7.1, 0.9 }, At = { 3.35, 3.85, 0 }, Color = "OldWood", Material = "Wood" },
+	{ Name = "Beam", Size = { 8.4, 0.8, 1.06 }, At = { 0, 7.7, 0 }, Color = "OldWood", Material = "Wood" },
+	{ Name = "BellHanger", Size = { 1.25, 0.43, 0.43 }, At = { 0, 6.75, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellCrown", Size = { 0.25, 1.18, 1.18 }, At = { 0, 6.1, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellShoulder", Size = { 0.28, 1.63, 1.63 }, At = { 0, 5.88, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellShoulderFlare", Size = { 0.34, 1.98, 1.98 }, At = { 0, 5.6, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellBody", Size = { 0.9, 2.16, 2.16 }, At = { 0, 5.02, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellSkirtTop", Size = { 0.45, 2.32, 2.32 }, At = { 0, 4.36, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellSkirt", Size = { 0.34, 2.59, 2.59 }, At = { 0, 3.98, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellSoundBow", Size = { 0.32, 3.04, 3.04 }, At = { 0, 3.67, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellClapperStem", Size = { 0.8, 0.14, 0.14 }, At = { 0, 3.53, 0 }, Turn = { 0, 0, 90 }, Color = "AgedBronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "BellClapper", Size = { 0.43, 0.43, 0.43 }, At = { 0, 3.13, 0 }, Color = "AgedBronze", Material = "Metal", Shape = "Ball" },
+	{ Name = "RopeFromHanger", Size = { 1.6, 0.11, 0.11 }, At = { 0.96, 7.07, -0.21 }, Turn = { 0, 6.5, -2.2 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeAcrossBeam", Size = { 1.64, 0.11, 0.11 }, At = { 2.55, 7.17, -0.395 }, Turn = { 0, 6.8, 9.2 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeLead", Size = { 0.11, 3.55, 0.11 }, At = { 3.35, 5.55, -0.49 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeWrapLow", Size = { 0.97, 0.11, 1.04 }, At = { 3.35, 3.67, 0 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeWrap", Size = { 0.98, 0.11, 1.05 }, At = { 3.35, 3.8, 0 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeWrapHigh", Size = { 0.97, 0.11, 1.04 }, At = { 3.35, 3.93, 0 }, Color = "Rope", Material = "Fabric" },
+	{ Name = "RopeKnot", Size = { 0.26, 0.26, 0.26 }, At = { 3.58, 3.8, -0.55 }, Color = "Rope", Material = "Fabric", Shape = "Ball" },
+	{ Name = "RopeTail", Size = { 0.11, 0.55, 0.11 }, At = { 3.61, 3.52, -0.53 }, Turn = { 4, 0, 6 }, Color = "Rope", Material = "Fabric" },
+}
+
+-- Overlap the rim segments so the mouth stays open around the clapper without gaps through the lip.
+for i = 1, 16 do
+	local yaw = (i - 1) * 360 / 16
+	local angle = math.rad(yaw)
+	table.insert(TERRACE_BELL, {
+		Name = "BellRim" .. i,
+		Size = { 0.63, 0.31, 0.24 },
+		At = { 1.4 * math.sin(angle), 3.365, 1.4 * math.cos(angle) },
+		Turn = { 0, yaw, 0 },
+		Color = "AgedBronze",
+		Material = "Metal",
+	})
+end
+
 Kit.Scenes = table.freeze({
 	table.freeze({
 		Id = "WardenGraves",
@@ -231,6 +279,23 @@ Kit.Scenes = table.freeze({
 			tombGroup("Censer", -2.3, -1.5, 0, TOMB_CENSER),
 			tombGroup("Gravedigger", 0.4, 0.3, 56, DIGGER),
 			tombGroup("Spade", 2.6, 0.65, -10, SPADE),
+		}),
+	}),
+	table.freeze({
+		Id = "TerraceBell",
+		Flag = "HollowBellWarden",
+		Guard = "HollowBellWarden",
+		Region = "Forest",
+		Fight = 25,
+		Site = BELL_SITE,
+		Groups = table.freeze({
+			table.freeze({
+				Name = "BellFrame",
+				At = table.freeze({ 0, 0 }),
+				Yaw = 0,
+				Floor = Overworld.heightAt(BELL_SITE.X, BELL_SITE.Z) + Kit.FloorLift,
+				Rows = freezeRows(TERRACE_BELL),
+			}),
 		}),
 	}),
 } :: { Scene })
