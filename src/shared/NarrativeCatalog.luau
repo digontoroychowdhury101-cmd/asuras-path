@@ -56,7 +56,7 @@ Catalog.LoreOrder={"Pillars","Feast","Bell","Emissary","Bamboo","Founder","Wrait
 Catalog.Carvings={TwinOath={Court="TwinSentinels",Text="Two names were cut into this stone, and one oath beneath them: what the first lays down, the second takes up.",Oath="What the first lays down, the second takes up.",After="Both have laid it down."}}
 -- ROUTE_STUDY 7.1 (ruled 8 Dec 09:40): the find on the Gate Terrace's south-shoulder lookout, over Drust's ossuary court.
 -- The id is its ReadFind discovery id and never an Overworld POI id: a POI records and pays on arrival, so the first
--- read would answer Known. The landmark loop raises the slate at the ledge (-2015, 459, -4440). The Chapter buries and does not ring (CANON_MAP 1.4), and the
+-- read would answer Known. The landmark loop raises the slate under the ledge lantern (its place is in FindSites). The Chapter buries and does not ring (CANON_MAP 1.4), and the
 -- frost beast paid his voice (1.3): "silent" holds both without naming him or promising a fight (C11).
 Catalog.Finds={OssuaryLookout={Region="Snowfields",Object="slate",Title="Chapter watcher's slate",Line="Frozen to the rock under the lantern. One scratch for each night someone watched the court, and beside every scratch the same word: silent."}}
 -- Batch 22: the six-sovereign ending (EndingRules picks the node). Release is spoken in person beside her
