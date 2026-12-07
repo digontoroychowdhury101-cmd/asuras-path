@@ -19,7 +19,8 @@ Bones.Tag = "AsuraSkinnedBoss"
 type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
-	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number }
+	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number,
+	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
@@ -56,7 +57,8 @@ local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: 
 	if hover and not heave then return nil end
 	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
 		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity,
-		Hover = hover, Heave = heave, HeaveRest = if heave then root.CFrame:ToObjectSpace(heave.WorldCFrame) else CFrame.identity, Air = 0 }
+		Hover = hover, Heave = heave, HeaveRest = if heave then root.CFrame:ToObjectSpace(heave.WorldCFrame) else CFrame.identity, Air = 0,
+		Aloft = false, Changed = -math.huge, Attack = nil, AttackAt = -math.huge, Fresh = true }
 end
 
 local function rest(s: Session)
@@ -66,6 +68,7 @@ local function rest(s: Session)
 	if s.Hips then s.Hips.Transform = CFrame.identity end
 	if s.Heave then s.Heave.Transform = CFrame.identity end
 	s.Air = 0
+	s.Fresh, s.Changed = true, -math.huge -- back in range, the first frame records the state without a landing or take-off
 end
 
 local function step(dt: number)
@@ -108,10 +111,19 @@ local function step(dt: number)
 		-- a stance-broken giant keeps its height and bows its head (BossTactics sets AsuraKneeling on a sculpt body)
 		local attack = if s.Actor:GetAttribute("AsuraKneeling") == true then "Kneel" else s.Actor:GetAttribute("AsuraBossAttack")
 		local airborne = s.Root.Anchored or math.abs(velocity.Y) > 12
+		-- the Wyrm's wing events (take-off stroke, dive glide, landing flare, the wing sweep's raise) need when each began
+		local wyrm: Motion.WyrmEvents? = nil
+		if s.Hover then
+			if s.Fresh then s.Aloft, s.Fresh = airborne, false
+			elseif airborne ~= s.Aloft then s.Aloft, s.Changed = airborne, clock end
+			local now = if type(attack) == "string" then attack else nil
+			if now ~= s.Attack then s.Attack, s.AttackAt = now, clock end
+			wyrm = { Since = clock - s.Changed, AttackFor = clock - s.AttackAt }
+		end
 		-- a bone with two roles (the Titan's upper arm walks and spreads) takes both turns, in map order
 		local pose: { [Bone]: CFrame } = {}
 		for _, l in s.Links do
-			local pitch, yaw, roll = Motion.angles(l.Role, clock, s.Gait, stride, if type(attack) == "string" then attack else nil, airborne)
+			local pitch, yaw, roll = Motion.angles(l.Role, clock, s.Gait, stride, if type(attack) == "string" then attack else nil, airborne, wyrm)
 			local phase = if profile then Map.LegPhase[l.Role] else nil
 			if phase then pitch = Map.Swing * stride * (Map.stance(s.Gait + phase)) end
 			local turn = Map.transform(l.Rest, pitch * l.Weight, yaw * l.Weight, roll * l.Weight)
@@ -133,7 +145,8 @@ local function step(dt: number)
 		if s.Hover and s.Heave then
 			-- the body rises and settles with each wing beat aloft; translation on Hips only, never on a limb
 			s.Air += ((if airborne then 1 else 0) - s.Air) * math.min(1, dt * 2.5)
-			local lift = Map.heave(s.Hover, clock, Motion.WingRate, s.Air) * scale
+			local beatNow = Motion.wyrmBeat(if type(attack) == "string" then attack else nil, airborne, wyrm :: Motion.WyrmEvents)
+			local lift = Map.heave(s.Hover, Motion.wyrmPhase(clock), s.Air, beatNow) * scale
 			local heave = s.Heave :: Bone
 			pose[heave] = CFrame.new(s.HeaveRest:VectorToObjectSpace(Vector3.new(0, lift, 0))) * (pose[heave] or CFrame.identity)
 		end

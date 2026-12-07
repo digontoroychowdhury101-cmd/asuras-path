@@ -118,12 +118,16 @@ Bones.Gaits = table.freeze({
 -- it takes off and lands. It only ever lifts, so a landing never sinks the feet (PLACIDUSAX_STUDY.md 6.2: +-1.8 studs at 55).
 export type Hover = { Hips: string, Rise: number, Lag: number }
 Bones.Hover = table.freeze({
-	AsuraBoss_AzureWyrm_P1 = table.freeze({ Hips = "Hips", Rise = 0.31, Lag = 0.6 }),
+	-- outputs/research/skarn-placidusax/STUDY.md rows 5-6: 0 to 5.2 studs at scale 5.8, peaking just after the wings
+	-- bottom out (3 rad behind the stroke), not with them
+	AsuraBoss_AzureWyrm_P1 = table.freeze({ Hips = "Hips", Rise = 0.45, Lag = 3.0 }),
 } :: { [string]: Hover })
 
--- Pure: the hips' lift (scale-1 studs, up positive) at time t for a heave `air` (0 grounded, 1 aloft) and beat rate.
-function Bones.heave(hover: Hover, t: number, rate: number, air: number): number
-	return hover.Rise * air * (1 + math.sin(t * rate - hover.Lag))
+-- Pure: the hips' lift (scale-1 studs, up positive) at wing-beat phase `phase` (CreatureMotion.wyrmPhase) for a heave
+-- `air` (0 grounded, 1 aloft). `beat` (0..1, default 1) is how much of the flapping runs: in the launch stroke and the
+-- dive glide the body rides level at the middle of its rise.
+function Bones.heave(hover: Hover, phase: number, air: number, beat: number?): number
+	return hover.Rise * air * (1 + (beat or 1) * math.sin(phase - hover.Lag))
 end
 
 -- Pure: one leg's wave at phase u. Sweep falls linearly from 1 to -1 through the stance half, so the planted foot moves
