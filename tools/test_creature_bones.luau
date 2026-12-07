@@ -166,6 +166,42 @@ check("the Wyrm's Root and Hips are never turned", not wseen.Root and not wseen.
 check("the Wyrm template brings its sculpt body", Bodies.ByTemplate.AsuraBoss_AzureWyrm_P1 == "WyrmSculpt"
 	and Bodies.Shapes.WyrmSculpt ~= nil and Bodies.Hulls.WyrmSculpt ~= nil)
 
+-- Skarn's wing beat and heave (creator 5 Dec 2026: "his wings do not move ... he just hovers"; PLACIDUSAX_STUDY.md 6):
+-- a slow, wide beat aloft, a half-fold that breathes on the ground, and the hips rising (never sinking) with each beat.
+check("the Wyrm map heaves the chest on Spine1", wroles.Hover)
+local function sweep(role, airborne, attack)
+	local lo, hi = math.huge, -math.huge
+	for i = 0, 399 do -- 4 s: a full 2 s beat aloft and a full 3.5 s breath on the ground
+		local _, _, r = Motion.angles(role, i * 0.01, 0, 0, attack, airborne)
+		lo, hi = math.min(lo, r), math.max(hi, r)
+	end
+	return math.deg(lo), math.deg(hi)
+end
+local alo, ahi = sweep("WingL", true)
+check("aloft, each wing strokes at least 30 degrees up and down from the humerus", ahi >= 30 and alo <= -30, { lo = alo, hi = ahi })
+check("one wing beat every 2 s", math.abs(Motion.WingRate - math.pi) < 1e-9)
+local tlo, thi = sweep("WingTipL", true)
+check("the wing tip whips on top of the humerus", thi >= 20 and tlo <= -20, { lo = tlo, hi = thi })
+local rlo, rhi = sweep("WingR", true)
+check("the right wing mirrors the left", math.abs(rlo + ahi) < 1e-6 and math.abs(rhi + alo) < 1e-6)
+local glo, ghi = sweep("WingL", false)
+check("on the ground the wings half-fold and breathe", ghi < 0 and ghi - glo >= 8, { lo = glo, hi = ghi })
+local _, flare = sweep("WingL", false, "WingSweep")
+check("the wing sweep flares the wings high", flare >= 40, { hi = flare })
+local hover = Bones.Hover.AsuraBoss_AzureWyrm_P1
+check("the Wyrm heaves its Hips (the one bone besides the root that may move)", hover ~= nil and hover.Hips == "Hips" and WYRM[hover.Hips])
+local lowest, highest = math.huge, -math.huge
+for i = 0, 400 do
+	local h = Bones.heave(hover, i * 0.01, Motion.WingRate, 1)
+	lowest, highest = math.min(lowest, h), math.max(highest, h)
+	for _, air in { 0, 0.3, 0.7 } do
+		if Bones.heave(hover, i * 0.01, Motion.WingRate, air) < -1e-9 then lowest = -1 end
+	end
+end
+check("the heave only ever lifts the body, so a landing never sinks the feet", lowest >= -1e-9, { lowest = lowest })
+check("aloft the body rises about 3.6 studs at scale 5.8 on each beat", math.abs(highest * 5.8 - 3.6) < 0.1, { peak = highest * 5.8 })
+check("grounded, the body does not heave", Bones.heave(hover, 0.37, Motion.WingRate, 0) == 0)
+
 -- The Titan's planted-foot gait (creator, 5 Dec 2026: feet planted in a pose must not slide or sink). This is the skate
 -- measure: the left leg from tools/blender/boss_import/titan_landmarks.json (glTF units, y up, +z forward; Roblox studs at
 -- scale 1 are (-x, y, -z) x 3.2) runs BossBones' full rotation chain while the body walks forward, and the ball of the

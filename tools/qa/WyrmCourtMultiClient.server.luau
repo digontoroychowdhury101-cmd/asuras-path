@@ -135,6 +135,7 @@ local ok, err = xpcall(function()
 		return lo
 	end
 	local grounded, groundedOff, airborne, highest, playerLow, worstOff = 0, 0, 0, -math.huge, math.huge, 0
+	local standMax, tolerance = 9, 1.5
 	local t0 = os.clock()
 	while os.clock() - t0 < 80 and World.IsInBossFight(A.UserId) and World.IsInBossFight(B.UserId) do
 		for _, p in { A, B } do
@@ -146,16 +147,19 @@ local ok, err = xpcall(function()
 		end
 		w = wyrm()
 		if w then
+			-- thresholds follow his scale: at 2.2 a standing root sat under 9 studs (4.1 per unit of scale)
+			local s = w.Model:GetScale()
+			standMax, tolerance = 4.1 * s, 1.5 * math.max(1, s / 2.2)
 			local y = w.Root.Position.Y - floorTop
 			highest = math.max(highest, y)
-			if y < 9 and w.Model:GetAttribute("AsuraBossAttack") == nil then
+			if y < standMax and w.Model:GetAttribute("AsuraBossAttack") == nil then
 				grounded += 1
 				local off = lowest(w.Model) - floorTop
-				if math.abs(off) > 1.5 then
+				if math.abs(off) > tolerance then
 					groundedOff += 1
 					if math.abs(off) > math.abs(worstOff) then worstOff = off end
 				end
-			elseif y >= 9 then
+			elseif y >= standMax then
 				airborne += 1
 			end
 		end
@@ -163,9 +167,12 @@ local ok, err = xpcall(function()
 	end
 	info("Wyrm samples", { grounded = grounded, airborne = airborne, highestRootAboveFloor = math.round(highest), seconds = math.round(os.clock() - t0) })
 	-- Skarn spends most of a fight aloft (orbits, dives, the vanish), so a few grounded, idle samples are expected
-	check(grounded >= 3 and groundedOff == 0, "grounded, Skarn's lowest part rests on the court floor (within 1.5 studs)",
-		{ grounded = grounded, off = groundedOff, worst = worstOff })
-	check(airborne > 10 and highest < 80, "his flight laps and dives stay within 80 studs of the floor", { airborne = airborne, highest = highest })
+	check(grounded >= 3 and groundedOff == 0, "grounded, Skarn's lowest part rests on the court floor (within the scaled tolerance)",
+		{ grounded = grounded, off = groundedOff, worst = worstOff, tolerance = tolerance })
+	-- the highest flight is the vanish at 52 studs plus his own standing height
+	local ceiling = 52 + standMax + 10
+	check(airborne > 10 and highest < ceiling, "his flight laps and dives stay below the vanish height plus his own height",
+		{ airborne = airborne, highest = highest, ceiling = ceiling })
 	check(playerLow > 1.5, "no fighter sinks through the court floor", { lowestRootAboveFloor = playerLow })
 	local moves = { "Orbit", "AzureTail", "WingSweep", "DescendingThunder", "StormVanish", "HeavenlyBreathRun" }
 	local missing = {}

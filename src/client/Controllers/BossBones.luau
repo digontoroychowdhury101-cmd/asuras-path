@@ -18,14 +18,15 @@ Bones.Tag = "AsuraSkinnedBoss"
 
 type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
-type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame }
+type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
+	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
 local beat: RBXScriptConnection? = nil
 
 -- Everything a frame needs, or nil while the actor or a bone is still streaming in.
-local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?): Session?
+local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: Map.Hover?): Session?
 	local actor = skin.Parent
 	if not actor or not actor:IsA("Model") then return nil end
 	local root = actor:FindFirstChild("HumanoidRootPart")
@@ -50,8 +51,12 @@ local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?): Sessio
 	end
 	local hips = if profile then found[profile.Hips] else nil
 	if profile and not hips then return nil end
+	-- a winged creature heaves its body on each wing beat aloft (CreatureBones.Hover)
+	local heave = if hover then found[hover.Hips] else nil
+	if hover and not heave then return nil end
 	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
-		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity }
+		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity,
+		Hover = hover, Heave = heave, HeaveRest = if heave then root.CFrame:ToObjectSpace(heave.WorldCFrame) else CFrame.identity, Air = 0 }
 end
 
 local function rest(s: Session)
@@ -59,6 +64,8 @@ local function rest(s: Session)
 	s.Resting = true
 	for _, l in s.Links do l.Bone.Transform = CFrame.identity end
 	if s.Hips then s.Hips.Transform = CFrame.identity end
+	if s.Heave then s.Heave.Transform = CFrame.identity end
+	s.Air = 0
 end
 
 local function step(dt: number)
@@ -70,7 +77,7 @@ local function step(dt: number)
 			waiting[skin] = nil -- a skin with no creature bones (Shen's cloth is BossCloth's)
 			continue
 		end
-		local s = if map then build(skin, map, Map.Gaits[template :: string]) else nil
+		local s = if map then build(skin, map, Map.Gaits[template :: string], Map.Hover[template :: string]) else nil
 		if s then sessions[skin], waiting[skin] = s, nil end
 	end
 	local camera = Workspace.CurrentCamera
@@ -122,6 +129,13 @@ local function step(dt: number)
 			local drop = -Map.plantedHeight(profile :: Map.Gait, s.Gait, stride) * scale
 			local hips = s.Hips :: Bone
 			pose[hips] = CFrame.new(s.HipsRest:VectorToObjectSpace(Vector3.new(0, drop, 0))) * (pose[hips] or CFrame.identity)
+		end
+		if s.Hover and s.Heave then
+			-- the body rises and settles with each wing beat aloft; translation on Hips only, never on a limb
+			s.Air += ((if airborne then 1 else 0) - s.Air) * math.min(1, dt * 2.5)
+			local lift = Map.heave(s.Hover, clock, Motion.WingRate, s.Air) * scale
+			local heave = s.Heave :: Bone
+			pose[heave] = CFrame.new(s.HeaveRest:VectorToObjectSpace(Vector3.new(0, lift, 0))) * (pose[heave] or CFrame.identity)
 		end
 		for bone, transform in pose do bone.Transform = transform end
 	end
