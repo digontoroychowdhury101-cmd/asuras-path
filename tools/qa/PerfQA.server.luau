@@ -218,6 +218,39 @@ local function wrap(tbl, name, label, onCall)
 		return table.unpack(r, 1, r.n)
 	end
 end
+-- PerfQA_CarveProbe (queue 5c): marks when each phase of a landmark's terrain carve begins (LandmarkWorld builds a phase's
+-- fill list, then writes it), when the cavern flag is raised and when the cavern lights arrive, so the client's 223 ms frame
+-- at the carve's end (queue 12) can be laid against them. Marks only; the fills themselves are untouched.
+if RS:GetAttribute("PerfQA_CarveProbe") == true then
+	task.spawn(function()
+		local module = Services and Services:FindFirstChild("LandmarkWorld", true)
+		local ok, LW = pcall(require, module)
+		if not ok or type(LW) ~= "table" then
+			mark("carve probe unavailable", { err = tostring(LW) })
+			return
+		end
+		for _, name in { "seats", "packs", "basin", "colossalRidgeFills", "carves", "lake", "colossalApproach", "gateFills",
+			"routeFills", "cavernShell", "cavernExit", "cavernLights" } do
+			local orig = LW[name]
+			if type(orig) == "function" then
+				LW[name] = function(...)
+					local t0 = os.clock()
+					local r = table.pack(orig(...))
+					local first = r[1]
+					local n = if type(first) == "table" then #first else nil
+					local lights = if name == "cavernLights" and typeof(first) == "Instance" then #first:GetDescendants() else nil
+					mark("carve " .. name, { n = n, lights = lights, ms = math.round((os.clock() - t0) * 10000) / 10 })
+					return table.unpack(r, 1, r.n)
+				end
+			end
+		end
+		workspace:GetAttributeChangedSignal("AsuraCavern"):Connect(function()
+			mark("carve AsuraCavern", { value = workspace:GetAttribute("AsuraCavern") })
+		end)
+		mark("carve probe on")
+	end)
+end
+
 local function startProbe()
 	wrap(C, "Cue", "Cue", function(ms, kind, _source, payload)
 		local phase = S.phases[S.phase]
