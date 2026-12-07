@@ -40,16 +40,16 @@ end
 
 -- First event after `from` (a log index) and at or after `since` whose kind, source and target fit.
 local ANSWER = { Hit = true, CounterHit = true, Armored = true, Block = true, GuardBreak = true, DeflectSpark = true, Evade = true, KO = true }
-local function first(from: number, since: number, attacker: number, defender: number): (string, number)
+local function first(from: number, since: number, attacker: number, defender: number): (string, number, number)
 	for i = from + 1, count do
 		local r = log[i]
 		if r and r.t >= since - 1e-3 and ANSWER[r.k] then
 			-- DeflectSpark and Evade are emitted by the defender; the rest by the attacker.
 			local mine = if r.k == "DeflectSpark" or r.k == "Evade" then r.s == defender and r.g == attacker else r.s == attacker and r.g == defender
-			if mine then return r.k, r.v end
+			if mine then return r.k, r.v, r.t end
 		end
 	end
-	return "None", 0
+	return "None", 0, 0 / 0
 end
 
 -- Turn the player to face the foe where they stand. Guard and deflect only cover the front arc, and nothing
@@ -129,15 +129,26 @@ end
 -- then presses Light at the foe: after a deflect, 30 ms past the foe's active frames; after a dash, when the
 -- dash ends. One line per exchange: the foe's move, the lead actually achieved, how the foe's attack resolved
 -- on the player, how the punish resolved on the foe, and the gap between them when the punish was pressed.
-function ops.exchange(mode: string, enemyId: number, trials: number, lead: number, punish: boolean?, timeout: number?)
+-- `contact` is the time from the foe's move start to its attack resolving on the player (the move's startup,
+-- when it lands on its first active tick). With `force` ("Heavy"), the foe is made to throw that action
+-- whenever it stands idle, through the same intent path its AI uses, and only moves of that kind are counted.
+function ops.exchange(mode: string, enemyId: number, trials: number, lead: number, punish: boolean?, timeout: number?, force: string?)
 	local me, foe = own(), Characters.GetEntity(enemyId)
 	if not me or not foe then return "missing" end
 	local rows, tally = {}, {}
 	local deadline = os.clock() + (timeout or trials * 8)
 	local handled = {}
 	local seen, nudges = os.clock(), 0
+	local forcedAt = 0
 	while #rows < trials and os.clock() < deadline do
 		local f = foe.Fighter
+		if force and f.State == "Idle" and os.clock() - forcedAt > 1.2 then
+			forcedAt = os.clock()
+			Characters.PushIntent(foe.Id, force)
+		end
+		if force and f.State == "Startup" and f.Move and f.Move.Kind ~= force then
+			handled[f.MoveStart] = true -- another kind of swing: let it resolve uncounted
+		end
 		if f.State == "Startup" then
 			seen = os.clock()
 		elseif os.clock() - seen > 8 then
@@ -154,7 +165,7 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 			end
 			if now >= impact - lead then
 				handled[f.MoveStart] = true
-				local mark, moveId, active = count, f.Move.Id, f.Move.Timing.ActiveSeconds
+				local mark, moveId, active, moveStart = count, f.Move.Id, f.Move.Timing.ActiveSeconds, f.MoveStart
 				local d = me.Root.Position - foe.Root.Position
 				local side = Vector3.new(-d.Z, 0, d.X).Unit
 				if mode == "deflect" then
@@ -185,7 +196,7 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 					task.wait(0.9)
 				end
 				if mode == "guard" then Characters.SetGuard(me.Id, false) end
-				local defence, defenceValue = first(mark, impact - 0.25, foe.Id, me.Id)
+				local defence, defenceValue, defenceAt = first(mark, impact - 0.25, foe.Id, me.Id)
 				local answer, answerValue = "-", 0
 				if pressedAt then
 					answer, answerValue = first(mark, pressedAt, me.Id, foe.Id)
@@ -200,7 +211,8 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 				end
 				local key = defence .. " / " .. answer
 				tally[key] = (tally[key] or 0) + 1
-				table.insert(rows, string.format("%s lead %.3f | foe->me %s %.1f | me->foe %s %.1f | gap %.1f%s", moveId, achieved, defence, defenceValue, answer, answerValue, gap, press or ""))
+				table.insert(rows, string.format("%s lead %.3f | foe->me %s %.1f | contact %.3f | me->foe %s %.1f | gap %.1f%s", moveId, achieved, defence, defenceValue,
+					defenceAt - moveStart, answer, answerValue, gap, press or ""))
 				refill(me); refill(foe)
 				Characters.RestoreFighter(me.Id)
 				if anchor then Characters.Teleport(me.Id, anchor) end
@@ -215,6 +227,15 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 	for _, key in keys do table.insert(summary, string.format("%s: %d", key, tally[key])) end
 	return string.format("mode %s lead %.3f punish %s trials %d nudges %d\n%s\n-- tally (foe->me / me->foe) --\n%s", mode, lead, tostring(punish == true), #rows, nudges,
 		table.concat(rows, "\n"), table.concat(summary, "\n"))
+end
+
+-- Give one foe a heavy from its weapon's Alternates (CombatRules Fighter.HeavyMove), or clear it with nil.
+-- Seeded: in the game this comes from the foe's Stats. An id the weapon lacks leaves the weapon's own heavy.
+function ops.heavy(enemyId: number, moveId: string?)
+	local foe = Characters.GetEntity(enemyId)
+	if not foe then return "missing" end
+	foe.Fighter.HeavyMove = moveId
+	return string.format("foe %d heavy %s", enemyId, tostring(moveId))
 end
 
 -- Press Deflect `rate` times a second for `seconds` beside a live enemy and count how its attacks resolve.
