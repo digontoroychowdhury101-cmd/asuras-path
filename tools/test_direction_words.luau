@@ -1,14 +1,22 @@
 --!nonstrict
--- Direction words in the court objective lines (open-world reference R9; canon map C13).
--- Each compass word in a court line's Title and Detail must lie within 45 degrees of the leg it describes. The bearing
--- comes from SakuraCompass.bearing (north is world -Z) and the route points in Overworld. Arena code and the court notes
--- call +Z north (ArenaFaces, BossArenas, the Twins notes in Overworld); the Twins card took its "north" from them. A new
--- court line needs its legs here, one per compass word, in the order the words appear ("north-east" counts as two).
+-- Direction words the player reads or hears (open-world reference R9; canon map C13).
+-- Each compass word must lie within 45 degrees of the leg it describes. The bearing comes from SakuraCompass.bearing
+-- (north is world -Z) and the places the line names. Arena code and the court notes call +Z north (ArenaFaces,
+-- BossArenas, the Twins notes in Overworld); the Twins card took its "north" from them.
+-- Part 1, the court cards: a new court line needs its legs here, one per compass word, in the order the words appear
+-- ("north-east" counts as two).
+-- Part 2, every other line: the modules that hold the cards, route labels, clue boards and the lines of Lin, Gao, the
+-- Hermit, the Qasr Melh townsfolk and the witness birds are scanned for string literals with a compass word. Each one
+-- must contain a phrase registered in PHRASES with its legs. Placement notes (Why = "...") never reach the player and
+-- are skipped. The Hermit's crew rumours build their words from coordinates, so every crew site's rumour is checked.
 -- Run from the project root: python3 tools/lune_compat.py tools/test_direction_words.luau
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local roblox = require("@lune/roblox") :: any
 local Overworld = require("../src/shared/Overworld")
+local World = require("../src/shared/WorldDefinitions")
+local EasterEggs = require("../src/shared/EasterEggs")
+local Crews = require("../src/shared/RobberCrews")
 
 local passed, failed = 0, 0
 local function check(name: string, condition: any, detail: any?)
@@ -103,10 +111,10 @@ local Legs = {
 	end,
 }
 
--- What is wrong with one court line against its legs; empty when every word holds.
-local function problems(line, legs): { string }
+-- What is wrong with a text against its legs; empty when every word holds.
+local function problemsIn(text: string, legs): { string }
 	local out = {}
-	local words = compassWords(line.Title .. " · " .. line.Detail)
+	local words = compassWords(text)
 	if #words ~= #legs then
 		table.insert(out, string.format("%d compass words, %d legs", #words, #legs))
 	end
@@ -123,6 +131,13 @@ local function problems(line, legs): { string }
 	end
 	return out
 end
+local function problems(line, legs): { string }
+	return problemsIn(line.Title .. " · " .. line.Detail, legs)
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- Part 1: the court cards
+---------------------------------------------------------------------------------------------------------------------
 
 local courts = 0
 for id, line in Lines do
@@ -149,6 +164,210 @@ if twins then
 	check("the old Twins line fails", #problems(old, Legs.TwinSentinels(Overworld.Courts.TwinSentinels)) > 0)
 end
 check("stems and compounds count", table.concat(compassWords("North-east of the eastern gate, go northwards"), ",") == "north,east,east,north")
+
+---------------------------------------------------------------------------------------------------------------------
+-- Part 2: every other line
+---------------------------------------------------------------------------------------------------------------------
+
+-- The Sanctuary, where the cards send a new player to Gao, the rival and the gate. The bonfire burns at the plaza
+-- centre (SanctuaryCourtyard) on a plaza frame that is not turned (SanctuaryService). SanctuaryAscent stands the gate
+-- Start + Steps * Run + Gate studs along the frame's -Z, and SanctuaryService passes Start = STAIR_START (the plaza
+-- radius less a stud or so) and Gate = ARCH_OFFSET. These are read from the builders, as test_rest_dialogue reads
+-- SMITH_RADIUS, so moving the gate, the bonfire or the duel court fails here until the lines are checked again.
+local SANCTUARY = World.Sanctuary
+local service = fs.readFile("src/server/Services/SanctuaryService.luau")
+local ascent = fs.readFile("src/server/Services/SanctuaryAscent.luau")
+local courtyard = fs.readFile("src/server/Services/SanctuaryCourtyard.luau")
+check("the plaza frame is not turned", string.match(service, "local origin = CFrame%.new%(ORIGIN%)%s*\n") ~= nil)
+check("the bonfire burns at the plaza centre", string.find(courtyard, "Bonfire.Build(group, origin * CFrame.new(0, TOP + 0.03, 0))", 1, true) ~= nil
+	and string.find(service, "Courtyard.Build(sanctuary, origin,", 1, true) ~= nil)
+local short = tonumber(string.match(service, "local STAIR_START = R %- ([%d%.]+)"))
+local arch = tonumber(string.match(service, "local ARCH_OFFSET = ([%d%.]+)"))
+check("SanctuaryService names the stair start and the arch depth", short ~= nil and arch ~= nil
+	and string.find(service, "local R = LAYOUT.PlazaRadius", 1, true) ~= nil
+	and string.find(service, "Start = STAIR_START", 1, true) ~= nil and string.find(service, "Gate = ARCH_OFFSET", 1, true) ~= nil)
+check("SanctuaryAscent stands the gate along the plaza's -Z",
+	string.find(ascent, "local floor = origin * CFrame.new(0, s.Steps * s.Rise, -(s.Start + s.Steps * s.Run + s.Gate))", 1, true) ~= nil)
+check("the duel court stands on the Promenade", string.find(service, "DuelCourt.Build(sanctuary, CFrame.new(PROMENADE)", 1, true) ~= nil)
+local BONFIRE = flat(SANCTUARY.Origin)
+local GATE = { X = BONFIRE.X, Z = BONFIRE.Z - ((SANCTUARY.PlazaRadius - (short or 1)) + SANCTUARY.StairSteps * SANCTUARY.StairRun + (arch or 0)) }
+-- Where the forge card's marker points: Objectives' SMITH, read from its source (requiring Objectives needs a Vector3
+-- for EndingRules that this runner does not give a required module).
+local sx, sz = string.match(source, "local SMITH = Vector3%.new%(([%-%d%.]+), [%-%d%.]+, ([%-%d%.]+)%)")
+check("Objectives names the forge card's marker point", sx ~= nil and sz ~= nil)
+local FORGE = { X = tonumber(sx) or 0, Z = tonumber(sz) or 0 }
+local BALCONY = flat(SANCTUARY.Promenade)
+
+-- The Amberfall shrine board and the censer stands its rule names.
+local board, stands
+for _, egg in EasterEggs.Eggs do
+	if egg.Clue and string.find(string.lower(egg.Clue.Line), "north rim stands", 1, true) then
+		board, stands = flat(egg.Clue.Site), flat(egg.Site)
+	end
+end
+check("the shrine board with the rim stands' rule is found", board ~= nil and stands ~= nil)
+
+-- Every phrase with a compass word that a scanned module may use, with its legs. A new line with a compass word
+-- needs its phrase here.
+local PHRASES = {
+	{ Phrase = "northern gate", Legs = { { "north", "the bonfire to the Ascension gate", BONFIRE, GATE } } },
+	{ Phrase = "west of the bonfire", Legs = { { "west", "the bonfire to Gao's forge", BONFIRE, FORGE } } },
+	{ Phrase = "east balcony", Legs = { { "east", "the bonfire to the duel court on the Promenade", BONFIRE, BALCONY } } },
+	{ Phrase = "north rim stands", Legs = { { "north", "the shrine board to the rim stands", board or BONFIRE, stands or BONFIRE } } },
+}
+for _, entry in PHRASES do
+	local found = problemsIn(entry.Phrase, entry.Legs)
+	check(string.format('"%s": every compass word matches its leg', entry.Phrase), #found == 0, table.concat(found, "; "))
+end
+check('the forge check has teeth: "east of the bonfire" fails', #problemsIn("his forge is east of the bonfire", PHRASES[2].Legs) > 0)
+
+-- String literals in a Luau source, with their lines and offsets. Comments are skipped.
+local function literals(text: string): { { Text: string, Line: number, At: number } }
+	local out = {}
+	local i, n, line = 1, #text, 1
+	while i <= n do
+		local c = string.sub(text, i, i)
+		if c == "\n" then
+			line += 1
+			i += 1
+		elseif string.sub(text, i, i + 1) == "--" then
+			local level = string.match(text, "^%-%-%[(=*)%[", i)
+			local stop
+			if level then
+				local _, e = string.find(text, "]" .. level .. "]", i, true)
+				stop = e or n
+			else
+				stop = (string.find(text, "\n", i, true) or (n + 1)) - 1
+			end
+			for _ in string.gmatch(string.sub(text, i, stop), "\n") do
+				line += 1
+			end
+			i = stop + 1
+		elseif c == '"' or c == "'" or c == "`" then
+			local j, buffer = i + 1, {}
+			while j <= n do
+				local d = string.sub(text, j, j)
+				if d == "\\" then
+					table.insert(buffer, string.sub(text, j + 1, j + 1))
+					j += 2
+				elseif d == c or d == "\n" then
+					break
+				else
+					table.insert(buffer, d)
+					j += 1
+				end
+			end
+			table.insert(out, { Text = table.concat(buffer), Line = line, At = i })
+			i = if string.sub(text, j, j) == c then j + 1 else j
+		elseif string.match(text, "^%[=*%[", i) then
+			local level = string.match(text, "^%[(=*)%[", i)
+			local _, e = string.find(text, "]" .. level .. "]", i, true)
+			e = e or n
+			local body = string.sub(text, i + #level + 2, e - #level - 2)
+			table.insert(out, { Text = body, Line = line, At = i })
+			for _ in string.gmatch(body, "\n") do
+				line += 1
+			end
+			i = e + 1
+		else
+			i += 1
+		end
+	end
+	return out
+end
+
+-- The modules whose strings reach the player as directions.
+local TEXT = {
+	OBJECTIVES, -- the cards (the court lines are Part 1's)
+	"src/shared/RouteGuide.luau", -- route labels
+	"src/shared/QuestRules.luau",
+	"src/shared/NarrativeCatalog.luau", -- Lin, Gao, the Hermit, the carvings and tablets
+	"src/shared/HearthScene.luau", -- Lin and Gao at the Hearth
+	"src/shared/DialogueRules.luau",
+	"src/shared/TownsfolkData.luau", -- the Qasr Melh townsfolk
+	"src/shared/WitnessBirds.luau",
+	"src/shared/RobberCrews.luau", -- the Hermit's crew rumours
+	"src/shared/EasterEggs.luau", -- clue boards
+	"src/shared/OddCorners.luau", -- clue notices and prompts
+}
+-- RobberCrews.rumourText's axis words, checked against every crew site below.
+local AXIS_WORDS = { ["src/shared/RobberCrews.luau"] = { east = true, west = true, south = true, north = true } }
+
+local seen = {}
+-- The literals of one source with a compass word that no registered phrase covers.
+local function unregistered(path: string, text: string, skipFrom: number?, skipTo: number?): { string }
+	local out = {}
+	for _, literal in literals(text) do
+		local words = compassWords(literal.Text)
+		local skip = (skipFrom ~= nil and skipTo ~= nil and literal.At >= skipFrom and literal.At <= skipTo)
+			or string.match(string.sub(text, math.max(1, literal.At - 40), literal.At - 1), "Why%s*=%s*$") ~= nil
+			or (AXIS_WORDS[path] ~= nil and AXIS_WORDS[path][literal.Text] == true)
+		if #words > 0 and not skip then
+			local covered = 0
+			local lower = string.lower(literal.Text)
+			for _, entry in PHRASES do
+				local from = 1
+				while true do
+					local s, e = string.find(lower, entry.Phrase, from, true)
+					if not s then
+						break
+					end
+					covered += #compassWords(entry.Phrase)
+					seen[entry.Phrase] = (seen[entry.Phrase] or 0) + 1
+					from = e + 1
+				end
+			end
+			if covered ~= #words then
+				table.insert(out, string.format('%s:%d "%s"', path, literal.Line, literal.Text))
+			end
+		end
+	end
+	return out
+end
+
+for _, path in TEXT do
+	local text = fs.readFile(path)
+	local found = if path == OBJECTIVES then unregistered(path, text, head, close) else unregistered(path, text)
+	check(path .. ": every compass word in its strings has a leg here", #found == 0, table.concat(found, "; "))
+end
+for _, entry in PHRASES do
+	check(string.format('"%s" is still in the game', entry.Phrase), (seen[entry.Phrase] or 0) > 0)
+end
+local sample = 'local a = "Go west to the gate" -- east of here\nlocal b = { Why = "south of the road" }\nlocal c = "The northern gate"'
+local caught = unregistered("sample", sample)
+check("the scan has teeth: an unregistered line is caught, a comment and a Why note are not", #caught == 1
+	and string.find(caught[1], "Go west", 1, true) ~= nil, table.concat(caught, "; "))
+
+-- The Hermit's crew rumours: "about N studs east and M studs north of <place>", the road point from the named place.
+-- Each word gives one axis of that offset, so its leg runs along that axis alone.
+local function rumourProblems(text: string, site): number
+	local bad = 0
+	local ref = { X = site.Ref.X, Z = site.Ref.Z }
+	for _, word in compassWords(text) do
+		local to = if word == "east" or word == "west" then { X = site.Approach[1], Z = ref.Z } else { X = ref.X, Z = site.Approach[2] }
+		local bearing = Compass.bearing(to.X - ref.X, to.Z - ref.Z)
+		if math.abs(Compass.offset(SECTORS[word], bearing)) >= 45 then
+			bad += 1
+		end
+	end
+	return bad
+end
+local sites, firstSite, firstText = 0, nil, nil
+for _, region in Crews.Regions do
+	for _, site in region.Sites do
+		sites += 1
+		local text = Crews.rumourText(region, site)
+		firstSite, firstText = firstSite or site, firstText or text
+		check(site.Id .. ": the rumour gives a compass direction", #compassWords(text) >= 1, text)
+		check(site.Id .. ": every compass word in the rumour holds", rumourProblems(text, site) == 0, text)
+	end
+end
+check("every crew site's rumour is read", sites >= 4, sites)
+if firstSite and firstText then
+	-- The rumour as it would read with +Z called north.
+	local flipped = string.gsub(string.gsub(string.gsub(firstText, "south", "@"), "north", "south"), "@", "north")
+	check("the rumour check has teeth: +Z called north fails", rumourProblems(flipped, firstSite) > 0, flipped)
+end
 
 print(string.format("direction words: %d passed, %d failed", passed, failed))
 if failed > 0 then
