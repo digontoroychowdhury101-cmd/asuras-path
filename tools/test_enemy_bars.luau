@@ -100,5 +100,14 @@ check(total == 0, "a NaN value draws nothing")
 total, left = Pips.count(9, 0)
 check(total == 4 and left == 4, "no more than four marks")
 
+-- The parry cue follows the combat rule's deflect window plus a reaction lead, never a bare literal.
+local plateSource = fs.readFile("src/client/Controllers/EnemyPlate.luau")
+local CombatSettings = require("../src/shared/CombatSettings")
+local lead = tonumber(string.match(plateSource, "Plate%.ReactionLead = ([%d%.]+)"))
+check(string.find(plateSource, "PARRY_WINDOW = Settings.Posture.DeflectWindow + Plate.ReactionLead", 1, true) ~= nil,
+	"the parry cue is read from CombatSettings.Posture.DeflectWindow")
+check(lead ~= nil and lead > 0.08 and lead < 0.2, "the reaction lead is a human reaction time")
+check(lead ~= nil and math.abs(CombatSettings.Posture.DeflectWindow + lead - 0.22) < 1e-9, "the cue still turns gold 0.22 s before impact at today's window")
+
 print(string.format("enemy bars: %d passed, %d failed", passed, failed))
 if failed > 0 then error("enemy bars regression failed") end

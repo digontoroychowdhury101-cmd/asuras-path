@@ -229,5 +229,43 @@ do
 	check("the creation hint carries a firm stroke", string.find(creation, "TextStrokeTransparency = 0.3", 1, true) ~= nil)
 end
 
+-- Customisation screen (item 7): loads with stubbed services, frames the creation shot, and keeps
+-- the wiring the review fixed: Cancel on every close, everything unbound, no combat keys.
+do
+	local function node(name: string): any
+		return { Name = name, WaitForChild = function(_, child) return node(child) end }
+	end
+	local Rules = require("../src/shared/LookRules")
+	local Customise = luau.load(src(C .. "CharacterCustomise.luau"), { debugName = "CharacterCustomise", environment = {
+		game = { GetService = function(_, name) return node(name) end }, script = { Parent = node("Controllers") },
+		require = function(m) return if m.Name == "LookRules" then Rules elseif m.Name == "ShopCatalog" then catalog
+			elseif m.Name == "HudForge" then Forge elseif m.Name == "CharacterCreation" then Creation else {} end,
+		assert = assert, CFrame = roblox.CFrame, Vector3 = roblox.Vector3, Color3 = roblox.Color3, Enum = roblox.Enum,
+		table = table, math = math, string = string, task = task, type = type, tostring = tostring,
+	} })()
+	local front = Customise.shot(body, 0)
+	check("customise frames the creation shot when unturned", (front.Position - Creation.shot(body).Position).Magnitude < 1e-3)
+	local behind = Customise.shot(body, math.pi)
+	check("turned half round, the shot stands behind the character", (behind.Position - body.Position):Dot(body.LookVector) < -6)
+	check("turned shots still look at the character", behind.LookVector:Dot((body.Position - behind.Position).Unit) > 0.95)
+	check("Apply waits longer than the profile store's own wait", Customise.ApplyWait > 10)
+	local custom = src(C .. "CharacterCustomise.luau")
+	local _, cancels = string.gsub(custom, 'remote:FireServer%(%{ action = "Cancel" %}%)', "")
+	check("customise sends Cancel on every close that is not an Apply", cancels == 1 and string.find(custom, "closing = true", 1, true) ~= nil)
+	check("customise unbinds both actions and clears its shot", string.find(custom, "UnbindAction(MENU_ACTION); ContextActionService:UnbindAction(TURN_ACTION)", 1, true) ~= nil
+		and string.find(custom, "camera.DialogueFrame = nil", 1, true) ~= nil and string.find(custom, 'input:SetMenu(false, "Customise")', 1, true) ~= nil)
+	local keys = {}
+	for key in string.gmatch(custom, "Enum%.KeyCode%.(%w+)") do keys[key] = true end
+	check("customise turns on the right stick only, leaving combat keys to InputMap", keys.Thumbstick2 and next(keys, nil) ~= nil and (function()
+		for key in keys do if key ~= "Thumbstick2" then return false end end
+		return true
+	end)())
+	check("touch hit targets clear 44 pt at the smallest touch scale", (tonumber(string.match(custom, "if touch then (%d+) else 44")) or 0) * 0.68 >= 44)
+	check("dying closes the screen as a Cancel", string.find(custom, 'humanoid.Died:Connect(function() task.spawn(press, "Cancel") end)', 1, true) ~= nil)
+	local boot = src("src/client/Bootstrap.client.luau")
+	check("Respite appearance opens customise and falls back to creation", string.find(boot, "Customise.Open(ui, input, camera, lookRemote)", 1, true) ~= nil
+		and string.find(boot, "Creation.Open(ui, input, camera, shopRemote)", 1, true) ~= nil and not string.find(boot, 'local Customise = require', 1, true))
+end
+
 print(string.format("ui rebuild: %d passed, %d failed", passed, failed))
 if failed > 0 then error("ui rebuild failed") end
