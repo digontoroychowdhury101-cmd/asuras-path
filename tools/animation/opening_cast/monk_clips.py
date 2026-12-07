@@ -218,6 +218,45 @@ def art(T):
                   notes="Sundering Qi Palm: gather and sink, double palm-heel on a stomp (hyperarmour, unblockable).")
 
 
+# The Oath-Bound Monk's heavy in place of the elbow (Combat Systems batch 7, ecd28fee): Startup 92, Active 4 and
+# Recovery 34 frames at the 1.4x tempo are 66, 3 and 24 ticks. The clip uses this row until the move reaches this
+# branch's WeaponSchema; from then on timing.luau reports it, and the built timing must agree.
+HANGING_PALM_ROW = {"kind": "Heavy", "startup": 66 / 60, "active": 3 / 60, "total": 93 / 60, "arc": 30, "reach": 4.2}
+
+
+def hanging_palm(T):
+    # Hanging Palm (boss-storytelling 4.8): he sinks onto the rear leg, draws the right palm back to the hip and raises
+    # the left hand before the sternum in a one-handed prayer, eyes on the player's chest. Then the hang: for half a
+    # second nothing moves but the right wrist cocking. Then, over 0.24 s (Hesitant Moon's fall takes 0.3), the hips
+    # turn through, the lead foot stamps into a low bow stance and the heel of the right hand drives into the chest,
+    # arriving at full speed. Contact is the startup itself (TIMING_CONTRACT 7).
+    m = T.get("Unarmed_HangingPalm", HANGING_PALM_ROW)
+    for k in ("startup", "active", "total"):
+        assert abs(m[k] - HANGING_PALM_ROW[k]) < 1e-5, "Unarmed_HangingPalm %s is %.4f s: re-time the clip" % (k, m[k])
+    s, a = m["startup"], m["active"]
+    held = {"lh": (-0.08, 0.22, -0.78), "lelb": (-0.7, -1, 0.2), "lflex": 60, "lspace": 1.0,   # prayer hand, torso space
+            "look": (0, 0.6, -5), "lookW": 0.95}                                              # eyes on the chest, head still
+    coiled = pose(pel=(0.0, -0.4, 0.16), pelR=(0, -44, 0), chest=(-4, 12, 0), rh=(0.72, -0.4, 0.12), relb=(0.45, -0.35, 1),
+                  rflex=-35, **held)
+    bow = {"pel": (0.0, -0.52, -0.38), "pelR": (0, 16, 0), "chest": (-12, 6, 0), "lf": (-0.5, -1.05, 0, -10, 0), **held}
+    keys = [
+        (0, pose(), "linear"),
+        (0.3, dict(coiled, pel=(0.0, -0.42, 0.18), rh=(0.73, -0.42, 0.15)), "inout"),   # the gather, a hair past the hold
+        (0.36, coiled, "settle"),                                                       # the hang
+        (0.86, dict(coiled, rflex=-42), "inout"),                                       # still; only the wrist loads
+        (s - 0.02, bow, "in"),                                     # the hips turn through and the lead foot stamps first
+        (s, dict(bow, rh=(0.12, 0.55, -2.3), relb=(0.25, -1, 0.2), rflex=-60), "in"),   # the palm arrives at full speed
+        (s + a, dict(bow, rh=(0.12, 0.55, -2.3)), "linear"),                            # and presses, still, for 3 ticks
+        (s + a + 0.05, {"rh": (0.17, 0.56, -2.12)}, "settle"),
+        (s + a + 0.15, dict(bow, rh=(0.36, 0.62, -1.4), relb=(0.35, -1, 0.3), rflex=-25, pelR=(0, -6, 0), chest=(-8, 8, 0),
+                            pel=(0.0, -0.44, -0.22)), "out"),
+        (m["total"], pose(), "inout"),
+    ]
+    return Clip("Monk_HangingPalm", m["total"], keys, priority="Action2", move="Unarmed_HangingPalm", kind=m["kind"],
+                contacts=[s], active=(s, a, m["arc"], m["reach"]), striker=R, slot="CorruptWanderingMonk.HangingPalm",
+                notes="Hanging Palm: palm drawn to the hip and held dead still, then a low bow-stance palm-heel to the chest.")
+
+
 def guard():
     # Forearms stacked in front of the face, chin tucked, hunched: upper body only so he can still step.
     g = {"rh": (0.14, 1.12, -0.72), "lh": (-0.16, 1.05, -0.86), "relb": (0.3, -1, -0.2), "lelb": (-0.3, -1, -0.2),
@@ -286,5 +325,5 @@ def death():
 
 def library():
     T = C.timing()
-    return [idle(), move(), walk(), run(), light1(T), light2(T), light3(T), light4(T), heavy(T), running(T), art(T), guard(), guard_impact(),
-            hit_light(), hit_heavy(), stance_broken(), death()]
+    return [idle(), move(), walk(), run(), light1(T), light2(T), light3(T), light4(T), heavy(T), running(T), art(T), hanging_palm(T), guard(),
+            guard_impact(), hit_light(), hit_heavy(), stance_broken(), death()]
