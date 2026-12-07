@@ -32,7 +32,8 @@ function Cues.describe(kind: string, source: number, target: number, value: numb
 		end
 		return { Text = "MISSED", Tone = "Muted", Over = "Target", Arc = true }
 	elseif kind == "Evade" then -- Source dodged Target's strike
-		if source == own then return { Text = "EVADED", Tone = "Ivory", Over = nil, Arc = false } end
+		-- Value > 0: a clean evade of a committed swing; the server refunded stamina, paid Qi and opened a counter.
+		if source == own then return { Text = if type(value) == "number" and value > 0 then "CLEAN EVADE · COUNTER" else "EVADED", Tone = "Ivory", Over = nil, Arc = false } end
 		if target == own then return { Text = "DODGED", Tone = "Muted", Over = "Source", Arc = false } end
 	elseif kind == "Feint" then
 		if source == own then return { Text = "FEINT · attack cancelled", Tone = "Ivory", Over = nil, Arc = false } end

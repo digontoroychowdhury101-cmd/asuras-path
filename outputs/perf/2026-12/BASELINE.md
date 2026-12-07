@@ -172,6 +172,16 @@ Client entry marks, run 1 (seconds from the client's first frame):
   - Region-lazy dressing for the region the player had just entered was therefore planned and placed during this window.
 - **Run 2** had the same teleport, but the worst frame was only 263 ms. Its console was not kept, so it is not known
   whether Snowfields dressing ran in the same window. The attribution run settles this (section 7).
+- **Static review, 8 Dec: the server's planning is not the stall.**
+  - `BiomeDressing.plan` and `build` call the service's `pace()`, which yields after 2.5 ms, in every grid point and
+    placement loop. A plain-Luau probe counted 75,000 to 197,000 pause points per region.
+  - The only unpaced code is the tail of `plan()`: the set-overlap pass, the budget trim and the per-cell totals. That
+    is about 1,000 placements against roughly 100 set pieces, each a cheap distance check, so a few milliseconds on
+    Roblox.
+  - The probe's longer gaps did not repeat between runs and appear even after the last pause point. That matches the
+    interpreter's garbage collector on this paging PC, not unpaced code.
+  - So the 1.7 s is more likely the client streaming in and drawing the new region; run 1's render CPU was 182 to
+    452 ms. The attribution turn (queue 12) checks this with the client profiler.
 - **In both runs:**
   - the cold glide hitches more than the warm one: 11 against 1 frame over 100 ms in run 1, and 1 against 0 in run 2;
   - the client never paused for streaming during the glides (0 pauses);
