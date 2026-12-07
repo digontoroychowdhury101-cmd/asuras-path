@@ -31,6 +31,7 @@ export type Stats = {
 	DexterityScale: number?,
 	PoiseArmor: number?,
 	ReachBonus: number?,
+	HeavyMove: string?, -- a heavy from the weapon's Alternates, thrown in place of the weapon's own (CombatRules)
 }
 
 export type AIProfile = {
@@ -398,7 +399,10 @@ World.Mobs = {
 		Id = "CorruptWanderingMonk",
 		Name = "Oath-Bound Monk",
 		Weapon = "Unarmed",
-		Stats = { MaxHP = 85, MaxStamina = 90, PostureCapacity = 80, StrengthScale = 0.9, DexterityScale = 0.9, PoiseArmor = 0.1 },
+		-- His heavy is the Hanging Palm (WeaponSchema's Unarmed Alternates) in place of the elbow: contact at 1.100 s
+		-- where the elbow's is at 0.283 s, so a deflect pressed on the elbow's beat is early. Same damage and reach.
+		Stats = { MaxHP = 85, MaxStamina = 90, PostureCapacity = 80, StrengthScale = 0.9, DexterityScale = 0.9, PoiseArmor = 0.1,
+			HeavyMove = "Unarmed_HangingPalm" },
 		AI = profile({
 			SightRange = 55,
 			HearingRange = 26,

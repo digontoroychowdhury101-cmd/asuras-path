@@ -653,6 +653,25 @@ do
 		local w = Weapons.get(id)
 		check(id .. " keeps its own heavy as the default", Weapons.moveForKind(w, "Heavy", nil) == w.Heavy)
 	end
+
+	-- The world's rows: the server hands a foe's Stats table to applyStats as it is written.
+	local World = require("../src/shared/WorldDefinitions")
+	local row = World.Mobs.CorruptWanderingMonk
+	local spawned = Combat.new(-5, row.Weapon, T0)
+	Combat.applyStats(spawned, row.Stats, true)
+	check("the Oath-Bound Monk's row gives him the palm", row.Stats.HeavyMove == "Unarmed_HangingPalm"
+		and Combat.selectMove(spawned, "Heavy", T0).Id == "Unarmed_HangingPalm" and spawned.MaxHP == row.Stats.MaxHP)
+	local named, sound = {}, true
+	for id, mob in World.Mobs do
+		local heavy = mob.Stats.HeavyMove
+		if heavy ~= nil then
+			table.insert(named, id)
+			local move = Weapons.get(mob.Weapon).Moves[heavy]
+			sound = sound and move ~= nil and move.Kind == "Heavy"
+		end
+	end
+	check("he is the only foe with a heavy of his own, and every named heavy belongs to its weapon",
+		sound and #named == 1 and named[1] == "CorruptWanderingMonk")
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))
