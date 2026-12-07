@@ -7,7 +7,7 @@
 local Kit=require(script.Parent.HudKit)
 local UiKit=require(script.Parent.UiKit)
 local Shared=game:GetService("ReplicatedStorage").AsurasPath.Shared
-local Catalog=require(Shared.NarrativeCatalog)
+local Catalog,Rules=require(Shared.NarrativeCatalog),require(Shared.DialogueRules)
 local Progress=require(Shared.ProgressionRules)
 local Preview=require(Shared.LevelPreview)
 local Quote=require(Shared.ForgeQuote)
@@ -138,7 +138,7 @@ function View.render(v: any,p: any,send: (any)->())
   for _,id in ids do local t=Catalog.Trades[id];View.button(v,t.Name.." · "..t.Price.." Essence",buy({action="Trade",id=id}),nil,data.qi>=t.Price) end
   View.note(v,"The Hermit buys back what he sells, for less than he asks.",T.Muted);for _,id in ids do local t,held=Catalog.Trades[id],data.inventory.Materials[id] or 0;if held>0 then View.button(v,"Sell 1 "..(string.match(t.Name,"^(.-) · ") or t.Name).." · "..t.Sell.." Essence ("..held.." held)",buy({action="Sell",id=id,count=1})) end end;View.note(v,"Master Smith Gao charges "..Progress.InfusionCost.." Essence to set a gem into a blade.",T.Muted) -- a bought gem's full price, before the walk to his anvil
  end
- for index,c in node.Choices do View.button(v,c.Label,buy({action="Choose",index=index})) end
+ for index,c in node.Choices do local met,short=Rules.requirement(c,data);View.button(v,if met then c.Label else c.Label.."\n"..(short :: string),buy({action="Choose",index=index}),nil,met,if met then nil else 52) end -- M1-06: a failed attribute check stays, greyed, with its number
 end
 -- Codex: progress, instruction and sections from CodexView; only discovered entries open.
 function View.codex(v: any,data: any,selected: string?)

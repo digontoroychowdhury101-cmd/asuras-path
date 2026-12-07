@@ -41,3 +41,17 @@ What was built, where it lives and how it was checked. The design rules and the 
 - It reads `PartyId`, `PartyLeader` and `PartyMembers` from the local player, and health from the replicated fighter, falling back to the Humanoid.
 - Orchestrator decision, creator may overrule: the strip sits to the left of the vitals plate, because the key row is directly under the plate. On touch, or where the left side is too narrow, it moves above the plate.
 - Test: `tools/test_party_strip.luau`, 32 checks. A run against a mutant without FALLEN, the leader tag and the Vitals layer failed exactly those 4. Play-checked on 4 December (v324): two local clients 16/16 with `tools/qa/PartyStripQA`, covering names, the leader tag, the 30 % fill, FALLEN, and hiding with no party and after disband (PLAYCHECK.md).
+
+## Expansion hand-offs closed in code (7 December)
+
+- **M1-06, a failed attribute check in dialogue.**
+  - A choice whose `Requires` attribute check the player falls short of stays on the list, greyed, with its number under the label: "ArcaneQi 8 of 12", in the server's own wording.
+  - `DialogueRules.requirement` reads the check, and `DialogueView` draws it. Flag checks are still left to the server.
+  - Test: `tools/test_dialogue_requires.luau` (14 checks), which renders the real DialogueView. The suites that mock DialogueView's modules (`test_merchant_sell`, `test_progression_runtime.py`) gained the DialogueRules mapping, with no check changed.
+- **M1-09, the vow-bead count.**
+  - The altar's level-up page shows "Vow beads N · next at M" ("· all steps" at the cap) under the Essence quote.
+  - `LevelPreview` adds the same bead bonus as `ProfileStore.DeriveStats` (`ProgressionRules.vowBonus`), so the health and posture projection matches the server.
+  - The count is read from `AsuraGuardsCleared`, the player attribute WorldService publishes from `world.minibosses`.
+  - Built by a codex-worker. Test: `tools/test_vow_bead_display.luau` (25 checks, including a match with the server's DeriveStats at 0 to 40 beads).
+- **Owed:** a Studio look at both screens: the digger's ledger choice at low ArcaneQi, and the altar page.
+- Other board hand-offs were already done: knot pips (`KnotPips`), the party strip, the ledger panel, the BossShot partner, the Twins' overhead tag. Wagers are closed, so no wager panel is needed.

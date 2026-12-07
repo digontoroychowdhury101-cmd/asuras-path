@@ -205,7 +205,7 @@ source += module("ArmorView", "src/client/Controllers/ArmorView.luau", {
     "Shared.NarrativeCatalog": "Catalog", "Shared.ArmorRules": "ArmorRules"})
 source += module("View", "src/client/Controllers/DialogueView.luau", {
     "script.Parent.CodexView": "CodexView",
-    "script.Parent.HudKit": "Kit", "script.Parent.UiKit": "UiKit", "Shared.NarrativeCatalog": "Catalog",
+    "script.Parent.HudKit": "Kit", "script.Parent.UiKit": "UiKit", "Shared.NarrativeCatalog": "Catalog", "Shared.DialogueRules": "DialogueRules",
     "Shared.ProgressionRules": "Progress", "Shared.LevelPreview": "LevelPreview", "Shared.EffectsPreference": "Effects", "Shared.ForgeQuote": "ForgeQuote", "script.Parent.ArmorView": "ArmorView"})
 source += module("Portrait", "src/client/Controllers/PortraitCamera.luau", {})
 source += module("Visibility", "src/client/Controllers/HudVisibility.luau", {})
