@@ -1,6 +1,6 @@
 # Hero of the Grand Soul: open-world reference for Asura's Path
 
-Research chat, 7–8 December 2026 (AEDT). **Draft 1, the first checkpoint.** It covers all five questions, with the first session and the lost player in most depth. It ends with nine recommendations, and an answer to canon-world's question about the detour to the Twins' court (section 9).
+Research chat, 7–8 December 2026 (AEDT). **Draft 1, the first checkpoint**, updated on 8 Dec with the orchestrator's decisions (R4, R5) and a direction-word audit (section 9). It covers all five questions, with the first session and the lost player in most depth. It ends with nine recommendations, and an answer to canon-world's question about the detour to the Twins' court (section 9).
 
 **Still to come.** agy can watch footage, and this draft was built from transcripts. agy's video pass waits for its quota, which returns at about 22:00 on 8 Dec. That pass will confirm or correct every row marked *(transcript)*.
 
@@ -179,7 +179,7 @@ The rows run in the order a new player meets them. "Told" covers narration, capt
   - Some first wins bring out new NPCs (V3 description).
   - Chapter badges hang on bosses (page badges: Goldveil Eilora).
 - **Returning and retrying.**
-  - Fragments are the respawn points, and they catch falls (live 2026-11-09 E03, E11). Whether one stands near each boss door is for the video pass to check.
+  - Fragments are the respawn points, and they catch falls (live 2026-11-09 E03, E11). Whether one stands near each boss door is for the video pass to check. The best footage for it is one player's two-part run through every main boss as a mage, with music and no speech, so no transcript. Part 1 is billed as no-hit (https://www.youtube.com/watch?v=xsD82hCOdTg, 48 min, 11 Jul 2026), and part 2's description says it is not damage-free (https://www.youtube.com/watch?v=6yfR-SK77F0, 85 min, 13 Jul 2026).
   - Players retry a great deal: about six attempts on the tutorial boss, and about two hours on the second (video V1@8:24–9:09, 30:36–30:52).
   - Players refight bosses. People in the game's Discord talk about farming one (video V4@8:58–9:07), and the Tereth boss has to be fought again later in the story (V3 description).
   - One player believed a gold marker at a beaten boss's arena lets you skip it on return. This is unverified (video V4@22:51–23:04).
@@ -247,7 +247,7 @@ The owners named are the sessions that hold those files today.
 - **Why.**
   - The reference's first rest point teaches resting, levelling and fast travel inside the first minutes (video V1@2:47–3:06; live 2026-11-09 E03).
   - A returning player later could not remember where fast-travel entries led (video V4@45:51–46:55). The list should say what each entry is from the start (see R9).
-- **Check.** A test that the card's lines match what the altar really does, plus a Play run through the first two kneels. The card must not claim that altars catch cliff falls: the void rescue only catches bodies over unwritten ground.
+- **Check.** A test that the card's lines match what the altar really does, plus a Play run through the first two kneels. The card says nothing about falls: under R4's decision, a fall on the overworld returns the player to the last safe ground, not to an altar.
 - **Owner.** UI rebuild session.
 
 ### R4. No unmarked lethal edge on the first journey's main route (first journey; later Amberfall and the Ashen Stair)
@@ -266,7 +266,18 @@ The owners named are the sessions that hold those files today.
 - **Check.**
   - The probe reports no unmarked lethal edge on the first journey.
   - A Studio Play walk ends with zero rescues (gate 8 of the expansion plan, widened to the whole first journey).
-- **Left open.** Whether a fall should cost less than a combat death is a combat and progression decision for the orchestrator and the creator. This recommendation does not assume one.
+- **Decided (orchestrator, 8 Dec, provisional; the creator may overrule).**
+  - On the overworld, a fall costs less than a combat death. The player returns to the last safe ground with a modest health cost, keeps progress and essence, and sees no death screen.
+  - Inside a boss arena, a fall counts as that fight's normal defeat and retry.
+- **What the decision changes here.**
+  - Today a fall does no damage. Health drops only through the void, hazards and scripts (`CharacterService.luau:502`). An edge is lethal in effect when its drop ends over unwritten ground or below the written floor. There the overworld guard sends the body to the nearest written altar's spawn at no cost (`OverworldService.luau:571-597`). Under the decision, the guard returns the player to the last safe ground with a modest health cost instead. That needs a new safe-ground point and a health cost in the guard.
+  - The reference had three outcomes for a fall: back to the cave, back beside the fragment, or a Defeat screen (live 2026-11-09 E03, E11, E12). One rule for the overworld and one for arenas removes that guesswork.
+  - The lip rule still stands. A cheaper fall still costs the player the route they were reading.
+  - Every arena with an open edge must show that edge before the fight starts, because a fall there now ends the attempt. Today that is the Storm Crown:
+    - it has no perimeter walls, and its fight box stops 42 studs short of the rim (`Overworld.luau:414-416`);
+    - a fighter who drops 25 studs below the floor already goes through the normal knockout (`WorldService.luau:1366-1368`), so the code matches the arena half of the decision;
+    - the blockout's twelve broken pillars stand far apart in that margin and do not mark the edge (`Overworld.luau:502-523`), and the authored crown kit already owes a rim lip (`Overworld.luau:454`).
+    - The check: the lip runs the whole rim and reads from anywhere in the fight box at the combat camera's distance.
 - **Owner.** Landmark and biome loop.
 
 ### R5. Region thresholds you can read before you cross (region chain)
@@ -287,7 +298,8 @@ The owners named are the sessions that hold those files today.
 - **Check.**
   - A layout test that each main-road crossing has a pillar pair within 60 studs of the road.
   - A pure test of the sigil rule against the level bands.
-- **Owner.** Landmark and biome loop for the pillars; the orchestrator for the level bands.
+- **Settled (orchestrator, 8 Dec; the creator may overrule).** `outputs/orchestration/LEVEL_BANDS_2026-12-08.md` sets the bands against the player's `AsuraLevel`: the Bellwood 1–4, Frostmere and Amberfall 3–5, the Saltreach 4–6, the Ashen Stair 5–7. The sigils only advise, and no pillar blocks a path. Pillars stand at all five main-road crossings, not just the three above, and none goes on the Shen barrier or the lake gate.
+- **Owner.** Landmark and biome loop for the pillars, the sigil states and the band data.
 
 ### R6. Six chains point the way to the six sovereigns (boss access: finding and returning)
 
@@ -300,7 +312,7 @@ The owners named are the sessions that hold those files today.
   - Drust, the Blood-Rimed Mute (VenerableBaize), in the Ossuary court of the Frostmere basin.
 
   The five courts are in `Overworld.Courts` and `ReservedArenas`. Today each court's objective line is a text direction (`Objectives`, COURT_LINES).
-- **The canon it rests on** (`docs/canon/CANON_MAP.md` lines 36–43):
+- **The canon it rests on** (`docs/canon/CANON_MAP.md` section 1.1):
   - the six eaten souls were chained to the broken pillars;
   - Voss and the Bulwark share one chain;
   - the ferryman counted six chains around the seventh's heart;
@@ -404,7 +416,7 @@ The earlier review even proposed the same contrast, an enclosed approach opening
 
 ## 9. For canon-world's first slice: how the detour from the shrine route reads
 
-canon-world asks this chat how the detour from the shrine route to the Twins' court reads (`docs/canon/CANON_MAP.md` section 5.5). pbz-wayfinding holds the turn at the clue standards and what the gate shows from a distance, so this section leaves those to it.
+canon-world asks this chat how the detour from the shrine route to the Twins' court reads (`docs/canon/CANON_MAP.md` section 5.5, which in draft 2 records this answer). pbz-wayfinding holds the turn at the clue standards and what the gate shows from a distance, so this section leaves those to it.
 
 **The route today.**
 - **The card** (`src/shared/Objectives.luau:248-249`) places the court on the high shelf east of the Bellwood. It tells the player to go east from the Bamboo Shrine, then north along the court's west wall to its gate.
@@ -421,7 +433,20 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
 - The other two court lines agree with the compass:
   - the Storm Trail runs toward -Z (north) to the Crown gate (`Overworld.luau:812-818`);
   - the Caravan Descent road runs toward +Z (south) to Hester's shelf, then +X (east) up the stair (`Overworld.luau:785-787`).
-- **Fix: one word in the card.** "then south along the court's west wall to its gate". This chat edits no game code, so the fix goes to the owner of `Objectives.luau` through canon-world or the orchestrator, with R9's bearing test to stop a repeat.
+- **Fix: one word in the card.** "then south along the court's west wall to its gate". It is claim C13 in canon-world's slice, and the expansion loop makes the edit (M4-05; `CANON_MAP.md` sections 2 and 5.3, draft 2). R9's bearing test stops a repeat.
+- **Audit of every other live direction line (8 Dec).** A search of `src/` for compass words in strings found no other wrong direction:
+  - the Sanctuary's northern gate lies toward -Z (the region "extends north past the Ascension gate", `WorldDefinitions.luau:281`);
+  - Gao's forge is the Blacksmith Loggia at the plaza's -X side, so "west of the bonfire" holds (`WorldDefinitions.luau:267`);
+  - the rival's east balcony is the Promenade at +X (`WorldDefinitions.luau:268`);
+  - the Hermit's crew rumours compute their compass words with north at -Z (`RobberCrews.luau:284-286`);
+  - the Amberfall shrine board's "north rim stands" lie about 420 studs toward -Z of the board (`EasterEggs.luau:242-250`).
+- **One label disagrees with the compass, a minor case.** The porter's tally (Mountain Ascent) labels its three sacks West, Middle and East along its own axis. The room is turned 87°, so the "West sack" stands at the south end of the row and the "East sack" at the north end (`OddCorners.luau:466-485, 611-618`, placed by `Kit.toWorld`). The labels send no one anywhere, because the puzzle is solved by counting knots, but the prompt and the compass disagree. Labels without compass words would fix it; the odd-corners owner decides.
+- **Where "+Z is north" comes from.** The code holds two conventions.
+  - The compass, the world map, the wind and the crew rumours put north at -Z, as `Overworld.luau:5` states for the whole world (`WorldMap.luau:34`, `Wind.luau:12`, `RobberCrews.luau:285`).
+  - Arena code calls +Z north. An arena's default entrance is "the +Z (north) face" (`ArenaFaces.luau:3`, `BossArenas.luau:187`, `WorldDefinitions.luau:21`).
+  - The Twins court's notes, wall builder and test follow the arena convention ("The gate is on the north face", `Overworld.luau:357`; `north = c.Z + hz + ring + 3`, `Overworld.luau:619`; `tools/test_twins_court.luau:243`). So do Shen's colosseum layout (`AshColosseumLayout.luau:4`), the deserter post's frame (`StairDeserterPost.luau:12`) and the retired campaign (`MonasteryZones.luau:13`, under `Overworld.RetiredRegions`, `Overworld.luau:106`).
+  - The Storm Crown's notes use the compass's words: its +Z stair face is the "south face" (`Overworld.luau:436`).
+  - Only the Twins card carries the arena convention to the player. A line written from the court's notes says north, which is the likely way the card went wrong. R9's test computes bearings from coordinates, so it holds whichever word the code uses.
 
 **How the detour should read.**
 1. **Leaving the main road is a visible choice.**
@@ -436,22 +461,24 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
    - The surveyed walk is about 53 s at walk speed, inside R7's 90 s bar, so this court needs no new altar if the player rested at the shrine.
    - A Play walk from the altar to the gate should confirm it, the same kind of walk as the Storm Trail's.
 5. **One chain mark for the pair, falling silent after.**
-   - Voss and the Bulwark share one chain (`CANON_MAP.md` line 43), so the compass shows one mark (R6).
+   - Voss and the Bulwark share one chain (`CANON_MAP.md` section 1.1), so the compass shows one mark (R6).
    - When the pair falls, the mark falls silent as the After scene's braziers go cold (`CANON_MAP.md` section 5.2). The two cues say the same thing in two places.
 
 ## 10. Next steps
 
-1. **The video pass, after agy's quota returns (about 22:00 on 8 Dec).**
-   - Claim whichever agy slot is free.
-     - At 23:38 on 7 Dec, slot 2 was held by Combat Systems for its video review.
-     - The roster queues the Wyrm study and the bell-pull audit for agy after about 22:00 on 8 Dec (`outputs/orchestration/ROSTER_2026-12-07.md`), so this pass may wait behind them.
+1. **The video pass, when the orchestrator frees an agy slot.**
+   - Claim no slot before the orchestrator's message. After agy's quota returns (about 22:00 on 8 Dec), slot 1 goes to the Wyrm study and slot 2 to Combat Systems' review. This pass is next, ahead of the bell-pull audit (orchestrator, 8 Dec).
    - Send one agy-worker (model haiku) to watch:
      - Project_plays, "I found the coolest Roblox game!! | Hero of the grand soul", https://www.youtube.com/watch?v=PdblH5ICRxs (16 May 2026; the current opening; no speech);
      - V1, 0:00–16:00;
      - V3.
    - The brief is in the shared notes folder: `open-world-reference-agy-brief.md`.
-   - Its timestamped notes will replace the *(transcript)* marks and fill in what the screen shows: captions, the map, the compass and the waypoint UI in motion. They will also check whether a fragment stands near each boss door (section 6).
-2. **Hand-off.**
-   - Per the roster, recommendations go to canon-world (`local_efaaec27`): R2, R3, R6, R9 and section 9.
-   - The landmark loop (`local_61c51544`) gets R1, R4, R5, R8 and section 8.
-   - R2 and R9 overlap pbz-wayfinding's route study (`local_da4d4032`), and R6 and R7 overlap boss-storytelling (`local_e963c545`). canon-world merges them into the slice.
+   - Its timestamped notes will replace the *(transcript)* marks and fill in what the screen shows: captions, the map, the compass and the waypoint UI in motion.
+   - If time remains, it skims the boss-run videos (section 6) at the start of each fight for a fragment near the door.
+2. **Hand-offs made.**
+   - canon-world (`local_efaaec27`) has R2, R3, R6, R9 and section 9, merged into CANON_MAP draft 2 (e6fd200) as proposals, with C13 among the slice's claims. The direction-word audit and the sack labels in section 9 went to it on 8 Dec.
+   - The orchestrator relayed R1, R4, R5, R8 and section 8 to the landmark loop (`local_61c51544`), with the Golden Ravine redesign as the top item. The Storm Crown's rim lip under R4's arena rule went the same way on 8 Dec.
+   - Combat Systems (`local_8036ed34`) has the boss-access and combat-onboarding points.
+3. **Open.**
+   - pbz-wayfinding (`local_da4d4032`) stopped before its route study landed (`CANON_MAP.md` section 5.5), so the turn at the clue standards and the gate's look from a distance have no study yet. Its notes from this chat wait in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
+   - Boss-storytelling (`local_e963c545`) overlaps R6 and R7; canon-world merges the two.
