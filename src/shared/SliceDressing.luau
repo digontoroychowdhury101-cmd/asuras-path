@@ -1010,6 +1010,19 @@ end
 
 local built: any = nil
 
+-- Pacing (perf-lag, 8 Dec 2026). SliceDressingService calls build() inside the server's startup: Map_Overworld already exists, so
+-- its task.spawn runs straight into the build. The build never yielded, so it was one long server frame (1.4 s of the boot on a
+-- quiet PC). Under load, Studio's script timeout killed it and the startup with it (outputs/perf/2026-12/runs/2p-studio-2026-12-08-item5.md).
+-- Now build() pauses for a frame each time Budget seconds of work have passed. The pauses sit between grid points and placements,
+-- so they change nothing the build computes. Pause is nil where there is no task library (plain Luau and the Lune suites), and
+-- the build then runs straight through. Tests swap Clock and Pause.
+local taskLib: any = task
+SliceDressing.Pacing = {
+	Budget = 0.005,
+	Clock = os.clock,
+	Pause = if type(taskLib) == "table" and type(taskLib.wait) == "function" then function() taskLib.wait() end else nil,
+}
+
 -- Placements for the whole slice: { Placements = { ... }, Counts = { [piece] = n }, ByClass, Cells = { [key] = { Placements, Needs } },
 -- MeshParts, PlaceholderParts, Tris }. Pure and memoised (build(true) rebuilds); the same seed and terrain always give the same list.
 function SliceDressing.build(fresh: boolean?): any
@@ -1019,6 +1032,15 @@ function SliceDressing.build(fresh: boolean?): any
 	if built then
 		return built
 	end
+	local pacing: any = SliceDressing.Pacing
+	local pause, clock, budget = pacing.Pause, pacing.Clock, pacing.Budget
+	local sliceStart = clock()
+	local function step()
+		if pause and clock() - sliceStart >= budget then
+			pause()
+			sliceStart = clock()
+		end
+	end
 	local P: any = SliceDressing.Pieces
 	local R: any = SliceDressing.route()
 	local placements: { any } = {}
@@ -1026,6 +1048,7 @@ function SliceDressing.build(fresh: boolean?): any
 
 	-- Hero: resolve Arc into world X, Z, Yaw; ground at Foot.
 	for _, spec in SliceDressing.Hero do
+		step()
 		local piece = P[spec.Piece]
 		assert(piece, "SliceDressing.Hero: unknown piece " .. tostring(spec.Piece))
 		local x, z, yaw = spec.X, spec.Z, spec.Yaw
@@ -1316,6 +1339,7 @@ function SliceDressing.build(fresh: boolean?): any
 		return d
 	end
 	for _, set: any in SliceDressing.Sets do
+		step()
 		local at: any = set.At
 		local ax, az, scaleUp = 0, 0, 1
 		if at.Altar then
@@ -1487,6 +1511,7 @@ function SliceDressing.build(fresh: boolean?): any
 		for pass = 1, if rule.RoadMin then 2 else 1 do
 			for gi = math.floor((x0 - ext) / S), math.ceil((x1 + ext) / S) do
 				for gj = math.floor((z0 - ext) / S), math.ceil((z1 + ext) / S) do
+					step()
 					local x = (gi + 0.5 + (rand(gi, gj, rule.Salt * 10 + 1) - 0.5) * jitter) * S
 					local z = (gj + 0.5 + (rand(gi, gj, rule.Salt * 10 + 2) - 0.5) * jitter) * S
 					if rule.RoadMin and (nearRoad(x, z) < rule.RoadMin[1]) ~= (pass == 1) then continue end
@@ -1570,6 +1595,7 @@ function SliceDressing.build(fresh: boolean?): any
 	local fs, floorN, floorRocks = F.Spacing, { Fern = 0, Grass = 0, Rock = 0, Flower = 0 }, 0
 	for gi = math.floor((ap.X - F.Outer) / fs), math.ceil((ap.X + F.Outer) / fs) do
 		for gj = math.floor((ap.Z - F.Outer) / fs), math.ceil((ap.Z + F.Outer) / fs) do
+			step()
 			local x, z = (gi + rand(gi, gj, 71)) * fs, (gj + rand(gi, gj, 72)) * fs
 			local d = worldDist(x, z, ap.X, ap.Z)
 			if d >= F.Inner and d <= F.Outer and rand(gi, gj, 73) < F.Chance then
@@ -1606,6 +1632,7 @@ function SliceDressing.build(fresh: boolean?): any
 		return c
 	end
 	for _, pl in placements do
+		step()
 		local piece = P[pl.Piece]
 		counts[pl.Piece] = (counts[pl.Piece] or 0) + 1
 		meshParts += piece.MeshParts

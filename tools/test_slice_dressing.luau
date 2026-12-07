@@ -189,6 +189,34 @@ check("a fresh rebuild gives the same placements", signature(S.build(true)) == s
 check("the memoised build is the same object", S.build() == S.build())
 check("build takes under 10 s", seconds < 10)
 
+-- Pacing (perf-lag, 8 Dec): build() pauses a frame every Pacing.Budget seconds. A fake clock that moves 0.4 ms per read forces
+-- many pauses; the placements, the counts and the cells must all be what the unpaced build gives.
+do
+	local P = S.Pacing
+	check("pacing: 5 ms budget, os.clock, and no pause outside Roblox (no task library here)", P.Budget == 0.005 and P.Clock == os.clock and P.Pause == nil)
+	local saved = { Clock = P.Clock, Pause = P.Pause, Budget = P.Budget }
+	local now, pauses = 0, 0
+	P.Clock = function() now += 0.0004 return now end
+	P.Pause = function() pauses += 1 end
+	local ok, paced = pcall(S.build, true)
+	P.Clock, P.Pause, P.Budget = saved.Clock, saved.Pause, saved.Budget
+	local plain = S.build(true)
+	check(string.format("pacing: a paced build (fake clock, %d pauses) gives the same placements as the unpaced one", pauses),
+		ok and pauses >= 50 and signature(paced) == sig and signature(plain) == sig)
+	local same = ok
+	if ok then
+		for key, cell in plain.Cells do
+			local other = paced.Cells[key]
+			if not other or #other.Placements ~= #cell.Placements then same = false end
+		end
+		for piece, n in plain.Counts do
+			if paced.Counts[piece] ~= n then same = false end
+		end
+	end
+	check("pacing: the paced build has the same cells and piece counts", same)
+	check("pacing: the memo holds the unpaced rebuild afterwards", S.build() == plain)
+end
+
 -- 3. Surface: every placement stands on heightAt at its foot (+-0.5).
 local worst = 0
 for _, p in R.Placements do
