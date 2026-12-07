@@ -60,7 +60,18 @@ local ok, err = xpcall(function()
 	-- Clients drew ~1 fps while the world was still being written (7 Dec 2026 run 1, 3161/4356 tiles at 900 s), too few
 	-- frames to see a stride: wait for the whole overworld.
 	-- only his region's ground, not all 4,356 tiles (585 s and 1,253 s on 8 Dec)
-	local gen = untilTrue(function() return OW.Ready("Forest") or OW.Ready("All") end, 1500)
+	-- QA_SiteWait (tools/qa/SiteWait.luau, injected beside this Script) walks the players toward his spawn as the ground is
+	-- written, so the generator writes his region first; without it, poll the region from wherever they stand.
+	local boss0 = World.Bosses.SlumberingTitan
+	local waiter = game:GetService("ServerScriptService"):FindFirstChild("QA_SiteWait")
+	local gen
+	if waiter then
+		local r = require(waiter).hold({ players = who, area = "Forest", timeout = 900,
+			site = CFrame.new(boss0.Spawn.X, boss0.Spawn.Y + 2, boss0.Spawn.Z + 16) })
+		gen = r.ok
+		info("site wait", { ok = r.ok, reason = r.reason, seconds = r.seconds, siteSeconds = r.siteSeconds, moves = r.moves, atSite = r.atSite })
+	end
+	if not gen then gen = untilTrue(function() return OW.Ready("Forest") or OW.Ready("All") end, 1500) end
 	info("overworld terrain generation finished", { done = gen, stats = OW.Stats() })
 	assert(untilTrue(function() return C.GetEntity(A.UserId) ~= nil and C.GetEntity(B.UserId) ~= nil end, 60), "players respawned after generation")
 
