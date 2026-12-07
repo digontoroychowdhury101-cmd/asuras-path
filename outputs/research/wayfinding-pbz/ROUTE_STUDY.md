@@ -586,7 +586,7 @@ The canon map (section 5.5) asks this study for two things: how the turn at the 
   - a test that checks each compass word against its leg.
 - **Nothing above conflicts with it.** The standards, the made line, the smoke and the bar are marks in the world, and the toll and the signposts can point at them.
 - **Keep one set.** If the toll is adopted, its next step at the turn should be the south-west corner, where the smoke rises.
-- **The card's direction word.** At 8 Dec 01:10, HEAD still tells the player to go north along the west wall (`Objectives.luau:249`). The one-word fix to "south" sits uncommitted in the working tree. Until it lands, the card and the compass disagree on this leg.
+- **The card's direction word.** At 00:50 on 8 Dec, HEAD still tells the player to go north along the west wall (`Objectives.luau:249`). The one-word fix to "south" sits uncommitted in the working tree. Until it lands, the card and the compass disagree on this leg.
 
 ## 8. Still to check
 
