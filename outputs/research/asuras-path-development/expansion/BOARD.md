@@ -893,6 +893,37 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - For later cards: M1-04 (salt-road bandits) and M2-06 (crew camps) should keep their fights about 100 studs from the bowl store, 62 studs off the Basin Cistern to Dune Ruin road.
   - Creator questions: (1) names "The goat's lesson", "The bowl store", "The tile floor". Right? (2) Puzzle progress lasts only for the session. Fine? (3) The rooms have no lights, only window gaps. A dim, steady light inside? (4) The bell hut and the M3-02 flat bell are on the same Hermit's road, about 500 studs apart. Fine?
 
+### M3-05 · Odd corners: three more rooms
+- **Status:** Building (7 Dec 2026, from 03c70d4, codex builder)
+- **Creator:** Drafted by the loop, 7 Dec 2026. Approved templates T1 and T2 unchanged: three new data rows on the M3-04 kit, with the two puzzle kinds it already has (Order and Match). No new puzzle kind, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. Promoted under LOOP section 8 (D3).
+- **Size:** M · **Depends on:** M3-04 (Verified) · **Design:** EX-30 · **Template:** T1 and T2
+- **Files:**
+  - `src/shared/OddCorners.luau`: three new rows in `Kit.Rooms` and their part builders (one function each, as `goatHut`, `bowlStore` and `tileFloor`). The kit's rules, `Kit.step` and `Kit.Page` stay as they are;
+  - `src/server/Services/OddCornerService.luau`: only if a row needs a name or prop it cannot already carry; the card expects no change;
+  - new `tools/test_odd_corners_second.luau` and `tools/probes/m3_05_corners.luau`;
+  - `tools/test_odd_corners.luau`: only line 69, the count `#Kit.Rooms == 3`, becomes `== 6`. No other assertion in that suite is changed, and the diff goes in Evidence for the reviewer.
+- **What the player sees:** three more small strange rooms off the road, each with one puzzle and one line, as the first three:
+  1. **The fishers' floats** (Snowfields, on a Frostmere road): three floats hang at an ice hut's door, each with a different number of notches. A painted lintel shows the order to lift them in (Order).
+  2. **The porter's tally** (Mountain Ascent, a road below the Ashen Stair guard posts): three sacks and a chalk tally on the wall. Carry the sack whose rope has as many knots as the chalk marks and set it on the weighing hook (Match).
+  3. **The sandal rack** (Forest, on a road other than the Hermit's): three worn sandals and a print in the dust at the door. Set down the one that fits the print (Match).
+- **Lore hook:** the road's small keepers, who left a habit behind and not a speech. Each line says what is there and nothing more. It never says why the seventh vow failed.
+- **Acceptance:**
+  1. Three new rows in `Kit.Rooms` with unique ids (`FisherFloats`, `PorterTally`, `SandalRack`), each in a built region (Snowfields, MountainAscent, Forest). Each room has at most 150 parts, no sound, no light, no Neon, no particle and no tween, and is raised near players and taken down after the last one leaves, as M3-04's rooms are.
+  2. Each room uses only `Kind = "Order"` or `Kind = "Match"`. `Kit.step` is not edited, and the test runs all six rooms through it.
+  3. Each site is level ground 40 to 80 studs off its road, with the floor flush at the door (the kit's step rule). Each is clear of every altar, landmark, POI, arena, river, dressing placement, hidden wall, egg, notice, crow post, bowl memory and odd corner, and at least 600 studs from every other room. The Mountain Ascent room is at least 300 studs from the Ashen Stair guard posts (M1-05), and the Forest room is clear of the Warden's fight ground and the cleared-ground scene. `test_odd_corners_second` re-checks every one of these against the real data.
+  4. Solving a room saves its id once through `WorldService.ReadFind` and pays no Essence. A wrong step resets quietly. Progress is per player for the session. A second solve saves nothing.
+  5. Each room's line is one sentence, follows antislop, contains no gore and no word on the banned list that `test_easter_eggs` and `test_odd_corners` use. No line explains why the seventh vow failed.
+  6. Each prompt works only from inside its room: a ray from every spot outside each new room's walls to each prop is blocked, as `test_odd_corners` checks for the first three.
+  7. A fair clue for each room sits somewhere else: a roadside notice or a line from an existing tablet, 300 studs or more away. Existing voiced tablets are not edited (other suites pin them), so clues go on new roadside notices only.
+  8. Tests: `test_odd_corners_second` covers acceptance 1 to 7 on the real kit, `WorldService.ReadFind` and `ProfileStore` (a log-off after a step loses nothing already saved). `test_odd_corners` and every suite that reads `OddCorners.Rooms` (`test_bowl_memories`, `test_salt_road_bandits`) still pass with no assertion loosened. `--all` and `verify_all` SUCCESS.
+  9. Play probe `tools/probes/m3_05_corners.luau`, following `m3_04_corners.luau`: for one new room, stream it in, check the part budget, solve it through the prompts' own server path with `ReadFind` swapped for a stand-in that queues no save (put back at the end), check the flag once and no Essence moved, check a wrong step resets, then restore the player's state. `PASS`.
+- **Boundaries:**
+  - Do not edit M3-04's three rooms, their lines or their sites.
+  - Do not touch `HiddenWalls`, `EasterEggs`, `WitnessBirds` or `BowlMemories`.
+  - No change to the Bell quest or any quest.
+  - Do not place a room within a planned fight zone of M1-04, M1-05 or M2-06.
+- **Evidence:**
+
 ---
 
 ## Milestone 4: the Twin Sentinels
@@ -1204,6 +1235,56 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   2. Any new model is built only by Opus, with `blender-director` and `blender-modeler` and the specialists they route to, under `work/vesperhold-claude/heavy.lock`. Every source is CC0, CC-BY (credited) or MIT; no Meshy and no Creator Store. Each upload sub-mesh stays under 18 to 20 thousand triangles, with 2048 maps, never decimated.
   3. The scene keeps its rules: client-side, no collision, query or touch, at most one steady light, nothing flashes, and the same gate and place.
   4. Matched stills of the scene before and after, from the probe's spot, by day and at dusk. The Play probe still passes. `PASS`.
+
+### M5-07 · Cleared ground at the Canyon Tomb
+- **Status:** Building (7 Dec 2026, from 03c70d4, codex builder)
+- **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and the same pattern M5-01 shipped: one new scene row for `ClearedGround`, shown to a player whose session already holds an existing guard flag. It saves nothing, changes no fight, no reward and no quest. Promoted under LOOP section 8 (D3).
+- **Size:** S · **Depends on:** M5-01 (Verified), M1-03 (Verified) · **Design:** EX-36 · **Template:** T5
+- **Files:**
+  - `src/shared/ClearedGround.luau`: one new row in `Kit.Scenes`, with new figure rows if the existing ones do not fit. The rows stay plain Parts, as M5-01's are (M5-06 may replace them later);
+  - `src/client/Controllers/ClearedGround.client.luau` and `WorldService`'s `AsuraGuardsCleared` mirror: the card expects no change, because the controller already loops `Kit.Scenes` and the mirror already carries every guard flag;
+  - new `tools/test_cleared_ground_tomb.luau` and `tools/probes/m5_07_cleared_tomb.luau`;
+  - `tools/test_cleared_ground.luau`: only line 50, the count `#Kit.Scenes == 1`, becomes `== 2`. No other assertion is changed, and the diff goes in Evidence for the reviewer.
+- **What the player sees:** once you have beaten the grave-robber captain at the Canyon Tomb, the camp is quiet for you. A lit censer stands on a flat stone, a Chapter gravedigger kneels at the edge of the camp with a folded cloth, and a spade leans against a post. A player who has not beaten him sees the camp as it was.
+- **Lore hook:** the Chapter buries and does not ring. After the diggers are gone, someone from the Chapter comes to set the ground right.
+- **Acceptance:**
+  1. A new scene `TombCamp` with `Flag = "GraveRobberCaptain"`, `Guard = "GraveRobberCaptain"` and `Region = "AridBasin"`. It shows only for a player whose session holds that existing flag. Nothing new is saved (schema 4).
+  2. It is built on that player's client, near the player only, once the region's ground is written. It stays at or under 60 parts (`Kit.MaxParts`) with at most one steady light (`Kit.MaxLights`), and has no sound, no flash and no motion.
+  3. It never blocks or crowds the fight or the camp: every part is non-solid and unhit by rays and touches, stands outside the captain's held ground plus 2 studs, and is clear of the diggers' homes, the opened grave, the ledger page, the robbed-bowl prompt of M1-06, the camp's dressing (`GraveRobberCamp`), the road and the Canyon Tomb forecourt.
+  4. Every figure sits on the written ground within 1.5 studs, as `test_cleared_ground` checks for M5-01.
+  5. The scene is gone, and the camp reads as before, for a player without the flag.
+  6. Tests: `test_cleared_ground_tomb` covers the flag gate (the real `WorldService` mirror and the real controller code), the part and light caps, the ground, the keep-outs above and the "not shown without the flag" case. `test_cleared_ground`, `test_grave_robbers` and `test_road_story_ledger` still pass with no assertion loosened.
+  7. Play probe `tools/probes/m5_07_cleared_tomb.luau`, following `m5_01_cleared.luau`: with the flag put on the live session, the client builds the scene (part count, one light, nothing solid); with it taken off, the scene is removed; the flag is restored as it was. A still from the probe's spot, by day and at dusk. `PASS`.
+- **Boundaries:**
+  - No change to the captain, the diggers, the reward, the ledger page or the M1-06 quest.
+  - Do not edit `GraveRobberCamp` or any camp part. The scene is a separate client-side set.
+  - Do not touch `HollowBellWarden`'s scene row.
+- **Evidence:**
+
+### M5-08 · Bowl Memories: the played memory
+- **Status:** Proposed
+- **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing. It stays Proposed because (1) the creator's question 4 on M5-03 ("Should EX-32's ten-second played memory become its own later card?") has no answer, and (2) it hooks `BowlMemoryService`, which M5-05 (Built: Studio owed, D12) also edits, so the order of the two should be the creator's call. Needs the creator's word: `Accept` the card, or `Hold` it.
+- **Size:** S · **Depends on:** M5-03 (Verified for one player) · **Design:** EX-32 · **Template:** T5
+- **Files:**
+  - new `src/shared/BowlMemoryScenes.luau` (the three scenes' lines, timing, skip rule and caps; engine-free);
+  - new `src/client/Controllers/BowlMemoryScene.client.luau`, a LocalScript that plays the scene on that player's client;
+  - `src/server/Services/BowlMemoryService.luau`: after a first reading (outcome "Read") it sets one read-only player attribute naming the bowl, and nothing else. It does not touch the payout or the saved flag;
+  - new `tools/test_bowl_memory_scenes.luau` and `tools/probes/m5_08_memory.luau`.
+- **What the player sees:** read one of the three cracked bowls (Ren, Yun or Deng) and, once, a pale outline of that person kneels beside the bowl and says three short lines. The scene lasts about ten seconds and any key or tap skips it. Then it fades.
+- **Lore hook:** the bowls keep one small habit of one person. The played memory shows the habit being done, nothing more.
+- **Acceptance:**
+  1. It plays only for the player who just made the first reading of that bowl (the server's "Read" outcome, which saves the discovery once through `WorldService.ReadFind`). A "Known" reading plays nothing. It pays nothing and saves nothing new (schema 4).
+  2. The three scenes have a fixed line list each (three lines, 12 words or fewer a line), follow antislop, contain no gore and never explain why the seventh vow failed. The whole scene lasts 10 seconds or less, and a test sums the timings.
+  3. It runs on that player's client alone: other players nearby see nothing. It uses speech bubbles and a figure of at most 20 plain Parts, partly transparent, with no light, no sound, no particle, no flash and no limb motion (the figure holds one posed shape). It is taken down on skip, on completion and when the player moves 60 studs away.
+  4. It never blocks the bowl's prompt or any path: every part is non-solid and unhit by rays and touches, and sits on the written ground.
+  5. Any key or tap skips it, with a short grace for a key already held as it begins (as M5-02).
+  6. Tests: `test_bowl_memory_scenes` covers the first-read gate (real `BowlMemoryService` and `WorldService.ReadFind` on a test profile), the "Known plays nothing" case, the line and time caps, the part cap and the skip rule. `test_bowl_memories` still passes with no assertion loosened.
+  7. Play probe `tools/probes/m5_08_memory.luau`, following `m5_03_bowls.luau`: with `ReadFind` swapped for a stand-in that queues no save, read one bowl, see the scene play and end on its own, read it again and see nothing, and check no Essence moved. A still of the figure beside the bowl. `PASS`.
+- **Boundaries:**
+  - Do not change what a bowl pays, which M5-05 owns. Do not edit `BowlMemories.luau`'s lines or sites.
+  - No dialogue node, choice or quest flag is touched.
+  - Do not move the start-up Script (`BowlMemories.server.luau`) into `Bootstrap`.
+- **Evidence:**
 
 ## Creator decisions
 
