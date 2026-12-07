@@ -1,0 +1,33 @@
+{
+  "kit": "Storm Crown kit (Wyrm apex)",
+  "reference": "outputs/boss-integration-2026-12-03/wyrm-apex/inspiration/kit/kit_01_serpent_pillar.jpg, kit_02_fallen_pillar.jpg",
+  "units": "studs (1 stud = 0.28 m), Z up, pivot at the plinth foot centre on the court floor (z = 0); the carved front faces +Y (turn it to the court centre)",
+  "footprint_rule": "Overworld.crownDressing puts pillar centres CourtRing + 10 outside the 440 fight box; a 20-stud plinth keeps its inner face 2 studs further out than the 14-stud blockout, so the centres move out 3 studs when the kit replaces it",
+  "budgets": {"sub_mesh_tris_max": 18000, "maps": 2048, "decimation": "none", "bevel": "0.2-0.3 on blocks, rounded arrises on drums"},
+  "pillar": {
+    "height": 88.8,
+    "plinth": {
+      "parent": "floor",
+      "steps": [{"w": 20.0, "z0": 0.0, "z1": 1.4}, {"w": 18.8, "z0": 1.4, "z1": 2.6}, {"w": 17.6, "z0": 2.6, "z1": 3.8}],
+      "dado": {"w": 15.6, "z0": 3.8, "z1": 13.0, "courses": 3, "emblem": "spread wings and a coiled serpent disc, carved 0.3 proud on all four faces"},
+      "cornice": [{"w": 16.8, "z0": 13.0, "z1": 13.8}, {"w": 15.2, "z0": 13.8, "z1": 14.6}, {"w": 14.0, "z0": 14.6, "z1": 15.4}],
+      "base_moulding": {"type": "lathe torus + fillet", "r_max": 7.0, "z0": 15.4, "z1": 17.6}
+    },
+    "shaft": {"parent": "base_moulding", "z0": 17.6, "z1": 74.0, "r_foot": 6.0, "r_neck": 5.7, "drums": 4,
+              "relief": "one limbless wyrm wound up the front in three S-bends, tail curled on drum 1, head on drum 4 turned to the side; body up to 2.7 wide, 0.8 proud; scales, dorsal crest and eye carved in HIGH only"},
+    "capital": {
+      "parent": "shaft",
+      "astragal": {"z0": 74.0, "z1": 75.6},
+      "block": {"w": 12.4, "z0": 75.5, "z1": 84.2},
+      "keystone_corbels": {"per_face": 1, "w": 2.6, "proj": 1.8, "z0": 77.0, "z1": 84.2},
+      "wing_brackets": {"per_face": 2, "feathers": 7, "root": [1.6, 77.6], "tips_within": "block face (|x| <= 6.0) and under the slab (z <= 84.0)", "proj": [0.6, 2.1]},
+      "slab": [{"w": 18.4, "z0": 84.2, "z1": 86.6, "blocks": 3}, {"w": 17.2, "z0": 86.6, "z1": 88.8, "blocks": 3}]
+    }
+  },
+  "pieces": {
+    "StormCrown_PillarStanding": {"parts": ["plinth", "shaft (4 drums)", "capital"], "top": 88.8},
+    "StormCrown_PillarSnapped": {"parts": ["plinth", "shaft (2 drums)", "drum 3 sheared in a climbing break", "drum 4 lying at the foot (+X)", "the broken top of drum 3 and spalls (+X)"], "crest_about": 58},
+    "StormCrown_PillarFallen": {"parts": ["drums 1-3 lying end to end along +X", "drum 4 with the capital block and its +Y wing bracket, lying at the end", "spalls at the joints"], "length_about": 70, "height_about": 12.4,
+                                "rule": "cover on the court rim margin: keep it out of Skarn's orbit and hull (BossBodies WyrmSculpt)"}
+  }
+}

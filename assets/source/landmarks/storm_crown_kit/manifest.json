@@ -1,0 +1,467 @@
+{
+  "kit": "Storm Crown kit",
+  "pieces": {
+    "StormCrown_PillarStanding": {
+      "group": "StormCrown",
+      "sub_meshes": {
+        "StormCrown_PillarStanding__Stone": 14068,
+        "StormCrown_PillarStanding__Stone_2": 14069,
+        "StormCrown_PillarStanding__Stone_3": 14069,
+        "StormCrown_PillarStanding__Basalt": 264
+      },
+      "tris_total": 42470,
+      "size_studs_xyz": [
+        20.2,
+        20.2,
+        88.9
+      ],
+      "bbox_min": [
+        -10.1,
+        -10.1,
+        0.0
+      ],
+      "bbox_max": [
+        10.1,
+        10.1,
+        88.86
+      ],
+      "materials": [
+        "Vesp_StormCrown_PillarStanding__Basalt",
+        "Vesp_StormCrown_PillarStanding__Stone"
+      ],
+      "file": "StormCrown_PillarStanding.glb",
+      "builder": "tools/blender/landmarks/storm_crown_pillars.py (win, drums + carved wyrm relief + wing brackets + Cycles bake)",
+      "no_decimation": true,
+      "decimation": "none: roles over the cap are split into <18k-tri subs; LOW is a separate polygonisation",
+      "map_resolution": {
+        "Stone": 2048,
+        "Basalt": 2048
+      },
+      "maps": {
+        "Stone": {
+          "Color": "maps/Vesp_StormCrown_PillarStanding__Stone_Color.png",
+          "Normal": "maps/Vesp_StormCrown_PillarStanding__Stone_Normal.png",
+          "Roughness": "maps/Vesp_StormCrown_PillarStanding__Stone_Roughness.png",
+          "Metal": "maps/Vesp_StormCrown_PillarStanding__Stone_Metal.png"
+        },
+        "Basalt": {
+          "Color": "maps/Vesp_StormCrown_PillarStanding__Basalt_Color.png",
+          "Normal": "maps/Vesp_StormCrown_PillarStanding__Basalt_Normal.png",
+          "Roughness": "maps/Vesp_StormCrown_PillarStanding__Basalt_Roughness.png",
+          "Metal": "maps/Vesp_StormCrown_PillarStanding__Basalt_Metal.png"
+        }
+      },
+      "base_layer": "Poly Haven rock_04, dark_rock (CC0)",
+      "high_poly_tris": {
+        "Stone": 904940,
+        "Basalt": 135696
+      },
+      "collision": {
+        "Stone": "Primitives",
+        "Basalt": "Primitives"
+      },
+      "colliders": [
+        {
+          "shape": "Box",
+          "size": [
+            20.0,
+            20.0,
+            3.8
+          ],
+          "position": [
+            0.0,
+            0.0,
+            1.9
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            15.6,
+            15.6,
+            13.8
+          ],
+          "position": [
+            0.0,
+            0.0,
+            10.7
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            12.4,
+            12.4,
+            10.2
+          ],
+          "position": [
+            0.55,
+            -0.01,
+            79.1
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0035,
+            -0.0087
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            18.4,
+            18.4,
+            4.6
+          ],
+          "position": [
+            0.6,
+            -0.01,
+            86.5
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0035,
+            -0.0087
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            57.0,
+            12.0,
+            12.0
+          ],
+          "position": [
+            0.32,
+            -0.01,
+            45.8
+          ],
+          "quat_wxyz": [
+            0.7046,
+            0.0062,
+            0.7095,
+            -0.0061
+          ]
+        }
+      ],
+      "pivot": "plinth foot centre, z = 0 on the court floor; carved front +Y"
+    },
+    "StormCrown_PillarSnapped": {
+      "group": "StormCrown",
+      "sub_meshes": {
+        "StormCrown_PillarSnapped__Stone": 17023,
+        "StormCrown_PillarSnapped__Stone_2": 17025,
+        "StormCrown_PillarSnapped__Basalt": 264
+      },
+      "tris_total": 34312,
+      "size_studs_xyz": [
+        38.1,
+        24.3,
+        55.5
+      ],
+      "bbox_min": [
+        -10.04,
+        -11.79,
+        -0.62
+      ],
+      "bbox_max": [
+        28.06,
+        12.55,
+        54.86
+      ],
+      "materials": [
+        "Vesp_StormCrown_PillarSnapped__Basalt",
+        "Vesp_StormCrown_PillarSnapped__Stone"
+      ],
+      "file": "StormCrown_PillarSnapped.glb",
+      "builder": "tools/blender/landmarks/storm_crown_pillars.py (win, drums + carved wyrm relief + wing brackets + Cycles bake)",
+      "no_decimation": true,
+      "decimation": "none: roles over the cap are split into <18k-tri subs; LOW is a separate polygonisation",
+      "map_resolution": {
+        "Stone": 2048,
+        "Basalt": 2048
+      },
+      "maps": {
+        "Stone": {
+          "Color": "maps/Vesp_StormCrown_PillarSnapped__Stone_Color.png",
+          "Normal": "maps/Vesp_StormCrown_PillarSnapped__Stone_Normal.png",
+          "Roughness": "maps/Vesp_StormCrown_PillarSnapped__Stone_Roughness.png",
+          "Metal": "maps/Vesp_StormCrown_PillarSnapped__Stone_Metal.png"
+        },
+        "Basalt": {
+          "Color": "maps/Vesp_StormCrown_PillarSnapped__Basalt_Color.png",
+          "Normal": "maps/Vesp_StormCrown_PillarSnapped__Basalt_Normal.png",
+          "Roughness": "maps/Vesp_StormCrown_PillarSnapped__Basalt_Roughness.png",
+          "Metal": "maps/Vesp_StormCrown_PillarSnapped__Basalt_Metal.png"
+        }
+      },
+      "base_layer": "Poly Haven rock_04, dark_rock (CC0)",
+      "high_poly_tris": {
+        "Stone": 576820,
+        "Basalt": 135696
+      },
+      "collision": {
+        "Stone": "Primitives",
+        "Basalt": "Primitives"
+      },
+      "colliders": [
+        {
+          "shape": "Box",
+          "size": [
+            20.0,
+            20.0,
+            3.8
+          ],
+          "position": [
+            0.0,
+            0.0,
+            1.9
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            15.6,
+            15.6,
+            13.8
+          ],
+          "position": [
+            0.0,
+            0.0,
+            10.7
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            37.4,
+            12.0,
+            12.0
+          ],
+          "position": [
+            0.57,
+            -0.01,
+            36.3
+          ],
+          "quat_wxyz": [
+            0.7015,
+            0.0091,
+            0.7126,
+            -0.0089
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            14.1,
+            11.63,
+            11.63
+          ],
+          "position": [
+            19.55,
+            -4.0,
+            5.58
+          ],
+          "quat_wxyz": [
+            0.9847,
+            0.0,
+            0.0,
+            0.1741
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            8.4,
+            8.4,
+            4.2
+          ],
+          "position": [
+            14.0,
+            8.2,
+            2.08
+          ],
+          "quat_wxyz": [
+            0.9521,
+            0.069,
+            -0.0204,
+            0.297
+          ]
+        }
+      ],
+      "pivot": "plinth foot centre, z = 0 on the court floor; carved front +Y"
+    },
+    "StormCrown_PillarFallen": {
+      "group": "StormCrown",
+      "sub_meshes": {
+        "StormCrown_PillarFallen__Stone": 12244,
+        "StormCrown_PillarFallen__Stone_2": 12246,
+        "StormCrown_PillarFallen__Stone_3": 12246
+      },
+      "tris_total": 36736,
+      "size_studs_xyz": [
+        71.2,
+        19.2,
+        12.9
+      ],
+      "bbox_min": [
+        -0.18,
+        -9.44,
+        -0.26
+      ],
+      "bbox_max": [
+        70.98,
+        9.75,
+        12.62
+      ],
+      "materials": [
+        "Vesp_StormCrown_PillarFallen__Stone"
+      ],
+      "file": "StormCrown_PillarFallen.glb",
+      "builder": "tools/blender/landmarks/storm_crown_pillars.py (win, drums + carved wyrm relief + wing brackets + Cycles bake)",
+      "no_decimation": true,
+      "decimation": "none: roles over the cap are split into <18k-tri subs; LOW is a separate polygonisation",
+      "map_resolution": {
+        "Stone": 2048
+      },
+      "maps": {
+        "Stone": {
+          "Color": "maps/Vesp_StormCrown_PillarFallen__Stone_Color.png",
+          "Normal": "maps/Vesp_StormCrown_PillarFallen__Stone_Normal.png",
+          "Roughness": "maps/Vesp_StormCrown_PillarFallen__Stone_Roughness.png",
+          "Metal": "maps/Vesp_StormCrown_PillarFallen__Stone_Metal.png"
+        }
+      },
+      "base_layer": "Poly Haven rock_04, dark_rock (CC0)",
+      "high_poly_tris": {
+        "Stone": 622318
+      },
+      "collision": {
+        "Stone": "Primitives"
+      },
+      "colliders": [
+        {
+          "shape": "Cylinder",
+          "size": [
+            14.1,
+            12.0,
+            12.0
+          ],
+          "position": [
+            7.05,
+            -0.25,
+            5.81
+          ],
+          "quat_wxyz": [
+            0.9999,
+            0.0,
+            0.0,
+            0.0159
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            14.1,
+            11.93,
+            11.93
+          ],
+          "position": [
+            22.74,
+            0.52,
+            5.76
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            -0.0098
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            14.1,
+            11.82,
+            11.82
+          ],
+          "position": [
+            38.25,
+            0.12,
+            5.69
+          ],
+          "quat_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.002
+          ]
+        },
+        {
+          "shape": "Cylinder",
+          "size": [
+            14.1,
+            11.4,
+            11.4
+          ],
+          "position": [
+            53.48,
+            0.14,
+            5.99
+          ],
+          "quat_wxyz": [
+            0.0125,
+            -0.0092,
+            0.9999,
+            0.0001
+          ]
+        },
+        {
+          "shape": "Box",
+          "size": [
+            12.4,
+            12.4,
+            10.2
+          ],
+          "position": [
+            65.62,
+            0.37,
+            6.3
+          ],
+          "quat_wxyz": [
+            0.7159,
+            -0.0065,
+            0.6982,
+            0.0066
+          ]
+        }
+      ],
+      "pivot": "plinth foot centre, z = 0 on the court floor; carved front +Y"
+    }
+  }
+}
