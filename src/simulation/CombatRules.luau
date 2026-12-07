@@ -145,9 +145,20 @@ export type Fighter = {
 	DeflectWindow: number,
 	LastDeflectPress: number,
 	DeflectChain: number,
+	-- The press that last earned deflect Qi: one press covering several contacts is paid once.
+	DeflectQiAt: number,
+	-- End of the recoil a deflect put this fighter in. Until then its Blockstun neither guards nor lets it defend.
+	RecoilFrom: number,
+	RecoilUntil: number,
 	DashChain: number,
 	LastDashAt: number,
 	DashSeq: number,
+	-- The current dash has been paid as a clean evade (Settings.Backdash.CleanEvade).
+	EvadePaid: boolean,
+	-- Who dodged this fighter's committed attack, and the MoveStart of that attack: their hit before the move
+	-- ends is a counter-hit.
+	EvadedBy: number,
+	EvadedMove: number,
 	ActionSeq: number,
 	ActionMark: number,
 	ActionState: string,
@@ -324,6 +335,9 @@ local function refreshPenalties(f: Fighter)
 end
 
 local function enter(f: Fighter, state: State, now: number, duration: number?)
+	if now < f.RecoilUntil then
+		f.RecoilUntil = now -- a recoil cut short (struck, broken, restored) ends here
+	end
 	f.State = state
 	f.StateStart = now
 	f.StateEnd = if duration then now + duration else NEVER
@@ -375,9 +389,15 @@ function Rules.new(id: number, weapon: WeaponType?, now: number): Fighter
 		DeflectWindow = Settings.Posture.DeflectWindow,
 		LastDeflectPress = -NEVER,
 		DeflectChain = 0,
+		DeflectQiAt = -NEVER,
+		RecoilFrom = -NEVER,
+		RecoilUntil = -NEVER,
 		DashChain = 0,
 		LastDashAt = -NEVER,
 		DashSeq = 0,
+		EvadePaid = false,
+		EvadedBy = 0,
+		EvadedMove = -NEVER,
 		ActionSeq = 0,
 		ActionMark = -NEVER,
 		ActionState = "",
@@ -446,6 +466,8 @@ function Rules.restore(f: Fighter, now: number, full: boolean?)
 	f.RallyUntil = -NEVER
 	f.DashChain = 0
 	f.DeflectChain = 0
+	f.RecoilUntil = -NEVER
+	f.EvadedBy = 0
 	f.PendingKO = false
 	f.DeathblowPartner = 0
 	f.GuardHeld = false
@@ -984,7 +1006,22 @@ function Rules.tryFeint(f: Fighter, now: number, events: { Event }?): (boolean, 
 	return true, "Feint"
 end
 
+-- True while a deflect's recoil holds the fighter: its Blockstun then neither guards nor lets it defend, so the
+-- deflector's counter lands. An ordinary Blockstun (a blocked hit) is not a recoil.
+function Rules.recoiling(f: Fighter, at: number): boolean
+	return at >= f.RecoilFrom and at < f.RecoilUntil
+end
+
+-- True while the fighter is still inside a committed swing that an opponent dodged through. That swing's
+-- recovery cannot be cancelled into a guard or deflect, and the dodger's hit into it is a counter-hit.
+function Rules.dodgedOpen(f: Fighter): boolean
+	return f.EvadedBy ~= 0 and f.Move ~= nil and f.MoveStart == f.EvadedMove
+end
+
 function Rules.tryDeflect(f: Fighter, now: number, pressTime: number?): (boolean, string)
+	if Rules.recoiling(f, now) or (f.State == "Recovery" and Rules.dodgedOpen(f)) then
+		return false, Schema.Reasons.StateLocked
+	end
 	local ok, reason = Schema.canAct(f.State, "Deflect", f.Stamina, f.Posture, Rules.context(f, now))
 	if not ok then
 		return false, reason
@@ -1014,6 +1051,9 @@ end
 -- Whether a deflect or a dash started now would be legal: a contact on a player may then wait for one that is
 -- still in flight (CharacterService bounded grace).
 function Rules.couldDefend(f: Fighter, now: number): boolean
+	if Rules.recoiling(f, now) or (f.State == "Recovery" and Rules.dodgedOpen(f)) then
+		return false
+	end
 	local ctx = Rules.context(f, now)
 	return (Schema.canAct(f.State, "Deflect", f.Stamina, f.Posture, ctx))
 		or (f.RootUntil <= now and (Schema.canAct(f.State, "Dash", f.Stamina, f.Posture, ctx)))
@@ -1027,6 +1067,9 @@ function Rules.setGuard(f: Fighter, held: boolean, now: number): (boolean, strin
 		end
 		if f.State ~= "Idle" and f.State ~= "Recovery" and f.State ~= "Hitstun" then
 			return false, Schema.Reasons.NotInWindow
+		end
+		if f.State == "Recovery" and Rules.dodgedOpen(f) then
+			return false, Schema.Reasons.StateLocked -- a dodged swing plays out; the guard rises when it ends
 		end
 		local ok, reason = Schema.canAct(f.State, "Block", f.Stamina, f.Posture, Rules.context(f, now))
 		if not ok then
@@ -1107,6 +1150,7 @@ function Rules.tryDash(f: Fighter, kind: "Roll" | "Dash", now: number, dirX: num
 		f.IFrameEnd = f.IFrameStart - 1
 	end
 	f.DashSeq = (f.DashSeq + 1) % 256
+	f.EvadePaid = false
 	enter(f, "Dashing", now, duration)
 	emit(f, events, "Dash", f.Id, f.Id, f.DashDistance)
 	return { Distance = f.DashDistance, Duration = duration, IFrameStart = f.IFrameStart, IFrameEnd = f.IFrameEnd, Seq = f.DashSeq }, kind
@@ -1186,24 +1230,54 @@ function Rules.forceWeapon(f: Fighter, weapon: WeaponType)
 end
 
 -- Area strike (shockwaves, hazards). I-frames evade; a timed deflect or guard absorbs unless unblockable.
+-- Qi for a deflect, once per press: a press whose window covers several contacts is paid for the first.
+local function deflectQi(f: Fighter)
+	if f.DeflectQiAt ~= f.DeflectPressedAt then
+		f.DeflectQiAt = f.DeflectPressedAt
+		f.Qi = math.min(f.MaxQi, f.Qi + Settings.Qi.GainOnDeflect)
+	end
+end
+
+-- A contact absorbed by invulnerability. `earned` marks a committed attack (anything but a light); a dodge that
+-- absorbed one is paid once per dash (Settings.Backdash.CleanEvade). Other invulnerability earns nothing. The
+-- event's value is the stamina paid back, so a client can tell a clean dodge from a shielded body.
+local function evade(defender: Fighter, attackerId: number, events: { Event }?, earned: boolean)
+	local paid = 0
+	if earned and defender.State == "Dashing" and not defender.EvadePaid then
+		local reward = Settings.Backdash.CleanEvade
+		defender.EvadePaid = true
+		defender.Stamina = math.min(defender.MaxStamina, defender.Stamina + reward.StaminaRefund)
+		defender.Qi = math.min(defender.MaxQi, defender.Qi + reward.Qi)
+		defender.DashChain = 0
+		defender.LastDashAt = -NEVER
+		paid = reward.StaminaRefund
+	end
+	emit(defender, events, "Evade", defender.Id, attackerId, paid)
+end
+
 function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: number, posture: number, unblockable: boolean, facing: boolean, events: { Event }?): HitOutcome
 	if target.State == "KO" or target.Id == source.Id then
 		return "Ignored"
 	end
 	if Rules.isInvulnerable(target, now) then
-		emit(target, events, "Evade", target.Id, source.Id, 0)
+		evade(target, source.Id, events, true)
 		return "Whiff"
 	end
 	if not unblockable and facing and Rules.isDeflectTimed(target, now) then
 		Rules.addPosture(target, posture * Settings.Posture.DeflectSelfScale, now, events, source.Id, true)
-		target.Qi = math.min(target.MaxQi, target.Qi + Settings.Qi.GainOnDeflect)
+		deflectQi(target)
+		target.DeflectChain = 0
+		target.LastDeflectPress = -NEVER
 		local reflect = weaponOf(target).PostureReflect or 0
 		if reflect > 0 then Rules.addPosture(source,posture*reflect,now,events,target.Id) end
 	emit(target, events, "DeflectSpark", target.Id, source.Id, 0)
 		return "Deflected"
 	end
-	if not unblockable and facing and (target.State == "Blocking" or target.State == "Blockstun") then
-		local depleted = Rules.spendStamina(target, Settings.Stamina.Costs.Block, now)
+	-- A mistimed deflect guards a blockable pulse as it guards a blade (resolveHit); a deflect's recoil does not.
+	local guarding = target.State == "Blocking" or target.State == "Deflecting" or (target.State == "Blockstun" and not Rules.recoiling(target, now))
+	if not unblockable and facing and guarding then
+		local costs = Settings.Stamina.Costs
+		local depleted = Rules.spendStamina(target, if target.State == "Deflecting" then costs.DeflectMiss else costs.Block, now)
 		Rules.applyDamage(target, damage * 0.2, "Chip", now, target.Protection)
 		if Rules.addPosture(target, posture, now, events, source.Id) then
 			return "Blocked"
@@ -1248,7 +1322,7 @@ function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, da
 			target.LastDeflectPress = -NEVER
 			Rules.addPosture(source, posture * 2.5, now, events, target.Id)
 			Rules.addPosture(target, posture * Settings.Posture.DeflectSelfScale, now, events, source.Id, true)
-			target.Qi = math.min(target.MaxQi, target.Qi + Settings.Qi.GainOnDeflect)
+			deflectQi(target)
 			emit(target, events, "DeflectSpark", target.Id, source.Id, posture * 2.5)
 			return "Deflected"
 		end
@@ -1335,8 +1409,8 @@ end
 
 -- `cap` bounds the press's window (a perilous thrust never deflects wider than the baseline window).
 function Rules.isDeflectTimed(defender: Fighter, hitTime: number, cap: number?): boolean
-	if defender.State ~= "Deflecting" then
-		return false
+	if defender.State ~= "Deflecting" or defender.DeflectChain > Settings.Posture.DeflectChainMax then
+		return false -- past the chain limit a rapid press only guards
 	end
 	local delta = hitTime - defender.DeflectPressedAt
 	local window = if cap then math.min(defender.DeflectWindow, cap) else defender.DeflectWindow
@@ -1373,7 +1447,12 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local snap = hit.Snapshot or Rules.contactSnapshot(attacker, defender, at, move)
 	local defenderState: State = hit.DefenderState or snap.DefenderState
 	if snap.Invulnerable or Rules.dashCovers(defender, at) then
-		emit(defender, events, "Evade", defender.Id, attacker.Id, 0)
+		local earned = move.Kind ~= "Light" or move.Unblockable
+		if earned and defender.State == "Dashing" and attacker.Move == move then
+			-- The dodged swing is open to the dodger until it ends (the counter-hit rule below).
+			attacker.EvadedBy, attacker.EvadedMove = defender.Id, attacker.MoveStart
+		end
+		evade(defender, attacker.Id, events, earned)
 		return "Whiff"
 	end
 
@@ -1386,7 +1465,7 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		local bonus = Weapons.postureDamage(move,attackerWeapon)*(defenderWeapon.PostureReflect or 0)
 		local reflected = math.max(outcome.AttackerPosture-bonus, Settings.Posture.DeflectMinimumReflect)+bonus
 		Rules.addPosture(defender, outcome.DefenderPosture, now, events, attacker.Id, true)
-		defender.Qi = math.min(defender.MaxQi, defender.Qi + Settings.Qi.GainOnDeflect)
+		deflectQi(defender)
 		defender.DeflectChain = 0
 		defender.LastDeflectPress = -NEVER
 		if now <= defender.RallyUntil and defender.RecoverableHP > 0 then
@@ -1402,12 +1481,15 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 		if (attacker.State :: State) ~= "KO" and not Rules.addPosture(attacker, reflected, now, events, defender.Id) then
 			clearMove(attacker)
 			enter(attacker, "Blockstun", now, Settings.Stun.DeflectRecoil)
+			attacker.RecoilFrom, attacker.RecoilUntil = now, attacker.StateEnd
 		end
 		return "Deflected"
 	end
 
 	-- Guard (held block, blockstun, or a mistimed deflect), as of the contact instant.
-	local guarding = hit.Facing and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
+	-- A deflect's recoil is Blockstun that does not guard: the deflector's counter lands clean.
+	local recoiling = defenderState == "Blockstun" and Rules.recoiling(defender, at)
+	local guarding = hit.Facing and not recoiling and (defenderState == "Blocking" or defenderState == "Blockstun" or defenderState == "Deflecting")
 	local guardShattered = false
 	if guarding and not move.Unblockable then
 		local outcome = Weapons.blockOutcome(move, attackerWeapon, defenderWeapon, defender.Stamina)
@@ -1452,7 +1534,10 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local poiseThreshold = if move.Kind == "Light" then poise.LightThreshold else poise.HeavyThreshold
 	local armored = (defenderMove ~= nil and defenderMove.HyperArmor and (defenderState == "Startup" or defenderState == "Active"))
 		or snap.DefenderPoise >= poiseThreshold
-	local counter = defenderState == "Startup" and not armored
+	-- Counter-hit: struck during Startup, or struck by the fighter who dodged this same attack before it ends.
+	local dodged = defender.EvadedBy == attacker.Id and Rules.dodgedOpen(defender)
+		and (defenderState == "Active" or defenderState == "Recovery")
+	local counter = (defenderState == "Startup" or dodged) and not armored
 	local counterScale = Settings.Counter
 	local critical = if hit.Facing then 1 else (attackerWeapon.CriticalMultiplier or 1.5)
 	local damage = critical * Schema.damage(move.BaseDamage, snap.ArmTier) * snap.DamageScale * (if counter then counterScale.HitMultiplier else 1)

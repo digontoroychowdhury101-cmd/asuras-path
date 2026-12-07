@@ -8,17 +8,20 @@ Reference recording: `C:\Users\disha\Videos\Screen Recordings\Screen Recording 2
 
 | # | When (AEDT) | Material sent | Slot | Result |
 |---|---|---|---|---|
-| 1 | 7 Dec 23:14 | The MP4 path, with a read-only brief: handover from cinematic to play, exchange-by-exchange breakdown from about 1:20, measured intervals, best and worst reads. Statements labelled VISIBLE, MEASURED or INFERRED. | `work/agy-slot-2`, claimed 23:13 | Running. No quota or `--mode` error in the first four minutes. Result pending. |
+| 1 | 7 Dec 23:14 | The MP4 path, with a read-only brief: handover from cinematic to play, exchange-by-exchange breakdown from about 1:20, measured intervals, best and worst reads. Statements labelled VISIBLE, MEASURED or INFERRED. | `work/agy-slot-2`, claimed 23:13, released 23:58 | No review. The run ended after 43 minutes with exit code 0 and no quota error, but the worker saw none of the video: its file reader stops at 100 MB (the MP4 is 148.7 MB), its shell sandbox cannot open `C:\Users\disha\Videos`, neither `ffmpeg` nor `ffprobe` is on PATH, and the brief was read-only, so it could not cut a smaller clip. It reported that plainly and invented nothing. |
+| 2 | 8 Dec 00:13 | The 21 contact sheets and 401 single frames, with the same brief adapted to 100 ms sampling and no audio. | `work/agy-slot-2`, claimed 00:13 | Running. |
 
 No current-game baseline has been sent yet, because none exists (see `BASELINE_PLAN.md`).
 
 ## Findings
 
-None yet. The table below fills in when run 1 returns.
+None yet. Run 1 produced no observations, so the table stays empty until run 2.
 
 | Id | Reference time | Build time | What the player sees | Repro | Likely subsystem | Disposition | Next comparison |
 |---|---|---|---|---|---|---|---|
 
-## Fallback if the worker cannot read the MP4
+## How run 2's material was made
 
-`ffmpeg` is not installed on this PC. Short clips and frame strips would need it or another decoder, so that step waits for the worker's answer about what it could open.
+Blender 5.3 is the only video decoder on this PC. Under the Blender heavy lock (taken 00:09, released 00:11 on 8 Dec) a headless script loaded the MP4 in the sequencer and wrote 401 frames for 1:15.0 to 1:55.0, one every 100 ms, 960 px wide, into `work/combat-ref-frames/` in this worktree (ignored by git). The source is 30 frames a second, 1914 x 1078, 2:21 long. The frames were then joined into 21 sheets of 20 frames (5 by 4, two seconds a sheet), each cell stamped with its source time, 13.8 MB in all.
+
+Studio captures use the same cut later: the baseline and after-change clips at the same window and sampling, so the worker compares like with like.

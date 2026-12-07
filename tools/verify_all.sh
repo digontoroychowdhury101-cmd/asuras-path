@@ -69,6 +69,7 @@ echo "[3/14] Testing Asura Stage 3..."
 echo "[4/14] Testing Weapons & Spells Contracts and Omnidirectional Combat..."
 "$LUAU" tools/test_weapons_and_spells.luau
 "$LUAU" tools/test_perilous_guard.luau # perilous strikes never read as Blocked under a held or tap-spammed guard
+"$LUAU" tools/test_combat_styles.luau # deflect chain cap, deflect recoil, clean-dodge reward and the dodge counter window
 python3 tools/lune_compat.py tools/test_omni_combat.luau
 
 echo "[5/14] Testing Weapons & Spells Server Runtime..."

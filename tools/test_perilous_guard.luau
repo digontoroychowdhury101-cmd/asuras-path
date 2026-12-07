@@ -206,8 +206,9 @@ for _, attack in ordinary do
 end
 local control = tapSweep(ordinary[1].strike)
 check("Jian light through tap-spammed guard is Blocked at some timings", (control.outcomes.Blocked or 0) > 0)
-check("Jian light through tap-spammed guard is still deflected at some timings (ordinary strikes keep the spam floor)",
-	(control.outcomes.Deflected or 0) > 0)
+-- Past Posture.DeflectChainMax rapid presses the press only guards, so a tap burst deflects nothing at all
+-- (tools/test_combat_styles.luau covers the chain cap and the one or two corrections it still allows).
+check("Jian light through tap-spammed guard is never deflected (the chain cap)", (control.outcomes.Deflected or 0) == 0)
 
 print(string.format("perilous guard: %d passed, %d failed", passed, failed))
 if failed > 0 then error("perilous guard failed") end

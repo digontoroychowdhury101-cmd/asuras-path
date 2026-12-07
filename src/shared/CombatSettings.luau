@@ -97,6 +97,9 @@ local Settings = {
 		DeflectReflectScale = 0.6,
 		DeflectMinimumReflect = 8,
 		DeflectChainFloor = 0.030,
+		-- Rapid presses past this chain open no deflect window at all: the press only guards. Tapping Guard is
+		-- then never better than holding it. A pause longer than DeflectSpamLockout, or a success, clears the chain.
+		DeflectChainMax = 2,
 		PerilousDeflectChainMax = 1, -- a perilous strike needs the first press or one quick correction; a third rapid press never deflects it
 		DeflectSelfScale = 0.35,
 		BlockScale = 1.0,
@@ -189,6 +192,10 @@ local Settings = {
 		IFrameDecayPerUse = 0.25,
 		MinIFrameScale = 0.0,
 		CancelFraction = 0.6,
+		-- A dodge whose i-frames absorb a committed attack (anything but a light: heavy, running attack, weapon
+		-- art, perilous strike, area pulse, boss attack) is paid once: its stamina back, the spam decay cleared
+		-- and a little Qi. The attacker is also open to a counter-hit from the dodger until that move ends.
+		CleanEvade = { StaminaRefund = 6.0, Qi = 5 },
 	},
 
 	Elixir = {

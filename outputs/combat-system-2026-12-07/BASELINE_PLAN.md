@@ -35,7 +35,7 @@ Seeded and server-timed runs are filed apart from ordinary play.
 | B2 | Monk and swordsman sharing the player | The Cloister pair from the 2 Nov group trace; station confirmed in Play | Two attackers, the `MobSpacing` turn rule |
 | B3 | Grandmaster Shen | `BossProbe` (`GrandmasterShen`, `Gate_AshColosseum`) | A boss with parryable curved cuts and orbs that want a dodge; Shen must not regress |
 | B3b | Toll Captain, Grave-robber captain | Overworld camps | Ordinary-world foes that already carry the three-answer threat marks |
-| B4 | Casual Colosseum duel, two clients | `OmniPvP.server` and `.client` | Only if shared duel behaviour changes; the 12 smoke checks run either way as a reference |
+| B4 | Casual Colosseum duel, two clients | `OmniPvP.server` and `.client` | Required: the first rule batch changes `resolveHit`, which duels share. The 12 smoke checks run as well |
 
 ## Beats, each with the camera locked and unlocked
 
@@ -68,6 +68,22 @@ Files go under `outputs/combat-system-2026-12-07/baseline/`, named `<encounter>_
 5. Remove the QA scripts. Sync Studio back to the `origin/ux/onboarding-overhaul` snapshot. Release both locks by renaming them.
 
 No save to Development happens on a baseline turn.
+
+## Added after the regression review (8 Dec)
+
+`ACCEPTANCE_CASES.md` found that the plan above missed the outcomes the first rule batch changes. The baseline turn also records:
+
+- **The build, exactly.** Every capture carries the commit and the SourceDigest, never just the branch. The baseline is commit `a363b31` (its `src/` equals mainline `82d434b`); the rule batch sits in later commits.
+- **The riposte.** After a timed deflect of a Jian light and of a Dao heavy, the player's first light: Blocked or Hit, and the damage. Offline today it is Blocked for 0.8.
+- **The dodge punish.** After a dash through a Dao heavy, the player's first light against a foe that guards: Blocked or Hit.
+- **Deflects to break posture** on the Monk and the Cursed Swordsman, counted.
+- **The second dodge in a pulse train** (Titan WorldTremor, 1.15 s apart): distance and start time from the `Stage2Timing` dash channel, at 0 and 100 ms added lag.
+- **Guard taps at three a second** against the Monk for 30 contacts: deflected, blocked and hit counts.
+- **The duel (B4) is required**, not optional: every `resolveHit` change applies between players.
+- **Rates, not single exchanges.** The live AI seeds from the clock, so each cell is at least 30 exchanges.
+- **The creator's hands.** Ask the creator for five minutes on the baseline build before the rules change in Development, since their feel of the current build cannot be recaptured afterwards.
+
+Not in this turn, and listed so nobody assumes otherwise: the Twins, a grab, the tutorial and co-op. They are acceptance cases for the changed build and have no baseline of their own.
 
 ## What this baseline cannot show
 

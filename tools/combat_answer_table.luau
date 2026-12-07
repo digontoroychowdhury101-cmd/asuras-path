@@ -125,6 +125,27 @@ local function freeAfter(f: any, now: number): number?
 	return math.max(0, f.StateEnd - now)
 end
 
+-- The defender's fastest answer back, resolved for real: a Jian light started the moment the defender is free,
+-- against an attacker that raises its guard the moment the rules let it. Weapon rows only.
+local function counter(defender: any, attacker: any, now: number, defenderFree: number?): (string?, number?)
+	if defenderFree == nil or attacker.Id < 0 or defender.State == "KO" then
+		return nil, nil
+	end
+	local contact = now + defenderFree + PUNISH.Timing.StartupSeconds
+	local t = now
+	while t + TICK <= contact + 1e-9 do
+		t += TICK
+		Combat.step(attacker, t, TICK, nil)
+		Combat.setGuard(attacker, true, t)
+	end
+	local hp = attacker.ActiveHP
+	defender.Move, defender.MoveStart, defender.State = PUNISH, contact - PUNISH.Timing.StartupSeconds, "Active"
+	defender.StateStart, defender.StateEnd = contact, contact + PUNISH.Timing.ActiveSeconds
+	table.clear(defender.HitRegistry)
+	local outcome = Combat.resolveHit(defender, attacker, contact, FRONT, {})
+	return outcome, hp - attacker.ActiveHP
+end
+
 local function exchange(attack: any, act: (any, number, number, { any }) -> ())
 	local defender = Combat.new(2, "Jian", T0)
 	local events = {}
@@ -138,7 +159,7 @@ local function exchange(attack: any, act: (any, number, number, { any }) -> ())
 	defender.Qi = 0 -- so the column shows what the contact itself granted
 	local outcome, attacker, attackerFree = attack.strike(defender, now, events)
 	local defenderFree = freeAfter(defender, now)
-	return {
+	local row = {
 		outcome = outcome,
 		hpLost = hp - defender.ActiveHP,
 		stamina = defender.MaxStamina - defender.Stamina,
@@ -148,6 +169,8 @@ local function exchange(attack: any, act: (any, number, number, { any }) -> ())
 		defenderFree = defenderFree,
 		attackerFree = attackerFree,
 	}
+	row.counter, row.counterDamage = counter(defender, attacker, now, defenderFree)
+	return row
 end
 
 local function cell(value: number?): string
@@ -163,20 +186,22 @@ print(string.format("Deflect window %d ms, recovery %d ms; dash i-frames %d-%d m
 	Settings.Tempo.Scalar))
 print("Lead is how long before contact the answer was pressed. Free is how long after contact each side waits before it")
 print("may attack. Margin is attacker free minus defender free minus the defender's Jian light startup: above zero, the")
-print("counter lands before the attacker can act. Boss and area rows have no attacker frame data here (n/a).")
+print("counter lands before the attacker can act. Counter is that Jian light resolved for real against an attacker that")
+print("guards as soon as it may, with the damage it dealt. Boss and area rows have no attacker frame data here (n/a).")
 
 for _, attack in attacks do
 	print("")
 	print("## " .. attack.name)
 	print("")
-	print("| Answer | Lead ms | Outcome | HP lost | Stamina spent | Own posture | Their posture | Qi gained | Defender free ms | Attacker free ms | Margin ms |")
-	print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+	print("| Answer | Lead ms | Outcome | HP lost | Stamina spent | Own posture | Their posture | Qi gained | Defender free ms | Attacker free ms | Margin ms | Counter |")
+	print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---|")
 	for _, answer in answers do
 		local r = exchange(attack, answer.act)
 		local margin = if r.attackerFree and r.defenderFree then r.attackerFree - r.defenderFree - PUNISH.Timing.StartupSeconds else nil
-		print(string.format("| %s | %s | %s | %.1f | %.1f | %.1f | %.1f | %d | %s | %s | %s |", answer.name,
+		print(string.format("| %s | %s | %s | %.1f | %.1f | %.1f | %.1f | %d | %s | %s | %s | %s |", answer.name,
 			if answer.lead then tostring(answer.lead) else "", r.outcome, r.hpLost, r.stamina, r.ownPosture, r.theirPosture, r.qi,
-			cell(r.defenderFree), cell(r.attackerFree), cell(margin)))
+			cell(r.defenderFree), cell(r.attackerFree), cell(margin),
+			if r.counter then string.format("%s %.1f", r.counter, r.counterDamage) else "n/a"))
 	end
 end
 
