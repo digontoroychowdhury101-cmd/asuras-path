@@ -1,0 +1,37 @@
+{
+  "item": "Studio queue item 14, the Twins court slice: single client, untimed",
+  "date": "2026-12-08",
+  "studio_locks_held": "08:35 to 08:56 (both studio.locks; heavy.lock not taken)",
+  "source": "ux/onboarding-overhaul 3e632a15, git-archive snapshot synced by tools/qa/studio_sync.py (3 scripts differed: Overworld, ForecourtCue x2)",
+  "source_digest_before_play": { "scripts": 395, "bytes": 5837092, "digest": 980557631, "AsuraAssets": 31, "StylAnimator": false, "Rojo_SessionLock": false },
+  "harness": "Injected Studio-only probe (ServerStorage.CanonQA BindableFunction) plus execute_luau reads on the client. Seeds the local mock profile only. Removed with Play; nothing mapped or saved.",
+  "begin_journey": "Pressed with a real click through the Studio MCP input tools. The first click opened the title's Settings; the second, by the button's instance path, entered the world. The card, compass and walk timing below were taken after it.",
+  "checks": [
+    { "name": "card at the Bamboo Shrine, route kindled to the shrine only", "pass": true, "got": "Kindle the Desecrated Cloister (the court is named only once the long route is kindled, as Objectives.resolve intends)" },
+    { "name": "card at the Bamboo Shrine, long route kindled, Abbot felled", "pass": true, "got": "Challenge the Twin Sentinels / Their court stands on the high shelf east of the Bellwood · from the Bamboo Shrine, go east, then south along the court's west wall to its gate (944 m)" },
+    { "name": "direction words against the compass", "pass": true, "got": "Walked legs bear 117 (shrine to the court's north-west corner, SE band) and 177 (along the west wall, S band); the card's 'east, then south' matches. The HUD compass readout follows the player's camera, which the game's camera controller owns, so the leg bearings use SakuraCompass's own bearing formula." },
+    { "name": "walk, Bamboo Shrine respawn to the court door, normal run speed", "pass": true, "got": "51.1 s (two runs, both 51.1 s), 1,111 studs at WalkSpeed 22.4; 43.7 to 44.6 s to the court's north-west corner, then about 7 s along the drum line. Under 60 s, so Altar_TwinsForecourt is not added (07:46 ruling)." },
+    { "name": "walk note", "pass": true, "got": "A waypoint at z -2990 by x -2035 snags on the outer wall corner; the walkable line to the door is z -2972, the drum line's side." },
+    { "name": "west-wall drums (58a75f51)", "pass": true, "got": "13 WayDrum parts streamed on the client, x -2036 to -1935, z -3195 to -2984; all 13 sit on the ground (gap 0 to 0.1 studs)." },
+    { "name": "forecourt kneel cue (58a75f51)", "pass": true, "got": "Walking east from 70 studs west of the Ossuary Forecourt altar, the caption appeared 2.1 s in: 'Chapter Gravedigger' / 'Kneel at our flame before you go in. Whoever falls in that court wakes where they last knelt.' Gone 8 s later. Console: [ForecourtCue] shown." },
+    { "name": "kneel at the Ossuary Forecourt altar", "pass": true, "got": "Real Z press: AsuraResult Rest, the altar in AsuraAltars, active altar Altar_OssuaryForecourt; no caption afterwards. (A scripted prompt hold from the plugin context did not register; the real key did.)" },
+    { "name": "Hermit detour: the card from the hut", "pass": true, "got": "At the Hermit's hut the card still names the Twins (1,520 m) with the same shrine-based directions." },
+    { "name": "Hermit dialogue", "pass": null, "got": "Not verified in Studio: the Speak prompt (Z, hold 0.25 s, line of sight) did not open through the MCP key input from 4 to 9 studs; the server's Interact path answered NothingNearby. Voice wiring is covered offline (test_slice_audio_hooks 164/0)." },
+    { "name": "carving before the fight", "pass": true, "got": "Server carving alone, 4 braziers lit (4 lights on), no smoke, no client reading." },
+    { "name": "fight: enter by the court gate", "pass": true, "got": "Interact: FogTraversed; cues BossIntro, FogGateSealed" },
+    { "name": "enrage banner carries the oath line", "pass": true, "got": "BossEnrage cue line = 'What the first lays down, the second takes up.'; client AsuraHUD.BannerSub text set to it, BossBar 'Oath of the Fallen'. The banner had faded (transparency 1) by the time the client read it." },
+    { "name": "defeat writes the felled list", "pass": true, "got": "BossDefeated; AsuraBosses GrandmasterShen,TwinSentinels; player put back outside the gate" },
+    { "name": "court afterwards", "pass": true, "got": "Client reading on: carving plus 'Both have laid it down.'; server carving hidden; 4 braziers dark with 4 smoke columns. Console: [CourtAftermath] shown TwinSentinels." },
+    { "name": "card afterwards", "pass": true, "got": "Challenge Hester, the Starless Oracle (5,465 m); no longer names the Twins" },
+    { "name": "arena lights after the pair falls", "pass": null, "got": "No ArenaBrazierLight corner lights stand in the court. Its 16 ArenaFillLight lanterns (brightness 0.90, range 60) stay on after the pair falls; the After scene does not dim them. A look check needs a camera inside the court, and the gate stays shut once the pair is felled (BossFelled), so a returning player sees the court from outside the walls." },
+    { "name": "far-stair braziers from the eastbound leg", "pass": true, "got": "Raycast from eye height along shrine to the court's north-west corner: hidden by terrain for the first 60 % (724 to 360 studs out); visible over the last 40 % (240 and 122 studs). The east brazier is hidden by the far stair itself at the leg's end." },
+    { "name": "pier braziers from the standards", "pass": false, "got": "Hidden from all four clue standard parts by the CourtWall (258 to 292 studs), as PBZ section 7.2 said." },
+    { "name": "can a player reach the far stair", "pass": false, "got": "No. During the fight the AshPerimeter fog wall at z -3280 stops the player 23 studs short of the far stair (z -3303, top about Y 191). Outside a fight, the gate refuses entry once the pair is felled (BossFelled), and the grounds rule returns anyone outside the Muster to the gate." },
+    { "name": "power 6 card at the Bellwood's last altar", "pass": null, "got": "Moved to the two-player run: the mock profile returns copies, so altars could not be un-lit mid-Play; each Play starts fresh." }
+  ],
+  "console": "No new errors. One existing warning: ContentId rbxassetid://203785492 asset type mismatch (3x). The probe's own first attempt from the plugin context logged 'no session' (plugin require gets its own module copies).",
+  "found_in_passing": [
+    "Objectives.luau:260 card text says 'Golden Ravine plateau'; CANON_MAP keeps GoldenRavine as an id and Amberfall Ravine as the display name.",
+    "NarrativeCatalog Lin Release node and the card line 'Fight your way forward — altars mark safe ground' carry em dashes (shipped text, not this slice)."
+  ]
+}

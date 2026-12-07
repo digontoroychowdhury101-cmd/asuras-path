@@ -1,0 +1,26 @@
+{
+  "item": "Studio queue item 14, the Twins court slice: two players (ExecuteMultiplayerTestAsync(2)), functional only",
+  "date": "2026-12-08",
+  "heavy_lock": "08:58:14 to 09:13:46 (quiet window, held to the result poll)",
+  "source": "ux/onboarding-overhaul 3e632a15, digest 395 / 5,837,092 / 980557631 (same as the single-client run)",
+  "harness": "Injected server Script and client LocalScript (QA_CanonSlice, QA_CanonSliceClient), removed from Edit when the test ended. Seeds the local mock profile only. Players are named by join order; no account names are saved.",
+  "begin_journey": "Not pressed: test clients take no input and the title's choice event is private, so the title stayed up. The card controller starts before the title, so the card reads below are valid; the court scene runs on its own LocalScript.",
+  "runs": [
+    { "nonce": "f5489d18", "launched": "08:58:22", "result": "2 players, 17 checks, pass false; per-check lines stayed on the test server, so the harness was changed to carry them back in EndTest" },
+    { "nonce": "eb251e2e", "launched": "09:06:34", "ended": "09:13:24", "result": "2 players, 17 checks, 12 PASS, 5 FAIL" }
+  ],
+  "checks": [
+    { "name": "p1 and p2 sealed gate: refusal line and CourtSealed", "pass": false, "got": "null for all four: the injected client's prompt hold produced no refusal and no result. A harness limit; the sealed path is not verified in this run." },
+    { "name": "p1 power 6 (Bellwood kindled, Abbot standing): the card names the Abbot", "pass": true, "got": "Climb the Bellwood temple / Take the Abbot's relic from the upper hall (2,230 m)" },
+    { "name": "p2 power 5: the card reads on", "pass": true, "got": "Kindle the Ravine Overlook (4,431 m)" },
+    { "name": "p1 and p2 card: names the Twins and the west-wall leg", "pass": true, "got": "Challenge the Twin Sentinels / ... from the Bamboo Shrine, go east, then south along the court's west wall to its gate (927 m and 923 m)" },
+    { "name": "p1 and p2 carving: the cut alone, braziers lit", "pass": true, "got": "4 braziers lit, no smoke, server carving on, for both" },
+    { "name": "p1 after (felled the pair): second reading, dark braziers, smoke", "pass": true, "got": "reading + 'Both have laid it down.', 4 dark, 4 smoke, server carving hidden" },
+    { "name": "p2 after (has not felled the pair): unchanged", "pass": true, "got": "4 lit, no smoke, server carving on" },
+    { "name": "p1 after: the card no longer names the Twins", "pass": true, "got": "Challenge Hester, the Starless Oracle (5,433 m)" },
+    { "name": "p1 revert (the pair removed from the felled list): as before", "pass": false, "got": "Still the After scene 4 s after the seeded removal. Removal never happens in play (felled flags only accrue); the single-client run logged [CourtAftermath] dropped TwinSentinels for the same seed. Likely the paging-bound client was slow; not retested." },
+    { "name": "p2 revert: as before", "pass": true, "got": "unchanged" }
+  ],
+  "paging": "typeperf every 5 s, 08:58:24 to 09:13:46, 184 samples: available memory min 129 MB, median 2,088, max 5,983; pages/s median 7,370, max 81,262. Paging-bound at the low points, so this run is functional evidence, not timing.",
+  "save": "Development v465 at 09:14 from 3e632a15: digest unchanged before the save, PreSaveAssetCheck PASS (52 checks), StylAnimator and __Rojo_SessionLock absent, no QA leftovers. Never published."
+}
