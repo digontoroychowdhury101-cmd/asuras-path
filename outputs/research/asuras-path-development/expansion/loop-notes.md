@@ -19,6 +19,19 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iterations 31 to 33 · M3-06, M5-08 and P-02 (8 Dec 2026)
+
+- **Refill:** a Sonnet drafter wrote M3-06, M3-07 and M5-09 from the idea pool. It also found that O-D18 had already answered M5-08's question 4. Today's three promotions went to M5-08, M3-06 and M5-09; M3-07 waits until 9 Dec.
+- **M3-06** (ab7a954): two witness crows and the canon C21 fix to the porter's sack prompts. The review caught a missing keep-out for M3-05's notices.
+- **M5-08** (9d7e0be): the played memory. Codex left the Rojo mappings out; the loop added them and swapped a defensive `pcall` for a plain require, which took two harness edits in `test_bowl_memories`.
+- **P-02** (abcfd76): the orchestrator's level bands, rows 4 to 10. The new `ProgressionRules` require broke six suites' stub environments; the loop wired them, each with its camp's real region. A summoned mob takes the region at its position, since no summoner link exists.
+- **Studio:** still item 7. The orchestrator hands it over; the loop makes no Studio call before then.
+- **Learned:**
+  - Take `work/vesperhold-claude/heavy.lock` yourself for verify_all (`mkdir`, an `owner` file, release by renaming to `heavy.lock.released-<id>-<tag>`). Waiting for it to be free is not enough: a run that merely waits overlaps the next session's.
+  - Pushing from Git Bash can fail on credentials (`/dev/tty`). Push from PowerShell.
+  - After a worktree-built card lands, `git apply` its patch to the main tree, then `git reset -q -- <paths>`. That keeps other sessions' hunks in shared files, which overwriting from HEAD would drop.
+  - A suite that loads a service from source with a fixed require map breaks when the service gains a require. Grep `tools/` for the service's name before adding one.
+
 ## Iterations 29 and 30 · M5-07 and M3-05 (7 to 8 Dec 2026)
 
 - **M5-07, cleared ground at the Canyon Tomb:** landed as 1b47fd1, Built: Studio owed. Codex started it and Sonnet finished it, restoring the strict road check and moving the site off a slope. Sonnet review PASS.
