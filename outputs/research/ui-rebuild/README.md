@@ -55,3 +55,35 @@ What was built, where it lives and how it was checked. The design rules and the 
   - Built by a codex-worker. Test: `tools/test_vow_bead_display.luau` (25 checks, including a match with the server's DeriveStats at 0 to 40 beads).
 - **Owed:** a Studio look at both screens: the digger's ledger choice at low ArcaneQi, and the altar page.
 - Other board hand-offs were already done: knot pips (`KnotPips`), the party strip, the ledger panel, the BossShot partner, the Twins' overhead tag. Wagers are closed, so no wager panel is needed.
+
+## Character customisation (item 7, started 7 December)
+
+The Respite menu's Appearance route now opens a dedicated screen, `CharacterCustomise`, instead of the first-run creation screen. The creation screen still greets newcomers after the title.
+
+**What the player gets.**
+- Four rows: skin, hair, wraps and headband. Each row offers only the looks the profile owns, in the creation screen's order, with an "n of m" count.
+- A live preview on the real character in the world, framed by the creation shot. A drag or the right stick turns the camera round the figure. The combat keys are left alone, since `InputMap` owns them.
+- Apply saves the look and closes the screen. Cancel puts the saved look back. Until Apply, a line reads "Not saved until you apply."
+- Controls:
+  - Mouse: arrows, buttons and drag.
+  - Touch: taps and drag. Hit targets stay at 44 pt or more at the smallest scale.
+  - Keyboard: arrows or WASD, Enter and Esc.
+  - Gamepad: D-pad, A and B. Down from the last row reaches Cancel and Apply.
+
+**How it is kept safe.**
+- A separate remote, `Net.LookIntent`, so its traffic never spends the shop's rate budget. Every packet is checked by `LookRules.packet`: exact keys, all four slots, ids of at most 64 word characters.
+- `LookRules.allowed` checks each id against the catalog slot and the profile's owned set.
+- Previews re-dress the rig without saving, held to 4 a second (burst 6). A preview over the limit waits and is applied once, so the figure always ends on the player's last choice. An over-limit preview reads no profile.
+- Open has its own limit: 1 a second, burst 3.
+- Cancel is never limited or refused while busy. It only puts the saved look back, and the client sends it on every close that is not an Apply. Death or respawn also closes the screen as a Cancel.
+- Apply writes all four slots in one transaction, at most once a second, and re-checks ownership inside it. The client waits up to 25 seconds for the answer, longer than the profile store's own wait. A failed Apply keeps the player's choices on screen.
+- A place missing the module, its rules or the remote still boots. The server starts the service in a deferred task with timed waits, and the client loads the screen on first use, falling back to the first-run screen.
+- Leaving mid-preview keeps the saved look, so a rejoin shows what was applied. No schema change: `equippedCosmetics` already holds the four slots, with defaults for older saves.
+- Looks never touch stats, weapons, styles or progression.
+
+**Known trade-off.** Other players in the server see the previews, because the preview is the real character. Cancel or a disconnect restores the saved look for everyone.
+
+**Checks so far.**
+- Local: `test_look_rules` 102/0 and `test_look_service` 75/0, both run by verify_all.
+- Static review by an Opus reviewer: five confirmed bugs, all fixed. Cancel was dropped when the bucket was empty, previews read the profile before the rate check, the client gave up on Apply before the server, Cancel and Apply could race, and a late respawn preview could reach a newer screen. The hangs on a partly synced place are fixed too.
+- **Owed:** Studio single-client and two-player runs (queued in `work/STUDIO_QUEUE.md`).

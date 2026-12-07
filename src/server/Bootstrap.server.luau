@@ -503,6 +503,16 @@ local ok, problem = xpcall(function(): boolean
 	end))
 	table.insert(connections, Players.PlayerRemoving:Connect(release))
 	table.insert(connections, shopRemote.OnServerEvent:Connect(onShop))
+	-- Customisation screen (LookIntent): after Persistence, Characters and the shop remote. Optional, like the
+	-- expansion services: a place without the module boots without the screen.
+	-- Deferred so its timed waits never hold up BindToClose or the players already in the server.
+	task.spawn(function()
+		local lookStarted, lookError = pcall(function()
+			local look = require(Services:WaitForChild("LookService", 10) :: ModuleScript) :: any
+			table.insert(disconnectors, look.Start(net, Persistence, Characters, ShopCatalog.Cosmetics, Players))
+		end)
+		if not lookStarted then warn("[Asura] Look service startup failed: " .. tostring(lookError)) end
+	end)
 	game:BindToClose(shutdown)
 	for _, player in Players:GetPlayers() do
 		watchCharacters(player)
