@@ -25,6 +25,11 @@ The lag players feel comes in bursts:
 | 4 | Boot and join (Play Solo) | Play-start stall 3.2 to 4.0 s; join max 2.1 to 2.2 s, 16 to 28 frames over 100 ms; title max 444 ms | After the menu is ready, no frame over 100 ms on the title screen | UI rebuild (`local_648d051f`) for the client boot; lag pass for the server share |
 | 5 | This PC's memory | 15.1 GB RAM, 43 to 61 GB committed, about 15,000 pages/s (median) paged in even during single-client runs | Two-player performance comes from real devices only | Orchestrator and creator (`local_49bb5ffa`) |
 
+Queue 12 (section 3.4, 8 Dec) measured the same routes on a quiet PC. Every burst above shrank: the court arrival to
+574 ms, the travel teleport to 310 ms and the fight maximum to 168 ms. The engine's stream-in is the arrival cost, not
+script. Server world-building also reaches the client: the Bellwood terrain carve costs 223 ms and the blockout's end
+costs 121 to 168 ms.
+
 Two-player and phone numbers are not in yet (sections 5 and 6). Every number below is Studio's own load on a PC short of
 memory. Use them to rank causes, not as what a player sees.
 
@@ -230,6 +235,10 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
       That is plain Luau. Roblox property reads and writes cost more per row.
     - The real row count is unknown. The harness now keeps the module's own `LandscapePeakMs` and `LandscapeTracked`
       publishes (64e627b), and queue 12 reads them at both teleports.
+    - **Outcome (queue 12, 8 Dec, section 3.4): ruled out.** At the travel teleport the module's peak was 8.66 ms with
+      4,125 rows tracked. At the court teleport no publish passed 8 ms. Both are well under the 33 ms trigger, so the
+      module stays as it is. A bounded jump settle is drafted and tested offline (20,000 rows: jump frame 2.3 ms instead
+      of 19.1 ms) in case the row count grows a lot.
     - Ruled out statically: `FoliageWind` (a short ancestor walk per added part) and `CameraClearance` (it only marks a
       box stale).
 - **Moves.** Stalls follow specific moves:
@@ -248,6 +257,75 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
     `CreatureMotion` rewrites `Weld.C1` on the attire joints each frame. Neither accounts for 100 to 300 ms.
 - **Server step.** In run 1, one combat step of 368 ms fell at the wyrm's arrival; otherwise the step p95 stayed at 1.2
   to 1.5 ms.
+
+### 3.4 Attribution turn (queue 12, 8 Dec, 07:22 to 07:32): Studio single-client, on a quiet PC
+
+**Setup.**
+- Play Solo with Studio focused, at QualityLevel 21, built from 9cb92690 (391 scripts, digest 464608259 before Play and
+  after cleanup). Nothing was saved.
+- The PC was quiet: available memory median 1,125 MB, pages in median 733 a second. The sections above saw 15,000 to
+  31,000.
+- Run 1 ran the travel route twice and then stopped on a harness bug before the boss: in `fight()` a local `gate`
+  shadowed the hold-point function. The bug is now fixed.
+- Run 2 ran the boss route with a hold at arrival. All six ScriptProfiler captures were started and stopped from the
+  MCP, because a script calling `ServerStart` or `ClientStart` fails with "lacking capability Plugin".
+- The raw data is in `runs/1p-studio-2026-12-08-item12/`.
+
+**The bursts are much smaller without paging.** On the same routes:
+
+| Burst | Paging PC (sections 3.1 to 3.3) | Quiet PC, today |
+|---|---|---|
+| Court arrival | 0.26 to 3.2 s of stalls, 6 to 14 frames over 100 ms | 574 ms in 3 frames (240, 166, 168) within 0.35 s, then nothing for 17 s |
+| Travel teleport | 1.7 s and 14.5 fps for 10 s | 310 ms in 3 frames (144, 60, 106) |
+| Wyrm fight, 60 s | max 662 to 697 ms | p50 16.6, p95 18.8, p99 19.6 ms; max 168 ms; 2 frames over 50 ms, 1 over 100 ms |
+| Server boot | Dressing stage 1.42 s of 1.90 s | 0.55 s and 0.33 s, with Dressing not among the five slowest stages (fix 1) |
+
+**Answers.**
+- **A. Is the court-arrival stall LandscapeBudget?** No.
+  - No `LandscapePeakMs` publish passed 8 ms at the court teleport (3,793 rows tracked).
+  - The three long frames carry 7.5 to 9.8 ms of client CPU each. Instances rose from 75,053 to 75,598.
+  - Client Lua in the arrival capture is ordinary: `WorldStateController.decode` and `CombatRules.unpackString` lead,
+    as they do at rest.
+  - So the stall is the engine streaming the court in, not script. The fix to try is pre-streaming the destination
+    before the pivot (`Player:RequestStreamAroundAsync` on the server, before `C.Teleport`). Its owner is whoever owns
+    the teleport call sites.
+  - The target is "at most 500 ms in the first 5 s", and today's 574 ms is close to it.
+- **B. Server Lua at arrival.** The arrival window held about 5.2 s of server Lua in a capture of about 16.7 s.
+  - The largest share is BiomeDressing planning the next region: `planRegion` and `plan` 4.36 s, of which
+    `corridorWeight` 3.43 s and `spineDist` 3.37 s (inclusive times; they call `SliceDressing.segDist`, 2.16 s).
+  - It is paced, and the server heartbeat stayed at 57.6 to 60 Hz, so it is not a server stall.
+  - It is the largest Lua cost measured, and the corridor and spine distance work is the hot path to make cheaper.
+    That goes to its owner, the landmark and biome loop.
+- **C. Is the travel teleport dressing or the client?** It is neither.
+  - LandscapeBudget peaked at 8.66 ms (4,125 rows).
+  - Snowfields planning (13.3 s, paced) started after the teleport, so it was not in that frame.
+  - The 144 ms frame had 6.2 ms of client CPU.
+  - As with A, this is engine stream-in.
+- **D. Fight.** Nothing outsized at a quiet 60 fps.
+  - Server: `CharacterService.step` 2.6 s of the 52 s capture (5%), then `AIService` and `CombatRules.packString`.
+  - Client: `WorldStateController.decode` 1.03 s, `LandscapeBudget` 0.48 s (0.9%) and `CreatureMotion.Update` 0.37 s.
+  - The capture covers the last 43 s of the fight. Frame stats cover all 60 s.
+  - Run 3's WingSweep, AzureTail and HeavenlyBreathRun stalls of 127 to 300 ms did not recur at that size. The one
+    168 ms frame (t 123.9) matches the Overworld blockout finishing, not a move.
+- **E. At rest.**
+  - Server Lua is LandmarkWorld building Bellwood: `fill` 2.07 s and `Terrain.FillBlock` 2.0 s of a 31.7 s capture.
+  - Client Lua is about 4% of the frame.
+
+**Hitches the client sees from server world-building, on every fresh server** (both runs, the player standing in the
+Sanctuary):
+
+| When | Client frame | Matching server line |
+|---|---|---|
+| t 78 to 79 s | 91 to 99 ms | `[LandmarkWorld] Bellwood: 221 model assets … standing 78.3 s` |
+| t 91 s | 223 ms, in both runs, with instances almost unchanged (terrain) | `[LandmarkWorld] Bellwood: terrain carved 91.1 s` (91.9 s in run 1) |
+| t 124 to 128 s | 164 and 121 ms (run 1); 168 ms, with 3,600 instances arriving (run 2) | `[Overworld] Map_Overworld blockout built in 124 to 129 s: 12,708 parts` |
+
+These are now the largest client stalls a player meets in ordinary play on a quiet PC, apart from the join and the
+title screen (446 and 398 ms at about t 8 to 10, rank 4).
+- The terrain carve is one replication burst. Splitting the carve into smaller regions over several frames should
+  remove it.
+- The blockout's last batch should be spread out the same way.
+- Owners: LandmarkWorld (Bellwood) and Overworld.
 
 ## 4. What does not lag
 
@@ -378,6 +456,16 @@ harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, 
 4. **Make SliceDressing yield** (with its owner). Its unyielding build is a boot hitch on live servers, and under load it
    failed the Studio boot (section 5, attempt 2). Measure the block's length on a quiet single-client boot first.
 5. **Collect the missing evidence.** Two players in a quiet window, and the phone.
+
+Status, 8 Dec 07:35:
+- Steps 1 and 2 are done (section 3.4). The arrival is the engine's stream-in, and the travel teleport is not
+  dressing.
+- Step 4 is fix 1 (ceeab20).
+- For step 3, the next candidates are:
+  - pre-streaming the destination before a long teleport;
+  - spreading Bellwood's terrain carve and the blockout's last batch over frames;
+  - cheaper corridor and spine distances in BiomeDressing planning.
+  Each needs its owner's agreement.
 
 ## 8. Reproduction
 
