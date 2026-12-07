@@ -261,3 +261,13 @@ Single client, Studio Play at HEAD a44edd5 plus this change. Creator: "add some 
   - The creator's look.
   - One clean live-client handover-band run.
   - Smoothness on a real phone.
+
+## 7 December: the handover band is gone on a live client (Development v407)
+
+Studio was closed, so the run used a fresh Studio session cold-opened from the cloud save of Development v407, with no Rojo sync and no edits. It was one Play on a single client, recorded from the start.
+
+- For the first 9 s the screen is the loading veil. From 9.5 s, when the field appears, to the end of the recording at 24 s, the far ground (36 to 60% across, 55 to 60% down) holds a steady warm brown of about (54, 34, 18). Green and blue stay 20 and 36 below red in every half-second frame, with no teal step. Before the fix, horizon green stepped from about 100 to 145 at 2.5 to 3 s.
+- Frames from 9.5 s to 15 s show no cyan sheet on the far ground and no teal torii. Capture: `captures/2026-12-07_handover_band_clean_v407.jpg`.
+- Lighting held only `AsuraTitleSky` and `AsuraTitleAtmosphere` at 12 s, so the server's Sky and Atmosphere were parked.
+- Finding, not changed: the server's `CB_ColorCorrection`, `CB_Bloom` and `CB_SunRays` stay enabled in Lighting under the title's own camera effects. Every approved title capture includes them, so the look the creator approved already has them.
+- The handover-band item is closed. The phone smoothness check is the creator's to run on a real phone.
