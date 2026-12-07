@@ -1,0 +1,361 @@
+# SFX auditions, December 2026
+
+**Status, 8 Dec 2026.**
+- 10 sounds, 27 takes: generated, measured, trimmed, levelled and encoded.
+- Nothing is uploaded to Roblox and nothing is wired. Uploads wait for the creator's yes (section 9).
+- The picks in section 5 come from measurements only. No one has listened yet. agy-worker ranks the takes by ear after its quota returns (about 22:00, 8 Dec), and the creator has the final say.
+
+**Owner.** elevenlabs-sfx (`local_2c2b9e64-dc0c-4c79-9c41-a83a35898387`), the sound-effects chat in `outputs/orchestration/ROSTER_2026-12-07.md`.
+
+**Listen.** Open [auditions/index.html](auditions/index.html) in a browser. Each file plays there, and loops repeat so the seam can be heard.
+
+| Path | What |
+|---|---|
+| `raw/` | The 27 takes as ElevenLabs sent them (MP3, 128 kbps, 44.1 kHz stereo). |
+| `auditions/*.ogg` | Processed one-shots (mono), footstep sheets (mono) and wind loops (stereo): gapless Ogg Vorbis, 44.1 kHz. |
+| `auditions/steps/` | The 23 single footsteps cut from the sheets. |
+| `auditions/manifest.csv` | One row per file: every measurement below, plus the source, generation id and sha256. |
+| `auditions/metrics.json` | Everything in the manifest, plus each footstep take's step list and the reason for every dropped step. |
+| `scripts/process_auditions.py` | The processing script. Section 11 has the command. |
+
+## 1. Budget
+
+- **Account.** ElevenLabs Starter, the account with a commercial licence (see `outputs/research/asuras-path-development/audio.md` section 8).
+- **Usage.** I read the usage before and after the run. The counter went from 11,533 to 11,759 of 40,000, so this set cost **226 credits**. The estimate had said 687.
+- **Opening-voice reconciliation.** The opening-voice record (`outputs/research/opening-voice/OPENING_VO.md:84`) reads 11,129 before and 11,759 after, and it cannot place a 226-credit gap. My before-reading, 11,533, is its 11,129 plus its listed 404. So that gap is this set, not an under-count.
+- **Overage.** $0. The quota resets about 14 Dec 2026, 21:18 AEDT.
+- **Rate.** About 3.3 credits per second of audio, so a 1 s take costs 3 credits and a 10 s loop costs 33.
+- **Free tier.** I did not use the free-tier connector.
+
+## 2. Audit and gap list
+
+I audited these before generating anything:
+- `outputs/research/asuras-path-development/audio/` (sfx, ambience, auditions, normalised);
+- the audio registries (`assets/OVERWORLD_AUDIO_UPLOADED.json`, `assets/RD_SLICE_AUDIO_UPLOADED.json`);
+- `src/shared/PresentationAssets.luau` (124 `Audio` keys) and every `Audio.play` / `Audio.at` / `playSlice` site.
+
+| # | Gap | Today in game | Priority |
+|---|---|---|---|
+| 1 | Deflect variety | One clip, `Deflect`, plays on every parry (`GameFeelController.luau:211`) | P0 |
+| 2 | Guard break | Reuses the block clip `BladeClash` (`GameFeelController.luau:31`) | P0 |
+| 3 | Footsteps on stone | No footstep sound anywhere in `src/` | P0 |
+| 4 | Footsteps on snow | Same | P0 |
+| 5 | Deathblow | Counts as damage, so it gets the generic hit under the DEATHBLOW callout (`GameFeelController.luau:185`) | P1 |
+| 6 | Heavy boss impact | A pitched CC0 `GithubHeavyImpact` (`GameFeelController.luau:275`) | P1 |
+| 7–9 | Telegraph cues | The three threat marks borrow world sounds: `Bell`, `ShenJadeChime`, `BasinGong` (`ThreatCode.luau:22-24`) | P1 |
+| 10 | Storm-height wind | `MountainAscent` uses `AshenStairWind` (`SoundscapeController.luau:49`) | P2 |
+
+**Do not regenerate.** These exist already:
+- the S-01 thunder, crow caw and draught (v1–v4);
+- both ossuary bells (great bell v3b, and the mourning bell derived from it);
+- `mountain_wind_loop` and the arid-basin beds.
+
+The bells are made but not uploaded.
+
+**Not in this round:**
+- dodge, roll and landing (next wave);
+- boss vocals (they border on voice, so they need an owner's call);
+- UI cues (the UI rebuild owns them);
+- townsfolk barks (the opening-voice chat).
+
+**Side finding.** `default.project.json` overrides `VesperTimber` and `VesperRaven` with `rbxassetid://9120839010` and `rbxassetid://9118066014`. Neither id is in our registries. Not changed here.
+
+## 3. Prompts and takes
+
+All takes come from flow `R8vGrGIgua61WFlycjGH`, model `eleven_text_to_sound_v3`, generated 7 Dec 2026 between 12:16 and 12:17 UTC. Every prompt ends with a "no voices, no music" clause, so the model adds no speech or score.
+
+| # | Sound | Prompt | Length, prompt influence | Takes (generation id) | Credits per take |
+|---|---|---|---|---|---|
+| 01 | Deflect pool | Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music. | 1.0 s, 0.5 | a `p6uHdsBikDXJRJJXzzl0`, b `RLP0EtvXY3XK9GjnFOfD`, c `GscBU24dxO2wN60BHb1H` | 3 |
+| 02 | Guard break | Heavy blow batters a raised sword aside: harsh steel crack, the blocking blade knocked away with a ringing wobble, a heavy thud underneath, close-mic, dry. No voices, no music. | 1.5 s, 0.5 | a `GP4JW73w0GfbsS7mgr0q`, b `DK9Vxkz4AHzuWV45IfJu`, c `8PrvBXZZLNRpIaYttRbL` | 5 |
+| 03 | Footsteps, stone | Footsteps of one person in leather boots walking on stone flagstones, six evenly spaced steps, steady pace, close-mic, dry. No voices, no music. | 4 s, 0.6 | a `HOOhw3jHgQwbrBXJsZY8`, b `sZrfoaL2Kb2XvXhSPraH` | 13 |
+| 04 | Footsteps, snow | Footsteps of one person in leather boots walking through fresh snow, crisp crunch on each step, six evenly spaced steps, steady pace, close-mic, dry. No wind, no voices, no music. | 4 s, 0.6 | a `W8mp6svbljBvsGLLKT35`, b `tBq70CkrsJK8Ek8lv6vi` | 13 |
+| 05 | Deathblow | Finishing sword thrust driven through armour into a body: sharp steel stab, wet flesh, armour crunch, deep heavy boom, short tail, close-mic. No voices, no screams, no music. | 2 s, 0.5 | a `dg9R3ftuu5HbwVeHsXjx`, b `24k20Y8c2XAP1GTVyDog`, c `i92IVilIjXyB8nQfrJaE` | 7 |
+| 06 | Boss heavy slam | Colossal stone fist slams into rocky ground: deep sub-bass boom, cracking rock, gravel and debris scattering, short low rumble tail, dry. No voices, no music. | 3 s, 0.5 | a `h78eQ2lKMGAdnD9SatCh`, b `9THftAPYQ4r2Q3LPI6aD`, c `qk7T5mouAIexZQP7VSJ5` | 10 |
+| 07 | Telegraph: deflect | Single quick blade shing: one clean bright metallic ring, high and short, light shimmer tail, dry. No voices, no music. | 1.0 s, 0.5 | a `U0666UkcILJHSUUCWquZ`, b `4sgfHlSg3ZedsYBVZPPF`, c `bNmKsJfBMLM4E1PZZH77` | 3 |
+| 08 | Telegraph: perilous (the Dodge mark) | Urgent warning hit: a sharp struck bronze plate with a fast rising dissonant metallic screech, tense, one hit, dry. No voices, no music. | 1.2 s, 0.5 | a `wNqTMfAucPMrWOl5SvnS`, b `bCLkP0jklYVwdPc1HIeg`, c `mH1cVg7MwUPRX76VkaDz` | 4 |
+| 09 | Telegraph: clear | Deep low warning thrum: one heavy war drum hit with a swelling sub-bass rumble beneath, ominous, dry. No voices, no music. | 1.2 s, 0.5 | a `lZdZ82b39m2PVAZWckt7`, b `3jFFpPuvThL18QsOFCUt`, c `lwSXsKETm9abGL4l9oVU` | 4 |
+| 10 | Storm-height wind loop | Howling high-altitude storm wind over a bare mountain summit, strong steady gale with slow surging gusts and a low moaning whistle. No rain, no thunder, no voices, no music. | 10 s, 0.4, loop on | a `nqTvC0l5rn73lCXa7kLX`, b `AmUg8jnVgLjq2mdBLZ4U` | 33 |
+
+## 4. Processing
+
+The script is `scripts/process_auditions.py`. Its levels follow `audio.md` section 7, the same rules the 2 Dec uploads followed.
+
+- **Combat hits and telegraphs:**
+  - a 30 Hz high-pass;
+  - mono;
+  - trimmed: 5 ms before the onset, to where the tail reaches -60 dB, with a 1–2 ms fade in;
+  - **-18 LUFS integrated**, true peak at or under **-3 dBTP**.
+- **Footsteps:**
+  - an 80 Hz high-pass;
+  - cut into single steps at the envelope low point between steps;
+  - every footstep set shares one level, set by gain alone: **-28.8 LUFS momentary max**, the loudest level the peakiest kept step reaches under -3 dBTP.
+- **Wind:**
+  - stereo;
+  - a 1 s equal-power crossfade loop;
+  - **-28 LUFS integrated**, true peak at or under **-6 dBTP**.
+- **Limiter.** Gain comes first. A look-ahead limiter may take up to 3 dB off the peaks, and no more. When a take needs more than that to reach -18 LUFS, it stops short, and the shortfall is listed below.
+
+  An earlier pass let the limiter win the loudness back. It took up to 16 dB off parry transients, which flattens them. That pass was discarded.
+- **Mono.** A positional sound goes mono as (L+R)/2. When that sum cancels more than 1.5 dB of the channels' energy, the louder channel is used alone. 8 takes are wide or partly out of phase this way: deflect a, b; guard break a, b, c; perilous a, b, c.
+- **Measurement.**
+  - Loudness is ITU-R BS.1770-4 (pyloudnorm).
+  - True peak is 4× oversampled.
+  - "M max" is the loudest 400 ms window.
+  - "Small speaker" is the integrated loudness after a 300 Hz high-pass, a rough stand-in for phone and laptop speakers.
+- **Gapless check.** Every output was decoded back and re-measured. Each one has exactly its input's frame count, so no file gained padding.
+
+**Today's in-game references, measured the same way:**
+
+| File | LUFS-I | M max | True peak |
+|---|---|---|---|
+| `Deflect` | -18.2 | -17.0 | -4.6 dBTP |
+| `BladeClash` | -19.1 | -14.2 | -3.7 dBTP |
+| `HeavyImpactArmour` | -18.0 | -15.6 | -6.1 dBTP |
+| `StanceBreak` | -18.2 | -14.6 | -4.5 dBTP |
+
+## 5. Results per sound
+
+Units:
+- seconds;
+- LUFS for loudness (LUFS-I, M max, small speaker);
+- dBTP for true peak;
+- dB for "Limiter", LU for "Short".
+
+"Short" is how far a take stayed under -18 LUFS. A take that "rings to the end" is still sounding where the generator's clip stops, so it gets a 300–360 ms fade.
+
+**The picks are provisional, from measurements only.**
+
+### Deflect pool (01)
+
+The three raw takes are very quiet: -34 to -46 LUFS, peaks -19 to -28 dBTP. They needed +20 to +28 dB of gain, so listen for hiss or codec grain.
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 1.00 | -21.4 | -17.0 | -3.2 | -21.4 | 3.3 / 3.3 | left only (sum lost 1.9 dB) | Starts at full level. Rings to the end. 93 % of energy in 4–10 kHz. |
+| b | 1.00 | -23.1 | -18.1 | -3.1 | -22.0 | 3.2 / 4.9 | left only (2.3 dB) | Attack at 18 ms. Rings to the end. |
+| c | 1.00 | -18.7 | -15.6 | -3.6 | -18.7 | 1.9 / 0.6 | sum | Two attacks, at 17 and 229 ms: listen for a double ting. 16 % of the raw energy was under 30 Hz (removed). |
+
+By momentary loudness the takes match the in-game `Deflect` (M max -17.0): a matches it, b is 1.1 dB under, c 1.4 dB over.
+
+**Provisional pick:** a and b, joining today's `Deflect` in a three-clip pool. c joins too if its second attack sounds like ring, not a second hit.
+
+### Guard break (02)
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 1.39 | -21.6 | -16.9 | -3.4 | -21.6 | 3.7 / 3.4 | right only (2.6 dB) | Two attacks, at 50 and 285 ms: crack, then the blade knocked away? |
+| b | 1.37 | -19.9 | -16.0 | -3.2 | -19.9 | 2.2 / 1.5 | left only (3.6 dB) | Starts at full level. |
+| c | 1.11 | -18.3 | -15.9 | -5.4 | -18.3 | 0 / 0 | right only (2.5 dB) | One attack at 22 ms. The raw take overshot to +1.3 dBTP (1 clipped sample). |
+
+**Provisional pick:** c. It is the only take that reached the target with no limiting.
+
+### Deathblow (05)
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 1.55 | -18.2 | -15.9 | -4.3 | -18.3 | 0 / 0 | sum | Starts at full level. |
+| b | 1.42 | -18.2 | -16.3 | -4.7 | -18.3 | 0 / 0 | sum | Attack at 30 ms. |
+| c | 1.47 | -18.2 | -15.4 | -3.4 | -18.3 | 0.2 / 0.1 | sum | Attack at 50 ms. Punchiest by M max. |
+
+All three are full range (energy spread from 250 Hz to 10 kHz), and none needed limiting.
+
+**Provisional pick:** c, with a as the spare.
+
+### Boss heavy slam (06)
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 2.78 | -20.0 | -16.0 | -3.1 | **-41.3** | 3.2 / 2.0 | sum | 74 % of energy under 60 Hz. 15 debris attacks over 1.7 s. |
+| b | 2.78 | -20.5 | -15.1 | -3.1 | **-47.4** | 3.2 / 2.6 | sum | 74 % under 60 Hz. |
+| c | 2.68 | -21.1 | -16.8 | -3.0 | **-31.3** | 3.2 / 3.1 | sum | 69 % under 60 Hz. The only take with some upper content. |
+
+The prompt asked for cracking rock and debris, but the model gave almost pure sub-bass. Through a 300 Hz high-pass, a and b drop 21–27 dB, so on a phone they are close to silent.
+
+**Provisional pick:** c, layered over today's `GithubHeavyImpact` (its crack) until a take with an upper layer exists (see section 10).
+
+### Telegraph: deflect (07)
+
+The Deflect mark (gold closed ring) plays it.
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 0.99 | -19.6 | -15.9 | -3.1 | -19.6 | 2.3 / 1.5 | sum | Starts at full level. 23 % of energy above 10 kHz. |
+| b | 0.95 | -19.5 | -16.5 | -3.6 | -19.5 | 3.5 / 1.5 | sum | Starts at full level. |
+| c | 1.00 | -18.1 | -15.3 | -3.8 | -18.1 | 0 / 0 | sum | Rises to its loudest at 82 ms. Rings to the end. The raw take was quiet (+17.4 dB of gain). |
+
+**Provisional pick:** a. Its attack lands on the first frame, which suits a timing cue. c is the option if a fuller tone matters more than a crisp onset.
+
+### Telegraph: perilous (08)
+
+The Dodge mark (white broken ring) plays it.
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 1.16 | -21.9 | -17.3 | -3.1 | -21.9 | 3.2 / 3.7 | left only (4.3 dB) | 81 % of energy in 1–4 kHz. |
+| b | 1.20 | -18.2 | -14.6 | -4.1 | -18.2 | 0 / 0 | left only (2.7 dB) | Loudest by M max. Rings to the end. |
+| c | 1.16 | -21.0 | -16.1 | -3.1 | -21.0 | 3.2 / 2.9 | right only (2.8 dB) | A second hit at 497–586 ms. |
+
+All three sit in the 1–4 kHz band, so they will cut through on every device.
+
+**Provisional pick:** b.
+
+### Telegraph: clear (09)
+
+The Clear mark (grey barred ring) plays it.
+
+| Take | Sec | LUFS-I | M max | True peak | Small speaker | Limiter / short | Mono | Notes |
+|---|---|---|---|---|---|---|---|---|
+| a | 1.20 | -18.8 | -15.0 | -3.2 | **-33.8** | 3.1 / 0.8 | sum | 86 % of energy in 60–250 Hz. |
+| b | 1.20 | -19.4 | -15.9 | -3.1 | **-38.7** | 3.2 / 1.4 | sum | 49 % under 60 Hz. |
+| c | 1.15 | -19.2 | -14.9 | -3.1 | **-40.3** | 2.7 / 1.3 | sum | |
+
+This is a gameplay cue that has to be heard. All three lose 15–21 dB through the small-speaker filter.
+
+**Provisional pick:** none on its own. Use a as a low layer under today's `BasinGong`, or regenerate with an upper attack (section 10).
+
+### Footsteps (03, 04)
+
+Each sheet keeps the usable steps of one take, 0.25 s apart. One upload per sheet; the game picks a step with `Sound.PlaybackRegion`.
+
+| Sheet | Sec | Steps kept | Regions (s) | Step spacing in the take | Dropped |
+|---|---|---|---|---|---|
+| `steps_stone_a_sheet.ogg` | 3.12 | 6 of 8 | 0.000-0.306, 0.556-0.967, 1.217-1.518, 1.768-2.062, 2.312-2.560, 2.810-3.121 | 0.52 s | 25 ms (cut off at the clip start, 6.8 dB weak); 1452 ms (centroid 1055 Hz against 437: a scuff) |
+| `steps_stone_b_sheet.ogg` | 3.23 | 5 of 8 | 0.000-0.373, 0.623-1.050, 1.300-1.653, 1.903-2.381, 2.631-3.227 | 0.51 s | 2400 and 2834 ms (bright scuffs); 3876 ms (cut off at the clip end) |
+| `steps_snow_a_sheet.ogg` | 5.12 | 7 of 7 | 0.000-0.534, 0.784-1.258, 1.508-2.081, 2.331-2.930, 3.180-3.574, 3.824-4.433, 4.683-5.122 | 0.53 s | none |
+| `steps_snow_b_sheet.ogg` | 3.88 | 5 of 7 | 0.000-0.634, 0.884-1.483, 1.733-2.296, 2.546-3.104, 3.354-3.879 | 0.54 s | 55 ms (cut off at the clip start); 1427 ms (shorter than 150 ms) |
+
+How the takes compare:
+- **Stone.** Each step is a heel strike and a toe about 80–110 ms later.
+- **Snow.** Each step is a 0.4–0.6 s crunch with 2–3 grains in it.
+- **Infrasonic rumble.** The raw snow takes carried about 70 % of their energy under 30 Hz, and the raw files a DC offset. The 80 Hz high-pass removes both.
+- **Levels.** Every step of all four sets measures -28.8 LUFS M max (±0.2). Sheet true peaks are -3.1 to -8.2 dBTP, small speaker -31.6 to -32.3 LUFS.
+- **Walking pace.** All takes step every 0.51–0.54 s.
+
+**Provisional pick:** stone a and snow a. Stone b is the spare.
+
+## 6. Storm-height wind: loop seams (10)
+
+Seam measures, taken at the point where the file wraps from its last sample to its first:
+- **Jump:** loudness of the first 50 ms minus the last 50 ms.
+- **Click:** energy above 4 kHz in the 10 ms around the wrap, against the file's median 10 ms frame. 0 is typical; above +6 would be an audible tick.
+- **Match:** correlation of the last and first 250 ms spectra (1.0 = identical).
+
+| File | Sec | LUFS-I | M max | True peak | Small speaker | Seam jump / click / match | Gust swell / LRA | Raw take's own seam |
+|---|---|---|---|---|---|---|---|---|
+| `wind_storm_a_loop.ogg` | 9.0 | -28.1 | -25.5 | -15.0 | -29.0 | 0.22 dB / -9.1 dB / 0.977 | 6.9 dB / 4.0 LU | jump -1.72 dB, click -5.9 dB |
+| `wind_storm_b_loop.ogg` | 9.0 | -28.0 | -22.0 | -14.4 | -28.3 | 0.91 dB / -0.1 dB / 0.967 | 12.1 dB / 5.6 LU | jump +0.45 dB, click +1.5 dB |
+| `wind_storm_ab_loop.ogg` | 18.0 | -28.1 | -22.0 | -14.6 | -28.7 | 0.20 dB / -7.7 dB / 0.975 | 10.6 dB / 5.5 LU | both takes matched to -28 LUFS first; spectra match 0.983 |
+
+- **Raw takes.** Both came back with the loop flag on and no leading or trailing silence after decoding. Even untouched they wrap with no click. The 1 s crossfade makes the wrap smoother still.
+- **Chain loop.** The A+B loop plays A, then B, then back to A, with a crossfade at each joint. That doubles the period to 18 s, so the gust pattern repeats half as often.
+- **Stereo.** The wind is wide (L/R correlation about 0, and a mono sum would lose about 3 dB), which suits a 2D bed. Do not play it positionally.
+
+**Provisional pick:** `wind_storm_ab_loop.ogg`.
+
+## 7. In-game settings (proposal)
+
+Today `SpatialAudio.play` gives every sound:
+- `InverseTapered` rolloff, min 7 and max 120 studs (`SpatialAudio.luau:121`);
+- volume clamped to 0–1.4;
+- pitch jitter of 0.95–1.05 unless a pitch is passed or the sound loops.
+
+`playSlice` drops a repeat of the same key within 0.08 s (`GameFeelController.luau:50`). The pool holds 32 voices (`Assets.Limits.Voices`). When it is full it frees its oldest effect. Only another line of speech may cut speech, and a looped bed is never cut.
+
+| Sound | Key (proposed) | Plays from | Wire at | Group | Rolloff min / max (studs) | Volume | Max at once | Repeat and cooldown |
+|---|---|---|---|---|---|---|---|---|
+| Deflect | `Deflect` (today) + `Deflect2`, `Deflect3` | contact point | `GameFeelController.luau:211` and CUES `:27` | Effects | 8 / 100 | 0.85 (unchanged) | 4 | Random pick from the pool, never the same take twice running. Apply the 0.08 s drop to the pool, not per key. Keep the `ParryBass` layer. |
+| Guard break | `GuardBreak` | contact point | CUES `:31` (`Slice = "BladeClash"` today) and `:216` | Effects | 10 / 120 | 0.9 | 2 | One per target per 0.5 s. |
+| Deathblow | `Deathblow` | contact point | `GameFeelController.luau:185`: play `Deathblow` instead of the generic hit | Effects | 10 / 140 | 1.0 | 2 | One per kill. |
+| Boss slam | `BossSlam` | impact point | `GameFeelController.luau:275` (shockwave rupture) and the boss chats' own slam attacks | Effects | 30 / 300 | 1.0, with `GithubHeavyImpact` at 0.6 on top for the crack | 2 (twin bosses) | One per boss per 0.25 s. |
+| Telegraph, Deflect mark | `TelegraphDeflect` | enemy root | `ThreatCode.luau:22` (`"Bell"` today); played by `ThreatMarks.luau:198` at 0.45, pitch 1, 2 s lifetime | Effects | 20 / 150 | 0.45, then tune in Studio | 1 per enemy | Already one per mark shown. Add 0.3 s per enemy and answer, so a flickering mark does not stutter. |
+| Telegraph, Dodge mark | `TelegraphPerilous` | enemy root | `ThreatCode.luau:23` (`"ShenJadeChime"` today) | Effects | 20 / 150 | 0.45, then tune | 1 per enemy | Same. |
+| Telegraph, Clear mark | `TelegraphClear` (only as a layer, see section 5) | enemy root | `ThreatCode.luau:24` (`"BasinGong"` today) | Effects | 20 / 150 | 0.45 | 1 per enemy | Same. |
+| Footsteps, stone | `StepsStone` (sheet + region table) | the character's root | new client footstep controller | Effects | 4 / 45 | 0.8 own, 0.5 others | 2 per character, 8 in all | One region per foot contact, never the same region twice running. Pitch 0.93–1.07. Only characters within 45 studs. |
+| Footsteps, snow | `StepsSnow` | same | same; surface from the region or floor material | Effects | 4 / 45 | same | same | Same. |
+| Storm wind | `StormHeightWind` | 2D (SoundService) | `SoundscapeController.luau:49` (`MountainAscent`) or the Storm Crown summit zone | Ambience via `Audio.group` | none (2D) | 0.30 (the default bed gain) | 1 | Fade in and out over 2–3 s at the zone edge. |
+
+**Code changes the wiring needs:**
+- **Per-sound rolloff.** Either a small optional rolloff argument (or a per-key table) in `SpatialAudio.play`, or set on the returned `Sound` at each call site.
+- **Footstep regions.** Footsteps need `Sound.PlaybackRegionsEnabled` and `Sound.PlaybackRegion`. Confirm both in the Studio check. If regions misbehave, upload the 23 single steps instead.
+- **Default footsteps.** Roblox's default character sounds may already play a running loop. The footstep work must check this and silence it, or the two will double.
+
+**Who wires what (proposal; the orchestrator decides):**
+- **elevenlabs-sfx:**
+  - uploads, the ledger and the `PresentationAssets.Audio` keys;
+  - the footstep controller (new code);
+  - the slice and SoundKey swaps in `GameFeelController` and `ThreatCode`, after asking those files' holders. Combat Systems is told about the telegraph and contact changes, so they stay on its timing (roster cross-link).
+- **Boss chats (Titan, Wyrm, Wu/Twins):** `BossSlam` in their own attack code.
+- **The holder of `SoundscapeController`, or the Wyrm chat for the Storm Crown zone:** the storm wind.
+
+## 8. Upload list (needs the creator's yes)
+
+If the provisional picks stand, that is **11 uploads**:
+- `deflect_a`, `deflect_b`;
+- `guardbreak_c`;
+- `deathblow_c`;
+- `bossslam_c`;
+- `tele_deflect_a`, `tele_perilous_b`, `tele_clear_a` (as a layer);
+- `steps_stone_a_sheet`, `steps_snow_a_sheet`;
+- `wind_storm_ab_loop`.
+
+Each counts against the account's audio upload allowance.
+
+## 9. Roblox import and verification path
+
+1. **Approval.** The creator approves the list in section 8, through the orchestrator. Nothing uploads before that.
+2. **Upload.** Use the route the 2 Dec audio and `tools/assets/upload_batch.py` used: the Studio MCP's `open_cloud_invoke`, `POST /assets/v1/assets`.
+   - The `request` part: `assetType` `"Audio"`, a `displayName` such as `AP SFX GuardBreak`, and `creationContext.creator.userId` (the creator's id, as in `upload_batch.py`).
+   - The `fileContent` part: the OGG, content type `audio/ogg`.
+
+   The roblox-studio MCP did not connect in this session (protocol version mismatch), so the upload runs from a session where it does.
+3. **Moderation.** Poll `GET /assets/v1/operations/{operationId}` until `done`. Record `assetId` and `moderationResult.moderationState`.
+4. **Ledger.** Write a new `assets/SFX_AUDITIONS_UPLOADED.json` with the same row fields as the slice ledger:
+   - `cueKey`, `assetId`, `operationId`, `source`, `sha256`, `seconds`, `uploaded`, `moderationState`, `moderationChecked`;
+   - plus `loop`, and `regions` for the sheets.
+
+   Do not add the rows to `assets/RD_SLICE_AUDIO_UPLOADED.json`: `tools/test_slice_audio_hooks.luau:376-388` checks that it holds exactly 35 rows.
+5. **Keys.** Only Approved ids go into `PresentationAssets.Audio`; Reviewing rows stay blank, the slice ledger's rule. A Lune check, like the one in `test_slice_audio_hooks.luau`, keeps the new ledger and the keys in step.
+   - Swap the `ThreatCode` SoundKeys only after their keys hold Approved ids: `tools/test_threat_code.luau:53` requires `Audio[SoundKey]` to exist.
+   - Add the ElevenLabs line to `assets/CREDITS.md` in the same change.
+6. **Wire.** Follow section 7. Effects go to the Effects group by default; the wind goes to Ambience through `Audio.group(s, "Ambience")`.
+7. **Verify.**
+   - **verify_all.** `ASURA_BUILD_OUTPUT=work/verify.rbxlx bash tools/verify_all.sh`.
+   - **Studio queue.** Take a slot in `work/STUDIO_QUEUE.md`, and sync and digest as the roster says.
+   - **Single-client Play:**
+     - trigger a parry, a guard break, a deathblow, a boss slam and all three marks;
+     - walk on stone and on snow;
+     - stand in the summit zone for 2 minutes and listen for the loop seam;
+     - in Explorer, each `Sound` loads, its `TimeLength` matches the manifest, and its `SoundGroup` and rolloff are as in section 7;
+     - A/B the new hits against `Deflect` and `BladeClash` at the same volume;
+     - only one footstep sound plays per step.
+   - **Two players, recorded apart from the single-client run:**
+     - the other player's parries and footsteps are heard at the expected distances;
+     - `Audio.stats().Voices` stays at or under 32 in a group fight.
+   - **Phone speakers:** the telegraphs and the slam are still heard.
+   - **Save.** Save to Roblox (Development, place 118614906972571) only from a commit whose digest matches the tested one. Never Publish.
+
+## 10. Risks and open questions
+
+1. **Small speakers.** Boss slam a and b and all three "clear" telegraphs lose 15–27 dB through a 300 Hz high-pass, so on phones they will be faint or gone. Two fixes:
+   - layer them over today's sounds, as in section 7;
+   - regenerate with an upper attack, about 4 credits per 1.2 s take. Example prompt for the clear cue: *"one heavy war drum hit with a sharp wooden stick crack on top and a low brass swell beneath"*. Example for the slam: *"sharp rock crack and gravel spray over a deep boom"*.
+
+   Ask before spending.
+2. **Single-channel mono.** 8 takes use one channel, because their L+R sum cancelled 1.9–4.3 dB. Listen for anything that lived only in the other channel.
+3. **Quiet raw takes.** The deflects took +20 to +28 dB of gain and telegraph-deflect c +17 dB, so check them for hiss.
+4. **Double attacks.** Deflect c and perilous c each have a second attack. They may be intended ring or rebound; listen.
+5. **Mono against stereo references.** The new mono files are measured as one channel, and the old references as stereo. With constant-power panning, a centred mono source plays at its measured loudness. The Studio A/B in step 9 confirms the match.
+6. **Licence.** ElevenLabs output from the Starter plan; see `audio.md` section 8. The credit line in `assets/CREDITS.md` goes in with the upload (step 5), since nothing here ships yet.
+7. **Agent listening.** The agy-worker ranking is still to come. Its quota returns about 22:00 on 8 Dec, and it runs in whichever agy slot is free then.
+
+## 11. Re-run
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --libs <dir with soundfile numpy scipy pyloudnorm> --raw outputs/research/sfx-auditions-2026-12/raw --out outputs/research/sfx-auditions-2026-12/auditions
+```
+
+- **Before re-running:** delete `auditions/steps/*.ogg`, since step names follow the kept-step count.
+- **Same audio, new bytes.** A re-run rebuilds `auditions/` from `raw/`. libsndfile gives every OGG a random stream serial, so the file bytes and the `sha256` column change from run to run.
+- **libsndfile bug:** libsndfile 1.2.2's Vorbis writer overflows the stack when one call carries about 18 s of stereo, so the script writes in 16,384-frame blocks.
+- **Run time:** about 40 s on the Windows PC.

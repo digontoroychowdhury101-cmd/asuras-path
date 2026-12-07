@@ -1,0 +1,635 @@
+"""Measure, trim, level and encode the December 2026 ElevenLabs SFX audition takes. Deterministic; re-run freely.
+
+Usage:
+    python -I process_auditions.py --libs DIR --raw RAW_DIR --out OUT_DIR
+
+DIR holds soundfile, numpy, scipy and pyloudnorm (pip install --target DIR ...). The raw takes are downloads, so the
+script runs isolated (-I) and takes every path as an argument.
+
+Reads RAW_DIR/<sound>_<take>.mp3 for the takes in SOUNDS. Writes into OUT_DIR:
+    <sound>_<take>.ogg            one-shots: trimmed, mono, levelled (gapless Ogg Vorbis)
+    <sound>_<take>_sheet.ogg      footsteps: the usable steps of one take, 0.25 s apart, for Sound.PlaybackRegion
+    steps/<sound>_<take>_sN.ogg   the same steps as single files
+    wind_storm_<take>_loop.ogg    stereo loop with a 1 s equal-power crossfade; wind_storm_ab_loop.ogg chains both takes
+    manifest.csv, metrics.json, index.html (a local listening page)
+
+Levels follow outputs/research/asuras-path-development/audio.md section 7:
+    hit, tele  30 Hz high-pass, -18 LUFS integrated, true peak <= -3 dBTP
+    steps      80 Hz high-pass; one gain-only level for every set: -24 LUFS momentary max, or lower if a kept step's peaks need it
+    bed        -28 LUFS integrated, true peak <= -6 dBTP
+Gain comes first. A look-ahead limiter may take up to 3 dB off the peaks; any shortfall left is reported, not forced.
+Positional sounds go mono as (L+R)/2, or as the louder channel when the sum cancels more than 1.5 dB.
+Loudness is ITU-R BS.1770-4 via pyloudnorm; a clip shorter than one 400 ms block is zero-padded to one block.
+True peak is 4x polyphase oversampling (scipy resample_poly), close to BS.1770-4 Annex 2.
+"""
+import argparse, csv, hashlib, html, json, os, sys
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--libs", required=True)
+ap.add_argument("--raw", required=True)
+ap.add_argument("--out", required=True)
+args = ap.parse_args()
+sys.path.insert(0, os.path.abspath(args.libs))
+import numpy as np, soundfile as sf, pyloudnorm as pn
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
+from scipy.signal import butter, find_peaks, resample_poly, sosfilt, welch
+
+RAW, OUT = os.path.abspath(args.raw), os.path.abspath(args.out)
+os.makedirs(os.path.join(OUT, "steps"), exist_ok=True)
+
+FLOW = "R8vGrGIgua61WFlycjGH"  # ElevenLabs flow; model eleven_text_to_sound_v3; generated 7 Dec 2026, 12:16-12:17 UTC
+SOUNDS = {
+    "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
+        prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
+        takes={"a": "p6uHdsBikDXJRJJXzzl0", "b": "RLP0EtvXY3XK9GjnFOfD", "c": "GscBU24dxO2wN60BHb1H"}),
+    "guardbreak": dict(cls="hit", label="Guard break", secs=1.5, infl=0.5, loop=False,
+        prompt="Heavy blow batters a raised sword aside: harsh steel crack, the blocking blade knocked away with a ringing wobble, a heavy thud underneath, close-mic, dry. No voices, no music.",
+        takes={"a": "GP4JW73w0GfbsS7mgr0q", "b": "DK9Vxkz4AHzuWV45IfJu", "c": "8PrvBXZZLNRpIaYttRbL"}),
+    "deathblow": dict(cls="hit", label="Deathblow", secs=2.0, infl=0.5, loop=False,
+        prompt="Finishing sword thrust driven through armour into a body: sharp steel stab, wet flesh, armour crunch, deep heavy boom, short tail, close-mic. No voices, no screams, no music.",
+        takes={"a": "dg9R3ftuu5HbwVeHsXjx", "b": "24k20Y8c2XAP1GTVyDog", "c": "i92IVilIjXyB8nQfrJaE"}),
+    "bossslam": dict(cls="hit", label="Boss heavy slam", secs=3.0, infl=0.5, loop=False,
+        prompt="Colossal stone fist slams into rocky ground: deep sub-bass boom, cracking rock, gravel and debris scattering, short low rumble tail, dry. No voices, no music.",
+        takes={"a": "h78eQ2lKMGAdnD9SatCh", "b": "9THftAPYQ4r2Q3LPI6aD", "c": "qk7T5mouAIexZQP7VSJ5"}),
+    "tele_deflect": dict(cls="tele", label="Telegraph: deflect", secs=1.0, infl=0.5, loop=False,
+        prompt="Single quick blade shing: one clean bright metallic ring, high and short, light shimmer tail, dry. No voices, no music.",
+        takes={"a": "U0666UkcILJHSUUCWquZ", "b": "4sgfHlSg3ZedsYBVZPPF", "c": "bNmKsJfBMLM4E1PZZH77"}),
+    "tele_perilous": dict(cls="tele", label="Telegraph: perilous", secs=1.2, infl=0.5, loop=False,
+        prompt="Urgent warning hit: a sharp struck bronze plate with a fast rising dissonant metallic screech, tense, one hit, dry. No voices, no music.",
+        takes={"a": "wNqTMfAucPMrWOl5SvnS", "b": "bCLkP0jklYVwdPc1HIeg", "c": "mH1cVg7MwUPRX76VkaDz"}),
+    "tele_clear": dict(cls="tele", label="Telegraph: clear", secs=1.2, infl=0.5, loop=False,
+        prompt="Deep low warning thrum: one heavy war drum hit with a swelling sub-bass rumble beneath, ominous, dry. No voices, no music.",
+        takes={"a": "lZdZ82b39m2PVAZWckt7", "b": "3jFFpPuvThL18QsOFCUt", "c": "lwSXsKETm9abGL4l9oVU"}),
+    "steps_stone": dict(cls="steps", label="Footsteps: stone", secs=4.0, infl=0.6, loop=False,
+        prompt="Footsteps of one person in leather boots walking on stone flagstones, six evenly spaced steps, steady pace, close-mic, dry. No voices, no music.",
+        takes={"a": "HOOhw3jHgQwbrBXJsZY8", "b": "sZrfoaL2Kb2XvXhSPraH"}),
+    "steps_snow": dict(cls="steps", label="Footsteps: snow", secs=4.0, infl=0.6, loop=False,
+        prompt="Footsteps of one person in leather boots walking through fresh snow, crisp crunch on each step, six evenly spaced steps, steady pace, close-mic, dry. No wind, no voices, no music.",
+        takes={"a": "W8mp6svbljBvsGLLKT35", "b": "tBq70CkrsJK8Ek8lv6vi"}),
+    "wind_storm": dict(cls="bed", label="Storm-height wind loop", secs=10.0, infl=0.4, loop=True,
+        prompt="Howling high-altitude storm wind over a bare mountain summit, strong steady gale with slow surging gusts and a low moaning whistle. No rain, no thunder, no voices, no music.",
+        takes={"a": "nqTvC0l5rn73lCXa7kLX", "b": "AmUg8jnVgLjq2mdBLZ4U"}),
+}
+RULES = {"hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
+MAX_GR = 3.0  # dB the limiter may take off the peaks
+XF = 1.0      # s, loop crossfade
+GAP = 0.25    # s of silence between steps on a sheet
+HP_ONESHOT = (30.0, 2)  # Hz, Butterworth order: clears infrasonic rumble that eats headroom (boss slams carry 16-33 % under 30 Hz)
+HP_STEPS = (80.0, 4)    # the snow takes carry about 70 % of their energy under 30 Hz
+BANDS = [("sub", 0, 60), ("low", 60, 250), ("lowmid", 250, 1000), ("mid", 1000, 4000), ("high", 4000, 10000), ("air", 10000, 1e9)]
+ROWS, TAKES = [], {}
+
+
+def db(v):
+    return 20 * np.log10(max(float(v), 1e-12))
+
+
+def lin(d):
+    return 10 ** (d / 20)
+
+
+def rnd(v, n=1):
+    return None if v is None or not np.isfinite(v) else round(float(v), n)
+
+
+def sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def load(path):
+    return sf.read(path, always_2d=True, dtype="float64")
+
+
+_meters = {}
+
+
+def meter(sr):
+    if sr not in _meters:
+        _meters[sr] = pn.Meter(sr)
+    return _meters[sr]
+
+
+def pad_block(x, sr):
+    n = int(0.4 * sr) + 1
+    if len(x) >= n:
+        return x, False
+    return np.vstack([x, np.zeros((n - len(x), x.shape[1]))]), True
+
+
+def lufs_i(x, sr):
+    y, padded = pad_block(x, sr)
+    return float(meter(sr).integrated_loudness(y)), padded
+
+
+def kweight(x, sr):
+    y = x.copy()
+    for stage in meter(sr)._filters.values():  # pyloudnorm 0.2.0 keeps its two K-weighting stages here
+        for c in range(y.shape[1]):
+            y[:, c] = stage.apply_filter(y[:, c])
+    return y
+
+
+def mmax(x, sr, hop=0.01):
+    """Highest momentary loudness: 400 ms window, 10 ms hop, BS.1770 channel weights of 1.0."""
+    y = kweight(pad_block(x, sr)[0], sr)
+    w = int(0.4 * sr)
+    c = np.concatenate([[0.0], np.cumsum((y ** 2).sum(axis=1))])
+    s = np.arange(0, len(y) - w + 1, max(1, int(hop * sr)))
+    return float(-0.691 + 10 * np.log10(max(((c[s + w] - c[s]) / w).max(), 1e-20)))
+
+
+def tpeak(x):
+    return db(np.abs(resample_poly(x, 4, 1, axis=0)).max())
+
+
+def env_db(m, sr, win, mode="constant"):
+    e = uniform_filter1d(m ** 2, size=max(1, int(win * sr)), mode=mode)
+    return 10 * np.log10(np.maximum(e, 1e-24))
+
+
+def fade(y, n_in, n_out):
+    y = y.copy()
+    if n_in > 0:
+        y[:n_in] *= (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n_in)))[:, None]
+    if n_out > 0:
+        y[-n_out:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n_out)))[:, None]
+    return y
+
+
+def trim(x, sr):
+    """Cut a one-shot to its sound: from 5 ms before the onset (the first point within 40 dB of the envelope peak) to 10 ms
+    after the 20 ms envelope last meets -60 dB. When the tail sits on a flat noise floor, the cut moves up to floor + 6 dB.
+    1-2 ms fade in over the pre-roll. Fade out: up to 60 ms, or up to 400 ms (30 % of the clip) when the sound is still
+    ringing where the generator's clip ends."""
+    m = x.mean(axis=1)
+    e = env_db(m, sr, 0.002)
+    on = int(np.argmax(e >= e.max() - 40))
+    et = env_db(m, sr, 0.020)
+    et = et - et.max()
+    tail = et[int(0.7 * len(et)):]
+    floor = float(np.percentile(tail, 10)) if len(tail) else -120.0
+    flat = bool(len(tail)) and float(np.percentile(tail, 90) - np.percentile(tail, 10)) < 6.0
+    thr = max(-60.0, floor + 6.0) if flat else -60.0
+    above = np.where(et >= thr)[0]
+    end = int(above[-1]) if len(above) else len(m) - 1
+    a = max(0, on - int(0.005 * sr))
+    b = min(len(m), max(end + int(0.010 * sr), a + int(0.05 * sr)))
+    runs_out = b >= len(m) - int(0.020 * sr)
+    n_in = max(int(0.001 * sr), min(int(0.002 * sr), on - a))  # at least 1 ms: some takes start at full level
+    n_out = min(int(0.40 * sr), (b - a) * 3 // 10) if runs_out else min(int(0.060 * sr), max(1, (b - a) // 4))
+    return fade(x[a:b], n_in, n_out), {"onset_ms": round(1000 * on / sr, 1), "cut_ms": [round(1000 * a / sr, 1), round(1000 * b / sr, 1)],
+                                       "tail_floor_db": round(floor, 1), "tail_flat": flat, "tail_cut_db": round(thr, 1),
+                                       "runs_to_clip_end": runs_out, "fade_out_ms": round(1000 * n_out / sr)}
+
+
+def attacks(m, sr, rise_db=9.0, within_db=18.0, gap_ms=80):
+    """Distinct attacks: 1 ms frames of a 5 ms RMS envelope that rise rise_db over the quietest of the previous 30 ms and sit
+    within within_db of the loudest frame. Attacks closer than gap_ms merge. Returns times in ms."""
+    hop = max(1, int(0.001 * sr))
+    e = env_db(m, sr, 0.005)[::hop]
+    rise = np.array([e[i] - e[max(0, i - 30):i + 1].min() for i in range(len(e))])
+    peaks, _ = find_peaks(rise, height=rise_db, distance=gap_ms)
+    return [int(round(p * hop * 1000 / sr)) for p in peaks if e[p] >= e.max() - within_db]
+
+
+def spectrum(m, sr):
+    f, p = welch(m, sr, nperseg=min(4096, len(m)))
+    tot = p.sum() + 1e-30
+    return float((f * p).sum() / tot), {n: float(p[(f >= lo) & (f < hi)].sum() / tot) for n, lo, hi in BANDS}
+
+
+def stereo_stats(x):
+    if x.shape[1] < 2:
+        return 1.0, 0.0
+    left, right = x[:, 0], x[:, 1]
+    corr = float(np.corrcoef(left, right)[0, 1]) if left.std() > 0 and right.std() > 0 else 1.0
+    mono = 0.5 * (left + right)
+    both = 0.5 * ((left ** 2).mean() + (right ** 2).mean())
+    return corr, float(10 * np.log10(max((mono ** 2).mean(), 1e-30) / max(both, 1e-30)))
+
+
+def highpass(x, sr, hz, order):
+    sos = butter(order, hz, "highpass", fs=sr, output="sos")
+    return np.stack([sosfilt(sos, x[:, c]) for c in range(x.shape[1])], axis=1)
+
+
+def to_mono(x):
+    """(L+R)/2, unless the sum cancels more than 1.5 dB of the channels' energy; then the louder channel alone."""
+    if x.shape[1] < 2:
+        return x, "mono"
+    if stereo_stats(x)[1] >= -1.5:
+        return x.mean(axis=1, keepdims=True), "sum"
+    c = int(np.argmax((x ** 2).mean(axis=0)))
+    return x[:, c:c + 1], "left" if c == 0 else "right"
+
+
+def limit(x, sr, ceiling_db):
+    """Look-ahead peak limiter (5 ms look-ahead, 60 ms release), as in normalise.py. Returns the output and the most gain taken."""
+    need = np.minimum(1.0, lin(ceiling_db) / np.maximum(np.abs(x).max(axis=1), 1e-12))
+    la = max(1, int(0.005 * sr))
+    g = uniform_filter1d(minimum_filter1d(need, size=2 * la + 1, mode="nearest"), size=la, mode="nearest")
+    k = 1 - np.exp(-1.0 / max(1, int(0.060 * sr)))
+    for i in range(1, len(g)):
+        if g[i] > g[i - 1]:
+            g[i] = g[i - 1] + (g[i] - g[i - 1]) * k
+    g = np.minimum(g, need)
+    return x * g[:, None], -db(g.min())
+
+
+def level(x, sr, cls, target=None):
+    """Gain to the class target (or the one given), with at most MAX_GR dB of peak limiting. When the peaks would need
+    more, the gain stops short and the shortfall is reported; loudness is never won back by limiting harder."""
+    t, ceiling, mode = RULES[cls]
+    target = t if target is None else target
+    meas = (lambda v: lufs_i(v, sr)[0]) if mode == "I" else (lambda v: mmax(v, sr))
+    tp0 = tpeak(x)
+    g = min(target - meas(x), ceiling + MAX_GR - tp0)
+    y, gr = x * lin(g), 0.0
+    if tp0 + g > ceiling:
+        ceil_s = ceiling
+        for _ in range(12):
+            y, gr = limit(x * lin(g), sr, ceil_s)
+            if tpeak(y) <= ceiling:
+                break
+            ceil_s -= 0.2  # inter-sample overs: tighten the sample ceiling
+    return y, {"gain_db": g, "limiter_db": gr, "shortfall_lu": max(0.0, target - meas(y))}
+
+
+def write_ogg(path, y, sr):
+    """Gapless Ogg Vorbis, written in 16384-frame blocks: libsndfile 1.2.2's Vorbis writer overflows the stack when one
+    call carries about 18 s of stereo (Windows fatal exception, no Python traceback)."""
+    data = np.clip(y, -1.0, 1.0).astype(np.float32)
+    try:
+        f = sf.SoundFile(path, "w", sr, data.shape[1], format="OGG", subtype="VORBIS", compression_level=0.3)
+    except (TypeError, RuntimeError):
+        f = sf.SoundFile(path, "w", sr, data.shape[1], format="OGG", subtype="VORBIS")
+    with f:
+        for i in range(0, len(data), 16384):
+            f.write(data[i:i + 16384])
+
+
+def encode(path, y, sr, ceiling):
+    """Write, decode back, and pull the level down if the codec pushed the true peak over the ceiling."""
+    for _ in range(4):
+        write_ogg(path, y, sr)
+        back, bs = load(path)
+        tp = tpeak(back)
+        if tp <= ceiling + 0.05:
+            break
+        y = y * lin(ceiling - tp - 0.05)
+    return back, bs, len(back) == len(y), y
+
+
+def raw_stats(x, sr):
+    corr, loss = stereo_stats(x)
+    return {"seconds": len(x) / sr, "channels": x.shape[1], "sr": sr, "lufs_i": lufs_i(x, sr)[0], "mmax": mmax(x, sr),
+            "tp": tpeak(x), "dc": float(np.abs(x.mean(axis=0)).max()), "clipped": int((np.abs(x) >= 0.999).sum()),
+            "lr_corr": corr, "mono_loss_db": loss}
+
+
+def out_stats(back, bs):
+    """lufs_small: integrated loudness after a 4th-order 300 Hz high-pass, a rough stand-in for phone and laptop speakers."""
+    li, padded = lufs_i(back, bs)
+    return {"seconds": len(back) / bs, "channels": back.shape[1], "lufs_i": li, "lufs_padded": padded, "mmax": mmax(back, bs), "tp": tpeak(back),
+            "lufs_small": lufs_i(highpass(back, bs, 300.0, 4), bs)[0]}
+
+
+def record(sound, take, kind, name, srcs, raw, out, lv, **extra):
+    s = SOUNDS[sound]
+    row = {"file": name, "sound": sound, "take": take, "kind": kind, "class": s["cls"], "label": s["label"],
+           "generation_id": " ".join(s["takes"][t] for t in take if t in s["takes"]),
+           "source": " ".join(os.path.basename(p) for p in srcs), "source_sha256": " ".join(sha256(p) for p in srcs),
+           "raw": raw, "out": out, "level": lv}
+    row.update(extra)
+    row["sha256"] = sha256(os.path.join(OUT, name))
+    ROWS.append(row)
+    return row
+
+
+def one_shot(sound, take):
+    cls = SOUNDS[sound]["cls"]
+    src = os.path.join(RAW, f"{sound}_{take}.mp3")
+    x, sr = load(src)
+    raw = raw_stats(x, sr)
+    if raw["dc"] > 0.002:
+        x = x - x.mean(axis=0)
+    mono, how = to_mono(highpass(x, sr, *HP_ONESHOT))
+    y, cut = trim(mono, sr)
+    hits = attacks(y[:, 0], sr)
+    cen, bands = spectrum(y[:, 0], sr)
+    y, lv = level(y, sr, cls)
+    name = f"{sound}_{take}.ogg"
+    back, bs, gapless, _ = encode(os.path.join(OUT, name), y, sr, RULES[cls][1])
+    record(sound, take, "oneshot", name, [src], raw, out_stats(back, bs), lv, downmix=how, cut=cut, attacks=hits, centroid=cen,
+           bands=bands, gapless=gapless)
+
+
+def step_segments(m, sr):
+    """Footsteps in a high-passed mono take: peaks of a 20 ms RMS envelope (5 ms hop) with 10 dB prominence, 0.3 s apart.
+    Each step runs from the quietest point before its peak to the quietest point before the next peak (the last one to the
+    quietest point within 0.5 s). An edge step with under 12 dB of quiet between it and the clip edge is marked partial."""
+    hop = max(1, int(0.005 * sr))
+    e = env_db(m, sr, 0.020, mode="nearest")[::hop]  # "nearest", so a step cut off by the clip edge does not look like it decays
+    peaks, _ = find_peaks(e, prominence=10.0, distance=max(1, int(0.3 * sr / hop)))
+    out = []
+    for i, p in enumerate(peaks):
+        lo = peaks[i - 1] if i else max(0, p - int(0.35 * sr / hop))
+        a = lo + int(np.argmin(e[lo:p + 1]))
+        hi = peaks[i + 1] if i + 1 < len(peaks) else min(len(e) - 1, p + int(0.5 * sr / hop))
+        b = p + int(np.argmin(e[p:hi + 1]))
+        partial = (i == 0 and e[p] - e[a] < 12) or (i + 1 == len(peaks) and e[p] - e[b] < 12)
+        out.append((a * hop, min(len(m), max(b, p + 1) * hop), p * hop, bool(partial)))
+    return out
+
+
+def footstep_steps(sound, take):
+    src = os.path.join(RAW, f"{sound}_{take}.mp3")
+    x, sr = load(src)
+    raw = raw_stats(x, sr)
+    m = highpass(x - x.mean(axis=0), sr, *HP_STEPS).mean(axis=1)
+    segs = step_segments(m, sr)
+    steps = []
+    for a, b, p, partial in segs:
+        seg, cut = trim(m[a:b, None], sr)
+        cen, bands = spectrum(seg[:, 0], sr)
+        steps.append({"at_ms": round(1000 * a / sr), "peak_ms": round(1000 * p / sr), "partial": partial, "seg": seg, "cut": cut,
+                      "mmax": mmax(seg, sr), "tp": tpeak(seg), "centroid": cen, "bands": bands, "attacks": attacks(seg[:, 0], sr),
+                      "seconds": len(seg) / sr})
+    full = [t for t in steps if not t["partial"]] or steps
+    med_m = float(np.median([t["mmax"] for t in full])) if full else 0.0
+    med_c = float(np.median([t["centroid"] for t in full])) if full else 1.0
+    for t in steps:
+        why = ["cut off by the clip edge"] if t["partial"] else []
+        if abs(t["mmax"] - med_m) > 6:
+            why.append("level %+.1f dB from the take median" % (t["mmax"] - med_m))
+        if abs(t["centroid"] / med_c - 1) > 0.5:
+            why.append("centroid %.0f Hz against a median of %.0f Hz" % (t["centroid"], med_c))
+        if t["seconds"] < 0.15:
+            why.append("shorter than 150 ms")
+        t["keep"], t["why"] = not why, "; ".join(why)
+    return {"sound": sound, "take": take, "src": src, "sr": sr, "raw": raw, "segs": segs, "steps": steps}
+
+
+def step_level(takes):
+    """One level for every footstep set, by gain alone: the loudest that every kept step of every surface reaches with its
+    peaks under the ceiling. Limiting a heel click lowers its loudness as well as its peak, so a limited step would fall out
+    of line, and a surface change would jump in level if each set had its own."""
+    target, ceiling, _ = RULES["steps"]
+    return min([target] + [t["mmax"] + ceiling - t["tp"] for info in takes for t in info["steps"] if t["keep"]])
+
+
+def footstep_files(info, common):
+    sound, take, src, sr, raw, segs, steps = (info[k] for k in ("sound", "take", "src", "sr", "raw", "segs", "steps"))
+    kept = [t for t in steps if t["keep"]]
+    sheet, regions, pos, k = [], [], 0, 0
+    gap = np.zeros((int(GAP * sr), 1))
+    for t in kept:
+        k += 1
+        y, lv = level(t["seg"], sr, "steps", target=common)
+        name = f"steps/{sound}_{take}_s{k}.ogg"
+        back, bs, gapless, y = encode(os.path.join(OUT, name), y, sr, RULES["steps"][1])
+        record(sound, take, "step", name, [src], None, out_stats(back, bs), lv, at_ms=t["at_ms"], cut=t["cut"], attacks=t["attacks"],
+               centroid=t["centroid"], bands=t["bands"], gapless=gapless)
+        if sheet:
+            sheet.append(gap)
+            pos += len(gap)
+        sheet.append(y)
+        regions.append((pos / sr, (pos + len(y)) / sr))
+        pos += len(y)
+    name = f"{sound}_{take}_sheet.ogg"
+    back, bs, gapless, _ = encode(os.path.join(OUT, name), np.vstack(sheet), sr, RULES["steps"][1])
+    cen, bands = spectrum(back[:, 0], bs)
+    dropped = [f"{t['at_ms']} ms: {t['why']}" for t in steps if not t["keep"]]
+    record(sound, take, "sheet", name, [src], raw, out_stats(back, bs), None, regions=regions, centroid=cen, bands=bands, gapless=gapless,
+           level_common=common, note=f"{k} of {len(steps)} steps kept; every footstep set shares {common:.1f} LUFS momentary max"
+           + (" (dropped " + " | ".join(dropped) + ")" if dropped else ""))
+    peaks = [s[2] for s in segs]
+    TAKES[f"{sound}_{take}"] = {"peaks_ms": [round(1000 * p / sr) for p in peaks],
+                                "mean_spacing_s": round(float(np.diff(peaks).mean() / sr), 3) if len(peaks) > 1 else None,
+                                "level_common": common, "steps": [{kk: v for kk, v in t.items() if kk != "seg"} for t in steps]}
+
+
+def strip_edges(x, thr=1e-5):
+    a = np.abs(x).max(axis=1)
+    idx = np.where(a > thr)[0]
+    return x[idx[0]:idx[-1] + 1], int(idx[0]), int(len(x) - 1 - idx[-1])
+
+
+def xfade(n):
+    t = ((np.arange(n) + 0.5) / n * (np.pi / 2))[:, None]
+    return np.cos(t), np.sin(t)
+
+
+def loop_one(x, sr):
+    """Equal-power loop: the last XF seconds fade into the first XF seconds, which are then dropped from the head."""
+    n = int(XF * sr)
+    co, si = xfade(n)
+    return np.vstack([x[n:len(x) - n], x[len(x) - n:] * co + x[:n] * si])
+
+
+def loop_chain(a, b, sr):
+    """A then B then back to A, each joint an equal-power crossfade, so the loop period is about twice one take."""
+    n = int(XF * sr)
+    co, si = xfade(n)
+    return np.vstack([a[n:len(a) - n], a[len(a) - n:] * co + b[:n] * si, b[n:len(b) - n], b[len(b) - n:] * co + a[:n] * si])
+
+
+def seam(x, sr):
+    """What the listener hears where the file wraps from its last sample to its first."""
+    m = x.mean(axis=1)
+    k, w, c10, pre = int(0.05 * sr), int(0.25 * sr), int(0.01 * sr), int(0.1 * sr)
+
+    def rms(v):
+        return 10 * np.log10(max((v ** 2).mean(), 1e-24))
+
+    f, pa = welch(m[-w:], sr, nperseg=2048)
+    _, pb = welch(m[:w], sr, nperseg=2048)
+    sel = (f >= 50) & (f <= 12000)
+    spec = float(np.corrcoef(10 * np.log10(pa[sel] + 1e-24), 10 * np.log10(pb[sel] + 1e-24))[0, 1])
+    sos = butter(4, 4000, "highpass", fs=sr, output="sos")
+    wrap = sosfilt(sos, np.concatenate([m[-pre:], m[:pre]]))
+    e_seam = float((wrap[pre - c10 // 2:pre + c10 // 2] ** 2).mean())
+    hf = sosfilt(sos, m)
+    frames = hf[:len(hf) // c10 * c10].reshape(-1, c10)
+    e_med = float(np.median((frames ** 2).mean(axis=1)))
+    step = float(np.abs(x[-1] - x[0]).max())
+    typical = float(np.median(np.abs(np.diff(m)))) + 1e-12
+    return {"rms_jump_db": rnd(rms(m[:k]) - rms(m[-k:]), 2), "step": rnd(step, 4), "step_ratio": rnd(step / typical, 1),
+            "spec_corr": rnd(spec, 3), "click_db": rnd(10 * np.log10(max(e_seam, 1e-30) / max(e_med, 1e-30)), 1)}
+
+
+def swell(x, sr):
+    e = env_db(x.mean(axis=1), sr, 0.25)
+    s = int(0.25 * sr)
+    e = e[s:-s] if len(e) > 3 * s else e
+    return float(np.percentile(e, 95) - np.percentile(e, 5))
+
+
+def lra(x, sr):
+    try:
+        return float(meter(sr).loudness_range(x))
+    except Exception:  # pyloudnorm needs 3 s of audio
+        return float("nan")
+
+
+def beds(sound):
+    got = {}
+    for take in SOUNDS[sound]["takes"]:
+        src = os.path.join(RAW, f"{sound}_{take}.mp3")
+        x, sr = load(src)
+        raw = raw_stats(x, sr)
+        x, lead, trail = strip_edges(x)
+        if raw["dc"] > 0.002:
+            x = x - x.mean(axis=0)
+        raw.update(lead_silence=lead, trail_silence=trail, seam=seam(x, sr), swell_db=swell(x, sr), lra=lra(x, sr))
+        got[take] = (src, x, sr)
+        y, lv = level(loop_one(x, sr), sr, "bed")
+        name = f"{sound}_{take}_loop.ogg"
+        back, bs, gapless, _ = encode(os.path.join(OUT, name), y, sr, RULES["bed"][1])
+        cen, bands = spectrum(back.mean(axis=1), bs)
+        record(sound, take, "loop", name, [src], raw, out_stats(back, bs), lv, seam=seam(back, bs), swell_db=swell(back, bs),
+               lra=lra(back, bs), centroid=cen, bands=bands, gapless=gapless)
+    (sa, a, sr), (sb, b, _) = got["a"], got["b"]
+    la, lb = lufs_i(a, sr)[0], lufs_i(b, sr)[0]
+    fa, pa = welch(a.mean(axis=1), sr, nperseg=4096)
+    _, pb = welch(b.mean(axis=1), sr, nperseg=4096)
+    sel = (fa >= 50) & (fa <= 12000)
+    match = float(np.corrcoef(10 * np.log10(pa[sel] + 1e-24), 10 * np.log10(pb[sel] + 1e-24))[0, 1])
+    target = RULES["bed"][0]
+    y, lv = level(loop_chain(a * lin(target - la), b * lin(target - lb), sr), sr, "bed")
+    name = f"{sound}_ab_loop.ogg"
+    back, bs, gapless, _ = encode(os.path.join(OUT, name), y, sr, RULES["bed"][1])
+    cen, bands = spectrum(back.mean(axis=1), bs)
+    record(sound, "ab", "chain", name, [sa, sb], None, out_stats(back, bs), lv, seam=seam(back, bs), swell_db=swell(back, bs),
+           lra=lra(back, bs), centroid=cen, bands=bands, gapless=gapless,
+           note=f"takes matched to {target:.0f} LUFS first (A {la:.1f}, B {lb:.1f}); spectral match {match:.3f}")
+
+
+def flat_row(row):
+    raw, out, lv = row.get("raw") or {}, row["out"], row.get("level") or {}
+    f = {"file": row["file"], "sound": row["sound"], "take": row["take"], "kind": row["kind"], "class": row["class"],
+         "generation_id": row["generation_id"], "source": row["source"],
+         "raw_seconds": rnd(raw.get("seconds"), 3), "raw_channels": raw.get("channels"), "raw_lufs_i": rnd(raw.get("lufs_i")),
+         "raw_mmax": rnd(raw.get("mmax")), "raw_true_peak_dbtp": rnd(raw.get("tp")), "raw_dc": rnd(raw.get("dc"), 4),
+         "raw_clipped_samples": raw.get("clipped"), "raw_lr_corr": rnd(raw.get("lr_corr"), 2), "raw_mono_loss_db": rnd(raw.get("mono_loss_db")),
+         "downmix": row.get("downmix", ""),
+         "gain_db": rnd(lv.get("gain_db")), "limiter_db": rnd(lv.get("limiter_db")), "shortfall_lu": rnd(lv.get("shortfall_lu")),
+         "seconds": rnd(out["seconds"], 3), "channels": out["channels"], "lufs_i": rnd(out["lufs_i"]), "lufs_i_padded": out["lufs_padded"],
+         "mmax": rnd(out["mmax"]), "true_peak_dbtp": rnd(out["tp"]), "lufs_small_speaker": rnd(out["lufs_small"]),
+         "onset_ms": (row.get("cut") or {}).get("onset_ms"),
+         "attacks_ms": " ".join(str(a) for a in row.get("attacks", [])), "centroid_hz": rnd(row.get("centroid"), 0)}
+    for n, _, _ in BANDS:
+        f[f"{n}_pct"] = rnd(100 * (row.get("bands") or {}).get(n, float("nan")), 1)
+    sm = row.get("seam") or {}
+    f.update({"seam_rms_jump_db": sm.get("rms_jump_db"), "seam_step_ratio": sm.get("step_ratio"), "seam_spec_corr": sm.get("spec_corr"),
+              "seam_click_db": sm.get("click_db"), "swell_db": rnd(row.get("swell_db")), "lra_lu": rnd(row.get("lra")),
+              "regions_s": " ".join(f"{a:.3f}-{b:.3f}" for a, b in row.get("regions", [])), "gapless": row.get("gapless"),
+              "note": row.get("note", ""), "sha256": row["sha256"]})
+    return f
+
+
+def notes(row):
+    out, lv, bits = row["out"], row.get("level") or {}, []
+    if row["kind"] == "oneshot":
+        bits.append(f"cut {row['raw']['seconds']:.2f} s to {out['seconds']:.2f} s")
+        if row["cut"].get("runs_to_clip_end"):
+            bits.append(f"still ringing at the clip end, {row['cut']['fade_out_ms']} ms fade")
+        bits.append(("attacks at " + ", ".join(f"{a} ms" for a in row["attacks"])) if row["attacks"] else "no sharp attack")
+        bits.append(f"centroid {row['centroid']:.0f} Hz")
+        if row.get("downmix") in ("left", "right"):
+            bits.append(f"mono from the {row['downmix']} channel (the L+R sum cancelled {-row['raw']['mono_loss_db']:.1f} dB)")
+    if row["kind"] in ("loop", "chain"):
+        sm = row["seam"]
+        bits.append(f"seam: level jump {sm['rms_jump_db']} dB, click {sm['click_db']} dB, spectral match {sm['spec_corr']}")
+        bits.append(f"swell {row['swell_db']:.1f} dB")
+    if row["kind"] == "loop":
+        rs = row["raw"]["seam"]
+        bits.append(f"raw file seam: jump {rs['rms_jump_db']} dB, click {rs['click_db']} dB")
+    if row["kind"] == "sheet":
+        bits.append(f"{len(row['regions'])} regions")
+    if lv.get("limiter_db"):
+        bits.append(f"limiter {lv['limiter_db']:.1f} dB")
+    if lv.get("shortfall_lu"):
+        bits.append(f"{lv['shortfall_lu']:.1f} LU under target")
+    if row.get("note"):
+        bits.append(row["note"])
+    return "; ".join(bits)
+
+
+def page():
+    esc = html.escape
+    out = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SFX auditions, December 2026</title><style>',
+           "body{font:15px/1.45 system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#1b1b1b}",
+           "table{border-collapse:collapse;width:100%;margin:.4rem 0 1.6rem}td,th{border-bottom:1px solid #ddd;padding:.35rem .5rem;",
+           "text-align:left;vertical-align:middle;font-variant-numeric:tabular-nums}th{font-weight:600}audio{width:240px;height:32px}",
+           ".p{color:#555;font-style:italic;margin:.2rem 0}</style></head><body>",
+           "<h1>SFX auditions, December 2026</h1>",
+           f"<p>ElevenLabs sound effects v3, flow {FLOW}. Every file here is trimmed, levelled and encoded as gapless Ogg Vorbis. "
+           "Loops repeat on this page so the seam can be heard. The untouched downloads are in <code>../raw/</code>. "
+           "Small speaker: integrated loudness after a 300 Hz high-pass, a rough stand-in for phone and laptop speakers.</p>"]
+    for sound, s in SOUNDS.items():
+        target, ceiling, mode = RULES[s["cls"]]
+        rule = f"{target:.0f} LUFS {'integrated' if mode == 'I' else 'momentary max per step'}, true peak at or under {ceiling:.0f} dBTP"
+        out.append(f"<h2>{esc(s['label'])}</h2><p class=\"p\">{esc(s['prompt'])}</p>"
+                   f"<p>{s['secs']} s, prompt influence {s['infl']}{', loop on' if s['loop'] else ''}. Level: {rule}.</p>")
+        out.append("<table><tr><th>File</th><th>Listen</th><th>Seconds</th><th>LUFS-I</th><th>M max</th><th>True peak</th>"
+                   "<th>Small speaker</th><th>Notes</th></tr>")
+        for row in ROWS:
+            if row["sound"] != sound or row["kind"] == "step":
+                continue
+            o = row["out"]
+            loop = " loop" if row["kind"] in ("loop", "chain") else ""
+            out.append(f"<tr><td>{esc(row['file'])}</td><td><audio controls preload=\"none\"{loop} src=\"{esc(row['file'])}\"></audio></td>"
+                       f"<td>{o['seconds']:.2f}</td><td>{o['lufs_i']:.1f}</td><td>{o['mmax']:.1f}</td><td>{o['tp']:.1f}</td>"
+                       f"<td>{o['lufs_small']:.1f}</td><td>{esc(notes(row))}</td></tr>")
+        out.append("</table>")
+    out.append("</body></html>")
+    return "\n".join(out)
+
+
+def jsonable(o):
+    if isinstance(o, np.floating):
+        return float(o)
+    if isinstance(o, np.integer):
+        return int(o)
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    return str(o)
+
+
+STEP_TAKES = [footstep_steps(sound, take) for sound, s in SOUNDS.items() if s["cls"] == "steps" for take in s["takes"]]
+STEP_LEVEL = step_level(STEP_TAKES)
+for sound, s in SOUNDS.items():
+    if s["cls"] in ("hit", "tele"):
+        for take in s["takes"]:
+            one_shot(sound, take)
+    elif s["cls"] == "steps":
+        for info in STEP_TAKES:
+            if info["sound"] == sound:
+                footstep_files(info, STEP_LEVEL)
+    else:
+        beds(sound)
+
+flat = [flat_row(r) for r in ROWS]
+with open(os.path.join(OUT, "manifest.csv"), "w", newline="", encoding="utf-8") as f:
+    w = csv.DictWriter(f, fieldnames=list(flat[0].keys()))
+    w.writeheader()
+    w.writerows(flat)
+meta = {"flow": FLOW, "rules": RULES, "max_limiter_db": MAX_GR, "loop_crossfade_s": XF, "sheet_gap_s": GAP, "footstep_level": STEP_LEVEL,
+        "highpass": {"oneshot": HP_ONESHOT, "steps": HP_STEPS},
+        "sounds": {k: {kk: v for kk, v in s.items()} for k, s in SOUNDS.items()}, "footstep_takes": TAKES, "files": ROWS}
+with open(os.path.join(OUT, "metrics.json"), "w", encoding="utf-8") as f:
+    json.dump(meta, f, indent=1, default=jsonable)
+with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
+    f.write(page())
+
+for r in flat:
+    print(f"{r['file']:34s} {r['kind']:7s} {str(r['raw_seconds']):>6s}->{r['seconds']:6.3f}s  raw {str(r['raw_lufs_i']):>6s} LUFS "
+          f"{str(r['raw_true_peak_dbtp']):>5s} dBTP  out {r['lufs_i']:6.1f} LUFS M {r['mmax']:6.1f} TP {r['true_peak_dbtp']:5.1f}  "
+          f"gain {str(r['gain_db']):>5s} lim {str(r['limiter_db']):>4s} short {str(r['shortfall_lu']):>4s}  "
+          f"att [{r['attacks_ms']}] cen {r['centroid_hz']} corr {r['raw_lr_corr']} mix {r['downmix']} gapless {r['gapless']}")
+    if r["kind"] in ("loop", "chain"):
+        print("    seam", r["seam_rms_jump_db"], r["seam_step_ratio"], r["seam_spec_corr"], r["seam_click_db"], "swell", r["swell_db"], "lra", r["lra_lu"], r["note"])
+    if r["kind"] == "sheet":
+        print("    ", r["regions_s"], "|", r["note"])
