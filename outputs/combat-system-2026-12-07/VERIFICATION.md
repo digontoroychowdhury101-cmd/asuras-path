@@ -155,7 +155,7 @@ Run on batches 4 and 5, 01:50 to 02:00 AEDT on 8 Dec, each suite on its own:
 
 Also passing on batch 4: `test_asura_stage1`, `test_asura_stage3`. The other suites (`test_miniboss_reward`, `test_stair_deserters`, `test_salt_road_bandits` and the rest of the 14 steps) last ran in the clean `verify_all` on `4c5fe93`.
 
-`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `26ca33c`** (batches 1 to 7 merged with mainline `4d3c2fa`), 06:30 to 06:36 AEDT on 8 Dec, all 14 steps, exit 0, place built with 422 mapped sources (log: `work/verify_batch7.log`, not in git). It ran under the shared heavy lock with nothing else running, which is why it took six minutes. This is the build the changed-build Studio turn syncs.
+`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `cca0d17`** (batches 1 to 7 and the changed-build record, merged with mainline `9cb9269`), 07:17:54 to 07:24:08 AEDT on 8 Dec, exit 0, place built (log: `work/verify_merge9cb.log`, not in git), under the shared heavy lock. Its `src/` differs from mainline in the eight combat files only. The build tested in Studio, `e9836b5`, differs from it by mainline's own `BiomeDressing` and `ClearedGround` and nothing in combat. Before it: **clean on `26ca33c`** (batches 1 to 7 merged with mainline `4d3c2fa`), 06:30 to 06:36 AEDT on 8 Dec, all 14 steps, exit 0, place built with 422 mapped sources (log: `work/verify_batch7.log`, not in git). It ran under the shared heavy lock with nothing else running, which is why it took six minutes. This is the build the changed-build Studio turn syncs.
 
 Before it, `verify_all`: **clean on `20922fa`** (batches 1 to 6 merged with mainline `c6da21a`), 05:20 to 05:37 AEDT on 8 Dec, all 14 steps, exit 0, place built with 422 mapped sources (log: `work/verify_merge2.log`, not in git). It ran under the shared heavy lock, outside a quiet window. This is the latest full run of every batch together.
 
@@ -202,7 +202,7 @@ Not run.
 - The tap tuning (batch 4) is measured in Play (8 Dec) but has not been felt by anyone.
 - The dodge counter is out of reach from the end of a dash: the Light pressed there never landed (0 of 72). The dash lasts 0.967 s and cancels at 60%; the window closes when the dodged move ends, 0.283 s after contact for the monk's elbow. A press at the cancel point was not measured. Next batch.
 - A deathblow leaves an unhurt ordinary foe standing at 40% health (`DamageFraction` 0.6, pinned by `test_guard_knots` and `test_combat_contact` 10a). The expansion loop saw it in Studio on 8 Dec and its probes now finish with up to three. Whether a finish should always fell an ordinary foe is undecided; no change in this checkpoint.
-- The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find.
+- The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. Not confirmed; the harness needs to sample the counters while airborne.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
 
