@@ -31,14 +31,23 @@ local function regionXZ(x: number, z: number): string?
 end
 RegionGates.regionXZ = regionXZ
 
--- "Gold" at or above the band minimum, "Ember" below. A region without a band (the Ash Colosseum) never warns.
-function RegionGates.state(level: number?, regionId: string): string
+-- Power (LEVEL_BANDS_RESEARCH_2026-12-08.md, Q1): AsuraLevel plus the forge tier of the weapon in hand, one tier worth one level.
+-- Sigils, gate markers and the objective tracker all read power and these boss numbers, so a retune is one value here.
+function RegionGates.power(level: number?, tier: number?): number
+	return (level or 1) + (tier or 0)
+end
+
+RegionGates.BossLevels = table.freeze({ GrandmasterShen = 6, TwinSentinels = 8, SovereignWu = 9, AzureWyrm = 10 })
+
+-- "Gold" when the viewer's power meets the band minimum, "Ember" below. Without a tier the level alone counts, as before the forge
+-- was counted. A region without a band (the Ash Colosseum) never warns.
+function RegionGates.state(level: number?, regionId: string, tier: number?): string
 	local region = Overworld.Regions[regionId]
 	local band = region and region.LevelBand
 	if not band then
 		return "Gold"
 	end
-	return if (level or 1) >= band.Min then "Gold" else "Ember"
+	return if RegionGates.power(level, tier) >= band.Min then "Gold" else "Ember"
 end
 
 local cache: { any }? = nil

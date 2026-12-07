@@ -1,5 +1,6 @@
 --!nonstrict
 -- R5 region thresholds: level bands in Overworld.Regions and the sealing pillars at every main-road border crossing (RegionGates).
+local fs = require("@lune/fs") -- also puts this suite in lune_compat --all
 local O = require("../src/shared/Overworld")
 local G = require("../src/shared/RegionGates")
 
@@ -36,6 +37,25 @@ check("L2 entering Frostmere reads ember", G.state(2, "Snowfields") == "Ember")
 check("L3 entering Frostmere reads gold", G.state(3, "Snowfields") == "Gold")
 check("no level attribute counts as L1", G.state(nil, "Forest") == "Gold" and G.state(nil, "AridBasin") == "Ember")
 check("a region without a band never warns", G.state(1, "AshColosseum") == "Gold")
+
+-- Power counts the forge (LEVEL_BANDS_RESEARCH_2026-12-08.md Q1): level plus the weapon's tier. The Saltreach band starts at 4.
+check("power is level plus tier", G.power(3, 1) == 4 and G.power(5, 0) == 5 and G.power(nil, nil) == 1 and G.power(2, nil) == 2)
+check("Saltreach: L4 with +0 reads gold", G.state(4, "AridBasin", 0) == "Gold")
+check("Saltreach: L3 with +1 reads gold", G.state(3, "AridBasin", 1) == "Gold")
+check("Saltreach: L3 with +0 reads ember", G.state(3, "AridBasin", 0) == "Ember")
+for _, id in O.RegionIds do
+	for lv = 1, 8 do
+		check("no tier reads as before " .. id .. " L" .. lv, G.state(lv, id) == G.state(lv, id, 0)
+			and G.state(lv, id) == (if O.Regions[id].LevelBand == nil or lv >= O.Regions[id].LevelBand.Min then "Gold" else "Ember"))
+	end
+end
+check("boss levels decided", G.BossLevels.GrandmasterShen == 6 and G.BossLevels.TwinSentinels == 8 and G.BossLevels.SovereignWu == 9
+	and G.BossLevels.AzureWyrm == 10)
+check("boss levels are one frozen table", table.isfrozen(G.BossLevels))
+local sigils = fs.readFile("src/client/Controllers/RegionSigils.client.luau")
+check("sigils pass the forge tier", string.find(sigils, "RegionGates.state(level(), region, tier())", 1, true) ~= nil
+	and string.find(sigils, 'GetAttribute("AsuraReinforce")', 1, true) ~= nil)
+check("sigils reapply when the tier changes", string.find(sigils, 'GetAttributeChangedSignal("AsuraReinforce"):Connect(applyAll)', 1, true) ~= nil)
 
 -- Crossings: all five main-road borders, each once.
 local want = { "AridBasin_MountainAscent", "Forest_GoldenRavine", "Forest_Snowfields", "GoldenRavine_AridBasin", "Snowfields_MountainAscent" }
