@@ -23,6 +23,11 @@ if name == "test_objectives": # the archived-corridor objectives run on the pre-
 layout = re.sub(r"^export type", "type", (root / "src" / "shared" / "LandmarkLayout.luau").read_text(), flags=re.MULTILINE)
 overworld = overworld.replace('if hasScript then require(script.Parent.LandmarkLayout) else require("./LandmarkLayout")', "(function()\n" + layout + "\nend)()", 1)
 module = module.replace('if hasScript then require(script.Parent.Overworld) else require("./Overworld")', "(function()\n" + overworld + "\nend)()", 1)
+# Level bands: Objectives loads RegionGates for its BossLevels on the first Power fact; inlined, it reads the Overworld local above.
+gates = re.sub(r"^export type", "type", (root / "src" / "shared" / "RegionGates.luau").read_text(), flags=re.MULTILINE)
+gates = gates.replace('if hasScript then require(script.Parent.Overworld) else require("./Overworld")', "Overworld", 1)
+assert 'if hasScript then require(script.Parent.RegionGates) else require("./RegionGates")' in module, "RegionGates require missing"
+module = module.replace('if hasScript then require(script.Parent.RegionGates) else require("./RegionGates")', "(function()\n" + gates + "\nend)()", 1)
 inlined = "local Objectives = (function()\n" + module + "\nend)()"
 generated = root / "work" / (name + ".generated.luau")
 generated.write_text(test.replace(marker, inlined, 1))

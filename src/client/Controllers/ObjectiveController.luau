@@ -19,6 +19,7 @@ local TutorialRules = require(ReplicatedStorage.AsurasPath.Shared.TutorialRules)
 local Narrative = require(ReplicatedStorage.AsurasPath.Shared.NarrativeCatalog)
 local LakeRules = require(ReplicatedStorage.AsurasPath.Shared.ShenLakeRules)
 local Quest = require(ReplicatedStorage.AsurasPath.Shared.QuestRules)
+local RegionGates = require(ReplicatedStorage.AsurasPath.Shared.RegionGates)
 
 local P = HudKit.Palette
 local REFRESH = 0.2
@@ -110,6 +111,8 @@ function Controller.Facts(self: ObjectiveController): Objectives.Facts
 		Training = type(training) == "string" and TutorialRules.current(TutorialRules.parse(training)) ~= nil,
 		Essence = (tonumber(player:GetAttribute("AsuraEssence")) or 0) + (tonumber(player:GetAttribute("AsuraUnbanked")) or 0),
 		Forge = forge,
+		-- Level bands: the tracker names Shen once level plus forge tier reaches his (the timer refreshes both).
+		Power = RegionGates.power(tonumber(player:GetAttribute("AsuraLevel")), tier),
 		Bosses = bosses,
 		Region = self.PendingRegion or (if type(region) == "string" then region else nil),
 		Altars = Objectives.parseAltars(player:GetAttribute("AsuraAltars")),
