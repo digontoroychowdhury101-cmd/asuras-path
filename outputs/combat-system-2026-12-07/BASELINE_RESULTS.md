@@ -110,11 +110,11 @@ These are the behaviours the rule batches set out to change, so the changed-buil
 
 ## Digest drift
 
-After Play the digest no longer matched. A dry-run sync showed one script, `ReplicatedStorage.AsurasPath.Shared.NarrativeCatalog`: mainline `d619c37` plus the bell line that later shipped in `aff44de`, without that commit's other two edits to the file. It was written into Studio during this turn by something other than this session, most likely the Rojo live sync from the shared checkout before it disconnected. It is dialogue text and touches no combat code. Reported to the orchestrator at once; nothing was saved.
+After Play the digest no longer matched. A dry-run sync showed one script, `ReplicatedStorage.AsurasPath.Shared.NarrativeCatalog`: mainline `d619c37` plus the bell line that later shipped in `aff44de`, without that commit's other two edits to the file. It was written into Studio during this turn by something other than this session, most likely the Rojo live sync from the shared checkout before it disconnected. It is dialogue text and touches no combat code. Reported to the orchestrator at once; nothing was saved. The script was re-synced from the snapshot and the digest read 43679271 again at 03:48:55, with no QA object in the Edit model. Both Studio locks were released at 03:49:37.
 
 ## Not captured
 
-- B4, the two-client Colosseum duel. `heavy.lock` was held by other sessions through the single-client captures.
+- B4, the two-client Colosseum duel. `heavy.lock` was held by other sessions through the single-client captures. The orchestrator moved it to the changed-build turn; if it fails there, the same duel runs on the pre-change snapshot in that turn.
 - B2 (two attackers), B3 (Shen), B3b (camp captains).
 - Ordinary keyboard and mouse input, camera locked and unlocked, strikes by direction, lock loss mid-swing, death and retry.
 - Deflects needed to break posture, and the second dodge in a pulse train.

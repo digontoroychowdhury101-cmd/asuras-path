@@ -158,7 +158,7 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 
 ### 4. Studio, two players
 
-Not run. The baseline duel (B4) could not start: `heavy.lock` was held by other sessions through the single-client captures.
+Not run. The baseline duel (B4) could not start: `heavy.lock` was held by other sessions through the single-client captures. The orchestrator moved the duel to the changed-build turn (8 Dec 03:42); if it fails there, the same duel runs on the pre-change snapshot in that turn.
 
 ### 5. Device profiling
 
