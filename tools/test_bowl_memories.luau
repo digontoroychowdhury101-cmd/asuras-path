@@ -507,7 +507,8 @@ local function newPlayer(userId: number)
 	root.Parent = character
 	local gui = I.new("PlayerGui")
 	local player = { UserId = userId, Character = character, Parent = "Players", Gui = gui, Root = root,
-		FindFirstChildOfClass = function(_, class) return if class == "PlayerGui" then gui else nil end }
+		FindFirstChildOfClass = function(_, class) return if class == "PlayerGui" then gui else nil end,
+		Attrs = {}, SetAttribute = function(self, k, v) self.Attrs[k] = v end, GetAttribute = function(self, k) return self.Attrs[k] end } -- M5-08 sets one
 	table.insert(players, player)
 	return player
 end
@@ -577,9 +578,10 @@ local env: any = setmetatable({
 }, { __index = _G })
 local serviceSource = read(servicePath)
 local source = serviceSource:gsub("require%(Shared%.Shared%.Overworld%)", "__Overworld"):gsub("require%(Shared%.Shared%.BowlMemories%)", "__Kit")
-	:gsub("require%(Shared%.Shared%.InputMap%)", "__InputMap")
+	:gsub("require%(Shared%.Shared%.InputMap%)", "__InputMap"):gsub("require%(Shared%.Shared%.BowlMemoryScenes%)", "__Scenes") -- M5-08
 env.__Overworld, env.__Kit = Overworld, Kit
 env.__InputMap = { applyPrompt = function() end }
+env.__Scenes = require("../src/shared/BowlMemoryScenes")
 local Service = luau.load(source, { environment = env })()
 
 local function frameOf(at)

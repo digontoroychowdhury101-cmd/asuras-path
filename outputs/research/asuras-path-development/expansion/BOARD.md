@@ -62,6 +62,30 @@ The loop takes this card as soon as its current card is done.
   - Roblox rule read on 3 Dec 2026 at about.roblox.com/community-standards (no update date shown): "No real money, Robux, or in-game items of value may be exchanged in connection with any gambling activities." Essence is likely an item of value, so the pot stays closed. The Terms of Use page refused automated reading.
   - Hand-off: the balcony's "Bell sounded" rows and the panel's look are the UI session's.
 
+### P-02 · Enemies and places pay by region
+- **Status:** Ready (8 Dec 2026). Build after M5-08.
+- **Creator:** Orchestrator decision on the creator's delegation, 8 Dec 2026: [LEVEL_BANDS_RESEARCH_2026-12-08.md](../../../orchestration/LEVEL_BANDS_RESEARCH_2026-12-08.md) section 4, rows 4 to 10 (committed 27b55ca). It also answers D7 for guards outside the Bellwood.
+- **Size:** M · **Depends on:** nothing · **Design:** the level-bands doc, sections 1, 2 and 4
+- **Files:**
+  - `src/shared/ProgressionRules.luau`: `Rules.RegionEssence = { Forest = 1, Snowfields = 1.5, GoldenRavine = 1.5, AridBasin = 2, MountainAscent = 2.5 }`, `Rules.regionEssence(base, regionId)` (rounded; an unknown region pays ×1) and `Rules.PlaceEssence = 50`;
+  - `src/server/Services/AIService.luau`: the mob spawn and the summoned-mob spawn pass `Rules.regionEssence(mob.Essence, region)` to `newAgent`. The boss spawn is not touched;
+  - `src/server/Services/WorldService.luau`: `grantMinibossReward` scales `reward.Essence` by the guard's region in both the store call and the cue; `discover` pays `Rules.regionEssence(Rules.PlaceEssence, place.Region)` through `RecordDiscovery` for landmarks and POIs whose Kind is not `Cache`. The read-find path is not touched;
+  - `src/shared/RobberCrews.luau`: the drop (10 to 20) and `Ceiling = 60` scale by Saltreach's 2;
+  - `src/shared/WorldDefinitions.luau`: comments only, noting the scale beside D7; the bases stay 45, 80, 40, 60 and 400;
+  - suites that assert pay outside the Bellwood (`test_robber_crews`; check `test_party_scaling`, `test_party_strip`, `test_profile_integrity`, `test_quest_rules`, `test_compass_bearing`, `test_hearth_scene`), and a new `tools/test_region_essence.luau`.
+- **What the player sees:** foes, guards and robber crews pay more the further the road goes from the Bellwood, and finding a landmark or POI for the first time pays a little Essence, more in harder regions.
+- **Acceptance:**
+  1. `regionEssence` rounds, pays ×1 for an unknown region and ×1 in the Forest, so every Bellwood number is unchanged and its suites pass untouched.
+  2. Kill pay is set at spawn for ordinary and summoned mobs; bosses pay as today. Party shares follow from the spawn value.
+  3. A guard's once reward and its cue show the same scaled number.
+  4. A place pays once per id through the store's existing once-per-id rule. No place id collides with a tablet, read-find or other discovery id (a test checks every id against the real data), and caches pay nothing new.
+  5. No persistent id, flag or schema change (schema 4).
+  6. `test_region_essence` covers 1 to 5 on the real modules. Changed assertions in existing suites are pay values only, each listed in Evidence. Protected suites (`test_profile_integrity` and the `test_combat_*`, `test_boss_*` and `test_progression_*` families) get appended cases only; if one pins pay outside the Bellwood, stop and ask the orchestrator.
+  7. `verify_all` SUCCESS, run only while `work/vesperhold-claude/heavy.lock` is free.
+  8. Studio (the next turn the orchestrator hands over): log Essence at each first kindle and compare with section 2.4 of the doc (its risk 9). Single-client and two-player recorded apart.
+- **Boundaries:** rows 1 to 3 and 11 to 14 of the doc belong to other chats (RegionGates, RegionSigils, Objectives, ObjectiveController). No combat rule, timing or contact change. Bosses' pay is not touched.
+- **Evidence:**
+
 ---
 
 ## Owed checks
@@ -1343,7 +1367,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
     - Nits left: `ClearedGround` uses `if script` instead of the `hasScript` pcall. The probe's server PASS covers only the flag mirror; the client snippet carries the scene checks.
 
 ### M5-08 · Bowl Memories: the played memory
-- **Status:** Building (8 Dec 2026, from ab7a954, codex builder; promoted the same day)
+- **Status:** Built: Studio owed (8 Dec 2026). Owed: the Play probe (`tools/probes/m5_08_memory.luau` and its client snippet), a still of the figure beside a bowl, and the two-player check (the other player sees nothing).
 - **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing of its own. The creator's question 4 on M5-03 was answered by O-D18 (the played memory becomes a low-priority card), and M5-05 is committed, so the card sits on top of it. Promoted under LOOP section 8 (D3), 8 Dec 2026.
 - **Size:** S · **Depends on:** M5-03 (Verified for one player). It shares `BowlMemoryService.luau` with M5-05 (committed) and needs nothing from M5-05's payment · **Design:** EX-32 · **Template:** T5
 - **Files:**
@@ -1368,6 +1392,10 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Do not edit `WorldService.ReadPaidFind`, `ProfileStore.RecordDiscovery` or `Kit.Essence`. `test_bowl_memories` keeps every assertion; M5-08 adds no site.
   - A player who read a bowl before M5-08 lands gets "Known" and never sees that bowl's scene. Accepted; say so in Evidence.
 - **Evidence:**
+  - New: `BowlMemoryScenes.luau` (three scenes of three lines: Ren winds the spare cord, Yun drops a pebble from the dug earth, Deng leaves a pinch of salt; 9.7 s in all, skip grace 0.75 s as in M5-02), `BowlMemoryScene.client.luau` (plays once per bowl per session on that client only; torn down on skip, completion, 60 studs and respawn). Both are mapped in `default.project.json`.
+  - `BowlMemoryService`: one top-level `require` and one line after `showNote` that sets `AsuraBowlMemory` when `ReadPaidFind` answers "Read". Payout, flag, repeat guard and note are unchanged.
+  - `test_bowl_memories`: harness only (a substitution for the new require and `SetAttribute` on the fake player); no assertion changed, 1616/0. `test_bowl_memory_scenes` 154/0, progression runtime 193. verify_all SUCCESS on a clean worktree.
+  - Players who read a bowl before this card get "Known" and never see that bowl's scene (accepted on the card). Codex build, Sonnet review PASS.
 
 ### M5-09 · Cleared ground at the Bell Terrace: a bell hanging still
 - **Status:** Ready (promoted 8 Dec 2026)

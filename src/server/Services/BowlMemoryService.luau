@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Overworld = require(Shared.Shared.Overworld) :: any
 local Kit = require(Shared.Shared.BowlMemories)
+local Scenes = require(Shared.Shared.BowlMemoryScenes)
 local InputMap = require(Shared.Shared.InputMap) :: any
 local WorldService = require(script.Parent:WaitForChild("WorldService") :: ModuleScript) :: any
 
@@ -181,6 +182,7 @@ local function onTouch(player: Player, id: string): string
 	end
 	local result = WorldService.ReadPaidFind(player.UserId, bowl.Id, Kit.Essence)
 	showNote(player, bowl, part)
+	if result == "Read" then player:SetAttribute(Scenes.Attribute, bowl.Id) end -- M5-08: this client plays the memory once
 	return result
 end
 

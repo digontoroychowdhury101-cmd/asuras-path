@@ -410,6 +410,9 @@
           "BowlMemories": {
             "$path": "src/shared/BowlMemories.luau"
           },
+          "BowlMemoryScenes": {
+            "$path": "src/shared/BowlMemoryScenes.luau"
+          },
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
@@ -1059,6 +1062,9 @@
         },
         "WitnessBirds": {
           "$path": "src/client/Controllers/WitnessBirds.client.luau"
+        },
+        "BowlMemoryScene": {
+          "$path": "src/client/Controllers/BowlMemoryScene.client.luau"
         },
         "ClearedGround": {
           "$path": "src/client/Controllers/ClearedGround.client.luau"
