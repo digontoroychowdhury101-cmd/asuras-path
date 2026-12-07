@@ -1343,7 +1343,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
     - Nits left: `ClearedGround` uses `if script` instead of the `hasScript` pcall. The probe's server PASS covers only the flag mirror; the client snippet carries the scene checks.
 
 ### M5-08 · Bowl Memories: the played memory
-- **Status:** Ready (promoted 8 Dec 2026)
+- **Status:** Building (8 Dec 2026, from ab7a954, codex builder; promoted the same day)
 - **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing of its own. The creator's question 4 on M5-03 was answered by O-D18 (the played memory becomes a low-priority card), and M5-05 is committed, so the card sits on top of it. Promoted under LOOP section 8 (D3), 8 Dec 2026.
 - **Size:** S · **Depends on:** M5-03 (Verified for one player). It shares `BowlMemoryService.luau` with M5-05 (committed) and needs nothing from M5-05's payment · **Design:** EX-32 · **Template:** T5
 - **Files:**
