@@ -24,6 +24,7 @@ end
 function Harness.new()
 	local camera = roblox.Instance.new("Folder")
 	local tweens, delayed = {}, {}
+	local clock = 0 -- the server time a cue arrives at (BossEffects counts down to the server's impact instant)
 	local TweenService = {}
 	function TweenService:Create(part, info, goal)
 		table.insert(tweens, { Part = part, Info = info, Goal = goal, Start = part.CFrame })
@@ -41,7 +42,7 @@ function Harness.new()
 	local Effects = load("src/client/Controllers/BossEffects.luau", {
 		game = { GetService = function(_, name) return services[name] end },
 		script = { Parent = { WorldStateController = {} } },
-		workspace = { CurrentCamera = camera },
+		workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
 		TweenInfo = { new = function(time, style) return { Time = time, Style = style } end },
 		task = {
 			delay = function(t, fn)
@@ -62,6 +63,7 @@ function Harness.new()
 	-- Sends one cue as the client receives it (Kind, Source, Time, Data) and returns the tweens it started.
 	function h.cue(kind: string, data: { [string]: any }, time: number?, source: number?)
 		local first = #tweens + 1
+		clock = time or 0
 		Effects.cue({ Kind = kind, Source = source or -5, Time = time or 0, Data = data }, state)
 		for _, item in table.clone(delayed) do
 			table.remove(delayed, table.find(delayed, item))

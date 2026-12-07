@@ -823,7 +823,7 @@ end
 
 -- 13. Expansion M4-03: Zhao's Thunder Quickstep draws the lane the server's segment check strikes (as the Ox's Iron Charge
 --     does in test_iron_bull), the oath keeps the lane when a Twin inherits a charge, and every other boss keeps the shared
---     warning ring with its 30-stud cap, centred where it always was. The real BossEffects runs on tools/boss_effects_scene.
+--     warning ring, centred where it always was, at the true hit radius (the 30-stud cap was dropped on 8 Dec). The real BossEffects runs on tools/boss_effects_scene.
 do
 	local EffectsScene = require("./boss_effects_scene")
 	local server = src("src/server/Services/BossAttackService.luau")
@@ -850,7 +850,7 @@ do
 		end)(), zhao, aim, reach)
 		check("M4-03: an inherited Iron Charge under the oath draws the server's lane: " .. detail, ok)
 	end
-	-- Every other boss: the warning ring is centred on the aim with the radius capped at 30, and nothing is tagged as a Twins read.
+	-- Every other boss: the warning ring is centred on the aim at the move's true radius, and nothing is tagged as a Twins read.
 	local unchanged, rings = true, 0
 	for list, moves in Attacks do
 		if list == "Zhao" or list == "Bull" then continue end
@@ -860,7 +860,7 @@ do
 			local aim = V3.new(40, 3, -25)
 			local centre, radius, pieces = h.ring(h.cue("Telegraph", EffectsScene.telegraph(attack, V3.new(0, 3, 0), aim, 3, 0), 0))
 			rings += 1
-			if pieces ~= 32 or math.abs(radius - math.min(attack.Radius, 30)) > 1e-6 or not centre
+			if pieces ~= 32 or math.abs(radius - attack.Radius) > 1e-6 or not centre
 				or math.abs(centre.X - aim.X) > 1e-6 or math.abs(centre.Z - aim.Z) > 1e-6
 				or #h.named("TwinsChargeLane") > 0 or #h.named("TwinsWave") > 0 then
 				unchanged = false
@@ -868,11 +868,11 @@ do
 			end
 		end
 	end
-	check(string.format("M4-03: every other boss keeps the 30-stud capped ring at the aim (%d moves, Shen's included)", rings), unchanged and rings >= 20)
+	check(string.format("M4-03: every other boss draws its ring at the aim, at the true hit radius (%d moves, Shen's included)", rings), unchanged and rings >= 20)
 	do -- an untagged warning (no move id) and the other bosses' waves are drawn as before
 		local h = EffectsScene.new()
 		local _, radius = h.ring(h.cue("Telegraph", { kind = "Shockwave", radius = 240, x = 0, y = 0, z = 0, impact = 1 }, 0))
-		check("M4-03: a warning with no move id keeps the 30-stud cap", math.abs(radius - 30) < 1e-6)
+		check("a warning with no move id draws its full radius (240, World Tremor's size)", math.abs(radius - 240) < 1e-6)
 		local blood = find("Chimera", "BloodWave")
 		local _, wave = h.ring(h.cue("BossHazard", EffectsScene.hazard(blood, V3.new(0, 3, 0), V3.new(10, 3, 0), 0), 0))
 		check("M4-03: Blood Wave still travels its own full radius, untagged", math.abs(wave - blood.Radius) < 1e-6 and #h.named("TwinsWave") == 0)
