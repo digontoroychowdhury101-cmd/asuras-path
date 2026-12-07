@@ -270,14 +270,15 @@ for index, card in Voice.Cards do
 end
 check(near(silent.Ended, s0 + VEIL + 1.4) and silent.Banner ~= nil, "the silent prologue ends on the same beat")
 
--- 3c. A fetch that never returns holds the first card 1.5 s at most; a dead clip is dropped 0.4 s after its cue;
+-- 3c. A fetch that never returns holds the first card 1.5 s at most; a dead clip is dropped Voice.Late after its cue;
 -- a slow clip still plays and ends inside its card.
 fetch = nil
 local rough = run(IDS, { 0.05, false, 0.3, 0.05 })
 local r0 = shown(rough.Line, 0, rough.Begin) or 0
 check(near(r0, rough.Begin + Voice.PreloadWait), "a stalled fetch holds the first card for the preload allowance only")
 local dead, slow = played("Voice_Opening_2"), played("Voice_Opening_3")
-check(dead and dead.Parent == nil and near(dead.StoppedAt, dead.PlayedAt + Voice.Late), "a clip that never loads is dropped 0.4 s after its cue")
+check(dead and dead.Parent == nil and near(dead.StoppedAt, dead.PlayedAt + Voice.Late), "a clip that never loads is dropped at the late check")
+check(Voice.Late <= Voice.Tail, "a clip that starts as late as allowed still ends inside its card's hold")
 local slowHeard = nil
 for _, entry in heard do if entry.Key == "Asura_Voice_Opening_3" then slowHeard = entry end end
 check(slowHeard and near(slowHeard.From, slow.PlayedAt + 0.3, 0.001) and slowHeard.To < r0 + TABLE[3][3], "a slow clip plays and ends before its card fades")

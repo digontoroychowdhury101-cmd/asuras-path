@@ -63,7 +63,7 @@ Rule per card: Lin starts 0.35 s after the card; the subtitle fades in at 0.35 s
 
 The card clock comes from the table, never from the sound. So:
 - A blank or missing asset id: no clip plays, and the cards and subtitles keep the same times.
-- A clip that has not started 0.4 s after its cue (slow or blocked asset) is stopped for that card, so it can never start late over the next card.
+- A clip that has not started 0.7 s after its cue (slow or blocked asset) is stopped for that card. 0.7 s is the card's hold after the clip, so a clip that starts as late as allowed still ends before its card fades and never runs over the next card. (It was 0.4 s until Studio measured 0.31-0.45 s to load a fresh, cached clip on 8 Dec; see section 10.)
 - A skip stops the clip at once; the veil lifts as before.
 - The clips are fetched behind the veil (`ContentProvider:PreloadAsync`) once the prologue knows it is telling the story. The first card waits for that fetch for 1.5 s at most. A returning player, who sees only the load veil, fetches nothing.
 - The clip plays on the client through `SpatialAudio` on the Dialogue bus, so music and ambience duck 5 dB under it, as they do for NPC lines. Other players never hear it.

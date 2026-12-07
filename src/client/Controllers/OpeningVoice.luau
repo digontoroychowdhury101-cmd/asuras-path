@@ -14,7 +14,8 @@ export type Card = { Key: string, Line: string, Sub: string, SubAt: number, Leng
 local Voice = {}
 Voice.Lead = 0.35 -- Lin starts this long after the card begins to fade in
 Voice.Tail = 0.7 -- the card holds this long after her clip ends
-Voice.Late = 0.4 -- a clip not loaded this long after its cue is dropped for its card
+Voice.Late = 0.7 -- a clip not loaded this long after its cue is dropped for its card. Equal to Tail, so a clip
+-- that starts this late still ends inside its card's hold. Studio took 0.31-0.45 s to load a fresh, cached clip (8 Dec).
 Voice.PreloadWait = 1.5 -- the most the first card waits behind the veil for the clips to arrive
 
 -- SubAt: where the second line's speech starts inside the clip. Length: the clip's length. Both in seconds.
