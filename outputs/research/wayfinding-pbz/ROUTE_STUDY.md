@@ -8,12 +8,48 @@ Session pbz-wayfinding (`local_da4d4032-a841-448b-86d4-f0cc5d31f7c5`), 8 Decembe
 
 **Status:**
 - **Checkpoint 1 (aabfa49):** sources and the traced route (sections 1 and 2).
-- **Checkpoint 2:** containment, guidance tools, getting lost and lessons (sections 3 to 6).
-- **Still to come:** the Asura's Path route (section 7) and the open checks (section 8).
+- **Checkpoint 2 (aab18e8):** containment, guidance tools, getting lost and lessons (sections 3 to 6).
+- **Checkpoint 3:**
+  - the Asura's Path route (section 7.1);
+  - answers to canon-world's two questions on the Twins' court (section 7.2);
+  - the checks still owed (section 8).
 
 **Scope:**
 - The 3 Dec note `outputs/research/asuras-path-development/expansion/phantom-blade-zero.md` covers the game's combat and reviews, without video. This study covers routes only and does not repeat it.
-- The reference game is studied for function and feel only. Section 6 will list what we must not take: names, places, characters, the red-thread look and bell checkpoints.
+- The reference game is studied for function and feel only. Section 6 lists what we must not take: names, places, characters, the red-thread look and bell checkpoints.
+
+## 0. Summary
+
+**Traced (sections 1 and 2).** Phantom Blade Zero's first region, from the first checkpoint to the first boss: 16 steps, about ten minutes in a 100% run. The segment:
+- names one direction (upstream) and a far goal;
+- blocks the road once, with a barrier whose cause can be seen from it;
+- sends the player on a three-minute loop to remove the cause;
+- brackets the fight with a checkpoint at the gate and one inside the arena.
+
+**Worth taking (section 6):**
+- a gate whose cause shows from the gate;
+- a checkpoint at the gate and one after the fight;
+- one line that names the way back;
+- a far goal paired with a near direction;
+- the boss's place in view before the fight;
+- consistent climb marks.
+
+**Its reviewed faults:**
+- a map that hides how routes connect;
+- invisible walls;
+- empty walks back;
+- missables with no warning.
+
+**Our route (section 7.1).** From the Whispering Bamboo Shrine, north on the meltwater road, to the Gate Terrace, then east down the processional way to the ossuary court in Frostmere.
+- **Next destination:** the ossuary bell tower, in view from the shrine.
+- **Detour:** a lookout on the cirque's south shoulder that returns through a one-way gate.
+- **Way back:** a new forecourt altar, and the straight axis back up to a lit waystone.
+- **New builds:** the waystone, two sealing pillars, the forecourt altar, the lookout and its gate, and a bronze bar on the court door.
+
+**For canon-world (section 7.2).** On the Twins' court:
+- The gate faces away from the shrine approach.
+- The court face the approaching player sees is the far stair, with lit braziers on its top tier. That stair is a decoy.
+- Fixes: leave the far-stair braziers unlit or break the stair; lay a made line along the wall leg; raise a smoke column from the gate's braziers; put a bronze bar on the barred door.
 
 ## 1. Sources and how to read the evidence
 
@@ -368,7 +404,7 @@ B1 The Beginning --upstream--> B2 The Lady's Rift (side pocket; optional rift bo
   - The chain's prompt shows only when the camera tilts up (W4).
   - The ledge past the chain ends at a dead-end walkway (W4).
 - **The map.**
-  - R3's main complaint is that it shows little of how routes connect. R3 picked a waypoint that looked close to the goal, travelled there, and found the real route far more roundabout, through empty ground. At times the map sent them the wrong way.
+  - R3's main complaint is that it shows little of how routes connect. The reviewer picked a waypoint that looked close to the goal, travelled there, and found the real route far more roundabout, through empty ground. At times the map sent the reviewer the wrong way.
   - R3 also reports invisible walls.
   - R5 names map flow among the game's core problems.
   - R8's verdict faults the readability and calls the exploration restrictive.
@@ -413,3 +449,160 @@ Section 7 builds the same functions from our own pieces:
 - lanterns tagged `AsuraLanternLight`;
 - the ossuary bells;
 - the rivers and roads in `Overworld.luau`.
+
+## 7. Asura's Path
+
+Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code comments use north for +Z, and the Twins' court notes below say where that matters.
+
+### 7.1 The route: Whispering Bamboo Shrine to the ossuary court
+
+**Why this route:**
+- **It is the world owner's next build.** The landmark loop is building Frostmere's colossal court, whose massing was approved on 4 Dec. Its gate, checkpoints, detour and way back are still open.
+- **It crosses a region boundary,** so it tests containment as well as guidance. It runs from the Bellwood (band 1–4) into Frostmere Heads (band 3–5). Frostmere branches off at the Bamboo Shrine, where a fighter who kept to the road has about 920 Essence, enough for L3 (`outputs/orchestration/LEVEL_BANDS_2026-12-08.md`).
+- **The court is a dead end,** in a cirque open only to the west. The way back has to be designed, as in the reference.
+
+**Names.**
+- The code reserves the court as `VenerableBaize`, centred at (-2000, 378, -4720). The canon map calls it Drust's ossuary court.
+- This section says "the ossuary court" and leaves the boss's name to canon-world and its activation to the orchestrator.
+
+**The route at a glance:**
+
+| Leg | Where | About | What leads the player |
+|---|---|---|---|
+| 0 | Bamboo Shrine altar (-2600, 220, -3600) | start | The bell tower and the icefall, in view to the north-east |
+| 1 | North on the meltwater road (`Altar_BambooShrine`→`S1_HeadwaterGorge`, main) into the river band | 600 studs | The road, the band pillar, two sealing pillars |
+| 2 | Out of the band, up to the Gate Terrace (-2600, 410, -4690) | 650 studs | The tower top, in view throughout |
+| 3 | East down the processional way to the forecourt (-2178, 373, -4720) | 380 studs | The axis, with the tower straight ahead |
+| 4 | The forecourt, then the court's west door | 70 studs | The door, the gravedigger, the altar |
+| D | Detour: the south shoulder lookout | 250 studs | A lantern on the shoulder |
+| B | The way back | | The altar's Travel page, the axis up to the terrace lantern, the road |
+
+**Lengths are estimates.** The road length to the terrace is the 1,700-stud edge less the straight run from the terrace to S1. In total the route is about 1,700 studs: 76 s at walking speed (22.4 studs/s) or 51 s sprinting (33.6). Section 8 lists the walk to time in Studio.
+
+**Leg 0: the start.**
+- The last 160 studs of the Bell Terrace road into the shrine see the tower top (Y 735), the belfry (665) and the court floor at 1,271 to 1,408 studs (samples along 1640 to 1800, `frostmere-sightlines.md` in the shared notes). A player who kneels at the shrine has the goal in view.
+- **Proposed objective line,** for `Objectives.COURT_LINES`, shown only once the court is live: *Its bell tower stands under the frozen falls, north-east of the Bamboo Shrine · from the shrine, take the meltwater road north to the gate terrace, then follow the processional way east, down to the forecourt.*
+- **Compass check:**
+  - the court lies 600 east and 1,120 north of the shrine;
+  - the road runs north to the terrace;
+  - the way runs east.
+- This pairs a far goal with a near direction (6.1, item 4).
+
+**Leg 1: into the river band.**
+- **Sightlines.** The road dips into the 250-stud river band between the Forest and the Snowfields. Between along 240 and 560, the icefall face below Y 600 drops out of view. The icefall lip and the tower top stay visible at every sample on this road (43 of 43); the belfry shows at 40 of 43. The tower is the one constant mark, as the smoking tower is in the reference's valley (section 4, Sightlines).
+- **The band pillar stands at the crossing.** It shows gold from L3. It is the threshold mark, as waterfalls are in the reference (section 3). It advises only and blocks nothing.
+- **Add one sealing pillar on each side of the dip,** each visible from the other (LANDMARK-BUILD-SPEC: sealing pillars as waypoints on major roads). They carry the player where the face is hidden.
+
+**Leg 2: up to the Gate Terrace.**
+- The road climbs out of the band.
+- The court floor shows from 654 to 1,271 studs out (13 samples).
+- The Sn01 road fight waits by the terrace at (-2655, 431, -4774), 49 studs past its edge.
+
+**The fork: the Gate Terrace (-2600, 410, -4690).**
+- **The two ways.** The main road runs on north to the Headwater Gorge (S1), the Snow Refuge altar and Vesperhold. The processional way leaves east.
+- **The reference's barrier checkpoint, without the barrier.** The player stands at a fork with the goal in view down one branch.
+- **A waystone shrine here** (LANDMARK-BUILD-SPEC: one at every fork):
+  - a lit lantern (`AsuraLanternLight`);
+  - two carved directions: north, the Snow Refuge; east, the ossuary;
+  - each sign names what can be seen down its way (rbx-openworld-ref R9).
+- **The gate's state belongs here too.** If the court needs a boss felled first, as the Twins' court needs the Abbot, the waystone says so. The player then learns it before walking 380 studs to the door.
+  - The forecourt stays open either way, because the Chapter gravedigger (M1-06) stands there.
+  - Boss levels go on court gates, never on region pillars (bands note, rule 4). The court door's sigil carries the level once the court has one.
+- **An unbarred arch at the head of the way frames the axis.** It is the low gate before the reveal that the colossal research asked for.
+
+**Leg 3: the processional way.**
+- It is 40 studs wide, falls at 7 degrees, and runs dead straight east for about 320 studs, from (-2556, 410, -4720) to (-2234, 373, -4720).
+- The bell tower's foot stands on the same axis at x -1758, its top at about 735, with the icefall face behind it (x about -1740, lip about 990). All the way down, the tower stands over the court: the reference's pagoda over the arena (step 15), in our own form.
+- Keep the way's centre clear of anything taller than eye height (about 5 studs), so the axis stays open.
+
+**Leg 4: the forecourt and the court.**
+- **Layout.** The forecourt is at (-2178, 373, -4720), with the approach slab from x -2150 to -2110. The court's door faces west (`Entrance = "-X"`), and its ring is 220 across.
+- **A new altar on the forecourt.** The reference brackets each fight with two checkpoints: one at the gate, and one inside the arena after the win (section 4, Return paths).
+  - Without an altar here, a death in the court sends the player back to the Bamboo Shrine: about 1,700 studs, 76 s on foot. The Twins' runback is 1,176 studs (53 s).
+  - An altar on the forecourt cuts the runback to about 60 studs. The colossal research also put the save point here.
+  - Keep it off the objective tracker's long-route list, so new players are not sent to it before the court is live (bands note, issue 3).
+- **The gravedigger names the way.** The Chapter gravedigger (M1-06) already stands at the ossuary forecourt. Use them as the person who names what waits inside and, after the fight, the road home: the reference's letter on the corpse and its spoken way back (steps 12 and 15). The wording is canon-world's.
+- **The door shows its state.** A bronze bar lies across the door while the court is shut for that player, and is gone once it opens. The state reads from the forecourt without text (section 4, Gates).
+
+**Detour: the south shoulder lookout (optional, new build).**
+- **Where.** A path leaves the Gate Terrace's south edge and passes out of sight of the axis within about 30 studs. It climbs the cirque's south arm to a ledge 60 to 100 studs above the court floor. The landmark loop places the line from its terrain survey.
+- **At the ledge:**
+  - one find;
+  - a view down into the court, so the boss's place reads before the fight;
+  - a view back south-west toward the Bamboo Shrine and the Bellwood, so the way home is in sight.
+- **The way down.** A gate in the forecourt's south side opens only from the lookout side (W9: a door that will not open from your side is a shortcut). Once opened, it stays open for that player, as M3-01 keeps opened walls open.
+- **If the ledge has no way down,** its path must look like a dead end from the terrace (a rail and a lantern), and it must pay (6.1, item 7).
+- **Alternative.** Follow the melt stream that the colossal research runs west from the court's pool, to the small stone bridge it proposes (`frostmere-colossal-research.md`).
+
+**The way back:**
+1. **By altar.** Travel from the forecourt altar to any lit altar.
+2. **On foot.** West up the processional way: the axis points straight at the terrace, so its waystone lantern is the target the whole climb. From the terrace, the road runs south about 1,250 studs to the Bamboo Shrine.
+3. **Onward instead of back.** From the terrace the main road continues north to S1 and the Snow Refuge altar. The court is a branch off the region's main road, so the player never has to retrace the whole route.
+
+**What the route relies on (for the landmark loop):**
+
+| Kind | Items |
+|---|---|
+| Landmarks | the ossuary bell tower (top about 735, belfry about 665); the icefall face (lip about 990); the Bamboo Shrine |
+| Sightlines | shrine to tower, belfry and court (1,271–1,408 studs); meltwater road to the tower top (43 of 43 samples); road to the court floor (654–1,271 studs); terrace to tower along the axis; court back to the terrace lantern |
+| Gates | the court's west door, with its state shown by a bronze bar (the requirement is the orchestrator's call); the waystone stating the same; the band pillar (advisory only); the one-way gate from the lookout |
+| Checkpoints | Bamboo Shrine (existing); forecourt altar (new) |
+| New builds | the terrace waystone and its lantern; two sealing pillars at the dip; the forecourt altar; the lookout path and its one-way gate; the bar on the court door |
+
+### 7.2 For canon-world: the Twins' court
+
+The canon map (section 5.5) asks this study for two things: how the turn at the clue standards should work, and what the gate shows from a distance. The geometry below comes from `Overworld.Courts.TwinSentinels`, the court dressing in `Overworld.luau`, and the M4-01 survey in `tools/test_twins_court.luau`. The court floor F is 179.
+
+**The layout as the player meets it.**
+- **The route.** From the Bamboo Shrine, the surveyed route heads east along z about -3330, toward the court's north-west corner.
+  - At (-2070, -3270) it turns south.
+  - It runs about 230 studs down the outside of the west wall (x -2050), past the clue standards at (-2050, -3210).
+  - At (-2030, -2980) it turns east for the last 130 studs to the gate at (-1900, -3000).
+- **The gate faces south (+Z),** on the court's far side from the shrine. Code comments call this side north.
+- **The far stair faces the approach.** The court's north face is broken masonry 9 to 15 studs high, except for its middle 120 studs, which the far stair fills: three worn tiers, with a lit brazier on each end of the top tier at about (-1940 and -1860, F+18.6, -3313).
+
+**The turn at the clue standards:**
+1. **The far stair is a decoy.** Its lit braziers face the approach leg, and the stair fills the only gap in that wall. Our own lit-fire language (altars, shrines, lanterns) reads it as the way in, so a player walks toward a side with no door.
+   - If the slope behind lets them onto the tiers, stepping down into the court's grounds gets them put back at the gate (`Gate.Grounds`). Unless a line explains the move, that is the kind of unexplained barrier the reviews criticise (section 5).
+   - **Fix, either:**
+     - leave the far-stair braziers unlit until the pair falls, so fire marks only the gate (the After scene then has two braziers to put out, not four); or
+     - break the stair's top tier, so it looks like a dead end from where it starts.
+2. **Make the turn visible from the leg before it.** Set the two standards so both are in view from the eastbound leg before the corner, with their cloth hanging toward the wall leg. The pair should frame the wall leg like a doorway.
+3. **Give the wall leg a made line.** Lay toppled column drums or paving on the verge every 20 to 30 studs, from the standards to the south-west corner. The leg then reads as a path, as the reference's timber walkways do (section 4, Terrain).
+
+**What the gate shows from a distance:**
+1. **From the turn, the door is hidden,** 230 studs down the wall and round the corner. Only things above the walls can show:
+   - The gate piers are 34 studs high, and their braziers sit at F+37.6, about 23 studs above the tallest wall segment.
+   - A sight line from eye height at the standards (about F+4) to those braziers crosses the west wall at about F+9. That is inside the range of the wall tops (F+8 to F+14), so the fires probably hide behind it.
+   - **Recommendation:** a smoke column from the pier braziers, rising well clear of the walls. From the standards it marks the far end of the wall leg.
+   - This matches the After scene's cold braziers with a thin smoke: before the fight, fire and a full column; after it, cold and thin.
+2. **At the corner, 130 studs out, the gate's state should read without text.** The Sealed line can only be read at the door. A bronze bar across the door, removed for a player once they have felled the Abbot, says barred or open from the corner. The reference's barrier reads as shut from its checkpoint (step 9) in the same way.
+3. **An alternative approach.** The court's own way (pad `Way`, centred at (-1790, -2850)) runs south from the forecourt down the shelf toward the Gateway Glade. From that side the gate faces the player all the way up. If the turn tests badly in Studio, the card could send players up the court's way instead.
+
+**One set of cues.**
+- **What rbx-openworld-ref proposes** for these legs:
+  - a bell toll from the bearing of RouteGuide's next step;
+  - signposts that name the landmark down each road;
+  - a test that checks each compass word against its leg.
+- **Nothing above conflicts with it.** The standards, the made line, the smoke and the bar are marks in the world, and the toll and the signposts can point at them.
+- **Keep one set.** If the toll is adopted, its next step at the turn should be the south-west corner, where the smoke rises.
+- **The card's direction word.** At 8 Dec 01:10, HEAD still tells the player to go north along the west wall (`Objectives.luau:249`). The one-word fix to "south" sits uncommitted in the working tree. Until it lands, the card and the compass disagree on this leg.
+
+## 8. Still to check
+
+**Video pass.** One agy-worker run after its quota returns (about 22:00 on 8 Dec), with an agy slot claimed first. It watches a first-time, unguided playthrough of the same segment and records:
+- where the player hesitates, looks around or turns back;
+- whether the barrier's threads can be seen from B3, as one guide summary says;
+- whether the pagoda over the arena can be seen from B4;
+- how long the walk back from the barrier's source takes on foot.
+
+**Studio checks for 7.1** (single client first, then two players, recorded separately):
+- At the Bamboo Shrine kneel point, at the default field of view: the tower top and the icefall lip are in frame.
+- From the terrace: the tower foot and the court floor along the axis. From the forecourt, looking west: the terrace lantern.
+- The walk from the shrine to the forecourt, including the Sn01 fight, timed at walking and at sprinting speed.
+- A raycast from eye height in the river-band dip to each sealing pillar.
+
+**Studio checks for 7.2:**
+- From the eastbound leg before the corner: are the far-stair braziers in view?
+- From the standards: are the pier braziers in view over the west wall?
+- Can a player get onto the far stair's tiers? If so, does stepping down put them back at the gate?
