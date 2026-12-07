@@ -513,3 +513,10 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 - **Files:** raw takes in `audio/voice_revoice/`; normalised with each speaker's group gain (Lin +7.3 dB, Hermit +5.1 dB) and a -2.0 dBFS limiter to `audio/normalised/voice_revoice/`; rows in `manifest_revoice.csv`; script `normalise_revoice.py`.
 - **Upload (8 Dec):** ids in `assets/CANON_REVOICE_UPLOADED.json`. Canon-world swaps them into `Voice_Lin_Greeting` and `Voice_Hermit_Weakness`.
 - **Record:** `outputs/research/opening-voice/OPENING_VO.md` section 9.
+
+## Wave 8: Skarn sound auditions (8 Dec 2026, ElevenLabs SFX chat, orchestrator item)
+
+- **Counter (`account_get_usage`, Starter):** 12,199 of 40,000 before, 12,352 after; overage 0 USD. The `estimate_only` call quoted 461, but each take billed at the usual per-second rate.
+- **Cost:** 153 credits for 14 takes of 5 sounds (wing whump, bolt crack and roll, ring hiss, roar, storm bed), each generated once on `eleven_text_to_sound_v3`.
+- **Files:** raw takes `outputs/research/sfx-auditions-2026-12/raw/skarn_*.mp3`; processed files and a listening page in `auditions/skarn/`; `process_auditions.py --set skarn`.
+- **Record:** prompts, measurements, provisional picks and proposed settings are in `SFX_AUDITIONS.md` section 12. Nothing is uploaded; the picks wait for the ear ranking, and the wiring goes through the Wyrm chat and Combat Systems.
