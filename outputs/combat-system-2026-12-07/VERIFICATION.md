@@ -181,7 +181,7 @@ Not run.
 
 ## Known gaps
 
-- Nothing on screen marks a recoiling foe or a foe held to its recovery; the data is now in the snapshot (`Open`). The HUD owner has the request (parry window from `Settings.Posture.DeflectWindow`, a clean-dodge callout, an armoured callout).
+- A recoiling foe, or one held to its recovery, is marked OPEN on its plate since mainline `4d3c2fa` (it reads the snapshot's `Open` flag), and a paid dodge and an armoured contact have their own callouts. Whether a player reads those marks in a fight has not been checked in Play.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) has not been felt in Play by anyone.
