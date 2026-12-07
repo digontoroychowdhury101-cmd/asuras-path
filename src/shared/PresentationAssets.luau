@@ -92,6 +92,12 @@ Assets.Audio = {
 	Voice_Hermit_GreetingBells = "rbxassetid://73878817282037", -- the same spoken greeting, with the bell choice added
 	Voice_Hermit_Trade = "rbxassetid://108544647304841",
 	Voice_Hermit_Weakness = "rbxassetid://100994058203291",
+	-- The prologue, read by Lin (outputs/research/opening-voice/OPENING_VO.md). Ids come from assets/OPENING_VO_UPLOADED.json,
+	-- Approved rows only; a blank slot plays nothing and the cards keep their beat.
+	Voice_Opening_1 = "rbxassetid://103522478670124",
+	Voice_Opening_2 = "rbxassetid://73913776420918",
+	Voice_Opening_3 = "rbxassetid://98789531685352",
+	Voice_Opening_4 = "rbxassetid://100419246892003",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).

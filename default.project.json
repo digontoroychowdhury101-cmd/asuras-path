@@ -1175,6 +1175,9 @@
             "PrologueController": {
               "$path": "src/client/Controllers/PrologueController.luau"
             },
+            "OpeningVoice": {
+              "$path": "src/client/Controllers/OpeningVoice.luau"
+            },
             "EndingController": {
               "$path": "src/client/Controllers/EndingController.luau"
             },

@@ -1,0 +1,75 @@
+--!strict
+-- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/OpeningVoice
+-- The voiced prologue (7 Dec 2026). Lin reads each card from one clip; the card's second line fades in as she
+-- reaches it. Offsets are measured on the normalised clips (outputs/research/opening-voice/OPENING_VO.md, section 3).
+-- The cards keep their own clock from this table, so a clip that is blank, blocked or slow changes nothing on
+-- screen: a clip still unloaded `Late` seconds after its cue is stopped rather than allowed to start over the next card.
+local ContentProvider = game:GetService("ContentProvider")
+local SoundService = game:GetService("SoundService")
+
+local Audio = require(script.Parent:WaitForChild("SpatialAudio") :: ModuleScript) :: any
+
+export type Card = { Key: string, Line: string, Sub: string, SubAt: number, Length: number }
+
+local Voice = {}
+Voice.Lead = 0.35 -- Lin starts this long after the card begins to fade in
+Voice.Tail = 0.7 -- the card holds this long after her clip ends
+Voice.Late = 0.4 -- a clip not loaded this long after its cue is dropped for its card
+Voice.PreloadWait = 1.5 -- the most the first card waits behind the veil for the clips to arrive
+
+-- SubAt: where the second line's speech starts inside the clip. Length: the clip's length. Both in seconds.
+Voice.Cards = table.freeze({
+	table.freeze({ Key = "Voice_Opening_1", Line = "Anselm devoured the souls of his disciples.", Sub = "THE SPLINTERING", SubAt = 4.58, Length = 5.72 }),
+	table.freeze({ Key = "Voice_Opening_2", Line = "The celestial pillars shattered. The Abyss awoke.",
+		Sub = "Six Fallen Sovereigns bind the living to the dead.", SubAt = 5.30, Length = 8.67 }),
+	table.freeze({ Key = "Voice_Opening_3", Line = "You are the Emissary, a phantom without an afterlife.",
+		Sub = "The ferryman will not carry a soul still bound by six chains.", SubAt = 5.58, Length = 9.87 }),
+	table.freeze({ Key = "Voice_Opening_4", Line = "Lay the six sovereigns to rest.",
+		Sub = "Harvest Qi. Kindle the altars. Choose your path beyond death.", SubAt = 3.38, Length = 8.83 }),
+}) :: { Card }
+
+-- Seconds from the card's start: when its second line fades in, and when the card begins to fade out.
+function Voice.subAt(card: Card): number
+	return Voice.Lead + card.SubAt
+end
+function Voice.ends(card: Card): number
+	return Voice.Lead + card.Length + Voice.Tail
+end
+
+-- Fetches the clips while the veil waits. Returns a check that reads true once the fetch is over, loaded or not.
+function Voice.preload(): () -> boolean
+	local done = false
+	task.spawn(function()
+		local sounds: { Sound } = {}
+		for _, card in Voice.Cards do
+			local id = Audio.id(card.Key)
+			if id ~= "" then
+				local probe = Instance.new("Sound")
+				probe.SoundId = id
+				table.insert(sounds, probe)
+			end
+		end
+		if #sounds > 0 then pcall(ContentProvider.PreloadAsync, ContentProvider, sounds) end
+		for _, probe in sounds do probe:Destroy() end
+		done = true
+	end)
+	return function() return done end
+end
+
+-- Starts a card's clip on the Dialogue bus (music and ambience duck under it). Nil when the slot is blank.
+function Voice.speak(card: Card): Sound?
+	local clip = Audio.play(card.Key, SoundService, nil, false, 1, "ClipLength") :: Sound?
+	if clip then
+		task.delay(Voice.Late, function()
+			if not clip.IsLoaded then Audio.stop(clip) end
+		end)
+	end
+	return clip
+end
+
+-- Ends a clip now (skip, or the card is over). Safe on nil and on a clip already released.
+function Voice.hush(clip: Sound?)
+	Audio.stop(clip)
+end
+
+return Voice

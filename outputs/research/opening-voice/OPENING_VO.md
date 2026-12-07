@@ -2,7 +2,7 @@
 
 7 December 2026. The first-journey opening is the four-card prologue a new player sees after "Begin Journey" (`src/client/Controllers/PrologueController.luau`, started from `src/client/Bootstrap.client.luau:268-283`). Until now it was text only. This file records the voiced version: the script, the line table, the files, and how the timing works without audio.
 
-Status (8 Dec 2026, 00:05 AEDT): lines generated, measured and normalised. The wiring (`src/client/Controllers/OpeningVoice.luau` and the prologue's new card loop) and its test (`tools/test_opening_voice.luau`, 84 passed, 0 failed in a clean HEAD copy) are written. They land once the UI rebuild owner agrees the claim on `PrologueController.luau`. Upload and Studio checks are not done yet (see "Still owed").
+Status (8 Dec 2026, 00:50 AEDT): wired and uploaded. `src/client/Controllers/OpeningVoice.luau` holds the cards and their timing; `PrologueController.luau` plays one clip per card (claim agreed with the UI rebuild owner). The four clips are Audio assets, all Approved, and their ids are in `PresentationAssets.Audio`. `tools/test_opening_voice.luau` passes 89 of 89, and `verify_all` passed on a clean copy of 6f48cdf plus this change (rebased onto 8b66385, focused tests and the place build pass again). Studio checks are next (see "Still owed").
 
 ## 1. Which script is approved
 
@@ -39,14 +39,14 @@ One clip per card. A card's first line is on screen from the card's start; its s
 
 | Line | Card | Subtitle text | Spoken as | File (normalised, uploaded) | Asset id | Start (s) | Duration (s) | Clip offset (s) |
 |---|---|---|---|---|---|---|---|---|
-| 1a | 1 | Anselm devoured the souls of his disciples. | as written | `normalised/voice_opening/opening_1.mp3` | pending upload | 0.41 | 3.06 | 0.06 |
-| 1b | 1 | THE SPLINTERING | "The Splintering." | same clip | pending upload | 4.93 | 0.98 | 4.58 |
-| 2a | 2 | The celestial pillars shattered. The Abyss awoke. | as written | `normalised/voice_opening/opening_2.mp3` | pending upload | 7.99 | 3.92 | 0.10 |
-| 2b | 2 | Six Fallen Sovereigns bind the living to the dead. | as written | same clip | pending upload | 13.19 | 3.26 | 5.30 |
-| 3a | 3 | You are the Emissary, a phantom without an afterlife. | as written | `normalised/voice_opening/opening_3.mp3` | pending upload | 18.42 | 4.06 | 0.04 |
-| 3b | 3 | The ferryman will not carry a soul still bound by six chains. | as written | same clip | pending upload | 23.96 | 4.12 | 5.58 |
-| 4a | 4 | Lay the six sovereigns to rest. | as written | `normalised/voice_opening/opening_4.mp3` | pending upload | 30.13 | 2.16 | 0.06 |
-| 4b | 4 | Harvest Qi. Kindle the altars. Choose your path beyond death. | "Qi" sent as IPA /tʃiː/ | same clip | pending upload | 33.45 | 5.34 | 3.38 |
+| 1a | 1 | Anselm devoured the souls of his disciples. | as written | `normalised/voice_opening/opening_1.mp3` | `103522478670124` | 0.41 | 3.06 | 0.06 |
+| 1b | 1 | THE SPLINTERING | "The Splintering." | same clip | `103522478670124` | 4.93 | 0.98 | 4.58 |
+| 2a | 2 | The celestial pillars shattered. The Abyss awoke. | as written | `normalised/voice_opening/opening_2.mp3` | `73913776420918` | 7.99 | 3.92 | 0.10 |
+| 2b | 2 | Six Fallen Sovereigns bind the living to the dead. | as written | same clip | `73913776420918` | 13.19 | 3.26 | 5.30 |
+| 3a | 3 | You are the Emissary, a phantom without an afterlife. | as written | `normalised/voice_opening/opening_3.mp3` | `98789531685352` | 18.42 | 4.06 | 0.04 |
+| 3b | 3 | The ferryman will not carry a soul still bound by six chains. | as written | same clip | `98789531685352` | 23.96 | 4.12 | 5.58 |
+| 4a | 4 | Lay the six sovereigns to rest. | as written | `normalised/voice_opening/opening_4.mp3` | `100419246892003` | 30.13 | 2.16 | 0.06 |
+| 4b | 4 | Harvest Qi. Kindle the altars. Choose your path beyond death. | "Qi" sent as IPA /tʃiː/ | same clip | `100419246892003` | 33.45 | 5.34 | 3.38 |
 
 Card timing (seconds on the same clock):
 
@@ -81,7 +81,7 @@ The card clock comes from the table, never from the sound. So:
 | opening_3 | You are the Emissary, a phantom without an afterlife. [pause] The ferryman will not carry a soul still bound by six chains. | 123 |
 | opening_4 | Lay the six sovereigns to rest. [pause] Harvest /tʃiː/. Kindle the altars. Choose your path beyond death. | 105 |
 
-- Counter: 11,129 of 40,000 before, 11,759 after; overage 0 USD. Listed prices sum to 404. The gap of 226 matches the under-count seen in earlier waves (`audio.md:102`), or the ElevenLabs SFX chat spent on the shared account in the same minutes; I can't tell which.
+- Counter: 11,129 of 40,000 before; overage 0 USD. These four clips cost their listed 404. The counter read 11,759 afterwards because the ElevenLabs SFX chat generated its set (226) on the shared account in the same minutes: its before-reading, 11,533, is 11,129 plus 404 (`audio.md`, wave 6).
 - Word timing: ElevenLabs Scribe alignment (0 credits) agrees with the measured pauses to within 0.05 s. It echoes the prompt text, so it confirms timing, not pronunciation. "Harvest Qi." lasts 1.04 s, which fits one spoken syllable for "Qi", not a read-out of the IPA.
 
 ## 6. Files and loudness
@@ -98,12 +98,12 @@ Normalised for upload: `audio/normalised/voice_opening/`, made by `audio/normali
 
 Lin's dialogue clips sit at -19.5 to -21.3 LUFS (`manifest.csv`), so the narrator and Lin at the bonfire play at the same level.
 
+Uploaded 8 Dec 2026, about 00:30 AEDT, as Audio assets through Open Cloud `assets/v1`, sent from the Development Studio window (`open_cloud_invoke`). The creator is the place's owner account, which also owns Lin's other lines. Display names are "AP Voice Lin Prologue 1" to "4", after "AP Voice Lin Greeting". All four were Approved at the readback a few minutes later. Ids, operation ids, sha256 and moderation state are in `assets/OPENING_VO_UPLOADED.json`. The test checks that each slot in `PresentationAssets.Audio` holds its Approved ledger id, or stays blank for any other state.
+
 ## 7. Still owed
 
-- Upload the four normalised files as Audio assets (Open Cloud assets/v1 through the Studio MCP) and record ids and moderation in `assets/OPENING_VO_UPLOADED.json`. Only Approved ids go into `PresentationAssets.Audio`.
-- Wire the clips and timed subtitles into `PrologueController.luau` (claim agreed with the UI rebuild owner first). The change is ready in a scratch copy; the claim was asked at 23:02 and 23:58 on 7 Dec, with no reply yet.
-- Studio access: in this chat the Studio MCP fails to connect ("Server's protocol version is not supported: 2026-07-28"). It is a user-configured server, so the chat cannot re-dial it. The upload and the Studio checks need a reconnect, or another chat with Studio access.
-- Studio checks, single client and two players: first entry, skip, missing or late audio, respawn, rejoin.
+- Studio checks, single client and two players: first entry, skip, missing or late audio, respawn, rejoin (queue item 11 in `work/STUDIO_QUEUE.md`). Then Save to Development from the tested commit. Never Publish.
+- Studio access: this chat's own Studio connector fails its protocol check ("Server's protocol version is not supported: 2026-07-28"). The repo's shim, `tools/run_studiomcp.py`, reaches the same Studio, and the upload went through it.
 - agy-worker listening audit of the four clips (pronunciation of "Anselm" and "Qi", delivery), queued until agy's quota returns about 22:00 on 8 Dec.
 
 ## 8. Pattern for later story beats
