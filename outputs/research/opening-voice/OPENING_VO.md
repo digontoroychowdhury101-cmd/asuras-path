@@ -102,8 +102,7 @@ Uploaded 8 Dec 2026, about 00:30 AEDT, as Audio assets through Open Cloud `asset
 
 ## 7. Still owed
 
-- Studio checks, single client and two players: first entry, skip, missing or late audio, respawn, rejoin (queue item 11 in `work/STUDIO_QUEUE.md`). Then Save to Development from the tested commit. Never Publish.
-- Studio access: this chat's own Studio connector fails its protocol check ("Server's protocol version is not supported: 2026-07-28"). The repo's shim, `tools/run_studiomcp.py`, reaches the same Studio, and the upload went through it.
+- Studio checks: done 8 Dec, saved as Development v461 (section 10).
 - agy-worker listening audit of the four clips (pronunciation of "Anselm" and "Qi", delivery), queued until agy's quota returns about 22:00 on 8 Dec.
 
 ## 8. Pattern for later story beats
@@ -129,3 +128,19 @@ The creator approved re-recording these two lines (orchestrator, 01:26 on 8 Dec)
 - **Playback:** the Hermit's clip is over 12 s, but NPC lines play with `"ClipLength"` (`SpatialAudio.luau:167`), so nothing cuts it short.
 - **Ledger:** `assets/CANON_REVOICE_UPLOADED.json`, in the same row format as `OPENING_VO_UPLOADED.json`.
 - **Owed:** canon-world's wiring commit, and the agy listening audit after 22:00 on 8 Dec, together with the four opening clips.
+
+## 10. Studio results, queue item 11 (8 Dec 2026)
+
+Development place, single client and two players run apart. Saved as **v461** from `f1dd6d18` (SourceDigest 393 / 5,830,121 / 2054541051 before Play and before the save; PreSaveAssetCheck PASS 52). Never published.
+
+**Harness.** `tools/qa/opening_voice_check.py` injects `tools/qa/OpeningVoiceProbe.{server,client}.luau`. A script can't fake input, so the client probe posts each click or key as a request, and the driver performs it through the Studio MCP input tools. Begin Journey and Enter the Path are real clicks, and Space and W are real keys. Each check compares a record with the line table in `OpeningVoice.luau`, so a change to the table moves the expectations with it. The results are in `studio/`.
+
+**First run, on `db23869` (`studio/20261208-075156-single.json`): 101 of 119.** A new clip took 0.31–0.45 s to load in Studio even when cached. The 0.4 s late cut therefore stopped clips 1–3 of the first entry, and three of the four in the respawn replay, just before they arrived. The cards kept their timing, as designed. Fix `f1dd6d18`: the cut equals the card's hold after the clip (0.7 s). A clip that starts d late ends inside its card whenever d is at most the hold (section 4). The probe's end check also counted from the cue, where it should count from the load.
+
+| Run | Build | What it does | Result |
+| --- | --- | --- | --- |
+| Single client, Play 1 | `f1dd6d18`, Studio focused, heavy.lock free | First entry (real clicks), then replays: skip (real Space), missing audio (slot 2 blank, slot 3 a dead id), respawn (killed at 8.8 s, back at 12.9 s) | PASS 35 + 18 + 31 + 35. Every card on the table's beat. Each clip is made once, loads 0.27–0.51 s after its cue, and ends inside its card. Skip stops the clip and lifts the veil within 0.02 s. Missing audio keeps the timing. After the veil, 1 s of W walks. |
+| Single client, Play 2 (rejoin) | same | A fresh join (Studio's mock persistence makes every Play a newcomer): real entry with a skip | PASS 19/19, then walks |
+| Two players | same, heavy.lock held 08:19–08:23 | `ExecuteMultiplayerTestAsync(2)`: Player1 the full prologue, Player2 missing audio. Test clients take no clicks, so the probe calls `PrologueController.Play(force)` | PASS 34 + 31. Both clients reported, and no clip reached the server. Paging-bound: free memory fell to 40 MB, and page-ins ran at a median of 3,732/s. So this run is functional evidence, not timing. |
+
+The two-player harness prints one report a line. The first run's single summary line nested JSON inside JSON, and the console garbled it.

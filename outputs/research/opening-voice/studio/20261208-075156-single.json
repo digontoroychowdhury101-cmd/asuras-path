@@ -1,0 +1,331 @@
+{
+ "label": "single",
+ "records": {
+  "Player1": [
+   {
+    "acted": false,
+    "path": "entry",
+    "creationClickAt": 5.63,
+    "banner": true,
+    "liftAt": 40.44,
+    "walk": {
+     "first": 22.6
+    },
+    "titleClickAt": 2.51,
+    "cards": [
+     {
+      "sub": "THE SPLINTERING",
+      "line": "Anselm devoured the souls of his disciples.",
+      "setAt": 0,
+      "out": 6.81,
+      "subShown": 4.99,
+      "peak": 0,
+      "lineShown": 0.02
+     },
+     {
+      "sub": "Six Fallen Sovereigns bind the living to the dead.",
+      "line": "The celestial pillars shattered. The Abyss awoke.",
+      "setAt": 7.57,
+      "out": 17.31,
+      "subShown": 13.24,
+      "peak": 0,
+      "lineShown": 7.59
+     },
+     {
+      "sub": "The ferryman will not carry a soul still bound by six chains.",
+      "line": "You are the Emissary, a phantom without an afterlife.",
+      "setAt": 18.1,
+      "out": 29.01,
+      "subShown": 24.01,
+      "peak": 0,
+      "lineShown": 18.11
+     },
+     {
+      "sub": "Harvest Qi. Kindle the altars. Choose your path beyond death.",
+      "line": "Lay the six sovereigns to rest.",
+      "setAt": 29.73,
+      "out": 39.64,
+      "subShown": 33.51,
+      "peak": 0,
+      "lineShown": 29.74
+     }
+    ],
+    "altars": "Altar_SanctuaryBonfire",
+    "mode": "full",
+    "clips": [
+     {
+      "gone": 0.78,
+      "name": "Asura_Voice_Opening_1",
+      "left": false,
+      "id": "rbxassetid://103522478670124",
+      "pos": 0,
+      "made": 0.36,
+      "playing": 0.36
+     },
+     {
+      "gone": 8.33,
+      "name": "Asura_Voice_Opening_2",
+      "left": false,
+      "id": "rbxassetid://73913776420918",
+      "pos": 0,
+      "made": 7.93,
+      "playing": 7.93
+     },
+     {
+      "gone": 18.82,
+      "name": "Asura_Voice_Opening_3",
+      "left": false,
+      "id": "rbxassetid://98789531685352",
+      "pos": 0,
+      "made": 18.42,
+      "playing": 18.42
+     },
+     {
+      "gone": 39.31,
+      "id": "rbxassetid://100419246892003",
+      "stopped": 39.31,
+      "left": false,
+      "name": "Asura_Voice_Opening_4",
+      "pos": 0,
+      "loaded": 30.44,
+      "length": 8.83,
+      "made": 30.13,
+      "playing": 30.13
+     }
+    ],
+    "goneAt": 41.83
+   },
+   {
+    "cards": [
+     {
+      "sub": "THE SPLINTERING",
+      "line": "Anselm devoured the souls of his disciples.",
+      "setAt": 0,
+      "out": 6.81,
+      "subShown": 4.95,
+      "peak": 0,
+      "lineShown": 0.02
+     },
+     {
+      "sub": "Six Fallen Sovereigns bind the living to the dead.",
+      "line": "The celestial pillars shattered. The Abyss awoke.",
+      "setAt": 7.6,
+      "out": 9.93,
+      "peak": 0,
+      "lineShown": 7.62
+     }
+    ],
+    "path": "replay",
+    "banner": true,
+    "actAt": 9.91,
+    "clips": [
+     {
+      "gone": 6.53,
+      "id": "rbxassetid://103522478670124",
+      "stopped": 6.53,
+      "left": false,
+      "name": "Asura_Voice_Opening_1",
+      "pos": 0,
+      "loaded": 0.8,
+      "length": 5.72,
+      "made": 0.4,
+      "playing": 0.4
+     },
+     {
+      "gone": 9.92,
+      "id": "rbxassetid://73913776420918",
+      "left": false,
+      "name": "Asura_Voice_Opening_2",
+      "pos": 1.6,
+      "loaded": 8.32,
+      "length": 8.67,
+      "made": 7.93,
+      "playing": 7.93
+     }
+    ],
+    "acted": true,
+    "altars": "Altar_SanctuaryBonfire",
+    "mode": "skip",
+    "liftAt": 9.93,
+    "goneAt": 11.33
+   },
+   {
+    "acted": false,
+    "path": "replay",
+    "banner": true,
+    "liftAt": 40.4,
+    "cards": [
+     {
+      "sub": "THE SPLINTERING",
+      "line": "Anselm devoured the souls of his disciples.",
+      "setAt": 0,
+      "out": 6.8,
+      "subShown": 4.95,
+      "peak": 0,
+      "lineShown": 0.02
+     },
+     {
+      "sub": "Six Fallen Sovereigns bind the living to the dead.",
+      "line": "The celestial pillars shattered. The Abyss awoke.",
+      "setAt": 7.55,
+      "out": 17.33,
+      "subShown": 13.23,
+      "peak": 0,
+      "lineShown": 7.57
+     },
+     {
+      "sub": "The ferryman will not carry a soul still bound by six chains.",
+      "line": "You are the Emissary, a phantom without an afterlife.",
+      "setAt": 18.05,
+      "out": 29,
+      "subShown": 24,
+      "peak": 0,
+      "lineShown": 18.07
+     },
+     {
+      "sub": "Harvest Qi. Kindle the altars. Choose your path beyond death.",
+      "line": "Lay the six sovereigns to rest.",
+      "setAt": 29.78,
+      "out": 39.66,
+      "subShown": 33.53,
+      "peak": 0,
+      "lineShown": 29.8
+     }
+    ],
+    "altars": "Altar_SanctuaryBonfire",
+    "mode": "missing",
+    "clips": [
+     {
+      "gone": 6.52,
+      "id": "rbxassetid://103522478670124",
+      "stopped": 6.52,
+      "left": false,
+      "name": "Asura_Voice_Opening_1",
+      "pos": 0,
+      "loaded": 0.8,
+      "length": 5.72,
+      "made": 0.4,
+      "playing": 0.4
+     },
+     {
+      "gone": 18.8,
+      "name": "Asura_Voice_Opening_3",
+      "left": false,
+      "id": "rbxassetid://1",
+      "pos": 0,
+      "made": 18.38,
+      "playing": 18.38
+     },
+     {
+      "gone": 39.33,
+      "id": "rbxassetid://100419246892003",
+      "stopped": 39.33,
+      "left": false,
+      "name": "Asura_Voice_Opening_4",
+      "pos": 0,
+      "loaded": 30.48,
+      "length": 8.83,
+      "made": 30.12,
+      "playing": 30.12
+     }
+    ],
+    "goneAt": 41.8
+   },
+   {
+    "cards": [
+     {
+      "sub": "THE SPLINTERING",
+      "line": "Anselm devoured the souls of his disciples.",
+      "setAt": 0,
+      "out": 6.81,
+      "subShown": 4.95,
+      "peak": 0,
+      "lineShown": 0.02
+     },
+     {
+      "sub": "Six Fallen Sovereigns bind the living to the dead.",
+      "line": "The celestial pillars shattered. The Abyss awoke.",
+      "setAt": 7.75,
+      "out": 17.31,
+      "subShown": 13.25,
+      "peak": 0,
+      "lineShown": 7.78
+     },
+     {
+      "sub": "The ferryman will not carry a soul still bound by six chains.",
+      "line": "You are the Emissary, a phantom without an afterlife.",
+      "setAt": 18.05,
+      "out": 29,
+      "subShown": 24,
+      "peak": 0,
+      "lineShown": 18.06
+     },
+     {
+      "sub": "Harvest Qi. Kindle the altars. Choose your path beyond death.",
+      "line": "Lay the six sovereigns to rest.",
+      "setAt": 29.78,
+      "out": 39.66,
+      "subShown": 33.52,
+      "peak": 0,
+      "lineShown": 29.8
+     }
+    ],
+    "path": "replay",
+    "banner": true,
+    "actAt": 8.78,
+    "clips": [
+     {
+      "gone": 0.82,
+      "name": "Asura_Voice_Opening_1",
+      "left": false,
+      "id": "rbxassetid://103522478670124",
+      "pos": 0,
+      "made": 0.4,
+      "playing": 0.4
+     },
+     {
+      "gone": 8.31,
+      "name": "Asura_Voice_Opening_2",
+      "left": false,
+      "id": "rbxassetid://73913776420918",
+      "pos": 0,
+      "made": 7.91,
+      "playing": 7.91
+     },
+     {
+      "gone": 28.7,
+      "id": "rbxassetid://98789531685352",
+      "stopped": 28.7,
+      "left": false,
+      "name": "Asura_Voice_Opening_3",
+      "pos": 0,
+      "loaded": 18.83,
+      "length": 9.87,
+      "made": 18.43,
+      "playing": 18.43
+     },
+     {
+      "gone": 30.53,
+      "name": "Asura_Voice_Opening_4",
+      "left": false,
+      "id": "rbxassetid://100419246892003",
+      "pos": 0,
+      "made": 30.12,
+      "playing": 30.12
+     }
+    ],
+    "respawnedAt": 12.92,
+    "acted": true,
+    "altars": "Altar_SanctuaryBonfire",
+    "mode": "respawn",
+    "liftAt": 40.4,
+    "goneAt": 41.8
+   }
+  ]
+ },
+ "extra": {
+  "nonce": "27c784ff",
+  "players": 1
+ },
+ "checks": "Player1 entry:full  28/35 passed\n  PASS  cards shown  4 of 4 expected\n  PASS  card 1 text  Anselm devoured the souls of his disciples.\n  PASS  card 1 starts 0.00  set 0 shown 0.02\n  PASS  card 1 second line at 4.93  4.99\n  PASS  card 1 fades out at 6.77  6.81\n  PASS  clip 1 made once at 0.35  1 at 0.36\n  FAIL  clip 1 loads and plays  loaded None playing 0.36\n  FAIL  clip 1 plays to its end (5.72 s)  gone 0.78 length None\n  PASS  card 2 text  The celestial pillars shattered. The Abyss awoke.\n  PASS  card 2 starts 7.54  set 7.57 shown 7.59\n  PASS  card 2 second line at 13.19  13.24\n  PASS  card 2 fades out at 17.26  17.31\n  PASS  clip 2 made once at 7.89  1 at 7.93\n  FAIL  clip 2 loads and plays  loaded None playing 7.93\n  FAIL  clip 2 plays to its end (8.67 s)  gone 8.33 length None\n  PASS  card 3 text  You are the Emissary, a phantom without an afterlife.\n  PASS  card 3 starts 18.03  set 18.1 shown 18.11\n  PASS  card 3 second line at 23.96  24.01\n  PASS  card 3 fades out at 28.95  29.01\n  PASS  clip 3 made once at 18.38  1 at 18.42\n  FAIL  clip 3 loads and plays  loaded None playing 18.42\n  FAIL  clip 3 plays to its end (9.87 s)  gone 18.82 length None\n  PASS  card 4 text  Lay the six sovereigns to rest.\n  PASS  card 4 starts 29.72  set 29.73 shown 29.74\n  PASS  card 4 second line at 33.45  33.51\n  PASS  card 4 fades out at 39.60  39.64\n  PASS  clip 4 made once at 30.07  1 at 30.13\n  PASS  clip 4 loads and plays  loaded 30.44 playing 30.13\n  FAIL  clip 4 plays to its end (8.83 s)  gone 39.31 length 8.83\n  PASS  no clip beyond the cards shown  \n  PASS  no clip left after the veil  \n  PASS  veil lifts at 40.37  40.44\n  PASS  veil gone 1.4 s after the lift  40.44 -> 41.83\n  PASS  handoff banner shown  True\n  PASS  walks after the veil (1 s of W)  {\"first\": 22.6}\nPlayer1 replay:skip  17/18 passed\n  PASS  cards shown  2 of 2 expected\n  PASS  card 1 text  Anselm devoured the souls of his disciples.\n  PASS  card 1 starts 0.00  set 0 shown 0.02\n  PASS  card 1 second line at 4.93  4.95\n  PASS  card 1 fades out at 6.77  6.81\n  PASS  clip 1 made once at 0.35  1 at 0.4\n  PASS  clip 1 loads and plays  loaded 0.8 playing 0.4\n  FAIL  clip 1 plays to its end (5.72 s)  gone 6.53 length 5.72\n  PASS  card 2 text  The celestial pillars shattered. The Abyss awoke.\n  PASS  card 2 starts 7.54  set 7.6 shown 7.62\n  PASS  clip 2 made once at 7.89  1 at 7.93\n  PASS  clip 2 loads and plays  loaded 8.32 playing 7.93\n  PASS  clip 2 stops at the skip  gone 9.92 skip 9.91\n  PASS  no clip beyond the cards shown  \n  PASS  no clip left after the veil  \n  PASS  veil starts lifting at the skip  lift 9.93 skip 9.91\n  PASS  veil gone 1.4 s after the lift  9.93 -> 11.33\n  PASS  handoff banner shown  True\nPlayer1 replay:missing  29/31 passed\n  PASS  cards shown  4 of 4 expected\n  PASS  card 1 text  Anselm devoured the souls of his disciples.\n  PASS  card 1 starts 0.00  set 0 shown 0.02\n  PASS  card 1 second line at 4.93  4.95\n  PASS  card 1 fades out at 6.77  6.8\n  PASS  clip 1 made once at 0.35  1 at 0.4\n  PASS  clip 1 loads and plays  loaded 0.8 playing 0.4\n  FAIL  clip 1 plays to its end (5.72 s)  gone 6.52 length 5.72\n  PASS  card 2 text  The celestial pillars shattered. The Abyss awoke.\n  PASS  card 2 starts 7.54  set 7.55 shown 7.57\n  PASS  card 2 second line at 13.19  13.23\n  PASS  card 2 fades out at 17.26  17.33\n  PASS  card 2 blank slot: no clip, timing kept  0 clips\n  PASS  card 3 text  You are the Emissary, a phantom without an afterlife.\n  PASS  card 3 starts 18.03  set 18.05 shown 18.07\n  PASS  card 3 second line at 23.96  24\n  PASS  card 3 fades out at 28.95  29\n  PASS  clip 3 made once at 18.38  1 at 18.38\n  PASS  clip 3 never loads and is stopped at the 0.4 s check  loaded None gone 18.8\n  PASS  card 4 text  Lay the six sovereigns to rest.\n  PASS  card 4 starts 29.72  set 29.78 shown 29.8\n  PASS  card 4 second line at 33.45  33.53\n  PASS  card 4 fades out at 39.60  39.66\n  PASS  clip 4 made once at 30.07  1 at 30.12\n  PASS  clip 4 loads and plays  loaded 30.48 playing 30.12\n  FAIL  clip 4 plays to its end (8.83 s)  gone 39.33 length 8.83\n  PASS  no clip beyond the cards shown  \n  PASS  no clip left after the veil  \n  PASS  veil lifts at 40.37  40.4\n  PASS  veil gone 1.4 s after the lift  40.4 -> 41.8\n  PASS  handoff banner shown  True\nPlayer1 replay:respawn  27/35 passed\n  PASS  cards shown  4 of 4 expected\n  PASS  card 1 text  Anselm devoured the souls of his disciples.\n  PASS  card 1 starts 0.00  set 0 shown 0.02\n  PASS  card 1 second line at 4.93  4.95\n  PASS  card 1 fades out at 6.77  6.81\n  PASS  clip 1 made once at 0.35  1 at 0.4\n  FAIL  clip 1 loads and plays  loaded None playing 0.4\n  FAIL  clip 1 plays to its end (5.72 s)  gone 0.82 length None\n  PASS  card 2 text  The celestial pillars shattered. The Abyss awoke.\n  FAIL  card 2 starts 7.54  set 7.75 shown 7.78\n  PASS  card 2 second line at 13.19  13.25\n  PASS  card 2 fades out at 17.26  17.31\n  PASS  clip 2 made once at 7.89  1 at 7.91\n  FAIL  clip 2 loads and plays  loaded None playing 7.91\n  FAIL  clip 2 plays to its end (8.67 s)  gone 8.31 length None\n  PASS  card 3 text  You are the Emissary, a phantom without an afterlife.\n  PASS  card 3 starts 18.03  set 18.05 shown 18.06\n  PASS  card 3 second line at 23.96  24\n  PASS  card 3 fades out at 28.95  29\n  PASS  clip 3 made once at 18.38  1 at 18.43\n  PASS  clip 3 loads and plays  loaded 18.83 playing 18.43\n  FAIL  clip 3 plays to its end (9.87 s)  gone 28.7 length 9.87\n  PASS  card 4 text  Lay the six sovereigns to rest.\n  PASS  card 4 starts 29.72  set 29.78 shown 29.8\n  PASS  card 4 second line at 33.45  33.52\n  PASS  card 4 fades out at 39.60  39.66\n  PASS  clip 4 made once at 30.07  1 at 30.12\n  FAIL  clip 4 loads and plays  loaded None playing 30.12\n  FAIL  clip 4 plays to its end (8.83 s)  gone 30.53 length None\n  PASS  no clip beyond the cards shown  \n  PASS  no clip left after the veil  \n  PASS  veil lifts at 40.37  40.4\n  PASS  veil gone 1.4 s after the lift  40.4 -> 41.8\n  PASS  handoff banner shown  True\n  PASS  respawned during the prologue  kill 8.78 back 12.92\nnonce: 27c784ff\nplayers: 1"
+}

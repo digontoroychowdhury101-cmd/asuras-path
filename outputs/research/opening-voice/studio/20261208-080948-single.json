@@ -1,0 +1,71 @@
+{
+ "label": "single",
+ "records": {
+  "Player1": [
+   {
+    "cards": [
+     {
+      "sub": "THE SPLINTERING",
+      "line": "Anselm devoured the souls of his disciples.",
+      "setAt": 0,
+      "out": 6.83,
+      "subShown": 5.02,
+      "peak": 0,
+      "lineShown": 0.02
+     },
+     {
+      "sub": "Six Fallen Sovereigns bind the living to the dead.",
+      "line": "The celestial pillars shattered. The Abyss awoke.",
+      "setAt": 7.54,
+      "out": 10.04,
+      "peak": 0,
+      "lineShown": 7.55
+     }
+    ],
+    "path": "entry",
+    "creationClickAt": 6.66,
+    "banner": true,
+    "actAt": 9.97,
+    "clips": [
+     {
+      "gone": 6.53,
+      "id": "rbxassetid://103522478670124",
+      "stopped": 6.53,
+      "left": false,
+      "name": "Asura_Voice_Opening_1",
+      "pos": 0,
+      "loaded": 0.79,
+      "length": 5.72,
+      "made": 0.39,
+      "playing": 0.39
+     },
+     {
+      "gone": 10.02,
+      "id": "rbxassetid://73913776420918",
+      "left": false,
+      "name": "Asura_Voice_Opening_2",
+      "pos": 1.71,
+      "loaded": 8.32,
+      "length": 8.67,
+      "made": 7.92,
+      "playing": 7.92
+     }
+    ],
+    "walk": {
+     "first": 22.7
+    },
+    "titleClickAt": 2.51,
+    "acted": true,
+    "altars": "Altar_SanctuaryBonfire",
+    "mode": "skip",
+    "liftAt": 10.04,
+    "goneAt": 11.45
+   }
+  ]
+ },
+ "extra": {
+  "nonce": "3c07e8ec",
+  "players": 1
+ },
+ "checks": "Player1 entry:skip  19/19 passed\n  PASS  cards shown  2 of 2 expected\n  PASS  card 1 text  Anselm devoured the souls of his disciples.\n  PASS  card 1 starts 0.00  set 0 shown 0.02\n  PASS  card 1 second line at 4.93  5.02\n  PASS  card 1 fades out at 6.77  6.83\n  PASS  clip 1 made once at 0.35  1 at 0.39\n  PASS  clip 1 loads and plays  loaded 0.79 playing 0.39\n  PASS  clip 1 plays to its end (5.72 s) inside its card  began 0.79 gone 6.53 card out 6.77 length 5.72\n  PASS  card 2 text  The celestial pillars shattered. The Abyss awoke.\n  PASS  card 2 starts 7.54  set 7.54 shown 7.55\n  PASS  clip 2 made once at 7.89  1 at 7.92\n  PASS  clip 2 loads and plays  loaded 8.32 playing 7.92\n  PASS  clip 2 stops at the skip  gone 10.02 skip 9.97\n  PASS  no clip beyond the cards shown  \n  PASS  no clip left after the veil  \n  PASS  veil starts lifting at the skip  lift 10.04 skip 9.97\n  PASS  veil gone 1.4 s after the lift  10.04 -> 11.45\n  PASS  handoff banner shown  True\n  PASS  walks after the veil (1 s of W)  {\"first\": 22.7}\nnonce: 3c07e8ec\nplayers: 1"
+}
