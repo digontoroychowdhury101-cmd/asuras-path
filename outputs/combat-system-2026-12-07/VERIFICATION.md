@@ -108,7 +108,8 @@ Review finding (second Opus review): locked on, a strike sent at a second foe wa
 - `InputController.FaceAttack` tells the camera the aim when it sends the strike; `CameraController`'s locked body turn (the block the orchestrator handed to this branch) turns to that aim while it is held. The camera's own framing of the locked foe is unchanged, and so is the unlocked path.
 - No server change. The server already swept the aimed yaw.
 - Seven checks added to `tools/test_combat_styles.luau` (111 pass). Also run on this change: omni combat 84, camera frame 31, camera shake 7, stage 2 timing, stage 2 closure 57, perilous guard 107, movement 59. The three changed files compile.
-- Not run: `verify_all` (the heavy lock was held by another session's run) and anything in Studio. Whether the turn looks right in play is unverified.
+- `verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `b958da2`** (batch 6 merged with mainline `b0cea28`), 02:26 to 02:38 AEDT on 8 Dec, exit 0, place built (log: `work/verify_batch6.log`, not in git). It ran under the shared heavy lock, outside a quiet window.
+- Not run: anything in Studio. Whether the turn looks right in play is unverified.
 
 Also recorded in `TIMING_CONTRACT.md` 5.5: telegraph countdowns end at the server impact time, the parry cue lead, the threat mark's lead, and when contact sounds start.
 
@@ -165,5 +166,12 @@ Not run.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) has not been felt in Play by anyone.
-- Locked on, the camera's body-turn (`CameraController`, about lines 485 to 501) turns the body back toward the locked foe during an off-target heavy. That file is not mine; the question is with the orchestrator.
+- The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. No duel has been played on it.
+
+## Owed to other sessions
+
+- **Monk's hanging palm strike** (boss-storytelling, confirmed 8 Dec). A new heavy for the Oath-Bound Monk only, in place of Iron Mountain Elbow: startup 1.100 s (66 ticks; 92 base frames), three active ticks (4 base frames), recovery 0.40 s (24 ticks; 34 base frames), not perilous, no armor, deflectable. The clip is being authored to contact 1.100, activeEnd 1.150, recoveryEnd 1.550, so these numbers are fixed. The move must be in the packet's move list, and the monk's row in `WorldDefinitions` needs a field to opt in (that file's owner). Build it after the Studio baseline.
+- **HUD** (game-ui-rebuild): the contact-frame counts, and a hand check of the parry cue's 0.17 s reaction lead. Both come from the Studio turn.
+- **Edge-aware knockback** (Wyrm, through the orchestrator): Skarn's WingSweep gust pushes a hit fighter 40 studs and can carry them off the summit. The Wyrm clamps it in its own move data. A change to the shared contact rules comes here only if it asks.
+- **`BossEffects.ring()`** closes late by the network delay (styl-vfx). Its owner has the patch request; the rule is in `TIMING_CONTRACT.md` 5.5.
