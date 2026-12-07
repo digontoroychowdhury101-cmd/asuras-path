@@ -5,9 +5,8 @@
 -- Carries the O-01 fair-probe fixes from tools/probes/m1_03_grave_robbers.luau:
 --   * Before every finish, the probe opens the fight as a player does: at least one real Light strike through
 --     Chars.PushIntent, verifying the captain leaves Patrol/Idle and enters Combat/Engage (logged with AI.IsHunting).
---   * The probe waits, with a timeout, until the player is Idle and the captain is open (Idle/Recovery/Blocking/
---     Guard/Walking, not mid-swing or StanceBroken/DeathblowVictim/DeathblowAttacker), breaks its posture, checks
---     StanceBroken, then pushes Heavy only while the player can act and checks that the knot count dropped.
+--   * The probe breaks posture when the player is Idle and the foe is open. It queues Heavy during StanceBroken
+--     and checks for a knot drop or KO. It retries if the window closes or an ordinary foe survives.
 --   * On any failure, the full state trace (mode, hunting, fighter state, knots, player state) is flushed to Log.
 --
 -- Checks: camp raised and streaming atomically, cost caps (<= 250 parts, <= 4 sounds, <= 1 steady light, no Neon,
@@ -19,12 +18,12 @@ local function log(s)
 	table.insert(out, s)
 	script:SetAttribute("Log", table.concat(out, "\n"))
 end
-local function waitFor(fn, seconds)
+local function waitFor(fn, seconds, interval)
 	local deadline = os.clock() + seconds
 	repeat
 		local value = fn()
 		if value ~= nil and value ~= false then return value end
-		task.wait(0.2)
+		task.wait(interval or 0.2)
 	until os.clock() >= deadline
 	return nil
 end
@@ -39,6 +38,7 @@ local function check(name, condition, detail)
 end
 
 local held -- the probe's player entity, released after the run even if it errors
+local releaseFoes = {}
 local ok, err = pcall(function()
 	local SSS, RS, Players = game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), game:GetService("Players")
 	local Services = SSS.AsurasPath.Services
@@ -111,7 +111,7 @@ local ok, err = pcall(function()
 		log("NOTE this profile has already read the cargo list; readings expect Known, not a first find")
 	end
 	if already then
-		log("NOTE this profile already holds " .. Camp.Flag .. "; the 400 check expects none and the locked note is skipped")
+		log("NOTE this profile already holds " .. Camp.Flag .. "; the 800 check expects none and the locked note is skipped")
 	else
 		check("before the captain falls the cargo list is locked", readAtNote() == "Locked"
 			and (playerGui == nil or playerGui:FindFirstChild("SaltRoadCargoList") == nil))
@@ -131,24 +131,19 @@ local ok, err = pcall(function()
 			return nil
 		end, 30)
 	end
-	local function stand(e)
+	local function faceFoe(e)
 		local g = e.Root.Position
-		local spot = g + e.Root.CFrame.LookVector * 2.5
+		local look = e.Root.CFrame.LookVector
+		local spot = g + Vector3.new(look.X, 0, look.Z).Unit * 2.5
 		pe.Root.Anchored = true
-		pe.Model:PivotTo(CFrame.lookAt(spot, Vector3.new(g.X, spot.Y, g.Z)))
-		task.wait(0.3)
+		pe.Model:PivotTo(CFrame.lookAt(spot, g))
 	end
 
-	-- O-01 fair-probe deathblow helper: opens with a real Light through Chars.PushIntent, waits until player is Idle
-	-- and foe is open (not mid-swing), breaks posture, verifies StanceBroken, pushes Heavy while player can act,
-	-- and confirms knot drop or KO.
 	local trace = {}
 	local function snap(e, id, step)
-		local line = string.format("  [%s] mode %s hunting %s fighter %s knots %s player %s", step, tostring(AI.GetMode(id)),
-			tostring(AI.IsHunting(pid)), tostring(e.Fighter.State), tostring(e.Model:GetAttribute("KnotsLeft")),
-			tostring(pe.Fighter.State))
-		table.insert(trace, line)
-		return line
+		table.insert(trace, string.format("  [%s] mode %s hunting %s fighter %s knots %s HP %.1f player %s",
+			step, tostring(AI.GetMode(id)), tostring(AI.IsHunting(pid)), e.Fighter.State,
+			tostring(e.Model:GetAttribute("KnotsLeft")), e.Fighter.ActiveHP, pe.Fighter.State))
 	end
 	local function flushTrace(label)
 		log("TRACE " .. label)
@@ -156,64 +151,144 @@ local ok, err = pcall(function()
 	end
 	local BLOCKED = { StanceBroken = true, DeathblowVictim = true, DeathblowAttacker = true, KO = true }
 	local OPEN = { Idle = true, Recovery = true, Blocking = true, Guard = true, Walking = true }
+	local CONTACT = { Hit = true, CounterHit = true, Armored = true, Block = true, KO = true }
 	local function playerIdle()
 		return pe.Fighter.State == "Idle"
 	end
-	local function openFight(e, id, label)
-		for attempt = 1, 4 do
-			waitFor(playerIdle, 4)
-			stand(e)
-			Chars.PushIntent(pid, "Light")
-			local mode = waitFor(function()
-				local m = AI.GetMode(id)
-				return if m ~= nil and m ~= "Patrol" and m ~= "Idle" then m else nil
-			end, 2)
-			snap(e, id, label .. " strike " .. attempt)
-			if mode then return mode end
-		end
-		return nil
+	local function engaged(id)
+		local mode = AI.GetMode(id)
+		return mode == "Engage" or mode == "Combat" or mode == "StanceBroken"
 	end
-	local function finish(e, id, label)
-		local knotsBefore = e.Model:GetAttribute("KnotsLeft")
-		local mode = openFight(e, id, label)
-		if knotsBefore ~= nil and (e.Model:GetAttribute("KnotsLeft") or knotsBefore) < knotsBefore then
-			log(string.format("NOTE %s: the opening Light was the quiet opener (%s to %s)", label, tostring(knotsBefore),
-				tostring(e.Model:GetAttribute("KnotsLeft"))))
-		end
-		log(string.format("%s before the finish: mode %s hunting %s", label, tostring(mode or AI.GetMode(id)), tostring(AI.IsHunting(pid))))
-		if not mode then return nil, "never left Patrol or Idle" end
-		if e.Fighter.State == "KO" then return "Fall" end
-		local before = e.Model:GetAttribute("KnotsLeft")
-		if before ~= nil and before <= 0 then return "Fall" end
-		local ready = waitFor(function() return playerIdle() and OPEN[e.Fighter.State] == true end, 8)
-			or (e.Fighter.State == "StanceBroken" and playerIdle())
-		snap(e, id, label .. " ready")
-		if not ready then return nil, "foe never became breakable: " .. tostring(e.Fighter.State) end
-		stand(e)
-		if e.Fighter.State ~= "StanceBroken" then
-			Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
-		end
-		snap(e, id, label .. " broken")
-		if e.Fighter.State ~= "StanceBroken" then return nil, "posture break did not land: " .. tostring(e.Fighter.State) end
-		local deadline, pushedAt = os.clock() + 6, 0
-		local function done()
-			return e.Fighter.State == "KO" or (before ~= nil and (e.Model:GetAttribute("KnotsLeft") or before) < before)
-		end
-		repeat
-			if e.Fighter.State == "StanceBroken" and playerIdle() and os.clock() - pushedAt > 1.5 then
-				stand(e)
-				Chars.PushIntent(pid, "Heavy")
-				pushedAt = os.clock()
+	local function openFight(e, id, label)
+		for strike = 1, 4 do
+			if not waitFor(playerIdle, 8, 0) then
+				snap(e, id, label .. " player never ready for Light")
+				return false
 			end
-			task.wait(0.1)
-		until done() or os.clock() >= deadline
-		snap(e, id, label .. " after the Heavy")
-		if not done() then return nil, "the Heavy did not take a knot: " .. tostring(e.Fighter.State) end
-		return if e.Fighter.State == "KO" or (e.Model:GetAttribute("KnotsLeft") or 1) <= 0 then "Fall" else "Rise"
+			faceFoe(e)
+			local contact = false
+			local disconnect = Chars.Subscribe(function(event)
+				if event.Source == pid and event.Target == id and CONTACT[event.Kind] then
+					contact = true
+				end
+			end)
+			local pushed = Chars.PushIntent(pid, "Light")
+			local opened = pushed and waitFor(function()
+				return contact and (engaged(id) or e.Fighter.State == "KO")
+			end, 2, 0)
+			disconnect()
+			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s)", label, strike, tostring(pushed), tostring(contact)))
+			if opened then return true end
+		end
+		return false
 	end
 
-	-- The two bandits first (real finish through O-01 helper: real Light opener, break when open, real Heavy).
+	-- O-01: a real Light opens the fight. Reposition, break and queue Heavy without yielding across a readiness check.
+	local function finish(e, id, label)
+		local reason
+		for attempt = 1, 3 do
+			local step = string.format("%s attempt %d/3", label, attempt)
+			log(step)
+			snap(e, id, step)
+			local before = e.Model:GetAttribute("KnotsLeft")
+			if not openFight(e, id, step) then
+				reason = "no Light contact with the foe in combat"
+				continue
+			end
+			if e.Fighter.State == "KO" then return "Fall", nil, "Light" end
+			if before ~= nil and e.Model:GetAttribute("KnotsLeft") == before - 1 then
+				log("NOTE " .. step .. ": the opening Light took one knot")
+				return "Rise", nil, "Opener"
+			end
+			local ready = waitFor(function()
+				return playerIdle() and engaged(id) and (OPEN[e.Fighter.State] or e.Fighter.State == "StanceBroken")
+			end, 8, 0)
+			snap(e, id, step .. " ready")
+			if not ready then
+				reason = "player and foe never became ready together"
+				continue
+			end
+			faceFoe(e)
+			if e.Fighter.State ~= "StanceBroken" then
+				Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
+			end
+			snap(e, id, step .. " broken")
+			if e.Fighter.State ~= "StanceBroken" then
+				reason = "posture break did not land"
+				continue
+			end
+
+			local deathblow = false
+			local disconnect = Chars.Subscribe(function(event)
+				if event.Source == pid and event.Target == id and event.Kind == "Deathblow" then
+					deathblow = true
+				end
+			end)
+			local queued = waitFor(function()
+				if e.Fighter.State ~= "StanceBroken" then return "Closed" end
+				if playerIdle() then
+					faceFoe(e)
+					if Chars.PushIntent(pid, "Heavy") then return "Queued" end
+				end
+				return nil
+			end, 4, 0)
+			snap(e, id, step .. " Heavy " .. tostring(queued))
+			if queued ~= "Queued" then
+				disconnect()
+				reason = "stance window closed or player could not queue Heavy"
+				continue
+			end
+
+			local outcome = waitFor(function()
+				local state = e.Fighter.State
+				if not deathblow then
+					return if state ~= "StanceBroken" then "Missed" else nil
+				end
+				if state == "KO" then return "Fall" end
+				if before ~= nil and e.Model:GetAttribute("KnotsLeft") == before - 1 then
+					return if before == 1 then "Fall" else "Rise"
+				end
+				-- Ordinary foes have no knot roster. A 60%-HP deathblow can leave them standing.
+				return if state ~= "DeathblowVictim" then "Survived" else nil
+			end, 6, 0)
+			disconnect()
+			snap(e, id, step .. " after the Heavy (" .. tostring(outcome) .. ")")
+			if outcome == "Rise" or outcome == "Fall" then return outcome, nil, "Deathblow" end
+			reason = if outcome == "Survived" then "foe survived the deathblow" else "Heavy did not finish the broken foe"
+		end
+		return nil, reason
+	end
+
+	-- Reset queued attacks, then park inactive foes above sight and melee range until their turn.
+	local function holdFoe(spawnId)
+		local id = AI.SpawnMob(spawnId)
+		local e = id and Chars.GetEntity(id)
+		if e and e.Fighter.State ~= "KO" then
+			AI.ResetMob(spawnId)
+			local anchored = e.Root.Anchored
+			releaseFoes[spawnId] = function()
+				if Chars.GetEntity(id) == e and e.Root.Parent then
+					AI.ResetMob(spawnId)
+					e.Root.Anchored = anchored
+				end
+			end
+			e.Root.Anchored = true
+			Chars.Teleport(id, e.Model:GetPivot() + Vector3.new(0, 160, 0))
+		end
+	end
+	local function releaseFoe(spawnId)
+		local release = releaseFoes[spawnId]
+		if release then
+			release()
+			releaseFoes[spawnId] = nil
+		end
+	end
+
+	-- Fight each bandit at its own home with the other bandit and captain out of reach.
+	holdFoe(site.Spawn)
+	for _, crew in site.Crew do holdFoe(crew.Spawn) end
 	for _, crew in site.Crew do
+		releaseFoe(crew.Spawn)
 		local id = spawnFresh(crew.Spawn)
 		local e = id and Chars.GetEntity(id)
 		check(crew.Spawn .. " stands on the road", e ~= nil)
@@ -222,16 +297,19 @@ local ok, err = pcall(function()
 			trace = {}
 			local failedBefore = failures
 			snap(e, id, "spawned")
-			local result, why = finish(e, id, crew.Spawn)
-			local fell = result == "Fall" and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
+			local result, why, method = finish(e, id, crew.Spawn)
+			if result and method ~= "Deathblow" then why = (if why then why .. " / " else "") .. "fell by " .. tostring(method) .. ", not a deathblow" end
+			local fell = result == "Fall" and method == "Deathblow" and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
 			task.wait(1)
 			check(crew.Spawn .. " falls on a real finish and pays 80 Essence", fell and total() - before == 80, -- P-02: AridBasin pays x2
 				string.format("state=%s gained=%d%s", tostring(e.Fighter.State), total() - before, if why then " / " .. why else ""))
 			if failures > failedBefore then flushTrace(crew.Spawn) end
+			if not fell then holdFoe(crew.Spawn) end
 		end
 	end
 
-	-- The toll captain: two knots, 60 a kill, 400 once, flag TollCaptain saved.
+	-- The toll captain: two knots, 120 a kill, 800 once, flag TollCaptain saved.
+	releaseFoe(site.Spawn)
 	local reward = 800 -- P-02: AridBasin pays x2
 	for round = 1, 2 do
 		local id = spawnFresh(site.Spawn)
@@ -246,8 +324,12 @@ local ok, err = pcall(function()
 		local sequence = { tostring(e.Model:GetAttribute("KnotsLeft")) }
 		local fell, why = false, nil
 		for step = 1, 3 do
-			local result
-			result, why = finish(e, id, string.format("captain %d finish %d", round, step))
+			local result, method
+			result, why, method = finish(e, id, string.format("captain %d finish %d", round, step))
+			if result and method ~= "Deathblow" then -- a knot or fall must come from a deathblow, not the opening Light
+				table.insert(sequence, "by " .. tostring(method))
+				break
+			end
 			table.insert(sequence, if result == "Fall" then "KO" else tostring(e.Model:GetAttribute("KnotsLeft")))
 			if not result then break end
 			if result == "Fall" then fell = true break end
@@ -255,12 +337,7 @@ local ok, err = pcall(function()
 		end
 		local fellInTime = fell and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
 		local seq = table.concat(sequence, ",")
-		local descending = true
-		for i = 2, #sequence do
-			local a, b = tonumber(sequence[i - 1]), tonumber(sequence[i])
-			if sequence[i] ~= "KO" and (a == nil or b == nil or b >= a) then descending = false end
-		end
-		check("captain " .. round .. " goes through its knots to a fall", fellInTime and descending, seq .. (if why then " / " .. why else ""))
+		check("captain " .. round .. " goes through its knots to a fall", fellInTime and seq == "2,1,KO", seq .. (if why then " / " .. why else ""))
 		log("NOTE captain " .. round .. " knots after each finish: " .. seq)
 		check("captain " .. round .. " falls", e.Fighter.State == "KO", e.Fighter.State)
 		if failures > failedBefore then flushTrace("captain " .. round) end
@@ -286,6 +363,7 @@ local ok, err = pcall(function()
 	end
 	log(if failures == 0 then "PASS" else string.format("FAIL %d checks", failures))
 end)
+for _, release in releaseFoes do pcall(release) end
 if held then
 	pcall(function()
 		held.Root.Anchored = false

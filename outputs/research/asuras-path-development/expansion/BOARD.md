@@ -523,6 +523,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - No change to the Bell quest or to any existing quest's outcome.
   - Change quest data only. If the dialogue window needs a change, hand it off to the UI session.
 - **Evidence:**
+  - **Probe (8 Dec 2026):** new `tools/probes/m1_06_ledger_door1.luau` walks door 1 through the real dialogue entry points (accept, objective step, the captain on real finishes, the ledger taken and returned, `LedgerBroken`, set-only flags, the Frostmere notice to this player alone). It waits for `AllReadySeconds` before moving the player. Studio run queued as item 18.
   - **Built:** drafted by agy-worker; reworked twice by codex-worker after the orchestrator's design check and the Sonnet review; integrated by the orchestrator.
     - **The three doors**, each checked on the server inside the save transaction:
       - door 1, the ledger taken from the fallen captain (flag `GraveRobberCaptain`), ending `LedgerBroken`;
