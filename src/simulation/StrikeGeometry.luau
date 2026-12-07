@@ -89,6 +89,30 @@ function Geometry.turn(from: number, to: number, step: number): number
 	return from + (if d > 0 then step else -step)
 end
 
+-- Aim of a strike pressed while locked on, when the move input points at some other foe in reach.
+-- `others` are foe offsets from the attacker as { x, z }; the locked target is not among them. Returns the
+-- unit direction to the foe nearest the input's bearing, or nil to keep the lock's aim.
+function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } }): (number?, number?)
+	local move = Geometry.yaw(moveX, moveZ)
+	if not move then
+		return nil, nil
+	end
+	local cone, reach = math.rad(Tracking.FlankCone), Tracking.FlankReach
+	local best, bestX, bestZ = math.huge, nil, nil
+	for _, offset in others do
+		local x, z = offset[1], offset[2]
+		local distance = math.sqrt(x * x + z * z)
+		local bearing = Geometry.yaw(x, z)
+		if bearing and distance <= reach then
+			local off = math.abs(Geometry.delta(move, bearing))
+			if off <= cone and off < best then
+				best, bestX, bestZ = off, x / distance, z / distance
+			end
+		end
+	end
+	return bestX, bestZ
+end
+
 -- Total turn a windup of `startup` seconds may add to its press aim before it commits. Lights
 -- (startup under the commit lead) go exactly where they were aimed.
 function Geometry.windupBudget(startup: number): number

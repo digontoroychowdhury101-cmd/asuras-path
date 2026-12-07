@@ -263,6 +263,10 @@ local Settings = {
 		CommitLeadSeconds = 9 / 60,
 		-- AI aims where its target will be this far ahead (steady circling is read, reversals are not).
 		AimLeadSeconds = 0.1,
+		-- Locked on, a strike still goes at another foe when the move input points within FlankCone degrees
+		-- of it and it stands within FlankReach studs. Circling or backing off the target redirects nothing.
+		FlankCone = 40,
+		FlankReach = 13,
 		-- Airborne: one light attack and one dodge per airtime; heavier moves wait for the ground.
 		AerialAttacks = 1,
 		AirDodges = 1,

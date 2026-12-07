@@ -4,7 +4,8 @@
 --   2. a deflect pressed early guards a blockable area pulse, as it already guards a blade;
 --   3. a clean dodge of a committed attack pays back its stamina, clears the dodge-spam decay and gives Qi;
 --   4. the attacker whose swing was dodged is open to a counter-hit from the dodger until that move ends;
---   5. an attacker recoiling from a deflect cannot guard or deflect, so the deflector's counter lands.
+--   5. an attacker recoiling from a deflect cannot guard or deflect, so the deflector's counter lands;
+--   6. locked on, a strike goes at another foe in reach when the move input points at it.
 -- Run from the project root: work/bin/luau/luau tools/test_combat_styles.luau
 local Combat = require("../src/simulation/CombatRules")
 local Weapons = require("../src/simulation/WeaponSchema")
@@ -388,6 +389,34 @@ do
 	local d4, at4 = tapping(62, { 60 })
 	local _, a4 = strike("Jian", jianLight, d4, at4, {})
 	check("a moment before the recoil is not a recoil", not Combat.recoiling(a4, at4 - TICK))
+end
+
+-------------------------------------------------------------------------------------------------
+-- 6. Locked-on strikes at a second foe (StrikeGeometry.flankAim)
+-------------------------------------------------------------------------------------------------
+
+do
+	local Strike = require("../src/simulation/StrikeGeometry")
+	local tracking = Settings.Tracking
+	local function near(a: number?, b: number): boolean
+		return a ~= nil and math.abs(a - b) < 1e-6
+	end
+	-- The locked target stands ahead (-Z) and is not in the list. A second foe stands 6 studs to the right (+X).
+	local flank = { { 6, 0 } }
+	local x, z = Strike.flankAim(1, 0, flank)
+	check("input at a foe on the flank aims the strike at it", near(x, 1) and near(z, 0))
+	local dx, dz = Strike.flankAim(1, -0.5, flank) -- about 27 degrees off the foe's bearing
+	check("input within the cone still picks that foe, and aims at the foe itself", near(dx, 1) and near(dz, 0))
+	check("circling the target with nobody there keeps the lock's aim", (Strike.flankAim(-1, 0, flank)) == nil)
+	check("backing off with nobody behind keeps the lock's aim", (Strike.flankAim(0, 1, flank)) == nil)
+	check("no move input keeps the lock's aim", (Strike.flankAim(0, 0, flank)) == nil)
+	check("a foe beyond reach is ignored", (Strike.flankAim(1, 0, { { tracking.FlankReach + 1, 0 } })) == nil)
+	local edge = math.rad(tracking.FlankCone + 5)
+	check("input outside the cone is ignored", (Strike.flankAim(math.cos(edge), math.sin(edge), flank)) == nil)
+	-- Two foes in the cone: the one nearest the input's bearing wins, not the nearer body.
+	local ax, az = Strike.flankAim(1, 0, { { 3, 2.5 }, { 9, 0.5 } })
+	check("of two foes the one the input points at wins", ax ~= nil and az ~= nil and near(ax, 9 / math.sqrt(81.25)) and near(az, 0.5 / math.sqrt(81.25)))
+	check("a foe on top of the attacker is ignored", (Strike.flankAim(1, 0, { { 0, 0 } })) == nil)
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))

@@ -421,11 +421,28 @@ end
 
 -- Where an attack is aimed (StrikeGeometry): the locked target, else the move input, else the camera
 -- (mouse) or the body's facing (stick and touch). The server commits the swing within its budget.
+-- Locked on, a strike still goes at another foe in reach that the move input points to (Strike.flankAim).
 function Controller.AttackDirection(self: InputController): Vector3
 	local own = self.State:Own()
 	local root = own and own.Root
 	local target = self.Camera:LockedEntity()
 	if root and target and target.Root then
+		local humanoid = own and own.Humanoid
+		if humanoid and humanoid.MoveDirection.Magnitude > 0.1 then
+			local others = {}
+			for _, entity in self.State.Entities do
+				local other = entity.Root
+				if other and entity ~= target and entity ~= own and self.State:IsHostile(entity) and self.State:IsAlive(entity) then
+					local offset = (other :: BasePart).Position - root.Position
+					table.insert(others, { offset.X, offset.Z })
+				end
+			end
+			local m = humanoid.MoveDirection
+			local x, z = Strike.flankAim(m.X, m.Z, others)
+			if x and z then
+				return Vector3.new(x, 0, z)
+			end
+		end
 		local d = (target.Root :: BasePart).Position - root.Position
 		if Vector3.new(d.X, 0, d.Z).Magnitude > 0.1 then
 			return Vector3.new(d.X, 0, d.Z).Unit
@@ -453,7 +470,10 @@ function Controller.FaceAttack(self: InputController, x: number, z: number)
 	local look = root.CFrame.LookVector
 	local current = Strike.yaw(look.X, look.Z) or aim
 	local state = if snapshot then snapshot.State else "Idle"
-	local step = if state == "Recovery" then Strike.turnStep("Recovery", 0, 0, snapshot.StateElapsed) else Strike.turnStep(state, 0, 0, 0)
+	-- A strike out of a dodge goes where it is pointed (the server's aimStrike agrees), so the body turns at once.
+	local step = if state == "Recovery" then Strike.turnStep("Recovery", 0, 0, snapshot.StateElapsed)
+		elseif state == "Dashing" then math.huge
+		else Strike.turnStep(state, 0, 0, 0)
 	if step > 0 then
 		root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, Strike.turn(current, aim, step), 0)
 	end
@@ -476,8 +496,8 @@ function Controller.Press(self: InputController, command: Command)
 		local aim = self:AttackDirection()
 		InputBuffer.push(self.Buffer, command, stamp, nil, aim.X, aim.Z)
 	elseif command == "Guard" then
-		-- Sekiro rule: a guard press during a feintable windup feints; otherwise it deflects, and
-		-- holding it keeps the guard raised once the deflect window closes.
+		-- A guard press during a feintable windup feints; otherwise it deflects, and holding it keeps
+		-- the guard raised once the deflect window closes.
 		local snapshot = self.State:OwnSnapshot()
 		if snapshot and snapshot.State == "Startup" then
 			self.Send("Feint", nil, nil, nil, nil, stamp)

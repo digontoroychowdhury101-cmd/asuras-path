@@ -1018,8 +1018,10 @@ local function aimStrike(e: Entity, prevState: string, prevYaw: number?, prevEnd
 	local aim = Strike.yaw(dirX, dirZ) or yawOf(e.Root.CFrame)
 	if prevState == "Recovery" and prevYaw then
 		aim = Strike.turn(prevYaw, aim, Strike.turnStep("Recovery", 0, 0, math.max(0, simTime - prevEnd)))
-	elseif prevState ~= "Recovery" and Strike.turnStep(prevState, 0, 0, 1) ~= math.huge then
+	elseif prevState ~= "Recovery" and prevState ~= "Dashing" and Strike.turnStep(prevState, 0, 0, 1) ~= math.huge then
 		-- Out of a guard the swing leaves along the body (guards turn at the shared rate, never snap).
+		-- Out of a dodge it goes where it was pointed: the dodge took the body off the line, and the
+		-- counter has to come back at the foe.
 		aim = yawOf(e.Root.CFrame)
 	end
 	omni.Aim, omni.AimFor = aim, f.MoveStart
