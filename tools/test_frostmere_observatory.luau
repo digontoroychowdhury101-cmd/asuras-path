@@ -106,7 +106,7 @@ check("ten piers with one contiguous snapped sector", #piers == 10 and snappedSt
 
 local function forward(h: any): (number, number)
 	local yaw = math.rad(h.Yaw)
-	return math.cos(yaw), -math.sin(yaw) -- Local +X points along the rib and rail.
+	return -math.cos(yaw), math.sin(yaw) -- The import negates the model's x: the rib and rail run along local -X.
 end
 local function facesCentre(h: any): boolean
 	local dx, dz = forward(h)
@@ -156,6 +156,20 @@ for _, name in { "Frost_Obs_Pier", "Frost_Obs_PierSnapped" } do
 			end
 		end
 		check(name .. " only has one collidable primitive", solid == 1)
+	end
+end
+
+-- The builder seats each model by its bounding-box foot centre, which lies along the rib or rail from the slot origin.
+local silhouetteX = { Frost_Obs_Rib = 69.79, Frost_Obs_RibBroken = 16.17, Frost_Obs_Balustrade = 7.9 }
+for _, pl in B.plan("Snowfields", true).Placements do
+	local slot, offset = byId[pl.Id], silhouetteX[pl.Piece]
+	if slot and offset then
+		local dx, dz = forward(slot)
+		check(pl.Id .. " is seated by its foot centre", dist(pl.X, pl.Z, slot.X + offset * dx, slot.Z + offset * dz) < 0.01)
+		if pl.Piece == "Frost_Obs_Rib" then
+			local cx, cz = pl.X + (140 - offset) * dx, pl.Z + (140 - offset) * dz
+			check(pl.Id .. " crown lands within 15 studs of the centre as built", dist(cx, cz, pad.X, pad.Z) <= 15)
+		end
 	end
 end
 

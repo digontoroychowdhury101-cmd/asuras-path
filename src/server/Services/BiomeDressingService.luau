@@ -41,6 +41,10 @@ local UNLOAD_AFTER = 60 -- seconds with no player within ACTIVATE before a regio
 local HYSTERESIS = 1.15 -- a piece is dropped only once it would also be hidden at distance / HYSTERESIS
 local FOLIAGE_TAG = "AsuraFoliageShadow" -- LandscapeBudget turns these parts' shadows off beyond AsuraShadowDistance
 local KIT_FOLDER = "BiomeKit"
+local OSSUARY_BELLS: { [string]: { BellId: string, SoundKey: string } } = {
+	Frost_OssuaryGreatBell = { BellId = "GreatBell", SoundKey = "VesperBellGreat" },
+	Frost_OssuaryMourningBell = { BellId = "MourningBell", SoundKey = "Bell" },
+}
 
 local running = false
 local root: Folder? = nil
@@ -268,13 +272,59 @@ local function assetPiece(pl: any, frame: CFrame, def: any): Instance?
 	return m
 end
 
+function BiomeDressingService.wireOssuaryBell(model: Model, pieceId: string)
+	local bell = OSSUARY_BELLS[pieceId]
+	if not bell then
+		return
+	end
+
+	local descendants = model:GetDescendants()
+	local swing = Instance.new("Model")
+	swing.Name = "Swing"
+	swing.WorldPivot = model:GetPivot()
+	swing.Parent = model
+	local names = { Swing = 1 } :: { [string]: number }
+	local promptPart: BasePart? = nil
+	local largestVolume = 0
+	for _, part in descendants do
+		names[part.Name] = (names[part.Name] or 0) + 1
+		if part:IsA("BasePart") then
+			part.Parent = swing
+			local size = part.Size
+			local volume = size.X * size.Y * size.Z
+			if volume > largestVolume then
+				promptPart, largestVolume = part, volume
+			end
+		end
+	end
+	if not promptPart then
+		swing:Destroy()
+		return
+	end
+
+	local box, size = swing:GetBoundingBox()
+	local crown = box.Position + box.UpVector * (size.Y / 2)
+	swing.WorldPivot = CFrame.new(crown) * swing.WorldPivot.Rotation
+	if names[promptPart.Name] > 1 then
+		local name = promptPart.Name .. "_" .. bell.BellId
+		while names[name] do
+			name ..= "_"
+		end
+		promptPart.Name = name
+	end
+	model:SetAttribute("BellId", bell.BellId)
+	model:SetAttribute("PromptPart", promptPart.Name)
+	model:SetAttribute("SoundKey", bell.SoundKey)
+	CollectionService:AddTag(model, "OssuaryBell")
+end
+
 -- baseY is the ground at the placement's foot; the piece sinks by its Sink so slopes show no gap.
 local function makePiece(pl: any, baseY: number): Instance
 	local def = Biome.Pieces[pl.Piece]
 	local b = pl.Basis -- a Hang chain tile carries its full orientation (BiomeDressing chasmHeroes)
 	local frame = if b then CFrame.fromMatrix(Vector3.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z), Vector3.new(b[1], b[2], b[3]), Vector3.new(b[4], b[5], b[6]))
 		else CFrame.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * CFrame.Angles(0, math.rad(pl.Yaw), 0)
-	local inst: Instance
+	local real: Instance?
 	local template = kitTemplate(pl.Piece)
 	if template then
 		local m = template:Clone()
@@ -290,13 +340,23 @@ local function makePiece(pl: any, baseY: number): Instance
 				end
 			end
 		end
-		inst = m
-		inst:SetAttribute("BiomeReal", true)
+		real = m
 	else
-		local real = registryPiece(pl, frame, def) or assetPiece(pl, frame, def)
-		inst = real or placeholder(pl, frame, def)
-		if real then inst:SetAttribute("BiomeReal", true) end
+		real = registryPiece(pl, frame, def) or assetPiece(pl, frame, def)
 	end
+	local inst = real or placeholder(pl, frame, def)
+	if OSSUARY_BELLS[pl.Piece] then
+		local model = if inst:IsA("Model") then inst else Instance.new("Model")
+		if model ~= inst then
+			inst.Parent = model
+		end
+		if not template and not model.PrimaryPart then
+			model.WorldPivot = frame
+		end
+		BiomeDressingService.wireOssuaryBell(model, pl.Piece)
+		inst = model
+	end
+	if real then inst:SetAttribute("BiomeReal", true) end
 	inst.Name = pl.Id
 	inst:SetAttribute("BiomePiece", pl.Piece)
 	inst:SetAttribute("BiomeClass", pl.Class)

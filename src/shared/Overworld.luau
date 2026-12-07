@@ -1136,8 +1136,9 @@ Overworld.TerrainDef = {
 	--   - It only ever adds ground. The rock crags and the icefall stand on it as meshes.
 	-- Pads are boxes at heightAt Y; the written surface is 2 over.
 	--   - Court: the 220 ring and its margin at 373, under the reserved slab top at 376 (ReservedArenas.VenerableBaize).
-	--   - TowerFoot: the bell tower's plinth east of the ring, level with it. Narrower than the court, so the court's corners stay off the
-	--     rim wall (a full-width pad there made the steepest 4-stud steps of the basin, up to 7.0).
+	--   - TowerFoot: the bell tower's plinth east of the ring, level with it. It covers the tower's footprint (x -1864..-1652,
+	--     z -4808..-4633) with 8 to spare; the old 80 by 140 pad covered under half of it. HZ stays under the court's 116,
+	--     so the court's corners keep off the rim wall (a full-width pad there made the steepest 4-stud steps of the basin, up to 7.0).
 	--   - Forecourt: level with the court, under the approach slab (x -2150..-2110).
 	--   - GateTerrace: at 410, where the S1 road passes at 412. It stops 49 short of Sn01's spawn, so the road and the spawn keep
 	--     their ground.
@@ -1147,7 +1148,7 @@ Overworld.TerrainDef = {
 	Frostmere = { X = -2010, Z = -4720, Floor = 373, Rise = 150, Inner = 120, Ramp = 300, Crest = 420, Fall = 340, Arc = 100, ArcFade = 40,
 		Pads = {
 			{ Id = "Court", X = -1990, Z = -4720, HX = 126, HZ = 116, Y = 373, Blend = 120 },
-			{ Id = "TowerFoot", X = -1834, Z = -4720, HX = 40, HZ = 70, Y = 373, Blend = 90 },
+			{ Id = "TowerFoot", X = -1758, Z = -4720, HX = 114, HZ = 96, Y = 373, Blend = 90 },
 			{ Id = "Forecourt", X = -2178, Z = -4720, HX = 62, HZ = 70, Y = 373, Blend = 60 },
 			{ Id = "GateTerrace", X = -2600, Z = -4690, HX = 50, HZ = 35, Y = 410, Blend = 30 },
 		},

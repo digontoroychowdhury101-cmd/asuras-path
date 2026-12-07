@@ -123,6 +123,8 @@ python3 tools/lune_compat.py tools/test_shen_lake.luau # Shen's lake trial (win-
 python3 tools/lune_compat.py tools/test_economy_slice.luau # first-hour economy: forge costs and the monk plus quest purse, same reason
 python3 tools/lune_compat.py tools/test_frostmere_dragon.luau # Frostmere Ice Dragon slots (LANDMARK-BUILD-SPEC 4), same reason
 python3 tools/lune_compat.py tools/test_frostmere_observatory.luau # Frostmere Ruined Observatory slots (LANDMARK-BUILD-SPEC 4), same reason
+python3 tools/lune_compat.py tools/test_frostmere_ossuary.luau # Frostmere Ossuary bell tower slots (LANDMARK-BUILD-SPEC 4)
+python3 tools/lune_compat.py tools/test_ossuary_bell_wiring.luau # Frostmere Ossuary bell wiring
 
 echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_backend.luau
