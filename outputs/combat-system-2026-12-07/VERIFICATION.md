@@ -109,7 +109,7 @@ Review finding (second Opus review): locked on, a strike sent at a second foe wa
 - No server change. The server already swept the aimed yaw.
 - Seven checks added to `tools/test_combat_styles.luau` (111 pass). Also run on this change: omni combat 84, camera frame 31, camera shake 7, stage 2 timing, stage 2 closure 57, perilous guard 107, movement 59. The three changed files compile.
 - `verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `b958da2`** (batch 6 merged with mainline `b0cea28`), 02:26 to 02:38 AEDT on 8 Dec, exit 0, place built (log: `work/verify_batch6.log`, not in git). It ran under the shared heavy lock, outside a quiet window.
-- Not run: anything in Studio. Whether the turn looks right in play is unverified.
+- Not run in Studio: the batteries of 8 Dec push the player's intents on the server, so the client's body turn was never exercised. Whether the turn looks right in play is unverified.
 
 Also recorded in `TIMING_CONTRACT.md` 5.5: telegraph countdowns end at the server impact time, the parry cue lead, the threat mark's lead, and when contact sounds start.
 
@@ -122,7 +122,7 @@ Boss-storytelling asked for a slow, readable heavy for the Oath-Bound Monk in pl
 - Nothing opts in. Players, the Sparring Phantom and every other Unarmed fighter keep the elbow. The move is in the snapshot's move list, whose indices shift by one; snapshots are not stored.
 - Still needed from other owners before the monk uses it: `HeavyMove = "Unarmed_HangingPalm"` inside the monk's `Stats` in `WorldDefinitions`, and an entry for `Unarmed_HangingPalm` in `FighterAnimations`' move map with its clip. Without the map entry the monk would stand still through the windup, so the two land together.
 - 26 checks added to `tools/test_combat_styles.luau` (137 pass): the tick counts and seconds, the states sampled tick by tick, the default heavy of every weapon, the opt-in, the snapshot, a refused id, a weapon swap. Also run on this change, none failing: omni combat 84, stage 2 closure 57, stage 2 timing 111, perilous guard 107, combat contact 68, threat code 53, weapons and spells 406, iron bull 74, boss presentation 365, boss encounters 362, boss mix-up 115, boss harness 38, cast visuals 57, Asura stages 1 to 3, movement 59.
-- Not run: anything in Studio. The move has never been thrown in Play.
+- Thrown in Play on 8 Dec (changed-build turn, `e9836b5`), through the probe setting `HeavyMove` on a spawned monk: contact at 1.100 s (the server reports 1.117 s when it is deflected or evaded and 1.150 s when it lands or is blocked), guarded 6 of 6, deflected 6 of 6, evaded 5 of 6 with 6.0 stamina paid back, 12.6 damage unanswered. No clip was in the build, so nothing was watched. Rows: `changed-e9836b5/hanging_palm_seeded.txt`.
 
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
@@ -171,11 +171,24 @@ Earlier full run: `verify_all`: **clean on `4c5fe93`**, 01:34 to 01:48 AEDT on 8
 
 After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, written into Studio by something other than this session. No combat code differed.
 
-**Changed build (this branch): not run.**
+**Changed build: run, 8 Dec 06:37 to 07:15 AEDT** (queue item 17). Branch `e9836b5` (batches 1 to 7 on mainline `4d3c2fa`; verify_all clean on `26ca33c`, which differs by one docs commit), digest 1281001465 before Play and again after it, one player, Studio focused, the same seeded and server-timed cells as the baseline, batteries under `heavy.lock` with the server at 60.0 Hz. Results and labels: `CHANGED_RESULTS.md`; raw rows: `changed-e9836b5/`. In short:
+
+- The Light after a deflect hits 71 of 72 times (baseline: blocked 71 of 72).
+- A dodged Heavy or Art pays 6.0 stamina back every time (baseline: nothing). A dodged light pays nothing, as designed.
+- Deflect taps at 2.9 a second deflect 4 contacts across both foes (baseline 44) and take a hit on 40 of 123. A single timed deflect reads as before.
+- The Light pressed at the end of a dash never lands (0 of 72, baseline 1 of 72). The counter window after a clean evade closes before the dash ends. Open finding, next batch.
+- HUD cues from mainline `4d3c2fa`, watched frame by frame after Begin Journey: the OPEN mark shows for 0.17 to 0.27 s after each deflect and paid evade (9 times); the ring turned gold 0.23 and 0.29 s before a deflect on a 1.1 s windup (target 0.27 s); "CLEAN EVADE · COUNTER" shows.
+- Not checked: "Guarding" hidden while Open, the armoured-contact text, the locked body turn (batch 6), ordinary keyboard and mouse input.
 
 ### 4. Studio, two players
 
-Not run. The baseline duel (B4) could not start: `heavy.lock` was held by other sessions through the single-client captures. The orchestrator moved the duel to the changed-build turn (8 Dec 03:42); if it fails there, the same duel runs on the pre-change snapshot in that turn.
+**Run, 8 Dec 07:08 to 07:14 AEDT, functional only and paging-bound** (free memory down to 16 MB, page-ins a median 10,000 a second). The OmniPvP duel (B4), two local clients, harness `2aa28d5`, a quiet window under `heavy.lock`. Table: `CHANGED_RESULTS.md`, Part 2; rows: `changed-e9836b5/B4_duel_two-player.txt`.
+
+- Changed build `e9836b5`: 12 of 13 checks pass. A dodge cued at the heavy's windup evaded 3 of 3 and each paid 6.0; the Light after a deflect hit 2 of 2.
+- It failed one check, so the same duel ran on mainline `9cb9269` in the same turn: 11 of 13. The same dodge was hit 2 of 3 there, and the Light after a deflect was guarded 3 of 3.
+- Both builds fail the same check, "one air light only, then a landing recovery" (air attacks read 0, no landing owed). It is not from the rule batches: an old fault or a harness timing fault, not settled.
+
+Studio was left on the `9cb9269` snapshot (digest 464608259, 0 scripts differ), with no QA object in the Edit model. Nothing was saved.
 
 ### 5. Device profiling
 
@@ -183,17 +196,20 @@ Not run.
 
 ## Known gaps
 
-- A recoiling foe, or one held to its recovery, is marked OPEN on its plate since mainline `4d3c2fa` (it reads the snapshot's `Open` flag), and a paid dodge and an armoured contact have their own callouts. Whether a player reads those marks in a fight has not been checked in Play.
+- A recoiling foe, or one held to its recovery, is marked OPEN on its plate since mainline `4d3c2fa` (it reads the snapshot's `Open` flag), and a paid dodge and an armoured contact have their own callouts. The marks were seen to show and hide on the monk's plate in Play on 8 Dec; whether a player reads them in a fight has not been checked.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
-- The tap tuning (batch 4) has not been felt in Play by anyone.
+- The tap tuning (batch 4) is measured in Play (8 Dec) but has not been felt by anyone.
+- The dodge counter is out of reach from the end of a dash: the Light pressed there never landed (0 of 72). The dash lasts 0.967 s and cancels at 60%; the window closes when the dodged move ends, 0.283 s after contact for the monk's elbow. A press at the cancel point was not measured. Next batch.
+- A deathblow leaves an unhurt ordinary foe standing at 40% health (`DamageFraction` 0.6, pinned by `test_guard_knots` and `test_combat_contact` 10a). The expansion loop saw it in Studio on 8 Dec and its probes now finish with up to three. Whether a finish should always fell an ordinary foe is undecided; no change in this checkpoint.
+- The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
-- Every change here also applies between players in a duel. No duel has been played on it.
+- Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
 
 ## Owed to other sessions
 
 - **Monk's hanging palm strike** (boss-storytelling, confirmed 8 Dec). Built as batch 7: `Unarmed_HangingPalm`, contact 1.100 s, active end 1.150 s, recovery end 1.550 s. Two things are owed to it before the monk throws it, sent to the orchestrator: `HeavyMove = "Unarmed_HangingPalm"` in the monk's `Stats` (`WorldDefinitions`), and the clip's entry in `FighterAnimations`' move map.
-- **HUD** (game-ui-rebuild): the contact-frame counts, and a hand check of the parry cue's 0.17 s reaction lead. Both come from the Studio turn. The cues themselves landed on mainline in `4d3c2fa` (8 Dec): the parry cue is `DeflectWindow` plus a 0.17 s reaction lead, enemy plates show an OPEN mark while the snapshot's `Open` is set and hide "Guarding" then, a paid evade reads "CLEAN EVADE · COUNTER", and an armoured contact that cost no health pops no number. None of it has been seen in Play by this session.
+- **HUD** (game-ui-rebuild): checked in the changed-build turn, 8 Dec: OPEN mark, parry cue lead (0.23 and 0.29 s measured against 0.27 s) and the clean-evade callout, in `changed-e9836b5/hud_plate_watch.txt`. Still unchecked: "Guarding" hidden while Open and the armoured-contact text. The cues themselves landed on mainline in `4d3c2fa` (8 Dec): the parry cue is `DeflectWindow` plus a 0.17 s reaction lead, enemy plates show an OPEN mark while the snapshot's `Open` is set and hide "Guarding" then, a paid evade reads "CLEAN EVADE · COUNTER", and an armoured contact that cost no health pops no number.
 - **Edge-aware knockback** (Wyrm, through the orchestrator): Skarn's WingSweep gust pushes a hit fighter 40 studs and can carry them off the summit. The Wyrm clamps it in its own move data. A change to the shared contact rules comes here only if it asks.
 - **Skarn's four moves** (orchestrator, 8 Dec 03:30): rulings in `TIMING_CONTRACT.md` 5.6. The Wyrm chat landed them on mainline in `2cb64ec` (8 Dec): Orbit's recovery is now a catalog field, `Recovery = 2.5`, read by `BossAttackService`; the rest are presentation hooks on cues that already carry the times. A general floor-mark lead rule is there too. Not yet seen in Play by this session.
 - **`BossEffects.ring()`**: done on mainline in `1c9ad2d` (8 Dec). The ring now counts down to the server impact time, per `TIMING_CONTRACT.md` 5.5. Not yet seen in Play by this session.

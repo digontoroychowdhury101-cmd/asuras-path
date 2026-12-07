@@ -1,0 +1,177 @@
+# HUD plate watch, changed build e9836b5, 8 Dec 07:05:49 to 07:07:05, one player after Begin Journey
+## server drive (probe): palm deflects x4, palm dodges x3, ordinary deflects x3
+foe -1000001 Oath-Bound Monk Unarmed
+foe -1000001 heavy Unarmed_HangingPalm
+mode deflect lead 0.050 punish true trials 4 nudges 0
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 4.1 | press Deflecting -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 4.1 | press Deflecting -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.4 | press Deflecting -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.4 | press Deflecting -> Startup Jian_L1
+-- tally (foe->me / me->foe) --
+DeflectSpark / Hit: 4
+mode dash lead 0.050 punish true trials 3 nudges 0
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.7 | press Idle -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.7 | press Idle -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.6 | press Idle -> Startup Jian_L1
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 3
+foe -1000001 heavy nil
+mode deflect lead 0.050 punish true trials 3 nudges 0
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | contact 0.083 | me->foe Hit 8.0 | gap 3.4 | press Deflecting -> Startup Jian_L1
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | contact 0.300 | me->foe Hit 8.0 | gap 3.4 | press Deflecting -> Startup Jian_L1
+Unarmed_Art lead 0.033 | foe->me DeflectSpark 30.6 | contact 0.250 | me->foe Hit 8.0 | gap 3.6 | press Deflecting -> Startup Jian_L1
+-- tally (foe->me / me->foe) --
+DeflectSpark / Hit: 3
+
+## client watcher: state changes on the monk's plate, seconds from the watcher's start
+## warn = warning ring shown; ring = its stroke colour (F5EDDE ivory, E1C391 gold, B54539 crimson); open = OPEN mark shown
+frames 4501 in 75 s, plates shown 1 | 0.002 warn=true 
+0.002 ring=E1C391 
+0.002 open=false 
+0.080 warn=false 
+0.964 warn=true 
+1.781 warn=false 
+4.465 open=true 
+4.633 open=false 
+6.598 open=true 
+6.798 open=false 
+7.497 warn=true 
+7.998 warn=false 
+9.135 open=true 
+9.331 open=false 
+9.498 warn=true 
+9.498 ring=F5EDDE 
+9.498 cue=HEAVY/F5EDDE 
+10.414 ring=E1C391 
+10.648 open=true 
+10.814 warn=false 
+10.832 open=false 
+11.099 warn=true 
+11.099 ring=F5EDDE 
+12.012 ring=E1C391 
+12.297 open=true 
+12.412 warn=false 
+12.567 open=false 
+14.514 text:CLEAN EVADE · COUNTER=true 
+14.564 open=true 
+14.833 open=false 
+16.830 open=true 
+17.098 open=false 
+22.198 warn=true 
+22.329 open=true 
+22.497 warn=false 
+22.497 open=false 
+22.797 warn=true 
+23.297 ring=F5EDDE 
+23.398 ring=E1C391 
+23.632 open=true 
+23.797 warn=false 
+23.831 open=false 
+24.097 warn=true 
+24.396 warn=false 
+24.614 warn=true 
+24.614 ring=B54539 
+24.863 ring=E1C391 
+25.099 open=true 
+25.263 warn=false 
+25.282 open=false 
+25.597 warn=true 
+25.597 ring=B54539 
+25.864 ring=E1C391 
+26.264 warn=false 
+26.997 warn=true 
+27.297 warn=false 
+27.414 warn=true 
+27.697 warn=false 
+27.797 warn=true 
+28.712 warn=false 
+28.897 warn=true 
+28.897 ring=F5EDDE 
+28.997 ring=E1C391 
+29.396 warn=false 
+29.597 warn=true 
+29.597 ring=B54539 
+29.980 ring=E1C391 
+30.379 warn=false 
+30.697 warn=true 
+30.997 warn=false 
+31.097 warn=true 
+31.597 warn=false 
+31.698 warn=true 
+32.281 warn=false 
+32.313 warn=true 
+32.313 ring=F5EDDE 
+32.395 ring=E1C391 
+32.797 warn=false 
+34.597 warn=true 
+35.512 warn=false 
+35.697 warn=true 
+36.613 warn=false 
+36.898 warn=true 
+36.898 ring=B54539 
+37.163 ring=E1C391 
+37.563 warn=false 
+37.997 warn=true 
+38.598 ring=B54539 
+38.863 ring=E1C391 
+39.263 warn=false 
+39.813 warn=true 
+39.813 ring=F5EDDE 
+39.896 ring=E1C391 
+40.296 warn=false 
+42.295 warn=true 
+43.211 warn=false 
+43.497 warn=true 
+43.497 ring=F5EDDE 
+43.596 ring=E1C391 
+43.996 warn=false 
+44.212 warn=true 
+45.097 ring=F5EDDE 
+45.196 ring=E1C391 
+45.595 warn=false 
+45.796 warn=true 
+45.796 ring=F5EDDE 
+45.796 cue=SLASH/F5EDDE 
+45.812 ring=E1C391 
+46.812 warn=false 
+46.896 warn=true 
+46.896 ring=F5EDDE 
+46.896 cue=HEAVY/F5EDDE 
+46.997 ring=E1C391 
+47.396 warn=false 
+47.596 warn=true 
+47.596 ring=F5EDDE 
+47.696 ring=E1C391 
+48.013 warn=false 
+49.596 warn=true 
+49.897 ring=B54539 
+50.163 ring=E1C391 
+50.562 warn=false 
+50.897 warn=true 
+51.812 warn=false 
+51.897 warn=true 
+52.811 warn=false 
+52.895 warn=true 
+53.196 warn=false 
+53.495 warn=true 
+53.796 warn=false 
+53.896 warn=true 
+54.812 warn=false 
+54.895 warn=true 
+55.196 warn=false 
+55.397 warn=true 
+55.397 ring=F5EDDE 
+55.497 ring=E1C391 
+55.896 warn=false 
+57.312 warn=true 
+57.312 ring=B54539 
+57.563 ring=E1C391 
+57.964 warn=false 
+58.196 warn=true 
+58.596 warn=false 
+58.696 warn=true 
+58.696 ring=F5EDDE 
+58.795 ring=E1C391 
+59.195 warn=false 
+59.496 warn=true 
+60.711 warn=false

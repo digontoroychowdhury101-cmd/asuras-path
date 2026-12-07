@@ -1,0 +1,48 @@
+06:41:46
+## hanging palm, seeded: the monk is given Unarmed_HangingPalm and made to throw heavies
+foe -1000001 Oath-Bound Monk Unarmed
+foe -1000001 heavy Unarmed_HangingPalm
+## exchange ('guard', foe, 6, 0.30, false, 120, 'Heavy')
+mode guard lead 0.300 punish false trials 6 nudges 0
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.283 | foe->me Block 0.7 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Block / -: 6
+## exchange ('deflect', foe, 6, 0.05, true, 120, 'Heavy')
+mode deflect lead 0.050 punish true trials 6 nudges 0
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me DeflectSpark 17.9 | contact 1.117 | me->foe Hit 8.0 | gap 3.7 | press Deflecting -> Active Jian_L1
+-- tally (foe->me / me->foe) --
+DeflectSpark / Hit: 6
+## exchange ('dash', foe, 6, 0.05, true, 120, 'Heavy')
+mode dash lead 0.050 punish true trials 6 nudges 0
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.3 | press Idle -> Active Jian_L1
+Unarmed_HangingPalm lead 0.017 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 9.4 | press Idle -> Startup Jian_L1, whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.5 | press Idle -> Active Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 5.1 | press Idle -> Active Jian_L1
+Unarmed_HangingPalm lead 0.017 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.5 | press Idle -> Startup Jian_L1
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.6 | press Idle -> Startup Jian_L1, whiff
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 4
+Evade / None: 1
+None / None: 1
+## exchange ('none', foe, 6, 0.05, false, 120, 'Heavy')
+mode none lead 0.050 punish false trials 6 nudges 0
+Unarmed_HangingPalm lead 0.017 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.033 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.033 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.033 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.033 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_HangingPalm lead 0.033 | foe->me Hit 12.6 | contact 1.150 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Hit / -: 6
+foe -1000001 heavy nil
+06:42:42
