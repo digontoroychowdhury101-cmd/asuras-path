@@ -53,8 +53,30 @@ The Pier and PierSnapped sizes include the foot drift. Their placeholder collide
   - all 25 Observatory slots are textured: 6 Pier, 4 PierSnapped, 3 Rib, 3 RibBroken, the Armillary and 8 Balustrade at radius 155.
 - PreSaveAssetCheck PASS (51). Development v386 saved.
 
+## Two-player check and the orientation fix (7 Dec 2026)
+
+- Two-player Play (`tools/qa/FrostmereMultiClient.*`, `ExecuteMultiplayerTestAsync(2)`): both clients stood at the dragon, then the
+  observatory, in both orders. Each saw 11 of 11 dragon slots and 25 of 25 observatory slots, every MeshPart with its
+  SurfaceAppearance. PASS. Recorded apart from the single-client run above; it ran before the fix below.
+- The establishing render (`tools/blender/landmarks/frostmere_observatory_establish.py`, three shots in
+  `captures/kit/frostmere/obs_ring_establish_{eye,high,court}.png`) showed the ribs springing outward from the piers. The Roblox
+  importer lands glTF (x, y, z) on local (-x, y, -z), so a piece modelled along +X runs along local -X. The fix:
+  - Pier, PierSnapped, Rib and RibBroken take yaw -angle (was 180 - angle); the balustrades take 90 minus the mid-angle.
+  - The Rib, RibBroken and Balustrade slots are model origins; the plan step always seats the bounding-box foot centre
+    69.79, 16.17 or 7.9 studs along local -X from them (it skipped uploaded pieces before).
+  - The re-render shows three whole ribs meeting at the crown over the intact piers: the broken dome reads.
+- The same axis flip turned the Ossuary bell tower's porch away from Baize's court. The tower now takes yaw 90, the mourning bell
+  hangs 68 studs along local -Z, and the TowerFoot pad grows to 228 by 192 at X -1758 to cover the footprint
+  (test_vesperhold_massing re-baselined: -66,670.1 on the sum). The tower has no upload yet, so it builds as a placeholder.
+- Tests: frostmere_observatory 206/0 (adds a foot-centre seat and as-built crown check), frostmere_ossuary 21/0,
+  biome_dressing 21866/0, overworld_terrain 239/0, vesperhold_massing 15428/0.
+
 ## Owed
 
-- The two-player Play check.
-- In-game captures (the title-screen camera blocked a capture).
-- An establishing render of the assembled ring, to check against the concept's dome silhouette.
+- In-game captures of the ring and the dragon (the title-screen camera blocked the first try), after a Studio sync to this fix.
+- A Play look at the turned ribs, and a two-player rerun, since placement changed.
+- The Ossuary tower and bell uploads.
+- A Studio check of the bells: the Ring prompt, the swing from the crown and the sound. In code since 8 Dec:
+  `BiomeDressingService.wireOssuaryBell` puts every part under a `Swing` model pivoted at the bounding-box top,
+  and sets BellId, PromptPart (the largest part) and SoundKey (VesperBellGreat, Bell). It tags the model OssuaryBell
+  for BellService. `tools/test_ossuary_bell_wiring.luau`: 24/0.

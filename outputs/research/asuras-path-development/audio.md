@@ -483,3 +483,18 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 
   - **Pick: v3b.** It has the cleanest attack and the deepest tone of the three, with no second strike. Trade-off: it is higher (180 Hz against 105 Hz) and its ring is shorter (-40 dB at 6.7 s against 11.3 s) than the original. If an ear check prefers the original's depth over the strike, v2 is kept untouched. The mourning bell is derived from the original take and is unchanged.
   - **Still owed:** the ear check of v3b against v2; upload of the chosen file.
+
+## Wave 5: the prologue, read by Lin (7 Dec 2026, opening-voice chat)
+
+- **Counter (`account_get_usage`, Starter):** 11,129 of 40,000 before, 11,759 after; overage 0 USD. The longest clip was priced with `estimate_only` first (123 credits, the upper bound per clip); then each clip was generated once (`eleven_v4`, Simone, Lin's voice), with no retakes and no add-ons.
+- **Cost:** listed prices 68 + 108 + 123 + 105 = 404. The counter rose 630. The 226 gap is either the under-count seen in waves 1 and 2 or the SFX chat's spend in the same minutes; I can't tell which.
+- **Files:** raw takes `audio/voice_opening/opening_1..4.mp3` (one clip per prologue card); normalised with Lin's group gain (+7.3 dB) and a -2.0 dBFS limiter to `audio/normalised/voice_opening/`, rows in `audio/normalised/manifest_opening.csv`, script `audio/normalised/normalise_opening.py`.
+- **Record:** script, line table, timing, upload and still-owed items are in `outputs/research/opening-voice/OPENING_VO.md`.
+
+## Wave 6: SFX auditions (7–8 Dec 2026, ElevenLabs SFX chat)
+
+- **Counter (`account_get_usage`, Starter):** 11,533 of 40,000 before, 11,759 after; overage 0 USD. Priced with `estimate_only` first (687 for the set), then each take generated once (`eleven_text_to_sound_v3`), with no retakes and no add-ons.
+- **Cost:** 226 credits for 27 takes of 10 sounds, exactly the listed prices. This is wave 5's 226 gap: wave 5's 11,129 plus its listed 404 is this wave's before-reading, 11,533. Both waves billed their listed prices.
+- **Files:** `outputs/research/sfx-auditions-2026-12/`: raw takes in `raw/`; processed one-shots, footstep sheets and wind loops in `auditions/`, with `manifest.csv`, `metrics.json` and a listening page; the script in `scripts/`.
+- **Record:** prompts, loudness, seams, rolloff, playback limits, provisional picks and the import path are in `outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md`.
+- **Owed:** an ear ranking (agy-worker, after 22:00 on 8 Dec); the creator's yes for the 11 uploads that doc lists; then the ledger, keys, wiring, the `assets/CREDITS.md` line and the Studio checks.

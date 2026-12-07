@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Motion = {}
 Motion.__index = Motion
 Motion.Range = 260 -- studs from the camera beyond which poses rest
+Motion.WingRate = math.pi -- radians a second: one wing beat every 2 s aloft (BossBones bobs the hips to the same beat)
 
 function Motion.rangeFor(model: Model): number
 	local range = model:GetAttribute("AsuraBossMotionRange")
@@ -58,11 +59,28 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 		local k = tonumber(string.sub(role, 5)) or 1
 		local swing = if attack == "Tail" then math.rad(34) else math.rad(8 + k * 3)
 		return 0, math.sin(t * (if attack == "Tail" then 7 else 2) - k * 0.6) * swing, 0
+	elseif role == "Hover" then
+		-- the chest heaves with the beat aloft (lagging the downstroke) and breathes on the ground
+		if airborne then return math.sin(t * Motion.WingRate - 0.6) * math.rad(6), 0, 0 end
+		return math.sin(t * 1.8) * math.rad(1.5), 0, 0
 	elseif role == "WingL" or role == "WingR" or role == "WingTipL" or role == "WingTipR" then
+		-- outputs/boss-integration-2026-12-03/wyrm-apex/research/PLACIDUSAX_STUDY.md section 6: a slow, heavy beat. The
+		-- humerus strokes 38 degrees up and 32 down every 2 s; the tip (on top of the humerus it rides) whips 26 degrees,
+		-- 0.75 rad behind. On the ground the wings half-fold and breathe; the wing sweep flares them high and wide.
 		local side = if string.sub(role, -1) == "L" then 1 else -1
-		local tip = if string.find(role, "Tip") then 0.6 else 1 -- on top of the inner beat
-		local beat = if airborne then math.sin(t * 7) * math.rad(34) else math.rad(-14) + math.sin(t * 1.4) * math.rad(3)
-		return 0, 0, beat * side * tip
+		local tip = string.find(role, "Tip") ~= nil
+		local beat
+		if airborne then
+			local s = math.sin(t * Motion.WingRate - (if tip then 0.75 else 0))
+			beat = if tip then s * math.rad(26) else s * math.rad(if s > 0 then 38 else 32)
+		elseif attack == "WingSweep" then
+			beat = if tip then math.rad(-10) else math.rad(46) + math.sin(t * 4) * math.rad(8)
+		elseif tip then
+			beat = math.rad(-8) + math.sin(t * 1.8 - 0.75) * math.rad(3)
+		else
+			beat = math.rad(-14) + math.sin(t * 1.8) * math.rad(5)
+		end
+		return 0, 0, beat * side
 	elseif role == "Orbit" then
 		return 0, t * math.rad(40), 0
 	elseif role == "Slam" then

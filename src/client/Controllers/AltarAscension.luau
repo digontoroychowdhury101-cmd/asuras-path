@@ -7,6 +7,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared")
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
+local ClearedGround = require(Shared:WaitForChild("ClearedGround") :: ModuleScript)
 local Rules = require(Shared:WaitForChild("ProgressionRules") :: ModuleScript)
 local Preview = require(Shared:WaitForChild("LevelPreview") :: ModuleScript)
 
@@ -15,16 +16,17 @@ local T = UiKit.Theme
 local ROW = 70
 
 export type Row = { Value: TextLabel, Result: TextLabel, Plus: TextButton }
-export type View = { Header: TextLabel, Quote: TextLabel, List: ScrollingFrame, Rows: { [string]: Row } }
+export type View = { Header: TextLabel, Quote: TextLabel, Beads: TextLabel, List: ScrollingFrame, Rows: { [string]: Row } }
 
 -- `page` is the altar menu's Level page (UIListLayout); Back is appended by the caller (order 10).
 function Ascension.build(page: Frame, onLevel: (string) -> ()): View
 	local header = HudKit.label(page, "", 18, T.TitleFont, T.Ivory, { Size = UDim2.new(1, 0, 0, 24), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 0 })
 	local quote = HudKit.label(page, "", 15, T.BodyFont, T.Muted, { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1 })
+	local beads = HudKit.label(page, "", 15, T.BodyFont, T.Muted, { Size = UDim2.new(1, 0, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2 })
 	local list = HudKit.make("ScrollingFrame", page, {
-		Name = "Attributes", Size = UDim2.new(1, 0, 1, -112), BackgroundColor3 = T.Ink, BackgroundTransparency = 0.6, BorderSizePixel = 0,
+		Name = "Attributes", Size = UDim2.new(1, 0, 1, -140), BackgroundColor3 = T.Ink, BackgroundTransparency = 0.6, BorderSizePixel = 0,
 		ScrollBarThickness = 5, ScrollBarImageColor3 = T.Edge, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(),
-		ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true, LayoutOrder = 2,
+		ScrollingDirection = Enum.ScrollingDirection.Y, ClipsDescendants = true, LayoutOrder = 3,
 	}) :: ScrollingFrame
 	HudKit.make("UIStroke", list, { Color = T.Edge, Transparency = 0.55 }) -- the scroll boundary is visible
 	HudKit.make("UIListLayout", list, { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -43,7 +45,15 @@ function Ascension.build(page: Frame, onLevel: (string) -> ()): View
 		plus.AnchorPoint, plus.Position, plus.Size = Vector2.new(1, 0), UDim2.new(1, 0, 0, 2), UDim2.fromOffset(44, 36)
 		rows[id] = { Value = value, Result = result, Plus = plus }
 	end
-	return { Header = header, Quote = quote, List = list, Rows = rows }
+	return { Header = header, Quote = quote, Beads = beads, List = list, Rows = rows }
+end
+
+local function vowBeadLine(beads: number): string
+	local steps = Rules.vowSteps(beads)
+	if steps >= Rules.VowBeads.MaxSteps then
+		return string.format("Vow beads %d · all steps", beads)
+	end
+	return string.format("Vow beads %d · next at %d", beads, (steps + 1) * Rules.VowBeads.PerStep)
 end
 
 -- Reads the server-published attributes on the player (Asura* attributes) and redraws.
@@ -52,14 +62,19 @@ function Ascension.refresh(view: View, player: Player)
 	local cost = tonumber(player:GetAttribute("AsuraLevelCost")) or 0
 	local level = tonumber(player:GetAttribute("AsuraLevel")) or 1
 	local tier = tonumber(player:GetAttribute("AsuraReinforce")) or 0
+	local beads = 0
+	for _ in ClearedGround.parseCleared(player:GetAttribute(ClearedGround.Attribute)) do
+		beads += 1
+	end
 	local attributes: { [string]: number } = {}
 	for _, id in Rules.Attributes do attributes[id] = tonumber(player:GetAttribute("Asura" .. id)) or 10 end
 	local affordable, quote = Preview.quote(essence, cost)
 	view.Header.Text = string.format("Level %d → %d   ·   %d Essence", level, level + 1, essence)
 	view.Quote.Text, view.Quote.TextColor3 = quote, if affordable then T.Gold else T.Muted
+	view.Beads.Text = vowBeadLine(beads)
 	for id, row in view.Rows do
 		row.Value.Text = tostring(attributes[id])
-		row.Result.Text = Preview.line(attributes, id, tier)
+		row.Result.Text = Preview.line(attributes, id, tier, beads)
 		UiKit.setEnabled(row.Plus, affordable and attributes[id] < Preview.Max)
 	end
 end

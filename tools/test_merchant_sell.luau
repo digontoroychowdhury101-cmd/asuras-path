@@ -184,7 +184,7 @@ local Kit = { label = function(_parent, text, _size, _font, color) local n = { K
 local Enum = setmetatable({}, { __index = function() return setmetatable({}, { __index = function(_, key) return key end }) end })
 local function dim(...) return { ... } end
 local View = load("src/client/Controllers/DialogueView.luau", {
-	game = { GetService = function(_, name) assert(name == "ReplicatedStorage", name); return { AsurasPath = { Shared = { NarrativeCatalog = Catalog, ProgressionRules = Progress, LevelPreview = {}, ForgeQuote = {}, EffectsPreference = {} } } } end },
+	game = { GetService = function(_, name) assert(name == "ReplicatedStorage", name); return { AsurasPath = { Shared = { NarrativeCatalog = Catalog, DialogueRules = require("../src/shared/DialogueRules"), ProgressionRules = Progress, LevelPreview = {}, ForgeQuote = {}, EffectsPreference = {} } } } end },
 	script = { Parent = { HudKit = Kit, UiKit = UiKit, ArmorView = {}, CodexView = {} } },
 	require = identity, task = clock, Enum = Enum, Vector2 = { new = dim }, UDim2 = { new = dim },
 })

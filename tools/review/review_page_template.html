@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · model review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE   a quiet review bench: the model first, the numbers we judge it by beside it
+   IDEA    a photographer's light table: one stage, neutral backdrop, rim light, a ruler of figures
+   PICTURE the live model (or two, on one camera) filling the first screen
+   COLOUR  charcoal stage, bone text, aged-bronze accent; red only for a broken rule
+   TYPE    Hanken Grotesk, four sizes; LAYOUT stage on top, controls in one row, figures below */
+:root{color-scheme:light dark;--bg:light-dark(#efece6,#121314);--panel:light-dark(#fbfaf7,#1b1c1e);--ink:light-dark(#1d1c1a,#ece7de);--soft:light-dark(#5f5a52,#a59f94);--line:light-dark(#d9d4cb,#2c2d30);--bronze:light-dark(#8a5a1c,#c99447);--bad:light-dark(#b3261e,#ff7a6e);--warn:light-dark(#8a6100,#e8b44a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(4vw,16px) 12px}
+h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:700;text-wrap:balance}
+.sub{color:var(--soft);font-size:15px}
+.stage{position:relative;height:min(68vh,680px);min-height:320px;margin:0 max(4vw,16px);border-radius:10px;overflow:hidden;background:#24262a}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.tag{position:absolute;top:12px;padding:3px 10px;border-radius:99px;background:rgba(10,10,12,.62);color:#efe8dc;font-size:14px;font-weight:600;pointer-events:none}
+.msg{position:absolute;inset:0;display:grid;place-items:center;color:#d8d1c4;font-size:16px;text-align:center;padding:20px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(4vw,16px)}
+.group{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+button,select{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border-radius:7px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+select{border:1px solid var(--line);background:var(--panel)}
+button[aria-pressed=true]{background:var(--bronze);color:#fff}
+button:focus-visible,select:focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
+.hint{color:var(--soft);font-size:14px;margin-inline-start:auto}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;padding:4px max(4vw,16px) 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h2{margin:0 0 2px;font-size:20px}
+.file{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px 16px;margin:14px 0 6px}
+.k b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.k span{color:var(--soft);font-size:14px}
+.delta{font-size:14px;color:var(--bronze);font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600;font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.over{color:var(--bad);font-weight:700}.near{color:var(--warn);font-weight:600}.off{color:var(--warn)}
+.note{color:var(--soft);font-size:14px;margin:10px 0 0}
+@media(max-width:600px){.stage{height:72vh}.hint{margin:0;width:100%}.k b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1 id="title">__TITLE__</h1><span class="sub" id="sub">Model review</span></header>
+<div class="stage" id="stage"><canvas id="view" aria-label="3D model view: drag to orbit, scroll or pinch to zoom"></canvas><div class="msg" id="msg">Loading the model…</div></div>
+<div class="bar">
+  <div class="group" role="group" aria-label="Shading">
+    <button data-mode="lit" aria-pressed="true">Lit</button>
+    <button data-mode="flat" aria-pressed="false">No normal map</button>
+    <button data-mode="clay" aria-pressed="false">Clay</button>
+    <button data-mode="wire" aria-pressed="false">Wireframe</button>
+  </div>
+  <div class="group" role="group" aria-label="Backdrop">
+    <button data-bg="#24262a" aria-pressed="true">Dark</button>
+    <button data-bg="#8d8e90" aria-pressed="false">Grey</button>
+    <button data-bg="#e9e6e0" aria-pressed="false">Light</button>
+  </div>
+  <div class="group"><button id="spin" aria-pressed="false">Spin</button><button id="reset">Reset view</button></div>
+  <select id="clip" aria-label="Animation clip" hidden></select>
+  <span class="hint">Drag to orbit · right-drag to pan · scroll to zoom. Two models share one camera.</span>
+</div>
+<section class="figs" id="figs"></section>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = n => Number(n).toLocaleString('en-GB');
+  const R = D.rules;
+  const base = D.models[0].stats.tris;
+  document.getElementById('sub').textContent = D.models.length === 2
+    ? `${D.models[0].label} and ${D.models[1].label}, side by side on one camera`
+    : 'Model review';
+  const card = (m, i) => {
+    const s = m.stats;
+    const top = s.meshes[0] || {tris: 0, state: 'ok', name: '—'};
+    const over = s.meshes.filter(x => x.state === 'over').length;
+    const delta = i > 0 && base ? Math.round((s.tris - base) / base * 100) : null;
+    const texSizes = [...new Set(s.textures.map(t => t.w ? `${t.w}×${t.h}` : '?'))].join(', ') || 'none';
+    const rows = s.meshes.slice(0, 10).map(x => `<tr><td>${esc(x.name)}</td><td class="n ${x.state}">${num(x.tris)}${x.state === 'over' ? ' · over' : x.state === 'near' ? ' · near' : ''}</td><td class="n">${x.uses}</td></tr>`).join('');
+    const tex = s.textures.map(t => `<tr><td>${esc(t.name)}</td><td class="n ${t.state === 'off' ? 'off' : ''}">${t.w ? `${t.w}×${t.h}` : 'unknown'}</td><td class="n">${esc(t.mime.replace('image/', ''))}</td></tr>`).join('');
+    return `<article class="card"><h2>${esc(m.label)}</h2><div class="file">${esc(s.file)} · ${(s.bytes / 1048576).toFixed(1)} MiB</div>
+      <div class="keys">
+        <div class="k"><b>${num(s.tris)}</b><span>triangles${delta !== null ? ` <span class="delta">${delta > 0 ? '+' : ''}${delta}% vs ${esc(D.models[0].label)}</span>` : ''}</span></div>
+        <div class="k"><b class="${top.state}">${num(top.tris)}</b><span>largest mesh</span></div>
+        <div class="k"><b>${s.meshes.length}</b><span>meshes${over ? ` · <span class="over">${over} over ${num(R.max)}</span>` : ''}</span></div>
+        <div class="k"><b>${s.materials}</b><span>materials</span></div>
+        <div class="k"><b>${s.textures.length}</b><span>textures · ${esc(texSizes)}</span></div>
+        <div class="k"><b id="h${i}">…</b><span>height, model units</span></div>
+      </div>
+      ${s.clips.length ? `<p class="note">${s.clips.length} clip${s.clips.length > 1 ? 's' : ''}: ${esc(s.clips.join(', '))}</p>` : ''}
+      <table><thead><tr><th>Mesh (largest first)</th><th class="n">Triangles</th><th class="n">Uses</th></tr></thead><tbody>${rows}</tbody></table>
+      ${s.meshes.length > 10 ? `<p class="note">${s.meshes.length - 10} smaller meshes not listed.</p>` : ''}
+      ${tex ? `<table><thead><tr><th>Texture</th><th class="n">Size</th><th class="n">Type</th></tr></thead><tbody>${tex}</tbody></table>` : '<p class="note">No embedded textures.</p>'}
+      <p class="note">Rules: each upload mesh under ${num(R.warn)}–${num(R.max)} triangles; maps at ${R.tex}.</p></article>`;
+  };
+  document.getElementById('figs').innerHTML = D.models.map(card).join('');
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+{
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const stage = document.getElementById('stage'), canvas = document.getElementById('view'), msg = document.getElementById('msg');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.setClearColor('#24262a');
+  const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 5000);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  const clock = new THREE.Clock();
+  const clay = new THREE.MeshStandardMaterial({ color: 0xbdb6aa, roughness: 0.82, metalness: 0 });
+  const wire = new THREE.MeshBasicMaterial({ color: 0xd6a457, wireframe: true });
+  const sides = D.models.map(() => {
+    const scene = new THREE.Scene();
+    scene.environment = env;
+    scene.environmentIntensity = 0.8;
+    const key = new THREE.DirectionalLight(0xfff1de, 1.6); key.position.set(3, 5, 4);
+    const rimA = new THREE.DirectionalLight(0x7fa8ff, 1.1); rimA.position.set(-5, 2, -4);
+    const rimB = new THREE.DirectionalLight(0xffb25a, 0.9); rimB.position.set(5, 2, -4);
+    const pivot = new THREE.Group();
+    scene.add(key, rimA, rimB, pivot);
+    return { scene, pivot, mixer: null, clips: [], meshes: [] };
+  });
+  const tags = D.models.length === 2 ? D.models.map(m => {
+    const t = document.createElement('div'); t.className = 'tag'; t.textContent = m.label; stage.appendChild(t); return t;
+  }) : [];
+
+  const bytesOf = async m => {
+    if (m.url) { const r = await fetch(m.url); if (!r.ok) throw new Error(`could not load ${m.url}`); return r.arrayBuffer(); }
+    const bin = atob(m.b64), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  };
+  const loader = new GLTFLoader();
+  const parse = buf => new Promise((ok, fail) => loader.parse(buf, '', ok, fail));
+
+  const box = new THREE.Box3();
+  let mode = 'lit', spin = false, home = null;
+
+  const setMode = m => {
+    mode = m;
+    for (const s of sides) for (const mesh of s.meshes) {
+      const orig = mesh.userData.orig;
+      if (m === 'lit') mesh.material = orig;
+      else if (m === 'clay') mesh.material = Array.isArray(orig) ? orig.map(() => clay) : clay;
+      else if (m === 'wire') mesh.material = Array.isArray(orig) ? orig.map(() => wire) : wire;
+      else {
+        if (!mesh.userData.flat) {
+          const strip = mat => { const c = mat.clone(); c.normalMap = null; c.needsUpdate = true; return c; };
+          mesh.userData.flat = Array.isArray(orig) ? orig.map(strip) : strip(orig);
+        }
+        mesh.material = mesh.userData.flat;
+      }
+    }
+  };
+
+  const frame = () => {
+    const all = new THREE.Box3();
+    for (const s of sides) all.union(box.setFromObject(s.pivot));
+    const size = all.getSize(new THREE.Vector3()), mid = all.getCenter(new THREE.Vector3());
+    const r = Math.max(size.x, size.y, size.z) * 0.62 || 1;
+    const dist = r / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.9;
+    home = { pos: new THREE.Vector3(mid.x + dist * 0.55, mid.y + dist * 0.22, mid.z + dist * 0.8), target: mid.clone() };
+    camera.near = dist / 200; camera.far = dist * 50; camera.updateProjectionMatrix();
+    camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
+    for (const s of sides) {
+      const old = s.scene.getObjectByName('floor'); if (old) s.scene.remove(old);
+      const grid = new THREE.GridHelper(r * 4, 20, 0x77736b, 0x45433f);
+      grid.name = 'floor'; grid.material.transparent = true; grid.material.opacity = 0.45;
+      s.scene.add(grid);
+    }
+  };
+
+  const play = name => {
+    for (const s of sides) {
+      if (!s.mixer) continue;
+      s.mixer.stopAllAction();
+      const clip = s.clips.find(c => c.name === name) || s.clips[0];
+      if (clip) s.mixer.clipAction(clip).play();
+    }
+  };
+
+  const load = async () => {
+    for (let i = 0; i < D.models.length; i++) {
+      msg.textContent = `Loading ${D.models[i].label.toLowerCase()} (${(D.models[i].stats.bytes / 1048576).toFixed(1)} MiB)…`;
+      const gltf = await parse(await bytesOf(D.models[i]));
+      const s = sides[i], root = gltf.scene;
+      root.traverse(o => { if (o.isMesh) { o.userData.orig = o.material; s.meshes.push(o); } });
+      box.setFromObject(root);
+      const c = box.getCenter(new THREE.Vector3());
+      root.position.set(-c.x, -box.min.y, -c.z);
+      s.pivot.add(root);
+      const h = box.max.y - box.min.y;
+      document.getElementById('h' + i).textContent = h >= 10 ? h.toFixed(1) : h.toFixed(3);
+      if (gltf.animations.length) { s.mixer = new THREE.AnimationMixer(root); s.clips = gltf.animations; }
+    }
+    const names = [...new Set(sides.flatMap(s => s.clips.map(c => c.name)))];
+    const sel = document.getElementById('clip');
+    if (names.length) {
+      sel.innerHTML = '<option value="">No clip (rest pose)</option>' + names.map(n => `<option></option>`).join('');
+      names.forEach((n, k) => { sel.options[k + 1].value = n; sel.options[k + 1].textContent = n; });
+      sel.hidden = false;
+      sel.addEventListener('change', () => sel.value ? play(sel.value) : sides.forEach(s => s.mixer && s.mixer.stopAllAction()));
+    }
+    frame(); setMode(mode); msg.remove();
+  };
+
+  const draw = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+    const dt = clock.getDelta();
+    for (const s of sides) { if (spin) s.pivot.rotation.y += dt * 0.5; if (s.mixer) s.mixer.update(dt); }
+    controls.update();
+    const n = sides.length, stack = n === 2 && w < 600;
+    renderer.setScissorTest(true);
+    sides.forEach((s, i) => {
+      const vw = stack ? w : w / n, vh = stack ? h / 2 : h;
+      const x = stack ? 0 : i * vw, y = stack ? (i === 0 ? h / 2 : 0) : 0;
+      camera.aspect = vw / vh; camera.updateProjectionMatrix();
+      renderer.setViewport(x, y, vw, vh); renderer.setScissor(x, y, vw, vh);
+      renderer.render(s.scene, camera);
+      if (tags[i]) { tags[i].style.left = (x + 12) + 'px'; tags[i].style.top = (stack ? (i === 0 ? 12 : h / 2 + 12) : 12) + 'px'; }
+    });
+  };
+  renderer.setAnimationLoop(draw);
+
+  const press = (sel, btn) => document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { press('[data-mode]', b); setMode(b.dataset.mode); }));
+  document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => { press('[data-bg]', b); renderer.setClearColor(b.dataset.bg); stage.style.background = b.dataset.bg; }));
+  const spinBtn = document.getElementById('spin');
+  spinBtn.addEventListener('click', () => { spin = !spin; spinBtn.setAttribute('aria-pressed', String(spin)); });
+  document.getElementById('reset').addEventListener('click', () => {
+    if (!home) return;
+    for (const s of sides) s.pivot.rotation.y = 0;
+    camera.position.copy(home.pos); controls.target.copy(home.target); controls.update();
+  });
+
+  load().catch(err => { msg.textContent = 'The model could not be shown: ' + (err && err.message ? err.message : err); });
+}
+</script>
+</body>
+</html>

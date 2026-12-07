@@ -56,7 +56,8 @@ local Catalog = {
 	},
 	Wyrm = {
 		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8, Element = "Thunder" }),
-		move("AzureTail", "Tail", 30, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
+		-- radius 34: at scale 5.8 the tail tip lies about 35 studs behind the root, so the swipe hurts where it is seen
+		move("AzureTail", "Tail", 34, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
 		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 120, Height = 8, Gust = 40, Element = "Thunder" }),
 		move("DescendingThunder", "Leap", 10, 16, 1.2, { Count = 7, Interval = 0.24, Height = 10, Element = "Thunder" }),
 		move("StormVanish", "Leap", 180, 0, 1.5, { Duration = 1.2, OrbitHeight = 52, Element = "Thunder" }),

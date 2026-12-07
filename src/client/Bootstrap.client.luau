@@ -134,7 +134,23 @@ local shenLake = ShenLake.new(camera) -- Shen's lake trial: the crack, the gathe
 local devices = DeviceLayout.new(ui, input, { input.TouchGui, dialogue.View.Gui },
 	{ Window = spells.Panel.Window, Hint = spells.Panel.Hint }, pause)
 ui.OnPrologue = function() task.spawn(Prologue.Play, ui, input, camera, true) end -- Respite: replay opening
-ui.OnAppearance = function() task.spawn(Creation.Open, ui, input, camera, shopRemote) end -- Respite: appearance
+-- Respite: appearance. The customisation screen previews and saves through LookIntent. It loads on
+-- first use, so a place missing the screen, its rules or its remote boots normally and still gets
+-- the first-run screen here.
+ui.OnAppearance = function()
+	task.spawn(function()
+		local loaded, Customise = pcall(function(): any
+			return require(controllers:WaitForChild("CharacterCustomise", 5) :: ModuleScript)
+		end)
+		local lookRemote = net:WaitForChild("LookIntent", 5) :: RemoteEvent?
+		if loaded and lookRemote then
+			Customise.Open(ui, input, camera, lookRemote)
+		else
+			warn("[Asura] customisation screen unavailable: " .. tostring(if loaded then "no LookIntent remote" else Customise))
+			Creation.Open(ui, input, camera, shopRemote)
+		end
+	end)
+end
 local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and player list off
 local stopLedgerPanel = LedgerPanel.start()
 local stopPartyStrip = PartyStrip.start(state, ui.Gui) -- the other party members beside the vitals

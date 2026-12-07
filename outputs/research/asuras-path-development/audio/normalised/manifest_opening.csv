@@ -1,0 +1,5 @@
+file,seconds,lufs_before,peak_before,gain_db,lufs_after,peak_after
+voice_opening/opening_1.mp3,5.72,-27.1,-7.8,7.3,-20.3,-2.4
+voice_opening/opening_2.mp3,8.67,-26.3,-9.8,7.3,-19.6,-3.0
+voice_opening/opening_3.mp3,9.87,-27.5,-8.5,7.3,-20.8,-2.4
+voice_opening/opening_4.mp3,8.83,-26.4,-8.8,7.3,-19.6,-2.4

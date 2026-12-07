@@ -420,6 +420,18 @@ local LOOKS_FROST_OBS: { [string]: { any } } = {
 -- Centred silhouettes offset from the rib spring or the start of the rail.
 local OBS_SILHOUETTE_X: { [string]: number } = { Frost_Obs_Rib = 69.79, Frost_Obs_RibBroken = 16.17, Frost_Obs_Balustrade = 7.9 }
 
+local OSS_TOWER = "Frost_OssuaryBellTower"
+local OSS_TOWER_FRONT = 78
+local OSS_KIT: { any } = {
+	{ OSS_TOWER, "h", "Tower", 175.17, 343, 212.37,
+		"Stone_PlinthFront:3976 Stone_PlinthFlanks:12012 Stone_Belfry:1216 Stone_Stage0:1624 Stone_Stage1:1624 Stone_Stage2:2856 Stone_Stair:5744 "
+		.. "Bone_Frieze:144 Bone_Porch:2400 Bone_Ribs:2592 Bronze:764 Glow_Lanterns:1540 Ice_Back:6594 Ice_Cascades:15540 Ice_Flanks:5344 Ice_Fringe:10568 "
+		.. "Iron:8232 Oak_Frame:88 Rope:60 Skull_PorchLo0:16713 Skull_PorchLo1:4333 Skull_PorchSkull:3176 Skull_WindowsLo0:16713 Skull_WindowsLo1:16713 Skull_WindowsLo2:16713 Skull_WindowsLo3:16713 Skull_WindowsLo4:5571 "
+		.. "Snow:4952 Trim_Lower:9828 Trim_Middle:8904 Trim_Plinth:9104 Trim_Upper:12568 Void:936 Stone_Crown:412" },
+	{ "Frost_OssuaryGreatBell", "h", "Slab", 30.8, 28.12, 23, "Bronze:2016 Fittings:388" },
+	{ "Frost_OssuaryMourningBell", "h", "Slab", 6, 7.8, 6, "Bronze:1152 Fittings:240" },
+}
+
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
 -- Material and colour by the sub name's first word, per kit (the stone palette differs: amber sandstone against pale shore stone).
 local LOOKS_AMBER: { [string]: { any } } = {
@@ -472,6 +484,11 @@ local LOOKS_DRAGON: { [string]: { any } } = {
 	Cranium = { "Limestone", BONE }, Jaw = { "Limestone", BONE }, HornsTeeth = { "Limestone", TEETH }, IceHeaveIcicles = { "Glacier", ICE }, Bone = { "Limestone", BONE },
 	Ice = { "Glacier", ICE }, Snow = { "Snow", SNW }, Vertebrae = { "Limestone", BONE }, TailTip = { "Limestone", BONE }, IceSlabs = { "Glacier", ICE }, SnowDrift = { "Snow", SNW },
 }
+local LOOKS_OSS: { [string]: { any } } = {
+	Bone = { "Limestone", BONE }, Bronze = { "Metal", BRZ }, Fittings = { "Metal", BRZ }, Glow = { "Neon", GLW },
+	Ice = { "Glacier", ICE }, Iron = { "Metal", IRON }, Oak = { "Wood", TIM }, Rope = { "Fabric", ROPE },
+	Skull = { "Limestone", TEETH }, Snow = { "Snow", SNW }, Stone = { "Slate", STN }, Trim = { "Slate", BAS }, Void = { "Slate", { 26, 28, 32 } },
+}
 local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 }, Amber_Maple_Gold = { 212, 164, 56 }, Amber_Maple_Sapling = { 190, 110, 50 }, Amber_RedTrunk_A = { 186, 98, 52 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
@@ -485,7 +502,7 @@ local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = tru
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },
 	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS }, { DRAGON_KIT, LOOKS_DRAGON },
-	{ FROST_OBS_KIT, LOOKS_FROST_OBS } } do
+	{ FROST_OBS_KIT, LOOKS_FROST_OBS }, { OSS_KIT, LOOKS_OSS } } do
 	for _, row in group[1] do
 		local name, fam, arch, X, Y, Z = row[1], row[2], row[3], row[4], row[5], row[6]
 		assert(P[name] == nil and Slice.Pieces[name] == nil, "BiomeDressing kit: duplicate piece " .. name)
@@ -553,6 +570,9 @@ for name, p in P do
 	end
 	p.PlaceholderParts, p.Tris, p.TrisLod, p.MeshParts = n, tris, near, #p.Subs
 end
+-- The tower's keep-out is centred on the shaft, its authored pivot.
+P[OSS_TOWER].Radius = math.sqrt(88.34 ^ 2 + 134.37 ^ 2)
+P[OSS_TOWER].Trunk = P[OSS_TOWER].Radius
 
 -------------------------------------------------------------------------------------------------
 -- Paths. An edge key "A>B" is its road (Overworld.terrainData().Roads) or, where the edge has none (cave and scramble
@@ -1281,12 +1301,29 @@ local function snowHeroes(): { any }
 		at("Dragon_IceHeave_05", "Frost_Dragon_IceHeave_A", -4406, -5767, 95),
 		at("Dragon_IceHeave_06", "Frost_Dragon_IceHeave_B", -4492, -5880, 320),
 	})
-	local observatory: any
+	local court, towerFoot, observatory: any
 	for _, pad in Overworld.terrainData().Pads do
-		if pad.Id == "FrostObservatory" then
+		if pad.Id == "Frostmere_Court" then
+			court = pad
+		elseif pad.Id == "Frostmere_TowerFoot" then
+			towerFoot = pad
+		elseif pad.Id == "FrostObservatory" then
 			observatory = pad
-			break
 		end
+	end
+	if court and towerFoot then
+		-- The import negates the model's x and z, so the porch is on local -Z; yaw 90 turns it west to the court. The 78-stud
+		-- porch reach puts the porch lip on the court's east edge and the shaft over the TowerFoot pad.
+		local x, y, z = court.X + court.HX + OSS_TOWER_FRONT, towerFoot.Y, towerFoot.Z
+		local yaw = 90
+		local rad = math.rad(yaw)
+		local porchOffset = 68
+		extend(H, {
+			at("Ossuary_BellTower", OSS_TOWER, x, z, yaw, { Y = y, Foot = { 0, towerFoot.X - x }, Sink = 0, Fixed = true, Landmark = true }),
+			at("Ossuary_GreatBell", "Frost_OssuaryGreatBell", x, z, yaw, { Y = y + 267, Sink = 0, Hang = true, Landmark = true }),
+			at("Ossuary_MourningBell", "Frost_OssuaryMourningBell", x - porchOffset * math.sin(rad), z - porchOffset * math.cos(rad), yaw,
+				{ Y = y + 9, Sink = 0, Hang = true, Landmark = true }),
+		})
 	end
 	if not observatory then
 		return H -- no FrostObservatory pad in Overworld: the ring waits for it
@@ -1299,7 +1336,8 @@ local function snowHeroes(): { any }
 		local angle = 36 * i
 		local dx, dz = math.cos(math.rad(angle)), math.sin(math.rad(angle))
 		local px, pz = x + 140 * dx, z + 140 * dz
-		local yaw = 180 - angle
+		-- The import negates the model's x, so the rib and springer run along local -X: yaw -angle points them at the centre.
+		local yaw = (180 - angle) % 360 - 180
 		if i >= 4 and i <= 7 then
 			snappedCount += 1
 			table.insert(H, at(string.format("Obs_PierSnapped_%02d", snappedCount), "Frost_Obs_PierSnapped", px, pz, yaw, { Sink = 0 }))
@@ -1323,7 +1361,7 @@ local function snowHeroes(): { any }
 		for i = 0, 3 do
 			local angle = math.rad(start) + i * railStep
 			local id = string.format("Obs_Balustrade_%02d", (arc - 1) * 4 + i + 1)
-			local yaw = -90 - math.deg(angle + railStep / 2)
+			local yaw = (270 - math.deg(angle + railStep / 2)) % 360 - 180 -- 90 - mid-angle: the rail runs along local -X
 			table.insert(H, at(id, "Frost_Obs_Balustrade", x + railRadius * math.cos(angle), z + railRadius * math.sin(angle), yaw, { Sink = 0 }))
 		end
 	end
@@ -1565,7 +1603,8 @@ BiomeDressing.Defs = {
 				Pieces = { { "Frost_Shrub_Frozen", 0.4 }, { "Frost_Shrub_Small", 0.4 }, { "Frost_Fallen_Log", 0.2 } }, Material = { Snow = 0.45, Ground = 1, Slate = 0.2 } },
 			Fern = { Salt = 3, Spacing = 19, Base = 0.4, MaxSlope = 0.8, Scale = { 0.8, 1.4 }, Alt = { 300, 800, 150 },
 				Pieces = { { "Frost_Grass_Tuft_B", 1 } }, Material = { Snow = 0.6, Ground = 0.9, Slate = 0.2 } },
-			Grass = { Salt = 4, Spacing = 15, Base = 0.4, MaxSlope = 0.6, Scale = { 0.9, 1.6 }, Alt = { 300, 760, 120 },
+			-- Leave mesh budget for the Ossuary's 38 sub-meshes.
+			Grass = { Salt = 4, Spacing = 15, Base = 0.39, MaxSlope = 0.6, Scale = { 0.9, 1.6 }, Alt = { 300, 760, 120 },
 				Pieces = { { "Frost_Grass_Tuft_A", 1 } }, Material = { Snow = 0.7, Ground = 1, Slate = 0.15 } },
 		},
 		Hero = snowHeroes,
@@ -2007,7 +2046,8 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			local gx, gz = x + fx * math.cos(rad) + fz * math.sin(rad), z - fx * math.sin(rad) + fz * math.cos(rad)
 			local h = { Id = spec.Id, Piece = name, Class = "Hero", Kind = if spec.Interior then "Interior" else "Hero", X = x, Z = z, GX = gx, GZ = gz,
 				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = spec.Sink or piece.Sink, Landmark = spec.Landmark == true,
-				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, Hang = spec.Hang == true, Basis = spec.Basis, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
+				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, Hang = spec.Hang == true,
+				Fixed = spec.Fixed, Basis = spec.Basis, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
 			table.insert(heroes, h)
 			table.insert(placements, h)
 		end
@@ -2513,10 +2553,19 @@ function BiomeDressing.plan(id: string, fresh: boolean?, tick: (() -> ())?): any
 		if keep then
 			local planned = with(pl, { Tier = piece.Tier, Parts = piece.Parts, Rank = rank })
 			local offset = OBS_SILHOUETTE_X[pl.Piece]
-			if offset and not BiomeDressing.Registry[pl.Piece] then
+			if offset then
+				-- The slot is the model's origin; the builder seats the bounding-box foot centre, which the import put on local -X.
 				local yaw = math.rad(pl.Yaw)
-				planned.X = pl.X + offset * math.cos(yaw)
-				planned.Z = pl.Z - offset * math.sin(yaw)
+				planned.X = pl.X - offset * math.cos(yaw)
+				planned.Z = pl.Z + offset * math.sin(yaw)
+				planned.Cell = Slice.cellOf(planned.X, planned.Z)
+			elseif pl.Piece == OSS_TOWER then
+				-- The builder places meshes and silhouettes at the bounding-box foot centre.
+				local yaw = math.rad(pl.Yaw)
+				local cx, cz = -(-88.34 + 86.83) / 2, -(-134.37 + OSS_TOWER_FRONT) / 2 -- glTF bbox centre, negated by the import
+				planned.X = pl.X + cx * math.cos(yaw) + cz * math.sin(yaw)
+				planned.Z = pl.Z - cx * math.sin(yaw) + cz * math.cos(yaw)
+				planned.Sink = pl.Sink + 3
 				planned.Cell = Slice.cellOf(planned.X, planned.Z)
 			end
 			table.insert(out, planned)

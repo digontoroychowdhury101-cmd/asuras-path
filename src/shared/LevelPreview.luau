@@ -34,22 +34,23 @@ local ROWS: { [string]: { { any } } } = {
 	ArcaneQi = { { "Max Qi", "MaxQi" }, { "Spell damage", "SpellScale", true } },
 }
 
--- The derived values ProfileStore.DeriveStats produces for these attributes and forge tier.
-function Preview.derived(attributes: { [string]: number }, tier: number): { [string]: number }
+-- The derived values for these attributes, forge tier and vow beads.
+function Preview.derived(attributes: { [string]: number }, tier: number, beads: number?): { [string]: number }
 	local s = Rules.stats(attributes, tier)
+	local beadHP, beadPosture = Rules.vowBonus(beads or 0)
 	return {
-		MaxHP = Settings.Health.MaxHP + s.HPBonus, MaxStamina = Settings.Stamina.Max + s.StaminaBonus,
-		PostureCapacity = Settings.Posture.StanceBreakThreshold + s.PostureBonus, MaxQi = s.MaxQi,
+		MaxHP = Settings.Health.MaxHP + s.HPBonus + beadHP, MaxStamina = Settings.Stamina.Max + s.StaminaBonus,
+		PostureCapacity = Settings.Posture.StanceBreakThreshold + s.PostureBonus + beadPosture, MaxQi = s.MaxQi,
 		RallyScale = s.RallyScale, SpellScale = s.SpellScale, StrengthScale = s.StrengthScale, DexterityScale = s.DexterityScale,
 	}
 end
 
-function Preview.benefits(attributes: { [string]: number }, attribute: string, tier: number): { Benefit }
+function Preview.benefits(attributes: { [string]: number }, attribute: string, tier: number, beads: number?): { Benefit }
 	local rows = ROWS[attribute]
 	if not rows then return {} end
 	local after = table.clone(attributes)
 	after[attribute] = (after[attribute] or 10) + 1
-	local a, b = Preview.derived(attributes, tier), Preview.derived(after, tier)
+	local a, b = Preview.derived(attributes, tier, beads), Preview.derived(after, tier, beads)
 	local result: { Benefit } = {}
 	for _, row in rows do
 		table.insert(result, { Label = row[1], Before = a[row[2]], After = b[row[2]], Percent = row[3] == true })
@@ -68,10 +69,10 @@ function Preview.format(b: Benefit): string
 end
 
 -- One line for a menu row: every changed stat, or why the attribute cannot grow.
-function Preview.line(attributes: { [string]: number }, attribute: string, tier: number): string
+function Preview.line(attributes: { [string]: number }, attribute: string, tier: number, beads: number?): string
 	if (attributes[attribute] or 10) >= Preview.Max then return "At its peak" end
 	local parts = {}
-	for _, b in Preview.benefits(attributes, attribute, tier) do table.insert(parts, Preview.format(b)) end
+	for _, b in Preview.benefits(attributes, attribute, tier, beads) do table.insert(parts, Preview.format(b)) end
 	return table.concat(parts, "  ·  ")
 end
 

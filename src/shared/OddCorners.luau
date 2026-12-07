@@ -30,6 +30,7 @@ export type Part = {
 	On: string?, -- a chip: the bowl it is on
 }
 export type Site = { X: number, Z: number, Y: number, Floor: number, Yaw: number, Road: string, Foot: { number }, Why: string }
+export type Notice = { X: number, Y: number, Z: number, Yaw: number, Line: string }
 export type Prop = {
 	Name: string, -- the row that carries the prompt
 	Action: string,
@@ -56,6 +57,7 @@ export type Room = {
 	Site: Site,
 	Parts: { Part },
 	Sound: { Key: string, On: string }?,
+	Notice: Notice?,
 }
 export type State = { Count: number, Held: string? }
 
@@ -418,6 +420,119 @@ local function tileFloor(): { Part }
 	return rows
 end
 
+local FLOATS = {
+	{ Name = "OneNotchFloat", X = -2.8, Notches = 1, Color = "Plank" },
+	{ Name = "TwoNotchFloat", X = 0, Notches = 2, Color = "ClayPale" },
+	{ Name = "ThreeNotchFloat", X = 2.8, Notches = 3, Color = "Amber" },
+}
+local FLOAT_ORDER = { "ThreeNotchFloat", "OneNotchFloat", "TwoNotchFloat" }
+
+local function fisherFloats(): { Part }
+	local rows = Kit.shell({ W = 16, D = 14, Base = "GraniteDark", BaseMaterial = "Slate", Wall = "Granite", WallMaterial = "Granite",
+		Roof = "Pitched", RoofColor = "Shingle", RoofMaterial = "Slate", Beam = "Wood", WindowLeft = false, WindowRight = false, Posts = true })
+	add(rows, {
+		part("Ceiling", { 15, 0.3, 13 }, { 0, 9.15, 0 }, "OldWood", "WoodPlanks", { Role = "Roof", Solid = true }),
+		part("Windbreak", { 8.8, 9, 0.55 }, { 0, 4.5, 0.9 }, "OldWood", "WoodPlanks", { Solid = true }),
+		part("FloatRail", { 7.6, 0.24, 0.85 }, { 0, 5.8, 1.5 }, "Plank", "Wood"),
+		part("PaintedLintel", { 7.6, 1.2, 0.22 }, { 0, 6.8, 1.28 }, "Whitewash", "Wood"),
+		part("CoiledLine", { 2.3, 0.25, 2 }, { -5.5, 0.125, -4.8 }, "Rope", "Fabric"),
+		part("NetDryingPeg", { 0.25, 0.25, 0.8 }, { 4.6, 5.9, 6.2 }, "Wood", "Wood"),
+		part("FoldedNet", { 2.5, 3.8, 0.14 }, { 4.6, 3.85, 6.18 }, "Rope", "Fabric", { Turn = { 0, 0, -8 } }),
+	})
+	for i, float in FLOATS do
+		local x = float.X
+		add(rows, {
+			part("FloatCord", { 0.12, 1.05, 0.12 }, { x, 5.31, 1.82 }, "Rope", "Fabric"),
+			part(float.Name, { 1.24, 1.78, 0.74 }, { x, 3.95, 1.82 }, float.Color, "Wood", { Role = "Prop", Shape = "Ball" }),
+			upright("FloatCollar", 0.16, 0.60, { x, 4.63, 1.82 }, "Rope", "Fabric"),
+		})
+		for notch = 1, float.Notches do
+			table.insert(rows, part("FloatNotch", { 0.43, 0.10, 0.10 }, { x, 4.17 - (notch - 1)*0.22, 2.18 },
+				"Soot", "Wood", { On = float.Name, Turn = { 0, 0, -11 } }))
+		end
+		local target = FLOAT_ORDER[i]
+		local shown = FLOATS[if i == 1 then 3 else i - 1]
+		local paintX = (i - 2)*2.25
+		table.insert(rows, part("FloatOrder", { 1.52, 0.86, 0.08 }, { paintX, 6.8, 1.42 },
+			"Amber", "Wood", { Mark = target, Shape = "Ball" }))
+		for notch = 1, shown.Notches do
+			table.insert(rows, part("PaintedNotch", { 0.11, 0.48, 0.06 }, { paintX + (notch - (shown.Notches + 1)/2)*0.24, 6.8, 1.47 },
+				"Soot", "SmoothPlastic", { On = target, Turn = { 0, 0, -12 } }))
+		end
+	end
+	return rows
+end
+
+local SACKS = { "WestSack", "MiddleSack", "EastSack" }
+local KNOTS = { 2, 3, 1 }
+
+local function porterTally(): { Part }
+	local rows = Kit.shell({ W = 16, D = 14, Base = "GraniteDark", BaseMaterial = "Slate", Wall = "Granite", WallMaterial = "Rock",
+		Roof = "Flat", RoofColor = "GraniteDark", RoofMaterial = "Slate", Beam = "Wood", WindowLeft = false, WindowRight = false, Posts = false })
+	add(rows, {
+		part("StonePier", { 8.8, 9, 0.65 }, { 0, 4.5, 0.96 }, "GraniteDark", "Slate", { Solid = true }),
+		part("WeighBeam", { 4.8, 0.55, 1.5 }, { -2.2, 6.4, 1.82 }, "Wood", "Wood"),
+		part("HookChain", { 0.17, 1.85, 0.17 }, { -3.4, 5.27, 2.44 }, "Iron", "Metal"),
+		part("WeighHook", { 0.24, 0.72, 0.22 }, { -3.4, 4.05, 2.44 }, "Iron", "Metal", { Role = "Prop" }),
+		part("HookBend", { 0.59, 0.19, 0.22 }, { -3.17, 3.77, 2.44 }, "Iron", "Metal"),
+		part("HookTip", { 0.18, 0.32, 0.22 }, { -2.9, 3.9, 2.44 }, "Iron", "Metal", { Turn = { 0, 0, -14 } }),
+		part("SackSkid", { 9.3, 0.18, 0.75 }, { 0, 0.09, 5.8 }, "Plank", "Wood"),
+		part("SackSkid", { 9.3, 0.18, 0.75 }, { 0, 0.09, 4.7 }, "Plank", "Wood"),
+	})
+	for i, name in SACKS do
+		local x = (i - 2)*3.15
+		add(rows, {
+			part(name, { 2.12, 1.9, 1.74 }, { x, 1.02, 5.3 }, "Sack", "Fabric", { Role = "Prop", Shape = "Ball" }),
+			upright("SackNeck", 0.4, 0.65, { x, 1.99, 5.3 }, "Sack", "Fabric"),
+			upright("SackTie", 0.13, 0.76, { x, 1.94, 5.3 }, "Wood", "Fabric"),
+			part("RopeEnd", { 0.13, 1.13, 0.13 }, { x + 0.42, 1.38, 4.44 }, "Wood", "Fabric", { Turn = { -14, 0, 5 } }),
+		})
+		for knot = 1, KNOTS[i] do
+			table.insert(rows, part("RopeKnot", { 0.32, 0.25, 0.30 }, { x + 0.43, 1.71 - (knot - 1)*0.34, 4.39 },
+				"Wood", "Fabric", { Shape = "Ball", On = name }))
+		end
+	end
+	for i = 1, KNOTS[1] do
+		table.insert(rows, part("ChalkMark", { 0.17, 0.88, 0.065 }, { -3.85 + i*0.31, 6, 1.32 },
+			"Whitewash", "SmoothPlastic", { Turn = { 0, 0, -9 - i*3 } }))
+	end
+	return rows
+end
+
+local SANDALS = { "LeftSandal", "MiddleSandal", "RightSandal" }
+local SOLES = { { 0.84, 1.65 }, { 1.08, 2.3 }, { 1.12, 2.92 } }
+local FIT = 3
+
+local function sandalRack(): { Part }
+	local rows = Kit.shell({ W = 16, D = 14, Base = "SandstoneDark", BaseMaterial = "Sandstone", Wall = "OldWood", WallMaterial = "WoodPlanks",
+		Roof = "Pitched", RoofColor = "RoofClay", RoofMaterial = "Slate", Beam = "Wood", WindowLeft = false, WindowRight = false, Posts = false })
+	add(rows, {
+		part("Ceiling", { 15, 0.3, 13 }, { 0, 9.15, 0 }, "OldWood", "WoodPlanks", { Role = "Roof", Solid = true }),
+		part("DustScreen", { 8.8, 9, 0.5 }, { 0, 4.5, 0.94 }, "Plank", "WoodPlanks", { Solid = true }),
+		part("SandalShelf", { 9.35, 0.25, 3.2 }, { 0, 0.91, 5.15 }, "Plank", "Wood", { Solid = true }),
+		part("RackLeg", { 0.46, 0.9, 2.8 }, { -4.15, 0.45, 5.2 }, "Wood", "Wood", { Solid = true }),
+		part("RackLeg", { 0.46, 0.9, 2.8 }, { 4.15, 0.45, 5.2 }, "Wood", "Wood", { Solid = true }),
+		part("Dust", { 2.1, 0.055, 3.0 }, { -3.2, 0.025, 2.52 }, "MudDark", "Sandstone", { Shape = "Ball" }),
+		part("DustPrint", { 0.07, SOLES[FIT][1], SOLES[FIT][2] }, { -3.2, 0.056, 2.52 }, "SandstoneDark", "Sandstone",
+			{ Role = "Prop", Shape = "Cylinder", Turn = UPRIGHT }),
+		part("HeelScuff", { 0.73, 0.038, 0.49 }, { -3.2, 0.1, 3.11 }, "Soot", "SmoothPlastic", { Shape = "Ball" }),
+		part("ToeScuff", { 0.83, 0.038, 0.55 }, { -3.2, 0.1, 1.94 }, "Soot", "SmoothPlastic", { Shape = "Ball" }),
+		part("BrushHandle", { 0.13, 3.7, 0.13 }, { 5.3, 1.85, 5.7 }, "Wood", "Wood", { Turn = { 0, 0, 13 } }),
+		part("BrushHead", { 0.73, 0.36, 0.46 }, { 5.7, 0.18, 5.7 }, "Straw", "Fabric"),
+	})
+	for i, name in SANDALS do
+		local x, width, length = (i - 2)*3.12, SOLES[i][1], SOLES[i][2]
+		add(rows, {
+			part(name, { 0.18, width, length }, { x, 1.13, 5.14 }, "Wood", "Wood", { Role = "Prop", Shape = "Cylinder", Turn = UPRIGHT }),
+			part("ToeStrap", { width * 0.78, 0.12, 0.22 }, { x, 1.5, 5.14 - length * 0.17 }, "Rope", "Fabric", { Turn = { 0, 8, 0 } }),
+			part("StrapEnd", { 0.12, 0.32, 0.22 }, { x - width * 0.35, 1.37, 5.14 - length * 0.17 }, "Rope", "Fabric"),
+			part("StrapEnd", { 0.12, 0.32, 0.22 }, { x + width * 0.35, 1.37, 5.14 - length * 0.17 }, "Rope", "Fabric"),
+			part("HeelWear", { width * 0.58, 0.046, length * 0.28 }, { x, 1.23, 5.14 + length * 0.25 }, "Plank", "Wood", { Shape = "Ball" }),
+		})
+	end
+	return rows
+end
+
 -- Rows. Spots were picked by a scan beside each road (tools/test_odd_corners.luau re-checks them): level ground 40 to 80
 -- studs off the road, a gentle walk to the door, the floor flush with the ground at the threshold, clear of every
 -- altar, landmark, POI, fight, arena, river, dressing placement, hidden wall, egg, notice, crow post and guard post.
@@ -471,6 +586,56 @@ Kit.Rooms = table.freeze({
 		Site = { X = -6946.8, Z = -2944.4, Y = 270.799, Floor = 273.5, Yaw = 17.1, Road = "G4_FarSide>B1_CaravanDescent", Foot = { 14, 14 },
 			Why = "Level rim ground 48 studs off the Far Side to Caravan Descent road, 463 studs from the Far Side aqueduct" },
 		Parts = tileFloor(),
+	},
+	{
+		Id = "FisherFloats",
+		Region = "Snowfields",
+		Name = "The fishers' floats",
+		Line = "Painted over the ice hut's door: lift the floats the way the lintel counts.",
+		Puzzle = { Kind = "Order", Order = FLOAT_ORDER },
+		Props = {
+			{ Name = "OneNotchFloat", Action = "Lift", Object = "One-notch float", Stand = { -2.8, 3.6 } },
+			{ Name = "TwoNotchFloat", Action = "Lift", Object = "Two-notch float", Stand = { 0, 3.6 } },
+			{ Name = "ThreeNotchFloat", Action = "Lift", Object = "Three-notch float", Stand = { 2.8, 3.6 } },
+		},
+		Site = { X = -4332.4, Z = -6364.9, Y = 620.296, Floor = 622.72, Yaw = 9.73, Road = "Altar_SnowRefuge>S5_WhitePass", Foot = { 16, 14 },
+			Why = "Level snow 74 studs off the Snow Refuge to White Pass road" },
+		Parts = fisherFloats(),
+		Notice = { X = -3548.4, Y = 608.394, Z = -6429.7, Yaw = -38.59, Line = "Chalked on a post: the ice hut counts its floats by notch." },
+	},
+	{
+		Id = "PorterTally",
+		Region = "MountainAscent",
+		Name = "The porter's tally",
+		Line = "Chalked by the hook: one sack for every mark.",
+		Puzzle = { Kind = "Match", Take = { "WestSack", "MiddleSack", "EastSack" }, Into = "WeighHook", Match = "WestSack" },
+		Props = {
+			{ Name = "WestSack", Action = "Take", Object = "West sack", Stand = { -3.15, 3.4 } },
+			{ Name = "MiddleSack", Action = "Take", Object = "Middle sack", Stand = { 0, 3.4 } },
+			{ Name = "EastSack", Action = "Take", Object = "East sack", Stand = { 3.15, 3.4 } },
+			{ Name = "WeighHook", Action = "Hang on", Object = "Weighing hook", Stand = { -3.4, 3.8 } },
+		},
+		Site = { X = -8195.1, Z = -4434, Y = 309.94, Floor = 312.67, Yaw = 87.11, Road = "B3_KilnWorks>M1_PassFoot", Foot = { 16, 14 },
+			Why = "Level scree 66 studs off the Kiln Works to Pass Foot road, clear of the Ashen Stair guard posts" },
+		Parts = porterTally(),
+		Notice = { X = -8435.4, Y = 288.13, Z = -4200.3, Yaw = -123.67, Line = "Tied to a post: a porter counts a load by its knots." },
+	},
+	{
+		Id = "SandalRack",
+		Region = "Forest",
+		Name = "The sandal rack",
+		Line = "A print in the dust by the door, and three sandals waiting on the rack.",
+		Puzzle = { Kind = "Match", Take = { "LeftSandal", "MiddleSandal", "RightSandal" }, Into = "DustPrint", Match = "RightSandal" },
+		Props = {
+			{ Name = "LeftSandal", Action = "Take", Object = "Left sandal", Stand = { -1.7, 2.6 } },
+			{ Name = "MiddleSandal", Action = "Take", Object = "Middle sandal", Stand = { 0, 2.6 } },
+			{ Name = "RightSandal", Action = "Take", Object = "Right sandal", Stand = { 3.12, 2.6 } },
+			{ Name = "DustPrint", Action = "Set down", Object = "Print in the dust", Stand = { -3.2, 2.9 } },
+		},
+		Site = { X = -2432.2, Z = -1824.5, Y = 94.347, Floor = 96.99, Yaw = -17.75, Road = "Altar_MonasteryGate>F3_RiverRavine", Foot = { 16, 14 },
+			Why = "Level forest floor 60 studs off the Monastery Gate to River Ravine road" },
+		Parts = sandalRack(),
+		Notice = { X = -2669.4, Y = 131.354, Z = -2173.3, Yaw = -110.95, Line = "Scratched on a board: match the print before you pick one." },
 	},
 } :: { Room })
 

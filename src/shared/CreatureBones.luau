@@ -35,15 +35,16 @@ local function dragon(): { Link }
 		link("R_UpperArm", "LegFR", 1), link("R_Forearm", "LegFR", -0.5),
 		link("L_Thigh", "LegHL", 1), link("L_Shin", "LegHL", 0.6),
 		link("R_Thigh", "LegHR", 1), link("R_Shin", "LegHR", 0.6),
-		link("Neck1", "Neck", 0.3), link("Neck2", "Neck", 0.3), link("Neck3", "Neck", 0.3), link("Head", "Neck", 0.3),
+		-- heavier than Baize's so the long neck reads on a 55-stud body (creator 5 Dec 2026: "barely anything moves")
+		link("Neck1", "Neck", 0.45), link("Neck2", "Neck", 0.45), link("Neck3", "Neck", 0.45), link("Head", "Neck", 0.45),
 		link("Jaw", "Jaw", -1),
-		-- the Wyrm's spine is Spine1..3 (Spine3 is the chest the wings hang from)
-		link("Spine2", "Mane", 0.4), link("Spine3", "Mane", 0.4),
+		-- the Wyrm's spine is Spine1..3 (Spine3 is the chest the wings hang from); Spine1 heaves with the wing beat
+		link("Spine1", "Hover", 1), link("Spine2", "Mane", 0.4), link("Spine3", "Mane", 0.4),
 		link("L_Wing1", "WingL", 1), link("L_Wing3", "WingTipL", 1),
 		link("R_Wing1", "WingR", 1), link("R_Wing3", "WingTipR", 1),
 	}
-	-- nine tail bones: a lighter weight each, so the whole tail swings about as far as Baize's eight
-	for k = 1, 9 do table.insert(list, link("Tail" .. k, "Tail" .. k, 0.2)) end
+	-- nine tail bones: 4 degrees at the root growing to 12 at the tip, each 0.6 rad behind the last (PLACIDUSAX_STUDY.md 6.5)
+	for k = 1, 9 do table.insert(list, link("Tail" .. k, "Tail" .. k, 0.35)) end
 	return table.freeze(list)
 end
 
@@ -111,6 +112,19 @@ Bones.Gaits = table.freeze({
 		}),
 	}),
 } :: { [string]: Gait })
+
+-- A winged creature's body heave aloft: BossBones lifts Hips (the one bone besides the root the rule lets move) on each
+-- wing beat, from 0 up to 2 x Rise scale-1 studs, Lag radians behind the downstroke, fading in and out over about 0.4 s as
+-- it takes off and lands. It only ever lifts, so a landing never sinks the feet (PLACIDUSAX_STUDY.md 6.2: +-1.8 studs at 55).
+export type Hover = { Hips: string, Rise: number, Lag: number }
+Bones.Hover = table.freeze({
+	AsuraBoss_AzureWyrm_P1 = table.freeze({ Hips = "Hips", Rise = 0.31, Lag = 0.6 }),
+} :: { [string]: Hover })
+
+-- Pure: the hips' lift (scale-1 studs, up positive) at time t for a heave `air` (0 grounded, 1 aloft) and beat rate.
+function Bones.heave(hover: Hover, t: number, rate: number, air: number): number
+	return hover.Rise * air * (1 + math.sin(t * rate - hover.Lag))
+end
 
 -- Pure: one leg's wave at phase u. Sweep falls linearly from 1 to -1 through the stance half, so the planted foot moves
 -- back at a constant rate, and returns on a cosine through the swing half; lift is 0 in stance and peaks mid-swing.

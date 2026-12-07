@@ -64,7 +64,9 @@ end
 -- moves only within x -4825..-3975, z -6225..-5375 (up to 40.9 studs); -16246.1 on the sum.
 -- Re-baselined Frostmere Ruined Observatory: the FrostObservatory pad (Y 707, R 165, Blend 251) levels the pier ring; the ground
 -- moves only within x -4625..-3825, z -7825..-7000 on this grid (up to 33.0 studs); -15228.8 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179316078.5705) < 1e-8 * 179316078.5705)
+-- Re-baselined Frostmere Ossuary: the TowerFoot pad grows to 228 by 192 (X -1758) under the bell tower's whole footprint; the ground
+-- moves only round the tower plinth east of Baize's court; -66670.1 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249408.4453) < 1e-8 * 179249408.4453)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

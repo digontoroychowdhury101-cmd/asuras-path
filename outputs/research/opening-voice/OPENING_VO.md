@@ -1,0 +1,114 @@
+# Opening voice: the prologue, read by Lin
+
+7 December 2026. The first-journey opening is the four-card prologue a new player sees after "Begin Journey" (`src/client/Controllers/PrologueController.luau`, started from `src/client/Bootstrap.client.luau:268-283`). Until now it was text only. This file records the voiced version: the script, the line table, the files, and how the timing works without audio.
+
+Status (8 Dec 2026, 00:05 AEDT): lines generated, measured and normalised. The wiring (`src/client/Controllers/OpeningVoice.luau` and the prologue's new card loop) and its test (`tools/test_opening_voice.luau`, 84 passed, 0 failed in a clean HEAD copy) are written. They land once the UI rebuild owner agrees the claim on `PrologueController.luau`. Upload and Studio checks are not done yet (see "Still owed").
+
+## 1. Which script is approved
+
+The approved script is the prologue's own text at HEAD 7c78258 (`PrologueController.luau:22-27`), with the two naming calls made since:
+
+| Change | Source | State in the game |
+|---|---|---|
+| "Shen" becomes "Anselm" | Boss names Option 1, applied 4 Dec in 42b3810 (`outputs/research/boss-names/PROPOSAL.md`; orchestrator decision, "creator may overrule") | Applied to the prologue's first line |
+| "the Jade Cataclysm" becomes "the Splintering" | Creator, 2 Dec: "the Splintering: yes" (`asuras-path-development/PLAN.md:399`); listed for this card in `story-decisions.md` section 5, group B | Gao's voiced greeting and `NarrativeCatalog.luau:17` say it. The prologue's card 1 still read "THE JADE CATACLYSM" (missed in 1b582b2); this change fixes it. `CodexView.luau:14` still says it too (outside the opening; follow-up for its owner) |
+| "an Asura Emissary" becomes "the Emissary" | Creator's naming calls, 2 Dec (1b582b2) | Already applied |
+
+`outputs/claude-followup-2026-10-21/08_opening-tutorial.txt` sets the behaviour around the script (opaque veil, skip on any device, replay from Respite, no trap for veterans). It has no script of its own. `story-decisions.md` (table in section 1.3) calls the prologue "the order's version": six disciples, six chains. That is the Hearth's telling, so Lin reads it.
+
+The handoff banner after the veil ("WALK THE ASURA'S PATH" / "Kneel at the bonfire to rest · then train at the Gateway Glade") is an on-screen instruction shown while the player already has control. It stays unvoiced.
+
+## 2. Reconciliation with the voice auditions
+
+`audio/voice/` holds 13 dialogue clips (Gao 4, Lin 6, Hermit 3) and 5 townsfolk barks. `audio/voice_v2/` holds the 11 bell-errand lines and the 2 monk barks. `audio.md` lists the text of every file. None of them is a prologue line, so all eight prologue lines were missing.
+
+| Prologue line | In `voice/` | In `voice_v2/` | Result |
+|---|---|---|---|
+| 1a "Anselm devoured the souls of his disciples." | no | no | generated, `opening_1` |
+| 1b "THE SPLINTERING" | no | no | generated, `opening_1` |
+| 2a "The celestial pillars shattered. The Abyss awoke." | no | no | generated, `opening_2` |
+| 2b "Six Fallen Sovereigns bind the living to the dead." | no | no | generated, `opening_2` |
+| 3a "You are the Emissary, a phantom without an afterlife." | no | no | generated, `opening_3` |
+| 3b "The ferryman will not carry a soul still bound by six chains." | no | no | generated, `opening_3` |
+| 4a "Lay the six sovereigns to rest." | no | no | generated, `opening_4` |
+| 4b "Harvest Qi. Kindle the altars. Choose your path beyond death." | no | no | generated, `opening_4` |
+
+## 3. Line table
+
+One clip per card. A card's first line is on screen from the card's start; its second line (the subtitle under the gold rule) fades in when Lin reaches it. Start is seconds on the sequence clock, where 0 is card 1 beginning to fade in (after the veil's load wait). Duration is the spoken length measured on the normalised file. Clip offset is where the line's speech starts inside its clip.
+
+| Line | Card | Subtitle text | Spoken as | File (normalised, uploaded) | Asset id | Start (s) | Duration (s) | Clip offset (s) |
+|---|---|---|---|---|---|---|---|---|
+| 1a | 1 | Anselm devoured the souls of his disciples. | as written | `normalised/voice_opening/opening_1.mp3` | pending upload | 0.41 | 3.06 | 0.06 |
+| 1b | 1 | THE SPLINTERING | "The Splintering." | same clip | pending upload | 4.93 | 0.98 | 4.58 |
+| 2a | 2 | The celestial pillars shattered. The Abyss awoke. | as written | `normalised/voice_opening/opening_2.mp3` | pending upload | 7.99 | 3.92 | 0.10 |
+| 2b | 2 | Six Fallen Sovereigns bind the living to the dead. | as written | same clip | pending upload | 13.19 | 3.26 | 5.30 |
+| 3a | 3 | You are the Emissary, a phantom without an afterlife. | as written | `normalised/voice_opening/opening_3.mp3` | pending upload | 18.42 | 4.06 | 0.04 |
+| 3b | 3 | The ferryman will not carry a soul still bound by six chains. | as written | same clip | pending upload | 23.96 | 4.12 | 5.58 |
+| 4a | 4 | Lay the six sovereigns to rest. | as written | `normalised/voice_opening/opening_4.mp3` | pending upload | 30.13 | 2.16 | 0.06 |
+| 4b | 4 | Harvest Qi. Kindle the altars. Choose your path beyond death. | "Qi" sent as IPA /tʃiː/ | same clip | pending upload | 33.45 | 5.34 | 3.38 |
+
+Card timing (seconds on the same clock):
+
+| Card | Card starts | Lin starts | Subtitle fades in | Card fades out | Next card |
+|---|---|---|---|---|---|
+| 1 | 0.00 | 0.35 | 4.93 | 6.77 | 7.54 |
+| 2 | 7.54 | 7.89 | 13.19 | 17.26 | 18.03 |
+| 3 | 18.03 | 18.38 | 23.96 | 28.95 | 29.72 |
+| 4 | 29.72 | 30.07 | 33.45 | 39.60 | veil lifts at 40.37 |
+
+Rule per card: Lin starts 0.35 s after the card; the subtitle fades in at 0.35 s plus its clip offset; the card fades out 0.70 s after the clip's end and takes 0.77 s. The story runs 40.4 s against 27.4 s before. Any key, button or tap still skips at any moment.
+
+## 4. Timing without audio
+
+The card clock comes from the table, never from the sound. So:
+- A blank or missing asset id: no clip plays, and the cards and subtitles keep the same times.
+- A clip that has not started 0.4 s after its cue (slow or blocked asset) is stopped for that card, so it can never start late over the next card.
+- A skip stops the clip at once; the veil lifts as before.
+- The clips are fetched behind the veil (`ContentProvider:PreloadAsync`) once the prologue knows it is telling the story. The first card waits for that fetch for 1.5 s at most. A returning player, who sees only the load veil, fetches nothing.
+- The clip plays on the client through `SpatialAudio` on the Dialogue bus, so music and ambience duck 5 dB under it, as they do for NPC lines. Other players never hear it.
+
+## 5. Generation record
+
+- Account: ElevenLabs Starter (the `b76f1136` connector). The other connector is a separate free workspace with no commercial licence; nothing was generated there.
+- Voice: Simone, `UrHwYe995WqRWGlA4spv` (Lin's voice, `audio.md:54`). Model `eleven_v4`, one generation per clip, no retakes. Flow `CzLVimyaVQ86cferRSiK`.
+- Prompts (the `[pause]` tag sets the beat before each card's second line; tags are billed as characters):
+
+| Clip | Prompt sent | Credits (listed) |
+|---|---|---|
+| opening_1 | Anselm devoured the souls of his disciples. [pause] The Splintering. | 68 |
+| opening_2 | The celestial pillars shattered. The Abyss awoke. [pause] Six Fallen Sovereigns bind the living to the dead. | 108 |
+| opening_3 | You are the Emissary, a phantom without an afterlife. [pause] The ferryman will not carry a soul still bound by six chains. | 123 |
+| opening_4 | Lay the six sovereigns to rest. [pause] Harvest /tʃiː/. Kindle the altars. Choose your path beyond death. | 105 |
+
+- Counter: 11,129 of 40,000 before, 11,759 after; overage 0 USD. Listed prices sum to 404. The gap of 226 matches the under-count seen in earlier waves (`audio.md:102`), or the ElevenLabs SFX chat spent on the shared account in the same minutes; I can't tell which.
+- Word timing: ElevenLabs Scribe alignment (0 credits) agrees with the measured pauses to within 0.05 s. It echoes the prompt text, so it confirms timing, not pronunciation. "Harvest Qi." lasts 1.04 s, which fits one spoken syllable for "Qi", not a read-out of the IPA.
+
+## 6. Files and loudness
+
+Raw takes: `outputs/research/asuras-path-development/audio/voice_opening/opening_1..4.mp3` (128 kbps, 44.1 kHz mono).
+Normalised for upload: `audio/normalised/voice_opening/`, made by `audio/normalised/normalise_opening.py` (Lin's recorded group gain, +7.3 dB, then a -2.0 dBFS limiter; no trim). Rows in `audio/normalised/manifest_opening.csv`.
+
+| File | Length (s) | LUFS raw | LUFS normalised | Peak (dBFS) | sha256 (normalised) |
+|---|---|---|---|---|---|
+| opening_1.mp3 | 5.72 | -27.1 | -20.3 | -2.4 | `21ece4db…` |
+| opening_2.mp3 | 8.67 | -26.3 | -19.6 | -3.0 | `ab705407…` |
+| opening_3.mp3 | 9.87 | -27.5 | -20.8 | -2.4 | `bb6b6436…` |
+| opening_4.mp3 | 8.83 | -26.4 | -19.6 | -2.4 | `cb081424…` |
+
+Lin's dialogue clips sit at -19.5 to -21.3 LUFS (`manifest.csv`), so the narrator and Lin at the bonfire play at the same level.
+
+## 7. Still owed
+
+- Upload the four normalised files as Audio assets (Open Cloud assets/v1 through the Studio MCP) and record ids and moderation in `assets/OPENING_VO_UPLOADED.json`. Only Approved ids go into `PresentationAssets.Audio`.
+- Wire the clips and timed subtitles into `PrologueController.luau` (claim agreed with the UI rebuild owner first). The change is ready in a scratch copy; the claim was asked at 23:02 and 23:58 on 7 Dec, with no reply yet.
+- Studio access: in this chat the Studio MCP fails to connect ("Server's protocol version is not supported: 2026-07-28"). It is a user-configured server, so the chat cannot re-dial it. The upload and the Studio checks need a reconnect, or another chat with Studio access.
+- Studio checks, single client and two players: first entry, skip, missing or late audio, respawn, rejoin.
+- agy-worker listening audit of the four clips (pronunciation of "Anselm" and "Qi", delivery), queued until agy's quota returns about 22:00 on 8 Dec.
+
+## 8. Pattern for later story beats
+
+- One narrator clip per card or beat, generated from the exact on-screen text, with `[pause]` where the screen adds a line.
+- The screen keeps its own clock from the line table. Audio follows the clock; the clock never waits for audio.
+- Measure each clip's phrase starts locally and record them as clip offsets.
+- Upload only normalised files; ledger rows first, ids into `PresentationAssets` only once Approved.
