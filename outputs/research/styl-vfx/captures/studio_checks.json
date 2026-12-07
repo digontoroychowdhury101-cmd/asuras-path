@@ -197,14 +197,6 @@
    ]
   }
  },
- "when@desktop-focused": "2026-12-08 00:29:54 +1100",
- "environment@desktop-focused": {
-  "Streaming": true,
-  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
-  "Viewport": "1274, 635",
-  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
-  "Quality": "Enum.QualityLevel.Level01"
- },
  "timing@desktop-focused": {
   "slams": [
    1,
@@ -1138,5 +1130,290 @@
    "clayover_late.jpg",
    "clayover_impact.jpg"
   ]
+ },
+ "when@samsung-galaxy-a06-q01-tone": "2026-12-08 08:26:23 +1100",
+ "device@samsung-galaxy-a06-q01-tone": {
+  "Id": "samsung_galaxy_a06",
+  "Scale": 2,
+  "Height": 360,
+  "Width": 800
+ },
+ "environment@samsung-galaxy-a06-q01-tone": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "705, 338",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "captures@samsung-galaxy-a06-q01-tone": {
+  "folder": "outputs/research/styl-vfx/captures/readability-samsung-galaxy-a06-q01-tone",
+  "environment": {
+   "Streaming": true,
+   "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+   "Viewport": "705, 338",
+   "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+   "Quality": "Enum.QualityLevel.Level01"
+  },
+  "shots": [
+   "grassover_base.jpg",
+   "grassplayer_base.jpg",
+   "grassover_onset.jpg",
+   "grassover_mid.jpg",
+   "grassplayer_mid.jpg",
+   "grassover_late.jpg",
+   "grassplayer_late.jpg",
+   "grassover_impact.jpg",
+   "snowover_base.jpg",
+   "snowplayer_base.jpg",
+   "snowover_onset.jpg",
+   "snowover_mid.jpg",
+   "snowplayer_mid.jpg",
+   "snowover_late.jpg",
+   "snowplayer_late.jpg",
+   "snowover_impact.jpg",
+   "sandover_base.jpg",
+   "sandover_onset.jpg",
+   "sandover_mid.jpg",
+   "sandover_late.jpg",
+   "sandover_impact.jpg",
+   "basaltover_base.jpg",
+   "basaltover_onset.jpg",
+   "basaltover_mid.jpg",
+   "basaltover_late.jpg",
+   "basaltover_impact.jpg",
+   "clayover_base.jpg",
+   "clayover_onset.jpg",
+   "clayover_mid.jpg",
+   "clayover_late.jpg",
+   "clayover_impact.jpg"
+  ]
+ },
+ "when@desktop-focused": "2026-12-08 00:29:54 +1100",
+ "environment@desktop-focused": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "1274, 635",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "when@desktop-focused-hammer": "2026-12-08 08:29:10 +1100",
+ "environment@desktop-focused-hammer": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "1914, 801",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "hammer@desktop-focused-hammer": {
+  "move": "ColossalHammer",
+  "playerDistanceStuds": 26.0,
+  "slams": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "client": [
+   {
+    "Id": 1,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 3.033,
+    "ImpactDrawLateFrames": 0.895,
+    "FramesStepped": 344,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 2,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.038,
+    "ImpactDrawLateFrames": 0.965,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 3,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.127,
+    "ImpactDrawLateFrames": 0.014,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 4,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.064,
+    "ImpactDrawLateFrames": 0.017,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 5,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.061,
+    "ImpactDrawLateFrames": 1.005,
+    "FramesStepped": 344,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 6,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.02,
+    "ImpactDrawLateFrames": 0.906,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 7,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.125,
+    "ImpactDrawLateFrames": 1.014,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 8,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.126,
+    "ImpactDrawLateFrames": 0.993,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 9,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 1.084,
+    "ImpactDrawLateFrames": 0.975,
+    "FramesStepped": 346,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 10,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.015,
+    "ImpactDrawLateFrames": 1.004,
+    "FramesStepped": 345,
+    "StepHz": 60.2
+   }
+  ],
+  "server": [
+   {
+    "Id": 1,
+    "Hits": 1,
+    "SweepEndLateFrames": 1.947,
+    "FrontEarlyFrames": -6.079,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 2,
+    "Hits": 1,
+    "SweepEndLateFrames": 1.956,
+    "FrontEarlyFrames": -6.043,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 3,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.997,
+    "FrontEarlyFrames": -5.962,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 4,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.964,
+    "FrontEarlyFrames": -5.971,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 5,
+    "Hits": 1,
+    "SweepEndLateFrames": 1.011,
+    "FrontEarlyFrames": -4.975,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 6,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.976,
+    "FrontEarlyFrames": -6.049,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 7,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.039,
+    "FrontEarlyFrames": -5.967,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 8,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.054,
+    "FrontEarlyFrames": -5.997,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 9,
+    "Hits": 1,
+    "SweepEndLateFrames": 1.015,
+    "FrontEarlyFrames": -6.012,
+    "FrontLateFrames": 0
+   },
+   {
+    "Id": 10,
+    "Hits": 1,
+    "SweepEndLateFrames": 0.986,
+    "FrontEarlyFrames": -5.992,
+    "FrontLateFrames": 0
+   }
+  ],
+  "summary": {
+   "impactDrawLateFrames": {
+    "n": 10,
+    "min": 0.014,
+    "median": 0.97,
+    "max": 1.014
+   },
+   "cueToFirstDrawFrames": {
+    "n": 10,
+    "min": 1.084,
+    "median": 2.062,
+    "max": 3.033
+   },
+   "frontEarlyFrames": {
+    "n": 10,
+    "min": -6.079,
+    "median": -5.995,
+    "max": -4.975
+   },
+   "frontLateFrames": {
+    "n": 10,
+    "min": 0,
+    "median": 0.0,
+    "max": 0
+   },
+   "sweepEndLateFrames": {
+    "n": 10,
+    "min": 0.039,
+    "median": 0.992,
+    "max": 1.956
+   },
+   "stepHz": {
+    "n": 10,
+    "min": 60.2,
+    "median": 60.2,
+    "max": 60.2
+   },
+   "serverHits": 10,
+   "reasons": [
+    "Finished"
+   ]
+  }
  }
 }

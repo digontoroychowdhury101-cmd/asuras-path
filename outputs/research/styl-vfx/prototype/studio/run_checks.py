@@ -26,7 +26,7 @@ from studio_mcp import Client  # noqa: E402
 CHECKS = (HERE / 'checks.luau').read_text(encoding='utf-8')
 CAPTURE_ROOT = REPO / 'outputs/research/styl-vfx/captures'
 FPS = 60
-SECTIONS = ('timing', 'accumulation', 'respawn', 'streamout', 'cancel', 'lag')
+SECTIONS = ('timing', 'hammer', 'accumulation', 'respawn', 'streamout', 'cancel', 'lag')
 # Slam centres on each ground (sandbox.project.json swatches; grass is clear of the spawn), and the pinned phases
 # captured: seconds after the cue's start.
 GROUNDS = {'grass': (-30, -40), 'snow': (80, 0), 'sand': (-80, 0), 'basalt': (0, 80), 'clay': (80, 80)}
@@ -130,6 +130,50 @@ def timing(box: Sandbox, count: int = 10, gap: float = 0.4) -> dict:
             'serverResolveLateFrames': spread([r['ResolveLateFrames'] for r in server_rows]),
             'stepHz': spread([r['StepHz'] for r in client_rows if r['StepHz']]),
             'insideAtImpact': sum(1 for r in client_rows if r['InsideAtImpact']),
+            'serverHits': sum(r['Hits'] for r in server_rows),
+            'reasons': sorted({r['Reason'] for r in client_rows}),
+        },
+    }
+
+
+def hammer(box: Sandbox, count: int = 10, gap: float = 0.4, distance: float = 26.0) -> dict:
+    """ColossalHammer, Combat Systems' reference move: the client's windup must close on the server's impact frame,
+    and the server's swept front must strike the player as it passes (distance / 26 s after impact, within the band)."""
+    box.luau('Client', 'Checks.pin(nil)')
+    box.luau('Client', 'Checks.clear()')
+    box.data('Client', 'Checks.settle(5)')
+    ids = box.data('Server', f'Checks.hammer({count}, {gap}, {distance})')
+    state = box.data('Client', 'Checks.settle(20)')
+    server = box.data('Server', 'Checks.report()')
+    client_rows = []
+    for r in state['Records']:
+        if r['Id'] not in ids:
+            continue
+        span = (r['Ended'] - r['FirstDrawn']) if r.get('FirstDrawn') else 0
+        client_rows.append({
+            'Id': r['Id'],
+            'Reason': r['Reason'],
+            'CueToFirstDrawFrames': frames(r['FirstDrawn'] - r['Start']) if r.get('FirstDrawn') else None,
+            'ImpactDrawLateFrames': frames(r['ImpactDrawn'] - r['Impact']) if r.get('ImpactDrawn') else None,
+            'FramesStepped': r['Frames'],
+            'StepHz': round(r['Frames'] / span, 1) if span > 0 else None,
+        })
+    server_rows = [{'Id': r['Id'], 'Hits': r['Hits'], 'SweepEndLateFrames': round(r['LateFrames'], 3),
+                    'FrontEarlyFrames': round(r.get('FrontEarlyFrames') or 0, 3), 'FrontLateFrames': round(r.get('FrontLateFrames') or 0, 3)}
+                   for r in server['Records'] if r['Id'] in ids]
+    return {
+        'move': 'ColossalHammer',
+        'playerDistanceStuds': distance,
+        'slams': ids,
+        'client': client_rows,
+        'server': server_rows,
+        'summary': {
+            'impactDrawLateFrames': spread([r['ImpactDrawLateFrames'] for r in client_rows if r['ImpactDrawLateFrames'] is not None]),
+            'cueToFirstDrawFrames': spread([r['CueToFirstDrawFrames'] for r in client_rows if r['CueToFirstDrawFrames'] is not None]),
+            'frontEarlyFrames': spread([r['FrontEarlyFrames'] for r in server_rows if r['Hits'] > 0]),
+            'frontLateFrames': spread([r['FrontLateFrames'] for r in server_rows if r['Hits'] > 0]),
+            'sweepEndLateFrames': spread([r['SweepEndLateFrames'] for r in server_rows]),
+            'stepHz': spread([r['StepHz'] for r in client_rows if r['StepHz']]),
             'serverHits': sum(r['Hits'] for r in server_rows),
             'reasons': sorted({r['Reason'] for r in client_rows}),
         },

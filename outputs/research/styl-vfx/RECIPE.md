@@ -22,6 +22,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Static review | Read-through of the prototype, the STYL runtime (scratch copy only, not committed) and the current boss telegraph path in `src/` | Findings below. `luau-analyze` still reports strict-mode errors (untyped `self` in metatable methods, and one cast in `SlamTelegraph`); fix them before promoting into `src/` |
 | Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 193 passed, 0 failed (169 before the ColossalHammer checks, 153 before the ground-tone checks) |
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
+| Sandbox single-client, second slot | The same sandbox, rebuilt from 515879e, 8 Dec 08:25 to 08:31 (queue item 13) | Phone re-capture of the dark fill (untimed, window not focused). Then, holding heavy.lock with the window focused: the ColossalHammer 60 fps run and a 6.5 s video for the agy audit. Results below |
 | Device check | none | Owed: a real phone at its lowest graphics level |
 | Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
 
@@ -60,7 +61,17 @@ What changed in the prototype:
 - **The contract.** `Telegraph.waveStruck` is the same test as the live rule. The Luau test checks they agree at every point of a grid: 41 time steps × 141 distances × 3 heights, with no disagreement.
 - **The server.** `SlamDirector` sweeps a wave every step from the previous elapsed time to now, so one long server step cannot jump the front past a player. It strikes each target once and records how far each hit fell from the front's arrival.
 - **The client.** During the windup, `RobloxDraw` shows the full 65-stud radius. After impact it draws the moving front 6 studs wide, as wide as its hit band, and thins the fill behind it.
-- **Not yet run in Studio.** The hammer's 60 fps check waits for the next sandbox slot (`SlamRequest` with `Move = "ColossalHammer"`).
+- **Measured in the sandbox** (8 Dec 08:29, window focused, holding heavy.lock, step 60.2 Hz, graphics quality 1). Ten hammers were fired 0.4 s apart, each centred 26 studs from the player at a different angle, so each front reaches the player 1 s after impact (`run_checks.py --only hammer`):
+
+| Measure | Median | Range |
+|---|---|---|
+| Client: windup closes after the server's impact | 0.97 frames | 0.01 to 1.01 |
+| Client: first draw after the cue | 2.1 frames | 1.1 to 3.0 |
+| Server: hit against the front's exact arrival | 6.0 frames early | 6.1 to 5.0 early |
+| Server: last sweep after the end of the active phase | 0.99 frames | 0.04 to 1.96 |
+| Hits | 10 of 10 | |
+
+  Every hit lands about a tenth of a second before the front's centre reaches the player, because the live rule strikes a band 3 studs either side of the front. The drawn front is 6 studs wide, so its leading edge meets the player on the frame the hit lands.
 
 Limits enforced by `Telegraph.validate`:
 - The windup is at least 39 frames, which is `BossEncounterRules.MinimumWarning` (0.65 s).
@@ -218,12 +229,24 @@ At impact (1.25 s), overhead:
 - **The ring edge holds on every ground.** The 1.7-stud dark back ring under the red core shows the edge everywhere in the contact sheet. The pixel statistics mostly measure the fill, because the fill covers most of the masked area.
 - **The first frames are thin.** At 0.15 s only the ring and a small centre dot show, 1.5% of the frame, and in the overhead phone view the ring is 2 to 3 pixels wide. From the player's height (0.6 s) the ring is a thick arc across the screen.
 
-**The fix, built and awaiting its sandbox re-capture.** `shared/GroundTone.luau` picks the fill from the ground under the slam. `RobloxDraw` casts five rays down (the centre and four points at 60% of the radius), skipping characters, the boss and the telegraph folder, and averages the base colour it hits.
+**The fix, measured.** `shared/GroundTone.luau` picks the fill from the ground under the slam. `RobloxDraw` casts five rays down (the centre and four points at 60% of the radius), skipping characters, the boss and the telegraph folder, and averages the base colour it hits.
 - Ground with a relative luminance of 0.2 or more gets a dark crimson fill (122, 14, 26), lit like the ground (SmoothPlastic), reaching 85% opacity at impact.
 - Darker ground keeps the Neon red fill.
 - The ring is unchanged.
 
-A linear-light blend model reproduces the measured light-ground contrast of the old fill: sand 1.36 predicted against 1.32 measured, snow 1.57 against 1.62. The same model predicts 3.18:1 on sand and 4.23:1 on snow for the dark fill. The Lune test holds these numbers, but the phone captures are the measurement; they are owed in the next sandbox slot, with `--tag tone`.
+A linear-light blend model reproduces the measured light-ground contrast of the old fill: sand 1.36 predicted against 1.32 measured, snow 1.57 against 1.62. The same model predicted 3.18:1 on sand and 4.23:1 on snow for the dark fill.
+
+The phone re-capture (8 Dec 08:26, Galaxy A06 preset, quality 1, `captures/readability-samsung-galaxy-a06-q01-tone/`) measured more than the model predicted:
+
+| Ground | Contrast at impact, before -> after | Masked area under 3:1, before -> after | Deuteranope ΔE p10, before -> after |
+|---|---|---|---|
+| Sand | 1.32 -> 3.64 | 97% -> 18% | 8.7 -> 11.0 |
+| Snow | 1.62 -> 5.51 | 97% -> 15% | 24.7 -> 36.3 |
+| Basalt | 3.43 -> 3.43 | 7% -> 7% | unchanged (bright fill kept) |
+| Clay | 3.35 -> 3.35 | 7% -> 7% | unchanged |
+| Grass | 2.84 -> 2.83 | 77% -> 85% | 38.8 -> 37.7 |
+
+Grass is now the weakest ground. It is dark enough to keep the bright fill, yet the red against its green reaches only 2.8:1. It needs its own answer, such as a brighter ring core or a pale under-ring. That work is open.
 
 The shape carries the timing for colour-blind players, not red: a ring the fill closes on, and the commit pulse.
 
@@ -255,7 +278,8 @@ Combat Systems (`local_8036ed34-e289-40e5-84db-28cec0a334cf`) owns attack, parry
    - Combat Systems agreed the rule on 8 Dec and is writing it into `TIMING_CONTRACT.md`: every telegraph countdown ends at the server's impact time.
    - The warning ring's duration becomes `impact - workspace:GetServerTimeNow()`, floored at 0.1 s.
    - Each wave front waits until `start + i * interval` on the server clock. A front already under way when its cue arrives starts part of the way out.
-   - BossEffects is not Combat Systems' file, so the orchestrator routes the patch to its owner.
+   - BossEffects is not Combat Systems' file. The orchestrator routed the patch to the Wyrm chat, which writes `BossEffects.luau` in this pass. It applies the patch and times it in its next Studio turn.
+   - The orchestrator also decided (8 Dec) that telegraph rings draw the true hit radius. The `math.min(radius, 30)` cap goes, so Blood Wave and World Tremor warn at full size, and a very large ring draws thinner rather than smaller. That is in the same hand-off.
    - The patch applies to HEAD with `git apply --check` and compiles. It has not run in Studio.
 3. **Then, later: change `BossEffects` to sample, not tween.**
    - Each frame, `elapsed = workspace:GetServerTimeNow() - start`.
@@ -280,7 +304,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 2. Build the sandbox: `work/bin/rojo/rojo.exe build outputs/research/styl-vfx/prototype/sandbox.project.json -o work/styl-vfx-sandbox.rbxl`. Open the file in its own Studio window.
 3. If Rojo is not serving, copy the sources in: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --sync`.
 4. Run `prototype/studio/build_template.luau` in the Edit data model (`execute_luau`).
-5. Start Play, bring the sandbox window to the front, and run: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --only timing,cancel,respawn,accumulation,streamout --tag focused`.
+5. Start Play, bring the sandbox window to the front, and run: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --only timing,cancel,respawn,accumulation,streamout --tag focused`. For the reference move, add `--only hammer`, and give each run its own `--tag`: results are stored by label, and a repeated label overwrites that label's `when` and `environment` records.
 6. Stop Play and run the phone pass: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --phone "Samsung Galaxy A06" --quality 1 --only captures --tag focused`. It sets the device and quality in Edit, plays, captures, stops and resets.
 7. Compute the metrics: `python outputs/research/styl-vfx/prototype/studio/readability.py outputs/research/styl-vfx/captures/readability-<label> --sheet <dir>/contact_sheet.png --json <dir>/readability.json`.
 8. Close the sandbox without saving. Its contents come back from steps 2 to 4.
@@ -292,8 +316,11 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone.
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
-- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. Its stills (0.5 to 6.3 s, pulled by `prototype/studio/video_frames.ps1`) show no interface and no names, but they show the account's own avatar. The sandbox now sets `StarterPlayer.LoadCharacterAppearance` to false, so later captures and videos use a plain default avatar; only the next recording goes to the agy audit.
-- ColossalHammer is tested offline only. Its Studio timing, phone captures and video are owed.
+- The first 6.5 s video (`work/styl-vfx/video/`, kept out of git) shows the account's own avatar, so it never leaves this PC.
+- The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) is the one for the agy audit. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player.
+- Seven stills from the second video (0.5, 1.5, 2.2, 3.0, 4.3, 5.2 and 6.3 s) were each checked: a plain default avatar, no interface, no names.
+- One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector.
+- ColossalHammer has its desktop timing and a video, but no phone-viewport captures.
 - `luau-analyze` reports type errors in `SlamDirector` where it infers the class's untyped `self` table, and one cast in `readCue`. HEAD has the same kinds, and the new lines add more of them. They do not affect running it. Type the class when promoting it.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
@@ -316,4 +343,5 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/studio/video_frames.ps1` | Pulls stills from a recorded video for the privacy check before review |
 | `patches/BossEffects-server-time.patch` | Drafted fix: the live warning ring and wave fronts timed from the server clock, for the BossEffects owner |
 | `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
+| `captures/readability-samsung-galaxy-a06-q01-tone/` | The same 31 phone-viewport captures with the dark fill, the contact sheet and the metrics |
 | `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |

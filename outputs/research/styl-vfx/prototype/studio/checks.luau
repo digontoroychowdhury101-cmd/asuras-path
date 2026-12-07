@@ -46,6 +46,26 @@ function Checks.burst(count: number, gap: number, spread: number, windup: number
 	return encode(ids)
 end
 
+-- Fires `count` ColossalHammer waves `gap` seconds apart, each centred `distance` studs from the first player at a
+-- different angle, so every front reaches the player distance / 26 s after its impact. Returns their ids.
+function Checks.hammer(count: number, gap: number, distance: number): string
+	local ids = {}
+	for i = 1, count do
+		local angle = (i - 1) * math.pi * 2 / count
+		local reply = request({
+			AtPlayer = true,
+			Move = "ColossalHammer",
+			OffsetX = math.cos(angle) * distance,
+			OffsetZ = math.sin(angle) * distance,
+		})
+		table.insert(ids, reply.Id or -1)
+		if gap > 0 then
+			task.wait(gap)
+		end
+	end
+	return encode(ids)
+end
+
 function Checks.cancel(id: number): string
 	return encode(request({ Cancel = id }))
 end
