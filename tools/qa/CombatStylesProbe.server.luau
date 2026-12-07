@@ -175,6 +175,7 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 				end
 				local achieved = impact - now
 				local pressedAt, gap, press = nil, 0 / 0, nil
+				local answeredFrom = me.Root.Position
 				if punish then
 					if mode == "dash" then
 						local stop = os.clock() + 1.2
@@ -191,6 +192,11 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 					Characters.PushIntent(me.Id, "Light", nil, a.X / a.Magnitude, a.Z / a.Magnitude)
 					task.wait(0.1)
 					press ..= " -> " .. me.Fighter.State .. (if me.Fighter.Move then " " .. me.Fighter.Move.Id else "")
+					-- Where the fight stands as the Light goes active (a Jian light's windup is 0.10 s): the gap now, how
+					-- far the player has travelled since its answer, and what the foe is doing.
+					local b, travelled = foe.Root.Position - me.Root.Position, me.Root.Position - answeredFrom
+					press ..= string.format(" (gap %.1f, moved %.1f, foe %s%s)", Vector3.new(b.X, 0, b.Z).Magnitude, Vector3.new(travelled.X, 0, travelled.Z).Magnitude,
+						foe.Fighter.State, if foe.Fighter.Move then " " .. foe.Fighter.Move.Id else "")
 					task.wait(0.8)
 				else
 					task.wait(0.9)
@@ -284,7 +290,15 @@ function ops.dashTrack(seconds: number, dirX: number?, dirZ: number?)
 	if dirX and dirZ then Characters.PushIntent(me.Id, "Dash", nil, dirX, dirZ) end
 	task.wait(seconds)
 	conn:Disconnect()
-	return if #rows > 0 then rows[1] .. "\n...\n" .. rows[#rows] .. string.format("\nrows %d", #rows) else "no dash seen"
+	if #rows == 0 then return "no dash seen" end
+	-- The first row, every sixth row (a tenth of a second at 60 Hz), each row where the state changes, and the last.
+	local kept, last = {}, nil
+	for i, row in rows do
+		local state = string.match(row, "^%S+ (%S+)")
+		if i == 1 or i == #rows or i % 6 == 0 or state ~= last then table.insert(kept, row) end
+		last = state
+	end
+	return table.concat(kept, "\n") .. string.format("\nrows %d", #rows)
 end
 
 local old = game:GetService("ServerStorage"):FindFirstChild("StylesQA")
