@@ -384,6 +384,11 @@ function Controller.Receive(self: WorldState, payload: any)
 		end
 	end
 	for _, event in events do
+		-- A paid dodge (the Evade value is the stamina the server gave back) also cleared the server's
+		-- dodge-spam decay, so the next dash is granted in full and may be predicted at once.
+		if event.Kind == "Evade" and event.Source == self.LocalId and event.Value > 0 then
+			self.LastDashAt = -math.huge
+		end
 		fire(self.EventListeners, event)
 	end
 end

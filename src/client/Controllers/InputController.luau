@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local InputBuffer = require(Shared:WaitForChild("Simulation"):WaitForChild("InputBuffer") :: ModuleScript)
 local Strike = require(Shared:WaitForChild("Simulation"):WaitForChild("StrikeGeometry") :: ModuleScript)
+local Weapons = require(Shared:WaitForChild("Simulation"):WaitForChild("WeaponSchema") :: ModuleScript) :: any
 local InputMap = require(Shared:WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
@@ -458,8 +459,8 @@ function Controller.AttackDirection(self: InputController): Vector3
 	return if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 end
 
--- Turn the body to a sent attack's aim at once in neutral, or by the shared recovery rate in a combo,
--- so it agrees with the arc the server commits.
+-- Turn the body to a sent attack's aim at once in neutral, or by the weapon's link allowance in a
+-- combo (Strike.linkBudget), so it agrees with the arc the server commits.
 function Controller.FaceAttack(self: InputController, x: number, z: number)
 	local own = self.State:Own()
 	local root, snapshot = own and own.Root, self.State:OwnSnapshot()
@@ -471,7 +472,8 @@ function Controller.FaceAttack(self: InputController, x: number, z: number)
 	local current = Strike.yaw(look.X, look.Z) or aim
 	local state = if snapshot then snapshot.State else "Idle"
 	-- A strike out of a dodge goes where it is pointed (the server's aimStrike agrees), so the body turns at once.
-	local step = if state == "Recovery" then Strike.turnStep("Recovery", 0, 0, snapshot.StateElapsed)
+	local weapon = if snapshot then Weapons.Weapons[snapshot.Weapon] else nil
+	local step = if state == "Recovery" then Strike.linkBudget(if weapon then weapon.Weight else 0, snapshot.StateElapsed)
 		elseif state == "Dashing" then math.huge
 		else Strike.turnStep(state, 0, 0, 0)
 	if step > 0 then

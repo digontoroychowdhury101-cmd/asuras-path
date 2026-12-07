@@ -267,6 +267,12 @@ local Settings = {
 		-- of it and it stands within FlankReach studs. Circling or backing off the target redirects nothing.
 		FlankCone = 40,
 		FlankReach = 13,
+		-- Degrees a player's combo follow-up may turn from the last swing: LinkTurnLight for a weightless
+		-- weapon, less LinkTurnPerWeight per point of weapon weight, never under LinkTurnMin. Light weapons
+		-- carry a string from foe to foe; heavy ones hold their line. Enemies keep the shared turn rate.
+		LinkTurnLight = 90,
+		LinkTurnPerWeight = 15,
+		LinkTurnMin = 30,
 		-- Airborne: one light attack and one dodge per airtime; heavier moves wait for the ground.
 		AerialAttacks = 1,
 		AirDodges = 1,

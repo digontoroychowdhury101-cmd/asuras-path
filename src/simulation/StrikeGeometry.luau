@@ -113,6 +113,13 @@ function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } })
 	return bestX, bestZ
 end
 
+-- Radians a player's combo follow-up may turn from the last committed yaw: the weapon's own allowance
+-- (Tracking.LinkTurn*), or the shared rate over the time already spent recovering if that is more.
+function Geometry.linkBudget(weight: number, elapsed: number): number
+	local allowance = math.max(Tracking.LinkTurnMin, Tracking.LinkTurnLight - Tracking.LinkTurnPerWeight * weight)
+	return math.max(math.rad(allowance), RATE * math.max(0, elapsed))
+end
+
 -- Total turn a windup of `startup` seconds may add to its press aim before it commits. Lights
 -- (startup under the commit lead) go exactly where they were aimed.
 function Geometry.windupBudget(startup: number): number

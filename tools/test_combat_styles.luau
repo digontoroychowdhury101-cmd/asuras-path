@@ -417,6 +417,16 @@ do
 	local ax, az = Strike.flankAim(1, 0, { { 3, 2.5 }, { 9, 0.5 } })
 	check("of two foes the one the input points at wins", ax ~= nil and az ~= nil and near(ax, 9 / math.sqrt(81.25)) and near(az, 0.5 / math.sqrt(81.25)))
 	check("a foe on top of the attacker is ignored", (Strike.flankAim(1, 0, { { 0, 0 } })) == nil)
+
+	-- A player's combo follow-up turns by the weapon's weight; a long pause still earns the shared rate.
+	local function degrees(weapon: string, elapsed: number): number
+		return math.deg(Strike.linkBudget(Weapons.get(weapon).Weight, elapsed))
+	end
+	check("an unarmed string may turn 90 degrees between blows", near(degrees("Unarmed", 0), 90))
+	check("a Jian string 72, a Dao string 63", near(degrees("Jian", 0), 72) and near(degrees("Dao", 0), 63))
+	check("a Guandao holds to the 30 degree minimum", near(degrees("Guandao", 0), tracking.LinkTurnMin))
+	check("a long pause in recovery still earns the shared turn rate", near(degrees("Guandao", 0.5), tracking.StartupTurnRate * 0.5))
+	check("an enemy's follow-up keeps the shared rate", near(math.deg(Strike.turnStep("Recovery", 0, 0, 0.1)), tracking.StartupTurnRate * 0.1))
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))

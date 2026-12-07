@@ -1011,13 +1011,17 @@ local function applyDash(e: Entity)
 end
 
 -- Press aim for a swing that just started (StrikeGeometry): the sent direction (players), else the
--- body's facing (AI turns through Face). A combo follow-up turns from the last committed yaw at the
--- shared rate only, the same budget an enemy's Face gets while recovering.
+-- body's facing (AI turns through Face). A combo follow-up turns from the last committed yaw: a
+-- player's by its weapon's link allowance (Strike.linkBudget), an enemy's at the shared rate only, the
+-- same budget its Face gets while recovering.
 local function aimStrike(e: Entity, prevState: string, prevYaw: number?, prevEnd: number, dirX: number, dirZ: number)
 	local f, omni = e.Fighter, e.Omni
+	local sent = Strike.yaw(dirX, dirZ)
 	local aim = Strike.yaw(dirX, dirZ) or yawOf(e.Root.CFrame)
 	if prevState == "Recovery" and prevYaw then
-		aim = Strike.turn(prevYaw, aim, Strike.turnStep("Recovery", 0, 0, math.max(0, simTime - prevEnd)))
+		local elapsed = math.max(0, simTime - prevEnd)
+		local budget = if sent then Strike.linkBudget(Weapons.Weapons[f.Weapon].Weight, elapsed) else Strike.turnStep("Recovery", 0, 0, elapsed)
+		aim = Strike.turn(prevYaw, aim, budget)
 	elseif prevState ~= "Recovery" and prevState ~= "Dashing" and Strike.turnStep(prevState, 0, 0, 1) ~= math.huge then
 		-- Out of a guard the swing leaves along the body (guards turn at the shared rate, never snap).
 		-- Out of a dodge it goes where it was pointed: the dodge took the body off the line, and the
@@ -2069,7 +2073,8 @@ end
 
 local function resolveBossContact(sourceId: number, targetId: number, damage: number, posture: number, kind: string): string
 	local source, target = entities[sourceId], entities[targetId]
-	if not source or not target or not alive(target) or not hostile(source, target) then return "Ignored" end
+	-- A boss that was felled or removed after queueing a contact does not land it.
+	if not source or not target or not alive(source) or source.Fighter.State == "KO" or not alive(target) or not hostile(source, target) then return "Ignored" end
 	local velocity = target.Root.AssemblyLinearVelocity
 	if kind == "PerilousGrab" and Vector3.new(velocity.X, 0, velocity.Z).Magnitude >= 24 then return "Whiff" end
 	local before = #frameEvents
