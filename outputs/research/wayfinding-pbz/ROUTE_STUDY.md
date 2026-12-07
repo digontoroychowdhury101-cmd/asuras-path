@@ -7,8 +7,9 @@ Research for two readers:
 Session pbz-wayfinding (`local_da4d4032-a841-448b-86d4-f0cc5d31f7c5`), 8 December 2026.
 
 **Status:**
-- **Checkpoint 1 (this commit):** sources and the traced route (sections 1 and 2).
-- **Still to come:** guidance tools, getting lost and lessons (sections 3 to 6), then the Asura's Path route (section 7).
+- **Checkpoint 1 (aabfa49):** sources and the traced route (sections 1 and 2).
+- **Checkpoint 2:** containment, guidance tools, getting lost and lessons (sections 3 to 6).
+- **Still to come:** the Asura's Path route (section 7) and the open checks (section 8).
 
 **Scope:**
 - The 3 Dec note `outputs/research/asuras-path-development/expansion/phantom-blade-zero.md` covers the game's combat and reviews, without video. This study covers routes only and does not repeat it.
@@ -274,3 +275,141 @@ B1 The Beginning --upstream--> B2 The Lady's Rift (side pocket; optional rift bo
 - First Bell to the arena: about ten minutes, 00:00 to 09:58, in a run that clears every pickup.
 - The barrier loop: 2:49, from the B4 chapter (06:46) to the parted screen (09:35). That includes the fight at the source, a chest and the travel back.
 - Parted screen to the arena in view: 23 seconds (09:35 to 09:58).
+
+## 3. How each region stays contained while the world stays connected
+
+**What the developers and critics count:**
+- **One map.** The director describes one continuous map of connected regions, not a sprawling open world (R1). The GamesRadar headline calls it non-linear and compares it with the Souls games before Elden Ring.
+- **Eight regions.** PC Gamer's headline counts eight hand-painted ink-wash maps, and R4 counts eight regions. R5 says seven are explored and the eighth only holds the final battle.
+- **Order.** The valley leads to Crimson Forest, then Village of Lu, then Pangzhen (page https://www.gamerfuzion.com/phantom-blade-zero-complete-progression-guide-every-region-quest-in-order/).
+
+**How the valley keeps itself contained:**
+- **One spine.** The river runs the length of the valley, and the first objective names it. Waterfalls mark the thresholds:
+  - the barrier gorge (step 9);
+  - the arena behind the falls (step 14);
+  - at the far end, the Great Waterfall, whose pool holds The Hunt's arena (page https://patchcrazy.co.uk/weeping-creek-valley-collectables-phantom-blade-zero/).
+- **Walls.** Steep gorges. V4's map at 90% shows the whole region as one painting of peaks, with pale paths between them (https://youtu.be/SfLYXO98kR8@48:10, frame).
+- **Chapter cards inside the region.** Walking through the gate past the hamlet at Bell 10 shows the end card for Against the Flow. The next chapter's title appears on the road beyond (page https://allthings.how/phantom-blade-zero-bells/).
+- **One exit.** A cave behind the Great Waterfall leads out to Crimson Forest. Leaving shows an end card and a short flashback, and the new region starts with its map at 0% (page https://allthings.how/phantom-blade-zero-crimson-forest-bell/).
+- **One-way doors between regions.** W13 calls the lift beyond the smugglers' tunnel into Pangzhen the point of no return.
+- **Getting back.** Switch the map to the valley and travel to any of its Bells (page https://gamerfuzion.com/phantom-blade-zero-missable-quests-before-crimson-forest-weeping-creek-checklist/). The move shows a loading screen (https://youtu.be/SfLYXO98kR8@48:55, frame).
+
+**Reading.** On paper the world is one map. In play, each region is a closed valley with one way out, joined to the next by a walk and to the rest by travel. The reviews split along those two scales:
+- Digital Trends and ComicBook call the route mostly linear (R4, R3).
+- iXBT says the early areas are corridors and the later ones are layered (R5).
+- Kotaku and Shacknews stress how much it branches (R6, R7).
+
+## 4. The guidance tools, one at a time
+
+### Terrain
+- **Water.** The streambed is the first path, and "upstream" is the instruction (steps 1 and 3).
+- **Built timber.** Scaffolds, plank walkways and ladders read as a made route along the cliffs (steps 5 and 10). Chains mark crossings (steps 7 and 10).
+- **Climb marks.** White X-shaped scratches mean climb, and long white horizontal lines mean wall-run (page https://allthings.how/phantom-blade-zero-how-to-climb-walls/).
+- **Weak spot.** The brown-scratched decoy boulder beside the first real climb shows a prompt that never works (same page).
+
+### Sightlines
+- **Short on this route.** The gorge walls stop long views.
+- **The one long line** is the barrier strand across the gorge, which points the loop (step 9).
+- **The pagoda over the riverbed** names the arena as the player enters (step 15).
+- **A long-range landmark comes later.** From a river bridge after the Against the Flow end card, the smoking Sha-Chi Tower is in view, and the next camp sits below it (page https://allthings.how/phantom-blade-zero-bells/).
+- **The map can't stand in for a view.** It uncovers only ground already explored.
+
+### Gates
+- **The barrier is the model gate** (steps 9 to 14):
+  - It stands in plain view.
+  - Attacks do nothing to it (W12).
+  - A line leads from it to its cause.
+  - Killing the cause opens it, a cut shows the opening, and a line of text confirms it (W3).
+- **Other gates in the valley** (W5, W10, W11):
+  - a chained barrier at an arena exit, and a palisade sealed with chains, both broken with an axe won later;
+  - a camp gate beside Bell 11, below the tower, whose key a disciple asks the player to fetch from the tower's top;
+  - a bridge held by people until later in the story;
+  - out-of-reach chests, pinned on the map with the weapon they need.
+- **Lock and key.** R5 calls the gating rudimentary: new tools open old doors but do not change how you move.
+
+### Maps
+- **Fog.** An ink-wash painting with unexplored ground drawn as cloud (V1@01:12 and V2@02:05, frames). A Bell uncovers its surroundings on first touch, and a Map Completion percentage counts explored ground.
+- **Blocks.** The map draws the barrier as threads (step 9).
+- **Locks.** Pins mark them. Hovering names the item needed: red until the player owns it, green once they do (W9, R4).
+- **Markers.** There is no minimap and no compass. Holding Mind's Eye shows the tracked objective's marker and distance in the world (W6, W9). R4 notes there is no on-screen interface at all during exploration.
+- **A disclaimer.** The map's tutorial calls it only a rough guide (step 2).
+
+### People and voices
+- **People give the direction the player needs, when they need it.** The old man says upstream (step 3). Yu'er answers where the main road is (step 7).
+- **The protagonist states the next step:**
+  - the threads pull him to the Bell (step 4);
+  - the rift is too much for now (step 6);
+  - the Bell can take him back (step 12).
+- **A pursuer's call** gives a reason to push on through the opened gate (step 14).
+- **A letter on a corpse** points to the boss before the fight (step 15).
+- **The preview build had a pointer.** R2's Tokyo Game Show build drew a colourless thread toward nearby checkpoints.
+
+### Shortcuts
+- **This segment has none.** Its loop closes by Bell travel.
+- **Later ones.** W9 says a door that will not open from the player's side is a shortcut. R5 reports layered shortcuts in later regions.
+- **Short runbacks.** R6 notes few runbacks to bosses: Bells sit close to fights, with B4 before the arena and B6 inside it.
+
+### Return paths
+- **Bells are dense.** The valley has 23 (W11; V2's chapters run to B23 at 30:28).
+- **They bracket the fight.** One Bell stands at the gate before it (B4), and one inside the arena works after the win (B6).
+- **Travel arrives in stages.** The first Bell has none. Later Bells offer Traverse (step 11), and a talisman found on this route travels from anywhere (step 7).
+- **A fall has a way back.** The hollow 12 to 15 m below the path to Bell 11 can't be climbed directly, but a ramp at its far end leads back up (W5).
+- **The cost.** Enemies stay dead once killed. ComicBook and iXBT find the walks back empty as a result (R3, R5), and Shacknews misses farming (R7).
+
+## 5. Where players get lost, and how the game reorients them
+
+**Documented trouble spots:**
+- **The first climb.**
+  - The decoy boulder (W7).
+  - The marker can sit overhead, where the map shows no road. W6's advice is to use Mind's Eye and look up.
+- **The barrier.**
+  - Hitting the threads does nothing (W12).
+  - The way on is one strand overhead (step 9).
+  - The chain's prompt shows only when the camera tilts up (W4).
+  - The ledge past the chain ends at a dead-end walkway (W4).
+- **The map.**
+  - R3's main complaint is that it shows little of how routes connect. R3 picked a waypoint that looked close to the goal, travelled there, and found the real route far more roundabout, through empty ground. At times the map sent them the wrong way.
+  - R3 also reports invisible walls.
+  - R5 names map flow among the game's core problems.
+  - R8's verdict faults the readability and calls the exploration restrictive.
+- **Missables.** Quests and items lock out with no warning. R6 advises checking a guide at the start of each chapter.
+
+**How the game reorients the player:**
+- the Mind's Eye marker and its distance;
+- the first touch of a Bell, which uncovers the map around it;
+- the map drawing the blocked spot;
+- pins that name the missing item;
+- the protagonist saying the next step aloud;
+- chapter cards that close a section;
+- Bell travel to a known place.
+
+Each of these gives the player a fresh fixed point: a Bell, a named direction or a stated goal. None draws the route between them, and the reviewers' complaints fall in that gap.
+
+## 6. What Asura's Path takes, and what it leaves
+
+### 6.1 Take the function
+1. **A gate whose cause is visible from the gate,** with a line in the world leading to the cause.
+2. **A checkpoint at the gate,** and another past the fight that the win opens.
+3. **One line, spoken or written, that names the way back** at the moment the loop closes.
+4. **A far goal and a near direction,** with the near direction tied to something in view.
+5. **The boss's place readable before the fight:** a landmark over the arena, visible from its threshold.
+6. **One climb mark, used consistently,** with no decoy beside it on the main path.
+7. **Dead ends that are short,** look like dead ends from where they start, or pay something.
+8. **Fixes for the reviewed faults:**
+   - The world map shows how the roads connect. Our road graph, `Overworld.Edges`, already holds this.
+   - No invisible walls where the ground looks open.
+   - Every walk back has a reason: a shortcut, a view, or a change in the place.
+
+### 6.2 Leave the look and the names
+- red thread as a barrier or a guide line;
+- bells as checkpoints: our checkpoints stay altars, and our bells stay landmarks and sound;
+- an ink-wash map;
+- a pursuer who calls out from off-screen, as The Hunt does;
+- the reference game's region, place and character names;
+- a pagoda over a riverbed as an arena composition to copy.
+
+Section 7 builds the same functions from our own pieces:
+- altars, waystone shrines, sealing pillars and the region level-band pillars;
+- lanterns tagged `AsuraLanternLight`;
+- the ossuary bells;
+- the rivers and roads in `Overworld.luau`.
