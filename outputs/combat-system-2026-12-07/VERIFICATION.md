@@ -176,7 +176,7 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - The Light after a deflect hits 71 of 72 times (baseline: blocked 71 of 72).
 - A dodged Heavy or Art pays 6.0 stamina back every time (baseline: nothing). A dodged light pays nothing, as designed.
 - Deflect taps at 2.9 a second deflect 4 contacts across both foes (baseline 44) and take a hit on 40 of 123. A single timed deflect reads as before.
-- The Light pressed at the end of a dash never lands (0 of 72, baseline 1 of 72). The counter window after a clean evade closes before the dash ends. Open finding, next batch.
+- The Light pressed when the dash state ends never landed after an ordinary move (0 of 72, baseline 1 of 72), and read as a counter-hit after the forced palm (7 of 9). Why is not established. Open finding.
 - HUD cues from mainline `4d3c2fa`, watched frame by frame after Begin Journey: the OPEN mark shows for 0.17 to 0.27 s after each deflect and paid evade (9 times); the ring turned gold 0.23 and 0.29 s before a deflect on a 1.1 s windup (target 0.27 s); "CLEAN EVADE · COUNTER" shows.
 - Not checked: "Guarding" hidden while Open, the armoured-contact text, the locked body turn (batch 6), ordinary keyboard and mouse input.
 
@@ -200,7 +200,7 @@ Not run.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) is measured in Play (8 Dec) but has not been felt by anyone.
-- The dodge counter is out of reach from the end of a dash: the Light pressed there never landed (0 of 72). The dash lasts 0.967 s and cancels at 60%; the window closes when the dodged move ends, 0.283 s after contact for the monk's elbow. A press at the cancel point was not measured. Next batch.
+- Whether the dodge counter can be reached in play is not settled. Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72). The timing allows it: the Dashing state lasts 0.22 s, so that Light is active about 0.27 s after contact and committed moves stay in their move for 0.30 to 0.58 s. The likely limits are distance (a 14-stud dash, a 7.5-stud Jian reach) and a probe fault (a server-pushed dash on a client-owned body). To measure next: the gap and the foe's state when the Light goes active, and a real client's Light after a paid dodge in the duel. Corrected 8 Dec after the merge: this line first gave the dash as 0.967 s, which was the probe's sampling window.
 - A deathblow leaves an unhurt ordinary foe standing at 40% health (`DamageFraction` 0.6, pinned by `test_guard_knots` and `test_combat_contact` 10a). The expansion loop saw it in Studio on 8 Dec and its probes now finish with up to three. Whether a finish should always fell an ordinary foe is undecided; no change in this checkpoint.
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. Not confirmed; the harness needs to sample the counters while airborne.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.

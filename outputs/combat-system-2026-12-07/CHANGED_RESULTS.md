@@ -45,8 +45,8 @@ Against the baseline:
 | Light at the end of a dash | no contact 71 of 72 | no contact 72 of 72 |
 | Light after a held guard | not taken 70 of 72 | not taken 67 of 72 |
 
-Why the Light after a dash made no contact: the press comes when the dash ends, 0.967 s after it began. On the monk 24 of 36 whiffed at 3.0 to 4.3 studs and 12 found the player already in Hitstun from the monk's next blow. On the guard 27 whiffed at 5.5 to 7.7 studs and 9 were in Hitstun.
-The counter-hit window after a clean evade lasts until the dodged move ends. The monk's elbow recovers in 0.283 s, so a press at the end of the dash is always too late. See "Open findings".
+Why the Light after a dash made no contact is not established. The probe presses it when the server's Dashing state ends, 0.22 s after the dash is granted. On the monk 24 of 36 whiffed with the foe 3.0 to 4.3 studs away at the press, and 12 found the player already in Hitstun from the monk's next blow. On the guard 27 whiffed at 5.5 to 7.7 studs and 9 were in Hitstun.
+By the rules' timing the counter is in reach. Pressed 0.05 s before contact, the dash ends 0.17 s after it and a Jian light is active 0.10 s later; every committed move stays in its move for 0.30 to 0.58 s after contact (the elbow 0.333 s). Two things could make the Light miss, and neither was measured: a full dash carries the dodger 14 studs while the Jian reaches 7.5, and the probe pushes the dash on the server while the player's client moves the body, so the gap and aim it takes at the press may be stale. See "Open findings".
 
 ### Deflect by the lead achieved (all deflect rows)
 
@@ -86,7 +86,7 @@ At 4.7 a second the guard hit only once in 74 contacts: the presses overlap into
 
 ### Dash travel
 
-One forward dash from rest: 14.79 studs in 0.967 s (monk station) and 14.22 studs (guard station). Baseline 14.03 and 12.94 on the same clock.
+One forward dash from rest: 14.79 studs (monk station) and 14.22 studs (guard station), read 0.967 s after the dash began. Baseline 14.03 and 12.94, read the same way. The 0.967 s is the probe's sampling window, not the dash's length: the Dashing state lasts 0.22 s (`Movement.DashDuration`), with the first 0.10 s invulnerable.
 
 ### When the server reports contact
 
@@ -111,7 +111,7 @@ Nobody throws it until `WorldDefinitions` opts the monk in. For this check the p
 | Nothing | Hit 6/6, 12.6, contact 1.150 s | not pressed |
 
 Contact lands 1.100 s after the windup starts, as built (66 ticks).
-The Light after the dash read "CounterHit" on 4 of 6 here, and on 3 of 3 in the HUD run. That is an artefact: the probe made the monk throw again at once, so the Light caught it in its next windup. It is not evidence that the dodge counter is reachable.
+The Light after the dash read "CounterHit" on 4 of 6 here, and on 3 of 3 in the HUD run. The rows do not say which rule made it a counter. By timing it is the dodge counter: the Light is active about 0.27 s after contact and the palm stays in its recovery for 0.45 s. But the probe throws the palm again as soon as the monk is idle, and a hit into that next windup is a counter-hit too.
 
 ### HUD cues (mainline `4d3c2fa`, game-ui-rebuild)
 
@@ -151,7 +151,8 @@ After the second duel the harness was removed, Studio matched the `9cb9269` snap
 
 ## Open findings
 
-1. **The dodge counter is out of reach when the Light is pressed at the end of the dash.** The dash lasts 0.967 s and can be cancelled at 60%, 0.58 s. The window stays open until the dodged move ends: 0.283 s after contact for the elbow, 0.45 s for the palm. A press at the cancel point was not measured. Options for the next batch: let a paid evade cancel earlier, or hold the window open for a fixed time after the evade.
+1. **Whether the dodge counter can be reached in play is not settled.** Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72) and read as a counter-hit after the forced palm (7 of 9). The timing allows it (Part 1). The likely limits are distance (a 14-stud dash against a 7.5-stud reach) and a probe fault (a server-pushed dash on a body the client owns). Next: the probe records the gap and the foe's state when the Light goes active, and the duel has a real client press Light after its paid dodge. No rule changes before that.
+   *Corrected 8 Dec, after the merge:* this finding first said the dash lasts 0.967 s and cancels at 0.58 s, so the window closes first. That figure was the probe's sampling window. The record also called the palm's counter-hits an artefact outright; that was not established.
 2. **A dodged light pays nothing**, by design. If the creator wants every clean dodge to pay something, that is one line in `CombatSettings`.
 3. **The palm hits for the same 12.6 as the elbow.** Only its timing was agreed. Whether a 1.1 s telegraph should hit harder is for the boss-storytelling owner.
 4. **A deathblow leaves an unhurt ordinary foe at 40% health** (expansion loop, 8 Dec). Intended today and pinned by two suites; whether a finish should always fell an ordinary foe is for after the merge.
