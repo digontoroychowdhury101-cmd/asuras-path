@@ -1265,6 +1265,13 @@ local function snowHeroes(): { any }
 		routeMarker("RouteWaystone_19", "Route_Waystone_Snow", "Altar_SnowRefuge>S5_WhitePass", -4649, -6554),
 		routeMarker("RoutePillar_20", "Route_Pillar_Standing", "Altar_SnowRefuge>S5_WhitePass", -5308.1, -6863.6),
 	})
+	-- The Gate Terrace waystone (ROUTE_STUDY.md 7.1, the fork): a slate stele and a lit lantern on the processional way's axis
+	-- (z -4720), west of the S1 road, both turned east down the way. From the court the lantern stands dead ahead at the top of the
+	-- climb; the way's own centre (east of x -2556) stays clear. The lantern's glow sub carries the dusk light (SliceDressingService.Template).
+	extend(H, {
+		at("GateWaystone_Stele", "Route_Waystone_Snow", -2636, -4709, 90, { Ground = true, Sink = 1.05 }),
+		at("GateWaystone_Lantern", "Frost_Lantern", -2636, -4720, 90, { Ground = true, Sink = 0.4, Landmark = true }), -- built at any distance: the target the whole way up (about 460 from the forecourt, past Medium reach)
+	})
 	-- Vesperhold precincts (win-132): the nave stands on P3, north of the ossuary court's keep cladding, in the strip the V3 walk
 	-- leaves clear. The west front is a landmark turned toward Snow Refuge; its two arcades run north and south of it. The ossuary
 	-- court streams with its cell. Seats and margins: vesperhold-precincts-plan.md, "Seat review". P2 was abandoned because its

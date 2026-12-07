@@ -1374,6 +1374,43 @@ do
 	check("both cliff dwellings stand", seen.Amber_Cliff_Dwelling_A == true and seen.Amber_Cliff_Dwelling_B == true)
 end
 
+-- The Gate Terrace waystone (ROUTE_STUDY.md 7.1): the stele and its lantern stand on the terrace pad, west of the processional way's
+-- start, the lantern on the way's axis and built at any distance, both clear of every road and turned east down the way.
+do
+	local plan = B.plan("Snowfields")
+	local got: { [string]: any } = {}
+	for _, pl in plan.Placements do
+		if pl.Id == "GateWaystone_Stele" or pl.Id == "GateWaystone_Lantern" then got[pl.Id] = pl end
+	end
+	local pad, way = nil, O.TerrainDef.Frostmere.Way
+	for _, p in O.TerrainDef.Frostmere.Pads do if p.Id == "GateTerrace" then pad = p end end
+	local function roadGap(x: number, z: number): number
+		local best = math.huge
+		for _, r in O.terrainData().Roads do
+			for k = 2, #r.Points do
+				local ax, az = r.Points[k - 1][1], r.Points[k - 1][2]
+				local dx, dz = r.Points[k][1] - ax, r.Points[k][2] - az
+				local t = math.clamp(((x - ax) * dx + (z - az) * dz) / math.max(dx * dx + dz * dz, 1e-9), 0, 1)
+				best = math.min(best, math.sqrt((ax + dx * t - x) ^ 2 + (az + dz * t - z) ^ 2))
+			end
+		end
+		return best
+	end
+	for id, piece in { GateWaystone_Stele = "Route_Waystone_Snow", GateWaystone_Lantern = "Frost_Lantern" } do
+		local pl = got[id]
+		check(id .. " is planned with " .. piece, pl ~= nil and pl.Piece == piece)
+		if pl and pad then
+			check(id .. " stands on the gate terrace pad", math.abs(pl.X - pad.X) <= pad.HX and math.abs(pl.Z - pad.Z) <= pad.HZ)
+			check(id .. " stands west of the way's start", pl.X < way.A.X - 40)
+			check(id .. " is clear of every road (20)", roadGap(pl.X, pl.Z) >= 20)
+			check(id .. " faces east down the way", (pl.Yaw - (B.ImportYaw[piece] or 0) - 90) % 360 == 0) -- plan adds the import half turn
+		end
+	end
+	local lantern = got.GateWaystone_Lantern
+	check("the waystone lantern stands on the way's axis", lantern ~= nil and lantern.Z == way.A.Z)
+	check("the waystone lantern is built at any distance", lantern ~= nil and lantern.Landmark == true)
+end
+
 for _, line in summary do print(line) end
 for _, line in planLines do print(line) end
 for _, line in kitLines do print(line) end
