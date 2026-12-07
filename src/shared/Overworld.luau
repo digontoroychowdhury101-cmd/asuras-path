@@ -700,9 +700,14 @@ Overworld.Landmarks = {
 	BrokenBellTower = landmark("BrokenBellTower", "Forest", "Altar_DesecratedCloister", -5100, 300, -3950, 90, {
 		{ 0, 35, 0, 16, 70, 16 }, { 0, 77, 0, 16, 14, 14 },
 	}),
-	FarSideAqueduct = landmark("FarSideAqueduct", "GoldenRavine", "G4_FarSide", -6650, 300, -3300, 80, {
-		{ 0, 40, 0, 190, 80, 6 }, { 0, 84, 0, 190, 9, 10 },
-	}),
+	-- The far side's goal on the map (8 Dec: replaces the dropped aqueduct). Its kit is LandmarkLayout.AmberfallMonastery, so no
+	-- Part massing is built for it (OverworldService has no builder for this id); the entry only names it on the map once sighted.
+	-- Kit names the layout entry whose own terrain box is its keep-out.
+	CliffMonastery = (function()
+		local l = landmark("CliffMonastery", "GoldenRavine", "G5_MonasteryRim", -6160, 196, -3720, 140, {})
+		l.Kit = "AmberfallMonastery"
+		return l
+	end)(),
 	GateStatue = landmark("GateStatue", "AridBasin", "B4_SaltPan", -9500, 60, -3000, 140, {
 		{ 0, 35, 0, 74, 70, 26 }, { 0, 105, 0, 56, 70, 30 }, { 36, 91, 0, 14, 42, 14 },
 	}),
@@ -767,6 +772,9 @@ Overworld.Nodes = {
 	Altar_BambooShrine = node("altar", "Forest", "F4", -2600, 220, -3600),
 	Altar_DesecratedCloister = node("altar", "Forest", "F5", -4400, 200, -3900),
 	F6_GullyCave = node("subarea", "Forest", "F6", -4950, 150, -3500),
+	-- 8 Dec: an optional open road over the divide crest above the gully mouth, beside the main cave approach (the creator's brief
+	-- keeps the shaded cave reveal as main; moving the main route here needs the creator's yes). Road-only (TerrainDef.RoadOnly).
+	G0_DivideRim = node("junction", "Forest", nil, -5080, 332, -3260),
 	G1_AmberCave = node("subarea", "GoldenRavine", "G1", -5300, 250, -3350),
 	G1_MouthSurface = node("junction", "GoldenRavine", nil, -5330, 299, -3320), -- win-129: the cave mouth on the surface, where the market road starts
 	Altar_RavineOverlook = node("altar", "GoldenRavine", "G2", -5550, 300, -3150),
@@ -841,6 +849,8 @@ Overworld.Edges = {
 	-- GoldenRavine
 	edge("F6_GullyCave", "G1_AmberCave", "main", 420, "GoldenRavine"),
 	edge("G1_AmberCave", "Altar_RavineOverlook", "main", 360, "GoldenRavine"),
+	edge("F6_GullyCave", "G0_DivideRim", "optional", 280, "GoldenRavine"), -- up from the gully mouth onto the open divide crest
+	edge("G0_DivideRim", "Altar_RavineOverlook", "optional", 500, "GoldenRavine"), -- the crest road down to the Overlook
 	edge("G1_MouthSurface", "Altar_RavineOverlook", "optional", 330, "GoldenRavine"), -- the market street from the cave mouth to the Overlook
 	edge("Altar_RavineOverlook", "G3_Crossing", "main", 400, "GoldenRavine"),
 	edge("G3_Crossing", "G4_FarSide", "main", 500, "GoldenRavine"),
@@ -1099,7 +1109,7 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
+	RoadOnly = { G0_DivideRim = true, G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
 		M6_StormTrail = true, M6_StormGlen = true, M6_Ledge1 = true, M6_Ledge2 = true, M6_Ledge3 = true, M6_Ledge4 = true,
 		M6_CrownGate = true, G11_ObservatoryShelf = true, G11_ObservatoryGate = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.

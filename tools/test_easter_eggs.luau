@@ -146,7 +146,7 @@ local function keep(x: number, z: number, r: number, why: string) table.insert(p
 for id, a in Overworld.Altars do keep(a.Placement.X, a.Placement.Z, 150, id) end
 for id, n in Overworld.Nodes do keep(n.Position.X, n.Position.Z, 90, id) end
 for _, p in Overworld.POIs do keep(p.Position.X, p.Position.Z, 100, p.Id) end
-for id, l in Overworld.Landmarks do keep(l.Position.X, l.Position.Z, 250, id) end
+for id, l in Overworld.Landmarks do if not l.Kit then keep(l.Position.X, l.Position.Z, 250, id) end end -- a Kit entry keeps out by its layout box below
 for id, m in Overworld.Minibosses do
 	keep(m.Placement.X, m.Placement.Z, 160, id)
 	for _, c in m.Crew or {} do keep(c.Placement.X, c.Placement.Z, 160, c.Spawn) end

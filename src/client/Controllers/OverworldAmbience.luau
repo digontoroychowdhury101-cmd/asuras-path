@@ -6,7 +6,8 @@
 --   Leaves     tumbling leaves from the canopy (green in the Bellwood, amber over Amberfall: rates.Amber)
 --   Fireflies  slow pulsing yellow-green lights after dusk
 --   Glitter    diamond dust twinkling in cold clear sun
--- and switches the server-tagged lantern lights (AsuraLanternLight) by rates.Lanterns.
+-- and switches the server-tagged lantern lights (AsuraLanternLight) by rates.Lanterns, and Amberfall's lavender site lights
+-- (Gloam, EnvironmentProfiles.Gloam) by rates.Lavender at the world positions WeatherController puts in `Sites`.
 -- A kind at rate 0 has no emitter; all zero (or Destroy) leaves nothing behind. Live particles are capped at Budget.
 local Wind = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.Wind) :: any
 local CollectionService = game:GetService("CollectionService")
@@ -50,7 +51,32 @@ Ambience.Kinds = {
 local GREEN, AMBER = rgb(122, 150, 62), rgb(214, 132, 44)
 
 function Ambience.new(parent: Instance?): any
-	return setmetatable({ Parent = parent or workspace, Box = nil, Emitters = {}, LanternClock = math.huge, Lit = 0 }, Ambience)
+	return setmetatable({ Parent = parent or workspace, Box = nil, Emitters = {}, LanternClock = math.huge, Lit = 0, Sites = {}, Lavender = {} }, Ambience)
+end
+
+-- Lavender light (Gloam): one soft shadowless PointLight on a Terrain attachment per site, made while rates.Lavender is up and
+-- removed when it falls back to 0, so the clear look carries nothing. Spec: { Color, Range, Brightness } (EnvironmentProfiles.Gloam).
+Ambience.LavenderSpec = { Color = rgb(184, 156, 240), Range = 36, Brightness = 1.3 }
+local function lavender(self: any, level: number)
+	local spec = self.LavenderSpec or Ambience.LavenderSpec
+	if level <= 0.05 then
+		for _, a in self.Lavender do a:Destroy() end
+		table.clear(self.Lavender)
+		return
+	end
+	for i, at in self.Sites do
+		local a = self.Lavender[i]
+		if not a or not a.Parent then
+			a = Instance.new("Attachment")
+			a.Name, a.WorldPosition = "AsuraLavenderSite", at
+			local light = Instance.new("PointLight")
+			light.Name, light.Shadows, light.Color, light.Range = "Lavender", false, spec.Color, spec.Range
+			light.Parent = a
+			a.Parent = workspace.Terrain
+			self.Lavender[i] = a
+		end
+		(a :: any).Lavender.Brightness = spec.Brightness * level
+	end
 end
 
 local function emitter(self: any, kind: string, spec: any): ParticleEmitter
@@ -138,6 +164,7 @@ function Ambience.Update(self: any, dt: number, at: Vector3?, rates: { [string]:
 		self.LanternClock, self.Lit = 0, level
 		lanterns(level, at)
 		aura(self, level, root)
+		lavender(self, if rates then math.clamp(rates.Lavender or 0, 0, 1) else 0)
 	end
 	local wanted = false
 	if rates and at then
@@ -187,6 +214,7 @@ end
 function Ambience.Destroy(self: any)
 	self:Clear()
 	lanterns(0)
+	lavender(self, 0)
 	if self.AuraLight then self.AuraLight:Destroy(); self.AuraLight = nil end
 end
 

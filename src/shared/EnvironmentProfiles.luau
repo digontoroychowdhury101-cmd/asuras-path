@@ -220,13 +220,21 @@ local weather: { [string]: any } = {
 	Rain = { Density = 0.14, Haze = 1, Rays = 0, Fill = 0.9, Sat = -0.18, Wind = 1.5, Tint = rgb(190, 200, 214), Amount = 0.5, Precip = "Rain" },
 	Snow = { Density = 0.18, Haze = 1.1, Rays = 0.1, Fill = 1, Sat = -0.25, Wind = 0.8, Tint = rgb(226, 234, 248), Amount = 0.4, Precip = "Snow" },
 	Dust = { Density = 0.1, Haze = 1.5, Rays = 0.35, Fill = 0.95, Sat = -0.1, Wind = 1.8, Tint = rgb(236, 208, 164), Amount = 0.45, Precip = "Dust" },
+	-- Gloam (8 Dec; creator's brief section 11): Amberfall's cooler alternate look. A still, sunless spell when the gorge's distance turns
+	-- cyan-blue (Mist, Decay) and its shadows cold blue (Shadow), while the grade tint stays pale so paths, foes and hit tells keep their
+	-- colour. No precipitation and no particles of its own; the only magic is lavender light at the ravine's holy sites (Profiles.Gloam).
+	Gloam = { Density = 0.03, Haze = 0.7, Rays = 0.3, Fill = 0.95, Sat = -0.04, Wind = 0.6, Tint = rgb(196, 222, 238), Amount = 0.4,
+		Mist = rgb(112, 170, 214), Decay = rgb(74, 108, 150), Shadow = rgb(30, 48, 78) },
 }
-Profiles.WeatherStates = table.freeze({ "Clear", "Overcast", "Rain", "Snow", "Dust" })
+Profiles.WeatherStates = table.freeze({ "Clear", "Overcast", "Rain", "Snow", "Dust", "Gloam" })
+-- Lavender light at Amberfall's holy sites while Gloam holds (OverworldAmbience, by ambience().Lavender). Sites are altar or node ids.
+Profiles.Gloam = table.freeze({ Color = rgb(184, 156, 240), Range = 36, Brightness = 1.3, Lift = 8,
+	Sites = table.freeze({ "Altar_RavineOverlook", "G5_MonasteryRim", "G3_Grotto" }) })
 Profiles.Weather = weather
 -- Odds per slot. Bellwood is the humid windward side; Amberfall and the Saltreach sit in the rain shadow (no rain).
 local climate: { [string]: { [string]: number } } = {
 	Forest = { Clear = 0.4, Overcast = 0.25, Rain = 0.35 },
-	GoldenRavine = { Clear = 0.65, Overcast = 0.2, Dust = 0.15 },
+	GoldenRavine = { Clear = 0.5, Overcast = 0.2, Dust = 0.15, Gloam = 0.15 }, -- Gloam: the cool alternate look, Amberfall only
 	AridBasin = { Clear = 0.6, Overcast = 0.05, Dust = 0.35 },
 	Snowfields = { Clear = 0.3, Overcast = 0.2, Snow = 0.5 },
 	MountainAscent = { Clear = 0.3, Overcast = 0.3, Snow = 0.4 },
@@ -382,6 +390,10 @@ local function applyWeather(p: any, mix: { [string]: number }, comfort: boolean)
 				c.TintColor = c.TintColor:Lerp(m.Tint, m.Amount * w)
 				a.Color = a.Color:Lerp(m.Tint, m.Amount * w)
 			end
+			-- the hue only: the air keeps the hour's brightness, so a Gloam night stays night
+			if m.Mist then a.Color = a.Color:Lerp(scaled(m.Mist, lum(a.Color) / lum(m.Mist)), w) end
+			if m.Decay then a.Decay = a.Decay:Lerp(m.Decay, w) end
+			if m.Shadow then l.ColorShift_Bottom = l.ColorShift_Bottom:Lerp(m.Shadow, w) end
 			gain += m.Wind * w
 			if m.Precip then precip[m.Precip] = (precip[m.Precip] or 0) + w * (if comfort then 0.35 else 1) end
 		end
@@ -506,7 +518,7 @@ local deck: { [string]: { number } } = {
 }
 local deckWeather: { [string]: any } = {
 	Clear = { 0, 0, rgb(255, 255, 255) }, Overcast = { 0.12, 0.15, rgb(206, 211, 220) }, Rain = { 0.18, 0.3, rgb(150, 156, 168) },
-	Snow = { 0.14, 0.2, rgb(214, 220, 232) }, Dust = { -0.08, -0.1, rgb(240, 216, 182) },
+	Snow = { 0.14, 0.2, rgb(214, 220, 232) }, Dust = { -0.08, -0.1, rgb(240, 216, 182) }, Gloam = { 0.06, 0.08, rgb(170, 196, 224) },
 }
 Profiles.RidgeDeck = table.freeze({ Density = 0.82, Color = rgb(88, 90, 99) })
 function Profiles.clouds(input: any): { Cover: number, Density: number, Color: Color3 }?
@@ -573,7 +585,7 @@ function Profiles.ambience(input: any): { [string]: number }?
 			base += (if r then r[kind] or 0 else 0) * w
 		end
 		local v = base
-		if kind == "Motes" then v *= day * (clear + 0.4 * (mix.Overcast or 0) + 0.6 * (mix.Dust or 0))
+		if kind == "Motes" then v *= day * (clear + 0.4 * (mix.Overcast or 0) + 0.6 * (mix.Dust or 0) + 0.2 * (mix.Gloam or 0)) -- gold motes fade in Gloam
 		elseif kind == "Leaves" then v *= 1 - 0.3 * wet
 		elseif kind == "Fireflies" then v *= dark * (1 - wet) * (1 - (mix.Dust or 0))
 		elseif kind == "Glitter" then v *= day * clear * (1 - (mix.Snow or 0)) -- diamond dust needs clear cold sun; in snowfall it read as big star flakes
@@ -586,6 +598,7 @@ function Profiles.ambience(input: any): { [string]: number }?
 	-- Lantern lights: on from deep dusk to dawn in every region and weather; comfort keeps them (light, not motion).
 	out.Lanterns = smooth((-s + 0.12) / 0.3)
 	out.Amber = math.clamp(input.Weights.GoldenRavine or 0, 0, 1) -- leaf tint share (Amberfall turns the leaves amber)
+	out.Lavender = math.clamp(mix.Gloam or 0, 0, 1) -- the holy sites' lavender light (light, not motion: comfort keeps it)
 	return out
 end
 

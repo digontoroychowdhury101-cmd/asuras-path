@@ -147,6 +147,7 @@ check("every landmark has a silhouette", (function()
 end)())
 check("every landmark has a far silhouette (1-6 boxes, positive sizes, FarBeyond)", (function()
 	for _, l in O.Landmarks do
+		if l.Kit then continue end -- a map entry for a LandmarkLayout kit builds no Part massing and no far silhouette
 		if not l.Silhouette or #l.Silhouette < 1 or #l.Silhouette > 6 or not l.FarBeyond or l.FarBeyond <= 0 then return false end
 		for _, b in l.Silhouette do
 			if #b ~= 6 or b[4] <= 0 or b[5] <= 0 or b[6] <= 0 then return false end

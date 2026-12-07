@@ -138,15 +138,6 @@ local landmarkBuilders: { [string]: (Model, number, number, number) -> () } = {
 		local bell = part(m, "Bell", Vector3.new(10, 9, 9), CFrame.new(x, top - 18, z) * CFrame.Angles(0, 0, math.rad(90)), BRONZE, Enum.Material.Metal)
 		bell.Shape = Enum.PartType.Cylinder
 	end,
-	FarSideAqueduct = function(m, x, z, h)
-		for k = -3, 3 do
-			stand(m, "Pier" .. k, x + k * 26, z, 6, h, 8, 0, STONE)
-		end
-		local top = ground(x, z) - 3 + h
-		part(m, "Channel", Vector3.new(190, 5, 10), CFrame.new(x, top + 2.5, z), STONE)
-		part(m, "WallN", Vector3.new(190, 4, 1.5), CFrame.new(x, top + 7, z - 4.5), STONE)
-		part(m, "WallS", Vector3.new(190, 4, 1.5), CFrame.new(x, top + 7, z + 4.5), STONE)
-	end,
 	GateStatue = function(m, x, z, h)
 		stand(m, "LegL", x - 22, z, 26, h * 0.5, 26, 0, STONE)
 		stand(m, "LegR", x + 22, z, 26, h * 0.5, 26, 0, STONE)

@@ -584,7 +584,7 @@ Kit.Rooms = table.freeze({
 			{ Name = "BowlTile", Action = "Press", Object = "Bowl tile", Stand = { TILES.BowlTile, -2.2 } },
 		},
 		Site = { X = -6946.8, Z = -2944.4, Y = 270.799, Floor = 273.5, Yaw = 17.1, Road = "G4_FarSide>B1_CaravanDescent", Foot = { 14, 14 },
-			Why = "Level rim ground 48 studs off the Far Side to Caravan Descent road, 463 studs from the Far Side aqueduct" },
+			Why = "Level rim ground 48 studs off the Far Side to Caravan Descent road, 631 studs west of the Far Side" },
 		Parts = tileFloor(),
 	},
 	{

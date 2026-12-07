@@ -15,7 +15,7 @@ local function add(kind, p) if p then table.insert(points, { kind = kind, x = p.
 for id, a in O.Altars do add("altar " .. id, a.Placement or a.Position) end
 for id, n in O.Nodes do add("node " .. id, n.Position) end
 for _, p in O.POIs do add("poi " .. p.Id, p.Position) end
-for id, l in O.Landmarks do add("landmark " .. id, l.Position) end
+for id, l in O.Landmarks do if not l.Kit then add("landmark " .. id, l.Position) end end -- a Kit entry is the layout landmark itself
 for id, c in O.Caches do add("cache " .. id, c.Position) end
 for id, l in O.Lore do add("lore " .. id, l.Position) end
 for id, r in O.Rings do add("ring " .. id, r) end

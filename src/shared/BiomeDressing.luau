@@ -14,6 +14,7 @@ local hasScript = pcall(function() return script.Parent end)
 local Overworld: any = if hasScript then require(script.Parent.Overworld) else require("./Overworld")
 local Slice: any = if hasScript then require(script.Parent.SliceDressing) else require("./SliceDressing")
 local EasterEggs: any = if hasScript then require(script.Parent.EasterEggs) else require("./EasterEggs")
+local Layout: any = if hasScript then require(script.Parent.LandmarkLayout) else require("./LandmarkLayout")
 
 local BiomeDressing = {}
 
@@ -938,7 +939,6 @@ end
 
 local function ravineHeroes(): { any }
 	local H: { any } = {
-		at("Aqueduct", "Ravine_Aqueduct_Arch", -6650, -3290, 90, { Landmark = true, Road = true }),
 		at("Mausoleum", "Ravine_Mausoleum", -6450, -3250, 180),
 		at("OverlookPavilion", "Ravine_Overlook_Pavilion", -5610, -3235, 270),
 		at("GrottoLanding", "Ravine_Grotto_Landing", -5879, -3000, 90, { Interior = true, Y = -60 }),
@@ -1548,8 +1548,9 @@ end
 BiomeDressing.Defs = {
 	GoldenRavine = {
 		Corridor = { Half = 110, Fade = 60, Discs = { { Node = "Altar_RavineOverlook", R = 150 }, { Node = "G4_FarSide", R = 130 } } },
-		-- Tall plants keep clear of the sight lines from the crossing's far half to the aqueduct.
-		Lane = { Hero = "Aqueduct", Edge = "G3_Crossing>G4_FarSide", Reach = 600, HalfWidth = 14 },
+		-- Tall plants keep clear of the sight lines from the crossing's far half to the Cliff Monastery (the far side's goal; the
+		-- aqueduct hero was dropped on 8 Dec as a borrowed beat).
+		Lane = { Landmark = "AmberfallMonastery", Edge = "G3_Crossing>G4_FarSide", Reach = 650, HalfWidth = 14 },
 		Scatter = {
 			Rock = { Salt = 5, Spacing = 40, Base = 0.6, MaxSlope = 1.6, MinSlope = 0.1, Tall = true, Scale = { 0.8, 1.3 },
 				Pieces = { { "Amber_Boulder_A", 0.12 }, { "Amber_Boulder_B", 0.12 }, { "Amber_Boulder_C", 0.08 }, { "Amber_Scree_A", 0.1 }, { "Amber_Scree_B", 0.1 }, { "Amber_Ledge_Long", 0.1 },
@@ -2100,6 +2101,10 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 	for _, h in heroes do
 		if h.Id == def.Lane.Hero then laneHero = h end
 	end
+	if def.Lane.Landmark then
+		local o = Layout.Landmarks[def.Lane.Landmark].Origin
+		laneHero = { X = o.X, Z = o.Z }
+	end
 	if laneHero then
 		local lp = pathOf(def.Lane.Edge)
 		for _, p in lp.Points do
@@ -2480,7 +2485,7 @@ function BiomeDressing.sites(id: string): { any }
 		end
 	end
 	for lid, lm in Overworld.Landmarks do
-		if lm.Region == id then
+		if lm.Region == id and not lm.Kit then -- a Kit entry's footprint belongs to its LandmarkLayout kit
 			table.insert(out, { Id = "Landmark_" .. lid, Kind = "Landmark", X = lm.Position.X, Z = lm.Position.Z })
 		end
 	end
