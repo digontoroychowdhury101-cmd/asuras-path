@@ -9,8 +9,9 @@ export type Node={Text: string,Choices: {Choice}}
 export type NPC={Name: string,X: number,Y: number,Z: number,Color: {number},Start: string,Unplaced: boolean?,Nodes: {[string]: Node}}
 export type Lore={Title: string,Region: string,X: number,Y: number,Z: number,Qi: number,Text: string}
 export type Carving={Court: string,Text: string,Oath: string?,After: string?} -- a line cut into a court's stone: read in place, never collected, pays nothing. Oath: the carving's own clause, shown under the survivor's enrage banner. After: its second reading once the court's sovereign is felled (CourtAftermath)
+export type Find={Region: string,Object: string,Title: string,Line: string} -- a thing left in the world: read in place once (WorldService.ReadFind under the same id, saved set-only, never a POI id), pays nothing. The service that places it shows Title and Line
 export type Trade={Name: string,Price: number,Sell: number} -- Sell (what the Hermit pays back) stays below Price, so buying to sell back always loses Essence
-local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string},Carvings: {[string]: Carving}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={},Carvings={}}
+local Catalog: {Premise: string,NPCs: {[string]: NPC},Lore: {[string]: Lore},Trades: {[string]: Trade},Sovereigns: {string},LoreOrder: {string},Carvings: {[string]: Carving},Finds: {[string]: Find}}={Premise="",NPCs={},Lore={},Trades={},Sovereigns={},LoreOrder={},Carvings={},Finds={}}
 Catalog.Premise="Anselm, the Fallen Abbot, devoured his disciples and shattered the celestial pillars. You are the Emissary: a wandering phantom barred from the afterlife until the six Fallen Sovereigns are laid to rest."
 Catalog.NPCs={
  Gao={Name="Master Smith Gao",X=-86,Y=603,Z=899,Color={74,57,49},Start="Greeting",Nodes={
@@ -53,6 +54,11 @@ Catalog.Sovereigns={"GrandmasterShen","VenerableBaize","SlumberingTitan","Sovere
 Catalog.LoreOrder={"Pillars","Feast","Bell","Emissary","Bamboo","Founder","Wraith","Pagoda","Dawn"}
 -- Expansion M4-05: the pair's clue, carved into the Twin Sentinels' empty west guard plinth (Overworld.courtDressing, BossArenas).
 Catalog.Carvings={TwinOath={Court="TwinSentinels",Text="Two names were cut into this stone, and one oath beneath them: what the first lays down, the second takes up.",Oath="What the first lays down, the second takes up.",After="Both have laid it down."}}
+-- ROUTE_STUDY 7.1 (ruled 8 Dec 09:40): the find on the Gate Terrace's south-shoulder lookout, over Drust's ossuary court.
+-- The id is its ReadFind discovery id and never an Overworld POI id: a POI records and pays on arrival, so the first
+-- read would answer Known. The landmark loop raises the slate at the ledge (-2015, 459, -4440). The Chapter buries and does not ring (CANON_MAP 1.4), and the
+-- frost beast paid his voice (1.3): "silent" holds both without naming him or promising a fight (C11).
+Catalog.Finds={OssuaryLookout={Region="Snowfields",Object="slate",Title="Chapter watcher's slate",Line="Frozen to the rock under the lantern. One scratch for each night someone watched the court, and beside every scratch the same word: silent."}}
 -- Batch 22: the six-sovereign ending (EndingRules picks the node). Release is spoken in person beside her
 -- bonfire; Cross and Remain are server-recorded choices (story flags) that grant nothing and can be repeated.
 Catalog.NPCs.Lin.Nodes.Release={Text="Six chains have fallen silent. The ferryman waits beyond the jade dawn. You may cross, Emissary—or remain a little longer, and carry their names where the living have forgotten.",Choices={{Label="Cross the river of souls",Next="Release",Action="Cross"},{Label="Remain a little longer",Next="Release",Action="Remain"},{Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Farewell",Close=true}}}
