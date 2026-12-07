@@ -472,6 +472,11 @@ function Controller.FaceAttack(self: InputController, x: number, z: number)
 	local look = root.CFrame.LookVector
 	local current = Strike.yaw(look.X, look.Z) or aim
 	local state = if snapshot then snapshot.State else "Idle"
+	-- Locked on, a strike sent at another foe keeps the body there; the camera's body turn would pull it back.
+	local target = self.Camera:LockedEntity()
+	local toLock = if target and target.Root then (target.Root :: BasePart).Position - root.Position else nil
+	local lock = if toLock then Strike.yaw(toLock.X, toLock.Z) else nil
+	self.Camera:HoldStrikeAim(if lock and Strike.offLock(aim, lock) then aim else nil)
 	-- A strike out of a dodge goes where it is pointed (the server's aimStrike agrees), so the body turns at once.
 	local weapon = if snapshot then Weapons.Weapons[snapshot.Weapon] else nil
 	local step = if state == "Recovery" then Strike.linkBudget(if weapon then weapon.Weight else 0, snapshot.StateElapsed)

@@ -131,6 +131,32 @@ function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } },
 	return bestX, bestZ
 end
 
+-- Seconds a strike sent off the lock keeps the body before the server shows its windup, and how far
+-- from the lock's bearing an aim must be to count as off it.
+Geometry.AimHold = 0.25
+Geometry.AimSlack = math.rad(5)
+
+-- Whether a strike aimed at `aim` is aimed away from the locked foe at bearing `lock`.
+function Geometry.offLock(aim: number, lock: number): boolean
+	return math.abs(Geometry.delta(aim, lock)) > Geometry.AimSlack
+end
+
+-- The yaw a locked-on body keeps for a strike sent off the lock, or nil once the body goes back to the
+-- lock. The strike keeps it through its windup, swing and recovery, and for AimHold seconds after it is
+-- sent while the fighter still reads as neutral. A stun, a guard or a dodge gives the body back.
+function Geometry.heldAim(aim: number?, state: string?, sinceSent: number): number?
+	if not aim then
+		return nil
+	end
+	if state == "Startup" or state == "Active" or state == "Recovery" then
+		return aim
+	end
+	if sinceSent < Geometry.AimHold and (state == nil or FREE[state]) then
+		return aim
+	end
+	return nil
+end
+
 -- Radians a player's combo follow-up may turn from the last committed yaw: the weapon's own allowance
 -- (Tracking.LinkTurn*), or the shared rate over the time already spent recovering if that is more.
 function Geometry.linkBudget(weight: number, elapsed: number): number

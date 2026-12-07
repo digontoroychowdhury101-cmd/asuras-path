@@ -57,6 +57,8 @@ type Fields = {
 	Shoulder: number,
 	ShoulderSpring: Spring,
 	Locked: number?,
+	StrikeAim: number?, -- yaw of a strike sent at a foe other than the locked one (Strike.heldAim)
+	StrikeAimAt: number,
 	FollowRoot: BasePart?, -- the body being framed; a new one (respawn) recentres the view
 	LastSwitch: number,
 	SwitchAccumulator: number,
@@ -158,6 +160,8 @@ function Controller.new(state: WorldState): CameraController
 		Shoulder = 1,
 		ShoulderSpring = spring(1),
 		Locked = nil,
+		StrikeAim = nil,
+		StrikeAimAt = 0,
 		FollowRoot = nil,
 		LastSwitch = 0,
 		SwitchAccumulator = 0,
@@ -277,6 +281,13 @@ function Controller.SwitchTarget(self: CameraController, side: number)
 		self.LastSwitch = now
 		self:SetLock(best.Id)
 	end
+end
+
+-- A strike just sent while locked on: `yaw` if it was aimed at some other foe, nil if at the lock.
+-- The locked body turn follows it until the strike is over, so the body agrees with the arc.
+function Controller.HoldStrikeAim(self: CameraController, yaw: number?)
+	self.StrikeAim = yaw
+	self.StrikeAimAt = os.clock()
 end
 
 function Controller.LockedEntity(self: CameraController): Entity?
@@ -484,9 +495,12 @@ function Controller.Update(self: CameraController, dt: number)
 		end
 		-- StrikeGeometry: face the target freely in neutral, at the shared rate while winding up or
 		-- recovering, and not at all once a swing commits (the server sweeps the committed yaw).
+		-- A strike sent at another foe keeps the body on that foe until it is over (Strike.heldAim).
 		local snapshot = own.Snapshot
 		local look = Vector3.new(point.X - root.Position.X, 0, point.Z - root.Position.Z)
-		local desired, current = Strike.yaw(look.X, look.Z), Strike.yaw(root.CFrame.LookVector.X, root.CFrame.LookVector.Z)
+		local held = Strike.heldAim(self.StrikeAim, if snapshot then snapshot.State else nil, os.clock() - self.StrikeAimAt)
+		self.StrikeAim = held
+		local desired, current = held or Strike.yaw(look.X, look.Z), Strike.yaw(root.CFrame.LookVector.X, root.CFrame.LookVector.Z)
 		if desired and current and flat.Magnitude > 0.1 then
 			local step = if snapshot then Strike.turnStep(snapshot.State, snapshot.StateElapsed, snapshot.StateDuration, dt) else math.huge
 			local yaw = Strike.turn(current, desired, step)

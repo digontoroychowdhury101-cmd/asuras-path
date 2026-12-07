@@ -516,6 +516,17 @@ do
 	check("mirrored foes give the same pick in either list order", t1 ~= nil and t1 == t2 and m1z == m2z)
 	check("two foes on one line: the strike still goes down that line", near(n1x, 1) and near(n1z, 0))
 
+	-- A strike sent off the lock keeps the body until it is over (the camera's locked body turn reads this).
+	local side = math.rad(60)
+	check("an aim 60 degrees off the lock is off it, one 3 degrees off is not", Strike.offLock(side, 0) and not Strike.offLock(math.rad(3), 0))
+	check("off-lock is measured the short way round", not Strike.offLock(math.rad(178), math.rad(-179)))
+	check("no strike aim, no hold", Strike.heldAim(nil, "Startup", 0) == nil)
+	check("the aim holds before the server shows the windup", Strike.heldAim(side, "Idle", 0.1) == side and Strike.heldAim(side, nil, 0.1) == side)
+	check("it holds through windup, swing and recovery however long they run",
+		Strike.heldAim(side, "Startup", 2) == side and Strike.heldAim(side, "Active", 2) == side and Strike.heldAim(side, "Recovery", 2) == side)
+	check("back in neutral after the strike, the body returns to the lock", Strike.heldAim(side, "Idle", Strike.AimHold + 0.01) == nil)
+	check("a stun, a guard or a dodge gives the body back at once",
+		Strike.heldAim(side, "Hitstun", 0.05) == nil and Strike.heldAim(side, "Blocking", 0.05) == nil and Strike.heldAim(side, "Dashing", 0.05) == nil)
 	-- A player's combo follow-up turns by the weapon's weight; a long pause still earns the shared rate.
 	local function degrees(weapon: string, elapsed: number): number
 		return math.deg(Strike.linkBudget(Weapons.get(weapon).Weight, elapsed))

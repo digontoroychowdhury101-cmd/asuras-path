@@ -100,6 +100,18 @@ The full table regenerated on batch 4 differs from `ANSWER_TABLE_BATCH1.md` in e
 
 The fighter snapshot gains `Open`, true while a fighter cannot guard or deflect: during a deflect's recoil and during the recovery of a swing that was dodged. It uses a spare bit of the existing flags byte, so the packet's size and version are unchanged. Nothing reads it yet. `CombatCallouts` still draws a recoiling foe as guarding, because the recoil is a `Blockstun`; that file belongs to the HUD owner, who has the request. Four checks in `test_combat_styles` cover the flag (104).
 
+## Batch 6: a strike off the lock keeps the body (client only)
+
+Review finding (second Opus review): locked on, a strike sent at a second foe was swept by the server at that foe, but the camera's locked body turn pulled the body back toward the locked foe during the windup, so the body and the arc disagreed.
+
+- `StrikeGeometry.heldAim(aim, state, sinceSent)` and `offLock(aim, lock)`: a strike aimed more than 5 degrees off the lock keeps the body through its windup, swing and recovery, and for 0.25 s after it is sent while the fighter still reads as neutral. A stun, a guard or a dodge gives the body back to the lock.
+- `InputController.FaceAttack` tells the camera the aim when it sends the strike; `CameraController`'s locked body turn (the block the orchestrator handed to this branch) turns to that aim while it is held. The camera's own framing of the locked foe is unchanged, and so is the unlocked path.
+- No server change. The server already swept the aimed yaw.
+- Seven checks added to `tools/test_combat_styles.luau` (111 pass). Also run on this change: omni combat 84, camera frame 31, camera shake 7, stage 2 timing, stage 2 closure 57, perilous guard 107, movement 59. The three changed files compile.
+- Not run: `verify_all` (the heavy lock was held by another session's run) and anything in Studio. Whether the turn looks right in play is unverified.
+
+Also recorded in `TIMING_CONTRACT.md` 5.5: telegraph countdowns end at the server impact time, the parry cue lead, the threat mark's lead, and when contact sounds start.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
