@@ -21,6 +21,17 @@ local player = Players.LocalPlayer
 local P = { phases = { "loading" }, phase = 1, marks = {}, secs = {}, spikes = {}, focus = {},
 	n = 0, dt = {}, cpu = {}, gpu = {}, ph = {}, flags = {}, made = nil, madeRows = {} }
 local function now() return os.clock() - T0 end
+-- LandscapeBudget publishes its own worst frame (LandscapePeakMs) and its row count (LandscapeTracked) every 0.4 s and
+-- resets the peak, so an MCP read misses it. Keep every publish over 8 ms with its time: a camera jump (teleport, respawn)
+-- settles every row in one frame (perf-lag lead, 8 Dec).
+P.landscape = {}
+player:GetAttributeChangedSignal("LandscapePeakMs"):Connect(function()
+	local peak = player:GetAttribute("LandscapePeakMs")
+	if type(peak) == "number" and peak > 8 and #P.landscape < 200 then
+		table.insert(P.landscape, { t = math.round(now() * 100) / 100, peakMs = peak, tracked = player:GetAttribute("LandscapeTracked"),
+			hidden = player:GetAttribute("LandscapeHiddenMeshes") })
+	end
+end)
 local event -- the RemoteEvent, once ReplicatedStorage has it
 local function mark(label, extra)
 	table.insert(P.marks, { t = math.round(now() * 100) / 100, server = workspace:GetServerTimeNow(), label = label, extra = extra })
@@ -332,7 +343,8 @@ local function summary()
 	local spikes = {}
 	for i = 1, math.min(#P.spikes, 150) do spikes[i] = P.spikes[i] end
 	return { kind = "Seeded Studio diagnostic: lag baseline, client half", user = player.UserId, frames = frames,
-		marks = P.marks, spikes = spikes, spikeCount = #P.spikes, focus = P.focus, profiles = P.profiles,
+		marks = P.marks, spikes = spikes, spikeCount = #P.spikes, focus = P.focus, profiles = P.profiles, landscape = P.landscape,
+		landscapeNow = { tracked = player:GetAttribute("LandscapeTracked"), hidden = player:GetAttribute("LandscapeHiddenMeshes") },
 		quality = if okQ then quality else "?", savedQuality = if okS then saved else "?",
 		viewport = { math.round(workspace.CurrentCamera.ViewportSize.X), math.round(workspace.CurrentCamera.ViewportSize.Y) } }
 end
