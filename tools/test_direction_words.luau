@@ -289,6 +289,7 @@ local TEXT = {
 	"src/shared/RobberCrews.luau", -- the Hermit's crew rumours
 	"src/shared/EasterEggs.luau", -- clue boards
 	"src/shared/OddCorners.luau", -- clue notices and prompts
+	"src/shared/ForecourtCue.luau", -- the Chapter Gravedigger's call to kneel
 }
 -- RobberCrews.rumourText's axis words, checked against every crew site below.
 local AXIS_WORDS = { ["src/shared/RobberCrews.luau"] = { east = true, west = true, south = true, north = true } }

@@ -686,6 +686,29 @@ function Overworld.courtDressing(id: string): { any }
 	local wheelX = vergeX - 2
 	local wheelFoot = Overworld.heightAt(wheelX, clue.Z) + 2 - 0.15
 	add("WheelStone", { 1.6, 9, 9 }, wheelX, wheelFoot + 4.5, clue.Z, 20, "Limestone", pal.Masonry, { Shape = "Cylinder" })
+	if id == "TwinSentinels" then
+		-- The made line (PBZ section 7 comparison, item 3a; ROUTE_STUDY 7.2): toppled column drums at the foot of the outer
+		-- wall, about every 25 studs from the clue standards to the corner and on along the gate side to the forecourt, so a
+		-- retry follows a laid line instead of reading the far-stair turn again. Each lies against the wall's back, its
+		-- axis along the wall, out of the walking line.
+		local off = 3 + 2.5 -- the wall's half thickness, then the drum's radius
+		local function drum(k: number, x: number, z: number, yaw: number)
+			local foot = Overworld.heightAt(x, z) + 2 - 0.15
+			add("WayDrum", { 3.5, 5, 5 }, x, foot + 2.5 - 0.6, z, yaw + ((k * 23) % 30) - 15, "Limestone",
+				if k % 3 == 0 then pal.Soot else pal.Masonry, { Shape = "Cylinder" })
+		end
+		local x0, z1 = west - off, north + off
+		local z0 = clue.Z + 15
+		local n = math.max(1, math.floor((z1 - z0) / 25 + 0.5))
+		for k = 0, n do
+			drum(k, x0, z0 + (z1 - z0) * k / n, 90)
+		end
+		local x1 = court.Gate.Muster.Center.X - court.Gate.Muster.Size.X / 2 - 12
+		local m = math.max(1, math.floor((x1 - x0) / 25 + 0.5))
+		for k = 1, m do
+			drum(n + k, x0 + (x1 - x0) * k / m, z1, 0)
+		end
+	end
 	return list
 end
 

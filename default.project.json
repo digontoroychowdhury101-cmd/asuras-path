@@ -401,6 +401,9 @@
           "CourtAftermath": {
             "$path": "src/shared/CourtAftermath.luau"
           },
+          "ForecourtCue": {
+            "$path": "src/shared/ForecourtCue.luau"
+          },
           "HearthScene": {
             "$path": "src/shared/HearthScene.luau"
           },
@@ -1077,6 +1080,9 @@
         },
         "CourtAftermath": {
           "$path": "src/client/Controllers/CourtAftermath.client.luau"
+        },
+        "ForecourtCue": {
+          "$path": "src/client/Controllers/ForecourtCue.client.luau"
         },
         "HearthScene": {
           "$path": "src/client/Controllers/HearthScene.client.luau"
