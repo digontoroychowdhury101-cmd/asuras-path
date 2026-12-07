@@ -28,6 +28,48 @@ The lag players feel comes in bursts:
 Two-player and phone numbers are not in yet (sections 5 and 6). Every number below is Studio's own load on a PC short of
 memory. Use them to rank causes, not as what a player sees.
 
+## Reading Studio frame times on this PC (for every chat)
+
+- **The PC is short of memory.** It has 15.1 GB of RAM, but with about ten chats, Studio and other apps open, 43 to 61 GB
+  is committed, and Windows keeps paging.
+  - In the single-client runs here: 15,000 pages/s read back from disk at the median, 44,000 to 47,000 at p95, and up to
+    167,000.
+  - Studio held about 6 GB private, with only about 1 GB resident.
+  - During the Titan's two-player rerun on 8 Dec, at 01:05, the test server held 8 GB private with 0.5 GB resident, at
+    57,000 pages/s.
+- **So a frame-time spike in Studio may be the OS reading Studio's memory back in, not the game.**
+- **How to tell them apart:**
+  - **Repeat the event.** A game stall comes back at the same event in every run. A paging stall changes size from run to
+    run: the same court arrival measured 415 ms, 3,180 ms and 1,761 ms in runs 1 to 3.
+  - **Log OS paging beside every capture** with `tools/qa/os_sampler.ps1`. It writes 1 Hz CSV: available MB, pages read
+    per second, page faults, committed GB, and Studio's resident and private MB.
+  - **Line the spikes up against bursts** in pages/s.
+  - **Report available MB and pages/s with the numbers.**
+- **Two-player Studio here is functional evidence only:** replication, outcomes, ownership. Label it paging-bound.
+  - With two players, terrain generation took 585 s in the Titan's rerun, against 41 to 45 s single-client.
+  - Two-player performance numbers come from real devices.
+- **The heaviest consumers besides Studio**, at 23:58 on 7 Dec: 26 Claude processes held 11.5 GB private, Discord
+  1.8 GB, node 1.8 GB, Defender 1.3 GB and ChatGPT 1.2 GB.
+  - Closing or pausing them for a capture window frees more memory than any change to the place.
+
+## Capture labels (for reuse by other chats)
+
+| Run | When (AEDT) | SourceDigest | Encounter | Players | Graphics | Device | Studio focus |
+|---|---|---|---|---|---|---|---|
+| 1 | 7 Dec 23:36 to 23:43 | not recorded (the ledger rule came later; perf-lag synced nothing, so Studio held what earlier holders synced) | entry, travel seam, Azure Wyrm court, 60 s, seeded light attacks, HP held | 1 (Play Solo) | Studio QualityLevel 21, saved in-game 10, 1914x801 | PC Studio, paging | focused |
+| 2p attempt | 7 Dec 23:52 to 8 Dec 00:01 | not recorded | entry, generation (aborted) | 2 (ExecuteMultiplayerTestAsync) | as run 1 | PC Studio, paging-bound | client 1 focused, client 2 background |
+| 2 | 8 Dec 00:01 to 00:09 | not recorded | as run 1 | 1 | as run 1 | PC Studio, paging logged | focused |
+| 3 | 8 Dec 00:14 to 00:19 | not recorded | Azure Wyrm only, after a 90 s delay, with the cue probe | 1 | as run 1 | PC Studio, paging logged | focused |
+
+- **No digest, so none of these can be matched to another chat's capture.** The next perf-lag turn logs
+  `tools/qa/SourceDigest.luau` before Play.
+- **The landmark loop's overlap.** It thought it held the locks during 23:20 to 23:30, and its Frostmere run then is
+  suspect. These captures come after that window:
+  - At 23:26:48 the Edit model held no QA objects: only the game's own `AsurasPathLoading` among the scripts and remote
+    events at the top of ServerScriptService, ReplicatedFirst, ReplicatedStorage, StarterPlayer and Workspace.
+  - The first perf-lag Play began at 23:32, and run 1 at 23:36:45.
+  - At 23:52 the only Studio processes were the editor, the styl-vfx sandbox and this run's own three test processes.
+
 ## 1. Method
 
 - **Harness.** `tools/qa/PerfQA.server.luau` (Script in ServerScriptService) and `tools/qa/PerfQA.client.luau` (LocalScript
@@ -199,6 +241,37 @@ voxels at most 200 MB, at most 8,000 parts per region.
   ownership), labelled paging-bound. Two-player performance comes from real devices.
 - **Reproduction:** `runs/2p-studio-2026-12-07-attempt1-degraded.md`.
 - **Owner:** orchestrator, to schedule a quiet window or two real clients.
+
+### A smaller place for two-player functional checks (assessed 8 Dec, not built)
+
+**Do these first, with no game change:**
+- **Two-player harnesses should wait on their own area.** Teleport the players to their site as soon as they spawn. The
+  terrain generator writes around players first (`OverworldService.luau:534`, `focus()`, with a 3 s lead). Then wait on
+  `OverworldService.Ready("<region id>")` or `Ready("Landmark_<id>")` (`:723`; it also waits for the blockout), not on
+  all 4,356 tiles. The Titan's rerun spent 585 s waiting for every tile.
+- **Run two-player windows with fewer chats open.** At 23:58 the Claude processes alone held 11.5 GB.
+
+**What a cut-down place would take:**
+1. **A Studio-only box switch.** For example, a workspace attribute naming a box, which these boot services read to
+   build only inside it:
+   - `OverworldService` and `OverworldTerrain` (terrain plan and blockout);
+   - `LandmarkWorld`;
+   - `BiomeDressingService` and `SliceDressingService`;
+   - perhaps `AIService` spawns.
+
+   These files belong to the landmark and biome loop and the expansion loop, so the change needs their agreement and
+   tests. Live play must never read the switch.
+2. **Build it** with `python tools/build.py --output work/<name>.rbxlx`.
+3. **Open the local file in Studio.** It has no place ID, so it has no DataStore access through Studio. And CLAUDE.md
+   says a place saved to Roblox is what lets Studio grant the MCP and script permissions. Saving it to Roblox as a new
+   place in the universe is the creator's call.
+
+**What it would and would not save:**
+- It would save time: terrain and blockout in seconds.
+- It would not save much memory. In run 1 the engine's own tracked memory was 0.9 to 1.5 GB of a roughly 6 GB Studio
+  process. Most of each test process is Studio itself plus the place's asset libraries in ServerStorage, which a smaller
+  world keeps. Expect perhaps 1 to 3 GB saved across a server and two clients. The test needs about 14 GB more than is
+  free, so two-player performance numbers would still be paging-bound.
 
 ## 6. Devices
 

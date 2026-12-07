@@ -45,6 +45,7 @@ local Shop = require(Services:WaitForChild("ShopService") :: ModuleScript) :: an
 local Magic = require(Services:WaitForChild("MagicService") :: ModuleScript)
 local Loot = require(Services:WaitForChild("LootService") :: ModuleScript)
 local RouteGates = require(Services:WaitForChild("RouteGates") :: ModuleScript)
+local RegionGateService = require(Services:WaitForChild("RegionGateService") :: ModuleScript) :: any
 local Dialogue = require(Services:WaitForChild("DialogueService") :: ModuleScript)
 local Wagering = require(Services:WaitForChild("WagerService") :: ModuleScript)
 local Presentation = require(Services:WaitForChild("PresentationService") :: ModuleScript)
@@ -111,6 +112,9 @@ local function teardown()
 	end
 	if perf then
 		pcall(perf.Stop, perf); perf = nil
+	end
+	if started.RegionGates then
+		pcall(RegionGateService.Destroy)
 	end
 	if started.BiomeDressing then
 		pcall(BiomeDressing.Destroy)
@@ -447,6 +451,8 @@ local ok, problem = xpcall(function(): boolean
 	mark("RoofsTownsfolk")
 	Magic.Start(); Loot.Start(); WeaponEffects.Start()
 	RouteGates.Start()
+	RegionGateService.Start() -- R5 sealing pillars at the main-road region borders (advisory; blocks nothing)
+	started.RegionGates = true
 	Colosseum.Start()
  Dialogue.Start();started.Dialogue=true
 	mark("CombatAndDialogue")

@@ -1,0 +1,119 @@
+--!nonstrict
+-- Unmapped Studio-only client half of tools/qa/TitanGaitMultiClient.server.luau. On the server's cue: holds the character
+-- at a placed spot, or samples the Titan's toes every rendered frame and reports how far the planted one slides and how
+-- high it stands over the terrain. The planted toe is the lower of L_Toes and R_Toes above the ground under each; a
+-- frame counts when the same toe was lower in the frame before (handover frames are left out) and the body moved.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Run = game:GetService("RunService")
+local player = Players.LocalPlayer
+local event = RS:WaitForChild("TitanGaitQA", 120)
+if not event or not Run:IsStudio() then return end
+
+local function titan()
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("Model") and (d:GetAttribute("AsuraLookKey") == "SlumberingTitan" or d:GetAttribute("AsuraEncounter") == "SlumberingTitan")
+			and d:FindFirstChildOfClass("Humanoid") then return d end
+	end
+	return nil
+end
+
+local function pct(list, q)
+	if #list == 0 then return nil end
+	table.sort(list)
+	return math.round(list[math.clamp(math.ceil(q * #list), 1, #list)] * 1000) / 1000
+end
+
+local function sample(seconds)
+	local model = titan()
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local toes = {}
+	if model then
+		for _, d in model:GetDescendants() do
+			if d:IsA("Bone") and (d.Name == "L_Toes" or d.Name == "R_Toes" or d.Name == "L_Thigh") then toes[d.Name] = d end
+		end
+	end
+	if not (root and toes.L_Toes and toes.R_Toes) then
+		event:FireServer("Report", { bones = false, found = model ~= nil })
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = { model }
+	for _, p in Players:GetPlayers() do if p.Character then table.insert(skip, p.Character) end end
+	params.FilterDescendantsInstances = skip
+	local function clearance(pos)
+		local hit = workspace:Raycast(pos + Vector3.new(0, 20, 0), Vector3.new(0, -60, 0), params)
+		return if hit then pos.Y - hit.Position.Y else nil
+	end
+	local slips, clears = {}, {}
+	local frames, walking, travel = 0, 0, 0
+	local swingMin, swingMax = math.huge, -math.huge -- L_Thigh's turn (degrees), proof BossBones is swinging the leg here
+	local prevBody, prevToe, prevPos = nil, nil, nil
+	local t0 = os.clock()
+	while os.clock() - t0 < seconds do
+		Run.RenderStepped:Wait()
+		frames += 1
+		local body = root.Position
+		if prevBody then travel += ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude end
+		if toes.L_Thigh then
+			local x = toes.L_Thigh.Transform:ToEulerAnglesXYZ()
+			local d = math.deg(x)
+			swingMin, swingMax = math.min(swingMin, d), math.max(swingMax, d)
+		end
+		local l, r = toes.L_Toes.TransformedWorldCFrame.Position, toes.R_Toes.TransformedWorldCFrame.Position
+		local cl, cr = clearance(l), clearance(r)
+		if cl and cr then
+			local name = if cl <= cr then "L" else "R"
+			local pos = if name == "L" then l else r
+			if prevBody then
+				local step = ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude
+				if step > 0.05 and prevToe == name then
+					walking += 1
+					table.insert(slips, ((pos - prevPos) * Vector3.new(1, 0, 1)).Magnitude / step)
+					table.insert(clears, math.min(cl, cr))
+				end
+			end
+			prevToe, prevPos = name, pos
+		else
+			prevToe = nil
+		end
+		prevBody = body
+	end
+	local elapsed = os.clock() - t0
+	local clearMin = nil
+	for _, c in clears do clearMin = if clearMin then math.min(clearMin, c) else c end
+	event:FireServer("Report", {
+		bones = true, frames = frames, walking = walking, fps = math.round(frames / elapsed),
+		travel = math.round(travel * 10) / 10, thighSwing = if swingMax >= swingMin then math.round((swingMax - swingMin) * 10) / 10 else nil,
+		endRoot = { root.Position.X, root.Position.Y, root.Position.Z },
+		slipMedian = pct(slips, 0.5), slipP75 = pct(slips, 0.75), slipP90 = pct(slips, 0.9),
+		clearP5 = pct(clears, 0.05), clearMedian = pct(clears, 0.5), clearP95 = pct(clears, 0.95),
+		clearMin = clearMin and math.round(clearMin * 1000) / 1000,
+		distance = math.round((root.Position - (player.Character and player.Character:GetPivot().Position or root.Position)).Magnitude),
+	})
+end
+
+event.OnClientEvent:Connect(function(op, arg)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if op == "Hold" then
+		if character and root then
+			character:PivotTo(arg)
+			root.Anchored = true
+		end
+	elseif op == "Release" then
+		if root then root.Anchored = false end
+	elseif op == "Sample" then
+		task.spawn(sample, arg)
+	elseif op == "Fps" then
+		task.spawn(function()
+			local n, t0 = 0, os.clock()
+			while os.clock() - t0 < 2 do Run.RenderStepped:Wait(); n += 1 end
+			event:FireServer("Fps", math.round(n / (os.clock() - t0)))
+		end)
+	end
+end)
+local deadline = os.clock() + 180
+repeat task.wait(0.2) until player:GetAttribute("AsuraClientReady") or os.clock() > deadline
+event:FireServer("Ready")

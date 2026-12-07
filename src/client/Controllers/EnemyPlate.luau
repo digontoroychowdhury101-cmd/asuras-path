@@ -6,6 +6,7 @@ local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local Sakura = require(script.Parent:WaitForChild("SakuraKit") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
 local KnotPips = require(script.Parent:WaitForChild("KnotPips") :: ModuleScript)
+local Settings = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("CombatSettings") :: ModuleScript) :: any
 
 local Plate = {}
 local C = Sakura.Colors
@@ -13,7 +14,11 @@ local C = Sakura.Colors
 -- Customization ------------------------------------------------------------------------------
 local HEIGHT = 3.4 -- studs above the root part
 local WIDTH = 150 -- health bar width (px)
-local PARRY_WINDOW = 0.22 -- seconds before impact the ring turns gold
+-- The ring turns gold this long before impact: the deflect window from the combat rules plus a
+-- reaction lead. A player who presses on seeing the gold, about 0.12 s later, lands inside the
+-- window; a cue at the window's own start would leave 0.10 s, too short to react to.
+Plate.ReactionLead = 0.12
+local PARRY_WINDOW = Settings.Posture.DeflectWindow + Plate.ReactionLead
 local CLASS_TEXT: { [string]: string } = { Light = "SLASH", Heavy = "HEAVY", Perilous = "PERILOUS" }
 
 export type Plate = {

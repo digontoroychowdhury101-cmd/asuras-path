@@ -44,7 +44,7 @@ Session pbz-wayfinding (`local_da4d4032-a841-448b-86d4-f0cc5d31f7c5`), 8 Decembe
 - **Next destination:** the ossuary bell tower, in view from the shrine.
 - **Detour:** a lookout on the cirque's south shoulder that returns through a one-way gate.
 - **Way back:** a new forecourt altar, and the straight axis back up to a lit waystone.
-- **New builds:** the waystone, two sealing pillars, the forecourt altar, the lookout and its gate, and a bronze bar on the court door.
+- **New builds:** the waystone, an arch at the head of the way, the forecourt altar, the lookout and its gate, and a bronze bar on the court door. The threshold pillars already exist in R5.
 
 **For canon-world (section 7.2).** On the Twins' court:
 - The gate faces away from the shrine approach.
@@ -470,7 +470,7 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 | Leg | Where | About | What leads the player |
 |---|---|---|---|
 | 0 | Bamboo Shrine altar (-2600, 220, -3600) | start | The bell tower and the icefall, in view to the north-east |
-| 1 | North on the meltwater road (`Altar_BambooShrine`→`S1_HeadwaterGorge`, main) into the river band | 600 studs | The road, the band pillar, two sealing pillars |
+| 1 | North on the meltwater road (`Altar_BambooShrine`→`S1_HeadwaterGorge`, main) into the river band | 600 studs | The road, the R5 pillar pair, the tower top |
 | 2 | Out of the band, up to the Gate Terrace (-2600, 410, -4690) | 650 studs | The tower top, in view throughout |
 | 3 | East down the processional way to the forecourt (-2178, 373, -4720) | 380 studs | The axis, with the tower straight ahead |
 | 4 | The forecourt, then the court's west door | 70 studs | The door, the gravedigger, the altar |
@@ -490,8 +490,8 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 
 **Leg 1: into the river band.**
 - **Sightlines.** The road dips into the 250-stud river band between the Forest and the Snowfields. Between along 240 and 560, the icefall face below Y 600 drops out of view. The icefall lip and the tower top stay visible at every sample on this road (43 of 43); the belfry shows at 40 of 43. The tower is the one constant mark, as the smoking tower is in the reference's valley (section 4, Sightlines).
-- **The band pillar stands at the crossing.** It shows gold from L3. It is the threshold mark, as waterfalls are in the reference (section 3). It advises only and blocks nothing.
-- **Add one sealing pillar on each side of the dip,** each visible from the other (LANDMARK-BUILD-SPEC: sealing pillars as waypoints on major roads). They carry the player where the face is hidden.
+- **The R5 pillar pair stands at the crossing** (`RegionGates.luau`, uncommitted in the landmark loop's working tree on 8 Dec). Two sealing pillars stand 15 studs either side of the road, 6 studs inside Frostmere, and their sigils show gold from L3. They are the threshold mark, as waterfalls are in the reference (section 3). They advise only and block nothing.
+- **The pair replaces the two dip pillars this study first proposed** (landmark loop, 8 Dec). The tower top stays in view at every sample on this road, so the dip needs no more markers unless the Studio walk shows the pair hidden from either end of it.
 
 **Leg 2: up to the Gate Terrace.**
 - The road climbs out of the band.
@@ -539,15 +539,20 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 2. **On foot.** West up the processional way: the axis points straight at the terrace, so its waystone lantern is the target the whole climb. From the terrace, the road runs south about 1,250 studs to the Bamboo Shrine.
 3. **Onward instead of back.** From the terrace the main road continues north to S1 and the Snow Refuge altar. The court is a branch off the region's main road, so the player never has to retrace the whole route.
 
+**Build status (landmark loop, 8 Dec):**
+- Queued behind R5, in this order: the waystone, the unbarred arch, the bronze door bar, then the lookout detour.
+- Waiting on the orchestrator: the forecourt altar (a new persistent id) and the court's Requires.
+- The landmark loop times the walk in Studio when its queue turn comes.
+
 **What the route relies on (for the landmark loop):**
 
 | Kind | Items |
 |---|---|
 | Landmarks | the ossuary bell tower (top about 735, belfry about 665); the icefall face (lip about 990); the Bamboo Shrine |
 | Sightlines | shrine to tower, belfry and court (1,271–1,408 studs); meltwater road to the tower top (43 of 43 samples); road to the court floor (654–1,271 studs); terrace to tower along the axis; court back to the terrace lantern |
-| Gates | the court's west door, with its state shown by a bronze bar (the requirement is the orchestrator's call); the waystone stating the same; the band pillar (advisory only); the one-way gate from the lookout |
+| Gates | the court's west door, with its state shown by a bronze bar (the requirement is the orchestrator's call); the waystone stating the same; the R5 pillar pair at the crossing (advisory only); the one-way gate from the lookout |
 | Checkpoints | Bamboo Shrine (existing); forecourt altar (new) |
-| New builds | the terrace waystone and its lantern; two sealing pillars at the dip; the forecourt altar; the lookout path and its one-way gate; the bar on the court door |
+| New builds | the terrace waystone and its lantern; the unbarred arch at the head of the way; the forecourt altar; the lookout path and its one-way gate; the bar on the court door |
 
 ### 7.2 For canon-world: the Twins' court
 
@@ -600,7 +605,7 @@ The canon map (section 5.5) asks this study for two things: how the turn at the 
 - At the Bamboo Shrine kneel point, at the default field of view: the tower top and the icefall lip are in frame.
 - From the terrace: the tower foot and the court floor along the axis. From the forecourt, looking west: the terrace lantern.
 - The walk from the shrine to the forecourt, including the Sn01 fight, timed at walking and at sprinting speed.
-- A raycast from eye height in the river-band dip to each sealing pillar.
+- From each end of the river-band dip (along about 240 and 560), can the R5 pillar pair be seen?
 
 **Studio checks for 7.2:**
 - From the eastbound leg before the corner: are the far-stair braziers in view?

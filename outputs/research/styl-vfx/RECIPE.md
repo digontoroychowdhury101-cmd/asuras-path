@@ -253,6 +253,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 6. Stop Play and run the phone pass: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --phone "Samsung Galaxy A06" --quality 1 --only captures --tag focused`. It sets the device and quality in Edit, plays, captures, stops and resets.
 7. Compute the metrics: `python outputs/research/styl-vfx/prototype/studio/readability.py outputs/research/styl-vfx/captures/readability-<label> --sheet <dir>/contact_sheet.png --json <dir>/readability.json`.
 8. Close the sandbox without saving. Its contents come back from steps 2 to 4.
+9. Before any video goes to an outside reviewer, pull stills and look at every one: `powershell -File outputs/research/styl-vfx/prototype/studio/video_frames.ps1 -Video <mp4> -OutDir <folder>`. It uses Windows' own media API; this PC has no ffmpeg.
 
 ## Limits
 
@@ -260,7 +261,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone.
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
-- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. It has not been checked frame by frame for private details; check it before it goes to any outside reviewer.
+- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. Its stills (0.5 to 6.3 s, pulled by `prototype/studio/video_frames.ps1`) show no interface and no names, but they show the account's own avatar. The sandbox now sets `StarterPlayer.LoadCharacterAppearance` to false, so later captures and videos use a plain default avatar; only the next recording goes to the agy audit.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
 ## Files
@@ -279,5 +280,6 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/studio/build_template.luau` | Builds the GroundSlam template, standing in for STYL authoring |
 | `prototype/studio/checks.luau`, `prototype/studio/run_checks.py` | Studio checks against the sandbox only |
 | `prototype/studio/readability.py` | Colour, contrast and colour-vision metrics, and the contact sheet |
+| `prototype/studio/video_frames.ps1` | Pulls stills from a recorded video for the privacy check before review |
 | `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
 | `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |
