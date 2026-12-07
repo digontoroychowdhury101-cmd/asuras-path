@@ -11,8 +11,8 @@
 --   * On any failure, the full state trace (mode, hunting, fighter state, knots, player state) is flushed to Log.
 --
 -- Checks: camp raised and streaming atomically, cost caps (<= 250 parts, <= 4 sounds, <= 1 steady light, no Neon,
--- no flashing), locked cargo list before captain falls, both bandits KO on real strikes (40 Essence each),
--- captains 1 and 2 KO on real finishes (2, 1, KO; 60 a kill; 400 once; flag TollCaptain saved), cargo list read
+-- no flashing), locked cargo list before captain falls, both bandits KO on real strikes (80 Essence each, P-02),
+-- captains 1 and 2 KO on real finishes (2, 1, KO; 120 a kill; 800 once, P-02; flag TollCaptain saved), cargo list read
 -- sets discovery once and pays 0 Essence.
 local out = {}
 local function log(s)
@@ -225,14 +225,14 @@ local ok, err = pcall(function()
 			local result, why = finish(e, id, crew.Spawn)
 			local fell = result == "Fall" and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
 			task.wait(1)
-			check(crew.Spawn .. " falls on a real finish and pays 40 Essence", fell and total() - before == 40,
+			check(crew.Spawn .. " falls on a real finish and pays 80 Essence", fell and total() - before == 80, -- P-02: AridBasin pays x2
 				string.format("state=%s gained=%d%s", tostring(e.Fighter.State), total() - before, if why then " / " .. why else ""))
 			if failures > failedBefore then flushTrace(crew.Spawn) end
 		end
 	end
 
 	-- The toll captain: two knots, 60 a kill, 400 once, flag TollCaptain saved.
-	local reward = 400
+	local reward = 800 -- P-02: AridBasin pays x2
 	for round = 1, 2 do
 		local id = spawnFresh(site.Spawn)
 		local e = id and Chars.GetEntity(id)
@@ -266,7 +266,7 @@ local ok, err = pcall(function()
 		if failures > failedBefore then flushTrace("captain " .. round) end
 		task.wait(3) -- the reward commits through the save queue
 		local gained = total() - before
-		local expected = 60 + (if round == 1 and not already then reward else 0)
+		local expected = 120 + (if round == 1 and not already then reward else 0)
 		check(string.format("captain %d pays %d", round, expected), gained == expected, gained)
 		check("captain " .. round .. ": the TollCaptain flag is held", s.Minibosses[Camp.Flag] == true)
 		if round == 1 then

@@ -266,7 +266,7 @@ local ok, err = pcall(function()
 			local result, why = finish(e, id, crew.Spawn)
 			local fell = result == "Fall" and waitFor(function() return e.Fighter.State == "KO" end, 8) ~= nil
 			task.wait(1)
-			check(crew.Spawn .. " falls on a real finish and pays 40 Essence", fell and total() - before == 40,
+			check(crew.Spawn .. " falls on a real finish and pays 100 Essence", fell and total() - before == 100, -- P-02: MountainAscent pays x2.5
 				string.format("state=%s gained=%d%s", tostring(e.Fighter.State), total() - before, if why then " / " .. why else ""))
 			disconnectStep()
 			disconnectStep = nil
@@ -309,7 +309,7 @@ local ok, err = pcall(function()
 	end
 
 	-- The quartermaster: two knots, 60 a kill, 400 once, flag DeserterQuartermaster saved.
-	local reward = 400
+	local reward = 1000 -- P-02: MountainAscent pays x2.5
 	for round = 1, 2 do
 		local id = spawnFresh(site.Spawn)
 		local e = id and Chars.GetEntity(id)
@@ -359,7 +359,7 @@ local ok, err = pcall(function()
 		if failures > failedBefore then flushTrace("quartermaster " .. round) end
 		task.wait(3) -- the reward commits through the save queue
 		local gained = total() - before
-		local expected = 60 + (if round == 1 and not already then reward else 0)
+		local expected = 150 + (if round == 1 and not already then reward else 0)
 		check(string.format("quartermaster %d pays %d", round, expected), gained == expected, gained)
 		check("quartermaster " .. round .. ": the DeserterQuartermaster flag is held", s.Minibosses[Post.Flag] == true)
 		if round == 1 then

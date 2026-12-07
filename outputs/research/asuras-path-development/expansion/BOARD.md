@@ -63,7 +63,7 @@ The loop takes this card as soon as its current card is done.
   - Hand-off: the balcony's "Bell sounded" rows and the panel's look are the UI session's.
 
 ### P-02 · Enemies and places pay by region
-- **Status:** Built: Studio owed (8 Dec 2026). Owed: Essence logged at each first kindle against section 2.4 of the doc (its risk 9), a guard reward and a place find seen in Play, and the two-player check (party shares).
+- **Status:** Built: Studio owed (8 Dec 2026). Queue item 7 (8 Dec, v450): region pay seen in Play. Still owed: Essence logged at each first kindle against section 2.4 of the doc (its risk 9), and the two-player check (party shares).
 - **Creator:** Orchestrator decision on the creator's delegation, 8 Dec 2026: [LEVEL_BANDS_RESEARCH_2026-12-08.md](../../../orchestration/LEVEL_BANDS_RESEARCH_2026-12-08.md) section 4, rows 4 to 10 (committed 27b55ca). It also answers D7 for guards outside the Bellwood.
 - **Size:** M · **Depends on:** nothing · **Design:** the level-bands doc, sections 1, 2 and 4
 - **Files:**
@@ -85,6 +85,7 @@ The loop takes this card as soon as its current card is done.
   8. Studio (the next turn the orchestrator hands over): log Essence at each first kindle and compare with section 2.4 of the doc (its risk 9). Single-client and two-player recorded apart.
 - **Boundaries:** rows 1 to 3 and 11 to 14 of the doc belong to other chats (RegionGates, RegionSigils, Objectives, ObjectiveController). No combat rule, timing or contact change. Bosses' pay is not touched.
 - **Evidence:**
+  - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** new probe `tools/probes/p_02_region_essence.luau`. The same mob carries 45 Essence at Fo01_A (Forest x1) and 68 at Sn01_A (Snowfields x1.5) on the live agents. First finds paid 50 at BrokenBellTower (Forest) and 75 at WatchBeacon (Snowfields), once each, with no pay on a second visit. The discovery sweep runs every 60 server ticks, so the probe waits up to 60 s for a find. Guard rewards scaled in Play through M1-04 (toll captain 920 then 120) and M1-05 (quartermaster 1150).
   - Code: `ProgressionRules` (table, `regionEssence`, `PlaceEssence = 50`); `AIService` scales the ordinary spawn by its entry's region and a mob added later by the region at its position (no summoner link exists; outside every region it pays ×1); `WorldService.grantMinibossReward` pays and cues one scaled amount from the agent's region; `discover` pays landmarks and non-cache POIs once per id and publishes the new balance, and a failed save may retry once the last attempt has failed; `RobberCrews` derives 20 to 40 and the 120 ceiling from the AridBasin scale; `WorldDefinitions` gains one comment.
   - Pay values changed in existing suites: `test_robber_crews` (drops 10/17/20 to 20/34/40, ceiling 60 to 120), `test_grave_robbers` and `test_salt_road_bandits` (kill 60 to 120, once reward 400 to 800), `test_stair_deserters` (kill 60 to 150, once 400 to 1,000). Harness wiring only in `test_damage_share`, `test_guard_knots` and `test_warden_stays_down` (each camp's real region; Bellwood cases stay ×1). `test_profile_integrity`: appended cases only.
   - Tests: region_essence 81/0 (including every place id checked against lore, tablet, egg, wall, corner, crow, bowl, scene, crew, camp, hearth and quest ids), robber_crews 411/0, grave_robbers 1545/0, salt_road_bandits 1665/0, stair_deserters 1718/0, damage_share 72/0, guard_knots 93/0, warden_stays_down 111/0. verify_all SUCCESS on a clean worktree (heavy.lock held 04:06 to 04:21).
@@ -430,7 +431,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **O-01 (4 Dec, Development v296):** a fair probe (a real Light opens each fight, the break waits until the captain is open and the Heavy until the player can act) felled both captains 2, 1, KO on two real finishes each, 60 a kill and 400 once: `PASS`. The round-3 failure was the old probe's, not the captain's: a break during a finish or the captain's own swing turned the Heavy into a plain hit. The card stays Blocked until the creator writes on it.
 
 ### M1-04 · Salt-road bandits and the toll captain
-- **Status:** Built: Studio owed (4 Dec 2026). Owed: the Play probe `tools/probes/m1_04_salt_road.luau` (acceptance 5), a screenshot of the open cargo list, and the two-player check.
+- **Status:** Built: Studio owed (4 Dec 2026). Queue item 7 (8 Dec, v450): the toll captain passed in Play. Still owed: the two bandits' finishes (probe timing), a screenshot of the open cargo list, and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** `DESIGN.md` 2.5 · **Template:** T4 (Captain and crew)
 - **Files:** new rows and a placement; a cart prop; new `tools/test_salt_road_bandits.luau`.
@@ -446,6 +447,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. The same cost cap and probe pattern as M1-03. `PASS`.
 - **Boundaries:** place it on a built Saltreach road and record the spot in Evidence.
 - **Evidence:**
+  - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** probe run with the pay scaled for P-02 (AridBasin x2; the probe now carries those values). Camp, budget, light, Atomic streaming and the locked cargo list PASS. Captains 1 and 2 PASS: 2, 1, KO each on real finishes, paying 920 (120 a kill and 800 once) then 120, with TollCaptain held; the cargo list then reads, sets its discovery once and pays nothing. Both bandits FAIL the probe finish: each bandit hit the player between the posture break and the Heavy, so the Heavy took no knot. That is the probe's timing, not the game's pay.
   - **Built:** drafted by agy-worker in scratch, integrated and fixed by the orchestrator.
     - **Foes:** `TollCaptain` (Knots 2) and `SaltRoadBandit` (a common foe) in WorldDefinitions. The captain's `TollThrust` is a Deflect-answered corridor: half-width 2.5, wind-up 0.85, blockable. It is the only Thrust lesson in the Saltreach (GuardRoster).
     - **AI and cues:** `AIService` gains the corridor shape. `GameFeelController` and `SanguineDispatch` gain a `Thrust` branch. Each is gated on the new fields or the new kind, so the Warden, the boss waves and the M1-03 salt behave exactly as before.
@@ -458,7 +460,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **For the creator:** the toll captain's thrust is answered by a deflect (the card named the thrust, not the answer).
 
 ### M1-05 · Stair deserters and the quartermaster
-- **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe (`tools/probes/m1_05_stair_deserters.luau`, including the cut-one deflect step), the Studio-measured cost, a screenshot and the two-player check.
+- **Status:** Built: Studio owed (5 Dec 2026). Queue item 7 (8 Dec, v450): quartermaster round 1 passed in Play. Still owed: the deserters' and round 2's finishes (probe timing), the Studio-measured cost, a screenshot and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** `DESIGN.md` 2.5 · **Template:** T4 (Vow-keeper)
 - **Files:** new rows and a placement; a toll-box prop; new `tools/test_stair_deserters.luau`.
@@ -474,6 +476,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. The same cost cap and probe pattern as M1-03. `PASS`.
 - **Boundaries:** place it at the built guard post. If the post is not built, use the nearest built Ashen Stair site and record it in Evidence.
 - **Evidence:**
+  - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** probe run with the pay scaled for P-02 (MountainAscent x2.5). Post, budget, light, Atomic streaming, ground normals, the locked toll ledger, the three-cut string and the pre-pressed deflect on cut 1 PASS. Quartermaster 1 PASS: 2, 1, KO, paying 1150 (150 and 1000 once), flag held; the ledger reads once and pays nothing. Both deserters and quartermaster 2 FAIL the same way as M1-04's bandits: the break landed while the player was in hitstun, so the Heavy took no knot (2, 2).
   - **Built:** drafted by a Sonnet builder (two agy attempts failed on the headless permission block and then the agy quota). Review fixes were made by codex. The orchestrator reviewed the fixes and corrected one stale comment.
     - **Rows:**
       - `DeserterQuartermaster` "Quartermaster Seln": `Knots = 2`, Jian. Lesson `FastString`, unique in the Ashen Stair; its only other guard, `ChainedRockBrute`, keeps `Grab`. Settings: `ComboContinueChance = 1`, `ThinkRate = 9`, `PostureGuard = 1`, no heavy, no art, PostureCapacity 88.
@@ -958,7 +961,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Follow-up (canon map C21, 8 Dec): the porter's sack prompts used compass words that the room's turn reversed. They now read "Sack by the hook", "Middle sack" and "Sack at the far end" (the suite caps a prompt at 24 characters). Part names and the Match are unchanged. Landed with M3-06.
 
 ### M3-06 · Witness birds: a fourth story across the Saltreach and Frostmere
-- **Status:** Built: Studio owed (8 Dec 2026). Owed: the Play probe (`tools/probes/m3_06_crows.luau`), a still at each post, and the two-player check.
+- **Status:** Verified for one player (8 Dec 2026), Development v450. Still owed: a still at each post and the two-player check.
 - **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged: one more story and two more crows on the M3-03 kit, with its rules, prompt, client crow and caw as they are. No new sound, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. Promoted under LOOP section 8 (D3).
 - **Size:** S · **Depends on:** M3-03 (Verified for one player) · **Design:** EX-31 · **Template:** T5
 - **Files:**
@@ -983,6 +986,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Do not edit any tablet, notice or dialogue node. The new story needs no clue elsewhere.
   - No change to `ProfileStore`, `WorldService` or any quest.
 - **Evidence:**
+  - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** `m3_06_crows` PASS 17 of 17 in a fresh Play once every region's terrain was written. In the first two Plays the probe stood the player on unwritten AridBasin ground, Overworld returned them to Altar_BasinCistern, and CrowCountSalt never streamed in; the probe now waits for `AllReadySeconds` first.
   - Rows: story `TheSameQuestion`; crows `CrowCountSalt` (AridBasin, place `SaltreachRoad`, 28.5 studs off the Caravan Descent road, east of Qasr Melh) and `CrowCountFrost` (Snowfields, place `FrostmereRoad`, 28.5 studs off the White Pass road). Each line is 16 words. The kit's functions, service, client and M3-03's rows are unchanged.
   - Existing suites, data and count lines only: `test_witness_birds` stories 3 to 4 and crows 6 to 8. Its `PLACES` table gains the two new places, and a `CROWS_AT` table keeps the original three at exactly two crows each and the new ones at one. `test_odd_corners:472` and `test_bowl_memories:236` change `crowCount` from 6 to 8.
   - Tests: witness_birds_second 219/0 (keep-outs include M3-05's rooms and notices, the Canyon Tomb camp, the M1-04 and M2-06 fight zones, every guard at 300 studs and Qasr Melh's streets), witness_birds 3809/0, bowl_memories 1616/0, progression runtime 193. verify_all SUCCESS on a clean worktree.
@@ -1371,7 +1375,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
     - Nits left: `ClearedGround` uses `if script` instead of the `hasScript` pcall. The probe's server PASS covers only the flag mirror; the client snippet carries the scene checks.
 
 ### M5-08 · Bowl Memories: the played memory
-- **Status:** Built: Studio owed (8 Dec 2026). Owed: the Play probe (`tools/probes/m5_08_memory.luau` and its client snippet), a still of the figure beside a bowl, and the two-player check (the other player sees nothing).
+- **Status:** Verified for one player (8 Dec 2026), Development v450. Still owed: a still of the figure beside a bowl and the two-player check (the other player sees nothing).
 - **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing of its own. The creator's question 4 on M5-03 was answered by O-D18 (the played memory becomes a low-priority card), and M5-05 is committed, so the card sits on top of it. Promoted under LOOP section 8 (D3), 8 Dec 2026.
 - **Size:** S · **Depends on:** M5-03 (Verified for one player). It shares `BowlMemoryService.luau` with M5-05 (committed) and needs nothing from M5-05's payment · **Design:** EX-32 · **Template:** T5
 - **Files:**
@@ -1396,6 +1400,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Do not edit `WorldService.ReadPaidFind`, `ProfileStore.RecordDiscovery` or `Kit.Essence`. `test_bowl_memories` keeps every assertion; M5-08 adds no site.
   - A player who read a bowl before M5-08 lands gets "Known" and never sees that bowl's scene. Accepted; say so in Evidence.
 - **Evidence:**
+  - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** `m5_08_memory` server PASS (Read once and only the reader signalled, Known on the repeat with no scene id, no Essence moved, everything restored) and its client snippet PASS (one figure, three lines, natural teardown, no second playback). No still was taken.
   - New: `BowlMemoryScenes.luau` (three scenes of three lines: Ren winds the spare cord, Yun drops a pebble from the dug earth, Deng leaves a pinch of salt; 9.7 s in all, skip grace 0.75 s as in M5-02), `BowlMemoryScene.client.luau` (plays once per bowl per session on that client only; torn down on skip, completion, 60 studs and respawn). Both are mapped in `default.project.json`.
   - `BowlMemoryService`: one top-level `require` and one line after `showNote` that sets `AsuraBowlMemory` when `ReadPaidFind` answers "Read". Payout, flag, repeat guard and note are unchanged.
   - `test_bowl_memories`: harness only (a substitution for the new require and `SetAttribute` on the fake player); no assertion changed, 1616/0. `test_bowl_memory_scenes` 154/0, progression runtime 193. verify_all SUCCESS on a clean worktree.
