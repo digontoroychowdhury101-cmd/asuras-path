@@ -2,12 +2,13 @@
 
 Research for the canon-into-world chat (canon-world) and the boss owners, started 7 December 2026 by the boss-storytelling research session (`local_e963c545-7cce-41e0-bcb1-1cbf681dc352`). Research only: no boss code, asset, test or saved place was changed, and nothing outside `outputs/research/boss-storytelling/` was written.
 
-**Status: checkpoint 2.** Parts 1 to 3 are complete: three Elden Ring traces, one Sekiro trace, and the techniques they share. Part 4 has the rules for every boss (4.0) and the Twin Sentinels (4.1), which answers the three questions `docs/canon/CANON_MAP.md` section 5.5 puts to this session. The other bosses and Part 5 (the action list per owning session) follow.
+**Status: checkpoint 3, complete.** Parts 1 to 3 hold three Elden Ring traces, one Sekiro trace, and the techniques they share. Part 4 has the rules for every boss (4.0), the Twin Sentinels (4.1, which answers the three questions `docs/canon/CANON_MAP.md` section 5.5 puts to this session), every other boss and the road enemies (4.2 to 4.8), and one finding about forge rewards (4.9). Part 5 lists the actions per boss with the owning session. The file changes next only when an owner or canon-world answers.
 
 How to read it:
 - Every outside fact has a labelled link to the page it came from. The links are listed in the Sources section at the end, and each table cell names the section of the page that was used.
 - Two Opus fetch agents read every linked page in full on 7 December 2026. Facts are paraphrased, never copied. Where a wiki marks something as speculation, a datamine or its own inference, the text says so.
 - "Our reading" marks interpretation by this session, not a sourced fact.
+- File and line citations point at the committed branch head (commit 2dee6a3 on 8 December 2026). Other sessions' uncommitted edits can shift some lines in a working copy.
 - Both games are references for function and feel only. Nothing in this file proposes reusing a name, character, place, item, line, costume, creature design or piece of music from either game.
 
 ## 1. Elden Ring
@@ -127,7 +128,7 @@ Once its remembrance is held, Gao's forge prints what each soul paid (`src/share
 |---|---|---|---|---|
 | Anselm | six vows that were not his | At his phase change, six faces leave his body and the Sundered Host rises out of them. The Feast tablet already says his shadow "cast six faces upon the wall" (`src/shared/NarrativeCatalog.luau:40`) | VFX in the 2.4 s transition | Orchestrator (the Abbot's presentation) with styl-vfx; medium |
 | The Sundered Host | the last of Anselm | When the Host dies, its crimson drains, and the old Abbot kneels on the water for two seconds before he fades | Phase 1 look and a kneel pose at defeat | Orchestrator; medium |
-| Drust | his voice | No vocal sound all fight: footfalls, ice and breath only. As he dies, one long cry, the only sound of his own | Clip audio and one sound | Whoever the orchestrator gives Drust's fight (he has none in the open world yet, CANON_MAP C11), with elevenlabs-sfx; low |
+| Drust | his voice | The bell the player rings gives his voice back, and his first sound is a roar (the wake in 4.3). As he dies he turns to the dead sister beside him and spends the last of it on one low call | Two sounds: the roar and the call | Whoever the orchestrator gives Drust's fight (he has none in the open world yet, CANON_MAP C11), with elevenlabs-sfx; low |
 | Cairn | his waking | He fights with his eyes shut. As he dies, his eyes open, amber, then dim | Eye glow at defeat | Titan session; low |
 | Hester | her sight of the stars | After her fight, that player sees stars over the Starless Observatory. If the sky cannot change for one player, the star chart on the door and the fallen armillary light instead | Court aftermath row | Wu and Twins session; low to medium |
 | Voss and the Bulwark | being two | After the pair falls, the one chain that held them lies in two lengths, one on each guard plinth | Court aftermath row | canon-world, in the first slice; low |
@@ -147,7 +148,7 @@ canon-world's planned `src/shared/CourtAftermath.luau` keeps one row per court, 
 
 #### 4.0.4 Lin's line after each rest
 
-Lin's hearth scene plays once, after the first sovereign (`HearthScene.luau:3-5`). After that, no one at the Sanctuary marks a rest. Proposal: one line per sovereign, which Lin speaks the first time the player talks to her after that rest. The pattern already exists in `ShenLate`, which replaces her answer once two tablets are read (`NarrativeCatalog.luau:64, 73`). She keeps incense for each name, so each line is her own grief or doubt (T7). canon-world owns the wording, and the expansion loop builds the node pick. The other witnesses already have a carrier: CANON_MAP gap G11 puts a Compact camp, a Chapter gravedigger and a Warden pilgrim on the Bellwood roads after the first sovereign falls, each a client-only row. Lines start as text; they get voiced later if the ElevenLabs budget allows. Candidate lines sit in each boss section below.
+Lin's hearth scene plays once, after the first sovereign (`HearthScene.luau:3-5`). After that, no one at the Sanctuary marks a rest. Proposal: one line per sovereign, which Lin speaks the first time the player talks to her after that rest. The pattern already exists in `ShenLate`, which replaces her answer once two tablets are read (`NarrativeCatalog.luau:64, 73`). She keeps incense for each name, so each line is her own grief or doubt (T7). canon-world owns the wording, and the expansion loop builds the node pick. The other witnesses already have a carrier: CANON_MAP gap G11 puts a Compact camp, a Chapter gravedigger and a Warden pilgrim on the Bellwood roads after the first sovereign falls, each a client-only row. Lines start as text; they get voiced later if the ElevenLabs budget allows. Candidate lines sit in each boss section below. If G6's six censers and one cold stand are built at the Hearth, each censer could light when its soul rests, for that player only, with the seventh stand left cold. That touches the lobby, so it needs an owner and a look check first (G6).
 
 #### 4.0.5 The Hermit teaches every counter
 
@@ -155,14 +156,14 @@ canon-world's re-voice of the Hermit's weakness line (CANON_MAP C2) teaches four
 
 #### 4.0.6 Who speaks, and when
 
-Part 1 and Part 2 show bosses who speak only at fixed moments (T6), and two who barely speak at all. Ours should speak less than they do. The only line canon already reserves is the Abbot's at his phase change (reveal stage 6).
+Part 1 and Part 2 show bosses who speak only at fixed moments (T6), and two who barely speak at all. Ours should speak less than they do. The only line canon already reserves is the Abbot's at his phase change (reveal stage 6); the Underhall brief adds Cairn's at his wake.
 
 | Boss | Intro | Phase change | Death |
 |---|---|---|---|
 | Anselm | Silent: kneeling on the water, back to the player, counting beads | "Seventh. You crawled back." (canon, stage 6) | Candidate: "Who will keep them now?" (his fear that the vows die with their keepers, CANON_MAP 1.1 point 3) |
 | The Twin Sentinels | Both begin their first motion on the same frame (staging only) | Optional voice: the survivor alone speaks the oath's second half | Silent |
-| Drust | Never: he is the Mute | Never | The cry in 4.0.1, no words |
-| Cairn | Never: he is asleep | One phase | Silent |
+| Drust | No words. The bell gives back his voice, and his first sound is a roar (4.3) | A second roar, no words | The low call in 4.0.1, no words |
+| Cairn | "The bowls are set.", spoken in his sleep (the Underhall brief's line, an orchestrator decision of 4 December) | One phase | Silent |
 | Hester | Silent | Candidate: "Still dark." as she looks up into the dome | Silent |
 | Skarn | Silent | One phase | Silent |
 | Hollow-Bell Warden | Candidate, the Wardens' first voice: "The bells keep them." | None | Silent |
@@ -197,7 +198,7 @@ Braziers or plinths: both, because they do different jobs. Draft 2 already build
 |---|---|---|---|---|
 | Approach: people who describe them | The Hermit's weakness line names them by office and gives the counter: "separate the twin sentinels before their grief becomes one" (`NarrativeCatalog.luau:33`) | Keep that clause word for word in the C2 re-voice: it is the counter, taught before the test | T1, T11 | canon-world and elevenlabs-sfx; low |
 | Approach: a rehearsal | Clue standards at the turn on the west verge (`Overworld.luau:402`); objective card | Post two Unrelieved Guards together near the turn, so the player practises splitting two attackers before the pair. Respect the group and gate clearances (`Overworld.luau:203`) | T3 | Expansion loop; low |
-| Approach: the gate | "not until Shen has fallen" (`Overworld.luau:404`) | canon-world's office wording, "not until the Abbot has fallen" | T1 | canon-world slice; low |
+| Approach: the gate | "not until Shen has fallen" (`Overworld.luau:404`) | canon-world's office wording, "not until the Abbot has fallen": done in the slice on 8 December, not yet committed (CANON_MAP C3) | T1 | canon-world slice; low |
 | Arena | The Broken Processional Court as built (M4-01 to M4-05) | No change. Both spawn 16 studs apart, facing the gate (`Overworld.luau:370-373`); the processional axis inlay runs between them | T2 | none |
 | Moves | Voss: Lightning Spear and Thunder Quickstep; the Bulwark: Iron Charge and Colossal Hammer (`src/shared/BossAttackCatalog.luau:49-56`). The duo rules crowd the player as one | No change. The two kits already fight as one body, which is what their price says | T4 | none |
 | Intro | No line | Start both intro clips on the same frame, so their first motion is a single motion. Optional voice later: one short line spoken in unison by two voices | T6 | Wu and Twins session; low (voice: medium) |
@@ -210,6 +211,212 @@ Braziers or plinths: both, because they do different jobs. Draft 2 already build
 One canon question for canon-world: the carving says two names were cut into the stone, but canon gives the pair one personal name. Voss is a name; "the Bulwark" is a title (CANON_MAP 1.1, "Drust, Cairn, Hester, Voss, the Bulwark and Skarn"). Keep both names illegible on the stone, and do not invent a name for the Bulwark inside this slice.
 
 General Zhao and Iron Bull, from the original boss list, are now the two halves of this pair. Their models and kits give the Twins their looks and moves, and their retired names should stay out of player text (CANON_MAP C8). A legacy profile id still maps the old Ash Pagoda General's rewards to the pair (`ArsenalCatalog.luau:85`).
+
+### 4.2 Anselm and the Sundered Host
+
+The Abbot is the gate. Every court waits on his flag (`Requires = "GrandmasterShen"`, `src/shared/Overworld.luau:365, 421, 463`), and his fight is the one place canon lets anyone say the Emissary is the seventh (CANON_MAP 1.2). His approach is already the best told on the roster: Lin's "Tell me of Anselm", the Feast, Founder and Pillars tablets, and the Hermit's counter all describe him before the lake (T1). He lacks the reveal itself, the subtitle of his second phase, and a death that shows what the Host cost him. The lake and its barrier are protected, and nothing below touches them.
+
+| Beat | In the game now | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| Approach: his method on the road | Oath-Bound Monks on the Bellwood roads | They are his order, still keeping a vow. Let them rehearse his timing (4.8) | T2, T11 | Combat Systems, expansion loop; low |
+| Approach: the lake | "Take the Abbot's relic from the upper hall", then "Step onto the stilled water to face Anselm" (`src/shared/Objectives.luau:341-344`) | No change | T3 | none |
+| Intro | No line | Silent. He kneels on the water with his back to the player, passing prayer beads through his fingers. When the player steps onto the water he stops at the sixth bead and rises. The order's habit is already in Lin's mouth: "I count six and stop there" (`NarrativeCatalog.luau:69`). The pause sets up the line he speaks at the phase change, and nothing in it names the player; canon-world should still confirm it sits inside 1.2 | T6 | Orchestrator, after the Abbot's clip recovery (42 rigidity failures, `outputs/boss-integration-2026-12-03/HANDOFF.md:794`); medium |
+| Moves | Flowing Glaive, Hesitant Moon, Wheel of Heaven, Prayer Beads (seven, in a fan) and Abbot's Sweep (`src/shared/BossAttackCatalog.luau:17-25`) | No change. Hesitant Moon's blade "hangs too long" (`:20`). It is his tell, and our reading is that it is the only doubt he shows | T4 | none |
+| Phase change | The phase banner's second line is empty (`InterfaceController.luau:1291`; C12); no line | In this order: he says "Seventh. You crawled back." (stage 6, G3); six faces leave his body (4.0.1); the Host rises; the banner's second line reads "Vessel of Six Vows" (C12). The creator wants this transition "perfect" (`HANDOFF.md:3`), so the line and the faces must fit inside the existing transition without moving its timing | T5, T6 | Orchestrator, with opening voice (the clip), styl-vfx (the faces) and the UI rebuild (the subtitle); Combat Systems confirms the timing; medium |
+| The Host | Blood Wave, Guandao Skyfall, Crimson Embrace, Rending Arc and Phantom Drift (`BossAttackCatalog.luau:26-33`) | No change. The Host is six vows in one body. Our reading: its grab, Crimson Embrace, is the nearest the fight comes to the Feast | T4 | none |
+| Death | The Host falls and fades | Its crimson drains, and the last of Anselm kneels on the water for two seconds before he fades (4.0.1). Candidate line, his only words after the reveal: "Who will keep them now?" | T5, T6 | Orchestrator, opening voice; medium |
+| Victory | "GREAT FOE VANQUISHED" (`BossRoster.luau:85`) | "A CHAIN FALLS SILENT" / "Anselm is at rest · one of six" (4.0.2) | T6 | Orchestrator approves; low |
+| NPC reaction | The hearth scene plays after the first rest (M5-02). While Drust and Cairn cannot spawn, the first rest is always his | Keep. The G11 witnesses on the Bellwood roads follow his flag (4.0.4) | T7 | Expansion loop; low |
+| Reward | Prayer of the Defiled ("Anselm's two-handed relic; reflects posture damage back at attackers", `ArsenalCatalog.luau:78`) or Abbot's Dirge; from the Host, Calamity Bone Cleaver or Fissure Slam | No change. No world cache pays any of these (4.9) | T9 | none |
+| Aftermath | The three courts open | No change at the lake. The opening courts are his aftermath, and their gate lines should name his office (C3) | T8 | The Twins' line is done in the slice; the Wyrm and Oracle lines belong to their owners; low |
+
+### 4.3 Drust, the Blood-Rimed Mute
+
+Drust has no fight in the open world. His Frostmere court is reserved and empty, and nobody owns turning it on (CANON_MAP C11). Everything here waits on that assignment. The story is ready, though. The creator asked for his wake to be "similar but very different terrain and circumstances" to the Titan's, where a kindness the player chooses wakes the sovereign (`outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md:3`). The Underhall brief turns that into a concept (`BRIEF.md:138-151`). A mute, grieving beast lies curled over a dead Ossuary sister under a silent bell tower. The clapper she was carrying lies beside her. The player hangs it in the bell and rings. "The bell gives back his voice": his first sound in centuries is a roar, at the one who rang it. That also answers C17 the way canon-world recommends, for the creator to decide: keep the bell, and make the Chapter's taboo the point. Drust is the one sovereign whose price comes back during the fight, at the wake, and is spent at his rest (4.0.1).
+
+| Beat | In the game now | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| Approach: the taboo, taught first | The Chapter's promise: "No bell will ring for them, only earth and stone as the Chapter promised." (`NarrativeCatalog.luau:126`). Sister Yun's bowl on the White Pass road: "a pebble in this bowl for every grave she dug" (`src/shared/BowlMemories.luau:131`). Two planned guards: an ossuary warden who turns away "anyone who comes to ring the dead" and a Chapter exile cast out "for ringing a bell over a grave" (`GuardRoster.luau:107-108, 116-117`) | Keep all of it. If the guards are built, post the Chapter exile on the road up to the court: the one person who has already broken the rule, met before the player is offered the chance to break it | T1, T3 | Expansion loop (guards); low |
+| The sister | Unnamed in the concept | Proposal: she is Sister Yun, whose pebbles the player passed on the White Pass road. Her bowl becomes the first line of her story and her body the last. It costs a choice and no build. Leaving her nameless is the other option | T10 | canon-world; low |
+| The bell (C17) | "Ring" prompts on a Great Bell and a Mourning Bell (`src/server/Services/BellService.luau:13, 86`). The tower and both bells were committed on 8 December (`BiomeDressing.luau:1322-1325`, `src/server/Services/BiomeDressingService.luau:275`, commit 8cfd2ad); the Studio sync is still queued | Decide before that sync reaches a saved place. One bell rings at this court, once, and only with the sister's clapper. The Chapter took the clappers, which is why the court is silent, so there is no free Ring prompt anywhere in it, and the Great Bell hangs without one. The bell rings true: only the seventh is flat (C15) | T2 | The creator decides C17, with the landmark loop (the bell) and the expansion loop (the Chapter's lines), as CANON_MAP C17 assigns; Drust's owner builds the clapper prompt; low |
+| Wake | None | The toll, then his roar, the first sound of his own. He turns on the ringer | T6 | Drust's owner, elevenlabs-sfx; low to medium |
+| Moves | Meteor Pounce, Feral Claws and Ridge Maw (`BossAttackCatalog.luau:34-38`) | No change. A beast without a voice fights with claws and jaws, and the moves need no story added | T4 | none |
+| Phase change | At 45% his white skin swaps to the blood-rimed one under a crystal cover that is gone by 1.2 s; no clip or sound plays yet, because he runs on a stand-in (`outputs/boss-integration-2026-12-03/HANDOFF.md:125-131`) | Give the swap his second roar, and crack the ice to open water as the concept proposes: the frost on him turns red | T5 | Drust's owner, elevenlabs-sfx, styl-vfx; low to medium |
+| Death | None | He turns his head to the sister and spends the last of his voice on one low call (4.0.1) | T5, T9 | Drust's owner, elevenlabs-sfx; low |
+| Victory | "LEGEND FELLED" | "A CHAIN FALLS SILENT" / "Drust is at rest · n of six" | T6 | Orchestrator approves; low |
+| NPC reaction | None | Lin, candidate: "I lit a stick for Drust. The Chapter will say a bell was rung that should not have been. Let them say it." The Gravedigger can carry the Chapter's belief, G10's line, after this rest | T7 | canon-world, expansion loop; low |
+| Reward | Iron Tessen of the Frosted Ridge or Wind-Cutting Slash (`ArsenalCatalog.luau:15-16`) | Retitle by place (C10). World caches also pay both gifts (4.9) | T9 | Orchestrator assigns: ArsenalCatalog has no active owner (C10); low |
+| Aftermath | None | For that player: a fresh grave where the sister lay, the clapper laid on it, and the bell silent again. The Chapter keeps its rule and lets her keep what she carried | T8 | Drust's owner, as a CourtAftermath row; low |
+
+### 4.4 Cairn, the Unwoken Colossus
+
+The Titan session's Underhall brief already gives Cairn the best wake on the roster, and this section keeps it whole (`BRIEF.md:40-64`). The pilgrims call him the Sleeping Elder and keep his bowl empty "for when he is hungry". Three tokens line the descent: a Warden's "Do not fill the bowl.", early and half hidden under moss, and the pilgrims' voices nearer the dais. The prompt is "Fill the Elder's bowl"; the chain snaps; his one line is "The bowls are set." People describe him before the player meets him, they want different things, and they disagree (T1); the player's kindness does the rest. The hall is switched off (`Overworld.UnderhallEnabled = false`, `Overworld.luau:14`), so all of this waits on the Titan session.
+
+| Beat | In the brief or the game | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| Gate (1.2) | The filled bowl "rings once with a flat bell tone, the seventh bell's note" (`BRIEF.md:56`). The Underhall has no Requires gate | When the player's own act sounds the seventh's note, it ties the player to the seventh, and that may only happen after the Abbot says it. Put the wake prompt behind the Abbot's flag, as the three courts are (`Requires = "GrandmasterShen"`), or drop the tone | T6 | Titan session; low |
+| Approach | The tokens, the prompt and the wake as briefed | Keep | T1 | Titan session |
+| Hall | The first keepers have no trace anywhere (G14) | Carve them here. The hall is their work (CANON_MAP 3.7), and they stay nameless (1.2) | T2 | Titan session; medium |
+| Moves | World Tremor, Crypt Hand and Magma Wake (`BossAttackCatalog.luau:39-43`); unarmed | No change | T4 | none |
+| Phase change | One phase. Broken ankles drop him to a kneel and bring his head down to the deathblow (`HANDOFF.md:403`). The toast at `InterfaceController.luau:1297` joins "Ankles shattered" and "strike the head!" with an em dash | Let the kneel read as a disciple at table: both knees down, head bowed. Replace the em dash with a full stop. The Hermit's line has already taught the ankles | T5, T11 | Titan session (pose), UI rebuild (toast); low |
+| Eyes | A glowing ankle weak point | His eyes stay shut all fight, because he walks to a meal in his sleep (`BRIEF.md:58`). As he dies they open, amber, then dim (4.0.1) | T5, T9 | Titan session; low |
+| Victory | "LEGEND FELLED" | "A CHAIN FALLS SILENT" / "Cairn is at rest · n of six" | T6 | Orchestrator approves; low |
+| NPC reaction | None | A new ribbon on the descent for that player, candidate: "The bowl is full. Who filled it?" Lin, candidate: "I lit a stick for Cairn. They kept his bowl empty all those years. I would have filled it." | T7 | Titan session (ribbon), canon-world (Lin); low |
+| Reward | Colossal Odachi of the Crypt or Grave Tendrils (`ArsenalCatalog.luau:17-18`) | Retitle by place, "of the Underhall" (C10). Grave Tendrils already matches the roots in his body. World caches also pay both gifts (4.9) | T9 | Orchestrator assigns (C10); low |
+| Aftermath | The brief's tablet, "He paid with his waking. You set his bowl.", the full bowl and the ribbons | Keep, and let the broken chain lie slack at the quiet pillar shard | T8 | Titan session; low |
+
+### 4.5 Hester, the Starless Oracle
+
+Her court, the Starless Observatory, is built and saved. Its kit swap, clips and sounds are owed (`outputs/boss-integration-2026-12-03/sovereign-wu/HANDOFF.md`). Her session has been idle since 5 December, so the orchestrator assigns this work. Her price is already in her kit: the Starless Singularity makes the dark she sees (our reading).
+
+| Beat | In the game now | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| Approach: who speaks of her | The objective card uses a retired region name (C14) and the gate line names Shen (C3). Brother Ren's bowl lies on the monastery road (`BowlMemories.luau:118`) | Give the Wardens' first voice (G8) a reason to remember her. Candidate for the named wanderer: "The Oracle told the cliff house when to ring. Since the Splintering we ring by guess." It ties her to people who lost something when she paid | T1 | canon-world (wording), expansion loop (the wanderer, EX-26); low |
+| Approach: her method | Frostmere's ruined observatory reuses her kit (C5) | C5's fix makes it an older watch post of her order. A player who sees it first learns her craft before her court | T2 | Landmark loop (CANON_MAP C5); low |
+| Approach: the counter | The Hermit teaches four counters, not hers (C2) | The second node: "When the Oracle's dark pulls you in, jump out of it." (4.0.5; Bullet Jump answers Gravity, `BossEncounterRules.luau:51-55`) | T11 | canon-world, opening voice; low |
+| Moves | Soul Spears (five), Starless Singularity and Bloodflame Ritual (`BossAttackCatalog.luau:44-48`) | No change. If her first-phase model carries five star charms, launch one Soul Spear from each | T4 | Wu and Twins session, styl-vfx; low |
+| Phase change | "Chained Vow" to "Vow Unmade": the phase and the skin swap land on the same server tick, the grade turns to bloodflame, and the red orbs and the halo appear (`sovereign-wu/HANDOFF.md:46-50`) | She looks up into the dome. Candidate line: "Still dark." Her star charms catch fire and become the red orbs, and the halo forms already broken. The swap lands on one tick today, so this adds a clip, a line and VFX to a moment that exists. Confirm in a two-player run that every client sees the second skin | T5, T6 | Wu and Twins session or the orchestrator's pick, opening voice, styl-vfx; medium |
+| Death | None | Silent | T6 | none |
+| Victory | "LEGEND FELLED" | "A CHAIN FALLS SILENT" / "Hester is at rest · n of six" | T6 | Orchestrator approves; low |
+| NPC reaction | None | Lin, candidate: "I lit a stick for Hester. She gave up the stars. I hope she has them back." | T7 | canon-world; low |
+| Reward | Starless Jade Spell Staff or Blackflame Surge (`ArsenalCatalog.luau:19-20`) | The staff is hers. "Blackflame" names a fire she never uses; hers is bloodflame. World caches also pay both gifts (4.9) | T9 | canon-world (the name); the orchestrator assigns the catalog change (C10); low |
+| Aftermath | None | Stars over the Observatory for that player, or the star chart and the fallen armillary lit if the sky cannot change for one player (4.0.1). Never a falling star (4.0.7, flag 5) | T8 | Wu and Twins session; low to medium |
+
+### 4.6 Skarn, Wyrm of the Ashen Stair
+
+The Wyrm session has just scaled Skarn to about 55 studs and given his wings a beat (commit 7e478e8), so its Play checks come before any story work. The Ashen Stair already describes him on the climb better than any other road describes its sovereign, and two cheap carriers finish the job: the slate and the Hermit's second node.
+
+| Beat | In the game now | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| Approach: his name | A crow: "Seven names are cut in the slate at the Stair post. I swept it on my way down." (`src/shared/WitnessBirds.luau:124`). The deserters' post has a blank notice board (`src/shared/StairDeserterPost.luau:191-199`) | Write the slate on that board, as C19 and G4 propose: seven names, six legible, the seventh worn away. Skarn's is one of the six, and it is the first place the player reads his name | T1 | Expansion loop; low |
+| Approach: the people on the stair | Quartermaster Seln counts each coin "for a garrison that marched away" (`GuardRoster.luau:123-124`); Deng's bowl of salt (`BowlMemories.luau:146`) | Keep. The ration tally and the boots with no owner (G5) belong beside the toll book | T1 | Expansion loop; low |
+| Approach: his method | The chained rocks and the chain run (stage 7, landmark-owned) | The chained rocks are pillar shards, so the player climbs past chains before meeting a chained wyrm | T2 | Landmark loop; medium |
+| Approach: the counter | Not taught (C2) | The second Hermit node: "Leap the wyrm's tail; never stand before its mouth." (4.0.5) | T11 | canon-world, opening voice; low |
+| Arena and wake | He waits coiled at the court centre; the fog gate admits the player and seals (`outputs/boss-integration-2026-12-03/HANDOFF.md:645-646`). Twelve broken slate pillars; the kit, storm sky and cloud sea are owed | Make one pillar the jade shard that holds his chain, and have him coiled on it when the player arrives, the way Cairn's chain runs into his back. The wake's timing can come from the session's own study; its look comes from our canon only | T2, T5 | Wyrm session; medium |
+| Moves | Orbit, Azure Tail, Wing Sweep, Descending Thunder, Storm Vanish and Heavenly Breath Run (`BossAttackCatalog.luau:57-64`) | No change. He paid with his human shape, and nothing he does is a human move | T4 | none |
+| Death | None | A man-sized figure kneels where his head comes down and fades over three seconds (4.0.1) | T5, T9 | Wyrm session, styl-vfx; medium |
+| Victory | "LEGEND FELLED" | "A CHAIN FALLS SILENT" / "Skarn is at rest · n of six" | T6 | Orchestrator approves; low |
+| NPC reaction | None | Lin, candidate: "I lit a stick for Skarn. Whatever he became up there, I lit it for the man." | T7 | canon-world; low |
+| Reward | Azure Chain Scythe or Dragon's Maw (`ArsenalCatalog.luau:23-24`) | Drop "Azure" (C10). A chain scythe from a chained soul fits the item rename in 4.0.7. World caches also pay both gifts, one of them about 800 studs from his court (4.9) | T9 | Orchestrator assigns (C10); low |
+| Aftermath | None | For that player, the chain lies slack at the shard and the storm over the court eases to wind | T8 | Wyrm session, as a CourtAftermath row; low to medium |
+
+### 4.7 The Hollow-Bell Warden
+
+The Warden is the one boss whose arc already runs from end to end, and the other sections borrow from him. His lore line is his vow: "Sworn to ring for every burial at the Bell Graves. It still strikes its cracked bell over graves no one visits." (`src/shared/GuardRoster.luau:88-89`). His signature move keeps that vow: the Hollow Toll rings the bell with the spade haft (`WorldDefinitions.luau:445-449, 474`). His banner, "THE HOLLOW BELL FALLS SILENT" (`:480`), is the line 4.0.2 builds on. His ground stays cleared (M5-01), and he stays down for a player who beat him (M5-04).
+
+| Beat | In the game now | Recommendation | T | Owner, cost |
+|---|---|---|---|---|
+| The toll | The Hollow Toll's sound | His toll should be the flat note. The story plan says "Its toll is the flat note": the seventh bell "was never silent. The Warden rang it to cover the others" (`outputs/research/asuras-path-development/story.md:101`). His is the one flat bell C15 allows, the same bell that later hangs silent on the Terrace. Check that the Hollow Toll plays a half-tone flat, and that no other bell does | T4 | elevenlabs-sfx (the sound), canon-world (C15); low |
+| Banner | "THE HOLLOW BELL FALLS SILENT", with an empty second line | His lore line as the second line (G12) | T9 | UI rebuild; low |
+| After | The cleared grave field (M5-01) | The seventh bell hanging silent on the Terrace, on his flag (G2; M5-09 on the expansion board) | T8 | Expansion loop; low |
+| Voice | None | Candidate, the Wardens' first voice and his only line, at the intro: "The bells keep them." Low priority: it needs a clip | T6 | canon-world, opening voice; medium |
+
+### 4.8 The road enemies: Oath-Bound Monk and Unrelieved Guard
+
+Both belong to the vow-keeper family, "order members still keeping a vow" (`outputs/research/asuras-path-development/expansion/DESIGN.md:68`). They line every road, so they are the cheapest place to rehearse the bosses (T2, T3, T11).
+- Oath-Bound Monk (`CorruptWanderingMonk`, unarmed, `src/shared/WorldDefinitions.luau:397`): the Abbot's order. Two small changes. At rest, a monk kneels in prayer facing the Bellwood temple (staging, an idle). In a fight, one of his strikes hangs before it lands, as Hesitant Moon does, so the road teaches the Abbot's timing before the lake. The second is Combat Systems' call. The monk is unarmed, so this is a palm strike with the same hang, never a glaive.
+- Unrelieved Guard (`CursedSwordsman`, a dao, `WorldDefinitions.luau:419`; the code calls it "the dead pagoda guard"): never relieved from its watch. At rest it stands at attention at its post, facing the road. A pair near the Twins' turn gives the rehearsal in 4.1.
+- Neither id reaches the player (4.0.7, flag 3).
+
+### 4.9 A finding for the orchestrator: world caches already pay most sovereigns' gifts
+
+T9 asks the reward to give the player a piece of the boss. For four of the six sovereigns, world caches also pay both forge gifts (`ArsenalCatalog.luau:28-45`, `Overworld.luau:112-119`):
+
+| Sovereign | Weapon gift, also paid by | Spell gift, also paid by |
+|---|---|---|
+| Drust | War fan: Loggia Eaves (Sanctuary) | Wind-Cutting Slash: Frost Watchpost |
+| Cairn | Odachi: Sealed Mausoleum | Grave Tendrils: Sealed Mausoleum |
+| Hester | Spell staff: Cloud Reliquary (Sanctuary) | Blackflame Surge: Sealed Mausoleum |
+| Skarn | Chain scythe: Waterfall Alcove | Dragon's Maw: High Pagoda Rafters, about 800 studs from his court |
+| The Twin Sentinels | none | Thunderfall: Salt Caravan |
+
+Only Anselm's and the Host's gifts come from nowhere else. A gift the player already owns shows "Already yours" and cannot be forged (`src/simulation/ArsenalInventory.luau:38-44, 89-93`), so a player who found both caches gets nothing from that remembrance. This comes from the catalog; it was not checked in Play. The fix belongs to the orchestrator (progression): change what those caches pay, so that no cache pays a sovereign's gift. Cache ids stay, and items already claimed stay owned.
+
+## 5. Actions per boss, with the owning session
+
+One row per action. Owner session ids are in CANON_MAP section 6. Costs follow Part 4. Lines marked "candidate" wait for canon-world's wording and, where voiced, a usage check before any ElevenLabs clip.
+
+Every boss:
+
+| Action | Owner | Cost |
+|---|---|---|
+| Approve "A CHAIN FALLS SILENT" and the count line beneath it (4.0.2) | Orchestrator; UI rebuild builds the second line | low |
+| Decide the item-class rename with the creator (4.0.7, flag 1) | Orchestrator | low |
+| Change the caches that pay sovereign gifts (4.9) | Orchestrator | low |
+| Retitle the forge cards by place and drop "Azure" (C10) | Orchestrator assigns an owner: ArsenalCatalog has none | low |
+| Assign Drust's fight (C11) and the idle Hester work | Orchestrator | none |
+| Build the CourtAftermath table (4.0.3); write Lin's line after each rest and the Hermit's second node (4.0.4, 4.0.5) | canon-world | low |
+| Pick Lin's node after each rest; place the G11 witnesses | Expansion loop | low |
+| Show guard lore lines as the banner's second line (G12) | UI rebuild | low |
+
+Anselm and the Sundered Host:
+
+| Action | Owner | Cost |
+|---|---|---|
+| "Seventh. You crawled back.", then the six faces, inside the existing transition (G3) | Orchestrator, opening voice, styl-vfx; Combat Systems confirms timing | medium |
+| "Vessel of Six Vows" as the Host's banner second line (C12) | Orchestrator, UI rebuild | low |
+| The kneeling, bead-counting intro idle, after the clip recovery | Orchestrator | medium |
+| The Host's death: crimson drains, the Abbot kneels, candidate line | Orchestrator, opening voice | medium |
+
+The Twin Sentinels (canon-world's first slice):
+
+| Action | Owner | Cost |
+|---|---|---|
+| The carving's words under the oath banner; "Both have laid it down."; four cold braziers; the chain's two lengths on the plinths; the card's direction word (C13). The gate line by office (C3) is done in the slice | canon-world | low |
+| The light that passes from the fallen Twin to the survivor | styl-vfx with the Wu and Twins owner | medium |
+| The fallen Twin stays visible; both intro clips start on one frame | Wu and Twins owner | low |
+| Two Unrelieved Guards near the turn | Expansion loop | low |
+| Later: one forge gift that is the Bulwark's (a new recipe id) | Orchestrator | medium |
+
+Drust:
+
+| Action | Owner | Cost |
+|---|---|---|
+| Assign an owner for his fight (C11) | Orchestrator | none |
+| Decide C17 before the queued Studio sync of commit 8cfd2ad: one bell, rung once with the sister's clapper; no free Ring prompt in the ossuary court, and the Great Bell hangs without a clapper | Creator, with the landmark loop (the bell) and the expansion loop (the Chapter's lines) | low |
+| Name the sister Yun, or leave her nameless | canon-world | low |
+| The clapper prompt and the wake; roars at the wake and the phase change; the last call; the grave after | Drust's owner, elevenlabs-sfx, styl-vfx | medium |
+| The Chapter exile on the court road, if guards are built; the Gravedigger's G10 line | Expansion loop | low |
+
+Cairn:
+
+| Action | Owner | Cost |
+|---|---|---|
+| Put the wake prompt behind the Abbot's flag, or drop the seventh's note (1.2) | Titan session | low |
+| Eyes shut until death; the kneel as at table; the ribbon after; the slack chain; the first keepers' carvings (G14) | Titan session | low to medium |
+| Replace the kneel toast's em dash | UI rebuild | low |
+
+Hester:
+
+| Action | Owner | Cost |
+|---|---|---|
+| The phase change: she looks up, the candidate line, the charms and the broken halo; a two-player check of the swap | The Wu and Twins session or the orchestrator's pick, opening voice, styl-vfx | medium |
+| Stars over the court after, or the lit chart and armillary | Same owner | low to medium |
+| The Wardens' wanderer line (G8); the card and gate wording (C14, C3); "Blackflame" | canon-world, expansion loop; the orchestrator approves C14 for the idle session | low |
+| The Frostmere ruin as an older watch post of her order (C5) | Landmark loop | low |
+
+Skarn:
+
+| Action | Owner | Cost |
+|---|---|---|
+| The slate on the deserters' board (C19, G4); the ration tally and the boots (G5) | Expansion loop | low |
+| The chain run past the pillar shards (stage 7) | Landmark loop | medium |
+| The jade shard and chain in the court; the kneeling figure at death; the slack chain and the easing storm after; "east of the Abbot's peak" (C3) | Wyrm session, styl-vfx | medium |
+
+Hollow-Bell Warden:
+
+| Action | Owner | Cost |
+|---|---|---|
+| Check that the Hollow Toll plays a half-tone flat and that no other bell does (C15) | elevenlabs-sfx with canon-world | low |
+| His lore line under the banner (G12) | UI rebuild | low |
+| The silent seventh bell on the Terrace (G2, M5-09) | Expansion loop | low |
+
+Road enemies:
+
+| Action | Owner | Cost |
+|---|---|---|
+| The monk's hanging strike; the monk's prayer idle and the guard's watch idle | Combat Systems | low to medium |
+| Guard pairs at the Twins' turn | Expansion loop | low |
 
 ## Sources
 
