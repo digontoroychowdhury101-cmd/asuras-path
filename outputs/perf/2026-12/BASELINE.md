@@ -469,6 +469,22 @@ Status, 8 Dec 07:35:
 - 07:58: the orchestrator gave perf-lag the first two (07:42), and they are fixes 2 (PreStream) and 3 (Trickle for
   Vesperhold) in FIXES.md. Bellwood's carve stays unchanged until queue 5c attributes its 223 ms frame. The BiomeDressing
   planning measurements went to the landmark loop.
+- 10:32, queue 5c (single client, 497951d8, quiet PC; data in `runs/1p-studio-2026-12-08-item5c/`):
+  - **Carve (the 223 ms frame).** It is `LandmarkWorld.cavernLights`: 202.4 ms of server Lua in one call at t 93.1
+    (1,357 lights), seen as a 215.9 ms server spike and a 211.4 ms client frame. The carve's fills are light. FIXES
+    section 4 proposes the change.
+  - **Blockout end.** No frame over 50 ms (was 121 to 168 ms), so fix 3 holds.
+  - **Court arrival.** 233 ms in 3 frames (was 574). That is the harness teleport, not a fix 2 site.
+  - **Travel teleport.** 358 ms (was 310), the control.
+  - **Fight.** p99 19.5 ms, max 44 ms.
+  - **BiomeDressing planning.** With the landmark loop's spine index (8a539fe9), Snowfields planned in 2.9 s (was
+    13.3 s). In the arrival capture `plan` took 0.78 s of 14.0 s (was 4.36 s of 16.7 s), and `corridorWeight` 0.15 s
+    (was 3.43 s).
+  - **Open.** A 479 ms server stall at t 160.8, mid cold glide, with no capture running. Earlier baselines also show
+    cold-glide hitches. The 5b rerun or a glide capture should name it.
+  - **Data note.** Item 12's `run1_server_result.json` and `run2_server_result.json` are cut at about 8 KB, the MCP
+    output limit. The numbers in 3.4 were read from the live session. 5c's files were read in 7 KB chunks and are
+    whole.
 
 ## 8. Reproduction
 

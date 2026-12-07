@@ -1,0 +1,71 @@
+[Overworld] Map_Overworld raised; blockout and terrain building in the background.
+[Asura] Boot 0.53s to ready; slowest: Sanctuary 0.26s, Overworld 0.16s, World 0.03s, CombatAndDialogue 0.03s, RoofsTownsfolk 0.02s
+[Asura's Path] Server ready: 60 Hz authority, 150 ms rewind budget, 3 Colosseum rings; ranked league open (development).
+[PerfQA] 0.0 s carve probe on
+[PerfQA] 0.0 s server harness up {"players":1}
+[PerfQA] 0.3 s players joined {"count":1}
+[PerfQA] 0.3 s AsuraReady
+[PerfQA] 0.3 s phase generation
+[Overworld] no silhouette for landmark CliffMonastery
+[CharacterService] Respawn of USERID displaced to 0, 103.01007080078125, 0; restored to 0, 603.0999755859375, 920
+[Asura's Path] Client ready: camlock, game feel, Souls HUD and Colosseum online.
+ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type
+ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type
+ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type
+[PerfBudget] HeartbeatHz=8.7 breaches min 55
+[PerfBudget] hb=55.3Hz step95=1.3ms voxels=65MB phys=105MB inst=642 ents=66 terrain=2845/4356 lights=119 shadowLights=65 scan=6.9ms
+[Overworld] terrain complete: 4356 tiles; glade 5.4 s, altars 10.0 s, all 42.3 s after start.
+[PerfQA] 42.2 s generation finished {"stats":{"Total":4356,"AllSeconds":42.312446299998558,"GladeTiles":79,"AltarsSeconds":9.988080699986313,"Done":4356,"GladeSeconds":5.427357499953359},"done":true}
+[PerfQA] 42.2 s phase delay
+[SliceDressing] 80/80 cells, 0 placeholder parts (3063 kit MeshParts when swapped), 53.0 s.
+[PerfBudget] hb=60.0Hz step95=1.3ms voxels=103MB phys=117MB inst=6755 ents=66 terrain=4356/4356 lights=154 shadowLights=65 scan=6.7ms
+[LandmarkWorld] Bellwood: 221 model assets and 57 collision cooks warmed in 80.4 s; standing 80.5 s after the build began.
+[PerfQA] 80.7 s carve packs {"ms":2.7,"n":104}
+[PerfQA] 80.8 s carve basin {"ms":13.9,"n":10220}
+[LandmarkWorld] AmberfallBridge: 7 model assets and 5 collision cooks warmed in 82.8 s; standing 82.8 s after the build began.
+[PerfQA] 83.0 s carve seats {"ms":0,"n":10}
+[PerfQA] 85.4 s client control {"user":USERID}
+[LandmarkWorld] SaltPalace: 4 model assets and 1 collision cooks warmed in 85.4 s; standing 85.4 s after the build began.
+[PerfQA] 85.6 s carve seats {"ms":0,"n":14}
+[LandmarkWorld] AmberfallMonastery: 6 model assets and 5 collision cooks warmed in 86.1 s; standing 86.1 s after the build began.
+[PerfQA] 86.4 s carve seats {"ms":0,"n":49}
+[PerfQA] 86.4 s carve colossalRidgeFills {"ms":0.3,"n":445}
+[PerfQA] 86.6 s carve carves {"ms":0,"n":104}
+[PerfQA] 86.7 s carve lake {"ms":0.1,"n":514}
+[PerfQA] 86.9 s carve colossalApproach {"ms":0,"n":50}
+[PerfQA] 86.9 s carve gateFills {"ms":0,"n":3}
+[PerfQA] 86.9 s carve routeFills {"ms":0.4,"n":14}
+[PerfQA] 86.9 s carve cavernShell {"ms":5.6,"n":14198}
+[PerfBudget] hb=59.3Hz step95=1.2ms voxels=121MB phys=128MB inst=10144 ents=66 terrain=4356/4356 lights=173 shadowLights=66 scan=10.4ms
+[PerfQA] 92.9 s carve cavernExit {"ms":0.4,"n":10}
+[PerfQA] 93.1 s carve cavernLights {"lights":1357,"ms":202.4}
+[PerfQA] 93.3 s carve AsuraCavern {"value":true}
+[LandmarkWorld] Bellwood: terrain carved 93.1 s after the build began.
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=123MB phys=142MB inst=12999 ents=66 terrain=4356/4356 lights=236 shadowLights=66 scan=12.5ms
+[Overworld] Map_Overworld blockout built in 130.0s: 12708 parts.
+[PerfQA] 132.2 s phase travelColdSetup
+[BiomeDressing] Snowfields planned: 854 placements, 1098/1500 parts (0 trimmed), 72 set pieces, 2.9 s.
+[PerfQA] 142.3 s phase travelCold
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=125MB phys=158MB inst=24318 ents=66 terrain=4356/4356 lights=279 shadowLights=66 scan=16.0ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=126MB phys=161MB inst=24385 ents=66 terrain=4356/4356 lights=280 shadowLights=66 scan=21.0ms
+[PerfQA] 192.4 s travelCold done {"finished":true,"clients":{"USERID":{"seconds":50.1,"reached":true,"pausedSeconds":0,"pauses":0,"length":1592,"pausedFrames":0}},"length":1592}
+[PerfQA] 192.4 s phase travelWarmSetup
+[PerfQA] 202.4 s phase travelWarm
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=133MB phys=161MB inst=24199 ents=66 terrain=4356/4356 lights=280 shadowLights=66 scan=16.5ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=132MB phys=161MB inst=24485 ents=66 terrain=4356/4356 lights=280 shadowLights=66 scan=13.1ms
+[PerfQA] 252.3 s travelWarm done {"finished":true,"clients":{"USERID":{"seconds":49.8,"reached":true,"pausedSeconds":0,"pauses":0,"length":1592,"pausedFrames":0}},"length":1592}
+[PerfQA] 252.3 s phase bossSetup
+[PerfQA] 252.3 s gate arrival
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=130MB phys=160MB inst=24481 ents=66 terrain=4356/4356 lights=280 shadowLights=66 scan=16.1ms
+[PerfQA] 274.7 s wyrm present {"present":true}
+[BiomeDressing] MountainAscent planned: 773 placements, 1401/1500 parts (0 trimmed), 102 set pieces, 5.1 s.
+[PerfQA] 282.7 s court gate {"opened":{"PLAYER":"true true FogTraversed"},"sealed":true}
+[PerfQA] 282.7 s phase boss
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=126MB phys=155MB inst=24324 ents=67 terrain=4356/4356 lights=281 shadowLights=66 scan=17.4ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=126MB phys=155MB inst=24324 ents=67 terrain=4356/4356 lights=281 shadowLights=66 scan=18.2ms
+[PerfQA] 342.8 s fight window over {"inFight":true,"seconds":60}
+[PerfQA] 342.8 s phase bossDone
+[PerfQA] 342.8 s phase end
+[PerfQA] 343.1 s harness done
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=126MB phys=155MB inst=24324 ents=67 terrain=4356/4356 lights=281 shadowLights=66 scan=18.3ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=126MB phys=155MB inst=24324 ents=67 terrain=4356/4356 lights=281 shadowLights=66 scan=16.7ms

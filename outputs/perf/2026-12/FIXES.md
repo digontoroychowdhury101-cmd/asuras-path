@@ -87,7 +87,7 @@ The expansion loop writes `SliceDressing.luau` and was told only `build`'s pacin
 |---|---|---|
 | Static review | stream request sent in the pivot's frame | sent at the fade's start, or up to 1 s before an instant pivot |
 | Local regression (Lune) | none | new `test_prestream` (20 checks): fake clock, spawn and request; short moves skip, the budget is honoured, the fade path does not wait, a failed request returns; every hooked site starts the stream before it pivots; the module is mapped. It fails without the change (no module). The suites that load the touched files pass: overworld_blockout 10, live_world_mechanics 1,259, cutover 583, boss_encounters 362, the_lift 161, recovery_lifecycle 109, underhall_runtime 16 |
-| Studio single-client | arrival 574 ms in 3 frames; travel 310 ms | owed: queue 5c (court portal, altar travel, return gate), same settings |
+| Studio single-client | arrival 574 ms in 3 frames; travel 310 ms | Queue 5c, 8 Dec, 497951d8, quiet PC, focused, Level21. Neither harness teleport is a fix 2 site, so both are the control: the court arrival took 233 ms in 3 frames (115, 61, 57), and the travel teleport 358 ms (169, 138, 52). No fix 2 site was measured. The court portals are not built in the open world (`BossArenas` returns before them when `Overworld.Active`), so that hook is inert in the live game. Altar travel could not be pressed without editing the player's session. Still owed: an altar-travel press and a return-gate carry. |
 | Studio multiplayer | n/a | owed: queue 5b, functional only |
 | Device | none | owed (phone last) |
 
@@ -122,11 +122,34 @@ blockout block of `OverworldService.luau`. The landmark loop has the list of fun
 |---|---|---|
 | Static review | about 3,600 instances parented in one frame | at most 200 new instances a frame, about 18 frames (0.3 s) |
 | Local regression (Lune) | none | new `test_trickle` (11 checks): a castle-shaped tree of 1,000 or more instances arrives over several frames, none over 200, identical tree, every Model keeps its PrimaryPart; a small tree arrives whole with no wait; OverworldService builds both pieces off-world and trickles them. It fails without the change. overworld_blockout passes |
-| Studio single-client | 121 to 168 ms frame at the blockout's end | owed: queue 5c, the same boot and delay window |
+| Studio single-client | 121 to 168 ms frame at the blockout's end | Queue 5c, 8 Dec, 497951d8: `blockout built in 130.0s: 12708 parts`, and no client frame over 50 ms from t 103 to the travel setup at 132.1 s. Done. |
 | Studio multiplayer | n/a | owed: queue 5b |
 | Device | none | owed (phone last) |
 
-## Not changed: Bellwood's terrain carve (223 ms at about 91 s)
+## 4 (proposed). Bellwood's cavern lights are built in one call (attributed 8 Dec 2026, queue 5c)
+
+The carve itself is not the hitch. Queue 5c logged each carve phase on the server (the harness's opt-in
+`PerfQA_CarveProbe`, 85d1fa1e) and captured both sides across it.
+- **Cause.** `LandmarkWorld.cavernLights` took 202.4 ms of server Lua in a single call at server t 93.1, with no
+  yield. It casts the vault rays (`onVault`), lays the veins and the iris (`vein`, `crack`, `glow`) and builds 1,357
+  lights. `lights.Parent = model` then parents the whole model in one assignment.
+- **Effect.** The server's spike list shows 215.9 ms at t 93.13. The client frame at the same moment (client t 92.64,
+  0.49 s clock offset) is 211.4 ms with 4.7 ms of client CPU. In Play Solo the server and client share Studio's
+  thread, so the client waits out the server's call. In a live server, the same call stalls every player's server
+  for about 200 ms, and the 1,357 lights then replicate in one burst.
+- **Ruled out.** Every other phase is light: the basin 13.9 ms (10,220 fills, paced), the cavern shell 5.6 ms
+  (14,198 fills), the rest under 3 ms.
+- **Proposed change (perf-lag, the orchestrator's 07:42 grant; LandmarkWorld is shared with the landmark loop).**
+  - Yield inside `cavernLights` between veins and between the iris rings, so no stretch runs over about 5 ms. The
+    random sequence and the ray order stay the same, so the output is identical.
+  - Parent the lights with `Trickle.into` instead of in one assignment.
+  - A Lune test checks the paced build: identical parts, positions and lights, several yields, none of them during
+    the fill pass. Then a Studio check.
+- **Studio single-client.** Before: 202 ms server call and a 211 ms client frame. After: owed.
+
+## Not changed: Bellwood's terrain carve (superseded by section 4)
+
+Earlier reasoning, kept for the record:
 
 The orchestrator asked for the carve to be spread over frames. The evidence does not support that change yet.
 - **It is already paced.** A probe of the build (`test_vesperhold_loader`'s fake terrain, with the fill volume counted
