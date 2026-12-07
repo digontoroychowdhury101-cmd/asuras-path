@@ -36,6 +36,7 @@ PLAYER_VIEW = ('grass', 'snow')
 SOURCES = {
     'ReplicatedStorage.StylVfxProto.Shared.SlamTelegraph': 'shared/SlamTelegraph.luau',
     'ReplicatedStorage.StylVfxProto.Shared.EmitPlan': 'shared/EmitPlan.luau',
+    'ReplicatedStorage.StylVfxProto.Shared.GroundTone': 'shared/GroundTone.luau',
     'ReplicatedStorage.StylVfxProto.Client.TelegraphPlayer': 'client/TelegraphPlayer.luau',
     'ReplicatedStorage.StylVfxProto.Client.RobloxDraw': 'client/RobloxDraw.luau',
     'ServerScriptService.StylVfxProto.SlamDirector': 'server/SlamDirector.luau',
@@ -330,7 +331,11 @@ def sync(box: Sandbox) -> dict:
         eq = '=' * level
         names = ', '.join(json.dumps(name) for name in place_path.split('.'))
         code = (
-            f'local target: any = game\nfor _, name in {{ {names} }} do\n\ttarget = target:FindFirstChild(name)\n\tassert(target, name)\nend\n'
+            # A missing last step is a new ModuleScript (an older sandbox build without it); any other gap is an error.
+            f'local names = {{ {names} }}\nlocal target: any = game\nfor i, name in names do\n'
+            '\tlocal child = target:FindFirstChild(name)\n'
+            '\tif not child and i == #names then\n\t\tchild = Instance.new("ModuleScript")\n\t\tchild.Name = name\n\t\tchild.Parent = target\n\tend\n'
+            '\tassert(child, name)\n\ttarget = child\nend\n'
             f'local source = [{eq}[{source}]{eq}]\n'
             'if target.Source == source then return "same" end\n'
             'local ok = pcall(function() game:GetService("ScriptEditorService"):UpdateSourceAsync(target, function() return source end) end)\n'

@@ -20,7 +20,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Type | What ran | Result |
 |---|---|---|
 | Static review | Read-through of the prototype, the STYL runtime (scratch copy only, not committed) and the current boss telegraph path in `src/` | Findings below. `luau-analyze` still reports strict-mode errors (untyped `self` in metatable methods, and one cast in `SlamTelegraph`); fix them before promoting into `src/` |
-| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 153 passed, 0 failed |
+| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 169 passed, 0 failed (153 before the ground-tone checks) |
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
 | Device check | none | Owed: a real phone at its lowest graphics level |
 | Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
@@ -195,9 +195,14 @@ At impact (1.25 s), overhead:
 - **The ring edge holds on every ground.** The 1.7-stud dark back ring under the red core shows the edge everywhere in the contact sheet. The pixel statistics mostly measure the fill, because the fill covers most of the masked area.
 - **The first frames are thin.** At 0.15 s only the ring and a small centre dot show, 1.5% of the frame, and in the overhead phone view the ring is 2 to 3 pixels wide. From the player's height (0.6 s) the ring is a thick arc across the screen.
 
-**Next change, owed a measured before and after:**
-- Darken the fill on light ground with a dark under-disc or a more opaque, darker fill, and keep the dark-backed ring.
-- Do not lean on red alone: the shape (a ring the fill closes on) and the commit pulse carry the timing for colour-blind players.
+**The fix, built and awaiting its sandbox re-capture.** `shared/GroundTone.luau` picks the fill from the ground under the slam. `RobloxDraw` casts five rays down (the centre and four points at 60% of the radius), skipping characters, the boss and the telegraph folder, and averages the base colour it hits.
+- Ground with a relative luminance of 0.2 or more gets a dark crimson fill (122, 14, 26), lit like the ground (SmoothPlastic), reaching 85% opacity at impact.
+- Darker ground keeps the Neon red fill.
+- The ring is unchanged.
+
+A linear-light blend model reproduces the measured light-ground contrast of the old fill: sand 1.36 predicted against 1.32 measured, snow 1.57 against 1.62. The same model predicts 3.18:1 on sand and 4.23:1 on snow for the dark fill. The Lune test holds these numbers, but the phone captures are the measurement; they are owed in the next sandbox slot, with `--tag tone`.
+
+The shape carries the timing for colour-blind players, not red: a ring the fill closes on, and the commit pulse.
 
 **Still to do:** a real phone, the agy visual audit of the 6.5 s player-view video (after its quota returns, about 22:00 on 8 Dec), and a comparison at graphics level 21.
 
@@ -240,7 +245,7 @@ Combat Systems (`local_8036ed34-e289-40e5-84db-28cec0a334cf`) owns attack, parry
 
 Studio steps need both Studio locks and the sandbox only: never the Development place, never Save to Roblox, never Publish.
 
-1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 153 passed.
+1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 169 passed.
 2. Build the sandbox: `work/bin/rojo/rojo.exe build outputs/research/styl-vfx/prototype/sandbox.project.json -o work/styl-vfx-sandbox.rbxl`. Open the file in its own Studio window.
 3. If Rojo is not serving, copy the sources in: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --sync`.
 4. Run `prototype/studio/build_template.luau` in the Edit data model (`execute_luau`).
@@ -264,12 +269,13 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 |---|---|
 | `prototype/shared/SlamTelegraph.luau` | The contract: phases in frames, the cue packet, validation, `sample` and the hit rule |
 | `prototype/shared/EmitPlan.luau` | Reads STYL's Emit attributes into timed emit events |
+| `prototype/shared/GroundTone.luau` | Picks the fill (bright Neon or dark crimson) from the ground's luminance; the contrast model |
 | `prototype/client/TelegraphPlayer.luau` | Plays cues: one frame connection, anchor watch and reach rule, cancel, clear, records |
 | `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring, and lays out the template's layers |
 | `prototype/server/SlamDirector.luau` | Sends cues and resolves hits with `task.delay`; handles cancel |
 | `prototype/boot/SlamServer.server.luau`, `prototype/boot/TelegraphClient.client.luau` | Sandbox wiring: remotes, boss, probe attributes |
 | `prototype/sandbox.project.json` | The sandbox place: grounds, far pad, streaming settings |
-| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (153 checks) |
+| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (169 checks) |
 | `prototype/studio/build_template.luau` | Builds the GroundSlam template, standing in for STYL authoring |
 | `prototype/studio/checks.luau`, `prototype/studio/run_checks.py` | Studio checks against the sandbox only |
 | `prototype/studio/readability.py` | Colour, contrast and colour-vision metrics, and the contact sheet |

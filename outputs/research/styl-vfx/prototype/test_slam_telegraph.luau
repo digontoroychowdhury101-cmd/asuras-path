@@ -4,6 +4,7 @@
 -- Run from the repo root: work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau
 local Telegraph = require("./shared/SlamTelegraph")
 local EmitPlan = require("./shared/EmitPlan")
+local GroundTone = require("./shared/GroundTone")
 local TelegraphPlayer = require("./client/TelegraphPlayer")
 local Director = require("./server/SlamDirector")
 
@@ -516,5 +517,42 @@ dclock += 2
 runDue()
 check("50 slams leave nothing pending", director:pending() == 0)
 check("director records bounded at 64", #director:records() <= 64)
+
+-- Ground tone: the fill for the ground under the slam. Base colours are sandbox.project.json's grounds, 0-255.
+local GROUNDS = {
+	grass = { 0.3 * 255, 0.4 * 255, 0.2 * 255 },
+	snow = { 0.93 * 255, 0.95 * 255, 0.98 * 255 },
+	sand = { 0.8 * 255, 0.68 * 255, 0.48 * 255 },
+	basalt = { 0.16 * 255, 0.15 * 255, 0.15 * 255 },
+	clay = { 0.55 * 255, 0.24 * 255, 0.18 * 255 },
+}
+local function toneOf(name: string)
+	local c = GROUNDS[name]
+	return GroundTone.fill(c[1], c[2], c[3])
+end
+local function predicted(fill: any, name: string): number
+	local c = GROUNDS[name]
+	return GroundTone.predicted(fill, c[1], c[2], c[3])
+end
+check("white has luminance 1", near(GroundTone.luminance(255, 255, 255), 1, 1e-9))
+check("black has luminance 0", GroundTone.luminance(0, 0, 0) == 0)
+check("white on black is 21:1", near(GroundTone.contrast(1, 0), 21, 1e-9))
+check("no ground keeps the bright fill", GroundTone.fill(nil, nil, nil).Style == "Bright")
+for _, name in { "grass", "basalt", "clay" } do
+	check(name .. " keeps the bright fill", toneOf(name).Style == "Bright")
+end
+for _, name in { "sand", "snow" } do
+	check(name .. " gets the dark fill", toneOf(name).Style == "Dark")
+end
+check("grey just above LightGround gets the dark fill", GroundTone.fill(126, 126, 126).Style == "Dark")
+check("grey just below LightGround keeps the bright fill", GroundTone.fill(120, 120, 120).Style == "Bright")
+-- The model reproduces the phone captures' light-ground contrast for the old fill (sand 1.32, snow 1.62 measured).
+check("model matches measured sand contrast within 0.1", math.abs(predicted(GroundTone.Bright, "sand") - 1.32) <= 0.1)
+check("model matches measured snow contrast within 0.1", math.abs(predicted(GroundTone.Bright, "snow") - 1.62) <= 0.1)
+check("dark fill reaches 3:1 on sand", predicted(GroundTone.Dark, "sand") >= 3)
+check("dark fill reaches 3:1 on snow", predicted(GroundTone.Dark, "snow") >= 3)
+check("fills stay below full opacity", GroundTone.Dark.Base + GroundTone.Dark.Gain < 1 and GroundTone.Bright.Base + GroundTone.Bright.Gain < 1)
+print(string.format("ground tone: sand %.2f -> %.2f, snow %.2f -> %.2f (predicted full-fill contrast, bright -> dark)",
+	predicted(GroundTone.Bright, "sand"), predicted(GroundTone.Dark, "sand"), predicted(GroundTone.Bright, "snow"), predicted(GroundTone.Dark, "snow")))
 
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

@@ -5,7 +5,9 @@
 -- Recovery). Everything here is made on the client, so nothing replicates or streams; TelegraphPlayer destroys it.
 local Shared = (script.Parent :: Instance).Parent:WaitForChild("Shared")
 local EmitPlan = require(Shared:WaitForChild("EmitPlan")) :: any
+local GroundTone = require(Shared:WaitForChild("GroundTone")) :: any
 local Telegraph = require(Shared:WaitForChild("SlamTelegraph")) :: any
+local Players = game:GetService("Players")
 
 local Draw = {}
 
@@ -25,7 +27,7 @@ local PHASES = { "Windup", "Impact", "Recovery" }
 -- runtime and is switched off instead.
 local WINDOWED = { Beam = true, Trail = true, PointLight = true, SpotLight = true, SurfaceLight = true }
 
-Draw.Counts = { Drawn = 0, Layers = 0, Emitters = 0, IgnoredAddons = 0 }
+Draw.Counts = { Drawn = 0, Layers = 0, Emitters = 0, IgnoredAddons = 0, DarkFill = 0 }
 
 export type Options = {
 	Root: Instance,
@@ -117,6 +119,45 @@ local function paint(r: Ring, transparency: number, width: number, color: Color3
 			b.Color = c
 		end
 	end
+end
+
+-- The mean base colour (0-255) of the ground at the slam centre and four points at 60% of the radius, or nil when
+-- no ray hits. Characters, the anchor and the telegraph folder are skipped.
+local function groundColor(cue: any, radius: number, root: Instance): (number?, number?, number?)
+	local skip: { Instance } = { root }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	if typeof(cue.Anchor) == "Instance" then
+		table.insert(skip, cue.Anchor)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = true
+	local r, g, b, n = 0, 0, 0, 0
+	for i = 0, 4 do
+		local offset = if i == 0 then Vector3.zero else Vector3.new(math.cos(i * math.pi / 2), 0, math.sin(i * math.pi / 2)) * radius * 0.6
+		local hit = workspace:Raycast(Vector3.new(cue.X, cue.Y + 3, cue.Z) + offset, Vector3.new(0, -8, 0), params)
+		local color: Color3? = nil
+		if hit and hit.Instance:IsA("Terrain") then
+			local ok, value = pcall(function()
+				return (hit.Instance :: Terrain):GetMaterialColor(hit.Material)
+			end)
+			color = if ok then value else nil
+		elseif hit and hit.Instance:IsA("BasePart") then
+			color = (hit.Instance :: BasePart).Color
+		end
+		if color then
+			r, g, b, n = r + color.R * 255, g + color.G * 255, b + color.B * 255, n + 1
+		end
+	end
+	if n == 0 then
+		return nil, nil, nil
+	end
+	return r / n, g / n, b / n
 end
 
 local function attributesOf(inst: Instance): { [string]: any }
@@ -243,11 +284,17 @@ function Draw.new(options: Options): (cue: any) -> any
 		base.Transparency = 1
 		base.Size = Vector3.one
 		base.CFrame = CFrame.new(cue.X, cue.Y + LIFT, cue.Z)
+		local tone = GroundTone.fill(groundColor(cue, radius, options.Root))
+		if tone.Style == "Dark" then
+			Draw.Counts.DarkFill += 1
+		end
+		local fillColor = Color3.fromRGB(tone.R, tone.G, tone.B)
 		local disc = part("Fill", model)
 		disc.Shape = Enum.PartType.Cylinder
-		disc.Material = Enum.Material.Neon
-		disc.Color = CORE
+		disc.Material = (Enum.Material :: any)[tone.Material]
+		disc.Color = fillColor
 		disc.Transparency = 1
+		model:SetAttribute("FillStyle", tone.Style)
 		disc.Size = Vector3.new(0.04, 0.05, 0.05)
 		disc.CFrame = base.CFrame * CFrame.Angles(0, 0, math.pi / 2)
 		local back = ring(base, "Back", radius, BACK_WIDTH, BACK, 0.3, options)
@@ -286,8 +333,8 @@ function Draw.new(options: Options): (cue: any) -> any
 			else
 				local d = 2 * radius * s.Fill
 				disc.Size = Vector3.new(0.04, d, d)
-				disc.Transparency = 1 - (0.22 + 0.25 * s.Fill) * live
-				disc.Color = if s.Phase == "Recovery" or s.Phase == "Done" then CORE:Lerp(SCORCH, math.min(1, s.Fade * 2)) else CORE
+				disc.Transparency = 1 - (tone.Base + tone.Gain * s.Fill) * live
+				disc.Color = if s.Phase == "Recovery" or s.Phase == "Done" then fillColor:Lerp(SCORCH, math.min(1, s.Fade * 2)) else fillColor
 			end
 			if s.Wave > 0 and s.Wave < 1 then
 				resize(wave, radius * (0.92 + 0.28 * s.Wave), options)
