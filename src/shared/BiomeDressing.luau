@@ -1945,7 +1945,8 @@ local function walks(region: string): { any }
 	for _, e in Overworld.Edges do
 		local key = e.A .. ">" .. e.B
 		local under = Overworld.TerrainDef.Underground
-		if e.Region == region and not FLOWN[key] and not BARE[key] and not (under[e.A] and under[e.B]) then
+		-- an overlaid edge runs on ground another walk already dresses (the S1 road), or on the ossuary way, whose axis stays clear
+		if e.Region == region and not FLOWN[key] and not BARE[key] and not Overworld.TerrainDef.Overlaid[key] and not (under[e.A] and under[e.B]) then
 			table.insert(out, pathOf(key))
 		end
 	end
@@ -2469,6 +2470,10 @@ end
 -- Every site that gets a composed set piece: each surface route-graph node of the region (altars, subareas, junctions), each landmark and
 -- each visible surface point of interest that is not already a structure of its own (caves, lifts, bridges, gates, encounters, hidden caches).
 local SITE_KINDS: { [string]: boolean } = { Ruin = true, Lake = true, Pass = true, Canyon = true, Gallery = true, Temple = true, Stair = true, Hut = true }
+-- Route nodes inside a court's own composed space get no ruin set: the ossuary court's gate terrace and forecourt altar take the
+-- waystone, the arch and the altar of the route study (outputs/research/wayfinding-pbz/ROUTE_STUDY.md 7.1).
+BiomeDressing.CourtOwned = table.freeze({ S1_GateTerrace = true, Altar_OssuaryForecourt = true })
+
 function BiomeDressing.sites(id: string): { any }
 	local out: { any } = {}
 	local under = Overworld.TerrainDef.Underground
@@ -2478,6 +2483,7 @@ function BiomeDressing.sites(id: string): { any }
 	end
 	-- The Storm Trail's landings are narrow cliff shelves and its crown gate opens onto the Wyrm's court floor: no set piece fits there.
 	local shelf: { [string]: boolean } = { M6_CrownGate = true }
+	for nid in BiomeDressing.CourtOwned do shelf[nid] = true end
 	for _, l in Overworld.TerrainDef.WyrmApex.Landings do shelf[l.Node] = true end
 	for nid, nd in Overworld.Nodes do -- altars, subareas and junctions of the route graph (the barrier node is the lead's gate, left alone)
 		if nd.Region == id and nd.Kind ~= "barrier" and not under[nid] and not shelf[nid] and not overSpan(nd.Position.X, nd.Position.Z) then

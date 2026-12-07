@@ -93,6 +93,7 @@ for _, br in O.Blockout.Bridges do
 end
 local function gradedPoints(e)
 	local a, b = O.Nodes[e.A], O.Nodes[e.B]
+	if T.Overlaid[e.A .. ">" .. e.B] then return nil end
 	local carried = deck[e.A .. ">" .. e.B]
 	if e.Kind ~= "shortcut" and carried ~= "rope" and not T.Underground[e.A] and not T.Underground[e.B] and not T.Scramble[e.A] and not T.Scramble[e.B] then
 		local pts = roadPoints(a.Position, b.Position, e.Length, carried == "stone")

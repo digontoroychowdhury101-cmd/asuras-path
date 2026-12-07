@@ -100,7 +100,8 @@ do
 	local ok, walked, worst = true, 0, 0
 	for _, e in O.Edges do
 		local key = e.A .. ">" .. e.B
-		if carried[key] then continue end
+		-- overlaid edges run on ground walked elsewhere (the S1 road, the Frostmere way; test_altar_ids)
+		if carried[key] or O.TerrainDef.Overlaid[key] then continue end
 		local pts = {}
 		if roads[key] then
 			for _, p in roads[key].Points do table.insert(pts, { p[1], p[2] }) end

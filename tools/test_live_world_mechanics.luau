@@ -82,7 +82,7 @@ for id, altar in World.Altars do
 	check(id .. " travel arrives within resting reach", (arrived - anchor).Magnitude <= altar.Radius + 2)
 	if altar.Region ~= "Sanctuary" then check(id .. " spawn already inside resting reach", (vec(altar.Spawn) - anchor).Magnitude <= altar.Radius + 2) end
 end
-check("every live altar covered (9 overworld + lobby)", altarCount == count(World.Altars) and altarCount == 10)
+check("every live altar covered (10 overworld + lobby)", altarCount == count(World.Altars) and altarCount == 11)
 -- Fall catch: only the lobby catches, and no overworld region can ever sit inside its catch disc.
 local fall = { Aloft = false }
 check("lobby plaza standing not caught", not Recovery.sanctuaryFall(fall, "Sanctuary", 10, 603, false, LIMITS))

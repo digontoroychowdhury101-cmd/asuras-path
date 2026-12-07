@@ -541,7 +541,9 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 
 **Build status (landmark loop, 8 Dec):**
 - Queued behind R5, in this order: the waystone, the unbarred arch, the bronze door bar, then the lookout detour.
-- Waiting on the orchestrator: the forecourt altar (a new persistent id) and the court's Requires.
+- Decided by the orchestrator (8 Dec, provisional; the creator can overrule):
+  - The forecourt altar is `Altar_OssuaryForecourt` (Ossuary Forecourt), a new id, additive only. It stands on the forecourt's north side at (-2190, 373, -4766), off the way's axis, and is not on the tracker's long route. `tools/test_altar_ids.luau` pins every older id.
+  - The court has no boss requirement: the R5 band and the border pillars already gate Frostmere.
 - The landmark loop times the walk in Studio when its queue turn comes.
 
 **What the route relies on (for the landmark loop):**

@@ -945,7 +945,7 @@ for _, id in B.Order do
 	check(tag .. ": " .. #sites .. " sites, each with a record", #sites >= 3 and #P.Sites == #sites)
 	local siteIds = {}
 	for _, r in P.Sites do siteIds[r.Id] = r end
-	for aid, a in O.Altars do if a.Region == id then check(tag .. ": the altar " .. aid .. " is a site", siteIds[aid] ~= nil) end end
+	for aid, a in O.Altars do if a.Region == id then check(tag .. ": the altar " .. aid .. (if B.CourtOwned[aid] then " is the court's, not a site" else " is a site"), (siteIds[aid] ~= nil) ~= (B.CourtOwned[aid] == true)) end end
 	-- a Kit entry is not a site: a ruin set round the Cliff Monastery's origin would stand on its ledge inside the chasm wall
 	for lid, lm in O.Landmarks do if lm.Region == id then check(tag .. ": the landmark " .. lid .. (if lm.Kit then " is not a site" else " is a site"), (siteIds["Landmark_" .. lid] ~= nil) ~= (lm.Kit ~= nil)) end end
 	local bySite = {}
