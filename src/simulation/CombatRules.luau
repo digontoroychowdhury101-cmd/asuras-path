@@ -113,6 +113,8 @@ export type Penalties = {
 export type Fighter = {
 	Id: number,
 	Weapon: WeaponType,
+	-- A heavy from the weapon's Alternates that this fighter throws in place of the weapon's own (Stats.HeavyMove).
+	HeavyMove: string?,
 	MainHand: "Left" | "Right",
 	State: State,
 	StateStart: number,
@@ -208,6 +210,8 @@ export type Stats = {
 	DexterityScale: number?,
 	PoiseArmor: number?,
 	ReachBonus: number?,
+	-- Id of a heavy in the fighter's weapon to throw in place of the weapon's own. Kept once set.
+	HeavyMove: string?,
 }
 
 -- A boss or area contact resolved later than it happened: its instant and the target's state at that instant.
@@ -509,6 +513,11 @@ function Rules.applyStats(f: Fighter, stats: Stats, refill: boolean?)
 	f.DexterityScale = math.clamp(stats.DexterityScale or f.DexterityScale, 0.1, 5)
 	f.PoiseArmor = math.clamp(stats.PoiseArmor or f.PoiseArmor, 0, 1)
 	f.ReachBonus = math.clamp(stats.ReachBonus or f.ReachBonus, 0, 8)
+	if stats.HeavyMove ~= nil then
+		local heavy = weaponOf(f).Moves[stats.HeavyMove]
+		assert(heavy ~= nil and heavy.Kind == "Heavy", "Unknown heavy move " .. tostring(stats.HeavyMove) .. " for " .. f.Weapon)
+		f.HeavyMove = stats.HeavyMove
+	end
 	f.PermanentDeficit = math.min(f.PermanentDeficit, Rules.maxPermanentDeficit(f))
 	if refill then
 		f.ActiveHP = Rules.effectiveMaxHP(f) - f.RecoverableHP
@@ -963,6 +972,12 @@ function Rules.selectMove(f: Fighter, kind: MoveKind, now: number): MoveData
 			return Weapons.nextLight(weapon, current)
 		end
 		return weapon.Light[1]
+	end
+	if kind == "Heavy" and f.HeavyMove then
+		local heavy = weapon.Moves[f.HeavyMove] -- nil after a weapon swap: the new weapon's own heavy
+		if heavy and heavy.Kind == "Heavy" then
+			return heavy
+		end
 	end
 	return Weapons.moveForKind(weapon, kind, nil)
 end

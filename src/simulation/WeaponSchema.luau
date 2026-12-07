@@ -90,6 +90,8 @@ export type WeaponSpec = {
 	Heavy: MoveSpec,
 	RunningAttack: MoveSpec,
 	WeaponArt: MoveSpec,
+	-- Heavies a fighter may be given in place of this weapon's own (CombatRules Stats.HeavyMove). Nobody gets one by default.
+	Alternates: { MoveSpec }?,
 }
 
 export type Weapon = {
@@ -234,6 +236,9 @@ function Schema.validateWeapon(spec: WeaponSpec)
 	visit(spec.Heavy, "Heavy")
 	visit(spec.RunningAttack, "RunningAttack")
 	visit(spec.WeaponArt, "WeaponArt")
+	for _, move in spec.Alternates or {} do
+		visit(move, "Heavy")
+	end
 end
 
 local function resolveMove(spec: MoveSpec): Move
@@ -258,6 +263,10 @@ function Schema.build(spec: WeaponSpec): Weapon
 	moves[heavy.Id] = heavy
 	moves[running.Id] = running
 	moves[art.Id] = art
+	for _, entry in spec.Alternates or {} do
+		local move = resolveMove(entry)
+		moves[move.Id] = move
+	end
 	table.freeze(light)
 	table.freeze(moves)
 	local weapon: Weapon = {
@@ -356,6 +365,19 @@ local UNARMED: WeaponSpec = {
 		Deflectable = true, Unblockable = true, Answer = "Deflect", HyperArmor = true,
 		StaminaCost = 10.0, QiCost = 35, Reach = 5.0, Arc = 25, Lunge = 2.5,
 		DamageType = "Blunt", Trauma = trauma(0.04, 0.12, 0, 0), Animation = "Unarmed.SunderingQiPalm",
+	},
+	Alternates = {
+		-- The Oath-Bound Monk's heavy, in place of the elbow (boss-storytelling, 8 Dec 2026): the palm hangs for
+		-- 1.100 s (66 ticks), lands over 3 ticks and recovers in 0.400 s, so the clip's contact is at 1.100 s, its
+		-- active end at 1.150 s and its recovery end at 1.550 s. Damage, reach and arc are the elbow's.
+		{
+			Id = "Unarmed_HangingPalm", Name = "Hanging Palm", Kind = "Heavy", ComboIndex = 0,
+			Startup = 92, Active = 4, Recovery = 34, ComboWindow = 0, CancelFrom = 20,
+			BaseDamage = 14, PostureDamage = 26, Bleed = 0, DeflectVulnerability = 0.85,
+			Deflectable = true, Unblockable = false, HyperArmor = false,
+			StaminaCost = 8.0, QiCost = 0, Reach = 4.2, Arc = 30, Lunge = 3.0,
+			DamageType = "Blunt", Trauma = trauma(0.10, 0.06, 0, 0), Animation = "Unarmed.HangingPalm",
+		},
 	},
 }
 

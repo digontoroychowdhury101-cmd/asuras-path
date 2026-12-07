@@ -7,6 +7,7 @@
 --   5. an attacker recoiling from a deflect cannot guard or deflect, so the deflector's counter lands;
 --   6. locked on, a strike goes at another foe in reach when the move input points at it;
 --   7. a boss contact held for a player's lag grace is judged as of the contact instant.
+--   8. a fighter may be given a heavy from its weapon's Alternates (the Oath-Bound Monk's Hanging Palm).
 -- Run from the project root: work/bin/luau/luau tools/test_combat_styles.luau
 local Combat = require("../src/simulation/CombatRules")
 local Weapons = require("../src/simulation/WeaponSchema")
@@ -603,6 +604,55 @@ do
 	check("a block judged at the contact does not shorten a guard break taken since",
 		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, heldAt("Blocking")) == "Blocked"
 			and f.State == "GuardBroken" and f.StateEnd > late + 1 and f.ActiveHP < hpBefore)
+end
+
+-- 8. A heavy from the weapon's Alternates, given to one fighter through its stats.
+do
+	local function near(x: number, y: number): boolean
+		return math.abs(x - y) < 1e-6
+	end
+	local unarmed = Weapons.get("Unarmed")
+	local palm = unarmed.Moves.Unarmed_HangingPalm
+	check("the hanging palm is an Unarmed heavy beside the weapon's own", palm ~= nil and palm.Kind == "Heavy" and unarmed.Heavy.Id == "Unarmed_Heavy")
+	local timing = palm.Timing
+	check("it hangs 66 ticks, lands over 3 and recovers in 24", timing.StartupFrames == 66 and timing.ActiveFrames == 3 and timing.RecoveryFrames == 24)
+	check("contact at 1.100 s, active end at 1.150 s, recovery end at 1.550 s",
+		near(timing.StartupSeconds, 1.1) and near(timing.StartupSeconds + timing.ActiveSeconds, 1.15) and near(timing.TotalSeconds, 1.55))
+	check("it can be guarded and deflected, and carries no armour", palm.Deflectable and not palm.Unblockable and not palm.HyperArmor)
+	check("it hits as the elbow does", palm.BaseDamage == unarmed.Heavy.BaseDamage and palm.PostureDamage == unarmed.Heavy.PostureDamage
+		and palm.Reach == unarmed.Heavy.Reach and palm.Arc == unarmed.Heavy.Arc)
+
+	local plain = Combat.new(-1, "Unarmed", T0)
+	check("a fighter without the opt-in throws the elbow", plain.HeavyMove == nil and Combat.selectMove(plain, "Heavy", T0).Id == "Unarmed_Heavy")
+
+	local monk = Combat.new(-2, "Unarmed", T0)
+	Combat.applyStats(monk, { MaxHP = 85, HeavyMove = "Unarmed_HangingPalm" }, true)
+	check("a fighter given the palm throws it", Combat.selectMove(monk, "Heavy", T0).Id == "Unarmed_HangingPalm")
+	check("its lights are the weapon's", Combat.selectMove(monk, "Light", T0).Id == "Unarmed_L1")
+	assert(Combat.tryAttack(monk, "Heavy", T0))
+	check("the palm is the move it starts", monk.State == "Startup" and monk.Move.Id == "Unarmed_HangingPalm")
+	local snap = Combat.unpack(Combat.pack(monk, T0 + TICK))
+	check("the snapshot names the palm", snap ~= nil and snap.Move == "Unarmed_HangingPalm")
+	-- Sampled half a tick after each boundary, so the comparison never sits on one.
+	local seen = {}
+	for k = 0, 94 do
+		Combat.step(monk, T0 + (k + 0.5) * TICK, TICK, nil)
+		seen[k] = monk.State
+	end
+	check("startup through tick 65, active for ticks 66 to 68, recovery to tick 92, then idle",
+		seen[65] == "Startup" and seen[66] == "Active" and seen[68] == "Active" and seen[69] == "Recovery" and seen[92] == "Recovery" and seen[93] == "Idle")
+
+	Combat.applyStats(monk, { MaxHP = 85 }, false)
+	check("later stats that do not name a heavy keep it", monk.HeavyMove == "Unarmed_HangingPalm")
+	check("a move that is not a heavy of the weapon is refused",
+		not pcall(Combat.applyStats, Combat.new(-3, "Unarmed", T0), { HeavyMove = "Unarmed_L1" }, true)
+			and not pcall(Combat.applyStats, Combat.new(-4, "Jian", T0), { HeavyMove = "Unarmed_HangingPalm" }, true))
+	Combat.forceWeapon(monk, "Jian")
+	check("after a weapon swap the new weapon's own heavy is thrown", Combat.selectMove(monk, "Heavy", T0 + 2).Id == Weapons.get("Jian").Heavy.Id)
+	for _, id in Weapons.WeaponKeys do
+		local w = Weapons.get(id)
+		check(id .. " keeps its own heavy as the default", Weapons.moveForKind(w, "Heavy", nil) == w.Heavy)
+	end
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))

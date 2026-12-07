@@ -113,6 +113,17 @@ Review finding (second Opus review): locked on, a strike sent at a second foe wa
 
 Also recorded in `TIMING_CONTRACT.md` 5.5: telegraph countdowns end at the server impact time, the parry cue lead, the threat mark's lead, and when contact sounds start.
 
+## Batch 7: the monk's Hanging Palm (rules and data; nobody throws it yet)
+
+Boss-storytelling asked for a slow, readable heavy for the Oath-Bound Monk in place of Iron Mountain Elbow, and confirmed the numbers on 8 Dec.
+
+- `WeaponSchema`: a weapon may list `Alternates`, heavies that are validated and built like its other moves but are nobody's default. Unarmed gains `Unarmed_HangingPalm`: startup 92 base frames (66 ticks, 1.100 s), active 4 (3 ticks), recovery 34 (24 ticks, 0.400 s), so contact is at 1.100 s, the active end at 1.150 s and the recovery end at 1.550 s. It can be guarded and deflected and has no armour. Damage 14, posture 26, reach 4.2, arc 30 and lunge 3.0 are the elbow's; only the timing was agreed.
+- `CombatRules`: `Stats.HeavyMove` names a heavy of the fighter's weapon to throw in place of the weapon's own. `Rules.selectMove` is the one place a heavy is chosen (the AI's telegraph plan and the server's attack both call it), so the warning and the swing agree. An id that is not a heavy of the fighter's weapon is an error at spawn. After a weapon swap the new weapon's own heavy is thrown.
+- Nothing opts in. Players, the Sparring Phantom and every other Unarmed fighter keep the elbow. The move is in the snapshot's move list, whose indices shift by one; snapshots are not stored.
+- Still needed from other owners before the monk uses it: `HeavyMove = "Unarmed_HangingPalm"` inside the monk's `Stats` in `WorldDefinitions`, and an entry for `Unarmed_HangingPalm` in `FighterAnimations`' move map with its clip. Without the map entry the monk would stand still through the windup, so the two land together.
+- 26 checks added to `tools/test_combat_styles.luau` (137 pass): the tick counts and seconds, the states sampled tick by tick, the default heavy of every weapon, the opt-in, the snapshot, a refused id, a weapon swap. Also run on this change, none failing: omni combat 84, stage 2 closure 57, stage 2 timing 111, perilous guard 107, combat contact 68, threat code 53, weapons and spells 406, iron bull 74, boss presentation 365, boss encounters 362, boss mix-up 115, boss harness 38, cast visuals 57, Asura stages 1 to 3, movement 59.
+- Not run: anything in Studio. The move has never been thrown in Play.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
@@ -179,7 +190,7 @@ Not run.
 
 ## Owed to other sessions
 
-- **Monk's hanging palm strike** (boss-storytelling, confirmed 8 Dec). A new heavy for the Oath-Bound Monk only, in place of Iron Mountain Elbow: startup 1.100 s (66 ticks; 92 base frames), three active ticks (4 base frames), recovery 0.40 s (24 ticks; 34 base frames), not perilous, no armor, deflectable. The clip is being authored to contact 1.100, activeEnd 1.150, recoveryEnd 1.550, so these numbers are fixed. The move must be in the packet's move list, and the monk's row in `WorldDefinitions` needs a field to opt in (that file's owner). Build it after the Studio baseline.
+- **Monk's hanging palm strike** (boss-storytelling, confirmed 8 Dec). Built as batch 7: `Unarmed_HangingPalm`, contact 1.100 s, active end 1.150 s, recovery end 1.550 s. Two things are owed to it before the monk throws it, sent to the orchestrator: `HeavyMove = "Unarmed_HangingPalm"` in the monk's `Stats` (`WorldDefinitions`), and the clip's entry in `FighterAnimations`' move map.
 - **HUD** (game-ui-rebuild): the contact-frame counts, and a hand check of the parry cue's 0.17 s reaction lead. Both come from the Studio turn.
 - **Edge-aware knockback** (Wyrm, through the orchestrator): Skarn's WingSweep gust pushes a hit fighter 40 studs and can carry them off the summit. The Wyrm clamps it in its own move data. A change to the shared contact rules comes here only if it asks.
 - **Skarn's four moves** (orchestrator, 8 Dec 03:30): rulings in `TIMING_CONTRACT.md` 5.6. The Wyrm chat landed them on mainline in `2cb64ec` (8 Dec): Orbit's recovery is now a catalog field, `Recovery = 2.5`, read by `BossAttackService`; the rest are presentation hooks on cues that already carry the times. A general floor-mark lead rule is there too. Not yet seen in Play by this session.
