@@ -1,0 +1,27 @@
+{
+  "note": "Canon re-voices (8 Dec 2026, creator's yes): C9 Lin's greeting and C2/C4 the Hermit's weakness line, replacing the ids of the same keys. Normalised under outputs/research/asuras-path-development/audio/normalised/voice_revoice (manifest_revoice.csv). Asset ids and moderation states come from Studio Open Cloud readback (assets/v1). Only Approved rows go into PresentationAssets.Audio, wired by canon-world. Record: outputs/research/opening-voice/OPENING_VO.md section 9.",
+  "audio": {
+    "Voice_Lin_Greeting": {
+      "cueKey": "Voice_Lin_Greeting",
+      "assetId": "rbxassetid://95251951403090",
+      "operationId": "b113e6b0-99c8-4287-95fd-236b7db9acbf",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_revoice/lin_greeting_c9.mp3",
+      "sha256": "18eb1e0aef5642e888dad86405881fe9ec25e72d3506ac39f6e670764f0652c4",
+      "seconds": 3.63,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    },
+    "Voice_Hermit_Weakness": {
+      "cueKey": "Voice_Hermit_Weakness",
+      "assetId": "rbxassetid://119655910739138",
+      "operationId": "0afff494-ccda-444d-ad54-3849b24c9fc6",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_revoice/hermit_weakness_c2.mp3",
+      "sha256": "3c28e56e35fce00177a843224ce4a195cd1ce408084a991b3c6df402df2d5835",
+      "seconds": 13.17,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    }
+  }
+}

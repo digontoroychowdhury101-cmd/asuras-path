@@ -98,6 +98,9 @@ Overworld.Altars = {
 	Altar_RavineOverlook = altar("Altar_RavineOverlook", "Ravine Overlook", "GoldenRavine", -5550, 300, -3150, 270, { -5600, -3150 }),
 	Altar_BasinCistern = altar("Altar_BasinCistern", "Basin Cistern", "AridBasin", -8100, 40, -2300, 0, { -8100, -2340 }),
 	Altar_SnowRefuge = altar("Altar_SnowRefuge", "Snow Refuge", "Snowfields", -3400, 620, -6400, 0, { -3400, -6440 }),
+	-- 8 Dec (orchestrator): the ossuary court's checkpoint, on the forecourt's north side, off the way's axis and 47 studs from
+	-- the gravedigger, facing the court door. A new id, additive only. It is not on LongRoute, so the tracker never sends anyone here.
+	Altar_OssuaryForecourt = altar("Altar_OssuaryForecourt", "Ossuary Forecourt", "Snowfields", -2190, 373, -4766, 248, { -2150, -4750 }),
 	Altar_MountainRefuge = altar("Altar_MountainRefuge", "Mountain Refuge", "MountainAscent", -7750, 1000, -6500, 0, { -7750, -6540 }),
 }
 
@@ -700,9 +703,14 @@ Overworld.Landmarks = {
 	BrokenBellTower = landmark("BrokenBellTower", "Forest", "Altar_DesecratedCloister", -5100, 300, -3950, 90, {
 		{ 0, 35, 0, 16, 70, 16 }, { 0, 77, 0, 16, 14, 14 },
 	}),
-	FarSideAqueduct = landmark("FarSideAqueduct", "GoldenRavine", "G4_FarSide", -6650, 300, -3300, 80, {
-		{ 0, 40, 0, 190, 80, 6 }, { 0, 84, 0, 190, 9, 10 },
-	}),
+	-- The far side's goal on the map (8 Dec: replaces the dropped aqueduct). Its kit is LandmarkLayout.AmberfallMonastery, so no
+	-- Part massing is built for it (OverworldService has no builder for this id); the entry only names it on the map once sighted.
+	-- Kit names the layout entry whose own terrain box is its keep-out.
+	CliffMonastery = (function()
+		local l = landmark("CliffMonastery", "GoldenRavine", "G5_MonasteryRim", -6160, 196, -3720, 140, {})
+		l.Kit = "AmberfallMonastery"
+		return l
+	end)(),
 	GateStatue = landmark("GateStatue", "AridBasin", "B4_SaltPan", -9500, 60, -3000, 140, {
 		{ 0, 35, 0, 74, 70, 26 }, { 0, 105, 0, 56, 70, 30 }, { 36, 91, 0, 14, 42, 14 },
 	}),
@@ -767,6 +775,9 @@ Overworld.Nodes = {
 	Altar_BambooShrine = node("altar", "Forest", "F4", -2600, 220, -3600),
 	Altar_DesecratedCloister = node("altar", "Forest", "F5", -4400, 200, -3900),
 	F6_GullyCave = node("subarea", "Forest", "F6", -4950, 150, -3500),
+	-- 8 Dec: an optional open road over the divide crest above the gully mouth, beside the main cave approach (the creator's brief
+	-- keeps the shaded cave reveal as main; moving the main route here needs the creator's yes). Road-only (TerrainDef.RoadOnly).
+	G0_DivideRim = node("junction", "Forest", nil, -5080, 332, -3260),
 	G1_AmberCave = node("subarea", "GoldenRavine", "G1", -5300, 250, -3350),
 	G1_MouthSurface = node("junction", "GoldenRavine", nil, -5330, 299, -3320), -- win-129: the cave mouth on the surface, where the market road starts
 	Altar_RavineOverlook = node("altar", "GoldenRavine", "G2", -5550, 300, -3150),
@@ -797,6 +808,9 @@ Overworld.Nodes = {
 	B6_DuneRuin = node("subarea", "AridBasin", "B6", -9500, 50, -1400),
 	S1_HeadwaterGorge = node("subarea", "Snowfields", "S1", -2800, 480, -5100),
 	Altar_SnowRefuge = node("altar", "Snowfields", "S2", -3400, 620, -6400),
+	-- The gate terrace, where the S1 road passes the head of the processional way, and the forecourt altar at its foot.
+	S1_GateTerrace = node("junction", "Snowfields", "S1", -2600, 410, -4690),
+	Altar_OssuaryForecourt = node("altar", "Snowfields", "S1", -2190, 373, -4766),
 	S3_Watchpost = node("subarea", "Snowfields", "S3", -3500, 820, -7300),
 	S4_LakeMargin = node("subarea", "Snowfields", "S4", -4400, 540, -5800),
 	S5_WhitePass = node("subarea", "Snowfields", "S5", -5500, 900, -6800),
@@ -841,6 +855,8 @@ Overworld.Edges = {
 	-- GoldenRavine
 	edge("F6_GullyCave", "G1_AmberCave", "main", 420, "GoldenRavine"),
 	edge("G1_AmberCave", "Altar_RavineOverlook", "main", 360, "GoldenRavine"),
+	edge("F6_GullyCave", "G0_DivideRim", "optional", 280, "GoldenRavine"), -- up from the gully mouth onto the open divide crest
+	edge("G0_DivideRim", "Altar_RavineOverlook", "optional", 500, "GoldenRavine"), -- the crest road down to the Overlook
 	edge("G1_MouthSurface", "Altar_RavineOverlook", "optional", 330, "GoldenRavine"), -- the market street from the cave mouth to the Overlook
 	edge("Altar_RavineOverlook", "G3_Crossing", "main", 400, "GoldenRavine"),
 	edge("G3_Crossing", "G4_FarSide", "main", 500, "GoldenRavine"),
@@ -870,6 +886,10 @@ Overworld.Edges = {
 	edge("Altar_BasinCistern", "B1_CaravanDescent", "shortcut", 850, "AridBasin"),
 	-- Snowfields: gorge > refuge > White Pass saddle; exposed ridge alternate; watchposts; ice path home
 	edge("Altar_BambooShrine", "S1_HeadwaterGorge", "main", 1700, "Snowfields"),
+	-- The terrace sits on that road and the way runs down from it; their ground is built already (TerrainDef.Overlaid).
+	edge("Altar_BambooShrine", "S1_GateTerrace", "optional", 1250, "Snowfields"),
+	edge("S1_GateTerrace", "S1_HeadwaterGorge", "optional", 460, "Snowfields"),
+	edge("S1_GateTerrace", "Altar_OssuaryForecourt", "optional", 420, "Snowfields"),
 	edge("S1_HeadwaterGorge", "Altar_SnowRefuge", "main", 1550, "Snowfields"),
 	edge("Altar_SnowRefuge", "S5_WhitePass", "main", 2400, "Snowfields"),
 	edge("S5_WhitePass", "M1_WhitePassFoot", "main", 450, "Snowfields"),
@@ -1099,9 +1119,13 @@ Overworld.TerrainDef = {
 	-- Route nodes that are cave mouths or under-crossings do not pin the surface.
 	Underground = { F6_GullyCave = true, G1_AmberCave = true, G3_Grotto = true },
 	-- Surface nodes that only pin their roads' ends: they are not terrain control points, so adding one leaves the land as it was.
-	RoadOnly = { G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
+	RoadOnly = { G0_DivideRim = true, G1_MouthSurface = true, G5_MonasteryRim = true, G5_MonasteryRoad = true, G3_GrottoRim = true, G5_FallsHead = true, G10_FallsFoot = true, G6_WestShelf = true,
 		M6_StormTrail = true, M6_StormGlen = true, M6_Ledge1 = true, M6_Ledge2 = true, M6_Ledge3 = true, M6_Ledge4 = true,
-		M6_CrownGate = true, G11_ObservatoryShelf = true, G11_ObservatoryGate = true },
+		M6_CrownGate = true, G11_ObservatoryShelf = true, G11_ObservatoryGate = true, S1_GateTerrace = true, Altar_OssuaryForecourt = true },
+	-- Edges over ground built by something else: no road is graded and no trail calms the hills. The terrace edges run on the
+	-- S1 road (which passes through the terrace), and the way edge on Frostmere's processional way. The forecourt altar stands
+	-- on the Forecourt pad, so it gets no altar pad of its own.
+	Overlaid = { ["Altar_BambooShrine>S1_GateTerrace"] = true, ["S1_GateTerrace>S1_HeadwaterGorge"] = true, ["S1_GateTerrace>Altar_OssuaryForecourt"] = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -1386,6 +1410,7 @@ local function data(): any
 
 	local pads = {}
 	for _, a in Overworld.Altars do
+		if def.RoadOnly[a.Id] then continue end
 		table.insert(pads, { X = a.Placement.X, Z = a.Placement.Z, Y = a.Placement.Y, R = def.Pad.AltarRadius, Blend = def.Pad.AltarBlend, Id = a.Id })
 	end
 	for id, r in Overworld.Rings do
@@ -1498,6 +1523,7 @@ local function data(): any
 	local roads, roadSegs, trailSegs = {}, {}, {}
 	for _, e in Overworld.Edges do
 		local a, b = Overworld.Nodes[e.A], Overworld.Nodes[e.B]
+		if def.Overlaid[e.A .. ">" .. e.B] then continue end
 		local carried = deck[e.A .. ">" .. e.B]
 		if e.Kind ~= "shortcut" and carried ~= "rope" and not def.Underground[e.A] and not def.Underground[e.B] and not def.Scramble[e.A] and not def.Scramble[e.B] then
 			local pts = roadPoints(a.Position, b.Position, e.Length, carried == "stone")

@@ -3,12 +3,23 @@ local Characters = require(script.Parent.CharacterService)
 local Tactics = require(script.Parent.BossTactics)
 local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.WorldDefinitions)
 local HandoffRules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossHandoff)
+local Narrative = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.NarrativeCatalog)
 local Duo = {}
 type Encounter = { Members: { number }, Enraged: boolean, Finished: boolean, Boss: World.BossDef, Paired: boolean? }
 
 -- The last Twin's body names its partner for one shared finish (R-02). BossCinematics reads the same name.
 local FINISH_PAIR = "AsuraFinishPair"
 local encounters: { [string]: Encounter } = {}
+-- The oath cut on a pair's court (NarrativeCatalog.Carvings, found by its Court): the enrage banner's second line, so the
+-- survivor takes up the fallen one's moves under the words the player read at the gate. Nil for a boss without one.
+local function oathLine(bossId: string): string?
+	for _, carving in Narrative.Carvings do
+		if carving.Court == bossId and carving.Oath then
+			return carving.Oath
+		end
+	end
+	return nil
+end
 function Duo.register(boss: World.BossDef, members: { number })
 	encounters[boss.Id] = { Members = members, Enraged = false, Finished = false, Boss = boss }
 end
@@ -67,7 +78,7 @@ function Duo.onKO(bossId: string, victim: number): (boolean, number?)
 				e.Model:SetAttribute("AsuraAffinity", "Lightning+Iron")
 				Tactics.enrage(survivor, if survivor == encounter.Members[1] and boss.Partner then boss.Partner.Attacks else boss.Phases[1].Attacks or {})
 				Characters.Cue("BossEnrage", survivor, { boss = bossId, duration = 2, name = "Oath of the Fallen", affinity = "Lightning+Iron",
-					members = encounter.Members, survivor = e.Model.Name, shot = HandoffRules.shot("Enrage") })
+					members = encounter.Members, survivor = e.Model.Name, shot = HandoffRules.shot("Enrage"), line = oathLine(bossId) })
 				return false, survivor
 			end
 		end

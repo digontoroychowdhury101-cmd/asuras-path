@@ -195,6 +195,27 @@ check("the gust pushes outward", push and push.PlaneVelocity.X > 0 and near(push
 Attacks.cancel(WYRM)
 check("a cancel removes the gust", gusts[1] and gusts[1].Destroyed)
 
+-- 6b. The gust stops at the fight box's edge (220 from the centre, 42 short of the open rim): a hit 10 studs inside the
+-- edge is carried 10 studs, not the full 40, and a hit at the edge is not pushed at all.
+for _, case in { { x = 210, carry = 10 }, { x = 220, carry = 0 } } do
+	reset()
+	entities[WYRM].Root.Position = V3.new(case.x - 25, 3, 0)
+	entities[P1].Root.Position = V3.new(case.x, 3, 0)
+	entities[P2].Root.Position = V3.new(case.x, 3, 400)
+	areaResult = { [P1] = "Hit", [P2] = "Deflected" }
+	table.clear(made)
+	table.clear(areas)
+	Attacks.start(WYRM, wing, P1, { [P1] = true }, now)
+	run(Rules.impact(now, wing.Windup) + 0.05)
+	local edgePush = nil
+	for _, i in made do if i.ClassName == "LinearVelocity" then edgePush = i end end
+	local carried = if edgePush then edgePush.PlaneVelocity.X * 0.4 else 0
+	check(string.format("a wing gust %d studs from the centre carries the fighter %d studs, to the box edge at most", case.x, case.carry),
+		near(carried, case.carry, 0.05) and (case.carry > 0) == (edgePush ~= nil), { carried = carried })
+	check("the edge hit still lands its damage", areas[#areas] ~= nil and areas[#areas].Target == P1)
+	Attacks.cancel(WYRM)
+end
+
 -- 7. Orbit: a lap at no more than the court's half width, then a dive at the target with its own telegraph.
 reset()
 entities[P1].Root.Position = V3.new(80, 3, 40)

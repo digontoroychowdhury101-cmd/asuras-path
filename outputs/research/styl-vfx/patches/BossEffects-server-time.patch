@@ -1,0 +1,62 @@
+diff --git a/src/client/Controllers/BossEffects.luau b/src/client/Controllers/BossEffects.luau
+index dfb6090..473f0b2 100644
+--- a/src/client/Controllers/BossEffects.luau
++++ b/src/client/Controllers/BossEffects.luau
+@@ -30,10 +30,12 @@ local function spark(position: Vector3, color: Color3, size: Vector3, duration:
+ 	Debris:AddItem(p, duration)
+ 	return p
+ end
+-local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?)
++-- `from` (0..1) starts the ring part of the way out, for a wave whose cue arrived after it began.
++local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, from: number?)
++	local start = math.clamp(from or 0, 0, 1) * radius
+ 	for i = 1, 32 do
+ 		local angle = i * math.pi * 2 / 32
+-		local p = spark(origin, color, Vector3.new(1, 0.4, 1), duration + 0.2)
++		local p = spark(origin + Vector3.new(math.cos(angle) * start, 0, math.sin(angle) * start), color, Vector3.new(1, 0.4, 1), duration + 0.2)
+ 		if name then p.Name = name end
+ 		p.CFrame *= CFrame.Angles(0, -angle, 0)
+ 		Tween:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
+@@ -167,7 +169,11 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
+ 	end
+ 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
+ 	if cue.Kind == "Telegraph" and d.kind then
+-		local duration = math.max(0.1, (tonumber(d.impact) or cue.Time + 1) - cue.Time)
++		-- Count down to the server's impact instant. Timing (impact - send time) from arrival closes late by the
++		-- cue's network delay. CombatHud and FighterAnimations use the same rule (TIMING_CONTRACT: telegraph
++		-- countdowns end at the server impact time).
++		local now = workspace:GetServerTimeNow()
++		local duration = math.max(0.1, (tonumber(d.impact) or now + 1) - now)
+ 		local twins = TWINS[tostring(d.move)] and type(d.ox) == "number" and type(d.oz) == "number"
+ 		if d.kind == "Breath" and type(d.ox) == "number" then lane(Vector3.new(d.ox, origin.Y + 0.4, d.oz), origin, color, duration)
+ 		-- Lightning Spear strikes the same segment a charge does, so it draws the same lane (expansion R-01).
+@@ -186,13 +192,23 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
+ 			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 0.7
+ 			trackArea(p, cue.Source)
+ 		else
++			-- Each front leaves at the server's start + i * interval (BossHazards), so the drawn front sits on the
++			-- hit band. A front already under way when the cue arrives starts part of the way out.
++			local name = if TWINS[tostring(d.move)] then "TwinsWave" else nil
++			local life = radius / speed
++			local start = tonumber(d.start) or workspace:GetServerTimeNow()
+ 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
+-				local pending: thread
+-				pending = task.delay(i * (tonumber(d.interval) or 1), function()
+-					pendingWaves[pending] = nil
+-					ring(origin, radius, radius / speed, color, if TWINS[tostring(d.move)] then "TwinsWave" else nil)
+-				end)
+-				pendingWaves[pending] = cue.Source
++				local wait = start + i * (tonumber(d.interval) or 1) - workspace:GetServerTimeNow()
++				if wait >= 0 then
++					local pending: thread
++					pending = task.delay(wait, function()
++						pendingWaves[pending] = nil
++						ring(origin, radius, life, color, name)
++					end)
++					pendingWaves[pending] = cue.Source
++				elseif -wait < life then
++					ring(origin, radius, life + wait, color, name, -wait / life)
++				end
+ 			end
+ 		end
+ 	elseif cue.Kind == "BossProjectile" then

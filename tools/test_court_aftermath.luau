@@ -7,7 +7,7 @@
 --   2. the server: the real WorldService mirrors the felled bosses into the attribute the scene reads, and BossArenas
 --      builds the court model where the scene looks for it, with the carving's face, size and colour the copy uses;
 --   2b. the approach and the fight: the sealed gate names the office, the card's direction word matches the compass,
---      the catalogue carries the oath, and the phase and enrage banner shows a cue's line under its name;
+--      the survivor's enrage cue carries the carving's oath and the banner shows it under the cue's name;
 --   3. the client: the real CourtAftermath code, on a stand-in court with the real piece names, changes nothing without
 --      the pair; with it, puts out the braziers, shows the second reading and hides the server's carving; does the same
 --      for pieces that stream in later; follows a rebuilt court; and puts everything back if the pair leaves the
@@ -156,6 +156,16 @@ check("the Twins' card walks the west wall the way the compass shows", has(objec
 	and not has(objectives, "then " .. wrong .. " along the court's west wall"))
 check("the catalogue's carving type carries the oath and the second reading",
 	has(read("src/shared/NarrativeCatalog.luau"), "Oath: string?") and has(read("src/shared/NarrativeCatalog.luau"), "After: string?"))
+local duo = read("src/server/Services/BossDuo.luau")
+check("the survivor's enrage cue carries the court's oath as its line", has(duo, "line = oathLine(bossId)")
+	and string.find(duo, 'Characters%.Cue%("BossEnrage".-line = oathLine%(bossId%)') ~= nil)
+do
+	local oathLine = luau.load(body(duo, "local function oathLine(") .. "\nreturn oathLine",
+		{ environment = setmetatable({ Narrative = { Carvings = Narrative.Carvings } }, { __index = _G }) })()
+	local oath = Narrative.Carvings.TwinOath and Narrative.Carvings.TwinOath.Oath
+	check("oathLine finds the pair's oath through the carving's court", oath ~= nil and oathLine("TwinSentinels") == oath)
+	check("oathLine gives nothing for a boss without a carving", oathLine("AzureWyrm") == nil)
+end
 local ui = read("src/client/Controllers/InterfaceController.luau")
 check("the phase and enrage banner shows the cue's line under its name",
 	has(ui, 'self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), 2.4)'))

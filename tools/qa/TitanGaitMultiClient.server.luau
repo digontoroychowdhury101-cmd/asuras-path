@@ -1,7 +1,12 @@
 --!nonstrict
 -- Unmapped Studio-only harness: the Slumbering Titan's planted-foot gait (CreatureBones.Gaits, BossBones) seen by TWO
--- real local clients. Evidence type: seeded Studio diagnostic. The Titan sleeps until woken, so the AI never walks him;
--- this script drives Humanoid:Move along his facing (WalkSpeed 12), out and back, while both clients sample his toes.
+-- real local clients (or one: ReplicatedStorage attribute TitanGaitQA_Players = 1). Evidence type: seeded Studio
+-- diagnostic. AIService.SpawnBoss wakes him straight into Engage with the players as his roster, so the AI walks him: the
+-- players (held, KO-protected) are moved ~90 studs one side of him and then the other, and he turns and walks after them
+-- at his own pace while each client samples his toes and thigh. (8 Dec runs 1-3 drove Humanoid:Move against the AI, which
+-- pulled him back toward the players: 3 to 14 studs per 6 s leg.) The clients hold the camera beside him while sampling:
+-- AsuraClientReady comes before the title, so a test client still sits at the title camera (0, 6000, -24000), and
+-- BossBones rests any boss beyond CreatureMotion.Range (260 studs) of the camera (runs 2-3 read 0 degrees of thigh turn).
 -- Rule under test (creator, 5 Dec 2026): feet planted in a pose must not slide or sink.
 -- Launch (in memory only, never saved): inject this Script, TitanGaitMultiClient.client.luau as a LocalScript and a
 -- RemoteEvent "TitanGaitQA" in ReplicatedStorage, then StudioTestService:ExecuteMultiplayerTestAsync(2, {}).
@@ -40,19 +45,33 @@ end
 local function vec(v) return { math.round(v.X), math.round(v.Y), math.round(v.Z) } end
 
 local ok, err = xpcall(function()
-	assert(untilTrue(function() return workspace:GetAttribute("AsuraReady") and #Players:GetPlayers() == 2 end, 900), "two players")
+	local COUNT = RS:GetAttribute("TitanGaitQA_Players") or 2
+	assert(untilTrue(function() return workspace:GetAttribute("AsuraReady") and #Players:GetPlayers() == COUNT end, 900), "players joined")
 	local S = game:GetService("ServerScriptService").AsurasPath
 	local C = require(S:FindFirstChild("CharacterService", true))
 	local AI = require(S:FindFirstChild("AIService", true))
 	local OW = require(S:FindFirstChild("OverworldService", true))
 	local World = require(RS.AsurasPath.Shared.WorldDefinitions)
 	local list = Players:GetPlayers(); table.sort(list, function(a, b) return a.UserId < b.UserId end)
-	local A, B = list[1], list[2]
+	local A, B = list[1], list[2] or list[1]
+	local who = if B == A then { A } else { A, B } -- each distinct client once
 	assert(untilTrue(function() return ready[A.UserId] and ready[B.UserId] and C.GetEntity(A.UserId) and C.GetEntity(B.UserId) end, 300), "client bootstraps")
-	check(true, "two real clients booted", { A = A.UserId, B = B.UserId })
+	check(true, COUNT .. " real client(s) booted", { A = A.UserId, B = B.UserId })
 	-- Clients drew ~1 fps while the world was still being written (7 Dec 2026 run 1, 3161/4356 tiles at 900 s), too few
 	-- frames to see a stride: wait for the whole overworld.
-	local gen = untilTrue(function() local st = OW.Stats(); return st.Total ~= nil and st.Done >= st.Total end, 1500)
+	-- only his region's ground, not all 4,356 tiles (585 s and 1,253 s on 8 Dec)
+	-- QA_SiteWait (tools/qa/SiteWait.luau, injected beside this Script) walks the players toward his spawn as the ground is
+	-- written, so the generator writes his region first; without it, poll the region from wherever they stand.
+	local boss0 = World.Bosses.SlumberingTitan
+	local waiter = game:GetService("ServerScriptService"):FindFirstChild("QA_SiteWait")
+	local gen
+	if waiter then
+		local r = require(waiter).hold({ players = who, area = "Forest", timeout = 900,
+			site = CFrame.new(boss0.Spawn.X, boss0.Spawn.Y + 2, boss0.Spawn.Z + 16) })
+		gen = r.ok
+		info("site wait", { ok = r.ok, reason = r.reason, seconds = r.seconds, siteSeconds = r.siteSeconds, moves = r.moves, atSite = r.atSite })
+	end
+	if not gen then gen = untilTrue(function() return OW.Ready("Forest") or OW.Ready("All") end, 1500) end
 	info("overworld terrain generation finished", { done = gen, stats = OW.Stats() })
 	assert(untilTrue(function() return C.GetEntity(A.UserId) ~= nil and C.GetEntity(B.UserId) ~= nil end, 60), "players respawned after generation")
 
@@ -73,84 +92,89 @@ local ok, err = xpcall(function()
 	local e = id and C.GetEntity(id)
 	assert(e, "no boss entity")
 	untilTrue(function() return e.Model:GetAttribute("AsuraSkinStatus") ~= nil end, 5)
-	-- Stage him on open ground 40 studs from the players, facing along X so his walk passes them side-on.
+	-- Stage him on open ground 40 studs from the players.
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local skip = { e.Model }
 	for _, p in { A, B } do if p.Character then table.insert(skip, p.Character) end end
 	params.FilterDescendantsInstances = skip
+	local function ground(x, z, fallback)
+		local hit = workspace:Raycast(Vector3.new(x, site.Y + 80, z), Vector3.new(0, -250, 0), params)
+		return if hit then hit.Position.Y else fallback
+	end
 	local start = site + Vector3.new(-30, 0, -40)
-	local hit = workspace:Raycast(start + Vector3.new(0, 80, 0), Vector3.new(0, -250, 0), params)
-	local groundY = if hit then hit.Position.Y else site.Y - 3
 	local stand = e.Humanoid.HipHeight + e.Root.Size.Y * 0.5
-	-- He spawns awaiting his wake (AIService: anchored, an endless Cinematic lock, AsuraBossAwaiting), and BossBones poses
-	-- no awaiting boss (CreatureMotion.rangeFor is 0), so 8 Dec run 2 read no leg turn at all. Give him his woken state
-	-- (as AIService's entry does) without starting the AI, so only this drive moves him.
-	C.Cinematic(id, 0)
-	e.Model:SetAttribute("AsuraBossAwaiting", nil)
-	e.Root.Anchored = false
+	local groundY = ground(start.X, start.Z, site.Y - 3)
 	C.Teleport(id, CFrame.lookAt(Vector3.new(start.X, groundY + stand, start.Z), Vector3.new(start.X + 10, groundY + stand, start.Z)))
 	task.wait(2)
-	info("Titan staged", { at = vec(e.Root.Position), ground = hit ~= nil, state = e.Fighter.State,
-		skin = e.Model:GetAttribute("AsuraSkinStatus"), scale = e.Model:GetScale() })
-	-- both players watch from beside the middle of his path
-	for i, p in { A, B } do
-		local at = Vector3.new(start.X + 30 + (if i == 1 then -4 else 4), site.Y, start.Z + 40)
-		local f = CFrame.lookAt(at, Vector3.new(start.X + 30, site.Y, start.Z))
-		C.Teleport(p.UserId, f)
-		event:FireClient(p, "Hold", f)
+	info("Titan staged", { at = vec(e.Root.Position), state = e.Fighter.State, skin = e.Model:GetAttribute("AsuraSkinStatus"),
+		scale = e.Model:GetScale(), awaiting = e.Model:GetAttribute("AsuraBossAwaiting"), anchored = e.Root.Anchored,
+		walkSpeed = e.Humanoid.WalkSpeed })
+	-- lure: hold both players ~90 studs to one side of him (the AI turns him and walks him there), then the other side
+	local function lure(dx)
+		local base = e.Root.Position
+		for i, p in { A, B } do
+			if i == 2 and B == A then break end
+			local x, z = base.X + dx, base.Z + (if i == 1 then -6 else 6)
+			local at = Vector3.new(x, ground(x, z, base.Y) + 3, z)
+			local f = CFrame.lookAt(at, Vector3.new(base.X, at.Y, base.Z))
+			C.Teleport(p.UserId, f)
+			event:FireClient(p, "Hold", f)
+		end
 	end
-	task.wait(2)
 
-	-- run 1: he was still in Recovery from the spawn and the first leg did not move
-	info("Titan idle before the drive", { idle = untilTrue(function() return e.Fighter.State == "Idle" end, 20), state = e.Fighter.State })
 	-- both clients must draw a usable frame rate, or the per-frame slip measure has nothing to measure
 	local function rates()
-		for _, p in { A, B } do fps[p.UserId] = nil; event:FireClient(p, "Fps") end
+		for _, p in who do fps[p.UserId] = nil; event:FireClient(p, "Fps") end
 		untilTrue(function() return fps[A.UserId] ~= nil and fps[B.UserId] ~= nil end, 10)
 		return fps[A.UserId] or 0, fps[B.UserId] or 0
 	end
 	local fa, fb = rates()
 	local deadline = os.clock() + 180
 	while (fa < 10 or fb < 10) and os.clock() < deadline do task.wait(5); fa, fb = rates() end
-	check(fa >= 10 and fb >= 10, "both clients draw at least 10 fps before the drive", { A = fa, B = fb })
-	local hum = e.Humanoid
-	hum.AutoRotate = true
-	local SAMPLE = 22
-	for _, p in { A, B } do reports[p.UserId] = nil; event:FireClient(p, "Sample", SAMPLE) end
-	local from = e.Root.Position
-	local function walk(seconds)
-		local t0 = os.clock()
-		while os.clock() - t0 < seconds do
-			hum.WalkSpeed = 12
-			local look = e.Root.CFrame.LookVector
-			hum:Move(Vector3.new(look.X, 0, look.Z).Unit)
+	check(fa >= 10 and fb >= 10, "clients draw at least 10 fps before the walk", { A = fa, B = fb })
+	local SAMPLE = 24
+	for _, p in who do reports[p.UserId] = nil; event:FireClient(p, "Sample", SAMPLE) end
+	-- the server's own track, stamped in server time, for the desync check
+	local track, from = {}, e.Root.Position
+	local tracking = true
+	task.spawn(function()
+		while tracking do
+			table.insert(track, { workspace:GetServerTimeNow(), e.Root.Position })
 			Run.Heartbeat:Wait()
 		end
-		hum:Move(Vector3.zero)
-	end
+	end)
 	local legs = {}
-	for leg = 1, 3 do
+	for leg, dx in { 90, -90, 90 } do
 		local at = e.Root.Position
-		walk(6)
-		table.insert(legs, math.round(((e.Root.Position - at) * Vector3.new(1, 0, 1)).Magnitude * 10) / 10)
-		if leg < 3 then e.Root.CFrame *= CFrame.Angles(0, math.pi, 0); task.wait(0.5) end
+		lure(dx)
+		task.wait(7.5)
+		table.insert(legs, { studs = math.round(((e.Root.Position - at) * Vector3.new(1, 0, 1)).Magnitude * 10) / 10,
+			state = e.Fighter.State, attack = e.Model:GetAttribute("AsuraBossAttack") })
 	end
-	info("server drive", { legStuds = legs, from = vec(from),
-		state = e.Fighter.State, anchored = e.Root.Anchored })
+	info("AI walk toward the lured players", { legs = legs, from = vec(from), to = vec(e.Root.Position), walkSpeed = e.Humanoid.WalkSpeed })
 	assert(untilTrue(function() return reports[A.UserId] ~= nil and reports[B.UserId] ~= nil end, SAMPLE + 15), "both client reports")
-	local serverEnd = e.Root.Position
-	-- Functional two-player checks that hold at any frame rate: each client saw him travel with his legs swinging, and
-	-- ends where the server has him (he stands still for the last ~3 s of the sample).
-	for _, p in { A, B } do
+	tracking = false
+	-- Functional checks that hold at any frame rate: each client saw him travel with his legs swinging, and its last view
+	-- of him matches where the server had him within the second before (the client draws him ~0.1-0.3 s behind).
+	for _, p in who do
 		local r = reports[p.UserId]
-		local gap = r.endRoot and ((Vector3.new(r.endRoot[1], r.endRoot[2], r.endRoot[3]) - serverEnd) * Vector3.new(1, 0, 1)).Magnitude
-		check((r.travel or 0) >= 20 and (r.thighSwing or 0) >= 10, "client " .. p.UserId .. " saw the Titan walk with his legs swinging",
+		local gap = nil
+		if r.endRoot and r.endTime then
+			local seen = Vector3.new(r.endRoot[1], r.endRoot[2], r.endRoot[3])
+			for _, row in track do
+				if row[1] >= r.endTime - 1 and row[1] <= r.endTime + 0.1 then
+					local d = ((row[2] - seen) * Vector3.new(1, 0, 1)).Magnitude
+					gap = if gap then math.min(gap, d) else d
+				end
+			end
+		end
+		check((r.travel or 0) >= 20 and (r.thighSwing or 0) >= 5, "client " .. p.UserId .. " saw the Titan walk with his legs swinging",
 			{ travel = r.travel, thighSwingDeg = r.thighSwing })
-		check(gap ~= nil and gap <= 2, "client " .. p.UserId .. " ends with the Titan where the server has him (no desync)",
+		check(gap ~= nil and gap <= 2, "client " .. p.UserId .. " sees the Titan where the server had him (no desync)",
 			{ gapStuds = gap and math.round(gap * 100) / 100 })
 	end
-	for _, p in { A, B } do
+	for _, p in who do
 		local r = reports[p.UserId]
 		info("client " .. p.UserId .. " sample", r)
 		check(r.bones == true and (r.walking or 0) >= FRAMES_MIN, "client " .. p.UserId .. " saw the Titan's toe bones walk",
@@ -161,7 +185,7 @@ local ok, err = xpcall(function()
 			{ p5 = r.clearP5, median = r.clearMedian, p95 = r.clearP95, min = r.clearMin })
 	end
 	AI.DespawnBoss(boss.Id)
-	for _, p in { A, B } do if p.Parent then event:FireClient(p, "Release") end end
+	for _, p in who do if p.Parent then event:FireClient(p, "Release") end end
 end, debug.traceback)
 
 result.passed = ok

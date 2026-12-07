@@ -100,7 +100,8 @@ do
 	local ok, walked, worst = true, 0, 0
 	for _, e in O.Edges do
 		local key = e.A .. ">" .. e.B
-		if carried[key] then continue end
+		-- overlaid edges run on ground walked elsewhere (the S1 road, the Frostmere way; test_altar_ids)
+		if carried[key] or O.TerrainDef.Overlaid[key] then continue end
 		local pts = {}
 		if roads[key] then
 			for _, p in roads[key].Points do table.insert(pts, { p[1], p[2] }) end
@@ -147,6 +148,7 @@ check("every landmark has a silhouette", (function()
 end)())
 check("every landmark has a far silhouette (1-6 boxes, positive sizes, FarBeyond)", (function()
 	for _, l in O.Landmarks do
+		if l.Kit then continue end -- a map entry for a LandmarkLayout kit builds no Part massing and no far silhouette
 		if not l.Silhouette or #l.Silhouette < 1 or #l.Silhouette > 6 or not l.FarBeyond or l.FarBeyond <= 0 then return false end
 		for _, b in l.Silhouette do
 			if #b ~= 6 or b[4] <= 0 or b[5] <= 0 or b[6] <= 0 then return false end

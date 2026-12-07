@@ -66,7 +66,9 @@ end
 -- moves only within x -4625..-3825, z -7825..-7000 on this grid (up to 33.0 studs); -15228.8 on the sum.
 -- Re-baselined Frostmere Ossuary: the TowerFoot pad grows to 228 by 192 (X -1758) under the bell tower's whole footprint; the ground
 -- moves only round the tower plinth east of Baize's court; -66670.1 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249408.4453) < 1e-8 * 179249408.4453)
+-- Re-baselined win-134 (divide rim, 8 Dec): the optional road from the gully mouth over the divide crest to the Overlook (G0_DivideRim,
+-- road-only); the ground moves only within x -5700..-4925, z -3400..-3025 (up to 6.5 studs); +474.5 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249882.9291) < 1e-8 * 179249882.9291)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

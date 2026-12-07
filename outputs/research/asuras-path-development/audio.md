@@ -498,4 +498,25 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 - **Cost:** 226 credits for 27 takes of 10 sounds, exactly the listed prices. This is wave 5's 226 gap: wave 5's 11,129 plus its listed 404 is this wave's before-reading, 11,533. Both waves billed their listed prices.
 - **Files:** `outputs/research/sfx-auditions-2026-12/`: raw takes in `raw/`; processed one-shots, footstep sheets and wind loops in `auditions/`, with `manifest.csv`, `metrics.json` and a listening page; the script in `scripts/`.
 - **Record:** prompts, loudness, seams, rolloff, playback limits, provisional picks and the import path are in `outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md`.
-- **Owed:** an ear ranking (agy-worker, after 22:00 on 8 Dec); the creator's yes for the 11 uploads that doc lists; then the ledger, keys, wiring, the `assets/CREDITS.md` line and the Studio checks.
+- **Uploaded (8 Dec, on the creator's yes):** 5 of the picks (`Deathblow`, `TelegraphDeflect`, `StepsStone`, `StepsSnow`, `StormHeightWind`). Ids are in `assets/SFX_AUDITIONS_UPLOADED.json`; all five were Approved at the 01:47 readback. Uploading spends no ElevenLabs credits.
+- **Owed:**
+  - the ear ranking (agy-worker, after 22:00 on 8 Dec), then up to 6 more uploads;
+  - the `PresentationAssets.Audio` keys;
+  - the wiring (Combat Systems' timing answers are in SFX_AUDITIONS.md section 7);
+  - the `assets/CREDITS.md` line;
+  - the Studio checks.
+
+## Wave 7: canon re-voices C9 and C2/C4 (8 Dec 2026, opening-voice chat, creator-approved)
+
+- **Counter (`account_get_usage`, Starter):** 11,759 of 40,000 before, 12,199 after; overage 0 USD. Each line was priced with `estimate_only` first, then generated once on `eleven_v4`, plain text, in the speaker's existing voice.
+- **Cost:** listed prices 48 (Lin, C9 greeting) + 392 (Hermit, C2/C4 weakness line) = 440, billed as listed.
+- **Files:** raw takes in `audio/voice_revoice/`; normalised with each speaker's group gain (Lin +7.3 dB, Hermit +5.1 dB) and a -2.0 dBFS limiter to `audio/normalised/voice_revoice/`; rows in `manifest_revoice.csv`; script `normalise_revoice.py`.
+- **Upload (8 Dec):** ids in `assets/CANON_REVOICE_UPLOADED.json`. Canon-world swaps them into `Voice_Lin_Greeting` and `Voice_Hermit_Weakness`.
+- **Record:** `outputs/research/opening-voice/OPENING_VO.md` section 9.
+
+## Wave 8: Skarn sound auditions (8 Dec 2026, ElevenLabs SFX chat, orchestrator item)
+
+- **Counter (`account_get_usage`, Starter):** 12,199 of 40,000 before, 12,352 after; overage 0 USD. The `estimate_only` call quoted 461, but each take billed at the usual per-second rate.
+- **Cost:** 153 credits for 14 takes of 5 sounds (wing whump, bolt crack and roll, ring hiss, roar, storm bed), each generated once on `eleven_text_to_sound_v3`.
+- **Files:** raw takes `outputs/research/sfx-auditions-2026-12/raw/skarn_*.mp3`; processed files and a listening page in `auditions/skarn/`; `process_auditions.py --set skarn`.
+- **Record:** prompts, measurements, provisional picks and proposed settings are in `SFX_AUDITIONS.md` section 12. Nothing is uploaded; the picks wait for the ear ranking, and the wiring goes through the Wyrm chat and Combat Systems.

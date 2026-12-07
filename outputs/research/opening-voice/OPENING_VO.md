@@ -112,3 +112,20 @@ Uploaded 8 Dec 2026, about 00:30 AEDT, as Audio assets through Open Cloud `asset
 - The screen keeps its own clock from the line table. Audio follows the clock; the clock never waits for audio.
 - Measure each clip's phrase starts locally and record them as clip offsets.
 - Upload only normalised files; ledger rows first, ids into `PresentationAssets` only once Approved.
+
+## 9. Canon re-voices C9 and C2/C4 (8 Dec 2026)
+
+The creator approved re-recording these two lines (orchestrator, 01:26 on 8 Dec). Canon-world wrote the text and keeps the wiring: it changes the subtitle text in `NarrativeCatalog.luau` and swaps the ids in `PresentationAssets.Audio` in one commit. Each clip replaces its key's id in place, and there are no new keys.
+
+| Key | Canon | Text (subtitle, word for word) | Voice | Normalised file | Length (s) | LUFS raw → normalised | Peak (dBFS) | Asset id | Moderation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Voice_Lin_Greeting` | C9 | Your soul cannot cross while six chains hold it. | Lin (Simone, `UrHwYe995WqRWGlA4spv`) | `voice_revoice/lin_greeting_c9.mp3` | 3.63 | -27.1 → -20.3 | -3.3 | `95251951403090` | Approved |
+| `Voice_Hermit_Weakness` | C2 with C4 | Deflect the Abbot's discipline, evade his hunger. Leap the frost beast's sweep. Strike the colossus at the ankles; separate the twin sentinels before their grief becomes one. | Hermit (Arkadius, `O4uxPTtvgxrA0QCLHI1J`) | `voice_revoice/hermit_weakness_c2.mp3` | 13.17 | -24.5 → -20.2 | -2.3 | `119655910739138` | Approved |
+
+- **Settings:** the same as each speaker's current clips. Model `eleven_v4`, plain text, no tags, one generation each, no retakes.
+- **Normalising:** `audio/normalised/normalise_revoice.py` applies each speaker's group gain from `manifest.csv` (Lin +7.3 dB, Hermit +5.1 dB), then the -2.0 dBFS limiter. No trim. The rows are in `manifest_revoice.csv`, and the raw takes are in `audio/voice_revoice/`.
+- **Counter:** 11,759 of 40,000 before and 12,199 after, with overage 0 USD. That is exactly the listed 48 + 392 = 440; the estimates were 48 and 391.5.
+- **Check:** ElevenLabs Scribe, at 0 credits, returns both texts word for word. Lin's take is 3.68 s spoken and the Hermit's 13.2 s. Scribe confirms the wording and timing, not pronunciation.
+- **Playback:** the Hermit's clip is over 12 s, but NPC lines play with `"ClipLength"` (`SpatialAudio.luau:167`), so nothing cuts it short.
+- **Ledger:** `assets/CANON_REVOICE_UPLOADED.json`, in the same row format as `OPENING_VO_UPLOADED.json`.
+- **Owed:** canon-world's wiring commit, and the agy listening audit after 22:00 on 8 Dec, together with the four opening clips.

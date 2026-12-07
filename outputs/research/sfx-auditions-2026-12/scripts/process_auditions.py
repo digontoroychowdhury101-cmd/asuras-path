@@ -28,6 +28,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--set", default="combat", choices=("combat", "skarn"),
+                help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -69,7 +71,24 @@ SOUNDS = {
     "wind_storm": dict(cls="bed", label="Storm-height wind loop", secs=10.0, infl=0.4, loop=True,
         prompt="Howling high-altitude storm wind over a bare mountain summit, strong steady gale with slow surging gusts and a low moaning whistle. No rain, no thunder, no voices, no music.",
         takes={"a": "nqTvC0l5rn73lCXa7kLX", "b": "AmUg8jnVgLjq2mdBLZ4U"}),
+    # Skarn, the Azure Wyrm (8 Dec 2026, about 03:40 AEDT; design notes in outputs/research/skarn-placidusax/STUDY.md section 6).
+    "skarn_whump": dict(set="skarn", cls="hit", label="Skarn: wing whump", secs=1.5, infl=0.5, loop=False,
+        prompt="Enormous leathery dragon wing downstroke: one deep heavy whump of displaced air, low sub-bass thud with a soft heavy membrane flap, felt more than heard, outdoors, dry. No voices, no roar, no music.",
+        takes={"a": "7hb3YYDMOqBCX2KBfe8u", "b": "BI9ofpBD9TrZ3qprHI8W", "c": "7ffdud2gAR9thciYTYlB"}),
+    "skarn_bolt": dict(set="skarn", cls="hit", label="Skarn: bolt crack and roll", secs=3.0, infl=0.5, loop=False,
+        prompt="Close lightning strike: an instant sharp electric crack that splits the air, then a deep rolling thunder rumble fading away across a mountain. No rain, no voices, no music.",
+        takes={"a": "j4Fsd9k5VbE7Y7gtkj0z", "b": "TkunWreOgj6PJXZkgkiD", "c": "6DYqIGiQUC7LNIvXjHLy"}),
+    "skarn_hiss": dict(set="skarn", cls="tele", label="Skarn: ring hiss", secs=1.2, infl=0.5, loop=False,
+        prompt="Rising electric hiss: crackling static charge building fast in the air, sizzling and rising in pitch and loudness, cut off sharply at its peak. No thunder, no voices, no music.",
+        takes={"a": "Mm2moBrpRiJ3zJA21seG", "b": "ct9jcvQ7P9COXa0WgT3m", "c": "chhdW0OnEIIPHm7Z53UP"}),
+    "skarn_roar": dict(set="skarn", cls="hit", label="Skarn: roar", secs=3.0, infl=0.5, loop=False,
+        prompt="Huge ancient serpent dragon roar: a deep resonant bellow with a rasping throat growl and a long reverberant tail, an enormous creature, not a lion and not human. No speech, no music.",
+        takes={"a": "FTSgndvMSccOm9woQ0M5", "b": "OZnOH0lT4qoUw7Ir7qD9", "c": "6IlwltYwQrPPD1oUFRop"}),
+    "skarn_storm": dict(set="skarn", cls="bed", label="Skarn: storm-bed rumble", secs=10.0, infl=0.4, loop=True,
+        prompt="Low distant storm rumble: continuous deep thunder rolling far off inside heavy clouds, a slow sub-bass drone with faint static crackles. No rain, no howling wind, no close strike, no voices, no music.",
+        takes={"a": "xVLdlMMbJlsMiGe6p5JU", "b": "xxPjlcuUOs9WyrY0jm7P"}),
 }
+SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
 MAX_GR = 3.0  # dB the limiter may take off the peaks
 XF = 1.0      # s, loop crossfade

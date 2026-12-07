@@ -373,13 +373,24 @@ check(Audio.stats().Voices == 0 and Audio.stats().Sources == 0, "the cap checks 
 
 -- The upload ledger and the Audio slots agree: an Approved row is wired with its own id, any other row stays blank.
 -- Rows are read by pattern (the Lune shim has no JSON decoder); each row lists cueKey and assetId first.
+-- A canon re-voice (assets/CANON_REVOICE_UPLOADED.json) replaces its key's slice id in place: once Approved, the slot
+-- carries the re-voice id and the slice row stands as history.
+local revoiced: { [string]: string } = {}
+local revoices = 0
+for key, id, state in string.gmatch(fs.readFile("assets/CANON_REVOICE_UPLOADED.json"), '"cueKey": "([%w_]+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do
+	revoices += 1
+	if state == "Approved" then revoiced[key] = id end
+end
+check(revoices == 2, "the canon re-voice ledger lists both re-voices")
 local ledger = fs.readFile("assets/RD_SLICE_AUDIO_UPLOADED.json")
 local rows = 0
 for key, id, state in string.gmatch(ledger, '"cueKey": "([%w_]+)",%s*"assetId": "([^"]+)".-"moderationState": "(%a+)"') do
 	rows += 1
 	local slot = shipped[key]
 	check(type(slot) == "string", key .. " has an Audio slot")
-	if state == "Approved" then
+	if revoiced[key] then
+		check(slot == revoiced[key], key .. " carries its Approved re-voice id")
+	elseif state == "Approved" then
 		check(slot == id, key .. " carries its Approved ledger id")
 	else
 		check(slot == "", key .. " stays blank until moderation approves it")

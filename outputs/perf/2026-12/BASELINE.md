@@ -245,11 +245,40 @@ voxels at most 200 MB, at most 8,000 parts per region.
 ### A smaller place for two-player functional checks (assessed 8 Dec, not built)
 
 **Do these first, with no game change:**
-- **Two-player harnesses should wait on their own area.** Teleport the players to their site as soon as they spawn. The
-  terrain generator writes around players first (`OverworldService.luau:534`, `focus()`, with a 3 s lead). Then wait on
-  `OverworldService.Ready("<region id>")` or `Ready("Landmark_<id>")` (`:723`; it also waits for the blockout), not on
-  all 4,356 tiles. The Titan's rerun spent 585 s waiting for every tile.
+- **Two-player harnesses should wait on their own area.** Built on 8 Dec as `tools/qa/SiteWait.luau`; see the next
+  subsection. A plain teleport to the site at spawn does not work, because the ground guard undoes it.
 - **Run two-player windows with fewer chats open.** At 23:58 the Claude processes alone held 11.5 GB.
+
+### Waiting on the site, not on every tile (`tools/qa/SiteWait.luau`, 8 Dec)
+
+The Titan's rerun spent 585 s waiting for all 4,356 tiles. `SiteWait` waits only for the ground the test needs.
+
+**Usage.** Inject the module, in memory only, as a ModuleScript named `QA_SiteWait` in ServerScriptService beside the
+harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, replace the all-tiles wait with:
+
+    local SiteWait = require(game:GetService("ServerScriptService"):WaitForChild("QA_SiteWait"))
+    local r = SiteWait.hold({ players = { A, B }, site = CFrame.new(x, y, z), area = "MountainAscent", timeout = 900 })
+    -- r.ok, r.reason, r.seconds, r.siteSeconds, r.hops, r.moves, r.atSite, r.done, r.total; one "[SiteWait]" line is printed
+
+- **`area`.**
+  - A boss court waits for its region (`BossArenas.ready`), so pass `Overworld.ReservedArenas.<Boss>.Region`.
+  - A landmark takes `"Landmark_<id>"` if LandmarkLayout gives it a TerrainBox. Today that is Bellwood, AmberfallBridge,
+    AmberfallMonastery and SaltPalace. Any other `Landmark_` id makes `Ready` wait for every tile, and the report says so.
+  - Leave it out to wait for the region under the site.
+- **`site`.** Where the players should stand, outside any court, such as the gate landing. A court puts a visitor with no
+  fight back at its gate.
+- **How it works.** Every 0.2 s the ground guard sends anyone on unwritten ground to the nearest written altar. A teleport
+  to an unwritten site is therefore undone before the generator re-ranks the tiles round the player. The helper instead:
+  1. waits on the written ground nearest the site;
+  2. moves closer as the generator writes round the players;
+  3. stands them at the site once its tile is written.
+
+  The players are KO-protected while they wait, and their previous setting is restored afterwards.
+- **Expected gain.** In the test's model the site's region was ready in 20 s, against 45 s idle at the glade. The plain
+  teleport gained nothing. This is a model, not a Studio measurement; the first harness that adopts the helper gives the
+  Studio number.
+- **Cost.** Each move is a long teleport, and costs that client an arrival stall (section 3.3). Measure after `hold()`
+  returns.
 
 **What a cut-down place would take:**
 1. **A Studio-only box switch.** For example, a workspace attribute naming a box, which these boot services read to

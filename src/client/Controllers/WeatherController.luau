@@ -224,7 +224,17 @@ function Controller.Sample(self: any)
 	end
 	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Sheltered = covered,
 		Comfort = Effects.reducedMotion() or Effects.reduced() })
-	if not self.Ambience then self.Ambience = Ambience.new() end
+	if not self.Ambience then
+		self.Ambience = Ambience.new()
+		-- Gloam's lavender sites: altar placements or route nodes, a little above the ground (EnvironmentProfiles.Gloam)
+		local G, sites = Profiles.Gloam, {}
+		for _, id in G.Sites do
+			local altar, node = Overworld.Altars[id], Overworld.Nodes[id]
+			local p: any = if altar then altar.Placement elseif node then node.Position else nil
+			if p then table.insert(sites, Vector3.new(p.X, p.Y + G.Lift, p.Z)) end
+		end
+		self.Ambience.Sites, self.Ambience.LavenderSpec = sites, { Color = G.Color, Range = G.Range, Brightness = G.Brightness }
+	end
 	self.Basin, self.Cavern = basin, cavern
 	self.Ridge, self.Comfort = ridge, Effects.reducedMotion() or Effects.reduced()
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end

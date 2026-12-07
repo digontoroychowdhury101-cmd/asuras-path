@@ -95,7 +95,7 @@ local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
 		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
 	end },
 	script = { Parent = { WorldStateController = {} } },
-	workspace = { CurrentCamera = Scene.Instance.new("Folder") },
+	workspace = { CurrentCamera = Scene.Instance.new("Folder"), GetServerTimeNow = function() return clock end },
 	task = clientTask,
 	TweenInfo = { new = function() return {} end },
 })

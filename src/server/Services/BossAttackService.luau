@@ -61,6 +61,14 @@ local function direction(vector: Vector3, fallback: Vector3): Vector3
 	local horizontal = flat(vector)
 	return if horizontal.Magnitude > 0.01 then horizontal.Unit else fallback
 end
+-- Pure: how far (studs, at most `gust`) a push along unit (dx, dz) from offset (x, z) can carry a fighter before it meets the
+-- edge of a box of half sizes (hx, hz) centred on the origin. 0 when the fighter already stands at or past that edge.
+local function gustReach(x: number, z: number, dx: number, dz: number, hx: number, hz: number, gust: number): number
+	local reach = gust
+	if dx > 1e-6 then reach = math.min(reach, (hx - x) / dx) elseif dx < -1e-6 then reach = math.min(reach, (-hx - x) / dx) end
+	if dz > 1e-6 then reach = math.min(reach, (hz - z) / dz) elseif dz < -1e-6 then reach = math.min(reach, (-hz - z) / dz) end
+	return math.max(0, reach)
+end
 local function rotate(vector: Vector3, angle: number): Vector3
 	local c, s = math.cos(angle), math.sin(angle)
 	return Vector3.new(vector.X * c - vector.Z * s, 0, vector.X * s + vector.Z * c)
@@ -227,8 +235,13 @@ local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vecto
 		if a.Gust then
 			-- Resolve defense before the gust owns any movement.
 			if Characters.ApplyArea(id, target, a.Damage, a.Posture, true) ~= "Hit" then continue end
-			local c = World.Bosses.AzureWyrm.Arena.Center
+			local arena = World.Bosses.AzureWyrm.Arena
+			local c = arena.Center
 			local outward = direction(p - Vector3.new(c.X, w.Floor, c.Z), w.Forward)
+			-- The gust stops at the fight box's edge, 42 studs short of the open rim: a hit near the edge staggers the
+			-- fighter but never throws them off the summit (PLACIDUSAX_STUDY.md 6.8). Only a fighter's own step goes over.
+			local reach = gustReach(p.X - c.X, p.Z - c.Z, outward.X, outward.Z, arena.Size.X / 2, arena.Size.Z / 2, a.Gust)
+			if reach < 1 then continue end
 			local span = 0.4
 			local attachment = Instance.new("Attachment")
 			attachment.Name = "AzureWyrmGust"
@@ -237,7 +250,7 @@ local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vecto
 			velocity.RelativeTo = Enum.ActuatorRelativeTo.World
 			velocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 			velocity.PrimaryTangentAxis, velocity.SecondaryTangentAxis = Vector3.xAxis, Vector3.zAxis
-			velocity.PlaneVelocity = Vector2.new(outward.X, outward.Z) * (a.Gust / span)
+			velocity.PlaneVelocity = Vector2.new(outward.X, outward.Z) * (reach / span)
 			velocity.MaxForce = victim.Root.AssemblyMass * 1500
 			velocity.Parent = attachment
 			attachment.Parent = victim.Root

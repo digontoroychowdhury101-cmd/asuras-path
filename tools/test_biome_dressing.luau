@@ -81,7 +81,7 @@ end
 -- (Ravine hero min 70 -> 55: cliff-stair flights on flat or sheer ground are now dropped, see STAIR_FAMILY.)
 -- Expected counts: { total min, total max, hero min, scatter min, interior min } and per-piece exact counts.
 local EXPECT = {
-	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 6, Cave_Mouth_Arch = 1, Ravine_Aqueduct_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
+	GoldenRavine = { 1100, 1900, 55, 900, 40, { Ravine_Lift_Station = 6, Cave_Mouth_Arch = 1, Ravine_Mausoleum = 1, Ravine_Span_Pylon = 4, Ravine_Rope_Post = 4, Ravine_Grotto_Landing = 1 } },
 	AridBasin = { 1200, 1900, 60, 1000, 15, { Basin_Gate_Statue = 1, Cave_Mouth_Arch = 1, Basin_Kiln_Shed = 1, Basin_Cistern_Pavilion = 1, Basin_Kiln_Stack = 2 } },
 	Snowfields = { 1200, 1900, 150, 1000, 0, { Snow_Watch_Beacon = 1, Snow_Refuge_Hut = 1, Snow_Windbreak = 8 } },
 	MountainAscent = { 1000, 1900, 60, 900, 5, { Summit_Temple_Pagoda = 1, Summit_Temple_Wing = 1, Mtn_Thousand_Steps_Gate = 1, Mtn_Lift_Station = 2, Mtn_Refuge_Hall = 1, Mtn_Pass_Gate = 1,
@@ -382,7 +382,7 @@ for _, id in B.Order do
 
 	-- Landmarks
 	for lid, lm in O.Landmarks do
-		if lm.Region == id then
+		if lm.Region == id and not lm.Kit then -- a Kit entry's model is its LandmarkLayout kit, not a dressing hero
 			local found
 			for _, h in heroes do
 				if h.Landmark and dist(h.X, h.Z, lm.Position.X, lm.Position.Z) <= LANDMARK_REACH then found = h end
@@ -775,7 +775,9 @@ do
 	local a, st = nil, nil
 	for _, h in B.build("GoldenRavine").Heroes do if h.Id == "Aqueduct" then a = h end end
 	for _, h in B.build("AridBasin").Heroes do if h.Id == "GateStatue" then st = h end end
-	check("the Aqueduct landmark hero is the slot of Amber_Aqueduct_Hero", a ~= nil and a.Landmark == true and B.Pieces[a.Piece].Key == "Amber_Aqueduct_Hero")
+	-- 8 Dec (Amberfall originality): the aqueduct hero is dropped; its slot and kit rows stay. The far side's sight lane aims at the Cliff Monastery.
+	check("no Aqueduct hero stands in Amberfall", a == nil and (B.build("GoldenRavine").Counts.Ravine_Aqueduct_Arch or 0) == 0)
+	check("the ravine's sight lane aims at the Cliff Monastery", B.Defs.GoldenRavine.Lane.Landmark == "AmberfallMonastery" and B.Defs.GoldenRavine.Lane.Hero == nil)
 	check("the GateStatue landmark hero is the slot of Saltreach_Gate_Statue", st ~= nil and st.Landmark == true and B.Pieces[st.Piece].Key == "Saltreach_Gate_Statue")
 end
 check("Snow_Watch_Beacon is Frost_Beacon_Hero (18 x 100 x 18)", B.Slots.Snow_Watch_Beacon == "Frost_Beacon_Hero" and B.Pieces.Snow_Watch_Beacon == B.Pieces.Frost_Beacon_Hero and B.Pieces.Snow_Watch_Beacon.Key == "Frost_Beacon_Hero" and within(B.Pieces.Snow_Watch_Beacon.Size[2], 100))
@@ -943,8 +945,9 @@ for _, id in B.Order do
 	check(tag .. ": " .. #sites .. " sites, each with a record", #sites >= 3 and #P.Sites == #sites)
 	local siteIds = {}
 	for _, r in P.Sites do siteIds[r.Id] = r end
-	for aid, a in O.Altars do if a.Region == id then check(tag .. ": the altar " .. aid .. " is a site", siteIds[aid] ~= nil) end end
-	for lid, lm in O.Landmarks do if lm.Region == id then check(tag .. ": the landmark " .. lid .. " is a site", siteIds["Landmark_" .. lid] ~= nil) end end
+	for aid, a in O.Altars do if a.Region == id then check(tag .. ": the altar " .. aid .. (if B.CourtOwned[aid] then " is the court's, not a site" else " is a site"), (siteIds[aid] ~= nil) ~= (B.CourtOwned[aid] == true)) end end
+	-- a Kit entry is not a site: a ruin set round the Cliff Monastery's origin would stand on its ledge inside the chasm wall
+	for lid, lm in O.Landmarks do if lm.Region == id then check(tag .. ": the landmark " .. lid .. (if lm.Kit then " is not a site" else " is a site"), (siteIds["Landmark_" .. lid] ~= nil) ~= (lm.Kit ~= nil)) end end
 	local bySite = {}
 	for _, p in P.Placements do
 		if p.Kind == "Set" then bySite[p.Site] = bySite[p.Site] or {}; table.insert(bySite[p.Site], p) end
@@ -1089,8 +1092,10 @@ for name in B.Pieces do if not usedPieces[name] and not familyUsed(name) then ta
 table.sort(unplaced)
 -- (the two uploaded kits may leave up to 20% of their own pieces unused per biome; that bound is checked per biome above)
 local unplacedOther = {}
+-- Slots kept on purpose with nothing placed: the aqueduct hero, dropped on 8 Dec (Amberfall originality); its kit rows stay.
+local RETIRED = { Ravine_Aqueduct_Arch = true }
 for _, name in unplaced do
-	local inKit = false
+	local inKit = RETIRED[name] == true
 	for _, rows in KITS do for _, m in rows do if m[1] == name then inKit = true end end end
 	if not inKit then table.insert(unplacedOther, name) end
 end

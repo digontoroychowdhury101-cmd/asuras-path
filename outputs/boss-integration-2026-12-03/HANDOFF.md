@@ -851,3 +851,62 @@ This is the two-player result, kept apart from the single-client one (6 December
 - Pose the knockout kneel as a disciple at table: both knees down, head bowed. Combat Systems checks the deathblow reach.
 - Afterwards, for that player: a descent ribbon, "The bowl is full. Who filled it?", and the broken chain lying slack by the tablet.
 - Keep the first keepers' carvings nameless.
+
+## Skarn at a Placidusax scale, with moving wings (7–8 December 2026), single client only
+
+**Creator, 5 Dec:** "He is far too small" and "his wings do not move, barely anything moves he just hovers in he air". The orchestrator set the target at 50–60 studs nose to tail, and the code landed in 7e478e8.
+
+**Research.** `wyrm-apex/research/PLACIDUSAX_STUDY.md` (agy-worker, from wiki pages and gameplay videos) covers scale, locomotion, the moveset, VFX and SFX, plus ten takeaways. It is for function and feel only: no likeness, and the lightning stays azure and white.
+
+**Size.**
+- Scale goes from 2.2 to 5.8. The skinned template is 9.51 studs long at scale 1.
+- In Play, Skarn measures 55.2 long, 16.5 tall and 20.7 wide.
+- The AzureTail reach goes from 30 to 34 studs, because the tail tip lies about 35 studs behind the root.
+- The 200-stud orbit plus his 17-stud half hull fits inside the 440 box.
+- The boss cinematic camera already frames him whole, since its span clamps at 40.
+- The sole drop scales with him.
+
+**Motion.** It is rotations only, except Hips, which the joint-chain rule lets move.
+- **Wings aloft:** a 2 s beat, +38/−32° at the humerus, with the tip whipping 26° and 0.75 rad behind. Before, this was a 0.9 s flutter at ±34°.
+- **Wings on the ground:** a breathing half-fold. WingSweep flares them to 46°.
+- **Body:** a new Hover role heaves Spine1 ±6° with the beat. The Hips rise 0–3.6 studs on each beat aloft and never sink, fading over about 0.4 s at take-off and landing.
+- **Neck and tail:** neck weight 0.3 → 0.45, tail 0.2 → 0.35.
+
+**Play, single client (8 Dec), WyrmScaleQA in memory, passed 8/8 twice.**
+- Run 1 tested digest 92983582 at e725b5c; run 2 tested digest 43679271 at 3d1f93a. The figures were the same in both runs:
+  - His lowest skinned point sits +0.07 studs above the floor, measured on the bind box.
+  - His root stays inside the fight box.
+  - His highest root height is 51 studs above the floor.
+  - The player never sank.
+  - All six moves were cued in 90 s.
+- His client bones moved as designed:
+  - wings: a 38° humerus beat aloft and 53° in WingSweep, with a 26° tip
+  - tail: 12° at Tail9
+  - hips: a 0–3.6 stud heave
+- Development was saved as **v436** at digest 43679271, after PreSaveAssetCheck PASS (52).
+- Another session synced into Studio during my turn both times. The first sync blocked the run 1 save. For run 2, re-syncing 3d1f93a restored the tested digest before the save (see `work/STUDIO_QUEUE.md`).
+
+**Captures (`wyrm-apex/play/`).** Before, at 2.2: `skinned_fight_wide.jpg` and `skinned_fight_close.jpg`. After, at 5.8: `rescale_after_wide.jpg`, his whole body beside the 20-stud DescendingThunder rings, and `rescale_after_close.jpg`, wings raised over the player's hat.
+
+**Found in Play, now fixed in code.** The WingSweep gust pushed a hit fighter 40 studs outward from the centre. The fight box ends 42 studs short of the open rim, so near the edge the gust threw the idle test player off the summit. The gust now stops at the box edge: a hit 10 studs inside it carries the fighter 10 studs, and a hit at the edge still lands its damage but pushes nothing (`test_wyrm_kit` 45/0). Only a fighter's own step can now take them over the rim. Still to recheck in Play.
+
+**Next.**
+- The two-player court harness at 5.8. It is not run yet; its thresholds now scale with him.
+- The Storm Crown kit.
+- The boss-storytelling items: the jade chain shard, the kneeling figure at death, the CourtAftermath row, and the Abbot's peak text.
+
+## Titan gait harness: offline diagnosis of the two-player runs (8 December 2026)
+
+Runs 2 and 3 of the two-player gait check above failed in the harness, not the gait code:
+- **0° thigh turn: the camera.** `AsuraClientReady` is set just before `TitleScreen.Run` (`Bootstrap.client.luau` 283), so a test client reports ready while still on the title. Its camera is the title's, near (0, 6000, -24000), about 24,000 studs from the Titan. BossBones skips any boss beyond `CreatureMotion.Range` (260 studs) of the camera, so it rested him on every frame. The 6 December single-client run had passed the title.
+- **The Wyrm change (7e478e8) is not involved.** It adds a `Hover` profile, and `Map.Hover` is nil for the Titan, so his session build, ranges and scale are unchanged.
+- **Run 2's awaiting theory was wrong.** `AIService.SpawnBoss` calls `spawnBoss(id, false)`, so he wakes straight into Engage with the players as his roster.
+- **The 3–14 studs per 6 s leg:** the AI chased the players and fought the harness's `Humanoid:Move` every frame, which is why he started the drive about 35 studs toward them.
+- **Harness fixes:**
+  - Each client holds the camera 70 studs beside him while sampling, bound one step after TitleMotion's `RenderPriority.Last`.
+  - The thigh is read as a turn angle (`ToAxisAngle`).
+  - The AI walks him: the held, KO-protected players are moved about 90 studs to one side of him, then the other.
+  - Desync is checked against a server-time-stamped track.
+  - The harness waits for `OverworldService.Ready("Forest")` instead of all tiles.
+  - `TitanGaitQA_Players = 1` runs it single-client.
+- Confirmation is queued as Studio slot #15, single-client.

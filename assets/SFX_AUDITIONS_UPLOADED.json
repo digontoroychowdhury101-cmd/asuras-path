@@ -1,0 +1,67 @@
+{
+ "note": "SFX auditions (Dec 2026): ElevenLabs sound effects (Starter plan) processed under outputs/research/sfx-auditions-2026-12/auditions (manifest.csv; SFX_AUDITIONS.md). Uploaded 8 Dec 2026 after the creator's yes. Asset ids and moderation states come from Open Cloud assets/v1 readback. Only Approved rows may be exposed in PresentationAssets.Audio; Reviewing rows stay out until a readback shows Approved. regions are Sound.PlaybackRegion times in seconds, one footstep each. Not wired yet; Combat Systems' timing answers are in SFX_AUDITIONS.md section 7. The deflect pool, guard break, perilous and clear cues and the boss slam wait for the listening ranking.",
+ "audio": {
+  "Deathblow": {
+   "cueKey": "Deathblow",
+   "assetId": "rbxassetid://128601330262161",
+   "operationId": "1144e331-1666-438d-b63b-e19e4bccf2ae",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/deathblow_c.ogg",
+   "sha256": "97e26a70495b0afd92bda51ec20783e029b3da32a69d5e6a9ecd393c7e783df7",
+   "seconds": 1.472,
+   "uploaded": "2026-12-08",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-08 01:47 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false
+  },
+  "StepsSnow": {
+   "cueKey": "StepsSnow",
+   "assetId": "rbxassetid://86235133380319",
+   "operationId": "4503ac62-d02a-4a20-afe8-bef6633356e6",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/steps_snow_a_sheet.ogg",
+   "sha256": "e991ef84edd2de332dbc52efdf995610fc47d2474c93101090a323cae042f33d",
+   "seconds": 5.122,
+   "uploaded": "2026-12-08",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-08 01:47 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.534], [0.784, 1.258], [1.508, 2.081], [2.331, 2.93], [3.18, 3.574], [3.824, 4.433], [4.683, 5.122]]
+  },
+  "StepsStone": {
+   "cueKey": "StepsStone",
+   "assetId": "rbxassetid://107554569132087",
+   "operationId": "90eafaed-d01b-497f-9212-ef396524e9de",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/steps_stone_a_sheet.ogg",
+   "sha256": "81c5cae2b2ad839e1019de3d54dab520b8eb5e6ba6c4da08aac4a374d4a11772",
+   "seconds": 3.121,
+   "uploaded": "2026-12-08",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-08 01:47 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.306], [0.556, 0.967], [1.217, 1.518], [1.768, 2.062], [2.312, 2.56], [2.81, 3.121]]
+  },
+  "StormHeightWind": {
+   "cueKey": "StormHeightWind",
+   "assetId": "rbxassetid://126507864916852",
+   "operationId": "0193fea8-bdf5-4321-bcd1-aaf488bd4755",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/wind_storm_ab_loop.ogg",
+   "sha256": "81d548390f5d764190bbd710a15e44124197ddfa46085a96f33ccd98e4c25daf",
+   "seconds": 18.0,
+   "uploaded": "2026-12-08",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-08 01:47 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": true
+  },
+  "TelegraphDeflect": {
+   "cueKey": "TelegraphDeflect",
+   "assetId": "rbxassetid://125898685756737",
+   "operationId": "d3136b94-7e9b-4297-b45a-0878002aa7fa",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/tele_deflect_a.ogg",
+   "sha256": "25574eb378c41faf6aac47910010dd0ac33c17b34ad39b89668aefb3c9d6721f",
+   "seconds": 0.985,
+   "uploaded": "2026-12-08",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-08 01:47 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false
+  }
+ }
+}

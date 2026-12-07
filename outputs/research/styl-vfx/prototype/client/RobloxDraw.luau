@@ -1,7 +1,7 @@
 --!strict
 -- ModuleScript: ReplicatedStorage/StylVfxProto/Client/RobloxDraw
 -- Draws one slam telegraph on this client: a dark-backed ring at the hit radius, a fill that reaches the ring on the
--- impact frame, a shock ring after it, and the STYL-authored layers in Templates.GroundSlam (Windup, Impact,
+-- impact frame, a shock ring after it (for a wave, the moving front drawn as wide as its hit band), and the STYL-authored layers in Templates.GroundSlam (Windup, Impact,
 -- Recovery). Everything here is made on the client, so nothing replicates or streams; TelegraphPlayer destroys it.
 local Shared = (script.Parent :: Instance).Parent:WaitForChild("Shared")
 local EmitPlan = require(Shared:WaitForChild("EmitPlan")) :: any
@@ -333,10 +333,19 @@ function Draw.new(options: Options): (cue: any) -> any
 			else
 				local d = 2 * radius * s.Fill
 				disc.Size = Vector3.new(0.04, d, d)
-				disc.Transparency = 1 - (tone.Base + tone.Gain * s.Fill) * live
+				-- Behind a wave's front the ground is safe again, so the fill thins as the front runs out.
+				local behind = if spec.Speed then 1 - 0.6 * s.Front / radius else 1
+				disc.Transparency = 1 - (tone.Base + tone.Gain * s.Fill) * live * behind
 				disc.Color = if s.Phase == "Recovery" or s.Phase == "Done" then fillColor:Lerp(SCORCH, math.min(1, s.Fade * 2)) else fillColor
 			end
-			if s.Wave > 0 and s.Wave < 1 then
+			if spec.Speed then
+				if s.Front > 0 and s.Front < radius and live > 0.002 then
+					resize(wave, math.max(1, s.Front), options)
+					paint(wave, 0.2, 2 * Telegraph.WaveBand, nil)
+				else
+					paint(wave, 1, WAVE_WIDTH, nil)
+				end
+			elseif s.Wave > 0 and s.Wave < 1 then
 				resize(wave, radius * (0.92 + 0.28 * s.Wave), options)
 				paint(wave, 0.35 + 0.65 * s.Wave, WAVE_WIDTH * (1 - 0.6 * s.Wave), nil)
 			else
