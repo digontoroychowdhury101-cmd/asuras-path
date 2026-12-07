@@ -472,6 +472,21 @@ do
 	local ax, az = Strike.flankAim(1, 0, { { 3, 2.5 }, { 9, 0.5 } })
 	check("of two foes the one the input points at wins", ax ~= nil and az ~= nil and near(ax, 9 / math.sqrt(81.25)) and near(az, 0.5 / math.sqrt(81.25)))
 	check("a foe on top of the attacker is ignored", (Strike.flankAim(1, 0, { { 0, 0 } })) == nil)
+	-- The locked target itself: pushing toward it never turns the strike to a bystander near that line.
+	local bystander = { { 4, -9 } } -- about 24 degrees off straight ahead (-Z)
+	check("the bystander is in the cone when the lock is not considered", (Strike.flankAim(0, -1, bystander)) ~= nil)
+	check("walking in on the locked foe keeps the lock's aim", (Strike.flankAim(0, -1, bystander, 0, -8)) == nil)
+	check("a distant lock dead ahead still keeps it", (Strike.flankAim(0, -1, bystander, 0, -40)) == nil)
+	local bx = Strike.flankAim(4, -9, bystander, 0, -8)
+	check("pointing nearer the bystander than the lock goes at the bystander", bx ~= nil and bx > 0)
+	-- Two foes on one bearing: the nearer one, whichever is listed first.
+	local t1 = Strike.flankAim(1, 0, { { 4, 3 }, { 4, -3 } })
+	local t2 = Strike.flankAim(1, 0, { { 4, -3 }, { 4, 3 } })
+	local n1x, n1z = Strike.flankAim(1, 0, { { 8, 0 }, { 3, 0 } })
+	local _, m1z = Strike.flankAim(1, 0, { { 4, 3 }, { 4, -3 } })
+	local _, m2z = Strike.flankAim(1, 0, { { 4, -3 }, { 4, 3 } })
+	check("mirrored foes give the same pick in either list order", t1 ~= nil and t1 == t2 and m1z == m2z)
+	check("two foes on one line: the strike still goes down that line", near(n1x, 1) and near(n1z, 0))
 
 	-- A player's combo follow-up turns by the weapon's weight; a long pause still earns the shared rate.
 	local function degrees(weapon: string, elapsed: number): number
@@ -481,7 +496,7 @@ do
 	check("a Jian string 72, a Dao string 63", near(degrees("Jian", 0), 72) and near(degrees("Dao", 0), 63))
 	check("a Guandao holds to the 30 degree minimum", near(degrees("Guandao", 0), tracking.LinkTurnMin))
 	check("a long pause in recovery still earns the shared turn rate", near(degrees("Guandao", 0.5), tracking.StartupTurnRate * 0.5))
-	check("an enemy's follow-up keeps the shared rate", near(math.deg(Strike.turnStep("Recovery", 0, 0, 0.1)), tracking.StartupTurnRate * 0.1))
+	check("the shared turn step in recovery is the startup rate (what an enemy's follow-up gets)", near(math.deg(Strike.turnStep("Recovery", 0, 0, 0.1)), tracking.StartupTurnRate * 0.1))
 end
 
 -------------------------------------------------------------------------------------------------
@@ -494,36 +509,61 @@ do
 	local function fresh(): (any, any)
 		return Combat.new(-100, "Jian", T0), Combat.new(1, "Jian", T0)
 	end
+	local function heldAt(state: string): any
+		return { At = at, State = state, Invulnerable = false }
+	end
 	-- A deflect pressed 30 ms before the contact, whose packet arrived after it.
 	local boss, f = fresh()
 	assert(Combat.tryDeflect(f, at + 0.03, at - 0.03))
 	check("a deflect pressed before a boss thrust but arriving after it deflects",
-		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, { At = at, State = "Idle" }) == "Deflected")
-	-- The same press without the held contact is judged at resolution time, as before.
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, heldAt("Idle")) == "Deflected")
+	-- The press and the stamp both matter: the same press against a stamp 300 ms earlier is far too late.
 	boss, f = fresh()
-	check("with no held contact the rules give no grace", Combat.applyBossAttack(boss, f, at, 30, 40, "PerilousThrust", true, {}) ~= "Deflected")
+	assert(Combat.tryDeflect(f, at + 0.03, at - 0.03))
+	check("the same press does not deflect a contact stamped 300 ms before it",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, { At = at - 0.33, State = "Idle", Invulnerable = false }) ~= "Deflected")
 	-- A press stamped after the contact changes nothing, and does not turn into a block either.
 	boss, f = fresh()
 	assert(Combat.tryDeflect(f, at + 0.03, at + 0.02))
 	local hp = f.ActiveHP
 	check("a deflect pressed after the contact does not deflect it",
-		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, { At = at, State = "Idle" }) ~= "Deflected" and f.ActiveHP < hp)
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, heldAt("Idle")) ~= "Deflected" and f.ActiveHP < hp)
 	boss, f = fresh()
 	assert(Combat.tryDeflect(f, at + 0.03, at + 0.02))
 	check("nor does that late guard block a barrage that met an open fighter",
-		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, { At = at, State = "Idle" }) == "Hit")
+		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, heldAt("Idle")) == "Hit")
 	-- A dash pressed before the contact, started after it.
 	boss, f = fresh()
 	assert(Combat.tryDash(f, "Dash", at + 0.03, 1, 0, nil, at - 0.02))
 	check("a dash pressed before a boss sweep but arriving after it evades",
-		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, { At = at, State = "Idle" }) == "Whiff")
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, heldAt("Idle")) == "Whiff")
 	boss, f = fresh()
 	assert(Combat.tryDash(f, "Dash", at + 0.03, 1, 0, nil, at + 0.02))
-	check("a dash pressed after the contact does not", Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, { At = at, State = "Idle" }) ~= "Whiff")
+	check("a dash pressed after the contact does not", Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, heldAt("Idle")) ~= "Whiff")
 	-- A guard that was up at the contact and dropped during the hold still blocks.
 	boss, f = fresh()
-	check("a guard held at the contact blocks, though it was dropped since",
-		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, { At = at, State = "Blocking" }) == "Blocked")
+	assert(Combat.setGuard(f, true, at - 0.3))
+	assert(f.State == "Blocking")
+	Combat.setGuard(f, false, at + 0.01)
+	assert(Combat.tryAttack(f, "Light", at + 0.02) and f.Move ~= nil)
+	check("a guard held at the contact blocks, though it was dropped for a swing since",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, heldAt("Blocking")) == "Blocked"
+			and f.State == "Blockstun" and f.Move == nil)
+	-- Invulnerability is the contact's, not the present's.
+	boss, f = fresh()
+	Combat.cinematic(f, at + 0.02, 1.2)
+	check("invulnerability gained after the contact does not escape it",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, heldAt("Idle")) == "Hit")
+	boss, f = fresh()
+	check("invulnerability at the contact still does",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, { At = at, State = "Idle", Invulnerable = true }) == "Whiff")
+	-- A worse stun taken during the hold stays.
+	boss, f = fresh()
+	f.State, f.StateStart, f.StateEnd = "GuardBroken", at + 0.02, at + 0.02 + Settings.Stun.GuardBroken
+	local hpBefore = f.ActiveHP
+	check("a block judged at the contact does not shorten a guard break taken since",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, heldAt("Blocking")) == "Blocked"
+			and f.State == "GuardBroken" and f.StateEnd > late + 1 and f.ActiveHP < hpBefore)
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))

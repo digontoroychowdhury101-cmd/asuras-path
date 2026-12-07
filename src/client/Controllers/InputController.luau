@@ -439,7 +439,8 @@ function Controller.AttackDirection(self: InputController): Vector3
 				end
 			end
 			local m = humanoid.MoveDirection
-			local x, z = Strike.flankAim(m.X, m.Z, others)
+			local toLock = (target.Root :: BasePart).Position - root.Position
+			local x, z = Strike.flankAim(m.X, m.Z, others, toLock.X, toLock.Z)
 			if x and z then
 				return Vector3.new(x, 0, z)
 			end

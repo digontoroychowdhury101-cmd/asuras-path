@@ -54,22 +54,44 @@ One was judged moot (the dash that covers the contact instant is already the das
 | A guard raised after the contact | Not applicable (no hold) | Does not block: the contact is judged against the state it met |
 | Area pulses from spells and the Wyrm gust (`Service.ApplyArea`) | No grace | Unchanged. Their callers read the result in the same frame |
 
-## Evidence for the current head (`f36e9de`)
+## Review fixes for batches 2a, 2b and 3 (second Opus review, 8 Dec)
+
+The review found no blockers. Confirmed and fixed:
+
+| Finding | Fix |
+|---|---|
+| Invulnerability gained during a boss contact's hold (a deathblow started 30 ms after the contact) escaped it | The contact stamps the target's invulnerability when first seen (`HeldContact.Invulnerable`), as weapon contacts do |
+| A block judged as of the contact replaced a guard break or hitstun taken during the hold with 0.18 s of blockstun | The block still costs chip, stamina and posture, but the worse stun stays |
+| Locked on and pushing straight at the locked foe, the strike went to a bystander 24 degrees off that line | `flankAim` takes the lock's offset; the lock keeps the aim whenever the input points at it at least as closely |
+| Two foes at the same angle: the pick depended on list order | Ties go to the nearer foe, then a fixed order |
+| A late paid-dodge event could reset the prediction of a newer dash (not proved) | The client skips the reset while a newer dash is predicted and unanswered |
+| Three hollow checks in `test_combat_styles` | Replaced with cases that exercise the rule; 9 checks added (96) |
+
+Noted, not fixed:
+- Held boss contacts can resolve out of order when a weapon hit lands between two pulses.
+- A boss knocked out or removed drops its queued contacts, while a weapon contact from a knocked-out attacker still lands. The difference favours the player.
+- If the server clock is snapped back by more than 0.25 s a hold can outlast its 100 ms cap, to about 0.35 s.
+- A contact held in grace still lands on a player who began a deathblow inside the grace. Weapon contacts have always done this.
+- Nothing offline drives `resolveBossContacts` itself (hold, settle, expiry, source KO). The rules under it are tested; the queue is for the Studio turn.
+
+Checked and found sound by the reviewer: a held contact cannot resolve twice or hang; a press after the contact cannot change it; lying press stamps are clamped as for weapon contacts; every `ApplyBossAttack` caller is fire-and-forget; client and server agree on flank, link and dash aim; enemies keep the shared turn rate; no path pays a dodger twice or traps a fighter with no answer; nothing outside combat files changed.
+
+## Evidence for the current head (review fixes on top of merge `1fc2334`)
 
 ### 1. Static review
 
 - Opus engineering trace (`ENGINEERING_TRACE.md`) and Opus regression review (`ACCEPTANCE_CASES.md`) read the rules before the change. Both found the blocked riposte independently.
 - Batch 1 as integrated had its own Opus review; its fixes are `073fdfe` (above).
-- Batches 2a, 2b, the fix commit and batch 3 are under a second Opus review, started about 00:55 AEDT on 8 Dec. Its findings are not in yet.
+- Batches 2a, 2b, the fix commit and batch 3 had a second Opus review (above). Its fixes have not been reviewed in turn.
 - `luau-compile` accepts every changed module.
 
 ### 2. Local regression (offline, no Roblox runtime)
 
-Run on `f36e9de`, 00:45 to 00:55 AEDT on 8 Dec, each suite on its own:
+Run after the merge of `origin/ux/onboarding-overhaul` (`9d9b5dc`) and the second review's fixes, 01:15 to 01:22 AEDT on 8 Dec, each suite on its own:
 
 | Suite | Result |
 |---|---|
-| `test_combat_styles` | 87 passed, 0 failed |
+| `test_combat_styles` | 96 passed, 0 failed |
 | `test_perilous_guard` | 107 passed, 0 failed |
 | `test_asura_stage2.py` | all checks passed |
 | `test_weapons_and_spells` | 404 passed |
@@ -81,8 +103,9 @@ Run on `f36e9de`, 00:45 to 00:55 AEDT on 8 Dec, each suite on its own:
 | `test_stage2_timing` | 111 passed, 0 failed |
 | `test_omni_combat` | 84 passed, 0 failed |
 | `test_combat_contact` | 68 passed, 0 failed |
+| `test_movement.py` | 59 passed |
 
-Last run on `073fdfe` and not rerun since: `test_asura_stage1`, `test_asura_stage3`, `test_movement.py` (59), `test_miniboss_reward` (16), `test_stair_deserters` (1718), `test_salt_road_bandits` (1665).
+Last run on `073fdfe` and not rerun since: `test_asura_stage1`, `test_asura_stage3`, `test_miniboss_reward` (16), `test_stair_deserters` (1718), `test_salt_road_bandits` (1665).
 
 `verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): no clean full run exists for this head.
 - Batch 1: one run returned 0 but started before the last two rule edits. A second printed SUCCESS, but I had stopped one of its children because a two-player Development run held Studio (the queue's quiet-window rule). Not clean evidence.

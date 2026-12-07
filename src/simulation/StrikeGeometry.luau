@@ -90,25 +90,43 @@ function Geometry.turn(from: number, to: number, step: number): number
 end
 
 -- Aim of a strike pressed while locked on, when the move input points at some other foe in reach.
--- `others` are foe offsets from the attacker as { x, z }; the locked target is not among them. Returns the
--- unit direction to the foe nearest the input's bearing, or nil to keep the lock's aim.
-function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } }): (number?, number?)
+-- `others` are foe offsets from the attacker as { x, z }, without the locked target; `lockX, lockZ` is the
+-- locked target's offset. Returns the unit direction to the foe nearest the input's bearing, or nil to keep
+-- the lock's aim. The lock keeps it whenever the input points at the lock at least as closely, so walking in
+-- on the locked foe never turns the strike aside. Equal bearings go to the nearer foe, whatever the list order.
+function Geometry.flankAim(moveX: number, moveZ: number, others: { { number } }, lockX: number?, lockZ: number?): (number?, number?)
 	local move = Geometry.yaw(moveX, moveZ)
 	if not move then
 		return nil, nil
 	end
 	local cone, reach = math.rad(Tracking.FlankCone), Tracking.FlankReach
-	local best, bestX, bestZ = math.huge, nil, nil
+	local best, bestDistance, bestX, bestZ = math.huge, math.huge, nil, nil
 	for _, offset in others do
 		local x, z = offset[1], offset[2]
 		local distance = math.sqrt(x * x + z * z)
 		local bearing = Geometry.yaw(x, z)
 		if bearing and distance <= reach then
 			local off = math.abs(Geometry.delta(move, bearing))
-			if off <= cone and off < best then
-				best, bestX, bestZ = off, x / distance, z / distance
+			local ux, uz = x / distance, z / distance
+			-- Ties: the nearer foe, then a fixed order on the direction itself.
+			local wins = off < best - 1e-6
+			if not wins and bestX and bestZ and math.abs(off - best) <= 1e-6 then
+				if math.abs(distance - bestDistance) > 1e-6 then
+					wins = distance < bestDistance
+				elseif math.abs(ux - bestX) > 1e-6 then
+					wins = ux < bestX
+				else
+					wins = uz < bestZ
+				end
+			end
+			if off <= cone and wins then
+				best, bestDistance, bestX, bestZ = off, distance, ux, uz
 			end
 		end
+	end
+	local lock = if lockX and lockZ then Geometry.yaw(lockX, lockZ) else nil
+	if lock and math.abs(Geometry.delta(move, lock)) <= best + 1e-6 then
+		return nil, nil
 	end
 	return bestX, bestZ
 end

@@ -195,10 +195,10 @@ local terminal: (e: any, seq: number, status: string, reason: string) -> () -- i
 -- Boss pulses submitted by step listeners this tick (BossAttackService, BossHazards); resolved in the
 -- contact phase after the tick's intents drain, so a deflect pressed for the impact tick counts.
 -- Boss contacts wait here. A player target that could still defend is given the same bounded grace a weapon
--- contact gets (graceFor), so a deflect or dash pressed in time but still in flight counts. At, State, Facing
--- and Slipped are stamped when the contact is first seen; Until is set only while it is held.
+-- contact gets (graceFor), so a deflect or dash pressed in time but still in flight counts. At, State, Facing,
+-- Invulnerable and Slipped are stamped when the contact is first seen; Until is set only while it is held.
 type BossContact = { Source: number, Target: number, Damage: number, Posture: number, Kind: string,
-	At: number?, State: string?, Facing: boolean?, Slipped: boolean?, Until: number? }
+	At: number?, State: string?, Facing: boolean?, Invulnerable: boolean?, Slipped: boolean?, Until: number? }
 local bossContacts: { BossContact } = {}
 local resolveBossContacts: () -> ()
 local simTime = 0
@@ -2082,7 +2082,7 @@ end
 -- The deflect or dodge that would answer this contact has already arrived: no reason to hold it.
 local function bossContactSettled(c: BossContact, target: Entity): boolean
 	local f, at = target.Fighter, c.At :: number
-	return Combat.isInvulnerable(f, at) or Combat.dashCovers(f, at)
+	return c.Invulnerable == true or Combat.dashCovers(f, at)
 		or (c.Facing == true and (c.Kind == "PerilousThrust" or c.Kind == "PerilousCut")
 			and Combat.isPerilousDeflectTimed(f, at, Settings.Posture.DeflectWindow))
 		or (c.Facing == true and (c.Kind == "Barrage" or c.Kind == "ShieldCharge") and Combat.isDeflectTimed(f, at))
@@ -2096,7 +2096,7 @@ local function resolveBossContact(c: BossContact): string
 	if c.Slipped then return "Whiff" end
 	local before = #frameEvents
 	local result = Combat.applyBossAttack(source.Fighter, target.Fighter, simTime, c.Damage, c.Posture, kind,
-		c.Facing == true, frameEvents, { At = c.At :: number, State = c.State :: any })
+		c.Facing == true, frameEvents, { At = c.At :: number, State = c.State :: any, Invulnerable = c.Invulnerable == true })
 	for index = before + 1, #frameEvents do eventPoints[frameEvents[index]] = target.Root.Position end
 	if kind == "PerilousGrab" and result == "Hit" then
 		target.Root.AssemblyLinearVelocity = Vector3.new(0, 24, 0)
@@ -2115,6 +2115,7 @@ function resolveBossContacts()
 			-- First sight: the contact's instant, and what it met.
 			local velocity = target.Root.AssemblyLinearVelocity
 			c.At, c.State = simTime, target.Fighter.State
+			c.Invulnerable = Combat.isInvulnerable(target.Fighter, simTime)
 			c.Facing = facingDot(target, source) >= FACING_DOT
 			c.Slipped = c.Kind == "PerilousGrab" and Vector3.new(velocity.X, 0, velocity.Z).Magnitude >= 24
 			local grace = graceFor(target)
