@@ -82,7 +82,7 @@ Assets.Audio = {
 	Voice_Gao_Armor = "rbxassetid://108484516002232",
 	Voice_Gao_Forge = "rbxassetid://86309025790666",
 	Voice_Gao_Remembrance = "rbxassetid://131799601514997",
-	Voice_Lin_Greeting = "rbxassetid://82778227476578",
+	Voice_Lin_Greeting = "rbxassetid://95251951403090",
 	Voice_Lin_Ascend = "rbxassetid://93834646208573",
 	Voice_Lin_Shen = "rbxassetid://137519126605743",
 	Voice_Lin_Release = "rbxassetid://80074851354432",
@@ -91,7 +91,7 @@ Assets.Audio = {
 	Voice_Hermit_Greeting = "rbxassetid://73878817282037",
 	Voice_Hermit_GreetingBells = "rbxassetid://73878817282037", -- the same spoken greeting, with the bell choice added
 	Voice_Hermit_Trade = "rbxassetid://108544647304841",
-	Voice_Hermit_Weakness = "rbxassetid://100994058203291",
+	Voice_Hermit_Weakness = "rbxassetid://119655910739138",
 	-- The prologue, read by Lin (outputs/research/opening-voice/OPENING_VO.md). Ids come from assets/OPENING_VO_UPLOADED.json,
 	-- Approved rows only; a blank slot plays nothing and the cards keep their beat.
 	Voice_Opening_1 = "rbxassetid://103522478670124",

@@ -165,7 +165,8 @@ source += module("Forge", "src/server/ForgeService.luau", {
     "Shared.Shared.ProgressionRules": "Progress", "Shared.Shared.NarrativeCatalog": "Catalog", "Shared.Shared.ArmorRules": "ArmorRules",
     "script.Parent.PersistenceService": "Persistence", "script.Parent.CharacterService": "Characters"})
 source += "local Shop={UpgradeWeapon=Forge.Upgrade,InfuseWeapon=Forge.Infuse,EquipForged=Forge.Equip,Trade=Forge.Trade,Sell=Forge.Sell,Armor=Forge.Armor}\n"
-source += module("EndingRules", "src/shared/EndingRules.luau", {})
+# EndingRules reads WorldDefinitions only inside Roblox (hasScript); here no script exists, so all six count.
+source += module("EndingRules", "src/shared/EndingRules.luau", {"script.Parent.WorldDefinitions": "(nil :: any)"})
 source += module("EndingCredits", "src/shared/EndingCredits.luau", {})
 source += module("Effects", "src/shared/EffectsPreference.luau", {})
 source += module("QuestRules", "src/shared/QuestRules.luau", {})

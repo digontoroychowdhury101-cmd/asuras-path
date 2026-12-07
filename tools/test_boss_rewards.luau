@@ -237,7 +237,8 @@ do
 	-- The real boss modules -------------------------------------------------------------------------------------------
 	local Services = { CharacterService = Characters }
 	local Replicated = { AsurasPath = {
-		Shared = { WorldDefinitions = World, BossTypes = Types, BossEncounterRules = BossRules, BossHandoff = HandoffRules, BossBodies = Bodies },
+		Shared = { WorldDefinitions = World, BossTypes = Types, BossEncounterRules = BossRules, BossHandoff = HandoffRules, BossBodies = Bodies,
+			NarrativeCatalog = require("../src/shared/NarrativeCatalog") }, -- BossDuo: the oath on the enrage banner
 		Simulation = { CombatRules = Combat, WeaponSchema = Weapons } } }
 	function Replicated:WaitForChild(name) return self[name] end
 	local engineServices = { ReplicatedStorage = Replicated, Players = { GetPlayers = function() return {} end },

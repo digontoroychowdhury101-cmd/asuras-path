@@ -22,16 +22,34 @@ Ending.HomePortals = table.freeze({ -- region -> portal
 	SkyCitadel = { Position = Vector3.new(44, 0, -2690), Name = "the bastion's return portal" },
 })
 
+-- C11 (8 Dec, provisional until the creator rules): the ending asks for every live sovereign, one whose
+-- encounter this build enables. WorldDefinitions marks the others Inactive (they sit on Overworld's reserved
+-- sites and nothing spawns them), and each joins the count in the build its encounter goes live. Loaded
+-- offline with no place to read, all six count.
+function Ending.live(bosses: { [string]: any }): { string }
+	local list = {}
+	for _, id in Ending.Sovereigns do
+		local boss = bosses[id]
+		if boss ~= nil and not boss.Inactive then table.insert(list, id) end
+	end
+	return list
+end
+local hasScript = pcall(function() return script.Parent end)
+Ending.Live = table.freeze(if hasScript then Ending.live(require(script.Parent.WorldDefinitions).Bosses) else table.clone(Ending.Sovereigns))
+assert(#Ending.Live > 0, "EndingRules: no live sovereign")
+
 function Ending.rested(bosses: { [string]: boolean }?): number
 	local count = 0
-	for _, id in Ending.Sovereigns do
+	for _, id in Ending.Live do
 		if bosses and bosses[id] == true then count += 1 end
 	end
 	return count
 end
 
+-- Story flags never stand in for a defeat. When a later build enables another sovereign, a crossing made
+-- earlier waits until that sovereign rests too; the flags are kept, so it returns then.
 function Ending.stage(bosses: { [string]: boolean }?, story: Story?): Stage
-	if Ending.rested(bosses) < #Ending.Sovereigns then return "Bound" end
+	if Ending.rested(bosses) < #Ending.Live then return "Bound" end
 	local s: Story = story or {}
 	if s.Crossed then return "Crossed" end
 	if s.Remained then return "Remained" end

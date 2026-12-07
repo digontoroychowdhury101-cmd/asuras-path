@@ -21,7 +21,7 @@ Catalog.NPCs={
   Remembrance={Text="A fallen sovereign leaves a remembrance. Discover one and its weapon or sorcery becomes yours to forge. One soul, one choice.",Choices={{Label="Show discovered remembrances",Next="Greeting",Action="Arsenal"},{Label="Return",Next="Greeting"}}},
  }},
  Lin={Name="Lady Lin · Keeper of the Censers",X=8,Y=603,Z=918,Color={145,121,117},Start="Greeting",Nodes={
-  Greeting={Text="Emissary, the incense knows your name. Your soul cannot cross while the six sovereigns bind the Abyss. Rest, and let stolen Qi become strength.",Choices={
+  Greeting={Text="Your soul cannot cross while six chains hold it.",Choices={
    {Label="Guide my Ascension",Next="Ascend",Action="Level"},{Label="Tell me of Anselm",Next="Shen"},{Label="Farewell",Close=true}}},
   Ascend={Text="Vigor shelters the soul. Endurance steadies the stance. Strength and Dexterity guide steel; Arcane Qi gives sorrow a voice.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},
   Shen={Text="He called it salvation. Six disciples became sovereigns, their souls chained to the broken pillars. Lay all six to rest, and the road beyond death may open.",Choices={{Label="Return",Next="Greeting"}}},
@@ -30,7 +30,7 @@ Catalog.NPCs={
   Greeting={Text="The gate remembers footsteps that have yet to fall. A talisman, phantom? Or the price of knowing?",Choices={
    {Label="Trade for talismans and gems",Next="Trade",Action="Trade"},{Label="Whisper a sovereign's weakness",Next="Weakness"},{Label="Farewell",Close=true}}},
   Trade={Text="A ward may turn a fatal blow. Ore will never rust in a phantom's hand. My prices are fixed; the Abyss has had enough chance.",Choices={{Label="Return",Next="Greeting"},{Label="Farewell",Close=true}}},
-  Weakness={Text="Deflect Shen's discipline, evade his hunger. Leap over the frost serpent's sweep. Strike the titan's ankles; separate the twin sentinels before their grief becomes one.",Choices={{Label="Return",Next="Greeting"}}},
+  Weakness={Text="Deflect the Abbot's discipline, evade his hunger. Leap the frost beast's sweep. Strike the colossus at the ankles; separate the twin sentinels before their grief becomes one.",Choices={{Label="Return",Next="Greeting"}}},
  }},
 }
 -- Batches 17/20: the Bamboo and Pagoda tablets stand on their regions' authored routes (layout marks;
@@ -123,7 +123,7 @@ Catalog.NPCs.ChapterDigger={Name="Chapter Digger",X=standinX,Y=diggerY(standinX,
   Choices=ledgerChoices(false),
  },
  LedgerThanks={
-  Text="I have the names in the roll now. No bell will ring for them, only earth and stone as the Chapter promised.",
+  Text="I have the names in the roll now. The Mourning Bell will not ring for them, only earth and stone as the Chapter promised.",
   Choices={{Label="Farewell",Close=true}},
  },
 }}

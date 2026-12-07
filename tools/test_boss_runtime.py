@@ -14,6 +14,7 @@ local Types=require("../src/shared/BossTypes")
 local AttackCatalog=require("../src/shared/BossAttackCatalog")
 local Bodies=require("../src/shared/BossBodies")
 local HandoffRules=require("../src/shared/BossHandoff")
+local Narrative=require("../src/shared/NarrativeCatalog") -- BossDuo: the oath on the enrage banner
 local Weapons=require("../src/simulation/WeaponSchema")
 local checks=0
 local function check(value:any, label:string) assert(value,label); checks+=1 end
@@ -75,7 +76,7 @@ local function actor(id:number,x:number,y:number,z:number):any
  local e:any={Id=id,Root=root,Model=model,Fighter=Combat.new(id,"Jian",0),Kind=if id>0 then "Player" else "Enemy",Humanoid={HipHeight=2}}
  actors[id]=e;return e
 end
-local registry:any={World=World,Types=Types,Rules=Rules,Combat=Combat,Characters=Characters,Bodies=Bodies,HandoffRules=HandoffRules,Weapons=Weapons}
+local registry:any={World=World,Types=Types,Rules=Rules,Combat=Combat,Characters=Characters,Bodies=Bodies,HandoffRules=HandoffRules,Weapons=Weapons,Narrative=Narrative}
 '''
 MODULES = ["BossMotion", "BossHazards", "EncounterHandoff", "BossAttackService", "BossTactics", "BossDuo"]
 chunks = [HEADER]
