@@ -126,7 +126,7 @@ blockout block of `OverworldService.luau`. The landmark loop has the list of fun
 | Studio multiplayer | n/a | owed: queue 5b |
 | Device | none | owed (phone last) |
 
-## 4 (proposed). Bellwood's cavern lights are built in one call (attributed 8 Dec 2026, queue 5c)
+## 4. Bellwood's cavern lights are built in slices (8 Dec 2026; attributed in queue 5c)
 
 The carve itself is not the hitch. Queue 5c logged each carve phase on the server (the harness's opt-in
 `PerfQA_CarveProbe`, 85d1fa1e) and captured both sides across it.
@@ -139,13 +139,25 @@ The carve itself is not the hitch. Queue 5c logged each carve phase on the serve
   for about 200 ms, and the 1,357 lights then replicate in one burst.
 - **Ruled out.** Every other phase is light: the basin 13.9 ms (10,220 fills, paced), the cavern shell 5.6 ms
   (14,198 fills), the rest under 3 ms.
-- **Proposed change (perf-lag, the orchestrator's 07:42 grant; LandmarkWorld is shared with the landmark loop).**
-  - Yield inside `cavernLights` between veins and between the iris rings, so no stretch runs over about 5 ms. The
-    random sequence and the ray order stay the same, so the output is identical.
-  - Parent the lights with `Trickle.into` instead of in one assignment.
-  - A Lune test checks the paced build: identical parts, positions and lights, several yields, none of them during
-    the fill pass. Then a Studio check.
-- **Studio single-client.** Before: 202 ms server call and a 211 ms client frame. After: owed.
+
+**Owner.** perf-lag, under the orchestrator's 07:42 grant (the Bellwood carve). LandmarkWorld is shared with the landmark
+loop, which was told at 10:35 that only `World.cavernLights` and the line that parents its lights would change.
+
+**Change** (`src/server/Services/LandmarkWorld.luau`).
+- `cavernLights` hands the frame back whenever a slice has run `World.LightsBudget` seconds (4 ms). It checks after each
+  vein joint, iris spoke, stalactite try and glowstone ray.
+- The check draws no random numbers and keeps the ray order, so the cavern is unchanged.
+- `World.Yield` (`task.wait`) and `World.Clock` (`os.clock`) are seams for tests.
+- The Bellwood carve now parents the lights (about 1,400 instances) with `Trickle.into` after the stalactite fills,
+  not in one assignment. Where `script` is not an Instance (the Lune loaders), it falls back to the plain parent.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | 202 ms in one call; about 1,400 instances parented in one assignment | slices of at most 4 ms; at most 200 new instances a frame |
+| Local regression (Lune) | none | new `tools/test_cavern_lights_pace.luau`, 16/0. On the real Bellwood layout with a fake terrain ray and a one-tick-per-ray clock, 1,351 rays, 1,411 instances and 534 fills: the paced build (budget 3 rays) pauses 446 times, never more than 4 rays apart, and matches the unpaced build exactly. On the unfixed LandmarkWorld it fails 9 checks (0 pauses, all 1,351 rays in one call). test_vesperhold_loader 264/0, test_bellwood_fit 13/0, test_landmark_layout 194/0 and test_slice_dressing 1,496/0 all still pass. |
+| Studio single-client | 202 ms server call, 215.9 ms server spike, 211.4 ms client frame at t 93 | owed: next Studio slot (the carve probe's `ms` will then be wall time across the pauses, so read the spikes) |
+| Studio multiplayer | n/a | owed: queue 5b |
+| Device | none | owed (phone last) |
 
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 

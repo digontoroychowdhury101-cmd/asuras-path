@@ -122,6 +122,12 @@ end
 World.BasinStep, World.RimStrata, World.RimCap = 6, 6, 3
 -- The enlarged basin is ~5x the volume and ~2.5x the rim, so build() hands the frame back every YieldEvery fills or YieldVolume studs^3 of fill.
 World.YieldEvery, World.YieldVolume = 40, 4e6
+-- cavernLights casts its vault rays and builds its lights in slices of at most LightsBudget seconds, then hands the frame
+-- back (perf-lag, Studio queue 5c, 8 Dec 2026: in one call it held the server for 202 ms, which clients felt as a 211 ms
+-- frame). The random sequence and the ray order are unchanged, so the lights are the same. Yield and Clock are seams for tests.
+World.LightsBudget = 0.004
+World.Yield = function() task.wait() end
+World.Clock = os.clock
 -- Irregular strata (22 Nov): band thickness and stone come from smooth fields over (band, angle), so the layers wander round the
 -- ring (no uniform black stripes) without any segment-to-segment jump (a jump reads as a vertical streak). Dark stone (Slate,
 -- Basalt) never sits in two bands in a row and stays under 3.5 studs thick; Ground, Mud and Grass make the ledges.
@@ -942,6 +948,13 @@ function World.cavernLights(lm: any): (Model, { any })
 	rays.FilterDescendantsInstances = { Workspace.Terrain }
 	rays.IgnoreWater = true
 	local rng = Random.new(9061)
+	local since = World.Clock()
+	local function breathe() -- hand the frame back once this slice has run LightsBudget seconds (consumes no random numbers)
+		if World.Clock() - since >= World.LightsBudget then
+			World.Yield()
+			since = World.Clock()
+		end
+	end
 	local function glow(name: string, cf: CFrame, size: Vector3, color: Color3, shape: Enum.PartType?): Part
 		local part = Instance.new("Part")
 		part.Name, part.Size, part.CFrame, part.Material, part.Color = name, size, cf, Enum.Material.Neon, color
@@ -987,6 +1000,7 @@ function World.cavernLights(lm: any): (Model, { any })
 			if s * R < V.Iris + 4 then break end
 			local th = base + drift * (t - t0) + 0.06 * math.sin(t * 9 + phase) + 0.035 * math.sin(t * 23 + 2 * phase) + rng:NextNumber(-0.008, 0.008)
 			local at, n = onVault(th, t)
+			breathe()
 			if at and prev then crack(prev, at, n, width * (1 + 0.8 * t), name) end
 			prev = at
 			joints += 1
@@ -1015,18 +1029,21 @@ function World.cavernLights(lm: any): (Model, { any })
 	local spokes, last = 32, nil
 	for i = 0, spokes do
 		local p = ringAt(V.Iris, i / spokes * 2 * math.pi)
+		breathe()
 		if p and last then crack(last, p, -Vector3.yAxis, 7, "IrisRing") end
 		last = p
 	end
 	last = nil
 	for i = 0, spokes do
 		local p = ringAt(V.Iris * 0.42, i / spokes * 2 * math.pi)
+		breathe()
 		if p and last then crack(last, p, -Vector3.yAxis, 3.5, "IrisPupil") end
 		last = p
 	end
 	for i = 0, 23 do
 		local a = (i + 0.5) / 24 * 2 * math.pi
 		local p0, p1 = ringAt(V.Iris * 0.46, a), ringAt(V.Iris * (0.92 - 0.12 * (i % 2)), a + 0.05 * math.sin(i * 1.7))
+		breathe()
 		if p0 and p1 then crack(p0, p1, -Vector3.yAxis, 1.8, "IrisFibre") end
 	end
 	local pupil = ceiling(c.X, c.Z)
@@ -1061,6 +1078,7 @@ function World.cavernLights(lm: any): (Model, { any })
 		local x = c.X + (across.X * math.cos(a) * lm.Basin.Width / 2 + front.X * math.sin(a) * lm.Basin.Depth / 2) * f
 		local z = c.Z + (across.Z * math.cos(a) * lm.Basin.Width / 2 + front.Z * math.sin(a) * lm.Basin.Depth / 2) * f
 		local hit = ceiling(x, z)
+		breathe()
 		if not hit or hit.Position.Y - V.TipFloor < 30 then continue end
 		count += 1
 		local len = math.min(hit.Position.Y - V.TipFloor, rng:NextNumber(36, 130))
@@ -1086,6 +1104,7 @@ function World.cavernLights(lm: any): (Model, { any })
 		local theta = (k - 0.5) / V.Glowstones * 2 * math.pi + rng:NextNumber(-0.03, 0.03)
 		local x, z = L.basinRing(lm, theta, -rng:NextNumber(4, 34))
 		local hit = Workspace:Raycast(Vector3.new(x, waterY + 40, z), Vector3.new(0, -80, 0), rays)
+		breathe()
 		if not hit or hit.Position.Y > waterY + 4 or hit.Position.Y < floorY - lm.Basin.Deep - 2 then continue end
 		local up = CFrame.lookAt(hit.Position, hit.Position + hit.Normal) * CFrame.Angles(-math.pi / 2, 0, 0) -- Y along the normal
 		local first
@@ -1373,7 +1392,13 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 					for _, f in World.cavernExit(lm) do fill(f) end
 					local lights, stalactites = World.cavernLights(lm)
 					for _, f in stalactites do fill(f) end
-					lights.Parent = model
+					-- The lights (about 1,400 instances) arrive over several frames, not in one (perf-lag, queue 5c).
+					local trickle = World.Trickle
+					if trickle == nil and typeof(script) == "Instance" then
+						trickle = require(script.Parent:WaitForChild("Trickle") :: ModuleScript)
+						World.Trickle = trickle
+					end
+					if trickle then trickle.into(lights, model) else lights.Parent = model end
 					model:SetAttribute("Cavern", true)
 					Workspace:SetAttribute("AsuraCavern", true) -- clients grade the basin as a cave (EnvironmentProfiles Cavern)
 				end

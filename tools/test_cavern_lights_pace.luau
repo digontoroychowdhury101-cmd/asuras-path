@@ -1,0 +1,128 @@
+--!nonstrict
+-- Bellwood's cavern lights are built in slices (perf-lag, Studio queue 5c, 8 Dec 2026). LandmarkWorld.cavernLights cast its
+-- vault rays and built about 1,400 lights in one call: 202 ms of server Lua at t 93, felt by the client as a 211 ms frame.
+-- It now hands the frame back whenever a slice has run World.LightsBudget seconds. This runs it on the real Bellwood layout
+-- with a fake terrain raycast and a fake clock that advances one tick per ray, and checks:
+--   * the paced build is identical to the unpaced one (same instances, in order, same places, sizes, colours and lights,
+--     and the same stalactite fills): the pauses consume no random numbers and keep the ray order;
+--   * it pauses, and never runs more than the budget (plus one ray) between pauses;
+--   * the Bellwood carve parents the lights through Trickle.
+-- Run from the project root: python3 tools/lune_compat.py tools/test_cavern_lights_pace.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local roblox = require("@lune/roblox") :: any
+local Instance, Vector3, CFrame, Enum = roblox.Instance, roblox.Vector3, roblox.CFrame, roblox.Enum
+
+local passed, failed = 0, 0
+local function check(name, condition)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+
+local O = require("../src/shared/Overworld")
+local LL = require("../src/shared/LandmarkLayout")
+local source = fs.readFile("src/server/Services/LandmarkWorld.luau")
+
+local rays = 0
+local ws = {
+	-- Terrain everywhere: a ray hits halfway along, facing back along it (deterministic, so two builds can be compared).
+	Raycast = function(_, origin, direction)
+		rays += 1
+		return { Position = origin + direction * 0.5, Normal = -direction.Unit }
+	end,
+	Terrain = {},
+}
+local env = {
+	game = { GetService = function(_, n) if n == "Workspace" then return ws end return {} end },
+	Instance = Instance, Enum = Enum, Vector3 = Vector3, CFrame = CFrame, Color3 = roblox.Color3, Random = roblox.Random,
+	NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+	ColorSequence = roblox.ColorSequence, Vector2 = roblox.Vector2, UDim2 = roblox.UDim2, typeof = typeof, warn = function() end,
+	RaycastParams = { new = function() return {} end },
+	task = { wait = function() error("cavernLights must yield through World.Yield") end },
+}
+local W = luau.load(source, { debugName = "LandmarkWorld", environment = setmetatable(env, { __index = _G }) })()
+W.Layout, W.Height = LL, O.heightAt
+local bw = LL.Landmarks.Bellwood
+check("Bellwood has a cavern and a colossal temple to light", bw.Basin and bw.Basin.Cavern ~= nil and bw.Basin.ColossalTemple ~= nil)
+
+-- What a build made: every descendant in creation order, with the properties that place and colour it.
+local function r(v: number): number return math.round(v * 1000) / 1000 end
+local function v3(v: any): string return string.format("%.3f,%.3f,%.3f", r(v.X), r(v.Y), r(v.Z)) end
+local function rgb(c: any): string return string.format("%.3f,%.3f,%.3f", r(c.R), r(c.G), r(c.B)) end
+local function digest(model: any, fills: { any }): { string }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		local row = d.ClassName .. ":" .. d.Name
+		if d:IsA("BasePart") then
+			row ..= " p=" .. v3(d.Position) .. " s=" .. v3(d.Size) .. " c=" .. rgb(d.Color)
+		elseif d:IsA("PointLight") then
+			row ..= string.format(" r=%.2f b=%.2f c=%s", d.Range, d.Brightness, rgb(d.Color))
+		end
+		table.insert(out, row)
+	end
+	for _, f in fills do
+		table.insert(out, "fill " .. v3(f.CFrame.Position) .. " " .. v3(f.Size) .. " " .. f.Material.Name .. tostring(f.Ball))
+	end
+	return out
+end
+
+-- Unpaced reference: a budget that is never reached.
+local yields = 0
+W.Clock = function() return rays end
+W.Yield = function() yields += 1 end
+W.LightsBudget = math.huge
+rays = 0
+local refModel, refFills = W.cavernLights(bw)
+local ref = digest(refModel, refFills)
+local refRays = rays
+check("the reference build casts its rays and makes its lights", refRays > 100 and #refModel:GetDescendants() > 1000)
+check("the reference build never pauses (budget never reached)", yields == 0)
+local lightCount = 0
+for _, d in refModel:GetDescendants() do if d:IsA("PointLight") then lightCount += 1 end end
+check("the reference build has lights", lightCount > 0)
+
+-- Paced: one tick per ray, a budget of three rays.
+local BUDGET = 3
+yields = 0
+rays = 0
+local worst, lastRays = 0, 0
+W.Yield = function()
+	yields += 1
+	worst = math.max(worst, rays - lastRays)
+	lastRays = rays
+end
+W.LightsBudget = BUDGET
+local model, fills = W.cavernLights(bw)
+worst = math.max(worst, rays - lastRays)
+local got = digest(model, fills)
+print(string.format("  cavern lights: %d rays, %d instances, %d lights, %d fills; paced build paused %d times, at most %d rays between pauses",
+	refRays, #refModel:GetDescendants(), lightCount, #refFills, yields, worst))
+check("the paced build casts the same rays", rays == refRays)
+check("the paced build pauses many times (it held the server for 202 ms in one call)", yields >= refRays / (BUDGET + 1) - 1)
+check("no slice runs more than the budget plus one ray between pauses", worst <= BUDGET + 1)
+local same = #got == #ref
+for i = 1, math.min(#got, #ref) do
+	if got[i] ~= ref[i] then
+		same = false
+		print("  first difference at " .. i .. ":\n    " .. ref[i] .. "\n    " .. got[i])
+		break
+	end
+end
+check("the paced build is identical to the unpaced one (instances, order, places, colours, lights, fills)", same)
+check("the build stays off-world while it pauses (the caller parents it)", model.Parent == nil)
+
+-- The defaults: a budget of a few milliseconds, paused through task.wait, timed by os.clock.
+check("LightsBudget is a few milliseconds", source:find("World.LightsBudget = 0.004", 1, true) ~= nil)
+check("World.Yield defaults to task.wait", source:find("World.Yield = function() task.wait() end", 1, true) ~= nil)
+check("World.Clock defaults to os.clock", source:find("World.Clock = os.clock", 1, true) ~= nil)
+
+-- The caller: the lights reach the world through Trickle, after the stalactite fills.
+local block = source:match("local lights, stalactites = World%.cavernLights%(lm%)(.-)model:SetAttribute%(\"Cavern\", true%)")
+check("the Bellwood carve parents the lights with Trickle.into", block ~= nil and block:find("trickle.into(lights, model)", 1, true) ~= nil)
+check("Trickle is required from the Services folder in game", block ~= nil and block:find("require(script.Parent:WaitForChild(\"Trickle\")", 1, true) ~= nil)
+check("the stalactite fills are written before the lights are parented", block ~= nil
+	and (block:find("fill(f)", 1, true) or math.huge) < (block:find("trickle.into", 1, true) or 0))
+check("the lights are no longer parented in one assignment when Trickle is there", block ~= nil
+	and block:find("if trickle then trickle.into(lights, model) else lights.Parent = model end", 1, true) ~= nil)
+
+print(string.format("test_cavern_lights_pace: %d passed, %d failed", passed, failed))
+if failed > 0 then error("test_cavern_lights_pace failed") end
