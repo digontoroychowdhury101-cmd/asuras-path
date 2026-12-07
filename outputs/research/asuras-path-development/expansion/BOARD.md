@@ -928,6 +928,64 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - `test_odd_corners`: line 69 `3` to `6`. The one-per-region rule is now at most two rooms per region, since six rooms share three regions (orchestrator decision, creator may overrule). `test_bowl_memories`: `cornerCount` 3 to 6.
   - Tests: odd_corners_second 334/0, odd_corners 5972/0, bowl_memories 1610/0, salt_road_bandits 1665/0, easter_eggs 4467/0, cleared_ground 5215/0, progression runtime 193. Codex start, Sonnet review fixes (sandal text says three sandals; left stand moved off the wall). verify_all SUCCESS on a clean worktree.
 
+### M3-06 · Witness birds: a fourth story across the Saltreach and Frostmere
+- **Status:** Building (8 Dec 2026, from a0112d0, codex builder; promoted the same day)
+- **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged: one more story and two more crows on the M3-03 kit, with its rules, prompt, client crow and caw as they are. No new sound, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. Promoted under LOOP section 8 (D3).
+- **Size:** S · **Depends on:** M3-03 (Verified for one player) · **Design:** EX-31 · **Template:** T5
+- **Files:**
+  - `src/shared/WitnessBirds.luau`: one new row in `Kit.Stories` and two new rows in `Kit.Crows` (post sites, lines, stones). The kit's functions, `postRows`, `CrowRows` and `Pose` stay as they are;
+  - `src/server/Services/WitnessBirdService.luau` and `src/client/Controllers/WitnessBirds.client.luau`: the card expects no change, since both loop over the kit's rows;
+  - new `tools/test_witness_birds_second.luau` and `tools/probes/m3_06_crows.luau`;
+  - existing suites, count lines only: `tools/test_witness_birds.luau` lines 60 and 61 (stories 3 to 4, crows 6 to 8), `tools/test_odd_corners.luau` line 472 (`crowCount == 6` to `8`) and `tools/test_bowl_memories.luau` line 236 (`crowCount == 6` to `8`). No other assertion is changed, and the diffs go in Evidence for the reviewer.
+- **What the player sees:** two more crows at old posts, one beside a Saltreach road and one beside a Frostmere road. Each repeats half of what a dead monk once said. Heard together, they make one short story:
+  1. **The same question** (halves `CrowCountSalt` in AridBasin and `CrowCountFrost` in Snowfields). First half: "The salt buyer asked what six chains weigh. I told him I only count them." Second half: "The grave-digger asked the same. I told him the same, and he took off his hat."
+- **Lore hook:** the Salt Compact wants to price the chains and the Ossuary Chapter wants to bury what hangs on them (`story.md` 2.6). The monk answers both with a count and nothing more. It never says why the seventh vow failed, and the count stays at six.
+- **Acceptance:**
+  1. One new story id (`TheSameQuestion`) and two new crow ids (`CrowCountSalt`, `CrowCountFrost`), each unique, in AridBasin and Snowfields. Each post is the kit's five-part post, with no light, no Neon, no new sound and no tween.
+  2. Each site is level ground 2 to 30 studs off a road and clear of every altar, landmark, POI, arena, river, dressing placement, hidden wall, egg, notice, crow post, bowl memory, odd corner and cleared-ground scene. Each is at least 300 studs from every guard in `GuardRoster` (built or planned), from the planned fight zones of M1-04 and M2-06, and from the Canyon Tomb camp. The AridBasin post is not inside Qasr Melh's streets, so it does not crowd M3-03's two market crows. `test_witness_birds_second` re-checks all of this against the real data.
+  3. The two halves are at least 1,900 studs apart, as M3-03's are, so the listener walks between them.
+  4. Each line is one sentence of 16 words or fewer, follows antislop, has no gore and none of the banned words that `test_witness_birds` uses. No line explains why the seventh vow failed, and neither names a sovereign.
+  5. Hearing both halves saves `TheSameQuestion` once through `WorldService.ReadFind` and pays no Essence. A half heard alone saves nothing. Heard halves last for the session, as M3-03's do. A second hearing saves nothing.
+  6. The crow, its speech bubble and its caw are built on the listener's client only, near that player, and stream with their region, as M3-03's are.
+  7. Tests: `test_witness_birds_second` covers acceptance 1 to 6 on the real kit, `WitnessBirdService`, `WorldService.ReadFind` and `ProfileStore` (a log-off after one half loses nothing already saved). `test_witness_birds`, `test_odd_corners` and `test_bowl_memories` pass with only the count lines above changed. `--all` and `verify_all` SUCCESS.
+  8. Play probe `tools/probes/m3_06_crows.luau`, following `m3_03_crows.luau`: stand at the Frostmere post, hear its half, stand at the Saltreach post, hear the other, check the flag once and no Essence moved, check a repeat saves nothing, then restore the player's state. `ReadFind` is swapped for a stand-in that queues no save and put back at the end. `PASS`.
+- **Boundaries:**
+  - Do not edit M3-03's three stories, six crows, lines or sites.
+  - Do not edit any tablet, notice or dialogue node. The new story needs no clue elsewhere.
+  - No change to `ProfileStore`, `WorldService` or any quest.
+- **Evidence:**
+
+### M3-07 · Walls that remember: the Wardens' cord store in Amberfall Ravine
+- **Status:** Proposed
+- **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T2 unchanged: one new data row on the M3-01 kit, with its crack, three-hit rule, seal, room shell, one steady light, one sound and one reading. No new puzzle, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. It stays Proposed for now: the three promotions D3 allows on 8 Dec went to M5-08, M3-06 and M5-09. The loop may promote it on 9 Dec.
+- **Size:** M · **Depends on:** M3-01 (Verified for one player) · **Design:** EX-12 · **Template:** T2
+- **Files:**
+  - `src/shared/HiddenWalls.luau`: one new row in `Kit.Walls` (its site, paints, room parts, prop and lines). The kit's shell, rules and functions stay as they are;
+  - `src/server/Services/HiddenWallService.luau` and `src/client/Controllers/HiddenWalls.client.luau`: the card expects no change. The hit count reads CharacterService's existing Whiff event; CharacterService is not edited;
+  - new `tools/test_walls_that_remember_amberfall.luau` and `tools/probes/m3_07_wall.luau`;
+  - existing suites, count lines only: `tools/test_walls_that_remember.luau` line 54 (`#Kit.Walls == 3` to `4`), `tools/test_witness_birds.luau` line 174 and `tools/test_odd_corners.luau` line 472 (`wallCount == 3` to `4`) and `tools/test_bowl_memories.luau` line 235 (`wallCount == 3` to `4`). No other assertion is changed, and the diffs go in Evidence for the reviewer.
+- **What the player sees:** a thin crack in a stone wall beside an Amberfall Ravine road, showing from one angle. Three hits open a small store, as in the Bellwood, the Saltreach and Frostmere. Inside, a rack of cords from the Wardens' sister house holds one reading:
+  - Title: "Wardens' cord rack".
+  - "Six bell cords hang oiled and coiled. The sister house rang them every dawn."
+  - "The seventh peg holds a loop of grey twine, never oiled."
+  - "A margin note: ring the six. A quiet bell is not a bell at rest."
+- **Lore hook:** the Bell Wardens want the bells kept ringing (`CANON_MAP.md` 1.4), and no Warden has spoken yet (gap G8). This is their first voice, a record of a habit and a belief, with no speech and no hero. It never says why the seventh vow failed, and it says nothing about what resting the six does.
+- **Acceptance:**
+  1. A new row `AmberfallHiddenRoom` in `Kit.Walls` in region GoldenRavine (display name "Amberfall Ravine" in any text), with a unique id that doubles as its discovery id. Shell and room together stay at 60 parts or fewer, with one steady light (the candle) and one sound (the kit's draught). No Neon, particle or tween.
+  2. The site is level ground 45 to 60 studs off an Amberfall road, the front facing it, and 290 or more studs from any altar. It is clear of every landmark, POI, arena, river, dressing placement, egg, notice, crow post, bowl memory, odd corner, cleared-ground scene and other hidden wall (120 studs), and at least 300 studs from the Wardens' cliff monastery landmark footprint, the planned guards in `GuardRoster` and any crew camp site in `RobberCrews`. `test_walls_that_remember_amberfall` re-checks every one of these against the real data, and a ray from every spot outside the walls to the prop is blocked.
+  3. Hits are counted on the server from the Whiff event only. Three hits open the wall for the player who struck it, and it stays open for that player. Other players see the seal, as in M3-01.
+  4. Opening the wall saves its id once through `WorldService.ReadFind` and pays no Essence. A second opening saves nothing.
+  5. The reading is the three lines above (final wording may change under test). Each is one sentence, follows antislop, has no gore and none of the banned words that `test_walls_that_remember` uses. No line explains why the seventh vow failed, none names a sovereign, and none says whether the six may be rested or what follows.
+  6. A fair clue sits somewhere else: a roadside notice 300 studs or more away (a new notice; existing voiced tablets are not edited).
+  7. Tests: `test_walls_that_remember_amberfall` covers acceptance 1 to 6 on the real kit, `HiddenWallService`, `WorldService.ReadFind` and `ProfileStore` (a log-off after two hits loses nothing already saved; hits do not carry across a rejoin, as in M3-01). The four suites above pass with only their count lines changed. `--all` and `verify_all` SUCCESS.
+  8. Play probe `tools/probes/m3_07_wall.luau`, following `m3_01_walls.luau`: stream the wall in, check the part budget, send three Whiff-equivalent hits through the service's own path with `ReadFind` swapped for a stand-in that queues no save (put back at the end), check the wall opens, the flag is set once and no Essence moved, then restore the player's state. `PASS`.
+- **Boundaries:**
+  - Do not edit M3-01's three walls, their rooms, lines or sites.
+  - Do not touch `CharacterService`, `CombatSettings`, `InputMap` or any combat file.
+  - Do not touch `EasterEggs`, `WitnessBirds`, `OddCorners` or `BowlMemories`.
+  - No change to the Bell quest or any quest.
+- **Evidence:**
+
 ---
 
 ## Milestone 4: the Twin Sentinels
@@ -1280,28 +1338,57 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
     - Nits left: `ClearedGround` uses `if script` instead of the `hasScript` pcall. The probe's server PASS covers only the flag mirror; the client snippet carries the scene checks.
 
 ### M5-08 · Bowl Memories: the played memory
-- **Status:** Proposed
-- **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing. It stays Proposed because (1) the creator's question 4 on M5-03 ("Should EX-32's ten-second played memory become its own later card?") has no answer, and (2) it hooks `BowlMemoryService`, which M5-05 (Built: Studio owed, D12) also edits, so the order of the two should be the creator's call. Needs the creator's word: `Accept` the card, or `Hold` it.
-- **Size:** S · **Depends on:** M5-03 (Verified for one player) · **Design:** EX-32 · **Template:** T5
+- **Status:** Ready (promoted 8 Dec 2026)
+- **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and it pays nothing of its own. The creator's question 4 on M5-03 was answered by O-D18 (the played memory becomes a low-priority card), and M5-05 is committed, so the card sits on top of it. Promoted under LOOP section 8 (D3), 8 Dec 2026.
+- **Size:** S · **Depends on:** M5-03 (Verified for one player). It shares `BowlMemoryService.luau` with M5-05 (committed) and needs nothing from M5-05's payment · **Design:** EX-32 · **Template:** T5
 - **Files:**
   - new `src/shared/BowlMemoryScenes.luau` (the three scenes' lines, timing, skip rule and caps; engine-free);
   - new `src/client/Controllers/BowlMemoryScene.client.luau`, a LocalScript that plays the scene on that player's client;
-  - `src/server/Services/BowlMemoryService.luau`: after a first reading (outcome "Read") it sets one read-only player attribute naming the bowl, and nothing else. It does not touch the payout or the saved flag;
+  - `src/server/Services/BowlMemoryService.luau`: in `onTouch`, after `showNote` and before the return, when `ReadPaidFind` answered `"Read"`, set one read-only player attribute `AsuraBowlMemory` to the bowl id. Nothing else in the file changes: not the payout, the saved flag, the repeat guard or the note card. The attribute name lives in `BowlMemoryScenes.luau`;
   - new `tools/test_bowl_memory_scenes.luau` and `tools/probes/m5_08_memory.luau`.
 - **What the player sees:** read one of the three cracked bowls (Ren, Yun or Deng) and, once, a pale outline of that person kneels beside the bowl and says three short lines. The scene lasts about ten seconds and any key or tap skips it. Then it fades.
 - **Lore hook:** the bowls keep one small habit of one person. The played memory shows the habit being done, nothing more.
 - **Acceptance:**
-  1. It plays only for the player who just made the first reading of that bowl (the server's "Read" outcome, which saves the discovery once through `WorldService.ReadFind`). A "Known" reading plays nothing. It pays nothing and saves nothing new (schema 4).
+  1. It plays only for the player who just made the first reading of that bowl (the server's "Read" outcome from `WorldService.ReadPaidFind`). A "Known" reading plays nothing. It adds no payment of its own (M5-05's 60 Essence is unchanged) and saves nothing new (schema 4). The client plays each bowl's scene at most once per session.
   2. The three scenes have a fixed line list each (three lines, 12 words or fewer a line), follow antislop, contain no gore and never explain why the seventh vow failed. The whole scene lasts 10 seconds or less, and a test sums the timings.
-  3. It runs on that player's client alone: other players nearby see nothing. It uses speech bubbles and a figure of at most 20 plain Parts, partly transparent, with no light, no sound, no particle, no flash and no limb motion (the figure holds one posed shape). It is taken down on skip, on completion and when the player moves 60 studs away.
+  3. It runs on that player's client alone: other players nearby see nothing. It uses speech bubbles and a figure of at most 20 plain Parts, partly transparent, with no light, no sound, no particle, no flash and no limb motion (the figure holds one posed shape). It is taken down on skip, on completion and when the player moves 60 studs away. The figure kneels at least 2.5 studs from the prompt part and off the line between the prompt and the camera side of the road. Its speech bubbles sit above its head, not over the note card (`BowlMemoryNote`, 2.5 studs above the bowl). The note card is not touched.
   4. It never blocks the bowl's prompt or any path: every part is non-solid and unhit by rays and touches, and sits on the written ground.
   5. Any key or tap skips it, with a short grace for a key already held as it begins (as M5-02).
-  6. Tests: `test_bowl_memory_scenes` covers the first-read gate (real `BowlMemoryService` and `WorldService.ReadFind` on a test profile), the "Known plays nothing" case, the line and time caps, the part cap and the skip rule. `test_bowl_memories` still passes with no assertion loosened.
-  7. Play probe `tools/probes/m5_08_memory.luau`, following `m5_03_bowls.luau`: with `ReadFind` swapped for a stand-in that queues no save, read one bowl, see the scene play and end on its own, read it again and see nothing, and check no Essence moved. A still of the figure beside the bowl. `PASS`.
+  6. Tests: `test_bowl_memory_scenes` covers the first-read gate (real `BowlMemoryService` and `WorldService.ReadPaidFind` on a test profile; a refused save that returns "Read" a second time plays no second scene), the "Known plays nothing" case, the line and time caps, the part cap and the skip rule. `test_bowl_memories` still passes with no assertion loosened.
+  7. Play probe `tools/probes/m5_08_memory.luau`, following `m5_03_bowls.luau`: with `ReadPaidFind` swapped for a stand-in that queues no save and answers "Read" then "Known" (put back at the end), read one bowl, see the scene play and end on its own, read it again and see nothing, and check no Essence moved. A still of the figure beside the bowl. `PASS`.
 - **Boundaries:**
   - Do not change what a bowl pays, which M5-05 owns. Do not edit `BowlMemories.luau`'s lines or sites.
   - No dialogue node, choice or quest flag is touched.
   - Do not move the start-up Script (`BowlMemories.server.luau`) into `Bootstrap`.
+  - Do not edit `WorldService.ReadPaidFind`, `ProfileStore.RecordDiscovery` or `Kit.Essence`. `test_bowl_memories` keeps every assertion; M5-08 adds no site.
+  - A player who read a bowl before M5-08 lands gets "Known" and never sees that bowl's scene. Accepted; say so in Evidence.
+- **Evidence:**
+
+### M5-09 · Cleared ground at the Bell Terrace: a bell hanging still
+- **Status:** Ready (promoted 8 Dec 2026)
+- **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged, and the same pattern M5-01 and M5-07 shipped: one new scene row for `ClearedGround`, shown to a player whose session already holds an existing guard flag (`HollowBellWarden`). It saves nothing, changes no fight, no reward and no quest. Promoted under LOOP section 8 (D3).
+- **Size:** S · **Depends on:** M5-01 (Verified for one player) · **Design:** EX-36, canon gap G2 · **Template:** T5
+- **Files:**
+  - `src/shared/ClearedGround.luau`: one new row in `Kit.Scenes` (`TerraceBell`, flag `HollowBellWarden`) and its part rows. The rows stay plain Parts, as M5-01's and M5-07's are;
+  - `src/client/Controllers/ClearedGround.client.luau` and `WorldService`'s `AsuraGuardsCleared` mirror: the card expects no change, because the controller already loops `Kit.Scenes` and the mirror already carries the Warden's flag;
+  - new `tools/test_cleared_ground_bell.luau` and `tools/probes/m5_09_terrace_bell.luau`;
+  - existing suites, count lines only: `tools/test_cleared_ground.luau` line 50 (`#Kit.Scenes == 2` to `3`, and its label) and `tools/test_bowl_memories.luau` line 236 (`clearedCount == 2` to `3`). No other assertion is changed, and the diffs go in Evidence for the reviewer.
+- **What the player sees:** once you have beaten the Hollow-Bell Warden, a bell hangs still from a timber frame at the edge of the Terrace road, its rope tied up to the frame and no clapper swinging. It has no prompt and no text, and it makes no sound. A player who has not beaten him sees the road as it was.
+- **Lore hook:** the Wardens kept bells ringing, and the Warden kept ringing after the bells were silenced for the dead. Once his hands are still, the bell on the Terrace hangs still too. The scene never says which bell it is, and the flat-bell egg on the Hermit's road is not echoed (canon C15).
+- **Acceptance:**
+  1. A new scene `TerraceBell` with `Flag = "HollowBellWarden"`, `Guard = "HollowBellWarden"` and `Region = "Forest"`. It shows only for a player whose session holds that existing flag. Nothing new is saved (schema 4).
+  2. It is built on that player's client, near the player only, once the Forest's ground is written. It stays at 45 parts or fewer (the cap is `Kit.MaxParts`, 60) with no light, no sound, no smoke, no flash and no motion: the bell is posed at rest and its rope is tied up.
+  3. Its site is level ground at the Terrace road's edge, 40 to 140 studs from the Terrace altar (-3000, 140, -2000), clear of the Warden's held ground plus 2 studs (the existing scene's `Fight` rule), and clear of the Warden's own scene (`WardenGraves`, 20 studs), the Terrace altar and its pavilion, the Hermit's road and hut, the flat-bell egg, every notice, crow post, hidden wall, bowl memory, odd corner and the planned cracked-bell captain's ground (`GuardRoster`, "The Bell Terrace road"). `test_cleared_ground_bell` re-checks each against the real data.
+  4. Every part is non-solid and unhit by rays and touches, so no one is blocked and no prompt is shadowed. Every footing sits on the written ground within 1.5 studs, as `test_cleared_ground` checks for M5-01.
+  5. The bell is not taken for a second flat bell: no tone, no tilt that reads as a crack, and nothing carved or written on it. Its colour is aged dark bronze with no green patina (creator, on the Bellwood bells).
+  6. The scene is gone, and the road reads as before, for a player without the flag.
+  7. Tests: `test_cleared_ground_bell` covers the flag gate (the real `WorldService` mirror and the real controller code), the part cap, no light and no sound, the ground, the keep-outs above and the "not shown without the flag" case. `test_cleared_ground`, `test_cleared_ground_tomb` and `test_bowl_memories` pass with only the count lines above changed. `--all` and `verify_all` SUCCESS.
+  8. Play probe `tools/probes/m5_09_terrace_bell.luau`, following `m5_07_cleared_tomb.luau` and `m5_01_cleared.luau`: with the flag put on the live session, the client builds the scene (part count, no light, nothing solid); with it taken off, the scene is removed; the flag is restored as it was. A still from the probe's spot, by day and at dusk. `PASS`.
+- **Boundaries:**
+  - Do not edit `WardenGraves`'s row or figures (M5-06 will replace them), the Warden, his reward, M5-04's gate or any Terrace landmark.
+  - Do not touch `TombCamp`'s row.
+  - No sound is added, and no text appears on or near the bell.
+  - If the builder finds an existing bell prop at the Terrace, it leaves that prop alone and moves the scene's site.
 - **Evidence:**
 
 ## Creator decisions
