@@ -1,0 +1,18 @@
+Run 1, 8 Dec 07:22 to 07:27 AEDT, Studio Play Solo, focused, QualityLevel 21, 9cb92690 (digest 464608259). Server console, verbatim excerpt (asset-type warnings dropped).
+[Asura] Boot 0.55s to ready; slowest: Sanctuary 0.26s, Overworld 0.16s, World 0.04s, CombatAndDialogue 0.03s, TutorialPresentation 0.02s
+[PerfQA] 0.8 s AsuraReady
+[PerfBudget] HeartbeatHz=4.0 breaches min 55
+[Overworld] terrain complete: 4356 tiles; glade 6.2 s, altars 11.0 s, all 39.8 s after start.
+[SliceDressing] 80/80 cells, 0 placeholder parts (3063 kit MeshParts when swapped), 55.9 s.
+[LandmarkWorld] Bellwood: 221 model assets and 57 collision cooks warmed in 79.1 s; standing 79.2 s after the build began.
+[LandmarkWorld] Bellwood: terrain carved 91.9 s after the build began.
+[PerfQA] 114.7 s profile start control {"ok":false}
+[Overworld] Map_Overworld blockout built in 128.6s: 12708 parts.
+[PerfQA] 129.7 s phase travelColdSetup
+[PerfQA] 139.8 s phase travelCold
+[BiomeDressing] Snowfields planned: 850 placements, 1092/1500 parts (0 trimmed), 72 set pieces, 13.3 s.
+[PerfBudget] hb=60.0Hz step95=1.3ms voxels=127MB phys=156MB inst=24054 ents=66 terrain=4356/4356 lights=279 shadowLights=66 scan=16.8ms
+[PerfQA] 189.7 s travelCold done {"finished":true,"length":1592,"seconds":49.8,"pauses":0}
+[PerfQA] 249.7 s travelWarm done {"finished":true,"length":1592,"seconds":49.8,"pauses":0}
+[PerfQA] 249.7 s phase bossSetup
+[PerfQA] harness stopped: ServerScriptService.PerfQA:307: attempt to call a table value (function fight): the local `gate` (court.Gate) shadows the harness's gate() function. Harness bug; the boss route did not run.

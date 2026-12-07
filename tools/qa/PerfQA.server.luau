@@ -295,7 +295,7 @@ end
 local function fight()
 	local Overworld = require(RS.AsurasPath.Shared.Overworld)
 	local court = Overworld.Courts.AzureWyrm
-	local gate = court.Gate
+	local door = court.Gate -- not `gate`: that name is the harness's hold-point function (item 12 crash)
 	local list = playersList()
 	local function wyrm()
 		for _, e in C.Entities() do
@@ -316,7 +316,7 @@ local function fight()
 		end
 		local e = C.GetEntity(p.UserId)
 		if e then e.Fighter.KOProtected = true end
-		C.Teleport(p.UserId, CFrame.new(gate.Outside.X + (if i == 1 then -4 else 4), court.Floor + 3, gate.Placement.Z + 12))
+		C.Teleport(p.UserId, CFrame.new(door.Outside.X + (if i == 1 then -4 else 4), court.Floor + 3, door.Placement.Z + 12))
 	end
 	local awaiting = untilTrue(function() return wyrm() ~= nil end, 45)
 	mark("wyrm present", { present = awaiting })

@@ -1,0 +1,20 @@
+Run 2, 8 Dec 07:29 to 07:32 AEDT, Studio Play Solo, focused, QualityLevel 21, 9cb92690 scripts plus the working-copy harness (gate at arrival, harness profiling off; ScriptProfiler captures started and stopped from the MCP). Server console, verbatim excerpt (asset-type warnings dropped).
+[Asura] Boot 0.33s to ready; slowest: Overworld 0.15s, Sanctuary 0.11s, World 0.03s, CombatAndDialogue 0.01s, RoofsTownsfolk 0.01s
+[PerfBudget] HeartbeatHz=20.8 breaches min 55
+[Overworld] terrain complete: 4356 tiles; glade 4.0 s, altars 8.2 s, all 38.1 s after start.
+[PerfQA] 37.9 s phase delay
+[SliceDressing] 80/80 cells, 0 placeholder parts (3063 kit MeshParts when swapped), 49.5 s.
+[LandmarkWorld] Bellwood: 221 model assets and 57 collision cooks warmed in 78.3 s; standing 78.4 s after the build began.
+[PerfQA] 79.2 s client control
+[PerfQA] 82.9 s phase bossSetup
+[PerfQA] 82.9 s gate arrival            (MCP: client capture started 07:31:0x, server capture and PerfQA_Go at 07:31:10, about t 106)
+[LandmarkWorld] Bellwood: terrain carved 91.1 s after the build began.
+[PerfQA] 106.6 s wyrm present {"present":true}
+[PerfQA] 114.6 s court gate {"opened":{"PLAYER":"true true FogTraversed"},"sealed":true}
+[PerfQA] 114.6 s phase boss               (arrival captures stopped 07:31:18 to 07:31:27; fight captures from 07:31:35, about t 132)
+[BiomeDressing] Snowfields planned: 850 placements, 1092/1500 parts (0 trimmed), 72 set pieces, 13.6 s.
+[Overworld] Map_Overworld blockout built in 124.3s: 12825 parts.
+[BiomeDressing] MountainAscent planned: 773 placements, 1401/1500 parts (0 trimmed), 102 set pieces, 18.2 s.
+[PerfQA] 174.6 s fight window over {"inFight":true,"seconds":60}
+[PerfQA] 174.9 s harness done
+Fight captures stopped 07:32:20 to 07:32:30 (they cover about t 132 to 175, the last 43 s of the 60 s fight).
