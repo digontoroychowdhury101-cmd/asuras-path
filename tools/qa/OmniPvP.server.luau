@@ -131,6 +131,18 @@ local ok, err = xpcall(function()
 	check(count("Hit", A.UserId, B.UserId, mark) == 0 and count("Whiff", A.UserId, nil, mark) > 0, "a client spinning its body mid-swing cannot strike the fighter behind it", { hits = count("Hit", A.UserId, B.UserId, mark), whiffs = count("Whiff", A.UserId, nil, mark) })
 
 	-- 3. Dodge and deflect against A's heavy, cued from the server when A's windup is seen.
+	-- Information only, so the same harness runs on builds before and after the Dec 2026 combat rules: what a
+	-- dodged heavy paid back (the Evade event's value), and how B's Light pressed straight after its deflect
+	-- resolved on A.
+	local ripostes = {}
+	local function paid(from)
+		local most = 0
+		for i = from + 1, #events do
+			local e = events[i]
+			if e.k == "Evade" and e.s == B.UserId and e.t == A.UserId and type(e.v) == "number" then most = math.max(most, e.v) end
+		end
+		return most
+	end
 	local function cued(action, lead, tries)
 		local good, outcomes = 0, {}
 		for _ = 1, tries do
@@ -147,12 +159,21 @@ local ok, err = xpcall(function()
 					act(B, "Deflect")
 				end
 			end
-			task.wait(0.8)
+			if action == "Deflect" and untilTrue(function() return count("DeflectSpark", B.UserId, A.UserId, mark) > 0 end, 0.6) then
+				local at = #events
+				act(B, "Light", toward(b, a))
+				task.wait(0.7)
+				table.insert(ripostes, if count("Hit", B.UserId, A.UserId, at) + count("CounterHit", B.UserId, A.UserId, at) > 0 then "hit"
+					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
+					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none")
+			else
+				task.wait(0.8)
+			end
 			local hit = count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark)
 			local okay = if action == "Dash" then hit == 0 and (count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark)) > 0
 				else count("DeflectSpark", B.UserId, A.UserId, mark) > 0
 			if okay then good += 1 end
-			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark)))
+			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark)))
 		end
 		return good, outcomes
 	end
@@ -160,6 +181,7 @@ local ok, err = xpcall(function()
 	check(dodges >= 2, "B's client dodge, cued at A's heavy windup, avoids the strike", dodgeLog)
 	local deflects, deflectLog = cued("Deflect", 0.09, 4)
 	check(deflects >= 1, "B's client deflect, cued at A's heavy windup, parries", deflectLog)
+	check(true, "B's light straight after its deflect (information)", ripostes)
 
 	-- 4. Air: one light and no heavy per airtime; the landing costs move-less recovery.
 	place(6, 0); idle(a)
