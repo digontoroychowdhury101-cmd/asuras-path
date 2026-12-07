@@ -6,6 +6,7 @@
 -- the fight the instances made per second by class (repeated VFX and audio work). On the server's cue it glides the
 -- character along the travel line with the camera looking ahead, holding still while the game pauses for streaming.
 -- Read _G.PerfQAClient.state(), .summary() and .rows() through execute_luau (Client), or the server's copy of the summary.
+-- With PerfQA_Profile on the server, it also runs ScriptProfiler captures on the server's labels (summary().profiles).
 -- Evidence type: seeded Studio diagnostic. A background Studio window renders at about 15 fps: renderGpu 0 marks it.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
@@ -264,6 +265,59 @@ local function summarize(idx)
 		gpuP50 = q(gpus, 0.5), gpuP95 = q(gpus, 0.95), gpuZeroShare = math.round(gpuZero / n * 100) / 100,
 		pausedFrames = pausedF, focusedShare = math.round(focusedF / n * 100) / 100 }
 end
+-- ScriptProfiler captures on the server's Profile events (PerfQA_Profile): the client's Lua time per category and its
+-- heaviest functions by inclusive time, on the same labels as the server's. Lua only, as on the server.
+local SPS = game:GetService("ScriptProfilerService")
+P.profiles = {}
+local profiling = nil
+local function digest(json)
+	local okD, data = pcall(function() return Http:JSONDecode(json) end)
+	if not okD or type(data) ~= "table" then return nil end
+	local nodes, out = data.Nodes or {}, { categories = {}, top = {} }
+	if type(data.SessionStartTime) == "number" and type(data.SessionEndTime) == "number" then
+		out.seconds = math.round((data.SessionEndTime - data.SessionStartTime) / 100) / 10
+	end
+	for _, c in data.Categories or {} do
+		local node = nodes[c.NodeId]
+		table.insert(out.categories, { name = c.Name, ms = if node then math.round((node.TotalDuration or 0) / 100) / 10 else 0 })
+	end
+	local list = {}
+	for i, f in data.Functions or {} do
+		table.insert(list, { ms = math.round((f.TotalDuration or 0) / 100) / 10, name = f.Name, source = f.Source, line = f.Line,
+			gc = if i == data.GCFuncId then true else nil })
+	end
+	table.sort(list, function(a, b) return a.ms > b.ms end)
+	for i = 1, math.min(#list, 40) do out.top[i] = list[i] end
+	return out
+end
+local function profile(arg)
+	if type(arg) ~= "table" then return end
+	if arg.op == "start" then
+		if profiling then return end
+		local ok, err = pcall(function() SPS:ClientStart(player, 1000) end)
+		P.profiles[arg.label] = { from = math.round(now() * 100) / 100, ok = ok, err = if ok then nil else tostring(err) }
+		if ok then profiling = arg.label end
+	elseif arg.op == "stop" and profiling == arg.label then
+		local entry = P.profiles[arg.label]
+		entry.to = math.round(now() * 100) / 100
+		local got
+		local conn = SPS.OnNewData:Connect(function(_who, json)
+			if type(json) == "string" then got = json end
+		end)
+		pcall(function() SPS:ClientStop(player) end)
+		pcall(function() SPS:ClientRequestData(player) end)
+		local deadline = os.clock() + 10
+		while not got and os.clock() < deadline do task.wait(0.2) end
+		conn:Disconnect()
+		profiling = nil
+		if got then
+			entry.bytes, entry.digest = #got, digest(got)
+		else
+			entry.err = (entry.err or "") .. " no data"
+		end
+	end
+end
+
 local function summary()
 	local byPhase = {}
 	for i = 1, P.n do
@@ -278,7 +332,7 @@ local function summary()
 	local spikes = {}
 	for i = 1, math.min(#P.spikes, 150) do spikes[i] = P.spikes[i] end
 	return { kind = "Seeded Studio diagnostic: lag baseline, client half", user = player.UserId, frames = frames,
-		marks = P.marks, spikes = spikes, spikeCount = #P.spikes, focus = P.focus,
+		marks = P.marks, spikes = spikes, spikeCount = #P.spikes, focus = P.focus, profiles = P.profiles,
 		quality = if okQ then quality else "?", savedQuality = if okS then saved else "?",
 		viewport = { math.round(workspace.CurrentCamera.ViewportSize.X), math.round(workspace.CurrentCamera.ViewportSize.Y) } }
 end
@@ -320,6 +374,8 @@ task.spawn(function()
 			watchMade(arg == "bossSetup" or arg == "boss")
 		elseif op == "Route" then
 			task.spawn(glide, arg)
+		elseif op == "Profile" then
+			task.spawn(profile, arg)
 		elseif op == "Report" then
 			local report = summary()
 			if arg then

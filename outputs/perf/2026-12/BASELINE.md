@@ -152,9 +152,13 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
 - **Arrival.** 13 stalls of 81 to 1,761 ms in the 5 s after the court teleport: 132, 118, 127, 229, 464, 180, 1,091,
   1,761, 194, 117, 208, 81 and 199 ms.
   - Over the same window, the wrapped server calls took only 108 ms: Teleport 21.9 ms and the wyrm's SpawnEnemy 86.4 ms.
-  - About 95% of the arrival stall is therefore outside the game's Lua entry points. The likely candidates are stream-in of
-    the court region (the teleport moves the player across the map, and `Characters.Teleport` asks the client to stream
-    around the destination without waiting), boss setup on the client, or engine work.
+  - About 95% of the arrival stall is therefore outside the calls the probe wraps. Not wrapped:
+    - the combat step itself (in run 1, one combat step took 368 ms at the wyrm's arrival, so Lua stays a suspect);
+    - AI ticks and other Heartbeat handlers;
+    - client scripts;
+    - engine work, such as stream-in of the court region. The teleport moves the player across the map, and
+      `Characters.Teleport` (`src/server/CharacterService.luau:1910`) asks the client to stream around the destination
+      without waiting for it.
   - The OS log shows bursts of 46,000 and 54,000 pages/s in that window, so part of the size is this PC's paging.
 - **Moves.** Stalls follow specific moves:
   - AzureTail telegraph: 209 ms, 1.2 s after the telegraph.
@@ -162,6 +166,14 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
   - HeavenlyBreathRun hazard: 127 and 122 ms, starting within 10 ms of it.
   - Orbit, the 13 DescendingThunder hazards, StormVanish and the intro left no stall over 80 ms.
 - **Move sequence seen:** Orbit, AzureTail, WingSweep, DescendingThunder, HeavenlyBreathRun, with 3 StormVanish teleports.
+- **Static leads for the move stalls**, for the Azure Wyrm owner, not yet proven:
+  - WingSweep and HeavenlyBreathRun both call `BossMotion.begin("Aerial")`. It anchors the wyrm's root
+    (`src/server/Services/BossMotion.luau:154`), pivots the whole model every step (`:204`), and restores the anchor
+    afterwards (`:212`).
+  - AzureTail does not take that path, and Orbit anchors too (`:172`) yet left no stall, so anchoring alone does not
+    explain all three.
+  - The client side is light. `WyrmEffects` builds a few dozen anchored, non-colliding neon parts per cue, and
+    `CreatureMotion` rewrites `Weld.C1` on the attire joints each frame. Neither accounts for 100 to 300 ms.
 - **Server step.** In run 1, one combat step of 368 ms fell at the wyrm's arrival; otherwise the step p95 stayed at 1.2
   to 1.5 ms.
 
@@ -203,10 +215,17 @@ voxels at most 200 MB, at most 8,000 parts per region.
 ## 7. Next steps (in order)
 
 1. **Attribute the arrival stall.** It needs one Studio turn of about 25 minutes, with the same harness, the boss route
-   and `PerfQA_Delay` at 90, plus:
-   - `ScriptProfilerService` on server and client across the arrival and the first WingSweep. These work from the MCP:
-     `ServerStart(1000)`, and `ClientStart(player, 1000)` from the Client data model.
-   - The client instance count sampled at 4 Hz.
+   and `PerfQA_Delay` at 90, plus `PerfQA_Profile = true`. The harness then takes ScriptProfiler captures on server and
+   client:
+   - "control": 10 s late in the delay;
+   - "arrival": 8 s from the court teleport;
+   - "fight": the 60 s fight, which covers AzureTail, WingSweep and HeavenlyBreathRun.
+
+   The results go in `result().profiles` and the client's `summary().profiles`.
+   - If a game script may not start the profiler, the error is recorded. Then set `PerfQA_Gate = true` and start the
+     captures from the MCP while the server holds at `PerfQA_Waiting = "arrival"`: `ServerStart(1000)`, and
+     `ClientStart(player, 1000)` from the Client data model. Both work from the MCP, as checked on 8 Dec.
+   - Set `PerfQA_Go = "arrival"` to go on.
 
    If Lua is under about 300 ms of the 5 s, the cost is stream-in volume, and the fixes are pre-streaming before the
    pivot and less content in the court's streaming radius. Otherwise it is the scripts the profile names.
@@ -227,13 +246,14 @@ voxels at most 200 MB, at most 8,000 parts per region.
 4. Set ReplicatedStorage attributes:
    - `PerfQA_Players` = 1;
    - `PerfQA_Routes`: leave it unset for all routes, or set it to "boss" for the boss route only;
-   - `PerfQA_Delay` (optional) = seconds to wait after generation.
+   - `PerfQA_Delay` (optional) = seconds to wait after generation;
+   - `PerfQA_Profile` and `PerfQA_Gate` (optional) for profiler captures (section 7).
 5. Set `settings().Rendering.QualityLevel = Enum.QualityLevel.Level21`.
 6. Start Play, bring the window to the front, press Return on the title and click `AsuraCreation.Confirm`.
 7. Read the results through the BindableFunction `PerfQACall` under each harness script, from the Server and Client data
    models: `Invoke("result")` on the server; `Invoke("summary")` and `Invoke("rows")` on the client.
 8. After the run:
    1. Stop Play.
-   2. Destroy the three objects and clear the three attributes.
+   2. Destroy the three objects and clear every `PerfQA_*` attribute.
    3. Restore QualityLevel to Level01.
    4. Release the locks.

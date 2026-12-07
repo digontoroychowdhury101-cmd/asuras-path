@@ -13,6 +13,10 @@
 -- ReplicatedFirst and a RemoteEvent "PerfQA" in ReplicatedStorage. Set the ReplicatedStorage attributes PerfQA_Players
 -- (1 or 2) and optionally PerfQA_Routes ("entry,travel,boss" by default). Then Play, or
 -- StudioTestService:ExecuteMultiplayerTestAsync(2, {}). Read _G.PerfQA.state() and _G.PerfQA.result() on the server.
+-- Optional: PerfQA_Delay (seconds to wait after generation); PerfQA_Profile = true (ScriptProfiler captures on server and
+-- client: "control" late in the delay, "arrival" for 8 s from the court teleport, "fight" for the 60 s fight); PerfQA_Gate
+-- = true (before the court teleport the server sets PerfQA_Waiting = "arrival" and holds until PerfQA_Go = "arrival", so
+-- captures can also be started from the MCP if a game script may not start the profiler).
 -- Remove all three, and the attributes, before PreSaveAssetCheck.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
@@ -37,6 +41,9 @@ local TRAVEL = {
 	settle = 10,
 }
 local FIGHT_SECONDS = 60
+local PROFILE = RS:GetAttribute("PerfQA_Profile") == true
+local GATE = RS:GetAttribute("PerfQA_Gate") == true
+local ARRIVAL_PROFILE = 8 -- seconds; run 3's arrival stalls fell 0.2 to 5.2 s after the teleport
 
 local S = {
 	phases = { "boot" }, phase = 1, marks = {}, secs = {}, spikes = {}, clients = {}, errors = {},
@@ -123,6 +130,71 @@ local function untilTrue(fn, seconds)
 		task.wait(0.25)
 	until os.clock() > deadline
 	return false
+end
+
+-- ScriptProfiler JSON (version 2: 1-based Categories, Nodes and Functions, durations in microseconds) to Lua time per
+-- category and the heaviest functions by inclusive time. Lua only: engine work (streaming, physics, render) is not in it.
+local function digest(json)
+	local okD, data = pcall(function() return Http:JSONDecode(json) end)
+	if not okD or type(data) ~= "table" then return nil end
+	local nodes, out = data.Nodes or {}, { categories = {}, top = {} }
+	if type(data.SessionStartTime) == "number" and type(data.SessionEndTime) == "number" then
+		out.seconds = math.round((data.SessionEndTime - data.SessionStartTime) / 100) / 10
+	end
+	for _, c in data.Categories or {} do
+		local node = nodes[c.NodeId]
+		table.insert(out.categories, { name = c.Name, ms = if node then math.round((node.TotalDuration or 0) / 100) / 10 else 0 })
+	end
+	local list = {}
+	for i, f in data.Functions or {} do
+		table.insert(list, { ms = math.round((f.TotalDuration or 0) / 100) / 10, name = f.Name, source = f.Source, line = f.Line,
+			gc = if i == data.GCFuncId then true else nil })
+	end
+	table.sort(list, function(a, b) return a.ms > b.ms end)
+	for i = 1, math.min(#list, 40) do out.top[i] = list[i] end
+	return out
+end
+
+-- One capture at a time; the client half runs its own capture on the same label (Profile events).
+local SPS = game:GetService("ScriptProfilerService")
+local profiles, profiling = {}, nil
+local function profileStart(label)
+	if not PROFILE or profiling then return end
+	local ok, err = pcall(function() SPS:ServerStart(1000) end)
+	profiles[label] = { from = math.round(now() * 100) / 100, ok = ok, err = if ok then nil else tostring(err) }
+	if ok then profiling = label end
+	event:FireAllClients("Profile", { op = "start", label = label })
+	mark("profile start " .. label, { ok = ok })
+end
+local function profileStop(label)
+	if not PROFILE then return end
+	event:FireAllClients("Profile", { op = "stop", label = label })
+	if profiling ~= label then return end
+	local entry = profiles[label]
+	entry.to = math.round(now() * 100) / 100
+	local got
+	local conn = SPS.OnNewData:Connect(function(who, json)
+		if who == nil and type(json) == "string" then got = json end
+	end)
+	pcall(function() SPS:ServerStop() end)
+	pcall(function() SPS:ServerRequestData() end)
+	untilTrue(function() return got ~= nil end, 10)
+	conn:Disconnect()
+	profiling = nil
+	if got then
+		entry.bytes, entry.digest = #got, digest(got)
+	else
+		entry.err = (entry.err or "") .. " no data"
+	end
+	mark("profile stop " .. label, { bytes = entry.bytes })
+end
+-- PerfQA_Gate: hold here until the MCP says go, so a capture it starts covers the moment exactly.
+local function gate(label)
+	if not GATE then return end
+	RS:SetAttribute("PerfQA_Waiting", label)
+	mark("gate " .. label)
+	untilTrue(function() return RS:GetAttribute("PerfQA_Go") == label end, 300)
+	RS:SetAttribute("PerfQA_Waiting", nil)
 end
 
 -- Probe: times the game's own entry points through their module tables (the game calls them as Module.Fn, so a
@@ -230,6 +302,9 @@ local function fight()
 		return nil
 	end
 	setPhase("bossSetup")
+	gate("arrival")
+	profileStart("arrival")
+	task.delay(ARRIVAL_PROFILE, profileStop, "arrival")
 	local saved = {}
 	for i, p in list do
 		local s = World.GetSession(p.UserId)
@@ -255,6 +330,12 @@ local function fight()
 	end, 15)
 	mark("court gate", { sealed = sealed, opened = opened })
 	setPhase("boss")
+	if PROFILE then
+		task.spawn(function()
+			untilTrue(function() return profiling == nil end, 12) -- the arrival capture may still be collecting
+			profileStart("fight")
+		end)
+	end
 	local t0 = os.clock()
 	local beat = 0
 	while os.clock() - t0 < FIGHT_SECONDS do
@@ -275,6 +356,7 @@ local function fight()
 		task.wait(0.35)
 	end
 	mark("fight window over", { seconds = math.round(os.clock() - t0), inFight = World.IsInBossFight(list[1].UserId) })
+	profileStop("fight")
 	setPhase("bossDone")
 	pcall(function() AI.DespawnBoss("AzureWyrm") end)
 	for _, p in list do
@@ -311,7 +393,16 @@ task.spawn(function()
 		local delay = RS:GetAttribute("PerfQA_Delay")
 		if type(delay) == "number" and delay > 0 then
 			setPhase("delay")
-			task.wait(delay)
+			if PROFILE and delay >= 30 then
+				-- the control capture: 10 s of the settled world, the steady Lua cost to subtract from the others
+				task.wait(delay - 15)
+				profileStart("control")
+				task.wait(10)
+				profileStop("control")
+				task.wait(5)
+			else
+				task.wait(delay)
+			end
 		end
 		-- a long generation can outlast a body: wait until every player stands again
 		untilTrue(function()
@@ -379,7 +470,7 @@ _G.PerfQA = {
 		for name, values in byPhase do heartbeat[name] = summarize(values) end
 		return Http:JSONEncode({ kind = "Seeded Studio diagnostic: lag baseline, server half", players = WANT, status = status,
 			heartbeat = heartbeat, marks = S.marks, spikes = S.spikes, errors = S.errors, clients = S.clients,
-			probe = { cues = probe.cues, calls = probe.calls } })
+			probe = { cues = probe.cues, calls = probe.calls }, profiles = profiles })
 	end,
 	seconds = function(from, to)
 		local rows = {}
