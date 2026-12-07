@@ -64,8 +64,10 @@ for _, group in { Catalog.Weapons, Catalog.Characters } :: { any } do
 	end
 end
 
--- Move id -> (weapon slot key, built move with its tempo-scaled Timing).
-local MOVES: { [string]: { Key: string, Move: any } } = {}
+-- Move id -> (weapon slot key, built move with its tempo-scaled Timing). An alternate heavy (WeaponSchema Alternates,
+-- thrown through CombatRules Stats.HeavyMove) also names the fighter's own clip for it, the suffix of its Animation
+-- ("Unarmed.HangingPalm" -> HangingPalm); a fighter without that clip plays the weapon's Heavy.
+local MOVES: { [string]: { Key: string, Own: string?, Move: any } } = {}
 for _, spec in Weapons.Weapons :: { [string]: any } do
 	for index, move in spec.Light do
 		MOVES[move.Id] = { Key = "Light" .. math.min(index, 4), Move = move }
@@ -73,6 +75,11 @@ for _, spec in Weapons.Weapons :: { [string]: any } do
 	MOVES[spec.Heavy.Id] = { Key = "Heavy", Move = spec.Heavy }
 	MOVES[spec.RunningAttack.Id] = { Key = "Running", Move = spec.RunningAttack }
 	MOVES[spec.WeaponArt.Id] = { Key = "WeaponArt", Move = spec.WeaponArt }
+	for id, move in spec.Moves do
+		if not MOVES[id] and move.Kind == "Heavy" then
+			MOVES[id] = { Key = "Heavy", Own = string.match(move.Animation or "", "%.(%w+)$"), Move = move }
+		end
+	end
 end
 
 -- One occurrence's release beat: its key, the clip time seen last frame (nil after a seat), and whether it has fired.
@@ -594,7 +601,7 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 			actor.AttackSerial += 1
 			actor.AttackMove, actor.AttackSeq, actor.AttackIntent = move, actionSeq, intent
 		end
-		local slot = weaponSlot(actor, weapon, entry.Key :: any)
+		local slot = (entry.Own and pick(actor, entry.Own, nil)) or weaponSlot(actor, weapon, entry.Key :: any)
 		local key = move .. "#" .. actor.AttackSerial
 		local phases: Timing.Phases? = nil
 		if actor.ActionKey ~= key then

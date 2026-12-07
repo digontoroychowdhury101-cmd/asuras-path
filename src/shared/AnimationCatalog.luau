@@ -211,7 +211,7 @@ Catalog.Enemies = {
 -- weapon at 1.4x tempo (tools/animation/opening_cast).
 -------------------------------------------------------------------------------------------------
 
-export type CharacterKey = WeaponKey | "Hitstun_Light" | "Hitstun_Heavy" | "StanceBroken" | "Death" | "Signature" | "Walk" | "Run"
+export type CharacterKey = WeaponKey | "Hitstun_Light" | "Hitstun_Heavy" | "StanceBroken" | "Death" | "Signature" | "Walk" | "Run" | "HangingPalm"
 
 local function character(definition: string, ids: { [string]: string }): { [CharacterKey]: Slot }
 	local function c(key: string, stock: StockName, looped: boolean, priority: Priority): Slot
@@ -239,6 +239,9 @@ local function character(definition: string, ids: { [string]: string }): { [Char
 		-- measured ground speed over Catalog.Gaits[definition] so the planted feet hold the ground.
 		Walk = if ids.Walk then c("Walk", "ToolHold", true, "Movement") else nil,
 		Run = if ids.Run then c("Run", "ToolHold", true, "Movement") else nil,
+		-- Optional: an alternate heavy's own clip (WeaponSchema Alternates, keyed by its Animation suffix), played in
+		-- place of Heavy when the fighter throws that move (FighterAnimations MOVES).
+		HangingPalm = if ids.HangingPalm then c("HangingPalm", "ToolLunge", false, "Action2") else nil,
 	} :: any
 end
 
