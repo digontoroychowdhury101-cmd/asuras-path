@@ -440,8 +440,46 @@ Asked for by the orchestrator at 03:30 on 8 Dec, from the design notes in `outpu
 
 Skarn is far larger than a player, so the rolloff distances are wide, and the Wyrm chat should tune them to his real scale.
 
+### 12.1 Follow-up: storm swell, steady bed and the wingbeat on phones (8 Dec 2026, 03:40 orchestrator decisions)
+
+**Spend.** 75 credits, inside the 200 cap. The counter read 12,352 before and 12,427 after, with no overage. The Skarn set has cost 228 in all.
+- 2 takes of a steady storm bed (loop on, 10 s, influence 0.5), 33 each: a `HePRjhlHYGwQHfsjUNCC`, b `MfpkLa1qgqnqDHaYbi4X`. Prompt: *"Steady distant thunder rumble bed: constant low rolling thunder far away inside heavy storm clouds, the same even level from start to end, no swells, no sudden strikes, faint static crackle. No rain, no howling wind, no voices, no music."*
+- 3 takes of a wing push (1 s, influence 0.5), 3 each: a `jl4QPinmZcw0Vw5Okhdo`, b `ITdSxAWWMqWBAJJ78Ut1`, c `1bjPamK9Z7vOZVzXcDYp`. Prompt: *"One huge leathery wing flap: a fast whoosh of air pushed through a heavy membrane, airy swish with a soft leathery snap at the end of the stroke, close, dry. No voices, no roar, no music."* The offline layer was built first. Whether it sounds artificial is a listening call this chat cannot make, so these 9 credits give the ranking a generated alternative to compare against.
+
+**Storm swell, one-shot (no cost).** The storm takes, kept stereo for 2D play, with a 30 Hz high-pass, the near-silent lead cut, a 50 ms fade in and a 400 ms fade out, at -24 LUFS-I and at most -6 dBTP.
+- `skarn_storm_a_swell` (5.91 s): its loudest 400 ms is centred at 1.24 s. Started 1.24 s before the cloud tell, it peaks on the tell. **Provisional pick.**
+- `skarn_storm_b_swell` (10.0 s): it opens with a short rumble, falls quiet, and peaks at 4.04 s, so it needs a 4 s lead.
+
+**Steady bed.** Both "steady" takes came back like the storm takes: about 3 s of near silence, then one swell (envelope range 24–26 dB). The model does not hold an even level from this prompt. `skarn_bed_steady_loop` (16.7 s) is built offline from the sustained parts of both takes, where the 250 ms envelope is within 14 dB of the peak. It chains 2.5 s grains from those parts with 0.8 s equal-power crossfades, from a fixed seed, and closes them into a loop at -28 LUFS-I. Its envelope range is 11 dB, LRA 2.9 LU, the seam jump 2.0 dB with no click. **Provisional pick**, under the swell while he is vanished. It is built from only two sustained runs, so the ranking should listen for repetition. The plain loops `skarn_bed_a_loop` and `skarn_bed_b_loop` are on the page for comparison.
+
+**Wingbeat on phones.** Two kinds of upper layer, each mixed at the lowest level that lifts the whole whump to about -27 LUFS through the phone simulation, and never more than 3 LU under the whump itself:
+- `skarn_whump_{a,b,c}_phone`, offline: soft saturation of the whump itself (tanh, with the new harmonics kept from 250 Hz to 2 kHz), plus noise band-passed to 1–3 kHz and shaped by the whump's own envelope, so the air push follows the stroke. The layer sits 5.5–6.5 LU under the whump.
+- `skarn_whump_b_push_{a,b,c}`: whump b with generated push take a, b or c laid on at its onset, 7–8.5 LU under the whump.
+
+**Provisional pick: `skarn_whump_b_push_b`**, a generated layer with no synthetic distortion risk. `skarn_whump_b_phone` is the free alternative. The pushes alone (`skarn_push_*`) are on the page too.
+
+**Phone-speaker check.** A 4th-order 300 Hz high-pass, then a 4th-order 8 kHz low-pass, measured as integrated loudness ("Phone", also a column on the listening page).
+- A one-shot survives at -30 LUFS or louder, within 12 LU of its -18 target.
+- The 2D beds and the swell survive within 12 LU of their own targets: -40 for the -28 beds, -36 for the -24 swell.
+
+| Pick | Phone LUFS | Survives |
+|---|---|---|
+| Whump b, plain | -32.2 | No: sub-bass only |
+| **Whump b + push b** | -26.6 | Yes |
+| Whump b, offline layer | -27.0 | Yes |
+| **Bolt c** (a: -20.2) | -20.8 | Yes |
+| **Ring hiss b** | -19.7 | Yes |
+| **Roar c** (b: -18.4) | -21.0 | Yes |
+| **Storm swell a** | -36.2 | Borderline: its rise is sub-bass, and only the static crackle carries on phones |
+| Storm swell b | -37.2 | No |
+| **Steady bed** | -38.9 | Yes, just (a 2D bed under the mix) |
+
+All three whumps fail plain (-32 to -35) and pass with either layer. Every bolt, hiss and roar take passes. If the swell must also read on phones, the cloud tell's phone cue should come from the ring hiss and the bolt, or the same offline harmonic layer can be put on the swell at no cost. Decide after the ranking.
+
 **Re-run** (the combat set is untouched by this):
 
 ```
 python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set skarn --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw --out outputs/research/sfx-auditions-2026-12/auditions/skarn
 ```
+
+The Skarn run also builds the swell one-shots, the steady bed and the whump layers. Their noise and grain choices use a fixed seed, so a re-run gives the same audio; only the OGG stream serials and hashes change.

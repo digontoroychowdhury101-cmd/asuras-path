@@ -910,3 +910,16 @@ Runs 2 and 3 of the two-player gait check above failed in the harness, not the g
   - The harness waits for `OverworldService.Ready("Forest")` instead of all tiles.
   - `TitanGaitQA_Players = 1` runs it single-client.
 - Confirmation is queued as Studio slot #15, single-client.
+
+## Titan gait harness confirmed in Studio, single client (8 December 2026, slot #15)
+
+The two causes found offline were both in the harness, and the run confirms both fixes. Studio was synced from a git-archive snapshot of 2d22aeb (digest 391 scripts, 5,787,555 bytes, 2059559835) with harness 6c29650 and perf-lag's QA_SiteWait injected in memory. No save was needed.
+
+- **BossBones poses his legs.** With the camera held 70 studs from him, the client read his toe bones and a thigh turn of 18.8° (the two-player runs read 0°). He travelled 159.6 studs on that client.
+- **The AI walks him.** Luring the player 90 studs to each side, he walked 71.4, 16.6 and 54.5 studs per 7.5 s leg (the old Humanoid drive managed 3 to 14). He broke off leg 2 for a Leap and leg 3 for a Shockwave, which is his fight, not a fault.
+- **No desync and no sinking.** He stood where the server had him (0.00-stud gap). His lower toe cleared the terrain on every frame (min and p5 +0.19, median +0.60).
+- **Slip not measured.** The client drew 3 fps, so it saw 14 walking frames (30 needed), and between frames that far apart the planted toe's step equals the body's (median ratio 1.0). That is a frame-rate artefact, not a reading of his gait. The 6 December single-client result (slip within budget at full frame rate) still stands as the gait figure.
+- **Load.** The expansion loop's verify_all ran for the whole slot. Available memory fell to 0 MB, and paging ran at a median of 7,321 pages/s. Record this as functional only.
+- **Site wait.** QA_SiteWait put the player at his spawn 3.1 s into the wait after 2 moves. His region was ready after 676.5 s, with 1,729 of 4,356 tiles written (the all-tiles wait took 585 s to 1,253 s).
+
+What is left: a slip reading at 10 fps or more, from a quiet machine or a real device. No game code needs changing.

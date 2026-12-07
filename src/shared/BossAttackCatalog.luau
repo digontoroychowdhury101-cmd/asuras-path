@@ -6,6 +6,7 @@ type BossAttack = {
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Pulses: { number }?, Arc: number?, Motion: Motion?, Element: string?, Unblockable: boolean?, DisplayName: string?, Fan: boolean?, Rise: number?,
 	AerialHeight: number?, OrbitRadius: number?, OrbitHeight: number?, Laps: number?, HalfWidth: number?, Gust: number?,
+	Recovery: number?, -- seconds the boss stays open after the strike (Wyrm moves; default 1.35)
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
@@ -55,7 +56,10 @@ local Catalog = {
 		move("ColossalHammer", "Shockwave", 65, 34, 1.8, { Speed = 26, Height = 7, Element = "Iron" }),
 	},
 	Wyrm = {
-		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8, Element = "Thunder" }),
+		-- Recovery 2.5 (Combat Systems, TIMING_CONTRACT 5.6, row 17 of the Placidusax study): after the dive he holds its heading
+		-- and can be hit for 2.5 s from the strike; tunable to 3.0 after a Studio fight.
+		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8,
+			Element = "Thunder", Recovery = 2.5 }),
 		-- radius 34: at scale 5.8 the tail tip lies about 35 studs behind the root, so the swipe hurts where it is seen
 		move("AzureTail", "Tail", 34, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
 		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 120, Height = 8, Gust = 40, Element = "Thunder" }),

@@ -487,6 +487,7 @@ World.Mobs = {
 	-- (Overworld.Minibosses, GraveRobberCamp). Two knots. Its lesson is the low sweep (a jump or a dodge clears it);
 	-- its second perilous move is a handful of salt thrown where the target stands (dodge it). The Guandao moveset
 	-- and the plain Guandao model stand in for its pick-staff until M1-07. Default guard reward (D7): 60 a kill, 400 once.
+	-- Both D7 Essence amounts are bases. ProgressionRules applies the guard's spawn-region multiplier.
 	GraveRobberCaptain = {
 		Id = "GraveRobberCaptain",
 		Name = "Grave-Robber Captain",

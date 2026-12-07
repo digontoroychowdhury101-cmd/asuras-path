@@ -166,41 +166,118 @@ check("the Wyrm's Root and Hips are never turned", not wseen.Root and not wseen.
 check("the Wyrm template brings its sculpt body", Bodies.ByTemplate.AsuraBoss_AzureWyrm_P1 == "WyrmSculpt"
 	and Bodies.Shapes.WyrmSculpt ~= nil and Bodies.Hulls.WyrmSculpt ~= nil)
 
--- Skarn's wing beat and heave (creator 5 Dec 2026: "his wings do not move ... he just hovers"; PLACIDUSAX_STUDY.md 6):
--- a slow, wide beat aloft, a half-fold that breathes on the ground, and the hips rising (never sinking) with each beat.
-check("the Wyrm map heaves the chest on Spine1", wroles.Hover)
-local function sweep(role, airborne, attack)
+-- Sovereign Wu's attire wings keep the shared beat (no wyrm events): a 2 s stroke, at least 30 degrees each way.
+local function sweep(role, airborne, attack, ev)
 	local lo, hi = math.huge, -math.huge
-	for i = 0, 399 do -- 4 s: a full 2 s beat aloft and a full 3.5 s breath on the ground
-		local _, _, r = Motion.angles(role, i * 0.01, 0, 0, attack, airborne)
+	for i = 0, 499 do -- 5 s: two full beats and a full breath
+		local _, _, r = Motion.angles(role, i * 0.01, 0, 0, attack, airborne, ev)
 		lo, hi = math.min(lo, r), math.max(hi, r)
 	end
 	return math.deg(lo), math.deg(hi)
 end
 local alo, ahi = sweep("WingL", true)
-check("aloft, each wing strokes at least 30 degrees up and down from the humerus", ahi >= 30 and alo <= -30, { lo = alo, hi = ahi })
-check("one wing beat every 2 s", math.abs(Motion.WingRate - math.pi) < 1e-9)
-local tlo, thi = sweep("WingTipL", true)
-check("the wing tip whips on top of the humerus", thi >= 20 and tlo <= -20, { lo = tlo, hi = thi })
-local rlo, rhi = sweep("WingR", true)
-check("the right wing mirrors the left", math.abs(rlo + ahi) < 1e-6 and math.abs(rhi + alo) < 1e-6)
-local glo, ghi = sweep("WingL", false)
-check("on the ground the wings half-fold and breathe", ghi < 0 and ghi - glo >= 8, { lo = glo, hi = ghi })
-local _, flare = sweep("WingL", false, "WingSweep")
-check("the wing sweep flares the wings high", flare >= 40, { hi = flare })
+check("attire wings (Wu) still stroke at least 30 degrees up and down", ahi >= 30 and alo <= -30, { lo = alo, hi = ahi })
+check("attire wings (Wu) still beat every 2 s", math.abs(Motion.WingRate - math.pi) < 1e-9)
+
+-- Skarn's motion from the frame study (creator 5 Dec 2026: "his wings do not move ... he just hovers";
+-- outputs/research/skarn-placidusax/STUDY.md section 8). Rotations only: the wing, chest, neck and tail roles turn, and
+-- the Hips heave is the one translation.
+check("the Wyrm map heaves the chest on Spine1", wroles.Hover)
+local SETTLED = { Since = 30, AttackFor = 30 } -- long after any take-off, landing or attack start
+local function wing(tip, t, attack, airborne, ev) return Motion.wyrmWing(tip, t, attack, airborne, ev or SETTLED) end
+check("row 1: one heavy stroke every 2.4 s", math.abs(2 * math.pi / Motion.WyrmRate - 2.4) < 1e-9)
+local lo, hi, down = math.huge, -math.huge, 0
+local N = 2400
+for i = 0, N - 1 do
+	local t = i * 2.4 / N
+	local a, b = wing(false, t, nil, true), wing(false, t + 2.4 / N, nil, true)
+	lo, hi = math.min(lo, a), math.max(hi, a)
+	if b < a then down += 1 end
+end
+check("row 3: aloft the humerus strokes +50 up and -38 down", math.abs(hi - 50) < 0.5 and math.abs(lo + 38) < 0.5, { lo = lo, hi = hi })
+check("row 2: the downstroke is the fast third of the cycle", down / N > 0.3 and down / N < 0.42, { share = down / N })
+local tlo, thi = math.huge, -math.huge
+for i = 0, N - 1 do
+	local v = wing(true, i * 2.4 / N, nil, true)
+	tlo, thi = math.min(tlo, v), math.max(thi, v)
+end
+check("row 4: the tip trails the stroke and folds going up", thi >= 25 and tlo <= -35, { lo = tlo, hi = thi })
+local _, _, rl = Motion.angles("WingL", 0.7, 0, 0, nil, true, SETTLED)
+local _, _, rr = Motion.angles("WingR", 0.7, 0, 0, nil, true, SETTLED)
+check("the right wing mirrors the left", math.abs(rl + rr) < 1e-9 and math.abs(rl) > 0.05)
+local glo, ghi = math.huge, -math.huge
+for i = 0, 599 do
+	local v = wing(false, i * 0.01, nil, false)
+	glo, ghi = math.min(glo, v), math.max(ghi, v)
+end
+check("rows 9-10: grounded, the wings stand in a raised V that breathes", glo >= 30 and ghi <= 40 and ghi - glo >= 6, { lo = glo, hi = ghi })
+local gt = wing(true, 1.0, nil, false)
+check("rows 9-10: the tips droop from the raised humerus", gt <= -18 and gt >= -26, { tip = gt })
+check("row 14: take-off is one downstroke from +55", math.abs(wing(false, 0, nil, true, { Since = 0, AttackFor = 30 }) - 55) < 1e-6)
+check("row 14: ... to -40 in 0.35 s", math.abs(wing(false, 0, nil, true, { Since = 0.35, AttackFor = 30 }) + 40) < 1e-6)
+local glide = { wing(false, 2.0, "Leap", true), wing(false, 2.13, "Leap", true), wing(true, 2.07, "Leap", true) }
+check("row 13: on the dive the wings lock out near +6 with a small flutter, no beat", math.abs(glide[1] - 6) <= 2 and math.abs(glide[2] - 6) <= 2
+	and math.abs(glide[3]) <= 2, glide)
+check("row 12: a landing flares the wings to +60", wing(false, 0.4, nil, false, { Since = 0.4, AttackFor = 30 }) >= 59)
+local after = wing(false, 2.0, nil, false, { Since = 2.0, AttackFor = 30 })
+check("row 12: ... and settles into the V after 1.5 s", after >= 30 and after <= 40, { after = after })
+check("row 11: the wing sweep's tell raises the wings to 70", wing(false, 0.81, "WingSweep", false, { Since = 30, AttackFor = 0.81 }) >= 69.5)
+check("row 11: ... then strokes them down to -30 in 0.25 s", math.abs(wing(false, 1.4, "WingSweep", false, { Since = 30, AttackFor = 1.4 }) + 30) < 1e-6)
+local back = wing(false, 3.0, "WingSweep", false, { Since = 30, AttackFor = 3.0 })
+check("row 11: ... and returns to the V", back >= 30 and back <= 40, { back = back })
+local Catalog = require("../src/shared/BossAttackCatalog")
+local sweepMove
+for _, a in Catalog.Wyrm do if a.Id == "WingSweep" then sweepMove = a end end
+check("the sweep's tell is timed to the catalog's windup", sweepMove ~= nil and math.abs(sweepMove.Windup - Motion.SweepWindup) < 1e-9)
+local cmax, gmax, nmax, tmax = 0, 0, 0, 0
+for i = 0, 239 do
+	local t = i * 0.01
+	local c = Motion.angles("Hover", t, 0, 0, nil, true, SETTLED)
+	cmax = math.max(cmax, math.abs(math.deg(c)))
+	gmax = math.max(gmax, math.abs(math.deg((Motion.angles("Hover", t, 0, 0, "Leap", true, SETTLED)))))
+	local n0 = Motion.angles("Neck", t, 0, 0, nil, false, SETTLED)
+	local n1 = Motion.angles("Neck", t, 0, 0, nil, true, SETTLED)
+	nmax = math.max(nmax, math.abs(math.deg(n1 - n0 + 0.6 * c)))
+	tmax = math.max(tmax, math.abs(math.deg((Motion.angles("Tail3", t, 0, 0, nil, true, SETTLED)))))
+end
+check("row 7: aloft the chest pitches 5 degrees with the stroke", math.abs(cmax - 5) < 0.1, { chest = cmax })
+check("row 13: the chest rides level in the glide", gmax < 1e-9)
+check("row 8: the necks give back 0.6 of the chest's pitch, so the heads hold their aim", nmax < 1e-6)
+check("row 15: the tail ripples behind the heave", tmax >= 8.5, { tail3 = tmax })
 local hover = Bones.Hover.AsuraBoss_AzureWyrm_P1
 check("the Wyrm heaves its Hips (the one bone besides the root that may move)", hover ~= nil and hover.Hips == "Hips" and WYRM[hover.Hips])
-local lowest, highest = math.huge, -math.huge
-for i = 0, 400 do
-	local h = Bones.heave(hover, i * 0.01, Motion.WingRate, 1)
-	lowest, highest = math.min(lowest, h), math.max(highest, h)
+local lowest, highest, peakAt = math.huge, -math.huge, 0
+for i = 0, N - 1 do
+	local phase = Motion.wyrmPhase(i * 2.4 / N)
+	local h = Bones.heave(hover, phase, 1)
+	if h > highest then highest, peakAt = h, math.fmod(phase, 2 * math.pi) end
+	lowest = math.min(lowest, h)
 	for _, air in { 0, 0.3, 0.7 } do
-		if Bones.heave(hover, i * 0.01, Motion.WingRate, air) < -1e-9 then lowest = -1 end
+		for _, beat in { 0, 0.5, 1 } do
+			if Bones.heave(hover, phase, air, beat) < -1e-9 then lowest = -1 end
+		end
 	end
 end
 check("the heave only ever lifts the body, so a landing never sinks the feet", lowest >= -1e-9, { lowest = lowest })
-check("aloft the body rises about 3.6 studs at scale 5.8 on each beat", math.abs(highest * 5.8 - 3.6) < 0.1, { peak = highest * 5.8 })
-check("grounded, the body does not heave", Bones.heave(hover, 0.37, Motion.WingRate, 0) == 0)
+check("row 5: aloft the body rises about 5.2 studs at scale 5.8 on each beat", math.abs(highest * 5.8 - 5.2) < 0.1, { peak = highest * 5.8 })
+check("row 6: the body peaks as the wings bottom out, not as they rise", math.abs(peakAt - 3 * math.pi / 2) < 0.4, { at = peakAt })
+check("grounded, the body does not heave", Bones.heave(hover, 0.37, 0) == 0)
+check("in the glide the body rides level", math.abs(Bones.heave(hover, 0.37, 1, 0) - Bones.heave(hover, 2.1, 1, 0)) < 1e-12)
+-- TIMING_CONTRACT 5.6 row 19: the breath rears back from the tell until 0.8 s before impact, then drives forward with
+-- the jaw open on the mouth glow; keyed to the time left, so a late cue shortens the rear-back and never the glow.
+local function deg(x: number): number return math.deg(x) end
+local rn, rj = Motion.breathPose(1.5, 0.6)
+check("row 19: during the rear-back the head is drawn up 16 degrees with the jaw shut", math.abs(deg(rn) - 16) < 0.1 and deg(rj) < 2.5,
+	{ neck = deg(rn), jaw = deg(rj) })
+local gn, gj = Motion.breathPose(0.3, 1.7)
+check("row 19: in the glow the head drives forward and the jaw is open", math.abs(deg(gn) + 12) < 0.1 and math.abs(deg(gj) - 28) < 0.1)
+local _, lj = Motion.breathPose(0.55, 0.05)
+check("row 19: a late cue opens the jaw on time for the glow", deg(lj) > 27.9)
+check("row 19: the glow lasts the contract's 0.8 s", Motion.BreathGlow == 0.8)
+local ev = { Since = 30, AttackFor = 0.6, ToImpact = 1.5 }
+check("row 19: Skarn's neck turn follows the rear-back", math.abs(deg((Motion.angles("Neck", 0, 0, 0, "Breath", false, ev))) - 16) < 3.5)
+check("row 19: Skarn's jaw follows the rear-back", deg((Motion.angles("Jaw", 0, 0, 0, "Breath", false, ev))) < 2.5)
+check("other creatures' breath keeps the open jaw", math.abs(deg((Motion.angles("Jaw", 0, 0, 0, "Breath", false))) - 28) < 1e-6)
 
 -- The Titan's planted-foot gait (creator, 5 Dec 2026: feet planted in a pose must not slide or sink). This is the skate
 -- measure: the left leg from tools/blender/boss_import/titan_landmarks.json (glTF units, y up, +z forward; Roblox studs at

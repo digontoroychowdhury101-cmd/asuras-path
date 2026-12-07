@@ -519,4 +519,5 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 - **Counter (`account_get_usage`, Starter):** 12,199 of 40,000 before, 12,352 after; overage 0 USD. The `estimate_only` call quoted 461, but each take billed at the usual per-second rate.
 - **Cost:** 153 credits for 14 takes of 5 sounds (wing whump, bolt crack and roll, ring hiss, roar, storm bed), each generated once on `eleven_text_to_sound_v3`.
 - **Files:** raw takes `outputs/research/sfx-auditions-2026-12/raw/skarn_*.mp3`; processed files and a listening page in `auditions/skarn/`; `process_auditions.py --set skarn`.
-- **Record:** prompts, measurements, provisional picks and proposed settings are in `SFX_AUDITIONS.md` section 12. Nothing is uploaded; the picks wait for the ear ranking, and the wiring goes through the Wyrm chat and Combat Systems.
+- **Follow-up (same night, orchestrator cap 200):** 12,352 to 12,427, 75 credits: 2 steady-bed takes (33 each) and 3 wing-push takes (3 each). The Skarn set now totals 228.
+- **Record:** prompts, measurements, provisional picks and proposed settings are in `SFX_AUDITIONS.md` section 12 and 12.1. Nothing is uploaded; the picks wait for the ear ranking, and the wiring goes through the Wyrm chat and Combat Systems.

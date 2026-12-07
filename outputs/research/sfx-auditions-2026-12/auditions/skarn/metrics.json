@@ -1,6 +1,11 @@
 {
  "flow": "R8vGrGIgua61WFlycjGH",
  "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
   "hit": [
    -18.0,
    -3.0,
@@ -105,6 +110,33 @@
     "a": "xVLdlMMbJlsMiGe6p5JU",
     "b": "xxPjlcuUOs9WyrY0jm7P"
    }
+  },
+  "skarn_bed": {
+   "set": "skarn",
+   "cls": "bed",
+   "label": "Skarn: steady storm bed",
+   "secs": 10.0,
+   "infl": 0.5,
+   "loop": true,
+   "prompt": "Steady distant thunder rumble bed: constant low rolling thunder far away inside heavy storm clouds, the same even level from start to end, no swells, no sudden strikes, faint static crackle. No rain, no howling wind, no voices, no music.",
+   "takes": {
+    "a": "HePRjhlHYGwQHfsjUNCC",
+    "b": "MfpkLa1qgqnqDHaYbi4X"
+   }
+  },
+  "skarn_push": {
+   "set": "skarn",
+   "cls": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "secs": 1.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "One huge leathery wing flap: a fast whoosh of air pushed through a heavy membrane, airy swish with a soft leathery snap at the end of the stroke, close, dry. No voices, no roar, no music.",
+   "takes": {
+    "a": "jl4QPinmZcw0Vw5Okhdo",
+    "b": "ITdSxAWWMqWBAJJ78Ut1",
+    "c": "1bjPamK9Z7vOZVzXcDYp"
+   }
   }
  },
  "footstep_takes": {},
@@ -138,7 +170,8 @@
     "lufs_padded": false,
     "mmax": -19.043394867175248,
     "tp": -3.1532861656032884,
-    "lufs_small": -34.49941981233842
+    "lufs_small": -34.49941981233842,
+    "lufs_phone": -34.50452319328325
    },
    "level": {
     "gain_db": 8.461848649273849,
@@ -173,7 +206,7 @@
     "air": 4.142167816612124e-06
    },
    "gapless": true,
-   "sha256": "a6c3a4627432f0c2db8d9ca84b4ec7c8108cf628cfba2a2be308fe6cddcd8671"
+   "sha256": "7012bdc7b55ef18dfa62a3f8e0eda91f22c179f2d1769be87bdbba8b2a321d2e"
   },
   {
    "file": "skarn_whump_b.ogg",
@@ -204,7 +237,8 @@
     "lufs_padded": false,
     "mmax": -19.52562493244461,
     "tp": -3.284511280436387,
-    "lufs_small": -32.23076195883033
+    "lufs_small": -32.23076195883033,
+    "lufs_phone": -32.23351555475843
    },
    "level": {
     "gain_db": 3.1359322848006532,
@@ -239,7 +273,7 @@
     "air": 2.6289245677452838e-06
    },
    "gapless": true,
-   "sha256": "0cb856578bb15cdb0cb40058b6cab4c67671c1b5db1a5f7a31f3d2a0d05df2d7"
+   "sha256": "6befe7e4ce77764f729dd10709128e42e3f3bc692b0221e264e759f97844f227"
   },
   {
    "file": "skarn_whump_c.ogg",
@@ -270,7 +304,8 @@
     "lufs_padded": false,
     "mmax": -20.326354956976736,
     "tp": -3.375721050733076,
-    "lufs_small": -32.78867711882828
+    "lufs_small": -32.78867711882828,
+    "lufs_phone": -32.79758240907735
    },
    "level": {
     "gain_db": 4.781169717754913,
@@ -304,7 +339,7 @@
     "air": 2.0384320969555123e-05
    },
    "gapless": true,
-   "sha256": "14fe3aadf006d4abcfd6c8edb2eabe5b9263cb93a841465d842b32b516f1e00c"
+   "sha256": "7a6120c9692ff9c8a20f7d5c040fc2cdf1f4c4aa0899db8b2a9d7177ea5c142a"
   },
   {
    "file": "skarn_bolt_a.ogg",
@@ -335,7 +370,8 @@
     "lufs_padded": false,
     "mmax": -14.301569917892529,
     "tp": -3.3897752590762136,
-    "lufs_small": -20.185232995690946
+    "lufs_small": -20.185232995690946,
+    "lufs_phone": -20.247462373973402
    },
    "level": {
     "gain_db": 1.2852607993326879,
@@ -368,7 +404,7 @@
     "air": 0.0014556452827462825
    },
    "gapless": true,
-   "sha256": "64e1525a984cdffd3320220ab9f580ebdc9536a2751df41ebfaac5002d98f123"
+   "sha256": "d2a75605d4b54c3bf9441ec4aa044921b5f9a51cf3926a814eb08b472a9c0842"
   },
   {
    "file": "skarn_bolt_b.ogg",
@@ -399,7 +435,8 @@
     "lufs_padded": false,
     "mmax": -14.88116698005084,
     "tp": -3.220425078884761,
-    "lufs_small": -21.561580416762194
+    "lufs_small": -21.561580416762194,
+    "lufs_phone": -21.592154208267516
    },
    "level": {
     "gain_db": 4.730854748604024,
@@ -443,7 +480,7 @@
     "air": 0.00046499497054280345
    },
    "gapless": true,
-   "sha256": "5e483be20b6d95159ac4aed45fac72cd9b81c3b7acaa57c71605358c54177be1"
+   "sha256": "fd3dad0aeeb799199e09891838ff15ae2bca70b78fe13dcae4b29e65a8e6864a"
   },
   {
    "file": "skarn_bolt_c.ogg",
@@ -474,7 +511,8 @@
     "lufs_padded": false,
     "mmax": -14.21548148882022,
     "tp": -3.5302178138724685,
-    "lufs_small": -20.741103590721785
+    "lufs_small": -20.741103590721785,
+    "lufs_phone": -20.828041779947963
    },
    "level": {
     "gain_db": 0.6843066412517693,
@@ -507,7 +545,7 @@
     "air": 0.0036385565421963016
    },
    "gapless": true,
-   "sha256": "73a44e37187d296755d347b50013219f81832e09f79d3296bc29c6e484de5dd5"
+   "sha256": "4c581880d552ed76d3c8595fc3ba74acb999ac39238ebf7ab5e5c7832ff8236c"
   },
   {
    "file": "skarn_hiss_a.ogg",
@@ -538,7 +576,8 @@
     "lufs_padded": false,
     "mmax": -16.195842878756128,
     "tp": -4.639290878460055,
-    "lufs_small": -18.622569052336775
+    "lufs_small": -18.622569052336775,
+    "lufs_phone": -19.81306703211477
    },
    "level": {
     "gain_db": 2.5863426103152563,
@@ -571,7 +610,7 @@
     "air": 0.11706172291183065
    },
    "gapless": true,
-   "sha256": "149a91aeed5af0f84067971d964ed9c881ff9fb13cb47cb08f5bdbf555266f27"
+   "sha256": "e4fa450f04f9b1342e0a28217ae6fbec06b19a3f9ab30dce8df6812f41de931e"
   },
   {
    "file": "skarn_hiss_b.ogg",
@@ -602,7 +641,8 @@
     "lufs_padded": false,
     "mmax": -16.683050068612335,
     "tp": -3.521036375905421,
-    "lufs_small": -19.615905588284058
+    "lufs_small": -19.615905588284058,
+    "lufs_phone": -19.72292181061324
    },
    "level": {
     "gain_db": 0.5666898418872816,
@@ -642,7 +682,7 @@
     "air": 0.009145364783377052
    },
    "gapless": true,
-   "sha256": "0c34e7e1516b2f23b7f7c6390714687b016ac928ec7665202e96a6bd6312e99f"
+   "sha256": "91875607e0de4d7744e3e6e5d45463114fa56e868b93264ee67a199086f8bec8"
   },
   {
    "file": "skarn_hiss_c.ogg",
@@ -673,7 +713,8 @@
     "lufs_padded": false,
     "mmax": -18.00616394925208,
     "tp": -3.1775919742479104,
-    "lufs_small": -19.040144488212288
+    "lufs_small": -19.040144488212288,
+    "lufs_phone": -19.290344499198834
    },
    "level": {
     "gain_db": 2.572978636544736,
@@ -708,7 +749,7 @@
     "air": 0.01152262549097087
    },
    "gapless": true,
-   "sha256": "69014f27c60d7cacdb71e342b5e6f0263a19771225747817bca37e88f1541ee3"
+   "sha256": "16f733f928dc6e2a5a0566a52e5a70e174b5190fb371dd24be9018e13af275ea"
   },
   {
    "file": "skarn_roar_a.ogg",
@@ -739,7 +780,8 @@
     "lufs_padded": false,
     "mmax": -14.350020498677992,
     "tp": -3.1527093012316767,
-    "lufs_small": -18.313739415575757
+    "lufs_small": -18.313739415575757,
+    "lufs_phone": -18.31409940633448
    },
    "level": {
     "gain_db": -0.5729278265653477,
@@ -778,7 +820,7 @@
     "air": 1.9013806503184577e-07
    },
    "gapless": true,
-   "sha256": "7d046b8f7fce1faa44e7b7846e4fe698d8b784600c320f1ae225801c44c36743"
+   "sha256": "9cc016bf7cd1acd00ea5f980a819eef92a16562621f35208b59de900e2cf4dd3"
   },
   {
    "file": "skarn_roar_b.ogg",
@@ -809,7 +851,8 @@
     "lufs_padded": false,
     "mmax": -15.377959394267883,
     "tp": -3.396484305520207,
-    "lufs_small": -18.40214110076657
+    "lufs_small": -18.40214110076657,
+    "lufs_phone": -18.403667313509054
    },
    "level": {
     "gain_db": -1.679887338603237,
@@ -854,7 +897,7 @@
     "air": 6.238991318379016e-05
    },
    "gapless": true,
-   "sha256": "8f2032ef5ef2f0aa348a0fbe5950ad0d9769d95480ee5df9fd329d7f12295896"
+   "sha256": "22fc07d2f068b15f080f95cbb732a36defc0612977dea87923f9002b19692328"
   },
   {
    "file": "skarn_roar_c.ogg",
@@ -885,7 +928,8 @@
     "lufs_padded": false,
     "mmax": -13.902237620033114,
     "tp": -3.0937730806278823,
-    "lufs_small": -20.951439372732214
+    "lufs_small": -20.951439372732214,
+    "lufs_phone": -20.952384796451696
    },
    "level": {
     "gain_db": 0.5842136759868524,
@@ -925,7 +969,7 @@
     "air": 7.89047544704369e-06
    },
    "gapless": true,
-   "sha256": "774d3db1f743379f5c4c99f839b0b7cde3b6fae219544d2885bda6563923b067"
+   "sha256": "f16231455a86da2cee9894a61a1ce0b8c971e511b5dc4edd9375590de1e57d91"
   },
   {
    "file": "skarn_storm_a_loop.ogg",
@@ -967,7 +1011,8 @@
     "lufs_padded": false,
     "mmax": -21.59172478213946,
     "tp": -13.876365248403697,
-    "lufs_small": -39.64724879275147
+    "lufs_small": -39.64724879275147,
+    "lufs_phone": -39.64729031550304
    },
    "level": {
     "gain_db": -2.842435923927784,
@@ -993,7 +1038,7 @@
     "air": 1.602107998827799e-07
    },
    "gapless": true,
-   "sha256": "3032a946e6f36122ba6a3ec41b4067dc777836ec4d56c00f97439f9981007786"
+   "sha256": "808bcd1e26935a5c7a86c55cf5cc5162a1ec601d671984a1a5cb54e3aca33e93"
   },
   {
    "file": "skarn_storm_b_loop.ogg",
@@ -1035,7 +1080,8 @@
     "lufs_padded": false,
     "mmax": -22.41042314343941,
     "tp": -12.005912176739077,
-    "lufs_small": -41.05068449088719
+    "lufs_small": -41.05068449088719,
+    "lufs_phone": -41.050706848001354
    },
    "level": {
     "gain_db": -9.339893857630877,
@@ -1061,7 +1107,7 @@
     "air": 2.3440819089375416e-08
    },
    "gapless": true,
-   "sha256": "1e850d1f03e9cf3e5b8d6362228ce483cc7919aedc2fb2ed88ea9cc696b914cb"
+   "sha256": "b6f606f4b1e7b10de703f7fae4b9c41f5bc56de76a068bf7d1119119407b39bd"
   },
   {
    "file": "skarn_storm_ab_loop.ogg",
@@ -1081,7 +1127,8 @@
     "lufs_padded": false,
     "mmax": -21.785245520254737,
     "tp": -12.380948038128912,
-    "lufs_small": -40.51008332417035
+    "lufs_small": -40.51008332417035,
+    "lufs_phone": -40.5101144565171
    },
    "level": {
     "gain_db": -0.3703331936428391,
@@ -1108,7 +1155,775 @@
    },
    "gapless": true,
    "note": "takes matched to -28 LUFS first (A -25.3, B -19.0); spectral match 0.982",
-   "sha256": "50aee910b385ea66efff546b9f65279c25f35d6edc361ca701441713ea36f177"
+   "sha256": "135abaaed3f0e21aa2187e8be8413c9019ae0f884fd34331e89b2bf3aad044f6"
+  },
+  {
+   "file": "skarn_bed_a_loop.ogg",
+   "sound": "skarn_bed",
+   "take": "a",
+   "kind": "loop",
+   "class": "bed",
+   "label": "Skarn: steady storm bed",
+   "generation_id": "HePRjhlHYGwQHfsjUNCC",
+   "source": "skarn_bed_a.mp3",
+   "source_sha256": "6d1995e3076c85cea7b320e45fc06fedcd3ee9f91367206fbe8d2d40c31e5262",
+   "raw": {
+    "seconds": 10.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -23.451171772169236,
+    "mmax": -18.929660463520847,
+    "tp": -8.608118048467123,
+    "dc": 0.00011245184289008836,
+    "clipped": 0,
+    "lr_corr": 0.8534684333725587,
+    "mono_loss_db": -0.3312692902954152,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": 0.92,
+     "step": 0.0018,
+     "step_ratio": 4.8,
+     "spec_corr": 0.975,
+     "click_db": 1.3
+    },
+    "swell_db": 23.65812039496054,
+    "lra": 16.736266843358013
+   },
+   "out": {
+    "seconds": 9.0,
+    "channels": 2,
+    "lufs_i": -28.017574524026923,
+    "lufs_padded": false,
+    "mmax": -23.86887624703279,
+    "tp": -13.479130801960615,
+    "lufs_small": -36.99679232699999,
+    "lufs_phone": -36.99710619385997
+   },
+   "level": {
+    "gain_db": -4.933375563128411,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": 4.11,
+    "step": 0.0006,
+    "step_ratio": 2.8,
+    "spec_corr": 0.979,
+    "click_db": 0.5
+   },
+   "swell_db": 23.913465336838005,
+   "lra": 12.27255208639422,
+   "centroid": 174.55088901372696,
+   "bands": {
+    "sub": 0.032149531269788,
+    "low": 0.8254031478278234,
+    "lowmid": 0.14098016143380185,
+    "mid": 0.0014581793956848924,
+    "high": 6.113089050687266e-06,
+    "air": 2.8669838512850933e-06
+   },
+   "gapless": true,
+   "sha256": "c444a7c786c3b434abec2f5412f0aee80e843e5d1e9ce7644badc1ba71cddc85"
+  },
+  {
+   "file": "skarn_bed_b_loop.ogg",
+   "sound": "skarn_bed",
+   "take": "b",
+   "kind": "loop",
+   "class": "bed",
+   "label": "Skarn: steady storm bed",
+   "generation_id": "MfpkLa1qgqnqDHaYbi4X",
+   "source": "skarn_bed_b.mp3",
+   "source_sha256": "b1c6b94c766a7a54d0471720eb7d19b9b8ac88c2ae7e6c702fb2495ee918a90a",
+   "raw": {
+    "seconds": 10.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -26.26834517077361,
+    "mmax": -17.500209524050433,
+    "tp": -6.769458261257074,
+    "dc": 6.794504340661224e-05,
+    "clipped": 0,
+    "lr_corr": 0.9472057963975589,
+    "mono_loss_db": -0.15137169298025252,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -0.98,
+     "step": 0.0033,
+     "step_ratio": 12.9,
+     "spec_corr": 0.978,
+     "click_db": 11.7
+    },
+    "swell_db": 25.79185094741786,
+    "lra": 18.13205350861671
+   },
+   "out": {
+    "seconds": 9.0,
+    "channels": 2,
+    "lufs_i": -28.01585940723602,
+    "lufs_padded": false,
+    "mmax": -19.494725883930503,
+    "tp": -8.8290692427639,
+    "lufs_small": -40.18987964933068,
+    "lufs_phone": -40.191099756740144
+   },
+   "level": {
+    "gain_db": -1.9953584054944642,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": 1.9,
+    "step": 0.0002,
+    "step_ratio": 1.2,
+    "spec_corr": 0.969,
+    "click_db": 2.6
+   },
+   "swell_db": 26.25479108079776,
+   "lra": 15.473962470446423,
+   "centroid": 127.48599581727133,
+   "bands": {
+    "sub": 0.1211912438059244,
+    "low": 0.8164999440797995,
+    "lowmid": 0.06214934380426242,
+    "mid": 0.0001485733733039826,
+    "high": 7.437788077574603e-06,
+    "air": 3.457148632062377e-06
+   },
+   "gapless": true,
+   "sha256": "2d6803cffbe70943e25f64b72f2eb7149a67ddaa5c088b4fdf8cad6d83c5aea4"
+  },
+  {
+   "file": "skarn_bed_ab_loop.ogg",
+   "sound": "skarn_bed",
+   "take": "ab",
+   "kind": "chain",
+   "class": "bed",
+   "label": "Skarn: steady storm bed",
+   "generation_id": "HePRjhlHYGwQHfsjUNCC MfpkLa1qgqnqDHaYbi4X",
+   "source": "skarn_bed_a.mp3 skarn_bed_b.mp3",
+   "source_sha256": "6d1995e3076c85cea7b320e45fc06fedcd3ee9f91367206fbe8d2d40c31e5262 b1c6b94c766a7a54d0471720eb7d19b9b8ac88c2ae7e6c702fb2495ee918a90a",
+   "raw": null,
+   "out": {
+    "seconds": 18.0,
+    "channels": 2,
+    "lufs_i": -27.982205263835457,
+    "lufs_padded": false,
+    "mmax": -19.57619556928105,
+    "tp": -8.755685919108915,
+    "lufs_small": -38.52535995662218,
+    "lufs_phone": -38.526018446891754
+   },
+   "level": {
+    "gain_db": -0.32108365123762894,
+    "limiter_db": 0.0,
+    "shortfall_lu": 2.1316282072803006e-14
+   },
+   "seam": {
+    "rms_jump_db": 4.03,
+    "step": 0.0004,
+    "step_ratio": 1.6,
+    "spec_corr": 0.979,
+    "click_db": -0.1
+   },
+   "swell_db": 24.717731376971994,
+   "lra": 17.319062487975955,
+   "centroid": 146.59086324535238,
+   "bands": {
+    "sub": 0.08466183774485132,
+    "low": 0.819609316065512,
+    "lowmid": 0.09501717475943618,
+    "mid": 0.0007015884798133519,
+    "high": 6.882640922947175e-06,
+    "air": 3.2003094640518788e-06
+   },
+   "gapless": true,
+   "note": "takes matched to -28 LUFS first (A -23.5, B -26.3); spectral match 0.987",
+   "sha256": "0c79f03fb09efd51cb5a6f9d5b459a781487d54343dfe5fc60665d0b05eda9cc"
+  },
+  {
+   "file": "skarn_push_a.ogg",
+   "sound": "skarn_push",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "jl4QPinmZcw0Vw5Okhdo",
+   "source": "skarn_push_a.mp3",
+   "source_sha256": "c0f56f189c042dda4c234d6df16d7499da87215d41e552332bef842c58aaec3c",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.476572679000203,
+    "mmax": -19.278200829365105,
+    "tp": -2.698014521180863,
+    "dc": 0.0001698417160710105,
+    "clipped": 0,
+    "lr_corr": 0.9709800239336306,
+    "mono_loss_db": -0.06361645020195311
+   },
+   "out": {
+    "seconds": 0.7942403628117913,
+    "channels": 1,
+    "lufs_i": -23.533568112644037,
+    "lufs_padded": false,
+    "mmax": -21.758248336699154,
+    "tp": -3.2427600028914423,
+    "lufs_small": -25.300042588233264,
+    "lufs_phone": -25.326063439515003
+   },
+   "level": {
+    "gain_db": 2.6282545107189383,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 5.498679453041696
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 105.7,
+    "cut_ms": [
+     100.7,
+     895.0
+    ],
+    "tail_floor_db": -73.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    71,
+    172
+   ],
+   "centroid": 710.293883595157,
+   "bands": {
+    "sub": 0.1474523530918779,
+    "low": 0.2618224964930359,
+    "lowmid": 0.3870704748967023,
+    "mid": 0.18542357904212253,
+    "high": 0.017744936555400034,
+    "air": 0.00048615992086137983
+   },
+   "gapless": true,
+   "sha256": "3a097cbe3b9f6c2cd4a26f8b057edb9d1a845c77771da2803e19287db41cf21d"
+  },
+  {
+   "file": "skarn_push_b.ogg",
+   "sound": "skarn_push",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "ITdSxAWWMqWBAJJ78Ut1",
+   "source": "skarn_push_b.mp3",
+   "source_sha256": "37d2c1c7213a1869076b144880d25d915cb2416ff2e5f27862decc134b20a0d5",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.151272982084755,
+    "mmax": -17.851455568390616,
+    "tp": -3.5280812065002376,
+    "dc": 6.98384634082197e-05,
+    "clipped": 0,
+    "lr_corr": 0.7703238375037721,
+    "mono_loss_db": -0.529786451663457
+   },
+   "out": {
+    "seconds": 0.7801133786848072,
+    "channels": 1,
+    "lufs_i": -21.022373926593488,
+    "lufs_padded": false,
+    "mmax": -18.880745049906313,
+    "tp": -3.400871462100723,
+    "lufs_small": -22.989401252365607,
+    "lufs_phone": -23.00160196675397
+   },
+   "level": {
+    "gain_db": 3.9446749642702876,
+    "limiter_db": 3.1944726249690802,
+    "shortfall_lu": 2.929759324572764
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 98.5,
+    "cut_ms": [
+     93.5,
+     873.6
+    ],
+    "tail_floor_db": -72.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    69,
+    149
+   ],
+   "centroid": 520.6179943124523,
+   "bands": {
+    "sub": 0.1432127800516004,
+    "low": 0.35570401646423966,
+    "lowmid": 0.3594524552446152,
+    "mid": 0.13496599167739687,
+    "high": 0.006478511069382033,
+    "air": 0.00018624549276578757
+   },
+   "gapless": true,
+   "sha256": "f789c55017f0108c217d8a2714cda2ea8ce958b1f44dc8d135576a224702b066"
+  },
+  {
+   "file": "skarn_push_c.ogg",
+   "sound": "skarn_push",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "1bjPamK9Z7vOZVzXcDYp",
+   "source": "skarn_push_c.mp3",
+   "source_sha256": "87082c62be4ac53d20e16917c78b1a279dbc4373630593948de347e38584c1a5",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.670545167291934,
+    "mmax": -18.219070251627212,
+    "tp": -2.025004197809294,
+    "dc": 0.0001542234235172404,
+    "clipped": 0,
+    "lr_corr": 0.9756258356442297,
+    "mono_loss_db": -0.05332793869736251
+   },
+   "out": {
+    "seconds": 0.8270975056689343,
+    "channels": 1,
+    "lufs_i": -22.122712811887187,
+    "lufs_padded": false,
+    "mmax": -20.584059147281916,
+    "tp": -3.1778117585565595,
+    "lufs_small": -23.77705829264543,
+    "lufs_phone": -23.792414383270845
+   },
+   "level": {
+    "gain_db": 2.681689991815893,
+    "limiter_db": 3.1944726249691078,
+    "shortfall_lu": 4.1057827899820545
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 91.8,
+    "cut_ms": [
+     86.8,
+     913.9
+    ],
+    "tail_floor_db": -69.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    65,
+    176
+   ],
+   "centroid": 636.3766925671403,
+   "bands": {
+    "sub": 0.11213813023401475,
+    "low": 0.2918553818176527,
+    "lowmid": 0.4114456532314127,
+    "mid": 0.17423048232598448,
+    "high": 0.01006887031169726,
+    "air": 0.0002614820792379149
+   },
+   "gapless": true,
+   "sha256": "814c3cd615216ad1a61d30ead80a4170fc6fded958d82440680582a1c8e8b8a2"
+  },
+  {
+   "file": "skarn_storm_a_swell.ogg",
+   "sound": "skarn_storm",
+   "take": "a",
+   "kind": "swell",
+   "class": "bed",
+   "label": "Skarn: storm-bed rumble",
+   "generation_id": "xVLdlMMbJlsMiGe6p5JU",
+   "source": "skarn_storm_a.mp3",
+   "source_sha256": "ed2f0f8ba5fed5cce9546bbae0e9adfc653f4e3eac38b4f7ad5dedf76ec18b31",
+   "raw": {
+    "seconds": 10.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -25.32677028336736,
+    "mmax": -18.72691085146958,
+    "tp": -10.933497692293416,
+    "dc": 3.0317814914787195e-05,
+    "clipped": 0,
+    "lr_corr": 0.8908418546615812,
+    "mono_loss_db": -0.24704377220945195
+   },
+   "out": {
+    "seconds": 5.910907029478458,
+    "channels": 2,
+    "lufs_i": -24.012955856943414,
+    "lufs_padded": false,
+    "mmax": -18.369721907061223,
+    "tp": -9.059999063070546,
+    "lufs_small": -36.210435927382136,
+    "lufs_phone": -36.21047458648596
+   },
+   "level": {
+    "gain_db": 0.44183249595979035,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "centroid": 136.70011290378656,
+   "bands": {
+    "sub": 0.06117925742506819,
+    "low": 0.8708452592955523,
+    "lowmid": 0.06794713119698753,
+    "mid": 2.7513262095017143e-05,
+    "high": 7.466395408942298e-07,
+    "air": 9.218075592485519e-08
+   },
+   "gapless": true,
+   "swell_db": 20.673304768895484,
+   "note": "one-shot swell, cut 4.09 s of lead; loudest 400 ms centred at 1.24 s",
+   "sha256": "e303c3eaae3ea0b003172e073c8da08510280726b73bb592ea497289ee002396"
+  },
+  {
+   "file": "skarn_storm_b_swell.ogg",
+   "sound": "skarn_storm",
+   "take": "b",
+   "kind": "swell",
+   "class": "bed",
+   "label": "Skarn: storm-bed rumble",
+   "generation_id": "xxPjlcuUOs9WyrY0jm7P",
+   "source": "skarn_storm_b.mp3",
+   "source_sha256": "0ae14c61b7c41ac79b35f60a5821173fcd2d9337712c87d4dae4db11647fb30f",
+   "raw": {
+    "seconds": 10.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.974182833341256,
+    "mmax": -13.025196409860152,
+    "tp": -2.782600787289832,
+    "dc": 6.040181835598143e-05,
+    "clipped": 0,
+    "lr_corr": 0.5898096489304792,
+    "mono_loss_db": -1.0432133415954103
+   },
+   "out": {
+    "seconds": 10.0,
+    "channels": 2,
+    "lufs_i": -24.023296959660073,
+    "lufs_padded": false,
+    "mmax": -18.2107390976019,
+    "tp": -7.807342416640941,
+    "lufs_small": -37.16834258846017,
+    "lufs_phone": -37.16836464308574
+   },
+   "level": {
+    "gain_db": -5.089552245752177,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "centroid": 134.2263958595065,
+   "bands": {
+    "sub": 0.08854849268527536,
+    "low": 0.8556665166603485,
+    "lowmid": 0.05578039550841094,
+    "mid": 4.335653913396059e-06,
+    "high": 2.3506840298789357e-07,
+    "air": 2.4423648902317267e-08
+   },
+   "gapless": true,
+   "swell_db": 26.66569960377629,
+   "note": "one-shot swell, cut 0.00 s of lead; loudest 400 ms centred at 4.04 s",
+   "sha256": "4d6585bb3ec468a3905643443bce7b4c38da129e29db0686845efe1a1b24c74a"
+  },
+  {
+   "file": "skarn_bed_steady_loop.ogg",
+   "sound": "skarn_bed",
+   "take": "ab",
+   "kind": "chain",
+   "class": "bed",
+   "label": "Skarn: steady storm bed",
+   "generation_id": "HePRjhlHYGwQHfsjUNCC MfpkLa1qgqnqDHaYbi4X",
+   "source": "skarn_bed_a.mp3 skarn_bed_b.mp3",
+   "source_sha256": "6d1995e3076c85cea7b320e45fc06fedcd3ee9f91367206fbe8d2d40c31e5262 b1c6b94c766a7a54d0471720eb7d19b9b8ac88c2ae7e6c702fb2495ee918a90a",
+   "raw": null,
+   "out": {
+    "seconds": 16.69265306122449,
+    "channels": 2,
+    "lufs_i": -28.011633309356732,
+    "lufs_padded": false,
+    "mmax": -23.384000979254207,
+    "tp": -13.232591087930292,
+    "lufs_small": -38.87588733638063,
+    "lufs_phone": -38.87605293884829
+   },
+   "level": {
+    "gain_db": -4.0456389801633605,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.4210854715202004e-14
+   },
+   "seam": {
+    "rms_jump_db": -2.01,
+    "step": 0.0024,
+    "step_ratio": 4.8,
+    "spec_corr": 0.991,
+    "click_db": -0.7
+   },
+   "swell_db": 11.080861488898034,
+   "lra": 2.8843808954190457,
+   "centroid": 140.4897058929979,
+   "bands": {
+    "sub": 0.07117428881979702,
+    "low": 0.8486158215259052,
+    "lowmid": 0.07964235463607142,
+    "mid": 0.0005657487235619796,
+    "high": 1.3877504794162787e-06,
+    "air": 3.9854418499811033e-07
+   },
+   "gapless": true,
+   "note": "steady bed from the sustained parts of both takes (2 runs), 2.5 s grains, 0.8 s crossfades",
+   "sha256": "a6cd0610a6284783bf5b79899c309e605eab3eb78abce3054c10ea6d5d0ff7da"
+  },
+  {
+   "file": "skarn_whump_a_phone.ogg",
+   "sound": "skarn_whump",
+   "take": "a",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing whump",
+   "generation_id": "7hb3YYDMOqBCX2KBfe8u",
+   "source": "skarn_whump_a.mp3",
+   "source_sha256": "c2bccbdded540fa278e829ed293a0bf81bf9d4a6599a372ee1280f036c87392b",
+   "raw": null,
+   "out": {
+    "seconds": 1.0943764172335602,
+    "channels": 1,
+    "lufs_i": -21.345560168867618,
+    "lufs_padded": false,
+    "mmax": -18.717396066015976,
+    "tp": -3.216440458655292,
+    "lufs_small": -26.91568948359151,
+    "lufs_phone": -26.919054497329245
+   },
+   "level": {
+    "gain_db": 8.594869350097811,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 3.3249324342741957
+   },
+   "centroid": 182.76850505081555,
+   "bands": {
+    "sub": 0.10346524963977517,
+    "low": 0.7021590058066974,
+    "lowmid": 0.18035793290125132,
+    "mid": 0.013400699189753973,
+    "high": 0.00060524952062018,
+    "air": 1.1862941901808688e-05
+   },
+   "gapless": true,
+   "note": "offline upper layer (saturation harmonics 250 Hz-2 kHz + 1-3 kHz air push) at -6.5 LU against the whump",
+   "sha256": "43dfd5cc1a0f42f98a59aa74386716270b9f3c071ee24091b1f7fac9a5666f8c"
+  },
+  {
+   "file": "skarn_whump_b_phone.ogg",
+   "sound": "skarn_whump",
+   "take": "b",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing whump",
+   "generation_id": "BI9ofpBD9TrZ3qprHI8W",
+   "source": "skarn_whump_b.mp3",
+   "source_sha256": "0206b01f570aff8a59bf28792d6c9ddfcea513ec021d954905264225be394857",
+   "raw": null,
+   "out": {
+    "seconds": 1.2429478458049887,
+    "channels": 1,
+    "lufs_i": -21.73710254517456,
+    "lufs_padded": false,
+    "mmax": -20.02044547553276,
+    "tp": -3.042081472302204,
+    "lufs_small": -26.989602128467116,
+    "lufs_phone": -26.996721937905487
+   },
+   "level": {
+    "gain_db": 1.6894931983093335,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 3.723693571187887
+   },
+   "centroid": 130.06634418663495,
+   "bands": {
+    "sub": 0.709339769414827,
+    "low": 0.1811817771515388,
+    "lowmid": 0.08795316006032743,
+    "mid": 0.02063836495625117,
+    "high": 0.0008716600023977967,
+    "air": 1.526841465779471e-05
+   },
+   "gapless": true,
+   "note": "offline upper layer (saturation harmonics 250 Hz-2 kHz + 1-3 kHz air push) at -6.5 LU against the whump",
+   "sha256": "0636a55ee14699895ae857ae32d942dec1467aa8f4bf0f313212285031cebc6b"
+  },
+  {
+   "file": "skarn_whump_c_phone.ogg",
+   "sound": "skarn_whump",
+   "take": "c",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing whump",
+   "generation_id": "7ffdud2gAR9thciYTYlB",
+   "source": "skarn_whump_c.mp3",
+   "source_sha256": "e50efc46f335ea6ffbde3b8278a47d86f75854f8cf27b6e63f6cea31d36193aa",
+   "raw": null,
+   "out": {
+    "seconds": 1.1990476190476191,
+    "channels": 1,
+    "lufs_i": -22.51994938830859,
+    "lufs_padded": false,
+    "mmax": -20.13094872886289,
+    "tp": -3.176832630306865,
+    "lufs_small": -27.035502602929967,
+    "lufs_phone": -27.043096874411876
+   },
+   "level": {
+    "gain_db": 4.310054665795971,
+    "limiter_db": 3.1944726249691,
+    "shortfall_lu": 4.505635231318337
+   },
+   "centroid": 159.98358720868333,
+   "bands": {
+    "sub": 0.5799673574637308,
+    "low": 0.2709097355262242,
+    "lowmid": 0.12308733630727238,
+    "mid": 0.025067638572293233,
+    "high": 0.000931140005169541,
+    "air": 3.6792125309748305e-05
+   },
+   "gapless": true,
+   "note": "offline upper layer (saturation harmonics 250 Hz-2 kHz + 1-3 kHz air push) at -5.5 LU against the whump",
+   "sha256": "d0f5af93a787745f83b0b6a299720fa95a34c69853dd2524c9174876e0d017d0"
+  },
+  {
+   "file": "skarn_whump_b_push_a.ogg",
+   "sound": "skarn_push",
+   "take": "a",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "jl4QPinmZcw0Vw5Okhdo",
+   "source": "skarn_whump_b.mp3 skarn_push_a.mp3",
+   "source_sha256": "0206b01f570aff8a59bf28792d6c9ddfcea513ec021d954905264225be394857 c0f56f189c042dda4c234d6df16d7499da87215d41e552332bef842c58aaec3c",
+   "raw": null,
+   "out": {
+    "seconds": 1.2429478458049887,
+    "channels": 1,
+    "lufs_i": -20.46687895667684,
+    "lufs_padded": false,
+    "mmax": -18.52958709767825,
+    "tp": -3.096359479582947,
+    "lufs_small": -26.839346735285634,
+    "lufs_phone": -26.856746681432472
+   },
+   "level": {
+    "gain_db": 3.2237208450466,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 2.457686491005088
+   },
+   "centroid": 112.53552549441063,
+   "bands": {
+    "sub": 0.7078058182747903,
+    "low": 0.2149001056859753,
+    "lowmid": 0.06116234119676571,
+    "mid": 0.014814965315378225,
+    "high": 0.0012783788577408876,
+    "air": 3.839066934957701e-05
+   },
+   "gapless": true,
+   "note": "whump b with generated wing push a at its onset, push at -8.5 LU against the whump",
+   "sha256": "a5e9a03e65ff5416a1e15897e99eba13744b54921d73a374a78159a19a7c2bf5"
+  },
+  {
+   "file": "skarn_whump_b_push_b.ogg",
+   "sound": "skarn_push",
+   "take": "b",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "ITdSxAWWMqWBAJJ78Ut1",
+   "source": "skarn_whump_b.mp3 skarn_push_b.mp3",
+   "source_sha256": "0206b01f570aff8a59bf28792d6c9ddfcea513ec021d954905264225be394857 37d2c1c7213a1869076b144880d25d915cb2416ff2e5f27862decc134b20a0d5",
+   "raw": null,
+   "out": {
+    "seconds": 1.2429478458049887,
+    "channels": 1,
+    "lufs_i": -20.447170818041243,
+    "lufs_padded": false,
+    "mmax": -18.398163202955693,
+    "tp": -3.1797001222659342,
+    "lufs_small": -26.631382356947572,
+    "lufs_phone": -26.641207668331486
+   },
+   "level": {
+    "gain_db": 3.0244646708029697,
+    "limiter_db": 3.1944726249690802,
+    "shortfall_lu": 2.408393237124784
+   },
+   "centroid": 116.0736482891213,
+   "bands": {
+    "sub": 0.7032269219006758,
+    "low": 0.20813166293984853,
+    "lowmid": 0.0712483176664953,
+    "mid": 0.016619943645693927,
+    "high": 0.0007489998784655592,
+    "air": 2.4153968820816307e-05
+   },
+   "gapless": true,
+   "note": "whump b with generated wing push b at its onset, push at -7.0 LU against the whump",
+   "sha256": "0d4206f85a4a8bf4d4f5ac00f94600610ed59f43d57feb915902d6fb4e04a909"
+  },
+  {
+   "file": "skarn_whump_b_push_c.ogg",
+   "sound": "skarn_push",
+   "take": "c",
+   "kind": "layered",
+   "class": "hit",
+   "label": "Skarn: wing push (upper layer)",
+   "generation_id": "1bjPamK9Z7vOZVzXcDYp",
+   "source": "skarn_whump_b.mp3 skarn_push_c.mp3",
+   "source_sha256": "0206b01f570aff8a59bf28792d6c9ddfcea513ec021d954905264225be394857 87082c62be4ac53d20e16917c78b1a279dbc4373630593948de347e38584c1a5",
+   "raw": null,
+   "out": {
+    "seconds": 1.2429478458049887,
+    "channels": 1,
+    "lufs_i": -20.529796381635247,
+    "lufs_padded": false,
+    "mmax": -18.636320755278852,
+    "tp": -3.120482743895385,
+    "lufs_small": -26.815971472941154,
+    "lufs_phone": -26.826729004197883
+   },
+   "level": {
+    "gain_db": 2.9557294857194814,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 2.5619733616279774
+   },
+   "centroid": 109.74071869256993,
+   "bands": {
+    "sub": 0.6894006273843477,
+    "low": 0.23317927962098517,
+    "lowmid": 0.06204089452788188,
+    "mid": 0.014566491986291105,
+    "high": 0.000789527835043808,
+    "air": 2.3178645450235554e-05
+   },
+   "gapless": true,
+   "note": "whump b with generated wing push c at its onset, push at -8.0 LU against the whump",
+   "sha256": "05c98521b9634b5aa457167f94f59917623974ff3e4198b0bcc5d9641f6a8f5b"
   }
  ]
 }

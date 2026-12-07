@@ -78,7 +78,7 @@ local mods = {
 	BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"),
 	BossBodies = require("../src/shared/BossBodies"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
 	MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
-	MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"),
+	MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"), -- P-02
 }
 local aiSource = read("src/server/Services/AIService.luau")
 
@@ -513,10 +513,11 @@ do
 	local ledger = DamageShare.new()
 	ledger:record("Hit", FRIEND, 60, true)
 	ledger:record("Hit", CLEARED, 40, true)
-	local agent = { Kind = "Mob", Essence = warden.Essence, Definition = FLAG, Ledger = ledger }
+	local agent = { Kind = "Mob", Essence = warden.Essence, Definition = FLAG, Ledger = ledger, Region = "Forest" } -- the Bell Terrace: P-02 scale 1
 	local claims, cues = {}, {}
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = mods.PartyScaling,
+		Progression = mods.ProgressionRules,
 		PartyService = { PartyIdOf = function() return nil end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function(kind, id) table.insert(cues, kind .. ":" .. tostring(id)) end },

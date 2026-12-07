@@ -342,14 +342,30 @@ local function enqueue(s: Session, label: string, run: (engine: any) -> (boolean
 	processQueue(s)
 end
 
+local placesById: { [string]: string } = {}
+for id, landmark in Overworld.Landmarks do
+	placesById[id] = landmark.Region
+end
+for _, poi in Overworld.POIs do
+	if poi.Kind ~= "Cache" then
+		placesById[poi.Id] = poi.Region
+	end
+end
+
 -- Server-validated discovery: standing near a POI or landmark records it once (idempotent in the store).
 local function discover(s: Session, position: Vector3)
 	for _, id in Overworld.revealedAt(position.X, position.Y, position.Z) do
 		if not s.Discoveries[id] then
 			s.Discoveries[id] = true
 			publishDiscoveries(s)
+			local region = placesById[id]
+			local essence = if region then Progression.regionEssence(Progression.PlaceEssence, region) else nil
 			enqueue(s, "Discovery", function(store: any): (boolean, string?)
-				return store:RecordDiscovery(s.UserId, id)
+				local ok, err = store:RecordDiscovery(s.UserId, id, essence)
+				if ok and essence then publish(s) end -- P-02: the paid Essence shows at once, as ReadPaidFind does
+				return ok, err
+			end, function()
+				s.Discoveries[id] = nil
 			end)
 		end
 	end
@@ -1424,8 +1440,9 @@ end
 -- and 400 Essence) goes to the killer and every living player standing in the fight with it. The
 -- profile flag (world.minibosses) makes it once per player; later defeats pay only the mob's Essence.
 local MINIBOSS_SHARE = 40
-local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
+local function grantMinibossReward(mob: any, victimId: number, killer: Session?, region: string)
 	local reward = mob.Reward
+	local essence = Progression.regionEssence(reward.Essence, region)
 	local victim = Characters.GetEntity(victimId)
 	local recipients: { [number]: Session } = {}
 	if killer then recipients[killer.UserId] = killer end
@@ -1442,7 +1459,7 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 		s.Minibosses[reward.Flag] = true
 		flush(s) -- commit live gourd charges first, so the new capacity is not overwritten
 		enqueue(s, "MinibossReward", function(store: any): (boolean, string?)
-			local ok, err, claimed = store:RecordMinibossDefeat(userId, reward.Flag, reward.Essence, reward.ElixirCapacity)
+			local ok, err, claimed = store:RecordMinibossDefeat(userId, reward.Flag, essence, reward.ElixirCapacity)
 			if ok and claimed then
 				local record = souls(userId)
 				local gourd = if record then record.inventory.elixirs else nil
@@ -1452,7 +1469,7 @@ local function grantMinibossReward(mob: any, victimId: number, killer: Session?)
 					s.Elixirs = math.min(s.Elixirs + 1, s.MaxElixirs)
 				end
 				publish(s)
-				Characters.Cue("MinibossReward", userId, { mob = mob.Id, banner = reward.Banner, essence = reward.Essence,
+				Characters.Cue("MinibossReward", userId, { mob = mob.Id, banner = reward.Banner, essence = essence,
 					gourd = grew, max = s.MaxElixirs })
 			elseif ok then
 				s.Minibosses[reward.Flag] = true -- already claimed on an earlier visit
@@ -1521,7 +1538,7 @@ local function onEvent(event: any, _point: Vector3?)
   end
  end
  local mob=if agent.Kind=="Mob" and agent.Definition then World.Mobs[agent.Definition] else nil
- if mob and mob.Reward then grantMinibossReward(mob,event.Target,killer) end
+ if mob and mob.Reward then grantMinibossReward(mob,event.Target,killer,agent.Region) end
 end
 
 local function onBossDefeated(bossId: string, _entityId: number)

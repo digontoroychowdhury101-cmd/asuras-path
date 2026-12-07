@@ -24,6 +24,7 @@ export type Facts = {
 	Training: boolean?, -- the ten-step training is unfinished and not skipped
 	Essence: number?, -- everything held, recorded and not yet recorded: Gao's conversation records the rest first
 	Forge: { Tier: number, Cost: number, Material: string, Need: number, Have: number }?, -- the weapon in hand's next tier
+	Power: number?, -- RegionGates.power(AsuraLevel, forge tier); nil keeps the route as before level bands
 }
 
 export type Target = { Kind: "Altar", Id: string } | { Kind: "Portal" } | { Kind: "Point", Position: Vector3 }
@@ -58,6 +59,12 @@ end
 Objectives.Route = ROUTE
 
 local function vec(p: any): Vector3 return Vector3.new(p.X, p.Y, p.Z) end
+-- RegionGates.BossLevels, loaded the first time a Power fact arrives, so a caller without one never needs it.
+local Gates: any = nil
+local function bossLevel(id: string): number
+	if not Gates then Gates = if hasScript then require(script.Parent.RegionGates) else require("./RegionGates") end
+	return Gates.BossLevels[id]
+end
 -- Overworld: Shen sleeps until the relic in the Bellwood colossal temple's upper hall is taken, so the trail leads there (win-106).
 local BOSS_APPROACH = if Overworld.Active then vec(Overworld.shenLake().Relic) else Vector3.new(0, 3, -1880)
 local LAKE_APPROACH = if Overworld.Active then vec(Overworld.shenLake().StairToe) else BOSS_APPROACH
@@ -303,6 +310,12 @@ function Objectives.resolve(facts: Facts): Objective?
 	if road then return road end
 	for _, altar in ROUTE do
 		if not facts.Altars[altar.Id] and (Overworld.Active or not facts.Bosses or altar.Region == facts.Region or facts.Region == "Sanctuary" or facts.Region == nil) then
+			-- Level bands (LEVEL_BANDS_RESEARCH_2026-12-08.md, row 11): with the Bellwood kindled, a player strong enough for
+			-- the Abbot is sent to him before the road leaves the Bellwood. Below his level, or with no Power fact, the route reads on.
+			if Overworld.Active and altar.Region ~= "Forest" and altar.Region ~= "Sanctuary" and facts.Power ~= nil
+				and facts.Bosses ~= nil and not facts.Bosses.GrandmasterShen and facts.Power >= bossLevel("GrandmasterShen") then
+				break
+			end
 			if altar.Region == "Sanctuary" then
 				return {
 					Key = altar.Id,

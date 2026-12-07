@@ -18,6 +18,8 @@ local Biome = require("../src/shared/BiomeDressing")
 local SaltCamp = require("../src/shared/SaltRoadCamp")
 local DamageShare = require("../src/shared/DamageShare")
 local Scaling = require("../src/shared/PartyScaling")
+local Progression = require("../src/shared/ProgressionRules") -- P-02: WorldService scales pay by region
+local PAY_REGION = "MountainAscent" -- the Ashen Stair, MountainAscent
 local Weapons = require("../src/simulation/WeaponSchema")
 local Combat = require("../src/simulation/CombatRules")
 local Store = require("../src/server/ProfileStore")
@@ -289,9 +291,10 @@ local function killer(sessions: any, mob: any, ledger: any)
 	for id in sessions do
 		bodies[id] = { Root = { Position = Vector3.new(4, 0, 0) }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
 	end
-	local agent = { Kind = "Mob", Essence = mob.Essence, Definition = mob.Id, Ledger = ledger }
+	local agent = { Kind = "Mob", Essence = Progression.regionEssence(mob.Essence, PAY_REGION), Definition = mob.Id, Ledger = ledger, Region = PAY_REGION }
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = Scaling,
+		Progression = Progression,
 		PartyService = { PartyIdOf = function() return nil end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function(kind) if kind == "MinibossReward" then banners += 1 end end },
@@ -321,14 +324,14 @@ if captain and deserter then
 		killer(sessions, captain, ledger)(A)
 		table.insert(unbanked, sessions[A].Unbanked)
 	end
-	check("the quartermaster pays 60 Essence on every kill", unbanked[1] == 60 and unbanked[2] == 120 and unbanked[3] == 180,
+	check("the quartermaster pays 150 Essence on every kill", unbanked[1] == 150 and unbanked[2] == 300 and unbanked[3] == 450,
 		table.concat(unbanked, ","))
-	check("the quartermaster's 400 reward is banked once", store:Souls(A).essence == start + 400, store:Souls(A).essence - start)
+	check("the quartermaster's 1000 reward is banked once", store:Souls(A).essence == start + 1000, store:Souls(A).essence - start)
 	check("the DeserterQuartermaster reward flag is saved", store:Souls(A).world.minibosses.DeserterQuartermaster == true)
 	check("the reward banner fires once", banners == 1, banners)
 	check("no gourd charge is granted (default guard reward D7)",
 		captain.Reward.ElixirCapacity == false and store:Souls(A).inventory.elixirs.max == gourd)
-	check("a twentieth of the damage earns neither the 60 nor the 400", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
+	check("a twentieth of the damage earns neither the 150 nor the 1000", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
 		and not (store:Souls(B).world.minibosses or {}).DeserterQuartermaster)
 
 	-- Later visit: fresh session, store refuses a second 400 claim.
@@ -336,7 +339,7 @@ if captain and deserter then
 	local ledger = DamageShare.new()
 	ledger:record("Hit", A, 100, true)
 	killer(again, captain, ledger)(A)
-	check("a later visit pays 60 again and not 400", again[A].Unbanked == 60 and store:Souls(A).essence == start + 400)
+	check("a later visit pays 150 again and not 1000", again[A].Unbanked == 150 and store:Souls(A).essence == start + 1000)
 	check("a later visit remembers the DeserterQuartermaster flag", again[A].Minibosses.DeserterQuartermaster == true)
 
 	-- A stair deserter pays its own Essence and no miniboss reward.
@@ -345,7 +348,7 @@ if captain and deserter then
 	d:record("Hit", A, 100, true)
 	killer(crew, deserter, d)(A)
 	check("a stair deserter pays its Essence and nothing else",
-		crew[A].Unbanked == deserter.Essence and store:Souls(A).essence == start + 400)
+		crew[A].Unbanked == 100 and store:Souls(A).essence == start + 1000)
 else
 	check("quartermaster and deserter reward checks run", false, "missing rows")
 end

@@ -334,7 +334,7 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		local point = if a.Id == "Orbit" then current.Aim else current.Origin
 		wyrmHits(id, current, w, point)
 		wyrmCue(id, "BossHazard", current, w, point, now, "strike")
-		w.Ends = now + (if a.Id == "Orbit" then 2 else 1.35)
+		w.Ends = now + (a.Recovery or 1.35) -- open from the strike; Orbit's dive leaves him 2.5 s (catalog Recovery)
 	end
 end
 local function strike(id: number, current: Active)

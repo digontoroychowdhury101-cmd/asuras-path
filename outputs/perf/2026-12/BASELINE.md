@@ -60,6 +60,7 @@ memory. Use them to rank causes, not as what a player sees.
 | 2p attempt | 7 Dec 23:52 to 8 Dec 00:01 | not recorded | entry, generation (aborted) | 2 (ExecuteMultiplayerTestAsync) | as run 1 | PC Studio, paging-bound | client 1 focused, client 2 background |
 | 2 | 8 Dec 00:01 to 00:09 | not recorded | as run 1 | 1 | as run 1 | PC Studio, paging logged | focused |
 | 3 | 8 Dec 00:14 to 00:19 | not recorded | Azure Wyrm only, after a 90 s delay, with the cue probe | 1 | as run 1 | PC Studio, paging logged | focused |
+| 2p attempt 2 (queue 5) | 8 Dec 04:59 to 05:06 | 391 / 5,789,021 / 1010911208 (de4ab752: v444 + P-02; not Combat's d619c37) | entry, then boot failed (no boss) | 2 (ExecuteMultiplayerTestAsync) | as run 1 | PC Studio, paging-bound, heavy.lock held | both unfocused (monitor off) |
 
 - **No digest, so none of these can be matched to another chat's capture.** The next perf-lag turn logs
   `tools/qa/SourceDigest.luau` before Play.
@@ -240,6 +241,16 @@ voxels at most 200 MB, at most 8,000 parts per region.
 - **Studio rule since 8 Dec 00:05.** Two-player Studio counts as functional evidence only (replication, outcomes,
   ownership), labelled paging-bound. Two-player performance comes from real devices.
 - **Reproduction:** `runs/2p-studio-2026-12-07-attempt1-degraded.md`.
+- **Attempt 2 (queue item 5, 8 Dec 04:59): the server failed to boot.**
+  - Setup: heavy.lock was held and the site wait was on. The build was de4ab752, digest 1010911208.
+  - What failed: 4 s after the map was raised, Studio's script timeout killed `SliceDressing.build` and Bootstrap's
+    startup with it, so `AsuraReady` stayed false.
+  - Conditions: the server ran at 7.6 Hz, with 680 MB available (median) and 3,065 pages/s.
+  - Cause (static review): `SliceDressingService.Start` uses `task.spawn(run)`, and `Slice.build` never yields. So once
+    the map exists, the whole build runs in one resumption, here inside the server's startup. On a live server that is
+    one long boot frame, not a crash.
+  - The fix goes to the file's owner: yield inside the build, or defer it, keeping the same placements.
+  - Record: `runs/2p-studio-2026-12-08-item5.md`.
 - **Owner:** orchestrator, to schedule a quiet window or two real clients.
 
 ### A smaller place for two-player functional checks (assessed 8 Dec, not built)
@@ -335,7 +346,9 @@ harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, 
    whether Snowfields planning lines up with the 1.7 s stall.
 3. **Fix the largest measured cause first.** Agree each change with its owner, then retest the same routes at the same
    settings and record before and after in `FIXES.md`.
-4. **Collect the missing evidence.** Two players in a quiet window, and the phone.
+4. **Make SliceDressing yield** (with its owner). Its unyielding build is a boot hitch on live servers, and under load it
+   failed the Studio boot (section 5, attempt 2). Measure the block's length on a quiet single-client boot first.
+5. **Collect the missing evidence.** Two players in a quiet window, and the phone.
 
 ## 8. Reproduction
 

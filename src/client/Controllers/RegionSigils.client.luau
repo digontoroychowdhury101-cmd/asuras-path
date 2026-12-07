@@ -1,7 +1,7 @@
 --!strict
 -- Region thresholds (R5): every sealing-pillar sigil (tag RegionSigil, built by RegionGateService) shows, for this player only, whether
--- the region it faces suits their AsuraLevel. Gold and closed at or above the band minimum; ember and broken below. Steady: no
--- flashing, no tween. It changes only when the level does. Local Transparency and Color writes, so each player sees their own.
+-- the region it faces suits their power (AsuraLevel plus the forge tier, AsuraReinforce: RegionGates.power). Gold and closed at or
+-- above the band minimum; ember and broken below. Steady: no flashing, no tween. It changes only when the level or the tier does. Local Transparency and Color writes, so each player sees their own.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,12 +18,16 @@ local function level(): number?
 	return if type(value) == "number" then value else nil
 end
 
+local function tier(): number
+	return tonumber(player:GetAttribute("AsuraReinforce")) or 0
+end
+
 local function apply(sigil: Instance)
 	local region = sigil:GetAttribute("SealRegion")
 	if type(region) ~= "string" then
 		return
 	end
-	local state = RegionGates.state(level(), region)
+	local state = RegionGates.state(level(), region, tier())
 	local closed = state == "Gold"
 	for _, name in { "Seal", "Left", "Right" } do
 		local part = sigil:FindFirstChild(name)
@@ -58,6 +62,7 @@ CollectionService:GetInstanceRemovedSignal(TAG):Connect(function(sigil: Instance
 	end
 end)
 player:GetAttributeChangedSignal("AsuraLevel"):Connect(applyAll)
+player:GetAttributeChangedSignal("AsuraReinforce"):Connect(applyAll)
 for _, sigil in CollectionService:GetTagged(TAG) do
 	watch(sigil)
 end

@@ -251,7 +251,7 @@ do
 		BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"),
 		BossBodies = require("../src/shared/BossBodies"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
 		MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
-		MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"),
+		MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = Roster, ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"), -- P-02
 	}
 	local now, nextId, frameEvents, deferred = 1000, -1000000, {}, {}
 	local entities = {}

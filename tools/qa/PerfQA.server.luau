@@ -16,8 +16,10 @@
 -- Optional: PerfQA_Delay (seconds to wait after generation); PerfQA_Profile = true (ScriptProfiler captures on server and
 -- client: "control" late in the delay, "arrival" for 8 s from the court teleport, "fight" for the 60 s fight); PerfQA_Gate
 -- = true (before the court teleport the server sets PerfQA_Waiting = "arrival" and holds until PerfQA_Go = "arrival", so
--- captures can also be started from the MCP if a game script may not start the profiler).
--- Remove all three, and the attributes, before PreSaveAssetCheck.
+-- captures can also be started from the MCP if a game script may not start the profiler); PerfQA_Wait = "site" with routes
+-- that include boss but not travel, and tools/qa/SiteWait.luau injected as ServerScriptService.QA_SiteWait (wait for the
+-- Wyrm court's region, not every tile; the players then return to the gateway altar before the court teleport).
+-- Remove all of these, and the attributes, before PreSaveAssetCheck.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
 local Players = game:GetService("Players")
@@ -385,9 +387,25 @@ task.spawn(function()
 			task.wait(30)
 		end
 		setPhase("generation")
-		local gen = untilTrue(function() local g = OW.Stats(); return g.Total ~= nil and g.Done >= g.Total end, 1200)
-		local okG, g = pcall(OW.Stats)
-		mark("generation finished", { done = gen, stats = if okG then g else nil })
+		local siteWait = game:GetService("ServerScriptService"):FindFirstChild("QA_SiteWait")
+		if RS:GetAttribute("PerfQA_Wait") == "site" and siteWait and ROUTES.boss and not ROUTES.travel then
+			-- Only the Wyrm court's region (tools/qa/SiteWait.luau): the all-tiles wait outlasted two-player runs on this PC.
+			-- Then back to the gateway altar, so the court teleport is the same long arrival as in the single-client runs.
+			local Overworld = require(RS.AsurasPath.Shared.Overworld)
+			local court = Overworld.Courts.AzureWyrm
+			local r = require(siteWait :: ModuleScript).hold({ players = playersList(), area = Overworld.ReservedArenas.AzureWyrm.Region,
+				site = CFrame.new(court.Gate.Outside.X, court.Floor + 3, court.Gate.Placement.Z + 12), timeout = 1200 })
+			mark("site ground ready", r)
+			local s = Overworld.Altars[Overworld.Gateway].Spawn
+			for i, p in playersList() do
+				C.Teleport(p.UserId, CFrame.new(s.X + (if i == 1 then -3 else 3), s.Y, s.Z) * CFrame.Angles(0, math.rad(s.Yaw), 0))
+			end
+			task.wait(5)
+		else
+			local gen = untilTrue(function() local g = OW.Stats(); return g.Total ~= nil and g.Done >= g.Total end, 1200)
+			local okG, g = pcall(OW.Stats)
+			mark("generation finished", { done = gen, stats = if okG then g else nil })
+		end
 		-- PerfQA_Delay: extra seconds before the routes, so a run without the entry route still starts them after the
 		-- background builds (blockout, landmarks) have finished, as a run with the entry route does
 		local delay = RS:GetAttribute("PerfQA_Delay")

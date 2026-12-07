@@ -230,6 +230,13 @@ check("after the lap he warns of a dive at the target", dive and near(dive.Data.
 hitFrom = #hits + 1
 run(dive.Data.impact + 0.05)
 check("the dive hits the target it marked", hitsOn(P1, hitFrom) == 1)
+-- TIMING_CONTRACT 5.6 row 17: after the dive he stays open for the catalog's Recovery (2.5 s) from the strike, hittable
+check("the Orbit row carries a 2.5 s recovery", orbit.Recovery == 2.5)
+check("he stays in the dive's recovery 2.5 s from the strike", near(Attacks.lastImpact(WYRM), dive.Data.impact + 2.5, 0.03))
+check("he can be hit during the recovery", entities[WYRM].Fighter.InvulnerableUntil == -math.huge)
+run(Attacks.lastImpact(WYRM) + 0.05)
+check("the recovery ends the move", Attacks.lastImpact(WYRM) == nil)
+check("the tail and the wing sweep keep the 1.35 s default", moves.AzureTail.Recovery == nil and moves.WingSweep.Recovery == nil)
 
 -- 8. Other bosses never take the Wyrm's path: a Titan move with the same id shape runs the common code.
 reset()
@@ -308,6 +315,66 @@ for _, item in camera:GetDescendants() do
 	if item:IsA("PointLight") or item:IsA("SpotLight") then judge(item.Color) end
 end
 check(string.format("every Wyrm effect colour is azure or white, never red (%d colours)", colours), colours > 20 and red == 0)
+
+-- 10. TIMING_CONTRACT 5.6 presentation (rows 16, 18, 19), all keyed to each cue's impact on the server clock.
+local function drawn(name: string): Instance?
+	local found
+	for _, c in camera:GetChildren() do if c.Name == name then found = c end end
+	return found
+end
+local function shown(root: Instance?): boolean
+	if not root then return false end
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 1 then return true end
+	end
+	return false
+end
+local function play(c, at: number, actorOverride)
+	clock = at
+	local d = c.Data
+	local ok, err = pcall(Wyrm.cue, { Kind = c.Kind, Source = c.Source, Data = d, Time = at }, V3.new(d.x or 0, d.y or 0, d.z or 0),
+		actorOverride or wyrmActor, nil, function() end, {})
+	if not ok and not string.find(tostring(err), "'Emit'", 1, true) then check("WyrmEffects runs: " .. tostring(err), false) end
+end
+local lateMark
+for _, c in wyrmCues do
+	if c.Data.move == "DescendingThunder" and c.Data.stage == "mark" and c.Data.impact - c.Time > 1.3 then lateMark = c end
+end
+if lateMark then
+	play(lateMark, lateMark.Time)
+	local ring = drawn("WyrmWarning")
+	check("row 18: a thunder ring cued early waits hidden until 1.2 s before its own bolt", ring ~= nil and not shown(ring))
+	play(lateMark, lateMark.Data.impact - 1.0)
+	check("row 18: a thunder cue arriving inside the 1.2 s shows its ring at once", shown(drawn("WyrmWarning")))
+else
+	check("row 18: the volley has a ring cued more than 1.3 s ahead", false)
+end
+local breathTell
+for _, c in wyrmCues do
+	if c.Kind == "Telegraph" and c.Data.move == "HeavenlyBreathRun" then breathTell = c end
+end
+local mouthPart = Scene.Instance.new("Part")
+mouthPart.Position = V3.new(0, 30, 0)
+local breather = { Model = wyrmModel, Root = mouthPart }
+if breathTell then
+	play(breathTell, breathTell.Time, breather)
+	local glow = drawn("WyrmBreathGlow")
+	check("row 19: the breath's mouth glow is made with the tell but dark during the rear-back", glow ~= nil and not shown(glow))
+	play(breathTell, breathTell.Data.impact - 0.4, breather)
+	check("row 19: inside the last 0.8 s the mouth glows", shown(drawn("WyrmBreathGlow")))
+else
+	check("row 19: the breath sends a telegraph", false)
+end
+local warn
+for _, c in wyrmCues do if c.Data.stage == "warn" then warn = c end end
+if warn then
+	play(warn, warn.Time)
+	local storm = drawn("WyrmStormTell")
+	check("row 16: the vanish warning gathers a storm over the re-entry point, high in the sky", storm ~= nil
+		and near((storm :: any).Position.X, warn.Data.x + 0, 0.01) and (storm :: any).Position.Y >= (warn.Data.y or 0) + 40)
+else
+	check("row 16: the vanish sends a warn cue", false)
+end
 
 print(string.format("wyrm kit: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_wyrm_kit failed") end

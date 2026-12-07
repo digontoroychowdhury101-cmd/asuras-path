@@ -82,7 +82,7 @@ for index, home in Crews.Homes do
 	check("home " .. index .. " is a World.Mobs row", World.Mobs[home.Mob] ~= nil, home.Mob)
 	check("home " .. index .. " has no boss-tier reward", World.Mobs[home.Mob] ~= nil and World.Mobs[home.Mob].Reward == nil)
 end
-check("a crew foe pays its row's Essence, under the 60 a kill guard ceiling", digger ~= nil and digger.Essence <= Crews.Drops.Ceiling, digger and digger.Essence)
+check("a crew foe pays its row's Essence, under the 120 a kill guard ceiling", digger ~= nil and digger.Essence <= Crews.Drops.Ceiling, digger and digger.Essence)
 
 -------------------------------------------------------------------------------------------------
 -- 2. Sites: the region, the ground, and every keep-out list re-derived
@@ -520,12 +520,12 @@ end
 -- 6. Per-player drops
 -------------------------------------------------------------------------------------------------
 do
-	local rng = scripted({ 0 }, { 10, 1, 17, 2, 12, 1 })
+	local rng = scripted({ 0 }, { 20, 1, 34, 2, 24, 1 })
 	local drops = Crews.rollDrops(rng, { [31] = true, [7] = true, [99] = false })
 	check("only players who earned a crew kill are rolled for", drops[31] ~= nil and drops[7] ~= nil and drops[99] == nil)
 	check("a player with no earned kill gets nothing", Crews.rollDrops(rng, {}) ~= nil and next(Crews.rollDrops(rng, {})) == nil)
 	check("rolls go in ascending id, each player drawing their own values (7 first)",
-		drops[7].Essence == 10 and drops[7].Ore == 1 and drops[31].Essence == 17 and drops[31].Ore == 2, drops[7].Essence)
+		drops[7].Essence == 20 and drops[7].Ore == 1 and drops[31].Essence == 34 and drops[31].Ore == 2, drops[7].Essence)
 	check("each player's roll differs from the other's here (independent draws)", drops[7].Essence ~= drops[31].Essence)
 	for seed = 1, 200 do
 		local d = Crews.rollDrops(lcg(seed), { [1] = true, [2] = true, [3] = true })
@@ -537,8 +537,8 @@ do
 		end
 	end
 	check("the roll stays well below the miniboss reward", Crews.Drops.Essence.Max < World.Mobs.GraveRobberCaptain.Reward.Essence)
-	check("the crew's Essence is a little: at most 20, under the 60 a kill ceiling and the miniboss 400",
-		Crews.Drops.Essence.Max <= 20 and Crews.Drops.Essence.Max < Crews.Drops.Ceiling and Crews.Drops.Essence.Max < World.Mobs.GraveRobberCaptain.Reward.Essence)
+	check("the crew's Essence is a little: at most 40, under the 120 a kill ceiling and the miniboss base 400",
+		Crews.Drops.Essence.Max <= 40 and Crews.Drops.Essence.Max < Crews.Drops.Ceiling and Crews.Drops.Essence.Max < World.Mobs.GraveRobberCaptain.Reward.Essence)
 	check("a rolled drop contains only Essence and ore", (function()
 		for _, drop in Crews.rollDrops(lcg(3), { [1] = true }) do
 			for key in drop do
@@ -559,7 +559,7 @@ end
 -------------------------------------------------------------------------------------------------
 -- 7. The rumour: price, validation, one sale for each player and crew
 -------------------------------------------------------------------------------------------------
-check("the price is 80 Essence (a Spirit Iron Ore is 80 at the Hermit; two kills of a crew foe are 80)", Crews.Price == 80)
+check("the price is 80 Essence (a Spirit Iron Ore is 80 at the Hermit; one kill of a crew foe is 80)", Crews.Price == 80)
 check("the price sits in the 60 to 120 band", Crews.Price >= 60 and Crews.Price <= 120)
 
 do
@@ -824,7 +824,7 @@ do
 		now = at
 		task.wait(0.5)
 	end
-	local dropRng = scripted({ 0 }, { 10, 1, 20, 2 })
+	local dropRng = scripted({ 0 }, { 20, 1, 40, 2 })
 	service.Start({
 		GetSession = function(id) return sessions[id] end,
 		GrantDrop = function(id, drop)
@@ -915,8 +915,8 @@ do
 	koListener({ Kind = "KO", Target = -3, Source = 1 })
 	koListener({ Kind = "KO", Target = -3, Source = 1 })
 	check("production KO handler pays two eligible players once each with independent rolls",
-		rolls == 2 and sessions[1].Unbanked == 10 and sessions[1].PendingOre == 1
-		and sessions[2].Unbanked == 20 and sessions[2].PendingOre == 2)
+		rolls == 2 and sessions[1].Unbanked == 20 and sessions[1].PendingOre == 1
+		and sessions[2].Unbanked == 40 and sessions[2].PendingOre == 2)
 	check("a nearby player below the contribution threshold has no drop", sessions[3].Unbanked == 0 and sessions[3].PendingOre == 0)
 	for offset, reason in { "left reward range", "was downed", "entered a duel", "fell below 10% on the last foe" } do
 		local recipient = sessions[offset + 3]
