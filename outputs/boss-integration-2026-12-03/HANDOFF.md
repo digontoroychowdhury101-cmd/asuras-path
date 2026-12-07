@@ -823,3 +823,31 @@ Studio already ran f6d2396: `plantedHeight` was present in both modules.
   - phase_check doesn't pose the hips bob, which in game lifts the body by the planted foot's height, so this figure is an upper bound.
 - **Evidence:** `titan-rig/phase_check.json` (replaced) and `titan-rig/phase_sweep_walk_2026-12-07.jpg`, which shows the eight walk phases side-on and from the front. The soles stay level through the stance, the knees fold back, and no limb cuts the body.
 - **Still open:** the two-player Play look at the gait. The harness `tools/qa/TitanGaitMultiClient.*` is written and waits for Studio.
+
+## Titan planted-foot gait, two players (8 December 2026): inconclusive, paging-bound
+
+This is the two-player result, kept apart from the single-client one (6 December: the planted toe slips a median 3.4% and never sinks).
+
+- **Harness:** `tools/qa/TitanGaitMultiClient.server.luau` and `.client.luau`.
+  - Injected in memory and launched with `ExecuteMultiplayerTestAsync(2)`; removed afterwards.
+  - The server waits for the whole overworld (capped at 1,500 s), wakes the Titan's state and gates on both clients drawing at least 10 fps. It then drives him with `Humanoid:Move` for three 6 s legs.
+  - Each client samples `L_Toes`, `R_Toes` and the `L_Thigh` turn every frame.
+- **Build:** Studio was synced from a git-archive of `aab18e8`. SourceDigest 384 / 5,723,138 / 1828387241, before Play and after cleanup. Nothing was saved.
+- **Functional, both clients: PASS.** Both booted and saw him as their boss. Each client ends with him where the server has him (0.00-stud gap, no desync).
+- **Gait: not measurable.** Both clients read 0° of thigh turn: BossBones never posed him, so the toes rode the body and "slip" read 100%.
+  - Run 2: he spawns awaiting his wake. `AsuraBossAwaiting` makes `CreatureMotion.rangeFor` 0, and AIService anchors him under an endless Cinematic lock.
+  - Run 3 cleared the attribute and the lock (`Characters.Cinematic(id, 0)`), and the thigh still read 0.
+  - The drive moved him only 3 to 14 studs per 6 s leg, and he started the drive about 35 studs from where he was staged.
+  - Cause open. Next, in a short single-client slot: confirm BossBones builds a session for his `AsuraBossSkin`, read his WalkSpeed and fighter state during the drive, and see what moved him between staging and the drive.
+- **Paging (typeperf, 15 s):**
+  - Available memory 12 to 2,630 MB (median 802); pages/s median 30,779, max 107,675.
+  - Terrain took 585 s in run 2 and 1,253 s in run 3. Client fps was 8 and 59 in run 2, then 5 and 5 in run 3.
+  - Run 1 (7 Dec) was void: generation hadn't finished and both clients drew 1 fps.
+  - Raw results are in `work/titan_gait_2p_2026-12-08/`.
+
+**Story inputs for the Underhall wake.** These came from the boss-storytelling session (`outputs/research/boss-storytelling/BOSS_STORYTELLING.md` 4.4, Part 5) and are not built yet:
+- Gate the bowl's seventh-bell tone behind Shen (`Requires = "GrandmasterShen"`) or drop the tone.
+- Keep his eyes shut through the fight. They open amber as he dies, then dim.
+- Pose the knockout kneel as a disciple at table: both knees down, head bowed. Combat Systems checks the deathblow reach.
+- Afterwards, for that player: a descent ribbon, "The bowl is full. Who filled it?", and the broken chain lying slack by the tablet.
+- Keep the first keepers' carvings nameless.
