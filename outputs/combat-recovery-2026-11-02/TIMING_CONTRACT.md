@@ -106,6 +106,27 @@ Every warning counts down to a server time, never from the moment it arrives.
 - **Threat mark.** The mark is the `ThreatAnswer` attribute, set by `AIService.syncThreat` and replicated as an attribute, with no timestamp. Its lead is not one number: a mob's mark shows from the moment the attack is queued (queue delay plus the move's startup); a boss's perilous melee shows it for the startup only; a shockwave shows it for its windup, never under `BossEncounterRules.MinimumWarning` (0.65 s). The mark stays up for the whole windup, so its sound plays once per windup unless the enemy is knocked out of it or the answer changes.
 - **Contact sounds.** They start when the combat event arrives, before hit-stop (section 8). No client predicts a contact sound. For a player defender the event can follow the geometric contact by the grace in 5.3.
 
+### 5.6 Floor marks and Skarn's four moves (8 Dec 2026)
+
+**Floor marks, every boss.** A floor mark is a ring on the ground that the player answers by leaving it.
+
+- Its lead is `impact - workspace:GetServerTimeNow()` when it appears. The lead is at least 0.8 s, and at least `0.25 s + radius / Settings.Movement.WalkSpeed` (22.4 studs a second): radius 10 needs 0.70 s, so 0.8 s rules; radius 24 needs 1.32 s.
+- In a train of marks every mark appears the same lead ahead of its own impact, so the marks advance at the train's cadence.
+- A late cue shortens the lead. The client never moves the impact.
+- Rings answered by a jump (a `Height` on a shockwave or sweep) are outside this rule; `BossEncounterRules.MinimumWarning` (0.65 s) stays their floor.
+- Today's catalog passes. Orbit's dive (radius 24, 1.3 s) is 0.02 s under the walking figure and stays: a sprint or a dash clears it.
+
+**Skarn**, from `outputs/research/skarn-placidusax/STUDY.md` rows 16 to 19. No number in `BossAttackCatalog` changes except the new `Recovery` on Orbit.
+
+| Row | Ruling | Server | Presentation hook |
+|---|---|---|---|
+| 16 StormVanish | The storm cloud stands over the re-entry point for the whole second stage: 1.5 s (`Windup`), never under 1.2 s | No change. The `BossTeleport` cue with stage `warn` already carries the re-entry point and the arrival time 1.5 s ahead | Draw the cloud from the `warn` cue until its `impact`, at the cue's point and `height`. If `Windup` is ever tuned it stays at or above 1.2 |
+| 17 Recovery after a dive | 2.5 s after Orbit's dive lands, counted from the strike. He holds the dive's heading, does not turn, and can be hit. Tunable up to 3.0 after a Studio fight. StormVanish keeps 0.75 s: it deals no damage and lands him far from the players, so a long window there cannot be used | `w.Ends = now + 2` becomes the move's `Recovery` (2.5). Put `Recovery = 2.5` on the Orbit row so the number lives in data; nothing may pivot him or set `InvulnerableUntil` before `Ends` | The recovery clip runs `Recovery` seconds from the `strike` cue |
+| 18 DescendingThunder | Count 7, Interval 0.24 and Windup 1.2 stay. Each bolt's ring appears 1.2 s before its own bolt, so five rings are down when the first bolt lands and the rest follow at 0.24 s | No change. Every point is already cued at the start with its own impact time | Hold ring `i` until `impact_i - 1.2` in server time, then close it on `impact_i`. A cue that arrives later than that shows its ring at once |
+| 19 HeavenlyBreathRun | Windup 2.0 stays. Rear back from the tell until `impact - 0.8`; mouth glow from `impact - 0.8` to `impact`. A late cue shortens the rear-back, never the glow | No change | Both phases key to `impact - workspace:GetServerTimeNow()`. The breath starts at the sweep's first edge, which he already faces during the windup |
+
+The Wyrm chat owns `BossAttackService`'s Wyrm block, the catalog rows and `BossEffects` this pass; it has these rulings.
+
 ## 6. Prediction and reconciliation (local fighter only)
 
 | Action | Local start | Acknowledged | Rejected / no ack within `RTT×2 + 100 ms` |
