@@ -12,6 +12,8 @@
 -- Warden's spawn. Each group has its own frame: At (site-local x, z), Yaw added to the site's, and Floor (world Y) =
 -- heightAt at the group's centre plus the written voxel lift (2). Every group's base parts sink Kit.Sink below the floor.
 
+local Overworld = if script then require(script.Parent.Overworld) else require("./Overworld")
+
 export type Row = {
 	Name: string,
 	Size: { number },
@@ -131,6 +133,78 @@ local function freezeRows(rows: { Row }): { Row }
 	return table.freeze(rows)
 end
 
+local TOMB_CENSER: { Row } = {
+	{ Name = "CenserStone", Size = { 2.15, 0.55, 1.65 }, At = { 0, 0.12, 0 }, Color = "Granite", Material = "Slate" },
+	{ Name = "CenserFoot", Size = { 0.22, 0.66, 0.66 }, At = { 0, 0.5, 0 }, Turn = { 0, 0, 90 }, Color = "Bronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "CenserBowl", Size = { 0.43, 1.04, 1.04 }, At = { 0, 0.78, 0 }, Turn = { 0, 0, 90 }, Color = "Bronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "CenserRim", Size = { 0.09, 1.16, 1.16 }, At = { 0, 1, 0 }, Turn = { 0, 0, 90 }, Color = "Bronze", Material = "Metal", Shape = "Cylinder" },
+	{ Name = "CenserAsh", Size = { 0.03, 0.84, 0.84 }, At = { 0, 1.05, 0 }, Turn = { 0, 0, 90 }, Color = "Lacquer", Material = "Slate", Shape = "Cylinder" },
+	{ Name = "CenserIncenseA", Size = { 0.06, 0.68, 0.06 }, At = { -0.1, 1.4, 0 }, Turn = { -7, 0, 6 }, Color = "Incense", Material = "Wood" },
+	{ Name = "CenserIncenseB", Size = { 0.06, 0.56, 0.06 }, At = { 0.1, 1.34, -0.08 }, Turn = { 4, 0, -8 }, Color = "Incense", Material = "Wood" },
+	{ Name = "CenserEmber", Size = { 0.105, 0.105, 0.105 }, At = { -0.136, 1.74, -0.041 }, Color = "Ember", Material = "SmoothPlastic", Shape = "Ball", Light = true },
+}
+
+-- Kneeling back on his heels, as the monk does, facing local -Z. Every limb is a box turned about X only, with its two
+-- ends on its two joints and the next limb starting on the same joint: hip (0.38, 0.45, 0.3) to knee (0.38, -0.075,
+-- -0.75) for the thigh, knee to ankle along the ground for the shin, the boot flat behind the ankle, shoulder
+-- (0.72, 2, 0.05) to elbow (0.72, 1.15, 0) to wrist (0.72, 0.62, -0.55) for the arm. Left and right limbs have
+-- equal sizes, nothing is scaled, and knee, shin and boot bottoms sit at -Kit.Sink like the monk's shins.
+local DIGGER: { Row } = {
+	{ Name = "DiggerSeat", Size = { 1.18, 0.6, 0.72 }, At = { 0, 0.5, 0.3 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerTorso", Size = { 1.23, 1.53, 0.7 }, At = { 0, 1.45, 0.15 }, Turn = { -11.3, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerSash", Size = { 1.28, 0.2, 0.77 }, At = { 0, 0.95, 0.25 }, Turn = { -11.3, 0, 0 }, Color = "RobeDark", Material = "Fabric" },
+	{ Name = "DiggerNeck", Size = { 0.34, 0.43, 0.34 }, At = { 0, 2.41, -0.05 }, Turn = { -13.5, 0, 0 }, Color = "Skin", Material = "SmoothPlastic" },
+	{ Name = "DiggerHood", Size = { 0.83, 0.92, 0.82 }, At = { 0, 3, -0.05 }, Color = "Indigo", Material = "Fabric", Shape = "Ball" },
+	{ Name = "DiggerFace", Size = { 0.63, 0.69, 0.55 }, At = { 0, 2.95, -0.3 }, Color = "Skin", Material = "SmoothPlastic", Shape = "Ball" },
+	{ Name = "DiggerThighL", Size = { 0.5, 1.174, 0.5 }, At = { -0.38, 0.188, -0.225 }, Turn = { 63.4, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerThighR", Size = { 0.5, 1.174, 0.5 }, At = { 0.38, 0.188, -0.225 }, Turn = { 63.4, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerKneeL", Size = { 0.45, 0.45, 0.45 }, At = { -0.38, -0.075, -0.75 }, Color = "Indigo", Material = "Fabric", Shape = "Ball" },
+	{ Name = "DiggerKneeR", Size = { 0.45, 0.45, 0.45 }, At = { 0.38, -0.075, -0.75 }, Color = "Indigo", Material = "Fabric", Shape = "Ball" },
+	{ Name = "DiggerShinL", Size = { 0.42, 0.45, 1.2 }, At = { -0.38, -0.075, -0.15 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerShinR", Size = { 0.42, 0.45, 1.2 }, At = { 0.38, -0.075, -0.15 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerBootL", Size = { 0.46, 0.26, 0.6 }, At = { -0.38, -0.17, 0.75 }, Color = "Sandal", Material = "SmoothPlastic" },
+	{ Name = "DiggerBootR", Size = { 0.46, 0.26, 0.6 }, At = { 0.38, -0.17, 0.75 }, Color = "Sandal", Material = "SmoothPlastic" },
+	{ Name = "DiggerSleeveL", Size = { 0.44, 0.85, 0.44 }, At = { -0.72, 1.575, 0.025 }, Turn = { 3.4, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerSleeveR", Size = { 0.44, 0.85, 0.44 }, At = { 0.72, 1.575, 0.025 }, Turn = { 3.4, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerForearmL", Size = { 0.36, 0.764, 0.37 }, At = { -0.72, 0.885, -0.275 }, Turn = { 46.1, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerForearmR", Size = { 0.36, 0.764, 0.37 }, At = { 0.72, 0.885, -0.275 }, Turn = { 46.1, 0, 0 }, Color = "Indigo", Material = "Fabric" },
+	{ Name = "DiggerHandL", Size = { 0.25, 0.34, 0.24 }, At = { -0.72, 0.5, -0.672 }, Turn = { 46.1, 0, 0 }, Color = "Skin", Material = "SmoothPlastic" },
+	{ Name = "DiggerHandR", Size = { 0.25, 0.34, 0.24 }, At = { 0.72, 0.5, -0.672 }, Turn = { 46.1, 0, 0 }, Color = "Skin", Material = "SmoothPlastic" },
+	{ Name = "FoldedCloth", Size = { 1.55, 0.16, 0.54 }, At = { 0, 0.34, -0.66 }, Color = "Hemp", Material = "Fabric" },
+	{ Name = "ClothFold", Size = { 1.45, 0.09, 0.41 }, At = { 0, 0.465, -0.66 }, Color = "Straw", Material = "Fabric" },
+}
+
+local SPADE: { Row } = {
+	{ Name = "SpadePost", Size = { 0.48, 3.2, 0.48 }, At = { 0, 1.48, 0 }, Color = "OldWood", Material = "Wood" },
+	{ Name = "SpadeBlade", Size = { 0.74, 0.53, 0.16 }, At = { 0.9, 0.34, -0.16 }, Turn = { 0, 0, 14.5 }, Color = "Granite", Material = "Metal" },
+	{ Name = "SpadeSocket", Size = { 0.23, 0.38, 0.22 }, At = { 0.82, 0.62, -0.16 }, Turn = { 0, 0, 14.5 }, Color = "Granite", Material = "Metal" },
+	{ Name = "SpadeHaft", Size = { 0.15, 2.45, 0.15 }, At = { 0.54, 1.69, -0.16 }, Turn = { 0, 0, 14.5 }, Color = "OldWood", Material = "Wood" },
+	{ Name = "SpadeGrip", Size = { 0.45, 0.14, 0.16 }, At = { 0.23, 2.88, -0.16 }, Turn = { 0, 0, 14.5 }, Color = "OldWood", Material = "Wood" },
+}
+
+function Kit.toWorld(site: Site, lx: number, lz: number): (number, number)
+	local r = math.rad(site.Yaw)
+	return site.X + lx * math.cos(r) + lz * math.sin(r), site.Z - lx * math.sin(r) + lz * math.cos(r)
+end
+
+local TOMB_SITE: Site = table.freeze({
+	X = -9080.6,
+	Z = -3940.7,
+	Yaw = 155,
+	Why = "The flat shelf just south of the forecourt pad, the nearest level ground outside it, turned to face the camp",
+})
+
+local function tombGroup(name: string, x: number, z: number, yaw: number, rows: { Row }): Group
+	local worldX, worldZ = Kit.toWorld(TOMB_SITE, x, z)
+	return table.freeze({
+		Name = name,
+		At = table.freeze({ x, z }),
+		Yaw = yaw,
+		Floor = Overworld.heightAt(worldX, worldZ) + Kit.FloorLift,
+		Rows = freezeRows(rows),
+	})
+end
+
 Kit.Scenes = table.freeze({
 	table.freeze({
 		Id = "WardenGraves",
@@ -144,6 +218,19 @@ Kit.Scenes = table.freeze({
 			table.freeze({ Name = "Censer", At = table.freeze({ 0, -2.4 }), Yaw = 0, Floor = 142.53, Rows = freezeRows(CENSER) }),
 			table.freeze({ Name = "Monk", At = table.freeze({ 0, 0.6 }), Yaw = 0, Floor = 142.42, Rows = freezeRows(MONK) }),
 			table.freeze({ Name = "Porter", At = table.freeze({ -6, 1.8 }), Yaw = -30, Floor = 142.16, Rows = freezeRows(PORTER) }),
+		}),
+	}),
+	table.freeze({
+		Id = "TombCamp",
+		Flag = "GraveRobberCaptain",
+		Guard = "GraveRobberCaptain",
+		Region = "AridBasin",
+		Fight = 60, -- the captain's leash in WorldDefinitions
+		Site = TOMB_SITE,
+		Groups = table.freeze({
+			tombGroup("Censer", -2.3, -1.5, 0, TOMB_CENSER),
+			tombGroup("Gravedigger", 0.4, 0.3, 56, DIGGER),
+			tombGroup("Spade", 2.6, 0.65, -10, SPADE),
 		}),
 	}),
 } :: { Scene })
@@ -178,11 +265,6 @@ function Kit.partCount(scene: Scene): number
 		n += #group.Rows
 	end
 	return n
-end
-
-function Kit.toWorld(site: Site, lx: number, lz: number): (number, number)
-	local r = math.rad(site.Yaw)
-	return site.X + lx * math.cos(r) + lz * math.sin(r), site.Z - lx * math.sin(r) + lz * math.cos(r)
 end
 
 -- A group's world centre (x, z) and its facing (degrees, CFrame.Angles(0, yaw, 0)).

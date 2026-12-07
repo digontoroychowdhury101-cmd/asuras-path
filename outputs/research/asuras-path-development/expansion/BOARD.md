@@ -1237,7 +1237,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   4. Matched stills of the scene before and after, from the probe's spot, by day and at dusk. The Play probe still passes. `PASS`.
 
 ### M5-07 · Cleared ground at the Canyon Tomb
-- **Status:** Building (7 Dec 2026, from 03c70d4, codex builder)
+- **Status:** Built: Studio owed (7 Dec 2026). Owed: the Play probe (`tools/probes/m5_07_cleared_tomb.luau`, with its client snippet), stills at day and dusk, a look at the kneel, and the two-player check.
 - **Creator:** Drafted by the loop, 7 Dec 2026. Approved template T5 unchanged, and the same pattern M5-01 shipped: one new scene row for `ClearedGround`, shown to a player whose session already holds an existing guard flag. It saves nothing, changes no fight, no reward and no quest. Promoted under LOOP section 8 (D3).
 - **Size:** S · **Depends on:** M5-01 (Verified), M1-03 (Verified) · **Design:** EX-36 · **Template:** T5
 - **Files:**
@@ -1260,6 +1260,20 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Do not edit `GraveRobberCamp` or any camp part. The scene is a separate client-side set.
   - Do not touch `HollowBellWarden`'s scene row.
 - **Evidence:**
+  - **Built:** codex started it, and a Sonnet builder finished it after codex hit its usage limit.
+    - The builder restored the strict road check (road weight under 0.01), which codex had loosened to 0.5.
+    - The site moved to a level shelf at (-9080.6, -3940.7), yaw 155, 71.8 studs from the captain. The old site sat on a 4.4-stud slope.
+  - **Kneel:** the gravedigger kneels like the M5-01 monk. Every limb is a box turned about X only, with its ends on its joints. Knees, shins and boots sit at the sink depth.
+  - **Scene:** `TombCamp`, flag `GraveRobberCaptain`, client only. Nothing new is saved. The camp, the ledger and the M1-06 bowl prompt are untouched.
+  - **Cost:** 35 parts (censer 8, digger 22, spade 5), one steady light, no sound or particles. Every part is anchored, with collide, query and touch off.
+  - **Tests:**
+    - `test_cleared_ground_tomb` 3679/0 (red 6/4 with the row out), `test_cleared_ground` 5215/0, `test_bowl_memories` 1601/0.
+    - grave_robbers 1545, road_story_ledger 320, progression runtime 193.
+    - `verify_all` SUCCESS on a clean worktree.
+  - **Edits outside the card's allowed list:** `test_bowl_memories` `clearedCount` 1 to 2 (it keeps the bowls out of both scenes). This is a count update, not a loosened check.
+  - **Review (Sonnet; codex was out):** PASS, no must-fix.
+    - Nit taken: the stale "one scene so far" label.
+    - Nits left: `ClearedGround` uses `if script` instead of the `hasScript` pcall. The probe's server PASS covers only the flag mirror; the client snippet carries the scene checks.
 
 ### M5-08 · Bowl Memories: the played memory
 - **Status:** Proposed
