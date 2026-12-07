@@ -19,6 +19,17 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iterations 29 and 30 · M5-07 and M3-05 (7 to 8 Dec 2026)
+
+- **M5-07, cleared ground at the Canyon Tomb:** landed as 1b47fd1, Built: Studio owed. Codex started it and Sonnet finished it, restoring the strict road check and moving the site off a slope. Sonnet review PASS.
+- **M3-05, three more odd corners:** landed as 4317e12, Built: Studio owed. A codex build with Sonnet review fixes. Six rooms now share three regions, so the old one-room-per-region rule became at most two per region (orchestrator decision, creator may overrule).
+- **Studio queue:** the shared queue in `work/STUDIO_QUEUE.md` now governs. This loop is item 7: M1-04, M1-05 (with the cut-one deflect step), M1-06 door 1, M2-06, then M5-07 and M3-05, single-client and two-player recorded apart.
+- **Next:** no Ready card is eligible (M1-07 and M1-08 wait on M1-04 and M1-05). A Sonnet drafter is refilling the board under section 8 and researching M5-08's question 4.
+- **Learned:**
+  - A private-index commit failed when another session moved HEAD mid-commit. Use `commit-tree` plus `update-ref <new> <old>`, which refuses a moved ref.
+  - Then write HEAD's versions of the card's files into the main tree, since a worktree-built card leaves the main tree looking like a revert.
+  - `test_bowl_memories` pins every count of rooms and scenes, so two cards in flight that add rooms or scenes conflict on its one `check` line.
+
 ## Iteration 28 · M2-06 · Robber Crew hunts (5 Dec 2026)
 
 - **Started:** from a2b7acf, usage 55% of the 5-hour window (weekly 82%).
