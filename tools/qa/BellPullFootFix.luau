@@ -1,12 +1,17 @@
 --!strict
 -- BellPull foot-plant fix, a Studio tool (8 Dec 2026), not game code.
--- The uploaded clip drops the hips about 0.9 studs, but its knees bend enough for about 0.45, so the feet sink.
--- run() reads the uploaded clip and re-solves each leg with two-bone IK, so both feet stay where they stand at the
--- first keyframe (never below their rest height). It writes rotation-only hip, knee and ankle poses. If keeping the
--- authored drop would bend a knee past maxKneeDeg, one uniform scale shrinks the root's vertical travel in every
--- keyframe, which keeps the curve's timing and easing.
--- Usage through execute_luau: local M = (function() <this file> end)(); return M.run({ mode = "probe" })
---   mode "probe": report sink and slide per keyframe against the first keyframe's feet.
+-- The uploaded clip lifts the hips 0.15 studs as anticipation, then drops them about 0.9. Its knees are straight at the
+-- first keyframe and bend enough for only about 0.45 of the drop, so the feet float during the lift and sink during the drop.
+-- run() reads the uploaded clip and re-solves each leg with two-bone IK, so both feet stay where they stand at the first
+-- keyframe (never below their rest height). It writes rotation-only hip, knee and ankle poses.
+--   Lift: where a straight leg cannot reach the planted foot, the heel rises about the toe edge, only as far as the leg
+--   needs (up on the toes, as a body rises to pull). The toe edge stays planted.
+--   Drop: if keeping the authored drop would bend a knee past maxKneeDeg, one scale shrinks the root's downward travel in
+--   every keyframe. The lift is kept as authored, and the keyframe timing and easing are unchanged.
+-- The default R15 rig built by CreateHumanoidModelFromDescription joins its parts with AnimationConstraints, not Motor6Ds;
+-- rigFromModel reads either (an AnimationConstraint's Attachment0/Attachment1 CFrames act as C0/C1).
+-- Usage through execute_luau: install as a ModuleScript, then require(clone).run({ mode = "probe" })
+--   mode "probe": report toe sink and slide and heel height per keyframe against the first keyframe's feet.
 --   mode "fix": build ServerStorage.BellPull_FootFix from a clone, verify it, and report the scale and errors.
 --   mode "publish" (opts.confirm = true): upload ServerStorage.BellPull_FootFix and read the new id back.
 
@@ -15,13 +20,54 @@ local M = {}
 M.SIDES = { "Left", "Right" }
 M.CLIP_ID = "rbxassetid://127499684881582"
 M.JOINT_POSE = { Root = "LowerTorso", Hip = "UpperLeg", Knee = "LowerLeg", Ankle = "Foot" }
+-- Each joint and the part it moves (its Part1, or its Attachment1's parent).
+M.JOINT_CHILD = {
+	Root = "LowerTorso",
+	LeftHip = "LeftUpperLeg",
+	LeftKnee = "LeftLowerLeg",
+	LeftAnkle = "LeftFoot",
+	RightHip = "RightUpperLeg",
+	RightKnee = "RightLowerLeg",
+	RightAnkle = "RightFoot",
+}
+M.JOINTS = { "Root", "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle" }
 
 local function rotationOnly(cf: CFrame): CFrame
 	return CFrame.new(-cf.Position) * cf
 end
 M.rotationOnly = rotationOnly
 
--- rig: { Root = { C0, C1 }, LeftHip = ..., LeftKnee = ..., LeftAnkle = ..., RightHip = ..., ... } as Motor6D C0/C1.
+-- The sole's front and back edge centres in a foot's own space. Parts face -Z, so the toe edge is at -Z.
+function M.footEdges(size: Vector3): any
+	return { toe = Vector3.new(0, -size.Y / 2, -size.Z / 2), heel = Vector3.new(0, -size.Y / 2, size.Z / 2) }
+end
+
+-- rig: { Root = { C0, C1 }, LeftHip = ..., LeftKnee = ..., LeftAnkle = ..., RightHip = ..., ..., Feet = { Left = edges, Right = edges } }.
+function M.rigFromModel(model: Instance): any
+	local rig: any = { Feet = {} }
+	for _, name in M.JOINTS do
+		local joint = model:FindFirstChild(name, true) :: any
+		assert(joint, "rig has no joint " .. name)
+		local child
+		if joint:IsA("Motor6D") then
+			rig[name] = { C0 = joint.C0, C1 = joint.C1 }
+			child = joint.Part1
+		else
+			assert(joint:IsA("AnimationConstraint"), "joint " .. name .. " is a " .. joint.ClassName)
+			assert(joint.Attachment0 and joint.Attachment1, "joint " .. name .. " lacks an attachment")
+			rig[name] = { C0 = joint.Attachment0.CFrame, C1 = joint.Attachment1.CFrame }
+			child = joint.Attachment1.Parent
+		end
+		assert(child and child.Name == M.JOINT_CHILD[name], "joint " .. name .. " moves " .. tostring(child and child.Name))
+	end
+	for _, side in M.SIDES do
+		local foot = model:FindFirstChild(side .. "Foot") :: any
+		assert(foot and foot:IsA("BasePart"), "rig has no part " .. side .. "Foot")
+		rig.Feet[side] = M.footEdges(foot.Size)
+	end
+	return rig
+end
+
 function M.lowerTorso(rig: any, rootT: CFrame): CFrame
 	return rig.Root.C0 * rootT * rig.Root.C1:Inverse()
 end
@@ -31,6 +77,18 @@ function M.footWorld(rig: any, side: string, lt: CFrame, hipT: CFrame, kneeT: CF
 	local ul = lt * hip.C0 * hipT * hip.C1:Inverse()
 	local ll = ul * knee.C0 * kneeT * knee.C1:Inverse()
 	return ll * ankle.C0 * ankleT * ankle.C1:Inverse()
+end
+
+-- World toe and heel edge centres of a foot placed at `foot`.
+function M.footPoints(rig: any, side: string, foot: CFrame): (Vector3, Vector3)
+	local edges = rig.Feet[side]
+	return foot * edges.toe, foot * edges.heel
+end
+
+-- The planted foot turned heel-up by theta radians about its toe edge (the foot's own X axis through the toe).
+function M.heelUp(rig: any, side: string, planted: CFrame, theta: number): CFrame
+	local toe = rig.Feet[side].toe
+	return planted * CFrame.new(toe) * CFrame.Angles(-theta, 0, 0) * CFrame.new(-toe)
 end
 
 -- Two-bone IK for one leg. The knee is a hinge about its joint's X axis, bent so the shin swings back (+Z).
@@ -87,17 +145,48 @@ function M.solveLeg(rig: any, side: string, lt: CFrame, footTarget: CFrame, hipA
 	return hipT, kneeT, ankleT, phi, short
 end
 
+-- solveLeg on a planted foot. Where the leg falls short, the heel rises about the toe edge by the smallest angle
+-- (at most maxHeel) that lets the leg reach. Returns solveLeg's five values, the heel angle and the foot's target.
+function M.solvePlanted(rig: any, side: string, lt: CFrame, planted: CFrame, hipAuth: CFrame, maxHeel: number)
+	local hipT, kneeT, ankleT, phi, short = M.solveLeg(rig, side, lt, planted, hipAuth)
+	if short <= 1e-6 then
+		return hipT, kneeT, ankleT, phi, short, 0, planted
+	end
+	local function shortAt(theta: number): number
+		local _, _, _, _, s = M.solveLeg(rig, side, lt, M.heelUp(rig, side, planted, theta), hipAuth)
+		return s
+	end
+	local theta = maxHeel
+	if shortAt(maxHeel) <= 1e-6 then
+		local lo, hi = 0, maxHeel
+		for _ = 1, 50 do
+			local mid = (lo + hi) / 2
+			if shortAt(mid) > 1e-6 then
+				lo = mid
+			else
+				hi = mid
+			end
+		end
+		theta = hi
+	end
+	local target = M.heelUp(rig, side, planted, theta)
+	local h, k, a, p, s = M.solveLeg(rig, side, lt, target, hipAuth)
+	return h, k, a, p, s, theta, target
+end
+
+-- Shrinks only the root's downward travel; the anticipation lift stays as authored.
 local function scaledRoot(rootT: CFrame, k: number): CFrame
 	local p = rootT.Position
-	return CFrame.new(p.X, p.Y * k, p.Z) * rotationOnly(rootT)
+	return CFrame.new(p.X, if p.Y < 0 then p.Y * k else p.Y, p.Z) * rotationOnly(rootT)
 end
 M.scaledRoot = scaledRoot
 
 -- frames: array sorted by time of { time = number, root = CFrame, LeftHip = CFrame, LeftKnee = CFrame,
 -- LeftAnkle = CFrame, RightHip = ..., ... } holding each joint's Transform at that keyframe.
--- Returns the fixed frames (same shape), the drop scale k and stats.
+-- Returns the fixed frames (same shape), the drop scale k, stats and the planted foot targets.
 function M.plan(rig: any, frames: { any }, opts: any?)
 	local maxKnee = math.rad((opts and opts.maxKneeDeg) or 100)
+	local maxHeel = math.rad((opts and opts.maxHeelDeg) or 40)
 	local restLt = M.lowerTorso(rig, CFrame.identity)
 	local targets = {}
 	local f0 = frames[1]
@@ -108,17 +197,17 @@ function M.plan(rig: any, frames: { any }, opts: any?)
 		local lift = math.max(0, rest.Position.Y - foot0.Position.Y)
 		targets[side] = CFrame.new(0, lift, 0) * foot0
 	end
-	local function worstBend(k: number): (number, number)
-		local worst, short = 0, 0
+	-- The heel raise only acts where a leg is straight and short, so the knee cap depends on the drop alone.
+	local function worstBend(k: number): number
+		local worst = 0
 		for _, f in frames do
 			local lt = M.lowerTorso(rig, scaledRoot(f.root, k))
 			for _, side in M.SIDES do
-				local _, _, _, phi, s = M.solveLeg(rig, side, lt, targets[side], f[side .. "Hip"])
+				local _, _, _, phi = M.solveLeg(rig, side, lt, targets[side], f[side .. "Hip"])
 				worst = math.max(worst, math.abs(phi))
-				short = math.max(short, s)
 			end
 		end
-		return worst, short
+		return worst
 	end
 	local k = 1
 	if worstBend(1) > maxKnee then
@@ -133,51 +222,86 @@ function M.plan(rig: any, frames: { any }, opts: any?)
 		end
 		k = lo
 	end
+	local planted = {}
+	for _, side in M.SIDES do
+		local toe, heel = M.footPoints(rig, side, targets[side])
+		planted[side] = { toe = toe, heel = heel }
+	end
 	local out = {}
-	local stats = { scale = k, maxKneeDeg = 0, maxShort = 0, maxSink = 0, maxSlide = 0, maxRot = 0 }
+	local stats = {
+		scale = k,
+		maxKneeDeg = 0,
+		maxShort = 0,
+		maxHeelDeg = 0,
+		maxToeSink = 0,
+		maxToeSlide = 0,
+		minHeelLift = math.huge,
+		maxFit = 0,
+	}
 	for i, f in frames do
 		local g = table.clone(f)
 		g.root = scaledRoot(f.root, k)
 		local lt = M.lowerTorso(rig, g.root)
 		for _, side in M.SIDES do
-			local hipT, kneeT, ankleT, phi, short = M.solveLeg(rig, side, lt, targets[side], f[side .. "Hip"])
+			local hipT, kneeT, ankleT, phi, short, theta, target =
+				M.solvePlanted(rig, side, lt, targets[side], f[side .. "Hip"], maxHeel)
 			g[side .. "Hip"], g[side .. "Knee"], g[side .. "Ankle"] = hipT, kneeT, ankleT
 			stats.maxKneeDeg = math.max(stats.maxKneeDeg, math.deg(math.abs(phi)))
 			stats.maxShort = math.max(stats.maxShort, short)
+			stats.maxHeelDeg = math.max(stats.maxHeelDeg, math.deg(theta))
 			local foot = M.footWorld(rig, side, lt, hipT, kneeT, ankleT)
-			local e = foot.Position - targets[side].Position
-			stats.maxSink = math.max(stats.maxSink, math.abs(e.Y))
-			stats.maxSlide = math.max(stats.maxSlide, Vector3.new(e.X, 0, e.Z).Magnitude)
-			local r = rotationOnly(targets[side]):Inverse() * rotationOnly(foot)
-			local _, rotAngle = r:ToAxisAngle()
-			stats.maxRot = math.max(stats.maxRot, math.deg(math.abs(rotAngle)))
+			stats.maxFit = math.max(stats.maxFit, (foot.Position - target.Position).Magnitude)
+			local toe, heel = M.footPoints(rig, side, foot)
+			local e = toe - planted[side].toe
+			stats.maxToeSink = math.max(stats.maxToeSink, math.abs(e.Y))
+			stats.maxToeSlide = math.max(stats.maxToeSlide, Vector3.new(e.X, 0, e.Z).Magnitude)
+			stats.minHeelLift = math.min(stats.minHeelLift, heel.Y - planted[side].heel.Y)
 		end
 		out[i] = g
 	end
 	return out, k, stats, targets
 end
 
--- Sink and slide of each foot at every keyframe against the first keyframe's feet.
+-- Per keyframe, against the first keyframe's feet: each toe edge's height change (Sink, negative = below) and
+-- horizontal drift (Slide), and each heel edge's height change (Heel, positive = raised, negative = below).
 function M.measure(rig: any, frames: { any }): { any }
 	local f0 = frames[1]
 	local rows = {}
 	local ref = {}
 	for _, side in M.SIDES do
-		ref[side] =
+		local foot0 =
 			M.footWorld(rig, side, M.lowerTorso(rig, f0.root), f0[side .. "Hip"], f0[side .. "Knee"], f0[side .. "Ankle"])
+		local toe, heel = M.footPoints(rig, side, foot0)
+		ref[side] = { toe = toe, heel = heel }
 	end
 	for _, f in frames do
 		local lt = M.lowerTorso(rig, f.root)
 		local row = { time = f.time, rootY = f.root.Position.Y }
 		for _, side in M.SIDES do
 			local foot = M.footWorld(rig, side, lt, f[side .. "Hip"], f[side .. "Knee"], f[side .. "Ankle"])
-			local e = foot.Position - ref[side].Position
+			local toe, heel = M.footPoints(rig, side, foot)
+			local e = toe - ref[side].toe
 			row[side .. "Sink"] = e.Y
 			row[side .. "Slide"] = Vector3.new(e.X, 0, e.Z).Magnitude
+			row[side .. "Heel"] = heel.Y - ref[side].heel.Y
 		end
 		table.insert(rows, row)
 	end
 	return rows
+end
+
+-- The worst toe sink and slide and the lowest and highest heel over all rows.
+function M.extremes(rows: { any }): any
+	local x = { sink = 0, slide = 0, heelLow = 0, heelHigh = 0 }
+	for _, r in rows do
+		for _, side in M.SIDES do
+			x.sink = math.max(x.sink, math.abs(r[side .. "Sink"]))
+			x.slide = math.max(x.slide, r[side .. "Slide"])
+			x.heelLow = math.min(x.heelLow, r[side .. "Heel"])
+			x.heelHigh = math.max(x.heelHigh, r[side .. "Heel"])
+		end
+	end
+	return x
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -187,15 +311,12 @@ end
 local function readRig(): any
 	local Players = game:GetService("Players")
 	local model = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
-	local rig = {}
-	for _, name in { "Root", "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle" } do
-		local motor = model:FindFirstChild(name, true) :: Motor6D?
-		assert(motor and motor:IsA("Motor6D"), "default R15 rig has no Motor6D " .. name)
-		rig[name] = { C0 = motor.C0, C1 = motor.C1 }
-	end
+	local ok, rig = pcall(M.rigFromModel, model)
 	model:Destroy()
+	assert(ok, rig)
 	return rig
 end
+M.readRig = readRig
 
 local function poseFor(keyframe: Keyframe, name: string): Pose?
 	for _, d in keyframe:GetDescendants() do
@@ -248,6 +369,7 @@ local function readFrames(seq: KeyframeSequence): ({ any }, { Keyframe }, number
 	end
 	return frames, keyframes, missing
 end
+M.readFrames = readFrames
 
 -- Write a frame's root and leg transforms into a keyframe, creating any pose the chain lacks.
 local function writeFrame(kf: Keyframe, f: any)
@@ -276,18 +398,20 @@ local function writeFrame(kf: Keyframe, f: any)
 end
 
 local function fmt(rows: { any }): string
-	local lines = { "time  rootY   Lsink   Lslide  Rsink   Rslide" }
+	local lines = { "time  rootY   Ltoe    Lslide Lheel   Rtoe    Rslide Rheel" }
 	for _, r in rows do
 		table.insert(
 			lines,
 			string.format(
-				"%.3f %+.3f %+.3f %.3f %+.3f %.3f",
+				"%.3f %+.3f %+.3f %.3f %+.3f %+.3f %.3f %+.3f",
 				r.time,
 				r.rootY,
 				r.LeftSink,
 				r.LeftSlide,
+				r.LeftHeel,
 				r.RightSink,
-				r.RightSlide
+				r.RightSlide,
+				r.RightHeel
 			)
 		)
 	end
@@ -295,12 +419,14 @@ local function fmt(rows: { any }): string
 end
 
 local function worst(rows: { any }): string
-	local s, sl = 0, 0
-	for _, r in rows do
-		s = math.min(s, r.LeftSink, r.RightSink)
-		sl = math.max(sl, r.LeftSlide, r.RightSlide)
-	end
-	return string.format("deepest sink %.3f, widest slide %.3f", s, sl)
+	local x = M.extremes(rows)
+	return string.format(
+		"toe sink %.3f, toe slide %.3f, heel lowest %+.3f, heel highest %+.3f",
+		x.sink,
+		x.slide,
+		x.heelLow,
+		x.heelHigh
+	)
 end
 
 function M.run(opts: any): string
@@ -344,13 +470,15 @@ function M.run(opts: any): string
 		writeFrame(kf, fixed[i])
 	end
 	local check = M.measure(rig, (readFrames(seq)))
+	local x = M.extremes(check)
 	local limb = 0
 	for _, d in seq:GetDescendants() do
 		if d:IsA("Pose") and d.Name ~= "HumanoidRootPart" and d.Name ~= "LowerTorso" then
 			limb = math.max(limb, d.CFrame.Position.Magnitude)
 		end
 	end
-	assert(stats.maxSink < 0.01 and stats.maxSlide < 0.01, "feet still move: " .. worst(check))
+	assert(stats.maxShort < 1e-3, string.format("a leg falls %.4f short even with the heel up %.1f deg", stats.maxShort, stats.maxHeelDeg))
+	assert(x.sink < 0.01 and x.slide < 0.01 and x.heelLow > -0.01, "feet still move: " .. worst(check))
 	assert(limb < 1e-4, string.format("a limb pose translates %.5f studs", limb))
 	local old = ServerStorage:FindFirstChild("BellPull_FootFix")
 	if old then
@@ -360,13 +488,12 @@ function M.run(opts: any): string
 	table.insert(
 		report,
 		string.format(
-			"fixed: drop scale %.3f, deepest knee %.1f deg, leg short by %.4f, foot error sink %.4f slide %.4f rot %.2f deg, limb translation %.6f",
+			"fixed: drop scale %.3f, deepest knee %.1f deg, heel up to %.1f deg, leg short by %.4f, foot fit %.4f, limb translation %.6f",
 			k,
 			stats.maxKneeDeg,
+			stats.maxHeelDeg,
 			stats.maxShort,
-			stats.maxSink,
-			stats.maxSlide,
-			stats.maxRot,
+			stats.maxFit,
 			limb
 		)
 	)
