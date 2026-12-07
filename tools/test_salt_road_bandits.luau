@@ -16,6 +16,8 @@ local Roster = require("../src/shared/GuardRoster")
 local Camp = require("../src/shared/SaltRoadCamp")
 local DamageShare = require("../src/shared/DamageShare")
 local Scaling = require("../src/shared/PartyScaling")
+local Progression = require("../src/shared/ProgressionRules") -- P-02: WorldService scales pay by region
+local PAY_REGION = "AridBasin" -- the Saltreach toll road, AridBasin
 local ThreatCode = require("../src/shared/ThreatCode")
 local Combat = require("../src/simulation/CombatRules")
 local Store = require("../src/server/ProfileStore")
@@ -202,9 +204,10 @@ local function killer(sessions: any, mob: any, ledger: any)
 	for id in sessions do
 		bodies[id] = { Root = { Position = Vector3.new(4, 0, 0) }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
 	end
-	local agent = { Kind = "Mob", Essence = mob.Essence, Definition = mob.Id, Ledger = ledger }
+	local agent = { Kind = "Mob", Essence = Progression.regionEssence(mob.Essence, PAY_REGION), Definition = mob.Id, Ledger = ledger, Region = PAY_REGION }
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = Scaling,
+		Progression = Progression,
 		PartyService = { PartyIdOf = function() return nil end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function(kind) if kind == "MinibossReward" then banners += 1 end end },
@@ -233,13 +236,13 @@ if captain and bandit then
 		killer(sessions, captain, ledger)(A)
 		table.insert(unbanked, sessions[A].Unbanked)
 	end
-	check("the toll captain pays 60 Essence on every kill", unbanked[1] == 60 and unbanked[2] == 120 and unbanked[3] == 180,
+	check("the toll captain pays 120 Essence on every kill", unbanked[1] == 120 and unbanked[2] == 240 and unbanked[3] == 360,
 		table.concat(unbanked, ","))
-	check("the toll captain's 400 reward is banked once", store:Souls(A).essence == start + 400, store:Souls(A).essence - start)
+	check("the toll captain's 800 reward is banked once", store:Souls(A).essence == start + 800, store:Souls(A).essence - start)
 	check("the TollCaptain reward flag is saved", store:Souls(A).world.minibosses.TollCaptain == true)
 	check("the reward banner fires once", banners == 1, banners)
 	check("no gourd charge is granted (default guard reward D7)", captain.Reward.ElixirCapacity == false)
-	check("a twentieth of the damage earns neither the 60 nor the 400", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
+	check("a twentieth of the damage earns neither the 120 nor the 800", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
 		and not (store:Souls(B).world.minibosses or {}).TollCaptain)
 
 	-- Later visit: fresh session, store refuses a second 400 claim.
@@ -247,7 +250,7 @@ if captain and bandit then
 	local ledger = DamageShare.new()
 	ledger:record("Hit", A, 100, true)
 	killer(again, captain, ledger)(A)
-	check("a later visit pays 60 again and not 400", again[A].Unbanked == 60 and store:Souls(A).essence == start + 400)
+	check("a later visit pays 120 again and not 800", again[A].Unbanked == 120 and store:Souls(A).essence == start + 800)
 	check("a later visit remembers the TollCaptain flag", again[A].Minibosses.TollCaptain == true)
 
 	-- A bandit pays its own Essence and no miniboss reward.
@@ -255,7 +258,7 @@ if captain and bandit then
 	local d = DamageShare.new()
 	d:record("Hit", A, 100, true)
 	killer(crew, bandit, d)(A)
-	check("a bandit pays its Essence and nothing else", crew[A].Unbanked == bandit.Essence and store:Souls(A).essence == start + 400)
+	check("a bandit pays its Essence and nothing else", crew[A].Unbanked == 80 and store:Souls(A).essence == start + 800)
 end
 
 -------------------------------------------------------------------------------------------------

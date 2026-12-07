@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local World = require(Shared.Shared.WorldDefinitions)
 local Overworld = require(Shared.Shared.Overworld) :: any
+local Progression = require(Shared.Shared.ProgressionRules)
 local Settings = require(Shared.Shared.CombatSettings) :: any
 local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 local Tempo = require(Shared.Simulation.Tempo) :: any
@@ -1498,7 +1499,7 @@ function AIService.SpawnMob(spawnId: string): number?
 	for _, point in entry.Patrol do
 		table.insert(patrol, Vector3.new(point.X, point.Y, point.Z))
 	end
-	local agent = newAgent(id, "Mob", mob.Id, mob.AI, entry.Region, mob.Essence, home, patrol)
+	local agent = newAgent(id, "Mob", mob.Id, mob.AI, entry.Region, Progression.regionEssence(mob.Essence, entry.Region), home, patrol)
 	agent.SpawnId = spawnId
 	agent.Knots = GuardRoster.newKnots(mob.Knots)
 	armKnots(agent)
@@ -1956,7 +1957,7 @@ local function onAdded(id: number, kind: Characters.EntityKind)
 		Characters.ApplyStats(id, mob.Stats, true)
 		local position = e.Root.Position
 		local region = World.regionAt(position.X, position.Y, position.Z) or "DesecratedMonastery"
-		local agent = newAgent(id, "Mob", mob.Id, mob.AI, region, mob.Essence, e.Root.CFrame, {})
+		local agent = newAgent(id, "Mob", mob.Id, mob.AI, region, Progression.regionEssence(mob.Essence, region), e.Root.CFrame, {})
 		agent.Knots = GuardRoster.newKnots(mob.Knots)
 		armKnots(agent)
 	end)

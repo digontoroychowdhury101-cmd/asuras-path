@@ -15,6 +15,8 @@ local Roster = require("../src/shared/GuardRoster")
 local Camp = require("../src/shared/GraveRobberCamp")
 local DamageShare = require("../src/shared/DamageShare")
 local Scaling = require("../src/shared/PartyScaling")
+local Progression = require("../src/shared/ProgressionRules") -- P-02: WorldService scales pay by region
+local PAY_REGION = "AridBasin" -- the Canyon Tomb camp, AridBasin
 local ThreatCode = require("../src/shared/ThreatCode")
 local Store = require("../src/server/ProfileStore")
 local Profiles = require("../src/shared/ProfileSchema")
@@ -194,9 +196,10 @@ local function killer(sessions: any, mob: any, ledger: any)
 	for id in sessions do
 		bodies[id] = { Root = { Position = Vector3.new(4, 0, 0) }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
 	end
-	local agent = { Kind = "Mob", Essence = mob.Essence, Definition = mob.Id, Ledger = ledger }
+	local agent = { Kind = "Mob", Essence = Progression.regionEssence(mob.Essence, PAY_REGION), Definition = mob.Id, Ledger = ledger, Region = PAY_REGION }
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = Scaling,
+		Progression = Progression,
 		PartyService = { PartyIdOf = function() return nil end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function(kind) if kind == "MinibossReward" then banners += 1 end end },
@@ -226,12 +229,12 @@ do
 		killer(sessions, captain, ledger)(A)
 		table.insert(unbanked, sessions[A].Unbanked)
 	end
-	check("the captain pays its Essence (60) on every kill", unbanked[1] == 60 and unbanked[2] == 120 and unbanked[3] == 180,
+	check("the captain pays its Essence (120) on every kill", unbanked[1] == 120 and unbanked[2] == 240 and unbanked[3] == 360,
 		table.concat(unbanked, ","))
-	check("the captain's reward (400) is banked once", store:Souls(A).essence == start + 400, store:Souls(A).essence - start)
+	check("the captain's reward (800) is banked once", store:Souls(A).essence == start + 800, store:Souls(A).essence - start)
 	check("the reward flag is saved", store:Souls(A).world.minibosses.GraveRobberCaptain == true)
 	check("the reward banner fires once", banners == 1, banners)
-	check("a twentieth of the damage earns neither the 60 nor the 400", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
+	check("a twentieth of the damage earns neither the 120 nor the 800", sessions[B].Unbanked == 0 and store:Souls(B).essence == startB
 		and not (store:Souls(B).world.minibosses or {}).GraveRobberCaptain)
 
 	-- A later visit: the session starts without the flag in memory; the store refuses a second claim.
@@ -239,7 +242,7 @@ do
 	local ledger = DamageShare.new()
 	ledger:record("Hit", A, 100, true)
 	killer(again, captain, ledger)(A)
-	check("a later visit pays the 60 again and not the 400", again[A].Unbanked == 60 and store:Souls(A).essence == start + 400)
+	check("a later visit pays the 120 again and not the 800", again[A].Unbanked == 120 and store:Souls(A).essence == start + 800)
 	check("a later visit remembers the flag", again[A].Minibosses.GraveRobberCaptain == true)
 
 	-- A digger pays its own Essence and no reward.
@@ -247,7 +250,7 @@ do
 	local d = DamageShare.new()
 	d:record("Hit", A, 100, true)
 	killer(crew, digger, d)(A)
-	check("a digger pays its Essence and nothing else", crew[A].Unbanked == digger.Essence and store:Souls(A).essence == start + 400)
+	check("a digger pays its Essence and nothing else", crew[A].Unbanked == 80 and store:Souls(A).essence == start + 800)
 end
 
 -------------------------------------------------------------------------------------------------

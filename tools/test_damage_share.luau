@@ -9,6 +9,8 @@ local roblox = require("@lune/roblox")
 local task = require("@lune/task")
 local DamageShare = require("../src/shared/DamageShare")
 local Scaling = require("../src/shared/PartyScaling")
+local Progression = require("../src/shared/ProgressionRules") -- P-02: WorldService scales pay by region
+local PAY_REGION = "Forest" -- a Bellwood test foe, scale 1
 local Store = require("../src/server/ProfileStore")
 local Profiles = require("../src/shared/ProfileSchema")
 local Inventory = require("../src/simulation/ArsenalInventory")
@@ -111,10 +113,11 @@ local function rewardWorld(ledger: DamageShare.Ledger?, mob: any)
 	for id in sessions do
 		bodies[id] = { Root = { Position = Vector3.new(4, 0, 0) }, Fighter = { State = "Idle", Weapon = "Jian" }, Model = { Parent = true } }
 	end
-	local agent = { Kind = "Mob", Essence = 15, Definition = "TestMob", Ledger = ledger }
+	local agent = { Kind = "Mob", Essence = Progression.regionEssence(15, PAY_REGION), Definition = "TestMob", Ledger = ledger, Region = PAY_REGION }
 	local claims: { number } = {}
 	local handlers = luau.load(string.sub(world, first, after) .. "\nreturn { onPartyKill, onEvent }", { environment = {
 		PartyScaling = Scaling,
+		Progression = Progression,
 		PartyService = { PartyIdOf = function(id) return if id == D then nil else "party" end },
 		Characters = { GetEntity = function(id) return bodies[id] end, GetFighter = function(id) return bodies[id].Fighter end,
 			IsInDuel = function() return false end, Cue = function() end },

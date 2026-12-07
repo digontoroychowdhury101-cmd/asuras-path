@@ -66,3 +66,43 @@ repaired.settings.fov = 70
 assert(original.styles.ApexStriker.xp == 2500 and original.settings.fov == 80, "Migration aliases input")
 
 print("PASS profile integrity: invalid numbers, nested corruption, locked styles, future versions, valid-data preservation and table isolation")
+
+do
+	local Store = require("../src/server/ProfileStore")
+	local Rules = require("../src/shared/ProgressionRules")
+	local Overworld = require("../src/shared/Overworld")
+	local World = require("../src/shared/WorldDefinitions")
+	local records: { [string]: any } = {}
+	local db = {
+		UpdateAsync = function(_: any, key: string, update: (any) -> any): any
+			local record = update(Store.Copy(records[key]))
+			if record then records[key] = Store.Copy(record) end
+			return Store.Copy(records[key])
+		end,
+	}
+	local store = Store.new(db, Schema, {
+		owner = "profile-region-essence", now = function() return 1000 end, wait = function() end, attempts = 1, leaseSeconds = 180,
+	})
+	local id = 263
+	assert(store:Load(id))
+	local original = assert(store:Souls(id))
+	local landmark = Overworld.Landmarks.ThousandSteps
+	local placePay = Rules.regionEssence(Rules.PlaceEssence, landmark.Region)
+	local ok, _, recorded = store:RecordDiscovery(id, landmark.Id, placePay)
+	local found = assert(store:Souls(id))
+	assert(ok and recorded and found.essence == original.essence + 125 and (found.world.discoveries or {})[landmark.Id])
+	ok, _, recorded = store:RecordDiscovery(id, landmark.Id, placePay)
+	assert(ok and not recorded and assert(store:Souls(id)).essence == found.essence)
+
+	local captain = Overworld.Minibosses.GraveRobberCaptain
+	local reward = assert(World.Mobs[captain.Id].Reward)
+	local guardPay = Rules.regionEssence(reward.Essence, captain.Region)
+	ok, _, recorded = store:RecordMinibossDefeat(id, reward.Flag, guardPay, reward.ElixirCapacity)
+	local cleared = assert(store:Souls(id))
+	assert(ok and recorded and cleared.essence == found.essence + 800 and (cleared.world.minibosses or {})[reward.Flag])
+	ok, _, recorded = store:RecordMinibossDefeat(id, reward.Flag, guardPay, reward.ElixirCapacity)
+	assert(ok and not recorded and assert(store:Souls(id)).essence == cleared.essence)
+	local saved = assert(store:Get(id))
+	assert(saved.schemaVersion == 4 and Schema.Validate(saved))
+	print("PASS profile integrity scaled pay: 5 passed, 0 failed")
+end

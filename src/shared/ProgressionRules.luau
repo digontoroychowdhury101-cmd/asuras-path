@@ -6,6 +6,20 @@ Rules.Attributes = table.freeze({"Vigor", "Endurance", "Strength", "Dexterity", 
 Rules.Infusions = table.freeze(INFUSIONS)
 Rules.MaxTier = 10
 Rules.InfusionCost = 300
+Rules.RegionEssence = table.freeze({
+	Forest = 1,
+	Snowfields = 1.5,
+	GoldenRavine = 1.5,
+	AridBasin = 2,
+	MountainAscent = 2.5,
+} :: { [string]: number })
+Rules.PlaceEssence = 50
+
+function Rules.regionEssence(base: number, regionId: string?): number
+	local multiplier = if regionId then Rules.RegionEssence[regionId] or 1 else 1
+	return math.round(base * multiplier)
+end
+
 function Rules.level(a: {[string]: number}): number
  local n=1;for _,key in Rules.Attributes do n+=a[key]-10 end;return n
 end

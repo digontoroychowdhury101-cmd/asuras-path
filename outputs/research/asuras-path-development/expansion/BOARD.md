@@ -63,7 +63,7 @@ The loop takes this card as soon as its current card is done.
   - Hand-off: the balcony's "Bell sounded" rows and the panel's look are the UI session's.
 
 ### P-02 · Enemies and places pay by region
-- **Status:** Building (8 Dec 2026, from db59bbd, codex builder)
+- **Status:** Built: Studio owed (8 Dec 2026). Owed: Essence logged at each first kindle against section 2.4 of the doc (its risk 9), a guard reward and a place find seen in Play, and the two-player check (party shares).
 - **Creator:** Orchestrator decision on the creator's delegation, 8 Dec 2026: [LEVEL_BANDS_RESEARCH_2026-12-08.md](../../../orchestration/LEVEL_BANDS_RESEARCH_2026-12-08.md) section 4, rows 4 to 10 (committed 27b55ca). It also answers D7 for guards outside the Bellwood.
 - **Size:** M · **Depends on:** nothing · **Design:** the level-bands doc, sections 1, 2 and 4
 - **Files:**
@@ -85,6 +85,10 @@ The loop takes this card as soon as its current card is done.
   8. Studio (the next turn the orchestrator hands over): log Essence at each first kindle and compare with section 2.4 of the doc (its risk 9). Single-client and two-player recorded apart.
 - **Boundaries:** rows 1 to 3 and 11 to 14 of the doc belong to other chats (RegionGates, RegionSigils, Objectives, ObjectiveController). No combat rule, timing or contact change. Bosses' pay is not touched.
 - **Evidence:**
+  - Code: `ProgressionRules` (table, `regionEssence`, `PlaceEssence = 50`); `AIService` scales the ordinary spawn by its entry's region and a mob added later by the region at its position (no summoner link exists; outside every region it pays ×1); `WorldService.grantMinibossReward` pays and cues one scaled amount from the agent's region; `discover` pays landmarks and non-cache POIs once per id and publishes the new balance, and a failed save may retry once the last attempt has failed; `RobberCrews` derives 20 to 40 and the 120 ceiling from the AridBasin scale; `WorldDefinitions` gains one comment.
+  - Pay values changed in existing suites: `test_robber_crews` (drops 10/17/20 to 20/34/40, ceiling 60 to 120), `test_grave_robbers` and `test_salt_road_bandits` (kill 60 to 120, once reward 400 to 800), `test_stair_deserters` (kill 60 to 150, once 400 to 1,000). Harness wiring only in `test_damage_share`, `test_guard_knots` and `test_warden_stays_down` (each camp's real region; Bellwood cases stay ×1). `test_profile_integrity`: appended cases only.
+  - Tests: region_essence 81/0 (including every place id checked against lore, tablet, egg, wall, corner, crow, bowl, scene, crew, camp, hearth and quest ids), robber_crews 411/0, grave_robbers 1545/0, salt_road_bandits 1665/0, stair_deserters 1718/0, damage_share 72/0, guard_knots 93/0, warden_stays_down 111/0. verify_all SUCCESS on a clean worktree (heavy.lock held 04:06 to 04:21).
+  - Codex build; the loop wired the six harnesses and added the publish. Sonnet review PASS.
 
 ---
 

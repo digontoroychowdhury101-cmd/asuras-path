@@ -42,6 +42,7 @@ export type Event = { Kind: string, Region: string, Crew: Crew }
 export type Context = { Online: number, Ready: (region: string) -> boolean, Nearest: (x: number, z: number) -> number }
 export type Rng = { NextNumber: (Rng, number?, number?) -> number, NextInteger: (Rng, number, number) -> number }
 
+local Progression = if script then require(script.Parent.ProgressionRules) else require("./ProgressionRules")
 local Crews = {}
 
 Crews.FloorLift = 2
@@ -63,13 +64,13 @@ Crews.Prompt = "TallyBoard"
 Crews.Foe = "GraveRobberDigger"
 Crews.Attribute = "AsuraRobberCrew"
 
--- A kill still pays what the foe row pays (40 Essence, one ore: WorldService.onEvent and M2-03's onPartyKill). The crew
+-- A kill pays the foe's regional Essence and one ore (WorldService.onEvent and M2-03's onPartyKill). The crew
 -- adds one roll per player eligible on the last kill. Nothing here is a sovereign's:
 -- no defeat flag, no remembrance, no gourd; the tally board is a discovery that pays no Essence.
 Crews.Drops = table.freeze({
-	Essence = table.freeze({ Min = 10, Max = 20 }),
+	Essence = table.freeze({ Min = Progression.regionEssence(10, "AridBasin"), Max = Progression.regionEssence(20, "AridBasin") }),
 	Ore = table.freeze({ Min = 1, Max = 2 }),
-	Ceiling = 60, -- the guard figure a kill may not pass (D7)
+	Ceiling = Progression.regionEssence(60, "AridBasin"), -- the guard figure a kill may not pass (D7)
 })
 Crews.MaxSafe = 9007199254740991
 
