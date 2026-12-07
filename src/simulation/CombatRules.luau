@@ -210,6 +210,9 @@ export type Stats = {
 	ReachBonus: number?,
 }
 
+-- A boss or area contact resolved later than it happened: its instant and the target's state at that instant.
+export type HeldContact = { At: number, State: State }
+
 export type HitContext = {
 	-- Defender is facing the attacker closely enough to guard (front arc).
 	Facing: boolean,
@@ -1264,18 +1267,23 @@ local function evade(defender: Fighter, attackerId: number, now: number, events:
 	emit(defender, events, "Evade", defender.Id, attackerId, paid)
 end
 
-function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: number, posture: number, unblockable: boolean, facing: boolean, events: { Event }?): HitOutcome
+-- `held` is given for a contact resolved after a defender grace (TIMING_CONTRACT 5.3): its instant and the
+-- target's state at that instant. Invulnerability, deflect timing and the guard are then judged as of the
+-- contact, so only a deflect or dash pressed at or before it can change the outcome; effects still land now.
+function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: number, posture: number, unblockable: boolean, facing: boolean, events: { Event }?, held: HeldContact?): HitOutcome
 	if target.State == "KO" or target.Id == source.Id then
 		return "Ignored"
 	end
-	if Rules.isInvulnerable(target, now) then
+	local at = if held then held.At else now
+	local state: State = if held then held.State else target.State
+	if Rules.isInvulnerable(target, at) or (held ~= nil and Rules.dashCovers(target, at)) then
 		-- Paid only for a real attack (a burn tick or a zero-damage probe is not one), and not again for the
 		-- same source inside CleanEvade.SourceGap, so a lingering hazard cannot be farmed.
 		local repeated = target.EvadePaidBy == source.Id and now - target.EvadePaidAt < Settings.Backdash.CleanEvade.SourceGap
 		evade(target, source.Id, now, events, damage > 0 and posture > 0 and not repeated)
 		return "Whiff"
 	end
-	if not unblockable and facing and Rules.isDeflectTimed(target, now) then
+	if not unblockable and facing and Rules.isDeflectTimed(target, at) then
 		Rules.addPosture(target, posture * Settings.Posture.DeflectSelfScale, now, events, source.Id, true)
 		deflectQi(target)
 		target.DeflectChain = 0
@@ -1286,10 +1294,10 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 		return "Deflected"
 	end
 	-- A mistimed deflect guards a blockable pulse as it guards a blade (resolveHit); a deflect's recoil does not.
-	local guarding = target.State == "Blocking" or target.State == "Deflecting" or (target.State == "Blockstun" and not Rules.recoiling(target, now))
+	local guarding = state == "Blocking" or state == "Deflecting" or (state == "Blockstun" and not Rules.recoiling(target, at))
 	if not unblockable and facing and guarding then
 		local costs = Settings.Stamina.Costs
-		local depleted = Rules.spendStamina(target, if target.State == "Deflecting" then costs.DeflectMiss else costs.Block, now)
+		local depleted = Rules.spendStamina(target, if state == "Deflecting" then costs.DeflectMiss else costs.Block, now)
 		Rules.applyDamage(target, damage * 0.2, "Chip", now, target.Protection)
 		if Rules.addPosture(target, posture, now, events, source.Id) then
 			return "Blocked"
@@ -1300,6 +1308,7 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 			emit(target, events, "GuardBreak", source.Id, target.Id, posture)
 			return "GuardBroken"
 		end
+		clearMove(target) -- a held contact may find the guard already dropped for a swing; the block still stands
 		enter(target, "Blockstun", now, Settings.Stun.Blockstun)
 		emit(target, events, "Block", source.Id, target.Id, damage * 0.2)
 		return "Blocked"
@@ -1324,12 +1333,13 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 end
 
 -- Boss perilous contracts use the same damage, posture and event pipeline as all combat.
-function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, damage: number, posture: number, kind: string, facing: boolean, events: { Event }?): HitOutcome
+function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, damage: number, posture: number, kind: string, facing: boolean, events: { Event }?, held: HeldContact?): HitOutcome
+	local at = if held then held.At else now
 	-- Same deflect rule as every other contact (Stage 2): the press's own window, scaled by head injury and spam
 	-- decay, with half-tick tolerance, never wider than the baseline window. A success resets the spam chain.
 	-- As for every perilous strike, only a deliberate press counts (isPerilousDeflectTimed).
-	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isPerilousDeflectTimed(target, now, Settings.Posture.DeflectWindow) then
-		if not Rules.isInvulnerable(target, now) then
+	if (kind == "PerilousThrust" or kind == "PerilousCut") and facing and Rules.isPerilousDeflectTimed(target, at, Settings.Posture.DeflectWindow) then
+		if not (Rules.isInvulnerable(target, at) or (held ~= nil and Rules.dashCovers(target, at))) then
 			target.DeflectChain = 0
 			target.LastDeflectPress = -NEVER
 			Rules.addPosture(source, posture * 2.5, now, events, target.Id)
@@ -1340,7 +1350,7 @@ function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, da
 		end
 	end
 	local unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge"
-	local result = Rules.applyArea(source, target, now, damage, posture, unblockable, facing, events)
+	local result = Rules.applyArea(source, target, now, damage, posture, unblockable, facing, events, held)
 	if kind == "PerilousGrab" and result == "Hit" then Rules.cinematic(target, now, 1.2) end
 	return result
 end

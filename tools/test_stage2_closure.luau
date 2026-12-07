@@ -553,8 +553,9 @@ do
 	print("      G-06 hit-confirm delay by defender ping: " .. table.concat(rows, ", ") .. "; NPC 0 ms")
 end
 
--- G-07 boss and area strikes have no grace: a press stamped before the strike but not yet drained is not
--- considered (boss contacts are ordered after the tick's intents; area waves resolve at listener time).
+-- G-07 the rules alone give boss and area strikes no grace: a press stamped before the strike but not yet
+-- drained is not considered. Area waves still resolve at listener time. Boss contacts are now held by
+-- CharacterService for a player target's grace and judged as of the contact (tools/test_combat_styles.luau, 7).
 do
 	local boss, f = Combat.new(-100, "Jian", 10), Combat.new(1, "Jian", 10)
 	check("G-07 boss thrust before the deflect drains: hit (no grace)", Combat.applyBossAttack(boss, f, 10, 30, 40, "PerilousThrust", true, {}) ~= "Deflected")

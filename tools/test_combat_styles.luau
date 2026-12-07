@@ -5,7 +5,8 @@
 --   3. a clean dodge of a committed attack pays back its stamina, clears the dodge-spam decay and gives Qi;
 --   4. the attacker whose swing was dodged is open to a counter-hit from the dodger until that move ends;
 --   5. an attacker recoiling from a deflect cannot guard or deflect, so the deflector's counter lands;
---   6. locked on, a strike goes at another foe in reach when the move input points at it.
+--   6. locked on, a strike goes at another foe in reach when the move input points at it;
+--   7. a boss contact held for a player's lag grace is judged as of the contact instant.
 -- Run from the project root: work/bin/luau/luau tools/test_combat_styles.luau
 local Combat = require("../src/simulation/CombatRules")
 local Weapons = require("../src/simulation/WeaponSchema")
@@ -481,6 +482,48 @@ do
 	check("a Guandao holds to the 30 degree minimum", near(degrees("Guandao", 0), tracking.LinkTurnMin))
 	check("a long pause in recovery still earns the shared turn rate", near(degrees("Guandao", 0.5), tracking.StartupTurnRate * 0.5))
 	check("an enemy's follow-up keeps the shared rate", near(math.deg(Strike.turnStep("Recovery", 0, 0, 0.1)), tracking.StartupTurnRate * 0.1))
+end
+
+-------------------------------------------------------------------------------------------------
+-- 7. Boss contacts resolved after a defender grace (the `held` argument)
+-------------------------------------------------------------------------------------------------
+
+do
+	local at = T0 + 5
+	local late = at + 0.05 -- the server resolves the contact 50 ms after it happened
+	local function fresh(): (any, any)
+		return Combat.new(-100, "Jian", T0), Combat.new(1, "Jian", T0)
+	end
+	-- A deflect pressed 30 ms before the contact, whose packet arrived after it.
+	local boss, f = fresh()
+	assert(Combat.tryDeflect(f, at + 0.03, at - 0.03))
+	check("a deflect pressed before a boss thrust but arriving after it deflects",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, { At = at, State = "Idle" }) == "Deflected")
+	-- The same press without the held contact is judged at resolution time, as before.
+	boss, f = fresh()
+	check("with no held contact the rules give no grace", Combat.applyBossAttack(boss, f, at, 30, 40, "PerilousThrust", true, {}) ~= "Deflected")
+	-- A press stamped after the contact changes nothing, and does not turn into a block either.
+	boss, f = fresh()
+	assert(Combat.tryDeflect(f, at + 0.03, at + 0.02))
+	local hp = f.ActiveHP
+	check("a deflect pressed after the contact does not deflect it",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousThrust", true, {}, { At = at, State = "Idle" }) ~= "Deflected" and f.ActiveHP < hp)
+	boss, f = fresh()
+	assert(Combat.tryDeflect(f, at + 0.03, at + 0.02))
+	check("nor does that late guard block a barrage that met an open fighter",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, { At = at, State = "Idle" }) == "Hit")
+	-- A dash pressed before the contact, started after it.
+	boss, f = fresh()
+	assert(Combat.tryDash(f, "Dash", at + 0.03, 1, 0, nil, at - 0.02))
+	check("a dash pressed before a boss sweep but arriving after it evades",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, { At = at, State = "Idle" }) == "Whiff")
+	boss, f = fresh()
+	assert(Combat.tryDash(f, "Dash", at + 0.03, 1, 0, nil, at + 0.02))
+	check("a dash pressed after the contact does not", Combat.applyBossAttack(boss, f, late, 30, 40, "PerilousSweep", true, {}, { At = at, State = "Idle" }) ~= "Whiff")
+	-- A guard that was up at the contact and dropped during the hold still blocks.
+	boss, f = fresh()
+	check("a guard held at the contact blocks, though it was dropped since",
+		Combat.applyBossAttack(boss, f, late, 30, 40, "Barrage", true, {}, { At = at, State = "Blocking" }) == "Blocked")
 end
 
 print(string.format("combat styles: %d passed, %d failed", passed, failed))

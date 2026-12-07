@@ -194,7 +194,12 @@ local tickCount = 0
 local terminal: (e: any, seq: number, status: string, reason: string) -> () -- intent records, defined with report
 -- Boss pulses submitted by step listeners this tick (BossAttackService, BossHazards); resolved in the
 -- contact phase after the tick's intents drain, so a deflect pressed for the impact tick counts.
-local bossContacts: { { Source: number, Target: number, Damage: number, Posture: number, Kind: string } } = {}
+-- Boss contacts wait here. A player target that could still defend is given the same bounded grace a weapon
+-- contact gets (graceFor), so a deflect or dash pressed in time but still in flight counts. At, State, Facing
+-- and Slipped are stamped when the contact is first seen; Until is set only while it is held.
+type BossContact = { Source: number, Target: number, Damage: number, Posture: number, Kind: string,
+	At: number?, State: string?, Facing: boolean?, Slipped: boolean?, Until: number? }
+local bossContacts: { BossContact } = {}
 local resolveBossContacts: () -> ()
 local simTime = 0
 -- Enemy entity ids count down from far below zero: Studio's local test players get UserIds -1, -2, ...,
@@ -2074,15 +2079,24 @@ function Service.ApplyBossAttack(sourceId: number, targetId: number, damage: num
 	return "Queued"
 end
 
-local function resolveBossContact(sourceId: number, targetId: number, damage: number, posture: number, kind: string): string
+-- The deflect or dodge that would answer this contact has already arrived: no reason to hold it.
+local function bossContactSettled(c: BossContact, target: Entity): boolean
+	local f, at = target.Fighter, c.At :: number
+	return Combat.isInvulnerable(f, at) or Combat.dashCovers(f, at)
+		or (c.Facing == true and (c.Kind == "PerilousThrust" or c.Kind == "PerilousCut")
+			and Combat.isPerilousDeflectTimed(f, at, Settings.Posture.DeflectWindow))
+		or (c.Facing == true and (c.Kind == "Barrage" or c.Kind == "ShieldCharge") and Combat.isDeflectTimed(f, at))
+end
+
+local function resolveBossContact(c: BossContact): string
+	local sourceId, targetId, kind = c.Source, c.Target, c.Kind
 	local source, target = entities[sourceId], entities[targetId]
 	-- A boss that was felled or removed after queueing a contact does not land it.
 	if not source or not target or not alive(source) or source.Fighter.State == "KO" or not alive(target) or not hostile(source, target) then return "Ignored" end
-	local velocity = target.Root.AssemblyLinearVelocity
-	if kind == "PerilousGrab" and Vector3.new(velocity.X, 0, velocity.Z).Magnitude >= 24 then return "Whiff" end
+	if c.Slipped then return "Whiff" end
 	local before = #frameEvents
-	local result = Combat.applyBossAttack(source.Fighter, target.Fighter, simTime, damage, posture, kind,
-		facingDot(target, source) >= FACING_DOT, frameEvents)
+	local result = Combat.applyBossAttack(source.Fighter, target.Fighter, simTime, c.Damage, c.Posture, kind,
+		c.Facing == true, frameEvents, { At = c.At :: number, State = c.State :: any })
 	for index = before + 1, #frameEvents do eventPoints[frameEvents[index]] = target.Root.Position end
 	if kind == "PerilousGrab" and result == "Hit" then
 		target.Root.AssemblyLinearVelocity = Vector3.new(0, 24, 0)
@@ -2096,7 +2110,29 @@ function resolveBossContacts()
 	local queued = table.clone(bossContacts)
 	table.clear(bossContacts)
 	for _, c in queued do
-		resolveBossContact(c.Source, c.Target, c.Damage, c.Posture, c.Kind)
+		local source, target = entities[c.Source], entities[c.Target]
+		if source and target and c.At == nil then
+			-- First sight: the contact's instant, and what it met.
+			local velocity = target.Root.AssemblyLinearVelocity
+			c.At, c.State = simTime, target.Fighter.State
+			c.Facing = facingDot(target, source) >= FACING_DOT
+			c.Slipped = c.Kind == "PerilousGrab" and Vector3.new(velocity.X, 0, velocity.Z).Magnitude >= 24
+			local grace = graceFor(target)
+			if grace > 0 and not c.Slipped and Combat.couldDefend(target.Fighter, simTime) then
+				c.Until = simTime + grace
+			end
+		end
+		local hold = false
+		if source and target and c.Until and simTime < c.Until - 1e-6 and alive(target) then
+			local f = target.Fighter
+			local acted = f.StateStart > (c.At :: number) and (f.State == "Startup" or f.State == "Active")
+			hold = not acted and not bossContactSettled(c, target)
+		end
+		if hold then
+			table.insert(bossContacts, c)
+		else
+			resolveBossContact(c)
+		end
 	end
 end
 

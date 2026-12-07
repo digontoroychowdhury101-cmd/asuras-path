@@ -92,6 +92,8 @@ During `G`, a Deflect or Dash intent from that defender with `T_p ≤ t_c` (a De
 
 **Stated latency limit:** grace compensates the upstream half only. The defender still sees the windup late by `server→client one-way + D_interp + one frame`. Beyond about **200 ms RTT** (G hits its 100 ms cap), presses made in time on the defender's screen can be judged late. This is documented behavior, not a bug. Arbitrary retroactive parries are impossible: a press stamped after `t_c` never deflects, and `T_p` can never precede `S_recv − 150 ms`.
 
+**Boss contacts (8 Dec 2026):** a boss attack's contact on a player follows the same rule. `CharacterService` stamps the contact with `t_c`, the target's state and whether it faced the boss, holds it for `G` while the target could still defend, and resolves it through `Rules.applyBossAttack` with that stamp (`HeldContact`). A deflect or dash pressed at or before `t_c` counts; a guard raised after `t_c` does not block. Area pulses from `Service.ApplyArea` (spells, the Wyrm gust) still resolve at once, because their callers read the result in the same frame.
+
 ### 5.4 I-frames
 Dash and roll i-frames are anchored to the **grant tick** (unchanged) unless the grace rule applies. The predicted local body may start moving up to one-way earlier. This favors the attacker's geometry slightly and is bounded by `G`.
 
