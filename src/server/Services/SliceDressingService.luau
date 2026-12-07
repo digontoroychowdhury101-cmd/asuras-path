@@ -214,6 +214,11 @@ local function cookCollision(part: MeshPart, fidelity: Enum.CollisionFidelity)
 	cooked:Destroy()
 end
 
+-- Lamp heads of merged lanterns (one MeshPart, no __Glow sub): the glass centre in studs from the mesh centre.
+local LAMP_HEADS: { [string]: Vector3 } = {
+	Frost_Lantern_One__Stone = Vector3.new(0.01, 2.93, 0.1),
+}
+
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.
 local function meshTemplate(key: string, entry: any): Instance?
 	local hit = meshCache[key]
@@ -256,6 +261,20 @@ local function meshTemplate(key: string, entry: any): Instance?
 		light.Name, light.Color, light.Range, light.Brightness = "LanternLight", Color3.fromRGB(255, 172, 92), 20, 1.6
 		light.Shadows, light.Enabled = false, false
 		light.Parent = tpl
+		CollectionService:AddTag(light, "AsuraLanternLight")
+	end
+	-- ROUTE_STUDY 7.1: a lantern merged into one MeshPart (Snowfields' MeshParts budget) has no __Glow sub, so the same light hangs
+	-- on an attachment at its glass, given in studs from the mesh centre (frost_lantern_one.py's report.json, glass_centre).
+	local lamp = if tpl then LAMP_HEADS[key] else nil
+	if tpl and lamp then
+		if tpl.Parent ~= nil then tpl = tpl:Clone() end
+		local head = Instance.new("Attachment")
+		head.Name, head.Position = "LampHead", lamp
+		head.Parent = tpl
+		local light = Instance.new("PointLight")
+		light.Name, light.Color, light.Range, light.Brightness = "LanternLight", Color3.fromRGB(255, 172, 92), 20, 1.6
+		light.Shadows, light.Enabled = false, false
+		light.Parent = head
 		CollectionService:AddTag(light, "AsuraLanternLight")
 	end
 	-- win-86 bioluminescence: mushroom caps breathe teal glowing spores after dusk. A faked glow (no light, research budget);

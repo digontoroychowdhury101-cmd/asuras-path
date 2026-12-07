@@ -1348,6 +1348,14 @@ else
 	check("non-glow subs carry no light", stone ~= nil and stone:FindFirstChildOfClass("PointLight") == nil)
 	check("the glow template is a clone (the cached loaded model is untouched)", glow ~= nil and glow.Parent == nil)
 	check("the glow template is cached (one light, not one per call)", Service3.Template("Bell_Lantern_Post__Glow", {}) == glow)
+	-- ROUTE_STUDY 7.1: the merged Frost_Lantern_One has no __Glow sub; its light hangs on a LampHead attachment up at the glass.
+	models["rbxassetid://5009"] = { 9063 }
+	local merged = Service3.Template("Frost_Lantern_One__Stone", { MeshId = "rbxassetid://9063", Asset = "rbxassetid://5009" })
+	local head = merged and merged:FindFirstChild("LampHead")
+	local mlight = head and head:FindFirstChildOfClass("PointLight")
+	check("a merged lantern's light hangs on a LampHead attachment above the mesh centre, tagged and off", head ~= nil and head:IsA("Attachment")
+		and head.Position.Y > 1 and mlight ~= nil and mlight.Enabled == false and not mlight.Shadows and mlight:HasTag("AsuraLanternLight")
+		and merged:FindFirstChildOfClass("PointLight") == nil and merged.Parent == nil)
 	-- win-86 bioluminescence: a mushroom's __Caps sub carries one glow-spore emitter (no light), off and tagged AsuraGlowCap.
 	models["rbxassetid://5005"] = { 9052 }
 	local caps = Service3.Template("Mushroom_Cluster__Caps", { MeshId = "rbxassetid://9052", Asset = "rbxassetid://5005" })

@@ -478,6 +478,13 @@ local ok, problem = xpcall(function(): boolean
 		table.insert(disconnectors, eggs.Destroy)
 	end)
 	if not eggsStarted then warn("[Asura] Easter eggs startup failed: " .. tostring(eggsError)) end
+	-- ROUTE_STUDY 7.1: the finds read in place, first the slate on the ossuary lookout (after WorldService).
+	local findsStarted, findsError = pcall(function()
+		local finds = require(Services:WaitForChild("FindService", 10) :: ModuleScript) :: any
+		finds.Start()
+		table.insert(disconnectors, finds.Destroy)
+	end)
+	if not findsStarted then warn("[Asura] Finds startup failed: " .. tostring(findsError)) end
 	-- Expansion M3-03: the six crows' posts (after WorldService); the crows themselves are client-side.
 	local crowsStarted, crowsError = pcall(function()
 		local crows = require(Services:WaitForChild("WitnessBirdService", 10) :: ModuleScript) :: any

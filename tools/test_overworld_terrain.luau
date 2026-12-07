@@ -991,6 +991,61 @@ do
 	local inside = true
 	for k = 0, 15 do inside = inside and math.abs(at(k * 22.5, 110) - fm.Floor) <= 0.25 end
 	check("no scree reaches into the ring", inside)
+	-- the south shoulder lookout (ROUTE_STUDY 7.1): its legs climb at a walking grade on their beds to a level ledge that
+	-- overlooks the court and sees the tower and the gate terrace's lantern, the way home on foot
+	local look, legWorst, stepWorst = fm.Lookout, 0, 0
+	check("the approach ends at the climb's foot", look.Approach[#look.Approach].X == look.Path[1].X and look.Approach[#look.Approach].Z == look.Path[1].Z)
+	local legs = {}
+	for _, line in { look.Approach, look.Path } do
+		for k = 2, #line do table.insert(legs, { A = line[k - 1], B = line[k], First = k == 2 }) end
+	end
+	for index, leg in legs do
+		local a, b = leg.A, leg.B
+		local len = math.sqrt((b.X - a.X) ^ 2 + (b.Z - a.Z) ^ 2)
+		local grade = math.abs(b.Y - a.Y) / len
+		check(string.format("lookout segment %d is at a walking grade, or is a short level landing (%.2f over %.0f)", index, grade, len),
+			(grade > 0 and grade <= 0.36) or (grade == 0 and len <= 16))
+		local steps = math.floor(len / 4)
+		local prev = O.heightAt(a.X, a.Z)
+		for i = 1, steps do
+			local t = i / steps
+			local h = O.heightAt(a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t)
+			-- a line's first segment fades in from the ground it leaves (the terrace, the climb's foot)
+			if not leg.First or t >= 0.1 then legWorst = math.max(legWorst, math.abs(h - (a.Y + (b.Y - a.Y) * t))) end
+			stepWorst = math.max(stepWorst, math.abs(h - prev))
+			prev = h
+		end
+	end
+	check(string.format("the lookout path lies on its beds, hairpins too (worst %.2f off)", legWorst), legWorst <= 1)
+	local painted, samples = 0, 0
+	for _, leg in legs do
+		local a, b = leg.A, leg.B
+		for i = 1, 9 do
+			local _, mat = O.surfaceAt(a.X + (b.X - a.X) * i / 10, a.Z + (b.Z - a.Z) * i / 10)
+			samples += 1
+			if mat == "Slate" or mat == "Ground" then painted += 1 end -- the Snowfields road, or the Forest's where the blend picks it
+		end
+	end
+	check(string.format("the lookout path is painted as a road (%d of %d)", painted, samples), painted == samples)
+	check(string.format("the lookout path has no step a walker cannot take (worst %.2f per 4)", stepWorst), stepWorst <= 2)
+	local ledge
+	for _, p in fm.Pads do if p.Id == "LookoutLedge" then ledge = p end end
+	lo, hi = span(ledge.X - ledge.HX + 2, ledge.X + ledge.HX - 2, ledge.Z - ledge.HZ + 2, ledge.Z + ledge.HZ - 2)
+	check(string.format("the lookout ledge is level (%.2f..%.2f)", lo, hi), lo >= ledge.Y - 0.25 and hi <= ledge.Y + 0.25)
+	check("the ledge stands 60 to 100 over the court floor", ledge.Y - fm.Floor >= 60 and ledge.Y - fm.Floor <= 100)
+	local function clear(bx, by, bz)
+		local ax, ay, az = ledge.X, ledge.Y + 5.5, ledge.Z
+		local worst = math.huge
+		for i = 1, 79 do
+			local t = i / 80
+			local x, z = ax + (bx - ax) * t, az + (bz - az) * t
+			worst = math.min(worst, ay + (by - ay) * t - O.heightAt(x, z))
+		end
+		return worst
+	end
+	local seeCourt, seeTower, seeLantern = clear(-1990, 376, -4720), clear(-1758, 700, -4720), clear(-2636, 418, -4720)
+	check(string.format("from the ledge the court, the tower and the terrace lantern are in sight (%.1f, %.1f, %.1f)", seeCourt, seeTower, seeLantern),
+		seeCourt > 1 and seeTower > 1 and seeLantern > 1)
 end
 
 -- 21. The Storm Crown (Wyrm apex, 4 Dec 2026): the Azure Wyrm's open summit court, under Shen's peak, reached by the Storm Trail.

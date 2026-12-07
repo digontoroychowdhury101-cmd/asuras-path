@@ -68,7 +68,10 @@ end
 -- moves only round the tower plinth east of Baize's court; -66670.1 on the sum.
 -- Re-baselined win-134 (divide rim, 8 Dec): the optional road from the gully mouth over the divide crest to the Overlook (G0_DivideRim,
 -- road-only); the ground moves only within x -5700..-4925, z -3400..-3025 (up to 6.5 studs); +474.5 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249882.9291) < 1e-8 * 179249882.9291)
+-- Re-baselined win-134 (lookout detour, 8 Dec): the Frostmere Lookout path beds, its approach from the Gate Terrace's south edge and
+-- the LookoutLedge pad at Y 459 (Overworld TerrainDef.Frostmere.Lookout); the ground moves only within x -2550..-2000,
+-- z -4650..-4425 on this grid (57 samples, up to 13.8 studs); -34.1 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249848.8394) < 1e-8 * 179249848.8394)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

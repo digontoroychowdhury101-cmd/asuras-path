@@ -208,6 +208,9 @@ local function registryTry(pl: any, frame: CFrame, def: any, base: string): Inst
 		local p = tpl:Clone() :: any
 		p.Name = r.Key
 		p.Size = p.Size * pl.Scale
+		for _, a in p:GetChildren() do
+			if a:IsA("Attachment") then a.Position *= pl.Scale end -- a merged lantern's LampHead (SliceDressingService)
+		end
 		p.CFrame = frame * CFrame.new(r.Center * pl.Scale)
 		tagPart(p, r.Sub, def, def.Structure == true and not r.Sub.Lod)
 		table.insert(made, p)

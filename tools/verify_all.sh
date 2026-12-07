@@ -105,6 +105,7 @@ python3 tools/test_campaign_build.py
 "$LUAU" tools/test_overworld_data.luau
 "$LUAU" tools/test_overworld_encounters.luau
 "$LUAU" tools/test_overworld_terrain.luau
+"$LUAU" tools/test_find_sites.luau # ROUTE_STUDY 7.1: each find's site against the catalog and the ground
 "$LUAU" tools/test_world_map.luau
 python3 tools/test_retired_unreachable.py
 python3 tools/test_overworld_handoff.py

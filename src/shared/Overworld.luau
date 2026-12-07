@@ -1203,8 +1203,26 @@ Overworld.TerrainDef = {
 			{ Id = "TowerFoot", X = -1758, Z = -4720, HX = 114, HZ = 96, Y = 373, Blend = 90 },
 			{ Id = "Forecourt", X = -2178, Z = -4720, HX = 62, HZ = 70, Y = 373, Blend = 60 },
 			{ Id = "GateTerrace", X = -2600, Z = -4690, HX = 50, HZ = 35, Y = 410, Blend = 30 },
+			-- the lookout's ledge (Lookout below)
+			{ Id = "LookoutLedge", X = -2015, Z = -4440, HX = 20, HZ = 12, Y = 459, Blend = 16 },
 		},
-		Way = { A = v(-2556, 410, -4720), B = v(-2234, 373, -4720), Width = 40, Bed = 44 } },
+		Way = { A = v(-2556, 410, -4720), B = v(-2234, 373, -4720), Width = 40, Bed = 44 },
+		-- The south shoulder lookout (ROUTE_STUDY 7.1, 8 Dec): a path that leaves the ground south of the forecourt and climbs
+		-- the cirque's south arm in three legs (grades 0.22, 0.25, 0.34) to a ledge 86 over the court floor. Each segment is a
+		-- bed like the way's.
+		--   - At each hairpin a level landing runs 14 studs up the slope, so the next leg's core starts clear of the last one's. On a
+		--     bare sharp turn the upper bed pulled the lower up to 6 studs off its grade.
+		--   - A bed fades out over its last 6 studs, so every segment runs 6 on past an inner joint on its own grade.
+		--   - Landing pads lose to the court pad's 120-stud blend (the first sat 4 low), so the landings are beds too.
+		--   - The first leg starts on the open ground at 366, 10 studs clear of the court's and the forecourt's flats. The last
+		--     ends on the ledge pad's west edge.
+		-- Approach: the loop's other arm (orchestrator, 09:55: a loop with no gate). It leaves the gate terrace's south-east corner,
+		-- runs south along the contour, bends east in two turns, then goes down into the hollow south of the way (330) and up to the climb's foot. The
+		-- foot is a junction: the ledge up the arm, the forecourt 60 studs north on open ground, the terrace back west.
+		Lookout = { Path = { v(-2140, 366, -4590), v(-2015, 397, -4524), v(-2015, 397, -4510), v(-2125, 428, -4452), v(-2125, 428, -4438),
+			v(-2035, 459, -4442) },
+			Approach = { v(-2570, 410, -4650), v(-2480, 389, -4600), v(-2466, 378, -4550), v(-2440, 369, -4530), v(-2340, 337, -4560),
+				v(-2240, 330, -4570), v(-2140, 366, -4590) }, Width = 10, Bed = 12 } },
 	Relief = { Forest = 14, GoldenRavine = 10, AridBasin = 12, Snowfields = 22, MountainAscent = 34 },
 	-- Rolling hills (win-87, creator: "elevation changes throughout"): kilometre swells Amp studs high per region (Amberfall
 	-- keeps its chasm and flat ravine floor; the Ashen Stair its massif), calm over
@@ -1522,14 +1540,27 @@ local function data(): any
 			table.insert(beds, s)
 		end
 	end
-	do -- the Frostmere processional way (TerrainDef.Frostmere.Way): a bed with no slab
-		local w = def.Frostmere.Way
-		local s = segment(w.A.X, w.A.Z, w.B.X, w.B.Z, w.A.Y, w.B.Y)
-		s.half, s.bank, s.len, s.cap, s.late = w.Width / 2 + 1, w.Bed, math.sqrt(s.len2), 6, false
+	-- Frostmere's processional way and the lookout path's legs (TerrainDef.Frostmere.Way, .Lookout): beds with no slab
+	local function wayBed(a: { X: number, Y: number, Z: number }, b: { X: number, Y: number, Z: number }, width: number, bank: number, paint: boolean)
+		local s = segment(a.X, a.Z, b.X, b.Z, a.Y, b.Y)
+		s.half, s.bank, s.len, s.cap, s.late, s.paint = width / 2 + 1, bank, math.sqrt(s.len2), 6, false, paint
 		local reach = s.half + s.bank
 		s.minX, s.maxX = math.min(s.x0, s.x1) - reach, math.max(s.x0, s.x1) + reach
 		s.minZ, s.maxZ = math.min(s.z0, s.z1) - reach, math.max(s.z0, s.z1) + reach
 		table.insert(beds, s)
+	end
+	local way, look = def.Frostmere.Way, def.Frostmere.Lookout
+	wayBed(way.A, way.B, way.Width, way.Bed, false) -- the way's flights and landings are meshes
+	for _, line in { look.Path, look.Approach } do
+		for k = 2, #line do
+			local a, b = line[k - 1], line[k]
+			local f = 6 / math.sqrt((b.X - a.X) ^ 2 + (b.Z - a.Z) ^ 2) -- 6 studs of plan, on the leg's grade
+			local dx, dy, dz = (b.X - a.X) * f, (b.Y - a.Y) * f, (b.Z - a.Z) * f
+			-- the two lines meet at the climb's foot, so both run on past it too
+			local runBack, runOn = k > 2 or line == look.Path, k < #line or line == look.Approach
+			wayBed(if runBack then v(a.X - dx, a.Y - dy, a.Z - dz) else a, if runOn then v(b.X + dx, b.Y + dy, b.Z + dz) else b,
+				look.Width, look.Bed, true) -- a bare path: painted as the region's road, so it reads on the scree and dressing keeps off it
+		end
 	end
 	built.beds = beds
 
@@ -2107,6 +2138,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 			local w = (1 - smooth((d - s.half) / s.bank)) * smooth(along / s.cap) * smooth((s.len - along) / s.cap)
 			if w > 0 then
 				h += w * (s.a + (s.b - s.a) * t - h)
+				if s.paint then roadW = math.max(roadW, w * (1 - smooth((d - s.half + 1) / 2))) end
 			end
 		end
 	end

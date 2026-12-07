@@ -568,8 +568,14 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
   - or out to (-2140, -4363) at 475 (110 degrees, radius 380).
   - Every candidate sees the court: the sight line clears the ground by about 4.6.
   - None sees back to the Bamboo Shrine. The arm's own crest blocks it, by 7 studs at the 110-degree, radius-380 spot and by 55 to 136 nearer the court. So the view home needs the ledge at the crest's outer edge, or a cut.
-  - The ground falls south from the terrace (410 at z -4655, 375 to 390 at z -4555), so a path leaving the terrace's south edge drops out of the axis's view.
-  - Still to do (game code, not dressing): a ground lift for the path and ledge in `TerrainDef`, the find, and the one-way forecourt gate. The gate is saved per player, as M3-01 keeps opened walls. No new mesh: the path and gate can use the Frostmere kit (`Frost_Stair_Run`, `Frost_Retaining_Wall`, `Frost_Lantern`) and Parts.
+  - The ground falls south from the terrace (410 at z -4655, 375 to 390 at z -4555). Correction (8 Dec): the built path does not drop out of the axis's view. Its first 250 studs show from the way, and that is kept: the ledge lantern draws the player up it.
+- **Lookout: built in code, verify owed (8 Dec, orchestrator ruling 09:55).**
+  - The detour is a loop with no gate. Its approach leaves the terrace's south edge at (-2570, -4650) and runs east, south of the way, to the foot of the climb at (-2140, -4590). That is the loop's other arm beside the way.
+  - `Overworld` `TerrainDef.Frostmere.Lookout` lays the beds: three legs at grades 0.22, 0.25 and 0.34, level 14-stud landings at the two hairpins, and the `LookoutLedge` pad at 459 (40 by 24), 83 over the court floor. The path is painted as the region's road (Slate, or Ground where the Forest blend wins).
+  - `tools/test_overworld_terrain.luau` section 20 checks the grades, the beds, the steps, the paint, a level ledge and clear sight lines from the ledge to the court, the tower and the terrace lantern.
+  - The terrace lantern is the view home. No crest is cut for the Bamboo Shrine. The ledge's sight lines clear the ground by only 4.6 to 8.6 studs, so anyone dressing the ledge later must keep them open.
+  - The find is canon-world's chapter watcher's slate (`NarrativeCatalog.Finds.OssuaryLookout`). It is a read find, not a POI. `FindSites` and `FindService` raise it on the ledge as a ProximityPrompt ("Read"), and `tools/test_find_sites.luau` checks the site against the catalog and the ground.
+  - The ledge lantern is `Frost_Lantern_One`: the Frost_Lantern baked into one MeshPart, since Snowfields takes no more (`tools/blender/overworld/frost_lantern_one.py`). Its night light hangs on a LampHead attachment (`SliceDressingService`). Bake, upload and placement are owed.
 
 **What the route relies on (for the landmark loop):**
 
