@@ -18,7 +18,9 @@ Motion.WingRate = math.pi -- radians a second: one wing beat every 2 s aloft for
 -- hips on the same phase. Only the wing, chest, neck and tail roles turn here; nothing translates.
 Motion.WyrmRate = 2 * math.pi / 2.4
 Motion.SweepWindup = 1.15 -- BossAttackCatalog Wyrm WingSweep windup (tools/test_creature_bones checks they agree)
-export type WyrmEvents = { Since: number, AttackFor: number } -- seconds since the last take-off or landing; since the attack began
+-- Since: seconds since the last take-off or landing; AttackFor: since the attack began; ToImpact: the breath's server impact
+-- minus the server clock (BossBones reads it from AsuraTelegraph during a Breath only)
+export type WyrmEvents = { Since: number, AttackFor: number, ToImpact: number? }
 function Motion.wyrmPhase(t: number): number
 	local p = t * Motion.WyrmRate
 	return p - 0.45 * math.sin(p)
@@ -29,6 +31,16 @@ local function smooth(x: number): number
 end
 local function lerp(a: number, b: number, k: number): number return a + (b - a) * k end
 local LAUNCH = 0.35 -- the take-off downstroke (row 14), seconds
+
+-- Pure: the breath's neck and jaw pitch in radians (TIMING_CONTRACT 5.6, row 19). He rears back from the tell, his head
+-- drawn up and the jaw shut, until 0.8 s before the impact; then the head drives forward and the jaw opens on the mouth
+-- glow, held through the sweep. Keyed to the time left, so a late cue shortens the rear-back and never the glow.
+Motion.BreathGlow = 0.8
+function Motion.breathPose(toImpact: number, attackFor: number): (number, number)
+	local rear = math.rad(16) * smooth(attackFor / 0.4)
+	local drive = smooth((Motion.BreathGlow - toImpact) / 0.25)
+	return lerp(rear, math.rad(-12), drive), lerp(math.rad(2), math.rad(28), smooth((Motion.BreathGlow - toImpact) / 0.2))
+end
 
 -- Pure: how much of the flapping beat is running (0 in the launch stroke and the dive glide, 1 in the beat).
 function Motion.wyrmBeat(attack: string?, airborne: boolean, ev: WyrmEvents): number
@@ -107,10 +119,13 @@ function Motion.angles(role: string, t: number, gait: number, stride: number, at
 	-- rows 7-8 and 15: aloft the chest pitches up as the downstroke lifts him, the necks hold their aim against it,
 	-- and the tail ripples behind the heave
 	local chest = if wyrm and airborne then math.sin(Motion.wyrmPhase(t) - 2.7) * math.rad(5) * Motion.wyrmBeat(attack, airborne, wyrm) else 0
+	local breath = wyrm and attack == "Breath" and wyrm.ToImpact
 	if role == "Neck" then
 		local lunge = if attack == "PerilousGrab" or attack == "Breath" or attack == "Kneel" then math.rad(-12) elseif attack then math.rad(-6) else 0
+		if breath then lunge = (Motion.breathPose(breath, (wyrm :: WyrmEvents).AttackFor)) end
 		return math.sin(t * 1.3) * math.rad(3) + lunge - 0.6 * chest, 0, 0
 	elseif role == "Jaw" then
+		if breath then return select(2, Motion.breathPose(breath, (wyrm :: WyrmEvents).AttackFor)), 0, 0 end
 		return if attack == "PerilousGrab" or attack == "Breath" then math.rad(28) else math.rad(3) + math.sin(t * 2.1) * math.rad(2), 0, 0
 	elseif role == "Mane" then
 		return 0, 0, math.sin(t * 1.7) * math.rad(4)

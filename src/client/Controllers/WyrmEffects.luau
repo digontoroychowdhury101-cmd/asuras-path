@@ -8,6 +8,10 @@ local AZURE = Color3.fromRGB(90, 170, 255)
 local WHITE = Color3.fromRGB(255, 255, 255)
 local FLOOR_LIFT = Vector3.new(0, 1.18, 0)
 local REACH = 760
+-- TIMING_CONTRACT 5.6 (Combat Systems, 8 Dec), from the Placidusax study rows 18-19: each thunder ring shows 1.2 s before
+-- its own bolt; the breath's mouth glows for the last 0.8 s (CreatureMotion.BreathGlow drives the jaw on the same count).
+local THUNDER_LEAD = 1.2
+local BREATH_GLOW = 0.8
 
 type Cue = { Kind: string, Time: number, Source: number, Data: { [string]: any } }
 type Actor = { Model: Model, Root: BasePart? }
@@ -96,7 +100,23 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 		return
 	end
 	local fill = disc(root, at, AZURE)
-	animate(root, cue.Time, ends, function(t)
+	-- row 18: the volley cues every ring at once; each waits, hidden, until THUNDER_LEAD before its own impact, so about
+	-- five are down before the first bolt and they walk at the bolts' cadence. A cue arriving later shows its ring at once.
+	local from = cue.Time
+	local hidden: { [BasePart]: number }? = nil
+	if cue.Data.move == "DescendingThunder" and workspace:GetServerTimeNow() < ends - THUNDER_LEAD then
+		from = ends - THUNDER_LEAD
+		hidden = {}
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") then (hidden :: any)[p] = p.Transparency; p.Transparency = 1 end
+		end
+	end
+	animate(root, from, ends, function(t)
+		if hidden then
+			if workspace:GetServerTimeNow() < from then return end
+			for p, v in hidden do p.Transparency = v end
+			hidden = nil
+		end
 		local width = math.max(0.1, 2 * radius * t)
 		fill.Size, fill.Transparency = Vector3.new(0.08, width, width), 0.88 - 0.13 * t
 	end)
@@ -187,11 +207,67 @@ local function stormCloud(root: Part)
 	smoke:Emit(24)
 end
 
+local function mouthOf(model: Model?): (() -> Vector3?)
+	local muzzle = model and (model:FindFirstChild("Muzzle", true) or model:FindFirstChild("Jaw", true))
+	return function()
+		if not muzzle or not muzzle.Parent then return nil end
+		if muzzle:IsA("Bone") then return muzzle.TransformedWorldCFrame.Position
+		elseif muzzle:IsA("Attachment") then return muzzle.WorldPosition
+		elseif muzzle:IsA("BasePart") then return muzzle.Position end
+		return nil
+	end
+end
+
+-- row 19: the mouth fills with azure-white light for the last BREATH_GLOW before the breath, keyed to the impact on the
+-- server clock (a late tell shortens the rear-back, never this).
+local function mouthGlow(cue: Cue, entity: Actor?, track: Track)
+	local ends = cue.Data.impact
+	local model = entity and entity.Model
+	if type(ends) ~= "number" or not model then return end
+	local mouth = mouthOf(model)
+	local at = mouth() or (entity and entity.Root and entity.Root.Position)
+	if not at then return end
+	local root = group(cue, "WyrmBreathGlow", at, ends, track)
+	if not root then return end
+	local halo, core = part(root, "GlowHalo", AZURE), part(root, "GlowCore", WHITE)
+	halo.Shape, core.Shape = Enum.PartType.Ball, Enum.PartType.Ball
+	animate(root, ends - BREATH_GLOW, ends, function(t)
+		local p = mouth() or root.Position
+		halo.Position, core.Position = p, p
+		halo.Size, core.Size = Vector3.one * (1 + 5 * t), Vector3.one * (0.5 + 2.2 * t)
+		halo.Transparency = if t <= 0 then 1 else 1 - Comfort.flash(0.55 * t)
+		core.Transparency = if t <= 0 then 1 else 1 - Comfort.flash(0.9 * t)
+	end)
+end
+
+-- row 16: a storm gathers over the warned re-entry point, from the warn cue until he drops out of it.
+local function gatheringStorm(cue: Cue, at: Vector3, track: Track)
+	local ends = cue.Data.impact
+	if type(ends) ~= "number" then return end
+	local sky = at + Vector3.new(0, tonumber(cue.Data.height) or 52, 0)
+	local root = group(cue, "WyrmStormTell", sky, ends, track)
+	if not root then return end
+	local flash = part(root, "Discharge", AZURE)
+	stormCloud(root)
+	local smoke = root:FindFirstChildOfClass("ParticleEmitter")
+	if smoke then
+		smoke.Size, smoke.SpreadAngle = NumberSequence.new(10, 28), Vector2.new(70, 20)
+		smoke.Lifetime, smoke.Speed = NumberRange.new(1.2, 2), NumberRange.new(6, 12)
+	end
+	animate(root, cue.Time, ends, function(t)
+		if smoke then smoke.Rate = 6 + 34 * t end
+		-- a flicker inside the cloud in its last third, rising as it thickens
+		flash.Size, flash.Position = Vector3.one * (4 + 8 * t), sky
+		flash.Transparency = if t > 0.66 and math.sin(t * 61) > 0.6 then 1 - Comfort.flash(0.35 * t) else 1
+	end)
+end
+
 function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackArea: Track, hazardAreas: Areas)
 	local d = cue.Data
 	local at = origin + FLOOR_LIFT
 	if d.stage == "warn" then
 		mark(cue, at, Vector3.zAxis, 14, 2 * math.pi, trackArea)
+		gatheringStorm(cue, at, trackArea)
 	elseif d.stage == "arrive" then
 		for owned, owner in hazardAreas do
 			if owner == cue.Source and owned.Name == "WyrmDeparture" then owned:Destroy() end
@@ -241,6 +317,7 @@ function WyrmEffects.cue(cue: Cue, origin: Vector3, entity: Actor?, _targetRoot:
 	local forward = Vector3.new(d.fx, 0, d.fz)
 	if d.stage == "mark" or d.stage == "dive" then
 		mark(cue, at, forward, d.radius, math.rad(d.arc or 360), trackArea)
+		if d.move == "HeavenlyBreathRun" and cue.Kind == "Telegraph" then mouthGlow(cue, entity, trackArea) end
 	elseif d.stage == "strike" then
 		strike(cue, at, forward, d.radius, trackArea)
 	elseif d.stage == "sweep" then

@@ -263,6 +263,21 @@ check("row 5: aloft the body rises about 5.2 studs at scale 5.8 on each beat", m
 check("row 6: the body peaks as the wings bottom out, not as they rise", math.abs(peakAt - 3 * math.pi / 2) < 0.4, { at = peakAt })
 check("grounded, the body does not heave", Bones.heave(hover, 0.37, 0) == 0)
 check("in the glide the body rides level", math.abs(Bones.heave(hover, 0.37, 1, 0) - Bones.heave(hover, 2.1, 1, 0)) < 1e-12)
+-- TIMING_CONTRACT 5.6 row 19: the breath rears back from the tell until 0.8 s before impact, then drives forward with
+-- the jaw open on the mouth glow; keyed to the time left, so a late cue shortens the rear-back and never the glow.
+local function deg(x: number): number return math.deg(x) end
+local rn, rj = Motion.breathPose(1.5, 0.6)
+check("row 19: during the rear-back the head is drawn up 16 degrees with the jaw shut", math.abs(deg(rn) - 16) < 0.1 and deg(rj) < 2.5,
+	{ neck = deg(rn), jaw = deg(rj) })
+local gn, gj = Motion.breathPose(0.3, 1.7)
+check("row 19: in the glow the head drives forward and the jaw is open", math.abs(deg(gn) + 12) < 0.1 and math.abs(deg(gj) - 28) < 0.1)
+local _, lj = Motion.breathPose(0.55, 0.05)
+check("row 19: a late cue opens the jaw on time for the glow", deg(lj) > 27.9)
+check("row 19: the glow lasts the contract's 0.8 s", Motion.BreathGlow == 0.8)
+local ev = { Since = 30, AttackFor = 0.6, ToImpact = 1.5 }
+check("row 19: Skarn's neck turn follows the rear-back", math.abs(deg((Motion.angles("Neck", 0, 0, 0, "Breath", false, ev))) - 16) < 3.5)
+check("row 19: Skarn's jaw follows the rear-back", deg((Motion.angles("Jaw", 0, 0, 0, "Breath", false, ev))) < 2.5)
+check("other creatures' breath keeps the open jaw", math.abs(deg((Motion.angles("Jaw", 0, 0, 0, "Breath", false))) - 28) < 1e-6)
 
 -- The Titan's planted-foot gait (creator, 5 Dec 2026: feet planted in a pose must not slide or sink). This is the skate
 -- measure: the left leg from tools/blender/boss_import/titan_landmarks.json (glTF units, y up, +z forward; Roblox studs at

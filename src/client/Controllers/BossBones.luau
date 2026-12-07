@@ -118,7 +118,11 @@ local function step(dt: number)
 			elseif airborne ~= s.Aloft then s.Aloft, s.Changed = airborne, clock end
 			local now = if type(attack) == "string" then attack else nil
 			if now ~= s.Attack then s.Attack, s.AttackAt = now, clock end
-			wyrm = { Since = clock - s.Changed, AttackFor = clock - s.AttackAt }
+			-- the breath's rear-back and glow count down to its server impact (AsuraTelegraph "class|move|impact")
+			local tell = if now == "Breath" then s.Actor:GetAttribute("AsuraTelegraph") else nil
+			local impact = if type(tell) == "string" then tonumber(string.match(tell, "|([^|]*)$")) else nil
+			wyrm = { Since = clock - s.Changed, AttackFor = clock - s.AttackAt,
+				ToImpact = if impact then impact - workspace:GetServerTimeNow() else nil }
 		end
 		-- a bone with two roles (the Titan's upper arm walks and spreads) takes both turns, in map order
 		local pose: { [Bone]: CFrame } = {}
