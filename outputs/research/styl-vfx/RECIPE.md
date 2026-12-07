@@ -1,0 +1,277 @@
+# STYL VFX recipe: a readable boss ground-slam telegraph
+
+Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners author telegraphs in STYL, and how should those telegraphs play back in Asura's Path? The prototype lives in `outputs/research/styl-vfx/prototype/`, and its evidence is in `outputs/research/styl-vfx/captures/`.
+
+## The answer
+
+1. **Author the dressing in STYL; build the warning in code.**
+   - Dust, pebbles, the impact burst and the settling chips are STYL work. Build them in STYL's VFX Creator from native Roblox instances (ParticleEmitter, Beam, Trail and the lights), give them STYL's Emit attributes, and keep them in a template Model in ReplicatedStorage.
+   - The parts a player reads to survive are code: the ring at the hit radius, the fill that reaches the ring on the impact frame, and the shock ring. STYL's player has no start time, so it cannot land a fill on a server-timed frame (see "What STYL's runtime does").
+2. **The server times the slam, and each client draws it.**
+   - The server sends one cue whose `Start` comes from `workspace:GetServerTimeNow()`, with the phases in frames. It resolves the hit itself with `task.delay` at `Start` plus the windup.
+   - Each client samples elapsed server time every frame and draws everything in its own client-only folder, so nothing is replicated or streamed.
+3. **Never ship STYL's runtime.**
+   - `ReplicatedStorage.StylVFX` is the plugin's paid code, and it comes with no licence to redistribute.
+   - Our player reads the Emit attributes itself (`shared/EmitPlan.luau`).
+   - STYL-only kinds tagged `StylVFX` (Shockwave, Decal, Debris and others) need that runtime, so the prototype switches them off and counts them as `IgnoredAddons`. Author with native kinds only.
+
+## Evidence, by type
+
+| Type | What ran | Result |
+|---|---|---|
+| Static review | Read-through of the prototype, the STYL runtime (scratch copy only, not committed) and the current boss telegraph path in `src/` | Findings below. `luau-analyze` still reports strict-mode errors (untyped `self` in metatable methods, and one cast in `SlamTelegraph`); fix them before promoting into `src/` |
+| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 153 passed, 0 failed |
+| Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
+| Device check | none | Owed: a real phone at its lowest graphics level |
+| Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
+
+The OS paged heavily during the sandbox run: 353 to 621 MB available and 16,000 to 41,000 pages a second. The timing below held at 60 Hz anyway; treat it as a floor, not a lab figure.
+
+## Timing at 60 fps
+
+The ground slam (`SlamTelegraph.GroundSlam`) runs a 72-frame windup, a 6-frame active window and 48 frames of recovery, all inside a radius of 18 studs.
+
+| Phase | Frames | Seconds | What the player sees |
+|---|---|---|---|
+| Onset | 0 to 6 | 0 to 0.1 | The dark-backed ring appears at full radius |
+| Windup | 0 to 72 | 0 to 1.2 | The fill grows from the centre; the dust tremble and pebble hops play |
+| Commit | 51 to 72 | 0.85 to 1.2 | The ring widens and heats from red to orange: the last 21 frames before the hit |
+| Active | 72 to 78 | 1.2 to 1.3 | The hit lands; the shock ring runs for 18 frames; the burst and chips fire |
+| Recovery | 78 to 126 | 1.3 to 2.1 | The fill scorches and fades; the settle dust plays; this is the punish window |
+| Cancel | 9 frames | 0.15 | The ring and fill fade out from the moment the cancel arrives |
+
+Limits enforced by `Telegraph.validate`:
+- The windup is at least 39 frames, which is `BossEncounterRules.MinimumWarning` (0.65 s).
+- Every phase is at most 600 frames.
+- The radius is at most 120 studs.
+
+The commit ramp lasts 21 frames, which is `EffectsPreference.MinRamp` (0.35 s). Three effects are shorter than that:
+- the onset (6 frames), so the warning shows at once;
+- the shock ring (18 frames), after the hit;
+- the cancel fade (9 frames), which ends a warning that no longer applies.
+
+Check these three against `MinRamp` with the UI owner before promoting.
+
+**Measured in the sandbox, window focused (10 slams):**
+
+| Measure | Median | Range |
+|---|---|---|
+| Client frame rate during the telegraph | 60.05 Hz | 59.1 to 60.4 |
+| Fill reaches the ring, after the server's impact time | 0.97 frames | 0.003 to 1.31 |
+| Server resolves the hit, after the impact time | 0.89 frames | 0.005 to 1.02 |
+| Cue sent to first drawn frame | 2.1 frames | 1.08 to 10.5 (the 10.5 was the first slam of the batch) |
+| Player inside the ring at impact | 10 of 10 | |
+| Server hits | 10 | |
+
+**Why the timing holds:**
+- The fill is drawn on the first rendered frame at or after the impact time, and the server's `task.delay` fires on its next heartbeat, so one frame is the floor for both.
+- The client samples continuous elapsed time rather than counting frames, so a 30 fps phone still completes the fill on the impact time; the Lune test checks step 36 at 30 fps.
+- A cue that arrives 30 frames late still lands its fill on time. Only its windup emit is dropped as stale.
+- A cue that arrives after its slam has finished (2.1 s after the start, for the ground slam) is refused.
+
+**Never take timing from an unfocused Studio window.** Studio throttled the unfocused sandbox to 4 to 6 Hz. There, the fill landed a median 5.5 frames late (worst 22.6) and the server resolved a median 1.6 frames late (worst 9.6). Those figures are in `studio_checks.json` under `timing@desktop-unfocused`, kept only as a warning.
+
+## Authoring in STYL, step by step
+
+1. **Open the VFX Creator.** Click its toolbar button in the Plugins tab; it opens a floating panel. The Studio MCP's `open_plugin` opens only built-in plugins, so a person has to click it.
+2. **Build the template.** Make a Model named after the move. Inside it, add three invisible, anchored host parts named `Windup`, `Impact` and `Recovery`, each with attachments carrying native emitters. While previewing, R emits the selection and T toggles `Enabled`.
+3. **Time each emitter with STYL's Emit attributes.**
+   - `EmitCount`: particles per event.
+   - `EmitDelay`: seconds after the phase starts.
+   - `EmitDuration`: an emission window. `EmitCount = 0` with a duration gives a window and no burst.
+   - `EmitRepeat`: repeats; N gives N + 1 events.
+   - `EmitRepeatDelay`: seconds between repeats.
+4. **Add our own attributes for ring-shaped layouts.**
+   - `RimCount` copies an attachment that many times around the rim, at most 48.
+   - `RimShare` sets where that ring of copies sits, as a fraction of the radius; the default is 1.
+   - `AuthoredRadius` on the Model records the radius the layout was built for.
+5. **Keep it readable on bright ground.** Give dust `LightEmission 0` and `LightInfluence 1` so it reads on snow. Use textures from Roblox's own content (`rbxasset://`), never third-party uploads without a licence check.
+6. **Save the template.** Put it in ReplicatedStorage under the boss, for example `ReplicatedStorage.StylVfxProto.Templates.GroundSlam` in the prototype. `prototype/studio/build_template.luau` builds the same template by script, so the sandbox can be rebuilt without the plugin.
+7. **Strip STYL's own data before any save.** STYL writes into the place: `ServerStorage.StylAnimator`, `RBX_ANIMSAVES`, `ReplicatedStorage.StylVFX`, `ReplicatedStorage["Styl VFX Exports"]` and a script called "StylVFX Example". Delete all of them before saving any place, and always before a Development save.
+
+The prototype template holds 32 emitters per slam:
+- Windup: 10 dust trembles round the rim, and 8 pebble hops at 96% of the radius, hopping three times.
+- Impact: 12 rim bursts and one debris throw.
+- Recovery: one settle.
+
+With `ReducedEffects` on, the player halves the particle counts.
+
+## What STYL's runtime does, and why the telegraph does not use it
+
+These notes come from reading the plugin's runtime source in a scratch copy, which stays out of the repo.
+
+- **`VFX.play(root, opts)`** clones the effect when given `At`, `Follow`, `Scale`, `Speed` or `Color`, emits at once, and destroys the copy after its duration plus 0.1 s, using `task.delay`. It takes no start time, so a cue that arrives 100 ms late plays 100 ms late.
+- **`VFX.sync(track, binding, character, opts)`** fires effects at `AnimationTrack` markers or at a `TimePosition`. Its attributes are `StylSyncBind`, `Marker`, `Time`, `AttachTo`, `Offset`, `Follow`, `Scale`, `Speed` and `Muted`. **`VFX.bindAnimation`** hooks `Animator.AnimationPlayed`. This suits effects on the boss's body, where the animation is the clock.
+- **Live copies** go into `workspace["StylVFX Live"]`, with `Archivable` false.
+- **Other calls:** `emit`, `enable`, `disable`, `clear`, `resize`, `retime`, `recolor`, `register`, `preload` and `onHit`.
+
+**For body effects tied to an animation** (a glowing fist, dust off a stamping foot), listen for the animation's own markers with `AnimationTrack:GetMarkerReachedSignal` and emit the template layer from our code. That gives the same result as `VFX.sync` without shipping STYL's runtime.
+
+## Who owns what during playback
+
+| Piece | Made by | Lives in | Removed by | When |
+|---|---|---|---|---|
+| Cue | Server (`SlamDirector:slam`) | A `RemoteEvent`, fired to all clients | Nothing to remove | Once, at the start of the windup |
+| Hit | Server, `task.delay` to the impact time | Server memory | `task.cancel` on cancel or `Director:destroy` | At impact |
+| Telegraph visual | Client (`TelegraphPlayer`, which uses `RobloxDraw`) | `workspace.TelegraphFX`, created on the client | `TelegraphPlayer:_finish` | When it finishes, is cancelled, loses its anchor, or is cleared |
+| Frame connection | Client, one `RunService.PreRender` shared by every live telegraph | | `TelegraphPlayer` | When no telegraph is live |
+| Anchor watch | Client, one `AncestryChanged` per anchored telegraph | | `TelegraphPlayer` | When the telegraph finishes or its anchor leaves |
+
+**Respawn and death.** A telegraph marks ground, not a player, so it keeps drawing while its player is dead and after they respawn.
+- Measured: a slam with a 7 s windup was cast; the player was killed at 1 s and respawned at the spawn inside the ring.
+- The telegraph drew throughout. It finished on time, 0.15 frames after impact. The server hit the respawned player once.
+- Afterwards nothing was left: no live telegraph, no watch, no frame connection, and Workspace back to its starting count.
+
+**Cancel.**
+- The client's fade ended about 0.33 s after the cancel was requested. That includes the test tool's own round trip; the fade itself is 9 frames.
+- The server never resolved the hit (0 hits), and nothing was left on the client.
+
+**Stream-out: the anchor reach rule.** A boss can stream out of a client that is still standing in its telegraph. An Instance argument to a `RemoteEvent` also arrives as nil when the receiving client has streamed that Instance out. So the cue carries an `Anchored` flag, and the client applies one rule:
+- When the anchor is lost, or an anchored cue arrives with a nil anchor, the telegraph ends only for a player more than `Radius + AnchorReach` studs from its centre. `AnchorReach` is 32 studs, two seconds of walking.
+- A nearer player keeps the warning, because the server can still land the hit.
+
+What the sandbox showed:
+
+| Case | Result |
+|---|---|
+| Player teleported 1,600 studs away during a 10 s windup | The boss streamed out after 5.3 s; the telegraph ended with reason `AnchorGone`; its watch and frame connection were released |
+| Anchored cue arrives while the boss is streamed out, player at the slam | Kept (`AnchorKept`) |
+| Unanchored cue 1,600 studs from the player (draw limit 600) | Refused (`Far`) |
+| Boss hidden on this client only, player 18 studs from the centre | Kept |
+| Boss hidden on this client only, player 120 studs from the centre | Ended (`AnchorGone`) |
+
+## Accumulation after 1, 10 and 50 triggers
+
+Measured on the sandbox client with a seeded burst: slams 0.05 s apart, each placed up to 20 studs from the player on each axis. Each cell reads before / peak / after.
+
+| Triggers | Live telegraphs | Anchor watches | Frame connections | `TelegraphFX` descendants | Workspace descendants | Client instance count |
+|---|---|---|---|---|---|---|
+| 1 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 1 / 0 | 0 / 91 / 0 | 361 / 452 / 361 | 59,234 / 59,325 / 59,234 |
+| 10 | 0 / 10 / 0 | 0 / 10 / 0 | 0 / 1 / 0 | 0 / 910 / 0 | 361 / 1,270 / 360 | 59,234 / 60,143 / 59,233 |
+| 50 | 0 / 42 / 0 | 0 / 42 / 0 | 0 / 1 / 0 | 0 / 3,822 / 0 | 360 / 4,182 / 360 | 59,233 / 63,055 / 59,233 |
+
+The peak for 50 shows 42 live telegraphs, because the first slams had finished before the burst ended.
+
+**Per telegraph and on the server:**
+- Each telegraph is 91 instances. It returns to zero, and only one frame connection is ever open.
+- The server creates nothing: no slam models and no `TelegraphFX` folder, and its Workspace count holds at 351 to 352.
+
+**Memory:**
+- Engine instance memory rose 1 MB once, between the first and second rounds (106.7 MB to 107.7 MB), then stayed flat through the 50-slam round. That pattern is pooling, not a per-slam leak.
+- The Lua heap figure (773 to 776 MB) covers all of Studio, plugins included, so it is not a measure of the prototype.
+- `TelegraphPlayer` keeps at most 64 records, so its history is bounded.
+- The Lune run agrees: script heap 157, 166 and 206 KB after 1, 10 and 50 triggers. Its 2, 12 and 62 records are the test's own log.
+
+## Readability on a phone at minimum graphics
+
+**Setup:**
+- Studio's device simulator preset "Samsung Galaxy A06" (800 × 360, scale 2) gave a 671 × 302 capture.
+- `QualityLevel` 1, with CoreGui hidden.
+- Five grounds, each a 52-stud swatch: grass, snow, sand, basalt and red clay.
+- Captures were pinned at 0.15, 0.6, 1.1 and 1.25 s after the cue's start.
+- The overhead camera sat 38 studs back and 22 up. A player-height camera was added for grass and snow.
+- Every capture pairs with a shot of the bare ground.
+
+**Method (`prototype/studio/readability.py`):**
+- Mask the pixels that changed (CIE76 ΔE above 10).
+- Measure ΔE and WCAG contrast between each capture and its bare ground.
+- Repeat under Machado 2009 simulations of protan, deutan and tritan vision.
+
+The contact sheet is `captures/readability-samsung-galaxy-a06-q01-focused/contact_sheet.png`.
+
+At impact (1.25 s), overhead:
+
+| Ground | ΔE median / 10th percentile | Contrast median | Masked pixels under 3:1 | Protan ΔE p10 | Deutan ΔE p10 | Tritan ΔE p10 |
+|---|---|---|---|---|---|---|
+| Basalt | 96.6 / 58.3 | 3.43 | 7% | 40.2 | 54.0 | 63.0 |
+| Red clay | 83.2 / 49.4 | 3.35 | 7% | 38.1 | 47.6 | 51.3 |
+| Grass | 95.6 / 51.7 | 2.84 | 77% | 23.4 | 38.8 | 58.0 |
+| Snow | 55.3 / 43.2 | 1.62 | 97% | 22.5 | 24.7 | 50.3 |
+| Sand | 62.4 / 29.2 | 1.32 | 97% | 11.0 | 8.7 | 31.7 |
+
+**What this says:**
+- **Dark ground reads well.** On basalt and clay the fill stands out in colour and brightness, for all four vision types.
+- **Light ground loses brightness contrast.** On sand and snow the half-transparent Neon fill turns pink or salmon. The hue still differs for typical vision, but contrast falls to 1.3 to 1.6:1. On sand, protan and deutan players see a ΔE of 9 to 11 at the 10th percentile, which is faint.
+- **The ring edge holds on every ground.** The 1.7-stud dark back ring under the red core shows the edge everywhere in the contact sheet. The pixel statistics mostly measure the fill, because the fill covers most of the masked area.
+- **The first frames are thin.** At 0.15 s only the ring and a small centre dot show, 1.5% of the frame, and in the overhead phone view the ring is 2 to 3 pixels wide. From the player's height (0.6 s) the ring is a thick arc across the screen.
+
+**Next change, owed a measured before and after:**
+- Darken the fill on light ground with a dark under-disc or a more opaque, darker fill, and keep the dark-backed ring.
+- Do not lean on red alone: the shape (a ring the fill closes on) and the commit pulse carry the timing for colour-blind players.
+
+**Still to do:** a real phone, the agy visual audit of the 6.5 s player-view video (after its quota returns, about 22:00 on 8 Dec), and a comparison at graphics level 21.
+
+## How the current game draws telegraphs
+
+1. **The server already knows the impact time.**
+   - `src/server/Services/BossAttackService.luau:147` computes `impact = Rules.impact(now, attack.Windup)`.
+   - Lines 176 to 177 set the `AsuraTelegraph` attribute and send `Characters.Cue("Telegraph", ...)` carrying `impact`, `radius` and the aim point.
+   - `CharacterService.Cue` stamps `t` with the server's simulation time.
+2. **The client draws the ring with tweens.** `src/client/Controllers/BossEffects.luau`:
+   - `ring()` (lines 33 to 42) makes 32 Neon parts under `CurrentCamera` and tweens them outward from the centre.
+   - Line 170 sets the tween's duration to `d.impact - cue.Time`.
+   - The tween starts when the cue arrives, so the edge reaches the radius later than the hit, by the cue's transit time.
+   - The ring shows the hit radius only at the end of the windup, so the player learns where the hit lands at the moment it lands.
+3. **The client already reads impact against server time elsewhere.** `CombatHud.luau:53` and `FighterAnimations.luau:377` use `impact - workspace:GetServerTimeNow()`.
+
+The prototype instead puts the edge at full radius within 6 frames and fills toward it on the server clock. Transit time costs only the first frames of the warning, never the impact frame.
+
+## Adoption steps for boss owners
+
+Combat Systems (`local_8036ed34-e289-40e5-84db-28cec0a334cf`) owns attack, parry, dodge, contact and timing rules. Route every change to `BossEffects`, `BossAttackService` or hit-frame alignment through it before anyone edits those shared files.
+
+1. **Keep the server's `impact` as the only clock.** It is already sent.
+2. **Combat Systems: change `BossEffects` to sample, not tween.**
+   - Each frame, `elapsed = workspace:GetServerTimeNow() - start`.
+   - Derive `start` from the cue: `impact` minus the windup. The windup needs adding to the packet, or use `cue.Time` as the start.
+   - Show the edge at full radius at once, and grow the fill to `elapsed / windup`.
+   - Use one shared frame connection and a client-only folder.
+   - Add the `Anchored` flag and the anchor reach rule for bosses that stream out.
+   - The prototype's `SlamTelegraph.sample`, `TelegraphPlayer` and `RobloxDraw` are the reference. Fix their strict-mode warnings when promoting them.
+3. **Boss owners author one template per move in STYL, using native kinds:**
+   - the Wyrm (`local_bde69e06`);
+   - the Titan (`local_85adc2c5`);
+   - Wu and the Twins (`local_7915fa1b`).
+
+   Save each as `Templates/<Move>` with `Windup`, `Impact` and `Recovery` hosts, then strip STYL's data before any save.
+4. **The UI owner (`local_648d051f`) owns the reduced-effects preference** that halves particle counts.
+
+## Reproduce it
+
+Studio steps need both Studio locks and the sandbox only: never the Development place, never Save to Roblox, never Publish.
+
+1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 153 passed.
+2. Build the sandbox: `work/bin/rojo/rojo.exe build outputs/research/styl-vfx/prototype/sandbox.project.json -o work/styl-vfx-sandbox.rbxl`. Open the file in its own Studio window.
+3. If Rojo is not serving, copy the sources in: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --sync`.
+4. Run `prototype/studio/build_template.luau` in the Edit data model (`execute_luau`).
+5. Start Play, bring the sandbox window to the front, and run: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --only timing,cancel,respawn,accumulation,streamout --tag focused`.
+6. Stop Play and run the phone pass: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --phone "Samsung Galaxy A06" --quality 1 --only captures --tag focused`. It sets the device and quality in Edit, plays, captures, stops and resets.
+7. Compute the metrics: `python outputs/research/styl-vfx/prototype/studio/readability.py outputs/research/styl-vfx/captures/readability-<label> --sheet <dir>/contact_sheet.png --json <dir>/readability.json`.
+8. Close the sandbox without saving. Its contents come back from steps 2 to 4.
+
+## Limits
+
+- One client only. There has been no two-player run.
+- Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone.
+- The OS paged heavily during the timing run.
+- STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
+- The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. It has not been checked frame by frame for private details; check it before it goes to any outside reviewer.
+- `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
+
+## Files
+
+| File | Role |
+|---|---|
+| `prototype/shared/SlamTelegraph.luau` | The contract: phases in frames, the cue packet, validation, `sample` and the hit rule |
+| `prototype/shared/EmitPlan.luau` | Reads STYL's Emit attributes into timed emit events |
+| `prototype/client/TelegraphPlayer.luau` | Plays cues: one frame connection, anchor watch and reach rule, cancel, clear, records |
+| `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring, and lays out the template's layers |
+| `prototype/server/SlamDirector.luau` | Sends cues and resolves hits with `task.delay`; handles cancel |
+| `prototype/boot/SlamServer.server.luau`, `prototype/boot/TelegraphClient.client.luau` | Sandbox wiring: remotes, boss, probe attributes |
+| `prototype/sandbox.project.json` | The sandbox place: grounds, far pad, streaming settings |
+| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (153 checks) |
+| `prototype/studio/build_template.luau` | Builds the GroundSlam template, standing in for STYL authoring |
+| `prototype/studio/checks.luau`, `prototype/studio/run_checks.py` | Studio checks against the sandbox only |
+| `prototype/studio/readability.py` | Colour, contrast and colour-vision metrics, and the contact sheet |
+| `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
+| `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |

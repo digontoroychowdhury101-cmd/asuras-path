@@ -1,0 +1,520 @@
+--!strict
+-- Offline checks for the STYL VFX telegraph prototype: the 60 fps timeline, the Emit attribute plan, the client
+-- player's lifetime rules (driven by a fake clock, frame signal, anchors and drawing) and the server director.
+-- Run from the repo root: work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau
+local Telegraph = require("./shared/SlamTelegraph")
+local EmitPlan = require("./shared/EmitPlan")
+local TelegraphPlayer = require("./client/TelegraphPlayer")
+local Director = require("./server/SlamDirector")
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then
+		passed += 1
+	else
+		failed += 1
+		print("FAIL " .. name)
+	end
+end
+local function near(a: number?, b: number, eps: number?): boolean
+	return a ~= nil and math.abs(a - b) <= (eps or 1e-9)
+end
+
+-- Timeline: frames at 60 fps.
+local slam = Telegraph.GroundSlam
+check("ground slam is valid", (Telegraph.validate(slam)))
+local m = Telegraph.marks(slam)
+check("impact on frame 72", m.Impact == 72)
+check("active ends on frame 78", m.ActiveEnd == 78)
+check("done on frame 126", m.Done == 126)
+check("impact at 1.2 s", near(Telegraph.seconds(m.Impact), 1.2))
+local function at(frame: number)
+	return Telegraph.sample(slam, frame / 60)
+end
+check("frame 0 is windup", at(0).Phase == "Windup")
+check("frame 71 is windup", at(71).Phase == "Windup")
+check("frame 72 is active", at(72).Phase == "Active")
+check("frame 77 is active", at(77).Phase == "Active")
+check("frame 78 is recovery", at(78).Phase == "Recovery")
+check("frame 125 is recovery", at(125).Phase == "Recovery")
+check("frame 126 is done", at(126).Phase == "Done")
+local framesOk = true
+for f = 0, 130 do
+	if at(f).Frame ~= f then
+		framesOk = false
+	end
+end
+check("each sample reports its own frame, 0 to 130", framesOk)
+check("fill starts empty", at(0).Fill == 0)
+check("fill is half at frame 36", near(at(36).Fill, 0.5))
+check("fill short of the ring on frame 71", at(71).Fill < 1)
+check("fill meets the ring on the impact frame", at(72).Fill == 1)
+check("edge invisible at frame 0", at(0).Edge == 0)
+check("edge full by frame 6", near(at(6).Edge, 1))
+check("edge full on the impact frame", near(at(72).Edge, 1))
+check("edge gone when done", at(126).Edge == 0)
+check("commit at rest before its ramp", at(51).Commit == 0)
+check("commit rising inside its ramp", at(60).Commit > 0 and at(60).Commit < 1)
+check("commit complete on the impact frame", near(at(72).Commit, 1))
+check("commit ramp lasts at least EffectsPreference.MinRamp (0.35 s)", Telegraph.seconds(Telegraph.CommitFrames) >= 0.35 - 1e-9)
+local steepest = 0
+for f = Telegraph.OnsetFrames + 1, m.Done do
+	local a, b = at(f - 1), at(f)
+	steepest = math.max(steepest, math.abs(b.Edge - a.Edge), math.abs(b.Commit - a.Commit))
+end
+check("after the onset no frame steps Edge or Commit by more than 1.5/21 (no flash)", steepest <= 1.5 / Telegraph.CommitFrames + 1e-9)
+check("wave waits for the impact", at(71).Wave == 0)
+check("wave complete 18 frames after impact", near(at(90).Wave, 1))
+check("fade complete when done", near(at(126).Fade, 1))
+check("before its start nothing shows", Telegraph.sample(slam, -0.5).Edge == 0 and Telegraph.sample(slam, -0.5).Fill == 0)
+local fullAt30: number? = nil
+for step = 0, 40 do
+	if Telegraph.sample(slam, step / 30).Fill == 1 then
+		fullAt30 = step
+		break
+	end
+end
+check("at 30 fps the fill completes on the impact time (step 36)", fullAt30 == 36)
+
+local function spec(w: number, a: number, r: number, radius: number)
+	return { WindupFrames = w, ActiveFrames = a, RecoveryFrames = r, Radius = radius }
+end
+check("windup of 39 frames allowed", (Telegraph.validate(spec(39, 1, 0, 10))))
+check("windup of 38 frames refused (below MinimumWarning)", not Telegraph.validate(spec(38, 6, 48, 18)))
+check("fractional frames refused", not Telegraph.validate(spec(72.5, 6, 48, 18)))
+check("zero active frames refused", not Telegraph.validate(spec(72, 0, 48, 18)))
+check("NaN radius refused", not Telegraph.validate(spec(72, 6, 48, 0 / 0)))
+check("zero radius refused", not Telegraph.validate(spec(72, 6, 48, 0)))
+check("radius above 120 refused", not Telegraph.validate(spec(72, 6, 48, 121)))
+check("infinite windup refused", not Telegraph.validate(spec(math.huge, 6, 48, 18)))
+check("non-table spec refused", not Telegraph.validate("slam"))
+
+local mid = at(30)
+local c1, gone1 = Telegraph.cancelled(mid, 4 / 60)
+check("cancel fades the edge", c1.Edge < mid.Edge and c1.Edge > 0)
+check("cancel still showing after 4 frames", not gone1)
+local c2, gone2 = Telegraph.cancelled(mid, 9 / 60)
+check("cancel gone after 9 frames", gone2 and c2.Edge == 0)
+
+local cue = assert(Telegraph.readCue(Telegraph.cue(1, 10, 5, -4, 100, slam, nil, nil)))
+check("standing at the centre struck", Telegraph.struck(cue, 10, 8, -4))
+check("standing on the ring struck", Telegraph.struck(cue, 28, 8, -4))
+check("standing within the grace struck", Telegraph.struck(cue, 29, 8, -4))
+check("standing past the grace clear", not Telegraph.struck(cue, 29.01, 8, -4))
+check("airborne above ClearHeight clear", not Telegraph.struck(cue, 10, 11.01, -4))
+check("inside read uses the drawn radius only", Telegraph.within(cue, 28, -4, 0) and not Telegraph.within(cue, 28.5, -4, 0))
+check("cue element defaults to Perilous", cue.Element == "Perilous")
+check("cue spec is frozen", table.isfrozen(cue.Spec))
+check("packet without Id refused", Telegraph.readCue({ X = 0, Y = 0, Z = 0, Start = 0, Windup = 72, Active = 6, Recovery = 48, Radius = 18 }) == nil)
+check("packet with NaN X refused", Telegraph.readCue(Telegraph.cue(2, 0 / 0, 0, 0, 0, slam)) == nil)
+check("packet with a long element refused", Telegraph.readCue(Telegraph.cue(3, 0, 0, 0, 0, slam, string.rep("x", 33))) == nil)
+check("non-table packet refused", Telegraph.readCue(42) == nil)
+
+-- Emit attributes, as STYL's VFX Creator writes them.
+local e = EmitPlan.events({}, 20)
+check("no EmitCount bursts Rate * 0.2", #e == 1 and e[1].Count == 4 and e[1].At == 0)
+check("no EmitCount caps at 50", EmitPlan.events({}, 1000)[1].Count == 50)
+check("no EmitCount floors at 1", EmitPlan.events({}, 0)[1].Count == 1)
+local rep = EmitPlan.events({ EmitCount = 12, EmitDelay = 0.1, EmitRepeat = 2, EmitRepeatDelay = 0.05 })
+check("EmitRepeat 2 makes three events", #rep == 3)
+check("repeat times follow EmitDelay and EmitRepeatDelay", near(rep[1].At, 0.1) and near(rep[2].At, 0.15) and near(rep[3].At, 0.2))
+check("density halves a burst", EmitPlan.events({ EmitCount = 12 }, nil, 0.5)[1].Count == 6)
+check("density never removes a burst", EmitPlan.events({ EmitCount = 12 }, nil, 0)[1].Count == 1)
+check("EmitCount 0 stays empty", EmitPlan.events({ EmitCount = 0 })[1].Count == 0)
+check("EmitRepeat capped", #EmitPlan.events({ EmitRepeat = 1000 }) == EmitPlan.MaxRepeat + 1)
+check("EmitCount capped", EmitPlan.events({ EmitCount = 1e6 })[1].Count == EmitPlan.MaxCount)
+check("NaN EmitDelay ignored", EmitPlan.events({ EmitDelay = 0 / 0 })[1].At == 0)
+check("negative EmitDelay clamped", EmitPlan.events({ EmitDelay = -1 })[1].At == 0)
+local windowed = EmitPlan.events({ EmitCount = 5, EmitDuration = 0.4, EmitDelay = 0.2 })
+check("length covers delay, window and lifetime", near(EmitPlan.length(windowed, 1.5), 2.1))
+check("particles count the burst and the window", EmitPlan.particles(windowed, 30) == 5 + 12)
+
+-- The client player, on fakes: a server clock stepped a frame at a time, a frame signal fired by the test, anchors
+-- the client can lose, and a drawing that counts the instances it stands for.
+local BASE = 1000
+local tick = 0
+local clock = BASE
+local frameSlots: { [number]: () -> () } = {}
+local frameKey = 0
+local frameConnections = 0
+local watchConnections = 0
+local aliveVisuals = 0
+local aliveInstances = 0
+local INSTANCES_PER_VISUAL = 17
+local position: { number }? = { 0, 3, 0 }
+local emitted: { string } = {}
+local failNextDraw = false
+local failImpactRun = false
+
+local function connection(onDisconnect: () -> ())
+	local open = true
+	return {
+		Disconnect = function()
+			if open then
+				open = false
+				onDisconnect()
+			end
+		end,
+	}
+end
+local function newAnchor()
+	return { present = true, watchers = {} :: { [number]: () -> () }, nextKey = 0 }
+end
+local function loseAnchor(anchor: any)
+	anchor.present = false
+	for _, gone in table.clone(anchor.watchers) do
+		gone()
+	end
+end
+
+local engine = {
+	now = function()
+		return clock
+	end,
+	connectFrame = function(step: () -> ())
+		frameKey += 1
+		local key = frameKey
+		frameSlots[key] = step
+		frameConnections += 1
+		return connection(function()
+			frameSlots[key] = nil
+			frameConnections -= 1
+		end)
+	end,
+	watchAnchor = function(anchor: any, gone: () -> ())
+		anchor.nextKey += 1
+		local key = anchor.nextKey
+		anchor.watchers[key] = gone
+		watchConnections += 1
+		return connection(function()
+			anchor.watchers[key] = nil
+			watchConnections -= 1
+		end)
+	end,
+	present = function(anchor: any)
+		return anchor.present
+	end,
+	position = function()
+		if position then
+			return position[1], position[2], position[3]
+		end
+		return nil, nil, nil
+	end,
+	draw = function(drawCue: any)
+		if failNextDraw then
+			failNextDraw = false
+			error("draw failed")
+		end
+		aliveVisuals += 1
+		aliveInstances += INSTANCES_PER_VISUAL
+		local visual: any = { Linger = 0.5, Applied = 0, LastInside = false, Destroyed = false }
+		visual.Plan = {
+			{ Phase = "Windup", At = 0.1, Run = function()
+				table.insert(emitted, "windup" .. drawCue.Id)
+			end },
+			{ Phase = "Impact", At = 0, Run = function()
+				if failImpactRun then
+					error("emit failed")
+				end
+				table.insert(emitted, "impact" .. drawCue.Id)
+			end },
+			{ Phase = "Recovery", At = 0.2, Run = function()
+				table.insert(emitted, "recovery" .. drawCue.Id)
+			end },
+		}
+		function visual.apply(self: any, sample: any, inside: boolean)
+			self.Applied += 1
+			self.LastInside = inside
+			self.LastSample = sample
+		end
+		function visual.destroy(self: any)
+			if not self.Destroyed then
+				self.Destroyed = true
+				aliveVisuals -= 1
+				aliveInstances -= INSTANCES_PER_VISUAL
+			end
+		end
+		return visual
+	end,
+	maxDistance = 600,
+}
+
+local function frame()
+	tick += 1
+	clock = BASE + tick / 60
+	for _, step in table.clone(frameSlots) do
+		step()
+	end
+end
+local function frames(n: number)
+	for _ = 1, n do
+		frame()
+	end
+end
+local function emittedCount(name: string): number
+	local n = 0
+	for _, entry in emitted do
+		if entry == name then
+			n += 1
+		end
+	end
+	return n
+end
+
+local player = TelegraphPlayer.new(engine :: any, Telegraph)
+local anchor = newAnchor()
+check("a cue plays", (player:play(Telegraph.cue(1, 0, 0, 0, clock, slam, nil, anchor))))
+check("one frame connection while live", frameConnections == 1)
+check("one anchor watch while live", watchConnections == 1)
+frames(155)
+check("still live one frame before done plus linger", player:stats().Live == 1)
+frame()
+check("ends on done plus linger (frame 156)", player:stats().Live == 0)
+check("frame connection released", frameConnections == 0 and player:stats().Frame == 0)
+check("anchor watch released", watchConnections == 0)
+check("visual destroyed", aliveVisuals == 0 and aliveInstances == 0)
+local record = player:records()[1]
+check("impact drawn exactly at the planned impact", record ~= nil and near(record.ImpactDrawn, record.Impact, 1e-9))
+check("record reason is Finished", record ~= nil and record.Reason == "Finished")
+check("standing at the centre reads as inside at impact", record ~= nil and record.InsideAtImpact == true)
+check("authored emits fire once each, in phase order", #emitted == 3 and emitted[1] == "windup1" and emitted[2] == "impact1" and emitted[3] == "recovery1")
+
+check("a repeated cue is dropped", not player:play(Telegraph.cue(1, 0, 0, 0, clock, slam, nil, nil)))
+
+-- Repeated encounters: 1, 10 and 50 slams, one every 3 frames, each run to its end.
+local function heapKb(): number
+	collectgarbage("collect")
+	return gcinfo()
+end
+local nextId = 100
+local peak = 0
+local heaps: { [number]: number } = {}
+for _, n in { 1, 10, 50 } do
+	for i = 1, n do
+		nextId += 1
+		player:play(Telegraph.cue(nextId, (i % 7) * 4, 0, (i % 5) * 4, clock, slam, "Perilous", newAnchor()))
+		peak = math.max(peak, player:stats().Live)
+		frames(3)
+	end
+	frames(200)
+	local s = player:stats()
+	heaps[n] = heapKb()
+	check(n .. " triggers: no live telegraphs", s.Live == 0)
+	check(n .. " triggers: frame connection released", s.Frame == 0 and frameConnections == 0)
+	check(n .. " triggers: anchor watches released", s.Watches == 0 and watchConnections == 0)
+	check(n .. " triggers: every visual destroyed", aliveVisuals == 0 and aliveInstances == 0)
+	check(n .. " triggers: records bounded at 64", s.Records <= 64)
+	print(string.format("accumulation after %d triggers: live %d, frame %d, watches %d, visuals %d, instances %d, records %d, seen %d, heap %d KB",
+		n, s.Live, s.Frame, s.Watches, aliveVisuals, aliveInstances, s.Records, s.Seen, heaps[n]))
+end
+check("the 50-slam barrage overlapped (peak above 40 live)", peak > 40)
+check("heap after 50 within 64 KB of after 1", heaps[50] - heaps[1] < 64)
+check("seen ids bounded at 256", player:stats().Seen <= 256)
+
+-- A cue that arrives 30 frames late still lands its fill on the impact time; its windup emit is stale and dropped.
+local staleBefore = player.Counts.Stale
+check("a late cue plays", (player:play(Telegraph.cue(500, 0, 0, 0, clock - 0.5, slam, nil, nil))))
+frames(200)
+local late = player:records()[#player:records()]
+check("late cue still draws its impact on time", late.Id == 500 and near(late.ImpactDrawn, late.Impact, 1e-9))
+check("late cue's windup emit dropped as stale", player.Counts.Stale == staleBefore + 1 and emittedCount("windup500") == 0)
+check("late cue's impact emit fired", emittedCount("impact500") == 1)
+
+local visualsBefore = aliveVisuals
+check("an expired cue is refused", not player:play(Telegraph.cue(501, 0, 0, 0, clock - 3, slam, nil, nil)))
+check("an expired cue draws nothing", aliveVisuals == visualsBefore and frameConnections == 0)
+
+-- Server cancel mid-windup: a 9-frame fade, then gone; no impact or recovery emits.
+player:play(Telegraph.cue(600, 0, 0, 0, clock, slam, nil, nil))
+frames(20)
+check("cancel accepted mid-windup", player:cancel(600))
+check("second cancel ignored", not player:cancel(600))
+frames(8)
+check("cancelled telegraph still fading after 8 frames", player:stats().Live == 1)
+frame()
+check("cancelled telegraph gone after 9 frames", player:stats().Live == 0 and aliveVisuals == 0)
+check("cancelled telegraph never emitted its impact", emittedCount("impact600") == 0 and emittedCount("recovery600") == 0)
+check("cancel for an unseen id refused", not player:cancel(601))
+check("a cue arriving after its cancel is dropped", not player:play(Telegraph.cue(601, 0, 0, 0, clock, slam, nil, nil)))
+
+-- The anchor streams out (or is destroyed) mid-windup. Out of the hit's reach the telegraph ends at once and releases
+-- its watch; within reach it keeps drawing unanchored, because the server still resolves the hit.
+check("an anchored cue says so; an unanchored one does not", Telegraph.cue(1, 0, 0, 0, 0, slam, nil, newAnchor()).Anchored == true and Telegraph.cue(1, 0, 0, 0, 0, slam).Anchored == nil)
+position = { 200, 3, 0 }
+local streamed = newAnchor()
+check("a cue 200 studs away plays", (player:play(Telegraph.cue(700, 0, 0, 0, clock, slam, nil, streamed))))
+frames(10)
+loseAnchor(streamed)
+local lost = player:records()[#player:records()]
+check("lost anchor out of reach ends the telegraph at once", player:stats().Live == 0 and lost.Id == 700 and lost.Reason == "AnchorGone")
+check("lost anchor releases its watch and frame connection", watchConnections == 0 and frameConnections == 0 and aliveVisuals == 0)
+local absent = newAnchor()
+absent.present = false
+check("out of reach, a cue whose anchor is already gone is refused", not player:play(Telegraph.cue(701, 0, 0, 0, clock, slam, nil, absent)))
+-- A streamed-out Instance argument reaches the client as nil; the packet's Anchored flag still says one was sent.
+local arrivedNil = Telegraph.cue(702, 0, 0, 0, clock, slam, nil, newAnchor())
+arrivedNil.Anchor = nil
+check("out of reach, an anchored cue whose anchor arrived as nil is refused", not player:play(arrivedNil))
+check("no visual left by the refusals", aliveVisuals == 0 and frameConnections == 0)
+
+position = { 0, 3, 0 }
+local keptBefore = player.Counts.AnchorKept
+local held = newAnchor()
+player:play(Telegraph.cue(703, 0, 0, 0, clock, slam, nil, held))
+frames(10)
+loseAnchor(held)
+check("lost anchor within reach keeps the warning", player:stats().Live == 1 and player.Counts.AnchorKept == keptBefore + 1)
+check("the kept warning drops its watch, keeps its frame", watchConnections == 0 and frameConnections == 1)
+frames(200)
+local keptRecord = player:records()[#player:records()]
+check("the kept warning runs to its end and reads inside at impact", keptRecord.Id == 703 and keptRecord.Reason == "Finished" and keptRecord.InsideAtImpact == true)
+local nilWithin = Telegraph.cue(704, 0, 0, 0, clock, slam, nil, newAnchor())
+nilWithin.Anchor = nil
+check("within reach, an anchored cue whose anchor arrived as nil plays", (player:play(nilWithin)) and watchConnections == 0 and player.Counts.AnchorKept == keptBefore + 2)
+frames(200)
+
+-- The reach boundary: the drawn radius plus AnchorReach.
+position = { slam.Radius + Telegraph.AnchorReach + 1, 3, 0 }
+local justOut = newAnchor()
+player:play(Telegraph.cue(705, 0, 0, 0, clock, slam, nil, justOut))
+frames(2)
+loseAnchor(justOut)
+check("one stud beyond the reach: ended", player:stats().Live == 0)
+position = { slam.Radius + Telegraph.AnchorReach - 1, 3, 0 }
+local justIn = newAnchor()
+player:play(Telegraph.cue(706, 0, 0, 0, clock, slam, nil, justIn))
+frames(2)
+loseAnchor(justIn)
+check("one stud inside the reach: kept", player:stats().Live == 1)
+position = nil
+local deadAnchor = newAnchor()
+player:play(Telegraph.cue(707, 0, 0, 0, clock, slam, nil, deadAnchor))
+frames(2)
+loseAnchor(deadAnchor)
+check("with no character (dead), a lost anchor ends that telegraph", player:records()[#player:records()].Id == 707 and player:records()[#player:records()].Reason == "AnchorGone")
+position = { 0, 3, 0 }
+frames(200)
+check("boundary cases leave nothing behind", player:stats().Live == 0 and frameConnections == 0 and watchConnections == 0 and aliveVisuals == 0)
+
+-- Respawn: the root goes away and comes back elsewhere; the player holds no character connection, so nothing grows.
+local errorsBefore = player.Counts.Errors
+player:play(Telegraph.cue(800, 0, 0, 0, clock, slam, nil, nil))
+frames(5)
+local visual800: any = nil
+for _, entry in (player :: any)._live do
+	visual800 = entry.Visual
+end
+check("inside while standing in the ring", visual800 and visual800.LastInside == true)
+position = nil
+frames(5)
+check("dead (no root): drawn as outside, no error", visual800.LastInside == false and player.Counts.Errors == errorsBefore)
+position = { 40, 3, 0 }
+frames(5)
+check("respawned outside reads outside", visual800.LastInside == false)
+position = { 5, 3, 5 }
+frames(5)
+check("walked back in reads inside", visual800.LastInside == true)
+check("respawn added no connections", frameConnections == 1 and watchConnections == 0)
+frames(200)
+position = { 0, 3, 0 }
+
+check("a cue beyond maxDistance is culled", not player:play(Telegraph.cue(900, 1000, 0, 0, clock, slam, nil, nil)))
+failNextDraw = true
+check("a failed draw is refused", not player:play(Telegraph.cue(901, 0, 0, 0, clock, slam, nil, nil)))
+check("a failed draw leaves nothing live", player:stats().Live == 0 and frameConnections == 0)
+
+failImpactRun = true
+local errorsBeforeRun = player.Counts.Errors
+player:play(Telegraph.cue(902, 0, 0, 0, clock, slam, nil, nil))
+frames(200)
+failImpactRun = false
+check("a failing emit is counted and the telegraph still ends", player.Counts.Errors == errorsBeforeRun + 1 and player:stats().Live == 0 and aliveVisuals == 0)
+
+for id = 903, 905 do
+	player:play(Telegraph.cue(id, 0, 0, 0, clock, slam, nil, newAnchor()))
+end
+frames(3)
+player:clear()
+check("clear ends every telegraph and releases everything", player:stats().Live == 0 and frameConnections == 0 and watchConnections == 0 and aliveVisuals == 0)
+
+player:play(Telegraph.cue(906, 0, 0, 0, clock, slam, nil, nil))
+player:pin(0.6)
+frames(300)
+check("a pinned telegraph holds", player:stats().Live == 1)
+player:pin(nil)
+frame()
+check("released from the pin it ends", player:stats().Live == 0)
+player:destroy()
+check("destroy leaves no connections", frameConnections == 0 and watchConnections == 0)
+
+-- The server director, on a fake clock and scheduler.
+local dclock = 500
+local sent: { any } = {}
+local cancels: { number } = {}
+local struck: { string } = {}
+local scheduled: { any } = {}
+local standing = {
+	{ Who = "centre", X = 0, Y = 3, Z = 0 },
+	{ Who = "edge", X = 18.9, Y = 3, Z = 0 },
+	{ Who = "outside", X = 19.5, Y = 3, Z = 0 },
+	{ Who = "airborne", X = 0, Y = 7, Z = 0 },
+}
+local director = Director.new({
+	Telegraph = Telegraph,
+	now = function()
+		return dclock
+	end,
+	send = function(packet: any)
+		table.insert(sent, packet)
+	end,
+	sendCancel = function(id: number)
+		table.insert(cancels, id)
+	end,
+	after = function(seconds: number, run: () -> ())
+		local handle = { At = dclock + seconds, Run = run, Cancelled = false, Done = false }
+		table.insert(scheduled, handle)
+		return handle
+	end,
+	cancelAfter = function(handle: any)
+		handle.Cancelled = true
+	end,
+	targets = function()
+		return standing
+	end,
+	onHit = function(who: any)
+		table.insert(struck, who)
+	end,
+})
+local function runDue()
+	for _, handle in scheduled do
+		if not handle.Cancelled and not handle.Done and handle.At <= dclock + 1e-9 then
+			handle.Done = true
+			handle.Run()
+		end
+	end
+end
+local first = director:slam(0, 0, 0)
+check("a slam sends one packet", first ~= nil and #sent == 1)
+check("the hit is scheduled on the impact frame", near(scheduled[1].At - 500, 1.2))
+dclock = 501.2
+runDue()
+check("centre and edge struck; outside and airborne clear", #struck == 2 and struck[1] == "centre" and struck[2] == "edge")
+check("resolved with no lateness on the fake clock", near(director:records()[1].LateFrames, 0, 1e-6))
+check("nothing pending after the impact", director:pending() == 0)
+local second = director:slam(0, 0, 0)
+check("a pending slam cancels", second ~= nil and director:cancel(second.Id) and #cancels == 1)
+dclock += 2
+runDue()
+check("a cancelled slam strikes nobody", #struck == 2)
+check("a second cancel is refused", second ~= nil and not director:cancel(second.Id))
+check("a windup under 39 frames is refused and not sent", director:slam(0, 0, 0, spec(30, 6, 48, 18)) == nil and #sent == 2)
+check("a NaN position is refused", director:slam(0 / 0, 0, 0) == nil)
+for i = 1, 50 do
+	director:slam(i, 0, 0)
+end
+dclock += 2
+runDue()
+check("50 slams leave nothing pending", director:pending() == 0)
+check("director records bounded at 64", #director:records() <= 64)
+
+print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

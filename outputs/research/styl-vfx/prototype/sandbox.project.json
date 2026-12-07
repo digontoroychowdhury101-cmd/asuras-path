@@ -1,0 +1,136 @@
+{
+  "name": "StylVfxSandbox",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamOutBehavior": "Opportunistic",
+        "StreamingIntegrityMode": "PauseOutsideLoadedArea",
+        "StreamingMinRadius": 64,
+        "StreamingTargetRadius": 256
+      },
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [256, 4, 256],
+          "CFrame": [0, -2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Grass",
+          "Color": [0.30, 0.40, 0.20]
+        }
+      },
+      "SnowSwatch": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [52, 0.2, 52],
+          "CFrame": [80, 0.1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Snow",
+          "Color": [0.93, 0.95, 0.98]
+        }
+      },
+      "SandSwatch": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [52, 0.2, 52],
+          "CFrame": [-80, 0.1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Sand",
+          "Color": [0.80, 0.68, 0.48]
+        }
+      },
+      "BasaltSwatch": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [52, 0.2, 52],
+          "CFrame": [0, 0.1, 80, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Basalt",
+          "Color": [0.16, 0.15, 0.15]
+        }
+      },
+      "ClayRedSwatch": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [52, 0.2, 52],
+          "CFrame": [80, 0.1, 80, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Ground",
+          "Color": [0.55, 0.24, 0.18]
+        }
+      },
+      "FarPad": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [64, 4, 64],
+          "CFrame": [1600, -2, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Slate",
+          "Color": [0.45, 0.45, 0.47]
+        }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Neutral": true,
+          "Size": [6, 1, 6],
+          "CFrame": [0, 0.5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Material": "Slate",
+          "Color": [0.40, 0.40, 0.42]
+        }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 14.5,
+        "Brightness": 2
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "StylVfxProto": {
+        "$className": "Folder",
+        "Shared": {
+          "$path": "shared"
+        },
+        "Client": {
+          "$path": "client"
+        },
+        "Templates": {
+          "$className": "Folder"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "StylVfxProto": {
+        "$className": "Folder",
+        "SlamDirector": {
+          "$path": "server/SlamDirector.luau"
+        },
+        "SlamServer": {
+          "$path": "boot/SlamServer.server.luau"
+        }
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "StylVfxProtoClient": {
+          "$path": "boot/TelegraphClient.client.luau"
+        }
+      }
+    }
+  }
+}

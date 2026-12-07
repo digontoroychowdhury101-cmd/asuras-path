@@ -1,0 +1,1142 @@
+{
+ "when@desktop-unfocused": "2026-12-07 23:55:16 +1100",
+ "evidence": "sandbox Studio, single-client Play; seeded diagnostic, not a device check or real play",
+ "environment@desktop-unfocused": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "1378, 565",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "timing@desktop-unfocused": {
+  "slams": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "client": [
+   {
+    "Id": 2,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 13.934,
+    "ImpactDrawLateFrames": 9.22,
+    "InsideAtImpact": true,
+    "FramesStepped": 11,
+    "StepHz": 4.0
+   },
+   {
+    "Id": 3,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 9.013,
+    "ImpactDrawLateFrames": 12.193,
+    "InsideAtImpact": true,
+    "FramesStepped": 14,
+    "StepHz": 5.2
+   },
+   {
+    "Id": 4,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 9.092,
+    "ImpactDrawLateFrames": 13.216,
+    "InsideAtImpact": true,
+    "FramesStepped": 14,
+    "StepHz": 5.4
+   },
+   {
+    "Id": 5,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 11.657,
+    "ImpactDrawLateFrames": 2.703,
+    "InsideAtImpact": true,
+    "FramesStepped": 15,
+    "StepHz": 5.8
+   },
+   {
+    "Id": 6,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 25.185,
+    "ImpactDrawLateFrames": 1.587,
+    "InsideAtImpact": true,
+    "FramesStepped": 16,
+    "StepHz": 6.3
+   },
+   {
+    "Id": 7,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 15.308,
+    "ImpactDrawLateFrames": 8.224,
+    "InsideAtImpact": true,
+    "FramesStepped": 16,
+    "StepHz": 6.0
+   },
+   {
+    "Id": 8,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 9.229,
+    "ImpactDrawLateFrames": 0.528,
+    "InsideAtImpact": true,
+    "FramesStepped": 16,
+    "StepHz": 6.2
+   },
+   {
+    "Id": 9,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 8.254,
+    "ImpactDrawLateFrames": 0.839,
+    "InsideAtImpact": true,
+    "FramesStepped": 14,
+    "StepHz": 5.1
+   },
+   {
+    "Id": 10,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 9.009,
+    "ImpactDrawLateFrames": 22.572,
+    "InsideAtImpact": true,
+    "FramesStepped": 13,
+    "StepHz": 4.9
+   },
+   {
+    "Id": 11,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 3.67,
+    "ImpactDrawLateFrames": 1.578,
+    "InsideAtImpact": true,
+    "FramesStepped": 13,
+    "StepHz": 4.5
+   }
+  ],
+  "server": [
+   {
+    "Id": 2,
+    "ResolveLateFrames": 9.578,
+    "Hits": 1
+   },
+   {
+    "Id": 3,
+    "ResolveLateFrames": 2.127,
+    "Hits": 1
+   },
+   {
+    "Id": 4,
+    "ResolveLateFrames": 1.04,
+    "Hits": 1
+   },
+   {
+    "Id": 5,
+    "ResolveLateFrames": 3.187,
+    "Hits": 1
+   },
+   {
+    "Id": 6,
+    "ResolveLateFrames": 1.719,
+    "Hits": 1
+   },
+   {
+    "Id": 7,
+    "ResolveLateFrames": 1.503,
+    "Hits": 1
+   },
+   {
+    "Id": 8,
+    "ResolveLateFrames": 0.684,
+    "Hits": 1
+   },
+   {
+    "Id": 9,
+    "ResolveLateFrames": 1.008,
+    "Hits": 1
+   },
+   {
+    "Id": 10,
+    "ResolveLateFrames": 6.882,
+    "Hits": 1
+   },
+   {
+    "Id": 11,
+    "ResolveLateFrames": 0.837,
+    "Hits": 1
+   }
+  ],
+  "summary": {
+   "impactDrawLateFrames": {
+    "n": 10,
+    "min": 0.528,
+    "median": 5.463,
+    "max": 22.572
+   },
+   "cueToFirstDrawFrames": {
+    "n": 10,
+    "min": 3.67,
+    "median": 9.16,
+    "max": 25.185
+   },
+   "serverResolveLateFrames": {
+    "n": 10,
+    "min": 0.684,
+    "median": 1.611,
+    "max": 9.578
+   },
+   "stepHz": {
+    "n": 10,
+    "min": 4.0,
+    "median": 5.3,
+    "max": 6.3
+   },
+   "insideAtImpact": 10,
+   "serverHits": 10,
+   "reasons": [
+    "Finished"
+   ]
+  }
+ },
+ "when@desktop-focused": "2026-12-08 00:29:54 +1100",
+ "environment@desktop-focused": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "1274, 635",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "timing@desktop-focused": {
+  "slams": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "client": [
+   {
+    "Id": 1,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 10.453,
+    "ImpactDrawLateFrames": 0.817,
+    "InsideAtImpact": true,
+    "FramesStepped": 153,
+    "StepHz": 59.1
+   },
+   {
+    "Id": 2,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.319,
+    "ImpactDrawLateFrames": 1.308,
+    "InsideAtImpact": true,
+    "FramesStepped": 163,
+    "StepHz": 59.8
+   },
+   {
+    "Id": 3,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.137,
+    "ImpactDrawLateFrames": 1.019,
+    "InsideAtImpact": true,
+    "FramesStepped": 163,
+    "StepHz": 59.7
+   },
+   {
+    "Id": 4,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.458,
+    "ImpactDrawLateFrames": 0.992,
+    "InsideAtImpact": true,
+    "FramesStepped": 163,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 5,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.445,
+    "ImpactDrawLateFrames": 0.976,
+    "InsideAtImpact": true,
+    "FramesStepped": 164,
+    "StepHz": 60.2
+   },
+   {
+    "Id": 6,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 1.183,
+    "ImpactDrawLateFrames": 1.0,
+    "InsideAtImpact": true,
+    "FramesStepped": 165,
+    "StepHz": 60.1
+   },
+   {
+    "Id": 7,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 1.079,
+    "ImpactDrawLateFrames": 0.96,
+    "InsideAtImpact": true,
+    "FramesStepped": 165,
+    "StepHz": 60.0
+   },
+   {
+    "Id": 8,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.033,
+    "ImpactDrawLateFrames": 0.95,
+    "InsideAtImpact": true,
+    "FramesStepped": 164,
+    "StepHz": 60.0
+   },
+   {
+    "Id": 9,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 2.059,
+    "ImpactDrawLateFrames": 0.919,
+    "InsideAtImpact": true,
+    "FramesStepped": 165,
+    "StepHz": 60.4
+   },
+   {
+    "Id": 10,
+    "Reason": "Finished",
+    "CueToFirstDrawFrames": 1.083,
+    "ImpactDrawLateFrames": 0.003,
+    "InsideAtImpact": true,
+    "FramesStepped": 166,
+    "StepHz": 60.4
+   }
+  ],
+  "server": [
+   {
+    "Id": 1,
+    "ResolveLateFrames": 0.848,
+    "Hits": 1
+   },
+   {
+    "Id": 2,
+    "ResolveLateFrames": 0.939,
+    "Hits": 1
+   },
+   {
+    "Id": 3,
+    "ResolveLateFrames": 0.019,
+    "Hits": 1
+   },
+   {
+    "Id": 4,
+    "ResolveLateFrames": 1.016,
+    "Hits": 1
+   },
+   {
+    "Id": 5,
+    "ResolveLateFrames": 0.005,
+    "Hits": 1
+   },
+   {
+    "Id": 6,
+    "ResolveLateFrames": 1.021,
+    "Hits": 1
+   },
+   {
+    "Id": 7,
+    "ResolveLateFrames": 0.023,
+    "Hits": 1
+   },
+   {
+    "Id": 8,
+    "ResolveLateFrames": 0.972,
+    "Hits": 1
+   },
+   {
+    "Id": 9,
+    "ResolveLateFrames": 0.943,
+    "Hits": 1
+   },
+   {
+    "Id": 10,
+    "ResolveLateFrames": 0.024,
+    "Hits": 1
+   }
+  ],
+  "summary": {
+   "impactDrawLateFrames": {
+    "n": 10,
+    "min": 0.003,
+    "median": 0.968,
+    "max": 1.308
+   },
+   "cueToFirstDrawFrames": {
+    "n": 10,
+    "min": 1.079,
+    "median": 2.098,
+    "max": 10.453
+   },
+   "serverResolveLateFrames": {
+    "n": 10,
+    "min": 0.005,
+    "median": 0.893,
+    "max": 1.021
+   },
+   "stepHz": {
+    "n": 10,
+    "min": 59.1,
+    "median": 60.05,
+    "max": 60.4
+   },
+   "insideAtImpact": 10,
+   "serverHits": 10,
+   "reasons": [
+    "Finished"
+   ]
+  }
+ },
+ "cancel@desktop-focused": {
+  "cue": {
+   "Y": 0,
+   "X": 0,
+   "Z": -6,
+   "Start": 1796650195.461248,
+   "Id": 13
+  },
+  "cancelled": {
+   "Cancelled": true
+  },
+  "record": {
+   "Impact": 1796650200.461248,
+   "FirstDrawn": 1796650195.514688,
+   "Start": 1796650195.461248,
+   "Id": 13,
+   "Ended": 1796650196.792774,
+   "Frames": 78,
+   "Reason": "Cancelled"
+  },
+  "fadeSecondsAfterCancelCall": 0.332,
+  "state": {
+   "Live": 0,
+   "Watches": 0,
+   "Frame": 0,
+   "Seen": 13,
+   "Records": 13,
+   "FxChildren": 0,
+   "FxDescendants": 0,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 360,
+   "InstanceCount": 59233,
+   "InstancesMb": 106.5335922241211,
+   "LuaHeapMb": 771.487548828125,
+   "TotalMb": 926.55078125,
+   "ScriptHeapKb": 3073
+  },
+  "serverPending": 0,
+  "serverResolvedThisId": false,
+  "slamHitsDelta": 0
+ },
+ "respawn@desktop-focused": {
+  "cue": {
+   "Y": 0,
+   "X": 0,
+   "Z": -6,
+   "Start": 1796650202.476411,
+   "Id": 14
+  },
+  "killed": "killed",
+  "before": {
+   "Live": 0,
+   "Watches": 0,
+   "Frame": 0,
+   "Seen": 13,
+   "Records": 13,
+   "FxChildren": 0,
+   "FxDescendants": 0,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 360,
+   "InstanceCount": 59233,
+   "InstancesMb": 106.46006774902344,
+   "LuaHeapMb": 771.55322265625,
+   "TotalMb": 935.07421875,
+   "ScriptHeapKb": 2669
+  },
+  "dead": {
+   "Live": 1,
+   "Watches": 1,
+   "Frame": 1,
+   "Seen": 14,
+   "Records": 13,
+   "FxChildren": 1,
+   "FxDescendants": 91,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 436,
+   "InstanceCount": 59309,
+   "InstancesMb": 106.46006774902344,
+   "LuaHeapMb": 771.55322265625,
+   "TotalMb": 946.81640625,
+   "ScriptHeapKb": 3200,
+   "Root": [
+    0.083984375,
+    1.498046875,
+    -0.810546875
+   ]
+  },
+  "respawned": {
+   "Live": 1,
+   "Watches": 1,
+   "Frame": 1,
+   "Seen": 14,
+   "Records": 13,
+   "FxChildren": 1,
+   "FxDescendants": 91,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 452,
+   "InstanceCount": 59325,
+   "InstancesMb": 106.68873596191406,
+   "LuaHeapMb": 773.150634765625,
+   "TotalMb": 929.93359375,
+   "ScriptHeapKb": 2264,
+   "Root": [
+    0,
+    3.999999761581421,
+    0
+   ]
+  },
+  "after": {
+   "Live": 0,
+   "Watches": 0,
+   "Frame": 0,
+   "Seen": 14,
+   "Records": 14,
+   "FxChildren": 0,
+   "FxDescendants": 0,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 361,
+   "InstanceCount": 59234,
+   "InstancesMb": 106.68873596191406,
+   "LuaHeapMb": 773.150634765625,
+   "TotalMb": 936.3984375,
+   "ScriptHeapKb": 3008
+  },
+  "record": {
+   "Id": 14,
+   "Frames": 499,
+   "Reason": "Finished",
+   "ImpactDrawn": 1796650209.478976,
+   "Impact": 1796650209.476411,
+   "Start": 1796650202.476411,
+   "InsideAtImpact": true,
+   "FirstDrawn": 1796650202.530655,
+   "Ended": 1796650211.041677
+  },
+  "serverRecord": {
+   "Impact": 1796650209.476411,
+   "Id": 14,
+   "Resolved": 1796650209.491622,
+   "Hits": 1,
+   "LateFrames": 0.9126520156860352
+  },
+  "slamHitsDelta": 1
+ },
+ "accumulation@desktop-focused": [
+  {
+   "triggers": 1,
+   "before": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 14,
+    "Records": 14,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 361,
+    "InstanceCount": 59234,
+    "InstancesMb": 106.68873596191406,
+    "LuaHeapMb": 773.150634765625,
+    "TotalMb": 938.53515625,
+    "ScriptHeapKb": 3126
+   },
+   "peak": {
+    "Live": 1,
+    "Watches": 1,
+    "Frame": 1,
+    "Seen": 15,
+    "Records": 14,
+    "FxChildren": 1,
+    "FxDescendants": 91,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 452,
+    "InstanceCount": 59325,
+    "InstancesMb": 106.68873596191406,
+    "LuaHeapMb": 773.150634765625,
+    "TotalMb": 940.46484375,
+    "ScriptHeapKb": 3282
+   },
+   "after": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 15,
+    "Records": 15,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 361,
+    "InstanceCount": 59234,
+    "InstancesMb": 106.73390197753906,
+    "LuaHeapMb": 774.9365234375,
+    "TotalMb": 947.84765625,
+    "ScriptHeapKb": 2285
+   },
+   "clientCounts": {
+    "Played": 15,
+    "Invalid": 0,
+    "Expired": 0,
+    "Cleared": 0,
+    "Errors": 0,
+    "Finished": 14,
+    "Cancelled": 1,
+    "Far": 0,
+    "Duplicate": 0,
+    "AnchorKept": 0,
+    "Stale": 0,
+    "AnchorGone": 0
+   },
+   "drawCounts": {
+    "Drawn": 15,
+    "Layers": 45,
+    "Emitters": 480,
+    "IgnoredAddons": 0
+   },
+   "serverPending": 0,
+   "serverCounts": {
+    "Refused": 0,
+    "Resolved": 14,
+    "Sent": 15,
+    "Cancelled": 1,
+    "Hits": 12
+   },
+   "serverWorld": {
+    "before": {
+     "SlamHits": 12,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 352
+    },
+    "peak": {
+     "SlamHits": 12,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 352
+    },
+    "after": {
+     "SlamHits": 12,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 352
+    }
+   }
+  },
+  {
+   "triggers": 10,
+   "before": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 15,
+    "Records": 15,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 361,
+    "InstanceCount": 59234,
+    "InstancesMb": 106.73390197753906,
+    "LuaHeapMb": 774.9365234375,
+    "TotalMb": 949.59765625,
+    "ScriptHeapKb": 2421
+   },
+   "peak": {
+    "Live": 10,
+    "Watches": 10,
+    "Frame": 1,
+    "Seen": 25,
+    "Records": 15,
+    "FxChildren": 10,
+    "FxDescendants": 910,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 1270,
+    "InstanceCount": 60143,
+    "InstancesMb": 107.69879150390625,
+    "LuaHeapMb": 776.220947265625,
+    "TotalMb": 955.03125,
+    "ScriptHeapKb": 3430
+   },
+   "after": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 25,
+    "Records": 25,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 360,
+    "InstanceCount": 59233,
+    "InstancesMb": 107.69879150390625,
+    "LuaHeapMb": 776.220947265625,
+    "TotalMb": 959.234375,
+    "ScriptHeapKb": 2575
+   },
+   "clientCounts": {
+    "Played": 25,
+    "Invalid": 0,
+    "Expired": 0,
+    "Cleared": 0,
+    "Errors": 0,
+    "Finished": 24,
+    "Cancelled": 1,
+    "Far": 0,
+    "Duplicate": 0,
+    "AnchorKept": 0,
+    "Stale": 0,
+    "AnchorGone": 0
+   },
+   "drawCounts": {
+    "Drawn": 25,
+    "Layers": 75,
+    "Emitters": 800,
+    "IgnoredAddons": 0
+   },
+   "serverPending": 0,
+   "serverCounts": {
+    "Refused": 0,
+    "Resolved": 24,
+    "Sent": 25,
+    "Cancelled": 1,
+    "Hits": 17
+   },
+   "serverWorld": {
+    "before": {
+     "SlamHits": 12,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 352
+    },
+    "peak": {
+     "SlamHits": 12,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 351
+    },
+    "after": {
+     "SlamHits": 17,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 351
+    }
+   }
+  },
+  {
+   "triggers": 50,
+   "before": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 25,
+    "Records": 25,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 360,
+    "InstanceCount": 59233,
+    "InstancesMb": 107.69879150390625,
+    "LuaHeapMb": 776.220947265625,
+    "TotalMb": 963.08984375,
+    "ScriptHeapKb": 2677
+   },
+   "peak": {
+    "Live": 42,
+    "Watches": 42,
+    "Frame": 1,
+    "Seen": 75,
+    "Records": 33,
+    "FxChildren": 42,
+    "FxDescendants": 3822,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 4182,
+    "InstanceCount": 63055,
+    "InstancesMb": 107.69879150390625,
+    "LuaHeapMb": 776.220947265625,
+    "TotalMb": 960.2734375,
+    "ScriptHeapKb": null
+   },
+   "after": {
+    "Live": 0,
+    "Watches": 0,
+    "Frame": 0,
+    "Seen": 75,
+    "Records": 64,
+    "FxChildren": 0,
+    "FxDescendants": 0,
+    "FxFolders": 1,
+    "WorkspaceDescendants": 360,
+    "InstanceCount": 59233,
+    "InstancesMb": 107.69879150390625,
+    "LuaHeapMb": 776.220947265625,
+    "TotalMb": 925.453125,
+    "ScriptHeapKb": 3753
+   },
+   "clientCounts": {
+    "Played": 75,
+    "Invalid": 0,
+    "Expired": 0,
+    "Cleared": 0,
+    "Errors": 0,
+    "Finished": 74,
+    "Cancelled": 1,
+    "Far": 0,
+    "Duplicate": 0,
+    "AnchorKept": 0,
+    "Stale": 0,
+    "AnchorGone": 0
+   },
+   "drawCounts": {
+    "Drawn": 75,
+    "Layers": 225,
+    "Emitters": 2400,
+    "IgnoredAddons": 0
+   },
+   "serverPending": 0,
+   "serverCounts": {
+    "Refused": 0,
+    "Resolved": 74,
+    "Sent": 75,
+    "Cancelled": 1,
+    "Hits": 56
+   },
+   "serverWorld": {
+    "before": {
+     "SlamHits": 17,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 351
+    },
+    "peak": {
+     "SlamHits": 45,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 351
+    },
+    "after": {
+     "SlamHits": 56,
+     "SlamModels": 0,
+     "TelegraphFX": false,
+     "WorkspaceDescendants": 351
+    }
+   }
+  }
+ ],
+ "streamout@desktop-focused": {
+  "anchoredCue": {
+   "Y": 0,
+   "X": 0,
+   "Z": -18,
+   "Start": 1796650226.742433,
+   "Id": 76
+  },
+  "liveBeforeMove": {
+   "Live": 1,
+   "Watches": 1,
+   "Frame": 1,
+   "Seen": 76,
+   "Records": 64,
+   "FxChildren": 1,
+   "FxDescendants": 91,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 451,
+   "InstanceCount": 59324,
+   "InstancesMb": 111.80387878417969,
+   "LuaHeapMb": 780.15478515625,
+   "TotalMb": 930.53125,
+   "ScriptHeapKb": 2259
+  },
+  "teleport": "moved",
+  "streamWatch": {
+   "Gone": true,
+   "Stats": {
+    "Records": 64,
+    "Watches": 0,
+    "Live": 0,
+    "Frame": 0,
+    "Counts": {
+     "Played": 76,
+     "Invalid": 0,
+     "Expired": 0,
+     "Cleared": 0,
+     "Errors": 0,
+     "Finished": 74,
+     "Cancelled": 1,
+     "Far": 0,
+     "Duplicate": 0,
+     "AnchorKept": 0,
+     "Stale": 0,
+     "AnchorGone": 1
+    },
+    "Seen": 76
+   },
+   "After": 5.28120010002749,
+   "Root": [
+    1600,
+    2.999999761581421,
+    0
+   ]
+  },
+  "recordAnchored": {
+   "Impact": 1796650236.742433,
+   "FirstDrawn": 1796650226.792594,
+   "Start": 1796650226.742433,
+   "Id": 76,
+   "Ended": 1796650232.65933,
+   "Frames": 352,
+   "Reason": "AnchorGone"
+  },
+  "nearCueWhileBossAbsent": {
+   "cue": {
+    "Y": 0,
+    "X": 1600,
+    "Z": -20,
+    "Start": 1796650233.04214,
+    "Id": 77
+   },
+   "stats": {
+    "Records": 64,
+    "Watches": 0,
+    "Live": 1,
+    "Frame": 1,
+    "Counts": {
+     "Played": 77,
+     "Invalid": 0,
+     "Expired": 0,
+     "Cleared": 0,
+     "Errors": 0,
+     "Finished": 74,
+     "Cancelled": 1,
+     "Far": 0,
+     "Duplicate": 0,
+     "AnchorKept": 1,
+     "Stale": 0,
+     "AnchorGone": 1
+    },
+    "Seen": 77
+   },
+   "bossPresent": false
+  },
+  "farCue": {
+   "cue": {
+    "Y": 0,
+    "X": 0,
+    "Z": -18,
+    "Start": 1796650233.75915,
+    "Id": 78
+   },
+   "counts": {
+    "Played": 77,
+    "Invalid": 0,
+    "Expired": 0,
+    "Cleared": 0,
+    "Errors": 0,
+    "Finished": 74,
+    "Cancelled": 1,
+    "Far": 1,
+    "Duplicate": 0,
+    "AnchorKept": 1,
+    "Stale": 0,
+    "AnchorGone": 1
+   }
+  },
+  "home": {
+   "bossPresent": true,
+   "stats": {
+    "Records": 64,
+    "Watches": 0,
+    "Live": 0,
+    "Frame": 0,
+    "Counts": {
+     "Played": 77,
+     "Invalid": 0,
+     "Expired": 0,
+     "Cleared": 0,
+     "Errors": 0,
+     "Finished": 75,
+     "Cancelled": 1,
+     "Far": 1,
+     "Duplicate": 0,
+     "AnchorKept": 1,
+     "Stale": 0,
+     "AnchorGone": 1
+    },
+    "Seen": 78
+   }
+  },
+  "simulated": {
+   "withinReach": {
+    "cue": {
+     "Y": 0,
+     "X": 0,
+     "Z": -18,
+     "Start": 1796650237.742717,
+     "Id": 79
+    },
+    "hidden": "hidden",
+    "restored": "restored",
+    "root": [
+     0,
+     3.999999761581421,
+     0
+    ],
+    "stats": {
+     "Records": 64,
+     "Watches": 0,
+     "Live": 1,
+     "Frame": 1,
+     "Counts": {
+      "Played": 78,
+      "Invalid": 0,
+      "Expired": 0,
+      "Cleared": 0,
+      "Errors": 0,
+      "Finished": 75,
+      "Cancelled": 1,
+      "Far": 1,
+      "Duplicate": 0,
+      "AnchorKept": 2,
+      "Stale": 0,
+      "AnchorGone": 1
+     },
+     "Seen": 79
+    },
+    "record": null
+   },
+   "outOfReach": {
+    "cue": {
+     "Y": 0,
+     "X": 0,
+     "Z": -120,
+     "Start": 1796650239.42563,
+     "Id": 80
+    },
+    "hidden": "hidden",
+    "restored": "restored",
+    "root": [
+     0,
+     3.999999761581421,
+     0
+    ],
+    "stats": {
+     "Records": 64,
+     "Watches": 0,
+     "Live": 0,
+     "Frame": 0,
+     "Counts": {
+      "Played": 79,
+      "Invalid": 0,
+      "Expired": 0,
+      "Cleared": 1,
+      "Errors": 0,
+      "Finished": 75,
+      "Cancelled": 1,
+      "Far": 1,
+      "Duplicate": 0,
+      "AnchorKept": 2,
+      "Stale": 0,
+      "AnchorGone": 2
+     },
+     "Seen": 80
+    },
+    "record": {
+     "Impact": 1796650249.42563,
+     "FirstDrawn": 1796650239.476892,
+     "Start": 1796650239.42563,
+     "Id": 80,
+     "Ended": 1796650240.027109,
+     "Frames": 34,
+     "Reason": "AnchorGone"
+    }
+   }
+  },
+  "after": {
+   "Live": 0,
+   "Watches": 0,
+   "Frame": 0,
+   "Seen": 80,
+   "Records": 64,
+   "FxChildren": 0,
+   "FxDescendants": 0,
+   "FxFolders": 1,
+   "WorkspaceDescendants": 360,
+   "InstanceCount": 59233,
+   "InstancesMb": 111.87173461914062,
+   "LuaHeapMb": 782.5849609375,
+   "TotalMb": 980.2890625,
+   "ScriptHeapKb": 2334
+  }
+ },
+ "when@samsung-galaxy-a06-q01-focused": "2026-12-08 00:31:38 +1100",
+ "device@samsung-galaxy-a06-q01-focused": {
+  "Id": "samsung_galaxy_a06",
+  "Scale": 2,
+  "Height": 360,
+  "Width": 800
+ },
+ "environment@samsung-galaxy-a06-q01-focused": {
+  "Streaming": true,
+  "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+  "Viewport": "705, 338",
+  "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+  "Quality": "Enum.QualityLevel.Level01"
+ },
+ "captures@samsung-galaxy-a06-q01-focused": {
+  "folder": "outputs/research/styl-vfx/captures/readability-samsung-galaxy-a06-q01-focused",
+  "environment": {
+   "Streaming": true,
+   "StreamOutBehavior": "Enum.StreamOutBehavior.Opportunistic",
+   "Viewport": "705, 338",
+   "ModelStreaming": "Enum.ModelStreamingMode.Atomic",
+   "Quality": "Enum.QualityLevel.Level01"
+  },
+  "shots": [
+   "grassover_base.jpg",
+   "grassplayer_base.jpg",
+   "grassover_onset.jpg",
+   "grassover_mid.jpg",
+   "grassplayer_mid.jpg",
+   "grassover_late.jpg",
+   "grassplayer_late.jpg",
+   "grassover_impact.jpg",
+   "snowover_base.jpg",
+   "snowplayer_base.jpg",
+   "snowover_onset.jpg",
+   "snowover_mid.jpg",
+   "snowplayer_mid.jpg",
+   "snowover_late.jpg",
+   "snowplayer_late.jpg",
+   "snowover_impact.jpg",
+   "sandover_base.jpg",
+   "sandover_onset.jpg",
+   "sandover_mid.jpg",
+   "sandover_late.jpg",
+   "sandover_impact.jpg",
+   "basaltover_base.jpg",
+   "basaltover_onset.jpg",
+   "basaltover_mid.jpg",
+   "basaltover_late.jpg",
+   "basaltover_impact.jpg",
+   "clayover_base.jpg",
+   "clayover_onset.jpg",
+   "clayover_mid.jpg",
+   "clayover_late.jpg",
+   "clayover_impact.jpg"
+  ]
+ }
+}
