@@ -398,6 +398,9 @@
           "ClearedGround": {
             "$path": "src/shared/ClearedGround.luau"
           },
+          "CourtAftermath": {
+            "$path": "src/shared/CourtAftermath.luau"
+          },
           "HearthScene": {
             "$path": "src/shared/HearthScene.luau"
           },
@@ -1059,6 +1062,9 @@
         },
         "ClearedGround": {
           "$path": "src/client/Controllers/ClearedGround.client.luau"
+        },
+        "CourtAftermath": {
+          "$path": "src/client/Controllers/CourtAftermath.client.luau"
         },
         "HearthScene": {
           "$path": "src/client/Controllers/HearthScene.client.luau"

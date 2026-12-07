@@ -574,7 +574,7 @@ do
 	G.actors[2].Respawning = false
 	G.log.Ready = true
 	table.clear(log.Fired)
-	check("no line in the lore says what the code does", string.find(court.Lines.Sealed, "flag", 1, true) == nil and string.find(court.Lines.Sealed, "Shen", 1, true) ~= nil)
+	check("no line in the lore says what the code does", string.find(court.Lines.Sealed, "flag", 1, true) == nil and string.find(court.Lines.Sealed, "the Abbot", 1, true) ~= nil)
 
 	-- Entry: the flagged player is moved through, the fight starts, the door seals, the Twins get only them.
 	ok, why = api.traverseGate(1, gate)

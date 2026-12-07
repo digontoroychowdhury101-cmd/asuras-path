@@ -406,7 +406,7 @@ Overworld.Courts = {
 		-- Bamboo Shrine route marker at the turn along the west wall.
 		Clue = at(-2050, 178, -3210, 0),
 		Lines = {
-			Sealed = "The gate is barred from the far side. Scratched under the bar: not until Shen has fallen.",
+			Sealed = "The gate is barred from the far side. Scratched under the bar: not until the Abbot has fallen.",
 			Settling = "The court is still settling. Try the gate again shortly.",
 		},
 		-- Owed (later slice): authored meshes for the domes, arcades and statues (Opus, blender-director, heavy lock).

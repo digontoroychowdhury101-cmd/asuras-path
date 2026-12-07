@@ -1288,7 +1288,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	elseif cue.Kind == "BossPhase" or cue.Kind == "BossEnrage" then
 		self.BossPhase.Text = tostring(data.name or "")
 		if data.survivor and #self.Duo.Rows == 0 then self.BossTitle.Text = Forge.tracked(tostring(data.survivor)) end
-		self:ShowBanner(string.upper(tostring(data.name or "")), "", 2.4)
+		self:ShowBanner(string.upper(tostring(data.name or "")), tostring(data.line or ""), 2.4)
 		if data.shot == nil then self.Camera:BossShot(cue.Source, tonumber(data.duration) or 2.4) end -- handoff shots: EncounterHandoffController
 		BossMusic.set(self.BossScore, self.BossId or "", tonumber(data.phase) or 2)
 	elseif cue.Kind == "BossFinish" then
