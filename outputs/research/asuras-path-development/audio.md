@@ -505,3 +505,11 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
   - the wiring (Combat Systems' timing answers are in SFX_AUDITIONS.md section 7);
   - the `assets/CREDITS.md` line;
   - the Studio checks.
+
+## Wave 7: canon re-voices C9 and C2/C4 (8 Dec 2026, opening-voice chat, creator-approved)
+
+- **Counter (`account_get_usage`, Starter):** 11,759 of 40,000 before, 12,199 after; overage 0 USD. Each line was priced with `estimate_only` first, then generated once on `eleven_v4`, plain text, in the speaker's existing voice.
+- **Cost:** listed prices 48 (Lin, C9 greeting) + 392 (Hermit, C2/C4 weakness line) = 440, billed as listed.
+- **Files:** raw takes in `audio/voice_revoice/`; normalised with each speaker's group gain (Lin +7.3 dB, Hermit +5.1 dB) and a -2.0 dBFS limiter to `audio/normalised/voice_revoice/`; rows in `manifest_revoice.csv`; script `normalise_revoice.py`.
+- **Upload (8 Dec):** ids in `assets/CANON_REVOICE_UPLOADED.json`. Canon-world swaps them into `Voice_Lin_Greeting` and `Voice_Hermit_Weakness`.
+- **Record:** `outputs/research/opening-voice/OPENING_VO.md` section 9.

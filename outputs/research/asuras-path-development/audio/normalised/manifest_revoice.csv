@@ -1,0 +1,3 @@
+job,file,seconds,lufs_before,peak_before,gain_db,lufs_after,peak_after
+Lin,voice_revoice/lin_greeting_c9.mp3,3.63,-27.1,-10.2,7.3,-20.3,-3.3
+Hermit,voice_revoice/hermit_weakness_c2.mp3,13.17,-24.5,-4.5,5.1,-20.2,-2.3
