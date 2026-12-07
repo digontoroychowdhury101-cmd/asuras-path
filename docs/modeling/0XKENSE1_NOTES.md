@@ -398,6 +398,25 @@ Checked on 5 December 2026. Repository licences come from GitHub's licence field
 
 **Most worth trying, all permissive:** GarmentCode for cloth, Dem Bones and the MIT weight-transfer code for rigs, OpenCV or NumPy for silhouette scoring, and fake-bpy-module for writing scripts. GPL tools are approved as local tools (see above).
 
+## 14. Related repository: Blender-in-html
+
+[ruizitoestudioso-png/Blender-in-html](https://github.com/ruizitoestudioso-png/Blender-in-html), read 7 December 2026 at the creator's request. It is two days old, has 2 stars and was built with Claude and GPT. It holds single-file HTML viewers (WebGL point clouds and glowing line strands, plus a solid view, each with a GLB embedded as base64 and a download button) and two headless Blender 5.3 pipelines: a rigid-bone T. rex walk and a guitar turntable.
+
+**Licence: none.** No licence file, and the lily piece it builds on is credited to an upstream repo that also has none. Under our rules nothing in it may be copied: no code, no GLBs, no textures. The T. rex skeleton's source is not stated. The "Sunskip Armory" props are low-poly generator output and fall short of "stunning" anyway. What we can take is ideas, rebuilt in our own code.
+
+**Ideas worth taking**
+
+1. **A one-file model review page for the creator.** One HTML file with the GLB embedded, drag to orbit, zoom, spin and a lighting toggle, so the creator can inspect a model without Blender or Studio. Build our own with three.js (MIT) or `<model-viewer>` (Apache-2.0), published as a private artifact. It suits approval rounds and the matched before/after boss decimation proofs (two models side by side, one camera). Watch the size: base64 adds about a third, and a single artifact file caps at 32 MiB, so boss models may need a preview-weight GLB.
+2. **Rigid-segment rigs from empties at the joints.** When each bone is a separate rigid mesh (skeletons, armour plates, constructs, mechanical bosses), parent the pieces to joint empties instead of skinning. Joints come from each piece's end caps along its main axis. Fit one leg and mirror it with a Kabsch fit so both legs share lengths. This maps cleanly onto Roblox Motor6D rigs and our joint-chain rule: pure rotation, nothing stretches.
+3. **A walk built from foot paths and a planar 2-bone IK.** Each foot follows a stance and swing path (about 62% of the cycle on the ground, with heel roll and toe curl). The IK solves hip to knee to ankle every frame with the knee forward. The stride is searched downward until no leg over-reaches. The body bobs twice per cycle and sways; the tail runs a travelling wave, one joint per vertebra. This is a good model for quadruped and dragon gaits, and it keeps planted feet planted as our rule demands.
+4. **Blender 5.3 headless render gotcha.** It reports that `render(animation=True)` crashes in background mode on its scenes, so it renders frame by frame and joins the frames with ffmpeg. We run 5.3 headless too, so render turntables and clip previews frame by frame.
+5. **The glTF exporter splits animation per object.** It writes one clip per animated object (60 for the T. rex), and most viewers play only one. Merge them into one clip before review. Our Roblox path is FBX, but this matters for any GLB review page.
+6. **Turntable lighting for dark, glossy models.** Two tall rim strips in contrasting colours outline dark lacquer; soft key and fill with reduced specular so they don't print squares on gloss; AgX Medium High Contrast; ease-in-out holds and a seamless loop. Use this for review renders of dark bronze bells, black-scaled bosses and polished stone.
+7. **Bonsai vocabulary for the Bellwood hero tree.** Its bonsai piece builds fluted bark with shari (stripped deadwood) and jin (dead branch tips), nebari (the surface root flare), cloud-pad foliage, and sway that grows with height. These are useful terms and targets for the bare hero tree and its root grip, built in our own Blender code.
+8. **The point-and-line look as a VFX idea only.** Seeded points sampled over parametric surfaces, with short glowing strands and a breathing vertex wobble. In Roblox this would be particles or Beams, perhaps for a spirit form, not mesh art. Low priority.
+
+**Not useful:** its GLBs, its viewer code (no licence), the low-poly armoury, and the photo-to-model guitars (generator output).
+
 ## Modelling checklist (from 0xkense1)
 
 Run on every model, before export. Our rules win where they differ.
