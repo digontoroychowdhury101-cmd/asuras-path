@@ -57,7 +57,7 @@ def snapshot():
     for path in sorted((ROOT / "assets").glob("*.md")):
         files[path.relative_to(ROOT).as_posix()] = path.read_text()
     for rel in ("default.project.json", "assets/FOUNDRY_KIT_UPLOADED.json", "assets/RD_SLICE_AUDIO_UPLOADED.json", "assets/models/AsuraFoundryKit.rbxmx",
-                "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx",
+                "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/OPENING_VO_UPLOADED.json",
                 # The shared boss animation folder and the three ledgers that feed it (test_twins_entrance's registry guard).
                 "assets/animations/general_zhao/AsuraBossAnimations.model.json", "assets/animations/general_zhao/published.json",
                 "assets/animations/opening_cast/bull/published.json", "assets/animations/opening_cast/shen/published.json"):

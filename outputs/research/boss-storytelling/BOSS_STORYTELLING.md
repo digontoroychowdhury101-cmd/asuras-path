@@ -274,7 +274,7 @@ Her court, the Starless Observatory, is built and saved. Its kit swap, clips and
 | Approach: who speaks of her | The objective card uses a retired region name (C14) and the gate line names Shen (C3). Brother Ren's bowl lies on the monastery road (`BowlMemories.luau:118`) | Give the Wardens' first voice (G8) a reason to remember her. Candidate for the named wanderer: "The Oracle told the cliff house when to ring. Since the Splintering we ring by guess." It ties her to people who lost something when she paid | T1 | canon-world (wording), expansion loop (the wanderer, EX-26); low |
 | Approach: her method | Frostmere's ruined observatory reuses her kit (C5) | C5's fix makes it an older watch post of her order. A player who sees it first learns her craft before her court | T2 | Landmark loop (CANON_MAP C5); low |
 | Approach: the counter | The Hermit teaches four counters, not hers (C2) | The second node: "When the Oracle's dark pulls you in, jump out of it." (4.0.5; Bullet Jump answers Gravity, `BossEncounterRules.luau:51-55`) | T11 | canon-world (wording), elevenlabs-sfx (the clip, with the creator's yes); low |
-| Moves | Soul Spears (five), Starless Singularity and Bloodflame Ritual (`BossAttackCatalog.luau:44-48`) | No change. If her first-phase model carries five star charms, launch one Soul Spear from each | T4 | Wu and Twins session, styl-vfx; low |
+| Moves | Soul Spears (five), Starless Singularity and Bloodflame Ritual (`BossAttackCatalog.luau:44-48`) | No change. If her first-phase model carries five star charms, each charm flares during the 1.25 s windup and its light runs to one spear's start. The spears still launch from the server's row above her (`BossHazards.projectileStart`), so block and deflect timing stay true (Combat Systems, 8 December). Real origins at the charms would change BossHazards and would need Combat Systems' agreement on flight time | T4 | Wu and Twins session, styl-vfx; low |
 | Phase change | "Chained Vow" to "Vow Unmade": the phase and the skin swap land on the same server tick, the grade turns to bloodflame, and the red orbs and the halo appear (`sovereign-wu/HANDOFF.md:46-50`) | She looks up into the dome. Candidate line: "Still dark." Her star charms catch fire and become the red orbs, and the halo forms already broken. The swap lands on one tick today, so this adds a clip, a line and VFX to a moment that exists. Confirm in a two-player run that every client sees the second skin | T5, T6 | Wu and Twins session or the orchestrator's pick, elevenlabs-sfx, styl-vfx; medium |
 | Death | None | Silent | T6 | none |
 | Victory | "LEGEND FELLED" | "A CHAIN FALLS SILENT" / "Hester is at rest · n of six" | T6 | Orchestrator approves; low |
@@ -314,7 +314,7 @@ The Warden is the one boss whose arc already runs from end to end, and the other
 ### 4.8 The road enemies: Oath-Bound Monk and Unrelieved Guard
 
 Both belong to the vow-keeper family, "order members still keeping a vow" (`outputs/research/asuras-path-development/expansion/DESIGN.md:68`). They line every road, so they are the cheapest place to rehearse the bosses (T2, T3, T11).
-- Oath-Bound Monk (`CorruptWanderingMonk`, unarmed, `src/shared/WorldDefinitions.luau:397`): the Abbot's order. Two small changes. At rest, a monk kneels in prayer facing the Bellwood temple (staging, an idle). In a fight, one of his strikes hangs before it lands, as Hesitant Moon does, so the road teaches the Abbot's timing before the lake. The second is Combat Systems' call. The monk is unarmed, so this is a palm strike with the same hang, never a glaive.
+- Oath-Bound Monk (`CorruptWanderingMonk`, unarmed, `src/shared/WorldDefinitions.luau:397`): the Abbot's order. Two small changes. At rest, a monk kneels in prayer facing the Bellwood temple (staging, an idle). In a fight, one of his strikes hangs before it lands, as Hesitant Moon does, so the road teaches the Abbot's timing before the lake. The monk is unarmed, so this is a palm strike with the same hang, never a glaive. Combat Systems ruled on 8 December that the strike is a new move row (WeaponSchema), not a pose, and asked for its numbers. Proposed: startup 1.1 s, under Hesitant Moon's 1.3 s and over the 0.65 s floor; not perilous, so it teaches the wait without a threat mark; clip contact at 1.1 s, within one tick of the startup (TIMING_CONTRACT section 7); the standard 0.10 s deflect window. The clip waits for Combat Systems to confirm the numbers. The kneel and the guard's attention stance are idle poses only: the root never moves, and a kneeling monk rises inside his first attack's existing tell, so the first strike's lead matches later ones.
 - Unrelieved Guard (`CursedSwordsman`, a dao, `WorldDefinitions.luau:419`; the code calls it "the dead pagoda guard", `:423`): never relieved from its watch. At rest it stands at attention at its post, facing the road. A pair near the Twins' turn gives the rehearsal in 4.1.
 - Neither id reaches the player (4.0.7, flag 3).
 
@@ -416,8 +416,8 @@ Road enemies:
 
 | Action | Owner | Cost |
 |---|---|---|
-| The monk's hanging strike | Combat Systems | low to medium |
-| The monk's prayer idle and the guard's watch idle | Expansion loop | low |
+| The monk's hanging strike: a new move row, startup and contact 1.1 s, not perilous; the clip waits for Combat Systems' confirmation | Combat Systems | low to medium |
+| The monk's prayer idle and the guard's watch idle: no root motion; the monk rises inside his first tell | Expansion loop | low |
 | Guard pairs at the Twins' turn | Expansion loop | low |
 
 ## Sources

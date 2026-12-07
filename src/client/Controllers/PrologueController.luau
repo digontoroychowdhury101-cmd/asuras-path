@@ -3,28 +3,22 @@
 -- Opening presentation (batch 10, #43). An opaque veil covers the screen from the first frame until
 -- the avatar has loaded its appearance and settled at the spawn (the server holds respawns for
 -- 1.5 s), so no grey silhouette or half-built HUD shows through. New players (nothing kindled
--- beyond the Primal Bonfire) then see four letterboxed lines; any key, button or tap skips. The
--- camera is set behind the standing avatar before the veil lifts, and the handoff names the first
--- step (rest at the bonfire, then train at the Gateway Glade). Replayable from the Respite menu.
+-- beyond the Primal Bonfire) then see four letterboxed cards that Lin reads aloud (OpeningVoice holds
+-- the text, the clips and their timing); any key, button or tap skips. The camera is set behind the
+-- standing avatar before the veil lifts, and the handoff names the first step (rest at the bonfire,
+-- then train at the Gateway Glade). Replayable from the Respite menu.
 -- Presentation only; input is parked in menu mode while the veil is up.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
+local Voice = require(script.Parent:WaitForChild("OpeningVoice") :: ModuleScript)
 
 local P = HudKit.Palette
-local HOLD = 4.2
 local FADE = 1.1
 local LOAD_TIMEOUT = 8 -- seconds before the veil lifts even if the appearance never reports loaded
 local SETTLE = 1.6 -- spawn hold plus a beat, so the avatar is standing still when revealed
-
-local LINES: { { string } } = {
- {"Anselm devoured the souls of his disciples.", "THE JADE CATACLYSM"},
- {"The celestial pillars shattered. The Abyss awoke.", "Six Fallen Sovereigns bind the living to the dead."},
- {"You are the Emissary, a phantom without an afterlife.", "The ferryman will not carry a soul still bound by six chains."},
- {"Lay the six sovereigns to rest.", "Harvest Qi. Kindle the altars. Choose your path beyond death."},
-}
 
 local Controller = {}
 Controller.Handoff = { "WALK THE ASURA'S PATH", "Kneel at the bonfire to rest · then train at the Gateway Glade" }
@@ -93,25 +87,37 @@ function Controller.Play(ui: any, input: any, camera: any?, force: boolean?)
 			skipped = true
 		end
 	end)
-	local function fade(target: number, duration: number)
+	-- `only` fades just the card's first line and its rule, or just its second line.
+	local function fade(target: number, duration: number, only: ("Line" | "Sub")?)
 		local info = TweenInfo.new(duration, Enum.EasingStyle.Sine)
-		TweenService:Create(line, info, { TextTransparency = target, TextStrokeTransparency = if target < 1 then 0.6 else 1 }):Play()
-		TweenService:Create(sub, info, { TextTransparency = target, TextStrokeTransparency = if target < 1 then 0.7 else 1 }):Play()
-		TweenService:Create(rule, info, { BackgroundTransparency = if target < 1 then 0.38 else 1 }):Play()
+		if only ~= "Sub" then
+			TweenService:Create(line, info, { TextTransparency = target, TextStrokeTransparency = if target < 1 then 0.6 else 1 }):Play()
+			TweenService:Create(rule, info, { BackgroundTransparency = if target < 1 then 0.38 else 1 }):Play()
+		end
+		if only ~= "Line" then TweenService:Create(sub, info, { TextTransparency = target, TextStrokeTransparency = if target < 1 then 0.7 else 1 }):Play() end
 	end
-	local function hold(seconds: number)
+	local function hold(seconds: number, done: (() -> boolean)?)
 		local finish = os.clock() + seconds
-		while os.clock() < finish and not skipped do task.wait(0.05) end
+		while os.clock() < finish and not skipped and not (done and done()) do task.wait(0.05) end
 	end
 	if story then
 		hint.Text = if UserInputService.GamepadEnabled then "Press any button to skip" else "Press any key or tap to skip"
-		for _, entry in LINES do
+		hold(Voice.PreloadWait, Voice.preload()) -- Lin's clips load behind the veil; the cards never wait longer than this
+		-- Every beat is timed from the first card's start, so a slow frame never pushes the next card late.
+		local start = os.clock()
+		for _, card in Voice.Cards do
 			if skipped then break end
-			line.Text, sub.Text = entry[1], entry[2]
-			fade(0, FADE)
-			hold(FADE + HOLD)
+			line.Text, sub.Text = card.Line, card.Sub
+			fade(0, FADE, "Line")
+			hold(start + Voice.Lead - os.clock())
+			local clip = if skipped then nil else Voice.speak(card)
+			hold(start + Voice.subAt(card) - os.clock())
+			if not skipped then fade(0, FADE * 0.5, "Sub") end -- the second line appears as Lin reaches it
+			hold(start + Voice.ends(card) - os.clock())
+			Voice.hush(clip)
 			fade(1, FADE * 0.7)
-			hold(FADE * 0.7)
+			start += Voice.ends(card) + FADE * 0.7
+			hold(start - os.clock())
 		end
 	end
 	skip:Disconnect()

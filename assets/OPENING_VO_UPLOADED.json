@@ -1,0 +1,49 @@
+{
+  "note": "The prologue, read by Lin (Dec 2026): one ElevenLabs clip per opening card, loudness-normalised under outputs/research/asuras-path-development/audio/normalised/voice_opening (manifest_opening.csv). Asset ids and moderation states come from Studio Open Cloud readback (assets/v1). Only Approved rows go into PresentationAssets.Audio; any other state leaves the slot blank. Line table: outputs/research/opening-voice/OPENING_VO.md.",
+  "audio": {
+    "Voice_Opening_1": {
+      "cueKey": "Voice_Opening_1",
+      "assetId": "rbxassetid://103522478670124",
+      "operationId": "5f978439-5df2-4dbd-93a4-bd52021b8f49",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_opening/opening_1.mp3",
+      "sha256": "21ece4dbb3e076dae043317b1ae9e7d5d87bf4844b15eba0d9546e8a05125bb7",
+      "seconds": 5.72,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    },
+    "Voice_Opening_2": {
+      "cueKey": "Voice_Opening_2",
+      "assetId": "rbxassetid://73913776420918",
+      "operationId": "daa5b33f-6193-48a7-aee5-b2642ec95d63",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_opening/opening_2.mp3",
+      "sha256": "ab705407384c79dd5242247abbe92dca2abb4d625b02fd1eedb311b1e5f231b7",
+      "seconds": 8.67,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    },
+    "Voice_Opening_3": {
+      "cueKey": "Voice_Opening_3",
+      "assetId": "rbxassetid://98789531685352",
+      "operationId": "f7bcc4ae-384d-4d16-8168-8b60e92a3e59",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_opening/opening_3.mp3",
+      "sha256": "bb6b643618e26caf9baa6866369a8b05f4b644135c8586bb6a941482f313a165",
+      "seconds": 9.87,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    },
+    "Voice_Opening_4": {
+      "cueKey": "Voice_Opening_4",
+      "assetId": "rbxassetid://100419246892003",
+      "operationId": "7ed8dd5e-5d38-4e6b-bf20-7efeb51893d6",
+      "source": "outputs/research/asuras-path-development/audio/normalised/voice_opening/opening_4.mp3",
+      "sha256": "cb0814245e9fb031c87fb16f3f515ac90cc0c697a299f6062218678c9ed2e0e0",
+      "seconds": 8.83,
+      "uploaded": "2026-12-08",
+      "moderationState": "Approved",
+      "moderationChecked": "2026-12-08 (Open Cloud assets/v1 moderationResult readback)"
+    }
+  }
+}
