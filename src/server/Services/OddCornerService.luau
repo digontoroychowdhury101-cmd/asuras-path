@@ -324,6 +324,53 @@ local function build(map: Instance, room: Kit.Room)
 	models[room.Id] = m
 end
 
+local function noticeId(room: Kit.Room): string
+	return room.Id .. "Notice"
+end
+
+local function buildNotice(map: Instance, room: Kit.Room, notice: Kit.Notice)
+	local model = Instance.new("Model")
+	model.Name = noticeId(room)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local frame = CFrame.new(notice.X, notice.Y, notice.Z) * CFrame.Angles(0, math.rad(notice.Yaw), 0)
+	local function timber(name: string, size: Vector3, x: number, y: number, z: number, tint: string): Part
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CFrame = frame * CFrame.new(x, y, z)
+		part.Anchored = true
+		part.CanTouch = false
+		part.Material = Enum.Material.Wood
+		part.Color = color(tint)
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Parent = model
+		return part
+	end
+	for _, x in { -2.15, 2.15 } do
+		timber("Post", Vector3.new(0.42, 5.6, 0.5), x, 2.45, 0.18, "OldWood")
+	end
+	local board = timber("Board", Vector3.new(5.4, 2.25, 0.32), 0, 3.93, -0.11, "Whitewash")
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Front
+	face.LightInfluence = 0.4
+	face.MaxDistance = 45
+	face.Parent = board
+	local line = Instance.new("TextLabel")
+	line.Name = "Line"
+	line.BackgroundTransparency = 1
+	line.Position = UDim2.fromScale(0.08, 0.08)
+	line.Size = UDim2.fromScale(0.84, 0.84)
+	line.Font = Enum.Font.Garamond
+	line.TextColor3 = color("Soot")
+	line.TextScaled = true
+	line.TextWrapped = true
+	line.Text = notice.Line
+	line.Parent = face
+	model.Parent = map
+	models[model.Name] = model
+end
+
 local function unload(id: string)
 	for player, entry in notes do
 		if entry.Room == id then
@@ -350,8 +397,32 @@ local function regionReady(map: Instance, region: string): boolean
 	return map:GetAttribute("RegionReadySeconds_" .. region) ~= nil or map:GetAttribute("AllReadySeconds") ~= nil
 end
 
-local function flat(root: BasePart, at: Kit.Site): number
+local function flat(root: BasePart, at: { X: number, Z: number }): number
 	return math.sqrt((root.Position.X - at.X) ^ 2 + (root.Position.Z - at.Z) ^ 2)
+end
+
+local function updateSite(map: Instance, room: Kit.Room, roots: { BasePart }, notice: Kit.Notice?)
+	local at = notice or room.Site
+	local id = if notice then noticeId(room) else room.Id
+	local near = math.huge
+	for _, root in roots do
+		near = math.min(near, flat(root, at))
+	end
+	if near <= Kit.Activate then
+		idleSince[id] = nil
+		if not models[id] and regionReady(map, room.Region) then
+			if notice then
+				buildNotice(map, room, notice)
+			else
+				build(map, room)
+			end
+		end
+	elseif models[id] then
+		idleSince[id] = idleSince[id] or os.clock()
+		if os.clock() - (idleSince[id] :: number) >= Kit.UnloadAfter then
+			unload(id)
+		end
+	end
 end
 
 local function sweep(map: Instance)
@@ -363,21 +434,9 @@ local function sweep(map: Instance)
 		end
 	end
 	for _, room in Kit.Rooms do
-		local near = math.huge
-		for _, root in roots do
-			near = math.min(near, flat(root, room.Site))
-		end
-		local id = room.Id
-		if near <= Kit.Activate then
-			idleSince[id] = nil
-			if not models[id] and regionReady(map, room.Region) then
-				build(map, room)
-			end
-		elseif models[id] then
-			idleSince[id] = idleSince[id] or os.clock()
-			if os.clock() - (idleSince[id] :: number) >= Kit.UnloadAfter then
-				unload(id)
-			end
+		updateSite(map, room, roots)
+		if room.Notice then
+			updateSite(map, room, roots, room.Notice)
 		end
 	end
 	-- A half-done puzzle starts over once its player walks off.
@@ -472,6 +531,7 @@ function Service.Destroy()
 	end
 	for _, room in Kit.Rooms do
 		unload(room.Id)
+		if room.Notice then unload(noticeId(room)) end
 	end
 	table.clear(progress)
 	table.clear(lastAt)

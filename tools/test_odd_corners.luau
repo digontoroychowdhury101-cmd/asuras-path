@@ -3,7 +3,7 @@
 -- half of its acceptance:
 --   1. one room kit: a walk-in shell (footing, walls, a door gap a character walks through, a roof) and its props, at
 --      most 150 parts a room, raised near players only as Atomic models;
---   2. three rooms in three regions: a hut where a goat was taught three bells (Bellwood), a store of unlabelled bowls
+--   2. three rooms, at most two to a region (M3-05 adds three more): a hut where a goat was taught three bells (Bellwood), a store of unlabelled bowls
 --      (Saltreach) and a floor of three marked tiles (Amberfall);
 --   3. solving a room's one puzzle saves its discovery once through the real WorldService.ReadFind against the real
 --      ProfileStore and pays nothing (the tablet rule pays Qi only for NarrativeCatalog inscriptions, and these rooms
@@ -63,17 +63,17 @@ local function rowsNamed(room, name: string): { any }
 end
 
 -------------------------------------------------------------------------------------------------
--- 2. Three rooms, three regions, one puzzle and one line each
+-- 2. Six rooms, at most two to a region, one puzzle and one line each
 -------------------------------------------------------------------------------------------------
 local REGIONS = { Forest = true, GoldenRavine = true, AridBasin = true, Snowfields = true, MountainAscent = true }
-check("three rooms", #Kit.Rooms == 3, #Kit.Rooms)
+check("six rooms", #Kit.Rooms == 6, #Kit.Rooms)
 local seenIds, seenRegions = {}, {}
 for _, room in Kit.Rooms do
 	check(room.Id .. ": a unique id", not seenIds[room.Id])
 	seenIds[room.Id] = true
 	check(room.Id .. ": a region the card names", REGIONS[room.Region] == true, room.Region)
-	check(room.Id .. ": its own region", not seenRegions[room.Region], room.Region)
-	seenRegions[room.Region] = true
+	seenRegions[room.Region] = (seenRegions[room.Region] or 0) + 1
+	check(room.Id .. ": at most two rooms in its region", seenRegions[room.Region] <= 2, room.Region)
 	check(room.Id .. ": the id is a save identifier", string.match(room.Id, "^[%w_]+$") ~= nil and #room.Id <= 64)
 	check(room.Id .. ": byId finds it", Kit.byId(room.Id) == room)
 	check(room.Id .. ": not another find's id", (function()

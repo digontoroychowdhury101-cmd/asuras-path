@@ -894,7 +894,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Creator questions: (1) names "The goat's lesson", "The bowl store", "The tile floor". Right? (2) Puzzle progress lasts only for the session. Fine? (3) The rooms have no lights, only window gaps. A dim, steady light inside? (4) The bell hut and the M3-02 flat bell are on the same Hermit's road, about 500 studs apart. Fine?
 
 ### M3-05 · Odd corners: three more rooms
-- **Status:** Building (7 Dec 2026, from 03c70d4, codex builder)
+- **Status:** Built: Studio owed (7 Dec 2026). Owed: the Play probe (`tools/probes/m3_05_corners.luau`), a still of each room and its notice, and the two-player check.
 - **Creator:** Drafted by the loop, 7 Dec 2026. Approved templates T1 and T2 unchanged: three new data rows on the M3-04 kit, with the two puzzle kinds it already has (Order and Match). No new puzzle kind, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. Promoted under LOOP section 8 (D3).
 - **Size:** M · **Depends on:** M3-04 (Verified) · **Design:** EX-30 · **Template:** T1 and T2
 - **Files:**
@@ -923,6 +923,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - No change to the Bell quest or any quest.
   - Do not place a room within a planned fight zone of M1-04, M1-05 or M2-06.
 - **Evidence:**
+  - Rooms: `FisherFloats` (Snowfields, Order, 50 parts), `PorterTally` (MountainAscent, Match, 40) and `SandalRack` (Forest, Match, 41). No sound, light, Neon, particle or tween. Each clue is a new roadside notice 300+ studs away, turned to face its road within 10 degrees.
+  - `OddCornerService`: raises and takes down the three notices with their rooms (`buildNotice`, `unload`), so it changed after all. `Kit.step` and the first three rooms are untouched.
+  - `test_odd_corners`: line 69 `3` to `6`. The one-per-region rule is now at most two rooms per region, since six rooms share three regions (orchestrator decision, creator may overrule). `test_bowl_memories`: `cornerCount` 3 to 6.
+  - Tests: odd_corners_second 334/0, odd_corners 5972/0, bowl_memories 1610/0, salt_road_bandits 1665/0, easter_eggs 4467/0, cleared_ground 5215/0, progression runtime 193. Codex start, Sonnet review fixes (sandal text says three sandals; left stand moved off the wall). verify_all SUCCESS on a clean worktree.
 
 ---
 
