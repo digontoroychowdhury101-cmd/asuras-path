@@ -101,6 +101,25 @@ do
 end
 
 do
+	-- Guard tapped three times a second (every 19 ticks) with no read of the attack; the contact is swept
+	-- across one period. The rhythm sits inside DeflectSpamLockout, so the presses chain.
+	local outcomes = {}
+	for phase = 0, 18 do
+		local presses = {}
+		for k = 0, 120 + phase, 19 do table.insert(presses, k) end
+		local d, at = tapping(120 + phase, presses)
+		local outcome = strike("Jian", jianLight, d, at, {})
+		outcomes[outcome] = (outcomes[outcome] or 0) + 1
+	end
+	check("three blind taps a second never deflect a Jian light", (outcomes.Deflected or 0) == 0)
+	check("and that rhythm lets some contacts through, where a held guard lets none", (outcomes.Hit or 0) >= 3)
+	-- Deliberate presses half a second apart are not a chain: each opens its full window.
+	local slow, slowAt = tapping(62, { 30, 60 })
+	check("presses half a second apart do not chain", slow.DeflectChain == 0 and strike("Jian", jianLight, slow, slowAt, {}) == "Deflected")
+	check("the spam lockout is longer than a three-a-second rhythm", posture.DeflectSpamLockout > 19 * TICK)
+end
+
+do
 	local one, at1 = tapping(62, { 52, 60 })
 	check("one miss, then a timed press: deflected", one.DeflectChain == 1 and strike("Jian", jianLight, one, at1, {}) == "Deflected")
 	local two, at2 = tapping(61, { 52, 56, 60 })

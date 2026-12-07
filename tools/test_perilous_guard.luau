@@ -182,7 +182,7 @@ for _, attack in perilous do
 		check(attack.name .. ": the third rapid press misses it even inside its own window",
 			third.DeflectChain == 2 and Combat.isDeflectTimed(third, thirdAt)
 				and attack.strike(third, thirdAt, {}) ~= "Deflected" and third.ActiveHP < thirdHp)
-		local rested, restAt = guarding(72, function(k) return k == 40 or k == 44 or k == 48 or k == 68 end, 2)
+		local rested, restAt = guarding(84, function(k) return k == 40 or k == 44 or k == 48 or k == 80 end, 2) -- 32 ticks: past DeflectSpamLockout
 		check(attack.name .. ": after a pause the next press deflects it again",
 			rested.DeflectChain == 0 and attack.strike(rested, restAt, {}) == "Deflected")
 	else

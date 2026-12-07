@@ -92,7 +92,11 @@ local Settings = {
 		DeflectWindow = 0.10,
 		DeflectWindowMin = 0.060,
 		DeflectRecovery = 0.20,
-		DeflectSpamLockout = 0.30,
+		-- Presses closer together than this chain. At 0.30 a blind rhythm of three presses a second sat just
+		-- outside it: every press opened a full window, 37% of contacts were deflected and 5% got through, which
+		-- beat holding the guard. At 0.40 that rhythm deflects nothing and lets a quarter through, and the best
+		-- blind rhythm left (one press every 0.4 s) trades its 29% of deflects for a quarter of contacts taken.
+		DeflectSpamLockout = 0.40,
 		DeflectSpamDecay = 0.45,
 		DeflectReflectScale = 0.6,
 		DeflectMinimumReflect = 8,

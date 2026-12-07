@@ -76,7 +76,27 @@ Noted, not fixed:
 
 Checked and found sound by the reviewer: a held contact cannot resolve twice or hang; a press after the contact cannot change it; lying press stamps are clamped as for weapon contacts; every `ApplyBossAttack` caller is fire-and-forget; client and server agree on flank, link and dash aim; enemies keep the shared turn rate; no path pays a dodger twice or traps a fighter with no answer; nothing outside combat files changed.
 
-## Evidence for the current head (review fixes on top of merge `1fc2334`)
+## Batch 4: guard taps on a rhythm (tuning, one number)
+
+`Posture.DeflectSpamLockout` goes from 0.30 s to 0.40 s. Presses closer together than this chain: the second has a 55 ms window, the third 30 ms, and past that the press only guards. A timed deflect or a longer pause clears the chain.
+
+Blind taps with no read of the attack, Jian light, from `tools/combat_answer_table.luau` (the contact swept across one tap period):
+
+| Presses | Before: deflected / blocked / hit | After: deflected / blocked / hit |
+|---|---|---|
+| Every 200 ms | 0 / 100 / 0 | 0 / 100 / 0 |
+| Every 317 ms (three a second) | 37 / 58 / 5 | 0 / 74 / 26 |
+| Every 400 ms | 29 / 46 / 25 | 29 / 46 / 25 |
+| Every 500 ms | 23 / 37 / 40 | 23 / 37 / 40 |
+| Held guard, for comparison | 0 / 100 / 0 | 0 / 100 / 0 |
+
+Before, three taps a second beat a held guard outright: more than a third of contacts deflected for Qi, less stamina spent, one contact in twenty taken. After, every blind rhythm either deflects nothing or takes at least a quarter of the contacts.
+
+What it costs a player who is reading the attack: a second press within 0.4 s of a press that missed has the 55 ms window instead of the full 100 ms. A press that deflects is unaffected, so a string deflected link by link keeps its full window on every link. Lockouts of 0.45 and 0.50 were tabled too and push the same trade further; 0.40 is the smallest value that closes the three-a-second rhythm. This is a feel number: it wants the creator's hands, and reverting it is one line.
+
+The full table regenerated on batch 4 differs from `ANSWER_TABLE_BATCH1.md` in exactly three rows, the 317 ms rhythm against the Jian light, the Dao heavy and the boss thrust (37% deflected becomes 0%).
+
+## Evidence for the current head (batch 4 on top of `4c5fe93`)
 
 ### 1. Static review
 
@@ -87,11 +107,11 @@ Checked and found sound by the reviewer: a held contact cannot resolve twice or 
 
 ### 2. Local regression (offline, no Roblox runtime)
 
-Run after the merge of `origin/ux/onboarding-overhaul` (`9d9b5dc`) and the second review's fixes, 01:15 to 01:22 AEDT on 8 Dec, each suite on its own:
+Run on batch 4, 01:52 to 01:58 AEDT on 8 Dec, each suite on its own:
 
 | Suite | Result |
 |---|---|
-| `test_combat_styles` | 96 passed, 0 failed |
+| `test_combat_styles` | 100 passed, 0 failed |
 | `test_perilous_guard` | 107 passed, 0 failed |
 | `test_asura_stage2.py` | all checks passed |
 | `test_weapons_and_spells` | 404 passed |
@@ -105,12 +125,11 @@ Run after the merge of `origin/ux/onboarding-overhaul` (`9d9b5dc`) and the secon
 | `test_combat_contact` | 68 passed, 0 failed |
 | `test_movement.py` | 59 passed |
 
-Last run on `073fdfe` and not rerun since: `test_asura_stage1`, `test_asura_stage3`, `test_miniboss_reward` (16), `test_stair_deserters` (1718), `test_salt_road_bandits` (1665).
+Also passing on batch 4: `test_asura_stage1`, `test_asura_stage3`. The other suites (`test_miniboss_reward`, `test_stair_deserters`, `test_salt_road_bandits` and the rest of the 14 steps) last ran in the clean `verify_all` on `4c5fe93`.
 
-`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): no clean full run exists for this head.
+`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `4c5fe93`**, 01:34 to 01:48 AEDT on 8 Dec, all 14 steps, exit 0, place built with 414 mapped sources (log: `work/verify_batch3.log`, not in git). It ran under the Blender heavy lock while Studio was held for an Edit-mode fix, with no two-player run. It covers everything except batch 4, which changed one setting and two test files after it; the suites below were rerun on batch 4. Earlier runs, for the record:
 - Batch 1: one run returned 0 but started before the last two rule edits. A second printed SUCCESS, but I had stopped one of its children because a two-player Development run held Studio (the queue's quiet-window rule). Not clean evidence.
 - `361fec9`: a clean run failed at step 7. The movement harness had no `WeaponSchema` for `InputController`'s new require. Fixed in `073fdfe`; `test_movement.py` passes on its own.
-- A clean run is owed before the Studio turn. It waits for the two-player run to release Studio and runs under the Blender heavy lock.
 
 ### 3. Studio, single client
 
@@ -129,6 +148,6 @@ Not run.
 - Nothing on screen marks a recoiling foe or a foe held to its recovery. The HUD owner has the request (parry window from `Settings.Posture.DeflectWindow`, a clean-dodge callout, an armoured callout).
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
-- Guard tapped three times a second still deflects 37% of Jian lights. Held for tuning against the Studio baseline.
+- The tap tuning (batch 4) has not been felt in Play by anyone.
 - Locked on, the camera's body-turn (`CameraController`, about lines 485 to 501) turns the body back toward the locked foe during an off-target heavy. That file is not mine; the question is with the orchestrator.
 - Every change here also applies between players in a duel. No duel has been played on it.
