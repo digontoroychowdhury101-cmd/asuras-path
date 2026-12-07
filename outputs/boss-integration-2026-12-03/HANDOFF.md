@@ -895,7 +895,9 @@ This is the two-player result, kept apart from the single-client one (6 December
 - The Storm Crown kit.
 - The boss-storytelling items: the jade chain shard, the kneeling figure at death, the CourtAftermath row, and the Abbot's peak text.
 
-**Offline diagnosis of runs 2 and 3 (8 December).** Both failures were in the harness, not the gait code:
+## Titan gait harness: offline diagnosis of the two-player runs (8 December 2026)
+
+Runs 2 and 3 of the two-player gait check above failed in the harness, not the gait code:
 - **0° thigh turn: the camera.** `AsuraClientReady` is set just before `TitleScreen.Run` (`Bootstrap.client.luau` 283), so a test client reports ready while still on the title. Its camera is the title's, near (0, 6000, -24000), about 24,000 studs from the Titan. BossBones skips any boss beyond `CreatureMotion.Range` (260 studs) of the camera, so it rested him on every frame. The 6 December single-client run had passed the title.
 - **The Wyrm change (7e478e8) is not involved.** It adds a `Hover` profile, and `Map.Hover` is nil for the Titan, so his session build, ranges and scale are unchanged.
 - **Run 2's awaiting theory was wrong.** `AIService.SpawnBoss` calls `spawnBoss(id, false)`, so he wakes straight into Engage with the players as his roster.
