@@ -47,7 +47,7 @@ end
 -------------------------------------------------------------------------------------------------
 local warden = World.Mobs.HollowBellWarden
 local guard = Overworld.Minibosses.HollowBellWarden
-check("two scenes so far", #Kit.Scenes == 2, #Kit.Scenes)
+check("three scenes so far", #Kit.Scenes == 3, #Kit.Scenes)
 check("the kit is frozen", table.isfrozen(Kit) and table.isfrozen(Kit.Scenes) and table.isfrozen(Kit.Colors))
 local scene = Kit.byId("WardenGraves")
 check("the Warden's graves scene is found by id", scene ~= nil and scene == Kit.Scenes[1] and Kit.byId("NoSuchScene") == nil)

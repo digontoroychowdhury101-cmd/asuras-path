@@ -33,6 +33,11 @@ local ok, problem = pcall(function()
 	local birds = require(shared.WitnessBirds)
 	local crows = require(services.WitnessBirdService)
 	world = require(services.WorldService)
+	-- Studio item 7 (8 Dec): stand at a post only once every region's terrain is written. On unwritten ground Overworld
+	-- returns the player to an altar, and the post never streams.
+	local map = workspace:WaitForChild("Map_Overworld", 60)
+	local readyBy = os.clock() + 400
+	while map and not map:GetAttribute("AllReadySeconds") and os.clock() < readyBy do task.wait(1) end
 	local player = assert(waitFor(function()
 		local list = players:GetPlayers()
 		return if #list == 1 then list[1] else nil

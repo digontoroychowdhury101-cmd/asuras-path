@@ -95,6 +95,38 @@
    "uploaded": false,
    "asset_id": "rbxassetid://96590951733793"
   },
+  "Monk_HangingPalm": {
+   "slot": "CorruptWanderingMonk.HangingPalm",
+   "length": 1.55,
+   "loop": false,
+   "priority": "Action2",
+   "move": "Unarmed_HangingPalm",
+   "contacts": [
+    1.1
+   ],
+   "keyframes": 62,
+   "notes": "Hanging Palm: palm drawn to the hip and held dead still, then a low bow-stance palm-heel to the chest.",
+   "validation": {
+    "arm_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.022,
+    "hand_jerk": 0.1711,
+    "loop_seam_deg": 0.0,
+    "strike": {
+     "contact": [
+      0.12,
+      0.55,
+      -2.3
+     ],
+     "forward": 2.3,
+     "yaw": 3.0
+    }
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": null
+  },
   "Monk_Heavy": {
    "slot": "CorruptWanderingMonk.Heavy",
    "length": 0.6167,

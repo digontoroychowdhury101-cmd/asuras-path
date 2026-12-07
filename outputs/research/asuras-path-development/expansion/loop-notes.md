@@ -19,6 +19,25 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iterations 34 and 35 · M5-09, Studio item 7 and the item 18 probes (8 Dec 2026)
+
+- **M5-09** (a still bell at the Bell Terrace) landed as 9df7cb1: 39 parts, suite 434/0, review PASS, verify_all SUCCESS. Studio owed.
+- **Studio item 7** (v450, 622932121): P-02, M3-06 and M5-08 pass for one player; the M1-04 and M1-05 captains pass at the scaled pay; ordinary foes failed the probe finish. Ledger row in `work/STUDIO_QUEUE.md`.
+- **Item 18** (feb809d): the M1-04 and M1-05 probes wait out the player's stun, park idle foes and retry a survived deathblow; new M1-06 door-1 probe. READY in the queue, with M2-06 in its two-player line.
+
+What they taught:
+- **heavy.lock has a queue order** (orchestrator, 05:18): quiet windows first, then commit-unblocking verify_all runs oldest first, then Blender. A waiter takes the lock only after the chat ahead of it has had it.
+- **A pay change breaks every probe that pins pay.** P-02 doubled the salt road and scaled the stair by 2.5; the M1-04 and M1-05 probes still expected the old numbers. Grep `tools/probes/` as well as `tools/` when a card changes a value.
+- **Move a probe's player only after `AllReadySeconds`.** On unwritten ground Overworld returns the player to an altar, so a post or camp never streams in (M3-06 failed twice this way).
+- **Discovery is a sweep every 60 server ticks.** At 5 to 40 Hz a first find can take 10 s or more to pay; wait up to 60 s.
+- **A deathblow deals max(30, 60% of max health).** A fresh one-knot foe survives one; Combat Systems confirmed it is intended. A probe finishes ordinary foes with repeated deathblows, or wears them to half health first, and counts only deathblow falls.
+- **No yield between a readiness check and the action it guards.** A 0.3 s wait let the break land during the player's recovery.
+- `tools/qa/qa_inject.py` injects a `.server.luau` probe into Play; copy a probe to that name.
+
+### Next
+
+- Item 18 waits for its Studio turn. M1-07 and M1-08 wait on M1-04 and M1-05 being Verified. M3-07 is promoted on 9 Dec.
+
 ## Iterations 31 to 33 · M3-06, M5-08 and P-02 (8 Dec 2026)
 
 - **Refill:** a Sonnet drafter wrote M3-06, M3-07 and M5-09 from the idea pool. It also found that O-D18 had already answered M5-08's question 4. Today's three promotions went to M5-08, M3-06 and M5-09; M3-07 waits until 9 Dec.

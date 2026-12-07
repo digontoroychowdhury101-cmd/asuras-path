@@ -541,6 +541,11 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 
 **Build status (landmark loop, 8 Dec):**
 - Queued behind R5, in this order: the waystone, the unbarred arch, the bronze door bar, then the lookout detour.
+- **Waystone, placed (win-134, 8 Dec).** BiomeDressing `GateWaystone_Stele` (Route_Waystone_Snow) and `GateWaystone_Lantern` (Frost_Lantern) stand on the Gate Terrace pad at x -2636, west of the S1 road (34 and 38 studs from its centre), turned east down the way.
+  - The lantern stands on the way's axis (z -4720) and is built at any distance, so it stays the target from the forecourt, about 460 studs off and past the Medium reach of 420. Its glow sub carries the dusk light.
+  - Not yet: the two carved directions naming each way's view. The game has no general readable sign yet, so they wait on one.
+  - Studio owed: the look from the forecourt and from the court's door, by day and at dusk.
+- **Arch: needs its own model.** Vesperhold's Ruined_Arch has one pier snapped and rubble across its opening, so it would block the axis. The arch is a new Blender build (an unbroken low gate the way's 40-stud bed passes through).
 - Decided by the orchestrator (8 Dec, provisional; the creator can overrule):
   - The forecourt altar is `Altar_OssuaryForecourt` (Ossuary Forecourt), a new id, additive only. It stands on the forecourt's north side at (-2190, 373, -4766), off the way's axis, and is not on the tracker's long route. `tools/test_altar_ids.luau` pins every older id.
   - The court has no boss requirement: the R5 band and the border pillars already gate Frostmere.
