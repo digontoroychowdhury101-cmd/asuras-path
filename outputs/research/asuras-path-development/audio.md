@@ -498,4 +498,10 @@ Reason: the agy re-audit passed the first loop's integrity but failed its charac
 - **Cost:** 226 credits for 27 takes of 10 sounds, exactly the listed prices. This is wave 5's 226 gap: wave 5's 11,129 plus its listed 404 is this wave's before-reading, 11,533. Both waves billed their listed prices.
 - **Files:** `outputs/research/sfx-auditions-2026-12/`: raw takes in `raw/`; processed one-shots, footstep sheets and wind loops in `auditions/`, with `manifest.csv`, `metrics.json` and a listening page; the script in `scripts/`.
 - **Record:** prompts, loudness, seams, rolloff, playback limits, provisional picks and the import path are in `outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md`.
-- **Owed:** an ear ranking (agy-worker, after 22:00 on 8 Dec); the creator's yes for the 11 uploads that doc lists; then the ledger, keys, wiring, the `assets/CREDITS.md` line and the Studio checks.
+- **Uploaded (8 Dec, on the creator's yes):** 5 of the picks (`Deathblow`, `TelegraphDeflect`, `StepsStone`, `StepsSnow`, `StormHeightWind`). Ids are in `assets/SFX_AUDITIONS_UPLOADED.json`; all five were Approved at the 01:47 readback. Uploading spends no ElevenLabs credits.
+- **Owed:**
+  - the ear ranking (agy-worker, after 22:00 on 8 Dec), then up to 6 more uploads;
+  - the `PresentationAssets.Audio` keys;
+  - the wiring (Combat Systems' timing answers are in SFX_AUDITIONS.md section 7);
+  - the `assets/CREDITS.md` line;
+  - the Studio checks.

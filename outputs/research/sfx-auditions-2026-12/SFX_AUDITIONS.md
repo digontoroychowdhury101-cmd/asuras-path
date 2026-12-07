@@ -1,9 +1,10 @@
 # SFX auditions, December 2026
 
-**Status, 8 Dec 2026.**
+**Status, 8 Dec 2026 (01:40 AEDT).**
 - 10 sounds, 27 takes: generated, measured, trimmed, levelled and encoded.
-- Nothing is uploaded to Roblox and nothing is wired. Uploads wait for the creator's yes (section 9).
-- The picks in section 5 come from measurements only. No one has listened yet. agy-worker ranks the takes by ear after its quota returns (about 22:00, 8 Dec), and the creator has the final say.
+- **Uploaded:** the 5 picks with no open listening question (section 8), after the creator's yes. Ids are in `assets/SFX_AUDITIONS_UPLOADED.json`.
+- **Not wired.** Combat Systems answered the timing questions on 8 Dec (section 7); the wiring is next.
+- **Waiting for the listening ranking:** the deflect pool, guard break, perilous and clear cues and the boss slam. Their picks in section 5 come from measurements only. agy-worker ranks the takes by ear after its quota returns (about 22:00, 8 Dec), and the creator has the final say.
 
 **Owner.** elevenlabs-sfx (`local_2c2b9e64-dc0c-4c79-9c41-a83a35898387`), the sound-effects chat in `outputs/orchestration/ROSTER_2026-12-07.md`.
 
@@ -266,7 +267,7 @@ Today `SpatialAudio.play` gives every sound:
 |---|---|---|---|---|---|---|---|---|
 | Deflect | `Deflect` (today) + `Deflect2`, `Deflect3` | contact point | `GameFeelController.luau:211` and CUES `:27` | Effects | 8 / 100 | 0.85 (unchanged) | 4 | Random pick from the pool, never the same take twice running. Apply the 0.08 s drop to the pool, not per key. Keep the `ParryBass` layer. |
 | Guard break | `GuardBreak` | contact point | CUES `:31` (`Slice = "BladeClash"` today) and `:216` | Effects | 10 / 120 | 0.9 | 2 | One per target per 0.5 s. |
-| Deathblow | `Deathblow` | contact point | `GameFeelController.luau:185`: play `Deathblow` instead of the generic hit | Effects | 10 / 140 | 1.0 | 2 | One per kill. |
+| Deathblow | `Deathblow` | contact point | `GameFeelController.luau:185`: play `Deathblow` instead of the generic hit | Effects | 10 / 140 | 1.0 | 2 | One per `Deathblow` event; do not wait for `KO` (a boss can survive it). |
 | Boss slam | `BossSlam` | impact point | `GameFeelController.luau:275` (shockwave rupture) and the boss chats' own slam attacks | Effects | 30 / 300 | 1.0, with `GithubHeavyImpact` at 0.6 on top for the crack | 2 (twin bosses) | One per boss per 0.25 s. |
 | Telegraph, Deflect mark | `TelegraphDeflect` | enemy root | `ThreatCode.luau:22` (`"Bell"` today); played by `ThreatMarks.luau:198` at 0.45, pitch 1, 2 s lifetime | Effects | 20 / 150 | 0.45, then tune in Studio | 1 per enemy | Already one per mark shown. Add 0.3 s per enemy and answer, so a flickering mark does not stutter. |
 | Telegraph, Dodge mark | `TelegraphPerilous` | enemy root | `ThreatCode.luau:23` (`"ShenJadeChime"` today) | Effects | 20 / 150 | 0.45, then tune | 1 per enemy | Same. |
@@ -274,6 +275,18 @@ Today `SpatialAudio.play` gives every sound:
 | Footsteps, stone | `StepsStone` (sheet + region table) | the character's root | new client footstep controller | Effects | 4 / 45 | 0.8 own, 0.5 others | 2 per character, 8 in all | One region per foot contact, never the same region twice running. Pitch 0.93–1.07. Only characters within 45 studs. |
 | Footsteps, snow | `StepsSnow` | same | same; surface from the region or floor material | Effects | 4 / 45 | same | same | Same. |
 | Storm wind | `StormHeightWind` | 2D (SoundService) | `SoundscapeController.luau:49` (`MountainAscent`) or the Storm Crown summit zone | Ambience via `Audio.group` | none (2D) | 0.30 (the default bed gain) | 1 | Fade in and out over 2–3 s at the zone edge. |
+
+**Combat Systems' timing answers (8 Dec 2026).** These settle the questions above; nothing moves into Combat Systems' files.
+1. **One outcome stream.** Contact sounds come only from the server's combat event batch, read in `GameFeelController.OnEvent`. Inside it, `present()` handles authored moves (today only `Jian_Heavy`) and returns before the stock branch, so each event takes one path. `OnCue` carries boss cues such as `Shockwave`, never a contact outcome. The client predicts no contact, so no sound can lead the event. For a player defender the event can land up to 100 ms after the geometric contact (half the ping plus one tick, capped at 0.1 s).
+   - **Dedupe.** There is no outcome id. Authored moves key on `event.Presentation.Key` (attacker:start:defender); attacker and start alone would drop a second defender. Other events, including every boss contact, key on kind + source + target within about 0.1 s.
+   - **Deflect pool.** One Guard press can deflect two attackers in one tick (two `DeflectSpark` events, same source). Cap the pool by deflector (source) for one Deflect clip per press.
+2. **Hit-stop.** The 0.04 s `HitStop` is client presentation only; the simulation has no pause, and TIMING_CONTRACT section 8 freezes only the action layer and trail. Start impact sounds when the event arrives, before `HitStop`, as `present()` does now.
+3. **Deathblow.** One `Deathblow` event per execution (source attacker, target victim). It is not always a kill: `KO` follows only at zero health, about 1.6 s later. No `Hit` comes with it; the generic hit heard today comes from the damage branch counting `Deathblow` as damage. Play `Deathblow` on that event alone and drop the generic hit for it.
+4. **Breaks.** A guarded contact emits exactly one of `Block`, `GuardBreak`, `StanceBreak` or `KO` on the defender, so `Block` never meets a break. A perilous strike through a guard can bring `GuardBreak` then `Hit`, `CounterHit` or `Armored` on the same target, plus `StanceBreak` if the posture filled. A deflect brings `DeflectSpark` (source deflector, target attacker), plus `StanceBreak` on the attacker if its posture filled. Priority for one target in one batch: `StanceBreak`, then `GuardBreak`, then `Hit`. One per target per 0.5 s is safe (`GuardBroken` lasts 1.4 s, `StanceBroken` 2.5 s).
+5. **Threat-mark lead.** Not fixed, and not yet in the contract (Combat Systems will add a row). The mark is the `ThreatAnswer` attribute set by `AIService.syncThreat`, an ordinary replicated attribute with no timestamp. Lead to contact: mobs, the queue delay plus the move's startup; bosses' perilous melee, the startup only; shockwaves, the windup (0.9–1.8 s in data, never under 0.65 s, `BossEncounterRules.MinimumWarning`).
+   - Inside one windup the attribute stays set, and a one-tick drop restores the same mark without a second `Audio.play` (retire fade 0.35 s). A second play needs a new windup or a changed answer. The 0.3 s guard per enemy stands.
+   - `remove()` calls `Audio.stop` on the mark's sound, so a cue longer than its mark is cut when the mark goes. Keep telegraph takes inside the shortest mark (0.985 s `TelegraphDeflect` against a 0.65 s minimum windup can be cut; check in Studio).
+   - The sound plays when the mark is built, before the luminance cap admits it, so a mark that is never shown can still sound. Flag this to the `ThreatMarks` holder; it is not a sound-file fix.
 
 **Code changes the wiring needs:**
 - **Per-sound rolloff.** Either a small optional rolloff argument (or a per-key table) in `SpatialAudio.play`, or set on the returned `Sound` at each call site.
@@ -288,34 +301,44 @@ Today `SpatialAudio.play` gives every sound:
 - **Boss chats (Titan, Wyrm, Wu/Twins):** `BossSlam` in their own attack code.
 - **The holder of `SoundscapeController`, or the Wyrm chat for the Storm Crown zone:** the storm wind.
 
-## 8. Upload list (needs the creator's yes)
+## 8. Uploads
 
-If the provisional picks stand, that is **11 uploads**:
-- `deflect_a`, `deflect_b`;
-- `guardbreak_c`;
-- `deathblow_c`;
-- `bossslam_c`;
-- `tele_deflect_a`, `tele_perilous_b`, `tele_clear_a` (as a layer);
-- `steps_stone_a_sheet`, `steps_snow_a_sheet`;
-- `wind_storm_ab_loop`.
+The creator approved uploading the chosen sounds on 8 Dec (about 01:23 AEDT, in the orchestrator's chat). Picks with an open listening question (section 10, risks 1–4) wait for the ranking, so no upload is wasted on a take the ranking drops.
 
-Each counts against the account's audio upload allowance.
+**Uploaded 8 Dec 2026, 01:34–01:35 AEDT** (Open Cloud assets/v1 through the Studio MCP; ledger `assets/SFX_AUDITIONS_UPLOADED.json`):
+
+| Key | File | Asset id | Moderation (01:47 readback) |
+|---|---|---|---|
+| `Deathblow` | `deathblow_c.ogg` | 128601330262161 | Approved |
+| `TelegraphDeflect` | `tele_deflect_a.ogg` | 125898685756737 | Approved |
+| `StepsStone` | `steps_stone_a_sheet.ogg` | 107554569132087 | Approved |
+| `StepsSnow` | `steps_snow_a_sheet.ogg` | 86235133380319 | Approved |
+| `StormHeightWind` | `wind_storm_ab_loop.ogg` | 126507864916852 | Approved |
+
+**After the listening ranking (up to 6 more):**
+- the deflect pool (`deflect_a`, `deflect_b`, maybe `deflect_c`): single-channel mono and +26 to +28 dB of gain;
+- `guardbreak_c` and `tele_perilous_b`: single-channel mono;
+- `bossslam_c` and `tele_clear_a`: faint on phone speakers, so layer or regenerate first.
+
+Each upload counts against the account's audio upload allowance.
 
 ## 9. Roblox import and verification path
 
-1. **Approval.** The creator approves the list in section 8, through the orchestrator. Nothing uploads before that.
+1. **Approval.** Given 8 Dec 2026 for the chosen set, through the orchestrator (section 8).
 2. **Upload.** Use the route the 2 Dec audio and `tools/assets/upload_batch.py` used: the Studio MCP's `open_cloud_invoke`, `POST /assets/v1/assets`.
    - The `request` part: `assetType` `"Audio"`, a `displayName` such as `AP SFX GuardBreak`, and `creationContext.creator.userId` (the creator's id, as in `upload_batch.py`).
    - The `fileContent` part: the OGG, content type `audio/ogg`.
 
-   The roblox-studio MCP did not connect in this session (protocol version mismatch), so the upload runs from a session where it does.
-3. **Moderation.** Poll `GET /assets/v1/operations/{operationId}` until `done`. Record `assetId` and `moderationResult.moderationState`.
+   If the roblox-studio MCP fails with "protocol 2026-07-28 not supported", drive it through `tools/run_studiomcp.py` over stdio, as `tools/assets/upload_batch.py` does: `initialize` with protocolVersion `2025-06-18`, and set `PYTHONUTF8=1` on Windows. On 8 Dec it connected directly.
+3. **Moderation.** Poll `GET /assets/v1/operations/{operationId}` until `done`. Record `assetId` and `moderationResult.moderationState`, then re-read `GET /assets/v1/assets/{id}?readMask=moderationResult` until the state is Approved.
 4. **Ledger.** Write a new `assets/SFX_AUDITIONS_UPLOADED.json` with the same row fields as the slice ledger:
    - `cueKey`, `assetId`, `operationId`, `source`, `sha256`, `seconds`, `uploaded`, `moderationState`, `moderationChecked`;
    - plus `loop`, and `regions` for the sheets.
 
    Do not add the rows to `assets/RD_SLICE_AUDIO_UPLOADED.json`: `tools/test_slice_audio_hooks.luau:376-388` checks that it holds exactly 35 rows.
 5. **Keys.** Only Approved ids go into `PresentationAssets.Audio`; Reviewing rows stay blank, the slice ledger's rule. A Lune check, like the one in `test_slice_audio_hooks.luau`, keeps the new ledger and the keys in step.
+   - Put the keys in a block of their own. opening-voice's `Voice_Opening_1..4` block, after the comment "-- The prologue, read by Lin", sits uncommitted at the end of the `Audio` table. Patch HEAD's copy of `src/shared/PresentationAssets.luau` with only this block, never the working-tree file.
+   - The Lune shim copies only `src/`, `tools/`, `assets/*.md` and a fixed list in `tools/lune_compat.py` (from line 59). Add `assets/SFX_AUDITIONS_UPLOADED.json` to that list on a line of its own, patched onto HEAD's copy. opening-voice's uncommitted `OPENING_VO_UPLOADED.json` entry is on line 60.
    - Swap the `ThreatCode` SoundKeys only after their keys hold Approved ids: `tools/test_threat_code.luau:53` requires `Audio[SoundKey]` to exist.
    - Add the ElevenLabs line to `assets/CREDITS.md` in the same change.
 6. **Wire.** Follow section 7. Effects go to the Effects group by default; the wind goes to Ambience through `Audio.group(s, "Ambience")`.
