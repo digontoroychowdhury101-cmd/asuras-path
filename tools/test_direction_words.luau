@@ -17,6 +17,7 @@ local Overworld = require("../src/shared/Overworld")
 local World = require("../src/shared/WorldDefinitions")
 local EasterEggs = require("../src/shared/EasterEggs")
 local Crews = require("../src/shared/RobberCrews")
+local Waystones = require("../src/shared/WaystoneSigns")
 
 local passed, failed = 0, 0
 local function check(name: string, condition: any, detail: any?)
@@ -215,6 +216,36 @@ local PHRASES = {
 	{ Phrase = "east balcony", Legs = { { "east", "the bonfire to the duel court on the Promenade", BONFIRE, BALCONY } } },
 	{ Phrase = "north rim stands", Legs = { { "north", "the shrine board to the rim stands", board or BONFIRE, stands or BONFIRE } } },
 }
+-- The waystone arms (WaystoneSigns): each arm's whole line is its phrase, and its leg is its Overworld edge, read
+-- from the first node to the second. The word is the line's own, so the bearing check below is what holds it.
+local function edgeOf(key: string)
+	local a, b = string.match(key, "^(.-)>(.+)$")
+	for _, e in Overworld.Edges do
+		if (e.A == a and e.B == b) or (e.A == b and e.B == a) then
+			return a, b
+		end
+	end
+	return nil, nil
+end
+local arms = 0
+for signId, sign in Waystones.Signs do
+	for _, arm in sign.Arms do
+		arms += 1
+		local a, b = edgeOf(arm.Leg)
+		local words = compassWords(arm.Text)
+		check(string.format("%s.%s: its leg %s is an Overworld edge", signId, arm.Arm, arm.Leg), a ~= nil)
+		check(string.format("%s.%s: one compass word", signId, arm.Arm), #words == 1, arm.Text)
+		if a and b and #words == 1 then
+			table.insert(PHRASES, { Phrase = string.lower(arm.Text), Legs = { { words[1], signId .. "." .. arm.Arm .. " " .. arm.Leg, node(a), node(b) } } })
+		end
+	end
+end
+check("the Gate Terrace waystone's two arms are read", arms >= 2, arms)
+do -- teeth: the high arm called South fails against its leg
+	local a, b = edgeOf("S1_GateTerrace>S1_HeadwaterGorge")
+	check("the waystone check has teeth: the gorge arm called South fails", a ~= nil and b ~= nil
+		and #problemsIn("South · the Headwater Gorge", { { "south", "the gorge leg", node(a :: string), node(b :: string) } }) > 0)
+end
 for _, entry in PHRASES do
 	local found = problemsIn(entry.Phrase, entry.Legs)
 	check(string.format('"%s": every compass word matches its leg', entry.Phrase), #found == 0, table.concat(found, "; "))
@@ -290,6 +321,7 @@ local TEXT = {
 	"src/shared/EasterEggs.luau", -- clue boards
 	"src/shared/OddCorners.luau", -- clue notices and prompts
 	"src/shared/ForecourtCue.luau", -- the Chapter Gravedigger's call to kneel
+	"src/shared/WaystoneSigns.luau", -- the fingerpost arms at the Gate Terrace
 }
 -- RobberCrews.rumourText's axis words, checked against every crew site below.
 local AXIS_WORDS = { ["src/shared/RobberCrews.luau"] = { east = true, west = true, south = true, north = true } }
