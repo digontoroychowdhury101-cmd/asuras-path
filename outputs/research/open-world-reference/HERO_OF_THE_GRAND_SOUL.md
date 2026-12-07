@@ -1,8 +1,8 @@
 # Hero of the Grand Soul: open-world reference for Asura's Path
 
-Research chat, 7–8 December 2026 (AEDT). **Draft 1, the first checkpoint**, updated on 8 Dec with the orchestrator's decisions (R4, R5) and a direction-word audit (section 9). It covers all five questions, with the first session and the lost player in most depth. It ends with nine recommendations, and an answer to canon-world's question about the detour to the Twins' court (section 9).
+Research chat, 7–8 December 2026 (AEDT). **Draft 1, the first checkpoint**, updated on 8 Dec with the orchestrator's decisions (R4, R5), a direction-word audit (section 9) and a frame check of the videos. It covers all five questions, with the first session and the lost player in most depth. It ends with nine recommendations, and an answer to canon-world's question about the detour to the Twins' court (section 9).
 
-**Still to come.** agy can watch footage, and this draft was built from transcripts. agy's video pass waits for its quota, which returns at about 22:00 on 8 Dec. That pass will confirm or correct every row marked *(transcript)*.
+**Frame check, 8 Dec.** This draft was built from transcripts. agy could not take a YouTube link as video input, so this chat checked the key moments itself in the built-in browser, from paused frames and YouTube's preview sheets, with nothing downloaded. Sources seen on screen say *(frame)*. The check added the current opening (V6) and one boss run (V7). The frame log is [video-frames.md](video-frames.md).
 
 Deepwoken is compared in [DEEPWOKEN_COMPARISON.md](DEEPWOKEN_COMPARISON.md).
 
@@ -26,6 +26,7 @@ Deepwoken is compared in [DEEPWOKEN_COMPARISON.md](DEEPWOKEN_COMPARISON.md).
 - **`video <key>@m:ss`** comes from a video's transcript: the player's speech, plus any in-game text or narration they read aloud. The keys stand for the URLs in the table below.
   - A transcript does not show the screen, so visual claims that rest on one are marked *(transcript)*.
   - Narration and commentary are paraphrased, not quoted. Each window cited in sections 2, 3 and 6 was re-read on 7 Dec.
+- **`video <key>@m:ss (frame)`** is something seen on screen, in a paused frame of the video or in YouTube's preview sheet for it, checked on 8 Dec. On-screen text is paraphrased.
 - **`page <url>`** is a web page or API record, read on 7 Dec 2026.
 
 | Key | Video | Uploaded | Used for |
@@ -35,11 +36,14 @@ Deepwoken is compared in [DEEPWOKEN_COMPARISON.md](DEEPWOKEN_COMPARISON.md).
 | V3 | VoiderzX, "How to get to the Factory (Hero of the Grand Soul)", https://www.youtube.com/watch?v=5fM5zYR4DeQ | 27 Dec 2025 | Finding a mid-game destination; waypoints |
 | V4 | TheClawedRat, "playing a game on roblox called Hero of the Grand Soul", https://www.youtube.com/watch?v=EPyAX_XPlno | 3 Jan 2026 | A mid-game player losing the way and finding it again |
 | V5 | Corn_Stud, "Location of All Crystals in Thonia's Maw (TUTORIAL)", https://www.youtube.com/watch?v=KXFwqw2hHaM | 13 Sep 2025 | The uploader's chapter list only (the video has no transcript) |
+| V6 | Project_plays, "I found the coolest Roblox game!! \| Hero of the grand soul", https://www.youtube.com/watch?v=PdblH5ICRxs | 16 May 2026 | The current opening in the touch layout, with no speech; frames only |
+| V7 | CrossedKing, "Hero of The Grand Soul Part 1 mage no hit running all main bosses", https://www.youtube.com/watch?v=xsD82hCOdTg | 11 Jul 2026 | Part 1 of a run through every main boss, music only; frames only |
 
 **Version caution.** The game keeps changing.
 - The badge for leaving the opening area was created on 23 Oct 2025 (page badges, section 1).
 - An in-game notice read aloud in V3 announces an early-game revamp (video V3@9:53–10:02).
 - V1 predates both, so its opening may differ from today's. Where V1 and the 9 Nov session agree, the pattern survived the revamp.
+- V6 (May 2026) comes after both. Where it overlaps the 9 Nov session (rows 10a and 13), the two agree.
 
 ## 1. The game in brief
 
@@ -75,21 +79,22 @@ The rows run in the order a new player meets them. "Told" covers narration, capt
 | 3 | Save slot | Each slot shows the character's current region, level, title, play time and a stat card. A later slot read "Thonia's Maw" after the character moved there, so the slot tells a returning player where they are. | live 2026-11-09 R02, E04 |
 | 4 | Server | A server list with region filters and Quick Join. | live 2026-11-09 R03 |
 | 5 | Character | The player edits the avatar and picks a starting class. | video V1@1:05–1:49 |
-| 6 | Arrival | Narration treats the player as someone who can hear a song coming from beyond a castle. It says that leaving the void means dreaming, and tells them to follow a white light marked by bright butterflies. | video V1@1:57–2:19 |
-| 7 | First lessons | Tips say there is no parry, and that fragments are resting points with fast travel between them from their menu. Kills drop white flame dust, and resting at a fragment turns it into experience. | video V1@2:47–3:06, 5:13–5:27 |
+| 6 | Arrival | Narration treats the player as someone who can hear a song coming from beyond a castle. It says that leaving the void means dreaming, and tells them to follow a white light marked by bright butterflies. On screen, a small white wisp floats just ahead of the player. No butterflies show in the frames checked (2:05, 2:17, 2:24, 2:38). | video V1@1:57–2:19; V1@2:38 (frame) |
+| 7 | First lessons | Tips say there is no parry, and that fragments are resting points with fast travel between them from their menu. Kills drop white flame dust, and resting at a fragment turns it into experience. The current opening teaches the same in one panel, which adds that flask charges can be split between two kinds of flask. Its first fragment is a purple glow on the ground in a dark hollow, about 2.5 minutes in. | video V1@2:47–3:06, 5:13–5:27; V6@2:30, 2:40 (frame) |
 | 8 | First accident | The player fell off an edge he had not met on his first playthrough, and wondered whether the fall was intended. | video V1@4:10–4:21 |
-| 9 | Wrong way | A narration line says the song grows louder, and the player realises he has been heading the wrong way. | video V1@5:39–5:53 |
-| 10 | Boss warning | A caption warns that a strong foe is near, just before the arena. In the 9 Nov session, a foe-warning caption appeared as soon as the character walked away from the exit portal. | video V1@6:23–6:37; live 2026-11-09 INPUT_RECOVERY |
-| 11 | Tutorial boss | The Knight of The Golden Man. The player said the winning attempt was about his sixth. | page badges; video V1@6:44–9:09 |
+| 9 | Wrong way | A narration line says the song grows louder, and the player realises he has been heading the wrong way. The current opening shows the line as a caption, then asks whether the player hears it. | video V1@5:39–5:53; V6@6:31–6:36 (frame) |
+| 10 | Boss warning | A caption warns that a strong foe is near, just before the arena, and tells the player to draw on old memories. It sits low on the screen in a serif face, over a frosted path into a blue-lit cave mouth. In the 9 Nov session, a foe-warning caption appeared as soon as the character walked away from the exit portal. In the current opening the warning comes on warm orange grass, and the next caption says a feat this hard needs others' help. | video V1@6:23–6:37, 6:25 (frame); live 2026-11-09 INPUT_RECOVERY; video V6@7:31–7:36 (frame) |
+| 10a | A rest point and a way round | In the current opening, a third caption offers a way out: a white rune nearby leaves the first region without the fight. A vertical beam of white light stands beside a fragment named Entrance to Thonia, whose menu offers flasks, fast travel, storage and spell attunement. Past it, the player walks through a pale blue curtain and along a short path, and the boss leaps in about 30 s after the fragment's menu. This settles what the 9 Nov session left open: that prompt is the boss door's rest point, the curtain leads on to the boss, and the white light post is the way round (rows 11, 13). | video V6@7:41–8:28 (frame); live 2026-11-09 A08, MAP_COVERAGE |
+| 11 | Tutorial boss | The Knight of The Golden Man. The player said the winning attempt was about his sixth. In V1's build a defeated player came back just outside the boss's cave, beside a dark curved structure lit orange-red and under the region banner, and was fighting again about 7 s later. In the current opening, pale stone arches stand round the arena. That player lost at least twice to a red DEFEAT screen, came back at the door's fragment, and took the white rune instead: a prompt asked to teleport to a different server, and the badge for leaving the first region popped with the boss unbeaten. | page badges; video V1@6:44–9:09, 8:20–8:32 (frame); V6@9:00–10:32 (frame) |
 | 12 | Next goal | After the kill, narration tells the player they were chosen and names the place to go next. | video V1@9:18–9:36 |
-| 13 | Leaving the first region | In the 9 Nov 2026 build, the opening area (the First Void Sea) ends at a rock face. It holds a pale cyan curtain, flanked by two curled dragon statues on stepped plinths. The path is warm orange, and the grass turns icy white at the threshold. One prompt reads Entrance to Thonia. A white light post beside it offers Enter The Goldland, and holding E brings up a confirmation to teleport to a different server. | live 2026-11-09 R04, A08 |
-| 14 | Arrival in the new region | After about 15 s of loading, the player stands in a warm amber cave. A banner names the place at the cave mouth (Thonia's Tongue). Outside is a bright gold vista of tall, narrow pillars and one huge pointed tower, and narration names the land and its patron. | live 2026-11-09 A09–A11 |
-| 15 | The first instruction there | Narration points across the chasm as the destination. | live 2026-11-09 E02, E06 |
+| 13 | Leaving the first region | In the 9 Nov 2026 build, the opening area (the First Void Sea) ends at a rock face. It holds a pale cyan curtain, flanked by two curled dragon statues on stepped plinths. The path is warm orange, and the grass turns icy white at the threshold. One prompt reads Entrance to Thonia. A white light post beside it offers Enter The Goldland, and holding E brings up a confirmation to teleport to a different server. V6's frames show what each one does: the curtain leads on to the tutorial boss, Entrance to Thonia is the fragment at its door, and the light post leads into the next region even with the boss unbeaten (row 10a). | live 2026-11-09 R04, A08; video V6@7:46–8:09, 10:28–10:30 (frame) |
+| 14 | Arrival in the new region | After about 15 s of loading, the player stands in a warm amber cave. A banner names the place at the cave mouth (Thonia's Tongue). Outside is a bright gold vista of tall, narrow pillars and one huge pointed tower, and narration names the land and its patron. In the current opening, the region's own name hangs over a low sun as the player comes out of the dark, and the captions print the land's and the patron's names in gold. | live 2026-11-09 A09–A11; video V6@10:36, 10:53–11:03 (frame) |
+| 15 | The first instruction there | Narration points across the chasm as the destination. In the current opening, a caption says the speaker waits on the far side of the chasm. | live 2026-11-09 E02, E06; video V6@11:08–11:13 (frame) |
 | 16 | First fragment | Pressing E at a marker on the overlook unearths a pink crystal, the Fragment. Its fast travel opens the map with an illustrated preview of the selected destination. | live 2026-11-09 E09, E10 |
 | 17 | Falls | Walking off the unfenced overlook shows a loading tip. The tip says fragments refill carried items and give fast travel and levelling. The player then returns to the cave, or (once the fragment is found) beside the fragment at full health. A different drop ends in a Defeat screen. The walkable way down is a narrow notch screened by ferns. | live 2026-11-09 E03, E11, E12 |
-| 18 | Companion | A companion voice offers to travel with the player and help with strength drawn from old memories. It names the land, warns that it is unsafe and senses a haven in a small village not far east. The player reaches the town and a merchant within half a minute. | video V1@13:28–15:17 |
+| 18 | Companion | A companion voice offers to travel with the player and help with strength drawn from old memories. It names the land, warns that it is unsafe and senses a haven in a small village not far east. The player reaches the town and a merchant about half a minute later: the line ends at 14:40, a boardwalk under a pink column of light shows at 15:02, and the merchant's window at 15:14. | video V1@13:28–15:17; V1@14:40–15:14 (frame) |
 | 19 | First losses | In a 2.5-hour session the reviewer died a couple of times, nearly always by falling. The one enemy death he describes came at the very start, in about two hits, on a wrong path. He read it as the developers telling him not to go that way yet. | video V2@1:41–2:06, 3:34–3:58 |
-| 20 | Second wall | A cave prison holds ambushing skeleton archers *(transcript)*, then a boss that took the V1 player about two hours. The way on opens only after it falls. An NPC stuck in a chest asks for a key from the catacombs. | video V1@17:54–19:25, 26:38–26:56, 29:45–30:52 |
+| 20 | Second wall | A cave prison holds ambushing skeleton archers *(transcript)*, then a boss that took the V1 player about two hours. The way on opens only after it falls. An NPC stuck in a chest asks for a key from the catacombs. Frames of the prison show a dark interior behind vertical bars, and close combat with a pale, thin foe under timber beams. No archer could be picked out, so the archers stay *(transcript)*. | video V1@17:54–19:25, 26:38–26:56, 29:45–30:52; V1@18:10, 18:42 (frame) |
 
 **HUD and menus from the first view** (live 2026-11-09 R04, A01–A05, INPUT_RECOVERY):
 - **Top left:** a level card and three bars.
@@ -103,7 +108,7 @@ The rows run in the order a new player meets them. "Told" covers narration, capt
 
 1. **Instructions come as a voice in the world**: narration, captions and later a companion. Each one points at a place: beyond the castle, the white light, the far side of the chasm, the village to the east (rows 6, 12, 15, 18).
 2. **The first rest point does three jobs**: resting and levelling, fast travel, and catching falls (rows 7, 16, 17).
-3. **The first boss arrives within the first ten minutes**, announced by a caption (rows 10–11).
+3. **The first boss arrives within the first ten minutes**, announced by a caption, with a rest point at its door. Today a white rune beside that rest point lets a player leave the region without the fight (rows 10, 10a, 11).
 4. **Leaving the first region is staged as a ceremony**: a guarded doorway, a teleport, a dark cave, then a framed and lit vista with a banner (rows 13–14).
 5. **The early dangers are the ground and the wrong turn**, not the enemies (rows 8, 9, 17, 19).
 
@@ -120,12 +125,12 @@ The rows run in the order a new player meets them. "Told" covers narration, capt
 |---|---|---|---|
 | Map | A painted top-down parchment with building footprints and paths, and a region list on the left with unreached regions greyed. It has zoom buttons but no scale bar. It opens from the B menu, or from a fragment's fast travel with an illustrated preview of the selected destination. | One player found himself on it and planned a route across a bridge. He also noticed markers for things he could not reach yet, and for things he had missed. | live 2026-11-09 A02, E10; video V4@25:00–25:57, 36:35–36:46 |
 | Fast travel | Between discovered fragments, from each fragment's menu. | A player opened the list and could not remember where the entries led. | video V1@2:47–3:06; live 2026-11-09 E10; video V4@45:51–46:55 |
-| Compass | A strip at top centre with cardinal letters and a pointer. | No transcript mentions using it. | live 2026-11-09 R04 |
-| Waypoints | Added in an update around December 2025. | Noticed by a returning player. | video V3@0:09–0:19 |
+| Compass | A strip at top centre with cardinal letters and a pointer, in the touch layout too. | No transcript mentions using it. | live 2026-11-09 R04; video V6@4:41 (frame) |
+| Waypoints | Added in an update around December 2025. On screen, a round marker labelled with the destination's name floats in the world over the route ahead. | Noticed by a returning player. | video V3@0:09–0:19, 0:16 (frame) |
 | NPC and companion hints | The companion names a compass direction (east), and an NPC names a meeting place (the docks). The companion suggests going round the back of a locked door, and another NPC says where to get more echoes. | The player followed each hint, but nearly walked past the NPC he was looking for. | video V1@14:27–15:11; V3@2:56–3:04, 4:27–4:59, 10:30–10:38 |
 | A proximity line | A recurring narration line says the song grows louder near a goal. Once it adds that the place cannot be entered until it is remembered. | Players used it to notice a wrong turn and to note a place for later. | video V1@5:39–5:53; V3@13:12–13:34; V4@28:22 |
 | Sightlines | From the new region's cave mouth, the goal stands across a chasm, framed and lit. Elsewhere the goal is in view, but the straight line to it is the wrong way. | A player said out loud which way the layout wanted him to go, then deliberately went the other way. | live 2026-11-09 E02, E13; video V3@1:44–1:53; V4@28:08–28:16 |
-| Respawn points | Fragments are rest, travel and fall-recovery points. The save slot names the character's region. | Players who fell came back beside the fragment. | live 2026-11-09 E03, E11, E04 |
+| Respawn points | Fragments are rest, travel and fall-recovery points. The save slot names the character's region. A player beaten by the tutorial boss comes back at the fragment by its door, under the region's banner. | Players who fell came back beside the fragment. | live 2026-11-09 E03, E11, E04; video V1@8:25, V6@10:26 (frame) |
 | Ability and memory gates | Some places need a power the player does not have yet. One place must be "remembered" first. | Players named the requirement when they met it. | video V4@29:01–29:08; V3@13:12–13:34 |
 
 **Where players still got lost:**
@@ -171,22 +176,26 @@ The rows run in the order a new player meets them. "Told" covers narration, capt
 ## 6. Boss access
 
 - **Finding a boss.**
-  - The tutorial boss sits on the opening path, behind a warning caption (video V1@6:23–6:37).
+  - The tutorial boss sits on the opening path, behind a warning caption (video V1@6:23–6:37). Today the captions also offer a way round it (video V6@7:41 (frame); row 10a).
   - Later bosses stand as walls on the main route (video V1@26:38–26:56).
   - Some are reached through NPC leads. The NPCs that teach echoes appear only after the player first beats the Tereth boss (V3, the uploader's description).
 - **Opening the way.**
-  - Bosses open the way on (video V1@26:38–26:56).
+  - Bosses open the way on (video V1@26:38–26:56). The tutorial boss no longer does: in the current opening, the white rune at its door leads into the next region, and earns the region badge, with the boss unbeaten (video V6@10:26–10:32 (frame)).
   - Some first wins bring out new NPCs (V3 description).
   - Chapter badges hang on bosses (page badges: Goldveil Eilora).
 - **Returning and retrying.**
-  - Fragments are the respawn points, and they catch falls (live 2026-11-09 E03, E11). Whether one stands near each boss door is for the video pass to check. The best footage for it is one player's two-part run through every main boss as a mage, with music and no speech, so no transcript. Part 1 is billed as no-hit (https://www.youtube.com/watch?v=xsD82hCOdTg, 48 min, 11 Jul 2026), and part 2's description says it is not damage-free (https://www.youtube.com/watch?v=6yfR-SK77F0, 85 min, 13 Jul 2026).
+  - Fragments are the respawn points, and they catch falls (live 2026-11-09 E03, E11).
+  - **Both boss doors checked have a fragment close by.**
+    - The tutorial boss has one at its door in both builds. In V1's build, a defeated player was fighting again about 7 s after coming back (video V1@8:20–8:32 (frame)). In the current opening, the boss leaps in about 30 s after the fragment's menu, through a curtain and along a short path (video V6@7:58–8:28 (frame)).
+    - In V7, the runner unearthed a fragment at 14:20. After a short walk, a black screen and a red tunnel, a named boss's bar is up by 16:30 in a red arena (video V7@14:20–16:30 (frame)).
+    - Not checked: V7's other fights, and all of part 2, which its description says is not damage-free (https://www.youtube.com/watch?v=6yfR-SK77F0, 85 min, 13 Jul 2026). V7 is billed as no-hit and has music only.
   - Players retry a great deal: about six attempts on the tutorial boss, and about two hours on the second (video V1@8:24–9:09, 30:36–30:52).
   - Players refight bosses. People in the game's Discord talk about farming one (video V4@8:58–9:07), and the Tereth boss has to be fought again later in the story (V3 description).
   - One player believed a gold marker at a beaten boss's arena lets you skip it on return. This is unverified (video V4@22:51–23:04).
 - **Arena tasks.** Some fights add a job (video V2@8:12–8:52):
   - destroying flesh masses around the arena starts one fight;
   - in another, the boss falls over after enough damage, and the player can strike its head for heavy damage.
-- **A fixed main-boss sequence.** Players publish runs of "all main bosses", so the main bosses form a list players can name. Two videos have this in their titles: https://www.youtube.com/watch?v=xsD82hCOdTg and https://www.youtube.com/watch?v=6yfR-SK77F0.
+- **A fixed main-boss sequence.** Players publish runs of "all main bosses", so the main bosses form a list players can name. Two videos have this in their titles: V7 and https://www.youtube.com/watch?v=6yfR-SK77F0.
 
 ## 7. Recommendations for Asura's Path
 
@@ -345,7 +354,9 @@ The owners named are the sessions that hold those files today.
   - Use the geography plan's existing target for the Ashen Stair as the bar: a runback of 90 s or less from the refuge to the barrier (`GEOGRAPHY_PLAN.md`, the MountainAscent row).
 - **Why.**
   - Reference players retry bosses many times: about six attempts on the tutorial boss, and about two hours on the second (video V1@8:24–9:09, 30:36–30:52).
+  - The reference keeps those retries short. A fragment stands at the tutorial boss's door, about 7 s from the fight in the older build and about 30 s in the current one, and another stands a short walk before a later boss (section 6).
   - Long runbacks turn each retry into a chore.
+- **Not taken.** The reference now lets a player walk round its tutorial boss through a white rune at the door (row 10a). Shen's barrier stays as it is, because the project's hard limits protect it.
 - **Check.** A walker run from each court's altar to its gate, the same kind used for the Storm Trail, comes in at 90 s or less.
 - **Owner.** The boss sessions (Wyrm, Titan, Wu, and whoever holds the Twins) for their courts; the orchestrator for Baize.
 
@@ -437,14 +448,14 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
 - The other two court lines agree with the compass:
   - the Storm Trail runs toward -Z (north) to the Crown gate (`Overworld.luau:812-818`);
   - the Caravan Descent road runs toward +Z (south) to Hester's shelf, then +X (east) up the stair (`Overworld.luau:785-787`).
-- **Fix: one word in the card.** "then south along the court's west wall to its gate". It is claim C13 in canon-world's slice, and the expansion loop makes the edit (M4-05; `CANON_MAP.md` sections 2 and 5.3, draft 2). R9's bearing test stops a repeat.
+- **Fix: one word in the card.** "then south along the court's west wall to its gate". It is claim C13 in canon-world's slice (`CANON_MAP.md` sections 2 and 5.3, draft 2). **Landed on 8 Dec in 8b66385** (`Objectives.luau:249`), with R9's bearing test, `tools/test_direction_words.luau`, which the old wording fails.
 - **Audit of every other live direction line (8 Dec).** A search of `src/` for compass words in strings found no other wrong direction:
   - the Sanctuary's northern gate lies toward -Z (the region "extends north past the Ascension gate", `WorldDefinitions.luau:281`);
   - Gao's forge is the Blacksmith Loggia at the plaza's -X side, so "west of the bonfire" holds (`WorldDefinitions.luau:267`);
   - the rival's east balcony is the Promenade at +X (`WorldDefinitions.luau:268`);
   - the Hermit's crew rumours compute their compass words with north at -Z (`RobberCrews.luau:284-286`);
   - the Amberfall shrine board's "north rim stands" lie about 420 studs toward -Z of the board (`EasterEggs.luau:242-250`).
-- **One label disagrees with the compass, a minor case.** The porter's tally (Mountain Ascent) labels its three sacks West, Middle and East along its own axis. The room is turned 87°, so the "West sack" stands at the south end of the row and the "East sack" at the north end (`OddCorners.luau:466-485, 611-618`, placed by `Kit.toWorld`). The labels send no one anywhere, because the puzzle is solved by counting knots, but the prompt and the compass disagree. Labels without compass words would fix it; the odd-corners owner decides.
+- **One label disagrees with the compass, a minor case.** The porter's tally (Mountain Ascent) labels its three sacks West, Middle and East along its own axis. The room is turned 87°, so the "West sack" stands at the south end of the row and the "East sack" at the north end (`OddCorners.luau:466-485, 611-618`, placed by `Kit.toWorld`). The labels send no one anywhere, because the puzzle is solved by counting knots, but the prompt and the compass disagree. Labels without compass words would fix it. **Fixed on 8 Dec in ab7a954** (canon map C21): the prompts now name the sack by the hook, the middle sack and the sack at the far end (`OddCorners.luau:613-615`).
 - **Where "+Z is north" comes from.** The code holds two conventions.
   - The compass, the world map, the wind and the crew rumours put north at -Z, as `Overworld.luau:5` states for the whole world (`WorldMap.luau:34`, `Wind.luau:12`, `RobberCrews.luau:285`).
   - Arena code calls +Z north. An arena's default entrance is "the +Z (north) face" (`ArenaFaces.luau:3`, `BossArenas.luau:187`, `WorldDefinitions.luau:21`).
@@ -470,15 +481,15 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
 
 ## 10. Next steps
 
-1. **The video pass, when the orchestrator frees an agy slot.**
-   - Claim no slot before the orchestrator's message. After agy's quota returns (about 22:00 on 8 Dec), slot 1 goes to the Wyrm study and slot 2 to Combat Systems' review. This pass is next, ahead of the bell-pull audit (orchestrator, 8 Dec).
-   - Send one agy-worker (model haiku) to watch:
-     - Project_plays, "I found the coolest Roblox game!! | Hero of the grand soul", https://www.youtube.com/watch?v=PdblH5ICRxs (16 May 2026; the current opening; no speech);
-     - V1, 0:00–16:00;
-     - V3.
-   - The brief is in the shared notes folder: `open-world-reference-agy-brief.md`.
-   - Its timestamped notes will replace the *(transcript)* marks and fill in what the screen shows: captions, the map, the compass and the waypoint UI in motion.
-   - If time remains, it skims the boss-run videos (section 6) at the start of each fight for a fragment near the door.
+1. **The video pass is done (8 Dec).**
+   - The orchestrator gave this chat agy slot 1. agy could not take a YouTube link as video input and saw nothing, so the slot went back the same night, and this chat checked frames in the built-in browser instead.
+   - Checked:
+     - V6 end to end through its preview sheets, with paused frames at the captions, the first fragment, the boss door, both defeats, the way round and the arrival;
+     - V1 at 2:05–2:38, 6:25, 8:20–8:32, 14:40–15:14 and 18:10–18:42;
+     - V3 at 0:12–0:21;
+     - V7 through its preview sheets, with paused frames at 14:20–16:30 and 19:10–20:15.
+   - Not checked: the map in motion, the rest of V3, V7's other fights and all of part 2.
+   - The frame log is [video-frames.md](video-frames.md). One mark stays *(transcript)*: the archers in row 20.
 2. **Hand-offs made.**
    - canon-world (`local_efaaec27`) has R2, R3, R6, R9 and section 9, merged into CANON_MAP draft 2 (e6fd200) as proposals, with C13 among the slice's claims. The direction-word audit and the sack labels in section 9 went to it on 8 Dec.
    - The orchestrator relayed R1, R4, R5, R8 and section 8 to the landmark loop (`local_61c51544`), with the Golden Ravine redesign as the top item. The Storm Crown's rim lip under R4's arena rule went the same way on 8 Dec.
@@ -487,7 +498,7 @@ canon-world asks this chat how the detour from the shrine route to the Twins' co
    - pbz-wayfinding (`local_da4d4032`) landed checkpoints 1 and 2 of `outputs/research/wayfinding-pbz/ROUTE_STUDY.md` on 8 Dec (sections 1–6). Compared the same day, the two references agree, and nothing conflicts:
      - both name a far goal and a near direction early (R1; its section 6.1, item 4);
      - both lose players who hold the tools. Here, a player with the map and fast travel did not know where to go or where the entries led (video V4@45:51–46:37). There, nothing shows the route between fixed points (its section 5). R8 and R9 here, and its item 8 (a map that shows how the roads connect, from `Overworld.Edges`), answer both;
-     - both studies recommend a rest point at the boss door (R7; its item 2). Whether the Grand Soul reference has one is still open (section 6);
+     - both studies recommend a rest point at the boss door (R7; its item 2). The frame check found one at the tutorial boss's door and one a short walk before a later boss (section 6);
      - both keep our bells as landmarks and sound, never checkpoints, and our altars as the rest points (R2; its section 6.2). Its bell checkpoints and red threads set the originality limits in R2 and R6.
    - Its section 7, the Asura's Path route, is still to come; compare again when it lands. This chat's notes for it are in the shared folder (`open-world-reference-for-pbz-wayfinding.md`).
    - Boss-storytelling (`local_e963c545`) overlaps R6 and R7; canon-world merges the two.
