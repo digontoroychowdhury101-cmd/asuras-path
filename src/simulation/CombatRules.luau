@@ -1694,6 +1694,7 @@ export type Snapshot = {
 	Armored: boolean,
 	RallyActive: boolean,
 	DeathblowLocked: boolean,
+	Open: boolean, -- cannot guard or deflect right now: a deflect's recoil, or the recovery of a swing that was dodged
 	DashSeq: number,
 	ActionSeq: number,
 	DashDistance: number,
@@ -1825,6 +1826,9 @@ function Rules.pack(f: Fighter, now: number, into: buffer?, tick: number?, stamp
 	if f.State == "DeathblowAttacker" or f.State == "DeathblowVictim" then
 		flags += 32
 	end
+	if Rules.defenceLocked(f, now) then
+		flags += 64 -- a spare bit of the same byte: no size or version change
+	end
 	buffer.writeu8(b, 26, flags)
 	buffer.writeu8(b, 27, f.DashSeq)
 	buffer.writeu16(b, 28, u16(f.DashDistance, 100))
@@ -1889,6 +1893,7 @@ function Rules.unpack(b: buffer): Snapshot?
 		Armored = flag(8),
 		RallyActive = flag(16),
 		DeathblowLocked = flag(32),
+		Open = flag(64),
 		DashSeq = buffer.readu8(b, 27),
 		DashDistance = buffer.readu16(b, 28) / 100,
 		DashDirX = buffer.readi16(b, 30) / 10000,

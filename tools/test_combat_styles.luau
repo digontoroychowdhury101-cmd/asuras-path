@@ -350,6 +350,8 @@ do
 	local later = at + daoHeavy.Timing.ActiveSeconds + TICK
 	Combat.step(a, later, TICK, nil)
 	check("a dodged heavy's recovery cannot be guard-cancelled", not Combat.setGuard(a, true, later) and a.State == "Recovery")
+	local dodgedSeen = Combat.unpack(Combat.pack(a, later))
+	check("a dodged heavy's recovery shows as open in its snapshot", dodgedSeen ~= nil and dodgedSeen.Open == true)
 	check("nor deflect-cancelled", not Combat.tryDeflect(a, later, later) and not Combat.couldDefend(a, later))
 	check("so the dodger's hit lands though the attacker holds guard", (punish(d, a, later + TICK, FRONT)) == "CounterHit")
 	-- The held guard rises as soon as the swing is over.
@@ -403,6 +405,11 @@ do
 	check("a recoiling fighter cannot deflect", not Combat.tryDeflect(a, at + 2 * TICK, at + 2 * TICK))
 	check("nor defend at all", not Combat.couldDefend(a, at + 2 * TICK))
 	check("the server's buffer is told to hold a Guard press", Combat.defenceLocked(a, at + 2 * TICK))
+	-- Clients are told too, so the opening can be shown: the snapshot's Open flag.
+	local seen = Combat.unpack(Combat.pack(a, at + 2 * TICK))
+	check("a recoiling fighter's snapshot says it is open", seen ~= nil and seen.Open == true and seen.State == "Blockstun")
+	local calm = Combat.unpack(Combat.pack(d, at + 2 * TICK))
+	check("the deflector's snapshot does not", calm ~= nil and calm.Open == false)
 	local source = Combat.new(9, "Jian", T0)
 	local hp = a.ActiveHP
 	check("a blockable pulse is not guarded by a recoil", Combat.applyArea(source, a, at + 3 * TICK, 5, 5, false, true, {}) == "Hit" and a.ActiveHP < hp)
@@ -420,6 +427,8 @@ do
 	local free = at3 + Settings.Stun.DeflectRecoil + TICK
 	Combat.step(a3, free, TICK, nil)
 	check("the recoil ends on time", a3.State == "Idle" and not Combat.recoiling(a3, free))
+	local after = Combat.unpack(Combat.pack(a3, free))
+	check("and the snapshot stops saying open", after ~= nil and after.Open == false)
 	Combat.setGuard(a3, true, free)
 	check("after it a held guard blocks", (punish(d3, a3, free + TICK, FRONT)) == "Blocked")
 	-- That block's Blockstun is an ordinary one: it still guards.

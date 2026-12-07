@@ -96,7 +96,11 @@ What it costs a player who is reading the attack: a second press within 0.4 s of
 
 The full table regenerated on batch 4 differs from `ANSWER_TABLE_BATCH1.md` in exactly three rows, the 317 ms rhythm against the Jian light, the Dao heavy and the boss thrust (37% deflected becomes 0%).
 
-## Evidence for the current head (batch 4 on top of `4c5fe93`)
+## Batch 5: the opening is replicated (data only)
+
+The fighter snapshot gains `Open`, true while a fighter cannot guard or deflect: during a deflect's recoil and during the recovery of a swing that was dodged. It uses a spare bit of the existing flags byte, so the packet's size and version are unchanged. Nothing reads it yet. `CombatCallouts` still draws a recoiling foe as guarding, because the recoil is a `Blockstun`; that file belongs to the HUD owner, who has the request. Four checks in `test_combat_styles` cover the flag (104).
+
+## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
 
@@ -107,11 +111,11 @@ The full table regenerated on batch 4 differs from `ANSWER_TABLE_BATCH1.md` in e
 
 ### 2. Local regression (offline, no Roblox runtime)
 
-Run on batch 4, 01:52 to 01:58 AEDT on 8 Dec, each suite on its own:
+Run on batches 4 and 5, 01:50 to 02:00 AEDT on 8 Dec, each suite on its own:
 
 | Suite | Result |
 |---|---|
-| `test_combat_styles` | 100 passed, 0 failed |
+| `test_combat_styles` | 104 passed, 0 failed |
 | `test_perilous_guard` | 107 passed, 0 failed |
 | `test_asura_stage2.py` | all checks passed |
 | `test_weapons_and_spells` | 404 passed |
@@ -127,7 +131,7 @@ Run on batch 4, 01:52 to 01:58 AEDT on 8 Dec, each suite on its own:
 
 Also passing on batch 4: `test_asura_stage1`, `test_asura_stage3`. The other suites (`test_miniboss_reward`, `test_stair_deserters`, `test_salt_road_bandits` and the rest of the 14 steps) last ran in the clean `verify_all` on `4c5fe93`.
 
-`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `4c5fe93`**, 01:34 to 01:48 AEDT on 8 Dec, all 14 steps, exit 0, place built with 414 mapped sources (log: `work/verify_batch3.log`, not in git). It ran under the Blender heavy lock while Studio was held for an Edit-mode fix, with no two-player run. It covers everything except batch 4, which changed one setting and two test files after it; the suites below were rerun on batch 4. Earlier runs, for the record:
+`verify_all` (`ASURA_BUILD_OUTPUT=work/verify.rbxlx`): **clean on `4c5fe93`**, 01:34 to 01:48 AEDT on 8 Dec, all 14 steps, exit 0, place built with 414 mapped sources (log: `work/verify_batch3.log`, not in git). It ran under the Blender heavy lock while Studio was held for an Edit-mode fix, with no two-player run. It covers everything except batches 4 and 5, which changed one setting, one snapshot flag and two test files after it; the protocol and rule suites below were rerun on batch 5, the boss and weapon suites on batch 4. Earlier runs, for the record:
 - Batch 1: one run returned 0 but started before the last two rule edits. A second printed SUCCESS, but I had stopped one of its children because a two-player Development run held Studio (the queue's quiet-window rule). Not clean evidence.
 - `361fec9`: a clean run failed at step 7. The movement harness had no `WeaponSchema` for `InputController`'s new require. Fixed in `073fdfe`; `test_movement.py` passes on its own.
 
@@ -145,7 +149,7 @@ Not run.
 
 ## Known gaps
 
-- Nothing on screen marks a recoiling foe or a foe held to its recovery. The HUD owner has the request (parry window from `Settings.Posture.DeflectWindow`, a clean-dodge callout, an armoured callout).
+- Nothing on screen marks a recoiling foe or a foe held to its recovery; the data is now in the snapshot (`Open`). The HUD owner has the request (parry window from `Settings.Posture.DeflectWindow`, a clean-dodge callout, an armoured callout).
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) has not been felt in Play by anyone.
