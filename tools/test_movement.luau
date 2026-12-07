@@ -64,7 +64,7 @@ local function instance(class)
 	return obj
 end
 local Instance = { new = instance }
-local registry = { WorldStateController = {}, CameraController = {} }
+local registry = { WorldStateController = {}, CameraController = {}, WeaponSchema = { Weapons = {} } } -- InputController reads weapon weights only
 local folder = { WaitForChild = function(self, name) return if name == "AsurasPath" or name == "Simulation" or name == "Shared" then self else name end }
 -- Resolve replicated dependencies against the actual Rojo hierarchy, not a permissive mock.
 local function tree(children)

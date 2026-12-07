@@ -435,6 +435,9 @@ local function eligibleFor(e: Entity): InputBuffer.Filter
 			return (Schema.canAct(f.State, action, f.Stamina, f.Posture, Combat.context(f, now, extra)))
 				or (action == "Heavy" and (Schema.canAct(f.State, "Deathblow", f.Stamina, f.Posture, Combat.context(f, now, extra))))
 		end
+		if (action == "Deflect" or action == "Block") and Combat.defenceLocked(f, now) then
+			return false -- held until the recoil or the dodged recovery ends, as the rules would refuse it now
+		end
 		return (Schema.canAct(f.State, action, f.Stamina, f.Posture, Combat.context(f, now)))
 	end
 end

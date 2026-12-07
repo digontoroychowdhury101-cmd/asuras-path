@@ -195,7 +195,9 @@ local Settings = {
 		-- A dodge whose i-frames absorb a committed attack (anything but a light: heavy, running attack, weapon
 		-- art, perilous strike, area pulse, boss attack) is paid once: its stamina back, the spam decay cleared
 		-- and a little Qi. The attacker is also open to a counter-hit from the dodger until that move ends.
-		CleanEvade = { StaminaRefund = 6.0, Qi = 5 },
+		-- An area or boss contact counts only if it carries damage and posture (a burn tick does not), and one
+		-- source pays the same dodger at most once every SourceGap seconds (a lingering hazard ticks faster).
+		CleanEvade = { StaminaRefund = 6.0, Qi = 5, SourceGap = 1.0 },
 	},
 
 	Elixir = {

@@ -155,6 +155,8 @@ export type Fighter = {
 	DashSeq: number,
 	-- The current dash has been paid as a clean evade (Settings.Backdash.CleanEvade).
 	EvadePaid: boolean,
+	EvadePaidBy: number,
+	EvadePaidAt: number,
 	-- Who dodged this fighter's committed attack, and the MoveStart of that attack: their hit before the move
 	-- ends is a counter-hit.
 	EvadedBy: number,
@@ -396,6 +398,8 @@ function Rules.new(id: number, weapon: WeaponType?, now: number): Fighter
 		LastDashAt = -NEVER,
 		DashSeq = 0,
 		EvadePaid = false,
+		EvadePaidBy = 0,
+		EvadePaidAt = -NEVER,
 		EvadedBy = 0,
 		EvadedMove = -NEVER,
 		ActionSeq = 0,
@@ -1018,8 +1022,15 @@ function Rules.dodgedOpen(f: Fighter): boolean
 	return f.EvadedBy ~= 0 and f.Move ~= nil and f.MoveStart == f.EvadedMove
 end
 
+-- True while the fighter may neither guard nor deflect although its state would allow it: recoiling from a
+-- deflect, or recovering from a committed swing that was dodged. The server's input buffer asks this too, so a
+-- Guard press made inside the lock waits for it to end instead of being refused.
+function Rules.defenceLocked(f: Fighter, now: number): boolean
+	return (f.State == "Blockstun" and Rules.recoiling(f, now)) or (f.State == "Recovery" and Rules.dodgedOpen(f))
+end
+
 function Rules.tryDeflect(f: Fighter, now: number, pressTime: number?): (boolean, string)
-	if Rules.recoiling(f, now) or (f.State == "Recovery" and Rules.dodgedOpen(f)) then
+	if Rules.defenceLocked(f, now) then
 		return false, Schema.Reasons.StateLocked
 	end
 	local ok, reason = Schema.canAct(f.State, "Deflect", f.Stamina, f.Posture, Rules.context(f, now))
@@ -1051,11 +1062,8 @@ end
 -- Whether a deflect or a dash started now would be legal: a contact on a player may then wait for one that is
 -- still in flight (CharacterService bounded grace).
 function Rules.couldDefend(f: Fighter, now: number): boolean
-	if Rules.recoiling(f, now) or (f.State == "Recovery" and Rules.dodgedOpen(f)) then
-		return false
-	end
 	local ctx = Rules.context(f, now)
-	return (Schema.canAct(f.State, "Deflect", f.Stamina, f.Posture, ctx))
+	return (not Rules.defenceLocked(f, now) and (Schema.canAct(f.State, "Deflect", f.Stamina, f.Posture, ctx)))
 		or (f.RootUntil <= now and (Schema.canAct(f.State, "Dash", f.Stamina, f.Posture, ctx)))
 end
 
@@ -1068,7 +1076,7 @@ function Rules.setGuard(f: Fighter, held: boolean, now: number): (boolean, strin
 		if f.State ~= "Idle" and f.State ~= "Recovery" and f.State ~= "Hitstun" then
 			return false, Schema.Reasons.NotInWindow
 		end
-		if f.State == "Recovery" and Rules.dodgedOpen(f) then
+		if Rules.defenceLocked(f, now) then
 			return false, Schema.Reasons.StateLocked -- a dodged swing plays out; the guard rises when it ends
 		end
 		local ok, reason = Schema.canAct(f.State, "Block", f.Stamina, f.Posture, Rules.context(f, now))
@@ -1241,11 +1249,12 @@ end
 -- A contact absorbed by invulnerability. `earned` marks a committed attack (anything but a light); a dodge that
 -- absorbed one is paid once per dash (Settings.Backdash.CleanEvade). Other invulnerability earns nothing. The
 -- event's value is the stamina paid back, so a client can tell a clean dodge from a shielded body.
-local function evade(defender: Fighter, attackerId: number, events: { Event }?, earned: boolean)
+local function evade(defender: Fighter, attackerId: number, now: number, events: { Event }?, earned: boolean)
 	local paid = 0
 	if earned and defender.State == "Dashing" and not defender.EvadePaid then
 		local reward = Settings.Backdash.CleanEvade
 		defender.EvadePaid = true
+		defender.EvadePaidBy, defender.EvadePaidAt = attackerId, now
 		defender.Stamina = math.min(defender.MaxStamina, defender.Stamina + reward.StaminaRefund)
 		defender.Qi = math.min(defender.MaxQi, defender.Qi + reward.Qi)
 		defender.DashChain = 0
@@ -1260,7 +1269,10 @@ function Rules.applyArea(source: Fighter, target: Fighter, now: number, damage: 
 		return "Ignored"
 	end
 	if Rules.isInvulnerable(target, now) then
-		evade(target, source.Id, events, true)
+		-- Paid only for a real attack (a burn tick or a zero-damage probe is not one), and not again for the
+		-- same source inside CleanEvade.SourceGap, so a lingering hazard cannot be farmed.
+		local repeated = target.EvadePaidBy == source.Id and now - target.EvadePaidAt < Settings.Backdash.CleanEvade.SourceGap
+		evade(target, source.Id, now, events, damage > 0 and posture > 0 and not repeated)
 		return "Whiff"
 	end
 	if not unblockable and facing and Rules.isDeflectTimed(target, now) then
@@ -1447,12 +1459,16 @@ function Rules.resolveHit(attacker: Fighter, defender: Fighter, now: number, hit
 	local snap = hit.Snapshot or Rules.contactSnapshot(attacker, defender, at, move)
 	local defenderState: State = hit.DefenderState or snap.DefenderState
 	if snap.Invulnerable or Rules.dashCovers(defender, at) then
+		-- Both ways in tie the fighter's current dash to this contact's instant (its i-frames hold `at`, or its
+		-- press came at or before `at`), so the dash that is paid is the dash that dodged.
 		local earned = move.Kind ~= "Light" or move.Unblockable
-		if earned and defender.State == "Dashing" and attacker.Move == move then
-			-- The dodged swing is open to the dodger until it ends (the counter-hit rule below).
+		local swinging = attacker.State == "Active" or attacker.State == "Recovery"
+		if earned and defender.State == "Dashing" and attacker.Move == move and swinging then
+			-- The dodged swing is open to the dodger until it ends (the counter-hit rule below). A held-back
+			-- contact from an earlier swing of the same move finds the attacker winding up again and marks nothing.
 			attacker.EvadedBy, attacker.EvadedMove = defender.Id, attacker.MoveStart
 		end
-		evade(defender, attacker.Id, events, earned)
+		evade(defender, attacker.Id, now, events, earned)
 		return "Whiff"
 	end
 

@@ -234,6 +234,30 @@ do
 		second ~= nil and math.abs(second.Distance - Settings.Movement.DashDistance) < 1e-6)
 	check("and keeps its i-frames", Combat.applyArea(source, d, at, 20, 30, true, true, {}) == "Whiff")
 
+	-- A burn tick (damage, no posture) and a zero-damage probe pay nothing; a hazard that ticks faster than
+	-- CleanEvade.SourceGap pays the same dodger once, not on every tick.
+	local burned, burnAt = dashing({ 60 }, 63)
+	burned.Qi = 0
+	local burnSpent = burned.MaxStamina - burned.Stamina
+	check("a burn tick dodged pays nothing", Combat.applyArea(source, burned, burnAt, 4, 0, true, true, {}) == "Whiff"
+		and burned.MaxStamina - burned.Stamina == burnSpent and burned.Qi == 0)
+	check("a zero-damage probe pays nothing", Combat.applyArea(source, burned, burnAt, 0, 0, false, true, {}) == "Whiff" and burned.Qi == 0)
+	local paidTicks = 0
+	local zone = Combat.new(11, "Jian", T0)
+	defender(60 + 6 * 48, function(f, k, t)
+		local n = (k - 60) / 48 -- a dash every 0.8 s, each through a hazard tick
+		if k >= 60 and n == math.floor(n) then
+			assert(Combat.tryDash(f, "Dash", t, 1, 0, nil))
+		elseif k >= 63 and (k - 63) % 48 == 0 then
+			local events = {}
+			Combat.applyArea(zone, f, t, 20, 30, true, true, events)
+			for _, event in events do
+				if event.Kind == "Evade" and event.Value > 0 then paidTicks += 1 end
+			end
+		end
+	end)
+	check("six hazard ticks 0.8 s apart pay three dodges, not six", paidTicks == 3)
+
 	-- The same two dashes with nothing dodged between them still decay.
 	local wasted
 	defender(132, function(f, k, t)
@@ -358,10 +382,7 @@ do
 	check("the deflected attacker recoils", a.State == "Blockstun" and Combat.recoiling(a, at + TICK))
 	check("a recoiling fighter cannot deflect", not Combat.tryDeflect(a, at + 2 * TICK, at + 2 * TICK))
 	check("nor defend at all", not Combat.couldDefend(a, at + 2 * TICK))
-	check("a raised guard does not hold while recoiling", (function()
-		Combat.setGuard(a, true, at + 2 * TICK)
-		return a.State == "Blockstun"
-	end)())
+	check("the server's buffer is told to hold a Guard press", Combat.defenceLocked(a, at + 2 * TICK))
 	local source = Combat.new(9, "Jian", T0)
 	local hp = a.ActiveHP
 	check("a blockable pulse is not guarded by a recoil", Combat.applyArea(source, a, at + 3 * TICK, 5, 5, false, true, {}) == "Hit" and a.ActiveHP < hp)
@@ -388,7 +409,40 @@ do
 	-- A lag-rewound contact from before the recoil began is judged by the state it met, not by the recoil.
 	local d4, at4 = tapping(62, { 60 })
 	local _, a4 = strike("Jian", jianLight, d4, at4, {})
-	check("a moment before the recoil is not a recoil", not Combat.recoiling(a4, at4 - TICK))
+	-- A fighter that blocks a light (ordinary Blockstun), then attacks and is deflected into a recoil.
+	local function blockedThenRecoiling(): (any, number, number)
+		local held = Combat.new(7, "Jian", T0)
+		Combat.setGuard(held, true, T0 + 1)
+		local blockedAt = T0 + 1 + TICK
+		assert((punish(d4, held, blockedAt, FRONT)) == "Blocked" and held.State == "Blockstun")
+		local recoilAt = blockedAt + 0.2
+		held.Move, held.MoveStart, held.State = jianLight, recoilAt - jianLight.Timing.StartupSeconds, "Active"
+		held.StateStart, held.StateEnd = recoilAt, recoilAt + jianLight.Timing.ActiveSeconds
+		local deflector = (tapping(62, { 60 }))
+		deflector.DeflectPressedAt, deflector.StateStart = recoilAt - 2 * TICK, recoilAt - 2 * TICK
+		deflector.StateEnd = deflector.StateStart + posture.DeflectWindow + posture.DeflectRecovery
+		assert(Combat.resolveHit(held, deflector, recoilAt, FRONT, {}) == "Deflected" and Combat.recoiling(held, recoilAt + TICK))
+		return held, blockedAt, recoilAt
+	end
+	local function lateContact(id: number, stamped: number): (any, any)
+		local late = Combat.new(id, "Jian", T0)
+		late.Move, late.MoveStart, late.State = jianLight, stamped - jianLight.Timing.StartupSeconds, "Recovery"
+		return late, { Facing = true, Region = "Torso", Move = jianLight, DefenderState = "Blockstun", At = stamped }
+	end
+	-- A contact that met the earlier, ordinary Blockstun is resolved now, inside the recoil: it is still Blocked.
+	local held, blockedAt, recoilAt = blockedThenRecoiling()
+	local late, rewound = lateContact(8, blockedAt + TICK)
+	check("a rewound contact from before the recoil is judged by the guard it met", Combat.resolveHit(late, held, recoilAt + TICK, rewound, {}) == "Blocked")
+	-- The same kind of contact stamped inside the recoil is a clean hit.
+	local held2, _, recoilAt2 = blockedThenRecoiling()
+	local late2, inside = lateContact(9, recoilAt2 + TICK)
+	check("a contact stamped inside the recoil lands", Combat.resolveHit(late2, held2, recoilAt2 + 2 * TICK, inside, {}) == "Hit")
+
+	-- A recoil ended by a direct state write (the spell interrupt writes Hitstun itself) does not lock defence.
+	local d5, at5 = tapping(62, { 60 })
+	local _, a5 = strike("Jian", jianLight, d5, at5, {})
+	a5.State, a5.StateStart, a5.StateEnd = "Hitstun", at5 + TICK, at5 + TICK + 0.4
+	check("a recoil overwritten by another stun does not lock defence", not Combat.defenceLocked(a5, at5 + 2 * TICK))
 end
 
 -------------------------------------------------------------------------------------------------
