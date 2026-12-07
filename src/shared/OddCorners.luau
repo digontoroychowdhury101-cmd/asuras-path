@@ -610,9 +610,9 @@ Kit.Rooms = table.freeze({
 		Line = "Chalked by the hook: one sack for every mark.",
 		Puzzle = { Kind = "Match", Take = { "WestSack", "MiddleSack", "EastSack" }, Into = "WeighHook", Match = "WestSack" },
 		Props = {
-			{ Name = "WestSack", Action = "Take", Object = "West sack", Stand = { -3.15, 3.4 } },
+			{ Name = "WestSack", Action = "Take", Object = "Sack by the hook", Stand = { -3.15, 3.4 } },
 			{ Name = "MiddleSack", Action = "Take", Object = "Middle sack", Stand = { 0, 3.4 } },
-			{ Name = "EastSack", Action = "Take", Object = "East sack", Stand = { 3.15, 3.4 } },
+			{ Name = "EastSack", Action = "Take", Object = "Sack at the far end", Stand = { 3.15, 3.4 } },
 			{ Name = "WeighHook", Action = "Hang on", Object = "Weighing hook", Stand = { -3.4, 3.8 } },
 		},
 		Site = { X = -8195.1, Z = -4434, Y = 309.94, Floor = 312.67, Yaw = 87.11, Road = "B3_KilnWorks>M1_PassFoot", Foot = { 16, 14 },

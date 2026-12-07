@@ -927,9 +927,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - `OddCornerService`: raises and takes down the three notices with their rooms (`buildNotice`, `unload`), so it changed after all. `Kit.step` and the first three rooms are untouched.
   - `test_odd_corners`: line 69 `3` to `6`. The one-per-region rule is now at most two rooms per region, since six rooms share three regions (orchestrator decision, creator may overrule). `test_bowl_memories`: `cornerCount` 3 to 6.
   - Tests: odd_corners_second 334/0, odd_corners 5972/0, bowl_memories 1610/0, salt_road_bandits 1665/0, easter_eggs 4467/0, cleared_ground 5215/0, progression runtime 193. Codex start, Sonnet review fixes (sandal text says three sandals; left stand moved off the wall). verify_all SUCCESS on a clean worktree.
+  - Follow-up (canon map C21, 8 Dec): the porter's sack prompts used compass words that the room's turn reversed. They now read "Sack by the hook", "Middle sack" and "Sack at the far end" (the suite caps a prompt at 24 characters). Part names and the Match are unchanged. Landed with M3-06.
 
 ### M3-06 · Witness birds: a fourth story across the Saltreach and Frostmere
-- **Status:** Building (8 Dec 2026, from a0112d0, codex builder; promoted the same day)
+- **Status:** Built: Studio owed (8 Dec 2026). Owed: the Play probe (`tools/probes/m3_06_crows.luau`), a still at each post, and the two-player check.
 - **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged: one more story and two more crows on the M3-03 kit, with its rules, prompt, client crow and caw as they are. No new sound, no Essence, no save change beyond the set-only discovery that `WorldService.ReadFind` already writes, no new region, no quest touched. Promoted under LOOP section 8 (D3).
 - **Size:** S · **Depends on:** M3-03 (Verified for one player) · **Design:** EX-31 · **Template:** T5
 - **Files:**
@@ -954,6 +955,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - Do not edit any tablet, notice or dialogue node. The new story needs no clue elsewhere.
   - No change to `ProfileStore`, `WorldService` or any quest.
 - **Evidence:**
+  - Rows: story `TheSameQuestion`; crows `CrowCountSalt` (AridBasin, place `SaltreachRoad`, 28.5 studs off the Caravan Descent road, east of Qasr Melh) and `CrowCountFrost` (Snowfields, place `FrostmereRoad`, 28.5 studs off the White Pass road). Each line is 16 words. The kit's functions, service, client and M3-03's rows are unchanged.
+  - Existing suites, data and count lines only: `test_witness_birds` stories 3 to 4 and crows 6 to 8. Its `PLACES` table gains the two new places, and a `CROWS_AT` table keeps the original three at exactly two crows each and the new ones at one. `test_odd_corners:472` and `test_bowl_memories:236` change `crowCount` from 6 to 8.
+  - Tests: witness_birds_second 219/0 (keep-outs include M3-05's rooms and notices, the Canyon Tomb camp, the M1-04 and M2-06 fight zones, every guard at 300 studs and Qasr Melh's streets), witness_birds 3809/0, bowl_memories 1616/0, progression runtime 193. verify_all SUCCESS on a clean worktree.
+  - Codex build. Sonnet review FAIL on one gap: the keep-outs missed M3-05's notices. Fixed, then re-run.
 
 ### M3-07 · Walls that remember: the Wardens' cord store in Amberfall Ravine
 - **Status:** Proposed

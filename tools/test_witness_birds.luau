@@ -55,12 +55,13 @@ local function segDist(px: number, pz: number, ax: number, az: number, bx: numbe
 end
 
 -------------------------------------------------------------------------------------------------
--- 1. The fixed list: three stories, two halves each, six crows in three places
+-- 1. The fixed list: four stories, two halves each, eight crows in five places (M3-06 adds two)
 -------------------------------------------------------------------------------------------------
-check("three stories", #Kit.Stories == 3, #Kit.Stories)
-check("six crows", #Kit.Crows == 6, #Kit.Crows)
+check("four stories", #Kit.Stories == 4, #Kit.Stories)
+check("eight crows", #Kit.Crows == 8, #Kit.Crows)
 check("the list is fixed (frozen)", table.isfrozen(Kit.Stories) and table.isfrozen(Kit.Crows) and table.isfrozen(Kit))
-local PLACES = { BellTerraceRoad = "Forest", QasrMelh = "AridBasin", AshenStair = "MountainAscent" }
+local PLACES = { BellTerraceRoad = "Forest", QasrMelh = "AridBasin", AshenStair = "MountainAscent", SaltreachRoad = "AridBasin", FrostmereRoad = "Snowfields" }
+local CROWS_AT = { BellTerraceRoad = 2, QasrMelh = 2, AshenStair = 2, SaltreachRoad = 1, FrostmereRoad = 1 }
 local perPlace: { [string]: number } = {}
 local seen: { [string]: boolean } = {}
 local function foreignId(id: string): boolean
@@ -79,7 +80,7 @@ for _, crow in Kit.Crows do
 	check(crow.Id .. ": a unique id", not seen[crow.Id] and string.match(crow.Id, "^[%w_]+$") ~= nil)
 	seen[crow.Id] = true
 	check(crow.Id .. ": byId finds it", Kit.byId(crow.Id) == crow)
-	check(crow.Id .. ": one of the three places, in its region", PLACES[crow.Place] == crow.Region, crow.Place)
+	check(crow.Id .. ": one of the known places, in its region", PLACES[crow.Place] == crow.Region, crow.Place)
 	perPlace[crow.Place] = (perPlace[crow.Place] or 0) + 1
 	local story = Kit.story(crow.Story)
 	check(crow.Id .. ": belongs to a story as its stated half", story ~= nil and (crow.Half == 1 or crow.Half == 2) and story.Halves[crow.Half] == crow.Id)
@@ -87,7 +88,7 @@ for _, crow in Kit.Crows do
 	check(crow.Id .. ": its footing colour and stone are known", Kit.Colors[crow.Stone] ~= nil and #crow.StoneMaterial > 0)
 end
 for place in PLACES do
-	check(place .. ": two crows", perPlace[place] == 2, perPlace[place])
+	check(place .. ": " .. CROWS_AT[place] .. " crow(s)", perPlace[place] == CROWS_AT[place], perPlace[place])
 end
 check("Kit.byId refuses an unknown id", Kit.byId("NoSuchCrow") == nil and Kit.story("NoSuchStory") == nil)
 for _, story in Kit.Stories do

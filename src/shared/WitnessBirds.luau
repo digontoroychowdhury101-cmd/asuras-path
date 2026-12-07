@@ -30,7 +30,7 @@ export type Crow = {
 	Id: string,
 	Story: string, -- the story's id, which is also the discovery saved once both halves are heard
 	Half: number, -- 1 or 2
-	Place: string, -- BellTerraceRoad, QasrMelh or AshenStair
+	Place: string, -- BellTerraceRoad, QasrMelh, AshenStair, SaltreachRoad or FrostmereRoad
 	Region: string,
 	Line: string,
 	Phase: number, -- seconds added to the idle clock, so no two crows move together
@@ -85,6 +85,7 @@ Kit.Stories = table.freeze({
 	table.freeze({ Id = "TheShortRope", Name = "The short rope", Halves = table.freeze({ "CrowRopeTerrace", "CrowRopeStair" }) }),
 	table.freeze({ Id = "TheSevenBowls", Name = "The seven bowls", Halves = table.freeze({ "CrowBowlsMarket", "CrowBowlsTerrace" }) }),
 	table.freeze({ Id = "TheStairRoll", Name = "The Stair roll", Halves = table.freeze({ "CrowRollStair", "CrowRollMarket" }) }),
+	table.freeze({ Id = "TheSameQuestion", Name = "The same question", Halves = table.freeze({ "CrowCountSalt", "CrowCountFrost" }) }),
 } :: { Story })
 
 -- The six crows. Spots come from a scan beside each road (tools/test_witness_birds.luau re-checks them): level ground a
@@ -132,6 +133,20 @@ Kit.Crows = table.freeze({
 		Stone = "Sandstone", StoneMaterial = "Sandstone",
 		Site = { X = -8926.3, Z = -3037.3, Y = 153.501, Floor = 155.81, Yaw = 35.82, Road = "B3_KilnWorks>B4_SaltPan", Foot = { 2.6, 2.6 },
 			Why = "Beside Qasr Melh's street among the west stalls, 15 studs off its middle, between a stall and a lantern line" },
+	},
+	{
+		Id = "CrowCountSalt", Story = "TheSameQuestion", Half = 1, Place = "SaltreachRoad", Region = "AridBasin", Phase = 0.8, Turn = 18,
+		Line = "The salt buyer asked what six chains weigh, and I told him I only count them.",
+		Stone = "Sandstone", StoneMaterial = "Sandstone",
+		Site = { X = -7865.8, Z = -2814.0, Y = 155.320, Floor = 157.730, Yaw = -87.17, Road = "B1_CaravanDescent>Altar_BasinCistern", Foot = { 2.6, 2.6 },
+			Why = "Level sand 28.5 studs off the Caravan Descent road to the Basin Cistern, east of Qasr Melh" },
+	},
+	{
+		Id = "CrowCountFrost", Story = "TheSameQuestion", Half = 2, Place = "FrostmereRoad", Region = "Snowfields", Phase = 6.4, Turn = -18,
+		Line = "The grave-digger asked too, and when I told him the same, he took off his hat.",
+		Stone = "Granite", StoneMaterial = "Slate",
+		Site = { X = -3747.1, Z = -6664.0, Y = 628.587, Floor = 630.947, Yaw = 175.00, Road = "Altar_SnowRefuge>S5_WhitePass", Foot = { 2.6, 2.6 },
+			Why = "Level snow 28.5 studs off the White Pass road, just past Snow Refuge" },
 	},
 } :: { Crow })
 
