@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the three-answer combat battery in a running Studio Play session (local QA only).
 
-    python3 tools/qa/combat_styles_run.py STUDIO LABEL ENCOUNTER [quick]
+    python3 tools/qa/combat_styles_run.py STUDIO LABEL ENCOUNTER [quick | TRIALS]
 
 STUDIO is a substring of the place name or an id prefix. Press Play first (one player) and wait for the
 world. LABEL names the build under test (for example baseline-9d9b5dc); ENCOUNTER is one of the keys of
@@ -30,8 +30,8 @@ ROOT = HERE.parents[1]
 
 # key: (name fragment of the foe, x, z of its post, stand-off in studs, weapon forced on the player)
 ENCOUNTERS = {
-    'B1_monk': ('Oath-Bound Monk', 0, -786, 6, 'Jian'),
-    'B1_swordsman': ('Unrelieved Guard', 0, -960, 6, 'Jian'),
+    'B1_monk': ('Oath-Bound Monk', -2540, -1601, 6, 'Jian'),
+    'B1_swordsman': ('Unrelieved Guard', -2750, -1855, 6, 'Jian'),
     'B1_yard': ('Sparring Phantom', 15, -705, 6, 'Jian'),
 }
 
@@ -74,7 +74,7 @@ def main() -> int:
         return 2
     want, label, encounter = sys.argv[1:4]
     quick = len(sys.argv) > 4 and sys.argv[4] == 'quick'
-    n = 2 if quick else 8
+    n = 2 if quick else int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else 8
     kind, x, z, distance, weapon = ENCOUNTERS[encounter]
     client = studio_mcp.Client()
     try:
@@ -85,7 +85,8 @@ def main() -> int:
         out = [f'label {label}', f'encounter {encounter}', f'started {datetime.datetime.now().isoformat(timespec="seconds")}', '']
 
         def op(name: str, *args) -> str:
-            reply = call(client, sid, INVOKE % ', '.join(lua(a) for a in (name, *args)))
+            # The probe's info line names the player by Roblox user id; keep it out of logs and committed output.
+            reply = re.sub(r'player -?\d+', 'player <id>', call(client, sid, INVOKE % ', '.join(lua(a) for a in (name, *args))))
             out.extend([f'## {name} {" ".join(str(a) for a in args)}', reply, ''])
             print(f'## {name} {args}\n{reply}\n')
             return reply
@@ -103,7 +104,7 @@ def main() -> int:
         op('exchange', 'guard', foe, n, 0.05, True, 70)
         op('exchange', 'none', foe, max(2, n // 2), 0.05, False, 50)
         # Deflect and dash timing: how early each answer may be pressed.
-        for lead in (0.15, 0.125, 0.10, 0.075, 0.025):
+        for lead in (0.15, 0.10, 0.083, 0.067, 0.05, 0.033, 0.017):
             op('exchange', 'deflect', foe, max(2, n // 2), lead, False, 50)
         for lead in (0.20, 0.10, 0.025):
             op('exchange', 'dash', foe, max(2, n // 2), lead, False, 50)

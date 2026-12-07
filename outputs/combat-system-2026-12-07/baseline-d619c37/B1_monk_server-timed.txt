@@ -1,0 +1,309 @@
+label baseline-d619c37
+encounter B1_monk
+started 2026-12-08T03:15:49
+
+## station Oath-Bound Monk 0 -786 6 Jian
+foe -1000001 Oath-Bound Monk Unarmed
+
+## info 
+player <id> Jian at (-2540.5,88.1,-1598.1) Idle
+-1000001 Oath-Bound Monk Unarmed (-2538.9,88.1,-1592.9) Idle hp 85
+
+## exchange deflect -1000001 12 0.05 True 70
+mode deflect lead 0.050 punish true trials 12 nudges 0
+Unarmed_L1 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.4
+Unarmed_Heavy lead 0.017 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.5
+Unarmed_L2 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.6
+Unarmed_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 12
+
+## exchange dash -1000001 12 0.05 True 70
+mode dash lead 0.050 punish true trials 12 nudges 0
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.8
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6
+Unarmed_Heavy lead 0.017 | foe->me Evade 0.0 | me->foe None 0.0 | gap 4.2
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6
+-- tally (foe->me / me->foe) --
+Evade / None: 12
+
+## exchange guard -1000001 12 0.05 True 70
+mode guard lead 0.050 punish true trials 12 nudges 0
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.3
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.5
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.5
+Unarmed_Art lead 0.033 | foe->me GuardBreak 67.2 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_L2 lead 0.017 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_Heavy lead 0.017 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.7
+Unarmed_Heavy lead 0.000 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.7
+-- tally (foe->me / me->foe) --
+Block / None: 11
+GuardBreak / None: 1
+
+## exchange none -1000001 6 0.05 False 50
+mode none lead 0.050 punish false trials 6 nudges 0
+Unarmed_Art lead 0.033 | foe->me Hit 10.8 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.033 | foe->me Hit 12.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.050 | foe->me Hit 3.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.050 | foe->me Hit 3.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.050 | foe->me Hit 3.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.033 | foe->me Hit 10.8 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Hit / -: 6
+
+## exchange deflect -1000001 6 0.15 False 50
+mode deflect lead 0.150 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.1 False 50
+mode deflect lead 0.100 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.050 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.083 | foe->me DeflectSpark 30.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.083 False 50
+mode deflect lead 0.083 punish false trials 6 nudges 0
+Unarmed_L2 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.067 | foe->me DeflectSpark 30.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.067 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.000 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.067 False 50
+mode deflect lead 0.067 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.067 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.067 | foe->me DeflectSpark 30.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.05 False 50
+mode deflect lead 0.050 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.033 False 50
+mode deflect lead 0.033 punish false trials 6 nudges 0
+Unarmed_L2 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000001 6 0.017 False 50
+mode deflect lead 0.017 punish false trials 6 nudges 0
+Unarmed_Heavy lead 0.017 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.017 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.017 | foe->me DeflectSpark 30.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L3 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.017 | foe->me DeflectSpark 17.9 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange dash -1000001 6 0.2 False 50
+mode dash lead 0.200 punish false trials 6 nudges 0
+Unarmed_Heavy lead 0.200 | foe->me Hit 12.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.200 | foe->me Hit 10.8 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.200 | foe->me Hit 12.6 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.200 | foe->me Hit 12.6 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 2
+Hit / -: 4
+
+## exchange dash -1000001 6 0.1 False 50
+mode dash lead 0.100 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 6
+
+## exchange dash -1000001 6 0.025 False 50
+mode dash lead 0.025 punish false trials 6 nudges 0
+Unarmed_L1 lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Art lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L2 lead 0.017 | foe->me Hit 4.5 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_L1 lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Unarmed_Heavy lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 5
+Hit / -: 1
+
+## taps -1000001 30 3
+taps 88 in 30.7 s (2.87 a second)
+DeflectSpark: 24
+Block: 29
+Hit: 2
+
+## taps -1000001 30 5
+taps 143 in 30.7 s (4.66 a second)
+DeflectSpark: 1
+Hit: 2
+
+## station Oath-Bound Monk 0 -786 20 Jian
+foe -1000001 Oath-Bound Monk Unarmed
+
+## dashTrack 1.0 1 0
+0.000 Dashing 0.00
+...
+0.967 Idle 14.03
+rows 59
+
+## supplement: 18 more exchanges per punish cell (30 with the battery above)
+foe -1000001 Oath-Bound Monk Unarmed
+## exchange ('deflect', -1000001, 18, 0.05, True, 150)
+mode deflect lead 0.050 punish true trials 18 nudges 0
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.5
+Unarmed_L4 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.5
+Unarmed_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.5
+Unarmed_Art lead 0.033 | foe->me DeflectSpark 30.6 | me->foe Block 0.8 | gap 3.7
+Unarmed_Art lead 0.033 | foe->me DeflectSpark 30.6 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_L2 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 18
+## exchange ('dash', -1000001, 18, 0.05, True, 150)
+mode dash lead 0.050 punish true trials 18 nudges 0
+Unarmed_L3 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 4.0
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.3
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 4.1
+Unarmed_L1 lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.9
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 4.1
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6
+-- tally (foe->me / me->foe) --
+Evade / None: 18
+## exchange ('guard', -1000001, 18, 0.05, True, 150)
+mode guard lead 0.050 punish true trials 18 nudges 0
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_L3 lead 0.017 | foe->me Block 0.3 | me->foe None 0.0 | gap 3.6
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.6
+Unarmed_L2 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_Art lead 0.033 | foe->me GuardBreak 67.2 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.5
+Unarmed_Art lead 0.033 | foe->me GuardBreak 67.2 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.5
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.6
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.7
+-- tally (foe->me / me->foe) --
+Block / None: 16
+GuardBreak / None: 2
+
+## punish diagnostic: state at the press and 0.1 s on, and whether the swing whiffed
+foe -1000001 Oath-Bound Monk Unarmed
+## exchange ('dash', -1000001, 6, 0.05, True, 60)
+mode dash lead 0.050 punish true trials 6 nudges 0
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5 | press Idle -> Startup Jian_L1, whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4 | press Idle -> Hitstun
+Unarmed_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.6 | press Idle -> Active Jian_L1, whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.4 | press Idle -> Hitstun
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5 | press Idle -> Hitstun
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5 | press Idle -> Startup Jian_L1, whiff
+-- tally (foe->me / me->foe) --
+Evade / None: 6
+## exchange ('guard', -1000001, 6, 0.05, True, 60)
+mode guard lead 0.050 punish true trials 6 nudges 0
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.6 | press Blockstun -> Blockstun
+Unarmed_Heavy lead 0.033 | foe->me Block 0.7 | me->foe None 0.0 | gap 3.6 | press Blockstun -> Blockstun
+Unarmed_L1 lead 0.050 | foe->me Block 0.2 | me->foe None 0.0 | gap 3.7 | press Blockstun -> Blockstun
+Unarmed_Art lead 0.033 | foe->me GuardBreak 67.2 | me->foe None 0.0 | gap 3.7 | press GuardBroken -> GuardBroken
+Unarmed_Art lead 0.033 | foe->me GuardBreak 67.2 | me->foe None 0.0 | gap 3.7 | press GuardBroken -> GuardBroken
+Unarmed_L4 lead 0.050 | foe->me Block 0.4 | me->foe None 0.0 | gap 3.7 | press Blockstun -> Blockstun
+-- tally (foe->me / me->foe) --
+Block / None: 4
+GuardBreak / None: 2
+## exchange ('deflect', -1000001, 6, 0.05, True, 60)
+mode deflect lead 0.050 punish true trials 6 nudges 0
+Unarmed_Heavy lead 0.033 | foe->me DeflectSpark 17.9 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Active Jian_L1
+Unarmed_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Startup Jian_L1
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Active Jian_L1
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Startup Jian_L1
+Unarmed_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Active Jian_L1
+Unarmed_L2 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 3.7 | press Deflecting -> Startup Jian_L1
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 6

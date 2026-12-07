@@ -150,11 +150,15 @@ Also passing on batch 4: `test_asura_stage1`, `test_asura_stage3`. The other sui
 
 ### 3. Studio, single client
 
-Not run. The pre-change baseline is item 4 in `work/STUDIO_QUEUE.md`.
+**Pre-change baseline: run, 8 Dec 02:41 to 03:37 AEDT** (queue item 4). Mainline `d619c37`, digest 43679271 before Play, one player, Studio focused, seeded and server-timed input against the live AI, load-affected. Monk and Unrelieved Guard, 36 exchanges per punish cell, deflect and dash lead sweeps, guard taps, dash travel. Results and labels: `BASELINE_RESULTS.md`; raw rows: `baseline-d619c37/`. In short: the riposte after a deflect was blocked 71 of 72 times, a clean dodge paid nothing and its punish never landed on the monk, and deflect taps at three a second answered 110 of 117 contacts.
+
+After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, written into Studio by something other than this session. No combat code differed.
+
+**Changed build (this branch): not run.**
 
 ### 4. Studio, two players
 
-Not run.
+Not run. The baseline duel (B4) could not start: `heavy.lock` was held by other sessions through the single-client captures.
 
 ### 5. Device profiling
 

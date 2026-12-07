@@ -1,0 +1,316 @@
+label baseline-d619c37
+encounter B1_swordsman
+started 2026-12-08T03:25:04
+
+## station Unrelieved Guard -2750 -1855 6 Jian
+foe -1000002 Unrelieved Guard Dao
+
+## info 
+player <id> Jian at (-2743.6,130.9,-1851.0) Idle
+-1000002 Unrelieved Guard Dao (-2747.6,130.8,-1855.5) Startup hp 120
+
+## exchange deflect -1000002 12 0.05 True 70
+mode deflect lead 0.050 punish true trials 12 nudges 0
+Dao_L2 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 6.0
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 6.0
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 6.0
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.9
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.8
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.8
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 12
+
+## exchange dash -1000002 12 0.05 True 70
+mode dash lead 0.050 punish true trials 12 nudges 0
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.8
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.1
+Dao_Art lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 6.7
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 8.3
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.2
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 6.6
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.0
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.9
+Dao_Art lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 6.5
+Dao_Heavy lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 6.6
+Dao_L1 lead 0.033 | foe->me Hit 7.6 | me->foe None 0.0 | gap 6.7
+-- tally (foe->me / me->foe) --
+Evade / None: 6
+Hit / None: 1
+None / None: 5
+
+## exchange guard -1000002 12 0.05 True 70
+mode guard lead 0.050 punish true trials 12 nudges 0
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+Dao_L3 lead 0.050 | foe->me Block 2.8 | me->foe None 0.0 | gap 6.1
+Dao_L2 lead 0.050 | foe->me Block 2.5 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+Dao_L2 lead 0.017 | foe->me Block 2.5 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+Dao_Heavy lead 0.033 | foe->me Block 5.5 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+Dao_L2 lead 0.017 | foe->me Block 2.5 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+Dao_L3 lead 0.017 | foe->me Block 2.8 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 6.1
+-- tally (foe->me / me->foe) --
+Block / None: 12
+
+## exchange none -1000002 6 0.05 False 50
+mode none lead 0.050 punish false trials 6 nudges 0
+Dao_L3 lead 0.050 | foe->me Hit 9.3 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.050 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.050 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.033 | foe->me Hit 18.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.033 | foe->me Hit 32.3 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.033 | foe->me Hit 18.7 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Hit / -: 6
+
+## exchange deflect -1000002 6 0.15 False 50
+mode deflect lead 0.150 punish false trials 6 nudges 0
+Dao_Art lead 0.150 | foe->me Block 7.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.067 | foe->me Block 7.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.150 | foe->me Block 5.5 | me->foe - 0.0 | gap -nan(ind)
+Dao_L2 lead 0.100 | foe->me Block 2.5 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Block / -: 4
+DeflectSpark / -: 2
+
+## exchange deflect -1000002 6 0.1 False 50
+mode deflect lead 0.100 punish false trials 6 nudges 0
+Dao_Heavy lead 0.083 | foe->me Block 5.5 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.100 | foe->me Block 2.2 | me->foe - 0.0 | gap -nan(ind)
+Dao_L3 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L3 lead 0.100 | foe->me Block 2.8 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.083 | foe->me Block 5.5 | me->foe - 0.0 | gap -nan(ind)
+Dao_L3 lead 0.100 | foe->me Block 2.8 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Block / -: 5
+DeflectSpark / -: 1
+
+## exchange deflect -1000002 6 0.083 False 50
+mode deflect lead 0.083 punish false trials 6 nudges 0
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.067 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.000 | foe->me DeflectSpark 15.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000002 6 0.067 False 50
+mode deflect lead 0.067 punish false trials 6 nudges 0
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L2 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.067 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.067 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000002 6 0.05 False 50
+mode deflect lead 0.050 punish false trials 6 nudges 0
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L2 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L3 lead 0.033 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000002 6 0.033 False 50
+mode deflect lead 0.033 punish false trials 6 nudges 0
+Dao_L2 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.000 | foe->me DeflectSpark 15.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.017 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange deflect -1000002 6 0.017 False 50
+mode deflect lead 0.017 punish false trials 6 nudges 0
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me DeflectSpark 8.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.017 | foe->me DeflectSpark 19.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.000 | foe->me DeflectSpark 15.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+DeflectSpark / -: 6
+
+## exchange dash -1000002 6 0.2 False 50
+mode dash lead 0.200 punish false trials 6 nudges 0
+Dao_L1 lead 0.100 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.200 | foe->me Hit 18.7 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.100 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.200 | foe->me Hit 23.8 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.200 | foe->me Hit 23.8 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.200 | foe->me Hit 18.7 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 1
+Hit / -: 5
+
+## exchange dash -1000002 6 0.1 False 50
+mode dash lead 0.100 punish false trials 6 nudges 0
+Dao_L1 lead 0.100 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.100 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.100 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.100 | foe->me Hit 7.6 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.083 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.067 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 2
+Hit / -: 4
+
+## exchange dash -1000002 6 0.025 False 50
+mode dash lead 0.025 punish false trials 6 nudges 0
+Dao_L1 lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Art lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_Heavy lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+Dao_L1 lead 0.017 | foe->me Evade 0.0 | me->foe - 0.0 | gap -nan(ind)
+-- tally (foe->me / me->foe) --
+Evade / -: 6
+
+## taps -1000002 30 3
+taps 87 in 30.5 s (2.85 a second)
+DeflectSpark: 20
+Block: 37
+Hit: 5
+
+## taps -1000002 30 5
+taps 143 in 30.6 s (4.68 a second)
+DeflectSpark: 10
+Block: 53
+
+## station Unrelieved Guard -2750 -1855 20 Jian
+foe -1000002 Unrelieved Guard Dao
+
+## dashTrack 1.0 1 0
+0.000 Dashing 0.00
+...
+0.967 Idle 12.94
+rows 59
+
+## supplement: 18 more exchanges per punish cell (30 with the battery above)
+foe -1000002 Unrelieved Guard Dao
+## exchange ('deflect', -1000002, 18, 0.05, True, 150)
+mode deflect lead 0.050 punish true trials 18 nudges 0
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe GuardBreak 8.4 | gap 5.6
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.6
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.6
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.7
+Dao_Heavy lead 0.033 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.8
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 17
+DeflectSpark / GuardBreak: 1
+## exchange ('dash', -1000002, 18, 0.05, True, 150)
+mode dash lead 0.050 punish true trials 18 nudges 0
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.9
+Dao_L1 lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 7.4
+Dao_Heavy lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 6.3
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.8
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 4.1
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 7.7
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 6.2
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.0
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.3
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 3.5
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.5
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.1
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.9
+Dao_Art lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.0
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 3.8
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.6
+Dao_Heavy lead 0.033 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.3
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe Armored 8.0 | gap 6.2
+-- tally (foe->me / me->foe) --
+Evade / Armored: 1
+Evade / None: 12
+None / None: 5
+## exchange ('guard', -1000002, 18, 0.05, True, 150)
+mode guard lead 0.050 punish true trials 18 nudges 0
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.3
+Dao_Heavy lead 0.033 | foe->me Block 5.5 | me->foe None 0.0 | gap 3.7
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 2.9
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.3
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.5
+Dao_L2 lead 0.050 | foe->me Block 2.5 | me->foe None 0.0 | gap 4.5
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.5
+Dao_Heavy lead 0.033 | foe->me Block 5.5 | me->foe None 0.0 | gap 4.5
+Dao_Art lead 0.033 | foe->me Block 7.0 | me->foe Hit 8.0 | gap 4.5
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.5
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.5
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 4.5
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 3.8
+Dao_L2 lead 0.050 | foe->me Block 2.5 | me->foe None 0.0 | gap 3.8
+Dao_L3 lead 0.050 | foe->me Block 2.8 | me->foe None 0.0 | gap 3.8
+Dao_Heavy lead 0.033 | foe->me Block 5.5 | me->foe None 0.0 | gap 3.8
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 3.8
+Dao_Heavy lead 0.033 | foe->me Block 5.5 | me->foe None 0.0 | gap 3.8
+-- tally (foe->me / me->foe) --
+Block / Hit: 1
+Block / None: 17
+
+## punish diagnostic: state at the press and 0.1 s on, and whether the swing whiffed
+foe -1000002 Unrelieved Guard Dao
+## exchange ('dash', -1000002, 6, 0.05, True, 60)
+mode dash lead 0.050 punish true trials 6 nudges 0
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 5.6 | press Idle -> Hitstun
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 7.5 | press Idle -> Startup Jian_L1, whiff
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 6.1 | press Idle -> Startup Jian_L1, whiff
+Dao_L1 lead 0.050 | foe->me None 0.0 | me->foe None 0.0 | gap 6.1 | press Idle -> Startup Jian_L1, whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | me->foe None 0.0 | gap 6.1 | press Idle -> Hitstun
+Dao_L1 lead 0.033 | foe->me None 0.0 | me->foe None 0.0 | gap 8.1 | press Idle -> Active Jian_L1, whiff
+-- tally (foe->me / me->foe) --
+Evade / None: 2
+None / None: 4
+## exchange ('guard', -1000002, 6, 0.05, True, 60)
+mode guard lead 0.050 punish true trials 6 nudges 0
+Dao_Art lead 0.017 | foe->me Block 7.0 | me->foe Hit 8.0 | gap 5.9 | press Blockstun -> Startup Jian_L1
+Dao_L2 lead 0.017 | foe->me Block 2.5 | me->foe None 0.0 | gap 5.9 | press Blockstun -> Blockstun
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 5.9 | press Blockstun -> Blockstun
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 5.9 | press Blockstun -> Blockstun
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 5.9 | press Blockstun -> Blockstun
+Dao_L1 lead 0.050 | foe->me Block 2.2 | me->foe None 0.0 | gap 5.8 | press Blockstun -> Blockstun
+-- tally (foe->me / me->foe) --
+Block / Hit: 1
+Block / None: 5
+## exchange ('deflect', -1000002, 6, 0.05, True, 60)
+mode deflect lead 0.050 punish true trials 6 nudges 0
+Dao_L3 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Startup Jian_L1
+Dao_Heavy lead 0.017 | foe->me DeflectSpark 19.7 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Active Jian_L1
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Startup Jian_L1
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Startup Jian_L1
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Startup Jian_L1
+Dao_L1 lead 0.050 | foe->me DeflectSpark 8.0 | me->foe Block 0.8 | gap 5.8 | press Deflecting -> Startup Jian_L1
+-- tally (foe->me / me->foe) --
+DeflectSpark / Block: 6

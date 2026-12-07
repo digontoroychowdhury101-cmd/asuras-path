@@ -52,7 +52,39 @@ local function first(from: number, since: number, attacker: number, defender: nu
 	return "None", 0
 end
 
+-- Turn the player to face the foe where they stand. Guard and deflect only cover the front arc, and nothing
+-- else turns a body that no client is steering: after a sideways dash every later answer would be struck
+-- from the flank (first quick run, 8 Dec: guard and deflect both read Hit).
+local function face(me, foe)
+	local p, q = me.Root.Position, foe.Root.Position
+	if Vector3.new(q.X - p.X, 0, q.Z - p.Z).Magnitude > 0.5 then
+		me.Model:PivotTo(CFrame.lookAt(p, Vector3.new(q.X, p.Y, q.Z)))
+	end
+end
+
+-- Where station() stood the player. Every exchange ends by putting the player back there: sideways dashes
+-- walked the fight about 45 studs from the foe's post, where the foe stood idle in reach in Combat mode and
+-- never swung again (8 Dec, twice, after about 25 exchanges; it swung again once the player was back by its
+-- post, so the cause is where the fight stands, most likely the foe's zone).
+local anchor: CFrame? = nil
+
+-- A second guard against a foe that has stopped: a 0.3 s stance break makes AIService drop a queued attack.
+-- It did not restart the foe in the case above. Counted in each reply as "nudges".
+local function nudge(foe)
+	local f = foe.Fighter
+	if f.State == "KO" then return end
+	f.Move = nil
+	f.State, f.StateStart, f.StateEnd = "StanceBroken", Characters.Now(), Characters.Now() + 0.3
+end
+
 local ops = {}
+
+function ops.unstick(enemyId: number)
+	local foe = Characters.GetEntity(enemyId)
+	if not foe then return "missing" end
+	nudge(foe)
+	return "nudged"
+end
 
 function ops.info()
 	local e = own()
@@ -85,7 +117,8 @@ function ops.station(kind: string, x: number, z: number, distance: number, weapo
 	if look.Magnitude < 0.1 then look = Vector3.zAxis end
 	local spot = best.Root.Position + look.Unit * distance
 	if weapon then Characters.ForceWeapon(me.Id, weapon) end
-	Characters.Teleport(me.Id, CFrame.lookAt(spot, Vector3.new(best.Root.Position.X, spot.Y, best.Root.Position.Z)))
+	anchor = CFrame.lookAt(spot, Vector3.new(best.Root.Position.X, spot.Y, best.Root.Position.Z))
+	Characters.Teleport(me.Id, anchor)
 	Characters.RestoreFighter(me.Id)
 	protect = true
 	return string.format("foe %d %s %s", best.Id, best.Model.Name, best.Fighter.Weapon)
@@ -102,15 +135,22 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 	local rows, tally = {}, {}
 	local deadline = os.clock() + (timeout or trials * 8)
 	local handled = {}
+	local seen, nudges = os.clock(), 0
 	while #rows < trials and os.clock() < deadline do
 		local f = foe.Fighter
+		if f.State == "Startup" then
+			seen = os.clock()
+		elseif os.clock() - seen > 8 then
+			nudge(foe); nudges += 1; seen = os.clock()
+		end
 		if f.State == "KO" or not foe.Root.Parent then table.insert(rows, "foe gone"); break end
 		if f.State == "Startup" and f.Move and not handled[f.MoveStart] then
 			local impact = f.MoveStart + f.Move.Timing.StartupSeconds
 			local now = Characters.Now()
-			if mode == "guard" and not handled["g" .. f.MoveStart] then
-				handled["g" .. f.MoveStart] = true
-				Characters.SetGuard(me.Id, true)
+			if not handled["f" .. f.MoveStart] then
+				handled["f" .. f.MoveStart] = true
+				face(me, foe)
+				if mode == "guard" then Characters.SetGuard(me.Id, true) end
 			end
 			if now >= impact - lead then
 				handled[f.MoveStart] = true
@@ -123,7 +163,7 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 					Characters.PushIntent(me.Id, "Dash", nil, side.X, side.Z)
 				end
 				local achieved = impact - now
-				local pressedAt, gap = nil, 0 / 0
+				local pressedAt, gap, press = nil, 0 / 0, nil
 				if punish then
 					if mode == "dash" then
 						local stop = os.clock() + 1.2
@@ -136,18 +176,34 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 					local a = foe.Root.Position - me.Root.Position
 					gap = Vector3.new(a.X, 0, a.Z).Magnitude
 					pressedAt = Characters.Now()
+					press = me.Fighter.State
 					Characters.PushIntent(me.Id, "Light", nil, a.X / a.Magnitude, a.Z / a.Magnitude)
+					task.wait(0.1)
+					press ..= " -> " .. me.Fighter.State .. (if me.Fighter.Move then " " .. me.Fighter.Move.Id else "")
+					task.wait(0.8)
+				else
+					task.wait(0.9)
 				end
-				task.wait(0.9)
 				if mode == "guard" then Characters.SetGuard(me.Id, false) end
 				local defence, defenceValue = first(mark, impact - 0.25, foe.Id, me.Id)
 				local answer, answerValue = "-", 0
-				if pressedAt then answer, answerValue = first(mark, pressedAt, me.Id, foe.Id) end
+				if pressedAt then
+					answer, answerValue = first(mark, pressedAt, me.Id, foe.Id)
+					-- Why a punish reads None: the player's state at the press and 0.1 s on (was the Light taken?), and
+					-- whether the swing was thrown and missed.
+					local whiff = false
+					for i = mark + 1, count do
+						local r = log[i]
+						if r and r.k == "Whiff" and r.s == me.Id and r.t >= pressedAt - 1e-3 then whiff = true end
+					end
+					press = string.format(" | press %s%s", press, if whiff then ", whiff" else "")
+				end
 				local key = defence .. " / " .. answer
 				tally[key] = (tally[key] or 0) + 1
-				table.insert(rows, string.format("%s lead %.3f | foe->me %s %.1f | me->foe %s %.1f | gap %.1f", moveId, achieved, defence, defenceValue, answer, answerValue, gap))
+				table.insert(rows, string.format("%s lead %.3f | foe->me %s %.1f | me->foe %s %.1f | gap %.1f%s", moveId, achieved, defence, defenceValue, answer, answerValue, gap, press or ""))
 				refill(me); refill(foe)
 				Characters.RestoreFighter(me.Id)
+				if anchor then Characters.Teleport(me.Id, anchor) end
 			end
 		end
 		task.wait()
@@ -157,7 +213,7 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 	table.sort(keys)
 	local summary = {}
 	for _, key in keys do table.insert(summary, string.format("%s: %d", key, tally[key])) end
-	return string.format("mode %s lead %.3f punish %s trials %d\n%s\n-- tally (foe->me / me->foe) --\n%s", mode, lead, tostring(punish == true), #rows,
+	return string.format("mode %s lead %.3f punish %s trials %d nudges %d\n%s\n-- tally (foe->me / me->foe) --\n%s", mode, lead, tostring(punish == true), #rows, nudges,
 		table.concat(rows, "\n"), table.concat(summary, "\n"))
 end
 
@@ -165,9 +221,11 @@ end
 function ops.taps(enemyId: number, seconds: number, rate: number)
 	local me, foe = own(), Characters.GetEntity(enemyId)
 	if not me or not foe then return "missing" end
+	if anchor then Characters.Teleport(me.Id, anchor) end
 	local mark, started, presses = count, Characters.Now(), 0
 	local stop = os.clock() + seconds
 	while os.clock() < stop do
+		face(me, foe)
 		Characters.PushIntent(me.Id, "Deflect")
 		presses += 1
 		refill(me); refill(foe)
