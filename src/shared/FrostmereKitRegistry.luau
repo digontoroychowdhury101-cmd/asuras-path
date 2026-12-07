@@ -113,6 +113,12 @@ return {
 		["Frost_Fishing_Hut__Snow"] = { MeshId = "rbxassetid://77075158101662", Asset = "rbxassetid://109399828248341", ColorMap = "rbxassetid://118976472756070", NormalMap = "rbxassetid://86569243418513", RoughnessMap = "rbxassetid://93738889952544", MetalnessMap = "rbxassetid://76747879741100", center = { 0.0, 6.41, 0.0 } },
 		["Frost_Fishing_Hut__Timber"] = { MeshId = "rbxassetid://93563709185827", Asset = "rbxassetid://109399828248341", ColorMap = "rbxassetid://96176509930942", NormalMap = "rbxassetid://103885996342197", RoughnessMap = "rbxassetid://133789878232363", MetalnessMap = "rbxassetid://76747879741100", center = { -1.2, 6.87, -1.26 } },
 	},
+	["Frost_Gate_Arch"] = {
+		["Frost_Gate_Arch__Base"] = { MeshId = "rbxassetid://77220660402380", Asset = "rbxassetid://135705670970004", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { 0.0, 14.95, 0.0 } },
+		["Frost_Gate_Arch__Bronze"] = { MeshId = "rbxassetid://79464781757849", Asset = "rbxassetid://135705670970004", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { -0.01, 39.43, 0.0 } },
+		["Frost_Gate_Arch__Crown"] = { MeshId = "rbxassetid://113421853692885", Asset = "rbxassetid://135705670970004", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { 0.0, 45.8, -0.01 } },
+		["Frost_Gate_Arch__Walls"] = { MeshId = "rbxassetid://100985963944410", Asset = "rbxassetid://135705670970004", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { -0.01, 27.25, 0.0 } },
+	},
 	["Frost_Grass_Tuft_A"] = {
 		["Frost_Grass_Tuft_A__Blades"] = { MeshId = "rbxassetid://110260891762471", Asset = "rbxassetid://138622798921560", ColorMap = "rbxassetid://82107874096140", NormalMap = "rbxassetid://101251167936328", RoughnessMap = "rbxassetid://73488916920199", MetalnessMap = "rbxassetid://88132622876934", center = { 0.3, 1.75, 0.0 } },
 		["Frost_Grass_Tuft_A__Snow"] = { MeshId = "rbxassetid://87432552438626", Asset = "rbxassetid://138622798921560", ColorMap = "rbxassetid://118976472756070", NormalMap = "rbxassetid://86569243418513", RoughnessMap = "rbxassetid://93738889952544", MetalnessMap = "rbxassetid://76747879741100", center = { -0.5, 0.56, -0.2 } },
@@ -205,5 +211,14 @@ return {
 		["Frost_Stair_Run__Snow"] = { MeshId = "rbxassetid://110779628325991", Asset = "rbxassetid://77578597498794", ColorMap = "rbxassetid://118976472756070", NormalMap = "rbxassetid://86569243418513", RoughnessMap = "rbxassetid://93738889952544", MetalnessMap = "rbxassetid://76747879741100", center = { 0.0, 7.9, 0.0 } },
 		["Frost_Stair_Run__Steps"] = { MeshId = "rbxassetid://83332661313174", Asset = "rbxassetid://77578597498794", ColorMap = "rbxassetid://118467012024188", NormalMap = "rbxassetid://132049253765106", RoughnessMap = "rbxassetid://78464860274095", MetalnessMap = "rbxassetid://76747879741100", center = { 0.0, 5.9, 0.0 } },
 		["Frost_Stair_Run__Walls"] = { MeshId = "rbxassetid://139164891262125", Asset = "rbxassetid://77578597498794", ColorMap = "rbxassetid://113524483994075", NormalMap = "rbxassetid://138185365119242", RoughnessMap = "rbxassetid://140232506703711", MetalnessMap = "rbxassetid://76747879741100", center = { 0.0, 6.8, 0.0 } },
+	},
+	["Waystone_Sign_ArmHigh"] = {
+		["Waystone_Sign_ArmHigh__Stone"] = { MeshId = "rbxassetid://133085343923872", Asset = "rbxassetid://115014452401171", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { 0.0, 1.46, 0.0 } },
+	},
+	["Waystone_Sign_ArmLow"] = {
+		["Waystone_Sign_ArmLow__Stone"] = { MeshId = "rbxassetid://137576592662742", Asset = "rbxassetid://135228910292834", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { 0.0, 1.45, 0.0 } },
+	},
+	["Waystone_Sign_Post"] = {
+		["Waystone_Sign_Post__Body"] = { MeshId = "rbxassetid://76271402687426", Asset = "rbxassetid://87485421385964", ColorMap = "rbxassetid://93471202803060", NormalMap = "rbxassetid://108017977798684", RoughnessMap = "rbxassetid://110659514351775", MetalnessMap = "rbxassetid://90500558556723", center = { 0.0, 5.83, 0.0 } },
 	},
 }

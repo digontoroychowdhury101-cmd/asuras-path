@@ -1358,7 +1358,8 @@ else
 	-- Data: the set is a table of registry keys that all resolve to a registry entry with a MeshId and an Asset.
 	local SaltreachKit = require("../src/shared/SaltreachKitRegistry")
 	local preciseMods = { SaltreachKit, require("../src/shared/SliceKitRegistry"), require("../src/shared/BellwoodKitRegistry"),
-		require("../src/shared/BellwoodFarKitRegistry"), require("../src/shared/HeroKitRegistry"), require("../src/shared/RoutesKitRegistry"), require("../src/shared/BellwoodExtKitRegistry") }
+		require("../src/shared/BellwoodFarKitRegistry"), require("../src/shared/HeroKitRegistry"), require("../src/shared/RoutesKitRegistry"), require("../src/shared/BellwoodExtKitRegistry"),
+		require("../src/shared/FrostmereKitRegistry") }
 	local function findEntry(key)
 		local piece = string.match(key, "^(.-)__([%w_]+)$")
 		if piece == nil then return nil end

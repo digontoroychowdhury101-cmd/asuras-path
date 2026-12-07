@@ -20,4 +20,17 @@ WaystoneSigns.Signs = {
 	},
 } :: { [string]: Sign }
 
+-- Where the line sits on an arm, in studs on the arm's face (tools/blender/overworld/waystone_sign.py: FIELD = x 1.0 to 7.75 from
+-- the post's centre, 0.66 either side of the board's centre line; the arm's bounds run x 0.29 to 8.8 and 2.0 below the centre line
+-- to 0.91 above it). Offset is the field's centre from the face's centre: +X toward the post (the board runs along local -X), +Y
+-- up. Size stays inside the 6.75 x 1.32 recess, so a 0.4-stud line wraps to two lines and never reaches its edge.
+WaystoneSigns.Field = {
+	Offset = { 0.17, 0.545 }, -- x, y
+	Size = { 6.0, 1.2 },
+	TextStuds = 0.4,
+	PixelsPerStud = 50,
+	MaxDistance = 90, -- read at 20 studs; drawn to the far side of the terrace and no further
+	Ink = { 204, 196, 179 }, -- RGB: pale lime wash in the cut letters, as the review renders
+}
+
 return WaystoneSigns

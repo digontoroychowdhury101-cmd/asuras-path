@@ -98,7 +98,7 @@ PARTS = {
                "note": "pier caps and the gable coping, 27.5 degree slope"},
     "Pinnacles": {"material": "stone", "parent": "Coping", "min": (-PX - 2.7, -2.7, 36.8), "max": (PX + 2.7, 2.7, 51.0),
                   "note": "two pier pinnacles with spires and the gable apex finial"},
-    "Snow": {"material": "stone", "parent": "Coping", "min": (-32.4, -4.5, 36.8), "max": (32.4, 4.5, 48.8),
+    "Snow": {"material": "stone", "parent": "Coping", "min": (-32.7, -4.88, 36.6), "max": (32.7, 4.88, 48.9),
              "note": "drifts on the pier caps and a crust along the gable coping"},
     "Emblem": {"material": "bronze", "parent": ("WallLeft", "WallRight"), "min": (-2.6, -4.52, EMB_Z - 2.6), "max": (2.6, 4.52, EMB_Z + 2.6),
                "note": "bronze wheel on each face of the tympanum"},
@@ -322,7 +322,7 @@ def cull(part, depth=.22):
 # --------------------------------------------------------------------------- zones
 def zone_wall(part, fi, n, c):
     if n.z > .6:
-        return "ash"
+        return "lichen"                              # the snow cell: every ledge and course top carries frost
     if n.z < -.6:
         return "soot"
     if .3 < abs(n.y) < .93:
@@ -334,7 +334,7 @@ def zone_wall(part, fi, n, c):
 
 def zone_ring(part, fi, n, c):
     if n.z > .6:
-        return "ash"
+        return "lichen"
     if n.z < -.55 or .3 < abs(n.y) < .93:
         return "soot"
     if c.z < 3.2:
@@ -344,7 +344,7 @@ def zone_ring(part, fi, n, c):
 
 def zone_buttress(part, fi, n, c):
     if n.z > .45:
-        return "ash"
+        return "lichen"                              # the weathered set-offs hold snow, read white from the ground
     if n.z < -.6 or .3 < abs(n.y) < .93 and abs(n.z) < .3:
         return "soot"
     if c.z < 3.2:
@@ -356,24 +356,30 @@ def zone_impost(part, fi, n, c):
     if part.fract(fi):
         return "fracture"
     if n.z > .6:
-        return "ash"
+        return "lichen"
     return "soot" if n.z < -.2 else "plinth_b"
 
 
 def zone_coping(part, fi, n, c):
     if n.z < -.3:
         return "soot"
-    return "roof_b" if n.z > .8 else "roof"
+    return "lichen" if n.z > .8 else "roof"
 
 
 def zone_pinnacle(part, fi, n, c):
-    if n.z > .6 and c.z < 44:
-        return "ash"
+    if n.z > .6:
+        return "lichen"
     if n.z < -.3:
         return "soot"
     if c.z > 44.05:
         return "roof_b" if n.z > .8 else "roof"
     return "plinth" if 43.2 < c.z < 44.1 or c.z < 37.95 else "seal_b"
+
+
+def zone_plinth(part, fi, n, c):
+    if n.z > .6 and c.z > 0 and not part.fract(fi):
+        return "lichen"                              # snow lies on the step treads above grade
+    return seal.zone_plinth(part, fi, n, c)
 
 
 def zone_snow(part, fi, n, c):
@@ -392,7 +398,7 @@ def build_plinths(mat, coll):
     seal.erode(p, .05, .5, .025, 2.4, 4102, mask=lambda q, n: seal.sstep(-2.0, -1.7, q.z))
     seal.chips(p, rng, 14, (.08, .22), (.35, .8), ok=lambda q, n: q.z > -.2)
     cull(p)
-    return [p.to_object(mat, coll, seal.zone_plinth, drop=lambda c, n, t: c.z < -1.95 and n.z < -.9)]
+    return [p.to_object(mat, coll, zone_plinth, drop=lambda c, n, t: c.z < -1.95 and n.z < -.9)]
 
 
 def course_heights(rng, z0, z1, lo, hi):
@@ -543,7 +549,6 @@ def dense(spec, step=.85):
 
 
 def build_imposts(mat, coll):
-    rng = random.Random(4401)
     p = seal.Part(f"{NAME}__Imposts", T)
     w, d, z0, z1 = IMP
     spec = [(w - 1.3, d - 1.3, z0), (w - 1.2, d - 1.2, z0 + .2), (w - .8, d - .8, z0 + .45), (w - .3, d - .3, z0 + .7),
@@ -552,8 +557,7 @@ def build_imposts(mat, coll):
         i0 = len(p.V)
         seal.profile_loft(p, dense(spec, .3), 20, 120, sp=.6)
         shift(p, sgn * PX, 0, i0)
-    seal.chips(p, rng, 8, (.06, .16), (.3, .6))
-    cull(p)
+    # Whole bands: no chips and no buried-face cull, which opened the band where it runs into the jamb stones.
     return [p.to_object(mat, coll, zone_impost)]
 
 
@@ -603,6 +607,16 @@ def build_pinnacles(mat, coll):
     fin = [(1.6, 2.2, 48.3), (1.6, 2.2, 49.4), (1.9, 2.5, 49.55), (1.9, 2.5, 49.75), (1.3, 1.3, 49.85)]
     seal.profile_loft(p, dense(fin), 14, 48, sp=.4)
     sphere(p, Vector((0, 0, 50.4)), .62)
+    # A gablet on each face of each pinnacle's shaft, its apex tucked under the cornice: the gothic break in the shaft.
+    g = seal.Solid()
+    for sgn in (-1, 1):
+        cx = sgn * PX
+        for side in (-1, 1):
+            prism(g, [(cx - 1.2, 40.9), (cx + 1.2, 40.9), (cx + 1.2, 42.45), (cx, 43.7), (cx - 1.2, 42.45)], "y",
+                  *sorted((side * 2.0, side * 2.55)), .08)
+            prism(g, [(-1.2, 40.9), (1.2, 40.9), (1.2, 42.45), (0, 43.7), (-1.2, 42.45)], "x",
+                  *sorted((cx + side * 2.0, cx + side * 2.55)), .08)
+    p.absorb(seal.part_from_solid("gablets", g, T, STEP))
     cull(p)
     return [p.to_object(mat, coll, zone_pinnacle)]
 
@@ -612,17 +626,18 @@ def build_snow(mat, coll):
     F = seal.fractions(112)
     for sgn in (-1, 1):
         i0 = len(p.V)
-        rings = [seal.ring_pts(F, 9.6, 8.8, 18, 36.85), seal.ring_pts(F, 9.75, 8.95, 18, 37.0),
-                 seal.ring_pts(F, 9.45, 8.65, 14, 37.15), seal.ring_pts(F, 8.6, 7.9, 10, 37.22),
-                 seal.ring_pts(F, 7.4, 6.9, 8, 37.3), seal.ring_pts(F, 6.2, 6.2, 8, 37.42),
-                 seal.ring_pts(F, 5.5, 5.5, 10, 37.5), seal.ring_pts(F, 4.9, 4.9, 12, 37.35)]
+        # The cap overhangs the pier's coping by about 0.2 and its lip hangs below the coping's top: white from below.
+        rings = [seal.ring_pts(F, 10.2, 9.4, 18, 36.6), seal.ring_pts(F, 10.42, 9.62, 18, 36.8),
+                 seal.ring_pts(F, 10.38, 9.58, 18, 37.0), seal.ring_pts(F, 9.9, 9.1, 14, 37.2),
+                 seal.ring_pts(F, 8.8, 8.1, 10, 37.34), seal.ring_pts(F, 7.4, 6.9, 8, 37.44),
+                 seal.ring_pts(F, 6.1, 6.1, 8, 37.56), seal.ring_pts(F, 5.5, 5.5, 10, 37.62), seal.ring_pts(F, 4.9, 4.9, 12, 37.4)]
         p.loft(rings)
         shift(p, sgn * PX, 0, i0)
     s = seal.Solid()
     for sgn in (-1, 1):
         a, b = 1.0, 22.4
-        band = [(sgn * a, zg(a) + .82), (sgn * b, zg(b) + .82), (sgn * b, zg(b) + 1.12), (sgn * a, zg(a) + 1.22)]
-        prism(s, band, "y", -4.45, 4.45, .22)
+        band = [(sgn * a, zg(a) + .7), (sgn * b, zg(b) + .7), (sgn * b, zg(b) + 1.16), (sgn * a, zg(a) + 1.3)]
+        prism(s, band, "y", -4.88, 4.88, .26)            # overhangs the coping's 4.7 so its edge shows from the way
     p.absorb(seal.part_from_solid("snow_band", s, T, STEP))
     seal.erode(p, .07, .7, .03, 2.6, 4701, mask=lambda q, n: 1.0 if n.z > .2 else .4)
     return [p.to_object(mat, coll, zone_snow, drop=lambda c, n, t: n.z < -.6)]

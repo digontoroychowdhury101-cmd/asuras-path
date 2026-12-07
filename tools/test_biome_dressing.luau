@@ -1428,6 +1428,60 @@ do
 			check(name .. ": " .. arm.Arm .. " carries one line of 60 characters or fewer", utf8.len(arm.Text) ~= nil and utf8.len(arm.Text) <= 60 and not string.find(arm.Text, "\n"))
 		end
 	end
+
+	-- The Gate Terrace arch: on the way's axis just below its head, its passage along the way (yaw 90 turns local Z onto world X),
+	-- its opening (plinths' inner edges at 22 either side) no narrower than the way's bed, built at any distance.
+	local arch, sign = nil, {}
+	for _, pl in plan.Placements do
+		if pl.Id == "GateArch" then arch = pl end
+		local part = string.match(pl.Id, "^GateTerraceSign_(.+)$")
+		if part then sign[part] = pl end
+	end
+	check("the gate arch is planned with Frost_Gate_Arch", arch ~= nil and arch.Piece == "Frost_Gate_Arch")
+	if arch then
+		check("the gate arch stands on the way's axis", arch.Z == way.A.Z)
+		check("the gate arch stands within 20 of the way's head, its depth inside the way", arch.X > way.A.X and arch.X - way.A.X <= 20
+			and arch.X - B.Pieces.Frost_Gate_Arch.Size[3] / 2 >= way.A.X)
+		check("the gate arch's passage runs along the way", (arch.Yaw - 90) % 180 == 0)
+		check("the gate arch's opening (44) is no narrower than the way's bed", 44 >= way.Bed)
+		check("the gate arch is built at any distance", arch.Landmark == true)
+	end
+
+	-- The fingerpost: a post and its two arms, all three on the post's grade (each arm samples the ground at the post), each arm
+	-- turned so its board (local -X) points at its leg's point B.SignAim studs out, its tip clear of the stele and the lantern, and its
+	-- line WaystoneSigns' own. The post stands clear of every road, as the stele.
+	local post = sign.Post
+	check("the fingerpost's post is planned", post ~= nil and post.Piece == "Waystone_Sign_Post")
+	if post then
+		check("the fingerpost's post is clear of every road (20)", roadGap(post.X, post.Z) >= 20)
+		for _, arm in Signs.Signs.GateTerrace.Arms do
+			local pl = sign[arm.Arm]
+			check("the fingerpost's " .. arm.Arm .. " is planned", pl ~= nil and pl.Piece == "Waystone_Sign_" .. arm.Arm)
+			if pl then
+				local path = B.pathOf(arm.Leg)
+				local sx, sz = path.Points[1][1], path.Points[1][2]
+				local bx, bz = path.Points[2][1] - sx, path.Points[2][2] - sz
+				local bl = math.sqrt(bx * bx + bz * bz)
+				local ax, az = sx + bx / bl * B.SignAim, sz + bz / bl * B.SignAim -- the leg's aim point (its first segment is straight here)
+				local r = math.rad(pl.Yaw)
+				local dx, dz = -math.cos(r), math.sin(r) -- local -X under the row's yaw
+				local wx, wz = ax - post.X, az - post.Z
+				local wl = math.sqrt(wx * wx + wz * wz)
+				local c = (dx * wx + dz * wz) / wl
+				check(string.format("%s points down %s (%.2f degrees off)", arm.Arm, arm.Leg, math.deg(math.acos(math.clamp(c, -1, 1)))), c >= math.cos(math.rad(0.5)))
+				check(arm.Arm .. " samples the ground at the post", math.abs(pl.GX - post.X) < 1e-6 and math.abs(pl.GZ - post.Z) < 1e-6)
+				check(arm.Arm .. " shows its road's heading (within 10 degrees)", (dx * bx + dz * bz) / bl >= math.cos(math.rad(10)))
+				local tipX, tipZ = post.X + dx * 8.8, post.Z + dz * 8.8
+				for _, other in { { got.GateWaystone_Stele, 3.65 }, { got.GateWaystone_Lantern, 3.5 } } do
+					check(arm.Arm .. "'s tip clears " .. other[1].Id .. " by a stud", dist(tipX, tipZ, other[1].X, other[1].Z) >= other[2] + 1)
+				end
+				check(arm.Arm .. " carries its WaystoneSigns line", pl.Sign == arm.Text)
+			end
+		end
+		if sign.ArmHigh and sign.ArmLow then
+			check("the two arms point 40 degrees or more apart", math.abs(((sign.ArmHigh.Yaw - sign.ArmLow.Yaw) + 180) % 360 - 180) >= 40)
+		end
+	end
 end
 
 for _, line in summary do print(line) end

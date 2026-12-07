@@ -1,0 +1,42 @@
+{
+ "frostmere/Frost_Gate_Arch": {
+  "assetId": "135705670970004",
+  "bytes": 5024456,
+  "displayName": "frostmere_Frost_Gate_Arch",
+  "error": null,
+  "file": "work/win-134/up21/Frost_Gate_Arch.glb",
+  "moderation": "Approved",
+  "operationId": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87",
+  "sha256": "9cd3e9e617d4c258030ca68313037aceeccac046fe0fe7a1d1d3a9471806b374"
+ },
+ "frostmere/Waystone_Sign_ArmHigh": {
+  "assetId": "115014452401171",
+  "bytes": 2548016,
+  "displayName": "frostmere_Waystone_Sign_ArmHigh",
+  "error": null,
+  "file": "work/win-134/up21/Waystone_Sign_ArmHigh.glb",
+  "moderation": "Approved",
+  "operationId": "9b2fa04f-45da-4877-9423-38be962ff2bc",
+  "sha256": "7d7770474cae029917422fab60f934594e588f0e25025d287043440cb0779f64"
+ },
+ "frostmere/Waystone_Sign_ArmLow": {
+  "assetId": "135228910292834",
+  "bytes": 2546528,
+  "displayName": "frostmere_Waystone_Sign_ArmLow",
+  "error": null,
+  "file": "work/win-134/up21/Waystone_Sign_ArmLow.glb",
+  "moderation": "Approved",
+  "operationId": "b78da6f1-b15b-401d-b19f-45d58880fb7b",
+  "sha256": "d5d3b8202422f475f0a0fbff05dc78e3528f90a984fd564a071dc1205f82d9e1"
+ },
+ "frostmere/Waystone_Sign_Post": {
+  "assetId": "87485421385964",
+  "bytes": 2834772,
+  "displayName": "frostmere_Waystone_Sign_Post",
+  "error": null,
+  "file": "work/win-134/up21/Waystone_Sign_Post.glb",
+  "moderation": "Approved",
+  "operationId": "e5a9a9a1-dd64-4c4e-8d71-2c12c403f72b",
+  "sha256": "143a63c4638c693bc1c876e87c8f6c775d551f4caf47b80c9e2cc82ae43df497"
+ }
+}

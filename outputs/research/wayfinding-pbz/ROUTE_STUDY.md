@@ -543,7 +543,7 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
 - Queued behind R5, in this order: the waystone, the unbarred arch, the bronze door bar, then the lookout detour.
 - **Waystone, placed (win-134, 8 Dec).** BiomeDressing `GateWaystone_Stele` (Route_Waystone_Snow) and `GateWaystone_Lantern` (Frost_Lantern) stand on the Gate Terrace pad at x -2636, west of the S1 road (34 and 38 studs from its centre), turned east down the way.
   - The lantern stands on the way's axis (z -4720) and is built at any distance, so it stays the target from the forecourt, about 460 studs off and past the Medium reach of 420. Its glow sub carries the dusk light.
-  - Not yet: the two carved directions naming each way's view. The game has no general readable sign yet, so they wait on one.
+  - The two carved directions are a fingerpost beside it (below). Its lines are canon-world's, in `WaystoneSigns`.
   - Studio owed: the look from the forecourt and from the court's door, by day and at dusk.
 - **Arch: needs its own model.** Vesperhold's Ruined_Arch has one pier snapped and rubble across its opening, so it would block the axis. The arch is a new Blender build (an unbroken low gate the way's 40-stud bed passes through).
 - Decided by the orchestrator (8 Dec, provisional; the creator can overrule):
@@ -554,7 +554,14 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
   - A two-centred pointed arch, 46 clear over the 44 bed, apex 34.8.
   - 99 coursed ashlar blocks, a voussoir ring with a pendant keystone, impost bands, four buttresses, a gable with coping, two pinnacles, snow drifts, and a bronze wheel on the tympanum.
   - A still bronze bell hangs from the keystone 30 studs up, clear of the axis.
-  - Renders wait for heavy.lock. Upload, registry and placement come after the renders pass.
+  - Review renders passed on the second pass (8 Dec): frost on every upward face, gablets on the pinnacles, the impost notch gone. 51.02 tall, 66.1 by 15.3 on plan, 1,261 rays through the passage with none blocked.
+- **Arch and fingerpost: placed in code, upload owed (8 Dec).**
+  - `GateArch` stands across the way at (-2542, -4720), 14 studs below its head, yaw 90 so the passage runs along the axis. It is built at any distance, like the lantern. Its plinth runs 2 below grade, and Sink 2.4 beds it on the way's fall.
+  - The fingerpost (`waystone_sign.py`) stands at (-2626, -4706), east of the stele and 48 studs off the road. It is a post and two arms. Each arm is its own piece, turned down its own leg toward the leg's point 200 studs out (339 and 85 degrees), so no angle is typed.
+  - The lines go on both faces of each arm as a SurfaceGui in pale ink (0.4 studs, two lines, drawn to 90 studs), placed from the arm's bounds. The mesh carries the recessed field, not the words.
+  - The arch and post upload as joined sub-meshes (`tools/assets/glb_merge.py`: the arch 11 to 4, the post 2 to 1). They share one atlas, and Snowfields sits at its MeshParts budget (2,998 of 3,000 after this). The arch's masonry takes precise collision, so no hull bars the passage.
+  - Modelling checklist and triangle counts: `outputs/claude-open-world-2026-11-14/captures/kit/gate-arch/CHECKLIST.md`.
+  - Studio owed: the uploads and readback (queue item 21), then the look from the forecourt, the court door and the terrace, by day and at dusk (6b).
 - **Door bar: nothing to build while the court has no requirement.** The bar shows only while the court is shut for a player. The orchestrator's 8 Dec ruling leaves it always open, so the bar would never appear. Build it, a BiomeDressing-free client part like M5-09's bell, when a requirement is set.
 - **Lookout: survey done (offline, `Overworld.heightAt`, 8 Dec).** The south arm gives a ledge 65 to 100 studs over the court floor:
   - around (-2059, -4444) at 456 (cirque angle 100 degrees, radius 280);

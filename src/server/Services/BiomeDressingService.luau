@@ -27,6 +27,7 @@ local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Overworld = require(Shared.Shared.Overworld) :: any
 local Biome = require(Shared.Shared.BiomeDressing) :: any
 local Slice = require(Shared.Shared.SliceDressing) :: any
+local WaystoneSigns = require(Shared.Shared.WaystoneSigns) :: any
 local Terrain = require(script.Parent:WaitForChild("OverworldTerrain") :: ModuleScript) :: any
 local OverworldWorld = require(script.Parent:WaitForChild("OverworldService") :: ModuleScript) :: any
 local SliceService = require(script.Parent:WaitForChild("SliceDressingService") :: ModuleScript) :: any
@@ -318,6 +319,41 @@ function BiomeDressingService.wireOssuaryBell(model: Model, pieceId: string)
 	CollectionService:AddTag(model, "OssuaryBell")
 end
 
+-- A fingerpost arm's carved line (WaystoneSigns): one SurfaceGui a face, the field placed from the arm's own bounds, so the same
+-- numbers serve the mesh and its placeholder block. The board runs along local -X: on the Front face (looking along +Z) the gui's
+-- left edge is the part's +X side, on the Back face its -X side, so the field's offset toward the post flips sign between them.
+function BiomeDressingService.carveSign(inst: Instance, text: string)
+	local part = if inst:IsA("BasePart") then inst else inst:FindFirstChildWhichIsA("BasePart", true)
+	if not part then
+		return
+	end
+	local F = WaystoneSigns.Field
+	local size = (part :: BasePart).Size
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local du = if face == Enum.NormalId.Front then -F.Offset[1] else F.Offset[1]
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "SignText" .. face.Name
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = F.PixelsPerStud
+		gui.LightInfluence = 1
+		gui.MaxDistance = F.MaxDistance
+		local label = Instance.new("TextLabel")
+		label.Name = "Line"
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5 + du / size.X, 0.5 - F.Offset[2] / size.Y)
+		label.Size = UDim2.fromScale(F.Size[1] / size.X, F.Size[2] / size.Y)
+		label.BackgroundTransparency = 1
+		label.Text = text
+		label.TextWrapped = true
+		label.TextSize = F.TextStuds * F.PixelsPerStud
+		label.Font = Enum.Font.Garamond
+		label.TextColor3 = Color3.fromRGB(F.Ink[1], F.Ink[2], F.Ink[3])
+		label.Parent = gui
+		gui.Parent = part
+	end
+end
+
 -- baseY is the ground at the placement's foot; the piece sinks by its Sink so slopes show no gap.
 local function makePiece(pl: any, baseY: number): Instance
 	local def = Biome.Pieces[pl.Piece]
@@ -355,6 +391,9 @@ local function makePiece(pl: any, baseY: number): Instance
 		end
 		BiomeDressingService.wireOssuaryBell(model, pl.Piece)
 		inst = model
+	end
+	if pl.Sign then
+		BiomeDressingService.carveSign(inst, pl.Sign)
 	end
 	if real then inst:SetAttribute("BiomeReal", true) end
 	inst.Name = pl.Id

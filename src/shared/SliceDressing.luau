@@ -653,7 +653,9 @@ end
 -- Precise collision (win-132 Play check, qasr-melh-courts-plan.md): registry keys (Piece__Sub, from any registry module, the biome
 -- ones included) for sub-meshes players walk down into. A template keeps its upload's Default collision, whose hulls lid part of the
 -- Qasr cistern's pool at rim height; SliceDressingService.Template cooks these keys with PreciseConvexDecomposition, once per server.
-SliceDressing.PreciseCollision = { Qasr_Cistern_Court__Body = true } :: { [string]: boolean }
+-- The Gate Terrace arch (win-134): each masonry mesh spans both piers, so Default hulls would bar the passage.
+SliceDressing.PreciseCollision = { Qasr_Cistern_Court__Body = true, Frost_Gate_Arch__Base = true, Frost_Gate_Arch__Walls = true,
+	Frost_Gate_Arch__Crown = true } :: { [string]: boolean }
 
 -------------------------------------------------------------------------------------------------
 -- Keep: minimum distance of a placement's centre from each constraint, by class { Tree, Shrub, Fern, Grass, Rock }.

@@ -15,6 +15,7 @@ local Overworld: any = if hasScript then require(script.Parent.Overworld) else r
 local Slice: any = if hasScript then require(script.Parent.SliceDressing) else require("./SliceDressing")
 local EasterEggs: any = if hasScript then require(script.Parent.EasterEggs) else require("./EasterEggs")
 local Layout: any = if hasScript then require(script.Parent.LandmarkLayout) else require("./LandmarkLayout")
+local WaystoneSigns: any = if hasScript then require(script.Parent.WaystoneSigns) else require("./WaystoneSigns")
 
 local BiomeDressing = {}
 
@@ -432,6 +433,18 @@ local OSS_KIT: { any } = {
 	{ "Frost_OssuaryGreatBell", "h", "Slab", 30.8, 28.12, 23, "Bronze:2016 Fittings:388" },
 	{ "Frost_OssuaryMourningBell", "h", "Slab", 6, 7.8, 6, "Bronze:1152 Fittings:240" },
 }
+-- The Gate Terrace arch and its fingerpost (ROUTE_STUDY.md 7.1; gate_terrace_arch.py, waystone_sign.py): Frostmere upload manifest
+-- rows, kept apart from FROSTMERE_KIT so the test's 32-row copy stands. Both share the GateArch atlas, so the upload joins sub-meshes
+-- (tools/assets/glb_merge.py; Snowfields sits at its MeshParts budget): the arch's plinths, buttresses and imposts are Base, its walls,
+-- ring and coping Walls, its pinnacles and snow caps Crown, its bell and emblem Bronze; the post's stone and straps are Body. The
+-- arch's plinth runs 2 below grade (bbox y -2 to 51.02); the sign's arms are their own pieces, each the size of its board and knee brace.
+local GATE_KIT: { any } = {
+	{ "Frost_Gate_Arch", "h", "Arch", 66.05, 53.02, 15.27,
+		"Base:13938 Bronze:8608 Crown:16891 Walls:17729" },
+	{ "Waystone_Sign_Post", "b", "Column", 2.02, 11.65, 2.02, "Body:8168" },
+	{ "Waystone_Sign_ArmHigh", "b", "Slab", 8.51, 2.91, 0.42, "Stone:776" },
+	{ "Waystone_Sign_ArmLow", "b", "Slab", 8.51, 2.91, 0.42, "Stone:752" },
+}
 
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
 -- Material and colour by the sub name's first word, per kit (the stone palette differs: amber sandstone against pale shore stone).
@@ -490,6 +503,12 @@ local LOOKS_OSS: { [string]: { any } } = {
 	Ice = { "Glacier", ICE }, Iron = { "Metal", IRON }, Oak = { "Wood", TIM }, Rope = { "Fabric", ROPE },
 	Skull = { "Limestone", TEETH }, Snow = { "Snow", SNW }, Stone = { "Slate", STN }, Trim = { "Slate", BAS }, Void = { "Slate", { 26, 28, 32 } },
 }
+-- The arch's masonry collides (the third field); its bell and emblem do not. Precise collision keeps the passage open
+-- (SliceDressing.PreciseCollision).
+local LOOKS_GATE: { [string]: { any } } = {
+	Base = { "Slate", STN, true }, Walls = { "Slate", STN, true }, Crown = { "Slate", BAS, true }, Bronze = { "Metal", BRZ },
+	Body = { "Slate", STN, true }, Stone = { "Slate", STN, true },
+}
 local LEAF_TINT: { [string]: { number } } = { Amber_Maple_Red = { 170, 56, 40 }, Amber_Maple_Gold = { 212, 164, 56 }, Amber_Maple_Sapling = { 190, 110, 50 }, Amber_RedTrunk_A = { 186, 98, 52 },
 	Amber_RedTrunk_B = { 160, 84, 46 }, Amber_Cliff_Pine = PINE2, Amber_Shrub_Sumac = { 176, 48, 40 }, Amber_Leaf_Litter_A = { 170, 96, 48 }, Amber_Leaf_Litter_B = { 190, 128, 56 } }
 -- Subs a character or a projectile meets (placeholder collision); plants, rock and glow never collide in the placeholder (as the scatter pieces above).
@@ -503,7 +522,7 @@ local UPRIGHT: { [string]: boolean } = { Tree = true, Conifer = true, Snag = tru
 
 for _, group in { { AMBERFALL_KIT, LOOKS_AMBER }, { SALTREACH_KIT, LOOKS_SALT }, { FROSTMERE_KIT, LOOKS_FROST }, { ASHEN_KIT, LOOKS_ASH },
 	{ ROUTES_KIT, LOOKS_ROUTES }, { ROUTES_BASIN_KIT, LOOKS_ROUTES_BASIN }, { PRECINCTS_KIT, LOOKS_PRECINCTS }, { DRAGON_KIT, LOOKS_DRAGON },
-	{ FROST_OBS_KIT, LOOKS_FROST_OBS }, { OSS_KIT, LOOKS_OSS } } do
+	{ FROST_OBS_KIT, LOOKS_FROST_OBS }, { OSS_KIT, LOOKS_OSS }, { GATE_KIT, LOOKS_GATE } } do
 	for _, row in group[1] do
 		local name, fam, arch, X, Y, Z = row[1], row[2], row[3], row[4], row[5], row[6]
 		assert(P[name] == nil and Slice.Pieces[name] == nil, "BiomeDressing kit: duplicate piece " .. name)
@@ -761,6 +780,27 @@ local function routeMarker(id: string, piece: string, key: string, x: number, z:
 	local f = ROUTE_FOOT[piece]
 	local yaw, fall = Overworld.routeFace(key, x, z, f[3], f[4])
 	return at(id, piece, x, z, yaw, { Ground = true, AvoidRoad = 8 + 0.5 * math.sqrt(f[3] * f[3] + f[4] * f[4]), Sink = -f[1] + f[2] + fall })
+end
+
+-- Fingerposts (WaystoneSigns; waystone_sign.py): a post and an arm a leg, all on the post's grade. Each arm is its own piece so it
+-- turns to its own road. Its board runs along local -X from its root in the post (Blender +X under the import's half turn, as
+-- ImportYaw above), so a compass bearing b (north = -Z) takes yaw -(90 + b), b read from the post to the leg's point SIGN_AIM studs
+-- out (far enough that the arm shows the road's heading, not the way to the junction a few studs off). A row's frame is the arm's bounding-box foot, SIGN_ARM[arm] = { x, y } from the post's foot; Foot samples the ground back at
+-- the post (the Colossal Sword stelae's pattern) and Sink lifts the arm to its height. The post's plinth runs 0.81 below grade.
+local SIGN_AIM, SIGN_POST_SINK, SIGN_POST_GRADE = 200, 1.01, 0.81
+BiomeDressing.SignAim = SIGN_AIM
+local SIGN_ARM: { [string]: { number } } = { ArmHigh = { -4.545, 6.25 }, ArmLow = { -4.555, 4.2 } }
+local function signPost(name: string, x: number, z: number): { any }
+	local rows = { at(name .. "Sign_Post", "Waystone_Sign_Post", x, z, 0, { Sink = SIGN_POST_SINK }) }
+	for _, arm in WaystoneSigns.Signs[name].Arms do
+		local tx, tz = pointAt(pathOf(arm.Leg), SIGN_AIM)
+		local bearing = (math.deg(math.atan2(tx - x, z - tz)) + 360) % 360
+		local yaw = -(90 + bearing)
+		local r, f = math.rad(yaw), SIGN_ARM[arm.Arm]
+		table.insert(rows, at(name .. "Sign_" .. arm.Arm, "Waystone_Sign_" .. arm.Arm, x + f[1] * math.cos(r), z - f[1] * math.sin(r), yaw,
+			{ Sink = SIGN_POST_SINK - SIGN_POST_GRADE - f[2], Foot = { -f[1], 0 }, Sign = arm.Text, Bearing = bearing }))
+	end
+	return rows
 end
 
 -- Vesperhold precinct seats (win-132, vesperhold-precincts-plan.md). The pieces stand on the P2 and P3 pinnacle tops of the castle
@@ -1272,6 +1312,12 @@ local function snowHeroes(): { any }
 		at("GateWaystone_Stele", "Route_Waystone_Snow", -2636, -4709, 90, { Ground = true, Sink = 1.05 }),
 		at("GateWaystone_Lantern", "Frost_Lantern", -2636, -4720, 90, { Ground = true, Sink = 0.4, Landmark = true }), -- built at any distance: the target the whole way up (about 460 from the forecourt, past Medium reach)
 	})
+	-- The Gate Terrace arch (ROUTE_STUDY.md 7.1): an unbroken gothic gate across the head of the processional way, its passage on the
+	-- axis (yaw 90 turns local Z onto world X), 96 studs below the lantern so the climb frames it under the bell. Its stepped plinth
+	-- runs 2 below grade and Sink 2.4 beds it on the way's fall across the footprint. Built at any distance, as the lantern.
+	-- The fingerpost stands east of the stele, off the way and clear of the stele and lantern, its arms down their own legs.
+	extend(H, { at("GateArch", "Frost_Gate_Arch", -2542, -4720, 90, { Sink = 2.4, Landmark = true }) })
+	extend(H, signPost("GateTerrace", -2626, -4706))
 	-- Vesperhold precincts (win-132): the nave stands on P3, north of the ossuary court's keep cladding, in the strip the V3 walk
 	-- leaves clear. The west front is a landmark turned toward Snow Refuge; its two arcades run north and south of it. The ossuary
 	-- court streams with its cell. Seats and margins: vesperhold-precincts-plan.md, "Seat review". P2 was abandoned because its
@@ -2098,7 +2144,7 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 			local h = { Id = spec.Id, Piece = name, Class = "Hero", Kind = if spec.Interior then "Interior" else "Hero", X = x, Z = z, GX = gx, GZ = gz,
 				Y = spec.Y or Overworld.heightAt(gx, gz), Yaw = yaw + (BiomeDressing.ImportYaw[name] or 0), Scale = scale, Sink = spec.Sink or piece.Sink, Landmark = spec.Landmark == true,
 				Cell = Slice.cellOf(x, z), Road = spec.Road == true, Shelf = spec.Shelf == true, Cliff = spec.Cliff == true, Masonry = spec.Masonry == true, Hang = spec.Hang == true,
-				Fixed = spec.Fixed, Basis = spec.Basis, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth }
+				Fixed = spec.Fixed, Basis = spec.Basis, LiftEnd = spec.LiftEnd, Shelter = spec.Shelter, CaveMouth = spec.CaveMouth, Sign = spec.Sign }
 			table.insert(heroes, h)
 			table.insert(placements, h)
 		end

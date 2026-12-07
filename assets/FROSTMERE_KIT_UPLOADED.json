@@ -175,6 +175,13 @@
       "source": "assets/source/overworld/upload/frostmere/Frost_Fishing_Hut.glb",
       "uploaded": "2026-11-21"
     },
+    "Frost_Gate_Arch": {
+      "assetId": "rbxassetid://135705670970004",
+      "moderationState": "Approved",
+      "operationId": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Gate_Arch.glb",
+      "uploaded": "2026-12-08"
+    },
     "Frost_Grass_Tuft_A": {
       "assetId": "rbxassetid://138622798921560",
       "moderationState": "Approved",
@@ -307,6 +314,27 @@
       "operationId": "6adaf759-2bce-48bc-bc7d-294914db519f",
       "source": "assets/source/overworld/upload/frostmere/Frost_Stair_Run.glb",
       "uploaded": "2026-11-21"
+    },
+    "Waystone_Sign_ArmHigh": {
+      "assetId": "rbxassetid://115014452401171",
+      "moderationState": "Approved",
+      "operationId": "9b2fa04f-45da-4877-9423-38be962ff2bc",
+      "source": "assets/source/overworld/upload/frostmere/Waystone_Sign_ArmHigh.glb",
+      "uploaded": "2026-12-08"
+    },
+    "Waystone_Sign_ArmLow": {
+      "assetId": "rbxassetid://135228910292834",
+      "moderationState": "Approved",
+      "operationId": "b78da6f1-b15b-401d-b19f-45d58880fb7b",
+      "source": "assets/source/overworld/upload/frostmere/Waystone_Sign_ArmLow.glb",
+      "uploaded": "2026-12-08"
+    },
+    "Waystone_Sign_Post": {
+      "assetId": "rbxassetid://87485421385964",
+      "moderationState": "Approved",
+      "operationId": "e5a9a9a1-dd64-4c4e-8d71-2c12c403f72b",
+      "source": "assets/source/overworld/upload/frostmere/Waystone_Sign_Post.glb",
+      "uploaded": "2026-12-08"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
@@ -1311,6 +1339,68 @@
         }
       }
     },
+    "Frost_Gate_Arch": {
+      "Frost_Gate_Arch__Base": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://77220660402380",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          0,
+          14.95,
+          0
+        ],
+        "operations": {
+          "Asset": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87"
+        }
+      },
+      "Frost_Gate_Arch__Bronze": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://79464781757849",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          -0.01,
+          39.43,
+          0
+        ],
+        "operations": {
+          "Asset": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87"
+        }
+      },
+      "Frost_Gate_Arch__Crown": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://113421853692885",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          0,
+          45.8,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87"
+        }
+      },
+      "Frost_Gate_Arch__Walls": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://100985963944410",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          -0.01,
+          27.25,
+          0
+        ],
+        "operations": {
+          "Asset": "6e7a02fb-f9ce-4586-86d1-ece8d086cb87"
+        }
+      }
+    },
     "Frost_Grass_Tuft_A": {
       "Frost_Grass_Tuft_A__Blades": {
         "ColorMap": "rbxassetid://82107874096140",
@@ -2171,6 +2261,57 @@
         ],
         "operations": {
           "Asset": "6adaf759-2bce-48bc-bc7d-294914db519f"
+        }
+      }
+    },
+    "Waystone_Sign_ArmHigh": {
+      "Waystone_Sign_ArmHigh__Stone": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://133085343923872",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          0,
+          1.46,
+          0
+        ],
+        "operations": {
+          "Asset": "9b2fa04f-45da-4877-9423-38be962ff2bc"
+        }
+      }
+    },
+    "Waystone_Sign_ArmLow": {
+      "Waystone_Sign_ArmLow__Stone": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://137576592662742",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          0,
+          1.45,
+          0
+        ],
+        "operations": {
+          "Asset": "b78da6f1-b15b-401d-b19f-45d58880fb7b"
+        }
+      }
+    },
+    "Waystone_Sign_Post": {
+      "Waystone_Sign_Post__Body": {
+        "ColorMap": "rbxassetid://93471202803060",
+        "MeshId": "rbxassetid://76271402687426",
+        "MetalnessMap": "rbxassetid://90500558556723",
+        "NormalMap": "rbxassetid://108017977798684",
+        "RoughnessMap": "rbxassetid://110659514351775",
+        "center": [
+          0,
+          5.83,
+          0
+        ],
+        "operations": {
+          "Asset": "e5a9a9a1-dd64-4c4e-8d71-2c12c403f72b"
         }
       }
     }
