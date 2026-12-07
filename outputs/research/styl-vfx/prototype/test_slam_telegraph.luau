@@ -555,4 +555,118 @@ check("fills stay below full opacity", GroundTone.Dark.Base + GroundTone.Dark.Ga
 print(string.format("ground tone: sand %.2f -> %.2f, snow %.2f -> %.2f (predicted full-fill contrast, bright -> dark)",
 	predicted(GroundTone.Bright, "sand"), predicted(GroundTone.Dark, "sand"), predicted(GroundTone.Bright, "snow"), predicted(GroundTone.Dark, "snow")))
 
+-- The reference shockwave (ColossalHammer, timings from Combat Systems): a front that runs out from the boss.
+local hammer = Telegraph.ColossalHammer
+check("hammer is valid", (Telegraph.validate(hammer)))
+local hm = Telegraph.marks(hammer)
+check("hammer impact on frame 108 (1.8 s)", hm.Impact == 108 and near(Telegraph.seconds(hm.Impact), 1.8))
+check("hammer active for 150 frames (65 / 26 = 2.5 s)", hm.ActiveEnd - hm.Impact == 150)
+check("hammer has no recovery phase", hm.Done == hm.ActiveEnd)
+local function hat(frame: number)
+	return Telegraph.sample(hammer, frame / 60)
+end
+check("no front before impact", hat(107).Front == 0 and hat(107).Phase == "Windup")
+check("front at the centre on the impact frame", hat(108).Front == 0 and hat(108).Phase == "Active")
+check("front at 26 studs one second after impact", near(hat(168).Front, 26, 1e-9))
+check("front stops at the radius", near(hat(258).Front, 65, 1e-9) and hat(258).Phase == "Done")
+check("a slam has no front", at(80).Front == 0)
+check("a wave too short to reach its radius is refused", not Telegraph.validate({ WindupFrames = 108, ActiveFrames = 149, RecoveryFrames = 0, Radius = 65, Speed = 26 }))
+check("a zero speed is refused", not Telegraph.validate({ WindupFrames = 108, ActiveFrames = 150, RecoveryFrames = 0, Radius = 65, Speed = 0 }))
+check("a NaN speed is refused", not Telegraph.validate({ WindupFrames = 108, ActiveFrames = 150, RecoveryFrames = 0, Radius = 65, Speed = 0 / 0 }))
+local hcue = Telegraph.readCue(Telegraph.cue(7, 0, 0, 0, 100, hammer))
+check("the cue carries speed and height", hcue ~= nil and hcue.Spec.Speed == 26 and hcue.Spec.Height == 7)
+
+-- Parity with the live rule: Telegraph.waveStruck must agree with BossEncounterRules.waveHit everywhere.
+local Encounter = require("../../../../src/shared/BossEncounterRules")
+local disagreements = 0
+if hcue then
+	for step = 0, 160, 4 do
+		local previous, elapsed = step / 60, (step + 4) / 60
+		for distance = 0, 70, 0.5 do
+			for _, height in { 0, 7, 7.5 } do
+				local ours = Telegraph.waveStruck(hcue, distance, height, 0, elapsed, previous)
+				local live = Encounter.waveHit(distance, height, elapsed, previous, 26, 65, 7)
+				if ours ~= live then
+					disagreements += 1
+				end
+			end
+		end
+	end
+end
+check("waveStruck matches BossEncounterRules.waveHit", hcue ~= nil and disagreements == 0)
+
+-- The director sweeps a wave every frame and strikes each target once, as the front passes it.
+local wclock = 900
+local wqueue: { any } = {}
+local wstruck: { any } = {}
+local wtargets = {
+	{ Who = "centre", X = 0, Y = 3, Z = 0 },
+	{ Who = "mid", X = 26, Y = 3, Z = 0 },
+	{ Who = "rim", X = 0, Y = 3, Z = 64.9 },
+	{ Who = "beyond", X = 66, Y = 3, Z = 0 },
+	{ Who = "high", X = -26, Y = 8, Z = 0 },
+}
+local waves = Director.new({
+	Telegraph = Telegraph,
+	now = function()
+		return wclock
+	end,
+	send = function() end,
+	sendCancel = function() end,
+	after = function(seconds: number, run: () -> ())
+		local handle = { At = wclock + seconds, Run = run, Cancelled = false, Done = false }
+		table.insert(wqueue, handle)
+		return handle
+	end,
+	cancelAfter = function(handle: any)
+		handle.Cancelled = true
+	end,
+	targets = function()
+		return wtargets
+	end,
+	onHit = function(who: any)
+		table.insert(wstruck, who)
+	end,
+})
+local function wrun(untilTime: number, stepSeconds: number)
+	while wclock < untilTime - 1e-9 do
+		wclock = math.min(untilTime, wclock + stepSeconds)
+		local i = 1
+		while i <= #wqueue do
+			local handle = wqueue[i]
+			if not handle.Cancelled and not handle.Done and handle.At <= wclock + 1e-9 then
+				handle.Done = true
+				handle.Run()
+			end
+			i += 1
+		end
+	end
+end
+local function hitNames(): string
+	local names = table.clone(wstruck)
+	table.sort(names)
+	return table.concat(names, ",")
+end
+check("a hammer is sent", waves:slam(0, 0, 0, hammer) ~= nil)
+wrun(900 + 1.8 + 0.5, 1 / 60)
+check("half a second after impact only the centre is struck", hitNames() == "centre")
+wrun(900 + 1.8 + 3, 1 / 60)
+check("the front strikes centre, mid and rim, not beyond or high", hitNames() == "centre,mid,rim")
+local wrecord = waves:records()[1]
+check("the wave is recorded with three hits", wrecord ~= nil and wrecord.Wave == true and wrecord.Hits == 3)
+check("no hit lands more than the band (6.9 frames) before the front", wrecord ~= nil and wrecord.FrontEarlyFrames >= -(3 / 26) * 60 - 1e-6)
+check("no hit lands more than one frame after the front", wrecord ~= nil and wrecord.FrontLateFrames <= 1 + 1e-6)
+check("nothing pending once the front has run out", waves:pending() == 0)
+table.clear(wstruck)
+local cancelled = waves:slam(0, 0, 0, hammer)
+wrun(wclock + 1.8 + 0.5, 1 / 60)
+check("a wave cancels after its impact", cancelled ~= nil and waves:cancel(cancelled.Id))
+wrun(wclock + 3, 1 / 60)
+check("a cancelled wave strikes nobody further out", hitNames() == "centre" and waves:pending() == 0)
+table.clear(wstruck)
+waves:slam(0, 0, 0, hammer)
+wrun(wclock + 1.8, 1.8)
+wrun(wclock + 2, 2)
+check("one long server step still strikes everyone the front crossed", hitNames() == "centre,mid")
+
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

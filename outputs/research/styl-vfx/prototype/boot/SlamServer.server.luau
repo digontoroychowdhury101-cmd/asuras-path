@@ -116,11 +116,15 @@ local function slam(options: { [string]: any }): { [string]: any }
 	end
 	x = if type(x) == "number" then x else 0
 	z = if type(z) == "number" then z else -18
+	-- Move = "ColossalHammer" plays the reference shockwave; any field given overrides the chosen move's.
+	local base = if options.Move == "ColossalHammer" then Telegraph.ColossalHammer else Telegraph.GroundSlam
 	local spec = {
-		WindupFrames = options.Windup or Telegraph.GroundSlam.WindupFrames,
-		ActiveFrames = options.Active or Telegraph.GroundSlam.ActiveFrames,
-		RecoveryFrames = options.Recovery or Telegraph.GroundSlam.RecoveryFrames,
-		Radius = options.Radius or Telegraph.GroundSlam.Radius,
+		WindupFrames = options.Windup or base.WindupFrames,
+		ActiveFrames = options.Active or base.ActiveFrames,
+		RecoveryFrames = options.Recovery or base.RecoveryFrames,
+		Radius = options.Radius or base.Radius,
+		Speed = options.Speed or base.Speed,
+		Height = options.Height or base.Height,
 	}
 	local packet, why = director:slam(x, groundY(x, z), z, spec, options.Element, if options.Anchor == false then nil else boss)
 	if not packet then

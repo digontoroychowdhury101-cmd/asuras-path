@@ -20,7 +20,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Type | What ran | Result |
 |---|---|---|
 | Static review | Read-through of the prototype, the STYL runtime (scratch copy only, not committed) and the current boss telegraph path in `src/` | Findings below. `luau-analyze` still reports strict-mode errors (untyped `self` in metatable methods, and one cast in `SlamTelegraph`); fix them before promoting into `src/` |
-| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 169 passed, 0 failed (153 before the ground-tone checks) |
+| Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 193 passed, 0 failed (169 before the ColossalHammer checks, 153 before the ground-tone checks) |
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
 | Device check | none | Owed: a real phone at its lowest graphics level |
 | Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
@@ -40,8 +40,31 @@ The ground slam (`SlamTelegraph.GroundSlam`) runs a 72-frame windup, a 6-frame a
 | Recovery | 78 to 126 | 1.3 to 2.1 | The fill scorches and fades; the settle dust plays; this is the punish window |
 | Cancel | 9 frames | 0.15 | The ring and fill fade out from the moment the cancel arrives |
 
+### The reference boss move: ColossalHammer
+
+Combat Systems (8 Dec) named ColossalHammer as the reference move and gave its phases. It is the Bull Twin's Shockwave, from `BossAttackCatalog.luau:55`. The ground slam above stays as the short case. `SlamTelegraph.ColossalHammer` carries these values:
+
+| Phase | Frames | Seconds | Source |
+|---|---|---|---|
+| Windup | 0 to 108 | 0 to 1.8 | `impact = now + max(0.65, Windup)` (`BossEncounterRules.impact`) |
+| Active | 108 to 258 | 1.8 to 4.3 | The hazard's life: Radius / Speed = 65 / 26 = 2.5 s (`BossHazards.step`) |
+| Recovery | none | none | Catalog moves have no authored recovery. `BossTactics.luau:115` schedules the next attack `AttackInterval` (default 3 s, jittered) after this one, so it can begin while the wave still runs. Combat Systems read this from the code and has not timed it in play |
+
+The hammer is a wave, not a filled disc:
+- A front leaves the centre at 26 studs per second.
+- A player at distance d is struck as it passes, d / 26 s after impact.
+- The front strikes a band 3 studs either side of where it has reached, so a hit can land up to 0.115 s (6.9 frames) before the exact arrival.
+- A player standing more than 7 studs above the centre is clear (`BossEncounterRules.waveHit`).
+
+What changed in the prototype:
+- **The contract.** `Telegraph.waveStruck` is the same test as the live rule. The Luau test checks they agree at every point of a grid: 41 time steps × 141 distances × 3 heights, with no disagreement.
+- **The server.** `SlamDirector` sweeps a wave every step from the previous elapsed time to now, so one long server step cannot jump the front past a player. It strikes each target once and records how far each hit fell from the front's arrival.
+- **The client.** During the windup, `RobloxDraw` shows the full 65-stud radius. After impact it draws the moving front 6 studs wide, as wide as its hit band, and thins the fill behind it.
+- **Not yet run in Studio.** The hammer's 60 fps check waits for the next sandbox slot (`SlamRequest` with `Move = "ColossalHammer"`).
+
 Limits enforced by `Telegraph.validate`:
 - The windup is at least 39 frames, which is `BossEncounterRules.MinimumWarning` (0.65 s).
+- A wave's active window lasts at least until its front reaches the radius.
 - Every phase is at most 600 frames.
 - The radius is at most 120 studs.
 
@@ -217,7 +240,9 @@ The shape carries the timing for colour-blind players, not red: a ring the fill 
    - Line 170 sets the tween's duration to `d.impact - cue.Time`.
    - The tween starts when the cue arrives, so the edge reaches the radius later than the hit, by the cue's transit time.
    - The ring shows the hit radius only at the end of the windup, so the player learns where the hit lands at the moment it lands.
-3. **The client already reads impact against server time elsewhere.** `CombatHud.luau:53` and `FighterAnimations.luau:377` use `impact - workspace:GetServerTimeNow()`.
+3. **The wave starts late too.** For a Shockwave, the `BossHazard` cue carries the server's `start`. Line 191 delays each front by `i * interval` from the cue's arrival, so the drawn front trails the hit band by the transit time.
+4. **Some warnings are drawn smaller than the hit.** Only the Twins' moves draw their warning ring at full radius. Every other `Telegraph` cue draws `math.min(radius, 30)` (line 179), so Blood Wave (90 studs) and World Tremor (240) warn at 30 studs.
+5. **The client already reads impact against server time elsewhere.** `CombatHud.luau:53` and `FighterAnimations.luau:377` use `impact - workspace:GetServerTimeNow()`.
 
 The prototype instead puts the edge at full radius within 6 frames and fills toward it on the server clock. Transit time costs only the first frames of the warning, never the impact frame.
 
@@ -226,26 +251,32 @@ The prototype instead puts the edge at full radius within 6 frames and fills tow
 Combat Systems (`local_8036ed34-e289-40e5-84db-28cec0a334cf`) owns attack, parry, dodge, contact and timing rules. Route every change to `BossEffects`, `BossAttackService` or hit-frame alignment through it before anyone edits those shared files.
 
 1. **Keep the server's `impact` as the only clock.** It is already sent.
-2. **Combat Systems: change `BossEffects` to sample, not tween.**
+2. **First, the drafted fix for the late ring and wave:** `patches/BossEffects-server-time.patch`.
+   - Combat Systems agreed the rule on 8 Dec and is writing it into `TIMING_CONTRACT.md`: every telegraph countdown ends at the server's impact time.
+   - The warning ring's duration becomes `impact - workspace:GetServerTimeNow()`, floored at 0.1 s.
+   - Each wave front waits until `start + i * interval` on the server clock. A front already under way when its cue arrives starts part of the way out.
+   - BossEffects is not Combat Systems' file, so the orchestrator routes the patch to its owner.
+   - The patch applies to HEAD with `git apply --check` and compiles. It has not run in Studio.
+3. **Then, later: change `BossEffects` to sample, not tween.**
    - Each frame, `elapsed = workspace:GetServerTimeNow() - start`.
    - Derive `start` from the cue: `impact` minus the windup. The windup needs adding to the packet, or use `cue.Time` as the start.
    - Show the edge at full radius at once, and grow the fill to `elapsed / windup`.
    - Use one shared frame connection and a client-only folder.
    - Add the `Anchored` flag and the anchor reach rule for bosses that stream out.
    - The prototype's `SlamTelegraph.sample`, `TelegraphPlayer` and `RobloxDraw` are the reference. Fix their strict-mode warnings when promoting them.
-3. **Boss owners author one template per move in STYL, using native kinds:**
+4. **Boss owners author one template per move in STYL, using native kinds:**
    - the Wyrm (`local_bde69e06`);
    - the Titan (`local_85adc2c5`);
    - Wu and the Twins (`local_7915fa1b`).
 
    Save each as `Templates/<Move>` with `Windup`, `Impact` and `Recovery` hosts, then strip STYL's data before any save.
-4. **The UI owner (`local_648d051f`) owns the reduced-effects preference** that halves particle counts.
+5. **The UI owner (`local_648d051f`) owns the reduced-effects preference** that halves particle counts.
 
 ## Reproduce it
 
 Studio steps need both Studio locks and the sandbox only: never the Development place, never Save to Roblox, never Publish.
 
-1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 169 passed.
+1. Run the test: `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` should report 193 passed.
 2. Build the sandbox: `work/bin/rojo/rojo.exe build outputs/research/styl-vfx/prototype/sandbox.project.json -o work/styl-vfx-sandbox.rbxl`. Open the file in its own Studio window.
 3. If Rojo is not serving, copy the sources in: `python outputs/research/styl-vfx/prototype/studio/run_checks.py --sync`.
 4. Run `prototype/studio/build_template.luau` in the Edit data model (`execute_luau`).
@@ -262,6 +293,8 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
 - The 6.5 s video is in `work/styl-vfx/video/`, kept out of git. Its stills (0.5 to 6.3 s, pulled by `prototype/studio/video_frames.ps1`) show no interface and no names, but they show the account's own avatar. The sandbox now sets `StarterPlayer.LoadCharacterAppearance` to false, so later captures and videos use a plain default avatar; only the next recording goes to the agy audit.
+- ColossalHammer is tested offline only. Its Studio timing, phone captures and video are owed.
+- `luau-analyze` reports type errors in `SlamDirector` where it infers the class's untyped `self` table, and one cast in `readCue`. HEAD has the same kinds, and the new lines add more of them. They do not affect running it. Type the class when promoting it.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
 ## Files
@@ -272,14 +305,15 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/shared/EmitPlan.luau` | Reads STYL's Emit attributes into timed emit events |
 | `prototype/shared/GroundTone.luau` | Picks the fill (bright Neon or dark crimson) from the ground's luminance; the contrast model |
 | `prototype/client/TelegraphPlayer.luau` | Plays cues: one frame connection, anchor watch and reach rule, cancel, clear, records |
-| `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring, and lays out the template's layers |
-| `prototype/server/SlamDirector.luau` | Sends cues and resolves hits with `task.delay`; handles cancel |
+| `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring (a wave's moving front), and lays out the template's layers |
+| `prototype/server/SlamDirector.luau` | Sends cues; resolves a slam with `task.delay` and sweeps a wave every step; handles cancel |
 | `prototype/boot/SlamServer.server.luau`, `prototype/boot/TelegraphClient.client.luau` | Sandbox wiring: remotes, boss, probe attributes |
 | `prototype/sandbox.project.json` | The sandbox place: grounds, far pad, streaming settings |
-| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (169 checks) |
+| `prototype/test_slam_telegraph.luau` | Luau CLI test with fakes (193 checks) |
 | `prototype/studio/build_template.luau` | Builds the GroundSlam template, standing in for STYL authoring |
 | `prototype/studio/checks.luau`, `prototype/studio/run_checks.py` | Studio checks against the sandbox only |
 | `prototype/studio/readability.py` | Colour, contrast and colour-vision metrics, and the contact sheet |
 | `prototype/studio/video_frames.ps1` | Pulls stills from a recorded video for the privacy check before review |
+| `patches/BossEffects-server-time.patch` | Drafted fix: the live warning ring and wave fronts timed from the server clock, for the BossEffects owner |
 | `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
 | `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |
