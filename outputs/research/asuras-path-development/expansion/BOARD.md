@@ -1402,7 +1402,7 @@ The loop drafted these three cards on 4 December 2026 under `LOOP.md` section 8,
   - Players who read a bowl before this card get "Known" and never see that bowl's scene (accepted on the card). Codex build, Sonnet review PASS.
 
 ### M5-09 · Cleared ground at the Bell Terrace: a bell hanging still
-- **Status:** Ready (promoted 8 Dec 2026)
+- **Status:** Building (8 Dec 2026, from de4ab752, codex builder; promoted the same day)
 - **Creator:** Drafted by the loop, 8 Dec 2026. Approved template T5 unchanged, and the same pattern M5-01 and M5-07 shipped: one new scene row for `ClearedGround`, shown to a player whose session already holds an existing guard flag (`HollowBellWarden`). It saves nothing, changes no fight, no reward and no quest. Promoted under LOOP section 8 (D3).
 - **Size:** S · **Depends on:** M5-01 (Verified for one player) · **Design:** EX-36, canon gap G2 · **Template:** T5
 - **Files:**
