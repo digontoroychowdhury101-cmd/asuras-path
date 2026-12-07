@@ -810,3 +810,16 @@ Studio already ran f6d2396: `plantedHeight` was present in both modules.
 - **Save:** I did not save to Development. The UI session saved v405 at ad67142, which contains f6d2396, after Studio was confirmed to hold the fix. PreSaveAssetCheck: PASS (52 checks).
 - **Lock:** another session started Play while I held `studio.lock`, so I released it and handed Studio over.
 - **Mistake:** my one sync from a stale f6d2396 snapshot set Studio's in-memory TitleScene back to its f6d2396 version. I told the UI session to re-sync it before its next save.
+
+## Titan phase_check rerun with the planted-foot weights (7 December 2026)
+
+`phase_check.py` already copied the f6d2396 leg weights (shin -0.1, foot -0.6) and the stance wave. This reruns it on `work/boss_import/titan/rig/SlumberingTitan_rig.blend` (headless Blender 5.3, under `heavy.lock`). Nothing in the rig changed.
+
+- **Result: PASS.** 34 poses, 0 failing: eight walk phases, each attack standing and at every walk phase, the breath and the kneel. No body regions intersect that didn't already touch at rest.
+- **Seams:** the largest gap is 1.4e-05 units, the same as on 3 December.
+- **Reach:** a fist reaches at most 3.55 studs ahead (2.85 at rest), unchanged, so `BossBodies.TitanSculpt.Front` still holds.
+- **Sink:**
+  - The worst is 0.024 glTF units, about 0.08 studs at scale 1, at `walk4` on the right leg. The 3 December file read 0.029.
+  - phase_check doesn't pose the hips bob, which in game lifts the body by the planted foot's height, so this figure is an upper bound.
+- **Evidence:** `titan-rig/phase_check.json` (replaced) and `titan-rig/phase_sweep_walk_2026-12-07.jpg`, which shows the eight walk phases side-on and from the front. The soles stay level through the stance, the knees fold back, and no limb cuts the body.
+- **Still open:** the two-player Play look at the gait. The harness `tools/qa/TitanGaitMultiClient.*` is written and waits for Studio.
