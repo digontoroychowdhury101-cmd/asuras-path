@@ -22,6 +22,18 @@ event.OnClientEvent:Connect(function(op, arg)
 	elseif op == "Act" then
 		seq = math.max(seq, arg.seq or 0) + 1
 		net.ActionIntent:FireServer({ seq = seq, action = arg.action, time = workspace:GetServerTimeNow(), x = arg.x, z = arg.z })
+	elseif op == "Strike" then
+		-- An action aimed by this client at another player's body as this client sees it now.
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local other = Players:GetPlayerByUserId(arg.target)
+		local theirs = other and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not theirs then return end
+		local d = theirs.Position - root.Position
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude < 1e-3 then return end
+		flat = flat.Unit
+		seq = math.max(seq, arg.seq or 0) + 1
+		net.ActionIntent:FireServer({ seq = seq, action = arg.action, time = workspace:GetServerTimeNow(), x = flat.X, z = flat.Z })
 	elseif op == "Spin" then
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not root then return end

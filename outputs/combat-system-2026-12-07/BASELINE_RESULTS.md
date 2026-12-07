@@ -92,7 +92,7 @@ The monk made only 3 contacts in its 4.7-a-second cell. Why it swung so little t
 
 ### Dash travel
 
-One forward dash from rest: 14.03 studs in 0.967 s (monk station) and 12.94 studs (guard station, sloped ground).
+One forward dash from rest: 14.03 studs (monk station) and 12.94 studs (guard station, sloped ground), read 0.967 s after the dash began. That is the probe's sampling window; the Dashing state itself lasts 0.22 s.
 
 ## What the baseline says
 

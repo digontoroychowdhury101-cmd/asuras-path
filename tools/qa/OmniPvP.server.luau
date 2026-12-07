@@ -133,8 +133,12 @@ local ok, err = xpcall(function()
 	-- 3. Dodge and deflect against A's heavy, cued from the server when A's windup is seen.
 	-- Information only, so the same harness runs on builds before and after the Dec 2026 combat rules: what a
 	-- dodged heavy paid back (the Evade event's value), and how B's Light pressed straight after its deflect
-	-- resolved on A.
-	local ripostes = {}
+	-- or its dodge resolved on A.
+	local ripostes, counters = {}, {}
+	local function flatGap(p, q)
+		local d = p - q
+		return Vector3.new(d.X, 0, d.Z).Magnitude
+	end
 	local function paid(from)
 		local most = 0
 		for i = from + 1, #events do
@@ -166,6 +170,20 @@ local ok, err = xpcall(function()
 				table.insert(ripostes, if count("Hit", B.UserId, A.UserId, at) + count("CounterHit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none")
+			elseif action == "Dash" and untilTrue(function() return count("Evade", B.UserId, A.UserId, mark) > 0 end, 0.6) then
+				-- B's client presses Light at A the moment the dodge is seen, aimed from where that client sees
+				-- both bodies. Read when the Light goes active: the gap, how far B has travelled, and A's state.
+				local at, from = #events, b.Root.Position
+				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = b.LastSeq or 0 })
+				local live = untilTrue(function() return b.Fighter.State == "Active" and b.Fighter.Move ~= nil end, 0.6)
+				local where = string.format("gap=%.1f moved=%.1f foe=%s", flatGap(a.Root.Position, b.Root.Position), flatGap(b.Root.Position, from), a.Fighter.State)
+				task.wait(0.5)
+				local result = if not live then "not started"
+					elseif count("CounterHit", B.UserId, A.UserId, at) > 0 then "counter"
+					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
+					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
+					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
+				table.insert(counters, result .. " " .. where)
 			else
 				task.wait(0.8)
 			end
@@ -179,6 +197,7 @@ local ok, err = xpcall(function()
 	end
 	local dodges, dodgeLog = cued("Dash", 0.16, 3)
 	check(dodges >= 2, "B's client dodge, cued at A's heavy windup, avoids the strike", dodgeLog)
+	check(true, "B's light straight after its dodge, aimed by its client (information)", counters)
 	local deflects, deflectLog = cued("Deflect", 0.09, 4)
 	check(deflects >= 1, "B's client deflect, cued at A's heavy windup, parries", deflectLog)
 	check(true, "B's light straight after its deflect (information)", ripostes)
@@ -186,14 +205,23 @@ local ok, err = xpcall(function()
 	-- 4. Air: one light and no heavy per airtime; the landing costs move-less recovery.
 	place(6, 0); idle(a)
 	mark = #events
+	-- Touching down clears the air counters and a jump lasts about half a second, so they are sampled every
+	-- frame from the jump on. One read after the presses (8 Dec 2026) came after the landing and saw zeros.
+	local most, owedSeen = 0, false
+	local watch = Run.Heartbeat:Connect(function()
+		local air = a.Omni.Air
+		most = math.max(most, air.Attacks)
+		owedSeen = owedSeen or air.Landing
+	end)
 	event:FireClient(A, "Jump")
 	untilTrue(function() return a.Omni.Air.Airborne end, 1.5)
 	local airborne = a.Omni.Air.Airborne
 	act(A, "Light", 0, -1); task.wait(0.18); act(A, "Light", 0, -1); task.wait(0.05); act(A, "Heavy", 0, -1)
 	task.wait(0.15)
-	local attacks, owed = a.Omni.Air.Attacks, a.Omni.Air.Landing
+	local stillUp = a.Omni.Air.Airborne
 	local landed = untilTrue(function() return a.Fighter.State == "Recovery" and a.Fighter.Move == nil end, 2)
-	check(airborne and attacks == 1 and owed and landed, "one air light only, then a landing recovery", { airborne = airborne, attacks = attacks, owed = owed, landed = landed })
+	watch:Disconnect()
+	check(airborne and most == 1 and owedSeen and landed, "one air light only, then a landing recovery", { airborne = airborne, attacks = most, owed = owedSeen, landed = landed, airborneAfterPresses = stillUp })
 	check(true, "air sequence strikes recorded (information)", { whiffs = count("Whiff", A.UserId, nil, mark), hits = count("Hit", A.UserId, B.UserId, mark) })
 
 	check(true, "network round trip (Studio local)", { A = A:GetNetworkPing(), B = B:GetNetworkPing() })
