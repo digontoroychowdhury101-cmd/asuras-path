@@ -127,6 +127,8 @@ python3 tools/lune_compat.py tools/test_frostmere_observatory.luau # Frostmere R
 echo "[11/14] Testing Backend Persistence & Commercial Systems (local mocks)..."
 "$LUAU" tools/test_backend.luau
 "$LUAU" tools/test_commercial_systems.luau
+"$LUAU" tools/test_look_rules.luau
+"$LUAU" tools/test_look_service.luau
 
 echo "[12/14] Testing Audiovisual Modules & Imported Media (engine fakes)..."
 "$LUAU" tools/test_perf_budget.luau

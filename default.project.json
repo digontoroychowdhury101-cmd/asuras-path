@@ -419,6 +419,9 @@
           "DialogueRules": {
             "$path": "src/shared/DialogueRules.luau"
           },
+          "LookRules": {
+            "$path": "src/shared/LookRules.luau"
+          },
           "LevelPreview": {
             "$path": "src/shared/LevelPreview.luau"
           },
@@ -567,6 +570,9 @@
             "$className": "RemoteEvent"
           },
           "ShopIntent": {
+            "$className": "RemoteEvent"
+          },
+          "LookIntent": {
             "$className": "RemoteEvent"
           },
           "ColosseumIntent": {
@@ -739,6 +745,9 @@
           },
           "ShopService": {
             "$path": "src/server/ShopService.luau"
+          },
+          "LookService": {
+            "$path": "src/server/LookService.luau"
           },
           "SanctuaryDressing": {
             "$path": "src/server/Services/SanctuaryDressing.luau"
@@ -1078,6 +1087,9 @@
             },
             "CharacterCreation": {
               "$path": "src/client/Controllers/CharacterCreation.luau"
+            },
+            "CharacterCustomise": {
+              "$path": "src/client/Controllers/CharacterCustomise.luau"
             },
             "WorldStateController": {
               "$path": "src/client/Controllers/WorldStateController.luau"
