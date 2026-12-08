@@ -287,6 +287,9 @@
           "VesperholdLayout": {
             "$path": "src/shared/VesperholdLayout.luau"
           },
+          "StormCrownLayout": {
+            "$path": "src/shared/StormCrownLayout.luau"
+          },
           "SliceDressing": {
             "$path": "src/shared/SliceDressing.luau"
           },

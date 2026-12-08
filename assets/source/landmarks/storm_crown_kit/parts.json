@@ -29,5 +29,117 @@
     "StormCrown_PillarSnapped": {"parts": ["plinth", "shaft (2 drums)", "drum 3 sheared in a climbing break", "drum 4 lying at the foot (+X)", "the broken top of drum 3 and spalls (+X)"], "crest_about": 58},
     "StormCrown_PillarFallen": {"parts": ["drums 1-3 lying end to end along +X", "drum 4 with the capital block and its +Y wing bracket, lying at the end", "spalls at the joints"], "length_about": 70, "height_about": 12.4,
                                 "rule": "cover on the court rim margin: keep it out of Skarn's orbit and hull (BossBodies WyrmSculpt)"}
+  },
+  "gate": {
+    "reference": "outputs/boss-integration-2026-12-03/wyrm-apex/inspiration/kit/kit_03_crown_gate.jpg (plate measured against its 1.8 m figure = 6.4 studs: about 79 wide, 60 tall, opening 29 x 34)",
+    "units": "studs, Z up. Pivot for both pieces: the passage centre on the court floor (x = 0, y = 0, z = 0). Front +Y faces the crown stair (world +Z); the storm veil (Gate.Size 26 x 34 x 1.5) hangs at the inner mouth, y = -10.",
+    "placement": "gate centre (-6400, CROWN_FLOOR, -8018), front to +Z; the pier piece is placed twice at the same CFrame, the second turned 180 about the vertical, so it lands at -x with the same carved faces outward",
+    "clearances": {
+      "veil_half_width": 13.0,
+      "veil_height": 34.0,
+      "opening_at_floor_half": 15.0,
+      "opening_at_pedestal_half": 15.6,
+      "opening_at_shaft_half": 16.8,
+      "soffit": 42.6,
+      "keystone_bottom": 42.6
+    },
+    "pier": {
+      "x": [16.0, 38.0],
+      "y": [-10.0, 10.0],
+      "skirt": {"z0": -2.0, "z1": 0.0, "grow": 3.4, "note": "buried in the terrain, so an uneven pad never shows a gap"},
+      "shaft": {
+        "z0": 15.4,
+        "z1": 39.4,
+        "inset": 0.8,
+        "course_h": 3.45,
+        "block": [6.5, 11.0],
+        "depth": 4.0,
+        "rough": 0.42,
+        "bond": "big rock-faced ashlar in a quoin bond, faces jittered in and out, corner arrises chipped at random (clay round 2: the round-1 2.8 courses read as brick)"
+      },
+      "relief_panel": {
+        "note": "clay round 3 (orchestrator 18:27): no sunk frame; the carving stands straight on the coursing (only the figure is built, its edge sunk 0.15 into the blocks) and is bent along an S centreline (a curve deform: each row keeps its width across the curve, so the scales are not sheared). The bend's amplitude is capped so no part of the carving is squeezed or stretched past max_strain.",
+        "x": [20.5, 31.5],
+        "z": [16.2, 38.8],
+        "proud": 1.9,
+        "base": 0.05,
+        "cull": true,
+        "s_curve": {"periods": 1.0, "phase": 0.5, "amp": 2.0, "max_strain": 0.6, "note": "phase in turns: 0.5 makes an S whose upper bend leans the way the head looks; amp is capped by max_strain"},
+        "source": "work/storm-crown/relief/serpent.npy (height field of nguyengiss 'Dragon Relief', CC-BY-4.0)",
+        "faces": "front mirrored (head turns in to the passage), back as scanned"
+      },
+      "impost": {"z0": 41.0, "z1": 42.6, "grow": 0.25},
+      "chip": {"corner": "outer front of the shaft (x = 37.2, y = 9.2)", "z": [24.0, 40.6], "depth": [2.0, 4.6]},
+      "banner_hooks": {
+        "faces": "front and back, in the margin by the passage; the arm runs along the face toward the passage",
+        "x": 18.4,
+        "z": 30.0,
+        "reach": 3.4,
+        "role": "Basalt (black iron)"
+      },
+      "threshold_half": {"x": [0.0, 14.4], "y": [-10.0, 10.0], "z": [-0.6, 0.2], "flags": "3 x 2 per half"},
+      "plinth": {
+        "note": "clay round 2 (8 Dec): the plate's two plinth tiers. Lower tier rough and wide, upper tier stepped in course by course (a battered read), then a wash to the shaft.",
+        "round3": "orchestrator 18:27: larger, irregular ashlar with chamfers and weathering, so it stops reading as brick: longer blocks, uneven course heights, each block's top set up or down a little, 0.45 chamfers, more spalled arrises",
+        "lower": {"z": [0.0, 5.2], "grow_out": 3.0, "grow_y": 2.4, "grow_in": 1.0, "courses": 2, "rough": 0.7, "block": [8.5, 14.0], "bevel": 0.45, "ztop": [-0.35, 0.2], "chips": 0.6},
+        "upper": {"z": [5.2, 14.4], "grow_out": [1.8, 1.2, 0.6], "grow_in": [0.4, 0.2, 0.0], "rough": 0.55, "course_h": [4.2, 3.0, 2.0], "block": [8.0, 13.5], "bevel": 0.4, "ztop": [-0.3, 0.15], "chips": 0.5},
+        "wash": {"z": [14.4, 15.4], "lip": 0.6}
+      },
+      "pilasters": {
+        "enabled": false,
+        "round3": "off: the plate's pier faces carry the serpent straight on the coursing, with no jamb strips framing it",
+        "inner": [16.8, 19.2],
+        "outer": [33.0, 37.2],
+        "proud": 0.9,
+        "note": "front and back faces: a jamb strip each side of the relief panel, coursed with the shaft"
+      },
+      "capital": {"z": [39.4, 41.0], "grow": 0.5}
+    },
+    "lintel": {
+      "x": [-38.4, 38.4],
+      "y": [-10.0, 10.0],
+      "z": [42.6, 55.0],
+      "blocks": "architrave of through-stones (the soffit), then a frieze of two big courses (clay round 2)",
+      "course_h": 5.6,
+      "keystone": {
+        "x": [-5.0, 5.0],
+        "z": [42.6, 57.0],
+        "proud": 0.9,
+        "head": {
+          "x": [-4.5, 4.5],
+          "z": [42.4, 57.6],
+          "proud": 2.6,
+          "source": "work/storm-crown/relief/dta.npy (DTA DESIGN STUDIO 'DRAGON RELIEF', CC-BY-4.0), the head cropped from its frame and coils"
+        }
+      },
+      "wings": {
+        "root_x": 5.0,
+        "tip_x": 36.8,
+        "z": [43.3, 53.4],
+        "rise_at_tip": 1.6,
+        "proud": 2.2,
+        "round3": "orchestrator 18:27: deeper (proud 1.3 to 2.2) and arching up as in the plate (the tips rise 1.6, as far as the cap allows: the tip's top meets the frieze top at 55.0); the Farvahar's ring arc (the plank at the root's top) cut away and the scan speckle cleaned in storm_crown_relief_prep.py",
+        "source": "work/storm-crown/relief/farvahar.npy (Shahriar Shahrabi 'Farvahar Highpoly', CC-BY-4.0), the left wing only, mirrored for the right; the figure and disc are not used",
+        "faces": "front and back"
+      },
+      "cap": {"z0": 55.0, "z1": 57.0, "x": [-39.2, 39.2], "y": [-10.8, 10.8], "blocks": 3},
+      "architrave": {"z": [42.6, 43.8]}
+    },
+    "stair": {
+      "note": "orchestrator 18:27, 8 Dec: the threshold stays 3.6 (the lower plinth tier's top, the plate's top-of-plinth line); six risers of 0.6 on 2.0 treads so a player walks up; the flight as wide as the passage at the floor, low cheek walls about 1 above the noses.",
+      "x": [-15.0, 15.0],
+      "platform": {"x": [-15.0, 15.0], "y": [-10.0, 10.0], "z": [-0.6, 3.6]},
+      "risers": 6,
+      "rise": 0.6,
+      "tread": 2.0,
+      "flights": "front (+Y): five treads from the gate face out to y = 20 between sloped cheek walls, newels to y = 20.8; back (-Y): five treads inside the passage from y = 0 down to the court floor at the inner face y = -10",
+      "cheek": {"x": [15.0, 17.4], "top_at_platform": 4.6, "top_at_foot": 1.6, "newel": {"len": 1.6, "z1": 2.0}},
+      "outside_spawn": "orchestrator 18:27: on the court floor on the centre line facing the gate, at least 4 studs out from the bottom tread's nose: Overworld AzureWyrm Gate.Outside z -7993 (the foot is at z -7998)"
+    },
+    "pieces_gate": {
+      "StormCrown_GatePier": "one pier (placed twice)",
+      "StormCrown_GateLintel": "lintel, keystone and cap, carved from the CC-BY scans (head and wings)",
+      "StormCrown_GateStair": "threshold platform, the two six-riser flights and the outer cheek walls (placed once at the gate pivot)"
+    }
   }
 }
