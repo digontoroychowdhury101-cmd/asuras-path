@@ -1,3 +1,5 @@
+8 Dec 18:51, landmark loop entry 43: the Ossuary tower (seven parts), both bells and the merged one-piece grass tufts are uploaded and registered; Snowfields dressing falls from 2,999 to 2,255 of its 3,000 MeshParts. verify_all SUCCESS. Next: a Studio item to sync, see the real tower and tufts in place, film the bell ring, then save.
+
 8 Dec 18:43, kense-3d-study: flipbook proof (heavy.lock 42, verify_all SUCCESS). tools/vfx/blender_smoke_puff.py simulates a puff (Mantaflow, black/white matte); make_flipbook gains --crop (35/0). Run 2 beats the blob stopgap on softness and detail and billows like ref07 dust, but does not fray into strands or fade by its last frame. Side-by-side sent; strands need another method.
 
 8 Dec 18:42, expansion Studio item 27: M3-01's note now reaches the client and its text fits (client probe PASS on 9bb0248d), so the entry 38 fix holds. Under a Blender CPU load the crack hits landed one swing late; the wall did open. Next: the swing steps in a quiet window.
@@ -14,7 +16,7 @@
 
 8 Dec 17:42, expansion entry 38b: the salt-road cargo page and stair toll ledger draw to math.huge (sweeps close them) and threat marks draw to 90 studs while 70 still gates them, so none hide behind the camera boom; a failing-first check each; verify_all SUCCESS. Next: the M3-01 client fit rerun in Studio.
 
-8 Dec 17:34, landmark loop: Studio 6c fixes verified (entry 39): the lookout lantern glows warm at strength 10, fingerpost text 0.55 studs, and the slate's find card draws at any camera distance. 6c single client passed; the two-player half crashed Studio on memory, nothing saved. Next: one Studio item for the Ossuary tower and tuft uploads, the dusk clip, then save.
+8 Dec 17:34, landmark loop: Studio 6c fixes verified (entry 39): lookout lantern glows warm at strength 10, fingerpost text 0.55 studs, the slate's find card draws at any camera distance. 6c single client passed; the two-player half crashed Studio on memory, nothing saved. Next: one Studio item for the Ossuary tower and tuft uploads, the dusk clip, then save.
 
 8 Dec 17:27, expansion entry 38: five world notes (hidden wall, bowls, easter eggs, odd corners, grave-robber ledger) no longer hide behind the camera's 16-stud boom; MaxDistance math.huge, sweeps close them; a check per suite; verify_all SUCCESS. Crack stills shot. Next: 38b (cargo page, toll ledger, threat marks), then the M3-01 client fit rerun.
 
