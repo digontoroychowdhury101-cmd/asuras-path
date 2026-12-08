@@ -77,6 +77,17 @@ b:Update(1, at, { Motes = 1, Lanterns = 0.5 }, wind)
 check("dusk: lanterns at half strength", tagged[1].Enabled and math.abs(tagged[1].Brightness - 0.5 * Ambience.LanternBrightness) < 1e-6)
 b:Update(1, at, { Motes = 1, Lanterns = 0 }, wind)
 check("day: lanterns off", not tagged[1].Enabled and not tagged[2].Enabled)
+-- A landmark's focal lanterns (LanternEarly, the Ossuary tower's porch pair) show from early dusk and are full by sunset.
+local early = Instance.new("PointLight"); early.Enabled = false; early:SetAttribute("LanternEarly", true); table.insert(tagged, early)
+b:Update(1, at, { Motes = 1, Lanterns = 0.03 }, wind)
+check("early dusk: a focal lantern is on while the others stay off", early.Enabled and not tagged[1].Enabled
+	and math.abs(early.Brightness - 0.09 * Ambience.LanternBrightness) < 1e-6)
+b:Update(1, at, { Motes = 1, Lanterns = 0.5 }, wind)
+check("sunset: a focal lantern is full, never brighter than a night lantern", math.abs(early.Brightness - Ambience.LanternBrightness) < 1e-6
+	and math.abs(tagged[1].Brightness - 0.5 * Ambience.LanternBrightness) < 1e-6)
+b:Update(1, at, { Motes = 1, Lanterns = 0 }, wind)
+check("day: the focal lantern is off too", not early.Enabled)
+table.remove(tagged)
 -- Glowing mushroom caps (AsuraGlowCap emitters) follow the same night level, but only near the camera.
 local function cap(offset)
 	local part = Instance.new("Part"); part.Position = at + offset
