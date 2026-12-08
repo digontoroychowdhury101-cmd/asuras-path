@@ -247,7 +247,7 @@ end
 local sEntities = {}
 local speedScale = 1
 local env = {
-	Service = {}, entities = sEntities, simTime = 10, TICK = 1 / 60, DEFAULT_JUMP = 7.2,
+	Service = {}, entities = sEntities, simTime = 10, TICK = 1 / 60, DEFAULT_JUMP = 7.2, MOVE_RENEW = 4,
 	Settings = { Movement = { WalkSpeed = 22.4 } },
 	Combat = { speedMultiplier = function() return speedScale end },
 	Strike = Strike, Schema = { isStunned = function() return false end, isLocked = function() return false end },
@@ -258,6 +258,7 @@ local env = {
 	Vector3 = V3, CFrame = CF, math = math, type = type,
 }
 local applyLocomotion = luau.load(section("local function applyLocomotion(e: Entity)", "local function replicate(")
+	.. section("function Service.MoveTo", "-- A boss body's own limits")
 	.. section("function Service.SetMotionLimits", "function Service.SetPace")
 	.. section("function Service.Face", "function Service.Teleport")
 	.. "\nreturn applyLocomotion", { debugName = "CharacterService locomotion and facing", environment = env })()
@@ -312,6 +313,48 @@ do -- turn limit: he starts facing -Z; the target is straight to his left, a 90 
 	end), 10, 0.01) and near(turned(function(e)
 		e.Model:SetAttribute("AsuraTurnRate", 60); SetMotionLimits(-3, nil, 100)
 	end), 10, 0.01))
+end
+
+do -- a body with a turn limit is turned only by Face, and turns before it walks
+	local function walker(limit: number?, goal, state: string?)
+		local e = body(-4, "Enemy")
+		if limit then SetMotionLimits(-4, nil, limit) end
+		if goal then e.LastMoveTo = goal end
+		e.Fighter.State = state or "Idle"
+		speedScale = 1
+		applyLocomotion(e)
+		return e
+	end
+	check("no turn limit: the Humanoid may turn a foe in neutral", walker(nil).Humanoid.AutoRotate == true)
+	check("turn limit: the Humanoid never turns it", walker(100).Humanoid.AutoRotate == false)
+	check("no turn limit: a foe in a windup is still turned only by Face", walker(nil, nil, "Startup").Humanoid.AutoRotate == false)
+	-- He faces -Z. Goals: ahead, 45 degrees off, 75 degrees off, straight to the side, behind.
+	check("turn limit: walks when its goal is ahead", near(walker(100, V3.new(0, 3, -40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: walks when its goal is 45 degrees off", near(walker(100, V3.new(-40, 3, -40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: stands while its goal is 75 degrees off", walker(100, V3.new(-40 * math.tan(math.rad(75)), 3, -40)).Humanoid.WalkSpeed == 0)
+	check("turn limit: stands while its goal is to its side", walker(100, V3.new(40, 3, 0)).Humanoid.WalkSpeed == 0)
+	check("turn limit: stands while its goal is behind it", walker(100, V3.new(0, 3, 40)).Humanoid.WalkSpeed == 0)
+	check("turn limit: a goal it already stands on does not stop it", near(walker(100, V3.new(0.2, 3, 0.2)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: no goal, no stop", near(walker(100).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: a windup's own walk is left alone", near(walker(100, V3.new(0, 3, 40), "Startup").Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("no turn limit: a foe walks to a goal behind it as before", near(walker(nil, V3.new(0, 3, 40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+end
+do -- walked without being faced (the walk home), it turns toward where it is going
+	local MoveTo = env.Service.MoveTo
+	local function walked(limit: number?, facedAgo: number): (number, number)
+		local e = body(-5, "Enemy")
+		if limit then SetMotionLimits(-5, nil, limit) end
+		e.Omni.LastFace = env.simTime - facedAgo
+		local issued = 0
+		e.Humanoid.MoveTo = function() issued += 1 end
+		MoveTo(-5, V3.new(-50, 3, 0))
+		return math.abs(math.deg(env.yawOf(e.Root.CFrame))), issued
+	end
+	local yaw, issued = walked(100, 1)
+	check("turn limit: MoveTo turns it toward its goal at the limit when nothing faced it lately", near(yaw, 25, 0.01)) -- 100 degrees a second over the 0.25 s cap
+	check("turn limit: the walk is kept going through that turn", issued >= 2)
+	check("turn limit: MoveTo leaves the turning to a Face from this think", near((walked(100, 0.05)), 0, 0.01))
+	check("no turn limit: MoveTo never turns a foe", near((walked(nil, 1)), 0, 0.01))
 end
 
 -- 4. Wiring

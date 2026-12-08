@@ -1564,6 +1564,18 @@ local function applyLocomotion(e: Entity)
 	e.Model:SetAttribute("JadeAegisUntil",f.WardUntil)
 	local speed = if f.RootUntil > simTime then 0 else Settings.Movement.WalkSpeed * Combat.speedMultiplier(f) * e.Pace
 	if e.MoveCap and speed > e.MoveCap then speed = e.MoveCap end
+	local free = e.Kind == "Enemy" and Strike.turnStep(f.State, 0, 0, 1) == math.huge
+	-- A body with a turn limit turns before it walks: in neutral, while it faces more than 60 degrees off the way it is going,
+	-- it stands and steps round (Face, at its limit), so its walk never carries it sideways or backwards.
+	if e.TurnLimit and free and speed > 0 then
+		local goal, at = e.LastMoveTo, e.Root.Position
+		local dx, dz = goal.X - at.X, goal.Z - at.Z
+		local far = dx * dx + dz * dz
+		if goal.X < math.huge and far > 0.25 then
+			local look = e.Root.CFrame.LookVector
+			if look.X * dx + look.Z * dz < 0.5 * math.sqrt(far) then speed = 0 end
+		end
+	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
 		e.Humanoid.WalkSpeed = speed
@@ -1575,7 +1587,8 @@ local function applyLocomotion(e: Entity)
 	end
 	-- AI bodies walk during windups (0.35x) and swings (0.25x); only Face may turn them then.
 	if e.Kind == "Enemy" then
-		local free = Strike.turnStep(f.State, 0, 0, 1) == math.huge
+		-- A body with a turn limit is never turned by the Humanoid: only Face turns it, at its limit.
+		if e.TurnLimit then free = false end
 		if e.Humanoid.AutoRotate ~= free then
 			e.Humanoid.AutoRotate = free
 		end
@@ -1943,6 +1956,11 @@ function Service.MoveTo(id: number, position: Vector3)
 	if (position - e.LastMoveTo).Magnitude > 0.75 or simTime - e.MoveIssuedAt > MOVE_RENEW then
 		e.LastMoveTo, e.MoveIssuedAt = position, simTime
 		e.Humanoid:MoveTo(position)
+	end
+	-- A body with a turn limit has its AutoRotate off. When the AI walks it without facing it (the walk home, a patrol),
+	-- it turns toward where it is going.
+	if e.TurnLimit and simTime - e.Omni.LastFace > 0.2 then
+		Service.Face(id, position)
 	end
 end
 
