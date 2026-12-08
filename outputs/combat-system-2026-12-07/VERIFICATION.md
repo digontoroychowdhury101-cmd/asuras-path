@@ -266,7 +266,7 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - Blazing Sun silhouette: 58 parts, worst gap 0.455 studs, no constraints or unanchored parts left, so the pose is held. It is drawn for the local caster only.
 - Neutral Lights from 2.5 studs with the Jian, captain probes with the opening set to "Open": m1_04 28 PASS, 0 FAIL; m1_05 40, 0; m1_06 13, 1 (the HUD's objective tracker, not a combat row). Every first strike made contact (Hit at +0.09 to +0.15 s, or Block at +0.10 s), and each captain went through knots 2, 1, KO on the first attempt.
 - The Titan's root: speed p90 17.1 studs/s against the 17 cap, turn 100 degrees a second, 140 degrees in 1.5 s after a Ritual or WorldTremor exit. The client's copy of every server-owned NPC root arrives in steps in this Studio client (Titan 25.6 position changes a second, an ordinary foe 11.5).
-- Recorded as eight clips and critiqued by agy (`c19-5f435d67/agy_critique.md`).
+- Recorded as eight clips. agy stalled on the mp4 files three times and critiqued two frame strips only, without audio (`c19-5f435d67/agy_critique.md`). Its window missed the fighting, so no strike row is confirmed by video. Its supported points: the Titan's empty boss bar stayed up over later banners (after a scripted move away from him, so unconfirmed as a real path), his 240-stud ring shows as a short arc from inside, and his hall is very dark.
 
 ### 4. Studio, two players
 

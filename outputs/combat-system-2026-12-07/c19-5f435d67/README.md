@@ -72,4 +72,4 @@ So the server root obeys both limits, and the stepping is how this Studio client
 
 ## Video and the agy critique
 
-Eight clips were recorded (`titan1` to `titan5`, `trails`, `sun`, and one per probe). They stay on this PC and are not committed. The stills checked showed no account name; the name tag and player list were off. The critique is in `agy_critique.md` beside this file, with my check of its hit list against the server rows.
+Eight clips were recorded (`titan1` to `titan5`, `trails`, `sun`, and one per probe). They stay on this PC and are not committed. The stills checked showed no account name; the name tag and player list were off. agy stalled on the mp4 files three times, so its critique covers two frame strips only (the end of the m1_05 fight and six seconds of the Titan), with no audio. It is in `agy_critique.md` beside this file, with my check of each point. It saw no swing, so the strike rows above are not confirmed by video.
