@@ -11,6 +11,10 @@
 -- Launch (in memory only, never saved): inject this Script, TitanGaitMultiClient.client.luau as a LocalScript and a
 -- RemoteEvent "TitanGaitQA" in ReplicatedStorage, then StudioTestService:ExecuteMultiplayerTestAsync(2, {}).
 -- Results: "[TitanGait] PASS|FAIL|INFO ..." lines and one "[TitanGait RESULT] {json}", also returned through EndTest.
+-- Slip mode (ReplicatedStorage attribute TitanGaitQA_Mode = "slip"; one client in Play solo through
+-- StudioTestService:ExecutePlayModeAsync, Studio focused so the client draws at full rate): six lure legs instead of three,
+-- and with tools/qa/FootPlants.luau injected as ReplicatedStorage.QA_FootPlants the client reports each plant's slide and
+-- sink in studs. Launcher: tools/qa/titan_foot_slip.py.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
 local Players = game:GetService("Players")
@@ -21,6 +25,8 @@ local event = RS:WaitForChild("TitanGaitQA", 15)
 if not event then return end
 
 local SLIP_MAX, SINK_MIN, FRAMES_MIN = 0.10, -0.1, 30 -- median slip share, 5th-percentile clearance (studs), walking frames
+local SLIP_MODE = RS:GetAttribute("TitanGaitQA_Mode") == "slip"
+local PLANTS_MIN, SINK_DROP_MAX = 6, 0.3 -- slip mode: plants needed; p90 drop of a planted toe (studs; 0.1 at scale 1)
 local ready, reports, fps = {}, {}, {}
 event.OnServerEvent:Connect(function(p, op, data)
 	if op == "Ready" then ready[p.UserId] = true
@@ -28,7 +34,8 @@ event.OnServerEvent:Connect(function(p, op, data)
 	elseif op == "Fps" then fps[p.UserId] = data end
 end)
 
-local result = { kind = "Seeded Studio diagnostic: Titan planted-foot gait, 2 local clients", checks = {}, info = {} }
+local result = { kind = if SLIP_MODE then "Seeded Studio diagnostic: Titan foot slip per plant, single client (Play solo)"
+	else "Seeded Studio diagnostic: Titan planted-foot gait, 2 local clients", checks = {}, info = {} }
 local function check(ok, name, details)
 	table.insert(result.checks, { name = name, passed = ok == true, details = details })
 	print(string.format("[TitanGait] %s %s %s", if ok then "PASS" else "FAIL", name, if details ~= nil then Http:JSONEncode(details) else ""))
@@ -133,7 +140,8 @@ local ok, err = xpcall(function()
 	local deadline = os.clock() + 180
 	while (fa < 10 or fb < 10) and os.clock() < deadline do task.wait(5); fa, fb = rates() end
 	check(fa >= 10 and fb >= 10, "clients draw at least 10 fps before the walk", { A = fa, B = fb })
-	local SAMPLE = 24
+	local LEGS = if SLIP_MODE then { 90, -90, 90, -90, 90, -90 } else { 90, -90, 90 }
+	local SAMPLE = #LEGS * 7.5 + 3
 	for _, p in who do reports[p.UserId] = nil; event:FireClient(p, "Sample", SAMPLE) end
 	-- the server's own track, stamped in server time, for the desync check
 	local track, from = {}, e.Root.Position
@@ -145,7 +153,7 @@ local ok, err = xpcall(function()
 		end
 	end)
 	local legs = {}
-	for leg, dx in { 90, -90, 90 } do
+	for leg, dx in LEGS do
 		local at = e.Root.Position
 		lure(dx)
 		task.wait(7.5)
@@ -183,6 +191,18 @@ local ok, err = xpcall(function()
 			{ median = r.slipMedian, p75 = r.slipP75, p90 = r.slipP90 })
 		check(r.clearP5 ~= nil and r.clearP5 >= SINK_MIN, "client " .. p.UserId .. ": planted toe never sinks below the terrain",
 			{ p5 = r.clearP5, median = r.clearMedian, p95 = r.clearP95, min = r.clearMin })
+		if SLIP_MODE then
+			local s = r.plants or {}
+			info("client " .. p.UserId .. " plants (toe, frames, slide, body, sink, clearMin; studs)", r.plantList)
+			check((s.plants or 0) >= PLANTS_MIN and (s.fps or 0) >= 10, "client " .. p.UserId .. ": enough plants seen at 10 fps or more",
+				{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames })
+			check(s.ratioMedian ~= nil and s.ratioMedian <= SLIP_MAX, "client " .. p.UserId .. ": a planted foot slides a median <= 10% of the body's travel per plant",
+				{ ratioMedian = s.ratioMedian, ratioP90 = s.ratioP90, slideMedianStuds = s.slideMedian, slideP90Studs = s.slideP90,
+					slideMaxStuds = s.slideMax, driftP90Studs = s.driftP90 })
+			check(s.sinkP90 ~= nil and s.sinkP90 <= SINK_DROP_MAX and (s.clearMin or -1) >= SINK_MIN,
+				"client " .. p.UserId .. ": a planted foot does not sink (drop p90 <= 0.3 studs, never below the terrain)",
+				{ sinkP90Studs = s.sinkP90, sinkMaxStuds = s.sinkMax, clearMin = s.clearMin, clearMedian = s.clearMedian })
+		end
 	end
 	AI.DespawnBoss(boss.Id)
 	for _, p in who do if p.Parent then event:FireClient(p, "Release") end end
