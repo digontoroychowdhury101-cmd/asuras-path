@@ -124,6 +124,26 @@ Boss-storytelling asked for a slow, readable heavy for the Oath-Bound Monk in pl
 - 26 checks added to `tools/test_combat_styles.luau` (137 pass): the tick counts and seconds, the states sampled tick by tick, the default heavy of every weapon, the opt-in, the snapshot, a refused id, a weapon swap. Also run on this change, none failing: omni combat 84, stage 2 closure 57, stage 2 timing 111, perilous guard 107, combat contact 68, threat code 53, weapons and spells 406, iron bull 74, boss presentation 365, boss encounters 362, boss mix-up 115, boss harness 38, cast visuals 57, Asura stages 1 to 3, movement 59.
 - Thrown in Play on 8 Dec (changed-build turn, `e9836b5`), through the probe setting `HeavyMove` on a spawned monk: contact at 1.100 s (the server reports 1.117 s when it is deflected or evaded and 1.150 s when it lands or is blocked), guarded 6 of 6, deflected 6 of 6, evaded 5 of 6 with 6.0 stamina paid back, 12.6 damage unanswered. No clip was in the build, so nothing was watched. Rows: `changed-e9836b5/hanging_palm_seeded.txt`.
 
+## Batch 9: a light keeps its foe through the body's travel, and strikes from the body to the tip (8 Dec, offline only)
+
+Two faults with one symptom, a Light that misses a foe inside its reach. Both were reproduced with the server's own `aimStrike`, `commitStrike` and `resolveContacts` and the real `LagCompensation` (`tools/test_omni_combat.luau`, section 8c). Neither has been read in Studio yet; that is Studio item 19c.
+
+**Settle (aim out of a dash).** The orchestrator's provisional rule: the Light settles its direction at its first active frame, toward the foe it is facing, within a narrow cone; reach unchanged. What was built, with the numbers in `CombatSettings.Tracking`:
+
+- *Which swings:* those with no windup turn of their own, a startup within the 9-frame commit lead (0.15 s). That is 33 light-chain moves (startup 0.083 to 0.150 s): every light of the Jian, Dao, Twin Daggers, War Fan, Chain Scythe, Catalyst, Prayer of the Defiled, Heaven-Piercing Guandao and bare hands, and the Guandao's first two. The Odachi, Bone Cleaver and Iron Bull Maul lights, the Guandao's third, and every running attack, heavy and weapon art turn with the body during their windup and are untouched.
+- *Which foe (the cone):* at the press, the hostile body nearest the pressed line, within `SettleCone` = 20 degrees either side and no further than the move's reach plus `SettleCarry` = 6.5 studs (a dash covers 6.4 studs in a light's 0.10 s windup). No such body, no settle.
+- *Which frame:* once, at the first active frame, as the yaw is committed. Nothing turns during the active frames.
+- *How far:* the line turns by the angle the attacker's own travel moved that spot through, at most `SettleMaxTurn` = 60 degrees. The spot is where the foe stood at the press. A foe that left it is not followed, and a press that was 18 degrees off its foe stays 18 degrees off, so this is not aim assist and a sidestep works as before.
+- *Why 60 and not the cone:* a side dash cancelled into a Light carries the body 3 to 5.6 studs during the windup, which is 25 to 40 degrees at 6.6 studs and more when closer. A 20-degree limit would leave the fault in place. The cone stays narrow because it only decides which foe the press meant.
+
+Checks: standing still, a light at 6.6 studs lands; carried from 1 to 5.2 studs sideways in the windup with the foe 6.6 studs away at the first active frame, the pressed line misses (the reproduction) and the settled swing lands; a foe that slid 6 studs aside during the windup is missed either way; a 5-stud carry (48 degrees) lands; the turn stops at 60 degrees; a body standing on the spot turns nothing.
+
+**The arm behind the blade (point blank).** The server sweeps the baked blade, hilt to tip, and a stepping clip carries the hilt ahead of the root: 4.2 studs for the Jian light. A foe nearer than about 3.2 studs stood inside the blade and was never touched (offline: misses at 0.8 to 3 studs, hits from 3.5 to 9). `resolveContacts` now also sweeps from where the arm leaves the body (`StrikeTrajectories.arm`, the generic path's hilt at 0.8 studs) to the hilt, when the blade is baked. The far end is the same. Checks: a standing light lands at 1, 2, 2.5, 3, 4, 6.6 and 8 studs and misses at 9.5; a foe that stepped 3 studs aside from 2.5 studs is not touched.
+
+Suites after both: omni combat 103/0, combat contact 73/0, stage 2 timing 111/0, stage 2 closure 57/0, stage 3 motion 284/0, combat styles 139/0, colosseum runtime 135/0, jian heavy presentation 106/0, boss presentation 369/0, iron bull 74/0, slice audio hooks 164/0, Asura Stage 2 passes.
+
+Not covered: enemies and duels use the same code, so an enemy's light now also lands on a player hugging it; no balance read has been taken. The client's debug outline still draws the blade only.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review

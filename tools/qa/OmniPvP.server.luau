@@ -175,9 +175,12 @@ local ok, err = xpcall(function()
 		for _ = 1, tries do
 			place(4.5, 0); idle(a); idle(b)
 			mark = #events
+			-- How a deflect cue landed, as the server saw it: the press stamp against the heavy's first active frame. A
+			-- deflect parries a contact 0 to 0.10 s after its press, so press=-0.09 is the cue and press=+0.05 came late.
+			local impact, pressedBefore = nil, b.Fighter.DeflectPressedAt
 			act(A, "Heavy", toward(a, b))
 			if untilTrue(function() return a.Fighter.State == "Startup" end, 2) then
-				local impact = a.Fighter.MoveStart + a.Fighter.Move.Timing.StartupSeconds
+				impact = a.Fighter.MoveStart + a.Fighter.Move.Timing.StartupSeconds
 				untilTrue(function() return C.Now() >= impact - lead end, 1)
 				if action == "Dash" then
 					local sx, sz = toward(b, a)
@@ -217,7 +220,10 @@ local ok, err = xpcall(function()
 			local okay = if action == "Dash" then hit == 0 and (count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark)) > 0
 				else count("DeflectSpark", B.UserId, A.UserId, mark) > 0
 			if okay then good += 1 end
-			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark)))
+			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark))
+				.. (if impact == nil then " heavy=not started"
+					elseif action == "Deflect" then (if b.Fighter.DeflectPressedAt ~= pressedBefore then string.format(" press=%+.3f", b.Fighter.DeflectPressedAt - impact) else " press=never")
+					else ""))
 		end
 		return good, outcomes
 	end
