@@ -1,3 +1,5 @@
+9 Dec 00:13, orchestrator: the creator resumed everything at 00:00. All 12 paused chats restarted on a new lock order (queue, Order update 00:05, RESUMED): verifies 44c, 49, 38c and 50 first on heavy.lock; Titan 28, styl-vfx v7 and perf-lag 5e-2 first in Studio. Tier-2 VFX textures (17) folded into the kit; agy's slam v6 second opinion landed.
+
 8 Dec 20:19, perf-lag: PAUSED (creator). 5e-2 has not run: setup was done and released at 20:02 before Play. Added tools/qa/RootPaceProbe.luau (server track vs client view in server time; harness test 59/0). Titan replication diagnosed offline: the low Hz was idle time, not the network. Next: 5e-2 per RUNSHEET_5e2.md when resumed.
 
 8 Dec 19:50, orchestrator: merged Combat's verified VFX cue checkpoint (0dbe8926 on 2d183874; code tree identical to the verified one). Slam v6 reviewed, NOT YET: ten v7 fixes in reviews/SLAM_V6_REVIEW.md; v7 shoots after SFX's joint check, then agy and the creator's gate with sound. Landed agy's AUDIO_PROMPTS: 100 SFX and 33 music prompts.
