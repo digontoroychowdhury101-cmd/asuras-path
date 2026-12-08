@@ -1,0 +1,1 @@
+foe Grave-Robber Digger (scale 1.00, started 1213 studs away): server speed while moving p50 11.8, p90 23.6, max 31.4 studs/s over 0.25 s windows; moving samples 443; network owner nil; anchored false

@@ -1,0 +1,4 @@
+weapon before Jian
+TwinDaggers: held TwinDaggers, lights pushed 4
+Catalyst: held Catalyst, lights pushed 4
+weapon after Jian

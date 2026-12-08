@@ -1,0 +1,1 @@
+t=1796748012.39 viewport Players.<player>.PlayerGui.AsuraFireCanvas.Frame.ViewportFrame parts=58 worstGap=0.455 (Brow) constraintsLeft=0 unanchored=0

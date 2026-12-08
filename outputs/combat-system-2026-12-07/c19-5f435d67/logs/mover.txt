@@ -1,0 +1,1 @@
+player moved 6 times; player HP 1 at the start of this run, 1 at the end (max 100); floor Y 154.0; Titan root Y 163.5

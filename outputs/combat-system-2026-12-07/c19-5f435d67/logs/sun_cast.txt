@@ -1,0 +1,1 @@
+cast: startup 5.10 s, total 10.45 s, mock persistence true

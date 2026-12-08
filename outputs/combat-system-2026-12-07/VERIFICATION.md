@@ -258,6 +258,16 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - candidate-57d9221b: the rule fired on every paid evade (15 of 15) and its running attack whiffed 15 of 15. The likely cause is the probe's late dash leaving the foe inside the blade's near end; not tested.
 - These rows read timing, not distance: the probe's dash is pushed by the server and reaches the client about 0.23 s late.
 
+**Turn c19 (items 19d, 19c, 18s): run, 9 Dec 03:19 to 03:48 AEDT.** Development as Wu's Twins upload left it (`5f435d67` plus Wu's unlanded Depart edits in 8 scripts; nothing synced by this session), digest 2067737451 before and after Play, one player, Studio focused, untimed, nothing saved. Results and logs: `c19-5f435d67/`.
+
+- Warnings: the Titan's WorldTremor (Earth, r=240), MagmaWake (Magma, r=135, at the arena centre) and CryptHand (no element) each drew a ring in the cue's colour at the cue's place. Frontal cuts (10 `WeaponCut` Telegraphs) drew no ring, as designed. Thrust, lane and thrown-wave warnings did not occur and are not read.
+- **Finding: the Titan's rings are drawn at Y 0 to 0.3, about 154 studs under his hall floor**, so a player cannot see them. `BossAttackService` uses `boss.Spawn.Y` only for a boss with a Summons or Court gate and 3 otherwise. Not fixed yet: the file is held until Wu's 48b lands.
+- Trails: TwinDaggers 12 beams, white to (139,66,221); Catalyst 32 beams, white to (83,241,208).
+- Blazing Sun silhouette: 58 parts, worst gap 0.455 studs, no constraints or unanchored parts left, so the pose is held. It is drawn for the local caster only.
+- Neutral Lights from 2.5 studs with the Jian, captain probes with the opening set to "Open": m1_04 28 PASS, 0 FAIL; m1_05 40, 0; m1_06 13, 1 (the HUD's objective tracker, not a combat row). Every first strike made contact (Hit at +0.09 to +0.15 s, or Block at +0.10 s), and each captain went through knots 2, 1, KO on the first attempt.
+- The Titan's root: speed p90 17.1 studs/s against the 17 cap, turn 100 degrees a second, 140 degrees in 1.5 s after a Ritual or WorldTremor exit. The client's copy of every server-owned NPC root arrives in steps in this Studio client (Titan 25.6 position changes a second, an ordinary foe 11.5).
+- Recorded as eight clips and critiqued by agy (`c19-5f435d67/agy_critique.md`).
+
 ### 4. Studio, two players
 
 **Run, 8 Dec 07:08 to 07:14 AEDT, functional only and paging-bound** (free memory down to 16 MB, page-ins a median 10,000 a second). The OmniPvP duel (B4), two local clients, harness `2aa28d5`, a quiet window under `heavy.lock`. Table: `CHANGED_RESULTS.md`, Part 2; rows: `changed-e9836b5/B4_duel_two-player.txt`.
@@ -287,6 +297,8 @@ Not run. The phone and touch checks are no longer owed in this push: deferred wi
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. The harness now samples the counters every frame from the jump on (8 Dec, after the merge); not yet rerun in Studio.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
+- The Slumbering Titan's attack warnings are drawn under his hall floor (turn c19, 9 Dec). The hits land; the rings cannot be seen. The fix is a floor height for a boss with no gate, in `BossAttackService`, after Wu's 48b lands.
+- Turn c19 did not read thrust, lane or thrown-wave warnings, a Shen multi-pulse move, or the two-player duel rows (Light after an unpaid dodge, `press=` on deflect rows).
 
 ## Owed to other sessions
 

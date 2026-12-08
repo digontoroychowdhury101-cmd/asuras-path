@@ -1,0 +1,31 @@
+Waiting for all overworld terrain
+PASS Chapter Gravedigger opens LedgerAsk
+PASS acceptance saves only LedgerAccepted
+FAIL the objective tracker shows step 1
+PASS the grave-robber captain starts with two knots
+  [spawned] mode Combat hunting true fighter Idle knots 2 HP 360.0 player Idle
+captain finish 1 attempt 1/3
+  [captain finish 1 attempt 1/3] mode Combat hunting true fighter Idle knots 2 HP 360.0 player Idle
+  [captain finish 1 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 3.4 studs, foe at push Idle, events [W:Jian P:Idle P>F Hit@+0.15 F:Hitstun@+0.17])] mode Combat hunting true fighter Hitstun knots 2 HP 352.0 player Recovery
+  [captain finish 1 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 2 HP 352.0 player Idle
+  [captain finish 1 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 2 HP 352.0 player Idle
+  [captain finish 1 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 2 HP 352.0 player Idle
+  [captain finish 1 attempt 1/3 after the Heavy (Rise)] mode StanceBroken hunting false fighter DeathblowVictim knots 1 HP 360.0 player DeathblowAttacker
+PASS the captain's first finish takes one knot
+captain finish 2 attempt 1/3
+  [captain finish 2 attempt 1/3] mode Combat hunting true fighter Idle knots 1 HP 360.0 player Idle
+  [captain finish 2 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 2.7 studs, foe at push Idle, events [W:Jian P:Idle F:Blocking@+0.03 P>F Block@+0.10 F:Blockstun@+0.12])] mode Combat hunting true fighter Blockstun knots 1 HP 359.2 player Active
+  [captain finish 2 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 1 HP 359.2 player Idle
+  [captain finish 2 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 1 HP 359.2 player Idle
+  [captain finish 2 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 1 HP 359.2 player Idle
+  [captain finish 2 attempt 1/3 after the Heavy (Fall)] mode StanceBroken hunting false fighter DeathblowVictim knots 0 HP 0.0 player DeathblowAttacker
+PASS the captain's second finish ends in KO
+PASS GraveRobberCaptain is saved
+PASS the player takes the ledger at Canyon Tomb
+PASS taking the ledger saves its discovery
+PASS Chapter Gravedigger opens LedgerAccepted
+PASS returning the ledger saves only LedgerBroken
+PASS the captain and ledger flags persist after turn-in
+PASS the finishing client receives one Frostmere notice
+PASS the player's pose, Anchored and KOProtected are restored
+FAIL 1 checks

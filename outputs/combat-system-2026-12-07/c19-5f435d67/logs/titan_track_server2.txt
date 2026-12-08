@@ -1,0 +1,16 @@
+server samples 4454 over 74.2 s wall, 74.2 s sim: 60.0 Heartbeats/s, sim/wall 1.000
+Heartbeat gap p50 16.7 ms, p99 18.2 ms, max 20.5 ms
+window 0.25 s: speed while moving p50 16.9, p90 17.1, max 17.3 studs/s (at +20.5 s); turn while turning p50 100, p90 100, max 107 deg/s (at +60.4 s, /Idle)
+window 1.00 s: speed while moving p50 9.6, p90 17.0, max 17.1 studs/s (at +14.6 s); turn while turning p50 48, p90 100, max 100 deg/s (at +40.6 s, /Idle)
+root anchored on 0 samples, Humanoid.AutoRotate on for 0 samples
+exit of PerilousGrab at +3.1 s: yaw change -0 deg in the next 1.5 s, fastest 0.2 s window 0 deg/s
+exit of Ritual at +12.2 s: yaw change -140 deg in the next 1.5 s, fastest 0.2 s window 101 deg/s
+exit of Shockwave at +18.9 s: yaw change 140 deg in the next 1.5 s, fastest 0.2 s window 101 deg/s
+exit of PerilousGrab at +23.6 s: yaw change 0 deg in the next 1.5 s, fastest 0.2 s window 0 deg/s
+exit of Ritual at +32.6 s: yaw change -140 deg in the next 1.5 s, fastest 0.2 s window 101 deg/s
+exit of Shockwave at +39.4 s: yaw change 140 deg in the next 1.5 s, fastest 0.2 s window 101 deg/s
+exit of PerilousGrab at +44.0 s: yaw change 0 deg in the next 1.5 s, fastest 0.2 s window 0 deg/s
+exit of Ritual at +53.1 s: yaw change -105 deg in the next 1.5 s, fastest 0.2 s window 101 deg/s
+exit of Shockwave at +59.8 s: yaw change 139 deg in the next 1.5 s, fastest 0.2 s window 109 deg/s
+exit of PerilousGrab at +64.5 s: yaw change 0 deg in the next 1.5 s, fastest 0.2 s window 0 deg/s
+exit of Ritual at +73.5 s: yaw change 0 deg in the next 1.5 s, fastest 0.2 s window 0 deg/s

@@ -1,0 +1,94 @@
+PASS the post is raised near the Ashen Stair
+PASS the post is within part and sound budget
+PASS the post has at most one steady light and nothing flashing
+PASS the post streams as one Atomic model
+PASS the toll ledger carries its prompt
+NOTE ground toll box: hit -8276, 301.9378356933594, -4814 normal -0.27012309432029724, 0.8906134366989136, 0.3658430874347687
+PASS toll box stands on terrain (normal Y >= 0.85, height within 4 studs)
+NOTE ground MA_Stair_Quartermaster: hit -8272, 299.728515625, -4806 normal -0.09961315989494324, 0.9808064699172974, 0.1676182895898819
+PASS MA_Stair_Quartermaster stands on terrain (normal Y >= 0.85, height within 4 studs)
+NOTE ground MA_Stair_Deserter_A: hit -8280, 297.7880554199219, -4798 normal -0.06023707240819931, 0.9948832392692566, 0.08111019432544708
+PASS MA_Stair_Deserter_A stands on terrain (normal Y >= 0.85, height within 4 studs)
+NOTE ground MA_Stair_Deserter_B: hit -8266, 300.6223449707031, -4800 normal -0.31547829508781433, 0.9483468532562256, 0.033340319991111755
+PASS MA_Stair_Deserter_B stands on terrain (normal Y >= 0.85, height within 4 studs)
+PASS before the quartermaster falls the toll ledger is locked
+PASS MA_Stair_Deserter_A stands on the shoulder
+PASS MA_Stair_Deserter_A stages inside its home leash
+  [spawned] mode Patrol hunting false fighter Idle knots nil HP 110.0 player Idle
+MA_Stair_Deserter_A attempt 1/3
+  [MA_Stair_Deserter_A attempt 1/3] mode Patrol hunting false fighter Idle knots nil HP 110.0 player Idle
+  [MA_Stair_Deserter_A attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 2.5 studs, foe at push Idle, events [W:Jian P:Idle P>F Hit@+0.10 F:Hitstun@+0.12])] mode Engage hunting true fighter Hitstun knots nil HP 102.0 player Active
+  [MA_Stair_Deserter_A attempt 1/3 ready] mode Combat hunting true fighter Idle knots nil HP 102.0 player Idle
+NOTE MA_Stair_Deserter_A attempt 1/3: worn to half health before the break
+  [MA_Stair_Deserter_A attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots nil HP 55.0 player Idle
+  [MA_Stair_Deserter_A attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots nil HP 55.0 player Idle
+  [MA_Stair_Deserter_A attempt 1/3 after the Heavy (Fall)] mode Dead hunting false fighter KO knots nil HP 0.0 player Idle
+PASS MA_Stair_Deserter_A falls on a real finish and pays 100 Essence
+PASS MA_Stair_Deserter_A stays inside its home leash
+PASS MA_Stair_Deserter_A is fought beyond the quartermaster's sight without drawing him in
+PASS MA_Stair_Deserter_B stands on the shoulder
+PASS MA_Stair_Deserter_B stages inside its home leash
+  [spawned] mode Patrol hunting false fighter Idle knots nil HP 110.0 player Idle
+MA_Stair_Deserter_B attempt 1/3
+  [MA_Stair_Deserter_B attempt 1/3] mode Patrol hunting false fighter Idle knots nil HP 110.0 player Idle
+  [MA_Stair_Deserter_B attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 2.5 studs, foe at push Idle, events [W:Jian P:Idle P>F Hit@+0.10 F:Hitstun@+0.12])] mode Engage hunting true fighter Hitstun knots nil HP 102.0 player Active
+  [MA_Stair_Deserter_B attempt 1/3 ready] mode Combat hunting true fighter Idle knots nil HP 102.0 player Idle
+NOTE MA_Stair_Deserter_B attempt 1/3: worn to half health before the break
+  [MA_Stair_Deserter_B attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots nil HP 55.0 player Idle
+  [MA_Stair_Deserter_B attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots nil HP 55.0 player Idle
+  [MA_Stair_Deserter_B attempt 1/3 after the Heavy (Fall)] mode Dead hunting false fighter KO knots nil HP 0.0 player Idle
+PASS MA_Stair_Deserter_B falls on a real finish and pays 100 Essence
+PASS MA_Stair_Deserter_B stays inside its home leash
+PASS MA_Stair_Deserter_B is fought beyond the quartermaster's sight without drawing him in
+PASS quartermaster 1 stands beside the toll box
+PASS quartermaster 1 has two knots
+  [spawned] mode Patrol hunting false fighter Idle knots 2 HP 340.0 player Idle
+PASS pre-pressing deflect before cut 1 produces a deflect outcome on the quartermaster
+PASS the quartermaster chains three or more cuts in one string
+quartermaster 1 finish 1 attempt 1/3
+  [quartermaster 1 finish 1 attempt 1/3] mode Combat hunting true fighter Startup knots 2 HP 340.0 player Idle
+  [quartermaster 1 finish 1 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 2.5 studs, foe at push Recovery, events [W:Jian P:Idle F:Startup@+0.05 P>F CounterHit@+0.10 F:Hitstun@+0.12])] mode Combat hunting true fighter Hitstun knots 2 HP 330.0 player Active
+  [quartermaster 1 finish 1 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 2 HP 330.0 player Idle
+  [quartermaster 1 finish 1 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 2 HP 330.0 player Idle
+  [quartermaster 1 finish 1 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 2 HP 330.0 player Idle
+  [quartermaster 1 finish 1 attempt 1/3 after the Heavy (Rise)] mode StanceBroken hunting false fighter DeathblowVictim knots 1 HP 340.0 player DeathblowAttacker
+quartermaster 1 finish 2 attempt 1/3
+  [quartermaster 1 finish 2 attempt 1/3] mode Combat hunting true fighter Idle knots 1 HP 340.0 player Idle
+  [quartermaster 1 finish 2 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 3.4 studs, foe at push Idle, events [W:Jian P:Idle P>F Hit@+0.10 F:Hitstun@+0.12])] mode Combat hunting true fighter Hitstun knots 1 HP 332.0 player Active
+  [quartermaster 1 finish 2 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 1 HP 332.0 player Idle
+  [quartermaster 1 finish 2 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 1 HP 332.0 player Idle
+  [quartermaster 1 finish 2 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 1 HP 332.0 player Idle
+  [quartermaster 1 finish 2 attempt 1/3 after the Heavy (Fall)] mode StanceBroken hunting false fighter DeathblowVictim knots 0 HP 0.0 player DeathblowAttacker
+PASS quartermaster 1 goes through its knots to a fall
+NOTE quartermaster 1 knots after each finish: 2,1,KO
+PASS quartermaster 1 falls
+PASS quartermaster 1 pays 1150
+PASS quartermaster 1: the DeserterQuartermaster flag is held
+PASS after the quartermaster falls the toll ledger reads
+PASS the toll book opens in the reader's PlayerGui
+PASS reading the toll ledger sets the discovery once
+PASS reading the toll ledger pays nothing
+PASS a second reading is known, not a second find
+PASS quartermaster 2 stands beside the toll box
+PASS quartermaster 2 has two knots
+  [spawned] mode Patrol hunting false fighter Idle knots 2 HP 340.0 player Idle
+quartermaster 2 finish 1 attempt 1/3
+  [quartermaster 2 finish 1 attempt 1/3] mode Patrol hunting false fighter Idle knots 2 HP 340.0 player Idle
+  [quartermaster 2 finish 1 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 2.5 studs, foe at push Idle, events [W:Jian P:Idle P>F Hit@+0.09 F:Hitstun@+0.11])] mode Engage hunting true fighter Hitstun knots 2 HP 332.0 player Active
+  [quartermaster 2 finish 1 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 2 HP 332.0 player Idle
+  [quartermaster 2 finish 1 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 2 HP 332.0 player Idle
+  [quartermaster 2 finish 1 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 2 HP 332.0 player Idle
+  [quartermaster 2 finish 1 attempt 1/3 after the Heavy (Rise)] mode StanceBroken hunting false fighter DeathblowVictim knots 1 HP 340.0 player DeathblowAttacker
+quartermaster 2 finish 2 attempt 1/3
+  [quartermaster 2 finish 2 attempt 1/3] mode Engage hunting true fighter Idle knots 1 HP 340.0 player Idle
+  [quartermaster 2 finish 2 attempt 1/3 strike 1 (queued=true, contact=true, reach 2.5 to 3.8 studs, foe at push Idle, events [W:Jian P:Idle F:Blocking@+0.03 P>F Block@+0.10 F:Blockstun@+0.12])] mode Combat hunting true fighter Blockstun knots 1 HP 339.2 player Active
+  [quartermaster 2 finish 2 attempt 1/3 ready] mode Combat hunting true fighter Idle knots 1 HP 339.2 player Idle
+  [quartermaster 2 finish 2 attempt 1/3 broken] mode Combat hunting true fighter StanceBroken knots 1 HP 339.2 player Idle
+  [quartermaster 2 finish 2 attempt 1/3 Heavy Queued] mode Combat hunting true fighter StanceBroken knots 1 HP 339.2 player Idle
+  [quartermaster 2 finish 2 attempt 1/3 after the Heavy (Fall)] mode StanceBroken hunting false fighter DeathblowVictim knots 0 HP 0.0 player DeathblowAttacker
+PASS quartermaster 2 goes through its knots to a fall
+NOTE quartermaster 2 knots after each finish: 2,1,KO
+PASS quartermaster 2 falls
+PASS quartermaster 2 pays 150
+PASS quartermaster 2: the DeserterQuartermaster flag is held
+PASS

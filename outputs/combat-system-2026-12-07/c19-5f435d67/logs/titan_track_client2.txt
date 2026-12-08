@@ -1,0 +1,4 @@
+client frames 4455 over 74.2 s: 60.0 frames/s
+moving frames 763 (12.7 s): root position changed on 325 of them (25.6 changes/s); longest unchanged run 21 frames; step per changed frame p50 0.566, p90 0.637, max 3.682 studs
+window 0.25 s: speed while moving p50 16.0, p90 18.1, max 30.4 studs/s; turn while turning p50 99, p90 106, max 113 deg/s
+window 1.00 s: speed while moving p50 9.6, p90 17.0, max 17.3 studs/s; turn while turning p50 48, p90 99, max 103 deg/s
