@@ -444,6 +444,9 @@ local GATE_KIT: { any } = {
 	{ "Waystone_Sign_Post", "b", "Column", 2.02, 11.65, 2.02, "Body:8168" },
 	{ "Waystone_Sign_ArmHigh", "b", "Slab", 8.51, 2.91, 0.42, "Stone:776" },
 	{ "Waystone_Sign_ArmLow", "b", "Slab", 8.51, 2.91, 0.42, "Stone:752" },
+	-- The lookout ledge lantern: Frost_Lantern's four subs baked onto one mesh and one 2048 set (frost_lantern_one.py), so it costs
+	-- one MeshPart where Snowfields has one left. Its glass glows through an emissive mask (AsuraForestFinish 88666178213908).
+	{ "Frost_Lantern_One", "b", "Column", 6.98, 12.26, 6.93, "Stone:740" },
 }
 
 local ROPE, SALTW, IRON, CANVAS, TWIG = { 150, 125, 85 }, { 128, 108, 84 }, { 74, 74, 80 }, { 210, 200, 176 }, { 120, 92, 60 }
@@ -1318,6 +1321,9 @@ local function snowHeroes(): { any }
 	-- The fingerpost stands east of the stele, off the way and clear of the stele and lantern, its arms down their own legs.
 	extend(H, { at("GateArch", "Frost_Gate_Arch", -2542, -4720, 90, { Sink = 2.4, Landmark = true }) })
 	extend(H, signPost("GateTerrace", -2626, -4706))
+	-- The ossuary lookout lantern (ROUTE_STUDY.md 7.1, the detour): on the LookoutLedge pad just east of the slate (FindSites, x -2010),
+	-- so the reader stands between it and the view west to the gate lantern. One merged MeshPart; its lamp head lights at dusk.
+	extend(H, { at("Lookout_Lantern", "Frost_Lantern_One", -2004, -4440, 90, { Ground = true, Sink = 0.4, Landmark = true }) })
 	-- Vesperhold precincts (win-132): the nave stands on P3, north of the ossuary court's keep cladding, in the strip the V3 walk
 	-- leaves clear. The west front is a landmark turned toward Snow Refuge; its two arcades run north and south of it. The ossuary
 	-- court streams with its cell. Seats and margins: vesperhold-precincts-plan.md, "Seat review". P2 was abandoned because its

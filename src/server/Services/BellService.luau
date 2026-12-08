@@ -32,7 +32,15 @@ local function swingTarget(model: Model): Model
 	end) :: Model
 end
 
+-- The prompt's part: the still anchor BiomeDressingService puts outside a porch bell (PromptAnchor), else the bell part PromptPart names.
 local function promptPart(model: Model): BasePart?
+	local anchor = model:GetAttribute("PromptAnchor")
+	if type(anchor) == "string" and anchor ~= "" then
+		local part = model:FindFirstChild(anchor)
+		if part and part:IsA("BasePart") then
+			return part
+		end
+	end
 	local name = model:GetAttribute("PromptPart")
 	if type(name) == "string" and name ~= "" then
 		for _, part in model:GetDescendants() do

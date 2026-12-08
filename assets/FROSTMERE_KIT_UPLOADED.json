@@ -217,6 +217,13 @@
       "source": "assets/source/overworld/upload/frostmere/Frost_Lantern.glb",
       "uploaded": "2026-11-21"
     },
+    "Frost_Lantern_One": {
+      "assetId": "rbxassetid://130196850275225",
+      "moderationState": "Approved",
+      "operationId": "194f4da2-dbb4-43fe-b5dd-31908e2c3b9d",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Lantern_One.glb",
+      "uploaded": "2026-12-08"
+    },
     "Frost_Obs_Armillary": {
       "assetId": "rbxassetid://132407296012278",
       "moderationState": "Approved",
@@ -1588,6 +1595,23 @@
         ],
         "operations": {
           "Asset": "4f8fe791-cdc9-40d7-b3e0-cb371b454996"
+        }
+      }
+    },
+    "Frost_Lantern_One": {
+      "Frost_Lantern_One__Stone": {
+        "ColorMap": "rbxassetid://88666178213908",
+        "MeshId": "rbxassetid://110210870757066",
+        "MetalnessMap": "rbxassetid://137610709576928",
+        "NormalMap": "rbxassetid://108351817465918",
+        "RoughnessMap": "rbxassetid://115686654285019",
+        "center": [
+          0,
+          6.13,
+          0
+        ],
+        "operations": {
+          "Asset": "194f4da2-dbb4-43fe-b5dd-31908e2c3b9d"
         }
       }
     },

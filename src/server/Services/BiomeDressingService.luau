@@ -42,9 +42,13 @@ local UNLOAD_AFTER = 60 -- seconds with no player within ACTIVATE before a regio
 local HYSTERESIS = 1.15 -- a piece is dropped only once it would also be hidden at distance / HYSTERESIS
 local FOLIAGE_TAG = "AsuraFoliageShadow" -- LandscapeBudget turns these parts' shadows off beyond AsuraShadowDistance
 local KIT_FOLDER = "BiomeKit"
-local OSSUARY_BELLS: { [string]: { BellId: string, SoundKey: string } } = {
+-- Prompt: where a bell's ring prompt stands, in its placement frame (foot at the lip, local -Z out of the porch toward the court).
+-- The mourning bell hangs 4 studs inside a 10-deep porch with its lip 9 over the floor (frost_ossuary_tower.py), so its prompt waits
+-- at chest height a stud past the porch mouth: reachable from the court, and from outside the tower's solid placeholder block (6b,
+-- 8 Dec: the block stopped players 13.3 studs from the bell and the hold never began). The great bell keeps its prompt on the bell.
+local OSSUARY_BELLS: { [string]: { BellId: string, SoundKey: string, Prompt: Vector3? } } = {
 	Frost_OssuaryGreatBell = { BellId = "GreatBell", SoundKey = "VesperBellGreat" },
-	Frost_OssuaryMourningBell = { BellId = "MourningBell", SoundKey = "Bell" },
+	Frost_OssuaryMourningBell = { BellId = "MourningBell", SoundKey = "Bell", Prompt = Vector3.new(0, -4.5, -5) },
 }
 
 local running = false
@@ -276,11 +280,12 @@ local function assetPiece(pl: any, frame: CFrame, def: any): Instance?
 	return m
 end
 
-function BiomeDressingService.wireOssuaryBell(model: Model, pieceId: string)
+function BiomeDressingService.wireOssuaryBell(model: Model, pieceId: string, frame: CFrame?)
 	local bell = OSSUARY_BELLS[pieceId]
 	if not bell then
 		return
 	end
+	local placed = frame or model:GetPivot()
 
 	local descendants = model:GetDescendants()
 	local swing = Instance.new("Model")
@@ -319,6 +324,16 @@ function BiomeDressingService.wireOssuaryBell(model: Model, pieceId: string)
 	model:SetAttribute("BellId", bell.BellId)
 	model:SetAttribute("PromptPart", promptPart.Name)
 	model:SetAttribute("SoundKey", bell.SoundKey)
+	if bell.Prompt then -- a still anchor outside the Swing, so the prompt stays put while the bell rings (BellService reads PromptAnchor)
+		local anchor = Instance.new("Part")
+		anchor.Name = "BellPromptAnchor"
+		anchor.Size = Vector3.new(1, 1, 1)
+		anchor.CFrame = placed * CFrame.new(bell.Prompt)
+		anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+		anchor.Transparency, anchor.CastShadow = 1, false
+		anchor.Parent = model
+		model:SetAttribute("PromptAnchor", anchor.Name)
+	end
 	CollectionService:AddTag(model, "OssuaryBell")
 end
 
@@ -392,7 +407,7 @@ local function makePiece(pl: any, baseY: number): Instance
 		if not template and not model.PrimaryPart then
 			model.WorldPivot = frame
 		end
-		BiomeDressingService.wireOssuaryBell(model, pl.Piece)
+		BiomeDressingService.wireOssuaryBell(model, pl.Piece, frame)
 		inst = model
 	end
 	if pl.Sign then
