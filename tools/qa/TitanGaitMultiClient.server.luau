@@ -263,6 +263,12 @@ local ok, err = xpcall(function()
 					{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames, airFrames = s.airFrames,
 						glideFrames = s.glideFrames })
 				info("client " .. p.UserId .. " per foot (studs)", s.feet)
+				-- S4b walk check: facing step per frame, measured speed, longest stands (a stand in reach of the held players
+				-- while a move cools down reads as a chase stand too, so it is reported, not judged)
+				local w = r.walk or {}
+				info("client " .. p.UserId .. " walk (yaw deg/frame, speed studs/s, stands s)", w)
+				check((w.turnFrames or 0) > 0 and (w.snaps or 0) == 0, "client " .. p.UserId .. ": he turns without snapping (no facing step over 6 degrees in one frame)",
+					{ snaps = w.snaps, yawP50 = w.yawP50, yawP90 = w.yawP90, yawMax = w.yawMax, turnFrames = w.turnFrames })
 				check((r.frozenLegFrames or 0) <= 0.05 * math.max(r.movingFrames or 0, 1), "client " .. p.UserId .. ": his legs turn while he moves (a frozen thigh on 5% of moving frames or fewer)",
 					{ frozenLegFrames = r.frozenLegFrames, movingFrames = r.movingFrames })
 				check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (a planted toe carried with the body on 5% of walking frames or fewer, measured travel)",

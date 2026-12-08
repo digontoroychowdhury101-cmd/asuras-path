@@ -1,12 +1,12 @@
 {
  "clips": {
   "SlumberingTitan_P1_CryptHand": {
-   "bones": 22,
+   "bones": 24,
    "clip": "CryptHand",
    "contacts": [
     1.6
    ],
-   "keyframes": 73,
+   "keyframes": 72,
    "length": 3.2,
    "loop": false,
    "phase": 1,
@@ -15,10 +15,10 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_Death": {
-   "bones": 23,
+   "bones": 25,
    "clip": "Death",
    "contacts": [],
-   "keyframes": 70,
+   "keyframes": 73,
    "length": 2.6,
    "loop": false,
    "phase": 1,
@@ -27,7 +27,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_Idle": {
-   "bones": 23,
+   "bones": 25,
    "clip": "Idle",
    "contacts": [],
    "keyframes": 15,
@@ -39,12 +39,12 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_MagmaWake": {
-   "bones": 23,
+   "bones": 25,
    "clip": "MagmaWake",
    "contacts": [
     2.0
    ],
-   "keyframes": 105,
+   "keyframes": 111,
    "length": 3.8,
    "loop": false,
    "phase": 1,
@@ -53,10 +53,10 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_PostureBreak": {
-   "bones": 21,
+   "bones": 23,
    "clip": "PostureBreak",
    "contacts": [],
-   "keyframes": 54,
+   "keyframes": 53,
    "length": 3.4,
    "loop": false,
    "phase": 1,
@@ -65,7 +65,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_RunForward": {
-   "bones": 22,
+   "bones": 24,
    "clip": "RunForward",
    "contacts": [],
    "keyframes": 29,
@@ -77,7 +77,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_StrafeLeft": {
-   "bones": 22,
+   "bones": 24,
    "clip": "StrafeLeft",
    "contacts": [],
    "keyframes": 39,
@@ -89,7 +89,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_StrafeRight": {
-   "bones": 22,
+   "bones": 24,
    "clip": "StrafeRight",
    "contacts": [],
    "keyframes": 40,
@@ -101,7 +101,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_Strike": {
-   "bones": 22,
+   "bones": 24,
    "clip": "Strike",
    "contacts": [
     0.9
@@ -115,7 +115,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_TurnLeft": {
-   "bones": 22,
+   "bones": 24,
    "clip": "TurnLeft",
    "contacts": [],
    "keyframes": 34,
@@ -127,7 +127,7 @@
    "turn_rate": 75.0
   },
   "SlumberingTitan_P1_TurnRight": {
-   "bones": 22,
+   "bones": 24,
    "clip": "TurnRight",
    "contacts": [],
    "keyframes": 34,
@@ -139,7 +139,7 @@
    "turn_rate": -75.0
   },
   "SlumberingTitan_P1_WalkBackward": {
-   "bones": 22,
+   "bones": 24,
    "clip": "WalkBackward",
    "contacts": [],
    "keyframes": 43,
@@ -151,7 +151,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_WalkForward": {
-   "bones": 22,
+   "bones": 24,
    "clip": "WalkForward",
    "contacts": [],
    "keyframes": 40,
@@ -163,7 +163,7 @@
    "turn_rate": null
   },
   "SlumberingTitan_P1_WorldTremor": {
-   "bones": 24,
+   "bones": 26,
    "clip": "WorldTremor",
    "contacts": [
     1.5,
@@ -183,7 +183,7 @@
    "model",
    "RootPart"
   ],
-  "source": "Provisional, 8 Dec 2026: the Titan's upload GLB has the same layout as Wu's (root ARM_SlumberingTitan, meshes model.001..., one skin), whose lead Studio queue 24a measured. tools/qa/TitanTemplateClipCheck.luau confirms it in Studio before upload."
+  "source": "Confirmed in Studio 9 Dec 2026 00:10 (tools/qa/TitanClipProbe.luau, Edit, Development): model > RootPart > Root; Spine1 30.00 and Head 20.00 exact, R15 Neck at rest; Root's pose position moves Root 1:1 in its own frame at scale 1 and x3 after ScaleTo(3), so titan_export's scale-1 studs are right."
  },
  "look": "SlumberingTitan"
 }

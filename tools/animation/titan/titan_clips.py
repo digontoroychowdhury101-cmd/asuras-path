@@ -47,6 +47,9 @@ FPS = 30
 OUT = ROOT / "work" / "titan_anim" / "bake"
 STUDS_PER_UNIT = 3.2      # scale-1 studs per rig unit (tools/blender/boss_import/titan_landmarks.json)
 GROUND = -0.90            # rig z of the ground under his rest feet (the toe tips' landmark height)
+HAND_PLANT = GROUND + 0.27  # wrist height of a fist set on the ground (hand IK targets): its knuckles then touch (FIST_DEPTH)
+MAGMA_LIFT = 0.12          # MagmaWake drives its fists in pitched forward, knuckles lower than a flat plant
+DEATH_SAG, DEATH_LIFT = 0.05, 0.04 # Death: how far the hands sag as he sinks, and where they come to rest
 SLIP_MAX = 0.004          # rig units a planted ball may drift from its ground point (0.013 scale-1 studs)
 SINK_MAX = 0.004          # rig units a ball may sit below the ground
 HAND_SLACK = 0.02         # rig units an outstretched hand may fall short of its target (0.19 studs on the scale-3 boss)
@@ -450,7 +453,12 @@ def stance_ball(side):
 
 
 def hand_rest(side):
-    return rig()["head"][ARMS[side][2]].copy()
+    """Where the wrist hangs in his stance: at rest, carried by CARRY_DEFAULT (so a hand IK clip starts and ends where
+    the idle holds it)."""
+    R = rig()
+    own = {b: np.eye(3) for b in R["order"]}
+    carry_fists(own, {})
+    return fk(own, np.zeros(3))[1][ARMS[side][2]].copy()
 
 
 def stance_track(side, keys):
@@ -470,7 +478,7 @@ def strike_spec():
     # his body into the ground before his right foot at 0.9; he hangs on the blow, then hauls himself up by 2.0.
     L, c = 2.0, -STANCE_CROUCH
     r, l = hand_rest("R"), hand_rest("L")
-    up, hit = (-0.27, 0.11, 0.95), (-0.24, -0.62, GROUND + 0.17)
+    up, hit = (-0.27, 0.11, 0.95), (-0.24, -0.62, HAND_PLANT)
     return {"length": L, "loop": False, "priority": "Action", "contacts": [0.9], "plant": planted_rest(),
             "limits": {"R_UpperArm": 160},
             "root": root_track([(0, 0, 0, c), (0.62, 0, 0.03, c + 0.02), (0.72, 0, 0.035, c + 0.025, "o"), (0.9, 0, -0.05, c - 0.15, "i"),
@@ -544,7 +552,7 @@ def crypt_hand_spec():
             "root": root_track([(0, 0, 0, c), (1.25, 0, 0.03, c - 0.02), (1.6, 0, -0.05, c - 0.12, "i"), (1.75, 0, -0.055, c - 0.125, "o"),
                                 (2.4, 0, -0.02, c - 0.04), (3.2, 0, 0, c)], L),
             "hands": {"R": T((0, *r), (1.25, *back), (1.6, *reach, "i"), (1.75, reach[0], reach[1] + 0.02, reach[2] + 0.02, "o"), (2.4, *haul), (3.2, *r)),
-                      "L": T((0, *l), (1.25, l[0] - 0.15, l[1] - 0.08, l[2] + 0.02), (1.6, l[0] + 0.04, l[1] - 0.10, l[2] - 0.04, "i"), (2.4, l[0] + 0.02, l[1] - 0.04, l[2]), (3.2, *l))},
+                      "L": T((0, *l), (1.25, l[0] - 0.15, l[1] - 0.08, l[2] + 0.02), (1.6, l[0] + 0.04, l[1], l[2] - 0.08, "i"), (2.4, l[0] + 0.02, l[1] - 0.04, l[2]), (3.2, *l))},
             "tracks": {
                 "Hips": T((0, *Z3), (1.25, 0, 0, -7), (1.6, 8, 0, 7, "i"), (2.4, 2, 0, 3), (3.2, *Z3)),
                 "Spine1": T((0, *Z3), (1.25, -2, 0, -6), (1.6, 10, 0, 8, "i"), (2.4, 0, 0, 3), (3.2, *Z3)),
@@ -569,14 +577,14 @@ def magma_wake_spec():
         s = 1 if side == "L" else -1
         r = hand_rest(side)
         wide = (0.89, -0.20, 0.82) if side == "L" else (-1.00, 0.03, 0.68)
-        down = (0.62, -0.50, GROUND + 0.17) if side == "L" else (-0.54, -0.38, GROUND + 0.17)
+        down = (0.62, -0.50, HAND_PLANT + MAGMA_LIFT) if side == "L" else (-0.54, -0.38, HAND_PLANT + MAGMA_LIFT)
         trem = [(2.0 + 0.12 * i, down[0], down[1], down[2] + (0.012 if i % 2 else 0.0)) for i in range(1, 8)]
         side_out = (1.0, -0.35, 0.05) if side == "L" else (-1.05, -0.25, 0.0)
         return T((0, *r), (0.8, r[0] + 0.25 * s, r[1] - 0.05, r[2] + 0.30), (1.55, *wide), (1.72, wide[0], wide[1] - 0.03, wide[2], "o"),
                  (1.88, *side_out, "i"), (2.0, *down, "l"), *trem, (3.8, *r))
     trem = lambda base, amp: [(2.0 + 0.12 * i, base + (amp if i % 2 else -amp), 0, 0, "io") for i in range(1, 8)]
     return {"length": L, "loop": False, "priority": "Action", "contacts": [2.0], "plant": planted_rest(),
-            "limits": {"L_UpperArm": 160, "R_UpperArm": 160},
+            "limits": {"L_UpperArm": 160, "R_UpperArm": 160, "L_Forearm": 125, "R_Forearm": 125},
             "root": root_track([(0, 0, 0, c), (1.55, 0, 0.02, c + 0.02), (2.0, 0, -0.04, c - 0.26, "i"), (2.9, 0, -0.04, c - 0.25), (3.8, 0, 0, c)], L),
             "hands": {"L": hand("L"), "R": hand("R")},
             "tracks": {
@@ -604,7 +612,7 @@ def posture_break_spec():
     # deathblow reads from the front), and labours back up from 2.6.
     L, c = 3.4, -STANCE_CROUCH
     r, l = hand_rest("R"), hand_rest("L")
-    prop = (-0.46, -0.42, GROUND + 0.17)
+    prop = (-0.46, -0.42, HAND_PLANT)
     heel = T((0, *Z3), (0.2, 0, 0, 0), (0.55, 34, 0, 0, "i"), (2.6, 34, 0, 0), (3.4, *Z3))
     return {"length": L, "loop": False, "priority": "Action3", "contacts": [], "limits": {"L_Thigh": 95, "R_Thigh": 95},
             "feet": {"L": (stance_track("L", [(0, 0, 0, 0)]), heel), "R": (stance_track("R", [(0, 0, 0, 0)]), heel)},
@@ -635,13 +643,13 @@ def death_spec():
     heel = T((0, *Z3), (0.35, 0, 0, 0), (1.2, 30, 0, 0), (2.0, TUCK, 0, 0, "io"), (2.6, TUCK, 0, 0))
     return {"length": L, "loop": False, "priority": "Action3", "contacts": [], "body_floor": 0.2,
             "limits": {"L_Foot": 88, "R_Foot": 88, "L_Toes": TUCK + 4, "R_Toes": TUCK + 4, "L_Thigh": 95, "R_Thigh": 95,
-                       "L_Shin": 150, "R_Shin": 150},
+                       "L_Shin": 150, "R_Shin": 150, "L_Forearm": 120, "R_Forearm": 120},
             "feet": {"L": (stance_track("L", [(0, 0, 0, 0)]), heel), "R": (stance_track("R", [(0, 0, 0, 0)]), heel)},
             "knee_twist": {"L": T((0, *Z3), (0.35, 0, 0, 0), (2.0, KNEEL_TWIST, 0, 0)), "R": T((0, *Z3), (0.35, 0, 0, 0), (2.0, -KNEEL_TWIST, 0, 0))},
             "root": root_track([(0, 0, 0, c), (0.35, 0, 0.04, c + 0.01), (1.2, 0, DEATH_FWD * 0.3, c - drop * 0.45), (2.0, 0, DEATH_FWD, c - drop, "io"),
                                 (2.15, 0, DEATH_FWD, c - drop + 0.01, "o"), (2.6, 0, DEATH_FWD, c - drop)], L),
-            "hands": {"R": T((0, *r), (0.35, r[0] - 0.04, r[1] + 0.06, r[2] + 0.06), (1.2, r[0], r[1] - 0.02, r[2] - 0.10), (2.0, -0.42, -1.05, GROUND + 0.17, "io"), (2.6, -0.42, -1.05, GROUND + 0.17)),
-                      "L": T((0, *l), (0.35, l[0] + 0.03, l[1] + 0.08, l[2] + 0.10), (1.2, l[0], l[1] - 0.02, l[2] - 0.10), (2.0, 0.48, -1.05, GROUND + 0.17, "io"), (2.6, 0.48, -1.05, GROUND + 0.17))},
+            "hands": {"R": T((0, *r), (0.35, r[0] - 0.04, r[1] + 0.06, r[2] + 0.06), (1.2, r[0], r[1] - 0.02, r[2] - DEATH_SAG), (2.0, -0.42, -1.05, HAND_PLANT + DEATH_LIFT, "io"), (2.6, -0.42, -1.05, HAND_PLANT + DEATH_LIFT)),
+                      "L": T((0, *l), (0.35, l[0] + 0.03, l[1] + 0.08, l[2] + 0.10), (1.2, l[0], l[1] - 0.02, l[2] - DEATH_SAG), (2.0, 0.48, -1.05, HAND_PLANT + DEATH_LIFT, "io"), (2.6, 0.48, -1.05, HAND_PLANT + DEATH_LIFT))},
             "tracks": {
                 "Hips": T((0, *Z3), (0.35, -6, 0, 0), (1.2, 6, 0, 0), (2.0, 16, 0, 0, "io"), (2.6, 16, 0, 0)),
                 "Spine1": T((0, *Z3), (0.35, -5, 0, 0), (1.2, 6, 0, 0), (2.0, 12, 0, 0, "io"), (2.6, 12, 0, 0)),
@@ -662,8 +670,14 @@ DEATH_FWD = -0.42
 KNEEL_TWIST = 22.0  # degrees the knees turn in about the hip-to-ankle line, so they kneel forward, not splay out
 
 
+# Clips whose arm swing, lean or shoulder drop takes a fist lower than the idle's carry it (degrees of elbow flex; the
+# smallest that leaves the knuckles 0.02 clear, matched in pairs so a strafe or turn either way looks the same).
+CARRY = {"WalkForward": 32.0, "WalkBackward": 32.0, "RunForward": 44.0, "StrafeLeft": 34.0, "StrafeRight": 34.0,
+         "TurnLeft": 26.0, "TurnRight": 26.0, "WorldTremor": 26.0}
+
+
 def clip_specs():
-    return {
+    specs = {
         "Idle": idle_spec(),
         "WalkForward": walk_spec(WALK, 1.0, 13.0, 2.0),
         "RunForward": walk_spec(RUN, 1.5, 22.0, 9.0),
@@ -679,9 +693,32 @@ def clip_specs():
         "PostureBreak": posture_break_spec(),
         "Death": death_spec(),
     }
+    for name, spec in specs.items():
+        spec.setdefault("carry", CARRY.get(name, CARRY_DEFAULT))
+    return specs
 
 
 # ------------------------------------------------------------------------------------------------ bake
+# Fist carry (9 Dec 2026). His fists hang almost to the floor: at rest the finger joint is 0.16 above GROUND, and the
+# skinned knuckles reach 0.20 to 0.245 below that joint (measured against the skinned mesh in every clip by
+# titan_review.py's floor gate, work/titan_anim/review/floor.json). Every clip so carries the fists: the elbow flexes
+# `carry` degrees and the wrist curls CARRY_WRIST of that, both about the joint's own flex axis (rotation only, joint
+# chain). Clips whose sway or lean drops a shoulder carry more. A side a clip drives by hand IK keeps its solve.
+FIST_DEPTH = 0.245  # how far the skinned knuckles reach below the finger joint (worst clip)
+CARRY_WRIST = 0.5
+CARRY_DEFAULT = 22.0
+
+
+def carry_fists(own, spec):
+    carry = spec.get("carry", CARRY_DEFAULT)
+    if not carry:
+        return
+    for side in ("L", "R"):
+        if side not in spec.get("hands", {}):  # the IK solve sets an IK side's elbow; its wrist still curls
+            own[side + "_Forearm"] = own[side + "_Forearm"] @ rot(0, -carry)
+        own[side + "_Hand"] = own[side + "_Hand"] @ rot(0, -carry * CARRY_WRIST)
+
+
 def frame_pose(spec, t, lagged=True):
     """Every bone's own turn and Root's offset at time t, legs and hands solved."""
     R = rig()
@@ -692,6 +729,7 @@ def frame_pose(spec, t, lagged=True):
         lag = LAG.get(b, 0.0) if lagged else 0.0
         tt = (t - lag) if loop else max(t - lag, 0.0)
         own[b] = turn(sample(tr, tt, L, loop)) if tr else np.eye(3)
+    carry_fists(own, spec)
     if "root_turn" in spec:
         own["Root"] = turn(sample(spec["root_turn"], t, L, loop))
     d = spec["root"](t) if "root" in spec else np.zeros(3)
@@ -783,11 +821,11 @@ def check(name, spec, frames):
         problems.append("a planted foot slips %.4f" % slip)
     if sink > SINK_MAX:
         problems.append("a ball sinks %.4f below the ground" % sink)
-    # hands and the body stay above the ground
+    # hands and the body stay above the ground; the skinned knuckles reach FIST_DEPTH below the finger joint
     low = min(min(f["pos"][b][2] for b in ("L_Fingers", "R_Fingers", "L_Hand", "R_Hand")) for f in frames)
-    stats["lowest_hand"] = round(low - GROUND, 3)
-    if low < GROUND - 0.01:
-        problems.append("a hand goes %.3f into the ground" % (GROUND - low))
+    stats["lowest_fist"] = round(low - FIST_DEPTH - GROUND, 3)
+    if low - FIST_DEPTH < GROUND - 0.01:
+        problems.append("a fist goes %.3f into the ground" % (GROUND - (low - FIST_DEPTH)))
     body = min(min(f["pos"][b][2] for b in ("Hips", "Spine2", "Chest", "Head")) for f in frames)
     stats["lowest_body"] = round(body - GROUND, 3)
     knee = min(min(f["pos"][b][2] for b in ("L_Shin", "R_Shin")) for f in frames)

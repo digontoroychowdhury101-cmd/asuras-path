@@ -57,10 +57,24 @@ local function sample(seconds)
 	-- camera, so hold the camera beside him while sampling, as a player's camera would be; after TitleMotion's own step.
 	local camera = workspace.CurrentCamera
 	local savedType = camera.CameraType
+	-- a recording of the walk (S4b, 9 Dec): the title screen's GUI covers the view and the player list shows the
+	-- account name, so both are hidden while sampling and restored after
+	local hidden = {}
+	local gui = player:FindFirstChildOfClass("PlayerGui")
+	if gui then
+		for _, g in gui:GetChildren() do
+			if g:IsA("ScreenGui") and g.Enabled then g.Enabled = false; table.insert(hidden, g) end
+		end
+	end
+	local StarterGui = game:GetService("StarterGui")
+	local listShown = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false)
 	Run:BindToRenderStep("TitanGaitQACamera", Enum.RenderPriority.Last.Value + 1, function()
 		camera.CameraType = Enum.CameraType.Scriptable
 		local at = root.Position
-		camera.CFrame = CFrame.lookAt(at + Vector3.new(0, 18, 70), at)
+		-- ReplicatedStorage attribute TitanGaitQA_CamDist brings the camera closer for a recording (default 70 studs)
+		local dist = RS:GetAttribute("TitanGaitQA_CamDist") or 70
+		camera.CFrame = CFrame.lookAt(at + Vector3.new(0, 18 * dist / 70, dist), at + Vector3.new(0, 4, 0))
 	end)
 	local prevBody, prevToe, prevPos = nil, nil, nil
 	local plantsModule = RS:FindFirstChild("QA_FootPlants")
@@ -73,6 +87,13 @@ local function sample(seconds)
 	-- lands more than STALL_JUMP studs away (the server moved him while this client showed nothing)
 	local MOVING_GAP, STALL_GAP, STALL_JUMP = 0.5, 0.15, 1
 	local movingUpdates, movingSeconds, stalls = 0, 0, 0
+	-- walk check (S4b, 9 Dec): his facing step per rendered frame (TurnRate 100 deg/s is about 1.7 per frame at 60 fps; a
+	-- snap is one step over SNAP degrees), his speed from measured travel per frame, and the longest stand: time his root
+	-- stays within STAND_R studs, split by whether an attack or a kneel was flagged at any point in it
+	local SNAP, STAND_R = 6, 0.5
+	local yawSteps, snaps, prevYaw, speeds = {}, 0, nil, {}
+	local anchorPos, anchorT, standAttack, standChaseMax, standAttackMax = root.Position, os.clock(), false, 0, 0
+	local prevT = os.clock()
 	local t0 = os.clock()
 	while os.clock() - t0 < seconds do
 		Run.RenderStepped:Wait()
@@ -93,6 +114,26 @@ local function sample(seconds)
 			lastChange, lastPos = now, body
 		end
 		if prevBody then travel += ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude end
+		local nowT = os.clock()
+		local look = root.CFrame.LookVector
+		local yaw = math.deg(math.atan2(-look.X, -look.Z))
+		if prevYaw then
+			local d = math.abs((yaw - prevYaw + 180) % 360 - 180)
+			if d > 0.01 then table.insert(yawSteps, d) end
+			if d > SNAP then snaps += 1 end
+		end
+		prevYaw = yaw
+		if prevBody and nowT > prevT then
+			local sp = ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude / (nowT - prevT)
+			if sp > 0.5 then table.insert(speeds, sp) end
+		end
+		prevT = nowT
+		if model:GetAttribute("AsuraBossAttack") ~= nil or model:GetAttribute("AsuraKneeling") == true then standAttack = true end
+		if ((body - anchorPos) * Vector3.new(1, 0, 1)).Magnitude > STAND_R then
+			local held = nowT - anchorT
+			if standAttack then standAttackMax = math.max(standAttackMax, held) else standChaseMax = math.max(standChaseMax, held) end
+			anchorPos, anchorT, standAttack = body, nowT, false
+		end
 		if toes.L_Thigh then
 			local _, angle = toes.L_Thigh.Transform:ToAxisAngle()
 			swingMax = math.max(swingMax, math.deg(angle))
@@ -130,8 +171,14 @@ local function sample(seconds)
 		prevBody = body
 	end
 	local elapsed = os.clock() - t0
+	do -- the stand still open when the window ends
+		local held = os.clock() - anchorT
+		if standAttack then standAttackMax = math.max(standAttackMax, held) else standChaseMax = math.max(standChaseMax, held) end
+	end
 	Run:UnbindFromRenderStep("TitanGaitQACamera")
 	camera.CameraType = savedType
+	for _, g in hidden do if g.Parent then g.Enabled = true end end
+	pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, listShown)
 	local plants, plantList = nil, nil
 	if FootPlants then
 		local list
@@ -159,6 +206,11 @@ local function sample(seconds)
 			movingSeconds = math.round(movingSeconds * 10) / 10, stalls = stalls, gapP50 = pct(intervals, 0.5),
 			gapP90 = pct(intervals, 0.9), gapMax = pct(intervals, 1), speedAtUpdateP50 = pct(speedAtUpdate, 0.5),
 			speedAtUpdateP90 = pct(speedAtUpdate, 0.9), anchoredFrames = anchoredFrames },
+		-- S4b walk check: yaw step per rendered frame (deg, turning frames only), snaps over SNAP deg, measured speed (studs/s,
+		-- moving frames), the longest stand without and with an attack or kneel flagged (s)
+		walk = { yawP50 = pct(yawSteps, 0.5), yawP90 = pct(yawSteps, 0.9), yawMax = pct(yawSteps, 1), turnFrames = #yawSteps,
+			snaps = snaps, speedP50 = pct(speeds, 0.5), speedP90 = pct(speeds, 0.9),
+			standChaseMax = math.round(standChaseMax * 10) / 10, standAttackMax = math.round(standAttackMax * 10) / 10 },
 		plants = plants, plantList = plantList, -- per plant: toe, frames, slide, body travel, sink, lowest clearance (studs)
 		distance = math.round((root.Position - (player.Character and player.Character:GetPivot().Position or root.Position)).Magnitude),
 	})
