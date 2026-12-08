@@ -561,6 +561,20 @@ do
 			update(agent, mob, thrower, t)
 		end
 		check(shape.Name .. ": a target that stays is struck once, with one lock cue before it", #hits == 1 and #locks() == 1, #hits)
+		local release
+		for _, cue in lockCues do
+			if cue.Kind == "Shockwave" then release = cue.Data end
+		end
+		local lock = locks()[1].Data
+		check(shape.Name .. ": the release cue keeps its radius and point", release ~= nil and near(release.radius, shape.Wave.Radius)
+			and finite(release.x) and finite(release.y) and finite(release.z))
+		if shape.Wave.HalfWidth then
+			check("lane: the release carries the heading and reach the lock cue named", release ~= nil and near(release.fx, lock.fx)
+				and near(release.fz, lock.fz) and near(release.width, 3))
+		else
+			check("thrown: the release has no heading and lands on the locked point", release ~= nil and release.fx == nil and release.fz == nil
+				and release.width == nil and near(release.x, lock.x) and near(release.z, lock.z))
+		end
 	end
 	-- A ring wave follows nobody: no lock cue.
 	table.clear(lockCues)

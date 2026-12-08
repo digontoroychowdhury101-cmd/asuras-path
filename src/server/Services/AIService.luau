@@ -767,7 +767,9 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	end
 	local wave = pending.Wave
 	local origin = pending.Origin or self.Root.Position
-	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, x = origin.X, y = origin.Y, z = origin.Z, kind = wave.Kind })
+	-- fx, fz: a lane's heading as it strikes (nil for a ring or a thrown wave), so its release is drawn along the lane.
+	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, fx = pending.DirX, fz = pending.DirZ, width = wave.HalfWidth,
+		x = origin.X, y = origin.Y, z = origin.Z, kind = wave.Kind })
 	-- A boss strikes only its fight's participants; a mob's signature reaches whoever stands in it.
 	local open = agent.Kind == "Mob"
 	local boss = agent.Boss
