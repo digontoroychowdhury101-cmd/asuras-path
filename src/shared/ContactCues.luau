@@ -33,13 +33,30 @@ function Cues.describe(kind: string, source: number, target: number, value: numb
 		return { Text = "MISSED", Tone = "Muted", Over = "Target", Arc = true }
 	elseif kind == "Evade" then -- Source dodged Target's strike
 		-- Value > 0: a clean evade of a committed swing; the server refunded stamina, paid Qi and opened a counter.
-		if source == own then return { Text = if type(value) == "number" and value > 0 then "CLEAN EVADE · COUNTER" else "EVADED", Tone = "Ivory", Over = nil, Arc = false } end
+		-- The evade never names the counter: players read "COUNTER" as a landed hit (Combat 19b video, 8 Dec), so
+		-- CombatCallouts calls it only on the server's CounterHit.
+		if source == own then return { Text = if type(value) == "number" and value > 0 then "CLEAN EVADE" else "EVADED", Tone = "Ivory", Over = nil, Arc = false } end
 		if target == own then return { Text = "DODGED", Tone = "Muted", Over = "Source", Arc = false } end
 	elseif kind == "Feint" then
 		if source == own then return { Text = "FEINT · attack cancelled", Tone = "Ivory", Over = nil, Arc = false } end
 		if near then return { Text = "FEINT", Tone = "Muted", Over = "Source", Arc = false } end
 	end
 	return nil
+end
+
+-- "COUNTER" names a landed counter-hit (the server's CounterHit) and nothing else. CombatCallouts sets it lower than
+-- its other callouts, so it never reads as a line of the area banner (InterfaceController.ShowBanner: title at 0.22,
+-- a 24 px subtitle from 0.27), and on an ink plate for contrast.
+Cues.Counter = table.freeze({
+	Text = "COUNTER", Size = 48, Y = 0.42, Plate = 0.2,
+	BannerBottom = 0.27, BannerSubHeight = 24, Gap = 16, Height = 48, PopScale = 1.35,
+})
+
+-- Pixel centre of the counter callout on a screen `height` px tall, given the shared line's centre `current`: at least
+-- Counter.Y down, and a gap below the banner's subtitle with the label at full pop scale (short screens).
+function Cues.counterY(height: number, current: number): number
+	local k = Cues.Counter
+	return math.max(current, height * k.Y, height * k.BannerBottom + k.BannerSubHeight + k.Gap + k.Height * k.PopScale / 2)
 end
 
 return table.freeze(Cues)

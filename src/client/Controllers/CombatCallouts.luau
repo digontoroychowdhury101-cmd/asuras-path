@@ -13,8 +13,7 @@ local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblo
 local WARNING, CRITICAL, INFO = 3, 2, 1
 export type View = {
 	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number,
-	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string,
-	TextLimit: UITextSizeConstraint,
+	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string, TextLimit: UITextSizeConstraint,
 }
 function Callouts.new(gui: ScreenGui, state: any): View
 	local text = HudKit.label(gui, "", 40, Enum.Font.Garamond, C.Gold, {
@@ -27,17 +26,11 @@ function Callouts.new(gui: ScreenGui, state: any): View
 	local guard = Sakura.medallion(gui, 44, UDim2.fromScale(0.5, 0.62), false)
 	guard.Name, guard.Visible = "GuardEmblem", false
 	Icons.draw(guard, "Block", 44)
-	local track = HudKit.make("Frame", guard, {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 8), Size = UDim2.fromOffset(90, 5),
-		BackgroundColor3 = C.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0,
-	}) :: Frame
-	local fill = HudKit.make("Frame", track, {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0,
-	}) :: Frame
+	local track = HudKit.make("Frame", guard, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 8), Size = UDim2.fromOffset(90, 5), BackgroundColor3 = C.Ink, BackgroundTransparency = 0.2, BorderSizePixel = 0 }) :: Frame
+	local fill = HudKit.make("Frame", track, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0 }) :: Frame
 	return {
 		Gui = gui, State = state, Text = text, Pop = pop, Until = 0, Live = 0, Priority = 0, WarnUntil = 0, OwnState = "Idle",
-		Guard = guard, GuardStroke = guard:FindFirstChildOfClass("UIStroke") :: UIStroke, GuardFill = fill,
-		TextLimit = textLimit,
+		Guard = guard, GuardStroke = guard:FindFirstChildOfClass("UIStroke") :: UIStroke, GuardFill = fill, TextLimit = textLimit,
 	}
 end
 
@@ -45,15 +38,22 @@ local function shout(view: View, text: string, color: Color3, size: number?, pri
 	local rank = priority or INFO
 	if os.clock() < view.Until and rank < view.Priority then return end
 	view.Priority = rank
-	if view.Text.AnchorPoint.X == 0.5 then
-		view.Text.Position = DuoBars.below(view.Gui) or UDim2.fromScale(0.5, 0.34)
-	end
+	if view.Text.AnchorPoint.X == 0.5 then view.Text.Position = DuoBars.below(view.Gui) or UDim2.fromScale(0.5, 0.34) end
 	view.Text.Text, view.Text.TextColor3, view.TextLimit.MaxTextSize = text, color, size or 40
 	view.Text.BackgroundTransparency, view.Text.BorderSizePixel = if rank == WARNING then 0.08 else 1, if rank == WARNING then 1 else 0
 	view.Text.TextTransparency, view.Text.TextStrokeTransparency = 0, 0.1
 	view.Until = os.clock() + (hold or CALLOUT_TIME)
 	view.Pop.Scale = if view.Text.AnchorPoint.X == 0.5 then 1.35 else 1
 	TweenService:Create(view.Pop, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+
+local function counter(view: View) -- ContactCues.Counter: a landed counter-hit only, larger, on a plate, clear of the area banner
+	local k = Contact.Counter
+	if os.clock() < view.Until and view.Priority >= CRITICAL and view.Text.Text ~= k.Text then return end -- PARRY!, POSTURE BROKEN or a warning keeps the line
+	shout(view, k.Text, C.Gold, k.Size, CRITICAL)
+	if view.Text.Text ~= k.Text or view.Text.AnchorPoint.X ~= 0.5 or view.Gui.AbsoluteSize.Y <= 0 then return end
+	local at, h = view.Text.Position, view.Gui.AbsoluteSize.Y
+	view.Text.Position, view.Text.BackgroundTransparency = UDim2.new(0.5, 0, 0, Contact.counterY(h, at.Y.Scale * h + at.Y.Offset)), k.Plate
 end
 
 local function popup(view: View, entity: any?, text: string, color: Color3, size: number)
@@ -101,7 +101,7 @@ function Callouts.event(view: View, event: any): number?
 	if DAMAGE_KINDS[event.Kind] then
 		local special = event.Kind == "CounterHit" or event.Kind == "Deathblow"
 		if event.Kind ~= "Armored" or event.Value > 0 then popup(view, target, amount, if onMe then C.Danger elseif special then C.Gold else C.Ivory, if special then 30 else 24) end -- armour that held for 0 shows no number
-		if mine and event.Kind == "CounterHit" then shout(view, "COUNTER", C.Gold, 34) elseif mine and event.Kind == "Armored" then shout(view, "ARMOURED · NO STAGGER", C.Muted, 28) end
+		if mine and event.Kind == "CounterHit" then counter(view) elseif mine and event.Kind == "Armored" then shout(view, "ARMOURED · NO STAGGER", C.Muted, 28) end
 		if mine and event.Kind == "Deathblow" then shout(view, "DEATHBLOW", C.Danger, 46, CRITICAL) end
 	elseif event.Kind == "Block" then
 		popup(view, target, if event.Value >= 1 then amount else "Blocked", C.Muted, 18)
@@ -133,7 +133,7 @@ function Callouts.step(view: View, dt: number, snapshot: any?, hidden: boolean)
 	if os.clock() > view.Until and view.Text.TextTransparency < 1 then
 		view.Text.TextTransparency = math.min(1, view.Text.TextTransparency + dt * 4)
 		view.Text.TextStrokeTransparency = math.max(view.Text.TextTransparency, 0.1)
-		if view.Priority == WARNING then view.Text.BackgroundTransparency = math.max(0.08, view.Text.TextTransparency) end
+		view.Text.BackgroundTransparency = math.max(view.Text.BackgroundTransparency, view.Text.TextTransparency) -- a warning's or the counter's plate fades with its text
 		view.Text.BorderSizePixel = 0
 	end
 	local state = if snapshot then snapshot.State else "Idle"; view.OwnState = state

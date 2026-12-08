@@ -105,7 +105,7 @@ check("close miss worded", Contact.describe("Whiff", 1, 9, 0.1, 1, false).Text =
 check("swing at nothing stays quiet", Contact.describe("Whiff", 1, 0, 0, 1, false) == nil)
 check("others' whiffs not called", Contact.describe("Whiff", 9, 1, 3, 1, true) == nil)
 check("own evade", Contact.describe("Evade", 1, 9, 0, 1, true).Text == "EVADED")
-check("own paid evade names the counter", Contact.describe("Evade", 1, 9, 12, 1, true).Text == "CLEAN EVADE · COUNTER")
+check("own paid evade reads CLEAN EVADE alone (COUNTER waits for a landed CounterHit; test_counter_callout)", Contact.describe("Evade", 1, 9, 12, 1, true).Text == "CLEAN EVADE")
 check("an evade with no value (before the combat branch) reads as before", Contact.describe("Evade", 1, 9, nil, 1, true).Text == "EVADED")
 check("a foe's paid evade still reads DODGED to the attacker", Contact.describe("Evade", 9, 1, 12, 1, true).Text == "DODGED")
 check("own attack dodged, popup over the dodger", Contact.describe("Evade", 9, 1, 0, 1, true).Text == "DODGED" and Contact.describe("Evade", 9, 1, 0, 1, true).Over == "Source")
