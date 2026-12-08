@@ -726,8 +726,12 @@ for _, fill in { GroundTone.Bright, GroundTone.Dark } do
 	check(label .. "the hit starts at the origin on the impact frame", Telegraph.waveStruck(hcentre, 0, 0, 0, 0, 0))
 	check(label .. "the origin clears once the front has left it", look(108 + Telegraph.WaveFrames).Origin.Opacity == 0)
 	check(label .. "the ahead band covers the swept area during the windup", look(60).Ahead.Inner == WaveLook.OriginRadius
-		and look(60).Ahead.Outer == hammer.Radius and near(look(60).Ahead.Opacity, fill.Base * WaveLook.AheadShare))
-	check(label .. "the ahead band is under half the old full fill's opacity", fill.Base * WaveLook.AheadShare < OLD_FULL[fill.Style] / 2)
+		and look(60).Ahead.Outer == hammer.Radius and near(look(60).Ahead.Opacity, WaveLook.AheadOpacity[fill.Style]))
+	-- 20b (8 Dec 15:28): 0.13 on grass read as olive-brown mud over half the view; agy asked for 0.10 and 0.18.
+	check(label .. "the ahead band is at most a quarter of the old full fill's opacity", look(60).Ahead.Opacity <= OLD_FULL[fill.Style] / 4 + 1e-9)
+	check(label .. "the origin ring marks the disc's target through the windup", near(look(1).OriginRing.Radius + look(1).OriginRing.Width / 2, WaveLook.OriginRadius)
+		and near(look(1).OriginRing.Opacity, WaveLook.OriginRingOpacity, 0.02) and near(look(107).OriginRing.Opacity, WaveLook.OriginRingOpacity, 0.02))
+	check(label .. "the origin ring sits on the disc's edge on the impact frame", near(look(108).OriginRing.Radius + look(108).OriginRing.Width / 2, look(108).Origin.Radius))
 	check(label .. "no front before impact", look(107).Front.Opacity == 0)
 	local clearBehind, drawnIsStruck, frontShown, strongShare = true, true, true, 0
 	local drawnChecked = 0
@@ -737,8 +741,8 @@ for _, fill in { GroundTone.Bright, GroundTone.Dark } do
 		if l.Ahead.Opacity > 0 and l.Ahead.Inner < s.Front + Telegraph.WaveBand - 1e-9 then
 			clearBehind = false
 		end
-		-- The origin disc may show only while no ground behind the front exists (Front <= Band).
-		if s.Front > Telegraph.WaveBand + 1e-9 and l.Origin.Opacity > 0 then
+		-- The origin disc and its ring may show only while no ground behind the front exists (Front <= Band).
+		if s.Front > Telegraph.WaveBand + 1e-9 and (l.Origin.Opacity > 0 or l.OriginRing.Opacity > 0) then
 			clearBehind = false
 		end
 		if l.Front.Opacity < 0.5 then
@@ -769,9 +773,9 @@ for _, fill in { GroundTone.Bright, GroundTone.Dark } do
 	check(label .. "the front shows on every active frame", frontShown)
 	check(label .. "at most a fifth of the disc is strongly marked while the front runs (was all of it)", strongShare <= 0.2)
 	local done = look(258)
-	check(label .. "nothing is drawn once done", done.Origin.Opacity == 0 and done.Ahead.Opacity == 0 and done.Front.Opacity == 0)
+	check(label .. "nothing is drawn once done", done.Origin.Opacity == 0 and done.OriginRing.Opacity == 0 and done.Ahead.Opacity == 0 and done.Front.Opacity == 0)
 	local gone = WaveLook.frame(hammer, (Telegraph.cancelled(hat(150), 1)), fill) :: any
-	check(label .. "a cancelled wave draws nothing", gone.Origin.Opacity == 0 and gone.Ahead.Opacity == 0 and gone.Front.Opacity == 0)
+	check(label .. "a cancelled wave draws nothing", gone.Origin.Opacity == 0 and gone.OriginRing.Opacity == 0 and gone.Ahead.Opacity == 0 and gone.Front.Opacity == 0)
 	local full = look(150)
 	local half = WaveLook.frame(hammer, (Telegraph.cancelled(hat(150), Telegraph.CancelFrames / 2 / Telegraph.Fps)), fill) :: any
 	check(label .. "a cancel half way fades the front and the ahead band without moving them", half.Front.Opacity > 0
@@ -785,12 +789,12 @@ narrow.Radius = 4
 local narrowOk = true
 for f = 0, 300 do
 	local l = WaveLook.frame(narrow, Telegraph.sample(narrow, f / Telegraph.Fps), GroundTone.Bright) :: any
-	for _, v in { l.Origin.Radius, l.Origin.Opacity, l.Ahead.Inner, l.Ahead.Outer, l.Ahead.Opacity, l.Front.Radius, l.Front.Width, l.Front.Opacity } do
+	for _, v in { l.Origin.Radius, l.Origin.Opacity, l.OriginRing.Radius, l.OriginRing.Width, l.OriginRing.Opacity, l.Ahead.Inner, l.Ahead.Outer, l.Ahead.Opacity, l.Front.Radius, l.Front.Width, l.Front.Opacity } do
 		if v ~= v then
 			narrowOk = false
 		end
 	end
-	narrowOk = narrowOk and l.Origin.Radius <= narrow.Radius and l.Ahead.Inner <= l.Ahead.Outer
+	narrowOk = narrowOk and l.Origin.Radius <= narrow.Radius and l.OriginRing.Radius + l.OriginRing.Width / 2 <= narrow.Radius + 1e-9 and l.Ahead.Inner <= l.Ahead.Outer
 		and (l.Front.Opacity == 0 or (l.Front.Radius - l.Front.Width / 2 >= -1e-9 and l.Front.Radius + l.Front.Width / 2 <= narrow.Radius + 1e-9))
 end
 check("a wave narrower than the origin disc stays inside its radius", narrowOk)
@@ -814,5 +818,235 @@ for _, name in { "grass", "basalt", "clay", "sand", "snow" } do
 end
 check("the old cream front was within 1.5:1 of sand, as agy saw", frontContrast(OLD_FRONT, "sand") < 1.5)
 print("wave front contrast (old cream -> fill colour): " .. table.concat(frontLine, ", "))
+
+-- The ember-and-stone look (EmberLook, 8 Dec rework after the creator rejected the flat look). Look only: these check
+-- that what it draws still matches the hit, opens on the impact frame, cancels and cleans up in order.
+local Ember = require("./shared/EmberLook")
+do
+	local function hf(frame: number): any
+		return Ember.frame(hammer, hat(frame))
+	end
+	check("ember: no front line before impact", hf(107).FrontRadius == nil)
+	check("ember: the crack sigil reaches the origin exactly on impact", hf(107).Reach < 6 and near(hf(108).Reach, 6))
+	check("ember: the flash peaks on the impact frame and is gone by 0.2 s", near(hf(108).Flash, 1) and hf(107).Flash == 0 and hf(120).Flash == 0)
+	check("ember: qi gathers through the windup", hf(30).Gather < hf(90).Gather and hf(108).Gather == 0)
+	local lineIsHit, shown = true, 0
+	for f = 108, 257 do
+		local s = hat(f)
+		local l = Ember.frame(hammer, s)
+		if s.Front < hammer.Radius then
+			local e = (f - 108) / 60
+			shown += if l.FrontRadius then 1 else 0
+			lineIsHit = lineIsHit and l.FrontRadius ~= nil and math.abs(l.FrontRadius - math.max(0.5, s.Front)) < 1e-9
+				and Telegraph.waveStruck(hcentre, l.FrontRadius, 0, 0, e, e)
+		end
+	end
+	check("ember: the front line sits inside the struck band on every active frame", lineIsHit and shown >= 140)
+	check("ember: no front line once the wave is done", hf(258).FrontRadius == nil and hf(300).FrontRadius == nil)
+	check("ember: cracks are hot at impact and dark once cooled", hf(108).Heat == 1 and hf(108 + math.ceil((Ember.CoolDelay + Ember.CoolSeconds) * 60)).Heat == 0)
+	local doneAt = (hammer.WindupFrames + hammer.ActiveFrames + hammer.RecoveryFrames) / 60
+	local endFrame = math.floor((doneAt + Ember.linger(hammer)) * 60) - 3
+	check("ember: everything has faded before cleanup", hf(endFrame).Settle == 0)
+	local cancelled = Ember.frame(hammer, (Telegraph.cancelled(hat(90), 9 / 60)))
+	check("ember: a cancel in the windup dims the qi, light and sigil to nothing", cancelled.Alive == 0 and cancelled.Gather == 0 and cancelled.Light == 0)
+	local slamOn = Ember.frame(slam, at(72))
+	check("ember: a slam's cracks reach its hit radius on impact", near(slamOn.Reach, slam.Radius) and Ember.frame(slam, at(71)).Reach < slam.Radius)
+	check("ember: a slam has no wave front", slamOn.FrontRadius == nil)
+	local a, b = Ember.cracks(123, 14), Ember.cracks(123, 14)
+	local same, outward = #a == #b and #a > 20, true
+	for i, seg in a do
+		same = same and seg.X1 == b[i].X1 and seg.Z1 == b[i].Z1
+		outward = outward and seg.From < 14 and seg.Length > 0
+	end
+	check("ember: the crack pattern is the same on every client", same and outward)
+	local landedOk = true
+	for _, c in Ember.chunks(7, 12) do
+		local _, up, landed = Ember.chunkAt(c, 2)
+		landedOk = landedOk and landed and up == 0
+	end
+	check("ember: every debris chunk has landed 2 s after impact", landedOk)
+	check("ember: a pebble hops once and settles", Ember.hop(-0.1) == 0 and Ember.hop(0.17) > 1 and Ember.hop(0.5) == 0)
+end
+
+-- The reference-standard kit timings (KitTimeline, 8 Dec, after the creator's nine reference clips).
+do
+	local Kit = require("./shared/KitTimeline")
+	check("kit: the impact frame is the full capped lift for two frames, then gone by 0.1 s",
+		Kit.flash(0) == Kit.FlashLift and Kit.flash(1.5 / 60) == Kit.FlashLift and Kit.flash(0.1) == 0 and Kit.FlashLift <= 0.35)
+	check("kit: the picture dips just before the hit and not earlier", Kit.flash(-0.05) < 0 and Kit.flash(-0.3) == 0)
+	local big = Kit.flare(0.03)
+	local later = Kit.flare(0.2)
+	check("kit: the flare pops then collapses fast", big == 1 and later < 0.35 and select(2, Kit.flare(0.4)) == 0)
+	local s0 = Kit.shard(0.03, 0)
+	local s1, sink1 = Kit.shard(0.3, 0)
+	local _, sink2, o2 = Kit.shard(1.25, 0)
+	check("kit: a shard peaks on its first frame, holds, then shrinks and sinks", s0 > 1 and s1 >= 1 and sink1 == 0 and sink2 > 0.8 and o2 < 0.2)
+	check("kit: the flare is full size on the first frame", (Kit.flare(0)) == 1)
+	check("kit: the impact frame is one frame only", Kit.impactFrame(0) == 1 and Kit.impactFrame(1.5 / 60) == 0 and Kit.impactFrame(-0.01) == 0)
+	check("kit: a shard waits for its delay", (Kit.shard(0.01, 0.03)) == 0)
+	check("kit: the lead shock arc is the server front itself", Kit.arcRadius(1, 20, 26) == 20)
+	check("kit: trailing arcs lag behind and are hidden near the centre",
+		near(Kit.arcRadius(2, 20, 26), 20 - 0.08 * 26) and Kit.arcRadius(3, 2, 26) == nil and Kit.arcRadius(1, nil, 26) == nil)
+	check("kit: arcs thin as they grow", Kit.arcWidth(1, 60, 65) < Kit.arcWidth(1, 5, 65))
+	check("kit: the brush ring closes exactly at commit", Kit.brush(1) == 1 and Kit.brush(0.5) < 0.5 and Kit.brush(0) == 0)
+	check("kit: shake is trauma squared and ends", Kit.trauma(0) == 1 and near(Kit.trauma(Kit.ShakeSeconds / 2), 0.25) and Kit.trauma(Kit.ShakeSeconds) == 0)
+	check("kit: crawling arcs only in the last 0.6 s before the hit", Kit.crawl(-0.7) == 0 and Kit.crawl(-0.3) > 0 and Kit.crawl(0) == 0)
+	local lowest, highest = 1, 0
+	for i = 0, 100 do
+		local h = Kit.ridge(i / 30, 0.3)
+		lowest, highest = math.min(lowest, h), math.max(highest, h)
+	end
+	check("kit: the ridge spikes flicker between half and full height", lowest >= 0.55 and highest <= 1 and highest - lowest > 0.3)
+end
+
+-- The three hero recreations (HeroTimeline, 8 Dec): ink X hit, wind dash, crimson ultimate.
+do
+	local Hero = require("./shared/HeroTimeline")
+	local X, D, U = Hero.X, Hero.Dash, Hero.Ult
+	local f = 1 / 60
+	local o0, w0 = Hero.slash(0)
+	local o1, w1 = Hero.slash(X.SlashLife)
+	check("hero X: the crescent starts opaque, wipes across and is gone at its life", o0 == 1 and w0 == 0 and o1 == 0 and w1 == 1)
+	check("hero X: nothing of the X before it lands", Hero.cross(X.CrossAt - f) == 0 and Hero.crossGlow(X.CrossAt - f) == 0)
+	local cw, cs = Hero.cross(X.CrossAt)
+	check("hero X: the X is at full width with no slide on its first frame", cw == 1 and cs == 0)
+	check("hero X: it holds two frames", Hero.cross(X.CrossAt + 1.5 * f) == 1)
+	local lw, ls = Hero.cross(X.CrossAt + X.CrossLife * 0.6)
+	check("hero X: then it thins and its halves slide apart", lw < 0.5 and lw > 0 and ls > 0 and ls < X.Slide)
+	local gw, go = Hero.crossGlow(X.CrossAt + X.CrossLife + 0.02)
+	check("hero X: the jade rim outlives the ink core", Hero.cross(X.CrossAt + X.CrossLife) == 0 and gw > 0 and go > 0)
+	check("hero X: everything is over before the effect's duration", Hero.crossGlow(X.CrossAt + X.GlowLife) == 0 and X.CrossAt + X.GlowLife < X.Duration)
+
+	check("hero dash: the body leaves at once and arrives at Travel", Hero.dashBody(0) == 0 and Hero.dashBody(D.Travel * 0.25) > 0.5 and Hero.dashBody(D.Travel) == 1)
+	local roundTrip = true
+	for i = 1, 9 do
+		if not near(Hero.dashBody(Hero.dashPass(i / 10)), i / 10, 1e-6) then
+			roundTrip = false
+		end
+	end
+	check("hero dash: dashPass inverts dashBody", roundTrip)
+	local early = true
+	for i = 1, D.Rings do
+		local born = Hero.dashPass(Hero.dashRingAt(i, D.Rings))
+		local _, before = Hero.dashRing(i, D.Rings, born - 0.002)
+		local scale, at = Hero.dashRing(i, D.Rings, born)
+		if before ~= 0 or at ~= 1 or scale ~= 1 then
+			early = false
+		end
+	end
+	check("hero dash: each ring appears at full opacity the moment the body passes it", early)
+	local s2, o2 = Hero.dashRing(1, D.Rings, Hero.dashPass(Hero.dashRingAt(1, D.Rings)) + D.RingLife * 0.5)
+	check("hero dash: rings grow and fade", s2 > 1 and s2 < D.RingGrow and o2 > 0 and o2 < 1)
+	local h1, t1, a1 = Hero.dashTrail(D.Travel)
+	local h2, t2, a2 = Hero.dashTrail(D.Travel + D.TrailHold + D.TrailLife)
+	check("hero dash: the trail is whole on arrival, then its tail catches the head", h1 == 1 and t1 == 0 and a1 == 1 and t2 == 1 and a2 == 0 and h2 == 1)
+	check("hero dash: the bursts peak on their first frame", select(2, Hero.dashBurst(0)) == 1 and select(2, Hero.dashBurst(D.BurstLife)) == 0)
+
+	check("hero ult: the dim builds through the charge, holds, and clears by the end",
+		Hero.ultDim(0) == 0 and Hero.ultDim(U.Charge * 0.5) > 0.4 and Hero.ultDim(U.Charge) == 1 and Hero.ultDim(U.Collapse) == 1 and Hero.ultDim(U.Duration) == 0)
+	local pw0 = Hero.pillar(U.Charge - f)
+	local pw1, po1 = Hero.pillar(U.Charge)
+	check("hero ult: the pillar erupts at full size (with overshoot) on the burst frame", pw0 == 0 and pw1 > 1 and po1 == 1)
+	local pw2 = Hero.pillar(U.Charge + 0.5)
+	local pw3, po3 = Hero.pillar(U.Collapse + U.CollapseLife * 0.5)
+	check("hero ult: it roars steady, then thins and is gone after the collapse",
+		pw2 == 1 and pw3 > 0 and pw3 < 0.5 and po3 < 1 and Hero.pillar(U.Collapse + U.CollapseLife) == 0)
+	check("hero ult: the gathering ring closes in over the charge and is gone at the burst",
+		Hero.ultRing(0) == U.RingFrom and (Hero.ultRing(U.Charge * 0.9) :: number) < U.RingFrom and Hero.ultRing(U.Charge) == nil)
+	local r1, so1 = Hero.ultShock(U.Charge)
+	local r2, so2 = Hero.ultShock(U.Charge + U.ShockLife * 0.5)
+	check("hero ult: the shock ring leaves the base at once and fades as it grows", so1 == 1 and r1 == 4 and r2 > 15 and so2 < 1 and select(2, Hero.ultShock(U.Charge + U.ShockLife)) == 0)
+	local lo, hi = 1, 0
+	for i = 0, 120 do
+		local v = Hero.strand(i / 60, 0.37)
+		lo, hi = math.min(lo, v), math.max(hi, v)
+	end
+	check("hero ult: the strands churn between 0.4 and full", lo >= 0.4 and hi <= 1 and hi - lo > 0.4)
+
+	-- Hero fixes, 9 Dec (orchestrator 00:33 and 00:44).
+	local body = X.BodyHeight
+	check("hero X: each stroke is about 2.5 body heights", X.Length >= 2.3 * body and X.Length <= 2.7 * body)
+	check("hero X: the arms lean 45 to 55 degrees from vertical", X.Tilt >= math.rad(45) and X.Tilt <= math.rad(55))
+	check("hero X: a thick ink core, at least half the rim's width", X.InkFrac >= 0.5 and X.InkFrac < 0.8)
+	-- Crossing at the upper chest of a target standing on the ground (hit point 3 studs up), level and looking-down cameras.
+	local clear = true
+	for _, pitch in { 0, 15, 30, 45 } do
+		local drop = math.cos(X.Tilt) * math.cos(math.rad(pitch))
+		local height = 3 + X.Lift
+		local up, low = Hero.xArms(height, drop)
+		if height - low * drop < X.Clearance - 1e-6 or not near(up + low, X.Length, 1e-6) or low > up + 1e-6 then
+			clear = false
+		end
+	end
+	check("hero X: both lower arms clear the ground, the stroke keeps its length", clear)
+	local upFlat, lowFlat = Hero.xArms(100, math.cos(X.Tilt))
+	check("hero X: with room below, the X is symmetric", near(upFlat, X.Length / 2, 1e-6) and near(lowFlat, X.Length / 2, 1e-6))
+
+	local wide = true
+	for i = 1, 70 do
+		local t = U.Charge * i / 100
+		local r = Hero.ultRing(t) :: number
+		local vr, vo = Hero.ultVortex(t)
+		if t >= 0.25 and (2 * r < 15 or 2 * r > 20 or 2 * vr < 15 or 2 * vr > 20 or vo < 0.99) then
+			wide = false
+		end
+	end
+	check("hero ult: the charge vortex holds 15 to 20 studs across until it pulls in", wide)
+	local vEnd = Hero.ultVortex(U.Charge - f)
+	check("hero ult: the vortex folds into the core and is gone at the burst",
+		vEnd < 0.3 * U.Vortex and select(2, Hero.ultVortex(U.Charge)) == 0 and (Hero.ultRing(U.Charge - f) :: number) < U.RingTo + 1)
+	check("hero ult: the burst flash only cancels the dim, so the sky cannot white out",
+		U.FlashLift <= U.Dim and U.FlashFrames <= 2 and Hero.ultFlash(U.Charge + U.FlashFrames * f) == 0 and U.Overshoot <= 1.15)
+
+	local spreads, opens = true, true
+	for i = 2, D.Rings do
+		local gapHead = Hero.dashRingAt(i, D.Rings) - Hero.dashRingAt(i - 1, D.Rings)
+		local gapTail = if i > 2 then Hero.dashRingAt(i - 1, D.Rings) - Hero.dashRingAt(i - 2, D.Rings) else math.huge
+		if gapHead >= gapTail then
+			spreads = false
+		end
+		if Hero.dashRingSize(i, D.Rings) >= Hero.dashRingSize(i - 1, D.Rings) then
+			opens = false
+		end
+	end
+	check("hero dash: rings pack tight at the head and spread toward the tail", spreads and Hero.dashRingAt(D.Rings, D.Rings) < 1)
+	check("hero dash: rings are smallest at the head and open toward the tail", opens
+		and near(Hero.dashRingSize(D.Rings, D.Rings), D.RingRadius, 0.05) and Hero.dashRingSize(1, D.Rings) > 1.4 * D.RingRadius)
+	check("hero dash: the start burst is the bigger one", D.StartScale >= 1.5)
+end
+
+-- Sound cues (VFX rule 15, 8 Dec): every beat names a cue; the times match the timelines they sit on.
+do
+	local Cues = require("./shared/SoundCues")
+	local Hero = require("./shared/HeroTimeline")
+	local Kit = require("./shared/KitTimeline")
+	local Ember = require("./shared/EmberLook")
+	local slam = Cues.slam(Telegraph.ColossalHammer.WindupFrames / 60)
+	local by = {}
+	for _, cue in slam do
+		by[cue.beat] = cue
+	end
+	check("cues: the slam names a sound on all six beats", #slam == 6 and by.Impact.sound == "Slam_Impact")
+	check("cues: slam windup is the spec's first frame, commit and drop sit on the kit's numbers",
+		near(by.Windup.at, -1.8, 1e-9) and near(by.Commit.at, -Telegraph.CommitFrames / 60, 1e-9) and by.Drop.at == -Kit.DipSeconds)
+	check("cues: slam settle is when the cracks have cooled", near(by.Settle.at, Ember.CoolDelay + Ember.CoolSeconds, 1e-9))
+	check("cues: hero times match HeroTimeline", Cues.InkX[2].at == Hero.X.CrossAt and Cues.Dash[2].at == Hero.Dash.Travel
+		and Cues.Ascend[2].at == Hero.Ult.Charge and Cues.Ascend[3].at == Hero.Ult.Collapse)
+	local fired = {}
+	local last = -math.huge
+	for i = -110, 240 do
+		for _, cue in Cues.due(slam, last, i / 60) do
+			fired[cue.beat] = (fired[cue.beat] or 0) + 1
+		end
+		last = i / 60
+	end
+	local once = true
+	for _, cue in slam do
+		once = once and fired[cue.beat] == 1
+	end
+	check("cues: stepping the slam at 60 fps plays each cue exactly once", once)
+	check("cues: scrubbing backwards plays nothing", #Cues.due(slam, 1, 0) == 0)
+	check("cues: no assets until the audio owner adds them, so cues stay silent", next(Cues.Assets) == nil and Cues.asset("Slam_Impact") == nil)
+end
 
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

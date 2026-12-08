@@ -24,7 +24,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
 | Sandbox single-client, second slot | The same sandbox, rebuilt from 515879e, 8 Dec 08:25 to 08:31 (queue item 13) | Phone re-capture of the dark fill (untimed, window not focused). Then, holding heavy.lock with the window focused: the ColossalHammer 60 fps run and a 6.5 s video for the agy audit. Results below |
 | Sandbox single-client, third slot | The same sandbox, rebuilt 14:27 from the working tree with the hammer look fix, 8 Dec 14:27 to 14:31 (queue item 20) | Phone re-capture, untimed, window not focused: the lighter bright fill on grass, basalt and clay, and the hammer's new look on all five grounds. Fill reads as intended; the hammer FAILED (upright rings). Results below |
-| Device check | none | Owed: a real phone at its lowest graphics level |
+| Device check | none | Deferred: the creator put all mobile work months away (8 Dec 15:31). No real-phone check and no phone variants in this pass |
 | Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
 
 The OS paged heavily during the sandbox run: 353 to 621 MB available and 16,000 to 41,000 pages a second. The timing below held at 60 Hz anyway; treat it as a floor, not a lab figure.
@@ -199,6 +199,8 @@ The peak for 50 shows 42 live telegraphs, because the first slams had finished b
 
 ## Readability on a phone at minimum graphics
 
+**Mobile is deferred** (creator, 8 Dec 15:31: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line"). The phone-viewport captures below stay as evidence: the 671 × 302 view at graphics quality 1 is the harshest framing Studio offers, so what reads there reads on PC. No phone-tier budgets or phone variants will be built. The PC budgets and cleanup rules stand.
+
 **Setup:**
 - Studio's device simulator preset "Samsung Galaxy A06" (800 × 360, scale 2) gave a 671 × 302 capture.
 - `QualityLevel` 1, with CoreGui hidden.
@@ -273,7 +275,14 @@ The Lune test checks each rule on every active frame, the clamped ends included,
 
 **Item 20 (8 Dec 14:27, sandbox, phone preset Samsung Galaxy A06, quality 1, 53 shots in `captures/readability-samsung-galaxy-a06-q01-grass`).** The lighter bright fill on grass, basalt and clay and the dark fill on sand and snow show as intended. The hammer failed in a way the offline test could not see. Its front and its ahead band stood up as cylinder walls instead of lying on the ground: `ring` puts each Beam's width along the attachments' SecondaryAxis, and with `RibbonUp` that axis is vertical. On the slam's narrow rings an upright ribbon reads as a line, but the 59-stud ahead band became a tall translucent wall that tinted the whole view. The wave's two rings are now flat (width along the radius); the slam's rings are unchanged. This needs a second capture (queued as 20b) before the hammer look is called done. On sand and snow the hammer took the bright fill, because the sandbox swatches are 52 studs wide and its ground samples sit 39 studs out on grass: a sandbox limit, not a rule.
 
-**Still to do:** the hammer's flat rings captured in Studio (20b), then a second agy pass at a higher frame rate; a real phone; and a comparison at graphics level 21.
+**Item 20b (8 Dec 15:27, the same sandbox rebuilt from 83f39495, 53 shots in `captures/readability-samsung-galaxy-a06-q01-flatrings`).** The front and the ahead band now lie flat on all five grounds, and the walls and the screen tint are gone. agy's review of the stills (`captures/agy-review-20b.md`) still gave the hammer a FAIL:
+- At 0.13 opacity the ahead band turned grass olive-brown over about half the view, and on clay and sand it was too faint to read as danger.
+- On sand and snow the windup's origin disc did not read at phone size, and nothing drew the 6-stud ring it fills to.
+- The thin warning rings at 65 studs showed seams and stair-stepping and competed with the front.
+
+**Round 2 (offline, look only, timings unchanged).** The ahead band is now 0.10 opaque on dark ground and 0.18 under the dark fill on sand and snow. A thin flat ring, 0.6 studs wide and 95% opaque, marks the origin's edge through the windup and clears with the disc. A wave's warning rings at full radius are drawn at 0.6 of a slam's width. agy also proposed a cream leading edge on the front, which was not taken, because cream is what matched sand before. The Lune test checks each of these, 250 passed. It needs a Studio re-capture (20c) before it is called done.
+
+**Still to do:** round 2 captured in Studio (20c) and judged by agy, then a pass at a higher frame rate; and a comparison at graphics level 21. A real phone is deferred with all mobile work.
 
 ## How the current game draws telegraphs
 
@@ -336,14 +345,14 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 ## Limits
 
 - One client only. There has been no two-player run.
-- Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone.
+- Phone readability was emulated in Studio on a desktop GPU, so there is no thermal or frame-drop data from a phone. Deferred with all mobile work (creator, 8 Dec 15:31).
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
 - The first 6.5 s video (`work/styl-vfx/video/`, kept out of git) shows the account's own avatar, so it never leaves this PC.
 - The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) went to agy for review. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player. agy sampled it at 1 fps, so its review does not check the hit frames.
 - Seven stills from the second video (0.5, 1.5, 2.2, 3.0, 4.3, 5.2 and 6.3 s) were each checked: a plain default avatar, no interface, no names.
 - One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector. The lighter bright fill makes the sand half of such a wave slightly worse than before.
-- ColossalHammer has its desktop timing and a video, but no phone-viewport captures. Its new look (`WaveLook`) was seen in Studio once (item 20) with upright rings; the flat rings that replace them have not been seen yet, nor how a flat Beam ring 59 studs wide renders.
+- ColossalHammer has its desktop timing and a video, but no phone-viewport captures. Its new look (`WaveLook`) was seen in Studio twice: upright rings in item 20, then flat rings in 20b, which agy failed on the ahead band's colour and the origin marker. Round 2 has not been seen in Studio yet. All hammer evidence so far is stills; motion, shimmer and the front's speed need video.
 - `luau-analyze` reports type errors in `SlamDirector` where it infers the class's untyped `self` table, and one cast in `readCue`. HEAD has the same kinds, and the new lines add more of them. They do not affect running it. Type the class when promoting it.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
@@ -367,6 +376,8 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/studio/video_frames.ps1` | Pulls stills from a recorded video for the privacy check before review |
 | `patches/BossEffects-server-time.patch` | Drafted fix: the live warning ring and wave fronts timed from the server clock, for the BossEffects owner |
 | `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
+| `captures/readability-samsung-galaxy-a06-q01-grass/`, `captures/readability-samsung-galaxy-a06-q01-flatrings/` | Items 20 and 20b: the lighter fill on every ground, and the hammer's rings upright (20), then flat (20b), each with a contact sheet and metrics |
+| `captures/agy-review-20b.md` | agy's review of the 20b stills, before and after the flat rings: verdict and top changes |
 | `captures/agy-review-video2.md` | agy's timestamped readability notes on the second video and the dark-fill contact sheet, with recommendations |
 | `captures/readability-samsung-galaxy-a06-q01-tone/` | The same 31 phone-viewport captures with the dark fill, the contact sheet and the metrics |
 | `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |

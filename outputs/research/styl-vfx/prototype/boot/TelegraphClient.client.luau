@@ -14,6 +14,13 @@ local Client = Proto:WaitForChild("Client")
 local Telegraph = require(Shared:WaitForChild("SlamTelegraph")) :: any
 local TelegraphPlayer = require(Client:WaitForChild("TelegraphPlayer")) :: any
 local RobloxDraw = require(Client:WaitForChild("RobloxDraw")) :: any
+local EmberDraw = require(Client:WaitForChild("EmberDraw")) :: any
+local InkDraw = require(Client:WaitForChild("InkDraw")) :: any
+-- The look: the reference-standard ink look (8 Dec, after the nine reference clips) unless the Look attribute says
+-- "Old" (the first prototype) or "Ember" (the superseded rework), both kept for side-by-side frames.
+local lookName = Proto:GetAttribute("Look")
+local useOld = lookName == "Old"
+local Chosen = if useOld then RobloxDraw elseif lookName == "Ember" then EmberDraw else InkDraw
 local remotes = Proto:WaitForChild("Remotes")
 local localPlayer = Players.LocalPlayer
 
@@ -60,7 +67,7 @@ local function publish(withMemory: boolean?)
 	probe.Value = HttpService:JSONEncode({
 		Stats = player:stats(),
 		Records = player:records(),
-		Draw = RobloxDraw.Counts,
+		Draw = Chosen.Counts,
 		Memory = if withMemory then memory() else nil,
 		Time = workspace:GetServerTimeNow(),
 	})
@@ -98,7 +105,8 @@ player = TelegraphPlayer.new({
 		end
 		return nil, nil, nil
 	end,
-	draw = RobloxDraw.new({
+	draw = if useOld
+		then RobloxDraw.new({
 		Root = fx,
 		Template = function()
 			local templates = Proto:FindFirstChild("Templates")
@@ -109,7 +117,14 @@ player = TelegraphPlayer.new({
 		end,
 		RibbonUp = Proto:GetAttribute("RibbonUp") ~= false,
 		Handle1Sign = if type(Proto:GetAttribute("Handle1Sign")) == "number" then Proto:GetAttribute("Handle1Sign") :: any else 1,
-	}),
+		AheadTint = if type(Proto:GetAttribute("AheadTint")) == "string" then Proto:GetAttribute("AheadTint") :: any else nil,
+	})
+		else Chosen.new({
+			Root = fx,
+			Density = function()
+				return if Proto:GetAttribute("ReducedEffects") == true then 0.5 else 1
+			end,
+		}),
 	changed = function()
 		publish(false)
 	end,
