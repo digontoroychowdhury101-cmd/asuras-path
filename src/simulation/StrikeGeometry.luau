@@ -194,8 +194,11 @@ end
 -- Settle: a swing with no windup turn of its own (startup within the commit lead: the lights) keeps the line of
 -- its press, so a body carried on by a dash would sweep that line from somewhere else and miss the foe it was
 -- pressed at. Such a swing notes that foe at the press and turns once, at its first active frame, for its own travel.
-function Geometry.settles(startup: number): boolean
-	return startup <= Tracking.CommitLeadSeconds + 1e-6
+-- Only out of a dash: pressed while dashing or within SettleAfterDash of the dash's end, `sinceDash` seconds after the
+-- dash was pressed. Anywhere else the foe is as likely to be moving with the attacker as standing, and the pressed
+-- line is the better guess (two fighters strafing together keep their line).
+function Geometry.settles(startup: number, sinceDash: number, dashDuration: number): boolean
+	return startup <= Tracking.CommitLeadSeconds + 1e-6 and sinceDash >= 0 and sinceDash <= dashDuration + Tracking.SettleAfterDash
 end
 
 -- How far off the pressed line a body stands, in radians, when the press is pointed at it: within the settle cone

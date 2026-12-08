@@ -1053,7 +1053,7 @@ local function aimStrike(e: Entity, prevState: string, prevYaw: number?, prevEnd
 	-- frame can turn the line for the attacker's own travel (a dash still carrying the body).
 	omni.AnchorFor = nil
 	local move = f.Move
-	if move and Strike.settles(move.Timing.StartupSeconds) then
+	if move and Strike.settles(move.Timing.StartupSeconds, simTime - f.DashPressedAt, f.DashDuration) then
 		local from, reach, nearest = e.Root.Position, move.Reach + f.ReachBonus + move.Lunge * 0.35, math.huge
 		for _, other in entities do
 			if other ~= e and other.Fighter.State ~= "KO" and alive(other) and hostile(e, other) then
