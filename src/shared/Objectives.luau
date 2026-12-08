@@ -257,7 +257,7 @@ local COURT_LINES: { [string]: { Title: string, Detail: string } } = {
 	AzureWyrm = { Title = "Challenge Skarn, Wyrm of the Ashen Stair",
 		Detail = "His storm crowns the summit east of the Abbot's peak · from the viewpoint above the White Pass, take the Storm Trail north and climb the cut stairs to the arch" },
 	SovereignWu = { Title = "Challenge Hester, the Starless Oracle",
-		Detail = "Her ruined observatory stands on the Golden Ravine plateau · from the Caravan Descent, take the road south to the shelf and climb the stair east to the west door" },
+		Detail = "Her ruined observatory stands on the Amberfall Ravine plateau · from the Caravan Descent, take the road south to the shelf and climb the stair east to the west door" },
 }
 
 function Objectives.resolve(facts: Facts): Objective?
@@ -335,7 +335,7 @@ function Objectives.resolve(facts: Facts): Objective?
 				Key = altar.Id,
 				Title = "Kindle the " .. altar.Name,
 				Detail = if altar.Id == PORTAL_ARRIVAL.Id then "The altar stands just ahead of the portal · rest to set your checkpoint"
-					else "Fight your way forward — altars mark safe ground",
+					else "Fight your way forward: altars mark safe ground",
 				Target = { Kind = "Altar", Id = altar.Id },
 			}
 		end

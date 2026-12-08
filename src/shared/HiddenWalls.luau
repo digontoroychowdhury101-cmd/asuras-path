@@ -113,8 +113,9 @@ end
 
 -- The shell every wall shares: a plinth, four walls (the front split round a 4 by 6 opening), a two-step roof and
 -- four corner stones. Interior 8 by 8, 7 high. The opening is sealed by two stone halves. The right half stands
--- 0.6 proud of the front, and the crack is three thin dark slabs on its left-facing side: seen from the left they
--- read as a dark seam, from the front they are edge-on, and from the right the proud half hides them.
+-- 0.6 proud of the front, and the crack is three thin dark slabs on its left-facing side, joined end to end into one
+-- zig-zag fracture (each leans about local X, in the face's own plane, so no end sinks into the stone): seen from the
+-- left they read as one break line, from the front they are edge-on, and from the right the proud half hides them.
 -- Two chips lie under the crack for everyone. Rubble stays hidden until the wall opens for a player.
 Kit.Shell = table.freeze({
 	part("Plinth", { 13, 4, 13 }, { 0, -2, 0 }, "Shell", { Paint = "Base", Solid = true }),
@@ -132,9 +133,9 @@ Kit.Shell = table.freeze({
 	part("CornerBackRight", { 1.8, 7.6, 1.8 }, { 5.6, 3.8, 5.6 }, "Shell", { Paint = "Base", Solid = true }),
 	part("SealLeft", { 2.05, 6, 1.5 }, { -0.975, 3, -4.75 }, "Seal", { Paint = "Stone", Solid = true }),
 	part("SealRight", { 1.95, 6, 2.1 }, { 1.025, 3, -5.05 }, "Seal", { Paint = "Stone", Solid = true }),
-	part("CrackLow", { 0.06, 1.9, 0.5 }, { 0.02, 1.1, -5.78 }, "Crack", { Paint = "Dark", Turn = { 0, 0, 5 } }),
-	part("CrackMid", { 0.06, 1.9, 0.5 }, { 0.02, 3, -5.78 }, "Crack", { Paint = "Dark", Turn = { 0, 0, -6 } }),
-	part("CrackHigh", { 0.06, 1.9, 0.5 }, { 0.02, 4.9, -5.78 }, "Crack", { Paint = "Dark", Turn = { 0, 0, 4 } }),
+	part("CrackLow", { 0.06, 1.96, 0.22 }, { 0.02, 1.096, -5.717 }, "Crack", { Paint = "Dark", Turn = { 5, 0, 0 } }),
+	part("CrackMid", { 0.06, 1.96, 0.22 }, { 0.02, 2.986, -5.75 }, "Crack", { Paint = "Dark", Turn = { -7, 0, 0 } }),
+	part("CrackHigh", { 0.06, 1.96, 0.22 }, { 0.02, 4.875, -5.783 }, "Crack", { Paint = "Dark", Turn = { 5, 0, 0 } }),
 	part("Chip", { 0.5, 0.3, 0.4 }, { -0.6, 0.15, -6.25 }, "Chip", { Paint = "Stone", Turn = { 0, 25, 10 } }),
 	part("Chip", { 0.35, 0.25, 0.3 }, { -1.1, 0.12, -5.95 }, "Chip", { Paint = "Stone", Turn = { 0, -40, 0 } }),
 	part("Rubble", { 1.4, 0.7, 1.1 }, { -0.9, 0.35, -5.2 }, "Rubble", { Paint = "Stone", Turn = { 0, 20, 6 } }),

@@ -761,6 +761,39 @@ check("the service changes no combat rule", not has(serviceSource, "CombatRules"
 	and not has(serviceSource, "PushIntent"))
 check("the save schema stays at version 4", has(read("src/shared/ProfileSchema.luau"), "local CURRENT_SCHEMA_VERSION = 4\n"))
 
+
+do -- M3-01 art (orchestrator, 8 Dec 19:32): the left face shows ONE fracture, not three cuts. Each slab leans only about
+	-- local X (in the face's own plane; a Z lean sinks an end into the stone and leaves a gap), and each slab's top meets
+	-- the next one's foot.
+	local rows = {}
+	for _, row in Kit.Shell do
+		if row.Role == "Crack" then
+			table.insert(rows, row)
+		end
+	end
+	table.sort(rows, function(a, b) return a.At[2] < b.At[2] end)
+	local function ends(row)
+		local t = math.rad(row.Turn and row.Turn[1] or 0)
+		local h = row.Size[2] / 2
+		return { row.At[2] - h * math.cos(t), row.At[3] - h * math.sin(t) }, { row.At[2] + h * math.cos(t), row.At[3] + h * math.sin(t) }
+	end
+	local inPlane, joined, worst = true, #rows == 3, 0
+	for i, row in rows do
+		if row.Turn and (row.Turn[2] ~= 0 or row.Turn[3] ~= 0) then
+			inPlane = false
+		end
+		if i > 1 then
+			local _, top = ends(rows[i - 1])
+			local foot = ends(row)
+			local gap = math.sqrt((top[1] - foot[1]) ^ 2 + (top[2] - foot[2]) ^ 2)
+			worst = math.max(worst, gap)
+			joined = joined and gap <= 0.1
+		end
+	end
+	check("the crack's slabs lean in the face's plane only", inPlane)
+	check("the crack's slabs join end to end into one seam", joined, worst)
+end
+
 print(string.format("walls that remember: %d walls, %d to %d parts each, %d sound each; %d passed, %d failed", #Kit.Walls,
 	(function() local m = math.huge; for _, w in Kit.Walls do m = math.min(m, #Kit.partsOf(w)) end; return m end)(),
 	(function() local m = 0; for _, w in Kit.Walls do m = math.max(m, #Kit.partsOf(w)) end; return m end)(), Kit.MaxSounds, passed, failed))
