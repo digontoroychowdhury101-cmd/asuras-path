@@ -1,0 +1,106 @@
+{
+  "move": "ult",
+  "fires": [
+    0.5
+  ],
+  "timeline": {
+    "Charge": 1.2,
+    "Collapse": 3.0,
+    "CollapseLife": 0.6,
+    "start": 0.0
+  },
+  "length_s": 6.04,
+  "sample_rate": 48000,
+  "integrated_lufs": -18.6,
+  "rms_db_first_fire": {
+    "charge 0..0.8": -26.9,
+    "charge end 0.8..1.2": -21.0,
+    "erupt 1.2..1.5": -16.0,
+    "roar 1.5..3.0": -24.1,
+    "collapse 3.0..3.6": -23.4,
+    "after 3.6..4.2": -52.5
+  },
+  "layers": [
+    {
+      "layer": "charge_swirl",
+      "take": "F02_cyclone_double_whoosh_a.mp3",
+      "beat": "Charge",
+      "start_from_fire": 0.09,
+      "cut_s": 1.11,
+      "gain_db": -12.0,
+      "role": "the seal draws and the ribbons spiral in: a swirling wind that rises to its peak just before the eruption"
+    },
+    {
+      "layer": "seal_snap",
+      "take": "E06_crimson_seal_snap_c.mp3",
+      "beat": "Charge",
+      "start_from_fire": 0.408,
+      "cut_s": null,
+      "gain_db": -4.0,
+      "role": "the seal's tension builds under the swirl and snaps on the eruption frame (take peak 0.792 s)"
+    },
+    {
+      "layer": "erupt_boom",
+      "take": "F06_qi_palm_air_cannon_c.mp3",
+      "beat": "Charge",
+      "start_from_fire": 1.195,
+      "cut_s": null,
+      "gain_db": 0.0,
+      "role": "the pillar erupts: a pressure-wave boom with the burst and the shock ring"
+    },
+    {
+      "layer": "strands",
+      "take": "F01_jian_whistle_flurry_b.mp3",
+      "beat": "Charge",
+      "start_from_fire": 1.23,
+      "cut_s": null,
+      "gain_db": -11.0,
+      "role": "blade strands in the pillar: whistling steel flurry just after the burst"
+    },
+    {
+      "layer": "roar",
+      "take": "F09_tectonic_wave_ridge_loop_b.mp3",
+      "beat": "Charge",
+      "start_from_fire": 1.3,
+      "cut_s": 2.0,
+      "gain_db": -15.0,
+      "role": "the steady roar under the pillar until it thins (cut at Collapse + 0.3 s)"
+    },
+    {
+      "layer": "churn_a",
+      "take": "E06_bowed_metal_hit_accent_a.mp3",
+      "beat": "Charge",
+      "start_from_fire": 1.65,
+      "cut_s": null,
+      "gain_db": -14.0,
+      "role": "dark bowed metal churning in the pillar"
+    },
+    {
+      "layer": "churn_b",
+      "take": "E06_bowed_metal_hit_accent_b.mp3",
+      "beat": "Charge",
+      "start_from_fire": 2.35,
+      "cut_s": null,
+      "gain_db": -15.0,
+      "role": "a second bowed-metal swell later in the roar"
+    },
+    {
+      "layer": "collapse",
+      "take": "E06_bowed_metal_hit_accent_c.mp3",
+      "beat": "Collapse",
+      "start_from_fire": 2.992,
+      "cut_s": null,
+      "gain_db": -8.0,
+      "role": "the pillar thins: a dissonant metal scrape that falls away with it"
+    },
+    {
+      "layer": "residue",
+      "take": "E01_ember_crackle_cool_a.mp3",
+      "beat": "Collapse",
+      "start_from_fire": 3.2,
+      "cut_s": null,
+      "gain_db": -15.0,
+      "role": "the dim lifts: a few cooling ember ticks"
+    }
+  ]
+}

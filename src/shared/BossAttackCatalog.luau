@@ -38,7 +38,8 @@ local Catalog = {
 		move("RidgeMaw", "PerilousGrab", 13, 38, 1.15),
 	},
 	Titan = {
-		move("WorldTremor", "Shockwave", 240, 34, 1.5, { Repeats = 2, Interval = 1.15, Speed = 30, Height = 11, Element = "Earth" }),
+		-- Hold: he is let go 3.7 s after the start (his clip's length) while the rings travel on (BossAttackService, Combat 9 Dec).
+		move("WorldTremor", "Shockwave", 240, 34, 1.5, { Repeats = 2, Interval = 1.15, Speed = 30, Height = 11, Element = "Earth", Hold = 3.7 }),
 		move("CryptHand", "PerilousGrab", 22, 48, 1.6),
 		move("MagmaWake", "Ritual", 135, 25, 2, { Duration = 4, Height = 9, Element = "Magma" }),
 	},

@@ -121,10 +121,12 @@ check("per foot: the left slides", lr.feet.L.slideMedian ~= nil and lr.feet.L.sl
 check("per foot: the right holds", near(lr.feet.R.slideMax, 0, 1e-6) and near(lr.feet.R.sinkMax, 0, 1e-6))
 check("per foot: drift and clearance reported", lr.feet.L.driftMax ~= nil and near(lr.feet.R.clearMin, 0.6, 1e-6))
 
--- 6c. A root that moves while its replicated speed reads 0 is a glide (a frozen stride carried along); one that agrees is not.
-local glide = FootPlants.summarize(walk({ v = function(t) return if t > 3 and t < 5 then 0 else 9 end }))
-check("glide frames counted", glide.glideFrames >= 58 and glide.glideFrames <= 61)
-check("no glide when the speeds agree", FootPlants.summarize(walk({ v = function() return 9 end })).glideFrames == 0)
+-- 6c. A glide is measured: a planted foot carried along with the body (a frozen stride) is one; a clean walk is not, even when
+-- the replicated speed reads 0 throughout (a remote root's velocity reads 0 on a client, perf-lag 8 Dec 2026).
+local carried = FootPlants.summarize(walk({ slip = 1 }))
+check("a carried planted foot glides on most walking frames", carried.glideFrames >= 0.8 * carried.walkingFrames)
+check("a clean walk has no glide although v reads 0", FootPlants.summarize(walk({ v = function() return 0 end })).glideFrames == 0)
+check("a half-carried foot (slip 0.3) is not a glide", FootPlants.summarize(walk({ slip = 0.3 })).glideFrames == 0)
 
 -- 7. A body that stands still is not walking: no plants.
 check("standing still: no plants", FootPlants.summarize(walk({ still = true })).plants == 0)

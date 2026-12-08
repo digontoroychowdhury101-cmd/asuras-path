@@ -1,0 +1,58 @@
+{
+  "move": "dash",
+  "fires": [
+    0.5,
+    2.164,
+    3.829
+  ],
+  "timeline": {
+    "Travel": 0.22,
+    "start": 0.0
+  },
+  "length_s": 6.1,
+  "sample_rate": 48000,
+  "integrated_lufs": -12.9,
+  "rms_db_first_fire": {
+    "travel 0..0.22": -12.5,
+    "arrive 0.22..0.4": -18.1,
+    "tail 0.4..0.75": -24.3
+  },
+  "layers": [
+    {
+      "layer": "push",
+      "take": "F12_dash_cloth_whip_b.mp3",
+      "beat": "start",
+      "start_from_fire": -0.05,
+      "cut_s": null,
+      "gain_db": -8.0,
+      "role": "push-off: boot scuff and cloth whip, peak just after the start"
+    },
+    {
+      "layer": "tunnel",
+      "take": "F12_wind_blink_tunnel_b.mp3",
+      "beat": "start",
+      "start_from_fire": -0.005,
+      "cut_s": 0.75,
+      "gain_db": -4.0,
+      "role": "the wind tunnel: hollow crack on the start burst, rushing air over the travel"
+    },
+    {
+      "layer": "rings",
+      "take": "E05_jade_wind_shimmer_a.mp3",
+      "beat": "Travel",
+      "start_from_fire": 0.109,
+      "cut_s": 0.6,
+      "gain_db": -12.0,
+      "role": "the rings bunch at the arrival: jade shimmer peaking on arrival"
+    },
+    {
+      "layer": "arrive",
+      "take": "F12_gravel_skid_stomp_b.mp3",
+      "beat": "Travel",
+      "start_from_fire": 0.211,
+      "cut_s": 0.55,
+      "gain_db": -11.0,
+      "role": "arrival plant: a short skid on the end burst"
+    }
+  ]
+}

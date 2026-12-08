@@ -1,0 +1,1 @@
+{"move": "x", "fires": [0.5, 2.016, 3.533], "note": "v8: gaps between firings from the client clock log (exact); the first firing anchored on the first changed frame at 0.500 s, good to one frame; 29 distinct frames a second over the first firing"}
