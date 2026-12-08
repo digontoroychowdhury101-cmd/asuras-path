@@ -550,6 +550,32 @@ Status, 8 Dec 07:35:
   - **MicroTrap** caught nothing at 200 ms: it armed at t 12.3, too late. A boot-time trap must arm before t 10.
   - **Altar travel.** Not measured. The Studio save is a mock, so resting is safe, but the Rest prompt (Z, 0.4 s hold)
     did not open the menu from injected input within the slot. It moves to 5e-2.
+- 00:41, 9 Dec, **queue 5e-2, single client** (Studio single-client, 5070bc84 synced from a snapshot with fix 37,
+  focused, nothing saved; data and caveats in `runs/1p-studio-2026-12-09-item5e2/README.md`):
+  - **Boot enemies (fix 5) confirmed.** No server step reached 250 ms from AltarsReadySeconds (13.59) to 5 s after. The
+    entities rose from 0 to 66 between t 15.7 and 22. 5e-1's two 0.5 s steps are gone.
+  - **New: the boot now takes 15.6 s, all of it in WorldService.Start (15.34 s; 5e-1: 0.03 s).** Probable cause (static
+    review and timing): since 31e3fdad, `BossArenas.dressCourt` places Wu's Starless Observatory kit through
+    `VesperholdKit.place`, which waits on `LoadAsset` and `CreateMeshPartAsync`. That holds AsuraReady, the client's
+    profile request and the boot enemies. On a live server only a fresh server's first player meets it. The proposed fix
+    (dress Landmark pieces off the boot path) is the court owner's.
+  - **Carve replay.** All 191 interior boxes filled in 7.7 ms in total, worst 0.47 ms, no frame over 33 ms. 5e-1's
+    t 38 to 41 cluster is the last terrain tiles.
+  - **Root pace.** A driven server-owned NPC root, 52 studs away, reached the client 64.6 times a second while moving
+    (gap p50 17 ms), about 185 ms behind the server's track, with no real stall. Before Begin, and on the Appearance
+    screen, the NPC (3,222 studs away) was streamed out on the client throughout. Shared with the Titan.
+  - **Joint cost.** 91 characters, all on AnimationConstraint joints. Sixteen idle clones cost −0.004 ms per rig as built
+    and −0.001 ms as Motor6D, both within noise. The joint upgrade is not a lag source.
+  - **Altar travel (fix 2).** Snow Refuge to Primal Bonfire (8,064 studs): worst step in the 10 s after the pivot 36 ms
+    on the server and 32 ms on the client. Nothing went over 50 ms.
+  - **A 1.35 s stall at t 125.85 was the PC.** The client's frame used 2.2 ms of CPU. Studio's working set jumped by
+    1.25 GB, free RAM fell to about 1 GB and the OS sampler missed 3 s. That is host memory pressure.
+  - **Owed.** PerfBudget's `scan=` line (fix 6) was not in the kept log.
+- 00:52, 9 Dec, **queue 5e-2, two players** (Studio multiplayer, functional only; `runs/2p-studio-2026-12-09-item5e2/`):
+  - **Boot line** (owed since 5b): 18.58 s, World 18.23 s. This is the same WorldService.Start wait.
+  - **No control frames.** Nobody pressed Begin Journey on the test clients, so the join phase ran out its 900 s.
+  - **The PC paged.** Free RAM reached 0 MB and commit 49.6 GB, so its 1.9 to 5.1 s server steps are not game cost.
+  - **Still owed:** a pressed-through two-player entry in a window where the PC is not paging.
 
 ## 8. Reproduction
 

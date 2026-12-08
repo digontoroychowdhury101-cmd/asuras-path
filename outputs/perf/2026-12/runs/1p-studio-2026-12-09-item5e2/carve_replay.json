@@ -1,0 +1,1 @@
+{"plan":[{"id":"AmberCave","boxes":189,"voxels":9480,"air":96},{"id":"UnderCrossingGrotto","boxes":2,"voxels":1422,"air":1}],"read":{"state":"done","interiors":[{"slowFrames":[],"totalFillMs":7.3,"id":"AmberCave","worstFillMs":0.47,"boxes":189,"meanFillMs":0.04},{"slowFrames":[],"totalFillMs":0.4,"id":"UnderCrossingGrotto","worstFillMs":0.31,"boxes":2,"meanFillMs":0.18}]}}
