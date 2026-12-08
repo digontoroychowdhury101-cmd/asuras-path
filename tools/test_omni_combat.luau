@@ -280,6 +280,106 @@ end
 check("a root spun after the commit cannot cut the body behind", not string.find(spun(5), "Hit", 1, true))
 check("the committed side is still struck through the spin", string.find(spun(-5), "Hit", 1, true) ~= nil)
 
+-- 8c. Aim out of a dash (Studio item 19b, 8 Dec 2026). A Light has no windup turn, so its line is the one
+-- pressed. The clip's whiff: a Light pressed at a foe out of a side dash, the body carried on by the dash, the foe
+-- 6.6 studs away at the first active frame and the blade reaching 8.0, and no contact. Reproduced here with the
+-- server's own aimStrike, commitStrike and resolveContacts: the foe stands still, the attacker presses at it from 1
+-- stud to the side and is carried to 5.2 studs by the first active frame. Settle (StrikeGeometry) turns the line
+-- for the attacker's own travel; with it off the swing is the one the clip showed.
+local Trajectories = require("../src/shared/StrikeTrajectories")
+local settleChunk = "local Combat, Lag, TICK, FACING_DOT, entities, frameEvents, eventPoints, Strike, Weapons, Trajectories = ...\nlocal simTime = 0\n"
+	.. "local function alive() return true end\nlocal function hostile() return true end\n"
+	.. "local function facingDot() return 1 end\nlocal function awardXp() end\n"
+	.. between(service, "local function flatUnit(", "\nlocal function facingDot(") .. "\n"
+	.. between(service, "local function weaponSegment(", "\n-------") .. "\n"
+	.. between(service, "local function aimStrike(", "\nlocal function attack(") .. "\n"
+	.. between(service, "local function commitStrike(", "\n-- Contacts (combat recovery Stage 2") .. "\n"
+	.. between(service, "local function facingAt(", "\n-- Whiffs (batch 09)")
+	.. "\nreturn aimStrike, commitStrike, resolveContacts"
+local V3, CF = roblox.Vector3, roblox.CFrame
+-- pressX, activeX: the attacker's sideways offset at the press and at the first active frame (it keeps that speed
+-- through the active frames). ahead: how far in front the foe stands. foeDodge: studs the foe slides sideways during
+-- the windup. Returns the frame's events and the gap at the first active frame.
+local function carried(pressX: number, activeX: number, ahead: number, settle: boolean, foeDodge: number?): (string, number)
+	local entities, frameEvents = {}, {}
+	local aimStrike, commit, resolve = luau.load(settleChunk, { debugName = "SettleContacts", environment = geo })(Combat, Lag, Tempo.TickSeconds, 0.15, entities, frameEvents, {}, Strike, Weapons, Trajectories)
+	local a, b = Combat.new(1, "Jian", T), Combat.new(-1, "Jian", T)
+	local attrs = {}
+	local model = { GetAttribute = function(_, n) return attrs[n] end, SetAttribute = function(_, n, v) attrs[n] = v end, GetScale = function() return 1 end }
+	local function foeAt(x: number) return CF.lookAt(V3.new(x, 3.39, 0), V3.new(x, 3.39, 10)) end
+	local function bodyAt(x: number) return CF.lookAt(V3.new(x, 3.2, ahead), V3.new(x + 10, 3.2, ahead)) end -- facing along the dash
+	local history = Lag.newHistory()
+	for i = -30, 0 do Lag.record(history, T + i * Tempo.TickSeconds, foeAt(0), V3.zero) end
+	local ea = { Id = 1, Kind = "Player", Fighter = a, Root = { CFrame = bodyAt(pressX), Position = bodyAt(pressX).Position }, Model = model,
+		Omni = { Aim = nil, AimFor = -1, Yaw = nil, YawFor = -1 }, History = Lag.newHistory() }
+	local eb = { Id = -1, Kind = "Enemy", Fighter = b, Root = { CFrame = foeAt(0), Position = foeAt(0).Position }, Model = model, History = history }
+	entities[1], entities[-1] = ea, eb
+	assert(Combat.tryAttack(a, "Light", T))
+	local toFoe = (V3.new(0, 0, 0) - V3.new(pressX, 0, ahead)).Unit
+	aimStrike(ea, "Dashing", nil, 0, toFoe.X, toFoe.Z)
+	if not settle then ea.Omni.AnchorFor = nil end
+	local startup = a.Move.Timing.StartupSeconds
+	local t, gap = T, 0 / 0
+	for _ = 1, 30 do
+		t += Tempo.TickSeconds
+		local windup = math.min((t - T) / startup, 1)
+		local x = pressX + (activeX - pressX) * (t - T) / startup
+		local foe = foeAt((foeDodge or 0) * windup)
+		ea.Root = { CFrame = bodyAt(x), Position = bodyAt(x).Position }
+		eb.Root = { CFrame = foe, Position = foe.Position }
+		Lag.record(history, t, foe, V3.zero)
+		Combat.step(a, t, Tempo.TickSeconds, frameEvents); Combat.step(b, t, Tempo.TickSeconds, frameEvents)
+		if a.State == "Active" then
+			if gap ~= gap then gap = (V3.new(foe.Position.X - x, 0, -ahead)).Magnitude end
+			commit(ea)
+			resolve(ea, t)
+		end
+	end
+	local list = {}
+	for _, e in frameEvents do table.insert(list, e.Kind) end
+	return table.concat(list, ","), gap
+end
+local function struck(events: string): boolean return string.find(events, "Hit", 1, true) ~= nil end
+do
+	local jianLight = Combat.selectMove(Combat.new(1, "Jian", T), "Light", T)
+	local reach = jianLight.Reach + jianLight.Lunge * 0.35
+	check("a Jian light reaches 8.0 studs and has no windup turn", near(reach, 8.0, 0.03) and Strike.windupBudget(jianLight.Timing.StartupSeconds) == 0)
+	local still, stillGap = carried(0, 0, 6.6, false)
+	check("standing still, a light pressed at a foe 6.6 studs away lands", struck(still) and near(stillGap, 6.6, 0.01))
+	local missed, gap = carried(1, 5.2, 4.06, false)
+	check("reproduction: carried 4.2 studs sideways in the windup, the pressed line misses a foe 6.6 studs away, inside the reach", not struck(missed) and near(gap, 6.6, 0.05) and gap < reach)
+	check("settled, the same swing lands", struck((carried(1, 5.2, 4.06, true))))
+	check("settled, a swing from a still body is the swing it was", struck((carried(0, 0, 6.6, true))) and not struck((carried(0, 0, 9.5, true))))
+	check("a foe that left the spot during the windup is not followed", not struck((carried(0, 0, 6.6, true, 6))) and not struck((carried(1, 5.2, 4.06, true, -6))))
+	check("a 5-stud carry (48 degrees of turn) still lands", struck((carried(0, 5, 4.5, true))))
+	-- Point blank (Studio item 18r, 8 Dec 2026): 0 of 48 lights pressed 2.5 studs from a knot captain touched it. The baked
+	-- Jian blade starts 4.2 studs ahead of the root, so the arm behind it is swept as well (StrikeTrajectories.arm).
+	local landed = {}
+	for _, d in { 1, 2, 2.5, 3, 4, 6.6, 8 } do
+		if not struck((carried(0, 0, d, true))) then table.insert(landed, d) end
+	end
+	check("a standing light lands from 1 stud out to its reach", #landed == 0, table.concat(landed, " "))
+	check("the arm strikes ahead only: a foe that stepped 3 studs aside from 2.5 studs is not touched", not struck((carried(0, 0, 2.5, true, 3))))
+	check("the server sweeps the arm behind a baked blade", has(cs, "hit = Lag.queryHit(armBefore, prevA, armNow, curA, radius, defender.History, rewindTo, TICK)"))
+end
+-- The rule's numbers (Settings.Tracking): which foe the press is pointed at, and how far the line may turn.
+do
+	local cone, turn = math.rad(Tracking.SettleCone), math.rad(Tracking.SettleMaxTurn)
+	check("settle numbers: a narrow cone picks the foe, the turn is bounded, the carry is one windup of dash", Tracking.SettleCone == 20 and Tracking.SettleMaxTurn == 60 and Tracking.SettleCarry == 6.5)
+	check("only a swing with no windup turn settles", Strike.settles(0.10) and Strike.settles(Tracking.CommitLeadSeconds) and not Strike.settles(Tracking.CommitLeadSeconds + DT))
+	local inside = cone * 0.999
+	check("pointed at: a body on the line, and one just inside the cone", Strike.pointedAt(0, 0, -6, 8) == 0 and near(Strike.pointedAt(0, -6 * math.sin(inside), -6 * math.cos(inside), 8) or -1, inside, 1e-6))
+	check("pointed at: not one outside the cone, behind, or beyond reach plus the carry", Strike.pointedAt(0, -6 * math.sin(cone + 0.02), -6 * math.cos(cone + 0.02), 8) == nil
+		and Strike.pointedAt(0, 0, 6, 8) == nil and Strike.pointedAt(0, 0, -(8 + Tracking.SettleCarry + 0.1), 8) == nil and Strike.pointedAt(0, 0, -(8 + Tracking.SettleCarry), 8) == 0)
+	check("no travel, no turn: a press 18 degrees off its foe stays 18 degrees off (no aim assist)", Strike.settle(math.rad(18), 0, -6, 0, -6) == math.rad(18))
+	-- The point 6 studs ahead, the body carried 3 studs to its right (+X): the point now bears atan(3/6) to the left.
+	check("the turn is the angle the body's own travel moved the point through", near(Strike.settle(0, 0, -6, -3, -6), math.atan(3 / 6), 1e-6) and near(Strike.settle(0, 0, -6, 3, -6), -math.atan(3 / 6), 1e-6))
+	check("the turn stops at the bound", near(Strike.settle(0, 0, -2, -30, -2), turn, 1e-6) and near(Strike.settle(0.4, 0, -2, 30, -2), 0.4 - turn, 1e-6))
+	check("a body standing on the point does not turn the line", Strike.settle(0.7, 0, -6, 0, 0) == 0.7 and Strike.settle(0.7, 0, 0, 0, -6) == 0.7)
+	check("the server notes the foe at the press and settles at the first active frame", has(cs, "Strike.pointedAt(aim, to.X - from.X, to.Z - from.Z, reach)")
+		and has(cs, "omni.Yaw = Strike.settle(omni.Yaw :: number, point.X - from.X, point.Z - from.Z, point.X - at.X, point.Z - at.Z)"))
+end
+
 -- 9. Devices: attack, dodge, jump and lock on every input, and a target-switch path on each.
 for _, command in { "Light", "Heavy", "Dash", "Jump", "Guard", "Lock" } do
 	local b = Map.get(command)

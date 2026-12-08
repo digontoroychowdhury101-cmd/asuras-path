@@ -191,6 +191,37 @@ function Geometry.commit(aim: number, actual: number, startup: number): number
 	return aim + math.clamp(Geometry.delta(aim, actual), -budget, budget)
 end
 
+-- Settle: a swing with no windup turn of its own (startup within the commit lead: the lights) keeps the line of
+-- its press, so a body carried on by a dash would sweep that line from somewhere else and miss the foe it was
+-- pressed at. Such a swing notes that foe at the press and turns once, at its first active frame, for its own travel.
+function Geometry.settles(startup: number): boolean
+	return startup <= Tracking.CommitLeadSeconds + 1e-6
+end
+
+-- How far off the pressed line a body stands, in radians, when the press is pointed at it: within the settle cone
+-- and no further than `reach` plus the carry a windup can add. nil otherwise. `dx, dz` run from attacker to body.
+function Geometry.pointedAt(aim: number, dx: number, dz: number, reach: number): number?
+	local bearing = Geometry.yaw(dx, dz)
+	local range = reach + Tracking.SettleCarry
+	if bearing == nil or dx * dx + dz * dz > range * range then
+		return nil
+	end
+	local off = math.abs(Geometry.delta(aim, bearing))
+	return if off <= math.rad(Tracking.SettleCone) then off else nil
+end
+
+-- The committed yaw turned by the angle the attacker's own travel moved the noted spot through, at most
+-- SettleMaxTurn. `fromX, fromZ` is the spot as seen from the attacker at the press, `toX, toZ` as seen now. The spot
+-- does not move, so nothing follows a foe, and a press that was off its foe stays as far off.
+function Geometry.settle(yaw: number, fromX: number, fromZ: number, toX: number, toZ: number): number
+	local was, is = Geometry.yaw(fromX, fromZ), Geometry.yaw(toX, toZ)
+	if was == nil or is == nil then
+		return yaw
+	end
+	local limit = math.rad(Tracking.SettleMaxTurn)
+	return yaw + math.clamp(Geometry.delta(was, is), -limit, limit)
+end
+
 -------------------------------------------------------------------------------------------------
 -- Air
 -------------------------------------------------------------------------------------------------

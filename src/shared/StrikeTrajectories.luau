@@ -89,6 +89,15 @@ function Trajectories.segment(data: any, progress: number, bonus: number, scale:
 	return hx, hy, hz, tx, ty, tz
 end
 
+-- Where the arm behind a baked blade leaves the body, in root space: the generic path's hilt. A stepping clip
+-- carries the hilt well ahead of the root (a Jian light's is 4.2 studs out), so a foe standing inside the blade was
+-- never touched. The server sweeps this point to the hilt as well as the blade, and the swing strikes what it
+-- passes through from the body to the tip.
+function Trajectories.arm(scale: number?): (number, number, number)
+	local size = scale or 1
+	return 0, 0.6 * size, -0.8 * size
+end
+
 -- The farthest the tip gets from the root's axis through the active frames.
 function Trajectories.reach(data: any, bonus: number, scale: number?): number
 	local most = 0

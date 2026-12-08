@@ -279,6 +279,15 @@ local Settings = {
 		LinkTurnLight = 90,
 		LinkTurnPerWeight = 15,
 		LinkTurnMin = 30,
+		-- Settle (8 Dec 2026, Studio item 19b): a swing with no windup turn keeps the line of its press, and a body
+		-- still carried by a dash leaves that line behind (a light missed a foe 6.6 studs away, inside its 8.0 reach).
+		-- The press notes the foe it is pointed at: the nearest in angle within SettleCone degrees of the line and no
+		-- further than the move's reach plus SettleCarry studs (a dash covers 6.4 in a light's 0.10 s windup). At the
+		-- first active frame the line turns by the angle the body's own travel moved that spot through, at most
+		-- SettleMaxTurn degrees. The spot is where the foe stood at the press: a foe that left it is not followed.
+		SettleCone = 20,
+		SettleCarry = 6.5,
+		SettleMaxTurn = 60,
 		-- Airborne: one light attack and one dodge per airtime; heavier moves wait for the ground.
 		AerialAttacks = 1,
 		AirDodges = 1,
