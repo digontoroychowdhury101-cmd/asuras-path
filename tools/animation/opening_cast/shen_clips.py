@@ -70,6 +70,8 @@ FROM_RIGHT = (1.0, 0.0, 0.2)
 
 
 RSL, LSL = -1.8, 1.25    # the guard's grip: right hand 1.0 from the butt, left hand 1.25 nearer the blade (shoulder width is 1.44)
+# (2026-12-09) the committed P2 Death is the no-ride 19:04 export; the softer ride replaces this switch after the 19:00 reset (death())
+P2_DEATH_SNAP_RIDE = False
 PINWHEEL_OUT = (0.25, 0.05, -0.1)     # (2026-11-07) the pinwheels' fist, out to his right and forward, so the spinning haft passes outside his arm (pinwheel_fist)
 GUARD = {}     # the guard this phase stands in; a first cut grows out of it
 
@@ -222,8 +224,18 @@ def build(phase):
                      "Crescent Reap: left shoulder to right hip, hips driving first, the rear foot pivoting behind them.", feet_free=[(0, 0.4)])
 
     def returning_tide():
-        return melee("Guandao_L2", [K(0, **READY), body(0.07, "out", yaw=16, chest=24, sink=-0.26, fwd=0.02), body(0.15, "whip", yaw=-6, chest=-12, sink=-0.16, fwd=-0.3, rf=(0.1, -0.2, 0, -14, 0), lf=(0.02, -0.2, 0, 8, 0)),
-                                    body(0.29, "out", yaw=-30, chest=-48, sink=-0.05, fwd=-0.38, pitch=-2, rf=(0.1, -0.2, 0, -30, 0), lf=(0.02, -0.2, 0, 8, 0)), K(0.4167, "io", **READY)]
+        # (2026-12-08) phase 1's chest turns 8 deg further into the follow-through (-56). With the shoulders no longer gliding toward the haft
+        # (the creator's joint-chain rule of 5 Dec) the lead hand fell 0.25 short of its grip at 0.20 s and came 0.21 off the haft (validate,
+        # before the polish); turned further, 0.05 short there and 0.07 off at most, valid (l2_probe.py).
+        # Phase 2 winds up less (hips to 0 and chest to 6 at 0.07 s from the stance's -30 and -14, still 30 deg at the hips; phase 1 to 16 and 24)
+        # and turns its chest 8 deg less into the follow-through (-40). Without the glide the game's fade in from Idle took the left arm 0.24 into
+        # his chest through the wind-up, and in the follow-through the fist sat 0.29 nearer his middle than his right shoulder (in the chest's
+        # frame), so the right upper arm lay 0.21 in his chest (f9-10; validate before the polish, arm_probe.py). Now 0.19 at most before the
+        # polish and 0.16 after it (variant_finish.py, l2w0_fy40). Wound to 6 and 12 or 10 and 16, with Idle's grip held at both ends, with the
+        # chest at -34 or -44, the hips at -22 or the fist carried 0.3 further back, an arm still lay 0.21-0.37 in him (f2-3, f8-10, the fade in)
+        follow_yaw = -56 if phase == 1 else -40
+        return melee("Guandao_L2", [K(0, **READY), body(0.07, "out", yaw=16 if phase == 1 else 0, chest=24 if phase == 1 else 6, sink=-0.26, fwd=0.02), body(0.15, "whip", yaw=-6, chest=-12, sink=-0.16, fwd=-0.3, rf=(0.1, -0.2, 0, -14, 0), lf=(0.02, -0.2, 0, 8, 0)),
+                                    body(0.29, "out", yaw=-30, chest=follow_yaw, sink=-0.05, fwd=-0.38, pitch=-2, rf=(0.1, -0.2, 0, -30, 0), lf=(0.02, -0.2, 0, 8, 0)), K(0.4167, "io", **READY)]
                      # (2026-11-09) the follow-through carries the fist out to his right and forward (carry): as the blade climbs past his right shoulder the
                      # butt comes down across his front, and with the fist left on the arc in front of his middle it went through his belly, cleared behind
                      # his right hip on f6 and in front on f7 (phase 1 fist pop 0.29). Phase 2's broader, hunched trunk takes it further out and back to his
@@ -232,7 +244,9 @@ def build(phase):
                      # (2026-11-12) the edge rolls up from the guard over 4 frames (phase 1) or 3.5 (phase 2), not the hands' 3 (arc's edge_enter): the
                      # glaive turned 64 deg at f2 in both (now 49 and 56). Phase 2 at 4 frames faded in from Idle 0.197 into his chest at 0.15 s and sank the left sleeve
                      # into its arm 0.20 (bake eKl); phase 1 at 3.5 left the prayer beads 0.12 in his chest (eLc)
-                     + carry(arc(0, 0.15, 0.3, 66, 98, FROM_LOW_LEFT, aim=(2, 0), edge_enter=0.1333 if phase == 1 else 0.1167), 0.12, 0.2, 0.3, 0.4167,
+                     # (2026-12-08) phase 1 runs the haft 0.15 further out through both hands through the cut (rsl): on joint-chain arms (the
+                     # creator's rule of 5 Dec) the fist lies 0.43 nearer his middle at the contact and the blade reached 8.33 studs, not 8.62
+                     + carry(arc(0, 0.15, 0.3, 66, 98, FROM_LOW_LEFT, aim=(2, 0), edge_enter=0.1333 if phase == 1 else 0.1167, rsl=RSL - 0.15 if phase == 1 else RSL), 0.12, 0.2, 0.3, 0.4167,
                              (0.65, 0.0, -0.4) if phase == 1 else (1.5, 0.1, 0.2))
                      + [K(0.4167, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
                      "Returning Tide: the blade drops to his left hip and climbs through to the right shoulder off the rear foot's step.", feet_free=[(0, 0.4167)])
@@ -243,9 +257,21 @@ def build(phase):
         # (2026-11-11) phase 2 keeps the guard's edge blended into the cut (arc's carry_edge off): carried, its glaive turned no less (largest 56 deg a
         # frame at f2, the export 53), its right hand reversed on the haft 4 times (rollscan.py; 2), and swivel's path changed from f10 (keys equal
         # from f5), so the game's fade out to Idle put the right upper arm 0.186 in his chest (fadecheck2.py; the export 0.151)
-        return melee("Guandao_L3", [K(0, **READY), body(0.09, "out", yaw=4, chest=6, pitch=-6, sink=-0.03, fwd=0.1), body(0.183, "whip", yaw=-10, chest=-14, pitch=12 if phase == 1 else 6, sink=-0.32, fwd=-0.5, lf=(0.0, -1.05, 0, 0, 0), rf=(0.16, 0.3, 0, -28, 0)),
+        # (2026-12-08) phase 2 winds up less (hips to -8 and chest to -4 at 0.09 s, from the stance's -30 and -14; phase 1 to 4 and 6), picks the
+        # blade up over 4 frames, not 3 (arc's enter), and starts and ends on Idle's grip (IDLE_HOLD, `ends` below). The shoulders no longer glide
+        # toward the haft (the creator's joint-chain rule of 5 Dec): wound 34 deg at the hips as the hands went overhead, the game's fade in from
+        # Idle mixed the guard's arms with the raised ones through his chest (left 0.20, right 0.18) and both arms lay 0.19 in it halfway through
+        # the blow (f5-6), which the polish could not clear without an arm in the weapon (validate, 4 attempts). Now the fade in is 0.16 at most and
+        # the blow 0.15 before the polish, which takes the right arm at f2 and the left at f7 from 0.19 and 0.20 to 0.16 (src_variant.py, l3_wind_enter_hold).
+        # Each change alone, or the overhead lower (0.26 at f4), the arc forward (0.30 at f7), the hips wound to -2, -4, -12 or -16 instead
+        # (0.22-0.25 at f8-10), the rear hand nearer the butt or the lead hand nearer the fist left an arm 0.19-0.30 in him
+        return melee("Guandao_L3", [K(0, **READY), body(0.09, "out", yaw=4 if phase == 1 else -8, chest=6 if phase == 1 else -4, pitch=-6, sink=-0.03, fwd=0.1), body(0.183, "whip", yaw=-10, chest=-14, pitch=12 if phase == 1 else 6, sink=-0.32, fwd=-0.5, lf=(0.0, -1.05, 0, 0, 0), rf=(0.16, 0.3, 0, -28, 0)),
                                     body(0.33, "out", yaw=-12, chest=-16, pitch=18 if phase == 1 else 12, sink=-0.42, fwd=-0.58, lf=(0.0, -1.05, 0, 0, 0), rf=(0.16, 0.3, 0, -28, 0)), K(0.5167, "io", **READY)]
-                     + arc(0, 0.183, 0.33, 118, 46, FROM_OVERHEAD, aim=(0, -10), centre=(0.2, 0.34, -1.25), carry_edge=phase == 1) + [K(0.5167, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
+                     # (2026-12-08) phase 1 runs the haft 0.15 further out through both hands through the cleave (rsl): on joint-chain arms (the
+                     # creator's rule of 5 Dec) the fist lies 0.2 nearer his middle at the contact and the blade reached 7.81 studs, not 8.09
+                     + arc(0, 0.183, 0.33, 118, 46, FROM_OVERHEAD, aim=(0, -10), centre=(0.2, 0.34, -1.25), carry_edge=phase == 1, enter=None if phase == 1 else 0.1333,
+                           rsl=RSL - 0.15 if phase == 1 else RSL)
+                     + [K(0.5167, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
                      "Heaven-Splitting Cleave: up over the head and straight down the server's line, a long step under it.", feet_free=[(0, 0.5167)])
 
     def green_dragon():
@@ -262,8 +288,10 @@ def build(phase):
                      # (2026-11-11) phase 1 keeps the guard's edge blended into the cut (carry_edge off): carried, and started on Idle's right-hand
                      # grip (bake edC), its glaive turned no less (largest 65 deg a frame at f22 either way, 57 at f4) and its right forearm went out
                      # and back 0.57 at f4 (popjson.py; the export none), the upper arm swinging 42 deg there (34)
+                     # (2026-12-08) phase 2 runs the haft 0.15 further out through both hands through the blow (rsl): on joint-chain arms (the
+                     # creator's rule of 5 Dec) the fist lies 0.2 nearer his middle at the contact and the blade reached 7.54 studs, not 7.84
                      + carry(arc(0.06, 0.383, 0.6, 130, 110, (-0.92, 0.38, 0.0), aim=(0, -14), whip=3.4, settle=4.4, centre=(0.5, 0.22, -1.7) if phase == 2 else (0.32, 0.22, -1.4),
-                                 carry_edge=phase == 2), 0.42, 0.56, 0.6, 0.65, (0.6, 0.0, 1.0) if phase == 2 else (0.0, 0.0, 0.0)) + [K(0.8333, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
+                                 carry_edge=phase == 2, rsl=RSL - 0.15 if phase == 2 else RSL), 0.42, 0.56, 0.6, 0.65, (0.6, 0.0, 1.0) if phase == 2 else (0.0, 0.0, 0.0)) + [K(0.8333, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
                      "Green Dragon Reaping: winds until his back shows, then hips, chest and arms unwind in that order, and the blade carries his weight past the target.", feet_free=[(0, 0.8333)])
         # (2026-11-07) the lead hand runs down the haft into the blow (a sliding grip), then lets go as the blade carries on past him: no wrist can stay
         # on the wood through that follow-through (15-50 deg past its range). It swings free for balance and catches the haft again as he settles
@@ -273,9 +301,14 @@ def build(phase):
         # (2026-11-08) the regrip's weights on keys of their own, over 5 frames (0.64-0.8, linear: the curve between keys eases them already): keyed
         # over 3.6 frames with a fast end, the grip and reach arms, 95-178 deg apart at the forearm, swapped inside one frame. The reach targets are as
         # they were, and both phases let go as before (sooner or later moved the blow's contact)
-        let_go = 0.34 if phase == 1 else 0.47
+        # (2026-12-08) phase 2 lets go as the blow lands (from its contact, 0.383, to 0.44), no longer through the follow-through (0.47-0.55). The
+        # shoulders no longer glide toward the haft (the creator's joint-chain rule of 5 Dec), and held on while the blade carried past him the lead
+        # arm reached across his chest for it: 0.23 and 0.30 in it on f12-f13, 0.38 between f14 and f15, the wrist turned 179 deg (release_probe.py).
+        # Let go from the contact the blow is still struck in both hands, and the arm swings clear from f12 (0.00; ended at 0.45-0.46 it was still
+        # 0.18-0.28 in between f12 and f13)
+        let_go = 0.34 if phase == 1 else 0.383
         off = [K(0.34, "io", lhw=1.0, ltw=0.0), K(0.42, "out", lhw=0.0, ltw=1.0, lt=(-0.5, -1.0, -0.45), lelb=(-0.75, -0.25, 0.4), lha=(-10, 0, 0))] if phase == 1 else \
-              [K(0.47, "io", lhw=1.0, ltw=0.0), K(0.55, "out", lhw=0.0, ltw=1.0, lt=(-0.5, -1.0, -0.45), lelb=(-0.75, -0.25, 0.4), lha=(-10, 0, 0))]
+              [K(0.383, "io", lhw=1.0, ltw=0.0), K(0.44, "out", lhw=0.0, ltw=1.0, lt=(-0.5, -1.0, -0.45), lelb=(-0.75, -0.25, 0.4), lha=(-10, 0, 0))]
         c.keys = sorted([(t, {k: v for k, v in kw.items() if not (k == "lhw" and let_go < t < 0.8)}, e) for t, kw, e in c.keys] + off +     # "lin": the curve between keys eases them already
                         [K(0.64, "lin", lhw=0.0, ltw=1.0), K(0.68, "io", lt=(-0.4, -1.05, -0.6)), K(0.8, "lin", lhw=1.0, ltw=0.0)], key=lambda k: k[0])
         return c
@@ -331,15 +364,18 @@ def build(phase):
         return melee("Guandao_Art", keys, "Crescent Moon Cyclone: he winds left, then the whole body pivots right on the balls of the feet with the blade at the end of both arms; the server's 360 degree blow.", feet_free=[(0, 0.9)], authored_feet=True)
 
     def strike():
+        # (2026-12-08) phase 1's cut runs the haft 0.3 further out through both hands (rsl), so the blade reaches where it did: before the
+        # creator's joint-chain rule of 5 Dec the butt grazed his arm here and slide_fist ran the haft out 0.36 at the contact (reach 8.40 studs);
+        # the arms no longer graze it, nothing slid, and the blow fell 0.47 short (7.93). The arms and the contact pose stay where they are
         return clip("Strike", 1.1, [K(0, **READY), body(0.3, "io", yaw=10, chest=16, pitch=-6, sink=-0.05, fwd=0.1), body(0.5, "whip", yaw=-12, chest=-20, pitch=12, sink=-0.3, fwd=-0.45, lf=(0, -0.95, 0, 0, 0), rf=(0.16, 0.34, 0, -28, 0)),
                                     body(0.72, "out", yaw=-24, chest=-34, pitch=14, sink=-0.32, fwd=-0.5, lf=(0, -0.95, 0, 0, 0), rf=(0.16, 0.34, 0, -32, 0)), K(1.1, "io", **READY)]
-                    + arc(0.1, 0.5, 0.74, 118, 66, FROM_HIGH_LEFT, aim=(0, -8)) + [K(1.1, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
+                    + arc(0.1, 0.5, 0.74, 118, 66, FROM_HIGH_LEFT, aim=(0, -8), rsl=RSL - 0.3 if phase == 1 else RSL) + [K(1.1, "io", rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)],
                     contacts=[0.5], move="Strike", notes="Fallback diagonal cut for any move without its own slot.", feet_free=[(0, 1.1)])
 
     # ---------------------------------------------------------------- signature attacks
     def flowing_glaive():
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
-        return clip("FlowingJian", 3.5, [
+        c = clip("FlowingJian", 3.5, [
             K(0, **READY),
             body(0.55, "io", yaw=30, chest=46, sink=-0.12, fwd=0.08, rf=(0.2, 0.5, 0, -14, 0)),
             body(0.8, "whip", yaw=-12, chest=-20, pitch=8, sink=-0.28, fwd=-0.42, lf=(0, -0.9, 0, 0, 0), rf=(0.16, 0.36, 0, -30, 0)),
@@ -357,9 +393,34 @@ def build(phase):
             body(2.75, "whip", yaw=-8, chest=-14, pitch=16, sink=-0.42, fwd=-1.1, lf=(0, -1.05, 0, 0, 0), rf=(0.16, 0.2, 0, -28, 0)),
             body(3.0, "out", yaw=-10, chest=-16, pitch=18, sink=-0.44, fwd=-1.12, lf=(0, -1.05, 0, 0, 0), rf=(0.16, 0.2, 0, -28, 0)),
             K(3.5, "io", **READY),
-        ] + arc(0.24, 0.8, 1.02, 135, 50, FROM_HIGH_LEFT, aim=(2, -8), whip=2.6) + arc(1.2, 1.45, 1.66, 70, 55, FROM_HIGH_RIGHT, aim=(-4, -6), whip=1.8, link=True) + arc(1.84, 2.1, 2.3, 75, 60, FROM_LOW_LEFT, aim=(0, 2), whip=1.8, centre=(0.32, 0.5, -1.2), link=True)
-          + arc(2.48, 2.75, 3.0, 110, 40, FROM_OVERHEAD, aim=(0, -10), whip=2.0, centre=(0.2, 0.34, -1.6), link=True) + [K(3.5, "io", **back)],
+        # (2026-12-08) the hands are carried 0.35 out to his right from the rising cut's follow-through into the overhead finish's wind-up (carry,
+        # 2.2-2.75 s: eased in by 2.36 and out by the finish's contact, which keeps its key). The shoulders no longer glide toward the haft (the
+        # creator's joint-chain rule of 5 Dec): with the fist on the keyed path in front of his middle the passes pushed it 0.15-0.58 off that path,
+        # out to his right and back on f72 alone (a 0.23 fist pop, which the polish keeps), and the right arm lay 0.22 in his chest between f74
+        # and f75 (validate before the polish; pop_probe.py). Carried, neither (src_variant.py, fj_carry35); leaned back less into the wind-up
+        # instead (pitch 0 at 2.5 s), the fist popped 0.26
+        # (2026-12-08) and from the second cut's contact to the third's the hands are carried 0.2 to his left and 0.2 up (carry, 1.5-2.04 s: eased
+        # in by 1.6 and out before the rising cut's contact at 2.1, which keeps its key). With the lead hand let go after the finish (below) the
+        # passes placed the weapon differently between the second cut's follow-through and the third's wind-up, and the lead arm lay 0.20-0.21 in
+        # his torso over f51-54 (src_variant.py, fj_rel; with fj_carry35's weapon there instead, 0.16-0.17: fj_probe2.py). Carried, 0.18 at most
+        # and valid before the polish (fj_mid)
+        ] + arc(0.24, 0.8, 1.02, 135, 50, FROM_HIGH_LEFT, aim=(2, -8), whip=2.6) + carry(arc(1.2, 1.45, 1.66, 70, 55, FROM_HIGH_RIGHT, aim=(-4, -6), whip=1.8, link=True), 1.5, 1.6, 1.94, 2.04, (-0.2, 0.2, 0.0))
+          + carry(carry(arc(1.84, 2.1, 2.3, 75, 60, FROM_LOW_LEFT, aim=(0, 2), whip=1.8, centre=(0.32, 0.5, -1.2), link=True), 2.2, 2.36, 2.6, 2.75, (0.35, 0.0, 0.0)), 1.5, 1.6, 1.94, 2.04, (-0.2, 0.2, 0.0))
+          + carry(arc(2.48, 2.75, 3.0, 110, 40, FROM_OVERHEAD, aim=(0, -10), whip=2.0, centre=(0.2, 0.34, -1.6), link=True), 2.2, 2.36, 2.6, 2.75, (0.35, 0.0, 0.0)) + [K(3.5, "io", **back)],
             contacts=[0.8, 1.45, 2.1, 2.75], move="FlowingJian", feet_free=[(0, 3.5)], notes="Flowing Glaive: four linked curved cuts on the server's deflect pulses: a falling diagonal, its mirror on the way back, a rising cut, and an overhead finish, each flowing out of the last in a figure eight. Stable id FlowingJian.")
+        # (2026-12-08) the lead hand lets go after the overhead finish's blow (from 2.77 s, off the wood by 2.85) and takes the haft again as he
+        # settles (3.22-3.42), as phase 2's Guandao_Heavy does; the blow at 2.75 is still struck in both hands. The shoulders no longer glide toward
+        # the haft (the creator's joint-chain rule of 5 Dec), and held on the wood through the follow-through the lead forearm lay across his belly,
+        # 0.20-0.21 in his torso on f86-93 (export validation). The polish's best there (0.176) loosened that grip and put the haft in an arm;
+        # carrying the hands forward and up after the blow, or leaning over the blade less, left it 0.20-0.22 (src_variant.py: fj_carry35_ft, fj_p6,
+        # fj_p6_cf). Let go, the free arm is clear (0.02 at most over f85-99) and the regrip 0.13 at most (fj_rel). lelb and lha are keyed as READY's
+        # at the let-go and the regrip, so the free arm's elbow pole and hand turn change nothing outside the release
+        c.keys = sorted([(t, {k: v for k, v in kw.items() if not (k == "lhw" and 2.77 < t < 3.42)}, e) for t, kw, e in c.keys] + [
+            K(2.77, "io", lhw=1.0, ltw=0.0, lelb=READY["lelb"], lha=READY["lha"]),
+            K(2.85, "out", lhw=0.0, ltw=1.0, lt=(-0.5, -1.0, -0.45), lelb=(-0.75, -0.25, 0.4), lha=(-10, 0, 0)),
+            K(3.22, "lin", lhw=0.0, ltw=1.0), K(3.28, "io", lt=(-0.4, -1.05, -0.6)),
+            K(3.42, "lin", lhw=1.0, ltw=0.0, lelb=READY["lelb"], lha=READY["lha"])], key=lambda k: k[0])
+        return c
 
     def hesitant_moon():
         back = dict(rp=READY["rp"], haft=READY["haft"], face=READY["face"], rsl=RSL, lsl=LSL)
@@ -371,7 +432,23 @@ def build(phase):
         # (0.62 in a frame, f36-37), where the blow then landed anyway. Centred 0.8 out the hang's fist was still past his reach: the solver drew it
         # in and the butt into his belly, cleared behind his right hip on f26 and in front on f27 (0.56). Centred 1.0 out and 0.1 forward the butt
         # hangs outside his hip through the hang and the fall (phase 1: fist pops 0.61 -> 0.14, arms 0.18/0.16 -> 0.17/0.15, grip held)
-        fall = arc(1.0, 1.3, 1.55, 78, 80, FROM_HIGH_RIGHT, aim=(-2, -8), whip=3.0, centre=(1.0, 0.22, -1.3))
+        # (2026-12-08) the haft runs 0.5 further out through both hands from the top of the rise through the fall (rsl, both arcs), so the blow
+        # reaches where it did (8.99 studs): with the shoulders no longer gliding toward the haft (the creator's joint-chain rule of 5 Dec)
+        # slide_fist no longer ran it out at the contact and the blow fell 0.74 short (8.25). The arms stay where they are
+        fall = arc(1.0, 1.3, 1.55, 78, 80, FROM_HIGH_RIGHT, aim=(-2, -8), whip=3.0, centre=(1.0, 0.22, -1.3), rsl=RSL - 0.5)
+        # (2026-11-09) the rise is picked up over 0.3 s as he turns: in 0.15 the fist swung back past his right hip (forearm 0.18 in, f6).
+        # (2026-12-08) and it lifts the blade with the rear hand 0.6 nearer the butt (rsl -2.4) on an arc 0.18 higher and 0.2 nearer him, easing
+        # onto the keyed arc and grip by the top (0.45-0.6 s), so the hang and the fall are as they were. The shoulders no longer glide toward the
+        # haft (the creator's joint-chain rule of 5 Dec): on the keyed arc the butt swung through his thighs, the solver cleared the fist 0.2-0.56
+        # out to his right, and there it was past his reach (validate: right hand 0.41 short at f14, its wrist turned 175 deg, a 0.30 fist pop
+        # at f9). Now, before the polish, the right hand is 0.06 short at most, no fist pops, and the arms lie 0.18 in his chest at most, which
+        # the polish takes to 0.16. Held nearer the butt to the top, the right arm lay 0.20 in his chest at f8-9 and the fall popped the fist
+        # (0.52 at f34; 0.64 at f32 on the higher arc as well); the higher, nearer arc alone popped it at f9 (0.63) (moon_passes.py)
+        rise = arc(0.1, 0.6, 0.62, 130, 0, FROM_HIGH_RIGHT, aim=(-14, 44), whip=1.2, settle=1.0, enter=0.3, rsl=RSL - 0.5)[:-1]
+        near = arc(0.1, 0.6, 0.62, 130, 0, FROM_HIGH_RIGHT, aim=(-14, 44), whip=1.2, settle=1.0, enter=0.3, rsl=-2.4, centre=(0.32, 0.4, -1.0))[:-1]
+        for j, ((t, kw, e), (_t, kn, _e)) in enumerate(zip(rise, near)):
+            w = 1.0 - L.smooth01((t - 0.45) / 0.15)
+            rise[j] = K(t, e, **{**kw, "rp": tuple(np.asarray(kn["rp"], float) * w + np.asarray(kw["rp"], float) * (1.0 - w)), "rsl": kn["rsl"] * w + kw["rsl"] * (1.0 - w)})
         return clip("HesitantMoon", 2.15, [
             K(0, **READY),
             body(0.55, "io", yaw=-22, chest=-34, pitch=-4, sink=-0.1, fwd=0.1, rf=(0.2, 0.52, 0, -28, 0)),
@@ -379,7 +456,7 @@ def build(phase):
             body(1.3, "whip", yaw=-2, chest=-6, pitch=10, sink=-0.32, fwd=-0.48, lf=(0, -1.0, 0, 0, 0), rf=(0.16, 0.34, 0, -26, 0)),
             body(1.55, "out", yaw=28, chest=44, pitch=11, sink=-0.34, fwd=-0.54, lf=(0, -1.0, 0, 8, 0), rf=(0.16, 0.2, 0, -14, 0)),
             K(2.15, "io", **READY),
-        ] + arc(0.1, 0.6, 0.62, 130, 0, FROM_HIGH_RIGHT, aim=(-14, 44), whip=1.2, settle=1.0, enter=0.3)[:-1]     # (2026-11-09) picked up over 0.3 s as he turns: in 0.15 the fist swung back past his right hip (forearm 0.18 in, f6)
+        ] + rise
           + [K(0.95, "lin", **fall[0][1])]
           + fall + [K(2.15, "io", **back)],
             contacts=[1.3], move="HesitantMoon", feet_free=[(0, 2.15)], notes="Hesitant Moon: the blade rises and hangs at the top of the cut longer than it should, so a deflect pressed at the expected moment is too early; then it falls from his right shoulder across his body.")
@@ -398,7 +475,9 @@ def build(phase):
                  body(1.73, "whip", yaw=26, chest=40, pitch=6, sink=-0.3, fwd=-0.7, rf=(0.2, -0.3, 0, -8, 0), lf=(0, -0.1, 0, 10, 0)), body(2.0, "out", yaw=34, chest=52, pitch=5, sink=-0.3, fwd=-0.72, rf=(0.2, -0.3, 0, -8, 0), lf=(0, -0.1, 0, 10, 0)), K(2.6, "io", **READY)]
         # (2026-11-09) both cuts go forward with his lunge (0.46, then 0.7 forward of his feet): left in front of his feet, the lead arm folded into
         # his chest to hold the haft between them (0.19, f44-49) and the right 0.17; 0.25 and 0.4 further forward both stand clear (0.14 / 0.14)
-        keys += arc(1.0, 1.35, 1.5, 120, 62, FROM_HIGH_LEFT, aim=(2, -6), whip=2.4, centre=(0.32, 0.22, -1.45)) + arc(1.53, 1.73, 2.0, 60, 80, FROM_LOW_RIGHT, aim=(-4, 2), whip=1.6, centre=(0.32, 0.22, -1.6), turn=0.17) + [K(2.6, "io", **back)]
+        # (2026-12-08) the rising return runs the haft 0.1 further out through both hands (rsl): slide_fist no longer runs it out at the contact
+        # since the creator's joint-chain rule of 5 Dec, and the blow fell 0.22 studs short of HEAD 931bba38's (8.62 for 8.84). The arms stay
+        keys += arc(1.0, 1.35, 1.5, 120, 62, FROM_HIGH_LEFT, aim=(2, -6), whip=2.4, centre=(0.32, 0.22, -1.45)) + arc(1.53, 1.73, 2.0, 60, 80, FROM_LOW_RIGHT, aim=(-4, 2), whip=1.6, centre=(0.32, 0.22, -1.6), turn=0.17, rsl=RSL - 0.1) + [K(2.6, "io", **back)]
         return clip("WheelOfHeaven", 2.6, keys, contacts=[1.35, 1.73], move="WheelOfHeaven", feet_free=[(0, 2.6)], notes="Wheel of Heaven: two full pinwheels of the glaive beside him, then the left hand catches it and two cuts come close together, a falling diagonal and a rising return.")
 
     def pinwheel_fist(x, y, z):
@@ -442,7 +521,12 @@ def build(phase):
             d = L.unit(np.array([0.3, math.cos(math.radians(a)), math.sin(math.radians(a))]))
             keys.append(K(t, "lin", rp=pinwheel_fist(0.95, 0.5, -0.5), rsl=-0.1, haft=tuple(d), face=E(d, (0.2, -math.sin(math.radians(a)), math.cos(math.radians(a)))), rlk=1.0, rhx=H(-20, 30)))
         keys += [K(0.08, "io", lhw=1.0), K(0.18, "out", lhw=0.0, lua=(-20, 0, -6), lfa=(-50, 0, 0), lha=(0, 0, 0)), K(0.56, "io", lhw=0.0), K(0.72, "in", lhw=1.0), K(0.62, "lin", rlk=1.0), K(0.74, "lin", rlk=0.0, rsl=RSL)]
-        keys += arc(0.74, 1.1, 1.42, 118, 80, FROM_HIGH_LEFT, aim=(0, 2), whip=2.4) + [K(2.1, "io", **back)]
+        # (2026-12-08) the falling cut's hands are carried 0.3 out to his right and 0.3 forward after the blow (carry, 1.12-1.7 s: eased in by
+        # 1.26, held through the follow-through to 1.42, home by 1.7; the contact at 1.1 keeps its key). The shoulders no longer glide toward the
+        # haft (the creator's joint-chain rule of 5 Dec): with the hands on the arc's follow-through at his right hip the lead arm lay 0.20-0.21 in
+        # him from f38 to f46, the forearm through his belly at f42 and the wrist beside and behind his hip (arm_probe.py), and the polish took it
+        # only to 0.19. Carried, 0.16 at most and nothing left for the polish (src_variant.py, pb_cy); his chest turned further (-48) changed nothing
+        keys += carry(arc(0.74, 1.1, 1.42, 118, 80, FROM_HIGH_LEFT, aim=(0, 2), whip=2.4), 1.12, 1.26, 1.42, 1.7, (0.3, 0.0, -0.3)) + [K(2.1, "io", **back)]
         return clip("PrayerBeads", 2.1, keys, contacts=[1.1], move="PrayerBeads", feet_free=[(0, 2.1)], notes="The glaive pinwheels and gathers seven beads off his breath, the left hand catches it and the falling cut flings them on the server's release.")
 
     def abbot_sweep():
@@ -454,7 +538,9 @@ def build(phase):
             body(1.0, "whip", yaw=6, chest=2, pitch=14, sink=-0.58, fwd=-0.4, lf=(-0.06, -0.92, 0, 0, 0), rf=(0.2, 0.42, 0, -30, 0)),
             body(1.25, "out", yaw=-44, chest=-74, pitch=14, sink=-0.6, fwd=-0.46, lf=(-0.06, -0.92, 0, 0, 0), rf=(0.2, 0.4, 0, -60, 0)),
             K(1.95, "io", **READY),
-        ] + arc(0.3, 1.0, 1.32, 118, 84, FROM_LEFT, aim=(0, -24), centre=(0.3, -0.2, -1.05), whip=3.2) + [K(1.95, "io", **back)],
+        # (2026-12-08) the haft runs 0.25 further out through both hands through the sweep (rsl): slide_fist no longer runs it out at the contact
+        # with the arms on joint chains (the creator's rule of 5 Dec), and the sweep fell 0.38 short of its 7.45 studs. The arms stay where they are
+        ] + arc(0.3, 1.0, 1.32, 118, 84, FROM_LEFT, aim=(0, -24), centre=(0.3, -0.2, -1.05), whip=3.2, rsl=RSL - 0.25) + [K(1.95, "io", **back)],
             contacts=[1.0], move="AbbotSweep", feet_free=[(0, 1.95)], notes="Abbot's Sweep: the weight sinks into the hip, then a wide low wheel at shin height with a committed follow-through; jump it.")
 
     def blood_wave():
@@ -523,8 +609,13 @@ def build(phase):
             K(0.45, "io", pel=(0, 0.1, 0.1), pelR=(-14, 8, 0), chest=(-18, 10, 0), neck=(14, -14, 0), rf=(0.1, 0.4, 0.5, 0, -30), lf=(0, 0.4, 0.75, 0, -40), hov=H0),
             K(1.2, "io", pel=(0, 0.06, 0.05), pelR=(-10, 2, 0), chest=(-14, 4, 0), neck=(6, -4, 0), rf=(0.1, 0.1, 0.4, 0, -20), lf=(0, 0.1, 0.5, 0, -20), hov=H0 * 0.7, rknee=READY["rknee"]),
             K(1.42, "io", rknee=kin),
-            K(1.5, "whip", pel=(0, -0.55, -0.4), pelR=(20, 0, 0), chest=(26, -6, 0), neck=(-20, 6, 0), rf=(0.2, 0.42, 0, -24, 0), lf=(0, -0.42, 0, 2, 0), hov=0.0, rknee=kin),
-            K(1.92, "out", pel=(0, -0.62, -0.38), pelR=(23, 0, 0), chest=(29, -6, 0), neck=(-16, 6, 0), hov=0.0, rknee=kin),
+            # (2026-12-08) his chest turns 12 deg further to his right with the blow and holds it into the landing (-18, was -6; the head turns
+            # back as far), toward where the follow-through carries the fist (carry below). The shoulders no longer glide toward the haft (the
+            # creator's joint-chain rule of 5 Dec): square to the blow, the lead arm lay straight across his chest just after it, the wrist 1.33 to
+            # his right of the shoulder and level with it, 0.29 in his chest (f46-49; validate before the polish; arm_probe.py: no elbow turn
+            # under 0.19). Turned, f12-60 are 0.15 at most (src_variant.py, sky_c18)
+            K(1.5, "whip", pel=(0, -0.55, -0.4), pelR=(20, 0, 0), chest=(26, -18, 0), neck=(-20, 18, 0), rf=(0.2, 0.42, 0, -24, 0), lf=(0, -0.42, 0, 2, 0), hov=0.0, rknee=kin),
+            K(1.92, "out", pel=(0, -0.62, -0.38), pelR=(23, 0, 0), chest=(29, -18, 0), neck=(-16, 18, 0), hov=0.0, rknee=kin),
             K(2.3, "io", pel=(0.02, -0.25, -0.1), pelR=(9, -6, 0), chest=(10, -6, 0), neck=(-6, 8, 0), **low, hov=H0 * 0.35, rknee=kin),
             K(2.6, "io", **READY, hov=H0),
         # (2026-11-10) the follow-through's fist carried 0.4 to his right and 0.1 forward from just after the blow (the contact keeps its key). Phase
@@ -822,8 +913,20 @@ def build(phase):
             rebound = {**fallen, "pel": (-0.2, -2.1, -0.74), "chest": (14, 10, -14)}
             bounce = dict(wrp=(2.24, -2.85, -1.57), whaft=(0.6, 0.08, -0.79))
             stagger = dict(pel=(0.03, -0.55, 0.3), pelR=(6, 6, 0), chest=(10, 6, 0), neck=(4, 0, 0), rf=(0.1, 0.7, 0.32, 0, -30), lf=(0.05, -0.4, 0, 0, 0))
+            snap = dict(pel=(0, -0.16, 0.4), pelR=(-12, 6, 0), chest=(-18, 6, 0), neck=(16, 0, 0))
             kneel = dict(knee)
             if phase == 2:
+                # (2026-12-08) and through the blow's snap (0.24 s), as PostureBreak's and DeathblowVictim's guards do. The shoulders no longer
+                # glide toward the haft (the creator's joint-chain rule of 5 Dec), and with the guard keyed only at the start and the stagger,
+                # splined in the world while his chest went 18 deg back, the right upper arm sat in his chest on the review x-ray: 0.19-0.22 at
+                # f2-3 (0.13 at HEAD), which no elbow turn cleared (shen_seam.xswing: 0.199 left). Off (P2_DEATH_SNAP_RIDE, 9 Dec): ridden, the
+                # glaive swung with his chest at 2-3.2 studs a frame over f1-4 (tip_speed.py), a snap at the death's first frames
+                if P2_DEATH_SNAP_RIDE:
+                    Rr0, ar0 = chest_frame(READY)
+                    Rk, ak = chest_frame({**READY, **snap})
+                    M = Rk @ Rr0.T
+                    snap.update(rp=tuple(ak + M @ (np.asarray(READY["rp"], float) - ar0)), haft=tuple(M @ np.asarray(READY["haft"], float)),
+                                face=tuple(M @ np.asarray(READY["face"], float)), rsl=RSL, lsl=LSL)
                 # (2026-11-09) phase 2: the guard rides his chest's frame into the stagger, and on the knee the fist sits 0.15 further to his right.
                 # Keyed only at the guard and the knee, the fist was splined between them in the world while he sank 0.55 and pitched forward, so at
                 # the stagger it sat high under his right armpit (0.62 above his waist, 0.18 in front); keyed that was clear (0.06), but the passes
@@ -835,7 +938,7 @@ def build(phase):
                 stagger.update(rp=tuple(a_s + M @ (np.asarray(READY["rp"], float) - ar)), haft=tuple(M @ np.asarray(READY["haft"], float)),
                                face=tuple(M @ np.asarray(READY["face"], float)), rsl=RSL, lsl=LSL)
                 kneel["rp"] = tuple(np.asarray(knee["rp"], float) + chest_frame(knee)[0][:, 0] * 0.15)
-            return Clip(rg, P + "Death", 3.0, [K(0, **READY, **({"hov": H0 * 0.5} if floating else {})), K(0.24, "snap", pel=(0, -0.16, 0.4), pelR=(-12, 6, 0), chest=(-18, 6, 0), neck=(16, 0, 0), **down),
+            return Clip(rg, P + "Death", 3.0, [K(0, **READY, **({"hov": H0 * 0.5} if floating else {})), K(0.24, "snap", **snap, **down),
                                                 K(0.75, "io", **stagger),
                                                 K(1.15, "in", **{k: v for k, v in kneel.items() if k not in ("neck",)}, neck=(-8, 0, 0)),
                                                 K(1.35, "io", lhw=1.0, ltw=0.0, **{**lie_w, "wfree": 0.0}),
@@ -844,12 +947,43 @@ def build(phase):
                         priority="Action4", feet_free=[(0, 3)], airborne=floating, authored_feet=True, raw_after=2.4, still_after=2.2, uncorrupt=(1.15, 1.84), floor_body=True,
                         notes="Killed: staggers, sinks to the right knee on the haft, lets go: the glaive clatters flat beside him and he falls forward onto his chest, left hand out; a small rebound and he lies still before the fade.")
 
+        thrown = dict(pel=(0.02, -0.15, 0.42), pelR=(-14, 7, 0), chest=(-20, 8, 0), neck=(13, 0, 0), rf=(0.2, 0.7, 0, -24, 0))
+        reeling = dict(pel=(0.05, -0.5, 0.3), pelR=(5, 6, 0), chest=(6, 6, 0), neck=(2, 0, 0), rf=(0.1, 0.8, 0.3, 0, -26), lf=(0.05, -0.4, 0, 0, 0))
+        if phase == 2:
+            # (2026-12-08) phase 2: the guard rides his chest's frame as he is thrown back and reels, as Death's stagger does (2026-11-09). The
+            # shoulders no longer glide toward the haft (the creator's joint-chain rule of 5 Dec), and with the guard keyed only at the start and
+            # the knee, splined in the world while his chest went back 20 deg and sank, the lead arm reached across his chest for it: after the
+            # passes 0.27 at f3, 0.23-0.25 f17-19, 0.30 at f26 and 0.32 between f26 and f27, the left wrist turned 171 deg, which no polish
+            # cleared (0.315 -> 0.342 with the trunk turning too). Carried, both arms are clear to f27, and the polish's trunk attempt takes the
+            # last frames into the knee from 0.28 (f29) to 0.16. The knee itself (shared with DeathblowVictim and Death) is unchanged
+            Rr, ar = chest_frame(READY)
+            for k in (thrown, reeling):
+                Rk, ak = chest_frame({**READY, **k})
+                M = Rk @ Rr.T
+                k.update(rp=tuple(ak + M @ (np.asarray(READY["rp"], float) - ar)), haft=tuple(M @ np.asarray(READY["haft"], float)),
+                         face=tuple(M @ np.asarray(READY["face"], float)), rsl=RSL, lsl=LSL)
+        dbv_snap = dict(pel=(0.05, -0.8, 0.32), pelR=(-9, 4, 0), chest=(-14, 6, 0), neck=(15, 0, 0))
+        dbv_bow = dict(pel=(0.05, -0.92, 0.28), pelR=(3, 4, 0), chest=(20, 6, 0), neck=(0, 0, 0))
+        if phase == 2:
+            # (2026-12-08) phase 2 Deathblow Victim: the guard rides his chest's frame from the knee as the blow snaps him back (0.22 s) and as he
+            # bows again (0.9 s; that frame without the corruption, which the blow has driven out by then: uncorrupt below), as PostureBreak's
+            # does. The shoulders no longer glide toward the haft (the creator's joint-chain rule of 5 Dec), and with the guard keyed only on the
+            # knee and bowed, splined in the world while his chest went 40 deg back and came forward again, the lead arm reached across his chest
+            # for it: before the polish 0.27-0.33 on f0-45, the wrists turned 139 and 173 deg on the arm and the fist popped 0.26 at f4, which
+            # the polish made worse (0.325 -> 0.338). Carried, both arms are 0.16 at most on every frame, halfway pose and the fade in, before
+            # the polish (src_variant.py, dbv_ride)
+            Rq, aq = chest_frame(knee)
+            for k, cor in ((dbv_snap, True), (dbv_bow, False)):
+                Rk, ak = chest_frame({**knee, **k}, corrupt=cor)
+                M = Rk @ Rq.T
+                k.update(rp=tuple(ak + M @ (np.asarray(knee["rp"], float) - aq)), haft=tuple(M @ np.asarray(knee["haft"], float)),
+                         face=tuple(M @ np.asarray(knee["face"], float)), rsl=RSL, lsl=LSL)
         return [
             hit("HitLightFront", (0.0, 0.2), 0, -5, 0), hit("HitLightBack", (0.0, -0.2), 0, 8, 0), hit("HitLightLeft", (0.2, 0.0), -9, -1, 4), hit("HitLightRight", (-0.2, 0.0), 9, -1, -4),
-            Clip(rg, P + "PostureBreak", 1.0, [K(0, **READY, **({"hov": H0} if floating else {})), K(0.14, "snap", pel=(0.02, -0.15, 0.42), pelR=(-14, 7, 0), chest=(-20, 8, 0), neck=(13, 0, 0), rf=(0.2, 0.7, 0, -24, 0), **({"hov": H0 * 0.6} if floating else {})),
-                                               K(0.46, "io", pel=(0.05, -0.5, 0.3), pelR=(5, 6, 0), chest=(6, 6, 0), neck=(2, 0, 0), rf=(0.1, 0.8, 0.3, 0, -26), lf=(0.05, -0.4, 0, 0, 0), **down), K(1.0, "in", **knee, **down)],
+            Clip(rg, P + "PostureBreak", 1.0, [K(0, **READY, **({"hov": H0} if floating else {})), K(0.14, "snap", **thrown, **({"hov": H0 * 0.6} if floating else {})),
+                                               K(0.46, "io", **reeling, **down), K(1.0, "in", **knee, **down)],
                  priority="Action3", feet_free=[(0, 1)], airborne=floating, authored_feet=True, notes="Stance broken: thrown back, the levitation fails if he had it, and he sinks to his right knee on the haft, still holding it in both hands."),
-            Clip(rg, P + "DeathblowVictim", 2.2, [K(0, **knee), K(0.22, "snap", pel=(0.05, -0.8, 0.32), pelR=(-9, 4, 0), chest=(-14, 6, 0), neck=(15, 0, 0)), K(0.9, "io", pel=(0.05, -0.92, 0.28), pelR=(3, 4, 0), chest=(20, 6, 0), neck=(0, 0, 0)),     # (2026-11-08) bowed from the spine (see knee)
+            Clip(rg, P + "DeathblowVictim", 2.2, [K(0, **knee), K(0.22, "snap", **dbv_snap), K(0.9, "io", **dbv_bow),     # (2026-11-08) bowed from the spine (see knee)
                                                   K(1.5, "in", pel=(0.05, -1.02, 0.16), pelR=(9, 4, 0), chest=(40, 6, 0), neck=(-14, 0, 0), **bowed), K(2.2, "io", pel=(0.05, -1.06, 0.12), pelR=(12, 4, 0), chest=(46, 6, 0), neck=(-20, 0, 0), **bowed)],
                  priority="Action4", feet_free=[(0, 2.2)], authored_feet=True, notes="Takes the deathblow on the knee: head snaps back, then the old body bows over the haft.",
                  # (2026-11-09) the blow drives the corruption out of him (as Death lets it go when he falls): phase 2's layer pitched his chest 8 deg
@@ -926,8 +1060,10 @@ def build(phase):
     # on the grip whose 0.15 s fade to Idle is clearest from its own last pose (endpick.py: out 0.185 -> 0.122) rather than on Idle's own: with
     # Idle's held at both ends its bake left the arm 0.21 in his chest at f58-59. Its fade in from Idle is clear without a pin (0.1 s: 0.110).
     IDLE_HOLD = {"Right": (-20.0, 270.0, 51.43), "Left": (-20.0, 270.0, 0.0)} if phase == 1 else {"Right": (10.0, 22.5, 334.29), "Left": (-10.0, 292.5, 25.71)}
-    ends = set() if phase == 1 else {"BloodWave", "CrimsonEmbrace", "Feint", "HitLightFront", "HitLightLeft", "PhantomDrift", "RendingArc"}
+    # (2026-12-08) and phase 2 Guandao_L3 (heaven_cleave)
+    ends = set() if phase == 1 else {"BloodWave", "CrimsonEmbrace", "Feint", "Guandao_L3", "HitLightFront", "HitLightLeft", "PhantomDrift", "RendingArc"}
     entry = set() if phase == 1 else {"HitLightLeft", "PhantomDrift"}
+    posture_break = next(c for c in out if c.name == P + "PostureBreak")
     for c in out:
         short = c.name[len(P):]
         if short in ends:
@@ -947,6 +1083,10 @@ def build(phase):
         # 52 deg, the fist on the haft through the fade in (windows-pass REPORT section 12; bake edD).
         if phase == 1 and short == "Guandao_Running":
             c.hold_start = IDLE_HOLD
+            # (2026-12-08) and its final solve picks the lead forearm's roll afresh (solve_left_roll): with the shoulders no longer gliding toward
+            # the haft (the creator's joint-chain rule of 5 Dec) its final grip turned past the roll chosen before depop, and the left wrist
+            # turned 175 deg on the arm (validator)
+            c.solve_left_roll = True
         # (2026-11-11) Phase 1 PrayerBeads keeps the spline through its face keys (roll_edges): with the edge rolled at its pinwheel's start and
         # catch (f0-3, f18-22) swivel took his arms another way from f34 and left the left arm 0.20 in his torso between f40 and f41, which the
         # polish could not clear (0.211 -> 0.205; started on Idle's grip as well, the same 0.21 at f41), and added three blade out-and-backs
@@ -964,8 +1104,25 @@ def build(phase):
             c.roll_from = 0.433
         if phase == 2 and short == "GuandaoSkyfall":
             c.hold_end = {"Right": (0.0, 67.5, 334.29)}
+        # (2026-12-08) its first grips are the pinned kneel's now (shen_lib.pin_refs: PostureBreak's own last grips, below), held through its fade
+        # in as its own first grip (10, 90, 0) was
         if phase == 2 and short == "DeathblowVictim":
-            c.hold_start, c.hold_entry = {"Right": (10.0, 90.0, 0.0)}, True
+            c.hold_entry = True
+        # (2026-12-08) PostureBreak's last frame and DeathblowVictim's first are one kneel (shen_lib pin_ends): the game cuts from the one to
+        # the other, and the two bakes had drifted apart there (seam_check.py: blade tip 1.39 studs in phase 1, 3.53 in phase 2 with the left
+        # hand 1.29; 0.08 and 0.78 at HEAD). Phase 1 pins both to a still hold of the keyed pose. Phase 2 pins only DeathblowVictim's first
+        # frame, to PostureBreak's last as its passes leave it (pin_source), its arms turned clear: eased into a still hold's kneel over its last
+        # 0.15 s, phase 2's fist moved 0.69 and both forearms rolled 140-150 deg there (left wrist 164 deg, that arm 0.20-0.26 in his torso;
+        # end_probe.py, seam_ref.py). PostureBreak's own end stays free: its last frames into the knee take the left arm 0.28 into his chest
+        # (f29, after the passes) and only the polish's trunk turn clears them, which a pinned end forbids (pinned to the still hold or to its
+        # own end, both exports failed validate: left arm 0.20-0.22 in his torso at f27-28; run_pb2.log, run_pb2c.log). The seam is then
+        # what the polish changes at PostureBreak's end (seam_check.py)
+        if short == "PostureBreak" and phase == 1:
+            c.pin_ends = ("end",)
+        if short == "DeathblowVictim":
+            c.pin_ends = ("start",)
+        if phase == 2 and short == "DeathblowVictim":
+            c.pin_source = posture_break
         c.blow_envelope = phase == 1 and short == "FlowingJian"
         c.run_recheck = (phase == 1 and short == "FlowingJian") or (phase == 2 and short == "GuandaoSkyfall")
         # (2026-11-10) and its recheck walk may not swing the lead hand round for a frame: f88 took a grip 45 deg from both neighbours and the
@@ -991,25 +1148,38 @@ def build(phase):
         # (2026-11-13) shen_seam after joint_polish: the review x-ray's own measure (every arm vertex, the shoulder seam and armpit included) and
         # the review shot's fades from and to Idle, on the phase 2 clips past its 0.18 with the validator clean (windows-pass REPORT section 16)
         c.seam = SEAM.get(short, ()) if phase == 2 else ()
+        # (2026-12-08) and after the last solve, the elbows turned about their shoulder-wrist lines where the review x-ray reads an arm past the
+        # clip's line (shen_seam.xswing; XSWING below)
+        c.xswing = XSWING.get(short) if phase == 2 else None
     return out
 
 
 SEAM = {    # (2026-11-13) shen_seam stages per phase 2 clip; each trial baked, checked and watched before it went in (REPORT section 16)
     "Transform": (("polish", {"slide": False}),),
     "Guandao_L1": (("polish", {"slide": False}),),
-    "PhantomDrift": (("polish", {"slide": True}),),
+    # (2026-12-08) PhantomDrift's polish is off: on the joint-chain bake none of its three trials was kept (f34-60, 0.213 left; 2.6 h, run_x.log),
+    # and XSWING below takes its arms instead
     "Guandao_L2": (("nudge", {"x_delta": 0.01, "target": 0.165, "mags": (0.01, 0.02, 0.03), "slides": (0.0,), "degs": (3, 6, 9, 12, 18, 24), "sigmas": (0.75, 1, 1.5, 2.5)}),
                    # (2026-11-13) the review fade in from Idle draws clip f4 at 0.18049 (left armpit): a window on f1-7 only (trial l2m)
                    ("polish", {"slide": False, "x_delta": -0.005, "margin": 0.0, "frames": (1, 7)})),
     # (2026-11-13) clip f18-19's left armpit (0.219 in the export) and the review fade: polish (trial dbv); f19 then still rendered 0.18027
     # where the left elbow sweeps 50 deg a frame past a ridge in the x-ray the polish cannot cross from either side, so the elbow is turned
-    # 16 deg at f19 (8 at f18, f20) and polished on f15-22 by the x-ray with the cloth weights and the gate tolerance (trial dbvS16b, 0.165)
-    "DeathblowVictim": (("polish", {"slide": True}),
-                        ("swing", {"side": "Left", "degs": {18: 8.0, 19: 16.0, 20: 8.0}}),
-                        ("polish", {"slide": False, "margin": 0.005, "frames": (15, 22), "cloth": True, "gate": 0.01})),
+    # 16 deg at f19 (8 at f18, f20) and polished on f15-22 by the x-ray with the cloth weights and the gate tolerance (trial dbvS16b, 0.165).
+    # (2026-12-08) those three stages are off: the guard now rides his chest's frame (reactions(), dbv_snap and dbv_bow) and that ridge is gone.
+    # On the new bake the swing alone takes the left arm 0.19 into his chest at f19 (validator; the x-ray at f18 0.25 -> 0.28), and the x-ray
+    # reads his left armpit 0.20-0.27 on most frames, f0 included (0.24; the validator's measure 0.16 at most), which the first polish could
+    # not clear over the whole clip (f0-66: 0.270 -> 0.268, not kept, 36 min; xray_probe.py, swing_probe.py). Owed: the review x-ray render,
+    # and a knee and bow guard that keeps that armpit open
     "HitLightFront": (("polish", {"slide": True, "x_delta": 0.01}),),
     "Death": (("nudge", {"x_delta": 0.01, "target": 0.165, "mags": (0.01,), "slides": (0.0,), "degs": (3, 6, 9, 12, 18, 24), "sigmas": (0.75, 1, 1.5, 2.5)}),),
 }
+# (2026-12-08) Clip.xswing per phase 2 clip (shen_seam.xswing): each line is the clip's deepest review x-ray in HEAD 931bba38's export, or 0.18
+# where that was deeper (xray_compare.py: every frame and the review shot's fades from and to Idle). These are the clips whose arms went deeper
+# in his torso once the shoulders stopped gliding toward the haft (the creator's joint-chain rule of 5 Dec)
+XSWING = {short: {"target": line} for short, line in (
+    ("BloodWave", 0.18), ("CrimsonEmbrace", 0.166), ("Death", 0.176), ("DeathblowVictim", 0.169), ("GuandaoSkyfall", 0.18), ("Guandao_Heavy", 0.18),
+    ("Guandao_L1", 0.18), ("Guandao_L3", 0.18), ("Guandao_Running", 0.173), ("HitLightRight", 0.176), ("PhantomDrift", 0.16), ("PostureBreak", 0.18),
+    ("RendingArc", 0.169), ("Transform", 0.172))}
 
 
 TURN_RATE = 220   # degrees per second at playback 1: BossAnimationRules.TurnRate

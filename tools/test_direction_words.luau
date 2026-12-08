@@ -241,6 +241,15 @@ for signId, sign in Waystones.Signs do
 	end
 end
 check("the Gate Terrace waystone's two arms are read", arms >= 2, arms)
+-- The line at the Twins' barred door (SealedGateCue) points from the door's outside stand to the Bellwood temple's upper
+-- hall, where the Abbot's card sends the player (Overworld.shenLake().Relic, Objectives' BOSS_APPROACH).
+do
+	local stand = Overworld.Courts.TwinSentinels.Gate.Outside
+	local relic = Overworld.shenLake().Relic
+	check("the Bellwood temple's relic has a place", relic ~= nil and relic.X ~= nil)
+	table.insert(PHRASES, { Phrase = "in the bellwood, back to the west", Legs = {
+		{ "west", "the Twins' door to the Bellwood temple", flat(stand), if relic then flat(relic) else flat(stand) } } })
+end
 do -- teeth: the high arm called South fails against its leg
 	local a, b = edgeOf("S1_GateTerrace>S1_HeadwaterGorge")
 	check("the waystone check has teeth: the gorge arm called South fails", a ~= nil and b ~= nil
@@ -322,6 +331,7 @@ local TEXT = {
 	"src/shared/OddCorners.luau", -- clue notices and prompts
 	"src/shared/ForecourtCue.luau", -- the Chapter Gravedigger's call to kneel
 	"src/shared/WaystoneSigns.luau", -- the fingerpost arms at the Gate Terrace
+	"src/shared/SealedGateCue.luau", -- the line at the Twins' barred door
 }
 -- RobberCrews.rumourText's axis words, checked against every crew site below.
 local AXIS_WORDS = { ["src/shared/RobberCrews.luau"] = { east = true, west = true, south = true, north = true } }

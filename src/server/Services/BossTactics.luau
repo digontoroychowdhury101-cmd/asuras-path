@@ -87,7 +87,8 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	if closer and not partnerBusy and now >= schedule.NextClose and Rules.shouldClose(distance, schedule.FarSince, now, closer.Range, closer.Delay) then
 		schedule.NextClose = now + closer.Cooldown
 		schedule.Next = now + 2
-		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = 1, Radius = 18, Damage = 22, Posture = 30 }, targetId, allowed, now)
+		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = 1, Radius = 18, Damage = 22, Posture = 30,
+			Depart = closer.Depart }, targetId, allowed, now)
 		return true
 	end
 	-- A cornered oracle marks a destination before shadow-stepping away.

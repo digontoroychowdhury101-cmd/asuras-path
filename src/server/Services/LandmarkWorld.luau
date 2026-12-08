@@ -126,6 +126,15 @@ World.YieldEvery, World.YieldVolume = 40, 4e6
 -- back (perf-lag, Studio queue 5c, 8 Dec 2026: in one call it held the server for 202 ms, which clients felt as a 211 ms
 -- frame). The random sequence and the ray order are unchanged, so the lights are the same. Yield and Clock are seams for tests.
 World.LightsBudget = 0.004
+-- The Bellwood iris shaft (9 Dec): widths in studs at the pupil and at the lake, the share of the drop where it has faded
+-- out, and nested layers (core first) whose faint alphas stack to a soft edge instead of one quad's hard one.
+World.IrisShaft = table.freeze({
+	Top = 12, Foot = 44, Fade = 0.45,
+	Layers = table.freeze({
+		table.freeze({ Width = 0.25, Alpha = 0.82 }), table.freeze({ Width = 0.5, Alpha = 0.88 }),
+		table.freeze({ Width = 0.75, Alpha = 0.92 }), table.freeze({ Width = 1, Alpha = 0.95 }),
+	}),
+})
 World.Yield = function() task.wait() end
 World.Clock = os.clock
 -- Irregular strata (22 Nov): band thickness and stone come from smooth fields over (band, angle), so the layers wander round the
@@ -1061,13 +1070,23 @@ function World.cavernLights(lm: any): (Model, { any })
 		foot.Parent = model
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Parent, a1.Parent = top, foot
-		local beam = Instance.new("Beam")
-		beam.Name, beam.Attachment0, beam.Attachment1 = "IrisShaft", a0, a1
-		beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = 26, 150, true, 1
-		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1.4
-		beam.Color = ColorSequence.new(AMBER, Color3.fromRGB(255, 226, 170))
-		beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 1) })
-		beam.Parent = top
+		-- One flat quad drew a hard-edged slab across the approach (9 Dec). Nested faint beams step the edge down to a
+		-- soft falloff, and the light is spent by Fade of the drop, so it never reaches the roots or the roofs.
+		local shaft = World.IrisShaft
+		for i, layer in shaft.Layers do
+			local beam = Instance.new("Beam")
+			beam.Name, beam.Attachment0, beam.Attachment1 = if i == 1 then "IrisShaft" else "IrisShaftSoft" .. i, a0, a1
+			beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = shaft.Top * layer.Width, shaft.Foot * layer.Width, true, 10
+			beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1
+			beam.Color = ColorSequence.new(AMBER, Color3.fromRGB(255, 226, 170))
+			beam.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, layer.Alpha),
+				NumberSequenceKeypoint.new(shaft.Fade * 0.55, (layer.Alpha + 1) / 2),
+				NumberSequenceKeypoint.new(shaft.Fade, 1),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			beam.Parent = top
+		end
 	end
 	-- stalactites over the crown: a row of shrinking terrain balls from the ceiling down, then a crystal tip (every fourth one lit)
 	local count = 0

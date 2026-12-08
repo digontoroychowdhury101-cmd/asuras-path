@@ -74,5 +74,32 @@ for id in O.Courts do
 	end
 end
 
+-- 4. The line at a barred court door (Shared/SealedGateCue; the route study's section 8).
+local Sealed = require("../src/shared/SealedGateCue")
+check("the cue covers the Twins' door", #Sealed.Doors == 1 and Sealed.Doors[1].Court == "TwinSentinels")
+local door = Sealed.Doors[1]
+local gate = court.Gate
+check("the door is barred behind the Abbot", door.Requires == "GrandmasterShen" and door.Requires == gate.Requires)
+check("the line is the Twins' own", door.Line == Sealed.Lines.TwinSentinels.Line)
+check("the line names the Abbot and the Bellwood", string.find(door.Line, "the Abbot", 1, true) ~= nil
+	and string.find(door.Line, "the Bellwood", 1, true) ~= nil)
+check("the line has no dashes", not string.find(door.Line, "\u{2014}", 1, true) and not string.find(door.Line, "\u{2013}", 1, true))
+check("the line fits the caption (two lines at 17 px in 608 px)", #door.Line <= 130)
+check("the line names no sovereign before his fight", not string.find(door.Line, "Anselm", 1, true))
+local stand = gate.Outside
+check("near: on the outside stand", Sealed.near(door, stand))
+check("near: at the corner 130 studs out is too far", not Sealed.near(door, { X = -2030, Y = stand.Y, Z = -2980 }))
+check("near: inside the court is not outside the door", not Sealed.near(door, gate.Inside))
+check("near: high above the stand is not at it", not Sealed.near(door, { X = stand.X, Y = stand.Y + Sealed.Above + 1, Z = stand.Z }))
+check("near: deep below the stand is not at it", not Sealed.near(door, { X = stand.X, Y = stand.Y - Sealed.Below - 1, Z = stand.Z }))
+check("near: the Muster before the door counts", Sealed.near(door, { X = gate.Muster.Center.X, Y = stand.Y, Z = gate.Muster.Center.Z }))
+check("felled: parses the comma list", Sealed.felled("GrandmasterShen, TwinSentinels").TwinSentinels == true
+	and Sealed.felled(nil).GrandmasterShen == nil)
+check("due: barred, outside, not yet shown", Sealed.due("", stand, {}) == door)
+check("not due once the Abbot has fallen", Sealed.due("SovereignWu,GrandmasterShen", stand, {}) == nil)
+check("not due once shown this session", Sealed.due("", stand, { TwinSentinels = true }) == nil)
+check("not due away from the door", Sealed.due("", O.Altars.Altar_BambooShrine.Placement, {}) == nil)
+check("not due with no character", Sealed.due("", nil, {}) == nil)
+
 print(string.format("route cues: %d passed, %d failed", passed, failed))
 if failed > 0 then error("route cues regression failed") end

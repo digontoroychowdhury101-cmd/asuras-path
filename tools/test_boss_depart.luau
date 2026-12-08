@@ -1,0 +1,77 @@
+--!nonstrict
+-- BossMotion's Depart (Twin Sentinels travel clips, 9 Dec 2026): a Lunge begun with a depart time holds its root where it
+-- stood until then and covers the whole distance between depart and impact; begun without one it lerps from the windup
+-- start exactly as before. Runs the real BossMotion.begin/step on a stand-in entity (no Studio, no arena: clamp and the
+-- wall stop pass the point through when the model names no encounter).
+local Scene = require("./rig_scene")
+local V3 = Scene.V3
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any, detail: any?)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name .. (if detail ~= nil then " " .. tostring(detail) else "")) end
+end
+
+local entity
+local function stand(position)
+	local root = { Position = position, Anchored = false, Size = V3.new(2, 2, 1), AssemblyLinearVelocity = V3.zero }
+	function root:SetNetworkOwner() end
+	local model = { GetAttribute = function() return nil end }
+	function model:PivotTo(cf) root.Position = cf.Position end
+	entity = { Id = 7, Root = root, Model = model, Fighter = { State = "Idle" }, Humanoid = { HipHeight = 3 } }
+	return entity
+end
+local function stub() return setmetatable({}, { __index = function() return {} end }) end
+local Workspace = { Name = "Workspace" }
+local services = { Players = { GetPlayers = function() return {} end }, Workspace = Workspace,
+	ReplicatedStorage = { AsurasPath = { Shared = { WorldDefinitions = { Bosses = {} }, BossBodies = stub() }, Simulation = { WeaponSchema = stub() } } } }
+local Motion = Scene.load("src/server/Services/BossMotion.luau", {
+	game = { GetService = function(_, name) return services[name] end },
+	script = { Parent = { CharacterService = { GetEntity = function() return entity end, StopMoving = function() end } } },
+	Workspace = Workspace,
+})
+
+local FROM, TO = V3.new(0, 5, 0), V3.new(20, 5, 0)
+local function flat(p) return V3.new(p.X - FROM.X, 0, p.Z - FROM.Z).Magnitude end
+local function at(t) Motion.step(7, t); return entity.Root.Position end
+
+-- 1. No depart: the old path, a lerp from the windup start with the 4-stud hop.
+do
+	local e = stand(FROM)
+	Motion.begin(7, "Lunge", TO, 10, 11)
+	local mid = at(10.5)
+	check("without Depart a lunge is halfway at half the windup (the old glide)", math.abs(mid.X - 10) < 1e-4, mid.X)
+	check("without Depart the hop is the old 4 studs", math.abs(mid.Y - (5 + 4)) < 1e-4, mid.Y)
+	local early = at(10.2)
+	check("without Depart the root already moves 0.2 s in", math.abs(early.X - 4) < 1e-4, early.X)
+	local done = at(11)
+	check("without Depart it lands on the mark at impact", (done - TO).Magnitude < 1e-4 and e.Root.Anchored == false)
+end
+-- 2. Depart 0.6 of a 1 s windup (the Twins' Pursuit): planted until 10.6, then the whole distance in 0.4 s.
+do
+	local e = stand(FROM)
+	Motion.begin(7, "Lunge", TO, 10, 11, nil, nil, 10.6)
+	check("with Depart the root is anchored for the flight", e.Root.Anchored == true)
+	local moved = 0
+	for t = 10, 10.59, 0.05 do moved = math.max(moved, flat(at(t))) end
+	check("with Depart the root holds still through the anticipation", moved < 1e-4, moved)
+	local mid = at(10.8)
+	check("with Depart it is halfway at the middle of the flight", math.abs(mid.X - 10) < 1e-4 and math.abs(mid.Y - 9) < 1e-4, mid)
+	local done = at(11)
+	check("with Depart it still lands on the mark at impact", (done - TO).Magnitude < 1e-4 and e.Root.Anchored == false)
+end
+-- 3. Iron Charge: a 7-stud bound (a Lunge's AerialHeight); a depart outside the windup is clamped into it.
+do
+	stand(FROM)
+	Motion.begin(7, "Lunge", TO, 0, 1.5, 7, nil, 0.95)
+	local apex = at(0.95 + 0.275)
+	check("a Lunge given AerialHeight 7 bounds 7 studs high", math.abs(apex.Y - 12) < 1e-4, apex.Y)
+	stand(FROM)
+	Motion.begin(7, "Lunge", TO, 0, 1, nil, nil, 5)
+	check("a depart after the impact is clamped to it (a snap, never a late landing)", (at(1) - TO).Magnitude < 1e-4)
+	stand(FROM)
+	Motion.begin(7, "Lunge", TO, 0, 1, nil, nil, -3)
+	check("a depart before the start is the old glide", math.abs(at(0.5).X - 10) < 1e-4)
+end
+
+print(string.format("boss depart: %d passed, %d failed", passed, failed))
+if failed > 0 then error("boss depart regression failed") end

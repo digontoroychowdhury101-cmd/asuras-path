@@ -37,6 +37,8 @@ Rules.Moves = table.freeze({
 Rules.Oath = table.freeze({ GeneralZhao = true, IronBull = true } :: { [string]: boolean })
 -- On the oath the survivor also fights with the fallen partner's set (BossDuo: Tactics.enrage).
 Rules.OathMoves = table.freeze({ GeneralZhao = "Bull", IronBull = "Zhao" } :: { [string]: string })
+-- Looks with an authored Pursuit clip (BossTactics' gap closer: hold, one bound, land on the impact), so they request it.
+Rules.Pursuit = table.freeze({ GeneralZhao = true, IronBull = true } :: { [string]: boolean })
 -- Melee sets whose every swing is its own clip slot: the Bull's boss-only maul and shield (post-F26
 -- step 6, D1) and Zhao's shared Guandao (phase 1 animation package). Ids are WeaponSchema moves;
 -- AIService cues each light swing of a look listed here as "BossSwing".
@@ -52,12 +54,12 @@ Rules.Melee = table.freeze({
 -- never decide damage.
 Rules.Contacts = table.freeze({
 	GeneralZhao = table.freeze({
-		Strike = { 0.5 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, ColossalHammer = { 1.8 },
+		Strike = { 0.5 }, Pursuit = { 1.0 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, ColossalHammer = { 1.8 },
 		Guandao_L1 = { 0.15 }, Guandao_L2 = { 0.15 }, Guandao_L3 = { 0.183 }, Guandao_Heavy = { 0.383 }, Guandao_Running = { 0.217 },
 		Guandao_Art = { 0.317 },
 	}),
 	IronBull = table.freeze({ -- assets/animations/opening_cast/bull/manifest.json: each contact is the move's first active frame
-		Strike = { 0.5 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, ColossalHammer = { 1.8 },
+		Strike = { 0.5 }, Pursuit = { 1.0 }, LightningSpear = { 0.8, 1.5, 2.2 }, ThunderQuickstep = { 1.0 }, IronCharge = { 1.5 }, ColossalHammer = { 1.8 },
 		IronBullMaul_L1 = { 0.217 }, IronBullMaul_L2 = { 0.167 }, IronBullMaul_L3 = { 0.317 }, IronBullMaul_Heavy = { 0.517 }, IronBullMaul_Running = { 0.283 },
 		IronBullMaul_Art = { 0.433 },
 	}),
@@ -141,7 +143,7 @@ end
 Rules.TurnRate = 220
 -- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75.
 Rules.TurnRates = table.freeze({ SlumberingTitan = 75 } :: { [string]: number })
-Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true } :: { [string]: boolean })
+Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true } :: { [string]: boolean })
 function Rules.turning(look: string, yawRate: number, current: string?): (string?, number)
 	if not Rules.Turns[look] then return nil, 1 end
 	local deg = math.deg(yawRate)
@@ -235,6 +237,7 @@ function Rules.slots(look: string, phase: number): { string }
 	local set = sets and Attacks[sets[math.clamp(phase, 1, #sets)]]
 	for _, move in set or {} do table.insert(list, move.Id) end
 	for _, id in Rules.Melee[look] or {} do table.insert(list, id) end
+	if Rules.Pursuit[look] then table.insert(list, "Pursuit") end
 	for _, move in (Rules.OathMoves[look] and Attacks[Rules.OathMoves[look]]) or {} do
 		if not table.find(list, move.Id) then table.insert(list, move.Id) end
 	end

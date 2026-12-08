@@ -8,7 +8,7 @@ local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulati
 local Motion = {}
 type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
-	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit? }
+	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number? }
 local flights: { [number]: Flight } = {}
 -- The server owns every boss root at all times (Studio queue 22c, 8 Dec 2026: the Titan's root was owned by the player's
 -- client, moved in steps with no velocity, and froze his stride). Anchoring a part drops SetNetworkOwner(nil); unanchored
@@ -150,7 +150,9 @@ local function wallStop(e: any, from: Vector3, to: Vector3): Vector3
 	local ground = Workspace:Raycast(Vector3.new(x, from.Y + 2, z), Vector3.new(0, -(stand + 60), 0), params)
 	return Vector3.new(x, if ground then ground.Position.Y + stand else from.Y, z)
 end
-function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?)
+-- `depart` (a server time before impact, BossAnimationRules.departAt): the root holds at its start until then, so a
+-- travel clip's planted anticipation does not glide, and the whole move is flown between depart and impact.
+function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if not e then return end
@@ -169,8 +171,8 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	end
 	flights[id] = { From = e.Root.Position, To = target, Start = now, Impact = impact, Clear = clear,
 		Kind = kind, Perch = perch,
-		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then aerialHeight or 28 elseif kind == "Teleport" then 0 else 4,
-		Anchored = e.Root.Anchored, Face = face }
+		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then aerialHeight or 28 elseif kind == "Teleport" then 0 elseif kind == "Lunge" then aerialHeight or 4 else 4,
+		Anchored = e.Root.Anchored, Face = face, Depart = if depart then math.clamp(depart, now, math.max(now, impact - 0.01)) else nil }
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
 end
@@ -196,7 +198,8 @@ end
 function Motion.step(id: number, now: number)
 	local flight, e = flights[id], Characters.GetEntity(id)
 	if not flight or not e then return end
-	local t = math.clamp((now - flight.Start) / math.max(flight.Impact - flight.Start, 0.01), 0, 1)
+	local leave = flight.Depart or flight.Start
+	local t = math.clamp((now - leave) / math.max(flight.Impact - leave, 0.01), 0, 1)
 	-- Hang above a pillar/ceiling, then commit to the marked landing point.
 	local point = flight.From:Lerp(flight.To, t) + Vector3.new(0, math.sin(math.pi * t) * flight.Height, 0)
 	if flight.Kind == "Teleport" then point = if t < 0.75 then flight.From else flight.To end

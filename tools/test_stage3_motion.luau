@@ -889,7 +889,9 @@ do
 		local model = { Name = "Boss", GetAttribute = function(_, n) return attrs[n] end, SetAttribute = function(_, n, v) attrs[n] = v end,
 			FindFirstChild = function() return nil end, FindFirstChildOfClass = function() return humanoid end }
 		local env = environment({ Parent = { PlaybackScale = PlaybackScale } })
-		env.game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = bossRules }, Simulation = { AnimationTiming = Timing } } } end }
+		-- no flying look here: BossFlight answers nothing (tools/test_wyrm_flight.luau covers it)
+		local flight = { Looks = {}, contacts = function() return nil end, deferredStart = function() return nil end }
+		env.game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = bossRules, BossFlight = flight }, Simulation = { AnimationTiming = Timing } } } end }
 		local Boss = luau.load(fs.readFile("src/client/Controllers/BossAnimations.luau"), { debugName = "Boss", environment = env })()
 		Boss.action(model, false, "Smash", "Heavy", Boss.now() + 0.5)
 		Boss.sync(model)

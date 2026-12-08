@@ -114,14 +114,14 @@
     "slot": "IronBull_P1_IronBullMaul_Running"
   },
   "IronBull_P1_IronCharge": {
-    "id": "rbxassetid://102543133535746",
-    "keyframes": 64,
+    "id": "rbxassetid://79351970650054",
+    "keyframes": 65,
     "length": 2.299999952316284,
     "slot": "IronBull_P1_IronCharge"
   },
   "IronBull_P1_LightningSpear": {
-    "id": "rbxassetid://95875821026131",
-    "keyframes": 83,
+    "id": "rbxassetid://126122517031956",
+    "keyframes": 89,
     "length": 3,
     "slot": "IronBull_P1_LightningSpear"
   },
@@ -174,10 +174,16 @@
     "slot": "IronBull_P1_Oath_IronBullMaul_Running"
   },
   "IronBull_P1_Oath_LightningSpear": {
-    "id": "rbxassetid://123298361485152",
-    "keyframes": 83,
+    "id": "rbxassetid://108334904758017",
+    "keyframes": 89,
     "length": 3,
     "slot": "IronBull_P1_Oath_LightningSpear"
+  },
+  "IronBull_P1_Oath_Pursuit": {
+    "id": "rbxassetid://77813030057026",
+    "keyframes": 57,
+    "length": 1.899999976158142,
+    "slot": "IronBull_P1_Oath_Pursuit"
   },
   "IronBull_P1_Oath_RunForward": {
     "id": "rbxassetid://123929257784800",
@@ -192,8 +198,8 @@
     "slot": "IronBull_P1_Oath_Strike"
   },
   "IronBull_P1_Oath_ThunderQuickstep": {
-    "id": "rbxassetid://136443768204803",
-    "keyframes": 52,
+    "id": "rbxassetid://125762891786390",
+    "keyframes": 54,
     "length": 1.7999999523162842,
     "slot": "IronBull_P1_Oath_ThunderQuickstep"
   },
@@ -208,6 +214,12 @@
     "keyframes": 25,
     "length": 1,
     "slot": "IronBull_P1_PostureBreak"
+  },
+  "IronBull_P1_Pursuit": {
+    "id": "rbxassetid://78440834880178",
+    "keyframes": 58,
+    "length": 1.899999976158142,
+    "slot": "IronBull_P1_Pursuit"
   },
   "IronBull_P1_RunForward": {
     "id": "rbxassetid://130518110269015",
@@ -246,8 +258,8 @@
     "slot": "IronBull_P1_Strike"
   },
   "IronBull_P1_ThunderQuickstep": {
-    "id": "rbxassetid://79971975594696",
-    "keyframes": 52,
+    "id": "rbxassetid://115425949136461",
+    "keyframes": 54,
     "length": 1.7999999523162842,
     "slot": "IronBull_P1_ThunderQuickstep"
   },
@@ -256,6 +268,18 @@
     "keyframes": 57,
     "length": 2,
     "slot": "IronBull_P1_Transform"
+  },
+  "IronBull_P1_TurnLeft": {
+    "id": "rbxassetid://101859554159184",
+    "keyframes": 28,
+    "length": 0.8999999761581421,
+    "slot": "IronBull_P1_TurnLeft"
+  },
+  "IronBull_P1_TurnRight": {
+    "id": "rbxassetid://88601464457196",
+    "keyframes": 28,
+    "length": 0.8999999761581421,
+    "slot": "IronBull_P1_TurnRight"
   },
   "IronBull_P1_WalkBackward": {
     "id": "rbxassetid://106713913389035",

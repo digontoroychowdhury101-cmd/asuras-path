@@ -624,7 +624,7 @@ check("status names the stand-ins honestly", AnimRules.status("GrandmasterShen",
 	and string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "Fallback:CreatureMotion 0/8", 1, true) ~= nil)
 local all = {}
 for _, action in AnimRules.slots("IronBull", 1) do all["AsuraBossAnimation_IronBull_" .. action] = "rbxassetid://9" end
-check("status reports a fully authored actor (Bull: 5 + 6 maul/shield swings + Zhao's 2 on the oath)", AnimRules.status("IronBull", 1, "R15", attrs(all)) == "Authored 13/13")
+check("status reports a fully authored actor (Bull: 5 + 6 maul/shield swings + Pursuit + Zhao's 2 on the oath)", AnimRules.status("IronBull", 1, "R15", attrs(all)) == "Authored 14/14")
 check("the Bull's swings are their own slots, in WeaponSchema order", #AnimRules.Melee.IronBull == 6 and AnimRules.Melee.IronBull[1] == Weapons.get("IronBullMaul").Light[1].Id
 	and AnimRules.Melee.IronBull[6] == Weapons.get("IronBullMaul").WeaponArt.Id)
 local guandao = Weapons.get("Guandao")
@@ -632,13 +632,47 @@ check("Zhao's Guandao swings are their own slots, in WeaponSchema order", #AnimR
 	and AnimRules.Melee.GeneralZhao[3] == guandao.Light[3].Id and AnimRules.Melee.GeneralZhao[4] == guandao.Heavy.Id
 	and AnimRules.Melee.GeneralZhao[6] == guandao.WeaponArt.Id)
 local zhaoSlots = AnimRules.slots("GeneralZhao", 1)
-check("Zhao requests the brief's keys, the Bull's two on the oath included", #zhaoSlots == 13 and table.find(zhaoSlots, "IronCharge")
+check("Zhao requests the brief's keys, Pursuit and the Bull's two on the oath included", #zhaoSlots == 14 and table.find(zhaoSlots, "Pursuit") and table.find(zhaoSlots, "IronCharge")
 	and table.find(zhaoSlots, "ColossalHammer") and table.find(zhaoSlots, "Transform") and table.find(zhaoSlots, "Guandao_Art"))
 for action, list in AnimRules.Contacts.GeneralZhao do
 	check("Zhao's " .. action .. " contacts are a slot with rising times", (table.find(zhaoSlots, action) ~= nil) and list[1] > 0
 		and (list[2] == nil or list[2] > list[1]))
 end
 local spearMove = Attacks.Zhao[1]
+-- The Twins step round on their own turn clips (0.9 s loops authored at 220 deg/s) instead of pivoting on planted feet.
+for _, twin in { "GeneralZhao", "IronBull" } do
+	local turn, rate = AnimRules.turning(twin, math.rad(-220), nil)
+	check(twin .. " steps round at 220 deg/s on its TurnRight clip", turn == "TurnRight" and math.abs(rate - 1) < 1e-6)
+end
+-- The Twins' travel clips hold their root through the planted anticipation and leave at the move's Depart (9 Dec glide
+-- fix). The server scales Depart with the windup as the client scales the clip, so it matches only while each windup is
+-- the clip's first contact; test_boss_depart.luau drives BossMotion itself.
+local function find(list, id) for _, m in list do if m.Id == id then return m end end return nil end
+local departs = { { Attacks.Zhao, "LightningSpear", 0.4 }, { Attacks.Zhao, "ThunderQuickstep", 0.6 }, { Attacks.Bull, "IronCharge", 0.95 } }
+for _, row in departs do
+	local m = find(row[1], row[2])
+	check(row[2] .. " leaves at " .. row[3] .. " s, inside its windup", m ~= nil and m.Depart == row[3] and m.Depart < m.Windup)
+	for _, twin in { "GeneralZhao", "IronBull" } do
+		check(twin .. "'s " .. row[2] .. " clip contact is the windup Depart is scaled by", m ~= nil
+			and math.abs(AnimRules.Contacts[twin][row[2]][1] - m.Windup) < 1e-6)
+	end
+end
+check("Iron Charge's bound is 7 studs high", (find(Attacks.Bull, "IronCharge") :: any).AerialHeight == 7)
+local twinsGap = World.Bosses.TwinSentinels.Phases[1].GapCloser
+check("the Twins' Pursuit leaves 0.6 s into its 1 s windup, on the clip's contact", twinsGap ~= nil and twinsGap.Depart == 0.6
+	and math.abs(AnimRules.Contacts.GeneralZhao.Pursuit[1] - 1) < 1e-6)
+for id, b in World.Bosses do
+	if id == "TwinSentinels" then continue end
+	for _, p in b.Phases do
+		check(id .. "'s gap closer keeps the old glide (no Depart until its owner opts in)", p.GapCloser == nil or p.GapCloser.Depart == nil)
+		for _, m in p.Attacks or {} do
+			check(id .. "'s " .. m.Id .. " has no Depart", (m :: any).Depart == nil)
+		end
+	end
+end
+check("BossTactics passes the gap closer's Depart to Pursuit", string.find(src("src/server/Services/BossTactics.luau"), "Depart = closer.Depart", 1, true) ~= nil)
+check("BossAttackService scales a move's Depart with its windup", string.find(src("src/server/Services/BossAttackService.luau"),
+	"now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01)", 1, true) ~= nil)
 check("the Lightning Spear clip's thrusts sit on the server's pulse spacing", spearMove.Id == "LightningSpear"
 	and math.abs(AnimRules.Contacts.GeneralZhao.LightningSpear[1] - spearMove.Windup) < 1e-6
 	and math.abs(AnimRules.Contacts.GeneralZhao.LightningSpear[2] - AnimRules.Contacts.GeneralZhao.LightningSpear[1] - spearMove.Interval) < 1e-6
@@ -764,8 +798,10 @@ local function fakeActor(look, rig, attributes)
 	function a:FindFirstChildOfClass(c) return if c == "Humanoid" then humanoid else nil end
 	return a
 end
+-- no flying look here: BossFlight answers nothing (tools/test_wyrm_flight.luau covers it)
+local FLIGHT_STUB = { Looks = {}, contacts = function() return nil end, deferredStart = function() return nil end }
 local Dispatch = Scene.load("src/client/Controllers/BossAnimations.luau", {
-	game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
+	game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
 	script = { Parent = { PlaybackScale = { of = function() return 1, 1 end } } },
 	Instance = { new = function() return { Destroy = function() end } end },
 	Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Action = 2, Action4 = 4 } } })

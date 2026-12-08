@@ -214,10 +214,16 @@ local function cookCollision(part: MeshPart, fidelity: Enum.CollisionFidelity)
 	cooked:Destroy()
 end
 
--- Lamp heads of merged lanterns (one MeshPart, no __Glow sub): the glass centre in studs from the mesh centre.
-local LAMP_HEADS: { [string]: Vector3 } = {
-	Frost_Lantern_One__Stone = Vector3.new(0, 2.93, -0.1),
+-- Lamp heads of merged lanterns (one MeshPart, no __Glow sub): the glass centre in studs from the mesh centre, one light per head.
+-- The Ossuary tower's Glow_Lanterns sub holds six court-face niche lanterns and the stair's; only the pair flanking the porch is lit,
+-- marked LanternEarly so it reads warm from dusk as the tower's focal point (LANDMARK-BUILD-SPEC composition rule; Studio 6d found the
+-- tower cold at dusk). Each head is the niche lantern's centre (glTF x +-26, y 8.7) 1 stud out from the court face (z 72.4), taken
+-- from the sub's bounding-box centre (0, 132.99, 34.0) with x and z negated as the import does.
+local LAMP_HEADS: { [string]: { Vector3 } } = {
+	Frost_Lantern_One__Stone = { Vector3.new(0, 2.93, -0.1) },
+	Frost_OssuaryBellTower__Glow_Lanterns = { Vector3.new(26, -124.29, -39.4), Vector3.new(-26, -124.29, -39.4) },
 }
+local EARLY_LAMPS: { [string]: boolean } = { Frost_OssuaryBellTower__Glow_Lanterns = true }
 
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.
 local function meshTemplate(key: string, entry: any): Instance?
@@ -265,17 +271,20 @@ local function meshTemplate(key: string, entry: any): Instance?
 	end
 	-- ROUTE_STUDY 7.1: a lantern merged into one MeshPart (Snowfields' MeshParts budget) has no __Glow sub, so the same light hangs
 	-- on an attachment at its glass, given in studs from the mesh centre (frost_lantern_one.py's report.json, glass_centre).
-	local lamp = if tpl then LAMP_HEADS[key] else nil
-	if tpl and lamp then
+	local lamps = if tpl then LAMP_HEADS[key] else nil
+	if tpl and lamps then
 		if tpl.Parent ~= nil then tpl = tpl:Clone() end
-		local head = Instance.new("Attachment")
-		head.Name, head.Position = "LampHead", lamp
-		head.Parent = tpl
-		local light = Instance.new("PointLight")
-		light.Name, light.Color, light.Range, light.Brightness = "LanternLight", Color3.fromRGB(255, 172, 92), 20, 1.6
-		light.Shadows, light.Enabled = false, false
-		light.Parent = head
-		CollectionService:AddTag(light, "AsuraLanternLight")
+		for i, lamp in lamps do
+			local head = Instance.new("Attachment")
+			head.Name, head.Position = if i == 1 then "LampHead" else "LampHead" .. i, lamp
+			head.Parent = tpl
+			local light = Instance.new("PointLight")
+			light.Name, light.Color, light.Range, light.Brightness = "LanternLight", Color3.fromRGB(255, 172, 92), 20, 1.6
+			light.Shadows, light.Enabled = false, false
+			if EARLY_LAMPS[key] then light:SetAttribute("LanternEarly", true) end
+			light.Parent = head
+			CollectionService:AddTag(light, "AsuraLanternLight")
+		end
 	end
 	-- win-86 bioluminescence: mushroom caps breathe teal glowing spores after dusk. A faked glow (no light, research budget);
 	-- off and tagged here, OverworldAmbience lights the ones near the camera at night.

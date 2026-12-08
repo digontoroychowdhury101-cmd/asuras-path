@@ -9,6 +9,7 @@
 -- Lightning Spear's later thrusts, a deferred impact) re-times the running track instead of
 -- restarting it. A cancelling server state stops the attack and plays its reaction, if authored.
 local Rules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossAnimationRules)
+local Flight = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossFlight)
 local Timing = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.AnimationTiming)
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Animations = {}
@@ -20,8 +21,13 @@ local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- The gait layer: one Movement-priority track per actor, chosen from his planted root velocity and fighter state. It runs under the idle's joints and
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
-type Gait = { Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number }
+type Gait = { Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
+	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number? }
 local gaits: { [Model]: Gait } = {}
+-- A flying look's attack that would hold its first frame for long waits here (BossFlight.deferredStart) while the flight gait
+-- carries the body; it starts at StartAt so its first contact lands on Impact at speed 1.
+type Pending = { Action: string, Kind: string?, Impact: number, StartAt: number }
+local pending: { [Model]: Pending } = {}
 local warming: { [string]: boolean } = {}
 local warmedModels: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -78,7 +84,7 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 	track.Priority = (Enum.AnimationPriority :: any)[resolved.Priority]
 	track.Looped = resolved.Looped
 	local entry: Playing = { Signature = sig, Key = resolved.Key, Source = resolved.Source, Track = track }
-	local contacts = authored and impact and (Rules.Contacts[look] or {})[action]
+	local contacts = authored and impact and ((Rules.Contacts[look] or {})[action] or Flight.contacts(look, action))
 	if contacts then
 		local now = Animations.now()
 		local position, speed, hold = Rules.startPlan(contacts[1], impact - now)
@@ -161,10 +167,18 @@ local function stopGait(gait: Gait)
 	gait.Track, gait.Action, gait.Id = nil, nil, nil
 end
 
+-- A flying look's gait clip must be its own: Rules.resolve treats a flight action as an attack (no loop, a Strike fallback).
+local function flightClip(model: Model, humanoid: Humanoid, look: string, phase: number, action: string): Rules.Resolved?
+	local resolved = Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
+	if resolved.Key ~= look .. "_P" .. phase .. "_" .. action and resolved.Key ~= look .. "_" .. action then return nil end
+	return resolved
+end
+
 local function syncGait(model: Model, state: string?)
 	local root, humanoid = model:FindFirstChild("HumanoidRootPart"), model:FindFirstChildOfClass("Humanoid")
 	local look, phase = signature(model)
-	if not root or not root:IsA("BasePart") or not humanoid or not Rules.Locomotion[look] then return end
+	local flying = Flight.Looks[look]
+	if not root or not root:IsA("BasePart") or not humanoid or not (Rules.Locomotion[look] or flying) then return end
 	local gait = gaits[model]
 	if not gait then
 		gait = { Velocity = Vector3.zero, Rate = 1 }
@@ -173,56 +187,77 @@ local function syncGait(model: Model, state: string?)
 	local clock, at = os.clock(), root.Position
 	local dt = clock - (gait.At or clock)
 	if gait.Last and dt > 0 then
-		local v = (at - gait.Last) / dt
-		v = Vector3.new(v.X, 0, v.Z)
-		if v.Magnitude < 60 then gait.Velocity = gait.Velocity:Lerp(v, math.clamp(dt * 12, 0, 1)) end -- a teleport is not a gait
+		local raw = (at - gait.Last) / dt
+		local v = Vector3.new(raw.X, 0, raw.Z)
+		if v.Magnitude < (if flying then flying.MaxSpeed else 60) then -- a teleport is not a gait
+			local k = math.clamp(dt * 12, 0, 1)
+			gait.Velocity = gait.Velocity:Lerp(v, k)
+			gait.Vy = (gait.Vy or 0) + (raw.Y - (gait.Vy or 0)) * k
+		end
 	end
 	gait.Last, gait.At = at, clock
-	local entry = playing[model]
-	local busy = reacted[model] ~= nil or (entry ~= nil and entry.Track ~= nil and entry.Track.IsPlaying and not string.find(entry.Key, "_Idle", 1, true))
-	if busy then
-		if gait.Track then stopGait(gait) end
-		return
-	end
-	local speed = gait.Velocity.Magnitude
-	local look3 = root.CFrame.LookVector
-	local forward, right = 0, 0
-	if speed > 1e-3 then
-		local travel = gait.Velocity / speed
-		forward, right = travel:Dot(look3), travel:Dot(root.CFrame.RightVector)
-	end
-	local action, rate = Rules.gait(look, speed, model:GetScale(), forward, right, state, gait.Action, phase)
 	local _, yaw = root.CFrame:ToOrientation()
 	if gait.Yaw and dt > 0 then
 		local turned = (yaw - gait.Yaw + math.pi) % (2 * math.pi) - math.pi
 		gait.YawRate = (gait.YawRate or 0) + (turned / dt - (gait.YawRate or 0)) * math.clamp(dt * 12, 0, 1)
 	end
 	gait.Yaw = yaw
-	if not action then -- standing still and being turned: he steps round rather than pivoting on planted feet
-		local turning, turnRate = Rules.turning(look, gait.YawRate or 0, gait.Action)
-		if turning then action, rate = turning, turnRate end
+	local entry = playing[model]
+	local busy = reacted[model] ~= nil or (entry ~= nil and entry.Track ~= nil and entry.Track.IsPlaying and not string.find(entry.Key, "_Idle", 1, true))
+	-- aloft: anchored by BossMotion, or climbing or falling fast (BossBones' rule). An edge the gait owns plays its take-off or
+	-- landing; one inside an attack is the attack's own (each aerial clip launches and lands itself).
+	local airborne = false
+	if flying then
+		airborne = root.Anchored or math.abs(gait.Vy or 0) > flying.AirVy
+		if gait.Air ~= airborne then
+			gait.EdgeAt = if gait.Air ~= nil and not busy then clock else nil
+			gait.Air = airborne
+		end
+	end
+	if busy then
+		if gait.Track then stopGait(gait) end
+		return
+	end
+	local speed = gait.Velocity.Magnitude
+	local action: string?, rate: number
+	if flying then
+		action, rate = Flight.gait(look, airborne, speed, model:GetScale(), gait.YawRate or 0, gait.Action, if gait.EdgeAt then clock - gait.EdgeAt else nil)
+	else
+		local look3 = root.CFrame.LookVector
+		local forward, right = 0, 0
+		if speed > 1e-3 then
+			local travel = gait.Velocity / speed
+			forward, right = travel:Dot(look3), travel:Dot(root.CFrame.RightVector)
+		end
+		action, rate = Rules.gait(look, speed, model:GetScale(), forward, right, state, gait.Action, phase)
+		if not action then -- standing still and being turned: he steps round rather than pivoting on planted feet
+			local turning, turnRate = Rules.turning(look, gait.YawRate or 0, gait.Action)
+			if turning then action, rate = turning, turnRate end
+		end
 	end
 	if not action then
 		if gait.Track then stopGait(gait) end
 		return
 	end
-	local resolved = Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
-	if resolved.Id ~= gait.Id then
+	local resolved = if flying then flightClip(model, humanoid, look, phase, action)
+		else Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
+	local id = resolved and resolved.Id
+	if id ~= gait.Id then
 		stopGait(gait)
 		local animator = humanoid:FindFirstChildOfClass("Animator")
-		if not resolved.Id or not animator then
+		if not resolved or not id or not animator then
 			gait.Action = action
 			return
 		end
 		local animation = Instance.new("Animation")
-		animation.AnimationId = resolved.Id
+		animation.AnimationId = id
 		local ok, track = pcall(function() return animator:LoadAnimation(animation) end)
 		animation:Destroy()
 		if not ok then return end
 		track.Priority = Enum.AnimationPriority.Movement
-		track.Looped = resolved.Looped
+		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
 		track:Play(0.2, 1, rate * PlaybackScale.of(model, clock))
-		gait.Track, gait.Id, gait.Action, gait.Rate = track, resolved.Id, action, rate
+		gait.Track, gait.Id, gait.Action, gait.Rate = track, id, action, rate
 		return
 	end
 	gait.Action = action
@@ -322,6 +357,7 @@ end
 -- current look and phase; a phase change re-resolves (and re-reads overrides).
 syncFrame = function(model: Model, state: string?)
 	local reaction = state and Rules.Reactions[state]
+	if reaction or state == "KO" then pending[model] = nil end
 	if not reaction then
 		reacted[model] = nil
 	elseif reacted[model] ~= state then
@@ -336,6 +372,12 @@ syncFrame = function(model: Model, state: string?)
 		end
 		local resolved = play(model, reaction)
 		if not resolved or not resolved.Id then play(model, "Idle") end
+		return
+	end
+	local due = pending[model]
+	if due and Animations.now() >= due.StartAt then
+		pending[model] = nil
+		play(model, due.Action, due.Kind, due.Impact)
 		return
 	end
 	local _, _, sig = signature(model)
@@ -369,6 +411,23 @@ end
 function Animations.action(model: Model, transform: boolean, move: string?, kind: string?, impact: number?)
 	if syncPhase(model, nil) then return end
 	local action = if transform then "Transform" elseif move and move ~= "" then move else "Strike"
+	local waiting = pending[model]
+	if waiting and waiting.Action == action and type(impact) == "number" then
+		-- a later cue of the waiting move (the Orbit's dive): the clip plays on to it at speed 1 from the first contact
+		if impact < waiting.Impact then waiting.Impact, waiting.StartAt = impact, waiting.StartAt - (waiting.Impact - impact) end
+		return
+	end
+	pending[model] = nil
+	local running = playing[model]
+	local again = running ~= nil and running.Move == action and running.Track ~= nil and running.Track.IsPlaying
+	if not transform and not again and type(impact) == "number" then -- a repeat cue of a playing move re-times it below
+		local look = signature(model)
+		local startAt = Flight.deferredStart(look, action, impact, Animations.now())
+		if startAt then
+			pending[model] = { Action = action, Kind = kind, Impact = impact, StartAt = startAt }
+			return
+		end
+	end
 	local current = playing[model]
 	local track = current and current.Track
 	if current and track and track.IsPlaying and current.Move == action and current.Contacts and current.First and type(impact) == "number" then
@@ -409,6 +468,11 @@ function Animations.prune()
 			reacted[model] = nil
 		end
 	end
+	for model in pending do
+		if not model.Parent then
+			pending[model] = nil
+		end
+	end
 end
 function Animations.clear()
 	for model in playing do
@@ -420,5 +484,6 @@ function Animations.clear()
 		gaits[model] = nil
 	end
 	table.clear(reacted)
+	table.clear(pending)
 end
 return Animations

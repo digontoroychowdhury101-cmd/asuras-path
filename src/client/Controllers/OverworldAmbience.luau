@@ -23,6 +23,9 @@ Ambience.Size = Vector3.new(110, 40, 110)
 -- Lantern lights: the server puts one off PointLight tagged LANTERN_TAG on every lantern __Glow sub (SliceDressingService.Template);
 -- they follow rates.Lanterns (0 by day, 1 after dusk), checked every LANTERN_STEP seconds so newly streamed lanterns join in.
 local LANTERN_TAG, LANTERN_STEP = "AsuraLanternLight", 0.5
+-- A landmark's focal lanterns (attribute LanternEarly: the Ossuary tower's porch pair) run at EarlyGain times the level, so they show
+-- from early dusk and are full by sunset, while the others wait for deep dusk. Still shadowless and at the same full brightness.
+Ambience.EarlyGain = 3
 Ambience.LanternBrightness = 1.6
 
 local NS, NK, CS = NumberSequence.new, NumberSequenceKeypoint.new, ColorSequence.new
@@ -127,9 +130,10 @@ end
 local function lanterns(level: number, at: Vector3?)
 	neon(level)
 	for _, light in CollectionService:GetTagged(LANTERN_TAG) do
-		local on = level > 0.05
+		local lv = if light:GetAttribute("LanternEarly") then math.min(1, level * Ambience.EarlyGain) else level
+		local on = lv > 0.05
 		if light.Enabled ~= on then light.Enabled = on end
-		if on then light.Brightness = Ambience.LanternBrightness * level end
+		if on then light.Brightness = Ambience.LanternBrightness * lv end
 	end
 	for _, e in CollectionService:GetTagged(CAP_TAG) do
 		local part = e.Parent

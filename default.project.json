@@ -257,6 +257,9 @@
           "BossAnimationRules": {
             "$path": "src/shared/BossAnimationRules.luau"
           },
+          "BossFlight": {
+            "$path": "src/shared/BossFlight.luau"
+          },
           "ClothSim": {
             "$path": "src/shared/ClothSim.luau"
           },
@@ -415,6 +418,9 @@
           },
           "ForecourtCue": {
             "$path": "src/shared/ForecourtCue.luau"
+          },
+          "SealedGateCue": {
+            "$path": "src/shared/SealedGateCue.luau"
           },
           "HearthScene": {
             "$path": "src/shared/HearthScene.luau"
@@ -1102,6 +1108,9 @@
         "ForecourtCue": {
           "$path": "src/client/Controllers/ForecourtCue.client.luau"
         },
+        "SealedGateCue": {
+          "$path": "src/client/Controllers/SealedGateCue.client.luau"
+        },
         "HearthScene": {
           "$path": "src/client/Controllers/HearthScene.client.luau"
         },
@@ -1441,6 +1450,9 @@
             },
             "FighterAnimations": {
               "$path": "src/client/Controllers/FighterAnimations.luau"
+            },
+            "RootFollow": {
+              "$path": "src/client/Controllers/RootFollow.luau"
             },
             "QiVfx": {
               "$path": "src/client/Controllers/QiVfx.luau"

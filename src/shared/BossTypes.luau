@@ -6,6 +6,7 @@ export type Attack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Motion: Motion?, Element: string?, Unblockable: boolean?,
+	Depart: number?, -- BossAttackCatalog: seconds into the windup a Lunge's root leaves
 }
-export type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion }
+export type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 return table.freeze({})

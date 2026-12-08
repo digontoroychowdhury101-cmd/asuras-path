@@ -1,0 +1,92 @@
+{
+  "AzureWyrm_P1_AzureTail": {
+    "id": "rbxassetid://116542900540008",
+    "keyframes": 48,
+    "length": 2.4000000953674316
+  },
+  "AzureWyrm_P1_Death": {
+    "id": "rbxassetid://86806851929887",
+    "keyframes": 50,
+    "length": 2.5999999046325684
+  },
+  "AzureWyrm_P1_DescendingThunder": {
+    "id": "rbxassetid://81779591432323",
+    "keyframes": 109,
+    "length": 4
+  },
+  "AzureWyrm_P1_Glide": {
+    "id": "rbxassetid://86858367988242",
+    "keyframes": 29,
+    "length": 2.799999952316284
+  },
+  "AzureWyrm_P1_GlideBankLeft": {
+    "id": "rbxassetid://72753260781991",
+    "keyframes": 27,
+    "length": 2.799999952316284
+  },
+  "AzureWyrm_P1_GlideBankRight": {
+    "id": "rbxassetid://139332895774675",
+    "keyframes": 27,
+    "length": 2.799999952316284
+  },
+  "AzureWyrm_P1_HeavenlyBreathRun": {
+    "id": "rbxassetid://107618709153146",
+    "keyframes": 140,
+    "length": 6.849999904632568
+  },
+  "AzureWyrm_P1_Hover": {
+    "id": "rbxassetid://113422840579473",
+    "keyframes": 79,
+    "length": 4.800000190734863
+  },
+  "AzureWyrm_P1_Idle": {
+    "id": "rbxassetid://105815559125987",
+    "keyframes": 18,
+    "length": 5.199999809265137
+  },
+  "AzureWyrm_P1_Land": {
+    "id": "rbxassetid://86708324716649",
+    "keyframes": 26,
+    "length": 1.600000023841858
+  },
+  "AzureWyrm_P1_Orbit": {
+    "id": "rbxassetid://73360947659222",
+    "keyframes": 83,
+    "length": 4.800000190734863
+  },
+  "AzureWyrm_P1_PostureBreak": {
+    "id": "rbxassetid://70695882654773",
+    "keyframes": 54,
+    "length": 2.5
+  },
+  "AzureWyrm_P1_RunForward": {
+    "id": "rbxassetid://132077844846437",
+    "keyframes": 22,
+    "length": 0.699999988079071
+  },
+  "AzureWyrm_P1_StormVanish": {
+    "id": "rbxassetid://124545417110642",
+    "keyframes": 79,
+    "length": 4.300000190734863
+  },
+  "AzureWyrm_P1_Strike": {
+    "id": "rbxassetid://95336730853505",
+    "keyframes": 22,
+    "length": 1.399999976158142
+  },
+  "AzureWyrm_P1_Takeoff": {
+    "id": "rbxassetid://77252422360470",
+    "keyframes": 36,
+    "length": 1.2999999523162842
+  },
+  "AzureWyrm_P1_WalkForward": {
+    "id": "rbxassetid://128818702246126",
+    "keyframes": 34,
+    "length": 1.100000023841858
+  },
+  "AzureWyrm_P1_WingSweep": {
+    "id": "rbxassetid://91873962103238",
+    "keyframes": 61,
+    "length": 2.5999999046325684
+  }
+}

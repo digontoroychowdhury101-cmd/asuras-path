@@ -23,10 +23,15 @@ Planted feet cannot track a flight of any length at constant speed. The distance
 is fixed by the telegraph. So each move becomes an anticipation with planted feet, the root held still, then one airborne
 bound that lands on the impact. With no foot on the ground while the root travels, nothing slides at any distance.
 
-**Server side (not yet done; Combat Systems or the BossMotion owner):** add a `Depart` to each of these moves, the
-second of the windup at which the flight leaves. Motion.begin takes it, and Motion.step holds the root at From until
-Depart, then lerps from Depart to Impact. A 0.4 s flight with the 4-stud hop matches Roblox gravity (apex = g t^2 / 8 =
-3.9 studs at g = 196.2).
+**Server side (done 9 Dec, heavy.lock 48b, to the orchestrator's 02:43 layout):** each move carries a `Depart`, the
+second of the windup at which the flight leaves.
+- `BossMotion.begin` takes an optional depart. `step` holds the root at From until then, then lerps to Impact. With nil
+  the behaviour is unchanged (`tools/test_boss_depart.luau` proves the nil path).
+- `BossAttackService` passes `now + Depart * (impact - now) / Windup`. The client plays the clip at windup / (impact -
+  now), so the departure scales the same way and stays on the clip's lift-off.
+- Pursuit takes `Depart = closer.Depart` from the phase's GapCloser. Only the Twins' GapCloser sets 0.6; other bosses
+  keep the glide until their owners opt in.
+- A 0.4 s flight with the 4-stud hop matches Roblox gravity (apex = g t^2 / 8 = 3.9 studs at g = 196.2).
 
 | Move | Depart | Flight | Height |
 |---|---|---|---|
@@ -67,20 +72,40 @@ republish. The Ox's library (`bull_lib`) leans forward correctly.
 - The Ox has no Blender preview on Windows, because `Bull_v1_Game.glb` and `pieces.json` are Mac-era build outputs.
   Its visual check is the Studio recording after upload.
 
-**Next:**
-- heavy.lock 48: Zhao's contact sheets, then verify_all, then the commit.
-- The upload slot.
-- The ledgers and the registry.
-- The Rules entries: Contacts `Pursuit = { 1.0 }` for both looks, and Turns for GeneralZhao and IronBull.
-- The test counts.
-- A Studio check, recorded and critiqued by agy.
-- The server's `Depart`, which Combat Systems owns.
+**Status 03:50, 9 Dec:** clips landed in 48 (03efcd05). The upload, Rules entries and server Depart land in 48b.
+- Studio slot twinsup (03:18): the six new clips are uploaded and read back; the ledgers hold Zhao 61 and the Ox 49.
+  The shared folder binds 218 with Skarn's 18. Development v531 is saved.
+- Registration rule (orchestrator, 9 Dec): registration patches into Studio's AsuraBossAnimations only add or replace
+  their own named entries, and never rebuild the folder. twinsup appended its six and set AnimationIds only. The
+  Titan's 14, missing from Studio's folder before it, return in the Titan's own slot.
+- Play probe (`work/twins48/play/probe_log_0313.txt`): 19 lunges, all 19 held at 0.00 studs before Depart, 14
+  travelled. The Ox's IronCharge covered 16 to 44 studs and his Pursuit 42.
+- agy critique of the recording (24 stills, 8.0 to 19.5 s; most lunges were off-screen or occluded, so the probe log is
+  the count):
+  - Agrees on the two fully visible bounds. Zhao (14.5 to 16.0 s) and the Ox (17.0 to 18.5 s) hold their ground, then
+    leave in one airborne bound. No pre-departure glide, slide or sinking is visible.
+  - The Ox lands on the maul impact. Zhao lands crouched with the blade high, then stands to thrust: the landing pops
+    instead of carrying into the strike.
+  - Anticipation poses are under-staged. Zhao waits nearly upright, the Ox with the maul low.
+  - A 20 to 44 stud bound in under half a second makes the Ox read catapulted, not heavy.
+  - A possible gap between the Ox's shin armour and hoof on the lifted leg (18.0 s). Unchecked; it may be the sculpt's
+    seam.
+  - Outside these clips: the Twins overlap each other and Zhao's guandao clips through the Ox. "THE BELLWOOD" overlaps
+    the boss bars, and the PERILOUS banner covers heads.
+
+**Next (follow-ups, not in 48b):**
+- Stage the anticipations deeper: Zhao coiled and low, the Ox's maul drawn back.
+- Carry Zhao's landing into the thrust.
+- Cap or slow the Ox's long bounds, so he reads heavy: the owner's call on IronCharge range.
+- Re-sign Zhao's library lean.
+- Keep the Twins apart (separation), and fix the banner and title overlaps.
 
 ## 2. Turning
 
-BossAnimationRules.Turns lists only Shen, so the Twins pivot on planted feet. Zhao's TurnLeft and TurnRight clips use
-Shen's convention: the server turns the root, and the clip holds the LowerTorso yaw and steps the feet. They are unused.
-The Ox has no turn clips. The fix is to author the Ox's TurnLeft and TurnRight, then add both looks to Rules.Turns.
+Rules.Turns now lists GeneralZhao and IronBull beside Shen (48b). Both use Shen's convention: the server turns the
+root, and the clip holds the LowerTorso yaw and steps the feet, a 0.9 s loop at 220 deg/s. The Ox's TurnLeft and
+TurnRight were authored in 48. In the recording's 0.5 s stills the Ox's turns read as a pivot; a frame-by-frame look
+is still owed.
 
 ## Rules
 

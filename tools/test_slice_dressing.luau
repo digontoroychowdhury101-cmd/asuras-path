@@ -1370,6 +1370,23 @@ else
 	check("a merged lantern's light hangs on a LampHead attachment above the mesh centre, tagged and off", head ~= nil and head:IsA("Attachment")
 		and head.Position.Y > 1 and mlight ~= nil and mlight.Enabled == false and not mlight.Shadows and mlight:HasTag("AsuraLanternLight")
 		and merged:FindFirstChildOfClass("PointLight") == nil and merged.Parent == nil)
+	check("an ordinary merged lantern's light is not a focal one", mlight ~= nil and mlight:GetAttribute("LanternEarly") == nil and merged:FindFirstChild("LampHead2") == nil)
+	-- Studio 6d: the Ossuary tower read cold at dusk. Its Glow_Lanterns sub lights only the two niche lanterns flanking the porch, low on
+	-- the court face, both marked LanternEarly; no light on the stair lanterns inside.
+	models["rbxassetid://5010"] = { 9064 }
+	local tower = Service3.Template("Frost_OssuaryBellTower__Glow_Lanterns", { MeshId = "rbxassetid://9064", Asset = "rbxassetid://5010" })
+	local towerLights, symmetric = {}, true
+	for _, d in (if tower then tower:GetDescendants() else {}) do
+		if d:IsA("PointLight") then table.insert(towerLights, d) end
+	end
+	local h1, h2 = tower and tower:FindFirstChild("LampHead"), tower and tower:FindFirstChild("LampHead2")
+	if h1 and h2 then
+		symmetric = math.abs(h1.Position.X + h2.Position.X) < 1e-3 and math.abs(h1.Position.Y - h2.Position.Y) < 1e-3 and math.abs(h1.Position.Z - h2.Position.Z) < 1e-3
+	end
+	check("the Ossuary tower lights two porch-niche lanterns: low, mirrored, tagged, shadowless, early", #towerLights == 2 and h1 ~= nil and h2 ~= nil and symmetric
+		and h1.Position.Y < -120 and math.abs(math.abs(h1.Position.X) - 26) < 0.5 and math.abs(h1.Position.Z) > 37
+		and towerLights[1]:HasTag("AsuraLanternLight") and towerLights[2]:HasTag("AsuraLanternLight") and not towerLights[1].Shadows and not towerLights[2].Shadows
+		and towerLights[1].Enabled == false and towerLights[1]:GetAttribute("LanternEarly") == true and towerLights[2]:GetAttribute("LanternEarly") == true)
 	-- win-86 bioluminescence: a mushroom's __Caps sub carries one glow-spore emitter (no light), off and tagged AsuraGlowCap.
 	models["rbxassetid://5005"] = { 9052 }
 	local caps = Service3.Template("Mushroom_Cluster__Caps", { MeshId = "rbxassetid://9052", Asset = "rbxassetid://5005" })

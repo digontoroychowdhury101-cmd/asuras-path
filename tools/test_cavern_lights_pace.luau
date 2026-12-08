@@ -110,6 +110,25 @@ end
 check("the paced build is identical to the unpaced one (instances, order, places, colours, lights, fills)", same)
 check("the build stays off-world while it pauses (the caller parents it)", model.Parent == nil)
 
+-- The iris shaft (9 Dec): one 26-150 stud quad drew a hard-edged tan slab over the approach. Now nested faint beams with a
+-- narrow foot, each faded out by half the drop, so the roots and roofs below keep their own values.
+local shafts = {}
+for _, d in refModel:GetDescendants() do
+	if d.ClassName == "Beam" and d.Name:find("^IrisShaft") then table.insert(shafts, d) end
+end
+local narrow, faded, faint = #shafts > 0, #shafts > 0, #shafts > 0
+for _, b in shafts do
+	narrow = narrow and b.Width0 <= 20 and b.Width1 <= 60
+	for _, k in b.Transparency.Keypoints do
+		if k.Time >= 0.5 and k.Value < 1 then faded = false end
+		if k.Value < 0.8 then faint = false end
+	end
+end
+check("the iris shaft is nested beams, not one hard-edged quad (" .. #shafts .. ")", #shafts >= 3)
+check("every shaft layer is narrow (at most 20 at the pupil, 60 at the lake)", narrow)
+check("every shaft layer has faded out by half the drop", faded)
+check("every shaft layer is faint on its own (transparency at least 0.8)", faint)
+
 -- The defaults: a budget of a few milliseconds, paused through task.wait, timed by os.clock.
 check("LightsBudget is a few milliseconds", source:find("World.LightsBudget = 0.004", 1, true) ~= nil)
 check("World.Yield defaults to task.wait", source:find("World.Yield = function() task.wait() end", 1, true) ~= nil)

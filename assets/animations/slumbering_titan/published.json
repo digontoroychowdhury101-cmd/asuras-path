@@ -1,71 +1,71 @@
 {
   "SlumberingTitan_P1_CryptHand": {
-    "id": "rbxassetid://91175186196364",
-    "keyframes": 73,
+    "id": "rbxassetid://98963543414079",
+    "keyframes": 72,
     "length": 3.200000047683716
   },
   "SlumberingTitan_P1_Death": {
-    "id": "rbxassetid://102492506137037",
-    "keyframes": 70,
+    "id": "rbxassetid://84301132498986",
+    "keyframes": 73,
     "length": 2.5999999046325684
   },
   "SlumberingTitan_P1_Idle": {
-    "id": "rbxassetid://130740531486705",
+    "id": "rbxassetid://103754578603731",
     "keyframes": 15,
     "length": 4
   },
   "SlumberingTitan_P1_MagmaWake": {
-    "id": "rbxassetid://117908084276544",
-    "keyframes": 105,
+    "id": "rbxassetid://99841316383129",
+    "keyframes": 111,
     "length": 3.799999952316284
   },
   "SlumberingTitan_P1_PostureBreak": {
-    "id": "rbxassetid://71163759206480",
-    "keyframes": 54,
+    "id": "rbxassetid://110268333315982",
+    "keyframes": 53,
     "length": 3.4000000953674316
   },
   "SlumberingTitan_P1_RunForward": {
-    "id": "rbxassetid://128428453301475",
+    "id": "rbxassetid://96234599423120",
     "keyframes": 29,
     "length": 0.9200000166893005
   },
   "SlumberingTitan_P1_StrafeLeft": {
-    "id": "rbxassetid://91021681410453",
+    "id": "rbxassetid://126792338378491",
     "keyframes": 39,
     "length": 1.2999999523162842
   },
   "SlumberingTitan_P1_StrafeRight": {
-    "id": "rbxassetid://71857281719014",
+    "id": "rbxassetid://101091262733576",
     "keyframes": 40,
     "length": 1.2999999523162842
   },
   "SlumberingTitan_P1_Strike": {
-    "id": "rbxassetid://118689971591265",
+    "id": "rbxassetid://126881763060545",
     "keyframes": 60,
     "length": 2
   },
   "SlumberingTitan_P1_TurnLeft": {
-    "id": "rbxassetid://96254705633417",
+    "id": "rbxassetid://134580677554056",
     "keyframes": 34,
     "length": 1.100000023841858
   },
   "SlumberingTitan_P1_TurnRight": {
-    "id": "rbxassetid://123499378864770",
+    "id": "rbxassetid://80972703961799",
     "keyframes": 34,
     "length": 1.100000023841858
   },
   "SlumberingTitan_P1_WalkBackward": {
-    "id": "rbxassetid://82789612492035",
+    "id": "rbxassetid://78794308024648",
     "keyframes": 43,
     "length": 1.399999976158142
   },
   "SlumberingTitan_P1_WalkForward": {
-    "id": "rbxassetid://90370986589972",
+    "id": "rbxassetid://96726033575757",
     "keyframes": 40,
     "length": 1.2999999523162842
   },
   "SlumberingTitan_P1_WorldTremor": {
-    "id": "rbxassetid://99227838270012",
+    "id": "rbxassetid://99492666642895",
     "keyframes": 86,
     "length": 3.700000047683716
   }
