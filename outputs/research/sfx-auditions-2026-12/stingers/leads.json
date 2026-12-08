@@ -59,7 +59,19 @@
   "pick": "a",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "13_Stinger_Intro_Baize_pre.ogg",
+   "lead_s": 1.41,
+   "swell_s": 1.36,
+   "gap_s": 0.04,
+   "curve_exponent": 2.6,
+   "colour": "opening low-pass",
+   "end_level_db": -7.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Intro_Titan": {
   "intended_hit_s": 1.5,
@@ -90,7 +102,19 @@
   "pick": "a",
   "lead_s": 0.02,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "14_Stinger_Intro_Titan_pre.ogg",
+   "lead_s": 1.374,
+   "swell_s": 1.314,
+   "gap_s": 0.04,
+   "curve_exponent": 1.6,
+   "colour": "slowed",
+   "end_level_db": -5.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Intro_Wu": {
   "intended_hit_s": 1.4,
@@ -183,7 +207,19 @@
   "pick": "a",
   "lead_s": 0.42,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "17_Stinger_Intro_Wyrm_pre.ogg",
+   "lead_s": 0.915,
+   "swell_s": 0.87,
+   "gap_s": 0.04,
+   "curve_exponent": 3.2,
+   "colour": "plain",
+   "end_level_db": -6.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.415,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Phase_Shen": {
   "intended_hit_s": 0.9,
@@ -214,7 +250,19 @@
   "pick": "a",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "18_Stinger_Phase_Shen_pre.ogg",
+   "lead_s": 0.91,
+   "swell_s": 0.86,
+   "gap_s": 0.04,
+   "curve_exponent": 2.0,
+   "colour": "slowed",
+   "end_level_db": -4.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Phase_Baize": {
   "intended_hit_s": 0.99,
@@ -245,7 +293,19 @@
   "pick": "a",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "19_Stinger_Phase_Baize_pre.ogg",
+   "lead_s": 0.857,
+   "swell_s": 0.807,
+   "gap_s": 0.04,
+   "curve_exponent": 3.0,
+   "colour": "opening low-pass",
+   "end_level_db": -5.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Phase_Wu": {
   "intended_hit_s": 0.55,
@@ -307,7 +367,19 @@
   "pick": "a",
   "lead_s": 0.34,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "21_Stinger_Enrage_Twins_pre.ogg",
+   "lead_s": 0.577,
+   "swell_s": 0.532,
+   "gap_s": 0.04,
+   "curve_exponent": 1.4,
+   "colour": "plain",
+   "end_level_db": -4.5,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.335,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Sig_Shen": {
   "intended_hit_s": 0.5,
@@ -338,7 +410,19 @@
   "pick": "b",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "22_Stinger_Sig_Shen_pre.ogg",
+   "lead_s": 0.51,
+   "swell_s": 0.46,
+   "gap_s": 0.04,
+   "curve_exponent": 2.4,
+   "colour": "plain",
+   "end_level_db": -6.5,
+   "from_take": "b",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Sig_Baize": {
   "intended_hit_s": 0.74,
@@ -400,7 +484,19 @@
   "pick": "a",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "24_Stinger_Sig_Titan_pre.ogg",
+   "lead_s": 0.44,
+   "swell_s": 0.28,
+   "gap_s": 0.15,
+   "curve_exponent": 1.8,
+   "colour": "slowed",
+   "end_level_db": -5.5,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Sig_Wu": {
   "intended_hit_s": 0.5,
@@ -431,7 +527,19 @@
   "pick": "a",
   "lead_s": 0.14,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "25_Stinger_Sig_Wu_pre.ogg",
+   "lead_s": 0.505,
+   "swell_s": 0.4,
+   "gap_s": 0.1,
+   "curve_exponent": 2.8,
+   "colour": "opening low-pass",
+   "end_level_db": -8.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.135,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Sig_Bull": {
   "intended_hit_s": 0.6,
@@ -462,7 +570,19 @@
   "pick": "b",
   "lead_s": 0.01,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "26_Stinger_Sig_Bull_pre.ogg",
+   "lead_s": 0.497,
+   "swell_s": 0.337,
+   "gap_s": 0.15,
+   "curve_exponent": 2.2,
+   "colour": "slowed",
+   "end_level_db": -5.0,
+   "from_take": "b",
+   "pick_trimmed_before_hit_s": 0.0,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Sig_Wyrm": {
   "intended_hit_s": 0.8,
@@ -493,7 +613,19 @@
   "pick": "a",
   "lead_s": 0.06,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "preroll": {
+   "file": "27_Stinger_Sig_Wyrm_pre.ogg",
+   "lead_s": 0.729,
+   "swell_s": 0.684,
+   "gap_s": 0.04,
+   "curve_exponent": 3.5,
+   "colour": "plain",
+   "end_level_db": -6.0,
+   "from_take": "a",
+   "pick_trimmed_before_hit_s": 0.055,
+   "method": "the pick's own decay after its hit (from +0.12 s), reversed, shaped, then the gap and the pick unchanged"
+  }
  },
  "Stinger_Ult_Supernova": {
   "intended_hit_s": 4.7,

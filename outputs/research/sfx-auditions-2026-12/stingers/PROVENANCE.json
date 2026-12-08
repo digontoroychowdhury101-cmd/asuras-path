@@ -650,5 +650,65 @@
    "lead_s": 0.04,
    "shape": "opens on the hit"
   }
- ]
+ ],
+ "preroll": {
+  "what": "Offline pre-rolls for the 11 short front-loaded picks (orchestrator's ruling, 9 Dec 02:07): preroll.py builds a reversed swell of each pick's own tail, then the prompt's gap (exact silence; 40 ms, 100 ms for Sig_Wu, 150 ms for Sig_Bull and Sig_Titan), then the pick. Curve, length, colour and level vary per stinger; each swell's loudest 10 ms sits 4 to 11 dB under its hit. No credits. The pick and the pre-roll version sit side by side for the creator; leads.json gives each pre-roll's lead.",
+  "files": {
+   "Stinger_Intro_Baize": {
+    "file": "preroll/13_Stinger_Intro_Baize_pre.ogg",
+    "lead_s": 1.41,
+    "sha256": "5da2cbb3e1be204c53fbe96e180ba0e32e246900ddd25a74630d78928035597d"
+   },
+   "Stinger_Intro_Titan": {
+    "file": "preroll/14_Stinger_Intro_Titan_pre.ogg",
+    "lead_s": 1.374,
+    "sha256": "f6e3721c1888e6b6b30ad0a512db69e048ffb9008c831d901235c187fb386e13"
+   },
+   "Stinger_Intro_Wyrm": {
+    "file": "preroll/17_Stinger_Intro_Wyrm_pre.ogg",
+    "lead_s": 0.915,
+    "sha256": "cc3fcc8d15d9065ff52aee48d2103735e0c3da8a4279e4e9e73eab53ac904848"
+   },
+   "Stinger_Phase_Shen": {
+    "file": "preroll/18_Stinger_Phase_Shen_pre.ogg",
+    "lead_s": 0.91,
+    "sha256": "88764208c122f5412638f1988b2c3142bf31b545d9a08943dfb81e9662a387dc"
+   },
+   "Stinger_Phase_Baize": {
+    "file": "preroll/19_Stinger_Phase_Baize_pre.ogg",
+    "lead_s": 0.857,
+    "sha256": "13db65725b96be5d64701f5039bbdf9bc7eda9e32cd56c69ce130f111ddec893"
+   },
+   "Stinger_Enrage_Twins": {
+    "file": "preroll/21_Stinger_Enrage_Twins_pre.ogg",
+    "lead_s": 0.577,
+    "sha256": "e149200735b2b37dea866d70be855f47a3d5c7fdf0dfd68909b44b7b87e8bce4"
+   },
+   "Stinger_Sig_Shen": {
+    "file": "preroll/22_Stinger_Sig_Shen_pre.ogg",
+    "lead_s": 0.51,
+    "sha256": "ee5dc741aa30675040c6192069fe6624fa520868fe490d49f4015061c7d41f29"
+   },
+   "Stinger_Sig_Titan": {
+    "file": "preroll/24_Stinger_Sig_Titan_pre.ogg",
+    "lead_s": 0.44,
+    "sha256": "33eb38f329ffc5e9e6fb7e22579aad078acbb89e7cd84f6bddcd16397686d493"
+   },
+   "Stinger_Sig_Wu": {
+    "file": "preroll/25_Stinger_Sig_Wu_pre.ogg",
+    "lead_s": 0.505,
+    "sha256": "46814fee5bbcaa2729411da90164f5d031a91a40571beb85e9db1c5e5af6d80a"
+   },
+   "Stinger_Sig_Bull": {
+    "file": "preroll/26_Stinger_Sig_Bull_pre.ogg",
+    "lead_s": 0.497,
+    "sha256": "bad85bc5476cc538c57dcfde0843c680ad170401526724bc4a18e3786472393a"
+   },
+   "Stinger_Sig_Wyrm": {
+    "file": "preroll/27_Stinger_Sig_Wyrm_pre.ogg",
+    "lead_s": 0.729,
+    "sha256": "f1b21c5d4ae1c187967088dc259158302b8fe6c28f6cc8ec166d948fb2283375"
+   }
+  }
+ }
 }

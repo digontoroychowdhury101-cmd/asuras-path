@@ -158,6 +158,9 @@ The inventory (section 4B) lists the themes and their musical direction.
 - Each stinger master records `lead`, the seconds from the start of the file to its peak, measured from the waveform once it is generated.
 - Made 9 Dec: 2 takes each, 416 credits (SFX v3 bills about 3.3 credits per second per take). Takes, picks and leads are in `outputs/research/sfx-auditions-2026-12/stingers/` (`leads.json`).
 - SFX v3 mostly ignores a prompt's timed riser. Of the 18 stingers meant to build to a late hit, 5 picks do (Intro Shen 1.20 s, Intro Wu 0.70 s, Intro Twins 1.14 s, Phase Wu 0.58 s, Sig Baize 0.66 s). The other 13, both ultimates included, open on or near the hit, so they sync but carry no anticipation. The four victory and reward stingers open on the hit, as intended.
+- The 11 short front-loaded picks (intros for Baize, Titan and Wyrm; phase changes for Shen and Baize; the Twins' enrage; signatures for Shen, Titan, Wu, Bull and Wyrm) also have a pre-roll version: a reversed swell of the take's own tail, then the prompt's silent gap, then the hit. These cost no credits and sit in `stingers/preroll/` beside the picks. Each has its own lead in `leads.json`. The creator picks one version per stinger, and any rejected pre-roll gets a riser retake.
+- Supernova and Blazing Sun get generated risers (4.7 s and 5.1 s), joined to their existing hits at the cue time.
+- **Wiring rule: no doubled build.** When a move's own sound already has a windup swell, its stinger plays the front-loaded pick, not the pre-roll. Sig_Bull is the case today: the ColossalHammer mix carries the windup and the quiet gap before contact.
 - The cue fires at `shape time − lead`.
 - The 2-frame cuts (`Kit.Flash` with `speedlines_radial`) get 40 to 50 ms of silence first: the theme ducks 12 dB for that gap, and the stinger's peak lands on frame 1.
 
