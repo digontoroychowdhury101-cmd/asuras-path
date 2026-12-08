@@ -1,0 +1,1 @@
+{"move": "ult", "fires": [0.54], "note": "v6 test only: fire times estimated from the v6 capture (about 7 frames a second, so about +-0.15 s) from frame-difference onsets and the stills; replace with styl-vfx measured beats for v8"}

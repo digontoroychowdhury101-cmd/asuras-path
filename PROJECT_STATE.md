@@ -1,3 +1,4 @@
+9 Dec 00:50, elevenlabs-sfx: hero move sound layers built from batch 4C (ink X, jade dash, crimson ultimate; vfx/hero/HERO_SOUND.md) with a beats-driven mixer; test mixes muxed on the v6 hero videos (work/vfx-audio/hero). Next: rerun on styl-vfx's v8 hero beats; uploads wait for the creator's gate.
 9 Dec 00:36, landmark loop entry 50: the Titan's Underhall is on (centre Y 159); the drawn slate at 154 is the floor, rock packs 18 under it, and the fall guard reads it. Twins court: far stair broken, its braziers cold, smoke over the pier braziers, fill lanterns dimmed. verify_all SUCCESS. Next: Studio 6d, then the Underhall check.
 
 9 Dec 00:30, expansion H3 (38c): M3-01's crack now reads as one zig-zag seam from the left (slabs lean in the face's plane and join end to end), with two new checks; verify_all SUCCESS. Next: the crack look and the swing steps in the next M3-01 Studio item.
