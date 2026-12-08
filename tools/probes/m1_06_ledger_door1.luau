@@ -1,7 +1,10 @@
 -- Studio Play probe for expansion card M1-06 (the Chapter's ledger, Door 1, acceptance 8).
 -- Paste this as the Source of a temporary Script in ServerScriptService during a one-player Play.
 -- The probe starts at LedgerAsk and can use an existing captain flag. Read the result from Log and Done.
--- A temporary client copy sends the real DialogueIntent choices and observes the objective and Frostmere notice.
+-- The client half sends the real DialogueIntent choices and observes the objective and Frostmere notice. A server
+-- script cannot set RunContext, so copy this file to m1_06.server.luau and m1_06.client.luau and inject both with
+-- tools/qa/qa_inject.py, server first (the suffix picks Script or LocalScript in PlayerScripts). The halves meet on
+-- ReplicatedStorage.M1_06_ProbeRelay.
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
 local RS = game:GetService("ReplicatedStorage")
@@ -18,7 +21,8 @@ local function waitFor(fn, seconds, interval)
 end
 
 if Run:IsClient() then
-	local relay = script:WaitForChild("ProbeRelay")
+	local relay = RS:WaitForChild("M1_06_ProbeRelay", 60)
+	if not relay then return end
 	local shared = RS:WaitForChild("AsurasPath")
 	local dialogue = shared.Net:WaitForChild("DialogueIntent")
 	local Rules = require(shared.Shared.DialogueRules)
@@ -144,12 +148,11 @@ local ok, err = pcall(function()
 	pe.Root.Anchored = true
 	pe.Fighter.KOProtected = true
 
+	local stale = RS:FindFirstChild("M1_06_ProbeRelay")
+	if stale then stale:Destroy() end
 	local relay = Instance.new("RemoteEvent")
-	relay.Name = "ProbeRelay"
-	client = script:Clone()
-	client.Name = "LedgerDoor1Client"
-	client.RunContext = Enum.RunContext.Client
-	relay.Parent = client
+	relay.Name = "M1_06_ProbeRelay"
+	client = relay
 	local ready, closed, objective, refusal, packet
 	local notices = {}
 	clientLink = relay.OnServerEvent:Connect(function(player, kind, a, b, c)
@@ -168,8 +171,8 @@ local ok, err = pcall(function()
 			objective = a == true
 		end
 	end)
-	client.Parent = assert(p:WaitForChild("PlayerGui", 20), "no PlayerGui")
-	assert(waitFor(function() return ready end, 30), "client dialogue listener did not start")
+	relay.Parent = RS
+	assert(waitFor(function() return ready end, 60), "client half did not start: inject this file again as .client.luau")
 
 	local function at(point)
 		local spot = point + Vector3.new(0, 2, 4)
@@ -255,8 +258,11 @@ local ok, err = pcall(function()
 	end
 	local function openFight(e, id, label)
 		for strike = 1, 4 do
-			if not waitFor(playerIdle, 8, 0) then
-				snap(e, id, label .. " player never ready for Light")
+			-- Strike in the foe's open frames: in its Startup or Active its swing lands first and the Light never connects.
+			if not waitFor(function()
+				return playerIdle() and (OPEN[e.Fighter.State] or e.Fighter.State == "KO")
+			end, 8, 0) then
+				snap(e, id, label .. " player and foe never open for a Light")
 				return false
 			end
 			faceFoe(e)
@@ -303,6 +309,12 @@ local ok, err = pcall(function()
 				continue
 			end
 			faceFoe(e)
+			if before == nil and e.Fighter.ActiveHP > e.Fighter.MaxHP * 0.5 then
+				-- Ordinary foes have no knots and survive a full-health deathblow (60% of max). Wear them to half
+				-- health first, as a real fight would (Combat Systems, 8 Dec).
+				e.Fighter.ActiveHP = e.Fighter.MaxHP * 0.5
+				log("NOTE " .. step .. ": worn to half health before the break")
+			end
 			if e.Fighter.State ~= "StanceBroken" then
 				Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
 			end
