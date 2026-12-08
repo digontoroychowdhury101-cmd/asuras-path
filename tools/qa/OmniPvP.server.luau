@@ -135,6 +135,13 @@ local ok, err = xpcall(function()
 	local mark, hp = #events, b.Fighter.ActiveHP
 	act(A, "Light", toward(a, b))
 	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "aimed Jian light hits the other client", { before = hp, after = b.Fighter.ActiveHP })
+	-- Point blank (batch 9): the blade starts 4.2 studs ahead of the root, so before the arm was swept a light pressed
+	-- this close passed through the foe. Fails on builds before batch 9.
+	place(2.5, 0); idle(a)
+	mark = #events
+	act(A, "Light", toward(a, b))
+	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "the same light from 2.5 studs hits (point blank)",
+		{ whiffs = count("Whiff", A.UserId, nil, mark), gap = math.floor((a.Root.Position - b.Root.Position).Magnitude * 10 + 0.5) / 10 })
 	place(4.5, 0); idle(a)
 	mark = #events
 	local x, z = toward(a, b)
