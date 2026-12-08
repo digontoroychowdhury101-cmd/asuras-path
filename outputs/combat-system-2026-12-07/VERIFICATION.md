@@ -146,6 +146,8 @@ Known limits, from the review (`REVIEW_LOG.md`): out of a dash, a foe carried th
 
 Not covered: enemies and duels use the same code, so an enemy's light now also lands on a player hugging it; no balance read has been taken. The client's debug outline still draws the blade only.
 
+**Full local verify, 8 Dec 15:47:19 to 15:51:34 AEDT: SUCCESS on `a822116c`.** That commit is batch 9 with its review fixes, the mobile-deferral record and a merge of mainline `489d70a3`. `verify_all` ran all 14 steps in this worktree under heavy.lock (queue entry 30) and built `work/verify.rbxlx` (432 mapped sources). A first hold at 15:45:02 on `2f0f7304` failed at step 10 after 19 seconds: `tools/test_review_regressions.luau` stubs `weaponSegment` by hand and had no stub for batch 9's `armRoot`. One stub line fixed it (21 checks pass). This is static and local evidence only; batch 9 has not been read in Studio.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
