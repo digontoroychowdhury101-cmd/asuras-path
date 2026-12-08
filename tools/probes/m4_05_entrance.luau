@@ -27,18 +27,40 @@
 --   local byId = {} for k, v in Audio do byId[v] = k end
 --   local t0 = nil
 --   local function stamp() return if t0 then string.format("%+.2f", os.clock() - t0) else "pre" end
---   local function watch(m)
---     if m:GetAttribute("AsuraEncounter") ~= "TwinSentinels" or m:GetAttribute("M405") then return end
+--   -- AsuraAnimationPlaying is set on the client's copy by BossAnimations.play, so only a client can see Zhao's Intro. The
+--   -- watcher attaches at once if AsuraEncounter is already set, and again whenever it changes (the attribute can arrive
+--   -- after the model); Animator.AnimationPlayed is a second source that logs the clip's asset id (Intro matched by id).
+--   local seen = {}
+--   local function hook(m)
+--     if m:GetAttribute("M405") then return end
 --     m:SetAttribute("M405", true)
+--     local function animator(an)
+--       an.AnimationPlayed:Connect(function(track)
+--         local id = track.Animation and track.Animation.AnimationId or "?"
+--         local intro = m:GetAttribute("AsuraBossAnimation_GeneralZhao_P1_Intro")
+--         if intro ~= nil and id == intro and t0 == nil then t0 = os.clock() end
+--         print("M4-05 animator", stamp(), m:GetAttribute("AsuraLookKey"), track.Name, id, if intro ~= nil and id == intro then "INTRO" else "")
+--       end)
+--     end
+--     for _, d in m:GetDescendants() do if d:IsA("Animator") then animator(d) end end
 --     m:GetAttributeChangedSignal("AsuraAnimationPlaying"):Connect(function()
 --       local a = tostring(m:GetAttribute("AsuraAnimationPlaying"))
---       if string.find(a, "GeneralZhao_P1_Intro|", 1, true) then t0 = os.clock() end
+--       if string.find(a, "GeneralZhao_P1_Intro|", 1, true) then t0 = os.clock(); print("M4-05 INTRO started", stamp()) end
 --       print("M4-05 clip", stamp(), m:GetAttribute("AsuraLookKey"), a)
 --     end)
 --     m.DescendantAdded:Connect(function(d)
+--       if d:IsA("Animator") then animator(d) end
 --       if d:IsA("Sound") then task.defer(function()
 --         print("M4-05 sound", stamp(), m:GetAttribute("AsuraLookKey"), byId[d.SoundId] or d.SoundId, string.format("pitch %.2f rolloff %d", d.PlaybackSpeed, d.RollOffMaxDistance))
 --       end) end
+--     end)
+--   end
+--   local function watch(m)
+--     if seen[m] then return end
+--     seen[m] = true
+--     if m:GetAttribute("AsuraEncounter") == "TwinSentinels" then hook(m) end
+--     m:GetAttributeChangedSignal("AsuraEncounter"):Connect(function()
+--       if m:GetAttribute("AsuraEncounter") == "TwinSentinels" then hook(m) end
 --     end)
 --   end
 --   for _, m in workspace:GetDescendants() do if m:IsA("Model") then watch(m) end end
@@ -95,7 +117,7 @@ local function check(name, condition, detail)
 end
 local function v3(v) return string.format("(%.1f, %.1f, %.1f)", v.X, v.Y, v.Z) end
 
-local s, saved, AI, Chars, pid, home, originalCue, keeper
+local s, saved, AI, Chars, pid, home, originalCue, keeper, traceConn
 local ok, err = pcall(function()
 	local SSS, RS, Players = game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), game:GetService("Players")
 	local Services = SSS.AsurasPath.Services
@@ -192,9 +214,96 @@ local ok, err = pcall(function()
 
 	-- Every boss cue as the game sends it (the wrapper only listens; restored at the end).
 	local events = {}
+
+	-- Per-frame trace of the entrance shot (O-06 item 4: why the Twins moved ~99 studs in a held 2.4 s shot). It starts
+	-- inside the BossIntro cue, so the first frame is the shot's start, and runs until 1 s after the shot ends. Per boss and
+	-- Heartbeat it samples: time from the shot start, root position (0.1), the step since the last frame, the velocity
+	-- magnitude, Root.Anchored, Humanoid MoveDirection and WalkSpeed, the fighter state, and whether a boss attack is in
+	-- flight. Only frames that moved more than 0.05 studs, plus each boss's first and last frame, are logged (at most 120
+	-- rows); a summary per boss names the biggest step and what was true on that frame.
+	local TRACE_ROWS, TRACE_MIN = 120, 0.05
+	local function startTrace(members, shot)
+		if traceConn then return end
+		local t0, endAt = os.clock(), os.clock() + shot + 1
+		local bosses = {}
+		for _, id in members do
+			local e = Chars.GetEntity(id)
+			if e and e.Root then
+				local label = if e.Model:GetAttribute("AsuraLookKey") == "IronBull" then "Ox" else "Zhao"
+				table.insert(bosses, { E = e, Label = label, Last = e.Root.Position, Total = 0, Frames = 0, Moving = 0, Rows = {}, Max = nil })
+			end
+		end
+		local logged = 0
+		local function sample(b, isFirst)
+			local e = b.E
+			if not e.Root.Parent then return nil end
+			local pos = e.Root.Position
+			local step = if isFirst then 0 else (pos - b.Last).Magnitude
+			b.Last = pos
+			b.Total += step
+			b.Frames += 1
+			local hum = e.Humanoid
+			local row = {
+				T = os.clock() - t0,
+				Label = b.Label,
+				Pos = Vector3.new(math.round(pos.X * 10) / 10, math.round(pos.Y * 10) / 10, math.round(pos.Z * 10) / 10),
+				Step = step,
+				Vel = e.Root.AssemblyLinearVelocity.Magnitude,
+				Anchored = e.Root.Anchored,
+				Move = if hum then hum.MoveDirection.Magnitude else nil,
+				Walk = if hum then hum.WalkSpeed else nil,
+				State = e.Fighter and e.Fighter.State or "?",
+				Attack = Attacks.lastImpact(e.Id) ~= nil,
+			}
+			if step > TRACE_MIN then b.Moving += 1 end
+			if not b.Max or step > b.Max.Step then b.Max = row end
+			return row
+		end
+		local function text(r)
+			return string.format("TRACE %s +%.3f pos %s step %.2f vel %.1f anchored %s move %s walk %s state %s attack %s", r.Label, r.T, v3(r.Pos), r.Step,
+				r.Vel, tostring(r.Anchored), if r.Move then string.format("%.2f", r.Move) else "none", if r.Walk then string.format("%.1f", r.Walk) else "none",
+				tostring(r.State), tostring(r.Attack))
+		end
+		local rows, lastRow = {}, {}
+		for _, b in bosses do
+			local r = sample(b, true)
+			if r then table.insert(rows, r); lastRow[b] = r end
+		end
+		traceConn = game:GetService("RunService").Heartbeat:Connect(function()
+			local done = os.clock() >= endAt
+			for _, b in bosses do
+				local r = sample(b, false)
+				if r then
+					lastRow[b] = r
+					if r.Step > TRACE_MIN then table.insert(rows, r) end
+				end
+			end
+			if not done then return end
+			traceConn:Disconnect()
+			traceConn = nil
+			log(string.format("TRACE shot %.1f s from the BossIntro cue, plus 1 s; rows are frames that moved over %.2f studs", shot, TRACE_MIN))
+			for _, b in bosses do if lastRow[b] and lastRow[b] ~= rows[#rows] then table.insert(rows, lastRow[b]) end end
+			for _, r in rows do
+				if logged >= TRACE_ROWS then log("TRACE rows capped at " .. TRACE_ROWS .. "; the summary below covers every frame"); break end
+				logged += 1
+				log(text(r))
+			end
+			for _, b in bosses do
+				local m = b.Max
+				log(string.format("TRACE SUMMARY %s: %d frames, %d moved over %.2f, total %.2f studs; biggest step %.2f at +%.3f (state %s, anchored %s, vel %.1f, move %s, walk %s, attack %s)",
+					b.Label, b.Frames, b.Moving, TRACE_MIN, b.Total, m and m.Step or 0, m and m.T or 0, m and tostring(m.State) or "?", m and tostring(m.Anchored) or "?",
+					m and m.Vel or 0, m and (if m.Move then string.format("%.2f", m.Move) else "none") or "?", m and (if m.Walk then string.format("%.1f", m.Walk) else "none") or "?",
+					m and tostring(m.Attack) or "?"))
+			end
+		end)
+	end
+
 	originalCue = Chars.Cue
 	Chars.Cue = function(kind, source, payload)
 		table.insert(events, { Kind = kind, Source = source, T = Chars.Now(), D = payload })
+		if kind == "BossIntro" and type(payload) == "table" and payload.boss == boss.Id and type(payload.members) == "table" then
+			pcall(startTrace, payload.members, payload.shot or 2.4)
+		end
 		return originalCue(kind, source, payload)
 	end
 	local start = standing()
@@ -306,6 +415,7 @@ end)
 if not ok then log("ERROR " .. tostring(err)) end
 -- Always: stop the health keeper, restore the cue path and the flags, end the fight unrewarded, go home.
 pcall(function() if keeper then keeper:Disconnect() end end)
+pcall(function() if traceConn then traceConn:Disconnect() end end)
 pcall(function() if originalCue and Chars then Chars.Cue = originalCue end end)
 pcall(function() if AI and AI.IsBossPresent("TwinSentinels") then AI.DespawnBoss("TwinSentinels") end end)
 task.wait(1.5) -- WorldService resets the court on its next tick
