@@ -934,3 +934,17 @@ Item 22 ran the new per-plant probe (37e6a05) in Play solo, from a git-archive o
 - **Probe fix:** FootPlants keeps attack frames (counted) and drops only airborne ones (BossBones' own rule: anchored, or |vy| > 12). It now reports each foot separately (slide, drift, sink, clearance). It counts glide frames, where the root moves more than 2 studs/s faster than its replicated velocity, the speed BossBones paces the stride from. The client counts frozen-leg frames, where the body moves but the thigh doesn't turn. `tools/test_foot_plants.luau` passes 44 of 44 and fails when either new rule is broken.
 
 Next: a rerun (item 22b, about 6 minutes, single client). If frozen-leg or glide frames show up, the next step is a BossBones diagnosis with Combat Systems, which owns the shared combat files.
+
+## Titan foot slip, rerun 22b (8 December 2026, 13:52 to 13:56): a frozen stride is seen, the cause is not yet known
+
+The fixed probe (db02371) ran in Play solo from a git-archive of db023715 (398 / 5,871,881 / 852804250, unchanged after cleanup), holding heavy.lock. Nothing was saved.
+
+- **Seen:** on this client the Titan's body moved on only 173 of 2,778 frames, yet travelled 318 studs, about 1.8 studs per moving frame. So he jumped rather than moved smoothly. His thigh didn't turn on 167 of those 173 frames. On 170 frames his root outran its replicated velocity, which BossBones uses to pace the stride. Frame-by-frame slip read 1.0 (median, p75 and p90). The legs hold still while the body is carried along in jumps.
+- **Fine:** 58 fps, no desync (0.00 studs), no sink (lowest toe +0.13). Only 1 plant was measured (left foot: slide 0.50, drift 0.50, sink 0, clearance +0.14 studs; right foot none), so there are no per-foot slip figures yet.
+- **Not yet told apart:**
+  - (a) *Slow server step.* Terrain generation was still running (2,109 of 4,356 tiles), and the PC was paging hard (18 MB free at worst, a median of 16,250 pages/s). In Play solo the server shares Studio's process, so a starved server would move him in steps.
+  - (b) *Replication.* His root's position reaches the client without interpolation and with no velocity.
+  - (c) *Gait.* BossBones reads his speed from `AssemblyLinearVelocity`, which is 0 on those frames, so the stride stops.
+
+  Only (c) would be ours to fix in the gait. Even then, the jumps themselves would show as stutter.
+- **Next (proposed as 22c, about 6 minutes):** log the server's Heartbeat rate during the sample, the client's gap between root updates, and the root's Anchored state and velocity on both sides. Sample once while terrain is still being written and once after all tiles are done. If the server rate is low only while terrain is written, it is a load artefact for perf-lag. If the jumps persist with the server at full rate, the possible gait fix is to pace the stride from the root's observed ground speed (position change over about 0.2 s) when its replicated velocity reads near zero. That change sits in BossBones, which the other bosses share, so it needs agreement first.
