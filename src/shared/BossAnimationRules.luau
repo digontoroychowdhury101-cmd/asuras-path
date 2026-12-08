@@ -68,6 +68,9 @@ Rules.Contacts = table.freeze({
 		Guandao_L1 = { 0.15 }, Guandao_L2 = { 0.15 }, Guandao_L3 = { 0.183 }, Guandao_Heavy = { 0.383 }, Guandao_Running = { 0.217 },
 		Guandao_Art = { 0.317 },
 	}),
+	SovereignWu = table.freeze({ -- assets/animations/sovereign_wu/manifest.json (both phases share the times)
+		Strike = { 0.5 }, SoulSpears = { 1.25 }, StarlessSingularity = { 1.8 }, BloodflameRitual = { 2.5 },
+	}),
 } :: { [string]: { [string]: { number } } })
 -- (2026-11-06) Seconds from a boss light swing's cue (BossSwing: the clip's first frame) to its impact, for looks whose lights must be readable.
 -- Measured: Shen's lights land 0.15 s after the cue (Guandao startup 12 frames / tempo 1.4), under a player's ~0.25 s reaction, so the cut

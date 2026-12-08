@@ -12,9 +12,11 @@ Suites run here with `work/bin/luau/luau.exe` (plain Luau, offline): `test_peril
 | LR | Local regression | Offline suites through real `CombatRules`, `CharacterService` chunks and fakes. Nothing about Studio physics, feel or latency |
 | S1 | Windows Studio, single client | Real engine and geometry, one client. Seeded, server-timed or ordinary input, labelled per run |
 | MP | Windows Studio, multiplayer | Two real local clients on one server. Loopback unless Studio network simulation is set |
-| DH | Device profiling and human play | Hardware, frame times, gamepad and touch, and a person's judgment of feel |
+| DH | Device profiling and human play | Hardware, frame times, gamepad, and a person's judgment of feel. Touch is deferred (see below) |
 
-**HUMAN** marks a case that needs a person playing. **HW** marks a case that needs real hardware (gamepad, phone). No automated run stands in for either.
+**HUMAN** marks a case that needs a person playing. **HW** marks a case that needs real hardware (a gamepad). No automated run stands in for either.
+
+**DEFERRED (mobile)** marks the touch or phone part of a case. The creator deferred all mobile work on 8 Dec 2026: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line". Those parts are not run and are not counted against this push. No touch-control work is added. Keyboard and mouse is the target, gamepad stays wherever it already works, and the mobile code that exists stays in place.
 
 Input classes: **ordinary** (real keys or scheduled OS clicks), **seeded** (placement, weapon, heal, KO protection set by a probe), **server-timed** (`OmniQA react`, `TwinsQA` runs: intent pushed on the server at an exact offset, `pressTime = now`, so it never exercises grace or client prediction), **live AI**.
 
@@ -29,9 +31,9 @@ Numbers used below (current values, `CombatSettings`): deflect window 100 ms plu
 | Id | Setup | Input | Expected | Class | Harness today / missing |
 |---|---|---|---|---|---|
 | CAM-01 | B1 monk 5 studs ahead, player Jian, **locked** | ordinary: hold each of 8 move directions, press Light | Committed yaw in `AsuraStrike` within 1° of the bearing to the monk in all 8 cases (lock beats stick). Never a Whiff while the monk is inside 7.5 studs | S1 | `OmniCombatProbe` trace. Missing: probe logging of sent aim beside committed yaw (the plan asks for it; the probe does not record sent aim yet) |
-| CAM-02 | Same, **unlocked**, camera held north | ordinary: 8 directions + Light; then Light with no move input | Light yaw = move-direction yaw ± 1° (0° windup budget). With no move input: camera look on keyboard, body facing on gamepad and touch. A swing 135° off the monk gives `Whiff` naming the monk | S1; DH **HW** for gamepad/touch | Same probe. Gamepad and touch need hardware |
+| CAM-02 | Same, **unlocked**, camera held north | ordinary: 8 directions + Light; then Light with no move input | Light yaw = move-direction yaw ± 1° (0° windup budget). With no move input: camera look on keyboard, body facing on gamepad and touch. A swing 135° off the monk gives `Whiff` naming the monk | S1; DH **HW** for gamepad; touch **DEFERRED (mobile)** | Same probe. Gamepad needs hardware |
 | CAM-03 (T-MX-04) | Two dummies at 45°, 90°, 135° from the first target (seeded) | seeded placement, ordinary L1 at X then L2 with stick at Y | Today: 0–24° link turn, so 45° whiffs. After C6: Jian budget 72°: 45° Hit; 90° Hit for L2 (70° arc) and Whiff for L1/L4 thrusts with yaw = previous commit + 72° ± 1°; 135° Whiff. Server yaw, client `FaceAttack` facing and trail agree within 1° | LR, S1 | **Missing:** no offline case exists (T-MX-04 was specified in November, never written). Add to `test_omni_combat` |
-| CAM-04 | Locked on A, B 60° to the side | ordinary mouse flick ≥ 45 px during L1 recovery, then L2 | Lock moves to B; L2 aims at B (within the link budget); a second flick inside 0.25 s is ignored; the swing already in windup keeps its aim | S1 (mouse); DH **HW** (stick ≥ 0.85, touch swipe) | **Missing:** the Studio injector reports stick flicks as keyboard (`OMNI_COMBAT.md` §4), so stick and touch switching have never run. Open since October (§5 Q5) |
+| CAM-04 | Locked on A, B 60° to the side | ordinary mouse flick ≥ 45 px during L1 recovery, then L2 | Lock moves to B; L2 aims at B (within the link budget); a second flick inside 0.25 s is ignored; the swing already in windup keeps its aim | S1 (mouse); DH **HW** (stick ≥ 0.85); touch swipe **DEFERRED (mobile)** | **Missing:** the Studio injector reports stick flicks as keyboard (`OMNI_COMBAT.md` §4), so stick and touch switching have never run. Open since October (§5 Q5) |
 | CAM-05 | Locked on A in front; swordsman B walks from 90° to 180° behind during the player's heavy windup | seeded placement, live AI | Light: 0° tracking. Jian heavy: tracks ≤ 40° then whiffs B. B's opener from behind: today ×1.5 critical and unguardable; after C9 (if adopted) lead + 0.2 s, no critical. Record whether any cue reaches the player | S1 | `OmniCombatProbe` + live AI |
 | CAM-06 | Locked target dies mid-swing | seeded KO of the target during the player's Startup | Lock drops that frame; the swing continues on its committed yaw; the next press aims by stick or camera; no snap toward the body; no Output errors | S1 | Missing: a probe op to KO the locked foe on cue |
 | CAM-07 | Locked target leaves range or streams out | seeded teleport to 85 studs; separately, stream-out | Lock drops above 80 studs; controls usable on the next frame; no auto re-lock when it streams back (documented). Attacks fall back to move direction | S1 | Teleport: `OmniCombatProbe`. Stream-out: missing (needs a place with streaming and a far target) |
@@ -74,7 +76,7 @@ Numbers used below (current values, `CombatSettings`): deflect window 100 ms plu
 | TIM-D09 | Shen HesitantMoon (1.3 s windup), Chimera RendingArc third pulse (+1.05 s) | server-timed early dodge (300 ms), on-time dodge | Early: Hit (i-frames expired). On time: Whiff. Delayed windup shows a hold pose | S1; **HUMAN** for the hold pose | `BossProbe` |
 | TIM-B01 | Press 0–140 ms transit into Recovery with 90 ms left | offline | Executes on the first legal tick; exactly one terminal record per seq | LR | T-IN-01, T-IN-05 |
 | TIM-B02 (T-MX-03) | Dash or roll out of a heavy, Light buffered during the dash | ordinary | Light starts at 132 ms (dash) or 216 ms (roll) after the grant; never Expired | LR, S1 | Partly offline; S1 missing |
-| TIM-B03 | Guard pressed in the first 150 ms of the player's own heavy | ordinary; touch | Feint (4 stamina) plus a deflect press. On touch a stray tap does the same | S1; DH **HW** | Touch needs a phone |
+| TIM-B03 | Guard pressed in the first 150 ms of the player's own heavy | ordinary; touch | Feint (4 stamina) plus a deflect press. On touch a stray tap does the same | S1; touch **DEFERRED (mobile)** | The touch half waits for the mobile work |
 | TIM-B04 | Light and Deflect on one tick; deflect from light hitstun after 100 ms | offline | Deterministic order; Deflect/Block legal after 100 ms of light hitstun, attack and dash not | LR | T-IN-04, T-HS |
 
 ### 1.4 Bosses
@@ -170,7 +172,7 @@ Ranked by likelihood × cost of a break. Each with the cheapest check that would
 | 4 | **Dodge feel in pulse trains** | C2 resets the chain on the server; the client still refuses to predict inside 1.25 s | TIM-D07 at 100 ms lag: dash body-move time from `Stage2Timing` |
 | 5 | **Armoured foes** (Warden, Grave-Robber and Toll Captains, Dao swordsmen, Zhao) under C4 | A parry no longer ends their swing; with two attackers this compounds | Seeded deflect of Guandao Heavy: attacker state (LR), then one human run on the Twins (BOS-T02) |
 | 6 | **Colosseum duels** | Every resolveHit change applies to PvP; refunds and counter-hits stack between players | `OmniPvP` 12 checks + MP-04 trade and evade cases |
-| 7 | **Touch and gamepad** | Guard-press feint on touch, stick flick lock switch, 30 fps press stamping against any gate tuned on a 60 fps PC | DH on a phone and a pad: 20 timed deflects each, hit rate recorded (**HW**, **HUMAN**) |
+| 7 | **Touch and gamepad** | Guard-press feint on touch, stick flick lock switch, 30 fps press stamping against any gate tuned on a 60 fps PC | DH on a pad: 20 timed deflects, hit rate recorded (**HW**, **HUMAN**). The phone half is **DEFERRED (mobile)** |
 | 8 | **Locked camera turn clock** | `CameraController` turns a locked body with uncorrected `StateElapsed`; C6 link turns make that visible | S1 trace: body yaw vs committed yaw during links, locked |
 | 9 | **AI defence** | AI presses once per incoming move at `impact − window/2`; C1 and C4 change what that earns; NPC dodgers would also earn C2 refunds | LR: AI react against a feinted heavy then a real one inside 300 ms |
 | 10 | **Text-marker test extraction** | Any CharacterService edit near the contact block can break four suites at load | Run the four suites after every CharacterService edit (LR, seconds) |
@@ -271,4 +273,4 @@ Every case below states the server-authority expectation. Class is LR unless not
 **DH (human and hardware: cannot be automated)**
 - **HUMAN:** the creator plays the baseline build before the change and the final build after: B1, one group, Shen. Separate feel notes for parry, dodge and strike.
 - **HUMAN:** BOS-T02 Twins, three runs.
-- **HW:** keyboard and mouse on this PC with frame times; a gamepad if one is attached; a phone for touch guard timing (20 deflects) and lock switching. Write down which of these were not run.
+- **HW:** keyboard and mouse on this PC with frame times; a gamepad if one is attached. Write down which of these were not run. The phone checks (touch guard timing, lock switching) are **DEFERRED (mobile)**.

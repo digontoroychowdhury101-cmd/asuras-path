@@ -1,0 +1,51 @@
+label candidate-57d9221b (side branch claude/combat-dodge-counter; not mainline)
+## item 19 monk, candidate piece 1 (B)
+protect true
+foe -1000001 Oath-Bound Monk Unarmed
+## B. live AI, dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.5 | press Dashing -> Dashing (gap 3.5, moved 0.0, foe Recovery Unarmed_L1)
+Unarmed_Art lead 0.033 | foe->me Evade 6.0 | contact 0.250 | me->foe None 0.0 | gap 3.5 | press Dashing -> Startup Jian_Running (gap 4.0, moved 2.0, foe Recovery Unarmed_Art), whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe Hit 8.0 | gap 3.6 | press Dashing -> Startup Jian_L1 (gap 3.7, moved 0.6, foe Idle)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe CounterHit 10.0 | gap 3.5 | press Dashing -> Startup Jian_L1 (gap 3.5, moved 0.6, foe Idle)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.6 | press Dashing -> Hitstun (gap 3.8, moved 1.4, foe Active Unarmed_L2)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe Block 0.8 | gap 3.6 | press Dashing -> Startup Jian_L1 (gap 3.7, moved 0.9, foe Blocking)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe Block 0.8 | gap 3.6 | press Dashing -> Startup Jian_L1 (gap 3.7, moved 0.6, foe Blocking)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 3.6 | press Dashing -> Startup Jian_Running (gap 3.6, moved 0.8, foe Recovery Unarmed_HangingPalm), whiff
+-- tally (foe->me / me->foe) --
+Evade / Block: 2
+Evade / CounterHit: 1
+Evade / Hit: 1
+Evade / None: 4
+## item 19 monk, candidate piece 2 (F1, G1)
+protect true
+foe -1000001 Oath-Bound Monk Unarmed
+## F1. forced heavy (the palm), dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.1 | press Dashing -> Startup Jian_Running (gap 4.4, moved 1.8, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.150 | me->foe None 0.0 | gap 5.7 | press Dashing -> Startup Jian_Running (gap 5.9, moved 2.6, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 9.0 | press Dashing -> Startup Jian_L1 (gap 9.8, moved 3.5, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 12.8 | press Dashing -> Startup Jian_L1 (gap 12.8, moved 0.8, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.2 | press Dashing -> Startup Jian_Running (gap 4.6, moved 1.8, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.3 | press Dashing -> Startup Jian_Running (gap 4.4, moved 0.9, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.2 | press Dashing -> Startup Jian_Running (gap 4.7, moved 2.0, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.2 | press Dashing -> Startup Jian_Running (gap 4.3, moved 0.9, foe Recovery Unarmed_HangingPalm), whiff
+-- tally (foe->me / me->foe) --
+Evade / None: 6
+None / None: 2
+foe -1000001 heavy nil
+## G1. forced heavy (the elbow), dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 8.0 | gap 7.5 | press Dashing -> Startup Jian_L1 (gap 6.9, moved 0.3, foe Recovery Unarmed_Heavy)
+Unarmed_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.317 | me->foe None 0.0 | gap 4.6 | press Dashing -> Startup Jian_Running (gap 4.4, moved 1.5, foe Recovery Unarmed_Heavy), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.5 | press Dashing -> Active Jian_L1 (gap 6.5, moved 3.0, foe Blocking), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.2 | press Dashing -> Active Jian_L1 (gap 5.9, moved 2.7, foe Blocking), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 17.8 | press Dashing -> Active Jian_L1 (gap 19.6, moved 16.1, foe Recovery Unarmed_Heavy), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 18.3 | press Dashing -> Startup Jian_L1 (gap 17.0, moved 1.7, foe Recovery Unarmed_Heavy), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 12.8 | press Dashing -> Active Jian_L1 (gap 11.6, moved 0.8, foe Recovery Unarmed_Heavy), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 8.0 | gap 5.4 | press Dashing -> Startup Jian_L1 (gap 4.7, moved 0.9, foe Recovery Unarmed_Heavy)
+-- tally (foe->me / me->foe) --
+Evade / None: 1
+None / Hit: 2
+None / None: 5
+foe -1000001 heavy Unarmed_HangingPalm

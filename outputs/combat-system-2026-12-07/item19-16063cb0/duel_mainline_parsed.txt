@@ -1,0 +1,16 @@
+[OmniPvPResult:main] true 98 s 
+passed True | failed 5 | error None
+PASS two real clients booted | {"A": -2, "B": -1}
+FAIL challenge / accept allocates both duelists | null
+FAIL countdown reaches Fighting on both duelists | null
+FAIL aimed Jian light hits the other client | {"before": 100, "after": 100}
+PASS the same light aimed 35 degrees beside B whiffs (true miss) | {"whiffs": 1}
+PASS A's committed strike record replicated | "10|7.50|1.50|-0.4620|<id>.277|0.033|Jian|0.00|1.000|Jian_L1|1"
+PASS a client spinning its body mid-swing cannot strike the fighter behind it | {"whiffs": 1, "hits": 0}
+PASS B's client dodge, cued at A's heavy windup, avoids the strike | ["hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0", "hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0", "hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0"]
+PASS B's light straight after its dodge, aimed by its client (information) | []
+FAIL B's client deflect, cued at A's heavy windup, parries | ["hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0", "hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0", "hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0", "hit=0 evade=0 whiff=1 deflect=0 block=0 paid=0.0"]
+PASS B's light straight after its deflect (information) | []
+FAIL one air light only, then a landing recovery | {"attacks": 0, "owed": false, "airborne": false, "airborneAfterPresses": false, "landed": false}
+PASS air sequence strikes recorded (information) | {"whiffs": 1, "hits": 0}
+PASS network round trip (Studio local) | {"A": 0.<id>, "B": 1.<id>e-05}

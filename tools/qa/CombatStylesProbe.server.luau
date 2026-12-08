@@ -10,6 +10,7 @@ if not Run:IsStudio() then return end
 local SSS = game:GetService("ServerScriptService")
 local Players = game:GetService("Players")
 local Characters = require(SSS.AsurasPath.Services.CharacterService)
+local Settings = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.CombatSettings)
 
 local log, count = {}, 0
 Characters.Subscribe(function(event)
@@ -132,9 +133,16 @@ end
 -- `contact` is the time from the foe's move start to its attack resolving on the player (the move's startup,
 -- when it lands on its first active tick). With `force` ("Heavy"), the foe is made to throw that action
 -- whenever it stands idle, through the same intent path its AI uses, and only moves of that kind are counted.
-function ops.exchange(mode: string, enemyId: number, trials: number, lead: number, punish: boolean?, timeout: number?, force: string?)
+-- `how` (dash mode only; all optional) varies the dodge and the answer that follows it:
+--   Dash   "side" (default: square to the foe), "back" (straight away) or "in" (forward on the diagonal, past the foe);
+--   At     "end" (default: press when the Dashing state ends) or "cancel" (press as the dash's cancel point opens);
+--   Answer "Light" (default) or "Running": Sprinting is seeded just before the press, so the server's own Light path
+--          picks the weapon's running attack. Only with At = "end", since that path wants the Idle state.
+function ops.exchange(mode: string, enemyId: number, trials: number, lead: number, punish: boolean?, timeout: number?, force: string?, how: { Dash: string?, At: string?, Answer: string? }?)
 	local me, foe = own(), Characters.GetEntity(enemyId)
 	if not me or not foe then return "missing" end
+	local dashWay, pressAt, answerWith = how and how.Dash or "side", how and how.At or "end", how and how.Answer or "Light"
+	if answerWith == "Running" and pressAt ~= "end" then return "Answer Running needs At end" end
 	local rows, tally = {}, {}
 	local deadline = os.clock() + (timeout or trials * 8)
 	local handled = {}
@@ -171,7 +179,9 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 				if mode == "deflect" then
 					Characters.PushIntent(me.Id, "Deflect")
 				elseif mode == "dash" then
-					Characters.PushIntent(me.Id, "Dash", nil, side.X, side.Z)
+					local away = Vector3.new(d.X, 0, d.Z).Unit
+					local way = if dashWay == "back" then away elseif dashWay == "in" then (side - away).Unit else side
+					Characters.PushIntent(me.Id, "Dash", nil, way.X, way.Z)
 				end
 				local achieved = impact - now
 				local pressedAt, gap, press = nil, 0 / 0, nil
@@ -179,8 +189,15 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 				if punish then
 					if mode == "dash" then
 						local stop = os.clock() + 1.2
-						task.wait(0.05)
-						while me.Fighter.State == "Dashing" and os.clock() < stop do task.wait() end
+						if pressAt == "cancel" then
+							-- The first frame on which the dash may be cancelled into an attack.
+							local opens = me.Fighter.DashDuration * Settings.Backdash.CancelFraction
+							while me.Fighter.State ~= "Dashing" and os.clock() < stop - 1.0 do task.wait() end
+							while me.Fighter.State == "Dashing" and Characters.Now() - me.Fighter.StateStart < opens and os.clock() < stop do task.wait() end
+						else
+							task.wait(0.05)
+							while me.Fighter.State == "Dashing" and os.clock() < stop do task.wait() end
+						end
 					else
 						task.wait(math.max(0, impact - Characters.Now()) + active + 0.03)
 					end
@@ -189,6 +206,16 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 					gap = Vector3.new(a.X, 0, a.Z).Magnitude
 					pressedAt = Characters.Now()
 					press = me.Fighter.State
+					if answerWith == "Running" then
+						-- Seeded (see `how` above), and held for the few frames until the buffered press is taken.
+						task.spawn(function()
+							for _ = 1, 6 do
+								if me.Fighter.State ~= "Idle" then break end
+								me.Fighter.Sprinting = true
+								task.wait()
+							end
+						end)
+					end
 					Characters.PushIntent(me.Id, "Light", nil, a.X / a.Magnitude, a.Z / a.Magnitude)
 					task.wait(0.1)
 					press ..= " -> " .. me.Fighter.State .. (if me.Fighter.Move then " " .. me.Fighter.Move.Id else "")
@@ -231,7 +258,8 @@ function ops.exchange(mode: string, enemyId: number, trials: number, lead: numbe
 	table.sort(keys)
 	local summary = {}
 	for _, key in keys do table.insert(summary, string.format("%s: %d", key, tally[key])) end
-	return string.format("mode %s lead %.3f punish %s trials %d nudges %d\n%s\n-- tally (foe->me / me->foe) --\n%s", mode, lead, tostring(punish == true), #rows, nudges,
+	return string.format("mode %s lead %.3f punish %s trials %d nudges %d%s\n%s\n-- tally (foe->me / me->foe) --\n%s", mode, lead, tostring(punish == true), #rows, nudges,
+		if mode == "dash" and how then string.format(" | dash %s, press at %s, answer %s", dashWay, pressAt, answerWith) else "",
 		table.concat(rows, "\n"), table.concat(summary, "\n"))
 end
 

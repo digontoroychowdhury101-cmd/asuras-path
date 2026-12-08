@@ -104,7 +104,9 @@ export type Entity = {
 	-- StrikeGeometry facing/air state: press aim and committed yaw (each keyed by Fighter.MoveStart),
 	-- last enemy Face time and the airtime allowances.
 	Omni: { Aim: number?, AimFor: number, Yaw: number?, YawFor: number, LastFace: number, Air: Strike.Air,
-		Blade: any?, BladeFor: string?, BladeScale: number, SweepFor: number?, SweepAt: Vector3? },
+		Blade: any?, BladeFor: string?, BladeScale: number, SweepFor: number?, SweepAt: Vector3?,
+		-- Settle (StrikeGeometry): where the foe a light was pressed at stood, and where the attacker stood, at the press.
+		Anchor: Vector3?, AnchorFrom: Vector3?, AnchorFor: number? },
 }
 
 type Duel = {
@@ -380,6 +382,15 @@ local function weaponSegment(rootCFrame: CFrame, move: Combat.MoveData, progress
 	return rootCFrame:PointToWorldSpace(Vector3.new(ax, ay, az)), rootCFrame:PointToWorldSpace(Vector3.new(bx, by, bz))
 end
 
+-- World-space point where the arm behind a baked blade leaves the body (StrikeTrajectories.arm), or nil on the
+-- generic path, whose segment already starts there.
+local function armRoot(rootCFrame: CFrame, move: Combat.MoveData, omni: any?): Vector3?
+	if not (omni and omni.BladeFor == move.Id and omni.Blade) then
+		return nil
+	end
+	return rootCFrame:PointToWorldSpace(Vector3.new(Trajectories.arm(omni.BladeScale)))
+end
+
 local function yawOf(cframe: CFrame): number
 	local look = cframe.LookVector
 	return Strike.yaw(look.X, look.Z) or 0
@@ -562,7 +573,8 @@ local function newEntity(id: number, kind: EntityKind, player: Player?, model: M
 		Elo = 1000,
 		Vip = false,
 		Cosmetics = nil,
-		Omni = { Aim = nil, AimFor = -1, Yaw = nil, YawFor = -1, LastFace = 0, Air = Strike.newAir(), Blade = nil, BladeFor = nil, BladeScale = 1, SweepFor = nil, SweepAt = nil },
+		Omni = { Aim = nil, AimFor = -1, Yaw = nil, YawFor = -1, LastFace = 0, Air = Strike.newAir(), Blade = nil, BladeFor = nil, BladeScale = 1, SweepFor = nil, SweepAt = nil,
+			Anchor = nil, AnchorFrom = nil, AnchorFor = nil },
 	}
 	e.Eligible = eligibleFor(e)
 	e.Buffer.OnDrop = function(seq: number, action: string, status: string)
@@ -1037,6 +1049,22 @@ local function aimStrike(e: Entity, prevState: string, prevYaw: number?, prevEnd
 		aim = yawOf(e.Root.CFrame)
 	end
 	omni.Aim, omni.AimFor = aim, f.MoveStart
+	-- Settle: a swing with no windup turn notes the foe this line points at and where both stand, so its first active
+	-- frame can turn the line for the attacker's own travel (a dash still carrying the body).
+	omni.AnchorFor = nil
+	local move = f.Move
+	if move and Strike.settles(move.Timing.StartupSeconds, simTime - f.DashPressedAt, f.DashDuration) then
+		local from, reach, nearest = e.Root.Position, move.Reach + f.ReachBonus + move.Lunge * 0.35, math.huge
+		for _, other in entities do
+			if other ~= e and other.Fighter.State ~= "KO" and alive(other) and hostile(e, other) then
+				local to = other.Root.Position
+				local off = Strike.pointedAt(aim, to.X - from.X, to.Z - from.Z, reach)
+				if off and off < nearest then
+					nearest, omni.Anchor, omni.AnchorFrom, omni.AnchorFor = off, to, from, f.MoveStart
+				end
+			end
+		end
+	end
 end
 
 local function attack(e: Entity, kind: Combat.MoveKind, now: number, dirX: number, dirZ: number): (boolean, string)
@@ -1219,6 +1247,10 @@ local function commitStrike(e: Entity)
 	local actual = yawOf(e.Root.CFrame)
 	local aim = if omni.AimFor == f.MoveStart and omni.Aim then omni.Aim :: number else actual
 	omni.Yaw, omni.YawFor = Strike.commit(aim, actual, move.Timing.StartupSeconds), f.MoveStart
+	if omni.AnchorFor == f.MoveStart and omni.Anchor and omni.AnchorFrom then
+		local point, from, at = omni.Anchor, omni.AnchorFrom, e.Root.Position
+		omni.Yaw = Strike.settle(omni.Yaw :: number, point.X - from.X, point.Z - from.Z, point.X - at.X, point.Z - at.Z)
+	end
 	local definition = e.Model:GetAttribute("AsuraDefinition")
 	-- A boss plays its own clips (BossAnimations), so a weapon's baked blade does not describe its swing.
 	omni.Blade = if e.Boss then nil else Trajectories.forFighter(move.Id, if type(definition) == "string" then definition else nil)
@@ -1344,12 +1376,18 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 	end
 	local prevA, prevB = weaponSegment(rootBefore, move, previous, f.ReachBonus, omni)
 	local curA, curB = weaponSegment(rootCFrame, move, progress, f.ReachBonus, omni)
+	-- A baked blade starts at its hilt, ahead of the body: the arm behind it is swept too, so a foe standing inside
+	-- the blade is struck (Studio item 18r: 0 of 48 lights from 2.5 studs touched a knot captain).
+	local armBefore, armNow = armRoot(rootBefore, move, omni), armRoot(rootCFrame, move, omni)
 	local radius = weaponRadius(f)
 	local player = attacker.Player
 	local rewindTo = if player then Lag.rewindTime(now, nil, player:GetNetworkPing()) else now
 	for _, defender in entities do
 		if defender ~= attacker and not f.HitRegistry[defender.Id] and defender.Fighter.State ~= "KO" and alive(defender) and hostile(attacker, defender) then
 			local hit = Lag.queryHit(prevA, prevB, curA, curB, radius, defender.History, rewindTo, TICK)
+			if not hit and armBefore and armNow then
+				hit = Lag.queryHit(armBefore, prevA, armNow, curA, radius, defender.History, rewindTo, TICK)
+			end
 			if hit then
 				f.HitRegistry[defender.Id] = true
 				local ankleTarget = defender.Model:GetAttribute("AsuraVisceralTarget") == "Ankles"

@@ -34,3 +34,19 @@ All from run 2b (the Opus stand-in) so far. They are observations of the referen
 Blender 5.3 is the only video decoder on this PC. Under the Blender heavy lock (taken 00:09, released 00:11 on 8 Dec) a headless script loaded the MP4 in the sequencer and wrote 401 frames for 1:15.0 to 1:55.0, one every 100 ms, 960 px wide, into `work/combat-ref-frames/` in this worktree (ignored by git). The source is 30 frames a second, 1914 x 1078, 2:21 long. The frames were then joined into 21 sheets of 20 frames (5 by 4, two seconds a sheet), each cell stamped with its source time, 13.8 MB in all.
 
 Studio captures use the same cut later: the baseline and after-change clips at the same window and sampling, so the worker compares like with like.
+
+## Batch 9 (`8e83051b`): Opus review, 8 Dec 14:31
+
+One reviewer, read-only, no blocking findings. Seven points:
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | Settle ran on every light, so attacker and foe moving the same way (walking 1.6 studs in the windup, foe 4 studs ahead) turned the line 22 degrees onto the empty spot and missed where the old line landed | Fixed: settle applies only to a press during a dash or within 9 frames of its end (`Strike.settles`, `SettleAfterDash`). Check added: two fighters walking together, the light lands and no foe is noted. Both dashing the same way is still missed; accepted, since the fixed spot is what stops a Light following a dodge |
+| 2 | The arm sweep covers heavies, arts and running attacks too (every baked hilt starts 1.05 to 6.21 studs out) | Kept: a swing that passes through a foe should strike it, as the generic path always did. Check added: a Jian heavy lands at 2.5 and at 6 studs |
+| 3 | The noted foe is the nearest in angle, whatever its distance, measured flat | Kept as is; no worse than before. Check added: a nearer body outside the cone is not noted, and of two in the cone the one on the line is |
+| 4 | The cone's range uses the move's reach, not a scaled model's | Kept; the 6.5-stud allowance covers the scales in use. Listed as a limit |
+| 5 | A client that owns its body gains no aim from settle | No change needed |
+| 6 | "A foe that left the spot is not followed" passed for the wrong reason (a 6-stud slide misses any rule); only a rightward carry was run | Fixed: the slide is now 3 studs (2.6 studs still clips the body's arm), and the mirrored carry is run both ways |
+| 7 | Bookkeeping, typing and cost are fine; one extra hit query per hostile per active tick on baked swings | No change needed |
+
+Not taken: a check that a heavy pressed in the same tick as a light does not reuse the light's noted foe. `aimStrike` clears the note on every press, and the note is keyed by the move's start time.

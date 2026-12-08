@@ -124,6 +124,30 @@ Boss-storytelling asked for a slow, readable heavy for the Oath-Bound Monk in pl
 - 26 checks added to `tools/test_combat_styles.luau` (137 pass): the tick counts and seconds, the states sampled tick by tick, the default heavy of every weapon, the opt-in, the snapshot, a refused id, a weapon swap. Also run on this change, none failing: omni combat 84, stage 2 closure 57, stage 2 timing 111, perilous guard 107, combat contact 68, threat code 53, weapons and spells 406, iron bull 74, boss presentation 365, boss encounters 362, boss mix-up 115, boss harness 38, cast visuals 57, Asura stages 1 to 3, movement 59.
 - Thrown in Play on 8 Dec (changed-build turn, `e9836b5`), through the probe setting `HeavyMove` on a spawned monk: contact at 1.100 s (the server reports 1.117 s when it is deflected or evaded and 1.150 s when it lands or is blocked), guarded 6 of 6, deflected 6 of 6, evaded 5 of 6 with 6.0 stamina paid back, 12.6 damage unanswered. No clip was in the build, so nothing was watched. Rows: `changed-e9836b5/hanging_palm_seeded.txt`.
 
+## Batch 9: a light keeps its foe through the body's travel, and strikes from the body to the tip (8 Dec, offline only)
+
+Two faults with one symptom, a Light that misses a foe inside its reach. Both were reproduced with the server's own `aimStrike`, `commitStrike` and `resolveContacts` and the real `LagCompensation` (`tools/test_omni_combat.luau`, section 8c). Neither has been read in Studio yet; that is Studio item 19c.
+
+**Settle (aim out of a dash).** The orchestrator's provisional rule: the Light settles its direction at its first active frame, toward the foe it is facing, within a narrow cone; reach unchanged. What was built, with the numbers in `CombatSettings.Tracking`:
+
+- *Which swings:* those pressed out of a dash (while dashing, or within `SettleAfterDash` = 9 frames of the dash's end) that have no windup turn of their own, a startup within the 9-frame commit lead (0.15 s). Anywhere else the pressed line stands: the Opus review showed that two fighters walking the same way would have been missed by a line turned onto the spot the foe had left. That is 33 light-chain moves (startup 0.083 to 0.150 s): every light of the Jian, Dao, Twin Daggers, War Fan, Chain Scythe, Catalyst, Prayer of the Defiled, Heaven-Piercing Guandao and bare hands, and the Guandao's first two. The Odachi, Bone Cleaver and Iron Bull Maul lights, the Guandao's third, and every running attack, heavy and weapon art turn with the body during their windup and are untouched.
+- *Which foe (the cone):* at the press, the hostile body nearest the pressed line, within `SettleCone` = 20 degrees either side and no further than the move's reach plus `SettleCarry` = 6.5 studs (a dash covers 6.4 studs in a light's 0.10 s windup). No such body, no settle.
+- *Which frame:* once, at the first active frame, as the yaw is committed. Nothing turns during the active frames.
+- *How far:* the line turns by the angle the attacker's own travel moved that spot through, at most `SettleMaxTurn` = 60 degrees. The spot is where the foe stood at the press. A foe that left it is not followed, and a press that was 18 degrees off its foe stays 18 degrees off, so this is not aim assist and a sidestep works as before.
+- *Why 60 and not the cone:* a side dash cancelled into a Light carries the body 3 to 5.6 studs during the windup, which is 25 to 40 degrees at 6.6 studs and more when closer. A 20-degree limit would leave the fault in place. The cone stays narrow because it only decides which foe the press meant.
+
+Checks: standing still, a light at 6.6 studs lands; carried from 1 to 5.2 studs sideways in the windup with the foe 6.6 studs away at the first active frame, the pressed line misses (the reproduction) and the settled swing lands; a foe that slid 6 studs aside during the windup is missed either way; a 5-stud carry (48 degrees) lands; the turn stops at 60 degrees; a body standing on the spot turns nothing.
+
+**The arm behind the blade (point blank).** The server sweeps the baked blade, hilt to tip, and a stepping clip carries the hilt ahead of the root: 4.2 studs for the Jian light. A foe nearer than about 3.2 studs stood inside the blade and was never touched (offline: misses at 0.8 to 3 studs, hits from 3.5 to 9). `resolveContacts` now also sweeps from where the arm leaves the body (`StrikeTrajectories.arm`, the generic path's hilt at 0.8 studs) to the hilt, when the blade is baked. The far end is the same. Checks: a standing light lands at 1, 2, 2.5, 3, 4, 6.6 and 8 studs and misses at 9.5; a foe that stepped 3 studs aside from 2.5 studs is not touched.
+
+Suites after both and the review fixes: omni combat 108/0, combat contact 73/0, stage 2 timing 111/0, stage 2 closure 57/0, stage 3 motion 284/0, combat styles 139/0, colosseum runtime 135/0, jian heavy presentation 106/0, boss presentation 369/0, iron bull 74/0, slice audio hooks 164/0, Asura Stage 2 passes.
+
+Known limits, from the review (`REVIEW_LOG.md`): out of a dash, a foe carried the same way as the attacker is missed where the old line would have landed (both dashing together is rare; the spot rule is what stops a Light following a dodge); of two foes in the cone the one nearer the line is noted, whatever their distances; the cone's range uses the move's reach, not a scaled model's.
+
+Not covered: enemies and duels use the same code, so an enemy's light now also lands on a player hugging it; no balance read has been taken. The client's debug outline still draws the blade only.
+
+**Full local verify, 8 Dec 15:47:19 to 15:51:34 AEDT: SUCCESS on `a822116c`.** That commit is batch 9 with its review fixes, the mobile-deferral record and a merge of mainline `489d70a3`. `verify_all` ran all 14 steps in this worktree under heavy.lock (queue entry 30) and built `work/verify.rbxlx` (432 mapped sources). A first hold at 15:45:02 on `2f0f7304` failed at step 10 after 19 seconds: `tools/test_review_regressions.luau` stubs `weaponSegment` by hand and had no stub for batch 9's `armRoot`. One stub line fixed it (21 checks pass). This is static and local evidence only; batch 9 has not been read in Studio.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
@@ -182,6 +206,13 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - HUD cues from mainline `4d3c2fa`, watched frame by frame after Begin Journey: the OPEN mark shows for 0.17 to 0.27 s after each deflect and paid evade (9 times); the ring turned gold 0.23 and 0.29 s before a deflect on a 1.1 s windup (target 0.27 s); "CLEAN EVADE · COUNTER" shows.
 - Not checked: "Guarding" hidden while Open, the armoured-contact text, the locked body turn (batch 6), ordinary keyboard and mouse input.
 
+**Item 19: run, 8 Dec 11:35 to 12:05 AEDT.** Mainline `16063cb0` (digest 2037621199 before Play, after the restore and after cleanup) and, labelled apart, candidate-57d9221b (digest 1145460318; side branch, not merged). One player, seeded and server-timed input, `heavy.lock` for the measured minutes, server at 60.0 Hz. Rows: `item19-16063cb0/`.
+
+- Mainline: a Light pressed at the dash's cancel point counter-hit the forced Hanging Palm 7 of 8 and the forced Dao heavy 5 of 8. Pressed when the dash state ends it landed 0 of 8 on the guard and 2 of 12 on the monk.
+- The monk throws the palm as his heavy in Play, with contact reported 1.117 to 1.150 s after the windup began.
+- candidate-57d9221b: the rule fired on every paid evade (15 of 15) and its running attack whiffed 15 of 15. The likely cause is the probe's late dash leaving the foe inside the blade's near end; not tested.
+- These rows read timing, not distance: the probe's dash is pushed by the server and reaches the client about 0.23 s late.
+
 ### 4. Studio, two players
 
 **Run, 8 Dec 07:08 to 07:14 AEDT, functional only and paging-bound** (free memory down to 16 MB, page-ins a median 10,000 a second). The OmniPvP duel (B4), two local clients, harness `2aa28d5`, a quiet window under `heavy.lock`. Table: `CHANGED_RESULTS.md`, Part 2; rows: `changed-e9836b5/B4_duel_two-player.txt`.
@@ -192,9 +223,13 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 
 Studio was left on the `9cb9269` snapshot (digest 464608259, 0 scripts differ), with no QA object in the Edit model. Nothing was saved.
 
+**Item 19: run, 8 Dec 11:56 to 12:01 AEDT, no reading, paging-bound.** The duel ran on candidate-57d9221b and then on mainline `16063cb0` in one quiet window. In both, two clients booted and the challenge was not accepted into a match, so nothing after it counts. Page-ins peaked near 97,000 a second and available memory fell to 9 MB. The harness now records the server's reason for a refused challenge. Studio was left on mainline (digest 2037621199), no QA object in the Edit model, nothing saved.
+
+**Item 19b: run, 8 Dec 12:41 to 12:43 AEDT, functional only, paging-bound.** One duel on mainline `7b16b4a2` (digest 607091011 before Play and after cleanup), harness `1b359c88`. 12 of 13 checks: the challenge was accepted on the first try, the aimed Light hit, and the air-light check passes. B's dodge avoided A's heavy 3 of 3 by distance, with no Evade and nothing paid; B's deflect parried 0 of 4. Page-ins ran at a median 41,744 a second (max 165,039) and available memory reached 0 MB, so cues timed against the windup say little about the rules. The Light after a paid dodge was never pressed. Nothing saved. A 30 s single-client clip was recorded in the same hold for a video critique; rows and the critique's state: `item19b-7b16b4a2/README.md`.
+
 ### 5. Device profiling
 
-Not run.
+Not run. The phone and touch checks are no longer owed in this push: deferred with all mobile work (creator, 8 Dec 2026: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line"). Keyboard and mouse on this PC is the target; a gamepad check stays open wherever a pad already works. No touch-control work was added and no mobile code was removed.
 
 ## Known gaps
 
@@ -202,7 +237,7 @@ Not run.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) is measured in Play (8 Dec) but has not been felt by anyone.
-- Whether the dodge counter can be reached in play is not settled. Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72). The timing allows it: the Dashing state lasts 0.22 s, so that Light is active about 0.27 s after contact and committed moves stay in their move for 0.30 to 0.58 s. The likely limits are distance (a 14-stud dash, a 7.5-stud Jian reach) and a probe fault (a server-pushed dash on a client-owned body). The instruments for it are in (8 Dec, after the merge; not yet run): the probe's punish rows carry the gap, the player's travel and the foe's state as the Light goes active, its dash track keeps a row every tenth of a second, and in the duel the dodger's own client aims a Light at the attacker the moment the dodge is seen. Corrected 8 Dec after the merge: this line first gave the dash as 0.967 s, which was the probe's sampling window.
+- Whether the dodge counter can be reached from a real client's dash distance is not settled. Item 19 (8 Dec) showed the timing works when the Light is pressed at the dash's cancel point; the two-player reading failed under paging and is owed. Earlier note: Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72). The timing allows it: the Dashing state lasts 0.22 s, so that Light is active about 0.27 s after contact and committed moves stay in their move for 0.30 to 0.58 s. The likely limits are distance (a 14-stud dash, a 7.5-stud Jian reach) and a probe fault (a server-pushed dash on a client-owned body). The instruments for it are in (8 Dec, after the merge; not yet run): the probe's punish rows carry the gap, the player's travel and the foe's state as the Light goes active, its dash track keeps a row every tenth of a second, and in the duel the dodger's own client aims a Light at the attacker the moment the dodge is seen. Corrected 8 Dec after the merge: this line first gave the dash as 0.967 s, which was the probe's sampling window.
 - A deathblow leaves an unhurt ordinary foe standing at 40% health (`DamageFraction` 0.6, pinned by `test_guard_knots` and `test_combat_contact` 10a). The expansion loop saw it in Studio on 8 Dec and its probes now finish with up to three. Whether a finish should always fell an ordinary foe is undecided; no change in this checkpoint.
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. The harness now samples the counters every frame from the jump on (8 Dec, after the merge); not yet rerun in Studio.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.

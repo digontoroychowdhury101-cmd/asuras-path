@@ -1,0 +1,89 @@
+## item 19 monk, piece 1
+protect true
+foe -1000001 Oath-Bound Monk Unarmed
+## A. live AI, dash side, Light at the dash's end (the 8 Dec reading again)
+mode dash lead 0.050 punish true trials 12 nudges 0 | dash side, press at end, answer Light
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.7 | press Idle -> Hitstun (gap 7.7, moved 6.9, foe Recovery Unarmed_L2)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.7 | press Idle -> Hitstun (gap 8.1, moved 7.4, foe Recovery Unarmed_L2)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.5 | press Idle -> Hitstun (gap 8.5, moved 8.0, foe Recovery Unarmed_L2)
+Unarmed_L1 lead 0.033 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.7 | press Hitstun -> Hitstun (gap 7.3, moved 6.8, foe Recovery Unarmed_L2)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.8 | press Idle -> Hitstun (gap 7.9, moved 7.2, foe Recovery Unarmed_L2)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.5 | press Idle -> Startup Jian_L1 (gap 6.0, moved 5.3, foe Recovery Unarmed_HangingPalm)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.7 | press Idle -> Hitstun (gap 7.9, moved 7.1, foe Recovery Unarmed_L2)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.6 | press Idle -> Startup Jian_L1 (gap 9.1, moved 8.4, foe Idle), whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.4 | press Idle -> Startup Jian_L1 (gap 6.2, moved 6.7, foe Idle), whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.4 | press Idle -> Startup Jian_L1 (gap 7.4, moved 6.7, foe Active Unarmed_L1), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 3.9 | press Idle -> Active Jian_L1 (gap 5.5, moved 4.5, foe Hitstun)
+Unarmed_Art lead 0.033 | foe->me Evade 6.0 | contact 0.250 | me->foe None 0.0 | gap 3.5 | press Idle -> Startup Jian_L1 (gap 7.6, moved 6.8, foe Recovery Unarmed_Art), whiff
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 2
+Evade / None: 10
+## B. live AI, dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 12 nudges 1 | dash side, press at cancel, answer Light
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe Hit 8.0 | gap 3.6 | press Dashing -> Startup Jian_L1 (gap 3.6, moved 0.0, foe Idle)
+Unarmed_Art lead 0.033 | foe->me Evade 6.0 | contact 0.250 | me->foe CounterHit 10.0 | gap 3.3 | press Dashing -> Startup Jian_L1 (gap 3.4, moved 0.7, foe Recovery Unarmed_Art)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 3.5 | press Dashing -> Startup Jian_L1 (gap 3.6, moved 0.9, foe Recovery Unarmed_HangingPalm)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 3.4 | press Dashing -> Startup Jian_L1 (gap 3.6, moved 1.4, foe Recovery Unarmed_HangingPalm)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.5 | press Dashing -> Hitstun (gap 3.6, moved 0.9, foe Active Unarmed_L2)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 3.4 | press Dashing -> Active Jian_L1 (gap 4.3, moved 2.7, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_Art lead 0.033 | foe->me Evade 6.0 | contact 0.250 | me->foe CounterHit 10.0 | gap 3.6 | press Dashing -> Active Jian_L1 (gap 3.6, moved 0.6, foe Hitstun)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.4 | press Dashing -> Active Jian_L1 (gap 4.0, moved 2.0, foe Blocking), whiff
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.4 | press Dashing -> Hitstun (gap 3.9, moved 2.0, foe Active Unarmed_L2)
+Unarmed_Art lead 0.033 | foe->me Evade 6.0 | contact 0.250 | me->foe CounterHit 10.0 | gap 3.5 | press Dashing -> Active Jian_L1 (gap 3.6, moved 0.4, foe Hitstun)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe Hit 8.0 | gap 3.5 | press Dashing -> Active Jian_L1 (gap 3.7, moved 1.2, foe Hitstun)
+Unarmed_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.083 | me->foe None 0.0 | gap 3.5 | press Dashing -> Startup Jian_L1 (gap 4.2, moved 2.4, foe Startup Unarmed_L1), whiff
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 5
+Evade / Hit: 2
+Evade / None: 5
+## item 19 monk, piece 2 (F1, G1, dash track)
+protect true
+foe -1000001 Oath-Bound Monk Unarmed
+## F1. forced heavy (the palm), dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.1 | press Dashing -> Active Jian_L1 (gap 4.1, moved 0.8, foe Hitstun)
+Unarmed_HangingPalm lead 0.017 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.2 | press Dashing -> Startup Jian_L1 (gap 4.3, moved 0.6, foe Recovery Unarmed_HangingPalm)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.3 | press Dashing -> Active Jian_L1 (gap 4.4, moved 1.0, foe Hitstun)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.3 | press Dashing -> Startup Jian_L1 (gap 5.0, moved 2.7, foe Recovery Unarmed_HangingPalm)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe None 0.0 | gap 4.3 | press Dashing -> Startup Jian_L1 (gap 5.5, moved 3.5, foe Recovery Unarmed_HangingPalm), whiff
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.2 | press Dashing -> Active Jian_L1 (gap 5.1, moved 2.8, foe Hitstun)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.3 | press Dashing -> Startup Jian_L1 (gap 4.7, moved 1.9, foe Recovery Unarmed_HangingPalm)
+Unarmed_HangingPalm lead 0.033 | foe->me Evade 6.0 | contact 1.117 | me->foe CounterHit 10.0 | gap 4.2 | press Dashing -> Startup Jian_L1 (gap 4.3, moved 0.7, foe Recovery Unarmed_HangingPalm)
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 7
+Evade / None: 1
+foe -1000001 heavy nil
+## G1. forced heavy (the elbow), dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Unarmed_Heavy lead 0.017 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 12.0 | gap 6.1 | press Dashing -> Startup Jian_L1 (gap 5.1, moved 0.2, foe Blocking)
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Block 0.8 | gap 4.8 | press Dashing -> Startup Jian_L1 (gap 4.2, moved 0.0, foe Blocking)
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.5 | press Dashing -> Active Jian_L1 (gap 5.9, moved 2.1, foe Recovery Unarmed_Heavy), whiff
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 12.0 | gap 5.7 | press Dashing -> Active Jian_L1 (gap 5.0, moved 0.3, foe Hitstun)
+Unarmed_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.317 | me->foe CounterHit 10.0 | gap 5.1 | press Dashing -> Startup Jian_L1 (gap 4.7, moved 1.9, foe Recovery Unarmed_Heavy)
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 12.0 | gap 5.7 | press Dashing -> Startup Jian_L1 (gap 4.8, moved 0.4, foe Recovery Unarmed_Heavy)
+Unarmed_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.300 | me->foe CounterHit 10.0 | gap 4.3 | press Dashing -> Startup Jian_L1 (gap 4.4, moved 0.7, foe Recovery Unarmed_Heavy)
+Unarmed_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.9 | press Dashing -> Startup Jian_L1 (gap 6.3, moved 1.7, foe Recovery Unarmed_Heavy), whiff
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 2
+None / Block: 1
+None / Hit: 3
+None / None: 2
+foe -1000001 heavy Unarmed_HangingPalm
+## dashTrack(1.2, 1, 0): one dash pushed by the server, every sixth frame and each state change
+0.000 Dashing 0.00
+0.117 Dashing 0.00
+0.200 Dashing 0.00
+0.233 Idle 0.00
+0.317 Idle 3.13
+0.400 Idle 7.69
+0.500 Idle 9.01
+0.600 Idle 9.02
+0.700 Idle 9.02
+0.800 Idle 9.02
+0.917 Idle 9.02
+1.000 Idle 9.02
+1.100 Idle 9.02
+1.167 Idle 9.02
+rows 70
+## piece dropped to keep the turn inside its 55-minute cap (cells C, D, E, F2, G2 not run)
+null

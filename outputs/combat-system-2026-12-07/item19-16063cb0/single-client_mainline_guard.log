@@ -1,0 +1,88 @@
+## item 19 guard: dash + answer
+foe -1000002 Unrelieved Guard Dao
+## A. live AI, dash side, Light at the dash's end
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at end, answer Light
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.350 | me->foe None 0.0 | gap 5.2 | press Idle -> Active Jian_L1 (gap 10.0, moved 8.8, foe Recovery Dao_Heavy), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.133 | me->foe None 0.0 | gap 5.2 | press Idle -> Hitstun (gap 10.0, moved 8.9, foe Recovery Dao_L2)
+Dao_Art lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 8.3 | press Idle -> Startup Jian_L1 (gap 10.3, moved 6.9, foe Recovery Dao_Art), whiff
+Dao_L1 lead 0.050 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 7.1 | press Idle -> Startup Jian_L1 (gap 8.8, moved 6.6, foe Idle), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe None 0.0 | gap 6.0 | press Idle -> Active Jian_L1 (gap 9.8, moved 8.5, foe Idle), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.133 | me->foe None 0.0 | gap 6.1 | press Idle -> Startup Jian_L1 (gap 8.7, moved 6.8, foe Idle), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.133 | me->foe None 0.0 | gap 6.0 | press Idle -> Hitstun (gap 9.6, moved 7.9, foe Recovery Dao_L2)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe None 0.0 | gap 6.1 | press Idle -> Hitstun (gap 10.4, moved 8.7, foe Recovery Dao_L2)
+-- tally (foe->me / me->foe) --
+Evade / None: 6
+None / None: 2
+## B. live AI, dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 6.0 | press Dashing -> Startup Jian_L1 (gap 6.1, moved 1.5, foe Active Dao_L2)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 6.3 | press Dashing -> Startup Jian_L1 (gap 6.4, moved 1.0, foe Recovery Dao_L1)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 6.3 | press Dashing -> Startup Jian_L1 (gap 6.4, moved 0.6, foe Recovery Dao_L1)
+Dao_L1 lead 0.050 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 12.0 | gap 6.5 | press Dashing -> Active Jian_L1 (gap 6.3, moved 1.7, foe Hitstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.3 | press Dashing -> Startup Jian_L1 (gap 5.4, moved 1.1, foe Recovery Dao_L1)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.0 | press Dashing -> Active Jian_L1 (gap 5.1, moved 1.0, foe Hitstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 4.9 | press Dashing -> Startup Jian_L1 (gap 5.0, moved 0.9, foe Recovery Dao_L1)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 6.0 | press Dashing -> Startup Jian_L1 (gap 6.2, moved 1.5, foe Active Dao_L2)
+-- tally (foe->me / me->foe) --
+Evade / Hit: 7
+None / Hit: 1
+## C. live AI, dash in on the diagonal, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash in, press at cancel, answer Light
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.9 | press Dashing -> Active Jian_L1 (gap 5.2, moved 1.1, foe Hitstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 6.3 | press Dashing -> Startup Jian_L1 (gap 5.6, moved 1.0, foe Active Dao_L2)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.9 | press Dashing -> Active Jian_L1 (gap 4.7, moved 2.0, foe Hitstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.9 | press Dashing -> Active Jian_L1 (gap 4.6, moved 2.3, foe Hitstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Block 0.8 | gap 5.9 | press Dashing -> Active Jian_L1 (gap 4.9, moved 1.6, foe Blockstun)
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe Hit 8.0 | gap 5.8 | press Dashing -> Startup Jian_L1 (gap 5.6, moved 0.3, foe Recovery Dao_L1)
+Dao_Art lead 0.033 | foe->me Hit 11.5 | contact 0.850 | me->foe Hit 12.0 | gap 6.7 | press Dashing -> Startup Jian_L1 (gap 6.3, moved 0.0, foe Recovery Dao_Art)
+Dao_L1 lead 0.050 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 8.0 | gap 6.4 | press Dashing -> Startup Jian_L1 (gap 6.3, moved 0.2, foe Active Dao_L2)
+-- tally (foe->me / me->foe) --
+Evade / Block: 1
+Evade / Hit: 5
+Hit / Hit: 1
+None / Hit: 1
+## E. live AI, dash side, running attack (seeded) at the dash's end
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at end, answer Running
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe None 0.0 | gap 6.5 | press Idle -> Startup Jian_Running (gap 8.5, moved 6.3, foe Idle), whiff
+Dao_L1 lead 0.050 | foe->me Hit 7.6 | contact 1.150 | me->foe None 0.0 | gap 6.8 | press Idle -> Startup Jian_Running (gap 8.7, moved 7.1, foe Idle), whiff
+Dao_L2 lead 0.050 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.0 | press Idle -> Startup Jian_Running (gap 9.0, moved 7.1, foe Blocking), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe None 0.0 | gap 6.0 | press Idle -> Hitstun (gap 10.0, moved 8.5, foe Recovery Dao_L2)
+Dao_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.1 | press Idle -> Startup Jian_Running (gap 8.7, moved 6.7, foe Blocking), whiff
+Dao_L1 lead 0.050 | foe->me Evade 0.0 | contact 0.117 | me->foe None 0.0 | gap 5.6 | press Idle -> Startup Jian_Running (gap 9.5, moved 8.2, foe Blocking), whiff
+Dao_L1 lead 0.050 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 7.7 | press Idle -> Startup Jian_Running (gap 9.3, moved 7.0, foe Idle), whiff
+Dao_Art lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 6.3 | press Idle -> Startup Jian_Running (gap 9.5, moved 7.4, foe Recovery Dao_Art), whiff
+-- tally (foe->me / me->foe) --
+Evade / None: 3
+Hit / None: 1
+None / None: 4
+## F1. forced Dao heavy, dash side, Light at the cancel point
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at cancel, answer Light
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.333 | me->foe CounterHit 10.0 | gap 6.0 | press Dashing -> Active Jian_L1 (gap 6.7, moved 3.0, foe Hitstun)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.333 | me->foe CounterHit 10.0 | gap 6.1 | press Dashing -> Startup Jian_L1 (gap 6.2, moved 1.1, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 8.0 | gap 6.2 | press Dashing -> Startup Jian_L1 (gap 6.2, moved 1.3, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.350 | me->foe CounterHit 10.0 | gap 6.0 | press Dashing -> Active Jian_L1 (gap 6.5, moved 2.4, foe Hitstun)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.333 | me->foe CounterHit 10.0 | gap 6.0 | press Dashing -> Active Jian_L1 (gap 6.9, moved 3.3, foe Hitstun)
+Dao_Heavy lead 0.033 | foe->me Hit 18.7 | contact 0.350 | me->foe None 0.0 | gap 6.0 | press Hitstun -> Hitstun (gap 6.0, moved 0.0, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.350 | me->foe CounterHit 10.0 | gap 5.9 | press Dashing -> Startup Jian_L1 (gap 6.0, moved 0.8, foe Recovery Dao_Heavy), whiff
+Dao_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 8.0 | gap 6.6 | press Dashing -> Startup Jian_L1 (gap 6.1, moved 0.6, foe Recovery Dao_Heavy)
+-- tally (foe->me / me->foe) --
+Evade / CounterHit: 5
+Hit / None: 1
+None / Hit: 2
+## F2. forced Dao heavy, dash side, running attack (seeded) at the dash's end
+mode dash lead 0.050 punish true trials 8 nudges 0 | dash side, press at end, answer Running
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.350 | me->foe None 0.0 | gap 6.4 | press Idle -> Startup Jian_Running (gap 10.9, moved 9.4, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me Hit 11.5 | contact 1.100 | me->foe None 0.0 | gap 9.2 | press Idle -> Startup Jian_Running (gap 11.3, moved 7.7, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.350 | me->foe None 0.0 | gap 6.0 | press Startup -> Active Jian_L1 (gap 3.2, moved 3.2, foe Recovery Dao_Heavy), whiff
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.383 | me->foe Hit 8.0 | gap 6.1 | press Idle -> Startup Jian_Running (gap 10.4, moved 8.5, foe Recovery Dao_Heavy), whiff
+Dao_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe Hit 14.0 | gap 6.3 | press Idle -> Startup Jian_Running (gap 6.0, moved 0.0, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me CounterHit 23.4 | contact 0.350 | me->foe None 0.0 | gap 6.0 | press Hitstun -> Hitstun (gap 7.9, moved 5.6, foe Recovery Dao_Heavy)
+Dao_Heavy lead 0.033 | foe->me Evade 6.0 | contact 0.367 | me->foe None 0.0 | gap 7.0 | press Idle -> Startup Jian_Running (gap 7.7, moved 5.9, foe Recovery Dao_Heavy), whiff
+Dao_Heavy lead 0.033 | foe->me None 0.0 | contact -nan(ind) | me->foe None 0.0 | gap 12.4 | press Idle -> Startup Jian_Running (gap 12.8, moved 5.3, foe Recovery Dao_Heavy), whiff
+-- tally (foe->me / me->foe) --
+CounterHit / None: 1
+Evade / Hit: 1
+Evade / None: 3
+Hit / None: 1
+None / Hit: 1
+None / None: 1

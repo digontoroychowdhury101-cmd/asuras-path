@@ -65,10 +65,33 @@ local ok, err = xpcall(function()
 		local f = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
 		C.Teleport(player.UserId, f); event:FireClient(player, "Position", f)
 	end
-	thresh(A, 1); thresh(B, 2)
-	task.wait(2)
-	event:FireClient(A, "Challenge", B.UserId)
-	check(untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, 20), "challenge / accept allocates both duelists")
+	-- A loaded machine can land a client's own move late, and the server then refuses the challenge (not on the
+	-- threshold yet). Place and challenge again, up to five times; the first try is the one earlier runs made.
+	local allocated, attempts = false, 0
+	while not allocated and attempts < 5 do
+		attempts += 1
+		thresh(A, 1); thresh(B, 2)
+		task.wait(2)
+		event:FireClient(A, "Challenge", B.UserId)
+		allocated = untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, if attempts == 1 then 20 else 8)
+	end
+	-- On a refusal, say why: the server's answer to each client and how far each stands from the ring.
+	local refused = nil
+	if not allocated then
+		refused = { attempts = attempts, answers = {}, studsFromRing = {} }
+		for slot, p in { A, B } do
+			local who = if slot == 1 then "A" else "B"
+			for _, m in observed[p.UserId] or {} do
+				if m.action == "ChallengeResult" or m.action == "Challenge" then
+					table.insert(refused.answers, string.format("%s %s ok=%s err=%s", who, tostring(m.action), tostring(m.ok), tostring(m.err)))
+				end
+			end
+			local e = C.GetEntity(p.UserId)
+			refused.studsFromRing[who] = if e then math.round((e.Root.Position - center).Magnitude * 10) / 10 else "no entity"
+		end
+	end
+	check(allocated, "challenge / accept allocates both duelists", if allocated and attempts > 1 then { attempts = attempts } else refused)
+	assert(allocated, "no duel began: the challenge was not accepted, so the rows after it would be swings outside a match")
 	check(untilTrue(function()
 		local function fighting(p) for _, m in observed[p.UserId] or {} do if m.phase == "Fighting" then return true end end return false end
 		return fighting(A) and fighting(B)
@@ -112,6 +135,13 @@ local ok, err = xpcall(function()
 	local mark, hp = #events, b.Fighter.ActiveHP
 	act(A, "Light", toward(a, b))
 	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "aimed Jian light hits the other client", { before = hp, after = b.Fighter.ActiveHP })
+	-- Point blank (batch 9): the blade starts 4.2 studs ahead of the root, so before the arm was swept a light pressed
+	-- this close passed through the foe. Fails on builds before batch 9.
+	place(2.5, 0); idle(a)
+	mark = #events
+	act(A, "Light", toward(a, b))
+	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "the same light from 2.5 studs hits (point blank)",
+		{ whiffs = count("Whiff", A.UserId, nil, mark), gap = math.floor((a.Root.Position - b.Root.Position).Magnitude * 10 + 0.5) / 10 })
 	place(4.5, 0); idle(a)
 	mark = #events
 	local x, z = toward(a, b)
@@ -152,9 +182,12 @@ local ok, err = xpcall(function()
 		for _ = 1, tries do
 			place(4.5, 0); idle(a); idle(b)
 			mark = #events
+			-- How a deflect cue landed, as the server saw it: the press stamp against the heavy's first active frame. A
+			-- deflect parries a contact 0 to 0.10 s after its press, so press=-0.09 is the cue and press=+0.05 came late.
+			local impact, pressedBefore = nil, b.Fighter.DeflectPressedAt
 			act(A, "Heavy", toward(a, b))
 			if untilTrue(function() return a.Fighter.State == "Startup" end, 2) then
-				local impact = a.Fighter.MoveStart + a.Fighter.Move.Timing.StartupSeconds
+				impact = a.Fighter.MoveStart + a.Fighter.Move.Timing.StartupSeconds
 				untilTrue(function() return C.Now() >= impact - lead end, 1)
 				if action == "Dash" then
 					local sx, sz = toward(b, a)
@@ -170,7 +203,10 @@ local ok, err = xpcall(function()
 				table.insert(ripostes, if count("Hit", B.UserId, A.UserId, at) + count("CounterHit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none")
-			elseif action == "Dash" and untilTrue(function() return count("Evade", B.UserId, A.UserId, mark) > 0 end, 0.6) then
+			elseif action == "Dash" and untilTrue(function() return count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark) > 0 end, 0.6) then
+				-- The dodge avoided the heavy, either through its invulnerable frames (an Evade, paid) or by leaving its reach
+				-- (A whiffs, unpaid). Both are read: on a loaded machine the cue lands early and every dodge is the second kind.
+				local paid = count("Evade", B.UserId, A.UserId, mark) > 0
 				-- B's client presses Light at A the moment the dodge is seen, aimed from where that client sees
 				-- both bodies. Read when the Light goes active: the gap, how far B has travelled, and A's state.
 				local at, from = #events, b.Root.Position
@@ -183,7 +219,7 @@ local ok, err = xpcall(function()
 					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
-				table.insert(counters, result .. " " .. where)
+				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where)
 			else
 				task.wait(0.8)
 			end
@@ -191,7 +227,10 @@ local ok, err = xpcall(function()
 			local okay = if action == "Dash" then hit == 0 and (count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark)) > 0
 				else count("DeflectSpark", B.UserId, A.UserId, mark) > 0
 			if okay then good += 1 end
-			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark)))
+			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark))
+				.. (if impact == nil then " heavy=not started"
+					elseif action == "Deflect" then (if b.Fighter.DeflectPressedAt ~= pressedBefore then string.format(" press=%+.3f", b.Fighter.DeflectPressedAt - impact) else " press=never")
+					else ""))
 		end
 		return good, outcomes
 	end
