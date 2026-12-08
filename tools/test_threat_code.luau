@@ -200,5 +200,23 @@ fighter.State, fighter.StateEnd, fighter.Move = "Startup", 20, { Unblockable = t
 syncThreat(agent, entity, 19)
 check("syncThreat startup resolves Dodge from guard archetype when move.Answer is nil", answer() == "Dodge")
 
+
+do -- The engine culls a BillboardGui by the CAMERA's distance, not the player's, and the camera trails the player by its
+	-- boom (CameraController BASE_OFFSET, up to MAX_DISTANCE). RANGE still gates the marks by the player's distance, so
+	-- the billboard must stay drawn out to RANGE plus that boom, or marks vanish short of RANGE.
+	local src = fs.readFile("src/client/Controllers/ThreatMarks.luau")
+	local cam = fs.readFile("src/client/Controllers/CameraController.luau")
+	local ox, oy = string.match(cam, "local BASE_OFFSET = Vector3%.new%(([%d%.]+), ([%d%.]+), [%d%.]+%)")
+	local maxBoom = tonumber(string.match(cam, "local MIN_DISTANCE, MAX_DISTANCE = [%d%.]+, ([%d%.]+)"))
+	local boom = if ox and oy and maxBoom then math.sqrt(tonumber(ox) ^ 2 + tonumber(oy) ^ 2 + maxBoom ^ 2) else nil
+	local range = tonumber(string.match(src, "local RANGE = ([%d%.]+)"))
+	local expr = string.match(src, "gui%.MaxDistance = ([%w_%.]+)")
+	local drawn = if expr == "RANGE" then range else tonumber(string.match(src, "local " .. tostring(expr) .. " = ([%d%.]+)"))
+	local _, gates = string.gsub(src, "Magnitude <= RANGE", "")
+	check("threat marks stay drawn with the camera behind a player at RANGE, and RANGE still gates them",
+		boom ~= nil and range ~= nil and drawn ~= nil and drawn >= range + boom and gates >= 2,
+		string.format("MaxDistance %s, needs %s; RANGE gates %d", tostring(drawn), tostring(range and boom and range + boom), gates))
+end
+
 print(string.format("threat code: %d passed, %d failed", passed, failed))
 if failed > 0 then error("threat code regression failed") end

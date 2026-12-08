@@ -884,6 +884,28 @@ end
 
 local partCount = if Post then #Post.Props else 0
 local soundCount = if Post then #Post.Sounds else 0
+
+do -- Roblox culls a BillboardGui by the CAMERA's distance to its adornee, not the reader's. The camera trails the
+	-- reader by its boom (CameraController BASE_OFFSET, up to MAX_DISTANCE), so the toll ledger page must stay drawn from the farthest
+	-- spot where the server's sweep still keeps it open (Post.ReadDistance + PAGE_LEAVE) plus that boom. The note is closed by the
+	-- time this runs, so the check evaluates the service's own MaxDistance line.
+	local src = read("src/server/Services/StairDeserterPostService.luau")
+	local cam = read("src/client/Controllers/CameraController.luau")
+	local ox, oy = string.match(cam, "local BASE_OFFSET = Vector3%.new%(([%d%.]+), ([%d%.]+), [%d%.]+%)")
+	local maxBoom = tonumber(string.match(cam, "local MIN_DISTANCE, MAX_DISTANCE = [%d%.]+, ([%d%.]+)"))
+	local leave = tonumber(string.match(src, "local PAGE_LEAVE = ([%d%.]+)"))
+	local boom = if ox and oy and maxBoom then math.sqrt(tonumber(ox) ^ 2 + tonumber(oy) ^ 2 + maxBoom ^ 2) else nil
+	local need = if Post and boom and leave then Post.ReadDistance + leave + boom else nil
+	local expr = string.match(src, "gui%.MaxDistance = ([^\r\n]+)")
+	local okSet, set = pcall(function()
+		return luau.load("return " .. (expr :: string), { environment = { math = math, Post = Post, PAGE_LEAVE = leave } })()
+	end)
+	local closes = has(src, "> Post.ReadDistance + PAGE_LEAVE then") and has(src, "os.clock() >= entry.Until")
+	check("the toll ledger page is still drawn with the camera behind a reader at the walk-off edge, and the sweep closes it",
+		Post ~= nil and need ~= nil and okSet and type(set) == "number" and set >= need and closes,
+		string.format("MaxDistance %s, camera can be %s studs off", tostring(set), tostring(need)))
+end
+
 print(string.format("stair deserters: %d parts, %d sounds; %d passed, %d failed", partCount, soundCount, passed, failed))
 if failed > 0 then
 	process.exit(1)

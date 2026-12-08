@@ -29,6 +29,9 @@ type View = { State: WorldState.WorldState, Marks: { [WorldState.Entity]: MarksB
 
 local ThreatMarks = {}
 local RANGE = 70
+-- The engine culls a BillboardGui by the camera's distance, and the camera trails the player by up to about
+-- 16.2 studs, so the marks draw out to RANGE plus that boom plus a margin; RANGE alone still gates them.
+local DRAW_RANGE = 90
 local SEGMENTS = 24
 local FADE_FOLDER = "ThreatMarkFades"
 local ADMIT_EPS = 1e-9
@@ -96,7 +99,7 @@ local function build(entity: WorldState.Entity, root: BasePart, answer: Answer):
 	gui:SetAttribute(ThreatCode.MARK_ANSWER_ATTRIBUTE, answer)
 	gui:SetAttribute(ThreatCode.MARK_SHAPE_ATTRIBUTE, spec.Shape)
 	gui.Size = UDim2.fromOffset(ThreatCode.MARK_SIZE, ThreatCode.MARK_SIZE)
-	gui.MaxDistance = RANGE
+	gui.MaxDistance = DRAW_RANGE
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
