@@ -92,6 +92,38 @@ local function rgb(c: { number }): Color3
 	return Color3.fromRGB(c[1], c[2], c[3])
 end
 local LandmarkKit: any = nil -- VesperholdKit, loaded the first time a court piece names a Landmark (false: not found)
+-- A Landmark shell loads over the network (VesperholdKit: LoadAsset and CreateMeshPartAsync behind shared slots), so it
+-- lands on its own thread: WorldService.Start, and AsuraReady with it, no longer wait for it (perf-lag 5e-2, 9 Dec: the
+-- boot took 15.6 s). The primitive stays visible until its shell lands. A shell that lands after its court was
+-- destroyed or rebuilt (Arenas.build replaces the folder) is destroyed, not parented.
+local function landShell(model: Model, primitive: BasePart, name: string, foot: CFrame, scale: number)
+	if LandmarkKit == false then return end
+	local source: any = nil -- the kit's ModuleScript, found without yielding; with none there is no shell and no thread
+	if LandmarkKit == nil then
+		local parent = script.Parent :: any
+		source = if typeof(parent) == "Instance" then parent:FindFirstChild("VesperholdKit") else parent.VesperholdKit
+		if not source then
+			LandmarkKit = false
+			return
+		end
+	end
+	task.spawn(function()
+		if LandmarkKit == nil then LandmarkKit = require(source) :: any end -- the require (WaitForChild) stays off dressCourt
+		if not LandmarkKit then return end
+		local ok, shell = pcall(LandmarkKit.place, name, foot, Vector3.one * scale, { Fidelity = {} })
+		if not ok then
+			warn("[BossArenas] court shell " .. name .. " failed: " .. tostring(shell))
+			return
+		end
+		if not shell then return end
+		if model.Parent == nil or primitive.Parent ~= model then
+			shell:Destroy()
+			return
+		end
+		shell.Parent = model
+		primitive.Transparency, primitive.CastShadow = 1, false
+	end)
+end
 -- A court's dressing (Overworld.courtDressing): solid pieces are world geometry outside the fight box; the rest neither
 -- collide nor stop a camera or a query. A piece with a Kit or a Landmark shows that kit model, its primitive kept as the hidden collider.
 local function dressCourt(parent: Instance, bossId: string)
@@ -128,20 +160,11 @@ local function dressCourt(parent: Instance, bossId: string)
 			if shell then p.Transparency, p.CastShadow = 1, false end
 		end
 		if piece.Landmark then -- an uploaded landmark kit piece (LandmarkKitRegistry) on the primitive's foot; it never collides
-			if LandmarkKit == nil then
-				local parent = script.Parent :: any
-				local source = if typeof(parent) == "Instance" then parent:FindFirstChild("VesperholdKit") else parent.VesperholdKit
-				LandmarkKit = if source then require(source) :: any else false
-			end
 			-- LandmarkAnchor: the point of the placed model (studs at scale 1, x and z) that stands on the primitive's foot
 			local scale, anchor = piece.LandmarkScale or 1, piece.LandmarkAnchor or { 0, 0 }
 			local foot = CFrame.new(a.X, a.Y - piece.Size[2] / 2, a.Z) * CFrame.Angles(0, math.rad(a.Yaw + (piece.LandmarkYaw or 0)), 0)
 				* CFrame.new(-anchor[1] * scale, 0, -anchor[2] * scale)
-			local shell = LandmarkKit and LandmarkKit.place(piece.Landmark, foot, Vector3.one * scale, { Fidelity = {} })
-			if shell then
-				shell.Parent = model
-				p.Transparency, p.CastShadow = 1, false
-			end
+			landShell(model, p, piece.Landmark, foot, scale)
 		end
 		local carving = piece.Carving and Narrative.Carvings[piece.Carving]
 		if carving then -- a line cut into the stone (M4-05), on the face toward the approach (+Z at yaw 0)
@@ -158,6 +181,7 @@ local function dressCourt(parent: Instance, bossId: string)
 	end
 	return model
 end
+Arenas.dressCourt = dressCourt -- for tools/test_court_shells.luau
 local function hasPerimeter(boss: World.BossDef): boolean
 	local court = if Overworld.Active then Overworld.Courts[boss.Id] else nil
 	return not ((court and court.OpenRim == true) or (boss.Arena :: any).OpenSky == true)
