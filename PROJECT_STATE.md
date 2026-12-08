@@ -1,3 +1,5 @@
+8 Dec 17:34, landmark loop: Studio 6c fixes verified (entry 39): the lookout lantern glows warm at strength 10, fingerpost text 0.55 studs, and the slate's find card draws at any camera distance. 6c single client passed; the two-player half crashed Studio on memory, nothing saved. Next: one Studio item for the Ossuary tower and tuft uploads, the dusk clip, then save.
+
 8 Dec 17:27, expansion entry 38: five world notes (hidden wall, bowls, easter eggs, odd corners, grave-robber ledger) no longer hide behind the camera's 16-stud boom; MaxDistance math.huge, sweeps close them; a check per suite; verify_all SUCCESS. Crack stills shot. Next: 38b (cargo page, toll ledger, threat marks), then the M3-01 client fit rerun.
 
 8 Dec 17:17, Titan 36: he walks the whole way (no gap closer; gait Jump 10, Top 12). Studio 22e: the server walks him with real velocity and his legs swing, but his root reaches the client under twice a second, so planted feet slide with the body. Next: find why the client sees him in jumps.
