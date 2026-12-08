@@ -1,0 +1,35 @@
+# Slam v7 second opinion (motion review)
+
+## 1. Verdict
+NOT YET against ref08: impact and outer wave fade are big wins over v6, but the windup spiral breaks on its square border in motion, the wave band renders as blocky pixels with toothpick shards, and 3-4 lopsided needles freeze in the crater for nearly 3 s.
+
+## 2. Motion and timing (v7 vs ref08)
+Studio captured v7 at ~31 distinct fps (`ink_slam_v7.beats.json`; 10 fps frames `f_001` = 0.0 s). Ref08's slam runs 4.70-6.25 s.
+
+- Windup: v7 holds 1.45 s (0.63-2.08 s), linear build; ref08 has no long windup (cast starts at 4.70 s). At 0.6 s (`f_007`), a translucent olive-tan square pops across the floor on frame 1. From 0.9-2.3 s (`f_010`-`f_024`), the 1.7x spiral drifts off-center, slices hard on straight square borders, and wraps chopped arms across the tile (`f_012`, `f_020`-`f_024`). The perimeter ring (`1.3-2.3 s`) aliases into a 1-pixel dotted wire.
+- Commit: v7 holds 0.35 s (2.08-2.43 s; quiet beat 2.28-2.43 s), linear hold with a mild dim at 2.3 s (`f_024`); ref08 holds 0.15 s (4.70-4.85 s), still hold into hard snap. At 2.1-2.3 s (`f_022`-`f_024`), two hard-edged glowing rectangle cards flank the pillar. Those cards, the clipped spiral, and the beam stay bright through the quiet dip.
+- Impact: v7 holds 0.30 s (2.43-2.73 s), hard 1-2 frame snap (`2.4 s`, `f_025`) with ease-out dome and radial needles (`2.5-2.6 s`, `f_026`-`f_027`); ref08 holds 0.25 s (4.85-5.10 s), hard snap (~70% width) easing straight into the wave. Energy now hands cleanly into the wave at 2.7 s (`f_028`). Still, a faint square card shows behind the dome at 2.5 s (`f_026`), the burst stays ~35% width, and needles blow out white-yellow against sky.
+- Wave: v7 holds 2.50 s (2.43-4.93 s, travelling 2.7-4.9 s), linear 26 studs/s march with a 0.35 s ease-out fade (`4.6-4.9 s`, `f_047`-`f_050`); ref08 holds 0.50 s (5.10-5.60 s), fast swirling ease-out sweep. From 3.0-4.5 s (`f_031`-`f_046`), the ember/ink band shows chunky low-res pixel blocks. From 2.9-4.8 s (`f_030`-`f_049`), the 14 ridge shards look like thin white toothpicks on a stiff ring with no initial surge or swirl.
+- After: v7 residue holds 3.40 s post-impact (2.43-5.83 s; solo 4.9-5.8 s, `f_050`-`f_059`), static hold then linear sink `5.0-5.8 s`; ref08 holds 0.65 s (5.60-6.25 s), 0.10 s snap-up spike ring, 0.30 s hold, then upward wisp dissolve. From 2.8-5.5 s (`f_029`-`f_056`), 3-4 tall needles freeze in a lopsided left-leaning V, then shrink straight down while the ink splash barely reads on grass.
+
+## 3. v6 findings (fixed or not)
+- Windup full-floor cream flash and carpet seal: Partially fixed. The cream whiteout and carpet are gone, but a dim olive-tan square pops at 0.6 s (`f_007`) and the spiral clips its square UV box (`0.9-2.3 s`).
+- Commit quiet beat drowned by bright windup layers: Not fixed. Global dim hits at 2.3 s (`f_024`), but the spiral, pillar, and glowing flank cards stay bright up to impact.
+- Flat 2D impact star over windup seal: Fixed. Windup clears at 2.4 s (`f_025`), replaced by a monochrome hit-flash, glassy dome, and 3D needle fan (`2.5-2.6 s`).
+- 0.5 s post-impact energy dead gap: Fixed. The bright wave ring already leaves the crater at 2.7 s (`f_028`) as the dome exits.
+- Dotted ink trail, linear march, and weak wave silhouette: Partially fixed. The leading ring is solid, but travel stays robotic linear, the ember band is blocky (`f_031`-`f_046`), and ridge shards read as toothpicks.
+- Hard 1-frame wave pop-off at peak foreground brightness: Fixed. The front thins and fades out cleanly over 4.6-4.9 s (`f_047`-`f_050`).
+- Empty grass during after beat: Partially fixed. Residue holds through 4.9-5.8 s (`f_050`-`f_059`), but reads as 3-4 lopsided frozen sticks rather than a radial shard ring and upward dissolve.
+
+## 4. Five v7 fixes (landed or not)
+1. Glassy white-gold shock dome (~8 studs by +0.07 s, gone by +0.3 s): Landed. Bright rim and clear center read cleanly at 2.5-2.6 s (`f_026`-`f_027`) and clear by 2.7 s (`f_028`).
+2. Flat wave band + 14 ridge shards (5-9 studs tall, 1.5 studs behind): Partially landed. Hot leading ring works (`2.7-4.9 s`), but the ember band is pixelated (`f_031`-`f_046`) and shards read as thin white toothpicks (`f_030`-`f_049`).
+3. Residue needles + ink splash holding to after (fade +1.8 s, sink +2.3-3.4 s): Partially landed. Holds to 5.8 s (`f_059`) and sinks cleanly, but 3-4 tall needles freeze in a lopsided left V from 2.8 s (`f_029`) and the splash is faint on grass.
+4. Windup spiral 1.7x larger: Not landed (broken in motion). Larger, but pops as a square quad at 0.6 s (`f_007`) and drifts off-center while slicing/wrapping on square UV borders across 0.9-2.3 s (`f_010`-`f_024`).
+5. Thin dark ink spine inside each impact needle for sky contrast: Not landed. Bloom washes hero needles solid white-yellow against bright sky (`2.5-5.5 s`); dark spines do not read.
+
+## 5. Top four fixes for v8 (ranked)
+1. Windup spiral and quiet-beat telegraph: layer is a centered rotating spiral mesh/decal (rotate Part CFrame, no UV pan/wrap, preloaded) plus an 18-stud crater `seal_rim` (0.8 studs thick), dropping the 1 px outer wire and pillar flank cards. Size: spiral 28 studs contracting to 8 studs. Timing: fade in 0.15 s at -1.80 s, contract -1.65 to -0.35 s, dim spiral and pillar to 15% across -0.15 to 0.00 s, hard cut at 0.00 s. Colour: sumi-ink `#1E2328` base, ember `#D18A56` outer arms, amber-orange `#FFB066` inner swirl, `#FFF3DC` in a 3-stud core.
+2. Wave band, chunky ridge shards, and surge easing: layer is a smooth radial-mapped ground wave band plus 14 tapered rock/ink shards (1.5 studs behind edge). Size: band 6 studs deep (0.6-stud lip, 3-stud mid, 2.4-stud tail) expanding 10 to 65 studs; shards 1.8-2.6 studs wide at base, 5-8 studs tall, angled 25 deg out. Timing: launch at +0.03 s with a 0.25 s ease-out surge (10 to 26 studs) into 2.15 s sweep and 2.15-2.50 s fade; shards rise 0.08 s, hold 0.20 s, sink 0.25 s. Colour: `#FFF3DC` front lip, `#FFB066` to `#D18A56` mid-band, sumi-ink `#1E2328` tail and shard bases.
+3. Balanced crater residue and upward dissolve: layer is a radial ring of 8-10 crater shards, a ground `ink_splash` decal, and rising `spark_streak` embers plus `smoke_wisp` curls (replacing the frozen left-leaning needle V). Size: shards 1.2-2.0 studs wide, 3-7 studs tall on a 7-12 stud ring; splash 16 studs wide; embers 0.4-1.0 studs rising 10 studs. Timing: clear impact needles by +0.55 s; shards hold +0.05 to +1.60 s, sink +1.60 to +2.60 s; wisps/embers lift and dissolve +2.00 to +3.20 s. Colour: sumi-ink `#1C2024` splash and shard bodies, ember `#D18A56` cooling tips, amber-orange `#FFB066` embers.
+4. Opaque ink needle spines and wider burst: layer is non-bloom opaque sumi-ink needle cores paired inside additive glow sheaths across 20-24 radial needles. Size: needles 14-22 studs long (15-65 deg fan); ink core 0.45-0.70 studs wide (45% of needle width) inside a 1.0-1.5 stud sheath. Timing: snap in at +0.02 s, hold to +0.18 s, ease out +0.18 to +0.50 s. Colour: opaque sumi-ink `#181C20` inner spine, amber-orange `#FFB066` glow edge, white-hot `#FFF3DC` base flash.
