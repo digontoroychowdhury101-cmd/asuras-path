@@ -506,9 +506,9 @@ Status, 8 Dec 07:35:
         garbage collection), which can also hold the server's frame.
       - The server's instance count did not change across the stall, and no build step or harness mark was logged
         between 142.3 (travelCold) and 192.4.
-    - A single-client capture across the cold glide is still owed to confirm it. It shares the next single-client slot
-      with fix 4's Studio check. 5b could not name it: its frame data was lost, and two-player frames are paging-bound
-      anyway.
+    - A single-client capture across the cold glide was owed to confirm it. 5b could not name it: its frame data was
+      lost, and two-player frames are paging-bound anyway. Queue 5d (13:17, below) armed one, and the stall did not
+      recur.
   - **Data note.** Item 12's `run1_server_result.json` and `run2_server_result.json` are cut at about 8 KB, the MCP
     output limit. The numbers in 3.4 were read from the live session. 5c's files were read in 7 KB chunks and are
     whole.
@@ -525,7 +525,17 @@ Status, 8 Dec 07:35:
     those services read, is mapped) fails on 16063cb0 on FindService alone and passes 836/0 with the mapping. It was
     then widened to every src file, with a listed set of retired files, and it also caught BellPull, unmapped since 5 Dec.
   - Fixed: the landmark loop mapped FindService, FindSites and BellPull in 27ae3c76 (12:49). The guard joined verify_all
-    in the 5d commit. The next Studio boot line should show ExpansionServices well under 1 s.
+    in the 5d commit (a0d28018).
+- 13:17, **queue 5d** (Studio single-client, a0d28018, focused; data in `runs/1p-studio-2026-12-08-item5d/`):
+  - **Boot.** "[Asura] Boot 0.45s to ready", with ExpansionServices no longer among the slowest. AsuraReady at t 0.33
+    (5b: 10.1). The 10 s wait is gone.
+  - **Carve.** Fix 4 passes. No server step and no client frame over 50 ms from `cavernShell` to `AsuraCavern` (5c:
+    215.9 ms and 211.4 ms).
+  - **Cold glide.** The 479 ms stall did not recur. A MicroProfiler trap was armed across the whole glide for any server
+    step of 250 ms or more, and it caught only its own arming step at the gate. The worst glide server step was 57.7 ms.
+    The client had p99 20.7 ms and a max of 57.7 ms. 5c's stall stays a one-off, provisionally a burst of engine work
+    under PC load (see the 11:40 attribution above). If it shows again, the trap is the tool to name it.
+  - **Altar travel.** Not run: the test player has one kindled altar, and kindling a second writes the save.
 
 ## 8. Reproduction
 

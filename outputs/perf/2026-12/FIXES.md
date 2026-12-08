@@ -155,7 +155,7 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 |---|---|---|
 | Static review | 202 ms in one call; about 1,400 instances parented in one assignment | slices of at most 4 ms; at most 200 new instances a frame |
 | Local regression (Lune) | none | new `tools/test_cavern_lights_pace.luau`, 16/0. On the real Bellwood layout with a fake terrain ray and a one-tick-per-ray clock, 1,351 rays, 1,411 instances and 534 fills: the paced build (budget 3 rays) pauses 446 times, never more than 4 rays apart, and matches the unpaced build exactly. On the unfixed LandmarkWorld it fails 9 checks (0 pauses, all 1,351 rays in one call). test_vesperhold_loader 264/0, test_bellwood_fit 13/0, test_landmark_layout 194/0 and test_slice_dressing 1,496/0 all still pass. |
-| Studio single-client | 202 ms server call, 215.9 ms server spike, 211.4 ms client frame at t 93 | owed: next Studio slot (the carve probe's `ms` will then be wall time across the pauses, so read the spikes) |
+| Studio single-client | 202 ms server call, 215.9 ms server spike, 211.4 ms client frame at t 93 | PASS, queue 5d on a0d28018 (13:10, focused): from `carve cavernShell` (t 81.4) to `carve AsuraCavern` (88.6), no server step and no client frame over 50 ms. `cavernLights` now spans 869.6 ms of wall time in slices. Data in `runs/1p-studio-2026-12-08-item5d/` |
 | Studio multiplayer | n/a | not measured: 5b's server ran the Bellwood carve (the run went well past its 93 s point) with no harness errors; no carve probe, and frame data lost |
 | Device | none | owed (phone last) |
 

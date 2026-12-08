@@ -1,0 +1,878 @@
+{
+ "players": 1,
+ "log": {
+  "kept": [
+   {
+    "t": 0.4,
+    "text": "[Overworld] no silhouette for landmark CliffMonastery",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 4.7,
+    "text": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 5.2,
+    "text": "[PerfBudget] HeartbeatHz=10.2 breaches min 55",
+    "kind": "MessageWarning"
+   }
+  ],
+  "errors": 0,
+  "warnings": 3
+ },
+ "clients": [],
+ "spikes": [
+  {
+   "ms": 1632.9,
+   "phase": "boot",
+   "t": 0.25,
+   "instances": 67844
+  },
+  {
+   "ms": 106.2,
+   "phase": "join",
+   "t": 0.33,
+   "instances": 68417
+  },
+  {
+   "ms": 56.1,
+   "phase": "join",
+   "t": 0.39,
+   "instances": 68417
+  },
+  {
+   "ms": 56.5,
+   "phase": "join",
+   "t": 0.44,
+   "instances": 68417
+  },
+  {
+   "ms": 79.4,
+   "phase": "join",
+   "t": 0.52,
+   "instances": 68417
+  },
+  {
+   "ms": 428.8,
+   "phase": "join",
+   "t": 0.96,
+   "instances": 68417
+  },
+  {
+   "ms": 870.7,
+   "phase": "join",
+   "t": 1.83,
+   "instances": 68922
+  },
+  {
+   "ms": 602.5,
+   "phase": "join",
+   "t": 2.43,
+   "instances": 69040
+  },
+  {
+   "ms": 1163.9,
+   "phase": "join",
+   "t": 3.6,
+   "instances": 69038
+  },
+  {
+   "ms": 110.9,
+   "phase": "join",
+   "t": 3.71,
+   "instances": 69038
+  },
+  {
+   "ms": 247.3,
+   "phase": "join",
+   "t": 3.98,
+   "instances": 69038
+  },
+  {
+   "ms": 50.1,
+   "phase": "join",
+   "t": 7.98,
+   "instances": 70882
+  },
+  {
+   "ms": 478.9,
+   "phase": "join",
+   "t": 10.07,
+   "instances": 93529
+  },
+  {
+   "ms": 256.6,
+   "phase": "join",
+   "t": 10.46,
+   "instances": 93529
+  },
+  {
+   "ms": 58.2,
+   "phase": "join",
+   "t": 21.56,
+   "instances": 94858
+  },
+  {
+   "ms": 50.8,
+   "phase": "join",
+   "t": 37.68,
+   "instances": 103005
+  },
+  {
+   "ms": 56.1,
+   "phase": "join",
+   "t": 47.75,
+   "instances": 104862
+  },
+  {
+   "ms": 227.5,
+   "phase": "join",
+   "t": 54.43,
+   "instances": 106948
+  },
+  {
+   "ms": 119.5,
+   "phase": "join",
+   "t": 75.18,
+   "instances": 109286
+  },
+  {
+   "ms": 66.1,
+   "phase": "join",
+   "t": 75.29,
+   "instances": 109286
+  },
+  {
+   "ms": 57,
+   "phase": "join",
+   "t": 97.83,
+   "instances": 112141
+  },
+  {
+   "ms": 52.9,
+   "phase": "travelColdSetup",
+   "t": 204.84,
+   "instances": 123196
+  },
+  {
+   "ms": 79.2,
+   "phase": "travelColdSetup",
+   "t": 204.94,
+   "instances": 123196
+  },
+  {
+   "ms": 153.5,
+   "phase": "travelColdSetup",
+   "t": 205.11,
+   "instances": 123196
+  },
+  {
+   "ms": 75,
+   "phase": "travelColdSetup",
+   "t": 205.18,
+   "instances": 123196
+  },
+  {
+   "ms": 96.1,
+   "phase": "travelColdSetup",
+   "t": 212.25,
+   "instances": 123285
+  },
+  {
+   "ms": 63.2,
+   "phase": "travelColdSetup",
+   "t": 213.91,
+   "instances": 123430
+  },
+  {
+   "ms": 481.5,
+   "phase": "travelColdSetup",
+   "t": 223.63,
+   "instances": 123564
+  },
+  {
+   "ms": 57.7,
+   "phase": "travelCold",
+   "t": 248.71,
+   "instances": 123685
+  },
+  {
+   "ms": 141.9,
+   "phase": "travelWarmSetup",
+   "t": 290.24,
+   "instances": 123345
+  },
+  {
+   "ms": 119.3,
+   "phase": "travelWarmSetup",
+   "t": 290.38,
+   "instances": 123345
+  }
+ ],
+ "boot": "[Asura] Boot 0.45s to ready; slowest: Sanctuary 0.20s, Overworld 0.15s, World 0.03s, CombatAndDialogue 0.02s, RoofsTownsfolk 0.02s",
+ "marks": [
+  {
+   "t": 0,
+   "label": "carve probe on",
+   "server": 1796695831.692435
+  },
+  {
+   "extra": {
+    "players": 1
+   },
+   "t": 0,
+   "label": "server harness up",
+   "server": 1796695831.692536
+  },
+  {
+   "extra": {
+    "count": 1
+   },
+   "t": 0.33,
+   "label": "players joined",
+   "server": 1796695832.021015
+  },
+  {
+   "t": 0.33,
+   "label": "AsuraReady",
+   "server": 1796695832.021089
+  },
+  {
+   "extra": {
+    "text": "[Asura] Boot 0.45s to ready; slowest: Sanctuary 0.20s, Overworld 0.15s, World 0.03s, CombatAndDialogue 0.02s, RoofsTownsfolk 0.02s"
+   },
+   "t": 0.33,
+   "label": "boot line",
+   "server": 1796695832.021165
+  },
+  {
+   "t": 0.33,
+   "label": "phase join",
+   "server": 1796695832.021245
+  },
+  {
+   "extra": {
+    "ms": 2.8,
+    "n": 104
+   },
+   "t": 75.16,
+   "label": "carve packs",
+   "server": 1796695906.855279
+  },
+  {
+   "extra": {
+    "ms": 14,
+    "n": 10220
+   },
+   "t": 75.2,
+   "label": "carve basin",
+   "server": 1796695906.895852
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 10
+   },
+   "t": 77.59,
+   "label": "carve seats",
+   "server": 1796695909.282122
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 14
+   },
+   "t": 80.42,
+   "label": "carve seats",
+   "server": 1796695912.114808
+  },
+  {
+   "extra": {
+    "ms": 0.3,
+    "n": 445
+   },
+   "t": 80.89,
+   "label": "carve colossalRidgeFills",
+   "server": 1796695912.581131
+  },
+  {
+   "extra": {
+    "ms": 0.1,
+    "n": 104
+   },
+   "t": 81.07,
+   "label": "carve carves",
+   "server": 1796695912.764696
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 49
+   },
+   "t": 81.09,
+   "label": "carve seats",
+   "server": 1796695912.781592
+  },
+  {
+   "extra": {
+    "ms": 0.1,
+    "n": 514
+   },
+   "t": 81.12,
+   "label": "carve lake",
+   "server": 1796695912.814233
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 50
+   },
+   "t": 81.39,
+   "label": "carve colossalApproach",
+   "server": 1796695913.082228
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 3
+   },
+   "t": 81.41,
+   "label": "carve gateFills",
+   "server": 1796695913.097696
+  },
+  {
+   "extra": {
+    "ms": 0.7,
+    "n": 14
+   },
+   "t": 81.41,
+   "label": "carve routeFills",
+   "server": 1796695913.098785
+  },
+  {
+   "extra": {
+    "ms": 6.1,
+    "n": 14198
+   },
+   "t": 81.43,
+   "label": "carve cavernShell",
+   "server": 1796695913.121501
+  },
+  {
+   "extra": {
+    "ms": 0.4,
+    "n": 10
+   },
+   "t": 87.36,
+   "label": "carve cavernExit",
+   "server": 1796695919.048658
+  },
+  {
+   "extra": {
+    "lights": 1357,
+    "ms": 869.6
+   },
+   "t": 88.24,
+   "label": "carve cavernLights",
+   "server": 1796695919.933754
+  },
+  {
+   "extra": {
+    "value": true
+   },
+   "t": 88.57,
+   "label": "carve AsuraCavern",
+   "server": 1796695920.26629
+  },
+  {
+   "extra": {
+    "user": "USERID"
+   },
+   "t": 114.67,
+   "label": "client control",
+   "server": 1796695946.361444
+  },
+  {
+   "t": 114.69,
+   "label": "phase settle",
+   "server": 1796695946.379746
+  },
+  {
+   "t": 144.7,
+   "label": "phase generation",
+   "server": 1796695976.394003
+  },
+  {
+   "extra": {
+    "stats": {
+     "Total": 4356,
+     "AllSeconds": 39.282587599998806,
+     "GladeTiles": 79,
+     "AltarsSeconds": 9.844793600030243,
+     "Done": 4356,
+     "GladeSeconds": 5.321814100025222
+    },
+    "done": true
+   },
+   "t": 144.7,
+   "label": "generation finished",
+   "server": 1796695976.394167
+  },
+  {
+   "t": 144.7,
+   "label": "phase delay",
+   "server": 1796695976.394226
+  },
+  {
+   "t": 204.72,
+   "label": "phase travelColdSetup",
+   "server": 1796696036.409006
+  },
+  {
+   "t": 214.73,
+   "label": "gate travelCold",
+   "server": 1796696046.425408
+  },
+  {
+   "t": 232.48,
+   "label": "phase travelCold",
+   "server": 1796696064.174966
+  },
+  {
+   "extra": {
+    "finished": true,
+    "clients": [],
+    "length": 1592
+   },
+   "t": 282.38,
+   "label": "travelCold done",
+   "server": 1796696114.072733
+  },
+  {
+   "t": 282.38,
+   "label": "phase travelWarmSetup",
+   "server": 1796696114.072873
+  },
+  {
+   "t": 292.4,
+   "label": "phase travelWarm",
+   "server": 1796696124.089147
+  }
+ ],
+ "profiles": [],
+ "probe": {
+  "calls": [
+   {
+    "ms": 7.7,
+    "t": 4.1,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 8.2,
+    "t": 5.39,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.4,
+    "t": 7.93,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.1,
+    "t": 7.94,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.4,
+    "t": 7.95,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 8.3,
+    "t": 9.11,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.9,
+    "t": 9.12,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.2,
+    "t": 9.12,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.3,
+    "t": 9.59,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.3,
+    "t": 9.6,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.9,
+    "t": 9.6,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.9,
+    "t": 9.61,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6,
+    "t": 9.62,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.1,
+    "t": 9.63,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.5,
+    "t": 9.63,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.9,
+    "t": 9.64,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.6,
+    "t": 9.65,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.4,
+    "t": 9.66,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 9.67,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.4,
+    "t": 9.67,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.9,
+    "t": 9.68,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 9.69,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5,
+    "t": 9.69,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 9.71,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.3,
+    "t": 9.73,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.2,
+    "t": 9.73,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.5,
+    "t": 9.74,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 9.75,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6,
+    "t": 9.75,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.3,
+    "t": 9.76,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 9.77,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.2,
+    "t": 9.77,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.6,
+    "t": 9.78,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.5,
+    "t": 9.79,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.9,
+    "t": 9.8,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.3,
+    "t": 9.81,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6,
+    "t": 9.81,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.2,
+    "t": 9.82,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.3,
+    "t": 9.83,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.1,
+    "t": 9.83,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.9,
+    "t": 9.84,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 9.85,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.4,
+    "t": 9.85,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.8,
+    "t": 9.86,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 9.88,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.6,
+    "t": 9.89,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.4,
+    "t": 9.9,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.9,
+    "t": 9.9,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.8,
+    "t": 9.91,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.7,
+    "t": 9.92,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.9,
+    "t": 9.93,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.2,
+    "t": 9.94,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 9.94,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.5,
+    "t": 9.95,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   }
+  ],
+  "cues": []
+ },
+ "status": "running",
+ "kind": "Seeded Studio diagnostic: lag baseline, server half",
+ "errors": [],
+ "heartbeat": {
+  "settle": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.68,
+   "over50": 0,
+   "p99": 18.47,
+   "max": 41.47,
+   "p95": 18.03,
+   "n": 1799
+  },
+  "travelCold": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.68,
+   "over50": 1,
+   "p99": 18.45,
+   "max": 57.71,
+   "p95": 18.01,
+   "n": 2992
+  },
+  "travelColdSetup": {
+   "p50": 16.95,
+   "over100": 2,
+   "mean": 17.2,
+   "over50": 7,
+   "p99": 19.04,
+   "max": 481.51,
+   "p95": 18.03,
+   "n": 1614
+  },
+  "join": {
+   "p50": 16.96,
+   "over100": 11,
+   "mean": 17.83,
+   "over50": 20,
+   "p99": 27.45,
+   "max": 1163.86,
+   "p95": 22.03,
+   "n": 6420
+  },
+  "boot": {
+   "p50": 1632.9,
+   "over100": 1,
+   "mean": 1632.9,
+   "over50": 1,
+   "p99": 1632.9,
+   "max": 1632.9,
+   "p95": 1632.9,
+   "n": 1
+  },
+  "travelWarmSetup": {
+   "p50": 16.94,
+   "over100": 2,
+   "mean": 16.97,
+   "over50": 2,
+   "p99": 18.64,
+   "max": 141.87,
+   "p95": 18.03,
+   "n": 590
+  },
+  "delay": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.67,
+   "over50": 0,
+   "p99": 18.11,
+   "max": 19.31,
+   "p95": 18.02,
+   "n": 3601
+  },
+  "travelWarm": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.67,
+   "over50": 0,
+   "p99": 18.98,
+   "max": 19.73,
+   "p95": 18.04,
+   "n": 1251
+  }
+ }
+}
