@@ -751,7 +751,7 @@ local function scheduleShockwave(agent: Agent, wave: Shockwave, now: number, can
 	local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
 	Characters.Cue("Telegraph", agent.Id, { class = "Perilous", move = "Shockwave", impact = impactAt, radius = wave.Radius,
 		kind = if wave.Thrown then "ThrownWave" elseif wave.HalfWidth then "LaneWave" else "Shockwave",
-		width = if wave.HalfWidth then wave.HalfWidth * 2 else nil,
+		width = wave.HalfWidth, -- reach either side of the lane's centre line, as the boss cues send it
 		x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil })
 	if e then
 		e.Model:SetAttribute("AsuraTelegraph", string.format("Perilous|Shockwave|%.3f", impactAt))

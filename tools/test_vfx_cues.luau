@@ -148,7 +148,7 @@ for listName, list in Catalog do
 				check(tag .. ": a cut has no lane width", d.width == nil)
 			else
 				check(tag .. ": a lane ends at the aim", near(d.x, BOSS_AT.X) and near(d.z, BOSS_AT.Z - 4), d.z)
-				check(tag .. ": a lane is 5 studs wide", d.width == 5, d.width)
+				check(tag .. ": a lane reaches 5 studs either side", d.width == 5, d.width)
 			end
 			if attack.Kind == "PerilousSweep" or attack.Kind == "Tail" then
 				check(tag .. ": a sweep carries the height its hit test uses", d.height == (attack.Height or 5) and finite(d.height), d.height)
@@ -319,8 +319,8 @@ for _, shape in shapes do
 	check(shape.Name .. ": radius is the wave's and impact its windup's end", d.radius == wave.Radius and near(d.impact, 200 + wave.Windup), d.impact)
 	check(shape.Name .. ": the pending wave lands at the cue's impact", agent.Shockwave ~= nil and agent.Shockwave.At == d.impact and agent.Shockwave.Wave == wave)
 	check(shape.Name .. ": x and z are where the foe stands, y the ground under it", near(d.x, 12) and near(d.z, -7) and near(d.y, 136.5), d.y)
-	check(shape.Name .. ": width is the lane's full width, or absent",
-		if wave.HalfWidth then near(d.width, wave.HalfWidth * 2) else d.width == nil, d.width)
+	check(shape.Name .. ": width is the lane's reach either side, or absent",
+		if wave.HalfWidth then near(d.width, wave.HalfWidth) else d.width == nil, d.width)
 end
 -- A phase wave held back by an encounter handoff warns for the later moment.
 table.clear(sent)
