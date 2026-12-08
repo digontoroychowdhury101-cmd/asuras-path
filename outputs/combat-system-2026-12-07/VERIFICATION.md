@@ -168,6 +168,20 @@ The orchestrator's 18:29 order. Cues, attributes and one client guard; no rule, 
 - **Full local verify, 8 Dec 19:22:32 to 19:31:04 AEDT: SUCCESS on `2d183874`** (the three commits merged with mainline `46729ce2`), under heavy.lock, queue entry 46.
 - Studio: not run. Visible changes still unseen: the Titan's warnings in ember and molten orange; MagmaWake's ring at the arena's centre; later pulses of multi-hit boss moves drawn where the first was; ring shockwaves from an encounter boss's AIService specials; violet and jade trails on the twin daggers and the catalyst.
 
+### Boss pacing (9 Dec, `e069499a`, `7b1757a8`, `2941cc30`)
+
+Asked by the Titan session after the creator saw the Titan glide (8 Dec). Four opt-in knobs; a boss that sets none is unchanged. The Titan's values live in its own files (BossRoster, BossAttackCatalog) and land with the Titan session's commit.
+
+- `Rest` (phase, BossTactics): free seconds after an attack ends, however it ended, before the next attack or a gap closer may start. AttackInterval still counts from an attack's start; the later of the two wins.
+- `Hold` (move, BossAttackService): the boss is let go that many seconds after the move started while its hazard runs on. A released hazard survives the next attack and a flinch; it ends on stance break, deathblow, KO or cancel.
+- `MoveSpeedCap` and `TurnRate` (boss definition; CharacterService.SetMotionLimits, set by AIService at spawn): a ground-speed cap, and a turn limit that replaces the skin's turn rate. A body with a turn limit turns every sim tick at its limit toward the point Face last named (AutoRotate off; the aim lapses 0.25 s after the last Face), turns toward its goal when the AI walks it without facing it, and in neutral stands and steps round while it faces more than 60 degrees off its path, for at most 1.5 s.
+- AIService: a boss with a `TurnRate` has no dash away, back-step or strafe; it closes or holds its ground.
+- Local: `tools/test_boss_pacing.luau` 65/0 on the real BossTactics, BossAttackService and BossHazards with stub entities, and on the CharacterService functions cut from source. Each of 26 single-line breaks of the code made it fail.
+- **Full local verify, 9 Dec 01:16:50 to 01:21:46 AEDT: SUCCESS on `f5d4bd03`**, under heavy.lock, queue entry 51 (slot 51b).
+- That head did not hold the Titan's values (his commit `d36684c2` landed a minute before it). Merged with them, `test_boss_allowed` and `test_boss_hazard_cancel` failed: with `Hold = 3.7` on World Tremor the boss is let go while the rings travel on, and `BossAttackService.lastImpact` returned nil from then. Fix `b0932b58`: `lastImpact` also reports a hazard a Hold left running, at its last-pulse time, until the hazard ends, so the Twins' one-perilous rule and the party-rescale guard act as before. `test_boss_hazard_cancel`'s "runs its course" loop now follows the hazard, not the boss being busy. `test_boss_pacing` 67/0, 28 breaks caught.
+- **Full local verify with the Titan's values, 9 Dec 02:20:18 to 02:24:51 AEDT: SUCCESS on `b16c14b9`**, under heavy.lock, queue entry 51 (slot 51c).
+- Studio: not run. The Titan session measures the longest stand while chasing and the yaw step per client frame in its Play walk.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review

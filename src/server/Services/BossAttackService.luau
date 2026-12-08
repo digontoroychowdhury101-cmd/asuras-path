@@ -20,14 +20,20 @@ type WyrmAttack = {
 	Departure: number?, ProtectedUntil: number?, PriorProtection: number?, Gusts: { Attachment },
 }
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
-	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack? }
+	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number? }
 local active: { [number]: Active } = {}
+-- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
+-- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
+-- or by a flinch; it ends, as a held one does, with his stance break, deathblow, KO or the fight's reset (Service.cancel).
+type Released = { Hazard: Hazards.Hazard, Move: string, LastWave: number?, Last: number }
+local released: { [number]: { Released } } = {}
 -- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead.
 local function queuesWaves(a: Types.Attack): boolean
 	return (a.Repeats or 1) > 1 and a.Kind ~= "Breath" and a.Kind ~= "Gravity" and a.Kind ~= "Ritual"
 		and not (a.Kind == "Leap" and a.Element == "Frost")
 end
-function Service.cancel(id: number)
+-- Ends the attack in progress and nothing else: hazards already released keep running.
+local function finish(id: number)
 	local current = active[id]
 	active[id] = nil
 	Motion.cancel(id)
@@ -48,6 +54,22 @@ function Service.cancel(id: number)
 	if current and current.LastWave and Characters.Now() < current.LastWave then
 		Characters.Cue("BossHazardCancel", id, { move = current.Attack.Id, boss = if e then e.Model:GetAttribute("AsuraEncounter") else nil })
 	end
+end
+local function dropReleased(id: number)
+	local list = released[id]
+	if not list then return end
+	released[id] = nil
+	local e = Characters.GetEntity(id)
+	for _, r in list do
+		if r.LastWave and Characters.Now() < r.LastWave then
+			Characters.Cue("BossHazardCancel", id, { move = r.Move, boss = if e then e.Model:GetAttribute("AsuraEncounter") else nil })
+		end
+	end
+end
+-- Everything of his stops: the attack in progress and any hazard a Hold released.
+function Service.cancel(id: number)
+	finish(id)
+	dropReleased(id)
 end
 local function flat(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
@@ -146,7 +168,7 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 	end
 end
 function Service.start(id: number, attack: Types.Attack, target: number, allowed: { [number]: boolean }?, now: number)
-	Service.cancel(id)
+	finish(id)
 	local e, victim = Characters.GetEntity(id), Characters.GetEntity(target)
 	if not e or not victim or not allowed or not allowed[target] then return end
 	local encounter = e.Model:GetAttribute("AsuraEncounter")
@@ -173,7 +195,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end
 	end
-	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0 }
+	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now }
 	local _, counter = Rules.classify(attack.Kind)
 	Characters.StopMoving(id)
 	Characters.SetGuard(id, false)
@@ -195,22 +217,31 @@ function Service.feint(id: number, name: string, now: number)
 	local spec = Rules.FeintMoves[name]
 	local e = Characters.GetEntity(id)
 	if not spec or not e then return end
-	Service.cancel(id)
+	finish(id)
 	active[id] = { Attack = { Id = name, Kind = "Feint", Windup = spec.Length, Radius = 0, Damage = 0, Posture = 0 } :: any, Impact = now + spec.Length, Origin = e.Root.Position, Aim = e.Root.Position, Target = id, Allowed = nil, Hazard = nil, Pulse = 0 }
 	Characters.StopMoving(id)
 	Characters.Cue("BossSwing", id, { move = name, impact = now + spec.Contact })
 end
--- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil.
+-- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil. A hazard a Hold left
+-- running still counts until it ends: the boss is free, but his rings are not spent.
 function Service.lastImpact(id: number): number?
+	local pending: number? = nil
+	for _, r in released[id] or {} do
+		if not pending or r.Last > pending then pending = r.Last end
+	end
 	local current = active[id]
-	if not current then return nil end
+	if not current then return pending end
 	local w = current.Wyrm
-	if w then
-		if w.Ends then return w.Ends end
-		return current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
+	local last: number
+	if not w then
+		last = current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+	elseif w.Ends then
+		last = w.Ends
+	else
+		last = current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
 			elseif w.Move.Id == "HeavenlyBreathRun" then w.Move.Duration or 3 else 0)
 	end
-	return current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+	return if pending and pending > last then pending else last
 end
 local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vector3, sweep: number?)
 	local a = w.Move
@@ -386,9 +417,20 @@ local function strike(id: number, current: Active, now: number)
 end
 function Service.step(id: number, now: number): boolean
 	local current, e = active[id], Characters.GetEntity(id)
+	local list = released[id]
+	if list then
+		if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim" then
+			dropReleased(id)
+		else
+			for i = #list, 1, -1 do
+				if not Hazards.step(id, list[i].Hazard, now) then table.remove(list, i) end
+			end
+			if #list == 0 then released[id] = nil end
+		end
+	end
 	if not current then return false end
 	if not e or e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" or e.Fighter.State == "DeathblowVictim"
-		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then Service.cancel(id); return false end
+		or e.Fighter.State == "Hitstun" or e.Fighter.State == "GuardBroken" then finish(id); return false end
 	Characters.StopMoving(id)
 	Motion.step(id, now)
 	if current.Wyrm then
@@ -399,7 +441,7 @@ function Service.step(id: number, now: number): boolean
 	local a = current.Attack
 	local kind = a.Kind
 	if kind == "Feint" then -- a move that was never going to land: nothing to answer, nothing to deflect
-		Service.cancel(id)
+		finish(id)
 		return false
 	elseif kind == "PerilousSweep" or kind == "PerilousThrust" or kind == "PerilousCut" or kind == "PerilousGrab" or kind == "Tail" or kind == "ShieldCharge" then
 		if now >= current.Impact + Rules.pulseOffset(a, current.Pulse) then
@@ -411,7 +453,7 @@ function Service.step(id: number, now: number): boolean
 					move = a.Id, element = a.Element, radius = a.Radius, pulse = current.Pulse + 1,
 					ox = current.Origin.X, oz = current.Origin.Z, x = current.Aim.X, y = current.Origin.Y - 3, z = current.Aim.Z,
 					impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
-			else Service.cancel(id); return true end
+			else finish(id); return true end
 		end
 	else
 		if not current.Hazard then
@@ -434,7 +476,17 @@ function Service.step(id: number, now: number): boolean
 			-- Timed from this cue, not the impact: each client counts its intervals from receiving it.
 			if queuesWaves(a) then current.LastWave = now + ((a.Repeats or 1) - 1) * (a.Interval or 1) end
 		end
-		if not Hazards.step(id, current.Hazard :: Hazards.Hazard, now) then Service.cancel(id) end
+		local hold = (a :: any).Hold
+		if not Hazards.step(id, current.Hazard :: Hazards.Hazard, now) then
+			finish(id)
+		elseif type(hold) == "number" and current.Started and now >= current.Started + hold then
+			local list = released[id] or {}
+			released[id] = list
+			table.insert(list, { Hazard = current.Hazard :: Hazards.Hazard, Move = a.Id, LastWave = current.LastWave,
+				Last = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) })
+			current.LastWave = nil -- the rings queued on clients are still coming, so finishing the attack does not retract them
+			finish(id)
+		end
 	end
 	return true
 end

@@ -8,7 +8,8 @@ local Characters = require(script.Parent.CharacterService)
 local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Tactics = {}
-type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number? }
+type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
+	Busy: boolean? }
 local schedules: { [number]: Schedule } = {}
 function Tactics.reset(id: number)
 	Attacks.cancel(id)
@@ -65,7 +66,17 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		-- The scaled standing height, not a constant (F11: 6 sank the scale-3 Titan's feet 0.58 studs).
 		e.Humanoid.HipHeight = schedule.StandHip or e.Humanoid.HipHeight
 	end
-	if Attacks.step(id, now) then return true end
+	if Attacks.step(id, now) then schedule.Busy = true; return true end
+	if schedule.Busy then
+		-- A phase's Rest: free seconds after an attack ends, however it ended, before the next may start. AttackInterval counts from an
+		-- attack's start, so a move longer than the interval was followed at once by the next and the boss never walked (the Titan,
+		-- 8 Dec 2026). A phase with no Rest keeps the interval alone.
+		schedule.Busy = false
+		local rest = (boss.Phases[phase] :: any).Rest
+		if type(rest) == "number" and rest > 0 then
+			schedule.Next, schedule.NextClose = math.max(schedule.Next, now + rest), math.max(schedule.NextClose, now + rest)
+		end
+	end
 	if not target or not allowed or not allowed[targetId] or target.Fighter.State == "KO" or e.Fighter.State ~= "Idle" then return false end
 	local distance = (target.Root.Position - e.Root.Position).Magnitude
 	local p = boss.Phases[phase]

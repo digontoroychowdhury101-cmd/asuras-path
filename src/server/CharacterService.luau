@@ -82,6 +82,11 @@ export type Entity = {
 	MirroredHealth: number,
 	WalkSpeed: number,
 	Pace: number, -- AI walk/run fraction of the combat walk speed (MobSpacing.pace); players stay at 1
+	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
+	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
+	FaceAim: Vector3?, -- where Face last told a turn-limited body to look, and when (stepTurn)
+	FaceAimAt: number?,
+	PivotSince: number?, -- when a turn-limited body began standing to turn onto its path (applyLocomotion)
 	JumpHeight: number,
 	AppliedDashSeq: number,
 	WeaponPart: BasePart?,
@@ -394,6 +399,32 @@ end
 local function yawOf(cframe: CFrame): number
 	local look = cframe.LookVector
 	return Strike.yaw(look.X, look.Z) or 0
+end
+
+local FACE_KEEP = 0.25 -- seconds a Face aim stays live: a few thinks, so the turn runs on between them and stops when the AI stops asking
+local PIVOT_MAX = 1.5 -- seconds a turn-limited body may stand to turn onto its path before it walks as it stands
+-- A body with a turn limit turns toward the last point Face named a tick's worth at a time, so a large body never steps round in
+-- think-sized jumps. The rules are Face's: its limit in neutral, the slower of it and the shared rate in a windup or recovery,
+-- and no turn in the commit lead, a swing, a dash or a stun.
+local function stepTurn(e: Entity)
+	local aim, limit = e.FaceAim, e.TurnLimit
+	if not aim or not limit or simTime - (e.FaceAimAt or -math.huge) > FACE_KEEP then return end
+	local f = e.Fighter
+	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then return end
+	local origin = e.Root.Position
+	local direction = flatUnit(aim - origin)
+	if direction.Magnitude == 0 then return end
+	local startup = if f.Move then f.Move.Timing.StartupSeconds else 0
+	local step = math.min(Strike.turnStep(f.State, simTime - f.StateStart, startup, TICK), math.rad(limit) * TICK)
+	local from = yawOf(e.Root.CFrame)
+	local yaw = Strike.turn(from, Strike.yaw(direction.X, direction.Z) :: number, step)
+	if math.abs(yaw - from) < 1e-5 then return end
+	e.Root.CFrame = CFrame.new(origin) * CFrame.Angles(0, yaw, 0)
+	-- Writing the root CFrame cancels the Humanoid's MoveTo (see Face): keep the walk going through the turn.
+	local goal = e.LastMoveTo
+	if goal.X < math.huge and Vector3.new(goal.X - origin.X, 0, goal.Z - origin.Z).Magnitude > 0.5 then
+		e.Humanoid:MoveTo(goal)
+	end
 end
 
 -- The attacker's frame for the current swing: its live root turned to the committed yaw. Without a
@@ -1561,6 +1592,25 @@ local function applyLocomotion(e: Entity)
 	local f = e.Fighter
 	e.Model:SetAttribute("JadeAegisUntil",f.WardUntil)
 	local speed = if f.RootUntil > simTime then 0 else Settings.Movement.WalkSpeed * Combat.speedMultiplier(f) * e.Pace
+	if e.MoveCap and speed > e.MoveCap then speed = e.MoveCap end
+	local free = e.Kind == "Enemy" and Strike.turnStep(f.State, 0, 0, 1) == math.huge
+	-- A body with a turn limit turns before it walks: in neutral, while it faces more than 60 degrees off the way it is going,
+	-- it stands and steps round (Face, at its limit), so its walk never carries it sideways or backwards.
+	-- It never stands for longer than PIVOT_MAX: if nothing has turned it onto its path by then, it walks as it stands.
+	if e.TurnLimit and free and speed > 0 then
+		local goal, at = e.LastMoveTo, e.Root.Position
+		local dx, dz = goal.X - at.X, goal.Z - at.Z
+		local far = dx * dx + dz * dz
+		local look = e.Root.CFrame.LookVector
+		if goal.X < math.huge and far > 0.25 and look.X * dx + look.Z * dz < 0.5 * math.sqrt(far) then
+			e.PivotSince = e.PivotSince or simTime
+			if simTime - e.PivotSince <= PIVOT_MAX then speed = 0 end
+		else
+			e.PivotSince = nil
+		end
+	else
+		e.PivotSince = nil -- an attack, a stun or a rooted beat ends the stand; the next one is timed afresh
+	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
 		e.Humanoid.WalkSpeed = speed
@@ -1572,10 +1622,12 @@ local function applyLocomotion(e: Entity)
 	end
 	-- AI bodies walk during windups (0.35x) and swings (0.25x); only Face may turn them then.
 	if e.Kind == "Enemy" then
-		local free = Strike.turnStep(f.State, 0, 0, 1) == math.huge
+		-- A body with a turn limit is never turned by the Humanoid: only Face turns it, at its limit.
+		if e.TurnLimit then free = false end
 		if e.Humanoid.AutoRotate ~= free then
 			e.Humanoid.AutoRotate = free
 		end
+		if e.TurnLimit then stepTurn(e) end
 	end
 end
 
@@ -1941,6 +1993,22 @@ function Service.MoveTo(id: number, position: Vector3)
 		e.LastMoveTo, e.MoveIssuedAt = position, simTime
 		e.Humanoid:MoveTo(position)
 	end
+	-- A body with a turn limit has its AutoRotate off. When the AI walks it without facing it (the walk home, a patrol),
+	-- it turns toward where it is going.
+	if e.TurnLimit and simTime - e.Omni.LastFace > 0.2 then
+		Service.Face(id, position)
+	end
+end
+
+-- A boss body's own limits, so its authored clips keep their feet planted: the fastest it moves over the ground (studs per second)
+-- and the fastest it turns (degrees per second; this replaces the skin's AsuraTurnRate for it). nil leaves a limit off. Its attacks'
+-- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?)
+	local e = entities[id]
+	if e and e.Kind == "Enemy" then
+		e.MoveCap = if type(moveCap) == "number" and moveCap > 0 then moveCap else nil
+		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
+	end
 end
 
 function Service.SetPace(id: number, pace: number)
@@ -1965,6 +2033,12 @@ function Service.Face(id: number, position: Vector3)
 	end
 	local f = e.Fighter
 	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then
+		return
+	end
+	if e.TurnLimit then
+		-- A body with a turn limit turns every tick, not every think (stepTurn): Face only says where to.
+		e.FaceAim, e.FaceAimAt = position, simTime
+		e.Omni.LastFace = simTime
 		return
 	end
 	local origin = e.Root.Position

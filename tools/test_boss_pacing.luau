@@ -1,0 +1,419 @@
+--!nonstrict
+-- Boss pacing (8 Dec 2026, after the creator saw the Titan glide): a phase's Rest (free seconds after an attack ends), a move's
+-- Hold (the boss is let go while its hazard runs on), and a boss body's own speed cap and turn limit. The real BossTactics,
+-- BossAttackService and BossHazards run on stub entities and a stepped clock; the CharacterService functions are cut out of
+-- its source. Nothing here is a Studio view of a walking boss.
+-- Run from the project root: lune run tools/test_boss_pacing.luau
+local fs = require("@lune/fs")
+local luau = require("@lune/luau")
+local Scene = require("./rig_scene")
+local Rules = require("../src/shared/BossEncounterRules")
+local Strike = require("../src/simulation/StrikeGeometry")
+local V3, CF = Scene.V3, Scene.CF
+
+local passed, failed = 0, 0
+local function check(name: string, condition: any)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+local function near(a: number, b: number, slack: number?): boolean return math.abs(a - b) <= (slack or 1e-6) end
+
+-- Server stubs: a clock, a cue log, a hit log and the entities an attack reads
+local now = 100
+local cues, hits, entities = {}, {}, {}
+local Characters = {
+	Now = function() return now end,
+	GetEntity = function(id) return entities[id] end,
+	Entities = function() return entities end,
+	Cue = function(kind, id, data) table.insert(cues, { Kind = kind, Source = id, Data = data, Time = now }) end,
+	ApplyBossAttack = function(id, victim, damage, posture, kind) table.insert(hits, { Boss = id, Victim = victim, Kind = kind, Time = now }) end,
+}
+for _, name in { "StopMoving", "SetGuard", "Face", "Teleport" } do Characters[name] = function() end end
+local function actor(id: number, kind: string, position)
+	local attributes = {}
+	local model = {}
+	function model:SetAttribute(key, value) attributes[key] = value end
+	function model:GetAttribute(key) return attributes[key] end
+	entities[id] = { Id = id, Kind = kind, Fighter = { State = "Idle" }, Model = model, Humanoid = { HipHeight = 6 },
+		Root = { Position = position, CFrame = CF.new(position), AssemblyLinearVelocity = V3.new(0, 0, 0) } }
+	return entities[id]
+end
+local game = { GetService = function()
+	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = {}, FogGates = {} } },
+		Simulation = { CombatRules = {} } } }
+end }
+local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
+	step = function() end, partner = function() return nil end }
+local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
+local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
+	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } } })
+local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, script = { Parent = { CharacterService = Characters,
+	BossAttackService = Attacks, BossMotion = Motion } } })
+
+local PLAYER = 1
+local allowed = { [PLAYER] = true }
+local THINK = 1 / 15
+local nextBoss = -10
+local function fresh(playerAt): number -- a fresh boss long after the last scenario, so no schedule or hazard carries over
+	nextBoss -= 1
+	now += 100
+	table.clear(cues); table.clear(hits)
+	actor(PLAYER, "Player", playerAt or V3.new(8, 3, 0))
+	actor(nextBoss, "Enemy", V3.new(0, 3, 0))
+	return nextBoss
+end
+
+-- 1. Rest: free seconds after an attack ends
+local grab = { Id = "Grab", Kind = "PerilousGrab", Radius = 22, Damage = 10, Posture = 10, Windup = 1.6 }
+local ritual = { Id = "Wake", Kind = "Ritual", Radius = 30, Damage = 10, Posture = 10, Windup = 2, Duration = 4, Height = 9 }
+-- Thinks the boss for `seconds`; returns each attack's start time and the time each one let go of him, from the first think.
+local function run(boss, id: number, seconds: number): ({ number }, { number })
+	local t0 = now
+	local starts, ends = {}, {}
+	local busy = false
+	for i = 0, math.floor(seconds / THINK) do
+		now = t0 + i * THINK
+		local before = #cues
+		local held = Tactics.step(id, boss, 1, PLAYER, allowed, now)
+		for c = before + 1, #cues do
+			if cues[c].Kind == "Telegraph" and cues[c].Data.pulse == 1 then table.insert(starts, now - t0) end
+		end
+		if busy and not held then table.insert(ends, now - t0) end
+		busy = held
+	end
+	return starts, ends
+end
+local function bossDef(moves, rest: number?)
+	return { Id = "Probe", Archetype = "Colossus", Phases = { { Attacks = moves, AttackInterval = 3.2, Rest = rest } } }
+end
+do -- no Rest: the interval alone, counted from the start (today's behaviour)
+	local id = fresh()
+	local starts = run(bossDef({ grab }), id, 12)
+	check("no Rest: the first attack starts 2 s after the first think", near(starts[1] or -1, 2, THINK))
+	check("no Rest: a short move is followed one interval after its start", near((starts[2] or -1) - (starts[1] or 0), 3.2, THINK))
+end
+do
+	local id = fresh()
+	local starts, ends = run(bossDef({ ritual }), id, 16)
+	-- He is never let go between the two: the next starts on the think after the first ends (6 s of windup and duration).
+	check("no Rest: a move longer than the interval is followed at once", #starts >= 2 and #ends == 0 and near(starts[2] - starts[1], 6, 3 * THINK))
+end
+do -- Rest 3
+	local id = fresh()
+	local starts, ends = run(bossDef({ grab }, 3), id, 14)
+	check("Rest: the next attack waits 3 s after a short move ends", #starts >= 2 and #ends >= 1 and near(starts[2] - ends[1], 3, THINK))
+	check("Rest: that is later than the interval alone would start it", #starts >= 2 and starts[2] - starts[1] > 3.2 + 1)
+end
+do
+	local id = fresh()
+	local starts, ends = run(bossDef({ ritual }, 3), id, 20)
+	check("Rest: the next attack waits 3 s after a long move ends", #starts >= 2 and #ends >= 1 and near(starts[2] - ends[1], 3, THINK))
+	check("Rest: the long move still holds him for its windup and duration", #ends >= 1 and near(ends[1] - starts[1], 6, 2 * THINK))
+end
+do -- a longer interval still wins over a shorter Rest
+	local id = fresh()
+	local boss = bossDef({ grab }, 0.5)
+	boss.Phases[1].AttackInterval = 6
+	local starts = run(boss, id, 12)
+	check("Rest shorter than what is left of the interval changes nothing", #starts >= 2 and near(starts[2] - starts[1], 6, THINK))
+end
+do -- the gap closer rests too
+	local id = fresh(V3.new(200, 3, 0))
+	local boss = bossDef({ grab }, 3)
+	boss.Phases[1].GapCloser = { Range = 40, Delay = 0, Cooldown = 0.1, Motion = "Lunge" }
+	local starts, ends = run(boss, id, 9)
+	local ok = #starts >= 2 and #ends >= 1
+	for i = 2, #starts do
+		local last = 0
+		for _, e in ends do if e <= starts[i] then last = e end end
+		if starts[i] - last < 3 - THINK then ok = false end
+	end
+	check("Rest: a gap closer does not start inside the rest either", ok)
+end
+
+-- 2. Hold: the boss is let go while the hazard runs on
+local function tremor(hold: number?)
+	return { Id = "Tremor", Kind = "Shockwave", Radius = 240, Damage = 10, Posture = 10, Windup = 1.5, Repeats = 2, Interval = 1.15,
+		Speed = 30, Height = 11, Hold = hold }
+end
+-- Steps the attack service to `untilT` seconds after `t0`; returns when it last reported the boss held.
+local function hold(id: number, t0: number, untilT: number, each: ((number) -> ())?): number
+	local last = -1
+	for i = 1, math.floor(untilT / THINK) do
+		now = t0 + i * THINK
+		if each then each(now - t0) end
+		if Attacks.step(id, now) then last = now - t0 end
+	end
+	return last
+end
+local function count(kind: string): number
+	local n = 0
+	for _, c in cues do if c.Kind == kind then n += 1 end end
+	return n
+end
+local function hitTimes(t0: number): { number }
+	local list = {}
+	for _, h in hits do table.insert(list, h.Time - t0) end
+	return list
+end
+-- A player 150 studs out is reached by the first ring at 1.5 + 150 / 30 = 6.5 s and by the second at 7.65 s.
+local FAR = V3.new(150, 3, 0)
+do -- no Hold: held until the last ring has run out (1.5 + 240 / 30 + 1.15)
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(nil), PLAYER, allowed, now)
+	local last = hold(id, t0, 12)
+	check("no Hold: the boss is held to the end of the last ring", near(last, 10.65, 2 * THINK))
+	check("no Hold: both rings reach the far player", #hits == 2)
+end
+do -- Hold 3.7
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
+	local flagAt4, pendingAt4
+	local pendingAtStart = Attacks.lastImpact(id)
+	local last = hold(id, t0, 12, function(t)
+		if flagAt4 == nil and t >= 4 then
+			flagAt4 = entities[id].Model:GetAttribute("AsuraBossAttack") or false
+			pendingAt4 = Attacks.lastImpact(id) or false
+		end
+	end)
+	check("Hold: the boss is let go 3.7 s after the move started", near(last, 3.7, 2 * THINK))
+	check("Hold: his attack flag is clear once he is let go", flagAt4 == false)
+	local times = hitTimes(t0)
+	check("Hold: both rings still reach the far player", #times == 2)
+	check("Hold: they land when the rings arrive, after he was let go", #times == 2 and near(times[1], 6.5, 0.15) and near(times[2], 7.65, 0.15))
+	check("Hold: letting go retracts no ring", count("BossHazardCancel") == 0)
+	check("Hold: his last impact is still pending after he is let go, at the same time as before",
+		type(pendingAtStart) == "number" and pendingAt4 == pendingAtStart)
+	check("Hold: nothing is pending once the rings are spent", Attacks.lastImpact(id) == nil)
+end
+do -- a new attack does not end the released rings
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
+	local started = false
+	hold(id, t0, 12, function(t)
+		if not started and t >= 5 then started = true; Attacks.start(id, grab, PLAYER, allowed, now) end
+	end)
+	local rings = 0
+	for _, h in hits do if h.Kind == "Shockwave" then rings += 1 end end
+	check("Hold: a new attack leaves the released rings running", rings == 2)
+	check("Hold: starting the new attack retracts no ring", count("BossHazardCancel") == 0)
+end
+do -- a flinch does not end them
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
+	hold(id, t0, 12, function(t)
+		entities[id].Fighter.State = if t >= 5 and t < 5.5 then "Hitstun" else "Idle"
+	end)
+	check("Hold: a flinch after he is let go leaves the rings running", #hits == 2)
+end
+do -- a stance break ends them, and retracts a ring that had not launched yet
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(1.6), PLAYER, allowed, now) -- let go before the second ring launches at 2.65 s
+	local last = hold(id, t0, 12, function(t)
+		if t >= 2 then entities[id].Fighter.State = "StanceBroken" end
+	end)
+	check("Hold shorter than the ring spacing still lets him go on time", near(last, 1.6, 2 * THINK))
+	check("Hold: a stance break ends the released rings", #hits == 0)
+	check("Hold: and retracts the ring still queued on clients, once", count("BossHazardCancel") == 1)
+end
+do -- the fight's reset ends them
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
+	hold(id, t0, 5)
+	Attacks.cancel(id)
+	hold(id, t0 + 5, 7)
+	check("Hold: cancel (reset, kneel) ends the released rings", #hits == 0)
+end
+do -- two released hazards run side by side
+	local id = fresh(FAR)
+	local t0 = now
+	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
+	local again = false
+	hold(id, t0, 16, function(t)
+		if not again and t >= 4 then again = true; Attacks.start(id, tremor(3.7), PLAYER, allowed, now) end
+	end)
+	check("Hold: a second released hazard runs beside the first", #hits == 4)
+end
+do -- Rest and Hold together: he walks after the Hold, not after the rings
+	local id = fresh(FAR)
+	local starts, ends = run(bossDef({ tremor(3.7) }, 3), id, 12)
+	check("Rest counts from when a Hold lets him go", #starts >= 2 and #ends >= 1 and near(ends[1] - starts[1], 3.7, 2 * THINK) and near(starts[2] - ends[1], 3, THINK))
+end
+
+-- 3. A boss body's own speed cap and turn limit (CharacterService functions cut from its source)
+local service = fs.readFile("src/server/CharacterService.luau")
+local function section(first: string, after: string): string
+	local start = assert(string.find(service, first, 1, true), first)
+	return string.sub(service, start, assert(string.find(service, after, start + #first, true), after) - 1)
+end
+local sEntities = {}
+local speedScale = 1
+local env = {
+	Service = {}, entities = sEntities, simTime = 10, TICK = 1 / 60, DEFAULT_JUMP = 7.2, MOVE_RENEW = 4,
+	Settings = { Movement = { WalkSpeed = 22.4 } },
+	Combat = { speedMultiplier = function() return speedScale end },
+	Strike = Strike, Schema = { isStunned = function(state) return state == "Blockstun" end, isLocked = function() return false end },
+	alive = function() return true end,
+	flatUnit = function(v) local f = V3.new(v.X, 0, v.Z); return if f.Magnitude < 1e-5 then V3.zero else f / f.Magnitude end,
+	yawOf = function(cf) local look = cf.LookVector; return Strike.yaw(look.X, look.Z) or 0 end,
+	reportMarks = function() end, mirrorHealth = function() end,
+	Vector3 = V3, CFrame = CF, math = math, type = type,
+}
+local applyLocomotion = luau.load(section("local FACE_KEEP", "-- The attacker's frame for the current swing")
+	.. section("local function applyLocomotion(e: Entity)", "local function replicate(")
+	.. section("function Service.MoveTo", "-- A boss body's own limits")
+	.. section("function Service.SetMotionLimits", "function Service.SetPace")
+	.. section("function Service.Face", "function Service.Teleport")
+	.. "\nreturn applyLocomotion", { debugName = "CharacterService locomotion and facing", environment = env })()
+local function body(id: number, kind: string)
+	local attributes = {}
+	local model = {}
+	function model:SetAttribute(key, value) attributes[key] = value end
+	function model:GetAttribute(key) return attributes[key] end
+	local e = { Id = id, Kind = kind, Fighter = { State = "Idle", StateStart = 0, RootUntil = 0, WardUntil = 0 }, Model = model,
+		Humanoid = { WalkSpeed = 0, JumpHeight = 0, AutoRotate = true, MoveTo = function() end },
+		Root = { Position = V3.new(0, 3, 0), CFrame = CF.new(0, 3, 0) }, WalkSpeed = 0, Pace = 1, JumpHeight = 0,
+		LastMoveTo = V3.new(math.huge, 0, 0), Omni = { LastFace = env.simTime - 0.1 } }
+	sEntities[id] = e
+	return e
+end
+local SetMotionLimits, Face = env.Service.SetMotionLimits, env.Service.Face
+check("CharacterService exposes SetMotionLimits", type(SetMotionLimits) == "function")
+do -- speed cap
+	local titan, mob, player = body(-1, "Enemy"), body(-2, "Enemy"), body(5, "Player")
+	speedScale = 1.575
+	applyLocomotion(mob)
+	check("no cap: a foe runs at the shared speed", near(mob.Humanoid.WalkSpeed, 22.4 * 1.575, 1e-3))
+	SetMotionLimits(-1, 17, nil)
+	applyLocomotion(titan)
+	check("cap: the boss moves no faster than its cap", near(titan.Humanoid.WalkSpeed, 17, 1e-3))
+	titan.Pace = 0.5
+	speedScale = 1
+	applyLocomotion(titan)
+	check("cap: a speed under the cap is left alone", near(titan.Humanoid.WalkSpeed, 11.2, 1e-3))
+	titan.Fighter.RootUntil = env.simTime + 1
+	applyLocomotion(titan)
+	check("cap: a rooted boss still stands", titan.Humanoid.WalkSpeed == 0)
+	SetMotionLimits(5, 5, 50)
+	check("limits are for foes only: a player takes none", player.MoveCap == nil and player.TurnLimit == nil)
+	SetMotionLimits(-1, nil, nil)
+	check("nil clears the limits", titan.MoveCap == nil and titan.TurnLimit == nil)
+	SetMotionLimits(-1, 0, -3)
+	check("zero or negative is no limit", titan.MoveCap == nil and titan.TurnLimit == nil)
+end
+do -- turn limit: he starts facing -Z; the target is straight to his left, a 90 degree turn; the last Face was 0.1 s ago
+	-- A turn-limited body turns tick by tick after Face names the target; `ticks` sim ticks are run for it.
+	local function turned(setup: (any) -> (), ticks: number?, state: string?): number
+		local e = body(-3, "Enemy")
+		setup(e)
+		Face(-3, V3.new(-50, 3, 0))
+		if state then e.Fighter.State = state end -- the state changes after the think that faced it
+		for _ = 1, ticks or 0 do env.simTime += env.TICK; applyLocomotion(e) end
+		return math.abs(math.deg(env.yawOf(e.Root.CFrame)))
+	end
+	check("no limit: a body in neutral snaps to its target", near(turned(function() end), 90, 0.01))
+	check("skin rate only: 220 degrees a second", near(turned(function(e) e.Model:SetAttribute("AsuraTurnRate", 220) end), 22, 0.01))
+	local limited = function() SetMotionLimits(-3, nil, 100) end
+	check("turn limit: 100 degrees a second (six ticks, 0.1 s)", near(turned(limited, 6), 10, 0.01))
+	check("turn limit replaces the skin's rate, slower or faster", near(turned(function(e)
+		e.Model:SetAttribute("AsuraTurnRate", 220); SetMotionLimits(-3, nil, 100)
+	end, 6), 10, 0.01) and near(turned(function(e)
+		e.Model:SetAttribute("AsuraTurnRate", 60); SetMotionLimits(-3, nil, 100)
+	end, 6), 10, 0.01))
+	check("turn limit: Face alone turns nothing; the turn runs tick by tick", near(turned(limited, 0), 0, 0.01))
+	check("turn limit: one tick turns 100 / 60 degrees, not a think's worth", near(turned(limited, 1), 100 / 60, 0.01))
+	local kept = turned(limited, 40)
+	check("turn limit: the turn runs on for 0.25 s after the last Face, then stops", kept > 23 and kept < 25.1)
+	check("turn limit: a swing or a blocked hit after the Face stops the turn",
+		near(turned(limited, 6, "Active"), 0, 0.01) and near(turned(limited, 6, "Blockstun"), 0, 0.01))
+	local e = body(-3, "Enemy")
+	SetMotionLimits(-3, nil, 100)
+	for i = 1, 80 do -- faced every fourth tick, as a 15 Hz think does
+		if i % 4 == 1 then Face(-3, V3.new(-50, 3, 0)) end
+		env.simTime += env.TICK
+		applyLocomotion(e)
+	end
+	check("turn limit: faced every think it comes round to its target and stays", near(math.abs(math.deg(env.yawOf(e.Root.CFrame))), 90, 0.05))
+end
+
+do -- a body with a turn limit is turned only by Face, and turns before it walks
+	local function walker(limit: number?, goal, state: string?)
+		local e = body(-4, "Enemy")
+		if limit then SetMotionLimits(-4, nil, limit) end
+		if goal then e.LastMoveTo = goal end
+		e.Fighter.State = state or "Idle"
+		speedScale = 1
+		applyLocomotion(e)
+		return e
+	end
+	check("no turn limit: the Humanoid may turn a foe in neutral", walker(nil).Humanoid.AutoRotate == true)
+	check("turn limit: the Humanoid never turns it", walker(100).Humanoid.AutoRotate == false)
+	check("no turn limit: a foe in a windup is still turned only by Face", walker(nil, nil, "Startup").Humanoid.AutoRotate == false)
+	-- He faces -Z. Goals: ahead, 45 degrees off, 75 degrees off, straight to the side, behind.
+	check("turn limit: walks when its goal is ahead", near(walker(100, V3.new(0, 3, -40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: walks when its goal is 45 degrees off", near(walker(100, V3.new(-40, 3, -40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: stands while its goal is 75 degrees off", walker(100, V3.new(-40 * math.tan(math.rad(75)), 3, -40)).Humanoid.WalkSpeed == 0)
+	check("turn limit: stands while its goal is to its side", walker(100, V3.new(40, 3, 0)).Humanoid.WalkSpeed == 0)
+	check("turn limit: stands while its goal is behind it", walker(100, V3.new(0, 3, 40)).Humanoid.WalkSpeed == 0)
+	check("turn limit: a goal it already stands on does not stop it", near(walker(100, V3.new(0.2, 3, 0.2)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: no goal, no stop", near(walker(100).Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("turn limit: a windup's own walk is left alone", near(walker(100, V3.new(0, 3, 40), "Startup").Humanoid.WalkSpeed, 22.4, 1e-3))
+	check("no turn limit: a foe walks to a goal behind it as before", near(walker(nil, V3.new(0, 3, 40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	local e = walker(100, V3.new(0, 3, 40)) -- nothing turns him: the stand is capped
+	for _ = 1, 84 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("turn limit: still standing 1.4 s into a pivot nothing completes", e.Humanoid.WalkSpeed == 0)
+	for _ = 1, 12 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("turn limit: after 1.5 s it walks as it stands", near(e.Humanoid.WalkSpeed, 22.4, 1e-3))
+	e.LastMoveTo = V3.new(0, 3, -40); applyLocomotion(e)
+	e.LastMoveTo = V3.new(0, 3, 40); applyLocomotion(e)
+	check("turn limit: once it has been on its path, a new pivot stands again", e.Humanoid.WalkSpeed == 0)
+	local e = walker(100, V3.new(0, 3, 40))
+	for _ = 1, 96 do env.simTime += env.TICK; applyLocomotion(e) end
+	e.Fighter.State = "Startup"; applyLocomotion(e)
+	e.Fighter.State = "Idle"; applyLocomotion(e)
+	check("turn limit: an attack ends the stand, so the next pivot is timed afresh", e.Humanoid.WalkSpeed == 0)
+end
+do -- walked without being faced (the walk home), it turns toward where it is going
+	local MoveTo = env.Service.MoveTo
+	local function walked(limit: number?, facedAgo: number): (number, number)
+		local e = body(-5, "Enemy")
+		if limit then SetMotionLimits(-5, nil, limit) end
+		e.Omni.LastFace = env.simTime - facedAgo
+		local issued = 0
+		e.Humanoid.MoveTo = function() issued += 1 end
+		MoveTo(-5, V3.new(-50, 3, 0))
+		for _ = 1, 6 do env.simTime += env.TICK; applyLocomotion(e) end
+		return math.abs(math.deg(env.yawOf(e.Root.CFrame))), issued
+	end
+	local yaw, issued = walked(100, 1)
+	check("turn limit: MoveTo turns it toward its goal at the limit when nothing faced it lately", near(yaw, 10, 0.01)) -- 100 degrees a second over six ticks
+	check("turn limit: the walk is kept going through that turn", issued >= 2)
+	check("turn limit: MoveTo leaves the turning to a Face from this think", near((walked(100, 0.05)), 0, 0.01))
+	check("no turn limit: MoveTo never turns a foe", near((walked(nil, 1)), 0, 0.01))
+end
+
+-- 4. Wiring
+local ai = fs.readFile("src/server/Services/AIService.luau")
+check("AIService sets the limits from the boss definition at spawn",
+	string.find(ai, "local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate", 1, true) ~= nil
+		and string.find(ai, "if moveCap or turnRate then Characters.SetMotionLimits(id, moveCap, turnRate) end", 1, true) ~= nil)
+local _, plantedGuards = string.gsub(ai, "if not planted and ", "")
+check("AIService: a boss with a TurnRate neither recomposes, dashes away nor strafes (text)",
+	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil", 1, true) ~= nil and plantedGuards == 4)
+local Catalog = require("../src/shared/BossAttackCatalog")
+local stray = {}
+for name, list in Catalog do
+	if type(list) ~= "table" then continue end
+	for _, move in list do
+		if type(move) == "table" and move.Hold ~= nil and (type(move.Hold) ~= "number" or move.Hold < (move.Windup or 0)) then table.insert(stray, tostring(move.Id)) end
+	end
+end
+check("every catalogue Hold is a number no shorter than its move's windup (" .. table.concat(stray, ", ") .. ")", #stray == 0)
+
+print(string.format("boss pacing: %d passed, %d failed (Rest, Hold, speed cap and turn limit on stubs; no Studio)", passed, failed))
+if failed > 0 then error("boss pacing checks failed") end
