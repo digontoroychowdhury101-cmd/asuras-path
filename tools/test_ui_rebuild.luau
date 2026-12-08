@@ -173,6 +173,12 @@ for _, name in { "TitleScreen", "CharacterCreation" } do
 		and string.find(body, "table.unpack(InputMap.menuKeys())", 1, true) and string.find(body, "UnbindAction(MENU_ACTION)", 1, true)
 		and not string.find(body, "InputBegan", 1, true))
 end
+do -- Studio item 10: desktop Esc opens Roblox's menu and never reaches the screen, so Backspace cancels.
+	local body = src(C .. "CharacterCustomise.luau")
+	check("the appearance screen cancels on Backspace and says so", string.find(body, "Enum.KeyCode.Backspace, table.unpack(InputMap.menuKeys())", 1, true) ~= nil
+		and string.find(body, 'if io.KeyCode == Enum.KeyCode.Backspace then "Back"', 1, true) ~= nil
+		and string.find(body, "Backspace  cancel", 1, true) ~= nil and not string.find(body, "Esc  cancel", 1, true))
+end
 check("the catalog is required where Rojo maps it (beside Shared)", string.find(src(C .. "CharacterCreation.luau"), ':WaitForChild("AsurasPath"):WaitForChild("ShopCatalog")', 1, true) ~= nil)
 
 -- DuoBars: a Twin whose root streams out and back gets a new root part; the overhead tag must follow
@@ -256,8 +262,9 @@ do
 		and string.find(custom, "camera.DialogueFrame = nil", 1, true) ~= nil and string.find(custom, 'input:SetMenu(false, "Customise")', 1, true) ~= nil)
 	local keys = {}
 	for key in string.gmatch(custom, "Enum%.KeyCode%.(%w+)") do keys[key] = true end
+	-- Backspace is the house back key (Respite, dialogue, altar), never a combat bind.
 	check("customise turns on the right stick only, leaving combat keys to InputMap", keys.Thumbstick2 and next(keys, nil) ~= nil and (function()
-		for key in keys do if key ~= "Thumbstick2" then return false end end
+		for key in keys do if key ~= "Thumbstick2" and key ~= "Backspace" then return false end end
 		return true
 	end)())
 	check("touch hit targets clear 44 pt at the smallest touch scale", (tonumber(string.match(custom, "if touch then (%d+) else 44")) or 0) * 0.68 >= 44)

@@ -5,7 +5,7 @@
 -- character (others in the server see it too), Cancel puts the saved look back, and leaving the
 -- game mid-preview keeps the saved look. Only the four look slots change; stats never do.
 -- Mouse: click the arrows and buttons, drag the figure to turn it. Touch: the same with taps.
--- Keyboard: arrows or WASD, Enter, Esc. Gamepad: D-pad, A, B, right stick to turn. Turning stays off
+-- Keyboard: arrows or WASD, Enter, Backspace (Roblox keeps Esc for its own menu). Gamepad: D-pad, A, B, right stick to turn. Turning stays off
 -- the combat keys (InputMap owns those); dying closes the screen as a Cancel.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -164,7 +164,7 @@ function Customise.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 		local last = UserInputService:GetLastInputType()
 		hint.Text = if string.find(last.Name, "Gamepad") then "A  select    B  cancel    right stick  turn"
 			elseif last == Enum.UserInputType.Touch then "Drag the figure to turn it"
-			else "Enter  select    Esc  cancel    drag the figure to turn it"
+			else "Enter  select    Backspace  cancel    drag the figure to turn it"
 	end
 	hints()
 	local inputType = UserInputService.LastInputTypeChanged:Connect(hints)
@@ -267,7 +267,7 @@ function Customise.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 
 	ContextActionService:BindActionAtPriority(MENU_ACTION, function(_: string, state: Enum.UserInputState, io: InputObject): Enum.ContextActionResult
 		if state ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Sink end
-		local step = InputMap.menuStep(io.KeyCode)
+		local step = if io.KeyCode == Enum.KeyCode.Backspace then "Back" else InputMap.menuStep(io.KeyCode)
 		if step == nil then return Enum.ContextActionResult.Sink end
 		local nextFocus, action = Rules.route(focus, step, #rows)
 		focus = nextFocus
@@ -279,7 +279,7 @@ function Customise.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 			paint()
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(InputMap.menuKeys()))
+	end, false, Enum.ContextActionPriority.High.Value + 10, Enum.KeyCode.Backspace, table.unpack(InputMap.menuKeys()))
 
 	-- Turning: the right stick, or a drag on the pad.
 	local yaw, stick = 0, 0
