@@ -59,9 +59,10 @@ def snapshot():
     for rel in ("default.project.json", "assets/FOUNDRY_KIT_UPLOADED.json", "assets/RD_SLICE_AUDIO_UPLOADED.json", "assets/models/AsuraFoundryKit.rbxmx",
                 "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/OPENING_VO_UPLOADED.json", "assets/CANON_REVOICE_UPLOADED.json",
                 "assets/SFX_AUDITIONS_UPLOADED.json", # test_sfx_cues: the ElevenLabs effects ledger
-                # The shared boss animation folder and the three ledgers that feed it (test_twins_entrance's registry guard).
+                # The shared boss animation folder and the four ledgers that feed it (test_twins_entrance's registry guard).
                 "assets/animations/general_zhao/AsuraBossAnimations.model.json", "assets/animations/general_zhao/published.json",
-                "assets/animations/opening_cast/bull/published.json", "assets/animations/opening_cast/shen/published.json"):
+                "assets/animations/opening_cast/bull/published.json", "assets/animations/opening_cast/shen/published.json",
+                "assets/animations/sovereign_wu/published.json"):
         files[rel] = (ROOT / rel).read_text()
     lines = ["local __files = {"]
     for rel, text in files.items():

@@ -1176,6 +1176,90 @@
       "properties": {
         "AnimationId": "rbxassetid://99711211064378"
       }
+    },
+    {
+      "name": "SovereignWu_P1_BloodflameRitual",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://84387852671421"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_Idle",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://128263602941632"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_SoulSpears",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://135684688039802"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_StarlessSingularity",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://81972855096442"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_Strike",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://82392652957922"
+      }
+    },
+    {
+      "name": "SovereignWu_P1_Transform",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://79732318805575"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_BloodflameRitual",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://109258484657963"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_Idle",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://76923817568928"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_SoulSpears",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://107885254707736"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_StarlessSingularity",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://105359316442127"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_Strike",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://79983758013659"
+      }
+    },
+    {
+      "name": "SovereignWu_P2_Transform",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://110982602885558"
+      }
     }
   ]
 }

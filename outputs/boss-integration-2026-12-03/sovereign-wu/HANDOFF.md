@@ -86,11 +86,16 @@ Wu's body is a skinned mesh whose bones BossBones poses by procedure, not R15 Mo
   - Vertices, UVs, byte size and maps are unchanged, and the rest pose renders identical.
   - Robe-to-robe seams keep their stretch of up to about 0.3 units, which reads as cloth.
   - Run the cut again after any clip change: it measures against the current bakes.
-- **Pending:**
-  1. Done 8 Dec 13:54: the cut rigs are uploaded and Approved, as P1 138195499610329 and P2 80222861200875.
-  2. At the start of 24b, load each new rig as `workspace.ImportedBossRig`, then rebuild both templates with `work/wu_anim/rebuild/BuildBossTemplate_SovereignWu_P<n>.luau`, which sets Replace = true.
-  3. Upload and register the 12 clips (`python tools/animation/wu/wu_publish.py <studio_id>`, then `--register`).
-  4. Run item 24b: Play in the court, single client and two players, then the save.
+- **Studio 24b (8 Dec 14:41 to 15:22, Development v499, synced to 31e3fdad, digest 398 / 5,874,473 / 941566980):**
+  - **Templates:** both are rebuilt from the cut rigs (P1 138195499610329, P2 80222861200875). Exactly the 9 sub-meshes per phase that `wu_split_staff.py` cut have new MeshIds; Roblox gives the untouched ones the same ids as before. `BossTemplateCheck` does not apply, because its R15 limb checks are for humanoids; the skinned contract passes in PreSaveAssetCheck (53) and `tools/qa/WuTemplateClipCheck.luau`.
+  - **Clips:** all 12 are uploaded and registered in AsuraBossAnimations, with ids in `assets/animations/sovereign_wu/published.json`, and all 12 read back. The first P1_Strike upload failed its read-back and was uploaded again; the orphaned first asset is unused. Read clips back with AnimationClipProvider: after a test session, KeyframeSequenceProvider returned an empty cached sequence for a good id.
+  - **Single client (harness `tools/qa/WuCourtMultiClient.*`): 6/6.**
+    - She spawns in the Starless Observatory wearing P1 and attacks 9 times. Each move plays its own clip on the client, and a melee Pursuit plays Strike.
+    - Repeated clips are at about 0.32 s at the +0.3 s sample; each clip's first play still reads 0.000 there (asset load).
+    - Her Transform plays P1_Transform into P2_Transform, swaps the skin to the P2 template, and 5 attacks follow.
+  - **Iron Bull close-up (Twin Sentinels court): 3/3.** His own clips play, and the amber eye and shield sigil show.
+  - **Two players: 6/6**, and both clients saw the same clips through the Transform. This was functional only.
+  - **Video:** recorded, with the agy critique in `work/wu_anim/play24b` (local). agy saw no rungs or detached limbs. It could not confirm her wind-up or the Bull's feet: the court is very dark at that time of day, and agy samples 1 fps. A brighter, closer recording is still owed.
 - **Observatory kit facing (same probe):** VesperholdKit.place centres each piece's footprint on its foot, and the import mirrors Blender X, so Blender +Y lands on +Z. The snapped pier's shaft stands 8.85, -7.54 off centre, and the broken rib springs from 16.17, -0.69. Overworld's `OBS_*` constants carry these numbers.
 
 **For other agents (skinned-boss clips):** key the skin bones, never R15 limbs. A Weight-0 pose is an unkeyed container, so the path from the main MeshPart down to Root carries no motion. Cut a transformation at the server's reveal into a P1 clip and a P2 clip. Put lag on cloth tilt only; yaw drag on a hanging sleeve shears it, and the rig shears past about 35 degrees of arm turn.
@@ -98,7 +103,7 @@ Wu's body is a skinned mesh whose bones BossBones poses by procedure, not R15 Mo
 ## Still to do
 
 - Sound effects: ElevenLabs inside the included characters (check usage first). Each new sound needs the agy-worker audit, which is out of quota until about 9 Dec.
-- Wu animation clips: authored, checked and reviewed. The cut rigs are uploaded. Still to come in 24b: the template rebuild, the clip upload and registration, and Play.
+- Wu animation clips: in the game since Development v499 (24b). Owed: a brighter, closer recording to confirm her wind-ups and the Iron Bull's feet.
 - `observatoryDressing` now wears the kit pieces, landed with the clips (38 MeshParts outside BiomeDressing.Budget).
 - Sound: elevenlabs-sfx owns the twelve `Wu_*` cues (agreed 8 Dec); WuEffects wiring follows their upload.
 

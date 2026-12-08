@@ -1,3 +1,4 @@
+- 8 Dec 15:23, Sovereign Wu: Studio 24b done, Development v499. Templates rebuilt from the cut rigs; 12 clips uploaded and registered (12/12 read back). Her court: single client 6/6 (each move plays its clip, P1 to P2 Transform), Iron Bull close-up 3/3, two players 6/6. Owed: a brighter recording to confirm her wind-ups.
 8 Dec, orchestrator: Combat Systems' batch 9 checkpoint (78e92f0c; its verify_all passed on a822116c) is merged into ux/onboarding-overhaul, and verify_all passed on the merged tree. Next: Studio Play on the merged head (Titan 22e, the joint check, perf-lag 5e-2), then the 9 Dec 16:07 checkpoint.
 
 - 2026-12-08 (expansion loop) Studio item 26 on 3c9ca40d (single client, no save): M4-05's 95-stud drift is a measuring artefact; the trace shows about 9 studs, mostly a spawn settle, and Zhao's Intro was seen. M3-01's note never shows on the client, a rework note for its owner. Crack stills still owed. Next: the captains' ruling, then 18s.

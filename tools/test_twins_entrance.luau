@@ -6,8 +6,8 @@
 --      BossAnimations.present, BossCinematics, all loaded from source with stubbed engine services);
 --   2. the exact full title;
 --   3. iron and lightning moves sound different, tied to the server's cues (TwinsPresentation's scheduler);
---   4. the shared animation registry: every published clip of Zhao, the Ox and Shen is bound, and Zhao's exporter rebuilds
---      it from all three ledgers through tools/animation/registry_guard.py;
+--   4. the shared animation registry: every published clip of Zhao, the Ox, Shen and Wu is bound, and Zhao's exporter rebuilds
+--      it from every ledger through tools/animation/registry_guard.py;
 --   5. the clue: one carved line on the court's empty guard plinth, drawn from NarrativeCatalog, no reward;
 --   6. the codex names the pair only after the first clear, through the real ProfileStore on an in-memory DataStore;
 --   7. the sovereign, reward and ending keys stay as they were.
@@ -529,11 +529,13 @@ do
 	local zhao, nz = ledger("assets/animations/general_zhao/published.json", "asset_id")
 	local ox, no = ledger("assets/animations/opening_cast/bull/published.json", "id")
 	local shen, ns = ledger("assets/animations/opening_cast/shen/published.json", "id")
-	check("the ledgers hold 59 Zhao, 45 Ox and 64 Shen clips", nz == 59 and no == 45 and ns == 64, string.format("%d %d %d", nz, no, ns))
+	local wu, nw = ledger("assets/animations/sovereign_wu/published.json", "id")
+	check("the ledgers hold 59 Zhao, 45 Ox, 64 Shen and 12 Wu clips", nz == 59 and no == 45 and ns == 64 and nw == 12,
+		string.format("%d %d %d %d", nz, no, ns, nw))
 	local total = 0
 	for _ in bound do total += 1 end
-	check("the shared folder binds 168 clips, no duplicates", total == 168 and dupes == 0, total)
-	for label, list in { Zhao = zhao, Ox = ox, Shen = shen } do
+	check("the shared folder binds 180 clips, no duplicates", total == 180 and dupes == 0, total)
+	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu } do
 		local missing, wrong = 0, 0
 		for name, id in list do
 			if not bound[name] then missing += 1 elseif bound[name] ~= id then wrong += 1 end
@@ -541,17 +543,17 @@ do
 		check(label .. "'s published clips are all bound with their own ids", missing == 0 and wrong == 0, string.format("missing %d, wrong %d", missing, wrong))
 	end
 	local unknown = 0
-	for name in bound do if not (zhao[name] or ox[name] or shen[name]) then unknown += 1 end end
-	check("the folder binds nothing outside the three ledgers", unknown == 0, unknown)
+	for name in bound do if not (zhao[name] or ox[name] or shen[name] or wu[name]) then unknown += 1 end end
+	check("the folder binds nothing outside the four ledgers", unknown == 0, unknown)
 	check("the entrance clips are bound", bound.GeneralZhao_P1_Intro and bound.GeneralZhao_P1_IntroReady and bound.IronBull_P1_Transform)
 	-- The guard and Zhao's exporter.
 	check("the registry guard exists", exists("tools/animation/registry_guard.py"))
 	local guard = if exists("tools/animation/registry_guard.py") then src("tools/animation/registry_guard.py") else ""
 	for _, ledgerPath in { "assets/animations/general_zhao/published.json", "assets/animations/opening_cast/bull/published.json",
-		"assets/animations/opening_cast/shen/published.json" } do
+		"assets/animations/opening_cast/shen/published.json", "assets/animations/sovereign_wu/published.json" } do
 		check("the guard reads " .. ledgerPath, string.find(guard, ledgerPath, 1, true) ~= nil)
 	end
-	check("the guard rebuilds the folder from all three ledgers and refuses a short one", string.find(guard, "def build(", 1, true) ~= nil
+	check("the guard rebuilds the folder from every ledger and refuses a short one", string.find(guard, "def build(", 1, true) ~= nil
 		and string.find(guard, "def problems(", 1, true) ~= nil and string.find(guard, "--self-test", 1, true) ~= nil)
 	local export = src("tools/animation/general_zhao/export.py")
 	local bindings = string.match(export, "def write_bindings%(published%):(.-)\n\n\n")

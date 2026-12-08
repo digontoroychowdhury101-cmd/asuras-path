@@ -1,0 +1,62 @@
+{
+  "SovereignWu_P1_BloodflameRitual": {
+    "id": "rbxassetid://84387852671421",
+    "keyframes": 45,
+    "length": 3.4000000953674316
+  },
+  "SovereignWu_P1_Idle": {
+    "id": "rbxassetid://128263602941632",
+    "keyframes": 23,
+    "length": 4
+  },
+  "SovereignWu_P1_SoulSpears": {
+    "id": "rbxassetid://135684688039802",
+    "keyframes": 40,
+    "length": 2.299999952316284
+  },
+  "SovereignWu_P1_StarlessSingularity": {
+    "id": "rbxassetid://81972855096442",
+    "keyframes": 61,
+    "length": 3
+  },
+  "SovereignWu_P1_Strike": {
+    "id": "rbxassetid://82392652957922",
+    "keyframes": 33,
+    "length": 1.2000000476837158
+  },
+  "SovereignWu_P1_Transform": {
+    "id": "rbxassetid://79732318805575",
+    "keyframes": 40,
+    "length": 1.5399999618530273
+  },
+  "SovereignWu_P2_BloodflameRitual": {
+    "id": "rbxassetid://109258484657963",
+    "keyframes": 42,
+    "length": 3.4000000953674316
+  },
+  "SovereignWu_P2_Idle": {
+    "id": "rbxassetid://76923817568928",
+    "keyframes": 21,
+    "length": 4
+  },
+  "SovereignWu_P2_SoulSpears": {
+    "id": "rbxassetid://107885254707736",
+    "keyframes": 40,
+    "length": 2.299999952316284
+  },
+  "SovereignWu_P2_StarlessSingularity": {
+    "id": "rbxassetid://105359316442127",
+    "keyframes": 51,
+    "length": 3
+  },
+  "SovereignWu_P2_Strike": {
+    "id": "rbxassetid://79983758013659",
+    "keyframes": 33,
+    "length": 1.2000000476837158
+  },
+  "SovereignWu_P2_Transform": {
+    "id": "rbxassetid://110982602885558",
+    "keyframes": 21,
+    "length": 1.2599999904632568
+  }
+}
