@@ -14,7 +14,7 @@ Evidence types are recorded apart: Studio single client (part A) and Studio two 
 
 ## Before Play (Edit)
 
-1. Check both studio.locks and heavy.lock, then take both studio.locks. Snapshot HEAD (4ddfc5ad or newer) and sync it with hash guards; befb23f0's AsuraBossAnimations.model.json stays as it is until it lands. The Edit digest must match the snapshot.
+1. Check both studio.locks and heavy.lock, then take both studio.locks. Record the head the run is on, and whether SFX's joint fix (queue 37: ActorPose writes Transform on AnimationConstraint joints every frame, plus a Transform-based waist lean) is in it. An animated fighter's cost can change with that fix; the idle-rig A/B cannot. Snapshot HEAD (4ddfc5ad or newer) and sync it with hash guards; befb23f0's AsuraBossAnimations.model.json stays as it is until it lands. The Edit digest must match the snapshot.
 2. Inject (in memory only):
    - `PerfQA.server.luau` as ServerScriptService.PerfQA, with `PerfQA.client.luau` and the `PerfQA` RemoteEvent. Attributes: PerfQA_Players 1, PerfQA_Routes "entry", PerfQA_CarveProbe true.
    - `AltarTravelQA.luau` as ServerScriptService.QA_AltarTravel.
@@ -27,8 +27,8 @@ Evidence types are recorded apart: Studio single client (part A) and Studio two 
 1. Play, then Begin Journey (MCP `user_mouse_input`). Let the entry route run to settle. Read `PerfQACall:Invoke("result")`: the boot line, spikes with `entities`, and the `map ...` marks (SiteReady_, AltarsReadySeconds, Carved_*, RegionReadySeconds_*, AllReadySeconds).
 2. Once AllReadySeconds is set: `QA_CarveReplay.Call:Invoke("plan")`, then `("replay")`. About 4 s later, read `("read")`.
 3. `QA_JointCost.Call:Invoke("census")`, then `("ab", 16, 8)`. About 35 s later, read `("read")`. Record `source`, the joint classes in each window's `place.anatomy`, `rebuilt` and `dropped`, and `perRig`.
-4. Altar travel: `QA_AltarTravel.Call:Invoke("place")`, hold Z for at least 0.4 s at the altar (the Rest prompt), then `("arm")`. Run the client half with `_G.AltarQA_Step = "arm"`, open Travel, click the destination, then read both halves.
-5. Stop. Remove every injected script, the RemoteEvent and the attributes in Edit as well (the harness was injected in Edit). Then check the digest against the snapshot.
+4. Altar travel: `QA_AltarTravel.Call:Invoke("place")`, hold Z for at least 0.4 s at the altar (the Rest prompt), through the MCP `user_keyboard_input` (VirtualInputManager from execute_luau is refused), then `("arm")`. Run the client half with `_G.AltarQA_Step = "arm"`, open Travel, click the destination, then read both halves.
+5. Before Stop, confirm `workspace:FindFirstChild("QA_JointCost")` is nil (the probe destroys its 16 clones and pad after each window), so none reach the two-player half. Stop. Remove every injected script, the RemoteEvent and the attributes in Edit as well (the harness was injected in Edit). Then check the digest against the snapshot.
 
 ## Part B: two players (about 10 minutes, under heavy.lock)
 
