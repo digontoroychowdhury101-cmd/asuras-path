@@ -82,6 +82,8 @@ export type Entity = {
 	MirroredHealth: number,
 	WalkSpeed: number,
 	Pace: number, -- AI walk/run fraction of the combat walk speed (MobSpacing.pace); players stay at 1
+	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
+	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
 	JumpHeight: number,
 	AppliedDashSeq: number,
 	WeaponPart: BasePart?,
@@ -1561,6 +1563,7 @@ local function applyLocomotion(e: Entity)
 	local f = e.Fighter
 	e.Model:SetAttribute("JadeAegisUntil",f.WardUntil)
 	local speed = if f.RootUntil > simTime then 0 else Settings.Movement.WalkSpeed * Combat.speedMultiplier(f) * e.Pace
+	if e.MoveCap and speed > e.MoveCap then speed = e.MoveCap end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
 		e.Humanoid.WalkSpeed = speed
@@ -1943,6 +1946,17 @@ function Service.MoveTo(id: number, position: Vector3)
 	end
 end
 
+-- A boss body's own limits, so its authored clips keep their feet planted: the fastest it moves over the ground (studs per second)
+-- and the fastest it turns (degrees per second; this replaces the skin's AsuraTurnRate for it). nil leaves a limit off. Its attacks'
+-- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?)
+	local e = entities[id]
+	if e and e.Kind == "Enemy" then
+		e.MoveCap = if type(moveCap) == "number" and moveCap > 0 then moveCap else nil
+		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
+	end
+end
+
 function Service.SetPace(id: number, pace: number)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
@@ -1978,7 +1992,7 @@ function Service.Face(id: number, position: Vector3)
 		local startup = if f.Move then f.Move.Timing.StartupSeconds else 0
 		local step = Strike.turnStep(f.State, simTime - f.StateStart, startup, dt)
 		-- A skinned body with live cloth turns at a body's rate, never a snap (BossSkin: AsuraTurnRate); what it can do in combat is unchanged.
-		local limit = e.Model:GetAttribute("AsuraTurnRate")
+		local limit = e.TurnLimit or e.Model:GetAttribute("AsuraTurnRate")
 		if type(limit) == "number" then step = math.min(step, math.rad(limit) * dt) end
 		local yaw = Strike.turn(yawOf(e.Root.CFrame), Strike.yaw(direction.X, direction.Z) :: number, step)
 		e.Root.CFrame = CFrame.new(origin) * CFrame.Angles(0, yaw, 0)

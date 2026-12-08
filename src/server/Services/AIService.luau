@@ -1633,6 +1633,9 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	end
 	local agent = newAgent(id, "Boss", boss.Id, opening.AI, boss.Region, boss.Essence, home, {})
 	agent.Boss = boss
+	-- A boss whose clips plant its feet names its own top speed and turn rate (BossRoster); most name neither.
+	local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate
+	if moveCap or turnRate then Characters.SetMotionLimits(id, moveCap, turnRate) end
 	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry
 	if not awaitingEntry then agent.Mode = "Engage" end
