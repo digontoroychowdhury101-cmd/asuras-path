@@ -32,11 +32,43 @@ function Music.stop(score: Score)
 	SoundService:SetAttribute("AsuraBossMusic", nil)
 end
 
+-- Every score track plays through one group nested in the Music bus, so a stinger's duck is a gain of its own: it holds
+-- through a crossfade's volume tweens and under a voice line's duck of the bus.
+local duckGroup: SoundGroup? = nil
+local duckToken = 0
+local function bus(track: Sound)
+	Audio.group(track, "Music")
+	local parent = track.SoundGroup
+	if not parent then return end
+	local group = duckGroup
+	if not group or group.Parent ~= parent then
+		group = Instance.new("SoundGroup")
+		group.Name = "AsuraBossScore"
+		group.Parent = parent
+		duckGroup = group
+	end
+	track.SoundGroup = group
+end
+
+-- A stinger's cut: the score drops `decibels` at once, holds for `seconds` and comes back over 30 ms. The newest duck
+-- wins. Nothing happens while no score plays.
+function Music.duck(score: Score, decibels: number, seconds: number)
+	local group = duckGroup
+	if not group or not score.Track then return end
+	duckToken += 1
+	local token = duckToken
+	group.Volume = Rules.duckVolume(1, decibels)
+	task.delay(seconds, function()
+		if duckToken ~= token then return end
+		TweenService:Create(group, TweenInfo.new(0.03), { Volume = 1 }):Play()
+	end)
+end
+
 local function start(authored: Sound): Sound
 	local track = authored:Clone()
 	track.Name = "AsuraBossScore"
 	track.Parent, track.Looped = SoundService, true
-	Audio.group(track, "Music")
+	bus(track)
 	return track
 end
 
@@ -60,10 +92,11 @@ local function switch(score: Score, authored: Sound)
 end
 
 function Music.set(score: Score, bossId: string, intensity: number)
+	local baseName, secondName = Rules.scoreTracks(bossId, intensity)
+	local base = SoundService:FindFirstChild(baseName)
+	if Rules.scoreNeedsTheme(bossId) and not (base and base:IsA("Sound")) then return end
 	if score.Boss and score.Boss ~= bossId then Music.stop(score) end
-	local base = SoundService:FindFirstChild("BossMusic_" .. bossId)
-	local phase2 = if intensity >= 2 and Rules.nextPhaseToWarm(bossId, 1)
-		then SoundService:FindFirstChild("BossMusic_" .. bossId .. "_P2") else nil
+	local phase2 = if secondName then SoundService:FindFirstChild(secondName) else nil
 	local previous = score.Intensity
 	score.Boss, score.Intensity = bossId, intensity
 	if previous == 0 then
@@ -72,7 +105,7 @@ function Music.set(score: Score, bossId: string, intensity: number)
 			score.Track:Play()
 		else
 			score.Track = Audio.play("BossDrone", SoundService, 0.38, true) -- about 1.5 dB over the overworld theme
-			Audio.group(score.Track, "Music")
+			if score.Track then bus(score.Track) end
 		end
 	end
 	if phase2 and phase2:IsA("Sound") then
