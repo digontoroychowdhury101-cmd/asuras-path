@@ -512,6 +512,325 @@ def _nudge(L, clip, ctrl, times, extras, sides, worlds, turns0, side, a, b, opts
     return dict(kept=False, screened=screened, passing=len(passing), tried=tried, depth0=round(max(base[i]["tor"][side] for i in run_), 3))
 
 
+# ---------------------------------------------------------------------------------------------------- xswing (2026-12-08)
+# Clip.xswing {"target": x}: after the bake's last solve, wherever the review x-ray (XRay above, on the frame and on the review shot's fades
+# drawn from it) reads an arm deeper than target less XSWING_MARGIN, that arm's elbow is turned about its shoulder-wrist line. The shoulder
+# and the hand stay where they were, so the weapon, both grips, the contacts, the legs and the markers do not move, and only the upper arm's
+# and the hand's local rotations change: a rotation at the shoulder and at the wrist, nothing translated or scaled (the creator's joint-chain
+# rule of 5 Dec). The turn on each frame is one of XSWING_STEP degree steps up to XSWING_MAX, chosen over each run past the line and
+# XSWING_PAD frames either side together (a dynamic programme: the depth past the line first, then the turn's size, its change from frame to
+# frame and that change's change, so it eases in and out), never more than XSWING_RATE from one frame to the next. A turn is refused where it
+# takes the validator's measure of that arm in his torso past max(the wall, what it was), on the frame or halfway to a neighbour, the wrist
+# past max(XSWING_WRIST, what it was), the arm further into the weapon (past CLASH_GRAZE), or the upper arm turning more in a frame than
+# max(STEP_FREE, what it did) + 1. An arm whose turns leave validate() with a problem it did not have, or any of its arm measures past
+# max(the limit, what it was), is put back as it was.
+XSWING_STEP = 5.0       # degrees between the elbow turns tried on a frame
+XSWING_MAX = 60.0       # the most an elbow turns about its shoulder-wrist line
+XSWING_RATE = 10.0      # the most that turn changes between two frames
+XSWING_PAD = 6          # frames a turn has to ease in before a run past the line, and out after it
+XSWING_MARGIN = 0.008   # under the clip's line at the bake: the export's thinned keys (decimate, TOL_DEG 0.6) read a few thousandths deeper
+XSWING_WRIST = 95.0     # a wrist the turn may take this far, or no further than it was (validate allows WRIST_LIMIT)
+
+
+def swing_world(L, rg, world, side, deg):
+    """world with the side's upper arm and forearm turned deg about the shoulder-wrist line: the elbow swings, the shoulder and the hand stay
+    where they were (relocal reads the upper arm's and the hand's new local rotations back)."""
+    if abs(deg) < 1e-9:
+        return world
+    ua, la, hd = side + "UpperArm", side + "LowerArm", side + "Hand"
+    S = (world[ua] @ np.append(rg.JOINT[ua], 1))[:3]
+    P = (world[hd] @ np.append(rg.JOINT[hd], 1))[:3]
+    R = L.rodrigues(L.unit(P - S) * math.radians(deg))
+    M = np.eye(4)
+    M[:3, :3] = R
+    M[:3, 3] = S - R @ S
+    out = dict(world)
+    out[ua] = M @ np.asarray(world[ua], float)
+    out[la] = M @ np.asarray(world[la], float)
+    return out
+
+
+def relocal(L, rg, local, world, side):
+    """local with the side's upper arm and hand read back from world as rg.pivoted composes them: rotations about their joints."""
+    out = dict(local)
+    for bone, parent in ((side + "UpperArm", rg.PARENT[side + "UpperArm"]), (side + "Hand", side + "LowerArm")):
+        j = np.asarray(rg.JOINT[bone], float)
+        M = L.homog(None, -j) @ np.linalg.inv(np.asarray(world[parent], float)) @ np.asarray(world[bone], float) @ L.homog(None, j)
+        assert float(np.abs(M[:3, 3]).max()) < 1e-6, (bone, M[:3, 3])
+        out[bone] = L.homog(M[:3, :3])
+    return out
+
+
+def _held(rg, w):
+    G = w["Glaive"]
+    place = (G[:3, :3], G[:3, 3] + G[:3, :3] @ rg.WGRIP)
+    return rg.WDENSE @ G[:3, :3].T + place[1], place, (w["UpperTorso"][:3, :3], (w["UpperTorso"] @ np.append(rg.JOINT["UpperTorso"], 1))[:3])
+
+
+def _arm(L, rg, w, side, held):
+    """What an elbow turn can change: the arm's skin in his torso (validate's dense measure), its wrist, the arm in the weapon (held_clash's)."""
+    ua, la, hd = side + "UpperArm", side + "LowerArm", side + "Hand"
+    j = [(w[k] @ np.append(rg.JOINT[k], 1))[:3] for k in (ua, la, hd)]
+    P, place, chest = held
+    return (L.arm_torso_world(rg, w, dense=True)[side], float(L.ZR.angle_of(w[la][:3, :3].T @ w[hd][:3, :3])),
+            float(L.arm_clash(rg, side, j[0], j[1], j[2], P, w[ua][:3, :3], w[la][:3, :3], place, w[hd][:3, :3], chest)))
+
+
+def _turn(wa, wb, side):
+    A = wa["UpperTorso"][:3, :3].T @ wa[side + "UpperArm"][:3, :3]
+    B = wb["UpperTorso"][:3, :3].T @ wb[side + "UpperArm"][:3, :3]
+    return math.degrees(math.acos(float(np.clip((np.trace(A.T @ B) - 1) / 2, -1, 1))))
+
+
+def _xswing_window(L, clip, worlds, side, a, b, line, xdepth, fixed=()):
+    """The turn on frames a..b (none before a or after b, nor on the frames in fixed): (degrees per frame, deepest past the line before,
+    after)."""
+    rg = clip.rig
+    n = len(worlds)
+    g = np.arange(-XSWING_MAX, XSWING_MAX + 1e-9, XSWING_STEP)
+    K = len(g)
+    z = int(np.argmin(np.abs(g)))
+    wall = L.ARM_TORSO_REST + L.TORSO_WALL
+    frames = list(range(a, b + 1))
+    m = len(frames)
+    node = np.full((m, K), np.inf)
+    over = np.zeros((m, K))
+    sw = [[None] * K for _ in range(m)]
+    for r, i in enumerate(frames):
+        held = _held(rg, worlds[i])
+        d0, wr0, c0 = _arm(L, rg, worlds[i], side, held)
+        for k in range(K):
+            if k != z and i in fixed:
+                continue
+            w = swing_world(L, rg, worlds[i], side, g[k])
+            if k != z:
+                d, wr, c = _arm(L, rg, w, side, held)
+                if d > max(wall, d0) + 1e-6 or wr > max(XSWING_WRIST, wr0) + 1e-6 or c > max(L.CLASH_GRAZE, c0) + 0.005:
+                    continue
+            over[r, k] = max(0.0, xdepth(i, w) - line)
+            node[r, k] = 1e6 * over[r, k] ** 2 + (g[k] / 45.0) ** 2
+            sw[r][k] = w
+
+    def step(wa_list, wb_list, i):
+        """Cost of each turn pair between frames i - 1 and i (inf where refused)."""
+        P = np.full((len(wa_list), len(wb_list)), np.inf)
+        mid0 = L.arm_torso_world(rg, L.joint_mix(rg, worlds[i - 1], worlds[i], 0.5), dense=True)[side]
+        turn0 = _turn(worlds[i - 1], worlds[i], side)
+        for k1, wa in enumerate(wa_list):
+            if wa is None:
+                continue
+            for k2, wb in enumerate(wb_list):
+                if wb is None:
+                    continue
+                d1 = g[k1] if len(wa_list) == K else 0.0
+                d2 = g[k2] if len(wb_list) == K else 0.0
+                if abs(d2 - d1) > XSWING_RATE + 1e-9:
+                    continue
+                if abs(d1) > 1e-9 or abs(d2) > 1e-9:
+                    if L.arm_torso_world(rg, L.joint_mix(rg, wa, wb, 0.5), dense=True)[side] > max(wall, mid0) + 1e-6:
+                        continue
+                    if _turn(wa, wb, side) > max(STEP_FREE, turn0) + 1.0:
+                        continue
+                P[k1, k2] = 0.5 * ((d2 - d1) / 10.0) ** 2
+        return P
+
+    A = ((g[None, None, :] - 2.0 * g[None, :, None] + g[:, None, None]) / 5.0) ** 2     # A[k1, k2, k3]: the turn's change of change
+    V = np.full((K, K), np.inf)
+    if a > 0:
+        V[z, :] = node[0] + step([worlds[a - 1]], sw[0], a)[0] + (g / 5.0) ** 2
+    else:
+        V[np.arange(K), np.arange(K)] = node[0]     # nothing before the clip's first frame: taken as turned as it is
+    back = []
+    for r in range(1, m):
+        T = V[:, :, None] + A
+        best = T.argmin(0)
+        V = np.take_along_axis(T, best[None], 0)[0] + step(sw[r - 1], sw[r], frames[r]) + node[r][None, :]
+        back.append(best)
+    if b < n - 1:
+        F = V + step(sw[m - 1], [worlds[b + 1]], b + 1)[:, 0][None, :] + A[:, :, z] + (g[None, :] / 5.0) ** 2
+    else:
+        F = V
+    k1, k2 = np.unravel_index(int(np.argmin(F)), F.shape)
+    if not np.isfinite(F[k1, k2]):
+        return np.zeros(m), float(over[:, z].max()), float(over[:, z].max())
+    seq = [0] * m
+    seq[m - 1] = int(k2)
+    if m >= 2:
+        seq[m - 2] = int(k1)
+    for r in range(m - 1, 1, -1):
+        seq[r - 2] = int(back[r - 1][seq[r - 1], seq[r]])
+    return g[seq], float(over[:, z].max()), float(max(over[r, k] for r, k in enumerate(seq)))
+
+
+PIN_LINE = 0.15     # (2026-12-08) the review x-ray a pinned end's arms are turned clear of (clear_pinned): one line for every clip sharing the pose
+
+
+def _pin_fades(phase):
+    """(2026-12-08) The review's fades between a pinned pose and Idle, as review_extras draws them from a clip's ends: the pose fading out to
+    Idle (from a last frame) and Idle's fade-in pose fading into it (into a first frame), each step of REVIEW_FADE. world -> world."""
+    cb = _cb()
+    iw, ilen = _idle(phase)
+    last_in = _at(iw, ilen, (int(round(REVIEW_IDLE_IN * REVIEW_FPS)) - 1) / REVIEW_FPS, True)
+    out = []
+    for k in range(1, int(round(REVIEW_FADE * REVIEW_FPS))):
+        u = _smooth(k / REVIEW_FPS)
+        idle_k = _at(iw, ilen, k / REVIEW_FPS, True)
+        out.append(lambda w, u=u, idle_k=idle_k: cb.fade_pose(w, idle_k, u, phase))
+        out.append(lambda w, u=u: cb.fade_pose(last_in, w, u, phase))
+    return out
+
+
+def clear_pinned(L, clip, c):
+    """(2026-12-08) shen_lib.pin_reference's controls c (phase 2: the x-ray's data is phase 2's), each arm's elbow pole turned about its
+    shoulder-wrist line (as swing_stage turns it) by the least of the XSWING_STEP steps up to XSWING_MAX that takes that arm's review x-ray to
+    PIN_LINE, or to the shallowest it reaches: on the pose and on its fades to and from Idle (_pin_fades), since the game fades the pose both
+    ways (PostureBreak ends into Idle; Deathblow Victim fades in from Idle when the blow lands after PostureBreak has ended). A turn that takes
+    the validator's measure of the arm in his torso past max(the wall, before), the wrist past max(XSWING_WRIST, before) or the arm further
+    into the weapon is refused. Depends on c alone, so every clip pinned to the same pose gets the same turn. Returns (controls, {side:
+    (degrees, x-ray before, after)})."""
+    rg = clip.rig
+    if rg.phase != 2:
+        return c, {}
+    xr = xray(2)
+    wall = L.ARM_TORSO_REST + L.TORSO_WALL
+    fades = _pin_fades(2)
+
+    def depth(w, side):
+        return max([xr.side_depth(bones_of(w), FALL)[side]] + [xr.side_depth(bones_of(f_(w)), FALL)[side] for f_ in fades])
+
+    def world_of(cc):
+        keep = clip._side
+        clip._side = {}
+        try:
+            return np_world(clip.solve(dict(cc))[1])
+        finally:
+            clip._side = keep
+    out = dict(c)
+    report = {}
+    for side in ("Left", "Right"):
+        w0 = world_of(out)
+        x0 = depth(w0, side)
+        if x0 <= PIN_LINE:
+            continue
+        ua, hd = side + "UpperArm", side + "Hand"
+        key = ("rpole" if "rpole" in out else "relb") if side == "Right" else ("lpole" if "lpole" in out else "lelb")
+        axis = L.unit((w0[hd] @ np.append(rg.JOINT[hd], 1))[:3] - (w0[ua] @ np.append(rg.JOINT[ua], 1))[:3])
+        d0, wr0, c0 = _arm(L, rg, w0, side, _held(rg, w0))
+        best = (x0, 0.0, None)
+        for deg in sorted(np.arange(-XSWING_MAX, XSWING_MAX + 1e-9, XSWING_STEP), key=lambda d: (abs(d), d)):
+            if abs(deg) < 1e-9:
+                continue
+            trial = dict(out)
+            trial[key] = tuple(L.rodrigues(axis * math.radians(deg)) @ np.asarray(out[key], float))
+            w = world_of(trial)
+            d, wr, cl = _arm(L, rg, w, side, _held(rg, w))
+            if d > max(wall, d0) + 1e-6 or wr > max(XSWING_WRIST, wr0) + 1e-6 or cl > max(L.CLASH_GRAZE, c0) + 0.005:
+                continue
+            x = depth(w, side)
+            if x < best[0] - 1e-6:
+                best = (x, float(deg), trial)
+            if x <= PIN_LINE:
+                break
+        if best[2] is not None:
+            out = best[2]
+        report[side] = (best[1], round(x0, 3), round(best[0], 3))
+    print("shen_seam clear_pinned %s: %s" % (clip.name, report), flush=True)
+    return out, report
+
+
+_ARM_STATS = ("arm_in_torso_%s", "arm_in_torso_entry_%s", "wrist_%s", "weapon_in_arm_%s", "in_weapon_arm_%s")
+
+
+def _arm_stats_ok(L, before, after, side):
+    s = side.lower()
+    wall = L.ARM_TORSO_REST + L.TORSO_WALL
+    lim = {"arm_in_torso_%s": wall, "arm_in_torso_entry_%s": wall, "wrist_%s": XSWING_WRIST, "weapon_in_arm_%s": L.CLASH_GRAZE + 0.005,
+           "in_weapon_arm_%s": 0.005}
+    bad = [k % s for k in _ARM_STATS if after.get(k % s, 0.0) > max(lim[k], before.get(k % s, 0.0)) + 1e-6]
+    k = "arm_in_torso_between_" + s
+    if after.get(k, (0.0, 0))[0] > max(wall, before.get(k, (0.0, 0))[0]) + 1e-6:
+        bad.append(k)
+    return bad
+
+
+def xswing(L, clip, out, opts):
+    """Clip.xswing on the bake's last solve (out: [t, local, world, diag, c] per frame), in place. Returns a report per arm."""
+    import re
+    rg = clip.rig
+    phase = rg.phase
+    line = float(opts["target"]) - float(opts.get("margin", XSWING_MARGIN))
+    n = len(out)
+    worlds = [np_world(o[2]) for o in out]
+    extras = review_extras(phase, float(out[-1][0]), n)
+    full = xray(phase)
+    turns = {}
+    report = {}
+    fixed = {0 for e in clip.pin_ends if e == "start"} | {n - 1 for e in clip.pin_ends if e == "end"}     # a pinned end stays as pinned
+    for side in ("Left", "Right"):
+        xr = full.subset(full.G < 3 if side == "Left" else full.G >= 3)
+
+        def xdepth(i, w, xr=xr, side=side):
+            v = xr.side_depth(bones_of(w), FALL)[side]
+            for f_ in extras.get(i, ()):
+                v = max(v, xr.side_depth(bones_of(f_(w)), FALL)[side])
+            return v
+        x0 = [xdepth(i, worlds[i]) for i in range(n)]
+        bad = [i for i in range(n) if x0[i] > line]
+        runs = []
+        for i in bad:
+            if runs and i - runs[-1][1] <= 2 * XSWING_PAD + 1:
+                runs[-1][1] = i
+            else:
+                runs.append([i, i])
+        th = np.zeros(n)
+        wins = []
+        for a0, b0 in runs:
+            a, b = max(0, a0 - XSWING_PAD), min(n - 1, b0 + XSWING_PAD)
+            prof, o0, o1 = _xswing_window(L, clip, worlds, side, a, b, line, xdepth, fixed)
+            th[a:b + 1] = prof
+            wins.append(dict(frames=(a, b), past=(round(o0, 3), round(o1, 3)), most=float(np.abs(prof).max())))
+        x1 = [xdepth(i, swing_world(L, rg, worlds[i], side, th[i])) if abs(th[i]) > 1e-9 else x0[i] for i in range(n)]
+        turns[side] = th
+        report[side] = dict(line=round(line, 3), before=round(max(x0), 3), after=round(max(x1), 3), windows=wins,
+                            turns={i: float(th[i]) for i in range(n) if abs(th[i]) > 1e-9}, deepest_after=int(np.argmax(x1)))
+
+    def apply(sides):
+        new = []
+        for i, o in enumerate(out):
+            w, loc = dict(o[2]), dict(o[1])
+            for s in sides:
+                if abs(turns[s][i]) > 1e-9:
+                    w = swing_world(L, rg, np_world(w), s, turns[s][i])
+                    loc = relocal(L, rg, loc, w, s)
+            new.append([o[0], loc, w, o[3], o[4]])
+        return new
+
+    norm = lambda p: re.sub(r"[-+]?\d+(\.\d+)?", "#", p)     # noqa: E731  a problem's kind, its numbers left out
+    stats0, problems0 = L.validate(clip, out)
+    keep = [s for s in ("Left", "Right") if report[s]["turns"]]
+    while keep:
+        trial = apply(keep)
+        stats1, problems1 = L.validate(clip, trial)
+        new_problems = sorted({norm(p) for p in problems1} - {norm(p) for p in problems0})
+        worse = {s: _arm_stats_ok(L, stats0, stats1, s) for s in keep}
+        if not new_problems and not any(worse.values()):
+            for i in range(n):
+                out[i][1], out[i][2] = trial[i][1], trial[i][2]
+            break
+        # put back the arm whose measures got worse (both, if neither alone is named)
+        drop = [s for s in keep if worse[s]] or list(keep)
+        for s in drop:
+            report[s]["refused"] = dict(problems=new_problems, worse=worse[s])
+        keep = [s for s in keep if s not in drop]
+    for s in ("Left", "Right"):
+        report[s]["kept"] = s in keep
+        print("shen_seam xswing %s %s: %s" % (clip.name, s, {k: v for k, v in report[s].items() if k != "turns"}), flush=True)
+        if report[s]["turns"]:
+            print("  turns %s" % " ".join("f%d:%+.0f" % (i, d) for i, d in sorted(report[s]["turns"].items())), flush=True)
+    clip._xswing = report
+    return report
+
+
 if __name__ == "__main__":
     # py tools/animation/opening_cast/shen_seam.py idle PHASE : bake Idle with the repo code and write review_idle_p<phase>.npz (the review fades' Idle)
     import sys

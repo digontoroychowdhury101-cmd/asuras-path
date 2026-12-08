@@ -28,42 +28,6 @@ import export as ZX  # noqa: E402  # cframe, ref, PRIORITY
 
 FPS = 30
 SLIDE_FLOOR = 0.95       # carrying and guarding: nearest the solver slides a keyed lead hand to the fist when its spot is out of reach (was 0.5: the grip collapsed to one hand)
-PROTRACT = 0.25         # rig units a shoulder joint may glide toward its hand (scapular protraction, about 8 cm at his scale); the skinned shoulder stretches with it
-# (2026-11-09) how far a shoulder glides forward round his ribs as its hand crosses his front. The lead arm only: in the 15 phase 2 clips whose arms
-# were in his chest, 0.35 on the lead arm took its worst from 0.295 avg to 0.208 (Strike 0.29 -> 0.16, Heavy 0.38 -> 0.21, Flourish 0.31 -> 0.14;
-# Crimson Embrace and Rending Arc unmoved at 0.37-0.38); the fist's shoulder gliding as well moved its right arm both ways (L2 0.25 -> 0.20, Skyfall 0.21 -> 0.29, PostureBreak 0.10 -> 0.23)
-XPRO = float(os.environ.get("SHEN_XPRO", "0.35"))
-PRO_MEDIAL = float(os.environ.get("SHEN_PRO_MEDIAL", "0.0"))
-PRO_SIDES = os.environ.get("SHEN_PRO_SIDES", "LR")
-PRO_FLOOR = float(os.environ.get("SHEN_PRO_FLOOR", "0.1"))
-PRO_YW = float(os.environ.get("SHEN_PRO_YW", "0.3"))
-XPRO_DIR = [float(v) for v in os.environ.get("SHEN_XPRO_DIR", "0.3,0.15").split(",")]     # its share toward his middle and up, per unit forward
-XPRO_SIDES = os.environ.get("SHEN_XPRO_SIDES", "L")     # which shoulders glide: L the lead (left) arm's, R the fist's
-
-
-def protract_dir(Rch, want, side):
-    """(2026-11-09) Which way a shoulder glides toward a hand out of reach: forward round the ribs, or out, a little up, but not in toward his middle.
-    Straight at a hand across his front, the joint went 0.3 in toward his breastbone and took the upper arm into his chest with it (phase 2's Blood
-    Wave f21-27 lead arm 0.37 deep, where moving the whole weapon 0.8 still left 0.22). side: +1 right arm, -1 left."""
-    d = Rch.T @ unit(want)
-    if ("R" if side > 0 else "L") in PRO_SIDES and -d[0] * side > 0.0:
-        d[0] *= PRO_MEDIAL
-    d = d * np.array([1.0, PRO_YW, 1.0])
-    n = float(np.linalg.norm(d))
-    return Rch @ (d / n) * min(1.0, n / PRO_FLOOR) if n > 1e-6 else np.zeros(3)
-
-
-def cross_glide(Rch, shoulder, target, side):
-    """(2026-11-09) A hand across his front takes the shoulder blade forward round the ribs with it (protraction): the joint glides forward
-    (and a little in and up) by XPRO as the hand passes his middle line. side: +1 right arm, -1 left. World offset for the upper arm's joint."""
-    if XPRO <= 0.0 or ("R" if side > 0 else "L") not in XPRO_SIDES:
-        return np.zeros(3)
-    d = Rch.T @ (np.asarray(target, float) - shoulder)
-    medial = -d[0] * side        # how far toward (and past) his middle the hand is from this shoulder
-    k = smooth01((medial - 0.3) / 0.6)
-    if k <= 0.0:
-        return np.zeros(3)
-    return Rch @ unit(np.array([-XPRO_DIR[0] * side, XPRO_DIR[1], -1.0])) * XPRO * k
 SLIDE_FLOOR_CUT = 0.85   # in an attack the lead hand may slide further down the haft on a follow-through it cannot follow, a real grip slide
 HAND_SPACING_MIN = 0.8   # rig units between the right fist and the left palm along the haft; shoulder width is 1.44
 TOE_OUT = 9.0      # degrees a relaxed human foot turns out from the line of travel
@@ -471,6 +435,9 @@ class Clip:
     # edge is carried with the haft until roll_from and has finished rolling by roll_to (shen_clips.build: phase 2 Guandao_Running, BloodWave)
     roll_from = None
     roll_to = None
+    # (2026-12-08) solve_left_roll: the lead forearm's roll the passes chose (lpole_roll) is dropped before joint_polish, so the final solves pick
+    # it afresh for the grip as it ends (shen_clips.build: phase 1 Guandao_Running)
+    solve_left_roll = False
     # (2026-11-12) torso_near: rig units. The solver's own torso measures (swivel, clear_torso, held_clash; not the dense measure validate and
     # joint_polish use) also count the arm skin that lay within 0.05 of his torso in the bind pose (_torso_near), at its depth less this much:
     # the shoulder seam and armpit, which _torso_free leaves out and the review x-ray counts (windows-pass results/xray_why.md, REPORT section 14)
@@ -478,6 +445,19 @@ class Clip:
     # (2026-11-13) seam: stages of shen_seam.run after joint_polish (the review x-ray's shoulder seam and its fades from Idle), e.g.
     # (("nudge", {}), ("polish", {"slide": True})). Empty: the bake is as before.
     seam = ()
+    # (2026-12-08) xswing: {"target": x}. After the bake's last solve, each elbow is turned about its shoulder-wrist line on the frames where the
+    # review x-ray reads that arm in his torso past x (shen_seam.xswing): rotation only, the hands, the weapon and the legs where they were.
+    # None: the bake is as before.
+    xswing = None
+    # (2026-12-08) pin_ends: ("start",) and/or ("end",). After the passes, that end frame takes the controls the passes give the clip's keys at
+    # that end held still (pin_reference: the same in every clip that keys the same pose there), and the frames within PIN_EASE ease from those
+    # into their own (pin_ends). Two clips the game plays one after the other that key the same pose at the join then meet on it exactly, where
+    # each clip's passes otherwise bend that pose its own way. Empty: the bake is as before.
+    pin_ends = ()
+    # (2026-12-08) pin_source: the clip whose last frame, as its own passes leave it, is the pinned pose (pin_reference), in place of a still
+    # hold of this clip's keys: the clip the game cuts from into this one (shen_clips.build: phase 2 Deathblow Victim, from PostureBreak), or
+    # this clip itself for its own end (supported; no clip uses it). None: the still hold
+    pin_source = None
 
     def __init__(self, rig, name, length, keys, loop=False, priority="Action", contacts=(), move=None, notes="", active=None, slot="", feet_free=(), corrupt=True, scrape=False, airborne=False, authored_feet=False, raw_after=None, hover=0.0, still_after=None, uncorrupt=None, floor_body=False):
         self.rig = rig
@@ -805,16 +785,10 @@ class Clip:
         self._face = face
         rp = self.clear_body(np.asarray(c["rp"], float), haft, rsl, world)
         arm_len = float(np.linalg.norm(rg.ARM_U) + np.linalg.norm(rg.ARM_L)) + 0.06
-        rpro = cross_glide(Rch, S, rp, 1)
-        S = S + rpro
         away = rp - S
         far = float(np.linalg.norm(away))
-        if far > arm_len:   # (2026-11-06) the right shoulder blade glides toward a fist out of reach first, up to PROTRACT
-            extra = protract_dir(Rch, away, 1) * min(far - arm_len, PROTRACT)
-            rpro = rpro + extra
-            S = S + extra
-            away = rp - S
-            far = float(np.linalg.norm(away))
+        c["_rgap"] = far - arm_len
+        unchecked_rp = rp
         if far > arm_len:   # past the reach of the arm the whole weapon comes in; it never leaves the hand
             rp = S + away * (arm_len / far)
         origin = rg.weapon_origin(rp, haft, face, rsl)      # the weapon's reference grip, the fist on the wood rsl from it
@@ -822,26 +796,15 @@ class Clip:
         rp = rg.fist_point(origin, haft, face, rsl)
         # the lead hand slides on the haft: a keyed spot out of reach slips toward the shoulder, and what is still out of reach brings the whole weapon across to it
         SL = (world["UpperTorso"] @ np.append(rg.JOINT["LeftUpperArm"], 1))[:3]
-        lpro = np.zeros(3)
-        c["_lgap"] = 0.0
         hold, reach = c["lhw"], c["ltw"]
         v_l = rg.PALM0 - rg.JOINT["LeftHand"]
         sl = float(c["lsl"])
         maxr = 9.0
-        if hold > 0 or reach > 0:
-            # (2026-11-09) by as much as the hand is on the haft or reaching: whole from the first hundredth of a regrip, the shoulder jumped
-            lpro = cross_glide(Rch, SL, rg.lead_point(rp, haft, face, sl, rsl) if hold >= reach else SL + np.asarray(c["lt"], float), -1) * smooth01(max(hold, reach))
-            SL = SL + lpro
+        c["_lgap"] = 0.0
         if hold > 0 and hold >= reach:
             maxr = float(np.linalg.norm(rg.LARM_U) + np.linalg.norm(rg.LARM_L)) * 0.98 + float(np.linalg.norm(v_l)) * 0.8
-            # (2026-11-06) the shoulder blade glides: before the hand gives up its spot, the shoulder itself comes forward toward it (protraction), up to PROTRACT
-            want = rg.lead_point(rp, haft, face, sl, rsl) - SL
-            gap = float(np.linalg.norm(want)) - maxr
-            if gap > 0:
-                extra = protract_dir(Rch, want, -1) * min(gap, PROTRACT)
-                lpro = lpro + extra
-                SL = SL + extra
-            c["_lgap"] = max(float(np.linalg.norm(rg.lead_point(rp, haft, face, sl, rsl) - SL)) - maxr, 0.0)
+            lead_target = rg.lead_point(unchecked_rp, haft, face, sl, rsl)
+            c["_lgap"] = float(np.linalg.norm(lead_target - SL)) - maxr
             floor = SLIDE_FLOOR if self.priority in ("Idle", "Movement") else (self.slide_floor or SLIDE_FLOOR_CUT)
             near = float(np.clip(np.dot(SL - rp, haft), min(floor, sl), sl))     # (2026-11-06) the lead hand may slide in only to the floor; past that the weapon comes to it
             for _ in range(14):
@@ -903,7 +866,7 @@ class Clip:
             ru = ZR.mat(ZR.slerp(ZR.quat(ru), ZR.quat(fu), wf))
             rl = ZR.mat(ZR.slerp(ZR.quat(rl), ZR.quat(ff), wf))
             Rh = ZR.mat(ZR.slerp(ZR.quat(Rh), ZR.quat(ff @ euler(c["rha"])), wf))
-        local["RightUpperArm"] = homog(Rch.T @ ru, Rch.T @ rpro)
+        local["RightUpperArm"] = homog(Rch.T @ ru)
         world["RightUpperArm"] = rg.pivoted(world["UpperTorso"], "RightUpperArm", local["RightUpperArm"])
         local["RightLowerArm"] = homog(ru.T @ rl)
         world["RightLowerArm"] = rg.pivoted(world["RightUpperArm"], "RightLowerArm", local["RightLowerArm"])
@@ -956,7 +919,7 @@ class Clip:
             Su = ZR.mat(ZR.slerp(ZR.quat(Su), ZR.quat(u_ik), w))
             Sf = ZR.mat(ZR.slerp(ZR.quat(Sf), ZR.quat(f_ik), w))
             Sh = ZR.mat(ZR.slerp(ZR.quat(Sh), ZR.quat(Rp), w))
-        local["LeftUpperArm"] = homog(Rch.T @ Su, Rch.T @ lpro)
+        local["LeftUpperArm"] = homog(Rch.T @ Su)
         world["LeftUpperArm"] = rg.pivoted(world["UpperTorso"], "LeftUpperArm", local["LeftUpperArm"])
         local["LeftLowerArm"] = homog(Su.T @ Sf)
         world["LeftLowerArm"] = rg.pivoted(world["LeftUpperArm"], "LeftLowerArm", local["LeftLowerArm"])
@@ -967,9 +930,36 @@ class Clip:
     def bake(self):
         times = self.frames()
         ctrl = [self.controls(t) for t in times]
+        refs = pin_refs(self) if self.pin_ends else None     # before the passes: swivel walks the pinned ends into the references' grips
+        self.passes(times, ctrl)
+        if self.pin_ends:
+            pin_ends(self, ctrl, times, refs)
+        if self.solve_left_roll:
+            # The final grip can turn past the forearm roll chosen before depop.
+            for c in ctrl:
+                c.pop("lpole_roll", None)
+        joint_polish(self, ctrl, times)     # (2026-11-09) the runs of frames the passes above still leave past the wall, solved together (SLSQP)
+        if self.seam:
+            import shen_seam
+            shen_seam.run(sys.modules[__name__], self, ctrl, times)
+        out = []
+        self._side = {}
+        for t, c in zip(times, ctrl):
+            local, world, diag = self.solve(c)
+            out.append([t, local, world, diag, c])
+        self._side = None
+        if self.xswing:
+            import shen_seam
+            shen_seam.xswing(sys.modules[__name__], self, out, self.xswing)
+        derive_helpers(self, out)
+        return out
+
+    def passes(self, times, ctrl, organic_layer=True):
+        """The bake's passes over the keyed controls, in place (organic_layer False: without the unrest and the joints' lag, pin_reference)."""
         self.rig._near = self.torso_near     # (2026-11-12) read by arm_torso_world (not dense) and arm_torso_pose; off again before joint_polish
         try:
-            organic(self, times, ctrl)
+            if organic_layer:
+                organic(self, times, ctrl)
             spine_reach(self, ctrl)
             if self.floor_body:
                 rest_on_floor(self, ctrl)
@@ -992,18 +982,122 @@ class Clip:
             close_loop(self, ctrl)
         finally:
             self.rig._near = None     # (2026-11-12) torso_near: the passes above only (the rig is shared by the phase's clips)
-        joint_polish(self, ctrl, times)     # (2026-11-09) the runs of frames the passes above still leave past the wall, solved together (SLSQP)
-        if self.seam:
-            import shen_seam
-            shen_seam.run(sys.modules[__name__], self, ctrl, times)
-        out = []
-        self._side = {}
-        for t, c in zip(times, ctrl):
-            local, world, diag = self.solve(c)
-            out.append([t, local, world, diag, c])
-        self._side = None
-        derive_helpers(self, out)
-        return out
+
+
+PIN_HOLD = 0.4      # (2026-12-08) seconds of the still hold whose passes give a pinned end its pose (pin_reference)
+PIN_EASE = 0.15     # (2026-12-08) and the seconds over which a pinned end eases into the clip's own frames (BossAnimations' fade into a reaction)
+_PIN_DIRS = {"haft", "face", "rhx", "whaft", "wface", "relb", "lelb", "rknee", "lknee", "rpole", "lpole"}
+# the clip's opt-ins the passes read, carried onto pin_reference's hold (hold_start / hold_end are not: the hold is the same for every clip)
+_PIN_OPTS = ("slide_floor", "torso_near", "legs_guard", "run_recheck", "recheck_spike", "walk_spike", "roll_edges")
+
+
+def _grips_at(clip, i):
+    """swivel's state for each hand on the haft at frame i of clip's last passes (slant, grip turn, elbow turn), as Clip.hold_start takes it."""
+    hold = {}
+    for side, path in (getattr(clip, "_swivel_path", None) or {}).items():
+        if i in path:
+            g, e = path[i]
+            hold[side] = (GRIP_SLANTS[g // len(GRIP_TURNS)], (g % len(GRIP_TURNS)) * 360.0 / len(GRIP_TURNS), e * 360.0 / len(ELBOW_TURNS))
+    return hold
+
+
+def _clear_pinned(src, c):
+    """Phase 2: each arm of pinned controls c turned clear (shen_seam.clear_pinned), solved as src solves; no stage after the pin turns them."""
+    if src.rig.phase != 2:
+        return c
+    import shen_seam
+    return shen_seam.clear_pinned(sys.modules[__name__], src, c)[0]
+
+
+def pin_reference(clip, t, holds=False):
+    """(2026-12-08) The pose a pinned end of clip takes (Clip.pin_ends). With Clip.pin_source, that clip's last frame as its passes leave it;
+    otherwise the controls the passes give clip's keyed pose at t held still for PIN_HOLD (no unrest, no joint lag, no frames before or after
+    it to bend it): the middle frame of that hold, the same for any clip that keys that pose at t. Phase 2's arms are then turned clear
+    (_clear_pinned). holds: also return swivel's state for each hand on the haft there, as Clip.hold_start takes it."""
+    if clip.pin_source is not None:
+        import copy
+        src = copy.copy(clip.pin_source)      # its passes on a copy, so the clip itself keeps nothing of them
+        times = src.frames()
+        ctrl = [src.controls(tt) for tt in times]
+        src.passes(times, ctrl)
+        i = len(ctrl) - 1
+    else:
+        c = clip.controls(t)
+        keys = {k: c[k] for k in clip.rig.REST}
+        keys["hov"] = 0.0     # controls() has already carried any levitation into the pose
+        src = Clip(clip.rig, clip.name + "#pin", PIN_HOLD, [(0.0, keys, "io"), (PIN_HOLD, keys, "io")], priority=clip.priority, feet_free=[(0.0, PIN_HOLD)],
+                   corrupt=False, scrape=clip.scrape, airborne=clip.airborne, authored_feet=True)
+        for k in _PIN_OPTS:
+            setattr(src, k, getattr(clip, k))
+        times = src.frames()
+        ctrl = [src.controls(tt) for tt in times]
+        src.passes(times, ctrl, organic_layer=False)
+        i = len(ctrl) // 2
+    out = _clear_pinned(src, ctrl[i])
+    return (out, _grips_at(src, i)) if holds else out
+
+
+def pin_refs(clip):
+    """(2026-12-08) Before the passes: {end: pin_reference's controls} for each of Clip.pin_ends, but a clip's own end (pin_source is the clip:
+    pin_ends takes that from its passes). A pinned start's grips become the clip's hold_start for those hands (over any it keys), so swivel
+    walks out of the pinned frame from the grips it shows. An end is not held so: phase 2 PostureBreak's walk, held on its last frame to a
+    still hold's grips, rolled both forearms about 150 deg over its last three frames (left wrist 164 deg, that arm 0.26 in his torso)."""
+    times = clip.frames()
+    refs = {}
+    for end in clip.pin_ends:
+        if clip.pin_source is clip:
+            continue
+        if end == "start":
+            refs[end], hold = pin_reference(clip, times[0], holds=True)
+            print("pin_refs %s start: hold_start %s over %s" % (clip.name, hold, clip.hold_start), flush=True)
+            clip.hold_start = {**(clip.hold_start or {}), **hold}
+        else:
+            refs[end] = pin_reference(clip, times[-1])
+    return refs
+
+
+def _pin_mix(k, a, b, s):
+    """Channel k s of the way from a (the pinned pose) to b (the clip's own): rotations slerped, directions kept unit."""
+    if isinstance(a, (str, bool, dict, list)) or isinstance(b, (str, bool, dict, list)):
+        return b
+    A, B = np.asarray(a, float), np.asarray(b, float)
+    if A.shape != B.shape:
+        return b
+    if A.shape == (3, 3):
+        return ZR.mat(ZR.slerp(ZR.quat(A), ZR.quat(B), s))
+    v = A + (B - A) * s
+    if k in _PIN_DIRS:
+        v = unit(v)
+    if v.ndim == 0:
+        return float(v)
+    return tuple(float(x) for x in v) if isinstance(b, tuple) else v
+
+
+def pin_ends(clip, ctrl, times, refs=None):
+    """(2026-12-08) Clip.pin_ends, after the passes, in place: each pinned end frame takes pin_reference's controls outright (the weapon,
+    trunk, legs, both grips and elbows), and each frame within PIN_EASE of it eases from those into its own (smoothstep on the time).
+    refs: pin_refs' references, taken before the passes."""
+    import copy
+    n = len(ctrl)
+    for end in clip.pin_ends:
+        i0 = 0 if end == "start" else n - 1
+        if clip.pin_source is clip:
+            ref = _clear_pinned(clip, copy.deepcopy(ctrl[i0]))     # its own frame as its passes left it, the arms turned clear (phase 2)
+        else:
+            ref = (refs or {}).get(end) or pin_reference(clip, times[i0])
+        for i in range(n):
+            u = abs(times[i] - times[i0]) / PIN_EASE
+            if u >= 1.0:
+                continue
+            if i == i0:
+                ctrl[i] = copy.deepcopy(ref)
+                continue
+            s = smooth01(u)
+            c = ctrl[i]
+            for k, v in ref.items():
+                if not k.startswith("_") and k in c:
+                    c[k] = _pin_mix(k, v, c[k], s)
+            c["face"] = orth(c["face"], unit(c["haft"]))
 
 
 # ---------------------------------------------------------------------------------------------------- the organic layer
@@ -1367,13 +1461,15 @@ def smooth_hold(Q, loop):
     return out
 
 
-SPINE_YAW, SPINE_PITCH = 25.0, 14.0    # degrees the chest may turn and bow beyond its keys to carry the lead hand to its spot
+SPINE_LIMIT = np.array([14.0, 25.0])  # extra chest pitch and yaw, in degrees
 
 
 def spine_reach(clip, ctrl, sigma=2.0, passes=2):
-    """(2026-11-06) The whole body reaches, not just the arm. Where the lead hand's keyed spot on the haft is still out of reach after the shoulder blade
-    glides (solve: PROTRACT), the chest turns and bows into it by as much as closes the gap (a finite-difference step on the remaining gap), smoothed
-    across neighbouring frames so the trunk flows into the reach; the head turns back by most of it to keep his eyes on the target."""
+    """Turn and bow at the waist to carry both shoulders toward their keyed grips.
+
+    Spread the correction over nearby frames so the chest leads into the reach and
+    settles after it. Counterturn the head to preserve the authored eyeline.
+    """
     n = len(ctrl)
     if n < 2:
         return
@@ -1381,31 +1477,30 @@ def spine_reach(clip, ctrl, sigma=2.0, passes=2):
     w = np.exp(-0.5 * (k / sigma) ** 2)
     w /= w.sum()
 
-    def gap(c, dyaw=0.0, dpitch=0.0):
-        t2 = dict(c)
-        ch = tuple(c["chest"])
-        t2["chest"] = (ch[0] + dpitch, ch[1] + dyaw, ch[2])
-        clip.solve(t2)
-        return float(t2.get("_lgap", 0.0))
+    def gaps(c, pitch=0.0, yaw=0.0):
+        probe = dict(c)
+        probe["chest"] = c["chest"] + np.array([pitch, yaw, 0.0])
+        clip.solve(probe)
+        return np.array([probe["_rgap"], probe["_lgap"]])
 
-    total = np.zeros((n, 2))     # (2026-11-09) what every pass has added so far: the limits hold for the sum, not for each pass
+    total = np.zeros((n, 2))
+    if clip.loop:
+        n -= 1  # first and last frame are the same sample
     for _ in range(passes):
         add = np.zeros((n, 2))
-        for i, c in enumerate(ctrl):
-            g0 = gap(c)
-            if g0 < 1e-3:
+        for i, c in enumerate(ctrl[:n]):
+            hold, reach = c["lhw"], c["ltw"]
+            weights = np.array([(1.0 - c["wfree"]) ** 2, hold ** 2 * hold / max(hold + reach, 1e-6)])
+            error = gaps(c)
+            if max(weights * error) < 1e-3:
                 continue
-            gy = (gap(c, dyaw=3.0) - gap(c, dyaw=-3.0)) / 6.0
-            gp = (gap(c, dpitch=3.0) - gap(c, dpitch=-3.0)) / 6.0
-            norm = gy * gy + gp * gp
-            if norm < 1e-8:
-                continue
-            # (2026-11-09) by as much as the hand is on the haft (its share of the arm, as left_grip weighs it): the whole step from the first
-            # hundredth of a regrip turned the trunk its full limit while the hand was still mostly on its reach, and in phase 2's Crimson Embrace
-            # (1.4-1.85 s) the chest, 50 deg round on his hips, carried the right shoulder past a fist out front: the right arm 0.37 into his back
-            hold, reach = float(np.clip(c.get("lhw", 0.0), 0, 1)), float(np.clip(c.get("ltw", 0.0), 0, 1))
-            share = hold * hold * (1.0 - (reach / (hold + reach) if reach > 0 else 0.0))
-            add[i] = (-g0 * gy / norm * share, -g0 * gp / norm * share)
+            jacobian = np.column_stack((gaps(c, pitch=3.0) - gaps(c, pitch=-3.0),
+                                        gaps(c, yaw=3.0) - gaps(c, yaw=-3.0))) / 6.0
+            # Give a grip that is already in range its slack, and damp near-singular turns.
+            jacobian *= (weights * (error > -0.12))[:, None]
+            step = np.linalg.solve(jacobian.T @ jacobian + np.eye(2) * 0.0001,
+                                   -jacobian.T @ (weights * np.maximum(error, 0.0)))
+            add[i] = np.clip(step, -SPINE_LIMIT, SPINE_LIMIT)
         if not add.any():
             return
         smooth = np.zeros_like(add)
@@ -1414,16 +1509,11 @@ def spine_reach(clip, ctrl, sigma=2.0, passes=2):
             idx = idx % n if clip.loop else np.clip(idx, 0, n - 1)
             smooth += w[j] * add[idx]
         for i, c in enumerate(ctrl):
-            # (2026-11-09) capped per pass, two passes turned the chest twice as far: phase 2's Crimson Embrace twisted 86 deg on his hips and bowed 55
-            # (keyed 32 and 28) while the lead hand chased a haft held behind him, and both arms folded 0.38 into his chest (f40-50)
-            dy = float(np.clip(total[i, 0] + smooth[i, 0], -SPINE_YAW, SPINE_YAW) - total[i, 0])
-            dp = float(np.clip(total[i, 1] + smooth[i, 1], -SPINE_PITCH, SPINE_PITCH) - total[i, 1])
-            total[i] += (dy, dp)
-            if abs(dy) + abs(dp) < 1e-3:
-                continue
-            ch, nk = tuple(c["chest"]), tuple(c["neck"])
-            c["chest"] = (ch[0] + dp, ch[1] + dy, ch[2])
-            c["neck"] = (nk[0] - dp * 0.8, nk[1] - dy * 0.9, nk[2])
+            index = i % n
+            dp, dy = np.clip(total[i] + smooth[index], -SPINE_LIMIT, SPINE_LIMIT) - total[i]
+            total[i] += (dp, dy)
+            c["chest"] = c["chest"] + np.array([dp, dy, 0.0])
+            c["neck"] = c["neck"] - np.array([dp * 0.8, dy * 0.9, 0.0])
 
 
 FLOOR_PARTS = {   # part: the channel that lifts it off the floor
@@ -1769,6 +1859,9 @@ def swivel(clip, ctrl):
         path = walk()
         if clip.loop and len(live) == n:
             path = walk(path[live[0]])
+        # (2026-12-08) the states walked, per hand and frame (slant and turn index g, elbow turn e): pin_reference reads its hold's, so a clip
+        # pinned to it walks its own end into the same grips (pin_refs)
+        clip._swivel_path = {**(getattr(clip, "_swivel_path", None) or {}), hand_side: dict(path)}
         Q = np.zeros((n, 4))
         el = np.zeros((n, 3))
         ro = np.zeros(n)
@@ -2784,6 +2877,26 @@ POLISH_SCALE = np.array([0.1, 0.1, 0.1, 6.0, 6.0, 30.0, 30.0, 15.0])    # equal 
 POLISH_STEP = np.array([0.01, 0.01, 0.01, 1.0, 1.0, 3.0, 3.0, 2.0])     # forward-difference steps of the same controls
 POLISH_SMOOTH = 4.0     # weight of the change's second difference over the window (its held ends count as no change), so it eases in and out
 POLISH_MARGIN = 0.01    # the polish aims this far under the wall on every skin sample: the mesh itself has skin between the samples (0.02 deeper at most seen)
+# (2026-12-08) The trunk's turn in the polish (joint_polish's attempt with _polish_window trunk=True). The shoulders no longer glide (no limb joint
+# translates: the creator's joint-chain rule of 5 Dec), so a lead hand that crosses his front at a contact, where the weapon stays as keyed, clears
+# his chest only by the trunk turning further into the cut or an elbow swinging round its shoulder-wrist line: phase 2's Guandao_L1 f6 took its
+# lead arm 0.29 -> 0.16 with the chest 30 deg further round, f5 0.27 -> 0.00 with the lead elbow swung 60 deg. SLSQP from the bake stalls short of
+# both (the depth is flat for the first 10 deg of either), so this attempt starts from a search: every frame of the window on a grid of chest yaw
+# and roll and elbow swings, and the one path through the window (as swivel walks the clip) that clears every frame with the least change, and
+# the least change from frame to frame. The head turns back by POLISH_NECK_FOLLOW of the chest's change to keep the authored eyeline.
+POLISH_TRUNK_YAWS = (0.0, -10.0, 10.0, -20.0, 20.0, -30.0, 30.0)
+POLISH_TRUNK_ROLLS = (0.0, 8.0, -8.0)
+POLISH_TRUNK_SWINGS = tuple(float(a) for a in np.arange(-90.0, 91.0, 15.0))     # an arm's elbow swings on a frame where that arm is past the wall
+POLISH_TRUNK_RAMP = (0.0, -60.0, -30.0, 30.0, 60.0)     # and on the window's other frames, where an arm may only ease into or out of a swing
+POLISH_TRUNK_SCALE = np.array([15.0, 8.0])     # equal cost with POLISH_SCALE: 15 deg of the chest's yaw, 8 of its roll
+POLISH_TRUNK_STEP = np.array([2.0, 2.0])
+POLISH_TRUNK_BOUND = (35.0, 12.0)
+POLISH_TRUNK_JUMP = (15.0, 8.0, 60.0)     # most the chest's yaw, its roll and an elbow's swing may change from one frame to the next in the search
+POLISH_NECK_FOLLOW = 0.9
+POLISH_TRUNK_ITERS = 40     # SLSQP iterations from the search's path when it still misses a constraint (each costs a forward difference of every control)
+POLISH_TRUNK_KEEP = 120     # each frame's cheapest states the search walks through
+POLISH_TRUNK_EASE_ITERS = 12     # SLSQP iterations from a search path that already meets every constraint (the best feasible one is kept)
+POLISH_TRUNK_REPAIRS = 30     # walks at most, each charged with what the path before it broke when solved whole
 
 
 ENTRY_FADE = 0.15     # (2026-11-09) BossAnimations' fade into a reaction (0.1 into a planned attack, 0.2 into a gait)
@@ -2861,7 +2974,10 @@ def joint_polish(clip, ctrl, times):
     wall = ARM_TORSO_REST + TORSO_WALL
     sides, worlds, depth, mids, entry = _polish_sweep(clip, ctrl)
     bad = sorted({i for i in range(1, n - 1) if depth[i] > wall} | {j for i in range(n - 1) if mids[i] > wall for j in (i, i + 1) if 0 < j < n - 1}
-                 | {j for (a, b, _s, _u), d in zip(entry_specs(n), entry) if d > wall for j in range(1, b + 1) if j < n - 1})
+                 | {j for (a, b, _s, _u), d in zip(entry_specs(n), entry) if d > wall for j in range(1, b + 1) if j < n - 1}
+                 # (2026-12-08) and a wrist past validate's WRIST_LIMIT (the window asks it back under: _polish_window's lim)
+                 | {i for i in range(1, n - 1) for s in ("Right", "Left")
+                    if ZR.angle_of(worlds[i][s + "LowerArm"][:3, :3].T @ worlds[i][s + "Hand"][:3, :3]) > WRIST_LIMIT})
     if not bad:
         return []
     try:
@@ -2886,7 +3002,16 @@ def joint_polish(clip, ctrl, times):
         if not report[-1]["kept"]:     # once more with the weapon left exactly as baked, only the elbows and the free arm turning: a smaller, smoother problem
             report.append(_polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, wall - POLISH_MARGIN, minimize, elbows_only=True))
             print("joint_polish %s" % report[-1], flush=True)
-        if not any(r["feasible"] for r in report[first:]):
+        tried = report[first:]
+        trunk = None
+        if not any(r["kept"] and r["feasible"] for r in tried):
+            # (2026-12-08) and once more with the trunk turning too, from a search over it and the elbows (POLISH_TRUNK_*)
+            if any(r["kept"] for r in tried):
+                sides, worlds, depth, mids, entry = _polish_sweep(clip, ctrl)
+            trunk = _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, wall - POLISH_MARGIN, minimize, trunk=True)
+            report.append(trunk)
+            print("joint_polish %s" % report[-1], flush=True)
+        if not any(r["feasible"] for r in tried) and not (trunk and trunk["kept"] and (trunk["feasible"] or trunk["solved_depth"] <= wall)):
             # (2026-11-09) and once more from clear_torso's least fist move on each frame still past the wall (see _polish_window's seed): phase 2's
             # Death kneels at f36 with the right arm at full stretch, its front armpit 0.26 in his chest. Every small fist move made it deeper
             # (0.257 -> 0.266 over 0.08 toward his front) until the elbow could bend (0.046 at 0.2), so 150 SLSQP iterations moved the fist 0.03
@@ -2897,17 +3022,23 @@ def joint_polish(clip, ctrl, times):
     return report
 
 
-def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, target, minimize, elbows_only=False, seed=False, extras=None, slide=False, turn_cap=False):
+def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, target, minimize, elbows_only=False, seed=False, extras=None, slide=False, turn_cap=False,
+                   trunk=False):
     """(2026-11-13) extras {frame: [pose(world) -> world]}: more poses each frame draws (shen_seam: the review shot's fades from and to Idle),
     judged with the frame's own torso measure. slide: a ninth control, the lead hand's place on the haft (lsl), +-0.3 (shen_seam).
     turn_cap: no upper arm turns more (relative to UpperTorso) from one frame to the next, A to B, than max(30 deg, the bake's own there) + 1,
-    as a constraint and in the in-order re-solve (shen_seam: P2 DeathblowVictim's window turned its left upper arm 30 -> 50 deg in a frame)."""
+    as a constraint and in the in-order re-solve (shen_seam: P2 DeathblowVictim's window turned its left upper arm 30 -> 50 deg in a frame).
+    trunk: (2026-12-08) two more controls, the chest's yaw and roll (the head turning back by POLISH_NECK_FOLLOW of them), and the window starts
+    from trunk_search's path; where that path already meets every constraint SLSQP is not run (see POLISH_TRUNK_YAWS)."""
     import time as _time
     rg = clip.rig
     extras = extras or {}
     frames = list(range(A + 1, B))
-    nf, NV, NC = len(frames), 9 if slide else 8, 9
+    nf, NV, NC = len(frames), (9 if slide else 8) + (2 if trunk else 0), 9
     scale, step = (np.append(POLISH_SCALE, 0.3), np.append(POLISH_STEP, 0.05)) if slide else (POLISH_SCALE, POLISH_STEP)
+    if trunk:
+        scale, step = np.append(scale, POLISH_TRUNK_SCALE), np.append(step, POLISH_TRUNK_STEP)
+    IY = NV - 2     # trunk: the chest's yaw at IY, its roll at IY + 1
     pos = {i: k for k, i in enumerate(frames)}
     # the poses between frames the game draws: every halfway step from A to B (the held ends' included) and, from the clip's start, its fade in
     pairs = [(i, i + 1, 0.5, 1.0) for i in range(A, B)] + ([sp for sp in entry_specs(len(ctrl)) if sp[1] <= B] if A == 0 else [])
@@ -2954,6 +3085,10 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
             c["lua"] = (float(c["lua"][0]), float(c["lua"][1]), float(c["lua"][2]) + float(x[7]))
         if slide and abs(x[8]) > 1e-9:
             c["lsl"] = float(c["lsl"]) + float(x[8])
+        if trunk and (abs(x[IY]) > 1e-9 or abs(x[IY + 1]) > 1e-9):     # (2026-12-08) the chest turns; the head turns back by most of it
+            turn = np.array([0.0, float(x[IY]), float(x[IY + 1])])
+            c["chest"] = tuple(np.asarray(c["chest"], float) + turn)
+            c["neck"] = tuple(np.asarray(c["neck"], float) - turn * POLISH_NECK_FOLLOW)
         return c
 
     def measure(i, c):
@@ -2969,8 +3104,10 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
                     lowest=float(place(rg, world, "Weapon")[:, 1].min())), world
 
     base = {i: measure(i, ctrl0[i])[0] for i in frames}
+    # (2026-12-08) a wrist the bake left past WRIST_LIMIT (validate's) is asked back under it, not only kept from turning further
     lim = {i: dict(clash=max(CLASH_GRAZE, b["clash"]) + 0.005, arm_reach=max(0.02, b["arm_reach"]) + 0.02, left_grip=max(0.05, b["left_grip"]) + 0.02,
-                   left_reach=max(0.05, b["left_reach"]) + 0.02, wrist=max(95.0, b["wrist"]), lwrist=max(95.0, b["lwrist"]),
+                   left_reach=max(0.05, b["left_reach"]) + 0.02, wrist=max(95.0, b["wrist"]) if b["wrist"] <= WRIST_LIMIT else WRIST_LIMIT - 5.0,
+                   lwrist=max(95.0, b["lwrist"]) if b["lwrist"] <= WRIST_LIMIT else WRIST_LIMIT - 5.0,
                    lowest=min(GROUND - 0.05, b["lowest"])) for i, b in base.items()}
 
     def cons_frame(i, m):
@@ -3050,6 +3187,8 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
     for k in range(nf):
         held = k in contact or elbows_only     # attack timing: the weapon stays as keyed at a contact
         bounds += [(0.0, 0.0) if held else (-0.6, 0.6)] * 3 + [(0.0, 0.0) if held else (-25.0, 25.0)] * 2 + [(-120.0, 120.0)] * 2 + [(-40.0, 40.0)] + ([(-0.3, 0.3)] if slide else [])
+        if trunk:
+            bounds += [(-POLISH_TRUNK_BOUND[0], POLISH_TRUNK_BOUND[0]), (-POLISH_TRUNK_BOUND[1], POLISH_TRUNK_BOUND[1])]
     x0 = np.zeros(nf * NV)
     c0 = raw(x0)
     J0 = cons_jac(x0)
@@ -3088,6 +3227,110 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
                 continue
             j = max(moves, key=lambda j: (math.exp(-0.5 * ((k - j) / 2.0) ** 2), float(np.linalg.norm(moves[j]))))
             start[k * NV:k * NV + 3] = np.clip(moves[j] * math.exp(-0.5 * ((k - j) / 2.0) ** 2), -0.6, 0.6)
+    searched = None
+    t_search = _time.time()
+    if trunk:
+        # (2026-12-08) trunk_search: each frame's states on a grid (POLISH_TRUNK_*), measured with all of the frame's constraints; an arm's elbow is
+        # searched over POLISH_TRUNK_SWINGS where that arm is past the target on the frame or halfway to a neighbour, over POLISH_TRUNK_RAMP on the
+        # window's other frames (so it can ease into and out of a swing), and the chest's roll only where an arm is past it. Each arm's swings are
+        # solved with the other elbow as baked, and a state of both is judged by each arm's own measures (its depth, reach or grip and wrist) and
+        # the worse of the two for those they share (the weapon in an arm, its lowest point); the path is solved whole again below. Then the one
+        # path through the window, from and back to the held ends, over each frame's POLISH_TRUNK_KEEP best, that breaks the least (each frame's
+        # broken constraints, summed, weigh 1e4) and changes least: from the bake (the objective's own scale) and from frame to frame (POLISH_SMOOTH
+        # times that, all but forbidden past POLISH_TRUNK_JUMP). The halfway poses are not part of the walk: SLSQP answers for them if they fail.
+        fr = (c0 + slack)[:nf * NC].reshape(nf, NC)
+        md = (c0 + slack)[nf * NC:nf * NC + NP * 2].reshape(NP, 2)
+        need = fr[:, :2] < 0     # per frame [right, left] past the target, on the frame or a pose beside it
+        for p, (a, b, _s, _u) in enumerate(pairs):
+            for i in (a, b):
+                if i in pos:
+                    need[pos[i]] |= md[p] < 0
+        own = ([0, 3, 6], [1, 4, 5, 7])     # each arm's rows of cons_frame; 2 and 8 (clash, lowest) are both arms'
+        states, costs, measured = [], [], 0
+        for k, i in enumerate(frames):
+            swings = [POLISH_TRUNK_SWINGS if need[k, s] else (POLISH_TRUNK_RAMP if need[:, s].any() else (0.0,)) for s in (0, 1)]
+            sk = slack[k * NC:(k + 1) * NC]
+            S_, C_ = [], []
+            for yaw in POLISH_TRUNK_YAWS:
+                for roll in (POLISH_TRUNK_ROLLS if need[k].any() else (0.0,)):
+                    one = {}
+                    for s, col in ((0, 5), (1, 6)):
+                        for a in swings[s]:
+                            xi = np.zeros(NV)
+                            xi[col], xi[IY], xi[IY + 1] = a, yaw, roll
+                            one[s, a] = frame_eval(i, xi)[0] + sk
+                    for sr in swings[0]:
+                        for sl_ in swings[1]:
+                            v = one[0, sr].copy()
+                            v[own[1]] = one[1, sl_][own[1]]
+                            v[[2, 8]] = np.minimum(one[0, sr][[2, 8]], one[1, sl_][[2, 8]])
+                            xi = np.zeros(NV)
+                            xi[5], xi[6], xi[IY], xi[IY + 1] = sr, sl_, yaw, roll
+                            S_.append(xi)
+                            C_.append(1e4 * float(np.maximum(0.0, -v).sum()) + float(((xi / scale) ** 2).sum()))
+            S_, C_ = np.array(S_), np.array(C_)
+            best_ = np.argsort(C_, kind="stable")[:POLISH_TRUNK_KEEP]
+            states.append(S_[best_])
+            costs.append(C_[best_])
+            measured += len(S_)
+        jcols, jlim = [IY, IY + 1, 5, 6], np.array([POLISH_TRUNK_JUMP[0], POLISH_TRUNK_JUMP[1], POLISH_TRUNK_JUMP[2], POLISH_TRUNK_JUMP[2]])
+
+        def edge(P_, R_):     # every state of one frame to every state of the next: (len(P_), len(R_))
+            d = R_[None, :, :] - P_[:, None, :]
+            return POLISH_SMOOTH * ((d / scale) ** 2).sum(axis=2) + 1e3 * np.maximum(0.0, np.abs(d[:, :, jcols]) - jlim).sum(axis=2)
+        held_end = np.zeros((1, NV))
+        edges = [edge(held_end, states[0])[0]] + [edge(states[k - 1], states[k]) for k in range(1, nf)] + [edge(states[-1], held_end)[:, 0]]
+
+        pen = [np.zeros(len(s)) for s in states]     # what halfway poses beside a held end broke, charged to the state next to it
+
+        def walk():
+            total = costs[0] + pen[0] + edges[0]
+            back = []
+            for k in range(1, nf):
+                walk_ = total[:, None] + edges[k]
+                back.append(walk_.argmin(axis=0))
+                total = walk_.min(axis=0) + costs[k] + pen[k]
+            total = total + edges[nf]
+            at = int(total.argmin())
+            path_ = [at]
+            for k in range(nf - 1, 0, -1):
+                at = int(back[k - 1][at])
+                path_.append(at)
+            return path_[::-1]
+
+        # The walk judged each state from each arm's own solve and saw no halfway pose: its path is solved whole, frames and halfway poses, and
+        # what it breaks there is charged to that state (a frame) or that step (a halfway pose; at a held end, the state beside it), and the walk
+        # is taken again, POLISH_TRUNK_REPAIRS times at most; the path that broke least is the start
+        best_path = None
+        for _rep in range(POLISH_TRUNK_REPAIRS):
+            path = walk()
+            x_ = np.concatenate([states[k][path[k]] for k in range(nf)])
+            broke = 0.0
+            for k, i in enumerate(frames):
+                v = frame_eval(i, states[k][path[k]])[0] + slack[k * NC:(k + 1) * NC]
+                bad_ = 1e4 * float(np.maximum(0.0, -v).sum())
+                costs[k][path[k]] = bad_ + float(((states[k][path[k]] / scale) ** 2).sum())
+                broke += bad_
+            for p, (a, b, _s, _u) in enumerate(pairs):
+                v = mid_eval(p, xs(x_, a), xs(x_, b)) + slack[nf * NC + 2 * p:nf * NC + 2 * p + 2]
+                bad_ = 1e4 * float(np.maximum(0.0, -v).sum())
+                if bad_ <= 0.0:
+                    continue
+                broke += bad_
+                ka, kb = pos.get(a), pos.get(b)
+                if ka is not None and kb is not None and kb == ka + 1:
+                    edges[kb][path[ka], path[kb]] += bad_
+                elif kb is not None and (ka is None or ka == kb):
+                    pen[kb][path[kb]] += bad_
+                elif ka is not None:
+                    pen[ka][path[ka]] += bad_
+            if best_path is None or broke < best_path[0] - 1e-9:
+                best_path = (broke, path, x_)
+            if broke <= 0.0:
+                break
+        broke, path, start = best_path
+        searched = dict(states=measured, solves=len(cache), repairs=_rep + 1, broken=round(broke / 1e4, 4),
+                        path=[tuple(round(float(v), 1) for v in states[k][path[k]][[IY, IY + 1, 5, 6]]) for k in range(nf)])
     track = {"best": None, "hist": []}
 
     def feasible(x):
@@ -3102,17 +3345,34 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
         if track["best"] is not None and len(h) > 6 and abs(h[-6] - h[-1]) <= 1e-3 * max(abs(h[-1]), 1e-6):
             raise StopIteration
     t0 = _time.time()
-    res = minimize(lambda x: float(x @ Q @ x), start, jac=lambda x: 2.0 * Q @ x, method="SLSQP", bounds=bounds,
-                   constraints=[{"type": "ineq", "fun": cons, "jac": cons_jac}], callback=callback, options={"maxiter": POLISH_ITERS, "ftol": 1e-6})
-    if feasible(res.x) and (track["best"] is None or float(res.fun) <= track["best"][0]):
-        track["best"] = (float(res.fun), res.x.copy())
+    start_ok = bool(trunk) and feasible(start)
+    if start_ok:
+        # (2026-12-08) the search's path already meets every constraint: it stands unless a few SLSQP steps from it find a feasible window that
+        # changes less and eases more (the objective's second difference: the walk prices single steps, and phase 2's Guandao_L1 path turned the
+        # chest -10, 0, -10 deg on f6-f8 to keep the right arm out of his side)
+        track["best"] = (float(start @ Q @ start), start.copy())
+        res = minimize(lambda x: float(x @ Q @ x), start, jac=lambda x: 2.0 * Q @ x, method="SLSQP", bounds=bounds,
+                       constraints=[{"type": "ineq", "fun": cons, "jac": cons_jac}], callback=callback,
+                       options={"maxiter": POLISH_TRUNK_EASE_ITERS, "ftol": 1e-6})
+        if feasible(res.x) and float(res.fun) < track["best"][0]:
+            track["best"] = (float(res.fun), res.x.copy())
+    else:
+        res = minimize(lambda x: float(x @ Q @ x), start, jac=lambda x: 2.0 * Q @ x, method="SLSQP", bounds=bounds,
+                       constraints=[{"type": "ineq", "fun": cons, "jac": cons_jac}], callback=callback,
+                       options={"maxiter": POLISH_TRUNK_ITERS if trunk else POLISH_ITERS, "ftol": 1e-6})
+        if feasible(res.x) and (track["best"] is None or float(res.fun) <= track["best"][0]):
+            track["best"] = (float(res.fun), res.x.copy())
     x = track["best"][1] if track["best"] is not None else res.x
     c1 = raw(x)
     tor_rows = [k * NC + s for k in range(nf) for s in (0, 1)] + list(range(nf * NC, nf * NC + NP * 2))
     deep0 = max([depth[i] for i in frames] + pair_base)
     deep1 = max(target - float(c1[r]) for r in tor_rows)
     worse = [j for j in range(2, NC) if min(0.0, float(c0[:nf * NC][j::NC].min())) - float(c1[:nf * NC][j::NC].min()) > 1e-3]
-    keep = deep1 < deep0 - 0.005 and not worse
+    # (2026-12-08) a window opened for a wrist past WRIST_LIMIT (joint_polish's bad set) is kept for bringing the wrist back, the arms no deeper
+    # than they were or than the target: phase 1's HesitantMoon f9-19 had its arms at 0.161 (under the wall) and a feasible window was dropped
+    # for not taking them 0.005 shallower
+    wrist_fix = any(max(b["wrist"], b["lwrist"]) > WRIST_LIMIT for b in base.values()) and track["best"] is not None
+    keep = (deep1 < deep0 - 0.005 or (wrist_fix and deep1 <= max(deep0, target) + 1e-6)) and not worse
     real, popped = None, []
     if keep:
         # (2026-11-09) and as the export will solve it: every frame in order, each starting from the haft side the frame before left (the measures
@@ -3131,18 +3391,27 @@ def _polish_window(clip, ctrl, times, A, B, sides, worlds, depth, mids, entry, t
         popped = [k for k in POP_LIMIT if p1[k][0] > max(p0[k][0], POP_LIMIT[k]) + 1e-6]
         if turn_cap:     # (2026-11-13) and the turns as the export solves them
             popped += ["turn f%d %s" % (a, s) for q, (a, b) in enumerate(tpairs) for s in ("Right", "Left") if _turn(W[a], W[b], s) > tlim[q][s] + 1e-6]
-        keep = real < deep0 and not popped
+        if wrist_fix:     # (2026-12-08) and the wrists as the export solves them, every one back under WRIST_LIMIT
+            wrists = max(float(ZR.angle_of(W[i][s + "LowerArm"][:3, :3].T @ W[i][s + "Hand"][:3, :3])) for i in frames for s in ("Right", "Left"))
+            keep = (real < deep0 or (real <= max(deep0, target + POLISH_MARGIN) and wrists <= WRIST_LIMIT)) and not popped
+        else:
+            keep = real < deep0 and not popped
     if keep:
         for k, i in enumerate(frames):
             ctrl[i].clear()
             ctrl[i].update(trial[i])
     clip._side = None
     X = x.reshape(nf, NV)
-    return dict(window=(A, B), elbows_only=elbows_only, seeded=bool(seed and start.any()), status=int(res.status), message=str(res.message), nit=int(res.nit), runtime_s=round(_time.time() - t0, 1),
-                frame_evals=len(cache), feasible=track["best"] is not None, depth=(round(deep0, 3), round(float(deep1), 3)),
-                solved_depth=None if real is None else round(float(real), 3), popped=popped, kept=keep, worse=worse,
-                change=(round(float(np.abs(X[:, :3]).max()), 3), round(float(np.abs(X[:, 3:5]).max()), 1), round(float(np.abs(X[:, 5]).max()), 1),
-                        round(float(np.abs(X[:, 6]).max()), 1), round(float(np.abs(X[:, 7]).max()), 1)))
+    out = dict(window=(A, B), elbows_only=elbows_only, seeded=bool(seed and start.any()), status=-1 if res is None else int(res.status),
+               message="the search's path" if res is None else str(res.message), nit=0 if res is None else int(res.nit), runtime_s=round(_time.time() - t0, 1),
+               frame_evals=len(cache), feasible=track["best"] is not None, depth=(round(deep0, 3), round(float(deep1), 3)),
+               solved_depth=None if real is None else round(float(real), 3), popped=popped, kept=keep, worse=worse,
+               change=(round(float(np.abs(X[:, :3]).max()), 3), round(float(np.abs(X[:, 3:5]).max()), 1), round(float(np.abs(X[:, 5]).max()), 1),
+                       round(float(np.abs(X[:, 6]).max()), 1), round(float(np.abs(X[:, 7]).max()), 1)))
+    if trunk:
+        out.update(trunk=True, search_s=round(t0 - t_search, 1), search=searched, start_feasible=start_ok,
+                   turn=(round(float(np.abs(X[:, IY]).max()), 1), round(float(np.abs(X[:, IY + 1]).max()), 1)))
+    return out
 
 
 def bake_pops(clip, baked):
