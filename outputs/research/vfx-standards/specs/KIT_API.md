@@ -24,6 +24,28 @@ export type Handle = {
 
 Each primitive also exports a pure timeline function taking elapsed seconds `t` so Lune can test curves without Studio. All particle counts scale through `EffectsPreference.reduced()` (halved when reduced, floor 1 for hit reads), all flashes and screen grades route through `EffectsPreference.reducedFlashes()`, and all camera motion scales through `EffectsPreference.motion()`.
 
+### Sound cues (rule 15)
+
+Every beat on a primitive's timeline may name a sound, so each effect ships with matching audio. Each `spawn(params)` takes an optional `cues` list. `at` uses the same clock as `step(t)`. A slam counts in seconds from impact, so its windup beats are negative.
+
+```luau
+export type Cue = { beat: string, at: number, sound: string? } -- sound is a cue name, e.g. "Slam_Impact"
+-- every spawn(params) gains: cues: { Cue }?
+```
+
+- **Names, not ids.** `shared/SoundCues.luau` fixes the cue names and their times. The audio owner (elevenlabs-sfx) maps each name to an asset in `SoundCues.Assets`. A name with no asset is silent, so an effect can ship before its sound does.
+- **Playback.** `client/CuePlayer.luau` plays each cue whose time the frame crosses, once per cue, and scrubbing back plays nothing. The sound goes through SpatialAudio: an `AudioPlayer`, wired to an `AudioEmitter`, on an `Attachment` under `Terrain` at the effect. The listener comes from `SoundService.DefaultListenerLocation`. A tail outlives the effect, and the `Attachment` is removed when the sound ends, or after 12 s if it never loads.
+- **Prototype cue lists.** These are tested in `test_slam_telegraph.luau` against `SlamTelegraph`, `KitTimeline`, `EmberLook` and `HeroTimeline`.
+
+| Effect | Clock | Beats: `at` s, cue name |
+|---|---|---|
+| ColossalHammer slam (`SoundCues.slam(windup)`) | from impact | Windup −1.80 `Slam_Windup`; Commit −0.35 `Slam_Commit`; Drop −0.15 `Slam_Drop`; Impact 0 `Slam_Impact`; Wave +0.10 `Slam_Wave`; Settle +2.90 `Slam_Settle` |
+| Ink X hit (`SoundCues.InkX`) | from start | Slash 0 `InkX_Slash`; Cross 0.06 `InkX_Hit` |
+| Jade dash (`SoundCues.Dash`) | from start | Start 0 `Dash_Start` (at the start point); Arrive 0.22 `Dash_Arrive` (at the end point) |
+| Crimson ultimate (`SoundCues.Ascend`) | from start | Charge 0 `Ult_Charge`; Erupt 1.20 `Ult_Erupt`; Collapse 3.00 `Ult_Collapse` |
+
+The slam v6 video's measured beat times are in `work/styl-vfx/video/ink_slam_v6.beats.json`, for laying the slam track onto that clip. The impact is the first star frame, at 2.65 s.
+
 ---
 
 ## 1. Primitive table
@@ -53,7 +75,7 @@ Row counts below measure unique move specs (out of 146 specs with layer tables: 
 | `Kit.Orb` | 6 + 5 = 11 | WarFan WindSlash (`3.8.1`), Shen PrayerBeads (`1.4`), Wu SoulSpears (`4.1`) | Standard section 4 only (`VFX_STANDARD.md:121`); not yet in `VFX_KIT_PLAN.md` or prototype | `{ from: Vector3, to: Vector3, speed: number (26 to 180), radius: number (0.55 to 10), wakeInterval: number (0.07 to 0.18), duration: number (0.16 to 5.4), palette: PaletteKey, coreTex: string, wakeTex: string, densityScale: boolean }` | `glow_disc`, `bubble_rim`, `wind_ring`, `void_disc`, `slash_crescent_inked`, `slash_line_core`, `slash_line_glow`, `needle_strip_inked`, `ribbon_band`, `flare4`, `energy_strip` |
 | `Kit.Debris` | 9 + 2 = 11 | ColossalHammer (`5.4`), Odachi Heavy (`3.5.2`), Wu StarlessSingularity (`4.2`) | Plan (`VFX_KIT_PLAN.md:88`), prototype (`EmberLook.luau:86-134`, `InkDraw.luau:449-456,480-491`, `EmberDraw.luau:277-286`) | `{ cframe: CFrame, radius: number (3 to 32), count: number (8 to 24), size: NumberRange (0.35 to 4.0), duration: number (0.55 to 4.7), mode: "Ballistic" \| "Lift" \| "Flakes", palette: PaletteKey, texture: string, groundTint: Color3?, densityScale: boolean }` | `shard_c_inked`, `shard_c`, `shard_b`, `shard_a_inked`, `shard_a`, `salt_grit`, `smoke_toon_4x4` |
 | `Kit.SpeedLines` | 6 + 4 = 10 | Deathblow (`3.14.8`), Signature Finisher (`3.14.9`), Phase Changes (`1.12`, `2.4`, `4.5`, `5.5`) | Plan (`VFX_KIT_PLAN.md:95`); not yet in prototype (`ImpactFrame.luau` and `MangaFx.luau` are existing legacy modules) | `{ frames: number (2 to 4), duration: number (0.05 to 0.08), palette: PaletteKey, texture: "speedlines_radial" \| "halftone", clientOnly: boolean, respectReducedFlashes: boolean }` | `speedlines_radial`, `halftone` |
-| `Kit.Vortex` | 4 + 6 = 10 | Wu StarlessSingularity (`4.2`), Celestial Supernova (`4.14`), Abbot's Dirge (`3.10.2`) | Standard section 4 only (`VFX_STANDARD.md:117`); not yet in `VFX_KIT_PLAN.md` or prototype | `{ cframe: CFrame, coreRadius: number (2 to 18), discRadius: number (4.5 to 32), duration: number (0.24 to 4.7), spinSpeed: number, contractLast: number? (0.25), palette: PaletteKey, shellTex: string, ringTex: string?, densityScale: boolean }` | `swirl_shell`, `spiral`, `accretion_ring`, `void_disc`, `bubble_rim`, `ribbon_band`, `wind_arcs`, `crack_decal`, `seal_decal_inked` |
+| `Kit.Vortex` | 4 + 6 = 10 | Wu StarlessSingularity (`4.2`), Celestial Supernova (`4.14`), Abbot's Dirge (`3.10.2`) | Standard section 4 only (`VFX_STANDARD.md:117`); not yet in `VFX_KIT_PLAN.md` or prototype | `{ cframe: CFrame, coreRadius: number (2 to 18), discRadius: number (4.5 to 32), duration: number (0.24 to 4.7), spinSpeed: number, contractLast: number? (0.25), palette: PaletteKey, shellTex: string, ringTex: string?, densityScale: boolean }` | `swirl_shell` (meshes only), `swirl_shell_card` (cards and Beams), `spiral`, `accretion_ring`, `void_disc`, `bubble_rim`, `ribbon_band`, `wind_arcs`, `crack_decal`, `seal_decal_inked` |
 
 ---
 

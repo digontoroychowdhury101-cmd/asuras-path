@@ -24,6 +24,15 @@ GUANDAO = {  # WeaponSchema.resolveTiming frames at 60 Hz: startup, active, reco
     "Guandao_Heavy": (23, 4, 23, 50), "Guandao_Running": (13, 4, 19, 36), "Guandao_Art": (19, 11, 24, 54),
 }
 LOOK = "GeneralZhao"
+# Travel moves: the server holds the root until Depart, then carries it to the impact in one hop (BossMotion), so a
+# clip keeps both feet planted through the anticipation, leaves the ground at Depart and lands on the contact. Same
+# table as the Ox's (opening_cast/bull_clips.py DEPART); TRAVEL_CLIPS.md has the derivation.
+DEPART = {"Pursuit": 0.6, "LightningSpear": 0.4, "ThunderQuickstep": 0.6, "IronCharge": 0.95}
+
+
+def fk(t, lf, rf, ease="inout"):
+    """One sparse feet key (owns both feet): explicit lift, so the flight is authored, not inferred."""
+    return (t, {"lf": lf, "rf": rf, "_feet": True}, ease)
 
 
 def sec(frames):
@@ -229,54 +238,113 @@ def strike():
         notes="Diagonal cut from high right; returns naturally to guard.")
 
 
+def pursuit():
+    """BossTactics gap closer (Kind Leap, Motion Lunge, windup 1.0, radius 18): a leaping overhead chop. Strike's raise
+    and cut, given a crouch, a bound and a landing; contact 1.0 s. The server holds him until Depart (0.6 s)."""
+    d = DEPART["Pursuit"]
+    raise_ = pose(root=(0.05, -0.3, 0.12), rootR=(2, -36, 0), chest=(-4, -34, 0), grip=(0.95, 0.65, 0.35),
+                  dir=yawdir(-30, 62), edge=(0, 0, -1), s=-1.3, lelb=(-0.6, -1, 0.3))
+    # pitch: positive tips him back (Rx turns +Y toward +Z, behind him), negative folds him forward
+    gather = at(raise_, root=(0.06, -0.66, 0.2), rootR=(-4, -34, 0), chest=(-8, -36, 0))
+    load = at(gather, root=(0.06, -0.76, 0.26), chest=(-12, -38, 0))
+    apex = at(raise_, root=(0.05, -0.42, 0.1), rootR=(4, -36, 0), chest=(8, -38, 0))  # arched, blade high
+    cut = pose(root=(0.0, -0.62, -0.2), rootR=(-8, -12, 0), chest=(-10, 4, 0), grip=(0.78, -0.4, -1.1),
+               dir=yawdir(10, -8), edge=(-0.4, -1, 0), s=-1.2)
+    absorb = at(cut, root=(0.0, -0.7, -0.22), chest=(-12, 6, 0))
+    keys = [(0.0, GUARD, "inout"), (0.30, gather, "inout"), (0.52, load, "inout"),
+            (d, at(load, root=(0.06, -0.7, 0.22)), "in"),                  # the server lets go: legs fire
+            (d + 0.2, apex, "out"),                                         # airborne, arched, blade high
+            (0.94, {"grip": (1.0, -0.05, -0.75), "chest": (-4, -20, 0), "root": (0.03, -0.5, -0.05)}, "in"),
+            (1.0, cut, "snap"),                                             # IMPACT: lands on the chop
+            (1.12, absorb, "out"),
+            (1.40, {"grip": (0.8, -0.15, -0.75), "dir": yawdir(30, 70), "chest": (-2, -14, 0)}, "inout"),  # back up and over
+            (1.62, at(GUARD, root=(0.04, -0.44, 0.02)), "inout"), (1.9, GUARD, "inout")]
+    G_L, G_R = GUARD["lf"], GUARD["rf"]
+    plant = foot(G_L, dz=-0.6)
+    keys += [fk(0.0, G_L, G_R), fk(0.30, G_L, foot(G_R, pitch=-10)), fk(0.52, G_L, foot(G_R, pitch=-22)),
+             fk(d, G_L, foot(G_R, pitch=-28), "in"),
+             fk(d + 0.2, foot(G_L, dz=-0.2, lift=0.45, pitch=-6), foot(G_R, dz=0.1, lift=0.5, pitch=-18), "out"),
+             fk(0.94, foot(G_L, dz=-0.5, lift=0.12, pitch=0), foot(G_R, lift=0.28, pitch=-10)),
+             fk(1.0, plant, foot(G_R, lift=0.1, pitch=-6), "in"),
+             fk(1.1, plant, G_R, "in"), fk(1.45, plant, G_R), fk(1.7, G_L, G_R), fk(1.9, G_L, G_R)]
+    return Clip(key_name("Pursuit"), 1.9, keys, contacts=(1.0,), group="Resolver", action="Pursuit",
+                preview=(0, 0.3, 0.6, 0.8, 0.94, 1.0, 1.12, 1.4, 1.9),
+                markers=[(0.3, "Charge", "Pursuit"), (0.6, "FootstepR", "Launch"), (0.94, "TrailOn", "1"),
+                         (1.0, "ImpactFX", "1"), (1.0, "FootstepL", "Plant"), (1.1, "FootstepR", "Plant"),
+                         (1.12, "TrailOff", "1"), (1.4, "Recovery", "")],
+                timing="BossTactics Pursuit: Kind Leap, Motion Lunge, windup 1.0; Depart 0.6 (TRAVEL_CLIPS.md)",
+                hook="resolve(Pursuit) = GeneralZhao_P1_Pursuit (was the Strike fallback, played over a glide)",
+                wiring="needs-id",
+                notes="Crouches with the blade cocked high while the server holds him, springs at 0.6 s, arches in "
+                      "the air and lands on the overhead chop at 1.0 s, front foot first; absorbs, recovers to guard.")
+
+
 def lightning_spear():
     """Three perilous thrusts: windup 0.8 s, impacts 0.8 / 1.5 / 2.2 s (Interval 0.7). Counter: Deflect."""
     def coil(depth=0.0):
         g = (0.95, -0.55, 0.55 + depth)
-        return pose(root=(0.06, -0.52, 0.18), rootR=(4, -36, 0), chest=(8, -30, 0), grip=g,
+        return pose(root=(0.06, -0.52, 0.18), rootR=(-2, -36, 0), chest=(-6, -30, 0), grip=g,
                     dir=aim(g, (0.1, 0.55, -8.6)), edge=(0, 1, 0), s=-2.3, sMin=-2.7, sMax=-1.0)
 
-    def thrust(depth, aim_y):
-        g = (0.55, -0.42, -1.25 - depth)
-        return pose(root=(0.0, -0.66, -0.4 - depth * 0.25), rootR=(6, -18, 0), chest=(12, -14, 0), grip=g,
+    def thrust(depth, aim_y, drop=0.0):
+        g = (0.55, -0.58 - drop, -1.4 - depth)  # the hips drive the thrust; hands low and long so the haft runs under the ribs
+        # the pelvis pitches forward; the chest stays upright over the haft (a forward fold lays the ribs on it)
+        return pose(root=(0.0, -0.66, -0.4 - depth * 0.25), rootR=(-4, -18, 0), chest=(4, -14, 0), grip=g,
                     dir=aim(g, (0.0, aim_y, -10.0)), edge=(0, 1, 0), s=-0.9, sMin=-2.7, sMax=-0.75,
                     lf=foot(GUARD["lf"], dz=-0.6 - depth * 0.5), rf=foot(GUARD["rf"], pitch=-12))
 
     def recoil(y=0.0):
         g = (0.9, -0.55 + y, 0.2)
-        return at(coil(), root=(0.05, -0.56, 0.06), grip=g, dir=aim(g, (0.1, 0.95 + y, -8.6)), chest=(9, -26, 0),
+        return at(coil(), root=(0.05, -0.56, 0.06), grip=g, dir=aim(g, (0.1, 0.95 + y, -8.6)), chest=(-4, -26, 0),
                   s=-2.0, lf=foot(GUARD["lf"], dz=-0.6))
 
-    planted = dict(lf=foot(GUARD["lf"], dz=-0.6))
-    lunge = dict(lf=foot(GUARD["lf"], dz=-1.1))
+    d = DEPART["LightningSpear"]
     keys = [
         (0.0, GUARD, "inout"),
-        (0.32, coil(), "inout"),                                        # point alignment, compressed stance
-        (0.62, coil(0.12), "inout"),                                    # tension
-        (0.70, at(coil(0.12), lf=foot(GUARD["lf"], dz=-0.35, lift=0.3, pitch=-8)), "in"),
-        (0.80, thrust(0.0, 0.5), "snap"),                               # IMPACT 1 (throat), front foot stamps
+        (0.30, coil(), "inout"),                                        # point aligned, stance compressed
+        (d, at(coil(0.12), root=(0.06, -0.6, 0.22)), "inout"),          # loaded: the server lets go here
+        (d + 0.2, at(coil(0.12), root=(0.04, -0.44, 0.1), chest=(-4, -28, 0)), "out"),  # airborne, point level
+        (0.68, at(coil(0.12), root=(0.03, -0.52, 0.0), chest=(-7, -24, 0)), "inout"),  # the thrust gets 0.12 s
+        (0.80, at(thrust(0.04, 0.5), chest=(9, -14, 0)), "snap"),  # IMPACT 1 (throat), lands on the front foot
         (0.96, recoil(), "out"),
-        (1.30, at(coil(0.12), **planted), "inout"),
-        (1.50, thrust(0.08, 0.05), "snap"),                             # IMPACT 2 (belly)
+        (1.30, coil(0.12), "inout"),
+        (1.50, at(thrust(0.08, 0.05), chest=(9, -14, 0)), "snap"),  # IMPACT 2 (belly); chest upright over the flatter haft
         (1.66, recoil(-0.05), "out"),
-        (2.00, at(coil(0.2), root=(0.06, -0.6, 0.22), **planted), "inout"),
-        (2.08, at(coil(0.2), root=(0.06, -0.6, 0.22), lf=foot(GUARD["lf"], dz=-0.85, lift=0.3, pitch=-8)), "in"),
-        (2.20, at(thrust(0.3, 0.45), **lunge), "snap"),                 # IMPACT 3, full lunge
-        (2.42, at(thrust(0.3, -0.5), chest=(15, -12, 0), **lunge), "out"),  # over-extended: blade dips
-        (2.66, at(thrust(0.2, -0.45), **lunge), "inout"),
-        (2.82, at(GUARD, lf=foot(GUARD["lf"], dz=-0.5, lift=0.28, pitch=-8), root=(0.05, -0.42, 0.0)), "inout"),
+        (2.00, at(coil(0.2), root=(0.06, -0.6, 0.22)), "inout"),
+        (2.20, thrust(0.3, 0.45), "snap"),                              # IMPACT 3, full lunge
+        (2.42, at(thrust(0.3, -0.5), chest=(-4, -12, 0)), "out"),       # over-extended: blade dips
+        (2.66, thrust(0.2, -0.45), "inout"),
+        (2.82, at(GUARD, root=(0.05, -0.42, 0.0)), "inout"),
         (3.00, GUARD, "inout"),
     ]
+    G_L, G_R = GUARD["lf"], GUARD["rf"]
+    plant = foot(G_L, dz=-0.6)
+    keys += [
+        fk(0.0, G_L, G_R), fk(0.30, G_L, foot(G_R, pitch=-10)),
+        fk(d, G_L, foot(G_R, pitch=-24)),                                # rear heel up: push-off, toe still planted
+        fk(d + 0.2, foot(G_L, dz=-0.35, lift=0.42, pitch=-6), foot(G_R, dz=0.1, lift=0.4, pitch=-18), "out"),
+        fk(0.74, foot(G_L, dz=-0.55, lift=0.1, pitch=0), foot(G_R, lift=0.22, pitch=-10)),
+        fk(0.80, plant, foot(G_R, lift=0.06, pitch=-12), "in"),           # front foot lands on the first thrust
+        fk(0.88, plant, foot(G_R, pitch=-12), "in"),
+        fk(0.96, plant, G_R), fk(1.30, plant, G_R), fk(1.50, plant, foot(G_R, pitch=-12), "snap"),
+        fk(1.66, plant, G_R, "out"), fk(2.00, plant, G_R),
+        fk(2.08, foot(G_L, dz=-0.85, lift=0.3, pitch=-8), G_R, "in"),
+        fk(2.20, foot(G_L, dz=-1.1), foot(G_R, pitch=-12), "snap"),
+        fk(2.42, foot(G_L, dz=-1.1), foot(G_R, pitch=-12), "out"), fk(2.66, foot(G_L, dz=-1.1), foot(G_R, pitch=-12)),
+        fk(2.82, foot(G_L, dz=-0.5, lift=0.28, pitch=-8), G_R), fk(3.00, G_L, G_R),
+    ]
     return Clip(key_name("LightningSpear"), 3.0, keys, contacts=(0.8, 1.5, 2.2), group="Resolver",
-                action="LightningSpear", preview=(0.0, 0.32, 0.62, 0.8, 0.96, 1.5, 2.2, 2.42, 3.0),
-                markers=[(0.05, "Charge", "Spear"), (0.62, "TrailOn", "1"), (0.8, "ImpactFX", "1"), (0.8, "FootstepL", "Stamp"),
+                action="LightningSpear", preview=(0.0, 0.3, 0.4, 0.6, 0.68, 0.8, 0.96, 1.5, 2.2, 2.42, 3.0),
+                markers=[(0.05, "Charge", "Spear"), (0.4, "FootstepR", "Launch"), (0.62, "TrailOn", "1"), (0.8, "ImpactFX", "1"), (0.8, "FootstepL", "Stamp"),
                          (0.96, "TrailOff", "1"), (1.3, "TrailOn", "2"), (1.5, "ImpactFX", "2"), (1.66, "TrailOff", "2"),
                          (2.0, "TrailOn", "3"), (2.2, "ImpactFX", "3"), (2.2, "FootstepL", "Stamp"), (2.42, "TrailOff", "3"),
                          (2.42, "Recovery", "Punish"), (2.94, "FootstepL", "Return")],
                 timing="BossAttackCatalog Zhao.LightningSpear: windup 0.8, Repeats 3, Interval 0.7",
                 hook="Telegraph cue per pulse -> BossAnimations.action; NEW: one track phase-locked to each pulse's "
                      "impact (no restart on repeats)", wiring="needs-hook",
-                notes="Point aligned and stance compressed by 0.32 s; the rear hand drives the shaft through the "
+                notes="Point aligned and stance compressed by 0.3 s with both feet planted while the server holds him; "
+                      "at 0.4 s (Depart) he springs, flies level with the point and lands on the front foot with the "
+                      "first thrust. The rear hand drives the shaft through the "
                       "guiding front hand; distinct recoil between impacts; the third thrust over-extends with the "
                       "blade dipping (punishable 2.42-2.8 s).")
 
@@ -284,46 +352,55 @@ def lightning_spear():
 def thunder_quickstep():
     """Advancing charge (ShieldCharge kind, Motion Lunge): windup 1.0 s, contact 1.0 s. Counter: Evade."""
     low_g = (1.15, -0.95, 0.75)
-    low = pose(root=(0.1, -0.78, 0.25), rootR=(8, -44, 0), chest=(16, -30, 0), grip=low_g,
+    low = pose(root=(0.1, -0.78, 0.25), rootR=(-2, -44, 0), chest=(-14, -30, 0), grip=low_g,
                dir=aim(low_g, (4.0, -2.4, 7.0)), edge=(0, 0, -1), s=-1.1, sMax=-0.7, lfree=1.0,
                larm=(30, 0, -25), lfore=(40, 0, 0), lhand=(0, 0, 0),
                lf=foot(GUARD["lf"], dx=-0.1, dz=-0.1), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-10))
-    load = at(low, root=(0.12, -0.84, 0.32), chest=(18, -32, 0), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-22))
-    drive = at(low, root=(0.0, -0.7, -0.35), rootR=(10, -30, 0), chest=(20, -22, 0),
+    load = at(low, root=(0.12, -0.84, 0.32), chest=(-18, -32, 0), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-22))
+    drive = at(low, root=(0.0, -0.7, -0.35), rootR=(-2, -30, 0), chest=(-20, -22, 0),
                grip=(1.0, -0.85, 0.35), dir=aim((1.0, -0.85, 0.35), (3.5, -2.0, 6.0)))
     hit_g = (0.35, -0.2, -1.05)
+    # the rising diagonal finish uncoils up and back: the fold of the approach and flight opens out on the cut
     hit = pose(root=(-0.05, -0.62, -0.3), rootR=(6, 8, 0), chest=(8, 22, -4), grip=hit_g,
                dir=unitv(-0.5, 0.48, -0.72), edge=(-0.55, 0.6, 0.55), s=-1.2, sMax=-0.7, lfree=0.0)
     follow = at(hit, chest=(4, 34, -6), grip=(0.05, 0.1, -0.85), dir=unitv(-0.8, 0.5, -0.33), edge=(-0.4, 0.4, 0.8))
-    stop = at(GUARD, root=(0.05, -0.55, 0.0), chest=(10, -20, 0))
+    stop = at(GUARD, root=(0.05, -0.55, 0.0), chest=(-4, -20, 0))
     # the blade rises and goes over (shaft upright beside the right hip) on its way to trailing behind: a polearm
     # this long cannot swing through the side without its butt crossing the body
     swing_g = (1.3, -0.35, -0.3)
     swing = at(low, grip=swing_g, dir=unitv(0.12, 1.0, 0.15), edge=(0, 0, -1), root=(0.06, -0.5, 0.1),
-               chest=(8, -20, 0), lfree=0.7)
-    keys = [(0.0, GUARD, "inout"), (0.16, swing, "inout"), (0.35, low, "out"), (0.72, load, "inout"), (0.84, drive, "in"),
+               chest=(-2, -20, 0), lfree=0.7)
+    d = DEPART["ThunderQuickstep"]
+    keys = [(0.0, GUARD, "inout"), (0.16, swing, "inout"), (0.33, low, "out"), (0.52, load, "inout"),
+            (d, at(load, root=(0.1, -0.8, 0.26)), "in"),             # the server lets go: rear leg fires
+            (d + 0.22, drive, "out"),                                 # airborne, centre low and forward
             (0.92, {"lfree": 0.0}, "inout"),
             # the trailing blade rises upright beside his right shoulder (butt down by the hip), not over his head
             (0.94, {"grip": (1.15, -0.45, -0.6), "dir": unitv(0.35, 0.92, -0.15), "edge": (0, 0, -1)}, "in"),
             (1.0, hit, "snap"), (1.16, follow, "out"), (1.45, stop, "inout"), (1.8, GUARD, "inout")]
-    # from the guard stance he settles low (two small steps), then launches
-    feet = footwork(1.8, {"rf": [(0.15, 0.32, foot(GUARD["rf"], dx=0.1, dz=0.25)), (0.8, 0.98, foot(GUARD["lf"], dx=1.2, dz=-0.2, yaw=30))],
-                          "lf": [(0.05, 0.2, foot(GUARD["lf"], dx=-0.1, dz=-0.1)), (0.98, 1.14, foot(GUARD["lf"], dz=-0.4)),
-                                 (1.45, 1.62, GUARD["lf"])],
-                          }, start=FEET, end=FEET, lift=0.38)
-    feet = [k for k in feet if not ("rf" in k[1] and k[0] > 1.62)]
-    feet += [(1.62, {"rf": foot(GUARD["lf"], dx=1.2, dz=-0.2, yaw=30), "_feet": True}, "linear"),
-             (1.8, {"rf": GUARD["rf"], "_feet": True}, "inout")]
+    # from the guard stance he settles low (two small steps) and loads the rear foot; both feet leave at Depart, the
+    # right foot comes through in the air and lands in front on the cut, the left lands a beat later
+    G_L, G_R = GUARD["lf"], GUARD["rf"]
+    set_l, set_r = foot(G_L, dx=-0.1, dz=-0.1), foot(G_R, dx=0.1, dz=0.25)
+    front_r, land_l = foot(G_L, dx=1.2, dz=-0.2, yaw=30), foot(G_L, dz=-0.4)
+    feet = footwork(0.4, {"rf": [(0.15, 0.32, set_r)], "lf": [(0.05, 0.2, set_l)]}, start=FEET,
+                    end=dict(lf=set_l, rf=set_r), lift=0.38)
+    feet += [fk(0.52, set_l, foot(set_r, pitch=-22)), fk(d, set_l, foot(set_r, pitch=-28), "in"),
+             fk(d + 0.2, foot(G_L, dx=-0.05, dz=-0.35, lift=0.4, pitch=-10), (0.8, 0.05, 0.45, 36, -12), "out"),
+             fk(0.94, foot(G_L, dz=-0.35, lift=0.2, pitch=-6), foot(front_r, dz=0.1, lift=0.1), "inout"),
+             fk(1.0, foot(G_L, dz=-0.38, lift=0.1, pitch=-4), front_r, "in"),
+             fk(1.1, land_l, front_r, "in"), fk(1.45, land_l, front_r),
+             fk(1.62, G_L, front_r), fk(1.8, G_L, G_R)]
     return Clip(key_name("ThunderQuickstep"), 1.8, keys + feet, contacts=(1.0,), group="Resolver",
-                action="ThunderQuickstep", preview=(0, 0.35, 0.72, 0.9, 1.0, 1.16, 1.45, 1.8),
-                markers=[(0.35, "Charge", "Quickstep"), (0.8, "FootstepR", "Launch"), (0.84, "TrailOn", "1"),
-                         (1.0, "ImpactFX", "1"), (1.0, "FootstepR", "Plant"), (1.14, "FootstepL", "Plant"),
+                action="ThunderQuickstep", preview=(0, 0.33, 0.52, 0.6, 0.82, 0.94, 1.0, 1.16, 1.45, 1.8),
+                markers=[(0.3, "Charge", "Quickstep"), (0.6, "FootstepR", "Launch"), (0.84, "TrailOn", "1"),
+                         (1.0, "ImpactFX", "1"), (1.0, "FootstepR", "Plant"), (1.1, "FootstepL", "Plant"),
                          (1.2, "TrailOff", "1"), (1.45, "Recovery", "")],
                 timing="BossAttackCatalog Zhao.ThunderQuickstep: windup 1.0 (ShieldCharge, Motion Lunge)",
                 hook="Telegraph cue -> BossAnimations.action; NEW: contact phase-locked to the cue's impact",
                 wiring="needs-hook",
-                notes="Lowered centre with the blade trailing low behind, rear foot loads, explosive drive (the server "
-                      "carries him), rising diagonal guandao finish across the body, controlled stop. No teleport.")
+                notes="Lowered centre with the blade trailing low behind, rear foot loads, explosive drive at 0.6 s "
+                      "(Depart: the server carries him in one bound, both feet off the ground), rising diagonal guandao finish across the body, controlled stop. No teleport.")
 
 
 def transform():
@@ -360,33 +437,42 @@ def transform():
 
 def iron_charge():
     """Inherited from the Iron Bull on the oath: windup 1.5 s, contact 1.5 s (ShieldCharge, Lunge). Counter: Evade."""
-    bar_g = (1.05, -0.35, -0.55)
-    bar = pose(root=(0.05, -0.72, 0.2), rootR=(8, -14, 0), chest=(18, -8, 0), grip=bar_g,
+    bar_g = (1.05, -0.45, -0.95)
+    bar = pose(root=(0.05, -0.72, 0.2), rootR=(-6, -14, 0), chest=(-14, -8, 0), grip=bar_g,
                dir=unitv(-1, 0.06, -0.12), edge=(0, 0, -1), s=-2.2, sMin=-2.6, sMax=-1.4,
                lf=foot(GUARD["lf"], dx=-0.1), rf=foot(GUARD["rf"], dz=0.2, pitch=-14))
-    brace = at(bar, root=(0.05, -0.8, 0.3), chest=(22, -10, 0), rf=foot(GUARD["rf"], dz=0.2, pitch=-24))
-    ram = at(bar, root=(0.0, -0.66, -0.4), chest=(24, -4, 0), grip=(0.95, -0.25, -1.3), rootR=(10, -6, 0))
-    keys = [(0.0, GUARD, "inout"), (0.45, bar, "inout"), (1.1, brace, "inout"), (1.3, at(bar, root=(0.02, -0.7, -0.1)), "in"),
-            (1.5, ram, "snap"), (1.75, at(ram, chest=(18, -6, 0), grip=(0.95, -0.35, -1.05)), "out"),
+    brace = at(bar, root=(0.05, -0.8, 0.3), chest=(-18, -10, 0), rf=foot(GUARD["rf"], dz=0.2, pitch=-24))
+    ram = at(bar, root=(0.0, -0.66, -0.4), chest=(-22, -4, 0), grip=(0.95, -0.4, -1.65), rootR=(-8, -6, 0))
+    d = DEPART["IronCharge"]
+    keys = [(0.0, GUARD, "inout"), (0.42, bar, "inout"), (0.86, brace, "inout"),
+            (d, at(brace, root=(0.05, -0.76, 0.26)), "in"),                    # the server lets go: he hurls himself
+            (d + 0.27, at(bar, root=(0.02, -0.5, 0.02), chest=(-16, -8, 0)), "out"),  # flight, bar braced
+            (1.42, at(bar, root=(0.02, -0.62, -0.12), chest=(-20, -6, 0)), "inout"),
+            (1.5, ram, "snap"), (1.75, at(ram, chest=(-14, -6, 0), grip=(0.95, -0.45, -1.35)), "out"),
             (2.3, GUARD, "inout")]
-    # from the guard stance he settles into a braced stance (two small steps) before the charge
-    feet = footwork(2.3, {"rf": [(0.15, 0.32, foot(GUARD["rf"], dz=0.2)), (1.22, 1.42, foot(GUARD["lf"], dx=1.25, dz=-0.15, yaw=25))],
-                          "lf": [(0.05, 0.2, foot(GUARD["lf"], dx=-0.1)), (1.42, 1.58, foot(GUARD["lf"], dz=-0.45)),
-                                 (1.9, 2.1, GUARD["lf"])],
-                          "_": []}, start=FEET, end=FEET)
-    feet = [k for k in feet if not ("rf" in k[1] and k[0] > 2.1)]
-    feet += [(2.1, {"rf": foot(GUARD["lf"], dx=1.25, dz=-0.15, yaw=25), "_feet": True}, "linear"),
-             (2.3, {"rf": GUARD["rf"], "_feet": True}, "inout")]
+    # from the guard stance he settles into a braced stance (two small steps); both feet leave at Depart, the right
+    # foot comes through and lands in front on the ram, the left a beat later
+    G_L, G_R = GUARD["lf"], GUARD["rf"]
+    set_l, set_r = foot(G_L, dx=-0.1), foot(G_R, dz=0.2)
+    front_r, land_l = foot(G_L, dx=1.25, dz=-0.15, yaw=25), foot(G_L, dz=-0.45)
+    feet = footwork(0.4, {"rf": [(0.15, 0.32, set_r)], "lf": [(0.05, 0.2, set_l)]}, start=FEET,
+                    end=dict(lf=set_l, rf=set_r))
+    feet += [fk(0.86, set_l, foot(set_r, pitch=-24)), fk(d, set_l, foot(set_r, pitch=-28), "in"),
+             fk(d + 0.25, foot(G_L, dz=-0.25, lift=0.5, pitch=-8), (0.75, -0.1, 0.55, 32, -14), "out"),
+             fk(1.42, foot(G_L, dz=-0.4, lift=0.16, pitch=-4), foot(front_r, dz=0.1, lift=0.12)),
+             fk(1.5, foot(G_L, dz=-0.43, lift=0.06, pitch=-2), front_r, "in"),
+             fk(1.58, land_l, front_r, "in"), fk(1.9, land_l, front_r),
+             fk(2.1, G_L, front_r), fk(2.3, G_L, G_R)]
     return Clip(key_name("IronCharge"), 2.3, keys + feet, contacts=(1.5,), group="Resolver", action="IronCharge",
-                preview=(0, 0.45, 1.1, 1.3, 1.5, 1.75, 2.3),
-                markers=[(0.2, "Charge", "Iron"), (1.22, "FootstepR", "Launch"), (1.3, "TrailOn", "1"),
+                preview=(0, 0.42, 0.86, 0.95, 1.22, 1.42, 1.5, 1.75, 2.3),
+                markers=[(0.2, "Charge", "Iron"), (0.95, "FootstepR", "Launch"), (1.3, "TrailOn", "1"),
                          (1.5, "ImpactFX", "Iron"), (1.42, "FootstepR", "Plant"), (1.58, "FootstepL", "Plant"),
                          (1.75, "TrailOff", "1"), (1.75, "Recovery", "")],
                 timing="BossAttackCatalog Bull.IronCharge: windup 1.5 (ShieldCharge, Motion Lunge), via BossDuo enrage",
                 hook="Telegraph cue -> resolve(IronCharge) = GeneralZhao_P1_IronCharge; resolver key exists, needs id",
                 wiring="needs-id",
-                notes="The haft becomes a battering bar across the chest, wide grip; shoulders and haft lead a heavy "
-                      "rush; the blade stays to his left so the silhouette remains Zhao's, not the Bull's.")
+                notes="The haft becomes a battering bar across the chest, wide grip; he holds braced and planted while the "
+                      "server waits, then at 0.95 s (Depart) hurls himself in one heavy bound, landing on the ram; the blade stays to his left so the silhouette remains Zhao's, not the Bull's.")
 
 
 def colossal_hammer():
@@ -424,7 +510,7 @@ def colossal_hammer():
 
 
 def core():
-    base = [idle(), strike(), lightning_spear(), thunder_quickstep(), transform(), iron_charge(), colossal_hammer()]
+    base = [idle(), strike(), pursuit(), lightning_spear(), thunder_quickstep(), transform(), iron_charge(), colossal_hammer()]
     return base
 
 
@@ -625,7 +711,7 @@ def library():
     return base + st + [oath(c, c.action) for c in oath_set]
 
 
-OATH_VARIANTS = {"Idle", "Strike", "LightningSpear", "ThunderQuickstep", "Guandao_L1", "Guandao_L2", "Guandao_L3",
+OATH_VARIANTS = {"Idle", "Strike", "Pursuit", "LightningSpear", "ThunderQuickstep", "Guandao_L1", "Guandao_L2", "Guandao_L3",
                  "Guandao_Heavy", "Guandao_Running", "Guandao_Art", "WalkForward", "RunForward", "GuardLoop"}
 
 

@@ -142,21 +142,53 @@ def strike(oath=False):
     ], contacts=[0.5], move="Strike", oath=oath, notes="Fallback overhead for any weapon move without its own slot.")
 
 
+# The Twins' travel moves (8 Dec 2026). The server flies his anchored root from Depart to the impact (BossAttackCatalog Depart; the
+# 4-stud hop of a Lunge, 7 for the charge), so each clip holds its feet planted through the anticipation while the root waits, then leaves the
+# ground at Depart and lands on the contact. No foot is on the ground while the root travels, so nothing skates at any distance.
+DEPART = {"Pursuit": 0.6, "LightningSpear": 0.4, "ThunderQuickstep": 0.6, "IronCharge": 0.95}
+
+
 def iron_charge(oath=False):
     low = dict(pel=(-0.1, -0.5, -0.1), pelR=(19, -22, 0), chest=(19, -16, 0), neck=(-24, 20, 0), lua=(-46, -6, 0), lfa=(0, -66, 0), rh=(0.4, -1.45, 0.5), haft=H(30, -52), face=(0, -0.6, 0.8), relb=(0.7, -0.2, 0.7))
+    d = DEPART["IronCharge"]
     return Clip(KEY + "IronCharge", 2.3, [
         K(0, **READY),
         K(0.22, "io", pel=(-0.04, -0.3, -0.02), pelR=(10, -10, 0), chest=(10, -6, 0), neck=(-12, 8, 0), lua=(-20, 0, 0), lfa=(0, -26, 0), rf=(0, 0.1, 0, 0, 0)),
         K(0.42, "io", pel=(-0.1, -0.34, -0.1), pelR=(12, -10, 0), chest=(12, -8, 0), rf=(0.02, 0.55, 0.3, 0, -24)),
         K(0.58, "in", rf=(0.02, 0.1, 0, 0, 0), pel=(-0.04, -0.4, 0)),
-        K(0.8, "io", pel=(-0.1, -0.38, -0.1), rf=(0.02, 0.6, 0.32, 0, -26), chest=(14, -8, 0), neck=(-16, 8, 0)),
-        K(0.97, "in", rf=(0.02, 0.15, 0, 0, 0), pel=(-0.06, -0.46, -0.04)),
-        K(1.25, "out", rf=(0.02, 0.35, 0, 0, 0), lf=(0.14, -0.55, 0, -10, 0), **low),
-        K(1.5, "whip", pel=(-0.22, -0.56, -1.3), pelR=(21, -36, 0), chest=(18, -26, 0), neck=(-24, 30, 0), rf=(0, 0.0, 0.05, 0, 0), lf=(0.25, -1.4, 0, -18, 0), rh=(0.4, -1.45, 0.5), **BRACE),
-        K(1.68, "out", pel=(-0.24, -0.5, -1.6), pelR=(18, -38, 0), chest=(16, -28, 0), rf=(0, -0.45, 0.3, 0, 0), lf=(0.25, -1.4, 0, -18, 0), lua=(-66, -12, 0), lfa=(0, -80, 0)),
-        K(1.95, "io", pel=(-0.12, -0.3, -0.8), pelR=(8, -16, 0), chest=(7, -12, 0), neck=(-8, 10, 0), rf=(0.02, -0.75, 0, 0, 0), lf=(0.14, -0.8, 0, -8, 0), lua=(-30, -4, 0), lfa=(0, -36, 0)),
+        K(0.74, "io", pel=(-0.1, -0.38, -0.1), rf=(0.02, 0.6, 0.32, 0, -26), chest=(14, -8, 0), neck=(-16, 8, 0)),
+        K(0.86, "in", rf=(0.02, 0.2, 0, 0, 0), lf=(0.1, -0.25, 0, -8, 0), **dict(low, pel=(-0.08, -0.64, 0.14), pelR=(21, -18, 0), chest=(21, -14, 0))),  # loaded low behind the shield
+        K(d, "out", rf=(0.02, 0.45, 0.22, 0, 24), lf=(0.12, -0.55, 0.28, -8, -10), pel=(-0.1, -0.42, -0.2)),  # both feet leave as the root departs
+        K(d + 0.27, "io", lf=(0.16, -0.95, 0.6, -12, -8), rf=(0.02, 0.62, 0.55, 0, 30), **dict(low, pel=(-0.12, -0.36, -0.5))),  # the bound: lead knee driven, rear leg trailing
+        K(1.42, "in", lf=(0.24, -1.35, 0.16, -18, 0), rf=(0.01, 0.25, 0.42, 0, 14)),
+        K(1.5, "whip", pel=(-0.22, -0.56, -1.3), pelR=(21, -36, 0), chest=(18, -26, 0), neck=(-24, 30, 0), rf=(0, 0.05, 0.2, 0, 0), lf=(0.25, -1.4, 0, -18, 0), rh=(0.4, -1.45, 0.5), **BRACE),  # lands on the left foot into the ram
+        K(1.62, "in", rf=(0, -0.1, 0, 0, 0)),
+        K(1.72, "out", pel=(-0.24, -0.5, -1.6), pelR=(18, -38, 0), chest=(16, -28, 0), lua=(-66, -12, 0), lfa=(0, -80, 0)),
+        K(1.98, "io", pel=(-0.12, -0.3, -0.8), pelR=(8, -16, 0), chest=(7, -12, 0), neck=(-8, 10, 0), lf=(0.14, -0.8, 0, -8, 0), lua=(-30, -4, 0), lfa=(0, -36, 0)),
+        K(2.14, "io", lf=(0, 0, 0, 0, 0), pel=(-0.06, -0.2, -0.3)),
         K(2.3, "io", **READY),
-    ], contacts=[1.5], move="IronCharge", striker="shield", feet_free=[(0, 2.3)], notes="Iron Charge: paws the ground twice, drops behind the shield, and the server's lunge carries him through the impact at 1.5 s.")
+    ], contacts=[1.5], move="IronCharge", striker="shield", feet_free=[(d, 1.5)],
+        notes="Iron Charge: paws the ground twice, drops low behind the shield, then one long bound from the server's departure (%.2f s) that lands on the left foot into the ram at 1.5 s." % d)
+
+
+def pursuit(oath=False):
+    """The Twins' gap closer (BossTactics Pursuit: a Leap, Motion Lunge, windup 1.0, radius 18): gathered with the maul cocked, one bound from Depart, and the maul driven down on landing."""
+    d = DEPART["Pursuit"]
+    return Clip((OATH_KEY if oath else KEY) + "Pursuit", 1.9, [
+        K(0, **READY),
+        K(0.3, "io", pel=(0, -0.46, 0.2), pelR=(14, -10, 0), chest=(16, -8, 0), neck=(-14, 6, 0), lua=(-40, -6, 0), lfa=(0, -58, 0), relb=(0.9, 0.2, 0.3), rh=(0.2, 1.3, 0.3), rf=(0, 0.18, 0, 0, 0), lf=(0.05, -0.2, 0, 0, 0), **SAG(110, 0.05)),
+        K(0.52, "io", pel=(0, -0.62, 0.26), pelR=(18, -10, 0), chest=(20, -8, 0), neck=(-18, 6, 0), rh=(0.18, 1.45, 0.34), **SAG(125, 0.05)),
+        K(d, "out", pel=(0, -0.32, -0.2), pelR=(22, -6, 0), chest=(16, -6, 0), lf=(0.05, -0.5, 0.3, 0, -10), rf=(0, 0.5, 0.22, 0, 20)),  # both feet leave as the root departs
+        K(d + 0.2, "io", pel=(0, -0.22, -0.3), chest=(6, -4, 0), neck=(-6, 4, 0), lf=(0.08, -0.9, 0.55, 0, -6), rf=(0, 0.56, 0.6, 0, 25), rh=(0.16, 1.62, 0.36), **SAG(142, 0.05)),
+        K(0.94, "in", lf=(0.2, -1.22, 0.18, -10, 0), rf=(0, 0.3, 0.45, 0, 10), relb=(0.85, -0.1, 0.45), rh=(0.05, 1.3, -1.25), **SAG(62, 0.02)),
+        K(1.0, "whip", pel=(0, -0.54, -1.1), pelR=(14, -4, 0), chest=(21, -8, 0), neck=(-14, 6, 0), lf=(0.25, -1.3, 0, -12, 0), rf=(0, 0.12, 0.14, 0, 0), relb=(0.8, -0.3, 0.45), rh=(0.0, 0.42, -1.82), lua=(-22, 0, -6), lfa=(0, -24, 0), **SAG(22, 0.02)),
+        K(1.08, "lin", pel=(0, -0.74, -1.16), pelR=(20, -4, 0), chest=(26, -8, 0), neck=(-20, 6, 0), rf=(0, 0.1, 0, 0, 0), relb=(0.8, -0.4, 0.3), rh=(0.0, -0.75, -1.6), **SAG(-26, 0.02)),
+        K(1.3, "out", pel=(0, -0.8, -1.18), pelR=(22, -4, 0), chest=(28, -8, 0), rh=(0.0, -0.85, -1.52), **SAG(-30, 0.02)),
+        K(1.55, "io", pel=(0, -0.4, -0.62), pelR=(9, -2, 0), chest=(11, -4, 0), neck=(-6, 2, 0), lf=(0.12, -0.65, 0, -6, 0), rh=(0.4, -1.4, -0.7), haft=H(30, -40), face=(0, -0.8, -0.5), lua=(-8, 0, -2), lfa=(0, -6, 0)),
+        K(1.72, "io", lf=(0, 0, 0, 0, 0), pel=(0, -0.2, -0.25)),
+        K(1.9, "io", **READY),
+    ], contacts=[1.0], move="Pursuit", oath=oath, feet_free=[(d, 1.0)],
+        notes="Pursuit: gathers with the maul cocked over his shoulder, bounds from the server's departure (%.2f s) and drives the maul down as the left foot lands at 1.0 s." % d)
 
 
 def colossal_hammer(oath=False):
@@ -178,23 +210,36 @@ def lightning_spear(oath):
     def thrust(t, pull=False):
         return K(t, "whip" if not pull else "io", pel=(-0.05, -0.5, -1.0) if not pull else (0.02, -0.34, -0.25), pelR=(10, -6, 0) if not pull else (3, 14, 0), chest=(13, -10, 0) if not pull else (2, 22, 0),
                  neck=(-10, 8, 0) if not pull else (-3, -18, 0), rf=(-0.1, -1.0, 0, -4, 0), relb=(0.75, -0.4, 0.3) if not pull else (0.7, 0.25, 0.65), rh=(0.0, 0.1, -1.88) if not pull else (0.0, 0.35, 0.65), haft=H(0, 2) if not pull else H(-2, 3), face=(0, -1, 0))
-    keys = [K(0, **READY), K(0.45, "io", lua=(-30, 0, -4), lfa=(0, -34, 0), **{k: v for k, v in thrust(0.45, True)[1].items()}),
-            thrust(0.65, True), thrust(0.8), K(0.98, "out", rh=(0, 0.1, -1.7)), thrust(1.25, True), thrust(1.5), K(1.68, "out", rh=(0, 0.1, -1.7)), thrust(1.95, True), thrust(2.2),
+    d = DEPART["LightningSpear"]
+    coil = {k: v for k, v in thrust(0.3, True)[1].items() if k not in ("rf",)}
+    keys = [K(0, **READY), K(0.3, "io", lua=(-30, 0, -4), lfa=(0, -34, 0), rf=(0, 0.1, 0, 0, 0), lf=(0.04, -0.12, 0, 0, 0), **dict(coil, pel=(0.02, -0.5, -0.1))),
+            K(d, "out", rf=(-0.04, -0.35, 0.3, -2, -10), lf=(0.03, 0.4, 0.24, 0, 22), pel=(0.0, -0.3, -0.35)),  # both feet leave as the root departs
+            K(d + 0.2, "io", rf=(-0.08, -0.8, 0.46, -4, -6), lf=(0.02, 0.5, 0.5, 0, 26), pel=(-0.02, -0.28, -0.6)),
+            K(0.74, "in", rf=(-0.1, -0.98, 0.12, -4, 0), lf=(0.01, 0.25, 0.3, 0, 12)),
+            thrust(0.8), K(0.88, "in", lf=(0, 0.05, 0, 0, 0)), K(0.98, "out", rh=(0, 0.1, -1.7)), thrust(1.25, True), thrust(1.5), K(1.68, "out", rh=(0, 0.1, -1.7)), thrust(1.95, True), thrust(2.2),
             K(2.42, "out", rh=(0, 0, -1.6), pel=(-0.05, -0.56, -1.05)), K(2.75, "io", pel=(0, -0.3, -0.55), pelR=(4, -2, 0), chest=(5, -3, 0), neck=(-3, 2, 0), rf=(-0.06, -0.55, 0, -2, 0), rh=(0.4, -1.4, -0.7), haft=H(30, -40), face=(0, -0.8, -0.5), lua=(-8, 0, 0), lfa=(0, -6, 0)),
             K(3.0, "io", **READY)]
-    return Clip((OATH_KEY if oath else KEY) + "LightningSpear", 3.0, keys, contacts=[0.8, 1.5, 2.2], move="LightningSpear", oath=oath, notes="Zhao's Lightning Spear, borrowed on the oath: three straight maul-head punches, each on a server pulse (0.8, 1.5, 2.2).")
+    return Clip((OATH_KEY if oath else KEY) + "LightningSpear", 3.0, keys, contacts=[0.8, 1.5, 2.2], move="LightningSpear", oath=oath, feet_free=[(d, 0.8)],
+                notes="Zhao's Lightning Spear, borrowed on the oath: bounds in from the server's departure (%.2f s) onto the right foot with the first punch, then two more maul-head punches planted, each on a server pulse (0.8, 1.5, 2.2)." % d)
 
 
 def quickstep(oath):
+    d = DEPART["ThunderQuickstep"]
     return Clip((OATH_KEY if oath else KEY) + "ThunderQuickstep", 1.8, [
         K(0, **READY),
-        K(0.55, "io", pel=(-0.05, -0.55, 0.12), pelR=(13, -18, 0), chest=(15, -14, 0), neck=(-18, 14, 0), lua=(-40, -6, 0), lfa=(0, -60, 0), rh=(0.42, -1.2, 0.55), haft=H(30, -40), face=(0, -0.6, 0.8), relb=(0.7, -0.2, 0.7), rf=(0, 0.3, 0, 0, 0), lf=(0.1, -0.2, 0, -8, 0)),
-        K(0.82, "io", pel=(-0.05, -0.6, 0.16), pelR=(15, -20, 0), chest=(17, -16, 0)),
-        K(1.0, "whip", pel=(-0.2, -0.52, -1.42), pelR=(18, -36, 0), chest=(15, -26, 0), neck=(-20, 30, 0), rf=(0, 0.0, 0.05, 0, 0), lf=(0.25, -1.45, 0, -18, 0), **BRACE),
-        K(1.18, "out", pel=(-0.24, -0.5, -1.62), rf=(0, -0.45, 0.3, 0, 0), lf=(0.25, -1.45, 0, -18, 0), lua=(-66, -12, 0), lfa=(0, -80, 0)),
-        K(1.5, "io", pel=(-0.08, -0.26, -0.68), pelR=(6, -12, 0), chest=(6, -10, 0), neck=(-6, 8, 0), rf=(0, -0.65, 0, 0, 0), lf=(0.12, -0.75, 0, -6, 0), lua=(-22, 0, 0), lfa=(0, -28, 0)),
+        K(0.45, "io", pel=(-0.05, -0.55, 0.12), pelR=(13, -18, 0), chest=(15, -14, 0), neck=(-18, 14, 0), lua=(-40, -6, 0), lfa=(0, -60, 0), rh=(0.42, -1.2, 0.55), haft=H(30, -40), face=(0, -0.6, 0.8), relb=(0.7, -0.2, 0.7), rf=(0, 0.3, 0, 0, 0), lf=(0.1, -0.2, 0, -8, 0)),
+        K(0.54, "io", pel=(-0.05, -0.62, 0.16), pelR=(15, -20, 0), chest=(17, -16, 0)),
+        K(d, "out", pel=(-0.1, -0.4, -0.25), rf=(0, 0.5, 0.26, 0, 24), lf=(0.12, -0.5, 0.32, -8, -10)),  # both feet leave as the root departs
+        K(d + 0.22, "io", pel=(-0.14, -0.42, -0.75), lf=(0.18, -0.98, 0.4, -14, -6), rf=(0, 0.42, 0.48, 0, 25)),
+        K(0.95, "in", lf=(0.24, -1.4, 0.12, -18, 0), rf=(0, 0.2, 0.36, 0, 10)),
+        K(1.0, "whip", pel=(-0.2, -0.52, -1.42), pelR=(18, -36, 0), chest=(15, -26, 0), neck=(-20, 30, 0), rf=(0, 0.05, 0.2, 0, 0), lf=(0.25, -1.45, 0, -18, 0), **BRACE),  # lands on the left foot into the burst
+        K(1.22, "out", pel=(-0.24, -0.5, -1.62), lua=(-66, -12, 0), lfa=(0, -80, 0), lf=(0.25, -1.45, 0, -18, 0), rf=(0, -0.5, 0.24, 0, 0)),  # the rear foot steps through under him
+        K(1.34, "in", rf=(0, -0.65, 0, 0, 0)),
+        K(1.5, "io", pel=(-0.08, -0.26, -0.68), pelR=(6, -12, 0), chest=(6, -10, 0), neck=(-6, 8, 0), lf=(0.12, -0.75, 0, -6, 0), lua=(-22, 0, 0), lfa=(0, -28, 0)),
+        K(1.64, "io", lf=(0, 0, 0, 0, 0), pel=(-0.04, -0.18, -0.3)),
         K(1.8, "io", **READY),
-    ], contacts=[1.0], move="ThunderQuickstep", oath=oath, striker="shield", feet_free=[(0.8, 1.8)], notes="Zhao's Thunder Quickstep, borrowed on the oath: coils low, bursts behind the shield.")
+    ], contacts=[1.0], move="ThunderQuickstep", oath=oath, striker="shield", feet_free=[(d, 1.0)],
+        notes="Zhao's Thunder Quickstep, borrowed on the oath: coils low, bounds from the server's departure (%.2f s) and lands on the left foot as the shield bursts at 1.0 s." % d)
 
 
 def transform():
@@ -295,9 +340,41 @@ def reactions():
     return out
 
 
+TURN_RATE = 220  # degrees per second at playback 1: BossAnimationRules.TurnRate (the server turns his root at this rate)
+
+
+def turn(name, direction):
+    """Turning on the spot (Shen's turn, 8 Dec 2026, for the Twins): the server turns his root at TURN_RATE, so the planted foot counter-rotates
+    exactly about the root while the other steps round ahead of it. Hips lead the chest, the chest leads the head; maul and shield ride along."""
+    period = 0.9
+    n = int(round(period * B.FPS))
+    sweep = direction * TURN_RATE * period / 2  # degrees each step covers; +: toward his left
+    keys = []
+    for i in range(n):
+        p = i / n
+        k = dict(READY)
+        for key, side, tau in (("rf", "Right", p), ("lf", "Left", p + 0.5)):
+            tau %= 1.0
+            if tau < 0.5:  # planted: held in the world while the root turns past it
+                ang, lift, pitch = sweep * (0.5 - 2 * tau), 0.0, 0.0
+            else:  # stepping round ahead of the turn
+                u = (tau - 0.5) * 2
+                ang = sweep * (-0.5 + u * u * (3 - 2 * u))
+                lift, pitch = 0.24 * math.sin(math.pi * u), -14 * math.sin(math.pi * u)
+            at = B.LEGS[side]["ankle"]
+            q = B.ry(math.radians(ang)) @ at - at
+            k[key] = (float(q[0]), float(q[2]), lift, ang, pitch)
+        over = math.sin(2 * math.pi * p)
+        k.update(pel=(0.04 * over, -0.1 - 0.02 * math.cos(4 * math.pi * p), 0.0), pelR=(2, direction * 9, 1.5 * over), chest=(2, direction * 8, -1.2 * over),
+                 neck=(-2, direction * 12, 0), lua=(-6, 0, 2), lfa=(0, -6, 0))
+        keys.append((p * period, k, "lin"))
+    return Clip(KEY + name, period, keys, loop=True, priority="Movement", feet_free=[(0, period)],
+                notes="%s at %d degrees per second, speed 1: steps round under the turn instead of pivoting on planted feet." % (name, TURN_RATE))
+
+
 def library():
-    out = [idle(), idle(True), strike(), strike(True), transform(), iron_charge(), colossal_hammer(), lightning_spear(False), lightning_spear(True), quickstep(False), quickstep(True), guard_loop(), guard_loop(True)]
+    out = [idle(), idle(True), strike(), strike(True), transform(), iron_charge(), colossal_hammer(), lightning_spear(False), lightning_spear(True), quickstep(False), quickstep(True), pursuit(False), pursuit(True), guard_loop(), guard_loop(True)]
     for fn in (iron_hook, shield_ram, anvil_drop, ox_yoke, rampart_rush, bell_breaker):
         out += [fn(False), fn(True)]
-    out += locomotion(False) + locomotion(True) + reactions()
+    out += locomotion(False) + locomotion(True) + reactions() + [turn("TurnLeft", 1.0), turn("TurnRight", -1.0)]
     return out

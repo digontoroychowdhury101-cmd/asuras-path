@@ -643,7 +643,7 @@ Scale: 5-stud player, two-handed chained incense censer, reach `12.0 studs`, `Ty
 | Time from hit (s) | VfxKit primitive | Textures (section 4) | Colour hexes | Size (studs) | Duration (s) |
 |---|---|---|---|---|---|
 | -0.40 | `Kit.BrushTelegraph` (opening bookend) | `seal_decal_inked`, `shock_ring_inked` | `#252B30`, `#877151`, `#9E4041` | 14.0 radius floor aura | 3.50 |
-| 0.00 to +3.00 | `Kit.Vortex` (low incense aura) | `swirl_shell`, `smoke_wisp_4x4`, `talisman_4x4` | `#252B30`, `#877151`, `#9E4041` | 14.0 low mist + 12 orbiting dark talismans | 3.10 |
+| 0.00 to +3.00 | `Kit.Vortex` (low incense aura) | `swirl_shell` (on a dome, sphere or sleeve mesh; `swirl_shell_card` on any card, Beam or billboard), `smoke_wisp_4x4`, `talisman_4x4` | `#252B30`, `#877151`, `#9E4041` | 14.0 low mist + 12 orbiting dark talismans | 3.10 |
 | 0.00, +0.75, +1.50, +2.25, +3.00 | `Kit.ShockRing` (bell pulse) | `shock_ring_inked`, `bead_chain` | `#FFD27A`, `#877151`, `#252B30` | 2.0 to 14.0 per toll | 0.42 each |
 | On `SpellHit` | `Kit.Lightning` (drain thread) | `ribbon_band`, `spark_streak` | `#9E4041`, `#FFD27A`, `#252B30` | 0.4 thread from victim back to caster | 0.28 |
 | +3.00 | `Kit.ShockRing` (closing bookend) | `shock_ring_inked` | `#252B30`, `#877151` | 14.0 contracting fade | 0.35 |
@@ -735,7 +735,7 @@ Scale: 5-stud player, two-handed storm glaive, reach `14.0 studs`, `Type = Guand
 | -0.40 | `Kit.Gather` | `lightning_a`, `spark_streak` | `#13203A`, `#9FD0FF`, `#FFFFFF` | 3.5 storm coil on glaive (6 sparks) | 0.38 |
 | 0.00 to +travel | `Kit.Lightning` + `Kit.Orb` (bolt wake) | `lightning_b`, `wind_ring`, `dash_cone` | `#FFFFFF` core, `#9FD0FF` rim, `#13203A` ink | 1.2 bolt + 4 rings (3.8) along flight | `travel` + 0.16 |
 | At impact (`SpellPulse`) | `Kit.Flare` + `Kit.Pillar` (sky strike) | `impact_star_inked`, `lightning_c`, `energy_strip` | `#FFFFFF`, `#9FD0FF`, `#13203A` | 10.0 burst + 4.5 x 38 sky bolt | 0.18 |
-| Impact +0.03 | `Kit.Vortex` (dark storm dome) + `Kit.Crescent` (twin wings) | `swirl_shell`, `slash_crescent_core` | `#13203A` dome, `#252B30` wing arcs, `#9FD0FF` rim | 9.0 radius dome + 11.0 twin wings | 0.24 |
+| Impact +0.03 | `Kit.Vortex` (dark storm dome) + `Kit.Crescent` (twin wings) | `swirl_shell` (on a dome, sphere or sleeve mesh; `swirl_shell_card` on any card, Beam or billboard), `slash_crescent_core` | `#13203A` dome, `#252B30` wing arcs, `#9FD0FF` rim | 9.0 radius dome + 11.0 twin wings | 0.24 |
 | Impact +0.06 | `Kit.Lightning` + `Kit.ToonSmoke` | `lightning_d`, `smoke_toon_4x4`, `spark_streak` | `#FFFFFF`, `#9FD0FF`, `#877151` | 4 ground arcs (6.0) + 12 dust + 12 sparks | 0.65 |
 
 - **Screen and camera:** Everyday heavy weapon art (rule 12). World flash only (`PointLight` peak `0.10 s`, no full-screen wash). At impact: shake `0.38 studs` decaying over `0.18 s`.
@@ -1245,7 +1245,7 @@ All spells route through `SpellController.luau:72` (`SkillShowcase` for `Celesti
 
 | Time from hit (s) | VfxKit primitive | Textures (section 4) | Colour hexes | Size (studs) | Duration (s) |
 |---|---|---|---|---|---|
-| -4.70 to -0.60 | `Kit.Vortex` + `Kit.Debris` + `Kit.BrushTelegraph` | `swirl_shell`, `seal_decal_inked`, `accretion_ring`, `shard_a_inked` | `#13203A`, `#9FD0FF`, `#FFD27A`, `#252B30` | 12.0 floor seal + rising rocks + 18.0 celestial orb at y +20 | 4.70 |
+| -4.70 to -0.60 | `Kit.Vortex` + `Kit.Debris` + `Kit.BrushTelegraph` | `swirl_shell` (on a dome, sphere or sleeve mesh; `swirl_shell_card` on any card, Beam or billboard), `seal_decal_inked`, `accretion_ring`, `shard_a_inked` | `#13203A`, `#9FD0FF`, `#FFD27A`, `#252B30` | 12.0 floor seal + rising rocks + 18.0 celestial orb at y +20 | 4.70 |
 | -0.66 to 0.00 | `Kit.Crescent` + `Kit.Gather` | `flame_strip`, `cross_star_inked`, `ribbon_band` | `#FFFFFF`, `#FFD27A`, `#9FD0FF` | 18.0 orbiting crescents tightening into orb | 0.66 |
 | 0.00 (release) | `Kit.Flash` + `Kit.SpeedLines` | `speedlines_radial`, `halftone`, `lens_streak` | `#252B30` ink on `#FFFFFF` / `#9FD0FF` (2 frames, caster only) | full screen + 28.0 world horizontal flare | 0.08 |
 | 0.00 to +2.80 | `Kit.Pillar` + `Kit.ShockRing` | `energy_strip`, `lightning_c`, `shock_ring_inked` | `#FFFFFF` core, `#9FD0FF` sheath, `#13203A` ink ribs, `#FFD27A` halo | 12.0 diameter x 90 height column + 3 concentric ground rings (to 36 studs) | 3.10 |
@@ -1269,7 +1269,7 @@ All spells route through `SpellController.luau:72` (`SkillShowcase` for `Celesti
 | -5.10 to -0.60 | `Kit.BrushTelegraph` + `Kit.Gather` | `seal_decal_inked`, `flame_strip`, `spark_streak` | `#252B30`, `#D18A56`, `#FFB066`, `#FF3B4E` | 14.0 floor seal + chest ember gather | 5.10 |
 | -0.61 to 0.00 | `Kit.ShockRing` + `Kit.Flare` | `shock_ring_inked`, `impact_star_inked` | `#252B30`, `#FFB066`, `#FFF3DC` | 14.0 thorn-clamp inward snap + chest sunburst | 0.61 |
 | 0.00 (release) | `Kit.Flash` + `Kit.SpeedLines` | `speedlines_radial`, `halftone`, `ink_splash` | `#1A0B0E` ink on `#FFF3DC` / `#FF3B4E` (2 frames, caster only) | full screen | 0.08 |
-| 0.00 to +3.90 | `Kit.Pillar` + `Kit.Vortex` (aura storm) | `flame_sheet_inked`, `swirl_shell`, `ribbon_band` | `#FFF3DC` core, `#FFB066` flame, `#FF3B4E` outer, `#252B30` ink ribs | 14.0 radius flame vortex + 28 tall aura curtains | 4.40 |
+| 0.00 to +3.90 | `Kit.Pillar` + `Kit.Vortex` (aura storm) | `flame_sheet_inked`, `swirl_shell` (on a dome, sphere or sleeve mesh; `swirl_shell_card` on any card, Beam or billboard), `ribbon_band` | `#FFF3DC` core, `#FFB066` flame, `#FF3B4E` outer, `#252B30` ink ribs | 14.0 radius flame vortex + 28 tall aura curtains | 4.40 |
 | 0.00, +1.30, +2.60, +3.90 (pulses) | `Kit.ShockRing` + `Kit.CrossFlash` | `shock_ring_broken`, `slash_line_core`, `flame_strip` | `#FFF3DC`, `#FFD27A`, `#FF3B4E`, `#252B30` | 14.0 expanding fire wave + diagonal fire needles | 0.55 each |
 | +3.55 to +5.45 (eyes / fists finish) | `Kit.Crescent` + `Kit.Sparks` + `Kit.ToonSmoke` | `slash_crescent_inked`, `spark_streak`, `smoke_toon_4x4`, `talisman_4x4` | `#FFD27A`, `#FFB066`, `#252B30` | 6.0 fist crescents + 24 ember rain + 12 ash clouds | 2.20 |
 
@@ -1525,7 +1525,7 @@ All movement effects happen constantly across every session and must stay cheap,
 
 | Time from hit (s) | VfxKit primitive | Textures (section 4) | Colour hexes | Size (studs) | Duration (s) |
 |---|---|---|---|---|---|
-| 0.00 | `Kit.GroundPlate` + `Kit.Vortex` | `seal_decal_inked`, `swirl_shell` | `#252B30`, `#877151`, `#FFD27A`, `#5FE0B9` | 5.0 floor seal + 4.5 rising swirl | 0.65 |
+| 0.00 | `Kit.GroundPlate` + `Kit.Vortex` | `seal_decal_inked`, `swirl_shell` (on a dome, sphere or sleeve mesh; `swirl_shell_card` on any card, Beam or billboard) | `#252B30`, `#877151`, `#FFD27A`, `#5FE0B9` | 5.0 floor seal + 4.5 rising swirl | 0.65 |
 | +0.05 | `Kit.Drift` + `Kit.ToonSmoke` | `talisman_4x4`, `lotus_petal_4x4`, `smoke_wisp_4x4` | `#FFFBEA`, `#5FE0B9`, `#B7C6CA` | 8 talismans + 10 petals + 6 incense wisps | 0.90 |
 
 - **Screen and camera:** Keeps existing `InterfaceController:Transition(fade, name)`. No flash frame or shake.

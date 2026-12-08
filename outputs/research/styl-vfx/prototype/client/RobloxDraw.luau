@@ -40,7 +40,12 @@ export type Options = {
 	RibbonUp: boolean?,
 	-- Sign of the second Bezier handle; flips if a build of Roblox measures CurveSize1 the other way.
 	Handle1Sign: number?,
+	-- The wave's ahead band colour: nil keeps the fill colour; "Light" or "Dark" changes the ground's value instead
+	-- of its hue. A warm band over green grass reads olive at any strength (orchestrator, 8 Dec 15:40), so 20c
+	-- shoots all three side by side.
+	AheadTint: string?,
 }
+local AHEAD_TINTS: { [string]: Color3 } = { Light = Color3.new(1, 1, 1), Dark = Color3.new(0, 0, 0) }
 -- Flat: the ribbon's width runs out from the centre, so the band lies on the ground. Otherwise it follows
 -- options.RibbonUp: the width stands up, which reads as a line on the narrow slam rings but as a wall on a wide band
 -- (item 20, 8 Dec 14:30: the hammer's front and ahead band stood up as cylinder walls).
@@ -307,7 +312,13 @@ function Draw.new(options: Options): (cue: any) -> any
 		local core = ring(base, "Core", radius, CORE_WIDTH, CORE, 0.6, options)
 		local wave = ring(base, "Wave", radius, WAVE_WIDTH, if spec.Speed then fillColor else WAVE, 0.9, options, spec.Speed ~= nil)
 		-- A wave's faint band over the ground its front has yet to cross: one flat ring as wide as the band.
-		local ahead = if spec.Speed then ring(base, "Ahead", radius, 1, fillColor, 0.1, options, true) else nil
+		local aheadColor = if options.AheadTint then AHEAD_TINTS[options.AheadTint] or fillColor else fillColor
+		local ahead = if spec.Speed then ring(base, "Ahead", radius, 1, aheadColor, 0.1, options, true) else nil
+		-- A wave's origin target: a thin flat ring the windup disc fills to.
+		local originRing = if spec.Speed
+			then ring(base, "OriginRing", math.min(WaveLook.OriginRadius, radius), WaveLook.OriginRingWidth, fillColor, 0.8, options, true)
+			else nil
+		local rimScale = if spec.Speed then WaveLook.RimScale else 1
 
 		local plan: { any } = {}
 		local linger = 0
@@ -334,8 +345,8 @@ function Draw.new(options: Options): (cue: any) -> any
 			local live = 1 - s.Fade
 			insideK += ((if inside and s.Phase == "Windup" then 1 else 0) - insideK) * 0.25
 			local grow = 1 + 0.35 * insideK + 0.3 * s.Commit
-			paint(core, 1 - s.Edge, CORE_WIDTH * grow, CORE:Lerp(CORE_HOT, s.Commit))
-			paint(back, 1 - s.Edge * 0.7, BACK_WIDTH * grow, nil)
+			paint(core, 1 - s.Edge, CORE_WIDTH * grow * rimScale, CORE:Lerp(CORE_HOT, s.Commit))
+			paint(back, 1 - s.Edge * 0.7, BACK_WIDTH * grow * rimScale, nil)
 			local look = WaveLook.frame(spec, s, tone)
 			if look then
 				-- A wave: the disc is the origin marker, and nothing is drawn behind the front.
@@ -345,6 +356,10 @@ function Draw.new(options: Options): (cue: any) -> any
 				else
 					disc.Size = Vector3.new(0.04, 2 * origin.Radius, 2 * origin.Radius)
 					disc.Transparency = 1 - origin.Opacity
+				end
+				if originRing then
+					local mark = look.OriginRing
+					paint(originRing, if mark.Opacity > 0.002 then 1 - mark.Opacity else 1, mark.Width, nil)
 				end
 				local band = look.Ahead
 				if ahead and band.Opacity > 0.002 and band.Outer - band.Inner > 0.05 then

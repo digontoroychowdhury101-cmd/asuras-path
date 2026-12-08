@@ -23,13 +23,22 @@ local Look = {}
 Look.Band = 3
 -- The origin disc's radius: as wide as the drawn front, so on the impact frame the front starts from its edge.
 Look.OriginRadius = 2 * Look.Band
--- The ahead band's opacity as a share of the fill's onset opacity (GroundTone Base): enough to show the ground still
--- to be crossed, faint enough that the front stays the strongest mark on the ground.
-Look.AheadShare = 0.6
+-- The ahead band's opacity for each fill style. The 20b phone stills (8 Dec 15:28) showed the first value (0.6 of
+-- the fill's onset opacity, 0.13 bright and 0.21 dark) turning grass olive-brown over half the view; agy's 20b
+-- review asked for 0.10 on dark ground and 0.18 on sand and snow, where the dark fill sits on light ground.
+Look.AheadOpacity = table.freeze({ Bright = 0.10, Dark = 0.18 })
 Look.FrontOpacity = 0.9
+-- A thin flat ring at the origin's edge: the target the windup disc fills to. On sand and snow the growing disc
+-- alone did not read at phone size (20b). It clears with the disc.
+Look.OriginRingWidth = 0.6
+Look.OriginRingOpacity = 0.95
+-- The warning rings at the wave's full radius are drawn this much thinner than a slam's: on a wave they only bound
+-- the area, and at full width they competed with the front (20b).
+Look.RimScale = 0.6
 
 export type Frame = {
 	Origin: { Radius: number, Opacity: number },
+	OriginRing: { Radius: number, Width: number, Opacity: number },
 	Ahead: { Inner: number, Outer: number, Opacity: number },
 	Front: { Radius: number, Width: number, Opacity: number },
 }
@@ -58,10 +67,16 @@ function Look.frame(spec: any, s: any, fill: any): Frame?
 			Radius = origin * s.Fill,
 			Opacity = if s.Fill > 0 then (fill.Base + fill.Gain * s.Fill) * live * clear else 0,
 		},
+		-- Drawn just inside the disc's edge, so it never reaches past the origin or the wave's radius.
+		OriginRing = {
+			Radius = origin - math.min(Look.OriginRingWidth, origin) / 2,
+			Width = math.min(Look.OriginRingWidth, origin),
+			Opacity = if s.Fill > 0 then Look.OriginRingOpacity * live * clear else 0,
+		},
 		Ahead = {
 			Inner = math.min(inner, radius),
 			Outer = radius,
-			Opacity = if inner < radius then fill.Base * Look.AheadShare * s.Edge else 0,
+			Opacity = if inner < radius then (if fill.Style == "Dark" then Look.AheadOpacity.Dark else Look.AheadOpacity.Bright) * s.Edge else 0,
 		},
 		Front = {
 			Radius = if running then (frontIn + frontOut) / 2 else math.max(1, s.Front),

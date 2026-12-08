@@ -1374,6 +1374,41 @@ do
 	check("both cliff dwellings stand", seen.Amber_Cliff_Dwelling_A == true and seen.Amber_Cliff_Dwelling_B == true)
 end
 
+-- The one-piece snow tufts lean with the ground (Studio 6d, 9 Dec): their baked pad is flat, so upright on a slope one edge stood
+-- proud of the snow. Each carries a Basis from the ground's gradient, tipped back to ConformMaxTilt; no other scatter piece does.
+do
+	local function dot3(a, b) return a[1] * b[1] + a[2] * b[2] + a[3] * b[3] end
+	local cap = math.cos(math.rad(B.ConformMaxTilt))
+	local flat = B.conformBasis(0, 0, 90)
+	check("conformBasis: flat ground stands upright, +X turned by the yaw",
+		math.abs(flat[5] - 1) < 1e-9 and math.abs(flat[1]) < 1e-9 and math.abs(flat[3] + 1) < 1e-9)
+	local steep = B.conformBasis(2, 0, 0)
+	check("conformBasis: a 2-in-1 slope tips only to the cap (" .. B.ConformMaxTilt .. " degrees), downhill", math.abs(steep[5] - cap) < 1e-9 and steep[4] < 0)
+	local plan = B.plan("Snowfields")
+	local n, bad, worst = 0, {}, 0
+	for _, pl in plan.Placements do
+		local b = pl.Basis
+		if pl.Kind == "Scatter" and B.Conform[pl.Piece] then
+			n += 1
+			if not b then table.insert(bad, pl.Id .. " has no Basis"); continue end
+			local X, Y = { b[1], b[2], b[3] }, { b[4], b[5], b[6] }
+			if math.abs(dot3(X, X) - 1) > 1e-6 or math.abs(dot3(Y, Y) - 1) > 1e-6 or math.abs(dot3(X, Y)) > 1e-6 then table.insert(bad, pl.Id .. " basis not orthonormal") end
+			if Y[2] < cap - 1e-9 then table.insert(bad, pl.Id .. " tilts past the cap") end
+			-- up follows the planner's own ground gradient (heightAt 4 studs out), up to the cap
+			local h = O.sampleAt(pl.X, pl.Z)
+			local sx, sz = (O.heightAt(pl.X + 4, pl.Z) - h) / 4, (O.heightAt(pl.X, pl.Z + 4) - h) / 4
+			local m = math.sqrt(sx * sx + 1 + sz * sz)
+			local nrm = { -sx / m, 1 / m, -sz / m }
+			if nrm[2] >= cap and dot3(nrm, Y) < 1 - 1e-9 then table.insert(bad, pl.Id .. " up is not the ground normal") end
+			if nrm[2] < cap and (Y[1] * nrm[1] + Y[3] * nrm[3]) <= 0 then table.insert(bad, pl.Id .. " capped tilt does not lean downhill") end
+			worst = math.max(worst, math.deg(math.acos(math.min(Y[2], 1))))
+		elseif pl.Kind == "Scatter" and b then
+			table.insert(bad, pl.Id .. " (" .. pl.Piece .. ") carries a Basis but does not conform")
+		end
+	end
+	check(string.format("Snowfields: %d one-piece tufts lean with the ground, at most %.1f degrees (%s)", n, worst, table.concat(bad, "; ", 1, math.min(#bad, 4))), n > 100 and #bad == 0)
+end
+
 -- The Gate Terrace waystone (ROUTE_STUDY.md 7.1): the stele and its lantern stand on the terrace pad, west of the processional way's
 -- start, the lantern on the way's axis and built at any distance, both clear of every road and turned east down the way.
 do
