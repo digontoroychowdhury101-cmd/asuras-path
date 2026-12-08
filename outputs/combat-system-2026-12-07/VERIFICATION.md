@@ -182,6 +182,17 @@ Asked by the Titan session after the creator saw the Titan glide (8 Dec). Four o
 - **Full local verify with the Titan's values, 9 Dec 02:20:18 to 02:24:51 AEDT: SUCCESS on `b16c14b9`**, under heavy.lock, queue entry 51 (slot 51c).
 - Studio: not run. The Titan session measures the longest stand while chasing and the yaw step per client frame in its Play walk.
 
+### Boss music (9 Dec, `b431573e`, `4e3c072f`)
+
+The audio plan's three code gaps (outputs/research/vfx-standards/specs/AUDIO.md 4.2). No track exists yet, so nothing new is heard until the themes are generated and uploaded with the creator's yes.
+
+- Twins second act: `BossEncounterRules.scoreTracks` names the theme and, from intensity 2, the `_P2` track for Shen, Baize, Wu and the Twins. `BossMusic.set` asks that rule and no longer reads the animation prewarm, which the Twins stay off.
+- Miniboss theme: AIService tells each player once (`MinibossEngaged`) when a mob with a Reward fights them or they strike it, and tells everyone (`MinibossDisengaged`) when it returns, idles, patrols or is removed. InterfaceController starts `BossMusic_Miniboss` on the first engage while no boss fight is on and stops it on that mob's disengage or KO. With no such Sound in the place nothing plays; a miniboss has no drone fallback.
+- Stinger duck: `BossMusic.duck(score, decibels, seconds)`. Every score track plays through one SoundGroup nested in the Music bus; the duck sets that group's volume (12 dB is 0.251), holds, and returns over 30 ms. Nothing calls it until the stinger cues exist.
+- Local: `tools/test_boss_music.luau` 57/0 on the real BossMusic (stub sounds, tweens and timers) and the AIService hook cut from source. Each of 33 single-line breaks of the code made it fail. `test_boss_rewards` and `test_twins_orders` now slice the real helpers.
+- **Full local verify, 9 Dec 03:10:51 to 03:16:16 AEDT: SUCCESS on `4ccf6bf0`**, under heavy.lock, queue entry 54 (slot 51d).
+- Studio: not run. A nested SoundGroup's gain multiplying its parent's is engine behaviour the stubs do not show; it needs one listen once a track exists.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
