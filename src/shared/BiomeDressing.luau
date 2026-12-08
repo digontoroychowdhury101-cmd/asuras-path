@@ -47,6 +47,30 @@ for _, piece in {
 } do
 	BiomeDressing.ImportYaw[piece] = 180
 end
+-- Scatter pieces whose baked base is a flat pad (the one-piece snow tufts, win-134). Upright on a slope, one edge of the pad
+-- stands proud of the snow (Studio 6d, 9 Dec), so they lean with the ground, at most ConformMaxTilt degrees; the blades lean
+-- with them, which grass on a bank does too.
+BiomeDressing.Conform = { Frost_Grass_Tuft_A_One = true, Frost_Grass_Tuft_B_One = true } :: { [string]: boolean }
+BiomeDressing.ConformMaxTilt = 24
+-- Orientation for a conforming piece from the ground's gradient (sx = dh/dx, sz = dh/dz) and its yaw in degrees: up is the
+-- ground normal tipped back to ConformMaxTilt, right is the yawed +X laid into that plane. Returned as the Basis row the
+-- dressing builder reads (right, then up), as for the chasm's chain tiles.
+function BiomeDressing.conformBasis(sx: number, sz: number, yawDeg: number): { number }
+	local ux, uy, uz = -sx, 1, -sz
+	local m = math.sqrt(ux * ux + uy * uy + uz * uz)
+	ux, uy, uz = ux / m, uy / m, uz / m
+	local cap = math.rad(BiomeDressing.ConformMaxTilt)
+	if uy < math.cos(cap) then
+		local hl = math.sqrt(ux * ux + uz * uz)
+		ux, uy, uz = ux / hl * math.sin(cap), math.cos(cap), uz / hl * math.sin(cap)
+	end
+	local yaw = math.rad(yawDeg)
+	local rx, ry, rz = math.cos(yaw), 0, -math.sin(yaw) -- CFrame.Angles(0, yaw, 0) carries +X here
+	local d = rx * ux + ry * uy + rz * uz
+	rx, ry, rz = rx - d * ux, ry - d * uy, rz - d * uz
+	local rl = math.sqrt(rx * rx + ry * ry + rz * rz)
+	return { rx / rl, ry / rl, rz / rl, ux, uy, uz }
+end
 -- Per biome (the slice's numbers; TrisLod raised from 3.2M in win-124 for the Canyon Tomb and stone hand, per the creator's "no total
 -- triangle cap"); test_biome_dressing asserts every biome stays inside.
 BiomeDressing.Budget = { MeshParts = 3000, PlaceholderParts = 3400, Tris = 5000000, TrisLod = 3400000, Placements = 1900 }
@@ -2306,8 +2330,10 @@ function BiomeDressing.build(id: string, fresh: boolean?, tick: (() -> ())?): an
 								local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 								if not massHostile(piece, radius, x, z, list, roadSegs) and (class == "Grass" or not crowded(x, z, class, radius, trunk)) then
 									n += 1
+									local yaw = rand(gi, gj, salt + 6) * 360 + (BiomeDressing.ImportYaw[pick] or 0)
 									table.insert(placements, { Id = string.format("%s_%04d", class, n), Piece = pick, Class = class, Kind = "Scatter", X = x, Z = z, GX = x, GZ = z, Y = h,
-										Yaw = rand(gi, gj, salt + 6) * 360 + (BiomeDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = Slice.cellOf(x, z) })
+										Yaw = yaw, Scale = scale, Sink = piece.Sink, Landmark = false, Cell = Slice.cellOf(x, z),
+										Basis = if BiomeDressing.Conform[pick] then BiomeDressing.conformBasis(sx, sz, yaw) else nil })
 									if class ~= "Grass" then
 										local key = occKey(math.floor(x / GRID), math.floor(z / GRID))
 										occ[key] = occ[key] or {}
