@@ -14,15 +14,17 @@
 -- distance from the first kept frame), body (the root's ground-plane travel over the same frames), ratio (slide / body),
 -- sink (how far the toe drops below where it was first kept) and clearMin (its lowest clearance; below 0 is inside the
 -- ground).
--- A frame may also carry v, the root's replicated ground speed (AssemblyLinearVelocity). BossBones paces the stride from it, so
--- a frame where the root moves more than GLIDE studs a second faster than v says is a glide: a frozen stride carried along.
+-- A glide frame is measured, not read from velocity: the same toe is planted in it and the frame before while the body walks,
+-- and that toe moved at least CARRY of the body's travel (a frozen stride carried along). v, the root's replicated ground
+-- speed, is kept on the frame for reference only: a remote root's AssemblyLinearVelocity reads 0 on a client at the median
+-- (perf-lag, 8 Dec 2026), so it can't judge a glide.
 
 local FootPlants = {}
 
 FootPlants.WALK = 1 -- studs a second the body must move for a frame to count
 FootPlants.REACH = 3 -- studs: a toe further than this above the ground is not planted (a leap, a swing)
 FootPlants.MIN_FRAMES = 3 -- frames a plant must keep after its ends are dropped
-FootPlants.GLIDE = 2 -- studs a second the root may outrun its replicated speed before a frame counts as a glide
+FootPlants.CARRY = 0.5 -- share of the body's travel a planted toe may follow in one frame before the frame counts as a glide
 
 export type Toe = { x: number, y: number, z: number, c: number? } -- c: clearance over the ground; nil when no ground was hit
 export type Frame = { t: number, bx: number, bz: number, L: Toe, R: Toe, attack: boolean?, air: boolean?, v: number? }
@@ -125,10 +127,13 @@ function FootPlants.summarize(frames: { Frame }): (Summary, { Plant })
 		if frame.attack then attacks += 1 end
 		if frame.air then air += 1 end
 		if planted(frame, frames[i - 1]) then walking += 1 end
+		-- a glide: the same toe planted in both frames while the body walks, and the toe carried CARRY of the body's travel
 		local prev = frames[i - 1]
-		if prev and frame.v and frame.t > prev.t then
-			local moved = flat(frame.bx, frame.bz, prev.bx, prev.bz) / (frame.t - prev.t)
-			if moved >= FootPlants.WALK and moved - frame.v > FootPlants.GLIDE then glides += 1 end
+		local name = planted(frame, prev)
+		if name and prev and planted(prev, frames[i - 2]) == name then
+			local a: Toe, b: Toe = if name == "L" then frame.L else frame.R, if name == "L" then prev.L else prev.R
+			local body = flat(frame.bx, frame.bz, prev.bx, prev.bz)
+			if body > 0 and flat(a.x, a.z, b.x, b.z) >= FootPlants.CARRY * body then glides += 1 end
 		end
 	end
 	local function foot(name: string): Foot

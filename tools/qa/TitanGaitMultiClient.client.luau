@@ -68,6 +68,11 @@ local function sample(seconds)
 	local raw = {} -- FootPlants frames
 	-- pace: how often his root's position reaches this client (it is drawn between updates only if interpolated)
 	local updates, intervals, speedAtUpdate, anchoredFrames, lastPos, lastChange = 0, {}, {}, 0, root.Position, nil
+	-- per moving second (perf-lag, 8 Dec 2026: dividing by the whole window counted the seconds he stood for an attack):
+	-- an update within MOVING_GAP of the one before is in motion; a stall is a change after more than STALL_GAP unchanged that
+	-- lands more than STALL_JUMP studs away (the server moved him while this client showed nothing)
+	local MOVING_GAP, STALL_GAP, STALL_JUMP = 0.5, 0.15, 1
+	local movingUpdates, movingSeconds, stalls = 0, 0, 0
 	local t0 = os.clock()
 	while os.clock() - t0 < seconds do
 		Run.RenderStepped:Wait()
@@ -77,7 +82,12 @@ local function sample(seconds)
 		if (body - lastPos).Magnitude > 1e-4 then
 			local now = os.clock()
 			updates += 1
-			if lastChange then table.insert(intervals, now - lastChange) end
+			if lastChange then
+				local gap = now - lastChange
+				table.insert(intervals, gap)
+				if gap <= MOVING_GAP then movingUpdates += 1; movingSeconds += gap end
+				if gap > STALL_GAP and ((body - lastPos) * Vector3.new(1, 0, 1)).Magnitude > STALL_JUMP then stalls += 1 end
+			end
 			local v = root.AssemblyLinearVelocity
 			table.insert(speedAtUpdate, Vector3.new(v.X, 0, v.Z).Magnitude)
 			lastChange, lastPos = now, body
@@ -143,8 +153,10 @@ local function sample(seconds)
 		clearP5 = pct(clears, 0.05), clearMedian = pct(clears, 0.5), clearP95 = pct(clears, 0.95),
 		clearMin = clearMin and math.round(clearMin * 1000) / 1000,
 		movingFrames = moving, frozenLegFrames = frozen,
-		-- root position changes seen per second, the gap between them (s), his velocity as this client reads it then
-		pace = { updates = updates, updateHz = math.round(updates / elapsed * 10) / 10, gapP50 = pct(intervals, 0.5),
+		-- root position changes per second (whole window and while moving), stalls, the gaps (s), his velocity as read here
+		pace = { updates = updates, updateHz = math.round(updates / elapsed * 10) / 10,
+			movingHz = if movingSeconds > 0 then math.round(movingUpdates / movingSeconds * 10) / 10 else nil,
+			movingSeconds = math.round(movingSeconds * 10) / 10, stalls = stalls, gapP50 = pct(intervals, 0.5),
 			gapP90 = pct(intervals, 0.9), gapMax = pct(intervals, 1), speedAtUpdateP50 = pct(speedAtUpdate, 0.5),
 			speedAtUpdateP90 = pct(speedAtUpdate, 0.9), anchoredFrames = anchoredFrames },
 		plants = plants, plantList = plantList, -- per plant: toe, frames, slide, body travel, sink, lowest clearance (studs)

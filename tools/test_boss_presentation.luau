@@ -686,6 +686,28 @@ do
 	local walk = AnimRules.resolve("IronBull", 1, "WalkForward", nil, "R15", none)
 	check("an unauthored gait stands in with nothing, never a stock strike", walk.Source == "None" and walk.Looped and walk.Priority == "Movement")
 end
+-- The Slumbering Titan's authored set (tools/animation/titan/): contacts lock to his catalogued windups, every gait he can
+-- be asked for has a rate (a missing one would index nil), and his turns step at his own slower rate.
+do
+	local titanSlots = AnimRules.slots("SlumberingTitan", 1)
+	for _, move in Attacks.Titan do
+		local list = AnimRules.Contacts.SlumberingTitan[move.Id]
+		local repeats = (move :: any).Repeats or 1
+		local ok = list ~= nil and #list == repeats and math.abs(list[1] - move.Windup) < 1e-6 and table.find(titanSlots, move.Id) ~= nil
+		if ok and repeats > 1 then ok = math.abs(list[2] - list[1] - (move :: any).Interval) < 1e-6 end
+		check("the Titan's " .. move.Id .. " contacts are its catalogued windup and interval", ok)
+	end
+	local rates = AnimRules.Locomotion.SlumberingTitan
+	check("the Titan has a rate for every gait the rules can pick", rates.WalkForward and rates.RunForward and rates.WalkBackward
+		and rates.StrafeLeft and rates.StrafeRight)
+	local action, rate = AnimRules.gait("SlumberingTitan", rates.WalkForward * 3, 3, 1, 0)
+	check("the Titan's walk plants its feet at his own stride", action == "WalkForward" and near(rate, 1))
+	check("the Titan strafes and backs off with his own steps", AnimRules.gait("SlumberingTitan", 3, 3, 0.1, 1) == "StrafeRight"
+		and AnimRules.gait("SlumberingTitan", 3, 3, -1, 0) == "WalkBackward")
+	local turn, turnRate = AnimRules.turning("SlumberingTitan", math.rad(75), nil)
+	local _, shenRate = AnimRules.turning("GrandmasterShen", math.rad(220), nil)
+	check("the Titan steps round at 75 deg/s; Shen keeps 220", turn == "TurnLeft" and near(turnRate, 1) and near(shenRate, 1))
+end
 check("the Bull's contacts are its schema's first active frames", (function()
 	local W = Weapons.get("IronBullMaul")
 	local contacts = AnimRules.Contacts.IronBull

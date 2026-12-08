@@ -71,6 +71,9 @@ Rules.Contacts = table.freeze({
 	SovereignWu = table.freeze({ -- assets/animations/sovereign_wu/manifest.json (both phases share the times)
 		Strike = { 0.5 }, SoulSpears = { 1.25 }, StarlessSingularity = { 1.8 }, BloodflameRitual = { 2.5 },
 	}),
+	SlumberingTitan = table.freeze({ -- assets/animations/slumbering_titan/manifest.json (tools/animation/titan/titan_clips.py)
+		Strike = { 0.9 }, WorldTremor = { 1.5, 2.65 }, CryptHand = { 1.6 }, MagmaWake = { 2.0 },
+	}),
 } :: { [string]: { [string]: { number } } })
 -- (2026-11-06) Seconds from a boss light swing's cue (BossSwing: the clip's first frame) to its impact, for looks whose lights must be readable.
 -- Measured: Shen's lights land 0.15 s after the cue (Guandao startup 12 frames / tempo 1.4), under a player's ~0.25 s reaction, so the cut
@@ -103,6 +106,8 @@ Rules.Locomotion = table.freeze({
 	GrandmasterShen = table.freeze({ WalkForward = 1.98, RunForward = 6.11, WalkBackward = 1.48, StrafeLeft = 1.54, StrafeRight = 1.54 }),
 	-- a form whose stride differs from the look's first: Rules.gait reads this key for that phase
 	GrandmasterShen_P2 = table.freeze({ WalkForward = 2.40, RunForward = 7.48, WalkBackward = 1.80, StrafeLeft = 1.95, StrafeRight = 1.95 }),
+	-- tools/animation/titan/titan_clips.py: the bake's ground speed under his planted balls (rig units/s x 3.2 studs)
+	SlumberingTitan = table.freeze({ WalkForward = 1.696, RunForward = 3.008, WalkBackward = 1.28, StrafeLeft = 1.216, StrafeRight = 1.216 }),
 } :: { [string]: { [string]: number } })
 -- Looks whose Transform continues in the new form when the server reveals it mid-transition (Transition.Reveal): the swap resumes the
 -- new phase's Transform from its handoff pose, not its idle.
@@ -134,13 +139,15 @@ end
 
 -- Turning on the spot: a look with turn clips steps round instead of pivoting on planted feet. yawRate: radians per second, + to his left. The server turns him at this rate (BossSkin: AsuraTurnRate).
 Rules.TurnRate = 220
-Rules.Turns = table.freeze({ GrandmasterShen = true } :: { [string]: boolean })
+-- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75.
+Rules.TurnRates = table.freeze({ SlumberingTitan = 75 } :: { [string]: number })
+Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true } :: { [string]: boolean })
 function Rules.turning(look: string, yawRate: number, current: string?): (string?, number)
 	if not Rules.Turns[look] then return nil, 1 end
 	local deg = math.deg(yawRate)
 	local start = if current == "TurnLeft" or current == "TurnRight" then 18 else 40 -- it keeps stepping through a small tail of the turn, and does not start for a twitch
 	if math.abs(deg) < start then return nil, 1 end
-	return if deg > 0 then "TurnLeft" else "TurnRight", math.clamp(math.abs(deg) / Rules.TurnRate, 0.6, 1.4)
+	return if deg > 0 then "TurnLeft" else "TurnRight", math.clamp(math.abs(deg) / (Rules.TurnRates[look] or Rules.TurnRate), 0.6, 1.4)
 end
 
 -- An actor with an authored Death clip (AsuraAuthoredDeath) stays on its feet for the clip instead of being folded by EnemyDissolve;

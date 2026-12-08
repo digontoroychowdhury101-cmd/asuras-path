@@ -211,6 +211,16 @@ local titanBoss = World.Bosses.SlumberingTitan
 local closers = 0
 for _, phase in titanBoss.Phases do if phase.GapCloser ~= nil then closers += 1 end end
 check("the Titan has no gap closer in any phase", closers == 0, closers)
+-- Walking time between specials (8 Dec 19:11): at least 3 s of walking after each attack ends (BossTactics Rest).
+local rest = titanBoss.Phases[1].Rest or 0
+check("the Titan rests at least 3 s between specials", rest >= 3, rest)
+-- Combat's pacing knobs (9 Dec): his clips plant the feet to 17.1 studs/s and turn 45-105 deg/s; WorldTremor lets him go
+-- when its 3.7 s clip ends while the rings travel on.
+check("the Titan's speed cap is within his planted-foot ceiling (17.1)", (titanBoss.MoveSpeedCap or 99) <= 17.1, titanBoss.MoveSpeedCap)
+check("the Titan's turn rate is within his turn clips' range (45-105)", titanBoss.TurnRate ~= nil and titanBoss.TurnRate >= 45 and titanBoss.TurnRate <= 105, titanBoss.TurnRate)
+local tremor
+for _, m in titanBoss.Phases[1].Attacks do if m.Id == "WorldTremor" then tremor = m end end
+check("WorldTremor lets him go at its clip's end (Hold 3.7, past the windup)", tremor ~= nil and tremor.Hold == 3.7 and tremor.Hold >= tremor.Windup, tremor and tremor.Hold)
 for _, id in { "VenerableBaize", "SovereignWu", "TwinSentinels" } do
 	local p = World.Bosses[id] and World.Bosses[id].Phases[1]
 	check(id .. " keeps its gap closer", p ~= nil and p.GapCloser ~= nil and p.GapCloser.Range > 0)

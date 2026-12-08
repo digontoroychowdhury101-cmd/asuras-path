@@ -1,0 +1,7 @@
+{
+ "lead": [
+  "model",
+  "RootPart"
+ ],
+ "source": "Confirmed in Studio 9 Dec 2026 00:10 (tools/qa/TitanClipProbe.luau, Edit, Development): model > RootPart > Root; Spine1 30.00 and Head 20.00 exact, R15 Neck at rest; Root's pose position moves Root 1:1 in its own frame at scale 1 and x3 after ScaleTo(3), so titan_export's scale-1 studs are right."
+}

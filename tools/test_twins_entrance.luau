@@ -530,12 +530,13 @@ do
 	local ox, no = ledger("assets/animations/opening_cast/bull/published.json", "id")
 	local shen, ns = ledger("assets/animations/opening_cast/shen/published.json", "id")
 	local wu, nw = ledger("assets/animations/sovereign_wu/published.json", "id")
-	check("the ledgers hold 59 Zhao, 45 Ox, 64 Shen and 12 Wu clips", nz == 59 and no == 45 and ns == 64 and nw == 12,
-		string.format("%d %d %d %d", nz, no, ns, nw))
+	local titan, nt = ledger("assets/animations/slumbering_titan/published.json", "id")
+	check("the ledgers hold 59 Zhao, 45 Ox, 64 Shen, 12 Wu and 14 Titan clips", nz == 59 and no == 45 and ns == 64 and nw == 12 and nt == 14,
+		string.format("%d %d %d %d %d", nz, no, ns, nw, nt))
 	local total = 0
 	for _ in bound do total += 1 end
-	check("the shared folder binds 180 clips, no duplicates", total == 180 and dupes == 0, total)
-	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu } do
+	check("the shared folder binds 194 clips, no duplicates", total == 194 and dupes == 0, total)
+	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu, Titan = titan } do
 		local missing, wrong = 0, 0
 		for name, id in list do
 			if not bound[name] then missing += 1 elseif bound[name] ~= id then wrong += 1 end
@@ -543,14 +544,15 @@ do
 		check(label .. "'s published clips are all bound with their own ids", missing == 0 and wrong == 0, string.format("missing %d, wrong %d", missing, wrong))
 	end
 	local unknown = 0
-	for name in bound do if not (zhao[name] or ox[name] or shen[name] or wu[name]) then unknown += 1 end end
-	check("the folder binds nothing outside the four ledgers", unknown == 0, unknown)
+	for name in bound do if not (zhao[name] or ox[name] or shen[name] or wu[name] or titan[name]) then unknown += 1 end end
+	check("the folder binds nothing outside the five ledgers", unknown == 0, unknown)
 	check("the entrance clips are bound", bound.GeneralZhao_P1_Intro and bound.GeneralZhao_P1_IntroReady and bound.IronBull_P1_Transform)
 	-- The guard and Zhao's exporter.
 	check("the registry guard exists", exists("tools/animation/registry_guard.py"))
 	local guard = if exists("tools/animation/registry_guard.py") then src("tools/animation/registry_guard.py") else ""
 	for _, ledgerPath in { "assets/animations/general_zhao/published.json", "assets/animations/opening_cast/bull/published.json",
-		"assets/animations/opening_cast/shen/published.json", "assets/animations/sovereign_wu/published.json" } do
+		"assets/animations/opening_cast/shen/published.json", "assets/animations/sovereign_wu/published.json",
+		"assets/animations/slumbering_titan/published.json" } do
 		check("the guard reads " .. ledgerPath, string.find(guard, ledgerPath, 1, true) ~= nil)
 	end
 	check("the guard rebuilds the folder from every ledger and refuses a short one", string.find(guard, "def build(", 1, true) ~= nil

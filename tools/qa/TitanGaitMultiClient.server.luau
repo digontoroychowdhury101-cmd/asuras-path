@@ -191,9 +191,26 @@ local ok, err = xpcall(function()
 		for leg, dx in LEGS do
 			local at = e.Root.Position
 			lure(dx)
-			task.wait(7.5)
+			-- Sampled through the leg, not read at its end (a leg read at its end was labelled with the attack that began last,
+			-- so the walk in CryptHand's gap was booked as Ritual: Combat Systems, 8 Dec 2026). Studs split by the attack flag.
+			local seen, order, attackStuds, walkStuds, attackSeconds, last = {}, {}, 0, 0, 0, at
+			local legStart = os.clock()
+			while os.clock() - legStart < 7.5 do
+				task.wait(0.1)
+				local flag = e.Model:GetAttribute("AsuraBossAttack")
+				local step = ((e.Root.Position - last) * Vector3.new(1, 0, 1)).Magnitude
+				last = e.Root.Position
+				if flag then
+					attackStuds += step
+					attackSeconds += 0.1
+					if not seen[flag] then seen[flag] = true; table.insert(order, flag) end
+				else
+					walkStuds += step
+				end
+			end
 			table.insert(legs, { studs = math.round(((e.Root.Position - at) * Vector3.new(1, 0, 1)).Magnitude * 10) / 10,
-				state = e.Fighter.State, attack = e.Model:GetAttribute("AsuraBossAttack") })
+				state = e.Fighter.State, attacks = order, attackSeconds = math.round(attackSeconds * 10) / 10,
+				studsInAttack = math.round(attackStuds * 10) / 10, studsWalking = math.round(walkStuds * 10) / 10 })
 		end
 		info("AI walk toward the lured players", { legs = legs, from = vec(from), to = vec(e.Root.Position), walkSpeed = e.Humanoid.WalkSpeed })
 		assert(untilTrue(function() return reports[A.UserId] ~= nil and reports[B.UserId] ~= nil end, SAMPLE + 15), "both client reports")
@@ -248,7 +265,7 @@ local ok, err = xpcall(function()
 				info("client " .. p.UserId .. " per foot (studs)", s.feet)
 				check((r.frozenLegFrames or 0) <= 0.05 * math.max(r.movingFrames or 0, 1), "client " .. p.UserId .. ": his legs turn while he moves (a frozen thigh on 5% of moving frames or fewer)",
 					{ frozenLegFrames = r.frozenLegFrames, movingFrames = r.movingFrames })
-				check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (the root never outruns its replicated speed on more than 5% of walking frames)",
+				check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (a planted toe carried with the body on 5% of walking frames or fewer, measured travel)",
 					{ glideFrames = s.glideFrames, walkingFrames = s.walkingFrames })
 				check(s.ratioMedian ~= nil and s.ratioMedian <= SLIP_MAX, "client " .. p.UserId .. ": a planted foot slides a median <= 10% of the body's travel per plant",
 					{ ratioMedian = s.ratioMedian, ratioP90 = s.ratioP90, slideMedianStuds = s.slideMedian, slideP90Studs = s.slideP90,
