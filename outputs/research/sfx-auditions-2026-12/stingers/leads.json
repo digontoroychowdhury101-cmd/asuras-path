@@ -1,0 +1,684 @@
+{
+ "Stinger_Intro_Shen": {
+  "intended_hit_s": 1.65,
+  "takes": {
+   "a": {
+    "file": "12_Stinger_Intro_Shen_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 1.2,
+    "off_s": -0.45,
+    "shape": "riser",
+    "peak_s": 1.32,
+    "prominence_db": 11.1,
+    "lufs": -23.0,
+    "sha256": "e17d3ac92ee7d72df8409a901b0c02f0a2b96228170ab7b0f80376c93d26cafe"
+   },
+   "b": {
+    "file": "12_Stinger_Intro_Shen_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.86,
+    "off_s": -0.79,
+    "shape": "riser",
+    "peak_s": 1.03,
+    "prominence_db": 5.0,
+    "lufs": -17.9,
+    "sha256": "3326bbf9e02b12ff3fb5b1a2c536227ce91ec70c198277f3bbad1c529048fccd"
+   }
+  },
+  "pick": "a",
+  "lead_s": 1.2,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "riser"
+ },
+ "Stinger_Intro_Baize": {
+  "intended_hit_s": 1.4,
+  "takes": {
+   "a": {
+    "file": "13_Stinger_Intro_Baize_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -1.39,
+    "shape": "front-loaded",
+    "peak_s": 0.22,
+    "prominence_db": 1.3,
+    "lufs": -16.9,
+    "sha256": "d8a75118ab097ec780c1e544949d89bf88f45855d3dc77de3d172a2097f1702b"
+   },
+   "b": {
+    "file": "13_Stinger_Intro_Baize_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -1.39,
+    "shape": "front-loaded",
+    "peak_s": 0.25,
+    "prominence_db": -0.9,
+    "lufs": -17.6,
+    "sha256": "23ff548e8c0055beeff0ede9ed46481bd86beab279a8e7cfaa8a3913449bb854"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Intro_Titan": {
+  "intended_hit_s": 1.5,
+  "takes": {
+   "a": {
+    "file": "14_Stinger_Intro_Titan_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.02,
+    "off_s": -1.48,
+    "shape": "front-loaded",
+    "peak_s": 0.02,
+    "prominence_db": 3.7,
+    "lufs": -21.8,
+    "sha256": "7e2d8b8dbd16e2f958e418b1a216f74dd981c05f2eac48b778cad332a6006ccb"
+   },
+   "b": {
+    "file": "14_Stinger_Intro_Titan_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -1.49,
+    "shape": "front-loaded",
+    "peak_s": 0.05,
+    "prominence_db": 2.3,
+    "lufs": -21.6,
+    "sha256": "37be18368242c6b24d92db7f049b1c8598219f5aeacfdbb587451db3f117dffe"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.02,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Intro_Wu": {
+  "intended_hit_s": 1.4,
+  "takes": {
+   "a": {
+    "file": "15_Stinger_Intro_Wu_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.7,
+    "off_s": -0.7,
+    "shape": "riser",
+    "peak_s": 1.11,
+    "prominence_db": 3.3,
+    "lufs": -28.7,
+    "sha256": "5b10a04804c89c229bda7198864899fe38cd05969b3da1cde690e82642fb4ae5"
+   },
+   "b": {
+    "file": "15_Stinger_Intro_Wu_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.44,
+    "off_s": -0.96,
+    "shape": "front-loaded",
+    "peak_s": 0.88,
+    "prominence_db": 5.1,
+    "lufs": -25.4,
+    "sha256": "318dec22a23da985371ba514cf61d45507d9daa7a7c3ce2906cd1500cd3f66e9"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.7,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "riser"
+ },
+ "Stinger_Intro_Twins": {
+  "intended_hit_s": 1.4,
+  "takes": {
+   "a": {
+    "file": "16_Stinger_Intro_Twins_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 1.14,
+    "off_s": -0.26,
+    "shape": "riser",
+    "peak_s": 1.27,
+    "prominence_db": 2.4,
+    "lufs": -16.0,
+    "sha256": "d7108ac8ecea29929be60e8bffd99b74f16549cc795af32434fc92f49f18ee4f"
+   },
+   "b": {
+    "file": "16_Stinger_Intro_Twins_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.37,
+    "off_s": -1.03,
+    "shape": "front-loaded",
+    "peak_s": 0.48,
+    "prominence_db": 7.0,
+    "lufs": -17.6,
+    "sha256": "e7d96d259b2df6bf79d5ae30f25dbd5ee89eb8d557de3ebe2a62c7c873aaa267"
+   }
+  },
+  "pick": "a",
+  "lead_s": 1.14,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "riser"
+ },
+ "Stinger_Intro_Wyrm": {
+  "intended_hit_s": 1.2,
+  "takes": {
+   "a": {
+    "file": "17_Stinger_Intro_Wyrm_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.42,
+    "off_s": -0.78,
+    "shape": "front-loaded",
+    "peak_s": 0.86,
+    "prominence_db": 6.5,
+    "lufs": -12.2,
+    "sha256": "edf5326faf5aaebdd2023f5fd043e6a28055139dd1b5b5e2addc4d8d92649dc7"
+   },
+   "b": {
+    "file": "17_Stinger_Intro_Wyrm_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -1.19,
+    "shape": "front-loaded",
+    "peak_s": 0.25,
+    "prominence_db": 4.3,
+    "lufs": -19.6,
+    "sha256": "3f1c247bb75ce18381c7c0a0c0ad49a534477750fc62b3dd375d3fb23f9c71a8"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.42,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Phase_Shen": {
+  "intended_hit_s": 0.9,
+  "takes": {
+   "a": {
+    "file": "18_Stinger_Phase_Shen_a.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.01,
+    "off_s": -0.89,
+    "shape": "front-loaded",
+    "peak_s": 0.04,
+    "prominence_db": 3.1,
+    "lufs": -19.4,
+    "sha256": "b8eaeb2f851da2d5c3f37166317dea9319ff758dfa66d1ff9e623565ff41e4a9"
+   },
+   "b": {
+    "file": "18_Stinger_Phase_Shen_b.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.01,
+    "off_s": -0.89,
+    "shape": "front-loaded",
+    "peak_s": 0.01,
+    "prominence_db": 1.2,
+    "lufs": -23.2,
+    "sha256": "9f9b4b9868d621eb29cd8981968c1737ee92860ea704158f4f25f6371e35f093"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Phase_Baize": {
+  "intended_hit_s": 0.99,
+  "takes": {
+   "a": {
+    "file": "19_Stinger_Phase_Baize_a.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.01,
+    "off_s": -0.98,
+    "shape": "front-loaded",
+    "peak_s": 0.05,
+    "prominence_db": 3.3,
+    "lufs": -18.1,
+    "sha256": "5f1261d71f92b5dd087e7659371b79e049a11a11d25a2555f648073b9ea35cd0"
+   },
+   "b": {
+    "file": "19_Stinger_Phase_Baize_b.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.01,
+    "off_s": -0.98,
+    "shape": "front-loaded",
+    "peak_s": 0.01,
+    "prominence_db": 0.8,
+    "lufs": -23.2,
+    "sha256": "3cc429af4d7ad9f2cde04394b5d83e2289181646c6e7b2860ea17354b09d76d7"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Phase_Wu": {
+  "intended_hit_s": 0.55,
+  "takes": {
+   "a": {
+    "file": "20_Stinger_Phase_Wu_a.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.58,
+    "off_s": 0.03,
+    "shape": "riser",
+    "peak_s": 0.72,
+    "prominence_db": 1.7,
+    "lufs": -15.9,
+    "sha256": "b948fc2ce627bf2c0c797eb2201151b0f0c139a0db7dd6355de19429a224d5f0"
+   },
+   "b": {
+    "file": "20_Stinger_Phase_Wu_b.mp3",
+    "length_s": 2.56,
+    "lead_s": 0.01,
+    "off_s": -0.54,
+    "shape": "front-loaded",
+    "peak_s": 0.39,
+    "prominence_db": 7.8,
+    "lufs": -16.9,
+    "sha256": "c96f44396a2e9c71d061791235aad4e34009c318933feb7b30ac7ac1e2a8a808"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.58,
+  "flag": null,
+  "shape": "riser"
+ },
+ "Stinger_Enrage_Twins": {
+  "intended_hit_s": 0.8,
+  "takes": {
+   "a": {
+    "file": "21_Stinger_Enrage_Twins_a.mp3",
+    "length_s": 2.2,
+    "lead_s": 0.34,
+    "off_s": -0.46,
+    "shape": "front-loaded",
+    "peak_s": 0.48,
+    "prominence_db": 1.2,
+    "lufs": -15.4,
+    "sha256": "9bce047acb3749b63b8c6e0761b28a43ed12bd91d6713cb0d5c35eadf824d39e"
+   },
+   "b": {
+    "file": "21_Stinger_Enrage_Twins_b.mp3",
+    "length_s": 2.2,
+    "lead_s": 0.12,
+    "off_s": -0.68,
+    "shape": "front-loaded",
+    "peak_s": 0.28,
+    "prominence_db": 2.4,
+    "lufs": -18.8,
+    "sha256": "03e960ca8447cf0f31b740afad0533b5c0f681a16de9dd771360d4350e55811c"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.34,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Sig_Shen": {
+  "intended_hit_s": 0.5,
+  "takes": {
+   "a": {
+    "file": "22_Stinger_Sig_Shen_a.mp3",
+    "length_s": 1.36,
+    "lead_s": 0.01,
+    "off_s": -0.49,
+    "shape": "front-loaded",
+    "peak_s": 0.01,
+    "prominence_db": 0.8,
+    "lufs": -26.9,
+    "sha256": "4ceecf449d337ffbf818902242d9b64aa6349565c13557ee617c535418cf5785"
+   },
+   "b": {
+    "file": "22_Stinger_Sig_Shen_b.mp3",
+    "length_s": 1.36,
+    "lead_s": 0.01,
+    "off_s": -0.49,
+    "shape": "front-loaded",
+    "peak_s": 0.01,
+    "prominence_db": 1.8,
+    "lufs": -26.0,
+    "sha256": "4cf1623a12453f08887b5fb79c45beb53f86ee76de0eadc8a395954f0d99d3d1"
+   }
+  },
+  "pick": "b",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Sig_Baize": {
+  "intended_hit_s": 0.74,
+  "takes": {
+   "a": {
+    "file": "23_Stinger_Sig_Baize_a.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.66,
+    "off_s": -0.08,
+    "shape": "riser",
+    "peak_s": 0.79,
+    "prominence_db": 6.8,
+    "lufs": -25.6,
+    "sha256": "53ee9e035735117bb8527a54f169801ec10cadb7d3d10a4b930f1efc0688d748"
+   },
+   "b": {
+    "file": "23_Stinger_Sig_Baize_b.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.01,
+    "off_s": -0.73,
+    "shape": "front-loaded",
+    "peak_s": 0.39,
+    "prominence_db": 5.8,
+    "lufs": -18.6,
+    "sha256": "e909be4103e2d0604f30170bfa55850bd462d7896435352808492c84dd431abc"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.66,
+  "flag": null,
+  "shape": "riser"
+ },
+ "Stinger_Sig_Titan": {
+  "intended_hit_s": 0.5,
+  "takes": {
+   "a": {
+    "file": "24_Stinger_Sig_Titan_a.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.01,
+    "off_s": -0.49,
+    "shape": "front-loaded",
+    "peak_s": 0.15,
+    "prominence_db": 2.0,
+    "lufs": -19.5,
+    "sha256": "ed125de346ceb3747dddd5055a9458418b6fedd7aca96afa284a16ce5e2d3839"
+   },
+   "b": {
+    "file": "24_Stinger_Sig_Titan_b.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.01,
+    "off_s": -0.49,
+    "shape": "front-loaded",
+    "peak_s": 0.03,
+    "prominence_db": 1.4,
+    "lufs": -22.7,
+    "sha256": "e6951c568708003a5ecc2f00bb2bf2b93e35c7f3d670b74a3347046c7741935c"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Sig_Wu": {
+  "intended_hit_s": 0.5,
+  "takes": {
+   "a": {
+    "file": "25_Stinger_Sig_Wu_a.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.14,
+    "off_s": -0.36,
+    "shape": "front-loaded",
+    "peak_s": 0.68,
+    "prominence_db": 6.0,
+    "lufs": -28.4,
+    "sha256": "726fc3aa6e4234163663d0006a6bef0b2784d013efcfe3b9c0fc86f0145f70bf"
+   },
+   "b": {
+    "file": "25_Stinger_Sig_Wu_b.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.01,
+    "off_s": -0.49,
+    "shape": "front-loaded",
+    "peak_s": 0.47,
+    "prominence_db": 1.8,
+    "lufs": -20.6,
+    "sha256": "46001182e4f7ca12470e2add5fc5867379373a03147f141ae48769ac2c6f7a68"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.14,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Sig_Bull": {
+  "intended_hit_s": 0.6,
+  "takes": {
+   "a": {
+    "file": "26_Stinger_Sig_Bull_a.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.01,
+    "off_s": -0.59,
+    "shape": "front-loaded",
+    "peak_s": 0.0,
+    "prominence_db": -0.4,
+    "lufs": -25.0,
+    "sha256": "ba78698666ee06f53bc6656d578de8a9430a4578ae8a14916f669ac84e20c2dc"
+   },
+   "b": {
+    "file": "26_Stinger_Sig_Bull_b.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.01,
+    "off_s": -0.59,
+    "shape": "front-loaded",
+    "peak_s": 0.01,
+    "prominence_db": 4.0,
+    "lufs": -28.2,
+    "sha256": "7f3aa8c1330d517f08771d6ba3c169499c2cf4c67045d347dfc4d93d91517edb"
+   }
+  },
+  "pick": "b",
+  "lead_s": 0.01,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Sig_Wyrm": {
+  "intended_hit_s": 0.8,
+  "takes": {
+   "a": {
+    "file": "27_Stinger_Sig_Wyrm_a.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.06,
+    "off_s": -0.74,
+    "shape": "front-loaded",
+    "peak_s": 0.08,
+    "prominence_db": 6.4,
+    "lufs": -16.8,
+    "sha256": "165bef38093c0523d26abb439c607adb1579e0d90e56ec6f952d1b37d2fd0bbe"
+   },
+   "b": {
+    "file": "27_Stinger_Sig_Wyrm_b.mp3",
+    "length_s": 1.76,
+    "lead_s": 0.04,
+    "off_s": -0.76,
+    "shape": "front-loaded",
+    "peak_s": 0.08,
+    "prominence_db": 5.0,
+    "lufs": -15.3,
+    "sha256": "7862ddb45e0ef4c8a844ac16b4c6dbf6893cbe6f92e4ea42edb97f6573da04c8"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.06,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Ult_Supernova": {
+  "intended_hit_s": 4.7,
+  "takes": {
+   "a": {
+    "file": "28_Stinger_Ult_Supernova_a.mp3",
+    "length_s": 8.0,
+    "lead_s": 0.21,
+    "off_s": -4.49,
+    "shape": "front-loaded",
+    "peak_s": 1.81,
+    "prominence_db": 6.5,
+    "lufs": -14.2,
+    "sha256": "227bf23a40f4d82157c6f35e10137d8fd61ba2e95693bc37802332e3f6410452"
+   },
+   "b": {
+    "file": "28_Stinger_Ult_Supernova_b.mp3",
+    "length_s": 8.0,
+    "lead_s": 0.35,
+    "off_s": -4.35,
+    "shape": "front-loaded",
+    "peak_s": 2.5,
+    "prominence_db": 9.1,
+    "lufs": -16.5,
+    "sha256": "ed170f8f14a1a402d4464d996b370bbddd5d0bcbb14f0e173067b8c9df928422"
+   }
+  },
+  "pick": "b",
+  "lead_s": 0.35,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Ult_BlazingSun": {
+  "intended_hit_s": 5.1,
+  "takes": {
+   "a": {
+    "file": "29_Stinger_Ult_BlazingSun_a.mp3",
+    "length_s": 9.48,
+    "lead_s": 1.53,
+    "off_s": -3.57,
+    "shape": "front-loaded",
+    "peak_s": 1.64,
+    "prominence_db": 1.7,
+    "lufs": -16.4,
+    "sha256": "c2fcc4935df136d9f345d8c73d8530af6fc7ea713a5a6919e0b3f1c34dd39eb1"
+   },
+   "b": {
+    "file": "29_Stinger_Ult_BlazingSun_b.mp3",
+    "length_s": 9.48,
+    "lead_s": 0.01,
+    "off_s": -5.09,
+    "shape": "front-loaded",
+    "peak_s": 0.81,
+    "prominence_db": 3.0,
+    "lufs": -16.9,
+    "sha256": "878a27e02ee5d89aee3df5f115ca40f0a21579b67e597845cbc8c2d491d0ef7f"
+   }
+  },
+  "pick": "a",
+  "lead_s": 1.53,
+  "flag": "hit more than 0.25 s from the intended time",
+  "shape": "front-loaded"
+ },
+ "Stinger_Deathblow": {
+  "intended_hit_s": 0.04,
+  "takes": {
+   "a": {
+    "file": "30_Stinger_Deathblow_a.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.02,
+    "off_s": -0.02,
+    "shape": "opens on the hit",
+    "peak_s": 0.07,
+    "prominence_db": 1.3,
+    "lufs": -20.5,
+    "sha256": "6def18f00c01d1d8016cf69fbe0883f96abe4fa6e8e3922625fca868a9fcaf80"
+   },
+   "b": {
+    "file": "30_Stinger_Deathblow_b.mp3",
+    "length_s": 1.6,
+    "lead_s": 0.01,
+    "off_s": -0.03,
+    "shape": "opens on the hit",
+    "peak_s": 0.11,
+    "prominence_db": 19.7,
+    "lufs": -17.2,
+    "sha256": "50c400c21e13c12287ae6fa5593e9b7db35d3195705db8e2335c15cf57192c0f"
+   }
+  },
+  "pick": "b",
+  "lead_s": 0.01,
+  "flag": null,
+  "shape": "opens on the hit"
+ },
+ "Stinger_SignatureFinisher": {
+  "intended_hit_s": 0.04,
+  "takes": {
+   "a": {
+    "file": "31_Stinger_SignatureFinisher_a.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -0.03,
+    "shape": "opens on the hit",
+    "peak_s": 0.04,
+    "prominence_db": 3.5,
+    "lufs": -24.9,
+    "sha256": "9781701739e8cf3836ad91cfa13865cd60d6b0a7aeb8d422fcf4cd46324a8c5d"
+   },
+   "b": {
+    "file": "31_Stinger_SignatureFinisher_b.mp3",
+    "length_s": 2.4,
+    "lead_s": 0.01,
+    "off_s": -0.03,
+    "shape": "opens on the hit",
+    "peak_s": 0.01,
+    "prominence_db": 7.4,
+    "lufs": -20.1,
+    "sha256": "681ac9402e059dd6cda4bb108fa57c7fc413d1e717cb0594aa6f55259af0593e"
+   }
+  },
+  "pick": "b",
+  "lead_s": 0.01,
+  "flag": null,
+  "shape": "opens on the hit"
+ },
+ "Stinger_BossVictory": {
+  "intended_hit_s": 0.04,
+  "takes": {
+   "a": {
+    "file": "32_Stinger_BossVictory_a.mp3",
+    "length_s": 4.0,
+    "lead_s": 0.01,
+    "off_s": -0.03,
+    "shape": "opens on the hit",
+    "peak_s": 0.71,
+    "prominence_db": 2.9,
+    "lufs": -16.7,
+    "sha256": "487d3b0208e62033c1fa45a0127bdcd69758759e9a456e03ae9184f55db56e08"
+   },
+   "b": {
+    "file": "32_Stinger_BossVictory_b.mp3",
+    "length_s": 4.0,
+    "lead_s": 0.41,
+    "off_s": 0.37,
+    "shape": "opens on the hit",
+    "peak_s": 1.07,
+    "prominence_db": 2.0,
+    "lufs": -14.5,
+    "sha256": "6d35f59a0a4cdcba1fca00210965527c31525471db51aa0b1119263bda38ac0f"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.01,
+  "flag": null,
+  "shape": "opens on the hit"
+ },
+ "Stinger_MinibossReward": {
+  "intended_hit_s": 0.0,
+  "takes": {
+   "a": {
+    "file": "33_Stinger_MinibossReward_a.mp3",
+    "length_s": 2.48,
+    "lead_s": 0.04,
+    "off_s": 0.04,
+    "shape": "opens on the hit",
+    "peak_s": 0.08,
+    "prominence_db": 17.3,
+    "lufs": -16.1,
+    "sha256": "6afc7e558c50a85013a994cc463339e1de89fdf5c64e34bd298f964d0dd35967"
+   },
+   "b": {
+    "file": "33_Stinger_MinibossReward_b.mp3",
+    "length_s": 2.48,
+    "lead_s": 0.04,
+    "off_s": 0.04,
+    "shape": "opens on the hit",
+    "peak_s": 0.22,
+    "prominence_db": 5.4,
+    "lufs": -18.5,
+    "sha256": "e74c3f2f9f932254502b9c40c2e02c8c330f74f50c6ad997ef7431c2d256f857"
+   }
+  },
+  "pick": "a",
+  "lead_s": 0.04,
+  "flag": null,
+  "shape": "opens on the hit"
+ }
+}
