@@ -6,8 +6,9 @@ return {
 	Oculus = { -8, 0, 72 },
 	Hall = { Center = { 0, 36.0, 0 }, Size = { 268, 72, 256 } },
 	Shaft = { CenterY = 86.0, Height = 36, Radius = 24 },
-	Rock = { Center = { 0, 40.0, 0 }, Size = { 292, 88, 280 } },
+	Rock = { Center = { 0, 33.0, 0 }, Size = { 292, 102, 280 } },
 	Floor = { Center = { 0, -2, 0 }, Size = { 268, 4, 256 } },
+	FloorTop = 2,
 	Rows = {
 		{ Piece = "Underhall_ShellWall", Frame = { 108.0, 0, -126, -1.0, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1.0 }, Foot = { 0.0, -3, -3.42 } },
 		{ Piece = "Underhall_ShellWall_M", Frame = { 64.8, 0, -126, -1.0, 0, 1.2246467991473532e-16, 0, 1, 0, -1.2246467991473532e-16, 0, -1.0 }, Foot = { 0.0, -3, -3.42 } },

@@ -11,7 +11,7 @@ local Overworld: any = {}
 
 -- Offline tests of the archived campaign builders text-replace this line with false to load the old corridor world.
 Overworld.Active = true
-Overworld.UnderhallEnabled = false
+Overworld.UnderhallEnabled = true
 Overworld.Root = "Map_Overworld"
 -- Region transitions blend over this many studs centred on each shared border.
 Overworld.Blend = 200
@@ -319,9 +319,10 @@ local COURT_FLOOR = 179
 local CROWN_FLOOR = 1640 -- TerrainDef.WyrmApex.Y + 2, the voxel surface of the Storm Crown
 local OBS_FLOOR = 238 -- Observatory pad Y + 2, the voxel surface
 
--- With the Underhall on, the spawn is the hall floor (UnderhallLayout.Origin Y 152) + 4.5, rounded up, as for the other sites.
+-- With the Underhall on, the spawn is the hall floor as drawn (UnderhallLayout.Origin Y 152 + FloorTop 2 = 154) + 4.5,
+-- rounded up, as for the other sites.
 function Overworld.getSlumberingTitanCenter(enabled: boolean): { X: number, Y: number, Z: number }
-	return if enabled then v(-3950, 157, -3500) else v(-3950, 246, -3500)
+	return if enabled then v(-3950, 159, -3500) else v(-3950, 246, -3500)
 end
 
 -- Arena sites for the archived bosses: data only, no region, fog gate or spawn is registered.
@@ -341,8 +342,8 @@ Overworld.ReservedArenas = {
 	-- The Titan is mossed stone over a body of roots: he sleeps under the deep Bellwood, below the flat highland shelf between
 	-- the Bamboo Shrine and the Desecrated Cloister (creator, 4 Dec 2026: the Saltreach salt pan did not match him; the fight
 	-- is to be an underground ruined temple). Site search over the Forest: 8 studs of relief across the box, 330 off the
-	-- shrine-cloister road, 340 from anything placed. The box stays on the shelf until the Underhall is carved below it
-	-- (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md), then drops to the hall floor.
+	-- shrine-cloister road, 340 from anything placed. With UnderhallEnabled the box drops from the shelf to the hall floor carved
+	-- below it (outputs/boss-integration-2026-12-03/titan-underhall/BRIEF.md).
 	SlumberingTitan = { Region = "Forest", Arena = { Center = Overworld.getSlumberingTitanCenter(Overworld.UnderhallEnabled), Size = v(180, 100, 180) } },
 	-- Sovereign Wu uses the Starless Observatory footprint.
 	SovereignWu = { Region = "GoldenRavine", Arena = { Center = v(-7100, OBS_FLOOR + 3, -1830), Size = v(240, 100, 240) } },
@@ -655,15 +656,26 @@ function Overworld.courtDressing(id: string): { any }
 	wallRun("X", south, c.X + 60, c.X + hx + ring, 6)
 	-- The far stair: three worn tiers climbing away from the court, against the cut slope.
 	-- Each tier's top stands 6 over the last (the cut slope behind rises about that much per tier).
-	for k = 1, 3 do
+	-- It faces the approach leg and is no way in (ROUTE_STUDY 7.2, canon-world Studio item 14: the fight's AshPerimeter stops a
+	-- player 23 studs short of it), so its top tier is broken through off centre and one block lies fallen on the tier below:
+	-- a dead end from where the leg starts.
+	for k = 1, 2 do
 		add("FarStair", { 120 - (k - 1) * 12, 6 * k + 1, 10 }, c.X, F - 1 + (6 * k + 1) / 2, c.Z - hz - ring - 5 - (k - 1) * 10, 0, "Limestone", pal.Masonry)
 	end
-	-- Gate piers either side of the gate, a lintel over it (no collision: the camera passes), braziers on the piers.
+	local topZ = c.Z - hz - ring - 25
+	for _, run in { { -48, -10 }, { 18, 48 } } do
+		add("FarStair", { run[2] - run[1], 19, 10 }, c.X + (run[1] + run[2]) / 2, F - 1 + 19 / 2, topZ, 0, "Limestone", pal.Masonry)
+	end
+	add("FarStairFallen", { 15, 6, 9 }, c.X + 3, F + 11 + 3, topZ + 10, 17, "Limestone", pal.Soot, { Solid = false }) -- rests on the tier, out of reach
+	-- Gate piers either side of the gate, a lintel over it (no collision: the camera passes), braziers on the piers. The
+	-- walls hide the fires themselves from the clue standards (Studio item 14), so each brazier also sends up a smoke column
+	-- that clears the walls and marks the gate from the turn (ROUTE_STUDY 7.2); it goes out with the fire (CourtAftermath).
 	local gz = court.Gate.Placement.Z + ring + 5 -- the piers' inner faces stand Ring outside the north wall
 	for _, side in { -1, 1 } do
 		add("GatePier", { 8, 34, 10 }, c.X + side * 19, F + 16, gz, 0, "Limestone", pal.Masonry, { Kit = "Ruin_Pillar" })
 		add("PierBrazier", { 4, 1.2, 4 }, c.X + side * 19, F + 37.6, gz, 0, "Metal", pal.Bronze,
-			{ Solid = false, Light = { Range = 40, Brightness = 2.2, Color = { 255, 176, 96 } } })
+			{ Solid = false, Light = { Range = 40, Brightness = 2.2, Color = { 255, 176, 96 } },
+				Smoke = { Size = 3.5, RiseVelocity = 16, Opacity = 0.3, Color = { 92, 88, 84 } } })
 		-- Empty guard plinths framing the entrance on the forecourt.
 		add("GuardPlinth", { 10, 6, 10 }, c.X + side * 32, F + 2, court.Gate.Placement.Z + 16, 0, "Limestone", pal.Soot)
 		if id == "TwinSentinels" and side == -1 then
@@ -680,10 +692,9 @@ function Overworld.courtDressing(id: string): { any }
 	for _, side in { -1, 1 } do
 		add("GateCheek", { 10, 34, ring }, gp.X + side * 18, F + 16, gp.Z + ring / 2, 0, "Limestone", pal.Masonry)
 	end
-	-- Braziers on the top tier of the far stair.
+	-- Braziers on the broken top tier of the far stair, cold long before the pair: fire marks only the gate (ROUTE_STUDY 7.2).
 	for _, side in { -1, 1 } do
-		add("StairBrazier", { 4, 1.2, 4 }, c.X + side * 40, F + 18.6, c.Z - hz - ring - 25, 0, "Metal", pal.Bronze,
-			{ Solid = false, Light = { Range = 48, Brightness = 2.4, Color = { 255, 176, 96 } } })
+		add("StairBrazier", { 4, 1.2, 4 }, c.X + side * 40, F + 18.6, topZ, 0, "Metal", pal.Bronze, { Solid = false })
 	end
 	-- Processional inlays: the axis line, two side lines and a band across the court, flush on the slab top (F + 1).
 	local top = F + 1

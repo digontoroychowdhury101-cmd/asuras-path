@@ -5,6 +5,9 @@
 -- out. The court belongs to the server (BossArenas). This script hides the carving's SurfaceGui under its own copy,
 -- switches off the braziers' lights and adds a thin smoke, and puts all of it back if the boss leaves the attribute
 -- (a reset profile in a Studio test). Parts stream in and out, so each piece is changed again when it arrives.
+-- A court with Fills also darkens the arena's overhead fill lanterns over its floor. They live in AsuraArenaLighting,
+-- outside the court, so they are found by tag and marked with Kit.DousedAttribute, which LandscapeBudget honours.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -14,22 +17,33 @@ local Shared = Root:WaitForChild("Shared")
 local Config = require(Root:WaitForChild("Config") :: ModuleScript) :: any
 local Kit = require(Shared:WaitForChild("CourtAftermath") :: ModuleScript)
 local Narrative = require(Shared:WaitForChild("NarrativeCatalog") :: ModuleScript) :: any
+local World = require(Shared:WaitForChild("WorldDefinitions") :: ModuleScript) :: any
 
 type State = {
 	Court: Kit.Court,
 	Model: Instance,
 	Unwatch: () -> (),
-	Lights: { [Instance]: boolean }, -- lights this client switched off
+	UnwatchFills: () -> (),
+	Lights: { [Instance]: boolean }, -- lights and fire smoke this client switched off
 	Guis: { [Instance]: boolean }, -- the server's carving guis this client hid
 	Made: { [Instance]: boolean }, -- what this client made
+}
+
+-- The arena's fill lanterns: list() is every tagged light there now, watch(handler) connects handler to tagged lights
+-- that arrive (streaming) and returns its disconnect, arena(boss) is that boss's Arena (Center and Size).
+type Fills = {
+	list: () -> { Instance },
+	watch: ((Instance) -> ()) -> () -> (),
+	arena: (string) -> any,
 }
 
 -- The courts of this client. step(felled) changes each court whose boss is in felled and puts the rest back.
 -- find(name) is the court model of that name as the server has it now (nil before it is built); a court whose model
 -- was replaced or removed is let go and found again. watch(model, handler) connects handler to the model's
--- DescendantAdded and returns its disconnect. carvings is NarrativeCatalog.Carvings; say(line) logs.
+-- DescendantAdded and returns its disconnect. carvings is NarrativeCatalog.Carvings; say(line) logs. fills, when given,
+-- reaches the arena's fill lanterns for courts with Fills.
 local function newClient(find: (string) -> Instance?, carvings: { [string]: any },
-	watch: (Instance, (Instance) -> ()) -> () -> (), say: (string) -> ())
+	watch: (Instance, (Instance) -> ()) -> () -> (), say: (string) -> (), fills: Fills?)
 	local states: { [string]: State } = {}
 	local client = {}
 
@@ -96,12 +110,15 @@ local function newClient(find: (string) -> Instance?, carvings: { [string]: any 
 		state.Made[gui] = true
 	end
 
-	-- A brazier whose fire is out: its lights off and a thin smoke.
+	-- A brazier whose fire is out: its lights and its fire's smoke column off, and a thin smoke.
 	local function douse(state: State, part: BasePart)
 		for _, child in part:GetChildren() do
 			if child:IsA("Light") and (child :: Light).Enabled then
 				state.Lights[child] = true;
 				(child :: Light).Enabled = false
+			elseif child:IsA("Smoke") and child.Name ~= Kit.SmokeName and (child :: Smoke).Enabled then
+				state.Lights[child] = true;
+				(child :: Smoke).Enabled = false
 			end
 		end
 		if not part:FindFirstChild(Kit.SmokeName) then
@@ -114,6 +131,24 @@ local function newClient(find: (string) -> Instance?, carvings: { [string]: any 
 			smoke.Parent = part
 			state.Made[smoke] = true
 		end
+	end
+
+	-- A fill lantern over this court's floor: off, and marked so LandscapeBudget keeps it off.
+	local function dim(state: State, light: Instance)
+		if not fills or not state.Court.Fills or not light:IsA("Light") then
+			return
+		end
+		local holder = light.Parent
+		if not holder or not holder:IsA("BasePart") then
+			return
+		end
+		local at = (holder :: BasePart).Position
+		if not Kit.overFloor(fills.arena(state.Court.Boss), at.X, at.Z) then
+			return
+		end
+		state.Lights[light] = true
+		light:SetAttribute(Kit.DousedAttribute, true);
+		(light :: Light).Enabled = false
 	end
 
 	-- Idempotent: runs again for every descendant that streams in, the ones made here included.
@@ -131,7 +166,8 @@ local function newClient(find: (string) -> Instance?, carvings: { [string]: any 
 	end
 
 	local function hook(court: Kit.Court, model: Instance): State
-		local state: State = { Court = court, Model = model, Unwatch = function() end, Lights = weak(), Guis = weak(), Made = weak() }
+		local state: State = { Court = court, Model = model, Unwatch = function() end, UnwatchFills = function() end,
+			Lights = weak(), Guis = weak(), Made = weak() }
 		state.Unwatch = watch(model, function(d: Instance)
 			local piece = pieceOf(model, d)
 			if piece then
@@ -141,15 +177,29 @@ local function newClient(find: (string) -> Instance?, carvings: { [string]: any 
 		for _, piece in model:GetChildren() do
 			apply(state, piece)
 		end
+		if fills and court.Fills then
+			for _, light in fills.list() do
+				dim(state, light)
+			end
+			state.UnwatchFills = fills.watch(function(light: Instance)
+				dim(state, light)
+			end)
+		end
 		say(Kit.LogTag .. " shown " .. court.Boss)
 		return state
 	end
 
 	local function unhook(state: State)
 		state.Unwatch()
+		state.UnwatchFills()
 		for light in state.Lights do
 			if light.Parent and light:IsA("Light") then
+				if light:GetAttribute(Kit.DousedAttribute) ~= nil then
+					light:SetAttribute(Kit.DousedAttribute, nil)
+				end
 				(light :: Light).Enabled = true
+			elseif light.Parent and light:IsA("Smoke") then
+				(light :: Smoke).Enabled = true
 			end
 		end
 		for gui in state.Guis do
@@ -204,7 +254,22 @@ local function watch(model: Instance, handler: (Instance) -> ()): () -> ()
 		connection:Disconnect()
 	end
 end
-local client = newClient(find, Narrative.Carvings, watch, print)
+local fills: Fills = {
+	list = function(): { Instance }
+		return CollectionService:GetTagged(Kit.FillTag)
+	end,
+	watch = function(handler: (Instance) -> ()): () -> ()
+		local connection = CollectionService:GetInstanceAddedSignal(Kit.FillTag):Connect(handler)
+		return function()
+			connection:Disconnect()
+		end
+	end,
+	arena = function(boss: string): any
+		local row = World.Bosses[boss]
+		return if row then row.Arena else nil
+	end,
+}
+local client = newClient(find, Narrative.Carvings, watch, print, fills)
 local function step()
 	client.step(Kit.parseFelled(player:GetAttribute(Kit.Attribute)))
 end

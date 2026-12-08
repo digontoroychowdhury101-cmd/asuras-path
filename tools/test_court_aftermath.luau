@@ -204,11 +204,17 @@ local function court(): any
 	local label = I.new("TextLabel")
 	label.Text, label.Font, label.TextColor3 = carving.Text, Enum.Font.Antique, Color3.fromRGB(214, 198, 160)
 	label.Parent = gui
+	-- As Overworld.courtDressing builds it: the gate braziers burn, with a smoke column; the far stair's are cold bronze.
 	for _, name in { "PierBrazier", "PierBrazier", "StairBrazier", "StairBrazier" } do
 		local brazier = I.new("Part")
 		brazier.Name = name
 		brazier.Parent = model
-		I.new("PointLight").Parent = brazier
+		if name == "PierBrazier" then
+			I.new("PointLight").Parent = brazier
+			local column = I.new("Smoke")
+			column.Name, column.Enabled = "BrazierSmoke", true -- Roblox's default; the offline instance leaves it unset
+			column.Parent = brazier
+		end
 	end
 	local plinth = I.new("Part")
 	plinth.Name = "GuardPlinth"
@@ -224,6 +230,15 @@ local function lights(model: any, name: string): (number, number)
 					if l.Enabled then on += 1 else off += 1 end
 				end
 			end
+		end
+	end
+	return on, off
+end
+local function columns(model: any): (number, number)
+	local on, off = 0, 0
+	for _, d in model:GetDescendants() do
+		if d.Name == "BrazierSmoke" then
+			if d.Enabled then on += 1 else off += 1 end
 		end
 	end
 	return on, off
@@ -262,9 +277,10 @@ do
 	client.step(pair)
 	on, off = lights(current, "PierBrazier")
 	check("the gate braziers are out", on == 0 and off == 2, on)
-	on, off = lights(current, "StairBrazier")
-	check("the stair braziers are out", on == 0 and off == 2, on)
-	check("each brazier smokes, once", count(current, Kit.SmokeName) == 4, count(current, Kit.SmokeName))
+	on, off = columns(current)
+	check("the gate braziers' smoke columns go out with them", on == 0 and off == 2, on)
+	check("each gate brazier smokes thinly, once", count(current, Kit.SmokeName) == 2, count(current, Kit.SmokeName))
+	check("the far stair's cold braziers are left alone", current.StairBrazier:FindFirstChild(Kit.SmokeName) == nil)
 	check("the plinth is left alone", current.GuardPlinth:FindFirstChild(Kit.SmokeName) == nil)
 	check("one second reading, on the tablet", count(current, Kit.ReadingName) == 1 and current.OathTablet:FindFirstChild(Kit.ReadingName) ~= nil)
 	local gui = current.OathTablet:FindFirstChild(Kit.ReadingName)
@@ -282,7 +298,7 @@ do
 	check("the scene says it is shown", said[#said] == Kit.LogTag .. " shown TwinSentinels", said[#said])
 
 	client.step(pair)
-	check("a second step changes nothing more", count(current, Kit.SmokeName) == 4 and count(current, Kit.ReadingName) == 1 and #said == 1)
+	check("a second step changes nothing more", count(current, Kit.SmokeName) == 2 and count(current, Kit.ReadingName) == 1 and #said == 1)
 
 	-- Streaming: a brazier arrives, then its light; the tablet leaves and returns before its gui, which follows.
 	local late = I.new("Part")
@@ -310,12 +326,14 @@ do
 	current = court()
 	client.step(pair)
 	check("a rebuilt court is let go and the new one changed", handlers[old] == nil and handlers[current] ~= nil
-		and count(current, Kit.SmokeName) == 4 and count(current, Kit.ReadingName) == 1)
+		and count(current, Kit.SmokeName) == 2 and count(current, Kit.ReadingName) == 1)
 
 	-- The pair leaves the attribute (a reset profile): everything goes back.
 	client.step(abbot)
 	on, off = lights(current, "PierBrazier")
 	check("without the pair again, the fires burn", on == 2 and off == 0, off)
+	on, off = columns(current)
+	check("and their smoke columns rise again", on == 2 and off == 0, off)
 	check("the smoke and the reading are gone", count(current, Kit.SmokeName) == 0 and count(current, Kit.ReadingName) == 0)
 	check("the server's carving shows again", serverGui(current).Enabled == true)
 	check("the court is no longer watched", handlers[current] == nil and client.state("TwinSentinels") == nil)
@@ -333,11 +351,123 @@ do
 end
 
 -------------------------------------------------------------------------------------------------
+-- 3b. The arena's fill lanterns go dark with the court's fires (orchestrator 8 Dec 19:05)
+-------------------------------------------------------------------------------------------------
+local World = require("../src/shared/WorldDefinitions")
+local twins = Kit.byBoss("TwinSentinels")
+check("the Twins' court darkens its fill lanterns", twins ~= nil and twins.Fills == true)
+check("the kit's tag is the one ArenaLighting puts on its fill lanterns", Kit.FillTag == "AsuraArenaFill"
+	and has(read("src/server/Services/ArenaLighting.luau"), 'AddTag(light,"' .. Kit.FillTag .. '")'))
+check("LandscapeBudget keeps a doused light off", has(read("src/client/Controllers/LandscapeBudget.luau"),
+	'light:GetAttribute("' .. Kit.DousedAttribute .. '") ~= true'))
+check("the client reaches the lanterns by the kit's tag and WorldDefinitions' arenas", has(clientSource, "CollectionService:GetTagged(Kit.FillTag)")
+	and has(clientSource, "GetInstanceAddedSignal(Kit.FillTag)") and has(clientSource, "World.Bosses[boss]"))
+local arena = World.Bosses.TwinSentinels and World.Bosses.TwinSentinels.Arena
+check("the Twins have an arena footprint", arena ~= nil)
+if arena then
+	local cx, cz, hx, hz = arena.Center.X, arena.Center.Z, arena.Size.X / 2, arena.Size.Z / 2
+	check("overFloor: the centre is over the floor", Kit.overFloor(arena, cx, cz))
+	check("overFloor: the edge counts", Kit.overFloor(arena, cx + hx, cz - hz))
+	check("overFloor: past the edge does not", not Kit.overFloor(arena, cx + hx + 1, cz) and not Kit.overFloor(arena, cx, cz - hz - 1))
+	check("overFloor: no arena, nothing", not Kit.overFloor(nil, cx, cz))
+	-- ArenaLightPlan places the lanterns; every one of the Twins' lies over their floor, and no other arena's does.
+	local Plan = luau.load(read("src/shared/ArenaLightPlan.luau"), { debugName = "ArenaLightPlan",
+		environment = setmetatable({ Vector3 = roblox.Vector3 }, { __index = _G }) })()
+	local own = Plan.fills(arena)
+	local over = 0
+	for _, at in own do
+		if Kit.overFloor(arena, at.X, at.Z) then over += 1 end
+	end
+	check("all 16 of the Twins' lanterns lie over their floor", #own == 16 and over == 16, over .. " of " .. #own)
+	local stray = 0
+	for id, boss in World.Bosses do
+		if id ~= "TwinSentinels" and boss.Arena then
+			for _, at in Plan.fills(boss.Arena) do
+				if Kit.overFloor(arena, at.X, at.Z) then stray += 1 end
+			end
+		end
+	end
+	check("no other arena's lantern lies over the Twins' floor", stray == 0, stray)
+
+	local current = court()
+	local tagged, added = {}, nil
+	local function lantern(x: number, z: number): any
+		local part = I.new("Part")
+		part.Name = "ArenaFillLight"
+		part.Position = roblox.Vector3.new(x, 200, z)
+		local light = I.new("PointLight")
+		light.Parent = part
+		table.insert(tagged, light)
+		return light
+	end
+	local inside = lantern(cx, cz)
+	local corner = lantern(cx - hx + 35, cz + hz - 35)
+	local outside = lantern(cx + hx + 60, cz)
+	local fills = {
+		list = function() return tagged end,
+		watch = function(handler) added = handler; return function() added = nil end end,
+		arena = function(boss) return if boss == "TwinSentinels" then arena else nil end,
+	}
+	local client = newClient(function(name) return if current and current.Name == name then current else nil end, Narrative.Carvings,
+		function() return function() end end, function() end, fills)
+	local D = Kit.DousedAttribute
+	client.step(Kit.parseFelled(""))
+	check("before the fall every lantern burns", inside.Enabled and corner.Enabled and outside.Enabled and inside:GetAttribute(D) == nil
+		and added == nil)
+	client.step(Kit.parseFelled("TwinSentinels"))
+	check("the lanterns over the court go dark and are marked", not inside.Enabled and not corner.Enabled
+		and inside:GetAttribute(D) == true and corner:GetAttribute(D) == true)
+	check("a lantern off the court's floor is left alone", outside.Enabled and outside:GetAttribute(D) == nil)
+	check("lanterns that stream in later are watched", added ~= nil)
+	local late = lantern(cx + 20, cz - 20)
+	if added then added(late) end
+	check("a lantern that streams in later goes dark", not late.Enabled and late:GetAttribute(D) == true)
+	client.step(Kit.parseFelled(""))
+	check("without the pair the lanterns burn again, unmarked", inside.Enabled and corner.Enabled and late.Enabled
+		and inside:GetAttribute(D) == nil and late:GetAttribute(D) == nil)
+	check("and the lanterns are no longer watched", added == nil)
+end
+
+-------------------------------------------------------------------------------------------------
 -- 4. Placement
 -------------------------------------------------------------------------------------------------
 local project = read("default.project.json")
 check("default.project.json maps the kit", has(project, '"CourtAftermath": {\n            "$path": "src/shared/CourtAftermath.luau"'))
 check("default.project.json maps the LocalScript", has(project, '"CourtAftermath": {\n          "$path": "src/client/Controllers/CourtAftermath.client.luau"'))
+
+-- The Twins' court as built (ROUTE_STUDY 7.2, canon-world Studio item 14): fire marks only the gate. The far stair, which the
+-- fight's perimeter keeps out of reach, has a broken top tier and cold braziers; the gate braziers send up a smoke column
+-- that clears the walls, which hide their fires from the clue standards.
+do
+	local twins = Overworld.Courts.TwinSentinels
+	local list = Overworld.courtDressing("TwinSentinels")
+	local piers, stairs, wallTop, top, fallen = {}, {}, 0, {}, 0
+	local topZ = twins.Arena.Center.Z - twins.Arena.Size.Z / 2 - Overworld.CourtRing - 25
+	for _, p in list do
+		if p.Name == "PierBrazier" then table.insert(piers, p)
+		elseif p.Name == "StairBrazier" then table.insert(stairs, p)
+		elseif p.Name == "CourtWall" then wallTop = math.max(wallTop, p.At.Y + p.Size[2] / 2)
+		elseif p.Name == "FarStair" and math.abs(p.At.Z - topZ) < 1e-6 then table.insert(top, p)
+		elseif p.Name == "FarStairFallen" then fallen += 1 end
+	end
+	local smoking = #piers == 2
+	for _, p in piers do
+		smoking = smoking and p.Light ~= nil and p.Smoke ~= nil and p.Smoke.RiseVelocity >= 12 and p.At.Y > wallTop + 20
+	end
+	check("both gate braziers burn and send up a smoke column from over 20 studs above the walls", smoking)
+	local cold = #stairs == 2
+	for _, p in stairs do cold = cold and p.Light == nil and p.Smoke == nil end
+	check("the far stair's braziers are cold", cold)
+	check("the aftermath leaves the stair braziers out of its cold list", table.find(Kit.Courts[1].Cold, "StairBrazier") == nil)
+	local cx = twins.Arena.Center.X
+	local gapOpen = #top == 2
+	for _, p in top do
+		gapOpen = gapOpen and (p.At.X + p.Size[1] / 2 <= cx - 8 or p.At.X - p.Size[1] / 2 >= cx + 8)
+	end
+	check("the far stair's top tier is broken through near the axis, with one block fallen below", gapOpen and fallen == 1)
+	local arenas = fs.readFile("src/server/Services/BossArenas.luau")
+	check("BossArenas builds a piece's smoke column", string.find(arenas, "if piece.Smoke then", 1, true) ~= nil)
+end
 
 print(string.format("court aftermath: %d passed, %d failed", passed, failed))
 if failed > 0 then

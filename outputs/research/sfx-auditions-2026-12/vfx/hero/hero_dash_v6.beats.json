@@ -1,0 +1,1 @@
+{"move": "dash", "fires": [0.25, 2.05, 3.62], "note": "v6 test only: fire times estimated from the v6 capture (about 7 frames a second, so about +-0.15 s) from frame-difference onsets and the stills; replace with styl-vfx measured beats for v8"}

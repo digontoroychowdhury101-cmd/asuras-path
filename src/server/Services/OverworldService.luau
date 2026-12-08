@@ -545,6 +545,17 @@ end
 -- Amber Cave's floor (250) is below the ridge tiles' written shell, and the guard sent every walker in it back to the Overlook.
 local carvedCuts: { { CFrame: CFrame, Size: Vector3 } } = {}
 local UNDERHALL = "TitanUnderhall"
+-- The Underhall's walkable floor under p once its hall is built (UnderhallBuilt), else nil: the slate's drawn surface,
+-- Origin Y + FloorTop (Y 154). Without it the guard sends a player standing in the hall, 85 studs under the shelf's written
+-- crust, back to an altar as fallen; Verdict still rescues a body more than FALL_MARGIN under this floor.
+local function underhallFloorAt(layout: any, hall: Instance?, p: Vector3): number?
+	local o, size = layout.Origin, layout.Hall.Size
+	if hall and hall:GetAttribute("UnderhallBuilt") == true
+		and math.abs(p.X - o[1]) <= size[1] / 2 and math.abs(p.Z - o[3]) <= size[3] / 2 then
+		return o[2] + layout.FloorTop
+	end
+	return nil
+end
 local function carvedFloorAt(p: Vector3): number?
 	for _, c in carvedCuts do
 		local l = c.CFrame:PointToObjectSpace(p)
@@ -553,12 +564,7 @@ local function carvedFloorAt(p: Vector3): number?
 		end
 	end
 	if UnderhallLayout and root then
-		local hall = root:FindFirstChild(UNDERHALL)
-		local o, size = UnderhallLayout.Origin, UnderhallLayout.Hall.Size
-		if hall and hall:GetAttribute("UnderhallBuilt") == true
-			and math.abs(p.X - o[1]) <= size[1] / 2 and math.abs(p.Z - o[3]) <= size[3] / 2 then
-			return o[2]
-		end
+		return underhallFloorAt(UnderhallLayout, root:FindFirstChild(UNDERHALL), p)
 	end
 	return nil
 end
@@ -796,6 +802,8 @@ local function buildUnderhall(layout: UnderhallPlan, terrain: Terrain, parent: I
 	hall.Name = UNDERHALL
 	local ok, problem = pcall(function()
 		local origin = CFrame.new(table.unpack(layout.Origin))
+		-- Terrain fills are relative to the origin; every kit piece stands on the slate as drawn, FloorTop higher.
+		local ground = origin * CFrame.new(0, layout.FloorTop, 0)
 		local oculus = origin * Vector3.new(table.unpack(layout.Oculus))
 		local params = RaycastParams.new()
 		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { terrain }
@@ -820,30 +828,30 @@ local function buildUnderhall(layout: UnderhallPlan, terrain: Terrain, parent: I
 		end
 		for _, row in layout.Rows do
 			if parent.Parent == nil then error("map removed") end
-			put(row.Piece, origin * CFrame.new(table.unpack(row.Frame)) * CFrame.new(table.unpack(row.Foot)))
+			put(row.Piece, ground * CFrame.new(table.unpack(row.Frame)) * CFrame.new(table.unpack(row.Foot)))
 		end
 
 		local cylinder = Enum.PartType.Cylinder
 		local vertical = CFrame.Angles(0, 0, math.pi / 2)
 		for _, point in { { -52, 18 }, { 52, 18 }, { -52, -46 }, { 52, -46 }, { 106, 78 }, { 106, 2 }, { 106, -74 } } do
-			local foot = origin * CFrame.new(point[1], 0, point[2])
+			local foot = ground * CFrame.new(point[1], 0, point[2])
 			local pillar = put("Underhall_PillarStanding", foot)
 			underhallCollider(pillar, "Plinth", foot * CFrame.new(0, 1.25, 0), Vector3.new(11, 2.5, 11))
 			underhallCollider(pillar, "Shaft", foot * CFrame.new(0, 26.25, 0) * vertical, Vector3.new(47.5, 8.4, 8.4), cylinder)
 		end
 		local hull = { Stone = Enum.CollisionFidelity.Hull }
 		for _, point in { { 104, 40 }, { 104, -36 }, { -104, 84 } } do
-			put("Underhall_PillarSnapped", origin * CFrame.new(point[1], 0, point[2]), hull)
+			put("Underhall_PillarSnapped", ground * CFrame.new(point[1], 0, point[2]), hull)
 		end
-		put("Underhall_PillarFallen", origin * CFrame.new(98, 0, -100) * CFrame.Angles(0, math.rad(8), 0), hull)
-		local dais = origin * CFrame.new(0, 0, 74)
+		put("Underhall_PillarFallen", ground * CFrame.new(98, 0, -100) * CFrame.Angles(0, math.rad(8), 0), hull)
+		local dais = ground * CFrame.new(0, 0, 74)
 		local daisModel = put("Underhall_Dais", dais)
 		for step = 0, 2 do
 			underhallCollider(daisModel, "Tread", dais * CFrame.new(0, (step + 0.5) * 4 / 3, 0),
 				Vector3.new(44 - 5.2 * step, 4 / 3, 28 - 5.2 * step))
 		end
 		underhallCollider(daisModel, "Seat", dais * CFrame.new(0, 5.6, 5.2), Vector3.new(16.6, 3.2, 7))
-		local seal = origin * CFrame.new(-22, 0, 86) * CFrame.Angles(0, -math.atan2(22, 12), 0)
+		local seal = ground * CFrame.new(-22, 0, 86) * CFrame.Angles(0, -math.atan2(22, 12), 0)
 		local sealModel = put("Underhall_SealingPillar", seal)
 		underhallCollider(sealModel, "Footing", seal * CFrame.new(0, 1, 0) * vertical, Vector3.new(2, 15.2, 15.2), cylinder)
 		underhallCollider(sealModel, "Sleeve", seal * CFrame.new(0, 14, 0) * vertical, Vector3.new(24, 12, 12), cylinder)
@@ -1003,7 +1011,7 @@ function OverworldService.Start()
 end
 
 -- Builders exposed for tools/test_ravine_span.luau.
-OverworldService.Build = { StoneBridge = stoneBridge, Shelter = shelter, Portal = portal, Underhall = buildUnderhall }
+OverworldService.Build = { StoneBridge = stoneBridge, Shelter = shelter, Portal = portal, Underhall = buildUnderhall, UnderhallFloorAt = underhallFloorAt }
 
 function OverworldService.Destroy()
 	running = false

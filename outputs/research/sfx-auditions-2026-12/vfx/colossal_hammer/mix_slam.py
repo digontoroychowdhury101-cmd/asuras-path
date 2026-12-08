@@ -62,7 +62,7 @@ def fade(x, fin=0.0, fout=0.0):
 # Layers: (name, file, start relative to impact (s), cut relative to impact (s) or None, gain dB at peak, fade in, fade out, role)
 # Each take is peak-normalised first so the gains read as relative levels. Starts are where the take's own file begins.
 LAYERS = [
-    ("gather", "slam_gather_b.mp3", -1.80, -0.15, -6.0, 0.005, 0.03, "windup: forge anvil ring, then rising stone hum"),
+    ("gather", "slam_gather_b.mp3", -1.80, -0.15, -6.0, 0.15, 0.03, "windup: swells in over 0.15 s (v7: no anvil attack at the start), then rising stone hum"),
     ("crawl", "slam_crawl_b.mp3", -0.64, -0.15, -16.0, 0.02, 0.03, "ground crawl: crackling floor tension"),
     ("whoosh", "slam_whoosh_a.mp3", -0.48, -0.15, -9.0, 0.03, 0.02, "commit: hammer whoosh, peak about -0.2 s"),
     ("crack", "slam_crack_c.mp3", -0.010, None, -3.5, 0.0, 0.08, "impact transient: iron on bronze bell crack and ring tail"),
@@ -72,6 +72,39 @@ LAYERS = [
     ("crest", "slam_wave_b.mp3", 2.05, 3.00, -5.0, 0.15, 0.40, "wave crest: the front passes under the camera at +2.23 s (v6 beats)"),
     ("settle", "slam_settle_c.mp3", 2.40, 3.70, -7.0, 0.15, 0.6, "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"),
 ]
+
+# v7: when the beats file names them, layer starts and cuts follow its beats (offsets tuned on v6, where they reproduce
+# the v6 placements exactly): gather at windup_start + 0.05, crawl at commit - 0.29, whoosh at commit - 0.13, pre-impact
+# cuts and the intake drop at dip, wave out at wave_end + 0.25, crest from wave2 - 0.18 to wave2 + 0.77, settle out at settle_end.
+B = {}
+if args.beats:
+    for k, v in table.items():
+        try:
+            B[k] = float(v["t"] if isinstance(v, dict) else v) - t0
+        except (TypeError, ValueError, KeyError):
+            pass
+DIP = B.get("dip", B.get("quiet", -0.15))  # v7 names the dark beat "quiet"
+
+
+def at_beat(name, start, cut):
+    if "windup_start" in B and name == "gather":
+        start = B["windup_start"] + 0.05
+    if "commit" in B and name == "crawl":
+        start = B["commit"] - 0.29
+    if "commit" in B and name == "whoosh":
+        start = B["commit"] - 0.13
+    if name in ("gather", "crawl", "whoosh"):
+        cut = DIP
+    if "wave_end" in B and name == "wave":
+        cut = B["wave_end"] + 0.25
+    if "wave2" in B and name == "crest":
+        start, cut = B["wave2"] - 0.18, B["wave2"] + 0.77
+    if "settle_end" in B and name == "settle":
+        start, cut = B["settle_end"] - 1.30, B["settle_end"]
+    return round(start, 3), (None if cut is None else round(cut, 3))
+
+
+LAYERS = [(nm, f, *at_beat(nm, st, ct), g, fi, fo, r) for nm, f, st, ct, g, fi, fo, r in LAYERS]
 
 n = int(round(args.length * SR))
 mix = np.zeros((n, 2))
@@ -92,7 +125,7 @@ for name, file, start, cut, gain, fin, fout, role in LAYERS:
 
 # The intake drop (-0.15 to 0.00 s): the pre-impact layers are already cut there; take the low end out of whatever rings
 # through, so contact lands on near-silence below 200 Hz (the sound's version of the quiet beat before the flash).
-a, b = int(round((t0 - 0.15) * SR)), int(round(t0 * SR)) - int(0.03 * SR)
+a, b = int(round((t0 + DIP) * SR)), int(round(t0 * SR)) - int(0.03 * SR)
 if 0 <= a < b <= n:
     sos = butter(4, 200, "highpass", fs=SR, output="sos")
     mix[a:b] = sosfilt(sos, mix[a:b], axis=0) * db(-6)
