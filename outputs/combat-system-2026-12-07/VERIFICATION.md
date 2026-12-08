@@ -157,6 +157,17 @@ The orchestrator's 17:22 slice: cues only, nothing drawn. `BossAttackService.str
 - Studio: not run. Nothing reads `BossStrike` yet. One visible change is unseen: an encounter boss's weapon Heavy and Perilous telegraphs and AIService shockwaves now carry a `kind`, so BossEffects draws its existing warning ring for them.
 - `hits` lists who the shape caught, not who took damage: the contact resolves later, after any lag grace.
 
+### VFX cues, round 2 (8 Dec, `fbabd65c`, `3bab9387`, `6373cd36`)
+
+The orchestrator's 18:29 order. Cues, attributes and one client guard; no rule, damage, timing, reach, targeting or wire-format change. Field definitions are in the shared note `combat-vfx-server-cues-2026-12-08.md`, sections 6 to 8.
+
+- Decisions: BossEffects draws a warning ring only where the hit is a circle (no ring for a weapon cut under 360 degrees, a thrust, a lane or a thrown wave); `ShockwaveLock` is sent once when a thrown wave or a lane stops following its target; WeaponTrails colours are keyed by weapon id.
+- Boss gaps: every later pulse of a boss warning carries the first one's shape and a pulse number; a ritual is warned at its arena's centre; `motion` on the first warning; `BossOrbit` and `gust` for the Wyrm; Wu's `BossTeleport` carries where she left; `BossDeathblow` with `phaseBreak`; Earth and Magma colours. `AsuraAIMode` already covers mob alert. ThunderQuickstep's catalogue element was left alone.
+- Player side: `WeaponEffect` (Pull and Launch connect), pillar `points` on `SpellRelease`, `WardBreak`, `HealDrink`, `HealComplete`, `HealInterrupted`, `BurnUntil` and `BurnStacks` attributes, `DashDetail`. Written by one Sonnet subagent in a scratch copy, reviewed and adjusted here.
+- Local: `tools/test_vfx_cues.luau` 786/0 and `tools/test_vfx_player_cues.luau` 133/0. Each new check was shown to fail by breaking its code (eight breaks in the first suite, four by the subagent in the second).
+- **Full local verify, 8 Dec 19:22:32 to 19:31:04 AEDT: SUCCESS on `2d183874`** (the three commits merged with mainline `46729ce2`), under heavy.lock, queue entry 46.
+- Studio: not run. Visible changes still unseen: the Titan's warnings in ember and molten orange; MagmaWake's ring at the arena's centre; later pulses of multi-hit boss moves drawn where the first was; ring shockwaves from an encounter boss's AIService specials; violet and jade trails on the twin daggers and the catalyst.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review

@@ -1,3 +1,5 @@
+8 Dec 19:31, Combat Systems: VFX cue round 2 (`2d183874`, verify SUCCESS). Warning rings only for circular hits; ShockwaveLock; every boss pulse carries its shape; BossDeathblow, BossOrbit; player cues (WeaponEffect, WardBreak, heal, burn, DashDetail). Nothing draws them yet. Next: a recorded Play check of the merged cues; the kit reads them.
+
 8 Dec 17:55, Combat Systems: server cues for the VFX kit (`795f197d`, verify SUCCESS). BossStrike at contact with the fighters the shape caught; AIService telegraphs carry kind, radius and position. Nothing draws them yet. Next: the kit reads them; a lock-time cue for thrown and lane waves; fix the two WeaponTrails colour keys.
 8 Dec 19:00, orchestrator: creator rule 15, every VFX ships with matching SFX and music (elevenlabs-sfx owns audio; agy drafts AUDIO_INVENTORY). Slam v5 reviewed: better, not yet at the bar; 18 kit textures redrawn after agy's TEXTURE_CRITIQUE; v6 shoots after the Titan's clip. Landed agy's KIT_API (20 primitives, four waves, 24 cue gaps).
 
