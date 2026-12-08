@@ -25,7 +25,11 @@ local event = RS:WaitForChild("TitanGaitQA", 15)
 if not event then return end
 
 local SLIP_MAX, SINK_MIN, FRAMES_MIN = 0.10, -0.1, 30 -- median slip share, 5th-percentile clearance (studs), walking frames
-local SLIP_MODE = RS:GetAttribute("TitanGaitQA_Mode") == "slip"
+-- Pace mode ("pace", Studio queue 22c): slip mode's measures in two windows, the first while the overworld is still being
+-- written and the second once it is done (a 600 s cap). Each window also logs how the server steps and moves his root
+-- and how often his root's position reaches the client, to tell a starved server from replication or the gait.
+local PACE_MODE = RS:GetAttribute("TitanGaitQA_Mode") == "pace"
+local SLIP_MODE = RS:GetAttribute("TitanGaitQA_Mode") == "slip" or PACE_MODE
 local PLANTS_MIN, SINK_DROP_MAX = 6, 0.3 -- slip mode: plants needed; p90 drop of a planted toe (studs; 0.1 at scale 1)
 local ready, reports, fps = {}, {}, {}
 event.OnServerEvent:Connect(function(p, op, data)
@@ -36,11 +40,14 @@ end)
 
 local result = { kind = if SLIP_MODE then "Seeded Studio diagnostic: Titan foot slip per plant, single client (Play solo)"
 	else "Seeded Studio diagnostic: Titan planted-foot gait, 2 local clients", checks = {}, info = {} }
+local tag = "" -- pace mode: the window's label, put before every check and info name
 local function check(ok, name, details)
+	name = tag .. name
 	table.insert(result.checks, { name = name, passed = ok == true, details = details })
 	print(string.format("[TitanGait] %s %s %s", if ok then "PASS" else "FAIL", name, if details ~= nil then Http:JSONEncode(details) else ""))
 end
 local function info(name, details)
+	name = tag .. name
 	table.insert(result.info, { name = name, details = details })
 	print(string.format("[TitanGait] INFO %s %s", name, if details ~= nil then Http:JSONEncode(details) else ""))
 end
@@ -140,76 +147,120 @@ local ok, err = xpcall(function()
 	local deadline = os.clock() + 180
 	while (fa < 10 or fb < 10) and os.clock() < deadline do task.wait(5); fa, fb = rates() end
 	check(fa >= 10 and fb >= 10, "clients draw at least 10 fps before the walk", { A = fa, B = fb })
-	local LEGS = if SLIP_MODE then { 90, -90, 90, -90, 90, -90 } else { 90, -90, 90 }
-	local SAMPLE = #LEGS * 7.5 + 3
-	for _, p in who do reports[p.UserId] = nil; event:FireClient(p, "Sample", SAMPLE) end
-	-- the server's own track, stamped in server time, for the desync check
-	local track, from = {}, e.Root.Position
-	local tracking = true
-	task.spawn(function()
-		while tracking do
-			table.insert(track, { workspace:GetServerTimeNow(), e.Root.Position })
-			Run.Heartbeat:Wait()
+	local function window(label)
+		tag = label
+		local LEGS = if PACE_MODE then { 90, -90, 90, -90 } elseif SLIP_MODE then { 90, -90, 90, -90, 90, -90 } else { 90, -90, 90 }
+		local SAMPLE = #LEGS * 7.5 + 3
+		for _, p in who do reports[p.UserId] = nil; event:FireClient(p, "Sample", SAMPLE) end
+		-- the server's own track, stamped in server time, for the desync check
+		local track, from = {}, e.Root.Position
+		local tracking = true
+		-- pace: each server step's length, and how his root moved in it against its own velocity
+		local steps, moved, anchored, jumps, glides, speeds = {}, 0, 0, 0, 0, {}
+		local mem0, tiles0 = game:GetService("Stats"):GetTotalMemoryUsageMb(), OW.Stats()
+		local owner = nil
+		pcall(function() owner = e.Root:GetNetworkOwner() end)
+		task.spawn(function()
+			local prev = e.Root.Position
+			while tracking do
+				table.insert(track, { workspace:GetServerTimeNow(), e.Root.Position })
+				local dt = Run.Heartbeat:Wait()
+				local pos, v = e.Root.Position, e.Root.AssemblyLinearVelocity
+				local d = ((pos - prev) * Vector3.new(1, 0, 1)).Magnitude
+				local speed = Vector3.new(v.X, 0, v.Z).Magnitude
+				table.insert(steps, dt)
+				if e.Root.Anchored then anchored += 1 end
+				if d > 1e-3 then
+					moved += 1
+					table.insert(speeds, speed)
+					if d / dt >= 1 and d / dt - speed > 2 then glides += 1 end -- moved faster than its own velocity says
+					if d > math.max(speed * dt * 2, 0.5) then jumps += 1 end -- a step no velocity explains (a CFrame write)
+				end
+				prev = pos
+			end
+		end)
+		local legs = {}
+		for leg, dx in LEGS do
+			local at = e.Root.Position
+			lure(dx)
+			task.wait(7.5)
+			table.insert(legs, { studs = math.round(((e.Root.Position - at) * Vector3.new(1, 0, 1)).Magnitude * 10) / 10,
+				state = e.Fighter.State, attack = e.Model:GetAttribute("AsuraBossAttack") })
 		end
-	end)
-	local legs = {}
-	for leg, dx in LEGS do
-		local at = e.Root.Position
-		lure(dx)
-		task.wait(7.5)
-		table.insert(legs, { studs = math.round(((e.Root.Position - at) * Vector3.new(1, 0, 1)).Magnitude * 10) / 10,
-			state = e.Fighter.State, attack = e.Model:GetAttribute("AsuraBossAttack") })
-	end
-	info("AI walk toward the lured players", { legs = legs, from = vec(from), to = vec(e.Root.Position), walkSpeed = e.Humanoid.WalkSpeed })
-	assert(untilTrue(function() return reports[A.UserId] ~= nil and reports[B.UserId] ~= nil end, SAMPLE + 15), "both client reports")
-	tracking = false
-	-- Functional checks that hold at any frame rate: each client saw him travel with his legs swinging, and its last view
-	-- of him matches where the server had him within the second before (the client draws him ~0.1-0.3 s behind).
-	for _, p in who do
-		local r = reports[p.UserId]
-		local gap = nil
-		if r.endRoot and r.endTime then
-			local seen = Vector3.new(r.endRoot[1], r.endRoot[2], r.endRoot[3])
-			for _, row in track do
-				if row[1] >= r.endTime - 1 and row[1] <= r.endTime + 0.1 then
-					local d = ((row[2] - seen) * Vector3.new(1, 0, 1)).Magnitude
-					gap = if gap then math.min(gap, d) else d
+		info("AI walk toward the lured players", { legs = legs, from = vec(from), to = vec(e.Root.Position), walkSpeed = e.Humanoid.WalkSpeed })
+		assert(untilTrue(function() return reports[A.UserId] ~= nil and reports[B.UserId] ~= nil end, SAMPLE + 15), "both client reports")
+		tracking = false
+		if PACE_MODE then
+			table.sort(steps)
+			local function q(list, f) return if #list > 0 then math.round(list[math.clamp(math.ceil(f * #list), 1, #list)] * 1000) / 1000 else nil end
+			local total = 0
+			for _, s in steps do total += s end
+			table.sort(speeds)
+			info("server pace (his root as the server steps it)", { heartbeatHz = if total > 0 then math.round(#steps / total * 10) / 10 else nil,
+				stepP50 = q(steps, 0.5), stepP90 = q(steps, 0.9), stepMax = q(steps, 1), steps = #steps, movedSteps = moved,
+				anchoredSteps = anchored, jumpSteps = jumps, glideSteps = glides, speedP50 = q(speeds, 0.5), speedP90 = q(speeds, 0.9),
+				networkOwner = if owner then owner.Name else "server", memoryMb = { math.round(mem0), math.round(game:GetService("Stats"):GetTotalMemoryUsageMb()) },
+				tiles = { tiles0, OW.Stats() } })
+		end
+		-- Functional checks that hold at any frame rate: each client saw him travel with his legs swinging, and its last view
+		-- of him matches where the server had him within the second before (the client draws him ~0.1-0.3 s behind).
+		for _, p in who do
+			local r = reports[p.UserId]
+			local gap = nil
+			if r.endRoot and r.endTime then
+				local seen = Vector3.new(r.endRoot[1], r.endRoot[2], r.endRoot[3])
+				for _, row in track do
+					if row[1] >= r.endTime - 1 and row[1] <= r.endTime + 0.1 then
+						local d = ((row[2] - seen) * Vector3.new(1, 0, 1)).Magnitude
+						gap = if gap then math.min(gap, d) else d
+					end
 				end
 			end
+			check((r.travel or 0) >= 20 and (r.thighSwing or 0) >= 5, "client " .. p.UserId .. " saw the Titan walk with his legs swinging",
+				{ travel = r.travel, thighSwingDeg = r.thighSwing })
+			check(gap ~= nil and gap <= 2, "client " .. p.UserId .. " sees the Titan where the server had him (no desync)",
+				{ gapStuds = gap and math.round(gap * 100) / 100 })
 		end
-		check((r.travel or 0) >= 20 and (r.thighSwing or 0) >= 5, "client " .. p.UserId .. " saw the Titan walk with his legs swinging",
-			{ travel = r.travel, thighSwingDeg = r.thighSwing })
-		check(gap ~= nil and gap <= 2, "client " .. p.UserId .. " sees the Titan where the server had him (no desync)",
-			{ gapStuds = gap and math.round(gap * 100) / 100 })
-	end
-	for _, p in who do
-		local r = reports[p.UserId]
-		info("client " .. p.UserId .. " sample", r)
-		check(r.bones == true and (r.walking or 0) >= FRAMES_MIN, "client " .. p.UserId .. " saw the Titan's toe bones walk",
-			{ walking = r.walking, frames = r.frames, fps = r.fps })
-		check(r.slipMedian ~= nil and r.slipMedian <= SLIP_MAX, "client " .. p.UserId .. ": planted toe slips a median <= 10% of body travel",
-			{ median = r.slipMedian, p75 = r.slipP75, p90 = r.slipP90 })
-		check(r.clearP5 ~= nil and r.clearP5 >= SINK_MIN, "client " .. p.UserId .. ": planted toe never sinks below the terrain",
-			{ p5 = r.clearP5, median = r.clearMedian, p95 = r.clearP95, min = r.clearMin })
-		if SLIP_MODE then
-			local s = r.plants or {}
-			info("client " .. p.UserId .. " plants (toe, frames, slide, body, sink, clearMin; studs)", r.plantList)
-			check((s.plants or 0) >= PLANTS_MIN and (s.fps or 0) >= 10, "client " .. p.UserId .. ": enough plants seen at 10 fps or more",
-				{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames, airFrames = s.airFrames,
-					glideFrames = s.glideFrames })
-			info("client " .. p.UserId .. " per foot (studs)", s.feet)
-			check((r.frozenLegFrames or 0) <= 0.05 * math.max(r.movingFrames or 0, 1), "client " .. p.UserId .. ": his legs turn while he moves (a frozen thigh on 5% of moving frames or fewer)",
-				{ frozenLegFrames = r.frozenLegFrames, movingFrames = r.movingFrames })
-			check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (the root never outruns its replicated speed on more than 5% of walking frames)",
-				{ glideFrames = s.glideFrames, walkingFrames = s.walkingFrames })
-			check(s.ratioMedian ~= nil and s.ratioMedian <= SLIP_MAX, "client " .. p.UserId .. ": a planted foot slides a median <= 10% of the body's travel per plant",
-				{ ratioMedian = s.ratioMedian, ratioP90 = s.ratioP90, slideMedianStuds = s.slideMedian, slideP90Studs = s.slideP90,
-					slideMaxStuds = s.slideMax, driftP90Studs = s.driftP90 })
-			check(s.sinkP90 ~= nil and s.sinkP90 <= SINK_DROP_MAX and (s.clearMin or -1) >= SINK_MIN,
-				"client " .. p.UserId .. ": a planted foot does not sink (drop p90 <= 0.3 studs, never below the terrain)",
-				{ sinkP90Studs = s.sinkP90, sinkMaxStuds = s.sinkMax, clearMin = s.clearMin, clearMedian = s.clearMedian })
+		for _, p in who do
+			local r = reports[p.UserId]
+			info("client " .. p.UserId .. " sample", r)
+			check(r.bones == true and (r.walking or 0) >= FRAMES_MIN, "client " .. p.UserId .. " saw the Titan's toe bones walk",
+				{ walking = r.walking, frames = r.frames, fps = r.fps })
+			check(r.slipMedian ~= nil and r.slipMedian <= SLIP_MAX, "client " .. p.UserId .. ": planted toe slips a median <= 10% of body travel",
+				{ median = r.slipMedian, p75 = r.slipP75, p90 = r.slipP90 })
+			check(r.clearP5 ~= nil and r.clearP5 >= SINK_MIN, "client " .. p.UserId .. ": planted toe never sinks below the terrain",
+				{ p5 = r.clearP5, median = r.clearMedian, p95 = r.clearP95, min = r.clearMin })
+			if SLIP_MODE then
+				local s = r.plants or {}
+				info("client " .. p.UserId .. " plants (toe, frames, slide, body, sink, clearMin; studs)", r.plantList)
+				check((s.plants or 0) >= PLANTS_MIN and (s.fps or 0) >= 10, "client " .. p.UserId .. ": enough plants seen at 10 fps or more",
+					{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames, airFrames = s.airFrames,
+						glideFrames = s.glideFrames })
+				info("client " .. p.UserId .. " per foot (studs)", s.feet)
+				check((r.frozenLegFrames or 0) <= 0.05 * math.max(r.movingFrames or 0, 1), "client " .. p.UserId .. ": his legs turn while he moves (a frozen thigh on 5% of moving frames or fewer)",
+					{ frozenLegFrames = r.frozenLegFrames, movingFrames = r.movingFrames })
+				check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (the root never outruns its replicated speed on more than 5% of walking frames)",
+					{ glideFrames = s.glideFrames, walkingFrames = s.walkingFrames })
+				check(s.ratioMedian ~= nil and s.ratioMedian <= SLIP_MAX, "client " .. p.UserId .. ": a planted foot slides a median <= 10% of the body's travel per plant",
+					{ ratioMedian = s.ratioMedian, ratioP90 = s.ratioP90, slideMedianStuds = s.slideMedian, slideP90Studs = s.slideP90,
+						slideMaxStuds = s.slideMax, driftP90Studs = s.driftP90 })
+				check(s.sinkP90 ~= nil and s.sinkP90 <= SINK_DROP_MAX and (s.clearMin or -1) >= SINK_MIN,
+					"client " .. p.UserId .. ": a planted foot does not sink (drop p90 <= 0.3 studs, never below the terrain)",
+					{ sinkP90Studs = s.sinkP90, sinkMaxStuds = s.sinkMax, clearMin = s.clearMin, clearMedian = s.clearMedian })
+			end
 		end
 	end
+	if PACE_MODE then
+		window("[during terrain] ")
+		local t0 = os.clock()
+		local done = untilTrue(function() return OW.Ready("All") end, 600)
+		tag = ""
+		info("waited for the whole overworld", { done = done, seconds = math.round(os.clock() - t0), stats = OW.Stats() })
+		window(if done then "[after terrain] " else "[terrain still writing at 600 s] ")
+	else
+		window("")
+	end
+	tag = ""
 	AI.DespawnBoss(boss.Id)
 	for _, p in who do if p.Parent then event:FireClient(p, "Release") end end
 end, debug.traceback)
