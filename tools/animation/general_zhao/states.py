@@ -92,17 +92,38 @@ def states():
                         timing="Authored cycle 1.2 s at 2.0 studs/s sideways", hook=LOCO_HOOK,
                         markers=[(0.0, "FootstepL" if vx < 0 else "FootstepR", ""), (0.6, "FootstepR" if vx < 0 else "FootstepL", "")],
                         notes="Circling sidestep in guard; leading foot opens, trailing foot closes, point on target."))
-    for name, deg in (("TurnLeft", 90), ("TurnRight", -90)):
-        th = smooth(0.0, float(deg), 0.7)
-        keys = [(0, GUARD, "inout"), (0.25, at(GUARD, chest=(6, -26 + deg * 0.25, 0)), "inout"), (0.7, GUARD, "inout")]
-        first, second = ("lf", "rf") if deg > 0 else ("rf", "lf")
-        out.append(clip(name, 0.7, keys + footwork(0.7, {first: [(0.08, 0.36, None)], second: [(0.32, 0.62, None)]},
-                                                   start=FEET, end=FEET, theta=th),
-                        priority="Movement", preview=(0, 0.2, 0.36, 0.5, 0.7), root_motion=True,
-                        timing="Authored 0.7 s for a %d degree turn by the server" % abs(deg), hook=
-                        "NEW: play when the server turns the boss more than 45 degrees while standing (facing delta)",
-                        markers=[(0.36, "FootstepL" if first == "lf" else "FootstepR", ""), (0.62, "FootstepR" if first == "lf" else "FootstepL", "")],
-                        notes="Feet stay planted on the ground while the server turns the root, then re-step; guard held."))
+    # Turning on the spot (8 Dec 2026, Shen's turn for the Twins): a loop at BossAnimationRules.TurnRate. The server turns his root at
+    # 220 degrees per second at speed 1 (Rules.turning sets the rate from the measured yaw rate), so the planted foot counter-rotates exactly
+    # about the root while the other steps round ahead of it. The old 0.7 s one-shot assumed 90 degrees in 0.7 s and would skate as a loop.
+    turn_rate, period = 220.0, 0.9
+    for name, direction in (("TurnLeft", 1.0), ("TurnRight", -1.0)):
+        sweep = direction * turn_rate * period / 2  # degrees each step covers; +: toward his left
+        lead = direction * (8.0 if direction < 0 else 3.0)  # hips lead the turn; turned left, a full lead pulls the front hand off the shaft
+        n = int(round(period * 60))
+        body, feet = [], []
+        for i in range(n):
+            p = i / n
+            t = p * period
+            for side, tau in (("rf", p), ("lf", p + 0.5)):
+                tau %= 1.0
+                if tau < 0.5:  # planted: held in the world while the root turns past it
+                    ang, lift, pitch = sweep * (0.5 - 2 * tau), 0.0, 0.0
+                else:  # stepping round ahead of the turn
+                    u = (tau - 0.5) * 2
+                    ang = sweep * (-0.5 + u * u * (3 - 2 * u))
+                    lift, pitch = 0.26 * math.sin(math.pi * u), -14 * math.sin(math.pi * u)
+                base = FEET[side]
+                q = rig.ry(ang) @ np.array([base[0], 0.0, base[1]])
+                feet.append((t, {side: (float(q[0]), float(q[2]), lift, base[3] + ang, pitch), "_feet": True}, "linear"))
+            over = math.sin(2 * math.pi * p)
+            body.append((t, at(GUARD, root=(GUARD["root"][0] + 0.03 * over, GUARD["root"][1] - 0.015 * math.cos(4 * math.pi * p), GUARD["root"][2]),
+                               rootR=(3, -30 + lead, 1.5 * over), chest=(6, -26 + lead * 0.8, -1.2 * over)), "linear"))
+        first = "FootstepR" if direction > 0 else "FootstepL"
+        out.append(clip(name, period, body + feet, loop=True, priority="Movement", preview=(0, 0.225, 0.45, 0.675), root_motion=True,
+                        timing="Loop %.1f s at %d degrees per second, speed 1 (BossAnimationRules.TurnRate)" % (period, turn_rate),
+                        hook="BossAnimationRules.turning: plays while the server turns him on the spot (Rules.Turns)", wiring="hooked",
+                        markers=[(0.45, first, ""), (0.0, "FootstepR" if first == "FootstepL" else "FootstepL", "")],
+                        notes="Steps round under the turn instead of pivoting on planted feet; guard and point held, hips lead the chest."))
     # approach / stop / retreat (one-shot, nominal travel assumed)
     adv = smooth(0.0, -1.6, 0.6)
     out.append(clip("Approach", 0.6, [(0, GUARD, "inout"), (0.3, at(GUARD, root=(0.05, -0.44, -0.08)), "inout"), (0.6, GUARD, "inout")]

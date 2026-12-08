@@ -1929,7 +1929,7 @@
      "value": "Iron"
     },
     {
-     "time": 1.22,
+     "time": 0.95,
      "name": "FootstepR",
      "value": "Launch"
     },
@@ -1967,12 +1967,12 @@
    "timing_source": "BossAttackCatalog Bull.IronCharge: windup 1.5 (ShieldCharge, Motion Lunge), via BossDuo enrage",
    "playback_hook": "Telegraph cue -> resolve(IronCharge) = GeneralZhao_P1_IronCharge; resolver key exists, needs id",
    "wiring": "needs-id",
-   "notes": "The haft becomes a battering bar across the chest, wide grip; shoulders and haft lead a heavy rush; the blade stays to his left so the silhouette remains Zhao's, not the Bull's.",
+   "notes": "The haft becomes a battering bar across the chest, wide grip; he holds braced and planted while the server waits, then at 0.95 s (Depart) hurls himself in one heavy bound, landing on the ram; the blade stays to his left so the silhouette remains Zhao's, not the Bull's.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 100,
+   "keyframes": 115,
    "file": "GeneralZhao_P1_IronCharge.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://133184221531855",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1983,18 +1983,18 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 51.8048,
+    "wrist_bend_max": 61.3244,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1738,
-    "hand_jerk": 0.0658,
-    "arm_in_body": 0.004,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0399,
+    "arm_in_body": 0.0003,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.0
+     0.424
     ],
     [
      "field",
@@ -2008,7 +2008,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://133184221531855"
   },
   "GeneralZhao_P1_LightningSpear": {
    "group": "Resolver",
@@ -2026,6 +2027,11 @@
      "time": 0.05,
      "name": "Charge",
      "value": "Spear"
+    },
+    {
+     "time": 0.4,
+     "name": "FootstepR",
+     "value": "Launch"
     },
     {
      "time": 0.62,
@@ -2096,48 +2102,49 @@
    "timing_source": "BossAttackCatalog Zhao.LightningSpear: windup 0.8, Repeats 3, Interval 0.7",
    "playback_hook": "Telegraph cue per pulse -> BossAnimations.action; NEW: one track phase-locked to each pulse's impact (no restart on repeats)",
    "wiring": "needs-hook",
-   "notes": "Point aligned and stance compressed by 0.32 s; the rear hand drives the shaft through the guiding front hand; distinct recoil between impacts; the third thrust over-extends with the blade dipping (punishable 2.42-2.8 s).",
+   "notes": "Point aligned and stance compressed by 0.3 s with both feet planted while the server holds him; at 0.4 s (Depart) he springs, flies level with the point and lands on the front foot with the first thrust. The rear hand drives the shaft through the guiding front hand; distinct recoil between impacts; the third thrust over-extends with the blade dipping (punishable 2.42-2.8 s).",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 157,
+   "keyframes": 167,
    "file": "GeneralZhao_P1_LightningSpear.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://73671419056664",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
-    "planted_slide": 0.6746,
+    "planted_slide": 0.0,
     "blade_below_ground": 0.0,
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 78.0988,
+    "wrist_bend_max": 58.4284,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1823,
-    "hand_jerk": 0.0998,
-    "arm_in_body": 0.0003,
+    "right_pull": 0.0628,
+    "hand_jerk": 0.0885,
+    "arm_in_body": 0.0048,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.434
+     0.432
     ],
     [
      "field",
-     0.171
+     0.193
     ],
     [
      "field",
-     0.085
+     0.086
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://73671419056664"
   },
   "GeneralZhao_P1_Oath_Guandao_Art": {
    "group": "Oath",
@@ -2728,6 +2735,11 @@
      "value": "Spear"
     },
     {
+     "time": 0.4,
+     "name": "FootstepR",
+     "value": "Launch"
+    },
+    {
      "time": 0.62,
      "name": "TrailOn",
      "value": "1"
@@ -2798,32 +2810,32 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_LightningSpear: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 152,
+   "keyframes": 159,
    "file": "GeneralZhao_P1_Oath_LightningSpear.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://73610670043216",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0208,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
-    "planted_slide": 0.6746,
+    "planted_slide": 0.0,
     "blade_below_ground": 0.0,
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 79.0259,
+    "wrist_bend_max": 54.6476,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.2433,
-    "hand_jerk": 0.1613,
-    "arm_in_body": 0.0257,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0909,
+    "arm_in_body": 0.0205,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.435
+     0.433
     ],
     [
      "field",
@@ -2831,7 +2843,105 @@
     ],
     [
      "field",
+     0.084
+    ],
+    [
+     "field",
      0.085
+    ]
+   ],
+   "stale_asset_id": "rbxassetid://73610670043216"
+  },
+  "GeneralZhao_P1_Oath_Pursuit": {
+   "group": "Oath",
+   "action": "Pursuit",
+   "length": 1.9,
+   "loop": false,
+   "priority": "Action",
+   "contacts": [
+    1.0
+   ],
+   "markers": [
+    {
+     "time": 0.3,
+     "name": "Charge",
+     "value": "Pursuit"
+    },
+    {
+     "time": 0.6,
+     "name": "FootstepR",
+     "value": "Launch"
+    },
+    {
+     "time": 0.94,
+     "name": "TrailOn",
+     "value": "1"
+    },
+    {
+     "time": 1.0,
+     "name": "FootstepL",
+     "value": "Plant"
+    },
+    {
+     "time": 1.0,
+     "name": "ImpactFX",
+     "value": "1"
+    },
+    {
+     "time": 1.1,
+     "name": "FootstepR",
+     "value": "Plant"
+    },
+    {
+     "time": 1.12,
+     "name": "TrailOff",
+     "value": "1"
+    },
+    {
+     "time": 1.4,
+     "name": "Recovery",
+     "value": ""
+    }
+   ],
+   "timing_source": "BossTactics Pursuit: Kind Leap, Motion Lunge, windup 1.0; Depart 0.6 (TRAVEL_CLIPS.md)",
+   "playback_hook": "NEW: BossAnimationRules tries <Look>_P1_Oath_<Action> first while AsuraBossEnraged is set",
+   "wiring": "needs-hook",
+   "notes": "Oath posture layer over GeneralZhao_P1_Pursuit: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
+   "nominal_ground_speed_scale1": 0.0,
+   "keyframes": 111,
+   "file": "GeneralZhao_P1_Oath_Pursuit.rbxmx",
+   "uploaded": false,
+   "asset_id": null,
+   "validation": {
+    "grip_error": 0.0208,
+    "right_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_below_ground": 0.0,
+    "shaft_in_body": 0.0,
+    "tip_distance_min": 9.2416,
+    "tip_distance_max": 9.2416,
+    "wrist_bend_max": 49.0588,
+    "loop_seam_deg": 0.0,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0346,
+    "arm_in_body": 0.0,
+    "shaft_in_body_frames": []
+   },
+   "problems": [],
+   "key_repairs": [
+    [
+     "field",
+     0.381
+    ],
+    [
+     "field",
+     0.095
+    ],
+    [
+     "field",
+     0.094
     ],
     [
      "field",
@@ -2980,12 +3090,12 @@
    ],
    "markers": [
     {
-     "time": 0.35,
+     "time": 0.3,
      "name": "Charge",
      "value": "Quickstep"
     },
     {
-     "time": 0.8,
+     "time": 0.6,
      "name": "FootstepR",
      "value": "Launch"
     },
@@ -3005,7 +3115,7 @@
      "value": "1"
     },
     {
-     "time": 1.14,
+     "time": 1.1,
      "name": "FootstepL",
      "value": "Plant"
     },
@@ -3025,10 +3135,10 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_ThunderQuickstep: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 97,
+   "keyframes": 106,
    "file": "GeneralZhao_P1_Oath_ThunderQuickstep.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://139856362667978",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0208,
     "right_reach": 0.0,
@@ -3039,32 +3149,45 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 65.4137,
+    "wrist_bend_max": 58.5911,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1339,
-    "hand_jerk": 0.2392,
-    "arm_in_body": 0.0088,
+    "right_pull": 0.0909,
+    "hand_jerk": 0.1643,
+    "arm_in_body": 0.0111,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
-     "field",
-     0.5
+     0.33,
+     "blade lifted off the floor"
+    ],
+    [
+     0.52,
+     "blade lifted off the floor"
+    ],
+    [
+     0.6,
+     "blade lifted off the floor"
     ],
     [
      "field",
-     0.293
+     0.499
     ],
     [
      "field",
-     0.098
+     0.477
     ],
     [
      "field",
-     0.081
+     0.095
+    ],
+    [
+     "field",
+     0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://139856362667978"
   },
   "GeneralZhao_P1_Oath_WalkForward": {
    "group": "Oath",
@@ -3181,6 +3304,103 @@
     [
      "field",
      0.0
+    ]
+   ]
+  },
+  "GeneralZhao_P1_Pursuit": {
+   "group": "Resolver",
+   "action": "Pursuit",
+   "length": 1.9,
+   "loop": false,
+   "priority": "Action",
+   "contacts": [
+    1.0
+   ],
+   "markers": [
+    {
+     "time": 0.3,
+     "name": "Charge",
+     "value": "Pursuit"
+    },
+    {
+     "time": 0.6,
+     "name": "FootstepR",
+     "value": "Launch"
+    },
+    {
+     "time": 0.94,
+     "name": "TrailOn",
+     "value": "1"
+    },
+    {
+     "time": 1.0,
+     "name": "FootstepL",
+     "value": "Plant"
+    },
+    {
+     "time": 1.0,
+     "name": "ImpactFX",
+     "value": "1"
+    },
+    {
+     "time": 1.1,
+     "name": "FootstepR",
+     "value": "Plant"
+    },
+    {
+     "time": 1.12,
+     "name": "TrailOff",
+     "value": "1"
+    },
+    {
+     "time": 1.4,
+     "name": "Recovery",
+     "value": ""
+    }
+   ],
+   "timing_source": "BossTactics Pursuit: Kind Leap, Motion Lunge, windup 1.0; Depart 0.6 (TRAVEL_CLIPS.md)",
+   "playback_hook": "resolve(Pursuit) = GeneralZhao_P1_Pursuit (was the Strike fallback, played over a glide)",
+   "wiring": "needs-id",
+   "notes": "Crouches with the blade cocked high while the server holds him, springs at 0.6 s, arches in the air and lands on the overhead chop at 1.0 s, front foot first; absorbs, recovers to guard.",
+   "nominal_ground_speed_scale1": 0.0,
+   "keyframes": 109,
+   "file": "GeneralZhao_P1_Pursuit.rbxmx",
+   "uploaded": false,
+   "asset_id": null,
+   "validation": {
+    "grip_error": 0.0,
+    "right_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_below_ground": 0.0,
+    "shaft_in_body": 0.0,
+    "tip_distance_min": 9.2416,
+    "tip_distance_max": 9.2416,
+    "wrist_bend_max": 49.9283,
+    "loop_seam_deg": 0.0,
+    "right_pull": 0.0,
+    "hand_jerk": 0.1496,
+    "arm_in_body": 0.007,
+    "shaft_in_body_frames": []
+   },
+   "problems": [],
+   "key_repairs": [
+    [
+     "field",
+     0.38
+    ],
+    [
+     "field",
+     0.096
+    ],
+    [
+     "field",
+     0.094
+    ],
+    [
+     "field",
+     0.092
     ]
    ]
   },
@@ -3654,12 +3874,12 @@
    ],
    "markers": [
     {
-     "time": 0.35,
+     "time": 0.3,
      "name": "Charge",
      "value": "Quickstep"
     },
     {
-     "time": 0.8,
+     "time": 0.6,
      "name": "FootstepR",
      "value": "Launch"
     },
@@ -3679,7 +3899,7 @@
      "value": "1"
     },
     {
-     "time": 1.14,
+     "time": 1.1,
      "name": "FootstepL",
      "value": "Plant"
     },
@@ -3697,12 +3917,12 @@
    "timing_source": "BossAttackCatalog Zhao.ThunderQuickstep: windup 1.0 (ShieldCharge, Motion Lunge)",
    "playback_hook": "Telegraph cue -> BossAnimations.action; NEW: contact phase-locked to the cue's impact",
    "wiring": "needs-hook",
-   "notes": "Lowered centre with the blade trailing low behind, rear foot loads, explosive drive (the server carries him), rising diagonal guandao finish across the body, controlled stop. No teleport.",
+   "notes": "Lowered centre with the blade trailing low behind, rear foot loads, explosive drive at 0.6 s (Depart: the server carries him in one bound, both feet off the ground), rising diagonal guandao finish across the body, controlled stop. No teleport.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 95,
+   "keyframes": 106,
    "file": "GeneralZhao_P1_ThunderQuickstep.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://135881005810178",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3713,32 +3933,33 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 68.876,
+    "wrist_bend_max": 67.3034,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0788,
-    "hand_jerk": 0.24,
-    "arm_in_body": 0.0187,
+    "right_pull": 0.0468,
+    "hand_jerk": 0.2316,
+    "arm_in_body": 0.0078,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.5
+     0.499
     ],
     [
      "field",
-     0.391
+     0.297
     ],
     [
      "field",
-     0.083
+     0.177
     ],
     [
      "field",
-     0.0
+     0.095
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://135881005810178"
   },
   "GeneralZhao_P1_Transform": {
    "group": "Resolver",
@@ -3836,33 +4057,33 @@
   "GeneralZhao_P1_TurnLeft": {
    "group": "State",
    "action": "TurnLeft",
-   "length": 0.7,
-   "loop": false,
+   "length": 0.9,
+   "loop": true,
    "priority": "Movement",
    "contacts": [],
    "markers": [
     {
-     "time": 0.36,
+     "time": 0.0,
      "name": "FootstepL",
      "value": ""
     },
     {
-     "time": 0.62,
+     "time": 0.45,
      "name": "FootstepR",
      "value": ""
     }
    ],
-   "timing_source": "Authored 0.7 s for a 90 degree turn by the server",
-   "playback_hook": "NEW: play when the server turns the boss more than 45 degrees while standing (facing delta)",
-   "wiring": "needs-hook",
-   "notes": "Feet stay planted on the ground while the server turns the root, then re-step; guard held.",
+   "timing_source": "Loop 0.9 s at 220 degrees per second, speed 1 (BossAnimationRules.TurnRate)",
+   "playback_hook": "BossAnimationRules.turning: plays while the server turns him on the spot (Rules.Turns)",
+   "wiring": "hooked",
+   "notes": "Steps round under the turn instead of pivoting on planted feet; guard and point held, hips lead the chest.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 43,
+   "keyframes": 51,
    "file": "GeneralZhao_P1_TurnLeft.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://78096520157110",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0,
+    "grip_error": 0.0343,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -3871,61 +4092,45 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 53.2627,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0035,
+    "hand_jerk": 0.0001,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": [
-    [
-     "field",
-     0.165
-    ],
-    [
-     "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
-    ]
-   ]
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://78096520157110"
   },
   "GeneralZhao_P1_TurnRight": {
    "group": "State",
    "action": "TurnRight",
-   "length": 0.7,
-   "loop": false,
+   "length": 0.9,
+   "loop": true,
    "priority": "Movement",
    "contacts": [],
    "markers": [
     {
-     "time": 0.36,
+     "time": 0.0,
      "name": "FootstepR",
      "value": ""
     },
     {
-     "time": 0.62,
+     "time": 0.45,
      "name": "FootstepL",
      "value": ""
     }
    ],
-   "timing_source": "Authored 0.7 s for a 90 degree turn by the server",
-   "playback_hook": "NEW: play when the server turns the boss more than 45 degrees while standing (facing delta)",
-   "wiring": "needs-hook",
-   "notes": "Feet stay planted on the ground while the server turns the root, then re-step; guard held.",
+   "timing_source": "Loop 0.9 s at 220 degrees per second, speed 1 (BossAnimationRules.TurnRate)",
+   "playback_hook": "BossAnimationRules.turning: plays while the server turns him on the spot (Rules.Turns)",
+   "wiring": "hooked",
+   "notes": "Steps round under the turn instead of pivoting on planted feet; guard and point held, hips lead the chest.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 43,
+   "keyframes": 51,
    "file": "GeneralZhao_P1_TurnRight.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://130127773789747",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3936,32 +4141,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 42.3226,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1365,
-    "hand_jerk": 0.0063,
-    "arm_in_body": 0.0089,
+    "right_pull": 0.0749,
+    "hand_jerk": 0.0004,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": [
-    [
-     "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
-    ]
-   ]
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://130127773789747"
   },
   "GeneralZhao_P1_WalkBackward": {
    "group": "State",
@@ -4068,5 +4257,5 @@
  "space": "HumanoidRootPart, +X right +Y up -Z forward",
  "weapon_binding": "LooksDuelists RightHand pieces; tip 9.40 studs from the RightHand centre at scale 1 (target 9.2 +/- 0.5); animation never moves the binding",
  "in_place": "Root translation only shifts weight and height; the server owns all travel and facing",
- "upload_status": "59 of 59 clips published (ids in published.json, bound through AsuraBossAnimations.model.json)."
+ "upload_status": "52 of 61 clips published (ids in published.json, bound through AsuraBossAnimations.model.json). Rebaked since upload, re-upload: GeneralZhao_P1_IronCharge, GeneralZhao_P1_LightningSpear, GeneralZhao_P1_Oath_LightningSpear, GeneralZhao_P1_Oath_ThunderQuickstep, GeneralZhao_P1_ThunderQuickstep, GeneralZhao_P1_TurnLeft, GeneralZhao_P1_TurnRight"
 }

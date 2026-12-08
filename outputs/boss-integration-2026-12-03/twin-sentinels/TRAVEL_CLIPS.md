@@ -59,17 +59,22 @@ negative pitch, so they fold forward into the hit (Pursuit arches back only at i
 published Zhao clips, and the Oath layer, still carry the backward lean. That is a follow-up: re-sign them, then
 republish. The Ox's library (`bull_lib`) leans forward correctly.
 
-**Paused 20:24, 8 Dec (creator). Where it stopped (all uncommitted in the shared checkout):**
-- Ox: `bull_clips.py` and its nine rebaked or new rbxmx are done and validated (rigidity 49/0).
-- Zhao: `states.py` (turns) and `clips.py` (travel clips, forward lean). Exports: Pursuit, ThunderQuickstep, IronCharge,
-  TurnLeft and TurnRight are OK. LightningSpear still fails one check, a 0.05 shaft graze into the UpperTorso on the
-  belly thrust at 1.5 s (`thrust(0.08, 0.05, 0.12)`).
-- Next steps: clear that graze (try the belly thrust's chest at +8 or `drop` 0.2), then export the Oath versions
-  (Pursuit, LightningSpear, ThunderQuickstep). Then run the rigidity test on `assets/animations/general_zhao` and the
-  airborne check (both feet clear from Depart to the contact). Then the heavy.lock 48 previews, claimed on kense's 47
-  release. Then the upload, the ledgers and the registry, the Rules entries (Contacts `Pursuit = { 1.0 }` for both
-  looks; Turns for GeneralZhao and IronBull, built from HEAD plus these hunks, since the Titan's session has uncommitted
-  edits in that file), the test counts, verify_all and the commit.
+**Status 00:25, 9 Dec (resumed):** every clip is authored and passes its export checks, and nothing is uploaded yet.
+- Rigidity passes: 408 clips, 0 failures.
+- Both feet are clear from Depart to the contact. The lowest lift is 0.09, on Zhao's LightningSpear, and 0.053 on the Ox.
+- LightningSpear's thrusts drive from the hips: the pelvis pitches forward and the chest stays near upright over the
+  haft. A forward fold of the chest lays the ribs on the haft, as the shaft checks showed.
+- The Ox has no Blender preview on Windows, because `Bull_v1_Game.glb` and `pieces.json` are Mac-era build outputs.
+  Its visual check is the Studio recording after upload.
+
+**Next:**
+- heavy.lock 48: Zhao's contact sheets, then verify_all, then the commit.
+- The upload slot.
+- The ledgers and the registry.
+- The Rules entries: Contacts `Pursuit = { 1.0 }` for both looks, and Turns for GeneralZhao and IronBull.
+- The test counts.
+- A Studio check, recorded and critiqued by agy.
+- The server's `Depart`, which Combat Systems owns.
 
 ## 2. Turning
 
