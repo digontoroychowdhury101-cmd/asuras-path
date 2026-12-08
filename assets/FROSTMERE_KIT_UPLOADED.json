@@ -189,12 +189,26 @@
       "source": "assets/source/overworld/upload/frostmere/Frost_Grass_Tuft_A.glb",
       "uploaded": "2026-11-21"
     },
+    "Frost_Grass_Tuft_A_One": {
+      "assetId": "rbxassetid://115594031726404",
+      "moderationState": "Approved",
+      "operationId": "6211d923-846d-4bb8-99db-9303c68cf94e",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Grass_Tuft_A_One.glb",
+      "uploaded": "2026-12-08"
+    },
     "Frost_Grass_Tuft_B": {
       "assetId": "rbxassetid://84615344831954",
       "moderationState": "Approved",
       "operationId": "30d2da14-f61f-4f7a-a2c8-eca3786288c5",
       "source": "assets/source/overworld/upload/frostmere/Frost_Grass_Tuft_B.glb",
       "uploaded": "2026-11-21"
+    },
+    "Frost_Grass_Tuft_B_One": {
+      "assetId": "rbxassetid://92259209988873",
+      "moderationState": "Approved",
+      "operationId": "bc6fb816-5007-4f07-896f-ee1e259d955a",
+      "source": "assets/source/overworld/upload/frostmere/Frost_Grass_Tuft_B_One.glb",
+      "uploaded": "2026-12-08"
     },
     "Frost_Ice_Shards_A": {
       "assetId": "rbxassetid://135325793038383",
@@ -265,6 +279,27 @@
       "operationId": "95bc2c3d-2aa4-4564-9a8a-a651c158af28",
       "source": "assets/source/overworld/upload/frostmere/Frost_Obs_RibBroken.glb",
       "uploaded": "2026-12-05"
+    },
+    "Frost_OssuaryBellTower": {
+      "assetId": "rbxassetid://123765579963408",
+      "moderationState": "Approved",
+      "operationId": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6",
+      "source": "assets/source/overworld/upload/frostmere/Frost_OssuaryBellTower__p1.glb",
+      "uploaded": "2026-12-08"
+    },
+    "Frost_OssuaryGreatBell": {
+      "assetId": "rbxassetid://70970925216740",
+      "moderationState": "Approved",
+      "operationId": "41aab320-da73-426c-beed-c54d08558f99",
+      "source": "assets/source/overworld/upload/frostmere/Frost_OssuaryGreatBell.glb",
+      "uploaded": "2026-12-08"
+    },
+    "Frost_OssuaryMourningBell": {
+      "assetId": "rbxassetid://92563024700246",
+      "moderationState": "Approved",
+      "operationId": "f3a0c365-e4c0-48d0-80b9-cabc0b0d29a8",
+      "source": "assets/source/overworld/upload/frostmere/Frost_OssuaryMourningBell.glb",
+      "uploaded": "2026-12-08"
     },
     "Frost_Prayer_Flags": {
       "assetId": "rbxassetid://80614695242457",
@@ -1440,6 +1475,23 @@
         }
       }
     },
+    "Frost_Grass_Tuft_A_One": {
+      "Frost_Grass_Tuft_A_One__Blades": {
+        "ColorMap": "rbxassetid://106265393200634",
+        "MeshId": "rbxassetid://88229480239876",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://74253128478303",
+        "RoughnessMap": "rbxassetid://121241759575555",
+        "center": [
+          0,
+          1.46,
+          0
+        ],
+        "operations": {
+          "Asset": "6211d923-846d-4bb8-99db-9303c68cf94e"
+        }
+      }
+    },
     "Frost_Grass_Tuft_B": {
       "Frost_Grass_Tuft_B__Blades": {
         "ColorMap": "rbxassetid://82107874096140",
@@ -1469,6 +1521,23 @@
         ],
         "operations": {
           "Asset": "30d2da14-f61f-4f7a-a2c8-eca3786288c5"
+        }
+      }
+    },
+    "Frost_Grass_Tuft_B_One": {
+      "Frost_Grass_Tuft_B_One__Blades": {
+        "ColorMap": "rbxassetid://123135029239858",
+        "MeshId": "rbxassetid://132155259160622",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://93318898902671",
+        "RoughnessMap": "rbxassetid://106732321904041",
+        "center": [
+          0,
+          2.46,
+          0
+        ],
+        "operations": {
+          "Asset": "bc6fb816-5007-4f07-896f-ee1e259d955a"
         }
       }
     },
@@ -1939,6 +2008,610 @@
         ],
         "operations": {
           "Asset": "95bc2c3d-2aa4-4564-9a8a-a651c158af28"
+        }
+      }
+    },
+    "Frost_OssuaryBellTower": {
+      "Frost_OssuaryBellTower__Bone_Frieze": {
+        "ColorMap": "rbxassetid://77123533495553",
+        "MeshId": "rbxassetid://99897465327619",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://99127954285350",
+        "RoughnessMap": "rbxassetid://75500197163925",
+        "center": [
+          -0.7559,
+          177.0,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Bone_Porch": {
+        "ColorMap": "rbxassetid://77123533495553",
+        "MeshId": "rbxassetid://110488203681278",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://99127954285350",
+        "RoughnessMap": "rbxassetid://75500197163925",
+        "center": [
+          -0.7559,
+          24.1065,
+          -97.2861
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Bone_Ribs": {
+        "ColorMap": "rbxassetid://77123533495553",
+        "MeshId": "rbxassetid://76432857606156",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://99127954285350",
+        "RoughnessMap": "rbxassetid://75500197163925",
+        "center": [
+          -0.7559,
+          101.21,
+          -35.1173
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Bronze": {
+        "ColorMap": "rbxassetid://86004363372051",
+        "MeshId": "rbxassetid://77351208449595",
+        "MetalnessMap": "rbxassetid://119331083558462",
+        "NormalMap": "rbxassetid://140374266401172",
+        "RoughnessMap": "rbxassetid://76211398511834",
+        "center": [
+          -0.7559,
+          181.0,
+          -61.0873
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Glow_Lanterns": {
+        "ColorMap": "rbxassetid://86216568168825",
+        "MeshId": "rbxassetid://82984317814409",
+        "MetalnessMap": "rbxassetid://116537543236909",
+        "NormalMap": "rbxassetid://126800588613424",
+        "RoughnessMap": "rbxassetid://99215107632884",
+        "center": [
+          -0.7559,
+          135.9883,
+          -62.1882
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Ice_Back": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://117109017884813",
+        "MeshId": "rbxassetid://74846605929000",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://126350110454145",
+        "RoughnessMap": "rbxassetid://107187302163244",
+        "center": [
+          -1.6757,
+          130.85,
+          52.1103
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Ice_Cascades": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://117109017884813",
+        "MeshId": "rbxassetid://139747239172797",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://126350110454145",
+        "RoughnessMap": "rbxassetid://107187302163244",
+        "center": [
+          -0.9359,
+          183.0223,
+          -27.9527
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Ice_Flanks": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://117109017884813",
+        "MeshId": "rbxassetid://112662175806604",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://126350110454145",
+        "RoughnessMap": "rbxassetid://107187302163244",
+        "center": [
+          -0.6474,
+          101.15,
+          9.6544
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Ice_Fringe": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://117109017884813",
+        "MeshId": "rbxassetid://80180179531215",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://126350110454145",
+        "RoughnessMap": "rbxassetid://107187302163244",
+        "center": [
+          -0.7334,
+          180.8789,
+          -28.1452
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Iron": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://128099630082801",
+        "MeshId": "rbxassetid://89255986033552",
+        "MetalnessMap": "rbxassetid://128811538712640",
+        "NormalMap": "rbxassetid://133901059116195",
+        "RoughnessMap": "rbxassetid://130294325664760",
+        "center": [
+          -0.7559,
+          151.1904,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Oak_Frame": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://98870954884250",
+        "MeshId": "rbxassetid://71839432875423",
+        "MetalnessMap": "rbxassetid://128811538712640",
+        "NormalMap": "rbxassetid://90498903060056",
+        "RoughnessMap": "rbxassetid://71369666009301",
+        "center": [
+          -0.7559,
+          292.6,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Rope": {
+        "ColorMap": "rbxassetid://124508926186094",
+        "MeshId": "rbxassetid://108920207664706",
+        "MetalnessMap": "rbxassetid://128811538712640",
+        "NormalMap": "rbxassetid://78042176583169",
+        "RoughnessMap": "rbxassetid://81545947567884",
+        "center": [
+          -16.7775,
+          276.8032,
+          -24.8121
+        ],
+        "operations": {
+          "Asset": "f6cf8e5d-5f81-475c-9d7e-f8b0f88dd2e6"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_PorchLo0": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://107750514721541",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          2.8908,
+          28.9659,
+          -96.8993
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_PorchLo1": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://74550924517012",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          -8.7327,
+          41.7924,
+          -103.0771
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_PorchSkull": {
+        "Asset": "rbxassetid://73346591443208",
+        "ColorMap": "rbxassetid://104692601119071",
+        "MeshId": "rbxassetid://131893489838134",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://95263474452311",
+        "RoughnessMap": "rbxassetid://121928347735386",
+        "center": [
+          -0.7559,
+          35.4261,
+          -103.1778
+        ],
+        "operations": {
+          "Asset": "3d8d8478-1ef9-4db2-b80e-2147dae4e7a3"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_WindowsLo0": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://102912044772402",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          4.5071,
+          85.8727,
+          -69.1777
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_WindowsLo1": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://135573487857330",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          -2.3028,
+          125.7704,
+          -66.2348
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_WindowsLo2": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://130218570797517",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          -2.3051,
+          196.14,
+          -60.2369
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_WindowsLo3": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://103570470349474",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          2.1573,
+          229.4849,
+          -57.1803
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Skull_WindowsLo4": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://112710905777877",
+        "MeshId": "rbxassetid://107641150757747",
+        "MetalnessMap": "rbxassetid://71967325416364",
+        "NormalMap": "rbxassetid://100484848087180",
+        "RoughnessMap": "rbxassetid://103098086988782",
+        "center": [
+          -13.8583,
+          229.4849,
+          -57.1809
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Snow": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://79499037312988",
+        "MeshId": "rbxassetid://132100473219893",
+        "MetalnessMap": "rbxassetid://128811538712640",
+        "NormalMap": "rbxassetid://97540411446775",
+        "RoughnessMap": "rbxassetid://93738889952544",
+        "center": [
+          -0.7559,
+          171.575,
+          -14.8873
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Belfry": {
+        "Asset": "rbxassetid://133838489074379",
+        "ColorMap": "rbxassetid://113873702773645",
+        "MeshId": "rbxassetid://120486437644073",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://131319849322124",
+        "RoughnessMap": "rbxassetid://78913066566472",
+        "center": [
+          -0.7559,
+          284.0,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "13069ad8-b88b-4b9d-8b93-ffbbf0a2a80e"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Crown": {
+        "Asset": "rbxassetid://133838489074379",
+        "ColorMap": "rbxassetid://113873702773645",
+        "MeshId": "rbxassetid://86610554047112",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://131319849322124",
+        "RoughnessMap": "rbxassetid://78913066566472",
+        "center": [
+          -0.7559,
+          325.0,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "13069ad8-b88b-4b9d-8b93-ffbbf0a2a80e"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_PlinthFlanks": {
+        "Asset": "rbxassetid://92749877493340",
+        "ColorMap": "rbxassetid://73097382895853",
+        "MeshId": "rbxassetid://81643831537544",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://98028598182394",
+        "RoughnessMap": "rbxassetid://132024055290886",
+        "center": [
+          0.0,
+          17.7137,
+          -14.1873
+        ],
+        "operations": {
+          "Asset": "713a8dec-5e5b-4d45-b95b-5ea9c657e6e0"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_PlinthFront": {
+        "Asset": "rbxassetid://92749877493340",
+        "ColorMap": "rbxassetid://73097382895853",
+        "MeshId": "rbxassetid://77697565727926",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://98028598182394",
+        "RoughnessMap": "rbxassetid://132024055290886",
+        "center": [
+          -0.7559,
+          25.0,
+          -15.5873
+        ],
+        "operations": {
+          "Asset": "713a8dec-5e5b-4d45-b95b-5ea9c657e6e0"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Stage0": {
+        "Asset": "rbxassetid://133838489074379",
+        "ColorMap": "rbxassetid://113873702773645",
+        "MeshId": "rbxassetid://93599001125735",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://131319849322124",
+        "RoughnessMap": "rbxassetid://78913066566472",
+        "center": [
+          -0.7559,
+          77.25,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "13069ad8-b88b-4b9d-8b93-ffbbf0a2a80e"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Stage1": {
+        "Asset": "rbxassetid://133838489074379",
+        "ColorMap": "rbxassetid://113873702773645",
+        "MeshId": "rbxassetid://79671942159167",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://131319849322124",
+        "RoughnessMap": "rbxassetid://78913066566472",
+        "center": [
+          -0.7559,
+          161.25,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "13069ad8-b88b-4b9d-8b93-ffbbf0a2a80e"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Stage2": {
+        "Asset": "rbxassetid://133838489074379",
+        "ColorMap": "rbxassetid://113873702773645",
+        "MeshId": "rbxassetid://127777455804437",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://131319849322124",
+        "RoughnessMap": "rbxassetid://78913066566472",
+        "center": [
+          -0.7559,
+          228.25,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "13069ad8-b88b-4b9d-8b93-ffbbf0a2a80e"
+        }
+      },
+      "Frost_OssuaryBellTower__Stone_Stair": {
+        "Asset": "rbxassetid://105703166951402",
+        "ColorMap": "rbxassetid://110536376793691",
+        "MeshId": "rbxassetid://80672202376989",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://102491506732770",
+        "RoughnessMap": "rbxassetid://75998124026855",
+        "center": [
+          -0.7559,
+          132.1287,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "1d78a360-be04-44f8-9a26-948b5ee21ea9"
+        }
+      },
+      "Frost_OssuaryBellTower__Trim_Lower": {
+        "Asset": "rbxassetid://105703166951402",
+        "ColorMap": "rbxassetid://110536376793691",
+        "MeshId": "rbxassetid://133859899421623",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://102491506732770",
+        "RoughnessMap": "rbxassetid://75998124026855",
+        "center": [
+          -0.7559,
+          87.1,
+          -28.2823
+        ],
+        "operations": {
+          "Asset": "1d78a360-be04-44f8-9a26-948b5ee21ea9"
+        }
+      },
+      "Frost_OssuaryBellTower__Trim_Middle": {
+        "Asset": "rbxassetid://105703166951402",
+        "ColorMap": "rbxassetid://110536376793691",
+        "MeshId": "rbxassetid://130416405125376",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://102491506732770",
+        "RoughnessMap": "rbxassetid://75998124026855",
+        "center": [
+          -0.7559,
+          168.1,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "1d78a360-be04-44f8-9a26-948b5ee21ea9"
+        }
+      },
+      "Frost_OssuaryBellTower__Trim_Plinth": {
+        "Asset": "rbxassetid://99110072962175",
+        "ColorMap": "rbxassetid://110536376793691",
+        "MeshId": "rbxassetid://110298841728215",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://102491506732770",
+        "RoughnessMap": "rbxassetid://75998124026855",
+        "center": [
+          -0.7559,
+          28.9,
+          -17.1873
+        ],
+        "operations": {
+          "Asset": "548e1db7-fd54-4f28-90f7-663d6397af58"
+        }
+      },
+      "Frost_OssuaryBellTower__Trim_Upper": {
+        "Asset": "rbxassetid://99110072962175",
+        "ColorMap": "rbxassetid://110536376793691",
+        "MeshId": "rbxassetid://81696036588161",
+        "MetalnessMap": "rbxassetid://115891003980728",
+        "NormalMap": "rbxassetid://102491506732770",
+        "RoughnessMap": "rbxassetid://75998124026855",
+        "center": [
+          -0.7559,
+          270.9,
+          -28.1873
+        ],
+        "operations": {
+          "Asset": "548e1db7-fd54-4f28-90f7-663d6397af58"
+        }
+      },
+      "Frost_OssuaryBellTower__Void": {
+        "Asset": "rbxassetid://119322383405355",
+        "ColorMap": "rbxassetid://134161415166980",
+        "MeshId": "rbxassetid://120827902983586",
+        "MetalnessMap": "rbxassetid://116537543236909",
+        "NormalMap": "rbxassetid://87837612582663",
+        "RoughnessMap": "rbxassetid://72772052401100",
+        "center": [
+          -0.7559,
+          13.5,
+          -99.2373
+        ],
+        "operations": {
+          "Asset": "16456d07-8860-447b-8418-452fb8b22fda"
+        }
+      }
+    },
+    "Frost_OssuaryGreatBell": {
+      "Frost_OssuaryGreatBell__Bronze": {
+        "ColorMap": "rbxassetid://108335825822845",
+        "MeshId": "rbxassetid://112769014692073",
+        "MetalnessMap": "rbxassetid://118931666583497",
+        "NormalMap": "rbxassetid://74496715738146",
+        "RoughnessMap": "rbxassetid://115806654597788",
+        "center": [
+          0,
+          12,
+          0
+        ],
+        "operations": {
+          "Asset": "41aab320-da73-426c-beed-c54d08558f99"
+        }
+      },
+      "Frost_OssuaryGreatBell__Fittings": {
+        "ColorMap": "rbxassetid://106505062178111",
+        "MeshId": "rbxassetid://74525466239879",
+        "MetalnessMap": "rbxassetid://119331083558462",
+        "NormalMap": "rbxassetid://106565123272229",
+        "RoughnessMap": "rbxassetid://76211398511834",
+        "center": [
+          0,
+          25.56,
+          -0.03
+        ],
+        "operations": {
+          "Asset": "41aab320-da73-426c-beed-c54d08558f99"
+        }
+      }
+    },
+    "Frost_OssuaryMourningBell": {
+      "Frost_OssuaryMourningBell__Bronze": {
+        "ColorMap": "rbxassetid://108335825822845",
+        "MeshId": "rbxassetid://86382575452991",
+        "MetalnessMap": "rbxassetid://118931666583497",
+        "NormalMap": "rbxassetid://74496715738146",
+        "RoughnessMap": "rbxassetid://115806654597788",
+        "center": [
+          0,
+          2.8,
+          0
+        ],
+        "operations": {
+          "Asset": "f3a0c365-e4c0-48d0-80b9-cabc0b0d29a8"
+        }
+      },
+      "Frost_OssuaryMourningBell__Fittings": {
+        "ColorMap": "rbxassetid://106505062178111",
+        "MeshId": "rbxassetid://95967146817072",
+        "MetalnessMap": "rbxassetid://119331083558462",
+        "NormalMap": "rbxassetid://106565123272229",
+        "RoughnessMap": "rbxassetid://76211398511834",
+        "center": [
+          0,
+          6.61,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "f3a0c365-e4c0-48d0-80b9-cabc0b0d29a8"
         }
       }
     },

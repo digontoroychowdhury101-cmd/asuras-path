@@ -99,6 +99,36 @@ def white_tint(frames):
     return out
 
 
+def crop_union(frames, border=0.02, thresh=1.0 / 255.0):
+    """Crop every frame to one square around the union of visible alpha.
+
+    The same box for all frames keeps the effect's size and position steady across
+    the sheet, while the cells hold the effect instead of empty render space.
+    border is a fraction of the box side added on each edge. Parts of the square
+    outside the frame are filled with clear pixels.
+    """
+    h, w = frames[0].shape[:2]
+    seen = np.zeros((h, w), dtype=bool)
+    for f in frames:
+        seen |= f[..., 3] > thresh
+    if not seen.any():
+        return list(frames)
+    ys, xs = np.nonzero(seen)
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    side = max(y1 - y0, x1 - x0)
+    side = int(np.ceil(side * (1 + 2 * border)))
+    cy, cx = (y0 + y1) / 2.0, (x0 + x1) / 2.0
+    top, left = int(round(cy - side / 2.0)), int(round(cx - side / 2.0))
+    out = []
+    for f in frames:
+        canvas = np.zeros((side, side, f.shape[2]), dtype=f.dtype)
+        sy0, sx0 = max(top, 0), max(left, 0)
+        sy1, sx1 = min(top + side, h), min(left + side, w)
+        canvas[sy0 - top:sy1 - top, sx0 - left:sx1 - left] = f[sy0:sy1, sx0:sx1]
+        out.append(canvas)
+    return out
+
+
 def fit_frame(frame, cell, pad):
     avail = cell - 2 * pad
     if avail < 1:
@@ -258,6 +288,8 @@ def build_parser():
                    help="crossfade the last K frames into the first K, then drop the first K")
     p.add_argument("--tint-white", dest="tint_white", action="store_true",
                    help="also write NAME_white_NN.png: RGB = luminance scaled so max is 1, alpha kept, so the game can tint it")
+    p.add_argument("--crop", action="store_true",
+                   help="crop all frames to one square around the union of their visible alpha before packing")
     p.add_argument("--lint", nargs="+", metavar="PNG", help="lint existing sheets and exit (uses the .json sidecar if found)")
     p.add_argument("--margin", type=int, default=4, help="edge margin in px for lint (default 4)")
     p.add_argument("--slash", action="store_true", help="also check that elongated shapes taper at both ends")
@@ -301,6 +333,8 @@ def run_pack(args):
     n_in = len(frames)
     if args.loop:
         frames = crossfade_loop(frames, args.loop)
+    if args.crop:
+        frames = crop_union(frames)
     os.makedirs(args.out, exist_ok=True)
     sheets, counts = pack(frames, args.grid, args.size, args.pad)
     written = []
@@ -314,7 +348,7 @@ def run_pack(args):
         "frames_in": n_in, "frames_total": len(frames),
         "sheets": written, "frames_per_sheet": counts,
         "FlipbookLayout": LAYOUTS[args.grid], "FlipbookFramerate": args.fps,
-        "loop_crossfade": args.loop,
+        "loop_crossfade": args.loop, "crop_union": bool(args.crop),
     }
     if args.tint_white:
         wsheets, _ = pack(white_tint(frames), args.grid, args.size, args.pad)

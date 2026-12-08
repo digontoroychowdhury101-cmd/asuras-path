@@ -38,7 +38,31 @@ Needs numpy and Pillow (both in `work/.venv`).
 - `--tint-white` also writes `name_white_NN.png`: RGB is the luminance scaled so the brightest pixel
   is 1, alpha kept. Use it when the game should tint a layer with `ParticleEmitter.Color`.
   (This is the "white" output. `--white DIR` is the input folder.)
+- `--crop` crops every frame to one square around the union of their visible alpha before packing. The
+  effect keeps its size and place across frames, and the cells hold the effect instead of empty render space.
 - `name.json` holds grid, size, frames per sheet, `FlipbookLayout` and `FlipbookFramerate`.
+
+## Simulated smoke: `tools/vfx/blender_smoke_puff.py`
+
+A Mantaflow puff that pops, billows and spreads, rendered on black and on white for this tool. Run it under
+heavy.lock (it is a Blender sim and render, about 9 minutes on this PC's CPU):
+
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup \
+        -P tools/vfx/blender_smoke_puff.py -- --out work/vfx-flipbook/smoke_puff2 --res 104 --noise 2 --px 512 --samples 80
+    $PY tools/vfx/make_flipbook.py --black work/vfx-flipbook/smoke_puff2/black --white work/vfx-flipbook/smoke_puff2/white \
+        --out work/vfx-flipbook/smoke_puff2/sheet --name smoke_puff --start 1 --crop --tint-white --fps 16
+
+- `--preview` bakes at 48 with no noise and 24 samples (under a minute) to check the motion first.
+- What it teaches: a gas sim is incompressible, so an outward push on the smoke is removed and the
+  puff never pops. The emitter itself inflates over frames 1 to 4 instead. An open floor stops the smoke
+  pooling into a flat-bottomed block. A domain much wider than the smoke matters too: an open wall deletes
+  smoke along a straight line, which shows as a hard rectangular edge (8 Dec, run 1).
+- What it does not do yet (8 Dec, runs 2 and 3): it billows like ref07's ground dust but does not fray into
+  strands, and its coverage keeps rising to the last frame, so fade it in game with the emitter's
+  Transparency over lifetime. Stronger heat, vorticity and finer noise (run 3) made a larger, softer fog
+  ball, not strands. Strands need another method, such as particle trails advected by curl noise.
+- The world colour reaches only the camera (Light Path, Is Camera Ray). The smoke is lit by a constant grey
+  and a key sun, so the black and white passes light it the same way and the matte stays exact.
 
 ## Lint (runs after packing, or with `--lint`)
 

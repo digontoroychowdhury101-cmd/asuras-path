@@ -216,6 +216,22 @@ def main():
     s4 = json.load(open(os.path.join(out4, "flipbook.json"), encoding="utf-8"))
     check("cli --loop gives n-K frames", s4["frames_total"] == 16)
 
+    # union crop: one square box for all frames, centred on what is visible
+    a1 = np.zeros((100, 200), np.float32); a1[40:50, 60:70] = 1
+    a2 = np.zeros((100, 200), np.float32); a2[45:60, 80:100] = 1
+    cr = mf.crop_union([solid(a1), solid(a2)], border=0.0)
+    check("crop: square, side = union extent (40)", cr[0].shape[:2] == (40, 40) and cr[1].shape[:2] == (40, 40),
+          str(cr[0].shape))
+    check("crop: keeps all alpha", abs(cr[0][..., 3].sum() - a1.sum()) < 1e-3
+          and abs(cr[1][..., 3].sum() - a2.sum()) < 1e-3)
+    check("crop: same offset for every frame (relative position kept)",
+          np.argwhere(cr[1][..., 3] > 0).min(0)[1] - np.argwhere(cr[0][..., 3] > 0).min(0)[1] == 20)
+    edge = np.zeros((50, 50), np.float32); edge[0:10, 0:30] = 1
+    ce = mf.crop_union([solid(edge)], border=0.0)
+    check("crop: box past the frame edge is padded clear", ce[0].shape[:2] == (30, 30)
+          and abs(ce[0][..., 3].sum() - edge.sum()) < 1e-3)
+    check("crop: empty frames pass through", mf.crop_union([solid(np.zeros((8, 8), np.float32))])[0].shape[:2] == (8, 8))
+
     print("\n%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0
 
