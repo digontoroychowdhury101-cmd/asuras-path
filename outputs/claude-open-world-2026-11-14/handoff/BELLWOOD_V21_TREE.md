@@ -64,7 +64,15 @@ Single client, past the title and creation screens, camera held on the approach 
 - **Looks.** At graphics quality 2, 4 and 10 the tree and temple render in full: `captures/win/bellwood_v21/play_quality2_approach.jpg` and `play_quality10_approach.jpg`. Quality 2 drops the storm and reads the crown more crisply. Studio would not hold quality 1: it accepts the setting, then returns to 2 within seconds. A first frame taken at "1" showed the temple as dark stepped blocks with no tree, but that frame came seconds after the character was moved, and the tree was back once the level read 2, so it was most likely meshes still loading. Quality 1 itself is untested.
 - **Cost.** The MicroProfiler's `gpu_device_time` read 1.70 ms a frame with the tree shown, hidden (its 665 parts moved out locally), and with the camera facing away, so on this PC the counter does not separate the tree from the rest of the frame. Wall frame time is no better: Studio throttles to about 15 fps when its window is not in front. The main thread was busy about 1.2 ms a frame. No Studio measurement here stands in for a weak phone.
 
-Owed: frame time and the quality-1 look on a real low-end phone at the approach, in the Roblox app on the phone itself, and a clear-weather look at the upper roots.
+Owed: frame time and the quality-1 look on a real low-end phone at the approach, in the Roblox app on the phone itself (deferred: the creator has put mobile off for months).
+
+### Upper roots look (9 December 2026, Development on 5f435d67)
+
+Single client in Play, past the title, camera held 430 up and 150 out from the temple foot, then 170 to the right. Nothing saved or synced.
+
+- **The pale wash is the hollow's light shaft, not the bark.** `IrisShaft` (a camera-facing additive Beam from `HollowLights.IrisPupilCore` down to the lake, width 26 to 150, built in `LandmarkWorld.luau`) crosses the trunk and upper roots from the approach and tints them pale amber. With only that beam hidden on the client, the same roots read as grained grey bark with their relief intact: `captures/win/bellwood_v21/roots_front_irisshaft_on.jpg` against `roots_front_irisshaft_off.jpg`, and `roots_frontright_irisshaft_on.jpg` against `roots_frontright_irisshaft_off.jpg`.
+- **No clear-weather frame.** The game's lighting held the storm. A client override of clock, brightness, ambient, atmosphere and colour correction, set every frame, did not change the render. So these stills are in storm light, and a clear-weather look still needs a supported weather switch.
+- **Next for the shaft:** narrow its foot, raise its transparency where it passes the tree, or move its foot off the tree's line from the approach, then check the approach view again in Play.
 
 ## Steps used after the upload
 
