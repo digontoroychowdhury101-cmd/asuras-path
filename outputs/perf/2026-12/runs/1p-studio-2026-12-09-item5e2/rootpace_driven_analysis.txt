@@ -1,0 +1,8 @@
+state=done target=Workspace.AsurasPath.Entities.Sparring Phantom boss=false drive=true streaming=true mode=Enum.ModelStreamingMode.Default owner=server distance=52 rows=1203
+done=true rows=1202
+window 16.3 s, server moving 10.1 s, client frames 1202 (0 with the root streamed out)
+client position changes 650: 39.8/s over the window, 64.6/s of server movement
+change gap ms p50 17.0 p90 18.0 max 1648.0
+stall frames (server moved >0.5 studs in 150 ms, client unchanged >=150 ms): 5 of 599 moving frames; longest stall 1633 ms
+client-read velocity while the server moves: p50 8.9 p90 8.9
+client lag behind the server track ms: p50 185.0 p90 250.0 (n 119)

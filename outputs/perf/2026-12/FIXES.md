@@ -182,8 +182,8 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 |---|---|---|
 | Static review | a region's spawns built back to back once its ground is ready | one rig a frame |
 | Local regression (Lune) | none | `test_perfqa_harness` checks the yield (42/0). WorldService-driven suites pass: warden stays down 111/0, live world mechanics 1259/0, party scaling 134/0, opening tutorial 124/0, cleared ground 5217/0, recovery lifecycle 109/0, damage share 72/0, ordinary foe fairness 26/0 |
-| Studio single-client | two 0.5 s server steps at t 11-12 (5e-1) | owed: 5e-2. Spike rows now carry the entity count, and the build probe marks SiteReady and AltarsReady |
-| Studio multiplayer | n/a | owed: 5e-2 |
+| Studio single-client | two 0.5 s server steps at t 11-12 (5e-1) | 5e-2 (9 Dec 00:41): no server step reached 250 ms from AltarsReadySeconds (13.59) to 5 s after it. Entities rose from 0 to 66 between t 15.7 and 22, and the largest steps were 87.9 ms (1 entity) and 66 ms (5). `runs/1p-studio-2026-12-09-item5e2/` |
+| Studio multiplayer | n/a | 5e-2 (functional only, PC paging): boot line 18.58 s, all in WorldService.Start (BASELINE section 7); 67 entities. Clients never pressed Begin, so no control frames. `runs/2p-studio-2026-12-09-item5e2/` |
 | Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
 
 ## 6. PerfBudget's scan yields inside big regions (8 Dec 2026; Studio only)
@@ -200,7 +200,7 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 |---|---|---|
 | Static review | one whole region per frame | at most 2,000 instances a frame |
 | Local regression (Lune) | `test_perf_budget` 26/0 | 29/0: the chunk default, yields every CHUNK instances, and a chunked tally equal to one pass |
-| Studio single-client | scan 22.2 ms in total, mostly in one frame | owed: 5e-2 (`scan=` in the PerfBudget line) |
+| Studio single-client | scan 22.2 ms in total, mostly in one frame | still owed: 5e-2's kept log had no `scan=` line, only `HeartbeatHz=45.5 breaches min 55` at t 21, during the boot population |
 | Studio multiplayer / Device | n/a (off in live) | n/a |
 
 ## Not changed: Bellwood's terrain carve (superseded by section 4)

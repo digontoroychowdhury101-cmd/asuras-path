@@ -1,0 +1,3137 @@
+{
+ "players": 1,
+ "log": {
+  "kept": [
+   {
+    "t": 0.5,
+    "text": "[Overworld] no silhouette for landmark CliffMonastery",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 3.8,
+    "text": "ContentId: rbxassetid://107554569132087 failed due to: Asset type does not match requested type",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 3.8,
+    "text": "ContentId: rbxassetid://203785492 failed due to: Asset type does not match requested type",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 3.8,
+    "text": "ContentId: rbxassetid://86235133380319 failed due to: Asset type does not match requested type",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 21,
+    "text": "[PerfBudget] HeartbeatHz=45.5 breaches min 55",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://100484848087180 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://112710905777877 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://98870954884250 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://78913066566472 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://131319849322124 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://132024055290886 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Oak_Frame.SurfaceAppearance - ColorMap 'rbxassetid://98870954884250' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stage0.SurfaceAppearance - NormalMap 'rbxassetid://131319849322124' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://113873702773645 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Oak_Frame.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to retry.",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stage0.SurfaceAppearance - RoughnessMap 'rbxassetid://78913066566472' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://75998124026855 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stage0.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to retry.",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_PlinthFlanks.SurfaceAppearance - ColorMap 'rbxassetid://73097382895853' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_PlinthFlanks.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to ret",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://102491506732770 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "ContentId: rbxassetid://117109017884813 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stair.SurfaceAppearance - RoughnessMap 'rbxassetid://75998124026855' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stair.SurfaceAppearance - NormalMap 'rbxassetid://102491506732770' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 454.6,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Ice_Back.SurfaceAppearance - ColorMap 'rbxassetid://117109017884813' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Skull_PorchLo0.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to retry.",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Ice_Back.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to retry.",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://75500197163925 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Bone_Porch.SurfaceAppearance - RoughnessMap 'rbxassetid://75500197163925' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Skull_PorchSkull.SurfaceAppearance - ColorMap 'rbxassetid://104692601119071' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to generate 'Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Skull_PorchSkull.SurfaceAppearance' due to some of the textures being unavailable. Change a TextureId property to retry",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Stone_Stair.SurfaceAppearance - ColorMap 'rbxassetid://110536376793691' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://82984317814409 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://99127954285350 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://130218570797517 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 455.5,
+    "text": "Unable to load Workspace.Map_Overworld.BiomeDressing.Snowfields.Landmarks.Ossuary_BellTower.Frost_OssuaryBellTower__Bone_Porch.SurfaceAppearance - NormalMap 'rbxassetid://99127954285350' (Error: HttpError: NetFail).",
+    "kind": "MessageError"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://107641150757747 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 455.5,
+    "text": "ContentId: rbxassetid://120486437644073 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 457.3,
+    "text": "ContentId: rbxassetid://108335825822845 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   },
+   {
+    "t": 457.3,
+    "text": "ContentId: rbxassetid://140374266401172 failed due to: HttpError: NetFail",
+    "kind": "MessageWarning"
+   }
+  ],
+  "errors": 23,
+  "warnings": 27
+ },
+ "clients": {
+  "USERID": {
+   "spikeCount": 93,
+   "spikes": [
+    {
+     "ms": 1910.9,
+     "paused": false,
+     "gpu": 0,
+     "cpu": 0,
+     "t": 1.91,
+     "phase": "loading",
+     "instances": 69700
+    },
+    {
+     "ms": 108.2,
+     "paused": false,
+     "gpu": 0.1,
+     "cpu": 1.9,
+     "t": 2.02,
+     "phase": "loading",
+     "instances": 69821
+    },
+    {
+     "ms": 173.7,
+     "paused": false,
+     "gpu": 0.4,
+     "cpu": 5.7,
+     "t": 2.49,
+     "phase": "loading",
+     "instances": 70242
+    },
+    {
+     "ms": 68.5,
+     "paused": false,
+     "gpu": 0.4,
+     "cpu": 4.4,
+     "t": 8.04,
+     "phase": "loading",
+     "instances": 70267
+    },
+    {
+     "ms": 104.9,
+     "paused": false,
+     "gpu": 0.4,
+     "cpu": 3.4,
+     "t": 14.96,
+     "phase": "loading",
+     "instances": 70291
+    },
+    {
+     "ms": 75.9,
+     "paused": false,
+     "gpu": 0.4,
+     "cpu": 3.6,
+     "t": 15.06,
+     "phase": "loading",
+     "instances": 70294
+    },
+    {
+     "ms": 59.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 2.9,
+     "t": 15.84,
+     "phase": "join",
+     "instances": 74342
+    },
+    {
+     "ms": 50.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 2.7,
+     "t": 21.48,
+     "phase": "title",
+     "instances": 76446
+    },
+    {
+     "ms": 58,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.6,
+     "t": 28.33,
+     "phase": "title",
+     "instances": 76446
+    },
+    {
+     "ms": 50.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3,
+     "t": 31.08,
+     "phase": "title",
+     "instances": 76713
+    },
+    {
+     "ms": 53.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 4.1,
+     "t": 33.92,
+     "phase": "title",
+     "instances": 76722
+    },
+    {
+     "ms": 53,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.4,
+     "t": 34.8,
+     "phase": "title",
+     "instances": 76722
+    },
+    {
+     "ms": 50.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 2.8,
+     "t": 42.31,
+     "phase": "title",
+     "instances": 76739
+    },
+    {
+     "ms": 104.3,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 4,
+     "t": 54,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 90.3,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.6,
+     "t": 75.1,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 144.5,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.5,
+     "t": 75.71,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 83.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.5,
+     "t": 75.79,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 122.1,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.9,
+     "t": 75.91,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 129.2,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 31.1,
+     "t": 76.04,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 130.9,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 77.8,
+     "t": 76.17,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 81.7,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 13.2,
+     "t": 76.26,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 71.8,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 5.8,
+     "t": 76.33,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 78.5,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 9.6,
+     "t": 76.41,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 68.6,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 21.9,
+     "t": 76.47,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 77.3,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 4.4,
+     "t": 76.55,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 67.5,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 9.3,
+     "t": 76.62,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 93.5,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 30.4,
+     "t": 76.71,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 64.1,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 34.9,
+     "t": 76.78,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 66.3,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 20.6,
+     "t": 76.84,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 68.4,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 16,
+     "t": 76.91,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 73.8,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 6.9,
+     "t": 76.99,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 64.1,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 7.4,
+     "t": 77.05,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 75.9,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 16.2,
+     "t": 77.13,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 67.5,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 4.4,
+     "t": 77.19,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 67.5,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 10.1,
+     "t": 77.26,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 67.2,
+     "gpu": 0,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 10.8,
+     "t": 77.33,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 53,
+     "gpu": 0.5,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.4,
+     "t": 81.45,
+     "phase": "title",
+     "instances": 76760
+    },
+    {
+     "ms": 68.9,
+     "gpu": 0.5,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3.2,
+     "t": 81.62,
+     "phase": "title",
+     "instances": 76996
+    },
+    {
+     "ms": 53,
+     "gpu": 0.2,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 2.3,
+     "t": 96.78,
+     "phase": "transition",
+     "instances": 75215
+    },
+    {
+     "ms": 51.8,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 18.2,
+     "t": 122.6,
+     "phase": "transition",
+     "instances": 80867
+    },
+    {
+     "ms": 55.7,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 3,
+     "t": 122.66,
+     "phase": "transition",
+     "instances": 80956
+    },
+    {
+     "ms": 1353.9,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 2.2,
+     "t": 125.09,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 63.9,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 4,
+     "t": 125.21,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 63.9,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 9.2,
+     "t": 125.28,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 210.7,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 13.7,
+     "t": 125.52,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 434.9,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 16.4,
+     "t": 125.95,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 71.3,
+     "gpu": 0.2,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 10,
+     "t": 126.17,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 80.3,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 8,
+     "t": 126.25,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 87.2,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 29.5,
+     "t": 126.33,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 165.8,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 21.9,
+     "t": 126.5,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 96,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 9.2,
+     "t": 126.6,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 122.5,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 5.4,
+     "t": 126.72,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 89.5,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      0,
+      603,
+      920
+     ],
+     "cpu": 23.8,
+     "t": 126.81,
+     "phase": "transition",
+     "instances": 81024
+    },
+    {
+     "ms": 50.2,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      -2134,
+      54,
+      -1386
+     ],
+     "cpu": 45.8,
+     "t": 282.9,
+     "phase": "transition",
+     "instances": 84173
+    },
+    {
+     "ms": 50.5,
+     "gpu": 0.2,
+     "paused": false,
+     "at": [
+      -2134,
+      55,
+      -1386
+     ],
+     "cpu": 4.1,
+     "t": 283.27,
+     "phase": "transition",
+     "instances": 87689
+    },
+    {
+     "ms": 73.1,
+     "gpu": 0.2,
+     "paused": false,
+     "at": [
+      -2134,
+      55,
+      -1386
+     ],
+     "cpu": 14.7,
+     "t": 283.35,
+     "phase": "transition",
+     "instances": 88833
+    },
+    {
+     "ms": 55.1,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -2134,
+      55,
+      -1386
+     ],
+     "cpu": 1.8,
+     "t": 377.77,
+     "phase": "transition",
+     "instances": 88566
+    },
+    {
+     "ms": 118.9,
+     "gpu": 0.3,
+     "paused": true,
+     "at": [
+      -3400,
+      623,
+      -6408
+     ],
+     "cpu": 5.1,
+     "t": 418.16,
+     "phase": "transition",
+     "instances": 91110
+    },
+    {
+     "ms": 54.1,
+     "gpu": 0.3,
+     "paused": true,
+     "at": [
+      -3400,
+      623,
+      -6408
+     ],
+     "cpu": 4.5,
+     "t": 418.21,
+     "phase": "transition",
+     "instances": 91374
+    },
+    {
+     "ms": 66.8,
+     "gpu": 0.2,
+     "paused": true,
+     "at": [
+      -3400,
+      623,
+      -6408
+     ],
+     "cpu": 26.8,
+     "t": 418.3,
+     "phase": "transition",
+     "instances": 92781
+    },
+    {
+     "ms": 53.2,
+     "gpu": 0.2,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 18.7,
+     "t": 418.38,
+     "phase": "transition",
+     "instances": 92844
+    },
+    {
+     "ms": 55.3,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 20.2,
+     "t": 418.71,
+     "phase": "transition",
+     "instances": 90872
+    },
+    {
+     "ms": 65.7,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 14.2,
+     "t": 423.92,
+     "phase": "transition",
+     "instances": 89213
+    },
+    {
+     "ms": 227.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.2,
+     "t": 424.54,
+     "phase": "transition",
+     "instances": 89224
+    },
+    {
+     "ms": 77.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.6,
+     "t": 424.71,
+     "phase": "transition",
+     "instances": 89224
+    },
+    {
+     "ms": 53.1,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.5,
+     "t": 425.66,
+     "phase": "transition",
+     "instances": 89244
+    },
+    {
+     "ms": 232.4,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.9,
+     "t": 427.11,
+     "phase": "transition",
+     "instances": 89281
+    },
+    {
+     "ms": 74.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 25.2,
+     "t": 427.33,
+     "phase": "transition",
+     "instances": 89292
+    },
+    {
+     "ms": 64.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.9,
+     "t": 427.76,
+     "phase": "transition",
+     "instances": 89299
+    },
+    {
+     "ms": 57.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.1,
+     "t": 427.82,
+     "phase": "transition",
+     "instances": 89299
+    },
+    {
+     "ms": 93.1,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.3,
+     "t": 428.24,
+     "phase": "transition",
+     "instances": 89302
+    },
+    {
+     "ms": 85,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 4.7,
+     "t": 428.34,
+     "phase": "transition",
+     "instances": 89302
+    },
+    {
+     "ms": 105.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.3,
+     "t": 428.87,
+     "phase": "transition",
+     "instances": 89339
+    },
+    {
+     "ms": 89.6,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.3,
+     "t": 428.97,
+     "phase": "transition",
+     "instances": 89339
+    },
+    {
+     "ms": 55,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.8,
+     "t": 429.02,
+     "phase": "transition",
+     "instances": 89339
+    },
+    {
+     "ms": 72,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.9,
+     "t": 430.82,
+     "phase": "transition",
+     "instances": 89456
+    },
+    {
+     "ms": 87.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 4.5,
+     "t": 431.1,
+     "phase": "transition",
+     "instances": 89486
+    },
+    {
+     "ms": 104.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3,
+     "t": 433.42,
+     "phase": "transition",
+     "instances": 89503
+    },
+    {
+     "ms": 78,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.4,
+     "t": 448.09,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 86.4,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.4,
+     "t": 448.18,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 82.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 7,
+     "t": 448.27,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 255.9,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.4,
+     "t": 448.53,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 310.6,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 75.5,
+     "t": 448.84,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 151,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 102.6,
+     "t": 448.99,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 103.7,
+     "gpu": 0.7,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 93.1,
+     "t": 449.11,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 91.4,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 10.6,
+     "t": 449.2,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 80.9,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.9,
+     "t": 449.29,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 122.5,
+     "gpu": 0.3,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.4,
+     "t": 449.45,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 96.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2,
+     "t": 449.55,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 97.8,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 8,
+     "t": 449.69,
+     "phase": "transition",
+     "instances": 89510
+    },
+    {
+     "ms": 55.1,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 3.1,
+     "t": 456.37,
+     "phase": "transition",
+     "instances": 89594
+    },
+    {
+     "ms": 113.2,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.7,
+     "t": 459.46,
+     "phase": "transition",
+     "instances": 89594
+    },
+    {
+     "ms": 99.9,
+     "gpu": 0.4,
+     "paused": false,
+     "at": [
+      -3400,
+      625,
+      -6408
+     ],
+     "cpu": 2.8,
+     "t": 459.56,
+     "phase": "transition",
+     "instances": 89594
+    }
+   ],
+   "landscape": [],
+   "frames": {
+    "transition": {
+     "pausedFrames": 15,
+     "mean": 16.94,
+     "gpuZeroShare": 0,
+     "cpuP95": 3.36,
+     "cpuMax": 200.61,
+     "focusedShare": 0.87,
+     "cpuP50": 2.38,
+     "n": 22988,
+     "p50": 16.7,
+     "seconds": 389.48,
+     "max": 1353.93,
+     "gpuP95": 0.39,
+     "fps": 59,
+     "p95": 18.53,
+     "over50": 55,
+     "over100": 16,
+     "p99": 19.37,
+     "gpuP50": 0.3,
+     "over33": 78
+    },
+    "title": {
+     "pausedFrames": 0,
+     "mean": 19.52,
+     "gpuZeroShare": 0.01,
+     "cpuP95": 4.8,
+     "cpuMax": 102.2,
+     "focusedShare": 0.99,
+     "cpuP50": 3.47,
+     "n": 3588,
+     "p50": 17.86,
+     "seconds": 70.03,
+     "max": 144.46,
+     "gpuP95": 0.46,
+     "fps": 51.2,
+     "p95": 33.29,
+     "over50": 31,
+     "over100": 5,
+     "p99": 47.16,
+     "gpuP50": 0.42,
+     "over33": 177
+    },
+    "join": {
+     "pausedFrames": 0,
+     "mean": 21.51,
+     "gpuZeroShare": 0,
+     "cpuP95": 7.08,
+     "cpuMax": 27.4,
+     "focusedShare": 1,
+     "cpuP50": 3.35,
+     "n": 182,
+     "p50": 20.29,
+     "seconds": 3.91,
+     "max": 59.24,
+     "gpuP95": 0.43,
+     "fps": 46.5,
+     "p95": 34.96,
+     "over50": 1,
+     "over100": 0,
+     "p99": 42.4,
+     "gpuP50": 0.39,
+     "over33": 11
+    },
+    "loading": {
+     "pausedFrames": 0,
+     "mean": 25.62,
+     "gpuZeroShare": 0,
+     "cpuP95": 7.1,
+     "cpuMax": 171.97,
+     "focusedShare": 1,
+     "cpuP50": 3.29,
+     "n": 590,
+     "p50": 20.66,
+     "seconds": 15.12,
+     "max": 1910.91,
+     "gpuP95": 0.52,
+     "fps": 39,
+     "p95": 38.8,
+     "over50": 6,
+     "over100": 4,
+     "p99": 68.51,
+     "gpuP50": 0.43,
+     "over33": 81
+    },
+    "settle": {
+     "pausedFrames": 0,
+     "mean": 16.67,
+     "gpuZeroShare": 0,
+     "cpuP95": 4.54,
+     "cpuMax": 32.84,
+     "focusedShare": 0,
+     "cpuP50": 3.6,
+     "n": 1810,
+     "p50": 16.7,
+     "seconds": 30.18,
+     "max": 34.28,
+     "gpuP95": 0.78,
+     "fps": 60,
+     "p95": 18.63,
+     "over50": 0,
+     "over100": 0,
+     "p99": 19.56,
+     "gpuP50": 0.73,
+     "over33": 1
+    }
+   },
+   "profiles": [],
+   "user": "USERID",
+   "focus": [
+    {
+     "t": 2,
+     "focused": true
+    },
+    {
+     "t": 76,
+     "focused": false
+    },
+    {
+     "t": 77,
+     "focused": true
+    },
+    {
+     "t": 425,
+     "focused": false
+    }
+   ],
+   "savedQuality": "QualityLevel1",
+   "landscapeNow": {
+    "tracked": 6447,
+    "hidden": 5299
+   },
+   "viewport": [
+    1914,
+    801
+   ],
+   "kind": "Seeded Studio diagnostic: lag baseline, client half",
+   "marks": [
+    {
+     "t": 0,
+     "server": 1796737286.574412,
+     "label": "loadingShown"
+    },
+    {
+     "t": 0.23,
+     "server": 1796737286.804875,
+     "label": "gameLoaded"
+    },
+    {
+     "t": 0.4,
+     "server": 1796737286.97277,
+     "label": "clientReady"
+    },
+    {
+     "t": 15.13,
+     "server": 1796737301.700021,
+     "label": "phase join"
+    },
+    {
+     "t": 16.61,
+     "server": 1796737303.184636,
+     "label": "loadingGone"
+    },
+    {
+     "t": 19.05,
+     "server": 1796737305.625568,
+     "label": "menuReady"
+    },
+    {
+     "t": 19.05,
+     "server": 1796737305.625569,
+     "label": "phase title"
+    },
+    {
+     "t": 89.07,
+     "server": 1796737375.648078,
+     "label": "beginPressed"
+    },
+    {
+     "t": 89.07,
+     "server": 1796737375.64808,
+     "label": "phase transition"
+    },
+    {
+     "t": 89.92,
+     "server": 1796737376.499342,
+     "label": "titleClosed"
+    },
+    {
+     "t": 89.92,
+     "server": 1796737376.499343,
+     "label": "creationShown"
+    },
+    {
+     "t": 466.31,
+     "server": 1796737752.884062,
+     "label": "veilShown"
+    },
+    {
+     "t": 478.56,
+     "server": 1796737765.133064,
+     "label": "control"
+    },
+    {
+     "t": 478.56,
+     "server": 1796737765.133065,
+     "label": "phase settle"
+    },
+    {
+     "t": 508.74,
+     "server": 1796737795.315286,
+     "label": "phase generation"
+    },
+    {
+     "t": 508.74,
+     "server": 1796737795.31529,
+     "label": "phase end"
+    }
+   ],
+   "quality": "?"
+  }
+ },
+ "spikes": [
+  {
+   "ms": 683.5,
+   "phase": "boot",
+   "t": 0.5,
+   "instances": 66358
+  },
+  {
+   "ms": 127.9,
+   "phase": "boot",
+   "t": 0.66,
+   "instances": 66937
+  },
+  {
+   "ms": 264.5,
+   "phase": "boot",
+   "t": 1,
+   "instances": 66937
+  },
+  {
+   "ms": 167.6,
+   "phase": "boot",
+   "t": 1.16,
+   "entities": 0,
+   "instances": 66937
+  },
+  {
+   "ms": 625.8,
+   "phase": "boot",
+   "t": 1.79,
+   "entities": 0,
+   "instances": 67036
+  },
+  {
+   "ms": 228.2,
+   "phase": "boot",
+   "t": 2.02,
+   "entities": 0,
+   "instances": 67154
+  },
+  {
+   "ms": 723.2,
+   "phase": "boot",
+   "t": 2.74,
+   "entities": 0,
+   "instances": 67154
+  },
+  {
+   "ms": 60.1,
+   "phase": "boot",
+   "t": 2.8,
+   "entities": 0,
+   "instances": 67154
+  },
+  {
+   "ms": 148.3,
+   "phase": "boot",
+   "t": 3.25,
+   "entities": 0,
+   "instances": 67152
+  },
+  {
+   "ms": 68,
+   "phase": "boot",
+   "t": 8.81,
+   "entities": 0,
+   "instances": 67152
+  },
+  {
+   "ms": 87.9,
+   "phase": "boot",
+   "t": 15.69,
+   "entities": 1,
+   "instances": 69056
+  },
+  {
+   "ms": 66,
+   "phase": "join",
+   "t": 15.83,
+   "entities": 5,
+   "instances": 70620
+  },
+  {
+   "ms": 54.1,
+   "phase": "join",
+   "t": 22.24,
+   "entities": 66,
+   "instances": 93670
+  },
+  {
+   "ms": 51.6,
+   "phase": "join",
+   "t": 31.84,
+   "entities": 66,
+   "instances": 100438
+  },
+  {
+   "ms": 50.1,
+   "phase": "join",
+   "t": 44.9,
+   "entities": 66,
+   "instances": 104356
+  },
+  {
+   "ms": 84.4,
+   "phase": "join",
+   "t": 54.77,
+   "entities": 66,
+   "instances": 107099
+  },
+  {
+   "ms": 92.4,
+   "phase": "join",
+   "t": 75.85,
+   "entities": 66,
+   "instances": 109426
+  },
+  {
+   "ms": 64.3,
+   "phase": "join",
+   "t": 76.65,
+   "entities": 66,
+   "instances": 109426
+  },
+  {
+   "ms": 74,
+   "phase": "join",
+   "t": 82.39,
+   "entities": 66,
+   "instances": 110913
+  },
+  {
+   "ms": 64.8,
+   "phase": "join",
+   "t": 97.53,
+   "entities": 66,
+   "instances": 112639
+  },
+  {
+   "ms": 57.1,
+   "phase": "join",
+   "t": 123.43,
+   "entities": 66,
+   "instances": 123477
+  },
+  {
+   "ms": 1351.6,
+   "phase": "join",
+   "t": 125.85,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 109.2,
+   "phase": "join",
+   "t": 126.04,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 364.4,
+   "phase": "join",
+   "t": 126.43,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 283,
+   "phase": "join",
+   "t": 126.72,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 54,
+   "phase": "join",
+   "t": 126.84,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 67.3,
+   "phase": "join",
+   "t": 126.92,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 83.8,
+   "phase": "join",
+   "t": 127.05,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 53.3,
+   "phase": "join",
+   "t": 127.11,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 188.3,
+   "phase": "join",
+   "t": 127.3,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 88.4,
+   "phase": "join",
+   "t": 127.38,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 110.5,
+   "phase": "join",
+   "t": 127.5,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 85.2,
+   "phase": "join",
+   "t": 127.58,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 52.9,
+   "phase": "join",
+   "t": 283.67,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 77.5,
+   "phase": "join",
+   "t": 284.12,
+   "entities": 66,
+   "instances": 123694
+  },
+  {
+   "ms": 55.9,
+   "phase": "join",
+   "t": 378.53,
+   "entities": 66,
+   "instances": 127185
+  },
+  {
+   "ms": 137.2,
+   "phase": "join",
+   "t": 418.95,
+   "entities": 66,
+   "instances": 123700
+  },
+  {
+   "ms": 70.8,
+   "phase": "join",
+   "t": 419.08,
+   "entities": 66,
+   "instances": 123774
+  },
+  {
+   "ms": 56.5,
+   "phase": "join",
+   "t": 419.15,
+   "entities": 66,
+   "instances": 123774
+  },
+  {
+   "ms": 50.2,
+   "phase": "join",
+   "t": 419.34,
+   "entities": 66,
+   "instances": 123774
+  },
+  {
+   "ms": 55.8,
+   "phase": "join",
+   "t": 419.48,
+   "entities": 66,
+   "instances": 123774
+  },
+  {
+   "ms": 65.1,
+   "phase": "join",
+   "t": 424.68,
+   "entities": 66,
+   "instances": 123804
+  },
+  {
+   "ms": 229,
+   "phase": "join",
+   "t": 425.3,
+   "entities": 66,
+   "instances": 123815
+  },
+  {
+   "ms": 75.2,
+   "phase": "join",
+   "t": 425.46,
+   "entities": 66,
+   "instances": 123815
+  },
+  {
+   "ms": 54.6,
+   "phase": "join",
+   "t": 426.43,
+   "entities": 66,
+   "instances": 123835
+  },
+  {
+   "ms": 225.7,
+   "phase": "join",
+   "t": 427.87,
+   "entities": 66,
+   "instances": 123874
+  },
+  {
+   "ms": 80.3,
+   "phase": "join",
+   "t": 428.1,
+   "entities": 66,
+   "instances": 123885
+  },
+  {
+   "ms": 67.9,
+   "phase": "join",
+   "t": 428.52,
+   "entities": 66,
+   "instances": 123892
+  },
+  {
+   "ms": 89.2,
+   "phase": "join",
+   "t": 429,
+   "entities": 66,
+   "instances": 123895
+  },
+  {
+   "ms": 82.2,
+   "phase": "join",
+   "t": 429.11,
+   "entities": 66,
+   "instances": 123904
+  },
+  {
+   "ms": 107.1,
+   "phase": "join",
+   "t": 429.63,
+   "entities": 66,
+   "instances": 123932
+  },
+  {
+   "ms": 53.1,
+   "phase": "join",
+   "t": 429.69,
+   "entities": 66,
+   "instances": 123932
+  },
+  {
+   "ms": 54.8,
+   "phase": "join",
+   "t": 429.79,
+   "entities": 66,
+   "instances": 123932
+  },
+  {
+   "ms": 74.2,
+   "phase": "join",
+   "t": 431.58,
+   "entities": 66,
+   "instances": 124049
+  },
+  {
+   "ms": 108.4,
+   "phase": "join",
+   "t": 431.88,
+   "entities": 66,
+   "instances": 124079
+  },
+  {
+   "ms": 110.9,
+   "phase": "join",
+   "t": 434.17,
+   "entities": 66,
+   "instances": 124096
+  },
+  {
+   "ms": 77.7,
+   "phase": "join",
+   "t": 448.85,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 84.3,
+   "phase": "join",
+   "t": 448.94,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 83.3,
+   "phase": "join",
+   "t": 449.03,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 304.3,
+   "phase": "join",
+   "t": 449.35,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 359.4,
+   "phase": "join",
+   "t": 449.7,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 52.1,
+   "phase": "join",
+   "t": 449.75,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 153.5,
+   "phase": "join",
+   "t": 449.96,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 63.5,
+   "phase": "join",
+   "t": 450.03,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 195.1,
+   "phase": "join",
+   "t": 450.3,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 99.3,
+   "phase": "join",
+   "t": 450.46,
+   "entities": 66,
+   "instances": 124113
+  },
+  {
+   "ms": 55.4,
+   "phase": "join",
+   "t": 457.13,
+   "entities": 66,
+   "instances": 124199
+  },
+  {
+   "ms": 113.2,
+   "phase": "join",
+   "t": 460.22,
+   "entities": 66,
+   "instances": 124199
+  },
+  {
+   "ms": 90.1,
+   "phase": "join",
+   "t": 460.33,
+   "entities": 66,
+   "instances": 124199
+  }
+ ],
+ "boot": "[Asura] Boot 15.58s to ready; slowest: World 15.34s, Overworld 0.11s, Sanctuary 0.09s, CombatAndDialogue 0.01s, ExpansionServices 0.01s",
+ "marks": [
+  {
+   "t": 0,
+   "label": "carve probe on",
+   "server": 1796737285.820617
+  },
+  {
+   "extra": {
+    "players": 1
+   },
+   "t": 0,
+   "label": "server harness up",
+   "server": 1796737285.820764
+  },
+  {
+   "extra": {
+    "count": 1
+   },
+   "t": 1,
+   "label": "players joined",
+   "server": 1796737286.812229
+  },
+  {
+   "t": 2.97,
+   "label": "map SiteReady_Altar_MonasteryGate",
+   "server": 1796737288.790126
+  },
+  {
+   "t": 2.97,
+   "label": "map SiteReady_Spawn_DM_Sparring_Phantom",
+   "server": 1796737288.790251
+  },
+  {
+   "t": 4.15,
+   "label": "map SiteReady_Spawn_Fo01_A",
+   "server": 1796737289.967784
+  },
+  {
+   "t": 4.73,
+   "label": "map GladeReadySeconds",
+   "server": 1796737290.541376
+  },
+  {
+   "t": 5.27,
+   "label": "map SiteReady_Spawn_DM_Warden_Graves",
+   "server": 1796737291.085531
+  },
+  {
+   "t": 5.4,
+   "label": "map SiteReady_Spawn_AR_TollRoad_Bandit_A",
+   "server": 1796737291.217017
+  },
+  {
+   "t": 5.4,
+   "label": "map SiteReady_Spawn_AR_TollRoad_Captain",
+   "server": 1796737291.217163
+  },
+  {
+   "t": 5.4,
+   "label": "map SiteReady_Spawn_AR_TollRoad_Bandit_B",
+   "server": 1796737291.217233
+  },
+  {
+   "t": 5.45,
+   "label": "map SiteReady_Spawn_AR_GraveRobber_Digger_A",
+   "server": 1796737291.267402
+  },
+  {
+   "t": 5.45,
+   "label": "map SiteReady_Spawn_AR_GraveRobber_Captain",
+   "server": 1796737291.267497
+  },
+  {
+   "t": 5.45,
+   "label": "map SiteReady_Spawn_AR_GraveRobber_Digger_C",
+   "server": 1796737291.26756
+  },
+  {
+   "t": 5.45,
+   "label": "map SiteReady_Spawn_AR_GraveRobber_Digger_B",
+   "server": 1796737291.267609
+  },
+  {
+   "t": 5.48,
+   "label": "map SiteReady_Spawn_MA_Stair_Deserter_B",
+   "server": 1796737291.296223
+  },
+  {
+   "t": 5.48,
+   "label": "map SiteReady_Spawn_MA_Stair_Quartermaster",
+   "server": 1796737291.296317
+  },
+  {
+   "t": 5.48,
+   "label": "map SiteReady_Spawn_MA_Stair_Deserter_A",
+   "server": 1796737291.296372
+  },
+  {
+   "t": 5.59,
+   "label": "map SiteReady_Altar_BellTerrace",
+   "server": 1796737291.404179
+  },
+  {
+   "t": 5.67,
+   "label": "map SiteReady_Altar_BambooShrine",
+   "server": 1796737291.490306
+  },
+  {
+   "t": 5.89,
+   "label": "map SiteReady_Altar_DesecratedCloister",
+   "server": 1796737291.705423
+  },
+  {
+   "t": 6.01,
+   "label": "map SiteReady_Altar_RavineOverlook",
+   "server": 1796737291.826063
+  },
+  {
+   "t": 6.11,
+   "label": "map SiteReady_Altar_BasinCistern",
+   "server": 1796737291.93039
+  },
+  {
+   "t": 6.2,
+   "label": "map SiteReady_Altar_MountainRefuge",
+   "server": 1796737292.014235
+  },
+  {
+   "t": 6.32,
+   "label": "map SiteReady_Altar_ColosseumAntechamber",
+   "server": 1796737292.135597
+  },
+  {
+   "t": 6.34,
+   "label": "map SiteReady_Gate_AshColosseum",
+   "server": 1796737292.153499
+  },
+  {
+   "t": 6.6,
+   "label": "map SiteReady_Altar_OssuaryForecourt",
+   "server": 1796737292.413601
+  },
+  {
+   "t": 6.63,
+   "label": "map SiteReady_Altar_SnowRefuge",
+   "server": 1796737292.44548
+  },
+  {
+   "t": 10.11,
+   "label": "map SiteReady_Spawn_Fo05_B",
+   "server": 1796737295.92213
+  },
+  {
+   "t": 10.11,
+   "label": "map SiteReady_Spawn_Fo05_A",
+   "server": 1796737295.922242
+  },
+  {
+   "t": 10.2,
+   "label": "map SiteReady_Spawn_Ar02_A",
+   "server": 1796737296.018046
+  },
+  {
+   "t": 10.2,
+   "label": "map SiteReady_Spawn_Ar02_B",
+   "server": 1796737296.018179
+  },
+  {
+   "t": 10.94,
+   "label": "map SiteReady_Spawn_Fo10_B",
+   "server": 1796737296.752551
+  },
+  {
+   "t": 10.94,
+   "label": "map SiteReady_Spawn_Fo10_A",
+   "server": 1796737296.752678
+  },
+  {
+   "t": 11.05,
+   "label": "map SiteReady_Spawn_Ar03_A",
+   "server": 1796737296.862524
+  },
+  {
+   "t": 11.1,
+   "label": "map SiteReady_Spawn_Ar06_B",
+   "server": 1796737296.911359
+  },
+  {
+   "t": 11.1,
+   "label": "map SiteReady_Spawn_Ar06_A",
+   "server": 1796737296.911469
+  },
+  {
+   "t": 11.18,
+   "label": "map SiteReady_Spawn_Fo04_A",
+   "server": 1796737297.000576
+  },
+  {
+   "t": 11.34,
+   "label": "map SiteReady_Spawn_Fo02_A",
+   "server": 1796737297.153668
+  },
+  {
+   "t": 11.38,
+   "label": "map SiteReady_Spawn_Fo09_A",
+   "server": 1796737297.200068
+  },
+  {
+   "t": 11.43,
+   "label": "map SiteReady_Spawn_Fo03_B",
+   "server": 1796737297.249702
+  },
+  {
+   "t": 11.43,
+   "label": "map SiteReady_Spawn_Fo03_A",
+   "server": 1796737297.249833
+  },
+  {
+   "t": 11.5,
+   "label": "map SiteReady_Spawn_Fo08_B",
+   "server": 1796737297.318277
+  },
+  {
+   "t": 11.5,
+   "label": "map SiteReady_Spawn_Fo08_A",
+   "server": 1796737297.318396
+  },
+  {
+   "t": 11.95,
+   "label": "map SiteReady_Spawn_Fo07_B",
+   "server": 1796737297.766797
+  },
+  {
+   "t": 12.03,
+   "label": "map SiteReady_Spawn_Ar07_B",
+   "server": 1796737297.850825
+  },
+  {
+   "t": 12.03,
+   "label": "map SiteReady_Spawn_Ar07_A",
+   "server": 1796737297.850948
+  },
+  {
+   "t": 12.08,
+   "label": "map SiteReady_Spawn_Mo05_A",
+   "server": 1796737297.900209
+  },
+  {
+   "t": 12.08,
+   "label": "map SiteReady_Spawn_Mo05_B",
+   "server": 1796737297.90033
+  },
+  {
+   "t": 12.15,
+   "label": "map SiteReady_Spawn_Fo07_A",
+   "server": 1796737297.968146
+  },
+  {
+   "t": 12.36,
+   "label": "map SiteReady_Spawn_Go05_A",
+   "server": 1796737298.174668
+  },
+  {
+   "t": 12.57,
+   "label": "map SiteReady_Spawn_Ar01_A",
+   "server": 1796737298.38366
+  },
+  {
+   "t": 12.57,
+   "label": "map SiteReady_Spawn_Ar01_B",
+   "server": 1796737298.383767
+  },
+  {
+   "t": 12.59,
+   "label": "map SiteReady_Spawn_Go01_A",
+   "server": 1796737298.403599
+  },
+  {
+   "t": 12.62,
+   "label": "map SiteReady_Spawn_Sn05_A",
+   "server": 1796737298.431111
+  },
+  {
+   "t": 12.62,
+   "label": "map SiteReady_Spawn_Sn05_B",
+   "server": 1796737298.431234
+  },
+  {
+   "t": 12.65,
+   "label": "map SiteReady_Spawn_Go03_A",
+   "server": 1796737298.462665
+  },
+  {
+   "t": 12.65,
+   "label": "map SiteReady_Spawn_Go03_B",
+   "server": 1796737298.46279
+  },
+  {
+   "t": 12.87,
+   "label": "map SiteReady_Spawn_Go02_B",
+   "server": 1796737298.683522
+  },
+  {
+   "t": 12.87,
+   "label": "map SiteReady_Spawn_Go02_A",
+   "server": 1796737298.683632
+  },
+  {
+   "t": 12.89,
+   "label": "map SiteReady_Spawn_Mo02_A",
+   "server": 1796737298.701263
+  },
+  {
+   "t": 12.94,
+   "label": "map SiteReady_Spawn_Ar05_A",
+   "server": 1796737298.756082
+  },
+  {
+   "t": 13.12,
+   "label": "map SiteReady_Spawn_Mo04_A",
+   "server": 1796737298.93758
+  },
+  {
+   "t": 13.12,
+   "label": "map SiteReady_Spawn_Mo04_B",
+   "server": 1796737298.93769
+  },
+  {
+   "t": 13.23,
+   "label": "map SiteReady_Spawn_Sn06_A",
+   "server": 1796737299.047379
+  },
+  {
+   "t": 13.25,
+   "label": "map SiteReady_Spawn_Sn07_A",
+   "server": 1796737299.0665
+  },
+  {
+   "t": 13.25,
+   "label": "map SiteReady_Spawn_Sn07_B",
+   "server": 1796737299.066615
+  },
+  {
+   "t": 13.29,
+   "label": "map SiteReady_Spawn_Mo06_A",
+   "server": 1796737299.109645
+  },
+  {
+   "t": 13.32,
+   "label": "map SiteReady_Spawn_Sn04_A",
+   "server": 1796737299.139719
+  },
+  {
+   "t": 13.34,
+   "label": "map SiteReady_Spawn_Ar04_A",
+   "server": 1796737299.156227
+  },
+  {
+   "t": 13.34,
+   "label": "map SiteReady_Spawn_Ar04_B",
+   "server": 1796737299.156344
+  },
+  {
+   "t": 13.37,
+   "label": "map SiteReady_Spawn_Go04_A",
+   "server": 1796737299.189659
+  },
+  {
+   "t": 13.47,
+   "label": "map SiteReady_Spawn_Mo01_B",
+   "server": 1796737299.283724
+  },
+  {
+   "t": 13.47,
+   "label": "map SiteReady_Spawn_Mo01_A",
+   "server": 1796737299.283859
+  },
+  {
+   "t": 13.51,
+   "label": "map SiteReady_Spawn_Sn02_A",
+   "server": 1796737299.326319
+  },
+  {
+   "t": 13.51,
+   "label": "map SiteReady_Spawn_Sn02_B",
+   "server": 1796737299.326442
+  },
+  {
+   "t": 13.52,
+   "label": "map SiteReady_Spawn_Sn01_A",
+   "server": 1796737299.336303
+  },
+  {
+   "t": 13.55,
+   "label": "map SiteReady_Spawn_Mo03_A",
+   "server": 1796737299.368026
+  },
+  {
+   "t": 13.59,
+   "label": "map SiteReady_Spawn_Fo06_A",
+   "server": 1796737299.401169
+  },
+  {
+   "t": 13.59,
+   "label": "map SiteReady_Spawn_Fo06_B",
+   "server": 1796737299.401347
+  },
+  {
+   "t": 13.59,
+   "label": "map SiteReady_Spawn_Sn03_A",
+   "server": 1796737299.40349
+  },
+  {
+   "t": 13.59,
+   "label": "map AltarsReadySeconds",
+   "server": 1796737299.403561
+  },
+  {
+   "t": 15.83,
+   "label": "AsuraReady",
+   "server": 1796737301.642049
+  },
+  {
+   "extra": {
+    "text": "[Asura] Boot 15.58s to ready; slowest: World 15.34s, Overworld 0.11s, Sanctuary 0.09s, CombatAndDialogue 0.01s, ExpansionServices 0.01s"
+   },
+   "t": 15.83,
+   "label": "boot line",
+   "server": 1796737301.642353
+  },
+  {
+   "t": 15.83,
+   "label": "phase join",
+   "server": 1796737301.642427
+  },
+  {
+   "t": 63.65,
+   "label": "map RegionReadySeconds_AridBasin",
+   "server": 1796737349.463016
+  },
+  {
+   "t": 67.86,
+   "label": "map RegionReadySeconds_Forest",
+   "server": 1796737353.675545
+  },
+  {
+   "t": 70.32,
+   "label": "map RegionReadySeconds_GoldenRavine",
+   "server": 1796737356.136748
+  },
+  {
+   "t": 70.87,
+   "label": "map RegionReadySeconds_MountainAscent",
+   "server": 1796737356.68396
+  },
+  {
+   "t": 70.87,
+   "label": "map RegionReadySeconds_Snowfields",
+   "server": 1796737356.68838
+  },
+  {
+   "t": 70.87,
+   "label": "map AllReadySeconds",
+   "server": 1796737356.690072
+  },
+  {
+   "t": 70.9,
+   "label": "map Carved_UnderCrossingGrotto",
+   "server": 1796737356.718038
+  },
+  {
+   "t": 73.53,
+   "label": "map Carved_AmberCave",
+   "server": 1796737359.350178
+  },
+  {
+   "extra": {
+    "ms": 5.8,
+    "n": 104
+   },
+   "t": 75.83,
+   "label": "carve packs",
+   "server": 1796737361.642173
+  },
+  {
+   "extra": {
+    "ms": 19.6,
+    "n": 10220
+   },
+   "t": 75.88,
+   "label": "carve basin",
+   "server": 1796737361.698702
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 10
+   },
+   "t": 77.45,
+   "label": "carve seats",
+   "server": 1796737363.266122
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 49
+   },
+   "t": 80.83,
+   "label": "carve seats",
+   "server": 1796737366.64992
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 14
+   },
+   "t": 80.87,
+   "label": "carve seats",
+   "server": 1796737366.682458
+  },
+  {
+   "extra": {
+    "ms": 0.3,
+    "n": 445
+   },
+   "t": 81.9,
+   "label": "carve colossalRidgeFills",
+   "server": 1796737367.716659
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 104
+   },
+   "t": 82.08,
+   "label": "carve carves",
+   "server": 1796737367.899096
+  },
+  {
+   "extra": {
+    "ms": 0.1,
+    "n": 514
+   },
+   "t": 82.13,
+   "label": "carve lake",
+   "server": 1796737367.948793
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 50
+   },
+   "t": 82.48,
+   "label": "carve colossalApproach",
+   "server": 1796737368.291966
+  },
+  {
+   "extra": {
+    "ms": 0,
+    "n": 3
+   },
+   "t": 82.48,
+   "label": "carve gateFills",
+   "server": 1796737368.299321
+  },
+  {
+   "extra": {
+    "ms": 0.8,
+    "n": 14
+   },
+   "t": 82.48,
+   "label": "carve routeFills",
+   "server": 1796737368.300487
+  },
+  {
+   "extra": {
+    "ms": 8.3,
+    "n": 14198
+   },
+   "t": 82.51,
+   "label": "carve cavernShell",
+   "server": 1796737368.325819
+  },
+  {
+   "extra": {
+    "ms": 0.8,
+    "n": 10
+   },
+   "t": 88.4,
+   "label": "carve cavernExit",
+   "server": 1796737374.216777
+  },
+  {
+   "extra": {
+    "lights": 1357,
+    "ms": 886
+   },
+   "t": 89.3,
+   "label": "carve cavernLights",
+   "server": 1796737375.117834
+  },
+  {
+   "extra": {
+    "value": true
+   },
+   "t": 89.64,
+   "label": "carve AsuraCavern",
+   "server": 1796737375.45133
+  },
+  {
+   "extra": {
+    "user": "USERID"
+   },
+   "t": 479.33,
+   "label": "client control",
+   "server": 1796737765.148764
+  },
+  {
+   "t": 479.47,
+   "label": "phase settle",
+   "server": 1796737765.284631
+  },
+  {
+   "t": 509.48,
+   "label": "phase generation",
+   "server": 1796737795.29901
+  },
+  {
+   "extra": {
+    "stats": {
+     "Total": 4356,
+     "AllSeconds": 70.68146840000009,
+     "GladeTiles": 79,
+     "AltarsSeconds": 13.395988700000089,
+     "Done": 4356,
+     "GladeSeconds": 4.533786699999837
+    },
+    "done": true
+   },
+   "t": 509.48,
+   "label": "generation finished",
+   "server": 1796737795.299165
+  },
+  {
+   "t": 509.48,
+   "label": "phase end",
+   "server": 1796737795.299238
+  },
+  {
+   "t": 509.75,
+   "label": "harness done",
+   "server": 1796737795.565275
+  }
+ ],
+ "profiles": [],
+ "probe": {
+  "calls": [
+   {
+    "ms": 5.5,
+    "t": 15.85,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.6,
+    "t": 15.88,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 15.93,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.6,
+    "t": 15.97,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.6,
+    "t": 16.01,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.3,
+    "t": 16.04,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 16.06,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 16.08,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 16.09,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 16.11,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.8,
+    "t": 16.13,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 16.21,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 16.43,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 16.46,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.5,
+    "t": 16.48,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.1,
+    "t": 16.54,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.2,
+    "t": 16.62,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.8,
+    "t": 16.63,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 16.66,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.2,
+    "t": 16.67,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.6,
+    "t": 16.69,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.4,
+    "t": 16.72,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.9,
+    "t": 16.74,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.6,
+    "t": 16.76,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7,
+    "t": 16.78,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.8,
+    "t": 16.81,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.4,
+    "t": 16.83,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6,
+    "t": 16.85,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.6,
+    "t": 16.88,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 6.3,
+    "t": 16.9,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.5,
+    "t": 16.93,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.6,
+    "t": 17.02,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 17.04,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 10.8,
+    "t": 17.08,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 10,
+    "t": 17.1,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.2,
+    "t": 17.14,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.4,
+    "t": 17.16,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.7,
+    "t": 17.19,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 5.3,
+    "t": 17.22,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   },
+   {
+    "ms": 7.7,
+    "t": 17.25,
+    "phase": "join",
+    "what": "SpawnEnemy"
+   }
+  ],
+  "cues": []
+ },
+ "status": "done",
+ "kind": "Seeded Studio diagnostic: lag baseline, server half",
+ "errors": [],
+ "heartbeat": {
+  "boot": {
+   "p50": 20.98,
+   "over100": 8,
+   "mean": 26.81,
+   "over50": 11,
+   "p99": 167.58,
+   "max": 723.19,
+   "p95": 40.01,
+   "n": 595
+  },
+  "join": {
+   "p50": 16.95,
+   "over100": 17,
+   "mean": 17.28,
+   "over50": 58,
+   "p99": 32.88,
+   "max": 1351.57,
+   "p95": 20.03,
+   "n": 26834
+  },
+  "settle": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.67,
+   "over50": 0,
+   "p99": 18.09,
+   "max": 36.11,
+   "p95": 17.99,
+   "n": 1800
+  },
+  "end": {
+   "p50": 16.95,
+   "over100": 0,
+   "mean": 16.67,
+   "over50": 0,
+   "p99": 18.33,
+   "max": 36.11,
+   "p95": 18.03,
+   "n": 3057
+  }
+ }
+}

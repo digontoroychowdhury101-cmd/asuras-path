@@ -1,0 +1,3 @@
+server: pivot at 16.16 s (8064 studs); worst step before 19 ms; pivot step 16 ms; worst in the 10 s after 36 ms; over 50 ms after: none
+client: pivot at 13.09 s (8064 studs); worst step before 24 ms; pivot step 21 ms; worst in the 10 s after 32 ms; over 50 ms after: none
+route: Snow Refuge -> Primal Bonfire via the Travel list (MCP mouse); rest via Z hold 0.9 s after moving inside the 9-stud prompt range
