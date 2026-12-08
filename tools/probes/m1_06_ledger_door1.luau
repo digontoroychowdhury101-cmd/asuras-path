@@ -272,12 +272,14 @@ local ok, err = pcall(function()
 					contact = true
 				end
 			end)
+			local d0 = (e.Root.Position - pe.Root.Position).Magnitude
 			local pushed = Chars.PushIntent(pid, "Light")
 			local opened = pushed and waitFor(function()
 				return contact and (engaged(id) or e.Fighter.State == "KO")
 			end, 2, 0)
 			disconnect()
-			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s)", label, strike, tostring(pushed), tostring(contact)))
+			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s, reach %.1f to %.1f studs)", label, strike, tostring(pushed),
+				tostring(contact), d0, (e.Root.Position - pe.Root.Position).Magnitude))
 			if opened then return true end
 		end
 		return false
