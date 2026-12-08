@@ -536,6 +536,18 @@ Status, 8 Dec 07:35:
     The client had p99 20.7 ms and a max of 57.7 ms. 5c's stall stays a one-off, provisionally a burst of engine work
     under PC load (see the 11:40 attribution above). If it shows again, the trap is the tool to name it.
   - **Altar travel.** Not run: the test player has one kindled altar, and kindling a second writes the save.
+- 13:51, **queue 5e-1** (Studio single-client, Development v486 unchanged, focused, nothing saved; data in
+  `runs/1p-studio-2026-12-08-item5e1/`):
+  - **Title-screen frames are the server's world build.** The client's 492 and 534 ms title frames (client CPU about
+    2.3 ms) fall on the server's 499 ms steps at t 11.30 and 12.33, before Begin. Play Solo shares one process. So it
+    is perf-lag's server load work, not game-ui's title screen. What builds them is still to be found; the Overworld
+    altar terrain phase ends near there (10.3 s).
+  - **t 54 and t 75.** No step at t 54 this run. The basin carve (96 ms at t 77.0) came 0.9 s after Bellwood stood. It
+    follows the world build, not the player, who had control at t 71.3.
+  - **t 38 to 41.** A cluster of 64 to 104 ms server steps ends at `terrain complete` (41.6 s).
+  - **MicroTrap** caught nothing at 200 ms: it armed at t 12.3, too late. A boot-time trap must arm before t 10.
+  - **Altar travel.** Not measured. The Studio save is a mock, so resting is safe, but the Rest prompt (Z, 0.4 s hold)
+    did not open the menu from injected input within the slot. It moves to 5e-2.
 
 ## 8. Reproduction
 
