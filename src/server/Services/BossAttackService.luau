@@ -209,7 +209,10 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
 		motion = attack.Motion, pulse = 1 })
 	if attack.Motion then
-		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight)
+		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
+		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
+		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
+		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart)
 	end
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.

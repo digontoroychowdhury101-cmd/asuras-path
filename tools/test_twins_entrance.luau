@@ -533,11 +533,11 @@ do
 	local titan, nt = ledger("assets/animations/slumbering_titan/published.json", "id")
 	local wyrm, nwy = ledger("assets/animations/azure_wyrm/published.json", "id")
 	check("Skarn's ledger holds his 18 flight clips", nwy == 18, nwy)
-	check("the ledgers hold 59 Zhao, 45 Ox, 64 Shen, 12 Wu and 14 Titan clips", nz == 59 and no == 45 and ns == 64 and nw == 12 and nt == 14,
+	check("the ledgers hold 61 Zhao, 49 Ox, 64 Shen, 12 Wu and 14 Titan clips", nz == 61 and no == 49 and ns == 64 and nw == 12 and nt == 14,
 		string.format("%d %d %d %d %d", nz, no, ns, nw, nt))
 	local total = 0
 	for _ in bound do total += 1 end
-	check("the shared folder binds 212 clips, no duplicates", total == 212 and dupes == 0, total)
+	check("the shared folder binds 218 clips, no duplicates", total == 218 and dupes == 0, total)
 	for label, list in { Zhao = zhao, Ox = ox, Shen = shen, Wu = wu, Titan = titan, Skarn = wyrm } do
 		local missing, wrong = 0, 0
 		for name, id in list do

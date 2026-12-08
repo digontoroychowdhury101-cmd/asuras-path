@@ -118,12 +118,12 @@
    "sha256": "d9f04ce33aac1ee1eed5f0f14ed63f4f856df2c53472e3b2aa63531f3005eafc"
   },
   "GeneralZhao_P1_IronCharge": {
-   "asset_id": "rbxassetid://133184221531855",
-   "sha256": "f4ced97f5a4996853dc5778e43e93ff72fc603acb6a573bfb1e475d82918228d"
+   "asset_id": "rbxassetid://99310516135097",
+   "sha256": "c7533383ac75392dc1dd7c41aa0ad783eb26c9e7e03327c1f68de4c5fa281d93"
   },
   "GeneralZhao_P1_LightningSpear": {
-   "asset_id": "rbxassetid://73671419056664",
-   "sha256": "ff631949fd32725e16361d787bdce5542a2eeb87c991a29f4d795778015fd276"
+   "asset_id": "rbxassetid://97580066575730",
+   "sha256": "35d2eba0c34a7b248316ee465a6ef18d3e4ce51f3370070446c6accea7a991e0"
   },
   "GeneralZhao_P1_Oath_Guandao_Art": {
    "asset_id": "rbxassetid://97756948713906",
@@ -158,8 +158,8 @@
    "sha256": "76f3eac103c7b84ca1236a8f7e37bc7c4de0bada947f1940a5a5ceb129023806"
   },
   "GeneralZhao_P1_Oath_LightningSpear": {
-   "asset_id": "rbxassetid://73610670043216",
-   "sha256": "d1f98cd6d08f65f8a05ae799ec9c47d099e1f38874ce508d97dfe8aaa1235eec"
+   "asset_id": "rbxassetid://129390186296818",
+   "sha256": "403be39974aff27371a7d021c7c2fbb90d5ecc1190fc5c2ab6466e8caca72b10"
   },
   "GeneralZhao_P1_Oath_RunForward": {
    "asset_id": "rbxassetid://115515026527765",
@@ -170,8 +170,8 @@
    "sha256": "79954408d74b402d4842e5d0fee2f8b2c6c86606d0b9f607b2cf96b6e6ba47cc"
   },
   "GeneralZhao_P1_Oath_ThunderQuickstep": {
-   "asset_id": "rbxassetid://139856362667978",
-   "sha256": "352f3b2a02e7eefab5ce539ed7d90c69693b6682b8626b7db08316a282dc7b17"
+   "asset_id": "rbxassetid://79474539892945",
+   "sha256": "9d00d358f617fe0e2d9ba7b11d9101b7c0a937adf1243680fa5979657592b100"
   },
   "GeneralZhao_P1_Oath_WalkForward": {
    "asset_id": "rbxassetid://74266698315063",
@@ -214,20 +214,20 @@
    "sha256": "2e7eb3e166d4d521c570b09bf66376b147f320ac34e1bbaf2cf5ea25730f386a"
   },
   "GeneralZhao_P1_ThunderQuickstep": {
-   "asset_id": "rbxassetid://135881005810178",
-   "sha256": "31f06a7553404f4810748883b8480a1e7a7380619ab9a815279bc8ca5d2a70b1"
+   "asset_id": "rbxassetid://80599851241491",
+   "sha256": "bd29fe41b6811d586a402ade99b7dcc348dff2e77dbd8fd408daa31203bf87fa"
   },
   "GeneralZhao_P1_Transform": {
    "asset_id": "rbxassetid://75749997268879",
    "sha256": "dd3faf0938344a23416ce5104456aa57f826ecc71e764d3bd8b93b43b65bf8f4"
   },
   "GeneralZhao_P1_TurnLeft": {
-   "asset_id": "rbxassetid://78096520157110",
-   "sha256": "595f00512ef4f986768e0ee0c21eb5fe9ba5e61cf74ff06e8469dd18ae913830"
+   "asset_id": "rbxassetid://131854600699766",
+   "sha256": "e2870d8c4ffd68593fb437bb76c30c6c0b147f48fbd5be1f2efcfd246dd21540"
   },
   "GeneralZhao_P1_TurnRight": {
-   "asset_id": "rbxassetid://130127773789747",
-   "sha256": "1f855fed2500838397242cfe2ec47029387002836ea38292f498f1860acd9cd4"
+   "asset_id": "rbxassetid://121528605411897",
+   "sha256": "eaa815bf8864bb2565daf9e8a01a87f2c08918a64d576773633fac7202a208aa"
   },
   "GeneralZhao_P1_WalkBackward": {
    "asset_id": "rbxassetid://97941513136110",
@@ -236,6 +236,14 @@
   "GeneralZhao_P1_WalkForward": {
    "asset_id": "rbxassetid://136380273629469",
    "sha256": "63c26b1da11c93f3037c2078592f19ad2c4fbd585b6eb9c94912b66977375aa2"
+  },
+  "GeneralZhao_P1_Pursuit": {
+   "asset_id": "rbxassetid://74245763008706",
+   "sha256": "b64bacd513be9ec30e975ad333a2a66a67749a1c439695aa2b456f66e2792616"
+  },
+  "GeneralZhao_P1_Oath_Pursuit": {
+   "asset_id": "rbxassetid://89157322622644",
+   "sha256": "a6a4869917bd91f084ce50b8562b482aacdc2c29e8481855b768ff6d94763fc4"
   }
  }
 }

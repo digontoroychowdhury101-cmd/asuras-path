@@ -92,6 +92,11 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },
 		Attacks = Attacks.Bull, Affinity = "Iron", Scale = 1.7 }
 	duo.Affinity = "Lightning"
+	-- Their Pursuit clips plant the feet until 0.6 s and bound onto the 1 s contact; other gap closers keep the glide until
+	-- their owners opt in.
+	for _, p in duo.Phases do
+		if p.GapCloser then p.GapCloser.Depart = 0.6 end
+	end
 	local shen = world.Bosses.GrandmasterShen
 	shen.Archetype, shen.Victory = "Duelist", "GREAT FOE VANQUISHED"
 	shen.Scale = 1.3 -- the sculpt's blade tip (6.8 rig studs) then reaches the guandao's standoff (0.75 x 10.5) instead of stopping short of the body

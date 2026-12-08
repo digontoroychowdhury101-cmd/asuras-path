@@ -544,20 +544,20 @@
    "contacts": [
     1.5
    ],
-   "keyframes": 64,
-   "notes": "Iron Charge: paws the ground twice, drops behind the shield, and the server's lunge carries him through the impact at 1.5 s.",
+   "keyframes": 65,
+   "notes": "Iron Charge: paws the ground twice, drops low behind the shield, then one long bound from the server's departure (0.95 s) that lands on the left foot into the ram at 1.5 s.",
    "validation": {
     "arm_reach": 0.0,
-    "leg_reach": 0.0,
-    "lowest": -3.221849391438897,
-    "planted_slide": 0.0,
+    "leg_reach": 0.09615865167888948,
+    "lowest": -3.2501476943205985,
+    "planted_slide": 9.42055475210265e-15,
     "maul_through_head": 0.0,
-    "shield_through_torso": 0.09262614026338262,
+    "shield_through_torso": 0.16651857594222047,
     "loop_seam_deg": 0.0
    },
    "problems": [],
    "uploaded": false,
-   "asset_id": "rbxassetid://102543133535746"
+   "asset_id": "rbxassetid://79351970650054"
   },
   "IronBull_P1_LightningSpear": {
    "slot": "IronBull_P1_LightningSpear",
@@ -570,20 +570,20 @@
     1.5,
     2.2
    ],
-   "keyframes": 83,
-   "notes": "Zhao's Lightning Spear, borrowed on the oath: three straight maul-head punches, each on a server pulse (0.8, 1.5, 2.2).",
+   "keyframes": 89,
+   "notes": "Zhao's Lightning Spear, borrowed on the oath: bounds in from the server's departure (0.40 s) onto the right foot with the first punch, then two more maul-head punches planted, each on a server pulse (0.8, 1.5, 2.2).",
    "validation": {
-    "arm_reach": 0.39878910620128116,
+    "arm_reach": 0.3987891062012807,
     "leg_reach": 0.0,
-    "lowest": -3.1923999786376966,
-    "planted_slide": 4.119810118670013e-14,
+    "lowest": -3.2076338628828784,
+    "planted_slide": 0.051058976095559774,
     "maul_through_head": 0.0,
     "shield_through_torso": 0.0,
     "loop_seam_deg": 0.0
    },
    "problems": [],
    "uploaded": false,
-   "asset_id": "rbxassetid://95875821026131"
+   "asset_id": "rbxassetid://126122517031956"
   },
   "IronBull_P1_Oath_GuardLoop": {
    "slot": "IronBull_P1_Oath_GuardLoop",
@@ -883,20 +883,44 @@
     1.5,
     2.2
    ],
-   "keyframes": 83,
-   "notes": "Zhao's Lightning Spear, borrowed on the oath: three straight maul-head punches, each on a server pulse (0.8, 1.5, 2.2).",
+   "keyframes": 89,
+   "notes": "Zhao's Lightning Spear, borrowed on the oath: bounds in from the server's departure (0.40 s) onto the right foot with the first punch, then two more maul-head punches planted, each on a server pulse (0.8, 1.5, 2.2).",
    "validation": {
-    "arm_reach": 0.3987891062012807,
+    "arm_reach": 0.3987891062012805,
     "leg_reach": 0.0,
-    "lowest": -3.1923999786376966,
-    "planted_slide": 4.669622985890005e-14,
+    "lowest": -3.2076338628828784,
+    "planted_slide": 0.051058976095545064,
     "maul_through_head": 0.0,
     "shield_through_torso": 0.0,
     "loop_seam_deg": 0.0
    },
    "problems": [],
    "uploaded": false,
-   "asset_id": "rbxassetid://123298361485152"
+   "asset_id": "rbxassetid://108334904758017"
+  },
+  "IronBull_P1_Oath_Pursuit": {
+   "slot": "IronBull_P1_Oath_Pursuit",
+   "length": 1.9,
+   "loop": false,
+   "priority": "Action",
+   "move": "Pursuit",
+   "contacts": [
+    1.0
+   ],
+   "keyframes": 57,
+   "notes": "Pursuit: gathers with the maul cocked over his shoulder, bounds from the server's departure (0.60 s) and drives the maul down as the left foot lands at 1.0 s.",
+   "validation": {
+    "arm_reach": 0.1167587407104107,
+    "leg_reach": 0.0,
+    "lowest": -3.1915867328643803,
+    "planted_slide": 7.44760245974182e-15,
+    "maul_through_head": 0.0,
+    "shield_through_torso": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": "rbxassetid://77813030057026"
   },
   "IronBull_P1_Oath_RunForward": {
    "slot": "IronBull_P1_Oath_RunForward",
@@ -953,20 +977,20 @@
    "contacts": [
     1.0
    ],
-   "keyframes": 52,
-   "notes": "Zhao's Thunder Quickstep, borrowed on the oath: coils low, bursts behind the shield.",
+   "keyframes": 54,
+   "notes": "Zhao's Thunder Quickstep, borrowed on the oath: coils low, bounds from the server's departure (0.60 s) and lands on the left foot as the shield bursts at 1.0 s.",
    "validation": {
     "arm_reach": 0.0,
     "leg_reach": 0.0,
-    "lowest": -3.1923999786376953,
-    "planted_slide": 0.0,
+    "lowest": -3.1915867328643803,
+    "planted_slide": 2.979040983896728e-14,
     "maul_through_head": 0.0,
-    "shield_through_torso": 0.09411397823652906,
+    "shield_through_torso": 0.15312999241708175,
     "loop_seam_deg": 0.0
    },
    "problems": [],
    "uploaded": false,
-   "asset_id": "rbxassetid://136443768204803"
+   "asset_id": "rbxassetid://125762891786390"
   },
   "IronBull_P1_Oath_WalkForward": {
    "slot": "IronBull_P1_Oath_WalkForward",
@@ -1011,6 +1035,30 @@
    "problems": [],
    "uploaded": false,
    "asset_id": "rbxassetid://139689113713526"
+  },
+  "IronBull_P1_Pursuit": {
+   "slot": "IronBull_P1_Pursuit",
+   "length": 1.9,
+   "loop": false,
+   "priority": "Action",
+   "move": "Pursuit",
+   "contacts": [
+    1.0
+   ],
+   "keyframes": 58,
+   "notes": "Pursuit: gathers with the maul cocked over his shoulder, bounds from the server's departure (0.60 s) and drives the maul down as the left foot lands at 1.0 s.",
+   "validation": {
+    "arm_reach": 0.1167587407104107,
+    "leg_reach": 0.0,
+    "lowest": -3.1915867328643808,
+    "planted_slide": 1.3554841079649082e-14,
+    "maul_through_head": 0.0,
+    "shield_through_torso": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": "rbxassetid://78440834880178"
   },
   "IronBull_P1_RunForward": {
    "slot": "IronBull_P1_RunForward",
@@ -1155,20 +1203,20 @@
    "contacts": [
     1.0
    ],
-   "keyframes": 52,
-   "notes": "Zhao's Thunder Quickstep, borrowed on the oath: coils low, bursts behind the shield.",
+   "keyframes": 54,
+   "notes": "Zhao's Thunder Quickstep, borrowed on the oath: coils low, bounds from the server's departure (0.60 s) and lands on the left foot as the shield bursts at 1.0 s.",
    "validation": {
     "arm_reach": 0.0,
     "leg_reach": 0.0,
-    "lowest": -3.1923999786376958,
-    "planted_slide": 0.0,
+    "lowest": -3.19158673286438,
+    "planted_slide": 3.3306690738754696e-14,
     "maul_through_head": 0.0,
-    "shield_through_torso": 0.10048488115960552,
+    "shield_through_torso": 0.18125106758223752,
     "loop_seam_deg": 0.0
    },
    "problems": [],
    "uploaded": false,
-   "asset_id": "rbxassetid://79971975594696"
+   "asset_id": "rbxassetid://115425949136461"
   },
   "IronBull_P1_Transform": {
    "slot": "IronBull_P1_Transform",
@@ -1191,6 +1239,50 @@
    "problems": [],
    "uploaded": false,
    "asset_id": "rbxassetid://78875691933776"
+  },
+  "IronBull_P1_TurnLeft": {
+   "slot": "IronBull_P1_TurnLeft",
+   "length": 0.9,
+   "loop": true,
+   "priority": "Movement",
+   "move": null,
+   "contacts": [],
+   "keyframes": 28,
+   "notes": "TurnLeft at 220 degrees per second, speed 1: steps round under the turn instead of pivoting on planted feet.",
+   "validation": {
+    "arm_reach": 0.0,
+    "leg_reach": 0.03395884728094423,
+    "lowest": -3.21265319664355,
+    "planted_slide": 0.0,
+    "maul_through_head": 0.0,
+    "shield_through_torso": 0.0,
+    "loop_seam_deg": 0.57
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": "rbxassetid://101859554159184"
+  },
+  "IronBull_P1_TurnRight": {
+   "slot": "IronBull_P1_TurnRight",
+   "length": 0.9,
+   "loop": true,
+   "priority": "Movement",
+   "move": null,
+   "contacts": [],
+   "keyframes": 28,
+   "notes": "TurnRight at 220 degrees per second, speed 1: steps round under the turn instead of pivoting on planted feet.",
+   "validation": {
+    "arm_reach": 0.0,
+    "leg_reach": 0.007363872433500784,
+    "lowest": -3.21265319664355,
+    "planted_slide": 0.0,
+    "maul_through_head": 0.0,
+    "shield_through_torso": 0.0,
+    "loop_seam_deg": 1.58
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": "rbxassetid://88601464457196"
   },
   "IronBull_P1_WalkBackward": {
    "slot": "IronBull_P1_WalkBackward",

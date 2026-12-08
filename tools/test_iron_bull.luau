@@ -98,7 +98,7 @@ check(string.format("Bull at %.1f, Zhao at %.1f, %.0f deg apart: one guard cover
 -- 8. Every Bull swing plays its own clip slot; other bosses are unchanged.
 check("swing cue for boss-only arms and looks with melee clips only", has("src/server/Services/AIService.luau", "elseif agent.Boss and e and (Weapons.isBossOnly(e.Fighter.Weapon) or AnimationRules.Melee[e.Model:GetAttribute(\"AsuraLookKey\")]) then"))
 check("client plays BossSwing as an action, not a transform", has("src/client/Controllers/InterfaceController.luau", "cue.Kind == \"BossSwing\""))
-check("clip slots match the moveset", #AnimRules.slots("IronBull", 1) == 13 and #AnimRules.slots("GeneralZhao", 1) == 13)
+check("clip slots match the moveset (Pursuit included)", #AnimRules.slots("IronBull", 1) == 14 and #AnimRules.slots("GeneralZhao", 1) == 14)
 
 -- 9. Expansion M4-03: the Ox's reads match the server. Iron Charge draws the lane the server's segment check strikes
 --    (BossAttackService strike), and Colossal Hammer's warning and its travelling wave both reach the full radius from

@@ -13,8 +13,9 @@ export type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
 	Height: number?, Speed: number?, Repeats: number?, Interval: number?, Duration: number?,
 	Count: number?, Motion: Motion?, Element: string?, Unblockable: boolean?,
+	Depart: number?, -- BossAttackCatalog: seconds into the windup a Lunge's root leaves
 }
-type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion }
+type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 
 export type Vec3 = { X: number, Y: number, Z: number }
 export type Placement = { X: number, Y: number, Z: number, Yaw: number }
