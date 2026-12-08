@@ -358,6 +358,18 @@ voxels at most 200 MB, at most 8,000 parts per region.
     one long boot frame, not a crash.
   - The fix goes to the file's owner: yield inside the build, or defer it, keeping the same placements.
   - Record: `runs/2p-studio-2026-12-08-item5.md`.
+- **Attempt 3 (queue item 5b, 8 Dec 10:48, build 5925446d): functional pass, frame numbers lost.**
+  - Passed all three checks:
+    - `AsuraReady` came at t 10.1, with no script timeout, so fix 1 holds under two players.
+    - Both clients reached control, at 80.4 and 88.4.
+    - The boss route ran: site ground ready at 395.0, boss phase at 469.2, harness errors 0 at t 502.
+  - The test closed itself through the harness's `EndTest` at about t 530 (10:57:27).
+  - What was not captured:
+    - The launch dropped `EndTest`'s JSON, so there are no frame percentiles, spikes or client summaries.
+    - The server's boot line was not read, so the Dressing time under two players is still owed.
+  - Paging: free memory median 2,193 MB, minimum 0 MB, under 500 MB for 41 s, mostly during boot and join. Page-ins
+    median 5,323 a second, maximum 194,758.
+  - Record: `runs/2p-studio-2026-12-08-item5b.md`.
 - **Owner:** orchestrator, to schedule a quiet window or two real clients.
 
 ### A smaller place for two-player functional checks (assessed 8 Dec, not built)
@@ -481,7 +493,22 @@ Status, 8 Dec 07:35:
     13.3 s). In the arrival capture `plan` took 0.78 s of 14.0 s (was 4.36 s of 16.7 s), and `corridorWeight` 0.15 s
     (was 3.43 s).
   - **Open.** A 479 ms server stall at t 160.8, mid cold glide, with no capture running. Earlier baselines also show
-    cold-glide hitches. The 5b rerun or a glide capture should name it.
+    cold-glide hitches.
+    - **Provisional attribution (offline, 11:40): a burst of multi-core engine work inside Studio, not game Lua and
+      not paging.**
+      - Server t 160.8 is 10:26:25.5 wall time (t0 10:23:44.7).
+      - The OS sampler (`os_item5c.csv`, about 1.008 s apart) has one late sample after boot: 1.74 s from 10:26:23.4 to
+        10:26:25.2.
+      - In that interval Studio's CPU time rose by 8.1 s, about 4.7 cores. The 8 s before ran at about 1.9 cores.
+      - Faults reached 188,000 a second, but page-ins only 3,090 and free memory stayed at 1.9 to 2.2 GB, so it was
+        not hard paging.
+      - Server Lua runs on one thread, so a 4.7-core burst points at engine work (terrain, physics, streaming or
+        garbage collection), which can also hold the server's frame.
+      - The server's instance count did not change across the stall, and no build step or harness mark was logged
+        between 142.3 (travelCold) and 192.4.
+    - A single-client capture across the cold glide is still owed to confirm it. It shares the next single-client slot
+      with fix 4's Studio check. 5b could not name it: its frame data was lost, and two-player frames are paging-bound
+      anyway.
   - **Data note.** Item 12's `run1_server_result.json` and `run2_server_result.json` are cut at about 8 KB, the MCP
     output limit. The numbers in 3.4 were read from the live session. 5c's files were read in 7 KB chunks and are
     whole.
