@@ -1445,6 +1445,9 @@
             "FighterAnimations": {
               "$path": "src/client/Controllers/FighterAnimations.luau"
             },
+            "RootFollow": {
+              "$path": "src/client/Controllers/RootFollow.luau"
+            },
             "QiVfx": {
               "$path": "src/client/Controllers/QiVfx.luau"
             },
