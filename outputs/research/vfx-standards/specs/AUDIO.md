@@ -116,7 +116,24 @@ The inventory (section 4B) lists the themes and their musical direction.
 - Lengths:
   - bosses: 120 s takes (Baize's came back at 110 s);
   - miniboss: 96 s;
-  - made 9 Dec: the loop masters run from the first section after the intro, a whole number of bars long, 77 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
+  - made 9 Dec: the loop masters are a whole number of bars long, 69 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
+- Seams: each wrap is scored against every bar change in its own take (chroma distance plus spectral flux, one beat either side). All 11 sit at or under the take's 75th percentile, so each wraps like an ordinary bar change. Shen, Wu, the Miniboss and Wu P2 start a few bars after the prompt's first section, where the music matches how the take ends. Baize P2 crossfades over one beat. This is measured, not heard; the creator's listen decides.
+
+**Levels.** Every loop is brought to −16 LUFS, and phase-2 tracks to −15 LUFS so the phase change lifts. Set the gain on the `Sound`, not in the file. `Volume` is scaled from 0.38, BossMusic's current level, for a −16 LUFS track.
+
+| Track | Loop (s) | Seam (percentile) | LUFS | Gain (dB) | `Sound.Volume` |
+|---|---|---|---|---|---|
+| `BossMusic_GrandmasterShen` | 105.0 | 19 | −14.3 | −1.7 | 0.314 |
+| `BossMusic_SovereignWu` | 99.0 | 9 | −14.8 | −1.2 | 0.331 |
+| `BossMusic_TwinSentinels` | 110.0 | 31 | −12.6 | −3.4 | 0.256 |
+| `BossMusic_SlumberingTitan` | 101.2 | 70 | −11.9 | −4.1 | 0.237 |
+| `BossMusic_VenerableBaize` | 96.0 | 68 | −16.8 | +0.8 | 0.415 |
+| `BossMusic_AzureWyrm` | 103.1 | 27 | −12.9 | −3.1 | 0.266 |
+| `BossMusic_Miniboss` | 69.3 | 14 | −19.2 | +3.2 | 0.551 |
+| `BossMusic_GrandmasterShen_P2` | 107.5 | 2 | −12.2 | −2.8 (to −15) | 0.276 |
+| `BossMusic_VenerableBaize_P2` | 108.0 | 56 | −11.4 | −3.6 (to −15) | 0.250 |
+| `BossMusic_SovereignWu_P2` | 72.0 | 26 | −12.0 | −3.0 (to −15) | 0.269 |
+| `BossMusic_TwinSentinels_P2` | 110.0 | 73 | −11.0 | −4.0 (to −15) | 0.240 |
 - One take each. Music cost is too high for three takes; regenerate only the themes the creator rejects.
 
 **Phase-2 variants: 4**
