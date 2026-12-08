@@ -39,6 +39,40 @@ function Rules.scoreChange(current: string?, requested: string, loaded: boolean)
 	if not current then return "Start" end
 	return if current ~= requested and loaded then "Crossfade" else "Keep"
 end
+-- The score has its own table, apart from phasePrewarm: a boss on it has a second-act track (BossMusic_<id>_P2). The Twins
+-- are on it for the survivor's enrage, though they have no phase-2 form for the animation code to warm.
+local scoreSecondAct = table.freeze({ GrandmasterShen = true, VenerableBaize = true, SovereignWu = true, TwinSentinels = true } :: { [string]: boolean })
+-- The Sound names BossMusic looks for in SoundService: the theme, and the second-act track once the intensity reaches 2.
+function Rules.scoreTracks(bossId: string, intensity: number): (string, string?)
+	local base = "BossMusic_" .. bossId
+	return base, if intensity >= 2 and scoreSecondAct[bossId] then base .. "_P2" else nil
+end
+-- The id the minibosses' shared theme plays under. A boss with no authored theme falls back to the drone loop; a
+-- miniboss fight with none stays as quiet as it was before it had a theme.
+Rules.MinibossScore = "Miniboss"
+function Rules.scoreNeedsTheme(bossId: string): boolean
+	return bossId == Rules.MinibossScore
+end
+-- A stinger's duck: a volume `decibels` down.
+function Rules.duckVolume(level: number, decibels: number): number
+	return level * 10 ^ (-math.max(decibels, 0) / 20)
+end
+-- Server: who has been told a miniboss's fight is on. True the first time an entity is named, so each player gets one cue.
+function Rules.scoreAnnounce(told: { [number]: boolean }, entityId: number): boolean
+	if told[entityId] then return false end
+	told[entityId] = true
+	return true
+end
+-- Client: whose theme is playing (a miniboss's entity id, or nil) after a MinibossEngaged or MinibossDisengaged cue or a
+-- KO of `source`, and what the score does. A boss's theme, or the first miniboss's, is never replaced.
+function Rules.minibossScore(playing: number?, bossFight: boolean, kind: string, source: number): (number?, "Start" | "Stop" | "Keep")
+	if kind == "MinibossEngaged" then
+		if bossFight or playing ~= nil then return playing, "Keep" end
+		return source, "Start"
+	end
+	if playing ~= nil and playing == source then return nil, "Stop" end
+	return playing, "Keep"
+end
 
 Rules.AttackKinds = table.freeze({ PerilousSweep = true, PerilousThrust = true, PerilousCut = true, PerilousGrab = true,
 	Shockwave = true, Barrage = true, Gravity = true, Ritual = true, Leap = true, Breath = true, Tail = true, ShieldCharge = true })

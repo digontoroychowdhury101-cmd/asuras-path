@@ -16,6 +16,7 @@ local Weapons = require(simFolder:WaitForChild("WeaponSchema") :: ModuleScript) 
 local Settings = require(sharedFolder:WaitForChild("CombatSettings") :: ModuleScript) :: any
 local Bodies = require(sharedFolder:WaitForChild("BossBodies") :: ModuleScript) :: any
 local World = require(sharedFolder:WaitForChild("WorldDefinitions") :: ModuleScript)
+local EncounterRules = require(sharedFolder:WaitForChild("BossEncounterRules") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 local InputController = require(script.Parent:WaitForChild("InputController") :: ModuleScript)
@@ -306,6 +307,7 @@ type Fields = {
 	BossMembers: { number },
 	BossFallen: { number }?,
 	BossScore: BossMusic.Score,
+	MinibossSource: number?, -- the miniboss whose theme is playing
 	Duo: DuoBars.View,
 	Tags: VitalsTags.View,
 	Vitals: Frame,
@@ -1223,9 +1225,24 @@ end
 function Controller.OnEvent(self: Interface, event: CombatEvent)
 	if event.Kind == "KO" and event.Target == self.State.LocalId then
 		self:ShowDeath()
+		self.MinibossSource = nil
 		BossMusic.stop(self.BossScore)
+	elseif event.Kind == "KO" and event.Target == self.MinibossSource then
+		self:MinibossScore("KO", event.Target)
 	elseif event.Kind == "StanceBreak" and event.Target == self.State.LocalId then
 		self:ShowToast("Posture broken!")
+	end
+end
+
+-- The minibosses' shared theme: it starts on the first MinibossEngaged while no boss fight is on, and ends on that
+-- foe's MinibossDisengaged or KO (BossEncounterRules.minibossScore).
+function Controller.MinibossScore(self: Interface, kind: string, source: number)
+	local playing, change = EncounterRules.minibossScore(self.MinibossSource, self.BossId ~= nil, kind, source)
+	self.MinibossSource = playing
+	if change == "Start" then
+		BossMusic.set(self.BossScore, EncounterRules.MinibossScore, 1)
+	elseif change == "Stop" then
+		BossMusic.stop(self.BossScore)
 	end
 end
 
@@ -1271,7 +1288,10 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		self:DeathNote(tonumber(data.amount) or 0)
 	elseif cue.Kind == "EssenceRecovered" and cue.Source == own then
 		self:ShowToast(string.format("Essence reclaimed  +%d", tonumber(data.amount) or 0))
+	elseif cue.Kind == "MinibossEngaged" or cue.Kind == "MinibossDisengaged" then
+		self:MinibossScore(cue.Kind, cue.Source)
 	elseif cue.Kind == "BossIntro" or cue.Kind == "FogGateSealed" then
+		self.MinibossSource = nil -- the boss's score replaces a miniboss's (BossMusic.set)
 		self.BossEntity = cue.Source
 		self.BossId = tostring(data.boss or "")
 		if type(data.members) == "table" then self.BossMembers = data.members
