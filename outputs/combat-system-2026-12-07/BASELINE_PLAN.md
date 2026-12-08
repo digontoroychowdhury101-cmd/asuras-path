@@ -87,6 +87,6 @@ Not in this turn, and listed so nobody assumes otherwise: the Twins, a grab, the
 
 ## What this baseline cannot show
 
-- Gamepad and touch on hardware.
+- Gamepad on hardware. Touch: deferred with all mobile work (creator, 8 Dec 2026: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line").
 - Human judgment of feel. The creator's recording is the reference for that.
 - Latency above loopback unless `IncomingReplicationLag` is set, and that is a single-client approximation.

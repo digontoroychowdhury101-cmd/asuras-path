@@ -227,7 +227,7 @@ Studio was left on the `9cb9269` snapshot (digest 464608259, 0 scripts differ), 
 
 ### 5. Device profiling
 
-Not run.
+Not run. The phone and touch checks are no longer owed in this push: deferred with all mobile work (creator, 8 Dec 2026: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line"). Keyboard and mouse on this PC is the target; a gamepad check stays open wherever a pad already works. No touch-control work was added and no mobile code was removed.
 
 ## Known gaps
 

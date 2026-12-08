@@ -168,4 +168,4 @@ After the second duel the harness was removed, Studio matched the `9cb9269` snap
 - Ordinary keyboard and mouse input, camera locked and unlocked, strikes by direction, lock loss mid-swing, death and retry.
 - Deflects needed to break posture, and the second dodge in a pulse train.
 - The creator's five minutes on either build.
-- Device checks (phone, gamepad).
+- Device checks on a gamepad. The phone checks are not owed: deferred with all mobile work (creator, 8 Dec 2026: "I don't think it's worth the effort to make this mobile compatible we will work on that months down the line").
