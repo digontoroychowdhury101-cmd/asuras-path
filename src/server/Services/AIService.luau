@@ -486,7 +486,16 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 		e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", class, move.Id, impactAt))
 	end
 	if class ~= "Light" then
-		Characters.Cue("Telegraph", agent.Id, { class = class, move = move.Id, impact = impactAt })
+		-- The swing's shape on the ground, for the warning the client draws (VFX kit): how far it reaches from the foe, across
+		-- how wide an arc, and which way the foe faces. The ground is the root less its standing height.
+		local root = if e then e.Root else nil
+		local at, frame = if root then root.Position else nil, if root then root.CFrame else nil
+		local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
+		Characters.Cue("Telegraph", agent.Id, { class = class, move = move.Id, impact = impactAt,
+			kind = if move.DamageType == "Pierce" then "WeaponThrust" else "WeaponCut",
+			radius = (move.Reach or 0) + (move.Lunge or 0) * 0.35, arc = move.Arc,
+			x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil,
+			yaw = if frame then math.atan2(frame.LookVector.X, frame.LookVector.Z) else nil })
 	elseif agent.Boss and e and (Weapons.isBossOnly(e.Fighter.Weapon) or AnimationRules.Melee[e.Model:GetAttribute("AsuraLookKey")]) then
 		-- A light swing of a boss-only weapon, or of a look with its own melee clips (Zhao's Guandao),
 		-- plays its own clip slot too (BossAnimationRules.Melee); no warning UI.
@@ -734,8 +743,16 @@ local function scheduleShockwave(agent: Agent, wave: Shockwave, now: number, can
 	local _, impactAt = Telegraph.shockwave(wave, now)
 	impactAt = math.max(impactAt, earliest or impactAt) -- never inside an encounter handoff
 	agent.Shockwave = { At = impactAt, Wave = wave, Cancelable = cancelable }
-	Characters.Cue("Telegraph", agent.Id, { class = "Perilous", move = "Shockwave", impact = impactAt, radius = wave.Radius })
 	local e = Characters.GetEntity(agent.Id)
+	-- The wave's shape on the ground, for the warning the client draws (VFX kit). x and z are where the foe stands now: a thrown
+	-- wave lands on its target and a lane turns toward it, both followed until THROW_LOCK before the impact.
+	local root = if e then e.Root else nil
+	local at = if root then root.Position else nil
+	local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
+	Characters.Cue("Telegraph", agent.Id, { class = "Perilous", move = "Shockwave", impact = impactAt, radius = wave.Radius,
+		kind = if wave.Thrown then "ThrownWave" elseif wave.HalfWidth then "LaneWave" else "Shockwave",
+		width = if wave.HalfWidth then wave.HalfWidth * 2 else nil,
+		x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil })
 	if e then
 		e.Model:SetAttribute("AsuraTelegraph", string.format("Perilous|Shockwave|%.3f", impactAt))
 	end

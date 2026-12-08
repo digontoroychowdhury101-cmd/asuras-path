@@ -337,10 +337,26 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		w.Ends = now + (a.Recovery or 1.35) -- open from the strike; Orbit's dive leaves him 2.5 s (catalog Recovery)
 	end
 end
-local function strike(id: number, current: Active)
+-- What a strike reached, for the client's burst at the moment of contact (VFX kit: BossStrike). The point is on the
+-- ground: around the boss for a sweep, a grab or a tail, half the radius ahead for a cut, the aim for a thrust or a charge.
+-- `hits` are the fighters the shape caught. What each of them made of it (hit, deflected, dodged) follows on the event
+-- stream, after the lag grace a contact may wait out.
+local function strikeCue(a: Types.Attack, current: Active, root: CFrame, now: number, hits: { number }): { [string]: any }
+	local ahead = direction(root.LookVector, Vector3.zAxis)
+	local lane = a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge"
+	local point = if lane then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5) else root.Position
+	return { move = a.Id, kind = a.Kind, element = a.Element, at = now, pulse = current.Pulse + 1,
+		x = point.X, y = current.Origin.Y - 3, z = point.Z, ox = current.Origin.X, oz = current.Origin.Z,
+		yaw = math.atan2(ahead.X, ahead.Z), radius = a.Radius,
+		-- The sizes the hit test below uses, defaults included.
+		arc = if a.Kind == "PerilousCut" then a.Arc or 150 else a.Arc, width = if lane then 5 else nil,
+		height = if a.Kind == "PerilousSweep" or a.Kind == "Tail" then a.Height or 5 else a.Height, hits = hits }
+end
+local function strike(id: number, current: Active, now: number)
 	local e = Characters.GetEntity(id)
 	if not e then return end
 	local a = current.Attack
+	local hits: { number } = {}
 	for target in current.Allowed or {} do
 		local victim = Characters.GetEntity(target)
 		if not victim or victim.Fighter.State == "KO" then continue end
@@ -358,8 +374,13 @@ local function strike(id: number, current: Active)
 			within = within and victim.Root.Position.Y - current.Origin.Y <= (a.Height or 5)
 			if a.Kind == "Tail" and flat.Magnitude > 0.01 then within = within and e.Root.CFrame.LookVector:Dot(flat.Unit) < 0.3 end
 		end
-		if within then Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind) end
+		if within then
+			Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind)
+			table.insert(hits, target)
+		end
 	end
+	table.sort(hits)
+	Characters.Cue("BossStrike", id, strikeCue(a, current, e.Root.CFrame, now, hits))
 end
 function Service.step(id: number, now: number): boolean
 	local current, e = active[id], Characters.GetEntity(id)
@@ -380,7 +401,7 @@ function Service.step(id: number, now: number): boolean
 		return false
 	elseif kind == "PerilousSweep" or kind == "PerilousThrust" or kind == "PerilousCut" or kind == "PerilousGrab" or kind == "Tail" or kind == "ShieldCharge" then
 		if now >= current.Impact + Rules.pulseOffset(a, current.Pulse) then
-			strike(id, current)
+			strike(id, current, now)
 			current.Pulse += 1
 			if current.Pulse < Rules.pulseCount(a) then
 				local twins = TWINS[a.Id] == true
