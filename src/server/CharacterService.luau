@@ -1110,6 +1110,11 @@ local function perform(e: Entity, action: string, pressTime: number, dirX: numbe
 		if grant then
 			Strike.airSpend(e.Omni.Air, action)
 			applyDash(e)
+			-- What the fixed-shape Dash event cannot carry (VFX kit): which dodge it was, its heading, and how long it is
+			-- untouchable. iframeDuration is 0 when repeated dodges have worn the window away.
+			Service.Cue("DashDetail", e.Id, { kind = action, at = now, distance = grant.Distance, duration = grant.Duration,
+				dirX = f.DashDirX, dirZ = f.DashDirZ, iframeStart = grant.IFrameStart,
+				iframeDuration = math.max(0, grant.IFrameEnd - grant.IFrameStart) })
 			return true, reason
 		end
 		return false, reason
@@ -1582,6 +1587,33 @@ local function replicate(e: Entity, now: number, stamp: number)
 	end
 end
 
+-- A ward that absorbed and a drink that landed or was cancelled are recorded on the fighter by the rules, which keep no
+-- event for them. Each new record is sent once as a cue; the entry for a fighter goes with it.
+local reportedMarks: { [any]: { Ward: number, Done: number, Cut: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function reportMarks(e: Entity)
+	local f = e.Fighter
+	local seen = reportedMarks[f]
+	if not seen then
+		seen = { Ward = 0, Done = 0, Cut = 0 }
+		reportedMarks[f] = seen
+	end
+	-- `or 0`: a fighter built by hand (an offline harness) may not carry the marks; it then reports nothing.
+	local ward, done, cut = f.WardBreakAt or 0, f.HealDoneAt or 0, f.HealCutAt or 0
+	if ward ~= seen.Ward then
+		seen.Ward = ward
+		e.Model:SetAttribute("JadeAegisUntil", 0) -- the ward is spent now; do not wait for the next locomotion write
+		Service.Cue("WardBreak", e.Id, { at = ward, reason = f.WardBreakKind })
+	end
+	if done ~= seen.Done then
+		seen.Done = done
+		Service.Cue("HealComplete", e.Id, { at = done })
+	end
+	if cut ~= seen.Cut then
+		seen.Cut = cut
+		Service.Cue("HealInterrupted", e.Id, { at = cut })
+	end
+end
+
 local function flushEvents(now: number)
 	if #frameEvents == 0 then
 		return
@@ -1713,6 +1745,7 @@ local function step()
 		if entities[e.Id] == e then
 			applyDash(e)
 			applyLocomotion(e)
+			reportMarks(e)
 			mirrorHealth(e)
 			if replicateNow then
 				replicate(e, now, stamp)
@@ -2072,7 +2105,13 @@ function Service.TryHeal(id: number, fraction: number?): (boolean, string)
 	if not e or not alive(e) then
 		return false, "Unavailable"
 	end
-	return Combat.tryHeal(e.Fighter, simTime, fraction)
+	local ok, reason = Combat.tryHeal(e.Fighter, simTime, fraction)
+	if ok then
+		local f = e.Fighter
+		-- The drink is the Recovery state it just entered: it ends, and the heal lands, at StateEnd.
+		Service.Cue("HealDrink", id, { at = simTime, completeAt = f.StateEnd, duration = f.StateEnd - f.StateStart })
+	end
+	return ok, reason
 end
 
 function Service.Cinematic(id: number, duration: number)
