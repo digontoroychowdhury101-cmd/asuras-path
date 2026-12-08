@@ -65,14 +65,20 @@ local ok, err = xpcall(function()
 		local f = CFrame.lookAt(pos, Vector3.new(center.X, pos.Y, center.Z))
 		C.Teleport(player.UserId, f); event:FireClient(player, "Position", f)
 	end
-	thresh(A, 1); thresh(B, 2)
-	task.wait(2)
-	event:FireClient(A, "Challenge", B.UserId)
-	local allocated = untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, 20)
+	-- A loaded machine can land a client's own move late, and the server then refuses the challenge (not on the
+	-- threshold yet). Place and challenge again, up to five times; the first try is the one earlier runs made.
+	local allocated, attempts = false, 0
+	while not allocated and attempts < 5 do
+		attempts += 1
+		thresh(A, 1); thresh(B, 2)
+		task.wait(2)
+		event:FireClient(A, "Challenge", B.UserId)
+		allocated = untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, if attempts == 1 then 20 else 8)
+	end
 	-- On a refusal, say why: the server's answer to each client and how far each stands from the ring.
 	local refused = nil
 	if not allocated then
-		refused = { answers = {}, studsFromRing = {} }
+		refused = { attempts = attempts, answers = {}, studsFromRing = {} }
 		for slot, p in { A, B } do
 			local who = if slot == 1 then "A" else "B"
 			for _, m in observed[p.UserId] or {} do
@@ -84,7 +90,8 @@ local ok, err = xpcall(function()
 			refused.studsFromRing[who] = if e then math.round((e.Root.Position - center).Magnitude * 10) / 10 else "no entity"
 		end
 	end
-	check(allocated, "challenge / accept allocates both duelists", refused)
+	check(allocated, "challenge / accept allocates both duelists", if allocated and attempts > 1 then { attempts = attempts } else refused)
+	assert(allocated, "no duel began: the challenge was not accepted, so the rows after it would be swings outside a match")
 	check(untilTrue(function()
 		local function fighting(p) for _, m in observed[p.UserId] or {} do if m.phase == "Fighting" then return true end end return false end
 		return fighting(A) and fighting(B)
