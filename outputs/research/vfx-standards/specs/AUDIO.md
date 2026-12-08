@@ -118,6 +118,7 @@ The inventory (section 4B) lists the themes and their musical direction.
   - miniboss: 96 s;
   - made 9 Dec: the loop masters are a whole number of bars long, 69 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
 - Seams: each wrap is scored against every bar change in its own take (chroma distance plus spectral flux, one beat either side). All 11 sit at or under the take's 75th percentile, so each wraps like an ordinary bar change. Shen, Wu, the Miniboss and Wu P2 start a few bars after the prompt's first section, where the music matches how the take ends. Baize P2 crossfades over one beat. This is measured, not heard; the creator's listen decides.
+- Intros: every take's opening up to its loop start is a natural intro (`intro_end_s` in `loops.json`; 8 to 39 s). Play it once from the take, then repeat the loop master. No new files are needed, but the intro segment is uploaded with its loop.
 
 **Levels.** Every loop is brought to −16 LUFS, and phase-2 tracks to −15 LUFS so the phase change lifts. Set the gain on the `Sound`, not in the file. `Volume` is scaled from 0.38, BossMusic's current level, for a −16 LUFS track.
 
