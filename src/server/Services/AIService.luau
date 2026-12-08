@@ -1693,7 +1693,7 @@ function AIService.SpawnBoss(bossId: string, participants: { number }?): number?
 		setMode(agent, "Engage", Characters.Now())
 		Characters.Cinematic(id, 0)
 		entity.Root.Anchored = false
-		pcall(entity.Root.SetNetworkOwner, entity.Root, nil)
+		BossMotion.own(entity.Root)
 		entity.Model:SetAttribute("AsuraBossAwaiting", nil)
 	else
 		if bossSpawns[bossId] then return nil end
@@ -1981,6 +1981,11 @@ function AIService.Start()
 				local target = if self and agent.Target ~= 0 then Characters.GetEntity(agent.Target) else nil
 				local distance = if self and target then flat(target.Root.Position - self.Root.Position).Magnitude else math.huge
 				Characters.SetPace(agent.Id, Spacing.pace(agent.Mode, distance, if self then reachOf(agent, self.Fighter) else 1))
+			end
+			if agent.Boss then
+				-- the server owns every boss root (BossMotion.holdOwner counts any catch in AsuraOwnerReasserts)
+				local self = Characters.GetEntity(agent.Id)
+				if self then BossMotion.holdOwner(self) end
 			end
 		end
 		if holdsFlag and now >= nextSettle then -- M5-04

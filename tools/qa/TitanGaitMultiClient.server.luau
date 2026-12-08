@@ -160,6 +160,9 @@ local ok, err = xpcall(function()
 		local mem0, tiles0 = game:GetService("Stats"):GetTotalMemoryUsageMb(), OW.Stats()
 		local owner = nil
 		pcall(function() owner = e.Root:GetNetworkOwner() end)
+		-- 22d: who owns his root on every step, and BossMotion.holdOwner's catches (AsuraOwnerReasserts) over the window
+		local playerOwned, autoSteps = 0, 0
+		local reasserts0 = e.Model:GetAttribute("AsuraOwnerReasserts") or 0
 		task.spawn(function()
 			local prev = e.Root.Position
 			while tracking do
@@ -169,7 +172,12 @@ local ok, err = xpcall(function()
 				local d = ((pos - prev) * Vector3.new(1, 0, 1)).Magnitude
 				local speed = Vector3.new(v.X, 0, v.Z).Magnitude
 				table.insert(steps, dt)
-				if e.Root.Anchored then anchored += 1 end
+				if e.Root.Anchored then anchored += 1 else
+				local okOwner, stepOwner = pcall(e.Root.GetNetworkOwner, e.Root)
+				local okAuto, auto = pcall(e.Root.GetNetworkOwnershipAuto, e.Root)
+				if okOwner and stepOwner ~= nil then playerOwned += 1 end
+				if okAuto and auto then autoSteps += 1 end
+			end
 				if d > 1e-3 then
 					moved += 1
 					table.insert(speeds, speed)
@@ -199,7 +207,8 @@ local ok, err = xpcall(function()
 			info("server pace (his root as the server steps it)", { heartbeatHz = if total > 0 then math.round(#steps / total * 10) / 10 else nil,
 				stepP50 = q(steps, 0.5), stepP90 = q(steps, 0.9), stepMax = q(steps, 1), steps = #steps, movedSteps = moved,
 				anchoredSteps = anchored, jumpSteps = jumps, glideSteps = glides, speedP50 = q(speeds, 0.5), speedP90 = q(speeds, 0.9),
-				networkOwner = if owner then owner.Name else "server", memoryMb = { math.round(mem0), math.round(game:GetService("Stats"):GetTotalMemoryUsageMb()) },
+				networkOwner = if owner then owner.Name else "server", playerOwnedSteps = playerOwned, autoOwnershipSteps = autoSteps,
+			ownerReasserts = (e.Model:GetAttribute("AsuraOwnerReasserts") or 0) - reasserts0, memoryMb = { math.round(mem0), math.round(game:GetService("Stats"):GetTotalMemoryUsageMb()) },
 				tiles = { tiles0, OW.Stats() } })
 		end
 		-- Functional checks that hold at any frame rate: each client saw him travel with his legs swinging, and its last view
