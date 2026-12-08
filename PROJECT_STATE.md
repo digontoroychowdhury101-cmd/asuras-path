@@ -1,3 +1,5 @@
+8 Dec 17:27, expansion entry 38: five world notes (hidden wall, bowls, easter eggs, odd corners, grave-robber ledger) no longer hide behind the camera's 16-stud boom; MaxDistance math.huge, sweeps close them; a check per suite; verify_all SUCCESS. Crack stills shot. Next: 38b (cargo page, toll ledger, threat marks), then the M3-01 client fit rerun.
+
 8 Dec 17:17, Titan 36: he walks the whole way (no gap closer; gait Jump 10, Top 12). Studio 22e: the server walks him with real velocity and his legs swing, but his root reaches the client under twice a second, so planted feet slide with the body. Next: find why the client sees him in jumps.
 
 - 8 Dec (game-ui, queue 34): the Arsenal compares an unworn armour set with the worn one (protection, posture, movement) and colours every gain jade and loss blood on armour and weapon cards (ArsenalEquipment.armorVersus/.marked; test_arsenal_codex). Studio look rides a later UI check.

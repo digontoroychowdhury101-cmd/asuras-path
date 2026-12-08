@@ -597,6 +597,19 @@ local note = pa.Gui:FindFirstChild("HiddenWallNote")
 local card = note and note:FindFirstChild("Card")
 check("the note opens in the reader's own PlayerGui only", note ~= nil and note.ClassName == "BillboardGui" and note.Adornee == prop
 	and pb.Gui:FindFirstChild("HiddenWallNote") == nil)
+do -- Roblox culls a BillboardGui by the CAMERA's distance to its adornee, not the reader's. The camera trails the
+	-- reader by its boom (CameraController BASE_OFFSET, up to MAX_DISTANCE), so the note must stay drawn from the
+	-- farthest spot where the server still keeps it open (ReadDistance + NOTE_LEAVE) plus that boom.
+	local cam = read("src/client/Controllers/CameraController.luau")
+	local ox, oy = string.match(cam, "local BASE_OFFSET = Vector3%.new%(([%d%.]+), ([%d%.]+), [%d%.]+%)")
+	local maxBoom = tonumber(string.match(cam, "local MIN_DISTANCE, MAX_DISTANCE = [%d%.]+, ([%d%.]+)"))
+	local leave = tonumber(string.match(serviceSource, "local NOTE_LEAVE = ([%d%.]+)"))
+	local boom = if ox and oy and maxBoom then math.sqrt(tonumber(ox) ^ 2 + tonumber(oy) ^ 2 + maxBoom ^ 2) else nil
+	local need = if boom and leave then Kit.ReadDistance + leave + boom else nil
+	check("the note is still drawn with the camera behind a reader at the walk-off edge",
+		need ~= nil and note ~= nil and note.MaxDistance >= need,
+		string.format("MaxDistance %s, camera can be %s studs off", tostring(note and note.MaxDistance), tostring(need)))
+end
 check("the note shows the title and the lines", card ~= nil and card:FindFirstChild("Title").Text == bell.Prop.Title
 	and card:FindFirstChild("Lines").Text == Kit.textOf(bell))
 local limit = card and card:FindFirstChild("Lines"):FindFirstChildOfClass("UITextSizeConstraint")
