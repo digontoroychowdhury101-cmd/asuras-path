@@ -11,7 +11,8 @@ The slam's sound is the template for every other move.
 - **Videos:**
   - `work/vfx-audio/slam/ink_slam_v6_sound.mp4`: styl-vfx's v6 with the track muxed on.
   - `ink_slam_v5_sound.mp4`: the same mix on v5, for comparison.
-- **Track:** `slam_v6.wav`, 48 kHz 24-bit, contact at 2.667 s. The impact is −8 dB RMS and the whole track −17.9 LUFS.
+- **Track:** `slam_v6.wav`, 48 kHz 24-bit. Contact is at 2.65 s, from styl-vfx's `ink_slam_v6.beats.json`. The impact is −8 dB RMS and the whole track −17.4 LUFS.
+- **Video capture:** v6 refreshes its picture only about every 0.13 s, because Studio throttles an unfocused window. So the visible contact can be up to 0.13 s late against the true beat. The track follows the beats file's game-timeline times.
 - **Sources:** 21 ElevenLabs SFX v3 takes (seven layers, three takes each, 132 credits) plus the CC0 `impact_big.wav`.
 - **Masters:**
   - tracked: `outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/`, with `PROVENANCE.json` (prompts, generation ids, hashes) and `mix_slam.py`;
@@ -30,7 +31,10 @@ Its layers follow `BOSSES.md` 5.4. Times are from contact.
 | −0.03 | Stone floor boom (body) | `slam_boom_a` | −2.5 |
 | 0.00 | `impact_big` punch (CC0) | `impact_big.wav` | −9 |
 | +0.10 to +2.75 | Rock-ridge crackle rolling outward (tail) | `slam_wave_a` | −8 |
-| +2.40 to +5.20 | Dust settling and cooling ember ticks | `slam_settle_c` | −7 |
+| +2.05 to +3.00 | Crest of the rumble: the wave passes under the camera at +2.23 s (beats `wave2`) | `slam_wave_b` | −5 |
+| +2.40 to +3.70 | Dust settling and cooling ember ticks, gone by +3.70 s (beats `settle_end`) | `slam_settle_c` | −7 |
+
+BOSSES.md 5.4 lets the settle run to +5.20 s. The game timeline clears the aftermath by +3.70 s, so the sound follows the picture.
 
 The master runs through a soft tanh saturator (drive 1.8) and is normalised to −1 dBFS.
 
@@ -221,7 +225,7 @@ VfxAudio.Moves.ColossalHammer = {
   - The **windup stem** starts on the telegraph and stops if the move is cancelled, so an interrupted slam never booms.
   - The **impact stem** fires on the contact event itself, not on a timer, so lag or hit-stop never puts the boom off the hit.
 
-  The gate mix splits at 0.00 s into `HammerSlamWindup` (1.80 s, intake drop included) and `HammerSlamImpact` (5.2 s).
+  The gate mix splits at 0.00 s into `HammerSlamWindup` (1.80 s, intake drop included) and `HammerSlamImpact` (3.7 s).
 - **Voices.** `Assets.Limits.Voices` is 32 for everything, speech included. A move may hold at most three voices at once: windup, impact and stinger. Layers beyond that are mixed into a stem, as the slam's eight layers are.
 - **Buses.**
   - Effects bus: everything positional, with the rolloff `SpatialAudio` sets (7 to 120 studs). Boss slams and ultimates widen it to 300 studs.

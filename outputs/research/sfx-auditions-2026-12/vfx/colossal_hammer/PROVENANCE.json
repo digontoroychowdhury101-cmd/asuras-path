@@ -7,11 +7,12 @@
  "mix": {
   "tool": "mix_slam.py (this folder; numpy, scipy, soundfile, pyloudnorm)",
   "file": "slam_v6.wav",
-  "impact_s": 2.667,
+  "impact_s": 2.65,
   "length_s": 8.78,
   "format": "48 kHz 24-bit stereo",
   "layer_map": "slam_v6.json",
-  "note": "t0 read from the v6 video: first frame showing the impact starburst; v6 refreshes about every 0.13 s"
+  "note": "t0 from styl-vfx's beats file. Added a crest layer (slam_wave_b at -5 dB, peaking about +2.2 s) where the wave passes under the camera, and the settle now ends at +3.70 s when the aftermath clears. v6 refreshes about every 0.13 s (unfocused Studio).",
+  "beats": "work/styl-vfx/video/ink_slam_v6.beats.json (impact 2.65, wave2 +2.23, settle_end +3.70)"
  },
  "status": "gate proof; held from upload until the creator approves the slam gate",
  "clips": [

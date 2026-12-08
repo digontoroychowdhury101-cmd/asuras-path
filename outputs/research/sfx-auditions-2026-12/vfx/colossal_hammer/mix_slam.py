@@ -27,7 +27,10 @@ t0 = args.t0
 if args.beats:
     with open(args.beats, encoding="utf-8") as f:
         beats = json.load(f)
-    t0 = float(beats.get("impact", beats.get("Impact", t0)))
+    # styl-vfx's file nests times: {"beats": {"impact": {"t": 2.65}}}; a flat {"impact": 2.65} also works.
+    table = beats.get("beats", beats)
+    hit = table.get("impact", table.get("Impact"))
+    t0 = float(hit["t"] if isinstance(hit, dict) else hit) if hit is not None else t0
 assert t0 is not None, "need --t0 or --beats with an impact time"
 
 
@@ -66,7 +69,8 @@ LAYERS = [
     ("boom", "slam_boom_a.mp3", -0.030, None, -2.5, 0.0, 0.15, "impact body: fractured stone sub boom"),
     ("impact_big", "IMPACT", 0.000, None, -9.0, 0.0, 0.05, "extra contact punch (CC0, FFeller via Godot demos)"),
     ("wave", "slam_wave_a.mp3", 0.10, 2.75, -8.0, 0.06, 0.45, "wave: rolling rock-ridge crackle sweeping outward"),
-    ("settle", "slam_settle_c.mp3", 2.40, None, -7.0, 0.15, 0.6, "aftermath: settling dust and cooling ember ticks"),
+    ("crest", "slam_wave_b.mp3", 2.05, 3.00, -5.0, 0.15, 0.40, "wave crest: the front passes under the camera at +2.23 s (v6 beats)"),
+    ("settle", "slam_settle_c.mp3", 2.40, 3.70, -7.0, 0.15, 0.6, "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"),
 ]
 
 n = int(round(args.length * SR))
@@ -111,7 +115,8 @@ def win(t1, t2):
 report = {
     "impact_s": t0, "length_s": args.length, "sample_rate": SR, "integrated_lufs": round(float(lufs), 1),
     "rms_db": {"windup -1.8..-0.6": win(-1.8, -0.6), "crawl -0.6..-0.15": win(-0.6, -0.15), "drop -0.15..0": win(-0.15, -0.0),
-               "impact 0..0.3": win(0, 0.3), "wave 0.3..2.5": win(0.3, 2.5), "settle 2.5..5.2": win(2.5, 5.2)},
+               "impact 0..0.3": win(0, 0.3), "wave 0.3..2.0": win(0.3, 2.0), "crest 2.0..2.6": win(2.0, 2.6), "settle 2.6..3.7": win(2.6, 3.7),
+               "after 3.7..5.2": win(3.7, 5.2)},
     "layers": used,
 }
 with open(os.path.splitext(args.out)[0] + ".json", "w", encoding="utf-8") as f:

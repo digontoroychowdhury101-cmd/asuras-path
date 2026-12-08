@@ -1,15 +1,17 @@
 {
-  "impact_s": 2.667,
+  "impact_s": 2.65,
   "length_s": 8.78,
   "sample_rate": 48000,
-  "integrated_lufs": -17.9,
+  "integrated_lufs": -17.4,
   "rms_db": {
     "windup -1.8..-0.6": -31.8,
     "crawl -0.6..-0.15": -21.4,
-    "drop -0.15..0": -46.2,
+    "drop -0.15..0": -46.1,
     "impact 0..0.3": -8.1,
-    "wave 0.3..2.5": -20.4,
-    "settle 2.5..5.2": -34.3
+    "wave 0.3..2.0": -19.4,
+    "crest 2.0..2.6": -21.2,
+    "settle 2.6..3.7": -32.8,
+    "after 3.7..5.2": -180.0
   },
   "layers": [
     {
@@ -69,12 +71,20 @@
       "role": "wave: rolling rock-ridge crackle sweeping outward"
     },
     {
+      "layer": "crest",
+      "file": "slam_wave_b.mp3",
+      "start_from_impact": 2.05,
+      "cut_from_impact": 3.0,
+      "gain_db": -5.0,
+      "role": "wave crest: the front passes under the camera at +2.23 s (v6 beats)"
+    },
+    {
       "layer": "settle",
       "file": "slam_settle_c.mp3",
       "start_from_impact": 2.4,
-      "cut_from_impact": null,
+      "cut_from_impact": 3.7,
       "gain_db": -7.0,
-      "role": "aftermath: settling dust and cooling ember ticks"
+      "role": "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"
     }
   ]
 }
