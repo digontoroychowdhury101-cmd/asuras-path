@@ -25,7 +25,7 @@ local active: { [number]: Active } = {}
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
 -- or by a flinch; it ends, as a held one does, with his stance break, deathblow, KO or the fight's reset (Service.cancel).
-type Released = { Hazard: Hazards.Hazard, Move: string, LastWave: number? }
+type Released = { Hazard: Hazards.Hazard, Move: string, LastWave: number?, Last: number }
 local released: { [number]: { Released } } = {}
 -- Clients queue a later ring for each extra Repeat; BossEffects draws Breath, Gravity, Ritual and a frost Leap as one shape instead.
 local function queuesWaves(a: Types.Attack): boolean
@@ -222,17 +222,26 @@ function Service.feint(id: number, name: string, now: number)
 	Characters.StopMoving(id)
 	Characters.Cue("BossSwing", id, { move = name, impact = now + spec.Contact })
 end
--- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil.
+-- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil. A hazard a Hold left
+-- running still counts until it ends: the boss is free, but his rings are not spent.
 function Service.lastImpact(id: number): number?
+	local pending: number? = nil
+	for _, r in released[id] or {} do
+		if not pending or r.Last > pending then pending = r.Last end
+	end
 	local current = active[id]
-	if not current then return nil end
+	if not current then return pending end
 	local w = current.Wyrm
-	if w then
-		if w.Ends then return w.Ends end
-		return current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
+	local last: number
+	if not w then
+		last = current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+	elseif w.Ends then
+		last = w.Ends
+	else
+		last = current.Impact + (if w.Move.Id == "DescendingThunder" then (#w.Points - 1) * (w.Move.Interval or 0)
 			elseif w.Move.Id == "HeavenlyBreathRun" then w.Move.Duration or 3 else 0)
 	end
-	return current.Impact + Rules.pulseOffset(current.Attack, Rules.pulseCount(current.Attack) - 1)
+	return if pending and pending > last then pending else last
 end
 local function wyrmHits(id: number, current: Active, w: WyrmAttack, point: Vector3, sweep: number?)
 	local a = w.Move
@@ -473,7 +482,8 @@ function Service.step(id: number, now: number): boolean
 		elseif type(hold) == "number" and current.Started and now >= current.Started + hold then
 			local list = released[id] or {}
 			released[id] = list
-			table.insert(list, { Hazard = current.Hazard :: Hazards.Hazard, Move = a.Id, LastWave = current.LastWave })
+			table.insert(list, { Hazard = current.Hazard :: Hazards.Hazard, Move = a.Id, LastWave = current.LastWave,
+				Last = current.Impact + Rules.pulseOffset(a, Rules.pulseCount(a) - 1) })
 			current.LastWave = nil -- the rings queued on clients are still coming, so finishing the attack does not retract them
 			finish(id)
 		end

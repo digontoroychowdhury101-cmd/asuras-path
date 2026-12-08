@@ -169,9 +169,13 @@ do -- Hold 3.7
 	local id = fresh(FAR)
 	local t0 = now
 	Attacks.start(id, tremor(3.7), PLAYER, allowed, now)
-	local flagAt4
+	local flagAt4, pendingAt4
+	local pendingAtStart = Attacks.lastImpact(id)
 	local last = hold(id, t0, 12, function(t)
-		if flagAt4 == nil and t >= 4 then flagAt4 = entities[id].Model:GetAttribute("AsuraBossAttack") or false end
+		if flagAt4 == nil and t >= 4 then
+			flagAt4 = entities[id].Model:GetAttribute("AsuraBossAttack") or false
+			pendingAt4 = Attacks.lastImpact(id) or false
+		end
 	end)
 	check("Hold: the boss is let go 3.7 s after the move started", near(last, 3.7, 2 * THINK))
 	check("Hold: his attack flag is clear once he is let go", flagAt4 == false)
@@ -179,6 +183,9 @@ do -- Hold 3.7
 	check("Hold: both rings still reach the far player", #times == 2)
 	check("Hold: they land when the rings arrive, after he was let go", #times == 2 and near(times[1], 6.5, 0.15) and near(times[2], 7.65, 0.15))
 	check("Hold: letting go retracts no ring", count("BossHazardCancel") == 0)
+	check("Hold: his last impact is still pending after he is let go, at the same time as before",
+		type(pendingAtStart) == "number" and pendingAt4 == pendingAtStart)
+	check("Hold: nothing is pending once the rings are spent", Attacks.lastImpact(id) == nil)
 end
 do -- a new attack does not end the released rings
 	local id = fresh(FAR)

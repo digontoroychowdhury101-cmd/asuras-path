@@ -189,7 +189,9 @@ do
 	local mark = #cues + 1
 	local hit = launch(TITAN, tremor)
 	local t, steps, running = now, 0, true
-	while running and steps < 400 do t += 0.1; steps += 1; running = stepAt(TITAN, t) end
+	-- "Its course" is the hazard's, not the boss's: a move with a Hold lets him go while its rings travel on, and lastImpact
+	-- stays set until they are spent.
+	while running and steps < 400 do t += 0.1; steps += 1; running = stepAt(TITAN, t) or Attacks.lastImpact(TITAN) ~= nil end
 	check("a tremor that runs its course ends without a cancel", not running and count("BossHazard", mark) == 1
 		and count("BossHazardCancel", mark) == 0 and t >= hit + tremor.Radius / tremor.Speed + tremor.Interval)
 end
