@@ -469,7 +469,7 @@ harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, 
    settings and record before and after in `FIXES.md`.
 4. **Make SliceDressing yield** (with its owner). Its unyielding build is a boot hitch on live servers, and under load it
    failed the Studio boot (section 5, attempt 2). Measure the block's length on a quiet single-client boot first.
-5. **Collect the missing evidence.** Two players in a quiet window (5e-2). The phone is deferred (section 6).
+5. **Collect the missing evidence.** Two players in a quiet window (5e-2), plus the carve replay and the joint-cost A/B in its single-client part; run sheet `runs/RUNSHEET_5e2.md`. The phone is deferred (section 6).
 
 Status, 8 Dec 07:35:
 - Steps 1 and 2 are done (section 3.4). The arrival is the engine's stream-in, and the travel teleport is not

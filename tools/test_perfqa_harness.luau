@@ -101,5 +101,28 @@ local spawnCall = populate and string.find(worldService, "AI%.SpawnMob%(entry%.I
 local blockEnd = populate and string.find(worldService, "end)", populate, true)
 check("the boot populate loop yields right after every mob spawn", spawnCall ~= nil and blockEnd ~= nil and spawnCall < blockEnd)
 
+-- 5e-2 tools: the joint upgrade's cost per rig, and the carve replay (orchestrator, 8 Dec 15:55).
+local joint = fs.readFile("tools/qa/JointCostProbe.luau")
+check("JointCostProbe compiles", compiles("tools/qa/JointCostProbe.luau"))
+check("JointCostProbe refuses outside Studio", at(joint, 'if not Run:IsStudio() then return "refused: not Studio" end') ~= nil)
+check("JointCostProbe strips scripts, tags and attributes from every clone", at(joint, 'if d:IsA("LuaSourceContainer") then') ~= nil
+	and at(joint, "CollectionService:RemoveTag(d, tag)") ~= nil and at(joint, "clone:SetAttribute(name, nil)") ~= nil)
+check("JointCostProbe strips before the clone enters the workspace",
+	(at(joint, "strip(clone)") or math.huge) < (at(joint, "clone.Parent = folder") or 0))
+check("JointCostProbe destroys its rigs and pad", at(joint, "rigs:Destroy()") ~= nil and at(joint, "folder:Destroy()") ~= nil)
+check("JointCostProbe saves nothing", at(joint, "DataStoreService") == nil and at(joint, "SavePlace") == nil)
+local carve = fs.readFile("tools/qa/CarveReplay.luau")
+check("CarveReplay compiles", compiles("tools/qa/CarveReplay.luau"))
+check("CarveReplay refuses outside Studio", at(carve, 'if not Run:IsStudio() then return "refused: not Studio" end') ~= nil)
+-- The replay writes what carveInteriors writes: the same box frame and material, then one frame's wait.
+local overworld = fs.readFile("src/server/Services/OverworldService.luau")
+local boxFrame = "CFrame.new(b.Center[1], b.Center[2], b.Center[3]) * CFrame.Angles(0, math.rad(b.Yaw), 0)"
+check("carveInteriors still builds the box frame the replay copies", at(overworld, boxFrame) ~= nil and at(carve, boxFrame) ~= nil)
+check("carveInteriors still writes one box a frame", string.find(overworld,
+	"Workspace%.Terrain:FillBlock%(cf, size, %(Enum%.Material :: any%)%[b%.Material%]%)\n.-task%.wait%(%)") ~= nil)
+check("the replay writes one box a frame", string.find(carve,
+	"workspace%.Terrain:FillBlock%(cf, size, %(Enum%.Material :: any%)%[b%.Material%]%)\n.-task%.wait%(%)") ~= nil)
+check("the replay waits for the whole overworld first", at(carve, 'map:GetAttribute("AllReadySeconds")') ~= nil)
+
 print(string.format("test_perfqa_harness: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_perfqa_harness failed") end

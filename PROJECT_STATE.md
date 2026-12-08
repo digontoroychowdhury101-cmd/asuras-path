@@ -1,3 +1,5 @@
+8 Dec 16:05, perf-lag: 5e-2 prepared offline. New Studio tools JointCostProbe (constraint vs Motor6D joint cost per rig) and CarveReplay (times each Amber Cave FillBlock; offline the carve is 191 small boxes, one a frame, about 3.2 s), plus a run sheet (runs/RUNSHEET_5e2.md). Lune --all 129/129. Next: 5e-2 when handed over.
+
 8 Dec 15:44, Titan 22d: boss roots stay server-owned in Play (0 player-owned steps, 0 re-asserts; server 56 to 59 Hz). His legs still glide: the GapCloser Lunge anchors and slides him about 77 studs with the stride resting, and the measured gait's 12-stud teleport cut drops chase steps. Next: the orchestrator chooses between dropping the gap closer and striding through lunges.
 
 8 Dec 15:41, perf-lag: verify 5f passed on 489d70a3. Boot enemies now build one rig a frame (lead for 5e-1's two 0.5 s steps), PerfBudget's Studio scan yields every 2,000 instances, AIService.SpawnMob builds nothing after a teardown, and the harness gains a build probe. Next: 5e-2 confirms these and the t 38-41 carve.
