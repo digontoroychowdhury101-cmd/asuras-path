@@ -67,6 +67,9 @@ The v6 captures run at about 7 frames a second, so the firing times in the v6 be
 - dash: 0.25, 2.05 and 3.62 s;
 - ultimate: 0.54 s, from the eruption flash at 1.74 s.
 
-When the v8 videos land with measured beats, write one beats file per video and rerun.
+**v8 (9 Dec 01:25).** The mixes are rerun on styl-vfx's measured v8 beats (`hero_{x,dash,ult}_v8.beats.json`). The first firing is good to one frame, and the gaps between firings come from the client clock. Muxed as `work/vfx-audio/hero/hero_{x,dash,ult}_v8_sound.mp4`. Sync, measured on the muxed files:
+- X: sound starts at 0.49 s, loudest at 0.56 s (CrossAt).
+- Dash: loudest at 0.71 s (arrival 0.72 s).
+- Ultimate: loudest at 1.69 s, inside the eruption frame shown from 1.666 s.
 
 In-game cue names are in `SoundCues.luau`: InkX_Slash, InkX_Hit, Dash_Start, Dash_Arrive, Ult_Charge, Ult_Erupt, Ult_Collapse. Each cue's upload is that cue's layers bounced from one firing. Nothing is uploaded before the creator's gate. Music is not started until the slam gate passes.

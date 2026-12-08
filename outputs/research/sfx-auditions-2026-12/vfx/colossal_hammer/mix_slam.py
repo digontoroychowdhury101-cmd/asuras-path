@@ -71,6 +71,7 @@ LAYERS = [
     ("wave", "slam_wave_a.mp3", 0.10, 2.75, -8.0, 0.06, 0.45, "wave: rolling rock-ridge crackle sweeping outward"),
     ("crest", "slam_wave_b.mp3", 2.05, 3.00, -5.0, 0.15, 0.40, "wave crest: the front passes under the camera at +2.23 s (v6 beats)"),
     ("settle", "slam_settle_c.mp3", 2.40, 3.70, -7.0, 0.15, 0.6, "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"),
+    ("sink", "F13_rock_scree_scatter_a.mp3", 1.55, 2.65, -15.0, 0.10, 0.30, "v8: the crater shards sink from +1.55 to +2.55 s; gravel clatter building to its peak as they finish (batch 4C take)"),
 ]
 
 # v7: when the beats file names them, layer starts and cuts follow its beats (offsets tuned on v6, where they reproduce
@@ -99,12 +100,16 @@ def at_beat(name, start, cut):
         cut = B["wave_end"] + 0.25
     if "wave2" in B and name == "crest":
         start, cut = B["wave2"] - 0.18, B["wave2"] + 0.77
+    if "crater_sink" in B and name == "sink":
+        start, cut = B["crater_sink"], B["crater_sink"] + 1.10
     if "settle_end" in B and name == "settle":
         start, cut = B["settle_end"] - 1.30, B["settle_end"]
     return round(start, 3), (None if cut is None else round(cut, 3))
 
 
 LAYERS = [(nm, f, *at_beat(nm, st, ct), g, fi, fo, r) for nm, f, st, ct, g, fi, fo, r in LAYERS]
+# The crater-sink layer exists only for takes whose beats file has the sink (v8 on); earlier takes mix as before.
+LAYERS = [l for l in LAYERS if l[0] != "sink" or "crater_sink" in B]
 
 n = int(round(args.length * SR))
 mix = np.zeros((n, 2))

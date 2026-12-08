@@ -1,0 +1,58 @@
+{
+  "move": "x",
+  "fires": [
+    0.5,
+    2.016,
+    3.533
+  ],
+  "timeline": {
+    "CrossAt": 0.06,
+    "start": 0.0
+  },
+  "length_s": 5.65,
+  "sample_rate": 48000,
+  "integrated_lufs": -11.6,
+  "rms_db_first_fire": {
+    "slash 0..0.06": -14.1,
+    "cross 0.06..0.2": -12.9,
+    "tail 0.2..0.6": -23.1
+  },
+  "layers": [
+    {
+      "layer": "slash",
+      "take": "F01_jian_zip_shear_a_b.mp3",
+      "beat": "start",
+      "start_from_fire": -0.005,
+      "cut_s": 0.5,
+      "gain_db": -4.0,
+      "role": "crescent wipe: jian zip, transient at the slash's first frame (peak 0.005 s into the take)"
+    },
+    {
+      "layer": "cross",
+      "take": "F04_counter_hit_sting_a.mp3",
+      "beat": "CrossAt",
+      "start_from_fire": 0.055,
+      "cut_s": 0.45,
+      "gain_db": -2.0,
+      "role": "the X lands: bright steel sting with a crunch under it, on the landing frame"
+    },
+    {
+      "layer": "ink_tear",
+      "take": "E04_paper_tear_void_rift_a.mp3",
+      "beat": "CrossAt",
+      "start_from_fire": -0.104,
+      "cut_s": null,
+      "gain_db": -10.0,
+      "role": "the ink core thins and slides apart: paper tear, onset on the landing, peak about +0.24 s"
+    },
+    {
+      "layer": "jade_rim",
+      "take": "E05_jade_wind_shimmer_b.mp3",
+      "beat": "CrossAt",
+      "start_from_fire": 0.02,
+      "cut_s": 0.45,
+      "gain_db": -13.0,
+      "role": "the jade rim outlives the core (GlowLife 0.32): a short glassy shimmer"
+    }
+  ]
+}

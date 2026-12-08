@@ -1,0 +1,1 @@
+{"move": "dash", "fires": [0.5, 2.164, 3.829], "note": "v8: gaps between firings from the client clock log (exact); the first firing anchored on the first changed frame at 0.500 s, good to one frame; 31 distinct frames a second over the first firing"}
