@@ -99,6 +99,118 @@ def white_tint(frames):
     return out
 
 
+INK = (0x25 / 255.0, 0x2B / 255.0, 0x30 / 255.0)   # the kit's sumi ink, #252B30
+
+
+def smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def gauss_blur(arr, sigma):
+    """Separable Gaussian blur of a 2-D array, edges padded with zeros."""
+    if sigma <= 0:
+        return np.asarray(arr, dtype=np.float64)
+    r = max(1, int(math.ceil(3 * sigma)))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    a = np.pad(np.asarray(arr, dtype=np.float64), r)
+    h, w = arr.shape
+    tmp = sum(k[i] * a[:, i:i + w] for i in range(2 * r + 1))
+    return sum(k[i] * tmp[i:i + h, :] for i in range(2 * r + 1))
+
+
+def _lum(rgb):
+    return 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
+
+
+def toon(frames, bands=3, edge=(0.30, 0.42), rim=0.0, soften=1.5, ink=INK, erode=0, erode_amount=1.0):
+    """Cel-shade the frames: flat tone bands, a crisp alpha edge and an optional ink rim.
+
+    Tones: each frame's lit colour is smoothed by `soften` px (alpha-weighted, so the
+    clear background does not darken the edge), then split into `bands` bands by
+    luminance. The splits are weighted quantiles over ALL frames and each band's tone
+    is its weighted mean luminance over all frames, so the tones hold steady across the
+    sheet. Hue is kept: a pixel's colour is scaled to its band's luminance.
+    Edge: alpha becomes smoothstep(edge[0], edge[1], alpha), so the thin fringe goes and
+    the silhouette is a narrow ramp. As density thins late in a sim the cut eats inward,
+    which reads as the puff eroding.
+    Rim: with rim > 0 (px at the frames' resolution) an `ink` outline is added outside
+    the silhouette, as in the kit's inked textures: the alpha is dilated by a blur and a
+    narrow smoothstep, and the colour turns to ink outside the body.
+    Erode: over the last `erode` frames the alpha is eaten by one smooth noise field (fixed
+    seed, the same for every frame) before the edge cut, more each frame. Holes open where
+    the field is high and widen, while clumps stay where it is low, so the coverage falls
+    to a few clumps, as the kit's drawn smoke erodes. `erode_amount` scales it (1 leaves
+    roughly a third of the shape on the last frame). A sim whose density never thins
+    enough to fade on its own still ends cleanly.
+    Returns (frames, info) where info lists the splits and tones used.
+    """
+    if bands not in (2, 3):
+        raise FlipbookError("--toon takes 2 or 3 bands")
+    lo, hi = edge
+    if not 0.0 <= lo < hi <= 1.0:
+        raise FlipbookError("--toon-edge needs 0 <= low < high <= 1")
+    if erode < 0 or erode > len(frames):
+        raise FlipbookError("--toon-erode must be between 0 and the number of frames")
+    if erode and not 0.0 < erode_amount <= 3.0:
+        raise FlipbookError("--toon-erode-amount must be above 0 and at most 3")
+    n = len(frames)
+    field = 0.0
+    if erode:
+        h, w = frames[0].shape[:2]
+        rng = np.random.default_rng(7)
+        # zero-mean noise, so the zero padding at the borders reads as mid-field
+        field = gauss_blur(rng.random((h, w)) - 0.5, max(h, w) / 50.0)
+        f_lo, f_hi = np.percentile(field, [2, 98])
+        field = np.clip((field - f_lo) / max(f_hi - f_lo, EPS), 0.0, 1.0)
+    cuts, cols, lums = [], [], []
+    for idx, f in enumerate(frames):
+        k = idx - (n - erode)          # 0 .. erode-1 inside the eroding tail
+        t = (k + 1) / float(erode) if erode and k >= 0 else 0.0
+        a0 = f[..., 3].astype(np.float64)
+        a_s = gauss_blur(a0, soften)
+        if t > 0:
+            a_s = a_s * (1.0 - np.clip(t * erode_amount * (1.6 * field - 0.2), 0.0, 1.0))
+        cut = smoothstep(lo, hi, a_s)
+        wa = gauss_blur(a0, soften)
+        rgb = np.stack([gauss_blur(f[..., c] * a0, soften) for c in range(3)], axis=-1)
+        rgb = rgb / np.maximum(wa, EPS)[..., None]
+        cuts.append(cut)
+        cols.append(rgb)
+        lums.append(_lum(rgb))
+    w_all = np.concatenate([c.ravel() for c in cuts])
+    l_all = np.concatenate([l.ravel() for l in lums])
+    keep = w_all > 0.5
+    if not keep.any():
+        return [f.copy() for f in frames], {"splits": [], "tones": []}
+    lk = np.sort(l_all[keep])
+    splits = [float(lk[int(len(lk) * q / bands)]) for q in range(1, bands)]
+    edges = [-np.inf] + splits + [np.inf]
+    tones = []
+    for i in range(bands):
+        m = (lk >= edges[i]) & (lk < edges[i + 1])
+        tones.append(float(lk[m].mean()) if m.any() else float(lk.mean()))
+    out = []
+    for cut, rgb, lum in zip(cuts, cols, lums):
+        # band index with a 1 px-ish soft step between bands so the steps are not jagged
+        t = np.full(lum.shape, tones[0])
+        for i, s in enumerate(splits):
+            span = max(0.01, 0.04 * (tones[i + 1] - tones[i]))
+            t = t + (tones[i + 1] - tones[i]) * smoothstep(s - span, s + span, lum)
+        body = np.clip(rgb * (t / np.maximum(lum, EPS))[..., None], 0.0, 1.0)
+        alpha = cut
+        if rim > 0:
+            outer = np.maximum(smoothstep(0.08, 0.13, gauss_blur(cut, rim)), cut)
+            inner = smoothstep(0.35, 0.65, cut)
+            body = body * inner[..., None] + np.asarray(ink)[None, None, :] * (1 - inner[..., None])
+            alpha = outer
+        out.append(np.concatenate([body, alpha[..., None]], axis=-1).astype(np.float32))
+    return out, {"bands": bands, "splits": [round(s, 4) for s in splits],
+                 "tones": [round(t, 4) for t in tones], "edge": [lo, hi], "rim": rim,
+                 "erode": erode, "erode_amount": erode_amount if erode else None}
+
+
 def crop_union(frames, border=0.02, thresh=1.0 / 255.0):
     """Crop every frame to one square around the union of visible alpha.
 
@@ -290,6 +402,19 @@ def build_parser():
                    help="also write NAME_white_NN.png: RGB = luminance scaled so max is 1, alpha kept, so the game can tint it")
     p.add_argument("--crop", action="store_true",
                    help="crop all frames to one square around the union of their visible alpha before packing")
+    p.add_argument("--toon", type=int, nargs="?", const=3, default=0, metavar="BANDS",
+                   help="cel-shade before packing: BANDS flat tones (2 or 3, default 3) from the lit "
+                        "renders, a crisp alpha edge, and an ink rim with --toon-rim")
+    p.add_argument("--toon-edge", dest="toon_edge", default="0.30,0.42", metavar="LO,HI",
+                   help="alpha ramp kept by --toon: below LO is cut, above HI is solid (default 0.30,0.42)")
+    p.add_argument("--toon-rim", dest="toon_rim", type=float, default=0.0, metavar="PX",
+                   help="ink outline width in px at the render's resolution (default 0, none)")
+    p.add_argument("--toon-erode", dest="toon_erode", type=int, default=0, metavar="K",
+                   help="over the last K frames raise the edge cut so the shape erodes away (default 0)")
+    p.add_argument("--toon-erode-amount", dest="toon_erode_amount", type=float, default=1.0, metavar="A",
+                   help="how hard --toon-erode eats the shape; 1 leaves about a third on the last frame (default 1)")
+    p.add_argument("--toon-soften", dest="toon_soften", type=float, default=1.5, metavar="PX",
+                   help="blur before banding, to keep render noise out of the band edges (default 1.5)")
     p.add_argument("--lint", nargs="+", metavar="PNG", help="lint existing sheets and exit (uses the .json sidecar if found)")
     p.add_argument("--margin", type=int, default=4, help="edge margin in px for lint (default 4)")
     p.add_argument("--slash", action="store_true", help="also check that elongated shapes taper at both ends")
@@ -333,6 +458,16 @@ def run_pack(args):
     n_in = len(frames)
     if args.loop:
         frames = crossfade_loop(frames, args.loop)
+    toon_info = None
+    if args.toon:
+        try:
+            edge = tuple(float(v) for v in args.toon_edge.split(","))
+        except ValueError:
+            edge = ()
+        if len(edge) != 2:
+            raise FlipbookError("--toon-edge takes two numbers, LO,HI")
+        frames, toon_info = toon(frames, args.toon, edge, args.toon_rim, args.toon_soften,
+                                 erode=args.toon_erode, erode_amount=args.toon_erode_amount)
     if args.crop:
         frames = crop_union(frames)
     os.makedirs(args.out, exist_ok=True)
@@ -350,6 +485,8 @@ def run_pack(args):
         "FlipbookLayout": LAYOUTS[args.grid], "FlipbookFramerate": args.fps,
         "loop_crossfade": args.loop, "crop_union": bool(args.crop),
     }
+    if toon_info is not None:
+        side["toon"] = toon_info
     if args.tint_white:
         wsheets, _ = pack(white_tint(frames), args.grid, args.size, args.pad)
         side["white_sheets"] = []

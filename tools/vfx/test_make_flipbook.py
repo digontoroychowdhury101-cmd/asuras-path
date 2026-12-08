@@ -232,6 +232,80 @@ def main():
           and abs(ce[0][..., 3].sum() - edge.sum()) < 1e-3)
     check("crop: empty frames pass through", mf.crop_union([solid(np.zeros((8, 8), np.float32))])[0].shape[:2] == (8, 8))
 
+    # toon: flat tones, crisp edge, ink rim
+    yy, xx = np.mgrid[0:96, 0:96].astype(np.float32)
+    rr = np.sqrt((yy - 48) ** 2 + (xx - 48) ** 2)
+    soft_a = np.clip(1.0 - (rr - 20) / 16.0, 0, 1)            # soft falloff from r 20 to r 36
+    ramp = np.clip(xx / 95.0, 0, 1)                           # lit left to right, 0 to 1
+    tf = np.zeros((96, 96, 4), np.float32)
+    tf[..., 0] = tf[..., 1] = tf[..., 2] = ramp
+    tf[..., 3] = soft_a
+    tf2 = tf.copy(); tf2[..., :3] *= 0.8                     # a dimmer second frame
+    tt, info = mf.toon([tf, tf2], bands=3, edge=(0.30, 0.42), rim=0.0, soften=0.0)
+    body = tt[0][..., 3] > 0.99
+    vals = tt[0][..., 0][body].astype(np.float64)
+    on_tone = np.zeros(vals.shape, bool)
+    for t in info["tones"]:
+        on_tone |= np.abs(vals - t) < 1e-3
+    check("toon: 3 bands give 3 flat tones (steps between them stay thin)",
+          len(info["tones"]) == 3 and on_tone.mean() > 0.9, "%s %.3f" % (info["tones"], on_tone.mean()))
+    check("toon: tones rise with light", info["tones"][0] < info["tones"][1] < info["tones"][2])
+    v2 = tt[1][..., 0][tt[1][..., 3] > 0.99].astype(np.float64)
+    check("toon: every frame uses the shared tones (the dimmer frame too)",
+          all((np.abs(v2 - t) < 1e-3).any() for t in info["tones"][:2]))
+    a_t = tt[0][..., 3]
+    mid = (a_t > 0.02) & (a_t < 0.98)
+    mid_soft = (soft_a > 0.02) & (soft_a < 0.98)
+    check("toon: edge ramp narrower than the soft falloff", mid.sum() < 0.35 * mid_soft.sum(),
+          "%d vs %d" % (mid.sum(), mid_soft.sum()))
+    check("toon: thin fringe below the low cut is cleared", float(a_t[soft_a < 0.25].max()) == 0.0)
+    t2, _ = mf.toon([tf], bands=2, edge=(0.30, 0.42), soften=0.0)
+    check("toon: 2 bands", len(_["tones"]) == 2)
+    tr, ri = mf.toon([tf], bands=3, edge=(0.30, 0.42), rim=3.0, soften=0.0)
+    grown = (tr[0][..., 3] > 0.5) & (a_t < 0.02)
+    check("toon: ink rim adds alpha outside the silhouette", grown.sum() > 0, str(grown.sum()))
+    ink_px = tr[0][..., :3][grown]
+    check("toon: rim is ink coloured (#252B30)", np.allclose(ink_px.mean(0), mf.INK, atol=0.02),
+          str(ink_px.mean(0)))
+    tn, _ = mf.toon([tf], bands=3, edge=(0.30, 0.42), rim=0.0, soften=0.0)
+    check("toon: body inside the rim keeps its tone", np.allclose(tr[0][48, 48, :3], tn[0][48, 48, :3], atol=1e-4))
+    try:
+        mf.toon([tf], bands=4)
+        check("toon: 4 bands refused", False)
+    except mf.FlipbookError:
+        check("toon: 4 bands refused", True)
+    # erode: the last K frames lose coverage step by step and open holes, earlier frames untouched
+    big = np.zeros((128, 128, 4), np.float32)
+    big[..., :3] = 0.7
+    big[16:112, 16:112, 3] = 1.0
+    seq = [big.copy() for _ in range(8)]
+    plain, _ = mf.toon(seq, bands=2, soften=0.0)
+    er, ei = mf.toon(seq, bands=2, soften=0.0, erode=4, erode_amount=2.0)
+    cov = [float(f[..., 3].mean()) for f in er]
+    check("erode: frames before the tail match the plain toon",
+          all(np.allclose(er[i][..., 3], plain[i][..., 3]) for i in range(4)))
+    check("erode: coverage falls through the last 4 frames",
+          all(cov[i + 1] < cov[i] - 1e-3 for i in range(3, 7)), " ".join("%.3f" % c for c in cov))
+    check("erode: last frame keeps some shape", cov[-1] > 0.02, "%.3f" % cov[-1])
+    inner = er[-1][24:104, 24:104, 3]
+    check("erode: holes open inside the body, not only at the outline", (inner < 0.5).mean() > 0.1,
+          "%.3f" % (inner < 0.5).mean())
+    check("erode: recorded in info", ei["erode"] == 4 and ei["erode_amount"] == 2.0)
+    try:
+        mf.toon(seq, erode=9)
+        check("erode: more frames than given refused", False)
+    except mf.FlipbookError:
+        check("erode: more frames than given refused", True)
+    out5 = os.path.join(OUT, "toon")
+    rc = mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
+                  "--out", out5, "--size", "256", "--toon", "--toon-rim", "2", "--crop"])
+    s5 = json.load(open(os.path.join(out5, "flipbook.json"), encoding="utf-8"))
+    check("cli --toon writes the tones to the sidecar", rc in (0, 1) and len(s5.get("toon", {}).get("tones", [])) == 3,
+          str(s5.get("toon")))
+    check("cli --toon-edge rejects one number",
+          mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
+                   "--out", out5, "--toon", "--toon-edge", "0.4"]) == 2)
+
     print("\n%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0
 
