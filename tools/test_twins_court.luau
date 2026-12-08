@@ -686,8 +686,11 @@ do
 	local fallY = crown.Floor - crown.FallBelow
 	local health, deaths = 100, 0
 	G.setup({ 1, 2 }, { [1] = true, [2] = true })
-	G.put(1, crownGate.Outside)
-	G.put(2, crownGate.Outside, 8)
+	-- At the door, on the gate's threshold in front of the veil, where the prompt is used: Gate.Outside stands at the foot
+	-- of the kit_03 stair (orchestrator 18:27, 8 Dec), 37 studs out, beyond traverseGate's 28-stud reach.
+	local door = { X = crownGate.Placement.X, Y = crownGate.Inside.Y, Z = crownGate.Placement.Z + 12 }
+	G.put(1, door)
+	G.put(2, door, 8)
 	G.actors[1].Humanoid = setmetatable({}, {
 		__index = function() return health end,
 		__newindex = function(_, key, value)

@@ -1,3 +1,4 @@
+9 Dec 00:17: Storm Crown gate landed (verify_all SUCCESS, queue 44c): StormCrownLayout and its mapping, the gate kit sources and relief tools, the twins court test starting at the door. Next: Skarn's authored flight clips upload (Studio 29, about 02:00), then commit and a recorded Play check.
 9 Dec 00:13, orchestrator: the creator resumed everything at 00:00. All 12 paused chats restarted on a new lock order (queue, Order update 00:05, RESUMED): verifies 44c, 49, 38c and 50 first on heavy.lock; Titan 28, styl-vfx v7 and perf-lag 5e-2 first in Studio. Tier-2 VFX textures (17) folded into the kit; agy's slam v6 second opinion landed.
 
 8 Dec 20:19, perf-lag: PAUSED (creator). 5e-2 has not run: setup was done and released at 20:02 before Play. Added tools/qa/RootPaceProbe.luau (server track vs client view in server time; harness test 59/0). Titan replication diagnosed offline: the low Hz was idle time, not the network. Next: 5e-2 per RUNSHEET_5e2.md when resumed.

@@ -446,7 +446,9 @@ Overworld.Courts = {
 			Size = v(26, 34, 1.5),
 			Trigger = { Center = v(-6400, CROWN_FLOOR + 10, -8041), Size = v(30, 20, 14) },
 			Inside = at(-6400, CROWN_FLOOR + 3, -8049, 0),
-			Outside = at(-6400, CROWN_FLOOR + 3, -8008, 0),
+			-- On open court floor on the passage's centre line, 5 studs out from the foot of the gate's six-riser
+			-- outer flight (kit_03 stair, bottom tread's nose at z -7998), facing the gate (yaw 0 looks toward -Z).
+			Outside = at(-6400, CROWN_FLOOR + 3, -7993, 0),
 			-- The landing between the arch and the rim, where the stair arrives.
 			Muster = { Center = v(-6400, CROWN_FLOOR + 10, -8010), Size = v(46, 20, 40) },
 			-- The whole crown top: anyone on it outside the Muster who is not fighting is put back at the gate.
