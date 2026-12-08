@@ -148,6 +148,15 @@ Not covered: enemies and duels use the same code, so an enemy's light now also l
 
 **Full local verify, 8 Dec 15:47:19 to 15:51:34 AEDT: SUCCESS on `a822116c`.** That commit is batch 9 with its review fixes, the mobile-deferral record and a merge of mainline `489d70a3`. `verify_all` ran all 14 steps in this worktree under heavy.lock (queue entry 30) and built `work/verify.rbxlx` (432 mapped sources). A first hold at 15:45:02 on `2f0f7304` failed at step 10 after 19 seconds: `tools/test_review_regressions.luau` stubs `weaponSegment` by hand and had no stub for batch 9's `armRoot`. One stub line fixed it (21 checks pass). This is static and local evidence only; batch 9 has not been read in Studio.
 
+### Server cues for the VFX kit (8 Dec, `1b2a4c39` and `795f197d`)
+
+The orchestrator's 17:22 slice: cues only, nothing drawn. `BossAttackService.strike` sends one `BossStrike` per pulse at contact (move, kind, element, server time, pulse, ground point, origin, yaw, radius, arc, width, height, and `hits`: the fighters the shape caught, an empty table for none). `AIService.publishTelegraph` and `scheduleShockwave` add kind, radius and the foe's ground position to their Telegraph cues (plus arc and yaw for a swing, width for a lane). No rule, damage or timing change. Field definitions and five findings for the kit are in the shared note `combat-vfx-server-cues-2026-12-08.md`.
+
+- Local: `tools/test_vfx_cues.luau` 618/0 (payload shapes: types, finite numbers, the hits list). The suites that load or cut text from the two services pass unchanged.
+- **Full local verify, 8 Dec 17:49:20 to 17:55:05 AEDT: SUCCESS on `795f197d`** (the two commits on mainline `185afb68`), under heavy.lock, queue entry 41.
+- Studio: not run. Nothing reads `BossStrike` yet. One visible change is unseen: an encounter boss's weapon Heavy and Perilous telegraphs and AIService shockwaves now carry a `kind`, so BossEffects draws its existing warning ring for them.
+- `hits` lists who the shape caught, not who took damage: the contact resolves later, after any lag grace.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review

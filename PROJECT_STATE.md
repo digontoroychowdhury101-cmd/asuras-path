@@ -1,3 +1,5 @@
+8 Dec 17:55, Combat Systems: server cues for the VFX kit (`795f197d`, verify SUCCESS). BossStrike at contact with the fighters the shape caught; AIService telegraphs carry kind, radius and position. Nothing draws them yet. Next: the kit reads them; a lock-time cue for thrown and lane waves; fix the two WeaponTrails colour keys.
+
 8 Dec 17:34, landmark loop: Studio 6c fixes verified (entry 39): the lookout lantern glows warm at strength 10, fingerpost text 0.55 studs, and the slate's find card draws at any camera distance. 6c single client passed; the two-player half crashed Studio on memory, nothing saved. Next: one Studio item for the Ossuary tower and tuft uploads, the dusk clip, then save.
 
 8 Dec 17:27, expansion entry 38: five world notes (hidden wall, bowls, easter eggs, odd corners, grave-robber ledger) no longer hide behind the camera's 16-stud boom; MaxDistance math.huge, sweeps close them; a check per suite; verify_all SUCCESS. Crack stills shot. Next: 38b (cargo page, toll ledger, threat marks), then the M3-01 client fit rerun.
