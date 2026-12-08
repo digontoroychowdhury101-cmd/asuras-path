@@ -41,7 +41,10 @@ Needs numpy and Pillow (both in `work/.venv`).
 - `--crop` crops every frame to one square around the union of their visible alpha before packing. The
   effect keeps its size and place across frames, and the cells hold the effect instead of empty render space.
 - `--toon [BANDS]` cel-shades the frames before the crop, for the kit's inked toon look (VFX_STANDARD
-  rules 9 and 11; the kit's `smoke_toon_4x4`):
+  rules 9 and 11; the kit's `smoke_toon_4x4`). Do not use it for game effects. On 9 Dec the creator
+  ruled: "vfx should not look cartoonish by any means". The run 4 toon sheets, with flat bands and an
+  ink rim, read as stickers. Pack game effects soft, without `--toon`: keep the render's shading,
+  alpha falloff and inner detail. The flag stays only for tests and for comparison.
   - Tones: the lit colour is smoothed by `--toon-soften` px (default 1.5, keeps render noise out of the
     band edges), then split into 2 or 3 flat tones (default 3) by luminance. The splits are quantiles
     over all frames and each tone is its band's mean, so the tones hold steady across the sheet. Hue is
@@ -74,12 +77,14 @@ a Blender sim and render, about 9 to 11 minutes on this PC's CPU). `--effect` pi
   9 Dec). Ortho 10.6 with domain 11 (9 Dec, run 4b) still puts alpha 0.5 on the left column and 0.3 on
   the right from sim frame 22, which is sheet frame 12, on. The dust fills the domain, so widening the
   camera alone cannot fix it. Run 4b also reads as a flat oval cloud more than a ring, and its eroded
-  tail (cells 14 to 16) breaks into hollow ink loops. Plan for the next pass (orchestrator, 9 Dec):
+  tail (cells 14 to 16) breaks into hollow ink loops. Plan for the next pass (orchestrator, 9 Dec; packed
+  soft, with no `--toon`, per the creator's no-cartoon ruling):
   - Cut the reach to about 1.8 to 2.3, keeping domain 11 and ortho 10.6. A wider domain would spread the
     same cells over more area, and the in-game size comes from the billboard scale.
   - Clear the centre so it reads as a ring, for example by emitting from an annulus with radial velocity
     and drag.
-  - Fill holes before drawing the rim, and fade the tail with alpha instead of erode.
+  - Fade the tail with alpha (dissolve or a frame-wise alpha ramp), not erode, so it never breaks into
+    hollow loops.
   - Check the edge columns of the raw passes on every frame before packing.
 - `ember_burst`: a fuel burst that burns for about three frames, lit in the Ember palette (#D18A56,
   #FFB066, #FFF3DC on the flame grid), then grey-brown smoke takes over by sheet frame 5 and thins.
@@ -88,15 +93,16 @@ a Blender sim and render, about 9 to 11 minutes on this PC's CPU). `--effect` pi
   the smoke is not near-black. It fades on its own (dissolve 1500), so pack it without `--toon-erode`.
   Not yet approved (orchestrator review, 9 Dec, run 4). Cells 1 and 2 are grey pebbles, since the flame is
   barely lit in sim frames 1 and 2. Cells 3 and 4 are flat pastel orange with no hot core. From cell 5
-  the near-black body under a thick ink edge reads as a rock or a sticker, not smoke. Next pass:
+  the near-black body under a thick ink edge reads as a rock or a sticker, not smoke. Next pass, packed
+  soft with no `--toon` (creator, 9 Dec: never cartoonish):
   1. Start the frame list at sim frame 3.
-  2. Give the fire a hot core: ramp #FFF3DC to #FFB066 to #D18A56 to #3A2A22, with the white-hot band
-     as toon band 1 in cells 2 to 4.
-  3. Use rim 2 in the fire phase and keep the ink edge for the smoke.
-  4. Lift the smoke to a mid grey-brown body (about #6B5E57) with a darker core band, and keep the pale
-     rim, so it reads as smoke on both sky and grass.
+  2. Give the fire a hot core: ramp #FFF3DC to #FFB066 to #D18A56 to #3A2A22, glowing white-hot inside
+     in cells 2 to 4 and falling off smoothly to the orange edge.
+  3. Lift the smoke to a mid grey-brown body (about #6B5E57) with a darker, denser core and soft, lit
+     edges, so it reads as smoke on both sky and grass. Draw no outline in either phase.
 
-The toon sheets (8 Dec, run 4):
+The toon sheets (8 Dec, run 4; the look was rejected on 9 Dec as cartoonish, and the commands are kept
+as a record). For a soft sheet, drop the `--toon*` flags:
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup \
         -P tools/vfx/blender_smoke_puff.py -- --effect dust_ring --out work/vfx-flipbook/dust_ring_toon \
