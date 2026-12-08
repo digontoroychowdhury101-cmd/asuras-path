@@ -1,3 +1,5 @@
+8 Dec 18:22, orchestrator: agy's draft player VFX specs landed (specs/PLAYER.md, 102 rows: combat, abilities, movement, feedback; 14 missing client hooks). Drew the two textures it asked for, iron_chain_strip and blood_drop (80 in all); VFX_STANDARD updated. Slam v5 is shooting in Studio; agy drafts the kit API and build order. Next: v5 review, then the creator's gate.
+
 8 Dec 18:10, orchestrator: agy's ref09 breakdown is in; VFX_STANDARD draft 3 adds rule 14 (ultimates in acts), beam-lane and phase-change warnings. Textures now 78: flames, ribbon, prayer beads, dash cone, lens streak, scorch, ink wisp, swirl shell, talisman, salt grit, spike ring, spoke wheel. agy's boss specs: specs/BOSSES.md (56 rows). Next: slam v4 and the creator's gate.
 
 8 Dec 17:53, Discord research: read the YorusDevs, Patrick's Brain and Vanta Studios servers (read only). DISCORD_FINDINGS.md ranks model sheets, simulated-player tests, wider hit pitch spread, critic agents and licence verdicts (five MIT skill repos usable; yoruskills vault, swim system barred). tools/vfx/make_flipbook.py added, 30/0 tests. Next: prove the flipbook on one Blender effect.
