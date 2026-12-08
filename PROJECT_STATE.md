@@ -1,3 +1,5 @@
+8 Dec 18:42, expansion Studio item 27: M3-01's note now reaches the client and its text fits (client probe PASS on 9bb0248d), so the entry 38 fix holds. Under a Blender CPU load the crack hits landed one swing late; the wall did open. Next: the swing steps in a quiet window.
+
 8 Dec 18:22, orchestrator: agy's draft player VFX specs landed (specs/PLAYER.md, 102 rows: combat, abilities, movement, feedback; 14 missing client hooks). Drew the two textures it asked for, iron_chain_strip and blood_drop (80 in all); VFX_STANDARD updated. Slam v5 is shooting in Studio; agy drafts the kit API and build order. Next: v5 review, then the creator's gate.
 
 8 Dec 18:10, orchestrator: agy's ref09 breakdown is in; VFX_STANDARD draft 3 adds rule 14 (ultimates in acts), beam-lane and phase-change warnings. Textures now 78: flames, ribbon, prayer beads, dash cone, lens streak, scorch, ink wisp, swirl shell, talisman, salt grit, spike ring, spoke wheel. agy's boss specs: specs/BOSSES.md (56 rows). Next: slam v4 and the creator's gate.
