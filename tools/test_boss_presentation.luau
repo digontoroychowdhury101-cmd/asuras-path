@@ -643,6 +643,14 @@ check("the Lightning Spear clip's thrusts sit on the server's pulse spacing", sp
 	and math.abs(AnimRules.Contacts.GeneralZhao.LightningSpear[1] - spearMove.Windup) < 1e-6
 	and math.abs(AnimRules.Contacts.GeneralZhao.LightningSpear[2] - AnimRules.Contacts.GeneralZhao.LightningSpear[1] - spearMove.Interval) < 1e-6
 	and #AnimRules.Contacts.GeneralZhao.LightningSpear == spearMove.Repeats)
+-- Sovereign Wu's clips lock to her catalogued windups: the contact is when the server's hazard is released.
+local wuSlots = AnimRules.slots("SovereignWu", 1)
+for _, wuMove in Attacks.Wu do
+	local list = AnimRules.Contacts.SovereignWu[wuMove.Id]
+	check("Wu's " .. wuMove.Id .. " contact is its catalogued windup, on a slot she requests", list ~= nil and #list == 1
+		and math.abs(list[1] - wuMove.Windup) < 1e-6 and table.find(wuSlots, wuMove.Id) ~= nil)
+end
+check("Wu's Strike contact matches the other bosses'", AnimRules.Contacts.SovereignWu.Strike[1] == AnimRules.Contacts.GrandmasterShen.Strike[1])
 local sworn = attrs({ AsuraBossEnraged = true, AsuraBossAnimation_GeneralZhao_P1_Oath_Idle = "rbxassetid://61", AsuraBossAnimation_GeneralZhao_P1_Idle = "rbxassetid://60",
 	AsuraBossAnimation_GeneralZhao_P1_IronCharge = "rbxassetid://62" })
 check("under the oath Zhao prefers his Oath_ clip and falls back to the plain one", AnimRules.resolve("GeneralZhao", 1, "Idle", nil, "R15", sworn).Id == "rbxassetid://61"
