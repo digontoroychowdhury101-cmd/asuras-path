@@ -182,6 +182,13 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - HUD cues from mainline `4d3c2fa`, watched frame by frame after Begin Journey: the OPEN mark shows for 0.17 to 0.27 s after each deflect and paid evade (9 times); the ring turned gold 0.23 and 0.29 s before a deflect on a 1.1 s windup (target 0.27 s); "CLEAN EVADE · COUNTER" shows.
 - Not checked: "Guarding" hidden while Open, the armoured-contact text, the locked body turn (batch 6), ordinary keyboard and mouse input.
 
+**Item 19: run, 8 Dec 11:35 to 12:05 AEDT.** Mainline `16063cb0` (digest 2037621199 before Play, after the restore and after cleanup) and, labelled apart, candidate-57d9221b (digest 1145460318; side branch, not merged). One player, seeded and server-timed input, `heavy.lock` for the measured minutes, server at 60.0 Hz. Rows: `item19-16063cb0/`.
+
+- Mainline: a Light pressed at the dash's cancel point counter-hit the forced Hanging Palm 7 of 8 and the forced Dao heavy 5 of 8. Pressed when the dash state ends it landed 0 of 8 on the guard and 2 of 12 on the monk.
+- The monk throws the palm as his heavy in Play, with contact reported 1.117 to 1.150 s after the windup began.
+- candidate-57d9221b: the rule fired on every paid evade (15 of 15) and its running attack whiffed 15 of 15. The likely cause is the probe's late dash leaving the foe inside the blade's near end; not tested.
+- These rows read timing, not distance: the probe's dash is pushed by the server and reaches the client about 0.23 s late.
+
 ### 4. Studio, two players
 
 **Run, 8 Dec 07:08 to 07:14 AEDT, functional only and paging-bound** (free memory down to 16 MB, page-ins a median 10,000 a second). The OmniPvP duel (B4), two local clients, harness `2aa28d5`, a quiet window under `heavy.lock`. Table: `CHANGED_RESULTS.md`, Part 2; rows: `changed-e9836b5/B4_duel_two-player.txt`.
@@ -191,6 +198,8 @@ After Play the digest read 1443090311: one dialogue line in `NarrativeCatalog`, 
 - Both builds fail the same check, "one air light only, then a landing recovery" (air attacks read 0, no landing owed). It is not from the rule batches: an old fault or a harness timing fault, not settled.
 
 Studio was left on the `9cb9269` snapshot (digest 464608259, 0 scripts differ), with no QA object in the Edit model. Nothing was saved.
+
+**Item 19: run, 8 Dec 11:56 to 12:01 AEDT, no reading, paging-bound.** The duel ran on candidate-57d9221b and then on mainline `16063cb0` in one quiet window. In both, two clients booted and the challenge was not accepted into a match, so nothing after it counts. Page-ins peaked near 97,000 a second and available memory fell to 9 MB. The harness now records the server's reason for a refused challenge. Studio was left on mainline (digest 2037621199), no QA object in the Edit model, nothing saved.
 
 ### 5. Device profiling
 
@@ -202,7 +211,7 @@ Not run.
 - AI foes press Deflect while recoiling and are refused. Their behaviour in that window has not been watched in Play.
 - AI dodgers earn the clean-dodge refund and Qi, which feeds their weapon-art roll. Not measured.
 - The tap tuning (batch 4) is measured in Play (8 Dec) but has not been felt by anyone.
-- Whether the dodge counter can be reached in play is not settled. Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72). The timing allows it: the Dashing state lasts 0.22 s, so that Light is active about 0.27 s after contact and committed moves stay in their move for 0.30 to 0.58 s. The likely limits are distance (a 14-stud dash, a 7.5-stud Jian reach) and a probe fault (a server-pushed dash on a client-owned body). The instruments for it are in (8 Dec, after the merge; not yet run): the probe's punish rows carry the gap, the player's travel and the foe's state as the Light goes active, its dash track keeps a row every tenth of a second, and in the duel the dodger's own client aims a Light at the attacker the moment the dodge is seen. Corrected 8 Dec after the merge: this line first gave the dash as 0.967 s, which was the probe's sampling window.
+- Whether the dodge counter can be reached from a real client's dash distance is not settled. Item 19 (8 Dec) showed the timing works when the Light is pressed at the dash's cancel point; the two-player reading failed under paging and is owed. Earlier note: Pressed when the dash state ends, the Light never landed after an ordinary move (0 of 72). The timing allows it: the Dashing state lasts 0.22 s, so that Light is active about 0.27 s after contact and committed moves stay in their move for 0.30 to 0.58 s. The likely limits are distance (a 14-stud dash, a 7.5-stud Jian reach) and a probe fault (a server-pushed dash on a client-owned body). The instruments for it are in (8 Dec, after the merge; not yet run): the probe's punish rows carry the gap, the player's travel and the foe's state as the Light goes active, its dash track keeps a row every tenth of a second, and in the duel the dodger's own client aims a Light at the attacker the moment the dodge is seen. Corrected 8 Dec after the merge: this line first gave the dash as 0.967 s, which was the probe's sampling window.
 - A deathblow leaves an unhurt ordinary foe standing at 40% health (`DamageFraction` 0.6, pinned by `test_guard_knots` and `test_combat_contact` 10a). The expansion loop saw it in Studio on 8 Dec and its probes now finish with up to three. Whether a finish should always fell an ordinary foe is undecided; no change in this checkpoint.
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. The harness now samples the counters every frame from the jump on (8 Dec, after the merge); not yet rerun in Studio.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.

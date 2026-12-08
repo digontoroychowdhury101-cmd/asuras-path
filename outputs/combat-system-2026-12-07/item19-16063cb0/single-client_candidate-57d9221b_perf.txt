@@ -1,0 +1,8 @@
+[PerfBudget] HeartbeatHz=54.8 breaches min 55
+[PerfBudget] hb=58.7Hz step95=1.1ms voxels=104MB phys=113MB inst=1568 ents=66 terrain=4356/4356 lights=126 shadowLights=65 scan=5.2ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=103MB phys=119MB inst=7807 ents=66 terrain=4356/4356 lights=156 shadowLights=65 scan=10.6ms
+[PerfBudget] hb=59.8Hz step95=1.1ms voxels=124MB phys=140MB inst=12999 ents=66 terrain=4356/4356 lights=236 shadowLights=66 scan=9.4ms
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=123MB phys=151MB inst=12999 ents=66 terrain=4356/4356 lights=236 shadowLights=66 scan=10.2ms
+[PerfBudget] hb=60.0Hz step95=1.2ms voxels=127MB phys=163MB inst=24106 ents=66 terrain=4356/4356 lights=279 shadowLights=66 scan=18.1ms
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=127MB phys=163MB inst=24106 ents=66 terrain=4356/4356 lights=279 shadowLights=66 scan=20.2ms
+[PerfBudget] hb=60.0Hz step95=1.1ms voxels=140MB phys=163MB inst=24106 ents=66 terrain=4356/4356 lights=279 shadowLights=66 scan=13.5ms

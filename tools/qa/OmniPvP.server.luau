@@ -68,7 +68,23 @@ local ok, err = xpcall(function()
 	thresh(A, 1); thresh(B, 2)
 	task.wait(2)
 	event:FireClient(A, "Challenge", B.UserId)
-	check(untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, 20), "challenge / accept allocates both duelists")
+	local allocated = untilTrue(function() return Coliseum.IsInMatch(A.UserId) and Coliseum.IsInMatch(B.UserId) end, 20)
+	-- On a refusal, say why: the server's answer to each client and how far each stands from the ring.
+	local refused = nil
+	if not allocated then
+		refused = { answers = {}, studsFromRing = {} }
+		for slot, p in { A, B } do
+			local who = if slot == 1 then "A" else "B"
+			for _, m in observed[p.UserId] or {} do
+				if m.action == "ChallengeResult" or m.action == "Challenge" then
+					table.insert(refused.answers, string.format("%s %s ok=%s err=%s", who, tostring(m.action), tostring(m.ok), tostring(m.err)))
+				end
+			end
+			local e = C.GetEntity(p.UserId)
+			refused.studsFromRing[who] = if e then math.round((e.Root.Position - center).Magnitude * 10) / 10 else "no entity"
+		end
+	end
+	check(allocated, "challenge / accept allocates both duelists", refused)
 	check(untilTrue(function()
 		local function fighting(p) for _, m in observed[p.UserId] or {} do if m.phase == "Fighting" then return true end end return false end
 		return fighting(A) and fighting(B)

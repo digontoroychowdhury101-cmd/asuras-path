@@ -12,7 +12,7 @@ local net = RS:WaitForChild("AsurasPath"):WaitForChild("Net")
 local seq = 0
 net.ColosseumIntent.OnClientEvent:Connect(function(p)
 	if p.action == "Challenge" and p.challenge then net.ColosseumIntent:FireServer({ action = "Respond", challenge = p.challenge, accept = true }) end
-	event:FireServer("Observed", { action = p.action, phase = p.phase, ok = p.ok })
+	event:FireServer("Observed", { action = p.action, phase = p.phase, ok = p.ok, err = p.err })
 end)
 event.OnClientEvent:Connect(function(op, arg)
 	if op == "Challenge" then
