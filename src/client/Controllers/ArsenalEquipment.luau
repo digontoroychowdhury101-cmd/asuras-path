@@ -157,6 +157,25 @@ local function armorStats(values: any): string
 	return string.format("Protection %.1f%%  ·  Posture +%d\nMovement %d%%", values.Protection * 100, values.Posture, math.round(values.Speed * 100))
 end
 
+-- An unworn set against the worn one, in ArsenalFacts.versus's words (the weapon card already compares with the wielded
+-- weapon). Taking armour off leaves Armor.worn's zeros, read as "no armour".
+function Equipment.armorVersus(mine: any, worn: any, wornName: string): string
+	return "vs " .. wornName .. ": " .. table.concat({
+		Facts.versus("protection", mine.Protection * 100, worn.Protection * 100, "%", mine.Protection > worn.Protection),
+		Facts.versus("posture", mine.Posture, worn.Posture, "", mine.Posture > worn.Posture),
+		Facts.versus("movement", mine.Speed * 100, worn.Speed * 100, "%", mine.Speed > worn.Speed),
+	}, " · ")
+end
+
+-- Rich text for a comparison line: each "(+n) ▲" in jade and each "(−n) ▼" in blood (HudKit.Palette.Jade and .Blood);
+-- an even "(=)" stays in the line's own colour. The rest of the text is escaped.
+local GAIN, LOSS = "#79B098", "#B54539"
+function Equipment.marked(text: string): string
+	local safe = string.gsub(string.gsub(string.gsub(text, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+	safe = string.gsub(safe, "(%([^%)]*%) ▲)", '<font color="' .. GAIN .. '">%1</font>')
+	return (string.gsub(safe, "(%([^%)]*%) ▼)", '<font color="' .. LOSS .. '">%1</font>'))
+end
+
 local function details(view: any, item: Entry, tab: string, inv: any, attributes: { [string]: number }, send: (any) -> ())
 	local detail: ScrollingFrame = view.Detail
 	clear(detail)
@@ -173,7 +192,9 @@ local function details(view: any, item: Entry, tab: string, inv: any, attributes
 		line(detail, piece.Blurb, 17, T.Ivory, 3)
 		line(detail, armorStats(Armor.values(id, level)), 17, EQUIPPED, 4)
 		if not item.Equipped then
-			line(detail, "Current armour\n" .. armorStats(Armor.worn(inv.armor, inv.armorSet)), 15, T.Muted, 5)
+			local worn = Armor.Sets[inv.armorSet]
+			local versus = Equipment.armorVersus(Armor.values(id, level), Armor.worn(inv.armor, inv.armorSet), if worn then worn.Name else "no armour")
+			line(detail, Equipment.marked(versus), 15, T.Muted, 5).RichText = true
 		end
 		if item.Status == "Unowned" and piece.Requirement then line(detail, piece.Requirement, 15, T.Muted, 6) end
 		line(detail, "Visit Gao in the Loggia to change or reinforce armour.", 15, T.Muted, 7)
@@ -186,7 +207,7 @@ local function details(view: any, item: Entry, tab: string, inv: any, attributes
 		local facts = Facts.weapon(id, Facts.context(inv, attributes))
 		line(detail, facts.Use, 18, T.Ivory, 3)
 		line(detail, facts.Detail, 15, T.Muted, 4)
-		line(detail, facts.Effects, 16, T.Gold, 5)
+		line(detail, Equipment.marked(facts.Effects), 16, T.Gold, 5).RichText = true
 		if inv.weapons[id] then
 			if inv.mainhand ~= id then
 				actionButton(detail, 10, "Wield", function() send({ action = "EquipWeapon", id = id, offhand = false }) end)

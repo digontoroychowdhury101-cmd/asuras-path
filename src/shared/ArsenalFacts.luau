@@ -95,8 +95,8 @@ function Facts.hit(id: string, move: any, ctx: Context): number
 	return Moves.damage(move.BaseDamage, nil) * scale
 end
 
--- Seconds keep two decimals (swings differ by hundredths); other values one.
-local function versus(label: string, mine: number, theirs: number, unit: string, better: boolean): string
+-- Seconds keep two decimals (swings differ by hundredths); other values one. ArsenalEquipment uses it for armour.
+function Facts.versus(label: string, mine: number, theirs: number, unit: string, better: boolean): string
 	local fine = unit == "s"
 	local function show(n: number): string return if fine then string.format("%.2f", n) else num(n) end
 	local delta = mine - theirs
@@ -132,10 +132,10 @@ function Facts.weapon(id: string, ctx: Context): Lines
 		local e = Weapons.get(ctx.Mainhand)
 		local theirs = { Facts.hit(ctx.Mainhand, e.Light[1], ctx), Facts.hit(ctx.Mainhand, e.Heavy, ctx), e.Reach, e.Light[1].Timing.TotalSeconds }
 		effects = "vs " .. e.Name .. ": " .. table.concat({
-			versus("light", mine[1], theirs[1], "", mine[1] > theirs[1]),
-			versus("heavy", mine[2], theirs[2], "", mine[2] > theirs[2]),
-			versus("reach", mine[3], theirs[3], "", mine[3] > theirs[3]),
-			versus("swing", mine[4], theirs[4], "s", mine[4] < theirs[4]),
+			Facts.versus("light", mine[1], theirs[1], "", mine[1] > theirs[1]),
+			Facts.versus("heavy", mine[2], theirs[2], "", mine[2] > theirs[2]),
+			Facts.versus("reach", mine[3], theirs[3], "", mine[3] > theirs[3]),
+			Facts.versus("swing", mine[4], theirs[4], "s", mine[4] < theirs[4]),
 		}, " · ")
 	end
 	return { Use = Catalog.WeaponUses[id] or "", Detail = detail, Effects = effects }

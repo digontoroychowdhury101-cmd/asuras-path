@@ -209,6 +209,43 @@ do
 	check("invoking the talisman retains its original packet", packets[3].action == "UseTalisman")
 	equipment.render(view, "Armor", inv, attrs, send)
 	check("portable armour starts with the worn suit", view.Stage.Kind == "Armor" and view.Stage.Id == "CinnabarGuard" and not action("Wear"))
+	-- Compare to equipped (UI_RESEARCH section 4): an unworn set shows signed deltas against the worn one, gains in jade and
+	-- losses in blood, as rich text; the weapon card's existing deltas take the same colours.
+	local Armor = require("../src/shared/ArmorRules")
+	local function richLine(prefix: string): any
+		for _, l in view.Detail.Children do if l.RichText == true and string.find(l.Text, prefix, 1, true) == 1 then return l end end
+		return nil
+	end
+	check("the worn set shows no comparison", richLine("vs ") == nil)
+	view.Rows.IronOath.Button.Activated:Fire()
+	local armour = richLine("vs Cinnabar Guard: ")
+	-- Expected words are built from ArmorRules itself (values at the shown levels), so a Combat retune moves both sides
+	-- and a renamed field fails here; only the wording and colours are fixed.
+	local iron, cinnabar = Armor.values("IronOath", 0), Armor.worn(inv.armor, inv.armorSet)
+	local expected = Facts.versus("protection", iron.Protection * 100, cinnabar.Protection * 100, "%", iron.Protection > cinnabar.Protection)
+		.. " · " .. Facts.versus("posture", iron.Posture, cinnabar.Posture, "", iron.Posture > cinnabar.Posture)
+		.. " · " .. Facts.versus("movement", iron.Speed * 100, cinnabar.Speed * 100, "%", iron.Speed > cinnabar.Speed)
+	check("an unworn set compares against the worn set at its own reinforcement", armour ~= nil and armour.Text
+		== equipment.marked("vs " .. Armor.Sets[inv.armorSet].Name .. ": " .. expected))
+	check("today's tuning: heavier plate gains protection and posture, loses movement, in jade and blood", armour ~= nil
+		and select(2, string.gsub(armour.Text, '<font color="#79B098">', "")) == 2 and select(2, string.gsub(armour.Text, '<font color="#B54539">', "")) == 1
+		or iron.Protection <= cinnabar.Protection or iron.Speed >= cinnabar.Speed)
+	check("the old plain current-armour block is gone", (function()
+		for _, l in view.Detail.Children do if string.find(l.Text or "", "Current armour", 1, true) then return false end end
+		return true
+	end)())
+	check("armour with nothing worn reads against no armour", equipment.armorVersus(Armor.values("AshenPilgrim", 0), Armor.worn({}, "None"), "no armour")
+		== "vs no armour: protection 0% (=) · posture 0 (=) · movement 100% (=)")
+	check("marked colours only the deltas and escapes the rest", equipment.marked("a<b & c (=) · d 2 (+1) ▲ · e 1 (−1) ▼")
+		== 'a&lt;b &amp; c (=) · d 2 <font color="#79B098">(+1) ▲</font> · e 1 <font color="#B54539">(−1) ▼</font>')
+	check("a wielded weapon's line has no deltas to colour", equipment.marked("Wielded · light 30 · art Rend (20 Qi)") == "Wielded · light 30 · art Rend (20 Qi)")
+	equipment.render(view, "Weapons", inv, attrs, send)
+	view.Rows.Catalyst.Button.Activated:Fire()
+	local weapon = richLine("vs Jian Sword: ")
+	local weaponText = if weapon then weapon.Text else ""
+	check("the weapon card's deltas against the wielded jian are coloured", string.find(weaponText, '<font color="#', 1, true) ~= nil
+		and (string.find(weaponText, "▲</font>", 1, true) ~= nil or string.find(weaponText, "▼</font>", 1, true) ~= nil))
+	equipment.render(view, "Armor", inv, attrs, send)
 	view.Root.AbsoluteSize = roblox.Vector2.new(320, 450)
 	view.Root.Resize:Fire()
 	check("narrow arsenal puts the display above the item list", view.Display.Size.X.Scale == 1 and view.Catalog.Position.Y.Offset > 170)

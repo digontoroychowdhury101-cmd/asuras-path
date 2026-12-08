@@ -68,7 +68,7 @@ The Respite menu's Appearance route now opens a dedicated screen, `CharacterCust
 - Controls:
   - Mouse: arrows, buttons and drag.
   - Touch: taps and drag. Hit targets stay at 44 pt or more at the smallest scale.
-  - Keyboard: arrows or WASD, Enter and Esc.
+  - Keyboard: arrows or WASD, Enter and Backspace (Roblox keeps Esc for its own menu).
   - Gamepad: D-pad, A and B. Down from the last row reaches Cancel and Apply.
 
 **How it is kept safe.**
@@ -87,7 +87,14 @@ The Respite menu's Appearance route now opens a dedicated screen, `CharacterCust
 **Checks so far.**
 - Local: `test_look_rules` 102/0 and `test_look_service` 75/0, both run by verify_all. `test_ui_rebuild` loads the screen with stubbed services and checks the turned shot and the close, unbind and key wiring.
 - Static review by an Opus reviewer: five confirmed bugs, all fixed. Cancel was dropped when the bucket was empty, previews read the profile before the rate check, the client gave up on Apply before the server, Cancel and Apply could race, and a late respawn preview could reach a newer screen. The hangs on a partly synced place are fixed too.
-- **Owed:** Studio single-client and two-player runs (queued in `work/STUDIO_QUEUE.md`).
+- **Studio (8 December, queue item 10, not saved):** single client passed, Apply, Cancel and the turned shot included; Esc opened Roblox's own menu, so the back key is now Backspace (7b16b4a2). Two players scored 9/9 with `tools/qa/LookMultiClient`: the other player sees each preview, the Apply and the Cancel. That run also found two `Net.LookIntent` remotes left by stray Rojo syncs; PreSaveAssetCheck now fails on duplicate siblings (6a471ec7).
+
+## Arsenal: compare to equipped (8 December)
+
+UI_RESEARCH section 4: "add sort and compare to equipped first". The weapon card already compared the selected weapon with the wielded one (light, heavy, reach, swing). Now:
+- **Armour.** An unworn set reads "vs Cinnabar Guard: protection 18% (+5.6) ▲ · posture 30 (+9) ▲ · movement 92% (−5) ▼" against the worn set at its own reinforcement, or "vs no armour" when nothing is worn. This replaces the plain "Current armour" block. The words come from `ArsenalFacts.versus`, shared with the weapon card.
+- **Colour.** On both cards each gain "(+n) ▲" is jade and each loss "(−n) ▼" is blood (`HudKit.Palette`), as rich text. An even "(=)" keeps the line's colour.
+- `ArsenalEquipment.armorVersus` and `.marked`; tests in `tools/test_arsenal_codex.luau`. Sorting is not built: the Arsenal holds at most a few items per tab.
 
 ## Combat Systems HUD requests (8 December)
 
