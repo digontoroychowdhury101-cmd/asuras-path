@@ -195,7 +195,13 @@ local ok, err = xpcall(function()
 			local s = r.plants or {}
 			info("client " .. p.UserId .. " plants (toe, frames, slide, body, sink, clearMin; studs)", r.plantList)
 			check((s.plants or 0) >= PLANTS_MIN and (s.fps or 0) >= 10, "client " .. p.UserId .. ": enough plants seen at 10 fps or more",
-				{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames })
+				{ plants = s.plants, fps = s.fps, walkingFrames = s.walkingFrames, attackFrames = s.attackFrames, airFrames = s.airFrames,
+					glideFrames = s.glideFrames })
+			info("client " .. p.UserId .. " per foot (studs)", s.feet)
+			check((r.frozenLegFrames or 0) <= 0.05 * math.max(r.movingFrames or 0, 1), "client " .. p.UserId .. ": his legs turn while he moves (a frozen thigh on 5% of moving frames or fewer)",
+				{ frozenLegFrames = r.frozenLegFrames, movingFrames = r.movingFrames })
+			check((s.glideFrames or 0) <= 0.05 * math.max(s.walkingFrames or 0, 1), "client " .. p.UserId .. ": no glide (the root never outruns its replicated speed on more than 5% of walking frames)",
+				{ glideFrames = s.glideFrames, walkingFrames = s.walkingFrames })
 			check(s.ratioMedian ~= nil and s.ratioMedian <= SLIP_MAX, "client " .. p.UserId .. ": a planted foot slides a median <= 10% of the body's travel per plant",
 				{ ratioMedian = s.ratioMedian, ratioP90 = s.ratioP90, slideMedianStuds = s.slideMedian, slideP90Studs = s.slideP90,
 					slideMaxStuds = s.slideMax, driftP90Studs = s.driftP90 })

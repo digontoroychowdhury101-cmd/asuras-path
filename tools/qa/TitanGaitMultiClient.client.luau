@@ -51,6 +51,8 @@ local function sample(seconds)
 	local slips, clears = {}, {}
 	local frames, walking, travel = 0, 0, 0
 	local swingMax = 0 -- L_Thigh's largest turn (degrees) from its rest, proof BossBones is posing the leg on this client
+	-- frames where the body moved at least 1 stud a second but L_Thigh did not turn at all: a frozen leg carried along
+	local moving, frozen, prevAngle = 0, 0, nil
 	-- A test client still sits at the title camera (0, 6000, -24000) and BossBones rests a boss beyond 260 studs of the
 	-- camera, so hold the camera beside him while sampling, as a player's camera would be; after TitleMotion's own step.
 	local camera = workspace.CurrentCamera
@@ -73,13 +75,21 @@ local function sample(seconds)
 		if toes.L_Thigh then
 			local _, angle = toes.L_Thigh.Transform:ToAxisAngle()
 			swingMax = math.max(swingMax, math.deg(angle))
+			if prevBody and prevAngle and ((body - prevBody) * Vector3.new(1, 0, 1)).Magnitude > 1 / 60 then
+				moving += 1
+				if math.abs(math.deg(angle - prevAngle)) < 0.01 then frozen += 1 end
+			end
+			prevAngle = angle
 		end
 		local l, r = toes.L_Toes.TransformedWorldCFrame.Position, toes.R_Toes.TransformedWorldCFrame.Position
 		local cl, cr = clearance(l), clearance(r)
 		if FootPlants then
+			-- airborne and the stride's pace as BossBones reads them (its own rule: anchored or |vy| > 12; speed from the velocity)
+			local velocity = root.AssemblyLinearVelocity
 			table.insert(raw, { t = os.clock(), bx = body.X, bz = body.Z, L = { x = l.X, y = l.Y, z = l.Z, c = cl },
 				R = { x = r.X, y = r.Y, z = r.Z, c = cr },
-				attack = model:GetAttribute("AsuraBossAttack") ~= nil or model:GetAttribute("AsuraKneeling") == true })
+				attack = model:GetAttribute("AsuraBossAttack") ~= nil or model:GetAttribute("AsuraKneeling") == true,
+				air = root.Anchored or math.abs(velocity.Y) > 12, v = Vector3.new(velocity.X, 0, velocity.Z).Magnitude })
 		end
 		if cl and cr then
 			local name = if cl <= cr then "L" else "R"
@@ -121,6 +131,7 @@ local function sample(seconds)
 		slipMedian = pct(slips, 0.5), slipP75 = pct(slips, 0.75), slipP90 = pct(slips, 0.9),
 		clearP5 = pct(clears, 0.05), clearMedian = pct(clears, 0.5), clearP95 = pct(clears, 0.95),
 		clearMin = clearMin and math.round(clearMin * 1000) / 1000,
+		movingFrames = moving, frozenLegFrames = frozen,
 		plants = plants, plantList = plantList, -- per plant: toe, frames, slide, body travel, sink, lowest clearance (studs)
 		distance = math.round((root.Position - (player.Character and player.Character:GetPivot().Position or root.Position)).Magnitude),
 	})

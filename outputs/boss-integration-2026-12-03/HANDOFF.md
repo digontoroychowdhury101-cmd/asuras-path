@@ -923,3 +923,14 @@ The two causes found offline were both in the harness, and the run confirms both
 - **Site wait.** QA_SiteWait put the player at his spawn 3.1 s into the wait after 2 moves. His region was ready after 676.5 s, with 1,729 of 4,356 tiles written (the all-tiles wait took 585 s to 1,253 s).
 
 What is left: a slip reading at 10 fps or more, from a quiet machine or a real device. No game code needs changing.
+
+## Titan foot slip per plant, single client (8 December 2026, Studio item 22): inconclusive, probe fixed
+
+Item 22 ran the new per-plant probe (37e6a05) in Play solo, from a git-archive of 6fd8dace (398 / 5,871,881 / 852804250, unchanged after cleanup). Nothing was saved.
+
+- **What worked:** the client drew 58 fps. The site wait took 22.1 s with no load (at the site in 9.3 s after 5 moves). His legs posed (thigh turn 19.5°, 318 studs travelled), there was no desync (0.00 studs), and the lowest toe clearance was +0.09.
+- **Why it measured nothing:** the probe dropped every frame with `AsuraBossAttack` set, and that was 2,495 of 2,800 frames. The flag stays set until an attack's hazard ends (`BossAttackService.cancel`): a WorldTremor's two rings run out to 240 studs, and MagmaWake's ground lasts 4 s. Meanwhile the AI walks him again, and BossBones keeps the leg gait running (each leg's pitch comes from the stance wave whatever the attack). So those frames are walking frames, and dropping them was the probe's mistake.
+- **A lead:** on the 126 frames the per-frame measure counted, the planted toe moved exactly as far as the body (slip 1.0 at the median, p75 and p90). A foot that moves rigidly with the body means a stride that isn't turning. It may be his walk at fight speed (WalkSpeed 35 at scale 3), or a stretch where BossBones holds the pose. The data can't say which yet.
+- **Probe fix:** FootPlants keeps attack frames (counted) and drops only airborne ones (BossBones' own rule: anchored, or |vy| > 12). It now reports each foot separately (slide, drift, sink, clearance). It counts glide frames, where the root moves more than 2 studs/s faster than its replicated velocity, the speed BossBones paces the stride from. The client counts frozen-leg frames, where the body moves but the thigh doesn't turn. `tools/test_foot_plants.luau` passes 44 of 44 and fails when either new rule is broken.
+
+Next: a rerun (item 22b, about 6 minutes, single client). If frozen-leg or glide frames show up, the next step is a BossBones diagnosis with Combat Systems, which owns the shared combat files.

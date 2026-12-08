@@ -5,27 +5,34 @@
 --
 -- A frame gives the body's root and each toe's world position, with the toe's clearance over the ground under it. The
 -- planted toe is the lower of the two. A plant is a run of frames in which the same toe stays planted while the body walks
--- (it moves at least WALK studs a second and no attack is playing) and the toe is within REACH studs of the ground. The
+-- (it moves at least WALK studs a second and is not airborne) and the toe is within REACH studs of the ground. Attacks are
+-- counted but kept: BossBones keeps the leg gait running through them, and an attack's flag (AsuraBossAttack) stays set while
+-- its rings or ground hazard last, so leaving those frames out left nothing to measure (Studio item 22, 8 Dec 2026). The
 -- first and last frame of each run are dropped, since at a handover both toes are down and either may read lower. What is
 -- left must span at least MIN_FRAMES frames.
 -- Per plant: slide (the toe's ground-plane distance from its first kept frame to its last), drift (its largest ground-plane
 -- distance from the first kept frame), body (the root's ground-plane travel over the same frames), ratio (slide / body),
 -- sink (how far the toe drops below where it was first kept) and clearMin (its lowest clearance; below 0 is inside the
 -- ground).
+-- A frame may also carry v, the root's replicated ground speed (AssemblyLinearVelocity). BossBones paces the stride from it, so
+-- a frame where the root moves more than GLIDE studs a second faster than v says is a glide: a frozen stride carried along.
 
 local FootPlants = {}
 
 FootPlants.WALK = 1 -- studs a second the body must move for a frame to count
 FootPlants.REACH = 3 -- studs: a toe further than this above the ground is not planted (a leap, a swing)
 FootPlants.MIN_FRAMES = 3 -- frames a plant must keep after its ends are dropped
+FootPlants.GLIDE = 2 -- studs a second the root may outrun its replicated speed before a frame counts as a glide
 
 export type Toe = { x: number, y: number, z: number, c: number? } -- c: clearance over the ground; nil when no ground was hit
-export type Frame = { t: number, bx: number, bz: number, L: Toe, R: Toe, attack: boolean? }
+export type Frame = { t: number, bx: number, bz: number, L: Toe, R: Toe, attack: boolean?, air: boolean?, v: number? }
 export type Plant = {
 	toe: string, frames: number, slide: number, drift: number, body: number, ratio: number?, sink: number, clearMin: number,
 }
+export type Foot = { plants: number, slideMedian: number?, slideMax: number?, driftMax: number?, sinkMax: number?, clearMin: number? }
 export type Summary = {
-	frames: number, fps: number, walkingFrames: number, attackFrames: number, plants: number,
+	frames: number, fps: number, walkingFrames: number, attackFrames: number, airFrames: number, glideFrames: number, plants: number,
+	feet: { L: Foot, R: Foot },
 	slideMedian: number?, slideP90: number?, slideMax: number?, ratioMedian: number?, ratioP90: number?,
 	driftP90: number?, sinkP90: number?, sinkMax: number?, clearMin: number?, clearMedian: number?,
 }
@@ -50,7 +57,7 @@ end
 
 -- The planted toe of a frame ("L" or "R"), or nil when it is not walking on a planted foot.
 local function planted(frame: Frame, prev: Frame?): string?
-	if frame.attack or not prev then return nil end
+	if frame.air or not prev then return nil end
 	local dt = frame.t - prev.t
 	if dt <= 0 or flat(frame.bx, frame.bz, prev.bx, prev.bz) / dt < FootPlants.WALK then return nil end
 	local cl, cr = frame.L.c, frame.R.c
@@ -113,10 +120,31 @@ function FootPlants.summarize(frames: { Frame }): (Summary, { Plant })
 		if p.clearMin < math.huge then table.insert(clears, p.clearMin) end
 		if p.ratio then table.insert(ratios, p.ratio) end
 	end
-	local walking, attacks = 0, 0
+	local walking, attacks, air, glides = 0, 0, 0, 0
 	for i, frame in frames do
 		if frame.attack then attacks += 1 end
+		if frame.air then air += 1 end
 		if planted(frame, frames[i - 1]) then walking += 1 end
+		local prev = frames[i - 1]
+		if prev and frame.v and frame.t > prev.t then
+			local moved = flat(frame.bx, frame.bz, prev.bx, prev.bz) / (frame.t - prev.t)
+			if moved >= FootPlants.WALK and moved - frame.v > FootPlants.GLIDE then glides += 1 end
+		end
+	end
+	local function foot(name: string): Foot
+		local s, d, k, c = {}, 0, nil, nil
+		local n = 0
+		for _, p in list do
+			if p.toe == name then
+				n += 1
+				table.insert(s, p.slide)
+				d = math.max(d, p.drift)
+				k = if k then math.max(k, p.sink) else p.sink
+				if p.clearMin < math.huge then c = if c then math.min(c, p.clearMin) else p.clearMin end
+			end
+		end
+		return { plants = n, slideMedian = round(FootPlants.quantile(s, 0.5), 3), slideMax = round(FootPlants.quantile(s, 1), 3),
+			driftMax = if n > 0 then round(d, 3) else nil, sinkMax = round(k, 3), clearMin = round(c, 3) }
 	end
 	local span = if #frames > 1 then frames[#frames].t - frames[1].t else 0
 	local sinkMax, clearMin = nil, nil
@@ -124,7 +152,8 @@ function FootPlants.summarize(frames: { Frame }): (Summary, { Plant })
 	for _, c in clears do clearMin = if clearMin then math.min(clearMin, c) else c end
 	return {
 		frames = #frames, fps = if span > 0 then math.round((#frames - 1) / span) else 0,
-		walkingFrames = walking, attackFrames = attacks, plants = #list,
+		walkingFrames = walking, attackFrames = attacks, airFrames = air, glideFrames = glides, plants = #list,
+		feet = { L = foot("L"), R = foot("R") },
 		slideMedian = round(FootPlants.quantile(slides, 0.5), 3), slideP90 = round(FootPlants.quantile(slides, 0.9), 3),
 		slideMax = round(FootPlants.quantile(slides, 1), 3),
 		ratioMedian = round(FootPlants.quantile(ratios, 0.5), 3), ratioP90 = round(FootPlants.quantile(ratios, 0.9), 3),

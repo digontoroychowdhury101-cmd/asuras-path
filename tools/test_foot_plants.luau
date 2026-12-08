@@ -31,7 +31,8 @@ local function walk(o)
 		local t = i / fps
 		local bx = if o.still then 0 else speed * t
 		local dt = t - prevT
-		local frame = { t = t, bx = bx, bz = 0, attack = o.attack and o.attack(t) or nil }
+		local frame = { t = t, bx = bx, bz = 0, attack = o.attack and o.attack(t) or nil, air = o.air and o.air(t) or nil,
+			v = if o.v then o.v(t) else nil }
 		for name, foot in feet do
 			local cyc = (t + foot.phase) % (2 * stance)
 			local stanceNow = cyc < stance
@@ -90,10 +91,40 @@ local sunk = FootPlants.summarize(walk({ sinkRate = 0.8 }))
 check("sinking foot: drop read", sunk.sinkMax ~= nil and sunk.sinkMax > 0.6 and sunk.sinkMax < 1.0)
 check("sinking foot: clearance goes below its rest", sunk.clearMin ~= nil and sunk.clearMin < 0)
 
--- 6. Frames during an attack are left out, and the plants either side still count.
-local att = FootPlants.summarize(walk({ attack = function(t) return t > 4 and t < 6 end }))
-check("attack frames counted", att.attackFrames >= 59 and att.attackFrames <= 61)
-check("plants outside the attack still read", att.plants >= 10 and near(att.slideMax, 0, 1e-6))
+-- 6. Attack frames are counted but kept (BossBones walks the legs through an attack, and the flag outlasts the strike);
+-- airborne frames are left out, and the plants either side still count.
+local clean0 = FootPlants.summarize(walk({}))
+local att = FootPlants.summarize(walk({ attack = function(t) return t > 2 and t < 10 end }))
+check("attack frames counted", att.attackFrames >= 239 and att.attackFrames <= 241)
+check("attack frames still measured", att.plants == clean0.plants and near(att.slideMax, 0, 1e-6))
+local air = FootPlants.summarize(walk({ air = function(t) return t > 4 and t < 6 end }))
+check("airborne frames counted", air.airFrames >= 59 and air.airFrames <= 61)
+local function keptFrames(frames) local _, l = FootPlants.summarize(frames); local n = 0; for _, p in l do n += p.frames end; return n end
+check("airborne frames left out, plants either side read", air.plants >= 6 and near(air.slideMax, 0, 1e-6)
+	and keptFrames(walk({ air = function(t) return t > 4 and t < 6 end })) <= keptFrames(walk({})) - 40)
+
+-- 6b. Each foot is reported on its own: a left foot that slides and a right foot that holds.
+local function leftSlides()
+	local frames = walk({})
+	local last = nil
+	for _, f in frames do
+		if last and f.L.c and f.L.c <= 0.6 + 1e-9 and last.L.c and last.L.c <= 0.6 + 1e-9 then
+			f.L.x = last.L.x + 0.5 * (f.bx - last.bx) -- the planted left toe follows half the body's motion
+		end
+		last = f
+	end
+	return frames
+end
+local lr = FootPlants.summarize(leftSlides())
+check("per foot: both feet reported", lr.feet.L.plants > 0 and lr.feet.R.plants > 0)
+check("per foot: the left slides", lr.feet.L.slideMedian ~= nil and lr.feet.L.slideMedian > 3)
+check("per foot: the right holds", near(lr.feet.R.slideMax, 0, 1e-6) and near(lr.feet.R.sinkMax, 0, 1e-6))
+check("per foot: drift and clearance reported", lr.feet.L.driftMax ~= nil and near(lr.feet.R.clearMin, 0.6, 1e-6))
+
+-- 6c. A root that moves while its replicated speed reads 0 is a glide (a frozen stride carried along); one that agrees is not.
+local glide = FootPlants.summarize(walk({ v = function(t) return if t > 3 and t < 5 then 0 else 9 end }))
+check("glide frames counted", glide.glideFrames >= 58 and glide.glideFrames <= 61)
+check("no glide when the speeds agree", FootPlants.summarize(walk({ v = function() return 9 end })).glideFrames == 0)
 
 -- 7. A body that stands still is not walking: no plants.
 check("standing still: no plants", FootPlants.summarize(walk({ still = true })).plants == 0)
