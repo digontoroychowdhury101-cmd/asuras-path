@@ -1,0 +1,80 @@
+{
+  "impact_s": 2.45,
+  "length_s": 8.18,
+  "sample_rate": 48000,
+  "integrated_lufs": -17.8,
+  "rms_db": {
+    "windup -1.8..-0.6": -31.8,
+    "crawl -0.6..-0.15": -21.4,
+    "drop -0.15..0": -46.1,
+    "impact 0..0.3": -8.1,
+    "wave 0.3..2.5": -20.4,
+    "settle 2.5..5.2": -34.3
+  },
+  "layers": [
+    {
+      "layer": "gather",
+      "file": "slam_gather_b.mp3",
+      "start_from_impact": -1.8,
+      "cut_from_impact": -0.15,
+      "gain_db": -6.0,
+      "role": "windup: forge anvil ring, then rising stone hum"
+    },
+    {
+      "layer": "crawl",
+      "file": "slam_crawl_b.mp3",
+      "start_from_impact": -0.64,
+      "cut_from_impact": -0.15,
+      "gain_db": -16.0,
+      "role": "ground crawl: crackling floor tension"
+    },
+    {
+      "layer": "whoosh",
+      "file": "slam_whoosh_a.mp3",
+      "start_from_impact": -0.48,
+      "cut_from_impact": -0.15,
+      "gain_db": -9.0,
+      "role": "commit: hammer whoosh, peak about -0.2 s"
+    },
+    {
+      "layer": "crack",
+      "file": "slam_crack_c.mp3",
+      "start_from_impact": -0.01,
+      "cut_from_impact": null,
+      "gain_db": -3.5,
+      "role": "impact transient: iron on bronze bell crack and ring tail"
+    },
+    {
+      "layer": "boom",
+      "file": "slam_boom_a.mp3",
+      "start_from_impact": -0.03,
+      "cut_from_impact": null,
+      "gain_db": -2.5,
+      "role": "impact body: fractured stone sub boom"
+    },
+    {
+      "layer": "impact_big",
+      "file": "impact_big.wav",
+      "start_from_impact": 0.0,
+      "cut_from_impact": null,
+      "gain_db": -9.0,
+      "role": "extra contact punch (CC0, FFeller via Godot demos)"
+    },
+    {
+      "layer": "wave",
+      "file": "slam_wave_a.mp3",
+      "start_from_impact": 0.1,
+      "cut_from_impact": 2.75,
+      "gain_db": -8.0,
+      "role": "wave: rolling rock-ridge crackle sweeping outward"
+    },
+    {
+      "layer": "settle",
+      "file": "slam_settle_c.mp3",
+      "start_from_impact": 2.4,
+      "cut_from_impact": null,
+      "gain_db": -7.0,
+      "role": "aftermath: settling dust and cooling ember ticks"
+    }
+  ]
+}
