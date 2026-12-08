@@ -193,7 +193,10 @@ local ok, err = xpcall(function()
 				table.insert(ripostes, if count("Hit", B.UserId, A.UserId, at) + count("CounterHit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none")
-			elseif action == "Dash" and untilTrue(function() return count("Evade", B.UserId, A.UserId, mark) > 0 end, 0.6) then
+			elseif action == "Dash" and untilTrue(function() return count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark) > 0 end, 0.6) then
+				-- The dodge avoided the heavy, either through its invulnerable frames (an Evade, paid) or by leaving its reach
+				-- (A whiffs, unpaid). Both are read: on a loaded machine the cue lands early and every dodge is the second kind.
+				local paid = count("Evade", B.UserId, A.UserId, mark) > 0
 				-- B's client presses Light at A the moment the dodge is seen, aimed from where that client sees
 				-- both bodies. Read when the Light goes active: the gap, how far B has travelled, and A's state.
 				local at, from = #events, b.Root.Position
@@ -206,7 +209,7 @@ local ok, err = xpcall(function()
 					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
-				table.insert(counters, result .. " " .. where)
+				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where)
 			else
 				task.wait(0.8)
 			end

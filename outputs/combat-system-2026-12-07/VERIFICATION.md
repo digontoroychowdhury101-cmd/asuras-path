@@ -201,6 +201,8 @@ Studio was left on the `9cb9269` snapshot (digest 464608259, 0 scripts differ), 
 
 **Item 19: run, 8 Dec 11:56 to 12:01 AEDT, no reading, paging-bound.** The duel ran on candidate-57d9221b and then on mainline `16063cb0` in one quiet window. In both, two clients booted and the challenge was not accepted into a match, so nothing after it counts. Page-ins peaked near 97,000 a second and available memory fell to 9 MB. The harness now records the server's reason for a refused challenge. Studio was left on mainline (digest 2037621199), no QA object in the Edit model, nothing saved.
 
+**Item 19b: run, 8 Dec 12:41 to 12:43 AEDT, functional only, paging-bound.** One duel on mainline `7b16b4a2` (digest 607091011 before Play and after cleanup), harness `1b359c88`. 12 of 13 checks: the challenge was accepted on the first try, the aimed Light hit, and the air-light check passes. B's dodge avoided A's heavy 3 of 3 by distance, with no Evade and nothing paid; B's deflect parried 0 of 4. Page-ins ran at a median 41,744 a second (max 165,039) and available memory reached 0 MB, so cues timed against the windup say little about the rules. The Light after a paid dodge was never pressed. Nothing saved. A 30 s single-client clip was recorded in the same hold for a video critique; rows and the critique's state: `item19b-7b16b4a2/README.md`.
+
 ### 5. Device profiling
 
 Not run.
