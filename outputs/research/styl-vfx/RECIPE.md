@@ -258,7 +258,9 @@ Grass is now the weakest ground. It is dark enough to keep the bright fill, yet 
 
 The shape carries the timing for colour-blind players, not red: a ring the fill closes on, and the commit pulse.
 
-**Still to do:** a real phone, the agy visual audit of the 6.5 s player-view video (after its quota returns, about 22:00 on 8 Dec), and a comparison at graphics level 21.
+**agy's eye check (8 Dec 12:48, `captures/agy-review-video2.md`):** PASS WITH ISSUES. The slam passes on where and when. The ColossalHammer wave fails on both: the red fill covers about 70% of the view and the cream front matches the sand. The fix is to clear the fill behind the front, use a non-sand front colour and mark the origin. The video predates the lighter fill.
+
+**Still to do:** a real phone, the eye check of the lighter fill on grass, basalt and clay (item 20's capture), and a comparison at graphics level 21.
 
 ## How the current game draws telegraphs
 
@@ -325,7 +327,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - The OS paged heavily during the timing run.
 - STYL-only kinds (Shockwave, Decal, Debris) cannot be used without STYL's runtime.
 - The first 6.5 s video (`work/styl-vfx/video/`, kept out of git) shows the account's own avatar, so it never leaves this PC.
-- The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) is the one for the agy audit. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player.
+- The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) went to agy for review. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player. agy sampled it at 1 fps, so its review does not check the hit frames.
 - Seven stills from the second video (0.5, 1.5, 2.2, 3.0, 4.3, 5.2 and 6.3 s) were each checked: a plain default avatar, no interface, no names.
 - One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector. The lighter bright fill makes the sand half of such a wave slightly worse than before.
 - ColossalHammer has its desktop timing and a video, but no phone-viewport captures.
@@ -351,5 +353,6 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/studio/video_frames.ps1` | Pulls stills from a recorded video for the privacy check before review |
 | `patches/BossEffects-server-time.patch` | Drafted fix: the live warning ring and wave fronts timed from the server clock, for the BossEffects owner |
 | `captures/studio_checks.json` | Results of every Studio check, keyed by section and run label |
+| `captures/agy-review-video2.md` | agy's timestamped readability notes on the second video and the dark-fill contact sheet, with recommendations |
 | `captures/readability-samsung-galaxy-a06-q01-tone/` | The same 31 phone-viewport captures with the dark fill, the contact sheet and the metrics |
 | `captures/readability-samsung-galaxy-a06-q01-focused/` | 31 phone-viewport captures, the contact sheet and the metrics |
