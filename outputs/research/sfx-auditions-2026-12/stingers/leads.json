@@ -656,7 +656,19 @@
   "pick": "b",
   "lead_s": 0.35,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "joined": {
+   "file": "28_Stinger_Ult_Supernova_joined.ogg",
+   "lead_s": 4.705,
+   "riser_take": "b",
+   "riser_rise_s": 2.01,
+   "riser_kept_s": 2.44,
+   "handover_s": 1.84,
+   "gap_s": 0.05,
+   "from_pick": "b",
+   "pick_trimmed_before_hit_s": 0.345,
+   "method": "riser take to the end of its loud hold, equal-power handover to a reversed swell of the hit's own tail, 50 ms silent gap, then the pick from 5 ms before its hit"
+  }
  },
  "Stinger_Ult_BlazingSun": {
   "intended_hit_s": 5.1,
@@ -687,7 +699,19 @@
   "pick": "a",
   "lead_s": 1.53,
   "flag": "hit more than 0.25 s from the intended time",
-  "shape": "front-loaded"
+  "shape": "front-loaded",
+  "joined": {
+   "file": "29_Stinger_Ult_BlazingSun_joined.ogg",
+   "lead_s": 5.105,
+   "riser_take": "a",
+   "riser_rise_s": 2.76,
+   "riser_kept_s": 2.94,
+   "handover_s": 2.34,
+   "gap_s": 0.05,
+   "from_pick": "a",
+   "pick_trimmed_before_hit_s": 1.525,
+   "method": "riser take to the end of its loud hold, equal-power handover to a reversed swell of the hit's own tail, 50 ms silent gap, then the pick from 5 ms before its hit"
+  }
  },
  "Stinger_Deathblow": {
   "intended_hit_s": 0.04,

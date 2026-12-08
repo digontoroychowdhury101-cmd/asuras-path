@@ -1,7 +1,7 @@
 {
  "what": "22 musical stingers (AUDIO_PROMPTS 3C, specs/AUDIO.md 4.2), 2 takes each, audition masters",
  "provider": "ElevenLabs text-to-sound eleven_text_to_sound_v3, creator's workspace (Starter plan), flow 9PzlUXlFqQaMvgBe6qf8, 9 Dec 2026",
- "credits_billed": 416,
+ "credits_billed": 482,
  "rate": "about 3.3 credits per second of audio per take (measured; the estimator quotes about 5)",
  "account_after": "32,860 of 40,000 used, overage 0",
  "licence": "Generated for this project under the account's ElevenLabs plan; not CC-BY. Credited in assets/CREDITS.md and outputs/vesperhold/THIRD_PARTY.md.",
@@ -708,6 +708,65 @@
     "file": "preroll/27_Stinger_Sig_Wyrm_pre.ogg",
     "lead_s": 0.729,
     "sha256": "f1b21c5d4ae1c187967088dc259158302b8fe6c28f6cc8ec166d948fb2283375"
+   }
+  }
+ },
+ "risers": {
+  "what": "Generated risers for the two ultimates (orchestrator's ruling, 9 Dec 02:07), 2 takes each, 66 credits; account about 32,926 of 40,000 after, overage 0.",
+  "finding": "All four peak 1.4 to 2.8 s in and fade, despite 'build continuously ... to the very end'.",
+  "join": "join_ult.py: the riser take with the longer rise, to the end of its loud hold; an equal-power handover (0.6 s) to a reversed swell of the hit take's own tail, flattened and ramped in dB to 3 dB under the hit; 50 ms silent gap; the pick from 5 ms before its hit. Hit lands at the intended 4.70 / 5.10 s plus 5 ms (leads.json 'joined').",
+  "takes": [
+   {
+    "file": "risers/28R_Stinger_Ult_Supernova_riser_a.mp3",
+    "node_id": "hTEs4Hc7KUrUfmlYmTfe",
+    "requested_s": 4.7,
+    "credits": 16,
+    "session_id": "eiAx2pCxg5oWGIKzzEbx",
+    "generation_id": "h25DwIIRdypPWA7UZLqk",
+    "prompt": "Rising celestial orchestral tension swell in G minor, 4.7 seconds: high strings, wordless choir and accelerating bronze chimes start almost silent and build continuously in pitch and loudness the whole time, reaching full intensity at the very end and cutting off abruptly. No final hit, no drum, no resolution. No lyrics, no modern synths.",
+    "sha256": "c04eab5cbfce9a931e25684146cecfcc0086a30e2e66542636795513145a4c85"
+   },
+   {
+    "file": "risers/28R_Stinger_Ult_Supernova_riser_b.mp3",
+    "node_id": "hTEs4Hc7KUrUfmlYmTfe",
+    "requested_s": 4.7,
+    "credits": 16,
+    "session_id": "HJT3OG2mogXuGFzhUinz",
+    "generation_id": "FAjSif93il7FLlWBooEl",
+    "prompt": "Rising celestial orchestral tension swell in G minor, 4.7 seconds: high strings, wordless choir and accelerating bronze chimes start almost silent and build continuously in pitch and loudness the whole time, reaching full intensity at the very end and cutting off abruptly. No final hit, no drum, no resolution. No lyrics, no modern synths.",
+    "sha256": "ebd21198113660150ff389bf51ea4af29d29ee494cce7bc8ad9e9cfd80f97860"
+   },
+   {
+    "file": "risers/29R_Stinger_Ult_BlazingSun_riser_a.mp3",
+    "node_id": "Yfr1VsuuSTITnEqOcwtj",
+    "requested_s": 5.1,
+    "credits": 17,
+    "session_id": "yPq3Mz6NcdjezrWN2gRL",
+    "generation_id": "K1syuogprZDSDmMEwcZm",
+    "prompt": "Rising percussion-and-brass tension build in D minor, 5.1 seconds: pulsing low taiko drums, driving cello tremolo and dark horns start quiet and intensify continuously, the pulse accelerating, reaching full intensity at the very end and cutting off abruptly. No final hit, no crash, no resolution. No vocals, no modern synths.",
+    "sha256": "857a1d4310d44adf692e9b8d4cc41fd7799a30116fa40f1e1c643367914125d6"
+   },
+   {
+    "file": "risers/29R_Stinger_Ult_BlazingSun_riser_b.mp3",
+    "node_id": "Yfr1VsuuSTITnEqOcwtj",
+    "requested_s": 5.1,
+    "credits": 17,
+    "session_id": "Q0jOp7I2N9oeqN2HIMCM",
+    "generation_id": "ssdojv6faX8VhOF6vZ4j",
+    "prompt": "Rising percussion-and-brass tension build in D minor, 5.1 seconds: pulsing low taiko drums, driving cello tremolo and dark horns start quiet and intensify continuously, the pulse accelerating, reaching full intensity at the very end and cutting off abruptly. No final hit, no crash, no resolution. No vocals, no modern synths.",
+    "sha256": "72fa96fceea3c9b037f5b0bd8cf5a2cf0f395d210ffe56224a3bf88838b09d05"
+   }
+  ],
+  "joined": {
+   "Stinger_Ult_Supernova": {
+    "file": "joined/28_Stinger_Ult_Supernova_joined.ogg",
+    "lead_s": 4.705,
+    "sha256": "9a498381b837baf113121042b96c1f865b1442034ecac6f3244fddc6f8b42045"
+   },
+   "Stinger_Ult_BlazingSun": {
+    "file": "joined/29_Stinger_Ult_BlazingSun_joined.ogg",
+    "lead_s": 5.105,
+    "sha256": "62a719cae9ebaf519143e3a4132f54b9d8404610562033861a380b4ff4ae9f63"
    }
   }
  }
