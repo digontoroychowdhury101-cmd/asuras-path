@@ -1,0 +1,90 @@
+{
+  "impact_s": 2.433,
+  "length_s": 8.148,
+  "sample_rate": 48000,
+  "integrated_lufs": -16.8,
+  "rms_db": {
+    "windup -1.8..-0.6": -38.6,
+    "crawl -0.6..-0.15": -21.8,
+    "drop -0.15..0": -46.2,
+    "impact 0..0.3": -8.1,
+    "wave 0.3..2.0": -19.4,
+    "crest 2.0..2.6": -21.2,
+    "settle 2.6..3.7": -32.8,
+    "after 3.7..5.2": -180.0
+  },
+  "layers": [
+    {
+      "layer": "gather",
+      "file": "slam_gather_b.mp3",
+      "start_from_impact": -1.75,
+      "cut_from_impact": -0.15,
+      "gain_db": -6.0,
+      "role": "windup: swells in over 0.15 s (v7: no anvil attack at the start), then rising stone hum"
+    },
+    {
+      "layer": "crawl",
+      "file": "slam_crawl_b.mp3",
+      "start_from_impact": -0.64,
+      "cut_from_impact": -0.15,
+      "gain_db": -16.0,
+      "role": "ground crawl: crackling floor tension"
+    },
+    {
+      "layer": "whoosh",
+      "file": "slam_whoosh_a.mp3",
+      "start_from_impact": -0.48,
+      "cut_from_impact": -0.15,
+      "gain_db": -9.0,
+      "role": "commit: hammer whoosh, peak about -0.2 s"
+    },
+    {
+      "layer": "crack",
+      "file": "slam_crack_c.mp3",
+      "start_from_impact": -0.01,
+      "cut_from_impact": null,
+      "gain_db": -3.5,
+      "role": "impact transient: iron on bronze bell crack and ring tail"
+    },
+    {
+      "layer": "boom",
+      "file": "slam_boom_a.mp3",
+      "start_from_impact": -0.03,
+      "cut_from_impact": null,
+      "gain_db": -2.5,
+      "role": "impact body: fractured stone sub boom"
+    },
+    {
+      "layer": "impact_big",
+      "file": "impact_big.wav",
+      "start_from_impact": 0.0,
+      "cut_from_impact": null,
+      "gain_db": -9.0,
+      "role": "extra contact punch (CC0, FFeller via Godot demos)"
+    },
+    {
+      "layer": "wave",
+      "file": "slam_wave_a.mp3",
+      "start_from_impact": 0.1,
+      "cut_from_impact": 2.75,
+      "gain_db": -8.0,
+      "role": "wave: rolling rock-ridge crackle sweeping outward"
+    },
+    {
+      "layer": "crest",
+      "file": "slam_wave_b.mp3",
+      "start_from_impact": 2.05,
+      "cut_from_impact": 3.0,
+      "gain_db": -5.0,
+      "role": "wave crest: the front passes under the camera at +2.23 s (v6 beats)"
+    },
+    {
+      "layer": "settle",
+      "file": "slam_settle_c.mp3",
+      "start_from_impact": 2.4,
+      "cut_from_impact": 3.7,
+      "gain_db": -7.0,
+      "role": "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"
+    }
+  ]
+}

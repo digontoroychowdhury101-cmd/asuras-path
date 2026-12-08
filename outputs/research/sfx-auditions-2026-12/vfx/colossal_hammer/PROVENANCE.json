@@ -6,13 +6,23 @@
  "licence": "ElevenLabs generated output under the account's Starter plan terms; original, no third-party source. The mix also uses impact_big.wav (FFeller, CC0-1.0, via the Godot demo projects; already in assets/CREDITS.md).",
  "mix": {
   "tool": "mix_slam.py (this folder; numpy, scipy, soundfile, pyloudnorm)",
-  "file": "slam_v6.wav",
-  "impact_s": 2.65,
-  "length_s": 8.78,
+  "file": "slam_v7.wav",
+  "impact_s": 2.433,
+  "length_s": 8.148,
   "format": "48 kHz 24-bit stereo",
-  "layer_map": "slam_v6.json",
-  "note": "t0 from styl-vfx's beats file. Added a crest layer (slam_wave_b at -5 dB, peaking about +2.2 s) where the wave passes under the camera, and the settle now ends at +3.70 s when the aftermath clears. v6 refreshes about every 0.13 s (unfocused Studio).",
-  "beats": "work/styl-vfx/video/ink_slam_v6.beats.json (impact 2.65, wave2 +2.23, settle_end +3.70)"
+  "layer_map": "slam_v7.json",
+  "note": "v7 (styl-vfx's v7 gate take, Studio focused). The windup now swells in over 0.15 s instead of opening on the anvil attack, so the loudest moment before the hit is the commit swell (-16.8 dB at 2.18 s). Silent from the quiet beat (2.283 s) until the crack; impact peak at 2.450 s against flash frames at 2.417 and 2.451 s. Layer starts and cuts now follow the beats file (windup_start, commit, quiet or dip, wave_end, wave2, settle_end); on the v6 beats they reproduce v6 exactly. Muxed with ffmpeg as work/vfx-audio/slam/ink_slam_v7_sound.mp4.",
+  "beats": "work/styl-vfx/video/ink_slam_v7.beats.json (impact 2.433, quiet -0.15, wave2 +2.23, settle_end +3.70)",
+  "previous": {
+   "tool": "mix_slam.py (this folder; numpy, scipy, soundfile, pyloudnorm)",
+   "file": "slam_v6.wav",
+   "impact_s": 2.65,
+   "length_s": 8.78,
+   "format": "48 kHz 24-bit stereo",
+   "layer_map": "slam_v6.json",
+   "note": "t0 from styl-vfx's beats file. Added a crest layer (slam_wave_b at -5 dB, peaking about +2.2 s) where the wave passes under the camera, and the settle now ends at +3.70 s when the aftermath clears. v6 refreshes about every 0.13 s (unfocused Studio).",
+   "beats": "work/styl-vfx/video/ink_slam_v6.beats.json (impact 2.65, wave2 +2.23, settle_end +3.70)"
+  }
  },
  "status": "gate proof; held from upload until the creator approves the slam gate",
  "clips": [

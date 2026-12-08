@@ -5,11 +5,7 @@
  "credits_billed": "group 1: 139; groups 2-6: about 450 (account usage, inside the included Starter credits)",
  "licence": "ElevenLabs generated output under the account's Starter plan terms; original, no third-party source.",
  "status": "audition takes; nothing uploaded; uploads wait for the creator's gate",
- "pending": [
-  "F02_sabre_rip_a_c.mp3",
-  "F12_double_jump_air_kick_a.mp3",
-  "F04_flesh_slice_alt_a.mp3"
- ],
+ "pending": [],
  "clips": [
   {
    "file": "F07_heavy_steel_stone_hoist_a.mp3",
@@ -639,6 +635,17 @@
    "sha256": "3c78c9ff1990d5b8f6644f2458c814c37ed0e50e2ea5051cb4cdea2f0f0ee0ba"
   },
   {
+   "file": "F02_sabre_rip_a_c.mp3",
+   "take_id": "F02_sabre_rip_a",
+   "session_id": "dgdHGi9JPZgqyvwJ9eDJ",
+   "generation_id": "gh8qCGG1l793qsCi8mUj",
+   "duration_seconds": 1.0,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Broad heavy curved steel sabre swinging wide through air: sharp edge-bite transient, full throaty mid-range air rip body, dry fading breeze tail, close-mic, dry. No voices, no music.",
+   "sha256": "5d64e5e513f140c8613e988a45d75abfa73779845f37a993b26940aeb0fd43f3"
+  },
+  {
    "file": "F02_sabre_cleave_b_a.mp3",
    "take_id": "F02_sabre_cleave_b",
    "session_id": "4Cp7n11bZr8oNcQMIJGj",
@@ -1024,6 +1031,17 @@
    "sha256": "5813201d782d2af41d8a9d98498d5333829ae7bc0b2c72d8453ba12a5d0da94e"
   },
   {
+   "file": "F12_double_jump_air_kick_a.mp3",
+   "take_id": "F12_double_jump_air_kick",
+   "session_id": "BNXdSNOlHZwTLQYRz9Qo",
+   "generation_id": "qZKqyJvjJ0RHIMPbZJON",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Martial artist kicking off midair with a crisp snap of cloth and compressed air: tight high-pitched air-pop transient, snappy upward wind-kick whoosh body, clean fast fade tail, close-mic, dry. No voices, no music.",
+   "sha256": "b400983c85594d62ecf7ba0d435ffc552e5aa1305edb522c0190fbcb84cdd9e5"
+  },
+  {
    "file": "F12_double_jump_air_kick_b.mp3",
    "take_id": "F12_double_jump_air_kick",
    "session_id": "hGaEVABFkasjJSpxMAQR",
@@ -1308,6 +1326,17 @@
    "prompt_influence": 0.5,
    "prompt": "Thin jade chime disc brushed lightly by a fast pass of bamboo wind: delicate glassy harmonic ping transient, airy high-band bamboo-breeze shimmer body in 1.5 to 5 kHz, clean serene 250 ms decay tail, close-mic, dry. No voices, no music.",
    "sha256": "4a86b6accc55836b76ea73e4429a61610fb4bae7e21fbac0056290b3b7d0aaa5"
+  },
+  {
+   "file": "F04_flesh_slice_alt_a.mp3",
+   "take_id": "F04_flesh_slice_alt",
+   "session_id": "WwrnKy0H2g0Y6qwQxGFv",
+   "generation_id": "4sjgZyO8bb5OgJBzUBsF",
+   "duration_seconds": 0.9,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Sharp steel blade slicing cleanly into thick leather and meat: crisp wet cutting transient, tight dense body thud, short clean liquid drip tail, close-mic, dry. No voices, no music.",
+   "sha256": "3a4a6c4d3cb5152dbbd4ab637697df316e44d4a984c8acb51557d7fe6fb50ea8"
   },
   {
    "file": "F04_flesh_slice_alt_b.mp3",
