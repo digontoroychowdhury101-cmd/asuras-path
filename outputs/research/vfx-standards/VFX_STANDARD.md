@@ -1,6 +1,6 @@
 # Asura's Path VFX standard
 
-Draft 3, 8 Dec 2026, 18:12 (draft 1 was 16:55, draft 2 17:45). The orchestrator wrote it after watching the creator's nine reference clips. Draft 3 adds rule 14 from ref09, 16 more textures (78 in all) and agy's draft boss specs (`specs/BOSSES.md`). At 18:22 it gained agy's draft player specs (`specs/PLAYER.md`) and the two textures they asked for (80 in all). Draft 2 added:
+Draft 3, 8 Dec 2026, 18:12 (draft 1 was 16:55, draft 2 17:45). The orchestrator wrote it after watching the creator's nine reference clips. Draft 3 adds rule 14 from ref09, 16 more textures (78 in all) and agy's draft boss specs (`specs/BOSSES.md`). At 18:56 it gained rule 15 (matching sound and music for every effect, from the creator). At 18:22 it gained agy's draft player specs (`specs/PLAYER.md`) and the two textures they asked for (80 in all). Draft 2 added:
 - the ink-outline rule and rules 10 to 13, from agy's frame breakdowns (`refs/refNN.md`);
 - the texture set the orchestrator drew (section 4);
 - styl-vfx's kit plan (`outputs/research/styl-vfx/VFX_KIT_PLAN.md`);
@@ -73,6 +73,11 @@ The standard covers every effect in the game:
     - petals and talismans may cross the lens only while the camera is locked (a solo finisher or a phase change), never during a boss's warning.
 
     Butterflies become lotus petals and paper talismans, and rainbow prism rays stay within gold, frost and crimson.
+15. **Every effect ships with its sound, and big moments with music (creator, 8 Dec, received by 18:56: "all the vfx also require matching sfx and music as well").**
+    - Each beat in a move's layer table gets a sound on the same frame: the windup's gather, the commit's whoosh, the impact's crack and boom, the wave's rumble and debris, the aftermath's settle. The sound beats in `specs/BOSSES.md` and `specs/PLAYER.md` are requirements, not notes.
+    - Sounds are layered like the visuals: a sharp transient for the contact, a body for the weight, a tail of debris, ringing or dust. A big hit gets a short drop in the low end just before contact, the sound's version of the quiet beat.
+    - Music follows the fight. Each boss has a theme and a phase-two variant (`BossMusic_<bossId>` and `BossMusic_<bossId>_P2`, which `BossMusic.luau` already reads). Ultimates, phase changes, deathblows and boss intros get short stingers timed to their one-frame shapes.
+    - Sources: ElevenLabs SFX and Music inside the plan's included credits (never overage or top-ups; check usage first), or CC0 and CC-BY sounds credited in `assets/CREDITS.md`, as the project's earlier themes and effects were.
 
 ## 2. Our version: themes and palette
 
@@ -169,14 +174,16 @@ Every texture is white or greyscale with alpha and is tinted through Color. Thre
 - agy's draft boss specs (`specs/BOSSES.md`, 56 rows) give each boss move its warning, layers, timings, sounds and missing cue fields. Its section 9 lists ten server cue gaps for Combat Systems.
 - agy's draft player specs (`specs/PLAYER.md`, 102 rows) cover player combat, abilities, movement and feedback in the same format, with timings read from `WeaponSchema`, `SpellSchema` and `Tempo`. Its last table lists 14 missing client hooks and cue fields.
 
-**Gate.** The creator approves one proof before anything rolls out: the ColossalHammer slam rebuilt on the kit, shot beside its reference frames. The earlier hammer look was rejected on 8 Dec.
+**Gate.** The creator approves one proof before anything rolls out: the ColossalHammer slam rebuilt on the kit, shot beside its reference frames, with its sound laid on the video's beats (rule 15). The earlier hammer look was rejected on 8 Dec.
 
 | Order | Work | Owner |
 |---|---|---|
 | 1 | Textures v1; reviews; agy's clip study | orchestrator |
 | 1 | `VfxKit` primitives and the slam proof in the sandbox (from the 17:18 Studio slot) | styl-vfx |
 | 1 | Server cues: `BossStrike` from `BossAttackService.strike`, and `kind`, `radius`, `x`, `z`, `impact` on AIService telegraphs | Combat Systems (briefed 17:22) |
+| 1 | The slam proof's sounds on its beats, laid on the v6 video; the audio plan for every spec row and each boss's music (`specs/AUDIO.md`) | elevenlabs-sfx (audio owner) |
 | 2, after the creator's yes | Upload batch; the slam wired in through BossEffects; verify_all | styl-vfx |
+| 2, after the creator's yes | Sound uploads for the slam; each move's sounds then follow its VFX through the same review | elevenlabs-sfx |
 | 3 | Boss perilous strikes on the `BossStrike` cue, then each boss's signature moves | each boss's session: Wu and Twins, Wyrm, Titan, Shen (orchestrator) |
 | 4 | Player weapon arts and heavies, then dash, landing and hit reactions | styl-vfx, with Combat Systems for cue fields |
 | 5 | Mob and miniboss ground telegraphs | styl-vfx on Combat's telegraph fields |

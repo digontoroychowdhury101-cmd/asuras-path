@@ -1,3 +1,5 @@
+8 Dec 19:00, orchestrator: creator rule 15, every VFX ships with matching SFX and music (elevenlabs-sfx owns audio; agy drafts AUDIO_INVENTORY). Slam v5 reviewed: better, not yet at the bar; 18 kit textures redrawn after agy's TEXTURE_CRITIQUE; v6 shoots after the Titan's clip. Landed agy's KIT_API (20 primitives, four waves, 24 cue gaps).
+
 - 2026-12-08 (pbz-wayfinding) Second video pass with yt-dlp on first-time runs: the walk back on foot takes about 2-3 minutes; blind hesitation is small and mostly reading; Soul's line at the screen is a guidance tool the study had missed. Results in ROUTE_STUDY.md section 8. Nothing else is owed by this chat.
 8 Dec 18:51, landmark loop entry 43: the Ossuary tower (seven parts), both bells and the merged one-piece grass tufts are uploaded and registered; Snowfields dressing falls from 2,999 to 2,255 of its 3,000 MeshParts. verify_all SUCCESS. Next: a Studio item to sync, see the real tower and tufts in place, film the bell ring, then save.
 
