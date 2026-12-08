@@ -1,0 +1,197 @@
+{
+ "what": "VFX audio batch 4C (outputs/research/vfx-standards/specs/AUDIO_PROMPTS.md section 4C): first-batch SFX takes for the VFX rollout. Group 1, the slam layers, is downloaded here; groups 2 to 6 (42 takes x 2-3, 124 generations) are generated in the same flow and still to be downloaded.",
+ "provider": "ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), creator's workspace, Starter plan, flow b6HPCaD6iOFKVjeWTpSe",
+ "generated": "2026-12-08 (group 1) and 2026-12-09 about 00:10-00:20 AEDT (groups 2-6)",
+ "credits_billed": "group 1: 139; groups 2-6: about 450 (account usage, inside the included Starter credits)",
+ "licence": "ElevenLabs generated output under the account's Starter plan terms; original, no third-party source.",
+ "status": "audition takes; nothing uploaded; uploads wait for the creator's gate",
+ "clips": [
+  {
+   "file": "F07_heavy_steel_stone_hoist_a.mp3",
+   "take_id": "F07_heavy_steel_stone_hoist",
+   "session_id": "iXPwz4E8uVtuPBGc0Dzg",
+   "generation_id": "uXu8FnkoGPRJPsdIhzku",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Heavy iron hammer hoisted slowly off stone flagstones as floor slabs vibrate under pressure: low struck bronze anvil onset transient, rising gritty stone-hum and taut steel tension groan body, clean abrupt silence cutoff at peak, mid-distance, dry. No voices, no music.",
+   "sha256": "d72f05de6026a91a49bb400c04fdc9b4597a2b2263c04425efc5a108c70812b0"
+  },
+  {
+   "file": "F07_heavy_steel_stone_hoist_b.mp3",
+   "take_id": "F07_heavy_steel_stone_hoist",
+   "session_id": "NYbn5L4WFj46TOxWtTba",
+   "generation_id": "nzkMmkez1sEMvfCIgVXX",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Heavy iron hammer hoisted slowly off stone flagstones as floor slabs vibrate under pressure: low struck bronze anvil onset transient, rising gritty stone-hum and taut steel tension groan body, clean abrupt silence cutoff at peak, mid-distance, dry. No voices, no music.",
+   "sha256": "3c760d81fc5ffd1647ba23768e842ae44d8b409813b3c5b8b712d8a4e7dddbed"
+  },
+  {
+   "file": "F07_heavy_steel_stone_hoist_c.mp3",
+   "take_id": "F07_heavy_steel_stone_hoist",
+   "session_id": "0Zy230nK5ixfePw3iiEA",
+   "generation_id": "cs2ByJfUZtjQdaaFiyOa",
+   "duration_seconds": 2.0,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Heavy iron hammer hoisted slowly off stone flagstones as floor slabs vibrate under pressure: low struck bronze anvil onset transient, rising gritty stone-hum and taut steel tension groan body, clean abrupt silence cutoff at peak, mid-distance, dry. No voices, no music.",
+   "sha256": "2b826ee4e8c4ee28df1ef5827574f217aff8e0756df16eb57b5260858cb41b29"
+  },
+  {
+   "file": "F03_maul_stone_groan_a.mp3",
+   "take_id": "F03_maul_stone_groan",
+   "session_id": "C3sQLazA2S0ZoJYOnCMO",
+   "generation_id": "STJUlMW2mF3o8IliIVvj",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Enormous forged iron warhammer swung downward through air: thick blunt metal rush transient with crisp air edge above 400 Hz, deep hollow sub-low wind groan body, short heavy air wake tail, mid-distance, dry. No voices, no music.",
+   "sha256": "597ef3ca179f7e21e2f0133186dad1379b7980ab931ef25e3cfc798a00cd1a76"
+  },
+  {
+   "file": "F03_maul_stone_groan_b.mp3",
+   "take_id": "F03_maul_stone_groan",
+   "session_id": "Cn6brVm4BbfAFvQ2jDTD",
+   "generation_id": "vYnjiHEjD5FZoICn64Jr",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Enormous forged iron warhammer swung downward through air: thick blunt metal rush transient with crisp air edge above 400 Hz, deep hollow sub-low wind groan body, short heavy air wake tail, mid-distance, dry. No voices, no music.",
+   "sha256": "61337c2fe38a31442b2d6c9d5b29feb439e80b3d7dd8bdc7054835d9fc3b84dd"
+  },
+  {
+   "file": "F03_maul_stone_groan_c.mp3",
+   "take_id": "F03_maul_stone_groan",
+   "session_id": "4P4p3FPDkTykowLzdDL5",
+   "generation_id": "sYIbQ0EF6sY4Vph4V8YJ",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Enormous forged iron warhammer swung downward through air: thick blunt metal rush transient with crisp air edge above 400 Hz, deep hollow sub-low wind groan body, short heavy air wake tail, mid-distance, dry. No voices, no music.",
+   "sha256": "36fd59c65d1910437742c48123a8a4f71b2381335b470663ea66d7cd5121a479"
+  },
+  {
+   "file": "F06_boss_slam_crack_layer_a.mp3",
+   "take_id": "F06_boss_slam_crack_layer",
+   "session_id": "7R3iiCtYrcqTiIDDlfbS",
+   "generation_id": "aWbvInbPjWD8FY3hGXKu",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Colossal iron hammer slamming flat onto stone flagstones: explosive sharp rock-split crack and heavy bronze anvil transient bright above 600 Hz, deep seismic sub-bass impact boom body, crunching stone fracture and gravel spray tail, mid-distance, dry. No voices, no music.",
+   "sha256": "a442fd4fa6c1ad1921d1b13dcd54c6e29bf2bf5a393d47880c0a20777fccba19"
+  },
+  {
+   "file": "F06_boss_slam_crack_layer_b.mp3",
+   "take_id": "F06_boss_slam_crack_layer",
+   "session_id": "miUbEgb51tJn8sesuLtV",
+   "generation_id": "hGotsFDpZU7Lr4N99adS",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Colossal iron hammer slamming flat onto stone flagstones: explosive sharp rock-split crack and heavy bronze anvil transient bright above 600 Hz, deep seismic sub-bass impact boom body, crunching stone fracture and gravel spray tail, mid-distance, dry. No voices, no music.",
+   "sha256": "aa96abecb13e5551b312af334085cc35d7b1ca1765925449ce6efe5728e4b852"
+  },
+  {
+   "file": "F06_boss_slam_crack_layer_c.mp3",
+   "take_id": "F06_boss_slam_crack_layer",
+   "session_id": "B4XsEA2pq7OfZ9WDhbyU",
+   "generation_id": "zsjgjBlA7UnpVemSoL1T",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Colossal iron hammer slamming flat onto stone flagstones: explosive sharp rock-split crack and heavy bronze anvil transient bright above 600 Hz, deep seismic sub-bass impact boom body, crunching stone fracture and gravel spray tail, mid-distance, dry. No voices, no music.",
+   "sha256": "ea1f7347a014b300ed0fde09da4e7ea239a6042ff8dd4db3945c21124bb8651d"
+  },
+  {
+   "file": "F13_rock_scree_scatter_a.mp3",
+   "take_id": "F13_rock_scree_scatter",
+   "session_id": "cCUUoA8BVmJZtoijqsKE",
+   "generation_id": "hS3N2e4x5L8XWp8mtLjN",
+   "duration_seconds": 1.8,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Broken basalt shards and loose mountain gravel thrown outward and bouncing across flagstones: crisp bursting rock-chip transient, cascading clattering stone-and-scree scatter body, dry rolling pebble settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "9fa6eed58d0df268b717252dbe784444484e1eda97c740254c3778915ff42c6c"
+  },
+  {
+   "file": "F13_rock_scree_scatter_b.mp3",
+   "take_id": "F13_rock_scree_scatter",
+   "session_id": "hbPsVz0OaVH2rhSml3JD",
+   "generation_id": "mG3DcDpVe0CbpbKunaDr",
+   "duration_seconds": 1.8,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Broken basalt shards and loose mountain gravel thrown outward and bouncing across flagstones: crisp bursting rock-chip transient, cascading clattering stone-and-scree scatter body, dry rolling pebble settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "f4293fae097ecaa34d87532ffa59f32cf1a0f97366f9941d2b8227602602c8ec"
+  },
+  {
+   "file": "F13_rock_scree_scatter_c.mp3",
+   "take_id": "F13_rock_scree_scatter",
+   "session_id": "n8lKEAei5I6yz3249A3s",
+   "generation_id": "F0IUgPf0w2s3IcPLTAJF",
+   "duration_seconds": 1.8,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Broken basalt shards and loose mountain gravel thrown outward and bouncing across flagstones: crisp bursting rock-chip transient, cascading clattering stone-and-scree scatter body, dry rolling pebble settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "b7ce72884bc3aafe7e1f185b74feea4479c2fb9684faf64e15dccf7214889331"
+  },
+  {
+   "file": "E01_ember_crackle_cool_a.mp3",
+   "take_id": "E01_ember_crackle_cool",
+   "session_id": "VCmlDcHb7lBMprZ42r20",
+   "generation_id": "I2E6KUc5gRtPLm902MVS",
+   "duration_seconds": 2.2,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Hot forged iron and cracked volcanic stone cooling in dry air with sparks popping: delicate sharp ember-tick transients, dry fizzling heat-hiss and glowing cinder crackle body, quiet thinning ash-settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "ab4192811dfea31c02b0ee809358041cce51995d37a53a0b9ec41c833198d586"
+  },
+  {
+   "file": "E01_ember_crackle_cool_b.mp3",
+   "take_id": "E01_ember_crackle_cool",
+   "session_id": "lszg00NiHKM3gReY18EA",
+   "generation_id": "GhQghU1tXNEBNY4zeiOH",
+   "duration_seconds": 2.2,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Hot forged iron and cracked volcanic stone cooling in dry air with sparks popping: delicate sharp ember-tick transients, dry fizzling heat-hiss and glowing cinder crackle body, quiet thinning ash-settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "51e088a5f6b8aea1274bda1ed539e7c861e560c4c86741958a84aa45f15a84ec"
+  },
+  {
+   "file": "E01_ember_crackle_cool_c.mp3",
+   "take_id": "E01_ember_crackle_cool",
+   "session_id": "46YNnlMktmQRv1OycbxV",
+   "generation_id": "BEe711VRPGbDzgNkXUwz",
+   "duration_seconds": 2.2,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "prompt": "Hot forged iron and cracked volcanic stone cooling in dry air with sparks popping: delicate sharp ember-tick transients, dry fizzling heat-hiss and glowing cinder crackle body, quiet thinning ash-settle tail, close-mic, dry. No voices, no music.",
+   "sha256": "f0a1cb0243b7efb941195128dce0445565ab1e3857b0db5060009090154663fb"
+  },
+  {
+   "file": "F09_tectonic_wave_ridge_loop_a.mp3",
+   "take_id": "F09_tectonic_wave_ridge_loop",
+   "session_id": "u0gZDUlerGGbOpI2TqIz",
+   "generation_id": "RP0mUVXc1kBzCqEIbChf",
+   "duration_seconds": 6.0,
+   "loop": true,
+   "prompt_influence": 0.5,
+   "prompt": "Continuous rolling fracture wave tearing steadily across stone flagstones: even grinding basalt-slab crackle bright in the mid-highs over a steady deep seismic earth rumble, constant level from start to end with no sudden hits, tumbling gravel throughout, mid-distance, dry. No voices, no music.",
+   "sha256": "ba99b1486e39e49e4868fbfd053b4af329245a8a4792478b909e64f2ed80ec92"
+  },
+  {
+   "file": "F09_tectonic_wave_ridge_loop_b.mp3",
+   "take_id": "F09_tectonic_wave_ridge_loop",
+   "session_id": "Gz54He5HG2SRMD2vh6hZ",
+   "generation_id": "ndIFrLcKV0HPLeoOadQ7",
+   "duration_seconds": 6.0,
+   "loop": true,
+   "prompt_influence": 0.5,
+   "prompt": "Continuous rolling fracture wave tearing steadily across stone flagstones: even grinding basalt-slab crackle bright in the mid-highs over a steady deep seismic earth rumble, constant level from start to end with no sudden hits, tumbling gravel throughout, mid-distance, dry. No voices, no music.",
+   "sha256": "2f873bd24e907c1f31975fa367cd0e351cf2ff129e5b10127597571e484fc175"
+  }
+ ]
+}
