@@ -3,13 +3,14 @@
 
 assets/animations/general_zhao/AsuraBossAnimations.model.json becomes ServerStorage.AsuraAssets.AsuraBossAnimations;
 BossAppearance.bindAnimations copies each <Look>_ Animation in it onto that boss as an AsuraBossAnimation_<name>
-attribute. Five ledgers feed it: Zhao's (export.py), the Ox's (register_bull.py), Shen's (register_shen.py) and
+attribute. Six ledgers feed it: Zhao's (export.py), the Ox's (register_bull.py), Shen's (register_shen.py) and
 Sovereign Wu's (tools/animation/wu, uploaded and read back in Studio 24b, 8 Dec) and the Slumbering Titan's
-(tools/animation/titan, uploaded and read back in Studio 28, 9 Dec).
+(tools/animation/titan, uploaded and read back in Studio 28, 9 Dec) and Skarn's, the Azure Wyrm's (tools/animation/wyrm,
+uploaded and read back in Studio 29, 9 Dec).
 Zhao's exporter used to rewrite the folder from his ledger alone, which dropped every Ox and Shen entry. It now
 writes through build() and refuses a folder for which problems() reports anything.
 
-    python3 tools/animation/registry_guard.py              # check the folder against the five ledgers
+    python3 tools/animation/registry_guard.py              # check the folder against the six ledgers
     python3 tools/animation/registry_guard.py --write      # rebuild it from them (canonical order and format)
     python3 tools/animation/registry_guard.py --self-test  # prove the guard catches a short, stale or padded folder
 """
@@ -19,13 +20,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "assets/animations/general_zhao/AsuraBossAnimations.model.json"
-# Folder order: Zhao, then the Ox, then Shen, then Wu, then the Titan, each sorted by name (the order their scripts have written it in).
+# Folder order: Zhao, then the Ox, then Shen, then Wu, then the Titan, then Skarn, each sorted by name (the order their scripts have written it in).
 LEDGERS = (
     ("GeneralZhao", "assets/animations/general_zhao/published.json"),
     ("IronBull", "assets/animations/opening_cast/bull/published.json"),
     ("GrandmasterShen", "assets/animations/opening_cast/shen/published.json"),
     ("SovereignWu", "assets/animations/sovereign_wu/published.json"),
     ("SlumberingTitan", "assets/animations/slumbering_titan/published.json"),
+    ("AzureWyrm", "assets/animations/azure_wyrm/published.json"),
 )
 
 

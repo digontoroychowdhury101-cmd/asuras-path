@@ -1,0 +1,249 @@
+{
+ "clips": {
+  "AzureWyrm_P1_AzureTail": {
+   "bones": 35,
+   "clip": "AzureTail",
+   "contacts": [
+    1.15
+   ],
+   "keyframes": 48,
+   "length": 2.4,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.175,
+   "travel": null
+  },
+  "AzureWyrm_P1_Death": {
+   "bones": 35,
+   "clip": "Death",
+   "contacts": [],
+   "keyframes": 50,
+   "length": 2.6,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.5,
+   "travel": null
+  },
+  "AzureWyrm_P1_DescendingThunder": {
+   "bones": 36,
+   "clip": "DescendingThunder",
+   "contacts": [
+    1.2,
+    1.44,
+    1.68,
+    1.92,
+    2.16,
+    2.4,
+    2.64
+   ],
+   "keyframes": 109,
+   "length": 4.0,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.06,
+   "travel": null
+  },
+  "AzureWyrm_P1_Glide": {
+   "bones": 34,
+   "clip": "Glide",
+   "contacts": [],
+   "keyframes": 29,
+   "length": 2.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.0,
+   "travel": null
+  },
+  "AzureWyrm_P1_GlideBankLeft": {
+   "bones": 34,
+   "clip": "GlideBankLeft",
+   "contacts": [],
+   "keyframes": 27,
+   "length": 2.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.0,
+   "travel": null
+  },
+  "AzureWyrm_P1_GlideBankRight": {
+   "bones": 34,
+   "clip": "GlideBankRight",
+   "contacts": [],
+   "keyframes": 27,
+   "length": 2.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.0,
+   "travel": null
+  },
+  "AzureWyrm_P1_HeavenlyBreathRun": {
+   "bones": 35,
+   "clip": "HeavenlyBreathRun",
+   "contacts": [
+    2.0
+   ],
+   "keyframes": 140,
+   "length": 6.85,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.85,
+   "travel": null
+  },
+  "AzureWyrm_P1_Hover": {
+   "bones": 37,
+   "clip": "Hover",
+   "contacts": [],
+   "keyframes": 79,
+   "length": 4.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.9,
+   "travel": null
+  },
+  "AzureWyrm_P1_Idle": {
+   "bones": 37,
+   "clip": "Idle",
+   "contacts": [],
+   "keyframes": 18,
+   "length": 5.2,
+   "loop": true,
+   "phase": 1,
+   "priority": "Idle",
+   "root_peak_studs": 0.015,
+   "travel": null
+  },
+  "AzureWyrm_P1_Land": {
+   "bones": 36,
+   "clip": "Land",
+   "contacts": [],
+   "keyframes": 26,
+   "length": 1.6,
+   "loop": false,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.15,
+   "travel": null
+  },
+  "AzureWyrm_P1_Orbit": {
+   "bones": 36,
+   "clip": "Orbit",
+   "contacts": [
+    1.0,
+    2.3
+   ],
+   "keyframes": 83,
+   "length": 4.8,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.174,
+   "travel": null
+  },
+  "AzureWyrm_P1_PostureBreak": {
+   "bones": 35,
+   "clip": "PostureBreak",
+   "contacts": [],
+   "keyframes": 54,
+   "length": 2.5,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.125,
+   "travel": null
+  },
+  "AzureWyrm_P1_RunForward": {
+   "bones": 34,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 22,
+   "length": 0.7,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.06,
+   "travel": 2.5510204081632653
+  },
+  "AzureWyrm_P1_StormVanish": {
+   "bones": 34,
+   "clip": "StormVanish",
+   "contacts": [
+    2.7
+   ],
+   "keyframes": 79,
+   "length": 4.3,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.5,
+   "travel": null
+  },
+  "AzureWyrm_P1_Strike": {
+   "bones": 36,
+   "clip": "Strike",
+   "contacts": [
+    0.5
+   ],
+   "keyframes": 22,
+   "length": 1.4,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.0,
+   "travel": null
+  },
+  "AzureWyrm_P1_Takeoff": {
+   "bones": 37,
+   "clip": "Takeoff",
+   "contacts": [],
+   "keyframes": 36,
+   "length": 1.3,
+   "loop": false,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.5,
+   "travel": null
+  },
+  "AzureWyrm_P1_WalkForward": {
+   "bones": 34,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 34,
+   "length": 1.1,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "root_peak_studs": 0.03,
+   "travel": 0.9740259740259739
+  },
+  "AzureWyrm_P1_WingSweep": {
+   "bones": 34,
+   "clip": "WingSweep",
+   "contacts": [
+    1.15
+   ],
+   "keyframes": 61,
+   "length": 2.6,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "root_peak_studs": 0.06,
+   "travel": null
+  }
+ },
+ "layout": {
+  "lead": [
+   "model",
+   "RootPart"
+  ],
+  "source": "Measured 8 Dec 2026 19:30 (read-only Edit query of ServerStorage.AsuraAssets.AsuraBoss_AzureWyrm_P1): the skin's MeshPart 'model' carries modelMotor6D (Part0 model, Part1 RootPart), and RootPart holds Bone 'Root' with all 46 bones under it. The same layout as Wu's and the Titan's."
+ },
+ "look": "AzureWyrm"
+}

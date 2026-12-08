@@ -764,8 +764,10 @@ local function fakeActor(look, rig, attributes)
 	function a:FindFirstChildOfClass(c) return if c == "Humanoid" then humanoid else nil end
 	return a
 end
+-- no flying look here: BossFlight answers nothing (tools/test_wyrm_flight.luau covers it)
+local FLIGHT_STUB = { Looks = {}, contacts = function() return nil end, deferredStart = function() return nil end }
 local Dispatch = Scene.load("src/client/Controllers/BossAnimations.luau", {
-	game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
+	game = { GetService = function() return { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB }, Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } } } end },
 	script = { Parent = { PlaybackScale = { of = function() return 1, 1 end } } },
 	Instance = { new = function() return { Destroy = function() end } end },
 	Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Action = 2, Action4 = 4 } } })

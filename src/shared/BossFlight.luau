@@ -1,0 +1,83 @@
+--!strict
+-- ModuleScript: ReplicatedStorage/AsurasPath/Shared/BossFlight
+-- The flying boss's gait contract (Skarn, the Azure Wyrm; orchestrator 8 Dec 19:11: "Nothing may move him without a travel
+-- clip"). BossAnimations' gait layer asks this module, beside BossAnimationRules, what a look listed here plays while the
+-- server moves him: aloft he hovers or glides (banking into a turn), on the airborne edge he takes off or lands, and on the
+-- ground he walks or lopes forward (a quadruped has no strafe or backward clip; the server's MoveTo turns him to his travel).
+-- An authored attack whose windup would freeze its first frame for long (the Orbit's lap holds about 20 s before its first
+-- contact) starts late instead, so the flight loop carries the wait and the clip's first contact lands at speed 1.
+-- Times and rates come from the clip manifest, assets/animations/azure_wyrm/manifest.json (tools/animation/wyrm/wyrm_clips.py).
+-- Pure; cosmetic only: no gameplay reads it.
+local hasScript = pcall(function() return script.Parent end)
+local Rules: any
+if hasScript then Rules = require(script.Parent.BossAnimationRules) else Rules = require("./BossAnimationRules") end
+
+local Flight = {}
+
+export type Look = {
+	Contacts: { [string]: { number } }, -- seconds into each authored attack clip at speed 1
+	Ground: { [string]: number }, -- the bake's planted-paw ground speed, studs/s at scale 1 and playback 1
+	GlideAt: number, GlideStand: number, -- studs/s of travel aloft that starts and keeps a glide (below: hover)
+	BankAt: number, BankHold: number, -- degrees/s of yaw aloft that starts and keeps a bank (+ to his left)
+	Takeoff: number, Land: number, -- seconds the edge clips own the gait after leaving or touching the ground
+	AirVy: number, -- studs/s of climb or fall that counts as airborne when the root is not anchored (BossBones' rule)
+	MaxSpeed: number, -- a faster jump between frames is a teleport, not travel
+	DeferHold: number, -- a first-frame hold longer than this starts the attack late instead
+}
+
+Flight.Looks = table.freeze({
+	AzureWyrm = table.freeze({
+		Contacts = table.freeze({
+			Strike = { 0.5 }, WingSweep = { 1.15 }, AzureTail = { 1.15 }, Orbit = { 1.0, 2.3 }, StormVanish = { 2.7 },
+			HeavenlyBreathRun = { 2.0 }, DescendingThunder = { 1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64 },
+		}),
+		Ground = table.freeze({ WalkForward = 0.974, RunForward = 2.551 }),
+		GlideAt = 16, GlideStand = 10, BankAt = 12, BankHold = 7, Takeoff = 1.3, Land = 1.6, AirVy = 12, MaxSpeed = 160, DeferHold = 1.0,
+	} :: Look),
+} :: { [string]: Look })
+
+-- The authored contact times for a look's attack, or nil.
+function Flight.contacts(look: string, action: string): { number }?
+	local f = Flight.Looks[look]
+	return if f then f.Contacts[action] else nil
+end
+
+-- Which clip carries a flying look between attacks, and at what rate (nil: nothing; stand still). airborne: the root is anchored
+-- aloft or climbing/falling fast; speed: horizontal travel in studs/s; yawRate: radians/s, + to his left; current: the gait action
+-- now playing (hysteresis); sinceEdge: seconds since he left or touched the ground while the gait owned the body, or nil.
+function Flight.gait(look: string, airborne: boolean, speed: number, scale: number, yawRate: number, current: string?, sinceEdge: number?): (string?, number)
+	local f = Flight.Looks[look]
+	if not f then return nil, 1 end
+	if sinceEdge and airborne and sinceEdge < f.Takeoff then return "Takeoff", 1 end
+	if sinceEdge and not airborne and sinceEdge < f.Land then return "Land", 1 end
+	if airborne then
+		local gliding = current == "Glide" or current == "GlideBankLeft" or current == "GlideBankRight"
+		if speed < (if gliding then f.GlideStand else f.GlideAt) then return "Hover", 1 end
+		local deg = math.deg(yawRate)
+		local banking = current == "GlideBankLeft" or current == "GlideBankRight"
+		if math.abs(deg) >= (if banking then f.BankHold else f.BankAt) then
+			return if deg > 0 then "GlideBankLeft" else "GlideBankRight", 1
+		end
+		return "Glide", 1
+	end
+	-- on the ground: forward only, paced so the planted paws keep up with the root (Rules.gait's thresholds)
+	local moving = current == "WalkForward" or current == "RunForward"
+	if speed < (if moving then Rules.GaitRate.Stand - Rules.GaitRate.StandGrace else Rules.GaitRate.Stand) then return nil, 1 end
+	local s = math.max(scale, 0.1)
+	local running = speed > f.Ground.WalkForward * s * (if current == "RunForward" then 1.35 else 1.6)
+	local action = if running then "RunForward" else "WalkForward"
+	return action, math.clamp(speed / (f.Ground[action] * s), Rules.GaitRate.Min, Rules.GaitRate.Max)
+end
+
+-- When (server clock) a flying look's authored attack should start so its first contact lands on `impact` at speed 1, or nil to
+-- start it now through Rules.startPlan (a short hold is the windup's anticipation; a long one would freeze him in the air).
+function Flight.deferredStart(look: string, action: string, impact: number, now: number): number?
+	local f = Flight.Looks[look]
+	local contacts = f and f.Contacts[action]
+	if not f or not contacts then return nil end
+	local _, _, hold = Rules.startPlan(contacts[1], impact - now)
+	if hold <= f.DeferHold then return nil end
+	return impact - contacts[1]
+end
+
+return table.freeze(Flight)

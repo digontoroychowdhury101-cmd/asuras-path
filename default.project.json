@@ -257,6 +257,9 @@
           "BossAnimationRules": {
             "$path": "src/shared/BossAnimationRules.luau"
           },
+          "BossFlight": {
+            "$path": "src/shared/BossFlight.luau"
+          },
           "ClothSim": {
             "$path": "src/shared/ClothSim.luau"
           },

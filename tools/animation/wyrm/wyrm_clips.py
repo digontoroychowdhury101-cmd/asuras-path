@@ -1,0 +1,952 @@
+"""Skarn's (the Azure Wyrm's) authored clips, keyed on his 46 skin bones (pure Python and numpy; no Blender).
+
+    python tools/animation/wyrm/wyrm_clips.py bake                 # every clip -> work/wyrm_anim/bake/<Clip>.json, with checks
+    python tools/animation/wyrm/wyrm_clips.py bake --clips Hover,Glide
+
+Rig: AsuraBoss_AzureWyrm_P1 (tools/blender/boss_import/rig_quadruped.py), rest frames dumped by tools/animation/wu/wu_rest.py
+into data/rest.json. Its Studio template has Wu's layout: MeshPart "model" -> modelMotor6D -> RootPart -> Bone Root -> Hips ...
+(Studio Edit read, 8 Dec 19:30). One Blender unit is 5.0 studs at scale 1 (Head to Tail9: 1.6975 units, 8.4878 studs).
+
+How a pose is written (Blender axes: +X his left, -Y his front, +Z up):
+- Each bone's turn (x, y, z degrees) is about the body's own axes as its parent carries them, so a wing's beat follows the
+  chest when he pitches or banks. +X bows a forward-pointing bone down and lifts a back-pointing one (the tail); +Z turns to
+  his left; on the left wing a negative Y lifts it, on the right a positive one. Wing bones spread (Z) before they beat (Y):
+  at rest the wings lie swept back along his body, where a beat about the long axis barely shows.
+  The bone's Roblox Bone.Transform is then rest^T . turn . rest (the glTF export keeps Blender's bone frames:
+  work/wu_anim/axis_check.py).
+- Only the Root bone translates (tools/test_animation_rigidity.py): the beat's heave, a crouch, a collapse.
+- Planted paws: two-bone IK on the upper leg and the forearm or shin puts each paw head on its target and keeps the leg's
+  bend plane, so a foot on the ground stays put while the body heaves, rears or sinks. The paw keeps its rest attitude.
+  (The Titan's baker solves a biped the same way in world-frame turns; this rig needs body-frame wing turns and four legs.)
+
+Motion reference: outputs/research/skarn-placidusax/STUDY.md section 8 (function and feel only, no likeness): rows 1-4 the
+beat (2.4 s, sin(p - 0.45 sin p), humerus +50/-38 from level, tip +-30 a radian behind, folding on the upstroke), 5-6 the
+heave (0.45 studs, 3.0 rad behind), 7-8 chest pitch and the neck holding aim, 9-10 the grounded threat V, 11 the wing sweep,
+12 the landing flare, 13 the dive glide, 14 the launch downstroke, 15 the tail ripple aloft.
+
+The 12 principles, as applied here: every attack winds the other way first and holds the read for at least 0.15 s before
+the release, which lands on the server's contact (BossAttackCatalog windups); keys ease in and out, releases ease in;
+the head, neck and tail trail the body (overlap) and the wing tip trails the humerus (follow-through); paws stay planted
+on the ground (no slide or sink); arcs come from turning whole chains at once.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[3]
+HERE = Path(__file__).resolve().parent
+FPS = 30
+STUDS = 5.0  # studs per Blender unit at scale 1
+OUT = ROOT / "work" / "wyrm_anim" / "bake"
+TAU = 2 * math.pi
+
+
+# ------------------------------------------------------------------------------------------------ math
+def rot(axis, deg):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    if axis == 0:
+        return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    if axis == 1:
+        return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+WING = {"L_Wing1", "L_Wing2", "L_Wing3", "Sec_L_Membrane", "R_Wing1", "R_Wing2", "R_Wing3", "Sec_R_Membrane"}
+
+
+def E(b, v):
+    """A bone's own turn: X, then Y, then Z; a wing spreads (Z) before it beats (Y)."""
+    if b in WING:
+        return rot(1, v[1]) @ rot(2, v[2]) @ rot(0, v[0])
+    return rot(2, v[2]) @ rot(1, v[1]) @ rot(0, v[0])
+
+
+def quat(m):
+    t = m[0, 0] + m[1, 1] + m[2, 2]
+    if t > 0:
+        s = math.sqrt(t + 1) * 2
+        q = (0.25 * s, (m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s)
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1 + m[0, 0] - m[1, 1] - m[2, 2]) * 2
+        q = ((m[2, 1] - m[1, 2]) / s, 0.25 * s, (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s)
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1 + m[1, 1] - m[0, 0] - m[2, 2]) * 2
+        q = ((m[0, 2] - m[2, 0]) / s, (m[0, 1] + m[1, 0]) / s, 0.25 * s, (m[1, 2] + m[2, 1]) / s)
+    else:
+        s = math.sqrt(1 + m[2, 2] - m[0, 0] - m[1, 1]) * 2
+        q = ((m[1, 0] - m[0, 1]) / s, (m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s)
+    q = np.array(q)
+    q /= np.linalg.norm(q)
+    return q if q[0] >= 0 else -q
+
+
+def qmat(q):
+    w, x, y, z = q
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                     [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+
+def mslerp(a, b, u):
+    """Slerp between two rotation matrices."""
+    if u <= 0:
+        return a
+    if u >= 1:
+        return b
+    qa, qb = quat(a), quat(b)
+    d = float(np.dot(qa, qb))
+    if d < 0:
+        qb, d = -qb, -d
+    if d > 0.9995:
+        q = qa + (qb - qa) * u
+    else:
+        th = math.acos(d)
+        q = (math.sin((1 - u) * th) * qa + math.sin(u * th) * qb) / math.sin(th)
+    return qmat(q / np.linalg.norm(q))
+
+
+def angle_of(m):
+    return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(m) - 1) / 2))))
+
+
+def unit(v):
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-12 else v
+
+
+def frame(a, n):
+    a = unit(a)
+    n = unit(n - np.dot(n, a) * a)
+    return np.column_stack([a, n, np.cross(a, n)])
+
+
+def smooth(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3 - 2 * x)
+
+
+def seg(t, t0, t1):
+    return smooth((t - t0) / (t1 - t0)) if t1 > t0 else float(t >= t1)
+
+
+def lerp(a, b, k):
+    return a + (b - a) * k
+
+
+EASE = {"l": lambda u: u, "io": lambda u: u * u * (3 - 2 * u), "i": lambda u: u * u, "o": lambda u: 1 - (1 - u) * (1 - u)}
+
+
+def kv(t, keys):
+    """Scalar track from (t, value[, ease into this key]) keys."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for k0, k1 in zip(keys, keys[1:]):
+        if t <= k1[0]:
+            u = 0.0 if k1[0] <= k0[0] else (t - k0[0]) / (k1[0] - k0[0])
+            return k0[1] + (k1[1] - k0[1]) * EASE[k1[2] if len(k1) > 2 else "io"](u)
+    return keys[-1][1]
+
+
+# ------------------------------------------------------------------------------------------------ rig
+def load_rig():
+    data = json.loads((HERE / "data" / "rest.json").read_text())
+    bones = data["bones"]
+    rw = {}
+    for b in bones:
+        m = np.array(b["matrix_local"])[:3, :3]
+        u, _, vt = np.linalg.svd(m)  # the dump rounds to 7 places: snap back to a proper rotation
+        rw[b["name"]] = u @ vt
+    return {"order": [b["name"] for b in bones], "parent": {b["name"]: b["parent"] for b in bones}, "rw": rw,
+            "head": {b["name"]: np.array(b["matrix_local"])[:3, 3] for b in bones}}
+
+
+RIG = load_rig()
+HEAD = RIG["head"]
+# paw -> (upper bone, lower bone): the two bones the IK turns
+LEGS = {"L_ForePaw": ("L_UpperArm", "L_Forearm"), "R_ForePaw": ("R_UpperArm", "R_Forearm"),
+        "L_HindPaw": ("L_Thigh", "L_Shin"), "R_HindPaw": ("R_Thigh", "R_Shin")}
+PAWS = tuple(LEGS)
+FORE, HIND = ("L_ForePaw", "R_ForePaw"), ("L_HindPaw", "R_HindPaw")
+UPPER = {v[0]: k for k, v in LEGS.items()}
+LOWER = {v[1]: k for k, v in LEGS.items()}
+# Where each paw stands: on its rest ground height, drawn 70% of the way in under its shoulder or hip, at a chosen distance
+# fore or aft. The sculpt's left foreleg is a third shorter than the right (0.173 against 0.272 units) and stands at 97%
+# of its reach, so planting it on its rest spot leaves it no room to move; under the shoulder it has 0.08 units either way.
+# The right forepaw keeps some of the sculpt's forward reach.
+STANCE_DY = {"L_ForePaw": 0.0, "R_ForePaw": -0.16, "L_HindPaw": 0.02, "R_HindPaw": -0.01}
+STANCE = {}
+for _paw, (_a, _k) in LEGS.items():
+    _s, _p = HEAD[_a], HEAD[_paw]
+    STANCE[_paw] = np.array([_s[0] + 0.3 * (_p[0] - _s[0]), _s[1] + STANCE_DY[_paw], _p[2]])
+
+
+# ------------------------------------------------------------------------------------------------ pose building
+class Pose:
+    def __init__(self):
+        self.turn = {}  # bone -> [x, y, z]
+        self.root = np.zeros(3)  # Root translation, Blender units, armature axes
+        self.feet = {}  # paw -> (target armature-space point, weight 0..1)
+
+    def add(self, b, v):
+        cur = self.turn.setdefault(b, [0.0, 0.0, 0.0])
+        for i in range(3):
+            cur[i] += v[i]
+
+    def both(self, b, v):
+        """Turn the left bone by v and the right one by its mirror (x kept, y and z flipped)."""
+        self.add("L_" + b, v)
+        self.add("R_" + b, (v[0], -v[1], -v[2]))
+
+
+def beat_phase(t, period):
+    p = TAU * t / period
+    return p - 0.45 * math.sin(p)
+
+
+def beat_e(phi):  # humerus elevation from level, degrees (rows 2-3)
+    s = math.sin(phi)
+    return s * (50 if s > 0 else 38)
+
+
+def beat_tip(phi):  # tip turn on the humerus, up positive (row 4)
+    return 30 * math.sin(phi - 1.0)
+
+
+def wings(P, e, spread=-50.0, elbow=-25.0, tip=0.0, droop=0.0, tipz=-10.0, e_r=None, tip_r=None):
+    """Both wings from the left side's values. e: humerus elevation from level (the rest wing rises 25 degrees);
+    spread: humerus swing out of the swept-back rest (negative opens); elbow: the forearm's opening (negative opens);
+    tip: the tip's beat on the humerus (up positive), shared by the elbow and the wrist; droop: the wrist hanging (down
+    positive); e_r, tip_r: the right wing's, when they differ."""
+    for s, ee, tt in ((1, e, tip), (-1, e if e_r is None else e_r, tip if tip_r is None else tip_r)):
+        side = "L" if s > 0 else "R"
+        P.add(side + "_Wing1", (0, s * (25 - ee), s * spread))
+        P.add(side + "_Wing2", (0, -s * 0.45 * tt, s * elbow))
+        P.add(side + "_Wing3", (0, s * (droop - 0.55 * tt), s * tipz))
+        P.add("Sec_%s_Membrane" % side, (0, -s * 0.22 * tt, s * 0.5 * elbow))
+
+
+def tuck(P, k=1.0, dangle=0.0):
+    """Legs drawn up aloft: forepaws folded forward under the chest, hind legs trailing."""
+    P.both("UpperArm", (25 * k, 0, 0))
+    P.both("Forearm", (-45 * k + dangle, 0, 0))
+    P.both("ForePaw", (-20 * k, 0, 0))
+    P.both("Thigh", (40 * k, 0, 0))
+    P.both("Shin", (25 * k + dangle, 0, 0))
+    P.both("HindPaw", (35 * k, 0, 0))
+
+
+def plant(P, w=1.0, paws=PAWS, about=None):
+    """Paws on their stance spots. about: a Root turn (matrix) they ride with, for a spin."""
+    for p in paws:
+        target = STANCE[p].copy()
+        if about is not None:
+            target = HEAD["Root"] + about @ (target - HEAD["Root"])
+        P.feet[p] = (target, w)
+
+
+def tail(P, x=0.0, z=0.0, wave=None):
+    for k in range(1, 10):
+        P.add("Tail%d" % k, (x if k == 1 else 0.0, 0, z if k == 1 else 0.0))
+        if wave:
+            P.add("Tail%d" % k, wave(k))
+
+
+def idle_pose(P, t):
+    """The grounded threat V (rows 9-10), breathing; loops every 5.2 s."""
+    w = TAU / 5.2
+    P.root += (0, 0, 0.003 * math.sin(w * t))
+    P.add("Root", (-0.6 * math.sin(w * t), 0, 0))
+    P.add("Spine2", (-1.0 * math.sin(w * t - 0.3), 0, 0))
+    P.add("Spine3", (-1.2 * math.sin(w * t - 0.5), 0, 0))
+    P.add("Neck1", (0, 0, 3 * math.sin(w * t)))
+    P.add("Neck2", (0, 0, 2 * math.sin(w * t - 0.4)))
+    P.add("Neck3", (1.5 * math.sin(2 * w * t), 0, 0))
+    P.add("Head", (2 * math.sin(2 * w * t - 0.5), 0, 4 * math.sin(w * t - 0.8)))
+    P.add("Jaw", (1.5 + 1.5 * math.sin(2 * w * t), 0, 0))
+    wings(P, 55 + 4 * math.sin(w * t), spread=-25, elbow=-10, droop=15 + 3 * math.sin(w * t - 0.75), tipz=-4)
+    tail(P, wave=lambda k: (0.8 * math.sin(2 * w * t - 0.6 * k), 0, (1.2 + 0.4 * k) * math.sin(w * t - 0.5 * k)))
+    plant(P)
+
+
+def hover_pose(P, t, period=2.4, amp=1.0, look=True):
+    """Aloft on a slow, heavy beat: rows 1-8 and 15."""
+    phi = beat_phase(t, period)
+    P.root += (0, 0, 0.09 * (1 + math.sin(phi - 3.0)) * amp)
+    P.add("Root", (-8, 0, 0))
+    P.add("Spine1", (-5 * math.sin(phi - 2.7) * amp, 0, 0))
+    P.add("Spine2", (-2 * math.sin(phi - 3.0) * amp, 0, 0))
+    P.add("Neck1", (-10 + 3 * math.sin(phi - 2.7) * amp, 0, 0))
+    P.add("Neck2", (4, 0, 0))
+    P.add("Neck3", (6, 0, 0))
+    P.add("Head", (4, 0, 6 * math.sin(TAU * t / (2 * period)) if look else 0))
+    P.add("Jaw", (2, 0, 0))
+    wings(P, beat_e(phi) * amp, spread=-50, elbow=-25 + 14 * max(0.0, math.cos(phi)) * amp, tip=beat_tip(phi) * amp)
+    tail(P, x=-6, wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(phi - 3.0 - 0.6 * k) * amp, 0,
+                                  2 * math.sin(TAU * t / (2 * period) - 0.5 * k)))
+    tuck(P, dangle=3 * math.sin(phi - 3.6))
+
+
+GLIDE_W = TAU * 4 / 2.8  # the flutter: four cycles in the 2.8 s loop (row 13: rate about 9)
+
+
+def glide_pose(P, t, bank=0.0):
+    """Wings locked out, a flutter at the trailing edge (row 13). bank: degrees, + leans into a turn to his left."""
+    P.add("Root", (8, bank, 4 * bank / 20))
+    P.add("Neck1", (4, 0, 6 * bank / 20))
+    P.add("Neck3", (-2, 0, 0))
+    P.add("Head", (-6, 0, 3 * math.sin(TAU * t / 2.8) + 12 * bank / 20))
+    P.add("Jaw", (1, 0, 0))
+    f = math.sin(GLIDE_W * t)
+    wings(P, 6 + 2 * f, spread=-55, elbow=-28, tip=2 * math.sin(GLIDE_W * t - 1.0), tipz=-12,
+          e_r=6 + 2 * f + 0.15 * bank)
+    tail(P, z=-4 * bank / 20, wave=lambda k: (-0.4 + 1.0 * math.sin(TAU * t / 2.8 - 0.5 * k), 0,
+                                               1.5 * math.sin(TAU * t / 2.8 - 0.5 * k)))
+    tuck(P, k=1.25)
+
+
+# ------------------------------------------------------------------------------------------------ gaits on the ground
+# (cycle seconds, stride units, duty): every paw shares one stride and duty, so all planted paws slide back at the one
+# ground speed. The stride is what the short left foreleg reaches from under its shoulder.
+WALK = (1.1, 0.15, 0.7)
+LOPE = (0.7, 0.15, 0.42)
+
+
+def step_targets(P, t, cycle, stride, lift, offsets, duty):
+    """Paws walking in place: each slides back along the ground through its stance, then swings forward in an arc.
+    offsets: paw -> phase (0..1) of its touchdown."""
+    for paw, off in offsets.items():
+        u = ((t / cycle) - off) % 1.0
+        base = STANCE[paw].copy()
+        if u < duty:  # stance: forward end to back end
+            y = lerp(-stride / 2, stride / 2, u / duty)
+            z = 0.0
+        else:  # swing
+            v = (u - duty) / (1 - duty)
+            y = lerp(stride / 2, -stride / 2, smooth(v))
+            z = lift * math.sin(math.pi * v)
+            P.add(paw, (28 * math.sin(math.pi * v), 0, 0))  # the paw curls through its swing (toes trail, then reach)
+        P.feet[paw] = (base + np.array([0.0, y, z]), 1.0)
+
+
+def walk_pose(P, t):
+    """A heavy lateral-sequence walk (hind left, fore left, hind right, fore right), 1.1 s a cycle."""
+    c = WALK[0]
+    w = TAU / c
+    step_targets(P, t, c, WALK[1], 0.035, {"L_HindPaw": 0.0, "L_ForePaw": 0.25, "R_HindPaw": 0.5, "R_ForePaw": 0.75}, WALK[2])
+    P.root += (0, 0, 0.006 * math.cos(2 * w * t))
+    P.add("Root", (0, 2.0 * math.sin(w * t), 0))  # the body rolls over each planted side
+    P.add("Spine2", (0, 0, 2.5 * math.sin(w * t + 0.8)))
+    P.add("Spine3", (0, 0, -2.0 * math.sin(w * t + 0.8)))
+    P.add("Neck1", (0, 0, 3 * math.sin(w * t + 1.6)))
+    P.add("Head", (1.5 * math.sin(2 * w * t - 0.6), 0, -2 * math.sin(w * t + 1.6)))
+    wings(P, 48 + 2 * math.sin(2 * w * t - 0.5), spread=-20, elbow=-8, droop=16 + 2 * math.sin(2 * w * t - 1.0), tipz=-4)
+    tail(P, wave=lambda k: (0.6 * math.sin(2 * w * t - 0.6 * k), 0, (1.5 + 0.6 * k) * math.sin(w * t - 0.45 * k)))
+
+
+def lope_pose(P, t):
+    """A bounding lope, 0.7 s a cycle, the hind pair then the fore pair, with a moment of flight."""
+    c = LOPE[0]
+    w = TAU / c
+    step_targets(P, t, c, LOPE[1], 0.05, {"L_HindPaw": 0.0, "R_HindPaw": 0.08, "L_ForePaw": 0.45, "R_ForePaw": 0.53}, LOPE[2])
+    P.root += (0, 0, 0.012 * (1 + math.sin(w * t - 2.2)) / 2)
+    P.add("Root", (2 * math.sin(w * t - 0.6), 0, 0))
+    P.add("Spine2", (-4 * math.sin(w * t), 0, 0))
+    P.add("Spine3", (-3 * math.sin(w * t - 0.4), 0, 0))
+    P.add("Neck1", (4 * math.sin(w * t - 0.9), 0, 0))
+    P.add("Head", (-3 * math.sin(w * t - 1.3), 0, 0))
+    wings(P, 35 + 6 * math.sin(w * t - 1.0), spread=-15, elbow=-6, droop=10 + 4 * math.sin(w * t - 1.8), tipz=-2)
+    tail(P, x=-2, wave=lambda k: (2 * math.sin(w * t - 0.7 * k), 0, 0.8 * math.sin(w * t - 0.5 * k)))
+
+
+# ------------------------------------------------------------------------------------------------ clips
+def c_idle(t):
+    P = Pose()
+    idle_pose(P, t)
+    return P
+
+
+def c_hover(t):
+    P = Pose()
+    hover_pose(P, t)
+    return P
+
+
+def c_glide(t, bank=0.0):
+    P = Pose()
+    glide_pose(P, t, bank)
+    return P
+
+
+def c_walk(t):
+    P = Pose()
+    walk_pose(P, t)
+    return P
+
+
+def c_lope(t):
+    P = Pose()
+    lope_pose(P, t)
+    return P
+
+
+def c_takeoff(t):
+    """Row 14: a crouch, one full downstroke +55 to -40 in 0.35 s that throws him up, then the upstroke into the hover
+    (ends on the hover's first frame: level and rising). Played as he leaves the ground."""
+    P = Pose()
+    e = kv(t, [(0, 55), (0.35, 70), (0.70, -40, "io"), (1.30, 0, "io")])
+    spread = kv(t, [(0, -25), (0.35, -50)])
+    elbow = kv(t, [(0, -10), (0.35, -25), (0.70, -25), (1.0, -11), (1.30, -25 + 14)])
+    tip = kv(t, [(0, 0), (0.35, 10), (0.70, -25, "io"), (1.30, beat_tip(0.0))])
+    wings(P, e, spread=spread, elbow=elbow, tip=tip, droop=kv(t, [(0, 15), (0.35, 0)]), tipz=kv(t, [(0, -4), (0.35, -10)]))
+    P.root += (0, 0, kv(t, [(0, 0), (0.3, -0.025), (0.70, 0.10, "o"), (1.30, 0.09 * (1 + math.sin(-3.0)))]))
+    P.add("Root", (kv(t, [(0, 0), (0.3, 4), (0.70, -12), (1.30, -8)]), 0, 0))
+    P.add("Neck1", (kv(t, [(0, 0), (0.3, 6), (0.65, -16), (1.30, -10 + 3 * math.sin(-2.7))]), 0, 0))
+    P.add("Neck2", (kv(t, [(0, 0), (1.3, 4)]), 0, 0))
+    P.add("Neck3", (kv(t, [(0, 0), (1.3, 6)]), 0, 0))
+    P.add("Head", (kv(t, [(0, 0), (0.3, -4), (0.7, 6), (1.3, 4)]), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.6, 8), (1.3, 2)]), 0, 0))
+    P.add("Spine1", (kv(t, [(0, 0), (0.7, 3), (1.3, -5 * math.sin(-2.7))]), 0, 0))
+    P.add("Spine2", (kv(t, [(0, 0), (1.3, -2 * math.sin(-3.0))]), 0, 0))
+    phi = beat_phase(0.0, 2.4)
+    tail(P, x=kv(t, [(0, 0), (0.45, -12), (1.3, -6)]),
+         wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(phi - 3.0 - 0.6 * k) * seg(t, 0.7, 1.3)
+                         + kv(t, [(0, 0), (0.55 + 0.04 * k, -3), (1.3, 0)]), 0, 0))
+    legs = seg(t, 0.40, 0.75)
+    tuck(P, k=legs, dangle=3 * math.sin(phi - 3.6) * legs)
+    plant(P, w=1 - seg(t, 0.34, 0.48), paws=FORE)  # the forepaws leave first as the chest lifts
+    plant(P, w=1 - seg(t, 0.45, 0.62), paws=HIND)
+    return P
+
+
+def c_land(t):
+    """Row 12: he touches down with the wings flared and braking, takes the weight through the legs, then folds into the
+    threat V over a second. Ends on the idle's first frame."""
+    P = Pose()
+    e = kv(t, [(0, 60), (0.5, 60), (1.5, 55)])
+    wings(P, e, spread=kv(t, [(0, -50), (0.5, -50), (1.5, -25)]), elbow=kv(t, [(0, -25), (0.5, -25), (1.5, -10)]),
+          tip=kv(t, [(0, 10), (0.2, 14), (0.5, 10), (1.5, 0)]), droop=kv(t, [(0, 0), (0.5, 0), (1.5, 15 + 3 * math.sin(-0.75))]),
+          tipz=kv(t, [(0, -10), (0.5, -10), (1.5, -4)]))
+    P.root += (0, 0, kv(t, [(0, 0.01), (0.22, -0.03, "o"), (0.75, 0.0)]))
+    P.add("Root", (kv(t, [(0, -14), (0.25, -2), (0.6, 0)]), 0, 0))
+    P.add("Neck1", (kv(t, [(0, -6), (0.28, 9), (0.8, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, 4), (0.34, -6), (0.9, 0)]), 0, kv(t, [(0, 0), (1.5, 4 * math.sin(-0.8))])))
+    P.add("Neck2", (0, 0, kv(t, [(0, 0), (1.5, 2 * math.sin(-0.4))])))
+    P.add("Jaw", (kv(t, [(0, 4), (0.3, 6), (1.5, 1.5)]), 0, 0))
+    P.add("Spine3", (kv(t, [(0, 0), (0.3, 3), (0.9, 0), (1.6, -1.2 * math.sin(-0.5))]), 0, 0))
+    P.add("Spine2", (kv(t, [(0, 0), (1.6, -1.0 * math.sin(-0.3))]), 0, 0))
+    tail(P, wave=lambda k: (kv(t, [(0, -4), (0.3 + 0.03 * k, -3 - 0.6 * k), (0.9 + 0.03 * k, 0.8), (1.6, 0.8 * math.sin(-0.6 * k))]),
+                            0, kv(t, [(0, 0), (1.6, (1.2 + 0.4 * k) * math.sin(-0.5 * k))])))
+    fore = seg(t, 0.12, 0.26)  # the hind feet take him first; the forepaws come down as the nose drops
+    P.both("UpperArm", (-15 * (1 - fore), 0, 0))
+    plant(P, w=fore, paws=FORE)
+    plant(P, w=seg(t, 0.0, 0.08), paws=HIND)
+    return P
+
+
+def c_wingsweep(t):
+    """Row 11 (contact 1.15): the wings climb to 70 over most of the windup and hold the read, then one stroke down to -30
+    through the contact; the body rears into the raise and drives forward with the stroke. A 3-stud server hop."""
+    P = Pose()
+    e = kv(t, [(0, 55), (0.80, 70), (1.03, 72), (1.28, -30, "io"), (1.6, -20), (2.6, 55)])
+    tip = kv(t, [(0, 0), (0.80, 5), (1.03, 8), (1.28, -24, "io"), (1.6, 8), (2.6, 0)])
+    wings(P, e, spread=kv(t, [(0, -25), (0.8, -45), (1.28, -50), (2.6, -25)]),
+          elbow=kv(t, [(0, -10), (0.8, -22), (1.28, -25), (2.6, -10)]), tip=tip,
+          droop=kv(t, [(0, 15), (0.6, 0), (1.6, 0), (2.6, 15)]), tipz=kv(t, [(0, -4), (0.8, -10), (2.6, -4)]))
+    P.add("Root", (kv(t, [(0, 0), (0.8, -9), (1.03, -10), (1.2, 7, "i"), (1.5, 6), (2.6, 0)]), 0, 0))
+    P.root += (0, 0, kv(t, [(0, 0), (0.8, -0.012), (1.2, 0.0), (1.4, -0.01), (2.0, 0)]))
+    P.add("Neck1", (kv(t, [(0, 0), (0.8, -8), (1.03, -9), (1.2, 8, "i"), (1.4, 11, "o"), (2.6, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, 0), (0.85, -6), (1.2, 6, "i"), (1.45, 8, "o"), (2.6, 0)]), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.9, 6), (1.2, 22), (1.6, 10), (2.6, 1.5)]), 0, 0))
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (0.8, 1.5), (1.3 + 0.03 * k, -2.5), (2.2, 0.5), (2.6, 0)]), 0, 0))
+    # he rears into the raise: the forepaws come off the ground, then stamp down with the stroke
+    lift = seg(t, 0.5, 0.8) * (1 - seg(t, 1.1, 1.22))
+    P.both("UpperArm", (-12 * lift, 0, 0))
+    P.both("Forearm", (-18 * lift, 0, 0))
+    plant(P, w=1 - lift, paws=FORE)
+    plant(P, paws=HIND)
+    return P
+
+
+def c_azuretail(t):
+    """Contact 1.15, arc 360: he coils to his left and draws the tail round to his right, holds the read, then spins a full
+    turn to his right on a small hop, the tail whipping round behind him; paws ride the spin off the ground."""
+    P = Pose()
+    spin = kv(t, [(0, 0), (0.9, 22), (1.05, 22), (1.85, -360, "io")])
+    R = rot(2, spin)
+    P.add("Root", (0, 0, spin))
+    P.root += (0, 0, kv(t, [(0, 0), (0.85, -0.02), (1.05, -0.02), (1.4, 0.035, "o"), (1.85, 0.0, "i"), (2.0, -0.012), (2.4, 0)]))
+    coil = kv(t, [(0, 0), (0.9, 1.0), (1.05, 1.0), (1.5, -0.6, "i"), (2.0, 0.2), (2.4, 0)])
+    P.add("Spine2", (0, 0, 6 * coil))
+    P.add("Spine3", (0, 0, 5 * coil))
+    P.add("Neck1", (kv(t, [(0, 0), (0.9, -4), (1.3, 4), (2.4, 0)]), 0, 8 * coil))
+    P.add("Head", (0, 0, 10 * coil))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.9, 10), (1.3, 4), (2.4, 1.5)]), 0, 0))
+    wings(P, kv(t, [(0, 55), (0.9, 40), (1.5, 30), (2.4, 55)]), spread=kv(t, [(0, -25), (0.9, -8), (1.5, -5), (2.4, -25)]),
+          elbow=kv(t, [(0, -10), (0.9, 2), (2.4, -10)]), droop=kv(t, [(0, 15), (0.9, 22), (2.4, 15)]), tipz=-4)
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (0.9, 2 + 0.2 * k), (1.3, -1), (2.4, 0)]), 0, -(3 + 0.9 * k) * coil))
+    up = seg(t, 1.05, 1.18) * (1 - seg(t, 1.75, 1.9))
+    plant(P, w=1 - up, about=R)
+    P.both("Forearm", (-15 * up, 0, 0))
+    P.both("Shin", (12 * up, 0, 0))
+    return P
+
+
+THUNDER = [round(1.2 + 0.24 * i, 2) for i in range(7)]
+
+
+def c_thunder(t):
+    """Contacts 1.2 + 0.24k (seven strikes): he rears on his hind legs, forepaws raised, wings high, and roars the bolts
+    down; each strike jolts through the wings and head. Then he comes down onto his forepaws."""
+    P = Pose()
+    rear = kv(t, [(0, 0), (0.25, -0.15), (1.0, 1.0), (2.75, 1.0), (3.4, 0.0, "io")])
+    P.add("Root", (-20 * rear, 0, 0))
+    P.root += (0, 0, kv(t, [(0, 0), (0.25, -0.012), (1.0, 0.012), (2.75, 0.012), (3.35, -0.01), (3.8, 0)]))
+    jolt = sum(math.exp(-((t - c) / 0.05) ** 2) for c in THUNDER)
+    P.add("Spine3", (-4 * rear + 2 * jolt, 0, 0))
+    P.add("Neck1", (-10 * rear - 2 * jolt, 0, 0))
+    P.add("Neck3", (6 * rear, 0, 0))
+    P.add("Head", (-8 * rear + 4 * jolt, 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.9, 6), (1.15, 30), (2.75, 26), (3.2, 4), (4.0, 1.5)]) + 4 * jolt, 0, 0))
+    wings(P, kv(t, [(0, 55), (1.0, 68), (2.75, 66), (3.6, 55)]) - 8 * jolt,
+          spread=kv(t, [(0, -25), (1.0, -50), (2.75, -50), (3.6, -25)]), elbow=kv(t, [(0, -10), (1.0, -26), (2.75, -26), (3.6, -10)]),
+          tip=kv(t, [(0, 0), (1.0, 8), (2.75, 8), (3.6, 0)]) - 10 * jolt, droop=kv(t, [(0, 15), (1.0, 0), (2.75, 0), (3.6, 15)]),
+          tipz=kv(t, [(0, -4), (1.0, -10), (3.6, -4)]))
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (1.0, -1.2), (2.75, -1.2), (3.4 + 0.03 * k, 1.0), (4.0, 0)]) + 0.6 * jolt, 0, 0))
+    lift = seg(t, 0.35, 0.85) * (1 - seg(t, 2.9, 3.35))
+    plant(P, w=1 - lift, paws=FORE)
+    plant(P, paws=HIND)
+    P.both("UpperArm", (-20 * lift, 0, 0))
+    P.both("Forearm", (-35 * lift, 0, 0))
+    P.both("ForePaw", (-25 * lift, 0, 0))
+    return P
+
+
+def c_orbit(t):
+    """Contacts 1.0 (the dive starts: the server's orbit ends) and 2.3 (the strike, 1.3 s windup later). The lap before it
+    is the flight gait's glide and bank. He pitches over and sweeps the wings back into the dive (row 13), locks them with a
+    flutter, flares to brake at the last moment and lands the strike on all fours, then holds his heading through the
+    2.5 s recovery (row 17), heaving."""
+    P = Pose()
+    f = math.sin(GLIDE_W * t)
+    e = kv(t, [(0, 6), (0.6, 34), (1.0, 12, "i"), (2.05, 10), (2.25, 60, "o"), (2.5, 58), (3.5, 55)]) + 2 * f * seg(t, 1.0, 1.2) * (1 - seg(t, 1.9, 2.05))
+    wings(P, e, spread=kv(t, [(0, -55), (0.6, -32), (1.0, -18), (2.05, -18), (2.22, -50, "o"), (2.6, -50), (3.6, -25)]),
+          elbow=kv(t, [(0, -28), (0.6, -14), (1.0, -4), (2.05, -4), (2.22, -25, "o"), (2.6, -25), (3.6, -10)]),
+          tip=kv(t, [(0, 0), (0.6, 10), (1.0, 0), (2.05, 0), (2.25, 12), (3.6, 0)]) + 2 * math.sin(GLIDE_W * t - 1) * seg(t, 1.0, 1.2) * (1 - seg(t, 1.9, 2.05)),
+          droop=kv(t, [(0, 0), (2.6, 0), (3.6, 15)]), tipz=kv(t, [(0, -12), (1.0, -4), (2.05, -4), (2.22, -10), (3.6, -4)]))
+    P.add("Root", (kv(t, [(0, 8), (0.6, -6), (1.0, 28, "i"), (1.75, 22), (2.12, -8, "io"), (2.3, 2), (2.6, 0)]), 0, 0))
+    P.root += (0, 0, kv(t, [(0, 0), (2.25, 0.0), (2.38, -0.035, "o"), (3.0, 0.0)]))
+    heave = math.sin(TAU * (t - 2.3) / 1.25) * seg(t, 2.6, 3.0) * (1 - seg(t, 4.2, 4.8))
+    P.add("Spine3", (kv(t, [(0, 0), (2.3, 4), (2.8, 0)]) - 1.5 * heave, 0, 0))
+    P.add("Neck1", (kv(t, [(0, 4), (0.6, -10), (1.0, 6), (2.05, 4), (2.3, 12, "i"), (2.9, 4), (3.8, 0)]), 0, 0))
+    P.add("Neck3", (kv(t, [(0, -2), (1.0, -6), (2.3, 4), (3.2, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, -6), (1.0, -10), (2.05, -6), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
+    P.add("Jaw", (kv(t, [(0, 1), (2.0, 8), (2.3, 26, "i"), (2.6, 6), (3.2, 10), (4.8, 1.5)]), 0, 0))
+    tail(P, wave=lambda k: (kv(t, [(0, -0.4), (1.0, 1.5), (2.05, 1.0), (2.3 + 0.03 * k, -3.5), (3.0, 0.5), (4.8, 0)]), 0,
+                            1.5 * math.sin(TAU * t / 2.8 - 0.5 * k) * (1 - seg(t, 1.6, 2.2))))
+    legs = seg(t, 1.95, 2.25)
+    tuck(P, k=1.25 * (1 - legs))
+    P.both("UpperArm", (-15 * legs * (1 - seg(t, 2.25, 2.4)), 0, 0))
+    plant(P, w=seg(t, 2.22, 2.3), paws=HIND)
+    plant(P, w=seg(t, 2.26, 2.36), paws=FORE)
+    return P
+
+
+def c_vanish(t):
+    """Contact 2.7 (he arrives): a crouch and launch (row 14), two hard climbing beats to the 52-stud height, then the wings
+    wrap shut as he goes to lightning; they flare open for the arrival, he lands crouched and rises into the threat V."""
+    P = Pose()
+    climb = beat_phase(max(0.0, t - 0.7), 0.6)
+    if t < 0.70:
+        e = kv(t, [(0, 55), (0.35, 70), (0.70, -40, "io")])
+        tip = kv(t, [(0, 0), (0.35, 10), (0.70, -25, "io")])
+    else:  # out of the launch stroke into two hard climbing beats, then the wrap, the arrival flare and the settle
+        into = seg(t, 0.70, 0.85)
+        later = seg(t, 1.2, 1.5)
+        e = lerp(lerp(-40, beat_e(climb) * 1.1, into),
+                 kv(t, [(1.2, -5), (2.55, -5), (2.68, 60, "o"), (3.0, 60), (4.3, 55)]), later)
+        tip = lerp(lerp(-25, beat_tip(climb), into), kv(t, [(1.2, 0), (2.55, 0), (2.68, 12), (4.3, 0)]), later)
+    wings(P, e, spread=kv(t, [(0, -25), (0.35, -50), (1.2, -50), (1.6, 6), (2.55, 6), (2.68, -50, "o"), (3.1, -50), (4.3, -25)]),
+          elbow=kv(t, [(0, -10), (0.35, -25), (1.2, -25), (1.6, 14), (2.55, 14), (2.68, -25), (3.1, -25), (4.3, -10)]),
+          tip=tip,
+          droop=kv(t, [(0, 15), (0.35, 0), (1.6, 10), (2.55, 10), (2.68, 0), (3.1, 0), (4.3, 15)]),
+          tipz=kv(t, [(0, -4), (0.35, -10), (1.6, 6), (2.55, 6), (2.68, -10), (4.3, -4)]))
+    P.root += (0, 0, kv(t, [(0, 0), (0.3, -0.025), (0.7, 0.10, "o"), (2.6, 0.10), (2.7, 0.0, "i"), (2.85, -0.035, "o"), (3.5, 0)]))
+    P.add("Root", (kv(t, [(0, 0), (0.3, 4), (0.7, -14), (1.2, -12), (1.6, 10), (2.55, 10), (2.66, -8), (2.82, 2), (3.4, 0)]), 0, 0))
+    P.add("Neck1", (kv(t, [(0, 0), (0.3, 6), (0.7, -16), (1.6, 4), (2.55, 4), (2.75, 10), (3.4, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, 0), (0.7, 6), (1.6, -6), (2.55, -6), (2.8, -8), (3.4, 0)]), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.6, 8), (1.4, 4), (2.7, 14), (3.2, 4), (4.3, 1.5)]), 0, 0))
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (0.45, -1.4), (1.2, -0.6), (1.6, -0.2), (2.55, -0.2), (2.75 + 0.03 * k, -2.6),
+                                   (3.4, 0.6), (4.3, 0)]), 0, 0))
+    legs = seg(t, 0.40, 0.75) * (1 - seg(t, 2.5, 2.68))
+    tuck(P, k=legs)
+    fore = seg(t, 2.72, 2.86)
+    P.both("UpperArm", (-15 * seg(t, 2.5, 2.68) * (1 - fore), 0, 0))
+    plant(P, w=min(1.0, 1 - seg(t, 0.34, 0.48) + fore), paws=FORE)
+    plant(P, w=min(1.0, 1 - seg(t, 0.45, 0.62) + seg(t, 2.66, 2.72)), paws=HIND)
+    return P
+
+
+def c_breath(t):
+    """Contact 2.0 (the breath's impact; TIMING_CONTRACT 5.6, row 19): launch, climb to 30 studs on quick beats, rear back
+    with the jaw shut until 0.8 s before the impact, then drive the head forward and open on the glow; hold the stream down
+    across the 3 s sweep on slow, powerful beats; drop, flare and land."""
+    P = Pose()
+    T0, T1, T2, T3 = 0.7, 2.0, 5.0, 5.65
+    if t < T0:
+        e = kv(t, [(0, 55), (0.35, 70), (0.70, -40, "io")])
+        tip = kv(t, [(0, 0), (0.35, 10), (0.70, -25, "io")])
+        elb = kv(t, [(0, -10), (0.35, -25)])
+    else:
+        # one quick 1.3 s climbing beat from T0 to T1, then slow 2.4 s beats through the stream; each starts its cycle,
+        # so the hand-over at T1 is seamless
+        phi = beat_phase(t - T0, 1.3) if t < T1 else beat_phase(t - T1, 2.4)
+        flare = seg(t, T2 + 0.2, T3 - 0.05)
+        into = seg(t, T0, T0 + 0.15)
+        e = lerp(lerp(-40, beat_e(phi), into), 60, flare)
+        tip = lerp(lerp(-25, beat_tip(phi), into), 10, flare)
+        elb = lerp(-25 + 14 * max(0.0, math.cos(phi)) * into, -25, flare)
+        P.root += (0, 0, 0.09 * math.sin(phi - 3.0) * into * (1 - flare))  # each beat heaves him (rows 5-6)
+    settle = seg(t, T3 + 0.2, 6.85)
+    wings(P, lerp(e, 55, settle), spread=lerp(kv(t, [(0, -25), (0.35, -50)]), -25, settle), elbow=lerp(elb, -10, settle),
+          tip=lerp(tip, 0, settle), droop=lerp(kv(t, [(0, 15), (0.35, 0)]), 15, settle), tipz=lerp(kv(t, [(0, -4), (0.35, -10)]), -4, settle))
+    P.root += (0, 0, kv(t, [(0, 0), (0.3, -0.025), (0.7, 0.08, "o"), (T3 - 0.05, 0.08), (T3, 0.0, "i"), (T3 + 0.18, -0.03, "o"), (6.4, 0)]))
+    rear = kv(t, [(0, 0), (0.7, 0.4), (T1 - 0.8, 1.0), (T1 - 0.55, -1.0, "i"), (T2, -1.0), (T2 + 0.5, -0.2), (6.85, 0)])
+    P.add("Root", (kv(t, [(0, 0), (0.3, 4), (0.7, -10), (T1 - 0.8, -12), (T1 - 0.55, 4), (T2, 4), (T3 - 0.1, -12), (T3 + 0.2, 2), (6.4, 0)]), 0, 0))
+    P.add("Neck1", (-16 * max(rear, 0) + 10 * max(-rear, 0), 0, 0))
+    P.add("Neck2", (-4 * max(rear, 0) + 6 * max(-rear, 0), 0, 0))
+    P.add("Head", (-6 * max(rear, 0) + 6 * max(-rear, 0), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (T1 - 0.8, 1.0), (T1 - 0.6, 28, "i"), (T2, 28), (T2 + 0.25, 8), (6.85, 1.5)]), 0, 0))
+    P.add("Spine1", (-3 * max(rear, 0), 0, 0))
+    tail(P, x=kv(t, [(0, 0), (0.7, -8), (T2, -8), (T3, -2), (6.85, 0)]),
+         wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(beat_phase(max(0.0, t - T0), 2.4) - 3.0 - 0.6 * k) * seg(t, T0, T0 + 0.4)
+                         * (1 - seg(t, T2, T3)), 0, 0))
+    legs = seg(t, 0.40, 0.75) * (1 - seg(t, T3 - 0.3, T3))
+    tuck(P, k=legs)
+    fore = seg(t, T3 + 0.05, T3 + 0.2)
+    P.both("UpperArm", (-15 * seg(t, T3 - 0.3, T3) * (1 - fore), 0, 0))
+    plant(P, w=min(1.0, 1 - seg(t, 0.34, 0.48) + fore), paws=FORE)
+    plant(P, w=min(1.0, 1 - seg(t, 0.45, 0.62) + seg(t, T3 - 0.03, T3 + 0.05)), paws=HIND)
+    return P
+
+
+def c_strike(t):
+    """A bite (contact 0.5): the head draws back, then the neck snaps forward with the jaw shutting on the contact."""
+    P = Pose()
+    idle_pose(P, 0.0)
+    P.add("Neck1", (kv(t, [(0, 0), (0.3, -10), (0.5, 12, "i"), (0.64, 15, "o"), (1.4, 0)]), 0, 0))
+    P.add("Neck2", (kv(t, [(0, 0), (0.3, -4), (0.5, 5, "i"), (0.66, 7, "o"), (1.4, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, 0), (0.3, -8), (0.5, 5, "i"), (0.68, 7, "o"), (1.4, 0)]), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 0), (0.3, 6), (0.42, 30), (0.5, 0, "i"), (0.7, 2), (1.4, 0)]), 0, 0))
+    P.add("Root", (kv(t, [(0, 0), (0.3, -1.5), (0.5, 2, "i"), (1.4, 0)]), 0, 0))
+    wings(P, kv(t, [(0, 0), (0.3, 5), (0.55, -6), (1.4, 0)]) + 25, spread=0, elbow=0, tipz=0)
+    return P
+
+
+def c_posture(t):
+    """Stance broken: a jolt through him, then he sags on buckling legs, wings sprawling and head hanging, heaves twice, and
+    gathers himself back up by the end."""
+    P = Pose()
+    sag = kv(t, [(0, 0), (0.15, 0.2), (0.7, 1.0, "o"), (1.8, 1.0), (2.5, 0.0)])
+    jolt = kv(t, [(0, 0), (0.08, 1.0), (0.4, 0.0)])
+    P.root += (0, 0, -0.025 * sag)
+    P.add("Root", (5 * sag, 5 * jolt - 3 * sag, 2 * jolt))
+    heave = math.sin(TAU * (t - 0.7) / 0.55) * seg(t, 0.7, 0.9) * (1 - seg(t, 1.6, 1.8))
+    P.add("Spine3", (3 * sag - 1.5 * heave, 0, 0))
+    P.add("Neck1", (14 * sag - 6 * jolt, 0, -8 * jolt))
+    P.add("Neck2", (6 * sag, 0, 0))
+    P.add("Head", (8 * sag - 10 * jolt, 0, 10 * jolt))
+    P.add("Jaw", (14 * sag + 10 * jolt, 0, 0))
+    wings(P, kv(t, [(0, 55), (0.1, 66), (0.7, -15), (1.8, -15), (2.5, 55)]), spread=kv(t, [(0, -25), (0.7, -38), (1.8, -38), (2.5, -25)]),
+          elbow=kv(t, [(0, -10), (0.7, -20), (1.8, -20), (2.5, -10)]), tip=kv(t, [(0, 0), (0.1, 10), (0.7, -10), (1.8, -10), (2.5, 0)]),
+          droop=kv(t, [(0, 15), (0.7, 22), (1.8, 22), (2.5, 15)]), tipz=-4)
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (0.15 + 0.03 * k, 2.0), (0.8, -1.2), (1.8, -1.2), (2.5, 0)]), 0, 0))
+    plant(P)
+    return P
+
+
+def c_death(t):
+    """He rears in pain with the wings thrown up, then collapses: the legs fold under him, he rolls onto his left side, the
+    wings sprawl to the ground and the head drops last. Still from 2.2 s (DeathFadeAt 2.6)."""
+    P = Pose()
+    fall = kv(t, [(0, 0), (0.35, -0.2), (1.5, 1.0, "i"), (1.75, 0.94), (2.0, 1.0)])
+    rear = kv(t, [(0, 0), (0.35, 1.0), (0.7, 0.0)])
+    P.root += (0, 0, -0.10 * max(fall, 0))
+    P.add("Root", (-12 * rear + 4 * max(fall, 0), 16 * max(fall, 0), 0))
+    P.add("Spine3", (-4 * rear, 0, 0))
+    P.add("Neck1", (-16 * rear + kv(t, [(0, 0), (0.7, 0), (1.9, 22, "i"), (2.05, 20), (2.2, 22)]), 0, kv(t, [(0, 0), (1.9, -6)])))
+    P.add("Neck2", (kv(t, [(0, 0), (1.2, 8), (2.0, 12)]), 0, 0))
+    P.add("Head", (-8 * rear + kv(t, [(0, 0), (1.6, 6), (2.1, 12)]), 0, 0))
+    P.add("Jaw", (kv(t, [(0, 1.5), (0.3, 30), (0.9, 14), (2.0, 8), (2.2, 6)]), 0, 0))
+    wings(P, kv(t, [(0, 55), (0.35, 72), (1.6, -28, "i"), (1.8, -24), (2.1, -30)]),
+          spread=kv(t, [(0, -25), (0.35, -45), (1.6, -45)]), elbow=kv(t, [(0, -10), (0.35, -25), (1.6, -30)]),
+          tip=kv(t, [(0, 0), (0.35, 10), (1.6, -6), (1.8, 4), (2.1, -4)]), droop=kv(t, [(0, 15), (0.35, 0), (1.6, 10)]), tipz=-6)
+    tail(P, wave=lambda k: (kv(t, [(0, 0), (0.4, 1.2), (1.6 + 0.04 * k, -2.2), (2.1, -1.8)]), 0,
+                            kv(t, [(0, 0), (1.2, 0), (2.2, (2.0 + 0.3 * k))])))
+    # the legs give way: the paws leave their spots and fold under him as he settles on his belly
+    fold = seg(t, 0.55, 1.45)
+    P.both("UpperArm", (30 * fold, 0, 0))
+    P.both("Forearm", (-70 * fold, 0, 0))
+    P.both("ForePaw", (-30 * fold, 0, 0))
+    P.both("Thigh", (-20 * fold, 0, 0))
+    P.both("Shin", (55 * fold, 0, 0))
+    P.both("HindPaw", (35 * fold, 0, 0))
+    plant(P, w=(1 - seg(t, 0.08, 0.28)) * (1 - seg(t, 0.45, 1.0)), paws=FORE)  # the forepaws lift as he rears
+    plant(P, w=1 - seg(t, 0.45, 1.0), paws=HIND)
+    return P
+
+
+def spec(fn, length, loop, priority, contacts=(), on_ground=False):
+    """on_ground: the whole clip is on the floor (Death's legs fold unplanted); otherwise a frame is on the ground when two
+    or more paws are planted."""
+    return {"fn": fn, "length": length, "loop": loop, "priority": priority, "contacts": list(contacts), "on_ground": on_ground}
+
+
+def clip_specs():
+    return {
+        "Idle": spec(c_idle, 5.2, True, "Idle"),
+        "Hover": spec(c_hover, 4.8, True, "Movement"),
+        "Glide": spec(c_glide, 2.8, True, "Movement"),
+        "GlideBankLeft": spec(lambda t: c_glide(t, 20.0), 2.8, True, "Movement"),
+        "GlideBankRight": spec(lambda t: c_glide(t, -20.0), 2.8, True, "Movement"),
+        "WalkForward": spec(c_walk, WALK[0], True, "Movement"),
+        "RunForward": spec(c_lope, LOPE[0], True, "Movement"),
+        "Takeoff": spec(c_takeoff, 1.3, False, "Movement"),
+        "Land": spec(c_land, 1.6, False, "Movement"),
+        "Strike": spec(c_strike, 1.4, False, "Action", [0.5]),
+        "WingSweep": spec(c_wingsweep, 2.6, False, "Action", [1.15]),
+        "AzureTail": spec(c_azuretail, 2.4, False, "Action", [1.15]),
+        "DescendingThunder": spec(c_thunder, 4.0, False, "Action", THUNDER),
+        "Orbit": spec(c_orbit, 4.8, False, "Action", [1.0, 2.3]),
+        "StormVanish": spec(c_vanish, 4.3, False, "Action", [2.7]),
+        "HeavenlyBreathRun": spec(c_breath, 6.85, False, "Action", [2.0]),
+        "PostureBreak": spec(c_posture, 2.5, False, "Action", on_ground=True),
+        "Death": spec(c_death, 2.6, False, "Action", on_ground=True),
+    }
+
+
+# Walk and lope travel per second at scale 1 (studs): the stance slides a paw `stride` back over `duty` of a cycle.
+TRAVEL = {"WalkForward": WALK[1] / (WALK[2] * WALK[0]) * STUDS, "RunForward": LOPE[1] / (LOPE[2] * LOPE[0]) * STUDS}
+
+
+# ------------------------------------------------------------------------------------------------ bake
+def solve_leg(paw, Ap, S, target):
+    """Two-bone IK: rotations (armature axes) for the upper and lower leg bones, on top of the parent's carried rest, that
+    put the paw head on the target and keep the leg's bend plane. An out-of-reach target straightens the leg toward it."""
+    a, k = LEGS[paw]
+    e0 = Ap @ (HEAD[k] - HEAD[a])
+    w0 = Ap @ (HEAD[paw] - HEAD[k])
+    L1, L2 = np.linalg.norm(e0), np.linalg.norm(w0)
+    n0 = unit(np.cross(e0, w0))
+    d0 = e0 + w0
+    side = 1.0 if np.dot(np.cross(n0, unit(d0)), e0) >= 0 else -1.0
+    d = target - S
+    D = min(max(np.linalg.norm(d), abs(L1 - L2) + 1e-6), L1 + L2 - 1e-6)
+    dh = unit(d)
+    n1 = unit(n0 - np.dot(n0, dh) * dh)
+    A = math.acos(max(-1.0, min(1.0, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))))
+    u = dh * math.cos(A) + side * np.cross(n1, dh) * math.sin(A)
+    v = unit(dh * D - L1 * u)
+    Ra = frame(u, n1) @ frame(e0, n0).T
+    Rk = frame(v, n1) @ frame(Ra @ w0, n1).T
+    return Ra, Rk
+
+
+def fk(P, t):
+    """One frame of forward kinematics with the leg IK blended in: world rotation and head position of every bone."""
+    order, parent, rw = RIG["order"], RIG["parent"], RIG["rw"]
+    A, pos, basis, ik = {}, {}, {}, {}
+    for b in order:
+        p = parent[b]
+        Ap = A[p] if p else np.eye(3)
+        pos[b] = (pos[p] + Ap @ (HEAD[b] - HEAD[p])) if p else HEAD[b] + P.root
+        v = P.turn.get(b, (0.0, 0.0, 0.0))
+        fk_ = Ap @ E(b, v)
+        if b in UPPER and P.feet.get(UPPER[b], (None, 0.0))[1] > 1e-4:
+            paw = UPPER[b]
+            target, wgt = P.feet[paw]
+            Ra, Rk = solve_leg(paw, Ap, pos[b], target)
+            ik[paw] = (Rk, wgt)
+            A[b] = mslerp(fk_ @ Ap.T, Ra, wgt) @ Ap
+        elif b in LOWER and LOWER[b] in ik:
+            Rk, wgt = ik[LOWER[b]]
+            A[b] = mslerp(Ap @ E(b, v) @ Ap.T, Rk, wgt) @ Ap  # own turn on top of the upper bone, in armature axes
+        elif b in ik:
+            A[b] = mslerp(fk_, A["Root"] @ E(b, v), ik[b][1])  # a planted paw keeps its attitude to the ground
+        else:
+            A[b] = fk_
+        basis[b] = rw[b].T @ (Ap.T @ A[b]) @ rw[b]
+    return {"t": round(t, 6), "basis": basis, "pos": pos, "feet": dict(P.feet), "root": P.root.copy()}
+
+
+SKULL = ("Neck3", "Neck4", "Head", "Jaw")
+
+
+def on_ground(spec_, frame):
+    return spec_.get("on_ground") or sum(1 for _, w in frame["feet"].values() if w >= 0.5) >= 2
+
+
+def clearance(frame):
+    return min(float(frame["pos"][b][2] - GROUND) for b in SKULL)
+
+
+def lifted(P, a):
+    """The neck carries the head clear of the floor: nose up through Neck1 and Neck2 (negative X lifts), the head levelled."""
+    P.add("Neck1", (-0.55 * a, 0, 0))
+    P.add("Neck2", (-0.3 * a, 0, 0))
+    P.add("Head", (-0.15 * a, 0, 0))
+    return P
+
+
+def bake(spec_):
+    """Pass 1 finds, per frame on the ground, the neck lift that keeps the skull HEAD_CLEAR over the floor (the ground is a
+    contact, like a planted paw); the lift is then widened and smoothed so the neck eases up before the dip and down after.
+    Pass 2 bakes with that lift."""
+    length = spec_["length"]
+    n = int(round(length * FPS)) + 1
+    times = [min(i / FPS, length) for i in range(n)]
+    for c in spec_["contacts"]:
+        if all(abs(c - t) > 1e-6 for t in times):
+            times.append(c)
+    times.sort()
+    raw = []
+    for t in times:
+        f = fk(spec_["fn"](t), t)
+        need = 0.0
+        if on_ground(spec_, f) and clearance(f) < HEAD_CLEAR:
+            lo, hi = 0.0, 80.0
+            for _ in range(24):
+                mid = 0.5 * (lo + hi)
+                if clearance(fk(lifted(spec_["fn"](t), mid), t)) < HEAD_CLEAR:
+                    lo = mid
+                else:
+                    hi = mid
+            need = hi
+        raw.append(need)
+    lift = list(raw)
+    if any(raw):
+        span = int(round(LIFT_EASE * FPS))
+        wide = [max(raw[max(0, i - span):i + span + 1]) for i in range(len(raw))]
+        lift = [sum(wide[max(0, i - span):i + span + 1]) / len(wide[max(0, i - span):i + span + 1]) for i in range(len(wide))]
+        lift = [max(a, b) for a, b in zip(lift, raw)]
+    frames = []
+    for t, a in zip(times, lift):
+        P = spec_["fn"](t)
+        if a > 0:
+            lifted(P, a)
+        frames.append(fk(P, t))
+    return frames
+
+
+GROUND = min(HEAD[p][2] for p in PAWS)
+LIFT_EASE = 0.15  # seconds the neck's ground-clearing lift leads and trails the dip
+HEAD_CLEAR = 0.04  # rig units (0.2 studs at scale 1): a working allowance for the skull's underside below the jaw bone, to
+# confirm on the review renders (no mesh in this numpy bake)
+LIMIT = {"Root": 400, "L_Wing1": 105, "R_Wing1": 105, "L_Wing2": 70, "R_Wing2": 70, "L_Wing3": 60, "R_Wing3": 60,
+         "L_UpperArm": 75, "R_UpperArm": 75, "L_Forearm": 100, "R_Forearm": 100, "L_Thigh": 75, "R_Thigh": 75,
+         "L_Shin": 90, "R_Shin": 90, "L_ForePaw": 75, "R_ForePaw": 75, "L_HindPaw": 75, "R_HindPaw": 75}
+# (a planted paw keeps its attitude to the ground, so its turn on the shin or forearm grows with the leg's swing)
+
+
+def check(name, spec_, frames):
+    problems, stats = [], {}
+    for b in RIG["order"]:
+        peak = max(angle_of(f["basis"][b]) for f in frames)
+        stats[b] = round(peak, 2)
+        if peak > LIMIT.get(b, 45):
+            problems.append("%s peaks %.1f deg (limit %d)" % (b, peak, LIMIT.get(b, 45)))
+        for f in frames:
+            m = f["basis"][b]
+            if abs(np.linalg.det(m) - 1) > 1e-6 or np.abs(m.T @ m - np.eye(3)).max() > 1e-6:
+                problems.append("%s not a rotation at %.3f" % (b, f["t"]))
+                break
+    # planted paws: how far each misses its target (an out-of-reach target straightens the leg)
+    worst = (0.0, None, None)
+    for f in frames:
+        for paw, (target, w) in f["feet"].items():
+            if w >= 0.999:
+                miss = float(np.linalg.norm(f["pos"][paw] - target))
+                if miss > worst[0]:
+                    worst = (miss, paw, f["t"])
+    stats["paw_miss_studs"] = [round(worst[0] * STUDS, 3), worst[1], worst[2]]
+    if worst[0] * STUDS > 0.08:
+        problems.append("%s misses its planted spot by %.3f studs at %.2f" % (worst[1], worst[0] * STUDS, worst[2]))
+    # a still planted target must hold the paw still (no slide)
+    slide = (0.0, None, None)
+    for f0, f1 in zip(frames, frames[1:]):
+        for paw in PAWS:
+            a, b = f0["feet"].get(paw), f1["feet"].get(paw)
+            if a and b and a[1] >= 0.999 and b[1] >= 0.999 and np.linalg.norm(a[0] - b[0]) < 1e-9:
+                d = float(np.linalg.norm(f1["pos"][paw] - f0["pos"][paw]))
+                if d > slide[0]:
+                    slide = (d, paw, f1["t"])
+    stats["paw_slide_studs"] = [round(slide[0] * STUDS, 4), slide[1], slide[2]]
+    if slide[0] * STUDS > 0.02:
+        problems.append("%s slides %.3f studs at %.2f" % (slide[1], slide[0] * STUDS, slide[2]))
+    # pops: a path that kinks sharply between frames
+    for b in ("Head", "L_Wing3", "R_Wing3", "Tail9"):
+        worst_j, at = 0.0, None
+        for i in range(1, len(frames) - 1):
+            a, c, d = frames[i - 1]["pos"][b], frames[i]["pos"][b], frames[i + 1]["pos"][b]
+            jerk = np.linalg.norm(a - 2 * c + d)
+            speed = max(np.linalg.norm(c - a), np.linalg.norm(d - c))
+            if jerk > 0.75 * speed and jerk > 0.006 and jerk > worst_j:
+                worst_j, at = jerk, frames[i]["t"]
+        stats["pop_" + b] = [round(float(worst_j), 4), at]
+    # nothing sinks: the neck and skull stay above the ground he stands on (the rest paws' lowest height). HEAD_CLEAR is the
+    # jaw bone's height over the bottom of the skull, so a head laid on the ground reads HEAD_CLEAR, not zero.
+    grounded = [f for f in frames if on_ground(spec_, f)]  # aloft there is no ground to hit
+    low = min(((float(f["pos"][b][2] - GROUND), f["t"], b) for f in grounded for b in ("Neck3", "Neck4", "Head", "Jaw")),
+              default=(1.0, None, None))
+    stats["head_clear_studs"] = [round(low[0] * STUDS, 3), low[2], low[1] and round(low[1], 3)]
+    if low[0] < HEAD_CLEAR:
+        problems.append("%s sinks to %.3f studs over the ground at %.2f (needs %.2f)" % (low[2], low[0] * STUDS, low[1], HEAD_CLEAR * STUDS))
+    if spec_["loop"]:
+        seam = max(angle_of(frames[0]["basis"][b].T @ frames[-1]["basis"][b]) for b in RIG["order"])
+        seam_root = float(np.linalg.norm(frames[0]["root"] - frames[-1]["root"])) * STUDS
+        stats["seam"] = [round(seam, 4), round(seam_root, 5)]
+        if seam > 0.05 or seam_root > 0.002:
+            problems.append("loop seam %.3f deg, %.4f studs" % (seam, seam_root))
+    return stats, problems
+
+
+def write(name, spec_, frames):
+    OUT.mkdir(parents=True, exist_ok=True)
+    moving = [b for b in RIG["order"] if any(angle_of(f["basis"][b]) > 1e-4 for f in frames)]
+    if "Root" not in moving and any(np.linalg.norm(f["root"]) > 1e-9 for f in frames):
+        moving.insert(0, "Root")
+    root_rw = RIG["rw"]["Root"]
+    data = {"name": name, "phase": 1, "length": spec_["length"], "loop": spec_["loop"], "priority": spec_["priority"],
+            "contacts": spec_["contacts"], "fps": FPS, "bones": moving, "travel": TRAVEL.get(name),
+            "frames": [{"t": f["t"], "q": {b: [round(float(x), 6) for x in quat(f["basis"][b])] for b in moving},
+                        "root": [round(float(x), 5) for x in (root_rw.T @ f["root"]) * STUDS]} for f in frames]}
+    (OUT / (name + ".json")).write_text(json.dumps(data))
+    return len(moving)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["bake"])
+    ap.add_argument("--clips", default="")
+    a = ap.parse_args()
+    specs = clip_specs()
+    want = [c for c in a.clips.split(",") if c] or list(specs)
+    bad = 0
+    for name in want:
+        s = specs[name]
+        frames = bake(s)
+        stats, problems = check(name, s, frames)
+        moving = write(name, s, frames)
+        bad += bool(problems)
+        top = sorted(((v, k) for k, v in stats.items() if isinstance(v, float) and k != "Root"), reverse=True)[:4]
+        extra = {k: v for k, v in stats.items() if not isinstance(v, float)}
+        print("%s %-18s %5.2fs %2d bones  peak %s  %s  %s" % ("FIX" if problems else "OK ", name, s["length"], moving,
+              ", ".join("%s %.0f" % (k, v) for v, k in top), json.dumps(extra), "; ".join(problems)))
+    raise SystemExit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()
