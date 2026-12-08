@@ -114,14 +114,15 @@ The inventory (section 4B) lists the themes and their musical direction.
 - Six bosses: `BossMusic_GrandmasterShen`, `_VenerableBaize`, `_SlumberingTitan`, `_SovereignWu`, `_TwinSentinels`, `_AzureWyrm`.
 - `BossMusic_Miniboss`, shared by the four minibosses.
 - Lengths:
-  - bosses: 90 s seamless loops;
-  - miniboss: 60 s.
+  - bosses: 120 s takes (Baize's came back at 110 s);
+  - miniboss: 96 s;
+  - made 9 Dec: the loop masters run from the first section after the intro, a whole number of bars long, 77 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
 - One take each. Music cost is too high for three takes; regenerate only the themes the creator rejects.
 
 **Phase-2 variants: 4**
 
 - `_P2` for Shen, Baize, Wu and the Twins' enrage.
-- Each is 60 s long and written as a variation of its phase-1 theme (same key and tempo family), so the switch at the phase change sounds like one piece.
+- Each is 120 s long (made 9 Dec) and written as a variation of its phase-1 theme (same key and tempo family), so the switch at the phase change sounds like one piece.
 
 **Stingers: 22, made with SFX v3, not Music**
 
@@ -160,7 +161,7 @@ The plan's balance is 12,559 used of 40,000, leaving 27,441, read at 19:28. The 
 **Rates**
 
 - SFX v3: 3.3 credits per second of audio, measured on the slam batch (132 credits for 40.2 s).
-- Music v2.5: about 15 credits per second. This is inferred from the 24 Nov batch, where 360 s of music and 60 s of SFX cost 5,600 credits. Confirm it with `estimate_only` before the first theme.
+- Music v2.5: 15 credits per second, measured on the 9 Dec themes (19,440 credits for 1,296 s). `estimate_only` quoted 25.
 
 | Batch | Audio | Credits |
 |---|---|---|
@@ -168,11 +169,11 @@ The plan's balance is 12,559 used of 40,000, leaving 27,441, read at 19:28. The 
 | 88 one-shot takes (new, three takes each, 1.5 s average) | 396 s | 1,310 |
 | 12 sustained beds and loops (`F09`, frost bed, snow slide, dirt step sheet, mala set; two takes each, 8 s average) | 192 s | 630 |
 | 22 stingers (SFX v3, three takes, 4 s average) | 264 s | 870 |
-| 7 themes (Music v2.5, one take: 6 × 90 s + 60 s) | 600 s | 9,000 |
-| 4 phase-2 variants (Music v2.5, one take, 60 s) | 240 s | 3,600 |
-| **Total** | | **15,860** |
+| 7 themes (Music v2.5, one take: 6 × 120 s + 96 s; made 9 Dec) | 816 s | 12,240 |
+| 4 phase-2 variants (Music v2.5, one take, 120 s; made 9 Dec) | 480 s | 7,200 |
+| **Total** | | **22,700** |
 
-That leaves about 11,600 credits as reserve, for retakes and the themes the creator sends back.
+After the themes (9 Dec 01:31) the account read 32,444 of 40,000, leaving 7,556 until the 14 Dec reset. That covers the stingers (about 870) and keeps the 4,900 floor. Any retake before the reset is the orchestrator's call.
 
 **Order of work**
 
