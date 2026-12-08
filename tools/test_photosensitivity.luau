@@ -1634,6 +1634,7 @@ section("Threat marks", function()
 	check("all threat mark fade ramps last at least 0.35 seconds", rampsOk)
 	local singleArea = code.markAreaFraction(1, camera.ViewportSize.X, camera.ViewportSize.Y)
 	services.ReplicatedStorage.AsurasPath.Shared.ThreatCode = code
+	services.ReplicatedStorage.AsurasPath.Shared.SfxCues = require("../src/shared/SfxCues") -- the marks' sound spacing
 	local played, stopped = {}, {}
 	local marks = load("src/client/Controllers/ThreatMarks.luau", {
 		WorldStateController = {},
@@ -1899,6 +1900,7 @@ section("Threat marks", function()
 	own.Model:Destroy()
 	camera.ViewportSize = oldViewport
 	services.ReplicatedStorage.AsurasPath.Shared.ThreatCode = nil
+	services.ReplicatedStorage.AsurasPath.Shared.SfxCues = nil
 end)
 
 section("Bell call fades", function()

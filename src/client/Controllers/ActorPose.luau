@@ -14,9 +14,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
 local Timing = require(Shared.Simulation.AnimationTiming)
 local Foot = require(Shared.Simulation.FootStep)
+local SfxCues = require(Shared.Shared.SfxCues)
 
 local Pose = {}
 Pose.__index = Pose
+-- Called when a foot lands from a swing (Footsteps sets it): the model, its root, "Left" or "Right" and where the foot
+-- came down. Releases, teleports and knockback re-seats are not landings.
+Pose.OnPlant = nil :: ((model: Model, root: BasePart, side: string, at: Vector3) -> ())?
 
 local JOINTS: { { Part: string, Joint: string } } = {
 	{ Part = "LowerTorso", Joint = "Root" }, { Part = "UpperTorso", Joint = "Waist" }, { Part = "Head", Joint = "Neck" },
@@ -378,6 +382,7 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 	local rootYaw = yawOf(rootCF)
 	local plant = self.Plant
 	local height = self.AnkleHeight
+	local leftWas, rightWas = plant.Left.Swinging, plant.Right.Swinging
 	Foot.update(plant, {
 		LeftX = leftWorld.X, LeftZ = leftWorld.Z, LeftGround = (leftFloor or leftWorld.Y) + height,
 		LeftYaw = rootYaw + wrapped(yawOf(rootCF * leftClip) - rootYaw) * clipShare,
@@ -385,6 +390,16 @@ function Pose.ApplyFeet(self: ActorPose, rootCF: CFrame, dt: number, now: number
 		RightYaw = rootYaw + wrapped(yawOf(rootCF * rightClip) - rootYaw) * clipShare,
 		VX = self.Velocity.X, VZ = self.Velocity.Z, Scale = scale, Release = release,
 	}, dt)
+	local onPlant = Pose.OnPlant
+	if onPlant and not release then
+		-- A sound hook must never stop the pose writer: a failure here costs one footstep.
+		if SfxCues.landed(leftWas, plant.Left) then
+			pcall(onPlant, self.Model, self.Root, "Left", Vector3.new(plant.Left.X, plant.Left.Y, plant.Left.Z))
+		end
+		if SfxCues.landed(rightWas, plant.Right) then
+			pcall(onPlant, self.Model, self.Root, "Right", Vector3.new(plant.Right.X, plant.Right.Y, plant.Right.Z))
+		end
+	end
 	-- A contact point is world space; physics moves an owned root after this write, so it leads by this frame's motion.
 	local lead = if self.Owner then self.Velocity * dt else Vector3.zero
 	local function target(foot: any, lift: number): Vector3

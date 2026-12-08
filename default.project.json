@@ -203,6 +203,9 @@
           "ThreatCode": {
             "$path": "src/shared/ThreatCode.luau"
           },
+          "SfxCues": {
+            "$path": "src/shared/SfxCues.luau"
+          },
           "InputMap": {
             "$path": "src/shared/InputMap.luau"
           },
@@ -1417,6 +1420,9 @@
             },
             "SoundscapeController": {
               "$path": "src/client/Controllers/SoundscapeController.luau"
+            },
+            "Footsteps": {
+              "$path": "src/client/Controllers/Footsteps.luau"
             },
             "CombatFeedback": {
               "$path": "src/client/Controllers/CombatFeedback.luau"

@@ -97,7 +97,8 @@ function Audio.id(key: string): string
 	local owned = (Assets.Audio :: {[string]: string})[key]
 	return if owned and owned ~= "" then owned else FALLBACK[key] or ""
 end
-function Audio.play(key: string, parent: Instance, volume: number?, looped: boolean?, pitch: number?, lifetime: (number | "ClipLength")?): Sound?
+-- `region` plays one slice of the clip (a footstep out of a take of several); pass a lifetime that covers it.
+function Audio.play(key: string, parent: Instance, volume: number?, looped: boolean?, pitch: number?, lifetime: (number | "ClipLength")?, region: NumberRange?): Sound?
 	local id = Audio.id(key)
 	if id == "" then return nil end
 	for i = #voices, 1, -1 do if voices[i].Parent == nil then release(voices[i]) end end
@@ -121,6 +122,9 @@ function Audio.play(key: string, parent: Instance, volume: number?, looped: bool
 	s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 7, 120
 	s.PlaybackSpeed = pitch or (if looped then 1 else rng:NextNumber(0.95, 1.05))
 	s.Looped = looped == true
+	if region then
+		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, region
+	end
 	if zone ~= "Open" and parent ~= SoundService then
 		local reverb = Instance.new("ReverbSoundEffect")
 		reverb.DecayTime = if zone == "Ravine" then 2.4 else 1.5

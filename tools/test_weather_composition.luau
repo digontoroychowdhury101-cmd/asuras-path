@@ -970,6 +970,7 @@ do
 			WorldDefinitions = { regionAt = function() return region end },
 			EnvironmentProfiles = Profiles, Wind = Wind, Overworld = Overworld,
 			LandmarkLayout = Layout, VesperholdLayout = Castle, ShenLakeRules = { PhaseAttribute = "AsuraShenLakePhase" },
+			SfxCues = require("../src/shared/SfxCues"),
 		} } end },
 		CollectionService = { GetTagged = function() return {} end, GetInstanceAddedSignal = function()
 			return { Connect = function() return { Disconnect = function() end } end }
@@ -978,7 +979,7 @@ do
 	local lakePhase: string? = nil
 	local Soundscape = load("src/client/Controllers/SoundscapeController.luau", {
 		game = { GetService = function(_, name) return signals[name] end },
-		script = { Parent = { SpatialAudio = audio } },
+		script = { Parent = { SpatialAudio = audio, Footsteps = { start = function() end, stop = function() end } } },
 		workspace = { GetAttribute = function(_, key) if key == "AsuraShenLakePhase" then return lakePhase end return key == "AsuraCavern" end, FindFirstChild = function()
 			return { FindFirstChild = function()
 				return { FindFirstChild = function() return { GetAttribute = function() return true end } end }
