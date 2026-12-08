@@ -644,16 +644,18 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		return
 	end
 
+	-- A boss whose clips plant its feet (it names a TurnRate) has no dash, back-step or strafe to play: it closes or holds its ground.
+	local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil
 	-- Posture management: back off and let the bar drain before it breaks.
 	local postureRatio = f.Posture / math.max(Combat.maxPosture(f), 1)
-	if postureRatio >= profile.PostureGuard and now >= agent.RecomposeUntil then
+	if not planted and postureRatio >= profile.PostureGuard and now >= agent.RecomposeUntil then
 		agent.RecomposeUntil = now + agent.Rng:NextNumber(1.2, 2.0)
 		if f.Stamina > Settings.Stamina.Costs.Dash then
 			local away = flatUnit(self.Root.Position - target.Root.Position)
 			Characters.PushIntent(agent.Id, "Dash", nil, away.X, away.Z)
 		end
 	end
-	if now < agent.RecomposeUntil then
+	if not planted and now < agent.RecomposeUntil then
 		moveTo(agent, strafePoint(agent, self, target, reach * 1.8, now))
 		return
 	end
@@ -680,7 +682,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		end
 	end
 
-	if f.Stamina < profile.RetreatStamina and agent.Rng:NextNumber() < 0.3 then
+	if not planted and f.Stamina < profile.RetreatStamina and agent.Rng:NextNumber() < 0.3 then
 		local away = flatUnit(self.Root.Position - target.Root.Position)
 		Characters.PushIntent(agent.Id, "Dash", nil, away.X, away.Z)
 		return
@@ -711,7 +713,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		moveTo(agent, target.Root.Position + (if side.Magnitude > 0 then side else look) * reach * 0.8)
 		return
 	end
-	if agent.Rng:NextNumber() < profile.StrafeChance * (1 - profile.Aggression) then
+	if not planted and agent.Rng:NextNumber() < profile.StrafeChance * (1 - profile.Aggression) then
 		moveTo(agent, strafePoint(agent, self, target, reach * 0.8, now))
 		return
 	end

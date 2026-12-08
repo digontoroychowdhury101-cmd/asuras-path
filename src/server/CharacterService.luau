@@ -84,6 +84,9 @@ export type Entity = {
 	Pace: number, -- AI walk/run fraction of the combat walk speed (MobSpacing.pace); players stay at 1
 	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
 	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
+	FaceAim: Vector3?, -- where Face last told a turn-limited body to look, and when (stepTurn)
+	FaceAimAt: number?,
+	PivotSince: number?, -- when a turn-limited body began standing to turn onto its path (applyLocomotion)
 	JumpHeight: number,
 	AppliedDashSeq: number,
 	WeaponPart: BasePart?,
@@ -396,6 +399,32 @@ end
 local function yawOf(cframe: CFrame): number
 	local look = cframe.LookVector
 	return Strike.yaw(look.X, look.Z) or 0
+end
+
+local FACE_KEEP = 0.25 -- seconds a Face aim stays live: a few thinks, so the turn runs on between them and stops when the AI stops asking
+local PIVOT_MAX = 1.5 -- seconds a turn-limited body may stand to turn onto its path before it walks as it stands
+-- A body with a turn limit turns toward the last point Face named a tick's worth at a time, so a large body never steps round in
+-- think-sized jumps. The rules are Face's: its limit in neutral, the slower of it and the shared rate in a windup or recovery,
+-- and no turn in the commit lead, a swing, a dash or a stun.
+local function stepTurn(e: Entity)
+	local aim, limit = e.FaceAim, e.TurnLimit
+	if not aim or not limit or simTime - (e.FaceAimAt or -math.huge) > FACE_KEEP then return end
+	local f = e.Fighter
+	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then return end
+	local origin = e.Root.Position
+	local direction = flatUnit(aim - origin)
+	if direction.Magnitude == 0 then return end
+	local startup = if f.Move then f.Move.Timing.StartupSeconds else 0
+	local step = math.min(Strike.turnStep(f.State, simTime - f.StateStart, startup, TICK), math.rad(limit) * TICK)
+	local from = yawOf(e.Root.CFrame)
+	local yaw = Strike.turn(from, Strike.yaw(direction.X, direction.Z) :: number, step)
+	if math.abs(yaw - from) < 1e-5 then return end
+	e.Root.CFrame = CFrame.new(origin) * CFrame.Angles(0, yaw, 0)
+	-- Writing the root CFrame cancels the Humanoid's MoveTo (see Face): keep the walk going through the turn.
+	local goal = e.LastMoveTo
+	if goal.X < math.huge and Vector3.new(goal.X - origin.X, 0, goal.Z - origin.Z).Magnitude > 0.5 then
+		e.Humanoid:MoveTo(goal)
+	end
 end
 
 -- The attacker's frame for the current swing: its live root turned to the committed yaw. Without a
@@ -1567,14 +1596,20 @@ local function applyLocomotion(e: Entity)
 	local free = e.Kind == "Enemy" and Strike.turnStep(f.State, 0, 0, 1) == math.huge
 	-- A body with a turn limit turns before it walks: in neutral, while it faces more than 60 degrees off the way it is going,
 	-- it stands and steps round (Face, at its limit), so its walk never carries it sideways or backwards.
+	-- It never stands for longer than PIVOT_MAX: if nothing has turned it onto its path by then, it walks as it stands.
 	if e.TurnLimit and free and speed > 0 then
 		local goal, at = e.LastMoveTo, e.Root.Position
 		local dx, dz = goal.X - at.X, goal.Z - at.Z
 		local far = dx * dx + dz * dz
-		if goal.X < math.huge and far > 0.25 then
-			local look = e.Root.CFrame.LookVector
-			if look.X * dx + look.Z * dz < 0.5 * math.sqrt(far) then speed = 0 end
+		local look = e.Root.CFrame.LookVector
+		if goal.X < math.huge and far > 0.25 and look.X * dx + look.Z * dz < 0.5 * math.sqrt(far) then
+			e.PivotSince = e.PivotSince or simTime
+			if simTime - e.PivotSince <= PIVOT_MAX then speed = 0 end
+		else
+			e.PivotSince = nil
 		end
+	else
+		e.PivotSince = nil -- an attack, a stun or a rooted beat ends the stand; the next one is timed afresh
 	end
 	if math.abs(speed - e.WalkSpeed) > 0.01 then
 		e.WalkSpeed = speed
@@ -1592,6 +1627,7 @@ local function applyLocomotion(e: Entity)
 		if e.Humanoid.AutoRotate ~= free then
 			e.Humanoid.AutoRotate = free
 		end
+		if e.TurnLimit then stepTurn(e) end
 	end
 end
 
@@ -1999,6 +2035,12 @@ function Service.Face(id: number, position: Vector3)
 	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then
 		return
 	end
+	if e.TurnLimit then
+		-- A body with a turn limit turns every tick, not every think (stepTurn): Face only says where to.
+		e.FaceAim, e.FaceAimAt = position, simTime
+		e.Omni.LastFace = simTime
+		return
+	end
 	local origin = e.Root.Position
 	local direction = flatUnit(position - origin)
 	if direction.Magnitude > 0 then
@@ -2010,7 +2052,7 @@ function Service.Face(id: number, position: Vector3)
 		local startup = if f.Move then f.Move.Timing.StartupSeconds else 0
 		local step = Strike.turnStep(f.State, simTime - f.StateStart, startup, dt)
 		-- A skinned body with live cloth turns at a body's rate, never a snap (BossSkin: AsuraTurnRate); what it can do in combat is unchanged.
-		local limit = e.TurnLimit or e.Model:GetAttribute("AsuraTurnRate")
+		local limit = e.Model:GetAttribute("AsuraTurnRate")
 		if type(limit) == "number" then step = math.min(step, math.rad(limit) * dt) end
 		local yaw = Strike.turn(yawOf(e.Root.CFrame), Strike.yaw(direction.X, direction.Z) :: number, step)
 		e.Root.CFrame = CFrame.new(origin) * CFrame.Angles(0, yaw, 0)

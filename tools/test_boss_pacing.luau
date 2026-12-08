@@ -250,14 +250,15 @@ local env = {
 	Service = {}, entities = sEntities, simTime = 10, TICK = 1 / 60, DEFAULT_JUMP = 7.2, MOVE_RENEW = 4,
 	Settings = { Movement = { WalkSpeed = 22.4 } },
 	Combat = { speedMultiplier = function() return speedScale end },
-	Strike = Strike, Schema = { isStunned = function() return false end, isLocked = function() return false end },
+	Strike = Strike, Schema = { isStunned = function(state) return state == "Blockstun" end, isLocked = function() return false end },
 	alive = function() return true end,
 	flatUnit = function(v) local f = V3.new(v.X, 0, v.Z); return if f.Magnitude < 1e-5 then V3.zero else f / f.Magnitude end,
 	yawOf = function(cf) local look = cf.LookVector; return Strike.yaw(look.X, look.Z) or 0 end,
 	reportMarks = function() end, mirrorHealth = function() end,
 	Vector3 = V3, CFrame = CF, math = math, type = type,
 }
-local applyLocomotion = luau.load(section("local function applyLocomotion(e: Entity)", "local function replicate(")
+local applyLocomotion = luau.load(section("local FACE_KEEP", "-- The attacker's frame for the current swing")
+	.. section("local function applyLocomotion(e: Entity)", "local function replicate(")
 	.. section("function Service.MoveTo", "-- A boss body's own limits")
 	.. section("function Service.SetMotionLimits", "function Service.SetPace")
 	.. section("function Service.Face", "function Service.Teleport")
@@ -299,20 +300,38 @@ do -- speed cap
 	check("zero or negative is no limit", titan.MoveCap == nil and titan.TurnLimit == nil)
 end
 do -- turn limit: he starts facing -Z; the target is straight to his left, a 90 degree turn; the last Face was 0.1 s ago
-	local function turned(setup: (any) -> ()): number
+	-- A turn-limited body turns tick by tick after Face names the target; `ticks` sim ticks are run for it.
+	local function turned(setup: (any) -> (), ticks: number?, state: string?): number
 		local e = body(-3, "Enemy")
 		setup(e)
 		Face(-3, V3.new(-50, 3, 0))
+		if state then e.Fighter.State = state end -- the state changes after the think that faced it
+		for _ = 1, ticks or 0 do env.simTime += env.TICK; applyLocomotion(e) end
 		return math.abs(math.deg(env.yawOf(e.Root.CFrame)))
 	end
 	check("no limit: a body in neutral snaps to its target", near(turned(function() end), 90, 0.01))
 	check("skin rate only: 220 degrees a second", near(turned(function(e) e.Model:SetAttribute("AsuraTurnRate", 220) end), 22, 0.01))
-	check("turn limit: 100 degrees a second", near(turned(function() SetMotionLimits(-3, nil, 100) end), 10, 0.01))
+	local limited = function() SetMotionLimits(-3, nil, 100) end
+	check("turn limit: 100 degrees a second (six ticks, 0.1 s)", near(turned(limited, 6), 10, 0.01))
 	check("turn limit replaces the skin's rate, slower or faster", near(turned(function(e)
 		e.Model:SetAttribute("AsuraTurnRate", 220); SetMotionLimits(-3, nil, 100)
-	end), 10, 0.01) and near(turned(function(e)
+	end, 6), 10, 0.01) and near(turned(function(e)
 		e.Model:SetAttribute("AsuraTurnRate", 60); SetMotionLimits(-3, nil, 100)
-	end), 10, 0.01))
+	end, 6), 10, 0.01))
+	check("turn limit: Face alone turns nothing; the turn runs tick by tick", near(turned(limited, 0), 0, 0.01))
+	check("turn limit: one tick turns 100 / 60 degrees, not a think's worth", near(turned(limited, 1), 100 / 60, 0.01))
+	local kept = turned(limited, 40)
+	check("turn limit: the turn runs on for 0.25 s after the last Face, then stops", kept > 23 and kept < 25.1)
+	check("turn limit: a swing or a blocked hit after the Face stops the turn",
+		near(turned(limited, 6, "Active"), 0, 0.01) and near(turned(limited, 6, "Blockstun"), 0, 0.01))
+	local e = body(-3, "Enemy")
+	SetMotionLimits(-3, nil, 100)
+	for i = 1, 80 do -- faced every fourth tick, as a 15 Hz think does
+		if i % 4 == 1 then Face(-3, V3.new(-50, 3, 0)) end
+		env.simTime += env.TICK
+		applyLocomotion(e)
+	end
+	check("turn limit: faced every think it comes round to its target and stays", near(math.abs(math.deg(env.yawOf(e.Root.CFrame))), 90, 0.05))
 end
 
 do -- a body with a turn limit is turned only by Face, and turns before it walks
@@ -338,6 +357,19 @@ do -- a body with a turn limit is turned only by Face, and turns before it walks
 	check("turn limit: no goal, no stop", near(walker(100).Humanoid.WalkSpeed, 22.4, 1e-3))
 	check("turn limit: a windup's own walk is left alone", near(walker(100, V3.new(0, 3, 40), "Startup").Humanoid.WalkSpeed, 22.4, 1e-3))
 	check("no turn limit: a foe walks to a goal behind it as before", near(walker(nil, V3.new(0, 3, 40)).Humanoid.WalkSpeed, 22.4, 1e-3))
+	local e = walker(100, V3.new(0, 3, 40)) -- nothing turns him: the stand is capped
+	for _ = 1, 84 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("turn limit: still standing 1.4 s into a pivot nothing completes", e.Humanoid.WalkSpeed == 0)
+	for _ = 1, 12 do env.simTime += env.TICK; applyLocomotion(e) end
+	check("turn limit: after 1.5 s it walks as it stands", near(e.Humanoid.WalkSpeed, 22.4, 1e-3))
+	e.LastMoveTo = V3.new(0, 3, -40); applyLocomotion(e)
+	e.LastMoveTo = V3.new(0, 3, 40); applyLocomotion(e)
+	check("turn limit: once it has been on its path, a new pivot stands again", e.Humanoid.WalkSpeed == 0)
+	local e = walker(100, V3.new(0, 3, 40))
+	for _ = 1, 96 do env.simTime += env.TICK; applyLocomotion(e) end
+	e.Fighter.State = "Startup"; applyLocomotion(e)
+	e.Fighter.State = "Idle"; applyLocomotion(e)
+	check("turn limit: an attack ends the stand, so the next pivot is timed afresh", e.Humanoid.WalkSpeed == 0)
 end
 do -- walked without being faced (the walk home), it turns toward where it is going
 	local MoveTo = env.Service.MoveTo
@@ -348,10 +380,11 @@ do -- walked without being faced (the walk home), it turns toward where it is go
 		local issued = 0
 		e.Humanoid.MoveTo = function() issued += 1 end
 		MoveTo(-5, V3.new(-50, 3, 0))
+		for _ = 1, 6 do env.simTime += env.TICK; applyLocomotion(e) end
 		return math.abs(math.deg(env.yawOf(e.Root.CFrame))), issued
 	end
 	local yaw, issued = walked(100, 1)
-	check("turn limit: MoveTo turns it toward its goal at the limit when nothing faced it lately", near(yaw, 25, 0.01)) -- 100 degrees a second over the 0.25 s cap
+	check("turn limit: MoveTo turns it toward its goal at the limit when nothing faced it lately", near(yaw, 10, 0.01)) -- 100 degrees a second over six ticks
 	check("turn limit: the walk is kept going through that turn", issued >= 2)
 	check("turn limit: MoveTo leaves the turning to a Face from this think", near((walked(100, 0.05)), 0, 0.01))
 	check("no turn limit: MoveTo never turns a foe", near((walked(nil, 1)), 0, 0.01))
@@ -362,6 +395,9 @@ local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService sets the limits from the boss definition at spawn",
 	string.find(ai, "local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate", 1, true) ~= nil
 		and string.find(ai, "if moveCap or turnRate then Characters.SetMotionLimits(id, moveCap, turnRate) end", 1, true) ~= nil)
+local _, plantedGuards = string.gsub(ai, "if not planted and ", "")
+check("AIService: a boss with a TurnRate neither recomposes, dashes away nor strafes (text)",
+	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil", 1, true) ~= nil and plantedGuards == 4)
 local Catalog = require("../src/shared/BossAttackCatalog")
 local stray = {}
 for name, list in Catalog do
