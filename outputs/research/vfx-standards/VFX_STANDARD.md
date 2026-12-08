@@ -1,6 +1,6 @@
 # Asura's Path VFX standard
 
-Draft 2, 8 Dec 2026, 17:45 (draft 1 was 16:55). The orchestrator wrote it after watching the creator's nine reference clips. Draft 2 adds:
+Draft 3, 8 Dec 2026, 18:12 (draft 1 was 16:55, draft 2 17:45). The orchestrator wrote it after watching the creator's nine reference clips. Draft 3 adds rule 14 from ref09, 16 more textures (78 in all) and agy's draft boss specs (`specs/BOSSES.md`). Draft 2 added:
 - the ink-outline rule and rules 10 to 13, from agy's frame breakdowns (`refs/refNN.md`);
 - the texture set the orchestrator drew (section 4);
 - styl-vfx's kit plan (`outputs/research/styl-vfx/VFX_KIT_PLAN.md`);
@@ -65,6 +65,14 @@ The standard covers every effect in the game:
 
     Full-screen washes, impact frames, FOV punches and hitstop (rule 6) are for ultimates, boss signature moves and deathblows.
 13. **Long moves open and close on matching shapes.** ref05's eight-second spell opens on a tilted ring at 1.4 s and closes on a larger one-frame tilted ring at 7.9 s, so it has a clear start and end. Its finish swaps the black core for a white 10-point starburst. That dark-to-light swap hits like an impact frame without a screen flash. Any move of three seconds or more gets these bookends.
+14. **Ultimates tell a short story in acts.** ref09 runs 14.3 s in five acts. We keep its structure and cut it to 3.5 to 4.5 s:
+    - the hue escalates through a one-frame white flash: Jade Qi into Asura Crimson, as Shen's corruption does;
+    - every bloom has an ink anchor beside it: a dark sweep, a void, a shadow pool;
+    - each act turns on a one-frame shape: a starburst, a spiked ring, a five-point star, a spoked wheel;
+    - a quiet beat of about 0.3 s comes before the finale, so the finale reads larger;
+    - petals and talismans may cross the lens only while the camera is locked (a solo finisher or a phase change), never during a boss's warning.
+
+    Butterflies become lotus petals and paper talismans, and rainbow prism rays stay within gold, frost and crimson.
 
 ## 2. Our version: themes and palette
 
@@ -117,7 +125,7 @@ All effects come from one shared kit, `VfxKit`, so every move looks like the sam
 | Screen layer | flash frame, impact frame (black-white), speed lines, colour wash, vignette; builds on ImpactFrame and MangaFx | all |
 | Camera | shake, FOV punch, hitstop | all |
 
-**Textures (v1, 8 Dec 17:25; additions 17:33 and 17:43).** The orchestrator drew 62 textures procedurally. They are our own work, with no third-party pixels.
+**Textures (v1, 8 Dec 17:25; additions 17:33, 17:43, 18:00 and 18:10).** The orchestrator drew 78 textures procedurally. They are our own work, with no third-party pixels.
 - Generator: `work/vfx-kit/gen_textures.py` (numpy and PIL, deterministic).
 - Output: `work/vfx-kit/textures/`, with a contact sheet at `work/vfx-kit/textures_preview.jpg`.
 - They stay in `work/` until the creator approves the look. They then move to `tools/` and `assets/`, replacing the phase 5 masks from `tools/blender/build_vfx.py`.
@@ -129,13 +137,13 @@ Every texture is white or greyscale with alpha and is tinted through Color. Thre
 
 | Use | Textures | Notes |
 |---|---|---|
-| Beam and Trail strips (U runs along the beam, so they're drawn lying sideways) | `slash_strip`, `slash_line_core` and `slash_line_glow`, `brush_stroke` and `brush_stroke_glow`, `lightning_a` to `_d`, `energy_strip`, `cone_telegraph`, `speedlines_linear`, `needle_strip` | `energy_strip` tiles along V, for scrolling pillars. `cone_telegraph` is the floor corridor for lunges and thrusts (ref03) |
-| Particles (square) | `spark_streak` (head up, for VelocityParallel), `shard_a` to `_c` (tip up; their notches read as arrow cursors on Beams, so use the needles there), `needle_a` to `_c` (tip up), `impact_star` and `_glow`, `flare4`, `glow_disc`, `bubble_rim`, `void_disc`, `diamond_burst`, `slash_crescent_rim` and `_core`, `wind_arcs`, `spiral`, `snowflake6`, `cross_star` | The crescent's leading point is at the left, with a hairline tail at the right. `snowflake6` and `cross_star` are ref08's crisp graphic motes (rule 10) |
-| Flipbooks (Grid4x4) | `smoke_toon_4x4` (pop, rise, erode; greyscale cel shading), `smoke_wisp_4x4` (torn edges, sparse translucent wisps, frays into rising strands; for puffs above about 4 studs), `lotus_petal_4x4` (tumble) | Blender 8x8 versions are pass 2 in the kit plan |
-| Ground (flat parts or decals) | `star_decal`, `seal_decal`, `crack_decal` and `_glow`, `shock_ring` and `shock_ring_broken`, `accretion_ring`, `ink_splash` | `seal_decal` is the warning seal: double octagon, lotus petals, enso brush ring (section 6) |
-| Mesh bands (ring and sleeve meshes) | `wind_ring` | U runs around the ring and tiles. The projectile wake (rule 11) |
+| Beam and Trail strips (U runs along the beam, so they're drawn lying sideways) | `slash_strip`, `slash_line_core` and `slash_line_glow`, `brush_stroke` and `brush_stroke_glow`, `lightning_a` to `_d`, `energy_strip`, `cone_telegraph`, `speedlines_linear`, `needle_strip`, `flame_strip`, `ribbon_band`, `bead_chain`, `dash_cone`, `lens_streak` | `energy_strip` tiles along V, for scrolling pillars. `cone_telegraph` is the floor corridor for lunges and thrusts (ref03). `ribbon_band` and `bead_chain` tile along U: orbiting energy ribbons (ref01, ref05) and prayer-bead chains (Shen's CrimsonEmbrace, Wu's BloodflameRitual; agy's `chain_link_strip`). `dash_cone` puts its bright point at U 1, on the fighter, and frays backward (ref07). `lens_streak` is a one- or two-frame flash for ultimates (ref04) |
+| Particles (square) | `spark_streak` (head up, for VelocityParallel), `shard_a` to `_c` (tip up; their notches read as arrow cursors on Beams, so use the needles there), `needle_a` to `_c` (tip up), `impact_star` and `_glow`, `flare4`, `glow_disc`, `bubble_rim`, `void_disc`, `diamond_burst`, `slash_crescent_rim` and `_core`, `wind_arcs`, `spiral`, `snowflake6`, `cross_star`, `ink_wisp`, `salt_grit` | The crescent's leading point is at the left, with a hairline tail at the right. `snowflake6` and `cross_star` are ref08's crisp graphic motes (rule 10). `ink_wisp` (tip up) is rising ink debris after a blast (ref03); `salt_grit` is the Grave-Robber Captain's thrown salt. Both use LightEmission 0 |
+| Flipbooks (Grid4x4) | `smoke_toon_4x4` (pop, rise, erode; greyscale cel shading), `smoke_wisp_4x4` (torn edges, sparse translucent wisps, frays into rising strands; for puffs above about 4 studs), `lotus_petal_4x4` (tumble), `talisman_4x4` (a paper talisman turning end over end; its marks are lum 0.15, so tint it paper-pale) | Blender 8x8 versions are pass 2 in the kit plan |
+| Ground (flat parts or decals) | `star_decal`, `seal_decal`, `crack_decal` and `_glow`, `shock_ring` and `shock_ring_broken`, `accretion_ring`, `ink_splash`, `scorch_trench` and `_glow`, `spike_ring`, `spoke_wheel` | `seal_decal` is the warning seal: double octagon, lotus petals, enso brush ring (section 6). `spike_ring` (twelve needles, long and short) is a one-frame launch or release ring (ref09 7.7 s). `spoke_wheel` is the temple-bell mandala for the supernova beat of ultimates and boss detonations (ref09 12.3 s). Both also work as camera-facing billboards. `scorch_trench` is the gouge a charge, dash or slam leaves (ref03): char tinted ink, with the `_glow` cracks cooling from ember on top |
+| Mesh bands (ring, sleeve, cylinder and dome meshes) | `wind_ring`, `flame_sheet`, `swirl_shell` | `wind_ring`: U runs around the ring and tiles; the projectile wake (rule 11). `flame_sheet`: tongues up, tiles along U, for flame auras and pillars on cylinders (ref06, ref07). `swirl_shell` tiles both ways; scroll it on domes and spheres for vortex shells (ref06, ref07) |
 | Screen (one-frame beats only) | `speedlines_radial`, `halftone` | Ultimates, finishers and phase changes only |
-| Inked variants | `impact_star`, `star_decal`, `seal_decal`, `slash_crescent`, `shock_ring`, `shard_a` to `_c`, `diamond_burst`, `snowflake6`, `cross_star`, `needle_a` to `_c`, `needle_strip` | Rule 9: daylight readability |
+| Inked variants | `impact_star`, `star_decal`, `seal_decal`, `slash_crescent`, `shock_ring`, `shard_a` to `_c`, `diamond_burst`, `snowflake6`, `cross_star`, `needle_a` to `_c`, `needle_strip`, `flame_sheet`, `spike_ring` | Rule 9: daylight readability |
 
 **Performance.** Pool parts and emitters, cap the particles per effect, and clean everything up through the effect's owner.
 
@@ -156,6 +164,9 @@ Every texture is white or greyscale with alpha and is tinted through Color. Thre
 - Baize's MeteorPounce, now a flat frost cylinder, gets the seal first. On impact it gets a ring of eight ice spikes and two spinning crescents (ref08 section 8).
 - Dashes, air-dashes and the Catalyst and WarFan projectiles get ref08's ring wake (`wind_ring`), recoloured per region.
 - Pulls and gravity wells draw their pull radius on the floor from the first frame. The core's quick 0.25 s contraction just before it bursts is the cue to dodge (ref05 section 8). They are boss ultimates and phase changes only, never fast melee.
+- Beam lanes and cleaves (ref09 section 8): a narrow floor corridor with rising ink-and-bronze posts at its edges, wind lines tightening toward the centre line, then a one-frame five-point star and a bell chime about 0.15 s before the beam fires. The lane's width and the firing beat read in greyscale.
+- Boss phase changes (Shen's Sundered Host first) use ref09's opening: an ink-brush rift that widens, eyes in the dark, and one black-on-white impact frame. A phase change is a shared beat, so a short camera hold is allowed there.
+- agy's draft boss specs (`specs/BOSSES.md`, 56 rows) give each boss move its warning, layers, timings, sounds and missing cue fields. Its section 9 lists ten server cue gaps for Combat Systems.
 
 **Gate.** The creator approves one proof before anything rolls out: the ColossalHammer slam rebuilt on the kit, shot beside its reference frames. The earlier hammer look was rejected on 8 Dec.
 
