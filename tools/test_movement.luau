@@ -98,6 +98,7 @@ local services = { Players = { LocalPlayer = player }, Workspace = workspace, Re
 	ProximityPromptService = { PromptShown = signal(), PromptHidden = signal() }, Debris = debris, TweenService = tween }
 local game = { GetService = function(_, name) return assert(services[name], name) end }
 registry.HudKit = { bindScale = function() return function() end end }
+registry.ActorPose = { noteWrite = function() end } -- MovementEffects tells the pose writer about its waist layer; the pose writer is tested in test_stage3_motion
 -- MODULES_INSERT
 local function character()
 	local model, root, humanoid, torso, joint = instance("Model"), instance("Part"), instance("Humanoid"), instance("Part"), instance("Motor6D")
@@ -259,4 +260,26 @@ input:Press("Cursor"); UIS.WindowFocused:Fire(); UIS.Keys[Enum.KeyCode.LeftAlt] 
 check(not input.CursorFree, "regaining window focus recaptures the mouse")
 move:Destroy(); input:Destroy()
 check(humanoid.AutoJumpEnabled and humanoid.HipHeight==2 and #move.Effects.Items==0,"destroy restores rig and removes all effects")
+do -- the flip on an avatar-joint-upgrade waist (AnimationConstraint): a Transform layer after the pose writers, handed back on landing
+	local notes = 0
+	registry.ActorPose.noteWrite = function() notes += 1 end
+	local fxModel, fxRoot, torso, waist = instance("Model"), instance("Part"), instance("Part"), instance("AnimationConstraint")
+	waist.Attachment0, waist.Attachment1, waist.Parent, waist.C0 = {}, {}, fxModel, nil
+	fxModel.Children = { HumanoidRootPart = fxRoot, UpperTorso = torso, Waist = waist }
+	local fx = registry.MovementEffects.new(camera)
+	fx:Bind(fxModel, fxRoot)
+	check(fx.Constraint == waist and fx.Joint == nil, "a constraint waist binds as a constraint, never as a Motor6D")
+	local clip = frame()
+	waist.Transform = clip
+	fx:Launch(fxRoot, false)
+	fx:Step(1 / 60, "Airborne", 0, false)
+	check(waist.Transform == clip, "Step leaves the constraint to PostAnimate")
+	fx:PostAnimate()
+	check(fx.Spin ~= nil and waist.Transform == fx.Written and waist.Transform ~= clip and notes == 1, "PostAnimate layers the flip on the Transform and tells the pose writer")
+	fx:Step(1 / 60, "Airborne", 0, true)
+	fx:PostAnimate()
+	check(fx.Spin == nil and fx.Written == nil and waist.Transform == clip, "landing hands the waist back to the clip pose")
+	move:PostAnimate() -- the Motor6D rig: nothing to layer
+	check(notes == 1, "a Motor6D waist never writes a Transform layer")
+end
 print("PASS: "..checks.." kinetic movement/input/effects assertions (engine fakes; Studio contact QA separate)")

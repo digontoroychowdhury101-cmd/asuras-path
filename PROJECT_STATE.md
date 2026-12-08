@@ -1,3 +1,5 @@
+8 Dec 17:51, elevenlabs-sfx entry 37: ActorPose and MovementEffects accept the joint upgrade's AnimationConstraint joints (Motor6D unchanged); the pose writer, planted feet, footsteps and jump flip had been silently off in Studio. The flip layers on Transform after ActorPose, with noteWrite against compounding. stage3 299/0, movement 64/0, verify_all SUCCESS. Next: the single-client Studio check at handover.
+
 8 Dec 17:46, orchestrator: the creator's nine clips set the VFX standard (VFX_STANDARD.md draft 2, rules 1 to 13; agy's frame breakdowns refs/ref01-08; MOVE_INVENTORY, 158 moves). 62 procedural textures drawn in work/vfx-kit. styl-vfx's slam v3 reviewed, not yet at the bar. Next: slam v4 capture, then the creator's gate; agy's ref09 and draft boss specs.
 
 8 Dec 17:42, expansion entry 38b: the salt-road cargo page and stair toll ledger draw to math.huge (sweeps close them) and threat marks draw to 90 studs while 70 still gates them, so none hide behind the camera boom; a failing-first check each; verify_all SUCCESS. Next: the M3-01 client fit rerun in Studio.
