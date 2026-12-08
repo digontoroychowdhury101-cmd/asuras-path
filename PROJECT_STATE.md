@@ -1,3 +1,5 @@
+9 Dec 00:36, landmark loop entry 50: the Titan's Underhall is on (centre Y 159); the drawn slate at 154 is the floor, rock packs 18 under it, and the fall guard reads it. Twins court: far stair broken, its braziers cold, smoke over the pier braziers, fill lanterns dimmed. verify_all SUCCESS. Next: Studio 6d, then the Underhall check.
+
 9 Dec 00:30, expansion H3 (38c): M3-01's crack now reads as one zig-zag seam from the left (slabs lean in the face's plane and join end to end), with two new checks; verify_all SUCCESS. Next: the crack look and the swing steps in the next M3-01 Studio item.
 
 9 Dec 00:28, elevenlabs-sfx: VFX audio batch 4C generated inside the Starter credits (17 slam takes plus 124 takes for groups 2 to 6); the 17 slam takes are downloaded and credited (vfx/batch4c). Groups 2 to 6 wait on their download links. Next: remix the slam on styl-vfx's v7 beats with a 0.15 s windup swell, mux onto the v7 take.

@@ -208,7 +208,8 @@ local function settleFew(self: any)
 		local pos = position(light)
 		local fade = if pos then across((pos - at).Magnitude, Limits.ArenaLight) else 1
 		local brightness = row.Brightness * (1 - fade)
-		local enabled = row.Enabled and fade < 1
+		-- A light a felled court has doused (CourtAftermath.DousedAttribute, set by that client) stays off.
+		local enabled = row.Enabled and fade < 1 and light:GetAttribute("AsuraDoused") ~= true
 		if math.abs(light.Brightness - brightness) > 1e-3 then light.Brightness = brightness end
 		if light.Enabled ~= enabled then light.Enabled = enabled end
 		if enabled then active += 1 end

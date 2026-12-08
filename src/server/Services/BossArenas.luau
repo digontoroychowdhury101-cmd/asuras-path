@@ -116,6 +116,13 @@ local function dressCourt(parent: Instance, bossId: string)
 			light.Range, light.Brightness, light.Color, light.Shadows = piece.Light.Range, piece.Light.Brightness, rgb(piece.Light.Color), false
 			light.Parent = p
 		end
+		if piece.Smoke then -- a fire's smoke column (court braziers): CourtAftermath puts it out with the fire
+			local smoke = Instance.new("Smoke")
+			smoke.Name = "BrazierSmoke"
+			smoke.Size, smoke.RiseVelocity, smoke.Opacity = piece.Smoke.Size, piece.Smoke.RiseVelocity, piece.Smoke.Opacity
+			smoke.Color = rgb(piece.Smoke.Color)
+			smoke.Parent = p
+		end
 		if piece.Kit then
 			local shell = Decor.han(model, "AsuraLobbyKit", piece.Kit, p.CFrame * CFrame.new(0, -piece.Size[2] / 2, 0), piece.Size[2] / 11.776619)
 			if shell then p.Transparency, p.CastShadow = 1, false end

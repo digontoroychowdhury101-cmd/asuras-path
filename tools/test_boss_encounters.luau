@@ -216,8 +216,17 @@ if okFs then
 	-- at the arena centre. Baize's was 89 studs in the air and Wu's 236 under the ravine floor (Play, v238).
 	for id, site in Overworld.ReservedArenas do
 		local c = site.Arena.Center
-		local gap = c.Y - 3 + (lift or 0) - (Overworld.heightAt(c.X, c.Z) + 2)
-		check(gap >= 0.05 and gap <= 2, string.format("reserved %s floor sits on the terrain (gap %.1f)", id, gap))
+		if id == "SlumberingTitan" and Overworld.UnderhallEnabled then
+			-- Underground: the Titan stands on the Underhall's drawn slate, and the hall's roof stays under the shelf's surface.
+			local hall = require("../src/shared/UnderhallLayout")
+			local floor = hall.Origin[2] + hall.FloorTop
+			local roof = hall.Origin[2] + hall.Hall.Center[2] + hall.Hall.Size[2] / 2
+			check(c.Y == math.ceil(floor + 4.5), string.format("reserved %s stands on the Underhall floor (%.1f over %d)", id, c.Y, floor))
+			check(roof < Overworld.heightAt(c.X, c.Z) - 8, "the Underhall's roof stays under the shelf's written crust")
+		else
+			local gap = c.Y - 3 + (lift or 0) - (Overworld.heightAt(c.X, c.Z) + 2)
+			check(gap >= 0.05 and gap <= 2, string.format("reserved %s floor sits on the terrain (gap %.1f)", id, gap))
+		end
 	end
 end
 -- Arena entrance faces (ArenaFaces): unset keeps the original north layout exactly; the other faces rotate it.
