@@ -10,6 +10,26 @@ type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, 
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit? }
 local flights: { [number]: Flight } = {}
+-- The server owns every boss root at all times (Studio queue 22c, 8 Dec 2026: the Titan's root was owned by the player's
+-- client, moved in steps with no velocity, and froze his stride). Anchoring a part drops SetNetworkOwner(nil); unanchored
+-- again, automatic ownership hands it to the nearest player, whose client could then move the boss. Every path that
+-- unanchors a boss root calls Motion.own straight after, and AIService's tick calls Motion.holdOwner as the backstop.
+function Motion.own(root: BasePart)
+	if not root.Anchored then pcall(root.SetNetworkOwner, root, nil) end
+end
+-- The backstop: re-asserts server ownership of an unanchored boss root that a player owns or that is back on automatic
+-- ownership, and counts each catch in the model's AsuraOwnerReasserts (0 once every unanchor path calls Motion.own).
+function Motion.holdOwner(e: any): boolean
+	local root = e.Root
+	if root.Anchored or not root:IsDescendantOf(Workspace) then return false end
+	local ok, owner = pcall(root.GetNetworkOwner, root)
+	local okAuto, auto = pcall(root.GetNetworkOwnershipAuto, root)
+	if ok and owner == nil and okAuto and not auto then return false end
+	pcall(root.SetNetworkOwner, root, nil)
+	local count = e.Model:GetAttribute("AsuraOwnerReasserts")
+	e.Model:SetAttribute("AsuraOwnerReasserts", (if type(count) == "number" then count else 0) + 1)
+	return true
+end
 function Motion.clamp(id: number, point: Vector3): Vector3
 	local e = Characters.GetEntity(id)
 	local bossId = e and e.Model:GetAttribute("AsuraEncounter")
@@ -210,6 +230,7 @@ function Motion.cancel(id: number)
 	local flight, e = flights[id], Characters.GetEntity(id)
 	if flight and e then
 		if e.Fighter.State ~= "KO" then e.Root.Anchored = flight.Anchored end
+		Motion.own(e.Root)
 		e.Root.AssemblyLinearVelocity = Vector3.zero
 	end
 	flights[id] = nil

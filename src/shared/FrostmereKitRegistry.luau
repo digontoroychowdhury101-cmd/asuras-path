@@ -141,6 +141,9 @@ return {
 		["Frost_Lantern__Snow"] = { MeshId = "rbxassetid://79052182608255", Asset = "rbxassetid://104243930670122", ColorMap = "rbxassetid://118976472756070", NormalMap = "rbxassetid://86569243418513", RoughnessMap = "rbxassetid://93738889952544", MetalnessMap = "rbxassetid://76747879741100", center = { 0.0, 5.68, 0.0 } },
 		["Frost_Lantern__Stone"] = { MeshId = "rbxassetid://113209514085585", Asset = "rbxassetid://104243930670122", ColorMap = "rbxassetid://118467012024188", NormalMap = "rbxassetid://132049253765106", RoughnessMap = "rbxassetid://78464860274095", MetalnessMap = "rbxassetid://76747879741100", center = { 0.01, 6.35, 0.1 } },
 	},
+	["Frost_Lantern_One"] = {
+		["Frost_Lantern_One__Stone"] = { MeshId = "rbxassetid://110210870757066", Asset = "rbxassetid://130196850275225", ColorMap = "rbxassetid://88666178213908", NormalMap = "rbxassetid://108351817465918", RoughnessMap = "rbxassetid://115686654285019", MetalnessMap = "rbxassetid://137610709576928", center = { 0.0, 6.13, 0.0 } },
+	},
 	["Frost_Obs_Armillary"] = {
 		["Frost_Obs_Armillary__Bronze"] = { MeshId = "rbxassetid://125887237386420", Asset = "rbxassetid://132407296012278", ColorMap = "rbxassetid://79014389031850", NormalMap = "rbxassetid://127898791179238", RoughnessMap = "rbxassetid://125082806230539", MetalnessMap = "rbxassetid://112677337245054", center = { 11.26, 16.38, 4.09 } },
 		["Frost_Obs_Armillary__Ice"] = { MeshId = "rbxassetid://115189924923897", Asset = "rbxassetid://132407296012278", ColorMap = "rbxassetid://136481252078237", NormalMap = "rbxassetid://109822933656510", RoughnessMap = "rbxassetid://90984517213220", MetalnessMap = "rbxassetid://77142788450127", center = { 2.51, 12.44, -0.75 } },

@@ -65,12 +65,13 @@ local shared = {
 	Simulation = { StrikeGeometry = Strike, WeaponSchema = Weapons },
 	Shared = {
 		PresentationAssets = Assets,
+		SfxCues = require("../src/shared/SfxCues"),
 		QuestRules = { Guard = "Fo01_A" },
 		WorldDefinitions = { regionAt = function() return region end },
 		EnvironmentProfiles = { acoustics = function() return "Open" end },
 		Overworld = { Vesperhold = { X = 0, Y = 0, Z = 0, Yaw = 0 }, Nodes = {
 			S4_LakeMargin = { Position = Vector3.zero }, G3_Crossing = { Position = Vector3.zero },
-		} },
+		}, Courts = { AzureWyrm = { Arena = { Center = Vector3.new(0, 0, 100000) }, Floor = 0 } } }, -- the crown sits far off: no summit wind here
 		VesperholdLayout = { Firelight = {} },
 		ShenLakeRules = { PhaseAttribute = "AsuraShenLakePhase" },
 		LandmarkLayout = {
@@ -140,6 +141,7 @@ local controllers = table.clone(environment) :: any
 controllers.script = { Parent = {
 	SpatialAudio = Audio, CombatVfx = presentation, CombatFeedback = presentation, WeaponTrails = presentation,
 	SkinWeaponFx = presentation, EnemyDissolve = presentation, FighterAnimations = presentation,
+	Footsteps = { start = noop, stop = noop },
 } }
 local GameFeel = load("GameFeelController", controllers)
 local Soundscape = load("SoundscapeController", controllers)

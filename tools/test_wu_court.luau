@@ -112,6 +112,23 @@ check("eight tall piers, four snapped piers and two taller gate piers", tall == 
 check("two flush segmented circles and eight non-solid rays inside", inlaysInside and circles == 48 and rays == 8)
 check("fallen armillary and three upright plinth tiers on the east", cylinders == 3 and balls == 1)
 
+-- The uploaded Starless Observatory kit dresses the primitives (BossArenas keeps each primitive as the hidden collider).
+local Registry = require("../src/shared/LandmarkKitRegistry") :: any
+local named, unknown, ribs, ribsLoose, scales = 0, 0, 0, 0, true
+for _, piece in pieces do
+	if piece.Landmark then
+		named += 1
+		if Registry[piece.Landmark] == nil then unknown += 1 end
+		scales = scales and (piece.LandmarkScale or 1) > 0.5 and (piece.LandmarkScale or 1) < 1.25
+	end
+	if piece.Name == "ObservatoryRib" then
+		ribs += 1
+		if piece.Solid or piece.Landmark ~= "Observatory_RibBroken" then ribsLoose += 1 end
+	end
+end
+check("every pier, the gate piers and the armillary wear a registered kit piece", named == 12 + 2 + 1 + ribs and unknown == 0 and scales)
+check("eight broken non-solid ribs spring from the whole piers", ribs == 8 and ribsLoose == 0)
+
 local region = O.Regions.GoldenRavine.Bounds
 local westEdge = region.Center.X - region.Size.X / 2
 local stream

@@ -98,6 +98,13 @@ Assets.Audio = {
 	Voice_Opening_2 = "rbxassetid://73913776420918",
 	Voice_Opening_3 = "rbxassetid://98789531685352",
 	Voice_Opening_4 = "rbxassetid://100419246892003",
+	-- ElevenLabs sound effects (outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md). Ids come from
+	-- assets/SFX_AUDITIONS_UPLOADED.json; the footstep slices are listed in SfxCues.
+	Deathblow = "rbxassetid://128601330262161",
+	TelegraphDeflect = "rbxassetid://125898685756737",
+	StepsStone = "rbxassetid://107554569132087",
+	StepsSnow = "rbxassetid://86235133380319",
+	StormHeightWind = "rbxassetid://126507864916852",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).

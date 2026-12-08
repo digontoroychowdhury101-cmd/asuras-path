@@ -534,6 +534,12 @@ function Overworld.crownDressing(court: any): { any }
 	end
 	return list
 end
+-- The Starless Observatory kit as VesperholdKit.place stands it, measured in Studio on 8 Dec (queue item 24a,
+-- work/wu_anim/probe_obs.luau). place centres each piece's footprint on its foot, and the import mirrors Blender X. In the
+-- placed model the snapped pier's shaft stands at OBS_STUMP, with its fallen drum lying toward OBS_SPILL_YAW. The broken rib
+-- springs from OBS_SPRING and runs toward OBS_RIB_YAW. Yaws are degrees about +Y; 0 is +X.
+local OBS_STUMP, OBS_SPILL_YAW = { 8.85, -7.54 }, -139.6
+local OBS_SPRING, OBS_RIB_YAW = { 16.17, -0.69 }, -177.6
 function Overworld.observatoryDressing(court: any): { any }
 	local c, s, F, pal = court.Arena.Center, court.Arena.Size, court.Floor, court.Palette
 	local hx, hz, ring = s.X / 2, s.Z / 2, Overworld.CourtRing
@@ -552,15 +558,26 @@ function Overworld.observatoryDressing(court: any): { any }
 		{ 79, pz, 24 }, { 19, pz, 64 }, { -42, pz, 64 }, { -102, pz, 64 },
 	} do
 		local x, z, h = c.X + pier[1], c.Z + pier[2], pier[3]
-		add("ObservatoryPier", { 14, h, 14 }, x, Overworld.heightAt(x, z) + 1 + h / 2, z, 0, "Slate",
-			if h == 64 then pal.Masonry else pal.Soot)
+		local ground, whole = Overworld.heightAt(x, z) + 1, h == 64
+		-- A whole pier stands the kit's Observatory_Pier; a short one its snapped stump, turned so the fallen drum spills away from the court.
+		local out = math.deg(math.atan2(-pier[2], pier[1]))
+		add("ObservatoryPier", { 14, h, 14 }, x, ground + h / 2, z, 0, "Slate", if whole then pal.Masonry else pal.Soot, {
+			Landmark = if whole then "Observatory_Pier" else "Observatory_PierSnapped",
+			LandmarkScale = h / (if whole then 65.4 else 40.3), LandmarkYaw = if whole then 0 else out - OBS_SPILL_YAW,
+			LandmarkAnchor = if whole then nil else OBS_STUMP,
+		})
+		if whole then -- a broken dome rib springs from each whole pier's crown toward the court's middle
+			add("ObservatoryRib", { 1, 0.2, 1 }, x, ground + h + 0.1, z, 0, "Slate", pal.Masonry,
+				{ Solid = false, Landmark = "Observatory_RibBroken", LandmarkYaw = out + 180 - OBS_RIB_YAW, LandmarkAnchor = OBS_SPRING })
+		end
 	end
 
 	local door = court.Gate.Placement
 	for _, side in { -1, 1 } do
 		local x, z = door.X - ring - 7, door.Z + side * 24
-		add("ObservatoryGatePier", { 14, 76, 14 }, x, F + 37, z, 0, "Slate", pal.Masonry)
-		add("ObservatoryBanner", { 0.2, 20, 8 }, x - 7.1, F + 48, z, 0, "Fabric", pal.Cloth, { Solid = false })
+		add("ObservatoryGatePier", { 14, 76, 14 }, x, F + 37, z, 0, "Slate", pal.Masonry,
+			{ Landmark = "Observatory_Pier", LandmarkScale = 76 / 65.4 })
+		add("ObservatoryBanner", { 0.2, 20, 8 }, x - 8.9, F + 48, z, 0, "Fabric", pal.Cloth, { Solid = false })
 	end
 
 	local function inlay(name: string, ax: number, az: number, bx: number, bz: number, width: number)
@@ -587,7 +604,8 @@ function Overworld.observatoryDressing(court: any): { any }
 	add("ArmillaryPlinth", { 5, 30, 30 }, x, y + 6.5, z, 0, "Slate", pal.Masonry, { Shape = "Cylinder", Roll = 90 })
 	add("ArmillaryPlinth", { 2, 24, 24 }, x, y + 10, z, 0, "Metal", pal.Bronze, { Shape = "Cylinder", Roll = 90 })
 	local ballZ = z + 34
-	add("FallenArmillary", { 24, 24, 24 }, x + 5, Overworld.heightAt(x + 5, ballZ) + 13, ballZ, 0, "Metal", pal.Bronze, { Shape = "Ball" })
+	add("FallenArmillary", { 24, 24, 24 }, x + 5, Overworld.heightAt(x + 5, ballZ) + 13, ballZ, 0, "Metal", pal.Bronze,
+		{ Shape = "Ball", Landmark = "Observatory_Armillary" })
 	return list
 end
 

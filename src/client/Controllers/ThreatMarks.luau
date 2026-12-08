@@ -2,6 +2,7 @@
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath.Shared
 local ThreatCode = require(Shared.ThreatCode)
+local SfxCues = require(Shared.SfxCues)
 local Effects = require(Shared.EffectsPreference)
 local Audio = require(script.Parent.SpatialAudio)
 local WorldState = require(script.Parent.WorldStateController)
@@ -21,7 +22,10 @@ type Mark = {
 	Anchor: Part?,
 }
 type MarksByAnswer = { [Answer]: Mark }
-type View = { State: WorldState.WorldState, Marks: { [WorldState.Entity]: MarksByAnswer }, Cap: number, CapRamp: ThreatCode.Ramp }
+-- Clock: seconds of updates so far. SoundedAt: when each enemy last sounded a mark, on that clock; an answer that
+-- flickers within SfxCues.MarkGap shows again but stays quiet.
+type View = { State: WorldState.WorldState, Marks: { [WorldState.Entity]: MarksByAnswer }, Cap: number, CapRamp: ThreatCode.Ramp,
+	Clock: number, SoundedAt: { [WorldState.Entity]: number } }
 
 local ThreatMarks = {}
 local RANGE = 70
@@ -144,10 +148,12 @@ local function remove(mark: Mark)
 end
 
 function ThreatMarks.new(state: WorldState.WorldState): View
-	return { State = state, Marks = {}, Cap = 1, CapRamp = ThreatCode.newRamp(1) }
+	return { State = state, Marks = {}, Cap = 1, CapRamp = ThreatCode.newRamp(1), Clock = 0,
+		SoundedAt = setmetatable({}, { __mode = "k" }) :: any }
 end
 
 function ThreatMarks.update(view: View, dt: number)
+	view.Clock += dt
 	local own = view.State:Own()
 	local origin = own and own.Root and own.Root.Position
 	for _, entity in view.State.Entities do
@@ -195,7 +201,12 @@ function ThreatMarks.update(view: View, dt: number)
 		end
 		if desired and root and not marks[desired] then
 			local mark = build(entity, root, desired)
-			mark.Sound = Audio.play(ThreatCode.Marks[desired].SoundKey, root, 0.45, false, 1, 2)
+			local now = view.Clock
+			local last = view.SoundedAt[entity]
+			if not last or now - last >= SfxCues.MarkGap then
+				view.SoundedAt[entity] = now
+				mark.Sound = Audio.play(ThreatCode.Marks[desired].SoundKey, root, 0.45, false, 1, 2)
+			end
 			marks[desired] = mark
 		end
 	end

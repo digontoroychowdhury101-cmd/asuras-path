@@ -219,8 +219,10 @@ function Controller.OnEvent(self: GameFeel, event: any)
  elseif damage then
   local weapon=if source and source.Snapshot then source.Snapshot.Weapon else ""
   local stone=weapon=="CalamityBoneCleaver" or (source and source.Model:FindFirstChild("ColossalWarhammer",true)~=nil)
-  local impact=Audio.id("HeavyImpactArmour")~="" and (kind=="Armored" or ((kind=="Hit" or kind=="CounterHit") and heavyStrike(source,event.Time)))
-   and playSlice(self,"HeavyImpactArmour",0.75,point)
+  -- A deathblow has its own event and no Hit with it: its finisher sound stands in for the generic hit (TIMING_CONTRACT 5.5).
+  local impact=(kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))
+   or (Audio.id("HeavyImpactArmour")~="" and (kind=="Armored" or ((kind=="Hit" or kind=="CounterHit") and heavyStrike(source,event.Time)))
+   and playSlice(self,"HeavyImpactArmour",0.75,point))
   if stone or weapon=="Unarmed" or kind=="Armored" then
    self.Vfx:burst(point,direction,Color3.fromRGB(192,173,142),22,26)
    if not impact then Audio.at(if stone then "GithubHeavyImpact" elseif kind=="Armored" then "Clash" else "GithubLightImpact",point,0.75) end

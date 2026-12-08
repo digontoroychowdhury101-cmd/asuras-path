@@ -54,6 +54,7 @@ The loop takes this card as soon as its current card is done.
   - No change to the duel queue, ranks or duel rewards.
   - The panel's layout belongs to the UI session. If it needs more than the server's message, hand it off.
 - **Evidence:**
+  - **Studio, queue item 25 (8 Dec 2026, Development as v486, one player, build edc49d66, digest 852804250 before and after; under load):** `tools/probes/p_01_wagers_closed.luau` printed PASS, with its client block run through execute_luau in Client mode at Stage "wager". A spectator's wager gets the exact refusal, Qi is unchanged, and no wager record is made. The refresh lists the closed duel with the same message. A winning Pending wager returns exactly its stake (its item 7).
   - Switch: `ArenaRules.WagersEnabled=false`. `WagerService` refuses a wager before any escrow, and the balcony panel always reads "Wagers are closed." with `open=false`. The wager code, the ledger store and schema 4 are kept.
   - Refunds: every Pending stake is refunded in full on match end, on `Recover` (the 5 s loop and each join) and on `Close`. Settled records are untouched. A record already settled pays nothing a second time.
   - Tests: `test_wagers_closed` 10/0, colosseum runtime 135/0, progression runtime 193 checks, `verify_all` SUCCESS. Only wager checks changed in both guard suites, and each removed payout check has a refund or refusal check in its place.
@@ -217,6 +218,8 @@ The loop takes this card as soon as its current card is done.
      - the six commits that edited `Bootstrap.server` with no OK from the UI session recorded: 1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672 and c59fb4d. The lead has asked the UI session to look at them; record its answer.
 - **Boundaries:** no `src` change. A probe that fails becomes a Rework note on its card for the creator.
 - **Evidence:** (4 Dec, expansion loop; in progress)
+  - Items 2 and 3, probes ready (8 Dec, Sonnet subagents; Studio owed): `tools/probes/m3_01_walls_textfit.luau` is a client probe that measures `PlayerGui.HiddenWallNote` (Card, Title, Lines: TextFits or TextBounds inside AbsoluteSize). Inject it before `m3_01_walls.luau`, because the server probe closes the note about 0.2 s after reading. `m4_05_entrance.luau` gains a per-frame trace of the bosses through the shot, plus 1 s (rows over 0.05 studs, a summary of the biggest step with state, anchored, velocity and attack flag). Its client Intro watcher now attaches whether or not AsuraEncounter is already set, and also hooks Animator.AnimationPlayed.
+  - Item 1 done (queue item 25 (8 Dec 2026, Development as v486, one player, build edc49d66, digest 852804250 before and after; under load)): the P-01, M1-09 and M1-10 probes each printed PASS; Evidence is on each card. Items 2 (M3-01's rerun and stills) and 3 (M4-05 item 4) are still owed.
   - Item 4 done: M2-03's Evidence gains a dated update for 758ce4f (`HP_SCALE` 16, `PACKET_VERSION` 6, every boss at x1.2 and x1.4). `test_party_scaling` reruns 134/0.
   - Item 5 done: the 255 is real. The top-level block prints 160 and the M4-04 block 95, and the runner shows only the last line. Recorded on M4-04.
   - Item 6 settled: the creator said "Yes" to 4e73cb6 (D14). The UI session gave its OK for the six `Bootstrap.server` edits (1d3148f, ff4b32d, a1b07e7, d9a3611, 8966672, c59fb4d) on 4 Dec. Neither needs a `CREATOR_REVIEW.md` question now.
@@ -607,6 +610,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - A bead count on screen is a hand-off to the UI session.
   - No new saved count. That would be pillar shards, which the creator did not choose.
 - **Evidence:**
+  - **Studio, queue item 25 (8 Dec 2026, Development as v486, one player, build edc49d66, digest 852804250 before and after; under load):** `tools/probes/m1_09_vow_beads.luau` printed PASS. 3 beads: a rest refills health with +0 max HP and +0 posture. 4 beads: +6 max HP and +3 posture. The ranked stat view (on a copied record) drops both bonuses.
   - `ProgressionRules.VowBeads` holds the numbers (4 beads a step, 6 steps, +6 health and +3 posture a step). `ProfileStore.DeriveStats` counts the `world.minibosses` flags, so the save is unchanged. Ranked views drop `world`, so duels carry no beads.
   - `test_vow_beads` 39/0 and `verify_all` SUCCESS. Review: PASS.
   - Live-server probe on copies of `DefaultSouls`, never a real record: 3 beads gave +0/+0 and 4 beads gave +6/+3. No console error beyond the baseline.
@@ -628,6 +632,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   4. `test_combat_*`, `test_perilous_guard` and `test_shen_*` show no diff and pass. If one must change, set `Needs creator` first.
 - **Boundaries:** combat rules only. No change to Essence amounts, rewards or the save.
 - **Evidence:**
+  - **Studio, queue item 25 (8 Dec 2026, Development as v486, one player, build edc49d66, digest 852804250 before and after; under load):** `tools/probes/m1_10_finisher_credit.luau` printed PASS. Live burn ticks leave the finish intact and the finisher gets the only KO. A burn alone credits BurnSource once.
   - The burn tick no longer KOs a foe in `DeathblowVictim`; the finish's end KOs it and credits `DeathblowPartner`.
   - `test_finisher_credit` 14/0 covers all three acceptance cases plus a burn that drops a finished foe to 0 inside the window. `verify_all` SUCCESS, and `test_combat_*`, `test_perilous_guard` and `test_shen_*` have no diff. Review: PASS.
   - The race is a timing case, so it is covered by the suite on the real `CombatRules`. In Play the patched module loaded with no console error beyond the baseline.

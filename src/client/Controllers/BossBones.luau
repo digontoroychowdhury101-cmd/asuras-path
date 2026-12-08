@@ -20,7 +20,7 @@ type Link = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Flex = { Bone: Bone, Role: string, Weight: number, Rest: CFrame }
 type Session = { Skin: Model, Actor: Model, Root: BasePart, Links: { Link }, Gait: number, Resting: boolean, Profile: Map.Gait?, Flex: { Flex }, Hips: Bone?, HipsRest: CFrame,
 	Hover: Map.Hover?, Heave: Bone?, HeaveRest: CFrame, Air: number,
-	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean }
+	Aloft: boolean, Changed: number, Attack: string?, AttackAt: number, Fresh: boolean, Track: Map.Track }
 local sessions: { [Model]: Session } = {}
 local waiting: { [Model]: boolean } = {}
 local clock = 0
@@ -58,7 +58,7 @@ local function build(skin: Model, map: { Map.Link }, profile: Map.Gait?, hover: 
 	return { Skin = skin, Actor = actor, Root = root, Links = links, Gait = 0, Resting = false, Profile = profile, Flex = flex,
 		Hips = hips, HipsRest = if hips then root.CFrame:ToObjectSpace(hips.WorldCFrame) else CFrame.identity,
 		Hover = hover, Heave = heave, HeaveRest = if heave then root.CFrame:ToObjectSpace(heave.WorldCFrame) else CFrame.identity, Air = 0,
-		Aloft = false, Changed = -math.huge, Attack = nil, AttackAt = -math.huge, Fresh = true }
+		Aloft = false, Changed = -math.huge, Attack = nil, AttackAt = -math.huge, Fresh = true, Track = {} }
 end
 
 local function rest(s: Session)
@@ -69,6 +69,7 @@ local function rest(s: Session)
 	if s.Heave then s.Heave.Transform = CFrame.identity end
 	s.Air = 0
 	s.Fresh, s.Changed = true, -math.huge -- back in range, the first frame records the state without a landing or take-off
+	table.clear(s.Track)
 end
 
 local function step(dt: number)
@@ -96,14 +97,27 @@ local function step(dt: number)
 		s.Resting = false
 		local scale = math.max(s.Actor:GetScale(), 0.1)
 		local velocity = s.Root.AssemblyLinearVelocity
-		local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude / scale
 		local profile = s.Profile
+		-- a measured gait (CreatureBones.Gaits Measured) paces the stride by the root's actual travel, not its velocity
+		local measured = if profile then profile.Measured else nil
+		local ground = Vector3.new(velocity.X, 0, velocity.Z)
+		if measured and s.Root.Anchored then
+			-- a leap, orbit or teleport flies the anchored body (BossMotion): the legs do not run through the air, and the
+			-- landing starts a fresh window rather than counting the flight as a stride
+			table.clear(s.Track)
+			ground = Vector3.new(0, 0, 0)
+		elseif measured then
+			local at = s.Root.Position / scale
+			local vx, vz = Map.measure(measured, s.Track, clock, at.X, at.Z)
+			ground = Vector3.new(vx, 0, vz) * scale
+		end
+		local speed = ground.Magnitude / scale
 		local stride
 		if profile then
 			-- the planted foot keeps pace with the ground; walking backwards runs the wave backwards
 			local rate
 			rate, stride = Map.cadence(profile, speed)
-			s.Gait += dt * rate * (if velocity:Dot(s.Root.CFrame.LookVector) < 0 then -1 else 1)
+			s.Gait += dt * rate * (if (if measured then ground else velocity):Dot(s.Root.CFrame.LookVector) < 0 then -1 else 1)
 		else
 			s.Gait += dt * speed * 0.9
 			stride = math.clamp(speed / 10, 0, 1)

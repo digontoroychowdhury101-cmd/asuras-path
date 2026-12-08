@@ -216,7 +216,7 @@ end
 
 -- Lamp heads of merged lanterns (one MeshPart, no __Glow sub): the glass centre in studs from the mesh centre.
 local LAMP_HEADS: { [string]: Vector3 } = {
-	Frost_Lantern_One__Stone = Vector3.new(0.01, 2.93, 0.1),
+	Frost_Lantern_One__Stone = Vector3.new(0, 2.93, -0.1),
 }
 
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.

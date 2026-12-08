@@ -82,12 +82,29 @@ for _, fixture in {
 			and (hinge.UpVector - frame.UpVector).Magnitude < 0.01)
 	end
 
+	local anchor = model:FindFirstChild("BellPromptAnchor")
+	if id == "MourningBell" then -- its prompt waits at chest height a stud past the porch mouth, still while the bell swings
+		check(id .. " PromptAnchor names a part on the model", model:GetAttribute("PromptAnchor") == "BellPromptAnchor"
+			and anchor ~= nil and anchor:IsA("BasePart") and anchor.Parent == model)
+		if anchor and anchor:IsA("BasePart") then
+			check(id .. " anchor sits 4.5 below the lip and 5 out of the porch", (anchor.Position - (frame * CFrame.new(0, -4.5, -5)).Position).Magnitude < 0.01)
+			check(id .. " anchor neither collides nor shows", anchor.Anchored and not anchor.CanCollide and not anchor.CanQuery and anchor.Transparency == 1)
+		end
+	else
+		check(id .. " keeps its prompt on the bell", anchor == nil and model:GetAttribute("PromptAnchor") == nil)
+	end
+
 	local built = service.Build.Piece({ Id = "Ossuary_" .. id, Piece = pieceId, X = 20, Z = -12,
 		Sink = 0, Scale = 1, Yaw = 90, Class = "Landmark", Tier = "Hero" }, 80)
 	local builtSwing = built:FindFirstChild("Swing")
 	check(id .. " placeholder build returns a tagged model", built:IsA("Model") and built:HasTag("OssuaryBell"))
 	check(id .. " placeholder part is under Swing", builtSwing ~= nil and builtSwing:IsA("Model")
 		and builtSwing:FindFirstChildWhichIsA("BasePart") ~= nil)
+	if id == "MourningBell" then -- yaw 90 faces the porch west, so the anchor stands 5 west of the bell at x 20
+		local builtAnchor = built:FindFirstChild("BellPromptAnchor")
+		check(id .. " placed anchor faces out of the porch", builtAnchor ~= nil and builtAnchor:IsA("BasePart")
+			and math.abs(builtAnchor.Position.X - 15) < 0.01 and math.abs(builtAnchor.Position.Z + 12) < 0.01 and math.abs(builtAnchor.Position.Y - 75.5) < 0.01)
+	end
 end
 
 print(string.format("test_ossuary_bell_wiring: %d passed, %d failed", passed, failed))

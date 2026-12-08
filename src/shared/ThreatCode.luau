@@ -20,7 +20,7 @@ local function mark(shape: Shape, rgb: { number }, soundKey: string): Mark
 end
 
 ThreatCode.Marks = table.freeze({
-	Deflect = mark("ClosedRing", { 226, 176, 83 }, "Bell"),
+	Deflect = mark("ClosedRing", { 226, 176, 83 }, "TelegraphDeflect"), -- ElevenLabs, 8 Dec 2026 (SFX_AUDITIONS.md)
 	Dodge = mark("BrokenRing", { 244, 241, 230 }, "ShenJadeChime"),
 	Clear = mark("BarredRing", { 156, 153, 148 }, "BasinGong"),
 } :: { [Answer]: Mark })

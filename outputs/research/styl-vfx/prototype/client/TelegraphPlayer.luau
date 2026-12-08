@@ -196,7 +196,9 @@ function Player:step()
 	local x, _, z = engine.position()
 	local ended: { { any } } = {}
 	for id, live in self._live :: { [number]: Live } do
-		local elapsed = if self._pin then self._pin else now - live.Cue.Start
+		-- A cancelled telegraph holds the moment it was cancelled while it fades: a wave cancelled just before impact
+		-- must not show its front during the fade (agy code review, 8 Dec 14:30).
+		local elapsed = if self._pin then self._pin elseif live.CancelAt then live.CancelAt - live.Cue.Start else now - live.Cue.Start
 		local sample = T.sample(live.Cue.Spec, elapsed)
 		local gone = false
 		if live.CancelAt then

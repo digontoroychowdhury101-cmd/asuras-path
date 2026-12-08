@@ -575,7 +575,8 @@ Directions use the compass: north is -Z, as `SakuraCompass` shows it. Some code 
   - `tools/test_overworld_terrain.luau` section 20 checks the grades, the beds, the steps, the paint, a level ledge and clear sight lines from the ledge to the court, the tower and the terrace lantern.
   - The terrace lantern is the view home. No crest is cut for the Bamboo Shrine. The ledge's sight lines clear the ground by only 4.6 to 8.6 studs, so anyone dressing the ledge later must keep them open.
   - The find is canon-world's chapter watcher's slate (`NarrativeCatalog.Finds.OssuaryLookout`). It is a read find, not a POI. `FindSites` and `FindService` raise it on the ledge as a ProximityPrompt ("Read"), and `tools/test_find_sites.luau` checks the site against the catalog and the ground.
-  - The ledge lantern is `Frost_Lantern_One`: the Frost_Lantern baked into one MeshPart, since Snowfields takes no more (`tools/blender/overworld/frost_lantern_one.py`). Its night light hangs on a LampHead attachment (`SliceDressingService`). Bake, upload and placement are owed.
+  - The ledge lantern is `Frost_Lantern_One`: the Frost_Lantern baked into one MeshPart, since Snowfields takes no more (`tools/blender/overworld/frost_lantern_one.py`). Its night light hangs on a LampHead attachment (`SliceDressingService`). The bake passed and was accepted (10:52; `captures/kit/frost-lantern-one/CHECKLIST.md`). Uploaded 8 Dec (model 130196850275225, one MeshPart, 740 tris; the glass glows through an emissive mask, AsuraForestFinish entry 88666178213908) and placed on the ledge just east of the slate at (-2004, -4440). Owed in Studio (6c): the light and the glass glow at dusk, and the look from the way.
+  - **Budget:** after the ledge placement, Snowfields sits at 2,999 of its 3,000 MeshParts. The next Snowfields piece must merge or remove one first.
 
 **What the route relies on (for the landmark loop):**
 

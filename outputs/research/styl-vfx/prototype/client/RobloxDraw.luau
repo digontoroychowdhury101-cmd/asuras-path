@@ -1,12 +1,15 @@
 --!strict
 -- ModuleScript: ReplicatedStorage/StylVfxProto/Client/RobloxDraw
 -- Draws one slam telegraph on this client: a dark-backed ring at the hit radius, a fill that reaches the ring on the
--- impact frame, a shock ring after it (for a wave, the moving front drawn as wide as its hit band), and the STYL-authored layers in Templates.GroundSlam (Windup, Impact,
--- Recovery). Everything here is made on the client, so nothing replicates or streams; TelegraphPlayer destroys it.
+-- impact frame, a shock ring after it, and the STYL-authored layers in Templates.GroundSlam (Windup, Impact,
+-- Recovery). A wave (a spec with a Speed) draws WaveLook instead of the full fill: an origin disc, a faint band over
+-- the ground the front has yet to cross, and the front in the fill colour. Everything here is made on the client, so
+-- nothing replicates or streams; TelegraphPlayer destroys it.
 local Shared = (script.Parent :: Instance).Parent:WaitForChild("Shared")
 local EmitPlan = require(Shared:WaitForChild("EmitPlan")) :: any
 local GroundTone = require(Shared:WaitForChild("GroundTone")) :: any
 local Telegraph = require(Shared:WaitForChild("SlamTelegraph")) :: any
+local WaveLook = require(Shared:WaitForChild("WaveLook")) :: any
 local Players = game:GetService("Players")
 
 local Draw = {}
@@ -38,7 +41,10 @@ export type Options = {
 	-- Sign of the second Bezier handle; flips if a build of Roblox measures CurveSize1 the other way.
 	Handle1Sign: number?,
 }
-type Ring = { Attachments: { Attachment }, Beams: { Beam }, Radius: number }
+-- Flat: the ribbon's width runs out from the centre, so the band lies on the ground. Otherwise it follows
+-- options.RibbonUp: the width stands up, which reads as a line on the narrow slam rings but as a wall on a wide band
+-- (item 20, 8 Dec 14:30: the hammer's front and ahead band stood up as cylinder walls).
+type Ring = { Attachments: { Attachment }, Beams: { Beam }, Radius: number, Flat: boolean }
 
 local function part(name: string, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -60,8 +66,8 @@ local function arcFrame(radius: number, angle: number, ribbonUp: boolean): CFram
 	return CFrame.fromMatrix(Vector3.new(c * radius, 0, s * radius), Vector3.new(-s, 0, c), secondary)
 end
 
-local function ring(base: BasePart, name: string, radius: number, width: number, color: Color3, zOffset: number, options: Options): Ring
-	local ribbonUp = options.RibbonUp ~= false
+local function ring(base: BasePart, name: string, radius: number, width: number, color: Color3, zOffset: number, options: Options, flat: boolean?): Ring
+	local ribbonUp = not flat and options.RibbonUp ~= false
 	local attachments: { Attachment } = {}
 	for i = 0, 3 do
 		local a = Instance.new("Attachment")
@@ -90,7 +96,7 @@ local function ring(base: BasePart, name: string, radius: number, width: number,
 		b.Parent = base
 		beams[i] = b
 	end
-	return { Attachments = attachments, Beams = beams, Radius = radius }
+	return { Attachments = attachments, Beams = beams, Radius = radius, Flat = flat == true }
 end
 
 local function resize(r: Ring, radius: number, options: Options)
@@ -98,7 +104,7 @@ local function resize(r: Ring, radius: number, options: Options)
 		return
 	end
 	r.Radius = radius
-	local ribbonUp = options.RibbonUp ~= false
+	local ribbonUp = not r.Flat and options.RibbonUp ~= false
 	for i, a in r.Attachments do
 		a.CFrame = arcFrame(radius, (i - 1) * math.pi / 2, ribbonUp)
 	end
@@ -299,7 +305,9 @@ function Draw.new(options: Options): (cue: any) -> any
 		disc.CFrame = base.CFrame * CFrame.Angles(0, 0, math.pi / 2)
 		local back = ring(base, "Back", radius, BACK_WIDTH, BACK, 0.3, options)
 		local core = ring(base, "Core", radius, CORE_WIDTH, CORE, 0.6, options)
-		local wave = ring(base, "Wave", radius, WAVE_WIDTH, WAVE, 0.9, options)
+		local wave = ring(base, "Wave", radius, WAVE_WIDTH, if spec.Speed then fillColor else WAVE, 0.9, options, spec.Speed ~= nil)
+		-- A wave's faint band over the ground its front has yet to cross: one flat ring as wide as the band.
+		local ahead = if spec.Speed then ring(base, "Ahead", radius, 1, fillColor, 0.1, options, true) else nil
 
 		local plan: { any } = {}
 		local linger = 0
@@ -328,24 +336,41 @@ function Draw.new(options: Options): (cue: any) -> any
 			local grow = 1 + 0.35 * insideK + 0.3 * s.Commit
 			paint(core, 1 - s.Edge, CORE_WIDTH * grow, CORE:Lerp(CORE_HOT, s.Commit))
 			paint(back, 1 - s.Edge * 0.7, BACK_WIDTH * grow, nil)
+			local look = WaveLook.frame(spec, s, tone)
+			if look then
+				-- A wave: the disc is the origin marker, and nothing is drawn behind the front.
+				local origin = look.Origin
+				if origin.Opacity <= 0.002 or origin.Radius <= 0.01 then
+					disc.Transparency = 1
+				else
+					disc.Size = Vector3.new(0.04, 2 * origin.Radius, 2 * origin.Radius)
+					disc.Transparency = 1 - origin.Opacity
+				end
+				local band = look.Ahead
+				if ahead and band.Opacity > 0.002 and band.Outer - band.Inner > 0.05 then
+					resize(ahead, (band.Inner + band.Outer) / 2, options)
+					paint(ahead, 1 - band.Opacity, band.Outer - band.Inner, nil)
+				elseif ahead then
+					paint(ahead, 1, 1, nil)
+				end
+				local front = look.Front
+				if front.Opacity > 0.002 then
+					resize(wave, front.Radius, options)
+					paint(wave, 1 - front.Opacity, front.Width, nil)
+				else
+					paint(wave, 1, WAVE_WIDTH, nil)
+				end
+				return
+			end
 			if s.Fill <= 0.002 or live <= 0.002 then
 				disc.Transparency = 1
 			else
 				local d = 2 * radius * s.Fill
 				disc.Size = Vector3.new(0.04, d, d)
-				-- Behind a wave's front the ground is safe again, so the fill thins as the front runs out.
-				local behind = if spec.Speed then 1 - 0.6 * s.Front / radius else 1
-				disc.Transparency = 1 - (tone.Base + tone.Gain * s.Fill) * live * behind
+				disc.Transparency = 1 - (tone.Base + tone.Gain * s.Fill) * live
 				disc.Color = if s.Phase == "Recovery" or s.Phase == "Done" then fillColor:Lerp(SCORCH, math.min(1, s.Fade * 2)) else fillColor
 			end
-			if spec.Speed then
-				if s.Front > 0 and s.Front < radius and live > 0.002 then
-					resize(wave, math.max(1, s.Front), options)
-					paint(wave, 0.2, 2 * Telegraph.WaveBand, nil)
-				else
-					paint(wave, 1, WAVE_WIDTH, nil)
-				end
-			elseif s.Wave > 0 and s.Wave < 1 then
+			if s.Wave > 0 and s.Wave < 1 then
 				resize(wave, radius * (0.92 + 0.28 * s.Wave), options)
 				paint(wave, 0.35 + 0.65 * s.Wave, WAVE_WIDTH * (1 - 0.6 * s.Wave), nil)
 			else

@@ -93,6 +93,6 @@ The Respite menu's Appearance route now opens a dedicated screen, `CharacterCust
 
 - **Parry cue:** the enemy plate's gold "PARRY!" ring reads `CombatSettings.Posture.DeflectWindow` plus `Plate.ReactionLead` (0.17 s). Today it turns gold 0.27 s before impact, so a press counts for reaction times from 0.17 to 0.27 s. The rule is recorded in Combat Systems' `TIMING_CONTRACT.md`.
 - **Open:** while `snapshot.Open` is true (a deflected attacker's recoil, or a dodged swing's recovery), the guard ring does not read as guarding, and the enemy plate shows a steady "OPEN" beside its posture bar.
-- **Clean evade:** an own `Evade` with Value > 0 reads "CLEAN EVADE · COUNTER" instead of "EVADED".
+- **Clean evade:** an own `Evade` with Value > 0 reads "CLEAN EVADE" instead of "EVADED". It does not name the counter: in Combat's 19b video (8 Dec) players read that as a landed hit. "COUNTER" shows only on the player's own `CounterHit`, at 48 px on an ink plate, at or below 0.42 of the screen height (further down the screen than the other callouts), clear of the area banner. It never replaces a live PARRY!, POSTURE BROKEN or perilous warning (`ContactCues.Counter`, `tools/test_counter_callout.luau`).
 - **Armoured hit:** an `Armored` contact pops its damage number (none when it dealt 0 health), and the attacker reads "ARMOURED · NO STAGGER".
 - All four are safe before the combat branch merges: the new fields are nil and the new event never arrives, so today's screens are unchanged. Tests: `test_enemy_bars` and `test_combat_contact`.

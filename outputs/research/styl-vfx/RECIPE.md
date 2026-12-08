@@ -23,6 +23,7 @@ Draft 1, 8 Dec 2026, 00:45 AEDT. Research for one decision: should boss owners a
 | Local regression | `work/bin/luau/luau.exe outputs/research/styl-vfx/prototype/test_slam_telegraph.luau` | 204 passed, 0 failed (193 before the dark-ground checks, 169 before the ColossalHammer checks, 153 before the ground-tone checks) |
 | Sandbox single-client | `work/styl-vfx-sandbox.rbxl` in its own Studio, window focused, 8 Dec 00:26 to 00:33 | Timing, cancel, respawn, accumulation, stream-out and phone-viewport captures, all below |
 | Sandbox single-client, second slot | The same sandbox, rebuilt from 515879e, 8 Dec 08:25 to 08:31 (queue item 13) | Phone re-capture of the dark fill (untimed, window not focused). Then, holding heavy.lock with the window focused: the ColossalHammer 60 fps run and a 6.5 s video for the agy audit. Results below |
+| Sandbox single-client, third slot | The same sandbox, rebuilt 14:27 from the working tree with the hammer look fix, 8 Dec 14:27 to 14:31 (queue item 20) | Phone re-capture, untimed, window not focused: the lighter bright fill on grass, basalt and clay, and the hammer's new look on all five grounds. Fill reads as intended; the hammer FAILED (upright rings). Results below |
 | Device check | none | Owed: a real phone at its lowest graphics level |
 | Two-player | none | Owed: the cue goes to all clients, but a second client has not been run |
 
@@ -60,7 +61,7 @@ The hammer is a wave, not a filled disc:
 What changed in the prototype:
 - **The contract.** `Telegraph.waveStruck` is the same test as the live rule. The Luau test checks they agree at every point of a grid: 41 time steps × 141 distances × 3 heights, with no disagreement.
 - **The server.** `SlamDirector` sweeps a wave every step from the previous elapsed time to now, so one long server step cannot jump the front past a player. It strikes each target once and records how far each hit fell from the front's arrival.
-- **The client.** During the windup, `RobloxDraw` shows the full 65-stud radius. After impact it draws the moving front 6 studs wide, as wide as its hit band, and thins the fill behind it.
+- **The client.** `RobloxDraw` draws a wave with `shared/WaveLook.luau` (8 Dec, after the agy review below). In the windup a disc at the boss's feet fills to a 6-stud ring on the impact frame, and a faint band covers the 65 studs the front will cross. After impact the front is drawn 6 studs wide, exactly its hit band. The faint band shrinks ahead of it, and nothing is drawn behind it.
 - **Measured in the sandbox** (8 Dec 08:29, window focused, holding heavy.lock, step 60.2 Hz, graphics quality 1). Ten hammers were fired 0.4 s apart, each centred 26 studs from the player at a different angle, so each front reaches the player 1 s after impact (`run_checks.py --only hammer`):
 
 | Measure | Median | Range |
@@ -260,7 +261,19 @@ The shape carries the timing for colour-blind players, not red: a ring the fill 
 
 **agy's eye check (8 Dec 12:48, `captures/agy-review-video2.md`):** PASS WITH ISSUES. The slam passes on where and when. The ColossalHammer wave fails on both: the red fill covers about 70% of the view and the cream front matches the sand. The fix is to clear the fill behind the front, use a non-sand front colour and mark the origin. The video predates the lighter fill.
 
-**Still to do:** a real phone, the eye check of the lighter fill on grass, basalt and clay (item 20's capture), and a comparison at graphics level 21.
+**The hammer's look, fixed offline (8 Dec 13:00, approved provisionally by the orchestrator on the creator's behalf).** These are look changes only. The frames, the hit rule and the server are unchanged. `shared/WaveLook.luau` decides what a wave draws, and `RobloxDraw` draws it:
+
+- **Origin.** A disc at the boss's feet fills to a 6-stud ring on the impact frame, which is when the hit starts there, so the slam's rule still holds. It clears as the front's inner edge leaves the centre, in about 7 frames, so it never shades ground behind the front.
+- **Ahead.** A faint band, at 0.6 of the fill's onset opacity, covers only the ground the front has yet to cross. Nothing is drawn behind the front.
+- **Front.** The front is the struck band exactly, `max(0, front - 3)` to `min(65, front + 3)` as `waveStruck` clamps it, so 6 studs wide except at the centre and the rim. It is 90% opaque, in the ground's fill colour rather than cream. It reaches at least 4.0:1 on every ground: sand 1.39 to 5.17, snow 1.37 to 9.82, grass 4.01, basalt 4.90 and clay 4.72.
+- **Trade-off.** On the three dark grounds the old cream front had more contrast (8.8 to 10.7). The fill colour was chosen so red alone means danger, and agy found the peach ring confusing. The item 20 capture checks the result.
+- **Area.** While the front runs, at most 17.6% of the disc is strongly marked. Before, all of it was.
+
+The Lune test checks each rule on every active frame, the clamped ends included, plus a cancel half way and a wave narrower than the disc: 243 passed. A code review by agy (8 Dec 14:30, `work/styl-vfx/agy-review-wave-code.md`, not committed) found the first version drew the front past both clamps and let the disc shade ground behind the front until frame 126. Both are fixed. agy's cross-check also found that a cancel just before impact let the front appear during the 9-frame fade, because the player kept sampling live time; a cancelled telegraph now holds its cancel moment while it fades (`TelegraphPlayer`, slams included), and a test that fails on the old player checks it (246 passed). Still open from that review: the 6-stud disc is unmarked between its growing edge and its ring during the windup.
+
+**Item 20 (8 Dec 14:27, sandbox, phone preset Samsung Galaxy A06, quality 1, 53 shots in `captures/readability-samsung-galaxy-a06-q01-grass`).** The lighter bright fill on grass, basalt and clay and the dark fill on sand and snow show as intended. The hammer failed in a way the offline test could not see. Its front and its ahead band stood up as cylinder walls instead of lying on the ground: `ring` puts each Beam's width along the attachments' SecondaryAxis, and with `RibbonUp` that axis is vertical. On the slam's narrow rings an upright ribbon reads as a line, but the 59-stud ahead band became a tall translucent wall that tinted the whole view. The wave's two rings are now flat (width along the radius); the slam's rings are unchanged. This needs a second capture (queued as 20b) before the hammer look is called done. On sand and snow the hammer took the bright fill, because the sandbox swatches are 52 studs wide and its ground samples sit 39 studs out on grass: a sandbox limit, not a rule.
+
+**Still to do:** the hammer's flat rings captured in Studio (20b), then a second agy pass at a higher frame rate; a real phone; and a comparison at graphics level 21.
 
 ## How the current game draws telegraphs
 
@@ -330,7 +343,7 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 - The second video (`work/styl-vfx/video2/`, 8 Dec 08:30, kept out of git) went to agy for review. It shows a ground slam with the dark fill on the sand pad, then a ColossalHammer whose front sweeps past the player. agy sampled it at 1 fps, so its review does not check the hit frames.
 - Seven stills from the second video (0.5, 1.5, 2.2, 3.0, 4.3, 5.2 and 6.3 s) were each checked: a plain default avatar, no interface, no names.
 - One fill style covers a whole telegraph. The hammer's 65-stud disc spans grass and sand, and its five ground samples chose the bright fill, which is weaker over the sand half. A large wave on mixed ground would need the fill style chosen per sector. The lighter bright fill makes the sand half of such a wave slightly worse than before.
-- ColossalHammer has its desktop timing and a video, but no phone-viewport captures.
+- ColossalHammer has its desktop timing and a video, but no phone-viewport captures. Its new look (`WaveLook`) was seen in Studio once (item 20) with upright rings; the flat rings that replace them have not been seen yet, nor how a flat Beam ring 59 studs wide renders.
 - `luau-analyze` reports type errors in `SlamDirector` where it infers the class's untyped `self` table, and one cast in `readCue`. HEAD has the same kinds, and the new lines add more of them. They do not affect running it. Type the class when promoting it.
 - `farRimPx` in `readability.json` reads 5 pixels for the onset and mid captures, so something near the top of the frame changed between shots. Do not use that column until it is explained.
 
@@ -342,7 +355,8 @@ Studio steps need both Studio locks and the sandbox only: never the Development 
 | `prototype/shared/EmitPlan.luau` | Reads STYL's Emit attributes into timed emit events |
 | `prototype/shared/GroundTone.luau` | Picks the fill (bright Neon or dark crimson) from the ground's luminance; the contrast model |
 | `prototype/client/TelegraphPlayer.luau` | Plays cues: one frame connection, anchor watch and reach rule, cancel, clear, records |
-| `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring (a wave's moving front), and lays out the template's layers |
+| `prototype/client/RobloxDraw.luau` | Draws the ring, fill and shock ring, or a wave's origin, ahead band and front, and lays out the template's layers |
+| `prototype/shared/WaveLook.luau` | What a wave draws on each frame: the origin disc, the band ahead of the front, and the front as its struck band |
 | `prototype/server/SlamDirector.luau` | Sends cues; resolves a slam with `task.delay` and sweeps a wave every step; handles cancel |
 | `prototype/boot/SlamServer.server.luau`, `prototype/boot/TelegraphClient.client.luau` | Sandbox wiring: remotes, boss, probe attributes |
 | `prototype/sandbox.project.json` | The sandbox place: grounds, far pad, streaming settings |

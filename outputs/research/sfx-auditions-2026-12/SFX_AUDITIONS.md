@@ -301,6 +301,16 @@ Today `SpatialAudio.play` gives every sound:
 - **Boss chats (Titan, Wyrm, Wu/Twins):** `BossSlam` in their own attack code.
 - **The holder of `SoundscapeController`, or the Wyrm chat for the Storm Crown zone:** the storm wind.
 
+### 7.1 Wired (8 Dec 2026)
+
+The creator said "Wire them now" before the listening ranking, so the five uploads are in the game. The ranking still decides the deflect pool, guard break, perilous and clear telegraphs and the boss slam; none of those is wired.
+
+- **Rules in one place.** `src/shared/SfxCues.luau` holds the footstep regions, surface table, step choice, landing test, crown zone and the mark gap. `tools/test_sfx_cues.luau` (100 checks) pins each id to the ledger, each slice to the measured regions, the landing test on `FootStep` itself, and each trigger in the source.
+- **Deathblow.** `GameFeelController` plays `Deathblow` (volume 1.0) on the `Deathblow` event and skips the generic hit for it. It uses `playSlice`, so rolloff stays at the default 7 / 120; the branch already drops events beyond 70 studs. An authored move (`present()`) keeps its own cues.
+- **Telegraph, Deflect mark.** `ThreatCode.Marks.Deflect.SoundKey` is `TelegraphDeflect`. `ThreatMarks` sounds a mark at most once per enemy in 0.3 s (`SfxCues.MarkGap`). The mark still sounds when it is built, before the luminance cap admits it, and `remove()` can still cut the 0.985 s clip: both are for the Studio listen. Combat Systems (12:45): windups run from 0.28 s (the monk's elbow) to 1.10 s (the Hanging Palm), so on short moves the clip can ring past contact; if the listen finds that, cut it at the mark's `remove()`. Its rule for the footstep hook: client-side and read-only, writing nothing to the fighter, root or pose, and no server code waits on it. The only write is the volume of Roblox's own `Running` sound, local to the client. Combat Systems ruled it allowed (12:50) on two conditions, both met: `Footsteps.stop()` restores every muted volume, and a respawned character brings a fresh `Running` sound at its default volume (the old one goes with the old body); only client code touches it.
+- **Footsteps.** `ActorPose.ApplyFeet` calls `Pose.OnPlant` when a foot lands from a swing (seated on its target); releases, teleports and knockback re-seats are not landings. `Footsteps.luau` raycasts the floor under the foot, plays one slice on the fighter's root through a new `region` argument to `SpatialAudio.play` (`PlaybackRegion`), at 0.8 for your own steps and 0.5 for others, rolloff 4 / 45, pitch 0.93–1.07, at most 2 per fighter and 8 in all, and only within 45 studs of the camera. On stone and snow it mutes the default `Running` sound on the root and restores it on any other floor. Only fighters ActorPose drives (near R15 fighters) step. `SoundscapeController` starts and stops it.
+- **Storm wind.** `SoundscapeController.crownWind` layers `StormHeightWind` (2D, Ambience bus) over the region bed within 262 studs of the Storm Crown's centre and no more than 20 studs under its floor, fading in and out over 2.5 s.
+
 ## 8. Uploads
 
 The creator approved uploading the chosen sounds on 8 Dec (about 01:23 AEDT, in the orchestrator's chat). Picks with an open listening question (section 10, risks 1–4) wait for the ranking, so no upload is wasted on a take the ranking drops.

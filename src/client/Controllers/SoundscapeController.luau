@@ -12,6 +12,8 @@ local Overworld = require(Shared.Shared.Overworld)
 local LandmarkLayout = require(Shared.Shared.LandmarkLayout)
 local VesperholdLayout = require(Shared.Shared.VesperholdLayout)
 local ShenLakeRules = require(Shared.Shared.ShenLakeRules)
+local SfxCues = require(Shared.Shared.SfxCues)
+local Footsteps = require(script.Parent.Footsteps)
 local gate = Overworld.Vesperhold
 local ridge = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)
 -- Distance tests use the same rolloff as the played voice. The bell carries across the fork. These cues play on the
@@ -155,6 +157,26 @@ local function tunnelSource(p: Vector3): Vector3?
 	return nearest
 end
 
+-- The Storm Crown's summit wind (SfxCues.Crown): a 2D bed over the region's own, easing in and out at the summit's edge.
+local crown = Overworld.Courts.AzureWyrm
+local function crownWind(self: any, position: Vector3)
+	local spec = SfxCues.Crown
+	local on = SfxCues.onCrown(crown.Arena.Center.X, crown.Arena.Center.Z, crown.Floor, position.X, position.Y, position.Z)
+	local sound: Sound? = self.EnvironmentLoops[spec.Key]
+	if on == (sound ~= nil and sound.Parent ~= nil) then return end
+	if on then
+		local fresh = Audio.play(spec.Key, SoundService, 0, true)
+		self.EnvironmentLoops[spec.Key] = fresh
+		Audio.group(fresh, "Ambience")
+		if fresh then Tween:Create(fresh, TweenInfo.new(spec.Fade), { Volume = spec.Gain }):Play() end
+	elseif sound then
+		self.EnvironmentLoops[spec.Key] = nil
+		local tween = Tween:Create(sound, TweenInfo.new(spec.Fade), { Volume = 0 })
+		tween.Completed:Once(function() Audio.stop(sound) end)
+		tween:Play()
+	end
+end
+
 local function updateEnvironment(self: any, position: Vector3, region: string, insideKeep: boolean, ridgeWeight: number)
 	local rain = Players.LocalPlayer:GetAttribute("AsuraWeather") == "Rain"
 	local ellipse = LandmarkLayout.basinEllipse(bellwood, position.X, position.Z)
@@ -225,6 +247,7 @@ local function updateEnvironment(self: any, position: Vector3, region: string, i
 		end
 	end
 	setLoop(self, "SaltreachSurf", sea ~= nil, 0.32, sea, 20, 200)
+	crownWind(self, position)
 	if region == "Snowfields" and self.Time >= self.IceAt and (position - nearIce).Magnitude < 200 then
 		local sound = Audio.at("FrostmereIceCrack", nearIce, 0.35)
 		Audio.group(sound, "Ambience")
@@ -246,6 +269,7 @@ function Controller.new(state: any, movement: any, weather: any?): any
 		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, Links = {} }, Controller)
 	for _, item in Tags:GetTagged(AMBIENCE_BED) do fileBed(item) end
 	table.insert(self.Links, Tags:GetInstanceAddedSignal(AMBIENCE_BED):Connect(fileBed))
+	Footsteps.start()
 	return self
 end
 function Controller.Update(self: any, dt: number)
@@ -306,6 +330,7 @@ function Controller.Update(self: any, dt: number)
 	end
 end
 function Controller.Destroy(self: any)
+	Footsteps.stop()
 	for _, link in self.Links do link:Disconnect() end
 	table.clear(self.Links)
 	stopHeartbeat(self)

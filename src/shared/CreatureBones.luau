@@ -92,8 +92,14 @@ Bones.Maps = table.freeze({
 -- that raises the swinging foot; Flex lists each bone's leg role and weight (the knee folds back, the foot turns level).
 -- Thigh and Shank: the hip-to-knee and knee-to-ankle drops (root Y, Z; scale-1 studs) with the thigh's and the shin's
 -- summed weights, so footHeight can bob Hips (the one bone besides the root the rule lets move) by the planted foot.
+-- Measured (opt-in per template): the stride's pace comes from how far the root actually travels, not from its replicated
+-- velocity. Studio queue 22b (8 Dec 2026) saw the Titan's root reach a client in 1.8-stud steps about 7.5 times a second
+-- with a velocity of 0, so a velocity-paced stride stood still while the body was carried along. Window: seconds of travel
+-- averaged; Top: the gait's top speed (scale-1 studs a second), the cap; Jump: a single frame's move beyond this (scale-1
+-- studs) is a teleport, not a step, and starts the window afresh.
+export type Measure = { Window: number, Top: number, Jump: number }
 export type Gait = { Reach: number, MinSpeed: number, Lift: number, Flex: { [string]: { Role: string, Weight: number } },
-	Hips: string, Thigh: { number }, Shank: { number } }
+	Hips: string, Thigh: { number }, Shank: { number }, Measured: Measure? }
 
 Bones.Swing = math.rad(28) -- CreatureMotion's leg swing at stride 1
 Bones.LegPhase = table.freeze({ LegFL = 0, LegHR = 0, LegFR = math.pi, LegHL = math.pi } :: { [string]: number })
@@ -105,6 +111,8 @@ Bones.Gaits = table.freeze({
 	-- at the joint, 1.224 over a full sweep; 1.24 is used. The foot weight keeps the sole level, so the ball adds nothing.
 	AsuraBoss_SlumberingTitan_P1 = table.freeze({
 		Reach = 1.24, MinSpeed = 1, Lift = math.rad(30), Hips = "Hips",
+		-- 0.4 s spans three of 22b's root steps; Top 8 is above his walk (22.4 studs a second at scale 3 is 7.5)
+		Measured = table.freeze({ Window = 0.4, Top = 8, Jump = 4 }),
 		Thigh = table.freeze({ -0.96, -0.384, 0.7 }), Shank = table.freeze({ -0.96, 0.448, 0.6 }),
 		Flex = table.freeze({
 			L_Shin = { Role = "LegHL", Weight = -1 }, L_Foot = { Role = "LegHL", Weight = 1 },
@@ -162,6 +170,26 @@ end
 function Bones.cadence(gait: Gait, speed: number): (number, number)
 	local stride = math.clamp(speed / gait.MinSpeed, 0, 1)
 	return math.pi * math.max(speed, gait.MinSpeed) / (2 * Bones.Swing * gait.Reach), stride
+end
+
+-- The root's recent positions for Bones.measure: { time, x, z } rows, oldest first.
+export type Track = { { number } }
+
+-- Updates `track`: the root's measured horizontal velocity (scale-1 studs a second; x and z) at time `t` and scale-1 position
+-- (x, z), from its travel since the oldest row inside `measure.Window`, capped at `measure.Top`. A frame's step beyond
+-- `measure.Jump` (a teleport) clears the track, so the stride does not race to cover it.
+function Bones.measure(measure: Measure, track: Track, t: number, x: number, z: number): (number, number)
+	local last = track[#track]
+	if last and (t < last[1] or math.sqrt((x - last[2]) ^ 2 + (z - last[3]) ^ 2) > measure.Jump) then table.clear(track) end
+	table.insert(track, { t, x, z })
+	while #track > 2 and t - track[2][1] >= measure.Window do table.remove(track, 1) end
+	local first = track[1]
+	local span = t - first[1]
+	if span <= 0 then return 0, 0 end
+	local vx, vz = (x - first[2]) / span, (z - first[3]) / span
+	local speed = math.sqrt(vx * vx + vz * vz)
+	if speed > measure.Top then vx, vz = vx * measure.Top / speed, vz * measure.Top / speed end
+	return vx, vz
 end
 
 -- Pure: the Transform that turns a bone by (pitch, yaw, roll) about the root's axes while its joint stays put. `rest` is the

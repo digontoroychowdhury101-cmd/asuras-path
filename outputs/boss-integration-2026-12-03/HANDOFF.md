@@ -964,3 +964,15 @@ The Titan pace harness (`tools/qa/titan_foot_slip.py <sid> inject --mode pace`) 
 - **His root's network owner is the player, not the server.** Roblox drops a `SetNetworkOwner(nil)` when a part is anchored, and when it is unanchored the nearest player takes ownership automatically. BossMotion.cancel and AIService's entry unanchor do not set server ownership again (AIService does once, at entry). A client that owns a boss's physics can also move that boss, so this is a security risk as well as a smoothness one.
 - **Caveats.** Studio was unfocused (client 7 and 9 fps) and the PC paged hard (1 MB free at worst, a median of 20,188 pages/s). Only 1 plant was measured, so these are pace readings, not slip readings.
 - **What follows.** The legs freeze because his body is moved by teleports with no velocity, so the fix belongs in server movement and ownership (Combat Systems), not in the gait alone. The opt-in measured-pace stride (CreatureBones `Measured`, BossBones) is drafted with a Lune test but not landed. It would keep his legs walking, but his body would still jump about 1.2 times a second.
+
+## Boss roots stay server-owned, and the Titan's stride is paced by his actual travel (8 December 2026, after 22c)
+
+- **Ownership.** Studio 22c found the Titan's root owned by the player's client. Anchoring a part drops `SetNetworkOwner(nil)`, and BossMotion.cancel then unanchored his root without giving ownership back.
+  - `BossMotion.own(root)` now runs after every boss unanchor: BossMotion.cancel and AIService's entry.
+  - `BossMotion.holdOwner(e)` runs on every boss in AIService's tick, as a backstop. It re-asserts server ownership whenever the root is player-owned or back on automatic ownership, and adds 1 to the model attribute `AsuraOwnerReasserts` each time.
+  - `tools/test_boss_root_ownership.luau` fails if any root unanchor in src/server lacks a re-assert within three lines.
+- **Stride (opt-in, Titan only).** A `CreatureBones.Gaits` entry with `Measured = { Window, Top, Jump }` paces its stride from the root's measured horizontal travel (`Bones.measure`) instead of its replicated velocity. That travel is averaged over 0.4 s, capped at 8 scale-1 studs a second, and a single-frame move over 4 is treated as a teleport.
+  - While the root is anchored (a leap, orbit or teleport) the stride rests, and the measurement window restarts on landing.
+  - Every other boss keeps its velocity pace. Old and new BossBones pose the Wyrm P1, Wu P1 and P2, and Baize P1 and P2 identically over 600 frames.
+  - `tools/test_boss_bones_pace.luau`, 18 checks: stepped travel with no velocity still walks him, an anchored flight gives no stride, and other bosses ignore root travel.
+- **Next: Studio 22d.** A focused single-client rerun that records his legs and the ownership numbers separately: player-owned steps, automatic-ownership steps and `AsuraOwnerReasserts`.
