@@ -78,6 +78,7 @@ type Agent = {
 	Pending: PendingAttack?,
 	SubmittedThreat: ThreatCode.Answer?,
 	ThreatModel: Model?,
+	ScoreTold: { [number]: boolean }?, -- a miniboss only: the players told its fight is on (its theme)
 	ScaleBase: PartyScaling.Base,
 	Ledger: DamageShare.Ledger,
 	ScaleSize: number,
@@ -199,7 +200,26 @@ local function toCFrame(p: World.Placement): CFrame
 	return CFrame.new(p.X, p.Y, p.Z) * CFrame.Angles(0, math.rad(p.Yaw), 0)
 end
 
+-- A miniboss (a mob with a Reward) has a fight theme. Each player it fights or is struck by is told once, and everyone
+-- is told when it breaks off or is removed. Clients end it themselves on its KO.
+local function scoreAnnounce(agent: Agent, e: Entity?)
+	local told = agent.ScoreTold
+	local player = if e then e.Player else nil
+	if told and e and player and BossRules.scoreAnnounce(told, e.Id) then
+		Characters.CueTo(player, "MinibossEngaged", agent.Id, { mob = agent.Definition })
+	end
+end
+local function scoreRelease(agent: Agent)
+	local told = agent.ScoreTold
+	if told and next(told) ~= nil then
+		table.clear(told)
+		Characters.Cue("MinibossDisengaged", agent.Id, { mob = agent.Definition })
+	end
+end
+
 local function setMode(agent: Agent, mode: Mode, now: number)
+	-- Before the early return: a foe struck while it stood idle and then reset is already in the mode it is set to.
+	if mode == "Return" or mode == "Idle" or mode == "Patrol" then scoreRelease(agent) end
 	if agent.Mode == mode then
 		return
 	end
@@ -1261,6 +1281,7 @@ local function update(agent: Agent, now: number)
 		agent.Target = 0
 	end
 	if target and (agent.Mode == "Combat" or agent.Mode == "Engage") then
+		scoreAnnounce(agent, target)
 		react(agent, self, target, now)
 	end
 
@@ -1420,6 +1441,7 @@ local function newAgent(entityId: number, kind: "Mob" | "Boss", definition: stri
 		Pending = nil,
 		SubmittedThreat = nil,
 		ThreatModel = nil,
+		ScoreTold = if kind == "Mob" and World.Mobs[definition] and World.Mobs[definition].Reward then {} else nil,
 		StrafeSign = 1,
 		StrafeUntil = -math.huge,
 		ScaleBase = { MaxHP = fighter.MaxHP, PostureCapacity = fighter.PostureCapacity },
@@ -1867,6 +1889,7 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 	if DamageShare.COUNTED[event.Kind] then -- M2-03: each player's share of the health taken off this foe
 		local by = Characters.GetEntity(event.Source)
 		victim.Ledger:record(event.Kind, event.Source, event.Value, by ~= nil and by.Kind == "Player")
+		scoreAnnounce(victim, by)
 	end
 	-- Guards (GuardRoster, EX-01, EX-03): a finish takes a knot, and so does the first strike of a player the
 	-- guard has not seen. The mode read here is from before this hit; the engage below comes after.
@@ -1968,6 +1991,7 @@ local function onRemoved(id: number, _kind: Characters.EntityKind)
 		return
 	end
 	clearThreat(agent)
+	scoreRelease(agent)
 	BossTactics.reset(id)
 	agents[id] = nil
 	if agent.SpawnId and spawnAgents[agent.SpawnId] == id then

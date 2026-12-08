@@ -142,6 +142,7 @@ local AIService = {}
 do
 	local source = fs.readFile("src/server/Services/AIService.luau")
 	local chunk = table.concat({
+		cut(source, "-- A miniboss (a mob with a Reward) has a fight theme.", "local function setMode("), -- the theme cues onEvent and onRemoved call
 		cut(source, "local function applyPhase(", "local function beginTransition("),
 		cut(source, "local function updatePartyScale(", "local function update("),
 		cut(source, "local function newAgent(", "-- Spawning"),
