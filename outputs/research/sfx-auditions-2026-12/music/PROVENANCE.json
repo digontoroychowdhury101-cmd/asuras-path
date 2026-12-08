@@ -50,7 +50,11 @@
     "gain_db": -1.66,
     "sound_volume": 0.314,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_GrandmasterShen_intro.ogg",
+   "intro_sha256": "9d051407321eb02525ed16c7305043e0d0c39df3f6d09a4bcdbc2535f6dbd7b4",
+   "intro_end_s": 12.5,
+   "intro_samples": 600000
   },
   {
    "n": 2,
@@ -93,7 +97,11 @@
     "gain_db": -1.2,
     "sound_volume": 0.331,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_SovereignWu_intro.ogg",
+   "intro_sha256": "14049196966d768d483025fea48b285236dc500cba147351c1f78ed129f2e20c",
+   "intro_end_s": 15.0,
+   "intro_samples": 720000
   },
   {
    "n": 3,
@@ -136,7 +144,11 @@
     "gain_db": -3.44,
     "sound_volume": 0.256,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_TwinSentinels_intro.ogg",
+   "intro_sha256": "5d29508443c48a4768b8fd41fc0e33715987e2e1ce0b1ec374ad857110699c29",
+   "intro_end_s": 8.0,
+   "intro_samples": 384000
   },
   {
    "n": 4,
@@ -179,7 +191,11 @@
     "gain_db": -4.09,
     "sound_volume": 0.237,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_SlumberingTitan_intro.ogg",
+   "intro_sha256": "8fa4f8bd891e4d1851e8b63cd48d5fc74f1fcbad76c2070373eab9127478a3b4",
+   "intro_end_s": 15.0,
+   "intro_samples": 720000
   },
   {
    "n": 5,
@@ -222,7 +238,11 @@
     "gain_db": 0.76,
     "sound_volume": 0.415,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_VenerableBaize_intro.ogg",
+   "intro_sha256": "11794f7c139a65cf2fd36e51889f303cecda86ac3422674e1f32c9b6219a4dcc",
+   "intro_end_s": 9.6,
+   "intro_samples": 460800
   },
   {
    "n": 6,
@@ -265,7 +285,11 @@
     "gain_db": -3.09,
     "sound_volume": 0.266,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_AzureWyrm_intro.ogg",
+   "intro_sha256": "bc6feae8cc55ca89b14c7598e746161c07295d80b43775e6f09c3c6485a711cc",
+   "intro_end_s": 15.0,
+   "intro_samples": 720000
   },
   {
    "n": 7,
@@ -308,7 +332,11 @@
     "gain_db": 3.22,
     "sound_volume": 0.551,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_Miniboss_intro.ogg",
+   "intro_sha256": "1ed572d2e06106b4117b3c3cdd43ac42cfb96eac77127433637ac1c3b32b7d60",
+   "intro_end_s": 24.0001,
+   "intro_samples": 1152005
   },
   {
    "n": 8,
@@ -351,7 +379,11 @@
     "gain_db": -2.78,
     "sound_volume": 0.276,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_GrandmasterShen_P2_intro.ogg",
+   "intro_sha256": "325b25801b705ee730bc6f0eeb3cf01ba44e38d06c2e3dbb74337e09831203e9",
+   "intro_end_s": 10.0,
+   "intro_samples": 480000
   },
   {
    "n": 9,
@@ -394,7 +426,11 @@
     "gain_db": -3.62,
     "sound_volume": 0.25,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_VenerableBaize_P2_intro.ogg",
+   "intro_sha256": "af3185fb2f7614c18a91f74094cf2dbe2772d97da87659ae6bf2eae66bec5d5f",
+   "intro_end_s": 9.6,
+   "intro_samples": 460800
   },
   {
    "n": 10,
@@ -437,7 +473,11 @@
     "gain_db": -3.01,
     "sound_volume": 0.269,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_SovereignWu_P2_intro.ogg",
+   "intro_sha256": "135042927469fe68cec508d3c479c84e3be3e5f3c3e0264228ea4c92578fefa3",
+   "intro_end_s": 39.0,
+   "intro_samples": 1872000
   },
   {
    "n": 11,
@@ -480,8 +520,13 @@
     "gain_db": -4.0,
     "sound_volume": 0.24,
     "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
-   }
+   },
+   "intro_master": "BossMusic_TwinSentinels_P2_intro.ogg",
+   "intro_sha256": "1e21dfab8f1ed6ffa049d5c71e47e360314e9ddd2146b11f8ce62975cd85476a",
+   "intro_end_s": 8.0,
+   "intro_samples": 384000
   }
  ],
- "gain": "Per-track gain to -16 LUFS integrated, phase-2 tracks to -15 LUFS (1 dB hotter so the phase change lifts); Sound.Volume against 0.38 for a -16 LUFS track (BossMusic's current BossDrone level). In loops.json and AUDIO.md section 4.2."
+ "gain": "Per-track gain to -16 LUFS integrated, phase-2 tracks to -15 LUFS (1 dB hotter so the phase change lifts); Sound.Volume against 0.38 for a -16 LUFS track (BossMusic's current BossDrone level). In loops.json and AUDIO.md section 4.2.",
+ "intros": "cut_intros.py (9 Dec): each take from 0 s to the loop start's sample, no fade, libvorbis q7. The intro plays once and hands off to the loop master at the same sample as the take; decoded lengths are exact and each join step equals the take's own step there. A music upload is 11 intros plus 11 loops."
 }

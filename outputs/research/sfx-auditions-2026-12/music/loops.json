@@ -127,7 +127,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 12.5,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_GrandmasterShen_intro.ogg",
+  "intro_samples": 600000
  },
  "BossMusic_SovereignWu": {
   "bpm": 80,
@@ -257,7 +259,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 15.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_SovereignWu_intro.ogg",
+  "intro_samples": 720000
  },
  "BossMusic_TwinSentinels": {
   "bpm": 120,
@@ -297,7 +301,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 8.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_TwinSentinels_intro.ogg",
+  "intro_samples": 384000
  },
  "BossMusic_SlumberingTitan": {
   "bpm": 64,
@@ -337,7 +343,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 15.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_SlumberingTitan_intro.ogg",
+  "intro_samples": 720000
  },
  "BossMusic_VenerableBaize": {
   "bpm": 100,
@@ -377,7 +385,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 9.6,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_VenerableBaize_intro.ogg",
+  "intro_samples": 460800
  },
  "BossMusic_AzureWyrm": {
   "bpm": 128,
@@ -417,7 +427,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 15.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_AzureWyrm_intro.ogg",
+  "intro_samples": 720000
  },
  "BossMusic_Miniboss": {
   "bpm": 90,
@@ -547,7 +559,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 24.0001,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_Miniboss_intro.ogg",
+  "intro_samples": 1152005
  },
  "BossMusic_GrandmasterShen_P2": {
   "bpm": 96,
@@ -587,7 +601,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 10.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_GrandmasterShen_P2_intro.ogg",
+  "intro_samples": 480000
  },
  "BossMusic_VenerableBaize_P2": {
   "bpm": 100,
@@ -645,7 +661,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 9.6,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_VenerableBaize_P2_intro.ogg",
+  "intro_samples": 460800
  },
  "BossMusic_SovereignWu_P2": {
   "bpm": 80,
@@ -775,7 +793,9 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 39.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_SovereignWu_P2_intro.ogg",
+  "intro_samples": 1872000
  },
  "BossMusic_TwinSentinels_P2": {
   "bpm": 120,
@@ -815,6 +835,8 @@
    "sound_volume_reference": "0.38 for a -16 LUFS track (BossMusic's current BossDrone level)"
   },
   "intro_end_s": 8.0,
-  "intro_note": "Play the raw take from 0 to intro_end_s once, then the loop master; the take holds the intro, no new file."
+  "intro_note": "Play the intro once, then the loop master; the intro ends on the sample before the loop's first (same take), no fade.",
+  "intro": "BossMusic_TwinSentinels_P2_intro.ogg",
+  "intro_samples": 384000
  }
 }
