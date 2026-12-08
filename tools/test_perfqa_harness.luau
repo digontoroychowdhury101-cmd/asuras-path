@@ -124,5 +124,15 @@ check("the replay writes one box a frame", string.find(carve,
 	"workspace%.Terrain:FillBlock%(cf, size, %(Enum%.Material :: any%)%[b%.Material%]%)\n.-task%.wait%(%)") ~= nil)
 check("the replay waits for the whole overworld first", at(carve, 'map:GetAttribute("AllReadySeconds")') ~= nil)
 
+-- The root pace probe (19:11 boss brief): both sides stamped in server time, nothing saved, Studio only.
+local pace = fs.readFile("tools/qa/RootPaceProbe.luau")
+check("RootPaceProbe compiles", compiles("tools/qa/RootPaceProbe.luau"))
+check("RootPaceProbe refuses outside Studio", at(pace, 'if not Run:IsStudio() then return "refused: not Studio" end') ~= nil)
+check("RootPaceProbe stamps both sides in server time",
+	select(2, string.gsub(pace, "workspace:GetServerTimeNow%(%) %* 1000", "")) >= 2)
+check("RootPaceProbe's client role returns before the server's BindableFunction",
+	(at(pace, "if Run:IsClient() then") or math.huge) < (at(pace, 'call.Name = "Call"') or 0))
+check("RootPaceProbe saves nothing", at(pace, "DataStoreService") == nil and at(pace, "SavePlace") == nil)
+
 print(string.format("test_perfqa_harness: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_perfqa_harness failed") end
