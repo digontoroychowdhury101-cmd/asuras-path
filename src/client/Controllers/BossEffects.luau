@@ -21,7 +21,9 @@ local pendingWaves: { [thread]: number } = {}
 local hazardAreas: { [Part]: number } = {}
 local phaseCovers: { [Model]: { Shell: Part, Offset: CFrame, Size: Vector3 } } = {}
 local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 197, 95), Frost = Color3.fromRGB(115, 220, 255), Thunder = Color3.fromRGB(100, 170, 255),
-	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46) }
+	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46),
+	-- The Titan's ember and molten orange (VFX standard, Ember and Bronze); without them his warnings fell back to red.
+	Earth = Color3.fromRGB(209, 138, 86), Magma = Color3.fromRGB(255, 176, 102) }
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
@@ -168,7 +170,11 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		return
 	end
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
-	if cue.Kind == "Telegraph" and d.kind then
+	-- A ring says the danger is a circle around this point. A foe's weapon swing covers an arc, a lane is a strip and a thrown
+	-- wave lands away from the thrower, so none of them gets a ring; a swing that sweeps the full circle does.
+	local shaped = d.kind == "WeaponThrust" or d.kind == "LaneWave" or d.kind == "ThrownWave"
+		or (d.kind == "WeaponCut" and (tonumber(d.arc) or 0) < 360)
+	if cue.Kind == "Telegraph" and d.kind and not shaped then
 		-- Count down to the server's impact instant. Timing (impact - send time) from arrival closes late by the
 		-- cue's network delay. CombatHud and FighterAnimations use the same rule (TIMING_CONTRACT: telegraph
 		-- countdowns end at the server impact time).

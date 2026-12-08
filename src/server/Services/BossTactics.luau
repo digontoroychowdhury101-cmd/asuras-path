@@ -85,7 +85,9 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		local away = e.Root.Position - target.Root.Position
 		local direction = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 		local destination = Motion.clamp(id, e.Root.Position + direction * 35)
-		Characters.Cue("BossTeleport", id, { x = destination.X, y = destination.Y, z = destination.Z })
+		-- ox, oy, oz: where she leaves from, read before the move so the departure mark cannot race the teleport.
+		local left = e.Root.Position
+		Characters.Cue("BossTeleport", id, { x = destination.X, y = destination.Y, z = destination.Z, ox = left.X, oy = left.Y, oz = left.Z })
 		Characters.Teleport(id, CFrame.new(destination))
 		Combat.cinematic(e.Fighter, now, 0.4)
 		return true

@@ -1,8 +1,10 @@
 --!nonstrict
--- The server cues the VFX kit draws from: BossStrike at a boss strike's contact, and the shape fields on the warnings
--- AIService sends for a weapon swing and a shockwave. The real BossAttackService and the two real AIService functions
--- (cut from their source) run on stub entities. What is checked is each payload's shape: field types, finite numbers and
--- the hits list. Nothing is drawn here and no client is involved: not a Studio run.
+-- The server cues the VFX kit draws from: BossStrike at a boss strike's contact, the shape fields on the warnings
+-- AIService sends for a weapon swing and a shockwave, every pulse of a boss warning, a ritual's centre, the Wyrm's lap
+-- and gust, the lock cue for thrown and lane waves, BossDeathblow, and Wu's departure point. The real BossAttackService
+-- and the real AIService functions (cut from their source) run on stub entities. What is checked is each payload's
+-- shape: field types, finite numbers and the hits list. Section 7 runs the real BossEffects on the offline scene to
+-- check which warnings draw a ring; section 8 checks the trail colour keys. Not a Studio run.
 -- Run from the project root: python3 tools/lune_compat.py tools/test_vfx_cues.luau
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -50,11 +52,13 @@ local Characters = {
 	ApplyBossAttack = function(_, target) table.insert(applied, target); return "Queued" end,
 }
 for _, name in { "StopMoving", "SetGuard", "Face", "Teleport" } do Characters[name] = function() end end
+local WorldStub = { Bosses = {} :: { [string]: any }, FogGates = {} } -- a later section adds a court and the Wyrm's arena
 local game = { GetService = function()
-	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = {}, FogGates = {} },
+	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = WorldStub,
 		BossAttackCatalog = Catalog }, Simulation = { CombatRules = {} } } }
 end }
 local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
+	orbit = function(_, _, radius, laps, speed, t) return t + 2 * math.pi * radius * laps / speed end,
 	step = function() end, partner = function() return nil end }
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
@@ -327,5 +331,368 @@ table.clear(sent)
 fns.schedule({ Id = -1, Kind = "Boss" }, { Windup = 1, Radius = 30, Damage = 1, Posture = 1, Unblockable = true }, 300, false, 304)
 check("a wave held to a later moment warns for that moment", #sent == 1 and near(sent[1].Data.impact, 304), sent[1] and sent[1].Data.impact)
 
-print(string.format("vfx cues: %d passed, %d failed (payload shapes only; nothing drawn, no client)", passed, failed))
+-------------------------------------------------------------------------------------------------
+-- 3. Boss warnings: every pulse carries its shape, a ritual is marked at its centre, the Wyrm's lap and gust
+-------------------------------------------------------------------------------------------------
+local function telegraphs(): { any }
+	local list = {}
+	for _, cue in cues do
+		if cue.Kind == "Telegraph" then table.insert(list, cue) end
+	end
+	return list
+end
+do
+	local multi = 0
+	for listName, list in Catalog do
+		if type(list) ~= "table" or listName == "Wyrm" then continue end
+		for _, attack in list do
+			if type(attack) ~= "table" or not STRIKES[attack.Kind] then continue end
+			run(attack)
+			local warned = telegraphs()
+			local label = attack.Id .. " warnings"
+			check(label .. ": one a pulse", #warned == Rules.pulseCount(attack), #warned)
+			local first = warned[1] and warned[1].Data
+			check(label .. ": the first names pulse 1 and the move's motion", first ~= nil and first.pulse == 1 and first.motion == attack.Motion,
+				first and first.motion)
+			if #warned > 1 then multi += 1 end
+			for index = 2, #warned do
+				local d = warned[index].Data
+				local tag = label .. " pulse " .. index
+				check(tag .. ": numbered", d.pulse == index, d.pulse)
+				check(tag .. ": the same shape as the first (radius, origin, aim, ground, element)", first ~= nil and near(d.radius, first.radius)
+					and near(d.ox, first.ox) and near(d.oz, first.oz) and near(d.x, first.x) and near(d.y, first.y) and near(d.z, first.z)
+					and d.element == attack.Element)
+				check(tag .. ": for its own later moment", finite(d.impact) and d.impact > warned[index - 1].Data.impact)
+			end
+		end
+	end
+	check("moves with more than one pulse were run", multi >= 3, multi)
+end
+-- A ritual burns around the arena's centre, so its warning is marked there and not on the target.
+do
+	WorldStub.Bosses.ProbeCourt = { Arena = { Center = V3.new(500, 0, 600), Size = V3.new(300, 1, 300) } }
+	entities[BOSS].Model:SetAttribute("AsuraEncounter", "ProbeCourt")
+	local rituals = 0
+	for listName, list in Catalog do
+		if type(list) ~= "table" or listName == "Wyrm" then continue end
+		for _, attack in list do
+			if type(attack) ~= "table" or attack.Kind ~= "Ritual" then continue end
+			rituals += 1
+			run(attack)
+			local warned, hazard = telegraphs()[1], nil
+			for _, cue in cues do
+				if cue.Kind == "BossHazard" then hazard = cue end
+			end
+			check(attack.Id .. ": warned at the arena's centre", warned ~= nil and near(warned.Data.x, 500) and near(warned.Data.z, 600),
+				warned and warned.Data.x)
+			check(attack.Id .. ": where its hazard then burns", hazard ~= nil and warned ~= nil and near(hazard.Data.x, warned.Data.x)
+				and near(hazard.Data.z, warned.Data.z))
+		end
+	end
+	check("the catalogue's rituals were run", rituals >= 2, rituals)
+	local sweep = { Id = "ProbeSweep", Kind = "PerilousSweep", Windup = 1, Radius = 12, Damage = 10, Posture = 10 }
+	run(sweep)
+	local warned = telegraphs()[1]
+	check("any other move is still warned at its aim", warned ~= nil and near(warned.Data.x, entities[FRONT].Root.Position.X)
+		and near(warned.Data.z, entities[FRONT].Root.Position.Z))
+	entities[BOSS].Model:SetAttribute("AsuraEncounter", nil)
+	WorldStub.Bosses.ProbeCourt = nil
+end
+-- The Wyrm: its lap sends BossOrbit at the start, and the wing sweep's warning carries its gust.
+do
+	WorldStub.Bosses.AzureWyrm = { Arena = { Center = V3.new(0, 0, 0), Size = V3.new(400, 1, 400) }, Spawn = V3.new(0, 23, 0) }
+	local wyrm = entities[BOSS]
+	wyrm.Model:SetAttribute("AsuraEncounter", "AzureWyrm")
+	wyrm.Humanoid = { HipHeight = 6 }
+	wyrm.Root.Size = V3.new(8, 6, 16)
+	wyrm.Root.CFrame = CF.new(wyrm.Root.Position)
+	local function find(id: string)
+		for _, attack in Catalog.Wyrm do
+			if attack.Id == id then return attack end
+		end
+		return nil
+	end
+	local orbit, sweep = find("Orbit"), find("WingSweep")
+	check("the catalogue has the Wyrm's Orbit and WingSweep", orbit ~= nil and sweep ~= nil)
+	if orbit and sweep then
+		table.clear(cues)
+		now += 60
+		Attacks.start(BOSS, orbit, FRONT, allowed, now)
+		local lap
+		for _, cue in cues do
+			if cue.Kind == "BossOrbit" then lap = cue end
+		end
+		local d = lap and lap.Data
+		check("Orbit: one BossOrbit at the start, from the Wyrm", lap ~= nil and lap.Source == BOSS and d.move == "Orbit" and near(d.start, now))
+		check("Orbit: it ends after it starts", d ~= nil and finite(d.finish) and d.finish > d.start, d and d.finish)
+		check("Orbit: the circle's centre, radius and height are finite", d ~= nil and finite(d.x) and finite(d.y) and finite(d.z)
+			and finite(d.radius) and d.radius > 0 and finite(d.height) and finite(d.laps) and finite(d.speed))
+		check("Orbit: the circle is the arena's, capped at half its narrow side", d ~= nil and near(d.x, 0) and near(d.z, 0) and d.radius <= 200)
+		check("Orbit: it names no stage, so the staged-cue route leaves it alone", d ~= nil and d.stage == nil)
+		Attacks.cancel(BOSS)
+		table.clear(cues)
+		now += 60
+		Attacks.start(BOSS, sweep, FRONT, allowed, now)
+		local warned = telegraphs()[1]
+		check("WingSweep: its warning carries the gust's reach", warned ~= nil and warned.Data.gust == sweep.Gust and finite(warned.Data.gust),
+			warned and warned.Data.gust)
+		Attacks.cancel(BOSS)
+		table.clear(cues)
+		now += 60
+		Attacks.start(BOSS, find("AzureTail"), FRONT, allowed, now)
+		warned = telegraphs()[1]
+		check("a Wyrm move with no gust sends none", warned ~= nil and warned.Data.gust == nil)
+		Attacks.cancel(BOSS)
+	end
+	wyrm.Model:SetAttribute("AsuraEncounter", nil)
+	wyrm.Humanoid = nil
+	WorldStub.Bosses.AzureWyrm = nil
+end
+
+-------------------------------------------------------------------------------------------------
+-- 4. The lock cue: a thrown wave's landing point and a lane's heading, once they stop following
+-------------------------------------------------------------------------------------------------
+do
+	local hits, lockCues = {}, {}
+	local attributes = {}
+	local things: { [number]: any } = {}
+	local function thing(id: number, kind: string, at: any)
+		things[id] = { Id = id, Kind = kind, Root = { Position = at, Size = V3.new(2, 2, 1) }, Humanoid = { HipHeight = 2 }, Fighter = { State = "Idle" },
+			Model = { Parent = true, SetAttribute = function(_, k, v) attributes[k] = v end } }
+		return things[id]
+	end
+	local thrower = thing(-1, "Mob", V3.new(0, 143, 0)) -- stands on ground at Y 140
+	local player = thing(1, "Player", V3.new(0, 143, 20))
+	local lockEnv = {
+		Characters = {
+			Cue = function(kind, id, data) table.insert(lockCues, { Kind = kind, Source = id, Data = data }) end,
+			GetEntity = function(id) return things[id] end, StopMoving = function() end, SetGuard = function() end, Face = function() end,
+			Entities = function() return { things[1] } end,
+			ApplyArea = function(_, target) table.insert(hits, target) end,
+		},
+		Schema = { isStunned = function(state) return state == "Hitstun" end },
+		Telegraph = { shockwave = function(wave, t) return t, t + wave.Windup end },
+		World = World, math = math, table = table, string = string, pairs = pairs, next = next,
+	}
+	local update = luau.load(section("local function scheduleShockwave(", "-- Agent loop") .. "\nreturn updateSignature",
+		{ debugName = "AIService signatures", environment = lockEnv })()
+	local function agentFor()
+		return { Id = -1, Kind = "Mob", Mode = "Combat", Target = 1, NextSpecial = 0,
+			Rng = { NextNumber = function(_, a) return a end, NextInteger = function(_, a) return a end } }
+	end
+	local function locks(): { any }
+		local list = {}
+		for _, cue in lockCues do
+			if cue.Kind == "ShockwaveLock" then table.insert(list, cue) end
+		end
+		return list
+	end
+	local shapes = {
+		{ Name = "thrown", Wave = { Windup = 1.2, Radius = 9, Damage = 10, Posture = 10, Thrown = true } },
+		{ Name = "lane", Wave = { Windup = 1.2, Radius = 30, Damage = 10, Posture = 10, HalfWidth = 3 } },
+	}
+	for _, shape in shapes do
+		local mob = { Signature = { Id = "Probe", Range = 60, IntervalMin = 5, IntervalMax = 6, Shockwave = shape.Wave } }
+		for _, cancelled in { false, true } do
+			table.clear(lockCues); table.clear(hits)
+			thrower.Fighter.State = "Idle"
+			player.Root.Position = V3.new(0, 143, 20)
+			local agent = agentFor()
+			local t0 = 1000
+			update(agent, mob, thrower, t0)
+			local at = agent.Shockwave and agent.Shockwave.At
+			local tag = shape.Name .. (if cancelled then " (cancelled)" else "")
+			check(tag .. ": the signature starts", finite(at))
+			if not finite(at) then continue end
+			-- The target walks sideways through the windup; the wave follows until 0.35 s before impact.
+			local t = t0
+			while t < at - 0.5 do
+				t += 0.1
+				player.Root.Position = V3.new((t - t0) * 10, 143, 20)
+				update(agent, mob, thrower, t)
+			end
+			check(tag .. ": no lock cue while the wave still follows", #locks() == 0, #locks())
+			if cancelled then
+				thrower.Fighter.State = "Hitstun"
+				update(agent, mob, thrower, t + 0.05)
+				update(agent, mob, thrower, at + 0.1)
+				check(tag .. ": a cancelled wave sends no lock cue and strikes nobody", #locks() == 0 and #hits == 0)
+				continue
+			end
+			local followed = player.Root.Position
+			t = at - 0.3
+			player.Root.Position = V3.new(200, 143, 200) -- a last-moment move the wave no longer follows
+			update(agent, mob, thrower, t)
+			update(agent, mob, thrower, t + 0.1)
+			local sentLocks = locks()
+			check(tag .. ": one lock cue, once", #sentLocks == 1, #sentLocks)
+			local d = sentLocks[1] and sentLocks[1].Data
+			if not d then continue end
+			check(tag .. ": from the thrower, for the same impact as the wave", sentLocks[1].Source == -1 and near(d.impact, at))
+			check(tag .. ": names its shape and target", d.kind == (if shape.Wave.Thrown then "ThrownWave" else "LaneWave") and d.target == 1)
+			check(tag .. ": finite point, origin and radius", finite(d.x) and finite(d.y) and finite(d.z) and finite(d.ox) and finite(d.oz)
+				and near(d.radius, shape.Wave.Radius))
+			check(tag .. ": the ground under the thrower", near(d.y, 140), d.y)
+			check(tag .. ": the origin is the thrower", near(d.ox, 0) and near(d.oz, 0))
+			if shape.Wave.Thrown then
+				check(tag .. ": the point is where the wave last followed its target", near(d.x, followed.X) and near(d.z, followed.Z), d.x)
+				check(tag .. ": no heading or width on a thrown wave", d.fx == nil and d.fz == nil and d.width == nil)
+			else
+				local dx, dz = followed.X, followed.Z
+				local len = math.sqrt(dx * dx + dz * dz)
+				check(tag .. ": the heading is toward where the target last was, unit length", near(d.fx, dx / len) and near(d.fz, dz / len), d.fx)
+				check(tag .. ": the point is the thrower and the width the lane's reach either side", near(d.x, 0) and near(d.z, 0) and near(d.width, 3))
+			end
+			-- The cue changes nothing about the hit: the wave lands where it locked, so the target that ran is missed.
+			table.clear(hits)
+			update(agent, mob, thrower, at + 0.01)
+			check(tag .. ": the wave still lands where it locked (the late mover is missed)", #hits == 0 and agent.Shockwave == nil, #hits)
+		end
+		-- And it still strikes a target that stays put.
+		table.clear(lockCues); table.clear(hits)
+		thrower.Fighter.State = "Idle"
+		player.Root.Position = V3.new(0, 143, 8)
+		local agent = agentFor()
+		update(agent, mob, thrower, 2000)
+		local at = agent.Shockwave.At
+		local t = 2000
+		while t < at + 0.05 do
+			t += 0.1
+			update(agent, mob, thrower, t)
+		end
+		check(shape.Name .. ": a target that stays is struck once, with one lock cue before it", #hits == 1 and #locks() == 1, #hits)
+	end
+	-- A ring wave follows nobody: no lock cue.
+	table.clear(lockCues)
+	local agent = agentFor()
+	local ring = { Signature = { Id = "ProbeRing", Range = 60, IntervalMin = 5, IntervalMax = 6, Shockwave = { Windup = 1, Radius = 20, Damage = 1, Posture = 1 } } }
+	update(agent, ring, thrower, 3000)
+	for step = 1, 12 do update(agent, ring, thrower, 3000 + step * 0.1) end
+	check("a ring wave sends no lock cue", #locks() == 0, #locks())
+end
+
+-------------------------------------------------------------------------------------------------
+-- 5. A deathblow the boss survives: BossDeathblow, and whether it breaks him into his next phase
+-------------------------------------------------------------------------------------------------
+do
+	local branch = section('if event.Kind == "Deathblow" and victim.Boss then', 'elseif (event.Kind == "Hit" or event.Kind == "CounterHit") and victim.Mode ~= "Combat"')
+	local out = {}
+	local fighters: { [number]: any } = {}
+	local partners: { number } = {}
+	local claimed = false
+	local onDeathblow = luau.load("return function(event, victim)\n" .. branch .. "\nend\nend", { debugName = "AIService deathblow", environment = {
+		Characters = { GetEntity = function(id) return fighters[id] end, Cue = function(kind, id, data) table.insert(out, { Kind = kind, Source = id, Data = data }) end },
+		BossDuo = { members = function() return partners end, claimFinish = function() if claimed then return false end claimed = true; return true end },
+		World = World, math = math,
+	} })()
+	local boss = { Id = "ProbeBoss", Phases = { {}, { OnDeathblow = true }, { HPFraction = 0.3 } } }
+	local function strike(phase: number, hp: number, pendingKO: boolean, partnerState: string?)
+		table.clear(out)
+		claimed = false
+		fighters[-10] = { Fighter = { ActiveHP = hp, MaxHP = 100, PendingKO = pendingKO, State = "DeathblowVictim" } }
+		partners = if partnerState then { -10, -11 } else { -10 }
+		fighters[-11] = if partnerState then { Fighter = { State = partnerState } } else nil
+		local victim = { Id = -10, Boss = boss, Phase = phase, Deathblows = 0 }
+		onDeathblow({ Kind = "Deathblow", Source = 1, Target = -10 }, victim)
+		return out, victim
+	end
+	local sentNow, victim = strike(1, 60, false)
+	local d = sentNow[1] and sentNow[1].Data
+	check("a deathblow he survives sends one BossDeathblow from the boss", #sentNow == 1 and sentNow[1].Kind == "BossDeathblow" and sentNow[1].Source == -10)
+	check("it names the boss, his phase and who struck", d ~= nil and d.boss == "ProbeBoss" and d.phase == 1 and d.by == 1)
+	check("phaseBreak is true when the deathblow opens his next phase", d ~= nil and d.phaseBreak == true)
+	check("the deathblow count still rises by one", victim.Deathblows == 1)
+	sentNow = strike(2, 60, false)
+	check("phaseBreak is false when the next phase waits on his health", #sentNow == 1 and sentNow[1].Data.phaseBreak == false and sentNow[1].Data.phase == 2)
+	sentNow = strike(2, 20, false)
+	check("phaseBreak is true when his health has already crossed the next phase's mark", #sentNow == 1 and sentNow[1].Data.phaseBreak == true)
+	sentNow = strike(3, 0, true)
+	check("the final deathblow sends BossFinish alone", #sentNow == 1 and sentNow[1].Kind == "BossFinish" and sentNow[1].Data.boss == "ProbeBoss")
+	sentNow = strike(3, 0, true, "Idle")
+	check("with a partner still standing it is not the finish: BossDeathblow, no phase break", #sentNow == 1 and sentNow[1].Kind == "BossDeathblow"
+		and sentNow[1].Data.phaseBreak == false)
+	sentNow = strike(3, 0, true, "KO")
+	check("with the partner down it is the finish", #sentNow == 1 and sentNow[1].Kind == "BossFinish")
+end
+
+-------------------------------------------------------------------------------------------------
+-- 6. Sovereign Wu's shadow-step names where she left from
+-------------------------------------------------------------------------------------------------
+do
+	local tactics = fs.readFile("src/server/Services/BossTactics.luau")
+	local cueAt = string.find(tactics, 'Characters.Cue("BossTeleport", id, {', 1, true)
+	local moveAt = string.find(tactics, "Characters.Teleport(id, CFrame.new(destination))", 1, true)
+	local readAt = string.find(tactics, "local left = e.Root.Position", 1, true)
+	check("BossTeleport is sent before the teleport, from a position read before both", readAt ~= nil and cueAt ~= nil and moveAt ~= nil
+		and readAt < cueAt and cueAt < moveAt)
+	local payload = cueAt and string.match(string.sub(tactics, cueAt), "%b{}")
+	check("it carries the destination and the departure point", payload ~= nil and string.find(payload, "x = destination.X", 1, true) ~= nil
+		and string.find(payload, "ox = left.X", 1, true) ~= nil and string.find(payload, "oy = left.Y", 1, true) ~= nil
+		and string.find(payload, "oz = left.Z", 1, true) ~= nil, payload)
+end
+
+-------------------------------------------------------------------------------------------------
+-- 7. What the client draws from the new warnings: a ring only where the hit is a circle
+-------------------------------------------------------------------------------------------------
+do
+	local EffectsScene = require("./boss_effects_scene")
+	local function pieces(data): number
+		local h = EffectsScene.new()
+		return (select(3, h.ring(h.cue("Telegraph", data, 0))))
+	end
+	local base = { class = "Heavy", move = "Probe", impact = 1, radius = 12, x = 5, y = 0, z = 5 }
+	local function with(extra)
+		local data = table.clone(base)
+		for key, value in extra do data[key] = value end
+		return data
+	end
+	check("a weapon cut across an arc draws no ring", pieces(with({ kind = "WeaponCut", arc = 120 })) == 0)
+	check("a weapon cut with no arc listed draws no ring", pieces(with({ kind = "WeaponCut" })) == 0)
+	check("a weapon thrust draws no ring", pieces(with({ kind = "WeaponThrust", arc = 30 })) == 0)
+	check("a lane wave draws no ring", pieces(with({ kind = "LaneWave", width = 3 })) == 0)
+	check("a thrown wave draws no ring at the thrower", pieces(with({ kind = "ThrownWave" })) == 0)
+	check("a cut that sweeps the full circle draws the ring", pieces(with({ kind = "WeaponCut", arc = 360 })) > 0)
+	check("a ring shockwave draws the ring", pieces(with({ kind = "Shockwave" })) > 0)
+	check("a boss's own sweep still draws its ring", pieces(with({ kind = "PerilousSweep" })) > 0)
+	-- Every catalogued weapon swing: the ring appears exactly when the server's arc is a full circle.
+	local circles, arcs = 0, 0
+	for id in Weapons.Weapons do
+		local weapon = Weapons.get(id)
+		for _, key in { "Heavy", "WeaponArt", "RunningAttack" } do
+			local move = weapon[key]
+			if type(move) ~= "table" or not move.Id then continue end
+			table.clear(sent)
+			fns.publish({ Id = -1, Kind = "Mob" }, move, if move.Unblockable then "Perilous" else "Heavy", 1)
+			local data = sent[1] and sent[1].Data
+			if not data then continue end
+			local circle = data.kind == "WeaponCut" and (move.Arc or 0) >= 360
+			if circle then circles += 1 else arcs += 1 end
+			check(id .. " " .. move.Id .. ": ring only for a full circle", (pieces(data) > 0) == circle, move.Arc)
+		end
+	end
+	check("both kinds of swing were seen", circles >= 1 and arcs >= 10, circles .. " circles, " .. arcs .. " arcs")
+	-- The Titan's elements have their own colours, so his warnings no longer fall back to red.
+	local effects = fs.readFile("src/client/Controllers/BossEffects.luau")
+	check("BossEffects names a colour for Earth and for Magma", string.find(effects, "Earth = Color3.fromRGB(", 1, true) ~= nil
+		and string.find(effects, "Magma = Color3.fromRGB(", 1, true) ~= nil)
+end
+
+-------------------------------------------------------------------------------------------------
+-- 8. Weapon trail colours are keyed by weapon id
+-------------------------------------------------------------------------------------------------
+do
+	local trails = fs.readFile("src/client/Controllers/WeaponTrails.luau")
+	local tableText = string.match(trails, "local COLORS = (%b{})")
+	check("WeaponTrails has its colour table", tableText ~= nil)
+	local keys = {}
+	for key in string.gmatch(tableText or "", "([%w_]+)%s*=%s*Color3") do table.insert(keys, key) end
+	check("the table lists its keyed weapons", #keys >= 4, #keys)
+	for _, key in keys do
+		check("trail colour key " .. key .. " is a weapon id", Weapons.Weapons[key] ~= nil)
+	end
+	check("the twin daggers and the catalyst have their own colours", table.find(keys, "TwinDaggers") ~= nil and table.find(keys, "Catalyst") ~= nil)
+	check("a weapon with no key falls back to the default colour", string.find(trails, "or DEFAULT_COLOR", 1, true) ~= nil)
+end
+
+print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
 if failed > 0 then error("vfx cue checks failed") end

@@ -49,7 +49,8 @@ export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: str
 type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
 -- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
 -- DirX/DirZ: horizontal aim direction for a linear thrust corridor (wave.HalfWidth).
-type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number? }
+type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number?,
+	LockCued: boolean? } -- LockCued: the landing point or heading has been sent to clients (ShockwaveLock)
 
 type Agent = {
 	Id: number,
@@ -995,6 +996,16 @@ local function updateSignature(agent: Agent, mob: any, self: Entity, now: number
 				end
 				Characters.Face(agent.Id, aim.Root.Position)
 			end
+		elseif (pending.Wave.Thrown or pending.Wave.HalfWidth) and pending.Target and not pending.LockCued then
+			-- The wave has stopped following its target. Tell clients where it will land (a thrown one) or which way it runs
+			-- (a lane), so the warning can settle on the real spot for the last moment (VFX kit). Nothing here moves the wave.
+			pending.LockCued = true
+			local from = self.Root.Position
+			local at = if pending.Wave.Thrown and pending.Origin then pending.Origin else from
+			local stand = if self.Humanoid and self.Root.Size then self.Humanoid.HipHeight + self.Root.Size.Y * 0.5 else 3
+			Characters.Cue("ShockwaveLock", agent.Id, { kind = if pending.Wave.Thrown then "ThrownWave" else "LaneWave",
+				impact = pending.At, radius = pending.Wave.Radius, width = pending.Wave.HalfWidth, target = pending.Target,
+				x = at.X, y = from.Y - stand, z = at.Z, ox = from.X, oz = from.Z, fx = pending.DirX, fz = pending.DirZ })
 		end
 		if now >= pending.At then
 			releaseShockwave(agent, self) -- the telegraph stays: the client plays the toll's recovery out
@@ -1902,7 +1913,14 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 			local other = Characters.GetEntity(member)
 			if member ~= victim.Id and other and other.Fighter.State ~= "KO" then final = false end
 		end
-		if final and BossDuo.claimFinish(victim.Boss.Id) then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id }) end
+		if final and BossDuo.claimFinish(victim.Boss.Id) then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id })
+		elseif not final then
+			-- A deathblow the boss survives. `phaseBreak` says it tips him into his next phase, by the same test the phase
+			-- change itself uses on his next think (VFX kit: the heavier impact frame belongs to a phase break).
+			local fraction = if e then e.Fighter.ActiveHP / math.max(e.Fighter.MaxHP, 1) else 1
+			Characters.Cue("BossDeathblow", victim.Id, { boss = victim.Boss.Id, phase = victim.Phase, by = event.Source,
+				phaseBreak = World.phaseFor(victim.Boss, victim.Phase, fraction, victim.Deathblows) > victim.Phase })
+		end
 	elseif (event.Kind == "Hit" or event.Kind == "CounterHit") and victim.Mode ~= "Combat" and victim.Mode ~= "Cinematic" then
 		local source = Characters.GetEntity(event.Source)
 		sheltered[event.Source] = nil -- striking a foe (a spell included) ends the altar shelter

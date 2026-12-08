@@ -17,7 +17,7 @@ local Trajectories = require(Shared.Shared.StrikeTrajectories)
 local Controller = {}
 Controller.__index = Controller
 local COLORS = { CalamityBoneCleaver=Color3.fromRGB(215,33,27), HeavenPiercingGuandao=Color3.fromRGB(74,222,255),
-	TwinShadowSai=Color3.fromRGB(139,66,221), JadeCatalyst=Color3.fromRGB(83,241,208) }
+	TwinDaggers=Color3.fromRGB(139,66,221), Catalyst=Color3.fromRGB(83,241,208) } -- keyed by weapon id; any other weapon draws the default
 local DEFAULT_COLOR = Color3.fromRGB(237, 192, 118)
 local SAMPLES = 8
 local FADE = 0.15 -- shorter than any recovery, so a fading arc never reads as the next attack
