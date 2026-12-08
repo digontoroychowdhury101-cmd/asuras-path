@@ -43,8 +43,21 @@ do
 	check("a pace above the gait's top speed is capped", math.abs(v - m.Top) < 1e-6, v)
 	local tp = {}
 	for frame = 1, 30 do Bones.measure(m, tp, frame * DT, 0, 0) end
-	v = Bones.measure(m, tp, 31 * DT, 10, 0)
+	v = Bones.measure(m, tp, 31 * DT, m.Jump + 2, 0)
 	check("a teleport is not a step: the pace stays still", v == 0 and #tp == 1, v)
+	-- 22d: 2.2 client root updates a second at his chase, each about 16 studs (5.3 at scale 1)
+	check("the teleport cut reads 10 (22d's chase steps are steps)", m.Jump == 10, m.Jump)
+	check("the top speed covers his 11.8-stud chase", m.Top >= 11.8, m.Top)
+	local chase, sum2, n2, zero, cx = {}, 0, 0, 0, 0
+	for frame = 1, 60 * 6 do
+		if frame % 27 == 0 then cx += 5.3 end
+		local pace = Bones.measure(m, chase, frame * DT, cx, 0)
+		if frame > 60 then sum2 += pace; n2 += 1; if pace == 0 then zero += 1 end end
+	end
+	local mean2 = sum2 / n2
+	print(string.format("22d chase cadence (5.3 every 0.45 s = 11.8/s): mean %.2f, still on %d of %d frames", mean2, zero, n2))
+	check("22d's chase cadence keeps a pace (no teleport reset)", mean2 > 11.8 * 0.75, mean2)
+	check("22d's chase cadence rarely reads still", zero < n2 * 0.2, zero .. "/" .. n2)
 	local still = {}
 	for frame = 1, 60 do v = Bones.measure(m, still, frame * DT, 2, 0) end
 	check("a root at rest reads still", v == 0)
@@ -191,6 +204,17 @@ for template in Bones.Maps do
 	check(template .. " still paces by velocity (root travel alone changes nothing)", same)
 end
 check("the other mapped bosses were checked", others >= 4, others)
+
+-- 3. The roster: the Titan walks the whole way (22d: the shared gap closer's anchored Lunge was the glide).
+local World = require("../src/shared/WorldDefinitions")
+local titanBoss = World.Bosses.SlumberingTitan
+local closers = 0
+for _, phase in titanBoss.Phases do if phase.GapCloser ~= nil then closers += 1 end end
+check("the Titan has no gap closer in any phase", closers == 0, closers)
+for _, id in { "VenerableBaize", "SovereignWu", "TwinSentinels" } do
+	local p = World.Bosses[id] and World.Bosses[id].Phases[1]
+	check(id .. " keeps its gap closer", p ~= nil and p.GapCloser ~= nil and p.GapCloser.Range > 0)
+end
 
 print(string.format("boss bones pace: %d passed, %d failed", passed, failed))
 if failed > 0 then process.exit(1) end

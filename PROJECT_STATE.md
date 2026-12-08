@@ -1,3 +1,5 @@
+8 Dec 17:17, Titan 36: he walks the whole way (no gap closer; gait Jump 10, Top 12). Studio 22e: the server walks him with real velocity and his legs swing, but his root reaches the client under twice a second, so planted feet slide with the body. Next: find why the client sees him in jumps.
+
 - 8 Dec (game-ui, queue 34): the Arsenal compares an unworn armour set with the worn one (protection, posture, movement) and colours every gain jade and loss blood on armour and weapon cards (ArsenalEquipment.armorVersus/.marked; test_arsenal_codex). Studio look rides a later UI check.
 - 2026-12-08 (VFX pipeline research) outputs/research/vfx-standards/PIPELINE_RESEARCH.md: yorusdevs (white layered textures drawn via PhotoCraft MCP; simulate, film on black and white, matte, 4x4 flipbooks; peak-then-cut cel look; slash between blade tip and guard) and @momentumcash (separate critic loop). Only Kenney/CC0 packs pass licences. Next: styl-vfx adopts the iteration loop.
 - 8 Dec 15:23, Sovereign Wu: Studio 24b done, Development v499. Templates rebuilt from the cut rigs; 12 clips uploaded and registered (12/12 read back). Her court: single client 6/6 (each move plays its clip, P1 to P2 Transform), Iron Bull close-up 3/3, two players 6/6. Owed: a brighter recording to confirm her wind-ups.
@@ -6,7 +8,7 @@
 - 2026-12-08 (expansion loop) Studio item 26 on 3c9ca40d (single client, no save): M4-05's 95-stud drift is a measuring artefact; the trace shows about 9 studs, mostly a spawn settle, and Zhao's Intro was seen. M3-01's note never shows on the client, a rework note for its owner. Crack stills still owed. Next: the captains' ruling, then 18s.
 8 Dec 16:05, perf-lag: 5e-2 prepared offline. New Studio tools JointCostProbe (constraint vs Motor6D joint cost per rig) and CarveReplay (times each Amber Cave FillBlock; offline the carve is 191 small boxes, one a frame, about 3.2 s), plus a run sheet (runs/RUNSHEET_5e2.md). Lune --all 129/129. Next: 5e-2 when handed over.
 
-8 Dec 15:44, Titan 22d: boss roots stay server-owned in Play (0 player-owned steps, 0 re-asserts; server 56 to 59 Hz). His legs still glide: the GapCloser Lunge anchors and slides him about 77 studs with the stride resting, and the measured gait's 12-stud teleport cut drops chase steps. Next: the orchestrator chooses between dropping the gap closer and striding through lunges.
+8 Dec 15:44, Titan 22d: boss roots stay server-owned in Play (0 player-owned steps, 0 re-asserts). His legs glided because the GapCloser Lunge anchored and slid him about 77 studs with the stride resting, and the 12-stud teleport cut dropped chase steps. Fixed in entry 36.
 
 8 Dec 15:41, perf-lag: verify 5f passed on 489d70a3. Boot enemies now build one rig a frame (lead for 5e-1's two 0.5 s steps), PerfBudget's Studio scan yields every 2,000 instances, AIService.SpawnMob builds nothing after a teardown, and the harness gains a build probe. Next: 5e-2 confirms these and the t 38-41 carve.
 

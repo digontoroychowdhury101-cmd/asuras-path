@@ -76,6 +76,9 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- It fights with its own stone fists (Unarmed, creator 3 Dec 2026), spaced from its body by BossBodies.bodyFight.
 	local titan = world.Bosses.SlumberingTitan
 	titan.Phases = { titan.Phases[1] }
+	-- No gap closer: the shared Lunge anchored him and slid him about 77 studs with his legs at rest (Studio 22d,
+	-- 8 Dec 2026). He walks the whole way; WorldTremor is his answer at range (orchestrator 15:55).
+	titan.Phases[1].GapCloser = nil
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },

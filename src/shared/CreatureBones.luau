@@ -111,8 +111,10 @@ Bones.Gaits = table.freeze({
 	-- at the joint, 1.224 over a full sweep; 1.24 is used. The foot weight keeps the sole level, so the ball adds nothing.
 	AsuraBoss_SlumberingTitan_P1 = table.freeze({
 		Reach = 1.24, MinSpeed = 1, Lift = math.rad(30), Hips = "Hips",
-		-- 0.4 s spans three of 22b's root steps; Top 8 is above his walk (22.4 studs a second at scale 3 is 7.5)
-		Measured = table.freeze({ Window = 0.4, Top = 8, Jump = 4 }),
+		-- 0.4 s spans three of 22b's root steps. Top 12 is above his chase (WalkSpeed 35.3 at scale 3 is 11.8, Studio 22d).
+		-- Jump 10: 22d's client saw 2.2 root updates a second, so a chase step reached about 16 studs (5.3 at scale 1);
+		-- the old cut of 4 read those as teleports and dropped the stride to rest.
+		Measured = table.freeze({ Window = 0.4, Top = 12, Jump = 10 }),
 		Thigh = table.freeze({ -0.96, -0.384, 0.7 }), Shank = table.freeze({ -0.96, 0.448, 0.6 }),
 		Flex = table.freeze({
 			L_Shin = { Role = "LegHL", Weight = -1 }, L_Foot = { Role = "LegHL", Weight = 1 },

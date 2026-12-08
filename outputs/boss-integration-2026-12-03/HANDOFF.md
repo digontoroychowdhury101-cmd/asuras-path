@@ -1012,3 +1012,33 @@ Single client, Play solo, pace harness. Studio synced to 4ddfc5ad (0 scripts dif
 **Fix options (a combat-rule choice).**
 1. Remove the Titan's gap closer, as the Wyrm's was (`titan.Phases[1].GapCloser = nil`), so he walks the whole way.
 2. Keep the lunge, and let the measured gait stride through an anchored ground lunge. It would rest only while he is airborne, and the Jump cut would rise to about 10 template studs.
+
+## Titan without his gap closer, 22e (8 December 2026, 16:44 to 17:00): the server walks him; the client still sees him in jumps
+
+**Change (heavy.lock entry 36):**
+- `titan.Phases[1].GapCloser = nil` (BossRoster), so he walks the whole way.
+- His Measured gait now uses Jump 10 (was 4) and Top 12 (was 8).
+- `test_boss_bones_pace` has 26 checks, mutation-checked.
+
+**Run.** Single client, Play solo, pace harness, Studio in front (`focus_studio.ps1`, foreground true), heavy.lock held for the measured minutes. The snapshot was 044686f1 plus the three files, and `studio_sync` left 0 scripts different. Digest: 402 / 5,909,480 / 1224875508 after the sync and after cleanup. Nothing was saved.
+
+**Server: PASS.**
+- No lunge: anchored steps 0 and velocity-free jumps 0 in both windows (22d: 114/171 and 111/166).
+- He walks with a real Humanoid velocity: speed p50 35.2 and 35.1.
+- The server owned his root on every step, and AsuraOwnerReasserts stayed 0.
+
+**Legs.**
+- His thigh froze on 0 of 39 and 0 of 49 moving frames (22d: 31 of 59 and 37 of 62).
+
+**Client: still FAIL.**
+- His root reached the client 1.5 and 1.9 times a second, with a replicated speed of 0 at every update, although the server had 35. It arrived in jumps of about 16 studs.
+- Planted feet are carried with the body: slide over travel has a median of 1.08 and 0.90 (3 plants, then 2). Glide showed on 37 of 38 and 47 of 49 walking frames.
+- After terrain, one toe went 0.57 studs below the terrain (sink p90 1.66).
+- The client drew 11 and 15 fps.
+
+**What is left.** The gait is no longer the fault. A server-owned, Humanoid-driven root should reach the client at physics rate with its velocity. Possible causes: interpolation throttling or streaming for a large model, or the probe client sitting at the title screen (it never presses Begin Journey). A read-only client probe at 60 Hz, run with and without Begin Journey, would tell them apart.
+
+**Run notes.**
+- **Harness left in the place.** The landmark loop's two-player harness was already in the Development place as it opened: QA_Route, QA_RouteClient and the RouteQA remote. It ran in the first Play (16:49), timed out on "two players" and ended the test early. For the rerun it was disabled in memory, then re-enabled afterwards.
+- **Studio id changed.** Studio restarted at 16:31, and the MCP id is now 04fd878e.
+- **The recording shows nothing useful.** The 30-second clip (`work/titan_slip_22e/video`) shows only the title screen, because the title UI covers the harness camera. No account name is visible. The next recording has to hide the title GUI first, so the agy critique waits for it.
