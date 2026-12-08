@@ -1049,4 +1049,73 @@ do
 	check("cues: no assets until the audio owner adds them, so cues stay silent", next(Cues.Assets) == nil and Cues.asset("Slam_Impact") == nil)
 end
 
+-- v10: the wave band as brush strokes and the ridge flicks (orchestrator v9 check).
+do
+	local Kit = require("./shared/KitTimeline")
+	local function seeded(seed: number): () -> number
+		-- A small LCG (plain Luau has no Random), 0 to 1.
+		local state = seed * 7919 + 17
+		return function()
+			state = (state * 1103515245 + 12345) % 2147483648
+			return state / 2147483648
+		end
+	end
+	local function lowest(): number
+		return 0
+	end
+	local function highest(): number
+		return 1
+	end
+	local allGood, gapsGood, coverGood, thickGood, depthGood, lineGood, tipGood = true, true, true, true, true, true, true
+	for seed = 1, 200 do
+		for _, shape in { { 5, 3 }, { 4, 2 }, { 6, 3 } } do
+			local count, subs = shape[1], shape[2]
+			local strokes = Kit.brushStrokes(count, subs, seeded(seed))
+			allGood = allGood and #strokes == count
+			local covered = 0
+			for i, st in strokes do
+				covered += st.Span
+				local nextStart = strokes[i % count + 1].Start + (if i == count then 2 * math.pi else 0)
+				local gap = math.deg(nextStart - (st.Start + st.Span))
+				gapsGood = gapsGood and gap >= 10 - 1e-6 and gap <= 20 + 1e-6
+				allGood = allGood and #st.Thick == subs + 1 and #st.Fade == subs + 1 and #st.Line == subs + 1
+				for j = 2, subs do
+					local taper = Kit.strokeTaper((j - 1) / subs)
+					local t = st.Thick[j] / taper
+					thickGood = thickGood and t >= 1.5 - 1e-9 and t <= 4 + 1e-9
+					local depth = (st.Thick[j] + st.Fade[j]) / taper
+					depthGood = depthGood and depth >= 4 - 1e-9 and depth <= 6 + 1e-9
+					local line = st.Line[j] / taper
+					lineGood = lineGood and line >= 0.6 - 1e-9 and line <= 0.8 + 1e-9
+				end
+				for _, j in { 1, subs + 1 } do
+					tipGood = tipGood and st.Thick[j] <= 4 * Kit.StrokeTip + 1e-9 and st.Line[j] <= 0.8 * Kit.StrokeTip + 1e-9
+				end
+			end
+			local gapTotal = 2 * math.pi - covered
+			coverGood = coverGood and gapTotal >= count * math.rad(10) - 1e-6 and gapTotal <= count * math.rad(20) + 1e-6
+		end
+	end
+	check("band v10: the requested number of strokes, each with one width per piece boundary", allGood)
+	check("band v10: every gap between strokes is 10 to 20 degrees", gapsGood)
+	check("band v10: strokes and gaps together close the circle", coverGood)
+	check("band v10: ink thickness is 1.5 to 4 studs along each stroke before the taper", thickGood)
+	check("band v10: the wash fades out over 4 to 6 studs behind the line", depthGood)
+	check("band v10: the leading ember line is 0.6 to 0.8 studs before the taper", lineGood)
+	check("band v10: both ends of every stroke taper to a quarter or less", tipGood)
+	local lo, hi = Kit.brushStrokes(5, 3, lowest), Kit.brushStrokes(5, 3, highest)
+	check("band v10: thickness varies with the random draw (thin 1.5, thick 4 mid-stroke)",
+		near(lo[1].Thick[2] / Kit.strokeTaper(1 / 3), 1.5, 1e-9) and near(hi[1].Thick[2] / Kit.strokeTaper(1 / 3), 4, 1e-9))
+	check("band v10: taper is a quarter at the ends and full mid-stroke",
+		near(Kit.strokeTaper(0), 0.25, 1e-9) and near(Kit.strokeTaper(1), 0.25, 1e-9) and near(Kit.strokeTaper(0.5), 1, 1e-9))
+	local g0 = Kit.flick(0)
+	local gRise = Kit.flick(0.15)
+	local gMid, cMid = Kit.flick(0.075)
+	local gHold, cHold = Kit.flick(0.3)
+	local gSink, cSink = Kit.flick(0.6)
+	check("ridge v10: a flick rises over 0.15 s, eased, and holds", g0 == 0 and gRise == 1 and gMid > 0.5 and gMid < 1 and gHold == 1)
+	check("ridge v10: the tip cools from ember to ash between the top of the rise and the end of the sink",
+		cMid == 0 and cHold > 0 and cHold < 1 and gSink == 0 and cSink == 1)
+end
+
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

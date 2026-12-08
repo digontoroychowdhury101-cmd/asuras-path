@@ -147,4 +147,67 @@ function Kit.ridge(time: number, phase: number): number
 	return 0.55 + 0.45 * math.abs(math.sin(time * 7 + phase * 6.283))
 end
 
+-- v10 (orchestrator v9 check, 9 Dec): the travelling band as brush strokes instead of an even hoop. `count` strokes go
+-- round the circle with 10-20 degree gaps; each is cut into `subs` pieces, and every piece boundary gets its own ink
+-- thickness (1.5-4 studs mid-stroke), a 0.6-0.8 stud ember line and a fading wash behind, all tapered toward both
+-- ends of the stroke. `rand` returns 0 to 1, so tests can fix it.
+export type BrushStroke = { Start: number, Span: number, Thick: { number }, Fade: { number }, Line: { number } }
+Kit.StrokeGap = { 10, 20 } -- degrees between strokes
+Kit.StrokeThick = { 1.5, 4 } -- dense ink wash, studs, before the taper
+Kit.StrokeLine = { 0.6, 0.8 } -- leading ember line, studs, before the taper
+Kit.StrokeTip = 0.25 -- share of the width left at a stroke's tapered ends
+Kit.WashDepth = 5.2 -- dense wash plus its fade, studs, never less than the dense part plus 2
+
+-- Width factor along a stroke, u from 0 (one end) to 1 (the other): StrokeTip at the ends, 1 in the middle.
+function Kit.strokeTaper(u: number): number
+	return Kit.StrokeTip + (1 - Kit.StrokeTip) * math.sin(math.pi * clamp01(u)) ^ 0.6
+end
+
+function Kit.brushStrokes(count: number, subs: number, rand: () -> number): { BrushStroke }
+	local gaps, weights = {}, {}
+	local gapSum, weightSum = 0, 0
+	for i = 1, count do
+		gaps[i] = math.rad(Kit.StrokeGap[1] + (Kit.StrokeGap[2] - Kit.StrokeGap[1]) * rand())
+		weights[i] = 0.8 + 0.4 * rand()
+		gapSum += gaps[i]
+		weightSum += weights[i]
+	end
+	local strokes = {}
+	local at = 2 * math.pi * rand()
+	for i = 1, count do
+		local span = (2 * math.pi - gapSum) * weights[i] / weightSum
+		local line = Kit.StrokeLine[1] + (Kit.StrokeLine[2] - Kit.StrokeLine[1]) * rand()
+		local thick, fade, lineWidth = {}, {}, {}
+		for j = 0, subs do
+			local taper = Kit.strokeTaper(j / subs)
+			local t = Kit.StrokeThick[1] + (Kit.StrokeThick[2] - Kit.StrokeThick[1]) * rand()
+			thick[j + 1] = t * taper
+			fade[j + 1] = math.max(2, Kit.WashDepth - t) * taper
+			lineWidth[j + 1] = line * taper
+		end
+		table.insert(strokes, { Start = at, Span = span, Thick = thick, Fade = fade, Line = lineWidth })
+		at += span + gaps[i]
+	end
+	return strokes
+end
+
+-- A ridge flick's cycle: rises over Kit.FlickRise (eased), holds, sinks; `cool` runs 0 to 1 from the top of the rise to
+-- the end of the sink, for the tip's ember -> ash. `c` is seconds into the flick's cycle.
+Kit.FlickRise = 0.15
+Kit.FlickHold = 0.35
+Kit.FlickSink = 0.6
+function Kit.flick(c: number): (number, number)
+	local cool = clamp01((c - Kit.FlickRise) / (Kit.FlickSink - Kit.FlickRise))
+	if c < 0 then
+		return 0, 0
+	elseif c < Kit.FlickRise then
+		return 1 - (1 - c / Kit.FlickRise) ^ 2, 0
+	elseif c < Kit.FlickHold then
+		return 1, cool
+	elseif c < Kit.FlickSink then
+		return 1 - (c - Kit.FlickHold) / (Kit.FlickSink - Kit.FlickHold), cool
+	end
+	return 0, 1
+end
+
 return Kit

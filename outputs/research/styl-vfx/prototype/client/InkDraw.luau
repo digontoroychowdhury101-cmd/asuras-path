@@ -10,13 +10,16 @@
 --   Impact: a two-frame flash, a glassy white-gold dome, a radial fan of 16 needles 16-24 studs long (Beams only: one
 --     unbroken ink stroke inside an ember line-glow sheath) that clears by +0.55 s, an ink shock ring easing out from 10
 --     to 26 studs, a 16-stud ink splash, shards flung low, cracks, flakes and a shake.
---   Wave: on the server's front at the hitbox's speed, a smooth 6-stud band (hot lip, ember mid band, ink tail) of
---     untextured arcs, a broken trailing arc, and twisted rock-ink spikes of varied size erupting and sinking along it.
+--   Wave: on the server's front at the hitbox's speed, 5 brush strokes with 10-20 degree gaps and tapered ends: a thin
+--     ember line over an ink wash fading out behind it, a few ember sparks shed from the line, and a ridge of thin
+--     ink-wash brush flicks whose tips cool from ember to ash, erupting and sinking along it.
 --   Aftermath: a balanced ring of crater spikes (dim edge glow cooling ember -> ash -> cold ink, never red) holds to
 --     +1.6 s and sinks by +2.6 s; embers and smoky-ink smoke lift until +1.85 s and are gone by about +3.15 s; the
 --     cracks cool the same way.
 --   v9 (9 Dec): the orchestrator's v8 frame check (items 1-5), agy's v8 notes a-f and perf-lag's audit (Beam-only
 --     needles, 26-stud card cap, hidden state written once) are marked "v9" below.
+--   v10 (9 Dec): the orchestrator's v9 frame check (the wave only; Combat's speed, width and timing unchanged) is marked
+--     "v10" below.
 -- Same interface as RobloxDraw and EmberDraw. Numbers come from shared/KitTimeline and shared/EmberLook; this module
 -- builds and moves instances only. Look-dev textures live in Studio's own content folder (rbxasset://textures/
 -- asuras/), so nothing is uploaded; the final set goes up as one batch after the creator's yes.
@@ -133,8 +136,11 @@ end
 
 -- A beam between two attachments of its own on `base`.
 type Strip = { A0: Attachment, A1: Attachment, Beam: Beam }
+type SpikeLayer = { Material: Enum.Material, Width: number, Length: number, Thick: number, Transparency: number, At: number?, Tip: boolean? }
 type Spike = {
 	Parts: { { Part: BasePart, Layer: number, Rot: number, Side: number } },
+	Layers: { SpikeLayer },
+	HaloFrom: number,
 	Angle: number,
 	Width: number,
 	Height: number,
@@ -144,6 +150,7 @@ type Spike = {
 	Twist: number,
 	Halo: Strip,
 }
+type BandStroke = { Shape: any, Line: { Strip }, Wash: { { Strip } } }
 local function strip(base: BasePart, name: string, props: { [string]: any }): Strip
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Name, a1.Name = name .. "A", name .. "B"
@@ -153,6 +160,9 @@ local function strip(base: BasePart, name: string, props: { [string]: any }): St
 	b.Attachment0, b.Attachment1 = a0, a1
 	b.Segments = 1
 	b.Transparency = NumberSequence.new(1)
+	-- v10 (agy's v9 second opinion): a Beam's TextureSpeed defaults to 1, so every textured ground decal slid along its
+	-- length and wrapped; the ink splash showed as two blotches drifting apart (f_051-054). Nothing here should scroll.
+	b.TextureSpeed = 0
 	set(b, props)
 	b.Parent = base
 	Draw.Counts.Beams += 1
@@ -187,6 +197,18 @@ local function softCard(opacity: number): NumberSequence
 	})
 end
 
+-- v10: transparency along one piece of a brush stroke at `opacity`; the stroke's first and last pieces fade in and out
+-- at their outer ends, so the tapered tips read as the brush lifting off.
+local function strokeAlpha(opacity: number, fadeIn: boolean, fadeOut: boolean): NumberSequence
+	local solid = 1 - math.clamp(opacity, 0, 1)
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, if fadeIn then 1 else solid),
+		NumberSequenceKeypoint.new(0.4, solid),
+		NumberSequenceKeypoint.new(0.6, solid),
+		NumberSequenceKeypoint.new(1, if fadeOut then 1 else solid),
+	})
+end
+
 -- An attachment frame on a ground circle: primary axis along the tangent, secondary axis radial, so a beam between
 -- two of them lies flat.
 local function arcFrame(radius: number, angle: number, y: number?): CFrame
@@ -201,6 +223,15 @@ local function placeArc(st: Strip, radius: number, a0: number, span: number, y: 
 	local handle = radius * 4 / 3 * math.tan(span / 4)
 	st.Beam.CurveSize0 = handle
 	st.Beam.CurveSize1 = handle
+end
+
+-- v10: like placeArc, but the radius goes from `r0` at the start to `r1` at the end, so stacked bands can swell and taper.
+local function placeArcVar(st: Strip, r0: number, r1: number, a0: number, span: number, y: number)
+	st.A0.CFrame = arcFrame(r0, a0, y)
+	st.A1.CFrame = arcFrame(r1, a0 + span, y)
+	local k = 4 / 3 * math.tan(span / 4)
+	st.Beam.CurveSize0 = r0 * k
+	st.Beam.CurveSize1 = r1 * k
 end
 
 -- A flat textured square like placeFlat, turned `turn` radians about the vertical.
@@ -428,7 +459,7 @@ function Draw.new(options: Options): (cue: any) -> any
 		-- ref08's first frame: a star on the ground, a dome rim and an impact star at contact.
 		local splashTurn = rand() * 2 * math.pi
 		local star = strip(base, "StarDecal", {
-			Texture = T.Star, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 0.35,
+			Texture = T.Star, Color = ColorSequence.new(Color3.fromHex("16191D")), LightEmission = 0, LightInfluence = 0, ZOffset = 0.35,
 		})
 		-- v7 (fix 1): the dome is a white-hot filled glow (FFF3DC) 14-18 studs across, with a thin ember rim.
 		-- v7b (orchestrator 00:33, fix 1): a glassy white-gold sphere: a bright fresnel rim round a clear centre with a
@@ -527,23 +558,24 @@ function Draw.new(options: Options): (cue: any) -> any
 		-- single dark rock-ink body (tone varied per spike) with a random twist about its own axis, its size varied about
 		-- 30 percent and its lean 15-30 degrees outward; the ember is a dim soft halo behind the body (a camera-facing line
 		-- glow, wider than the spike), so only the silhouette's edges glow, cooling to ash.
-		local SPIKE_LAYERS = {
+		local SPIKE_LAYERS: { SpikeLayer } = {
 			{ Material = Enum.Material.SmoothPlastic, Width = 1, Length = 1, Thick = 0.5, Transparency = 0 },
 		}
 		local function vary(mean: number): number
 			return mean * (0.7 + 0.6 * rand())
 		end
-		local function spike(name: string, angle: number, width: number, height: number, lean: number, phase: number): Spike
+		local function spike(name: string, angle: number, width: number, height: number, lean: number, phase: number, layers: { SpikeLayer }?, tone: Color3?): Spike
 			local list = {}
-			local tone = BRONZE_INK:Lerp(stone, 0.12 + 0.2 * rand())
-			for layer = 1, #SPIKE_LAYERS do
+			local style = layers or SPIKE_LAYERS
+			local body = tone or BRONZE_INK:Lerp(stone, 0.12 + 0.2 * rand())
+			for layer = 1, #style do
 				for _, rot in { 0, math.pi / 2 } do
 					for _, side in { -1, 1 } do
 						local w = Instance.new("WedgePart")
 						w.Name = name .. "_" .. layer
 						w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = true, false, false, false, false
-						w.Material = SPIKE_LAYERS[layer].Material
-						w.Color = tone
+						w.Material = style[layer].Material
+						w.Color = body
 						w.Reflectance = 0
 						w.Transparency = 1
 						w.Parent = model
@@ -557,7 +589,7 @@ function Draw.new(options: Options): (cue: any) -> any
 				Brightness = 0.9,
 			})
 			return {
-				Parts = list, Angle = angle, Width = width, Height = height, Lean = lean, Phase = phase, Ring = 0,
+				Parts = list, Layers = style, HaloFrom = 0, Angle = angle, Width = width, Height = height, Lean = lean, Phase = phase, Ring = 0,
 				Twist = rand() * math.pi / 2, Halo = halo,
 			}
 		end
@@ -576,23 +608,26 @@ function Draw.new(options: Options): (cue: any) -> any
 						w.Transparency = 1
 					end
 				else
-					local L = SPIKE_LAYERS[item.Layer]
+					local L = sp.Layers[item.Layer]
 					local len = sp.Height * L.Length
 					local half = sp.Width * L.Width * 0.5
 					w.Size = Vector3.new(L.Thick, len, half)
-					local cf = frame * CFrame.Angles(0, item.Rot + sp.Twist, 0) * CFrame.new(0, len / 2, item.Side * half / 2)
+					local cf = frame * CFrame.Angles(0, item.Rot + sp.Twist, 0) * CFrame.new(0, sp.Height * (L.At or 0) + len / 2, item.Side * half / 2)
 					if item.Side > 0 then
 						cf *= CFrame.Angles(0, math.pi, 0)
 					end
 					w.CFrame = base.CFrame * cf
 					w.Transparency = L.Transparency
+					if L.Tip then
+						w.Color = EMBER_SWATCH:Lerp(ASH, cool)
+					end
 				end
 			end
 			local halo = sp.Halo
 			if show then
-				halo.A0.Position = frame.Position
+				halo.A0.Position = (frame * CFrame.new(0, sp.Height * sp.HaloFrom, 0)).Position
 				halo.A1.Position = (frame * CFrame.new(0, sp.Height * 0.88, 0)).Position
-				halo.Beam.Width0, halo.Beam.Width1 = sp.Width * 1.6, sp.Width * 0.3
+				halo.Beam.Width0, halo.Beam.Width1 = sp.Width * 1.6 * (1 - sp.HaloFrom), sp.Width * 0.3
 				halo.Beam.Color = ColorSequence.new(cooled(cool))
 				showBeam(halo.Beam, NumberSequence.new(1 - 0.5 * (1 - 0.6 * cool) * math.min(1, grow * 1.5)))
 			else
@@ -610,26 +645,28 @@ function Draw.new(options: Options): (cue: any) -> any
 			table.insert(craterShards, sp)
 		end
 
-		-- v6: the impact star as two single particles (camera-facing squares that stay centred at any range): the plain
-		-- star for three frames, and the inked star a frame later at a 16-degree turn, fading out by 0.09 s.
+		-- v6: the impact star as a single particle (a camera-facing square that stays centred at any range) for three frames.
+		-- v10 (orchestrator v9 check, item 5): the inked star that followed it showed as pale petal cards beside the dome
+		-- one frame after the hit (f_026), so it is gone; the plain star alone gives the white impact frame.
 		local starAt = Instance.new("Attachment")
 		starAt.Name = "ImpactStarAt"
 		starAt.Position = Vector3.new(0, 4, 0)
 		starAt.Parent = base
+		-- v10 (merged v9 reviews, item 1): the star's points ran to its card's edge, so a still could catch a clipped edge.
+		-- The flash is now soft radial glow discs (alpha near zero well inside the card): an #E07B2A disc at the 26-stud
+		-- card cap (perf-lag) under a #FFF3DC core half its size, snapping on at impact and gone by +0.2 s.
+		local flashFade = seq({ { 0, 0 }, { 0.25, 0.3 }, { 0.6, 0.75 }, { 1, 1 } })
 		local starPlain = emitter(starAt, {
-			Texture = T.ImpactPlain, Speed = NumberRange.new(0), Lifetime = NumberRange.new(3 / 60), LockedToPart = true,
-			-- v9 (perf-lag's audit): 26 studs, the spec's cap for a single flash sprite (was 56).
-			Size = NumberSequence.new(26), Transparency = NumberSequence.new(0), ZOffset = 3.2,
-			Color = ColorSequence.new(HOT, EMBER), LightEmission = 1, LightInfluence = 0, Brightness = 4,
+			Texture = T.GlowDisc, Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.2), LockedToPart = true,
+			Size = NumberSequence.new(26), Transparency = flashFade, ZOffset = 3.2,
+			Color = ColorSequence.new(Color3.fromHex("E07B2A")), LightEmission = 1, LightInfluence = 0, Brightness = 2,
 			Rotation = NumberRange.new(0),
 		})
-		local starInk = emitter(starAt, {
-			Texture = T.ImpactStar, Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.09), LockedToPart = true,
-			-- v9: 26 studs, the card cap (was 38).
-			Size = NumberSequence.new(26), ZOffset = 3.5,
-			Transparency = seq({ { 0, 1 }, { 0.18, 1 }, { 0.19, 0 }, { 0.55, 0 }, { 1, 1 } }),
-			Color = ColorSequence.new(EMBER), LightEmission = 0.6, LightInfluence = 0, Brightness = 3,
-			Rotation = NumberRange.new(16),
+		local starCore = emitter(starAt, {
+			Texture = T.GlowDisc, Speed = NumberRange.new(0), Lifetime = NumberRange.new(0.2), LockedToPart = true,
+			Size = NumberSequence.new(13), Transparency = flashFade, ZOffset = 3.3,
+			Color = ColorSequence.new(HOT), LightEmission = 1, LightInfluence = 0, Brightness = 4,
+			Rotation = NumberRange.new(0),
 		})
 
 		-- v6: shard sprites flung outward and low along the ground at the impact (inked for daylight).
@@ -644,9 +681,11 @@ function Draw.new(options: Options): (cue: any) -> any
 			a.Parent = base
 			table.insert(flung, emitter(a, {
 				Texture = T.ShardSprites[(i - 1) % 3 + 1], EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(22, 8),
-				Speed = NumberRange.new(30, 52), Lifetime = NumberRange.new(0.5, 0.85), Drag = 2.2, Acceleration = Vector3.new(0, -45, 0),
-				Size = seq({ { 0, 2.2 }, { 1, 1.2 } }), Transparency = seq({ { 0, 0 }, { 0.75, 0.1 }, { 1, 1 } }),
-				Color = ColorSequence.new(HOT, ASH), LightEmission = 0.35, LightInfluence = 0, Brightness = 2,
+				-- v10 (agy's v9 second opinion, a): they started HOT and read as white swooshes flying out (f_027-031);
+				-- now 3-stud #181C20 ink flecks, gone by +0.45 s.
+				Speed = NumberRange.new(30, 52), Lifetime = NumberRange.new(0.32, 0.45), Drag = 2.2, Acceleration = Vector3.new(0, -45, 0),
+				Size = seq({ { 0, 3 }, { 1, 1.8 } }), Transparency = seq({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }),
+				Color = ColorSequence.new(NEEDLE_INK), LightEmission = 0, LightInfluence = 0, Brightness = 1,
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-320, 320), Rate = 0,
 			}))
 		end
@@ -743,60 +782,59 @@ function Draw.new(options: Options): (cue: any) -> any
 			table.insert(rocks, { Part = p, Chunk = c })
 		end
 
-		-- The wave: three staggered arcs (the lead one is the front), an ink band behind the front, a ridge of spikes
-		-- riding it and dust kicked up along it.
-		local arcs: { { Strip } } = {}
-		-- v8 (agy fix 2): the band is six concentric untextured arcs (no texture, so no pixel blocks), 6 studs deep: a
-		-- 0.6-stud hot lip, a 3-stud ember-to-swatch mid band and a 2.4-stud ink tail.
-		local BAND = {
-			{ Back = 0.3, Width = 0.6, Color = HOT, Emission = 1, Brightness = 4, Opacity = 1 },
-			{ Back = 1.1, Width = 1.0, Color = EMBER, Emission = 1, Brightness = 2, Opacity = 0.8 },
-			{ Back = 2.1, Width = 1.0, Color = EMBER:Lerp(EMBER_SWATCH, 0.5), Emission = 1, Brightness = 1.6, Opacity = 0.6 },
-			{ Back = 3.1, Width = 1.0, Color = EMBER_SWATCH, Emission = 0.7, Brightness = 1.2, Opacity = 0.42 },
-			{ Back = 4.2, Width = 1.2, Color = BRONZE_INK, Emission = 0, Brightness = 1, Opacity = 0.55 },
-			{ Back = 5.4, Width = 1.2, Color = BRONZE_INK, Emission = 0, Brightness = 1, Opacity = 0.3 },
-		}
-		local BAND_SEGMENTS = 8
-		local band: { { Strip } } = {}
+		-- The wave: brush strokes on the server's front, a ridge of brush flicks riding it and sparks shed along it.
+		-- v10 (orchestrator v9 check, items 1-2): v9's six even concentric arcs and its broken trailing decal read as a lit
+		-- plastic hoop. The band is now 5 brush strokes (4 reduced) with 10-20 degree gaps and tapered ends, laid out by
+		-- KitTimeline.brushStrokes: a thin leading ember line (#FFB066 at the stroke's head to #D18A56 at its tail, never
+		-- additive white) over an ink wash (#1C2024) that is densest just behind the line and fades out over 4-6 studs.
+		-- Each stroke is cut into 3 pieces (2 reduced) so its widths can swell and taper along the arc.
+		local WASH_LAYERS = if reduced then { 0.5, 0.18 } else { 0.55, 0.3, 0.12 }
+		local strokes: { BandStroke } = {}
 		local surge: Strip = nil :: any
 		local ridge: { Spike } = {}
 		local riders: { Attachment } = {}
 		local riderEmitters: { ParticleEmitter } = {}
 		if wave then
-			-- v6: the front is two flat shock_ring_broken decals on the ground (hot outer edge, fading inner side): the lead
-			-- in amber on the server's front, the second in ash (v9; red-brown before) lagging 0.08 s and turned, so the breaks don't line up.
-			for k = 1, 2 do
-				table.insert(arcs, { strip(base, "FrontRing" .. k, {
-					Texture = T.RingBroken,
-					Color = ColorSequence.new(if k == 1 then EMBER else ASH),
-					LightEmission = if k == 1 then 1 else 0.3, LightInfluence = 0,
-					Brightness = if k == 1 then 4 else 1.5, ZOffset = 1 - k * 0.2,
-				}) })
-			end
-			-- v7 (fix 4): the front itself is one thin, bright, continuous ring hugging the ground: a hot lip under 1 stud
-			-- tall on a flat ember glow. The broken decal above only trails it.
-			-- v9 (orchestrator v8 check, item 5): drawn hot, its broken arcs read as detached white crescent swooshes at the
-			-- impact; it is an ink shock ring now, the shadow of the burst rather than more light.
+			-- v9 (orchestrator v8 check, item 5): the surge's broken arcs drawn hot read as detached white crescent swooshes
+			-- at the impact; it is an ink shock ring now, the shadow of the burst rather than more light.
 			surge = strip(base, "SurgeRing", {
 				Texture = T.RingBroken, Color = ColorSequence.new(BRONZE_INK, ASH), LightEmission = 0, LightInfluence = 0, Brightness = 1, ZOffset = 1.3,
 			})
-			for k, layer in BAND do
-				local list = {}
-				for i = 1, BAND_SEGMENTS do
-					table.insert(list, strip(base, "Band" .. k .. "_" .. i, {
-						Width0 = layer.Width, Width1 = layer.Width, Color = ColorSequence.new(layer.Color),
-						LightEmission = layer.Emission, LightInfluence = 0, Brightness = layer.Brightness, Segments = 10,
-						ZOffset = 1.2 - k * 0.1,
+			local subs = if reduced then 2 else 3
+			for n, shape in Kit.brushStrokes(if reduced then 4 else 5, subs, rand) do
+				local line, wash = {}, {}
+				for j = 1, subs do
+					table.insert(line, strip(base, "BandLine" .. n .. "_" .. j, {
+						Color = ColorSequence.new(EMBER:Lerp(EMBER_SWATCH, (j - 1) / subs), EMBER:Lerp(EMBER_SWATCH, j / subs)),
+						LightEmission = 0.6, LightInfluence = 0, Brightness = 1.4, Segments = 8, ZOffset = 1.25,
 					}))
 				end
-				band[k] = list
+				for k = 1, #WASH_LAYERS do
+					local list = {}
+					for j = 1, subs do
+						table.insert(list, strip(base, "BandWash" .. n .. "_" .. k .. "_" .. j, {
+							Color = ColorSequence.new(COLD_INK), LightEmission = 0, LightInfluence = 0, Brightness = 1, Segments = 8,
+							ZOffset = 1.15 - k * 0.05,
+						}))
+					end
+					wash[k] = list
+				end
+				table.insert(strokes, { Shape = shape, Line = line, Wash = wash })
 			end
-			-- v8 (agy fix 2): 14 tapered rock-and-ink shards 1.5 studs behind the edge; each rises in 0.08 s, holds 0.2 s and
-			-- sinks over 0.25 s, staggered round the ring. v9 (item 3): 2.2 studs at the base and 6.5 tall on average, each
-			-- varied about 30 percent, leaning 15-30 degrees out.
-			local count = if reduced then 7 else 14
+			-- v10 (item 4): the ridge is 7 brush flicks (4 reduced), half v9's count and thinner: a translucent ink-wash body
+			-- leaning 30-45 degrees out along the travel, and an opaque tip over its top third that cools from ember swatch
+			-- to ash while the flick holds (KitTimeline.flick: a 0.15 s rise, staggered round the ring by phase).
+			local FLICK_LAYERS: { SpikeLayer } = {
+				{ Material = Enum.Material.SmoothPlastic, Width = 1, Length = 1, Thick = 0.22, Transparency = 0.42 },
+				{ Material = Enum.Material.SmoothPlastic, Width = 0.36, Length = 0.36, Thick = 0.3, Transparency = 0, At = 0.64, Tip = true },
+			}
+			local washInk = Color3.fromHex("2A2E33")
+			local count = if reduced then 4 else 7
 			for i = 1, count do
-				table.insert(ridge, spike("Ridge" .. i, (i - 1) / count * 2 * math.pi + (rand() - 0.5) * 0.3, vary(2.2), vary(6.5), math.rad(15 + rand() * 15), rand()))
+				local sp = spike("Ridge" .. i, (i - 1) / count * 2 * math.pi + (rand() - 0.5) * 0.4, vary(0.9), vary(6), math.rad(30 + rand() * 15), rand(),
+					FLICK_LAYERS, washInk:Lerp(COLD_INK, 0.5 * rand()))
+				sp.HaloFrom = 0.6
+				table.insert(ridge, sp)
 			end
 			-- v9 (perf-lag's audit): 10 riders on the full path (the spec's cap), 5 reduced.
 			for i = 1, if reduced then 5 else 10 do
@@ -804,21 +842,18 @@ function Draw.new(options: Options): (cue: any) -> any
 				a.Name = "Rider" .. i
 				a.Parent = base
 				table.insert(riders, a)
+				-- v10 (item 3): a few #FFB066 embers shed from the leading line, each gone within 0.4 s (v9's were hot white
+				-- streaks): 4 a second from each rider, so at most about 16 alive on the full path.
 				table.insert(riderEmitters, emitter(a, {
 					Texture = T.Streak, Orientation = Enum.ParticleOrientation.VelocityParallel,
-					EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(25, 25),
-					Speed = NumberRange.new(18, 30), Lifetime = NumberRange.new(0.2, 0.35),
-					Size = seq({ { 0, 0.8 }, { 1, 0.2 } }), Transparency = seq({ { 0, 0 }, { 1, 1 } }),
-					Color = ColorSequence.new(HOT, EMBER), LightEmission = 1, LightInfluence = 0, Brightness = 3,
-					Drag = 3, Acceleration = Vector3.new(0, 12, 0), Rate = 8,
+					EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(30, 30),
+					Speed = NumberRange.new(8, 16), Lifetime = NumberRange.new(0.18, 0.38),
+					Size = seq({ { 0, 0.45 }, { 1, 0.1 } }), Transparency = seq({ { 0, 0.1 }, { 1, 1 } }),
+					Color = ColorSequence.new(EMBER, EMBER_SWATCH), LightEmission = 0.8, LightInfluence = 0, Brightness = 1.6,
+					Drag = 3, Acceleration = Vector3.new(0, 8, 0), Rate = 4,
 				}))
-				table.insert(riderEmitters, emitter(a, {
-					Texture = T.Wisp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
-					EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(30, 30),
-					Speed = NumberRange.new(3, 6), Lifetime = NumberRange.new(0.6, 0.9), Drag = 2,
-					Size = seq({ { 0, 1.6 }, { 1, 3.4 } }), Transparency = seq({ { 0, 0.35 }, { 0.6, 0.55 }, { 1, 1 } }),
-					Color = ColorSequence.new(Color3.fromHex("877151")), LightEmission = 0, LightInfluence = 0, Rotation = NumberRange.new(0, 360), Rate = 3,
-				}))
+				-- v10 (merged v9 reviews): the tan wisp dust riding the front read as dry-grass scribbles inside the band
+				-- (f_037-053); removed, the ink wash carries the wake.
 			end
 		end
 
@@ -892,11 +927,11 @@ function Draw.new(options: Options): (cue: any) -> any
 
 			-- Gather and light.
 			-- Capped so the impact never pools a tint across the ground.
-			light.Brightness = f.Light * 0.45
+			light.Brightness = f.Light * 0.45 * (if after < 0 then 0.15 + 0.85 * quiet ^ 3 else 1)
 			light.Range = math.min(f.LightRange, 16)
-			gather.Rate = if after < 0 then (10 + 90 * f.Gather * f.Gather) * density * alive else 0
+			gather.Rate = if after < 0 then (10 + 90 * f.Gather * f.Gather) * density * alive * quiet else 0
 			gather.Enabled = after < 0 and alive > 0.05
-			local hg = if after < 0 then (0.25 + 0.75 * s.Fill) * alive else 0
+			local hg = if after < 0 then (0.25 + 0.75 * s.Fill) * alive * (0.15 + 0.85 * quiet ^ 3) else 0
 			if hg > 0.01 then
 				local hr = 2 + 5 * s.Fill * s.Fill
 				for n, st in { headGlow, headCore } do
@@ -931,7 +966,9 @@ function Draw.new(options: Options): (cue: any) -> any
 			hideBeam(closing.Beam)
 			-- Vertical presence: a faint pillar, ink streaks drawn up and in, embers rising. v8: the pillar dims to 15 percent
 			-- over the quiet beat and is cut at impact.
-			local hush = 0.15 + 0.85 * quiet
+			-- v10 (agy c): eased so the dip is mostly done early in the 0.15 s (v9's linear dip was still at 72 percent
+			-- two thirds of the way in); the hammer light and the gather dim with it.
+			local hush = 0.15 + 0.85 * quiet ^ 3
 			if after < 0 and alive > 0.01 then
 				local pw = 2.5 + 3 * s.Fill
 				pillar.Beam.Width0, pillar.Beam.Width1 = pw, pw * 0.4
@@ -987,13 +1024,14 @@ function Draw.new(options: Options): (cue: any) -> any
 			inkStreaks.Enabled = after < 0 and alive > 0.05
 
 			-- ref08's first frame: star decal, dome rim and impact star, all at full size on frame one.
-			if after >= 0 and after < 3.2 and alive > 0 then
-				-- The ink splash: about 60 percent of the old star's reach, turned per slam, fading over 0.4 s.
-				-- v7b: the ink lingers to the after beat, fading slowly.
-				local k = after / 3.2
+			if after >= 0 and after < 3.7 and alive > 0 then
+				-- The ink splash: about 60 percent of the old star's reach, turned per slam.
 				-- v8: 16 studs across (agy fix 3), centred.
+				-- v10 (agy b): #16191D, held to +2.9 s (5.30 s in the take) and faded by +3.7 s (6.10 s); strip() no longer
+				-- lets its texture scroll, which split it into two drifting blotches.
+				local k = math.clamp((after - 2.9) / 0.8, 0, 1)
 				placeFlatTurned(star, 8, 0.05, splashTurn)
-				showBeam(star.Beam, NumberSequence.new(0.3 + 0.7 * k * k))
+				showBeam(star.Beam, NumberSequence.new(0.3 + 0.7 * k))
 			else
 				hideBeam(star.Beam)
 			end
@@ -1038,7 +1076,7 @@ function Draw.new(options: Options): (cue: any) -> any
 						e:Emit(if reduced then 1 else 2)
 					end
 					starPlain:Emit(1)
-					starInk:Emit(1)
+					starCore:Emit(1)
 					bindShake()
 				end
 			end
@@ -1149,7 +1187,6 @@ function Draw.new(options: Options): (cue: any) -> any
 			-- The wave.
 			if wave then
 				local front = f.FrontRadius
-				local pulse = 0.8 + 0.2 * math.sin(f.Time * 2 * math.pi * 4)
 				-- agy (v6): the wave popped off in one frame at the edge. Everything on the front fades over its last 0.35 s.
 				local endFade = if front then math.clamp((radius - front) / (spec.Speed * 0.35), 0, 1) else 0
 				-- agy (v6): a dead gap while the front is still inside the dome. A burst ring surges from 12 to 24 studs over
@@ -1164,62 +1201,72 @@ function Draw.new(options: Options): (cue: any) -> any
 				else
 					hideBeam(surge.Beam)
 				end
-				for k, list in arcs do
-					-- The broken arc trails the front by 4 studs (agy, v6).
-					local r = if k == 2 and front then (if front - 4 > 1 then front - 4 else nil) else Kit.arcRadius(k, front, spec.Speed)
-					local st = list[1]
-					-- v7: the lead decal is replaced by the thin front ring; the trailing decal fades out before it can read
-					-- as thick sickles near the camera.
-					local trail = if k == 1 or r == nil then 0 else math.clamp(1 - (r - 14) / 16, 0, 1)
-					if r == nil or r < 1 or trail <= 0 then
-						hideBeam(st.Beam)
-					else
-						-- The decal's ring sits at about 0.92 of its half-size; flat on the ground, never at eye height.
-						local half = r / 0.92
-						local turn = k * 0.9 + f.Time * 0.15
-						st.A0.CFrame = CFrame.fromMatrix(Vector3.new(-half * math.cos(turn), 0.06 + k * 0.01, -half * math.sin(turn)), Vector3.new(math.cos(turn), 0, math.sin(turn)), Vector3.new(-math.sin(turn), 0, math.cos(turn)))
-						st.A1.CFrame = CFrame.fromMatrix(Vector3.new(half * math.cos(turn), 0.06 + k * 0.01, half * math.sin(turn)), Vector3.new(math.cos(turn), 0, math.sin(turn)), Vector3.new(-math.sin(turn), 0, math.cos(turn)))
-						st.Beam.Width0, st.Beam.Width1 = half * 2, half * 2
-						st.Beam.Brightness = (if k == 1 then 4 * pulse else 1.5) * alive
-						showBeam(st.Beam, NumberSequence.new(1 - alive * 0.7 * trail * endFade))
+				-- The band (v10): brush strokes riding the server's front at Combat's speed. Each piece takes the stroke's widths
+				-- at its two boundaries, so the line and the wash swell and taper along the arc. The line's centre sits 0.4 studs
+				-- inside the front, so the drawn edge never leads the hit; the wash starts under the line's inner edge, its
+				-- dense layer as deep as the stroke's thickness and the lighter layers sharing the fade behind it.
+				local nWash = #WASH_LAYERS
+				-- inner and outer radius of wash layer k at a stroke's boundary b, with the front at fr
+				local function washEdges(shape: any, b: number, k: number, fr: number): (number, number)
+					local t = shape.Thick[b]
+					if k == 1 then
+						return fr - 0.7 - t, fr - 0.7
 					end
+					local share = shape.Fade[b] / (nWash - 1)
+					local outer = fr - 0.7 - t - (k - 2) * share
+					return outer - share, outer
 				end
-				-- The band (v8): six concentric untextured arcs riding the server's front. The march keeps the hitbox's speed
-				-- (Combat owns it); the surge comes from the lip's brightness over its first 0.4 s and the shards rising.
-				local bseg = 2 * math.pi / BAND_SEGMENTS
-				local surgeGlow = 1 + 0.8 * math.clamp(1 - (after - 0.03) / 0.4, 0, 1)
-				for k, layer in BAND do
-					local r = if front then front - layer.Back else nil
-					for n, st in band[k] do
-						if r == nil or r < 1 then
-							hideBeam(st.Beam)
+				for _, st in strokes do
+					local shape = st.Shape
+					local subs = #st.Line
+					local piece = shape.Span / subs
+					for j = 1, subs do
+						local a0 = shape.Start + (j - 1) * piece
+						local fadeIn, fadeOut = j == 1, j == subs
+						local lineSt = st.Line[j]
+						local inner = if front then front - 0.7 - shape.Thick[j] - shape.Fade[j] else nil
+						if front == nil or front < 2 or alive <= 0 or (inner :: number) < 1 then
+							hideBeam(lineSt.Beam)
+							for k = 1, nWash do
+								hideBeam(st.Wash[k][j].Beam)
+							end
 						else
-							placeArc(st, r, (n - 1) * bseg, bseg, 0.07 - k * 0.006)
-							showBeam(st.Beam, NumberSequence.new(1 - layer.Opacity * alive * endFade))
-							if k == 1 then
-								st.Beam.Brightness = layer.Brightness * pulse * surgeGlow
+							local fr = front :: number
+							placeArcVar(lineSt, fr - 0.4, fr - 0.4, a0, piece, 0.08)
+							lineSt.Beam.Width0, lineSt.Beam.Width1 = shape.Line[j], shape.Line[j + 1]
+							-- v10 (agy's hot launch): the line runs a little hotter over the wave's first 0.5 s, then cools (+1.2
+							-- read as a cream-white ellipse round the crater in the sandbox stills, so +0.5).
+							lineSt.Beam.Brightness = 1.4 + 0.5 * math.clamp((0.5 - after) / 0.5, 0, 1)
+							showBeam(lineSt.Beam, strokeAlpha(0.9 * alive * endFade, fadeIn, fadeOut))
+							for k = 1, nWash do
+								local wk = st.Wash[k][j]
+								local i0, o0 = washEdges(shape, j, k, fr)
+								local i1, o1 = washEdges(shape, j + 1, k, fr)
+								placeArcVar(wk, (i0 + o0) / 2, (i1 + o1) / 2, a0, piece, 0.07 - k * 0.004)
+								wk.Beam.Width0, wk.Beam.Width1 = o0 - i0, o1 - i1
+								showBeam(wk.Beam, strokeAlpha(WASH_LAYERS[k] * alive * endFade, fadeIn, fadeOut))
 							end
 						end
 					end
 				end
-				-- The ridge (v8): each shard erupts 1.5 studs behind the edge, rises in 0.08 s, holds 0.2 s, sinks over
-				-- 0.25 s, rests, and erupts again where the front has got to; staggered so the ring never empties.
+				-- The ridge (v8): each flick erupts 1.5 studs behind the edge, rests, and erupts again where the front has got
+				-- to; staggered so the ring never empties. v10: KitTimeline.flick gives a 0.15 s rise, a hold and a sink by
+				-- 0.6 s, with the tip cooling from ember swatch to ash over the hold and sink.
 				local cycle = 0.75
 				for _, sp in ridge do
 					if front == nil or front < 8 then
 						poseSpike(sp, 0, 0, 0)
 					else
-						local c = (f.Time + sp.Phase * cycle) % cycle
-						local grow = if c < 0.08 then 1 - (1 - c / 0.08) ^ 2 elseif c < 0.28 then 1 elseif c < 0.53 then 1 - (c - 0.28) / 0.25 else 0
-						poseSpike(sp, front - 1.5, grow * alive * endFade, 0)
+						local grow, cool = Kit.flick((f.Time + sp.Phase * cycle) % cycle)
+						poseSpike(sp, front - 1.5, grow * alive * endFade, cool)
 					end
 				end
 				for i, a in riders do
 					local angle = (i - 1) * 2 * math.pi / #riders + 0.15 * math.sin(f.Time * 3 + i)
-					local pos = Vector3.new(math.cos(angle) * (front or 0), 0.3, math.sin(angle) * (front or 0))
+					local lineR = if front then math.max(front - 0.4, 0) else 0
+					local pos = Vector3.new(math.cos(angle) * lineR, 0.3, math.sin(angle) * lineR)
 					a.CFrame = CFrame.lookAt(pos, pos + Vector3.new(math.cos(angle), 0.35, math.sin(angle)))
-					riderEmitters[2 * i - 1].Enabled = f.DustAtFront
-					riderEmitters[2 * i].Enabled = f.DustAtFront
+					riderEmitters[i].Enabled = f.DustAtFront
 				end
 			end
 		end
