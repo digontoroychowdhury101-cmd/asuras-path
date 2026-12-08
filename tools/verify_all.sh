@@ -108,6 +108,7 @@ python3 tools/test_campaign_build.py
 "$LUAU" tools/test_find_sites.luau # ROUTE_STUDY 7.1: each find's site against the catalog and the ground
 "$LUAU" tools/test_world_map.luau
 python3 tools/test_retired_unreachable.py
+python3 tools/test_bootstrap_services_mapped.py # every src module mapped (or listed retired); the boot's waits all resolve
 python3 tools/test_overworld_handoff.py
 "$LUAU" tools/test_biome_dressing.luau
 "$LUAU" tools/test_biome_spine_index.luau # planner corridor: the grid spine index matches the full scan within reach

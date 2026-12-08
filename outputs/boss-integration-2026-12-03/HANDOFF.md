@@ -923,3 +923,44 @@ The two causes found offline were both in the harness, and the run confirms both
 - **Site wait.** QA_SiteWait put the player at his spawn 3.1 s into the wait after 2 moves. His region was ready after 676.5 s, with 1,729 of 4,356 tiles written (the all-tiles wait took 585 s to 1,253 s).
 
 What is left: a slip reading at 10 fps or more, from a quiet machine or a real device. No game code needs changing.
+
+## Titan foot slip per plant, single client (8 December 2026, Studio item 22): inconclusive, probe fixed
+
+Item 22 ran the new per-plant probe (37e6a05) in Play solo, from a git-archive of 6fd8dace (398 / 5,871,881 / 852804250, unchanged after cleanup). Nothing was saved.
+
+- **What worked:** the client drew 58 fps. The site wait took 22.1 s with no load (at the site in 9.3 s after 5 moves). His legs posed (thigh turn 19.5°, 318 studs travelled), there was no desync (0.00 studs), and the lowest toe clearance was +0.09.
+- **Why it measured nothing:** the probe dropped every frame with `AsuraBossAttack` set, and that was 2,495 of 2,800 frames. The flag stays set until an attack's hazard ends (`BossAttackService.cancel`): a WorldTremor's two rings run out to 240 studs, and MagmaWake's ground lasts 4 s. Meanwhile the AI walks him again, and BossBones keeps the leg gait running (each leg's pitch comes from the stance wave whatever the attack). So those frames are walking frames, and dropping them was the probe's mistake.
+- **A lead:** on the 126 frames the per-frame measure counted, the planted toe moved exactly as far as the body (slip 1.0 at the median, p75 and p90). A foot that moves rigidly with the body means a stride that isn't turning. It may be his walk at fight speed (WalkSpeed 35 at scale 3), or a stretch where BossBones holds the pose. The data can't say which yet.
+- **Probe fix:** FootPlants keeps attack frames (counted) and drops only airborne ones (BossBones' own rule: anchored, or |vy| > 12). It now reports each foot separately (slide, drift, sink, clearance). It counts glide frames, where the root moves more than 2 studs/s faster than its replicated velocity, the speed BossBones paces the stride from. The client counts frozen-leg frames, where the body moves but the thigh doesn't turn. `tools/test_foot_plants.luau` passes 44 of 44 and fails when either new rule is broken.
+
+Next: a rerun (item 22b, about 6 minutes, single client). If frozen-leg or glide frames show up, the next step is a BossBones diagnosis with Combat Systems, which owns the shared combat files.
+
+## Titan foot slip, rerun 22b (8 December 2026, 13:52 to 13:56): a frozen stride is seen, the cause is not yet known
+
+The fixed probe (db02371) ran in Play solo from a git-archive of db023715 (398 / 5,871,881 / 852804250, unchanged after cleanup), holding heavy.lock. Nothing was saved.
+
+- **Seen:** on this client the Titan's body moved on only 173 of 2,778 frames, yet travelled 318 studs, about 1.8 studs per moving frame. So he jumped rather than moved smoothly. His thigh didn't turn on 167 of those 173 frames. On 170 frames his root outran its replicated velocity, which BossBones uses to pace the stride. Frame-by-frame slip read 1.0 (median, p75 and p90). The legs hold still while the body is carried along in jumps.
+- **Fine:** 58 fps, no desync (0.00 studs), no sink (lowest toe +0.13). Only 1 plant was measured (left foot: slide 0.50, drift 0.50, sink 0, clearance +0.14 studs; right foot none), so there are no per-foot slip figures yet.
+- **Not yet told apart:**
+  - (a) *Slow server step.* Terrain generation was still running (2,109 of 4,356 tiles), and the PC was paging hard (18 MB free at worst, a median of 16,250 pages/s). In Play solo the server shares Studio's process, so a starved server would move him in steps.
+  - (b) *Replication.* His root's position reaches the client without interpolation and with no velocity.
+  - (c) *Gait.* BossBones reads his speed from `AssemblyLinearVelocity`, which is 0 on those frames, so the stride stops.
+
+  Only (c) would be ours to fix in the gait. Even then, the jumps themselves would show as stutter.
+- **Next (proposed as 22c, about 6 minutes):** log the server's Heartbeat rate during the sample, the client's gap between root updates, and the root's Anchored state and velocity on both sides. Sample once while terrain is still being written and once after all tiles are done. If the server rate is low only while terrain is written, it is a load artefact for perf-lag. If the jumps persist with the server at full rate, the possible gait fix is to pace the stride from the root's observed ground speed (position change over about 0.2 s) when its replicated velocity reads near zero. That change sits in BossBones, which the other bosses share, so it needs agreement first.
+
+## Titan pace diagnostic 22c (8 December 2026, 14:06 to 14:14): the steps start on the server, not in the gait or the load
+
+The Titan pace harness (`tools/qa/titan_foot_slip.py <sid> inject --mode pace`) ran in Play solo. It took one reading while terrain was still generating, then one after all 4,356 tiles were written; the full overworld finished in 175 s this time. Source was a git-archive of edc49d66, digest 398 / 5,871,881 / 852804250 before Play and after cleanup. Nothing was saved, and heavy.lock was held throughout.
+
+- **Load did not cause it.** The server stepped at 28.7 Hz while terrain generated and 35.2 Hz after. He moved in steps both times.
+  - Client root updates came 1.8 and then 1.2 times a second (gaps: p50 0.12 s, max 4.0 s and 11.4 s).
+  - His thigh did not turn on 26 of 37 moving frames, then 26 of 26.
+- **The server itself moves him without velocity.**
+  - The server's own reading of his root shows a speed of 0 at the median in both windows.
+  - 67 of 125 and 84 of 87 moving server steps cover more ground than his velocity explains.
+  - He travelled 78 studs per 7.5 s leg while in Shockwave and Ritual attacks.
+  - His root was anchored on 73 and 93 server steps. None of his three moves uses BossMotion, so the source of the anchor is still to be found.
+- **His root's network owner is the player, not the server.** Roblox drops a `SetNetworkOwner(nil)` when a part is anchored, and when it is unanchored the nearest player takes ownership automatically. BossMotion.cancel and AIService's entry unanchor do not set server ownership again (AIService does once, at entry). A client that owns a boss's physics can also move that boss, so this is a security risk as well as a smoothness one.
+- **Caveats.** Studio was unfocused (client 7 and 9 fps) and the PC paged hard (1 MB free at worst, a median of 20,188 pages/s). Only 1 plant was measured, so these are pace readings, not slip readings.
+- **What follows.** The legs freeze because his body is moved by teleports with no velocity, so the fix belongs in server movement and ownership (Combat Systems), not in the gait alone. The opt-in measured-pace stride (CreatureBones `Measured`, BossBones) is drafted with a Lune test but not landed. It would keep his legs walking, but his body would still jump about 1.2 times a second.

@@ -16,7 +16,9 @@
 -- Optional: PerfQA_Delay (seconds to wait after generation); PerfQA_Profile = true (ScriptProfiler captures on server and
 -- client: "control" late in the delay, "arrival" for 8 s from the court teleport, "fight" for the 60 s fight); PerfQA_Gate
 -- = true (before the court teleport the server sets PerfQA_Waiting = "arrival" and holds until PerfQA_Go = "arrival", so
--- captures can also be started from the MCP if a game script may not start the profiler); PerfQA_Wait = "site" with routes
+-- captures can also be started from the MCP if a game script may not start the profiler); PerfQA_GlideGate = true (the same
+-- hold before the cold glide, PerfQA_Waiting = "travelCold" until PerfQA_Go = "travelCold", so a MicroProfiler trap or a
+-- ScriptProfiler capture armed from the MCP covers the whole glide); PerfQA_Wait = "site" with routes
 -- that include boss but not travel, and tools/qa/SiteWait.luau injected as ServerScriptService.QA_SiteWait (wait for the
 -- Wyrm court's region, not every tile; the players then return to the gateway altar before the court teleport).
 -- Remove all of these, and the attributes, before PreSaveAssetCheck.
@@ -45,6 +47,7 @@ local TRAVEL = {
 local FIGHT_SECONDS = 60
 local PROFILE = RS:GetAttribute("PerfQA_Profile") == true
 local GATE = RS:GetAttribute("PerfQA_Gate") == true
+local GLIDE_GATE = RS:GetAttribute("PerfQA_GlideGate") == true
 local ARRIVAL_PROFILE = 8 -- seconds; run 3's arrival stalls fell 0.2 to 5.2 s after the teleport
 
 local S = {
@@ -55,6 +58,29 @@ local function now() return os.clock() - T0 end
 local function mark(label, extra)
 	table.insert(S.marks, { t = math.round(now() * 100) / 100, server = workspace:GetServerTimeNow(), label = label, extra = extra })
 	print(string.format("[PerfQA] %.1f s %s %s", now(), label, if extra ~= nil then Http:JSONEncode(extra) else ""))
+end
+-- The server's warnings and errors ride in the result (state() carries the counts), so a two-player run, whose server
+-- console closes with EndTest, still reports them; the first LOG_KEEP are kept as text.
+local LOG_KEEP = 40
+S.log = { warnings = 0, errors = 0, kept = {} }
+game:GetService("LogService").MessageOut:Connect(function(message, kind)
+	if kind == Enum.MessageType.MessageWarning then
+		S.log.warnings += 1
+	elseif kind == Enum.MessageType.MessageError then
+		S.log.errors += 1
+	else
+		return
+	end
+	if #S.log.kept < LOG_KEEP then
+		table.insert(S.log.kept, { t = math.round(now() * 10) / 10, kind = kind.Name, text = string.sub(message, 1, 240) })
+	end
+end)
+-- Bootstrap prints "[Asura] Boot ...s to ready; slowest: ..." before the harness may start, so it is read from the history.
+local function bootLine()
+	for _, entry in game:GetService("LogService"):GetLogHistory() do
+		if string.find(entry.message, "[Asura] Boot", 1, true) then return entry.message end
+	end
+	return nil
 end
 local function setPhase(name)
 	table.insert(S.phases, name)
@@ -191,8 +217,8 @@ local function profileStop(label)
 	mark("profile stop " .. label, { bytes = entry.bytes })
 end
 -- PerfQA_Gate: hold here until the MCP says go, so a capture it starts covers the moment exactly.
-local function gate(label)
-	if not GATE then return end
+local function gate(label, enabled)
+	if not enabled then return end
 	RS:SetAttribute("PerfQA_Waiting", label)
 	mark("gate " .. label)
 	untilTrue(function() return RS:GetAttribute("PerfQA_Go") == label end, 300)
@@ -309,6 +335,7 @@ local function travel(points, label)
 		end
 	end
 	task.wait(TRAVEL.settle)
+	if label == "travelCold" then gate(label, GLIDE_GATE) end -- held in the setup phase, outside the glide's frames
 	table.clear(done)
 	setPhase(label)
 	local length = 0
@@ -337,7 +364,7 @@ local function fight()
 		return nil
 	end
 	setPhase("bossSetup")
-	gate("arrival")
+	gate("arrival", GATE)
 	profileStart("arrival")
 	task.delay(ARRIVAL_PROFILE, profileStop, "arrival")
 	local saved = {}
@@ -407,6 +434,8 @@ task.spawn(function()
 		mark("players joined", { count = #Players:GetPlayers() })
 		assert(untilTrue(function() return workspace:GetAttribute("AsuraReady") == true end, 600), "AsuraReady never set")
 		mark("AsuraReady")
+		S.boot = bootLine()
+		mark("boot line", { text = S.boot })
 		assert(untilTrue(services, 60), "services")
 		startProbe()
 		if ROUTES.entry then
@@ -508,7 +537,7 @@ _G.PerfQA = {
 	state = function()
 		return Http:JSONEncode({ status = status, phase = S.phases[S.phase], t = math.round(now()), marks = #S.marks,
 			controlled = controlled, clients = (function() local k = {} for id in S.clients do table.insert(k, id) end return k end)(),
-			errors = S.errors })
+			errors = S.errors, boot = S.boot, log = { warnings = S.log.warnings, errors = S.log.errors } })
 	end,
 	result = function()
 		local byPhase = {}
@@ -520,7 +549,7 @@ _G.PerfQA = {
 		local heartbeat = {}
 		for name, values in byPhase do heartbeat[name] = summarize(values) end
 		return Http:JSONEncode({ kind = "Seeded Studio diagnostic: lag baseline, server half", players = WANT, status = status,
-			heartbeat = heartbeat, marks = S.marks, spikes = S.spikes, errors = S.errors, clients = S.clients,
+			heartbeat = heartbeat, marks = S.marks, spikes = S.spikes, errors = S.errors, clients = S.clients, boot = S.boot, log = S.log,
 			probe = { cues = probe.cues, calls = probe.calls }, profiles = profiles })
 	end,
 	seconds = function(from, to)

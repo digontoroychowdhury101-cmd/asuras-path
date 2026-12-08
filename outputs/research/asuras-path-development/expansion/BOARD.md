@@ -431,7 +431,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **O-01 (4 Dec, Development v296):** a fair probe (a real Light opens each fight, the break waits until the captain is open and the Heavy until the player can act) felled both captains 2, 1, KO on two real finishes each, 60 a kill and 400 once: `PASS`. The round-3 failure was the old probe's, not the captain's: a break during a finish or the captain's own swing turned the Heavy into a plain hit. The card stays Blocked until the creator writes on it.
 
 ### M1-04 · Salt-road bandits and the toll captain
-- **Status:** Built: Studio owed (4 Dec 2026). Queue item 7 (8 Dec, v450): the toll captain passed in Play. Still owed: the two bandits' finishes (probe timing), a screenshot of the open cargo list, and the two-player check.
+- **Status:** Built: Studio owed (4 Dec 2026). Queue item 7 (8 Dec, v450): the toll captain passed in Play. Queue item 18 (8 Dec, 6fd8dace) reran it: still the bandits' finishes and captain 2 (the probe's Light, fixed after). Still owed: the two bandits' finishes (probe timing), a screenshot of the open cargo list, and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** `DESIGN.md` 2.5 · **Template:** T4 (Captain and crew)
 - **Files:** new rows and a placement; a cart prop; new `tools/test_salt_road_bandits.luau`.
@@ -447,6 +447,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. The same cost cap and probe pattern as M1-03. `PASS`.
 - **Boundaries:** place it on a built Saltreach road and record the spot in Evidence.
 - **Evidence:**
+  - **Studio, queue item 18r (8 Dec 2026, one player, build 066e8548, digest 852804250 before and after):** FAIL 12. Camp and both bandits PASS: 80 each on a real deathblow, after the probe wore them to half health. Captains 1 and 2: 0 of 24 Lights made contact. Each started at 2.5 studs (player anchored, facing the foe, no dash) and ended at 2.5 to 4.7 studs, usually with the player in Hitstun or DeathblowVictim. From its open state the captain's answer beats the Light's 0.35 s startup. Captain 1 passed in items 7 and 18 with the older probe, which pressed whenever the player was Idle. Sent to Combat Systems through the orchestrator to rule: captain speed, or press only in the captain's Recovery.
+  - **Studio, queue item 18 (8 Dec 2026, Development as v486, one player, build 6fd8dace, digest 852804250 before and after):** FAIL 5. Camp, cargo list, captain 1 (knots 2, 1, KO; 920 paid) and the reading PASS again. Both bandits and captain 2 failed the finish. A full-health bandit survived the deathblow (100 to 30 HP, the intended 60% rule). Every retry then pushed its Light during the foe's swing, so the player sat in Hitstun and no Light landed. Probe fix after the run: strike only in the foe's open frames, and wear knotless foes to half health before the break. Rerun owed.
   - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** probe run with the pay scaled for P-02 (AridBasin x2; the probe now carries those values). Camp, budget, light, Atomic streaming and the locked cargo list PASS. Captains 1 and 2 PASS: 2, 1, KO each on real finishes, paying 920 (120 a kill and 800 once) then 120, with TollCaptain held; the cargo list then reads, sets its discovery once and pays nothing. Both bandits FAIL the probe finish: each bandit hit the player between the posture break and the Heavy, so the Heavy took no knot. That is the probe's timing, not the game's pay.
   - **Built:** drafted by agy-worker in scratch, integrated and fixed by the orchestrator.
     - **Foes:** `TollCaptain` (Knots 2) and `SaltRoadBandit` (a common foe) in WorldDefinitions. The captain's `TollThrust` is a Deflect-answered corridor: half-width 2.5, wind-up 0.85, blockable. It is the only Thrust lesson in the Saltreach (GuardRoster).
@@ -460,7 +462,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - **For the creator:** the toll captain's thrust is answered by a deflect (the card named the thrust, not the answer).
 
 ### M1-05 · Stair deserters and the quartermaster
-- **Status:** Built: Studio owed (5 Dec 2026). Queue item 7 (8 Dec, v450): quartermaster round 1 passed in Play. Still owed: the deserters' and round 2's finishes (probe timing), the Studio-measured cost, a screenshot and the two-player check.
+- **Status:** Built: Studio owed (5 Dec 2026). Queue item 7 (8 Dec, v450): quartermaster round 1 passed in Play. Queue item 18 (8 Dec, 6fd8dace): both deserters passed at 100; both quartermaster rounds missed the Light (probe, fixed after). Still owed: round 2's finish (probe timing), the Studio-measured cost, a screenshot and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** `DESIGN.md` 2.5 · **Template:** T4 (Vow-keeper)
 - **Files:** new rows and a placement; a toll-box prop; new `tools/test_stair_deserters.luau`.
@@ -476,6 +478,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
   5. The same cost cap and probe pattern as M1-03. `PASS`.
 - **Boundaries:** place it at the built guard post. If the post is not built, use the nearest built Ashen Stair site and record it in Evidence.
 - **Evidence:**
+  - **Studio, queue item 18r (8 Dec 2026, one player, build 066e8548):** FAIL 3. Both deserters (100 each) PASS. Quartermaster 1 PASS in full: knots 2, 1, KO; 1150 paid; the ledger reads, one discovery, a second reading known. Quartermaster 2 lost one knot, then 0 of 12 Lights landed (2.5 studs at the start). Same captain question as M1-04.
+  - **Studio, queue item 18 (8 Dec 2026, Development as v486, one player, build 6fd8dace):** FAIL 12. Post, footing and both deserters PASS: 100 each on a real deathblow, inside the leash, quartermaster not drawn in. Quartermaster round 1 (passed in item 7) and round 2 both got no Light contact, so the ledger checks behind them failed too. Same probe fix as M1-04; rerun owed.
   - **Studio, queue item 7 (8 Dec 2026, Development v450, one player, build ceeab20b):** probe run with the pay scaled for P-02 (MountainAscent x2.5). Post, budget, light, Atomic streaming, ground normals, the locked toll ledger, the three-cut string and the pre-pressed deflect on cut 1 PASS. Quartermaster 1 PASS: 2, 1, KO, paying 1150 (150 and 1000 once), flag held; the ledger reads once and pays nothing. Both deserters and quartermaster 2 FAIL the same way as M1-04's bandits: the break landed while the player was in hitstun, so the Heavy took no knot (2, 2).
   - **Built:** drafted by a Sonnet builder (two agy attempts failed on the headless permission block and then the agy quota). Review fixes were made by codex. The orchestrator reviewed the fixes and corrected one stale comment.
     - **Rows:**
@@ -499,7 +503,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
     - Nits left: the service near-copies `SaltRoadCampService`, so a shared helper should come with the next camp card.
 
 ### M1-06 · The Chapter's ledger: the first road story with three doors
-- **Status:** Built: Studio owed (5 Dec 2026). Owed: the Play probe for door 1 (acceptance 8), the greyed-line UI hand-off, a screenshot and the two-player check.
+- **Status:** Built: Studio owed (5 Dec 2026). Queue item 18 (8 Dec, 6fd8dace): dialogue and acceptance passed in Play; the tracker and the captain's finish did not. Owed: the Play probe for door 1 (acceptance 8), the greyed-line UI hand-off, a screenshot and the two-player check.
 - **Creator:**
 - **Size:** M · **Depends on:** M1-03 · **Design:** EX-18, EX-19, EX-20, EX-21 · **Template:** T3 (mini-quest)
 - **Files:**
@@ -523,6 +527,8 @@ First the system, then the grave robbers and bandits the creator asked for, then
   - No change to the Bell quest or to any existing quest's outcome.
   - Change quest data only. If the dialogue window needs a change, hand it off to the UI session.
 - **Evidence:**
+  - **Studio, queue item 18r (8 Dec 2026, one player, build 066e8548):** FAIL 2. LedgerAsk opens, acceptance saves only LedgerAccepted, and the objective tracker shows step 1 (PASS this time). The captain's first finish: 0 of 12 Lights from 2.5 studs. Same captain question as M1-04. Door 1's dialogue and save half of acceptance 8 is shown in Play.
+  - **Studio, queue item 18 (8 Dec 2026, Development as v486, one player, build 6fd8dace):** the first run stopped at once: a server script cannot set RunContext. The probe now injects its client half separately (the same file again as `.client.luau`; the halves meet on ReplicatedStorage.M1_06_ProbeRelay). Rerun FAIL 3. The Chapter Gravedigger opens LedgerAsk, acceptance saves only LedgerAccepted, the captain starts with two knots, and the pose is restored. The objective tracker stayed hidden on the onboarding step ("Kneel at the Primal Bonfire"); the test profile has not finished onboarding, so step 1 never showed (owed: a finished-onboarding profile, or a ruling on which objective wins). The captain's finish got no Light contact (same probe fix as M1-04). Rerun owed.
   - **Probe (8 Dec 2026):** new `tools/probes/m1_06_ledger_door1.luau` walks door 1 through the real dialogue entry points (accept, objective step, the captain on real finishes, the ledger taken and returned, `LedgerBroken`, set-only flags, the Frostmere notice to this player alone). It waits for `AllReadySeconds` before moving the player. Studio run queued as item 18.
   - **Built:** drafted by agy-worker; reworked twice by codex-worker after the orchestrator's design check and the Sonnet review; integrated by the orchestrator.
     - **The three doors**, each checked on the server inside the save transaction:

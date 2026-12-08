@@ -634,6 +634,13 @@ The canon map (section 5.5) asks this study for two things: how the turn at the 
 - whether the pagoda over the arena can be seen from B4;
 - how long the walk back from the barrier's source takes on foot.
 
+**Video pass results (8 Dec, afternoon).** Done in a Claude browser session from paused frames, not by agy-worker, whose CLI cannot take a YouTube URL (it saw 0 of 7 videos on 8 Dec). No agy slot was used.
+- **Threads from B3: yes, before the Bell.** At the foot of B3's ladder, red strands already run across the water towards the climb (V1@05:42, frame). Ten seconds later Soul is on the ladder (V1@05:52). The barrier itself shows first on the way to B4, as a red mass above the path (V1@06:50, frame).
+- **Pagoda from B4: not seen.** No V1 frame at the barrier Bell shows it (06:50, 06:56, 07:04). The view there is the gorge, the strand and a ruined roof at ground level on the right. The pagoda first appears past the waterfall (V1@09:58). V1's camera may simply not have turned towards it, so this is "not shown", not "hidden".
+- **Walk back on foot: not measured.** V1 and V3 both go back by Bell travel (V1@09:22; V3 is on the map at 10:45). The nearest figure is the outbound loop, from the B4 Bell's glow to the B5 menu: 76 s in V1 (07:04 to 08:20), with the chain and the scaffold climb-down.
+- **Hesitation in an unguided run: not done.** A blind stream exists: Completely Blind Playthrough, Part 1, https://youtu.be/Qk4HDbS7lYk (3:23:15, no chapters). Sampled frames put the valley at about 60:00 to 85:00, with red threads on the ground at 70:00. The game window in it is too small for frames to show hesitation. Doing this check needs the stream played at speed, not frame samples.
+- **What it changes for 7.1:** nothing in the route. B3's early strands support giving the player a sight of the goal before the waystone. The missing pagoda view supports keeping the court's tower in view on the meltwater road.
+
 **Studio checks for 7.1** (single client first, then two players, recorded separately):
 - At the Bamboo Shrine kneel point, at the default field of view: the tower top and the icefall lip are in frame.
 - From the terrace: the tower foot and the court floor along the axis. From the forecourt, looking west: the terrace lantern.

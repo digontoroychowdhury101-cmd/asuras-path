@@ -103,7 +103,7 @@ Uploaded 8 Dec 2026, about 00:30 AEDT, as Audio assets through Open Cloud `asset
 ## 7. Still owed
 
 - Studio checks: done 8 Dec, saved as Development v461 (section 10).
-- agy-worker listening audit of the four clips (pronunciation of "Anselm" and "Qi", delivery), queued until agy's quota returns about 22:00 on 8 Dec.
+- agy listening audit: done 8 Dec, about 12:35, with all six clips KEEP (section 11).
 
 ## 8. Pattern for later story beats
 
@@ -127,7 +127,7 @@ The creator approved re-recording these two lines (orchestrator, 01:26 on 8 Dec)
 - **Check:** ElevenLabs Scribe, at 0 credits, returns both texts word for word. Lin's take is 3.68 s spoken and the Hermit's 13.2 s. Scribe confirms the wording and timing, not pronunciation.
 - **Playback:** the Hermit's clip is over 12 s, but NPC lines play with `"ClipLength"` (`SpatialAudio.luau:167`), so nothing cuts it short.
 - **Ledger:** `assets/CANON_REVOICE_UPLOADED.json`, in the same row format as `OPENING_VO_UPLOADED.json`.
-- **Owed:** canon-world's wiring commit, and the agy listening audit after 22:00 on 8 Dec, together with the four opening clips.
+- **Owed:** nothing. Canon-world wired both clips (aff44de), and the agy audit (section 11) keeps both.
 
 ## 10. Studio results, queue item 11 (8 Dec 2026)
 
@@ -144,3 +144,24 @@ Development place, single client and two players run apart. Saved as **v461** fr
 | Two players | same, heavy.lock held 08:19–08:23 | `ExecuteMultiplayerTestAsync(2)`: Player1 the full prologue, Player2 missing audio. Test clients take no clicks, so the probe calls `PrologueController.Play(force)` | PASS 34 + 31. Both clients reported, and no clip reached the server. Paging-bound: free memory fell to 40 MB, and page-ins ran at a median of 3,732/s. So this run is functional evidence, not timing. |
 
 The two-player harness prints one report a line. The first run's single summary line nested JSON inside JSON, and the console garbled it.
+
+## 11. Listening audit (agy, 8 Dec 2026)
+
+agy (Gemini) listened to the six normalised clips directly; its report is `AGY_LISTENING_AUDIT.md`. It heard every word as written in all six clips, and marks every clip **KEEP**.
+
+| Clip | What agy checked | Verdict |
+| --- | --- | --- |
+| Clip 1 | "Anselm" is stressed AN-selm | KEEP |
+| Clip 4 | "Qi" is "chee" | KEEP |
+| All six | Emissary, Sovereigns, Abyss, Abbot, colossus and sentinels are clear; no clicks, clipping or cut endings; the tone fits a grave narration; C9 matches Lin's prologue voice and loudness | KEEP |
+
+**Did it really listen?** Its by-ear onsets for each clip's second line fall 0.3–0.4 s before the offsets measured in section 3:
+
+| Clip | Phrase | agy | Measured |
+| --- | --- | --- | --- |
+| 1 | "The Splintering" | ~4.2 s | 4.58 s |
+| 2 | "Six Fallen Sovereigns" | ~5.0 s | 5.30 s |
+| 3 | "The ferryman" | ~5.2 s | 5.58 s |
+| 4 | "Harvest Qi" | ~3.1 s | 3.38 s |
+
+The offset is the same in every clip, and the differences between clips match the audio, so the report is taken as heard rather than guessed. agy read the lengths from the MP3 headers, so they are not evidence of listening. No re-voice is needed, and no ElevenLabs credits were spent.

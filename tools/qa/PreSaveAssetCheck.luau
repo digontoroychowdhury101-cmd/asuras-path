@@ -125,6 +125,30 @@ for _, root in qaRoots do
 end
 if strays == 0 then pass() end
 
+-- Same-name, same-class siblings under the mapped services (8 Dec 2026: two Net.LookIntent remotes from the stray Rojo
+-- syncs; client and server bound different copies, so the remote went unheard). tools/qa/DuplicateSiblingScan.luau
+-- prints the same list with child and attribute counts for deciding which copy to keep.
+local groups = 0
+for _, serviceName in { "ReplicatedStorage", "ServerScriptService", "StarterPlayer", "ReplicatedFirst", "StarterGui" } do
+	local seen: { [Instance]: { [string]: number } } = {}
+	for i, item in game:GetService(serviceName):GetDescendants() do
+		local parent = item.Parent :: Instance
+		local byKey = seen[parent]
+		if not byKey then
+			byKey = {}
+			seen[parent] = byKey
+		end
+		local key = item.Name .. "\0" .. item.ClassName
+		byKey[key] = (byKey[key] or 0) + 1
+		if byKey[key] == 2 then
+			stray(item:GetFullName() .. " (" .. item.ClassName .. ")", "(duplicate siblings; keep one copy)")
+			groups += 1
+		end
+		if i % 3000 == 0 then task.wait() end
+	end
+end
+if groups == 0 then pass() end
+
 print(string.format("OK %d checks", ok))
 return if problems == 0 then string.format("PreSaveAssetCheck PASS (%d checks)", ok)
 	else string.format("PreSaveAssetCheck FAIL (%d problems, %d OK)", problems, ok)

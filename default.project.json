@@ -377,6 +377,9 @@
           "BellSwing": {
             "$path": "src/shared/BellSwing.luau"
           },
+          "BellPull": {
+            "$path": "src/shared/BellPull.luau"
+          },
           "GraveRobberCamp": {
             "$path": "src/shared/GraveRobberCamp.luau"
           },
@@ -427,6 +430,9 @@
           },
           "NarrativeCatalog": {
             "$path": "src/shared/NarrativeCatalog.luau"
+          },
+          "FindSites": {
+            "$path": "src/shared/FindSites.luau"
           },
           "DialogueRules": {
             "$path": "src/shared/DialogueRules.luau"
@@ -754,6 +760,9 @@
           },
           "WorldService": {
             "$path": "src/server/Services/WorldService.luau"
+          },
+          "FindService": {
+            "$path": "src/server/Services/FindService.luau"
           },
           "ColosseumService": {
             "$path": "src/server/Services/ColosseumService.luau"

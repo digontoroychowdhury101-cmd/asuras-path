@@ -185,8 +185,11 @@ local ok, err = pcall(function()
 	end
 	local function openFight(e, id, label)
 		for strike = 1, 4 do
-			if not waitFor(playerIdle, 8, 0) then
-				snap(e, id, label .. " player never ready for Light")
+			-- Strike in the foe's open frames: in its Startup or Active its swing lands first and the Light never connects.
+			if not waitFor(function()
+				return playerIdle() and (OPEN[e.Fighter.State] or e.Fighter.State == "KO")
+			end, 8, 0) then
+				snap(e, id, label .. " player and foe never open for a Light")
 				return false
 			end
 			faceFoe(e)
@@ -196,12 +199,14 @@ local ok, err = pcall(function()
 					contact = true
 				end
 			end)
+			local d0 = (e.Root.Position - pe.Root.Position).Magnitude
 			local pushed = Chars.PushIntent(pid, "Light")
 			local opened = pushed and waitFor(function()
 				return contact and (engaged(id) or e.Fighter.State == "KO")
 			end, 2, 0)
 			disconnect()
-			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s)", label, strike, tostring(pushed), tostring(contact)))
+			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s, reach %.1f to %.1f studs)", label, strike, tostring(pushed),
+				tostring(contact), d0, (e.Root.Position - pe.Root.Position).Magnitude))
 			if opened then return true end
 		end
 		return false
@@ -233,6 +238,12 @@ local ok, err = pcall(function()
 				continue
 			end
 			faceFoe(e)
+			if before == nil and e.Fighter.ActiveHP > e.Fighter.MaxHP * 0.5 then
+				-- Ordinary foes have no knots and survive a full-health deathblow (60% of max). Wear them to half
+				-- health first, as a real fight would (Combat Systems, 8 Dec).
+				e.Fighter.ActiveHP = e.Fighter.MaxHP * 0.5
+				log("NOTE " .. step .. ": worn to half health before the break")
+			end
 			if e.Fighter.State ~= "StanceBroken" then
 				Combat.addPosture(e.Fighter, Combat.maxPosture(e.Fighter) + 1, Chars.Now(), nil, pid)
 			end

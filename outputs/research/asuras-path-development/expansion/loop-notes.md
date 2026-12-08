@@ -19,6 +19,15 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## Iteration 36 · Studio item 18 (8 Dec 2026)
+
+- Ran 13:21 to 13:33 on 6fd8dace, single client, one fresh Play per probe. Digest 852804250 before and after; nothing changed, so no save. M1-04 FAIL 5, M1-05 FAIL 12, M1-06 FAIL 3. Captain 1 and both deserters passed.
+- **Lesson: a Light pushed during the foe's swing never lands.** `openFight` waited only for the player to be Idle. Against a foe in Startup or Active the foe's hit lands first, the player drops into Hitstun, and the probe logs "no Light contact". Strike only when the foe is in an open state (Idle, Recovery, Blocking, Guard, Walking).
+- **Lesson: knotless foes need wearing down.** A full-health deathblow (60% of max) leaves an ordinary foe at about 30 HP. The probes now set knotless foes to half health before the break, as Combat Systems advised, and log it.
+- **Lesson: a server script cannot set `RunContext`.** It needs the PluginOrOpenCloud capability. A probe that needs a client half has the injector place it, as the same file again under a `.client.luau` name. The two halves meet on a RemoteEvent in ReplicatedStorage.
+- M1-06's objective tracker stays on the onboarding step for a profile that has not finished onboarding. That needs a finished-onboarding test profile or a ruling.
+- Next: rerun item 18 with the fixed probes.
+
 ## Iterations 34 and 35 · M5-09, Studio item 7 and the item 18 probes (8 Dec 2026)
 
 - **M5-09** (a still bell at the Bell Terrace) landed as 9df7cb1: 39 parts, suite 434/0, review PASS, verify_all SUCCESS. Studio owed.

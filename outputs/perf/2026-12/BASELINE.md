@@ -358,6 +358,18 @@ voxels at most 200 MB, at most 8,000 parts per region.
     one long boot frame, not a crash.
   - The fix goes to the file's owner: yield inside the build, or defer it, keeping the same placements.
   - Record: `runs/2p-studio-2026-12-08-item5.md`.
+- **Attempt 3 (queue item 5b, 8 Dec 10:48, build 5925446d): functional pass, frame numbers lost.**
+  - Passed all three checks:
+    - `AsuraReady` came at t 10.1, with no script timeout, so fix 1 holds under two players.
+    - Both clients reached control, at 80.4 and 88.4.
+    - The boss route ran: site ground ready at 395.0, boss phase at 469.2, harness errors 0 at t 502.
+  - The test closed itself through the harness's `EndTest` at about t 530 (10:57:27).
+  - What was not captured:
+    - The launch dropped `EndTest`'s JSON, so there are no frame percentiles, spikes or client summaries.
+    - The server's boot line was not read, so the Dressing time under two players is still owed.
+  - Paging: free memory median 2,193 MB, minimum 0 MB, under 500 MB for 41 s, mostly during boot and join. Page-ins
+    median 5,323 a second, maximum 194,758.
+  - Record: `runs/2p-studio-2026-12-08-item5b.md`.
 - **Owner:** orchestrator, to schedule a quiet window or two real clients.
 
 ### A smaller place for two-player functional checks (assessed 8 Dec, not built)
@@ -481,10 +493,61 @@ Status, 8 Dec 07:35:
     13.3 s). In the arrival capture `plan` took 0.78 s of 14.0 s (was 4.36 s of 16.7 s), and `corridorWeight` 0.15 s
     (was 3.43 s).
   - **Open.** A 479 ms server stall at t 160.8, mid cold glide, with no capture running. Earlier baselines also show
-    cold-glide hitches. The 5b rerun or a glide capture should name it.
+    cold-glide hitches.
+    - **Provisional attribution (offline, 11:40): a burst of multi-core engine work inside Studio, not game Lua and
+      not paging.**
+      - Server t 160.8 is 10:26:25.5 wall time (t0 10:23:44.7).
+      - The OS sampler (`os_item5c.csv`, about 1.008 s apart) has one late sample after boot: 1.74 s from 10:26:23.4 to
+        10:26:25.2.
+      - In that interval Studio's CPU time rose by 8.1 s, about 4.7 cores. The 8 s before ran at about 1.9 cores.
+      - Faults reached 188,000 a second, but page-ins only 3,090 and free memory stayed at 1.9 to 2.2 GB, so it was
+        not hard paging.
+      - Server Lua runs on one thread, so a 4.7-core burst points at engine work (terrain, physics, streaming or
+        garbage collection), which can also hold the server's frame.
+      - The server's instance count did not change across the stall, and no build step or harness mark was logged
+        between 142.3 (travelCold) and 192.4.
+    - A single-client capture across the cold glide was owed to confirm it. 5b could not name it: its frame data was
+      lost, and two-player frames are paging-bound anyway. Queue 5d (13:17, below) armed one, and the stall did not
+      recur.
   - **Data note.** Item 12's `run1_server_result.json` and `run2_server_result.json` are cut at about 8 KB, the MCP
     output limit. The numbers in 3.4 were read from the live session. 5c's files were read in 7 KB chunks and are
     whole.
+- 12:35, **a 10 s wait in every server boot** (static; reported by game-ui on 16063cb0, attributed offline):
+  - game-ui's server console shows `ExpansionServices` taking 10.03 s of a 10.55 s boot. 5b's AsuraReady at t 10.1
+    fits.
+  - Cause: 613183a1 (the lookout detour, landmark loop) added `FindService` and `FindSites` and Bootstrap's
+    `require(Services:WaitForChild("FindService", 10))`, but not their `default.project.json` entries. Built and synced
+    places have no FindService, so the wait runs its full 10 s. The require then fails inside the pcall, and Bootstrap
+    warns "[Asura] Finds startup failed". The lookout slate also never appears.
+  - It is not the expansion loop's code. 5c on 497951d8, before 613183a1, booted in 0.53 s.
+  - The fix is the owner's: commit the two mapping entries, which sit uncommitted in the shared checkout. The guard
+    `tools/test_bootstrap_services_mapped.py` (every service Bootstrap waits for, and every shared module and sibling
+    those services read, is mapped) fails on 16063cb0 on FindService alone and passes 836/0 with the mapping. It was
+    then widened to every src file, with a listed set of retired files, and it also caught BellPull, unmapped since 5 Dec.
+  - Fixed: the landmark loop mapped FindService, FindSites and BellPull in 27ae3c76 (12:49). The guard joined verify_all
+    in the 5d commit (a0d28018).
+- 13:17, **queue 5d** (Studio single-client, a0d28018, focused; data in `runs/1p-studio-2026-12-08-item5d/`):
+  - **Boot.** "[Asura] Boot 0.45s to ready", with ExpansionServices no longer among the slowest. AsuraReady at t 0.33
+    (5b: 10.1). The 10 s wait is gone.
+  - **Carve.** Fix 4 passes. No server step and no client frame over 50 ms from `cavernShell` to `AsuraCavern` (5c:
+    215.9 ms and 211.4 ms).
+  - **Cold glide.** The 479 ms stall did not recur. A MicroProfiler trap was armed across the whole glide for any server
+    step of 250 ms or more, and it caught only its own arming step at the gate. The worst glide server step was 57.7 ms.
+    The client had p99 20.7 ms and a max of 57.7 ms. 5c's stall stays a one-off, provisionally a burst of engine work
+    under PC load (see the 11:40 attribution above). If it shows again, the trap is the tool to name it.
+  - **Altar travel.** Not run: the test player has one kindled altar, and kindling a second writes the save.
+- 13:51, **queue 5e-1** (Studio single-client, Development v486 unchanged, focused, nothing saved; data in
+  `runs/1p-studio-2026-12-08-item5e1/`):
+  - **Title-screen frames are the server's world build.** The client's 492 and 534 ms title frames (client CPU about
+    2.3 ms) fall on the server's 499 ms steps at t 11.30 and 12.33, before Begin. Play Solo shares one process. So it
+    is perf-lag's server load work, not game-ui's title screen. What builds them is still to be found; the Overworld
+    altar terrain phase ends near there (10.3 s).
+  - **t 54 and t 75.** No step at t 54 this run. The basin carve (96 ms at t 77.0) came 0.9 s after Bellwood stood. It
+    follows the world build, not the player, who had control at t 71.3.
+  - **t 38 to 41.** A cluster of 64 to 104 ms server steps ends at `terrain complete` (41.6 s).
+  - **MicroTrap** caught nothing at 200 ms: it armed at t 12.3, too late. A boot-time trap must arm before t 10.
+  - **Altar travel.** Not measured. The Studio save is a mock, so resting is safe, but the Rest prompt (Z, 0.4 s hold)
+    did not open the menu from injected input within the slot. It moves to 5e-2.
 
 ## 8. Reproduction
 
