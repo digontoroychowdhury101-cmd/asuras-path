@@ -159,30 +159,52 @@ local ok, err = pcall(function()
 		local mode = AI.GetMode(id)
 		return mode == "Engage" or mode == "Combat" or mode == "StanceBroken"
 	end
+	-- Knot captains answer a Light pressed from their neutral (queue item 18r: 0 of 48 landed), so against them the
+	-- probe presses only in their Recovery. Set CAPTAIN_OPENING to "Open" to use the ordinary foes' open states.
+	local CAPTAIN_OPENING = "Recovery"
+	local function foeOpen(e)
+		if CAPTAIN_OPENING == "Recovery" and e.Model:GetAttribute("KnotsLeft") ~= nil then
+			return e.Fighter.State == "Recovery"
+		end
+		return OPEN[e.Fighter.State] == true
+	end
 	local function openFight(e, id, label)
 		for strike = 1, 4 do
 			-- Strike in the foe's open frames: in its Startup or Active its swing lands first and the Light never connects.
 			if not waitFor(function()
-				return playerIdle() and (OPEN[e.Fighter.State] or e.Fighter.State == "KO")
+				return playerIdle() and (foeOpen(e) or e.Fighter.State == "KO")
 			end, 8, 0) then
 				snap(e, id, label .. " player and foe never open for a Light")
 				return false
 			end
 			faceFoe(e)
+			local function who(x) return x == pid and "P" or (x == id and "F" or tostring(x)) end
+			local t0 = os.clock()
+			local seen = {}
 			local contact = false
 			local disconnect = Chars.Subscribe(function(event)
 				if event.Source == pid and event.Target == id and CONTACT[event.Kind] then
 					contact = true
 				end
+				if ((event.Source == id and event.Target == pid) or (event.Source == pid and event.Target == id)) and #seen < 8 then
+					table.insert(seen, string.format("%s>%s %s@+%.2f", who(event.Source), who(event.Target), event.Kind, os.clock() - t0))
+				end
 			end)
 			local d0 = (e.Root.Position - pe.Root.Position).Magnitude
+			local foeAtPush = e.Fighter.State
 			local pushed = Chars.PushIntent(pid, "Light")
+			local lastFoe = foeAtPush
 			local opened = pushed and waitFor(function()
+				-- The foe's state changes show an answer that raises no event (a wind-up or a dodge).
+				if e.Fighter.State ~= lastFoe and #seen < 12 then
+					lastFoe = e.Fighter.State
+					table.insert(seen, string.format("F:%s@+%.2f", lastFoe, os.clock() - t0))
+				end
 				return contact and (engaged(id) or e.Fighter.State == "KO")
 			end, 2, 0)
 			disconnect()
-			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s, reach %.1f to %.1f studs)", label, strike, tostring(pushed),
-				tostring(contact), d0, (e.Root.Position - pe.Root.Position).Magnitude))
+			snap(e, id, string.format("%s strike %d (queued=%s, contact=%s, reach %.1f to %.1f studs, foe at push %s, events [%s])", label, strike, tostring(pushed),
+				tostring(contact), d0, (e.Root.Position - pe.Root.Position).Magnitude, foeAtPush, table.concat(seen, " ")))
 			if opened then return true end
 		end
 		return false
