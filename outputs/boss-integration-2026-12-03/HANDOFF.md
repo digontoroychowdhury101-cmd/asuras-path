@@ -976,3 +976,39 @@ The Titan pace harness (`tools/qa/titan_foot_slip.py <sid> inject --mode pace`) 
   - Every other boss keeps its velocity pace. Old and new BossBones pose the Wyrm P1, Wu P1 and P2, and Baize P1 and P2 identically over 600 frames.
   - `tools/test_boss_bones_pace.luau`, 18 checks: stepped travel with no velocity still walks him, an anchored flight gives no stride, and other bosses ignore root travel.
 - **Next: Studio 22d.** A focused single-client rerun that records his legs and the ownership numbers separately: player-owned steps, automatic-ownership steps and `AsuraOwnerReasserts`.
+
+## Titan pace read 22d (8 December 2026, 15:39 to 15:44): ownership fixed; the glide is his gap-closer lunge
+
+Single client, Play solo, pace harness. Studio synced to 4ddfc5ad (0 scripts differ). Digest 400 / 5,894,812 / 1269339230 before Play and after cleanup. Quiet heavy.lock hold. Nothing saved; probe removed; StylAnimator absent.
+
+**Ownership: PASS.**
+- The server owned his root on every unanchored step in both windows: playerOwnedSteps 0, autoOwnershipSteps 0.
+- AsuraOwnerReasserts stayed 0: the unanchor calls kept him server-owned, so the per-tick backstop never had to fire.
+- Server heartbeat was 55.8 Hz while terrain generated and 59 Hz after; in 22c it was 28.7 and 35.2 Hz.
+
+**Legs: FAIL. The cause is a gap closer, not ownership or load.**
+
+| Window | Server steps | Moved steps | Velocity-free jumps | Anchored steps | Server speed p50 |
+| --- | --- | --- | --- | --- | --- |
+| During terrain generation | 1,859 | 233 | 111 | 114 | 0.66 |
+| After terrain generation | 1,960 | 263 | 166 | 171 | 0 |
+
+| Window | Client root updates | Replicated speed at updates (p50, p90) | Frozen thigh / moving frames | Glide frames | Attack frames | Plants |
+| --- | --- | --- | --- | --- | --- | --- |
+| During | 2.2 per second | 0, 0 | 31 / 59 | 57 | 422 of 462 | 1 |
+| After | 2.3 per second | 0, 0 | 37 / 62 | 62 | 417 of 488 | 0 |
+
+- **Client framing:** the client drew 14 to 15 fps; the focus request was queued, not confirmed.
+- **Paging:** at worst 1 MB was free; the median was 6,668 pages/s.
+
+**Cause.**
+- The Titan's boss entry carries `GapCloser = { Range = 40, Delay = 2.5, Cooldown = 7, Motion = "Lunge" }` (BossRoster `phase()`, line 46).
+- Once a player is more than 40 studs off, he fires it ("Leap" in the walk log). BossMotion anchors his root and moves it by PivotTo, so the root travels with no velocity.
+- The Titan's own catalog moves (WorldTremor, CryptHand, MagmaWake) carry no Motion. No other server code anchors him.
+- The harness lures the player 78 studs away each leg, so nearly every leg is a lunge.
+- The a8cfb791 safeguard rests his stride while his root is anchored. That rule was meant for leaps and orbits. On a ground lunge it leaves his legs still while the body slides about 77 studs, which is the glide.
+- **A second defect in the measured gait:** at 2.2 client updates per second, a chase-speed step is about 16 studs, more than the teleport cut (Jump 4 template studs x scale 3 = 12). The track resets, and the stride drops to zero.
+
+**Fix options (a combat-rule choice).**
+1. Remove the Titan's gap closer, as the Wyrm's was (`titan.Phases[1].GapCloser = nil`), so he walks the whole way.
+2. Keep the lunge, and let the measured gait stride through an anchored ground lunge. It would rest only while he is airborne, and the Jump cut would rise to about 10 template studs.

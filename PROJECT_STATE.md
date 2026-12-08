@@ -1,3 +1,5 @@
+8 Dec 15:44, Titan 22d: boss roots stay server-owned in Play (0 player-owned steps, 0 re-asserts; server 56 to 59 Hz). His legs still glide: the GapCloser Lunge anchors and slides him about 77 studs with the stride resting, and the measured gait's 12-stud teleport cut drops chase steps. Next: the orchestrator chooses between dropping the gap closer and striding through lunges.
+
 8 Dec 15:41, perf-lag: verify 5f passed on 489d70a3. Boot enemies now build one rig a frame (lead for 5e-1's two 0.5 s steps), PerfBudget's Studio scan yields every 2,000 instances, AIService.SpawnMob builds nothing after a teardown, and the harness gains a build probe. Next: 5e-2 confirms these and the t 38-41 carve.
 
 - 8 Dec (game-ui, queue 28): a paid evade reads CLEAN EVADE alone; COUNTER shows only on the player's own landed CounterHit, larger, on an ink plate, below the area banner (ContactCues.Counter; test_counter_callout). Studio look rides a later combat check.
