@@ -727,6 +727,27 @@ check("the service makes nothing that flashes (no tweens, Neon, lights, particle
 check("the save schema stays at version 4", has(read("src/shared/ProfileSchema.luau"), "local CURRENT_SCHEMA_VERSION = 4\n"))
 check("no DataStore is opened", not has(serviceSource, "DataStoreService") and not has(read("src/shared/EasterEggs.luau"), "DataStore"))
 
+do -- Roblox culls a BillboardGui by the CAMERA's distance to its adornee, not the reader's. The camera trails the
+	-- reader by its boom (CameraController BASE_OFFSET, up to MAX_DISTANCE), so the egg note must stay drawn from the farthest
+	-- spot where the server's sweep still keeps it open (Kit.TouchDistance + NOTE_LEAVE) plus that boom. The note is closed by the
+	-- time this runs, so the check evaluates the service's own MaxDistance line.
+	local src = read("src/server/Services/EasterEggService.luau")
+	local cam = read("src/client/Controllers/CameraController.luau")
+	local ox, oy = string.match(cam, "local BASE_OFFSET = Vector3%.new%(([%d%.]+), ([%d%.]+), [%d%.]+%)")
+	local maxBoom = tonumber(string.match(cam, "local MIN_DISTANCE, MAX_DISTANCE = [%d%.]+, ([%d%.]+)"))
+	local leave = tonumber(string.match(src, "local NOTE_LEAVE = ([%d%.]+)"))
+	local boom = if ox and oy and maxBoom then math.sqrt(tonumber(ox) ^ 2 + tonumber(oy) ^ 2 + maxBoom ^ 2) else nil
+	local need = if boom and leave then Kit.TouchDistance + leave + boom else nil
+	local expr = string.match(src, "gui%.MaxDistance = ([^\r\n]+)")
+	local okSet, set = pcall(function()
+		return luau.load("return " .. (expr :: string), { environment = { math = math, Kit = Kit, NOTE_LEAVE = leave } })()
+	end)
+	local closes = has(src, "> Kit.TouchDistance + NOTE_LEAVE then") and has(src, "os.clock() >= entry.Until")
+	check("the egg note is still drawn with the camera behind a reader at the walk-off edge, and the sweep closes it",
+		need ~= nil and okSet and type(set) == "number" and set >= need and closes,
+		string.format("MaxDistance %s, camera can be %s studs off", tostring(set), tostring(need)))
+end
+
 print(string.format("easter eggs: %d eggs, %d notices, %d parts in all, 1 sound; %d passed, %d failed", #Kit.Eggs, #Kit.Eggs, totalParts,
 	passed, failed))
 if failed > 0 then

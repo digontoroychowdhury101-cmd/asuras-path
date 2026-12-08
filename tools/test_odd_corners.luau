@@ -1195,6 +1195,27 @@ check("the Play probe releases what it anchors, even on error", has(probe, "loca
 	and has(probe, "held.Root.Anchored = false"))
 check("the Play probe skips a room already solved this session", has(probe, "SKIP"))
 
+do -- Roblox culls a BillboardGui by the CAMERA's distance to its adornee, not the reader's. The camera trails the
+	-- reader by its boom (CameraController BASE_OFFSET, up to MAX_DISTANCE), so the odd-corner note must stay drawn from the farthest
+	-- spot where the server's sweep still keeps it open (Kit.TouchDistance + NOTE_LEAVE) plus that boom. The note is closed by the
+	-- time this runs, so the check evaluates the service's own MaxDistance line.
+	local src = read("src/server/Services/OddCornerService.luau")
+	local cam = read("src/client/Controllers/CameraController.luau")
+	local ox, oy = string.match(cam, "local BASE_OFFSET = Vector3%.new%(([%d%.]+), ([%d%.]+), [%d%.]+%)")
+	local maxBoom = tonumber(string.match(cam, "local MIN_DISTANCE, MAX_DISTANCE = [%d%.]+, ([%d%.]+)"))
+	local leave = tonumber(string.match(src, "local NOTE_LEAVE = ([%d%.]+)"))
+	local boom = if ox and oy and maxBoom then math.sqrt(tonumber(ox) ^ 2 + tonumber(oy) ^ 2 + maxBoom ^ 2) else nil
+	local need = if boom and leave then Kit.TouchDistance + leave + boom else nil
+	local expr = string.match(src, "gui%.MaxDistance = ([^\r\n]+)")
+	local okSet, set = pcall(function()
+		return luau.load("return " .. (expr :: string), { environment = { math = math, Kit = Kit, NOTE_LEAVE = leave } })()
+	end)
+	local closes = has(src, "> Kit.TouchDistance + NOTE_LEAVE then") and has(src, "os.clock() >= entry.Until")
+	check("the odd-corner note is still drawn with the camera behind a reader at the walk-off edge, and the sweep closes it",
+		need ~= nil and okSet and type(set) == "number" and set >= need and closes,
+		string.format("MaxDistance %s, camera can be %s studs off", tostring(set), tostring(need)))
+end
+
 print(string.format("odd corners: %d rooms, %d parts in all, %d sound; %d passed, %d failed", #Kit.Rooms, totalParts, totalSounds, passed, failed))
 if failed > 0 then
 	process.exit(1)

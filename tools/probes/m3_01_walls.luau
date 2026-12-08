@@ -135,7 +135,7 @@ local ok, err = pcall(function()
 	local gui = p:FindFirstChildOfClass("PlayerGui")
 	local note = gui and gui:FindFirstChild("HiddenWallNote")
 	check("the note opens in the reader's PlayerGui", note ~= nil and note:IsA("BillboardGui"))
-	task.wait(0.2) -- one frame for text layout
+	task.wait(3) -- hold the note so the client probe m3_01_walls_textfit can sample it (an unfocused client is slow)
 	local body = note and note:FindFirstChild("Lines", true)
 	local card = note and note:FindFirstChild("Card")
 	check("the lines fit the card", body ~= nil and card ~= nil and body.TextFits

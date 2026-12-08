@@ -85,7 +85,9 @@ local function showNote(player: Player, bowl: Kit.Bowl, part: BasePart)
 	gui.Size = UDim2.fromOffset(layout.Width, layout.Height)
 	gui.StudsOffset = Vector3.new(0, 2.5, 0)
 	gui.AlwaysOnTop = true
-	gui.MaxDistance = Kit.TouchDistance + NOTE_LEAVE + 4
+	-- Roblox culls by the camera's distance, and the camera trails the reader by its boom (about 11 studs, 16 when
+	-- locked), so a short MaxDistance hid the note from a reader at the prompt's edge. The sweep closes it instead.
+	gui.MaxDistance = math.huge
 	gui.ResetOnSpawn = false
 	local card = Instance.new("Frame")
 	card.Name = "Card"
