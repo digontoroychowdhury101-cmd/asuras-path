@@ -26,6 +26,10 @@ All uploads are to user 3148600636, Development universe, and every asset is **A
 - **Templates** (Studio, BuildBossTemplate at scale 3.2), both 6.08 studs tall at scale 1:
   - `AsuraBoss_SovereignWu_P1`: 16 MeshParts, 44 bones.
   - `AsuraBoss_SovereignWu_P2`: 15 MeshParts, 47 bones.
+- **Re-cut rigs (8 Dec, 13:52 to 13:54, both Approved; ledger `work/wu_upload/uploads_wu_split.json`).** These are the same glbs after `wu_split_staff.py`, with the same byte sizes and maps:
+  - P1 138195499610329 replaces 100782015096643;
+  - P2 80222861200875 replaces 71798617834221.
+  The templates in the place still use the old rigs until 24b rebuilds them.
   - SoleDrop is -0.2 for both: she hovers about 0.64 studs, with the hem clear of the floor. Nothing authored a hover height, so this is a choice; tune it in Play if needed.
   - PreSaveAssetCheck lists both templates (51 checks).
 - **Observatory kit**, six pieces, read back as 9 sub-meshes. Merged into `assets/LANDMARK_KIT_UPLOADED.json` and registered (`starless_observatory_kit` in `kit_registry.py`):
@@ -62,11 +66,41 @@ Studio synced to 1475e0c, with a temporary BossProbe copy (`BOSS_ID = "Sovereign
 
 **Saved.** Studio was synced to HEAD 0bd64eb (0 scripts differ), the QA scripts were removed, and PreSaveAssetCheck passed 51 checks. Then it was saved to Development 118614906972571 as **v379**. Not published.
 
+## Animation clips (8 Dec 2026)
+
+Wu's body is a skinned mesh whose bones BossBones poses by procedure, not R15 Motor6Ds. So her clips key her skin bones by name (Root, Hips, Spine1, Spine2, Neck, Head, clavicles, arms, hands, Staff, sleeves, robe and collar chains, and the P1 charms and crown strings or the P2 blood orbs and halo). When `AsuraAuthoredMotion` is set, BossBones rests the bones once and the Animator owns them.
+
+- **Clips, 6 per phase (12 in all):** Idle 4.0 s loop; Strike 1.2 s (contact 0.5); SoulSpears 2.3 s (1.25); StarlessSingularity 3.0 s (1.8); BloodflameRitual 3.4 s (2.5); Transform, one 2.8 s performance cut at the reveal (0.55 x 2.8 = 1.54 s). `SovereignWu_P1_Transform` runs 0 to 1.54 s, where she strains against her vow's chains, and `SovereignWu_P2_Transform` runs 1.54 to 2.8 s, where the chains break, she arches with her arms flung wide, and she settles into the P2 idle's first pose. BossAnimations.syncPhase plays them in that order, as it does for Shen.
+- **Axes:** the glTF export keeps Blender bone frames, so a pose bone's basis rotation is exactly the Roblox Bone.Transform (checked offline by `work/wu_anim/axis_check.py`: 30 degree test turns read back exactly). In Blender, +X is her left, -Y her front and +Z up.
+- **Joint rules:** rotation only. No bone translates or scales, so tools/test_animation_rigidity.py passes on every clip. Each limb turns under its parent. Secondary chains (sleeves, robes, collar, crown strings) follow with lag and drag on their tilt axes only, under a 22 degree soft cap. The charms, orbs and halo sway on a 4 s period.
+- **Pipeline (`tools/animation/wu/`, copied from the Shen pipeline's approach, not shared with it):** `wu_rest.py` dumps the rest bones from Blender into `data/rest_p<n>.json`. `wu_clips.py` authors and bakes the clips with numpy, checking per-bone limits, rotation validity, pops and the loop seam. `wu_review.py` and `wu_sheet.py` render EEVEE review frames and contact sheets. `wu_export.py` writes `assets/animations/sovereign_wu/*.rbxmx` and `manifest.json`, with the pose-tree layout taken from `data/layout.json`. `wu_publish.py` uploads with a KeyframeSequenceProvider read-back, and `--register` merges the ids into AsuraBossAnimations.
+- **Contacts:** `BossAnimationRules.Contacts.SovereignWu` (Strike 0.5, SoulSpears 1.25, StarlessSingularity 1.8, BloodflameRitual 2.5) belongs to Combat Systems. It landed in 82b8a4ad on claude/combat-systems-8be57a and reaches mainline with Combat's next checkpoint, so this branch never adds a copy of it. test_boss_presentation pins each contact to her catalogued windup. Still to check once the ids register: that each clip's release or impact key sits on its contact time.
+- **Studio probe (queue 24a, 8 Dec 13:17 to 13:19, Development v486, digest unchanged, nothing saved):**
+  - Each template's main MeshPart is `model`, whose `modelMotor6D` drives RootPart, with the bones under RootPart.
+  - A registered test clip keyed `model > RootPart > Root > Hips > Spine1 ...` turned Spine1 by 30.00 and the Head by 20.00, and nothing reached the actor's R15 Neck.
+  - Every bone's rest rotation in Studio equals the Blender dump exactly.
+  - The clips use that layout (`tools/animation/wu/data/layout.json`), and all 12 pass `tools/test_animation_rigidity.py`. Each attack clip has a key on its contact time.
+- **Review renders (8 Dec 13:37; EEVEE contact sheets in `work/wu_anim/review/p<n>/sheet_*.png`, local):** every clip shows a wind-up before its contact, with the staff and free hand leading. Robes and sleeves follow behind. Staging reads from the quarter view.
+- **Mesh defect the renders found, and its fix:** the supplied sculpt fuses the staff to the robe, and the sleeves and forearms to the hips and chest. The rig binds each side to its own bone, so once a clip moves the arm or staff, the bridging triangles stretch into "rungs" (up to about 4 studs in P2 BloodflameRitual). That was confirmed on the uploaded glbs by numpy skinning, not only in Blender.
+  - `tools/animation/wu/wu_split_staff.py` degenerates those triangles in place. It cuts any staff or orb triangle joined to anything but the hand. It cuts forearm, hand and sleeve triangles joined to the torso or robe when they stretch over 0.08 glb units in any baked frame, and upper-arm triangles over 0.3, so the shoulder seam stays whole. That is 1,058 triangles in P1 and 1,014 in P2.
+  - Vertices, UVs, byte size and maps are unchanged, and the rest pose renders identical.
+  - Robe-to-robe seams keep their stretch of up to about 0.3 units, which reads as cloth.
+  - Run the cut again after any clip change: it measures against the current bakes.
+- **Pending:**
+  1. Done 8 Dec 13:54: the cut rigs are uploaded and Approved, as P1 138195499610329 and P2 80222861200875.
+  2. At the start of 24b, load each new rig as `workspace.ImportedBossRig`, then rebuild both templates with `work/wu_anim/rebuild/BuildBossTemplate_SovereignWu_P<n>.luau`, which sets Replace = true.
+  3. Upload and register the 12 clips (`python tools/animation/wu/wu_publish.py <studio_id>`, then `--register`).
+  4. Run item 24b: Play in the court, single client and two players, then the save.
+- **Observatory kit facing (same probe):** VesperholdKit.place centres each piece's footprint on its foot, and the import mirrors Blender X, so Blender +Y lands on +Z. The snapped pier's shaft stands 8.85, -7.54 off centre, and the broken rib springs from 16.17, -0.69. Overworld's `OBS_*` constants carry these numbers.
+
+**For other agents (skinned-boss clips):** key the skin bones, never R15 limbs. A Weight-0 pose is an unkeyed container, so the path from the main MeshPart down to Root carries no motion. Cut a transformation at the server's reveal into a P1 clip and a P2 clip. Put lag on cloth tilt only; yaw drag on a hanging sleeve shears it, and the rig shears past about 35 degrees of arm turn.
+
 ## Still to do
 
 - Sound effects: ElevenLabs inside the included characters (check usage first). Each new sound needs the agy-worker audit, which is out of quota until about 9 Dec.
-- Wu animation clips (five, P1 and P2).
-- Swap `observatoryDressing` to the kit pieces.
+- Wu animation clips: authored, checked and reviewed. The cut rigs are uploaded. Still to come in 24b: the template rebuild, the clip upload and registration, and Play.
+- `observatoryDressing` now wears the kit pieces, landed with the clips (38 MeshParts outside BiomeDressing.Budget).
+- Sound: elevenlabs-sfx owns the twelve `Wu_*` cues (agreed 8 Dec); WuEffects wiring follows their upload.
 
 ## Scripts
 

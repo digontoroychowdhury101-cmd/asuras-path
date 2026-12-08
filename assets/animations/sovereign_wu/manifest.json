@@ -1,0 +1,154 @@
+{
+ "clips": {
+  "SovereignWu_P1_BloodflameRitual": {
+   "bones": 39,
+   "clip": "BloodflameRitual",
+   "contacts": [
+    2.5
+   ],
+   "keyframes": 45,
+   "length": 3.4,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_Idle": {
+   "bones": 37,
+   "clip": "Idle",
+   "contacts": [],
+   "keyframes": 23,
+   "length": 4.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Idle"
+  },
+  "SovereignWu_P1_SoulSpears": {
+   "bones": 38,
+   "clip": "SoulSpears",
+   "contacts": [
+    1.25
+   ],
+   "keyframes": 40,
+   "length": 2.3,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_StarlessSingularity": {
+   "bones": 38,
+   "clip": "StarlessSingularity",
+   "contacts": [
+    1.8
+   ],
+   "keyframes": 61,
+   "length": 3.0,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_Strike": {
+   "bones": 39,
+   "clip": "Strike",
+   "contacts": [
+    0.5
+   ],
+   "keyframes": 33,
+   "length": 1.2,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_Transform": {
+   "bones": 38,
+   "clip": "Transform",
+   "contacts": [],
+   "keyframes": 40,
+   "length": 1.54,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_BloodflameRitual": {
+   "bones": 43,
+   "clip": "BloodflameRitual",
+   "contacts": [
+    2.5
+   ],
+   "keyframes": 42,
+   "length": 3.4,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_Idle": {
+   "bones": 41,
+   "clip": "Idle",
+   "contacts": [],
+   "keyframes": 21,
+   "length": 4.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Idle"
+  },
+  "SovereignWu_P2_SoulSpears": {
+   "bones": 42,
+   "clip": "SoulSpears",
+   "contacts": [
+    1.25
+   ],
+   "keyframes": 40,
+   "length": 2.3,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_StarlessSingularity": {
+   "bones": 42,
+   "clip": "StarlessSingularity",
+   "contacts": [
+    1.8
+   ],
+   "keyframes": 51,
+   "length": 3.0,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_Strike": {
+   "bones": 43,
+   "clip": "Strike",
+   "contacts": [
+    0.5
+   ],
+   "keyframes": 33,
+   "length": 1.2,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_Transform": {
+   "bones": 42,
+   "clip": "Transform",
+   "contacts": [],
+   "keyframes": 21,
+   "length": 1.26,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  }
+ },
+ "layout": {
+  "lead": {
+   "p1": [
+    "model",
+    "RootPart"
+   ],
+   "p2": [
+    "model",
+    "RootPart"
+   ]
+  },
+  "source": "Studio queue 24a, 8 Dec 13:18: the P1/P2 templates carry modelMotor6D (Part0 model, Part1 RootPart); layout A drove Spine1 30.00 and Head 20.00 exactly"
+ },
+ "look": "SovereignWu"
+}
