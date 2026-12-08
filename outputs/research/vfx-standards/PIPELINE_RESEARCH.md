@@ -2,6 +2,8 @@
 
 8 Dec 2026. Asked for by the creator: study yorusdevs (YouTube) and @momentumcash (TikTok), look at the VFX and animation packs shared on Discord and elsewhere, understand the style, then iterate. This is a companion to [VFX_STANDARD.md](VFX_STANDARD.md), which says what our effects must look like. This file says **how to make them and how to iterate**, what the two creators teach, and which packs and tools our licence rules allow.
 
+See also [DISCORD_FINDINGS.md](DISCORD_FINDINGS.md): what the YorusDevs, Patrick's Brain and Vanta Studios servers offer the whole game (model sheets, simulated-player tests, game feel, critic agents), with licence verdicts for every repo found there. The flipbook packer from this file's iteration loop is `tools/vfx/make_flipbook.py` ([docs/vfx/MAKE_FLIPBOOK.md](../../../docs/vfx/MAKE_FLIPBOOK.md)).
+
 **What was read**
 - yorusdevs: 4 long videos, read from their full transcripts and descriptions, plus the channel's VFX search (13 results, the shorts repeat the long videos).
 - @momentumcash: 8 videos. Captions were read from frames, or from the page's own subtitle file for one video. Nothing was downloaded, and no sign-in was used.

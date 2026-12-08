@@ -1,5 +1,5 @@
 --!strict
--- The one writer of a fighter's Motor6D.Transform after the Animator (TIMING_CONTRACT §8; RunService.PreSimulation,
+-- The one writer of a fighter's joint Transform after the Animator (TIMING_CONTRACT §8; RunService.PreSimulation,
 -- once per frame, after animations were evaluated). Three corrections, always in this order, on the clip's output:
 --   1. Inertialization. A new occurrence switches clip at full weight at once and the difference from the pose last
 --      shown decays by a critically damped spring, so a link keeps its follow-through and momentum with no cross-fade
@@ -45,8 +45,33 @@ local LEAN_MAX = math.rad(9) -- the body's tilt into its travel at full speed, r
 local LEAN_SPEED = 16 -- studs/s of travel that reaches LEAN_MAX
 local LEAN_RATE = 12 -- how quickly the lean follows, per second
 
+-- A rig joint: a Motor6D, or the AnimationConstraint the avatar joint upgrade puts in its place
+-- (StarterPlayer.AvatarJointUpgrade; Default means Enabled from its phase 2). Both take Transform the same way; a constraint's C0 and C1 are its
+-- attachments' frames, so Part1 = Part0 * C0 * Transform * C1:Inverse() holds for either.
+type RigJoint = Motor6D | AnimationConstraint
+local function rigJoint(instance: Instance?): RigJoint?
+	if instance and instance:IsA("Motor6D") then
+		return instance
+	end
+	if instance and instance:IsA("AnimationConstraint") and instance.Attachment0 and instance.Attachment1 then
+		return instance
+	end
+	return nil
+end
+local function frames(joint: RigJoint): (CFrame?, CFrame?)
+	if joint:IsA("Motor6D") then
+		return joint.C0, joint.C1
+	end
+	local constraint = joint :: AnimationConstraint
+	local a0, a1 = constraint.Attachment0, constraint.Attachment1
+	if not a0 or not a1 then
+		return nil, nil -- a rig being torn down: keep the frames already measured
+	end
+	return a0.CFrame, a1.CFrame
+end
+
 type Joint = {
-	Motor: Motor6D, C0: CFrame, C1: CFrame,
+	Motor: RigJoint, C0: CFrame, C1: CFrame,
 	Input: CFrame, -- the Animator's value this frame
 	Written: CFrame, -- what this module last wrote (an Animator that did not run leaves it in place)
 	Out: CFrame, -- this frame's result
@@ -95,19 +120,34 @@ local function decayVector(x: Vector3, v: Vector3, dt: number): (Vector3, Vector
 end
 
 -- Every R15 joint this model has, or nil when it is not an R15 fighter (a creature, a partial rig).
+local attached: { [Instance]: Joint } = setmetatable({}, { __mode = "v" }) :: any -- weak values: an entry goes with its pose
+-- Another writer layered a value on one of these joints after Apply (the jump spin on the waist). Counting it as the
+-- last write keeps a frame the Animator skips from reading that layer back as the clip's pose.
+function Pose.noteWrite(motor: Instance, value: CFrame)
+	local joint = attached[motor]
+	if joint then
+		joint.Written = value
+	end
+end
+
 function Pose.attach(model: Model, root: BasePart, owner: boolean): ActorPose?
 	local joints: { [string]: Joint } = {}
 	local order: { Joint } = {}
 	for _, spec in JOINTS do
 		local part = model:FindFirstChild(spec.Part)
-		local motor = part and part:FindFirstChild(spec.Joint)
-		if not motor or not motor:IsA("Motor6D") then
+		local motor = rigJoint(part and part:FindFirstChild(spec.Joint))
+		if not motor then
 			return nil
 		end
 		local identity = CFrame.identity
-		local joint: Joint = { Motor = motor, C0 = motor.C0, C1 = motor.C1, Input = identity, Written = identity, Out = identity, Shown = identity, ShownPrevious = identity,
+		local c0, c1 = frames(motor)
+		if not c0 or not c1 then
+			return nil
+		end
+		local joint: Joint = { Motor = motor, C0 = c0, C1 = c1, Input = identity, Written = identity, Out = identity, Shown = identity, ShownPrevious = identity,
 			X = Vector3.zero, V = Vector3.zero, PX = Vector3.zero, PV = Vector3.zero, Active = false }
 		joints[spec.Joint] = joint
+		attached[motor] = joint
 		table.insert(order, joint)
 	end
 	local ray = RaycastParams.new()
@@ -126,7 +166,10 @@ end
 function Pose.Measure(self: ActorPose)
 	local j = self.Joints
 	for _, joint in self.Order do
-		joint.C0, joint.C1 = joint.Motor.C0, joint.Motor.C1
+		local c0, c1 = frames(joint.Motor)
+		if c0 and c1 then
+			joint.C0, joint.C1 = c0, c1
+		end
 	end
 	self.Upper = (j.LeftKnee.C0.Position - j.LeftHip.C1.Position).Magnitude
 	self.Lower = (j.LeftAnkle.C0.Position - j.LeftKnee.C1.Position).Magnitude
@@ -310,7 +353,8 @@ function Pose.Apply(self: ActorPose, dt: number, now: number)
 		rootJoint.Out = CFrame.new(self.Step) * rootJoint.Out
 	end
 
-	if self.Joints.LeftKnee.Motor.C0 ~= self.Joints.LeftKnee.C0 then
+	local kneeC0 = frames(self.Joints.LeftKnee.Motor)
+	if kneeC0 and kneeC0 ~= self.Joints.LeftKnee.C0 then
 		self:Measure() -- the rig was scaled
 	end
 	local rootCF = self.Root.CFrame
@@ -453,8 +497,8 @@ StepWriter.__index = StepWriter
 
 function Pose.stepWriter(model: Model): any
 	local pelvis = model:FindFirstChild("LowerTorso")
-	local motor = pelvis and pelvis:FindFirstChild("Root")
-	if not motor or not motor:IsA("Motor6D") then
+	local motor = rigJoint(pelvis and pelvis:FindFirstChild("Root"))
+	if not motor then
 		return nil
 	end
 	return setmetatable({ Motor = motor, Input = CFrame.identity, Written = nil }, StepWriter)

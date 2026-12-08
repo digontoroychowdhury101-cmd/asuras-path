@@ -167,6 +167,11 @@ function Controller.Step(self: MovementController, dt: number)
 	self.Effects:Step(dt, self.State, turn, grounded)
 end
 
+-- After the Animator and the pose writers (Bootstrap's PreSimulation, after the feel's PostAnimate): joint work that must sit on this frame's pose.
+function Controller.PostAnimate(self: MovementController)
+	self.Effects:PostAnimate()
+end
+
 function Controller.Destroy(self: MovementController)
 	self:Cancel()
 	self.Effects:Clear()

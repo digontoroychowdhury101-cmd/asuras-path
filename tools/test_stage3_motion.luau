@@ -92,7 +92,7 @@ local reduced = false
 local shared = finder({
 	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, WeaponSchema = Weapons, MoveSchema = require("../src/simulation/MoveSchema") }),
 	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
-		EffectsPreference = { reducedMotion = function() return reduced end } }),
+		EffectsPreference = { reducedMotion = function() return reduced end }, SfxCues = require("../src/shared/SfxCues") }),
 })
 local playerOf: any = function() return nil end
 local services = {
@@ -937,10 +937,14 @@ local RIG = {
 	{ "LeftUpperLeg", "LeftHip", { -0.5, -0.2, 0 }, { 0, 0.4714, 0 }, { 0.993, 1.363, 0.973 } }, { "LeftLowerLeg", "LeftKnee", { 0, -0.4493, 0 }, { 0, 0.4133, 0 }, { 0.993, 1.301, 0.973 } },
 	{ "LeftFoot", "LeftAnkle", { 0, -0.5965, 0 }, { 0, 0.106, 0 }, { 1.009, 0.312, 1.001 } },
 }
-local function makeRig(scale)
+-- kind "AnimationConstraint": the avatar joint upgrade's joint, with the frames on its attachments and no C0 or C1.
+local function makeRig(scale, kind)
 	local parts, motors = {}, {}
 	for _, row in RIG do
-		local motor = { C0 = CF.new(row[3][1] * scale, row[3][2] * scale, row[3][3] * scale), C1 = CF.new(row[4][1] * scale, row[4][2] * scale, row[4][3] * scale), Transform = CF.identity, IsA = function(_, c) return c == "Motor6D" end }
+		local c0, c1 = CF.new(row[3][1] * scale, row[3][2] * scale, row[3][3] * scale), CF.new(row[4][1] * scale, row[4][2] * scale, row[4][3] * scale)
+		local motor = if kind == "AnimationConstraint"
+			then { Attachment0 = { CFrame = c0 }, Attachment1 = { CFrame = c1 }, IsKinematic = true, Transform = CF.identity, IsA = function(_, c) return c == "AnimationConstraint" end }
+			else { C0 = c0, C1 = c1, Transform = CF.identity, IsA = function(_, c) return c == "Motor6D" end }
 		local part = { Name = row[1], Size = V3.new(row[5][1] * scale, row[5][2] * scale, row[5][3] * scale), IsA = function(_, c) return c == "BasePart" end,
 			FindFirstChild = function(_, n) return if n == row[2] then motor else nil end }
 		motor.Parent = part
@@ -960,7 +964,8 @@ local function world(root, m, name)
 	local names = chain[name]
 	for i, joint in names do
 		local motor = m[joint]
-		c = c * motor.C0 * motor.Transform * motor.C1:Inverse()
+		local c0, c1 = motor.C0 or motor.Attachment0.CFrame, motor.C1 or motor.Attachment1.CFrame
+		c = c * c0 * motor.Transform * c1:Inverse()
 	end
 	return c
 end
@@ -1142,6 +1147,180 @@ do
 		pose:Apply(1 / 60, 40)
 		check("T-FW-11 a strike step moves the body, not the root", near(m.Root.Transform.Position.Z, -2, 1e-6) and root.Position == rootCF.Position)
 		pose:Destroy()
+	end
+
+	-- The avatar joint upgrade (StarterPlayer.AvatarJointUpgrade) builds R15 rigs on AnimationConstraint joints. The same
+	-- walk on both joint kinds must attach, write the same Transforms and plant the same steps.
+	do
+		local function run(kind)
+			local model, m = makeRig(1, kind)
+			local rootCF = CF.new(0, 3.1924, 0)
+			local root = { CFrame = rootCF, Position = rootCF.Position, AssemblyLinearVelocity = V3.zero, Size = V3.new(2, 2, 1) }
+			local pose = ActorPose.attach(model, root, false)
+			if not pose then
+				return nil
+			end
+			pose:SetFeet(true)
+			local plants, now = 0, 50
+			local hook = ActorPose.OnPlant
+			ActorPose.OnPlant = function() plants += 1 end
+			local stand
+			for i = 1, 180 do
+				local z = if i > 30 then (i - 30) * 6 / 60 else 0
+				rootCF = CF.new(0, 3.1924, z)
+				root.CFrame, root.Position = rootCF, rootCF.Position
+				pose:Apply(1 / 60, now)
+				now += 1 / 60
+				if i == 30 then stand = world(rootCF, m, "LeftFoot").Position end
+			end
+			ActorPose.OnPlant = hook
+			local writes = {}
+			for name, motor in m do
+				writes[name] = motor.Transform
+			end
+			pose:Destroy()
+			return writes, plants, stand
+		end
+		local motorWrites, motorPlants = run("Motor6D")
+		local constraintWrites, constraintPlants, stand = run("AnimationConstraint")
+		check("T-FW-12 ActorPose attaches to an R15 rig on AnimationConstraint joints", constraintWrites ~= nil)
+		local same, moved = constraintWrites ~= nil, false
+		for name, value in motorWrites do
+			local other = constraintWrites and constraintWrites[name]
+			if not other or (other.Position - value.Position).Magnitude > 1e-6 or select(2, (other.Rotation:Inverse() * value.Rotation):ToAxisAngle()) > 1e-5 then
+				same = false
+			end
+			if value ~= CF.identity then moved = true end
+		end
+		check("T-FW-12 Apply writes the constraints' Transform exactly as it writes Motor6D's", same and moved)
+		check("T-FW-12 the standing foot is on the ground on constraint joints", stand ~= nil and stand.Y >= -1e-3, stand and stand.Y)
+		check("T-FW-12 ApplyFeet plants steps on constraint joints, as many as on Motor6D", (constraintPlants or 0) > 0 and constraintPlants == motorPlants,
+			tostring(constraintPlants) .. " vs " .. tostring(motorPlants))
+		-- A half-built constraint (an attachment missing) is not a joint: no writer, as with a missing Motor6D.
+		local model, m = makeRig(1, "AnimationConstraint")
+		m.LeftKnee.Attachment1 = nil
+		check("T-FW-12 a constraint missing an attachment gets no pose writer", ActorPose.attach(model, fakeRoot(V3.new(0, 3.1924, 0)), false) == nil)
+		-- Torn down while posed: a knee losing its attachment keeps the measured frames (no re-measure from an identity frame).
+		local tornModel, torn = makeRig(1, "AnimationConstraint")
+		local tornPose = ActorPose.attach(tornModel, fakeRoot(V3.new(0, 3.1924, 0)), false)
+		local upperBefore = tornPose and tornPose.Upper
+		torn.LeftKnee.Attachment0 = nil
+		local okApply = tornPose ~= nil and pcall(function() tornPose:Apply(1 / 60, clock) end)
+		check("T-FW-12 a knee losing its attachment mid-life keeps the measured leg", okApply and tornPose.Upper == upperBefore and tornPose.Joints.LeftKnee.C0 ~= CF.identity,
+			tornPose and tornPose.Upper)
+		-- The step writer (past the pose budget) takes the constraint root too.
+		local rig2, m2 = makeRig(1, "AnimationConstraint")
+		local stepper = ActorPose.stepWriter(rig2)
+		if stepper then stepper:Apply(V3.new(0, 0, -2)) end
+		check("T-FW-12 the step writer drives a constraint root joint", stepper ~= nil and near(m2.Root.Transform.Position.Z, -2, 1e-6))
+	end
+
+	-- T-FW-13 MovementEffects' jump spin turns the upper body the same on a Motor6D waist (C0) and an AnimationConstraint
+	-- waist (Transform, after the Animator), never compounds on a frame the Animator skips, and hands the waist back.
+	do
+		rawset(shared.Shared, "PresentationAssets", { Textures = { Smoke = "" } })
+		local fxEnv = environment({ Parent = finder({ CameraController = {}, ActorPose = ActorPose }) })
+		local loose = function(...) return { ... } end
+		fxEnv.Instance = { new = function(kind) return { ClassName = kind, Destroy = function() end } end }
+		fxEnv.NumberRange, fxEnv.NumberSequence, fxEnv.ColorSequence = { new = loose }, { new = loose }, { new = loose }
+		local Effects = luau.load(fs.readFile("src/client/Controllers/MovementEffects.luau"), { debugName = "MovementEffects", environment = fxEnv })()
+		local camera = { SetMovement = function() end, Impulse = function() end, FovPunch = { Value = 0 } }
+		local c0, c1 = CF.new(0, 0.2, 0), CF.new(0, -0.8, 0)
+		local function waistRig(kind: string)
+			local function part() return { Size = V3.new(2, 2, 1), IsA = function(_, k) return k == "BasePart" end } end
+			local root, torso = part(), part()
+			local joint: any = if kind == "Motor6D"
+				then { C0 = c0, C1 = c1, Transform = CF.identity }
+				else { Attachment0 = { CFrame = c0 }, Attachment1 = { CFrame = c1 }, Transform = CF.identity }
+			joint.IsA = function(_, k) return k == kind end
+			local model: any = { FindFirstChild = function(_, name) return if name == "UpperTorso" then torso elseif name == "Waist" then joint else nil end }
+			joint.Parent = model
+			local fx = Effects.new(camera)
+			fx:Bind(model, root)
+			return fx, joint, root
+		end
+		local function upper(joint): any -- UpperTorso in LowerTorso space
+			local a0 = joint.C0 or joint.Attachment0.CFrame
+			local a1 = joint.C1 or joint.Attachment1.CFrame
+			return a0 * joint.Transform * a1:Inverse()
+		end
+		local function same(a, b): boolean
+			return (a.Position - b.Position).Magnitude < 1e-6 and select(2, (a.Rotation:Inverse() * b.Rotation):ToAxisAngle()) < 1e-5
+		end
+		local motorFx, motor, motorRoot = waistRig("Motor6D")
+		local acFx, ac = waistRig("AnimationConstraint")
+		check("T-FW-13 the constraint waist binds as a constraint, the Motor6D as before", acFx.Constraint == ac and acFx.Joint == nil and motorFx.Joint == motor)
+		local function run(frames: number, landAt: number?): (boolean, number)
+			local agree, widest = true, 0
+			for frame = 1, frames do
+				local pose = CF.Angles(0.05 * math.sin(frame * 0.3), 0.1 * math.cos(frame * 0.2), 0)
+				if frame % 3 ~= 0 then -- every third frame the Animator writes nothing and leaves the last value in place
+					motor.Transform, ac.Transform = pose, pose
+				end
+				local grounded = landAt ~= nil and frame >= landAt
+				motorFx:Step(1 / 60, "Airborne", 0, grounded)
+				motorFx:PostAnimate()
+				acFx:Step(1 / 60, "Airborne", 0, grounded)
+				acFx:PostAnimate()
+				local m, a = upper(motor), upper(ac)
+				agree = agree and same(m, a)
+				widest = math.max(widest, select(2, (motor.C0.Rotation:Inverse() * c0.Rotation):ToAxisAngle()))
+			end
+			return agree, widest
+		end
+		motorFx:Launch(motorRoot, false)
+		acFx:Launch(motorRoot, false)
+		local agree, widest = run(30)
+		check("T-FW-13 a full flip turns the upper body identically on both joint kinds, skipped Animator frames included", agree and widest > 2.5, widest)
+		check("T-FW-13 after the flip the constraint keeps the Animator's pose, nothing of the spin", same(ac.Transform, motor.Transform) and acFx.Written == nil and motor.C0 == c0)
+		motorFx:Launch(motorRoot, false)
+		acFx:Launch(motorRoot, false)
+		local landed = run(10, 6)
+		check("T-FW-13 landing mid-flip hands both waists back at once", landed and acFx.Spin == nil and motor.C0 == c0 and same(ac.Transform, motor.Transform))
+		acFx:Launch(motorRoot, false)
+		acFx:Step(1 / 60, "Airborne", 0, false)
+		acFx:PostAnimate()
+		local before = acFx.Input
+		check("T-FW-13 mid-flip the constraint carries the spin", not same(ac.Transform, before))
+		acFx:Clear()
+		check("T-FW-13 Clear mid-flip restores the constraint's pose and lets it go", same(ac.Transform, before) and acFx.Constraint == nil)
+
+		-- Both writers on one waist, as in Bootstrap: ActorPose.Apply, then the spin. The jump starts a new clip, so ActorPose
+		-- blends the waist while the flip runs; the Animator skips every third frame. ActorPose.noteWrite keeps the spin out of
+		-- ActorPose's Input, so the spin is applied once on top of ActorPose's Out and never folds back in.
+		local poseModel, pm = makeRig(1, "AnimationConstraint")
+		local pose = ActorPose.attach(poseModel, fakeRoot(V3.new(0, 3.1924, 0)), false)
+		local fx = Effects.new(camera)
+		fx.Constraint = pm.Waist
+		local idle = CF.Angles(0.02, 0, 0)
+		for _ = 1, 10 do
+			pm.Waist.Transform = idle
+			clock += 1 / 60
+			if pose then pose:Apply(1 / 60, clock) end
+			fx:PostAnimate()
+		end
+		local layered, clean, blended = pose ~= nil, pose ~= nil, false
+		local clip = idle
+		if pose then
+			pose:Transition()
+			fx:Launch(motorRoot, false)
+			for frame = 1, 30 do
+				if frame % 3 ~= 0 then
+					clip = CF.Angles(-0.35 + 0.01 * frame, 0.15, 0) -- the jump clip, well away from idle
+					pm.Waist.Transform = clip
+				end
+				clock += 1 / 60
+				pose:Apply(1 / 60, clock)
+				blended = blended or pose.Joints.Waist.Active
+				local out = pose.Joints.Waist.Out
+				fx:Step(1 / 60, "Airborne", 0, false)
+				fx:PostAnimate()
+				layered = layered and same(pm.Waist.Transform, if fx.Spin then fx.Spin * out else out)
+				clean = clean and same(pose.Joints.Waist.Input, clip)
+			end
+		end
+		check("T-FW-13 with ActorPose blending, the waist is the spin once on ActorPose's Out every frame", layered and blended, blended)
+		check("T-FW-13 a frame the Animator skips never reads the spin back into ActorPose's Input", clean)
 	end
 
 	-- Actors in a real playback scene: the owner gets a pose writer, clips start with no fade, reduced motion leaves the feet to the clip.

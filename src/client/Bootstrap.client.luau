@@ -247,6 +247,7 @@ table.insert(connections, RunService.PreSimulation:Connect(function(dt: number)
 	if alive then
 		movement:Step(math.min(dt, Config.Movement.MaxFrameDelta))
 		feel:PostAnimate(math.min(dt, Config.Movement.MaxFrameDelta)) -- the Animator has written this frame's pose; physics has not run
+		movement:PostAnimate() -- the jump spin on an AnimationConstraint waist, on top of that pose
 	end
 end))
 

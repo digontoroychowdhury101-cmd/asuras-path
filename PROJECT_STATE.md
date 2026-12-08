@@ -1,4 +1,15 @@
 8 Dec 17:55, Combat Systems: server cues for the VFX kit (`795f197d`, verify SUCCESS). BossStrike at contact with the fighters the shape caught; AIService telegraphs carry kind, radius and position. Nothing draws them yet. Next: the kit reads them; a lock-time cue for thrown and lane waves; fix the two WeaponTrails colour keys.
+8 Dec 18:22, orchestrator: agy's draft player VFX specs landed (specs/PLAYER.md, 102 rows: combat, abilities, movement, feedback; 14 missing client hooks). Drew the two textures it asked for, iron_chain_strip and blood_drop (80 in all); VFX_STANDARD updated. Slam v5 is shooting in Studio; agy drafts the kit API and build order. Next: v5 review, then the creator's gate.
+
+8 Dec 18:10, orchestrator: agy's ref09 breakdown is in; VFX_STANDARD draft 3 adds rule 14 (ultimates in acts), beam-lane and phase-change warnings. Textures now 78: flames, ribbon, prayer beads, dash cone, lens streak, scorch, ink wisp, swirl shell, talisman, salt grit, spike ring, spoke wheel. agy's boss specs: specs/BOSSES.md (56 rows). Next: slam v4 and the creator's gate.
+
+8 Dec 17:53, Discord research: read the YorusDevs, Patrick's Brain and Vanta Studios servers (read only). DISCORD_FINDINGS.md ranks model sheets, simulated-player tests, wider hit pitch spread, critic agents and licence verdicts (five MIT skill repos usable; yoruskills vault, swim system barred). tools/vfx/make_flipbook.py added, 30/0 tests. Next: prove the flipbook on one Blender effect.
+
+8 Dec 17:51, elevenlabs-sfx entry 37: ActorPose and MovementEffects accept the joint upgrade's AnimationConstraint joints (Motor6D unchanged); the pose writer, planted feet, footsteps and jump flip had been silently off in Studio. The flip layers on Transform after ActorPose, with noteWrite against compounding. stage3 299/0, movement 64/0, verify_all SUCCESS. Next: the single-client Studio check at handover.
+
+8 Dec 17:46, orchestrator: the creator's nine clips set the VFX standard (VFX_STANDARD.md draft 2, rules 1 to 13; agy's frame breakdowns refs/ref01-08; MOVE_INVENTORY, 158 moves). 62 procedural textures drawn in work/vfx-kit. styl-vfx's slam v3 reviewed, not yet at the bar. Next: slam v4 capture, then the creator's gate; agy's ref09 and draft boss specs.
+
+8 Dec 17:42, expansion entry 38b: the salt-road cargo page and stair toll ledger draw to math.huge (sweeps close them) and threat marks draw to 90 studs while 70 still gates them, so none hide behind the camera boom; a failing-first check each; verify_all SUCCESS. Next: the M3-01 client fit rerun in Studio.
 
 8 Dec 17:34, landmark loop: Studio 6c fixes verified (entry 39): the lookout lantern glows warm at strength 10, fingerpost text 0.55 studs, and the slate's find card draws at any camera distance. 6c single client passed; the two-player half crashed Studio on memory, nothing saved. Next: one Studio item for the Ossuary tower and tuft uploads, the dusk clip, then save.
 
