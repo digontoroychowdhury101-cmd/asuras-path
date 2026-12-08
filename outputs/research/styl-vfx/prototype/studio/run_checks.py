@@ -31,12 +31,16 @@ SECTIONS = ('timing', 'hammer', 'accumulation', 'respawn', 'streamout', 'cancel'
 # captured: seconds after the cue's start.
 GROUNDS = {'grass': (-30, -40), 'snow': (80, 0), 'sand': (-80, 0), 'basalt': (0, 80), 'clay': (80, 80)}
 PHASES = (('onset', 0.15), ('mid', 0.6), ('late', 1.1), ('impact', 1.25))
+# ColossalHammer phases (impact at 1.8 s, front at 26 studs per second): mid windup, the impact frame, and the front
+# at about 10 and 21 studs, inside the 52-stud ground swatches. The player view is shot only with the front near.
+HAMMER_PHASES = (('hwindup', 0.9), ('himpact', 1.8), ('hnear', 2.2), ('hfar', 2.6))
 PLAYER_VIEW = ('grass', 'snow')
 # Where sandbox.project.json puts each prototype file; --sync copies them in when Rojo is not serving the sandbox.
 SOURCES = {
     'ReplicatedStorage.StylVfxProto.Shared.SlamTelegraph': 'shared/SlamTelegraph.luau',
     'ReplicatedStorage.StylVfxProto.Shared.EmitPlan': 'shared/EmitPlan.luau',
     'ReplicatedStorage.StylVfxProto.Shared.GroundTone': 'shared/GroundTone.luau',
+    'ReplicatedStorage.StylVfxProto.Shared.WaveLook': 'shared/WaveLook.luau',
     'ReplicatedStorage.StylVfxProto.Client.TelegraphPlayer': 'client/TelegraphPlayer.luau',
     'ReplicatedStorage.StylVfxProto.Client.RobloxDraw': 'client/RobloxDraw.luau',
     'ServerScriptService.StylVfxProto.SlamDirector': 'server/SlamDirector.luau',
@@ -357,6 +361,17 @@ def captures(box: Sandbox) -> dict:
             time.sleep(0.4)
             for view, (camera, target) in views.items():
                 if view == 'player' and phase not in ('mid', 'late'):
+                    continue
+                names.append(shoot(box, folder, f'{ground}{view}_{phase}', camera, target))
+        box.luau('Client', 'Checks.clear()')
+        box.luau('Client', f'Checks.pin({HAMMER_PHASES[0][1]})')
+        box.data('Server', f'Checks.slam({{X = {cx}, Z = {cz}, Anchor = false, Move = "ColossalHammer"}})')
+        time.sleep(0.5)
+        for phase, seconds in HAMMER_PHASES:
+            box.luau('Client', f'Checks.pin({seconds})')
+            time.sleep(0.4)
+            for view, (camera, target) in views.items():
+                if view == 'player' and phase != 'hnear':
                     continue
                 names.append(shoot(box, folder, f'{ground}{view}_{phase}', camera, target))
         box.luau('Client', 'Checks.clear()')

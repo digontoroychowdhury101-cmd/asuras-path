@@ -140,6 +140,7 @@ local frameKey = 0
 local frameConnections = 0
 local watchConnections = 0
 local aliveVisuals = 0
+local lastVisual: any = nil
 local aliveInstances = 0
 local INSTANCES_PER_VISUAL = 17
 local position: { number }? = { 0, 3, 0 }
@@ -209,6 +210,7 @@ local engine = {
 		aliveVisuals += 1
 		aliveInstances += INSTANCES_PER_VISUAL
 		local visual: any = { Linger = 0.5, Applied = 0, LastInside = false, Destroyed = false }
+		lastVisual = visual
 		visual.Plan = {
 			{ Phase = "Windup", At = 0.1, Run = function()
 				table.insert(emitted, "windup" .. drawCue.Id)
@@ -335,6 +337,20 @@ check("cancelled telegraph still fading after 8 frames", player:stats().Live == 
 frame()
 check("cancelled telegraph gone after 9 frames", player:stats().Live == 0 and aliveVisuals == 0)
 check("cancelled telegraph never emitted its impact", emittedCount("impact600") == 0 and emittedCount("recovery600") == 0)
+-- A cancel just before impact holds the cancel moment while it fades, so a wave's front never appears.
+player:play(Telegraph.cue(602, 0, 0, 0, clock, slam, nil, nil))
+local held = lastVisual
+frames(slam.WindupFrames - 3)
+check("cancel just before impact accepted", player:cancel(602))
+local heldFrame = held.LastSample.Frame
+local stayedWindup = true
+for _ = 1, 8 do
+	frame()
+	stayedWindup = stayedWindup and held.LastSample.Phase == "Windup" and held.LastSample.Frame == heldFrame
+end
+check("a cancel holds the cancel moment through its fade (no impact, no front)", stayedWindup)
+frame()
+check("the held cancel is gone after 9 frames", player:stats().Live == 0)
 check("cancel for an unseen id refused", not player:cancel(601))
 check("a cue arriving after its cancel is dropped", not player:play(Telegraph.cue(601, 0, 0, 0, clock, slam, nil, nil)))
 
@@ -690,5 +706,113 @@ waves:slam(0, 0, 0, hammer)
 wrun(wclock + 1.8, 1.8)
 wrun(wclock + 2, 2)
 check("one long server step still strikes everyone the front crossed", hitNames() == "centre,mid")
+
+-- The wave's look (WaveLook), after the agy review of 8 Dec: only ground that can still be struck is drawn, the front
+-- is the struck band in a colour the ground does not have, and the origin fills to its ring on the impact frame.
+-- Look changes only: the hammer's frames and hit rule are checked unchanged above.
+local WaveLook = require("./shared/WaveLook")
+check("WaveLook's band is the hit rule's band", WaveLook.Band == Telegraph.WaveBand)
+check("a slam has no wave look, so it keeps its full fill", WaveLook.frame(slam, at(40), GroundTone.Bright) == nil)
+local hcentre = Telegraph.readCue(Telegraph.cue(8, 0, 0, 0, 0, hammer)) :: any
+local OLD_FULL = { Bright = GroundTone.Bright.Base + GroundTone.Bright.Gain, Dark = GroundTone.Dark.Base + GroundTone.Dark.Gain }
+for _, fill in { GroundTone.Bright, GroundTone.Dark } do
+	local label = "wave look (" .. fill.Style .. "): "
+	local function look(frame: number): any
+		return WaveLook.frame(hammer, hat(frame), fill)
+	end
+	check(label .. "the origin is short of its ring before impact", look(107).Origin.Radius < WaveLook.OriginRadius)
+	check(label .. "the origin reaches its ring on the impact frame", near(look(108).Origin.Radius, WaveLook.OriginRadius))
+	check(label .. "the origin is at full fill on the impact frame", near(look(108).Origin.Opacity, fill.Base + fill.Gain))
+	check(label .. "the hit starts at the origin on the impact frame", Telegraph.waveStruck(hcentre, 0, 0, 0, 0, 0))
+	check(label .. "the origin clears once the front has left it", look(108 + Telegraph.WaveFrames).Origin.Opacity == 0)
+	check(label .. "the ahead band covers the swept area during the windup", look(60).Ahead.Inner == WaveLook.OriginRadius
+		and look(60).Ahead.Outer == hammer.Radius and near(look(60).Ahead.Opacity, fill.Base * WaveLook.AheadShare))
+	check(label .. "the ahead band is under half the old full fill's opacity", fill.Base * WaveLook.AheadShare < OLD_FULL[fill.Style] / 2)
+	check(label .. "no front before impact", look(107).Front.Opacity == 0)
+	local clearBehind, drawnIsStruck, frontShown, strongShare = true, true, true, 0
+	local drawnChecked = 0
+	for f = 108, 257 do
+		local s = hat(f)
+		local l = look(f)
+		if l.Ahead.Opacity > 0 and l.Ahead.Inner < s.Front + Telegraph.WaveBand - 1e-9 then
+			clearBehind = false
+		end
+		-- The origin disc may show only while no ground behind the front exists (Front <= Band).
+		if s.Front > Telegraph.WaveBand + 1e-9 and l.Origin.Opacity > 0 then
+			clearBehind = false
+		end
+		if l.Front.Opacity < 0.5 then
+			frontShown = false
+		end
+		local e = (f - 108) / 60
+		-- Every active frame, the clamped ends included (agy 14:30: the first look drew past both clamps).
+		if s.Front < hammer.Radius then
+			local half = l.Front.Width / 2
+			local lo, hi = l.Front.Radius - half, l.Front.Radius + half
+			drawnIsStruck = drawnIsStruck and lo >= -1e-9 and hi <= hammer.Radius + 1e-9
+				and near(lo, math.max(0, s.Front - Telegraph.WaveBand))
+				and near(hi, math.min(hammer.Radius, s.Front + Telegraph.WaveBand))
+				and Telegraph.waveStruck(hcentre, lo + 0.01, 0, 0, e, e)
+				and Telegraph.waveStruck(hcentre, hi - 0.01, 0, 0, e, e)
+				and (lo < 0.01 or not Telegraph.waveStruck(hcentre, lo - 0.01, 0, 0, e, e))
+				and not Telegraph.waveStruck(hcentre, hi + 0.01, 0, 0, e, e)
+			drawnChecked += 1
+		end
+		if f >= 108 + Telegraph.WaveFrames then
+			local outer = math.min(hammer.Radius, l.Front.Radius + l.Front.Width / 2)
+			local inner = math.max(0, l.Front.Radius - l.Front.Width / 2)
+			strongShare = math.max(strongShare, (outer * outer - inner * inner) / (hammer.Radius * hammer.Radius))
+		end
+	end
+	check(label .. "nothing is drawn behind the front while it runs", clearBehind)
+	check(label .. "the drawn front is exactly the struck band on every active frame", drawnIsStruck and drawnChecked >= 140)
+	check(label .. "the front shows on every active frame", frontShown)
+	check(label .. "at most a fifth of the disc is strongly marked while the front runs (was all of it)", strongShare <= 0.2)
+	local done = look(258)
+	check(label .. "nothing is drawn once done", done.Origin.Opacity == 0 and done.Ahead.Opacity == 0 and done.Front.Opacity == 0)
+	local gone = WaveLook.frame(hammer, (Telegraph.cancelled(hat(150), 1)), fill) :: any
+	check(label .. "a cancelled wave draws nothing", gone.Origin.Opacity == 0 and gone.Ahead.Opacity == 0 and gone.Front.Opacity == 0)
+	local full = look(150)
+	local half = WaveLook.frame(hammer, (Telegraph.cancelled(hat(150), Telegraph.CancelFrames / 2 / Telegraph.Fps)), fill) :: any
+	check(label .. "a cancel half way fades the front and the ahead band without moving them", half.Front.Opacity > 0
+		and half.Front.Opacity < full.Front.Opacity and half.Ahead.Opacity < full.Ahead.Opacity
+		and half.Front.Radius == full.Front.Radius and half.Ahead.Inner == full.Ahead.Inner)
+	print(string.format("%sstrongest share of the disc while running %.3f", label, strongShare))
+end
+-- A wave narrower than the origin disc (agy 14:30): everything stays inside its radius and nothing is NaN.
+local narrow = table.clone(hammer) :: any
+narrow.Radius = 4
+local narrowOk = true
+for f = 0, 300 do
+	local l = WaveLook.frame(narrow, Telegraph.sample(narrow, f / Telegraph.Fps), GroundTone.Bright) :: any
+	for _, v in { l.Origin.Radius, l.Origin.Opacity, l.Ahead.Inner, l.Ahead.Outer, l.Ahead.Opacity, l.Front.Radius, l.Front.Width, l.Front.Opacity } do
+		if v ~= v then
+			narrowOk = false
+		end
+	end
+	narrowOk = narrowOk and l.Origin.Radius <= narrow.Radius and l.Ahead.Inner <= l.Ahead.Outer
+		and (l.Front.Opacity == 0 or (l.Front.Radius - l.Front.Width / 2 >= -1e-9 and l.Front.Radius + l.Front.Width / 2 <= narrow.Radius + 1e-9))
+end
+check("a wave narrower than the origin disc stays inside its radius", narrowOk)
+-- The front's colour against each ground. The front is a Beam with LightInfluence 0, so it renders as its own colour:
+-- on dark ground its luminance is set against the rendered ground's, on light ground against the base colour's.
+local OLD_FRONT = { 255, 196, 160 }
+local function frontContrast(rgb: { number }, name: string): number
+	local ground = RENDERED[name]
+	if ground == nil then
+		local c = GROUNDS[name]
+		ground = GroundTone.luminance(c[1], c[2], c[3])
+	end
+	return GroundTone.contrast(GroundTone.luminance(rgb[1], rgb[2], rgb[3]), ground)
+end
+local frontLine = {}
+for _, name in { "grass", "basalt", "clay", "sand", "snow" } do
+	local tone = toneOf(name)
+	local new = frontContrast({ tone.R, tone.G, tone.B }, name)
+	check("the wave front reaches 3:1 on " .. name, new >= 3)
+	table.insert(frontLine, string.format("%s %.2f -> %.2f", name, frontContrast(OLD_FRONT, name), new))
+end
+check("the old cream front was within 1.5:1 of sand, as agy saw", frontContrast(OLD_FRONT, "sand") < 1.5)
+print("wave front contrast (old cream -> fill colour): " .. table.concat(frontLine, ", "))
 
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))
