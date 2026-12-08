@@ -174,9 +174,22 @@ end
 check("cell size is the 128 stud terrain tile", S.Cell == 128)
 
 -- 2. Build, determinism.
+-- The build's time is judged against a fixed reference workload timed just before and after it, so a loaded machine
+-- slows both alike (perf-lag, 8 Dec: a flat 10 s limit read 12.3 s while a Studio Play ran). Idle, the build takes about
+-- 14 to 19 references on luau and Lune; 60 leaves headroom and still fails a build that slows several times over.
+local function reference()
+	local t = os.clock()
+	local acc, parts = 0, {}
+	for i = 1, 12000000 do acc += (i * 7) % 13 end
+	for i = 1, 400000 do parts[i] = tostring(i) end
+	local _ = table.concat(parts, ",")
+	return os.clock() - t, acc
+end
+local refBefore = reference()
 local t0 = os.clock()
 local R = S.build(true)
 local seconds = os.clock() - t0
+local ref = (refBefore + reference()) / 2
 local function signature(r)
 	local out = {}
 	for _, p in r.Placements do
@@ -187,7 +200,8 @@ end
 local sig = signature(R)
 check("a fresh rebuild gives the same placements", signature(S.build(true)) == sig)
 check("the memoised build is the same object", S.build() == S.build())
-check("build takes under 10 s", seconds < 10)
+print(string.format("  build %.2f s, reference %.3f s, ratio %.1f", seconds, ref, seconds / ref))
+check("build takes under 60 reference workloads", seconds < 60 * ref)
 
 -- Pacing (perf-lag, 8 Dec): build() pauses a frame every Pacing.Budget seconds. A fake clock that moves 0.4 ms per read forces
 -- many pauses; the placements, the counts and the cells must all be what the unpaced build gives.

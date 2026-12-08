@@ -512,6 +512,20 @@ Status, 8 Dec 07:35:
   - **Data note.** Item 12's `run1_server_result.json` and `run2_server_result.json` are cut at about 8 KB, the MCP
     output limit. The numbers in 3.4 were read from the live session. 5c's files were read in 7 KB chunks and are
     whole.
+- 12:35, **a 10 s wait in every server boot** (static; reported by game-ui on 16063cb0, attributed offline):
+  - game-ui's server console shows `ExpansionServices` taking 10.03 s of a 10.55 s boot. 5b's AsuraReady at t 10.1
+    fits.
+  - Cause: 613183a1 (the lookout detour, landmark loop) added `FindService` and `FindSites` and Bootstrap's
+    `require(Services:WaitForChild("FindService", 10))`, but not their `default.project.json` entries. Built and synced
+    places have no FindService, so the wait runs its full 10 s. The require then fails inside the pcall, and Bootstrap
+    warns "[Asura] Finds startup failed". The lookout slate also never appears.
+  - It is not the expansion loop's code. 5c on 497951d8, before 613183a1, booted in 0.53 s.
+  - The fix is the owner's: commit the two mapping entries, which sit uncommitted in the shared checkout. The guard
+    `tools/test_bootstrap_services_mapped.py` (every service Bootstrap waits for, and every shared module and sibling
+    those services read, is mapped) fails on 16063cb0 on FindService alone and passes 836/0 with the mapping. It was
+    then widened to every src file, with a listed set of retired files, and it also caught BellPull, unmapped since 5 Dec.
+  - Fixed: the landmark loop mapped FindService, FindSites and BellPull in 27ae3c76 (12:49). The guard joined verify_all
+    in the 5d commit. The next Studio boot line should show ExpansionServices well under 1 s.
 
 ## 8. Reproduction
 
