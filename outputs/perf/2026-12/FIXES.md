@@ -7,7 +7,8 @@ Each fix records:
 - before and after, at the same settings.
 
 Evidence types are kept apart: static review, local regression (Lune suites), Studio single-client, Studio multiplayer
-and device profiling. Baselines and capture labels are in `BASELINE.md`.
+and device profiling. Baselines and capture labels are in `BASELINE.md`. Device (phone) rows are deferred: the creator
+put mobile work months away (8 Dec, 15:31). Lag players see on a PC is still in scope.
 
 ## 1. SliceDressing pauses during its build (8 Dec 2026)
 
@@ -47,7 +48,7 @@ The expansion loop writes `SliceDressing.luau` and was told only `build`'s pacin
 | Pause spacing (plain Luau probe, Budget 0) | n/a | 125,917 pause points over a 4.8 to 6.5 s interpreted build. 41 gaps were over 5 ms, scattered single grid points. A 130 ms stall even after the last pause shows the same kind of noise, so they look like interpreter collector pauses rather than build code; Luau cannot switch the collector off to prove it. Roblox runs the build about 4x faster |
 | Studio single-client | Dressing stage 1.42 s of a 1.90 s boot | Done 8 Dec, queue 12, 9cb92690, quiet PC, two boots: `[Asura] Boot` 0.55 s and 0.33 s to ready, Dressing not among the five slowest stages, AsuraReady at 0.3 to 0.8 s; SliceDressing paced itself over 49.5 to 55.9 s (80/80 cells) |
 | Studio multiplayer | item 5 boot failed (script timeout) | queue 5b on 5925446d (functional only, paging-bound): `AsuraReady` at t 10.1 with no script timeout, both clients in control (80.4, 88.4), boss route ran with harness errors 0. The boot line was not read, so the Dressing time under two players is still owed. `runs/2p-studio-2026-12-08-item5b.md` |
-| Device | none | owed (phone last) |
+| Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
 
 ## 2. Long teleports stream the destination before the pivot (8 Dec 2026)
 
@@ -89,7 +90,7 @@ The expansion loop writes `SliceDressing.luau` and was told only `build`'s pacin
 | Local regression (Lune) | none | new `test_prestream` (20 checks): fake clock, spawn and request; short moves skip, the budget is honoured, the fade path does not wait, a failed request returns; every hooked site starts the stream before it pivots; the module is mapped. It fails without the change (no module). The suites that load the touched files pass: overworld_blockout 10, live_world_mechanics 1,259, cutover 583, boss_encounters 362, the_lift 161, recovery_lifecycle 109, underhall_runtime 16 |
 | Studio single-client | arrival 574 ms in 3 frames; travel 310 ms | Queue 5c, 8 Dec, 497951d8, quiet PC, focused, Level21. Neither harness teleport is a fix 2 site, so both are the control: the court arrival took 233 ms in 3 frames (115, 61, 57), and the travel teleport 358 ms (169, 138, 52). No fix 2 site was measured. The court portals are not built in the open world (`BossArenas` returns before them when `Overworld.Active`), so that hook is inert in the live game. Altar travel could not be pressed without editing the player's session. Still owed: an altar-travel press and a return-gate carry. |
 | Studio multiplayer | n/a | not measured: 5b ran the boss route with no errors, but its frame data was lost (launch dropped the `EndTest` JSON). Two-player Studio frames are paging-bound here anyway; teleport timing comes from single-client runs and devices |
-| Device | none | owed (phone last) |
+| Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
 
 ## 3. Vesperhold arrives over several frames (8 Dec 2026)
 
@@ -124,7 +125,7 @@ blockout block of `OverworldService.luau`. The landmark loop has the list of fun
 | Local regression (Lune) | none | new `test_trickle` (11 checks): a castle-shaped tree of 1,000 or more instances arrives over several frames, none over 200, identical tree, every Model keeps its PrimaryPart; a small tree arrives whole with no wait; OverworldService builds both pieces off-world and trickles them. It fails without the change. overworld_blockout passes |
 | Studio single-client | 121 to 168 ms frame at the blockout's end | Queue 5c, 8 Dec, 497951d8: `blockout built in 130.0s: 12708 parts`, and no client frame over 50 ms from t 103 to the travel setup at 132.1 s. Done. |
 | Studio multiplayer | n/a | not measured: 5b's server ran well past the point where the blockout ends (about 130 s single-client) with no harness errors; frame data lost (see fix 2 row) |
-| Device | none | owed (phone last) |
+| Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
 
 ## 4. Bellwood's cavern lights are built in slices (8 Dec 2026; attributed in queue 5c)
 
@@ -157,7 +158,50 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 | Local regression (Lune) | none | new `tools/test_cavern_lights_pace.luau`, 16/0. On the real Bellwood layout with a fake terrain ray and a one-tick-per-ray clock, 1,351 rays, 1,411 instances and 534 fills: the paced build (budget 3 rays) pauses 446 times, never more than 4 rays apart, and matches the unpaced build exactly. On the unfixed LandmarkWorld it fails 9 checks (0 pauses, all 1,351 rays in one call). test_vesperhold_loader 264/0, test_bellwood_fit 13/0, test_landmark_layout 194/0 and test_slice_dressing 1,496/0 all still pass. |
 | Studio single-client | 202 ms server call, 215.9 ms server spike, 211.4 ms client frame at t 93 | PASS, queue 5d on a0d28018 (13:10, focused): from `carve cavernShell` (t 81.4) to `carve AsuraCavern` (88.6), no server step and no client frame over 50 ms. `cavernLights` now spans 869.6 ms of wall time in slices. Data in `runs/1p-studio-2026-12-08-item5d/` |
 | Studio multiplayer | n/a | not measured: 5b's server ran the Bellwood carve (the run went well past its 93 s point) with no harness errors; no carve probe, and frame data lost |
-| Device | none | owed (phone last) |
+| Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
+
+## 5. Boot enemies arrive one rig a frame (8 Dec 2026; seen in queue 5e-1)
+
+- **Cause (probable, to be confirmed in 5e-2).** The server stepped 498.6 ms at t 11.30 and 498.1 ms at t 12.33. The
+  instance count went from 70.9k to 93.5k, just after the altar sites became ready at 10.3 s.
+  `WorldService.Start` populates every region in one loop. Each `AI.SpawnMob` waits (polling 0.1 s) until the ground
+  under its spawn is written. After that, the region's remaining spawns run back to back, so its rigs are built in one
+  server frame.
+- **Effect.** In Play Solo the client waits out the same frame: the 491.8 and 534.5 ms title-screen frames, with about
+  2.3 ms of client CPU. On a live server, only the first player on a fresh server meets it, as a half-second stall
+  before Begin.
+- **Owner.** perf-lag owns the one line (orchestrator, 14:12). The expansion loop, which writes WorldService most, was
+  told at 14:15. It has no WorldService edits pending, and its probes wait for `AllReadySeconds` and spawn their own
+  foes, so the stagger does not touch them.
+- **Change** (`src/server/Services/WorldService.luau`). One `task.wait()` after each boot `AI.SpawnMob`.
+- **Cost.** 5e-1 counted 66 entities with one player, so about 65 boot enemies. The last one appears at most 65 frames
+  (about 1.1 s at 60 Hz) later. Most spawns already wait on their ground, so the real delay is smaller. Rests and
+  respawns (`RespawnRegion`) are unchanged.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | a region's spawns built back to back once its ground is ready | one rig a frame |
+| Local regression (Lune) | none | `test_perfqa_harness` checks the yield (42/0). WorldService-driven suites pass: warden stays down 111/0, live world mechanics 1259/0, party scaling 134/0, opening tutorial 124/0, cleared ground 5217/0, recovery lifecycle 109/0, damage share 72/0, ordinary foe fairness 26/0 |
+| Studio single-client | two 0.5 s server steps at t 11-12 (5e-1) | owed: 5e-2. Spike rows now carry the entity count, and the build probe marks SiteReady and AltarsReady |
+| Studio multiplayer | n/a | owed: 5e-2 |
+| Device | none | deferred: mobile work is months away (creator, 8 Dec 15:31) |
+
+## 6. PerfBudget's scan yields inside big regions (8 Dec 2026; Studio only)
+
+- **Cause.** Every 15 s, PerfBudget walks `Map_Overworld` one region per frame. Its `scan=` cost grew from 5.7 to
+  22.2 ms as the map filled. Snowfields alone is about 12.4k instances, roughly 11 ms in one frame.
+- **Effect.** Studio only: `PerfBudget.Boot` returns nil outside Studio unless `Perf.Enabled` is set, and nothing sets
+  it. Players never feel it, but it adds a scan frame to Studio readings every 15 s.
+- **Owner.** perf-lag (no other owner; last changed by the 2 Dec R&D pass).
+- **Change** (`src/server/Services/PerfBudget.luau`). It tallies `PerfBudget.CHUNK` (2,000) instances between yields.
+  Counts and published attributes are unchanged.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | one whole region per frame | at most 2,000 instances a frame |
+| Local regression (Lune) | `test_perf_budget` 26/0 | 29/0: the chunk default, yields every CHUNK instances, and a chunked tally equal to one pass |
+| Studio single-client | scan 22.2 ms in total, mostly in one frame | owed: 5e-2 (`scan=` in the PerfBudget line) |
+| Studio multiplayer / Device | n/a (off in live) | n/a |
 
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 

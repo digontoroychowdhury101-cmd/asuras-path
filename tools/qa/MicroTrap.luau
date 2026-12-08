@@ -17,6 +17,7 @@ local AFTER = 0.5 -- seconds to keep running after the spike, so the frames afte
 local QUIET = 3 -- seconds after a copy in which no new catch starts (the copy itself can cost a long step)
 local KEEP = 3
 local WINDOW = 150 -- seconds; the cold glide is about 50 s after its 10 s settle
+local ARM_SETTLE = 1 -- seconds after arming in which no catch starts
 
 local old = _G.MicroTrap
 if old and old.conn then old.conn:Disconnect() end
@@ -39,12 +40,13 @@ end
 trap.conn = Run.Heartbeat:Connect(function(dt)
 	local t = os.clock() - trap.armed
 	trap.steps += 1
-	if dt > trap.worst then trap.worst = dt end
+	if t >= ARM_SETTLE and dt > trap.worst then trap.worst = dt end
 	if t > WINDOW then
 		stop("window")
 		return
 	end
-	if dt < SPIKE or trap.busy or os.clock() < trap.quietUntil or #trap.caught >= KEEP then return end
+	-- the first second's steps include turning the profiler on (queue 5d caught its own 482 ms arming step), so skip them
+	if t < ARM_SETTLE or dt < SPIKE or trap.busy or os.clock() < trap.quietUntil or #trap.caught >= KEEP then return end
 	trap.busy = true
 	local at, server = t, workspace:GetServerTimeNow()
 	task.delay(AFTER, function()

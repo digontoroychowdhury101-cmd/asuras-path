@@ -35,7 +35,8 @@ for i, c in trap.caught do
 	for f = lo, hi do
 		local d = session:FetchFrameDesc(f)
 		local frameMs = ms(d.TickEndCpu - d.TickStartCpu, tickToMs)
-		if frameMs > worstMs then worstId, worstMs = f, frameMs end
+		-- a frame with no start or end in the copy reads as minutes long (an Edit dry run gave 1,065,980 ms): skip it
+		if d.TickStartCpu > 0 and frameMs >= 0 and frameMs < 60000 and frameMs > worstMs then worstId, worstMs = f, frameMs end
 	end
 	if worstId == 0 then
 		table.insert(lines, "  no frames")

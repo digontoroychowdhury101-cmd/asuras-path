@@ -89,6 +89,7 @@ local function setPhase(name)
 	event:FireAllClients("Phase", name)
 end
 
+local C, AI, OW, World -- the game's services, required by services() below; declared here so the Heartbeat sees C
 -- Server frame: the Heartbeat delta. A stall is a long gap between Heartbeats, felt by every player as rubber-banding.
 Run.Heartbeat:Connect(function(dt)
 	local n = S.n + 1
@@ -97,8 +98,10 @@ Run.Heartbeat:Connect(function(dt)
 	S.hb[n], S.hbPhase[n] = ms, S.phase
 	if ms > 50 and #S.spikes < 400 then
 		local cue = S.lastCue
+		local okE, perf = pcall(function() return C and C.GetPerformance() end) -- entity count: did mobs arrive in this step?
 		table.insert(S.spikes, { t = math.round(now() * 100) / 100, ms = math.round(ms * 10) / 10, phase = S.phases[S.phase],
-			instances = Stats.InstanceCount, cue = cue and string.format("%s:%s@%.2f", cue.kind, tostring(cue.what), cue.t) })
+			instances = Stats.InstanceCount, entities = if okE and perf then perf.entities else nil,
+			cue = cue and string.format("%s:%s@%.2f", cue.kind, tostring(cue.what), cue.t) })
 	end
 end)
 
@@ -112,7 +115,6 @@ local function tagMb(name)
 end
 
 local Services = game:GetService("ServerScriptService"):WaitForChild("AsurasPath", 30)
-local C, AI, OW, World
 local function services()
 	if C then return true end
 	local ok = pcall(function()
@@ -274,6 +276,18 @@ if RS:GetAttribute("PerfQA_CarveProbe") == true then
 			mark("carve AsuraCavern", { value = workspace:GetAttribute("AsuraCavern") })
 		end)
 		mark("carve probe on")
+	end)
+	-- 5e-1 follow-up: the overworld's readiness and interior-carve flags, laid against the server steps at t 11-12 (the
+	-- first mob spawns wake on SiteReady) and t 38-41 (region completion runs carveInteriors' FillBlocks).
+	task.spawn(function()
+		local map = workspace:WaitForChild("Map_Overworld", 30)
+		if not map then return end
+		map.AttributeChanged:Connect(function(name)
+			if name:sub(1, 7) == "Carved_" or name:sub(1, 19) == "RegionReadySeconds_" or name:sub(1, 10) == "SiteReady_"
+				or name == "AltarsReadySeconds" or name == "GladeReadySeconds" or name == "AllReadySeconds" then
+				mark("map " .. name)
+			end
+		end)
 	end)
 end
 

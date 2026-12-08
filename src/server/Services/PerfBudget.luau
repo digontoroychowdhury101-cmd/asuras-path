@@ -12,6 +12,7 @@ PerfBudget.__index = PerfBudget
 PerfBudget.PERIOD = 5 -- seconds between samples
 PerfBudget.COUNT_EVERY = 3 -- descendant walks are O(parts): every 3rd sample (15 s)
 PerfBudget.LOG_EVERY = 6 -- summary line every 30 s
+PerfBudget.CHUNK = 2000 -- instances tallied between yields: a 12k-instance region no longer lands in one frame (8 Dec, 5e-1: scan 22 ms)
 PerfBudget.TAGS = { "TerrainVoxels", "PhysicsParts", "Instances", "Sounds", "Gui" }
 
 -- Max = breach above, Min = breach below. TerrainVoxels and heartbeat come from ticket 18; the part and step
@@ -37,8 +38,9 @@ local function newTally(): Tally
 	return { Instances = 0, Parts = 0, MeshParts = 0, Lights = 0, ShadowLights = 0 }
 end
 
-local function tally(into: Tally, items: { Instance })
-	for _, item in items do
+local function tally(into: Tally, items: { Instance }, first: number, last: number)
+	for i = first, last do
+		local item = items[i]
 		into.Instances += 1
 		if item:IsA("BasePart") then
 			into.Parts += 1
@@ -51,15 +53,24 @@ local function tally(into: Tally, items: { Instance })
 end
 
 -- Walks the map one region at a time (never the whole map at once), then the Sanctuary and the arena lights, so every
--- instance is visited once. `yield`, when given, runs after each walk and spreads the scan over frames. Ms is the
--- time spent walking, without the yields.
+-- instance is visited once. `yield`, when given, runs after every CHUNK instances and after each walk, spreading the
+-- scan over frames. Ms is the time spent walking, without the yields.
 function PerfBudget.count(roots: { [string]: Instance? }, yield: (() -> ())?): Counts
 	local out: Counts = { Instances = 0, Regions = {}, Roots = {}, Ms = 0 }
 	local function walk(into: Tally, root: Instance)
 		local started = os.clock()
-		tally(into, root:GetDescendants())
-		out.Ms += (os.clock() - started) * 1000
-		if yield then yield() end
+		local items = root:GetDescendants()
+		local step = math.max(1, math.floor(PerfBudget.CHUNK)) -- a CHUNK under 1 must not stall the loop
+		local first = 1
+		while true do
+			local last = math.min(first + step - 1, #items)
+			tally(into, items, first, last)
+			out.Ms += (os.clock() - started) * 1000
+			if yield then yield() end
+			if last >= #items then break end
+			first = last + 1
+			started = os.clock()
+		end
 	end
 	local map = roots.Map
 	if map then
@@ -197,7 +208,7 @@ function PerfBudget.Boot(services: any): any?
 		end,
 		entities = function() return services.Characters.GetPerformance() end,
 		terrain = function() return services.Overworld.Stats() end,
-		-- One region or root per frame.
+		-- One region or root at a time, CHUNK instances a frame.
 		count = function(): Counts
 			local workspace = g.Workspace
 			return PerfBudget.count({ Map = workspace:FindFirstChild("Map_Overworld"), Sanctuary = workspace:FindFirstChild("Sanctuary"),

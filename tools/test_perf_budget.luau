@@ -159,6 +159,28 @@ do
 	check("arena tallied", c.Roots.Arena ~= nil and c.Roots.Arena.Lights == 1 and c.Roots.Arena.ShadowLights == 1)
 	check("a yield follows every walk", table.concat(events, ",") == "walk,yield,walk,yield,walk,yield,walk,yield")
 
+	-- Big regions yield inside the walk too (5e-1: Snowfields' 12k instances landed in one frame).
+	local savedChunk = Perf.CHUNK
+	check("chunk default keeps a frame small", savedChunk == 2000)
+	Perf.CHUNK = 2
+	table.clear(events)
+	local chunked = Perf.count({ Map = node("Folder", "Map_Overworld", { forest }) }, function() table.insert(events, "yield") end)
+	check("a region over CHUNK yields every CHUNK instances", table.concat(events, ",") == "walk,yield,yield,yield")
+	check("chunked tally equals one pass", chunked.Regions.Forest == 3 and chunked.Roots.Map.MeshParts == 2 and chunked.Roots.Map.ShadowLights == 1 and chunked.Instances == 6)
+	-- Edges: a region of exactly CHUNK items yields once; an empty region once; a CHUNK under 1 still finishes.
+	Perf.CHUNK = 5
+	table.clear(events)
+	Perf.count({ Map = node("Folder", "Map_Overworld", { forest }) }, function() table.insert(events, "yield") end)
+	check("a region of exactly CHUNK instances yields once", table.concat(events, ",") == "walk,yield")
+	table.clear(events)
+	local empty = Perf.count({ Map = node("Folder", "Map_Overworld", { node("Folder", "Empty") }) }, function() table.insert(events, "yield") end)
+	check("an empty region walks once and yields once", table.concat(events, ",") == "walk,yield" and empty.Regions.Empty == 0)
+	Perf.CHUNK = 0
+	table.clear(events)
+	local zero = Perf.count({ Map = node("Folder", "Map_Overworld", { forest }) }, function() table.insert(events, "yield") end)
+	check("a CHUNK of 0 is treated as 1 and finishes", #events == 6 and zero.Regions.Forest == 3)
+	Perf.CHUNK = savedChunk
+
 	local none = Perf.count({})
 	check("missing roots are fine", none.Instances == 0 and next(none.Roots) == nil)
 

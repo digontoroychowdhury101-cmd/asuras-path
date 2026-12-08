@@ -1852,12 +1852,14 @@ function WorldService.Start()
 	end))
 
 	AI.SetStaysDownCheck(holdsGuardFlag) -- M5-04: before the regions are populated, so a beaten Warden is held from the start
-	-- Rig creation yields on asset loads; populate regions off the startup path.
+	-- Rig creation yields on asset loads; populate regions off the startup path. One rig a frame: once a region's ground
+	-- is written, its spawns stop waiting, and building them back to back cost the server two 0.5 s steps (5e-1, t 11-12).
 	task.spawn(function()
 		for _, id in World.RegionOrder do
 			for _, entry in World.spawnsIn(id) do
 				if running then
 					AI.SpawnMob(entry.Id)
+					task.wait()
 				end
 			end
 		end

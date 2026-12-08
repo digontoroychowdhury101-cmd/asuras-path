@@ -127,6 +127,7 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 local ignoreDirty = true
 local running = false
+local lifetime = 0 -- bumped by Destroy: a SpawnMob still waiting for its ground across a teardown builds nothing
 local partyMembers: { PartyScaling.Member }? = nil
 
 -------------------------------------------------------------------------------------------------
@@ -1438,7 +1439,8 @@ local function awaitGround(spawnId: string): boolean
 end
 
 function AIService.SpawnMob(spawnId: string): number?
-	if not awaitGround(spawnId) then
+	local born = lifetime
+	if not awaitGround(spawnId) or born ~= lifetime then
 		return nil
 	end
 	local existing = spawnAgents[spawnId]
@@ -2001,6 +2003,7 @@ function AIService.Start()
 end
 
 function AIService.Destroy()
+	lifetime += 1
 	table.clear(bossSpawns)
 	for bossId in table.clone(bossAgents) do AIService.DespawnBoss(bossId) end
 	running = false

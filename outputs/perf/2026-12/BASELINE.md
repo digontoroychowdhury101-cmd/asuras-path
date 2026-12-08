@@ -30,7 +30,7 @@ Queue 12 (section 3.4, 8 Dec) measured the same routes on a quiet PC. Every burs
 script. Server world-building also reaches the client: the Bellwood terrain carve costs 223 ms and the blockout's end
 costs 121 to 168 ms.
 
-Two-player and phone numbers are not in yet (sections 5 and 6). Every number below is Studio's own load on a PC short of
+Two-player numbers are not in yet (section 5); phone numbers are deferred (section 6). Every number below is Studio's own load on a PC short of
 memory. Use them to rank causes, not as what a player sees.
 
 ## Reading Studio frame times on this PC (for every chat)
@@ -114,7 +114,7 @@ memory. Use them to rank causes, not as what a player sees.
 | Local regression | None yet. No game code has changed. |
 | Studio single-client | Three runs, below. |
 | Studio multiplayer | One attempt, aborted as paging-bound. Functional only (section 5). |
-| Device profiling | None yet. A phone run has been asked of the orchestrator (section 6). |
+| Device profiling | Deferred: the creator put mobile work months away (8 Dec, 15:31; section 6). |
 
 ## 3. Studio single-client baselines
 
@@ -434,8 +434,10 @@ harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, 
 
 ## 6. Devices
 
-- **Status: none yet.** A phone run has been asked of the orchestrator. It needs the creator.
-- **Steps.**
+- **Status: deferred (creator, 8 Dec 15:31).** "I don't think it's worth the effort to make this mobile compatible we
+  will work on that months down the line." No phone runs, phone budgets or phone-only fixes until then. Mobile support
+  that already works stays; none is added. The steps below are kept for that later pass.
+- **Steps (deferred).**
   1. Join the Development place on the phone (it needs a published build; never Publish without the creator, so this
      waits on them).
   2. Press Ctrl+F7 or open the MicroProfiler from the in-game settings.
@@ -467,7 +469,7 @@ harness. PreSaveAssetCheck flags it if it is left in. Once both entities exist, 
    settings and record before and after in `FIXES.md`.
 4. **Make SliceDressing yield** (with its owner). Its unyielding build is a boot hitch on live servers, and under load it
    failed the Studio boot (section 5, attempt 2). Measure the block's length on a quiet single-client boot first.
-5. **Collect the missing evidence.** Two players in a quiet window, and the phone.
+5. **Collect the missing evidence.** Two players in a quiet window (5e-2). The phone is deferred (section 6).
 
 Status, 8 Dec 07:35:
 - Steps 1 and 2 are done (section 3.4). The arrival is the engine's stream-in, and the travel teleport is not

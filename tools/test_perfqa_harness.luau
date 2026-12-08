@@ -58,6 +58,9 @@ check("the trap stops after its window", at(trap, 'stop("window")') ~= nil)
 check("the trap stops once it has KEEP catches", at(trap, 'if #trap.caught >= KEEP then stop("kept " .. KEEP) end') ~= nil)
 check("a re-armed trap drops the old connection", at(trap, "if old and old.conn then old.conn:Disconnect() end") ~= nil)
 check("a failed copy is recorded, not raised", at(trap, "pcall(function() return LibMP.Control:CaptureToBufferSync() end)") ~= nil)
+-- queue 5d: the first step after arming carries the profiler's start-up (482 ms) and must neither catch nor count
+check("the trap skips its own arming steps", at(trap, "if t < ARM_SETTLE or dt < SPIKE") ~= nil
+	and at(trap, "if t >= ARM_SETTLE and dt > trap.worst then") ~= nil)
 
 local report = fs.readFile("tools/qa/MicroTrapReport.luau")
 check("MicroTrapReport compiles", compiles("tools/qa/MicroTrapReport.luau"))
@@ -65,12 +68,38 @@ check("the report disposes each session", select(2, report:gsub("session:Dispose
 check("the report disposes its iterator", at(report, "iter:Dispose()") ~= nil)
 check("the report reads CPU ticks only", at(report, "SkipGpuThreads = true") ~= nil and at(report, "TickToMsCpu") ~= nil)
 check("the report names the frame by both ids", at(report, "FrameAbsoluteId") ~= nil)
+-- an Edit dry run picked a frame with no start in the copy, read as 1,065,980 ms
+check("the report skips frames with no start or an impossible length", at(report, "d.TickStartCpu > 0 and frameMs >= 0 and frameMs < 60000") ~= nil)
+
+-- Altar travel as a player presses it (orchestrator, 8 Dec): no save path, and nothing unless the store is Studio's mock.
+local altarQA = fs.readFile("tools/qa/AltarTravelQA.luau")
+check("AltarTravelQA compiles", compiles("tools/qa/AltarTravelQA.luau"))
+check("AltarTravelQA refuses outside Studio", at(altarQA, 'if not Run:IsStudio() then return "refused: not Studio" end') ~= nil)
+check("AltarTravelQA does nothing unless the profile store is the in-memory one",
+	at(altarQA, "if Persistence.IsMock ~= true then") ~= nil
+		and (at(altarQA, "if Persistence.IsMock ~= true then") or math.huge) < (at(altarQA, "local call = Instance.new") or 0))
+check("AltarTravelQA calls no save path", at(altarQA, "ActivateAltar(") == nil and at(altarQA, "UpdateAsync") == nil
+	and at(altarQA, "DataStoreService") == nil and at(altarQA, 'WaitForChild("ProfileStore")') == nil
+	and at(altarQA, 'WaitForChild("DataService")') == nil)
 
 local launcher = fs.readFile("tools/qa/perfqa_multiplayer.py")
 check("the launcher keeps ok and the result", at(launcher, "entry.ok = ok") ~= nil and at(launcher, "entry.result = result") ~= nil)
 check("the launcher marks the end", at(launcher, "entry.finished = os.time()") ~= nil)
 check("the launcher refuses a second launch while one runs", at(launcher, "busy: a launch is still running") ~= nil)
 check("fetch reads under the MCP's cut", at(launcher, "CHUNK = 7000") ~= nil)
+
+-- 5e-1 follow-ups: the build probe and spike entity counts in the harness, and the boot spawn pacing they check.
+check("the C forward declaration comes before the Heartbeat reads it",
+	(at(harness, "local C, AI, OW, World") or math.huge) < (at(harness, "Run.Heartbeat:Connect") or 0))
+check("spike rows carry the entity count", at(harness, "entities = if okE and perf then perf.entities else nil") ~= nil)
+check("the build probe marks the overworld's readiness and carve flags", at(harness, 'mark("map " .. name)') ~= nil
+	and at(harness, 'name:sub(1, 7) == "Carved_"') ~= nil and at(harness, 'name:sub(1, 10) == "SiteReady_"') ~= nil)
+local worldService = fs.readFile("src/server/Services/WorldService.luau")
+local populate = at(worldService, "populate regions off the startup path")
+-- The call and the yield must be adjacent lines (whitespace only between them), inside the populate block.
+local spawnCall = populate and string.find(worldService, "AI%.SpawnMob%(entry%.Id%)%s*\n%s*task%.wait%(%)", populate)
+local blockEnd = populate and string.find(worldService, "end)", populate, true)
+check("the boot populate loop yields right after every mob spawn", spawnCall ~= nil and blockEnd ~= nil and spawnCall < blockEnd)
 
 print(string.format("test_perfqa_harness: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_perfqa_harness failed") end
