@@ -1,16 +1,24 @@
-"""Simulated smoke puff for a Roblox flipbook: pops, rises, frays into strands.
+"""Simulated smoke effects for Roblox flipbooks: a puff, a ground dust ring, an ember burst.
 
 Headless Blender (5.x) script. Bakes a Mantaflow gas sim, then renders each chosen
 frame twice with an orthographic camera: once on pure black and once on pure white.
-tools/vfx/make_flipbook.py turns the two passes into a straight-alpha 4x4 sheet.
+tools/vfx/make_flipbook.py turns the two passes into a straight-alpha 4x4 sheet
+(--toon cel-bands it).
 
 The world colour only reaches the camera. Light that falls on the smoke comes from a
-constant grey and a key sun, so both passes light the smoke the same way.
+dim constant grey and a strong key sun from the upper left, so both passes light the
+smoke the same way and the lobes read as lit and shaded sides when banded.
 
-    blender -b --factory-startup -P tools/vfx/blender_smoke_puff.py -- \
-        --out work/vfx-flipbook/smoke_puff --res 104 --noise 2 --px 512 --samples 80
+    blender -b --factory-startup -P tools/vfx/blender_smoke_puff.py --         --effect puff --out work/vfx-flipbook/smoke_puff4 --res 104 --noise 2 --px 512
 
 --preview bakes low and renders few samples, to check the motion first.
+Effects:
+  puff         pops from three inflating lumps, rises, billows, then thins away
+               (the emitter stops at frame 5 and linear dissolve takes the density down).
+  dust_ring    a ring on a closed floor under a low lid expands outward; the dust rolls
+               out and up along the ground, never into a ball. Camera looks down a little.
+  ember_burst  a fuel burst that burns for a few frames (Ember palette emission on the
+               flame grid), then dark smoke takes over and thins.
 """
 import argparse
 import math
@@ -18,15 +26,21 @@ import os
 import sys
 
 import bpy
+from mathutils import Vector
 
-# Sim frames to keep. The first is the warm-up frame (dropped with --start 1).
-# The spacing is front-loaded: the pop is quick, the rise and fray are slow.
-FRAMES = [1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21, 25, 29, 33, 38, 43, 48]
+# Sim frames to keep, per effect. The first is the warm-up frame (dropped with --start 1).
+# The spacing is front-loaded: the pop is quick, the rest is slow.
+FRAMES = {
+    "puff": [1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21, 25, 29, 33, 38, 43, 48],
+    "dust_ring": [1, 2, 3, 4, 5, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 39, 44],
+    "ember_burst": [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 25, 29, 33, 38, 43],
+}
 
 
 def parse():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser()
+    p.add_argument("--effect", choices=sorted(FRAMES), default="puff")
     p.add_argument("--out", required=True)
     p.add_argument("--res", type=int, default=104, help="domain resolution_max")
     p.add_argument("--noise", type=int, default=2, help="noise upres factor, 0 for none")
@@ -34,7 +48,12 @@ def parse():
     p.add_argument("--samples", type=int, default=96)
     p.add_argument("--preview", action="store_true")
     p.add_argument("--seed", type=int, default=7)
-    p.add_argument("--skip-bake", action="store_true", help="reuse the cache in OUT/cache")
+    p.add_argument("--ortho", type=float, default=None, help="override the camera's ortho scale")
+    p.add_argument("--dissolve", type=float, default=None,
+                   help="override the effect's linear dissolve speed (0 turns dissolve off)")
+    p.add_argument("--skip-bake", action="store_true",
+                   help="not supported: a rebuilt scene does not load an earlier bake's cache "
+                        "(9 Dec: it rendered empty frames). Re-bake instead.")
     return p.parse_args(argv)
 
 
@@ -54,36 +73,21 @@ def link_only(obj, col):
     col.objects.link(obj)
 
 
-def build(args):
-    scene = bpy.context.scene
-    scene.frame_start, scene.frame_end = 1, FRAMES[-1]
-    scene.render.fps = 24
-    col_fx = make_collection("COL_FX_SmokePuff")
-
-    # Domain: tall box, open borders so the smoke leaves instead of piling on a wall.
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 2.6))
+def make_domain(args, col, size, center, closed=()):
+    """Gas domain box. Borders are open except those named in `closed`."""
+    bpy.ops.mesh.primitive_cube_add(size=1, location=center)
     dom = bpy.context.active_object
-    dom.name = "FX_Domain_SmokePuff"
-    dom.scale = (5.6, 5.6, 5.6)   # wide enough that no smoke reaches a wall
+    dom.name = "FX_Domain_" + NAMES[args.effect]
+    dom.scale = size
     bpy.ops.object.transform_apply(scale=True)
-    link_only(dom, col_fx)
+    link_only(dom, col)
     mod = dom.modifiers.new("Fluid", "FLUID")
     mod.fluid_type = "DOMAIN"
     ds = mod.domain_settings
     ds.domain_type = "GAS"
     ds.resolution_max = args.res
-    ds.use_collision_border_front = False
-    ds.use_collision_border_back = False
-    ds.use_collision_border_right = False
-    ds.use_collision_border_left = False
-    ds.use_collision_border_top = False
-    ds.use_collision_border_bottom = False
-    ds.alpha = 0.4          # density buoyancy
-    ds.beta = 7.0           # heat buoyancy: the puff rises
-    ds.vorticity = 0.85     # curls that pull the edges into strands
-    ds.use_dissolve_smoke = True
-    ds.dissolve_speed = 40
-    ds.use_dissolve_smoke_log = True
+    for side in ("front", "back", "right", "left", "top", "bottom"):
+        setattr(ds, "use_collision_border_" + side, side in closed)
     ds.use_noise = args.noise > 0
     if args.noise > 0:
         ds.noise_scale = args.noise
@@ -93,10 +97,40 @@ def build(args):
     ds.cache_directory = os.path.join(os.path.abspath(args.out), "cache")
     ds.cache_type = "ALL"
     ds.cache_frame_start = 1
-    ds.cache_frame_end = FRAMES[-1]
+    ds.cache_frame_end = FRAMES[args.effect][-1]
+    return dom, ds
 
-    # Emitter: three overlapping lumps, so the pop is lumpy, not a ball.
-    lumps = [((0, 0, 0.95), 0.34), ((0.22, 0.08, 1.10), 0.24), ((-0.2, -0.06, 1.06), 0.22)]
+
+def make_flow(obj, col, kind="SMOKE"):
+    link_only(obj, col)
+    obj.hide_render = True
+    fm = obj.modifiers.new("Fluid", "FLUID")
+    fm.fluid_type = "FLOW"
+    fs = fm.flow_settings
+    fs.flow_type = kind
+    fs.flow_behavior = "INFLOW"
+    fs.flow_source = "MESH"
+    fs.surface_distance = 0.3
+    fs.subframes = 3
+    fs.use_initial_velocity = True
+    fs.smoke_color = (1, 1, 1)
+    return fs
+
+
+def key_flow(fs, obj, keys, fuel=False):
+    """keys: (frame, density, temperature, scale). Density 0 switches the emitter off."""
+    for frame, dens, temp, sc in keys:
+        fs.density, fs.temperature = dens, temp
+        fs.keyframe_insert("density", frame=frame)
+        fs.keyframe_insert("temperature", frame=frame)
+        if fuel:
+            fs.fuel_amount = 0.7 if dens > 0 else 0.0
+            fs.keyframe_insert("fuel_amount", frame=frame)
+        obj.scale = sc if isinstance(sc, tuple) else (sc, sc, sc)
+        obj.keyframe_insert("scale", frame=frame)
+
+
+def joined_lumps(lumps):
     parts = []
     for loc, r in lumps:
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r, location=loc)
@@ -106,48 +140,134 @@ def build(args):
         o.select_set(True)
     bpy.context.view_layer.objects.active = parts[0]
     bpy.ops.object.join()
-    emit = bpy.context.active_object
-    emit.name = "FX_Emit_SmokePuff"
-    link_only(emit, col_fx)
-    emit.hide_render = True
-    fm = emit.modifiers.new("Fluid", "FLUID")
-    fm.fluid_type = "FLOW"
-    fs = fm.flow_settings
-    fs.flow_type = "SMOKE"
-    fs.flow_behavior = "INFLOW"
-    fs.flow_source = "MESH"
-    fs.surface_distance = 0.3
-    fs.subframes = 3
-    fs.use_initial_velocity = True
-    fs.velocity_normal = 3.0      # churn at the surface of the growing lumps
-    fs.velocity_coord = (0.0, 0.0, 2.0)
-    fs.velocity_factor = 1.0
-    fs.smoke_color = (1, 1, 1)
-    # The pop. A gas sim removes any purely outward push (it is incompressible), so the
-    # emitter itself inflates over frames 1 to 4 and fills its volume, then switches off.
-    keys = ((1, 1.0, 2.5, 0.35), (2, 1.0, 2.5, 0.75), (3, 1.0, 2.5, 1.15),
-            (4, 1.0, 2.5, 1.5), (5, 0.0, 0.0, 0.001))
-    for frame, dens, temp, s in keys:
-        fs.density, fs.temperature = dens, temp
-        fs.keyframe_insert("density", frame=frame)
-        fs.keyframe_insert("temperature", frame=frame)
-        emit.scale = (s, s, s)
-        emit.keyframe_insert("scale", frame=frame)
+    return bpy.context.active_object
 
-    # Turbulence: frays the rising puff into strands.
-    bpy.ops.object.effector_add(type="TURBULENCE", location=(0, 0, 2.6))
+
+def turbulence(args, col, loc, strength, size):
+    bpy.ops.object.effector_add(type="TURBULENCE", location=loc)
     turb = bpy.context.active_object
-    turb.name = "FX_Field_Fray"
-    link_only(turb, col_fx)
-    turb.field.strength = 2.5
-    turb.field.size = 0.22
+    turb.name = "FX_Field_Turb"
+    link_only(turb, col)
+    turb.field.strength = strength
+    turb.field.size = size
     turb.field.flow = 0.0
     turb.field.seed = args.seed
-    return dom, emit
 
 
-def shade(dom):
-    mat = bpy.data.materials.new("MAT_SmokePuff")
+def build_puff(args, col):
+    # Wide open domain so no smoke reaches a wall (walls cut straight edges).
+    dom, ds = make_domain(args, col, (5.6, 5.6, 5.6), (0, 0, 2.6))
+    ds.alpha = 0.4          # density buoyancy
+    ds.beta = 6.0           # heat buoyancy: the puff rises
+    ds.vorticity = 1.4      # keeps the billows curling late instead of blurring
+    # Linear dissolve: the density falls steadily once the emitter stops, so the toon cut
+    # eats inward and the coverage drops through the last frames.
+    ds.use_dissolve_smoke = True
+    ds.use_dissolve_smoke_log = False
+    ds.dissolve_speed = 1500
+    emit = joined_lumps([((0, 0, 0.95), 0.34), ((0.22, 0.08, 1.10), 0.24), ((-0.2, -0.06, 1.06), 0.22)])
+    emit.name = "FX_Emit_SmokePuff"
+    fs = make_flow(emit, col)
+    fs.velocity_normal = 3.0
+    fs.velocity_coord = (0.0, 0.0, 2.0)
+    fs.velocity_factor = 1.0
+    # The pop: a gas sim removes any purely outward push (it is incompressible), so the
+    # emitter itself inflates over frames 1 to 4, then switches off at frame 5.
+    key_flow(fs, emit, ((1, 1.0, 2.5, 0.35), (2, 1.0, 2.5, 0.75), (3, 1.0, 2.5, 1.15),
+                        (4, 1.0, 2.5, 1.5), (5, 0.0, 0.0, 0.001)))
+    turbulence(args, col, (0, 0, 2.6), 2.0, 0.35)
+    return dom
+
+
+def build_dust_ring(args, col):
+    # Flat domain: closed floor and a low lid, open sides. The dust can only roll outward.
+    # 11 wide, and the camera (ortho 10.6) sees +-5.3: the dust stops short of both, so
+    # neither the frame nor an open wall cuts its ends straight (8 Dec: ortho 8.5 and 9.6 did).
+    dom, ds = make_domain(args, col, (11.0, 11.0, 2.8), (0, 0, 1.4), closed=("top", "bottom"))
+    ds.alpha = 0.1
+    ds.beta = 3.0           # some lift: the outward front curls up off the floor
+    ds.vorticity = 2.0
+    ds.use_dissolve_smoke = True
+    ds.use_dissolve_smoke_log = False
+    ds.dissolve_speed = 1500
+    # Ten lumps of different sizes fly outward along the floor and swell as they go. Each
+    # one leaves its own billow, so the ring breaks into clumps instead of an even bank.
+    import random
+    rnd = random.Random(args.seed)
+    n = 10
+    for k in range(n):
+        ang = 2 * math.pi * (k + rnd.uniform(-0.3, 0.3)) / n
+        r = rnd.uniform(0.16, 0.30)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r, location=(0, 0, 0))
+        lump = bpy.context.active_object
+        lump.name = "FX_Emit_DustRing_%02d" % k
+        fs = make_flow(lump, col)
+        fs.velocity_normal = 1.0
+        fs.velocity_coord = (0.0, 0.0, 1.2)
+        fs.velocity_factor = 1.4        # the lump's own outward motion pushes the dust out
+        reach = rnd.uniform(2.4, 3.1)
+        for frame, d in ((1, 0.35), (2, 0.7 + 0.18 * reach), (3, 1.0 + 0.3 * reach),
+                         (4, 1.25 + 0.37 * reach), (5, 1.4 + 0.41 * reach), (6, 1.5 + 0.43 * reach)):
+            lump.location = (d * math.cos(ang), d * math.sin(ang), r * 0.9)
+            lump.keyframe_insert("location", frame=frame)
+        key_flow(fs, lump, ((1, 1.0, 0.6, 1.0), (3, 1.0, 0.5, 1.5), (5, 0.8, 0.3, 1.9),
+                            (6, 0.0, 0.0, 0.001)))
+    turbulence(args, col, (0, 0, 0.8), 4.0, 0.35)   # breaks the ring into separate billows
+    return dom
+
+
+def build_ember_burst(args, col):
+    dom, ds = make_domain(args, col, (5.6, 5.6, 5.6), (0, 0, 2.6))
+    ds.alpha = 0.3
+    ds.beta = 5.0
+    ds.vorticity = 1.2
+    ds.burning_rate = 1.4           # the fuel burns out in a few frames
+    ds.flame_smoke = 2.5            # and leaves plenty of smoke behind
+    ds.flame_vorticity = 0.6
+    ds.flame_ignition = 1.2
+    ds.flame_max_temp = 3.0
+    ds.flame_smoke_color = (0.32, 0.29, 0.27)
+    ds.use_dissolve_smoke = True
+    ds.use_dissolve_smoke_log = False
+    ds.dissolve_speed = 1500
+    emit = joined_lumps([((0, 0, 1.0), 0.3), ((0.2, 0.05, 1.12), 0.2), ((-0.18, -0.05, 1.08), 0.2)])
+    emit.name = "FX_Emit_EmberBurst"
+    fs = make_flow(emit, col, "BOTH")
+    fs.smoke_color = (0.36, 0.32, 0.29)
+    fs.velocity_normal = 3.5
+    fs.velocity_coord = (0.0, 0.0, 1.5)
+    fs.velocity_factor = 1.0
+    key_flow(fs, emit, ((1, 0.6, 3.0, 0.35), (2, 0.6, 3.0, 0.8), (3, 0.6, 3.0, 1.25),
+                        (4, 0.0, 0.0, 0.001)), fuel=True)
+    turbulence(args, col, (0, 0, 2.4), 2.0, 0.35)
+    return dom
+
+
+NAMES = {"puff": "SmokePuff", "dust_ring": "DustRing", "ember_burst": "EmberBurst"}
+BUILDERS = {"puff": build_puff, "dust_ring": build_dust_ring, "ember_burst": build_ember_burst}
+
+
+def build(args):
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = 1, FRAMES[args.effect][-1]
+    scene.render.fps = 24
+    col_fx = make_collection("COL_FX_" + NAMES[args.effect])
+    dom = BUILDERS[args.effect](args, col_fx)
+    if getattr(args, "dissolve", None) is not None:
+        ds = dom.modifiers["Fluid"].domain_settings
+        ds.use_dissolve_smoke = args.dissolve > 0
+        if args.dissolve > 0:
+            ds.dissolve_speed = int(args.dissolve)
+    return dom
+
+
+# Ember palette (VFX_STANDARD): ember #D18A56, glow #FFB066, hot #FFF3DC.
+EMBER_RAMP = ((0.0, (0.0, 0.0, 0.0)), (0.12, (0.63, 0.25, 0.09)), (0.35, (1.0, 0.43, 0.13)),
+              (0.65, (1.0, 0.90, 0.72)))
+
+
+def shade(dom, effect):
+    mat = bpy.data.materials.new("MAT_" + NAMES[effect])
     mat.use_nodes = True
     nt = mat.node_tree
     for n in list(nt.nodes):
@@ -158,11 +278,40 @@ def shade(dom):
     attr.attribute_name = "density"
     mul = nt.nodes.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 18.0
+    # Dense enough that the lobes self-shadow: a lit side and a shaded side to band.
+    mul.inputs[1].default_value = 30.0
     nt.links.new(attr.outputs["Fac"], mul.inputs[0])
     nt.links.new(mul.outputs[0], vol.inputs["Density"])
-    vol.inputs["Color"].default_value = (1, 1, 1, 1)
-    vol.inputs["Anisotropy"].default_value = 0.25
+    vol.inputs["Anisotropy"].default_value = 0.2
+    vol.inputs["Blackbody Intensity"].default_value = 0.0
+    if effect == "ember_burst":
+        col = nt.nodes.new("ShaderNodeAttribute")
+        col.attribute_name = "color"
+        # The baked smoke colour is dark; lift the albedo so the dim fill and the key still
+        # give the smoke a lit side and a shaded side to band (8 Dec run: near-black blobs).
+        lift = nt.nodes.new("ShaderNodeVectorMath")
+        lift.operation = "SCALE"
+        lift.inputs["Scale"].default_value = 2.4
+        nt.links.new(col.outputs["Vector"], lift.inputs[0])
+        nt.links.new(lift.outputs["Vector"], vol.inputs["Color"])
+        flame = nt.nodes.new("ShaderNodeAttribute")
+        flame.attribute_name = "flame"
+        ramp = nt.nodes.new("ShaderNodeValToRGB")
+        els = ramp.color_ramp.elements
+        (p0, c0), (p1, c1) = EMBER_RAMP[0], EMBER_RAMP[-1]
+        els[0].position, els[0].color = p0, (*c0, 1)
+        els[1].position, els[1].color = p1, (*c1, 1)
+        for pos, rgb in EMBER_RAMP[1:-1]:
+            els.new(pos).color = (*rgb, 1)
+        nt.links.new(flame.outputs["Fac"], ramp.inputs["Fac"])
+        nt.links.new(ramp.outputs["Color"], vol.inputs["Emission Color"])
+        emi = nt.nodes.new("ShaderNodeMath")
+        emi.operation = "MULTIPLY"
+        emi.inputs[1].default_value = 40.0   # 9 read as dull brown at full resolution
+        nt.links.new(flame.outputs["Fac"], emi.inputs[0])
+        nt.links.new(emi.outputs[0], vol.inputs["Emission Strength"])
+    else:
+        vol.inputs["Color"].default_value = (1, 1, 1, 1)
     nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     dom.data.materials.clear()
     dom.data.materials.append(mat)
@@ -180,7 +329,7 @@ def world(color):
     lp = nt.nodes.new("ShaderNodeLightPath")
     amb = nt.nodes.new("ShaderNodeBackground")
     amb.inputs["Color"].default_value = (1, 1, 1, 1)
-    amb.inputs["Strength"].default_value = 0.45
+    amb.inputs["Strength"].default_value = 0.15   # dim fill: the key sun does the shaping
     cam = nt.nodes.new("ShaderNodeBackground")
     cam.inputs["Color"].default_value = (*color, 1)
     cam.inputs["Strength"].default_value = 1.0
@@ -196,15 +345,25 @@ def stage(args):
     bpy.ops.object.light_add(type="SUN", location=(-3, -4, 6))
     sun = bpy.context.active_object
     sun.name = "LGT_Key"
-    sun.data.energy = 6.0
-    sun.data.angle = math.radians(8)
-    sun.rotation_euler = (math.radians(40), math.radians(-25), math.radians(-20))
+    sun.data.energy = 9.0
+    sun.data.angle = math.radians(6)
+    # Key from the upper left and a little in front, as the kit's cel smoke is lit.
+    travel = Vector((0.55, 0.45, -0.70)).normalized()
+    sun.rotation_euler = travel.to_track_quat("-Z", "Y").to_euler()
 
-    bpy.ops.object.camera_add(location=(0, -14, 2.6), rotation=(math.radians(90), 0, 0))
+    if args.effect == "dust_ring":
+        # Looking down about 22 degrees, so the ring reads as a ring rolling over the ground.
+        tilt = math.radians(12)
+        cam_loc = (0, -14 * math.cos(tilt), 0.7 + 14 * math.sin(tilt))
+        cam_rot = (math.radians(90) - tilt, 0, 0)
+        ortho = 10.6
+    else:
+        cam_loc, cam_rot, ortho = (0, -14, 2.6), (math.radians(90), 0, 0), 5.8
+    bpy.ops.object.camera_add(location=cam_loc, rotation=cam_rot)
     cam = bpy.context.active_object
     cam.name = "CAM_Front"
     cam.data.type = "ORTHO"
-    cam.data.ortho_scale = 5.8
+    cam.data.ortho_scale = args.ortho if getattr(args, "ortho", None) else ortho
     scene.camera = cam
 
     r = scene.render
@@ -245,7 +404,7 @@ def render(args):
         world(color)
         folder = os.path.join(os.path.abspath(args.out), label)
         os.makedirs(folder, exist_ok=True)
-        for i, f in enumerate(FRAMES):
+        for i, f in enumerate(FRAMES[args.effect]):
             scene.frame_set(f)
             scene.render.filepath = os.path.join(folder, "f_%02d_%03d.png" % (i, f))
             bpy.ops.render.render(write_still=True)
@@ -254,17 +413,19 @@ def render(args):
 
 def main():
     args = parse()
+    if args.skip_bake:
+        sys.exit("--skip-bake is not supported: a rebuilt scene does not load the old cache, "
+                 "so it would render empty frames over the good ones. Re-bake instead.")
     os.makedirs(args.out, exist_ok=True)
     if args.preview:
         args.res, args.noise = min(args.res, 48), 0
     clear_scene()
-    dom, _ = build(args)
-    shade(dom)
+    dom = build(args)
+    shade(dom, args.effect)
     stage(args)
-    blend = os.path.join(os.path.abspath(args.out), "smoke_puff.blend")
+    blend = os.path.join(os.path.abspath(args.out), args.effect + ".blend")
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    if not args.skip_bake:
-        bake(dom)
+    bake(dom)
     render(args)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
     print("[smoke_puff] done:", args.out)

@@ -576,6 +576,12 @@ Status, 8 Dec 07:35:
   - **No control frames.** Nobody pressed Begin Journey on the test clients, so the join phase ran out its 900 s.
   - **The PC paged.** Free RAM reached 0 MB and commit 49.6 GB, so its 1.9 to 5.1 s server steps are not game cost.
   - **Still owed:** a pressed-through two-player entry in a window where the PC is not paging.
+- About 01:44, 9 Dec, **canon-world's Studio item 27, single client** (Development synced from a git-archive snapshot of
+  1fdbd061, which contains the boot fix 216200d9; the snapshot also carried canon's uncommitted SealedGateCue caption,
+  client-only). Reported by canon-world, not read by perf-lag:
+  - **Boot line:** "[Asura] Boot 0.33s to ready; slowest: Sanctuary 0.12s, Overworld 0.11s, World 0.04s,
+    CombatAndDialogue 0.02s, RoofsTownsfolk 0.01s".
+  - **The 15.6 s wait is gone.** WorldService.Start took 0.04 s (5e-2: 15.34 s), back to 5e-1's 0.03 s.
 
 ## 8. Reproduction
 

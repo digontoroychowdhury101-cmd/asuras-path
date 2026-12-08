@@ -15,6 +15,7 @@ ap.add_argument("--t0", type=float, default=None)
 ap.add_argument("--beats", default=None)
 ap.add_argument("--length", type=float, required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--grind", action="store_true", help="v9: stone grind under a quieter crater clatter (agy, 9 Dec 01:52)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np  # noqa: E402
@@ -59,6 +60,10 @@ def fade(x, fin=0.0, fout=0.0):
     return x * g[:, None]
 
 
+# v9 (--grind): agy heard the v8 clatter as loose pebbles, not heavy stone. The clatter drops 5 dB and a low stone grind
+# sits under it. A run without --grind mixes v8 exactly as before.
+SINK_V9_DB, GRIND_DB, GRIND_LP = -20.0, -8.0, 900.0
+
 # Layers: (name, file, start relative to impact (s), cut relative to impact (s) or None, gain dB at peak, fade in, fade out, role)
 # Each take is peak-normalised first so the gains read as relative levels. Starts are where the take's own file begins.
 LAYERS = [
@@ -72,6 +77,7 @@ LAYERS = [
     ("crest", "slam_wave_b.mp3", 2.05, 3.00, -5.0, 0.15, 0.40, "wave crest: the front passes under the camera at +2.23 s (v6 beats)"),
     ("settle", "slam_settle_c.mp3", 2.40, 3.70, -7.0, 0.15, 0.6, "aftermath: dust and cooling ember ticks, out by +3.70 s (v6 beats)"),
     ("sink", "F13_rock_scree_scatter_a.mp3", 1.55, 2.65, -15.0, 0.10, 0.30, "v8: the crater shards sink from +1.55 to +2.55 s; gravel clatter building to its peak as they finish (batch 4C take)"),
+    ("grind", "slam_wave_c.mp3@0.40", 1.50, 2.70, GRIND_DB, 0.15, 0.35, "v9: heavy stone grinding under the sinking shards (slam_wave_c body from 0.40 s, low-passed at 900 Hz)"),
 ]
 
 # v7: when the beats file names them, layer starts and cuts follow its beats (offsets tuned on v6, where they reproduce
@@ -102,6 +108,8 @@ def at_beat(name, start, cut):
         start, cut = B["wave2"] - 0.18, B["wave2"] + 0.77
     if "crater_sink" in B and name == "sink":
         start, cut = B["crater_sink"], B["crater_sink"] + 1.10
+    if "crater_sink" in B and name == "grind":
+        start, cut = B["crater_sink"] - 0.05, B["crater_sink"] + 1.15
     if "settle_end" in B and name == "settle":
         start, cut = B["settle_end"] - 1.30, B["settle_end"]
     return round(start, 3), (None if cut is None else round(cut, 3))
@@ -110,13 +118,21 @@ def at_beat(name, start, cut):
 LAYERS = [(nm, f, *at_beat(nm, st, ct), g, fi, fo, r) for nm, f, st, ct, g, fi, fo, r in LAYERS]
 # The crater-sink layer exists only for takes whose beats file has the sink (v8 on); earlier takes mix as before.
 LAYERS = [l for l in LAYERS if l[0] != "sink" or "crater_sink" in B]
+LAYERS = [l for l in LAYERS if l[0] != "grind" or ("crater_sink" in B and args.grind)]
+if args.grind:
+    LAYERS = [(l[0], l[1], l[2], l[3], SINK_V9_DB, *l[5:]) if l[0] == "sink" else l for l in LAYERS]
 
 n = int(round(args.length * SR))
 mix = np.zeros((n, 2))
 used = []
 for name, file, start, cut, gain, fin, fout, role in LAYERS:
+    file, _, skip = file.partition("@")
     path = args.impact if file == "IMPACT" else os.path.join(args.raw, file)
     x = load(path)
+    if skip:
+        x = x[int(round(float(skip) * SR)):]
+    if name == "grind":
+        x = sosfilt(butter(4, GRIND_LP, "lowpass", fs=SR, output="sos"), x, axis=0)
     x = x / (np.abs(x).max() + 1e-12)
     if cut is not None:
         x = x[: max(1, int(round((cut - start) * SR)))]

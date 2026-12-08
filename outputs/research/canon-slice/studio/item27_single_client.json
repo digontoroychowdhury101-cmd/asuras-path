@@ -1,0 +1,46 @@
+{
+  "item": 27,
+  "session": "canon-world local_efaaec27",
+  "date": "2026-12-09",
+  "held": "01:40:03 to 01:52:48 AEDT, both studio.locks; released as studio.lock.released-efaaec27-hermit-015248",
+  "mode": "single client, focused, real key input through the Studio MCP; nothing saved",
+  "build": "Development synced from a git-archive snapshot of 1fdbd061 plus the uncommitted SealedGateCue caption (two scripts and their mapping); the caption scripts were removed from the Edit place after Play and a dry-run sync then showed 0 scripts differing from 1fdbd061",
+  "pre_play": {
+    "rojo_exe_running": false,
+    "rojo_session_lock": "absent",
+    "duplicate_sibling_scan": "PASS 0 groups"
+  },
+  "profile": "fresh mock profile: AsuraBosses empty, AsuraAltars Altar_SanctuaryBonfire, 500 then 550 Essence",
+  "hermit_prompt": {
+    "verdict": "FAIL in the built place: the Hermit's figure is buried, so his Speak prompt never shows",
+    "figure": "Workspace.JadeCataclysm.Hermit; UpperTorso at (-3400, 161.8, -2700); NarrativePrompt on it: enabled, Z, hold 0.25, range 12, RequiresLineOfSight true",
+    "ground": "terrain at the stand 7 studs north of him is Y 161.9; the voxel at his torso is Ground at 0.99 occupancy; a ray from the camera to the torso hits terrain at the torso",
+    "cause": "NarrativeWorld stands each figure at n.Y - 1.8; NarrativeCatalog sets the Hermit's Y from the HermitHut POI (Y 160), so his feet sit at 158.2 while the ground at the hut is about 162",
+    "real_z_hold_at_built_height": "player 7.7 studs north, facing him (0 degrees off); no prompt drawn; AsuraResult !NothingNearby, as in item 14",
+    "first_attempt_note": "the first hold in this run fell during the character creation screen (CreationOpen holds ProximityPromptService off); after Enter the Path and the prologue skip, prompts were enabled and the built-height hold above was taken",
+    "diagnostic_raise": "figure raised 4.5 studs for this Play only (nothing saved): the prompt drew as Z / Speak / Wandering Hermit",
+    "dialogue_after_raise": {
+      "real_z_hold": "opened JadeDialogue",
+      "first_node": "The gate remembers footsteps that have yet to fall. A talisman, phantom? Or the price of knowing?",
+      "choices": ["Trade for talismans and gems", "Whisper a sovereign's weakness", "Farewell"],
+      "walked": "Trade for talismans and gems",
+      "next_node": "A ward may turn a fatal blow. Ore will never rust in a phantom's hand. My prices are fixed; the Abyss has had enough chance.",
+      "purchases": "none; Essence stayed 550",
+      "left_with": "Backspace"
+    }
+  },
+  "sealed_gate": {
+    "verdict": "PASS for the refusal; the door's Open prompt is not drawn",
+    "approach": "Humanoid:MoveTo from 36 studs out to the outside stand (-1900, 183, -2973), then to 9.9 studs from the CourtGateHandle at (-1900, 183, -2999)",
+    "real_z_hold": "AsuraResult !CourtSealed; AsuraHUD.Toast: The gate is barred from the far side. Scratched under the bar: not until the Abbot has fallen.",
+    "open_prompt": "FogGate_Gate_TwinSentinels.CourtGateHandle.ProximityPrompt is enabled (Z, range 18, no line of sight) and ProximityPromptService is enabled, but no PromptShown fired on two approaches to 9.9 studs and no prompt was drawn. The Z press reached openGate through WorldService's Interact fallback (gate radius 18 plus 2). Not diagnosed further in this slot."
+  },
+  "sealed_gate_caption": {
+    "verdict": "PASS",
+    "arrival": "no caption 40 studs out; on arrival at the stand the client made the SealedGateCue gui and logged [SealedGateCue] shown TwinSentinels",
+    "text": "Barred from the far side, and barred while the Abbot stands. His temple is in the Bellwood, back to the west.",
+    "once_per_session": "walking out to 31 studs and back did not show it again",
+    "screenshot": "missed: the capture arrived after the 8 s hold and fade; the text above is read from the client gui"
+  },
+  "screenshots": ["ScreenCapture_item27_1 (creation screen)", "ScreenCapture_item27_2 (prologue)", "ScreenCapture_item27_3 (at the hut, Hermit name plate)"]
+}

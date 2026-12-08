@@ -116,7 +116,25 @@ The inventory (section 4B) lists the themes and their musical direction.
 - Lengths:
   - bosses: 120 s takes (Baize's came back at 110 s);
   - miniboss: 96 s;
-  - made 9 Dec: the loop masters run from the first section after the intro, a whole number of bars long, 77 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
+  - made 9 Dec: the loop masters are a whole number of bars long, 69 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
+- Seams: each wrap is scored against every bar change in its own take (chroma distance plus spectral flux, one beat either side). All 11 sit at or under the take's 75th percentile, so each wraps like an ordinary bar change. Shen, Wu, the Miniboss and Wu P2 start a few bars after the prompt's first section, where the music matches how the take ends. Baize P2 crossfades over one beat. This is measured, not heard; the creator's listen decides.
+- Intros: every take's opening up to its loop start is a natural intro (`intro_end_s` in `loops.json`; 8 to 39 s). It is cut as `BossMusic_<Name>_intro.ogg` beside each loop master, with no fade, and it hands off to the loop at the same sample as the take. Play it once, then repeat the loop. A music upload is 11 intros plus 11 loops.
+
+**Levels.** Every loop is brought to −16 LUFS, and phase-2 tracks to −15 LUFS so the phase change lifts. Set the gain on the `Sound`, not in the file. `Volume` is scaled from 0.38, BossMusic's current level, for a −16 LUFS track.
+
+| Track | Loop (s) | Seam (percentile) | LUFS | Gain (dB) | `Sound.Volume` |
+|---|---|---|---|---|---|
+| `BossMusic_GrandmasterShen` | 105.0 | 19 | −14.3 | −1.7 | 0.314 |
+| `BossMusic_SovereignWu` | 99.0 | 9 | −14.8 | −1.2 | 0.331 |
+| `BossMusic_TwinSentinels` | 110.0 | 31 | −12.6 | −3.4 | 0.256 |
+| `BossMusic_SlumberingTitan` | 101.2 | 70 | −11.9 | −4.1 | 0.237 |
+| `BossMusic_VenerableBaize` | 96.0 | 68 | −16.8 | +0.8 | 0.415 |
+| `BossMusic_AzureWyrm` | 103.1 | 27 | −12.9 | −3.1 | 0.266 |
+| `BossMusic_Miniboss` | 69.3 | 14 | −19.2 | +3.2 | 0.551 |
+| `BossMusic_GrandmasterShen_P2` | 107.5 | 2 | −12.2 | −2.8 (to −15) | 0.276 |
+| `BossMusic_VenerableBaize_P2` | 108.0 | 56 | −11.4 | −3.6 (to −15) | 0.250 |
+| `BossMusic_SovereignWu_P2` | 72.0 | 26 | −12.0 | −3.0 (to −15) | 0.269 |
+| `BossMusic_TwinSentinels_P2` | 110.0 | 73 | −11.0 | −4.0 (to −15) | 0.240 |
 - One take each. Music cost is too high for three takes; regenerate only the themes the creator rejects.
 
 **Phase-2 variants: 4**
@@ -138,6 +156,11 @@ The inventory (section 4B) lists the themes and their musical direction.
 **Timing.** A stinger's peak lands on its one-frame shape (inventory section 4C gives each shape and time).
 
 - Each stinger master records `lead`, the seconds from the start of the file to its peak, measured from the waveform once it is generated.
+- Made 9 Dec: 2 takes each, 416 credits (SFX v3 bills about 3.3 credits per second per take). Takes, picks and leads are in `outputs/research/sfx-auditions-2026-12/stingers/` (`leads.json`).
+- SFX v3 mostly ignores a prompt's timed riser. Of the 18 stingers meant to build to a late hit, 5 picks do (Intro Shen 1.20 s, Intro Wu 0.70 s, Intro Twins 1.14 s, Phase Wu 0.58 s, Sig Baize 0.66 s). The other 13, both ultimates included, open on or near the hit, so they sync but carry no anticipation. The four victory and reward stingers open on the hit, as intended.
+- The 11 short front-loaded picks (intros for Baize, Titan and Wyrm; phase changes for Shen and Baize; the Twins' enrage; signatures for Shen, Titan, Wu, Bull and Wyrm) also have a pre-roll version: a reversed swell of the take's own tail, then the prompt's silent gap, then the hit. These cost no credits and sit in `stingers/preroll/` beside the picks. Each has its own lead in `leads.json`. The creator picks one version per stinger, and any rejected pre-roll gets a riser retake.
+- Supernova and Blazing Sun have joined versions (`stingers/joined/`, 66 credits for the risers). The generated risers peak early and fade, so each is handed over to a reversed swell of its hit's tail, which climbs to a 50 ms silent gap; the hit lands at 4.70 s and 5.10 s.
+- **Wiring rule: no doubled build.** When a move's own sound already has a windup swell, its stinger plays the front-loaded pick, not the pre-roll. Sig_Bull is the case today: the ColossalHammer mix carries the windup and the quiet gap before contact.
 - The cue fires at `shape time − lead`.
 - The 2-frame cuts (`Kit.Flash` with `speedlines_radial`) get 40 to 50 ms of silence first: the theme ducks 12 dB for that gap, and the stinger's peak lands on frame 1.
 

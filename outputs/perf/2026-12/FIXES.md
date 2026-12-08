@@ -203,6 +203,23 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 | Studio single-client | scan 22.2 ms in total, mostly in one frame | still owed: 5e-2's kept log had no `scan=` line, only `HeartbeatHz=45.5 breaches min 55` at t 21, during the boot population |
 | Studio multiplayer / Device | n/a (off in live) | n/a |
 
+## 7. Court Landmark shells load off the boot path (9 Dec 2026; seen in queue 5e-2)
+
+- **Cause.** Since 31e3fdad, `BossArenas.dressCourt` placed Wu's Starless Observatory through `VesperholdKit.place`
+  inline. That call waits on `LoadAsset` and `CreateMeshPartAsync`, so WorldService.Start held boot for 15.3 s, and with
+  it AsuraReady, the client's profile request and the boot enemies.
+- **Owner.** Wu's court. The orchestrator approved the fix for Wu (9 Dec 01:05).
+- **Change** (`src/server/Services/BossArenas.luau`, 216200d9). `landShell` places each shell on its own thread. The
+  primitive stays visible until its shell lands, and a shell that lands after a rebuild is dropped.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | the kit's yields ran inside dressCourt | dressCourt never calls `LandmarkKit.place` or requires the kit |
+| Local regression (Lune) | none | `test_court_shells` 22/0 (a parked stub `place`); verify_all SUCCESS 01:38 |
+| Studio single-client | 5e-2: boot 15.58 s, World 15.34 s | canon-world item 27 (about 01:44, 1fdbd061): boot 0.33 s, World 0.04 s (BASELINE section 7) |
+| Studio multiplayer | 5e-2: boot 18.58 s, World 18.23 s | still owed, with the pressed-through two-player entry |
+| Device | none | deferred (mobile months away) |
+
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 
 Earlier reasoning, kept for the record:
