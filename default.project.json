@@ -419,6 +419,9 @@
           "ForecourtCue": {
             "$path": "src/shared/ForecourtCue.luau"
           },
+          "SealedGateCue": {
+            "$path": "src/shared/SealedGateCue.luau"
+          },
           "HearthScene": {
             "$path": "src/shared/HearthScene.luau"
           },
@@ -1104,6 +1107,9 @@
         },
         "ForecourtCue": {
           "$path": "src/client/Controllers/ForecourtCue.client.luau"
+        },
+        "SealedGateCue": {
+          "$path": "src/client/Controllers/SealedGateCue.client.luau"
         },
         "HearthScene": {
           "$path": "src/client/Controllers/HearthScene.client.luau"

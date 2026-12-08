@@ -358,6 +358,9 @@ local hermit = Narrative.NPCs.Hermit
 local hut
 for _, poi in O.POIs do if poi.Id == "HermitHut" then hut = poi end end
 check("the Hermit stands at his hut", hut ~= nil and hermit.X == hut.Position.X and hermit.Z == hut.Position.Z and World.regionAt(hermit.X, hermit.Y, hermit.Z) ~= nil)
+-- NarrativeWorld puts the figure's feet 1.8 under Y; they must meet the written surface (heightAt + 2), or the
+-- torso is buried and the Speak prompt never draws (Studio item 27, 9 Dec).
+check("the Hermit's feet are on the ground, not in it", math.abs((hermit.Y - 1.8) - (O.heightAt(hermit.X, hermit.Z) + 2)) < 0.05)
 -- The real LootWorld builds a chest and prompt at every cache's overworld position.
 do
 	roblox.implementProperty("ProximityPrompt", "Triggered", function() return { Connect = function() return { Disconnect = function() end } end } end)

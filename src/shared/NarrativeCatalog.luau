@@ -149,7 +149,10 @@ if Overworld.Active then
   l.Region,l.X,l.Y,l.Z=at.Region,at.Position.X,at.Position.Y,at.Position.Z
  end
  for _,poi in Overworld.POIs do
-  if poi.Id=="HermitHut" then local h=Catalog.NPCs.Hermit;h.X,h.Y,h.Z=poi.Position.X,poi.Position.Y,poi.Position.Z end
+  -- Y from the ground, not the POI's round 160: NarrativeWorld stands the figure's feet 1.8 below Y, and the
+  -- written surface is 2 over heightAt, so the feet land on it (at Y 160 the torso sat inside the hill and
+  -- the Speak prompt never drew; Studio item 27, 9 Dec).
+  if poi.Id=="HermitHut" then local h=Catalog.NPCs.Hermit;h.X,h.Z=poi.Position.X,poi.Position.Z;h.Y=Overworld.heightAt(h.X,h.Z)+2+1.8 end
  end
 end
 local function freeze(t: any) for _,v in t do if type(v)=="table" then freeze(v) end end;table.freeze(t) end
