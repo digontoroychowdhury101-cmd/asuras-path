@@ -49,7 +49,8 @@ export type AgentInfo = { Kind: "Mob" | "Boss", Definition: string, SpawnId: str
 type PendingAttack = { Action: "Light" | "Heavy" | "WeaponArt", At: number, Answer: ThreatCode.Answer? }
 -- Origin/StandY: a thrown wave's landing point and the thrower's standing height (nil: the source's own root).
 -- DirX/DirZ: horizontal aim direction for a linear thrust corridor (wave.HalfWidth).
-type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number? }
+type PendingShockwave = { At: number, Wave: Shockwave, Cancelable: boolean, Origin: Vector3?, StandY: number?, Target: number?, DirX: number?, DirZ: number?,
+	LockCued: boolean? } -- LockCued: the landing point or heading has been sent to clients (ShockwaveLock)
 
 type Agent = {
 	Id: number,
@@ -486,7 +487,16 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 		e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", class, move.Id, impactAt))
 	end
 	if class ~= "Light" then
-		Characters.Cue("Telegraph", agent.Id, { class = class, move = move.Id, impact = impactAt })
+		-- The swing's shape on the ground, for the warning the client draws (VFX kit): how far it reaches from the foe, across
+		-- how wide an arc, and which way the foe faces. The ground is the root less its standing height.
+		local root = if e then e.Root else nil
+		local at, frame = if root then root.Position else nil, if root then root.CFrame else nil
+		local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
+		Characters.Cue("Telegraph", agent.Id, { class = class, move = move.Id, impact = impactAt,
+			kind = if move.DamageType == "Pierce" then "WeaponThrust" else "WeaponCut",
+			radius = (move.Reach or 0) + (move.Lunge or 0) * 0.35, arc = move.Arc,
+			x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil,
+			yaw = if frame then math.atan2(frame.LookVector.X, frame.LookVector.Z) else nil })
 	elseif agent.Boss and e and (Weapons.isBossOnly(e.Fighter.Weapon) or AnimationRules.Melee[e.Model:GetAttribute("AsuraLookKey")]) then
 		-- A light swing of a boss-only weapon, or of a look with its own melee clips (Zhao's Guandao),
 		-- plays its own clip slot too (BossAnimationRules.Melee); no warning UI.
@@ -734,8 +744,16 @@ local function scheduleShockwave(agent: Agent, wave: Shockwave, now: number, can
 	local _, impactAt = Telegraph.shockwave(wave, now)
 	impactAt = math.max(impactAt, earliest or impactAt) -- never inside an encounter handoff
 	agent.Shockwave = { At = impactAt, Wave = wave, Cancelable = cancelable }
-	Characters.Cue("Telegraph", agent.Id, { class = "Perilous", move = "Shockwave", impact = impactAt, radius = wave.Radius })
 	local e = Characters.GetEntity(agent.Id)
+	-- The wave's shape on the ground, for the warning the client draws (VFX kit). x and z are where the foe stands now: a thrown
+	-- wave lands on its target and a lane turns toward it, both followed until THROW_LOCK before the impact.
+	local root = if e then e.Root else nil
+	local at = if root then root.Position else nil
+	local stand = if e and root and e.Humanoid and root.Size then e.Humanoid.HipHeight + root.Size.Y * 0.5 else 3
+	Characters.Cue("Telegraph", agent.Id, { class = "Perilous", move = "Shockwave", impact = impactAt, radius = wave.Radius,
+		kind = if wave.Thrown then "ThrownWave" elseif wave.HalfWidth then "LaneWave" else "Shockwave",
+		width = wave.HalfWidth, -- reach either side of the lane's centre line, as the boss cues send it
+		x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil })
 	if e then
 		e.Model:SetAttribute("AsuraTelegraph", string.format("Perilous|Shockwave|%.3f", impactAt))
 	end
@@ -749,7 +767,9 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	end
 	local wave = pending.Wave
 	local origin = pending.Origin or self.Root.Position
-	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, x = origin.X, y = origin.Y, z = origin.Z, kind = wave.Kind })
+	-- fx, fz: a lane's heading as it strikes (nil for a ring or a thrown wave), so its release is drawn along the lane.
+	Characters.Cue("Shockwave", agent.Id, { radius = wave.Radius, fx = pending.DirX, fz = pending.DirZ, width = wave.HalfWidth,
+		x = origin.X, y = origin.Y, z = origin.Z, kind = wave.Kind })
 	-- A boss strikes only its fight's participants; a mob's signature reaches whoever stands in it.
 	local open = agent.Kind == "Mob"
 	local boss = agent.Boss
@@ -978,6 +998,16 @@ local function updateSignature(agent: Agent, mob: any, self: Entity, now: number
 				end
 				Characters.Face(agent.Id, aim.Root.Position)
 			end
+		elseif (pending.Wave.Thrown or pending.Wave.HalfWidth) and pending.Target and not pending.LockCued then
+			-- The wave has stopped following its target. Tell clients where it will land (a thrown one) or which way it runs
+			-- (a lane), so the warning can settle on the real spot for the last moment (VFX kit). Nothing here moves the wave.
+			pending.LockCued = true
+			local from = self.Root.Position
+			local at = if pending.Wave.Thrown and pending.Origin then pending.Origin else from
+			local stand = if self.Humanoid and self.Root.Size then self.Humanoid.HipHeight + self.Root.Size.Y * 0.5 else 3
+			Characters.Cue("ShockwaveLock", agent.Id, { kind = if pending.Wave.Thrown then "ThrownWave" else "LaneWave",
+				impact = pending.At, radius = pending.Wave.Radius, width = pending.Wave.HalfWidth, target = pending.Target,
+				x = at.X, y = from.Y - stand, z = at.Z, ox = from.X, oz = from.Z, fx = pending.DirX, fz = pending.DirZ })
 		end
 		if now >= pending.At then
 			releaseShockwave(agent, self) -- the telegraph stays: the client plays the toll's recovery out
@@ -1885,7 +1915,14 @@ local function onEvent(event: Combat.Event, point: Vector3?)
 			local other = Characters.GetEntity(member)
 			if member ~= victim.Id and other and other.Fighter.State ~= "KO" then final = false end
 		end
-		if final and BossDuo.claimFinish(victim.Boss.Id) then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id }) end
+		if final and BossDuo.claimFinish(victim.Boss.Id) then Characters.Cue("BossFinish", victim.Id, { boss = victim.Boss.Id })
+		elseif not final then
+			-- A deathblow the boss survives. `phaseBreak` says it tips him into his next phase, by the same test the phase
+			-- change itself uses on his next think (VFX kit: the heavier impact frame belongs to a phase break).
+			local fraction = if e then e.Fighter.ActiveHP / math.max(e.Fighter.MaxHP, 1) else 1
+			Characters.Cue("BossDeathblow", victim.Id, { boss = victim.Boss.Id, phase = victim.Phase, by = event.Source,
+				phaseBreak = World.phaseFor(victim.Boss, victim.Phase, fraction, victim.Deathblows) > victim.Phase })
+		end
 	elseif (event.Kind == "Hit" or event.Kind == "CounterHit") and victim.Mode ~= "Combat" and victim.Mode ~= "Cinematic" then
 		local source = Characters.GetEntity(event.Source)
 		sheltered[event.Source] = nil -- striking a foe (a spell included) ends the altar shelter

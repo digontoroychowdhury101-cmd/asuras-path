@@ -9,15 +9,10 @@ local Hazards = require(script.Parent.BossHazards)
 local Handoff = require(script.Parent.EncounterHandoff)
 local Catalog = require(Shared.Shared.BossAttackCatalog)
 local Service = {}
--- The Twins' moves by id (expansion R-01): their later pulses carry the lane's origin and aim, as their first cue does.
-local TWINS: { [string]: boolean } = {}
--- An offline suite may load this service without the catalog; then no move is the Twins'.
-local attackLists = (Catalog :: any) or {}
-for _, list in { attackLists.Zhao or {}, attackLists.Bull or {} } do
-	for _, attack in list do TWINS[attack.Id] = true end
-end
 type WyrmMove = typeof(Catalog.Wyrm[1])
 local wyrmMoves: { [string]: WyrmMove } = {}
+-- An offline suite may load this service without the catalog; then no move is the Wyrm's.
+local attackLists = (Catalog :: any) or {}
 for _, attack in attackLists.Wyrm or {} do wyrmMoves[attack.Id] = attack end
 type WyrmAttack = {
 	Move: WyrmMove, Stage: number, Forward: Vector3, Floor: number, Stand: number,
@@ -79,7 +74,7 @@ local function wyrmCue(id: number, name: string, current: Active, w: WyrmAttack,
 		class = Rules.warning(a.Kind), counter = select(2, Rules.classify(a.Kind)), target = current.Target,
 		impact = when, start = when, radius = a.Radius, duration = a.Duration, arc = a.Arc, width = a.HalfWidth,
 		x = point.X, y = w.Floor, z = point.Z, fx = w.Forward.X, fz = w.Forward.Z,
-		ox = current.Origin.X, oy = current.Origin.Y, oz = current.Origin.Z, height = a.OrbitHeight })
+		ox = current.Origin.X, oy = current.Origin.Y, oz = current.Origin.Z, height = a.OrbitHeight, gust = a.Gust })
 end
 local function wyrmTell(id: number, e: any, current: Active, w: WyrmAttack, point: Vector3, impact: number, stage: string?)
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", Rules.warning(w.Move.Kind), w.Move.Id, impact))
@@ -123,6 +118,10 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 	if a.Id == "Orbit" then
 		local radius = math.min(a.OrbitRadius or 200, math.min(arena.Size.X, arena.Size.Z) / 2)
 		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now)
+		-- The lap has no warning of its own: this is its start and end, for the wake a client draws along the circle.
+		-- It names no stage, so the staged-cue route to WyrmEffects leaves it alone until something draws it.
+		Characters.Cue("BossOrbit", id, { move = a.Id, start = now, finish = current.Impact, radius = radius,
+			height = a.OrbitHeight or 50, laps = a.Laps or 1, speed = a.Speed or 60, x = center.X, y = floor, z = center.Z })
 	elseif a.Id == "StormVanish" then
 		w.Departure = now + (a.Duration or 1.2)
 		current.Impact = math.max(current.Impact, w.Departure + a.Windup)
@@ -182,8 +181,11 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	e.Model:SetAttribute("AsuraBossAttack", attack.Kind)
 	local warning = Rules.warning(attack.Kind)
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, impact))
+	-- A ritual burns around the arena's centre wherever its target stands (see the hazard below), so it is warned there.
+	local mark = if attack.Kind == "Ritual" and boss then Vector3.new(boss.Arena.Center.X, aim.Y, boss.Arena.Center.Z) else aim
 	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
-		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element })
+		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
+		motion = attack.Motion, pulse = 1 })
 	if attack.Motion then
 		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight)
 	end
@@ -337,10 +339,26 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		w.Ends = now + (a.Recovery or 1.35) -- open from the strike; Orbit's dive leaves him 2.5 s (catalog Recovery)
 	end
 end
-local function strike(id: number, current: Active)
+-- What a strike reached, for the client's burst at the moment of contact (VFX kit: BossStrike). The point is on the
+-- ground: around the boss for a sweep, a grab or a tail, half the radius ahead for a cut, the aim for a thrust or a charge.
+-- `hits` are the fighters the shape caught. What each of them made of it (hit, deflected, dodged) follows on the event
+-- stream, after the lag grace a contact may wait out.
+local function strikeCue(a: Types.Attack, current: Active, root: CFrame, now: number, hits: { number }): { [string]: any }
+	local ahead = direction(root.LookVector, Vector3.zAxis)
+	local lane = a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge"
+	local point = if lane then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5) else root.Position
+	return { move = a.Id, kind = a.Kind, element = a.Element, at = now, pulse = current.Pulse + 1,
+		x = point.X, y = current.Origin.Y - 3, z = point.Z, ox = current.Origin.X, oz = current.Origin.Z,
+		yaw = math.atan2(ahead.X, ahead.Z), radius = a.Radius,
+		-- The sizes the hit test below uses, defaults included.
+		arc = if a.Kind == "PerilousCut" then a.Arc or 150 else a.Arc, width = if lane then 5 else nil,
+		height = if a.Kind == "PerilousSweep" or a.Kind == "Tail" then a.Height or 5 else a.Height, hits = hits }
+end
+local function strike(id: number, current: Active, now: number)
 	local e = Characters.GetEntity(id)
 	if not e then return end
 	local a = current.Attack
+	local hits: { number } = {}
 	for target in current.Allowed or {} do
 		local victim = Characters.GetEntity(target)
 		if not victim or victim.Fighter.State == "KO" then continue end
@@ -358,8 +376,13 @@ local function strike(id: number, current: Active)
 			within = within and victim.Root.Position.Y - current.Origin.Y <= (a.Height or 5)
 			if a.Kind == "Tail" and flat.Magnitude > 0.01 then within = within and e.Root.CFrame.LookVector:Dot(flat.Unit) < 0.3 end
 		end
-		if within then Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind) end
+		if within then
+			Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind)
+			table.insert(hits, target)
+		end
 	end
+	table.sort(hits)
+	Characters.Cue("BossStrike", id, strikeCue(a, current, e.Root.CFrame, now, hits))
 end
 function Service.step(id: number, now: number): boolean
 	local current, e = active[id], Characters.GetEntity(id)
@@ -380,14 +403,13 @@ function Service.step(id: number, now: number): boolean
 		return false
 	elseif kind == "PerilousSweep" or kind == "PerilousThrust" or kind == "PerilousCut" or kind == "PerilousGrab" or kind == "Tail" or kind == "ShieldCharge" then
 		if now >= current.Impact + Rules.pulseOffset(a, current.Pulse) then
-			strike(id, current)
+			strike(id, current, now)
 			current.Pulse += 1
 			if current.Pulse < Rules.pulseCount(a) then
-				local twins = TWINS[a.Id] == true
+				-- Every later pulse carries the shape the first warning did, so it is drawn in the same place and colour.
 				Characters.Cue("Telegraph", id, { class = Rules.warning(kind), kind = kind, counter = select(2, Rules.classify(kind)),
-					move = a.Id, element = if twins then a.Element else nil,
-					ox = if twins then current.Origin.X else nil, oz = if twins then current.Origin.Z else nil, x = if twins then current.Aim.X else nil,
-					y = if twins then current.Origin.Y - 3 else nil, z = if twins then current.Aim.Z else nil,
+					move = a.Id, element = a.Element, radius = a.Radius, pulse = current.Pulse + 1,
+					ox = current.Origin.X, oz = current.Origin.Z, x = current.Aim.X, y = current.Origin.Y - 3, z = current.Aim.Z,
 					impact = current.Impact + Rules.pulseOffset(a, current.Pulse) })
 			else Service.cancel(id); return true end
 		end

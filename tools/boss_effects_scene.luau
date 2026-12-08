@@ -138,7 +138,8 @@ function Harness.telegraph(attack: any, origin: any, aim: any, rootY: number, no
 	local warning = Rules.warning(attack.Kind)
 	local _, counter = Rules.classify(attack.Kind)
 	return { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = now + math.max(Rules.MinimumWarning, attack.Windup),
-		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element }
+		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element,
+		motion = attack.Motion, pulse = 1 } -- the server marks a ritual at its arena's centre; this harness has no arena, so the caller's aim stands in
 end
 
 -- A BossHazard cue carrying what BossAttackService.step sends when a wave leaves its origin.
@@ -149,7 +150,7 @@ function Harness.hazard(attack: any, origin: any, aim: any, now: number): { [str
 end
 
 -- The cue field lists the harness mirrors, as the server writes them (a suite checks they still match).
-Harness.TelegraphFields = "radius = attack.Radius, ox = origin.X, oz = origin.Z, x = aim.X, y = rootY - 3, z = aim.Z, duration = attack.Duration, element = attack.Element })"
+Harness.TelegraphFields = "radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,"
 Harness.HazardFields = "repeats = a.Repeats or 1, interval = a.Interval or 1, element = a.Element, x = origin.X, y = origin.Y - 3 + 0.3, z = origin.Z,"
 
 return Harness

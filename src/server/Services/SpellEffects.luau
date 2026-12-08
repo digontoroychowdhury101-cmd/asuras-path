@@ -84,16 +84,23 @@ function Effects.release(source: any,id: string,potency: number,now: number)
   end
  end
  local targets=if s.Shape=="Pillars" then Geometry.targets(source,origin,s.Range) else {}
+ local points={}
  for n=1,s.Pulses do
   local target=targets[((n-1)%math.max(1,#targets))+1]
   local impact=if target then target.Root.Position else point
+  -- The floor warning for each pillar needs where and when it erupts, in the order the jobs below run.
+  if s.Shape=="Pillars" then table.insert(points,{x=impact.X,y=impact.Y,z=impact.Z,at=now+n*s.Delay}) end
   if s.Shape~="Self" then
    table.insert(jobs,{Source=source,Fighter=source.Fighter,Duel=source.Duel,Spell=s,Potency=potency,Origin=origin,Direction=direction,
     Point=if s.Shape=="Pillars" then impact else point,At=now+(if s.Shape=="Pillars" then n else n-1)*s.Delay,Travel=0,Hits={}})
   end
  end
- Characters.Cue("SpellRelease",source.Id,{spell=id,position=origin,destination=point,direction=direction,travel=if s.Speed>0 then (point-origin).Magnitude/s.Speed else 0})
+ local release: {[string]: any}={spell=id,position=origin,destination=point,direction=direction,travel=if s.Speed>0 then (point-origin).Magnitude/s.Speed else 0}
+ if s.Shape=="Pillars" then release.points=points end
+ Characters.Cue("SpellRelease",source.Id,release)
 end
+-- What each burning model shows (BurnUntil, BurnStacks); weak keys, so a removed model drops out.
+local shownBurn: {[any]: {number}}=setmetatable({},{__mode="k"}) :: any
 function Effects.step(now: number,dt: number)
  for index=#jobs,1,-1 do
   local j=jobs[index];local s=j.Spell;local remove=not valid(j)
@@ -138,6 +145,30 @@ function Effects.step(now: number,dt: number)
   if now>b.Until or Characters.GetActor(b.Source.Id)~=b.Source or Characters.GetActor(b.Target.Id)~=b.Target or b.Target.Fighter~=b.Fighter
    or b.Source.Fighter~=b.SourceFighter or b.Source.Fighter.State=="KO" or b.Fighter.State=="KO" or b.Source.Duel~=b.Duel or b.Target.Duel~=b.Duel then burns[key]=nil
   elseif now>=b.At then b.At=now+1;Characters.ApplyArea(b.Source.Id,b.Target.Id,b.Stacks*2,0,true) end
+ end
+ -- Show each body's burn to clients: the latest end and the most stacks among its spell burns. A weapon infusion burn
+ -- (the rules' BurnUntil) has no stacks, so it counts as one. A body with none has both attributes removed.
+ local lit: {[any]: {number}}={}
+ for _,b in burns do
+  local entry=lit[b.Target]
+  if entry then entry[1]=math.max(entry[1],b.Until);entry[2]=math.max(entry[2],b.Stacks) else lit[b.Target]={b.Until,b.Stacks} end
+ end
+ for _,e in Characters.Entities() do
+  local model=e.Model;if not model then continue end
+  local entry=lit[e];local f=e.Fighter
+  if f.BurnRate>0 and f.BurnUntil>now and f.State~="KO" then
+   if entry then entry[1]=math.max(entry[1],f.BurnUntil);entry[2]=math.max(entry[2],1) else entry={f.BurnUntil,1} end
+  end
+  -- shownBurn remembers what each model already shows, so a body whose burn has not changed costs no attribute call.
+  local shown=shownBurn[model]
+  if entry then
+   if not shown then shown={0,0};shownBurn[model]=shown end
+   if shown[1]~=entry[1] then shown[1]=entry[1];model:SetAttribute("BurnUntil",entry[1]) end
+   if shown[2]~=entry[2] then shown[2]=entry[2];model:SetAttribute("BurnStacks",entry[2]) end
+  elseif shown then
+   shownBurn[model]=nil
+   model:SetAttribute("BurnUntil",nil);model:SetAttribute("BurnStacks",nil)
+  end
  end
 end
 function Effects.clear()

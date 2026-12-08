@@ -41,6 +41,10 @@ function Effects.Start()
      if delta.Magnitude>0.1 and delta.Unit:Dot(e.Root.CFrame.LookVector)>0.5 and not Combat.isInvulnerable(target.Fighter,now) then
       local outcome=Characters.ResolveWeaponHit(e.Id,target.Id)
       if outcome~="Hit" and outcome~="CounterHit" and outcome~="Armored" then break end
+      -- Read before the pull moves anyone; pulledSelf is true when the attacker travels to the target (the boss branch).
+      local struck=target.Root.Position
+      Characters.Cue("WeaponEffect",e.Id,{effect=move.Effect,move=move.Id,target=target.Id,x=struck.X,y=struck.Y,z=struck.Z,
+       pulledSelf=move.Effect=="Pull" and (target.Boss and true or false),at=now})
       if move.Effect=="Pull" and not target.Boss then
        pull(target,e.Root.Position+e.Root.CFrame.LookVector*4)
       elseif move.Effect=="Pull" then

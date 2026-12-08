@@ -135,6 +135,9 @@ export type Fighter = {
  BurnRate: number, BurnUntil: number, BurnSource: number,
 	Qi: number,
 	WardUntil: number, RootUntil: number,
+	-- Last time a ward absorbed and what it stopped ("Posture": a stance break, "Lethal": a killing hit), and last time a drink
+	-- landed or was cancelled. The server reads these to send cues; no rule reads them.
+	WardBreakAt: number, WardBreakKind: string, HealDoneAt: number, HealCutAt: number,
 	Bleed: number,
 	BleedDecayAt: number,
 	Trauma: { [InjuryRegion]: number },
@@ -386,6 +389,7 @@ function Rules.new(id: number, weapon: WeaponType?, now: number): Fighter
   BurnRate=0,BurnUntil=0,BurnSource=0,
 		Qi = Settings.Qi.Initial,
 		WardUntil = 0, RootUntil = 0,
+		WardBreakAt = 0, WardBreakKind = "", HealDoneAt = 0, HealCutAt = 0,
 		Bleed = 0,
 		BleedDecayAt = now,
 		Trauma = trauma,
@@ -687,7 +691,7 @@ function Rules.addPosture(f: Fighter, amount: number, now: number, events: { Eve
 	end
 	local limit = Rules.maxPosture(f)
 	if not cap and f.WardUntil > now and f.Posture + amount >= limit then
-		f.WardUntil = 0; return false
+		f.WardUntil = 0; f.WardBreakAt = now; f.WardBreakKind = "Posture"; return false
 	end
 	f.Posture = if cap then math.min(f.Posture + amount, limit - 1) else f.Posture + amount
 	f.PostureDecayAt = now + Settings.Posture.DecayDelay
@@ -724,7 +728,7 @@ function Rules.applyDamage(f: Fighter, amount: number, category: DamageCategory,
 	if amount <= 0 or f.State == "KO" then
 		return 0
 	end
-	if f.WardUntil > now and amount >= f.ActiveHP then f.WardUntil = 0; return 0 end
+	if f.WardUntil > now and amount >= f.ActiveHP then f.WardUntil = 0; f.WardBreakAt = now; f.WardBreakKind = "Lethal"; return 0 end
 	local health = Settings.Health
 	if category == "Heavy" or category == "Deathblow" then
 		convertRecoverable(f)
@@ -936,10 +940,14 @@ function Rules.step(f: Fighter, now: number, dt: number, events: { Event }?)
 	if f.PendingHeal > 0 and now >= f.PendingHealAt then
 		if f.State == "Recovery" and f.Move == nil then
 			Rules.heal(f, f.PendingHeal)
+			f.HealDoneAt = now
+		else
+			f.HealCutAt = now
 		end
 		f.PendingHeal = 0
 		f.PendingHealAt = NEVER
 	elseif f.PendingHeal > 0 and (f.State ~= "Recovery" or f.Move ~= nil) then
+		f.HealCutAt = now
 		f.PendingHeal = 0
 		f.PendingHealAt = NEVER
 	end
