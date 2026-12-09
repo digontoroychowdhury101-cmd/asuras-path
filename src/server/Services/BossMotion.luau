@@ -99,6 +99,13 @@ function Motion.partner(e: any): any?
 	end
 	return nil
 end
+-- Where a body will stand: its landing mark while a flight is planned or under way, else where it stands now. Two Twins
+-- lunging together each flanked the other's take-off point, so both landed on one spot (the 9 Dec Play recording:
+-- Zhao's torso through the Ox's chest at 10.0 s and 18.5 s).
+function Motion.standing(e: any): Vector3
+	local flight = flights[e.Id]
+	return if flight then flight.To else e.Root.Position
+end
 function Motion.duoGap(a: any, b: any): number
 	return 2.5 * (a.Model:GetScale() + b.Model:GetScale())
 end
@@ -111,7 +118,7 @@ function Motion.approach(id: number, kind: string, aim: Vector3, limit: number?)
 	-- Step 4: both ended 3 studs apart on the player). Hits still use the marked origin and aim.
 	local partner = Motion.partner(e)
 	if partner then
-		local o = partner.Root.Position
+		local o = Motion.standing(partner)
 		local stop = math.max(bodyStop(e), Weapons.get(e.Fighter.Weapon).Light[1].Reach * 0.6)
 		x, z = Bodies.flank(at.X, at.Z, aim.X, aim.Z, stop, o.X, o.Z, Motion.duoGap(e, partner))
 	end
