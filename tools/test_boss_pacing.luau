@@ -37,8 +37,9 @@ local function actor(id: number, kind: string, position)
 		Root = { Position = position, CFrame = CF.new(position), AssemblyLinearVelocity = V3.new(0, 0, 0) } }
 	return entities[id]
 end
+local WorldStub = { Bosses = {}, FogGates = {} } -- one table, so section 5 can name a boss on a site
 local game = { GetService = function()
-	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = { Bosses = {}, FogGates = {} } },
+	return { AsurasPath = { Shared = { BossTypes = {}, BossEncounterRules = Rules, WorldDefinitions = WorldStub },
 		Simulation = { CombatRules = {} } } }
 end }
 local Motion = { cancel = function() end, clamp = function(_, v) return v end, begin = function() end, approach = function() end,
@@ -415,5 +416,76 @@ for name, list in Catalog do
 end
 check("every catalogue Hold is a number no shorter than its move's windup (" .. table.concat(stray, ", ") .. ")", #stray == 0)
 
-print(string.format("boss pacing: %d passed, %d failed (Rest, Hold, speed cap and turn limit on stubs; no Studio)", passed, failed))
+-- 5. The floor a boss fights on (Studio c19, 9 Dec 2026: the Titan's rings were drawn at Y 0, 154 studs under his hall, and
+-- his waves and ritual read every player as far up in the air and never hit).
+do
+	local wake = { Id = "Wake", Kind = "Ritual", Radius = 30, Damage = 10, Posture = 10, Windup = 2, Duration = 4, Height = 9 }
+	WorldStub.FogGates.LakeGate = { Summons = true }
+	local function def(name: string, extra)
+		local boss = { Id = name, Archetype = "Colossus", Spawn = { X = 0, Y = 159, Z = 0 }, Arena = { Center = V3.new(0, 159, 0) },
+			Phases = { { Attacks = { wake }, AttackInterval = 3.2 } } }
+		for key, value in extra do boss[key] = value end
+		WorldStub.Bosses[name] = boss
+		return boss
+	end
+	def("SiteProbe", { Inactive = true })
+	def("ArenaProbe", {})
+	def("LakeProbe", { FogGate = "LakeGate" })
+	-- A body of the Titan's build: root 6 tall, hips 6.5 up, so it stands 9.5 over its floor.
+	local function body(encounter: string, rootY: number, ground: string, anchored: boolean?, playerY: number?): number
+		local id = fresh(V3.new(8, playerY or 157, 0))
+		local e = entities[id]
+		e.Root.Position, e.Root.Size, e.Root.Anchored = V3.new(0, rootY, 0), V3.new(6, 6, 3), anchored == true
+		e.Humanoid = { HipHeight = 6.5, FloorMaterial = { Name = ground } }
+		e.Model:SetAttribute("AsuraEncounter", encounter)
+		return id
+	end
+	-- Starts the ritual and runs it out; returns the floor the warning was drawn on and whether the player was hit.
+	local function cast(id: number): (number?, boolean)
+		local before = #cues
+		Attacks.start(id, wake, PLAYER, allowed, now)
+		local y = nil
+		for c = before + 1, #cues do
+			if cues[c].Kind == "Telegraph" and y == nil then y = cues[c].Data.y end
+		end
+		local t0 = now
+		for i = 1, math.floor(7 / THINK) do
+			now = t0 + i * THINK
+			Attacks.step(id, now)
+		end
+		local struck = false
+		for _, h in hits do if h.Boss == id and h.Victim == PLAYER then struck = true end end
+		Attacks.cancel(id)
+		table.clear(hits)
+		return y, struck
+	end
+	do
+		local y, struck = cast(body("SiteProbe", 163.5, "Slate"))
+		check("site boss: the warning is drawn on the floor he stands on (154)", y ~= nil and near(y, 154, 1e-3))
+		check("site boss: his ritual hits a player standing on that floor", struck)
+	end
+	do
+		local _, struck = cast(body("SiteProbe", 163.5, "Slate", false, 157 + 12))
+		check("site boss: a player 12 studs up clears a 9-stud ritual", not struck)
+	end
+	do
+		local id = body("SiteProbe", 170, "Air")
+		local y, struck = cast(id)
+		check("site boss in the air: the spawn's guess stands in (156), and still hits", y ~= nil and near(y, 156, 1e-3) and struck)
+		entities[PLAYER].Root.Position = V3.new(8, 157, 0)
+		entities[id].Root.Position, entities[id].Humanoid.FloorMaterial = V3.new(0, 163.5, 0), { Name = "Slate" }
+		check("site boss: the guess is not kept; standing, he is measured (154)", near((cast(id)) or -1, 154, 1e-3))
+		entities[id].Root.Position, entities[id].Humanoid.FloorMaterial = V3.new(0, 175, 0), { Name = "Air" }
+		check("site boss: the measured floor is kept for the fight", near((cast(id)) or -1, 154, 1e-3))
+	end
+	check("site boss perched 26 studs up: the guess, not the perch", near((cast(body("SiteProbe", 191.5, "Slate"))) or -1, 156, 1e-3))
+	check("site boss anchored (a scripted motion): the guess", near((cast(body("SiteProbe", 163.5, "Slate", true))) or -1, 156, 1e-3))
+	do
+		local y, struck = cast(body("ArenaProbe", 3, "Slate", false, 3))
+		check("old arena: the floor is Y 0 as before, and the ritual hits", y ~= nil and near(y, 0, 1e-3) and struck)
+	end
+	check("lake or court: the spawn's height as before (156)", near((cast(body("LakeProbe", 163.5, "Slate"))) or -1, 156, 1e-3))
+end
+
+print(string.format("boss pacing: %d passed, %d failed (Rest, Hold, speed cap, turn limit and the fight floor on stubs; no Studio)", passed, failed))
 if failed > 0 then error("boss pacing checks failed") end

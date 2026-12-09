@@ -193,6 +193,15 @@ The audio plan's three code gaps (outputs/research/vfx-standards/specs/AUDIO.md 
 - **Full local verify, 9 Dec 03:10:51 to 03:16:16 AEDT: SUCCESS on `4ccf6bf0`**, under heavy.lock, queue entry 54 (slot 51d).
 - Studio: not run. A nested SoundGroup's gain multiplying its parent's is engine behaviour the stubs do not show; it needs one listen once a track exists.
 
+### The floor a boss fights on, and the Titan's pace (9 Dec)
+
+Found in Studio turn c19: on a reserved site a boss's warnings were drawn at Y 0 and its hazards measured a player's height from Y 3. In the Titan's hall (floor Y 154) the rings were under the floor, and WorldTremor and MagmaWake could not hit: every player read as about 150 studs in the air. Baize and Wu would have the same fault at their sites.
+
+- `BossAttackService.fightFloor`: Shen's lake and a court keep the spawn's height, the old arenas keep Y 0, and a boss on a reserved site (`Inactive`) is measured where he stands (root height less HipHeight and half the root). The first standing measure is kept for the fight. In the air, anchored or more than 8 studs from the spawn's guess, the guess (`Spawn.Y - 3`) is used and not kept.
+- The Titan's `MoveSpeedCap` goes from 17 to 11 studs/s (Titan session's clips-live rerun: RunForward plays at 1.88 and 4.1 steps a second at 17, 1.22 and 2.7 at 11, no in-clip slip at either). The player walks at 22.4, so he closes only on a player who stands; WorldTremor carries his range.
+- Local: `tools/test_boss_pacing.luau` 77/0, with 11 new checks on the real BossAttackService and BossHazards (ring at 154, a standing player hit, a player 12 studs up missed, the guess in the air, the measure kept, a perch and an anchored body refused, old arena and lake unchanged). Five single-line breaks of the rule each failed it. The 17 suites that load BossAttackService or BossRoster pass.
+- Studio: not run.
+
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
 ### 1. Static review
@@ -297,7 +306,7 @@ Not run. The phone and touch checks are no longer owed in this push: deferred wi
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. The harness now samples the counters every frame from the jump on (8 Dec, after the merge); not yet rerun in Studio.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
-- The Slumbering Titan's attack warnings are drawn under his hall floor (turn c19, 9 Dec). The hits land; the rings cannot be seen. The fix is a floor height for a boss with no gate, in `BossAttackService`, after Wu's 48b lands.
+- The fight-floor fix and the Titan's cap of 11 (9 Dec) are tested on stubs only. Not seen in Play: his rings on the hall floor, his waves hitting, his walk at 11, and Baize or Wu at their sites.
 - Turn c19 did not read thrust, lane or thrown-wave warnings, a Shen multi-pulse move, or the two-player duel rows (Light after an unpaid dodge, `press=` on deflect rows).
 
 ## Owed to other sessions

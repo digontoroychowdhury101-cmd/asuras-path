@@ -71,6 +71,29 @@ function Service.cancel(id: number)
 	finish(id)
 	dropReleased(id)
 end
+-- The floor a boss fights on: its warnings are drawn there, and a hazard measures a player's height from it.
+-- Shen's lake and a court (expansion M4-01) stand at the spawn's height, and the old arenas at Y 0. A boss on a reserved
+-- site (Inactive: the Titan's hall floor is at Y 154, Baize's slab at 376) is measured where he stands, because a site's
+-- spawn sits 2 to 5 studs over its floor. Before this his rings were drawn at Y 0, under the hall, and his waves and ritual
+-- read every player as 150 studs in the air and never hit (Studio c19, 9 Dec 2026). The first standing measure is kept
+-- for the fight; in the air, anchored or perched (more than 8 studs from the spawn's guess) the guess stands in.
+local SITE_FLOOR_SLACK = 8
+local siteFloors: { [number]: { Boss: string, Y: number } } = {}
+local function fightFloor(id: number, e: any, boss: World.BossDef?, gate: any): number
+	if not boss then return 0 end
+	if gate and (gate.Summons or gate.Court) then return boss.Spawn.Y - 3 end
+	if not boss.Inactive then return 0 end
+	local known = siteFloors[id]
+	if known and known.Boss == boss.Id then return known.Y end
+	local guess = boss.Spawn.Y - 3
+	local root, humanoid = e.Root, e.Humanoid
+	local ground = humanoid and humanoid.FloorMaterial
+	if not root.Size or root.Anchored or not ground or ground.Name == "Air" then return guess end
+	local measured = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
+	if math.abs(measured - guess) > SITE_FLOOR_SLACK then return guess end
+	siteFloors[id] = { Boss = boss.Id, Y = measured }
+	return measured
+end
 local function flat(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
 end
@@ -185,8 +208,7 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		return
 	end
 	local gate = if boss then World.FogGates[boss.FogGate] else nil
-	-- Shen's lake and a court (expansion M4-01) strike from the spawn's height.
-	local rootY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y else 3
+	local rootY = fightFloor(id, e, boss, gate) + 3
 	local origin = Vector3.new(e.Root.Position.X, rootY, e.Root.Position.Z)
 	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
 	-- A charge reaches its listed distance and no farther (expansion R-01): the marked lane, the strike and the body all stop there.

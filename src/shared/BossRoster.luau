@@ -83,9 +83,11 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- so they ran back to back and the attack flag stood on 94% of his walk (Studio clip, 8 Dec 2026). Rest is the seconds
 	-- of free walking after an attack ENDS before the next may start (BossTactics.step, Combat Systems 8 Dec 20:10).
 	titan.Phases[1].Rest = 3
-	-- His clips plant the feet up to 3.008 studs/s x scale 3 x playback 1.9 = 17.1 studs/s (RunForward), and his turn
-	-- clips cover 45-105 deg/s (75 at playback 1, clamped 0.6-1.4); faster, the feet slide (CharacterService, Combat 9 Dec).
-	titan.MoveSpeedCap = 17
+	-- RunForward plants the feet at 3.008 studs/s x scale 3 = 9.02 studs/s, so the cap of 11 plays it at 1.22: about 2.7
+	-- steps a second. At 17.1 (playback 1.9, the planted-foot ceiling) his short legs took 4.1 steps a second and he
+	-- scurried (Titan session's clips-live rerun, 9 Dec). His turn clips cover 45-105 deg/s (75 at playback 1, clamped
+	-- 0.6-1.4); faster, the feet slide (CharacterService, Combat 9 Dec).
+	titan.MoveSpeedCap = 11
 	titan.TurnRate = 100
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
