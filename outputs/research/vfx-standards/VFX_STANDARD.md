@@ -1,7 +1,9 @@
 # Asura's Path VFX standard
 
+**Creator ruling, 9 Dec 2026 (about 02:20): "vfx should not look cartoonish by any means".** It overrides the toon direction of 8 Dec and every older line here that asked for ink outlines, cel bands or toon fills (draft 4, 9 Dec, rewrote rules 2, 9 and 14 and section 4 to match). No effect gets an ink rim, a flat colour band, a flat-filled shape or a cut-out edge. Daylight readability comes from value contrast: a darker, soft smoke or shadow body behind the bright cores, with intensity and timing. Stylisation lives in colour, timing, intensity, shape and one- or two-frame flashes, as in the nine clips, never in cartoon rendering. `make_flipbook --toon` stays in the tool but is not for game effects.
+
 Draft 3, 8 Dec 2026, 18:12 (draft 1 was 16:55, draft 2 17:45). The orchestrator wrote it after watching the creator's nine reference clips. Draft 3 adds rule 14 from ref09, 16 more textures (78 in all) and agy's draft boss specs (`specs/BOSSES.md`). At 18:56 it gained rule 15 (matching sound and music for every effect, from the creator). At 18:22 it gained agy's draft player specs (`specs/PLAYER.md`) and the two textures they asked for (80 in all). Draft 2 added:
-- the ink-outline rule and rules 10 to 13, from agy's frame breakdowns (`refs/refNN.md`);
+- the ink-outline rule (replaced 9 Dec by the value-contrast rule 9) and rules 10 to 13, from agy's frame breakdowns (`refs/refNN.md`);
 - the texture set the orchestrator drew (section 4);
 - styl-vfx's kit plan (`outputs/research/styl-vfx/VFX_KIT_PLAN.md`);
 - the move inventory (`MOVE_INVENTORY.md`);
@@ -26,12 +28,12 @@ The standard covers every effect in the game:
 ## 1. The bar: what all nine clips do
 
 1. **Peak on the first frame.** An impact is at full size and brightness on its first frame, with no fade-in. The core then collapses within 0.1 to 0.2 s, while the secondary layers linger for 0.4 to 1.0 s. (ref08 4.9 s: nothing at 4.8, a full burst at 4.9, the core gone by 5.1, ground swirls still turning at 5.5.)
-2. **Dark against bright.** The clips put black or ink-dark cores, edges and smoke inside bright glow:
+2. **Dark against bright.** The clips put dark cores, streaks and smoke inside bright glow. The dark parts are soft volumes and wisps with real alpha falloff, never outlines or flat fills:
    - ref01's X-slash is two black hairlines inside a violet halo;
    - ref03's blast is threaded with navy ink streaks and black shards;
    - ref06 sets black silhouettes on a green flood;
-   - ref08 slips a one-frame dark-indigo ribbon inside its white-cyan slam and its frost dome, so the additive glare never flattens into a white blob (agy, `refs/ref08.md` section 6). Ours is a sumi-ink brush flick (`#252B30`) for one or two frames inside the brightest burst;
-   - ref05 does the reverse at night: its matte-black singularity keeps its round silhouette through a thin white-lavender rim (agy, `refs/ref05.md` section 6). In dark scenes an ink core gets a bright rim, just as glow gets an ink rim by day (rule 9).
+   - ref08 slips a one-frame dark-indigo ribbon inside its white-cyan slam and its frost dome, so the additive glare never flattens into a white blob (agy, `refs/ref08.md` section 6). Ours is a soft, dark sumi-wash flick (`#252B30`, feathered edges) for one or two frames inside the brightest burst;
+   - ref05 does the reverse at night: its matte-black singularity keeps its round silhouette through a thin white-lavender rim (agy, `refs/ref05.md` section 6). In dark scenes a dark core gets a soft bright halo; by day, glow gets a soft dark body behind it (rule 9).
 
    This two-tone contrast reads on any background.
 3. **Layers staggered in time.** Each effect runs through these beats:
@@ -49,7 +51,10 @@ The standard covers every effect in the game:
 6. **Screen and camera work as one beat.** Flash frames, black-and-white impact frames and speed lines, used in every clip. Ultimates add full-screen colour washes, a camera punch-in (FOV), shake and a hitstop on contact.
 7. **Everything moves.** Swirls spin, spirals turn, bursts throw outward, beams converge and smoke rolls. Nothing sits still at full opacity.
 8. **One hue family per kit.** Each kit is a white core, one saturated identity hue and one dark accent: violet (ref01, 02, 05, 09), blue-white (ref03, 08), green (ref06), magenta against electric blue (ref07), gold (ref04). A small warm streak inside a cool kit (ref05's amber band in a violet disc) adds depth and shows how fast it spins.
-9. **Ink outlines keep bright effects readable in daylight.** ref03 is shot against a bright sky and a mirror floor, and ref07 against a bright sea. In both, every charge spiral, blast edge, shock ring and splash crest has an opaque black outline (agy, `refs/ref03.md` section 6). Plain additive glow washes out there. Our maps are mostly daylit (Bellwood, Frostmere snow, Saltreach), so any bright shape that must read by day gets an inked variant: a dark rim drawn with LightEmission 0 under or around the glow.
+9. **Value contrast keeps bright effects readable in daylight (rewritten 9 Dec, creator ruling).** ref03 is shot against a bright sky and a mirror floor, and ref07 against a bright sea. Plain additive glow washes out there, and our maps are mostly daylit (Bellwood, Frostmere snow, Saltreach). The answer is value, not line work:
+    - put a darker, soft body behind every bright core that must read by day: smoke, a shadow wash or a dark mist, LightEmission 0, with a real alpha falloff to its edge;
+    - keep cores small and hot, and let intensity and timing carry the rest (a one- or two-frame peak, then the fall);
+    - never draw an ink rim, an outline, flat cel bands, a flat-filled shape or a cut-out edge. The old `*_inked` texture variants and `smoke_toon_4x4` are retired for game effects.
 10. **Three kinds of particle shape in one kit.** ref08 mixes three kinds:
     - hard faceted meshes (ice spikes);
     - crisp graphic icons (6-point snowflakes, thin 4-point cross-stars, a double-lined floor seal);
@@ -67,7 +72,7 @@ The standard covers every effect in the game:
 13. **Long moves open and close on matching shapes.** ref05's eight-second spell opens on a tilted ring at 1.4 s and closes on a larger one-frame tilted ring at 7.9 s, so it has a clear start and end. Its finish swaps the black core for a white 10-point starburst. That dark-to-light swap hits like an impact frame without a screen flash. Any move of three seconds or more gets these bookends.
 14. **Ultimates tell a short story in acts.** ref09 runs 14.3 s in five acts. We keep its structure and cut it to 3.5 to 4.5 s:
     - the hue escalates through a one-frame white flash: Jade Qi into Asura Crimson, as Shen's corruption does;
-    - every bloom has an ink anchor beside it: a dark sweep, a void, a shadow pool;
+    - every bloom has a dark anchor beside it: a soft dark sweep, a void, a shadow pool;
     - each act turns on a one-frame shape: a starburst, a spiked ring, a five-point star, a spoked wheel;
     - a quiet beat of about 0.3 s comes before the finale, so the finale reads larger;
     - petals and talismans may cross the lens only while the camera is locked (a solo finisher or a phase change), never during a boss's warning.
@@ -92,7 +97,7 @@ Each kit keeps the bar above and swaps the hue family and motifs for ours. The s
 | Sacred gold | ink #252B30 | dull bronze #877151 | #FFD27A | #FFFBEA | prayer-bead chains, bell rings, a Buddha-light pillar | holy and monastery moves, Wu's court |
 
 How the reference motifs become ours (first pass):
-- ref01's black-cored X-slash becomes an ink-brush X: dry-brush edges, a jade or crimson rim, one frame.
+- ref01's black-cored X-slash becomes a brush-energy X: a soft dark wash core inside a jade or crimson glow, feathered dry-brush falloff (no hard edge or outline), one frame.
 - ref09's floating petals become lotus petals.
 - ref04's chains and coins become prayer-bead chains with bronze beads.
 - ref04's gold pillar becomes a Buddha-light pillar over a lotus vortex.
@@ -114,7 +119,7 @@ All effects come from one shared kit, `VfxKit`, so every move looks like the sam
 
 | Primitive | Built from | Reference |
 |---|---|---|
-| Slash crescent | curved Beam or crescent MeshPart with an ink-core texture; rim glow layer; after-sparks | ref01, 07, 09 |
+| Slash crescent | curved Beam or crescent MeshPart with a soft dark-core texture; a glow layer around it; after-sparks | ref01, 07, 09 |
 | Cross flash | two tapered hairline quads and a halo, one or two frames | ref01 |
 | Impact burst | core flash, radial spike streaks, spark emitter, shock ring, smoke puffs | ref03, 08 |
 | Shock ring and ground decal | expanding ring mesh, star or crack decal on the floor, dust | ref08 |
@@ -122,7 +127,7 @@ All effects come from one shared kit, `VfxKit`, so every move looks like the sam
 | Vortex and spiral | spinning spiral mesh or texture, inward particles | ref03, 04, 06 |
 | Spikes and shards | shard meshes bursting from the ground or outward, Glass or Neon | ref04, 06, 08 |
 | Lightning | jagged Beam chains between moving attachments that crawl | ref05, 07 |
-| Stylised smoke and dust | toon smoke flipbook with dark edges; ground dust at contact | ref01, 07 |
+| Smoke and dust | soft volumetric smoke flipbook (`smoke_wisp_4x4` or the soft re-bakes), shaded with real alpha falloff, no cel bands or dark edges; ground dust at contact | ref01, 07 |
 | Orb and projectile | core, ring, trail, hit burst | ref04, 08 |
 | Flare | four-point star flare with sparks | ref04, 05, 09 |
 | Dash | wind-swirl rings, afterimage, streak | ref01, 08 |
@@ -138,17 +143,17 @@ All effects come from one shared kit, `VfxKit`, so every move looks like the sam
 Every texture is white or greyscale with alpha and is tinted through Color. Three kinds of layer:
 - **Ink layers** (`*_core`, `void_disc`): LightEmission 0 with a dark Color.
 - **Glow layers:** LightEmission 1.
-- **Inked variants** (`*_inked`): LightEmission 0, Brightness above 1.
+- **Inked variants** (`*_inked`): retired 9 Dec (rule 9). They drew ink rims, which the creator ruled cartoonish; don't use them in game effects.
 
 | Use | Textures | Notes |
 |---|---|---|
-| Beam and Trail strips (U runs along the beam, so they're drawn lying sideways) | `slash_strip`, `slash_line_core` and `slash_line_glow`, `brush_stroke` and `brush_stroke_glow`, `lightning_a` to `_d`, `energy_strip`, `cone_telegraph`, `speedlines_linear`, `needle_strip`, `flame_strip`, `ribbon_band`, `bead_chain`, `iron_chain_strip`, `dash_cone`, `lens_streak` | `energy_strip` tiles along V, for scrolling pillars. `cone_telegraph` is the floor corridor for lunges and thrusts (ref03). `ribbon_band` and `bead_chain` tile along U: orbiting energy ribbons (ref01, ref05) and prayer-bead chains (Shen's CrimsonEmbrace, Wu's BloodflameRitual; agy's `chain_link_strip`). `iron_chain_strip` also tiles along U: face-on links with side-on links passing through them, cel-lit, for the Chain Scythe's lights, Distant Snare and Reaper's Orbit (LightEmission 0, iron or bronze Color). `dash_cone` puts its bright point at U 1, on the fighter, and frays backward (ref07). `lens_streak` is a one- or two-frame flash for ultimates (ref04) |
-| Particles (square) | `spark_streak` (head up, for VelocityParallel), `shard_a` to `_c` (tip up; their notches read as arrow cursors on Beams, so use the needles there), `needle_a` to `_c` (tip up), `impact_star` and `_glow`, `flare4`, `glow_disc`, `bubble_rim`, `void_disc`, `diamond_burst`, `slash_crescent_rim` and `_core`, `wind_arcs`, `spiral`, `snowflake6`, `cross_star`, `ink_wisp`, `salt_grit`, `blood_drop` | The crescent's leading point is at the left, with a hairline tail at the right. `snowflake6` and `cross_star` are ref08's crisp graphic motes (rule 10). `ink_wisp` (tip up) is rising ink debris after a blast (ref03); `salt_grit` is the Grave-Robber Captain's thrown salt. `blood_drop` (round head up, tail down, for VelocityParallel) is a cel-lit droplet with an ink rim: crimson for flesh hits, bleed and deathblows, ink black for a sumi drop. All three use LightEmission 0 |
-| Flipbooks (Grid4x4) | `smoke_toon_4x4` (pop, rise, erode; greyscale cel shading), `smoke_wisp_4x4` (torn edges, sparse translucent wisps, frays into rising strands; for puffs above about 4 studs), `lotus_petal_4x4` (tumble), `talisman_4x4` (a paper talisman turning end over end; its marks are lum 0.15, so tint it paper-pale) | Blender 8x8 versions are pass 2 in the kit plan |
+| Beam and Trail strips (U runs along the beam, so they're drawn lying sideways) | `slash_strip`, `slash_line_core` and `slash_line_glow`, `brush_stroke` and `brush_stroke_glow`, `lightning_a` to `_d`, `energy_strip`, `cone_telegraph`, `speedlines_linear`, `needle_strip`, `flame_strip`, `ribbon_band`, `bead_chain`, `iron_chain_strip`, `dash_cone`, `lens_streak` | `energy_strip` tiles along V, for scrolling pillars. `cone_telegraph` is the floor corridor for lunges and thrusts (ref03). `ribbon_band` and `bead_chain` tile along U: orbiting energy ribbons (ref01, ref05) and prayer-bead chains (Shen's CrimsonEmbrace, Wu's BloodflameRitual; agy's `chain_link_strip`). `iron_chain_strip` also tiles along U: face-on links with side-on links passing through them, for the Chain Scythe's lights, Distant Snare and Reaper's Orbit (LightEmission 0, iron or bronze Color). `dash_cone` puts its bright point at U 1, on the fighter, and frays backward (ref07). `lens_streak` is a one- or two-frame flash for ultimates (ref04) |
+| Particles (square) | `spark_streak` (head up, for VelocityParallel), `shard_a` to `_c` (tip up; their notches read as arrow cursors on Beams, so use the needles there), `needle_a` to `_c` (tip up), `impact_star` and `_glow`, `flare4`, `glow_disc`, `bubble_rim`, `void_disc`, `diamond_burst`, `slash_crescent_rim` and `_core`, `wind_arcs`, `spiral`, `snowflake6`, `cross_star`, `ink_wisp`, `salt_grit`, `blood_drop` | The crescent's leading point is at the left, with a hairline tail at the right. `snowflake6` and `cross_star` are ref08's crisp graphic motes (rule 10). `ink_wisp` (tip up) is rising ink debris after a blast (ref03); `salt_grit` is the Grave-Robber Captain's thrown salt. `blood_drop` (round head up, tail down, for VelocityParallel) is a droplet (its cel-lit shading and ink rim are retired 9 Dec, rule 9; it needs a soft-shaded redraw before use): crimson for flesh hits, bleed and deathblows, ink black for a sumi drop. All three use LightEmission 0 |
+| Flipbooks (Grid4x4) | `smoke_toon_4x4` (retired 9 Dec: cel shading; use the soft smoke), `smoke_wisp_4x4` (torn edges, sparse translucent wisps, frays into rising strands; for puffs above about 4 studs), `lotus_petal_4x4` (tumble), `talisman_4x4` (a paper talisman turning end over end; its marks are lum 0.15, so tint it paper-pale) | Blender 8x8 versions are pass 2 in the kit plan |
 | Ground (flat parts or decals) | `star_decal`, `seal_decal`, `crack_decal` and `_glow`, `shock_ring` and `shock_ring_broken`, `accretion_ring`, `ink_splash`, `scorch_trench` and `_glow`, `spike_ring`, `spoke_wheel` | `seal_decal` is the warning seal: double octagon, lotus petals, enso brush ring (section 6). `spike_ring` (twelve needles, long and short) is a one-frame launch or release ring (ref09 7.7 s). `spoke_wheel` is the temple-bell mandala for the supernova beat of ultimates and boss detonations (ref09 12.3 s). Both also work as camera-facing billboards. `scorch_trench` is the gouge a charge, dash or slam leaves (ref03): char tinted ink, with the `_glow` cracks cooling from ember on top |
 | Mesh bands (ring, sleeve, cylinder and dome meshes) | `wind_ring`, `flame_sheet`, `swirl_shell` | `wind_ring`: U runs around the ring and tiles; the projectile wake (rule 11). `flame_sheet`: tongues up, tiles along U, for flame auras and pillars on cylinders (ref06, ref07). `swirl_shell` tiles both ways; scroll it on domes and spheres for vortex shells (ref06, ref07). It is opaque to its edges, so never lay it on a Beam, billboard or flat card (a grey square, slam v7); `swirl_shell_card` is the same swirl with a radial fade for those |
 | Screen (one-frame beats only) | `speedlines_radial`, `halftone` | Ultimates, finishers and phase changes only |
-| Inked variants | `impact_star`, `star_decal`, `seal_decal`, `slash_crescent`, `shock_ring`, `shard_a` to `_c`, `diamond_burst`, `snowflake6`, `cross_star`, `needle_a` to `_c`, `needle_strip`, `flame_sheet`, `spike_ring` | Rule 9: daylight readability |
+| Inked variants (retired 9 Dec) | `impact_star`, `star_decal`, `seal_decal`, `slash_crescent`, `shock_ring`, `shard_a` to `_c`, `diamond_burst`, `snowflake6`, `cross_star`, `needle_a` to `_c`, `needle_strip`, `flame_sheet`, `spike_ring` | Not for game effects (creator, 9 Dec). Daylight readability comes from a soft dark body behind the glow (rule 9) |
 
 **Performance.** Pool parts and emitters, cap the particles per effect, and clean everything up through the effect's owner.
 

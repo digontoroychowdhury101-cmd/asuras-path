@@ -1,3 +1,4 @@
+9 Dec 11:26, styl-vfx: VFX_STANDARD draft 4 for the creator's no-cartoon ruling ("vfx should not look cartoonish by any means"): rule 9 is value contrast (a soft dark body behind bright cores, no ink rims, cel bands, flat fills or cut-outs); inked and toon textures retired. Next: slam v10c code verify (H13), then the wave-energy pass.
 9 Dec 11:21, kense-3d-study: soft (no-cartoon) ember_burst and dust_ring sheets baked (work/vfx-flipbook/*_soft, not committed); make_flipbook --fade and --feather (65 tests); after-reset packing notes in MAKE_FLIPBOOK.md: darker warm values, elliptical feather.
 9 Dec 11:12, landmark loop: map greybox audit (outputs/claude-open-world-2026-11-14/MAP_GREYBOX_AUDIT_2026-12-09.md). Long route 16,110 studs, 8.0 min sprint; 63% of route cells empty; Snow Refuge > White Pass has 70 s with nothing to see; ranked fix list for the creator. Greybox renders wait on heavy.lock MG1. Next: Underhall lights after the reset.
 
