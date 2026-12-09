@@ -1118,4 +1118,22 @@ do
 		cMid == 0 and cHold > 0 and cHold < 1 and gSink == 0 and cSink == 1)
 end
 
+-- v10 polish: the quiet beat's dim starts on the Slam_Drop cue and is front-loaded.
+do
+	local Kit = require("./shared/KitTimeline")
+	local start, early, mid, floor = Kit.hush(-Kit.DipSeconds), Kit.hush(-Kit.DipSeconds + 0.02), Kit.hush(-0.12), Kit.hush(-Kit.DipSeconds + Kit.HushDrop)
+	check("quiet v10: full until the dip, which starts on the drop cue (-0.15 s)", Kit.hush(-0.3) == 1 and start == 1 and Kit.DipSeconds == 0.15)
+	check("quiet v10: front-loaded, past half way 0.03 s in and at 15 percent 0.06 s in", early < 1 and mid < 0.55 and near(floor, 0.15, 1e-9))
+	local mono, held = true, true
+	local last = 1
+	for i = 0, 150 do
+		local h = Kit.hush(-0.15 + i / 1000)
+		mono = mono and h <= last + 1e-12
+		last = h
+		if -0.15 + i / 1000 >= -0.09 then
+			held = held and near(h, 0.15, 1e-9)
+		end
+	end
+	check("quiet v10: the dim never rises again and holds 15 percent to the impact", mono and held and Kit.hush(0) == 0.15)
+end
 print(string.format("test_slam_telegraph: %d passed, %d failed", passed, failed))

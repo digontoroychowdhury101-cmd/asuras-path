@@ -210,4 +210,19 @@ function Kit.flick(c: number): (number, number)
 	return 0, 1
 end
 
+-- v10 polish (agy and the orchestrator, 9 Dec): the quiet beat's dim, front-loaded. 1 until Kit.DipSeconds before the
+-- impact (2.25 s in the take, on the Slam_Drop cue), eased down to Kit.HushFloor over the beat's first Kit.HushDrop
+-- seconds and held there to the impact, where the windup is cut.
+Kit.HushFloor = 0.15
+Kit.HushDrop = 0.06
+function Kit.hush(after: number): number
+	if after <= -Kit.DipSeconds then
+		return 1
+	elseif after >= 0 then
+		return Kit.HushFloor
+	end
+	local d = clamp01((after + Kit.DipSeconds) / Kit.HushDrop)
+	return 1 - (1 - Kit.HushFloor) * (1 - (1 - d) ^ 2)
+end
+
 return Kit
