@@ -224,6 +224,11 @@ local LAMP_HEADS: { [string]: { Vector3 } } = {
 	Frost_OssuaryBellTower__Glow_Lanterns = { Vector3.new(26, -124.29, -39.4), Vector3.new(-26, -124.29, -39.4) },
 }
 local EARLY_LAMPS: { [string]: boolean } = { Frost_OssuaryBellTower__Glow_Lanterns = true }
+-- Studio 6e: the lit pair warmed the porch but did not read from the arch at 770 studs; a light's pool is too small that far off.
+-- Each focal head also carries a glow sprite that ignores scene light. Its size is studs plus a pixel floor, so it is a soft halo
+-- round the lantern up close and still a warm point of GLOW_PX at the arch. Off and tagged; OverworldAmbience shows it with the light.
+local GLOW_TAG, GLOW_SPRITE = "AsuraLanternGlow", "rbxassetid://84933589518173" -- OverworldAmbience.Glow
+local GLOW_STUDS, GLOW_PX = 7, 8
 
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.
 local function meshTemplate(key: string, entry: any): Instance?
@@ -284,6 +289,18 @@ local function meshTemplate(key: string, entry: any): Instance?
 			if EARLY_LAMPS[key] then light:SetAttribute("LanternEarly", true) end
 			light.Parent = head
 			CollectionService:AddTag(light, "AsuraLanternLight")
+			if EARLY_LAMPS[key] then
+				local glow = Instance.new("BillboardGui")
+				glow.Name, glow.Size, glow.LightInfluence, glow.Brightness = "LanternGlow", UDim2.new(GLOW_STUDS, GLOW_PX, GLOW_STUDS, GLOW_PX), 0, 2
+				glow.AlwaysOnTop, glow.Enabled = false, false
+				glow:SetAttribute("LanternEarly", true)
+				local image = Instance.new("ImageLabel")
+				image.Name, image.Size, image.BackgroundTransparency, image.Image = "Glow", UDim2.fromScale(1, 1), 1, GLOW_SPRITE
+				image.ImageColor3, image.ImageTransparency = Color3.fromRGB(255, 172, 92), 1
+				image.Parent = glow
+				glow.Parent = head
+				CollectionService:AddTag(glow, GLOW_TAG)
+			end
 		end
 	end
 	-- win-86 bioluminescence: mushroom caps breathe teal glowing spores after dusk. A faked glow (no light, research budget);

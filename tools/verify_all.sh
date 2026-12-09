@@ -144,6 +144,7 @@ python3 tools/test_kit_registry.py
 python3 tools/test_underhall_kit.py
 python3 tools/test_underhall_shell_layout.py
 python3 tools/lune_compat.py tools/test_underhall_runtime.luau
+"$LUAU" tools/test_underhall_lights.luau # Underhall lights: oculus spot on the dais, 8 sconces, 3x3 fills over the fight, none buried, no green
 python3 tools/test_vesperhold_layout_sizes.py
 
 echo "[13/14] Syntax-compiling every source script..."

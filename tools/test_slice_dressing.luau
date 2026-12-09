@@ -1202,7 +1202,7 @@ else
 		local env = { game = { GetService = function(_, n) return services[n] end },
 			script = { Parent = { WaitForChild = function(_, name) return modules[name] end } }, require = function(m) return m end,
 			task = { wait = function() end, spawn = function(f, ...) f(...) end, delay = function() end }, os = os, math = math, table = table, string = string,
-			Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Instance = roblox.Instance, Enum = roblox.Enum, RaycastParams = roblox.RaycastParams, ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence,
+			Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Instance = roblox.Instance, Enum = roblox.Enum, RaycastParams = roblox.RaycastParams, ColorSequence = roblox.ColorSequence, UDim2 = roblox.UDim2, NumberSequence = roblox.NumberSequence,
 			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange, Vector2 = roblox.Vector2,
 			pairs = pairs, ipairs = ipairs, type = type, tostring = tostring, warn = function(m) table.insert(warnings, m) end, print = function() end,
 			assert = assert, error = error, setmetatable = setmetatable, pcall = pcall, typeof = typeof }
@@ -1387,6 +1387,22 @@ else
 		and h1.Position.Y < -120 and math.abs(math.abs(h1.Position.X) - 26) < 0.5 and math.abs(h1.Position.Z) > 37
 		and towerLights[1]:HasTag("AsuraLanternLight") and towerLights[2]:HasTag("AsuraLanternLight") and not towerLights[1].Shadows and not towerLights[2].Shadows
 		and towerLights[1].Enabled == false and towerLights[1]:GetAttribute("LanternEarly") == true and towerLights[2]:GetAttribute("LanternEarly") == true)
+	-- Studio 6e: the pair did not read from the arch at 770 studs. Each porch head also carries a glow billboard that ignores scene
+	-- light, sized in studs plus a pixel floor, off and tagged for OverworldAmbience; an ordinary merged lantern has none.
+	local glows = {}
+	for _, h in { h1, h2 } do
+		local g = h and h:FindFirstChild("LanternGlow")
+		if g then table.insert(glows, g) end
+	end
+	local g1 = glows[1]
+	local sprite = g1 and g1:FindFirstChild("Glow")
+	check("each porch lantern carries a tagged glow billboard, off, unlit by the scene, studs plus a pixel floor", #glows == 2
+		and g1:IsA("BillboardGui") and g1.Enabled == false and g1.LightInfluence == 0 and g1.AlwaysOnTop == false
+		and g1.Size.X.Scale >= 4 and g1.Size.X.Scale <= 10 and g1.Size.X.Offset >= 6 and g1.Size.Y.Offset == g1.Size.X.Offset
+		and g1:HasTag("AsuraLanternGlow") and glows[2]:HasTag("AsuraLanternGlow") and g1:GetAttribute("LanternEarly") == true
+		and sprite ~= nil and sprite:IsA("ImageLabel") and sprite.ImageTransparency == 1 and sprite.BackgroundTransparency == 1
+		and sprite.ImageColor3.R > sprite.ImageColor3.B)
+	check("an ordinary merged lantern has no glow billboard", head ~= nil and head:FindFirstChild("LanternGlow") == nil)
 	-- win-86 bioluminescence: a mushroom's __Caps sub carries one glow-spore emitter (no light), off and tagged AsuraGlowCap.
 	models["rbxassetid://5005"] = { 9052 }
 	local caps = Service3.Template("Mushroom_Cluster__Caps", { MeshId = "rbxassetid://9052", Asset = "rbxassetid://5005" })

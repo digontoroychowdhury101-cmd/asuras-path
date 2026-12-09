@@ -929,6 +929,9 @@
           "ArenaLighting": {
             "$path": "src/server/Services/ArenaLighting.luau"
           },
+          "UnderhallLights": {
+            "$path": "src/server/Services/UnderhallLights.luau"
+          },
           "SanctuaryKit": {
             "$path": "src/server/Services/SanctuaryKit.luau"
           },
