@@ -101,26 +101,65 @@ Amberfall Ravine is the model to copy: its main legs are 360 to 500 studs (11 to
 
 ## 4. Greybox and silhouettes
 
-PENDING the heavy.lock slot MG1. That render puts grey blocks at true size with a 5-stud player and shoots a top-down view plus five vantages at gameplay height (70° vertical field of view, camera 14 studs behind and 4 above the player's head):
-- Gateway Glade to Bell Terrace
-- Bamboo Shrine to the Frostmere arch axis
-- Ravine Overlook across the chasm
-- Snow Refuge to Vesperhold
-- Mountain Refuge to the Summit Temple
+Rendered 11:36, 9 Dec (heavy.lock MG1, `tools/blender/map_greybox.py`, Blender 5.3 Workbench, 12 s). The scene has 5,075 grey blocks at true size:
+- terrain from `heightAt` on a 25-stud grid
+- 26 landmark masses
+- the 5 boss floors (purple)
+- every dressing placement as its bounding box: 5,004 props
+- altar discs, POI pins, and a red 2 x 5 stud player
 
-The size table above already shows one problem. The final goal, the Summit Temple, is 160 studs. It is smaller than three mid-game landmarks (the Monastery at 448, the Ossuary tower at 343 and Vesperhold at 330). Its altitude, 1,650 against 373 to 650 for the other three, is what has to carry it.
+The vantages use the Roblox follow camera: 70° vertical field of view, 14 studs behind the player and 4 above the head.
+
+Blocks overstate trees and shrubs, which are bounding boxes and not crowns, so near forest views look more walled-in than the game. Vesperhold's west and east keeps are not modelled, so two of its pinnacle props float.
+
+![Top-down](captures/map-greybox/greybox_topdown.jpg)
+
+**Top-down.** The dressing sits in tight pockets around the altars, and the ground between them is bare terrain. This is the density map's red areas seen as ground. The Ashen Stair's middle and Frostmere's west half are the largest bare stretches. The Ravine and the Bellwood's southeast corner are the only areas where dressing carries between stops.
+
+| Vantage | Distance to target | What reads | Verdict |
+|---|---|---|---|
+| ![](captures/map-greybox/vantage1_glade_to_bellterrace.jpg) Gateway Glade to Bell Terrace | 968 | Close cover and one gold landmark through the gap | Reads as a framed reveal. Tree boxes overstate the wall; check in Studio. |
+| ![](captures/map-greybox/vantage2_bambooshrine_to_frostmere.jpg) Bamboo Shrine to Frostmere | 1,213 | A ridge and peak hide the Ossuary court; only a sliver of the tower top shows | The 343-stud tower does not read from the shrine. The arch-axis reveal from the Gate Terrace (7.1) is where it must land; add that vantage to the next Studio slot. |
+| ![](captures/map-greybox/vantage3_overlook_across_ravine.jpg) Ravine Overlook across the chasm | 838 | Far rim cliffs and a line of small blocks; the near market blocks frame the view | The far side has no single silhouette. The Cliff Monastery is 28° right of this line, 800 studs away, and is hidden behind the near market blocks. |
+| ![](captures/map-greybox/vantage4_snowrefuge_to_vesperhold.jpg) Snow Refuge to Vesperhold | 701 | The citadel fills a third of the frame above the refuge buildings | The strongest landmark read in the game. Scale against the player is right for a citadel. |
+| ![](captures/map-greybox/vantage5_mountainrefuge_to_summit.jpg) Mountain Refuge to the Summit Temple | 1,654 | The Thousand Steps and the Summit Temple sit small on the skyline, with the stair line leading to them | Reads as the goal but small, about 40 px in a 619 px frame. This supports fix C1. The player block is hidden behind a refuge prop in this shot. |
 
 ## 5. Ranked fix list (greybox first, for the creator)
 
 Each fix starts as a grey block in Studio or Blender. It is timed again and seen from the vantage before any art is made.
 
+### A. Legs, ranked by how long they run with nothing to find
+
 1. **Snow Refuge > White Pass (main, 71 s sprint, 70 s empty).** Put a mid-leg stop near (-4500, -6650): a ruined pilgrim shelter or a bell cairn with a view down to the frozen lake. Or bend the road 300 studs north past the observatory ribs at (-4200, -7400). Either way the empty run drops under 35 s.
-2. **Saltreach to Ashen Stair foothills (area 1).** Put one landmark-scale structure halfway along Kiln Works > Pass Foot, near (-8400, -4050). A broken toll gate or way-fort, 60 to 80 studs tall, would read from the Kiln Works and from the Pass Foot. Give the North Rim road a destination or cut it, because nothing is on its 2,000 studs.
-3. **Gateway Glade > River Ravine (alternate, 60 s, nothing on it).** This is the first alternate a new player sees. Put a riverside stop at its middle, near (-2450, -2150): a ford with stepping stones and a mill or shrine. Or shorten the road to the 1,100 to 1,400 range.
-4. **The Storm Crown approach (area 3).** Signs of the Wyrm along the 1,100-stud glen: shed scales, scorched rock, a wrecked camp. That builds anticipation before the face climb and gives the walk a reason.
-5. **Dune Ruin road (optional, 63 s, nothing on it).** Put a caravan wreck or well at the midpoint, or move the Dune Ruin 600 studs nearer the cistern.
-6. **Frostmere's long alternates (Watchpost legs and the lake shortcut, 45 to 47 s empty).** One stop on Watchpost > White Pass, near (-4600, -7250). Let the lake shortcut run along the shore so the lake is the sight.
-7. **Summit Temple scale.** After the vantage shot, decide whether the end goal needs a taller crown or a beacon, to stand above Vesperhold and the Ossuary tower on the skyline.
-8. **Near-line legs (Gorge > Snow Refuge, Far Side > Caravan Descent, Kiln Works > Pass Foot, 39 to 43 s).** No new build; check them in the vantage shots first. One sightline to a landmark ahead is enough.
+2. **Gateway Glade > River Ravine (alternate, 60 s, nothing on it).** This is the first alternate a new player sees. Put a riverside stop at its middle, near (-2450, -2150): a ford with stepping stones and a mill or shrine. Or shorten the road to the 1,100 to 1,400 range.
+3. **Basin Cistern > Dune Ruin (optional, 58 s, nothing on it).** Put a caravan wreck or well at the midpoint, or move the Dune Ruin 600 studs nearer the cistern.
+4. **North Rim > Pass Foot (optional, 57 s, nothing on it).** Give the road a destination halfway, or cut it. It crosses the foothills gap (B1).
+5. **Watchpost > White Pass and Headwater Gorge > Watchpost (alternates, 47 s each).** One stop on Watchpost > White Pass, near (-4600, -7250).
+6. **Lake Margin > Headwater Gorge (shortcut, 45 s).** Let the shortcut run along the shore so the frozen lake is the sight.
+7. **Near-line main legs: Gorge > Snow Refuge (43 s), Far Side > Caravan Descent (41 s), Kiln Works > Pass Foot (39 s).** No new build. Check them in the vantage shots first; one sightline to a landmark ahead may be enough.
+
+### B. Empty areas, largest first
+
+1. **Saltreach to Ashen Stair foothills (area 1: 79 cells, 3,200 x 3,800 studs).** Put one landmark-scale structure halfway along Kiln Works > Pass Foot, near (-8400, -4050): a broken toll gate or way-fort, 60 to 80 studs tall, visible from the Kiln Works and from the Pass Foot. Together with A4, that covers the three roads crossing this gap.
+2. **Bellwood centre and Frostmere's south (area 2: 44 cells).** Check this after the forest's dressing outside the slice is counted. A2 covers its worst road.
+3. **Storm Crown approach (area 3: 28 cells).** Signs of the Wyrm along the 1,100-stud glen: shed scales, scorched rock, a wrecked camp. That builds anticipation before the face climb.
+4. **Frostmere lake and the Refuge's west (area 4) and Watchpost to White Pass (area 5).** These are covered by A1, A5 and A6.
+5. **Amberfall to the observatory road (area 6) and the Dune Ruin road (area 7).** Area 7 is covered by A3. Area 6 needs one stop on the 1,096-stud observatory road.
+
+### C. Sizes
+
+1. **Summit Temple.** At 160 studs it is smaller than Vesperhold (330), the Ossuary tower (343) and the Cliff Monastery (448). After the vantage shot, decide whether the end goal needs a taller crown or a beacon to own the skyline.
 
 Not flagged: the Amberfall legs and the forest main road (Glade > Bell Terrace > Bamboo Shrine > Cloister, 15 to 35 s empty runs), and the 180-stud antechamber threshold.
+
+## After the reset (19:00, 9 Dec)
+
+- A Studio vantage at gameplay height from the Gate Terrace down the arch axis, and the Glade view again with real tree crowns.
+- Count the forest dressing outside the slice, then rerun `tools/map_audit.py`.
+- The Underhall lights (next loop item). The Titan is not in `World.Bosses`, so `ArenaLighting` never lights the hall. Its floor rule (centre minus 20) would also put the braziers at Y 142, under the 154 floor. Planned lights, built with the Underhall in `OverworldService`:
+  - a spotlight down the oculus onto the dais
+  - eight warm wall sconces at floor +14
+  - a 3 x 3 grid of neutral fills at floor +18
+  - no green cast
+  The orchestrator approved this plan (9 Dec, about 11:20): a new `UnderhallLights` module and test own the lights. The orchestrator clears the `OverworldService` hook with the Titan session at the reset.
+- The Ossuary tower's emissive lantern glow, so the lanterns read from the arch at 770 studs.
