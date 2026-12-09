@@ -220,6 +220,25 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 | Studio multiplayer | 5e-2: boot 18.58 s, World 18.23 s | still owed, with the pressed-through two-player entry |
 | Device | none | deferred (mobile months away) |
 
+## 8. RootFollow: client follow for stepping NPC roots (9 Dec 2026; DARK, Studio check failed)
+
+- **Cause it targets.** Server-owned NPC roots reach the client in steps (Combat c19: the Titan at 25.6 changes a second,
+  worst 3.7 studs). That reads as judder.
+- **Change.** `src/client/Controllers/RootFollow.luau` (ce8ff2ce, 613c6a23). It is off unless the LocalPlayer attribute
+  `AsuraRootFollow` is true.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | n/a | the root, hitboxes and server timing are never written; limbs are untouched |
+| Local regression (Lune) | none | `test_root_follow` 51/0; verify_all SUCCESS twice (F1v, F1d) |
+| Studio single-client (F1s, `runs/1p-studio-2026-12-09-f1s.md`) | Titan: 12% of moving frames over 2x the expected step | **switched on: 67%, worst 7.44 studs, toes below the terrain. FAIL** |
+| Studio multiplayer / Device | none | none |
+
+- **Why it failed.** `CreatureMotion` resets the Titan's Weld.C1 each pass, which fights the offset. The replicated
+  velocity also stays at 10.99 studs/s through his stands, so the prediction overshoots about 2.2 studs at each stop.
+- **State.** Default off, so players see no change. Before it is switched on, it needs three changes: leave out joints
+  CreatureMotion or BossBones drive, use sampled velocity, and predict in the ground plane only.
+
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 
 Earlier reasoning, kept for the record:
