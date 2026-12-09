@@ -1,0 +1,303 @@
+{
+ "clips": {
+  "VenerableBaize_P1_Death": {
+   "bones": 33,
+   "clip": "Death",
+   "contacts": [
+    0.85,
+    1.7
+   ],
+   "keyframes": 52,
+   "length": 3.2,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action4",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_FeralClaws": {
+   "bones": 33,
+   "clip": "FeralClaws",
+   "contacts": [
+    0.9
+   ],
+   "keyframes": 52,
+   "length": 1.8,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_Idle": {
+   "bones": 32,
+   "clip": "Idle",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 4.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Idle",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_MeteorPounce": {
+   "bones": 33,
+   "clip": "MeteorPounce",
+   "contacts": [
+    2.1
+   ],
+   "keyframes": 63,
+   "length": 2.9,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_PostureBreak": {
+   "bones": 32,
+   "clip": "PostureBreak",
+   "contacts": [
+    0.55
+   ],
+   "keyframes": 31,
+   "length": 1.6,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action3",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_RidgeMaw": {
+   "bones": 33,
+   "clip": "RidgeMaw",
+   "contacts": [
+    1.15
+   ],
+   "keyframes": 45,
+   "length": 2.3,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_RunForward": {
+   "bones": 34,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 18,
+   "length": 0.56,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 6.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_StrafeLeft": {
+   "bones": 34,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 35,
+   "length": 1.2,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_StrafeRight": {
+   "bones": 34,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 36,
+   "length": 1.2,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_Strike": {
+   "bones": 31,
+   "clip": "Strike",
+   "contacts": [
+    0.5
+   ],
+   "keyframes": 32,
+   "length": 1.1,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_Transform": {
+   "bones": 33,
+   "clip": "Transform",
+   "contacts": [
+    1.55
+   ],
+   "keyframes": 63,
+   "length": 2.5,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action2",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_TurnLeft": {
+   "bones": 34,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": 50.0
+  },
+  "VenerableBaize_P1_TurnRight": {
+   "bones": 34,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": -50.0
+  },
+  "VenerableBaize_P1_WalkBackward": {
+   "bones": 33,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 45,
+   "length": 1.45,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.1,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_WalkForward": {
+   "bones": 33,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 40,
+   "length": 1.3,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_Idle": {
+   "bones": 32,
+   "clip": "Idle",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 4.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Idle",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_RunForward": {
+   "bones": 34,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 18,
+   "length": 0.56,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 6.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_StrafeLeft": {
+   "bones": 34,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 36,
+   "length": 1.2,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_StrafeRight": {
+   "bones": 34,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 35,
+   "length": 1.2,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_TurnLeft": {
+   "bones": 34,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": 50.0
+  },
+  "VenerableBaize_P2_TurnRight": {
+   "bones": 34,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": -50.0
+  },
+  "VenerableBaize_P2_WalkBackward": {
+   "bones": 33,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 45,
+   "length": 1.45,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.1,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_WalkForward": {
+   "bones": 33,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 40,
+   "length": 1.3,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.5,
+   "turn_rate": null
+  }
+ },
+ "layout": {
+  "lead": [
+   "model",
+   "RootPart"
+  ],
+  "source": "Assumed from the Titan, Wu and Wyrm skins (same GLB pipeline); probe Baize at B5."
+ },
+ "look": "VenerableBaize"
+}
