@@ -16,6 +16,9 @@ local Portrait = require(script.Parent.PortraitCamera)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 local Strike = require(Shared:WaitForChild("Simulation"):WaitForChild("StrikeGeometry") :: ModuleScript)
 local Clearance = require(script.Parent.CameraClearance)
+-- Optional, as in FighterAnimations: a test scene passes a Parent without RootFollow.
+local followSource: any = if typeof(script.Parent) == "Instance" then (script.Parent :: Instance):FindFirstChild("RootFollow") else nil
+local RootFollow: any = if followSource then require(followSource) else nil
 
 type WorldState = WorldState.WorldState
 type Entity = WorldState.Entity
@@ -195,13 +198,23 @@ end
 -- Lock-on
 -------------------------------------------------------------------------------------------------
 
+-- Where this client draws a fighter. An NPC's or boss's root arrives about 25 times a second; with RootFollow on its
+-- body is drawn between and ahead of those updates, and the lock point, the target pick and the aim follow the body the
+-- player sees. With the follow off, out of range or for a player, this is the replicated root. Lock range and break
+-- range stay on the replicated root.
+local function drawnPosition(entity: Entity): Vector3
+	local drawn = if RootFollow then RootFollow.drawnPosition(entity.Model) else nil
+	return drawn or (entity.Root :: BasePart).Position
+end
+Controller.drawnPosition = drawnPosition
+
 local function targetPoint(entity: Entity): Vector3?
 	local root = entity.Root
 	if not root then
 		return nil
 	end
 	local height = if entity.Boss then 2.4 else 1.2
-	return root.Position + Vector3.new(0, height, 0)
+	return drawnPosition(entity) + Vector3.new(0, height, 0)
 end
 
 function Controller.Candidates(self: CameraController): { Entity }
@@ -212,7 +225,7 @@ function Controller.Candidates(self: CameraController): { Entity }
 		if self.State:IsHostile(entity) and self.State:IsAlive(entity) and entity.Root then
 			local root = entity.Root :: BasePart
 			if (root.Position - origin).Magnitude <= LOCK_RANGE then
-				local _, onScreen = self.Camera:WorldToViewportPoint(root.Position)
+				local _, onScreen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
 				if onScreen then
 					table.insert(list, entity)
 				end
@@ -243,8 +256,7 @@ function Controller.ToggleLock(self: CameraController)
 	local best: Entity? = nil
 	local bestScore = math.huge
 	for _, entity in self:Candidates() do
-		local root = entity.Root :: BasePart
-		local screen = self.Camera:WorldToViewportPoint(root.Position)
+		local screen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
 		local score = (Vector2.new(screen.X, screen.Y) - center).Magnitude + screen.Z * 4
 		if score < bestScore then
 			best, bestScore = entity, score
@@ -265,12 +277,12 @@ function Controller.SwitchTarget(self: CameraController, side: number)
 	if now - self.LastSwitch < SWITCH_COOLDOWN then
 		return
 	end
-	local origin = self.Camera:WorldToViewportPoint((current.Root :: BasePart).Position)
+	local origin = self.Camera:WorldToViewportPoint(drawnPosition(current))
 	local best: Entity? = nil
 	local bestGap = math.huge
 	for _, entity in self:Candidates() do
 		if entity.Id ~= current.Id then
-			local screen = self.Camera:WorldToViewportPoint((entity.Root :: BasePart).Position)
+			local screen = self.Camera:WorldToViewportPoint(drawnPosition(entity))
 			local dx = screen.X - origin.X
 			if dx * side > 0 and math.abs(dx) < bestGap then
 				best, bestGap = entity, math.abs(dx)

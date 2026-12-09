@@ -210,6 +210,12 @@ Found in Studio turn c19: on a reserved site a boss's warnings were drawn at Y 0
 - Local: `tools/test_boss_pacing.luau` 88/0. The three blocks are cut from AIService and run on stubs (11 new checks); undoing each of the three changes failed it. Ten related suites pass (twins court, monastery, orders, iron bull, boss depart, allowed, hazard cancel, root ownership, live world mechanics, grave robbers).
 - Studio: not run. Owed: two Twins lunging and walking together, on a recording.
 
+### Lock and aim follow the drawn body (9 Dec, with perf-lag's RootFollow)
+
+- `CameraController.drawnPosition(entity)`: `RootFollow.drawnPosition(model)` when the follow draws that NPC or boss, else the replicated root. The lock point, the target pick and switch (screen positions), and `InputController`'s attack aim, flank aim and strike-aim hold read it. Lock range and break range stay on the replicated root. The follow is dark (off unless the LocalPlayer attribute `AsuraRootFollow` is true), so nothing changes for players today.
+- Local: `tools/test_omni_combat.luau` 115/0 (7 new checks; the function is cut from the source and run on stubs, and dropping the drawn read failed it). Camera frame 31/0, camera shake 7/0, input map 589/0, threat code 54/0, root follow 51/0.
+- Studio: not run. Owed with perf-lag's F1s: lock ring and aim on a walking Titan with the follow on, and an NPC that stops dead.
+
 ### The boss bar after a boss is removed (9 Dec, from the c19 critique)
 
 Not a path a player can reach. The bar goes up on `BossIntro` and comes down on `BossDefeated`, `BossReset` or `BossParticipantLeft`. Every end of a WorldService fight sends one: a fallen or respawning participant, a reset, a victory, teardown. A participant who walks out of bounds is teleported back inside. The c19 harness called `AI.SpawnBoss` and `AI.DespawnBoss` directly, which starts no fight and sends no end cue. No code changed. Left for the HUD owner to judge: drop the bar when the boss entity has been absent from the client's state for a few seconds.

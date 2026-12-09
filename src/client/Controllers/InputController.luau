@@ -439,13 +439,13 @@ function Controller.AttackDirection(self: InputController): Vector3
 				end
 			end
 			local m = humanoid.MoveDirection
-			local toLock = (target.Root :: BasePart).Position - root.Position
+			local toLock = CameraController.drawnPosition(target) - root.Position -- the body as drawn (RootFollow), else the root
 			local x, z = Strike.flankAim(m.X, m.Z, others, toLock.X, toLock.Z)
 			if x and z then
 				return Vector3.new(x, 0, z)
 			end
 		end
-		local d = (target.Root :: BasePart).Position - root.Position
+		local d = CameraController.drawnPosition(target) - root.Position
 		if Vector3.new(d.X, 0, d.Z).Magnitude > 0.1 then
 			return Vector3.new(d.X, 0, d.Z).Unit
 		end
@@ -474,7 +474,7 @@ function Controller.FaceAttack(self: InputController, x: number, z: number)
 	local state = if snapshot then snapshot.State else "Idle"
 	-- Locked on, a strike sent at another foe keeps the body there; the camera's body turn would pull it back.
 	local target = self.Camera:LockedEntity()
-	local toLock = if target and target.Root then (target.Root :: BasePart).Position - root.Position else nil
+	local toLock = if target and target.Root then CameraController.drawnPosition(target) - root.Position else nil
 	local lock = if toLock then Strike.yaw(toLock.X, toLock.Z) else nil
 	self.Camera:HoldStrikeAim(if lock and Strike.offLock(aim, lock) then aim else nil)
 	-- A strike out of a dodge goes where it is pointed (the server's aimStrike agrees), so the body turns at once.
