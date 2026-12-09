@@ -17,7 +17,7 @@ import bpy
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-SRC, OUT = Path(argv[0]), Path(argv[1])
+SRC, OUT = Path(argv[0]).resolve(), Path(argv[1]).resolve()  # absolute: Blender saves a relative render path under the drive root
 OUT.mkdir(parents=True, exist_ok=True)
 W = json.loads(SRC.read_text(encoding="utf-8"))
 F, G, HG = W["Frame"], W["Grid"], W["Heights"]

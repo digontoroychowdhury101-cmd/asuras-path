@@ -73,5 +73,21 @@ do
 	check("a depart before the start is the old glide", math.abs(at(0.5).X - 10) < 1e-4)
 end
 
+-- 4. Twin spacing (9 Dec recording: both Twins lunged together and landed on one spot). A lunge flanks where its partner
+-- will stand: the partner's landing mark from the moment its flight is planned, its root again once it has landed.
+do
+	Motion.cancel(7) -- section 3 left a flight under way
+	local e = stand(FROM)
+	check("a body with no flight stands where its root is", (Motion.standing(e) - FROM).Magnitude < 1e-4)
+	Motion.begin(7, "Lunge", TO, 0, 1, nil, nil, 0.6)
+	check("through the planted anticipation it will stand on its landing mark", (Motion.standing(e) - TO).Magnitude < 1e-4)
+	at(0.8)
+	check("in flight it will stand on its landing mark", (Motion.standing(e) - TO).Magnitude < 1e-4)
+	at(1)
+	check("landed, it stands where its root is", (Motion.standing(e) - e.Root.Position).Magnitude < 1e-4)
+	local source = (require("@lune/fs") :: any).readFile("src/server/Services/BossMotion.luau")
+	check("a lunge flanks the partner's landing mark, not its take-off point", string.find(source, "local o = Motion.standing(partner)", 1, true) ~= nil)
+end
+
 print(string.format("boss depart: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss depart regression failed") end

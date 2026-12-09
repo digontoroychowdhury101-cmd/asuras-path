@@ -1,0 +1,74 @@
+{
+ "vantage1_glade_to_bellterrace": {
+  "Player": [
+   -2210,
+   59.3,
+   -1440
+  ],
+  "Target": [
+   -3000,
+   180.0,
+   -2000
+  ],
+  "DistanceToTarget": 968
+ },
+ "vantage2_bambooshrine_to_frostmere": {
+  "Player": [
+   -2600,
+   220.9,
+   -3660
+  ],
+  "Target": [
+   -2010,
+   413.0,
+   -4720
+  ],
+  "DistanceToTarget": 1213
+ },
+ "vantage3_overlook_across_ravine": {
+  "Player": [
+   -5600,
+   298.4,
+   -3150
+  ],
+  "Target": [
+   -6400,
+   335.1,
+   -3400
+  ],
+  "DistanceToTarget": 838
+ },
+ "vantage4_snowrefuge_to_vesperhold": {
+  "Player": [
+   -3400,
+   620.3,
+   -6440
+  ],
+  "Target": [
+   -2700,
+   670.8,
+   -6400
+  ],
+  "DistanceToTarget": 701
+ },
+ "vantage5_mountainrefuge_to_summit": {
+  "Player": [
+   -7750,
+   995.0,
+   -6540
+  ],
+  "Target": [
+   -7200,
+   1615.7,
+   -8100
+  ],
+  "DistanceToTarget": 1654
+ },
+ "Objects": {
+  "COL_Terrain": 2,
+  "COL_Landmarks": 26,
+  "COL_Arenas": 5,
+  "COL_Props": 5004,
+  "COL_Markers": 38
+ }
+}

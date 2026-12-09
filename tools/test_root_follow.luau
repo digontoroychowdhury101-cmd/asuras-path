@@ -200,6 +200,7 @@ end
 -- 8. Dark until F1s. A client with stub services: the switch is the LocalPlayer attribute AsuraRootFollow. Off, the gate
 -- starts nothing and no joint moves; on, a body on an AnimationConstraint rig (Studio's R15 joints) follows; off again,
 -- every joint is back on its base; an error inside the frame stands the follow down without reaching the caller.
+-- drawnPosition gives the drawn body only while the follow runs, and nil otherwise, so callers keep the root.
 do
 	local attributes: { [string]: any } = {}
 	local player = { GetAttribute = function(_, k) return attributes[k] end }
@@ -243,6 +244,7 @@ do
 	walk(30)
 	check("off: no follow made", holder.Follow == nil and connected == 0)
 	check("off: the root joint is identical", a0.CFrame == base)
+	check("off: drawnPosition is nil for the model and its root", live.drawnPosition(model) == nil and live.drawnPosition(root) == nil)
 
 	attributes.AsuraRootFollow = true
 	walk(30)
@@ -250,10 +252,23 @@ do
 	check("on: the AnimationConstraint rig's body is offset between updates", a0.CFrame ~= base)
 	check("on: no 'no root joint' warning on an AnimationConstraint rig", #warnings == 0)
 
+	-- drawnPosition (Combat, for camera lock and aim): where the body is drawn this frame, read-only.
+	local before = root.CFrame
+	local drawn = live.drawnPosition(model)
+	local shown = (root.CFrame * (a0.CFrame * base:Inverse())).Position -- the offset the joint really carries
+	check("drawnPosition: the model gives the drawn body", drawn ~= nil and (drawn - shown).Magnitude < 1e-4)
+	check("drawnPosition: it differs from the replicated root between updates", drawn ~= nil and (drawn - root.Position).Magnitude > 1e-3)
+	check("drawnPosition: the root part gives the same point", live.drawnPosition(root) == drawn)
+	check("drawnPosition: reading it never moves the root", root.CFrame == before)
+	local stranger = Instance.new("Model"); stranger.Parent = model.Parent
+	check("drawnPosition: nil for a limb, a fighter it does not draw, nil and a non-Instance",
+		live.drawnPosition(torso) == nil and live.drawnPosition(stranger) == nil and live.drawnPosition(nil) == nil and live.drawnPosition("Titan" :: any) == nil)
+
 	attributes.AsuraRootFollow = nil
 	live.gate(holder, state, nil)
 	check("off again: follow gone, frame hook dropped", holder.Follow == nil and #frames == 0)
 	check("off again: the root joint is back on its base", a0.CFrame == base)
+	check("off again: drawnPosition is nil", live.drawnPosition(model) == nil)
 
 	-- An error inside the frame: reported once, follow stands down, joints restored, the caller untouched.
 	attributes.AsuraRootFollow = true
@@ -263,6 +278,7 @@ do
 	check("guard: an error in the frame never reaches the caller", ok)
 	check("guard: the follow stood down and warned", holder.Follow.Failed == true and #warnings >= 1)
 	check("guard: joints restored after the failure", a0.CFrame == base)
+	check("guard: drawnPosition is nil once the follow stood down", live.drawnPosition(model) == nil)
 	live.gate(holder, state, nil)
 	check("guard: a failed follow stays down while the switch stays on", holder.Follow == nil and holder.FollowFailed == true)
 

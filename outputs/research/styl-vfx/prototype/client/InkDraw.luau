@@ -37,7 +37,11 @@ Draw.Counts = { Drawn = 0, Parts = 0, Emitters = 0, Shakes = 0, Beams = 0 }
 local TEX = "rbxasset://textures/asuras/kit/"
 local T = {
 	-- Long tapered needles for the burst and the ridge (the kit's notched shards read as arrow cursors on a Beam).
-	Shards = { TEX .. "needle_strip_inked.png" },
+	-- No-cartoon audit (creator, 9 Dec: "vfx should not look cartoonish by any means"): every *_inked texture and the
+	-- toon smoke sheet are gone. Readability by day comes from a soft dark body behind the glow (VFX_STANDARD rule 9).
+	-- The soft textures are our own (work/styl-vfx/soft_textures.py).
+	Shards = { TEX .. "needle_strip.png" },
+	SoftBand = TEX .. "soft_band.png",
 	ShardParticle = TEX .. "shard_c.png",
 	CrescentCore = TEX .. "slash_crescent_core.png",
 	CrescentRim = TEX .. "slash_crescent_rim.png",
@@ -46,30 +50,31 @@ local T = {
 	Flare = TEX .. "flare4.png",
 	Streak = TEX .. "spark_streak.png",
 	Cracks = TEX .. "crack_decal.png",
-	Crater = TEX .. "ink_splash.png",
-	Smoke = TEX .. "smoke_toon_4x4.png",
+	Crater = TEX .. "ink_splash_soft.png",
+	Smoke = TEX .. "smoke_puff_soft_4x4.png",
 	Spiral = TEX .. "spiral.png",
 	-- v7: the star stamp read as a black stamp; an irregular brush splash replaces it.
-	Star = TEX .. "ink_splash.png",
+	Star = TEX .. "ink_splash_soft.png",
 	-- v8: swirl_shell.png is opaque grey to its edges (the faint square card behind the dome, agy f_026); the spiral
 	-- texture, clear at its edges, carries the dome's inner swirl.
 	Bubble = TEX .. "spiral.png",
 	-- v7b: the glassy dome's fresnel rim (clear centre), and a soft glow line for the wave's trailing bands.
 	BubbleRim = TEX .. "bubble_rim.png",
 	LineGlow = TEX .. "slash_line_glow.png",
-	ImpactStar = TEX .. "impact_star_inked.png",
+	ImpactStar = TEX .. "impact_star.png",
 	-- Tier-2 redraw (9 Dec): a and b read faint on a pale sky, so the crawl uses the thicker cores of c and d.
 	Lightning = { TEX .. "lightning_c.png", TEX .. "lightning_d.png", TEX .. "lightning_c.png", TEX .. "lightning_d.png" },
 	Seal = TEX .. "seal_decal.png",
-	SealInk = TEX .. "seal_decal_inked.png",
+
 	GlowDisc = TEX .. "glow_disc.png",
 	Wisp = TEX .. "smoke_wisp_4x4.png",
-	RingInk = TEX .. "shock_ring_inked.png",
+	RingSoft = TEX .. "shock_ring.png",
 	-- v6 kit (18:48): the dense spiky impact star, the bold crack plate, the broken wave ring and the shard sprites.
 	ImpactPlain = TEX .. "impact_star.png",
 	CracksGlow = TEX .. "crack_decal_glow.png",
 	RingBroken = TEX .. "shock_ring_broken.png",
-	ShardSprites = { TEX .. "shard_a_inked.png", TEX .. "shard_b_inked.png", TEX .. "shard_c_inked.png" },
+	ShardSprites = { TEX .. "shard_a.png", TEX .. "shard_b.png", TEX .. "shard_c.png" },
+	BrushSoft = TEX .. "brush_stroke_soft.png",
 }
 local LIFT = 0.05
 local HEAD_HEIGHT = 9
@@ -136,11 +141,12 @@ end
 
 -- A beam between two attachments of its own on `base`.
 type Strip = { A0: Attachment, A1: Attachment, Beam: Beam }
-type SpikeLayer = { Material: Enum.Material, Width: number, Length: number, Thick: number, Transparency: number, At: number?, Tip: boolean? }
+type SpikeLayer = { Material: Enum.Material, Width: number, Length: number, Thick: number, Transparency: number, At: number?, Tip: boolean?, Blend: boolean? }
 type Spike = {
 	Parts: { { Part: BasePart, Layer: number, Rot: number, Side: number } },
 	Layers: { SpikeLayer },
 	HaloFrom: number,
+	Tone: Color3,
 	Angle: number,
 	Width: number,
 	Height: number,
@@ -358,11 +364,12 @@ function Draw.new(options: Options): (cue: any) -> any
 		})
 		-- v4 (orchestrator 17:45, fix 2): a warning seal at the true hit radius from the first windup frame (ink seal under an
 		-- ember seal), and an inked ring closing inward that reaches the impact zone at the moment of impact.
+		-- No-cartoon audit: the ring is the plain glow ring, and the inked seal under the glow is a soft shadow pool.
 		local closing = strip(base, "ClosingRing", {
-			Texture = T.RingInk, Color = ColorSequence.new(EMBER), LightEmission = 1, LightInfluence = 0, Brightness = 3, ZOffset = 0.5,
+			Texture = T.RingSoft, Color = ColorSequence.new(EMBER), LightEmission = 1, LightInfluence = 0, Brightness = 3, ZOffset = 0.5,
 		})
-		local sealInk = strip(base, "SealInk", {
-			Texture = T.SealInk, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 0.12,
+		local sealInk = strip(base, "SealShadow", {
+			Texture = T.GlowDisc, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 0.12,
 		})
 		local sealGlow = strip(base, "SealGlow", {
 			Texture = T.Seal, Color = ColorSequence.new(EMBER), LightEmission = 1, LightInfluence = 0, Brightness = 2, ZOffset = 0.3,
@@ -403,17 +410,21 @@ function Draw.new(options: Options): (cue: any) -> any
 		-- v8 (orchestrator 01:09): the radius tell. The spiral reads as a small danger area, so the cue's true radius gets
 		-- a soft ring: a sumi-ink band 1 stud wide over a wider, faint ember band whose outer stud shows as the edge, both
 		-- untextured smooth arcs (nothing thinner than a stud), always dimmer than the spiral.
+		-- No-cartoon audit: both arcs carry the soft band texture (a bell across the width, no hard edge), so the ink is a
+		-- soft shadow under a soft ember glow rather than a flat band; each is drawn 1.7 times wider to keep its weight.
 		local TELL_SEGMENTS = 16
 		local tellInk: { Strip } = {}
 		local tellEdge: { Strip } = {}
 		for i = 1, TELL_SEGMENTS do
 			table.insert(tellInk, strip(base, "TellInk" .. i, {
-				Width0 = 1, Width1 = 1, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, Segments = 10, ZOffset = 0.2,
+				Texture = T.SoftBand, Width0 = 1.7, Width1 = 1.7, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0,
+				Segments = 10, ZOffset = 0.2,
 			}))
 			-- v9 (agy note a): a flat band seen almost edge-on aliased to one pixel on the far arc, so the ember edge is a
 			-- camera-facing line 0.8 studs wide just above the ground: the same thickness near and far.
 			table.insert(tellEdge, strip(base, "TellEdge" .. i, {
-				Width0 = 0.8, Width1 = 0.8, FaceCamera = true, Color = ColorSequence.new(EMBER_SWATCH), LightEmission = 0.4, LightInfluence = 0,
+				Texture = T.SoftBand, Width0 = 1.4, Width1 = 1.4, FaceCamera = true, Color = ColorSequence.new(EMBER_SWATCH), LightEmission = 0.4,
+				LightInfluence = 0,
 				Brightness = 1, Segments = 10, ZOffset = 0.15,
 			}))
 		end
@@ -478,7 +489,8 @@ function Draw.new(options: Options): (cue: any) -> any
 		})
 
 		local flick = strip(base, "SumiFlick", {
-			Texture = T.Brush, FaceCamera = true, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 4,
+			-- No-cartoon audit: a feathered sumi wash for its one or two frames, not a hard-edged stroke.
+			Texture = T.BrushSoft, FaceCamera = true, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 4,
 		})
 		-- v9: within the 26-stud card cap (was 36 long).
 		flick.A0.Position, flick.A1.Position = Vector3.new(-12, 2.5, 0), Vector3.new(12, 9, 0)
@@ -536,14 +548,16 @@ function Draw.new(options: Options): (cue: any) -> any
 			-- Local Y runs along the needle.
 			local frame = CFrame.fromMatrix(at, outward:Cross(Vector3.yAxis).Unit, dir)
 			table.insert(shards, {
-				Sheath = strip(base, "NeedleSheath" .. i, {
-					Texture = T.LineGlow, FaceCamera = true, Color = ColorSequence.new(EMBER), LightEmission = 1, LightInfluence = 0,
-					Brightness = 4, ZOffset = 0,
+				-- No-cartoon audit (creator, 9 Dec): the opaque ink stroke inside each needle read as line work. Each needle is
+				-- now a bright soft core (HOT at the root to ember) over a wider, translucent soft smoke body: value contrast
+				-- by day with no hard edge. The strips are coplanar and sort by their centres, so a ZOffset gap keeps the glow
+				-- drawn over the body; 0.6 studs (1.5 pushed the glow out beside the body on tilted needles, v10c stills).
+				Sheath = strip(base, "NeedleGlow" .. i, {
+					Texture = T.SoftBand, FaceCamera = true, Color = ColorSequence.new(HOT, EMBER), LightEmission = 1, LightInfluence = 0,
+					Brightness = 1.8, ZOffset = 0.6,
 				}),
-				-- The two strips are coplanar and sort by their centres, which differ along a needle tilted toward the
-				-- camera; a 1.5-stud ZOffset gap keeps the ink drawn over the glow on every needle (sandbox check, 02:25).
-				Core = strip(base, "NeedleCore" .. i, {
-					FaceCamera = true, Color = ColorSequence.new(NEEDLE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 1.5,
+				Core = strip(base, "NeedleBody" .. i, {
+					Texture = T.SoftBand, FaceCamera = true, Color = ColorSequence.new(NEEDLE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 0,
 				}),
 				Frame = frame,
 				Length = 16 + rand() * 8,
@@ -560,6 +574,20 @@ function Draw.new(options: Options): (cue: any) -> any
 		-- glow, wider than the spike), so only the silhouette's edges glow, cooling to ash.
 		local SPIKE_LAYERS: { SpikeLayer } = {
 			{ Material = Enum.Material.SmoothPlastic, Width = 1, Length = 1, Thick = 0.5, Transparency = 0 },
+		}
+		-- v10: brush flicks for the wave ridge (and, v10 polish, a third of the crater shards): a translucent ink-wash body
+		-- and an opaque tip over the top third that cools from ember swatch to ash.
+		-- v10 polish (agy and the orchestrator): the tip showed striped banding and a hard seam mid-shaft. Each layer is a
+		-- cone nested a little outside the one below (no shared faces, so nothing z-fights into stripes), and a half-tone
+		-- blend layer from 0.48 of the height eases the body into the tip.
+		local FLICK_LAYERS: { SpikeLayer } = {
+			{ Material = Enum.Material.SmoothPlastic, Width = 1, Length = 1, Thick = 0.22, Transparency = 0.42 },
+			{ Material = Enum.Material.SmoothPlastic, Width = 0.55, Length = 0.52, Thick = 0.26, Transparency = 0.2, At = 0.48, Blend = true },
+			{ Material = Enum.Material.SmoothPlastic, Width = 0.4, Length = 0.36, Thick = 0.3, Transparency = 0, At = 0.64, Tip = true },
+		}
+		local washInk = Color3.fromHex("2A2E33")
+		local ROCK_LAYERS: { SpikeLayer } = {
+			{ Material = Enum.Material.Slate, Width = 1, Length = 1, Thick = 0.5, Transparency = 0 },
 		}
 		local function vary(mean: number): number
 			return mean * (0.7 + 0.6 * rand())
@@ -589,7 +617,7 @@ function Draw.new(options: Options): (cue: any) -> any
 				Brightness = 0.9,
 			})
 			return {
-				Parts = list, Layers = style, HaloFrom = 0, Angle = angle, Width = width, Height = height, Lean = lean, Phase = phase, Ring = 0,
+				Parts = list, Layers = style, HaloFrom = 0, Tone = body, Angle = angle, Width = width, Height = height, Lean = lean, Phase = phase, Ring = 0,
 				Twist = rand() * math.pi / 2, Halo = halo,
 			}
 		end
@@ -620,6 +648,8 @@ function Draw.new(options: Options): (cue: any) -> any
 					w.Transparency = L.Transparency
 					if L.Tip then
 						w.Color = EMBER_SWATCH:Lerp(ASH, cool)
+					elseif L.Blend then
+						w.Color = sp.Tone:Lerp(EMBER_SWATCH:Lerp(ASH, cool), 0.45)
 					end
 				end
 			end
@@ -639,9 +669,23 @@ function Draw.new(options: Options): (cue: any) -> any
 		-- average, each varied about 30 percent, leaning 15-30 degrees.
 		local craterShards: { Spike } = {}
 		local craterCount = if reduced then 6 else 9
+		-- v10 polish (orchestrator): the shards read as identical cones. They now take turns between three builds (a tall
+		-- thin flick with the ridge's cooled tip, a mid blade, a broken stub), with wider jitter round the ring, in lean
+		-- (10-40 degrees) and in ring radius (6-13 studs).
 		for i = 1, craterCount do
-			local sp = spike("CraterShard" .. i, (i - 1) / craterCount * 2 * math.pi + (rand() - 0.5) * 0.35, vary(1.6), vary(5), math.rad(15 + rand() * 15), 0)
-			sp.Ring = 7 + rand() * 5
+			local kind = (i - 1) % 3
+			local width = if kind == 0 then vary(1.0) elseif kind == 1 then vary(1.7) else vary(2.6)
+			local height = if kind == 0 then vary(6.5) elseif kind == 1 then vary(4.5) else vary(2.2)
+			local angle = (i - 1) / craterCount * 2 * math.pi + (rand() - 0.5) * 0.5
+			-- v10c sandbox stills (11:18): near-black SmoothPlastic blades and stubs read as flat black arrowheads, so they are
+			-- lit Slate in a mid stone tone: the sun shades their faces and the material gives them a surface.
+			local sp = spike("CraterShard" .. i, angle, width, height, math.rad(10 + rand() * 30), 0,
+				if kind == 0 then FLICK_LAYERS else ROCK_LAYERS,
+				if kind == 0 then washInk:Lerp(COLD_INK, 0.5 * rand()) else stone:Lerp(Color3.fromRGB(128, 120, 110), 0.35 + 0.3 * rand()))
+			if kind == 0 then
+				sp.HaloFrom = 0.6
+			end
+			sp.Ring = 6 + rand() * 7
 			table.insert(craterShards, sp)
 		end
 
@@ -669,7 +713,7 @@ function Draw.new(options: Options): (cue: any) -> any
 			Rotation = NumberRange.new(0),
 		})
 
-		-- v6: shard sprites flung outward and low along the ground at the impact (inked for daylight).
+		-- v6: shard sprites flung outward and low along the ground at the impact (plain sprites since the no-cartoon audit).
 		local flung: { ParticleEmitter } = {}
 		local flingCount = if reduced then 5 else 9
 		for i = 1, flingCount do
@@ -692,14 +736,14 @@ function Draw.new(options: Options): (cue: any) -> any
 
 		-- The one-frame release ring at contact.
 		local spikeRing = strip(base, "SpikeRing", {
-			Texture = TEX .. "spike_ring_inked.png", Color = ColorSequence.new(HOT), LightEmission = 1, LightInfluence = 0, Brightness = 4, ZOffset = 0.6,
+			Texture = TEX .. "spike_ring.png", Color = ColorSequence.new(HOT), LightEmission = 1, LightInfluence = 0, Brightness = 4, ZOffset = 0.6,
 		})
 		-- Ink partner under the glowing cracks.
 		local crackInk = strip(base, "CrackInk", {
 			Texture = T.Cracks, Color = ColorSequence.new(BRONZE_INK), LightEmission = 0, LightInfluence = 0, ZOffset = 0.25,
 		})
 
-		-- Emitters at the feet: toon dust, sparks and flakes.
+		-- Emitters at the feet: dust, sparks and flakes. The dust is the soft simulated puff (no-cartoon audit).
 		local feet = part("Feet", model)
 		feet.Transparency = 1
 		feet.Size = Vector3.new(6, 0.2, 6)
@@ -752,7 +796,7 @@ function Draw.new(options: Options): (cue: any) -> any
 		emberDisc.CFrame = centre
 		embers.Parent = emberDisc
 		-- v9 (orchestrator v8 check, item 4): the settle wisps read as thin white scribbles in daylight and outlived the
-		-- planned end. They are soft toon-smoke cards in smoky ink (#2A2E33, agy note d), faded in and out, half lit so the sun
+		-- planned end. They are soft smoke cards (the simulated puff since the no-cartoon audit) in smoky ink (#2A2E33, agy note d), faded in and out, half lit so the sun
 		-- cannot whiten them; a few #FFB066 embers rise with them.
 		local wisps = emitter(emberDisc, {
 			Texture = T.Smoke, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
@@ -801,20 +845,27 @@ function Draw.new(options: Options): (cue: any) -> any
 				Texture = T.RingBroken, Color = ColorSequence.new(BRONZE_INK, ASH), LightEmission = 0, LightInfluence = 0, Brightness = 1, ZOffset = 1.3,
 			})
 			local subs = if reduced then 2 else 3
+			local LINE_TAIL = Color3.fromHex("E07B2A")
 			for n, shape in Kit.brushStrokes(if reduced then 4 else 5, subs, rand) do
 				local line, wash = {}, {}
 				for j = 1, subs do
 					table.insert(line, strip(base, "BandLine" .. n .. "_" .. j, {
-						Color = ColorSequence.new(EMBER:Lerp(EMBER_SWATCH, (j - 1) / subs), EMBER:Lerp(EMBER_SWATCH, j / subs)),
-						LightEmission = 0.6, LightInfluence = 0, Brightness = 1.4, Segments = 8, ZOffset = 1.25,
+						-- v10 polish (agy and the orchestrator): the line read pale cream-gold; warmer (#FFB066 head to #E07B2A
+						-- tail) and with less bloom.
+						-- No-cartoon audit: the soft band texture makes the line a soft band of light, not a drawn line.
+						Texture = T.SoftBand,
+						Color = ColorSequence.new(EMBER:Lerp(LINE_TAIL, (j - 1) / subs), EMBER:Lerp(LINE_TAIL, j / subs)),
+						LightEmission = 0.4, LightInfluence = 0, Brightness = 1.4, Segments = 8, ZOffset = 1.25,
 					}))
 				end
 				for k = 1, #WASH_LAYERS do
 					local list = {}
 					for j = 1, subs do
 						table.insert(list, strip(base, "BandWash" .. n .. "_" .. k .. "_" .. j, {
-							Color = ColorSequence.new(COLD_INK), LightEmission = 0, LightInfluence = 0, Brightness = 1, Segments = 8,
-							ZOffset = 1.15 - k * 0.05,
+							-- No-cartoon audit: soft-edged and overlapping (drawn 1.7 times their share), so the layers blend
+							-- into one wash instead of stepping like cel bands.
+							Texture = T.SoftBand, Color = ColorSequence.new(COLD_INK), LightEmission = 0, LightInfluence = 0, Brightness = 1,
+							Segments = 8, ZOffset = 1.15 - k * 0.05,
 						}))
 					end
 					wash[k] = list
@@ -824,11 +875,6 @@ function Draw.new(options: Options): (cue: any) -> any
 			-- v10 (item 4): the ridge is 7 brush flicks (4 reduced), half v9's count and thinner: a translucent ink-wash body
 			-- leaning 30-45 degrees out along the travel, and an opaque tip over its top third that cools from ember swatch
 			-- to ash while the flick holds (KitTimeline.flick: a 0.15 s rise, staggered round the ring by phase).
-			local FLICK_LAYERS: { SpikeLayer } = {
-				{ Material = Enum.Material.SmoothPlastic, Width = 1, Length = 1, Thick = 0.22, Transparency = 0.42 },
-				{ Material = Enum.Material.SmoothPlastic, Width = 0.36, Length = 0.36, Thick = 0.3, Transparency = 0, At = 0.64, Tip = true },
-			}
-			local washInk = Color3.fromHex("2A2E33")
 			local count = if reduced then 4 else 7
 			for i = 1, count do
 				local sp = spike("Ridge" .. i, (i - 1) / count * 2 * math.pi + (rand() - 0.5) * 0.4, vary(0.9), vary(6), math.rad(30 + rand() * 15), rand(),
@@ -849,7 +895,7 @@ function Draw.new(options: Options): (cue: any) -> any
 					EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(30, 30),
 					Speed = NumberRange.new(8, 16), Lifetime = NumberRange.new(0.18, 0.38),
 					Size = seq({ { 0, 0.45 }, { 1, 0.1 } }), Transparency = seq({ { 0, 0.1 }, { 1, 1 } }),
-					Color = ColorSequence.new(EMBER, EMBER_SWATCH), LightEmission = 0.8, LightInfluence = 0, Brightness = 1.6,
+					Color = ColorSequence.new(EMBER, Color3.fromHex("E07B2A")), LightEmission = 0.5, LightInfluence = 0, Brightness = 1.4,
 					Drag = 3, Acceleration = Vector3.new(0, 8, 0), Rate = 4,
 				}))
 				-- v10 (merged v9 reviews): the tan wisp dust riding the front read as dry-grass scribbles inside the band
@@ -923,15 +969,18 @@ function Draw.new(options: Options): (cue: any) -> any
 			cueLast = CuePlayer.step(cues, cueLast, after, centre.Position)
 			-- v7 (fix 3): the quiet beat. Over the last 0.15 s before impact everything but the gather core and the
 			-- pillar's thin line dims out, so the frame before the hit is dark and still.
-			local quiet = if after < 0 and after > -Kit.DipSeconds then -after / Kit.DipSeconds else 1
+			-- v10 polish: front-loaded (Kit.hush): starts on the Slam_Drop cue at -0.15 s and is at 15 percent by -0.09 s.
+			-- `quiet` scales the windup emitters' rates the same way, to nothing.
+			local hush = Kit.hush(after)
+			local quiet = (hush - Kit.HushFloor) / (1 - Kit.HushFloor)
 
 			-- Gather and light.
 			-- Capped so the impact never pools a tint across the ground.
-			light.Brightness = f.Light * 0.45 * (if after < 0 then 0.15 + 0.85 * quiet ^ 3 else 1)
+			light.Brightness = f.Light * 0.45 * (if after < 0 then hush else 1)
 			light.Range = math.min(f.LightRange, 16)
 			gather.Rate = if after < 0 then (10 + 90 * f.Gather * f.Gather) * density * alive * quiet else 0
 			gather.Enabled = after < 0 and alive > 0.05
-			local hg = if after < 0 then (0.25 + 0.75 * s.Fill) * alive * (0.15 + 0.85 * quiet ^ 3) else 0
+			local hg = if after < 0 then (0.25 + 0.75 * s.Fill) * alive * hush else 0
 			if hg > 0.01 then
 				local hr = 2 + 5 * s.Fill * s.Fill
 				for n, st in { headGlow, headCore } do
@@ -956,7 +1005,7 @@ function Draw.new(options: Options): (cue: any) -> any
 					st.A1.CFrame = turn * CFrame.fromMatrix(Vector3.new(sealHalf, 0.03, 0), Vector3.xAxis, Vector3.zAxis)
 					st.Beam.Width0, st.Beam.Width1 = sealHalf * 2, sealHalf * 2
 				end
-				showBeam(sealInk.Beam, NumberSequence.new(1 - 0.16 * sealShown))
+				showBeam(sealInk.Beam, NumberSequence.new(1 - 0.3 * sealShown))
 				showBeam(sealGlow.Beam, NumberSequence.new(1 - sealShown * (0.03 + 0.16 * s.Fill ^ 3)))
 				sealGlow.Beam.Brightness = 0.6 + 1.6 * s.Fill ^ 3
 			else
@@ -966,9 +1015,7 @@ function Draw.new(options: Options): (cue: any) -> any
 			hideBeam(closing.Beam)
 			-- Vertical presence: a faint pillar, ink streaks drawn up and in, embers rising. v8: the pillar dims to 15 percent
 			-- over the quiet beat and is cut at impact.
-			-- v10 (agy c): eased so the dip is mostly done early in the 0.15 s (v9's linear dip was still at 72 percent
-			-- two thirds of the way in); the hammer light and the gather dim with it.
-			local hush = 0.15 + 0.85 * quiet ^ 3
+			-- v10 (agy c): the hammer light and the gather dim with it (hush, above).
 			if after < 0 and alive > 0.01 then
 				local pw = 2.5 + 3 * s.Fill
 				pillar.Beam.Width0, pillar.Beam.Width1 = pw, pw * 0.4
@@ -1143,12 +1190,14 @@ function Draw.new(options: Options): (cue: any) -> any
 					local root = sh.Frame * CFrame.new(0, -sink * sh.Length, 0)
 					sh.Sheath.A0.Position = root.Position
 					sh.Sheath.A1.Position = (root * CFrame.new(0, sh.Length, 0)).Position
-					sh.Sheath.Beam.Width0, sh.Sheath.Beam.Width1 = sh.Width, 0.15
-					showBeam(sh.Sheath.Beam, NumberSequence.new(0.1 + 0.45 * sink))
+					-- v10c sandbox stills (11:18): at 0.9 width and Brightness 3 the glow saturated edge to edge and read as a
+					-- flat cream plank; a narrow, dimmer core leaves the soft dark body visible round it.
+					sh.Sheath.Beam.Width0, sh.Sheath.Beam.Width1 = sh.Width * 0.5, 0.08
+					showBeam(sh.Sheath.Beam, NumberSequence.new(0.15 + 0.5 * sink))
 					sh.Core.A0.Position = root.Position
-					sh.Core.A1.Position = (root * CFrame.new(0, sh.Length * 0.93, 0)).Position
-					sh.Core.Beam.Width0, sh.Core.Beam.Width1 = sh.Width * 0.45, 0.05
-					showBeam(sh.Core.Beam, NumberSequence.new(sink * 0.5))
+					sh.Core.A1.Position = (root * CFrame.new(0, sh.Length * 0.97, 0)).Position
+					sh.Core.Beam.Width0, sh.Core.Beam.Width1 = sh.Width * 3.2, 0.6
+					showBeam(sh.Core.Beam, NumberSequence.new(0.45 + 0.5 * sink))
 				else
 					hideBeam(sh.Sheath.Beam)
 					hideBeam(sh.Core.Beam)
@@ -1233,17 +1282,18 @@ function Draw.new(options: Options): (cue: any) -> any
 						else
 							local fr = front :: number
 							placeArcVar(lineSt, fr - 0.4, fr - 0.4, a0, piece, 0.08)
-							lineSt.Beam.Width0, lineSt.Beam.Width1 = shape.Line[j], shape.Line[j + 1]
+							lineSt.Beam.Width0, lineSt.Beam.Width1 = 1.7 * shape.Line[j], 1.7 * shape.Line[j + 1]
 							-- v10 (agy's hot launch): the line runs a little hotter over the wave's first 0.5 s, then cools (+1.2
 							-- read as a cream-white ellipse round the crater in the sandbox stills, so +0.5).
-							lineSt.Beam.Brightness = 1.4 + 0.5 * math.clamp((0.5 - after) / 0.5, 0, 1)
+							-- v10 polish: and cools as the wave travels, 1.4 to 1.0 by the edge.
+							lineSt.Beam.Brightness = 1.0 + 0.4 * math.clamp(1 - after / 2.5, 0, 1) + 0.5 * math.clamp((0.5 - after) / 0.5, 0, 1)
 							showBeam(lineSt.Beam, strokeAlpha(0.9 * alive * endFade, fadeIn, fadeOut))
 							for k = 1, nWash do
 								local wk = st.Wash[k][j]
 								local i0, o0 = washEdges(shape, j, k, fr)
 								local i1, o1 = washEdges(shape, j + 1, k, fr)
 								placeArcVar(wk, (i0 + o0) / 2, (i1 + o1) / 2, a0, piece, 0.07 - k * 0.004)
-								wk.Beam.Width0, wk.Beam.Width1 = o0 - i0, o1 - i1
+								wk.Beam.Width0, wk.Beam.Width1 = 1.7 * (o0 - i0), 1.7 * (o1 - i1)
 								showBeam(wk.Beam, strokeAlpha(WASH_LAYERS[k] * alive * endFade, fadeIn, fadeOut))
 							end
 						end

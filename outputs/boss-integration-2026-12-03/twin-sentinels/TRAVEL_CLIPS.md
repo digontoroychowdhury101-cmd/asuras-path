@@ -93,12 +93,24 @@ republish. The Ox's library (`bull_lib`) leans forward correctly.
   - Outside these clips: the Twins overlap each other and Zhao's guandao clips through the Ox. "THE BELLWOOD" overlaps
     the boss bars, and the PERILOUS banner covers heads.
 
-**Next (follow-ups, not in 48b):**
-- Stage the anticipations deeper: Zhao coiled and low, the Ox's maul drawn back.
-- Carry Zhao's landing into the thrust.
-- Cap or slow the Ox's long bounds, so he reads heavy: the owner's call on IronCharge range.
-- Re-sign Zhao's library lean.
-- Keep the Twins apart (separation), and fix the banner and title overlaps.
+**Twin spacing (48c, 9 Dec):** both Twins lunging together each flanked the other's take-off point, so they landed on
+one spot. `Motion.approach` now flanks `Motion.standing(partner)`: the partner's landing mark while its flight is
+planned or under way, its root otherwise (`tools/test_boss_depart.luau` section 4). The gap itself (2.5 studs per unit
+of scale, about 7 studs for Zhao 1.2 and the Ox 1.7) is unchanged. Idle re-spacing in AIService still reads the
+partner's root; a Play check owes the walking case.
+
+**After the 19:00 reset, in this order (orchestrator 04:09 and 11:0x, 9 Dec):**
+1. Re-sign Zhao's library lean. In `general_zhao/clips.py` a positive chest or rootR pitch leans him back. Still
+   positive where the notes mean forward:
+   - GUARD's chest (6), which every clip inherits;
+   - the Oath layer's "+3 forward" (`oath_layer`, every Oath_ clip);
+   - Strike's cut and follow (14, 16);
+   - the melee set (`melee()`), Colossal Hammer, Transform and Idle.
+   Flip each where it drives forward, re-bake, keep rigidity at 0 failures, then upload the changed clips in one
+   Studio slot with read-back. The travel clips are already negative.
+2. Stage the anticipations deeper: Zhao coiled and low, the Ox's maul drawn back. Carry Zhao's landing into the thrust.
+3. Cap or slow the Ox's long bounds, so he reads heavy: IronCharge covered 16 to 44 studs in 0.55 s.
+4. The banner and title overlaps (UI owner).
 
 ## 2. Turning
 
