@@ -1,0 +1,18 @@
+{
+  "item": "27z",
+  "session": "canon-world local_efaaec27",
+  "date": "2026-12-09",
+  "question": "Why did the first real Z hold at the Hermit in 27h not open his dialogue when the second did?",
+  "held": "studio lane 11:57:28 to 12:03:04; released studio.lock.released-efaaec27-hermitz-1156-120304",
+  "build": "Development synced to origin 307f406a from a git-archive snapshot (4 differing: BossRoster, BossMotion, BossAttackService, RootFollow, all others' commits; then 0 differing). Not saved.",
+  "probe": "client logger armed before the approach: UserInputService InputBegan/Ended for Z (with gameProcessed, GuiService.MenuIsOpen, focused TextBox, ProximityPromptService.Enabled), PromptShown/Hidden/ButtonHoldBegan/Ended/Triggered, WindowFocused/Released",
+  "approach_1": {
+    "setup": "server teleport 30 studs north of the Hermit facing him, then to the 7.7-stud stand facing him, 2 s settle",
+    "press": "real Z held 600 ms: 'Zdown gp=false menu=false tb=false pps=true', 'Zup gp=false'; no PromptShown for the Hermit at any point, no hold, no dialogue",
+    "camera": "CameraType Scriptable (the game's CameraController), LookVector (0, -0.21, -0.98): it kept the north yaw it took at spawn, so after the south-facing teleport the lens sat at (-3398.3, 168.3, -2698.0), about 2 studs from his torso, looking away from him; torso off-screen (WorldToViewportPoint false), distance 7.7 inside range 12"
+  },
+  "finding": "The miss is a harness artefact, not an input fault: the press reaches the game unprocessed and unblocked, but the Hermit's prompt (RequiresLineOfSight) is not shown while the teleported camera holds its spawn yaw and leaves him off-screen. In 27h the second press worked once the prompt had been shown in view. InputController only defers Z to a shown prompt (InputMap.routeInteract); it never blocks it here.",
+  "not_possible_here": "turning the camera: the game locks the cursor (MouseBehavior LockCenter) and reads engine mouse delta, which MCP mouse moves do not produce; a respawn always faces north at the Sanctuary (0, 603, 920). Any north-of-hut stand leaves the Hermit behind the lens, and south stands are behind the hut's back wall.",
+  "harness_note": "Prompt checks after a server teleport must face the camera's spawn yaw (north) toward the target, or approach so the target is ahead of the lens; otherwise RequiresLineOfSight prompts stay hidden.",
+  "code_change": "none"
+}
