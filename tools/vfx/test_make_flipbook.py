@@ -348,15 +348,30 @@ def main():
     check("tone: continuous, not banded", len(np.unique(np.round(tm[1][0, :, 0], 4))) > 20)
     check("tone: alpha untouched", np.array_equal(tm[1][..., 3], grad[..., 3]))
     check("tone: info records the ramp", ti["dark"] == "#402E22" and ti["from"] == 1)
+    noisy = grad.copy(); noisy[..., :3] += (np.random.default_rng(5).random((32, 32, 1)) - 0.5).astype(np.float32) * 0.2
+    tn0, _ = mf.tone_map([noisy, noisy], "#402E22", "#C0A080", ramp=0)
+    tn2, t2 = mf.tone_map([noisy, noisy], "#402E22", "#C0A080", ramp=0, soften=2.0)
+    stripe = lambda f: float(np.abs(np.diff(f[8:24, 8:24, 0], axis=0)).mean())
+    check("tone-soften: noise stripes drop", stripe(tn2[0]) < 0.5 * stripe(tn0[0]), "%.4f vs %.4f" % (stripe(tn2[0]), stripe(tn0[0])))
+    check("tone-soften: recorded", t2["soften"] == 2.0)
     try:
         mf.tone_map([grad], "#12345", "#C0A080")
         check("tone: bad hex refused", False)
     except mf.FlipbookError:
         check("tone: bad hex refused", True)
+    # soften: fibrous low-alpha edge smoothed, dense body untouched
+    hairy = np.zeros((64, 64, 4), np.float32); hairy[..., :3] = 0.5
+    hairy[20:44, 20:44, 3] = 1.0
+    hairy[16:20, 16:48:2, 3] = 0.25          # comb of thin hairs along the top edge
+    so = mf.soften_edges([hairy], 1.5)[0]
+    check("soften: hair comb smoothed", float(np.abs(np.diff(so[17, 16:48, 3])).mean()) <
+          0.5 * float(np.abs(np.diff(hairy[17, 16:48, 3])).mean()))
+    check("soften: dense body kept", np.allclose(so[26:38, 26:38], hairy[26:38, 26:38], atol=1e-4))
+    check("soften: 0 is a no-op", np.array_equal(mf.soften_edges([hairy], 0)[0], hairy))
     out6 = os.path.join(OUT, "fade")
     rc = mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
                   "--out", out6, "--size", "256", "--fade", "2",
-                  "--fade-smooth", "1.5", "--feather", "0.1", "--tone", "#402E22,#C0A080"])
+                  "--fade-smooth", "1.5", "--feather", "0.1", "--soften", "1", "--tone", "#402E22,#C0A080"])
     s6 = json.load(open(os.path.join(out6, "flipbook.json"), encoding="utf-8"))
     # feather: alpha reaches 0 at the border, centre untouched
     full = np.zeros((100, 100, 4), np.float32); full[..., :3] = 0.5; full[..., 3] = 1.0
@@ -374,7 +389,7 @@ def main():
         check("feather: 0.5 refused", True)
     check("cli --fade recorded in the sidecar", rc in (0, 1) and s6.get("fade_tail") == 2, str(s6.get("fade_tail")))
     check("cli --tone, --fade-smooth, --feather recorded", s6.get("tone", {}).get("light") == "#C0A080"
-          and s6.get("fade_smooth") == 1.5 and s6.get("feather") == 0.1, str(s6.get("tone")))
+          and s6.get("fade_smooth") == 1.5 and s6.get("feather") == 0.1 and s6.get("soften") == 1.0, str(s6.get("tone")))
 
     print("\n%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0
