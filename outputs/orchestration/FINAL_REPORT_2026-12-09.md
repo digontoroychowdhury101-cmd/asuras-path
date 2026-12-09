@@ -1,6 +1,6 @@
 # Final report, Wednesday 9 December 2026
 
-Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`. First written at 9 Dec 12:00 with weekly usage at 96%, so it exists before the limit. Last updated at 9 Dec 12:15, with usage at 98%. It's updated as more work lands. Ten chats are spending the remaining usage on their lists, under your 11:5x instruction "Please expend as much of the usage we have as possible".
+Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`. First written at 9 Dec 12:00 with weekly usage at 96%, so it exists before the limit. Last updated at 9 Dec 12:45, with usage at 99%. It's updated as more work lands. Ten chats are spending the remaining usage on their lists, under your 11:5x instruction "Please expend as much of the usage we have as possible".
 
 ## 1. Decisions waiting for you
 
@@ -11,6 +11,7 @@ Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`.
    - The Bellwood IrisShaft stays, with soft edges (ab053867; re-shoot passed, 6a758cc5).
    - The Titan's walk speed is capped at 11 studs a second (Combat), landed in 307f406a.
    - Shen's phase 2 Death uses the 19:04 backup, which has the smoothest glaive motion. Its x-ray overshoot is a known issue.
+   - The Twins' bull: its IronCharge reach drops from 50 to 28 studs, and its Pursuit leap is held to about 50 studs a second in the air. Neither reads as a glide any more. Wu makes both changes. After the reset, Combat builds a running charge that brings the reach back.
 
 ## 2. Your requests today and where they stand
 
@@ -48,7 +49,7 @@ Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`.
   - The shockwave ring is flat.
   - The ground spikes look like stakes.
   - The warning ring has hard edges, and the dome rim is crisp.
-- **Fixes in progress:** all seven started at 11:56, as one pass with one new recording. kense sent darker soft smoke and dust sheets, then a greyer, rounder version at 12:05 after my review (the first pass read as muddy brown with hairy edges). The recording waits for its Studio slot.
+- **Fixes in progress:** all seven started at 11:56, as one pass with one new recording. kense sent darker soft smoke and dust sheets, then a greyer, rounder version at 12:05 after my review (the first pass read as muddy brown with hairy edges). The recording waits for its Studio slot. kense's soft-sheet tools landed (83bf276d, 9fe3740c).
 - **Ignore the 04:13 slam v10 video's inked look:** it predates your ruling.
 
 ### Bosses must not glide
@@ -57,10 +58,10 @@ Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`.
 - **Titan:**
   - Knuckle fix (54286432); his authored clips are live.
   - Speed cap 11, and he now fights on his own floor, so his ring attacks reach his hall (307f406a).
-  - Toe slip is still not right (0.61). Client-side smoothing is built but switched off (ce8ff2ce, plus drawnPosition 613c6a23) until its recorded check (F1s) passes.
-- **Twins:** travel clips with planted feet (8e7842cf). The root now holds still through the wind-up. They no longer land on each other when they lunge together (d260d683).
-- **Baize:** had no clips at all and slid along on a procedural trot. 23 clips are now authored and pass the offline checks (15 phase 1, 8 phase 2). The skinned render check passed at 12:00: the paws stay within 0.02 studs of the ground, and a tail that dipped through the floor in Transform is fixed. Export is done and the joint-rule test passes 23/0. The full verify is queued; upload, import and a recorded in-game check come next.
-- **Wu:** Zhao's lean re-sign, the anticipations and the Ox's bound range are in progress.
+  - Toe slip is still not right (0.61). Client-side smoothing (ce8ff2ce, 613c6a23) stays switched off. Its recorded check failed at 12:38 (f13dfb62): with smoothing on, the Titan jitters and his toes sink. There are two causes. The animation code resets a joint that the smoothing offsets. And his replicated speed stays at 11 studs/s while he stands, so the prediction overshoots each stop. perf-lag is fixing both, then reruns the check.
+- **Twins:** travel clips with planted feet (8e7842cf). The root now holds still through the wind-up. They no longer land on each other when they lunge together (d260d683). They now re-space from where the partner will stand (ad387d46). Zhao leaned backward because of a sign error in his clips. The fix works, but with it 20 of his first 52 clips fail their grip checks, so his grips are being retuned first. The game plays his current clips until then.
+- **Baize:** had no clips at all and slid along on a procedural trot. 23 clips are now authored and pass the offline checks (15 phase 1, 8 phase 2). The skinned render check passed at 12:00: the paws stay within 0.02 studs of the ground, and a tail that dipped through the floor in Transform is fixed. The clips landed on mainline after a full verify (6ed7bc13). The upload to Roblox is queued in Studio, then the import and a recorded in-game check.
+- **Wu:** the bull's shorter bound, then Zhao's grip retune, then the anticipations.
 
 ### Shen
 
@@ -75,9 +76,9 @@ Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`.
 - The game doesn't play intros yet. Intro-then-loop playback is on Combat's list after the reset.
 - The Shen and Slumbering Titan loops have the two weakest seams. If either jars in game, the audio session can re-cut it.
 
-## 3. Everything else that landed today (69 commits by 11:55)
+## 3. Everything else that landed today (97 commits by 12:45)
 
-- **Combat:** boss pacing with per-phase rests, per-move holds, speed caps and turn limits (e069499a, 7b1757a8, 2941cc30, b0932b58). Boss music wiring merged in 1610bdda. Studio turn c19 records with agy's critique (b59bf28f, 39745467).
+- **Combat:** boss pacing with per-phase rests, per-move holds, speed caps and turn limits (e069499a, 7b1757a8, 2941cc30, b0932b58). Boss music wiring merged in 1610bdda. Studio turn c19 records with agy's critique (b59bf28f, 39745467). The PERILOUS banner now tells the player what to do (GLIDE OVER IT, JUMP TWICE, DEFLECT IT, SLIDE AWAY, SLIDE-JUMP OUT, DASH THROUGH). A site boss's weapon-art waves use his own floor (ad387d46).
 - **Music and sound:**
   - 7 boss themes and 4 phase 2 variants (1fdbd061), loop seams scored (8fc01a16), intros (72d2bd1c) and stingers (6aa18cf2, 6b66eee6, 0053cff9).
   - Slam sound mixes (70c4b5c4, b293f424, 2e31551a) and hero move sounds (e3d89607).
@@ -99,6 +100,7 @@ Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`.
 - **Expansion loop** (98ba4c46): stopped at 02:12 and owes Studio items M3-01, O-03 and O-04. Restart it after the reset.
 - **Two-player checks** haven't run. This PC has 15.1 GB of RAM and pages hard with two clients on the full overworld. Run functional checks only, in a quiet window, and take performance numbers from real devices.
 - **Shen x-ray overshoot** on phase 2 Death and DeathblowVictim is known.
+- **Zhao's unfinished re-export:** 56 animation files in the shared checkout fail their checks. Nobody commits, uploads or syncs them until Wu's grip retune passes. A backup patch of the code change is beside Wu's resume note.
 
 ## 5. After the reset (19:00)
 
@@ -109,11 +111,11 @@ These chats started at 11:56 and continue in this order:
   2. Before/after renders for you.
   3. A clean arch reshoot and the Bamboo Shrine still.
 - **styl-vfx:** the seven slam fixes and one recording for you. The kit rolls out to other moves only after you pass the slam.
-- **kense:** commit the soft-sheet tools after their verify, then the Effekseer pilot.
-- **Combat:** the weapon-art wave height on a site boss (AIService line 803), the stale boss bar, the banner wording, idle re-spacing and a recorded Titan floor check. After the reset: music intro playback.
-- **Wu:** Zhao's lean re-sign and upload, the anticipations, then the Ox's bound range.
-- **Titan session:** Baize's verify and commit, upload and import, a recorded in-game check, then the Titan stride rerun.
-- **perf-lag:** F1s, the recorded check with the smoothing switched on. It's switched on for players only if that check passes.
+- **kense:** the slower ember re-bake (running now), then the Effekseer pilot.
+- **Combat:** the recorded Titan floor check (queued in Studio), which also watches for a walk cycle while he stands. After the reset: music intro playback, then the IronCharge running charge.
+- **Wu:** the bull's shorter bound, Zhao's grip retune and re-export, then the anticipations.
+- **Titan session:** Baize's upload (queued in Studio) and import, a recorded in-game check, then the Titan stride rerun.
+- **perf-lag:** fix the smoothing and the test harness, then rerun F1s. Smoothing is switched on for players only if that passes.
 - **Wyrm:** Skarn's scale and wing motion.
 - **canon-world:** the Underhall lights, then the Ossuary lantern glow (both moved from Landmark at 12:07).
 - **Audio session:** the boss-music upload, wiring, a boss-fight check and a save to Development.
