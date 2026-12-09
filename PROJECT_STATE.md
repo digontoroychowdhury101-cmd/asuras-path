@@ -1,3 +1,5 @@
+9 Dec 11:46, landmark loop ARCH (Studio, Play memory, no save): from the Gate Terrace arch axis at player height, the arch frames the 343-stud Ossuary bell tower inside its passage. The 7.1 reveal works. Still in MAP_GREYBOX_AUDIT section 4. Reshoot without the character in the lens and a Bamboo Shrine still after the reset.
+
 9 Dec 11:41, perf-lag F1d: RootFollow.drawnPosition(modelOrRoot) gives where this client draws an NPC or boss, for camera lock and aim; nil while the follow is off (still dark), so callers keep root.Position. test_root_follow 51/0, verify_all SUCCESS. Next: F1s, the recorded Titan and Digger Play check, after Combat's cap-11 merges.
 9 Dec 11:40, landmark loop: map greybox rendered (MG1, heavy.lock 11:36): top-down plus five gameplay-height vantages in MAP_GREYBOX_AUDIT section 4. Vesperhold reads strongly; the Ossuary tower is hidden from the Bamboo Shrine; the Summit Temple sits small on the skyline. Fix list re-ranked by empty run. Underhall lights plan approved for after the reset.
 

@@ -124,6 +124,18 @@ Blocks overstate trees and shrubs, which are bounding boxes and not crowns, so n
 | ![](captures/map-greybox/vantage4_snowrefuge_to_vesperhold.jpg) Snow Refuge to Vesperhold | 701 | The citadel fills a third of the frame above the refuge buildings | The strongest landmark read in the game. Scale against the player is right for a citadel. |
 | ![](captures/map-greybox/vantage5_mountainrefuge_to_summit.jpg) Mountain Refuge to the Summit Temple | 1,654 | The Thousand Steps and the Summit Temple sit small on the skyline, with the stair line leading to them | Reads as the goal but small, about 40 px in a 619 px frame. This supports fix C1. The player block is hidden behind a refuge prop in this shot. |
 
+### Studio check: the Gate Terrace arch axis (ARCH, 9 Dec 11:42 to 11:46)
+
+![Arch axis to the Ossuary tower](captures/map-greybox/studio_arch_axis_to_ossuary_tower.jpg)
+
+This is the Development place in Play memory, at dusk (17:33), with nothing saved. The camera is at player height (412 ground, eye 421) on the arch axis 72 studs west of the arch, looking east toward the Ossuary bell tower 856 studs away.
+
+The arch frames the tower: the 343-stud tower sits inside the passage, with the great bell visible at its top. This is the reveal the Bamboo Shrine shot (vantage 2) lacks. It confirms the 7.1 design, so the tower does not need to be taller or moved.
+
+The dark mass across the lower half is almost certainly the player character, close to the lens. The scripted camera sat 14 studs behind the root, and a raycast along the view hit the character's head 13.8 studs out. No other part or terrain blocks the view (ground is flat at 412 from x -2660 to -2560).
+
+Not done: the Studio viewport froze after this frame (Studio unfocused), so I took no Bamboo Shrine comparison and no reshot with the character moved out of frame. Both go on the after-the-reset list.
+
 ## 5. Ranked fix list (greybox first, for the creator)
 
 Each fix starts as a grey block in Studio or Blender. It is timed again and seen from the vantage before any art is made.
@@ -154,7 +166,7 @@ Not flagged: the Amberfall legs and the forest main road (Glade > Bell Terrace >
 
 ## After the reset (19:00, 9 Dec)
 
-- A Studio vantage at gameplay height from the Gate Terrace down the arch axis, and the Glade view again with real tree crowns.
+- Reshoot the arch axis with Studio focused and the character out of the lens. Add a Studio still from the Bamboo Shrine and the Glade view with real tree crowns.
 - Count the forest dressing outside the slice, then rerun `tools/map_audit.py`.
 - The Underhall lights (next loop item). The Titan is not in `World.Bosses`, so `ArenaLighting` never lights the hall. Its floor rule (centre minus 20) would also put the braziers at Y 142, under the 154 floor. Planned lights, built with the Underhall in `OverworldService`:
   - a spotlight down the oculus onto the dais
