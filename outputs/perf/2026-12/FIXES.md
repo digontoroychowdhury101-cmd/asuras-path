@@ -234,10 +234,19 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 | Studio single-client (F1s, `runs/1p-studio-2026-12-09-f1s.md`) | Titan: 12% of moving frames over 2x the expected step | **switched on: 67%, worst 7.44 studs, toes below the terrain. FAIL** |
 | Studio multiplayer / Device | none | none |
 
-- **Why it failed.** `CreatureMotion` resets the Titan's Weld.C1 each pass, which fights the offset. The replicated
-  velocity also stays at 10.99 studs/s through his stands, so the prediction overshoots about 2.2 studs at each stop.
-- **State.** Default off, so players see no change. Before it is switched on, it needs three changes: leave out joints
-  CreatureMotion or BossBones drive, use sampled velocity, and predict in the ground plane only.
+- **Why it failed** (corrected 12:50).
+  - The replicated velocity stays at 10.99 studs/s through his stands, while only his facing updates. Trusted, it drew
+    the body up to about 2.2 studs ahead of a standing root.
+  - Height was predicted, so toes sank on slopes.
+  - The body-step count also includes yaw snaps eased over several frames, so it overstates jitter.
+  - An earlier note blaming CreatureMotion is withdrawn: it writes the attire welds' C1, RootFollow their C0.
+- **Fix F1g** (still dark).
+  - The body is drawn on the path through the received updates: a playout clock about one update gap behind, which
+    never passes the newest update (zero overshoot) and catches up at up to 1.3x.
+  - The replicated velocity is never read, and only the ground plane is drawn.
+  - `test_root_follow` 61/0. Its stand-after-a-move case drew 2.36 studs on the old module.
+  - Cost: a median lag behind the replicated root of 0.9 studs (Titan pattern) to 2.5 (Digger's 23-frame gaps).
+  - Owed: the Studio rerun with ad387d46 (camera lock reads drawnPosition), recorded through the harness's new `--hold`.
 
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 

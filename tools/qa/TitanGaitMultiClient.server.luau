@@ -305,4 +305,13 @@ result.failed = failed
 if not ok then print("[TitanGait] FAIL harness aborted " .. tostring(err)) end
 local encoded = Http:JSONEncode(result)
 print("[TitanGait RESULT] " .. encoded)
+-- A recording (perf-lag F1s, 9 Dec): EndTest ends Play at once, and a video capture still running then is lost ("Client
+-- datamodel is not available in Edit mode"). With ReplicatedStorage attribute TitanGaitQA_HoldEnd = N the harness waits up
+-- to N seconds first, or until TitanGaitQA_EndNow is set (titan_foot_slip.py release), so the capture is stopped in Play.
+local hold = tonumber(RS:GetAttribute("TitanGaitQA_HoldEnd")) or 0
+if hold > 0 then
+	print(string.format("[TitanGait] HOLD up to %d s before EndTest: stop the capture, then release", hold))
+	local until_ = os.clock() + math.min(hold, 600)
+	repeat task.wait(0.25) until RS:GetAttribute("TitanGaitQA_EndNow") == true or os.clock() > until_
+end
 pcall(function() STS:EndTest(encoded) end)

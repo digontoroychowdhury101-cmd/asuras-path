@@ -7,15 +7,19 @@
 -- position. Only the body moves, through a client-only offset on the joints that hold it to the root (a Motor6D's or
 -- Weld's C0/C1, or an AnimationConstraint's attachment frame). The whole model moves as one, so no limb leaves its
 -- socket and the pose underneath is untouched.
--- The drawn frame is predicted, then corrected:
--- * Between updates it moves on at the root's velocity: the replicated AssemblyLinearVelocity of an unanchored root, or,
---   for an anchored root moved by PivotTo (boss lunges, perches, flight), the velocity across its recent samples.
--- * The prediction runs at most TRUST seconds past the last update with a replicated velocity and GUESS seconds with a
---   sampled one; a guess then eases back to the last update, so a root that stopped is not overshot for long.
--- * An update that disagrees with the prediction is eased in over about EASE seconds instead of jumping.
+-- The body is drawn a little behind the root, on the path through the updates this client actually received (F1g):
+-- * A playout clock runs DELAY update gaps behind the newest update and draws the root's frame at that moment,
+--   interpolated between the two updates around it. The replicated velocity is never used: F1s (Studio, 9 Dec) saw the
+--   Titan's hold at 11 studs/s through his stands, and a prediction on it drew him up to 2.2 studs past a standing root.
+-- * The clock never passes the newest update, so a root that stops is never overshot; the body comes to rest on it.
+--   After a late update the clock runs up to CATCH_UP times faster until it is DELAY behind again, so nothing jumps.
+-- * Only the ground plane is drawn: the body keeps the root's own height, so feet never sink into a slope (F1s saw toes
+--   0.34 studs under the terrain with a vertical prediction).
 -- * A jump of more than SNAP studs (a teleport, a respawn) snaps. The offset never exceeds MAX_OFFSET studs.
--- DARK until Studio check F1s (orchestrator, 9 Dec 04:2x): off unless this client's LocalPlayer carries the attribute
--- AsuraRootFollow = true, set in Play memory (a Player is never saved into the place). Off, FighterAnimations' gate
+-- * The joints CreatureMotion poses (attire welds, its C1 side) and BossBones' bones are not the ones written here: the
+--   attire welds hang from the root on Part0, so the offset goes on their C0, and the two compose.
+-- DARK until a Studio check passes (F1s, 9 Dec 12:2x, did not; outputs/perf/2026-12/runs/1p-studio-2026-12-09-f1s.md):
+-- off unless this client's LocalPlayer carries the attribute AsuraRootFollow = true, set in Play memory (a Player is never saved into the place). Off, FighterAnimations' gate
 -- returns before anything starts and no joint is touched; switched off again, every body goes back to its root.
 -- A fighter with an ActorPose writer is left out: ActorPose plants feet against the raw root, so an offset under it
 -- would slide planted feet. Beyond RANGE studs from the camera a body goes back to its root.
@@ -23,14 +27,15 @@ local Follow = {}
 
 Follow.SNAP = 30
 Follow.MAX_OFFSET = 12
-Follow.TRUST = 0.5
-Follow.GUESS = 0.25
-Follow.EASE = 0.1
-Follow.TURN_EASE = 0.06
+Follow.DELAY = 1 -- the body is drawn this many update gaps behind the newest update
+Follow.DELAY_MAX = 0.25 -- seconds
+Follow.SETTLE = 0.4 -- seconds over which the playout clock closes on its delay
+Follow.CATCH_UP = 1.3 -- fastest playout rate, after a late update
+Follow.SLOW_DOWN = 0.75
+Follow.SMOOTH = 0.03 -- seconds: the drawn position's smoothing
 Follow.RANGE = 300
 Follow.SWITCH = "AsuraRootFollow"
 local SAMPLES = 8
-local SPAN = 0.3 -- seconds of samples behind a sampled velocity
 local MOVED = 1e-4
 local live: any = nil -- the running follow, for drawnPosition
 
@@ -39,13 +44,12 @@ export type Track = {
 	Frames: { CFrame },
 	Last: CFrame?,
 	LastAt: number,
-	Fresh: boolean,
+	Clock: number, -- the playout clock: the moment of the root's path the body is drawn at
 	Drawn: CFrame?,
-	Target: Vector3?,
 }
 
 function Follow.track(): Track
-	return { Times = {}, Frames = {}, Last = nil, LastAt = 0, Fresh = false, Drawn = nil, Target = nil }
+	return { Times = {}, Frames = {}, Last = nil, LastAt = 0, Clock = 0, Drawn = nil }
 end
 
 local function same(a: CFrame, b: CFrame): boolean
@@ -55,7 +59,8 @@ local function same(a: CFrame, b: CFrame): boolean
 	return a.LookVector:Dot(b.LookVector) > 1 - 1e-7 and a.UpVector:Dot(b.UpVector) > 1 - 1e-7
 end
 
--- Record the root's frame as read at `now`. A changed frame is a new update; an unchanged one is not.
+-- Record the root's frame as read at `now`. A changed frame is a new update; an unchanged one is not. A jump of more than
+-- SNAP studs (a teleport, a respawn) starts the path again, drawn at once.
 function Follow.push(t: Track, now: number, frame: CFrame)
 	local last = t.Last
 	if last and same(last, frame) then
@@ -64,7 +69,7 @@ function Follow.push(t: Track, now: number, frame: CFrame)
 	if last == nil or (frame.Position - last.Position).Magnitude > Follow.SNAP then
 		table.clear(t.Times)
 		table.clear(t.Frames)
-		t.Drawn, t.Target = nil, nil
+		t.Clock, t.Drawn = now, nil
 	end
 	table.insert(t.Times, now)
 	table.insert(t.Frames, frame)
@@ -72,62 +77,69 @@ function Follow.push(t: Track, now: number, frame: CFrame)
 		table.remove(t.Times, 1)
 		table.remove(t.Frames, 1)
 	end
-	t.Last, t.LastAt, t.Fresh = frame, now, true
+	t.Last, t.LastAt = frame, now
 end
 
--- The velocity across the samples of the last SPAN seconds (an anchored root reports none of its own).
-function Follow.sampled(t: Track): Vector3
+-- How far behind the newest update the body is drawn: DELAY times the median gap between recent updates, so the next
+-- update usually arrives before the playout clock reaches the newest one.
+function Follow.delay(t: Track): number
 	local n = #t.Times
 	if n < 2 then
-		return Vector3.zero
+		return 0
 	end
-	local newest = t.Times[n]
-	local k = n - 1
-	while k > 1 and newest - t.Times[k - 1] <= SPAN do
-		k -= 1
+	local gaps = {}
+	for i = math.max(2, n - 5), n do
+		table.insert(gaps, t.Times[i] - t.Times[i - 1])
 	end
-	local span = newest - t.Times[k]
-	if span < 0.03 or span > SPAN + 0.1 then
-		return Vector3.zero
-	end
-	return (t.Frames[n].Position - t.Frames[k].Position) / span
+	table.sort(gaps)
+	return math.clamp(gaps[(#gaps + 1) // 2] * Follow.DELAY, 0, Follow.DELAY_MAX)
 end
 
--- Where the root is now, by the last update and a velocity (`trusted` when replicated rather than sampled).
-function Follow.predict(t: Track, now: number, velocity: Vector3, trusted: boolean): Vector3?
+-- The root's frame at `clock` on the path through its updates, in the order they arrived: interpolated between two, held
+-- at the newest past it. Never beyond an update the server sent.
+function Follow.at(t: Track, clock: number): CFrame?
+	local n = #t.Times
+	if n == 0 then
+		return nil
+	end
+	if clock >= t.Times[n] then
+		return t.Frames[n]
+	end
+	for i = n, 2, -1 do
+		local t0 = t.Times[i - 1]
+		if clock >= t0 then
+			local a = (clock - t0) / math.max(t.Times[i] - t0, 1e-6)
+			return t.Frames[i - 1]:Lerp(t.Frames[i], a)
+		end
+	end
+	return t.Frames[1]
+end
+
+-- One frame. The playout clock runs at real time while it keeps DELAY behind the newest update; behind that it runs up
+-- to CATCH_UP times faster, ahead of it slower, and it stops at the newest update rather than guess past it. So the body
+-- never overshoots a root that stopped (F1s, 9 Dec: the old prediction drew the Titan up to 2.2 studs past a standing
+-- root, on a replicated velocity that held at 11 studs/s through his stands), and after a late update it catches up
+-- without a jump. Only the ground plane is drawn: the body keeps the root's own height (F1s saw toes sink on slopes).
+function Follow.step(t: Track, now: number, dt: number): CFrame?
 	local last = t.Last
 	if not last then
 		return nil
 	end
-	local limit = if trusted then Follow.TRUST else Follow.GUESS
-	local e = math.max(0, now - t.LastAt)
-	local k = if e <= limit then e else limit * math.max(0, 1 - (e - limit) / limit)
-	return last.Position + velocity * k
-end
-
--- One frame: the drawn frame moves with the prediction's own motion, then closes on it. An update's arrival moves the
--- prediction by a jump; that jump is not copied, only eased in.
-function Follow.step(t: Track, now: number, dt: number, velocity: Vector3?): CFrame?
-	local last = t.Last
-	if not last then
-		return nil
+	local newest = t.Times[#t.Times]
+	local behind = (now - Follow.delay(t)) - t.Clock
+	local rate = math.clamp(1 + behind / Follow.SETTLE, Follow.SLOW_DOWN, Follow.CATCH_UP)
+	t.Clock = math.min(t.Clock + dt * rate, newest)
+	local frame = Follow.at(t, t.Clock) :: CFrame
+	-- A light smoothing takes the edge off updates that arrive out of rhythm (a late one shortens its segment). It closes
+	-- on a point the root already passed, so it never overshoots either.
+	local previous = t.Drawn
+	local position = frame.Position
+	if previous then
+		position = previous.Position:Lerp(position, 1 - math.exp(-dt / Follow.SMOOTH))
 	end
-	local trusted = velocity ~= nil
-	local v = if velocity then velocity else Follow.sampled(t)
-	local target = Follow.predict(t, now, v, trusted) :: Vector3
-	local drawn = t.Drawn
-	if not drawn or (drawn.Position - target).Magnitude > Follow.SNAP then
-		t.Drawn, t.Target, t.Fresh = CFrame.new(target) * last.Rotation, target, false
-		return t.Drawn
-	end
-	local previous = t.Target or target
-	local motion = if t.Fresh then v * dt else target - previous
-	local a = 1 - math.exp(-dt / Follow.EASE)
-	local position = drawn.Position + motion
-	position += (target - position) * a
-	local turn = drawn.Rotation:Lerp(last.Rotation, 1 - math.exp(-dt / Follow.TURN_EASE))
-	t.Drawn, t.Target, t.Fresh = CFrame.new(position) * turn, target, false
-	return t.Drawn
+	local drawn = CFrame.new(position.X, last.Position.Y, position.Z) * frame.Rotation
+	t.Drawn = drawn
+	return drawn
 end
 
 -- The body's offset in the root's space for the drawn frame, its distance capped at MAX_OFFSET.
@@ -210,7 +222,7 @@ function Follow.new(state: any, skip: ((Model) -> boolean)?): any
 	local Players = game:GetService("Players")
 	local RunService = game:GetService("RunService")
 	local Workspace = game:GetService("Workspace")
-	local self = { State = state, Bodies = {} :: { [Model]: Body }, Connection = nil :: RBXScriptConnection?, Skip = skip, Warned = false, Failed = false, Destroy = nil :: any, Release = nil :: any }
+	local self = { State = state, Bodies = {} :: { [Model]: Body }, Connection = nil :: RBXScriptConnection?, Skip = skip, Time = 0, Warned = false, Failed = false, Destroy = nil :: any, Release = nil :: any }
 
 	local function drop(model: Model)
 		local body = self.Bodies[model]
@@ -229,8 +241,9 @@ function Follow.new(state: any, skip: ((Model) -> boolean)?): any
 	end
 
 	local function step(dt: number)
-		local now = os.clock()
 		dt = math.clamp(dt, 0, 0.1)
+		self.Time += dt -- one clock for update stamps and playout, so a hitch cannot open a gap between them
+		local now = self.Time
 		local camera = Workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else nil
 		local seen: { [Model]: boolean } = {}
@@ -268,8 +281,7 @@ function Follow.new(state: any, skip: ((Model) -> boolean)?): any
 			end
 			local frame = root.CFrame
 			Follow.push(b.Track, now, frame)
-			local velocity = if root.Anchored then nil else root.AssemblyLinearVelocity
-			local offset = Follow.offset(frame, Follow.step(b.Track, now, dt, velocity))
+			local offset = Follow.offset(frame, Follow.step(b.Track, now, dt))
 			if offset == CFrame.identity and b.Offset == CFrame.identity then
 				continue
 			end
