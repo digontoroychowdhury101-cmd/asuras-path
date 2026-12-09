@@ -1,0 +1,116 @@
+# Final report, Wednesday 9 December 2026
+
+Orchestrator session local_49bb5ffa (Opus 5.5), branch `ux/onboarding-overhaul`. First written at 9 Dec 12:00 with weekly usage at 96%, so it exists before the limit. It's updated as more work lands. Nine chats are spending the remaining usage on their lists, under your 11:5x instruction "Please expend as much of the usage we have as possible".
+
+## 1. Decisions waiting for you
+
+1. **Boss music upload.** The 11 boss-music loops (1fdbd061) and their 11 intro segments (72d2bd1c) are ready. Should they go up to Roblox? Your 8 Dec yes covered SFX and the re-voice, not music. Listen to the Shen and Slumbering Titan loop seams first: they are the two weakest joins. The files are `BossMusic_GrandmasterShen_loop.ogg` and `BossMusic_SlumberingTitan_loop.ogg` in `outputs/research/sfx-auditions-2026-12/music/`.
+2. **Rojo autostart.** Should we turn off the AsurasPath-RojoServe logon task? A hidden `rojo serve` caused the stray Studio syncs on 8 Dec. It's a system setting, so it needs your yes.
+3. **Stinger picks.** There are 22 boss stingers with 2 takes each (6aa18cf2). The 11 short picks each have an offline pre-roll version beside them (6b66eee6), for you to choose between.
+4. **Provisional rulings you can overturn:**
+   - The Ossuary tower gets a warm dusk lantern accent; the two niche lanterns are lit (ef77f5fc). The porch lanterns read at 130 studs but not from the arch at 770 studs, so they get an emissive pass after the reset.
+   - The Bellwood IrisShaft stays, with soft edges (ab053867; re-shoot passed, 6a758cc5).
+   - The Titan's walk speed is capped at 11 studs a second (Combat), landed in 307f406a.
+   - Shen's phase 2 Death uses the 19:04 backup, which has the smoothest glaive motion. Its x-ray overshoot is a known issue.
+
+## 2. Your requests today and where they stand
+
+### The map: "we cannot afford it to be slop"
+
+- **Audit** (69028c74):
+  - The long route is 16,110 studs: 12.0 minutes walking, 8.0 minutes sprinting.
+  - 63% of the route cells on a 200-stud grid have nothing in them. The biggest gap is Saltreach to the Ashen Stair foothills.
+  - The Summit Temple (160 studs) is smaller than the Monastery (448), the Ossuary tower (343) and Vesperhold (330).
+- **Greybox renders** (d0a58a3c): a top-down view and five views at player height, each with a 5-stud player.
+  - Vesperhold reads well.
+  - The Summit Temple is small on the skyline.
+  - The Ossuary tower can't be seen from the Bamboo Shrine.
+  - The Ravine's far rim has no single shape that stands out.
+  - Trees and rocks sit only in clusters around the shrines.
+- **Gate Terrace arch view** (4cb56e77): the arch frames the Ossuary bell tower, so the tower stays as it is.
+- **Your answers:** first the original eight fixes in the report's order: A1, A2, A3, A4 with B1, A5 with A6, A7, B3, C1. Then the observatory-road stop (B5) and the Bellwood centre recheck (B2). Grey blocks come first. You get before/after renders and the spacing and travel-time numbers before any art goes on. Work started at 11:56 and continues after the reset.
+- **Report:** [MAP_GREYBOX_AUDIT_2026-12-09.md](../claude-open-world-2026-11-14/MAP_GREYBOX_AUDIT_2026-12-09.md).
+
+### The three repos
+
+- **Jolt Physics:** reference reading only. Roblox runs its own physics, and Jolt can't be plugged in.
+- **Terrain3D:** not usable. It's a Godot add-on.
+- **Effekseer:** yes, as an offline tool that bakes effects into sprite sheets for ParticleEmitter flipbooks. Its tool licence is MIT (checked).
+  - Downloaded with your yes: `Effekseer1.80.8Win.zip`, sha256 matches GitHub's, unpacked to `work/tools/effekseer-1.80.8`. It hasn't been run yet.
+  - Pilot after the reset: one soft effect as an 8x8 sheet in a flipbook.
+  - Its bundled sample effects have no clear licence, so they are never shipped.
+
+### VFX: "should not look cartoonish by any means"
+
+- **Standard rewritten** (175ad7fa; docs e5f0b82b): value contrast replaces ink outlines and flat colour bands. The toon flipbook option is not for game effects.
+- **Slam v10c** (f3650ba7) removes the ink outlines, flat bands and toon smoke. You have the video. Both reviews say not yet:
+  - A one-frame spiky starburst reads like a comic "POW".
+  - The needles' haze reads as an outline.
+  - The shockwave ring is flat.
+  - The ground spikes look like stakes.
+  - The warning ring has hard edges, and the dome rim is crisp.
+- **Fixes in progress:** all seven started at 11:56, as one pass with one new recording. kense is baking darker soft smoke and dust sheets for it.
+- **Ignore the 04:13 slam v10 video's inked look:** it predates your ruling.
+
+### Bosses must not glide
+
+- **Root cause, fixed:** the in-game Titan and Skarn had been playing fallback animations. Their uploaded clips were never registered in the place. That's fixed (3884ac49, 72d6cd4b; Development v532 and v536).
+- **Titan:**
+  - Knuckle fix (54286432); his authored clips are live.
+  - Speed cap 11, and he now fights on his own floor, so his ring attacks reach his hall (307f406a).
+  - Toe slip is still not right (0.61). Client-side smoothing is built but switched off (ce8ff2ce, plus drawnPosition 613c6a23) until its recorded check (F1s) passes.
+- **Twins:** travel clips with planted feet (8e7842cf). The root now holds still through the wind-up. They no longer land on each other when they lunge together (d260d683).
+- **Baize:** had no clips at all and slid along on a procedural trot. 23 clips are now authored and pass the offline checks (15 phase 1, 8 phase 2). The skinned render check is running; upload and import come next.
+- **Wu:** Zhao's lean re-sign, the anticipations and the Ox's bound range are in progress.
+
+### Shen
+
+- All 64 clips pass the joint-rule test (00d9f5b9).
+- Nothing is uploaded yet, so the game still plays the older versions.
+- 16 clips are not started. The plan is at the top of `work/shen_resume_state.md`.
+
+## 3. Everything else that landed today (69 commits by 11:55)
+
+- **Combat:** boss pacing with per-phase rests, per-move holds, speed caps and turn limits (e069499a, 7b1757a8, 2941cc30, b0932b58). Boss music wiring merged in 1610bdda. Studio turn c19 records with agy's critique (b59bf28f, 39745467).
+- **Music and sound:**
+  - 7 boss themes and 4 phase 2 variants (1fdbd061), loop seams scored (8fc01a16), intros (72d2bd1c) and stingers (6aa18cf2, 6b66eee6, 0053cff9).
+  - Slam sound mixes (70c4b5c4, b293f424, 2e31551a) and hero move sounds (e3d89607).
+  - ElevenLabs stayed inside the plan's characters, with no overage.
+- **World:**
+  - The Underhall is switched on (5070bc84); its lights come after the reset.
+  - Storm Crown gate layout (058de3e4) and snow tufts that sit on slopes (2ae48374).
+  - Bellwood roots and IrisShaft (11c1fd15, ab053867, 6a758cc5) and the Ossuary lanterns (ef77f5fc).
+  - The Hermit stands on his hill, and the barred Twins door names the way round (b08949c3, 2c8ce8f6).
+  - Canon text fixes (35b0709d).
+- **Performance:** boot fix, now 0.33 s (216200d9). A VFX cost audit (839319b9). Terrain carve replay at 7.7 ms (67f8d923).
+- **Development place:** saves v527 to v539, never published.
+
+## 4. Known issues and hazards
+
+- **Stale test worktrees** may still hold asset junctions: `work/m1_06/clean`, `work/m5_07/clean`, `work/opening_voice/clean`, `work/perf_slice/vboot` and `work/sfx/clean`. Remove them only with the unlink recipe. A plain delete would follow the junctions into the real assets.
+- **Stray Blender output outside the repo:** `C:\work\expansion`, `C:\work\storm-crown`, and possibly `C:\outputs` (from the greybox path bug, fixed in d0a58a3c). The owners check and clear them.
+- **Expansion loop** (98ba4c46): stopped at 02:12 and owes Studio items M3-01, O-03 and O-04. Restart it after the reset.
+- **Two-player checks** haven't run. This PC has 15.1 GB of RAM and pages hard with two clients on the full overworld. Run functional checks only, in a quiet window, and take performance numbers from real devices.
+- **The Hermit's hold** missed its first Z press once. It's being rechecked.
+- **Shen x-ray overshoot** on phase 2 Death and DeathblowVictim is known.
+
+## 5. After the reset (19:00)
+
+These chats started at 11:56 and continue in this order:
+
+- **Landmark:**
+  1. The ten map greybox fixes.
+  2. Before/after renders for you.
+  3. The Underhall lights.
+  4. The tower glow.
+  5. A clean arch reshoot and the Bamboo Shrine still.
+- **styl-vfx:** the seven slam fixes and one recording for you. The kit rolls out to other moves only after you pass the slam.
+- **kense:** darker soft sheets, then the Effekseer pilot.
+- **Combat:** the stale boss bar, the banner wording, then idle re-spacing.
+- **Wu:** Zhao's lean re-sign and upload, the anticipations, then the Ox's bound range.
+- **Titan session:** the Baize render check, upload and import, then the Titan stride rerun.
+- **perf-lag:** F1s, the recorded check with the smoothing switched on. It's switched on for players only if that check passes.
+- **Wyrm:** Skarn's scale and wing motion.
+- **canon-world:** the Hermit Z-press check.
+- **Shen** (after the reset): the 16 remaining clips and the softer-ride export. Upload after your check.
+- **Expansion loop:** restart it.
