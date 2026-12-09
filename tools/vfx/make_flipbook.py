@@ -89,39 +89,94 @@ def crossfade_loop(frames, k):
     return out[k:]
 
 
-def fade_tail(frames, k):
+def fade_tail(frames, k, smooth=0.0):
     """Scale alpha down over the last K frames, (K-i)/(K+1) for the i-th of them, so a sim that
-    does not thin out on its own fades softly. Colour and shape stay as rendered: no cut, no holes."""
+    does not thin out on its own fades softly. Colour and shape stay as rendered: no cut, no holes.
+    `smooth` (px) blurs those frames, premultiplied, by up to that sigma on the last one, so a
+    dissolving sim's grain and speckle melt into a smooth falloff instead of a stipple."""
     n = len(frames)
     if k <= 0:
         return list(frames)
     if k >= n:
         raise FlipbookError("--fade %d needs more than %d frames" % (k, k))
+    if smooth < 0:
+        raise FlipbookError("--fade-smooth must be 0 or more")
     out = list(frames)
     for i in range(k):
         f = frames[n - k + i].copy()
+        sig = smooth * (i + 1) / k
+        if sig > 0:
+            pm = _premul(f)
+            for c in range(4):
+                pm[..., c] = gauss_blur(pm[..., c], sig)
+            f = _unpremul(pm).astype(np.float32)
         f[..., 3] *= (k - i) / (k + 1)
         out[n - k + i] = f
     return out
 
 
 def feather_edges(frames, frac):
-    """Fade alpha to 0 at the frame border over `frac` of the frame size (smoothstep), so thin
-    haze that a sim spreads to the camera edge ends softly instead of in a straight cut."""
+    """Fade alpha to 0 towards the render border inside an ellipse that touches it: full alpha
+    within (1 - 2*frac) of the half-size, 0 at the ellipse and beyond (smoothstep). Thin haze
+    that a sim spreads to the camera edge then ends in an oval, not a straight cut or a soft
+    rectangle (9 Dec review)."""
     if frac <= 0:
         return list(frames)
     if frac >= 0.5:
         raise FlipbookError("--feather must be below 0.5")
     h, w = frames[0].shape[:2]
-    ys = np.minimum(np.arange(h), np.arange(h)[::-1]) / (frac * h)
-    xs = np.minimum(np.arange(w), np.arange(w)[::-1]) / (frac * w)
-    m = (smoothstep(0.0, 1.0, ys)[:, None] * smoothstep(0.0, 1.0, xs)[None, :]).astype(np.float32)
+    ys = (np.arange(h) + 0.5 - h / 2.0) / (h / 2.0)
+    xs = (np.arange(w) + 0.5 - w / 2.0) / (w / 2.0)
+    r = np.sqrt(ys[:, None] ** 2 + xs[None, :] ** 2)
+    m = smoothstep(1.0, 1.0 - 2.0 * frac, r).astype(np.float32)
     out = []
     for f in frames:
         g = f.copy()
         g[..., 3] *= m
         out.append(g)
     return out
+
+
+def parse_hex(h):
+    h = h.strip().lstrip("#")
+    if len(h) != 6:
+        raise FlipbookError("colour %r is not #RRGGBB" % h)
+    try:
+        return np.array([int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)], np.float32)
+    except ValueError:
+        raise FlipbookError("colour %r is not #RRGGBB" % h)
+
+
+def tone_map(frames, dark, light, start=0, ramp=2):
+    """Gradient-map the colour by luminance onto a continuous dark-to-light ramp (two #RRGGBB),
+    so pale sim smoke reads as a mid, warm body with lighter lit tops. The luminance range is
+    taken over all mapped frames (2nd to 98th percentile of visible pixels), so values hold
+    steady across the sheet. Frames before `start` keep their colour, and the map blends in over
+    `ramp` frames (an ember's fire stays fire). Continuous, not banded: no cel look."""
+    n = len(frames)
+    if not 0 <= start < n:
+        raise FlipbookError("--tone-from must be between 0 and the number of frames - 1")
+    d, l = parse_hex(dark), parse_hex(light)
+    vals = [_lum(f[..., :3])[f[..., 3] > 0.05] for f in frames[start:]]
+    vals = np.concatenate(vals) if vals else np.zeros(0)
+    if vals.size < 16:
+        return list(frames), None
+    lo, hi = np.percentile(vals, 2), np.percentile(vals, 98)
+    if hi - lo < 1e-4:
+        hi = lo + 1e-4
+    out = []
+    for i, f in enumerate(frames):
+        if i < start:
+            out.append(f)
+            continue
+        wgt = min(1.0, (i - start + 1) / float(ramp + 1)) if ramp > 0 else 1.0
+        t = np.clip((_lum(f[..., :3]) - lo) / (hi - lo), 0.0, 1.0)[..., None]
+        mapped = d + (l - d) * t
+        g = f.copy()
+        g[..., :3] = (1 - wgt) * f[..., :3] + wgt * mapped
+        out.append(g.astype(np.float32))
+    return out, {"dark": "#" + dark.strip().lstrip("#"), "light": "#" + light.strip().lstrip("#"),
+                 "from": start, "ramp": ramp, "lum_range": [round(float(lo), 4), round(float(hi), 4)]}
 
 
 def white_tint(frames):
@@ -439,8 +494,14 @@ def build_parser():
                    help="crop all frames to one square around the union of their visible alpha before packing")
     p.add_argument("--fade", type=int, default=0, metavar="K",
                    help="soft fade: scale alpha down over the last K frames (default 0, off)")
+    p.add_argument("--fade-smooth", dest="fade_smooth", type=float, default=0.0, metavar="PX",
+                   help="blur the --fade frames by up to PX (render px) on the last, to melt dissolve grain (default 0)")
     p.add_argument("--feather", type=float, default=0.0, metavar="F",
-                   help="fade alpha to 0 at the render border over F of its size, e.g. 0.12 (default 0, off)")
+                   help="fade alpha to 0 inside an oval touching the render border, over F of its size, e.g. 0.12 (default 0, off)")
+    p.add_argument("--tone", metavar="DARK,LIGHT",
+                   help="gradient-map colour by luminance onto #DARK..#LIGHT, e.g. #4A3B30,#B49C82")
+    p.add_argument("--tone-from", dest="tone_from", type=int, default=0, metavar="N",
+                   help="first frame (after --start) that --tone maps; earlier frames keep their colour (default 0)")
     p.add_argument("--toon", type=int, nargs="?", const=3, default=0, metavar="BANDS",
                    help="cel-shade before packing: BANDS flat tones (2 or 3, default 3) from the lit "
                         "renders, a crisp alpha edge, and an ink rim with --toon-rim")
@@ -498,7 +559,13 @@ def run_pack(args):
     if args.loop:
         frames = crossfade_loop(frames, args.loop)
     if args.fade:
-        frames = fade_tail(frames, args.fade)
+        frames = fade_tail(frames, args.fade, args.fade_smooth)
+    tone_info = None
+    if args.tone:
+        parts = args.tone.split(",")
+        if len(parts) != 2:
+            raise FlipbookError("--tone takes two colours, DARK,LIGHT")
+        frames, tone_info = tone_map(frames, parts[0], parts[1], args.tone_from)
     if args.feather:
         frames = feather_edges(frames, args.feather)
     toon_info = None
@@ -526,10 +593,12 @@ def run_pack(args):
         "frames_in": n_in, "frames_total": len(frames),
         "sheets": written, "frames_per_sheet": counts,
         "FlipbookLayout": LAYOUTS[args.grid], "FlipbookFramerate": args.fps,
-        "loop_crossfade": args.loop, "crop_union": bool(args.crop), "fade_tail": args.fade, "feather": args.feather,
+        "loop_crossfade": args.loop, "crop_union": bool(args.crop), "fade_tail": args.fade, "fade_smooth": args.fade_smooth, "feather": args.feather,
     }
     if toon_info is not None:
         side["toon"] = toon_info
+    if tone_info is not None:
+        side["tone"] = tone_info
     if args.tint_white:
         wsheets, _ = pack(white_tint(frames), args.grid, args.size, args.pad)
         side["white_sheets"] = []

@@ -65,10 +65,19 @@ Needs numpy and Pillow (both in `work/.venv`).
 - `--fade K` scales alpha down over the last K frames: the i-th of them keeps (K-i)/(K+1), so the last
   keeps 1/(K+1). Colour and outline stay as rendered, so a sim that does not thin out on its own fades
   softly, with no holes. This is the soft replacement for `--toon-erode`.
-- `--feather F` fades alpha to 0 at the render border over F of its size, a smoothstep. A sim's thin haze
-  that reaches the camera edge then ends softly instead of in a straight cut. 0.12 suits the dust ring.
+- `--fade-smooth PX` blurs the `--fade` frames (premultiplied) by up to PX render px on the last one,
+  growing frame by frame. This melts a dissolving sim's grain and speckle into a smooth falloff; 3 suits a
+  512 render.
+- `--feather F` fades alpha to 0 inside an oval that touches the render border: full alpha within
+  1 - 2F of the half-size, 0 at the oval (smoothstep). A sim's thin haze that reaches the camera edge then
+  ends in an oval instead of a straight cut or a soft rectangle. 0.12 suits the dust ring.
+- `--tone DARK,LIGHT` gradient-maps the colour by luminance onto a continuous ramp between two #RRGGBB.
+  The luminance range is the 2nd to 98th percentile of visible pixels over the mapped frames, so values
+  hold across the sheet. This turns pale sim smoke into a mid, warm body with lighter lit tops. Being
+  continuous, it gives no cel look. `--tone-from N` leaves frames before N as rendered, with a 2-frame
+  blend in, so an ember's fire cells stay fire. The ramp goes into the sidecar under `tone`.
 - `name.json` holds grid, size, frames per sheet, `FlipbookLayout`, `FlipbookFramerate`, `fade_tail` and
-  `feather`.
+  `feather` (and `fade_smooth`).
 
 ## Simulated smoke: `tools/vfx/blender_smoke_puff.py`
 
@@ -105,18 +114,15 @@ Run 5 (9 Dec, soft):
 The ember is the same with `--effect ember_burst` and `--fade 4` but no `--feather`: at full resolution
 its coverage keeps rising slowly to the last frame (run 5), so it needs the fade too.
 
-After the usage reset: packing-step changes from the orchestrator's review of run 5 (9 Dec), not a
-re-sim. Run 5's look meets the no-cartoon ruling: soft, no bands, no ink, and a white-hot core for 1
-or 2 cells.
-1. The values are too light. The ring reads as white cotton or small cumulus clouds, and the ember's
-   smoke as pale grey; beside ref07's dust both look clean and weak. Pack a mid, warm grey-brown body,
-   darker than both sky and grass, with lighter warm tops where the sim is lit. This is the daylight
-   value contrast in VFX_STANDARD's new rule 9.
-2. The dissolve fade looks grainy and speckled in the late cells on both backgrounds. Fade with a
-   smooth alpha ramp (`--fade`) so the falloff is real and has no stipple.
-3. In the ring's last row, `--feather` leaves a soft rectangle where the floor haze meets the frame.
-   Use an elliptical mask, so the haze ends in an oval.
-4. Optional: let the ember's orange glow hold inside the smoke for 1 or 2 more cells as it cools. Run 4's toon sheets
+Run 5 v2 (9 Dec, repacked from the run 5 renders, no re-sim) applies the orchestrator's review: the
+values were too light (white cotton dust, pale grey smoke beside ref07), the dissolve looked grainy late,
+and the ring's border feather left a soft rectangle. The sheets are in each folder's `sheet2/`:
+
+    $PY tools/vfx/make_flipbook.py --black $D/black --white $D/white --start 1 --crop --tint-white         --out $D/sheet2 --name dust_ring_soft_4x4 --fade 6 --fade-smooth 3 --feather 0.12         --tone "#3A2E26,#A08A74"                                    # D=work/vfx-flipbook/dust_ring_soft
+    ... --name ember_burst_soft_4x4 --fade 6 --fade-smooth 3         --tone "#382D27,#9C8A7C" --tone-from 2                     # D=work/vfx-flipbook/ember_burst_soft
+
+Still open: the ember's orange glow could hold inside the smoke for 1 or 2 more cells as it cools; that
+needs an emission tweak and a re-sim. In the ring, the lit tops read light tan only in the mid cells.
 (rejected) are in git history at 71b43cdb.
 
 Run 2 (the soft, realistic puff, before `--effect`) is `--out work/vfx-flipbook/smoke_puff2 --res 104

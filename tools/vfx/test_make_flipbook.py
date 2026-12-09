@@ -322,15 +322,49 @@ def main():
         check("fade: as many frames as given refused", False)
     except mf.FlipbookError:
         check("fade: as many frames as given refused", True)
+    # fade-smooth: the speckle (pixel noise) in the tail drops, the alpha ramp still holds
+    rng = np.random.default_rng(3)
+    speck = np.zeros((64, 64, 4), np.float32); speck[..., :3] = 0.6
+    speck[8:56, 8:56, 3] = (rng.random((48, 48)) > 0.5).astype(np.float32) * 0.8
+    sq = [speck.copy() for _ in range(6)]
+    sm = mf.fade_tail(sq, 3, smooth=2.0)
+    rough = lambda f: float(np.abs(np.diff(f[16:48, 16:48, 3], axis=1)).mean())
+    check("fade-smooth: the last frame's speckle drops", rough(sm[-1]) < 0.5 * rough(sq[-1]) * 0.25,
+          "%.4f vs %.4f" % (rough(sm[-1]), rough(sq[-1]) * 0.25))
+    check("fade-smooth: frames before the tail unchanged", np.array_equal(sm[2], sq[2]))
+    try:
+        mf.fade_tail(sq, 3, smooth=-1)
+        check("fade-smooth: negative refused", False)
+    except mf.FlipbookError:
+        check("fade-smooth: negative refused", True)
+    # tone: luminance mapped onto a warm ramp, earlier frames kept, continuous (many levels)
+    grad = np.zeros((32, 32, 4), np.float32); grad[..., 3] = 1.0
+    grad[..., :3] = np.linspace(0.3, 1.0, 32, dtype=np.float32)[None, :, None]
+    fire = grad.copy(); fire[..., :3] = (1.0, 0.6, 0.2)
+    tm, ti = mf.tone_map([fire, grad, grad, grad, grad], "#402E22", "#C0A080", start=1, ramp=0)
+    check("tone: frames before --tone-from keep their colour", np.array_equal(tm[0], fire))
+    check("tone: darkest maps to DARK", np.allclose(tm[1][0, 0, :3], np.array([0x40, 0x2E, 0x22]) / 255.0, atol=0.02))
+    check("tone: lightest maps to LIGHT", np.allclose(tm[1][0, -1, :3], np.array([0xC0, 0xA0, 0x80]) / 255.0, atol=0.02))
+    check("tone: continuous, not banded", len(np.unique(np.round(tm[1][0, :, 0], 4))) > 20)
+    check("tone: alpha untouched", np.array_equal(tm[1][..., 3], grad[..., 3]))
+    check("tone: info records the ramp", ti["dark"] == "#402E22" and ti["from"] == 1)
+    try:
+        mf.tone_map([grad], "#12345", "#C0A080")
+        check("tone: bad hex refused", False)
+    except mf.FlipbookError:
+        check("tone: bad hex refused", True)
     out6 = os.path.join(OUT, "fade")
     rc = mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
-                  "--out", out6, "--size", "256", "--fade", "2"])
+                  "--out", out6, "--size", "256", "--fade", "2",
+                  "--fade-smooth", "1.5", "--feather", "0.1", "--tone", "#402E22,#C0A080"])
     s6 = json.load(open(os.path.join(out6, "flipbook.json"), encoding="utf-8"))
     # feather: alpha reaches 0 at the border, centre untouched
     full = np.zeros((100, 100, 4), np.float32); full[..., :3] = 0.5; full[..., 3] = 1.0
     fe = mf.feather_edges([full], 0.1)[0]
-    check("feather: border alpha is 0", float(max(fe[0, :, 3].max(), fe[-1, :, 3].max(), fe[:, 0, 3].max(), fe[:, -1, 3].max())) == 0.0)
-    check("feather: centre alpha kept", float(fe[20:80, 20:80, 3].min()) == 1.0)
+    check("feather: border alpha near 0", float(max(fe[0, :, 3].max(), fe[-1, :, 3].max(), fe[:, 0, 3].max(), fe[:, -1, 3].max())) < 0.02)
+    check("feather: corners are 0 (oval, not a rectangle)", float(max(fe[:12, :12, 3].max(), fe[-12:, -12:, 3].max())) == 0.0)
+    check("feather: centre alpha kept", float(fe[30:70, 30:70, 3].min()) == 1.0)
+    check("feather: equal radius on both axes gives equal alpha (oval)", abs(float(fe[50, 5, 3]) - float(fe[5, 50, 3])) < 1e-6)
     check("feather: alpha rises monotonically from the edge", bool(np.all(np.diff(fe[50, :11, 3]) >= 0)))
     check("feather: colour untouched", np.array_equal(fe[..., :3], full[..., :3]))
     try:
@@ -339,6 +373,8 @@ def main():
     except mf.FlipbookError:
         check("feather: 0.5 refused", True)
     check("cli --fade recorded in the sidecar", rc in (0, 1) and s6.get("fade_tail") == 2, str(s6.get("fade_tail")))
+    check("cli --tone, --fade-smooth, --feather recorded", s6.get("tone", {}).get("light") == "#C0A080"
+          and s6.get("fade_smooth") == 1.5 and s6.get("feather") == 0.1, str(s6.get("tone")))
 
     print("\n%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0
