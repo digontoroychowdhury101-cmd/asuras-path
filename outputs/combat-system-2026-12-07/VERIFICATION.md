@@ -222,6 +222,10 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 - Local: `tools/test_boss_presentation.luau` 443/0 (12 new checks: every attack kind's banner is an order, upper case, at most 20 characters, never the counter's name). Counter callout 74/0, hud layout 276/0, device layout 90/0, opening tutorial 124/0.
 - Studio: not run. Owed: one still of the banner with and without the key hint.
 
+### verify_all for the four changes above (9 Dec)
+
+SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
+
 ### The boss bar after a boss is removed (9 Dec, from the c19 critique)
 
 Not a path a player can reach. The bar goes up on `BossIntro` and comes down on `BossDefeated`, `BossReset` or `BossParticipantLeft`. Every end of a WorldService fight sends one: a fallen or respawning participant, a reset, a victory, teardown. A participant who walks out of bounds is teleported back inside. The c19 harness called `AI.SpawnBoss` and `AI.DespawnBoss` directly, which starts no fight and sends no end cue. No code changed. Left for the HUD owner to judge: drop the bar when the boss entity has been absent from the client's state for a few seconds.
