@@ -851,7 +851,7 @@ do
 	check("the court door stays solid", string.find(world, "if wall:GetAttribute(\"Court\") then", 1, true) ~= nil)
 	check("BossArenas reports readiness", string.find(src("src/server/Services/BossArenas.luau"), "function Arenas.ready(bossId: string): boolean", 1, true) ~= nil)
 	check("no court braziers inside the fight", has("src/server/Services/ArenaLighting.luau", "if not lake and not court then"))
-	check("Twins strike and shock from the court floor", has("src/server/Services/BossAttackService.luau", "if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y else 3")
+	check("Twins strike and shock from the court floor", has("src/server/Services/BossAttackService.luau", "if gate and (gate.Summons or gate.Court) then return boss.Spawn.Y - 3 end")
 		and has("src/server/Services/AIService.luau", "if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y elseif boss then 3"))
 	check("the retired monastery builder stays retired", not string.find(world, "MonasteryGrounds.build", 1, true))
 end
