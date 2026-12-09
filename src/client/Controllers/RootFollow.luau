@@ -32,6 +32,7 @@ Follow.SWITCH = "AsuraRootFollow"
 local SAMPLES = 8
 local SPAN = 0.3 -- seconds of samples behind a sampled velocity
 local MOVED = 1e-4
+local live: any = nil -- the running follow, for drawnPosition
 
 export type Track = {
 	Times: { number },
@@ -291,7 +292,11 @@ function Follow.new(state: any, skip: ((Model) -> boolean)?): any
 		end
 	end
 	self.Connection = ((RunService :: any).PreRender or RunService.RenderStepped):Connect(guarded)
+	live = self
 	self.Destroy = function()
+		if live == self then
+			live = nil
+		end
 		if self.Connection then
 			self.Connection:Disconnect()
 			self.Connection = nil
@@ -301,6 +306,41 @@ function Follow.new(state: any, skip: ((Model) -> boolean)?): any
 		end
 	end
 	return self
+end
+
+local function drawnOf(target: Instance): Vector3?
+	local follow = live
+	if not follow or follow.Failed then
+		return nil
+	end
+	local body = nil
+	if target:IsA("Model") then
+		body = follow.Bodies[target]
+	elseif target:IsA("BasePart") then
+		for _, candidate in follow.Bodies do
+			if candidate.Root == target then
+				body = candidate
+				break
+			end
+		end
+	end
+	if not body or not body.Root.Parent then
+		return nil
+	end
+	return (body.Root.CFrame * body.Offset).Position
+end
+
+-- Where this client draws an NPC or boss (Combat's request, for camera lock and aim): the model, or its root part, as
+-- the follow shows it this frame. nil when the follow is off, failed, or not drawing that fighter (out of range, posed,
+-- a player); callers keep the replicated root then: `RootFollow.drawnPosition(model) or root.Position`. Read-only: hits,
+-- hitboxes and the server never see it. The offset is written at PreRender, so a reader bound later in the frame sees this
+-- frame's body and an earlier one sees the last frame's. It never errors.
+function Follow.drawnPosition(target: Instance?): Vector3?
+	if target == nil or live == nil then
+		return nil
+	end
+	local ok, position = pcall(drawnOf, target :: Instance) -- a non-Instance fails IsA inside the pcall
+	return if ok then position else nil
 end
 
 function Follow.enabled(): boolean
