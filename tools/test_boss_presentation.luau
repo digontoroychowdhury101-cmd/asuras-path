@@ -584,6 +584,15 @@ for counter in counters do
 	local text = keys and TutorialRules.text(keys, function(c) return InputMap.label(c, "Keyboard") end)
 	check("counter '" .. counter .. "' teaches real keys: " .. tostring(text), text and not string.find(text, "{", 1, true) and not string.find(text, "[?]", 1, true))
 end
+-- The banner gives the player an order, never the counter's bare name (c19 critique: "PERILOUS — AIR GLIDE" read as the boss's move).
+for _, kind in { "PerilousSweep", "Tail", "PerilousThrust", "PerilousCut", "PerilousGrab", "Gravity", "Shockwave", "Leap", "Ritual", "Breath", "Barrage" } do
+	local _, counter = BossRules.classify(kind)
+	local call = BossRules.CounterCall[counter]
+	check("banner for " .. kind .. " is an order, not the counter's name: " .. tostring(call),
+		type(call) == "string" and call == string.upper(call) and call ~= string.upper(counter) and #call <= 20)
+end
+check("the banner shows the order", string.find(src("src/client/Controllers/CombatHud.luau"),
+	"Callouts.warn(self.Callouts, BossRules.CounterCall[data.counter] or data.counter,", 1, true) ~= nil)
 check("hints only on the first few warnings", BossRules.CounterHintCount == 3 and string.find(src("src/client/Controllers/CombatHud.luau"), "count <= BossRules.CounterHintCount", 1, true))
 check("felled-in-flight bosses come down before dissolving", string.find(src("src/server/CharacterService.luau"), "A boss felled mid-flight", 1, true) ~= nil)
 

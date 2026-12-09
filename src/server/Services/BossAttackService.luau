@@ -249,6 +249,10 @@ function Service.feint(id: number, name: string, now: number)
 end
 -- The final pulse of an attack in progress (the Twins' one-perilous-at-a-time rule), else nil. A hazard a Hold left
 -- running still counts until it ends: the boss is free, but his rings are not spent.
+-- The floor a boss fights on (fightFloor), for a weapon-art wave thrown outside this service (AIService).
+function Service.floor(id: number, e: any, boss: World.BossDef?, gate: any): number
+	return fightFloor(id, e, boss, gate)
+end
 function Service.lastImpact(id: number): number?
 	local pending: number? = nil
 	for _, r in released[id] or {} do

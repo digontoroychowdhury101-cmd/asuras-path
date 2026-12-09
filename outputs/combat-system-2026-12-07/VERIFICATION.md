@@ -200,7 +200,31 @@ Found in Studio turn c19: on a reserved site a boss's warnings were drawn at Y 0
 - `BossAttackService.fightFloor`: Shen's lake and a court keep the spawn's height, the old arenas keep Y 0, and a boss on a reserved site (`Inactive`) is measured where he stands (root height less HipHeight and half the root). The first standing measure is kept for the fight. In the air, anchored or more than 8 studs from the spawn's guess, the guess (`Spawn.Y - 3`) is used and not kept.
 - The Titan's `MoveSpeedCap` goes from 17 to 11 studs/s (Titan session's clips-live rerun: RunForward plays at 1.88 and 4.1 steps a second at 17, 1.22 and 2.7 at 11, no in-clip slip at either). The player walks at 22.4, so he closes only on a player who stands; WorldTremor carries his range.
 - Local: `tools/test_boss_pacing.luau` 77/0, with 11 new checks on the real BossAttackService and BossHazards (ring at 154, a standing player hit, a player 12 studs up missed, the guess in the air, the measure kept, a perch and an anchored body refused, old arena and lake unchanged). Five single-line breaks of the rule each failed it. The 17 suites that load BossAttackService or BossRoster pass.
+- verify_all: FAILED 11:26 on one text pin in `test_twins_court` (it quoted the old line; repinned in 84c7d1ea), then SUCCESS 11:48:21 to 11:52:46 on e9aa833e, 207 suites. Landed on mainline as 307f406a.
 - Studio: not run.
+
+### Twins re-space from the partner's landing mark; a site boss's weapon-art wave (9 Dec)
+
+- `AIService` idle re-spacing and the walking engage point now read `BossMotion.standing(partner)`: the partner's landing mark while its lunge is planned or under way, its root otherwise (Wu's 48c gave lunges the same rule). An idle Twin clears a landing mark before the lunge arrives, and a walker does not head for it.
+- `AIService.releaseShockwave`: a boss on a reserved site throws a weapon-art wave from his own floor's standing height (`BossAttackService.floor`), not an arena's Y 3. The same fault as the fight floor above; no site boss lists such a wave today.
+- Local: `tools/test_boss_pacing.luau` 88/0. The three blocks are cut from AIService and run on stubs (11 new checks); undoing each of the three changes failed it. Ten related suites pass (twins court, monastery, orders, iron bull, boss depart, allowed, hazard cancel, root ownership, live world mechanics, grave robbers).
+- Studio: not run. Owed: two Twins lunging and walking together, on a recording.
+
+### Lock and aim follow the drawn body (9 Dec, with perf-lag's RootFollow)
+
+- `CameraController.drawnPosition(entity)`: `RootFollow.drawnPosition(model)` when the follow draws that NPC or boss, else the replicated root. The lock point, the target pick and switch (screen positions), and `InputController`'s attack aim, flank aim and strike-aim hold read it. Lock range and break range stay on the replicated root. The follow is dark (off unless the LocalPlayer attribute `AsuraRootFollow` is true), so nothing changes for players today.
+- Local: `tools/test_omni_combat.luau` 115/0 (7 new checks; the function is cut from the source and run on stubs, and dropping the drawn read failed it). Camera frame 31/0, camera shake 7/0, input map 589/0, threat code 54/0, root follow 51/0.
+- Studio: not run. Owed with perf-lag's F1s: lock ring and aim on a walking Titan with the follow on, and an NPC that stops dead.
+
+### The PERILOUS banner gives an order (9 Dec, from the c19 critique)
+
+The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critique took Air Glide for his move. It now gives the order: Air Glide "GLIDE OVER IT", Double Jump "JUMP TWICE", Deflect "DEFLECT IT", Slide Dash "SLIDE AWAY", Bullet Jump "SLIDE-JUMP OUT", Evade "DASH THROUGH" (`BossEncounterRules.CounterCall`, shown by `CombatHud`). The counter ids, the key hint after the dot and the plate over the boss ("AIR GLIDE!") are unchanged. The longest line grows by four characters. The HUD owner's session has ended, so Combat made the change; the words are one table if the creator wants others.
+- Local: `tools/test_boss_presentation.luau` 443/0 (12 new checks: every attack kind's banner is an order, upper case, at most 20 characters, never the counter's name). Counter callout 74/0, hud layout 276/0, device layout 90/0, opening tutorial 124/0.
+- Studio: not run. Owed: one still of the banner with and without the key hint.
+
+### The boss bar after a boss is removed (9 Dec, from the c19 critique)
+
+Not a path a player can reach. The bar goes up on `BossIntro` and comes down on `BossDefeated`, `BossReset` or `BossParticipantLeft`. Every end of a WorldService fight sends one: a fallen or respawning participant, a reset, a victory, teardown. A participant who walks out of bounds is teleported back inside. The c19 harness called `AI.SpawnBoss` and `AI.DespawnBoss` directly, which starts no fight and sends no end cue. No code changed. Left for the HUD owner to judge: drop the bar when the boss entity has been absent from the client's state for a few seconds.
 
 ## Evidence for the current head (batches 4 and 5 on top of `4c5fe93`)
 
@@ -307,6 +331,7 @@ Not run. The phone and touch checks are no longer owed in this push: deferred wi
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
 - The fight-floor fix and the Titan's cap of 11 (9 Dec) are tested on stubs only. Not seen in Play: his rings on the hall floor, his waves hitting, his walk at 11, and Baize or Wu at their sites.
+- The Twins' re-spacing from a landing mark (9 Dec) is tested on stubs only; the walking case needs a recorded Play check.
 - Turn c19 did not read thrust, lane or thrown-wave warnings, a Shen multi-pulse move, or the two-player duel rows (Light after an unpaid dodge, `press=` on deflect rows).
 
 ## Owed to other sessions

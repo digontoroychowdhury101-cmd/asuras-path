@@ -50,7 +50,7 @@ function Controller.new(state: any, camera: any, input: any, ui: any): CombatHud
 			taught[data.counter] = count
 			local keys = BossRules.CounterKeys[data.counter]
 			local hint = if keys and count <= BossRules.CounterHintCount then TutorialRules.text(keys, function(c: string) return input:Hint(c) end) else nil
-			Callouts.warn(self.Callouts, data.counter, data.impact - Workspace:GetServerTimeNow(), hint)
+			Callouts.warn(self.Callouts, BossRules.CounterCall[data.counter] or data.counter, data.impact - Workspace:GetServerTimeNow(), hint)
 		end
 	end))
 	local previous = self.PreviousCommand

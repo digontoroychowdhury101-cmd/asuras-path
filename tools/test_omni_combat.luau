@@ -411,5 +411,34 @@ end
 local cam = "src/client/Controllers/CameraController.luau"
 check("target switch: mouse flick, stick flick, touch swipe", has(cam, "SWITCH_MOUSE") and has(cam, "SWITCH_STICK") and has("src/client/Controllers/InputController.luau", "self.Camera:Look(self.TouchLook)"))
 
+-- 10. Lock and aim follow the body this client draws (RootFollow.drawnPosition, perf-lag 9 Dec): an NPC's root arrives
+-- about 25 times a second and the follow draws its body between and ahead of those updates. The function is cut from
+-- CameraController and run on stubs; ranges stay on the replicated root.
+do
+	local luau = require("@lune/luau")
+	local source = src(cam)
+	local first = assert(string.find(source, "local function drawnPosition(entity: Entity): Vector3", 1, true), "drawnPosition")
+	local last = assert(string.find(source, "Controller.drawnPosition = drawnPosition", first, true), "drawnPosition end")
+	local function build(follow: any)
+		return luau.load("type Entity = any" .. "\n" .. string.sub(source, first, last - 1) .. "\n" .. "return drawnPosition",
+			{ debugName = "CameraController.drawnPosition", environment = { RootFollow = follow } })()
+	end
+	local root, body = { X = 10, Y = 3, Z = 0 }, { X = 11.5, Y = 3, Z = 0 }
+	local entity = { Model = "npc", Root = { Position = root } }
+	local asked = nil
+	local on = build({ drawnPosition = function(model) asked = model; return body end })
+	check("follow on: lock and aim use the drawn body", on(entity) == body and asked == "npc")
+	check("follow off, out of range or a player (nil): the replicated root", build({ drawnPosition = function() return nil end })(entity) == root)
+	check("no RootFollow module (a test scene): the replicated root", build(nil)(entity) == root)
+	check("the lock point is on the drawn body", has(cam, "return drawnPosition(entity) + Vector3.new(0, height, 0)"))
+	local _, picks = string.gsub(source, "WorldToViewportPoint%(drawnPosition%(", "")
+	check("target pick and switch read the drawn body on screen (4 reads)", picks == 4)
+	check("lock range and break range stay on the replicated root",
+		has(cam, "if (root.Position - origin).Magnitude <= LOCK_RANGE then")
+			and has(cam, "or ((target.Root :: BasePart).Position - root.Position).Magnitude > LOCK_BREAK_RANGE) then"))
+	local _, aims = string.gsub(src("src/client/Controllers/InputController.luau"), "CameraController%.drawnPosition%(target%) %- root%.Position", "")
+	check("attack aim, flank aim and the strike-aim hold read the drawn body (3 reads)", aims == 3)
+end
+
 print(string.format("omni combat: %d passed, %d failed (local regression; Studio, hardware and human play separate)", passed, failed))
 if failed > 0 then error("omni combat regression failed") end
