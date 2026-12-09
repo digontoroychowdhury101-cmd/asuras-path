@@ -1,3 +1,4 @@
+9 Dec 11:21, kense-3d-study: soft (no-cartoon) ember_burst and dust_ring sheets baked (work/vfx-flipbook/*_soft, not committed); make_flipbook --fade and --feather (65 tests); after-reset packing notes in MAKE_FLIPBOOK.md: darker warm values, elliptical feather.
 9 Dec 11:12, landmark loop: map greybox audit (outputs/claude-open-world-2026-11-14/MAP_GREYBOX_AUDIT_2026-12-09.md). Long route 16,110 studs, 8.0 min sprint; 63% of route cells empty; Snow Refuge > White Pass has 70 s with nothing to see; ranked fix list for the creator. Greybox renders wait on heavy.lock MG1. Next: Underhall lights after the reset.
 
 9 Dec 11:06, canon-world Studio 27h: on b08949c3 the Hermit's Speak prompt draws and his dialogue opens; the barred-door caption shows once; the Twins door's Open prompt draws and a real Z hold refuses (CourtSealed), so item 27's prompt finding did not reproduce. Development saved v539. Next: nothing open here.

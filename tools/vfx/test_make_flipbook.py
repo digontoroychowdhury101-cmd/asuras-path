@@ -305,6 +305,40 @@ def main():
     check("cli --toon-edge rejects one number",
           mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
                    "--out", out5, "--toon", "--toon-edge", "0.4"]) == 2)
+    # soft fade: alpha scales down over the tail, colour and shape untouched, no holes
+    fd = mf.fade_tail(seq, 4)
+    fcov = [float(f[..., 3].mean()) for f in fd]
+    check("fade: frames before the tail unchanged", all(np.array_equal(fd[i], seq[i]) for i in range(4)))
+    check("fade: coverage falls through the last 4 frames",
+          all(fcov[i + 1] < fcov[i] - 1e-3 for i in range(3, 7)), " ".join("%.3f" % c for c in fcov))
+    check("fade: last frame is 1/5 of the original alpha",
+          np.allclose(fd[-1][..., 3], seq[-1][..., 3] / 5, atol=1e-6))
+    check("fade: colour and outline untouched",
+          np.array_equal(fd[-1][..., :3], seq[-1][..., :3]) and
+          np.array_equal(fd[-1][..., 3] > 0, seq[-1][..., 3] > 0))
+    check("fade: input frames not modified", float(seq[-1][..., 3].max()) == 1.0)
+    try:
+        mf.fade_tail(seq, 8)
+        check("fade: as many frames as given refused", False)
+    except mf.FlipbookError:
+        check("fade: as many frames as given refused", True)
+    out6 = os.path.join(OUT, "fade")
+    rc = mf.main(["--black", os.path.join(root, "black"), "--white", os.path.join(root, "white"),
+                  "--out", out6, "--size", "256", "--fade", "2"])
+    s6 = json.load(open(os.path.join(out6, "flipbook.json"), encoding="utf-8"))
+    # feather: alpha reaches 0 at the border, centre untouched
+    full = np.zeros((100, 100, 4), np.float32); full[..., :3] = 0.5; full[..., 3] = 1.0
+    fe = mf.feather_edges([full], 0.1)[0]
+    check("feather: border alpha is 0", float(max(fe[0, :, 3].max(), fe[-1, :, 3].max(), fe[:, 0, 3].max(), fe[:, -1, 3].max())) == 0.0)
+    check("feather: centre alpha kept", float(fe[20:80, 20:80, 3].min()) == 1.0)
+    check("feather: alpha rises monotonically from the edge", bool(np.all(np.diff(fe[50, :11, 3]) >= 0)))
+    check("feather: colour untouched", np.array_equal(fe[..., :3], full[..., :3]))
+    try:
+        mf.feather_edges([full], 0.5)
+        check("feather: 0.5 refused", False)
+    except mf.FlipbookError:
+        check("feather: 0.5 refused", True)
+    check("cli --fade recorded in the sidecar", rc in (0, 1) and s6.get("fade_tail") == 2, str(s6.get("fade_tail")))
 
     print("\n%d passed, %d failed" % (PASS, FAIL))
     return 1 if FAIL else 0
