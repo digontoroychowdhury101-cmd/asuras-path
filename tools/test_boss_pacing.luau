@@ -485,7 +485,86 @@ do
 		check("old arena: the floor is Y 0 as before, and the ritual hits", y ~= nil and near(y, 0, 1e-3) and struck)
 	end
 	check("lake or court: the spawn's height as before (156)", near((cast(body("LakeProbe", 163.5, "Slate"))) or -1, 156, 1e-3))
+	-- A weapon-art wave (AIService.releaseShockwave, its height rule cut from the source) reaches a root up to 6 studs over
+	-- the thrower's standing height. A site boss stands on his own floor here too.
+	local from = assert(string.find(ai, "\tlocal standY = if boss and gate", 1, true), "standY rule")
+	local standRule = luau.load("return function(boss, gate, origin, agent, self, BossAttacks)\n"
+		.. string.sub(ai, from, assert(string.find(ai, "\t-- A thrown wave keeps", from, true), "standY rule end") - 1)
+		.. "\treturn standY\nend", { debugName = "AIService wave standing height" })()
+	local function standY(encounter: string?, id: number): number
+		local boss = if encounter then WorldStub.Bosses[encounter] else nil
+		return standRule(boss, if boss then WorldStub.FogGates[boss.FogGate] else nil, entities[id].Root.Position, { Id = id }, entities[id], Attacks)
+	end
+	check("wave from a site boss: his own floor's standing height (157), not an arena's 3",
+		near(standY("SiteProbe", body("SiteProbe", 163.5, "Slate")), 157, 1e-3))
+	check("wave from a site boss in the air: the spawn's guess (159)", near(standY("SiteProbe", body("SiteProbe", 170, "Air")), 159, 1e-3))
+	check("wave in an old arena: 3 as before", near(standY("ArenaProbe", body("ArenaProbe", 3, "Slate")), 3, 1e-3))
+	check("wave on the lake or a court: the spawn's height as before (159)", near(standY("LakeProbe", body("LakeProbe", 163.5, "Slate")), 159, 1e-3))
+	check("wave from an overworld foe: its own root as before", near(standY(nil, body("ArenaProbe", 140, "Slate")), 140, 1e-3))
 end
 
-print(string.format("boss pacing: %d passed, %d failed (Rest, Hold, speed cap, turn limit and the fight floor on stubs; no Studio)", passed, failed))
+-- 6. Twins: the idle one re-spaces from where its partner WILL stand (BossMotion.standing: the landing mark while a lunge is
+-- planned or under way), not from the partner's take-off point. Both blocks are cut from AIService and run on stubs.
+do
+	local Bodies = require("../src/shared/BossBodies")
+	local GAP = 2.5 * (1.2 + 1.6) -- BossMotion.duoGap for Zhao 1.2 and the Ox 1.6
+	local REACH = 12
+	local takeOff, mark = V3.new(40, 3, 0), V3.new(0, 3, 0)
+	local partner = { Id = 9, Root = { Position = takeOff }, Fighter = { State = "Attack" }, Model = { GetScale = function() return 1.6 end } }
+	local landing = true -- is the partner's lunge planned or under way?
+	local MotionStub = {
+		partner = function() return partner end,
+		duoGap = function() return GAP end,
+		standing = function(e) return if landing then mark else e.Root.Position end,
+	}
+	local function me(position)
+		return { Id = 8, Root = { Position = position }, Model = { GetScale = function() return 1.2 end, GetAttribute = function() return "Twins" end } }
+	end
+	local target = { Root = { Position = V3.new(0, 3, 8) } }
+
+	-- The idle check.
+	local from = assert(string.find(ai, "\tlocal partner = if agent.Boss and f.State == \"Idle\"", 1, true), "idle re-spacing")
+	local stepped = false
+	local idle = luau.load("return function(agent, self, target, f, reach, BossMotion, BossRules, closeIn, flat)\n"
+		.. string.sub(ai, from, assert(string.find(ai, "\tif not planted and f.Stamina", from, true), "idle re-spacing end") - 1)
+		.. "\nend", { debugName = "AIService idle re-spacing" })()
+	local function crowdedAt(position): boolean
+		stepped = false
+		idle({ Boss = {}, Pending = nil }, me(position), target, { State = "Idle" }, REACH, MotionStub, Rules,
+			function() stepped = true end, function(v) return V3.new(v.X, 0, v.Z) end)
+		return stepped
+	end
+	local beside = V3.new(2, 3, 0) -- 2 studs from the landing mark, 38 from the take-off point, 8.2 from the player
+	check("idle Twin beside its partner's landing mark steps out before the lunge lands", crowdedAt(beside))
+	landing = false
+	check("the same spot with the partner standing 38 studs away is not crowded", not crowdedAt(beside))
+	partner.Root.Position = V3.new(3, 3, 0)
+	check("a partner standing 1 stud away is crowded as before", crowdedAt(beside))
+
+	-- The engage point (closeIn's boss branch).
+	from = assert(string.find(ai, "\tlocal x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, math.max(reach * 0.6", 1, true), "boss engage point")
+	local goal = nil
+	local engage = luau.load("return function(agent, self, target, reach, at, to, Bodies, BossDuo, Characters, BossMotion, fitBody, moveTo, Vector3)\n"
+		.. string.sub(ai, from, assert(string.find(ai, "\tmoveTo(agent, Vector3.new(x, to.Y, z))\n", from, true), "boss engage point end") - 1)
+		.. "\tmoveTo(agent, Vector3.new(x, to.Y, z))\nend", { debugName = "AIService boss engage point" })()
+	local function engageFrom(position)
+		local self = me(position)
+		engage({ Id = 8, Boss = {} }, self, target, REACH, position, target.Root.Position, Bodies, { members = function() return { 8, 9 } end },
+			{ GetEntity = function(id) return if id == 9 then partner else self end }, MotionStub, function() return nil end,
+			function(_, to) goal = to end, V3)
+		return goal
+	end
+	-- Walking in from the south, the plain engage point is (0, 0.8): 0.8 studs from a landing mark at the origin.
+	partner.Root.Position, landing = takeOff, true
+	local point = engageFrom(V3.new(0, 3, -20))
+	check("walker's engage point keeps the duo gap from the partner's landing mark",
+		point ~= nil and V3.new(point.X - mark.X, 0, point.Z - mark.Z).Magnitude >= GAP - 1e-3, point)
+	check("and still stands at its engage distance from the player", point ~= nil
+		and near(V3.new(point.X - target.Root.Position.X, 0, point.Z - target.Root.Position.Z).Magnitude, REACH * 0.6, 1e-3))
+	landing = false
+	point = engageFrom(V3.new(0, 3, -20))
+	check("with the partner standing 40 studs off, the plain engage point is kept", point ~= nil and near(point.X, 0, 1e-3) and near(point.Z, 0.8, 1e-3), point)
+end
+
+print(string.format("boss pacing: %d passed, %d failed (Rest, Hold, speed cap, turn limit, the fight floor and Twin re-spacing on stubs; no Studio)", passed, failed))
 if failed > 0 then error("boss pacing checks failed") end

@@ -619,7 +619,9 @@ local function closeIn(agent: Agent, self: Entity, target: Entity, reach: number
 	for _, id in if type(encounter) == "string" then BossDuo.members(encounter) else {} do
 		local partner = if id ~= agent.Id then Characters.GetEntity(id) else nil
 		if partner and partner.Fighter.State ~= "KO" then
-			local o = partner.Root.Position
+			-- Where the partner will stand: its landing mark while it lunges (BossMotion.standing), so the walker does
+			-- not take the spot the lunge is about to land on.
+			local o = BossMotion.standing(partner)
 			x, z = Bodies.flank(at.X, at.Z, to.X, to.Z, reach * 0.6, o.X, o.Z, 2.5 * (self.Model:GetScale() + partner.Model:GetScale()))
 		end
 	end
@@ -691,11 +693,12 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		return
 	end
 	-- A Twin left on top of the player or its partner (after a lunge) steps back out to its flank
-	-- point before the next swing (BossRules.crowded, post-F26 Step 4).
+	-- point before the next swing (BossRules.crowded, post-F26 Step 4). The partner is measured where it will
+	-- stand, so an idle Twin clears a landing mark before the lunge arrives.
 	local partner = if agent.Boss and f.State == "Idle" and agent.Pending == nil then BossMotion.partner(self) else nil
 	if partner then
 		local flatTo = flat(target.Root.Position - self.Root.Position).Magnitude
-		local toPartner = flat(partner.Root.Position - self.Root.Position).Magnitude
+		local toPartner = flat(BossMotion.standing(partner) - self.Root.Position).Magnitude
 		if BossRules.crowded(flatTo, reach * 0.6, toPartner, BossMotion.duoGap(self, partner)) then
 			closeIn(agent, self, target, reach)
 			return
@@ -801,6 +804,9 @@ local function releaseShockwave(agent: Agent, self: Entity)
 	-- root (the Hollow-Bell Warden's terrace is near Y 140, where a fixed arena height reached nobody).
 	-- A court's floor (expansion M4-01) is its spawn's height too.
 	local standY = if boss and gate and (gate.Summons or gate.Court) then boss.Spawn.Y elseif boss then 3 else origin.Y
+	-- A boss on a reserved site stands on its own floor, as its listed attacks do (BossAttacks.floor): at an arena's 3
+	-- a wave from the Titan in his hall (floor Y 154) reached nobody.
+	if boss and boss.Inactive then standY = BossAttacks.floor(agent.Id, self, boss, gate) + 3 end
 	-- A thrown wave keeps the thrower's standing height; a wave with Reach is lower (the grave-robber captain's
 	-- sweep: a jump clears it).
 	if pending.StandY then standY = pending.StandY end
