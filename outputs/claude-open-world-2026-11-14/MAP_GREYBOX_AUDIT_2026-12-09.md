@@ -1,0 +1,126 @@
+# Map greybox audit, 9 December 2026
+
+The creator asked for a greybox pass before more art goes in: check silhouettes, check that sizes make sense against each other and the player, check spacing for large empty areas, and time the travel between zones. This audit measures the world as it is authored today. It changes nothing in the world; the fix list at the end is for the creator to decide.
+
+Sources: `Overworld.luau` (regions, altars, the route graph, landmarks, POIs, caches, lore, minibosses, encounters, rings, reserved arenas), `LandmarkLayout.luau` (the four kit landmarks), `BiomeDressing.plan` for the four dressed biomes, `SliceDressing.build` for the Bellwood slice, `VesperholdLayout.Tiers`, the asset manifests for kit heights, and `Overworld.heightAt` on a 25-stud grid. The dump is `tools/map_audit_dump.luau`; the analysis is `tools/map_audit.py`; the greybox render is `tools/blender/map_greybox.py`. Raw tables are in `captures/map-audit/`.
+
+Speeds are from `CombatSettings.Movement`: walk 22.4 studs/s, sprint 33.6 studs/s, with weapon and armour multipliers at 1. Leg lengths are the route graph's planned path lengths (`Overworld.Edges`), which include each road's bends.
+
+## What the numbers miss
+
+- The forest outside the Gateway Glade to Bell Terrace slice has no dressing data in these modules, so forest cells further out count only their POIs, fights and landmarks.
+- Vesperhold is modelled from its four tiers and the road viaduct. The west and east keeps and the crag outposts are left out.
+- A cell counts as "on a route" when its centre is within 250 studs of a route-graph edge. Edges are drawn as straight lines, so a road with a wide bend can pass a cell that is not counted.
+- Interiors, caves and the Underhall are counted where they sit on the map, not by their own space.
+
+## 1. Inventory
+
+Full table: `captures/map-audit/inventory.csv`, 600 rows:
+- 53 route nodes, 7 landmarks, 4 kit landmarks and 5 boss arenas
+- 27 POIs, 9 lore spots, 4 minibosses (the Bell Warden and three camp captains), and 2 rings
+- 35 fight groups
+- 454 large props (set pieces, interiors, landmark props, and anything 40 studs tall or 60 wide)
+
+Each row has X, Y, Z, footprint and height.
+
+| Zone | Box (studs) | Altars | Major points* | Fight groups |
+|---|---|---|---|---|
+| The Bellwood (Forest) | 3600 x 3400 | 4 | Bellwood face, Broken Bell Tower, Twins court, Titan hall, Hermit Hut, rope bridge, graves | 10 |
+| Amberfall Ravine | 2400 x 3400 | 1 | Cliff Monastery, broken bridge, crossing, three lifts, observatory (Wu) | 5 |
+| The Saltreach | 2400 x 3400 | 1 | Salt Palace, Gate Statue, kiln works, canyon tomb, dune ruin, cistern | 7 + 2 camps |
+| Frostmere Heads | 4000 x 5000 | 2 | Vesperhold, Ossuary court (Baize), frozen lake, watch beacon, White Pass | 7 |
+| The Ashen Stair | 4400 x 5000 | 2 | Thousand Steps, Summit Temple, galleries, Storm Crown (Wyrm), deserter post | 6 + 1 camp |
+
+*Gold dots on the density map. Kit and landmark sizes against the 5-stud player:
+
+| Thing | Footprint | Height | Player heights |
+|---|---|---|---|
+| Amberfall Cliff Monastery | 337 x 221 | 448 (falls foot to roof) | 90 |
+| Frostmere Ossuary bell tower | 175 x 212 | 343 | 69 |
+| Vesperhold citadel (tiers) | 330 x 680 | 330 above the gate, bastions 150 below | 66 |
+| Amberfall broken bridge | 585 span | 127 above the deck, piers 300 down | 25 |
+| Salt Palace | 292 x 127 | 234 | 47 |
+| Summit Temple (final goal) | 92 x 100, pagoda 60 x 60 | 160 | 32 |
+| Gate Statue (Saltreach) | 74 x 30 | 140 | 28 |
+| Thousand Steps | 70 x 70 | 120 | 24 |
+| Watch Beacon | 28 x 28 | 100 | 20 |
+| Bellwood giant face | 127 x 142 | 90 | 18 |
+| Broken Bell Tower | 16 x 16 | 90 | 18 |
+| Boss floors | Titan 180, Baize 220, Wu 240, Twins 240 x 280, Wyrm 440 | | |
+
+## 2. Travel times
+
+The full tour without fast travel (`Overworld.LongRoute`, 17 legs) is **16,110 studs: 12.0 minutes at a walk, 8.0 minutes at a sprint**, before fights. The plan's 15 to 25 minutes of play leaves 7 to 17 minutes for fights, finds and detours.
+
+Hub to hub by the shortest unlocked roads (`zones.csv`):
+
+| From | To | Studs | Walk | Sprint |
+|---|---|---|---|---|
+| Gateway Glade | Ravine Overlook | 6,330 | 4.7 min | 3.1 min |
+| Gateway Glade | Snow Refuge | 6,150 | 4.6 | 3.1 |
+| Ravine Overlook | Basin Cistern | 3,150 | 2.3 | 1.6 |
+| Ravine Overlook | Mountain Refuge | 6,000 | 4.5 | 3.0 |
+| Basin Cistern | Mountain Refuge | 4,600 | 3.4 | 2.3 |
+| Snow Refuge | Mountain Refuge | 5,100 | 3.8 | 2.5 |
+| Mountain Refuge | Ash Colosseum gate | 1,830 | 1.4 | 0.9 |
+| Gateway Glade | Ash Colosseum gate | 13,080 | 9.7 | 6.5 |
+
+Legs (`legs.csv`). "Empty run" is the longest stretch of a leg with no point of interest within 150 studs of its line. That stretch counts every altar, POI, landmark, arena, lore spot, cache, camp, set piece and landmark prop, but not fights.
+
+| Leg | Kind | Studs | Sprint | Empty run (sprint) | Fights | Flag |
+|---|---|---|---|---|---|---|
+| Snow Refuge > White Pass | main | 2,400 | 71 s | 70 s | 2 | long and empty |
+| Gateway Glade > River Ravine | alternate | 2,000 | 60 s | 60 s | 0 | nothing on it |
+| Basin Cistern > Dune Ruin | optional | 2,100 | 63 s | 58 s | 0 | nothing on it |
+| North Rim > Pass Foot | optional | 2,000 | 60 s | 57 s | 0 | nothing on it |
+| Watchpost > White Pass | alternate | 2,400 | 71 s | 47 s | 0 | nothing on it |
+| Headwater Gorge > Watchpost | alternate | 2,700 | 80 s | 47 s | 2 | long and empty |
+| Lake Margin > Headwater Gorge | shortcut | 1,800 | 54 s | 45 s | 0 | nothing on it |
+| Headwater Gorge > Snow Refuge | main | 1,550 | 46 s | 43 s | 3 | near the line |
+| Ravine Far Side > Caravan Descent | main | 1,500 | 45 s | 41 s | 4 | near the line |
+| Kiln Works > Pass Foot | main | 1,450 | 43 s | 39 s | 1 | near the line |
+| Colosseum Antechamber > gate | main | 180 | 5 s | | 0 | trivially short (a threshold; fine) |
+
+Amberfall Ravine is the model to copy: its main legs are 360 to 500 studs (11 to 15 s) with a sight at each end and the crossing in between. The White Pass climb is the opposite: the longest main leg in the game and the emptiest.
+
+## 3. Spacing
+
+![Density map](captures/map-audit/density_map.png)
+
+200-stud grid. Of 498 cells on the route network, **314 (63%) are empty**: no POI, landmark, fight, set piece or more than two hero props in the cell. By zone: Ashen Stair 72%, Saltreach 64%, Frostmere 62%, Bellwood 61% (dressing outside the slice is not counted), Amberfall 49%. A road passing one or two empty cells in a row is normal pacing. Long chains of them are the problem. The largest connected empty areas (`empty_cells.csv`):
+
+| # on map | Where | Cells | Span | Note |
+|---|---|---|---|---|
+| 1 | Saltreach to Ashen Stair foothills (Kiln Works, Pass Foot, North Rim road, canyon) | 79 | 3,200 x 3,800 | the biggest gap; three roads cross it with one deserter camp |
+| 2 | Bellwood centre and Frostmere's south (River Ravine road, Bamboo Shrine to the Gorge) | 44 | 1,800 x 3,400 | partly the missing forest data |
+| 3 | Storm Trail glen to the crown stair | 28 | 1,200 x 1,600 | the Wyrm's approach has no build-up |
+| 4 | Frostmere: lake shortcut and the Refuge's west | 28 | 1,400 x 1,600 | |
+| 5 | Watchpost to White Pass | 21 | 2,000 x 800 | |
+| 6 | Amberfall to the observatory (Wu) road | 18 | 1,400 x 1,400 | |
+| 7 | Dune Ruin road | 18 | 1,200 x 1,400 | |
+
+## 4. Greybox and silhouettes
+
+PENDING the heavy.lock slot MG1. That render puts grey blocks at true size with a 5-stud player and shoots a top-down view plus five vantages at gameplay height (70° vertical field of view, camera 14 studs behind and 4 above the player's head):
+- Gateway Glade to Bell Terrace
+- Bamboo Shrine to the Frostmere arch axis
+- Ravine Overlook across the chasm
+- Snow Refuge to Vesperhold
+- Mountain Refuge to the Summit Temple
+
+The size table above already shows one problem. The final goal, the Summit Temple, is 160 studs. It is smaller than three mid-game landmarks (the Monastery at 448, the Ossuary tower at 343 and Vesperhold at 330). Its altitude, 1,650 against 373 to 650 for the other three, is what has to carry it.
+
+## 5. Ranked fix list (greybox first, for the creator)
+
+Each fix starts as a grey block in Studio or Blender. It is timed again and seen from the vantage before any art is made.
+
+1. **Snow Refuge > White Pass (main, 71 s sprint, 70 s empty).** Put a mid-leg stop near (-4500, -6650): a ruined pilgrim shelter or a bell cairn with a view down to the frozen lake. Or bend the road 300 studs north past the observatory ribs at (-4200, -7400). Either way the empty run drops under 35 s.
+2. **Saltreach to Ashen Stair foothills (area 1).** Put one landmark-scale structure halfway along Kiln Works > Pass Foot, near (-8400, -4050). A broken toll gate or way-fort, 60 to 80 studs tall, would read from the Kiln Works and from the Pass Foot. Give the North Rim road a destination or cut it, because nothing is on its 2,000 studs.
+3. **Gateway Glade > River Ravine (alternate, 60 s, nothing on it).** This is the first alternate a new player sees. Put a riverside stop at its middle, near (-2450, -2150): a ford with stepping stones and a mill or shrine. Or shorten the road to the 1,100 to 1,400 range.
+4. **The Storm Crown approach (area 3).** Signs of the Wyrm along the 1,100-stud glen: shed scales, scorched rock, a wrecked camp. That builds anticipation before the face climb and gives the walk a reason.
+5. **Dune Ruin road (optional, 63 s, nothing on it).** Put a caravan wreck or well at the midpoint, or move the Dune Ruin 600 studs nearer the cistern.
+6. **Frostmere's long alternates (Watchpost legs and the lake shortcut, 45 to 47 s empty).** One stop on Watchpost > White Pass, near (-4600, -7250). Let the lake shortcut run along the shore so the lake is the sight.
+7. **Summit Temple scale.** After the vantage shot, decide whether the end goal needs a taller crown or a beacon, to stand above Vesperhold and the Ossuary tower on the skyline.
+8. **Near-line legs (Gorge > Snow Refuge, Far Side > Caravan Descent, Kiln Works > Pass Foot, 39 to 43 s).** No new build; check them in the vantage shots first. One sightline to a landmark ahead is enough.
+
+Not flagged: the Amberfall legs and the forest main road (Glade > Bell Terrace > Bamboo Shrine > Cloister, 15 to 35 s empty runs), and the 180-stud antechamber threshold.

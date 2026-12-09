@@ -1,0 +1,29 @@
+{
+  "item": "27h",
+  "session": "canon-world local_efaaec27",
+  "date": "2026-12-09",
+  "held": "both studio.locks 10:59:44 to 11:05:56; released as studio.lock.released-efaaec27-hermit-110556",
+  "build": "Development synced to HEAD b08949c3 from a git-archive snapshot: dry run listed 5 differing (SealedGateCue x2, NarrativeCatalog, FighterAnimations, RootFollow), synced, then 0 differing; 0 again before the save",
+  "pre_play": "no rojo.exe; __Rojo_SessionLock, StylAnimator and RBX_ANIMSAVES absent; DuplicateSiblingScan PASS 0 groups (475 instances)",
+  "flow": "single client, Play solo; Begin Journey and Enter the Path real clicks; prologue skipped with Space, controls card closed with H; ProximityPromptService enabled",
+  "hermit_prompt": {
+    "verdict": "PASS",
+    "placement": "NarrativeCatalog Hermit Y 163.77 (heightAt 159.97 + 2 + 1.8); feet at 161.97, terrain under him 161.95; UpperTorso at Y 165.57",
+    "shown": "player stood 7.7 studs north facing him; PromptShown fired for Workspace.JadeCataclysm.Hermit.UpperTorso.NarrativePrompt (Speak / Wandering Hermit) at 6.2 studs",
+    "real_z_hold": "first press did not register (no PromptButtonHoldBegan); second real Z hold: holdBegan, triggered, JadeDialogue opened on 'The gate remembers footsteps that have yet to fall. A talisman, phantom? Or the price of knowing?' with its three choices; left with Backspace; Essence 550 unchanged"
+  },
+  "court_door_prompt": {
+    "verdict": "PASS on b08949c3; the item 27 'never drawn' finding did not reproduce",
+    "server": "FogGate_Gate_TwinSentinels.CourtGateHandle.ProximityPrompt at (-1900, 183, -2999): enabled, range 18, no line of sight",
+    "client_prompts_within_60_studs": "only the door's own prompt (key Z, OnePerButton), so no other Z prompt competes",
+    "approach": "server Humanoid:MoveTo from 36 studs north to the outside stand (-1900, 182, -2976), then to 9.3 studs from the handle; PromptShown 'The Court Gate' fired",
+    "camera_probe": "turning the camera to face away hid the prompt and showed it again within 1.5 s; facing the door it stayed shown, so camera facing is not a cause",
+    "real_z_hold": "holdBegan and triggered on the door's own prompt (not the Interact fallback); AsuraResult !CourtSealed; toast: The gate is barred from the far side. Scratched under the bar: not until the Abbot has fallen.",
+    "item27_difference": "not established; item 27 ran on 1fdbd061 plus the caption with a separately connected listener, so its listener window or the camera may explain it. No code change made."
+  },
+  "sealed_gate_caption": {
+    "verdict": "PASS",
+    "log": "[SealedGateCue] shown TwinSentinels on arrival at the stand (from b08949c3's committed scripts); the text was read in item 27"
+  },
+  "save": "PreSaveAssetCheck PASS (53 checks); Save to Roblox, Development 118614906972571, version 539 (was 537); never published"
+}

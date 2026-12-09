@@ -1,0 +1,16 @@
+From,To,FromHub,ToHub,Adjacent,Studs,WalkMin,SprintMin,Via
+Forest,GoldenRavine,Altar_MonasteryGate,Altar_RavineOverlook,True,6330,4.7,3.1,Altar_MonasteryGate > Altar_BellTerrace > Altar_BambooShrine > Altar_DesecratedCloister > F6_GullyCave > G0_DivideRim > Altar_RavineOverlook
+Forest,AridBasin,Altar_MonasteryGate,Altar_BasinCistern,False,9480,7.1,4.7,Altar_MonasteryGate > Altar_BellTerrace > Altar_BambooShrine > Altar_DesecratedCloister > F6_GullyCave > G0_DivideRim > Altar_RavineOverlook > G4_FarSide > B1_CaravanDescent > Altar_BasinCistern
+Forest,Snowfields,Altar_MonasteryGate,Altar_SnowRefuge,True,6150,4.6,3.1,Altar_MonasteryGate > Altar_BellTerrace > Altar_BambooShrine > S1_HeadwaterGorge > Altar_SnowRefuge
+Forest,MountainAscent,Altar_MonasteryGate,Altar_MountainRefuge,False,11250,8.4,5.6,Altar_MonasteryGate > Altar_BellTerrace > Altar_BambooShrine > S1_HeadwaterGorge > Altar_SnowRefuge > S5_WhitePass > M1_WhitePassFoot > Altar_MountainRefuge
+Forest,AshColosseum,Altar_MonasteryGate,Gate_AshColosseum,True,13080,9.7,6.5,Altar_MonasteryGate > Altar_BellTerrace > Altar_BambooShrine > S1_HeadwaterGorge > Altar_SnowRefuge > S5_WhitePass > M1_WhitePassFoot > Altar_MountainRefuge > Altar_ColosseumAntechamber > Gate_AshColosseum
+GoldenRavine,AridBasin,Altar_RavineOverlook,Altar_BasinCistern,True,3150,2.3,1.6,Altar_RavineOverlook > G4_FarSide > B1_CaravanDescent > Altar_BasinCistern
+GoldenRavine,Snowfields,Altar_RavineOverlook,Altar_SnowRefuge,False,6680,5.0,3.3,Altar_RavineOverlook > G1_AmberCave > F6_GullyCave > Altar_DesecratedCloister > Altar_BambooShrine > S1_HeadwaterGorge > Altar_SnowRefuge
+GoldenRavine,MountainAscent,Altar_RavineOverlook,Altar_MountainRefuge,True,6000,4.5,3.0,Altar_RavineOverlook > G4_FarSide > G4_NorthRim > M1_PassFoot > M2_RockSteps > Altar_MountainRefuge
+GoldenRavine,AshColosseum,Altar_RavineOverlook,Gate_AshColosseum,True,7830,5.8,3.9,Altar_RavineOverlook > G4_FarSide > G4_NorthRim > M1_PassFoot > M2_RockSteps > Altar_MountainRefuge > Altar_ColosseumAntechamber > Gate_AshColosseum
+AridBasin,Snowfields,Altar_BasinCistern,Altar_SnowRefuge,False,9700,7.2,4.8,Altar_BasinCistern > B3_KilnWorks > M1_PassFoot > M2_RockSteps > Altar_MountainRefuge > M1_WhitePassFoot > S5_WhitePass > Altar_SnowRefuge
+AridBasin,MountainAscent,Altar_BasinCistern,Altar_MountainRefuge,True,4600,3.4,2.3,Altar_BasinCistern > B3_KilnWorks > M1_PassFoot > M2_RockSteps > Altar_MountainRefuge
+AridBasin,AshColosseum,Altar_BasinCistern,Gate_AshColosseum,True,6430,4.8,3.2,Altar_BasinCistern > B3_KilnWorks > M1_PassFoot > M2_RockSteps > Altar_MountainRefuge > Altar_ColosseumAntechamber > Gate_AshColosseum
+Snowfields,MountainAscent,Altar_SnowRefuge,Altar_MountainRefuge,True,5100,3.8,2.5,Altar_SnowRefuge > S5_WhitePass > M1_WhitePassFoot > Altar_MountainRefuge
+Snowfields,AshColosseum,Altar_SnowRefuge,Gate_AshColosseum,True,6930,5.2,3.4,Altar_SnowRefuge > S5_WhitePass > M1_WhitePassFoot > Altar_MountainRefuge > Altar_ColosseumAntechamber > Gate_AshColosseum
+MountainAscent,AshColosseum,Altar_MountainRefuge,Gate_AshColosseum,True,1830,1.4,0.9,Altar_MountainRefuge > Altar_ColosseumAntechamber > Gate_AshColosseum

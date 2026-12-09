@@ -89,6 +89,41 @@ def crossfade_loop(frames, k):
     return out[k:]
 
 
+def fade_tail(frames, k):
+    """Scale alpha down over the last K frames, (K-i)/(K+1) for the i-th of them, so a sim that
+    does not thin out on its own fades softly. Colour and shape stay as rendered: no cut, no holes."""
+    n = len(frames)
+    if k <= 0:
+        return list(frames)
+    if k >= n:
+        raise FlipbookError("--fade %d needs more than %d frames" % (k, k))
+    out = list(frames)
+    for i in range(k):
+        f = frames[n - k + i].copy()
+        f[..., 3] *= (k - i) / (k + 1)
+        out[n - k + i] = f
+    return out
+
+
+def feather_edges(frames, frac):
+    """Fade alpha to 0 at the frame border over `frac` of the frame size (smoothstep), so thin
+    haze that a sim spreads to the camera edge ends softly instead of in a straight cut."""
+    if frac <= 0:
+        return list(frames)
+    if frac >= 0.5:
+        raise FlipbookError("--feather must be below 0.5")
+    h, w = frames[0].shape[:2]
+    ys = np.minimum(np.arange(h), np.arange(h)[::-1]) / (frac * h)
+    xs = np.minimum(np.arange(w), np.arange(w)[::-1]) / (frac * w)
+    m = (smoothstep(0.0, 1.0, ys)[:, None] * smoothstep(0.0, 1.0, xs)[None, :]).astype(np.float32)
+    out = []
+    for f in frames:
+        g = f.copy()
+        g[..., 3] *= m
+        out.append(g)
+    return out
+
+
 def white_tint(frames):
     lums = [0.2126 * f[..., 0] + 0.7152 * f[..., 1] + 0.0722 * f[..., 2] for f in frames]
     peak = max(float(l.max()) for l in lums) if lums else 0.0
@@ -402,6 +437,10 @@ def build_parser():
                    help="also write NAME_white_NN.png: RGB = luminance scaled so max is 1, alpha kept, so the game can tint it")
     p.add_argument("--crop", action="store_true",
                    help="crop all frames to one square around the union of their visible alpha before packing")
+    p.add_argument("--fade", type=int, default=0, metavar="K",
+                   help="soft fade: scale alpha down over the last K frames (default 0, off)")
+    p.add_argument("--feather", type=float, default=0.0, metavar="F",
+                   help="fade alpha to 0 at the render border over F of its size, e.g. 0.12 (default 0, off)")
     p.add_argument("--toon", type=int, nargs="?", const=3, default=0, metavar="BANDS",
                    help="cel-shade before packing: BANDS flat tones (2 or 3, default 3) from the lit "
                         "renders, a crisp alpha edge, and an ink rim with --toon-rim")
@@ -458,6 +497,10 @@ def run_pack(args):
     n_in = len(frames)
     if args.loop:
         frames = crossfade_loop(frames, args.loop)
+    if args.fade:
+        frames = fade_tail(frames, args.fade)
+    if args.feather:
+        frames = feather_edges(frames, args.feather)
     toon_info = None
     if args.toon:
         try:
@@ -483,7 +526,7 @@ def run_pack(args):
         "frames_in": n_in, "frames_total": len(frames),
         "sheets": written, "frames_per_sheet": counts,
         "FlipbookLayout": LAYOUTS[args.grid], "FlipbookFramerate": args.fps,
-        "loop_crossfade": args.loop, "crop_union": bool(args.crop),
+        "loop_crossfade": args.loop, "crop_union": bool(args.crop), "fade_tail": args.fade, "feather": args.feather,
     }
     if toon_info is not None:
         side["toon"] = toon_info

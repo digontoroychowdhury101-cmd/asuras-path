@@ -2,14 +2,14 @@
 
 Headless Blender (5.x) script. Bakes a Mantaflow gas sim, then renders each chosen
 frame twice with an orthographic camera: once on pure black and once on pure white.
-tools/vfx/make_flipbook.py turns the two passes into a straight-alpha 4x4 sheet
-(--toon cel-bands it).
+tools/vfx/make_flipbook.py turns the two passes into a straight-alpha 4x4 sheet, packed
+soft (creator, 9 Dec: VFX never cartoonish, so no --toon).
 
 The world colour only reaches the camera. Light that falls on the smoke comes from a
-dim constant grey and a strong key sun from the upper left, so both passes light the
-smoke the same way and the lobes read as lit and shaded sides when banded.
+soft constant grey and a key sun from the upper left, so both passes light the smoke
+the same way: a lit side, a darker core and soft edges.
 
-    blender -b --factory-startup -P tools/vfx/blender_smoke_puff.py --         --effect puff --out work/vfx-flipbook/smoke_puff4 --res 104 --noise 2 --px 512
+    blender -b --factory-startup -P tools/vfx/blender_smoke_puff.py -- --effect puff --out work/vfx-flipbook/smoke_puff4 --res 104 --noise 2 --px 512
 
 --preview bakes low and renders few samples, to check the motion first.
 Effects:
@@ -33,7 +33,8 @@ from mathutils import Vector
 FRAMES = {
     "puff": [1, 2, 3, 4, 6, 8, 10, 12, 15, 18, 21, 25, 29, 33, 38, 43, 48],
     "dust_ring": [1, 2, 3, 4, 5, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 39, 44],
-    "ember_burst": [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 21, 25, 29, 33, 38, 43],
+    # Starts at sim frame 3: in frames 1 and 2 the flame is barely lit (9 Dec, grey pebbles).
+    "ember_burst": [3, 4, 5, 6, 7, 8, 10, 12, 14, 17, 20, 24, 28, 32, 37, 42, 47],
 }
 
 
@@ -160,8 +161,8 @@ def build_puff(args, col):
     ds.alpha = 0.4          # density buoyancy
     ds.beta = 6.0           # heat buoyancy: the puff rises
     ds.vorticity = 1.4      # keeps the billows curling late instead of blurring
-    # Linear dissolve: the density falls steadily once the emitter stops, so the toon cut
-    # eats inward and the coverage drops through the last frames.
+    # Linear dissolve: the density falls steadily once the emitter stops, so the coverage
+    # drops through the last frames.
     ds.use_dissolve_smoke = True
     ds.use_dissolve_smoke_log = False
     ds.dissolve_speed = 1500
@@ -185,13 +186,15 @@ def build_dust_ring(args, col):
     # neither the frame nor an open wall cuts its ends straight (8 Dec: ortho 8.5 and 9.6 did).
     dom, ds = make_domain(args, col, (11.0, 11.0, 2.8), (0, 0, 1.4), closed=("top", "bottom"))
     ds.alpha = 0.1
-    ds.beta = 3.0           # some lift: the outward front curls up off the floor
-    ds.vorticity = 2.0
+    ds.beta = 0.8           # a little lift; at 3.0 the dust hit the lid and spread out along it (9 Dec)
+    ds.vorticity = 1.4         # 2.0 spread the late dust past the frame (9 Dec)
     ds.use_dissolve_smoke = True
     ds.use_dissolve_smoke_log = False
     ds.dissolve_speed = 1500
-    # Ten lumps of different sizes fly outward along the floor and swell as they go. Each
-    # one leaves its own billow, so the ring breaks into clumps instead of an even bank.
+    # Ten lumps start on a ring (radius 0.7, so the centre stays clear and reads as a ring),
+    # fly a short way outward along the floor and swell as they go. Each leaves its own
+    # billow, so the ring breaks into clumps instead of an even bank. Reach 1.6 to 2.0, a gentler
+    # push and less vorticity keep the late dust inside the frame (9 Dec: 2.4 to 3.1 reached the edges).
     import random
     rnd = random.Random(args.seed)
     n = 10
@@ -204,15 +207,15 @@ def build_dust_ring(args, col):
         fs = make_flow(lump, col)
         fs.velocity_normal = 1.0
         fs.velocity_coord = (0.0, 0.0, 1.2)
-        fs.velocity_factor = 1.4        # the lump's own outward motion pushes the dust out
-        reach = rnd.uniform(2.4, 3.1)
-        for frame, d in ((1, 0.35), (2, 0.7 + 0.18 * reach), (3, 1.0 + 0.3 * reach),
-                         (4, 1.25 + 0.37 * reach), (5, 1.4 + 0.41 * reach), (6, 1.5 + 0.43 * reach)):
+        fs.velocity_factor = 0.5        # the lump's own outward motion pushes the dust out
+        reach = rnd.uniform(1.6, 2.0)
+        for frame, t in ((1, 0.0), (2, 0.35), (3, 0.6), (4, 0.78), (5, 0.9), (6, 1.0)):
+            d = 0.7 + t * reach
             lump.location = (d * math.cos(ang), d * math.sin(ang), r * 0.9)
             lump.keyframe_insert("location", frame=frame)
         key_flow(fs, lump, ((1, 1.0, 0.6, 1.0), (3, 1.0, 0.5, 1.5), (5, 0.8, 0.3, 1.9),
                             (6, 0.0, 0.0, 0.001)))
-    turbulence(args, col, (0, 0, 0.8), 4.0, 0.35)   # breaks the ring into separate billows
+    turbulence(args, col, (0, 0, 0.8), 2.5, 0.35)   # breaks the ring into separate billows
     return dom
 
 
@@ -226,14 +229,14 @@ def build_ember_burst(args, col):
     ds.flame_vorticity = 0.6
     ds.flame_ignition = 1.2
     ds.flame_max_temp = 3.0
-    ds.flame_smoke_color = (0.32, 0.29, 0.27)
+    ds.flame_smoke_color = (0.42, 0.36, 0.32)
     ds.use_dissolve_smoke = True
     ds.use_dissolve_smoke_log = False
     ds.dissolve_speed = 1500
     emit = joined_lumps([((0, 0, 1.0), 0.3), ((0.2, 0.05, 1.12), 0.2), ((-0.18, -0.05, 1.08), 0.2)])
     emit.name = "FX_Emit_EmberBurst"
     fs = make_flow(emit, col, "BOTH")
-    fs.smoke_color = (0.36, 0.32, 0.29)
+    fs.smoke_color = (0.42, 0.36, 0.32)
     fs.velocity_normal = 3.5
     fs.velocity_coord = (0.0, 0.0, 1.5)
     fs.velocity_factor = 1.0
@@ -261,9 +264,10 @@ def build(args):
     return dom
 
 
-# Ember palette (VFX_STANDARD): ember #D18A56, glow #FFB066, hot #FFF3DC.
-EMBER_RAMP = ((0.0, (0.0, 0.0, 0.0)), (0.12, (0.63, 0.25, 0.09)), (0.35, (1.0, 0.43, 0.13)),
-              (0.65, (1.0, 0.90, 0.72)))
+# Ember palette (VFX_STANDARD), linear: hot #FFF3DC in the core, glow #FFB066, ember #D18A56,
+# then soot #3A2A22 where the flame dies, so the fire falls off smoothly into the smoke.
+EMBER_RAMP = ((0.0, (0.0, 0.0, 0.0)), (0.06, (0.042, 0.023, 0.016)), (0.18, (0.638, 0.254, 0.093)),
+              (0.40, (1.0, 0.434, 0.133)), (0.70, (1.0, 0.896, 0.716)))
 
 
 def shade(dom, effect):
@@ -278,8 +282,9 @@ def shade(dom, effect):
     attr.attribute_name = "density"
     mul = nt.nodes.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
-    # Dense enough that the lobes self-shadow: a lit side and a shaded side to band.
-    mul.inputs[1].default_value = 30.0
+    # Soft look (9 Dec, no cartoon): dense enough for a darker core and a lit side, thin
+    # enough that the edges stay soft and show light through them.
+    mul.inputs[1].default_value = 20.0
     nt.links.new(attr.outputs["Fac"], mul.inputs[0])
     nt.links.new(mul.outputs[0], vol.inputs["Density"])
     vol.inputs["Anisotropy"].default_value = 0.2
@@ -287,11 +292,11 @@ def shade(dom, effect):
     if effect == "ember_burst":
         col = nt.nodes.new("ShaderNodeAttribute")
         col.attribute_name = "color"
-        # The baked smoke colour is dark; lift the albedo so the dim fill and the key still
-        # give the smoke a lit side and a shaded side to band (8 Dec run: near-black blobs).
+        # Lift the baked smoke colour to a mid grey-brown albedo (about #6B5E57 once lit); at
+        # 1.0 the run 4 smoke read as near-black rock.
         lift = nt.nodes.new("ShaderNodeVectorMath")
         lift.operation = "SCALE"
-        lift.inputs["Scale"].default_value = 2.4
+        lift.inputs["Scale"].default_value = 1.3
         nt.links.new(col.outputs["Vector"], lift.inputs[0])
         nt.links.new(lift.outputs["Vector"], vol.inputs["Color"])
         flame = nt.nodes.new("ShaderNodeAttribute")
@@ -329,7 +334,7 @@ def world(color):
     lp = nt.nodes.new("ShaderNodeLightPath")
     amb = nt.nodes.new("ShaderNodeBackground")
     amb.inputs["Color"].default_value = (1, 1, 1, 1)
-    amb.inputs["Strength"].default_value = 0.15   # dim fill: the key sun does the shaping
+    amb.inputs["Strength"].default_value = 0.4    # soft fill: shadowed sides stay readable
     cam = nt.nodes.new("ShaderNodeBackground")
     cam.inputs["Color"].default_value = (*color, 1)
     cam.inputs["Strength"].default_value = 1.0
@@ -345,9 +350,9 @@ def stage(args):
     bpy.ops.object.light_add(type="SUN", location=(-3, -4, 6))
     sun = bpy.context.active_object
     sun.name = "LGT_Key"
-    sun.data.energy = 9.0
+    sun.data.energy = 7.0
     sun.data.angle = math.radians(6)
-    # Key from the upper left and a little in front, as the kit's cel smoke is lit.
+    # Key from the upper left and a little in front.
     travel = Vector((0.55, 0.45, -0.70)).normalized()
     sun.rotation_euler = travel.to_track_quat("-Z", "Y").to_euler()
 
