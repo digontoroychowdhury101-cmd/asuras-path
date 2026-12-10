@@ -8,7 +8,8 @@ local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulati
 local Motion = {}
 type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
-	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number? }
+	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
+	RunTo: Vector3?, RunStart: number? } -- a running charge's take-off point, and when the run to it starts
 local flights: { [number]: Flight } = {}
 -- The server owns every boss root at all times (Studio queue 22c, 8 Dec 2026: the Titan's root was owned by the player's
 -- client, moved in steps with no velocity, and froze his stride). Anchoring a part drops SetNetworkOwner(nil); unanchored
@@ -159,7 +160,11 @@ local function wallStop(e: any, from: Vector3, to: Vector3): Vector3
 end
 -- `depart` (a server time before impact, BossAnimationRules.departAt): the root holds at its start until then, so a
 -- travel clip's planted anticipation does not glide, and the whole move is flown between depart and impact.
-function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?)
+-- `run` (a running charge, the catalog's Run): the bound covers at most run.Bound studs; whatever lies beyond that is run
+-- on the ground before the depart at run.Speed, timed to reach the take-off point as the feet leave. The client's gait
+-- layer paces the run cycle from the root's measured travel, so Speed stays within that cycle's range.
+function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?,
+	run: { Bound: number, Speed: number }?)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if not e then return end
@@ -180,6 +185,17 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 		Kind = kind, Perch = perch,
 		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then aerialHeight or 28 elseif kind == "Teleport" then 0 elseif kind == "Lunge" then aerialHeight or 4 else 4,
 		Anchored = e.Root.Anchored, Face = face, Depart = if depart then math.clamp(depart, now, math.max(now, impact - 0.01)) else nil }
+	local flight = flights[id]
+	if kind == "Lunge" and run and flight.Depart then
+		local from = flight.From
+		local flat = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
+		local ground = flat.Magnitude - run.Bound
+		if ground > 0.5 then
+			local s = ground / flat.Magnitude
+			flight.RunTo = Vector3.new(from.X + flat.X * s, from.Y + (target.Y - from.Y) * s, from.Z + flat.Z * s)
+			flight.RunStart = math.max(now, flight.Depart - ground / math.max(run.Speed, 1))
+		end
+	end
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
 end
@@ -208,7 +224,11 @@ function Motion.step(id: number, now: number)
 	local leave = flight.Depart or flight.Start
 	local t = math.clamp((now - leave) / math.max(flight.Impact - leave, 0.01), 0, 1)
 	-- Hang above a pillar/ceiling, then commit to the marked landing point.
-	local point = flight.From:Lerp(flight.To, t) + Vector3.new(0, math.sin(math.pi * t) * flight.Height, 0)
+	local point = (flight.RunTo or flight.From):Lerp(flight.To, t) + Vector3.new(0, math.sin(math.pi * t) * flight.Height, 0)
+	if flight.RunTo and now < leave then -- the run-up: on the ground, from a standing start to the take-off point
+		local start = flight.RunStart or flight.Start
+		point = flight.From:Lerp(flight.RunTo, math.clamp((now - start) / math.max(leave - start, 0.01), 0, 1))
+	end
 	if flight.Kind == "Teleport" then point = if t < 0.75 then flight.From else flight.To end
 	if flight.Kind == "Pillar" then
 		-- Rise before crossing the column, hold on its top, leave the top before falling (BossBodies.arc).

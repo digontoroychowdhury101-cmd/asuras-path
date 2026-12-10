@@ -226,6 +226,14 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### A running charge: the server half (10 Dec)
+
+`BossMotion.begin` takes a run (`Bound`, `Speed`): a Lunge with a depart runs whatever lies beyond the bound's reach on the ground first, timed to reach its take-off point as the feet leave, then bounds as before. `BossAttackService.start` passes it for a ShieldCharge that has `Depart` and `Run`, and adds `Run` to the charge's limit; the catalogue type gains `Run` and `RunSpeed`. No listed move carries `Run`, so nothing in play changes.
+
+Why it is not switched on for Iron Charge: his clip holds planted feet for the 0.95 s the run would use, so the root would glide under it. The clips are the Twins owner's. The numbers the clip has to meet: the Bull's run cycle keeps its feet planted up to 5.25 x 1.7 x 1.9 = 16.96 studs/s, so `RunSpeed = 16` and `Run = 15` (15 studs fit the 0.95 s before the depart). Reach becomes 28 + 15 = 43, not the old 50; 50 would need a faster run cycle or a longer windup.
+
+Local: `tools/test_boss_running_charge.luau` 25/0 on the real BossMotion with a stand-in entity (run speed, take-off on time, bound 28 studs, no backward motion, near targets unchanged, reach 43, speed inside the run cycle); `test_boss_depart` 16/0, `test_boss_bound_caps` 24/0, `test_boss_pacing` 88/0, `test_twins_court` 163/0, `test_iron_bull` 74/0. Studio: not run; there is nothing to see until a move carries `Run`.
+
 ### Studio c21: the Titan's fight on his own floor (9 Dec, single client)
 
 Record: `c21-2eb5796b/README.md`. Combat head 2eb5796b synced into Studio from a snapshot (digest before 618622896, synced 1284163538, restored 618622896), nothing saved. All 29 Telegraph cues read y 154.0 and all 19 BossHazard cues y 154.3, on the hall floor; the client drew its rings at the same heights. 66 contacts were queued on a player standing on that floor and the stills show the player at 1 / 88 health. His walk read 11.00 studs/s on the server; his velocity is 0 through every stand on the server and settles within 0.25 s on the client. The new banner showed GLIDE OVER IT and SLIDE AWAY. agy critiqued four contact sheets (`c21-2eb5796b/agy_critique.md`). Not shown: his walk cycle and footsteps in his pauses (the walk clip does not have him in frame), Baize and Wu at their sites, two players.

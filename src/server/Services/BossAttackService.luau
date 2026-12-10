@@ -215,6 +215,9 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	-- A bound with Travel (the Twins' Pursuit leap) lands short of a far target and walks the rest; its hit centres on the
 	-- capped aim, where the body lands.
 	local limit = if attack.Kind == "ShieldCharge" then attack.Radius else (attack :: any).Travel
+	-- A running charge (Run): the bound still covers no more than Radius; the run before it adds Run studs of reach.
+	local run = if attack.Kind == "ShieldCharge" and attack.Depart then (attack :: any).Run else nil
+	if limit and run then limit += run end
 	if limit then
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end
@@ -236,7 +239,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
 		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
 		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
-		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart)
+		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
+			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil)
 	end
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
