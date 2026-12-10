@@ -226,6 +226,22 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### Wu's blink in two beats, and the Wyrm's slots that never apply (10 Dec)
+
+**Wu's blink** (`BossTactics`, asked by the Wu session). The cornered-oracle branch used to send its cue and teleport on one tick, so no clip could show a gather. Now:
+
+| When | Server | Cue |
+| --- | --- | --- |
+| t0 (cornered inside 16 studs, cooldown up) | `StopMoving`; the step holds her: no move, no new attack | `BossTeleport` with `stage = "gather"`, `at = t0 + 0.5`, landing as `tx, ty, tz` |
+| t0 + 0.5 | Teleports 35 studs away, facing where the player now stands (it used to turn her to -Z) | `BossTeleport` with `stage = "arrive"` and today's `x, y, z, ox, oy, oz`, sent before the move |
+| to t0 + 0.9 | Recovers 0.4 s, as before | |
+
+Rules: a hit during the gather lands and she still goes; a knockout or a broken stance cancels it, and it does not fire late. She is not invulnerable in the gather (she is for the 0.4 s after landing, as before). The cooldown stays 7 s, counted from the gather. The gather cue has no `x, y, z`, so today's client draws one bloom at her feet for it and the usual bloom and shade on arrival; the Wu session keys its clips and effects to `stage`.
+
+Local: `test_wu_blink` 11/0 (the real tactics step on stubs: gather, hold, vanish, facing, recovery, hit, knockout, broken stance); `test_vfx_cues` 789/0 (3 new pins). Studio: not run; the clip, the effect and the feel of a 0.5 s tell are the Wu session's recorded check.
+
+**Not applicable slots** (`BossAnimationRules.NotApplicable`, `Rules.applies`, asked by the Wyrm chat). Skarn's GuardLoop, GuardHit, TurnLeft, TurnRight, WalkBackward, StrafeLeft and StrafeRight are marked: `updateWyrm` never guards, and a flying look's gait comes from `BossFlight.gait`. `Rules.status` counts only slots that apply. Local: `test_boss_presentation` 458/0 (4 new: the seven names are real gait or guard slots, live slots and other looks still apply, the flying gait never returns a marked slot over 350 sampled states, the status count).
+
 ### Baize's gait, turn and contact rules (10 Dec)
 
 `BossAnimationRules` now lists Venerable Baize: `Locomotion` (walk 1.5, gallop 6.5, back 1.1, strafes 1.2 studs/s at scale 1, both forms), `TurnRates` 50 with `Turns` true, and `Contacts` (Strike 0.5, FeralClaws 0.9, RidgeMaw 1.15, MeteorPounce 2.1, Transform 1.55). Values are the Titan session's bake (BAIZE_ANIM_AUDIT.md). `BossRoster` gives him `MoveSpeedCap = 18`.
@@ -242,6 +258,8 @@ Speeds against the ground, at his roster scale of 1.5:
 MeteorPounce against the 50 studs/s bound rule: it does not meet it. The Pillar flight goes to the pillar opposite the target in the first 30% of the 2.1 s windup, holds, and comes down in the last 35% (0.735 s). The pillars stand 60 by 50 studs from the arena's centre, so the descent to a target near the centre is about 78 studs, 106 studs/s, and to a far corner up to 188 studs, 256 studs/s. Where the site has no built column it leaps straight at the mark over the whole windup: 40 to 80 studs is 19 to 38 studs/s. His clip is airborne 0.22 to 2.05 s; the server flight starts at 0, so a `Depart` of 0.22 would hold the root through the coil (not set).
 
 Local: `test_boss_presentation` 454/0 (11 new: contacts on catalogued windups, the rates, both forms, the cap inside the gallop's range and unclamped, no TurnRate, the 50 deg/s turn); every suite that reads Baize or the gait rules passes (19 run). Studio: not run; the Titan session's recorded Baize check follows the landing.
+
+Full verify: `verify_all` SUCCESS on 029923d0 (this change merged with mainline c5885087), 15:14:35 to 15:26:51 on 10 Dec, 209 suites, 0 failed; pushed to the branch. It also covers the running charge's server half below.
 
 ### A running charge: the server half (10 Dec)
 

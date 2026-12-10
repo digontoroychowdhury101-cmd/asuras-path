@@ -275,9 +275,23 @@ function Rules.retime(target: number, position: number, untilImpact: number): nu
 	return math.clamp((target - position) / untilImpact, Rules.SyncSpeed.Min, Rules.SyncSpeed.Max)
 end
 
+-- Slots a look can never be asked for, so no audit counts them as missing or asks for their clips (Wyrm chat, 10 Dec 2026).
+-- Skarn never guards (AIService.updateWyrm), and a flying look's gait comes from BossFlight.gait: forward on the ground, never a
+-- turn on the spot, a back-step or a strafe.
+Rules.NotApplicable = table.freeze({
+	AzureWyrm = table.freeze({ GuardLoop = true, GuardHit = true, TurnLeft = true, TurnRight = true, WalkBackward = true, StrafeLeft = true, StrafeRight = true }),
+} :: { [string]: { [string]: boolean } })
+function Rules.applies(look: string, action: string): boolean
+	local never = Rules.NotApplicable[look]
+	return not (never and never[action])
+end
+
 -- Honest one-line status for the AsuraAnimationStatus attribute.
 function Rules.status(look: string, phase: number, rig: string, attribute: (string) -> any): string
-	local slots = Rules.slots(look, phase)
+	local slots = {}
+	for _, action in Rules.slots(look, phase) do
+		if Rules.applies(look, action) then table.insert(slots, action) end
+	end
 	local authored, missing = 0, nil
 	for _, action in slots do
 		local r = Rules.resolve(look, phase, action, nil, rig, attribute)

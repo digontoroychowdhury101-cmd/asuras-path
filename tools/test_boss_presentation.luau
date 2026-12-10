@@ -631,6 +631,35 @@ check("Shen's legacy override names still count", AnimRules.resolve("Grandmaster
 check("malformed overrides are ignored", AnimRules.resolve("SovereignWu", 1, "Idle", nil, "R15", attrs({ AsuraBossAnimation_SovereignWu_Idle = "555" })).Source == "Stock")
 check("status names the stand-ins honestly", AnimRules.status("GrandmasterShen", 1, "R15", none) == "Fallback:Stock 0/13 authored (first missing GrandmasterShen_P1_Idle)"
 	and string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "Fallback:CreatureMotion 0/8", 1, true) ~= nil)
+-- Slots a look can never enter are marked, so audits skip them (Wyrm chat, 10 Dec 2026).
+do
+	local never = AnimRules.NotApplicable.AzureWyrm
+	local count, gaitNames = 0, true
+	for action in never do
+		count += 1
+		gaitNames = gaitNames and AnimRules.resolve("AzureWyrm", 1, action, nil, "Creature", none).Priority == "Movement" -- a typo would resolve as an attack
+	end
+	check("Skarn's guard, turn, back and strafe slots are marked not applicable (7, all real gait or guard slots)", count == 7 and gaitNames
+		and not AnimRules.applies("AzureWyrm", "GuardLoop") and not AnimRules.applies("AzureWyrm", "StrafeLeft"))
+	check("his live slots and every other look's still apply", AnimRules.applies("AzureWyrm", "WalkForward") and AnimRules.applies("AzureWyrm", "RunForward")
+		and AnimRules.applies("AzureWyrm", "HitLightBack") and AnimRules.applies("IronBull", "GuardLoop") and AnimRules.applies("Nobody", "TurnLeft"))
+	local Flight = require("../src/shared/BossFlight")
+	local asked = false
+	for _, airborne in { true, false } do
+		for _, speed in { 0, 0.5, 2, 6, 12, 30, 80 } do
+			for _, yaw in { -3, -0.5, 0, 0.5, 3 } do
+				for _, current in { "Hover", "Glide", "GlideBankLeft", "WalkForward", "RunForward" } do
+					local action = Flight.gait("AzureWyrm", airborne, speed, 4, yaw, current, 10)
+					if action and never[action] then asked = true end
+				end
+			end
+		end
+	end
+	check("the flying gait never asks for a slot marked not applicable", not asked)
+	local counted = 0
+	for _, action in AnimRules.slots("AzureWyrm", 1) do if AnimRules.applies("AzureWyrm", action) then counted += 1 end end
+	check("status counts only slots that apply", string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "0/" .. counted, 1, true) ~= nil)
+end
 local all = {}
 for _, action in AnimRules.slots("IronBull", 1) do all["AsuraBossAnimation_IronBull_" .. action] = "rbxassetid://9" end
 check("status reports a fully authored actor (Bull: 5 + 6 maul/shield swings + Pursuit + Zhao's 2 on the oath)", AnimRules.status("IronBull", 1, "R15", attrs(all)) == "Authored 14/14")

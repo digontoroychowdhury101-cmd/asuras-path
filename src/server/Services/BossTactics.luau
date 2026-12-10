@@ -9,7 +9,10 @@ local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Tactics = {}
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
-	Busy: boolean? }
+	Busy: boolean?, Blink: { At: number, To: Vector3 }? }
+-- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
+-- TeleportGather clip; Wu session, 10 Dec 2026).
+local BLINK_GATHER = 0.5
 local schedules: { [number]: Schedule } = {}
 function Tactics.reset(id: number)
 	Attacks.cancel(id)
@@ -66,6 +69,22 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		-- The scaled standing height, not a constant (F11: 6 sank the scale-3 Titan's feet 0.58 studs).
 		e.Humanoid.HipHeight = schedule.StandHip or e.Humanoid.HipHeight
 	end
+	local blink = schedule.Blink
+	if blink then
+		-- A hit during the gather lands and she still goes; only a knockout or a broken stance keeps her here.
+		if e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" then schedule.Blink = nil; return false end
+		if now < blink.At then return true end
+		schedule.Blink = nil
+		local destination = blink.To
+		-- ox, oy, oz: where she leaves from, read before the move so the departure mark cannot race the teleport.
+		local left = e.Root.Position
+		Characters.Cue("BossTeleport", id, { x = destination.X, y = destination.Y, z = destination.Z, ox = left.X, oy = left.Y, oz = left.Z, stage = "arrive" })
+		-- She arrives facing the one she fled; CFrame.new(destination) turned her to -Z whatever she faced.
+		local face = if target then Vector3.new(target.Root.Position.X, destination.Y, target.Root.Position.Z) else destination
+		Characters.Teleport(id, if (face - destination).Magnitude > 0.1 then CFrame.lookAt(destination, face) else CFrame.new(destination))
+		Combat.cinematic(e.Fighter, now, 0.4)
+		return true
+	end
 	if Attacks.step(id, now) then schedule.Busy = true; return true end
 	if schedule.Busy then
 		-- A phase's Rest: free seconds after an attack ends, however it ended, before the next may start. AttackInterval counts from an
@@ -99,11 +118,11 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		local away = e.Root.Position - target.Root.Position
 		local direction = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
 		local destination = Motion.clamp(id, e.Root.Position + direction * 35)
-		-- ox, oy, oz: where she leaves from, read before the move so the departure mark cannot race the teleport.
-		local left = e.Root.Position
-		Characters.Cue("BossTeleport", id, { x = destination.X, y = destination.Y, z = destination.Z, ox = left.X, oy = left.Y, oz = left.Z })
-		Characters.Teleport(id, CFrame.new(destination))
-		Combat.cinematic(e.Fighter, now, 0.4)
+		schedule.Blink = { At = now + BLINK_GATHER, To = destination }
+		Characters.StopMoving(id)
+		-- The gather names where she will land as tx, ty, tz and when as at. It carries no x, y, z, so a client that does not
+		-- read the stage draws its one bloom at her feet, and the arrival cue below keeps today's fields.
+		Characters.Cue("BossTeleport", id, { stage = "gather", at = now + BLINK_GATHER, tx = destination.X, ty = destination.Y, tz = destination.Z })
 		return true
 	end
 	if now < schedule.Next then return false end

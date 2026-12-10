@@ -635,14 +635,24 @@ end
 do
 	local tactics = fs.readFile("src/server/Services/BossTactics.luau")
 	local cueAt = string.find(tactics, 'Characters.Cue("BossTeleport", id, {', 1, true)
-	local moveAt = string.find(tactics, "Characters.Teleport(id, CFrame.new(destination))", 1, true)
+	local moveAt = string.find(tactics, "Characters.Teleport(id, if (face - destination).Magnitude > 0.1 then CFrame.lookAt(destination, face)", 1, true)
 	local readAt = string.find(tactics, "local left = e.Root.Position", 1, true)
 	check("BossTeleport is sent before the teleport, from a position read before both", readAt ~= nil and cueAt ~= nil and moveAt ~= nil
 		and readAt < cueAt and cueAt < moveAt)
 	local payload = cueAt and string.match(string.sub(tactics, cueAt), "%b{}")
 	check("it carries the destination and the departure point", payload ~= nil and string.find(payload, "x = destination.X", 1, true) ~= nil
 		and string.find(payload, "ox = left.X", 1, true) ~= nil and string.find(payload, "oy = left.Y", 1, true) ~= nil
-		and string.find(payload, "oz = left.Z", 1, true) ~= nil, payload)
+		and string.find(payload, "oz = left.Z", 1, true) ~= nil and string.find(payload, 'stage = "arrive"', 1, true) ~= nil, payload)
+	-- The blink in two beats (10 Dec 2026): a gather cue where she stands, the vanish half a second later.
+	local gatherAt = string.find(tactics, 'Characters.Cue("BossTeleport", id, { stage = "gather", at = now + BLINK_GATHER, tx = destination.X', 1, true)
+	local gather = gatherAt and string.match(string.sub(tactics, gatherAt), "%b{}")
+	check("the gather cue names the landing as tx, ty, tz and carries no x, so an unkeyed client blooms at her feet", gather ~= nil
+		and string.find(gather, "tz = destination.Z", 1, true) ~= nil and string.find(gather, " x = ", 1, true) == nil, gather)
+	check("she gathers for 0.5 s, held still, and nothing moves her on the gather tick", string.find(tactics, "local BLINK_GATHER = 0.5", 1, true) ~= nil
+		and string.find(tactics, "schedule.Blink = { At = now + BLINK_GATHER, To = destination }\n\t\tCharacters.StopMoving(id)", 1, true) ~= nil
+		and select(2, string.gsub(tactics, "Characters.Teleport%(", "")) == 1)
+	check("a knockout or a broken stance in the gather keeps her here; the step waits out the rest", string.find(tactics,
+		'if e.Fighter.State == "KO" or e.Fighter.State == "StanceBroken" then schedule.Blink = nil; return false end\n\t\tif now < blink.At then return true end', 1, true) ~= nil)
 end
 
 -------------------------------------------------------------------------------------------------
