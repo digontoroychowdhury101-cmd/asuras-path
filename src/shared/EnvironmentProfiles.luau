@@ -141,7 +141,7 @@ wyrmStorm.CB_Bloom.Intensity = 0.08
 byKey["Combat:AzureWyrm"] = wyrmStorm
 Profiles.WyrmApex = table.freeze({
 	Cover = 0.96, Density = 0.81, Cloud = rgb(100, 116, 138), WindGain = 1.7,
-	Sea = rgb(181, 197, 218), Lightning = rgb(159, 201, 255), LightningCore = rgb(225, 243, 255),
+	Sea = rgb(181, 197, 218), Lightning = rgb(176, 180, 188), LightningCore = rgb(242, 245, 250), -- white-hot core, iron-grey arcs, never blue (BOSS_SHEETS 6)
 })
 Profiles.Biomes = table.freeze(table.clone(combat))
 

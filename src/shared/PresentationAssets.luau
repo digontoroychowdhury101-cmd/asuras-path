@@ -105,6 +105,14 @@ Assets.Audio = {
 	StepsStone = "rbxassetid://107554569132087",
 	StepsSnow = "rbxassetid://86235133380319",
 	StormHeightWind = "rbxassetid://126507864916852",
+	-- Skarn (WyrmSounds keys): ElevenLabs takes, uploaded and approved 10 Dec 19:22; ledger assets/SKARN_SFX_UPLOADED.json.
+	-- Trimmed and levelled, each plays from 0; GlideWind is a seamless 3.52 s loop.
+	Skarn_WingBeatA = "rbxassetid://71614739409704",
+	Skarn_GlideWind = "rbxassetid://133014343787788",
+	Skarn_DiveScream = "rbxassetid://121339796835192",
+	Skarn_Roar = "rbxassetid://108733711007851",
+	Skarn_BreathRoar = "rbxassetid://79072708034441",
+	Skarn_WingSweepWhoosh = "rbxassetid://129394466913284",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).

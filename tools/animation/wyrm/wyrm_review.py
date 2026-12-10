@@ -18,9 +18,12 @@ BAKE = os.path.join(ROOT, "work", "wyrm_anim", "bake")
 OUT = os.path.join(ROOT, "work", "wyrm_anim", "review")
 STUDS = 5.0
 TIMES = {
-    "Idle": [0.0, 1.3, 2.6, 3.9],
-    "Hover": [0.0, 0.6, 1.2, 1.8],
-    "Glide": [0.0, 0.35],
+    "Idle": [0.0, 1.3, 2.3, 3.4],
+    "Hover": [0.0, 0.76, 1.2, 1.64],  # mid-upstroke (folded), top, mid-downstroke, bottom
+    "FlyForward": [0.0, 0.76, 1.2, 1.64],
+    "FlyBankLeft": [0.0, 1.2],
+    "FlyBankRight": [0.0, 1.2],
+    "Glide": [0.0, 0.7, 1.4, 2.1],
     "GlideBankLeft": [0.0],
     "GlideBankRight": [0.0],
     "WalkForward": [0.0, 0.275, 0.55, 0.825],
@@ -36,6 +39,9 @@ TIMES = {
     "HeavenlyBreathRun": [0.35, 0.7, 1.2, 1.45, 2.0, 3.5, 5.6, 6.2],
     "PostureBreak": [0.0, 0.08, 0.7, 1.5, 2.5],
     "Death": [0.0, 0.35, 1.0, 1.6, 2.6],
+    "HitLightLeft": [0.0, 0.08, 0.2, 0.5],
+    "HitLightFront": [0.08, 0.2],
+    "DeathblowVictim": [0.0, 0.15, 0.6, 1.0, 1.6],
 }
 
 

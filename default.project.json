@@ -260,6 +260,9 @@
           "BossFlight": {
             "$path": "src/shared/BossFlight.luau"
           },
+          "WyrmSounds": {
+            "$path": "src/shared/WyrmSounds.luau"
+          },
           "ClothSim": {
             "$path": "src/shared/ClothSim.luau"
           },
@@ -1399,6 +1402,9 @@
             },
             "BossAnimations": {
               "$path": "src/client/Controllers/BossAnimations.luau"
+            },
+            "WyrmSoundPlayer": {
+              "$path": "src/client/Controllers/WyrmSoundPlayer.luau"
             },
             "DialogueView": {
               "$path": "src/client/Controllers/DialogueView.luau"

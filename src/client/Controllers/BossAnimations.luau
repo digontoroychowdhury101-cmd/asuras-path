@@ -12,6 +12,7 @@ local Rules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Bos
 local Flight = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossFlight)
 local Timing = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.AnimationTiming)
 local PlaybackScale = require(script.Parent.PlaybackScale)
+local WyrmSoundPlayer = require(script.Parent.WyrmSoundPlayer)
 local Animations = {}
 type Playing = { Signature: string, Key: string, Source: string, Track: AnimationTrack?, Move: string?, Contacts: { number }?,
 	First: number?, Target: number?, Speed: number?, HoldUntil: number?, Rate: number?, Debt: number?, WrittenAt: number?,
@@ -22,7 +23,7 @@ local reacted: { [Model]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- stands down while any attack, transform or reaction owns the body, so a joint always has one owner and the root is never moved twice: the server slides the
 -- root, this only matches the feet to it.
 type Gait = { Action: string?, Id: string?, Track: AnimationTrack?, Last: Vector3?, At: number?, Velocity: Vector3, Rate: number,
-	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number? }
+	Yaw: number?, YawRate: number?, Vy: number?, Air: boolean?, EdgeAt: number?, TravelSince: number? }
 local gaits: { [Model]: Gait } = {}
 -- A flying look's attack that would hold its first frame for long waits here (BossFlight.deferredStart) while the flight gait
 -- carries the body; it starts at StartAt so its first contact lands on Impact at speed 1.
@@ -203,7 +204,11 @@ local function syncGait(model: Model, state: string?)
 	end
 	gait.Yaw = yaw
 	local entry = playing[model]
-	local busy = reacted[model] ~= nil or (entry ~= nil and entry.Track ~= nil and entry.Track.IsPlaying and not string.find(entry.Key, "_Idle", 1, true))
+	-- a flying look's light-hit flinch keys only his chest, neck and tail, so its beat runs on underneath and recovers rather
+	-- than restarting (wyrm_clips.py c_hit); every other reaction or attack owns the whole body
+	local flinch = flying ~= nil and reacted[model] == "Hitstun"
+	local busy = (reacted[model] ~= nil and not flinch) or (entry ~= nil and entry.Track ~= nil and entry.Track.IsPlaying
+		and not string.find(entry.Key, "_Idle", 1, true) and not (flying and string.find(entry.Key, "_HitLight", 1, true)))
 	-- aloft: anchored by BossMotion, or climbing or falling fast (BossBones' rule). An edge the gait owns plays its take-off or
 	-- landing; one inside an attack is the attack's own (each aerial clip launches and lands itself).
 	local airborne = false
@@ -221,7 +226,10 @@ local function syncGait(model: Model, state: string?)
 	local speed = gait.Velocity.Magnitude
 	local action: string?, rate: number
 	if flying then
-		action, rate = Flight.gait(look, airborne, speed, model:GetScale(), gait.YawRate or 0, gait.Action, if gait.EdgeAt then clock - gait.EdgeAt else nil)
+		local cruising = airborne and speed >= flying.GlideStand
+		if cruising and not gait.TravelSince then gait.TravelSince = clock elseif not cruising then gait.TravelSince = nil end
+		action, rate = Flight.gait(look, airborne, speed, model:GetScale(), gait.YawRate or 0, gait.Action, if gait.EdgeAt then clock - gait.EdgeAt else nil, gait.Vy,
+			if gait.TravelSince then clock - gait.TravelSince else nil)
 	else
 		local look3 = root.CFrame.LookVector
 		local forward, right = 0, 0
@@ -240,9 +248,13 @@ local function syncGait(model: Model, state: string?)
 		return
 	end
 	local resolved = if flying then flightClip(model, humanoid, look, phase, action)
+			or (Flight.Fallback[action :: string] and flightClip(model, humanoid, look, phase, Flight.Fallback[action :: string]))
 		else Rules.resolve(look, phase, action, nil, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
 	local id = resolved and resolved.Id
 	if id ~= gait.Id then
+		-- a change between beating clips keeps the stroke where it is (BossFlight.Beating)
+		local carry = if flying and gait.Track and gait.Action and Flight.Beating[gait.Action] and Flight.Beating[action :: string]
+			then gait.Track.TimePosition % flying.Beat else nil
 		stopGait(gait)
 		local animator = humanoid:FindFirstChildOfClass("Animator")
 		if not resolved or not id or not animator then
@@ -257,6 +269,7 @@ local function syncGait(model: Model, state: string?)
 		track.Priority = Enum.AnimationPriority.Movement
 		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
 		track:Play(0.2, 1, rate * PlaybackScale.of(model, clock))
+		if carry then track.TimePosition = carry end
 		gait.Track, gait.Id, gait.Action, gait.Rate = track, id, action, rate
 		return
 	end
@@ -350,6 +363,7 @@ function Animations.sync(model: Model, state: string?)
 	syncFrame(model, state)
 	writeRate(model)
 	syncGait(model, state)
+	if model:GetAttribute("AsuraLookKey") == "AzureWyrm" then WyrmSoundPlayer.step(model) end
 end
 
 -- Releases a held windup, returns to speed 1 once a contact passes, answers a cancelling

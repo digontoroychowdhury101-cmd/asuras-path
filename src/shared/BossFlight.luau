@@ -2,7 +2,8 @@
 -- ModuleScript: ReplicatedStorage/AsurasPath/Shared/BossFlight
 -- The flying boss's gait contract (Skarn, the Azure Wyrm; orchestrator 8 Dec 19:11: "Nothing may move him without a travel
 -- clip"). BossAnimations' gait layer asks this module, beside BossAnimationRules, what a look listed here plays while the
--- server moves him: aloft he hovers or glides (banking into a turn), on the airborne edge he takes off or lands, and on the
+-- server moves him: aloft he hovers, flies forward on powered beats, or glides (banking into a turn) when fast or descending
+-- (creator, 10 Dec: natural flying wings), on the airborne edge he takes off or lands, and on the
 -- ground he walks or lopes forward (a quadruped has no strafe or backward clip; the server's MoveTo turns him to his travel).
 -- An authored attack whose windup would freeze its first frame for long (the Orbit's lap holds about 20 s before its first
 -- contact) starts late instead, so the flight loop carries the wait and the clip's first contact lands at speed 1.
@@ -17,7 +18,11 @@ local Flight = {}
 export type Look = {
 	Contacts: { [string]: { number } }, -- seconds into each authored attack clip at speed 1
 	Ground: { [string]: number }, -- the bake's planted-paw ground speed, studs/s at scale 1 and playback 1
-	GlideAt: number, GlideStand: number, -- studs/s of travel aloft that starts and keeps a glide (below: hover)
+	GlideAt: number, GlideStand: number, -- studs/s of travel aloft that starts and keeps forward flight (below: hover)
+	GlideFast: number, GlideFastHold: number, -- studs/s at which forward flight locks into a glide, and keeps it
+	DiveVy: number, -- studs/s of descent that glides at any travel speed (a descending animal stops beating)
+	FlapFor: number, GlideFor: number, -- a long fast run flap-glides: seconds of beats, then seconds of glide (whole beats)
+	Beat: number, -- seconds a wing-beat takes in the beating clips (Hover, FlyForward, FlyBank*), to carry its phase over
 	BankAt: number, BankHold: number, -- degrees/s of yaw aloft that starts and keeps a bank (+ to his left)
 	Takeoff: number, Land: number, -- seconds the edge clips own the gait after leaving or touching the ground
 	AirVy: number, -- studs/s of climb or fall that counts as airborne when the root is not anchored (BossBones' rule)
@@ -32,7 +37,7 @@ Flight.Looks = table.freeze({
 			HeavenlyBreathRun = { 2.0 }, DescendingThunder = { 1.2, 1.44, 1.68, 1.92, 2.16, 2.4, 2.64 },
 		}),
 		Ground = table.freeze({ WalkForward = 0.974, RunForward = 2.551 }),
-		GlideAt = 16, GlideStand = 10, BankAt = 12, BankHold = 7, Takeoff = 1.3, Land = 1.6, AirVy = 12, MaxSpeed = 160, DeferHold = 1.0,
+		GlideAt = 16, GlideStand = 10, GlideFast = 45, GlideFastHold = 36, DiveVy = 8, FlapFor = 4.8, GlideFor = 2.4, Beat = 2.4, BankAt = 12, BankHold = 7, Takeoff = 1.3, Land = 1.6, AirVy = 12, MaxSpeed = 160, DeferHold = 1.0,
 	} :: Look),
 } :: { [string]: Look })
 
@@ -44,21 +49,30 @@ end
 
 -- Which clip carries a flying look between attacks, and at what rate (nil: nothing; stand still). airborne: the root is anchored
 -- aloft or climbing/falling fast; speed: horizontal travel in studs/s; yawRate: radians/s, + to his left; current: the gait action
--- now playing (hysteresis); sinceEdge: seconds since he left or touched the ground while the gait owned the body, or nil.
-function Flight.gait(look: string, airborne: boolean, speed: number, scale: number, yawRate: number, current: string?, sinceEdge: number?): (string?, number)
+-- now playing (hysteresis); sinceEdge: seconds since he left or touched the ground while the gait owned the body, or nil;
+-- vy: studs/s of climb (+) or descent (-), nil for level; travelFor: seconds of unbroken travel aloft, nil when not travelling.
+-- A cruise beats its wings; a descent glides; a long fast run (the Orbit's lap) flap-glides, two beats then a glide, the way
+-- a large animal circles: two beats, then one beat-length of glide, so the wings never lock for long (creator, 10 Dec: "flying natural looking wing animations").
+function Flight.gait(look: string, airborne: boolean, speed: number, scale: number, yawRate: number, current: string?, sinceEdge: number?, vy: number?, travelFor: number?): (string?, number)
 	local f = Flight.Looks[look]
 	if not f then return nil, 1 end
 	if sinceEdge and airborne and sinceEdge < f.Takeoff then return "Takeoff", 1 end
 	if sinceEdge and not airborne and sinceEdge < f.Land then return "Land", 1 end
 	if airborne then
+		local banking = current == "GlideBankLeft" or current == "GlideBankRight" or current == "FlyBankLeft" or current == "FlyBankRight"
 		local gliding = current == "Glide" or current == "GlideBankLeft" or current == "GlideBankRight"
-		if speed < (if gliding then f.GlideStand else f.GlideAt) then return "Hover", 1 end
+		local travelling = banking or gliding or current == "FlyForward"
+		if speed < (if travelling then f.GlideStand else f.GlideAt) then return "Hover", 1 end
 		local deg = math.deg(yawRate)
-		local banking = current == "GlideBankLeft" or current == "GlideBankRight"
-		if math.abs(deg) >= (if banking then f.BankHold else f.BankAt) then
-			return if deg > 0 then "GlideBankLeft" else "GlideBankRight", 1
+		local side = nil
+		if math.abs(deg) >= (if banking then f.BankHold else f.BankAt) then side = if deg > 0 then "Left" else "Right" end
+		local diving = (vy or 0) < -(if gliding then f.DiveVy * 0.5 else f.DiveVy)
+		local fast = speed >= (if gliding then f.GlideFastHold else f.GlideFast)
+		local resting = fast and (travelFor or 0) % (f.FlapFor + f.GlideFor) >= f.FlapFor -- the glide half of a flap-glide
+		if diving or resting then
+			return if side then "GlideBank" .. side else "Glide", 1
 		end
-		return "Glide", 1
+		return if side then "FlyBank" .. side else "FlyForward", 1
 	end
 	-- on the ground: forward only, paced so the planted paws keep up with the root (Rules.gait's thresholds)
 	local moving = current == "WalkForward" or current == "RunForward"
@@ -68,6 +82,13 @@ function Flight.gait(look: string, airborne: boolean, speed: number, scale: numb
 	local action = if running then "RunForward" else "WalkForward"
 	return action, math.clamp(speed / (f.Ground[action] * s), Rules.GaitRate.Min, Rules.GaitRate.Max)
 end
+
+-- The clip a flight action falls back to while its own is not registered (a place saved before the clip was uploaded).
+Flight.Fallback = table.freeze({ FlyForward = "Hover", FlyBankLeft = "GlideBankLeft", FlyBankRight = "GlideBankRight" } :: { [string]: string })
+
+-- The beating clips share one beat, so a change between them (a turn begins, a hover becomes a cruise) keeps the wings'
+-- phase instead of restarting the stroke.
+Flight.Beating = table.freeze({ Hover = true, FlyForward = true, FlyBankLeft = true, FlyBankRight = true } :: { [string]: boolean })
 
 -- When (server clock) a flying look's authored attack should start so its first contact lands on `impact` at speed 1, or nil to
 -- start it now through Rules.startPlan (a short hold is the windup's anticipation; a long one would freeze him in the air).
