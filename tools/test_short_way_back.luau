@@ -64,6 +64,8 @@ end
 -- 3. Walk times. Each arena names its altar and the graded road between them; a walk is the straight leg from the altar
 -- to its nearest road point, along the road, and the straight leg from the road to the arena. Each straight leg must be
 -- walkable (30 degrees, as in test_overworld_blockout).
+-- shortcut: assumes an unbroken sprint, but stamina (100, 9 a second) makes a held-key run about 8% slower; the Play probe
+-- (tools/probes/m1_08_short_way_back.luau) records the real time, so trust it over this figure near 40 s.
 local SPEED = Combat.Movement.SprintSpeed
 local function roadOf(key: string)
 	for _, r in terrain.Roads do
