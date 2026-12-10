@@ -89,6 +89,10 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- 0.6-1.4); faster, the feet slide (CharacterService, Combat 9 Dec).
 	titan.MoveSpeedCap = 11
 	titan.TurnRate = 100
+	-- Baize's gallop plants its paws at 6.5 studs/s x scale 1.5 = 9.75, so to 18.5 studs/s at playback 1.9; uncapped he ran
+	-- 22.4 when far off and the paws slid. 18 keeps them on the ground (playback 1.85). No TurnRate: naming one also takes
+	-- his strafe and back-step away (AIService), and his turn clips are still to be judged in Play.
+	world.Bosses.VenerableBaize.MoveSpeedCap = 18
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },

@@ -76,6 +76,9 @@ Rules.Contacts = table.freeze({
 	SlumberingTitan = table.freeze({ -- assets/animations/slumbering_titan/manifest.json (tools/animation/titan/titan_clips.py)
 		Strike = { 0.9 }, WorldTremor = { 1.5, 2.65 }, CryptHand = { 1.6 }, MagmaWake = { 2.0 },
 	}),
+	VenerableBaize = table.freeze({ -- assets/animations/venerable_baize/manifest.json (tools/animation/baize/baize_clips.py); both forms share the times
+		Strike = { 0.5 }, FeralClaws = { 0.9 }, RidgeMaw = { 1.15 }, MeteorPounce = { 2.1 }, Transform = { 1.55 },
+	}),
 } :: { [string]: { [string]: { number } } })
 -- (2026-11-06) Seconds from a boss light swing's cue (BossSwing: the clip's first frame) to its impact, for looks whose lights must be readable.
 -- Measured: Shen's lights land 0.15 s after the cue (Guandao startup 12 frames / tempo 1.4), under a player's ~0.25 s reaction, so the cut
@@ -110,6 +113,8 @@ Rules.Locomotion = table.freeze({
 	GrandmasterShen_P2 = table.freeze({ WalkForward = 2.40, RunForward = 7.48, WalkBackward = 1.80, StrafeLeft = 1.95, StrafeRight = 1.95 }),
 	-- tools/animation/titan/titan_clips.py: the bake's ground speed under his planted balls (rig units/s x 3.2 studs)
 	SlumberingTitan = table.freeze({ WalkForward = 1.696, RunForward = 3.008, WalkBackward = 1.28, StrafeLeft = 1.216, StrafeRight = 1.216 }),
+	-- tools/animation/baize/baize_clips.py: the bake's ground speed under his planted paws, a walk and a gallop; his second form's gaits bake to the same rates
+	VenerableBaize = table.freeze({ WalkForward = 1.5, RunForward = 6.5, WalkBackward = 1.1, StrafeLeft = 1.2, StrafeRight = 1.2 }),
 } :: { [string]: { [string]: number } })
 -- Looks whose Transform continues in the new form when the server reveals it mid-transition (Transition.Reveal): the swap resumes the
 -- new phase's Transform from its handoff pose, not its idle.
@@ -141,9 +146,9 @@ end
 
 -- Turning on the spot: a look with turn clips steps round instead of pivoting on planted feet. yawRate: radians per second, + to his left. The server turns him at this rate (BossSkin: AsuraTurnRate).
 Rules.TurnRate = 220
--- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75.
-Rules.TurnRates = table.freeze({ SlumberingTitan = 75 } :: { [string]: number })
-Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true } :: { [string]: boolean })
+-- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75, Baize's four paws 50.
+Rules.TurnRates = table.freeze({ SlumberingTitan = 75, VenerableBaize = 50 } :: { [string]: number })
+Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true } :: { [string]: boolean })
 function Rules.turning(look: string, yawRate: number, current: string?): (string?, number)
 	if not Rules.Turns[look] then return nil, 1 end
 	local deg = math.deg(yawRate)

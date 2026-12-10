@@ -222,6 +222,39 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 - Local: `tools/test_boss_presentation.luau` 443/0 (12 new checks: every attack kind's banner is an order, upper case, at most 20 characters, never the counter's name). Counter callout 74/0, hud layout 276/0, device layout 90/0, opening tutorial 124/0.
 - Studio: not run. Owed: one still of the banner with and without the key hint.
 
+### verify_all for the four changes above (9 Dec)
+
+SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
+
+### Baize's gait, turn and contact rules (10 Dec)
+
+`BossAnimationRules` now lists Venerable Baize: `Locomotion` (walk 1.5, gallop 6.5, back 1.1, strafes 1.2 studs/s at scale 1, both forms), `TurnRates` 50 with `Turns` true, and `Contacts` (Strike 0.5, FeralClaws 0.9, RidgeMaw 1.15, MeteorPounce 2.1, Transform 1.55). Values are the Titan session's bake (BAIZE_ANIM_AUDIT.md). `BossRoster` gives him `MoveSpeedCap = 18`.
+
+Speeds against the ground, at his roster scale of 1.5:
+
+| Gait | Planted range (playback 0.45 to 1.9) | What the server asks of him | Result |
+| --- | --- | --- | --- |
+| Gallop | 4.4 to 18.5 studs/s | 15.7 engaging, 12.3 in combat pace, 22.4 when far off (uncapped) | 22.4 slid; capped at 18 (playback 1.85) |
+| Walk | 1.0 to 4.3 studs/s (the rules hand over to the gallop above 3.6) | patrol 8.5 and up, so he gallops | From 3.6 to 4.4 studs/s the gallop plays at its floor and the paws outrun the ground by up to 22%; he only passes through it while speeding up or slowing |
+| Strafe, back-step | to 3.4 and 3.1 studs/s | combat pace 12.3 | Slides if he strafes or backs off at combat pace. The Bull, Zhao and Shen have the same gap today |
+| Turn | 30 to 70 deg/s (clip 50, playback 0.6 to 1.4) | the skin's turn rate (220 unless the skin says otherwise) | Faster turns outrun the clip. No `TurnRate` set: naming one also removes his strafe and back-step |
+
+MeteorPounce against the 50 studs/s bound rule: it does not meet it. The Pillar flight goes to the pillar opposite the target in the first 30% of the 2.1 s windup, holds, and comes down in the last 35% (0.735 s). The pillars stand 60 by 50 studs from the arena's centre, so the descent to a target near the centre is about 78 studs, 106 studs/s, and to a far corner up to 188 studs, 256 studs/s. Where the site has no built column it leaps straight at the mark over the whole windup: 40 to 80 studs is 19 to 38 studs/s. His clip is airborne 0.22 to 2.05 s; the server flight starts at 0, so a `Depart` of 0.22 would hold the root through the coil (not set).
+
+Local: `test_boss_presentation` 454/0 (11 new: contacts on catalogued windups, the rates, both forms, the cap inside the gallop's range and unclamped, no TurnRate, the 50 deg/s turn); every suite that reads Baize or the gait rules passes (19 run). Studio: not run; the Titan session's recorded Baize check follows the landing.
+
+### A running charge: the server half (10 Dec)
+
+`BossMotion.begin` takes a run (`Bound`, `Speed`): a Lunge with a depart runs whatever lies beyond the bound's reach on the ground first, timed to reach its take-off point as the feet leave, then bounds as before. `BossAttackService.start` passes it for a ShieldCharge that has `Depart` and `Run`, and adds `Run` to the charge's limit; the catalogue type gains `Run` and `RunSpeed`. No listed move carries `Run`, so nothing in play changes.
+
+Why it is not switched on for Iron Charge: his clip holds planted feet for the 0.95 s the run would use, so the root would glide under it. The clips are the Twins owner's. The numbers the clip has to meet: the Bull's run cycle keeps its feet planted up to 5.25 x 1.7 x 1.9 = 16.96 studs/s, so `RunSpeed = 16` and `Run = 15` (15 studs fit the 0.95 s before the depart). Reach becomes 28 + 15 = 43, not the old 50; 50 would need a faster run cycle or a longer windup.
+
+Local: `tools/test_boss_running_charge.luau` 25/0 on the real BossMotion with a stand-in entity (run speed, take-off on time, bound 28 studs, no backward motion, near targets unchanged, reach 43, speed inside the run cycle); `test_boss_depart` 16/0, `test_boss_bound_caps` 24/0, `test_boss_pacing` 88/0, `test_twins_court` 163/0, `test_iron_bull` 74/0. Studio: not run; there is nothing to see until a move carries `Run`.
+
+### Studio c21: the Titan's fight on his own floor (9 Dec, single client)
+
+Record: `c21-2eb5796b/README.md`. Combat head 2eb5796b synced into Studio from a snapshot (digest before 618622896, synced 1284163538, restored 618622896), nothing saved. All 29 Telegraph cues read y 154.0 and all 19 BossHazard cues y 154.3, on the hall floor; the client drew its rings at the same heights. 66 contacts were queued on a player standing on that floor and the stills show the player at 1 / 88 health. His walk read 11.00 studs/s on the server; his velocity is 0 through every stand on the server and settles within 0.25 s on the client. The new banner showed GLIDE OVER IT and SLIDE AWAY. agy critiqued four contact sheets (`c21-2eb5796b/agy_critique.md`). Not shown: his walk cycle and footsteps in his pauses (the walk clip does not have him in frame), Baize and Wu at their sites, two players.
+
 ### The boss bar after a boss is removed (9 Dec, from the c19 critique)
 
 Not a path a player can reach. The bar goes up on `BossIntro` and comes down on `BossDefeated`, `BossReset` or `BossParticipantLeft`. Every end of a WorldService fight sends one: a fallen or respawning participant, a reset, a victory, teardown. A participant who walks out of bounds is teleported back inside. The c19 harness called `AI.SpawnBoss` and `AI.DespawnBoss` directly, which starts no fight and sends no end cue. No code changed. Left for the HUD owner to judge: drop the bar when the boss entity has been absent from the client's state for a few seconds.
@@ -330,7 +363,7 @@ Not run. The phone and touch checks are no longer owed in this push: deferred wi
 - The duel's air-light check fails on mainline and on this branch alike. `Omni.Air` is in `CharacterService`, so the cause is this session's to find. A first reading points at the harness, not the rule: it reads the air counters about 0.38 s after the jump is confirmed, the landing clears them, and both runs did record one air whiff and a landing recovery. The harness now samples the counters every frame from the jump on (8 Dec, after the merge); not yet rerun in Studio.
 - The locked body turn during an off-target strike is changed in batch 6 (the orchestrator handed that block to this branch). It has not been seen in Play.
 - Every change here also applies between players in a duel. The scripted duel ran on it (8 Dec, paging-bound); no human duel has been played.
-- The fight-floor fix and the Titan's cap of 11 (9 Dec) are tested on stubs only. Not seen in Play: his rings on the hall floor, his waves hitting, his walk at 11, and Baize or Wu at their sites.
+- The Titan's cap of 11 is seen in Studio (perf-lag's F1s run, 9 Dec, record `outputs/perf/2026-12/runs/1p-studio-2026-12-09-f1s.md`, f13dfb62): the replicated root read 10.993 studs/s at p50, p90 and max in both runs. The same run staged him at Y 210 with players held at Y 203, so its warnings read the spawn's guess (Telegraph y 156.0 on 13 rows, as the rule gives for a body held off its floor) and no hazard could reach a player. Combat's c21 then showed his rings on the hall floor (154.0) and his waves hurting a player who stands there. Still not seen in Play: Baize or Wu at their sites, and his walk cycle in his pauses.
 - The Twins' re-spacing from a landing mark (9 Dec) is tested on stubs only; the walking case needs a recorded Play check.
 - Turn c19 did not read thrust, lane or thrown-wave warnings, a Shen multi-pulse move, or the two-player duel rows (Light after an unpaid dodge, `press=` on deflect rows).
 

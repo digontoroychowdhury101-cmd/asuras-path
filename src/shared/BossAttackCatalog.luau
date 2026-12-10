@@ -10,6 +10,10 @@ type BossAttack = {
 	-- Seconds into the windup at which a Lunge's root leaves (the travel clip's feet leave the ground); until then it holds
 	-- still. Scaled with the windup when the impact is moved, as the client phase-locks the clip. Nil: it lerps from the start.
 	Depart: number?,
+	-- A running charge (ShieldCharge with Depart): up to Run studs are run on the ground before the bound, at RunSpeed
+	-- studs per second, so its reach is Radius + Run while the bound itself stays within Radius (BossMotion.begin).
+	-- RunSpeed must stay inside the look's run cycle (BossAnimationRules.Locomotion x scale x GaitRate.Max) or the feet slide.
+	Run: number?, RunSpeed: number?,
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
