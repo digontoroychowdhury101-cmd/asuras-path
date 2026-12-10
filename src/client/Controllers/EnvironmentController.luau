@@ -25,6 +25,31 @@ function Controller.sunStep(target: number, current: number): number?
 	return if gap >= SUN_STEP * 0.5 then snapped else nil
 end
 
+-- Preloads `ids` FETCH_BATCH at a time and asks again, at most twice, for any that report Failure. One PreloadAsync of all
+-- 865 Hollow maps left 753 Failed for the session, drawn white; 64 at a time, 839 loaded (perf-lag, 10 Dec 2026,
+-- outputs/perf/2026-12/runs/1p-studio-2026-12-10-bellwood-textures.md). Returns the ids still failing.
+local FETCH_BATCH = 64
+function Controller.fetchMaps(provider: any, ids: { string }): { string }
+	local todo = ids
+	for _ = 1, 3 do
+		local failed = {}
+		for i = 1, #todo, FETCH_BATCH do
+			local batch, loaded = table.move(todo, i, math.min(i + FETCH_BATCH - 1, #todo), 1, {}), {}
+			-- Keyed by the asset number, so the callback's spelling of the id does not matter.
+			pcall(provider.PreloadAsync, provider, batch, function(id: string, status)
+				if status == Enum.AssetFetchStatus.Success then loaded[string.match(id, "(%d+)$") or id] = true end
+			end)
+			-- Anything not reported Success (Failure, TimedOut, no callback before an error) is asked again.
+			for _, id in batch do
+				if not loaded[string.match(id, "(%d+)$") or id] then table.insert(failed, id) end
+			end
+		end
+		todo = failed
+		if #todo == 0 then break end
+	end
+	return todo
+end
+
 -- A composed-clock jump wider than SWEEP_GAP hours (a night fight lighting its arena at 14:24, the way in from the lobby)
 -- would carry the sun across the sky in one frame. It walks round the dial instead, the short way, over the light's own
 -- tween time, never quicker than EffectsPreference's 0.35 s ramp. Ordinary drift (about 0.003 h an update) still snaps.
@@ -113,8 +138,7 @@ function Controller.Update(self: any, dt: number)
 		if (p.X - c.X) ^ 2 + (p.Z - c.Z) ^ 2 < bw.Basin.Cavern.Preload ^ 2 then
 			self.HollowFetch = true
 			task.spawn(function()
-				local maps = Layout.hollowMaps(require(Shared.Shared.LandmarkKitRegistry) :: any)
-				pcall(function() game:GetService("ContentProvider"):PreloadAsync(maps) end)
+				Controller.fetchMaps(game:GetService("ContentProvider"), Layout.hollowMaps(require(Shared.Shared.LandmarkKitRegistry) :: any))
 			end)
 		end
 	end

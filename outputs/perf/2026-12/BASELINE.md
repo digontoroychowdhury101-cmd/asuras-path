@@ -41,14 +41,32 @@ Misses the 60 floor:
    - Then route any path that still calls `CharacterService.Teleport` across more than 128 studs without a fade through
      PreStream.
    - Owner: perf-lag, plus the owner of each path.
-2. **Bellwood's white maps.**
-   - Not a frame-rate miss, but a visible fault on arrival.
-   - Fix: a batched preload with retry in `EnvironmentController.luau:117`. It is a shared controller, so it goes through
-     the orchestrator.
+   - Static audit (10 Dec), moves that pre-stream: altar travel (`WorldService.luau:954`), boss portals
+     (`BossArenas.luau:82`), sanctuary departure and return (`SanctuaryService.luau:332`, `:348`) and overworld transit
+     (`OverworldService.luau:442`).
+   - Player moves that can cover a long distance with no PreStream and no fade, all catches and rescues:
+     - the campaign-edge mist return, `CampaignBounds.luau:43`;
+     - the rescue off unwritten ground or after a fall, to the nearest altar, `OverworldService.luau:589`;
+     - the sanctuary fall catch, back to the bonfire, `SanctuaryService.luau:378`;
+     - the ravine return to the bridgehead, `MonasteryBounds.luau:62`.
+   - Fix for each: `PreStream.start` before the pivot, timed to the cue's fade. Each is in another chat's file, so it goes
+     through the orchestrator with the measured stall.
+   - Respawn goes through `LoadCharacter` behind the death screen. Fog-gate and court moves stay inside the 128-stud
+     streamed area. Both still need a reading.
+   - Measuring needs the heavy lane idle: a 19:35 rerun taken during another chat's verify_all ran at 100% CPU with 0 GB
+     free.
+2. **Bellwood's white maps: fixed 10 Dec.**
+   - `EnvironmentController.fetchMaps` preloads 64 at a time with retries. 865 of 865 maps load, against 112 before.
+   - Record: `runs/1p-studio-2026-12-10-bellwood-textures.md`.
+   - Pale shapes that remain are not fetch failures; they are with the Bellwood lead.
 3. **The title and join window.**
    - The world build runs beside the title: Bellwood's warm-up takes 74 s and the blockout about 130 s.
    - Measure it on a live server or a device before spending on it; on this PC the client shares a machine with the
      server.
+   - What a player sees: the title draws its own twilight field under a slowly drifting camera (`TitleScreen.luau`). It
+     does not wait for the world build, so the stutter shows on that drift.
+   - A cheap cover, if devices show the stutter: hold the drift still until the server's build reports done. That is
+     not the design today.
 
 Misses the 120 aim:
 1. **Bellwood approach render CPU**, about 100k instances and up to 551 draw calls.

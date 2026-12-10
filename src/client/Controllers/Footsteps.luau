@@ -111,7 +111,9 @@ function Footsteps.footfall(model: Model, side: any)
 		sound.PlaybackSpeed = pitch
 		sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, cue.RollOffMax
 	end
-	if cue.Shake and cameraController and distance <= cue.ShakeReach then
+	-- The camera only decays shake while it follows an own root; without one the impulses would stack.
+	local own = cameraController and cameraController.State and cameraController.State:Own()
+	if cue.Shake and own and own.Root and distance <= cue.ShakeReach then
 		cameraController:Impulse(Vector3.yAxis,
 			cue.Shake * (1 - distance / cue.ShakeReach) * math.clamp(scale / cue.BaseScale, 0.5, 3))
 	end
@@ -156,17 +158,20 @@ function Footsteps.start(state: any?, camera: any?)
 	end
 	ActorPose.OnPlant = Footsteps.plant
 	-- A fresh Sound takes 0.3 to 0.5 s to load; load both takes now so the first steps are not late.
+	-- Preload Sound instances: a bare id string is fetched untyped and fails "Asset type does not match requested type".
 	task.spawn(function()
-		local ids = {}
-		for key in SfxCues.StepRegions do
+		local sounds = {}
+		local function add(key: string)
 			local id = Audio.id(key)
-			if id ~= "" then table.insert(ids, id) end
+			if id == "" then return end
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			table.insert(sounds, sound)
 		end
-		for _, cue in SfxCues.BossStep do
-			local id = Audio.id(cue.Key)
-			if id ~= "" then table.insert(ids, id) end
-		end
-		if #ids > 0 then pcall(ContentProvider.PreloadAsync, ContentProvider, ids) end
+		for key in SfxCues.StepRegions do add(key) end
+		for _, cue in SfxCues.BossStep do add(cue.Key) end
+		if #sounds > 0 then pcall(ContentProvider.PreloadAsync, ContentProvider, sounds) end
+		for _, sound in sounds do sound:Destroy() end
 	end)
 end
 

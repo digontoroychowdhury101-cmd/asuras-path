@@ -255,6 +255,24 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
   - The Titan's visible lag is his server pacing (how often his root moves and replicates), which goes back to its owner.
   - Combat's camera (ad387d46) reads the replicated root while the follow is dark, so nothing changed for players.
 
+## 9. Bellwood's maps load in batches of 64, with retries (10 Dec 2026)
+
+- **Fault.** One `PreloadAsync` of all 865 Hollow maps left 753 reported Failure for the session, and they drew white
+  (`runs/1p-studio-2026-12-10-bellwood-textures.md`).
+- **Change.** `EnvironmentController.fetchMaps` preloads 64 at a time. Anything not reported Success (Failure, TimedOut,
+  no callback before an error) is asked again, at most twice; it returns the ids still failing.
+  - Test: `tools/test_hollow_fetch.luau`, 10 checks. Codex reviewed it and found one defect (ids silently dropped when
+    PreloadAsync throws mid-batch), fixed before landing.
+- **Studio check (10 Dec, single client, no manual retry).**
+  - 865 of 865 Success at arrival + 20 s and + 80 s; none still failing.
+  - The roofs draw textured.
+  - Client texture memory 695 MB against 213 MB with the failures. That is the cost of the maps loading, and it
+    counts against the 60 fps floor on smaller machines.
+- **Left open.**
+  - Pale shapes remain: a band on the tower, twigs, and a faceted mass by Roots20_01. Every map in view reports
+    Success, so these are not fetch failures; they went to the Bellwood lead.
+  - The arrival frame cost after the fix still needs a reading with the heavy lane idle.
+
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 
 Earlier reasoning, kept for the record:
