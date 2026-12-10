@@ -10,7 +10,7 @@ import wave
 import xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]
-modules=('PresentationAssets','EnvironmentProfiles','EffectsPreference','EffectEasing','LandmarkLayout','SpatialAudio','ArenaAsh','CombatSurfaces','CombatVfx','EnvironmentController','WeaponTrails','PbrAssets')
+modules=('PresentationAssets','EnvironmentProfiles','EffectsPreference','EffectEasing','LandmarkLayout','SpatialAudio','ArenaAsh','CombatSurfaces','CombatVfx','EnvironmentController','PlaybackScale','WeaponTrails','PbrAssets')
 chunks=[]
 for name in modules:
     folder='shared' if name in modules[:5] else 'server/Services' if name=='PbrAssets' else 'client/Controllers'

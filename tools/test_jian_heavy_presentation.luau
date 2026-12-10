@@ -492,7 +492,7 @@ end
 -------------------------------------------------------------------------------------------------
 
 do
-	local Trails = load("src/client/Controllers/WeaponTrails.luau")
+	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale } })
 	local own = { Root = { Position = V3.new(0, 3, 30) } }
 	local root = { CFrame = CF.new(0, 3, 0), Position = V3.new(0, 3, 0) }
 	local model = { GetAttribute = function() return nil end, GetScale = function() return 1 end }
@@ -501,6 +501,7 @@ do
 	local function beams(move: string)
 		local data = Trajectories.forMove(move)
 		local trails = Trails.new(state)
+		PlaybackScale.request(model :: any, "TestHold", 0, math.huge) -- widths are read as drawn: hold the fade
 		local clip = 0
 		trails.Animations = { Swing = function() return data, clip, move .. "#1", move end }
 		local count = #data.Samples
@@ -517,6 +518,7 @@ do
 			end
 		end
 		trails:Destroy()
+		PlaybackScale.clear("TestHold")
 		return out, count
 	end
 	-- A keypoint's value, whether the sequence was built from values or from keypoints.
@@ -541,6 +543,28 @@ do
 		stock = stock and b.LightEmission == 0.6 and near(b.Width0, 0.3) and first.R == 1 and first.G == 1 and first.B == 1
 	end
 	check("T-02 every other swing keeps its weapon trail", stock, #plain)
+
+	-- A hit freeze holds the arc at full width; the fade resumes on the clip clock once it ends (creator video 09).
+	do
+		local data = Trajectories.forMove("Jian_L1")
+		local trails = Trails.new(state)
+		local clip = data.ClipContact + 1e-5
+		trails.Animations = { Swing = function() return data, clip, "Jian_L1#2", "Jian_L1" end }
+		trails:Update(1 / 30)
+		clip += (data.ClipActiveEnd - data.ClipContact) / (#data.Samples - 1)
+		trails:Update(1 / 30)
+		local drawn
+		for _, carrier in trails.Folder:GetChildren() do
+			for _, child in carrier:GetChildren() do if child.ClassName == "Beam" then drawn = child end end
+		end
+		PlaybackScale.request(model :: any, "HitStop", 0, math.huge)
+		for _ = 1, 8 do trails:Update(1 / 30) end
+		local held = drawn ~= nil and near(drawn.Width0, 0.3)
+		PlaybackScale.clear("HitStop")
+		for _ = 1, 6 do trails:Update(1 / 30) end
+		check("T-03 a hit freeze holds the trail full, then it fades on the clip clock", held and drawn.Width0 == 0, drawn and drawn.Width0)
+		trails:Destroy()
+	end
 
 	-- However a traced swing ends, its carrier is finished exactly once.
 	local data = Trajectories.forMove("Jian_Heavy")

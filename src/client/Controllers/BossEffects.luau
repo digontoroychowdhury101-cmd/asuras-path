@@ -24,6 +24,10 @@ local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 
 	Lightning = Color3.fromRGB(220, 205, 90), Void = Color3.fromRGB(138, 65, 215), Iron = Color3.fromRGB(165, 145, 95), Blood = Color3.fromRGB(210, 24, 46),
 	-- The Titan's ember and molten orange (VFX standard, Ember and Bronze); without them his warnings fell back to red.
 	Earth = Color3.fromRGB(209, 138, 86), Magma = Color3.fromRGB(255, 176, 102) }
+-- A held hazard area (Ritual, Gravity, a frost Leap) is a dim ground glow, never a screen flash: its colour darkened by
+-- AREA_DIM, at most AREA_GLOW opaque so the screen's luminance rises 0.05 at most (EffectsPreference.LuminanceCap), eased
+-- in and out over AREA_RAMP (MoodMinRamp). Cairn's MagmaWake disc stepped the whole frame from 64 to 127 luma (11 Dec).
+local AREA_GLOW, AREA_RAMP, AREA_DIM = 0.2, 0.4, 0.35
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
 	-- No shadows: a ColossalHammer warning plus its wave is up to 64 moving, resizing parts (Twins-lag audit, 10 Dec).
@@ -201,8 +205,15 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		if d.kind == "Breath" then trackArea(lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3), cue.Source)
 		elseif d.kind == "Gravity" or d.kind == "Ritual" or (d.kind == "Leap" and d.element == "Frost") then
 			local center = if d.kind == "Gravity" then Vector3.new(d.ax, 0.4, d.az) else origin
-			local p = spark(center, color, Vector3.new(0.4, radius * 2, radius * 2), tonumber(d.duration) or 3)
-			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 0.7
+			local life = tonumber(d.duration) or 3
+			local p = spark(center, color:Lerp(Color3.new(), AREA_DIM), Vector3.new(0.4, radius * 2, radius * 2), life + 0.05)
+			p.Shape, p.CFrame, p.Transparency = Enum.PartType.Cylinder, CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), 1
+			local ramp = math.min(AREA_RAMP, life / 2)
+			Tween:Create(p, TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
+				{ Transparency = 1 - Comfort.flash(AREA_GLOW) }):Play()
+			-- the fade-out is a delayed tween on another property, so no queued job outlives a cancel (test_boss_hazard_cancel)
+			Tween:Create(p, TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, life - ramp),
+				{ LocalTransparencyModifier = 1 }):Play()
 			trackArea(p, cue.Source)
 		else
 			-- Each front leaves at the server's start + i * interval (BossHazards), so the drawn front sits on the

@@ -1801,7 +1801,7 @@ end
 do
 	shared.Shared.PresentationAssets = { Limits = { TrailActors = 16 } }
 	shared.Simulation.StrikeGeometry = Strike
-	local Trails = load("src/client/Controllers/WeaponTrails.luau")
+	local Trails = load("src/client/Controllers/WeaponTrails.luau", { Parent = { PlaybackScale = PlaybackScale } })
 	local weaponSegment, strikeFrame = luau.load(
 		"local Trajectories, Strike = ...\n" .. between(service, "local function weaponSegment(", "\nlocal function weaponRadius(") .. "\nreturn weaponSegment, strikeFrame",
 		{ debugName = "Blade", environment = { Vector3 = V3, CFrame = CF, math = math } }

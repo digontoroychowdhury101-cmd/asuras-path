@@ -699,6 +699,27 @@ do
 	local effects = fs.readFile("src/client/Controllers/BossEffects.luau")
 	check("BossEffects names a colour for Earth and for Magma", string.find(effects, "Earth = Color3.fromRGB(", 1, true) ~= nil
 		and string.find(effects, "Magma = Color3.fromRGB(", 1, true) ~= nil)
+	-- A held hazard area is a dim, eased ground glow: at most LuminanceCap of screen luminance over a black floor for every
+	-- element colour (and the red fallback), eased in and out over at least MoodMinRamp, through Comfort.flash (11 Dec:
+	-- Cairn's MagmaWake disc stepped the whole frame from 64 to 127 luma in one frame).
+	local Comfort = require("../src/shared/EffectsPreference")
+	local glow, ramp, dim = string.match(effects, "local AREA_GLOW, AREA_RAMP, AREA_DIM = ([%d%.]+), ([%d%.]+), ([%d%.]+)")
+	glow, ramp, dim = tonumber(glow), tonumber(ramp), tonumber(dim)
+	local function lin(v: number): number
+		v /= 255
+		return if v <= 0.04045 then v / 12.92 else ((v + 0.055) / 1.055) ^ 2.4
+	end
+	local worst = 0
+	for r, g, b in string.gmatch(effects .. " (220, 35, 52)", "%((%d+), (%d+), (%d+)%)") do
+		local k = 1 - (dim or 0)
+		worst = math.max(worst, (glow or 1) * (0.2126 * lin(tonumber(r) :: number * k) + 0.7152 * lin(tonumber(g) :: number * k)
+			+ 0.0722 * lin(tonumber(b) :: number * k)))
+	end
+	check("a held hazard area glows dimly: at most LuminanceCap, eased over MoodMinRamp, through Comfort.flash",
+		glow ~= nil and ramp ~= nil and worst <= Comfort.LuminanceCap and (ramp :: number) >= Comfort.MoodMinRamp
+			and string.find(effects, "Transparency = 1 - Comfort.flash(AREA_GLOW)", 1, true) ~= nil
+			and string.find(effects, "Enum.EasingStyle.Sine, Enum.EasingDirection.InOut", 1, true) ~= nil,
+		string.format("worst %.3f", worst))
 end
 
 -------------------------------------------------------------------------------------------------
