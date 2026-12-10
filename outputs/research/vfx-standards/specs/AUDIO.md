@@ -101,7 +101,7 @@ The inventory gives the full mapping. In summary:
 
 `BossMusic.luau` looks in SoundService for `BossMusic_<bossId>`, and for `BossMusic_<bossId>_P2` when the intensity is 2 or more and `BossEncounterRules.nextPhaseToWarm` names a next phase.
 
-No such tracks exist. The repo has none, and the October records (ASSET_REQUIREMENTS row 25, FINAL_ACCEPTANCE A6) list them as missing. A Studio read of SoundService would confirm it. So every boss plays the `BossDrone` loop on the Music bus, pitched to 1.12 in phase 2.
+Until 10 Dec no such tracks existed: the October records (ASSET_REQUIREMENTS row 25, FINAL_ACCEPTANCE A6) list them as missing, and every boss played the `BossDrone` loop on the Music bus, pitched to 1.12 in phase 2. The 11 loops of section 4.2 are now uploaded and wired as those Sounds (`assets/BOSS_MUSIC_UPLOADED.json`).
 
 The overworld has three ElevenLabs Music v2.5 themes from 24 Nov (`ThemeDay`, `ThemeNight`, `ThemeVesperhold`; CREDITS.md, "Overworld score and night beds").
 
@@ -119,6 +119,7 @@ The inventory (section 4B) lists the themes and their musical direction.
   - made 9 Dec: the loop masters are a whole number of bars long, 69 to 110 s (`outputs/research/sfx-auditions-2026-12/music/`, `loops.json`).
 - Seams: each wrap is scored against every bar change in its own take (chroma distance plus spectral flux, one beat either side). All 11 sit at or under the take's 75th percentile, so each wraps like an ordinary bar change. Shen, Wu, the Miniboss and Wu P2 start a few bars after the prompt's first section, where the music matches how the take ends. Baize P2 crossfades over one beat. This is measured, not heard; the creator's listen decides.
 - Intros: every take's opening up to its loop start is a natural intro (`intro_end_s` in `loops.json`; 8 to 39 s). It is cut as `BossMusic_<Name>_intro.ogg` beside each loop master, with no fade, and it hands off to the loop at the same sample as the take. Play it once, then repeat the loop. A music upload is 11 intros plus 11 loops.
+- Uploaded (creator's yes, 9 Dec 12:09): the 11 loops, 9 Dec 13:00, all Approved at the 13:03 Open Cloud readback. Ids are in `assets/BOSS_MUSIC_UPLOADED.json`. Each is a looped `Sound` in SoundService (`default.project.json`), named as `BossEncounterRules.scoreTracks` asks and set to the level in the table below; `tools/test_boss_music_ids.luau` pins them. The 11 intros are held for the audio quota: the ledgers show 83 audio uploads in the 30 days before, and an account that is not ID-verified gets 100 a month. Intro playback is Combat's (`BossMusic.luau`), on its after-reset list.
 
 **Levels.** Every loop is brought to −16 LUFS, and phase-2 tracks to −15 LUFS so the phase change lifts. Set the gain on the `Sound`, not in the file. `Volume` is scaled from 0.38, BossMusic's current level, for a −16 LUFS track.
 
