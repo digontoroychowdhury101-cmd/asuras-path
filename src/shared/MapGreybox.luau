@@ -25,6 +25,7 @@ export type Fix = {
 	Boxes: { Box },
 	Straddles: boolean?, -- the road passes through it (a gate), so the road keep-out test skips it
 	OnLandmark: boolean?, -- stands on a landmark (the summit beacon), not on open ground
+	Line: boolean?, -- an aqueduct run or tower too long or steep for the compact-stop rules: tested block by block (tools/test_map_greybox.luau)
 	Note: string,
 }
 
@@ -271,6 +272,494 @@ MapGreybox.Fixes = {
 			{ 8, 13, 10, 2, 26, 2 }, -- the marker pole
 		},
 		Note = "a lake fisher's hut, rack and upturned boat",
+	}),
+	-- E: the foothills aqueduct (creator, 10 Dec 2026: "Aqueduct line").
+	fix({
+		Id = "E1_RefugeSpring", Item = "E1", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
+		X = -7330, Z = -6630, Yaw = -152.98, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 5, 0, 30, 10, 22 }, -- intake tank
+			{ -23, 13, 0, 16, 26, 20 }, -- spring house
+			{ 19, 3.5, 0, 8, 7, 8 }, -- outlet
+		},
+		Note = "the east source: intake tank and spring house on the Refuge shelf, where the water stair starts",
+	}),
+	fix({
+		Id = "E0_Stair_01", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
+		X = -7430, Z = -6579, Yaw = -130.19, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 1 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_02", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
+		X = -7528, Z = -6463, Yaw = -114.34, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 2 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_03", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
+		X = -7566, Z = -6379, Yaw = -141.63, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 3 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_04", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7686, Z = -6284, Yaw = -135.97, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 4 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_05", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7746, Z = -6226, Yaw = -110.22, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 5 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_06", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7788, Z = -6112, Yaw = -91.88, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 6 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_07", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7792, Z = -5990, Yaw = -113.93, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 7 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_08", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7855, Z = -5848, Yaw = -91.32, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 8 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_09", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7858, Z = -5718, Yaw = -104.42, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 9 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_10", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
+		X = -7885, Z = -5613, Yaw = -105.42, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 10 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_11", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -7909, Z = -5526, Yaw = -109.04, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 11 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_12", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -7958, Z = -5384, Yaw = -106.31, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 12 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_13", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -7982, Z = -5302, Yaw = -116.37, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 13 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E0_Stair_14", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8040, Z = -5185, Yaw = -107.74, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "water stair, station 14 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
+	}),
+	fix({
+		Id = "E2_GallerySpring", Item = "E2", Region = "MountainAscent", Leg = "M2_RockSteps>M2_Gallery",
+		X = -8340, Z = -5915, Yaw = -76.68, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 11, 0, 30, 22, 40 }, -- spring house
+			{ 27, 29, 0, 22, 58, 22 }, -- intake tower
+			{ 0, 25, 0, 34, 6, 44 }, -- roof slab
+		},
+		Note = "the west source: a spring house and intake tower under the cliff galleries",
+	}),
+	fix({
+		Id = "E0_WestCascade_1", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>M2_Gallery",
+		X = -8300, Z = -5746, Yaw = -85.51, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "west cascade, drop tower 1 of 4 down the Stair's flank from the Gallery spring",
+	}),
+	fix({
+		Id = "E0_WestCascade_2", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8285, Z = -5555, Yaw = -67, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "west cascade, drop tower 2 of 4 down the Stair's flank from the Gallery spring",
+	}),
+	fix({
+		Id = "E0_WestCascade_3", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8212, Z = -5383, Yaw = -64.76, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "west cascade, drop tower 3 of 4 down the Stair's flank from the Gallery spring; the lost chute crossed the Rock Steps road below it",
+	}),
+	fix({
+		Id = "E0_WestCascade_4", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8121, Z = -5190, Yaw = -72.5, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
+			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+		},
+		Note = "west cascade, drop tower 4 of 4 down the Stair's flank from the Gallery spring",
+	}),
+	fix({
+		Id = "E3_DivideHouse", Item = "E3", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8080, Z = -5060, Yaw = -55.84, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 9.55, 0, 24, 19.1, 24 }, -- sluice house
+			{ 0, 30.1, 0, 8, 22, 8 }, -- sluice standard
+		},
+		Note = "the divide: a sluice house where the two sources meet; the Rim branch leaves east on arches and the main line drops south to the bank arcade",
+	}),
+	fix({
+		Id = "E0_BankNorth", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8110, Z = -4928, Yaw = -90, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 107.2, 26.7, 0, 22, 53.4, 26 }, -- pier
+			{ 0, 9, 0, 30, 18, 22 }, -- wall
+			{ 42.6, 14.4, 0, 22, 28.8, 26 }, -- pier
+			{ 42.6, 59.43, 0, 38, 12, 28 }, { 107.2, 59.43, 0, 38, 12, 28 }, -- impost
+			{ 54.4, 71.43, 0, 212.8, 12, 28 }, -- deck
+		},
+		Note = "bank arcade, north run: the channel leaves the hillside below the divide and walks out on walls, then piers, to the road arch",
+	}),
+	fix({
+		Id = "E4_RimRoadArch", Item = "E4", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -8110, Z = -4722.2, Yaw = -90, Sink = 2, Tone = "Stone", Straddles = true, Line = true,
+		Boxes = {
+			{ 34, 36, 0, 22, 72, 26 }, { -34, 31.25, 0, 22, 62.5, 26 }, -- pier
+			{ -34, 78.01, 0, 38, 12, 28 }, { 34, 78.01, 0, 38, 12, 28 }, -- impost
+			{ 0, 90.01, 0, 90, 12, 28 }, -- deck
+		},
+		Note = "the North Rim road passes under this arch of the bank arcade",
+	}),
+	fix({
+		Id = "E0_BankSouth", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -8110, Z = -4628.5, Yaw = -90, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 178.9, 36.85, 0, 22, 73.7, 26 }, { 0, 34.85, 0, 22, 69.7, 26 }, { 59.6, 34.2, 0, 22, 68.4, 26 }, { 119.3, 34.9, 0, 22, 69.8, 26 }, -- pier
+			{ 0, 79.67, 0, 38, 12, 28 }, { 59.6, 79.67, 0, 38, 12, 28 }, { 119.3, 79.67, 0, 38, 12, 28 }, { 178.9, 79.67, 0, 38, 12, 28 }, -- impost
+			{ 86.5, 91.67, 0, 270.2, 12, 28 }, -- deck
+		},
+		Note = "bank arcade, south run, from the road arch to the bank tower",
+	}),
+	fix({
+		Id = "E5_BankTower", Item = "E5", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8110, Z = -4390, Yaw = -90, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 55.9, 0, 34, 111.8, 34 }, -- tower
+			{ 26, 15, -10, 18, 30, 14 }, -- buttress
+			{ 0, 114.8, 0, 40, 6, 40 }, -- cap
+		},
+		Note = "the bank tower above the Pass Foot: the main line turns for the Kiln valley and drops a level, and the Kiln leat leaves west",
+	}),
+	fix({
+		Id = "E0_ScarpNorth", Item = "E0", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8133.3, Z = -4334.2, Yaw = -112.68, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 60.5, 23.1, 0, 22, 46.2, 26 }, { 0, 18.35, 0, 22, 36.7, 26 }, { 121, 22.3, 0, 22, 44.6, 26 }, -- pier
+			{ 0, 52.25, 0, 38, 12, 28 }, { 60.5, 52.25, 0, 38, 12, 28 }, { 121, 52.25, 0, 38, 12, 28 }, -- impost
+			{ 47.9, 64.25, 0, 206.8, 12, 28 }, -- deck (12 longer at the tower end, so both corners sit inside the off-square tower)
+		},
+		Note = "scarp arcade, north half, from the bank tower",
+	}),
+	fix({
+		Id = "E0_ScarpSouth", Item = "E0", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8203.3, Z = -4166.7, Yaw = -112.68, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 60.5, 27.4, 0, 22, 54.8, 26 }, { 0, 27.2, 0, 22, 54.4, 26 }, -- pier
+			{ 0, 60.85, 0, 38, 12, 28 }, { 60.5, 60.85, 0, 38, 12, 28 }, -- impost
+			{ 45.4, 72.85, 0, 151.3, 12, 28 }, -- deck (15 longer at the Fall, so both corners sit inside the off-square tower)
+		},
+		Note = "scarp arcade, south half, to the Fall",
+	}),
+	fix({
+		Id = "E6_TheFall", Item = "E6", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8250, Z = -4055, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 47.8, 0, 30, 95.6, 30 }, -- drop tower on the lip
+			{ 30, 31, 0, 26, 62, 24 }, { 56, 24, 0, 26, 48, 24 }, { 82, 18, 0, 26, 36, 24 }, -- cascade steps
+		},
+		Note = "the Fall: the drop tower on the scarp lip and three cascade steps down into the Kiln valley",
+	}),
+	fix({
+		Id = "E0_ValleyNorth", Item = "E0", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8247.4, Z = -3931, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 176.4, 36.65, 0, 22, 73.3, 26 }, { 0, 11.05, 0, 22, 22.1, 26 }, { 58.8, 26.3, 0, 22, 52.6, 26 }, { 117.6, 35.45, 0, 22, 70.9, 26 }, -- pier
+			{ 235.2, 35.5, 0, 22, 71, 26 },
+			{ 0, 79.27, 0, 38, 12, 28 }, { 58.8, 79.27, 0, 38, 12, 28 }, { 117.6, 79.27, 0, 38, 12, 28 }, { 176.4, 79.27, 0, 38, 12, 28 }, -- impost
+			{ 235.2, 79.27, 0, 38, 12, 28 },
+			{ 108.6, 91.27, 0, 275.2, 12, 28 }, -- deck
+		},
+		Note = "valley arcade, north run, from the foot of the Fall to the broken span",
+	}),
+	fix({
+		Id = "E7_BrokenSpan", Item = "E7", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8240, Z = -3578.3, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 18, 0, 22, 36, 26 }, { -58.8, 29, 0, 22, 58, 26 }, -- pier stumps
+			{ 20, 4.5, 36, 30, 9, 20 }, { -16, 3.5, 44, 22, 7, 16 }, { 6, 3, 64, 14, 6, 12 }, -- fallen deck, west of the line toward the Kiln road
+			{ -30, 4, -28, 16, 8, 14 }, -- fallen impost, east of the line
+		},
+		Note = "the broken span: three arches down, the two piers between them stumps, the deck lying in pieces on the valley floor toward the road",
+	}),
+	fix({
+		Id = "E0_ValleySouth", Item = "E0", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8238.8, Z = -3519.5, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 43.5, 0, 22, 87, 26 }, { 58.8, 37.8, 0, 22, 75.6, 26 }, { 117.6, 29.6, 0, 22, 59.2, 26 }, -- pier
+			{ 0, 93.01, 0, 38, 12, 28 }, { 58.8, 93.01, 0, 38, 12, 28 }, { 117.6, 93.01, 0, 38, 12, 28 }, -- impost
+			{ 76.8, 105.01, 0, 175.6, 12, 28 }, -- deck
+		},
+		Note = "valley arcade, south run, from the broken span to the knoll tower",
+	}),
+	fix({
+		Id = "E8_KnollTower", Item = "E8", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8235, Z = -3340, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 35.9, 0, 30, 71.8, 30 }, -- tower
+			{ 0, 10, 25, 20, 20, 16 }, -- keeper's lean-to on the west face
+			{ 0, 74.8, 0, 36, 6, 36 }, -- cap
+		},
+		Note = "the knoll tower east of the Kiln Works: the line turns for the Cistern and drops a level; a keeper's lean-to against its west face",
+	}),
+	fix({
+		Id = "E0_RavineArcade", Item = "E0", Region = "AridBasin", Leg = "Altar_BasinCistern>B3_KilnWorks",
+		X = -8196.7, Z = -3207.4, Yaw = -73.88, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 222, 52.75, 0, 22, 105.5, 26 }, -- pier
+			{ 0, 3.85, 0, 30, 7.7, 22 }, -- wall
+			{ 42, 9.4, 0, 22, 18.8, 26 }, { 102, 22.25, 0, 22, 44.5, 26 }, { 162, 39, 0, 22, 78, 26 }, { 282, 34, 0, 22, 68, 26 }, -- pier
+			{ 342, 21.35, 0, 22, 42.7, 26 }, { 402, 18.7, 0, 22, 37.4, 26 }, { 462, 18.95, 0, 22, 37.9, 26 },
+			{ 42, 111.5, 0, 38, 12, 28 }, { 102, 111.5, 0, 38, 12, 28 }, { 162, 111.5, 0, 38, 12, 28 }, { 222, 111.5, 0, 38, 12, 28 }, -- impost
+			{ 282, 111.5, 0, 38, 12, 28 }, { 342, 111.5, 0, 38, 12, 28 }, { 402, 111.5, 0, 38, 12, 28 }, { 462, 111.5, 0, 38, 12, 28 },
+			{ 224.2, 123.5, 0, 532.5, 12, 28 }, -- deck
+			{ 222, 70.5, 0, 142, 10, 26 }, -- lower tier
+		},
+		Note = "ravine arcade: from the knoll, where the channel leaves the ground, across the ravine to the castellum; the tall piers tied by a lower tier",
+	}),
+	fix({
+		Id = "E9_Castellum", Item = "E9", Region = "AridBasin", Leg = "Altar_BasinCistern>B5_Canyon",
+		X = -8055, Z = -2717, Yaw = -73.88, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 35.7, 0, 40, 71.4, 40 }, -- end tank
+			{ 34, 15, 0, 26, 30, 30 }, -- outfall block
+			{ 80, 20, 14, 22, 40, 26 }, { 152, 11, 26, 22, 22, 26 }, -- pier stumps of the last fall
+			{ 0, 74.4, 0, 46, 6, 46 }, -- tank rim
+		},
+		Note = "the castellum on the Cistern's north rim: the end tank, and two pier stumps of the last fall toward the bowl",
+	}),
+	fix({
+		Id = "E0_LeatHead", Item = "E0", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8175.7, Z = -4390, Yaw = -180, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 17.5, 0, 16, 35, 20 }, -- pier
+			{ 4.5, 39.98, 0, 106.4, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, head: the branch leaves the bank tower west toward the Kiln road",
+	}),
+	fix({
+		Id = "E10_PassFootArch", Item = "E10", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8275.4, Z = -4390, Yaw = -180, Sink = 2, Tone = "Stone", Straddles = true,
+		Boxes = {
+			{ 34, 18.1, 0, 16, 36.2, 20 }, { -34, 18.05, 0, 16, 36.1, 20 }, -- pier
+			{ 0, 41.21, 0, 84, 10, 18 }, -- deck
+			{ 0, 51.21, 0, 44, 10, 22 }, -- attic
+		},
+		Note = "the Pass Foot arch: the Kiln leat crosses the Kiln Works road on one span with an attic block over it",
+	}),
+	fix({
+		Id = "E0_LeatWest", Item = "E0", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8367.4, Z = -4390, Yaw = -180, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 232, 40.6, 0, 24, 81.2, 24 }, -- tower
+			{ 0, 20.05, 0, 16, 40.1, 20 }, { 58, 21.8, 0, 16, 43.6, 20 }, -- pier
+			{ 116, 12.5, 0, 16, 25, 20 }, -- stump
+			{ 174, 26.5, 0, 16, 53, 20 }, -- pier
+			{ 8, 70.16, 0, 116, 10, 18 }, { 193, 70.16, 0, 54, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, west run along the shelf to its first drop tower; one pier a stump, its two spans down",
+	}),
+	fix({
+		Id = "E0_LeatSouthA", Item = "E0", Region = "MountainAscent", Leg = "B5_Canyon>M1_PassFoot",
+		X = -8640, Z = -4332, Yaw = -90, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 72, 16.9, 0, 16, 33.8, 20 }, -- pier
+			{ 0, 8.45, 0, 60, 16.9, 16 }, -- wall
+			{ 61, 38.8, 0, 138, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, south run above the scarp (the corner span from the drop tower is down)",
+	}),
+	fix({
+		Id = "E0_LeatSouthB", Item = "E0", Region = "AridBasin", Leg = "B5_Canyon>M1_PassFoot",
+		X = -8640, Z = -4188, Yaw = -90, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 216, 16, 0, 24, 32, 24 }, -- stump of the fallen drop tower
+			{ 0, 22.8, 0, 16, 45.6, 20 }, -- pier
+			{ 72, 13, 0, 16, 26, 20 }, { 144, 11, 0, 16, 22, 20 }, -- stump
+			{ -3, 80.4, 0, 22, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, ruined stretch beside the toll gate: one pier, two stumps and the stump of the fallen second drop tower, kept lower than the gate",
+	}),
+	fix({
+		Id = "E0_LeatMid", Item = "E0", Region = "AridBasin", Leg = "Altar_BasinCistern>B5_Canyon",
+		X = -8620, Z = -3839.2, Yaw = -81.44, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 201.4, 42.15, 0, 24, 84.3, 24 }, -- tower
+			{ 0, 11.15, 0, 60, 22.3, 16 }, -- wall
+			{ 67.1, 18.05, 0, 16, 36.1, 20 }, { 134.3, 26.1, 0, 16, 52.2, 20 }, -- pier
+			{ 77.9, 73.33, 0, 223, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, lower run: a low channel wall rising to piers as the ground falls, to the third drop tower",
+	}),
+	fix({
+		Id = "E0_LeatFoot", Item = "E0", Region = "AridBasin", Leg = "Altar_BasinCistern>B5_Canyon",
+		X = -8582, Z = -3573.3, Yaw = -83.16, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 67.1, 20.15, 0, 16, 40.3, 20 }, -- pier
+			{ 0, 12, 0, 60, 24, 16 }, -- wall
+			{ 35.1, 45.33, 0, 180.4, 10, 18 }, -- deck
+		},
+		Note = "Kiln leat, foot: the last two bays to the Kiln tank",
+	}),
+	fix({
+		Id = "E11_KilnTank", Item = "E11", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
+		X = -8566, Z = -3440, Yaw = -83.16, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 66, 3, -10, 16, 6, 8 }, -- trough toward the kiln stacks
+			{ 0, 33.8, 0, 18, 67.6, 18 }, -- delivery tower
+			{ 30, 6, 0, 36, 12, 28 }, -- settling tank
+			{ 52, 12, -7, 3, 24, 3 }, { 52, 12, 7, 3, 24, 3 }, -- sluice gate posts
+			{ 52, 27.72, 0, 3, 3, 20 }, -- gate lintel
+		},
+		Note = "the Kiln tank: delivery tower where the leat ends, a settling tank with its sluice gate frame, and a trough toward the kiln stacks",
+	}),
+	fix({
+		Id = "E0_RimHead", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
+		X = -8053, Z = -5020.3, Yaw = -55.84, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 120, 29.25, 0, 20, 58.5, 20 }, -- tower
+			{ 0, 6.35, 0, 60, 12.7, 16 }, -- wall
+			{ 37, 47.48, 0, 146, 10, 18 }, -- deck
+		},
+		Note = "Rim branch, head: the first spans from the divide to the branch's first drop tower",
+	}),
+	fix({
+		Id = "E0_RimA", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -7937.9, Z = -4850.6, Yaw = -55.84, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 85.4, 19.15, 0, 16, 38.3, 20 }, -- pier
+			{ 0, 9.45, 0, 60, 18.9, 16 }, -- wall
+			{ 9.2, 43.29, 0, 168.4, 10, 18 }, -- deck
+		},
+		Note = "Rim branch, down to the shelf above the North Rim road",
+	}),
+	fix({
+		Id = "E0_RimB", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -7848.6, Z = -4734.3, Yaw = -47.82, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 24.05, 0, 16, 48.1, 20 }, { 61.7, 22.75, 0, 16, 45.5, 20 }, { 123.4, 21.75, 0, 16, 43.5, 20 }, -- pier
+			{ 246.8, 10.5, 0, 16, 21, 20 }, -- stump
+			{ 308.5, 22.45, 0, 16, 44.9, 20 }, { 370.2, 23, 0, 16, 46, 20 }, -- pier
+			{ 38.8, 53.07, 0, 185.1, 10, 18 }, { 339.3, 53.07, 0, 77.7, 10, 18 }, -- deck
+		},
+		Note = "Rim branch, along the shelf north of the road: standing spans at each end, one station gone and one a stump between",
+	}),
+	fix({
+		Id = "E0_RimC", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -7463, Z = -4460, Yaw = 0, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 411, 33.65, 0, 24, 67.3, 24 }, -- tower
+			{ 0, 9, 0, 16, 18, 20 }, -- stump
+			{ 137, 17.1, 0, 16, 34.2, 20 }, { 205.5, 17.75, 0, 16, 35.5, 20 }, -- pier
+			{ 342.5, 9.5, 0, 16, 19, 20 }, -- stump
+			{ 171.2, 56.31, 0, 84.5, 10, 18 }, -- deck
+		},
+		Note = "Rim branch, the long ruined run east: two stumps, one standing span and the second drop tower; four stations gone",
+	}),
+	fix({
+		Id = "E0_RimD", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -6983.5, Z = -4460, Yaw = 0, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 68.5, 6.5, 0, 16, 13, 20 }, -- stump
+			{ 0, 12, 0, 60, 24, 16 }, -- wall
+			{ -24.2, 34.94, 0, 64.5, 10, 18 }, -- deck
+		},
+		Note = "Rim branch, one span past the drop tower, then a stump",
+	}),
+	fix({
+		Id = "E0_RimE", Item = "E0", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -6852.5, Z = -4420, Yaw = -32.62, Sink = 2, Tone = "Stone",
+		Boxes = {
+			{ 0, 17.8, 0, 16, 35.6, 20 }, -- pier
+			{ 31.85, 40.58, 0, 79.7, 10, 18 }, -- deck (8.5 longer at the tower, so both corners sit inside the off-square tower)
+		},
+		Note = "Rim branch, the last standing span into the Rim tower",
+	}),
+	fix({
+		Id = "E12_RimTower", Item = "E12", Region = "MountainAscent", Leg = "G4_NorthRim>M1_PassFoot",
+		X = -6790, Z = -4380, Yaw = -66.5, Sink = 2, Tone = "Stone", Line = true,
+		Boxes = {
+			{ 0, 28.3, 0, 22, 56.6, 22 }, -- tower
+			{ 75, 8.1, 0, 12, 16.2, 14 }, { 150, 12.85, 0, 12, 25.7, 14 }, -- low stumps stepping down to the standing ruined span at the rim
+			{ 0, 59.6, 0, 30, 6, 30 }, -- cap
+		},
+		Note = "the Rim tower: the branch's last drop, from the big arcade down to the small one whose last span still stands at the North Rim",
 	}),
 }
 

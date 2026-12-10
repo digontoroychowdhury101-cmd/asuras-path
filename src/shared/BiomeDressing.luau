@@ -16,6 +16,7 @@ local Slice: any = if hasScript then require(script.Parent.SliceDressing) else r
 local EasterEggs: any = if hasScript then require(script.Parent.EasterEggs) else require("./EasterEggs")
 local Layout: any = if hasScript then require(script.Parent.LandmarkLayout) else require("./LandmarkLayout")
 local WaystoneSigns: any = if hasScript then require(script.Parent.WaystoneSigns) else require("./WaystoneSigns")
+local Greybox: any = if hasScript then require(script.Parent.MapGreybox) else require("./MapGreybox")
 
 local BiomeDressing = {}
 
@@ -1796,6 +1797,23 @@ local function circles(heroes: { any }, extra: { any }): { any }
 			k[cls] = half + pad
 		end
 		add(sh.X, sh.Z, k)
+	end
+	-- map greybox blocks keep a shelter's clearance; a long block (an aqueduct deck or arcade) as a row of squares along its length
+	for _, f in Greybox.Fixes do
+		for _, q in Greybox.place(f, Overworld.heightAt) do
+			local long, short = math.max(q.SX, q.SZ), math.min(q.SX, q.SZ)
+			local n = math.ceil(long / short - 0.01)
+			local y = math.rad(q.Yaw)
+			local ux, uz = if q.SX >= q.SZ then math.cos(y) else math.sin(y), if q.SX >= q.SZ then -math.sin(y) else math.cos(y)
+			local k = {}
+			for cls, pad in K.Shelter do
+				k[cls] = 0.5 * math.sqrt((long / n) ^ 2 + short ^ 2) + pad
+			end
+			for j = 1, n do
+				local t = (j - 0.5) * long / n - long / 2
+				add(q.X + ux * t, q.Z + uz * t, k)
+			end
+		end
 	end
 	for _, group in { Overworld.Blockout.Bridges, Overworld.Blockout.Ramps, Overworld.Blockout.Lifts } do
 		for _, b in group do
