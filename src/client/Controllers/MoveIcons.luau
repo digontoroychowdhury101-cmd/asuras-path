@@ -16,7 +16,7 @@ Icons.Ink = C.Blossom -- main line colour
 Icons.Fill = 0.64 -- icon size as a fraction of its parent
 
 export type Kind = "Light" | "Heavy" | "Block" | "Parry" | "Dash" | "WeaponArt" | "Heal" | "Lock" | "Arsenal"
-	| "CelestialThunder" | "CrimsonFlame" | "AbyssalVoid" | "SpiritTalismans" | "Empty"
+	| "CelestialThunder" | "CrimsonFlame" | "AbyssalVoid" | "SpiritTalismans" | "Empty" | "Guard" | "Blank"
 
 local DRAW: { [string]: (Instance, number) -> () } = {
 	Light = function(i, px)
@@ -104,9 +104,12 @@ local DRAW: { [string]: (Instance, number) -> () } = {
 	Empty = function(i)
 		disc(i, 0.5, 0.5, 0.16, C.Sakura)
 	end,
+	Blank = function() end, -- an empty hotbar slot shows only its recessed fill
 }
+DRAW.Guard = DRAW.Block -- the hotbar's one slot for tap-parry and hold-block
 
-function Icons.draw(parent: Instance, kind: string, px: number): CanvasGroup
+-- `tint` pulls every colour most of the way toward one ink (the hotbar's ivory), keeping the light/dark steps.
+function Icons.draw(parent: Instance, kind: string, px: number, tint: Color3?): CanvasGroup
 	local group = Shapes.make("CanvasGroup", parent, {
 		Name = "Icon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(Icons.Fill, Icons.Fill), BackgroundTransparency = 1, ZIndex = 3,
@@ -114,6 +117,12 @@ function Icons.draw(parent: Instance, kind: string, px: number): CanvasGroup
 	Shapes.make("UIAspectRatioConstraint", group, { AspectRatio = 1 })
 	local draw = DRAW[kind] or DRAW.Empty
 	draw(group, px * Icons.Fill)
+	if tint then
+		for _, part in group:GetDescendants() do
+			if part:IsA("Frame") then part.BackgroundColor3 = part.BackgroundColor3:Lerp(tint, 0.75)
+			elseif part:IsA("UIStroke") then part.Color = part.Color:Lerp(tint, 0.75) end
+		end
+	end
 	return group
 end
 
