@@ -5,6 +5,9 @@ local Shared = game:GetService("ReplicatedStorage").AsurasPath.Shared
 local Catalog = require(Shared.BossAttackCatalog)
 local Comfort = require(Shared.EffectsPreference)
 local World = require(Shared.WorldDefinitions)
+-- The blink's sounds (elevenlabs-sfx: WuTeleportGather, WuVanish, WuArrive and their _P2 takes); silent until uploaded.
+local audioModule = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild("SpatialAudio") else nil
+local Audio = if audioModule and audioModule:IsA("ModuleScript") then require(audioModule) :: any else nil
 
 local WuEffects = {}
 local TAU = 2 * math.pi
@@ -16,7 +19,13 @@ local SPECK = "rbxasset://textures/particles/sparkles_main.dds"
 local TRAIL_LIFE = 0.16
 local SPEAR_SAMPLE = 0.10
 local COLLAPSE = 0.30
-WuEffects.TeleportLifetime = 0.35
+-- Hester's blink (Wu session and Combat 808d1469, 10 Dec 2026): a gather where she stands, then she vanishes into a seam
+-- that closes in about two frames and steps out of one at the landing, already moving back, trailing a dark ripple.
+WuEffects.BlinkGather = 0.5 -- the server's gather when its cue carries no `at`
+WuEffects.VanishLife = 0.08
+WuEffects.ArriveLife = 0.2
+WuEffects.RippleLife = 0.25
+local BLINK_INWARD = 0.2 -- the dark draws in to her chest, then parts along her hands for the rest of the gather
 
 type Counts = { Parts: number, Emitters: number, Lights: number }
 type Areas = { [Part]: number }
@@ -26,7 +35,6 @@ type Caster = { Model: Model, Root: BasePart? }
 type Cue = { Kind: string, Source: number, Data: { [string]: any }, Time: number }
 local CAP: Counts = { Parts = 60, Emitters = 8, Lights = 3 }
 local PART: Counts = { Parts = 1, Emitters = 0, Lights = 0 }
-local SLIT: Counts = { Parts = 2, Emitters = 0, Lights = 0 }
 local LENS: Counts = { Parts = 2, Emitters = 3, Lights = 0 }
 local RITUAL: Counts = { Parts = 11, Emitters = 5, Lights = 0 }
 local moves: { [string]: typeof(Catalog.Wu[1]) } = {}
@@ -68,9 +76,22 @@ function WuEffects.collapseScale(elapsed: number): number
 	return 1 - WuEffects.drawProgress(elapsed / COLLAPSE)
 end
 
-function WuEffects.slitOpening(elapsed: number): number
-	local t = math.clamp(elapsed / WuEffects.TeleportLifetime, 0, 1)
-	return WuEffects.drawProgress(math.min(t / 0.42, (1 - t) / 0.58))
+-- The gather's two beats, each 0 to 1: the inward draw, then the curtain parting along her hands.
+function WuEffects.gatherBeats(elapsed: number, hold: number): (number, number)
+	return WuEffects.drawProgress(elapsed / BLINK_INWARD),
+		WuEffects.drawProgress((elapsed - BLINK_INWARD) / math.max(hold - BLINK_INWARD, 0.01))
+end
+
+-- How long the gather still has to run: to the server's `at`, never longer than the gather itself.
+function WuEffects.gatherHold(at: number?, sent: number, now: number): number
+	return math.clamp((at or sent + WuEffects.BlinkGather) - now, 0, WuEffects.BlinkGather)
+end
+
+-- A seam's width, 0 to 1: the vanish starts open and closes; the arrival opens fast and closes over the rest.
+function WuEffects.seamOpening(elapsed: number, arriving: boolean): number
+	if not arriving then return 1 - WuEffects.drawProgress(elapsed / WuEffects.VanishLife) end
+	local t = math.clamp(elapsed / WuEffects.ArriveLife, 0, 1)
+	return WuEffects.drawProgress(math.min(t / 0.25, (1 - t) / 0.75))
 end
 
 function WuEffects.plan(used: Counts, requested: number, cost: Counts): (number, Counts)
@@ -433,26 +454,124 @@ function WuEffects.cue(cue: Cue, origin: Vector3, entity: Caster?, target: BaseP
 	end
 end
 
-function WuEffects.teleport(source: number, departure: Vector3?, span: number, legacyParts: number, track: Track, areas: Areas): number
-	local camera = workspace.CurrentCamera
-	if not camera then return legacyParts end
-	local ctx: Context = { Source = source, Camera = camera, Track = track, Areas = areas }
-	local admitted, reserved = WuEffects.plan(usage(ctx), legacyParts, PART)
-	if not departure or WuEffects.plan(reserved, 1, SLIT) == 0 then return admitted end
-	local lifetime = WuEffects.TeleportLifetime
-	local edge = group(ctx, "WuVoidFold", lifetime, SLIT)
-	if not edge then return admitted end
-	local cut = part("WuVoidFoldCore", BLACK, Enum.Material.SmoothPlastic)
-	edge.Shape, edge.Material, edge.Color = Enum.PartType.Ball, Enum.Material.Neon, VIOLET
-	edge.CFrame = CFrame.lookAt(departure, departure + flatDirection(camera.CFrame.Position - departure))
-	cut.Shape, cut.CFrame, cut.Parent = Enum.PartType.Ball, edge.CFrame, edge
-	animate(edge, lifetime, function(elapsed)
-		local open = WuEffects.slitOpening(elapsed)
-		edge.Size = Vector3.new(0.05 + open * 0.56, 0.05 + open * span * 0.86, 0.11)
-		cut.Size = Vector3.new(0.05 + open * 0.30, 0.05 + open * span * 0.72, 0.14)
-		edge.Transparency, cut.Transparency = 1 - Comfort.flash(0.88 * open), 1 - Comfort.flash(0.98 * open)
+local function soft(parent: Instance, color: Color3, emission: number): Arc
+	local piece = arc(parent :: Part, color)
+	piece.Beam.Texture, piece.Beam.Segments, piece.Beam.LightEmission = SMOKE, 1, Comfort.flash(emission)
+	return piece
+end
+
+local function dark(parent: Instance, edge: Color3): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Rate, e.LightInfluence, e.LightEmission = SMOKE, 0, 0, 0
+	e.Color = ColorSequence.new(BLACK, edge:Lerp(BLACK, 0.7))
+	e.RotSpeed, e.Rotation = NumberRange.new(-60, 60), NumberRange.new(0, 360)
+	e.Parent = parent
+	return e
+end
+
+local function blinkGather(ctx: Context, entity: Caster?, origin: Vector3, span: number, hold: number, edge: Color3, phaseTwo: boolean)
+	local root = replaceGroup(ctx, "WuBlinkGather", hold, { Parts = 1, Emitters = 1, Lights = 0 })
+	if not root then return end
+	local model = if entity then entity.Model else nil
+	local function bone(name: string): Bone?
+		local found = if model then model:FindFirstChild(name, true) else nil
+		return if found and found:IsA("Bone") then found else nil
+	end
+	local chest, left, right = bone("Spine2"), bone("LeftHand"), bone("RightHand")
+	root.Shape, root.Size = Enum.PartType.Ball, Vector3.one * span * 0.45
+	local inward = dark(root, edge)
+	inward.Shape, inward.ShapeInOut, inward.ShapeStyle = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeInOut.Inward, Enum.ParticleEmitterShapeStyle.Surface
+	inward.Speed, inward.Lifetime = NumberRange.new(span * 0.9), NumberRange.new(0.2, 0.26)
+	inward.Size, inward.Transparency = NumberSequence.new(span * 0.16, span * 0.05), NumberSequence.new(0.35, 1)
+	local curtains = { soft(root, BLACK, 0), soft(root, BLACK, 0) }
+	-- Phase 1 brightens her five star charms, phase 2 her halo pieces: a soft glow on each bone, gone with the gather.
+	for k = 1, if phaseTwo then 8 else 5 do
+		local b = bone((if phaseTwo then "Halo_" else "Charm_") .. k)
+		if not b then continue end
+		local glow = Instance.new("ParticleEmitter")
+		glow.Texture, glow.Rate, glow.LightInfluence, glow.LightEmission = SMOKE, 40, 0, 1
+		glow.Color = ColorSequence.new(if phaseTwo then CRIMSON else Color3.fromRGB(226, 214, 255))
+		glow.Lifetime, glow.Speed = NumberRange.new(0.12, 0.16), NumberRange.new(0)
+		glow.Size, glow.Transparency = NumberSequence.new(1.6, 0.2), NumberSequence.new(1 - Comfort.flash(0.75), 1)
+		glow.Parent = b
+		Debris:AddItem(glow, hold)
+	end
+	animate(root, hold, function(elapsed)
+		local draw, spread = WuEffects.gatherBeats(elapsed, hold)
+		local at = if chest and chest.Parent then chest.TransformedWorldCFrame.Position else origin + Vector3.yAxis * span * 0.55
+		root.CFrame = CFrame.new(at)
+		inward.Rate = if draw < 1 then 70 else 0
+		local side = if entity and entity.Root then entity.Root.CFrame.RightVector else Vector3.xAxis
+		for n, piece in curtains do
+			local hand = if n == 1 then left else right
+			local tip = if hand and hand.Parent then hand.TransformedWorldCFrame.Position else at + side * (if n == 1 then -1 else 1) * span * 0.35
+			piece.Start.WorldPosition, piece.Finish.WorldPosition = at, at:Lerp(tip, 0.3 + 0.7 * spread)
+			piece.Beam.Width0, piece.Beam.Width1 = span * 0.35 * spread, span * 0.6 * spread
+			piece.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.7) * spread)
+		end
 	end)
-	return admitted
+end
+
+local function seam(ctx: Context, name: string, at: Vector3, span: number, edge: Color3, arriving: boolean)
+	local life = if arriving then WuEffects.ArriveLife else WuEffects.VanishLife
+	local root = group(ctx, name, life, PART)
+	if not root then return end
+	root.CFrame = CFrame.new(at)
+	-- Starless dark down the middle, a faint soft edge of her phase colour round it; both soft-edged, no rim.
+	local core, rim = soft(root, BLACK, 0), soft(root, edge, 0.6)
+	for _, piece in { core, rim } do
+		piece.Start.Position, piece.Finish.Position = Vector3.new(0, -span * 0.45, 0), Vector3.new(0, span * 0.5, 0)
+	end
+	animate(root, life, function(elapsed)
+		local open = WuEffects.seamOpening(elapsed, arriving)
+		core.Beam.Width0, core.Beam.Width1 = span * 0.22 * open, span * 0.22 * open
+		rim.Beam.Width0, rim.Beam.Width1 = span * 0.4 * open, span * 0.4 * open
+		core.Beam.Transparency = NumberSequence.new(1 - 0.9 * open)
+		rim.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.45) * open)
+	end)
+end
+
+local function ripple(ctx: Context, entity: Caster?, at: Vector3, span: number, edge: Color3)
+	-- Left in place as she moves back, so it trails along her travel; the group outlives the emitter by the puffs' life.
+	local root = group(ctx, "WuBlinkRipple", WuEffects.RippleLife + 0.4, { Parts = 1, Emitters = 1, Lights = 0 })
+	if not root then return end
+	local trail = dark(root, edge)
+	trail.Speed, trail.Lifetime, trail.Rate = NumberRange.new(0), NumberRange.new(0.3, 0.4), 50
+	trail.Size, trail.Transparency = NumberSequence.new(span * 0.25, span * 0.45), NumberSequence.new(0.45, 1)
+	local body = if entity then entity.Root else nil
+	animate(root, WuEffects.RippleLife + 0.4, function(elapsed)
+		root.CFrame = CFrame.new(if body and body.Parent then body.Position else at)
+		trail.Enabled = elapsed < WuEffects.RippleLife
+	end)
+end
+
+-- BossTeleport for Hester. "gather" holds where she stands until the cue's `at`; "arrive", or a server that sends one cue
+-- with no stage, is the vanish at ox, oy, oz and the arrival at the cue's point, in the same instant.
+function WuEffects.blink(cue: Cue, origin: Vector3, entity: Caster?, track: Track, areas: Areas)
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	local ctx: Context = { Source = cue.Source, Camera = camera, Track = track, Areas = areas }
+	local d = cue.Data
+	local phaseTwo = entity ~= nil and entity.Model:GetAttribute("AsuraBossPhase") == 2
+	local edge, suffix = if phaseTwo then CRIMSON else VIOLET, if phaseTwo then "_P2" else ""
+	local span = if entity then math.clamp(entity.Model:GetExtentsSize().Y, 6, 24) else 8
+	if d.stage == "gather" then
+		local hold = WuEffects.gatherHold(tonumber(d.at), cue.Time, workspace:GetServerTimeNow())
+		if Audio then Audio.at("WuTeleportGather" .. suffix, origin) end
+		blinkGather(ctx, entity, origin, span, hold, edge, phaseTwo)
+		return
+	end
+	local gathering = findGroup(ctx, "WuBlinkGather") -- the vanish ends the gather even if this clock ran behind
+	if gathering then gathering:Destroy() end
+	local departure = if type(d.ox) == "number" then Vector3.new(d.ox, tonumber(d.oy) or origin.Y, tonumber(d.oz) or origin.Z)
+		elseif entity and entity.Root then entity.Root.Position else nil
+	if departure and (departure - origin).Magnitude > 3 then
+		if Audio then Audio.at("WuVanish" .. suffix, departure) end
+		seam(ctx, "WuVanish", departure, span, edge, false)
+	end
+	if Audio then Audio.at("WuArrive" .. suffix, origin) end
+	seam(ctx, "WuArrive", origin, span, edge, true)
+	ripple(ctx, entity, origin, span, edge)
 end
 
 return WuEffects

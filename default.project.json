@@ -1352,6 +1352,9 @@
             "ActionBar": {
               "$path": "src/client/Controllers/ActionBar.luau"
             },
+            "Hotbar": {
+              "$path": "src/client/Controllers/Hotbar.luau"
+            },
             "EnemyPlate": {
               "$path": "src/client/Controllers/EnemyPlate.luau"
             },

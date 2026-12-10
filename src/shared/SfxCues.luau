@@ -42,6 +42,30 @@ function SfxCues.landed(wasSwinging: boolean, foot: { Swinging: boolean, X: numb
 	return wasSwinging and not foot.Swinging and foot.X == foot.ToX and foot.Z == foot.ToZ
 end
 
+-- Boss footfalls (creator, 10 Dec: the Titan's "steps should be heavy"). A boss clip's "Footfall" marker plays that boss's
+-- step at the foot its value names (FootBone: "L"/"R" for bipeds, "LF"/"RF"/"LH"/"RH" for Drust's paws). A key plays nothing until its take is uploaded (Audio.id is empty), and a boss
+-- not listed plays nothing; Skarn flies. Bosses never get an ActorPose plant (FighterAnimations skips entity.Boss), so a
+-- marker is their only step. BaseScale is the roster scale: a bigger body plays louder and lower from the same take.
+SfxCues.BossStep = table.freeze({
+	SlumberingTitan = table.freeze({ Key = "CairnFootfall", Volume = 0.9, BaseScale = 3, RollOffMax = 160, Shake = 0.2, ShakeReach = 60 }),
+	VenerableBaize = table.freeze({ Key = "DrustPaw", Volume = 0.6, BaseScale = 1.5, RollOffMax = 80 }),
+} :: { [string]: any })
+SfxCues.FootBone = table.freeze({ L = "L_Foot", R = "R_Foot", LF = "L_ForePaw", RF = "R_ForePaw", LH = "L_HindPaw", RH = "R_HindPaw" })
+SfxCues.FootfallGap = 0.15 -- one foot steps at most once in this time, so two gait clips crossfading never double a step
+
+-- The cue a Footfall marker plays, or nil. `last` is when that foot last stepped (os.clock), `now` the time now.
+function SfxCues.bossFootfall(look: any, boss: boolean, side: any, last: number?, now: number): any?
+	if not boss or type(look) ~= "string" or SfxCues.FootBone[side] == nil then return nil end
+	if last and now - last < SfxCues.FootfallGap then return nil end
+	return SfxCues.BossStep[look]
+end
+
+-- Volume and playback speed for a body at `scale`, relative to the cue's roster scale.
+function SfxCues.bossStepMix(cue: any, scale: number): (number, number)
+	local size = math.clamp(scale / cue.BaseScale, 0.5, 3)
+	return math.clamp(cue.Volume * math.sqrt(size), 0, 1.4), size ^ -0.25
+end
+
 -- The Storm Crown's summit wind: a 2D bed on the Ambience bus that eases in and out at the summit's edge. Reach is the
 -- fight box's half width plus the 42-stud margin to the rim; Below keeps the Storm Trail's ledges outside it.
 SfxCues.Crown = table.freeze({ Key = "StormHeightWind", Gain = 0.30, Fade = 2.5, Reach = 262, Below = 20 })

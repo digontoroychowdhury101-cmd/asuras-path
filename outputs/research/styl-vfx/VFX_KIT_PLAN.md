@@ -13,10 +13,10 @@ I watched every overview and stepped through the impact windows frame by frame: 
    - ref05: a star flare whose horizontal ray is about twice as long as the others.
    - ref08: a flat star-polygon plate on the ground under the burst.
    - ref08: shock rings are partial arcs, two or three at a time. Each is thin and bright and thins further as it grows. They are never full donuts.
-3. **Value runs white core, then saturated rim, then a dark ink edge.**
+3. **Value runs white core, then saturated rim, then dark.** We keep the dark inside strokes only (cores, scorch, debris), never as an ink edge, rim or outline (creator, 9 Dec: "vfx should not look cartoonish by any means").
    - Dark-cored strokes: the black-cored X-slash with a violet rim (ref01), the ink-edged blue streaks (ref03), the black disc with an iridescent rim (ref05) and the dark-cored crescent swipe (ref08 at 5.0 s).
    - Dark debris flakes read against the bright burst: ref03 splinters, ref06 flakes, ref09 petals.
-4. **Smoke is drawn, not simulated.** Chunky, cel-shaded puffs: grey wind puffs in ref01, brown dust clouds and dark-blue smoke lobes in ref07. Each puff has two value bands with a hard edge between them.
+4. **Smoke reads as chunky lobes.** Grey wind puffs in ref01, brown dust clouds and dark-blue smoke lobes in ref07. We render ours soft and volumetric, lit from above, with no value bands and no hard edge (9 Dec ruling; toon sheets rejected).
 5. **Layers are offset in time.**
    - Anticipation: ref05 has streaks orbiting inward; ref08 at 4.5–4.8 s has lightning crawling at the target before the hit.
    - Then come the flash, the burst, the rings with a lag of about 0.08 s between them, and the debris.
@@ -68,8 +68,8 @@ The server timings stay as they are: 108-frame windup (1.8 s), wave at 26 studs/
 |---|---|---|---|
 | Windup | 0–1.8 s | Ember motes and short ink streaks spiral in to the hammer head, speeding up. A PointLight grows. Short crawling arcs flick on the ground at the target in the last 0.6 s. A hairline ink-brush ring draws itself around the impact point and closes at commit. Brightness dips at 1.65–1.8 s | ref05 gather, ref08 4.5–4.8 s |
 | Impact | 1.8 s + 2 frames | White-hot starburst flare at contact; a 2-frame brightness lift with ColorCorrection | ref05 7.8 s, ref08 4.9 s |
-| Burst | 1.8–2.2 s | 14–18 shards burst radially and point outward (bright core, ember-bronze rim). A dark-cored crescent follows the hammer's arc. A crater and star-crack plate sit on the ground. Dark flakes fly, toon dust puffs bloom, and the camera shakes (trauma squared) | ref08 4.9–5.1 s, ref01 X-slash, ref07 dust |
-| Shockwave | 1.8–4.3 s | Three partial ring arcs with a lag of about 0.08 s between them, bright leading edge and ink tail, on the server's front radius. A shard ridge rises and sinks every few studs along the front, which is the physical danger cue. Toon dust rides the front | ref08 5.2–5.6 s and 0.8–1.3 s |
+| Burst | 1.8–2.2 s | 14–18 shards burst radially and point outward (bright core, ember-bronze rim). A dark-cored crescent follows the hammer's arc. A crater and star-crack plate sit on the ground. Dark flakes fly, soft dust puffs bloom, and the camera shakes (trauma squared) | ref08 4.9–5.1 s, ref01 X-slash, ref07 dust |
+| Shockwave | 1.8–4.3 s | Three partial ring arcs with a lag of about 0.08 s between them, bright leading edge and ink tail, on the server's front radius. A shard ridge rises and sinks every few studs along the front, which is the physical danger cue. Soft dust rides the front | ref08 5.2–5.6 s and 0.8–1.3 s |
 | Aftermath | to about 7 s | The crater and cracks cool from ember to dark bronze ink. Shards shrink and sink, dust settles, and a scorch residue fades. Cleanup follows | ref03 scorch, ref08 1.3 s |
 
 ## The shared kit (client Luau, one module per primitive)
@@ -83,7 +83,7 @@ All primitives sit under `VfxKit` and share one shape: `Kit.X.spawn(params) -> h
 | Shards | Pooled flat cards (two crossed Beams or a thin MeshPart) aimed outward, scale in, then shrink and sink | shard (Blender crystal mesh later) |
 | Crescent | A flat crescent card on the swing plane, lifetime 0.08–0.2 s, UV wipe | crescent |
 | Shock ring | 3–6 Beam segments of a partial arc on radial attachments, staggered, expanding and thinning | ring_strip |
-| Toon smoke and dust | ParticleEmitter flipbook (Grid4x4), lit, two value bands; dust and ink variants | smoke_toon_4x4 (Blender render later) |
+| Soft smoke and dust | ParticleEmitter flipbook (Grid4x4), lit, soft volumetric (no value bands); dust and smoke variants | smoke_puff_soft_4x4, dust_ring_soft_4x4 (kense, 9 Dec) |
 | Sparks | ParticleEmitter with VelocityParallel and Squash, gravity | streak |
 | Debris | Flake ParticleEmitter with rotation, plus pooled rocks on scripted arcs | flakes_4x4 |
 | Ground plate | Flat card with crater and crack textures; cooling colour driven by Heat | crack_decal, crater_blot |
@@ -101,10 +101,10 @@ All primitives sit under `VfxKit` and share one shape: `Kit.X.spawn(params) -> h
 - **Stopgap until then, procedural (Python/PIL):**
   - Everything is our own work, white or greyscale so Color tints it.
   - Output: `work/vfx-rework/textures/` with a contact sheet.
-  - The set: shard, crescent, ring_strip, flare, streak, crack_decal, crack_lines, crater_blot, brush_ring, smoke_toon_4x4, flakes_4x4, pillar_streaks.
+  - The set: shard, crescent, ring_strip, flare, streak, crack_decal, crack_lines, crater_blot, brush_ring, smoke_puff_soft_4x4, flakes_4x4, pillar_streaks.
 - **Look-dev in Studio without uploading:** copy the PNGs to Studio's own `content/textures/asuras/` and reference them as `rbxasset://textures/asuras/*.png`. This works in that Studio only, never ships, and a Studio update wipes it.
 - **Pass 2, Blender (Opus 5.5 under heavy.lock, blender-director and blender-modeler skills):**
-  - toon smoke and ink smoke flipbooks, 8x8 at 1024;
+  - soft volumetric smoke and dust flipbooks (made 9 Dec: kense's smoke_puff_soft, dust_ring_soft, ember_burst_soft2);
   - a crystal shard mesh;
   - a rock debris set;
   - the flake sheet.

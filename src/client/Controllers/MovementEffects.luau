@@ -90,7 +90,7 @@ function Effects.Launch(self: MovementEffects, root: BasePart, bullet: boolean)
 		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local ring = Instance.new("Part")
 		ring.Name = "BulletWind"
-		ring.Anchored, ring.CanCollide, ring.CanTouch, ring.CanQuery = true, false, false, false
+		ring.Anchored, ring.CanCollide, ring.CanTouch, ring.CanQuery, ring.CastShadow = true, false, false, false, false
 		ring.Material, ring.Color, ring.Transparency = Enum.Material.Neon, Color3.fromRGB(202, 228, 234), 0.55
 		ring.Size, ring.CFrame = Vector3.new(0.75, 0.08, 0.12), CFrame.lookAt(center + radial * 2, center + radial * 3)
 		ring.Parent = workspace

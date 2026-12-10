@@ -23,7 +23,7 @@ Vesperhold was made procedurally in Blender Python on the Mac, not with AI image
 - Tone-map every texture with the `tools/blender/vesperhold/vesp_polyhaven.py` approach: desaturate, set value targets, add grime runs and lift roughness to matte. Then match the concept's palette.
 - Reuse the 8 Vesp_* materials for anything gothic. Add new materials per region:
   - red-lacquer timber with gold leaf
-  - oxidised bronze and verdigris
+  - aged dark bronze: warm brown-gold, dark tarnish in recesses, worn bright edges, never green (creator rule)
   - bleached salt sandstone
   - blue glacier ice (a translucent SurfaceAppearance plus Terrain Glacier)
   - ember-cracked basalt (emissive cracks as a separate Neon or LightEmission sub)

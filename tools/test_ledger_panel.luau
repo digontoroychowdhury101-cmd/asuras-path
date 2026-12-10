@@ -153,11 +153,13 @@ if hasLedger then
 		TweenService = TweenServiceStub,
 		UserInputService = { InputBegan = inputBegan },
 	}
+	local readingNow = false -- what the panel last told HudVisibility (10 Dec: the page hides plates and hints)
+	local VisibilityStub = { setReading = function(open: boolean) readingNow = open end }
 	local LedgerPanel = luau.load(ledger, {
 		debugName = "LedgerPanel",
 		environment = {
 			game = { GetService = function(_, name: string) return services[name] end },
-			script = { Parent = { WaitForChild = function(_, name: string) return if name == "HudForge" then Forge else nil end } },
+			script = { Parent = { WaitForChild = function(_, name: string) return if name == "HudForge" then Forge elseif name == "HudVisibility" then VisibilityStub else nil end } },
 			require = function(m) return m end,
 			Instance = instanceWrap,
 			TweenInfo = TweenInfoStub,
@@ -183,6 +185,7 @@ if hasLedger then
 	bb1.Parent = playerGui
 
 	check("billboard is disabled on open", bb1.Enabled == false)
+	check("an open page tells HudVisibility it is reading", readingNow == true)
 	local panel = playerGui:FindFirstChild("AsuraLedger")
 	check("AsuraLedger ScreenGui opens with expected flags", panel ~= nil and panel.ClassName == "ScreenGui"
 		and panel.IgnoreGuiInset == true and panel.ResetOnSpawn == false and panel.DisplayOrder == 9)
@@ -219,6 +222,7 @@ if hasLedger then
 	inputBegan:Fire({ KeyCode = roblox.Enum.KeyCode.Escape }, false)
 	check("Escape destroys panel and disconnects input", playerGui:FindFirstChild("AsuraLedger") == nil
 		and inputBegan:Count() == 0 and bb1.Enabled == false)
+	check("a closed page clears the reading flag", readingNow == false)
 	-- Removal after local close is idempotent.
 	playerGui.ChildRemoved:Fire(bb1)
 	check("ChildRemoved after local close is idempotent", playerGui:FindFirstChild("AsuraLedger") == nil)

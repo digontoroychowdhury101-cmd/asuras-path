@@ -212,5 +212,12 @@ for _, name in { "HudVisibility", "HudLayout", "PlateLayout", "DuoBars", "Vitals
 	check(name .. " registered and strict", string.find(project, "Controllers/" .. name .. ".luau", 1, true) and string.sub(src(C .. name .. ".luau"), 1, 9) == "--!strict")
 end
 
+-- 10 Dec: an open reading page (the M1-03 ledger) gives the screen to the page; the hint waits for it to close.
+local reading = Visibility.resolve({ Death = false, Prologue = false, Dialogue = false, Altar = false, Boss = true, Reading = true })
+check("a reading page hides plates, the target bar, guidance and prompts but keeps vitals, boss and notices",
+	not (reading.Combat or reading.Guidance or reading.Prompts or reading.Pointer) and reading.Vitals and reading.Boss and reading.Notices)
+check("the ledger panel sets and clears the reading flag", has(C .. "LedgerPanel.luau", "Visibility.setReading(true)") and has(C .. "LedgerPanel.luau", "Visibility.setReading(false)"))
+check("the tutorial holds its hint while a page is open", has(C .. "TutorialController.luau", "or Visibility.reading()"))
+
 print(string.format("hud layout: %d passed, %d failed", passed, failed))
 if failed > 0 then error("hud layout regression failed") end

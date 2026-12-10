@@ -664,3 +664,47 @@ To render v10, give the slam folder plus `batch4c/F13_rock_scree_scatter_a.mp3` 
 ```
 mix_slam.py --beats work/styl-vfx/video/ink_slam_v8.beats.json --length 8.148 --grind --peak-db -3.1
 ```
+
+## 18. Cairn's rock magic: SlabSweep, CairnMaul, HeaveStone (10 Dec 2026)
+
+**What it is for.** The creator asked: "his arm can extend to become a sword or hammer, he can hurl boulders". The orchestrator approved the moveset: the Titan session's `TITAN_ROCK_MAGIC_DRAFT.md`, as ruled at 16:37. There are four sounds and no voice. They are heavy and slow, for his 5.8-scale body.
+
+**Generation.** Flow `mIxKkBhBaX4uAWno2lWs`, 3 takes for each sound, 75 credits; usage went from 33,336 to 33,411 with overage 0. Raw files are in `raw/cairn_rock/`, processed files in `auditions/cairnrock/` (listening page `index.html`).
+
+| Sound | Plays on | Takes (phone LUFS) | Pick by measurement |
+|---|---|---|---|
+| Cairn_RockGrow | The marker `RockGrow1`, as the blade or hammer grows (0.2 to 1.2 s) | a -26.5, b -29.9, c -28.3 | **a**: the brightest (centroid 551 Hz) and the most crack attacks, so the cracks read on a phone. Runner-up c. |
+| Cairn_RipHeave | HeaveStone, ripping the boulder up and lifting it (0 to 2.4 s) | a -26.8, b -26.7, c -27.3 | **b**: the tear starts at 19 ms, then a long grind. a is nearly the same. |
+| Cairn_BoulderBurst | HeaveStone landing, or the pillar burst | a -34.1, b -29.5, c -28.2 | **c**: a fails the phone check (all sub, 99 Hz), and b only just passes. |
+| Cairn_HammerBite | CairnMaul impact at 2.6 s, then the wrench free (to 4.6 s) | a -23.7 I, b -22.5 I, c -26.8 I | **b**: 2.07 s with a clear impact, a gap, and the grind (attacks at 29, 177, 382 and 472 ms). |
+
+**What I did not check:**
+- Nobody has listened to these, and the picks come from measurements alone. Final picks are agreed with the Titan session.
+- The takes are not cut to the clip markers yet: the clips don't exist.
+- There is no Blade sound for SlabSweep's sweep itself. The draft asks for 4 sounds at most, so the sweep shares RockGrow for the growth, and its swing is the existing heavy whoosh family.
+
+**Status.** Nothing is uploaded. The 4 uploads wait for the creator's yes, asked together with the boss voice batch (BOSS_VOICE_SFX section 3, update of 16:45).
+
+**Picks and anchors agreed with the Titan session (16:50).**
+- Picks: RockGrow a, RipHeave b, BoulderBurst c, HammerBite b.
+- Marker names are fixed: `RockGrow1`, `RockGrow2` and `RockGrow3` (about 0.2, 0.55 and 0.9 s), `Impact` (SlabSweep 2.3, CairnMaul 2.6), `Release` (HeaveStone 3.0) and `Crumble` (SlabSweep 3.6, CairnMaul 4.0).
+- RockGrow starts on `RockGrow1`, and its cracks fall at about 0.35 to 1.4 s.
+- RipHeave starts at the clip's start, so its grind from 1.8 s rides the lift (1.3 to 2.4).
+- HammerBite starts on `Impact`, so its 2.1 s fills the wrench-free window (2.6 to 4.6).
+- BoulderBurst plays at landing, on the server's cue (timed by Combat).
+- `Crumble` stays silent for now. If it gets a sound, the candidate is `vfx/colossal_hammer/slam_settle_c.mp3` (dust with cooling ember ticks, cut short), which would take one more upload.
+- The times are draft values until the clips are baked.
+
+**agy's listening audit and a v2 attempt (16:55).**
+- agy listened to the takes (the report is in the orchestrator's notes folder, `CAIRN_ROCK_SFX_AGY_AUDIT.txt`) and ranked all four of my picks first.
+  - It called HammerBite b and BoulderBurst c ready to ship. HammerBite's wrench grind should come up 2 to 3 dB when it is cut.
+  - It asked for RockGrow and RipHeave to be regenerated:
+    - RockGrow should have three distinct locks with root creak.
+    - RipHeave should hold a rising strain through the lift (1.3 to 2.4 s).
+- The v2 prompts (nodes `Cairn_RockGrow2` and `Cairn_RipHeave2`, 3 takes each, 39 credits) measure no better:
+  - RockGrow2: all three fail the phone check (-31.5 to -33.3), with two or three attacks over about 1.1 s. That is not three locks.
+  - RipHeave2: all three are down 20 to 25 dB by 1.8 s and silent by 2.2 s, so there is no rising strain.
+- No v2 take replaces a v1 pick. Since generation does not follow these asks, the fix is to build each sound from layers when the clips are baked, using the recipe format in section 17 and cutting to the real marker times:
+  - RockGrow: three crack-and-scrape hits cut from the v1 takes and placed on `RockGrow1`, `RockGrow2` and `RockGrow3`.
+  - RipHeave: b's tear, then a low-passed grind (from HammerBite b's tail, or `slam_wave_c`) swelling under it from 1.3 to 2.4 s.
+- I did not send v2 to agy. The measurements already rule it out.

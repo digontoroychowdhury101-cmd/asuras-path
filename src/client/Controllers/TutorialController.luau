@@ -15,6 +15,7 @@ local Overworld = require(Shared.Shared.Overworld) :: any
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local UiKit = require(script.Parent:WaitForChild("UiKit") :: ModuleScript)
 local Layout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
+local Visibility = require(script.Parent:WaitForChild("HudVisibility") :: ModuleScript)
 
 local Controller = {}
 Controller.__index = Controller
@@ -99,6 +100,7 @@ function Controller.Update(self: any, dt: number)
 	local ui = self.Ui
 	-- Any open window (Arsenal, Codex, Respite) owns the screen; the card sat beside the Arsenal (F05).
 	local hidden = ui.PrologueActive or ui.DialogueOpen or ui.DeathShown or (ui.Altar and ui.Altar.Visible) or (ui.Input and ui.Input.MenuOpen)
+		or Visibility.reading() -- an open reading page (the ledger) holds the hint until it closes
 	local F, p = Overworld.Frame, root and root.Position
 	if p and not self.StakesShown and p.X >= F.MinX and p.X <= F.MaxX and p.Z >= F.MinZ and p.Z <= F.MaxZ and Vector2.new(p.X - HOME.X, p.Z - HOME.Z).Magnitude > Controller.StakesRadius
 		and Rules.onlyOpeningAltars(player:GetAttribute("AsuraAltars")) then

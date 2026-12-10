@@ -68,9 +68,20 @@ check("the lens holds through the hazard and collapses in 0.3 seconds",
 	Wu.collapseScale(-1) == 1 and near(Wu.collapseScale(0.15), 0.5) and Wu.collapseScale(0.30) == 0)
 check("the draw curve clamps and eases", Wu.drawProgress(-1) == 0 and Wu.drawProgress(2) == 1
 	and near(Wu.drawProgress(0.25), 0.15625))
-check("teleport lifetime is exactly 0.35 seconds", Wu.TeleportLifetime == 0.35)
-check("the slit opens once and closes at the deadline",
-	Wu.slitOpening(0) == 0 and near(Wu.slitOpening(0.35 * 0.42), 1) and Wu.slitOpening(0.35) == 0)
+-- Hester's blink cue timings (Wu session and Combat 808d1469, 10 Dec 2026).
+check("the gather runs to the cue's at, falls back to 0.5 s, and is never longer",
+	Wu.BlinkGather == 0.5 and near(Wu.gatherHold(10.5, 10, 10), 0.5) and near(Wu.gatherHold(nil, 10, 10.2), 0.3)
+	and near(Wu.gatherHold(12, 10, 10), 0.5) and Wu.gatherHold(10.5, 10, 11) == 0)
+local d0, s0 = Wu.gatherBeats(0.1, 0.5)
+local d1, s1 = Wu.gatherBeats(0.2, 0.5)
+local d2, s2 = Wu.gatherBeats(0.5, 0.5)
+check("the dark draws in over 0.2 s, then parts along her hands until the vanish",
+	near(d0, 0.5) and s0 == 0 and d1 == 1 and s1 == 0 and d2 == 1 and s2 == 1)
+check("the vanish seam starts open and closes in about two frames",
+	Wu.seamOpening(0, false) == 1 and Wu.seamOpening(Wu.VanishLife, false) == 0 and Wu.VanishLife <= 3 / 30)
+check("the arrival seam opens in 0.05 s and is shut by 0.2 s; the ripple trails for 0.25 s",
+	Wu.seamOpening(0, true) == 0 and near(Wu.seamOpening(0.05, true), 1) and Wu.seamOpening(Wu.ArriveLife, true) == 0
+	and Wu.ArriveLife == 0.2 and Wu.RippleLife == 0.25)
 for i = 1, 5 do
 	local deterministic, bounded = true, true
 	for frame = 0, 20 do
@@ -152,14 +163,27 @@ check("another boss's cancel leaves Wu's effects", named("WuSpearVolley") ~= nil
 cue("BossHazardCancel", {})
 check("Wu's cancel clears every tracked descendant", #camera:GetDescendants() == 0)
 
+cue("BossTeleport", { stage = "gather", at = now + 0.5, tx = 91, ty = 9, tz = -82 })
+local gathering = named("WuBlinkGather")
+check("the gather holds at her chest until the cue's at, with no legacy bloom",
+	gathering ~= nil and near(lifetimes[gathering], 0.5) and #camera:GetChildren() == 1)
 for _, ending in { "BossReset", "BossDefeated", "BossParticipantLeft" } do
-	cue("BossTeleport", { x = 91, y = 9, z = -82 })
-	local slit = named("WuVoidFold")
-	check(ending .. " setup preserves the shade and bloom and adds the 0.35-second departure slit",
-		slit ~= nil and slit.Position == wuRoot.Position and lifetimes[slit] == 0.35 and #camera:GetChildren() == 3)
-	cue(ending, {}, if ending == "BossParticipantLeft" then participant else nil)
-	check(ending .. " clears the slit, shade and bloom", #camera:GetDescendants() == 0)
+	for _, data in { { stage = "arrive", x = 91, y = 9, z = -82, ox = 61, oy = 9, oz = -82 }, { x = 91, y = 9, z = -82 } } do
+		cue("BossTeleport", data)
+		local vanish, arrive = named("WuVanish"), named("WuArrive")
+		check(ending .. (if data.stage then " arrive cue" else " stageless cue") .. ": a seam where she left, one where she lands, the ripple, and no shade or bloom",
+			vanish ~= nil and vanish.Position == wuRoot.Position and arrive ~= nil and arrive.Position == V3.new(91, 9, -82)
+			and near(lifetimes[vanish], Wu.VanishLife) and named("WuBlinkRipple") ~= nil and #camera:GetChildren() == 3)
+		cue(ending, {}, if ending == "BossParticipantLeft" then participant else nil)
+		check(ending .. " clears the seams and the ripple", #camera:GetDescendants() == 0)
+	end
 end
+
+cue("BossTeleport", { x = 91, y = 9, z = -82 }, 44) -- another boss's teleport draws BossEffects' own spark bloom
+local bloom = camera:FindFirstChildWhichIsA("BasePart")
+check("BossEffects spark parts cast no shadow (Twins-lag audit)", bloom ~= nil and bloom.CastShadow == false)
+cue("BossReset", {})
+for _, child in camera:GetChildren() do child:Destroy() end
 
 print(string.format("wu effects: %d passed, %d failed", passed, failed))
 if failed > 0 then error("Wu effects checks failed") end
