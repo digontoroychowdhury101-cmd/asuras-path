@@ -9,6 +9,8 @@
 --   answer: each special gets its listed answer (BossEncounterRules.classify): a slide dash through CryptHand's contact, and the
 --           client's jump, double jump and glide (the game's own movement numbers) over each WorldTremor ring and MagmaWake;
 --           guard is held in between, so his fists meet it. Each hit logs the player's height above the floor (alt).
+--   stone : HeaveStone (TitanRock, not yet in his fight) thrown at the player 50 studs off, four times: a held guard, then a
+--           Deflect pressed 0.05 s before the stone lands, alternating. Its Block, DeflectSpark or Hit events carry move Hurl.
 -- Phases run: ReplicatedStorage TitanFightQA_Phases (comma list, set by the driver), else stand,move,guard,pocket.
 -- The player is KO-protected. Status: ReplicatedStorage TitanFightQA_Status ("ready:<phase>", "run:<phase>", "done"); the result JSON is
 -- printed as "[TitanFight RESULT] {json}" and returned through EndTest once the driver sets TitanFightQA_EndNow.
@@ -82,6 +84,9 @@ local ok, err = xpcall(function()
 	assert(id, "the Titan did not spawn")
 	local e = C.GetEntity(id)
 	assert(e, "no Titan entity")
+	local Attacks = require(S:FindFirstChild("BossAttackService", true))
+	local heave
+	for _, row in require(RS.AsurasPath.Shared.BossAttackCatalog).TitanRock do if row.Id == "HeaveStone" then heave = row end end
 	result.info.titan = { scale = e.Model:GetScale(), at = { r1(e.Root.Position.X - o[1]), r1(e.Root.Position.Z - o[3]) } }
 
 	-- Logs for the phase that runs: events touching the player, his attack starts, his ground path (hall-relative).
@@ -103,10 +108,26 @@ local ok, err = xpcall(function()
 		log = { name = name, t0 = os.clock(), events = {}, attacks = {}, path = {}, answers = {} }
 		local lastTell, busySince, ends = nil, nil, {}
 		local guard, answer = name == "guard", name == "answer"
+		local thrown, nextThrow = 0, 0
 		local acting = 0 -- the answer phase: until this server time the player is dashing or in the air, guard down
 		local stop = os.clock() + PHASE_SECONDS
 		while os.clock() < stop do
 			if guard or (answer and workspace:GetServerTimeNow() > acting) then C.SetGuard(PID, true) end
+			if name == "stone" and thrown < 4 and C.Now() > nextThrow and e.Model:GetAttribute("AsuraBossAttack") == nil then
+				thrown += 1
+				local mode = if thrown % 2 == 1 then "guard" else "deflect"
+				C.SetGuard(PID, mode == "guard")
+				Attacks.start(id, heave, PID, { [PID] = true }, C.Now())
+				local release = tonumber(string.match(e.Model:GetAttribute("AsuraTelegraph") or "", "|([%d%.]+)$"))
+				local land = (release or C.Now() + heave.Windup) + (heave.Flight or 1)
+				nextThrow = land + 2.5
+				table.insert(log.answers, { move = "HeaveStone", mode = mode, t = r1(os.clock() - log.t0), landIn = r1(land - C.Now()) })
+				if mode == "deflect" then
+					task.delay(math.max(0, land - 0.05 - C.Now()), function()
+						table.insert(log.answers, { move = "HeaveStone", t = r1(os.clock() - log.t0), deflectPushed = C.PushIntent(PID, "Deflect") })
+					end)
+				end
+			end
 			local tell = e.Model:GetAttribute("AsuraTelegraph")
 			if tell and tell ~= lastTell then
 				local _, move, impact = string.match(tell, "^(%w+)|(%w+)|([%d%.]+)")
@@ -175,7 +196,12 @@ local ok, err = xpcall(function()
 			nearestEastPillar = summary.nearestEastPillar, fastestTurn = summary.fastestTurn }))
 		log = nil
 	end
-	local setups = { pocket = function() place(CFrame.lookAt(at(120, 2), at(0, 2))) end }
+	local setups = { pocket = function() place(CFrame.lookAt(at(120, 2), at(0, 2))) end,
+		stone = function()
+			local from = e.Root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, floor + 3, 0)
+			local look = e.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			place(CFrame.lookAt(from + look.Unit * 50, from))
+		end }
 	for name in string.gmatch(RS:GetAttribute("TitanFightQA_Phases") or "stand,move,guard,pocket", "[^,]+") do phase(name, setups[name]) end
 	status("done")
 end, debug.traceback)
