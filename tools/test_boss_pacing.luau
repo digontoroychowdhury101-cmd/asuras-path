@@ -402,7 +402,7 @@ end
 local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService sets the limits from the boss definition at spawn",
 	string.find(ai, "local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate", 1, true) ~= nil
-		and string.find(ai, "if moveCap or turnRate then Characters.SetMotionLimits(id, moveCap, turnRate) end", 1, true) ~= nil)
+		and string.find(ai, "if moveCap or turnRate or (boss :: any).Colossal then Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true) end", 1, true) ~= nil)
 local _, plantedGuards = string.gsub(ai, "if not planted and ", "")
 check("AIService: a boss with a TurnRate neither recomposes, dashes away nor strafes (text)",
 	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil", 1, true) ~= nil and plantedGuards == 4)

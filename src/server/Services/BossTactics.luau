@@ -9,10 +9,21 @@ local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Tactics = {}
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
-	Busy: boolean?, Blink: { At: number, To: Vector3 }? }
+	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number? }
 -- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
 -- TeleportGather clip; Wu session, 10 Dec 2026).
 local BLINK_GATHER = 0.5
+-- A colossus answers a foe in cover he cannot walk into once it has stayed there this long (orchestrator, 10 Dec 2026).
+local OUT_OF_REACH = 3
+
+-- Whether an attack started now reaches a foe at `point`: a ring runs out from him to its radius, a ritual fills the arena
+-- from its centre, a grab closes round his root. Other shapes are not counted.
+function Tactics.reaches(attack: Types.Attack, from: Vector3, point: Vector3, centre: Vector3): boolean
+	if attack.Kind == "Shockwave" then return Vector3.new(point.X - from.X, 0, point.Z - from.Z).Magnitude <= attack.Radius end
+	if attack.Kind == "Ritual" then return Vector3.new(point.X - centre.X, 0, point.Z - centre.Z).Magnitude <= attack.Radius end
+	if attack.Kind == "PerilousGrab" then return (point - from).Magnitude <= attack.Radius end
+	return false
+end
 local schedules: { [number]: Schedule } = {}
 function Tactics.reset(id: number)
 	Attacks.cancel(id)
@@ -90,7 +101,7 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		-- A phase's Rest: free seconds after an attack ends, however it ended, before the next may start. AttackInterval counts from an
 		-- attack's start, so a move longer than the interval was followed at once by the next and the boss never walked (the Titan,
 		-- 8 Dec 2026). A phase with no Rest keeps the interval alone.
-		schedule.Busy = false
+		schedule.Busy, schedule.OutSince = false, nil
 		local rest = (boss.Phases[phase] :: any).Rest
 		if type(rest) == "number" and rest > 0 then
 			schedule.Next, schedule.NextClose = math.max(schedule.Next, now + rest), math.max(schedule.NextClose, now + rest)
@@ -99,6 +110,16 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	if not target or not allowed or not allowed[targetId] or target.Fighter.State == "KO" or e.Fighter.State ~= "Idle" then return false end
 	local distance = (target.Root.Position - e.Root.Position).Magnitude
 	local p = boss.Phases[phase]
+	-- Cover a colossus cannot walk into: the foe stands further beyond where he may walk (Motion.clamp) than his fist reaches
+	-- (about 4 studs per unit of scale, BossBodies.bonusCap). After OUT_OF_REACH seconds there his next special comes.
+	local cover = false
+	if (boss :: any).Colossal then
+		local tp = target.Root.Position
+		local inside = Motion.clamp(id, tp)
+		cover = Vector3.new(tp.X - inside.X, 0, tp.Z - inside.Z).Magnitude > 4 * e.Model:GetScale()
+		schedule.OutSince = if cover then schedule.OutSince or now else nil
+		if cover then schedule.Next = math.min(schedule.Next, (schedule.OutSince :: number) + OUT_OF_REACH) end
+	end
 	local closer = p.GapCloser
 	if distance <= (closer and closer.Range or 40) then schedule.FarSince = now end
 	local twin = Motion.partner(e)
@@ -130,6 +151,14 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 	for _, move in schedule.Extra do table.insert(moves, move) end
 	if #moves == 0 then return false end
 	local mix = p.MixUp
+	if cover then -- only what reaches the foe, in order, with no feint
+		local reaching: { Types.Attack } = {}
+		for _, move in moves do
+			if Tactics.reaches(move, e.Root.Position, target.Root.Position, boss.Arena.Center) then table.insert(reaching, move) end
+		end
+		if #reaching == 0 then return false end
+		moves, mix, schedule.OutSince = reaching, nil, now
+	end
 	if mix then -- no fixed order and no fixed beat: a read of the pattern never holds, and every real attack still carries its full warning
 		local choice = Rules.mixChoice(mix, schedule.Feinted == true, math.random())
 		schedule.Feinted = choice == "Feint"

@@ -199,7 +199,8 @@ do
 		local standoff, bonus = Bodies.bodyFight(shape, "Unarmed", scale, light)
 		check(key .. ": the muzzle stops short of the player's chest", standoff ~= nil and standoff - front >= 1.5 - 1e-9)
 		check(key .. ": the claw reach fits the fighter's bonus cap", bonus >= 0 and bonus <= Bodies.bonusCap(scale) and Bodies.bonusCap(scale) <= 4 * math.max(scale, 2))
-		check(key .. ": it swings from where it stops (AI swings within reach x 0.95)", (light + bonus) * 0.95 >= (standoff or math.huge))
+		local swingAt = if key == "TitanSculpt" then light + bonus - 0.5 else (light + bonus) * 0.95 -- a colossus: reach - 0.5 (AIService)
+		check(key .. ": it swings from where it stops (AI swings within reach x 0.95, a colossus within reach - 0.5)", swingAt >= (standoff or math.huge), { swingAt, standoff })
 		for _, move in moves do
 			local _, _, _, tx, _, tz = Geometry.segment(move, 1, bonus)
 			check(key .. ": " .. move.Id .. " reaches past the player's root from the standoff", math.sqrt(tx * tx + tz * tz) >= (standoff or math.huge) + 0.5)
@@ -813,9 +814,9 @@ do
 	check("Baize names no TurnRate, so he keeps his strafe and back-step", (baize :: any).TurnRate == nil)
 	local bTurn, bTurnRate = AnimRules.turning("VenerableBaize", math.rad(50), nil)
 	check("Baize steps round at 50 deg/s", bTurn == "TurnLeft" and near(bTurnRate, 1) and AnimRules.Turns.VenerableBaize == true)
-	local turn, turnRate = AnimRules.turning("SlumberingTitan", math.rad(75), nil)
+	local turn, turnRate = AnimRules.turning("SlumberingTitan", math.rad(45), nil)
 	local _, shenRate = AnimRules.turning("GrandmasterShen", math.rad(220), nil)
-	check("the Titan steps round at 75 deg/s; Shen keeps 220", turn == "TurnLeft" and near(turnRate, 1) and near(shenRate, 1))
+	check("the Titan steps round at 45 deg/s; Shen keeps 220", turn == "TurnLeft" and near(turnRate, 1) and near(shenRate, 1))
 end
 check("the Bull's contacts are its schema's first active frames", (function()
 	local W = Weapons.get("IronBullMaul")

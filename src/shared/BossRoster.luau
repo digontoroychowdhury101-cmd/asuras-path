@@ -59,7 +59,7 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 			Trigger = { Center = vec(x, 10, z + 78), Size = vec(24, 20, 12) }, Inside = at(x, z + 70), Outside = at(x, z + 108) }
 	end
 	boss("VenerableBaize", "Drust", "The Blood-Rimed Mute", "BambooPass", 0, -1470, 1100, "Unarmed", Attacks.Baize, "Beast", 1.5, "Pillar")
-	boss("SlumberingTitan", "Cairn", "The Unwoken Colossus", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 3, "Lunge")
+	boss("SlumberingTitan", "Cairn", "The Unwoken Colossus", "SanctuaryDepths", 520, 880, 1600, "Unarmed", Attacks.Titan, "Colossus", 5.8, "Lunge")
 	boss("SovereignWu", "Hester", "The Starless Oracle", "CelestialPagoda", 0, -2380, 1250, "Catalyst", Attacks.Wu, "Sorcerer", 1.2, "Teleport")
 	boss("TwinSentinels", "Marshal Voss", "The Twin Sentinels: Marshal Voss and the Horned Bulwark", "DesecratedMonastery", 300, -930, 1000, "Guandao", Attacks.Zhao, "Duo", 1.2, "Lunge")
 	-- Scale 5.8: the skinned template is 9.51 studs nose to tail at scale 1, so Skarn is about 55 studs long, 8-10 player
@@ -87,8 +87,16 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- steps a second. At 17.1 (playback 1.9, the planted-foot ceiling) his short legs took 4.1 steps a second and he
 	-- scurried (Titan session's clips-live rerun, 9 Dec). His turn clips cover 45-105 deg/s (75 at playback 1, clamped
 	-- 0.6-1.4); faster, the feet slide (CharacterService, Combat 9 Dec).
-	titan.MoveSpeedCap = 11
-	titan.TurnRate = 100
+	-- Scale 5.8 (creator 10 Dec 2026, "Yes, double him" to about twice as tall, around 25 studs): crown about 25 studs, antler
+	-- tips about 30, back column about 34. Hull, hurtboxes, gait and deathblow reach read the model scale. The mass pass
+	-- (creator: he should "move slow" with heavy steps): RunForward plants at 1.984 x 5.8 = 11.5 studs/s, so a cap of 11.5
+	-- plays it at 1.0; his turn clips cover 27-63 deg/s (45 at playback 1), so he turns at 60.
+	titan.MoveSpeedCap = 11.5
+	titan.TurnRate = 60
+	-- Colossal: his root rides far above a player's, so his melee is measured and swept on the ground (AIService, CharacterService);
+	-- he walks no further than his attacks aim, as his hull does not fit the Underhall's pillar strip; and a foe in cover he
+	-- cannot reach gets a special that reaches it (BossTactics; orchestrator's ruling, 10 Dec 2026).
+	titan.Colossal = true
 	-- Baize's gallop plants its paws at 6.5 studs/s x scale 1.5 = 9.75, so to 18.5 studs/s at playback 1.9; uncapped he ran
 	-- 22.4 when far off and the paws slid. 18 keeps them on the ground (playback 1.85). No TurnRate: naming one also takes
 	-- his strafe and back-step away (AIService), and his turn clips are still to be judged in Play.
