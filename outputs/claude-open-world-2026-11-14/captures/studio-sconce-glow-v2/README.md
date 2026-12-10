@@ -40,3 +40,25 @@ clock of the first pass's "after".
 | ossuary_before_arch_731 / ossuary_after_arch_731 | Glows hidden, then shown. |
 | ossuary_tower_base_4x_modest_vs_stronger | The tower base. Left: 10 Dec first pass at 7 studs and 8 px (crop 200x130 px, 4x). Right: this pass at 10 and 12 (the same field of view, 153x100 px, scaled to match). The stronger pair reads as two clear warm points with a halo. The right half is softer because it was upscaled from fewer pixels. |
 | ossuary_after_court_130 | From the court, 130 studs out. |
+
+## Pass 2 Underhall wall (11 Dec 2026, 06:46, after 9ad3c54c)
+
+Same camera, eye (-3895,166,-3410) toward (-3883,167,-3378), after Begin Journey, no title lighting. Viewport
+1914x812. The wall's SurfaceAppearance maps have loaded since the 10 Dec captures (163 parts carry one), so the wall now
+reads dark brown rock, where the 10 Dec frames showed it untextured and pale. The 36.7 baseline was taken on that
+untextured wall and cannot be matched. The fix was checked instead in one frame, switching the lighting with a
+client-only render override:
+
+| State in the same frame | Frame luma | Floor (luma, hue) |
+|---|---|---|
+| Pre-pilot lighting (Amb 78,92,70, OutAmb 126,140,112) | 10.2 | 44.5, 25 deg |
+| Pilot 9aa812c2 (Amb 96,108,150, OutAmb 150,165,210) | 11.1 | 45.9, 22 deg |
+| 9ad3c54c as built (Amb 78,92,70, OutAmb 150,165,210) | 10.3 | 44.5, 25 deg |
+
+9ad3c54c matches the pre-pilot hall within 1 percent and reads amber (`underhall_pass2_three_states.jpg`). On the
+textured wall the pilot's cool Ambient changes little, so the blue-grey seen on 10 Dec came from the cool fill on the
+untextured wall. Note for whoever owns the Underhall: with its maps loaded the sconce wall reads very dark (wall luma
+about 5).
+
+The lantern glow window grab was not taken: computer-use access to Roblox Studio needs the creator's approval, and the
+request timed out. Data only: SconceLight7's LanternGlow is enabled and on screen at (973,452) in this camera.
