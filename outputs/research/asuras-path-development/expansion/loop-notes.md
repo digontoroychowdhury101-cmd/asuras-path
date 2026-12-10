@@ -469,3 +469,8 @@ The two-client sweep cannot do these: Studio's test accounts are not Roblox frie
 17. Skip the hearth scene with a key or a tap. [M5-02]
 
 M4-05's entrance clips and oath change were not seen on either client in the 11 Dec run, because both title screens were still up (the harness never passed them). The harness now passes the opening first; the rerun is owed in the next Studio turn.
+
+## 11 Dec 2026 · Placement changes: run the neighbours' suites (session 98ba4c46)
+
+- Moving any camp, crew or guard: run `test_robber_crews` locally with the camp's own suite, `test_odd_corners`, `test_salt_road_bandits` and `test_stair_deserters`. The toll-camp move to segment 19 passed thirteen local suites and failed verify_all on `test_robber_crews` (Saltreach_Rise spacing), which I had not run.
+- Time a run back to first contact (a foe's AI.SightRange, or AIService.IsHunting in Play), not to the captain's spot; and time it from the stamina rules, not SprintSpeed.
