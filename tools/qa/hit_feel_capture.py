@@ -5,6 +5,8 @@ In memory only, never saved: injects tools/qa/HitFeelCapture.{server,client}.lua
 StudioTestService:ExecutePlayModeAsync, and on "go" swings the Jian at a standing dummy (light, light, heavy, art) through
 the real intent path. Sync the pilot's scripts first (one freeze-length profile per Play) and restore the place's scripts
 after. Studio must have window focus. Evidence type: seeded Studio diagnostic.
+Before reading a contact sheet, check a zoomed, brightened crop of the fighters: at night from behind the player is a
+small unlit silhouette whose body hides the sword arm, and a full swing read as static on 11 Dec.
 
     python tools/qa/hit_feel_capture.py <studio_id> inject | launch | status | go | result OUT.json | release | remove
 """
