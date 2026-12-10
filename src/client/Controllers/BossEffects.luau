@@ -1,6 +1,7 @@
 --!strict
 local Tween = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local Run = game:GetService("RunService")
 local WorldState = require(script.Parent.WorldStateController)
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference) :: any
 -- An offline suite may load this controller without the catalog (test_boss_hazard_cancel); then no move is the Twins'.
@@ -8,12 +9,17 @@ local Catalog = (require(game:GetService("ReplicatedStorage").AsurasPath.Shared.
 local Effects = {}
 -- Each move's hit-band height (BossHazards: a wave hits a player at most Height above the floor), for the jump cue.
 local HEIGHTS: { [string]: number } = {}
+-- Each thrown stone's flight (a Hurl leaves his hands Flight seconds before its impact; BossAttackService.start).
+local FLIGHTS: { [string]: number } = {}
 for _, list in Catalog do
 	if type(list) ~= "table" then continue end
 	for _, attack in list do
 		if type(attack) == "table" and attack.Id and attack.Height then HEIGHTS[attack.Id] = attack.Height end
+		if type(attack) == "table" and attack.Id and attack.Flight then FLIGHTS[attack.Id] = attack.Flight end
 	end
 end
+local audioModule = if script.Parent.FindFirstChild then script.Parent:FindFirstChild("SpatialAudio") else nil
+local Audio = if audioModule and audioModule:IsA("ModuleScript") then require(audioModule) :: any else nil
 -- The Twins' specials by id (expansion M4-03): their warnings are drawn to the server's own reach. A Twin under the
 -- oath inherits its partner's moves with the same ids, so the reads follow the move, not the fighter.
 local TWINS: { [string]: boolean } = {}
@@ -36,6 +42,20 @@ local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 
 -- AREA_DIM, at most AREA_GLOW opaque so the screen's luminance rises 0.05 at most (EffectsPreference.LuminanceCap), eased
 -- in and out over AREA_RAMP (MoodMinRamp). Cairn's MagmaWake disc stepped the whole frame from 64 to 127 luma (11 Dec).
 local AREA_GLOW, AREA_RAMP, AREA_DIM = 0.2, 0.4, 0.35
+-- Pass the Bowl (HeaveStone; BOSS_SHEETS: "the floor heaves a boulder into his hands and he lobs it at where you were").
+-- The stone is an uploaded kit boulder on a FileMesh: a client may set a SpecialMesh's mesh and colour map, but not a
+-- MeshPart's MeshId or a SurfaceAppearance.
+-- shortcut: colour map only, no normal or roughness map; replicate a MeshPart template from the server if it reads flat up close.
+local STONE_MESH, STONE_MAP = "rbxassetid://83246825076375", "rbxassetid://101819035926952" -- Ash_Boulder_A__Stone (AshenKitRegistry)
+local STONE_SCALE, STONE_RADIUS = 0.6, 3 -- the boulder stands about 9.9 studs at scale 1 (registry centre 4.93)
+local CHUNKS, CHUNK_LIFE, GRAVITY = 6, 2.2, 60
+local DUST, SMOKE = Color3.fromRGB(112, 98, 84), "rbxasset://textures/particles/smoke_main.dds"
+type Chunk = { Part: Part, From: Vector3, Velocity: Vector3, Air: number, Rest: number }
+type Throw = { Owner: number, From: Vector3, To: Vector3, Release: number, Impact: number, Axis: Vector3, Stone: Part,
+	Radius: number, Landed: number?, Chunks: { Chunk } }
+local throws: { Throw } = {}
+local rocks: { Part } = {} -- pooled boulder parts, the stone and its chunks alike
+local stepper: RBXScriptConnection? = nil
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
 	-- No shadows: a ColossalHammer warning plus its wave is up to 64 moving, resizing parts (Twins-lag audit, 10 Dec).
@@ -115,6 +135,149 @@ local function chargeLane(origin: Vector3, aim: Vector3, color: Color3, duration
 	return p
 end
 
+-- Where a thrown stone is at server time `now` on its lob from `from` to `to`, and how far through the flight (0..1). It
+-- leaves at `release` and lands at `impact`, the server's times, so a late cue starts the stone part of the way along.
+function Effects.hurlAt(from: Vector3, to: Vector3, release: number, impact: number, now: number): (Vector3, number)
+	local t = math.clamp((now - release) / math.max(impact - release, 1e-3), 0, 1)
+	local lift = 6 + 0.35 * Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
+	return from:Lerp(to, t) + Vector3.yAxis * (lift * 4 * t * (1 - t)), t
+end
+local function rock(scale: number): Part
+	local p = table.remove(rocks)
+	if not p then
+		p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Size = "HurlStone", true, false, false, false, Vector3.one
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.MeshId, mesh.TextureId = Enum.MeshType.FileMesh, STONE_MESH, STONE_MAP
+		-- Under the Underhall sconces the bare map blew out to cream (11 Dec take); 0.42 lost the grain, this keeps it.
+		mesh.VertexColor = Vector3.new(0.7, 0.64, 0.58)
+		mesh.Parent = p
+		-- grit and dust shed in flight, lit by the hall (smoke texture, never additive)
+		local grit = Instance.new("ParticleEmitter")
+		grit.Name, grit.Texture, grit.Color, grit.LightInfluence, grit.LightEmission = "Grit", SMOKE, ColorSequence.new(DUST), 1, 0
+		grit.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 3.6) })
+		grit.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		grit.Lifetime, grit.Rate, grit.Speed, grit.Drag = NumberRange.new(0.5, 0.9), 45, NumberRange.new(0), 2
+		grit.Enabled, grit.Parent = false, p
+	end
+	(p:FindFirstChildOfClass("SpecialMesh") :: SpecialMesh).Scale = Vector3.one * scale
+	p.Transparency, p.CastShadow, p.Parent = 0, scale >= STONE_SCALE, workspace.CurrentCamera
+	return p
+end
+local function shelve(p: Part)
+	local grit = p:FindFirstChild("Grit") :: ParticleEmitter?
+	if grit then grit.Enabled = false end
+	p.Parent = nil
+	table.insert(rocks, p)
+end
+local function emit(e: ParticleEmitter, n: number) pcall(function() e:Emit(n) end) end -- offline suites' emitters have no Emit
+-- The stone breaks where it lands: lit dust rises and rolls out along the floor, and CHUNKS pieces of it fall inside `radius`.
+local function land(th: Throw, now: number, radius: number)
+	th.Landed = now
+	shelve(th.Stone)
+	local floor = th.To - Vector3.yAxis * STONE_RADIUS
+	for _ = 1, CHUNKS do
+		local up = 18 + math.random() * 8
+		local air = 2 * up / GRAVITY
+		local angle = math.random() * math.pi * 2
+		local reach = (0.45 + 0.5 * math.random()) * radius
+		local scale = 0.2 + 0.12 * math.random() -- agy 11 Dec: smaller read as crumbs, not pieces of the boulder
+		table.insert(th.Chunks, { Part = rock(scale), From = floor + Vector3.yAxis, Air = air, Rest = scale * 5,
+			Velocity = Vector3.new(math.cos(angle) * reach / air, up, math.sin(angle) * reach / air) })
+	end
+	local holder = Instance.new("Part")
+	holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch = "HurlDust", true, false, false, false
+	holder.Transparency, holder.Size, holder.Position = 1, Vector3.new(radius * 0.6, 0.2, radius * 0.6), floor + Vector3.yAxis * 0.5
+	local k = radius / 10
+	-- a thin, short dome and a wide skirt: the centre clears fast over the player's block or deflect (agy 11 Dec)
+	for _, layer in { { "Dome", 8, 35, NumberRange.new(6, 12), 5, 13, 0.9, 1.3 }, { "Skirt", 24, 88, NumberRange.new(20, 30), 3, 9, 1.0, 1.5 } } do
+		local e = Instance.new("ParticleEmitter")
+		e.Name, e.Texture, e.Color, e.LightInfluence, e.LightEmission = layer[1], SMOKE, ColorSequence.new(DUST), 1, 0
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, layer[5] * k), NumberSequenceKeypoint.new(1, layer[6] * k) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(0.4, 0.45), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime, e.Speed, e.SpreadAngle, e.Drag = NumberRange.new(layer[7], layer[8]), layer[4] :: NumberRange, Vector2.new(layer[3], layer[3]), 4
+		e.Rotation, e.RotSpeed, e.Acceleration, e.Rate = NumberRange.new(0, 360), NumberRange.new(-30, 30), Vector3.new(0, 1, 0), 0
+		e.Parent = holder
+		emit(e, layer[2])
+	end
+	holder.Parent = workspace.CurrentCamera
+	Debris:AddItem(holder, 2.5)
+	-- live keys picked by elevenlabs-sfx (11 Dec): GameFeel's ground-rupture level, weighted by Shen's landing; heard further
+	-- than SpatialAudio's 7-120 default, as a 5.8-scale boss's burst (unmeasured). Cairn_BoulderBurst replaces them once uploaded.
+	if Audio then
+		for _, layer in { { "GithubHeavyImpact", 0.9 }, { "ShenLandImpact", 0.7 } } do
+			local sound = Audio.at(layer[1], floor, layer[2])
+			if sound then sound.RollOffMinDistance, sound.RollOffMaxDistance = 20, 220 end
+		end
+	end
+end
+-- Every flying stone and falling chunk, moved once a frame by one connection that ends when none is left.
+function Effects.step(now: number)
+	for i = #throws, 1, -1 do
+		local th = throws[i]
+		if not th.Landed then
+			local at, t = Effects.hurlAt(th.From, th.To, th.Release, th.Impact, now)
+			th.Stone.CFrame = CFrame.new(at) * CFrame.fromAxisAngle(th.Axis, t * 1.5 * math.pi)
+			if t >= 1 then land(th, now, th.Radius) end
+		else
+			local age = now - (th.Landed :: number)
+			for _, c in th.Chunks do
+				local a = math.min(age, c.Air)
+				local at = c.From + c.Velocity * a - Vector3.yAxis * (0.5 * GRAVITY * a * a)
+				c.Part.CFrame = CFrame.new(at + Vector3.yAxis * c.Rest) * CFrame.fromAxisAngle(c.Velocity.Unit, a * 9)
+				c.Part.Transparency = math.clamp((age - (CHUNK_LIFE - 0.5)) / 0.5, 0, 1)
+			end
+			if age >= CHUNK_LIFE then
+				for _, c in th.Chunks do shelve(c.Part) end
+				table.remove(throws, i)
+			end
+		end
+	end
+	if #throws == 0 and stepper then
+		stepper:Disconnect()
+		stepper = nil
+	end
+end
+local function handOf(model: Instance?): Vector3?
+	if not model then return nil end
+	for _, d in model:GetDescendants() do
+		local name = string.lower(d.Name)
+		if string.find(name, "hand", 1, true) and (string.find(name, "right", 1, true) or string.find(name, "[%._]r$")) then
+			if d:IsA("BasePart") then return d.Position elseif d:IsA("Bone") then return d.WorldPosition end
+		end
+	end
+	return nil
+end
+-- A Hurl's landing is fixed when he lets go (ShockwaveLock): the stone leaves his right hand, or the server's own release
+-- point (his root + 3, BossAttackService.letGo) while his throw clip has none, and lands on the floor at the server's impact.
+local function hurl(owner: number, d: { [string]: any }, entity: any)
+	local impact = tonumber(d.impact)
+	if not impact or type(d.x) ~= "number" or type(d.z) ~= "number" or type(d.ox) ~= "number" or type(d.oz) ~= "number" then return end
+	local ground = tonumber(d.y) or 0
+	local cast = (workspace :: any).Raycast
+	if cast then
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { workspace.CurrentCamera, if entity then entity.Model else nil } :: { Instance }
+		local hit = workspace:Raycast(Vector3.new(d.x, ground + 20, d.z), Vector3.new(0, -60, 0), params)
+		if hit then ground = hit.Position.Y end
+	end
+	local from = handOf(entity and entity.Model) or Vector3.new(d.ox, ground + 6, d.oz)
+	local to = Vector3.new(d.x, ground + STONE_RADIUS, d.z)
+	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local th: Throw = { Owner = owner, From = from, To = to, Release = impact - (FLIGHTS[tostring(d.move)] or 1), Impact = impact,
+		Axis = if flat.Magnitude > 0.1 then flat.Unit:Cross(Vector3.yAxis) else Vector3.xAxis, Stone = rock(STONE_SCALE), Radius = tonumber(d.radius) or 10, Chunks = {} }
+	local grit = th.Stone:FindFirstChild("Grit") :: ParticleEmitter?
+	if grit then grit.Enabled = true end
+	table.insert(throws, th)
+	if Audio then Audio.play("GithubWhooshHeavy", th.Stone, 0.55) end -- GameFeel's heavy thrust whoosh level
+	Effects.step(workspace:GetServerTimeNow())
+	local beat = (Run :: any).RenderStepped
+	if not stepper and beat and #throws > 0 then
+		stepper = beat:Connect(function() Effects.step(workspace:GetServerTimeNow()) end)
+	end
+end
+
 local function trackArea(part: Part?, owner: number)
 	if not part then return end
 	hazardAreas[part] = owner
@@ -157,6 +320,14 @@ function Effects.clear(source: number?)
 		if source == nil or owner == source then
 			task.cancel(pending)
 			pendingWaves[pending] = nil
+		end
+	end
+	for i = #throws, 1, -1 do
+		local th = throws[i]
+		if source == nil or th.Owner == source then
+			if not th.Landed then shelve(th.Stone) end
+			for _, c in th.Chunks do shelve(c.Part) end
+			table.remove(throws, i)
 		end
 	end
 	for part, owner in hazardAreas do
@@ -211,6 +382,10 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 	end
 	if wuTeleport and wu then
 		wu.blink(cue, origin, entity, trackArea, hazardAreas)
+		return
+	end
+	if cue.Kind == "ShockwaveLock" then
+		if d.kind == "Hurl" then hurl(cue.Source, d, entity) end
 		return
 	end
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
