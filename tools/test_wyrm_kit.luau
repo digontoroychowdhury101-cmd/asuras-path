@@ -244,7 +244,7 @@ actor(-50, "Boss", V3.new(0, 3, 0), "SlumberingTitan")
 local ok = pcall(Attacks.start, -50, Catalog.Titan[1], P1, { [P1] = true }, now)
 check("a non-Wyrm boss starts without the Wyrm path", ok)
 
--- 9. The client: BossEffects hands every staged Wyrm cue to WyrmEffects, and WyrmEffects draws only azure and white (never red).
+-- 9. The client: BossEffects hands every staged Wyrm cue to WyrmEffects, and WyrmEffects draws white-hot and iron grey (never red, never blue).
 local wyrmCues = {}
 for _, c in cues do if c.Source == WYRM and c.Data.stage ~= nil then table.insert(wyrmCues, c) end end
 local routed = {}
@@ -301,11 +301,38 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
-local red, colours = 0, 0
+-- The thunder's layers (orchestrator, 11 Dec): a dark mass gathering over each ring, dark body and sleeve, a white-hot core
+-- (no flat rays: they read as hard white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to.
+local names = {}
+for _, item in camera:GetDescendants() do names[item.Name] = (names[item.Name] or 0) + 1 end
+local strikesDrawn = names.ThunderBody or 0
+check(string.format("each thunder strike draws its lit gather, ring tell, body, sleeve, core, ash, sky light and a 16-leg bolt; no rays or halo (%d strikes)", strikesDrawn),
+	strikesDrawn >= 1 and names.ThunderSleeve == strikesDrawn and names.ThunderCore == strikesDrawn and names.ThunderRay == nil
+		and (names.ThunderGather or 0) >= strikesDrawn and (names.ThunderGatherGlow or 0) >= strikesDrawn
+		and (names.ThunderTell or 0) >= strikesDrawn and names.ThunderAsh == strikesDrawn and names.BoltHalo == nil
+		and names.SkyLight == strikesDrawn and (names.SkyLamp or 0) >= strikesDrawn and (names.BoltCore or 0) >= 16)
+-- Studio draws a camera-facing beam with the glow disc as a lit rectangle round the disc (11 Dec): the thunder's glows are
+-- particles, and every strip stretches its image once rather than wrapping it every stud (the scorch read as a tiled square).
+local facingGlow, wrapped = 0, 0
+for _, item in camera:GetDescendants() do
+	if item.ClassName == "Beam" then
+		if item.FaceCamera ~= false and item.Texture and string.find(item.Texture, "glow_disc", 1, true)
+			and (item.Name == "ThunderCore" or item.Name == "ThunderGatherGlow") then facingGlow += 1 end
+		if item.Name == "Burn" or item.Name == "Scar" then
+			if not string.find(tostring(item.TextureMode), "Stretch", 1, true) then wrapped += 1 end
+		end
+	end
+end
+check(string.format("the thunder's core and gather glows are particles, not camera-facing glow beams; the scorch stretches once (%d, %d)",
+	facingGlow, wrapped), facingGlow == 0 and wrapped == 0 and (names.Burn or 0) >= 1)
+-- Skarn's lightning is white-hot with iron-grey arcs, never blue (BOSS_SHEETS 6, orchestrator ruling 10 Dec): no colour
+-- may lean red, and none may lean blue by more than the cool cast of iron.
+local red, blue, colours = 0, 0, 0
 local function judge(c)
 	if c == nil then return end -- an emitter colour never set reads nil in Lune
 	colours += 1
 	if c.R > c.B + 1e-3 then red += 1 end
+	if c.B - c.R > 0.08 then blue += 1 end
 end
 for _, item in camera:GetDescendants() do
 	if item:IsA("BasePart") then judge(item.Color) end
@@ -314,7 +341,18 @@ for _, item in camera:GetDescendants() do
 	end
 	if item:IsA("PointLight") or item:IsA("SpotLight") then judge(item.Color) end
 end
-check(string.format("every Wyrm effect colour is azure or white, never red (%d colours)", colours), colours > 20 and red == 0)
+check(string.format("every Wyrm effect colour is white-hot, iron or storm grey, never red (%d colours)", colours), colours > 20 and red == 0)
+check(string.format("no Wyrm effect colour is blue (%d of %d)", blue, colours), blue == 0)
+
+-- Photosensitivity (EffectsPreference, test_photosensitivity D): no arc re-cuts on a frame clock, nothing flickers on a
+-- fast sine, and every PointLight brightness is eased (smooth) rather than a step or an exponential spike.
+do
+	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
+	local fastCut = string.find(source, "math%.floor%([^)]*%*%s*%d+%)%s*%%%s*%d+%]") ~= nil -- e.g. TEX.Bolt[1 + floor(t * 24) % 3]
+	local flicker = string.find(source, "math%.sin%(%s*[%w_]+%s*%*%s*%d") ~= nil -- e.g. sin(age * 43)
+	local spike = string.find(source, "Brightness = [^%c]*math%.exp") ~= nil
+	check("no Wyrm arc re-cuts on a frame clock, flickers or spikes a light (photosensitivity)", not fastCut and not flicker and not spike)
+end
 
 -- 10. TIMING_CONTRACT 5.6 presentation (rows 16, 18, 19), all keyed to each cue's impact on the server clock.
 local function drawn(name: string): Instance?
@@ -326,6 +364,11 @@ local function shown(root: Instance?): boolean
 	if not root then return false end
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 1 then return true end
+		if p:IsA("Beam") and p.Transparency then
+			for _, k in p.Transparency.Keypoints do if (if type(k) == "number" then k else k.Value) < 1 then return true end end -- the shim keeps NumberSequence.new(n) as {n}
+		end
+		if p:IsA("ParticleEmitter") and (p.Rate or 0) > 0 then return true end
+		if p:IsA("PointLight") and (p.Brightness or 0) > 0 then return true end
 	end
 	return false
 end
