@@ -895,7 +895,6 @@ do
 	-- A stock swing's whoosh leads its contact frame by 0.1 s on the clock, read on the clip's own clock.
 	reset()
 	feelState.Entities = { actors[1] }
-	actors[1].Snapshot.Weapon = "Jian_Sword"
 	local light = Trajectories.forFighter("Jian_L1", nil)
 	local lead = 0.1 * light.ClipContact / light.Startup
 	animations.Swings[own] = { Move = "Jian_L1", Clip = light.ClipContact - lead - 0.01, Key = "Jian_L1#s1" }
@@ -919,7 +918,6 @@ do
 	animations.Swings[own] = nil
 	feel:Update(1 / 60)
 	feelState.Entities = nil
-	actors[1].Snapshot.Weapon = "Jian"
 
 	-- The release whoosh and who owns it.
 	reset()

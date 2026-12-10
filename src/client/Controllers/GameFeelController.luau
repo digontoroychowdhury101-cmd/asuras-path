@@ -150,7 +150,7 @@ local function swipe(self: GameFeel, entity: any)
  local contact=data.ClipContact
  if watch.Fired or clip>=contact or clip<contact-SWIPE_LEAD*contact/data.Startup then return end
  watch.Fired=true
- local weapon=entity.Snapshot and Weapons.getById(entity.Snapshot.Weapon)
+ local weapon=entity.Snapshot and Weapons.Weapons[entity.Snapshot.Weapon] -- snapshots carry the weapon type
  local found=weapon and Weapons.findMove(weapon,move)
  local sound=SWIPES[found and found.Kind or ""] or SWIPES.Heavy
  local previous=self.Releases[entity.Model]
