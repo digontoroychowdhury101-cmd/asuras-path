@@ -116,9 +116,12 @@ class Clip:
     def solve(self, c):
         """Controls -> (local Transforms, world frames, diagnostics)."""
         local = {}
-        root_R = rig.euler(c["rootR"])
+        # rootR and chest pitch: positive folds him forward, as every pose in the library was written. rig.euler is
+        # CFrame.Angles, whose positive X tips +Y toward +Z (behind him), so the pitch is negated here (9 Dec re-sign:
+        # the guard leaned 8 degrees back and Strike's cut 20). The neck keeps rig.euler's sign.
+        root_R = rig.euler(forward(c["rootR"]))
         local["LowerTorso"] = rig.frame(root_R, c["root"])
-        local["UpperTorso"] = rig.frame(rig.euler(c["chest"]))
+        local["UpperTorso"] = rig.frame(rig.euler(forward(c["chest"])))
         world = rig.fk(local)
         # head: blend a stabilised look-at with the chest-relative neck pose
         neck_local = rig.euler(c["neck"])
@@ -566,6 +569,11 @@ def step_arc(a, b, u, out):
     arc = min(0.35, 0.45 * dist + 0.08) * math.sin(math.pi * u)
     pitch = -14 * math.sin(math.pi * min(1.0, u * 1.6)) if u < 0.62 else 0.0
     return (out[0], out[1], out[2] + arc, out[3], out[4] + pitch)
+
+
+def forward(e):
+    """A torso euler (pitch, yaw, roll) written positive-forward, as rig.euler wants it (positive tips back)."""
+    return (-e[0], e[1], e[2])
 
 
 def merged(*dicts, **kw):

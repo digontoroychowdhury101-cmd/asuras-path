@@ -1,0 +1,188 @@
+"""Hester's lacquered mask: shape only (pure Python, no bpy), shared by build_masks.py (Blender) and check_fit.py (numpy).
+
+Frame is glTF (x her left, y up, z forward), rig units. From the forward ray grid over the P1 glb (10 Dec): visible face
+skin x 0.02..0.09, chin y 0.59, nose tip z 0.14 at y 0.62, fringe z 0.12-0.13, bead strings z 0.17-0.18 down to y 0.60.
+Phase 2 (Vow Unmade, P2 glb): no hat or beads; her face is hair standing out to z 0.18-0.21, with a red mouth
+(canon) recessed at x -0.03..0.02, y 0.63-0.66, z 0.14-0.16. The mask breaks at the transform (orchestrator, 10 Dec):
+P2's face shows only a red mouth in the parted hair (y 0.63-0.66), higher on the head than P1's; P2 wears the upper
+remnant (brow and eyes) on its own shell, raised to that face and proud of the hair, broken off above the mouth.
+u, v run -1..1 across the mask's half-width and half-height."""
+import math
+
+FITS = {  # centre, half-sizes, and the ellipsoid shell (front at AXIS_Z + RZ on the centre line)
+    "p1": dict(FACE_X=0.055, CY=0.645, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.098, RX=0.062, RY=0.115, RZ=0.056),
+    "p2": dict(FACE_X=-0.005, CY=0.681, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.163, RX=0.062, RY=0.115, RZ=0.060),
+}
+FIT = "p1"
+FACE_X, CY, HALF_W, HALF_H, AXIS_Z, RX, RY, RZ = (FITS["p1"][k] for k in ("FACE_X", "CY", "HALF_W", "HALF_H", "AXIS_Z", "RX", "RY", "RZ"))
+THICK = 0.005
+
+
+def use_fit(name):
+    """Rebind the module's fit (p1: the whole mask under the beads; p2: the broken remnant)."""
+    global FIT
+    FIT = name
+    globals().update(FITS[name])
+
+
+def kept(u, v):
+    """P2 keeps the part of the mask above a jagged break that runs over the mouth and drops down her right cheek
+    (glTF x < 0): about two fifths of it. P1 keeps everything."""
+    if FIT == "p1":
+        return True
+    line = 0.02 + 0.45 * u + 0.07 * math.sin(u * 13.0) + 0.04 * math.sin(u * 31.0 + 1.3)
+    return v > line
+RINGS, SPOKES = 70, 240          # polar grid for the design renders (the shipped mesh bakes the relief to a normal map)
+DESIGNS = ("A", "B", "C")
+
+
+def g(x, s):
+    return math.exp(-(x / s) ** 2)
+
+
+def outline(u, v):
+    """> 0 inside the face oval: a broad brow, a narrower chin."""
+    k = 2.0 if v >= 0 else 2.0 + 0.9 * (-v)
+    return 1 - (abs(u) ** k + abs(v) ** 2.2)
+
+
+def rim_radius(a):
+    """Distance from the centre to the outline along angle a (u = r cos a, v = r sin a)."""
+    lo, hi = 0.0, 1.5
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        if outline(mid * math.cos(a), mid * math.sin(a)) > 0:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def shell_z(x, y):
+    u, v = (x - FACE_X) / RX, (y - CY) / RY
+    return AXIS_Z + RZ * math.sqrt(max(1 - u * u - v * v, 0.0))
+
+
+def almond(u, v, cx, cy, w, h, tilt=0.0):
+    """> 0 inside an almond (eye shape), 1 at its middle."""
+    du = u - cx
+    t = du / w
+    if abs(t) >= 1:
+        return -1.0
+    half = h * (1 - t * t) ** 0.9
+    return 1 - abs(v - cy - tilt * du) / half if half > 1e-6 else -1.0
+
+
+def anatomy(u, v):
+    """The carved face every design shares, in rig units off the shell: brow ridge, sockets, nose, cheekbones, lips, chin."""
+    h = 0.0
+    for s in (-1, 1):
+        h += 0.0040 * g(v - 0.30 - 0.10 * (abs(u) - 0.35), 0.07) * g(u - 0.36 * s, 0.30)   # brow ridge
+        h -= 0.0050 * g(u - 0.36 * s, 0.17) * g(v - 0.10, 0.11)                              # eye socket
+        h += 0.0030 * g(u - 0.50 * s, 0.16) * g(v + 0.18, 0.14)                              # cheekbone
+        h += 0.0018 * g(u - 0.13 * s, 0.05) * g(v + 0.25, 0.05)                              # nostril wing
+    nose = max(0.0, min(1.0, (0.28 - v) / 0.50))                                             # bridge to tip
+    h += 0.0125 * nose ** 1.6 * g(u, 0.07 + 0.04 * nose) * (1 if v > -0.24 else g(v + 0.24, 0.05))
+    h += 0.0035 * g(u, 0.22) * g(v + 0.47, 0.045) + 0.0040 * g(u, 0.20) * g(v + 0.58, 0.05)  # upper, lower lip
+    h -= 0.0020 * g(u, 0.20) * g(v + 0.525, 0.012)                                           # the line between
+    h += 0.0030 * g(u, 0.25) * g(v + 0.80, 0.10)                                             # chin
+    return h
+
+
+def lids(u, v, s, amp, tilt):
+    """A closed, domed eyelid inside the socket, downcast: its height and the almond's inside-ness."""
+    e = almond(u, v, 0.36 * s, 0.08, 0.24, 0.10, tilt=tilt * s)
+    return (amp * e ** 0.5 if e > 0 else 0.0), e
+
+
+def segment_dist(u, v, a0, b0, a1, b1):
+    du, dv = a1 - a0, b1 - b0
+    t = max(0.0, min(1.0, ((u - a0) * du + (v - b0) * dv) / (du * du + dv * dv)))
+    return math.hypot(u - a0 - t * du, v - b0 - t * dv)
+
+
+def design(kind, u, v):
+    """Height off the shell and a region tag for one point of the front."""
+    h, tag = anatomy(u, v), "lacquer"
+    if almond(u, v, 0, -0.525, 0.22, 0.10) > 0:
+        tag = "lip"
+    for s in (-1, 1):
+        if kind == "A":     # Sealed Seer: carved cinnabar; lids closed and calm, a black lacquer lash crescent along each,
+            dh, e = lids(u, v, s, 0.0035, -0.18)  # gilt-edged; brows that fall softly at the outer end (grief, not anger)
+            if e > 0:
+                h += dh
+                if v < 0.08 - 0.18 * s * (u - 0.36 * s) - 0.04 * e:
+                    tag = "eye"
+            elif e > -0.18 and v < 0.08 - 0.18 * s * (u - 0.36 * s):
+                tag = "gilt"
+            b = almond(u, v, 0.38 * s, 0.33 - 0.10 * (abs(u) - 0.38) ** 2 * 4, 0.30, 0.040, tilt=-0.12 * s)
+            if b > 0:
+                h, tag = h + 0.0010, "brow"
+        elif kind == "B":   # Starless Gaze: black lacquer; wide blind eyes of polished bone in gilt rims; gilt star
+            e = almond(u, v, 0.36 * s, 0.09, 0.27, 0.12, tilt=-0.10 * s)  # lines down the cheeks, ending at bone studs
+            if e > 0:
+                h, tag = h - 0.0015 + 0.0028 * e ** 0.6, "bone"
+            elif almond(u, v, 0.36 * s, 0.09, 0.31, 0.155, tilt=-0.10 * s) > 0:
+                h, tag = h - 0.0008, "gilt"
+            if min(segment_dist(u, v, 0.30 * s, -0.12, 0.46 * s, -0.42), segment_dist(u, v, 0.46 * s, -0.42, 0.70 * s, -0.30)) < 0.016:
+                h, tag = h - 0.0006, "gilt"
+            if math.hypot(u - 0.46 * s, v + 0.42) < 0.035:
+                tag = "bone"
+        else:               # C: pale lacquer; a cinnabar wash over closed eyes, gilt lash lines, cinnabar tear lines
+            dh, e = lids(u, v, s, 0.0030, -0.10)
+            if e > 0:
+                h += dh
+            if almond(u, v, 0.37 * s, 0.11, 0.30, 0.13, tilt=0.08 * s) > 0 and e <= 0.0:
+                tag = "wash"   # a thin cinnabar shadow round each lid, as on a carved temple mask, not a painted mask
+            if -0.15 < e <= 0 and v < 0.10:
+                tag = "gilt"
+            if abs(u - 0.33 * s) < 0.010 and -0.32 < v < -0.02:
+                h, tag = h - 0.0006, "tear"
+    if kind == "C":         # the broken wheel on the brow: rim, eight spokes, hub; one arc of it missing
+        r = math.hypot(u, v - 0.62) / 0.16
+        if r < 1.0:
+            a = math.atan2(v - 0.62, u)
+            spoke = abs(((a * 8 / (2 * math.pi)) % 1) - 0.5) > 0.40
+            if (r > 0.80 or (spoke and r < 0.8) or r < 0.20) and not (-0.4 < a < 0.6):
+                h, tag = h + 0.0015, "gilt"
+    if kind == "A" and abs(u - 0.20 - 0.05 * math.sin(v * 9)) < 0.018 and -0.15 < v < 0.95 and almond(u, v, 0.36, 0.08, 0.30, 0.16) < 0:
+        h, tag = h - 0.0005, "repair"   # an old crack, mended in gilt, that skirts the left eye
+    if outline(u, v) < 0.07:            # the turned rim: a black lacquer lip with a gilt bead just inside it
+        h += 0.0012
+        tag = "edge"
+    elif outline(u, v) < 0.10:
+        tag = "gilt"
+    return h, tag
+
+
+def grid(kind):
+    """Polar grid: rows of (front xyz, back xyz, tag) or None where broken away; RINGS + 1 rings of SPOKES points."""
+    pts = []
+    for i in range(RINGS + 1):
+        row = []
+        for j in range(SPOKES):
+            a = 2 * math.pi * j / SPOKES
+            r = rim_radius(a) * (i / RINGS) * 0.999
+            u, v = r * math.cos(a), r * math.sin(a)
+            x, y = FACE_X + u * HALF_W, CY + v * HALF_H
+            z = shell_z(x, y)
+            dh, tag = design(kind, u, v)
+            row.append(((x, y, z + dh), (x, y, z - THICK), tag) if kept(u, v) else None)
+        pts.append(row)
+    return pts
+
+
+if __name__ == "__main__":  # self-check: relief inside its budget, every design has its regions
+    for k in DESIGNS:
+        for fit in FITS:
+            use_fit(fit)
+            p = [q for row in grid(k) for q in row if q]
+            hs = [f[2] - shell_z(f[0], f[1]) for f, _, _ in p]
+            tags = {}
+            for _, _, t in p:
+                tags[t] = tags.get(t, 0) + 1
+            share = len(p) / ((RINGS + 1) * SPOKES)
+            assert max(hs) < 0.02 and min(hs) > -0.01, (k, max(hs), min(hs))
+            assert "edge" in tags and ("lip" in tags) == (fit == "p1"), (k, fit, tags)   # P2's remnant shows no second mouth
+            assert (fit == "p1" and share == 1) or 0.3 < share < 0.6, (k, fit, share)
+            print(k, fit, "kept %.2f relief %.4f..%.4f" % (share, min(hs), max(hs)), tags)

@@ -55,7 +55,7 @@ def yawdir(deg, pitch=0.0):
 
 
 # ------------------------------------------------------------------------------------------------ key poses
-GUARD_GRIP = (1.0, -0.6, -0.1)
+GUARD_GRIP = (1.0, -0.6, -0.4)  # 0.3 further forward since the 9 Dec re-sign: the chest now leans toward the haft
 GUARD = dict(root=(0.05, -0.34, 0.06), rootR=(3, -30, 0), chest=(6, -26, 0), neck=(0, 0, 0), lookW=0.9,
              grip=GUARD_GRIP, dir=aim(GUARD_GRIP, (-0.35, 1.25, -8.6)), edge=(0.3, 1, 0), roll=0,
              s=-1.6, sMin=-2.6, sMax=-0.7, lroll=0, lfree=0.0, larm=(4, 0, -6), lfore=(10, 0, 0), lhand=(0, 0, 0),
@@ -180,7 +180,7 @@ def oath_layer(c, t, clip):
     c = dict(c)
     c["root"] = (c["root"][0], c["root"][1] - 0.12, c["root"][2] + 0.02)
     c["chest"] = (c["chest"][0] + 3, c["chest"][1], c["chest"][2])
-    c["neck"] = (c["neck"][0] + 3, c["neck"][1], c["neck"][2])
+    c["neck"] = (c["neck"][0] - 3, c["neck"][1], c["neck"][2])  # the neck keeps rig.euler's sign: negative dips the head
     g = c["grip"]
     c["grip"] = (g[0], g[1] - 0.12, g[2] + 0.02)  # the hands move with the centre (held up, the wrists break over)
     c["s"] = min(c["sMax"], c["s"] + 0.3)
@@ -228,7 +228,9 @@ def strike():
     follow = at(cut, dir=yawdir(55, -8), chest=(16, 26, 0), rootR=(6, 4, 0), grip=(0.35, -0.3, -0.8), edge=(-0.6, -0.2, 0.8))
     return Clip(key_name("Strike"), 1.2, [
         (0.0, GUARD, "inout"), (0.32, raise_, "out"), (0.40, at(raise_, chest=(-6, -38, 0)), "inout"),
-        (0.46, {"grip": (1.0, -0.05, -0.75)}, "in"), (0.50, cut, "out"),  # hands drive forward as the blade drops (0.62, follow, "out"),
+        (0.46, {"grip": (1.0, -0.05, -0.75)}, "in"),
+        (0.48, {"grip": (0.8, -0.22, -0.86), "chest": (4, -14, 0)}, "linear"),  # breakdown: since the 9 Dec re-sign the chest folds forward into the cut, which popped the hand
+        (0.50, cut, "out"),  # hands drive forward as the blade drops (0.62, follow, "out"),
         (0.82, {"grip": (0.8, -0.15, -0.75), "dir": yawdir(30, 70)}, "inout"),  # back up and over
         (1.2, GUARD, "inout"),
     ], contacts=(0.5,), group="Resolver", action="Strike", preview=(0, 0.32, 0.5, 0.62, 1.2),
@@ -242,22 +244,22 @@ def pursuit():
     """BossTactics gap closer (Kind Leap, Motion Lunge, windup 1.0, radius 18): a leaping overhead chop. Strike's raise
     and cut, given a crouch, a bound and a landing; contact 1.0 s. The server holds him until Depart (0.6 s)."""
     d = DEPART["Pursuit"]
-    raise_ = pose(root=(0.05, -0.3, 0.12), rootR=(2, -36, 0), chest=(-4, -34, 0), grip=(0.95, 0.65, 0.35),
+    raise_ = pose(root=(0.05, -0.3, 0.12), rootR=(-2, -36, 0), chest=(4, -34, 0), grip=(0.95, 0.65, 0.35),
                   dir=yawdir(-30, 62), edge=(0, 0, -1), s=-1.3, lelb=(-0.6, -1, 0.3))
-    # pitch: positive tips him back (Rx turns +Y toward +Z, behind him), negative folds him forward
-    gather = at(raise_, root=(0.06, -0.66, 0.2), rootR=(-4, -34, 0), chest=(-8, -36, 0))
-    load = at(gather, root=(0.06, -0.76, 0.26), chest=(-12, -38, 0))
-    apex = at(raise_, root=(0.05, -0.42, 0.1), rootR=(4, -36, 0), chest=(8, -38, 0))  # arched, blade high
-    cut = pose(root=(0.0, -0.62, -0.2), rootR=(-8, -12, 0), chest=(-10, 4, 0), grip=(0.78, -0.4, -1.1),
+    # pitch: positive folds him forward, negative arches him back (clip.forward negates it for rig.euler)
+    gather = at(raise_, root=(0.06, -0.72, 0.2), rootR=(4, -34, 0), chest=(10, -36, 0), dir=yawdir(-30, 70))
+    load = at(gather, root=(0.06, -0.86, 0.26), chest=(16, -38, 0), dir=yawdir(-30, 76))  # blade cocked further back
+    apex = at(raise_, root=(0.05, -0.42, 0.1), rootR=(-4, -36, 0), chest=(-8, -38, 0))  # arched, blade high
+    cut = pose(root=(0.0, -0.62, -0.2), rootR=(8, -12, 0), chest=(10, 4, 0), grip=(0.78, -0.4, -1.1),
                dir=yawdir(10, -8), edge=(-0.4, -1, 0), s=-1.2)
-    absorb = at(cut, root=(0.0, -0.7, -0.22), chest=(-12, 6, 0))
+    absorb = at(cut, root=(0.0, -0.7, -0.22), chest=(12, 6, 0))
     keys = [(0.0, GUARD, "inout"), (0.30, gather, "inout"), (0.52, load, "inout"),
             (d, at(load, root=(0.06, -0.7, 0.22)), "in"),                  # the server lets go: legs fire
             (d + 0.2, apex, "out"),                                         # airborne, arched, blade high
-            (0.94, {"grip": (1.0, -0.05, -0.75), "chest": (-4, -20, 0), "root": (0.03, -0.5, -0.05)}, "in"),
+            (0.94, {"grip": (1.0, -0.05, -0.75), "chest": (4, -20, 0), "root": (0.03, -0.5, -0.05)}, "in"),
             (1.0, cut, "snap"),                                             # IMPACT: lands on the chop
             (1.12, absorb, "out"),
-            (1.40, {"grip": (0.8, -0.15, -0.75), "dir": yawdir(30, 70), "chest": (-2, -14, 0)}, "inout"),  # back up and over
+            (1.40, {"grip": (0.8, -0.15, -0.75), "dir": yawdir(30, 70), "chest": (2, -14, 0)}, "inout"),  # back up and over
             (1.62, at(GUARD, root=(0.04, -0.44, 0.02)), "inout"), (1.9, GUARD, "inout")]
     G_L, G_R = GUARD["lf"], GUARD["rf"]
     plant = foot(G_L, dz=-0.6)
@@ -283,19 +285,21 @@ def lightning_spear():
     """Three perilous thrusts: windup 0.8 s, impacts 0.8 / 1.5 / 2.2 s (Interval 0.7). Counter: Deflect."""
     def coil(depth=0.0):
         g = (0.95, -0.55, 0.55 + depth)
-        return pose(root=(0.06, -0.52, 0.18), rootR=(-2, -36, 0), chest=(-6, -30, 0), grip=g,
+        return pose(root=(0.06, -0.58, 0.18), rootR=(2, -36, 0), chest=(9, -30, 0), grip=g,
                     dir=aim(g, (0.1, 0.55, -8.6)), edge=(0, 1, 0), s=-2.3, sMin=-2.7, sMax=-1.0)
 
     def thrust(depth, aim_y, drop=0.0):
-        g = (0.55, -0.58 - drop, -1.4 - depth)  # the hips drive the thrust; hands low and long so the haft runs under the ribs
+        # the hips drive the thrust; hands low and long so the haft runs under the ribs (0.2 further out since the 9 Dec
+        # re-sign: the forward lean brings the ribs down onto a haft on the centre line)
+        g = (0.75, -0.58 - drop, -1.4 - depth)
         # the pelvis pitches forward; the chest stays upright over the haft (a forward fold lays the ribs on it)
-        return pose(root=(0.0, -0.66, -0.4 - depth * 0.25), rootR=(-4, -18, 0), chest=(4, -14, 0), grip=g,
+        return pose(root=(0.0, -0.66, -0.4 - depth * 0.25), rootR=(4, -18, 0), chest=(-4, -14, 0), grip=g,
                     dir=aim(g, (0.0, aim_y, -10.0)), edge=(0, 1, 0), s=-0.9, sMin=-2.7, sMax=-0.75,
                     lf=foot(GUARD["lf"], dz=-0.6 - depth * 0.5), rf=foot(GUARD["rf"], pitch=-12))
 
     def recoil(y=0.0):
         g = (0.9, -0.55 + y, 0.2)
-        return at(coil(), root=(0.05, -0.56, 0.06), grip=g, dir=aim(g, (0.1, 0.95 + y, -8.6)), chest=(-4, -26, 0),
+        return at(coil(), root=(0.05, -0.56, 0.06), grip=g, dir=aim(g, (0.1, 0.95 + y, -8.6)), chest=(4, -26, 0),
                   s=-2.0, lf=foot(GUARD["lf"], dz=-0.6))
 
     d = DEPART["LightningSpear"]
@@ -303,16 +307,16 @@ def lightning_spear():
         (0.0, GUARD, "inout"),
         (0.30, coil(), "inout"),                                        # point aligned, stance compressed
         (d, at(coil(0.12), root=(0.06, -0.6, 0.22)), "inout"),          # loaded: the server lets go here
-        (d + 0.2, at(coil(0.12), root=(0.04, -0.44, 0.1), chest=(-4, -28, 0)), "out"),  # airborne, point level
-        (0.68, at(coil(0.12), root=(0.03, -0.52, 0.0), chest=(-7, -24, 0)), "inout"),  # the thrust gets 0.12 s
-        (0.80, at(thrust(0.04, 0.5), chest=(9, -14, 0)), "snap"),  # IMPACT 1 (throat), lands on the front foot
+        (d + 0.2, at(coil(0.12), root=(0.04, -0.44, 0.1), chest=(4, -28, 0)), "out"),  # airborne, point level
+        (0.68, at(coil(0.12), root=(0.03, -0.52, 0.0), chest=(7, -24, 0)), "inout"),  # the thrust gets 0.12 s
+        (0.80, at(thrust(0.04, 0.5), chest=(-9, -14, 0)), "snap"),  # IMPACT 1 (throat), lands on the front foot
         (0.96, recoil(), "out"),
         (1.30, coil(0.12), "inout"),
-        (1.50, at(thrust(0.08, 0.05), chest=(9, -14, 0)), "snap"),  # IMPACT 2 (belly); chest upright over the flatter haft
+        (1.50, at(thrust(0.08, 0.05), chest=(-9, -14, 0)), "snap"),  # IMPACT 2 (belly); chest upright over the flatter haft
         (1.66, recoil(-0.05), "out"),
         (2.00, at(coil(0.2), root=(0.06, -0.6, 0.22)), "inout"),
         (2.20, thrust(0.3, 0.45), "snap"),                              # IMPACT 3, full lunge
-        (2.42, at(thrust(0.3, -0.5), chest=(-4, -12, 0)), "out"),       # over-extended: blade dips
+        (2.42, at(thrust(0.3, -0.5), chest=(4, -12, 0)), "out"),       # over-extended: blade dips
         (2.66, thrust(0.2, -0.45), "inout"),
         (2.82, at(GUARD, root=(0.05, -0.42, 0.0)), "inout"),
         (3.00, GUARD, "inout"),
@@ -352,31 +356,36 @@ def lightning_spear():
 def thunder_quickstep():
     """Advancing charge (ShieldCharge kind, Motion Lunge): windup 1.0 s, contact 1.0 s. Counter: Evade."""
     low_g = (1.15, -0.95, 0.75)
-    low = pose(root=(0.1, -0.78, 0.25), rootR=(-2, -44, 0), chest=(-14, -30, 0), grip=low_g,
+    low = pose(root=(0.1, -0.78, 0.25), rootR=(2, -44, 0), chest=(14, -30, 0), grip=low_g,
                dir=aim(low_g, (4.0, -2.4, 7.0)), edge=(0, 0, -1), s=-1.1, sMax=-0.7, lfree=1.0,
                larm=(30, 0, -25), lfore=(40, 0, 0), lhand=(0, 0, 0),
                lf=foot(GUARD["lf"], dx=-0.1, dz=-0.1), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-10))
-    load = at(low, root=(0.12, -0.84, 0.32), chest=(-18, -32, 0), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-22))
-    drive = at(low, root=(0.0, -0.7, -0.35), rootR=(-2, -30, 0), chest=(-20, -22, 0),
+    load = at(low, root=(0.12, -0.84, 0.32), chest=(18, -32, 0), rf=foot(GUARD["rf"], dx=0.1, dz=0.25, pitch=-22))
+    drive = at(low, root=(0.0, -0.7, -0.35), rootR=(2, -30, 0), chest=(20, -22, 0),
                grip=(1.0, -0.85, 0.35), dir=aim((1.0, -0.85, 0.35), (3.5, -2.0, 6.0)))
     hit_g = (0.35, -0.2, -1.05)
     # the rising diagonal finish uncoils up and back: the fold of the approach and flight opens out on the cut
-    hit = pose(root=(-0.05, -0.62, -0.3), rootR=(6, 8, 0), chest=(8, 22, -4), grip=hit_g,
+    hit = pose(root=(-0.05, -0.62, -0.3), rootR=(-6, 8, 0), chest=(-8, 22, -4), grip=hit_g,
                dir=unitv(-0.5, 0.48, -0.72), edge=(-0.55, 0.6, 0.55), s=-1.2, sMax=-0.7, lfree=0.0)
-    follow = at(hit, chest=(4, 34, -6), grip=(0.05, 0.1, -0.85), dir=unitv(-0.8, 0.5, -0.33), edge=(-0.4, 0.4, 0.8))
-    stop = at(GUARD, root=(0.05, -0.55, 0.0), chest=(-4, -20, 0))
+    # 0.1 further forward since the 9 Dec re-sign: the turned chest leans toward the haft
+    follow = at(hit, chest=(-4, 34, -6), grip=(0.05, 0.1, -0.95), dir=unitv(-0.8, 0.5, -0.33), edge=(-0.4, 0.4, 0.8))
+    stop = at(GUARD, root=(0.05, -0.55, 0.0), chest=(4, -20, 0))
     # the blade rises and goes over (shaft upright beside the right hip) on its way to trailing behind: a polearm
     # this long cannot swing through the side without its butt crossing the body
     swing_g = (1.3, -0.35, -0.3)
     swing = at(low, grip=swing_g, dir=unitv(0.12, 1.0, 0.15), edge=(0, 0, -1), root=(0.06, -0.5, 0.1),
-               chest=(-2, -20, 0), lfree=0.7)
+               chest=(2, -20, 0), lfree=0.7)
     d = DEPART["ThunderQuickstep"]
     keys = [(0.0, GUARD, "inout"), (0.16, swing, "inout"), (0.33, low, "out"), (0.52, load, "inout"),
             (d, at(load, root=(0.1, -0.8, 0.26)), "in"),             # the server lets go: rear leg fires
+            (0.76, {"grip": (1.5, -0.95, 0.22)}, "inout"),           # hand out: the butt met his belly
             (d + 0.22, drive, "out"),                                 # airborne, centre low and forward
             (0.92, {"lfree": 0.0}, "inout"),
             # the trailing blade rises upright beside his right shoulder (butt down by the hip), not over his head
-            (0.94, {"grip": (1.15, -0.45, -0.6), "dir": unitv(0.35, 0.92, -0.15), "edge": (0, 0, -1)}, "in"),
+            # (the elbow tucks down behind the rising haft, so the wrist does not break as the blade flips up; since
+            # the 9 Dec re-sign)
+            (0.94, {"grip": (1.15, -0.45, -0.6), "dir": unitv(0.35, 0.92, -0.15), "edge": (0, 0, -1),
+                    "relb": (0.4, -0.7, 1.0)}, "in"),
             (1.0, hit, "snap"), (1.16, follow, "out"), (1.45, stop, "inout"), (1.8, GUARD, "inout")]
     # from the guard stance he settles low (two small steps) and loads the rear foot; both feet leave at Depart, the
     # right foot comes through in the air and lands in front on the cut, the left lands a beat later
@@ -405,11 +414,11 @@ def thunder_quickstep():
 
 def transform():
     """Oath of the Fallen: 2.0 s BossDuo cinematic state; Enrage shot 1.1 s + 0.35 s blend; Action4."""
-    lowered_g = (0.95, -0.85, -0.45)
+    lowered_g = (1.2, -0.85, -0.6)  # out and forward since the 9 Dec re-sign: the turning chest met the butt
     ack = pose(root=(0.02, -0.22, 0.05), rootR=(0, -18, 0), chest=(4, -10, 0), lookW=0.0, neck=(-14, 48, 0),
                grip=lowered_g, dir=aim(lowered_g, (0.6, -3.0, -7.2)), edge=(0, 1, 0), s=-1.5)
     bow = at(ack, neck=(-24, 30, 0), chest=(10, -6, 0))
-    grip_g = (0.85, -0.7, -0.5)
+    grip_g = (1.0, -0.7, -0.7)  # out and forward since the 9 Dec re-sign: the forward-leaning chest met the butt
     tighten = pose(root=(0.05, -0.6, 0.1), rootR=(4, -24, 0), chest=(12, -18, 0), lookW=0.6, neck=(-6, 0, 0),
                    grip=grip_g, dir=aim(grip_g, (0.0, -1.4, -8.4)), edge=(0, 1, 0), s=-1.1,
                    lf=foot(GUARD["lf"], dx=-0.15, dz=-0.1), rf=foot(GUARD["rf"], dx=0.1))
@@ -420,7 +429,7 @@ def transform():
     surge = at(gather, chest=(-7, -6, 0), root=(0.03, -0.56, 0.05))
     ready = at(GUARD, root=(0.05, -0.48, 0.08), chest=(11, -26, 0))
     keys = [(0.0, GUARD, "inout"), (0.3, ack, "inout"), (0.62, bow, "inout"),
-            (0.82, {"grip": (1.05, -0.65, -0.8)}, "inout"),  # the haft rises in front of him, not through his chest
+            (0.82, {"grip": (1.15, -0.65, -0.85)}, "inout"),  # the haft rises in front of him, not through his chest
             (0.95, tighten, "inout"),
             (1.25, gather, "inout"), (1.52, surge, "inout"), (1.66, at(ready, chest=(14, -24, 0)), "snap"),
             (2.0, ready, "settle")]
@@ -438,17 +447,17 @@ def transform():
 def iron_charge():
     """Inherited from the Iron Bull on the oath: windup 1.5 s, contact 1.5 s (ShieldCharge, Lunge). Counter: Evade."""
     bar_g = (1.05, -0.45, -0.95)
-    bar = pose(root=(0.05, -0.72, 0.2), rootR=(-6, -14, 0), chest=(-14, -8, 0), grip=bar_g,
+    bar = pose(root=(0.05, -0.72, 0.2), rootR=(6, -14, 0), chest=(14, -8, 0), grip=bar_g,
                dir=unitv(-1, 0.06, -0.12), edge=(0, 0, -1), s=-2.2, sMin=-2.6, sMax=-1.4,
                lf=foot(GUARD["lf"], dx=-0.1), rf=foot(GUARD["rf"], dz=0.2, pitch=-14))
-    brace = at(bar, root=(0.05, -0.8, 0.3), chest=(-18, -10, 0), rf=foot(GUARD["rf"], dz=0.2, pitch=-24))
-    ram = at(bar, root=(0.0, -0.66, -0.4), chest=(-22, -4, 0), grip=(0.95, -0.4, -1.65), rootR=(-8, -6, 0))
+    brace = at(bar, root=(0.05, -0.8, 0.3), chest=(18, -10, 0), rf=foot(GUARD["rf"], dz=0.2, pitch=-24))
+    ram = at(bar, root=(0.0, -0.66, -0.4), chest=(22, -4, 0), grip=(0.95, -0.4, -1.65), rootR=(8, -6, 0))
     d = DEPART["IronCharge"]
     keys = [(0.0, GUARD, "inout"), (0.42, bar, "inout"), (0.86, brace, "inout"),
             (d, at(brace, root=(0.05, -0.76, 0.26)), "in"),                    # the server lets go: he hurls himself
-            (d + 0.27, at(bar, root=(0.02, -0.5, 0.02), chest=(-16, -8, 0)), "out"),  # flight, bar braced
-            (1.42, at(bar, root=(0.02, -0.62, -0.12), chest=(-20, -6, 0)), "inout"),
-            (1.5, ram, "snap"), (1.75, at(ram, chest=(-14, -6, 0), grip=(0.95, -0.45, -1.35)), "out"),
+            (d + 0.27, at(bar, root=(0.02, -0.5, 0.02), chest=(16, -8, 0)), "out"),  # flight, bar braced
+            (1.42, at(bar, root=(0.02, -0.62, -0.12), chest=(20, -6, 0)), "inout"),
+            (1.5, ram, "snap"), (1.75, at(ram, chest=(14, -6, 0), grip=(0.95, -0.45, -1.35)), "out"),
             (2.3, GUARD, "inout")]
     # from the guard stance he settles into a braced stance (two small steps); both feet leave at Depart, the right
     # foot comes through and lands in front on the ram, the left a beat later
@@ -483,12 +492,15 @@ def colossal_hammer():
                 lf=foot(GUARD["lf"], dx=-0.2, dz=0.2), rf=foot(GUARD["rf"], dx=0.05, dz=-0.15))
     apex_g = (0.55, 1.05, -0.45)
     apex = at(lift, grip=apex_g, chest=(-12, -6, 0), root=(0.03, -0.1, 0.0), dir=unitv(0.0, 1, 0.18))
-    slam_g = (0.65, -1.4, -0.65)  # the push carries it out beside the lead foot; further out is past his reach
+    slam_g = (0.9, -1.4, -0.65)  # the push carries it out beside the lead foot (the doctor's reach repair clamps it)
     slam = pose(root=(0.0, -1.0, -0.15), rootR=(14, -8, 0), chest=(26, -4, 0), lookW=0.7, grip=slam_g,
-                dir=unitv(0.0, 1, 0.05), edge=(0, 0, -1), s=-1.0, sMax=-0.7,
+                dir=unitv(0.2, 1, 0.0), edge=(0, 0, -1), s=-1.0, sMax=-0.7,  # leans out, clear of the folding chest and the thigh
                 lf=foot(GUARD["lf"], dx=-0.45, dz=-0.05), rf=foot(GUARD["rf"], dx=0.25, dz=0.1))
     keys = [(0.0, GUARD, "inout"), (0.5, lift, "out"), (1.25, apex, "inout"), (1.58, at(apex, chest=(-14, -6, 0)), "inout"),
             (1.8, slam, "whip"), (2.05, at(slam, chest=(28, -4, 0)), "out"), (2.4, at(slam, root=(0.02, -0.8, -0.05), chest=(18, -8, 0), grip=(0.8, -1.0, -0.6)), "inout"),
+            # breakdown: the hand swings out past the right shin as the shaft tips forward and the rear foot steps
+            # back (since the guard grip moved forward on 9 Dec, the butt swept through the shin)
+            (2.6, {"grip": (1.42, -0.8, -0.55)}, "inout"),
             (2.8, GUARD, "inout")]
     feet = footwork(2.8, {"lf": [(1.5, 1.78, foot(GUARD["lf"], dx=-0.45, dz=-0.05)), (2.1, 2.38, GUARD["lf"])],
                           "rf": [(2.45, 2.7, GUARD["rf"])]},
@@ -532,9 +544,16 @@ def melee():
     hit = pose(root=(0.0, -0.44, -0.12), rootR=(5, -14, 0), chest=(9, -2, 0), grip=(1.0, -0.5, -0.8),
                dir=yawdir(8, 0), edge=(-1, 0.1, 0), s=-0.6, sMin=-1.0, sMax=-0.45)
     out_ = at(hit, chest=(9, 20, 0), rootR=(5, -4, 0), grip=(0.2, -0.5, -1.0), dir=yawdir(52, -2), edge=(-0.6, 0, 0.8))
-    follow = at(out_, chest=(8, 30, 0), dir=yawdir(82, -6), grip=(0.05, -0.55, -0.9))
+    # 0.25 further forward since the 9 Dec re-sign: the chest folds toward the haft as it turns, and the butt has to
+    # pass in front of it on the way back to guard
+    # (the elbow out and forward under the cross-body haft: the guard's pole broke the wrist on the way back)
+    follow = at(out_, chest=(8, 30, 0), dir=yawdir(82, -6), grip=(0.1, -0.55, -1.15), relb=(1.2, -0.1, -0.6))
     out.append(Clip(key_name("Guandao_L1"), sec(t1), [(0, GUARD, "inout"), (0.035, lift, "in"), (0.07, wind, "linear"), (0.115, sweep, "in"), (c, hit, "out"),
-                                                      (e, out_, "linear"), (0.31, follow, "out"), (sec(t1), GUARD, "inout")],
+                                                      (e, out_, "linear"), (0.31, follow, "out"),
+                                                      # breakdown: the hands lead forward of the straight path home,
+                                                      # so the butt passes in front of the turning chest (since the
+                                                      # 9 Dec re-sign it leans toward the haft)
+                                                      (0.36, {"grip": (0.6, -0.58, -0.9)}, "in"), (sec(t1), GUARD, "inout")],
                     contacts=(c,), group="Melee", action="Guandao_L1", preview=(0, 0.07, c, e, 0.31, sec(t1)),
                     markers=melee_markers(c, e),
                     timing="WeaponSchema Guandao_L1 Crescent Reap: startup 9f, active 4f, total 24f (Tempo 1.4)",
@@ -545,12 +564,17 @@ def melee():
     c, e = sec(s2), sec(s2 + a2)
     wind = pose(root=(0.0, -0.4, 0.05), rootR=(3, -6, 0), chest=(6, 26, 0), grip=(0.35, -0.5, -0.95),
                 dir=yawdir(70, -4), edge=(0, 0.1, -1), s=-0.8, sMax=-0.7, lfree=0.7,
-                larm=(30, 0, -30), lfore=(50, 0, 0), lhand=(0, 0, 0))
+                larm=(30, 0, -30), lfore=(50, 0, 0), lhand=(0, 0, 0),
+                # elbow out to the right and forward under the cross-body haft (the guard's pole, behind him, broke
+                # the wrist 84 degrees as the hands crossed; since the 9 Dec re-sign)
+                relb=(1.2, -0.1, -0.7))
     hit = pose(root=(0.04, -0.44, -0.12), rootR=(5, -20, 0), chest=(8, -6, 0), grip=(0.6, -0.4, -0.85),
                dir=yawdir(-4, 6), edge=(1, 0.1, 0), s=-0.8, sMax=-0.7, lfree=0.0)
     # the follow-through stops 60 degrees right of forward: past that the butt, 1.74 studs behind the rear hand,
     # has to sweep through his right hip (the arms cannot carry it round the outside)
-    out_ = at(hit, chest=(6, -24, 0), rootR=(4, -24, 0), grip=(1.0, -0.25, -0.75), dir=yawdir(-60, 15), edge=(0.6, 0.2, 0.8))
+    # the rear hand draws back to his right hip as the blade comes round (since the 9 Dec re-sign the chest folds
+    # forward over a hand left in front of it, and the butt crossed his belly)
+    out_ = at(hit, chest=(6, -24, 0), rootR=(4, -24, 0), grip=(1.35, -0.25, -0.45), dir=yawdir(-60, 15), edge=(0.6, 0.2, 0.8))
     out.append(Clip(key_name("Guandao_L2"), sec(t2), [(0, GUARD, "inout"), (0.07, wind, "out"), (c, hit, "in"),
                                                       (e, out_, "linear"), (0.31, at(out_, dir=yawdir(-55, 18)), "out"),
                                                       (sec(t2), GUARD, "inout")],
@@ -589,11 +613,15 @@ def melee():
                dir=yawdir(6, -8), edge=(-1, -0.2, 0), s=-0.9, sMax=-0.7, lf=foot(GUARD["lf"], dz=-0.35),
                relb=(1, -0.8, 0.2))  # elbow dropped behind the drive (out wide, the wrist breaks at impact)
     # the rear hand stays out in front at the waist through the follow-through (drawn to the belly, the forearm would
-    # sink into it)
-    out_ = at(hit, chest=(16, 26, 0), rootR=(6, 4, 0), grip=(0.35, -0.3, -0.8), dir=yawdir(55, -8), edge=(-0.6, -0.2, 0.8))
-    follow = at(out_, chest=(18, 34, 0), dir=yawdir(85, -10), grip=(0.35, -0.35, -0.9))
+    # sink into it); 0.25 further forward since the 9 Dec re-sign, as the turning chest now folds toward the haft
+    out_ = at(hit, chest=(16, 26, 0), rootR=(6, 4, 0), grip=(0.35, -0.3, -1.05), dir=yawdir(55, -8), edge=(-0.6, -0.2, 0.8))
+    follow = at(out_, chest=(18, 34, 0), dir=yawdir(85, -10), grip=(0.35, -0.35, -1.15))
     out.append(Clip(key_name("Guandao_Heavy"), sec(th), [(0, GUARD, "inout"), (0.2, wind, "out"), (0.31, hold, "inout"),
-                                                         (c, hit, "in"), (e, out_, "linear"), (0.6, follow, "out"),
+                                                         (c, hit, "in"), (e, out_, "linear"),
+                                                         # breakdown: the hands drive on forward as the chest turns
+                                                         # over them (since the 9 Dec re-sign it folds toward the haft)
+                                                         (0.5, {"grip": (0.35, -0.33, -1.22)}, "linear"),
+                                                         (0.6, follow, "out"),
                                                          # the blade comes back up and over (swept back level, the
                                                          # forearm lines up with the haft and the wrist breaks)
                                                          (0.68, {"grip": (0.8, -0.15, -0.75), "dir": yawdir(40, 70)}, "inout"),
@@ -607,14 +635,16 @@ def melee():
     # Running: Charging Dragon Thrust
     sr, ar, _, tr = GUANDAO["Guandao_Running"]
     c, e = sec(sr), sec(sr + ar)
-    run_g = (1.0, -0.75, 0.3)
+    run_g = (1.15, -0.75, 0.0)  # 0.3 further forward and 0.15 further out since the 9 Dec re-sign (the butt clears his right side)
     start = pose(root=(0.0, -0.45, -0.2), rootR=(10, -24, 0), chest=(12, -22, 0), grip=run_g,
                  dir=aim(run_g, (0.0, -0.4, -8.8)), edge=(0, 1, 0), s=-1.8)
-    thrust_g = (0.5, -0.45, -1.35)
+    # the rear hand drives along his right side, so the haft runs past the hip under the forearm (since the 9 Dec
+    # re-sign the lunge folds the chest forward, and from x 0.5 the butt went into his belly)
+    thrust_g = (1.15, -0.5, -1.4)
     th_ = pose(root=(0.0, -0.74, -0.45), rootR=(8, -14, 0), chest=(14, -10, 0), grip=thrust_g,
                dir=aim(thrust_g, (0.0, 0.3, -10)), edge=(0, 1, 0), s=-0.9, sMax=-0.75,
                lf=foot(GUARD["lf"], dz=-0.75), rf=foot(GUARD["rf"], pitch=-16))
-    out.append(Clip(key_name("Guandao_Running"), sec(tr), [(0, start, "inout"), (0.1, at(start, grip=(1.05, -0.75, 0.55)), "out"),
+    out.append(Clip(key_name("Guandao_Running"), sec(tr), [(0, start, "inout"), (0.1, at(start, grip=(1.2, -0.75, 0.55)), "out"),
                                                            (c, th_, "snap"), (e, th_, "linear"),
                                                            (0.42, at(th_, dir=aim(thrust_g, (0, -0.8, -10))), "out"),
                                                            (sec(tr), GUARD, "inout")]
@@ -640,8 +670,10 @@ def melee():
     keys.append((0.1, at(coil, chest=(7, -40, 0), rootR=(3, -45, 0), root=(0.05, -0.45, 0.1), grip=(1.09, -0.56, 0.55),
                          dir=unitv(0.41, 0.54, 0.74)), "inout"))
     keys.append((0.22, coil, "out"))
+    # (the hand out and back from (0.77, -0.64, 0.97) since the 9 Dec re-sign: the blade whips up over his right shoulder
+    # into the spin, and the forward-leaning chest met the haft)
     keys.append((0.27, at(coil, chest=(8, -43, 0), rootR=(4.1, -55.9, 0), root=(0.04, -0.56, 0.12), lfree=0.83,
-                          grip=(0.77, -0.64, 0.97), dir=unitv(-0.08, 0.15, 0.99)), "inout"))
+                          grip=(1.1, -0.62, 1.05), dir=unitv(-0.08, 0.15, 0.99)), "inout"))  # x 0.95 put the whip through his shoulder
     # constant turn rate through the active window (uneven key spacing doubled the hand speed mid-spin: a pop)
     # keys 30 degrees apart at a constant turn rate (the grip blends straight between keys, so wider or uneven steps
     # kink the hand's path)

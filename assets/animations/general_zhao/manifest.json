@@ -24,10 +24,10 @@
    "wiring": "needs-hook",
    "notes": "The guandao tips down from upright into the point-forward guard as the feet blade.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 46,
+   "keyframes": 44,
    "file": "GeneralZhao_P1_AlertTransition.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://127133021899022",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -38,11 +38,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0763,
-    "arm_in_body": 0.0119,
+    "hand_jerk": 0.0752,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -63,7 +63,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://127133021899022"
   },
   "GeneralZhao_P1_Approach": {
    "group": "State",
@@ -91,23 +92,23 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 37,
    "file": "GeneralZhao_P1_Approach.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://85531437373622",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
-    "leg_reach": 0.0,
+    "leg_reach": 0.0001,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
     "blade_below_ground": 0.0,
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0068,
-    "arm_in_body": 0.0125,
+    "hand_jerk": 0.0031,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -128,7 +129,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://85531437373622"
   },
   "GeneralZhao_P1_ColossalHammer": {
    "group": "Resolver",
@@ -176,12 +178,12 @@
    "wiring": "needs-id",
    "notes": "Lifts the guandao upright overhead and drives the iron-shod butt down into the stone beside his lead foot: the contact sits at his own position, where the server's shockwave starts. No maul is equipped.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 134,
+   "keyframes": 129,
    "file": "GeneralZhao_P1_ColossalHammer.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://93359276356611",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0294,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -190,10 +192,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 62.9836,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.2303,
-    "hand_jerk": 0.0265,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0649,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -201,21 +203,22 @@
    "key_repairs": [
     [
      "field",
-     0.489
+     0.43
     ],
     [
      "field",
-     0.08
+     0.194
     ],
     [
      "field",
-     0.078
+     0.096
     ],
     [
      "field",
-     0.0
+     0.097
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://93359276356611"
   },
   "GeneralZhao_P1_Death": {
    "group": "State",
@@ -246,10 +249,10 @@
    "wiring": "needs-hook",
    "notes": "Lifts his head once toward the victor, then slumps over the planted guandao, still kneeling: a general who does not fall.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 27,
+   "keyframes": 61,
    "file": "GeneralZhao_P1_Death.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://91951518681926",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -260,10 +263,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 30.6741,
+    "wrist_bend_max": 47.9969,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1739,
-    "hand_jerk": 0.0287,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0266,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -271,11 +274,11 @@
    "key_repairs": [
     [
      "field",
-     0.08
+     0.097
     ],
     [
      "field",
-     0.0
+     0.096
     ],
     [
      "field",
@@ -285,7 +288,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://91951518681926"
   },
   "GeneralZhao_P1_DeathblowVictim": {
    "group": "State",
@@ -311,10 +315,10 @@
    "wiring": "needs-hook",
    "notes": "Rigid jolt at the blow, a breath, then he sinks to his right knee with the guandao planted upright as a support.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 53,
+   "keyframes": 67,
    "file": "GeneralZhao_P1_DeathblowVictim.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://136397071657642",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -325,18 +329,18 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 79.0042,
+    "wrist_bend_max": 72.8516,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.2088,
-    "hand_jerk": 0.0991,
-    "arm_in_body": 0.0027,
+    "right_pull": 0.0903,
+    "hand_jerk": 0.2704,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.0
+     0.094
     ],
     [
      "field",
@@ -350,7 +354,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://136397071657642"
   },
   "GeneralZhao_P1_DeflectRecoil": {
    "group": "State",
@@ -383,8 +388,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 37,
    "file": "GeneralZhao_P1_DeflectRecoil.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://127831459545816",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -395,10 +400,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.2005,
+    "hand_jerk": 0.2454,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -406,7 +411,7 @@
    "key_repairs": [
     [
      "field",
-     0.089
+     0.087
     ],
     [
      "field",
@@ -420,7 +425,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://127831459545816"
   },
   "GeneralZhao_P1_Equip": {
    "group": "State",
@@ -458,8 +464,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 55,
    "file": "GeneralZhao_P1_Equip.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://121747729384282",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -470,10 +476,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 57.402,
+    "wrist_bend_max": 61.7464,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0765,
+    "hand_jerk": 0.0735,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -481,11 +487,11 @@
    "key_repairs": [
     [
      "field",
-     0.277
+     0.092
     ],
     [
      "field",
-     0.094
+     0.0
     ],
     [
      "field",
@@ -495,7 +501,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://121747729384282"
   },
   "GeneralZhao_P1_Guandao_Art": {
    "group": "Melee",
@@ -550,8 +557,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 55,
    "file": "GeneralZhao_P1_Guandao_Art.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://104589140222776",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -562,10 +569,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 70.5845,
+    "wrist_bend_max": 72.8831,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.318,
+    "hand_jerk": 0.3337,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -577,17 +584,18 @@
     ],
     [
      "field",
-     0.443
+     0.481
     ],
     [
      "field",
-     0.097
+     0.174
     ],
     [
      "field",
      0.096
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://104589140222776"
   },
   "GeneralZhao_P1_Guandao_Heavy": {
    "group": "Melee",
@@ -635,10 +643,10 @@
    "wiring": "needs-id",
    "notes": "Blade cocked high over the right shoulder, held, then a descending reaping arc through the front to his low left with the whole body turning; heavy follow-through.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 48,
+   "keyframes": 51,
    "file": "GeneralZhao_P1_Guandao_Heavy.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://92622207390418",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -649,18 +657,22 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 74.4397,
+    "wrist_bend_max": 67.7252,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.1482,
-    "arm_in_body": 0.0788,
+    "right_pull": 0.0393,
+    "hand_jerk": 0.1715,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.497
+     0.499
+    ],
+    [
+     "field",
+     0.33
     ],
     [
      "field",
@@ -668,13 +680,10 @@
     ],
     [
      "field",
-     0.0
-    ],
-    [
-     "field",
-     0.0
+     0.088
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://92622207390418"
   },
   "GeneralZhao_P1_Guandao_L1": {
    "group": "Melee",
@@ -714,8 +723,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 25,
    "file": "GeneralZhao_P1_Guandao_L1.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://129602664895532",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -726,10 +735,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 73.4267,
+    "wrist_bend_max": 56.8333,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1141,
-    "hand_jerk": 0.2153,
+    "right_pull": 0.0403,
+    "hand_jerk": 0.33,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -737,11 +746,11 @@
    "key_repairs": [
     [
      "field",
-     0.169
+     0.39
     ],
     [
      "field",
-     0.097
+     0.099
     ],
     [
      "field",
@@ -751,7 +760,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://129602664895532"
   },
   "GeneralZhao_P1_Guandao_L2": {
    "group": "Melee",
@@ -791,8 +801,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 26,
    "file": "GeneralZhao_P1_Guandao_L2.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://125584049105524",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -803,10 +813,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 73.744,
+    "wrist_bend_max": 53.1858,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0662,
-    "hand_jerk": 0.2913,
+    "right_pull": 0.0,
+    "hand_jerk": 0.2347,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -814,11 +824,7 @@
    "key_repairs": [
     [
      "field",
-     0.45
-    ],
-    [
-     "field",
-     0.4
+     0.472
     ],
     [
      "field",
@@ -826,9 +832,14 @@
     ],
     [
      "field",
-     0.074
+     0.087
+    ],
+    [
+     "field",
+     0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://125584049105524"
   },
   "GeneralZhao_P1_Guandao_L3": {
    "group": "Melee",
@@ -873,8 +884,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 32,
    "file": "GeneralZhao_P1_Guandao_L3.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://125059655809539",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -885,10 +896,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 73.3189,
+    "wrist_bend_max": 50.9257,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1003,
+    "hand_jerk": 0.0434,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -896,21 +907,22 @@
    "key_repairs": [
     [
      "field",
-     0.289
+     0.493
     ],
     [
      "field",
-     0.0
+     0.085
     ],
     [
      "field",
-     0.0
+     0.08
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://125059655809539"
   },
   "GeneralZhao_P1_Guandao_Running": {
    "group": "Melee",
@@ -955,8 +967,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 36,
    "file": "GeneralZhao_P1_Guandao_Running.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://108205290655865",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -967,10 +979,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 73.7432,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0006,
-    "hand_jerk": 0.0664,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0777,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -978,21 +990,22 @@
    "key_repairs": [
     [
      "field",
-     0.457
+     0.082
     ],
     [
      "field",
-     0.091
+     0.0
     ],
     [
      "field",
-     0.091
+     0.0
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://108205290655865"
   },
   "GeneralZhao_P1_GuardEnter": {
    "group": "State",
@@ -1009,8 +1022,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 16,
    "file": "GeneralZhao_P1_GuardEnter.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://74853472756900",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1021,7 +1034,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -1032,7 +1045,7 @@
    "key_repairs": [
     [
      "field",
-     0.16
+     0.0
     ],
     [
      "field",
@@ -1046,7 +1059,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://74853472756900"
   },
   "GeneralZhao_P1_GuardExit": {
    "group": "State",
@@ -1063,8 +1077,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 19,
    "file": "GeneralZhao_P1_GuardExit.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://98641970881934",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1075,10 +1089,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.047,
+    "hand_jerk": 0.0,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1086,7 +1100,7 @@
    "key_repairs": [
     [
      "field",
-     0.16
+     0.0
     ],
     [
      "field",
@@ -1100,7 +1114,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://98641970881934"
   },
   "GeneralZhao_P1_GuardHit": {
    "group": "State",
@@ -1128,8 +1143,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 21,
    "file": "GeneralZhao_P1_GuardHit.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://127195229700419",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1140,10 +1155,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 32.3647,
+    "wrist_bend_max": 34.8405,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0872,
-    "hand_jerk": 0.0507,
+    "right_pull": 0.0516,
+    "hand_jerk": 0.1335,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1151,11 +1166,11 @@
    "key_repairs": [
     [
      "field",
-     0.319
+     0.0
     ],
     [
      "field",
-     0.158
+     0.318
     ],
     [
      "field",
@@ -1165,7 +1180,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://127195229700419"
   },
   "GeneralZhao_P1_GuardLoop": {
    "group": "State",
@@ -1180,10 +1196,10 @@
    "wiring": "needs-hook",
    "notes": "Braced block, small breath.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 6,
+   "keyframes": 5,
    "file": "GeneralZhao_P1_GuardLoop.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://111834036898043",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1194,7 +1210,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 32.3647,
+    "wrist_bend_max": 35.7689,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -1202,7 +1218,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://111834036898043"
   },
   "GeneralZhao_P1_HitHeavyBack": {
    "group": "State",
@@ -1228,10 +1245,10 @@
    "wiring": "needs-hook",
    "notes": "Stumbles from the back with a recovery step; front hand slips and re-grips.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 36,
+   "keyframes": 43,
    "file": "GeneralZhao_P1_HitHeavyBack.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://84762163886991",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1242,18 +1259,18 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.012,
-    "arm_in_body": 0.0312,
+    "hand_jerk": 0.0148,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.0
+     0.079
     ],
     [
      "field",
@@ -1267,7 +1284,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://84762163886991"
   },
   "GeneralZhao_P1_HitHeavyFront": {
    "group": "State",
@@ -1293,10 +1311,10 @@
    "wiring": "needs-hook",
    "notes": "Stumbles from the front with a recovery step; front hand slips and re-grips.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 44,
+   "keyframes": 45,
    "file": "GeneralZhao_P1_HitHeavyFront.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://125196168277321",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1307,11 +1325,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 52.2594,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.0096,
-    "arm_in_body": 0.0013,
+    "right_pull": 0.2943,
+    "hand_jerk": 0.0923,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -1332,7 +1350,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://125196168277321"
   },
   "GeneralZhao_P1_HitHeavyLeft": {
    "group": "State",
@@ -1358,10 +1377,10 @@
    "wiring": "needs-hook",
    "notes": "Stumbles from the left with a recovery step; front hand slips and re-grips.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 48,
+   "keyframes": 46,
    "file": "GeneralZhao_P1_HitHeavyLeft.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://132550580767821",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1372,11 +1391,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 62.523,
+    "wrist_bend_max": 54.7388,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.1037,
-    "hand_jerk": 0.063,
-    "arm_in_body": 0.0218,
+    "right_pull": 0.1337,
+    "hand_jerk": 0.0689,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -1397,7 +1416,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://132550580767821"
   },
   "GeneralZhao_P1_HitHeavyRight": {
    "group": "State",
@@ -1423,10 +1443,10 @@
    "wiring": "needs-hook",
    "notes": "Stumbles from the right with a recovery step; front hand slips and re-grips.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 36,
+   "keyframes": 43,
    "file": "GeneralZhao_P1_HitHeavyRight.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://84025727633776",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1437,7 +1457,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0118,
@@ -1462,7 +1482,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://84025727633776"
   },
   "GeneralZhao_P1_HitLightBack": {
    "group": "State",
@@ -1483,10 +1504,10 @@
    "wiring": "needs-hook",
    "notes": "Light flinch from the back; guard and grip hold.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 18,
+   "keyframes": 20,
    "file": "GeneralZhao_P1_HitLightBack.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://124919327446338",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1497,10 +1518,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0061,
+    "hand_jerk": 0.013,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1522,7 +1543,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://124919327446338"
   },
   "GeneralZhao_P1_HitLightFront": {
    "group": "State",
@@ -1543,10 +1565,10 @@
    "wiring": "needs-hook",
    "notes": "Light flinch from the front; guard and grip hold.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 23,
+   "keyframes": 25,
    "file": "GeneralZhao_P1_HitLightFront.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://134712701817739",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1557,10 +1579,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.009,
+    "right_pull": 0.1011,
+    "hand_jerk": 0.0561,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1582,7 +1604,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://134712701817739"
   },
   "GeneralZhao_P1_HitLightLeft": {
    "group": "State",
@@ -1603,10 +1626,10 @@
    "wiring": "needs-hook",
    "notes": "Light flinch from the left; guard and grip hold.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 23,
+   "keyframes": 22,
    "file": "GeneralZhao_P1_HitLightLeft.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://80203755918569",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1617,11 +1640,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.0171,
-    "arm_in_body": 0.0248,
+    "right_pull": 0.0085,
+    "hand_jerk": 0.0225,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -1642,7 +1665,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://80203755918569"
   },
   "GeneralZhao_P1_HitLightRight": {
    "group": "State",
@@ -1663,10 +1687,10 @@
    "wiring": "needs-hook",
    "notes": "Light flinch from the right; guard and grip hold.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 18,
+   "keyframes": 22,
    "file": "GeneralZhao_P1_HitLightRight.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://74530429973921",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1677,10 +1701,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0058,
+    "hand_jerk": 0.0071,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1702,7 +1726,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://74530429973921"
   },
   "GeneralZhao_P1_Idle": {
    "group": "Resolver",
@@ -1717,10 +1742,10 @@
    "wiring": "existing",
    "notes": "Guarded two-handed stance: breath at 1.0 s, weight onto the rear foot at 2.7 s; the point stays on the opponent's throat.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 22,
+   "keyframes": 32,
    "file": "GeneralZhao_P1_Idle.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://93332880271451",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1731,15 +1756,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 51.1651,
+    "wrist_bend_max": 44.9893,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0001,
-    "arm_in_body": 0.0206,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://93332880271451"
   },
   "GeneralZhao_P1_IdleNeutral": {
    "group": "State",
@@ -1756,8 +1782,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 12,
    "file": "GeneralZhao_P1_IdleNeutral.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://106044582504737",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1768,7 +1794,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 46.3028,
+    "wrist_bend_max": 43.4511,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -1776,7 +1802,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://106044582504737"
   },
   "GeneralZhao_P1_Intro": {
    "group": "State",
@@ -1807,10 +1834,10 @@
    "wiring": "needs-hook",
    "notes": "Head bowed, guandao upright: the helmet and plumes read as a silhouette; the head lifts at 1.4 s so the crest and chest diamond face the camera; holds for the shot.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 29,
+   "keyframes": 28,
    "file": "GeneralZhao_P1_Intro.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://96106117705608",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1821,10 +1848,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 46.5917,
+    "wrist_bend_max": 46.6558,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0218,
+    "hand_jerk": 0.022,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1846,7 +1873,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://96106117705608"
   },
   "GeneralZhao_P1_IntroReady": {
    "group": "State",
@@ -1874,8 +1902,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 37,
    "file": "GeneralZhao_P1_IntroReady.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://89736440155267",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -1886,10 +1914,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1177,
+    "hand_jerk": 0.1114,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -1911,7 +1939,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://89736440155267"
   },
   "GeneralZhao_P1_IronCharge": {
    "group": "Resolver",
@@ -1969,7 +1998,7 @@
    "wiring": "needs-id",
    "notes": "The haft becomes a battering bar across the chest, wide grip; he holds braced and planted while the server waits, then at 0.95 s (Depart) hurls himself in one heavy bound, landing on the ram; the blade stays to his left so the silhouette remains Zhao's, not the Bull's.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 115,
+   "keyframes": 114,
    "file": "GeneralZhao_P1_IronCharge.rbxmx",
    "uploaded": false,
    "asset_id": null,
@@ -1983,11 +2012,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 61.3244,
+    "wrist_bend_max": 61.1554,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0399,
-    "arm_in_body": 0.0003,
+    "hand_jerk": 0.0446,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -2009,7 +2038,7 @@
      0.0
     ]
    ],
-   "stale_asset_id": "rbxassetid://133184221531855"
+   "stale_asset_id": "rbxassetid://99310516135097"
   },
   "GeneralZhao_P1_LightningSpear": {
    "group": "Resolver",
@@ -2104,7 +2133,7 @@
    "wiring": "needs-hook",
    "notes": "Point aligned and stance compressed by 0.3 s with both feet planted while the server holds him; at 0.4 s (Depart) he springs, flies level with the point and lands on the front foot with the first thrust. The rear hand drives the shaft through the guiding front hand; distinct recoil between impacts; the third thrust over-extends with the blade dipping (punishable 2.42-2.8 s).",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 167,
+   "keyframes": 168,
    "file": "GeneralZhao_P1_LightningSpear.rbxmx",
    "uploaded": false,
    "asset_id": null,
@@ -2118,33 +2147,33 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.4284,
+    "wrist_bend_max": 58.9387,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0628,
-    "hand_jerk": 0.0885,
-    "arm_in_body": 0.0048,
+    "right_pull": 0.0718,
+    "hand_jerk": 0.0921,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.432
+     0.345
     ],
     [
      "field",
-     0.193
+     0.09
     ],
     [
      "field",
-     0.086
+     0.0
     ],
     [
      "field",
      0.0
     ]
    ],
-   "stale_asset_id": "rbxassetid://73671419056664"
+   "stale_asset_id": "rbxassetid://97580066575730"
   },
   "GeneralZhao_P1_Oath_Guandao_Art": {
    "group": "Oath",
@@ -2199,10 +2228,10 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 55,
    "file": "GeneralZhao_P1_Oath_Guandao_Art.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://97756948713906",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2211,10 +2240,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 78.6254,
+    "wrist_bend_max": 72.6548,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0684,
-    "hand_jerk": 0.2973,
+    "right_pull": 0.0,
+    "hand_jerk": 0.3425,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2222,21 +2251,22 @@
    "key_repairs": [
     [
      "field",
-     0.48
+     0.486
     ],
     [
      "field",
-     0.441
+     0.479
     ],
     [
      "field",
-     0.094
+     0.265
     ],
     [
      "field",
-     0.094
+     0.187
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://97756948713906"
   },
   "GeneralZhao_P1_Oath_Guandao_Heavy": {
    "group": "Oath",
@@ -2284,12 +2314,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_Guandao_Heavy: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 51,
+   "keyframes": 50,
    "file": "GeneralZhao_P1_Oath_Guandao_Heavy.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://90347702215381",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2298,32 +2328,33 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 75.5248,
+    "wrist_bend_max": 64.6832,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1446,
-    "arm_in_body": 0.066,
+    "hand_jerk": 0.1585,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.497
+     0.499
     ],
     [
      "field",
-     0.099
+     0.323
     ],
     [
      "field",
-     0.0
+     0.173
     ],
     [
      "field",
-     0.0
+     0.078
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://90347702215381"
   },
   "GeneralZhao_P1_Oath_Guandao_L1": {
    "group": "Oath",
@@ -2363,10 +2394,10 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 25,
    "file": "GeneralZhao_P1_Oath_Guandao_L1.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://131940901061421",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2375,10 +2406,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 72.3161,
+    "wrist_bend_max": 54.1621,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.148,
-    "hand_jerk": 0.2078,
+    "right_pull": 0.0146,
+    "hand_jerk": 0.333,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2386,21 +2417,22 @@
    "key_repairs": [
     [
      "field",
-     0.097
+     0.48
     ],
     [
      "field",
-     0.084
+     0.096
     ],
     [
      "field",
-     0.0
+     0.087
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://131940901061421"
   },
   "GeneralZhao_P1_Oath_Guandao_L2": {
    "group": "Oath",
@@ -2440,10 +2472,10 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 26,
    "file": "GeneralZhao_P1_Oath_Guandao_L2.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://71122340818018",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2452,10 +2484,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 70.649,
+    "wrist_bend_max": 52.8798,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0633,
-    "hand_jerk": 0.2926,
+    "right_pull": 0.0,
+    "hand_jerk": 0.2355,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2463,21 +2495,22 @@
    "key_repairs": [
     [
      "field",
-     0.45
+     0.471
     ],
     [
      "field",
-     0.4
+     0.366
     ],
     [
      "field",
-     0.293
+     0.086
     ],
     [
      "field",
-     0.073
+     0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://71122340818018"
   },
   "GeneralZhao_P1_Oath_Guandao_L3": {
    "group": "Oath",
@@ -2522,10 +2555,10 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 32,
    "file": "GeneralZhao_P1_Oath_Guandao_L3.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://73690059521242",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2534,10 +2567,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 74.7683,
+    "wrist_bend_max": 49.3108,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1053,
+    "hand_jerk": 0.0252,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2545,21 +2578,22 @@
    "key_repairs": [
     [
      "field",
-     0.218
+     0.226
     ],
     [
      "field",
-     0.0
+     0.493
     ],
     [
      "field",
-     0.0
+     0.079
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://73690059521242"
   },
   "GeneralZhao_P1_Oath_Guandao_Running": {
    "group": "Oath",
@@ -2602,12 +2636,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_Guandao_Running: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 37,
+   "keyframes": 36,
    "file": "GeneralZhao_P1_Oath_Guandao_Running.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://80675649448907",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2616,10 +2650,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 76.514,
+    "wrist_bend_max": 45.2174,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0632,
-    "hand_jerk": 0.0664,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0775,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2627,21 +2661,22 @@
    "key_repairs": [
     [
      "field",
-     0.458
+     0.082
     ],
     [
      "field",
-     0.092
+     0.0
     ],
     [
      "field",
-     0.092
+     0.0
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://80675649448907"
   },
   "GeneralZhao_P1_Oath_GuardLoop": {
    "group": "Oath",
@@ -2656,10 +2691,10 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_GuardLoop: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 7,
+   "keyframes": 4,
    "file": "GeneralZhao_P1_Oath_GuardLoop.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://99116669951665",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -2670,7 +2705,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 34.5017,
+    "wrist_bend_max": 39.2734,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -2678,7 +2713,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://99116669951665"
   },
   "GeneralZhao_P1_Oath_Idle": {
    "group": "Oath",
@@ -2693,12 +2729,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_Idle: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 28,
+   "keyframes": 11,
    "file": "GeneralZhao_P1_Oath_Idle.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://110263386521407",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0525,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2707,15 +2743,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 50.9522,
+    "wrist_bend_max": 45.2365,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0001,
-    "arm_in_body": 0.0057,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://110263386521407"
   },
   "GeneralZhao_P1_Oath_LightningSpear": {
    "group": "Oath",
@@ -2810,12 +2847,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_LightningSpear: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 159,
+   "keyframes": 163,
    "file": "GeneralZhao_P1_Oath_LightningSpear.rbxmx",
    "uploaded": false,
    "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2824,33 +2861,33 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 54.6476,
+    "wrist_bend_max": 57.9553,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.0909,
-    "arm_in_body": 0.0205,
+    "right_pull": 0.0254,
+    "hand_jerk": 0.092,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.433
+     0.342
     ],
     [
      "field",
-     0.17
+     0.089
     ],
     [
      "field",
-     0.084
+     0.0
     ],
     [
      "field",
-     0.085
+     0.0
     ]
    ],
-   "stale_asset_id": "rbxassetid://73610670043216"
+   "stale_asset_id": "rbxassetid://129390186296818"
   },
   "GeneralZhao_P1_Oath_Pursuit": {
    "group": "Oath",
@@ -2908,12 +2945,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_Pursuit: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 111,
+   "keyframes": 107,
    "file": "GeneralZhao_P1_Oath_Pursuit.rbxmx",
    "uploaded": false,
    "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -2922,10 +2959,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.0588,
+    "wrist_bend_max": 45.2174,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0346,
+    "hand_jerk": 0.0376,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -2933,21 +2970,22 @@
    "key_repairs": [
     [
      "field",
-     0.381
+     0.371
     ],
     [
      "field",
-     0.095
+     0.097
     ],
     [
      "field",
-     0.094
+     0.091
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://89157322622644"
   },
   "GeneralZhao_P1_Oath_RunForward": {
    "group": "Oath",
@@ -2975,8 +3013,8 @@
    "nominal_ground_speed_scale1": 8.0,
    "keyframes": 41,
    "file": "GeneralZhao_P1_Oath_RunForward.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://115515026527765",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -2987,15 +3025,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 78.9855,
+    "wrist_bend_max": 23.931,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0015,
+    "hand_jerk": 0.0004,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://115515026527765"
   },
   "GeneralZhao_P1_Oath_Strike": {
    "group": "Oath",
@@ -3038,12 +3077,12 @@
    "wiring": "needs-hook",
    "notes": "Oath posture layer over GeneralZhao_P1_Strike: lower centre, chest and head forward, tighter two-hand grip; timing identical.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 72,
+   "keyframes": 73,
    "file": "GeneralZhao_P1_Oath_Strike.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://94877060209962",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -3052,10 +3091,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 65.7936,
+    "wrist_bend_max": 56.8372,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1106,
+    "hand_jerk": 0.2116,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -3063,21 +3102,22 @@
    "key_repairs": [
     [
      "field",
-     0.396
+     0.495
     ],
     [
      "field",
-     0.096
+     0.099
     ],
     [
      "field",
-     0.094
+     0.0
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://94877060209962"
   },
   "GeneralZhao_P1_Oath_ThunderQuickstep": {
    "group": "Oath",
@@ -3140,7 +3180,7 @@
    "uploaded": false,
    "asset_id": null,
    "validation": {
-    "grip_error": 0.0208,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -3149,11 +3189,11 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.5911,
+    "wrist_bend_max": 71.6538,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0909,
-    "hand_jerk": 0.1643,
-    "arm_in_body": 0.0111,
+    "right_pull": 0.0,
+    "hand_jerk": 0.2259,
+    "arm_in_body": 0.0009,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -3176,18 +3216,18 @@
     ],
     [
      "field",
-     0.477
+     0.47
     ],
     [
      "field",
-     0.095
+     0.094
     ],
     [
      "field",
      0.0
     ]
    ],
-   "stale_asset_id": "rbxassetid://139856362667978"
+   "stale_asset_id": "rbxassetid://79474539892945"
   },
   "GeneralZhao_P1_Oath_WalkForward": {
    "group": "Oath",
@@ -3215,8 +3255,8 @@
    "nominal_ground_speed_scale1": 2.2,
    "keyframes": 51,
    "file": "GeneralZhao_P1_Oath_WalkForward.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://74266698315063",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3227,15 +3267,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 59.8889,
+    "wrist_bend_max": 54.1758,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0001,
+    "hand_jerk": 0.0003,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://74266698315063"
   },
   "GeneralZhao_P1_PostureBreak": {
    "group": "State",
@@ -3266,10 +3307,10 @@
    "wiring": "needs-hook",
    "notes": "Jolted upright by the discharge, then the knees buckle; the blade drops to the stone and the front hand falls away.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 24,
+   "keyframes": 36,
    "file": "GeneralZhao_P1_PostureBreak.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://74127943676745",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3280,22 +3321,22 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 79.2804,
+    "wrist_bend_max": 79.7309,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0634,
-    "hand_jerk": 0.0766,
-    "arm_in_body": 0.013,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0814,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.0
+     0.089
     ],
     [
      "field",
-     0.0
+     0.076
     ],
     [
      "field",
@@ -3305,7 +3346,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://74127943676745"
   },
   "GeneralZhao_P1_Pursuit": {
    "group": "Resolver",
@@ -3363,7 +3405,7 @@
    "wiring": "needs-id",
    "notes": "Crouches with the blade cocked high while the server holds him, springs at 0.6 s, arches in the air and lands on the overhead chop at 1.0 s, front foot first; absorbs, recovers to guard.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 109,
+   "keyframes": 108,
    "file": "GeneralZhao_P1_Pursuit.rbxmx",
    "uploaded": false,
    "asset_id": null,
@@ -3377,18 +3419,18 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.1496,
-    "arm_in_body": 0.007,
+    "hand_jerk": 0.0373,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.38
+     0.298
     ],
     [
      "field",
@@ -3396,13 +3438,14 @@
     ],
     [
      "field",
-     0.094
+     0.093
     ],
     [
      "field",
      0.092
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://74245763008706"
   },
   "GeneralZhao_P1_Retreat": {
    "group": "State",
@@ -3428,24 +3471,24 @@
    "wiring": "needs-hook",
    "notes": "Rear foot first, guard kept.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 41,
+   "keyframes": 43,
    "file": "GeneralZhao_P1_Retreat.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://96759854099054",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
-    "leg_reach": 0.0169,
+    "leg_reach": 0.0,
     "sole_below_ground": 0.0,
     "planted_slide": 0.0,
     "blade_below_ground": 0.0,
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 49.9283,
+    "wrist_bend_max": 44.6321,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0,
-    "hand_jerk": 0.0059,
+    "right_pull": 0.0022,
+    "hand_jerk": 0.0053,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -3467,7 +3510,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://96759854099054"
   },
   "GeneralZhao_P1_RunForward": {
    "group": "State",
@@ -3495,8 +3539,8 @@
    "nominal_ground_speed_scale1": 8.0,
    "keyframes": 41,
    "file": "GeneralZhao_P1_RunForward.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://133176256793259",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3507,15 +3551,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 76.5117,
+    "wrist_bend_max": 28.1681,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0015,
+    "hand_jerk": 0.0003,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://133176256793259"
   },
   "GeneralZhao_P1_StaggerLoop": {
    "group": "State",
@@ -3538,8 +3583,8 @@
    "nominal_ground_speed_scale1": 0.0,
    "keyframes": 10,
    "file": "GeneralZhao_P1_StaggerLoop.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://103611120393384",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3550,15 +3595,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 76.6184,
+    "wrist_bend_max": 72.8516,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0359,
-    "hand_jerk": 0.0013,
-    "arm_in_body": 0.0267,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0001,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://103611120393384"
   },
   "GeneralZhao_P1_StaggerRecover": {
    "group": "State",
@@ -3584,10 +3630,10 @@
    "wiring": "needs-hook",
    "notes": "Regrips and resets the guard.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 37,
+   "keyframes": 32,
    "file": "GeneralZhao_P1_StaggerRecover.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://118275414580777",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3598,22 +3644,22 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 78.0303,
+    "wrist_bend_max": 72.8516,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0587,
-    "hand_jerk": 0.0482,
-    "arm_in_body": 0.0027,
+    "right_pull": 0.0,
+    "hand_jerk": 0.0775,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [
     [
      "field",
-     0.0
+     0.136
     ],
     [
      "field",
-     0.0
+     0.067
     ],
     [
      "field",
@@ -3623,7 +3669,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://118275414580777"
   },
   "GeneralZhao_P1_Stop": {
    "group": "State",
@@ -3644,10 +3691,10 @@
    "wiring": "needs-hook",
    "notes": "Plants the lead foot and sinks back into guard.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 28,
+   "keyframes": 31,
    "file": "GeneralZhao_P1_Stop.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://87868215346153",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3658,10 +3705,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 68.9568,
+    "wrist_bend_max": 44.9376,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0091,
+    "hand_jerk": 0.0309,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -3669,11 +3716,11 @@
    "key_repairs": [
     [
      "field",
-     0.0
+     0.079
     ],
     [
      "field",
-     0.0
+     0.071
     ],
     [
      "field",
@@ -3683,7 +3730,8 @@
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://87868215346153"
   },
   "GeneralZhao_P1_StrafeLeft": {
    "group": "State",
@@ -3711,8 +3759,8 @@
    "nominal_ground_speed_scale1": 2.0,
    "keyframes": 49,
    "file": "GeneralZhao_P1_StrafeLeft.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://79228685638380",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3723,7 +3771,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.4241,
+    "wrist_bend_max": 52.7178,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -3731,7 +3779,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://79228685638380"
   },
   "GeneralZhao_P1_StrafeRight": {
    "group": "State",
@@ -3759,8 +3808,8 @@
    "nominal_ground_speed_scale1": 2.0,
    "keyframes": 52,
    "file": "GeneralZhao_P1_StrafeRight.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://137339758551664",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3771,7 +3820,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.4241,
+    "wrist_bend_max": 52.7178,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -3779,7 +3828,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://137339758551664"
   },
   "GeneralZhao_P1_Strike": {
    "group": "Resolver",
@@ -3822,10 +3872,10 @@
    "wiring": "existing",
    "notes": "Diagonal cut from high right; returns naturally to guard.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 73,
+   "keyframes": 71,
    "file": "GeneralZhao_P1_Strike.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://97525853143850",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -3836,10 +3886,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.2984,
+    "wrist_bend_max": 55.8965,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0288,
-    "hand_jerk": 0.1006,
+    "right_pull": 0.0,
+    "hand_jerk": 0.2073,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -3847,21 +3897,22 @@
    "key_repairs": [
     [
      "field",
-     0.396
+     0.495
     ],
     [
      "field",
-     0.094
+     0.099
     ],
     [
      "field",
-     0.094
+     0.0
     ],
     [
      "field",
      0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://97525853143850"
   },
   "GeneralZhao_P1_ThunderQuickstep": {
    "group": "Resolver",
@@ -3926,18 +3977,18 @@
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
-    "leg_reach": 0.0,
+    "leg_reach": 0.0033,
     "sole_below_ground": 0.0,
-    "planted_slide": 0.0,
+    "planted_slide": 0.1251,
     "blade_below_ground": 0.0,
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 67.3034,
+    "wrist_bend_max": 57.941,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0468,
-    "hand_jerk": 0.2316,
-    "arm_in_body": 0.0078,
+    "right_pull": 0.0,
+    "hand_jerk": 0.1753,
+    "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
@@ -3952,14 +4003,14 @@
     ],
     [
      "field",
-     0.177
+     0.191
     ],
     [
      "field",
-     0.095
+     0.0
     ]
    ],
-   "stale_asset_id": "rbxassetid://135881005810178"
+   "stale_asset_id": "rbxassetid://80599851241491"
   },
   "GeneralZhao_P1_Transform": {
    "group": "Resolver",
@@ -4005,12 +4056,12 @@
    "wiring": "existing",
    "notes": "0-0.62 head turns to the fallen partner and bows; 0.95 grip tightens, stance lowers; 1.25-1.52 guandao upright before the chest diamond, power gathers; 1.66 release into the oath guard (seen from the gameplay camera after the 1.45 s shot+blend); ready by 2.0 s.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 104,
+   "keyframes": 106,
    "file": "GeneralZhao_P1_Transform.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://75749997268879",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
-    "grip_error": 0.0,
+    "grip_error": 0.0057,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -4019,10 +4070,10 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 71.6246,
+    "wrist_bend_max": 52.7319,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.2823,
-    "hand_jerk": 0.0849,
+    "right_pull": 0.0776,
+    "hand_jerk": 0.0698,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
@@ -4038,21 +4089,22 @@
     ],
     [
      "field",
-     0.38
+     0.347
     ],
     [
      "field",
-     0.176
+     0.082
     ],
     [
      "field",
-     0.091
+     0.0
     ],
     [
      "field",
-     0.091
+     0.0
     ]
-   ]
+   ],
+   "stale_asset_id": "rbxassetid://75749997268879"
   },
   "GeneralZhao_P1_TurnLeft": {
    "group": "State",
@@ -4078,12 +4130,12 @@
    "wiring": "hooked",
    "notes": "Steps round under the turn instead of pivoting on planted feet; guard and point held, hips lead the chest.",
    "nominal_ground_speed_scale1": 0.0,
-   "keyframes": 51,
+   "keyframes": 52,
    "file": "GeneralZhao_P1_TurnLeft.rbxmx",
    "uploaded": false,
    "asset_id": null,
    "validation": {
-    "grip_error": 0.0343,
+    "grip_error": 0.0,
     "right_reach": 0.0,
     "leg_reach": 0.0,
     "sole_below_ground": 0.0,
@@ -4092,7 +4144,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 53.2627,
+    "wrist_bend_max": 47.2238,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0001,
@@ -4101,7 +4153,7 @@
    },
    "problems": [],
    "key_repairs": [],
-   "stale_asset_id": "rbxassetid://78096520157110"
+   "stale_asset_id": "rbxassetid://131854600699766"
   },
   "GeneralZhao_P1_TurnRight": {
    "group": "State",
@@ -4141,16 +4193,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 42.3226,
+    "wrist_bend_max": 36.2561,
     "loop_seam_deg": 0.0,
-    "right_pull": 0.0749,
-    "hand_jerk": 0.0004,
+    "right_pull": 0.0356,
+    "hand_jerk": 0.0005,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
    "key_repairs": [],
-   "stale_asset_id": "rbxassetid://130127773789747"
+   "stale_asset_id": "rbxassetid://121528605411897"
   },
   "GeneralZhao_P1_WalkBackward": {
    "group": "State",
@@ -4178,8 +4230,8 @@
    "nominal_ground_speed_scale1": 1.9,
    "keyframes": 55,
    "file": "GeneralZhao_P1_WalkBackward.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://97941513136110",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -4190,7 +4242,7 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 58.4241,
+    "wrist_bend_max": 52.7178,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
     "hand_jerk": 0.0,
@@ -4198,7 +4250,8 @@
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://97941513136110"
   },
   "GeneralZhao_P1_WalkForward": {
    "group": "State",
@@ -4226,8 +4279,8 @@
    "nominal_ground_speed_scale1": 2.2,
    "keyframes": 50,
    "file": "GeneralZhao_P1_WalkForward.rbxmx",
-   "uploaded": true,
-   "asset_id": "rbxassetid://136380273629469",
+   "uploaded": false,
+   "asset_id": null,
    "validation": {
     "grip_error": 0.0,
     "right_reach": 0.0,
@@ -4238,15 +4291,16 @@
     "shaft_in_body": 0.0,
     "tip_distance_min": 9.2416,
     "tip_distance_max": 9.2416,
-    "wrist_bend_max": 59.9667,
+    "wrist_bend_max": 54.243,
     "loop_seam_deg": 0.0,
     "right_pull": 0.0,
-    "hand_jerk": 0.0001,
+    "hand_jerk": 0.0003,
     "arm_in_body": 0.0,
     "shaft_in_body_frames": []
    },
    "problems": [],
-   "key_repairs": []
+   "key_repairs": [],
+   "stale_asset_id": "rbxassetid://136380273629469"
   }
  },
  "boss": "GeneralZhao",
@@ -4257,5 +4311,5 @@
  "space": "HumanoidRootPart, +X right +Y up -Z forward",
  "weapon_binding": "LooksDuelists RightHand pieces; tip 9.40 studs from the RightHand centre at scale 1 (target 9.2 +/- 0.5); animation never moves the binding",
  "in_place": "Root translation only shifts weight and height; the server owns all travel and facing",
- "upload_status": "52 of 61 clips published (ids in published.json, bound through AsuraBossAnimations.model.json). Rebaked since upload, re-upload: GeneralZhao_P1_IronCharge, GeneralZhao_P1_LightningSpear, GeneralZhao_P1_Oath_LightningSpear, GeneralZhao_P1_Oath_ThunderQuickstep, GeneralZhao_P1_ThunderQuickstep, GeneralZhao_P1_TurnLeft, GeneralZhao_P1_TurnRight"
+ "upload_status": "0 of 61 clips published (ids in published.json, bound through AsuraBossAnimations.model.json). Rebaked since upload, re-upload: GeneralZhao_P1_AlertTransition, GeneralZhao_P1_Approach, GeneralZhao_P1_ColossalHammer, GeneralZhao_P1_Death, GeneralZhao_P1_DeathblowVictim, GeneralZhao_P1_DeflectRecoil, GeneralZhao_P1_Equip, GeneralZhao_P1_Guandao_Art, GeneralZhao_P1_Guandao_Heavy, GeneralZhao_P1_Guandao_L1, GeneralZhao_P1_Guandao_L2, GeneralZhao_P1_Guandao_L3, GeneralZhao_P1_Guandao_Running, GeneralZhao_P1_GuardEnter, GeneralZhao_P1_GuardExit, GeneralZhao_P1_GuardHit, GeneralZhao_P1_GuardLoop, GeneralZhao_P1_HitHeavyBack, GeneralZhao_P1_HitHeavyFront, GeneralZhao_P1_HitHeavyLeft, GeneralZhao_P1_HitHeavyRight, GeneralZhao_P1_HitLightBack, GeneralZhao_P1_HitLightFront, GeneralZhao_P1_HitLightLeft, GeneralZhao_P1_HitLightRight, GeneralZhao_P1_Idle, GeneralZhao_P1_IdleNeutral, GeneralZhao_P1_Intro, GeneralZhao_P1_IntroReady, GeneralZhao_P1_IronCharge, GeneralZhao_P1_LightningSpear, GeneralZhao_P1_Oath_Guandao_Art, GeneralZhao_P1_Oath_Guandao_Heavy, GeneralZhao_P1_Oath_Guandao_L1, GeneralZhao_P1_Oath_Guandao_L2, GeneralZhao_P1_Oath_Guandao_L3, GeneralZhao_P1_Oath_Guandao_Running, GeneralZhao_P1_Oath_GuardLoop, GeneralZhao_P1_Oath_Idle, GeneralZhao_P1_Oath_LightningSpear, GeneralZhao_P1_Oath_Pursuit, GeneralZhao_P1_Oath_RunForward, GeneralZhao_P1_Oath_Strike, GeneralZhao_P1_Oath_ThunderQuickstep, GeneralZhao_P1_Oath_WalkForward, GeneralZhao_P1_PostureBreak, GeneralZhao_P1_Pursuit, GeneralZhao_P1_Retreat, GeneralZhao_P1_RunForward, GeneralZhao_P1_StaggerLoop, GeneralZhao_P1_StaggerRecover, GeneralZhao_P1_Stop, GeneralZhao_P1_StrafeLeft, GeneralZhao_P1_StrafeRight, GeneralZhao_P1_Strike, GeneralZhao_P1_ThunderQuickstep, GeneralZhao_P1_Transform, GeneralZhao_P1_TurnLeft, GeneralZhao_P1_TurnRight, GeneralZhao_P1_WalkBackward, GeneralZhao_P1_WalkForward"
 }

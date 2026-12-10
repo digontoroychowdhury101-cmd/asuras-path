@@ -612,7 +612,7 @@ def deathblow_victim(sharp, idle0):
             "L_UpperArm": (-14, -18, 0), "R_UpperArm": (-10, 14, 0), "L_Hand": (12, 0, 0), "R_Hand": (10, 0, 0)}
     fold = {"Hips": (9, 0, 0), "Spine1": (7, 0, 0), "Spine2": (10, 0, 0), "Neck": (8, 0, 0), "Head": (16, 0, 0),
             "L_UpperArm": (6, 4, 0), "L_Forearm": (-3, 0, 0), "L_Hand": (16, 0, 0),
-            "R_UpperArm": (5, -3, 0), "R_Forearm": (-4, 0, 0), "R_Hand": (12, 0, 0)}
+            "R_UpperArm": (5, -3, 0), "R_Forearm": (-4, 0, 0), "R_Hand": (-24, 0, 0)}  # the wrist counters her fold: the staff hangs clear of the hem
     out = {}
     for b in set(jolt) | set(fold) | set(idle0):
         z = idle0.get(b, Z3)
@@ -629,12 +629,15 @@ def deathblow_victim(sharp, idle0):
 
 def death(sharp, idle0):
     # "There. Do you see them?" She looks up, chin first, then the shoulders follow (as at "Still dark."); the float fails
-    # slowly under her, the robe pools outward as she sinks, and the hands open and lower, palms up. It burns away from
+    # slowly under her, the robe pools outward as she sinks, the staff hand lowers and the other stays raised. It burns away from
     # Rules.DeathFadeAt (2.6 s).
     look_up = {"Head": (-18, 0, 0), "Neck": (-8, 0, 0)}
     shoulders = {"Spine2": (-8, 0, 0), "Spine1": (-4, 0, 0), "Hips": (-2, 0, 0)}
-    hands = {"L_UpperArm": (-10, -16, 0), "L_Forearm": (-12, 0, 0), "L_Hand": (-10, 0, -12),
-             "R_UpperArm": (-8, 14, 0), "R_Forearm": (-10, 0, 0), "R_Hand": (-8, 0, 12)}
+    # the staff hand lowers with the staff upright
+    # (any lower and phase 2's sleeve drags fused robe triangles: wu_split_staff's P2 cut grows past 1014)
+    # the left hand stays raised toward what she sees: lowering it at any angle tried folds that sleeve into shelves at her
+    # back (Death variants V5, V7-V9, 11 Dec); only the staff hand comes down
+    hands = {"R_UpperArm": (8, -22, 0), "R_Forearm": (8, 0, 0), "R_Hand": (-16, 22, 0)}
     out = {}
     for b in set(look_up) | set(shoulders) | set(hands) | set(idle0):
         z = idle0.get(b, Z3)
@@ -646,7 +649,9 @@ def death(sharp, idle0):
             out[b] = T((0, *z), (0.8, *z), (1.8, *hands[b], "io"), (3.0, *hands[b]))
         else:
             out[b] = T((0, *z), (3.0, *z))
-    for side, (x, y) in {"RobeFront": (-14, 0), "RobeBack": (14, 0), "RobeLeft": (0, -14), "RobeRight": (0, 14)}.items():
+    # 14 per tier stacked the hem's layers into flat slabs in the side view (critique, 10 Dec); any back tilt folds the
+    # back panel into shelves at her waist (side render, 10 Dec), so the back hangs and only front and sides pool
+    for side, (x, y) in {"RobeFront": (-7, 0), "RobeLeft": (0, -7), "RobeRight": (0, 7)}.items():
         for i, d in enumerate((1.0, 0.55, 0.4), start=1):  # the hem pools outward as she settles onto it
             out["%s%d" % (side, i)] = T((0, 0, 0, 0), (1.0, 0, 0, 0), (2.6, x * d, y * d, 0, "io"), (3.0, x * d, y * d, 0))
     for i in range(1, 6):

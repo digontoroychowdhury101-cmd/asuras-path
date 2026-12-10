@@ -63,7 +63,7 @@ def states():
                     markers=[(0.0, "FootstepL", ""), (0.55, "FootstepR", "")], hook=LOCO_HOOK,
                     notes="Guarded stalking walk: the point stays on the target while the feet shuffle in the bladed "
                           "stance (feet never cross)."))
-    run_g = (1.05, -0.7, 0.35)
+    run_g = (1.2, -0.7, 0.05)  # 0.3 further forward and 0.15 further out since the 9 Dec re-sign (the butt clears his right side)
     run_base = pose(root=(0.0, -0.5, -0.1), rootR=(12, -20, 0), chest=(10, -18, 0), grip=run_g,
                     dir=aim(run_g, (0.2, -0.6, -8.8)), edge=(0, 1, 0), s=-1.8, lfree=1.0, lhand=(0, 0, 0),
                     larm=(-30, 0, -10), lfore=(55, 0, 0))
@@ -182,7 +182,7 @@ def states():
                     hook="NEW: after the intro shot, before the first impact (inside the 0.9 s lead)",
                     notes="Snaps from the presentation pose into guard inside the handoff's readable lead."))
     # ------------------------------------------------------------------ guard
-    block_g = (0.95, -0.15, -0.6)
+    block_g = (0.95, -0.15, -0.95)  # 0.35 further forward since the 9 Dec re-sign: the forward lean brings the chest to the bar
     block = pose(root=(0.03, -0.48, 0.1), rootR=(3, -20, 0), chest=(4, -16, 0), grip=block_g,
                  dir=unitv(-0.9, 0.42, -0.12), edge=(0, 0.3, -1), s=-2.3, sMin=-2.6, sMax=-1.6)
     out.append(clip("GuardEnter", 0.25, [(0, GUARD, "inout"), (0.25, block, "snap")], priority="Action",
@@ -237,14 +237,17 @@ def states():
                         hook="NEW: heavy Hit cue on the boss with direction -> HitHeavy<dir>",
                         notes="Stumbles from the %s with a recovery step; front hand slips and re-grips." % side.lower()))
     # ------------------------------------------------------------------ posture break, stagger, recovery
-    slump_g = (1.22, -0.97, 0.0)  # at the slumped shoulder's reach (further forward the arm cannot follow)
+    slump_g = (1.2, -1.15, -0.45)  # at the slumped shoulder's reach; since the 9 Dec re-sign he folds forward, so the shoulder (and the grip) sit lower and further forward
     broken = pose(root=(0.05, -0.92, 0.18), rootR=(14, -16, 0), chest=(30, -8, 6), lookW=0.1, neck=(-30, 0, 0),
                   grip=slump_g, dir=aim(slump_g, (1.6, -3.1, -7.4)), edge=(-1, 0, 0), s=-1.4, relb=(0.5, -1, -0.5),
                   lf=foot(GUARD["lf"], dx=0.1, dz=0.1), rf=foot(GUARD["rf"], dx=-0.05), **FREE_LEFT)
     broken["larm"], broken["lfore"] = (20, 0, -12), (30, 0, 0)
     out.append(clip("PostureBreak", 1.0, [(0, GUARD, "inout"), (0.1, at(broken, chest=(-6, -20, 0), root=(0.05, -0.4, 0.3), lfree=0.6, grip=(1.15, -0.6, -0.3),
                                                                         dir=aim((1.15, -0.6, -0.3), (1.2, -1.5, -8.6)), edge=(0, 1, 0)), "snap"),
-                                          (0.45, broken, "in"), (1.0, at(broken, chest=(32, -8, 6)), "inout")],
+                                          # the buckle overshoots forward and settles back onto StaggerLoop's first frame
+                                          # (since the 9 Dec re-sign a slump still deepening at the end, where the
+                                          # clearance correction fades out, folded the chest onto the haft)
+                                          (0.45, at(broken, chest=(32, -8, 6)), "in"), (1.0, broken, "inout")],
                     priority="Action3", preview=(0, 0.1, 0.45, 1.0), ground=[(0.35, 1.0)], timing="Authored 1.0 s",
                     markers=[(0.0, "ImpactFX", "PostureBreak"), (0.1, "Charge", "Discharge"), (0.45, "FootstepR", "Buckle")],
                     hook="NEW: fighter state StanceBroken -> PostureBreak then StaggerLoop (Action3; stops the attack)",
@@ -264,11 +267,14 @@ def states():
                  grip=kneel_g, dir=unitv(0.05, 1, 0.08), edge=(0, 0, -1), s=-0.9,
                  lf=(-0.6, -0.6, 0, 8, 0), rf=(0.6, 1.25, 0.12, 10, -70), rknee=(0, -0.4, -1), **FREE_LEFT)
     kneel["larm"], kneel["lfore"] = (40, 0, -6), (50, 0, 0)
-    jolt = at(GUARD, chest=(-14, -20, 0), root=(0.05, -0.36, 0.25), lookW=0.3, neck=(-14, 0, 0), lfree=0.8)
+    # the arch throws the right shoulder back, so the grip comes back and out with it (since the 9 Dec re-sign the
+    # guard grip was out of reach and the turned chest met the butt)
+    jolt = at(GUARD, chest=(-22, -20, 0), root=(0.05, -0.46, 0.32), lookW=0.3, neck=(-22, 0, 0), lfree=0.8,
+              grip=(1.15, -0.45, 0.0))
     out.append(clip("DeathblowVictim", 2.2, [(0, at(broken, lfree=1.0), "inout"), (0.05, at(broken, lfree=1.0, edge=(-0.3, 1, 0)), "inout"),
                                              (0.15, jolt, "snap"), (0.55, at(jolt, chest=(-18, -18, 0)), "out"),
-                                             (0.9, {"grip": (1.35, -0.85, -0.55)}, "inout"),  # the haft tips upright outside his chest
-                                             (1.2, kneel, "in"), (2.2, at(kneel, chest=(28, -6, 0)), "settle")]
+                                             (0.9, {"grip": (1.25, -0.7, 0.0)}, "inout"),  # the haft tips upright outside his chest, within the arched arm's reach
+                                             (1.2, kneel, "in"), (2.2, at(kneel, chest=(26, -6, 0), grip=(1.25, -1.2, -0.38)), "settle")]
                     + footwork(2.2, {"rf": [(0.7, 1.15, (0.6, 1.25, 0, 10, -70))]}, start=dict(lf=broken["lf"], rf=broken["rf"]),
                                end=dict(lf=(-0.6, -0.6, 0, 8, 0), rf=(0.6, 1.25, 0, 10, -70)), lift=0.15),
                     priority="Action4", preview=(0, 0.15, 0.55, 1.2, 2.2), ground=[(0.0, 2.2)], timing="Authored 2.2 s",

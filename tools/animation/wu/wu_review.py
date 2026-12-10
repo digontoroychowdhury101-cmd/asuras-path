@@ -29,15 +29,15 @@ TIMES = {
     "Transform": [0.5, 1.2, 1.44, 1.54] if PHASE == 1 else [0.0, 0.36, 0.8, 1.26],  # the P2 clip starts at the reveal
     # travel and the blink (10 Dec): each also gets a side view, where her lean and the trailing hem read
     "WalkForward": [0.0, 0.75, 1.5], "RunForward": [0.0, 0.5, 1.0], "WalkBackward": [0.0, 1.5],
-    "StrafeLeft": [0.0, 1.5], "StrafeRight": [0.0, 1.5], "TurnLeft": [0.0, 0.6], "TurnRight": [0.0, 0.6],
+    "StrafeLeft": [0.0, 1.5], "StrafeRight": [0.0, 1.5], "TurnLeft": [0.0, 0.1, 0.2, 0.3], "TurnRight": [0.0, 0.6],
     "GuardLoop": [0.0], "GuardHit": [0.0, 0.08, 0.4],
     "Takeoff": [0.0, 0.2, 0.36, 0.55], "Land": [0.0, 0.18, 0.5, 0.9],
     "TeleportGather": [0.0, 0.2, 0.5], "TeleportArrive": [0.0, 0.25, 0.5, 1.0],
-    "HitLightFront": [0.07, 0.2], "HitLightLeft": [0.07], "PostureBreak": [0.12, 0.5, 1.0],
+    "HitLightFront": [0.07, 0.2], "HitLightLeft": [0.07, 0.2, 0.4], "PostureBreak": [0.12, 0.5, 1.0],
     "DeathblowVictim": [0.36, 1.4, 2.2], "Death": [0.5, 1.8, 3.0],
 }
 SIDE = {"WalkForward", "RunForward", "WalkBackward", "Takeoff", "Land", "TeleportGather", "TeleportArrive", "GuardHit",
-        "HitLightFront", "PostureBreak", "DeathblowVictim", "Death"}
+        "HitLightFront", "HitLightLeft", "PostureBreak", "DeathblowVictim", "Death"}
 
 
 def stage(meshes):
