@@ -774,6 +774,13 @@ local ok, err = xpcall(function()
 			and WorldS.GetSession(A.UserId) and WorldS.GetSession(B.UserId) and Persistence.Get(A.UserId) and Persistence.Get(B.UserId)
 	end, 300), "client and profile bootstraps")
 	check("two real clients booted", true, { A = A.UserId, B = B.UserId, mockProfiles = Persistence.IsMock })
+	-- The title owns the camera and lighting until it is passed; the 11 Dec run skipped this and M4-05's view checks failed.
+	local openA
+	task.spawn(function() openA = ask(A, "PassOpening", { timeout = 120 }, 130) end)
+	local openB = ask(B, "PassOpening", { timeout = 120 }, 130)
+	untilTrue(function() return openA ~= nil end, 140)
+	openA = openA or { timeout = true }
+	check("title scene gone on both clients before any view check", openA.gone == true and openB.gone == true, { A = openA, B = openB })
 	assert(Persistence.IsMock, "profiles are live, not the Studio mock: refusing to touch them")
 	local gen = untilTrue(function() local st = OW.Stats(); return st.Total ~= nil and st.Done >= st.Total end, 900)
 	info("overworld terrain generation finished", { done = gen ~= nil, stats = OW.Stats() })
