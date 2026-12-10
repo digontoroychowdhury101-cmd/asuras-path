@@ -43,7 +43,8 @@ Run:BindToRenderStep("HitFeelQACamera", Enum.RenderPriority.Last.Value + 1, func
 	if humanoid then humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None end
 	if not root then return end
 	camera.CameraType = Enum.CameraType.Scriptable
-	-- side on, 11 studs out, at chest height: the blade, the contact and the dummy's reaction fill the frame
+	-- side on, 13.5 studs out at FOV 50, chest height: each 5-stud fighter is about 0.4 of the frame height (orchestrator 11 Dec: 12 to 15 out, a third or more)
+	camera.FieldOfView = 50
 	local gui = player:FindFirstChildOfClass("PlayerGui") -- the title screen covers the view until Begin Journey
 	if gui then for _, g in gui:GetChildren() do if g:IsA("ScreenGui") then g.Enabled = false end end end
 	local dummy = workspace:FindFirstChild("QA_HitFeelDummy", true)
@@ -57,11 +58,11 @@ Run:BindToRenderStep("HitFeelQACamera", Enum.RenderPriority.Last.Value + 1, func
 	if side:Dot(game:GetService("Lighting"):GetSunDirection()) < 0 then side = -side end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { player.Character :: Instance, dummy :: Instance }
-	local reach = 11
+	local reach = 13.5
 	for _, s in { side, -side } do
-		local hit = workspace:Raycast(mid, s * 11 + Vector3.new(0, 1.5, 0), params)
-		if not hit then side, reach = s, 11; break end
-		if hit.Distance - 0.5 > reach or reach == 11 then side, reach = s, math.max(3, hit.Distance - 0.5) end
+		local hit = workspace:Raycast(mid, (s * 11 + Vector3.new(0, 1.5, 0)).Unit * 13.5, params)
+		if not hit then side, reach = s, 13.5; break end
+		if hit.Distance - 0.5 > reach or reach == 13.5 then side, reach = s, math.max(3, hit.Distance - 0.5) end
 	end
 	camera.CFrame = CFrame.lookAt(mid + (side * 11 + Vector3.new(0, 1.5, 0)).Unit * reach, mid)
 end)
