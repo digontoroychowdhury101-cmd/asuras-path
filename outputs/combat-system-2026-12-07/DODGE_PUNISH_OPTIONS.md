@@ -12,7 +12,12 @@ This answers the orchestrator's 08:00 question. The trigger was the information 
   - The queue holds a press for 0.10 s from receipt (`CombatSettings.Input.BufferWindow`), and for at most 0.25 s from the press (`ExecuteBy`).
   - So a press that reaches the server in roughly the first 0.03 s of the dash expires unexecuted.
   - The other possibility is that the light did start, but its short Active span fell between two polls of a throttled server.
-- **The harness now records the answer:** B's state and time into the dash at the cue, plus the light's own end, read from `AsuraIntent` (Executed, Rejected, Expired or Stale with its reason). The code is in commit 96c41e0a. The rerun is queued as studio lane `dodgediag-0804`.
+  - Codex's review supports the polling explanation: the old row polled every 0.1 s on `os.clock()`, so a light active for about 33 ms could start and whiff unseen. That would also be the only path that charges without a visible result.
+- **The harness now records the answer** (commit 193d0640):
+  - Start detection runs every frame on sim time, and a new MoveStart for a Light counts as a start.
+  - It logs B's state and time into the dash at the cue.
+  - It logs the light's own terminal, matched by seq: Executed, Rejected, Expired or Stale, with its reason.
+  - The rerun is queued as studio lane `dodgediag-0804`.
 
 **Rule either way:** an attack that charges stamina must start. If the rerun shows a light that is charged but never plays, that is a bug and gets fixed before anything else.
 
