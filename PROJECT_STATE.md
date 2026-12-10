@@ -1,3 +1,4 @@
+10 Dec 14:27, kense-3d-study: ember slower burn (burning_rate 0.9: glow holds to cell 4) verified in 55x and committed; ember_burst_soft2/sheet3 with styl-vfx. Next: Effekseer pilot, one authored soft effect baked to an 8x8 flipbook.
 - 9 Dec 12:48 Wu: Bound caps landed. Iron Charge Radius 28 (was 50); the Twins' Pursuit leap flies at most 20 studs, then walks; test_boss_bound_caps. Next: Zhao's lean re-sign (grip retune of the 20 flagged clips; the rbxmx in the checkout are WIP), the anticipations, then the recorded Twins Play check.
 
 9 Dec 13:04, perf-lag F1g: RootFollow (still dark) draws the body on the path through the received updates, a playout clock that never passes the newest one: zero overshoot at the Titan's stands, no vertical offset, no replicated velocity. The gait harness can hold Play for a recording (--hold). test_root_follow 61/0, verify_all SUCCESS. Next: F1s rerun with ad387d46's camera lock.
