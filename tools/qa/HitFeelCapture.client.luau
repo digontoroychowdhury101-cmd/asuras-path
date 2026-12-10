@@ -46,7 +46,9 @@ Run:BindToRenderStep("HitFeelQACamera", Enum.RenderPriority.Last.Value + 1, func
 	-- side on, 13.5 studs out at FOV 50, chest height: each 5-stud fighter is about 0.4 of the frame height (orchestrator 11 Dec: 12 to 15 out, a third or more)
 	camera.FieldOfView = 50
 	local gui = player:FindFirstChildOfClass("PlayerGui") -- the title screen covers the view until Begin Journey
-	if gui then for _, g in gui:GetChildren() do if g:IsA("ScreenGui") then g.Enabled = false end end end
+	-- The opening flow's screens stay, so Begin Journey can still be clicked (tools/qa/OpeningFlow.luau) and the take is not under title lighting.
+	local flow = { AsuraTitle = true, AsuraCreation = true, AsuraPrologue = true }
+	if gui then for _, g in gui:GetChildren() do if g:IsA("ScreenGui") and not flow[g.Name] then g.Enabled = false end end end
 	local dummy = workspace:FindFirstChild("QA_HitFeelDummy", true)
 	local other = dummy and dummy:FindFirstChild("HumanoidRootPart")
 	if not other then return end
