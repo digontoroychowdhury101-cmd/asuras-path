@@ -6,14 +6,15 @@
 -- it stands when the point is emitted, as the server's sweep does, and stays where the blade passed. Before the record
 -- arrives (a predicted swing) the root's facing and the model's scale stand in. An arc that misses a body really missed it.
 -- A tier-1 gameplay cue: shaped by the move so it reads in grayscale and with reduced effects, and gone before the next
--- swing can start. The whole trajectory at once is a debug outline only, behind the Workspace attribute AsuraDebugReach.
-local TweenService = game:GetService("TweenService")
+-- swing can start. Each segment shrinks away on its fighter's clip clock (PlaybackScale), so a hit freeze holds the arc full
+-- and the fade resumes after it (creator video 09). The whole trajectory at once is a debug outline only, behind the Workspace attribute AsuraDebugReach.
 local Debris = game:GetService("Debris")
 local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
 local Assets = require(Shared.Shared.PresentationAssets)
 local Strike = require(Shared.Simulation.StrikeGeometry)
 local Trajectories = require(Shared.Shared.StrikeTrajectories)
+local PlaybackScale = require(script.Parent.PlaybackScale)
 local Controller = {}
 Controller.__index = Controller
 local COLORS = { CalamityBoneCleaver=Color3.fromRGB(215,33,27), HeavenPiercingGuandao=Color3.fromRGB(74,222,255),
@@ -21,6 +22,7 @@ local COLORS = { CalamityBoneCleaver=Color3.fromRGB(215,33,27), HeavenPiercingGu
 local DEFAULT_COLOR = Color3.fromRGB(237, 192, 118)
 local SAMPLES = 8
 local FADE = 0.15 -- shorter than any recovery, so a fading arc never reads as the next attack
+local HOLD = 0.3 -- longest a hit freeze may hold a finished carrier's fade before it is removed anyway
 local RANGE = 80
 local STALE = 0.5 -- records older than this (late replication, streaming in) are not drawn
 local LIVE = 0.15 -- a record this long past its active frames belongs to an earlier swing, even of the same move
@@ -29,7 +31,10 @@ local LIVE = 0.15 -- a record this long past its active frames belongs to an ear
 type Style = { Color: Color3, Width: number, Near: number, Far: number }
 local STYLES: { [string]: Style } = { Jian_Heavy = { Color = Color3.fromRGB(156, 130, 93), Width = 0.12, Near = 0.56, Far = 0.85 } }
 
-local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?)
+-- Segments still shrinking: full width, age on their fighter's clip clock (real time for the debug outline).
+local fading: { [Beam]: { Width: number, Age: number, Model: Model? } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Color3, width: number, style: Style?, model: Model?)
 	local item = Instance.new("Beam")
 	item.Attachment0, item.Attachment1, item.FaceCamera, item.Segments = a, b, true, 1
 	if style then
@@ -41,7 +46,19 @@ local function beam(carrier: BasePart, a: Attachment, b: Attachment, color: Colo
 	end
 	item.Width0, item.Width1 = width, width
 	item.Parent = carrier
-	TweenService:Create(item, TweenInfo.new(FADE), { Width0 = 0, Width1 = 0 }):Play()
+	fading[item] = { Width = width, Age = 0, Model = model }
+end
+
+local function age(step: number)
+	local now = os.clock()
+	for item, f in fading do
+		f.Age += step * (if f.Model then (PlaybackScale.of(f.Model, now)) else 1)
+		local width = f.Width * math.max(0, 1 - f.Age / FADE)
+		item.Width0, item.Width1 = width, width
+		if width <= 0 or not item.Parent then
+			fading[item] = nil
+		end
+	end
 end
 
 local function carrierAt(folder: Instance, at: CFrame): BasePart
@@ -79,17 +96,17 @@ local function grow(ribbon: Ribbon, upTo: number, tipAt: (number) -> (Vector3, V
 		local tip, hilt = tipAt(index)
 		local current = point(carrier, carrier.CFrame:PointToObjectSpace(tip))
 		if ribbon.Last then
-			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style)
+			beam(carrier, ribbon.Last, current, ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model)
 		end
 		if ribbon.Debug then
-			beam(carrier, point(carrier, carrier.CFrame:PointToObjectSpace(hilt)), current, ribbon.Color, 0.06) -- the swept segment itself
+			beam(carrier, point(carrier, carrier.CFrame:PointToObjectSpace(hilt)), current, ribbon.Color, 0.06, nil, ribbon.Model) -- the swept segment itself
 		end
 		ribbon.Last, ribbon.Drawn = current, index
 	end
 end
 
 local function finish(ribbon: Ribbon)
-	Debris:AddItem(ribbon.Carrier, FADE + 0.05)
+	Debris:AddItem(ribbon.Carrier, FADE + HOLD)
 end
 
 local function finishGeneric(trails: { [number]: GenericTrail }, id: number)
@@ -210,7 +227,7 @@ local function strikeTrail(self: any, id: number, root: BasePart, now: number)
 		local ax, ay, az, bx, by, bz = Strike.segment(shape, 1, 0)
 		local carrier = ribbon.Carrier
 		ribbon.Last = point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(ax, ay, az))))
-		beam(carrier, ribbon.Last, point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(bx, by, bz)))), ribbon.Color, ribbon.Width, ribbon.Style)
+		beam(carrier, ribbon.Last, point(carrier, carrier.CFrame:PointToObjectSpace(frame:PointToWorldSpace(Vector3.new(bx, by, bz)))), ribbon.Color, ribbon.Width, ribbon.Style, ribbon.Model)
 		finishGeneric(self.Generic, id)
 	end
 end
@@ -281,7 +298,9 @@ function Controller.Update(self: any, dt: number)
 	if self.Tick < 1 / 30 then
 		return
 	end
+	local step = self.Tick
 	self.Tick = 0
+	age(step)
 	for id in self.Seen do
 		if not self.State:Get(id) then
 			self.Seen[id] = nil

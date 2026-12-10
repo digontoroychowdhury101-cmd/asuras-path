@@ -35,7 +35,7 @@ function methods:Stop()self.Played=false end
 local Instance={new=instance}
 local registry={}
 local require=function(name)return assert(registry[name],tostring(name))end
-local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces'}}
+local script={Parent={SpatialAudio='SpatialAudio',ArenaAsh='ArenaAsh',CombatSurfaces='CombatSurfaces',PlaybackScale='PlaybackScale'}}
 local task={defer=function(fn,...)fn(...)end,delay=function()end,spawn=function(fn,...)fn(...)end}
 local vecmt={}
 local function vec(x,y,z)return setmetatable({X=x,Y=y,Z=z or 0},vecmt)end
