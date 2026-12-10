@@ -28,8 +28,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn"),
-                help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/)")
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink"),
+                help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
+                     "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
+                     "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -40,6 +42,10 @@ RAW, OUT = os.path.abspath(args.raw), os.path.abspath(args.out)
 os.makedirs(os.path.join(OUT, "steps"), exist_ok=True)
 
 FLOW = "R8vGrGIgua61WFlycjGH"  # ElevenLabs flow; model eleven_text_to_sound_v3; generated 7 Dec 2026, 12:16-12:17 UTC
+if args.set == "skarn2":
+    FLOW = "TtzipQdcuboFlKGs5hbp"  # generated 10 Dec 2026, 04:04-04:06 UTC
+elif args.set == "wublink":
+    FLOW = "tVW1WBRajhUavM1PFZns"  # generated 10 Dec 2026, 04:40-04:41 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -94,6 +100,107 @@ SOUNDS = {
     "skarn_push": dict(set="skarn", cls="hit", label="Skarn: wing push (upper layer)", secs=1.0, infl=0.5, loop=False,
         prompt="One huge leathery wing flap: a fast whoosh of air pushed through a heavy membrane, airy swish with a soft leathery snap at the end of the stroke, close, dry. No voices, no roar, no music.",
         takes={"a": "jl4QPinmZcw0Vw5Okhdo", "b": "ITdSxAWWMqWBAJJ78Ut1", "c": "1bjPamK9Z7vOZVzXcDYp"}),
+    # Skarn_<Cue> (10 Dec 2026, 15:00-15:06 AEDT): the Wyrm chat's cue list for its v2 clips (skarn-sfx-cues.md in the
+    # orchestrator's notes folder) and Skarn's sheet in docs/canon/BOSS_SHEETS.md: a storm of torn leather, chain and iron,
+    # with one tired man under it; never a stock dragon, dinosaur or lion roar, and never a bell or gong (threat marks).
+    # swell = a quiet one-shot at -24 LUFS.
+    "Skarn_WingBeat": dict(set="skarn2", cls="hit", label="Skarn_WingBeat (Hover downstroke, 4 takes)", secs=1.2, infl=0.5, loop=False,
+        prompt="One enormous wing downstroke from a colossal winged beast hovering in a storm: a deep, slow whump of heavy torn leather membrane pushing a wall of air, low chest-felt thud peaking in the middle of the stroke, flapping ragged edges, gust of wind trailing off. Huge and heavy, like a sail the size of a house. Close, dry, no voice, no music, no roar.",
+        takes={"a": "dtlgYX4hOnzN68Sq7igJ", "b": "RjgftarTJUsSP4HO5qn0", "c": "qcUa0lDqkug0NRayA9Xh", "d": "vQCsWwjNrvi7EaAtV6CF"}),
+    "Skarn_WingBeatCruise": dict(set="skarn2", cls="hit", label="Skarn_WingBeatCruise (FlyForward, lighter)", secs=1.0, infl=0.5, loop=False,
+        prompt="A single heavy wing stroke of a huge winged beast cruising through storm wind: a fast-attack whoosh of thick torn leather membrane, a low air thump, the ragged wing edges fluttering, wind rushing past. Lighter and quicker than a hover beat but still massive. No voice, no music.",
+        takes={"a": "hP7bmz6pj0y5UYJ7gED9", "b": "K9xbQPtKjZf7Rfs0otSa"}),
+    "Skarn_WingUpstroke": dict(set="skarn2", cls="swell", label="Skarn_WingUpstroke (optional, quiet)", secs=0.6, infl=0.5, loop=False,
+        prompt="Very soft rustle of huge leathery wings folding and tucking on an upstroke: thick hide creasing, a gentle low air draw, quiet and close. No impact, no voice, no music.",
+        takes={"a": "ndmpuZAEbsPJtNrTj7uf", "b": "bAy8hSBiixr9WDt7rq0n"}),
+    "Skarn_GlideWind": dict(set="skarn2", cls="bed", label="Skarn_GlideWind (seamless loop)", secs=2.8, infl=0.5, loop=True,
+        prompt="Steady storm wind streaming over huge outstretched leathery wings held locked in a glide: a constant airy rush with a faint low membrane flutter and a soft whistle through small holes torn in the wings. Even level throughout, seamless loop. No beats, no voice, no music.",
+        takes={"a": "BIvfFfi6lpeP1FoyaxLc", "b": "YCm3IrJfQgEc9WWRWeg9"}),
+    "Skarn_TakeoffCrouch": dict(set="skarn2", cls="hit", label="Skarn_TakeoffCrouch", secs=0.6, infl=0.5, loop=False,
+        prompt="A colossal beast crouching to leap: thick iron-hard claws gripping and scraping rough stone, gravel crunching, a deep creak of heavy weight loading onto the legs. Low and heavy, short. No voice, no music.",
+        takes={"a": "wUbu19BRLzZezdklTlX9", "b": "fyggNhxhrq06xbDVhgBV"}),
+    "Skarn_TakeoffBeat": dict(set="skarn2", cls="hit", label="Skarn_TakeoffBeat (Takeoff 0.55 s, heaviest)", secs=1.3, infl=0.5, loop=False,
+        prompt="The first and heaviest wing downstroke of a colossal winged beast launching off a mountain ledge: a huge booming whump of torn leather wings slamming the air down, a blast of dust and grit scattering over stone, deep sub-bass thump, wind roaring away. Enormous. No voice, no music.",
+        takes={"a": "9vDtaKKGNdPfwRvAVfgK", "b": "4qKrRvcRvVuQLghPHfb2"}),
+    "Skarn_LandFlare": dict(set="skarn2", cls="hit", label="Skarn_LandFlare", secs=0.7, infl=0.5, loop=False,
+        prompt="Huge leathery wings flaring wide to brake before landing: a deep billowing air-brake swoosh, the membrane snapping taut and catching wind like a giant sail, gust rushing forward. No impact, no voice, no music.",
+        takes={"a": "AI1qptggRHUDVjQD2jgS", "b": "8gjPpyvWFOQ38FHGx10T"}),
+    "Skarn_LandImpact": dict(set="skarn2", cls="hit", label="Skarn_LandImpact (hind 0.08 s, fore 0.20 s)", secs=0.8, infl=0.5, loop=False,
+        prompt="A colossal four-legged beast landing on a stone mountaintop in two stages: first the hind legs hit with a deep heavy thud, then a split second later the forelegs slam down with a second ground-shaking thud, claws scraping stone, small rocks and dust scattering. Very low, very heavy. No voice, no music.",
+        takes={"a": "LZOPTGiYMTnmCF3yeLtg", "b": "SWrZAWq7gGVM2BxUDcHi"}),
+    "Skarn_Roar": dict(set="skarn2", cls="hit", label="Skarn_Roar (voice; DescendingThunder 1.15-2.75 s)", secs=2.0, infl=0.5, loop=False,
+        prompt="An ancient storm creature's bellow: it begins as rolling thunder rumbling deep inside a huge throat, then opens into a hoarse, grinding bellow with crackling storm wind in it and an iron-like rasp, ending in a long breathy exhale. Lonely and old rather than ferocious. Not a dinosaur, not a lion, not a stock monster roar. No music.",
+        takes={"a": "xJZSQiQJGrdKTsDquAAQ", "b": "NdZWgDobP5OWutVLkSwI"}),
+    "Skarn_BreathInhale": dict(set="skarn2", cls="hit", label="Skarn_BreathInhale", secs=1.0, infl=0.5, loop=False,
+        prompt="A colossal creature rearing back and drawing a huge deep breath: storm air sucked hard through an enormous throat and iron scales, wind whistling, rising tension, a faint electric crackle building at the end. No exhale, no voice, no music.",
+        takes={"a": "pIgHURmQk1OKyG2VUzfi", "b": "ikuOWZi1ITUEkjUeDj2o"}),
+    "Skarn_BreathRoar": dict(set="skarn2", cls="hit", label="Skarn_BreathRoar (voice; impact at 2.0 s)", secs=3.2, infl=0.5, loop=False,
+        prompt="An ancient storm creature roaring a stream of lightning breath: a hoarse thunderous bellow from a huge throat that turns into a roaring rush of crackling electric storm wind, a heavy blast about halfway through, then the stream fading out with sizzling static. Old and storm-throated. Not a dinosaur, not a lion. No music.",
+        takes={"a": "fDubs8LuyVFsQ9Yy8lEx", "b": "xN9Ww4sk0GFhNXAh1pdI"}),
+    "Skarn_WingSweepWhoosh": dict(set="skarn2", cls="hit", label="Skarn_WingSweepWhoosh", secs=0.8, infl=0.5, loop=False,
+        prompt="One huge sideways sweep of a giant leathery wing used as a weapon: a rising heavy whoosh of thick membrane cutting the air, peaking in a powerful air blast with ragged edges cracking like canvas in a gale. Very large and heavy. No voice, no music.",
+        takes={"a": "hKVjQAijxrbDj0UCRsQf", "b": "8S3VUQxlOl474qeQWmgH"}),
+    "Skarn_TailWhip": dict(set="skarn2", cls="hit", label="Skarn_TailWhip", secs=0.8, infl=0.5, loop=False,
+        prompt="A massive scaly tail whipping round in a full spin: a heavy rising swoosh of a thick armoured tail through the air ending in a sharp cracking snap, iron-hard scales rattling. Heavy and fast. No voice, no music.",
+        takes={"a": "Nuo5EGwQLYHgr7kF1eeZ", "b": "qYNRU8HhXQsgzUaPnLCy"}),
+    "Skarn_DiveScream": dict(set="skarn2", cls="hit", label="Skarn_DiveScream", secs=1.6, infl=0.5, loop=False,
+        prompt="A colossal winged creature diving from the sky: wind tearing and howling louder and higher past locked leathery wings as it plunges, building to a harsh rasping screech of storm air at the moment of the strike. No music, not a bird call.",
+        takes={"a": "BtpIOFX3cyfrtOuJ9SQE", "b": "vBmBi2ZA9I5VpWQ72ycS"}),
+    "Skarn_VanishWrap": dict(set="skarn2", cls="hit", label="Skarn_VanishWrap", secs=0.6, infl=0.5, loop=False,
+        prompt="Huge leathery wings snapping shut around a body, then a sharp electric crackle and zap as it vanishes into lightning: a fast heavy fold, a whoosh sucked inward, a bright sizzling static snap. Short. No voice, no music.",
+        takes={"a": "qvz3ZnMRhD4yFVTnFpSt", "b": "jjqtwOIoXeiX2fWqffI3"}),
+    "Skarn_VanishArrive": dict(set="skarn2", cls="hit", label="Skarn_VanishArrive (thunderclap)", secs=1.0, infl=0.5, loop=False,
+        prompt="A sudden close thunderclap as a colossal winged creature reappears out of lightning: a sharp cracking boom with a metallic ring in its tail, then huge leathery wings flaring open with a heavy air blast and rolling thunder fading. No voice, no music.",
+        takes={"a": "8JSh5gSEyuZl2RC5rKxO", "b": "cdiOGdbOM749MDlTClaz"}),
+    "Skarn_Bite": dict(set="skarn2", cls="hit", label="Skarn_Bite", secs=0.5, infl=0.5, loop=False,
+        prompt="A huge armoured jaw snapping shut on empty air: a deep heavy clack of massive teeth, a short grind of iron-hard scales, a snort of breath. Very short and heavy. No voice, no music.",
+        takes={"a": "b0kYtGW1dSnW5ZWYsSU9", "b": "Ft5txWF792zdjBF9hruW"}),
+    "Skarn_PostureGroan": dict(set="skarn2", cls="hit", label="Skarn_PostureGroan (voice; heaves at 0.7 and 1.25 s)", secs=1.7, infl=0.5, loop=False,
+        prompt="A huge ancient creature winded and staggering: a pained, low grinding groan from a massive throat with iron scales grating, then two heavy heaving breaths with a wet snort. Hurt and tired, not a shriek, not a reptile hiss. No music.",
+        takes={"a": "K5emfMxFz7UU7rAXJlfL", "b": "COBAODLgrH0BZmksm45W"}),
+    "Skarn_DeathCry": dict(set="skarn2", cls="hit", label="Skarn_DeathCry (voice; collapse at 1.5 s)", secs=2.0, infl=0.5, loop=False,
+        prompt="An ancient storm creature's dying cry: a long hoarse rising bellow full of thunder and wind that breaks and falls, its last exhale thinning from a storm gust into a tired, almost human sigh, then a heavy body collapsing onto stone. Mournful, not ferocious. No music.",
+        takes={"a": "kkBnkOOHXvPKmeHo4ohn", "b": "fwbkExR0ry3ctWkWqS2O"}),
+    "Skarn_IdleBreath": dict(set="skarn2", cls="swell", label="Skarn_IdleBreath (quiet)", secs=2.0, infl=0.5, loop=False,
+        prompt="A colossal creature resting and breathing slowly: a low rumbling breath like distant thunder in a huge chest, air whistling softly through torn wing membranes as it settles its wings, a faint leathery rustle. Quiet and calm. No voice, no music.",
+        takes={"a": "Oc8oNMRTLQYioxDQwtJS", "b": "GFLA8hGkFs5ZVJiyC2Au"}),
+    "Skarn_ChainGrind": dict(set="skarn2", cls="hit", label="Skarn_ChainGrind (sheet identity layer, not on the cue list)", secs=2.0, infl=0.5, loop=False,
+        prompt="Heavy iron chain links grinding and dragging across polished jade stone as a huge chained body uncoils: a slow grating scrape, links clanking and catching, a deep creak of strain. Heavy and slow. No bells, no voice, no music.",
+        takes={"a": "V9g4nfUFIZ5vfJk0Ouaa", "b": "TGLQR2MNH4H24AWacksy"}),
+    "Skarn_ThunderRing": dict(set="skarn2", cls="hit", label="Skarn_ThunderRing (sheet identity layer, not on the cue list)", secs=2.0, infl=0.5, loop=False,
+        prompt="A close lightning strike: a violent cracking thunderclap that ends on a short metallic ring, as if the bolt struck a huge iron plate, then a low rolling rumble fading. Not a bell, not a gong. No voice, no music.",
+        takes={"a": "W3QENiPkinqraVIVns6Q", "b": "pEakeUdVUyguvICpI2nc"}),
+    # 10 Dec 15:36 AEDT: sheet 6's "Voice cues for the v2 clips" (c5885087) asks for a faint human chest sound under the
+    # PostureGroan heaves; the Wyrm chat's 15:26 rows add HitGrunt (4 variants, quieter than PostureGroan) and DeathblowCry.
+    "Skarn_PostureGroanV2": dict(set="skarn2", cls="hit", label="Skarn_PostureGroan, v2 (human chest under the heaves)", secs=1.7, infl=0.5, loop=False,
+        prompt="A colossal ancient storm creature winded and staggering: a low pained groan like old iron straining under weight, then two deep heaving breaths, and under each heave a faint human chest sound shows through, a man's strained breath buried inside the huge body. Tired and hurt, never a whimper, not a reptile hiss. No music.",
+        takes={"a": "b1waJGjhcqLsIoXltUP3", "b": "J1IAgGjuWz26Ep6XRXTZ"}),
+    "Skarn_HitGrunt": dict(set="skarn2", cls="swell", label="Skarn_HitGrunt (voice; HitLight at 0.08 s, 0.3 s, 4 variants)", secs=0.5, infl=0.5, loop=False,
+        prompt="A huge ancient storm creature struck by a blade: one short low grunt from a massive throat, a rough exhale of storm air with a faint iron rasp, quick and heavy, then gone. Restrained, not a roar, not a shriek. No music.",
+        takes={"a": "aFveWTBJt7FT7bRW1VHP", "b": "gHWtIYL06I0JG9M0M42Y", "c": "Yul5Kf6zeMVQnSLXluwD", "d": "dFhM2ZFHMsKzXIcTEHUN"}),
+    "Skarn_DeathblowCry": dict(set="skarn2", cls="hit", label="Skarn_DeathblowCry (voice; cry 0.12-0.6 s, slam 0.95 s, bounce 1.1 s)", secs=1.4, infl=0.5, loop=False,
+        prompt="A colossal storm creature dealt a killing blow: a short hoarse cry of thunder and iron breaking from its throat, then a moment later its huge chest and leathery wings slam down onto stone with a deep heavy thud, and a small bounce as the body settles. Mournful, not ferocious. No music.",
+        takes={"a": "3yQnAtBAYIXObR3UMJuD", "b": "C0K7PVw9eNBOpBMNQCvf"}),
+    # Hester's (SovereignWu) blink, 10 Dec 2026, 15:40 AEDT: the Wu session's cue note; sound identity from BOSS_SHEETS.md 5
+    # (five glass chimes tuned against each other, never the ShenJadeChime threat mark). Times run from the server's gather cue t0.
+    "WuTeleportGather": dict(set="wublink", cls="tele", label="WuTeleportGather (gather, t0 to 0.5 s; ends clean)", secs=0.6, infl=0.5, loop=False,
+        prompt="A quick inward breath of air, as if a quiet room inhales, under five small glass chimes tuned against each other, tightening upward in pitch together, then stopping cleanly. Delicate and tense. Not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "O25edcpzdqKjWRbvaYmR", "b": "t7AZCTtFLAFy6gsNQWB9"}),
+    "WuVanish": dict(set="wublink", cls="hit", label="WuVanish (t0+0.5 s, about 0.25 s, cuts the chimes)", secs=0.5, infl=0.5, loop=False,
+        prompt="A short soft implosion of air, a muffled inward pop that cuts off a faint glass chime instantly. Very short and clean, no crackle, no whoosh tail, no reverb. No voice, no music.",
+        takes={"a": "jt13EHMWPe0oOCy8MH5n", "b": "BqPGbJpWwbLtjl6wazvQ"}),
+    "WuArrive": dict(set="wublink", cls="hit", label="WuArrive (t0+0.5 s at the destination, about 0.6 s)", secs=0.9, infl=0.5, loop=False,
+        prompt="Displaced air gently exhaling outward as someone appears from nowhere, then a single small glass chime settling and ringing softly away, with a faint rustle of silk robes. Calm and soft tail. Not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "nhZJRKAygPyIWhm8GGN0", "b": "CMvZ0x4MPB9aRgjiVREV"}),
+    "WuTeleportGather_P2": dict(set="wublink", cls="tele", label="WuTeleportGather_P2 (P2 gather with the bloodflame hiss)", secs=0.6, infl=0.5, loop=False,
+        prompt="A quick inward breath of air, as if a room inhales, under five small glass chimes tightening upward in pitch, with a dry high hiss of burning blood-red flame underneath, then stopping cleanly. Tense. No wood crackle, not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "ZCzWrrzueVEAcjSwvWuH", "b": "wjWFOsuNpFhRJ0H9sTFI"}),
+    "WuVanish_P2": dict(set="wublink", cls="hit", label="WuVanish_P2 (P2 vanish with the bloodflame hiss)", secs=0.5, infl=0.5, loop=False,
+        prompt="A short soft implosion of air with a dry high hiss of flame snuffed out at the same instant, cutting off a faint glass chime. Very short and clean, no wood crackle, no whoosh tail. No voice, no music.",
+        takes={"a": "brOvAambKtMhL40E9VT5", "b": "155lpj223k612F2aPn3H"}),
+    "WuArrive_P2": dict(set="wublink", cls="hit", label="WuArrive_P2 (P2 arrive with the bloodflame hiss)", secs=0.9, infl=0.5, loop=False,
+        prompt="Displaced air exhaling outward as someone appears, a dry high hiss of blood-red flame flaring under it, then a single small glass chime settling softly away. Soft tail. No wood crackle, not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "BZIec6mdi7SJpaKxhbGh", "b": "Rhg4jZH5jAo6wvL51nm0"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
@@ -772,7 +879,7 @@ def steady_bed(seconds=16.0, grain=2.5, xf=0.8):
 STEP_TAKES = [footstep_steps(sound, take) for sound, s in SOUNDS.items() if s["cls"] == "steps" for take in s["takes"]]
 STEP_LEVEL = step_level(STEP_TAKES)
 for sound, s in SOUNDS.items():
-    if s["cls"] in ("hit", "tele"):
+    if s["cls"] in ("hit", "tele", "swell"):  # "swell" is a quiet one-shot class; only skarn2 lists sounds in it
         for take in s["takes"]:
             one_shot(sound, take)
     elif s["cls"] == "steps":
@@ -781,10 +888,34 @@ for sound, s in SOUNDS.items():
                 footstep_files(info, STEP_LEVEL)
     else:
         beds(sound)
+def phone_layer(sound, take, seed=20261210):
+    """skarn2: the whump_layers offline upper layer (saturation harmonics 250 Hz-2 kHz plus a 1-3 kHz air push on the
+    sound's own envelope) for a take that is sub-bass only, so it still reads through the phone simulation. Fixed seed."""
+    rng = np.random.default_rng(seed)
+    src = os.path.join(RAW, f"{sound}_{take}.mp3")
+    y, sr, cut = oneshot_mono(src)
+    m = y[:, 0]
+    pk = np.abs(m).max() + 1e-12
+    harm = bandpass(np.tanh(4.0 * m / pk) * pk, sr, 250.0, 2000.0)
+    e = env_lin(m, sr)
+    air = bandpass(rng.standard_normal(len(m)), sr, 1000.0, 3000.0) * (e / (e.max() + 1e-12)) ** 1.5
+    layer = (harm / (np.abs(harm).max() + 1e-12) + 0.7 * air / (np.abs(air).max() + 1e-12))[:, None]
+    rel, out, lv = fit_layer(y, layer, sr)
+    name = f"{sound}_{take}_phone.ogg"
+    back, bs, gapless, _ = encode(os.path.join(OUT, name), out, sr, RULES["hit"][1])
+    cen, bands = spectrum(back[:, 0], bs)
+    record(sound, take, "layered", name, [src], None, out_stats(back, bs), lv, centroid=cen, bands=bands, gapless=gapless,
+           note=f"offline upper layer (saturation harmonics 250 Hz-2 kHz + 1-3 kHz air push) at {rel:+.1f} LU against the take")
+
+
 if args.set == "skarn":
     swell_oneshots()
     steady_bed()
     whump_layers()
+if args.set == "skarn2":  # the takes under -30 LUFS through the phone simulation in the first run
+    for sound, take in (("Skarn_WingBeat", "b"), ("Skarn_WingBeat", "d"), ("Skarn_TakeoffBeat", "a"),
+                        ("Skarn_WingSweepWhoosh", "a"), ("Skarn_WingSweepWhoosh", "b")):
+        phone_layer(sound, take)
 
 flat = [flat_row(r) for r in ROWS]
 with open(os.path.join(OUT, "manifest.csv"), "w", newline="", encoding="utf-8") as f:

@@ -493,3 +493,77 @@ python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --
 ```
 
 The Skarn run also builds the swell one-shots, the steady bed and the whump layers. Their noise and grain choices use a fixed seed, so a re-run gives the same audio; only the OGG stream serials and hashes change.
+
+## 13. Skarn_<Cue>, the Wyrm chat's v2 clips (10 Dec 2026)
+
+**Brief.** The Wyrm chat's cue list (`skarn-sfx-cues.md` in the orchestrator's notes folder) asks for one sound per event in its v2 clips, named `Skarn_<Cue>`. Skarn is scale 5.8, about 55 studs: every sound is heavy, slow and low. The voice cues (Roar, BreathRoar, PostureGroan, DeathCry) follow sheet 6 of `docs/canon/BOSS_SHEETS.md`: storm-throated, ancient and lonely, never a stock dragon roar, dinosaur or lion. The death's last exhale is a tired, almost human sigh. Sheet 6's identity (torn leather in high wind, chain on jade, thunder ending on a metallic ring) adds two layers that are not on the cue list, ChainGrind and ThunderRing. No prompt names a bell or a gong; those are threat marks.
+
+**Generation.** ElevenLabs flow `TtzipQdcuboFlKGs5hbp`, sound effects v3, prompt influence 0.5, durations set per cue. 21 sounds: 4 takes of WingBeat, 2 of everything else. **212 credits** (counter 32,926 to 33,138 of 40,000; overage 0; 1,962 above the 4,900 floor). Prompts and generation ids are in `scripts/process_auditions.py` (`--set skarn2`). Raw downloads: `raw/skarn_v2/`. Processed: `auditions/skarn2/` with a listening page (`index.html`).
+
+**Processing.** As section 12: one-shots mono at -18 LUFS-I, true peak at most -3 dBTP, no more than 3 dB of limiting. Two quiet sounds (WingUpstroke, IdleBreath) sit at -24, the swell class. GlideWind is a bed: -28 LUFS, 1 s crossfade loops plus an A+B chain. Phone pass, as 12.1: -30 LUFS or louder for one-shots, -36 for the quiet class. Five takes failed on sub-bass alone (WingBeat b and d, TakeoffBeat a, WingSweepWhoosh a and b). Each also has a `_phone` version with 12.1's offline upper layer, and every one of those passes (-26.9 to -28.8).
+
+**Provisional picks**, by measurement and the clips' timing marks. The ear ranking decides.
+
+| Cue | Pick | Phone LUFS | Why |
+|---|---|---|---|
+| WingBeat (3 variants) | **a, c, b_phone** | -29.5, -26.7, -28.8 | a is one clean stroke (attacks at 204 and 359 ms). c is the lowest (centroid 180 Hz) but flutters. d_phone is the spare. |
+| WingBeatCruise | **a** | -26.4 | Faster attack; both pass |
+| WingUpstroke | **a** | -28.4 | b's L+R sum cancels (mono from the right channel) |
+| GlideWind | **ab loop** (3.52 s) | -29.2 | Seam step ratio 2.5, against 5.2 and 9.6 on the raw loop-mode files |
+| TakeoffCrouch | **b** | -21.1 | Claw scrape at 29 ms, weight creak at 318 ms |
+| TakeoffBeat | **b** | -26.6 | a is a sub-bass thump only (centroid 72 Hz); a_phone is the heavier alternative |
+| LandFlare | **b** | -24.1 | Brake swoosh at 20 ms |
+| LandImpact | **a** | -23.4 | Two hits 123 ms apart (22 and 145 ms), against the clip's hind 0.08 s and fore 0.20 s (120 ms) |
+| Roar (voice) | **a** | -23.4 | 1.83 s against the 1.6 s window (DescendingThunder 1.15–2.75); needs the ear test for "not stock" |
+| BreathInhale | **b** | -18.7 | Throat (centroid 888 Hz); a is mostly hiss (4.2 kHz) |
+| BreathRoar (voice) | **b** | -18.6 | Builds through 2.4 s. Set the clip offset so its blast meets the 2.0 s impact |
+| WingSweepWhoosh | **a_phone** | -26.9 | Both plain takes fail on phones |
+| TailWhip | **a** | -20.9 | Snap at 145 ms |
+| DiveScream | **a** | -18.5 | Builds over five attacks; b is one swell |
+| VanishWrap | **b** | -25.3 | 0.41 s against the 0.4 s cue |
+| VanishArrive | **a** | -24.0 | Clap at 56 ms, lower and heavier (centroid 307 Hz) |
+| Bite | **weak: a for now** | -30.0 | Both are thin bright clicks (centroid 4.9–5.4 kHz, 10–11 LU under target), not a heavy jaw. Regenerate (about 4 credits) if the ear agrees. |
+| PostureGroan (voice) | **b** | -19.3 | Heaves at 772 and 1240 ms, against the clip's 0.7 and 1.25 s |
+| DeathCry (voice) | **a** | -19.2 | Breaks at 1253 ms and lands at 1440 ms, against the 1.5 s collapse |
+| IdleBreath | **a** | -34.1 | b is under the -36 quiet line through the phone simulation (-36.6) |
+| ChainGrind (sheet layer) | **b** | -20.8 | Lower and heavier (2.7 kHz against a's 4.6 kHz) |
+| ThunderRing (sheet layer) | **b** | -22.3 | Crack at 25 ms. Check by ear that the ring reads as iron plate, not bell |
+
+**Follow-up, 15:36.** Three more voice sounds, 30 credits (counter to 33,168; overage 0):
+- **PostureGroan v2** follows sheet 6's later note: a faint human chest sound under the heaves (`Skarn_PostureGroanV2`, 2 takes). Its events come early (a: 202 and 313 ms; b: 145 to 559 ms), so v1 b still has the better timing for the 0.7 and 1.25 s heaves. Pick by ear whether the human trace is worth a clip offset.
+- **HitGrunt** is the Wyrm chat's 4 variants for HitLight (0.08 s, 0.3 s). It is levelled at -24 LUFS, quieter than PostureGroan's -18; all four pass on phones (-26.4 to -27.5). Use a, b, c and d, trimmed to 0.3 s in the clip.
+- **DeathblowCry** is for DeathblowVictim: cry 0.12 to 0.6 s, slam 0.95 s, bounce 1.1 s. **b**: its slam lands at 0.79 s, so start it 0.16 s late and the slam meets 0.95 s. a's slam lands 0.29 s early.
+- **Bank wingbeats** (FlyBankLeft and FlyBankRight) reuse the WingBeat picks, panned toward the outer wing. No new sound.
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes for this batch, and the audio quota is tight: 94 of 100 uploads in the 30 days to 10 Dec (83 before the 11 music loops), so the roughly 26 Skarn files will not fit until the window rolls or the account is ID-verified (2,000 a month). After the yes and the upload, the ids go to the Wyrm chat, which wires them.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set skarn2 --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/skarn_v2 --out outputs/research/sfx-auditions-2026-12/auditions/skarn2
+```
+
+## 14. Hester's blink, SovereignWu (10 Dec 2026)
+
+**Brief.** The Wu session's cue note, 15:40. The creator wants a sound on each vanish and arrival. The sound identity comes from BOSS_SHEETS.md section 5: five glass chimes tuned against each other, never the ShenJadeChime threat mark. Times run from the server's gather cue, t0. The 0.5 s gather is proposed to Combat but not yet confirmed.
+
+**Generation.** Flow `tVW1WBRajhUavM1PFZns`, `eleven_text_to_sound_v3`, prompt influence 0.5. Six cues, two takes each, 28 credits. The counter went from 33,168 to 33,196 of 40,000, with overage 0. Raw files are in `raw/wu_blink/`; the processed oggs, metrics and an index.html are in `auditions/wublink/`.
+
+| Cue | When | Takes | Lead on measurement (pick by ear) |
+|---|---|---|---|
+| WuTeleportGather | t0 to 0.5 s; inhale under rising chimes | a 0.59 s, b 0.53 s | **b**. Trim both to 0.50 s with a 20 ms fade, so it ends cleanly at 0.5. |
+| WuVanish | t0+0.5 s, about 0.25 s | a 0.40 s, b 0.44 s | **a**: one attack at 23 ms and no tail. b has three events. |
+| WuArrive | t0+0.5 s at the destination, about 0.6 s | a 0.84 s, b 0.72 s | **b** is nearer 0.6 s. a has the longer chime tail. |
+| WuTeleportGather_P2 | as Gather, with a dry high bloodflame hiss | a, b (0.6 s) | Either; trim to 0.50 s. |
+| WuVanish_P2 | as Vanish, with the hiss | a, b (0.48 s) | **b** is stronger on phones (-21.7 against -24.3). |
+| WuArrive_P2 | as Arrive, with the hiss | a 0.88 s, b 0.79 s | **b**. |
+
+All twelve takes pass the phone check, at -18.5 to -24.3 LUFS. The P2 takes are bright, with a centroid of 3 to 11 kHz, against 0.3 to 3 kHz for P1. That is the hiss the brief asked for. If it reads as harsh in game, take the level down rather than regenerating.
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes, and the audio quota has about 6 uploads left this 30-day window, shared with Skarn's set.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set wublink --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/wu_blink --out outputs/research/sfx-auditions-2026-12/auditions/wublink
+```

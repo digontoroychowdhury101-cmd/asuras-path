@@ -1593,6 +1593,50 @@
           "$className": "Sound",
           "$properties": { "SoundId": "rbxassetid://9120839010" }
         }
+      },
+      "BossMusic_AzureWyrm": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://125625693892909", "Looped": true, "Volume": 0.266 }
+      },
+      "BossMusic_GrandmasterShen": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://83734511652974", "Looped": true, "Volume": 0.314 }
+      },
+      "BossMusic_GrandmasterShen_P2": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://110846025091156", "Looped": true, "Volume": 0.276 }
+      },
+      "BossMusic_Miniboss": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://133389394761971", "Looped": true, "Volume": 0.551 }
+      },
+      "BossMusic_SlumberingTitan": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://103706766075371", "Looped": true, "Volume": 0.237 }
+      },
+      "BossMusic_SovereignWu": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://71774386168325", "Looped": true, "Volume": 0.331 }
+      },
+      "BossMusic_SovereignWu_P2": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://124762955124792", "Looped": true, "Volume": 0.269 }
+      },
+      "BossMusic_TwinSentinels": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://128893486570937", "Looped": true, "Volume": 0.256 }
+      },
+      "BossMusic_TwinSentinels_P2": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://81580936198119", "Looped": true, "Volume": 0.24 }
+      },
+      "BossMusic_VenerableBaize": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://132987097254447", "Looped": true, "Volume": 0.415 }
+      },
+      "BossMusic_VenerableBaize_P2": {
+        "$className": "Sound",
+        "$properties": { "SoundId": "rbxassetid://84249413987153", "Looped": true, "Volume": 0.25 }
       }
     },
     "MaterialService": {
