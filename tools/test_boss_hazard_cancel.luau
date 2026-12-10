@@ -42,7 +42,10 @@ local Motion = { cancel = function() end, clamp = function(_, v) return v end, b
 	step = function() end, partner = function() return nil end }
 local Hazards = Scene.load("src/server/Services/BossHazards.luau", { game = game, script = { Parent = { CharacterService = Characters } } })
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, script = { Parent = { CharacterService = Characters,
-	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } } })
+	BossMotion = Motion, BossHazards = Hazards, EncounterHandoff = { defer = function(_, impact) return impact end } } },
+	-- An open hall: a thrown stone (Hurl) meets nothing on its way.
+	workspace = { Raycast = function() return nil end }, RaycastParams = { new = function() return {} end },
+	Enum = { RaycastFilterType = { Exclude = "Exclude" } } })
 local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, script = { Parent = { CharacterService = Characters,
 	BossAttackService = Attacks, BossMotion = Motion } } })
 

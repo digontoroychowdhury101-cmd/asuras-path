@@ -20,7 +20,8 @@ type WyrmAttack = {
 	Departure: number?, ProtectedUntil: number?, PriorProtection: number?, Gusts: { Attachment },
 }
 type Active = { Attack: Types.Attack, Impact: number, Origin: Vector3, Aim: Vector3, Target: number,
-	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number? }
+	Allowed: { [number]: boolean }?, Hazard: Hazards.Hazard?, Pulse: number, LastWave: number?, Wyrm: WyrmAttack?, Started: number?,
+	Release: number?, Pillar: boolean? } -- a Hurl: when he lets go (nil once he has), and whether a pillar took the stone
 local active: { [number]: Active } = {}
 -- A move with Hold lets go of its boss that many seconds after it started, while its hazard runs on: the Titan's rings travel for
 -- nine seconds and his clip lasts under four. Only a move that sets Hold changes. A released hazard is not ended by the next attack
@@ -94,6 +95,14 @@ local function fightFloor(id: number, e: any, boss: World.BossDef?, gate: any): 
 	siteFloors[id] = { Boss = boss.Id, Y = measured }
 	return measured
 end
+-- Where a thrown stone lands when aimed at `point`: no farther than `travel` from his floor point, and never pulled into his
+-- walking box (BossMotion.clamp), so it reaches cover he cannot walk to.
+local function throwAim(origin: Vector3, point: Vector3, travel: number): Vector3
+	local offset = Vector3.new(point.X - origin.X, 0, point.Z - origin.Z)
+	if offset.Magnitude > travel then offset = offset.Unit * travel end
+	return origin + offset
+end
+local PILLAR_BURST = 8
 local function flat(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
 end
@@ -222,21 +231,28 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end
 	end
+	-- A thrown stone: the windup ends at his release, which his clip and the warning time; it lands Flight seconds later.
+	local release = if attack.Kind == "Hurl" then impact else nil
+	if release then
+		aim = throwAim(origin, victim.Root.Position, limit or attack.Radius)
+		impact = release + ((attack :: any).Flight or 1)
+	end
 	-- A pillar pounce to a far landing dives for longer (BossMotion's plunge limit), so it lands later and is warned for that time.
 	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end
-	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now }
-	local _, counter = Rules.classify(attack.Kind)
+	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now,
+		Release = release }
+	local counter = (attack :: any).Counter or select(2, Rules.classify(attack.Kind))
 	Characters.StopMoving(id)
 	Characters.SetGuard(id, false)
 	if attack.Kind ~= "Tail" then Characters.Face(id, aim) end
 	e.Model:SetAttribute("AsuraBossAttack", attack.Kind)
 	local warning = Rules.warning(attack.Kind)
-	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, impact))
+	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, release or impact))
 	-- A ritual burns around the arena's centre wherever its target stands (see the hazard below), so it is warned there.
 	local mark = if attack.Kind == "Ritual" and boss then Vector3.new(boss.Arena.Center.X, aim.Y, boss.Arena.Center.Z) else aim
-	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = impact,
+	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
 		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
-		motion = attack.Motion, pulse = 1 })
+		motion = attack.Motion, pulse = 1, land = if release then impact else nil })
 	if attack.Motion then
 		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
 		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
@@ -414,7 +430,7 @@ end
 local function strikeCue(a: Types.Attack, current: Active, root: CFrame, now: number, hits: { number }): { [string]: any }
 	local ahead = direction(root.LookVector, Vector3.zAxis)
 	local lane = a.Kind == "PerilousThrust" or a.Kind == "ShieldCharge"
-	local point = if lane then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5) else root.Position
+	local point = if lane or a.Kind == "Hurl" then current.Aim elseif a.Kind == "PerilousCut" then root.Position + ahead * (a.Radius * 0.5) else root.Position
 	return { move = a.Id, kind = a.Kind, element = a.Element, at = now, pulse = current.Pulse + 1,
 		x = point.X, y = current.Origin.Y - 3, z = point.Z, ox = current.Origin.X, oz = current.Origin.Z,
 		yaw = math.atan2(ahead.X, ahead.Z), radius = a.Radius,
@@ -427,6 +443,9 @@ local function strike(id: number, current: Active, now: number)
 	if not e then return end
 	local a = current.Attack
 	local hits: { number } = {}
+	-- A stone a pillar took bursts there, smaller, for its Burst damage only.
+	local radius, damage = a.Radius, a.Damage
+	if current.Pillar then radius, damage = PILLAR_BURST, (a :: any).Burst or 0 end
 	for target in current.Allowed or {} do
 		local victim = Characters.GetEntity(target)
 		if not victim or victim.Fighter.State == "KO" then continue end
@@ -443,14 +462,46 @@ local function strike(id: number, current: Active, now: number)
 		elseif a.Kind == "PerilousSweep" or a.Kind == "Tail" then
 			within = within and victim.Root.Position.Y - current.Origin.Y <= (a.Height or 5)
 			if a.Kind == "Tail" and flat.Magnitude > 0.01 then within = within and e.Root.CFrame.LookVector:Dot(flat.Unit) < 0.3 end
+			local arc = (a :: any).Arc -- a sweep with an Arc covers only that much of the circle in front of him, as its warning draws
+			if a.Kind == "PerilousSweep" and arc then
+				local look = e.Root.CFrame.LookVector
+				within = within and Rules.cutHit(look.X, look.Z, flat.X, flat.Z, a.Radius, arc)
+			end
+		elseif a.Kind == "Hurl" then
+			local d = victim.Root.Position - current.Aim
+			within = Vector3.new(d.X, 0, d.Z).Magnitude <= radius and math.abs(d.Y) < 8
 		end
 		if within then
-			Characters.ApplyBossAttack(id, target, a.Damage, a.Posture, a.Kind)
+			Characters.ApplyBossAttack(id, target, damage, a.Posture * damage / math.max(a.Damage, 1), a.Kind)
 			table.insert(hits, target)
 		end
 	end
 	table.sort(hits)
-	Characters.Cue("BossStrike", id, strikeCue(a, current, e.Root.CFrame, now, hits))
+	local cue = strikeCue(a, current, e.Root.CFrame, now, hits)
+	if current.Pillar then cue.radius, cue.pillar = radius, true end
+	Characters.Cue("BossStrike", id, cue)
+end
+-- He lets go of a thrown stone: its landing is fixed now and never follows anyone. Anything solid but a fighter between his
+-- hands and that spot (a pillar) takes it: it bursts at the struck part's centre, or where it struck a wider one. Clients get
+-- the landing for the flight on ShockwaveLock, as a foe's thrown wave sends it (AIService).
+local function letGo(id: number, current: Active)
+	local a = current.Attack
+	local from = current.Origin + Vector3.yAxis * 3
+	local to = Vector3.new(current.Aim.X, from.Y, current.Aim.Z)
+	local fighters = {}
+	for _, other in Characters.Entities() do table.insert(fighters, other.Model) end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = fighters
+	local hit = workspace:Raycast(from, to - from, params)
+	if hit then
+		local centre = if hit.Instance:IsA("BasePart") then hit.Instance.Position else hit.Position
+		if flat(centre - hit.Position).Magnitude > PILLAR_BURST then centre = hit.Position end
+		current.Aim, current.Pillar = Vector3.new(centre.X, current.Origin.Y, centre.Z), true
+	end
+	Characters.Cue("ShockwaveLock", id, { kind = a.Kind, move = a.Id, impact = current.Impact, target = current.Target,
+		radius = if current.Pillar then PILLAR_BURST else a.Radius, pillar = current.Pillar,
+		x = current.Aim.X, y = current.Origin.Y - 3, z = current.Aim.Z, ox = current.Origin.X, oz = current.Origin.Z })
 end
 function Service.step(id: number, now: number): boolean
 	local current, e = active[id], Characters.GetEntity(id)
@@ -474,13 +525,26 @@ function Service.step(id: number, now: number): boolean
 		stepWyrm(id, e, current, current.Wyrm, now)
 		return true
 	end
+	if current.Release then
+		if now < current.Release then -- until he lets go, the stone is aimed at his target where it stands
+			local victim = Characters.GetEntity(current.Target)
+			if victim and victim.Fighter.State ~= "KO" then
+				current.Aim = throwAim(current.Origin, victim.Root.Position, (current.Attack :: any).Travel or current.Attack.Radius)
+				Characters.Face(id, current.Aim)
+			end
+			return true
+		end
+		current.Release = nil
+		letGo(id, current)
+	end
 	if now < current.Impact then return true end
 	local a = current.Attack
 	local kind = a.Kind
 	if kind == "Feint" then -- a move that was never going to land: nothing to answer, nothing to deflect
 		finish(id)
 		return false
-	elseif kind == "PerilousSweep" or kind == "PerilousThrust" or kind == "PerilousCut" or kind == "PerilousGrab" or kind == "Tail" or kind == "ShieldCharge" then
+	elseif kind == "PerilousSweep" or kind == "PerilousThrust" or kind == "PerilousCut" or kind == "PerilousGrab" or kind == "Tail" or kind == "ShieldCharge"
+		or kind == "Hurl" then
 		if now >= current.Impact + Rules.pulseOffset(a, current.Pulse) then
 			strike(id, current, now)
 			current.Pulse += 1

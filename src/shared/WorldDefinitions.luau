@@ -7,7 +7,7 @@ local hasScript = pcall(function() return script.Parent end)
 local Roster: any
 if hasScript then Roster = require(script.Parent.BossRoster) else Roster = require("./BossRoster") end
 
-type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge"
+type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl"
 type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport"
 export type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,

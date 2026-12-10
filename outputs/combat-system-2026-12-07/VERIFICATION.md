@@ -428,3 +428,44 @@ Orchestrator's order and rulings; creator: "Yes, double him". Offline only so fa
 - Tests: new tools/test_titan_pocket.luau (13/0); moved pins in test_boss_bones_pace (30/0), test_boss_hazard_cancel (53/0), test_boss_presentation (462/0), test_boss_allowed (24/0, the second ring now 1.6 s after the first), test_boss_pacing (88/0), test_iron_bull (74/0), test_stair_deserters (1719/0, its decide harness stubs `apart`). 110 suites that read the changed modules re-run; review_regressions, campaign_regions and audiovisual run through their Python wrappers (21, 421, pass).
 - Not checked: lock-on height and camera framing for a 25-stud boss, his spawn settle at the larger hip height, Baize's and Skarn's melee (they keep the 3D measure and may have the same fault), the client's drawn strike path (still at his root; the server decides hits).
 
+Full verify of the pair (10 Dec): 9bd5adb5 (this commit merged with mainline 6d92a999, holding the Titan's registration 5c2131c2 and the re-pin eee65570), `verify_all` 18:54:33-19:01:28, 214 PASS, build SUCCESS. Landed on mainline as 3048c602.
+
+## Cairn's rock magic on the server (10 Dec)
+
+Three rows in `BossAttackCatalog.TitanRock`, after the Titan session's draft and the orchestrator's ruling. **They are not in his fight yet**: BossRoster still gives him `Attacks.Titan` alone. Adding the list to his phases is one line, and waits for each move's clip, rock and effect, then a recorded Play check with the agy critique.
+
+| Id (display name) | Server shape | Range gate | Damage (x 1.6 on a player) |
+|---|---|---|---|
+| SlabSweep ("Clear the Board") | PerilousSweep, radius 32, arc 150, contact 2.3, Height 4 | within 30 | 40 (64) |
+| CairnMaul ("The Lid Comes Down") | Leap with no Motion, radius 14 at most 22 ahead (Travel), impact 2.6, counter "Evade" | within 34 | 45 (72) |
+| HeaveStone ("Pass the Bowl") | new kind Hurl: release 3.0, lands 1.0 s later, radius 10, Travel 120 | beyond 34, or cover | 30 (48); pillar burst 15 (24) |
+
+Enraged (x 1.2) the largest is 86 of a fresh player's 100.
+
+- **Hurl** is in all four AttackKind lists (BossAttackCatalog, BossTypes, WorldDefinitions, BossEncounterRules.AttackKinds). The mob Thrown path could not carry it: it lives in AIService's signature loop, not the boss attack service, locks 0.35 s before impact rather than at a release, and has no pillar check.
+- **The stone:**
+  - Until the release it is aimed at his current target (`current.Target`, not the lowest id). From the release on it never moves.
+  - It is never pulled into his walking box, so it reaches the east strip.
+  - At the release a flat ray 6 studs above his floor runs to the landing. Anything but a fighter that it strikes takes the stone: a radius-8 burst at the struck part's centre (or at the hit point on a part wider than that), for Burst damage only.
+- **The sweep** now honours Arc on the server (PerilousSweep ignored it before; no other sweep row sets one).
+  - Its height gate is measured from his floor, not his root, so scale 5.8 does not move it.
+  - Height 4 is the blade's top. The game's jump (7.2 at gravity 196.2) clears it by 3.2 studs and stays above it for 0.36 s.
+- **The maul's counter** comes from a new row field, Counter, which overrides `Rules.classify`'s "Air Glide" for a Leap.
+- **His picker (BossTactics):**
+  - MinRange and MaxRange gate a move on the ground distance to the foe.
+  - In cover, a thrown stone is the only answer when the phase has one.
+  - The rotation counts in his whole order, so a skipped move does not reshuffle it.
+- **Cue contract for the client controller (styl-vfx):**
+  - The Telegraph for HeaveStone carries `impact` = release (his clip's contact) and `land` = landing. Its x, z are where the target stood at the cue.
+  - At the release, `ShockwaveLock` { kind "Hurl", move, impact = landing, x, z, radius 10 or 8, pillar, target, ox, oz } fixes the mark. It is the same cue a foe's thrown wave sends.
+  - BossStrike at the landing carries x, z at the landing, and `pillar` with radius 8 when a pillar took it.
+  - Until BossEffects treats "Hurl" as shaped, its generic ring would draw at the cue spot.
+- **Tests:**
+  - `tools/test_titan_rock.luau` (29/0): every row; the arc, blade height and jump margin; the maul's capped circle and counter; the stone's release timing, its target's own aim, its lock, and the pillar burst.
+  - `test_titan_pocket` (18/0) adds the range gates at 20, 32 and 60 studs, and the stone as the only cover answer.
+  - `test_boss_hazard_cancel` gains an open-hall raycast stub, as it probes every kind.
+- **Not checked:**
+  - No Studio run. No clips, rock or effects exist.
+  - A stone in flight is lost if he is staggered before it lands.
+  - Whether the maul's aim, locked at the cue, threatens a player who keeps walking (the ruling's check, for the recorded run).
+
