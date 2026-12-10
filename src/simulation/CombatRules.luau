@@ -1389,7 +1389,7 @@ function Rules.applyBossAttack(source: Fighter, target: Fighter, now: number, da
 			return "Deflected"
 		end
 	end
-	local unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge"
+	local unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge" and kind ~= "Hurl"
 	local result = Rules.applyArea(source, target, now, damage, posture, unblockable, facing, events, held)
 	if kind == "PerilousGrab" and result == "Hit" then Rules.cinematic(target, now, 1.2) end
 	return result

@@ -17,7 +17,7 @@ type BossAttack = {
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
-	local result: any = { Id = id, Kind = kind, Radius = radius, Damage = damage, Posture = damage * 1.6, Windup = windup, Unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge" }
+	local result: any = { Id = id, Kind = kind, Radius = radius, Damage = damage, Posture = damage * 1.6, Windup = windup, Unblockable = kind ~= "Barrage" and kind ~= "ShieldCharge" and kind ~= "Hurl" }
 	for key, value in options or {} do result[key] = value end
 	return result :: BossAttack
 end

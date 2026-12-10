@@ -157,5 +157,23 @@ check("one hugging the pillar takes the burst damage only", hits[2] == H.Burst, 
 check("the target beyond the pillar is not hit", hits[1] == nil, hits)
 wall = nil
 
+-- HeaveStone is guardable and deflectable (orchestrator yes, 11 Dec): a held guard blocks the stone, a timed deflect
+-- facing it sends it back, and its warning reads Heavy, not Perilous.
+do
+	local Combat = require("../src/simulation/CombatRules")
+	local stone = Catalog.TitanRock[3]
+	check("HeaveStone is the Hurl row and guardable", stone.Id == "HeaveStone" and stone.Kind == "Hurl" and stone.Unblockable == false)
+	check("the stone warns as Heavy", Rules.warning("Hurl") == "Heavy")
+	local boss, held = Combat.new(1, "Jian", 0), Combat.new(2, "Jian", 0)
+	held.State = "Blocking"
+	local blocked = Combat.applyBossAttack(boss, held, 5, stone.Damage, stone.Posture, "Hurl", true, {})
+	check("a held guard blocks the stone", blocked == "Blocked" and held.ActiveHP > held.MaxHP - stone.Damage, blocked)
+	local boss2, timed = Combat.new(1, "Jian", 0), Combat.new(2, "Jian", 0)
+	timed.State, timed.DeflectPressedAt, timed.DeflectWindow = "Deflecting", 5, 0.2
+	local deflected = Combat.applyBossAttack(boss2, timed, 5, stone.Damage, stone.Posture, "Hurl", true, {})
+	check("a timed deflect facing the stone turns it", deflected == "Deflected", deflected)
+	local open = Combat.new(2, "Jian", 0)
+	check("an open fighter is still hit", Combat.applyBossAttack(Combat.new(1, "Jian", 0), open, 5, stone.Damage, stone.Posture, "Hurl", true, {}) == "Hit")
+end
 print(string.format("titan rock: %d passed, %d failed (server rows on stubs; no clips, rock or effects yet)", passed, failed))
 if failed > 0 then process.exit(1) end
