@@ -90,6 +90,8 @@ check("its walls and an unlisted roof are not", not wall:HasTag(RoofFades.Tag) a
 local hut = part("Fisher_Hut_A__Roof", "BiomeSub", "Roof")
 handler(hut)
 check("a roof raised later, as a cell builds near a player, is tagged as it arrives", hut:HasTag(RoofFades.Tag))
+check("walk-in roofs are weather cover too (no rain or leaves inside), walls are not", well:HasTag("AsuraShelter") and hut:HasTag("AsuraShelter")
+	and not wall:HasTag("AsuraShelter") and not tower:HasTag("AsuraShelter"))
 link:Disconnect()
 check("the watch lets go when disconnected", handler == nil)
 

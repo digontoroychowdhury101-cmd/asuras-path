@@ -14,6 +14,8 @@
 local RoofFades = {}
 
 RoofFades.Tag = "AsuraCameraFade"
+-- The same roofs are weather cover (WeatherController): no rain or falling leaves inside the huts and houses (11 Dec).
+RoofFades.Shelter = "AsuraShelter"
 -- Registry keys, so a placement under another name (Ravine_Lift_Station builds Amber_Lift_Station__Roof) is covered too.
 RoofFades.Keys = table.freeze({
 	-- Amberfall: the houses, tea house, mausoleum, shrine, village gate, well, lift station, overlook and bell frames
@@ -65,6 +67,7 @@ function RoofFades.Watch(map: Instance): RBXScriptConnection
 	local function consider(instance: Instance)
 		if RoofFades.walkIn(instance) then
 			instance:AddTag(RoofFades.Tag)
+			instance:AddTag(RoofFades.Shelter)
 		end
 	end
 	for _, descendant in map:GetDescendants() do
