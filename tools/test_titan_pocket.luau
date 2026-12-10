@@ -34,7 +34,7 @@ local game = { GetService = function()
 end }
 local LENGTH = 5 -- each attack holds him this long (Attacks.step answers true until it ends)
 local Tactics = Scene.load("src/server/Services/BossTactics.luau", { game = game, script = { Parent = { CharacterService = Characters,
-	BossAttackService = { step = function() return now < busyUntil end, cancel = function() end,
+	BossAttackService = { step = function() return now < busyUntil end, cancel = function() end, lastImpact = function() return nil end,
 		start = function(_, attack) table.insert(starts, { Id = attack.Id, Time = now }); busyUntil = now + LENGTH end },
 	BossMotion = { clamp = clamp, partner = function() return nil end } } } })
 

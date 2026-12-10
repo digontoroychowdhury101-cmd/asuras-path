@@ -494,6 +494,8 @@ do
 	W.updateGates()
 	check("wipe: the fight resets unrewarded", fights[court.Id] == nil and count("BossReset") == 1 and count("BossDefeated") == 0
 		and not AIService.IsBossPresent(boss.Id))
+	local resetCue; for _, c in cues do if c.Kind == "BossReset" then resetCue = c end end
+	check("wipe: the reset cue says it was a wipe, so his victory line may play", resetCue ~= nil and resetCue.Data.wipe == true)
 	check("wipe: the death keeps the kill credit pending", sessions[811].PendingMastery.Jian == 250 and sessions[811].PendingOre == 1)
 	check("wipe: the death drops held Essence into a bloodstain, as any death does", store4:Souls(811).essence == 0
 		and store4:Souls(811).world.bloodstain ~= nil and store4:Souls(811).world.bloodstain.essence == start.Held)

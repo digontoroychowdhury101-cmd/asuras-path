@@ -67,6 +67,27 @@ for _, attack in Catalog.TitanRock do rows[attack.Id] = attack end
 local S, M, H = rows.SlabSweep, rows.CairnMaul, rows.HeaveStone
 check("three rows, none yet in his fight", S and M and H and #Catalog.TitanRock == 3 and #Catalog.Titan == 3)
 check("he stays Unarmed and WorldTremor stays first", Catalog.Titan[1].Id == "WorldTremor")
+-- His listed answers clear him (Combat, 11 Dec Studio answer check on v580: rings 11 high and 4 s of magma 9 high hit through
+-- them). Jump 7.2 (CharacterService DEFAULT_JUMP), gravity 196.2 (Config), double jump and glide from CombatSettings.Movement.
+do
+	local Move = require("../src/shared/CombatSettings").Movement
+	local g, jump = 196.2, 7.2
+	local v0 = math.sqrt(2 * g * jump)
+	local top = jump + Move.DoubleJumpUp ^ 2 / (2 * g) -- the double jump from the jump's peak
+	local function above(h: number): number -- seconds a jump, double jump and glide spend higher than h
+		local up = if h < jump then (v0 - math.sqrt(v0 * v0 - 2 * g * h)) / g
+			else v0 / g + (Move.DoubleJumpUp - math.sqrt(Move.DoubleJumpUp ^ 2 - 2 * g * (h - jump))) / g
+		local peak = v0 / g + Move.DoubleJumpUp / g
+		return peak + math.min(Move.GlideDuration, (top - h) / Move.GlideFallSpeed) - up
+	end
+	local rows = {}
+	for _, attack in Catalog.Titan do rows[attack.Id] = attack end
+	local tremor, magma = rows.WorldTremor, rows.MagmaWake
+	check("a plain jump clears WorldTremor's rings, 2 studs to spare", tremor.Height <= jump - 2, tremor.Height)
+	check("a jump, double jump and glide outlast MagmaWake's burn by half a second", above(magma.Height) >= magma.Duration + 0.5,
+		{ above = above(magma.Height), duration = magma.Duration })
+	check("the old burn (9 high, 4 s) fails the same test", above(9) < 4)
+end
 -- No single move takes a fresh player (100 health) to zero: boss damage x 1.6 (StrengthScale), x 1.2 when he is enraged.
 for _, attack in Catalog.TitanRock do
 	check(attack.Id .. " leaves a fresh player standing, enraged", attack.Damage * 1.6 * 1.2 < 100 and (attack.Burst or 0) * 1.6 * 1.2 < 100, attack.Damage)

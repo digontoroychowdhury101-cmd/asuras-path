@@ -262,5 +262,30 @@ local interface = fs.readFile("src/client/Controllers/InterfaceController.luau")
 check("boss cues, the cancel included, reach BossEffects by their Boss prefix", string.find(interface, 'string.sub(cue.Kind, 1, 4) == "Boss"', 1, true)
 	and string.find(interface, "BossEffects.cue(cue, self.State)", 1, true))
 
+-- BossTaunt (orchestrator, 11 Dec 2026): only in his rest after an attack, 2 s clear of the blow, at most once per 15 s.
+do
+	local resting = { Id = "SlumberingTitan", Archetype = "Colossus", Phases = { { Attacks = {}, Rest = 30 } } }
+	Tactics.reset(TITAN)
+	local mark = #cues + 1
+	local start = now + 20
+	now = start
+	Attacks.start(TITAN, tremor, PLAYER, allowed, now)
+	local hit, lastBusy = Rules.impact(start, tremor.Windup), start
+	-- The Tactics schedule sees the attack running, as BossTactics.step does on the live server.
+	local function tick(t: number) now = t; if Tactics.step(TITAN, resting, 1, PLAYER, allowed, t) then lastBusy = t end end
+	for t = start, start + 40, 0.25 do tick(t) end
+	local taunts = {}
+	for i = mark, #cues do if cues[i].Kind == "BossTaunt" then table.insert(taunts, cues[i].Time) end end
+	check("he taunts twice in a 30 s rest, 15 s apart", #taunts == 2 and taunts[2] - taunts[1] >= 15 - 1e-6, taunts)
+	check("never while his attack runs, and 2 s into his rest", taunts[1] ~= nil and taunts[1] - lastBusy >= 2 - 1e-6 and taunts[1] - hit >= 2,
+		{ taunts = taunts, busy = lastBusy, hit = hit })
+	check("the taunt names the boss", find("BossTaunt", mark) ~= nil and (find("BossTaunt", mark) :: any).Data.boss == "SlumberingTitan")
+	Tactics.reset(TITAN)
+	local quiet = #cues + 1
+	for t = now + 1, now + 20, 0.5 do tick(t) end
+	check("no taunt before he has struck at all", count("BossTaunt", quiet) == 0)
+	Tactics.reset(TITAN)
+end
+
 print(string.format("boss hazard cancel: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hazard cancel regression failed") end
