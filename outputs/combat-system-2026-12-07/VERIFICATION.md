@@ -226,6 +226,12 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### Boss-music intro playback (10 Dec)
+
+`BossMusic` plays a theme's intro once and then its loop from the top with no fade, when SoundService holds a Sound named `<theme>_Intro` (for example `BossMusic_GrandmasterShen_Intro`, `BossMusic_GrandmasterShen_P2_Intro`). With no such Sound it plays as before. The loop is the score's track from the start, so the crossfade, keep and duck rules are untouched; the intro follows the loop's volume and speed, so a crossfade or a stop fades it too.
+
+Local: `test_boss_music` 62/0 (5 new: the intro plays once at the loop's level while the loop waits, a repeated set starts nothing, the loop starts when the intro ends, a stop fades both, an intro ending after a stop starts nothing). Not checked: nothing heard. No intro is uploaded yet (the ledger holds the 11 intros for the monthly upload quota), so no fight plays one. The hand-over from intro to loop waits on the Sound's `Ended` event, so it can land a frame late; whether that seam is audible needs a listen in Studio once an intro is in the place.
+
 ### MeteorPounce's dive limit, and Wu's travel data (10 Dec)
 
 **Dive limit** (orchestrator's ruling, provisional: a plunging dive is not a glide, so 100 studs/s across the floor, not 50). `BossMotion` starts the fall early enough to keep to it, and `Motion.plungeImpact` moves the impact later for a far landing; `BossAttackService` warns for that time. The rise (to 30% of the 2.1 s windup) and the hold on the column (to 65%) keep their time.

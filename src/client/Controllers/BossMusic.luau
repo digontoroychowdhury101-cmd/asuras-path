@@ -72,6 +72,25 @@ local function start(authored: Sound): Sound
 	return track
 end
 
+-- A theme with an intro (a Sound named <theme>_Intro in SoundService) plays it once, then its loop from the top with no fade:
+-- the intro ends on the sample before the loop's first (loops.json). The intro follows the loop's volume and speed, so a
+-- crossfade or a stop fades it too, and it goes when the loop goes.
+local function play(track: Sound, authored: Sound)
+	local lead = SoundService:FindFirstChild(authored.Name .. "_Intro")
+	if not (lead and lead:IsA("Sound")) then track:Play(); return end
+	local intro = lead:Clone()
+	intro.Name, intro.Looped, intro.Volume = "AsuraBossScoreIntro", false, track.Volume
+	intro.SoundGroup = track.SoundGroup
+	intro.Parent = track
+	local follow = track.Changed:Connect(function() intro.Volume, intro.PlaybackSpeed = track.Volume, track.PlaybackSpeed end)
+	intro.Ended:Once(function()
+		follow:Disconnect()
+		intro:Destroy()
+		if track.Parent then track:Play() end
+	end)
+	intro:Play()
+end
+
 local function switch(score: Score, authored: Sound)
 	local outgoing, pending = score.Track, score.Pending
 	if outgoing and outgoing.SoundId == authored.SoundId then cancelPending(score); return end
@@ -87,7 +106,7 @@ local function switch(score: Score, authored: Sound)
 		TweenService:Create(incoming, TweenInfo.new(0.7), { Volume = authored.Volume }):Play()
 		if outgoing then fadeOut(outgoing) end
 	end
-	incoming:Play()
+	play(incoming, authored)
 	if incoming.IsLoaded then ready() else score.Connection = incoming.Loaded:Once(ready) end
 end
 
@@ -102,7 +121,7 @@ function Music.set(score: Score, bossId: string, intensity: number)
 	if previous == 0 then
 		if base and base:IsA("Sound") then
 			score.Track = start(base)
-			score.Track:Play()
+			play(score.Track, base)
 		else
 			score.Track = Audio.play("BossDrone", SoundService, 0.38, true) -- about 1.5 dB over the overworld theme
 			if score.Track then bus(score.Track) end

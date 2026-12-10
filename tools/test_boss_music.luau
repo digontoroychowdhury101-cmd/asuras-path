@@ -56,11 +56,13 @@ local function advance(seconds: number)
 	end
 end
 local function sound(name: string, id: string, volume: number)
-	local s = { Name = name, SoundId = id, Volume = volume, Looped = false, IsLoaded = true, Playing = false, ClassName = "Sound" }
+	local s = { Name = name, SoundId = id, Volume = volume, PlaybackSpeed = 1, Looped = false, IsLoaded = true, Playing = false, ClassName = "Sound" }
 	function s:IsA(class) return class == "Sound" end
-	function s:Clone() local copy = sound(self.Name, self.SoundId, self.Volume); return copy end
+	function s:Clone() local copy = sound(self.Name, self.SoundId, self.Volume); self.Copy = copy; return copy end
 	function s:Play() self.Playing = true end
-	function s:Destroy() self.Playing, self.Dead = false, true end
+	function s:Destroy() self.Playing, self.Dead, self.Parent = false, true, nil end
+	s.Ended = { Once = function(_, run) s.OnEnded = run end }
+	s.Changed = { Connect = function(_, run) s.OnChanged = run; return { Disconnect = function() s.OnChanged = nil end } end }
 	s.Loaded = { Once = function() return { Disconnect = function() end } end }
 	return s
 end
@@ -73,6 +75,7 @@ function TweenService:Create(object, _info, goal)
 	local tween = { Completed = { Once = function() end } }
 	function tween:Play()
 		for key, value in goal do object[key] = value end -- lands at once: the stub has no frames
+		if object.OnChanged then object.OnChanged() end
 		table.insert(tweens, { Object = object, Goal = goal, At = clock })
 	end
 	return tween
@@ -107,6 +110,31 @@ check("Twins: the theme plays from the intro", score.Track ~= nil and score.Trac
 Music.set(score, "TwinSentinels", 2)
 check("Twins: the enrage switches to the second-act track", score.Track ~= nil and score.Track.SoundId == "rbxassetid://TwinSentinels_P2")
 Music.stop(score)
+
+-- A theme with an intro plays it once, then its loop (10 Dec 2026). The intro is a Sound named <theme>_Intro.
+do
+	author("GrandmasterShen", true)
+	local lead = sound("BossMusic_GrandmasterShen_Intro", "rbxassetid://ShenIntro", 0.9)
+	library.BossMusic_GrandmasterShen_Intro = lead
+	local s = Music.new()
+	Music.set(s, "GrandmasterShen", 1)
+	local intro, loop = lead.Copy, s.Track
+	check("intro: it plays once at the loop's level while the loop waits, already the score's track", intro ~= nil and intro.Playing and not intro.Looped
+		and intro.Volume == 0.5 and intro.Parent == loop and loop.SoundId == "rbxassetid://GrandmasterShen" and loop.Looped and not loop.Playing)
+	Music.set(s, "GrandmasterShen", 1)
+	check("intro: a repeated set starts nothing new", lead.Copy == intro and s.Track == loop and s.Pending == nil)
+	intro.OnEnded()
+	check("intro: when it ends the loop starts and the intro is gone", loop.Playing and intro.Dead and loop.OnChanged == nil)
+	Music.stop(s)
+	lead.Copy = nil
+	Music.set(s, "GrandmasterShen", 1)
+	intro, loop = lead.Copy, s.Track
+	Music.stop(s)
+	check("intro: a stop during it fades the intro with the loop", intro.Volume == 0 and loop.Volume == 0)
+	loop:Destroy(); intro.OnEnded()
+	check("intro: ending after the score was stopped starts no loop", not loop.Playing)
+	library.BossMusic_GrandmasterShen_Intro = nil
+end
 
 author("SlumberingTitan", true) -- a stray _P2 in the place is not a reason to play it
 score = Music.new()
