@@ -542,3 +542,28 @@ The Skarn run also builds the swell one-shots, the steady bed and the whump laye
 ```
 python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set skarn2 --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/skarn_v2 --out outputs/research/sfx-auditions-2026-12/auditions/skarn2
 ```
+
+## 14. Hester's blink, SovereignWu (10 Dec 2026)
+
+**Brief.** The Wu session's cue note, 15:40. The creator wants a sound on each vanish and arrival. The sound identity comes from BOSS_SHEETS.md section 5: five glass chimes tuned against each other, never the ShenJadeChime threat mark. Times run from the server's gather cue, t0. The 0.5 s gather is proposed to Combat but not yet confirmed.
+
+**Generation.** Flow `tVW1WBRajhUavM1PFZns`, `eleven_text_to_sound_v3`, prompt influence 0.5. Six cues, two takes each, 28 credits. The counter went from 33,168 to 33,196 of 40,000, with overage 0. Raw files are in `raw/wu_blink/`; the processed oggs, metrics and an index.html are in `auditions/wublink/`.
+
+| Cue | When | Takes | Lead on measurement (pick by ear) |
+|---|---|---|---|
+| WuTeleportGather | t0 to 0.5 s; inhale under rising chimes | a 0.59 s, b 0.53 s | **b**. Trim both to 0.50 s with a 20 ms fade, so it ends cleanly at 0.5. |
+| WuVanish | t0+0.5 s, about 0.25 s | a 0.40 s, b 0.44 s | **a**: one attack at 23 ms and no tail. b has three events. |
+| WuArrive | t0+0.5 s at the destination, about 0.6 s | a 0.84 s, b 0.72 s | **b** is nearer 0.6 s. a has the longer chime tail. |
+| WuTeleportGather_P2 | as Gather, with a dry high bloodflame hiss | a, b (0.6 s) | Either; trim to 0.50 s. |
+| WuVanish_P2 | as Vanish, with the hiss | a, b (0.48 s) | **b** is stronger on phones (-21.7 against -24.3). |
+| WuArrive_P2 | as Arrive, with the hiss | a 0.88 s, b 0.79 s | **b**. |
+
+All twelve takes pass the phone check, at -18.5 to -24.3 LUFS. The P2 takes are bright, with a centroid of 3 to 11 kHz, against 0.3 to 3 kHz for P1. That is the hiss the brief asked for. If it reads as harsh in game, take the level down rather than regenerating.
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes, and the audio quota has about 6 uploads left this 30-day window, shared with Skarn's set.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set wublink --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/wu_blink --out outputs/research/sfx-auditions-2026-12/auditions/wublink
+```

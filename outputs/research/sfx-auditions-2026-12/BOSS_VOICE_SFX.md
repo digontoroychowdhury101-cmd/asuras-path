@@ -16,7 +16,7 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
 | Twin Sentinels (`TwinSentinels`) | None. | None. | Six stock keys in `TwinsPresentationData`: `AnvilHammer` ×2, `GithubHeavyImpact`, `GithubWhooshLight`, `NovaCharge`, `NovaInk`, `Stone`. |
 | Drust (`VenerableBaize`) | None. | None. | Generic hits and whooshes (`GameFeelController`). |
 | Cairn (`SlumberingTitan`) | None. | None. | Generic hits and whooshes. |
-| Hester (`SovereignWu`) | None. | None. | Generic hits and whooshes. |
+| Hester (`SovereignWu`) | None. | None. | Generic hits and whooshes. Blink auditions (gather, vanish, arrive, with P2 versions) made 10 Dec: SFX_AUDITIONS.md section 14, not uploaded. |
 | Skarn (`AzureWyrm`) | None. | None in the game. On disk, not uploaded: the 8 Dec auditions (`auditions/skarn`: wing whump and push, bolt, hiss, roar, storm bed; SFX_AUDITIONS.md section 12), and the 10 Dec `Skarn_<Cue>` set for the Wyrm chat's v2 clips (`auditions/skarn2`: 21 sounds, with the voice cues from sheet 6; section 13). | Generic hits and whooshes. |
 | Hollow-Bell Warden (miniboss) | None. | None. | Generic hits and whooshes. |
 | All bosses | — | — | Each has its own music since 10 Dec (`BOSS_MUSIC_UPLOADED.json`); the stingers wait for the creator's pick. |

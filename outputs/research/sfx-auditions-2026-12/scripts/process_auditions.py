@@ -28,9 +28,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
-                     "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/)")
+                     "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
+                     "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -43,6 +44,8 @@ os.makedirs(os.path.join(OUT, "steps"), exist_ok=True)
 FLOW = "R8vGrGIgua61WFlycjGH"  # ElevenLabs flow; model eleven_text_to_sound_v3; generated 7 Dec 2026, 12:16-12:17 UTC
 if args.set == "skarn2":
     FLOW = "TtzipQdcuboFlKGs5hbp"  # generated 10 Dec 2026, 04:04-04:06 UTC
+elif args.set == "wublink":
+    FLOW = "tVW1WBRajhUavM1PFZns"  # generated 10 Dec 2026, 04:40-04:41 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -178,6 +181,26 @@ SOUNDS = {
     "Skarn_DeathblowCry": dict(set="skarn2", cls="hit", label="Skarn_DeathblowCry (voice; cry 0.12-0.6 s, slam 0.95 s, bounce 1.1 s)", secs=1.4, infl=0.5, loop=False,
         prompt="A colossal storm creature dealt a killing blow: a short hoarse cry of thunder and iron breaking from its throat, then a moment later its huge chest and leathery wings slam down onto stone with a deep heavy thud, and a small bounce as the body settles. Mournful, not ferocious. No music.",
         takes={"a": "3yQnAtBAYIXObR3UMJuD", "b": "C0K7PVw9eNBOpBMNQCvf"}),
+    # Hester's (SovereignWu) blink, 10 Dec 2026, 15:40 AEDT: the Wu session's cue note; sound identity from BOSS_SHEETS.md 5
+    # (five glass chimes tuned against each other, never the ShenJadeChime threat mark). Times run from the server's gather cue t0.
+    "WuTeleportGather": dict(set="wublink", cls="tele", label="WuTeleportGather (gather, t0 to 0.5 s; ends clean)", secs=0.6, infl=0.5, loop=False,
+        prompt="A quick inward breath of air, as if a quiet room inhales, under five small glass chimes tuned against each other, tightening upward in pitch together, then stopping cleanly. Delicate and tense. Not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "O25edcpzdqKjWRbvaYmR", "b": "t7AZCTtFLAFy6gsNQWB9"}),
+    "WuVanish": dict(set="wublink", cls="hit", label="WuVanish (t0+0.5 s, about 0.25 s, cuts the chimes)", secs=0.5, infl=0.5, loop=False,
+        prompt="A short soft implosion of air, a muffled inward pop that cuts off a faint glass chime instantly. Very short and clean, no crackle, no whoosh tail, no reverb. No voice, no music.",
+        takes={"a": "jt13EHMWPe0oOCy8MH5n", "b": "BqPGbJpWwbLtjl6wazvQ"}),
+    "WuArrive": dict(set="wublink", cls="hit", label="WuArrive (t0+0.5 s at the destination, about 0.6 s)", secs=0.9, infl=0.5, loop=False,
+        prompt="Displaced air gently exhaling outward as someone appears from nowhere, then a single small glass chime settling and ringing softly away, with a faint rustle of silk robes. Calm and soft tail. Not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "nhZJRKAygPyIWhm8GGN0", "b": "CMvZ0x4MPB9aRgjiVREV"}),
+    "WuTeleportGather_P2": dict(set="wublink", cls="tele", label="WuTeleportGather_P2 (P2 gather with the bloodflame hiss)", secs=0.6, infl=0.5, loop=False,
+        prompt="A quick inward breath of air, as if a room inhales, under five small glass chimes tightening upward in pitch, with a dry high hiss of burning blood-red flame underneath, then stopping cleanly. Tense. No wood crackle, not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "ZCzWrrzueVEAcjSwvWuH", "b": "wjWFOsuNpFhRJ0H9sTFI"}),
+    "WuVanish_P2": dict(set="wublink", cls="hit", label="WuVanish_P2 (P2 vanish with the bloodflame hiss)", secs=0.5, infl=0.5, loop=False,
+        prompt="A short soft implosion of air with a dry high hiss of flame snuffed out at the same instant, cutting off a faint glass chime. Very short and clean, no wood crackle, no whoosh tail. No voice, no music.",
+        takes={"a": "brOvAambKtMhL40E9VT5", "b": "155lpj223k612F2aPn3H"}),
+    "WuArrive_P2": dict(set="wublink", cls="hit", label="WuArrive_P2 (P2 arrive with the bloodflame hiss)", secs=0.9, infl=0.5, loop=False,
+        prompt="Displaced air exhaling outward as someone appears, a dry high hiss of blood-red flame flaring under it, then a single small glass chime settling softly away. Soft tail. No wood crackle, not a bell, not jade, no gong. No voice, no music.",
+        takes={"a": "BZIec6mdi7SJpaKxhbGh", "b": "Rhg4jZH5jAo6wvL51nm0"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
