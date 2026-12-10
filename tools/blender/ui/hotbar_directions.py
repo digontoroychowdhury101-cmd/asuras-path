@@ -374,10 +374,10 @@ def direction_a():
         slab(f"SM_A_Well{i}", [octagon(x, CZ, 37, 37, 4.2)], -0.4, 0.2, B, WELL)
         for sx in (-1, 1):  # bosses on the top chamfers only, so the lip keeps one clear line below
             sphere(f"SM_A_Boss{i}{sx:+d}", (x + sx * 20.3, -3.0, CZ + 20.3), 2.3, (1, 0.7, 1), B, BRONZE)
-        w = 30 if KEYS[i] == "Shift" else 22
-        slab(f"SM_A_Tab{i}", [hexlong(x, -6.5, w, 11.5)], -1.6, 1.0, B, BRONZE, 0.6)
-        slab(f"SM_A_TabFace{i}", [hexlong(x, -6.5, w - 4, 8)], -2.0, -1.2, B, LACQ)
-        box(f"SM_A_TabNeck{i}", x - 2.5, x + 2.5, -1, 1.5, -0.6, 0.6, B, BRONZE, 0.3)
+        w = 34 if KEYS[i] == "Shift" else 26
+        slab(f"SM_A_Tab{i}", [hexlong(x, -8.5, w, 14)], -1.6, 1.0, B, BRONZE, 0.6)
+        slab(f"SM_A_TabFace{i}", [hexlong(x, -8.5, w - 4.4, 10.4)], -2.2, -1.2, B, LACQ, 0.3)  # lacquer face, bone ink (agy and codex both asked for dark caps)
+        box(f"SM_A_TabNeck{i}", x - 2.5, x + 2.5, -2, 1.5, -0.6, 0.6, B, BRONZE, 0.3)
     for i in range(9):  # posts between sockets and at both ends of the run
         x = XS[0] - PITCH / 2 + PITCH * i
         box(f"SM_A_Post{i}", x - 3, x + 3, 9, 55, -2.2, 0, B, BRONZE, 0.5)
@@ -499,9 +499,11 @@ def direction_c():
     for a in (90, 210, 330):  # three small gilt claws gripping the disc
         r = math.radians(a)
         sphere(f"SM_C_SelClaw{a}", (x + 27 * math.cos(r), -3.6, CZ + 27 * math.sin(r)), 2.2, (1, 0.7, 1), S, GILT)
-    for k, (a, b) in enumerate((((-17, 17), (17, -17)), ((-17, -17), (17, 17)))):  # cord bound across the disc
-        curve(f"SM_C_LockCord{k}", [(x + a[0], -4.2 - k * 0.8, CZ + a[1]), (x, -6.0 - k * 0.8, CZ), (x + b[0], -4.2 - k * 0.8, CZ + b[1])], 1.3, L, SILK)
-    sphere("SM_C_LockKnot", (x, -7.4, CZ), 3.4, (1, 0.8, 1), L, SILK, 16)
+    box("SM_C_LockBand", x - 19.5, x + 19.5, CZ - 3.4, CZ + 3.4, -5.4, -3.6, L, BRONZE, 0.6)  # a bronze binding band sealed with a keyhole plate
+    for sx in (-1, 1):
+        sphere(f"SM_C_LockRivet{sx:+d}", (x + sx * 15.5, -5.6, CZ), 1.7, (1, 0.6, 1), L, BRONZE)
+    slab("SM_C_LockPlate", [rrect(x, CZ, 12, 15, 2.6)], -7.2, -5.0, L, BRONZE, 0.6)
+    slab("SM_C_LockKeyhole", [circle(x, CZ + 1.8, 1.6, 24), [(x - 0.8, CZ + 1.4), (x + 0.8, CZ + 1.4), (x + 1.2, CZ - 3.6), (x - 1.2, CZ - 3.6)]], -7.5, -6.8, L, LACQ)
 
 
 # ---------- glyphs (shared by all three directions, from round 4) ----------

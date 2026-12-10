@@ -29,13 +29,28 @@ Lessons we take, as principles (no motif, icon or font is reused):
 
 Keys are M1, V, F, Shift, G, 1, E, R. Glyphs are the round-4 bone inlays. Each bar is shown with slot 1 selected, slot 4 cooling (60 percent, 6 s), slot 7 locked and the rest ready.
 
-**A. Bell Rail (cast bronze).** A continuous aged-bronze rail with beaded top and foot mouldings. Octagon sockets with a raised, worn lip, and a boss on each top chamfer. Between sockets, a ribbed post crowned above the rail by a ruyi cloud-head finial. Ends: a stepped bracket set (upright, two arms reaching out, a bearing block). Key caps: elongated hex tabs hung under each socket. Selected: the lip turns to gilt and blooms. Cooldown: the lacquer shade rises with a gilt meniscus. Locked: a bronze bar with rivets and a hasp across the well.
+**A. Bell Rail (cast bronze).** A continuous aged-bronze rail with beaded top and foot mouldings. Octagon sockets with a raised, worn lip, and a boss on each top chamfer. Between sockets, a ribbed post crowned above the rail by a ruyi cloud-head finial. Ends: a stepped bracket set (upright, two arms reaching out, a bearing block). Key caps: elongated hex tabs hung under each socket, black lacquer faces with bone lettering (round 2: larger, after both critics found the first tabs too dim at 1x). Selected: the lip turns to gilt and blooms. Cooldown: the lacquer shade rises with a gilt meniscus. Locked: a bronze bar with rivets and a hasp across the well.
 
 **B. Lacquer Panel (carved cinnabar).** One cinnabar-lacquer plaque whose ends are scalloped into cloud-collar lobes, each with a gilt boss. Carved leiwen runs in recessed bands along the top and bottom, between gilt hairlines. Windows have a raised cinnabar bezel with a gilt inner line and outer hairline. Dividers are gilt bars with a white-jade bead. Key caps are white-jade seals over each window's top-left corner. Selected: a heavy gilt frame with corner brackets. Locked: a window lattice over the well.
 
-**C. Jade Cord (white jade and silk).** White-jade bi discs ringed with carved grain dots, strung on a twisted crimson silk cord. Button knots sit between discs, and tassels with gilt caps hang from both ends. Key caps are bronze seals hung from each disc on a short cord. Selected: a gilt bezel with three claws grips the disc. Locked: silk bound across the disc in a knot.
+**C. Jade Cord (white jade and silk).** White-jade bi discs ringed with carved grain dots, strung on a twisted crimson silk cord. Button knots sit between discs, and tassels with gilt caps hang from both ends. Key caps are bronze seals hung from each disc on a short cord. Selected: a gilt bezel with three claws grips the disc. Locked: a riveted bronze band across the disc, sealed with a keyhole plate (round 2: the first version, red crossed cords, read as a delete mark).
 
 Colours: bronze, lacquer, gilt and bone keep the existing palette. Cinnabar `#8A2A1B`, white jade `#D8CFB8` to `#ECE5D2` and silk `#7A2420` are new. No green: the jade is white nephrite.
+
+## Critique, round 1 (11 Dec, agy and codex, each judging the 1x board against the eight references)
+
+Both pick A. They agree on these points:
+- All three directions read clearly when ready.
+- Cooling was weak in all three: the 1 px meniscus was thin and the glyph lost under the shade. Round 2 thickens the gilt line to 2 px at 1x.
+- Selected was weak in A and B, because gilt on warm bronze and on cinnabar is low contrast. Round 2 strengthens the bloom.
+- Locked was weak or crude in B and C: B's lattice reads as a grid glyph and C's cords as a cancel X.
+- The locked slot's E key was hard to read everywhere. Round 2 keeps locked ink at 75 percent.
+- B's red and C's white rings outshine the glyphs. A keeps the glyphs strongest.
+
+Still open, if A is picked:
+- notch the key tabs into the bottom bezel instead of hanging them (agy);
+- a radial cooldown sweep in place of the rising shade (both);
+- a cleaner roofline with fewer or smaller finials (agy).
 
 Next, after the creator picks one, or parts of several:
 - 9-slice and atlas the chosen direction;

@@ -1,3 +1,4 @@
+11 Dec 05:08 game-ui-rebuild: hotbar round 2. agy and codex both pick A (Bell Rail). A's key tabs now black lacquer with bone lettering, C's locked state a sealed bronze band, a true 2x row added, cooldown line and selected bloom strengthened. Critique in HOTBAR_DIRECTIONS.md. Waiting: the creator's pick.
 - 11 Dec 04:57 styl-vfx: boss warnings show the true hit radius from the first frame (eased, held to impact), centred on the boss for every shockwave, as the server hits. Travelling fronts are a floor line plus a thin top line at the hit height; the full-height wall read as neon slabs and broke the 0.05 cap in Studio. Next: Thunder on Skarn.
 
 11 Dec 04:10 Combat: Cairn's answers tested in Studio v580 (recorded): rings now 5 high, MagmaWake burns 1 s at 4 high; the retake took no hits. BossTaunt cue (rest only, 15 s apart) and a wipe flag on BossReset added. Hit-freeze 40/50/67 ms retaken. Next: verify_all, creator's freeze pick.
