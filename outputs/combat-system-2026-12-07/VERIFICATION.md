@@ -226,6 +226,42 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### Boss-music intro playback (10 Dec)
+
+`BossMusic` plays a theme's intro once and then its loop from the top with no fade, when SoundService holds a Sound named `<theme>_Intro` (for example `BossMusic_GrandmasterShen_Intro`, `BossMusic_GrandmasterShen_P2_Intro`). With no such Sound it plays as before. The loop is the score's track from the start, so the crossfade, keep and duck rules are untouched; the intro follows the loop's volume and speed, so a crossfade or a stop fades it too.
+
+Local: `test_boss_music` 62/0 (5 new: the intro plays once at the loop's level while the loop waits, a repeated set starts nothing, the loop starts when the intro ends, a stop fades both, an intro ending after a stop starts nothing). Not checked: nothing heard. No intro is uploaded yet (the ledger holds the 11 intros for the monthly upload quota), so no fight plays one. The hand-over from intro to loop waits on the Sound's `Ended` event, so it can land a frame late; whether that seam is audible needs a listen in Studio once an intro is in the place.
+
+### MeteorPounce's dive limit, and Wu's travel data (10 Dec)
+
+**Dive limit** (orchestrator's ruling, provisional: a plunging dive is not a glide, so 100 studs/s across the floor, not 50). `BossMotion` starts the fall early enough to keep to it, and `Motion.plungeImpact` moves the impact later for a far landing; `BossAttackService` warns for that time. The rise (to 30% of the 2.1 s windup) and the hold on the column (to 65%) keep their time.
+
+| Target | Dive | Lands |
+| --- | --- | --- |
+| Arena centre (72 studs from the column) | 0.735 s, 98 studs/s, as before | 2.1 s |
+| Farthest landing in his arena (163 studs) | 1.63 s, 100 studs/s | 3.0 s |
+| No built column | leaps straight, unchanged | 2.1 s |
+
+Local: `test_boss_bound_caps` 30/0 (6 new, on the real flight module over a grid of 121 targets in Baize's arena: fastest dive 100.0 studs/s, the rise and hold times, the dive length rule, the centre target, the unbuilt site, the warning's pin). Earlier figures in this file (78 studs, 106 studs/s, 188 and 256) measured to the mark and the arena corner; the body lands short of the mark and the arena clamps the corner. Not checked: whether a 3 s pounce reads as a dive or a drift, and how the clip looks slowed to land on a later impact. Both are the Titan session's recorded check; if it drifts, the answer is a shorter reach.
+
+**Wu's travel data** (asked by the Wu session, data only): `Locomotion.SovereignWu` (8, 13, 8, 8, 8), `Turns.SovereignWu`, and `Rules.Floats.SovereignWu` (Takeoff 0.55 s, Land 0.9 s) for the hook Wu writes in `BossAnimations`. Her gait and turn clips are not committed yet, so these slots resolve to nothing until they are. `test_boss_presentation` 462/0 (4 new).
+
+### Wu's blink in two beats, and the Wyrm's slots that never apply (10 Dec)
+
+**Wu's blink** (`BossTactics`, asked by the Wu session). The cornered-oracle branch used to send its cue and teleport on one tick, so no clip could show a gather. Now:
+
+| When | Server | Cue |
+| --- | --- | --- |
+| t0 (cornered inside 16 studs, cooldown up) | `StopMoving`; the step holds her: no move, no new attack | `BossTeleport` with `stage = "gather"`, `at = t0 + 0.5`, landing as `tx, ty, tz` |
+| t0 + 0.5 | Teleports 35 studs away, facing where the player now stands (it used to turn her to -Z) | `BossTeleport` with `stage = "arrive"` and today's `x, y, z, ox, oy, oz`, sent before the move |
+| to t0 + 0.9 | Recovers 0.4 s, as before | |
+
+Rules: a hit during the gather lands and she still goes; a knockout or a broken stance cancels it, and it does not fire late. She is not invulnerable in the gather (she is for the 0.4 s after landing, as before). The cooldown stays 7 s, counted from the gather. The gather cue has no `x, y, z`, so today's client draws one bloom at her feet for it and the usual bloom and shade on arrival; the Wu session keys its clips and effects to `stage`.
+
+Local: `test_wu_blink` 11/0 (the real tactics step on stubs: gather, hold, vanish, facing, recovery, hit, knockout, broken stance); `test_vfx_cues` 789/0 (3 new pins). Studio: not run; the clip, the effect and the feel of a 0.5 s tell are the Wu session's recorded check.
+
+**Not applicable slots** (`BossAnimationRules.NotApplicable`, `Rules.applies`, asked by the Wyrm chat). Skarn's GuardLoop, GuardHit, TurnLeft, TurnRight, WalkBackward, StrafeLeft and StrafeRight are marked: `updateWyrm` never guards, and a flying look's gait comes from `BossFlight.gait`. `Rules.status` counts only slots that apply. Local: `test_boss_presentation` 458/0 (4 new: the seven names are real gait or guard slots, live slots and other looks still apply, the flying gait never returns a marked slot over 350 sampled states, the status count).
+
 ### Baize's gait, turn and contact rules (10 Dec)
 
 `BossAnimationRules` now lists Venerable Baize: `Locomotion` (walk 1.5, gallop 6.5, back 1.1, strafes 1.2 studs/s at scale 1, both forms), `TurnRates` 50 with `Turns` true, and `Contacts` (Strike 0.5, FeralClaws 0.9, RidgeMaw 1.15, MeteorPounce 2.1, Transform 1.55). Values are the Titan session's bake (BAIZE_ANIM_AUDIT.md). `BossRoster` gives him `MoveSpeedCap = 18`.
@@ -242,6 +278,8 @@ Speeds against the ground, at his roster scale of 1.5:
 MeteorPounce against the 50 studs/s bound rule: it does not meet it. The Pillar flight goes to the pillar opposite the target in the first 30% of the 2.1 s windup, holds, and comes down in the last 35% (0.735 s). The pillars stand 60 by 50 studs from the arena's centre, so the descent to a target near the centre is about 78 studs, 106 studs/s, and to a far corner up to 188 studs, 256 studs/s. Where the site has no built column it leaps straight at the mark over the whole windup: 40 to 80 studs is 19 to 38 studs/s. His clip is airborne 0.22 to 2.05 s; the server flight starts at 0, so a `Depart` of 0.22 would hold the root through the coil (not set).
 
 Local: `test_boss_presentation` 454/0 (11 new: contacts on catalogued windups, the rates, both forms, the cap inside the gallop's range and unclamped, no TurnRate, the 50 deg/s turn); every suite that reads Baize or the gait rules passes (19 run). Studio: not run; the Titan session's recorded Baize check follows the landing.
+
+Full verify: `verify_all` SUCCESS on 029923d0 (this change merged with mainline c5885087), 15:14:35 to 15:26:51 on 10 Dec, 209 suites, 0 failed; pushed to the branch. It also covers the running charge's server half below.
 
 ### A running charge: the server half (10 Dec)
 
@@ -374,3 +412,5 @@ Not run. The phone and touch checks are no longer owed in this push: deferred wi
 - **Edge-aware knockback** (Wyrm, through the orchestrator): Skarn's WingSweep gust pushes a hit fighter 40 studs and can carry them off the summit. The Wyrm clamps it in its own move data. A change to the shared contact rules comes here only if it asks.
 - **Skarn's four moves** (orchestrator, 8 Dec 03:30): rulings in `TIMING_CONTRACT.md` 5.6. The Wyrm chat landed them on mainline in `2cb64ec` (8 Dec): Orbit's recovery is now a catalog field, `Recovery = 2.5`, read by `BossAttackService`; the rest are presentation hooks on cues that already carry the times. A general floor-mark lead rule is there too. Not yet seen in Play by this session.
 - **`BossEffects.ring()`**: done on mainline in `1c9ad2d` (8 Dec). The ring now counts down to the server impact time, per `TIMING_CONTRACT.md` 5.5. Not yet seen in Play by this session.
+
+Full verify (10 Dec 2026): 63f4388c (blink beats, Wyrm not-applicable slots, MeteorPounce dive limit, Wu travel data, boss-music intros, the presentation-suite fix, merged with mainline 0db3a5ae), verify_all 16:17:18-16:26:48 in the heavy lane, 212 PASS, SUCCESS; pushed.

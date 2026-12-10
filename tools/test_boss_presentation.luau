@@ -631,6 +631,35 @@ check("Shen's legacy override names still count", AnimRules.resolve("Grandmaster
 check("malformed overrides are ignored", AnimRules.resolve("SovereignWu", 1, "Idle", nil, "R15", attrs({ AsuraBossAnimation_SovereignWu_Idle = "555" })).Source == "Stock")
 check("status names the stand-ins honestly", AnimRules.status("GrandmasterShen", 1, "R15", none) == "Fallback:Stock 0/13 authored (first missing GrandmasterShen_P1_Idle)"
 	and string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "Fallback:CreatureMotion 0/8", 1, true) ~= nil)
+-- Slots a look can never enter are marked, so audits skip them (Wyrm chat, 10 Dec 2026).
+do
+	local never = AnimRules.NotApplicable.AzureWyrm
+	local count, gaitNames = 0, true
+	for action in never do
+		count += 1
+		gaitNames = gaitNames and AnimRules.resolve("AzureWyrm", 1, action, nil, "Creature", none).Priority == "Movement" -- a typo would resolve as an attack
+	end
+	check("Skarn's guard, turn, back and strafe slots are marked not applicable (7, all real gait or guard slots)", count == 7 and gaitNames
+		and not AnimRules.applies("AzureWyrm", "GuardLoop") and not AnimRules.applies("AzureWyrm", "StrafeLeft"))
+	check("his live slots and every other look's still apply", AnimRules.applies("AzureWyrm", "WalkForward") and AnimRules.applies("AzureWyrm", "RunForward")
+		and AnimRules.applies("AzureWyrm", "HitLightBack") and AnimRules.applies("IronBull", "GuardLoop") and AnimRules.applies("Nobody", "TurnLeft"))
+	local Flight = require("../src/shared/BossFlight")
+	local asked = false
+	for _, airborne in { true, false } do
+		for _, speed in { 0, 0.5, 2, 6, 12, 30, 80 } do
+			for _, yaw in { -3, -0.5, 0, 0.5, 3 } do
+				for _, current in { "Hover", "Glide", "GlideBankLeft", "WalkForward", "RunForward" } do
+					local action = Flight.gait("AzureWyrm", airborne, speed, 4, yaw, current, 10)
+					if action and never[action] then asked = true end
+				end
+			end
+		end
+	end
+	check("the flying gait never asks for a slot marked not applicable", not asked)
+	local counted = 0
+	for _, action in AnimRules.slots("AzureWyrm", 1) do if AnimRules.applies("AzureWyrm", action) then counted += 1 end end
+	check("status counts only slots that apply", string.find(AnimRules.status("AzureWyrm", 1, "Creature", none), "0/" .. counted, 1, true) ~= nil)
+end
 local all = {}
 for _, action in AnimRules.slots("IronBull", 1) do all["AsuraBossAnimation_IronBull_" .. action] = "rbxassetid://9" end
 check("status reports a fully authored actor (Bull: 5 + 6 maul/shield swings + Pursuit + Zhao's 2 on the oath)", AnimRules.status("IronBull", 1, "R15", attrs(all)) == "Authored 14/14")
@@ -728,6 +757,17 @@ do
 	check("gait rate matches planted feet to the root and stays clamped", near(rate, 1) and fast == AnimRules.GaitRate.Max and AnimRules.gait("Nobody", 3, 1, 1, 0) == nil)
 	local walk = AnimRules.resolve("IronBull", 1, "WalkForward", nil, "R15", none)
 	check("an unauthored gait stands in with nothing, never a stock strike", walk.Source == "None" and walk.Looped and walk.Priority == "Movement")
+end
+-- Sovereign Wu's travel data (Wu session, 10 Dec 2026): rates that pace her cloth, turns at the default rate, and her float's start and stop.
+do
+	local wr, float = AnimRules.Locomotion.SovereignWu, AnimRules.Floats.SovereignWu
+	check("Wu's rates: drift 8, fast glide 13, back and strafes 8", wr.WalkForward == 8 and wr.RunForward == 13 and wr.WalkBackward == 8 and wr.StrafeLeft == 8 and wr.StrafeRight == 8)
+	local drift, driftRate = AnimRules.gait("SovereignWu", 9.6, 1.2, 1, 0)
+	local glide, glideRate = AnimRules.gait("SovereignWu", 15.6, 1.2, 1, 0)
+	check("at scale 1.2 she drifts at 9.6 studs/s and glides at 15.6, both at playback 1", drift == "WalkForward" and near(driftRate, 1) and glide == "RunForward" and near(glideRate, 1))
+	local wuTurn, wuTurnRate = AnimRules.turning("SovereignWu", math.rad(220), nil)
+	check("she turns at the default 220 deg/s", AnimRules.Turns.SovereignWu == true and AnimRules.TurnRates.SovereignWu == nil and wuTurn == "TurnLeft" and near(wuTurnRate, 1))
+	check("her float starts with Takeoff for 0.55 s and stops with Land for 0.9 s", float.Start == "Takeoff" and float.Stop == "Land" and float.StartFor == 0.55 and float.StopFor == 0.9)
 end
 -- The Slumbering Titan's authored set (tools/animation/titan/): contacts lock to his catalogued windups, every gait he can
 -- be asked for has a rate (a missing one would index nil), and his turns step at his own slower rate.
