@@ -120,13 +120,13 @@ end
 -- 1. A stagger between the Titan's two tremor rings: one cancel for that boss, and the second ring never draws.
 local tremor = Catalog.Titan[1]
 check("the Titan's World Tremor is a two-ring hazard", tremor.Id == "WorldTremor" and tremor.Kind == "Shockwave" and tremor.Repeats == 2
-	and near(tremor.Interval, 1.15))
+	and near(tremor.Interval, 1.6))
 local titan = actor(TITAN, "Boss", V3.new(0, 3, 0), "SlumberingTitan")
 local from = #cues + 1
 local impact = launch(TITAN, tremor)
 stepAt(TITAN, impact - 0.5); stepAt(TITAN, impact); stepAt(TITAN, impact + 0.5)
 local hazard = find("BossHazard", from)
-check("the hazard cue carries both rings", hazard ~= nil and hazard.Data.repeats == 2 and near(hazard.Data.interval, 1.15) and near(hazard.Time, impact))
+check("the hazard cue carries both rings", hazard ~= nil and hazard.Data.repeats == 2 and near(hazard.Data.interval, 1.6) and near(hazard.Time, impact))
 titan.Fighter.State = "StanceBroken"
 stepAt(TITAN, impact + 0.6)
 local cancel = find("BossHazardCancel", from)
@@ -184,7 +184,7 @@ check("the Iron Bull's Colossal Hammer and Shen's Blood Wave are single rings", 
 	and bloodWave.Id == "BloodWave" and bloodWave.Repeats == nil)
 check("a single-ring hazard staggered mid-ring sends no cancel", staggered(hammer, 0.6) == 0 and staggered(bloodWave, 0.6) == 0)
 check("a stagger during the windup sends no cancel", staggered(tremor, -0.5) == 0)
-check("a stagger after the last ring started sends no cancel", staggered(tremor, 1.6) == 0)
+check("a stagger after the last ring started sends no cancel", staggered(tremor, tremor.Interval + 0.1) == 0)
 do
 	local mark = #cues + 1
 	local hit = launch(TITAN, tremor)

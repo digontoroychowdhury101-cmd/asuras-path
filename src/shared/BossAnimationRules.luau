@@ -74,7 +74,7 @@ Rules.Contacts = table.freeze({
 		Strike = { 0.5 }, SoulSpears = { 1.25 }, StarlessSingularity = { 1.8 }, BloodflameRitual = { 2.5 },
 	}),
 	SlumberingTitan = table.freeze({ -- assets/animations/slumbering_titan/manifest.json (tools/animation/titan/titan_clips.py)
-		Strike = { 0.9 }, WorldTremor = { 1.5, 2.65 }, CryptHand = { 1.6 }, MagmaWake = { 2.0 },
+		Strike = { 1.47 }, WorldTremor = { 2.15, 3.75 }, CryptHand = { 2.25 }, MagmaWake = { 2.65 },
 	}),
 	VenerableBaize = table.freeze({ -- assets/animations/venerable_baize/manifest.json (tools/animation/baize/baize_clips.py); both forms share the times
 		Strike = { 0.5 }, FeralClaws = { 0.9 }, RidgeMaw = { 1.15 }, MeteorPounce = { 2.1 }, Transform = { 1.55 },
@@ -86,6 +86,9 @@ Rules.Contacts = table.freeze({
 -- plays the windup at its slowest sync rate to meet it. Move ids, frame data, contacts and parry windows are unchanged.
 -- The Twins read as Shen does (expansion R-01, O-D13): a light swing's look shows 0.25 s before it lands.
 Rules.LightLead = table.freeze({ GrandmasterShen = 0.25, GeneralZhao = 0.25, IronBull = 0.25 } :: { [string]: number })
+-- Looks whose every melee swing (light, heavy, running, art) lands at least this long after its cue, so their one Strike clip
+-- plays at speed 1 to its contact (Contacts.<look>.Strike; Cairn's mass pass, 10 Dec 2026). Their lights get the BossSwing cue.
+Rules.MeleeLead = table.freeze({ SlumberingTitan = 1.47 } :: { [string]: number })
 -- How far a track may be sped up or slowed to make its contact; beyond that it holds or skips ahead.
 Rules.SyncSpeed = table.freeze({ Min = 0.6, Max = 1.6 })
 
@@ -112,7 +115,7 @@ Rules.Locomotion = table.freeze({
 	-- a form whose stride differs from the look's first: Rules.gait reads this key for that phase
 	GrandmasterShen_P2 = table.freeze({ WalkForward = 2.40, RunForward = 7.48, WalkBackward = 1.80, StrafeLeft = 1.95, StrafeRight = 1.95 }),
 	-- tools/animation/titan/titan_clips.py: the bake's ground speed under his planted balls (rig units/s x 3.2 studs)
-	SlumberingTitan = table.freeze({ WalkForward = 1.696, RunForward = 3.008, WalkBackward = 1.28, StrafeLeft = 1.216, StrafeRight = 1.216 }),
+	SlumberingTitan = table.freeze({ WalkForward = 1.056, RunForward = 1.984, WalkBackward = 0.768, StrafeLeft = 0.64, StrafeRight = 0.64 }),
 	-- tools/animation/baize/baize_clips.py: the bake's ground speed under his planted paws, a walk and a gallop; his second form's gaits bake to the same rates
 	VenerableBaize = table.freeze({ WalkForward = 1.5, RunForward = 6.5, WalkBackward = 1.1, StrafeLeft = 1.2, StrafeRight = 1.2 }),
 	-- Wu floats: she has no feet to plant, so these only pace her cloth (Wu session's clips, 10 Dec 2026). At scale 1.2 her
@@ -149,8 +152,8 @@ end
 
 -- Turning on the spot: a look with turn clips steps round instead of pivoting on planted feet. yawRate: radians per second, + to his left. The server turns him at this rate (BossSkin: AsuraTurnRate).
 Rules.TurnRate = 220
--- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75, Baize's four paws 50.
-Rules.TurnRates = table.freeze({ SlumberingTitan = 75, VenerableBaize = 50 } :: { [string]: number })
+-- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 45, Baize's four paws 50.
+Rules.TurnRates = table.freeze({ SlumberingTitan = 45, VenerableBaize = 50 } :: { [string]: number })
 Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })
 -- A look that floats: the clip its gait plays when travel starts from a stand and when it ends, and for how long
 -- (BossAnimations reads this; Wu session, 10 Dec 2026).

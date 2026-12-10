@@ -45,10 +45,12 @@ local Catalog = {
 		move("RidgeMaw", "PerilousGrab", 13, 38, 1.15),
 	},
 	Titan = {
-		-- Hold: he is let go 3.7 s after the start (his clip's length) while the rings travel on (BossAttackService, Combat 9 Dec).
-		move("WorldTremor", "Shockwave", 240, 34, 1.5, { Repeats = 2, Interval = 1.15, Speed = 30, Height = 11, Element = "Earth", Hold = 3.7 }),
-		move("CryptHand", "PerilousGrab", 22, 48, 1.6),
-		move("MagmaWake", "Ritual", 135, 25, 2, { Duration = 4, Height = 9, Element = "Magma" }),
+		-- Windups are his mass-pass clips' contacts (Titan session's bake, 10 Dec 2026): heavier and slower than the first set.
+		-- Hold: he is let go 5.1 s after the start (his clip's length) while the rings travel on (BossAttackService, Combat 9 Dec).
+		move("WorldTremor", "Shockwave", 240, 34, 2.15, { Repeats = 2, Interval = 1.6, Speed = 30, Height = 11, Element = "Earth", Hold = 5.1 }),
+		-- The grab is measured in 3D from his root: 22 at scale 3, so 43 at 5.8 (22 x 5.8 / 3), or it would end inside his own body.
+		move("CryptHand", "PerilousGrab", 43, 48, 2.25),
+		move("MagmaWake", "Ritual", 135, 25, 2.65, { Duration = 4, Height = 9, Element = "Magma" }),
 	},
 	Wu = {
 		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 26, Element = "Void" }),

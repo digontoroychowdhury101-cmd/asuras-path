@@ -84,6 +84,7 @@ export type Entity = {
 	Pace: number, -- AI walk/run fraction of the combat walk speed (MobSpacing.pace); players stay at 1
 	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
 	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
+	StrikeLow: boolean?, -- a colossus's blows sweep at a standing player's height, not at his own root (SetMotionLimits)
 	FaceAim: Vector3?, -- where Face last told a turn-limited body to look, and when (stepTurn)
 	FaceAimAt: number?,
 	PivotSince: number?, -- when a turn-limited body began standing to turn onto its path (applyLocomotion)
@@ -436,6 +437,9 @@ local function strikeFrame(e: Entity): CFrame
 	end
 	return CFrame.new(root.Position) * CFrame.Angles(0, Strike.delta(yawOf(root), omni.Yaw :: number), 0) * root.Rotation
 end
+
+-- A standing player's root above the floor: R15 HipHeight 2 plus half the 2-stud root.
+local STANDING_ROOT = 3
 
 local function weaponRadius(f: Fighter): number
 	return if f.Weapon == "Unarmed" then 0.55 else 0.3
@@ -1410,6 +1414,12 @@ local function resolveContacts(attacker: Entity, now: number, found: { Contact }
 		end
 		omni.SweepFor, omni.SweepAt = f.MoveStart, rootCFrame.Position
 	end
+	if attacker.StrikeLow and attacker.Humanoid then
+		-- His root rides far above a player's and the generic path sweeps at the root, over their heads: lower it to where a
+		-- standing player's root is (Cairn, 10 Dec 2026).
+		local drop = Vector3.yAxis * math.max(0, attacker.Humanoid.HipHeight + attacker.Root.Size.Y * 0.5 - STANDING_ROOT)
+		rootBefore, rootCFrame = rootBefore - drop, rootCFrame - drop
+	end
 	local prevA, prevB = weaponSegment(rootBefore, move, previous, f.ReachBonus, omni)
 	local curA, curB = weaponSegment(rootCFrame, move, progress, f.ReachBonus, omni)
 	-- A baked blade starts at its hilt, ahead of the body: the arm behind it is swept too, so a foe standing inside
@@ -2003,9 +2013,10 @@ end
 -- A boss body's own limits, so its authored clips keep their feet planted: the fastest it moves over the ground (studs per second)
 -- and the fastest it turns (degrees per second; this replaces the skin's AsuraTurnRate for it). nil leaves a limit off. Its attacks'
 -- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
-function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?)
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
+		e.StrikeLow = if strikeLow == true then true else nil
 		e.MoveCap = if type(moveCap) == "number" and moveCap > 0 then moveCap else nil
 		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
 	end

@@ -161,9 +161,9 @@ end
 -- the target can first answer (Combat.defendableAt); the lead is counted from it, so a target still in
 -- hitstun gets its full reaction floor once it can act (Windows acceptance 2026-11-03: a monk's Heavy
 -- chosen during the player's heavy hitstun landed 0.14-0.24 s after the player could act).
-function Telegraph.plan(move: Combat.MoveData, now: number, reactionFloor: number, ready: number?, lightLead: number?): (number, number, number)
+function Telegraph.plan(move: Combat.MoveData, now: number, reactionFloor: number, ready: number?, lightLead: number?, meleeLead: number?): (number, number, number)
 	local class = Telegraph.classify(move)
-	local lead = Telegraph.lead(class, reactionFloor, lightLead)
+	local lead = math.max(Telegraph.lead(class, reactionFloor, lightLead), meleeLead or 0) -- BossAnimationRules.MeleeLead: every class
 	local startup = move.Timing.StartupSeconds
 	local from = math.max(now, ready or now)
 	local attackAt = Tempo.quantizeUp(now + math.max(0, from - now + lead - startup))
@@ -517,7 +517,8 @@ local function publishTelegraph(agent: Agent, move: Combat.MoveData, class: Tele
 			radius = (move.Reach or 0) + (move.Lunge or 0) * 0.35, arc = move.Arc,
 			x = if at then at.X else nil, y = if at then at.Y - stand else nil, z = if at then at.Z else nil,
 			yaw = if frame then math.atan2(frame.LookVector.X, frame.LookVector.Z) else nil })
-	elseif agent.Boss and e and (Weapons.isBossOnly(e.Fighter.Weapon) or AnimationRules.Melee[e.Model:GetAttribute("AsuraLookKey")]) then
+	elseif agent.Boss and e and (Weapons.isBossOnly(e.Fighter.Weapon) or AnimationRules.Melee[e.Model:GetAttribute("AsuraLookKey")]
+		or AnimationRules.MeleeLead[e.Model:GetAttribute("AsuraLookKey")]) then
 		-- A light swing of a boss-only weapon, or of a look with its own melee clips (Zhao's Guandao),
 		-- plays its own clip slot too (BossAnimationRules.Melee); no warning UI.
 		Characters.Cue("BossSwing", agent.Id, { move = move.Id, impact = impactAt })
@@ -528,7 +529,8 @@ local function queueAttack(agent: Agent, f: Combat.Fighter, action: "Light" | "H
 	local move = Combat.selectMove(f, action, now)
 	local e = if agent.Boss then Characters.GetEntity(agent.Id) else nil
 	local look = e and e.Model:GetAttribute("AsuraLookKey")
-	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil)
+	local attackAt, _, impactAt = Telegraph.plan(move, now, PLAYER_REACTION, ready, if type(look) == "string" then AnimationRules.LightLead[look] else nil,
+		if type(look) == "string" then AnimationRules.MeleeLead[look] else nil)
 	publishTelegraph(agent, move, Telegraph.classify(move), impactAt)
 	local answer = if agent.Kind == "Mob" then meleeAnswer(move, agent.Definition) else nil
 	if attackAt <= now + 1e-6 then
@@ -594,6 +596,14 @@ local function moveTo(agent: Agent, point: Vector3)
 	Characters.MoveTo(agent.Id, point)
 end
 
+-- How far apart two bodies stand. A colossus's root rides far above a player's, so his is measured on the ground, as
+-- BossBodies.bodyFight measures his reach and stopping point (BossRoster: Colossal).
+local function apart(agent: Agent, self: Entity, target: Entity): number
+	local offset = target.Root.Position - self.Root.Position
+	if agent.Boss and (agent.Boss :: any).Colossal then return Vector3.new(offset.X, 0, offset.Z).Magnitude end
+	return offset.Magnitude
+end
+
 -- Engage just inside attack reach, never on the target's own root (BossBodies.closeIn).
 -- A Twin flanks: it never takes the engage point its living partner already holds (Bodies.flank).
 local function closeIn(agent: Agent, self: Entity, target: Entity, reach: number)
@@ -615,6 +625,11 @@ local function closeIn(agent: Agent, self: Entity, target: Entity, reach: number
 		return
 	end
 	local x, z = Bodies.closeIn(at.X, at.Z, to.X, to.Z, math.max(reach * 0.6, fitBody(agent, self) or 0))
+	if (agent.Boss :: any).Colossal then
+		-- He walks no further than his attacks aim (BossMotion.clamp), so his hull never wedges in the Underhall's pillar strip.
+		local inside = BossMotion.clamp(agent.Id, Vector3.new(x, to.Y, z))
+		x, z = inside.X, inside.Z
+	end
 	local encounter = self.Model:GetAttribute("AsuraEncounter")
 	for _, id in if type(encounter) == "string" then BossDuo.members(encounter) else {} do
 		local partner = if id ~= agent.Id then Characters.GetEntity(id) else nil
@@ -650,7 +665,7 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 	if type(phantomUntil)=="number" and now < phantomUntil and typeof(phantom)=="Vector3" then
 		Characters.Face(agent.Id,phantom);moveTo(agent,phantom);return
 	end
-	local distance = (target.Root.Position - self.Root.Position).Magnitude
+	local distance = apart(agent, self, target)
 	fitBody(agent, self)
 	local reach = reachOf(agent, f)
 	-- An ordinary foe keeps its attack turn while its own swing runs or it reels from the player's punish.
@@ -682,7 +697,8 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		return
 	end
 
-	if distance > reach * 0.95 then
+	-- 5% of a colossus's reach is more than the stud his standoff leaves inside it (BossBodies.bodyFight).
+	if distance > (if agent.Boss and (agent.Boss :: any).Colossal then reach - 0.5 else reach * 0.95) then
 		closeIn(agent, self, target, reach)
 		return
 	end
@@ -1396,7 +1412,7 @@ local function update(agent: Agent, now: number)
 		return
 	end
 
-	local distance = (target.Root.Position - self.Root.Position).Magnitude
+	local distance = apart(agent, self, target)
 	fitBody(agent, self)
 	local reach = reachOf(agent, f)
 	if agent.Mode == "Engage" then
@@ -1665,7 +1681,7 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	agent.Boss = boss
 	-- A boss whose clips plant its feet names its own top speed and turn rate (BossRoster); most name neither.
 	local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate
-	if moveCap or turnRate then Characters.SetMotionLimits(id, moveCap, turnRate) end
+	if moveCap or turnRate or (boss :: any).Colossal then Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true) end
 	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry
 	if not awaitingEntry then agent.Mode = "Engage" end

@@ -155,6 +155,7 @@ if captain then
 			},
 			leadPoint = function(e) return e.Root.Position end,
 			reachOf = function() return lights[1].Reach end,
+			apart = function(_, s, t) return (t.Root.Position - s.Root.Position).Magnitude end,
 			fitBody = function() end,
 			meleeAnswer = function() end,
 			closeIn = function() end,
