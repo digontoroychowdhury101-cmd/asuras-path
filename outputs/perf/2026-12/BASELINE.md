@@ -19,7 +19,10 @@ Lag pass (perf-lag session, started by the orchestrator), 7 to 8 December 2026 A
 - **Aim:** 8.3 ms.
 - Studio caps at 60 (16.6 ms), so the cap proves the floor only. Judge the 120 aim by the uncapped render cost,
   `Stats.RenderCPUFrameTime` and `RenderGPUFrameTime`, which are read only.
-- **Twins court (10 Dec, `runs/1p-studio-2026-12-10-twins-lag.md`):**
+- **Boss-fight readings before the joint repair are superseded.** Before Development v571 (Skarn) and v572 (the other
+  bosses), their skin was not deformed, so the readings below leave out skinning cost: the Twins court, the Azure Wyrm
+  rows in the table under 2 and section 3.3. Rereads go in the frame-reading window.
+- **Twins court (10 Dec, `runs/1p-studio-2026-12-10-twins-lag.md`; superseded, before v572):**
   - 60 fps in every condition.
   - Fight render CPU 5.3 ms p50 and 6.6 p95; GPU 3.2 ms p50 and 4.0 p95.
   - The Twins' meshes (the Bull's 504k plus Voss's 22k triangles) cost about 0.9 ms of GPU.
@@ -85,7 +88,7 @@ The lag players feel comes in bursts:
 |---|---|---|---|---|
 | 1 | Arrival after a long teleport (court entry, fast travel, respawn far away) | 0.26 to 3.2 s of stalls in the first 5 s; 6 to 14 frames over 100 ms | No frame over 100 ms after the first second of an arrival; at most 500 ms of stall in total in the first 5 s | Lag pass attributes it next (Studio turn); then the owner of what it finds |
 | 2 | Region dressing on the first visit (Snowfields: 854 placements, 1,094 parts) | Run 1: 1.7 s stall and 14.5 fps for 10 s at the travel teleport, the same moment Snowfields was planned | At most 4 ms of dressing work a frame on the server; a region's parts arrive over at least 2 s | Landmark and biome loop (`local_61c51544`) |
-| 3 | Azure Wyrm moves | WingSweep 300 ms, AzureTail 209 ms, HeavenlyBreathRun 127 ms (run 3); fight max 662 to 697 ms (runs 1 and 2) | No frame over 50 ms when a telegraph or hazard starts | Azure Wyrm (`local_bde69e06`) |
+| 3 | Azure Wyrm moves (superseded, before v571) | WingSweep 300 ms, AzureTail 209 ms, HeavenlyBreathRun 127 ms (run 3); fight max 662 to 697 ms (runs 1 and 2) | No frame over 50 ms when a telegraph or hazard starts | Azure Wyrm (`local_bde69e06`) |
 | 4 | Boot and join (Play Solo) | Play-start stall 3.2 to 4.0 s; join max 2.1 to 2.2 s, 16 to 28 frames over 100 ms; title max 444 ms | After the menu is ready, no frame over 100 ms on the title screen | UI rebuild (`local_648d051f`) for the client boot; lag pass for the server share |
 | 5 | This PC's memory | 15.1 GB RAM, 43 to 61 GB committed, about 15,000 pages/s (median) paged in even during single-client runs | Two-player performance comes from real devices only | Orchestrator and creator (`local_49bb5ffa`) |
 
@@ -261,7 +264,7 @@ Client entry marks, run 1 (seconds from the client's first frame):
   - the client never paused for streaming during the glides (0 pauses);
   - instances rose only from 122,978 to 123,100 on the cold glide.
 
-### 3.3 Boss fight: Azure Wyrm, one player
+### 3.3 Boss fight: Azure Wyrm, one player (superseded: before v571, skin not deformed)
 
 | Phase | Run | Side | n | mean | p50 | p95 | p99 | max | >50 | >100 |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -346,7 +349,7 @@ Run 3 is the boss route only, after a 90 s wait once generation had finished, wi
 |---|---|---|
 | Court arrival | 0.26 to 3.2 s of stalls, 6 to 14 frames over 100 ms | 574 ms in 3 frames (240, 166, 168) within 0.35 s, then nothing for 17 s |
 | Travel teleport | 1.7 s and 14.5 fps for 10 s | 310 ms in 3 frames (144, 60, 106) |
-| Wyrm fight, 60 s | max 662 to 697 ms | p50 16.6, p95 18.8, p99 19.6 ms; max 168 ms; 2 frames over 50 ms, 1 over 100 ms |
+| Wyrm fight, 60 s (superseded, before v571) | max 662 to 697 ms | p50 16.6, p95 18.8, p99 19.6 ms; max 168 ms; 2 frames over 50 ms, 1 over 100 ms |
 | Server boot | Dressing stage 1.42 s of 1.90 s | 0.55 s and 0.33 s, with Dressing not among the five slowest stages (fix 1) |
 
 **Answers.**
