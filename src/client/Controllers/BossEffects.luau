@@ -6,6 +6,14 @@ local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.E
 -- An offline suite may load this controller without the catalog (test_boss_hazard_cancel); then no move is the Twins'.
 local Catalog = (require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossAttackCatalog) :: any) or {}
 local Effects = {}
+-- Each move's hit-band height (BossHazards: a wave hits a player at most Height above the floor), for the jump cue.
+local HEIGHTS: { [string]: number } = {}
+for _, list in Catalog do
+	if type(list) ~= "table" then continue end
+	for _, attack in list do
+		if type(attack) == "table" and attack.Id and attack.Height then HEIGHTS[attack.Id] = attack.Height end
+	end
+end
 -- The Twins' specials by id (expansion M4-03): their warnings are drawn to the server's own reach. A Twin under the
 -- oath inherits its partner's moves with the same ids, so the reads follow the move, not the fighter.
 local TWINS: { [string]: boolean } = {}
@@ -37,16 +45,43 @@ local function spark(position: Vector3, color: Color3, size: Vector3, duration: 
 	Debris:AddItem(p, duration)
 	return p
 end
--- `from` (0..1) starts the ring part of the way out, for a wave whose cue arrived after it began.
-local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, from: number?)
+-- A travelling wave front: 32 bars leaving `origin` and running out to `radius` over `duration`. `from` (0..1) starts it
+-- part of the way out, for a wave whose cue arrived after it began. With `height` a second thin line runs at the hit band's
+-- top, so the wave reads as something a jump clears. Not a standing wall: in Studio (11 Dec) full-height bars read as flat
+-- neon slabs and lifted screen luminance 0.09-0.23 as they passed the camera, past the 0.05 cap.
+-- shortcut: the top line still crosses a camera standing inside the hit band (peak +0.076 screen luminance, under the 1/3 s
+-- rise cap); fade it near the camera when each boss's effect is redone.
+local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, from: number?, height: number?)
 	local start = math.clamp(from or 0, 0, 1) * radius
+	for _, level in { 0, height } :: { number } do
+		local up = Vector3.new(0, level, 0)
+		for i = 1, 32 do
+			local angle = i * math.pi * 2 / 32
+			local p = spark(origin + up + Vector3.new(math.cos(angle) * start, 0, math.sin(angle) * start), color, Vector3.new(1, 0.4, 1), duration + 0.2)
+			if name and level == 0 then p.Name = name end
+			p.CFrame *= CFrame.Angles(0, -angle, 0)
+			Tween:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = origin + up + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
+				Size = Vector3.new(1, 0.4, radius * math.pi / 16), Transparency = 0.8 }):Play()
+		end
+	end
+end
+-- The warning (orchestrator, 11 Dec): the true hit radius from the first frame, fading in over the first RING_RAMP of
+-- the windup through Comfort.flash and held through the impact; never a ring growing out from the target, which read as
+-- the wave leaving early. A wave a jump clears adds a faint line at the top of its hit band over the floor line.
+local RING_RAMP = 0.4
+local function boundary(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, height: number?)
+	local length, ramp = radius * math.pi / 16, math.min(RING_RAMP, duration / 2)
+	local ease = TweenInfo.new(ramp, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	for i = 1, 32 do
 		local angle = i * math.pi * 2 / 32
-		local p = spark(origin + Vector3.new(math.cos(angle) * start, 0, math.sin(angle) * start), color, Vector3.new(1, 0.4, 1), duration + 0.2)
-		if name then p.Name = name end
-		p.CFrame *= CFrame.Angles(0, -angle, 0)
-		Tween:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
-			Size = Vector3.new(1, 0.4, radius * math.pi / 16), Transparency = 0.8 }):Play()
+		local at = origin + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+		for _, line in { { 0, 0.4, 0.7 }, if height then { height, 0.25, 0.35 } else nil } :: { { number } } do
+			local p = spark(at + Vector3.new(0, line[1], 0), color, Vector3.new(1, line[2], length), duration + 0.2)
+			if name and line[1] == 0 then p.Name = name end -- the floor line carries the tag (the Play probe counts it)
+			p.CFrame *= CFrame.Angles(0, -angle, 0)
+			p.Transparency = 1
+			Tween:Create(p, ease, { Transparency = 1 - Comfort.flash(line[3]) }):Play()
+		end
 	end
 end
 local function lane(origin: Vector3, aim: Vector3, color: Color3, duration: number)
@@ -194,12 +229,14 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		-- Lightning Spear strikes the same segment a charge does, so it draws the same lane (expansion R-01).
 		elseif twins and (d.kind == "ShieldCharge" or d.kind == "PerilousThrust") then
 			trackArea(chargeLane(Vector3.new(d.ox, origin.Y, d.oz), origin, color, duration), cue.Source)
-		elseif twins and d.kind == "Shockwave" and tonumber(d.radius) then
-			-- The hammer's wave leaves from where the Ox stands and runs its full radius (BossHazards), so its warning does too.
-			ring(Vector3.new(d.ox, origin.Y, d.oz), tonumber(d.radius) :: number, duration, color, "TwinsWave")
+		elseif d.kind == "Shockwave" and type(d.ox) == "number" and tonumber(d.radius) then
+			-- A wave leaves from where its boss stands and runs its full radius (BossHazards measures from the boss), so its
+			-- warning is centred there too: a full-radius boundary round the target would mark the wrong ground (11 Dec).
+			boundary(Vector3.new(d.ox, origin.Y, d.oz), tonumber(d.radius) :: number, duration, color,
+				if twins then "TwinsWave" else nil, HEIGHTS[tostring(d.move)] or 6)
 		-- The warning draws the true hit radius (orchestrator, 8 Dec): Blood Wave's 90 and World Tremor's 240 warn at full
 		-- size. Still 32 segments, each growing to a 32nd of the circumference, so a wide ring costs no more parts.
-		else ring(origin, tonumber(d.radius) or 15, duration, color) end
+		else boundary(origin, tonumber(d.radius) or 15, duration, color, nil, if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil) end
 	elseif cue.Kind == "BossHazard" then
 		local radius, speed = tonumber(d.radius) or 30, tonumber(d.speed) or 36
 		if d.kind == "Breath" then trackArea(lane(origin, Vector3.new(d.ax, origin.Y, d.az), color, tonumber(d.duration) or 3), cue.Source)
@@ -219,6 +256,7 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 			-- Each front leaves at the server's start + i * interval (BossHazards), so the drawn front sits on the
 			-- hit band. A front already under way when the cue arrives starts part of the way out.
 			local name = if TWINS[tostring(d.move)] then "TwinsWave" else nil
+			local height = if d.kind == "Shockwave" then HEIGHTS[tostring(d.move)] or 6 else nil
 			local life = radius / speed
 			local start = tonumber(d.start) or workspace:GetServerTimeNow()
 			for i = 0, (tonumber(d.repeats) or 1) - 1 do
@@ -227,11 +265,11 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 					local pending: thread
 					pending = task.delay(wait, function()
 						pendingWaves[pending] = nil
-						ring(origin, radius, life, color, name)
+						ring(origin, radius, life, color, name, nil, height)
 					end)
 					pendingWaves[pending] = cue.Source
 				elseif -wait < life then
-					ring(origin, radius, life + wait, color, name, -wait / life)
+					ring(origin, radius, life + wait, color, name, -wait / life, height)
 				end
 			end
 		end

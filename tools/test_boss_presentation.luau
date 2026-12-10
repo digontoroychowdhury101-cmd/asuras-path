@@ -993,6 +993,7 @@ do
 		check("M4-03: an inherited Iron Charge under the oath draws the server's lane: " .. detail, ok)
 	end
 	-- Every other boss: the warning ring is centred on the aim at the move's true radius, and nothing is tagged as a Twins read.
+	-- A shockwave's is centred on its boss, where the wave leaves (BossHazards measures from there; styl-vfx 11 Dec).
 	local unchanged, rings = true, 0
 	for list, moves in Attacks do
 		if list == "Zhao" or list == "Bull" then continue end
@@ -1003,7 +1004,8 @@ do
 			local centre, radius, pieces = h.ring(h.cue("Telegraph", EffectsScene.telegraph(attack, V3.new(0, 3, 0), aim, 3, 0), 0))
 			rings += 1
 			if pieces ~= 32 or math.abs(radius - attack.Radius) > 1e-6 or not centre
-				or math.abs(centre.X - aim.X) > 1e-6 or math.abs(centre.Z - aim.Z) > 1e-6
+				or math.abs(centre.X - (if attack.Kind == "Shockwave" then 0 else aim.X)) > 1e-6
+				or math.abs(centre.Z - (if attack.Kind == "Shockwave" then 0 else aim.Z)) > 1e-6
 				or #h.named("TwinsChargeLane") > 0 or #h.named("TwinsWave") > 0 then
 				unchanged = false
 				print(string.format("  %s.%s: ring %.1f from %d pieces", list, attack.Id, radius, pieces))

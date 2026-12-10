@@ -23,7 +23,7 @@ end
 
 function Harness.new()
 	local camera = roblox.Instance.new("Folder")
-	local tweens, delayed = {}, {}
+	local tweens, delayed, lives = {}, {}, {}
 	local clock = 0 -- the server time a cue arrives at (BossEffects counts down to the server's impact instant)
 	local TweenService = {}
 	function TweenService:Create(part, info, goal)
@@ -32,7 +32,7 @@ function Harness.new()
 	end
 	local services = {
 		TweenService = TweenService,
-		Debris = { AddItem = function() end },
+		Debris = { AddItem = function(_, part, life) lives[part] = life end },
 		ReplicatedStorage = { AsurasPath = { Shared = {
 			EffectsPreference = { flash = function(x) return x end },
 			BossEncounterRules = Rules,
@@ -74,20 +74,35 @@ function Harness.new()
 		for i = first, #tweens do table.insert(started, tweens[i]) end
 		return started
 	end
-	-- A drawn ring: its centre and the farthest flat distance its pieces reach, from the tweens it started.
+	-- A drawn ring, a travelling wave or a held warning boundary: the centre of its floor pieces where they end up, the
+	-- farthest flat distance they reach from it, how many there are, and how long it runs (each piece lives 0.2 s past it).
+	-- Floor pieces are the lowest of the ring's parts (a boundary's height line sits above them); lanes and areas are not.
 	function h.ring(started): (any, number, number, number)
-		local centre, radius, pieces, duration = nil, 0, 0, 0
+		local ends, low = {}, math.huge
 		for _, t in started do
-			local goal = t.Goal.Position
-			if goal then
-				pieces += 1
-				centre = centre or t.Start.Position
-				local d = goal - t.Start.Position
-				radius = math.max(radius, math.sqrt(d.X * d.X + d.Z * d.Z))
-				duration = math.max(duration, t.Info.Time)
+			local part = t.Part
+			if ends[part] == nil and part.Size.X <= 1 and (t.Goal.Position or t.Goal.Transparency) then
+				local at = t.Goal.Position or part.Position
+				ends[part] = at
+				low = math.min(low, at.Y - part.Size.Y / 2)
 			end
 		end
-		return centre, radius, pieces, duration
+		local floor, sum = {}, nil
+		for part, at in ends do
+			if at.Y - part.Size.Y / 2 < low + 0.05 then
+				table.insert(floor, { Part = part, At = at })
+				sum = if sum then sum + at else at
+			end
+		end
+		if #floor == 0 then return nil, 0, 0, 0 end
+		local centre = sum / #floor
+		local radius, duration = 0, 0
+		for _, piece in floor do
+			local d = piece.At - centre
+			radius = math.max(radius, math.sqrt(d.X * d.X + d.Z * d.Z))
+			duration = math.max(duration, (lives[piece.Part] or 0.2) - 0.2)
+		end
+		return centre, radius, #floor, duration
 	end
 	function h.named(name: string): { any }
 		local found = {}

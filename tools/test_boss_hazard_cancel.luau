@@ -70,7 +70,8 @@ local function launch(id: number, attack): number
 	return Rules.impact(now, attack.Windup)
 end
 
--- Client: the real BossEffects on a stepped clock; every drawn ring leaves 32 parts at its origin.
+-- Client: the real BossEffects on a stepped clock; every drawn ring leaves 32 floor parts at its origin (its top line is
+-- counted apart, by height).
 local clock, jobs = 0, {}
 local clientTask = {
 	delay = function(t, f) local job = { At = clock + t, Run = f }; table.insert(jobs, job); return job end,
@@ -93,7 +94,7 @@ local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
 		if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
 		if name == "Debris" then return { AddItem = function(_, part)
 			local x = math.round(part.Position.X)
-			drawn[x] = (drawn[x] or 0) + 1
+			if part.Position.Y < 1 then drawn[x] = (drawn[x] or 0) + 1 end
 		end } end
 		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end } } } }
 	end },
