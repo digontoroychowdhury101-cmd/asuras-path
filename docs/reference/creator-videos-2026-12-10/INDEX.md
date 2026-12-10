@@ -81,7 +81,7 @@ Before every generation, check `account_get_usage` and stay inside the included 
 3. **StarlessSingularity release cue**, so the implode starts 0.9 s before release. Accept: the implode begins 27 ±1 frames before release on both clients. Source: 04 item 2.
 4. **Hit-stop and heavy flash on the struck client only**, from the `hits` field. Accept: in a two-client capture only the struck client flashes; single-client and two-client results are recorded separately. Source: 07 item 3.
 5. **Reduced-effects gate** in `CombatFeedback`, read from `EffectsPreference`: flashes and the saturation dip off, counts halved. Accept: two captures of the same art. Source: 07 item 4.
-6. **CinderWheel decision and server side**: either a new three-beat CrimsonFlame spell or beats folded into existing spells. Startup is 9 frames, with hits at +10 and +18. The beat-2 reposition is 3-5 studs (estimate) straight forward along the facing, server-side and raycast against walls. Damage and Burn scale through `SpellScale`. Accept: SpellSchema validates and the spell tests pass; a dummy capture shows the three hits within 1 frame; nothing clips at a wall; unit values are pinned at ArcaneQi 10 and 40. Source: 05 section 4.2 items 1-4.
+6. **CinderWheel decision and server side** (superseded by the Q3 ruling below: effects only. Build no new spell, damage, Burn or server reposition; choreograph the three beats on the existing cast and pulse cues): either a new three-beat CrimsonFlame spell or beats folded into existing spells. Startup is 9 frames, with hits at +10 and +18. The beat-2 reposition is 3-5 studs (estimate) straight forward along the facing, server-side and raycast against walls. Damage and Burn scale through `SpellScale`. Accept: SpellSchema validates and the spell tests pass; a dummy capture shows the three hits within 1 frame; nothing clips at a wall; unit values are pinned at ArcaneQi 10 and 40. Source: 05 section 4.2 items 1-4.
 7. **The "pathway/sequence" question** (Q3) placed and recorded. Source: 05 item 5.
 
 ### perf-lag
@@ -127,10 +127,10 @@ The canon-world gate above applies here too. Item 1 is the bronze rule, not the 
 
 ### kense-3d-study
 
-1. **Verify the Depth Anything V2 licences** on the repository and model cards and record them in section 13 with the date. Only the Small checkpoint may be allowed; NC checkpoints never. Source: 01 section 4.
-2. **Get the creator's yes to download** (Q4) and quote it before any download.
+1. **Verify the Depth Anything V2 licences** on the repository and model cards and record them in section 13 with the date. Only the Small checkpoint may be allowed; NC checkpoints never. Source: 01 section 4. Done, 10 Dec (0XKENSE1_NOTES.md section 13).
+2. **Get the creator's yes to download** (Q4) and quote it before any download. Done, 10 Dec: "Yes, download".
 3. **Add notes entries**: section 2 (depth guide), section 3 (relief calls), and checklist lines 17-21 from 01_models.md. Accept: the diff touches only those parts.
-4. **Write `tools/modeling/depth_guide.py` and `compare_depth.py`.** Accept: run on `creator-stair-reference.png` and `kit_03_crown_gate.jpg`, it writes a map at plate size, reports the measured edge offset and rho, and writes the sheet (plate, guide, ours, difference; IoU, rho and mismatch count). Then propose enforced thresholds (2 px and 0.80 are pilot targets) to the orchestrator with the measured values.
+4. **Write `tools/modeling/depth_guide.py` and `compare_depth.py`.** Accept: run on `creator-stair-reference.png` and `kit_03_crown_gate.jpg`, it writes a map at plate size, reports the measured edge offset and rho, and writes the sheet (plate, guide, ours, difference; IoU, rho and mismatch count). Then propose enforced thresholds (2 px and 0.80 are pilot targets) to the orchestrator with the measured values. Both now exist. Still missing in `compare_depth.py` (Codex): the per-part relief comparison with named regions, and a miss value for the Z pass (it treats every finite Z as a hit).
 
 ### Every Blender model session
 
@@ -144,12 +144,12 @@ Load `blender-director` and `blender-modeler` fresh for each task, then the spec
 ### Boss owners
 
 Each works with styl-vfx and elevenlabs-sfx, one move at a time. Every flash obeys the rule chosen in Q5, and no move has a full-white frame.
-- **Titan**: the MagmaWake 10-beat eruption (07 section 2d) in ember-bronze with a white-hot core, fitted to Windup 2 and Duration 4, with the lock across the last 0.2 s of the windup. Accept: every beat is in order, the strike lands within 1 frame of the windup end, the dome ends before the duration, and flashes take the EffectsPreference cap (whole-frame luminance change at most 0.05, ramps at least 0.35 s) under Q5; no full white frame. Also ember-bronze tendrils on CryptHand. Source: 07 boss item 1, 07 section 3.
+- **Titan**: the MagmaWake 10-beat eruption (07 section 2d) in ember-bronze with a white-hot core, fitted to Windup 2.65 and Duration 4 (`BossAttackCatalog.luau:53`; the notes' Windup 2 was stale), with the lock across the last 0.2 s of the windup. Accept: every beat is in order, the strike lands within 1 frame of the windup end, the dome ends before the duration, and flashes take the EffectsPreference cap (whole-frame luminance change at most 0.05, ramps at least 0.35 s) under Q5; no full white frame. Also ember-bronze tendrils on CryptHand. Source: 07 boss item 1, 07 section 3.
 - **Wyrm (Skarn)**: settle the colour (Q-W) first. Then the DescendingThunder loop (7 bolts 0.24 s apart, crescents only on the 7th), blade crackle through the AzureTail windup, densest in its last 0.15 s (07 styl-vfx item 9), the converging 3-to-1 strike readable in greyscale, and the StormVanish launch with smoke gone by +14 frames. Source: 07 boss item 2, 07 styl-vfx item 9, 04 item 7.
 - **Shen and Chimera**: the cut impact on FlowingJian, HesitantMoon, RendingArc and PhantomDrift; crimson tendrils on CrimsonEmbrace, inside the active window and cleared within 0.2 s of its end; the resheathe glint. Source: 07 boss item 3.
 - **Wu**: StarlessSingularity rebuilt on V1's beats (land, veins, domain, implode, dark, release) in void purple, within ±1 frame of the server cues. Then a crimson BloodflameRitual eruption at Windup 2.5 and Duration 3.5. Source: 04 item 5 / A1, 07 boss item 4.
 - **Zhao and Bull**: blade crackle through the 0.8 s LightningSpear windup, densest in its last 0.15 s, no dark smoke frame. Source: 07 boss item 5, 07 styl-vfx item 9.
-- **Baize**: the Vow Unmade dome (styl-vfx item 10) and frost-white tendrils on RidgeMaw. Source: 04 A3, 07 boss item 6.
+- **Baize**: a frost dome that extends his crystal cover (`BossEffects.phaseCover`, styl-vfx item 10). Vow Unmade is Hester's second phase (BOSS_SHEETS.md), so a phase-opening dome belongs on her path, not his and frost-white tendrils on RidgeMaw. Source: 04 A3, 07 boss item 6.
 
 ## 3. Principles that recur across the videos
 
@@ -242,7 +242,7 @@ Orchestrator rulings (provisional; the creator was told and can overturn any of 
 - Q1 world look: the menu and title vista and Bellwood first, non-toon; other biomes after a side-by-side review.
 - Q2 look: the slot is forged in our bronze (DESIGN.md: "Forged, not filigreed"), not copied as pixel art.
 - Q3 magic pathway: chained multi-beat casts inside a discipline. Effects only; no progression or spell-schema change.
-- Q4 Depth Anything V2 Small: still open. The download needs the creator's yes, asked by kense-3d-study with file name, source and size after the licence is verified on the model's own page.
+- Q4 Depth Anything V2 Small: answered. The creator said "Yes, download" on 10 Dec (recorded in `docs/modeling/0XKENSE1_NOTES.md` section 13). The Small-hf weights are in `work/models`, and both scripts exist in `tools/modeling` in the working tree.
 - Q5 flashes: EffectsPreference's cap governs boss warnings and every effect other players see. The kit cap applies only to the player's own hits and ultimates, and Reduced Flashes brings those down to the EffectsPreference cap. No white-outs, no flicker near 7.5 or 15 Hz.
 - Q-W Skarn: never blue. White-hot lightning with iron-grey arcs (now in BOSS_SHEETS.md, d890d6df).
 - VFX_KIT_PLAN.md's toon-smoke and cel lines are corrected to the 9 Dec ruling (styl-vfx item 1, confirmed).
@@ -267,3 +267,22 @@ agy reviewed 07 on the all/ frames; Opus agents settled each claim, and the note
 - **Section 5:** V24 has a peach flood (luma 173 on f105), not a white washout; E3 and E8 have no mapped move, for the orchestrator.
 - **Hand-over:** 07's statement now lists Q-W, Q5, the pilot targets, the E3/E8 mapping, the basin cross pattern and the audio claims as open.
 - **Not in this index, so not applied here:** the before-slash colour (dark crimson #4a0519), the V24 Lock frames f98-f102, the in-place red streak volleys, V15 E1's 5 frames plus a trace detail beyond item 14. Section 4's sound-on-every-item rule was already in the styl-vfx preamble. The rest live in 07_vfx_targets.md.
+
+## Codex second review, 10 Dec 2026
+
+Codex (read-only) checked notes 01 to 07 and this index against the frame strips and the code. Its full report, with file and line for every finding, is [CODEX_REVIEW.md](CODEX_REVIEW.md). The ten corrections below override anything above that disagrees. "Checked" means the orchestrator opened the cited code or text and it reads as Codex says; "Codex only" means it is taken on Codex's reading.
+
+1. **Hit feedback comes from resolved combat events, not from `BossStrike.hits`.** `hits` lists the fighters the strike shape reached; whether each was hit, deflected or dodged follows separately. `BossEffects` has no `BossStrike` branch today. Schedule anticipation from the telegraph's impact time, use `BossStrike` for contact scenery, and use the resolved event for hit-stop and victim-only feedback. Checked (`BossAttackService.luau:412-452`, no `BossStrike` in `BossEffects.luau`). Owners: styl-vfx, Combat Systems.
+2. **The magic pathway is effects only.** The CinderWheel item asked for a new spell, damage, Burn and a server reposition, against the Q3 ruling. Corrected in place above. Checked. Owners: styl-vfx, Combat Systems.
+3. **Flashes use the 0.05 cap and 0.35 s ramps.** The prototype kit's `FlashLift = 0.35` cannot be wired into boss or shared effects as written; `EffectsPreference` caps transients at 0.05 with ramps of at least 0.35 s. Screen-wide pulses go through `ImpactFrame`; slow atmosphere changes use the mood path (cap 0.55). The kit's 0.15 s dip is 9 frames at 60 fps, not two. Checked (`KitTimeline.luau:15-18`, `EffectsPreference.luau:22-33`). Owner: styl-vfx.
+4. **Anticipation is scheduled from telegraph time, release from the contact or hazard cue,** keyed per occurrence (source, move, pulse) so repeats, late joins and cancels behave. A late cue may skip an expired cosmetic but never a live warning. Codex only. Owners: styl-vfx, Combat Systems.
+5. **Vow Unmade is Hester's phase, and MagmaWake's windup is 2.65 s.** Both corrected in place above. MagmaWake and BloodflameRitual are hazards, so they take hazard timing. Checked (`BOSS_SHEETS.md:174`, `BossAttackCatalog.luau:53`). Owners: styl-vfx, wu-twins-bosses, slumbering-titan-blender.
+6. **The hotbar prerequisites in 03 are stale.** `Hotbar.slot`, the row and the spell feed already exist; add no second feed. Hiding the old desktop spell HUD by its root would also hide the Arsenal seal, which is built with it: gate the cards and keep the seal and the touch path. Checked for the seal (`SpellHud.luau:58`); the rest Codex only. Owner: game-ui-rebuild. The art direction is now `docs/reference/ui-systems-2026-12-10/HOTBAR_ART_SPEC.md`.
+7. **Weapon swipes build on what exists.** `WeaponTrails` already grows fading Beam segments from baked hilt and tip samples; add the swipe shape, texture and tail fade on its presentation clock, and keep the swept hit path. A 16-tick active window does not give a revolution period for the guandao spin. Codex only. Owner: styl-vfx.
+8. **Pooling needs leases, and the particle cap needs accounting.** A reused emitter must not be moved or retinted while its particles are on screen, and a stale delayed callback must never destroy a newly leased object. A hard cap of 300 with unlimited exemptions cannot hold: reserve capacity for warnings and budget cosmetics separately. Codex only. Owners: perf-lag, styl-vfx.
+9. **The Bellwood grass and lighting pilot must be scoped.** `GrassLength` in `default.project.json` is global to the terrain, and the Forest combat profile is shared combat lighting. Use local dressing or a scoped capture setup before changing either. Checked for `GrassLength` (`default.project.json:61-62`); the rest Codex only. Owners: landmark-biome-loop, canon-world.
+10. **Depth Anything Small is approved and both scripts exist.** Corrected in place above. What is left is the per-part relief comparison and the Z miss mask. Checked (0XKENSE1_NOTES.md section 13, `tools/modeling/`). Owner: kense-3d-study.
+
+Also from Codex, for the acceptance columns in "The review loop": a 30 fps strip shows staging but cannot prove a one-frame tolerance at 60 fps, sound sync or a frame-rate floor. Give each frame count its source rate, and keep image, sound, cue and profiler checks as separate checks.
+
+Rulings already recorded above that some work items still describe as open (Skarn is never blue; the toon-smoke lines are corrected): the rulings stand.
