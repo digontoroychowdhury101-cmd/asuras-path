@@ -142,7 +142,20 @@ function Lights.build(layout: Layout, hallFolder: Instance?): Folder?
 		light.Range, light.Brightness, light.Shadows = l.Range, l.Brightness, l.Shadows
 		light.Parent = anchor
 		anchor.Parent = folder
-		if l.Kind == "Sconce" then
+		if l.Kind == "Spot" then
+			-- Roblox draws no cone, so the shaft is made visible with the Bellwood iris shaft's soft nested beams, from the oculus
+			-- at the hall's ceiling down toward the dais (they fade out within LandmarkWorld.IrisShaft.Fade of the drop).
+			local ceiling = layout.Origin[2] + layout.Hall.Center[2] + layout.Hall.Size[2] / 2
+			local foot = Instance.new("Part")
+			foot.Name, foot.Size, foot.Transparency, foot.CFrame = "OculusShaftFoot", Vector3.one * 0.2, 1, CFrame.new(vec(l.Aim :: Point))
+			foot.Anchored, foot.CanCollide, foot.CanQuery, foot.CanTouch, foot.CastShadow = true, false, false, false, false
+			foot.Parent = folder
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Parent, a1.Parent = anchor, foot
+			a0.WorldPosition = Vector3.new(l.Position.X, ceiling, l.Position.Z)
+			local color = Color3.fromRGB(c[1], c[2], c[3])
+			require(script.Parent.LandmarkWorld).softShaft("OculusShaft", a0, a1, anchor, color, color)
+		elseif l.Kind == "Sconce" then
 			-- The visible source: a brass lantern near the wall, its top at the light's height, its back to the wall.
 			local face = vec(l.Face :: Point)
 			local low = vec(l.Position) - face * Lights.Sconce.LanternBack - Vector3.yAxis * Lights.Sconce.LanternHeight
