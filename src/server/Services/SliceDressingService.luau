@@ -228,7 +228,7 @@ local EARLY_LAMPS: { [string]: boolean } = { Frost_OssuaryBellTower__Glow_Lanter
 -- Each focal head also carries a glow sprite that ignores scene light. Its size is studs plus a pixel floor, so it is a soft halo
 -- round the lantern up close and still a warm point of GLOW_PX at the arch. Off and tagged; OverworldAmbience shows it with the light.
 local GLOW_TAG, GLOW_SPRITE = "AsuraLanternGlow", "rbxassetid://84933589518173" -- OverworldAmbience.Glow
-local GLOW_STUDS, GLOW_PX = 7, 8
+local GLOW_STUDS, GLOW_PX = 10, 12 -- Studio 10 Dec: 7 and 8 read only faintly from the arch at 731 studs
 
 -- One template MeshPart per registry sub-mesh, cached: the loaded model's MeshPart whose MeshId matches, else the one named like the sub-mesh.
 local function meshTemplate(key: string, entry: any): Instance?

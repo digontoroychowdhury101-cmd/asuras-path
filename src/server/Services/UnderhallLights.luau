@@ -16,10 +16,11 @@ Lights.Spot = table.freeze({
 	Color = { 214, 222, 236 }, -- overcast daylight down the shaft
 })
 Lights.Sconce = table.freeze({
-	Above = 14, Inset = 6, -- 6 studs in from the hall's bound, off the shell wall's inner face
-	Range = 36, Brightness = 2, Shadows = false,
+	Above = 14, Inset = 8, -- the light, 8 studs in from the hall's bound: further off the rock, its pool spreads wider and softer
+	Range = 44, Brightness = 1.5, Shadows = false, -- Studio 10 Dec: range 36 at brightness 2 drew hard-edged discs on the rock
 	Color = { 255, 170, 96 }, -- the arena braziers' firelight
-	Lantern = "AsuraBrassLantern", LanternHeight = 2.4,
+	-- The lantern hangs LanternBack studs nearer the wall than its light: at 2.4 studs, 4 studs off the rock, it did not read.
+	Lantern = "AsuraBrassLantern", LanternHeight = 5, LanternBack = 5,
 })
 -- The fills cover the Titan's fight box (Overworld.ReservedArenas.SlumberingTitan, 180 x 180 about the origin), not
 -- the whole 268 x 256 hall: three across the hall would leave each cell's middle past the 60-stud range limit.
@@ -139,9 +140,9 @@ function Lights.build(layout: Layout, hallFolder: Instance?): Folder?
 		light.Parent = anchor
 		anchor.Parent = folder
 		if l.Kind == "Sconce" then
-			-- The visible source: a brass lantern hung just below the light, its back to the wall.
+			-- The visible source: a brass lantern near the wall, its top at the light's height, its back to the wall.
 			local face = vec(l.Face :: Point)
-			local low = vec(l.Position) - Vector3.new(0, 1.6, 0)
+			local low = vec(l.Position) - face * Lights.Sconce.LanternBack - Vector3.yAxis * Lights.Sconce.LanternHeight
 			Pbr.place(folder, Lights.Sconce.Lantern, CFrame.lookAt(low, low + face), Lights.Sconce.LanternHeight, "Y")
 		end
 	end
