@@ -150,6 +150,11 @@ A very old man talking in his sleep: a cavernous bass, soft rather than loud, wi
 - Defeat: his eyes open, amber, then dim. He takes one waking breath, with no words.
 - Victory over the player: "Sleep, then."
 
+**Rock magic**
+"I want the titan to be able to use magic, he should have earth-rock magic such that his arm can extend to become a sword or hammer, the can hurl boulders at you etc." (creator, 10 December; "Yes, rock grows").
+- The hall answers the sleeper: stone crawls onto his arm, and the arm itself never stretches. He makes no spellcaster's gesture, because he is not awake to cast; he reaches, and the rock is there. He throws at where you were, not where you are, as a sleeper would.
+- Moves, display names in his voice (ids unchanged): Clear the Board (`SlabSweep`, a rock blade grows along his forearm for a low sweep), The Lid Comes Down (`CairnMaul`, a rock hammer for an overhead smash) and Pass the Bowl (`HeaveStone`, the floor heaves a boulder into his hands and he lobs it at where you were).
+
 **SFX identity**
 - Footfalls like headstones set down. The heel lands first and the slab settles after it.
 - The root sinews creak under load, like wood under ice. This plays on every heavy windup.
