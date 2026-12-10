@@ -797,3 +797,5 @@ agy says the three whooshes read as three distinct weights of one family. A slig
 - TailCrackle starts at the tell + 0.13 s.
 - BreathStream fades out over 0.1 s and stops at 3.2 s.
 - BoltStrike uses take b only.
+
+**Section 19 follow-up (11 Dec): the Recede re-cut.** `BloodMoonRecede_pick.ogg` is take a with its near-silent first 0.16 s trimmed. It keeps the rise and the liquid close at 1.5 s, and is 1.60 s long. The automatic processing had cut it to 0.97 s. It sits at -26.9 LUFS, because the close's peak is held to -6 dBTP. It replaces take a in the Blood Moon upload batch. agy has not heard it: agy's sign-in had expired.
