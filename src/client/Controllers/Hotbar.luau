@@ -4,15 +4,23 @@
 -- (lacquer, bronze, lacquer), corner studs, two chisel notches a side, a recessed fill darker at the corners,
 -- a soft halo for bright skies and an oval bead hanging under the bottom edge as the ready light.
 -- Spec and rubric: docs/reference/creator-videos-2026-12-10/03_hotbar.md. Built from Frames, sharp at any UIScale.
+local TweenService = game:GetService("TweenService")
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
 local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
+local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.EffectsPreference)
 
 local Hotbar = {}
 local C, make = Forge.Color, Forge.make
 local SIZE, HALO, ICON = 52, 5, 34
 local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+-- Look → pip colour. Ready Bone, a ready spell Jade (Qi is jade), cooling or short of Qi Patina; "Off" hides the pip.
+local PIP: { [string]: Color3 } = { Ready = C.Bone, Spell = C.Jade, Cooling = C.Patina, NoQi = C.Patina }
+local PRESS_IN = TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS_OUT = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local FADE = TweenInfo.new(0.12)
 
-export type Slot = { Root: Frame, Rim: UIStroke, Icon: CanvasGroup, Key: TextLabel, Pip: Frame, Bead: Frame, Scale: UIScale }
+export type Slot = { Root: Frame, Rim: UIStroke, Icon: CanvasGroup, Key: TextLabel, Pip: Frame, Bead: Frame, Scale: UIScale,
+	Fill: Frame, Shade: Frame, Timer: TextLabel, Kind: string, Look: string, Pressed: boolean }
 
 -- A centred band whose transparency runs outer → middle over `edge` (0..1) at both ends; Rotation 90 runs it top to bottom.
 local function band(parent: Instance, name: string, size: UDim2, rotation: number, color: Color3, outer: number, middle: number, edge: number, z: number)
@@ -50,14 +58,14 @@ function Hotbar.slot(parent: Instance, kind: string, key: string): Slot
 			make("Frame", body, { Name = "Notch", Position = p, Size = UDim2.fromOffset(2, 2), BackgroundColor3 = C.Lacquer, BorderSizePixel = 0, ZIndex = 4 })
 		end
 	end
-	for _, c in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do -- studs inset 2 px from each corner
-		make("Frame", body, { Name = "Stud", AnchorPoint = c, Position = UDim2.new(c.X, 2 - 4 * c.X, c.Y, 2 - 4 * c.Y),
+	for _, c in { Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1) } do -- studs one dark pixel inside the bronze line
+		make("Frame", body, { Name = "Stud", AnchorPoint = c, Position = UDim2.new(c.X, 3 - 6 * c.X, c.Y, 3 - 6 * c.Y),
 			Size = UDim2.fromOffset(3, 3), BackgroundColor3 = C.Bronze, BorderSizePixel = 0, ZIndex = 4 })
 	end
 	local icon = Icons.draw(fill, kind, ICON, C.Ivory)
 	icon.Size, icon.ZIndex = UDim2.fromOffset(ICON, ICON), 4
 	local badge = Forge.text(body, key, 11, Enum.Font.GothamBold, C.Ivory, { Name = "Key", Position = UDim2.fromOffset(3, 3),
-		AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.15, ZIndex = 6 })
+		AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.15, ZIndex = 6, Visible = key ~= "" })
 	make("UIPadding", badge, { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) })
 	make("UITextSizeConstraint", badge, { MinTextSize = 10, MaxTextSize = 12 })
 	Forge.rim(badge, C.Bronze, 0.5)
@@ -68,9 +76,62 @@ function Hotbar.slot(parent: Instance, kind: string, key: string): Slot
 	local bead = make("Frame", pip, { Name = "Bead", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1),
 		Size = UDim2.fromOffset(5, 3), BorderSizePixel = 0, ZIndex = 6 }) :: Frame
 	make("UICorner", bead, { CornerRadius = UDim.new(1, 0) })
-	local slot = { Root = root, Rim = rim, Icon = icon, Key = badge, Pip = pip, Bead = bead, Scale = scale }
+	-- Cooldown: a lacquer shade over the fill whose top edge falls as the time runs out, and the seconds left.
+	local shade = make("Frame", fill, { Name = "Shade", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0),
+		BackgroundColor3 = C.Lacquer, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 5, Visible = false })
+	local timer = Forge.text(fill, "", 16, Enum.Font.GothamBold, C.Ivory, { Name = "Timer", Size = UDim2.fromScale(1, 1),
+		TextStrokeTransparency = 0.2, ZIndex = 7, Visible = false })
+	local slot = { Root = root, Rim = rim, Icon = icon, Key = badge, Pip = pip, Bead = bead, Scale = scale,
+		Fill = fill, Shade = shade, Timer = timer, Kind = kind, Look = "Ready", Pressed = false }
 	Hotbar.pip(slot, C.Bone)
 	return slot
+end
+
+-- Whole seconds from 3 s up, tenths below, both rounded up so the number never reads 0 while cooling.
+function Hotbar.cooldownText(remaining: number): string
+	return if remaining >= 3 then tostring(math.ceil(remaining)) else string.format("%.1f", math.ceil(remaining * 10) / 10)
+end
+
+-- Redraws the picture (an Arsenal swap changes a spell slot's discipline; "Blank" empties it).
+function Hotbar.icon(slot: Slot, kind: string)
+	if kind == slot.Kind then return end
+	local transparency = slot.Icon.GroupTransparency
+	slot.Icon:Destroy()
+	slot.Icon, slot.Kind = Icons.draw(slot.Fill, kind, ICON, C.Ivory), kind
+	slot.Icon.Size, slot.Icon.ZIndex, slot.Icon.GroupTransparency = UDim2.fromOffset(ICON, ICON), 4, transparency
+end
+
+-- The pip swells once and the rim glints gilt as a slot comes back.
+local function flare(slot: Slot)
+	local up = TweenService:Create(slot.Pip, TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(13, 10) })
+	up.Completed:Once(function()
+		TweenService:Create(slot.Pip, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = UDim2.fromOffset(10, 8) }):Play()
+	end)
+	up:Play()
+	slot.Rim.Color = C.Gilt
+	TweenService:Create(slot.Rim, TweenInfo.new(0.25), { Color = C.Bronze }):Play()
+end
+
+-- Look: "Ready", "Spell" (ready spell), "Cooling", "NoQi" or "Off" (winded, no flasks, empty spell slot).
+-- `pressed` (pressed or held) lifts the slot and turns rim and pip gilt. Call every frame; work happens on change.
+function Hotbar.show(slot: Slot, look: string, pressed: boolean, remaining: number, total: number)
+	local cooling = look == "Cooling"
+	if cooling then
+		slot.Shade.Size = UDim2.fromScale(1, math.clamp(remaining / math.max(total, 0.01), 0, 1))
+		local text = Hotbar.cooldownText(remaining)
+		if slot.Timer.Text ~= text then slot.Timer.Text = text end
+	end
+	if look == slot.Look and pressed == slot.Pressed then return end
+	local was, off = slot.Look, look == "Off"
+	slot.Look, slot.Pressed = look, pressed
+	slot.Shade.Visible, slot.Timer.Visible, slot.Pip.Visible = cooling, cooling, not off
+	local lift = pressed and not off
+	Hotbar.pip(slot, if lift then C.Gilt else PIP[look] or C.Bone)
+	slot.Rim.Color = if lift then C.Gilt elseif off then C.Patina else C.Bronze
+	local dim = if off then (if slot.Kind == "Heal" then 0.6 else 0.55) elseif look == "NoQi" then 0.5 else 0
+	TweenService:Create(slot.Icon, FADE, { GroupTransparency = dim }):Play()
+	TweenService:Create(slot.Scale, if lift then PRESS_IN else PRESS_OUT, { Scale = if lift then 1 + Effects.motion(0.08) else 1 }):Play()
+	if (was == "Cooling" or was == "NoQi") and (look == "Ready" or look == "Spell") then flare(slot) end
 end
 
 return table.freeze(Hotbar)

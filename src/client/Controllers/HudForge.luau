@@ -19,6 +19,7 @@ Forge.Color = table.freeze({
 	Ember = rgb(208, 138, 85),
 	Jade = rgb(95, 160, 136),
 	Bone = rgb(217, 199, 154),
+	Patina = rgb(62, 49, 34), -- spent or unavailable: a cooling hotbar pip, a disabled slot's rim
 })
 Forge.TitleFont = Enum.Font.Garamond
 Forge.BodyFont = Enum.Font.Gotham
