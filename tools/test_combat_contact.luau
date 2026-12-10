@@ -260,6 +260,23 @@ for _, path in { "src/shared/ContactCues.luau", "src/client/Controllers/EnemyDis
 	local _, lines = string.gsub(text, "\n", "")
 	check(path .. " strict and under 150 lines", string.sub(text, 1, 9) == "--!strict" and lines < 150)
 end
+do -- a damage number travels on an arc, never a straight rise (creator video 09, rule 5)
+	local body = string.match(callouts, "function Callouts%.arcAt%([^\n]-%) end")
+	local arcAt = body and luau.load("local Callouts = {}\n" .. body .. "\nreturn Callouts.arcAt", { environment = { Vector3 = roblox.Vector3 } })()
+	local start = roblox.Vector3.new(0.6, 2.6, 0)
+	local finish = arcAt and arcAt(start, 1, 1)
+	local off = 0
+	for i = 1, 19 do
+		local p = arcAt(start, 1, i / 20)
+		local line = finish - start
+		local along = (p - start):Dot(line.Unit)
+		off = math.max(off, ((p - start) - line.Unit * along).Magnitude)
+	end
+	check("a damage number's peak is at least 0.5 studs off the straight line", arcAt ~= nil and off >= 0.5, off)
+	check("it ends higher and to its side, and the other side mirrors it", finish and finish.Y > start.Y and finish.X > start.X
+		and arcAt(start, -1, 1).X < start.X)
+	check("the popup tween follows the arc", string.find(callouts, "billboard.StudsOffsetWorldSpace = Callouts.arcAt(start, side, t)", 1, true) ~= nil)
+end
 local project = src("default.project.json")
 check("new modules registered", string.find(project, "shared/ContactCues.luau", 1, true) and string.find(project, "Controllers/EnemyDissolve.luau", 1, true))
 

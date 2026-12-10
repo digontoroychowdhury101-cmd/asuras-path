@@ -42,6 +42,7 @@ local env: { [string]: any } = {
 	task = { delay = function() end, wait = function() end },
 	Enum = anyEnum,
 	TweenInfo = { new = function() return {} end },
+	Instance = { new = function() return { Changed = { Connect = function() end } } end }, -- the popup's arc driver (a NumberValue)
 	Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	UDim2 = { new = udim2, fromScale = function(x: number, y: number) return udim2(x, 0, y, 0) end, fromOffset = function(x: number, y: number) return udim2(0, x, 0, y) end },
 }

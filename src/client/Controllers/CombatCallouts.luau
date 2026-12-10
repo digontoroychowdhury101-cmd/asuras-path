@@ -56,6 +56,7 @@ local function counter(view: View) -- ContactCues.Counter: a landed counter-hit 
 	view.Text.Position, view.Text.BackgroundTransparency = UDim2.new(0.5, 0, 0, Contact.counterY(h, at.Y.Scale * h + at.Y.Offset)), k.Plate
 end
 
+function Callouts.arcAt(start: Vector3, side: number, t: number): Vector3 return start + Vector3.new(side * 1.8 * t, 4.2 * t - 2.8 * t * t, 0) end -- a number's path, t 0..1: up and over to one side, its middle 0.55 studs off the straight line (video 09, rule 5)
 local function popup(view: View, entity: any?, text: string, color: Color3, size: number)
 	local root = entity and entity.Root
 	if not root or view.Live >= MAX_POPUPS then return end
@@ -67,13 +68,12 @@ local function popup(view: View, entity: any?, text: string, color: Color3, size
 		AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 120, ResetOnSpawn = false,
 	}) :: BillboardGui
 	local label = HudKit.label(billboard, text, size, Enum.Font.GothamBlack, color, { Size = UDim2.fromScale(1, 1), TextStrokeTransparency = 0.15 })
-	local info = TweenInfo.new(POPUP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(billboard, info, { StudsOffsetWorldSpace = start + Vector3.new(0, 2.2, 0) }):Play()
+	local side, along = if start.X < 0 then -1 else 1, Instance.new("NumberValue") -- drifts away from the body's middle; the tween drives t
+	along.Changed:Connect(function(t) billboard.StudsOffsetWorldSpace = Callouts.arcAt(start, side, t) end)
+	along.Parent = billboard
+	TweenService:Create(along, TweenInfo.new(POPUP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Value = 1 }):Play()
 	TweenService:Create(label, TweenInfo.new(POPUP_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	task.delay(POPUP_TIME, function()
-		view.Live -= 1
-		billboard:Destroy()
-	end)
+	task.delay(POPUP_TIME, function() view.Live -= 1; billboard:Destroy() end)
 end
 
 local function contact(view: View, event: any, own: number): boolean
