@@ -273,8 +273,8 @@ do
 			if type(list) == "table" then for _, move in list do if type(move) == "table" and move.Id == "IronCharge" then charge = move end end end
 		end
 	end
-	local reach = if charge then charge.Radius else 50
-	check("the Iron Charge is the 50-stud shield charge", charge ~= nil and reach == 50)
+	local reach = if charge then charge.Radius else 28
+	check("the Iron Charge is the 28-stud shield charge (9 Dec bound cap)", charge ~= nil and reach == 28)
 	local fits = true
 	for _, sp in { court.Spawn, court.PartnerSpawn } do
 		for k = 0, 7 do

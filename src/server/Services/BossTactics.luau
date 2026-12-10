@@ -88,7 +88,9 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		schedule.NextClose = now + closer.Cooldown
 		schedule.Next = now + 2
 		Attacks.start(id, { Id = "Pursuit", Kind = "Leap", Motion = closer.Motion, Windup = 1, Radius = 18, Damage = 22, Posture = 30,
-			Depart = closer.Depart }, targetId, allowed, now)
+			-- A gap closer with Depart flies only from Depart to the 1 s impact; at most 50 studs/s keeps the bound heavy
+			-- (orchestrator 9 Dec). It lands short of a far target and walks the rest; its trigger (closer.Range) is unchanged.
+			Depart = closer.Depart, Travel = if closer.Depart then 50 * (1 - closer.Depart) else nil }, targetId, allowed, now)
 		return true
 	end
 	-- A cornered oracle marks a destination before shadow-stepping away.

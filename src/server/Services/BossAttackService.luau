@@ -212,7 +212,9 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	local origin = Vector3.new(e.Root.Position.X, rootY, e.Root.Position.Z)
 	local aim = Motion.clamp(id, Vector3.new(victim.Root.Position.X, e.Root.Position.Y, victim.Root.Position.Z))
 	-- A charge reaches its listed distance and no farther (expansion R-01): the marked lane, the strike and the body all stop there.
-	local limit = if attack.Kind == "ShieldCharge" then attack.Radius else nil
+	-- A bound with Travel (the Twins' Pursuit leap) lands short of a far target and walks the rest; its hit centres on the
+	-- capped aim, where the body lands.
+	local limit = if attack.Kind == "ShieldCharge" then attack.Radius else (attack :: any).Travel
 	if limit then
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end

@@ -119,11 +119,12 @@ do
 		and has("src/shared/BossEncounterRules.luau", "and distance <= math.min(radius, elapsed * speed + 3)"))
 	local function find(list, id) for _, a in Catalog[list] do if a.Id == id then return a end end return nil end
 	local charge, hammer = find("Bull", "IronCharge"), find("Bull", "ColossalHammer")
-	check("M4-03: Iron Charge is the 50-stud ShieldCharge, Colossal Hammer the 65-stud wave at speed 26", charge.Kind == "ShieldCharge"
-		and charge.Radius == 50 and hammer.Kind == "Shockwave" and hammer.Radius == 65 and hammer.Speed == 26)
+	-- 28 studs since 9 Dec (was 50): the 0.55 s bound stays near 50 studs/s (test_boss_bound_caps).
+	check("M4-03: Iron Charge is the 28-stud ShieldCharge, Colossal Hammer the 65-stud wave at speed 26", charge.Kind == "ShieldCharge"
+		and charge.Radius == 28 and hammer.Kind == "Shockwave" and hammer.Radius == 65 and hammer.Speed == 26)
 	local rootY, ox = 182, V3.new(-1900, 182, -3100)
-	for _, case in { { "straight, at the full 50", V3.new(-1900, 182, -3050) }, { "short, 20 studs", V3.new(-1888, 182, -3116) },
-		{ "diagonal, 50 studs", V3.new(-1900 + 35.36, 182, -3100 - 35.36) } } do
+	for _, case in { { "straight, at the full 28", V3.new(-1900, 182, -3072) }, { "short, 20 studs", V3.new(-1888, 182, -3116) },
+		{ "diagonal, 28 studs", V3.new(-1900 + 19.8, 182, -3100 - 19.8) } } do
 		local h = Scene.new()
 		local data = Scene.telegraph(charge, ox, case[2], rootY, 10)
 		local started = h.cue("Telegraph", data, 10)

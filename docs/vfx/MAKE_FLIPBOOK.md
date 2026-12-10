@@ -76,6 +76,10 @@ Needs numpy and Pillow (both in `work/.venv`).
   hold across the sheet. This turns pale sim smoke into a mid, warm body with lighter lit tops. Being
   continuous, it gives no cel look. `--tone-from N` leaves frames before N as rendered, with a 2-frame
   blend in, so an ember's fire cells stay fire. The ramp goes into the sidecar under `tone`.
+  `--tone-soften PX` blurs the luminance (alpha-weighted) before mapping. Without it the map stretches
+  render noise into hair-like streaks; 3 suits a 512 render.
+- `--soften PX` blurs the thin edge band (premultiplied) and blends it in where alpha is below 0.3,
+  fading out by 0.8, so fibrous sim edges read as round billows while the dense body keeps its detail.
 - `name.json` holds grid, size, frames per sheet, `FlipbookLayout`, `FlipbookFramerate`, `fade_tail` and
   `feather` (and `fade_smooth`).
 
@@ -108,8 +112,12 @@ a Blender sim and render, about 9 to 11 minutes on this PC's CPU). `--effect` pi
 
 Run 5 (9 Dec, soft):
 
-    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup         -P tools/vfx/blender_smoke_puff.py -- --effect dust_ring --out work/vfx-flipbook/dust_ring_soft         --res 104 --noise 2 --px 512 --samples 96
-    $PY tools/vfx/make_flipbook.py --black work/vfx-flipbook/dust_ring_soft/black         --white work/vfx-flipbook/dust_ring_soft/white --out work/vfx-flipbook/dust_ring_soft/sheet         --name dust_ring_soft_4x4 --start 1 --crop --fade 4 --feather 0.12 --tint-white
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --factory-startup \
+        -P tools/vfx/blender_smoke_puff.py -- --effect dust_ring --out work/vfx-flipbook/dust_ring_soft \
+        --res 104 --noise 2 --px 512 --samples 96
+    $PY tools/vfx/make_flipbook.py --black work/vfx-flipbook/dust_ring_soft/black \
+        --white work/vfx-flipbook/dust_ring_soft/white --out work/vfx-flipbook/dust_ring_soft/sheet \
+        --name dust_ring_soft_4x4 --start 1 --crop --fade 4 --feather 0.12 --tint-white
 
 The ember is the same with `--effect ember_burst` and `--fade 4` but no `--feather`: at full resolution
 its coverage keeps rising slowly to the last frame (run 5), so it needs the fade too.
@@ -118,12 +126,32 @@ Run 5 v2 (9 Dec, repacked from the run 5 renders, no re-sim) applies the orchest
 values were too light (white cotton dust, pale grey smoke beside ref07), the dissolve looked grainy late,
 and the ring's border feather left a soft rectangle. The sheets are in each folder's `sheet2/`:
 
-    $PY tools/vfx/make_flipbook.py --black $D/black --white $D/white --start 1 --crop --tint-white         --out $D/sheet2 --name dust_ring_soft_4x4 --fade 6 --fade-smooth 3 --feather 0.12         --tone "#3A2E26,#A08A74"                                    # D=work/vfx-flipbook/dust_ring_soft
-    ... --name ember_burst_soft_4x4 --fade 6 --fade-smooth 3         --tone "#382D27,#9C8A7C" --tone-from 2                     # D=work/vfx-flipbook/ember_burst_soft
+    $PY tools/vfx/make_flipbook.py --black $D/black --white $D/white --start 1 --crop --tint-white \
+        --out $D/sheet2 --name dust_ring_soft_4x4 --fade 6 --fade-smooth 3 --feather 0.12 \
+        --tone "#3A2E26,#A08A74"                                    # D=work/vfx-flipbook/dust_ring_soft
+    ... --name ember_burst_soft_4x4 --fade 6 --fade-smooth 3 \
+        --tone "#382D27,#9C8A7C" --tone-from 2                     # D=work/vfx-flipbook/ember_burst_soft
 
-Still open: the ember's orange glow could hold inside the smoke for 1 or 2 more cells as it cools; that
-needs an emission tweak and a re-sim. In the ring, the lit tops read light tan only in the mid cells.
-(rejected) are in git history at 71b43cdb.
+The puff's soft sheet is a repack of its run 4 renders (`puff_toon/black` and `white`, no re-sim):
+`--out work/vfx-flipbook/puff_soft/sheet2 --name smoke_puff_soft_4x4 --fade 6 --fade-smooth 3
+--tone "#3E342E,#A8988A"`. It replaces the rejected `smoke_puff_toon_4x4`.
+
+v3 (9 Dec, 12:05), for styl-vfx's v10d capture, follows the orchestrator's notes on v2. The ring's body
+was saturated chocolate brown (mud clods in rows 1 and 2), and the mid cells had fibrous, hair-like
+edges. Each folder's `sheet3/` holds it:
+
+    dust_ring:   --fade 6 --fade-smooth 3 --soften 4 --feather 0.12 --tone "#4A4038,#B3A595" --tone-soften 3
+    ember_burst: --fade 6 --fade-smooth 3 --soften 3 --tone "#423A35,#ABA094" --tone-from 2 --tone-soften 3
+
+Ember glow hold (9 Dec, 12:35, run 6): `burning_rate` dropped from 1.4 to 0.9, so the fuel burns over
+about five frames. Cells 1 to 3 run white-hot, yellow, orange, and cell 4 keeps an orange glow inside
+the smoke before it cools to warm grey. The renders are in `work/vfx-flipbook/ember_burst_soft2/`, and
+the sheet in `sheet3/` uses the v3 settings with `--tone-from 4`, so the four fire cells keep their
+colour.
+
+Still open: in the ring, the lit tops read light tan only in the mid cells.
+
+Run 4's toon sheets (rejected) are in git history at 71b43cdb.
 
 Run 2 (the soft, realistic puff, before `--effect`) is `--out work/vfx-flipbook/smoke_puff2 --res 104
 --noise 2 --px 512 --samples 80` at commit 2919095a, packed without `--toon`.

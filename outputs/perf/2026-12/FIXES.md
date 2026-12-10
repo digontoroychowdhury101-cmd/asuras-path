@@ -220,6 +220,34 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
 | Studio multiplayer | 5e-2: boot 18.58 s, World 18.23 s | still owed, with the pressed-through two-player entry |
 | Device | none | deferred (mobile months away) |
 
+## 8. RootFollow: client follow for stepping NPC roots (9 Dec 2026; DARK, Studio check failed)
+
+- **Cause it targets.** Server-owned NPC roots reach the client in steps (Combat c19: the Titan at 25.6 changes a second,
+  worst 3.7 studs). That reads as judder.
+- **Change.** `src/client/Controllers/RootFollow.luau` (ce8ff2ce, 613c6a23). It is off unless the LocalPlayer attribute
+  `AsuraRootFollow` is true.
+
+| Evidence | Before | After |
+|---|---|---|
+| Static review | n/a | the root, hitboxes and server timing are never written; limbs are untouched |
+| Local regression (Lune) | none | `test_root_follow` 51/0; verify_all SUCCESS twice (F1v, F1d) |
+| Studio single-client (F1s, `runs/1p-studio-2026-12-09-f1s.md`) | Titan: 12% of moving frames over 2x the expected step | **switched on: 67%, worst 7.44 studs, toes below the terrain. FAIL** |
+| Studio multiplayer / Device | none | none |
+
+- **Why it failed** (corrected 12:50).
+  - The replicated velocity stays at 10.99 studs/s through his stands, while only his facing updates. Trusted, it drew
+    the body up to about 2.2 studs ahead of a standing root.
+  - Height was predicted, so toes sank on slopes.
+  - The body-step count also includes yaw snaps eased over several frames, so it overstates jitter.
+  - An earlier note blaming CreatureMotion is withdrawn: it writes the attire welds' C1, RootFollow their C0.
+- **Fix F1g** (still dark).
+  - The body is drawn on the path through the received updates: a playout clock about one update gap behind, which
+    never passes the newest update (zero overshoot) and catches up at up to 1.3x.
+  - The replicated velocity is never read, and only the ground plane is drawn.
+  - `test_root_follow` 61/0. Its stand-after-a-move case drew 2.36 studs on the old module.
+  - Cost: a median lag behind the replicated root of 0.9 studs (Titan pattern) to 2.5 (Digger's 23-frame gaps).
+  - Owed: the Studio rerun with ad387d46 (camera lock reads drawnPosition), recorded through the harness's new `--hold`.
+
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 
 Earlier reasoning, kept for the record:

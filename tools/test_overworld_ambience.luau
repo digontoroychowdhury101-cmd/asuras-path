@@ -17,8 +17,9 @@ local ws = Instance.new("Folder")
 local tagged = {}
 local caps = {}
 local neons = {}
+local glows = {}
 local CollectionService = { GetTagged = function(_, tag)
-	return if tag == "AsuraLanternLight" then tagged elseif tag == "AsuraGlowCap" then caps elseif tag == "AsuraNightNeon" then neons else {}
+	return if tag == "AsuraLanternLight" then tagged elseif tag == "AsuraGlowCap" then caps elseif tag == "AsuraNightNeon" then neons elseif tag == "AsuraLanternGlow" then glows else {}
 end }
 local env = setmetatable({ workspace = ws,
 	game = { GetService = function(_, name)
@@ -79,15 +80,22 @@ b:Update(1, at, { Motes = 1, Lanterns = 0 }, wind)
 check("day: lanterns off", not tagged[1].Enabled and not tagged[2].Enabled)
 -- A landmark's focal lanterns (LanternEarly, the Ossuary tower's porch pair) show from early dusk and are full by sunset.
 local early = Instance.new("PointLight"); early.Enabled = false; early:SetAttribute("LanternEarly", true); table.insert(tagged, early)
+-- Its glow billboard (Studio 6e: the light alone does not read from the arch) follows the same early level.
+local glow = Instance.new("BillboardGui"); glow.Enabled = false; glow:SetAttribute("LanternEarly", true)
+local sprite = Instance.new("ImageLabel"); sprite.Name, sprite.ImageTransparency, sprite.Parent = "Glow", 1, glow
+table.insert(glows, glow)
 b:Update(1, at, { Motes = 1, Lanterns = 0.03 }, wind)
 check("early dusk: a focal lantern is on while the others stay off", early.Enabled and not tagged[1].Enabled
 	and math.abs(early.Brightness - 0.09 * Ambience.LanternBrightness) < 1e-6)
+check("early dusk: its glow shows, faint", glow.Enabled and math.abs(sprite.ImageTransparency - (1 - Ambience.GlowAlpha * 0.09)) < 1e-6)
 b:Update(1, at, { Motes = 1, Lanterns = 0.5 }, wind)
 check("sunset: a focal lantern is full, never brighter than a night lantern", math.abs(early.Brightness - Ambience.LanternBrightness) < 1e-6
 	and math.abs(tagged[1].Brightness - 0.5 * Ambience.LanternBrightness) < 1e-6)
+check("sunset: its glow is at full", glow.Enabled and math.abs(sprite.ImageTransparency - (1 - Ambience.GlowAlpha)) < 1e-6)
 b:Update(1, at, { Motes = 1, Lanterns = 0 }, wind)
 check("day: the focal lantern is off too", not early.Enabled)
-table.remove(tagged)
+check("day: its glow is hidden", not glow.Enabled)
+table.remove(tagged); table.remove(glows)
 -- Glowing mushroom caps (AsuraGlowCap emitters) follow the same night level, but only near the camera.
 local function cap(offset)
 	local part = Instance.new("Part"); part.Position = at + offset

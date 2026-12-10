@@ -224,7 +224,7 @@ def build_ember_burst(args, col):
     ds.alpha = 0.3
     ds.beta = 5.0
     ds.vorticity = 1.2
-    ds.burning_rate = 1.4           # the fuel burns out in a few frames
+    ds.burning_rate = 0.9           # burns over about five frames, so the glow holds inside the smoke (1.4 died by cell 2, 9 Dec)
     ds.flame_smoke = 2.5            # and leaves plenty of smoke behind
     ds.flame_vorticity = 0.6
     ds.flame_ignition = 1.2

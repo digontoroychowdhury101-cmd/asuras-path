@@ -58,7 +58,9 @@ local Catalog = {
 	},
 	Bull = {
 		-- A 0.55 s bound from 0.95 s, 7 studs high (AerialHeight sets a Lunge's hop; the clip is authored to it).
-		move("IronCharge", "ShieldCharge", 50, 35, 1.5, { Motion = "Lunge", Element = "Iron", Depart = 0.95, AerialHeight = 7 }),
+		-- Radius 28 (was 50, orchestrator 9 Dec): the bound flies 0.55 s, so 28 studs is about 50 studs/s. At 44 he read
+		-- catapulted in the 9 Dec recording. Radius is the lane and the travel cap together, so no hit outreaches the body.
+		move("IronCharge", "ShieldCharge", 28, 35, 1.5, { Motion = "Lunge", Element = "Iron", Depart = 0.95, AerialHeight = 7 }),
 		move("ColossalHammer", "Shockwave", 65, 34, 1.8, { Speed = 26, Height = 7, Element = "Iron" }),
 	},
 	Wyrm = {

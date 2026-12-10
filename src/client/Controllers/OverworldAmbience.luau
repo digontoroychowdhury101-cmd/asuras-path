@@ -27,6 +27,10 @@ local LANTERN_TAG, LANTERN_STEP = "AsuraLanternLight", 0.5
 -- from early dusk and are full by sunset, while the others wait for deep dusk. Still shadowless and at the same full brightness.
 Ambience.EarlyGain = 3
 Ambience.LanternBrightness = 1.6
+-- Focal lantern glows (AsuraLanternGlow billboards on the Ossuary porch pair, SliceDressingService.Template) show with their light:
+-- the sprite's opacity follows the same early level, GlowAlpha at full, so the pair reads from the arch at 770 studs.
+local GLOW_TAG = "AsuraLanternGlow"
+Ambience.GlowAlpha = 0.9
 
 local NS, NK, CS = NumberSequence.new, NumberSequenceKeypoint.new, ColorSequence.new
 local rgb = Color3.fromRGB
@@ -134,6 +138,13 @@ local function lanterns(level: number, at: Vector3?)
 		local on = lv > 0.05
 		if light.Enabled ~= on then light.Enabled = on end
 		if on then light.Brightness = Ambience.LanternBrightness * lv end
+	end
+	for _, glow in CollectionService:GetTagged(GLOW_TAG) do
+		local lv = if glow:GetAttribute("LanternEarly") then math.min(1, level * Ambience.EarlyGain) else level
+		local on = lv > 0.05
+		if glow.Enabled ~= on then glow.Enabled = on end
+		local image = glow:FindFirstChild("Glow")
+		if on and image then image.ImageTransparency = 1 - Ambience.GlowAlpha * lv end
 	end
 	for _, e in CollectionService:GetTagged(CAP_TAG) do
 		local part = e.Parent
