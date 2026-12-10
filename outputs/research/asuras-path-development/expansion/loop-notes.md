@@ -19,6 +19,14 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## 11 Dec 2026 · M1-08 built offline (session 98ba4c46)
+
+- M1-08 landed as db40af9b: one new altar, Altar_CanyonShoulder, serves both far arenas (22.2 s and 24.0 s at run speed). No shortcut gate; acceptance 2 is recorded as not applicable. The Play walk is still owed.
+- **Terrain height is a global inverse-distance blend of node pins.** A new pinned node moves written Y values across the whole map. A new altar takes `TerrainDef.Unpinned`, which keeps its local pad and adds no pin.
+- **Any new pad moves the massing sum.** `test_vesperhold_massing` sums heights over the map. Re-baseline it with a comment saying where the ground moved and by how much, measured against the old module.
+- **verify_all stops at the first failing step.** A fail in `--all` hides every later suite, so rerun the whole thing after a fix. Its log cuts off FAIL names; to read one, run the suite alone with `check` changed to `error` on the first failure.
+- Copying an old clean-worktree script needs every path changed, including the Windows-style `work\e38\<name>` ones passed to the junction scripts.
+
 ## 10 Dec 2026 · M3-07 landed, M3-01 and O-04 in Studio (session 98ba4c46)
 
 - M3-07 built, reviewed twice, verified and landed (0db3a5ae). The orchestrator relaxed "expects no change" for the service (option A: an optional row `Clue`).
