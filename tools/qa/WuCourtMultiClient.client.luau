@@ -8,11 +8,15 @@
 -- "Bull" a close-up of the Iron Bull (the Horned Bulwark, look key IronBull, fought in the Twin Sentinels' court; start the server
 -- half with ReplicatedStorage attribute WuCourtQA_Boss = "TwinSentinels"). The hold follows tools/qa/QA_CourtCameraHold.client.luau:
 -- the title shot never ends in a test window nobody can press Begin Journey in, so the camera is set each render step.
+-- The title screen still covers the view: run tools/qa/pass_title.py after launch to click through it as a player does
+-- (a LocalScript cannot send VirtualInputManager input: "lacking capability RobloxScript", 11 Dec).
 if not game:GetService("RunService"):IsStudio() then return end
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Run = game:GetService("RunService")
 local player = Players.LocalPlayer
+local gui = player:WaitForChild("PlayerGui")
+
 local event = RS:WaitForChild("WuCourtQA", 120)
 if not event then return end
 
@@ -75,12 +79,13 @@ Run:BindToRenderStep("WuCourtQACam", Enum.RenderPriority.Last.Value + 5, functio
 	if not model then return end
 	local pivot = model:GetPivot().Position
 	if (pivot - root.Position).Magnitude > RANGE then return end
-	local scale = model:GetScale()
+	local box, size = model:GetBoundingBox() -- includes AsuraBossSkin: P2's robe is far wider than the humanoid's scale says
+	local h = math.max(size.Y, 4)
 	local away = Vector3.new(root.Position.X - pivot.X, 0, root.Position.Z - pivot.Z)
 	away = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
-	-- Close-up: about six boss-heights back, slightly above the chest, facing the body. A ray keeps a wall out of the shot.
-	local focus = pivot + Vector3.new(0, 2.5 * scale, 0)
-	local at = focus + away * (8 * scale) + Vector3.new(0, 1.5 * scale, 0)
+	-- Close-up: the whole figure from her chest height, back past the robe's reach. A ray keeps a wall out of the shot.
+	local focus = box.Position
+	local at = focus + away * math.max(1.6 * h, size.X, size.Z) + Vector3.new(0, 0.15 * h, 0)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { model, character }
