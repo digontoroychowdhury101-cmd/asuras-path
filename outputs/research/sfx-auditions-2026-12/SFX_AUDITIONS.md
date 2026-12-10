@@ -744,3 +744,56 @@ agy's verdict on the whole set: "only `BloodMoonEclipse` breaks immersion". Ever
 **Eclipse v2.** The prompt names a non-human vacuum air-suck and bans breath, gasp and inhale. The takes are `BloodMoonEclipse2_a/b/c`, 0.62 to 0.68 s, at -24.2 LUFS. agy heard them and picked **a**: no breath or voice; cold inward suction as the drone chokes off; a crisp end transient. b has a faint throat-like formant, and c a whispered-inhale hiss. Pick a.
 
 **Uploads.** None yet. These go into the creator's yes together with the boss voice batch and Cairn's rock magic.
+
+## 20. Skarn's storm effects, for styl-vfx's WyrmEffects (10 Dec 2026)
+
+**Brief.** These 7 keys come from the STYL VFX chat, and `WyrmEffects.luau` already calls them through `SpatialAudio.at`. They are separate from Skarn's body sounds (section 13). The tone is dry, cracking, high-voltage real lightning with thunder weight: no sci-fi zaps, no synth whooshes. Everything sits under his roar and the player's hits. So every key is in the quiet one-shot class, -24 LUFS integrated and at most -6 dBTP, against the -18 used for hits.
+
+**Generation.** ElevenLabs flow `Gr52gCkoHdXfjcl6Kme1`, sound effects v3, prompt influence 0.5. Three takes each of MarkCrackle and BoltStrike, two each of the rest: 94 credits. StormGather v2 was three takes at influence 0.65: 33 credits. Raw files are in `raw/skarn_fx/`, processed files in `auditions/skarnfx/`. Run with `process_auditions.py --set skarnfx`.
+
+**agy's pass.** agy heard all 16 takes:
+
+| Key | Pick | Edit or note |
+|---|---|---|
+| Skarn_MarkCrackle | b | Sparse dry sparks over a hum; stacks 7 deep cleanly. Tame the small peak at 0.46 s. a is flat with a steady top hiss; c opens hot. |
+| Skarn_BoltStrike | b, then a | b: a dry crack on frame 1 (12 ms lead-in), a controlled roll and a clean hiss. a is heavier and needs a high-pass under 70 Hz on its tail. c double-cracks at 0.23 s, which clashes with the 0.24 s spacing, so drop it. |
+| Skarn_GroundImpact | a | Ready as is. |
+| Skarn_SweepGust | a | Ready as is. b is a tonal swoosh like a wing, the very thing the brief excludes. |
+| Skarn_BreathStream | a | Trim to 3.2 s and dip 6 to 10 kHz. b is a 0.25 s puff, unusable. |
+| Skarn_StormGather | v2 (below) | Both v1 takes put the thunder at 0.75 to 1.9 s and then fade. |
+| Skarn_TailCrackle | a | Its snap lands at 0.92 s, so play it 0.13 s later (or pad it) to put the snap on 1.05 s. b peaks early and has no snap. |
+
+agy on the set: the picks "share one cohesive, dry mountain-storm palette".
+
+**StormGather v2.** Quarter-second RMS levels: c builds steadily to about 2.2 s and then eases off over the last half second; a rises and holds level; b is loudest in the first 0.5 s, which fails.
+agy ranked the v2 takes c, a, b. b brings back the early thunder. c: soft rumbles at about 1.9 and 2.4 s, no harshness. **Pick: `Skarn_StormGather_pick.ogg`**, which is take c with a -9 to 0 dB ramp over 0–1 s and +3 dB from 2.0 to 2.7 s, renormalised to -24 LUFS. Its quarter-second RMS now climbs steadily from -36 to -19 dB at 2.2 s. Peak is -8.5 dBTP.
+
+**Upload status.** No uploads yet. The 7 picks join the batch that waits for the creator's yes, together with the Blood Moon and voice batches.
+
+## 21. Swipe whooshes and the tip glint (creator video 09, 10 Dec 2026)
+
+**Brief.** This is elevenlabs-sfx items 1 and 3 in `docs/reference/creator-videos-2026-12-10/09_swipes_and_motion_rules.md`. Each swing class (light, heavy, art) gets a whoosh that rises from about 100 ms before contact and peaks at contact. Heavies and arts also get a tip-glint ting that starts with the glint.
+
+**Generation.** ElevenLabs flow `9kTjwlueu9uFfmlcwNsQ`: 15 takes, 33 credits. The first heavy takes jumped to their peak in about 30 ms, so I regenerated them as `Heavy2` with "builds from quiet, swelling louder as the blade comes closer". Raw files are in `raw/swipes/`, processed files in `auditions/swipes/`.
+
+**Alignment.** `scripts/align_swipes.py` cuts each whoosh so its loudest 20 ms window is centred at 100 ms, keeps 450 ms after the peak, and fades in over 10 ms and out over 80 ms. It normalises to -18 LUFS, peaks at most -3 dBFS. Glints are cut so they begin 2 ms in, at -24 LUFS. The `_pick.ogg` files were then rechecked: every whoosh peaks at 100 ms.
+
+**Trigger rule** (for Combat Systems or GameFeel). Play the whoosh 0.100 s before the contact frame. Its peak then lands on contact, well inside the one-frame tolerance. Play the glint on the glint's first frame. Today `GameFeelController` plays the stock `GithubWhooshHeavy` on each authored swing's release beat, not at contact - 0.1 s, so the timing needs a new hook there.
+
+**agy's pass** (all 12 candidates heard):
+
+| Key | Pick | Rise into the peak (-20 dB to peak) | Notes |
+|---|---|---|---|
+| SwipeWhooshLight | `SwipeWhooshLight_pick.ogg` (take c) | 90 ms | "Crisp, fast thin-blade air slice." a is a steel clink and b a metallic scrape; both dropped. |
+| SwipeWhooshHeavy | `SwipeWhooshHeavy_pick.ogg` (Heavy2 take a; c as the alternate) | 78 ms | "Dark, weighty polearm air-cut with heavy wake." |
+| SwipeWhooshArt | `SwipeWhooshArt_pick.ogg` (take a, head trimmed 15 ms to put its peak on 100 ms; b as the alternate) | 96 ms | "Broad, forceful qi-wind slash." c has a whip-crack spike, so it is dropped. |
+| TipGlint | `TipGlint_pick.ogg` (take b) | starts instantly, peaks at 25 ms | "Delicate tiny high-steel glint, not a bell or chime." |
+
+agy says the three whooshes read as three distinct weights of one family. A slightly longer tail on Art would widen the gap.
+
+**Upload status.** Not uploaded. These go in the batch waiting for the creator's yes. Hit-layer item 2 waits for the freeze length Combat Systems is piloting.
+
+**Section 20 follow-up (styl-vfx, 10 Dec).** The tell before the arrival is only 1.6 s, so I cut `Skarn_StormGather_short_pick.ogg` from take c: 0.70 to 2.45 s of the take, ramped from -12 dB to 0 dB, at its loudest from 1.3 to 1.6 s, then out by 1.75 s. It is -24 LUFS and peaks at -9.4 dBTP. The second inner rumble lands just before the arrival. styl-vfx's timings:
+- TailCrackle starts at the tell + 0.13 s.
+- BreathStream fades out over 0.1 s and stops at 3.2 s.
+- BoltStrike uses take b only.

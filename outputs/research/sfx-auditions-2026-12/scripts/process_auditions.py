@@ -28,14 +28,15 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
                      "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/); "
                      "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/); "
                      "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/); "
-                     "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/)")
+                     "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/); "
+                     "skarnfx: Skarn's storm effects for styl-vfx's WyrmEffects, 10 Dec (raw: raw/skarn_fx/, out: auditions/skarnfx/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -58,6 +59,8 @@ elif args.set == "cairnrock":
     FLOW = "mIxKkBhBaX4uAWno2lWs"  # generated 10 Dec 2026, 05:39 UTC
 elif args.set == "bloodmoon":
     FLOW = "qycu8mpPFsFEAvcaqPqo"  # generated 10 Dec 2026, 08:09 UTC
+elif args.set == "skarnfx":
+    FLOW = "Gr52gCkoHdXfjcl6Kme1"  # generated 10 Dec 2026, 08:45 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -319,6 +322,32 @@ SOUNDS = {
     "BloodMoonEclipse2": dict(set="bloodmoon", cls="swell", label="BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)", secs=0.8, infl=0.6, loop=False,
         prompt="Icy wind sucked backwards into a vacuum: a cold reversed rush of air pulled inward through a vast empty space, while a deep low drone is choked off abruptly into silence. Atmospheric, non-human. No breath, no gasp, no inhale, no human voice, no music.",
         takes={"a": "knxXpxizMKcOuxfwrbgq", "b": "Ai62R4AlJgv0q6vdHLqF", "c": "soRwcVUMX0MNlo7p5Wd9"}),
+    # Skarn's storm effects for styl-vfx (WyrmEffects.luau keys), 10 Dec 2026. All 'swell' class (-24 LUFS): under his roar and the player's hits.
+    "Skarn_MarkCrackle": dict(set="skarnfx", cls="swell", label="Skarn_MarkCrackle (danger ring appears, up to 7 deep 0.24 s apart: quiet low static fizz)", secs=0.9, infl=0.5, loop=False,
+        prompt='Low electrical static building on stone ground before a lightning strike: a quiet dry fizz with a low ground hum and small crackles, rising slightly. Real high-voltage electricity, subtle. No zap, no synth, no music.',
+        takes={'a': 'm2bCFtv17HplRayb8cpV', 'b': '9LoHnKXccVEAzeHYDmQN', 'c': 'lxoMhr2fHA2UiL2GWgtJ'}),
+    "Skarn_BoltStrike": dict(set="skarnfx", cls="swell", label="Skarn_BoltStrike (each of 7 bolts 0.24 s apart: crack on frame 1, rolling thunder, stone hiss)", secs=2.2, infl=0.5, loop=False,
+        prompt='A real lightning bolt striking a stone mountaintop very close: one sharp dry high-voltage crack at the very start, then a short rolling thunder and a hiss of scorched stone. Natural, heavy, not sci-fi. No music.',
+        takes={'a': '9Lo4xmw4f4A7ASkjSrYp', 'b': 'b0e8b3EFHwTZYH6zrbsr', 'c': 'KxQPPPMVCY5rmXdTqVK6'}),
+    "Skarn_GroundImpact": dict(set="skarnfx", cls="swell", label="Skarn_GroundImpact (tail spin and dive landing: thud, crackle burst, grit)", secs=1.0, infl=0.5, loop=False,
+        prompt='A huge dragon slamming down onto a stone court: one heavy deep thud on stone, a burst of electrical crackle, and grit and pebbles scattering outward. No roar, no voice, no music.',
+        takes={'a': 'TbPZcuj484UMydLUWsw0', 'b': 'txIMzEZMyomyM5MwIX9k'}),
+    "Skarn_SweepGust": dict(set="skarnfx", cls="swell", label="Skarn_SweepGust (wing-sweep contact: wind wall with grit, faint static tick)", secs=0.8, infl=0.5, loop=False,
+        prompt='A sudden wall of wind blasting across a stone courtyard, blowing grit and sand across the ground, with one faint static tick. Natural wind gust. No wing flap, no whoosh effect, no voice, no music.',
+        takes={'a': 'vFfPRmFCrhiyPWQ5aAFE', 'b': 'KuaCFVhuuRGpSMnEqTS6'}),
+    "Skarn_BreathStream": dict(set="skarnfx", cls="swell", label="Skarn_BreathStream (3.2 s from breath start: high-voltage roar-hiss, crackling sheath, stone sizzle)", secs=3.4, infl=0.5, loop=False,
+        prompt='A continuous stream of real lightning pouring onto stone: a steady loud high-voltage roaring hiss with a crackling electrical sheath and the sizzle of scorched rock, even and sustained throughout. No voice, no roar, no synth, no music.',
+        takes={'a': 'qbwgewFBxl6Q9DwB5z2m', 'b': 'q1kwsobCcf9b3dX7tw9d'}),
+    "Skarn_StormGather": dict(set="skarnfx", cls="swell", label="Skarn_StormGather (vanish warning, 2.5-3.5 s: cloud thickens, wind rises, rain starts, two soft rumbles)", secs=3.4, infl=0.5, loop=False,
+        prompt='A storm gathering overhead on a mountain peak: wind rising steadily, heavy clouds thickening, the first drops of rain starting, and two soft deep rumbles of thunder inside the clouds near the end. No crack, no music.',
+        takes={'a': 'SeX7ZammddzGF6P4Wc6Q', 'b': 'TbZ7U87Su6fhgWas7mht'}),
+    "Skarn_TailCrackle": dict(set="skarnfx", cls="swell", label="Skarn_TailCrackle (tail-swipe tell: charge 0-0.9 s, snap at about 1.05 s)", secs=1.3, infl=0.5, loop=False,
+        prompt="Electricity charging up along a dragon's tail: high-voltage crackling building steadily for most of a second, then one sharp electric snap like a whip crack at the end. Real electricity. No zap, no synth, no voice, no music.",
+        takes={'a': 'GhMCCPJML5ybq5x1OZ1L', 'b': 'GG1UnIrtdcDKKyIpZHsy'}),
+    # StormGather v2 after agy (10 Dec 19:50): both v1 takes put the thunder early.
+    "Skarn_StormGather2": dict(set="skarnfx", cls="swell", label="Skarn_StormGather2 (steady build, two soft rumbles only in the last second)", secs=3.2, infl=0.65, loop=False,
+        prompt="A mountain storm slowly building: quiet wind that rises steadily louder throughout, heavy clouds closing in, light rain beginning halfway through, and only at the very end two soft distant thunder rumbles inside the clouds. No thunder at the start, no crack, no music.",
+        takes={"a": "U1r2iwLDu8d8F1ikD5A8", "b": "WzKQW9xKKf2MNF4cynm7", "c": "yBGyuXvvyYn8UxJfzZGB"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

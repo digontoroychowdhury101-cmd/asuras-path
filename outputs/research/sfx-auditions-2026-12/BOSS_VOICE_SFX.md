@@ -56,5 +56,7 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
   - Cairn's rock magic: 4 sounds, CairnRockGrow, CairnRipHeave, CairnBoulderBurst and CairnHammerBite.
   - Footfalls: 2 sounds, CairnFootfall and DrustPaw.
   - The voice lines and identities on top.
-  - Blood Moon domain (styl-vfx): 13 sounds, picks agy-ranked (SFX_AUDITIONS section 19). The 159 + 9 credits spent leave usage at 33,618 of 40,000, 1,482 above the floor.
+  - Blood Moon domain (styl-vfx): 14 sounds, picks agy-ranked (SFX_AUDITIONS section 19). Pillar take b uploads separately as `BloodMoonPillarB`, because styl-vfx plays it on pillars 2, 4 and 6.
+  - Skarn storm effects (styl-vfx): 7 sounds (SFX_AUDITIONS section 20). StormGather uploads as `Skarn_StormGather_short_pick.ogg`, which fits the 1.6 s tell.
+  - Swipe whooshes ×3 and TipGlint (SFX_AUDITIONS section 21): held for the orchestrator's combined swipe ask, which shows the sounds and the visuals together. The 159 + 9 credits spent leave usage at 33,618 of 40,000, 1,482 above the floor.
   - The 6 approved Skarn sounds went up at 19:16 on 10 Dec and read back Approved (`assets/SKARN_SFX_UPLOADED.json`). That used the free slots, so every other upload in this ask waits for the 30-day window to reset.
