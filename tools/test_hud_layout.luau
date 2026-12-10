@@ -178,6 +178,17 @@ check("enemy overhead default name/health hidden", enemy.Humanoid.HealthDisplayT
 check("friendly NPC keeps its name", npc.Humanoid.DisplayDistanceType == "Viewer" and npc.Humanoid.HealthDisplayType == "AlwaysOff")
 stop()
 check("teardown restores CoreGui", table.find(calls, "Health=true") and added == nil)
+-- A humanoid that streams in after its entity is tracked (10 Dec Studio: every enemy showed the engine name).
+local onChild
+local late = { Kind = "Enemy", Boss = false, Model = { ChildAdded = { Connect = function(_, fn) onChild = fn end } } }
+local stop2 = Policy.start({ Entities = { late }, OnEntityAdded = function() return function() end end })
+local lateHumanoid = { HealthDisplayType = "DisplayWhenDamaged", DisplayDistanceType = "Viewer", IsA = function(_, c) return c == "Humanoid" end }
+onChild(lateHumanoid)
+check("a late-arriving enemy humanoid loses the engine name and health", lateHumanoid.HealthDisplayType == "AlwaysOff" and lateHumanoid.DisplayDistanceType == "None")
+stop2()
+local afterStop = { HealthDisplayType = "DisplayWhenDamaged", DisplayDistanceType = "Viewer", IsA = function(_, c) return c == "Humanoid" end }
+onChild(afterStop)
+check("after teardown a late humanoid is left alone", afterStop.DisplayDistanceType == "Viewer")
 
 -- 7. Grimdark motif and effect priority (#36 + aesthetic request).
 local navHudKit = load(C .. "HudKit.luau", { game = { GetService = function() return {} end }, Enum = roblox.Enum })
