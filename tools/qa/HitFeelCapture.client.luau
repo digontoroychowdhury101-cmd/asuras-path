@@ -33,7 +33,45 @@ workspace.DescendantAdded:Connect(function(d)
 		end
 	end)
 end)
-remote.OnClientEvent:Connect(function() remote:FireServer(whooshes) end)
+-- Hit-freeze takes (orchestrator 11 Dec): Base, A and B differ in hold length alone. This script runs in the game's own
+-- client VM, so require returns the live CombatFeedback the game calls; its HitStop is wrapped for this Play only and
+-- every hold actually applied is logged. The profile is the ReplicatedStorage attribute HitFeelQA_Profile (unset = Base).
+-- The pilot's whoosh, ember delay and number arc are not reproduced: they are absent from all three takes.
+local PROFILES = {
+	A = { Hit = 0.067, Armored = 0.067, CounterHit = 0.083, DeflectSpark = 0.067, GuardBreak = 0.1, StanceBreak = 0.117, Deathblow = 0.133 },
+	B = { Hit = 0.05, Armored = 0.05, CounterHit = 0.067, DeflectSpark = 0.05, GuardBreak = 0.083, StanceBreak = 0.083, Deathblow = 0.1 },
+}
+local feedbackModule = scripts:WaitForChild("AsurasPath"):WaitForChild("Controllers"):WaitForChild("CombatFeedback")
+local Feedback = require(feedbackModule)
+local holds, lastKind = {}, {}
+local baseEvent, baseHitStop = Feedback.Event, Feedback.HitStop
+Feedback.Event = function(self, event, direction)
+	local source = self.State:Get(event.Source)
+	if source then lastKind[source.Model] = { Kind = event.Kind, At = os.clock() } end
+	self.QA_Kind = event.Kind
+	local hold = baseEvent(self, event, direction)
+	self.QA_Kind = nil
+	return hold
+end
+-- Keyed on the caller, never on the number: a pair key is CombatFeedback.Event's own hold (its kind is the event's);
+-- no pair is GameFeelController's attacker contact hold (a fixed 0.04 on mainline), whose kind is the attacker's latest event.
+Feedback.HitStop = function(self, models, duration, pair)
+	local profileName = RS:GetAttribute("HitFeelQA_Profile")
+	local profile = PROFILES[profileName or ""]
+	local caller, kind = "event", self.QA_Kind
+	if pair == nil then
+		caller = "attackerContact"
+		local seen = models[1] and lastKind[models[1]]
+		kind = if seen and os.clock() - seen.At < 0.25 then seen.Kind else nil
+	end
+	local applied = if profile and kind and profile[kind] then profile[kind] else duration
+	table.insert(holds, { caller = caller, kind = kind or "unknown", base = duration, applied = applied, profile = profileName or "Base", at = workspace:GetServerTimeNow() })
+	return baseHitStop(self, models, applied, pair)
+end
+remote.OnClientEvent:Connect(function()
+	-- live: the game itself called the wrapped HitStop (a wrapper on a copy would log nothing).
+	remote:FireServer({ whooshes = whooshes, hitStop = { live = #holds > 0, module = "PlayerScripts.AsurasPath.Controllers.CombatFeedback", holds = holds } })
+end)
 repeat task.wait(0.5) until RS:GetAttribute("HitFeelQA_Status") == "ready"
 pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType.PlayerList, false)
 local camera = workspace.CurrentCamera
