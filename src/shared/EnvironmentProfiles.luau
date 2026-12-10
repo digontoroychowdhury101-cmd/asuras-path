@@ -45,7 +45,8 @@ Profiles.SkyCitadel = profile(18.4, rgb(31, 38, 57), rgb(64, 75, 101), rgb(211, 
 -- blue-white, Ashen Stair cool grey. Fill stays well above the combat floor; the mist thins with altitude.
 -- Bellwood pilot (canon-world item 2, creator video 10 Dec; look card in captures/studio-look-card): blue-violet sky fill so shade
 -- reads cool against the warm sun, a positive, gentler grade, softer shadows. Starting values from 02_world_look.md, tuned on the card.
-Profiles.Forest = profile(14.6, rgb(96, 108, 150), rgb(150, 165, 210), rgb(255, 244, 214), rgb(190, 200, 160), 0.34, 1.9, 0, 0.07, 0.15)
+-- The cool sits in OutdoorAmbient only: caves and interiors get Ambient alone, and a cool Ambient flooded the Underhall blue (11 Dec).
+Profiles.Forest = profile(14.6, rgb(78, 92, 70), rgb(150, 165, 210), rgb(255, 244, 214), rgb(190, 200, 160), 0.34, 1.9, 0, 0.07, 0.15)
 Profiles.Forest.Lighting.EnvironmentDiffuseScale, Profiles.Forest.Lighting.ShadowSoftness = 0.9, 0.4
 Profiles.Forest.CB_ColorCorrection.Contrast, Profiles.Forest.CB_ColorCorrection.Brightness = 0.1, 0.02
 Profiles.GoldenRavine = profile(16.2, rgb(96, 80, 62), rgb(150, 128, 100), rgb(255, 230, 190), rgb(224, 190, 140), 0.3, 2, 0.02, 0.1, 0)
