@@ -2247,7 +2247,7 @@ local function bossContactSettled(c: BossContact, target: Entity): boolean
 	return c.Invulnerable == true or Combat.dashCovers(f, at)
 		or (c.Facing == true and (c.Kind == "PerilousThrust" or c.Kind == "PerilousCut")
 			and Combat.isPerilousDeflectTimed(f, at, Settings.Posture.DeflectWindow))
-		or (c.Facing == true and (c.Kind == "Barrage" or c.Kind == "ShieldCharge") and Combat.isDeflectTimed(f, at))
+		or (c.Facing == true and (c.Kind == "Barrage" or c.Kind == "ShieldCharge" or c.Kind == "Hurl") and Combat.isDeflectTimed(f, at))
 end
 
 local function resolveBossContact(c: BossContact): string
