@@ -34,6 +34,15 @@ Lag pass (perf-lag session, started by the orchestrator), 7 to 8 December 2026 A
   - Arrival after an un-faded teleport fails the floor everywhere: up to 4 frames over 100 ms, worst 419 ms.
   - The title screen fails the floor (p95 36 ms) while the server builds the world on this starved PC.
   - Script and physics time is 1 ms or less in every scene.
+- **Frame readings on v572 with the title gone (11 Dec, `runs/1p-studio-2026-12-11-quietfps2.md`):**
+  - These replace the boss rows from before the repair. Skarn's and Cairn's fights hold 60 under every attack. They also
+    hold the 120 render budget: the worst is Cairn's PerilousGrab, at render CPU p95 6.5 ms and GPU 3.6.
+  - Four players' worth of today's swipe trails on one client cost 0.1 ms, with up to 14 Beams.
+  - Standing scenes hold 60 and 120. Arrival at Bellwood still fails the floor on a PC that was not starved: 3 frames
+    over 100 ms, worst 372 ms. Altar travel was not measured, because the harness's altars did not kindle.
+  - **Title check.** Every reading above was taken after Begin Journey, checked by `tools/qa/OpeningFlow.luau`. So were
+    the 7 to 10 Dec profiles: their logs show the flow DONE or titleClosed. The exceptions are the 9 Dec two-player
+    run, already marked functional-only, and the F1s and F1r Titan motion runs.
 
 ### Fixes, ranked (10 Dec)
 
