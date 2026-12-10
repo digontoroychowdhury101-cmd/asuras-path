@@ -192,7 +192,7 @@ Heavy lane (Blender and full test runs), in order:
 - The music intros in a real fight (held, not uploaded (edfdeea8)).
 - Two players together: O-03 has not run.
 
-## 8. Added at 03:50
+## 8. Added at 03:35
 
 - Bellwood light pilot, first Studio check: the olive sky and yellow cast are gone and shade reads blue, but noon is still dark (frame brightness 58.8 to 77.5, target 140 to 170) and sunlit faces came out cool. The same fill washed out the Underhall (sconce wall 36.7 amber to 68.2 blue-grey). Ruled: keep the cool tone to outdoor light only, then a second pass that warms the sun and lifts brightness. You see it after that pass.
 - Place version 580: the Titan chat runs a read-only check at the start of its Studio slot (boss joints, leftover test scripts, duplicates, materials). Nobody saves before that is recorded.
