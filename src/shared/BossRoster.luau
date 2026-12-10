@@ -79,7 +79,7 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- No gap closer: the shared Lunge anchored him and slid him about 77 studs with his legs at rest (Studio 22d,
 	-- 8 Dec 2026). He walks the whole way; WorldTremor is his answer at range (orchestrator 15:55).
 	titan.Phases[1].GapCloser = nil
-	-- Walking time between specials: his moves outlast the 3.2 s beat (WorldTremor holds him about 10.65 s, MagmaWake 6),
+	-- Walking time between specials: his moves outlast the 3.2 s beat (WorldTremor holds him about 10.65 s, MagmaWake 6 until its burn became 1 s on 11 Dec),
 	-- so they ran back to back and the attack flag stood on 94% of his walk (Studio clip, 8 Dec 2026). Rest is the seconds
 	-- of free walking after an attack ENDS before the next may start (BossTactics.step, Combat Systems 8 Dec 20:10).
 	titan.Phases[1].Rest = 3

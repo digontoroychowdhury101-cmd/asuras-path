@@ -47,10 +47,13 @@ local Catalog = {
 	Titan = {
 		-- Windups are his mass-pass clips' contacts (Titan session's bake, 10 Dec 2026): heavier and slower than the first set.
 		-- Hold: he is let go 5.1 s after the start (his clip's length) while the rings travel on (BossAttackService, Combat 9 Dec).
-		move("WorldTremor", "Shockwave", 240, 34, 2.15, { Repeats = 2, Interval = 1.6, Speed = 30, Height = 11, Element = "Earth", Hold = 5.1 }),
+		-- Heights and the burn's length are what the answer can clear (Combat, 11 Dec Studio answer check, v580): a ring 5 high is
+		-- jumped (7.2), where 11 caught a double jump and glide; a 1 s burn 4 high is jumped and glided over (about 1.7 s above 4),
+		-- where 4 s at 9 hit 6 times and 1.6 s left no margin.
+		move("WorldTremor", "Shockwave", 240, 34, 2.15, { Repeats = 2, Interval = 1.6, Speed = 30, Height = 5, Element = "Earth", Hold = 5.1 }),
 		-- The grab is measured in 3D from his root: 22 at scale 3, so 43 at 5.8 (22 x 5.8 / 3), or it would end inside his own body.
 		move("CryptHand", "PerilousGrab", 43, 48, 2.25),
-		move("MagmaWake", "Ritual", 135, 25, 2.65, { Duration = 4, Height = 9, Element = "Magma" }),
+		move("MagmaWake", "Ritual", 135, 25, 2.65, { Duration = 1, Height = 4, Element = "Magma" }),
 	},
 	-- Cairn's rock magic (Titan session's draft, orchestrator's ruling 10 Dec 2026), at scale 5.8. Not in his fight until each move's
 	-- clip, rock and effect exist: BossRoster adds this list to his phases then. MinRange and MaxRange gate each move on the ground
