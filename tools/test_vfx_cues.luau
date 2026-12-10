@@ -722,6 +722,49 @@ do
 		string.format("worst %.3f", worst))
 end
 
+-- The warning ring's redo (orchestrator, 11 Dec): a telegraph no longer grows a ring out from the target (it read as the
+-- wave leaving early). It holds the true radius from the first frame, eases in through Comfort.flash over at least MinRamp,
+-- and a wave a jump clears shows a line at the top of its hit band; the travelling fronts stand that tall.
+do
+	local tremor
+	for _, attack in Catalog.Titan do if attack.Id == "WorldTremor" then tremor = attack end end
+	local Comfort = require("../src/shared/EffectsPreference")
+	local roblox = require("@lune/roblox")
+	local EffectsScene = require("./boss_effects_scene")
+	local Enum = roblox.Enum
+	local h = EffectsScene.new()
+	local origin, aim = roblox.Vector3.new(0, 3, 0), roblox.Vector3.new(40, 3, 10)
+	local started = h.cue("Telegraph", EffectsScene.telegraph(tremor, origin, aim, 3, 0), 0)
+	local moving, eased, floorY, topY = 0, true, math.huge, -math.huge
+	for _, t in started do
+		if t.Goal.Position then moving += 1 end
+		if t.Goal.Transparency and (t.Info.Time < Comfort.MinRamp or t.Info.Style ~= Enum.EasingStyle.Sine) then eased = false end
+		floorY, topY = math.min(floorY, t.Part.Position.Y), math.max(topY, t.Part.Position.Y)
+	end
+	local centre, radius, pieces, held = h.ring(started)
+	check("a shockwave's warning holds its true radius round its boss from the first frame, eased in, held to the impact", moving == 0 and eased
+		and pieces == 32 and math.abs(radius - tremor.Radius) < 1e-6 and centre and math.abs(centre.X - origin.X) < 1e-6
+		and math.abs(held - math.max(Rules.MinimumWarning, tremor.Windup)) < 1e-6, string.format("%d moving, radius %.1f", moving, radius))
+	check(string.format("its height line stands at the hit band's top (%.1f, catalog %s)", topY - floorY, tostring(tremor.Height)),
+		#started == 64 and math.abs(topY - floorY - tremor.Height) < 1e-6)
+	local fronts = h.cue("BossHazard", EffectsScene.hazard(tremor, origin, aim, 2), 2)
+	local low, top, slab = math.huge, 0, 0
+	for _, t in fronts do if t.Goal.Position then low = math.min(low, t.Goal.Position.Y) end end
+	for _, t in fronts do
+		if t.Goal.Size and t.Goal.Size.Y > 0.4 + 1e-6 then slab += 1 end
+		if t.Goal.Position and math.abs(t.Goal.Position.Y - low - tremor.Height) < 1e-6 then top += 1 end
+	end
+	-- a line at the hit band's top, not a standing wall: full-height bars read as neon slabs and broke the 0.05 cap in Studio
+	check("each travelling front draws a thin line at the hit band's top, never a wall", top == 32 * (tremor.Repeats or 1) and slab == 0,
+		string.format("%d top, %d slab", top, slab))
+	-- the warning sits where the server hits: a boss Shockwave's hazard is centred on the Origin its Telegraph sends as ox/oz
+	local attacks, hazards = fs.readFile("src/server/Services/BossAttackService.luau"), fs.readFile("src/server/Services/BossHazards.luau")
+	check("a boss shockwave hits round the origin its warning is centred on (server: ox = origin, Hazards.new from current.Origin)",
+		attacks:find("ox = origin.X, oz = origin.Z", 1, true) ~= nil
+		and attacks:find('local origin = if kind == "Leap" then Vector3.new(current.Aim.X, rootY, current.Aim.Z) else current.Origin', 1, true) ~= nil
+		and attacks:find("Hazards.new(a, origin, current.Aim", 1, true) ~= nil and hazards:find("local delta = p - h.Origin", 1, true) ~= nil)
+end
+
 -------------------------------------------------------------------------------------------------
 -- 8. Weapon trail colours are keyed by weapon id
 -------------------------------------------------------------------------------------------------
