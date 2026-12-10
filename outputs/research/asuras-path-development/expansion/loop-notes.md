@@ -440,3 +440,32 @@ Run oldest first when `work/studio.lock` frees (LOOP.md section 6, step 6, "Stud
 - Stage 2 (`/loop`) waits: iteration 1 was not clean, and the lead decides how to proceed.
 - Before M1-01 can become `Rework`, the lead needs to rule on open item 2, and decide whether a disputed finding counts as a failed round.
 - M1-02 and M1-03 depend on M1-01, so no Ready card can start until it is unblocked.
+
+## 11 Dec 2026 · O-03 owed checks, as playtest steps for the creator (session 98ba4c46)
+
+The two-client sweep cannot do these: Studio's test accounts are not Roblox friends, and a script cannot press keys, swing, or hear. Each needs two real players unless marked. Card in brackets.
+
+**With a Roblox friend in the same server**
+
+1. Form a party at an altar: one invites, the other accepts. Both see the party on screen. [M2-01]
+2. In the party, hit each other outside the Colosseum: no damage lands. [M2-02]
+3. The leader removes the other member: the member leaves the party on both screens. [M2-02]
+4. Hold N ("Walk on") on the other player: only your own view changes. [M2-02]
+5. Walk into a Colosseum ring together and duel: hits land there, and only there. [M2-02]
+6. Fight one foe together: it is visibly tougher for two. [M2-03]
+7. Get knocked down: your friend sees the lift prompt on their screen and lifts you. [M2-04]
+8. Read a memorial tablet while your friend stands by: both get the quest step, and the reader sees the dialogue window. [M2-05]
+
+**With any second player (a friend not needed)**
+
+9. Swing three times at a hidden wall: it cracks and opens for you only. Take a front, left and right still of the crack. [M3-01]
+10. Press Listen at a crow pair: only you hear the line. [M3-03]
+11. Both press the Twins' gate prompt after walking from the Bamboo Shrine. [M4-01]
+12. Die to the Twins' own attacks (not seeded), and wipe together once. [M4-02]
+13. Finish the Twins together with throwaway accounts: the clear and the Essence are paid to each player once. [M4-02]
+14. One player runs far enough for the Twins to stream out, then returns: the overhead tag comes back right. [M4-02]
+15. Listen at the Twins' entrance: both fighters hear the sounds, and a third player outside the gate hears none. [M4-05]
+16. Fight the Warden beside a player who has already cleared him: that player's world is untouched. [M5-01]
+17. Skip the hearth scene with a key or a tap. [M5-02]
+
+M4-05's entrance clips and oath change were not seen on either client in the 11 Dec run, because both title screens were still up (the harness never passed them). The harness now passes the opening first; the rerun is owed in the next Studio turn.

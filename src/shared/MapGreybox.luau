@@ -583,9 +583,9 @@ MapGreybox.Fixes = {
 		Boxes = {
 			{ 34, 18.1, 0, 16, 36.2, 20 }, { -34, 18.05, 0, 16, 36.1, 20 }, -- pier
 			{ 0, 41.21, 0, 84, 10, 18 }, -- deck
-			{ 0, 51.21, 0, 44, 10, 22 }, -- attic
+			{ 0, 51.21, 9, 44, 10, 4 }, { 0, 51.21, -9, 44, 10, 4 }, -- attic, split into two parapets with a 14-wide channel between
 		},
-		Note = "the Pass Foot arch: the Kiln leat crosses the Kiln Works road on one span with an attic block over it",
+		Note = "the Pass Foot arch: the Kiln leat crosses the Kiln Works road on one span, its attic split into parapets either side of the channel",
 	}),
 	fix({
 		Id = "E0_LeatWest", Item = "E0", Region = "MountainAscent", Leg = "B3_KilnWorks>M1_PassFoot",
