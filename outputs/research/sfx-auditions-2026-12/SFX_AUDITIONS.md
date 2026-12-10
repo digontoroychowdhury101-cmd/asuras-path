@@ -598,3 +598,69 @@ The circling sounds and the Call are levelled at -24 LUFS, the quiet class, and 
 ```
 python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set drust --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/drust --out outputs/research/sfx-auditions-2026-12/auditions/drust
 ```
+
+## 16. Boss footfalls: Cairn's step, and the Footfall marker hook (10 Dec 2026)
+
+**What it is for.** The orchestrator's brief, from the creator's call that the Titan's "steps should be heavy". `Footsteps.luau` now listens for each boss clip's `Footfall` marker (value `L` or `R`). On each marker it plays that boss's step at the foot through SpatialAudio, using `SfxCues.BossStep`:
+- `CairnFootfall` for the Titan.
+- `DrustPaw` for Baize. Its takes are in section 15.
+
+Each key plays nothing until its take is uploaded.
+
+**Generation.** Flow `jts9ynV1rvu0cio9FnyU`, 3 takes each of a walk step and a run step, 18 credits. The counter went from 33,318 to 33,336, with overage 0. Raw files are in `raw/cairn_steps/`; the processed files are in `auditions/cairnsteps/`.
+
+| Take | Length | Phone (LUFS) | Note |
+|---|---|---|---|
+| Cairn_Footfall a, b, c | 0.42 to 0.46 s | -25.1, -27.0, -24.9 | **c**, then **a**. Each is one deep knock (centroid 120 to 240 Hz). None has the heel-then-settle gap the sheet asks for, so the ear decides whether one knock reads as a headstone. |
+| Cairn_FootfallRun a, b, c | 0.59 to 0.67 s | -32.6, -36.1, -32.1 | All three fail the phone check (-30). The game wires one step per boss, so the run variant is not used. If it is wanted, run `phone_layer` on these rather than regenerating. |
+
+**Status.** Nothing is uploaded. Uploading CairnFootfall and DrustPaw needs the creator's yes.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set cairnsteps --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/cairn_steps --out outputs/research/sfx-auditions-2026-12/auditions/cairnsteps
+```
+
+## 17. Effect recipes and the measure gate (10 Dec 2026)
+
+From the creator's reference videos (`docs/reference/creator-videos-2026-12-10/04_vfx_sfx_reverse.md`, sections 2a and 4, items 1 and 5).
+
+**Recipe format.** Each effect gets one JSON file in `recipes/`, holding:
+- `beats` (seconds from contact);
+- `targets`;
+- a master `mix_chain`;
+- one entry per layer: `name`, `role`, `at`, `gain_db`, `jitter_ms`, `beat` (for the hit the gate times), `chain`, and a `source` with `file`, `start`, `dur`, `sha256`, `licence`, `credit` and the generation id.
+
+The first recipe is `recipes/colossal_hammer_slam.json`. It restates the v9 slam mix as data: 11 layers, 10 ElevenLabs takes and the CC0 `impact_big.wav`.
+
+**Gate.** `scripts/sfx_gate.py` checks:
+- **Recipe:** every field is present, each file matches its sha256, and each licence is ElevenLabs, CC0 or CC-BY with a credit.
+- **Threat marks:** no layer reuses Bell, ShenJadeChime, BasinGong or the deflect mark.
+- **Loudness:** integrated LUFS within 2 of -18.
+- **Peak:** true peak at or under -3 dBTP.
+- **Onset:** each beat-tagged hit within 17 ms of its beat.
+
+It prints PASS or FAIL per check and exits 1 on any failure. Every stem must pass before an upload ask.
+
+**Results:**
+- `slam_v9.wav` fails the peak check: it was normalised to -1 dBFS before these targets existed.
+- `mix_slam.py` gained `--peak-db`. The default of -1 still reproduces v9 sample for sample.
+- `slam_v10.wav` is v9 with the master peak at -3.1 dBFS. It passes 5 of 5: -18.6 LUFS, -3.09 dBTP, and the crack onset 1 ms ahead of contact.
+- A recipe with faults injected (wrong sha, CC-BY-NC, a missing field, a BasinGong cue, contact 66 ms off) fails 3 of the 5 checks.
+
+**Not checked:**
+- Nobody has listened to v10. It is v9 2.1 dB quieter, with no other change.
+- The onset check times only the beat-tagged contact. The other layers' starts come from the recipe, not from measurement.
+
+**Commands:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/sfx_gate.py --libs <dir> outputs/research/sfx-auditions-2026-12/recipes/colossal_hammer_slam.json outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_v10.wav --impact-s 2.434
+```
+
+To render v10, give the slam folder plus `batch4c/F13_rock_scree_scatter_a.mp3` together as `--raw`:
+
+```
+mix_slam.py --beats work/styl-vfx/video/ink_slam_v8.beats.json --length 8.148 --grind --peak-db -3.1
+```

@@ -1,0 +1,342 @@
+{
+ "recipe": "ColossalHammer slam",
+ "version": 1,
+ "what": "Layer recipe for the ColossalHammer slam (BOSSES.md 5.4; AUDIO.md section 1), in the per-effect format of the creator's reference videos (docs/reference/creator-videos-2026-12-10/04_vfx_sfx_reverse.md 2a). It restates the v9 mix (slam_v9.json) as data.",
+ "clock": "seconds from contact (the impact beat); the game timeline starts the move at -1.80",
+ "beats": {
+  "windup_start": -1.8,
+  "dip": -0.15,
+  "impact": 0.0,
+  "crater_sink": 1.55,
+  "wave2": 2.23,
+  "settle_end": 3.7
+ },
+ "targets": {
+  "integrated_lufs": -18.0,
+  "lufs_tolerance": 2.0,
+  "true_peak_dbtp_max": -3.0,
+  "onset_tolerance_ms": 17
+ },
+ "mix_chain": [
+  {
+   "fx": "intake_drop",
+   "from": -0.15,
+   "to": -0.03,
+   "highpass_hz": 200,
+   "gain_db": -6
+  },
+  {
+   "fx": "tanh_saturate",
+   "drive": 1.8
+  },
+  {
+   "fx": "normalise_peak",
+   "dbfs": -3.0
+  }
+ ],
+ "render": "python -I outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/mix_slam.py --libs <dir> --raw outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer --impact assets/github/godot/impact_big.wav --beats <ink_slam_v8.beats.json> --length 8.148 --grind --peak-db -3.1 --out slam_v10.wav (the sink take is copied beside the others)",
+ "layers": [
+  {
+   "name": "gather",
+   "role": "windup",
+   "at": -1.75,
+   "gain_db": -6.0,
+   "jitter_ms": 0,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_gather_b.mp3",
+    "start": 0.0,
+    "dur": 1.6,
+    "sha256": "b18bb94ca718f7a32d10ea3614954c3e0decbba2fd10c4dbca0e03dbd9805475",
+    "generation_id": "zy8w26Ixp9QY2LwANXzM",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.15,
+     "out_s": 0.03
+    }
+   ],
+   "note": "forge anvil swell into a rising stone hum; cut at the dip"
+  },
+  {
+   "name": "crawl",
+   "role": "windup",
+   "at": -0.64,
+   "gain_db": -16.0,
+   "jitter_ms": 10,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_crawl_b.mp3",
+    "start": 0.0,
+    "dur": 0.49,
+    "sha256": "aacc5be678422e2cad97e37b4d9ce3373f348e1415e89ae3519c140aa87ed444",
+    "generation_id": "86X3h05avF22NrwOzq1u",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.02,
+     "out_s": 0.03
+    }
+   ],
+   "note": "ember sparks crawling over the floor"
+  },
+  {
+   "name": "whoosh",
+   "role": "riser",
+   "at": -0.48,
+   "gain_db": -9.0,
+   "jitter_ms": 0,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_whoosh_a.mp3",
+    "start": 0.0,
+    "dur": 0.33,
+    "sha256": "474f7703887f1ffcb492cdad2b5d4c900f59d54f9e85849a906eddef33060cd8",
+    "generation_id": "8mQhGDqJZJSFtNC4nCVp",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.03,
+     "out_s": 0.02
+    }
+   ],
+   "note": "hammer commit, peak near -0.2 s; the 0.15 s before contact stays near-silent below 200 Hz"
+  },
+  {
+   "name": "crack",
+   "role": "transient",
+   "at": -0.01,
+   "gain_db": -3.5,
+   "jitter_ms": 0,
+   "beat": "impact",
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_crack_c.mp3",
+    "start": 0.0,
+    "dur": null,
+    "sha256": "33dc805ef9c1caf4903ecf3c8ee1678432d31808f7cb81324106402f4406197e",
+    "generation_id": "109q0GJ2nLaFLBSThFr3",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.0,
+     "out_s": 0.08
+    }
+   ],
+   "note": "aged dark-bronze bell crack; must read through a 300 Hz high-pass"
+  },
+  {
+   "name": "boom",
+   "role": "body",
+   "at": -0.03,
+   "gain_db": -2.5,
+   "jitter_ms": 0,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_boom_a.mp3",
+    "start": 0.0,
+    "dur": null,
+    "sha256": "4c6e3b169378aa58eb0735731c68a59b4225c9c41b82978b7b2404312e279e06",
+    "generation_id": "3tfjRQG5hM3oCEm0K5ox",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.0,
+     "out_s": 0.15
+    }
+   ],
+   "note": "fractured stone sub boom"
+  },
+  {
+   "name": "impact_big",
+   "role": "body",
+   "at": 0.0,
+   "gain_db": -9.0,
+   "jitter_ms": 0,
+   "source": {
+    "file": "assets/github/godot/impact_big.wav",
+    "start": 0.0,
+    "dur": null,
+    "sha256": "8219eee486ec96b3de1b4eb5dfc7a10de47d4aa10927387b1df7a9de05b17cfc",
+    "licence": "CC0-1.0",
+    "credit": "FFeller (2020), Freesound 532873, via godot-demo-projects (assets/CREDITS.md)"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.0,
+     "out_s": 0.05
+    }
+   ],
+   "note": "extra contact punch"
+  },
+  {
+   "name": "wave",
+   "role": "tail",
+   "at": 0.1,
+   "gain_db": -8.0,
+   "jitter_ms": 20,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_wave_a.mp3",
+    "start": 0.0,
+    "dur": 2.65,
+    "sha256": "4a11039eccc04e641cacfc30a44f5e5d4568ba151e67d668dfed71e64ea09981",
+    "generation_id": "64Xx7CuHYRj74jJf0ugI",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.06,
+     "out_s": 0.45
+    }
+   ],
+   "note": "rock-ridge crackle rolling outward"
+  },
+  {
+   "name": "grind",
+   "role": "tail",
+   "at": 1.5,
+   "gain_db": -8.0,
+   "jitter_ms": 20,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_wave_c.mp3",
+    "start": 0.4,
+    "dur": 1.2,
+    "sha256": "7ae560f619c76d6d10cba59cdacd8166583e52861484c5691c1fcf5a6deb2c6b",
+    "generation_id": "vKhCuoTXywG5FPnWjxOu",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "lowpass",
+     "hz": 900,
+     "order": 4
+    },
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.15,
+     "out_s": 0.35
+    }
+   ],
+   "note": "heavy stone grind under the sinking crater shards"
+  },
+  {
+   "name": "sink",
+   "role": "tail",
+   "at": 1.55,
+   "gain_db": -20.0,
+   "jitter_ms": 20,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/batch4c/F13_rock_scree_scatter_a.mp3",
+    "start": 0.0,
+    "dur": 1.1,
+    "sha256": "9fa6eed58d0df268b717252dbe784444484e1eda97c740254c3778915ff42c6c",
+    "generation_id": "hS3N2e4x5L8XWp8mtLjN",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.1,
+     "out_s": 0.3
+    }
+   ],
+   "note": "crater shards sinking, clatter peaking as they finish"
+  },
+  {
+   "name": "crest",
+   "role": "tail",
+   "at": 2.05,
+   "gain_db": -5.0,
+   "jitter_ms": 0,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_wave_b.mp3",
+    "start": 0.0,
+    "dur": 0.95,
+    "sha256": "8259a89642919c554cd4d881428eed18f183db7ebf1d86c5b26d711201a29e2b",
+    "generation_id": "1AwBYfsGVM5y4ahxsju2",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.15,
+     "out_s": 0.4
+    }
+   ],
+   "note": "the wave front passes under the camera at +2.23 s"
+  },
+  {
+   "name": "settle",
+   "role": "tail",
+   "at": 2.4,
+   "gain_db": -7.0,
+   "jitter_ms": 30,
+   "source": {
+    "file": "outputs/research/sfx-auditions-2026-12/vfx/colossal_hammer/slam_settle_c.mp3",
+    "start": 0.0,
+    "dur": 1.3,
+    "sha256": "c0e8a02ad7a3f682b485dc8c081c67dc54e28399c2b7177de8653b897930c422",
+    "generation_id": "iT3NjQKwtQFc3IYIGUrj",
+    "licence": "ElevenLabs-generated",
+    "credit": "Generated for Asura's Path in the creator's ElevenLabs workspace (Starter plan), eleven_text_to_sound_v3, Dec 2026"
+   },
+   "chain": [
+    {
+     "fx": "peak_normalise"
+    },
+    {
+     "fx": "fade",
+     "in_s": 0.15,
+     "out_s": 0.6
+    }
+   ],
+   "note": "dust and cooling ember ticks, gone by +3.70 s"
+  }
+ ]
+}

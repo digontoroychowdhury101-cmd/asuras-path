@@ -28,11 +28,12 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
-                     "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/)")
+                     "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/); "
+                     "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -49,6 +50,8 @@ elif args.set == "wublink":
     FLOW = "tVW1WBRajhUavM1PFZns"  # generated 10 Dec 2026, 04:40-04:41 UTC
 elif args.set == "drust":
     FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 10 Dec 2026, 04:47 UTC
+elif args.set == "cairnsteps":
+    FLOW = "jts9ynV1rvu0cio9FnyU"  # generated 10 Dec 2026, 04:59 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -236,6 +239,14 @@ SOUNDS = {
     "Drust_Paw": dict(set="drust", cls="steps", label="Drust_Paw (SFX; padded paws on snow, claws on ice; 4 per walk cycle)", secs=0.5, infl=0.5, loop=False,
         prompt="One heavy padded paw of a huge beast pressing down onto packed snow with a soft crunch, and its claws clicking on ice. Single footstep. No voice, no music.",
         takes={'a': 'btHP0EXh1X1y10Yik63O', 'b': 'hBvA9AEuXFtmUM4xOqa0', 'c': 'R0hN5QpnHbeVirxOOVKl', 'd': 's0hxAbPkLMMXez76y0Ne'}),
+    # Cairn's Footfall steps, 10 Dec 2026, 15:59 AEDT (orchestrator: the Footfall-marker consumer; creator: the Titan's
+    # "steps should be heavy"). BOSS_SHEETS.md 4: a headstone set down, heel first, the slab settling after it.
+    "Cairn_Footfall": dict(set="cairnsteps", cls="hit", label="Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)", secs=1.0, infl=0.5, loop=False,
+        prompt="One footstep of a colossal stone giant: a huge headstone set down on rock, the heel lands first with a deep stone knock, the heavy slab settles a moment later with a grinding scrape, then a low ground thump fades. Slow, enormous, single step. No voice, no music.",
+        takes={"a": "lVf0qEUCPUz4gulHv24y", "b": "uAL3aJBkMoQMQQnI3ANK", "c": "bb12oMRBay4Wp4w23QqC"}),
+    "Cairn_FootfallRun": dict(set="cairnsteps", cls="hit", label="Cairn_FootfallRun (run: more thump, less settle)", secs=0.8, infl=0.5, loop=False,
+        prompt="One heavy running footstep of a colossal stone giant: a massive stone slab slammed down onto rock with a deep booming thump and a short crack of grit, little settle. Enormous weight, single step. No voice, no music.",
+        takes={"a": "GpKR9DqUiwRihPJe1Q24", "b": "K76P1FZjXQFVK3SrdXOF", "c": "zVXXRL4u1dZSlicyhHYf"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
