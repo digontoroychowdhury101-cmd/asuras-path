@@ -844,4 +844,22 @@ agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's bli
   - DeathblowCry b: usable once its growl tail is faded, which is the trim already planned.
   - PostureGroan V2: if the held take is a, agy calls it a whimpering yelp and wants it regenerated. V2 b is usable once its human layer is buried lower.
 
+**Rulings (Orchestrator, 11 Dec):**
+- **The 12 changes:** taken. Where the measurement and agy disagree on character (a stock dragon, a gong, a cartoon bloop, thinness), the ear wins. The "Was" column keeps each measured pick, so the Studio check can overturn one with evidence.
+- **Roar:** `Skarn_Roar_b_edit.ogg`, made with `scripts/roar_b_edit.py`. 600 Hz–1.5 kHz is scooped 5 dB. ThunderRing a's thunder roll is low-passed at 400 Hz and swells in 0.15 s ahead of the roar, fading out by 0.7 s. ChainGrind a sits 16 dB down under the roar. It is 2.06 s long, at -18.0 LUFS with a -6.0 dBFS peak.
+  - agy, pass 1: the unfiltered thunder sounded like a bright clap pasted on the front.
+  - agy, pass 2: ranked first. The swell "rolls convincingly in his throat", with a slight seam where the voice enters. The grind is audible but buried. The roar still leads with the creature over the weather, which is the regenerated roar's job. That is longer than the 1.6 s DescendingThunder window (a was already 1.83 s), so the Wyrm chat sets its clip offset. A regenerated roar waits for the boss batch.
+- **PostureGroan V2:** the held batch (`assets/SKARN_SFX_UPLOADED.json`, note) names no take, so it is **b** (`Skarn_PostureGroanV2_b.ogg`), with the human layer buried lower at upload time. No regeneration.
+- **DeathblowCry b:** stands, with the tail fade.
+- **WingSweepWhoosh:** waits on the Wyrm chat's w29j recording of a_phone, a and b, judged by agy. a and b need ids first.
+
+**New uploads that replace a live sound id** (each needs the creator's yes; every other §22 change is to sounds not yet uploaded):
+
+| Key | Live id (take) | Replacement file | Size |
+|---|---|---|---|
+| `Skarn_Roar` | 108733711007851 (a) | `auditions/skarn2/Skarn_Roar_b_edit.ogg` | 19,975 B, 2.06 s |
+| `Skarn_WingSweepWhoosh` | 129394466913284 (a_phone) | only if the Studio check picks a or b: `Skarn_WingSweepWhoosh_a.ogg` (11,346 B) or `_b.ogg` (11,822 B) | |
+
+`Skarn_WingBeatA` (take a) is unchanged.
+
 **Needs regenerating** (after the creator's answer; about 3 credits a second): Skarn Roar, Drust RoarWake b and Call b (neither is picked), Cairn Footfall b and FootfallRun b (not picked), and WuVanish a (replaced by b). Only the Roar matters; the rest are spare takes.
