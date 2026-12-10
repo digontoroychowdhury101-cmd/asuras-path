@@ -17,7 +17,8 @@ Lights.Spot = table.freeze({
 })
 Lights.Sconce = table.freeze({
 	Above = 14, Inset = 8, -- the light, 8 studs in from the hall's bound: further off the rock, its pool spreads wider and softer
-	Range = 44, Brightness = 1.5, Shadows = false, -- Studio 10 Dec: range 36 at brightness 2 drew hard-edged discs on the rock
+	Range = 44, Brightness = 4, Shadows = false, -- Studio 10 Dec: range 36 at brightness 2 drew hard-edged discs on the rock
+	-- 11 Dec: brightness 1.5 left the wall at luma 6; 4 lifts it to 16 with the floor pool at 85 (5 gave 20 but a flat bright floor).
 	Color = { 255, 170, 96 }, -- the arena braziers' firelight
 	-- The lantern hangs LanternBack studs nearer the wall than its light: at 2.4 studs, 4 studs off the rock, it did not read.
 	Lantern = "AsuraBrassLantern", LanternHeight = 5, LanternBack = 5,
