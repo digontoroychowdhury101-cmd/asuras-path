@@ -212,8 +212,14 @@ local ok, err = xpcall(function()
 				local at, from = #events, b.Root.Position
 				-- B's state and time into it at the cue, and the Light's own end (CharacterService AsuraIntent: seq:status:reason:tick)
 				local cuedIn = string.format("cued=%s+%.3f", b.Fighter.State, C.Now() - b.Fighter.StateStart)
-				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = b.LastSeq or 0 })
-				local live = untilTrue(function() return b.Fighter.State == "Active" and b.Fighter.Move ~= nil end, 0.6)
+				local seqBefore, startBefore = b.LastSeq or 0, b.Fighter.MoveStart
+				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = seqBefore })
+				-- Every frame on sim time: a 0.1 s poll can miss a light's ~33 ms active span (Codex, 11 Dec). A new MoveStart is a started move.
+				local live, deadline = false, C.Now() + 0.6
+				repeat
+					task.wait()
+					live = b.Fighter.MoveStart ~= startBefore and b.Fighter.Move ~= nil and b.Fighter.Move.Kind == "Light"
+				until live or C.Now() > deadline
 				local where = string.format("gap=%.1f moved=%.1f foe=%s", flatGap(a.Root.Position, b.Root.Position), flatGap(b.Root.Position, from), a.Fighter.State)
 				task.wait(0.5)
 				local result = if not live then "not started"
@@ -221,8 +227,12 @@ local ok, err = xpcall(function()
 					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
-				local intents = string.split(B:GetAttribute("AsuraIntent") or "", ";")
-				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where .. " " .. cuedIn .. " light=" .. intents[#intents])
+				-- The Light's own terminal: the first intent record past the seq B held at the cue (the client sends seqBefore + 1 or more).
+				local light = "none"
+				for _, record in string.split(B:GetAttribute("AsuraIntent") or "", ";") do
+					if (tonumber(string.match(record, "^(%d+):")) or 0) > seqBefore then light = record break end
+				end
+				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where .. " " .. cuedIn .. " light=" .. light)
 			else
 				task.wait(0.8)
 			end
