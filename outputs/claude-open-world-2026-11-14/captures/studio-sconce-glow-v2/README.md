@@ -62,3 +62,35 @@ about 5).
 
 The lantern glow window grab was not taken: computer-use access to Roblox Studio needs the creator's approval, and the
 request timed out. Data only: SconceLight7's LanternGlow is enabled and on screen at (973,452) in this camera.
+
+## Sconce proposal for the Underhall wall (11 Dec, 07:37 to 07:44, client-only, nothing saved)
+
+Same camera as pass 2 (eye -3895,166,-3410 toward -3883,167,-3378). Title gone, sheltered true. Each trial changed only the PointLights on the client; Fill and Spot stayed as committed. Boxes on the 1274x623 frame: wall 600,80..1200,400; floor pool 500,520..1100,620; dark above 0,0..250,300; wall between sconces 900,150..1000,330.
+
+| Trial | Wall | Between | Floor pool | Dark |
+|---|---|---|---|---|
+| Now: sconce 1.5, range 44 | 6.1 | 4.2 | 43.8 | 0.0 |
+| Sconce 2, fills 1.8 | 8.1 | 5.6 | 53.6 | 0.0 |
+| Sconce 2.5, range 60 | 10.4 | 7.3 | 62.7 | 1.5 |
+| Sconce 3, range 44 | 12.6 | 8.9 | 71.8 | 0.0 |
+| Sconce 4, range 44 | 16.1 | 11.5 | 84.9 | 0.0 |
+| Sconce 5, range 44 | 19.7 | 14.2 | 97.3 | 0.0 |
+
+- Proposal: sconce Brightness 5 (from 1.5), Range 44 unchanged, all 8 sconces lit. The wall reads at 19.7 and the strip between sconces at 14.2. The dark above stays at 0, and nothing clips (max 210).
+- Cost of the proposal: the floor pool rises from 43.8 to 97.3, so the floor-to-wall ratio falls from about 7:1 to about 5:1. The pools still read, but they are brighter.
+- What did not work:
+  - A longer range (60) spreads light and lifts the dark corner. It gains less wall per unit of floor than brightness does.
+  - Doubling the fills does almost nothing at this camera: all nine are at y 172, out of frame and above the wall band.
+- Flash rule: these are steady lights and are never switched during play, so EffectsPreference's transient cap (0.05 luminance change, ramps of at least 0.35 s) does not apply. Any later runtime toggle must ramp over at least 0.35 s.
+- Frame cost:
+  - The light count stays at 18, Shadows stays false on the sconces, and the range is unchanged, so the lit volume per light is the same. Brightness changes add no shadow maps.
+  - Frame time read 16.7 ms both before and at sconce 4. That is the 60 fps cap, so it shows no headroom difference either way.
+- Owner: UnderhallLights.luau is canon-world's (f1884e0d, d3a9d361, 00727b2b, 262c2e6d), so the change would land there only. The hall shell and terrain cut are OverworldService.buildUnderhall (landmark loop, Titan reviews); they do not change.
+- Sheet: underhall_sconce_proposal_side_by_side.jpg (now, 4, 5).
+
+## Lantern glow window grab (11 Dec): not possible by script on this PC
+
+- PrintWindow with PW_RENDERFULLCONTENT returns the Studio frame with a blank white viewport, in Edit and in Play.
+- A desktop BitBlt with Studio in front (foreground confirmed, 5 s wait) also reads pure white over the viewport (min and max 255). The viewport sits on a surface GDI cannot read.
+- video_capture plus the WinRT MediaComposition still (uh_glow_winrt_still.jpg) renders the hall, but like screen_capture it leaves out BillboardGuis. LanternGlow is a BillboardGui on the sconce attachment, so the glow is absent there too.
+- What is left: Windows.Graphics.Capture by HWND. It needs a Python WinRT package (not installed; installing it is a download) or a compiled helper. The other way is a creator-run screenshot.

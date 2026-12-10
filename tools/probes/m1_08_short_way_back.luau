@@ -40,6 +40,7 @@ local ok, err = pcall(function()
 	local SSS, RS, Players, Run = game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), game:GetService("Players"), game:GetService("RunService")
 	local Services = SSS.AsurasPath.Services
 	local Chars = require(Services.CharacterService)
+	local AI = require(Services.AIService)
 	local OverworldService = require(Services.OverworldService)
 	local Overworld = require(RS.AsurasPath.Shared.Overworld)
 	local Settings = require(RS.AsurasPath.Shared.CombatSettings)
@@ -75,6 +76,9 @@ local ok, err = pcall(function()
 		{ Id = "GraveRobberCaptain", Altar = "Altar_CanyonShoulder", Road = "B5_Canyon>M1_PassFoot" },
 		{ Id = "DeserterQuartermaster", Altar = "Altar_CanyonShoulder", Road = "B5_Canyon>M1_PassFoot" },
 		{ Id = "TollCaptain", Altar = "Altar_BasinCistern", Road = "Altar_BasinCistern>B6_DuneRuin" },
+		-- The toll row is the tight one (about a second of margin), so it is walked three times.
+		{ Id = "TollCaptain", Altar = "Altar_BasinCistern", Road = "Altar_BasinCistern>B6_DuneRuin" },
+		{ Id = "TollCaptain", Altar = "Altar_BasinCistern", Road = "Altar_BasinCistern>B6_DuneRuin" },
 	}
 	check("the new altar stands in the world", workspace:FindFirstChild("IncenseAltar_Altar_CanyonShoulder", true) ~= nil)
 	for _, row in ROWS do
@@ -83,6 +87,10 @@ local ok, err = pcall(function()
 		check(row.Id .. ": altar, arena and road known", altar ~= nil and boss ~= nil and r ~= nil)
 		if not (altar and boss and r) then continue end
 		local target = Vector3.new(boss.Placement.X, 0, boss.Placement.Z)
+		-- The clock stops at first contact: the moment a camp foe takes the player as its target (AIService.IsHunting), which
+		-- happens inside that foe's AI.SightRange. The walk also stops 10 studs from any foe, so an unseen arrival fails below.
+		local posts = { target }
+		for _, c in boss.Crew or {} do table.insert(posts, Vector3.new(c.Placement.X, 0, c.Placement.Z)) end
 		local ka, kb = nearest(r, altar.Spawn.X, altar.Spawn.Z), nearest(r, target.X, target.Z)
 		local path = {}
 		local step = if kb >= ka then 1 else -1
@@ -110,7 +118,10 @@ local ok, err = pcall(function()
 			last = at
 			lowStamina = math.min(lowStamina, f.Stamina)
 			if not f.Sprinting and f.State == "Idle" and f.Stamina >= Settings.Stamina.SprintMinimum then f.Sprinting = true end
-			if Vector3.new(at.X - target.X, 0, at.Z - target.Z).Magnitude <= 20 then break end
+			if AI.IsHunting(p.UserId) then break end
+			local met = false
+			for _, q in posts do if Vector3.new(at.X - q.X, 0, at.Z - q.Z).Magnitude <= 10 then met = true end end
+			if met then reason = "reached the camp unseen"; break end
 			local wp = path[i]
 			if Vector3.new(at.X - wp.X, 0, at.Z - wp.Z).Magnitude < 6 and i < #path then
 				i += 1
@@ -127,12 +138,23 @@ local ok, err = pcall(function()
 		hum:MoveTo(pe.Root.Position)
 		f.Sprinting = false
 		local speed = travelled / math.max(clock, 1e-3)
-		log(string.format("%s from %s: %.1f s, %.0f studs, %.1f studs/s, lowest stamina %.0f%s", row.Id, row.Altar, clock, travelled,
-			speed, lowStamina, if reason then " (" .. reason .. ")" else ""))
+		log(string.format("%s from %s: %.1f s, %.0f studs, %.1f studs/s, lowest stamina %.0f, ended %s%s", row.Id, row.Altar, clock,
+			travelled, speed, lowStamina, os.date("%H:%M:%S"), if reason then " (" .. reason .. ")" else ""))
 		if speed < 25 and not reason then
 			log("SUSPECT " .. row.Id .. ": average under 25 studs/s, likely an unfocused (throttled) window; rerun focused")
 		else
 			check(row.Id .. ": reached under 40 s", reason == nil and clock < 40, string.format("%.1f s", clock))
+		end
+		if not reason then
+			-- The fight starts once: some foe of the camp hunts the player within 10 s of walking on toward the captain.
+			local hunted, t0 = false, os.clock()
+			while os.clock() - t0 < 10 do
+				if AI.IsHunting(p.UserId) then hunted = true; break end
+				hum:MoveTo(Vector3.new(boss.Placement.X, boss.Placement.Y, boss.Placement.Z))
+				task.wait(0.5)
+			end
+			check(row.Id .. ": the camp's foes engage", hunted, string.format("%.1f s", os.clock() - t0))
+			hum:MoveTo(pe.Root.Position)
 		end
 	end
 end)

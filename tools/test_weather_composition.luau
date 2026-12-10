@@ -278,7 +278,15 @@ local roofHit = false
 local player = newInstance("Player")
 local workspaceFake = newInstance("Workspace")
 workspaceFake.GetServerTimeNow = function() return now end
-workspaceFake.Raycast = function() return if roofHit then { Instance = true } else nil end
+local rockAbove = nil -- studs of terrain ceiling over the player (halls cut into rock)
+workspaceFake.Terrain = newInstance("Terrain")
+workspaceFake.Raycast = function(_, _origin, direction, params)
+	if roofHit then return { Instance = true } end
+	if rockAbove and direction.Y >= rockAbove then
+		for _, i in params.FilterDescendantsInstances do if i.ClassName == "Terrain" then return { Instance = workspaceFake.Terrain } end end
+	end
+	return nil
+end
 workspaceFake.CurrentCamera = nil
 workspaceFake:SetAttribute("AsuraWorldEpoch", epoch)
 local shared = { Shared = { Overworld = "Overworld", EnvironmentProfiles = "EnvironmentProfiles", Wind = "Wind", EffectsPreference = "EffectsPreference", LandmarkLayout = "LandmarkLayout" },
@@ -348,6 +356,17 @@ roofHit = false
 weather:Sample()
 parts, emitters = counts(weather)
 check("leaving shelter brings the rain back", parts == 1 and emitters == 1 and player:GetAttribute("AsuraSheltered") == false)
+-- Rock overhead: the Underhall is cut into terrain with no tagged roof, and the forest's leaves fell inside it (11 Dec).
+rockAbove = 67
+weather:Sample()
+parts, emitters = counts(weather)
+check("rock 67 studs overhead (the Underhall ceiling) is cover: no rain, no leaves", parts == 0 and emitters == 0
+	and player:GetAttribute("AsuraSheltered") == true and weather.Rates.Leaves == 0)
+rockAbove = Weather.RockCover + 1
+weather:Sample()
+parts, emitters = counts(weather)
+check("rock beyond RockCover is open sky: the rain and the leaves come back", parts == 1 and emitters == 1 and weather.Rates.Leaves > 0)
+rockAbove = nil
 place(-9000, 150, -3000)
 weather:Sample()
 parts, emitters = counts(weather)
