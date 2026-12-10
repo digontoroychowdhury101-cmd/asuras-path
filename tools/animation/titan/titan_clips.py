@@ -342,48 +342,66 @@ def loop_track(length, pairs):
     return T(*keys)
 
 
-def gait_upper(L, k, side_first="L", arm=14.0):
-    """The upper body over one stride: the pelvis yaws its leading hip forward and rolls onto the stance side, the
-    chest counters, the arms swing with their own leg (a pace: his left fist hangs ahead of his left knee, so an
-    opposite swing would drive the knee through it; tools/blender/boss_import/phase_check.py), the head stays level.
-    k scales the whole sway (the run swings harder)."""
+def gait_upper(L, k, side_first="L", arm=14.0, abduct=0.0, lag=0.0):
+    """The upper body over one stride (creator 10 Dec: slow, heavy, arms sized to his proportions). The pelvis yaws its
+    leading hip forward and rolls down onto the stance side as the weight lands; the spine, then the chest, counter it a little later each (the
+    torso lags the hips, lag in stride phase); each contact folds the spine forward as the weight lands and the head
+    rides it level. The arms swing from the shoulder counter to the legs (the left arm back as the left foot lands),
+    trailing the shoulders by lag, the forearm and hand later still (LAG). The left fist hangs ahead of the left knee,
+    so the left arm swings `abduct` degrees out from the body and its fist passes outside the knee (fist to leg, joint
+    distance: walk 0.355 at t 0.17, run 0.33; the right fist has always run closer, 0.22). k scales the body's sway; arm is the shoulder swing, degrees."""
     yaw, roll = 7 * k, 3.5 * k
 
     def cyc(fn):
-        return loop_track(L, [(p, *fn(p)) for p in (0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875)])
+        return loop_track(L, [(p, *fn(p)) for p in [i / 16 for i in range(16)]])
 
     c = lambda p: math.cos(2 * math.pi * p)
+    sn = lambda p: math.sin(2 * math.pi * p)
     s2 = lambda p: math.sin(4 * math.pi * p)
+    a = lag + 0.04  # the shoulder swing trails the hips
     return {
-        "Hips": cyc(lambda p: (1.5 * k * s2(p + 0.1), roll * math.sin(2 * math.pi * p), -yaw * c(p))),
-        "Spine1": cyc(lambda p: (1.0 * k * s2(p + 0.15), -roll * 0.4 * math.sin(2 * math.pi * p), yaw * 0.45 * c(p))),
-        "Spine2": cyc(lambda p: (1.2 * k * s2(p + 0.2), -roll * 0.3 * math.sin(2 * math.pi * p), yaw * 0.35 * c(p))),
-        "Chest": cyc(lambda p: (0.8 * k * s2(p + 0.25), -roll * 0.3 * math.sin(2 * math.pi * p), yaw * 0.3 * c(p))),
-        "Neck": cyc(lambda p: (-1.5 * k * s2(p + 0.2), 0, -yaw * 0.3 * c(p))),
-        "Head": cyc(lambda p: (-1.8 * k * s2(p + 0.25), roll * 0.3 * math.sin(2 * math.pi * p), -yaw * 0.25 * c(p))),
-        "L_Clavicle": cyc(lambda p: (0, 0, -2 * k * c(p))),
-        "R_Clavicle": cyc(lambda p: (0, 0, -2 * k * c(p))),
-        "L_UpperArm": cyc(lambda p: (-arm * c(p), 0, 0)),
-        "R_UpperArm": cyc(lambda p: (arm * c(p), 0, 0)),
-        "L_Forearm": cyc(lambda p: (-arm * 0.45 * c(p) - 4 * k, 0, 0)),
-        "R_Forearm": cyc(lambda p: (arm * 0.45 * c(p) - 4 * k, 0, 0)),
+        "Hips": cyc(lambda p: (1.5 * k * s2(p + 0.1), roll * sn(p), -yaw * c(p))),
+        "Spine1": cyc(lambda p: (1.4 * k * s2(p + 0.1 - lag * 0.5), -roll * 0.4 * sn(p - lag * 0.5), yaw * 0.45 * c(p - lag * 0.5))),
+        "Spine2": cyc(lambda p: (1.6 * k * s2(p + 0.1 - lag), -roll * 0.3 * sn(p - lag), yaw * 0.4 * c(p - lag))),
+        "Chest": cyc(lambda p: (1.0 * k * s2(p + 0.1 - lag * 1.4), -roll * 0.3 * sn(p - lag * 1.4), yaw * 0.35 * c(p - lag * 1.4))),
+        "Neck": cyc(lambda p: (-1.8 * k * s2(p + 0.1 - lag * 1.6), 0, -yaw * 0.3 * c(p - lag * 1.6))),
+        "Head": cyc(lambda p: (-2.2 * k * s2(p + 0.1 - lag * 1.8), roll * 0.3 * sn(p - lag * 1.8), -yaw * 0.25 * c(p - lag * 1.8))),
+        "L_Clavicle": cyc(lambda p: (0, 0, 2 * k * c(p - a))),
+        "R_Clavicle": cyc(lambda p: (0, 0, 2 * k * c(p - a))),
+        "L_UpperArm": cyc(lambda p: (arm * c(p - a), -abduct - 0.25 * abduct * (1 + c(p - a)), 0)),
+        "R_UpperArm": cyc(lambda p: (-arm * c(p - a), 0, 0)),
+        "L_Forearm": cyc(lambda p: (arm * 0.4 * c(p - a - 0.05) - 4 * k, 0, 0)),
+        "R_Forearm": cyc(lambda p: (-arm * 0.4 * c(p - a - 0.05) - 4 * k, 0, 0)),
         "Column": cyc(lambda p: (1.5 * k * s2(p + 0.35), 0, 0)),
     }
 
 
-WALK = {"length": 1.3, "duty": 0.62, "speed": 0.53, "lift": 0.085, "heel": 18.0, "roll": 0.18, "toe_up": 8.0,
-        "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.055, "dip": 0.022, "dip_at": 0.08, "dip_w": 0.07,
-        "shift": STANCE}
-RUN = {"length": 0.92, "duty": 0.54, "speed": 0.94, "lift": 0.12, "heel": 24.0, "roll": 0.2, "toe_up": 10.0,
-       "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.10, "dip": 0.035, "dip_at": 0.07, "dip_w": 0.07,
-       "shift": STANCE}
-BACK = dict(WALK, length=1.4, vel=(0.0, -0.40), lift=0.07, heel=10.0, toe_up=4.0)  # he backs off, heavier
-STRAFE_SPEED = 0.38
-STRAFE = dict(WALK, length=1.3, duty=0.64, lift=0.07, heel=8.0, toe_up=3.0, crouch=0.06, phase={"L": 0.0, "R": 0.5})
-TURN_RATE = 75.0  # degrees a second at playback 1 (BossRigs.TurnRates.SlumberingTitan)
-TURN = {"length": 1.1, "duty": 0.56, "yaw_rate": TURN_RATE, "lift": 0.07, "heel": 8.0, "roll": 0.15, "toe_up": 4.0,
-        "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.04, "dip": 0.014, "dip_at": 0.08, "dip_w": 0.07,
-        "shift": STANCE}
+def body_sway(t, g):
+    """Root's sideways shift over a gait: the weight moves over the foot about to stand alone before the other lifts
+    (sway, rig units; lead, stride phase ahead of that foot's mid-stance). +x is his left."""
+    if not g.get("sway"):
+        return 0.0
+    p = (t / g["length"]) + g["phase"]["L"]
+    return g["sway"] * math.cos(2 * math.pi * (p - (g["duty"] / 2 - g.get("lead", 0.0))))
+
+
+# Mass pass (creator 10 Dec: "move slow ... his steps should be heavy"). A stride now takes twice as long and reaches
+# further: each foot stands 68% of a 2.6 s cycle, so both feet share the weight a long while; as a foot lands the hips
+# drop and the knee folds into it (dip), and the body has already shifted over the other foot before one lifts (sway).
+WALK = {"length": 2.6, "duty": 0.68, "speed": 0.33, "lift": 0.09, "heel": 16.0, "roll": 0.16, "toe_up": 6.0,
+        "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.07, "dip": 0.05, "dip_at": 0.07, "dip_w": 0.075,
+        "sway": 0.035, "lead": 0.08, "shift": STANCE}
+RUN = {"length": 1.6, "duty": 0.6, "speed": 0.62, "lift": 0.13, "heel": 19.0, "roll": 0.2, "toe_up": 9.0,
+       "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.11, "dip": 0.065, "dip_at": 0.07, "dip_w": 0.07,
+       "sway": 0.03, "lead": 0.06, "shift": STANCE}
+BACK = dict(WALK, length=2.8, vel=(0.0, -0.24), lift=0.075, heel=10.0, toe_up=4.0, dip=0.04)  # he backs off, heavier
+STRAFE_SPEED = 0.2
+STRAFE = dict(WALK, length=2.6, duty=0.7, lift=0.075, heel=8.0, toe_up=3.0, crouch=0.07, dip=0.04, sway=0.0,
+              phase={"L": 0.0, "R": 0.5})
+TURN_RATE = 45.0  # degrees a second at playback 1 (BossAnimationRules.TurnRates.SlumberingTitan)
+TURN = {"length": 2.2, "duty": 0.62, "yaw_rate": TURN_RATE, "lift": 0.09, "heel": 10.0, "roll": 0.15, "toe_up": 4.0,
+        "phase": {"L": 0.0, "R": 0.5}, "crouch": 0.06, "dip": 0.04, "dip_at": 0.07, "dip_w": 0.075,
+        "sway": 0.03, "lead": 0.08, "shift": STANCE}
 
 
 def strafe_spec(sign):
@@ -391,33 +409,39 @@ def strafe_spec(sign):
     # and the feet never cross; he leans a little into the travel and looks where he is going.
     g = dict(STRAFE, vel=(-STRAFE_SPEED * sign, 0.0))
     L = g["length"]
-    tracks = gait_upper(L, 0.5, arm=4.0)
+    tracks = gait_upper(L, 0.5, arm=4.0, abduct=6.0, lag=0.05)
     for b, f in (("Hips", 1.0), ("Spine2", 0.6), ("Chest", 0.4)):
         tracks[b] = [(t, (v[0], v[1] - 3 * f * sign, v[2]), e) for t, v, e in tracks[b]]
     for b, f in (("Neck", 0.5), ("Head", 0.8)):
         tracks[b] = [(t, (v[0], v[1], v[2] + 8 * f * sign), e) for t, v, e in tracks[b]]
     return {"length": L, "loop": True, "priority": "Movement", "contacts": [], "tracks": tracks, "gait": g,
-            "root": lambda t: np.array([0.0, 0.0, contact_dip(t, g)])}
+            "root": lambda t: np.array([body_sway(t, g), 0.0, contact_dip(t, g)])}
 
 
-def walk_spec(g, k, arm, lean):
-    tracks = gait_upper(g["length"], k, arm=arm)
+HEAD_HANG = 9.0  # degrees the sleepwalker's head hangs forward while he moves, shared by neck (0.4) and head (0.6)
+
+
+def walk_spec(g, k, arm, lean, abduct=10.0):
+    tracks = gait_upper(g["length"], k, arm=arm, abduct=abduct, lag=0.05)
     tracks["Spine1"] = [(t, (v[0] + lean * 0.4, v[1], v[2]), e) for t, v, e in tracks["Spine1"]]
     tracks["Spine2"] = [(t, (v[0] + lean * 0.4, v[1], v[2]), e) for t, v, e in tracks["Spine2"]]
-    tracks["Head"] = [(t, (v[0] - lean * 0.6, v[1], v[2]), e) for t, v, e in tracks["Head"]]
+    # the sleepwalker's lowered head (BOSS_SHEETS 4, kept by the orchestrator's 10 Dec ruling): neck and head hang forward
+    tracks["Neck"] = [(t, (v[0] + HEAD_HANG * 0.4, v[1], v[2]), e) for t, v, e in tracks["Neck"]]
+    tracks["Head"] = [(t, (v[0] - lean * 0.6 + HEAD_HANG * 0.6, v[1], v[2]), e) for t, v, e in tracks["Head"]]
     return {"length": g["length"], "loop": True, "priority": "Movement", "contacts": [], "tracks": tracks,
-            "gait": g, "root": lambda t: np.array([0.0, 0.0, contact_dip(t, g)])}
+            "gait": g, "root": lambda t: np.array([body_sway(t, g), 0.0, contact_dip(t, g)])}
 
 
 def turn_spec(sign):
     g = dict(TURN, yaw_rate=TURN_RATE * sign)
     L = g["length"]
-    tracks = gait_upper(L, 0.6, arm=6.0)
+    tracks = gait_upper(L, 0.6, arm=6.0, abduct=6.0, lag=0.05)
     lead = 6 * sign  # the chest and head lead into the turn: he looks where he is going
     for b, f in (("Spine2", 0.5), ("Chest", 0.6), ("Neck", 0.8), ("Head", 1.2)):
-        tracks[b] = [(t, (v[0], v[1], v[2] + lead * f), e) for t, v, e in tracks[b]]
+        hang = HEAD_HANG * {"Neck": 0.4, "Head": 0.6}.get(b, 0.0)
+        tracks[b] = [(t, (v[0] + hang, v[1], v[2] + lead * f), e) for t, v, e in tracks[b]]
     return {"length": L, "loop": True, "priority": "Movement", "contacts": [], "tracks": tracks, "gait": g,
-            "root": lambda t: np.array([0.0, 0.0, contact_dip(t, g)])}
+            "root": lambda t: np.array([body_sway(t, g), 0.0, contact_dip(t, g)])}
 
 
 def idle_spec():
@@ -603,6 +627,107 @@ def magma_wake_spec():
             }}
 
 
+def hit_spec(side):
+    # A light blow, taken the way a colossus takes it (orchestrator 10 Dec: a small flinch of the struck side, the head
+    # turning toward the blow, no stagger and no foot movement; BOSS_SHEETS 4: the sleepwalker reacts late). Nothing
+    # moves for 0.08 s; then the struck side jerks away (fast out, "o") by 0.3, the head comes round toward the blow a
+    # beat behind it (0.45), the body sinks a hair onto its knees, rebounds a little past rest (0.6) and settles by 1.1.
+    # side: where the blow came from (BossAnimationRules.hitAction): Front, Back, Left or Right. Positive yaw turns him
+    # to his left; positive spine pitch folds him forward; positive head pitch drops the chin.
+    L, c = 1.1, -STANCE_CROUCH
+    # (spine pitch, spine yaw, head pitch, head yaw, L shrug, R shrug)
+    pose = {"Front": (-3.0, 0.0, 6.0, 0.0, -3.0, 3.0), "Back": (3.5, 3.0, -2.0, 16.0, 0.0, 0.0),
+            "Left": (0.5, 5.0, 2.0, 14.0, -7.0, 0.0), "Right": (0.5, -5.0, 2.0, -14.0, 0.0, 7.0)}[side]
+    sp, sy, hp, hy, ls, rs = pose
+
+    def flinch(p, y, r=0.0, peak=0.3):
+        return T((0, *Z3), (0.08, *Z3), (peak, p, r, y, "o"), (0.6, -0.2 * p, -0.2 * r, -0.2 * y), (L, *Z3))
+
+    def late(p, y):
+        return T((0, *Z3), (0.14, *Z3), (0.45, p, 0, y, "o"), (0.75, p * 0.3, 0, y * 0.4), (L, *Z3))
+    struck_arm = {"Left": "L_UpperArm", "Right": "R_UpperArm"}.get(side)
+    tracks = {
+        "Hips": flinch(sp * 0.3, sy * 0.3),
+        "Spine1": flinch(sp * 0.5, sy * 0.4),
+        "Spine2": flinch(sp * 0.7, sy * 0.5),
+        "Chest": flinch(sp * 0.6, sy * 0.4),
+        "Neck": late(hp * 0.4, hy * 0.4),
+        "Head": late(hp * 0.6, hy * 0.6),
+        "L_Clavicle": flinch(0, 0, ls),
+        "R_Clavicle": flinch(0, 0, rs),
+        "L_Forearm": flinch(-4.0 if side in ("Front", "Left") else -1.5, 0),
+        "R_Forearm": flinch(-4.0 if side in ("Front", "Right") else -1.5, 0),
+        "Column": T((0, *Z3), (0.2, *Z3), (0.5, 3, 0, 0, "o"), (0.8, -1, 0, 0), (L, *Z3)),
+    }
+    if struck_arm:  # the struck arm swings back from the shoulder, its forearm trailing
+        tracks[struck_arm] = flinch(5.0, 0)
+    return {"length": L, "loop": False, "priority": "Action2", "contacts": [], "plant": planted_rest(), "carry": CARRY_DEFAULT + 4,
+            "root": root_track([(0, 0, 0, c), (0.08, 0, 0, c), (0.32, 0, 0, c - 0.018, "o"), (0.6, 0, 0, c + 0.004), (L, 0, 0, c)], L),
+            "tracks": tracks}
+
+
+def guard_hands():
+    # fists up before his face, the long right forearm across the front (inside both arms' reach)
+    return (0.12, -0.62, 0.42), (-0.20, -0.58, 0.28)
+
+
+def guard_tracks(L, curl=1.0):
+    breath = lambda a: loop_track(L, [(0.0, a * curl, 0, 0), (0.5, a * curl + 0.8, 0, 0)])
+    return {"Hips": loop_track(L, [(0.0, 4, 0, 0), (0.5, 4.5, 0, 0)]), "Spine1": breath(5), "Spine2": breath(6), "Chest": breath(4),
+            "Neck": loop_track(L, [(0.0, 8, 0, 0), (0.5, 9, 0, 0)]), "Head": loop_track(L, [(0.0, 10, 0, -3), (0.5, 11, 0, 3)]),
+            "L_Fingers": loop_track(L, [(0.0, 40, 0, 0), (0.5, 40, 0, 0)]), "R_Fingers": loop_track(L, [(0.0, 40, 0, 0), (0.5, 40, 0, 0)])}
+
+
+def guard_loop_spec():
+    # His guard (Blocking): he hunches behind both fists raised before his face, the knees give a little more and the head
+    # ducks; a slow breath moves the fists. A colossus does not dance in guard: the feet stay where they stood.
+    L, c = 3.0, -STANCE_CROUCH - 0.05
+    gl, gr = guard_hands()
+    hand = lambda g, a: T((0, *g), (L * 0.5, g[0], g[1] + a, g[2] + a), (L, *g))
+    return {"length": L, "loop": True, "priority": "Action", "contacts": [], "plant": planted_rest(),
+            "root": lambda t: np.array([0.0, 0.0, c - 0.006 * (0.5 - 0.5 * math.cos(2 * math.pi * t / L))]),
+            "hands": {"L": hand(gl, 0.008), "R": hand(gr, 0.01)}, "tracks": guard_tracks(L)}
+
+
+def guard_hit_spec():
+    # A blow on his guard (Blockstun or Deflecting): the fists are driven back toward his face, the chest rocks back and
+    # the knees take it (late, as he reacts late), then he settles into the guard again by 0.7.
+    L, c = 0.7, -STANCE_CROUCH - 0.05
+    gl, gr = guard_hands()
+    hit = lambda g: T((0, *g), (0.05, *g), (0.18, g[0], g[1] + 0.06, g[2] + 0.02, "o"), (0.4, g[0], g[1] - 0.01, g[2]), (L, *g))
+    tr = guard_tracks(L)
+    jolt = lambda base, d: T((0, base, 0, 0), (0.05, base, 0, 0), (0.18, base + d, 0, 0, "o"), (0.4, base - 0.25 * d, 0, 0), (L, base, 0, 0))
+    tr.update({"Spine1": jolt(5, -3), "Spine2": jolt(6, -4), "Chest": jolt(4, -3), "Neck": jolt(8, -3), "Head": jolt(10, -5)})
+    return {"length": L, "loop": False, "priority": "Action2", "contacts": [], "plant": planted_rest(),
+            "root": root_track([(0, 0, 0, c), (0.05, 0, 0, c), (0.2, 0, 0, c - 0.025, "o"), (0.45, 0, 0, c + 0.004), (L, 0, 0, c)], L),
+            "hands": {"L": hit(gl), "R": hit(gr)}, "tracks": tr}
+
+
+def deathblow_spec():
+    # The deathblow (DeathblowVictim, 1.6 s on the server; it lands while he kneels in PostureBreak's hold, from the
+    # front): the blow throws his head and chest up (0.15), then he slumps lower than the break, the propping fist
+    # buckling, and hangs there (0.6-1.6). If he lives he hauls himself up by 2.4; if not, Death takes over.
+    L, c = 2.4, -STANCE_CROUCH
+    r, l = hand_rest("R"), hand_rest("L")
+    prop = (-0.46, -0.42, HAND_PLANT)
+    lk = (l[0] - 0.02, l[1] - 0.12, l[2] - 0.26)
+    heel = T((0, 34, 0, 0), (1.6, 34, 0, 0), (2.4, *Z3))
+    knee = lambda d0, d1, d2: T((0, d0, 0, 0), (0.15, d1, 0, 0, "o"), (0.6, d2, 0, 0), (1.6, d2, 0, 0), (2.4, *Z3))
+    return {"length": L, "loop": False, "priority": "Action4", "contacts": [], "limits": {"L_Thigh": 95, "R_Thigh": 95},
+            "feet": {"L": (stance_track("L", [(0, 0, 0, 0)]), heel), "R": (stance_track("R", [(0, 0, 0, 0)]), heel)},
+            "root": root_track([(0, 0, -0.03, c - 0.26), (0.15, 0, 0.0, c - 0.24, "o"), (0.6, 0, -0.035, c - 0.30), (1.6, 0, -0.035, c - 0.30),
+                                (2.4, 0, 0, c)], L),
+            "hands": {"R": T((0, *prop), (0.15, prop[0], prop[1] + 0.02, prop[2] + 0.02, "o"), (0.6, prop[0], prop[1] - 0.02, prop[2]),
+                             (1.6, prop[0], prop[1] - 0.02, prop[2]), (2.4, *r)),
+                      "L": T((0, *lk), (0.15, lk[0], lk[1] + 0.06, lk[2] + 0.06, "o"), (0.6, lk[0], lk[1] - 0.02, lk[2] - 0.04), (1.6, lk[0], lk[1] - 0.02, lk[2] - 0.04), (2.4, *l))},
+            "tracks": {
+                "Hips": knee(13, 8, 16), "Spine1": knee(10, 4, 14), "Spine2": knee(10, 3, 14), "Chest": T((0, 6, 0, -3), (0.15, 0, 0, 0, "o"), (0.6, 9, 0, -2), (1.6, 9, 0, -2), (2.4, *Z3)),
+                "Neck": knee(12, 2, 18), "Head": T((0, 16, 0, 0), (0.15, 0, 0, 2, "o"), (0.6, 24, 0, -3), (1.1, 23, 0, 3), (1.6, 24, 0, 0), (2.4, *Z3)),
+                "R_Fingers": T((0, 40, 0, 0), (1.8, 40, 0, 0), (2.4, *Z3)),
+                "Column": T((0, 5, 0, 0), (0.2, -4, 0, 0, "o"), (0.7, 7, 0, 0), (2.4, *Z3)),
+            }}
+
+
 TUCK = 62.0  # heel-up pitch of a kneeling foot: the toes stay flat on the ground, the heel stands over them
 
 
@@ -672,16 +797,73 @@ KNEEL_TWIST = 22.0  # degrees the knees turn in about the hip-to-ankle line, so 
 
 # Clips whose arm swing, lean or shoulder drop takes a fist lower than the idle's carry it (degrees of elbow flex; the
 # smallest that leaves the knuckles 0.02 clear, matched in pairs so a strafe or turn either way looks the same).
-CARRY = {"WalkForward": 32.0, "WalkBackward": 32.0, "RunForward": 44.0, "StrafeLeft": 34.0, "StrafeRight": 34.0,
-         "TurnLeft": 26.0, "TurnRight": 26.0, "WorldTremor": 26.0}
+CARRY = {"WalkForward": 42.0, "WalkBackward": 34.0, "RunForward": 54.0, "StrafeLeft": 38.0, "StrafeRight": 38.0,
+         "TurnLeft": 34.0, "TurnRight": 34.0, "WorldTremor": 26.0}
+
+
+def footfalls(g):
+    """Each foot's touch-down in a looping gait, as (time, "Footfall", side) markers: the client's cue for a heavy step
+    sound, dust and a small camera shake (creator 10 Dec)."""
+    L = g["length"]
+    # a marker at time 0 may not fire on a loop's wrap, so a touch-down at 0 is marked one frame later
+    return sorted((max(round(((-g["phase"][s]) % 1.0) * L, 6), round(1 / FPS, 6)), "Footfall", s) for s in ("L", "R"))
+
+
+def monotone(xs, ys):
+    """A smooth increasing map through (xs, ys) (Fritsch-Carlson monotone cubic), extended linearly past the ends."""
+    xs, ys = np.array(xs, float), np.array(ys, float)
+    d = np.diff(ys) / np.diff(xs)
+    m = np.concatenate([[d[0]], (d[:-1] + d[1:]) / 2, [d[-1]]])
+    for i in range(len(d)):
+        if d[i] == 0:
+            m[i] = m[i + 1] = 0.0
+        else:
+            a, b = m[i] / d[i], m[i + 1] / d[i]
+            if a * a + b * b > 9:
+                k = 3 / math.sqrt(a * a + b * b)
+                m[i], m[i + 1] = k * a * d[i], k * b * d[i]
+
+    def f(x):
+        if x <= xs[0]:
+            return float(ys[0] + m[0] * (x - xs[0]))
+        if x >= xs[-1]:
+            return float(ys[-1] + m[-1] * (x - xs[-1]))
+        i = int(np.searchsorted(xs, x) - 1)
+        h = xs[i + 1] - xs[i]
+        u = (x - xs[i]) / h
+        h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+        return float(h00 * ys[i] + h10 * h * m[i] + h01 * ys[i + 1] + h11 * h * m[i + 1])
+    return f
+
+
+# Mass pass on the attacks (creator 10 Dec: slow, heavy, nothing snaps). Each attack keeps its poses and is retimed:
+# old clip times -> new, the windup and its held read stretched, the blow itself near its old speed, the recovery
+# slowed. Contacts move with it, so Combat's windups move too (BossAnimationRules.Contacts, Attacks.Titan).
+RETIME = {
+    "Strike": ([0, 0.62, 0.72, 0.9, 1.3, 2.0], [0, 1.05, 1.27, 1.47, 2.05, 3.0]),
+    "WorldTremor": ([0, 1.15, 1.3, 1.5, 1.85, 2.4, 2.48, 2.65, 3.7], [0, 1.7, 1.95, 2.15, 2.75, 3.4, 3.55, 3.75, 5.1]),
+    "CryptHand": ([0, 1.25, 1.6, 2.4, 3.2], [0, 1.85, 2.25, 3.25, 4.3]),
+    "MagmaWake": ([0, 1.55, 1.72, 2.0, 2.9, 3.8], [0, 2.1, 2.35, 2.65, 3.75, 5.0]),
+}
+
+
+def retime(spec, old, new):
+    assert abs(old[-1] - spec["length"]) < 1e-9, "a RETIME row must end at the clip's authored length"
+    back = monotone(new, old)  # the warp runs new time -> old clip time
+    spec = dict(spec, length=new[-1], warp=back)
+    fwd = monotone(old, new)
+    spec["contacts"] = [round(fwd(c), 4) for c in spec["contacts"]]
+    if "airborne" in spec:
+        spec["airborne"] = tuple(round(fwd(c), 4) for c in spec["airborne"])
+    return spec
 
 
 def clip_specs():
     specs = {
         "Idle": idle_spec(),
-        "WalkForward": walk_spec(WALK, 1.0, 13.0, 2.0),
-        "RunForward": walk_spec(RUN, 1.5, 22.0, 9.0),
-        "WalkBackward": walk_spec(BACK, 0.8, 8.0, -3.0),
+        "WalkForward": walk_spec(WALK, 1.3, 16.0, 3.0),
+        "RunForward": walk_spec(RUN, 1.7, 24.0, 9.0, abduct=14.0),
+        "WalkBackward": walk_spec(BACK, 1.0, 9.0, -3.0),
         "StrafeLeft": strafe_spec(1),
         "StrafeRight": strafe_spec(-1),
         "TurnLeft": turn_spec(1),
@@ -692,9 +874,21 @@ def clip_specs():
         "MagmaWake": magma_wake_spec(),
         "PostureBreak": posture_break_spec(),
         "Death": death_spec(),
+        "HitLightFront": hit_spec("Front"),
+        "HitLightBack": hit_spec("Back"),
+        "HitLightLeft": hit_spec("Left"),
+        "HitLightRight": hit_spec("Right"),
+        "GuardLoop": guard_loop_spec(),
+        "GuardHit": guard_hit_spec(),
+        "DeathblowVictim": deathblow_spec(),
     }
+    for name, (old, new) in RETIME.items():
+        specs[name] = retime(specs[name], old, new)
+    specs["RunForward"]["limits"] = {"R_Foot": 66}  # his long right leg rolls the heel high off a heavy plant
     for name, spec in specs.items():
         spec.setdefault("carry", CARRY.get(name, CARRY_DEFAULT))
+        if "gait" in spec:
+            spec.setdefault("markers", footfalls(spec["gait"]))
     return specs
 
 
@@ -722,6 +916,10 @@ def carry_fists(own, spec):
 def frame_pose(spec, t, lagged=True):
     """Every bone's own turn and Root's offset at time t, legs and hands solved."""
     R = rig()
+    if "warp" in spec:  # a retimed clip samples its authored poses at the warped time
+        t = spec["warp"](t)
+        spec = dict(spec, length=spec["warp"](spec["length"]))
+        spec.pop("warp")
     L, loop = spec["length"], spec["loop"]
     own = {}
     for b in R["order"]:
@@ -761,7 +959,7 @@ def bake(spec):
     L, loop = spec["length"], spec["loop"]
     n = int(round(L * FPS)) + 1
     times = [min(i / FPS, L) for i in range(n)]
-    for c in spec["contacts"]:
+    for c in list(spec["contacts"]) + [m[0] for m in spec.get("markers", [])]:
         if all(abs(c - x) > 1e-6 for x in times):
             times.append(c)
     times.sort()
@@ -863,7 +1061,7 @@ def write(name, spec, frames, out):
     if moves_root and "Root" not in moving:
         moving.insert(0, "Root")
     data = {"name": name, "length": spec["length"], "loop": spec["loop"], "priority": spec["priority"],
-            "contacts": spec["contacts"], "fps": FPS, "bones": moving, "studs_per_unit": STUDS_PER_UNIT,
+            "contacts": spec["contacts"], "markers": [{"t": m[0], "name": m[1], "value": m[2]} for m in spec.get("markers", [])], "fps": FPS, "bones": moving, "studs_per_unit": STUDS_PER_UNIT,
             "rate": round(float(np.linalg.norm(ground_vel(spec["gait"]))) * STUDS_PER_UNIT, 4) if "gait" in spec else None,
             "turn_rate": spec["gait"].get("yaw_rate") if "gait" in spec else None,
             "frames": [{"t": f["t"], "q": {b: [round(float(x), 6) for x in quat(f["basis"][b])] for b in moving},

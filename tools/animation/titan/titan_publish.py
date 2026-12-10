@@ -36,10 +36,17 @@ local function pose(spec, parent)
 	for _, child in spec[3] do pose(child, p) end
 	p.Parent = parent
 end
+local MARKS = 0
 for _, f in FRAMES do
 	local k = Instance.new("Keyframe")
 	k.Time = f[1]
 	pose(f[2], k)
+	for _, m in f[3] or {} do
+		local mk = Instance.new("KeyframeMarker")
+		mk.Name, mk.Value = m[1], m[2]
+		mk.Parent = k
+		MARKS += 1
+	end
 	k.Parent = seq
 end
 """
@@ -51,9 +58,13 @@ end)
 if not ok then return { error = tostring(result) } end
 if result ~= Enum.CreateAssetResult.Success then return { error = tostring(result) } end
 local back = game:GetService("KeyframeSequenceProvider"):GetKeyframeSequenceAsync("rbxassetid://" .. id)
-local last = 0
-for _, k in back:GetKeyframes() do last = math.max(last, k.Time) end
-return { name = seq.Name, id = id, keyframes = #back:GetKeyframes(), sent = #FRAMES, length = last, loop = back.Loop, priority = tostring(back.Priority) }
+local last, marks = 0, 0
+for _, k in back:GetKeyframes() do
+	last = math.max(last, k.Time)
+	marks += #k:GetMarkers()
+end
+return { name = seq.Name, id = id, keyframes = #back:GetKeyframes(), sent = #FRAMES, length = last, loop = back.Loop, priority = tostring(back.Priority),
+	markers = marks, markers_sent = MARKS }
 """
 
 
@@ -72,7 +83,10 @@ def script(name):
     props = seq.find("Properties")
     loop = props.find("bool[@name='Loop']").text == "true"
     priority = int(props.find("token[@name='Priority']").text)
-    frames = ["{%.5f,%s}" % (float(kf.find("Properties/float[@name='Time']").text), pose_lua(kf.find("Item[@class='Pose']")))
+    def marks(kf):
+        return ",".join('{"%s","%s"}' % (m.find("Properties/string[@name='Name']").text, m.find("Properties/string[@name='Value']").text)
+                        for m in kf.findall("Item[@class='KeyframeMarker']"))
+    frames = ["{%.5f,%s,{%s}}" % (float(kf.find("Properties/float[@name='Time']").text), pose_lua(kf.find("Item[@class='Pose']")), marks(kf))
               for kf in seq.findall("Item[@class='Keyframe']")]
     return BUILD % (",".join(frames), name, "true" if loop else "false", priority) + PUBLISH
 
@@ -92,7 +106,8 @@ def publish(studio, wanted):
                 result = json.loads(text[text.index("{"):text.rindex("}") + 1])
             except ValueError:
                 result = {"error": text[:300]}
-            if not ok or "error" in result or result.get("keyframes") != result.get("sent"):
+            if not ok or "error" in result or result.get("keyframes") != result.get("sent") \
+                    or result.get("markers", 0) != result.get("markers_sent", 0):
                 failed += 1
                 print("FAIL", name, result)
                 continue

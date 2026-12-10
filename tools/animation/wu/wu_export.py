@@ -7,7 +7,8 @@ MeshPart, then RootPart, as Studio item 24a measured), then her bone hierarchy f
 and any bone the clip leaves at rest, is written with Weight 0, which Roblox treats as an unkeyed joint (jianlib.py's
 measured note), so the clip drives only the bones it moves. Poses are rotation only (tools/test_animation_rigidity.py).
 Keys are the 30 fps bake thinned where linear slerp between the kept keys stays within TOL_DEG of every bone; contact
-frames are always kept. The file names are the AsuraBossAnimations keys: SovereignWu_P<n>_<Clip>.rbxmx.
+frames are always kept. The Root bone may also carry a position ("p" in the bake: her float's rise and drift), kept within
+TOL_POS rig units. The file names are the AsuraBossAnimations keys: SovereignWu_P<n>_<Clip>.rbxmx.
 """
 import json
 import math
@@ -21,6 +22,7 @@ BAKE = ROOT / "work" / "wu_anim" / "bake"
 OUT = ROOT / "assets" / "animations" / "sovereign_wu"
 PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4, "Action4": 5, "Core": 1000}
 TOL_DEG = 0.2
+TOL_POS = 0.002  # rig units; the stud scale is measured in Studio (TRAVEL_CLIPS.md)
 LOOK = "SovereignWu"
 _ref = [0]
 
@@ -70,6 +72,10 @@ def thin(frames, bones, keep_times):
                     if qangle(slerp(frames[i]["q"][b], frames[j]["q"][b], u), np.array(frames[k]["q"][b])) > TOL_DEG:
                         ok = False
                         break
+                if ok and "p" in frames[k]:
+                    lerp = np.array(frames[i]["p"]) * (1 - u) + np.array(frames[j]["p"]) * u
+                    if np.abs(lerp - np.array(frames[k]["p"])).max() > TOL_POS:
+                        ok = False
                 if not ok:
                     break
             if not ok:
@@ -80,8 +86,8 @@ def thin(frames, bones, keep_times):
     return sorted(set(keep + [n - 1]))
 
 
-def cframe(R):
-    vals = [0.0, 0.0, 0.0] + [R[i, j] for i in range(3) for j in range(3)]
+def cframe(R, p=(0.0, 0.0, 0.0)):
+    vals = [float(x) for x in p] + [R[i, j] for i in range(3) for j in range(3)]
     tags = ["X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"]
     return "".join("<%s>%.6f</%s>" % (t, 0.0 if abs(x) < 5e-7 else x, t) for t, x in zip(tags, vals))
 
@@ -90,11 +96,12 @@ def pose_xml(name, children, frame, moving, indent):
     pad = "\t" * indent
     keyed = name in moving
     R = qmat(frame["q"][name]) if keyed else np.eye(3)
+    p = frame["p"] if keyed and name == "Root" and "p" in frame else (0.0, 0.0, 0.0)
     kids = "".join(pose_xml(k, children, frame, moving, indent + 1) for k in children.get(name, []))
     return ('%s<Item class="Pose" referent="%s"><Properties><string name="Name">%s</string>'
             '<CoordinateFrame name="CFrame">%s</CoordinateFrame><float name="Weight">%d</float>'
             '<token name="EasingStyle">0</token><token name="EasingDirection">0</token></Properties>\n%s%s</Item>\n'
-            % (pad, ref(), name, cframe(R), 1 if keyed else 0, kids, pad))
+            % (pad, ref(), name, cframe(R, p), 1 if keyed else 0, kids, pad))
 
 
 def tree(phase, moving, lead):

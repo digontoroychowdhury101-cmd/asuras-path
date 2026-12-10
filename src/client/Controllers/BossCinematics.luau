@@ -62,8 +62,18 @@ function Cinematics.begin(camera: Camera, state: WorldState.WorldState, id: numb
 	attachPair(shot, state)
 	return shot
 end
--- Two fighters in one frame: the camera stands in front of the lead (Zhao), back far enough that both bodies,
--- head to foot, fit the 56-degree shot, and looks at the point between them. Returns (view, target).
+-- Two fighters in one frame: the camera stands in front of the lead (Zhao), as close as both bodies, head to foot,
+-- still fit the 56-degree shot (any 4:3 to 21:9 screen), and looks at the point between them. Returns (view, target).
+local function fits(camera: CFrame, points: { Vector3 }, span: number): boolean
+	for _, p in points do
+		for _, q in { p + Vector3.new(0, span * 0.75, 0), p - Vector3.new(0, 3, 0) } do
+			local o = camera:PointToObjectSpace(q)
+			local ahead = -o.Z
+			if ahead <= 0 or math.atan(math.abs(o.X) / ahead) > math.rad(34) or math.atan(math.abs(o.Y) / ahead) > math.rad(23) then return false end
+		end
+	end
+	return true
+end
 function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number): (Vector3, Vector3)
 	local centre = Vector3.zero
 	for _, p in points do centre += p end
@@ -72,7 +82,15 @@ function Cinematics.pairFrame(lead: CFrame, points: { Vector3 }, span: number): 
 	for _, p in points do far = math.max(far, Vector3.new(p.X - centre.X, 0, p.Z - centre.Z).Magnitude) end
 	local reach = math.max(span, far * 2 * 0.6 + span * 0.6)
 	local target = centre + Vector3.new(0, span * 0.3, 0)
-	local view = target + lead.LookVector * (reach * 1.4 + 6) - lead.RightVector * (reach * 0.25) + Vector3.new(0, span * 0.2 + 3.5, 0)
+	local function at(k: number): Vector3
+		return target + lead.LookVector * (reach * k + 6) - lead.RightVector * (reach * 0.25) + Vector3.new(0, span * 0.2 + 3.5, 0)
+	end
+	-- O-04: from the old wide distance, step in while both still fit; the wide framing left Zhao's face about 60 px tall.
+	local view = at(1.4)
+	for k = 1.35, 0.5, -0.05 do
+		if not fits(CFrame.lookAt(at(k), target), points, span) then break end
+		view = at(k)
+	end
 	return view, target
 end
 local function stepPair(shot: Shot, state: WorldState.WorldState, camera: Camera, elapsed: number): boolean

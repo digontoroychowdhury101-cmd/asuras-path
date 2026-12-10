@@ -27,7 +27,17 @@ TIMES = {
     "StarlessSingularity": [0.0, 1.0, 1.55, 1.8, 2.2],
     "BloodflameRitual": [1.2, 2.36, 2.5, 2.75, 3.2],
     "Transform": [0.5, 1.2, 1.44, 1.54] if PHASE == 1 else [0.0, 0.36, 0.8, 1.26],  # the P2 clip starts at the reveal
+    # travel and the blink (10 Dec): each also gets a side view, where her lean and the trailing hem read
+    "WalkForward": [0.0, 0.75, 1.5], "RunForward": [0.0, 0.5, 1.0], "WalkBackward": [0.0, 1.5],
+    "StrafeLeft": [0.0, 1.5], "StrafeRight": [0.0, 1.5], "TurnLeft": [0.0, 0.6], "TurnRight": [0.0, 0.6],
+    "GuardLoop": [0.0], "GuardHit": [0.0, 0.08, 0.4],
+    "Takeoff": [0.0, 0.2, 0.36, 0.55], "Land": [0.0, 0.18, 0.5, 0.9],
+    "TeleportGather": [0.0, 0.2, 0.5], "TeleportArrive": [0.0, 0.25, 0.5, 1.0],
+    "HitLightFront": [0.07, 0.2], "HitLightLeft": [0.07], "PostureBreak": [0.12, 0.5, 1.0],
+    "DeathblowVictim": [0.36, 1.4, 2.2], "Death": [0.5, 1.8, 3.0],
 }
+SIDE = {"WalkForward", "RunForward", "WalkBackward", "Takeoff", "Land", "TeleportGather", "TeleportArrive", "GuardHit",
+        "HitLightFront", "PostureBreak", "DeathblowVictim", "Death"}
 
 
 def stage(meshes):
@@ -74,6 +84,7 @@ def main():
     sc, co, cen, full = stage(meshes)
     q1 = Vector((0.7, -0.7, 0.2)).normalized()
     front = Vector((0.05, -1, 0.08)).normalized()
+    side = Vector((1, -0.02, 0.06)).normalized()  # from her left: her front faces -Y, to the right of the frame
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
     n = 0
@@ -88,9 +99,14 @@ def main():
             f = min(clip["frames"], key=lambda fr: abs(fr["t"] - t))
             for pb in arm.pose.bones:
                 pb.rotation_quaternion = Quaternion(f["q"].get(pb.name, (1, 0, 0, 0)))
+                # her root's rise and drift (wu_clips.py spec["root"]): the bake holds it in the Root bone's rest axes
+                pb.location = Vector(f["p"]) if pb.name == "Root" and "p" in f else Vector((0, 0, 0))
             bpy.context.view_layer.update()
             shoot(sc, co, cen, full, q1, os.path.join(OUT, "%s_q1_%.2f.png" % (name, t)))
             n += 1
+            if name in SIDE:
+                shoot(sc, co, cen, full, side, os.path.join(OUT, "%s_side_%.2f.png" % (name, t)))
+                n += 1
             if any(abs(t - c) < 1e-6 for c in clip["contacts"]):
                 shoot(sc, co, cen, full, front, os.path.join(OUT, "%s_front_%.2f.png" % (name, t)))
                 n += 1

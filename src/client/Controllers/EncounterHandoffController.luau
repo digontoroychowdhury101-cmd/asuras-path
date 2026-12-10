@@ -21,7 +21,12 @@ local ENDS = { BossReset = true, BossDefeated = true }
 function Controller.new(state: any, camera: any, input: any, ui: any, send: (string) -> ()): any
 	local self = setmetatable({ State = state, Camera = camera, Input = input, Ui = ui, Send = send, Active = false,
 		Blocked = false, Links = {}, PreviousCommand = input.OnCommand }, Controller)
-	local pill = UiKit.button(ui.Gui, "Skip ›", "Ghost", function() self:Skip() end)
+	-- The Skip pill has its own layer, so the HUD can step aside for the shot (O-04 stills: it stayed up over the entrance).
+	local layer = Instance.new("ScreenGui")
+	layer.Name, layer.ResetOnSpawn, layer.IgnoreGuiInset, layer.DisplayOrder = "AsuraHandoff", false, ui.Gui.IgnoreGuiInset, ui.Gui.DisplayOrder + 1
+	layer.Parent = ui.Gui.Parent
+	self.Layer = layer
+	local pill = UiKit.button(layer, "Skip ›", "Ghost", function() self:Skip() end)
 	pill.Name, pill.AnchorPoint, pill.Position, pill.Size, pill.Visible = "HandoffSkip", Vector2.new(1, 1), UDim2.new(1, -24, 1, -24), UDim2.fromOffset(150, 34), false
 	self.Pill = pill
 	self.Twins = if type(TwinsPresentation) == "table" then TwinsPresentation.new(state) else nil
@@ -49,6 +54,7 @@ function Controller.OnCue(self: any, cue: any)
 		if not self.Blocked then self.Blocked = true; self.Input:SetMenu(true, "Handoff") end
 		self.Pill.Text = "Skip ›  " .. self:Key()
 		self.Pill.Visible = true
+		self.Ui.Gui.Enabled = false
 	elseif self.Active and (ENDS[cue.Kind] or (cue.Kind == "BossParticipantLeft" and cue.Source == self.State.LocalId)) then
 		self:Finish(true)
 	end
@@ -72,6 +78,7 @@ function Controller.Finish(self: any, cut: boolean)
 	if cut then self.Camera:EndBossShot() end
 	self.Active = false
 	self.Pill.Visible = false
+	self.Ui.Gui.Enabled = true
 	if self.Blocked then
 		self.Blocked = false
 		self.Input:SetMenu(false, "Handoff")
@@ -94,7 +101,7 @@ function Controller.Destroy(self: any)
 	if self.Active then self:Finish(true) end
 	self.Input.OnCommand = self.PreviousCommand
 	for _, unlink in self.Links do unlink() end
-	self.Pill:Destroy()
+	self.Layer:Destroy()
 	if self.Twins then self.Twins:destroy() end
 end
 

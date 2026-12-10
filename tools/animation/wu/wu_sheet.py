@@ -12,9 +12,9 @@ phase = int(sys.argv[1])
 d = ROOT / "work" / "wu_anim" / "review" / ("p%d" % phase)
 clips = {}
 for p in d.glob("*_*_*.png"):
-    m = re.match(r"(.+)_(q1|front)_([\d.]+)\.png$", p.name)
+    m = re.match(r"(.+)_(q1|front|side)_([\d.]+)\.png$", p.name)
     if m:
-        clips.setdefault(m.group(1), []).append((m.group(2) != "q1", float(m.group(3)), p))
+        clips.setdefault(m.group(1), []).append(({"q1": 0, "side": 1, "front": 2}[m.group(2)], float(m.group(3)), p))
 for name, shots in clips.items():
     shots.sort()
     ims = [Image.open(p).convert("RGB") for _, _, p in shots]
@@ -23,6 +23,6 @@ for name, shots in clips.items():
     draw = ImageDraw.Draw(sheet)
     for i, ((front, t, _), im) in enumerate(zip(shots, ims)):
         sheet.paste(im, (i * w, 24))
-        draw.text((i * w + 6, 5), "%s %s %.2fs" % (name, "front" if front else "q1", t), fill=(235, 235, 235))
+        draw.text((i * w + 6, 5), "%s %s %.2fs" % (name, ("q1", "side", "front")[front], t), fill=(235, 235, 235))
     sheet.save(d / ("sheet_%s.png" % name))
     print("sheet", name, len(ims))

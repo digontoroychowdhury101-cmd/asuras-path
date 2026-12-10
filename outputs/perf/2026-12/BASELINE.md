@@ -25,7 +25,38 @@ Lag pass (perf-lag session, started by the orchestrator), 7 to 8 December 2026 A
   - The Twins' meshes (the Bull's 504k plus Voss's 22k triangles) cost about 0.9 ms of GPU.
 - **Bellwood textures (10 Dec, `runs/1p-studio-2026-12-10-bellwood-textures.md`):** 753 of 865 preloaded maps failed in one
   burst and stay white until re-requested.
-- The scene sweep against both budgets is next.
+- **Scene sweep (10 Dec, `runs/1p-studio-2026-12-10-scenes.md`):**
+  - Every scene holds 60 fps standing still, and all but the Bellwood approach are inside the 120 render budget. The
+    approach reads render CPU p95 7.2 to 10 ms, which is borderline.
+  - Arrival after an un-faded teleport fails the floor everywhere: up to 4 frames over 100 ms, worst 419 ms.
+  - The title screen fails the floor (p95 36 ms) while the server builds the world on this starved PC.
+  - Script and physics time is 1 ms or less in every scene.
+
+### Fixes, ranked (10 Dec)
+
+Misses the 60 floor:
+1. **Arrival stream-in.**
+   - First measure the player's real travel paths (altar travel with `tools/qa/AltarTravelQA.luau`, boss portals,
+     respawn) to see whether PreStream's fade covers the stall.
+   - Then route any path that still calls `CharacterService.Teleport` across more than 128 studs without a fade through
+     PreStream.
+   - Owner: perf-lag, plus the owner of each path.
+2. **Bellwood's white maps.**
+   - Not a frame-rate miss, but a visible fault on arrival.
+   - Fix: a batched preload with retry in `EnvironmentController.luau:117`. It is a shared controller, so it goes through
+     the orchestrator.
+3. **The title and join window.**
+   - The world build runs beside the title: Bellwood's warm-up takes 74 s and the blockout about 130 s.
+   - Measure it on a live server or a device before spending on it; on this PC the client shares a machine with the
+     server.
+
+Misses the 120 aim:
+1. **Bellwood approach render CPU**, about 100k instances and up to 551 draw calls.
+   - The lever is the Bellwood re-pack: shared atlases let parts batch, and the 269 unique 2048 sets also hold the
+     basin's 434 MB of textures.
+   - Kits are never decimated.
+2. **The Twins' shadow pass**, 0.5 to 1 ms of GPU.
+   - It is not needed on this PC. It is a weak-GPU lever only, the Twins owner's call after a look check.
 
 ## What this decides (short version)
 

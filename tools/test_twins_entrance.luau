@@ -185,7 +185,7 @@ local Controller = load("src/client/Controllers/EncounterHandoffController.luau"
 		return m
 	end,
 })
-local handoff = Controller.new(state, camera, input, { Gui = Instance.new("ScreenGui") }, function(a) table.insert(sent, a) end)
+local handoff = Controller.new(state, camera, input, { Gui = (function() local g = Instance.new("ScreenGui"); g.DisplayOrder = 10; return g end)() }, function(a) table.insert(sent, a) end)
 local court = Overworld.Courts.TwinSentinels
 local zhaoAt = CFrame.new(court.Spawn.X, court.Spawn.Y, court.Spawn.Z) * CFrame.Angles(0, math.rad(court.Spawn.Yaw), 0)
 local function spawnTwins()
@@ -213,6 +213,8 @@ do
 	local shot = camera.BossShotState
 	check("the Twins' entry shot frames both fighters, Zhao first", shot and shot.Target == -9 and shot.With and shot.With[1] == -9 and shot.With[2] == -10
 		and #shot.With == 2 and shot.D == 2.4)
+	check("the HUD steps aside for the shot; the Skip pill stays on its own layer (O-04)", handoff.Ui.Gui.Enabled == false
+		and handoff.Layer.Enabled ~= false and handoff.Layer.DisplayOrder > handoff.Ui.Gui.DisplayOrder)
 	handoff:Update()
 	local zi = find(presented, "GeneralZhao", "Intro")
 	check("Zhao's Intro plays from the shot's first frame at Action4", zi and zi.From == 0 and zi.Priority == "Action4" and zi.At == 0)
@@ -237,6 +239,7 @@ do
 	local ready = find(presented, "GeneralZhao", "IntroReady")
 	check("when the shot ends, Zhao plays IntroReady from its start", ready and ready.From == 0 and ready.Priority == "Action")
 	check("input reopens with the shot", not input.MenuOpen and #sent == 0)
+	check("the HUD comes back with the shot's end", handoff.Ui.Gui.Enabled == true)
 	check("the Ox has no IntroReady to ask for", find(presented, "IronBull", "IntroReady") == nil)
 	handoff:Update(); advance(0.5); handoff:Update()
 	check("the entrance runs once", #presented == 3, #presented)
@@ -250,6 +253,7 @@ do
 	advance(0.3); handoff:Update()
 	input.OnCommand("Light")
 	check("a skip sends the Skip intent and ends the shot", sent[#sent] == "Skip" and camera.BossShotState == nil and not input.MenuOpen)
+	check("a skip brings the HUD back", handoff.Ui.Gui.Enabled == true)
 	check("a skip puts Zhao into guard at once", find(presented, "GeneralZhao", "IntroReady") ~= nil)
 	for _ = 1, 30 do advance(0.05); handoff:Update() end
 	check("after a skip the Ox does not start his strike late", find(presented, "IronBull", "Transform") == nil)
@@ -284,6 +288,7 @@ do
 	for _ = 1, 30 do advance(0.05); handoff:Update() end
 	check("a reset ends the entrance: no strike, no clang, no guard step", find(presented, "IronBull", "Transform") == nil and count(played, "AnvilHammer") == 0
 		and find(presented, "GeneralZhao", "IntroReady") == nil)
+	check("a reset brings the HUD back and reopens input", handoff.Ui.Gui.Enabled == true and not input.MenuOpen)
 end
 
 -- Death mid-shot: no guard step for a fallen player's view; the Ox's pending clang is dropped.
@@ -295,6 +300,17 @@ do
 	own.Snapshot.State = "KO"; handoff:Update(); own.Snapshot.State = "Idle"
 	for _ = 1, 20 do advance(0.05); handoff:Update() end
 	check("death mid-shot ends the entrance without a guard step or the clang", find(presented, "GeneralZhao", "IntroReady") == nil and count(played, "AnvilHammer") == 0)
+	check("death mid-shot brings the HUD back", handoff.Ui.Gui.Enabled == true and not input.MenuOpen)
+end
+
+-- Leaving the encounter mid-shot: the HUD and input come back at once (O-04).
+do
+	table.clear(presented); table.clear(played)
+	intro({ -9, -10 })
+	handoff:Update()
+	check("the HUD is hidden while the shot runs", handoff.Ui.Gui.Enabled == false and input.MenuOpen)
+	cueListener({ Kind = "BossParticipantLeft", Source = state.LocalId, Time = server, Data = {} })
+	check("leaving the encounter brings the HUD back and reopens input", handoff.Ui.Gui.Enabled == true and not input.MenuOpen)
 end
 
 -- Shen's entrance is exactly as it was: one boss framed alone, no entrance clips, no sounds.
@@ -352,6 +368,16 @@ do
 	local dz, dox = (view - zp).Magnitude, (view - op).Magnitude
 	check("the camera stands in front of them, close enough to read Zhao's face", (view - target):Dot(zhaoAt.LookVector) > 0 and dz <= 40 and dox <= 44,
 		string.format("Zhao %.1f, the Ox %.1f studs", dz, dox))
+	-- O-04 (Studio stills, 10 Dec): Zhao stood about 60 px tall. He must fill at least a third of the frame's height,
+	-- at the test's spacing and at the court's wider one (25 studs apart, weapons lifting the span to 16).
+	local function zhaoShare(ox: Vector3, span: number): number
+		local v, t = Cinematics.pairFrame(zhaoAt, { zp, ox }, span)
+		local c = CFrame.lookAt(v, t)
+		local function el(p: Vector3) local o = c:PointToObjectSpace(p); return math.deg(math.atan2(o.Y, -o.Z)) end
+		return (el(zp + Vector3.new(0, spanZhao, 0)) - el(zp)) / 56
+	end
+	local near, wide = zhaoShare(op, spanOx), zhaoShare((zhaoAt * CFrame.new(25, 0, 0)).Position, 16)
+	check("Zhao fills at least a third of the frame's height", near >= 1 / 3 and wide >= 1 / 3, string.format("%.2f, %.2f", near, wide))
 	-- step(): held at the starting view until the pair is in the client's world, then eased onto the pair.
 	local live = {}
 	local view0 = CFrame.new(0, 300, 0)
