@@ -21,10 +21,14 @@ export type Part = {
 	Paint: string?, -- a key of the wall's Paints (shell rows)
 	Color: string?, -- a key of HiddenWalls.Colors (room rows)
 	Material: string?, -- an Enum.Material name (room rows)
-	Role: string, -- Shell, Seal, Crack, Chip, Rubble, Dress or Prop
+	Role: string, -- Shell, Seal, Crack, Chip, Rubble, Dress or Prop; Notice or Clue on a roadside notice
 	Shape: string?, -- "Cylinder" or "Ball"; a block when nil
 	Solid: boolean?,
 }
+-- A roadside notice that hints at a wall (optional). Frame as a wall's: origin at the footing's top centre, -Z faces the
+-- road, Floor = the highest heightAt under the footing + FloorLift + FloorPad.
+export type Clue = { X: number, Z: number, Y: number, Floor: number, Yaw: number, Road: string, Why: string, Object: string,
+	Title: string, Line: string }
 export type Wall = {
 	Id: string, -- also the discovery id saved when the wall opens
 	Region: string,
@@ -41,6 +45,7 @@ export type Wall = {
 	Prop: { Part: string, Object: string, Title: string, Lines: { string } },
 	Light: { On: string, Range: number, Brightness: number },
 	Sound: { Name: string, Key: string, On: string, Volume: number, Reach: number },
+	Clue: Clue?, -- nil: no notice (M3-01's three walls)
 }
 
 local Kit = {}
@@ -142,6 +147,15 @@ Kit.Shell = table.freeze({
 	part("Rubble", { 1.1, 0.6, 0.9 }, { 0.8, 0.3, -4.4 }, "Rubble", { Paint = "Stone", Turn = { 0, -35, 0 } }),
 	part("Rubble", { 0.9, 0.5, 0.8 }, { 1.3, 0.25, -6 }, "Rubble", { Paint = "Stone", Turn = { 8, 60, 0 } }),
 	part("Rubble", { 0.7, 0.4, 0.6 }, { -1.5, 0.2, -3.6 }, "Rubble", { Paint = "Stone", Turn = { 0, 10, 12 } }),
+} :: { Part })
+
+-- The roadside notice a row's Clue raises (expansion M3-07): a footing, a stone post and cap in the wall's own paints,
+-- and a plank board on its road face, which carries the read prompt. As the M3-02 notices.
+Kit.Notice = table.freeze({
+	part("Footing", { 3, 3, 2 }, { 0, -1.5, 0 }, "Notice", { Paint = "Base", Solid = true }),
+	part("Post", { 2.2, 4.4, 0.7 }, { 0, 2.2, 0.2 }, "Notice", { Paint = "Stone", Solid = true }),
+	part("Cap", { 2.7, 0.45, 1.1 }, { 0, 4.625, 0.2 }, "Notice", { Paint = "Base", Solid = true }),
+	part("Board", { 1.7, 1.6, 0.1 }, { 0, 2.9, -0.2 }, "Clue", { Color = "Plank", Material = "Wood" }),
 } :: { Part })
 
 -- Each draught is a quiet loop on the low crack: a fair clue for a player standing at it.
@@ -282,6 +296,76 @@ Kit.Walls = table.freeze({
 		},
 		Light = { On = "Candle", Range = 10, Brightness = 0.6 },
 		Sound = draught(),
+	},
+	-- Expansion M3-07 (template T2): the fourth wall, on the same shell, rules and draught.
+	{
+		Id = "AmberfallHiddenRoom",
+		Region = "GoldenRavine",
+		Name = "Wardens' cord store",
+		X = -6648.0, Z = -3807.2, Y = 337.565, Floor = 340.36, Yaw = -107.42,
+		Road = "G4_FarSide>G4_NorthRim",
+		Why = "Level sandstone 58 studs off the Far Side to North Rim road in Amberfall Ravine, 448 studs from the Wardens' cliff monastery",
+		Paints = {
+			Base = { Color = "SandstoneDark", Material = "Sandstone" },
+			Stone = { Color = "Sandstone", Material = "Sandstone" },
+			Roof = { Color = "SandstoneDark", Material = "Sandstone" },
+			Cap = { Color = "Moss", Material = "Grass" },
+			Dark = { Color = "Seam", Material = "Slate" },
+		},
+		-- The Bell Wardens' spare cords: a peg rail on two posts with seven pegs. Six hold an oiled bell cord, coiled with
+		-- its tail hanging; the seventh holds a small loop of grey twine. A bench with the ledger and a candle, and an oil
+		-- jar with a rag over its mouth.
+		Room = {
+			dress("RackPost", { 0.4, 5.2, 0.4 }, { -3.3, 2.6, 3.6 }, "Wood", "Wood", { Solid = true }),
+			dress("RackPost", { 0.4, 5.2, 0.4 }, { 3.3, 2.6, 3.6 }, "Wood", "Wood", { Solid = true }),
+			part("PegRail", { 7, 0.5, 0.3 }, { 0, 4.6, 3.75 }, "Prop", { Color = "Plank", Material = "Wood" }),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { -2.7, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { -1.8, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { -0.9, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { 0, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { 0.9, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { 1.8, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("Peg", { 0.14, 0.14, 0.5 }, { 2.7, 4.6, 3.35 }, "Wood", "Wood"),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { -2.7, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { -1.8, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { -0.9, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { 0, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { 0.9, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordCoil", { 0.2, 0.76, 0.76 }, { 1.8, 4.28, 3.3 }, "Cord", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { -2.52, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { -1.62, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { -0.72, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { 0.18, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { 1.08, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("CordTail", { 0.09, 1.5, 0.09 }, { 1.98, 3.2, 3.32 }, "Cord", "Fabric"),
+			dress("TwineLoop", { 0.06, 0.5, 0.5 }, { 2.7, 4.42, 3.3 }, "FrostStone", "Fabric", { Shape = "Cylinder", Turn = { 0, 90, 0 } }),
+			dress("Bench", { 2.2, 1.4, 1.2 }, { 2.2, 0.7, 2.4 }, "SandstoneDark", "Sandstone", { Solid = true }),
+			dress("LedgerCover", { 1.06, 0.05, 0.78 }, { 1.9, 1.425, 2.4 }, "Wood", "Wood", { Turn = { 0, -12, 0 } }),
+			dress("Ledger", { 1, 0.12, 0.72 }, { 1.9, 1.51, 2.4 }, "Linen", "Fabric", { Turn = { 0, -12, 0 } }),
+			dress("Candle", { 0.5, 0.3, 0.3 }, { 2.9, 1.65, 2.6 }, "Wax", "SmoothPlastic", { Shape = "Cylinder", Turn = UPRIGHT }),
+			dress("OilJar", { 0.9, 0.8, 0.8 }, { -2.5, 0.45, 2.5 }, "Clay", "SmoothPlastic", { Shape = "Cylinder", Turn = UPRIGHT }),
+			dress("OilRag", { 0.7, 0.06, 0.5 }, { -2.5, 0.93, 2.5 }, "Wool", "Fabric", { Turn = { 0, 20, 0 } }),
+		},
+		Prop = {
+			Part = "PegRail",
+			Object = "Cord rack",
+			Title = "Wardens' cord rack",
+			Lines = {
+				"Six bell cords hang oiled and coiled, rung each dawn by the sister house.",
+				"The seventh peg holds a loop of grey twine, never oiled.",
+				"A margin note reads: ring the six, since a quiet bell is not a bell at rest.",
+			},
+		},
+		Light = { On = "Candle", Range = 10, Brightness = 0.6 },
+		Sound = draught(),
+		Clue = {
+			X = -6504.7, Z = -3455.6, Y = 302.929, Floor = 305.5, Yaw = -32.96,
+			Road = "G4_FarSide>G4_NorthRim",
+			Why = "Beside the Far Side to North Rim road in Amberfall Ravine, 380 studs south of the store, passed on the way to it",
+			Object = "Notice board",
+			Title = "Wardens' notice",
+			Line = "Spare cords for the Wardens' bells are kept up this road, where the stone breathes cold.",
+		},
 	},
 } :: { Wall })
 
