@@ -49,6 +49,37 @@ never publish), and devices.
   - Studio showed about 1.2 GB of texture memory with the landmark streamed in.
   - Roblox's guidance keeps a low-end phone's whole client near 1 to 1.5 GB, with most textures at 1024 or less.
 
+## After the fix (19:23 to 19:39, eeb74a13 + the change)
+
+The fix: `EnvironmentController.fetchMaps` preloads 64 maps at a time and asks again, at most twice, for any not reported
+Success. It is tested by `tools/test_hollow_fetch.luau`.
+
+| When (no manual retry) | Success | Failure | Client texture MB |
+|---|---|---|---|
+| Arrival + 20 s | 865 | 0 | |
+| Arrival + 80 s | 865 | 0 | 695 (213 before the fix) |
+
+- **No ids are left failing.** The 26 that failed after the probe's own retry earlier now load.
+- **Crown36_01, Tile34_01 and Roots20_01** carry their registry ids on their SurfaceAppearances, and all four maps of each
+  report Success.
+- **Every visible MeshPart within 700 studs of the temple:** 893 have their colour map loaded, and the other 102 were never
+  requested by this client. None failed.
+- **Window capture with Studio in front** (`media/2026-12-10-bellwood-after-fix-west.jpg`): the roof tiles draw textured,
+  with no white roofs.
+- **What still looks pale:**
+  - a band winding down the tower, and twigs at the top right of the tree;
+  - in `media/2026-12-10-bellwood-after-fix-roots20-view.jpg`, a pale faceted mass beside the Roots20_01 view.
+  - Hiding Roots20_01 on the client did not remove that mass, so it is a different part. Its parts cannot be queried, so
+    this check could not name it.
+  - None of these is a fetch failure: every map in view reports Success. They are for the Bellwood lead to check against
+    the art: the map content, the UVs, or the mesh.
+- **Frost (177 maps) and Amberfall (94), 80 s in each region:** every map reports None, never requested.
+  - `GetAssetFetchStatus` only tracks ContentProvider requests, and neither region preloads, so this probe cannot see
+    their render-time fetches.
+  - No failures shown, but not a clean bill either.
+- **The arrival rerun at the Bellwood approach** (19:35) was taken at 96 to 100% CPU with as little as 0 GB free, while
+  another chat's verify_all ran. It is not comparable with the sweep and still has to be measured in a quiet slot.
+
 ## Recommendations
 
 ### Code, perf-lag, `EnvironmentController.luau:117`
