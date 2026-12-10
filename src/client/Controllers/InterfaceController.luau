@@ -17,6 +17,7 @@ local Settings = require(sharedFolder:WaitForChild("CombatSettings") :: ModuleSc
 local Bodies = require(sharedFolder:WaitForChild("BossBodies") :: ModuleScript) :: any
 local World = require(sharedFolder:WaitForChild("WorldDefinitions") :: ModuleScript)
 local EncounterRules = require(sharedFolder:WaitForChild("BossEncounterRules") :: ModuleScript)
+local BossVoiceCues = require(sharedFolder:WaitForChild("BossVoiceCues") :: ModuleScript)
 local WorldState = require(script.Parent:WaitForChild("WorldStateController") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 local InputController = require(script.Parent:WaitForChild("InputController") :: ModuleScript)
@@ -1236,6 +1237,40 @@ end
 
 -- The minibosses' shared theme: it starts on the first MinibossEngaged while no boss fight is on, and ends on that
 -- foe's MinibossDisengaged or KO (BossEncounterRules.minibossScore).
+-- Boss lines and vocal sounds for this cue (BossVoiceCues). A key with no uploaded id plays nothing.
+function Controller.BossVoice(self: Interface, cue: Cue, data: any)
+	local beat = BossVoiceCues.beat(cue.Kind, data)
+	if not beat then return end
+	local boss = tostring(data.boss or self.BossId or "")
+	local function twin(id: number?): string?
+		local entity = if id then self.State:Get(id) else nil
+		return if entity then BossVoiceCues.twinOf(entity.Model:GetAttribute("AsuraLookKey")) else nil
+	end
+	local function say(keys: { string }, id: number?, delay: number)
+		for _, key in keys do
+			local answer = BossVoiceCues.Answers[key]
+			for _, line in { { key, delay }, if answer then { answer.Key, delay + answer.Delay } else nil } do
+				task.delay(line[2], function()
+					local entity = if id then self.State:Get(id) else nil
+					if entity and entity.Root and entity.Root.Parent then Audio.play(line[1], entity.Root, 1, false, 1, "ClipLength") end
+				end)
+			end
+		end
+	end
+	local members = if type(data.members) == "table" then data.members else self.BossMembers
+	if boss == "TwinSentinels" and cue.Kind == "BossEnrage" then -- the fallen twin's last words, then the survivor's oath
+		local fallen = if members[1] == cue.Source then members[2] else members[1]
+		say(BossVoiceCues.pick(boss, "Fall", twin(fallen)), fallen, 0)
+		say(BossVoiceCues.pick(boss, "Oath", twin(cue.Source)), cue.Source, tonumber(data.duration) or 2)
+	elseif boss == "TwinSentinels" and beat == "Victory" then -- whichever twin still stands
+		for _, id in members do
+			local entity = self.State:Get(id)
+			if entity and not (entity.Snapshot and entity.Snapshot.State == "KO") then say(BossVoiceCues.pick(boss, beat, twin(id)), id, 0); break end
+		end
+	else
+		say(BossVoiceCues.pick(boss, beat, if boss == "TwinSentinels" then twin(cue.Source) else data.phase), cue.Source, 0)
+	end
+end
 function Controller.MinibossScore(self: Interface, kind: string, source: number)
 	local playing, change = EncounterRules.minibossScore(self.MinibossSource, self.BossId ~= nil, kind, source)
 	self.MinibossSource = playing
@@ -1260,6 +1295,7 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if cue.Kind == "BossParticipantLeft" then involved = cue.Source == own end
 		if cue.Kind == "BossPaid" then involved = true end -- sent only to the player it paid (CharacterService.CueTo)
 		if not included and not involved then return end
+		self:BossVoice(cue, data)
 	end
 	local sourceEntity = self.State:Get(cue.Source)
 	if isBossCue or (sourceEntity and sourceEntity.Model:GetAttribute("AsuraEncounter") == self.BossId and self.BossId ~= nil) then

@@ -1,3 +1,4 @@
+11 Dec 05:20 elevenlabs-sfx: BossVoiceCues landed (shared table, InterfaceController BossVoice block, GameFeel hit hook with a 0.35 s gap, suite 153/0, verify_all SUCCESS). Silent until voice and vocal ids are uploaded. Next: the creator's budget answer, then generate and upload.
 11 Dec 05:08 game-ui-rebuild: hotbar round 2. agy and codex both pick A (Bell Rail). A's key tabs now black lacquer with bone lettering, C's locked state a sealed bronze band, a true 2x row added, cooldown line and selected bloom strengthened. Critique in HOTBAR_DIRECTIONS.md. Waiting: the creator's pick.
 - 11 Dec 04:57 styl-vfx: boss warnings show the true hit radius from the first frame (eased, held to impact), centred on the boss for every shockwave, as the server hits. Travelling fronts are a floor line plus a thin top line at the hit height; the full-height wall read as neon slabs and broke the 0.05 cap in Studio. Next: Thunder on Skarn.
 

@@ -14,6 +14,7 @@ local Dissolve = require(script.Parent.EnemyDissolve)
 local FighterAnimations = require(script.Parent.FighterAnimations)
 local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local Quest = require(Shared.Shared.QuestRules) :: any
+local BossVoiceCues = require(Shared.Shared.BossVoiceCues) :: any
 local Controller = {}
 Controller.__index = Controller
 export type GameFeel = any
@@ -185,6 +186,9 @@ function Controller.OnEvent(self: GameFeel, event: any)
  local damage=kind=="Hit" or kind=="CounterHit" or kind=="Armored" or kind=="BleedProc" or kind=="Deathblow"
  if own and own.Root and event.Target==own.Id and (damage or kind=="Block" or kind=="KO") and event.Value>0 then
   playSlice(self,"PlayerHurt",0.65)
+ end
+ if damage and target and target.Root and target.Model:GetAttribute("AsuraBoss") then -- its hit sound (BossVoiceCues); silent until ids exist
+  for _,key in BossVoiceCues.hit(target.Model,event.Target,os.clock()) do Audio.play(key,target.Root,1,false,1,"ClipLength") end
  end
  local point = event.Point or (if target and target.Root then target.Root.Position else nil)
  if not point or not own or not own.Root or (point-own.Root.Position).Magnitude>70 then return end

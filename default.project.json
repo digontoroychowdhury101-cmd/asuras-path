@@ -263,6 +263,9 @@
           "WyrmSounds": {
             "$path": "src/shared/WyrmSounds.luau"
           },
+          "BossVoiceCues": {
+            "$path": "src/shared/BossVoiceCues.luau"
+          },
           "ClothSim": {
             "$path": "src/shared/ClothSim.luau"
           },
