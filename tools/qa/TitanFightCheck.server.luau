@@ -132,7 +132,7 @@ local ok, err = xpcall(function()
 		task.wait(2)
 		status("run:" .. name)
 		log = { name = name, t0 = os.clock(), events = {}, attacks = {}, path = {}, answers = {}, cues = {} }
-		if name == "wipe" then C.GetEntity(PID).Fighter.KOProtected = false end
+		if name == "wipe" and result.info.wipeEntry and result.info.wipeEntry.mockStore then C.GetEntity(PID).Fighter.KOProtected = false end
 		local lastTell, busySince, ends = nil, nil, {}
 		local guard, answer = name == "guard", name == "answer"
 		local thrown, nextThrow = 0, 0
@@ -233,10 +233,14 @@ local ok, err = xpcall(function()
 		-- A wipe ends only a gate's fight (WorldService.endFight sends BossReset with wipe), so the harness's own Titan goes and the
 		-- player opens his gate with Interact from 8 studs outside it, as a player would.
 		wipe = function()
+			-- A gate fight and a KO reach the profile store: only ever on Studio's in-memory store (Config.Backend.StudioLiveData false).
+			local mock = require(S:FindFirstChild("PersistenceService", true)).IsMock == true
+			result.info.wipeEntry = { mockStore = mock }
+			if not mock then return end
 			AI.DespawnBoss(boss.Id)
 			local gate = World.FogGates[boss.FogGate]
 			local part = gate and workspace:FindFirstChild("FogGate_" .. gate.Id, true)
-			result.info.wipeEntry = { gate = boss.FogGate, part = part ~= nil }
+			result.info.wipeEntry.gate, result.info.wipeEntry.part = boss.FogGate, part ~= nil
 			if not (gate and part and part:IsA("BasePart")) then return end
 			local out = Vector3.new(gate.Outside.X, gate.Outside.Y, gate.Outside.Z)
 			local dir = ((out - part.Position) * Vector3.new(1, 0, 1)).Unit
