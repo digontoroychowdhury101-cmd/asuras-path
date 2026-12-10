@@ -9,7 +9,12 @@ local Motion = {}
 type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
-	RunTo: Vector3?, RunStart: number? } -- a running charge's take-off point, and when the run to it starts
+	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
+	Fall: number? } -- a pillar pounce: when it leaves the column's top
+-- A pillar pounce's dive crosses the floor at no more than this, studs per second (orchestrator, 10 Dec 2026): a plunging
+-- dive is not a glide, so it has its own limit, not the 50 of a bound. A long dive takes longer; the rise and the hold on
+-- the column keep their time.
+local PLUNGE_SPEED = 100
 local flights: { [number]: Flight } = {}
 -- The server owns every boss root at all times (Studio queue 22c, 8 Dec 2026: the Titan's root was owned by the player's
 -- client, moved in steps with no velocity, and froze his stride). Anchoring a part drops SetNetworkOwner(nil); unanchored
@@ -163,6 +168,17 @@ end
 -- `run` (a running charge, the catalog's Run): the bound covers at most run.Bound studs; whatever lies beyond that is run
 -- on the ground before the depart at run.Speed, timed to reach the take-off point as the feet leave. The client's gait
 -- layer paces the run cycle from the root's measured travel, so Speed stays within that cycle's range.
+-- When a pillar pounce aimed at `aim` must land so its dive keeps to PLUNGE_SPEED: `impact`, or later for a far landing.
+-- The caller warns for the time this returns. A site with no built column leaps straight and keeps `impact`.
+function Motion.plungeImpact(id: number, aim: Vector3, now: number, impact: number): number
+	local e = Characters.GetEntity(id)
+	if not e then return impact end
+	local target = Motion.clamp(id, aim)
+	local perch, _, built = pillarPerch(id, target)
+	if not built then return impact end
+	local x, z = Bodies.closeIn(perch.X, perch.Z, target.X, target.Z, bodyStop(e))
+	return math.max(impact, now + (impact - now) * 0.65 + Vector3.new(x - perch.X, 0, z - perch.Z).Magnitude / PLUNGE_SPEED)
+end
 function Motion.begin(id: number, kind: string, destination: Vector3, now: number, impact: number, aerialHeight: number?, face: Vector3?, depart: number?,
 	run: { Bound: number, Speed: number }?)
 	Motion.cancel(id)
@@ -184,7 +200,10 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	flights[id] = { From = e.Root.Position, To = target, Start = now, Impact = impact, Clear = clear,
 		Kind = kind, Perch = perch,
 		Height = if kind == "Pillar" then 34 elseif kind == "Aerial" then aerialHeight or 28 elseif kind == "Teleport" then 0 elseif kind == "Lunge" then aerialHeight or 4 else 4,
-		Anchored = e.Root.Anchored, Face = face, Depart = if depart then math.clamp(depart, now, math.max(now, impact - 0.01)) else nil }
+		Anchored = e.Root.Anchored, Face = face, Depart = if depart then math.clamp(depart, now, math.max(now, impact - 0.01)) else nil,
+		-- The dive is the last 35% of the move, or longer where the landing lies far from the column (Motion.plungeImpact).
+		Fall = if kind == "Pillar" then math.min(now + (impact - now) * 0.65,
+			impact - Vector3.new(target.X - perch.X, 0, target.Z - perch.Z).Magnitude / PLUNGE_SPEED) else nil }
 	local flight = flights[id]
 	if kind == "Lunge" and run and flight.Depart then
 		local from = flight.From
@@ -233,9 +252,13 @@ function Motion.step(id: number, now: number)
 	if flight.Kind == "Pillar" then
 		-- Rise before crossing the column, hold on its top, leave the top before falling (BossBodies.arc).
 		local from, perch, to = flight.From, flight.Perch, flight.To
-		local p = if t < 0.3 then Bodies.arc({ from.X, from.Y, from.Z }, { perch.X, perch.Y, perch.Z }, perch.Y, flight.Clear, false, true, t / 0.3)
-			elseif t < 0.65 then { perch.X, perch.Y, perch.Z }
-			else Bodies.arc({ perch.X, perch.Y, perch.Z }, { to.X, to.Y, to.Z }, perch.Y, flight.Clear, true, false, (t - 0.65) / 0.35)
+		local fall = flight.Fall or flight.Impact
+		local risen = flight.Start + (fall - flight.Start) * (0.3 / 0.65)
+		local p = if now < risen then Bodies.arc({ from.X, from.Y, from.Z }, { perch.X, perch.Y, perch.Z }, perch.Y, flight.Clear, false, true,
+				math.clamp((now - flight.Start) / math.max(risen - flight.Start, 0.01), 0, 1))
+			elseif now < fall then { perch.X, perch.Y, perch.Z }
+			else Bodies.arc({ perch.X, perch.Y, perch.Z }, { to.X, to.Y, to.Z }, perch.Y, flight.Clear, true, false,
+				math.clamp((now - fall) / math.max(flight.Impact - fall, 0.01), 0, 1))
 		point = Vector3.new(p[1], p[2], p[3])
 	end
 	local direction = flight.To - flight.From

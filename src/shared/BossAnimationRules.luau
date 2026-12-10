@@ -115,6 +115,9 @@ Rules.Locomotion = table.freeze({
 	SlumberingTitan = table.freeze({ WalkForward = 1.696, RunForward = 3.008, WalkBackward = 1.28, StrafeLeft = 1.216, StrafeRight = 1.216 }),
 	-- tools/animation/baize/baize_clips.py: the bake's ground speed under his planted paws, a walk and a gallop; his second form's gaits bake to the same rates
 	VenerableBaize = table.freeze({ WalkForward = 1.5, RunForward = 6.5, WalkBackward = 1.1, StrafeLeft = 1.2, StrafeRight = 1.2 }),
+	-- Wu floats: she has no feet to plant, so these only pace her cloth (Wu session's clips, 10 Dec 2026). At scale 1.2 her
+	-- drift plays at 1 near 9.6 studs/s and her fast glide near 15.6.
+	SovereignWu = table.freeze({ WalkForward = 8, RunForward = 13, WalkBackward = 8, StrafeLeft = 8, StrafeRight = 8 }),
 } :: { [string]: { [string]: number } })
 -- Looks whose Transform continues in the new form when the server reveals it mid-transition (Transition.Reveal): the swap resumes the
 -- new phase's Transform from its handoff pose, not its idle.
@@ -148,7 +151,10 @@ end
 Rules.TurnRate = 220
 -- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 75, Baize's four paws 50.
 Rules.TurnRates = table.freeze({ SlumberingTitan = 75, VenerableBaize = 50 } :: { [string]: number })
-Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true } :: { [string]: boolean })
+Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })
+-- A look that floats: the clip its gait plays when travel starts from a stand and when it ends, and for how long
+-- (BossAnimations reads this; Wu session, 10 Dec 2026).
+Rules.Floats = table.freeze({ SovereignWu = table.freeze({ Start = "Takeoff", Stop = "Land", StartFor = 0.55, StopFor = 0.9 }) })
 function Rules.turning(look: string, yawRate: number, current: string?): (string?, number)
 	if not Rules.Turns[look] then return nil, 1 end
 	local deg = math.deg(yawRate)

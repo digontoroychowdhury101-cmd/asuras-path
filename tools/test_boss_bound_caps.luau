@@ -66,5 +66,73 @@ for id, b in World.Bosses do
 	end
 end
 
-print(string.format("boss bound caps: %d passed, %d failed", passed, failed))
+-- Baize's pillar pounce (orchestrator, 10 Dec 2026): a plunging dive has its own limit, 100 studs/s across the floor. The
+-- dive takes max(35% of the windup, distance / 100); the rise and the hold on the column keep their time, and the impact
+-- (so the warning) moves later for a far landing. The real BossMotion on a stand-in Baize in his own arena; no Studio.
+local pounceNote = ""
+do
+	local Scene = require("./rig_scene")
+	local V3 = Scene.V3
+	local baize = World.Bosses.VenerableBaize
+	local pounce = find(Attacks.Baize, "MeteorPounce")
+	local built = true
+	local entity
+	local Workspace = { Raycast = function() return if built then {} else nil end }
+	local services = { Players = { GetPlayers = function() return {} end }, Workspace = Workspace,
+		ReplicatedStorage = { AsurasPath = { Shared = { WorldDefinitions = World, BossBodies = Bodies },
+			Simulation = { WeaponSchema = require("../src/simulation/WeaponSchema") } } } }
+	local Motion = Scene.load("src/server/Services/BossMotion.luau", {
+		game = { GetService = function(_, name) return services[name] end },
+		script = { Parent = { CharacterService = { GetEntity = function() return entity end, StopMoving = function() end } } },
+		Workspace = Workspace,
+	})
+	local c = baize.Arena.Center
+	local function stand()
+		local root = { Position = V3.new(c.X, baize.Spawn.Y, c.Z), Anchored = false, Size = V3.new(2, 2, 1), AssemblyLinearVelocity = V3.zero }
+		function root:SetNetworkOwner() end
+		local model = { GetAttribute = function(_, key) return if key == "AsuraEncounter" then "VenerableBaize" else nil end,
+			GetScale = function() return baize.Scale end }
+		function model:PivotTo(cf) root.Position = cf.Position end
+		entity = { Id = 9, Root = root, Model = model, Fighter = { State = "Idle", Weapon = "Unarmed" }, Humanoid = { HipHeight = 3 } }
+	end
+	-- One pounce at the target: when it lands, how long and how far the dive is, and when he reaches and leaves the column.
+	local function dive(tx: number, tz: number)
+		stand()
+		local aim = V3.new(c.X + tx, baize.Spawn.Y, c.Z + tz)
+		local impact = Motion.plungeImpact(9, aim, 0, pounce.Windup)
+		Motion.begin(9, "Pillar", aim, 0, impact)
+		local perch, reached, left
+		for t = 0, impact - 0.005, 0.005 do
+			Motion.step(9, t)
+			local at = entity.Root.Position
+			if not reached and perch == nil and t >= pounce.Windup * 0.3 then perch, reached = at, t end
+			if perch and not left and (at - perch).Magnitude > 1e-6 then left = t - 0.005 end
+		end
+		Motion.step(9, impact)
+		local landed = entity.Root.Position
+		return impact, impact - left, V3.new(landed.X - perch.X, 0, landed.Z - perch.Z).Magnitude, reached, left
+	end
+	local worst, longest, held = 0, 0, true
+	for tx = -70, 70, 14 do
+		for tz = -60, 60, 12 do
+			local impact, seconds, studs, reached, left = dive(tx, tz)
+			worst = math.max(worst, studs / seconds)
+			longest = math.max(longest, impact)
+			held = held and math.abs(left - pounce.Windup * 0.65) < 0.011 and reached <= pounce.Windup * 0.3 + 0.006
+				and math.abs(seconds - math.max(pounce.Windup * 0.35, studs / 100)) < 0.011
+		end
+	end
+	check("a pounce never crosses the floor faster than 100 studs/s, wherever the target stands", worst <= 100.5, worst)
+	check("he reaches the column at 30% of the windup and leaves it at 65%, however long the dive; the dive is max(0.735 s, studs / 100)", held)
+	check("the longest pounce in his arena lands later than the 2.1 s windup", longest > pounce.Windup + 0.3, longest)
+	local impact, seconds, studs = dive(0, 0)
+	check("a target at the arena's centre keeps its feel: the dive is under 0.85 s", seconds < 0.85 and impact < pounce.Windup + 0.12, seconds)
+	built = false
+	stand()
+	check("with no built column he leaps straight and the impact stays", Motion.plungeImpact(9, V3.new(c.X + 40, baize.Spawn.Y, c.Z), 0, pounce.Windup) == pounce.Windup)
+	check("BossAttackService warns for the later landing", string.find(fs.readFile("src/server/Services/BossAttackService.luau"),
+		'if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end\n\tactive[id] = { Attack = attack, Impact = impact,', 1, true) ~= nil)
+	pounceNote = string.format(" (pounce: fastest dive %.1f studs/s, centre dive %.2f s over %.0f studs, longest %.2f s)", worst, seconds, studs, longest)
+end
+print(string.format("boss bound caps: %d passed, %d failed", passed, failed) .. pounceNote)
 if failed > 0 then error("boss bound caps regression failed") end

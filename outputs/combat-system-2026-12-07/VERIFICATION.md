@@ -226,6 +226,20 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### MeteorPounce's dive limit, and Wu's travel data (10 Dec)
+
+**Dive limit** (orchestrator's ruling, provisional: a plunging dive is not a glide, so 100 studs/s across the floor, not 50). `BossMotion` starts the fall early enough to keep to it, and `Motion.plungeImpact` moves the impact later for a far landing; `BossAttackService` warns for that time. The rise (to 30% of the 2.1 s windup) and the hold on the column (to 65%) keep their time.
+
+| Target | Dive | Lands |
+| --- | --- | --- |
+| Arena centre (72 studs from the column) | 0.735 s, 98 studs/s, as before | 2.1 s |
+| Farthest landing in his arena (163 studs) | 1.63 s, 100 studs/s | 3.0 s |
+| No built column | leaps straight, unchanged | 2.1 s |
+
+Local: `test_boss_bound_caps` 30/0 (6 new, on the real flight module over a grid of 121 targets in Baize's arena: fastest dive 100.0 studs/s, the rise and hold times, the dive length rule, the centre target, the unbuilt site, the warning's pin). Earlier figures in this file (78 studs, 106 studs/s, 188 and 256) measured to the mark and the arena corner; the body lands short of the mark and the arena clamps the corner. Not checked: whether a 3 s pounce reads as a dive or a drift, and how the clip looks slowed to land on a later impact. Both are the Titan session's recorded check; if it drifts, the answer is a shorter reach.
+
+**Wu's travel data** (asked by the Wu session, data only): `Locomotion.SovereignWu` (8, 13, 8, 8, 8), `Turns.SovereignWu`, and `Rules.Floats.SovereignWu` (Takeoff 0.55 s, Land 0.9 s) for the hook Wu writes in `BossAnimations`. Her gait and turn clips are not committed yet, so these slots resolve to nothing until they are. `test_boss_presentation` 462/0 (4 new).
+
 ### Wu's blink in two beats, and the Wyrm's slots that never apply (10 Dec)
 
 **Wu's blink** (`BossTactics`, asked by the Wu session). The cornered-oracle branch used to send its cue and teleport on one tick, so no clip could show a gather. Now:

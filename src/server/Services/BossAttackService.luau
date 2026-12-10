@@ -222,6 +222,8 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 		local flat = Vector3.new(aim.X - origin.X, 0, aim.Z - origin.Z)
 		if flat.Magnitude > limit then aim = Vector3.new(origin.X, aim.Y, origin.Z) + flat.Unit * limit end
 	end
+	-- A pillar pounce to a far landing dives for longer (BossMotion's plunge limit), so it lands later and is warned for that time.
+	if attack.Motion == "Pillar" then impact = Motion.plungeImpact(id, aim, now, impact) end
 	active[id] = { Attack = attack, Impact = impact, Origin = origin, Aim = aim, Target = target, Allowed = allowed, Hazard = nil, Pulse = 0, Started = now }
 	local _, counter = Rules.classify(attack.Kind)
 	Characters.StopMoving(id)
