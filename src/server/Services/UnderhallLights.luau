@@ -21,7 +21,10 @@ Lights.Sconce = table.freeze({
 	Color = { 255, 170, 96 }, -- the arena braziers' firelight
 	-- The lantern hangs LanternBack studs nearer the wall than its light: at 2.4 studs, 4 studs off the rock, it did not read.
 	Lantern = "AsuraBrassLantern", LanternHeight = 5, LanternBack = 5,
+	-- Studio 10 Dec: the metal lantern stayed near-black in the cave, so a warm glow sprite marks its core, GlowCore studs over its foot.
+	GlowCore = 1.1, GlowStuds = 3,
 })
+local GLOW_SPRITE = "rbxassetid://84933589518173" -- OverworldAmbience.Glow, as on the Ossuary porch lamps (SliceDressingService)
 -- The fills cover the Titan's fight box (Overworld.ReservedArenas.SlumberingTitan, 180 x 180 about the origin), not
 -- the whole 268 x 256 hall: three across the hall would leave each cell's middle past the 60-stud range limit.
 -- The hall's edges outside the fight stay dim, lit by the sconces.
@@ -144,6 +147,18 @@ function Lights.build(layout: Layout, hallFolder: Instance?): Folder?
 			local face = vec(l.Face :: Point)
 			local low = vec(l.Position) - face * Lights.Sconce.LanternBack - Vector3.yAxis * Lights.Sconce.LanternHeight
 			Pbr.place(folder, Lights.Sconce.Lantern, CFrame.lookAt(low, low + face), Lights.Sconce.LanternHeight, "Y")
+			-- Its lit core: the porch-lamp glow billboard, always on (no dusk gate in a cave, so untagged). It faces the camera, so no disc side-on.
+			local s = Lights.Sconce
+			local core = Instance.new("Attachment")
+			core.Name, core.Position = "LanternCore", low + Vector3.yAxis * s.GlowCore - anchor.Position
+			core.Parent = anchor
+			local glow = Instance.new("BillboardGui")
+			glow.Name, glow.Size, glow.LightInfluence, glow.Brightness = "LanternGlow", UDim2.fromScale(s.GlowStuds, s.GlowStuds), 0, 2
+			local image = Instance.new("ImageLabel")
+			image.Name, image.Size, image.BackgroundTransparency, image.Image = "Glow", UDim2.fromScale(1, 1), 1, GLOW_SPRITE
+			image.ImageColor3, image.ImageTransparency = light.Color, 0.1
+			image.Parent = glow
+			glow.Parent = core
 		end
 	end
 	folder:SetAttribute("Lights", #Lights.plan(layout))
