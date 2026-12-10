@@ -210,6 +210,8 @@ local ok, err = xpcall(function()
 				-- B's client presses Light at A the moment the dodge is seen, aimed from where that client sees
 				-- both bodies. Read when the Light goes active: the gap, how far B has travelled, and A's state.
 				local at, from = #events, b.Root.Position
+				-- B's state and time into it at the cue, and the Light's own end (CharacterService AsuraIntent: seq:status:reason:tick)
+				local cuedIn = string.format("cued=%s+%.3f", b.Fighter.State, C.Now() - b.Fighter.StateStart)
 				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = b.LastSeq or 0 })
 				local live = untilTrue(function() return b.Fighter.State == "Active" and b.Fighter.Move ~= nil end, 0.6)
 				local where = string.format("gap=%.1f moved=%.1f foe=%s", flatGap(a.Root.Position, b.Root.Position), flatGap(b.Root.Position, from), a.Fighter.State)
@@ -219,7 +221,8 @@ local ok, err = xpcall(function()
 					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
-				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where)
+				local intents = string.split(B:GetAttribute("AsuraIntent") or "", ";")
+				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where .. " " .. cuedIn .. " light=" .. intents[#intents])
 			else
 				task.wait(0.8)
 			end
