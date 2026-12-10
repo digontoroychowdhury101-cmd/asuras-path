@@ -1029,3 +1029,38 @@ Development place v580; Studio's scripts matched HEAD 78f66da1, which carries th
 - whether The Fall and the Rim Tower dead ends read as an end of the route
 
 Scripts: `work/win-134/t/aq_water.luau`, `aq_decks2.luau`, and `aq_climbs.luau` run on game time with 3 s reissue (scratch).
+
+## Build step 3b: the ruling on the four stuck spots, and the re-walk (11 Dec 2026, 08:05 AEDT)
+
+The orchestrator ruled on the four stuck spots.
+- The Fall and Rim Tower ends are **by design**: the deck walk now expects a stop at each tower face.
+- The Pass Foot arch is a **fault**, fixed in 7324a21b. The 44 × 10 × 22 attic sat across the leat. It is now two 44 × 10 × 4 parapets on the deck edges, at dz ±9, with a 14-wide channel between; the span under the deck is unchanged. test_map_greybox passes 989/0, test_biome_dressing passes 21,665/0, and verify_all passes in a clean worktree.
+- The ravine lower tier is **structure, not a route**. It is taken out of the deck walk and tested as bays.
+
+Re-walk run on v580, which held 7324a21b (the sync dry run showed 0 scripts differing). Single client, unfocused, timed on game time. Nothing was saved. Jump height is 7.2 studs, and the game has no fall damage (no code in `src` handles a landing).
+
+**Ways back from the two tower ends**, found by raycasts along the deck from the tower face. A walk-off means the ground beside the deck is within 3 studs.
+- **The Fall (376):** no walk-off on this level. The deck runs on 344 studs back to where it ends, with a 58.5 drop off that end. Ground beside the deck is 86 below at the tower face; the smallest drop over the side is 16, at 332 back.
+- **Rim Tower (418):** no walk-off. The deck ends 70 back (the fallen spans), with a 45.7 drop. Ground beside the deck is 43.5 to 49.5 below.
+- With no fall damage, a player who walks out to either end drops off rather than retracing.
+
+**The leat across the Pass Foot arch:** crossed with no stall. The walker from the Leat Head goes over the arch between the parapets and on to the end of the first Leat West deck. It drops off the next gap (the two fallen spans, as built) at x −8446 and lands 54 below. The far deck walks to drop tower 1 and stops at its face (x −8586.8 against a face at −8587.4), which is the expected tower-end stop.
+
+**The ravine lower tier (two bays, 142–152, roofed by the upper deck at 194):**
+- **From the ravine sides: not reachable.** Ground 15 to 30 studs out from either bay is at 58 to 107, at least 45 below the tier.
+- **From a pier: not reachable.** The pier tops and imposts are covered by the upper deck.
+- **From the upper deck: reachable.** A player who steps off the edge and steers back under lands on either bay. The drop is 54.
+- **Getting off:** walking off the side lands on the ravine floor, 90 below (bay at −30) or 76 below (bay at +30), at full health. The 42-stud roof is beyond the 7.2 jump, so the only way off is down.
+- **Neither bay is a trap**, so no openings in the piers are needed on this evidence.
+
+**Jump pass** (jumps scripted on stalls, not keyboard input):
+- **The Fall:** a jumping walker climbs onto The Fall tower's top (384, 8 above the deck) and stands there. From there the only way down is to drop.
+- **Rim Tower:** the jumping walker cannot get onto the tower: the 30-wide cap overhangs the 22-wide shaft at 6 to 12 studs above the deck. It glanced off the 18-wide deck and fell 41 to the ground below, at full health.
+- **Pass Foot arch:** jumping all the way, the walker crosses in 3.9 s. Jumping at a parapet reaches 369.3 against its top of 370, so a player cannot get onto the parapets.
+
+**Not checked:**
+- keyboard play by a person
+- two players
+- frame rate
+- how a player reaches the 376 level or the Rim branch decks at all
+- whether standing on The Fall tower's top should be allowed; that is for the art pass, alongside its inlet arch
