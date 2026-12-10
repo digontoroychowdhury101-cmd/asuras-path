@@ -2,7 +2,7 @@
 """Map greybox audit (9 Dec 2026): inventory, travel times and a spacing map from the authored world.
 
     work/bin/luau/luau.exe tools/map_audit_dump.luau > work/map-audit/world.json
-    python tools/map_audit.py work/map-audit/world.json OUTDIR
+    python tools/map_audit.py work/map-audit/world.json OUTDIR [--no-fixes]   (--no-fixes: the world before MapGreybox)
 
 Writes OUTDIR/inventory.csv, legs.csv, zones.csv, empty_cells.csv, summary.json and density_map.png.
 Speeds come from CombatSettings.Movement (WalkSpeed 16 * 1.4, SprintSpeed 24 * 1.4); weapon and armour multipliers are 1.
@@ -41,6 +41,9 @@ def seg_project(px, pz, ax, az, bx, bz):
     L2 = max(dx * dx + dz * dz, 1e-9)
     t = max(0.0, min(1.0, ((px - ax) * dx + (pz - az) * dz) / L2))
     return math.hypot(px - ax - dx * t, pz - az - dz * t), t
+
+
+NO_FIXES = False
 
 
 def main(src, out):
@@ -103,6 +106,11 @@ def main(src, out):
     for rid, r in w["Rings"].items():
         add("Ring", rid, r["Region"], r["X"], r["Y"], r["Z"], 34, 34, 0, "minor")
     enemies = []
+    if NO_FIXES:
+        w["MapFixes"] = []
+        w["Props"] = [p for p in w["Props"] if p["Kind"] != "Greybox"]
+    for f in w.get("MapFixes") or []:
+        add("MapFix:" + f["Item"], f["Id"], f["Region"], f["X"], f["Y"], f["Z"], 0, 0, f["Height"], "major")
     for g in w["Encounters"]:
         mobs = g["Spawns"]
         x = sum(m["X"] for m in mobs) / len(mobs)
@@ -133,6 +141,11 @@ def main(src, out):
 
     # ---------------- 2. Legs and zone travel ----------------
     nodes = w["Nodes"]
+    # A leg is measured along its carved road when it has one (the dump's Roads), else along the straight node line.
+    road_pts = {}
+    for r in w.get("Roads") or []:
+        road_pts[(r["A"], r["B"])] = r["Points"]
+        road_pts[(r["B"], r["A"])] = list(reversed(r["Points"]))
     legs = []
     for e in w["Edges"]:
         a, b = nodes[e["A"]]["Position"], nodes[e["B"]]["Position"]
@@ -141,10 +154,23 @@ def main(src, out):
         straight = math.hypot(bx - ax, bz - az)
         L = e["Length"]
         k = L / max(straight, 1)
+        pts = road_pts.get((e["A"], e["B"])) or [(ax, az), (bx, bz)]
+        cum = [0.0]
+        for i in range(1, len(pts)):
+            cum.append(cum[-1] + math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+        total = max(cum[-1], 1e-6)
+
+        def project(x, z):
+            best, bt = math.inf, 0.0
+            for i in range(1, len(pts)):
+                d, t = seg_project(x, z, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1])
+                if d < best:
+                    best, bt = d, (cum[i - 1] + t * (cum[i] - cum[i - 1])) / total
+            return best, bt
         ts, sights = [0.0, 1.0], [0.0, 1.0]
         names = []
         for (x, z, tier, iid) in interest:
-            d, t = seg_project(x, z, ax, az, bx, bz)
+            d, t = project(x, z)
             if d <= LEG_REACH:
                 sights.append(t)
                 ts.append(t)
@@ -152,7 +178,7 @@ def main(src, out):
                     names.append(iid)
         nf = 0
         for (x, z, iid) in fights:
-            d, t = seg_project(x, z, ax, az, bx, bz)
+            d, t = project(x, z)
             if d <= LEG_REACH:
                 ts.append(t)
                 nf += 1
@@ -305,6 +331,13 @@ def main(src, out):
         cw = csv.DictWriter(f, fieldnames=list(empties[0].keys()))
         cw.writeheader()
         cw.writerows(empties)
+    # Every empty cell's centre with its area's rank, for placing fixes inside an area.
+    with open(out / "empty_cell_list.csv", "w", newline="", encoding="utf-8") as f:
+        cw = csv.writer(f)
+        cw.writerow(["Rank", "CX", "CZ", "Region"])
+        for rank, comp in enumerate(clusters, 1):
+            for k in sorted(comp):
+                cw.writerow([rank, round(cells[k]["cx"]), round(cells[k]["cz"]), cells[k]["region"]])
 
     route_cells = [c for c in cells.values() if c["route"] and c["region"]]
     per_region = defaultdict(lambda: {"routeCells": 0, "empty": 0, "major": 0, "minor": 0, "enemies": 0, "hero": 0})
@@ -401,4 +434,6 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    NO_FIXES = "--no-fixes" in sys.argv  # the world before the map greybox fixes (MapGreybox)
+    args = [a for a in sys.argv[1:] if a != "--no-fixes"]
+    main(args[0], args[1])

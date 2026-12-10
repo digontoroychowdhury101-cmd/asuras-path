@@ -1,3 +1,4 @@
+10 Dec 14:40, landmark loop e7378bd2: the ten approved map fixes and D1-D3 stand in game as grey blocks (MapGreybox, MapGreyboxBuild, test_map_greybox in verify_all); no road now runs over 36 s with nothing to find. OverworldService calls UnderhallLights after the Underhall build. Report section 6 has labelled before/after sheets. Next: aqueduct greybox, then the Glade view.
 10 Dec 14:27, kense-3d-study: ember slower burn (burning_rate 0.9: glow holds to cell 4) verified in 55x and committed; ember_burst_soft2/sheet3 with styl-vfx. Next: Effekseer pilot, one authored soft effect baked to an 8x8 flipbook.
 - 9 Dec 12:48 Wu: Bound caps landed. Iron Charge Radius 28 (was 50); the Twins' Pursuit leap flies at most 20 studs, then walks; test_boss_bound_caps. Next: Zhao's lean re-sign (grip retune of the 20 flagged clips; the rbxmx in the checkout are WIP), the anticipations, then the recorded Twins Play check.
 

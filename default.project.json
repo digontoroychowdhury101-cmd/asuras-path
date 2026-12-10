@@ -296,6 +296,9 @@
           "SliceDressing": {
             "$path": "src/shared/SliceDressing.luau"
           },
+          "MapGreybox": {
+            "$path": "src/shared/MapGreybox.luau"
+          },
           "SliceKitRegistry": {
             "$path": "src/shared/SliceKitRegistry.luau"
           },
@@ -931,6 +934,9 @@
           },
           "UnderhallLights": {
             "$path": "src/server/Services/UnderhallLights.luau"
+          },
+          "MapGreyboxBuild": {
+            "$path": "src/server/Services/MapGreyboxBuild.luau"
           },
           "SanctuaryKit": {
             "$path": "src/server/Services/SanctuaryKit.luau"

@@ -133,6 +133,8 @@ for k, p in enumerate(W["Props"]):
     if not p.get("SX"):
         continue
     col = (0.95, 0.75, 0.30, 1) if p["Landmark"] else PROP.get(p["Kind"], (0.5, 0.5, 0.5, 1))
+    if p["Kind"] == "Greybox":  # the map greybox fixes, in cyan so before and after read apart
+        col = (0.25, 0.80, 0.95, 1)
     y0 = p["Y"] if p.get("Y") is not None else ground(p["X"], p["Z"])
     box(f"SM_Prop_{k}_{p['Piece']}", "COL_Props", p["X"], p["Z"], y0, y0 + p["SY"], p["SX"], p["SZ"], p.get("Yaw", 0), col)
 
@@ -192,6 +194,11 @@ VANTAGES = [
     ("vantage3_overlook_across_ravine", (-5600, -3150), (-6400, -3400)),
     ("vantage4_snowrefuge_to_vesperhold", (-3400, -6440), (-2700, -6400)),
     ("vantage5_mountainrefuge_to_summit", (-7750, -6540), (-7200, -8100)),
+    # the map greybox fixes (MapGreybox), each seen from the road a quarter of the way along the leg it serves
+    ("vantage6_refugeroad_to_pilgrimshelter", (-3917, -6612), (-4478, -6392)),
+    ("vantage7_kilnroad_to_tollfort", (-8398, -3647), (-8474, -4011)),
+    ("vantage8_gladeroad_to_ravinemill", (-2211, -1812), (-2690, -2050)),
+    ("vantage9_stormtrail_to_wreckedcamp", (-6577, -6724), (-6490, -7175)),
 ]
 report = {}
 for name, (px, pz), (tx, tz) in VANTAGES:

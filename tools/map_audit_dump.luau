@@ -4,11 +4,12 @@
 --   work/bin/luau/luau.exe tools/map_audit_dump.luau > work/map-audit/world.json
 -- Reads only: Overworld (regions, altars, route graph, landmarks, POIs, caches, lore, minibosses, encounters, rings,
 -- arenas, courts, blockout), LandmarkLayout (kit landmarks), BiomeDressing.plan (four biomes) and SliceDressing.build
--- (the Bellwood slice) with each piece's size, and a heightAt grid.
+-- (the Bellwood slice) with each piece's size, the map greybox fixes (MapGreybox), and a heightAt grid.
 local O = require("../src/shared/Overworld")
 local Layout = require("../src/shared/LandmarkLayout")
 local Biome = require("../src/shared/BiomeDressing")
 local Slice = require("../src/shared/SliceDressing")
+local Greybox = require("../src/shared/MapGreybox")
 
 local GRID = 25
 
@@ -66,6 +67,29 @@ for _, id in Biome.Order do
 end
 addProps("ForestSlice", Slice.build().Placements, Slice.Pieces)
 
+-- The map greybox fixes (MapGreybox): every block as a prop (drawn by the Blender greybox), and one MapFixes row per fix
+-- (counted as a sight by map_audit.py) at the fix's centre with its overall height.
+local fixes = {}
+if Greybox.Enabled then
+	for _, f in Greybox.Fixes do
+		local top, base = -math.huge, Greybox.base(f, O.heightAt)
+		for _, b in Greybox.place(f, O.heightAt) do
+			table.insert(props, { Src = "MapGreybox", Piece = f.Id, Kind = "Greybox", Class = "Hero", Landmark = false,
+				X = b.X, Y = b.Y - b.SY / 2, Z = b.Z, Yaw = b.Yaw, Tilt = b.Tilt, SX = b.SX, SY = b.SY, SZ = b.SZ })
+			top = math.max(top, b.Y + b.SY / 2)
+		end
+		table.insert(fixes, { Id = f.Id, Item = f.Item, Region = f.Region, Leg = f.Leg, X = f.X, Y = base, Z = f.Z, Height = top - base })
+	end
+end
+
+-- Carved roads as polylines, so legs are measured along the road rather than the straight node line.
+local roads = {}
+for _, r in O.terrainData().Roads do
+	local pts = {}
+	for _, q in r.Points do table.insert(pts, { math.floor(q[1] + 0.5), math.floor(q[2] + 0.5) }) end
+	table.insert(roads, { A = r.A, B = r.B, Points = pts })
+end
+
 local F = O.Frame
 local heights = {}
 for z = F.MinZ, F.MaxZ, GRID do
@@ -79,6 +103,6 @@ local world = {
 	Regions = O.Regions, Altars = O.Altars, Nodes = O.Nodes, Edges = O.Edges, LongRoute = O.LongRoute,
 	Landmarks = O.Landmarks, KitLandmarks = Layout.Landmarks, POIs = O.POIs, Caches = O.Caches, Lore = O.Lore,
 	Minibosses = O.Minibosses, Encounters = O.Encounters.Groups, Rings = O.Rings, Training = O.Training,
-	Arenas = O.ReservedArenas, Courts = O.Courts, Barrier = O.Barrier, Blockout = O.Blockout, Props = props,
+	Arenas = O.ReservedArenas, Courts = O.Courts, Barrier = O.Barrier, Blockout = O.Blockout, Props = props, MapFixes = fixes, Roads = roads,
 }
 print(enc(world, 0, {}))

@@ -1,0 +1,73 @@
+{
+ "Walk": 22.4,
+ "Sprint": 33.599999999999994,
+ "LongRouteStuds": 16110,
+ "LongRouteWalkMin": 12.0,
+ "LongRouteSprintMin": 8.0,
+ "PerRegion": {
+  "MountainAscent": {
+   "routeCells": 130,
+   "empty": 89,
+   "major": 17,
+   "minor": 123,
+   "enemies": 12,
+   "hero": 250
+  },
+  "Snowfields": {
+   "routeCells": 120,
+   "empty": 67,
+   "major": 18,
+   "minor": 81,
+   "enemies": 10,
+   "hero": 295
+  },
+  "AridBasin": {
+   "routeCells": 88,
+   "empty": 54,
+   "major": 13,
+   "minor": 103,
+   "enemies": 19,
+   "hero": 279
+  },
+  "GoldenRavine": {
+   "routeCells": 65,
+   "empty": 31,
+   "major": 18,
+   "minor": 98,
+   "enemies": 7,
+   "hero": 265
+  },
+  "Forest": {
+   "routeCells": 95,
+   "empty": 50,
+   "major": 20,
+   "minor": 56,
+   "enemies": 17,
+   "hero": 245
+  }
+ },
+ "RouteCells": 498,
+ "EmptyRouteCells": 291,
+ "Flagged": [
+  {
+   "A": "Altar_ColosseumAntechamber",
+   "B": "Gate_AshColosseum",
+   "Kind": "main",
+   "Region": "MountainAscent",
+   "Lock": "",
+   "Length": 180,
+   "Straight": 140,
+   "Detour": 1.29,
+   "Climb": 33,
+   "WalkS": 8,
+   "SprintS": 5,
+   "GapSightStuds": 22,
+   "GapSightSprintS": 1,
+   "GapAnyStuds": 22,
+   "GapAnySprintS": 1,
+   "Fights": 0,
+   "Sights": "Ash_Lichen_A;Ash_Lichen_B;Ash_Prayer_Flags;Ash_Retaining_Wall_A;Ash_Retaining_Wall_B;Ash_Shrine_Pilgrim;Ash_Shrub_Small;Ash_Stair_Run_Straight;Ash_Stair_Run_Turn;Ash_Tussock_A;Ash_Tussock_B;C1_SummitBeacon;Cache_PagodaRafters;Dawn;Pagoda;SummitTemple;SummitTempleDoor;Summit_Temple_Pagoda;Summit_Temp",
+   "Flags": "TRIVIAL"
+  }
+ ]
+}
