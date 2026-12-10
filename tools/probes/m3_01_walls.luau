@@ -63,6 +63,10 @@ local ok, err = pcall(function()
 	local model = waitFor(function() return Walls.Model(wall.Id) end, 90)
 	check("the Bellwood wall is raised near the player", model ~= nil)
 	if not model then return end
+	-- Warm-up swing out of reach: the first swing after a long teleport ends with no blade tip (Studio, 10 Dec), so it
+	-- would read as Short and every later swing would look one late.
+	Chars.PushIntent(pid, "Light")
+	task.wait(1.2)
 	local parts, sounds, prompts = 0, 0, 0
 	local neon = false
 	for _, d in model:GetDescendants() do

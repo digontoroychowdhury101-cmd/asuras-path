@@ -211,7 +211,7 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 - The intro is thunder rolling in his throat before any roar, as if the storm is inside him.
 - In place of taunts, three sounds: a low throat thunder while he circles; a hiss of rain steam off his back; and a crackle of static along the antlers before Descending Thunder.
 - Hit: a grinding of iron scale and a wet snort; never a reptile shriek.
-- Death: the last exhale shifts from storm to a man's tired sigh as the kneeling figure appears. It is the only human sound he makes.
+- Death: the last exhale shifts from storm to a man's tired sigh as the kneeling figure appears. It is his only clearly human sound.
 - Victory over the player: the storm wind rises and drops to nothing.
 - Never: a stock dragon roar, a dinosaur, a lion. Adjectives: *storm-throated, ancient, lonely*.
 
@@ -219,12 +219,13 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 - Wings: torn leather cracking in high wind, heavy enough to be felt. This plays on every wingbeat and on Wing Sweep.
 - The chain at the jade shard: iron links grinding on jade as he uncoils. It plays at the wake and slackens at his rest.
 - Thunder that ends on a metallic ring, as if it struck his iron. This plays on Descending Thunder and Storm Vanish.
+- His lightning is white-hot with iron-grey arcs, never blue (orchestrator ruling, 10 December).
 
 **Voice cues for the v2 clips** (the Wyrm chat's cue list `skarn-sfx-cues.md` in the shared notes folder; file names `Skarn_<Cue>`)
-- Why he sounds this way: he was a man, one of the six eaten at the table, and he paid with his human shape (CANON_MAP 1.1; `ArsenalCatalog.luau:93-95`). He is a storm wyrm of charcoal and iron, not blue: "Azure" is a retired name that canon drops (C10). So his voice is a storm and old iron, with one man buried under it. He is about 55 studs long, so every sound is slow, heavy and low.
+- Why he sounds this way: he was a man, one of the six eaten at the table, and he paid with his human shape (CANON_MAP 1.1; `ArsenalCatalog.luau:93-95`). He is a storm wyrm of charcoal and iron, not blue: "Azure" is a retired name that canon drops (C10). So his voice is a storm and old iron, with one man buried under it. He is about 81 studs long since the 8 December rescale, so every sound is slow, heavy and low.
 - Roar (DescendingThunder, jaw open at 1.15 s, held to 2.75 s, about 1.6 s): a roar that is mostly weather. Thunder rolls in his throat first, and the roar comes out of it with a metallic grind under the top, like wind through a rusted gate. It should feel like the sky answering him, not like an animal's anger. No reptile hiss and no lion.
 - BreathRoar (HeavenlyBreathRun, from 1.45 s, 3.0 s, impact at 2.0 s): one long exhale of storm. It starts as the Roar, then thins into howling wind and crackling static as the breath stream leaves him. The loudest moment is the impact at 2.0 s; after it the sound frays like a storm passing.
-- PostureGroan (PostureBreak, 0.08 s, 1.5 s, heaves at 0.7 s and 1.25 s): winded and pained, the iron of his body straining. Under the two heaves a faint human chest sound shows through, the only place in the fight it does. Never a whimper.
+- PostureGroan (PostureBreak, 0.08 s, 1.5 s, heaves at 0.7 s and 1.25 s): winded and pained, the iron of his body straining. Under the two heaves a faint human chest trace shows through, quiet enough to miss: the one foreshadowing of the death sigh. Nothing else carries it, not the DeathblowCry and not the hit grunts. Never a whimper.
 - DeathCry (Death, 0.30 s, 1.5 s, collapse at 1.5 s): it rears up as a storm cry and falls as the collapse thud lands. The tail of it becomes a man's tired exhale, in time with the kneeling figure (sheet 6, Death).
 - The non-voice cues (wing beats, glide wind, dive, vanish): torn leather in high wind, and thunder that ends on a metallic ring. The DiveScream cue is wind shrieking past his locked wings, not a voice. The idle Breath is a low storm rumble at rest.
 

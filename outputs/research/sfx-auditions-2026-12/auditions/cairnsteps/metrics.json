@@ -1,0 +1,469 @@
+{
+ "flow": "jts9ynV1rvu0cio9FnyU",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "Cairn_Footfall": {
+   "set": "cairnsteps",
+   "cls": "hit",
+   "label": "Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)",
+   "secs": 1.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "One footstep of a colossal stone giant: a huge headstone set down on rock, the heel lands first with a deep stone knock, the heavy slab settles a moment later with a grinding scrape, then a low ground thump fades. Slow, enormous, single step. No voice, no music.",
+   "takes": {
+    "a": "lVf0qEUCPUz4gulHv24y",
+    "b": "uAL3aJBkMoQMQQnI3ANK",
+    "c": "bb12oMRBay4Wp4w23QqC"
+   }
+  },
+  "Cairn_FootfallRun": {
+   "set": "cairnsteps",
+   "cls": "hit",
+   "label": "Cairn_FootfallRun (run: more thump, less settle)",
+   "secs": 0.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "One heavy running footstep of a colossal stone giant: a massive stone slab slammed down onto rock with a deep booming thump and a short crack of grit, little settle. Enormous weight, single step. No voice, no music.",
+   "takes": {
+    "a": "GpKR9DqUiwRihPJe1Q24",
+    "b": "K76P1FZjXQFVK3SrdXOF",
+    "c": "zVXXRL4u1dZSlicyhHYf"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "Cairn_Footfall_a.ogg",
+   "sound": "Cairn_Footfall",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)",
+   "generation_id": "lVf0qEUCPUz4gulHv24y",
+   "source": "Cairn_Footfall_a.mp3",
+   "source_sha256": "d8afd60266d95380c3bb94277ec433ec8923048bf4499b19e93651912ef2eb00",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.460323736907768,
+    "mmax": -17.932441504907445,
+    "tp": -1.3267461308390704,
+    "dc": 0.00022019006950347287,
+    "clipped": 0,
+    "lr_corr": 0.11293966747917379,
+    "mono_loss_db": -2.577102520566127
+   },
+   "out": {
+    "seconds": 0.42419501133786847,
+    "channels": 1,
+    "lufs_i": -20.700455647598748,
+    "lufs_padded": false,
+    "mmax": -20.700455647598762,
+    "tp": -3.14056772874841,
+    "lufs_small": -25.038591262530666,
+    "lufs_phone": -25.05131391052781
+   },
+   "level": {
+    "gain_db": 0.7333779648759531,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 2.6686626842999104
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 121.1,
+    "cut_ms": [
+     116.1,
+     540.3
+    ],
+    "tail_floor_db": -81.3,
+    "tail_flat": true,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    20
+   ],
+   "centroid": 202.36607801375663,
+   "bands": {
+    "sub": 0.02252564804469706,
+    "low": 0.777621110744274,
+    "lowmid": 0.1873332662520282,
+    "mid": 0.011631736895786284,
+    "high": 0.0006072803249003104,
+    "air": 0.0002809577383139703
+   },
+   "gapless": true,
+   "sha256": "3f56beedd438ce547f6a4c239f22731e4e1a18ce69e3e591ef7fefbc4d78917d"
+  },
+  {
+   "file": "Cairn_Footfall_b.ogg",
+   "sound": "Cairn_Footfall",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)",
+   "generation_id": "uAL3aJBkMoQMQQnI3ANK",
+   "source": "Cairn_Footfall_b.mp3",
+   "source_sha256": "3a19aaeb6df04c04878d08d70051d2e830dfff7f9550b8bd0a833798205c2358",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.70056376551529,
+    "mmax": -17.113829902819496,
+    "tp": -1.4462076209042116,
+    "dc": 0.000995576103627242,
+    "clipped": 0,
+    "lr_corr": -0.15608648898029942,
+    "mono_loss_db": -3.6342125155245437
+   },
+   "out": {
+    "seconds": 0.4465532879818594,
+    "channels": 1,
+    "lufs_i": -18.35792396298938,
+    "lufs_padded": false,
+    "mmax": -18.35792396298938,
+    "tp": -3.1547572546596974,
+    "lufs_small": -27.00754659557387,
+    "lufs_phone": -27.018530046857624
+   },
+   "level": {
+    "gain_db": 0.8848239543199377,
+    "limiter_db": 0.8497236214694335,
+    "shortfall_lu": 0.39221175871680103
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 111.6,
+    "cut_ms": [
+     106.6,
+     553.1
+    ],
+    "tail_floor_db": -82.5,
+    "tail_flat": true,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    19
+   ],
+   "centroid": 122.17288399920442,
+   "bands": {
+    "sub": 0.06622261778188711,
+    "low": 0.8748398884493334,
+    "lowmid": 0.05058374758840259,
+    "mid": 0.007884266280768536,
+    "high": 0.0004565742143241407,
+    "air": 1.2905685284339121e-05
+   },
+   "gapless": true,
+   "sha256": "26df7963a0bc63b211812ab16413d1fde1562b4b0fb6beff9e724ce8fdcb17c3"
+  },
+  {
+   "file": "Cairn_Footfall_c.ogg",
+   "sound": "Cairn_Footfall",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)",
+   "generation_id": "bb12oMRBay4Wp4w23QqC",
+   "source": "Cairn_Footfall_c.mp3",
+   "source_sha256": "550728931d358638da3e6a464d7b293fc27cdb134a6f1d5815f61f49b922583f",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -16.758634524844474,
+    "mmax": -16.615796456766304,
+    "tp": -0.7801972069057228,
+    "dc": 0.0009859291735063972,
+    "clipped": 0,
+    "lr_corr": 0.561982518623156,
+    "mono_loss_db": -1.3500918579565093
+   },
+   "out": {
+    "seconds": 0.456984126984127,
+    "channels": 1,
+    "lufs_i": -22.65097478046399,
+    "lufs_padded": false,
+    "mmax": -20.013040794858373,
+    "tp": -3.1121446139764792,
+    "lufs_small": -24.873723245050815,
+    "lufs_phone": -24.88609760054319
+   },
+   "level": {
+    "gain_db": 2.824676014569936,
+    "limiter_db": 3.194472624969087,
+    "shortfall_lu": 4.694943384732401
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 182.5,
+    "cut_ms": [
+     177.5,
+     634.5
+    ],
+    "tail_floor_db": -78.1,
+    "tail_flat": true,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    22
+   ],
+   "centroid": 239.5063753210508,
+   "bands": {
+    "sub": 0.03131473504301665,
+    "low": 0.6794903722511815,
+    "lowmid": 0.28572860211897316,
+    "mid": 0.0029977256192672726,
+    "high": 0.0004179180609975954,
+    "air": 5.064690656394522e-05
+   },
+   "gapless": true,
+   "sha256": "2400d1e4a86a06ac3e069d5b9dc2b981c95d3f13e1b418d708fc75a0ae8e1625"
+  },
+  {
+   "file": "Cairn_FootfallRun_a.ogg",
+   "sound": "Cairn_FootfallRun",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_FootfallRun (run: more thump, less settle)",
+   "generation_id": "GpKR9DqUiwRihPJe1Q24",
+   "source": "Cairn_FootfallRun_a.mp3",
+   "source_sha256": "6ba233b4f492f22c3884f38ee82fc2d5e43eb34480ebb8510af6221715159525",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -21.189803100207758,
+    "mmax": -18.53489740973588,
+    "tp": -1.4571494467648891,
+    "dc": 0.00018583445417996407,
+    "clipped": 0,
+    "lr_corr": 0.5654045125797796,
+    "mono_loss_db": -1.3397859383931052
+   },
+   "out": {
+    "seconds": 0.5927891156462585,
+    "channels": 1,
+    "lufs_i": -22.887968319025713,
+    "lufs_padded": false,
+    "mmax": -20.332561242735643,
+    "tp": -3.1563098031393433,
+    "lufs_small": -33.730132688668355,
+    "lufs_phone": -32.5938803439261
+   },
+   "level": {
+    "gain_db": 5.1826441866446356,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 4.917589114977794
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 7.0,
+    "cut_ms": [
+     2.0,
+     594.8
+    ],
+    "tail_floor_db": -78.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    110
+   ],
+   "centroid": 190.04472260591197,
+   "bands": {
+    "sub": 0.027968960833387686,
+    "low": 0.9158938799524449,
+    "lowmid": 0.02868788784836218,
+    "mid": 0.024487024688031187,
+    "high": 0.002223757231980639,
+    "air": 0.0007384894457935312
+   },
+   "gapless": true,
+   "sha256": "5e583b20fa34a9fed1952bdbd798b09af593b90f9925d43f1927fe991df337ef"
+  },
+  {
+   "file": "Cairn_FootfallRun_b.ogg",
+   "sound": "Cairn_FootfallRun",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_FootfallRun (run: more thump, less settle)",
+   "generation_id": "K76P1FZjXQFVK3SrdXOF",
+   "source": "Cairn_FootfallRun_b.mp3",
+   "source_sha256": "fecff19f0f3e11f7c1cfeb78b20387d628e2c80615cce2f931f6504620018788",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.978959612000455,
+    "mmax": -18.125017658918562,
+    "tp": -1.4200249836622,
+    "dc": 0.0005719387677153326,
+    "clipped": 0,
+    "lr_corr": 0.6607179912479306,
+    "mono_loss_db": -1.5017615515493739
+   },
+   "out": {
+    "seconds": 0.5928117913832199,
+    "channels": 1,
+    "lufs_i": -23.184309340192723,
+    "lufs_padded": false,
+    "mmax": -20.373332150972704,
+    "tp": -3.1024289994219156,
+    "lufs_small": -36.128271588580816,
+    "lufs_phone": -36.129205321862266
+   },
+   "level": {
+    "gain_db": 4.612580518582259,
+    "limiter_db": 3.0546691275753597,
+    "shortfall_lu": 5.218072756408393
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 25.1,
+    "cut_ms": [
+     20.1,
+     612.9
+    ],
+    "tail_floor_db": -80.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    17
+   ],
+   "centroid": 130.59119526189355,
+   "bands": {
+    "sub": 0.02123829900393054,
+    "low": 0.9537879748455568,
+    "lowmid": 0.018641633799569242,
+    "mid": 0.006246169060813277,
+    "high": 8.584195320130888e-05,
+    "air": 8.133692889361138e-08
+   },
+   "gapless": true,
+   "sha256": "ca567f4aa26889054801188fc308fc9725c60b7ea2efaa119c02875ffe092d19"
+  },
+  {
+   "file": "Cairn_FootfallRun_c.ogg",
+   "sound": "Cairn_FootfallRun",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_FootfallRun (run: more thump, less settle)",
+   "generation_id": "zVXXRL4u1dZSlicyhHYf",
+   "source": "Cairn_FootfallRun_c.mp3",
+   "source_sha256": "68c235e30d39d3ae4f2aef78c1f686204b711667982de8ac5aff764f4797f056",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.58746977938114,
+    "mmax": -15.093733102739822,
+    "tp": -0.5008803860396531,
+    "dc": 0.00016067248433008016,
+    "clipped": 0,
+    "lr_corr": 0.8410831079338552,
+    "mono_loss_db": -0.3600123111656973
+   },
+   "out": {
+    "seconds": 0.6730385487528344,
+    "channels": 1,
+    "lufs_i": -21.88856494790544,
+    "lufs_padded": false,
+    "mmax": -17.81085513103802,
+    "tp": -3.129891008801793,
+    "lufs_small": -32.061054977436015,
+    "lufs_phone": -32.14027145449696
+   },
+   "level": {
+    "gain_db": 2.644676061275713,
+    "limiter_db": 3.1944726249689492,
+    "shortfall_lu": 3.91410946499731
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 52.7,
+    "cut_ms": [
+     47.7,
+     720.7
+    ],
+    "tail_floor_db": -78.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    23,
+    154
+   ],
+   "centroid": 173.9570704925255,
+   "bands": {
+    "sub": 0.029904207613442726,
+    "low": 0.9134308779144795,
+    "lowmid": 0.04029905226743944,
+    "mid": 0.015079688397611183,
+    "high": 0.0011129448218998202,
+    "air": 0.00017322898512742776
+   },
+   "gapless": true,
+   "sha256": "42d24368b058c2eae84f23f73b27625d3bd8b888d96cd308f1af2d0bf4df55c1"
+  }
+ ]
+}

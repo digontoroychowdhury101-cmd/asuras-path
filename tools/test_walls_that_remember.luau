@@ -50,8 +50,8 @@ end
 -- 1. One row per wall, on built ground in its region, clear of everything else
 -------------------------------------------------------------------------------------------------
 local D = Overworld.terrainData()
-local REGIONS = { Forest = "BellwoodHiddenRoom", AridBasin = "SaltreachHiddenRoom", Snowfields = "FrostmereHiddenRoom" }
-check("three walls", #Kit.Walls == 3, #Kit.Walls)
+local REGIONS = { Forest = "BellwoodHiddenRoom", AridBasin = "SaltreachHiddenRoom", Snowfields = "FrostmereHiddenRoom", GoldenRavine = "AmberfallHiddenRoom" }
+check("four walls", #Kit.Walls == 4, #Kit.Walls)
 local seen: { [string]: boolean } = {}
 for _, wall in Kit.Walls do
 	check(wall.Id .. ": one wall per region (Bellwood, Saltreach, Frostmere)", REGIONS[wall.Region] == wall.Id and not seen[wall.Region])

@@ -172,7 +172,7 @@ keep(Camp.Frame.X, Camp.Frame.Z, 160, "the grave-robber camp")
 local wallCount, eggCount = 0, 0
 for _, wall in Walls.Walls do keep(wall.X, wall.Z, 120, wall.Id); wallCount += 1 end -- the M3-01 hidden walls
 for _, site in Eggs.sites() do keep(site.Site.X, site.Site.Z, 100, site.Id); eggCount += 1 end -- the M3-02 eggs and notices
-check("the M3-01 walls and the M3-02 sites are kept out", wallCount == 3 and eggCount == 10, string.format("%d %d", wallCount, eggCount))
+check("the M3-01 walls and the M3-02 sites are kept out", wallCount == 4 and eggCount == 10, string.format("%d %d", wallCount, eggCount))
 local guardCount = 0
 for _, q in Biome.plan("MountainAscent").Placements do -- the Ashen Stair guard posts (card M1-05 sets its deserters' fight at one)
 	if string.sub(tostring(q.Id), 1, 16) == "Climb_GuardPost_" then keep(q.X, q.Z, 160, q.Id); guardCount += 1 end

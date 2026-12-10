@@ -469,7 +469,7 @@ for _, crow in Birds.Crows do keep(crow.Site.X, crow.Site.Z, 100, crow.Id); crow
 for _, q in Biome.plan("MountainAscent").Placements do -- the Ashen Stair guard posts (card M1-05 sets a fight at one)
 	if string.sub(tostring(q.Id), 1, 16) == "Climb_GuardPost_" then keep(q.X, q.Z, 160, q.Id); guardCount += 1 end
 end
-check("the M3-01 walls, M3-02 sites and M3-03 posts are kept out", wallCount == 3 and eggCount == 10 and crowCount == 8,
+check("the M3-01 walls, M3-02 sites and M3-03 posts are kept out", wallCount == 4 and eggCount == 10 and crowCount == 8,
 	string.format("%d %d %d", wallCount, eggCount, crowCount))
 check("the three Ashen Stair guard posts are kept out (160 studs)", guardCount == 3, guardCount)
 do -- the R&D slice's tongueless bell (QuestRules holds it as an engine Vector3)

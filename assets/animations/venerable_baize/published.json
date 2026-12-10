@@ -1,0 +1,152 @@
+{
+  "VenerableBaize_P1_Death": {
+    "id": "rbxassetid://108274822077340",
+    "keyframes": 52,
+    "length": 3.200000047683716
+  },
+  "VenerableBaize_P1_FeralClaws": {
+    "id": "rbxassetid://102042794492688",
+    "keyframes": 52,
+    "length": 1.7999999523162842
+  },
+  "VenerableBaize_P1_Idle": {
+    "id": "rbxassetid://118264407128937",
+    "keyframes": 25,
+    "length": 4
+  },
+  "VenerableBaize_P1_MeteorPounce": {
+    "id": "rbxassetid://114843965391349",
+    "keyframes": 63,
+    "length": 2.9000000953674316
+  },
+  "VenerableBaize_P1_PostureBreak": {
+    "id": "rbxassetid://93894781516648",
+    "keyframes": 31,
+    "length": 1.600000023841858
+  },
+  "VenerableBaize_P1_RidgeMaw": {
+    "id": "rbxassetid://110995611029570",
+    "keyframes": 45,
+    "length": 2.299999952316284
+  },
+  "VenerableBaize_P1_RunForward": {
+    "id": "rbxassetid://87238720406825",
+    "keyframes": 18,
+    "length": 0.5600000023841858
+  },
+  "VenerableBaize_P1_StrafeLeft": {
+    "id": "rbxassetid://114287349651033",
+    "keyframes": 35,
+    "length": 1.2000000476837158
+  },
+  "VenerableBaize_P1_StrafeRight": {
+    "id": "rbxassetid://84267688214281",
+    "keyframes": 36,
+    "length": 1.2000000476837158
+  },
+  "VenerableBaize_P1_Strike": {
+    "id": "rbxassetid://118860666301325",
+    "keyframes": 32,
+    "length": 1.100000023841858
+  },
+  "VenerableBaize_P1_Transform": {
+    "id": "rbxassetid://102388234212306",
+    "keyframes": 63,
+    "length": 2.5
+  },
+  "VenerableBaize_P1_TurnLeft": {
+    "id": "rbxassetid://133183313437756",
+    "keyframes": 25,
+    "length": 0.800000011920929
+  },
+  "VenerableBaize_P1_TurnRight": {
+    "id": "rbxassetid://117572566301948",
+    "keyframes": 25,
+    "length": 0.800000011920929
+  },
+  "VenerableBaize_P1_WalkBackward": {
+    "id": "rbxassetid://104140888628495",
+    "keyframes": 45,
+    "length": 1.4500000476837158
+  },
+  "VenerableBaize_P1_WalkForward": {
+    "id": "rbxassetid://118040350652216",
+    "keyframes": 40,
+    "length": 1.2999999523162842
+  },
+  "VenerableBaize_P2_Death": {
+    "id": "rbxassetid://102961597201694",
+    "keyframes": 52,
+    "length": 3.200000047683716
+  },
+  "VenerableBaize_P2_FeralClaws": {
+    "id": "rbxassetid://135814370966357",
+    "keyframes": 51,
+    "length": 1.7999999523162842
+  },
+  "VenerableBaize_P2_Idle": {
+    "id": "rbxassetid://70408253634835",
+    "keyframes": 25,
+    "length": 4
+  },
+  "VenerableBaize_P2_MeteorPounce": {
+    "id": "rbxassetid://86004704777357",
+    "keyframes": 60,
+    "length": 2.9000000953674316
+  },
+  "VenerableBaize_P2_PostureBreak": {
+    "id": "rbxassetid://103479426464229",
+    "keyframes": 28,
+    "length": 1.600000023841858
+  },
+  "VenerableBaize_P2_RidgeMaw": {
+    "id": "rbxassetid://113236371964910",
+    "keyframes": 44,
+    "length": 2.299999952316284
+  },
+  "VenerableBaize_P2_RunForward": {
+    "id": "rbxassetid://92844309848071",
+    "keyframes": 18,
+    "length": 0.5600000023841858
+  },
+  "VenerableBaize_P2_StrafeLeft": {
+    "id": "rbxassetid://119762795186025",
+    "keyframes": 36,
+    "length": 1.2000000476837158
+  },
+  "VenerableBaize_P2_StrafeRight": {
+    "id": "rbxassetid://74594104850637",
+    "keyframes": 35,
+    "length": 1.2000000476837158
+  },
+  "VenerableBaize_P2_Strike": {
+    "id": "rbxassetid://74047671965777",
+    "keyframes": 32,
+    "length": 1.100000023841858
+  },
+  "VenerableBaize_P2_Transform": {
+    "id": "rbxassetid://93506936536265",
+    "keyframes": 62,
+    "length": 2.5
+  },
+  "VenerableBaize_P2_TurnLeft": {
+    "id": "rbxassetid://108990596130647",
+    "keyframes": 25,
+    "length": 0.800000011920929
+  },
+  "VenerableBaize_P2_TurnRight": {
+    "id": "rbxassetid://123297734140704",
+    "keyframes": 25,
+    "length": 0.800000011920929
+  },
+  "VenerableBaize_P2_WalkBackward": {
+    "id": "rbxassetid://77536874484424",
+    "keyframes": 45,
+    "length": 1.4500000476837158
+  },
+  "VenerableBaize_P2_WalkForward": {
+    "id": "rbxassetid://87550204031209",
+    "keyframes": 40,
+    "length": 1.2999999523162842
+  }
+}

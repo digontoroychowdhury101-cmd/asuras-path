@@ -15,6 +15,8 @@
 -- prompt) on the clients of players whose AsuraDiscoveries holds the id. The character is simulated by its own
 -- client, so it walks through a seal hidden there. A rejoin publishes the saved discoveries again, so the wall
 -- stays open.
+-- Notices: a row's optional Clue (M3-07) is a roadside notice raised and removed with its wall, in its own untagged model.
+-- Anyone may read its line through the same note; it saves nothing.
 -- Streaming: each wall is one Atomic model under Map_Overworld, raised once a player is within Kit.Activate studs
 -- and the region's terrain is written (RegionReadySeconds_<region>), and removed Kit.UnloadAfter seconds after the
 -- last player leaves that range.
@@ -44,7 +46,8 @@ local generation = 0
 local models: { [string]: Model } = {}
 local idleSince: { [string]: number } = {}
 local counts: { [number]: { [string]: Count } } = {}
-local notes: { [Player]: { Gui: BillboardGui, Until: number, Wall: string } } = {}
+local clues: { [string]: Model } = {} -- a row's roadside notice (M3-07), by wall id
+local notes: { [Player]: { Gui: BillboardGui, Until: number, Wall: string, Part: BasePart } } = {}
 local disconnects: { () -> () } = {}
 local connections: { RBXScriptConnection } = {}
 
@@ -84,7 +87,7 @@ local function closeNote(player: Player)
 end
 
 -- The find as its reader sees it: a card above the prop, in that player's PlayerGui only.
-local function showNote(player: Player, wall: Kit.Wall, part: BasePart): BillboardGui?
+local function showNote(player: Player, wall: Kit.Wall, part: BasePart, heading: string?, text: string?): BillboardGui?
 	closeNote(player)
 	local playerGui = player:FindFirstChildOfClass("PlayerGui")
 	if not playerGui then
@@ -120,7 +123,7 @@ local function showNote(player: Player, wall: Kit.Wall, part: BasePart): Billboa
 	title.TextSize = layout.TitleSize
 	title.TextColor3 = Color3.fromRGB(46, 34, 24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Text = wall.Prop.Title
+	title.Text = heading or wall.Prop.Title
 	title.Parent = card
 	local body = Instance.new("TextLabel")
 	body.Name = "Lines"
@@ -134,14 +137,14 @@ local function showNote(player: Player, wall: Kit.Wall, part: BasePart): Billboa
 	body.TextWrapped = true
 	body.TextXAlignment = Enum.TextXAlignment.Left
 	body.TextYAlignment = Enum.TextYAlignment.Top
-	body.Text = Kit.textOf(wall)
+	body.Text = text or Kit.textOf(wall)
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MinTextSize = layout.MinBody
 	limit.MaxTextSize = layout.Body
 	limit.Parent = body
 	body.Parent = card
 	gui.Parent = playerGui
-	notes[player] = { Gui = gui, Until = os.clock() + NOTE_SECONDS, Wall = wall.Id }
+	notes[player] = { Gui = gui, Until = os.clock() + NOTE_SECONDS, Wall = wall.Id, Part = part }
 	return gui
 end
 
@@ -163,6 +166,25 @@ local function onRead(player: Player, id: string): string
 		return "Closed"
 	end
 	showNote(player, wall, part)
+	return "Read"
+end
+
+-- The notice's prompt: "Read" shows its line in the same note. Anyone may read it, and nothing is saved.
+local function onReadClue(player: Player, id: string): string
+	local wall = Kit.byId(id)
+	if not wall or not wall.Clue then
+		return "NoWall"
+	end
+	local m = clues[id]
+	local board = if m then m:FindFirstChild("Board") else nil
+	if not board or not board:IsA("BasePart") then
+		return "NoProp"
+	end
+	local root = rootOf(player)
+	if not root or (root.Position - board.Position).Magnitude > Kit.ReadDistance + 2 then
+		return "TooFar"
+	end
+	showNote(player, wall, board, wall.Clue.Title, wall.Clue.Line)
 	return "Read"
 end
 
@@ -227,13 +249,9 @@ local function onEvent(event: any, point: Vector3?): string
 	return "NoWall"
 end
 
-local function build(map: Instance, wall: Kit.Wall)
-	local m = Instance.new("Model")
-	m.Name = wall.Id
-	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-	local frame = frameOf(wall)
+-- Kit rows as anchored parts in a frame; the first part of each name is returned by name.
+local function addParts(m: Model, frame: CFrame, wall: Kit.Wall, rows: { Kit.Part }): { [string]: BasePart }
 	local parts: { [string]: BasePart } = {}
-	local rows = Kit.partsOf(wall)
 	for _, row in rows do
 		local part = Instance.new("Part")
 		part.Name = row.Name
@@ -260,6 +278,41 @@ local function build(map: Instance, wall: Kit.Wall)
 		part.Parent = m
 		parts[row.Name] = parts[row.Name] or part
 	end
+	return parts
+end
+
+-- A row's roadside notice: its own untagged model (the walls' client leaves its prompt alone), raised and removed with
+-- the wall.
+local function buildClue(map: Instance, wall: Kit.Wall)
+	local clue = wall.Clue
+	if not clue then
+		return
+	end
+	local m = Instance.new("Model")
+	m.Name = wall.Id .. "Clue"
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local parts = addParts(m, CFrame.new(clue.X, clue.Floor, clue.Z) * CFrame.Angles(0, math.rad(clue.Yaw), 0), wall, Kit.Notice)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "ReadClue"
+	prompt.ActionText = "Read"
+	prompt.ObjectText = clue.Object
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = Kit.ReadDistance
+	prompt.RequiresLineOfSight = false
+	InputMap.applyPrompt(prompt)
+	prompt.Parent = parts.Board
+	local wallId = wall.Id
+	prompt.Triggered:Connect(function(player: Player) onReadClue(player, wallId) end) -- dies with the model
+	m.Parent = map
+	clues[wall.Id] = m
+end
+
+local function build(map: Instance, wall: Kit.Wall)
+	local m = Instance.new("Model")
+	m.Name = wall.Id
+	m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local rows = Kit.partsOf(wall)
+	local parts = addParts(m, frameOf(wall), wall, rows)
 	local glow = parts[wall.Light.On]
 	if glow then
 		local light = Instance.new("PointLight")
@@ -303,6 +356,7 @@ local function build(map: Instance, wall: Kit.Wall)
 	m:AddTag(Kit.Tag)
 	m.Parent = map
 	models[wall.Id] = m
+	buildClue(map, wall)
 end
 
 local function unload(id: string)
@@ -316,6 +370,11 @@ local function unload(id: string)
 	idleSince[id] = nil
 	if m then
 		m:Destroy() -- its prompt's connection dies with it
+	end
+	local clue = clues[id]
+	clues[id] = nil
+	if clue then
+		clue:Destroy()
 	end
 end
 
@@ -350,8 +409,7 @@ local function sweep(map: Instance)
 		end
 	end
 	for player, entry in notes do
-		local wall = Kit.byId(entry.Wall)
-		local part = if wall then propPart(wall) else nil
+		local part = if entry.Part.Parent then entry.Part else nil
 		local root = rootOf(player)
 		if not part or not root or player.Parent ~= Players or os.clock() >= entry.Until
 			or (root.Position - part.Position).Magnitude > Kit.ReadDistance + NOTE_LEAVE then
@@ -391,6 +449,11 @@ function Service.Start()
 			if part and (position - part.Position).Magnitude <= Kit.ReadDistance + 1 and isOpen(userId, wall.Id) then
 				return true, "Find"
 			end
+			local clue = clues[wall.Id]
+			local board = if clue then clue:FindFirstChild("Board") else nil
+			if board and board:IsA("BasePart") and (position - board.Position).Magnitude <= Kit.ReadDistance + 1 then
+				return true, "Notice"
+			end
 		end
 		return nil, nil
 	end))
@@ -404,6 +467,16 @@ end
 -- What the find's prompt does for this player (the M3-01 Play probe and test_walls_that_remember drive it).
 function Service.Read(player: Player, id: string): string
 	return onRead(player, id)
+end
+
+-- What a wall's roadside notice prompt does for this player (the M3-07 probe and suite drive it).
+function Service.ReadClue(player: Player, id: string): string
+	return onReadClue(player, id)
+end
+
+-- The live roadside notice of a wall, or nil (no Clue, or the wall is not raised).
+function Service.Clue(id: string): Model?
+	return clues[id]
 end
 
 -- Counted hits this visit on a wall that has not opened for the player yet.

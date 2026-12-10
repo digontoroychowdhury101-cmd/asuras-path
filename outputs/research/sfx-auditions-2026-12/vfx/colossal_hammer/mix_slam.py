@@ -15,6 +15,7 @@ ap.add_argument("--t0", type=float, default=None)
 ap.add_argument("--beats", default=None)
 ap.add_argument("--length", type=float, required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--peak-db", type=float, default=-1.0, help="master peak; -3 meets the 10 Dec loudness gate (v10), -1 keeps v9")
 ap.add_argument("--grind", action="store_true", help="v9: stone grind under a quieter crater clatter (agy, 9 Dec 01:52)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
@@ -151,10 +152,10 @@ if 0 <= a < b <= n:
     sos = butter(4, 200, "highpass", fs=SR, output="sos")
     mix[a:b] = sosfilt(sos, mix[a:b], axis=0) * db(-6)
 
-# Gentle peak control on the impact, then normalise to -1 dBFS true-ish peak.
+# Gentle peak control on the impact, then normalise the peak to --peak-db (default -1 dBFS).
 peak = np.abs(mix).max()
 mix = np.tanh(mix / peak * 1.8) / np.tanh(1.8)
-mix *= db(-1.0) / np.abs(mix).max()
+mix *= db(args.peak_db) / np.abs(mix).max()
 meter = pyloudnorm.Meter(SR)
 lufs = meter.integrated_loudness(mix)
 sf.write(args.out, mix.astype(np.float32), SR, subtype="PCM_24")
