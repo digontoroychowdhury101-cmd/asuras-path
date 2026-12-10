@@ -97,7 +97,7 @@ SOUNDS = {
     "skarn_push": dict(set="skarn", cls="hit", label="Skarn: wing push (upper layer)", secs=1.0, infl=0.5, loop=False,
         prompt="One huge leathery wing flap: a fast whoosh of air pushed through a heavy membrane, airy swish with a soft leathery snap at the end of the stroke, close, dry. No voices, no roar, no music.",
         takes={"a": "jl4QPinmZcw0Vw5Okhdo", "b": "ITdSxAWWMqWBAJJ78Ut1", "c": "1bjPamK9Z7vOZVzXcDYp"}),
-    # Skarn_<Cue> (10 Dec 2026, 14:00-14:06 AEDT): the Wyrm chat's cue list for its v2 clips (skarn-sfx-cues.md in the
+    # Skarn_<Cue> (10 Dec 2026, 15:00-15:06 AEDT): the Wyrm chat's cue list for its v2 clips (skarn-sfx-cues.md in the
     # orchestrator's notes folder) and Skarn's sheet in docs/canon/BOSS_SHEETS.md: a storm of torn leather, chain and iron,
     # with one tired man under it; never a stock dragon, dinosaur or lion roar, and never a bell or gong (threat marks).
     # swell = a quiet one-shot at -24 LUFS.
@@ -167,6 +167,17 @@ SOUNDS = {
     "Skarn_ThunderRing": dict(set="skarn2", cls="hit", label="Skarn_ThunderRing (sheet identity layer, not on the cue list)", secs=2.0, infl=0.5, loop=False,
         prompt="A close lightning strike: a violent cracking thunderclap that ends on a short metallic ring, as if the bolt struck a huge iron plate, then a low rolling rumble fading. Not a bell, not a gong. No voice, no music.",
         takes={"a": "W3QENiPkinqraVIVns6Q", "b": "pEakeUdVUyguvICpI2nc"}),
+    # 10 Dec 15:36 AEDT: sheet 6's "Voice cues for the v2 clips" (c5885087) asks for a faint human chest sound under the
+    # PostureGroan heaves; the Wyrm chat's 15:26 rows add HitGrunt (4 variants, quieter than PostureGroan) and DeathblowCry.
+    "Skarn_PostureGroanV2": dict(set="skarn2", cls="hit", label="Skarn_PostureGroan, v2 (human chest under the heaves)", secs=1.7, infl=0.5, loop=False,
+        prompt="A colossal ancient storm creature winded and staggering: a low pained groan like old iron straining under weight, then two deep heaving breaths, and under each heave a faint human chest sound shows through, a man's strained breath buried inside the huge body. Tired and hurt, never a whimper, not a reptile hiss. No music.",
+        takes={"a": "b1waJGjhcqLsIoXltUP3", "b": "J1IAgGjuWz26Ep6XRXTZ"}),
+    "Skarn_HitGrunt": dict(set="skarn2", cls="swell", label="Skarn_HitGrunt (voice; HitLight at 0.08 s, 0.3 s, 4 variants)", secs=0.5, infl=0.5, loop=False,
+        prompt="A huge ancient storm creature struck by a blade: one short low grunt from a massive throat, a rough exhale of storm air with a faint iron rasp, quick and heavy, then gone. Restrained, not a roar, not a shriek. No music.",
+        takes={"a": "aFveWTBJt7FT7bRW1VHP", "b": "gHWtIYL06I0JG9M0M42Y", "c": "Yul5Kf6zeMVQnSLXluwD", "d": "dFhM2ZFHMsKzXIcTEHUN"}),
+    "Skarn_DeathblowCry": dict(set="skarn2", cls="hit", label="Skarn_DeathblowCry (voice; cry 0.12-0.6 s, slam 0.95 s, bounce 1.1 s)", secs=1.4, infl=0.5, loop=False,
+        prompt="A colossal storm creature dealt a killing blow: a short hoarse cry of thunder and iron breaking from its throat, then a moment later its huge chest and leathery wings slam down onto stone with a deep heavy thud, and a small bounce as the body settles. Mournful, not ferocious. No music.",
+        takes={"a": "3yQnAtBAYIXObR3UMJuD", "b": "C0K7PVw9eNBOpBMNQCvf"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

@@ -529,7 +529,13 @@ The Skarn run also builds the swell one-shots, the steady bed and the whump laye
 | ChainGrind (sheet layer) | **b** | -20.8 | Lower and heavier (2.7 kHz against a's 4.6 kHz) |
 | ThunderRing (sheet layer) | **b** | -22.3 | Crack at 25 ms. Check by ear that the ring reads as iron plate, not bell |
 
-**Status.** Nothing is uploaded. Uploading needs the creator's yes for this batch, and the audio quota is tight: 94 of 100 uploads in the 30 days to 10 Dec (83 before the 11 music loops), so about 22 Skarn files will not fit until the window rolls or the account is ID-verified (2,000 a month). After the yes and the upload, the ids go to the Wyrm chat, which wires them.
+**Follow-up, 15:36.** Three more voice sounds, 30 credits (counter to 33,168; overage 0):
+- **PostureGroan v2** follows sheet 6's later note: a faint human chest sound under the heaves (`Skarn_PostureGroanV2`, 2 takes). Its events come early (a: 202 and 313 ms; b: 145 to 559 ms), so v1 b still has the better timing for the 0.7 and 1.25 s heaves. Pick by ear whether the human trace is worth a clip offset.
+- **HitGrunt** is the Wyrm chat's 4 variants for HitLight (0.08 s, 0.3 s). It is levelled at -24 LUFS, quieter than PostureGroan's -18; all four pass on phones (-26.4 to -27.5). Use a, b, c and d, trimmed to 0.3 s in the clip.
+- **DeathblowCry** is for DeathblowVictim: cry 0.12 to 0.6 s, slam 0.95 s, bounce 1.1 s. **b**: its slam lands at 0.79 s, so start it 0.16 s late and the slam meets 0.95 s. a's slam lands 0.29 s early.
+- **Bank wingbeats** (FlyBankLeft and FlyBankRight) reuse the WingBeat picks, panned toward the outer wing. No new sound.
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes for this batch, and the audio quota is tight: 94 of 100 uploads in the 30 days to 10 Dec (83 before the 11 music loops), so the roughly 26 Skarn files will not fit until the window rolls or the account is ID-verified (2,000 a month). After the yes and the upload, the ids go to the Wyrm chat, which wires them.
 
 **Re-run:**
 
