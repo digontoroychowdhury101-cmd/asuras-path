@@ -1,0 +1,114 @@
+t=1796781286.35 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.6 lead=1.50
+t=1796781287.87 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.6 lead=nil
+t=1796781288.75 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.6 victimRootY=156.9
+t=1796781289.90 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.6 victimRootY=156.9
+t=1796781293.10 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781297.75 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781299.77 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781299.77 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781300.57 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781301.37 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781302.17 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781302.97 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781303.77 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781306.80 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781308.32 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781308.65 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781309.80 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781313.55 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781315.17 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781318.19 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781320.21 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781320.21 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781321.01 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781321.81 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781322.61 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781323.41 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781324.21 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781327.24 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781328.76 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781329.09 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781330.24 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781333.99 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781335.61 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781338.64 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781340.66 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781340.66 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781341.46 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781342.26 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781343.06 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781343.86 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781344.66 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781347.69 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781349.21 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781349.54 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781350.69 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781354.44 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781356.06 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781359.09 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781361.11 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781361.11 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781361.91 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781362.71 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781363.51 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781364.31 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781365.11 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781368.14 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781369.66 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781369.99 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781371.14 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781374.89 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781376.51 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781379.54 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781381.56 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781381.56 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781382.36 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781383.16 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781383.96 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781384.76 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781385.56 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781388.59 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781390.11 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781390.44 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781391.59 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781395.34 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781396.96 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781399.99 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781402.01 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781402.01 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781402.81 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781403.61 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781404.41 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781405.21 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781406.01 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781409.04 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781410.56 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781410.89 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781412.04 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781415.79 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781417.41 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781420.44 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781422.46 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781422.46 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781423.26 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781424.06 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781424.86 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781425.66 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781426.46 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781429.49 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781431.01 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781431.34 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781432.49 HIT Shockwave dmg=34.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781436.24 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781437.86 HIT PerilousGrab dmg=48.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781440.89 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781442.91 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781442.91 HIT Ritual dmg=25.0 result=Queued bossRootY=163.4 victimRootY=156.9
+t=1796781449.94 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.5 lead=1.50
+t=1796781451.46 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.5 lead=nil
+t=1796781456.69 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.4 lead=1.60
+t=1796781461.34 CUE Telegraph move=MagmaWake kind=Ritual r=135.0 y=154.0 bossRootY=163.4 lead=2.00
+t=1796781463.36 CUE BossHazard move=MagmaWake kind=Ritual r=135.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781470.39 CUE Telegraph move=WorldTremor kind=Shockwave r=240.0 y=154.0 bossRootY=163.4 lead=1.50
+t=1796781471.91 CUE BossHazard move=WorldTremor kind=Shockwave r=240.0 y=154.3 bossRootY=163.4 lead=nil
+t=1796781477.14 CUE Telegraph move=CryptHand kind=PerilousGrab r=22.0 y=154.0 bossRootY=163.3 lead=1.60
