@@ -87,6 +87,13 @@ for _, part in template:GetDescendants() do
 		check(maps, part.Name .. " SurfaceAppearance with Color/Normal/Roughness/Metalness maps")
 		check(part.MeshId ~= "" and string.match(part.MeshId, "^rbxassetid://%d+$") ~= nil, part.Name .. " uploaded MeshId")
 		if type(bone) == "string" then coverage[bone] = true end
+		if part:GetAttribute("AsuraSkinned") == "true" then
+			local root, jointed = template:FindFirstChild("RootPart"), false
+			for _, j in template:GetDescendants() do
+				jointed = jointed or (j:IsA("Motor6D") and ((j.Part0 == root and j.Part1 == part) or (j.Part0 == part and j.Part1 == root)))
+			end
+			check(jointed, part.Name .. " skinned and jointed to RootPart by a Motor6D (no joint renders it frozen)")
+		end
 		if role == "Weapon" then
 			table.insert(weapons, part)
 			check(bone == "RightHand" or bone == "LeftHand", part.Name .. " weapon binds to a hand")

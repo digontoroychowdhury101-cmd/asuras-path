@@ -153,7 +153,13 @@ local function build(clone: Model, template: Model): string
 		bind.Name = "AsuraBind"
 		bind.CFrame = mesh.CFrame:ToObjectSpace(bindTarget)
 		bind.Parent = mesh
-		if mesh ~= main then finish:Clone().Parent = mesh end
+		if mesh ~= main then
+			finish:Clone().Parent = mesh
+			-- Roblox skins a MeshPart only through a joint to the bones' part: without it the piece renders frozen in bind pose
+			local joint = Instance.new("Motor6D")
+			joint.Name, joint.Part0, joint.Part1, joint.C0 = mesh.Name .. "Motor6D", root, mesh, root.CFrame:ToObjectSpace(mesh.CFrame)
+			joint.Parent = mesh
+		end
 	end
 	template:SetAttribute("AsuraSoleDrop", Config.SoleDrop)
 	template:SetAttribute("AsuraOwnsWeapon", Config.OwnsWeapon)
