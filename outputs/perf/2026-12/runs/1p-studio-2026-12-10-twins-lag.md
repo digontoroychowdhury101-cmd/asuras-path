@@ -20,8 +20,13 @@ models were the cause.
   - Studio renders at 15 fps when its window is not in front.
   - Its signature is frames of exactly 66.6 ms (4 x 16.6) with render GPU time 0. It appeared mid-run in the
     render-time run (conditions D2 and C2).
-  - Other chats can take the foreground: fde18634's Effekseer GUI recordings say "takes the foreground" (studio queue
-    14:41 and 15:52).
+- **What the creator most likely saw.** Their report came at 16:24:19, and three things were true then:
+  - The expansion loop's O-04 stills run held Studio, from 16:09 to 16:29, including Zhao's entry shot. It was driven
+    through the MCP while the creator typed in the Claude app, so Studio was not in front.
+  - A verify_all held the heavy lane from 16:17 to 16:22.
+  - So this was an agent-driven Twins scene, watched in an unfocused Studio at 15 fps, on a loaded machine (orchestrator,
+    from the queue).
+  - Kense's Effekseer recording was not running then.
 - **Early-session work is a real cost.**
   - In (a) terrain was still building (1271 of 4356 chunks) and the server ran at 37 Hz, against 59 Hz once terrain was
     done.
@@ -64,6 +69,29 @@ Two follow-up runs, each with Studio in front:
 - Both are under 8.3 ms, the 120 fps budget on this PC.
 - These figures cover the render thread only. Scripts and physics are not in them.
 - The whole frame sat at the 16.6 ms vsync cap in every condition.
+
+### Viewpoint and shadows (gap run, 18:10 to 18:14)
+
+- **The A rows are not comparable with B, C and D.** With no fight, the court holds the player at its gate.
+  - In A0 and A1 the player stood at z -2992 and -2976.
+  - In B, C and D the player stood at z -3060, about 80 studs deeper, with the court's walls and floor in view.
+  - That viewpoint change is the 509k triangles between A and D.
+  - The encounter adds nothing large besides the Twins: a container diff found 943 instances in Entities (the Twins' 461
+    parts) and off-screen Snowfields dressing streaming in.
+- **C against D, at the same spot, is the Twins' true cost** (median ms, p95 in brackets):
+
+  | Condition | Render CPU | GPU |
+  |---|---|---|
+  | C1 fight | 5.05 | 3.60 (3.91) |
+  | C2 fight | 5.34 | 3.05 (3.81) |
+  | Twins' CastShadow off, this client only | 5.0 to 5.4 | 2.59 to 2.62 (2.95 to 2.99) |
+  | D1 Twins hidden | 5.19 | 2.22 (2.47) |
+
+  - The Twins cost 0.8 to 1.4 ms of GPU, mostly their shadow pass (0.5 to 1.0 ms), and nothing measurable on the render
+    CPU.
+  - The triangle counter barely moves with shadows off, so it does not show the shadow pass.
+  - No change is needed for 60 or 120 on this PC. CastShadow off on the Bull's parts is a lever for weak GPUs only; that is
+    the Twins owner's call, after a look check.
 
 ### What the 0.5 M triangles are
 
