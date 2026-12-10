@@ -1146,7 +1146,7 @@ local function tickLake()
 	if after ~= lake.State then setLake(after) end
 end
 
-local function endFight(gateId: string, victory: boolean)
+local function endFight(gateId: string, victory: boolean, wipe: boolean?)
 	-- "8 Spirit Iron Ore, 1 Crimson Fire Gem": a short, stable list for the reward line (expansion C-01).
 	local function materialList(materials: { [string]: number }): string
 		local names = {}
@@ -1209,7 +1209,9 @@ local function endFight(gateId: string, victory: boolean)
 		BossArenas.loot(Vector3.new(boss.Arena.Center.X, height, boss.Arena.Center.Z), boss.Essence)
 	end
 	Characters.Cue(if victory then "BossDefeated" else "BossReset", fight.BossEntity,
-		{ boss = fight.BossId, gate = gateId, participants = participants, banner = boss.Victory or "GREAT FOE VANQUISHED", essence = boss.Essence })
+		-- wipe: every participant fell inside, so a boss's victory line may play; a leave or a lost boss is not one (sound chat, 11 Dec).
+		{ boss = fight.BossId, gate = gateId, participants = participants, banner = boss.Victory or "GREAT FOE VANQUISHED", essence = boss.Essence,
+			wipe = not victory and wipe == true })
 	if not victory then
 		AI.DespawnBoss(fight.BossId)
 		if fight.Gate.Summons and running and next(lake.Summoners) ~= nil then task.spawn(AI.PreviewBoss, fight.BossId) end
@@ -1427,7 +1429,7 @@ local function updateGates()
 			end
 			AI.SetBossTargets(fight.BossId, remaining)
 			if BossRules.lifecycle(living, false, AI.IsBossPresent(fight.BossId)) == "Reset" then
-				endFight(gateId, false)
+				endFight(gateId, false, living == 0)
 			end
 		end
 	end

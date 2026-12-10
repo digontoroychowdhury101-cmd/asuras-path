@@ -9,12 +9,16 @@ local Attacks = require(script.Parent.BossAttackService)
 local Motion = require(script.Parent.BossMotion)
 local Tactics = {}
 type Schedule = { Next: number, Cursor: number, FarSince: number, NextClose: number, Extra: { Types.Attack }, Kneeling: boolean, StandHip: number?,
-	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number? }
+	Busy: boolean?, Blink: { At: number, To: Vector3 }?, OutSince: number?, Taunted: number?, RestFrom: number? }
 -- Sovereign Wu's blink has two beats: she gathers where she stands for this long, then vanishes (the vanish frame of her
 -- TeleportGather clip; Wu session, 10 Dec 2026).
 local BLINK_GATHER = 0.5
 -- A colossus answers a foe in cover he cannot walk into once it has stayed there this long (orchestrator, 10 Dec 2026).
 local OUT_OF_REACH = 3
+-- BossTaunt (orchestrator, 11 Dec 2026): a voice line in his rest only, never in a telegraph, at most one per TAUNT_GAP
+-- seconds, and only TAUNT_CLEAR seconds after his special ended with none of its rings still due, so it does not talk over a hit.
+-- shortcut: fists thrown in his rest are not seen here; track the last melee contact if a taunt is heard over one.
+local TAUNT_GAP, TAUNT_CLEAR = 15, 2
 
 -- Whether an attack started now reaches a foe at `point`: a ring runs out from him to its radius, a ritual fills the arena
 -- from its centre, a grab closes round his root. Other shapes are not counted.
@@ -102,13 +106,19 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		-- A phase's Rest: free seconds after an attack ends, however it ended, before the next may start. AttackInterval counts from an
 		-- attack's start, so a move longer than the interval was followed at once by the next and the boss never walked (the Titan,
 		-- 8 Dec 2026). A phase with no Rest keeps the interval alone.
-		schedule.Busy, schedule.OutSince = false, nil
+		schedule.Busy, schedule.OutSince, schedule.RestFrom = false, nil, now
 		local rest = (boss.Phases[phase] :: any).Rest
 		if type(rest) == "number" and rest > 0 then
 			schedule.Next, schedule.NextClose = math.max(schedule.Next, now + rest), math.max(schedule.NextClose, now + rest)
 		end
 	end
 	if not target or not allowed or not allowed[targetId] or target.Fighter.State == "KO" or e.Fighter.State ~= "Idle" then return false end
+	local rested = schedule.RestFrom
+	if rested and now < schedule.Next and now - rested >= TAUNT_CLEAR and Attacks.lastImpact(id) == nil
+		and now - (schedule.Taunted or -math.huge) >= TAUNT_GAP then
+		schedule.Taunted = now
+		Characters.Cue("BossTaunt", id, { boss = boss.Id })
+	end
 	local distance = (target.Root.Position - e.Root.Position).Magnitude
 	local p = boss.Phases[phase]
 	-- Cover a colossus cannot walk into: the foe stands further beyond where he may walk (Motion.clamp) than his fist reaches
