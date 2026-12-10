@@ -128,8 +128,34 @@ check("Footsteps takes the landing hook and plays one slice",
 check("SpatialAudio plays a slice when given a region",
 	has("src/client/Controllers/SpatialAudio.luau", "s.PlaybackRegionsEnabled, s.PlaybackRegion = true, region"))
 check("Soundscape starts the footsteps and runs the crown wind",
-	has("src/client/Controllers/SoundscapeController.luau", "Footsteps.start()")
+	has("src/client/Controllers/SoundscapeController.luau", "Footsteps.start(state, camera)")
 		and has("src/client/Controllers/SoundscapeController.luau", "crownWind(self, position)"))
+
+-- Boss footfalls: a Footfall marker asks for its boss's step once per foot; nobody else's step comes from a marker.
+local titan, baize = SfxCues.BossStep.SlumberingTitan, SfxCues.BossStep.VenerableBaize
+check("a Titan Footfall marker requests CairnFootfall", SfxCues.bossFootfall("SlumberingTitan", true, "L", nil, 10) == titan
+	and titan.Key == "CairnFootfall")
+check("a Baize Footfall marker requests DrustPaw", SfxCues.bossFootfall("VenerableBaize", true, "R", nil, 10) == baize
+	and baize.Key == "DrustPaw")
+check("the same foot inside the gap steps once (crossfading gait clips)",
+	SfxCues.bossFootfall("SlumberingTitan", true, "L", 10, 10 + SfxCues.FootfallGap * 0.5) == nil)
+check("the same foot after the gap steps again", SfxCues.bossFootfall("SlumberingTitan", true, "L", 10, 10 + SfxCues.FootfallGap) == titan)
+check("the other foot is not held by the first", SfxCues.bossFootfall("SlumberingTitan", true, "R", nil, 10) == titan)
+check("a non-boss model never steps from a marker (ActorPose plants it)", SfxCues.bossFootfall("SlumberingTitan", false, "L", nil, 10) == nil)
+check("an unlisted boss plays nothing rather than a wrong sound", SfxCues.bossFootfall("AzureWyrm", true, "L", nil, 10) == nil
+	and SfxCues.bossFootfall("SovereignWu", true, "L", nil, 10) == nil)
+check("a marker value that names no foot plays nothing", SfxCues.bossFootfall("SlumberingTitan", true, "X", nil, 10) == nil)
+check("Drust's paw markers step, each paw on its own bone", SfxCues.bossFootfall("VenerableBaize", true, "LH", nil, 10) == baize
+	and SfxCues.FootBone.LF == "L_ForePaw" and SfxCues.FootBone.RH == "R_HindPaw")
+local v1, p1 = SfxCues.bossStepMix(titan, 3)
+local v2, p2 = SfxCues.bossStepMix(titan, 6)
+check("the Titan at roster scale plays its take as cut", v1 == titan.Volume and p1 == 1)
+check("a doubled Titan plays louder and lower", v2 > v1 and v2 <= 1.4 and p2 < p1)
+check("bosses never get an ActorPose plant, so a marker is their only step",
+	has("src/client/Controllers/FighterAnimations.luau", "entity.Boss or not entity.Snapshot"))
+check("Footsteps hooks Footfall once per track",
+	has("src/client/Controllers/Footsteps.luau", "if watch.Tracks[played] then return end")
+		and has("src/client/Controllers/Footsteps.luau", 'GetMarkerReachedSignal("Footfall")'))
 
 print(string.format("sfx cues: %d passed, %d failed", passed, failed))
 if failed > 0 then error("sfx cues regression failed") end

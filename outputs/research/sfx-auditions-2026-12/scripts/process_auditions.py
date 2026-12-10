@@ -264,6 +264,14 @@ SOUNDS = {
     "Cairn_HammerBite": dict(set="cairnrock", cls="hit", label="Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)", secs=2.2, infl=0.5, loop=False,
         prompt="An enormous stone hammer slams down and bites deep into a rock floor: one huge deep crushing impact with the floor cracking open, a short stuck pause, then a slow heavy grinding wrench as the stone head is dragged free with scraping rock. Slow, colossal. No voice, no music.",
         takes={"a": "B7LdRTUZ4oemprvujmgQ", "b": "eeQ8QCTRegjz8DrlHwqE", "c": "pGGqyQ2sbqNJe3P3TiWy"}),
+    # v2 after agy's listening audit (10 Dec 16:55): RockGrow as three distinct locks with root creak and a firm settle;
+    # RipHeave held as a rising strain through the lift, no rockfall tail.
+    "Cairn_RockGrow2": dict(set="cairnrock", cls="swell", label="Cairn_RockGrow2 (three slab-locks about 0.35 s apart, root creak, firm settle)", secs=1.4, infl=0.6, loop=False,
+        prompt="Three distinct slow locking steps of huge granite slabs fitting onto a giant stone arm, about a third of a second apart. Each lock: a heavy dry granite scrape, a sharp mid-range rock crack, and a low creak of petrified roots underneath. Ends on one firm stone settle. No falling gravel, no voice, no music.",
+        takes={"a": "3ETIKbIAWbB5CLmDTUFR", "b": "TRud3EZubL9X7scnMriU", "c": "SjKdLhqanBE1RW5TdJRH"}),
+    "Cairn_RipHeave2": dict(set="cairnrock", cls="swell", label="Cairn_RipHeave2 (tear 0-1.3 s, rising strain to 2.4 s)", secs=2.4, infl=0.6, loop=False,
+        prompt="A colossal stone giant slowly tears a huge boulder out of a rock floor: a deep tearing rock crack and rumble with little pebble spray, then a rising, straining stone grind and deep root groan as the enormous weight is lifted, building steadily to the end. No explosive start, no rockfall at the end, no voice, no music.",
+        takes={"a": "ktcEPtclO2gsJe4PiitK", "b": "40ZmafY15yKIUFujxrVv", "c": "u6B7qtcMZHZhlCW2iF5f"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

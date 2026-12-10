@@ -73,7 +73,87 @@ function Footsteps.plant(model: Model, root: BasePart, _side: string, at: Vector
 	table.insert(all, sound)
 end
 
-function Footsteps.start()
+-- Boss steps come from the clips: each "Footfall" marker (value "L" or "R") plays the boss's step at that foot.
+type Watch = { Links: { RBXScriptConnection }, Tracks: { [AnimationTrack]: RBXScriptConnection }, Animator: Animator? }
+local watched: { [Model]: Watch } = {}
+local lastFall: { [Model]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+local unsubscribe: { () -> () } = {}
+local cameraController: any = nil
+
+local function footAt(model: Model, side: string): Vector3?
+	local foot = model:FindFirstChild(SfxCues.FootBone[side], true)
+	if foot and foot:IsA("Bone") then return foot.WorldPosition end
+	if foot and foot:IsA("BasePart") then return foot.Position end
+	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+function Footsteps.footfall(model: Model, side: any)
+	local last = lastFall[model]
+	if not last then
+		last = {}
+		lastFall[model] = last
+	end
+	local now = os.clock()
+	local cue = SfxCues.bossFootfall(model:GetAttribute("AsuraLookKey"), model:GetAttribute("AsuraBoss") == true, side,
+		last[side], now)
+	if not cue then return end
+	last[side] = now
+	local at = footAt(model, side)
+	if not at then return end
+	local camera = Workspace.CurrentCamera
+	local distance = if camera then (camera.CFrame.Position - at).Magnitude else 0
+	if distance > cue.RollOffMax then return end
+	local scale = model:GetScale()
+	local volume, pitch = SfxCues.bossStepMix(cue, scale)
+	local sound = Audio.at(cue.Key, at, volume)
+	if sound then
+		sound.PlaybackSpeed = pitch
+		sound.RollOffMinDistance, sound.RollOffMaxDistance = 10, cue.RollOffMax
+	end
+	if cue.Shake and cameraController and distance <= cue.ShakeReach then
+		cameraController:Impulse(Vector3.yAxis,
+			cue.Shake * (1 - distance / cue.ShakeReach) * math.clamp(scale / cue.BaseScale, 0.5, 3))
+	end
+end
+
+local function detach(model: Model)
+	local watch = watched[model]
+	if not watch then return end
+	watched[model] = nil
+	for _, link in watch.Links do link:Disconnect() end
+	for _, link in watch.Tracks do link:Disconnect() end
+end
+
+local function attach(entity: any)
+	local model = entity.Model
+	if not model or watched[model] or not SfxCues.BossStep[model:GetAttribute("AsuraLookKey") :: any] then return end
+	local watch: Watch = { Links = {}, Tracks = setmetatable({}, { __mode = "k" }) :: any, Animator = nil }
+	watched[model] = watch
+	local function track(played: AnimationTrack)
+		if watch.Tracks[played] then return end -- a track replayed keeps its one connection
+		watch.Tracks[played] = played:GetMarkerReachedSignal("Footfall"):Connect(function(side)
+			Footsteps.footfall(model, side)
+		end)
+	end
+	local function hook(item: Instance)
+		if watch.Animator or not item:IsA("Animator") then return end
+		watch.Animator = item
+		table.insert(watch.Links, item.AnimationPlayed:Connect(track))
+		for _, playing in item:GetPlayingAnimationTracks() do track(playing) end
+	end
+	local found = model:FindFirstChildWhichIsA("Animator", true)
+	if found then hook(found) else table.insert(watch.Links, model.DescendantAdded:Connect(hook)) end
+	table.insert(watch.Links, model.Destroying:Connect(function() detach(model) end))
+end
+
+function Footsteps.start(state: any?, camera: any?)
+	cameraController = camera
+	if state then
+		for _, entity in state.Entities do attach(entity) end
+		table.insert(unsubscribe, state:OnEntityAdded(attach))
+		table.insert(unsubscribe, state:OnEntityRemoved(function(entity: any) detach(entity.Model) end))
+	end
 	ActorPose.OnPlant = Footsteps.plant
 	-- A fresh Sound takes 0.3 to 0.5 s to load; load both takes now so the first steps are not late.
 	task.spawn(function()
@@ -82,12 +162,20 @@ function Footsteps.start()
 			local id = Audio.id(key)
 			if id ~= "" then table.insert(ids, id) end
 		end
+		for _, cue in SfxCues.BossStep do
+			local id = Audio.id(cue.Key)
+			if id ~= "" then table.insert(ids, id) end
+		end
 		if #ids > 0 then pcall(ContentProvider.PreloadAsync, ContentProvider, ids) end
 	end)
 end
 
 function Footsteps.stop()
 	if ActorPose.OnPlant == Footsteps.plant then ActorPose.OnPlant = nil end
+	for _, cancel in unsubscribe do cancel() end
+	table.clear(unsubscribe)
+	for model in watched do detach(model) end
+	cameraController = nil
 	for running, volume in mutedVolume do
 		if running.Parent then running.Volume = volume end
 	end

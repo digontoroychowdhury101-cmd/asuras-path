@@ -263,13 +263,13 @@ local function fileBed(item: Instance)
 	if item:IsA("Sound") then Audio.group(item, "Ambience") end
 end
 
-function Controller.new(state: any, movement: any, weather: any?): any
+function Controller.new(state: any, movement: any, weather: any?, camera: any?): any
 	local self = setmetatable({ State = state, Movement = movement, Weather = weather, LastMovement = "", Loop = nil,
 		Ambient = nil, AmbientKey = nil, EnvironmentLoops = {}, Water = nil, Tick = 0,
 		BellAt = 9, IceAt = 17, RidgeAt = { 9, 23, 5, 7, 13 }, Time = 0, Links = {} }, Controller)
 	for _, item in Tags:GetTagged(AMBIENCE_BED) do fileBed(item) end
 	table.insert(self.Links, Tags:GetInstanceAddedSignal(AMBIENCE_BED):Connect(fileBed))
-	Footsteps.start()
+	Footsteps.start(state, camera) -- the camera shakes a little under Cairn's steps
 	return self
 end
 function Controller.Update(self: any, dt: number)
