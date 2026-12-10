@@ -12,6 +12,26 @@
    "phase": 1,
    "priority": "Action"
   },
+  "SovereignWu_P1_GuardHit": {
+   "bones": 40,
+   "clip": "GuardHit",
+   "contacts": [],
+   "keyframes": 13,
+   "length": 0.4,
+   "loop": false,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_GuardLoop": {
+   "bones": 40,
+   "clip": "GuardLoop",
+   "contacts": [],
+   "keyframes": 24,
+   "length": 2.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
   "SovereignWu_P1_Idle": {
    "bones": 37,
    "clip": "Idle",
@@ -21,6 +41,26 @@
    "loop": true,
    "phase": 1,
    "priority": "Idle"
+  },
+  "SovereignWu_P1_Land": {
+   "bones": 39,
+   "clip": "Land",
+   "contacts": [],
+   "keyframes": 28,
+   "length": 0.9,
+   "loop": false,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_RunForward": {
+   "bones": 39,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 61,
+   "length": 2.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
   },
   "SovereignWu_P1_SoulSpears": {
    "bones": 38,
@@ -46,6 +86,26 @@
    "phase": 1,
    "priority": "Action"
   },
+  "SovereignWu_P1_StrafeLeft": {
+   "bones": 36,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 79,
+   "length": 3.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_StrafeRight": {
+   "bones": 36,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 79,
+   "length": 3.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
   "SovereignWu_P1_Strike": {
    "bones": 39,
    "clip": "Strike",
@@ -54,6 +114,36 @@
    ],
    "keyframes": 33,
    "length": 1.2,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_Takeoff": {
+   "bones": 39,
+   "clip": "Takeoff",
+   "contacts": [],
+   "keyframes": 17,
+   "length": 0.55,
+   "loop": false,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_TeleportArrive": {
+   "bones": 39,
+   "clip": "TeleportArrive",
+   "contacts": [],
+   "keyframes": 28,
+   "length": 1.0,
+   "loop": false,
+   "phase": 1,
+   "priority": "Action"
+  },
+  "SovereignWu_P1_TeleportGather": {
+   "bones": 39,
+   "clip": "TeleportGather",
+   "contacts": [],
+   "keyframes": 19,
+   "length": 0.6,
    "loop": false,
    "phase": 1,
    "priority": "Action"
@@ -68,6 +158,46 @@
    "phase": 1,
    "priority": "Action"
   },
+  "SovereignWu_P1_TurnLeft": {
+   "bones": 23,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 2.4,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_TurnRight": {
+   "bones": 23,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 2.4,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_WalkBackward": {
+   "bones": 37,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 77,
+   "length": 3.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
+  "SovereignWu_P1_WalkForward": {
+   "bones": 39,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 81,
+   "length": 3.0,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement"
+  },
   "SovereignWu_P2_BloodflameRitual": {
    "bones": 43,
    "clip": "BloodflameRitual",
@@ -80,6 +210,26 @@
    "phase": 2,
    "priority": "Action"
   },
+  "SovereignWu_P2_GuardHit": {
+   "bones": 44,
+   "clip": "GuardHit",
+   "contacts": [],
+   "keyframes": 13,
+   "length": 0.4,
+   "loop": false,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_GuardLoop": {
+   "bones": 44,
+   "clip": "GuardLoop",
+   "contacts": [],
+   "keyframes": 22,
+   "length": 2.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
   "SovereignWu_P2_Idle": {
    "bones": 41,
    "clip": "Idle",
@@ -89,6 +239,26 @@
    "loop": true,
    "phase": 2,
    "priority": "Idle"
+  },
+  "SovereignWu_P2_Land": {
+   "bones": 43,
+   "clip": "Land",
+   "contacts": [],
+   "keyframes": 28,
+   "length": 0.9,
+   "loop": false,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_RunForward": {
+   "bones": 43,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 61,
+   "length": 2.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
   },
   "SovereignWu_P2_SoulSpears": {
    "bones": 42,
@@ -114,6 +284,26 @@
    "phase": 2,
    "priority": "Action"
   },
+  "SovereignWu_P2_StrafeLeft": {
+   "bones": 40,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 76,
+   "length": 3.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_StrafeRight": {
+   "bones": 40,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 79,
+   "length": 3.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
   "SovereignWu_P2_Strike": {
    "bones": 43,
    "clip": "Strike",
@@ -122,6 +312,36 @@
    ],
    "keyframes": 33,
    "length": 1.2,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_Takeoff": {
+   "bones": 43,
+   "clip": "Takeoff",
+   "contacts": [],
+   "keyframes": 17,
+   "length": 0.55,
+   "loop": false,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_TeleportArrive": {
+   "bones": 43,
+   "clip": "TeleportArrive",
+   "contacts": [],
+   "keyframes": 28,
+   "length": 1.0,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action"
+  },
+  "SovereignWu_P2_TeleportGather": {
+   "bones": 43,
+   "clip": "TeleportGather",
+   "contacts": [],
+   "keyframes": 19,
+   "length": 0.6,
    "loop": false,
    "phase": 2,
    "priority": "Action"
@@ -135,6 +355,46 @@
    "loop": false,
    "phase": 2,
    "priority": "Action"
+  },
+  "SovereignWu_P2_TurnLeft": {
+   "bones": 32,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 21,
+   "length": 2.4,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_TurnRight": {
+   "bones": 32,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 21,
+   "length": 2.4,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_WalkBackward": {
+   "bones": 41,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 74,
+   "length": 3.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
+  },
+  "SovereignWu_P2_WalkForward": {
+   "bones": 43,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 78,
+   "length": 3.0,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement"
   }
  },
  "layout": {

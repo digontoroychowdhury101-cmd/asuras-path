@@ -123,8 +123,10 @@ SWING_CAP = 22.0  # degrees per axis for a link's own trailing swing
 
 
 def ambient(name, t, length, loop):
-    """Owned props drift on their own: charms and blood orbs sway, the P2 halo breathes. Periods divide the idle loop."""
-    w = 2 * math.pi / 4.0
+    """Owned props drift on their own: charms and blood orbs sway, the P2 halo breathes. A loop's sway period divides the
+    loop (about 4 s: the idle's), so every looping clip closes its seam."""
+    period = length / max(1, round(length / 4.0)) if loop else 4.0
+    w = 2 * math.pi / period
     if name.startswith("Charm_"):
         i = int(name[-2:])
         return (0, 6 * math.sin(w * t + i * 1.3), 4 * math.sin(2 * w * t + i))
@@ -284,10 +286,399 @@ def transform_tracks(idle0):
     return out
 
 
-def clip_specs():
+# ------------------------------------------------------------------------------------------------ travel (10 Dec)
+# Hester floats; she has no legs (rest_p<n>.json: the robe is her lower body). Her canon (docs/canon/BOSS_SHEETS.md 5):
+# upright and nearly still, the hands lead, the head turns to sound and the veil follows it; phase one floats calm, phase two
+# sharpens at the wrists. So travel reads in the drift of her root, the lean of her hips into the travel, and the hem, sleeves
+# and crown strings trailing and fluttering behind her, not in big body motion. The gait layer plays these in the slots
+# BossAnimationRules names (WalkForward is her slow drift, RunForward her fast glide); a walk never plays.
+# Root offsets are rig units, Blender axes (+X her left, -Y her front, +Z up); about 1.6 units from hem to crown.
+HEM = [("RobeFront", 1.0), ("RobeBack", 1.0), ("RobeLeft", 0.8), ("RobeRight", 0.8)]
+
+
+def flutter(base, amp, period, length, phase=0.0, axis=0, step=None):
+    """Loop keys: base plus a sine of `amp` degrees on one axis, every quarter period; period divides length."""
+    step = step or period / 4
+    keys, t = [], 0.0
+    while t < length + 1e-6:
+        v = list(base)
+        v[axis] += amp * math.sin(2 * math.pi * (t / period + phase))
+        keys.append((round(t, 4), *v, "io"))
+        t += step
+    return keys
+
+
+def hem_trail(pitch, roll, amp, period, length, depth=(1.0, 0.55, 0.4)):
+    """Every robe panel chain trails the travel (pitch: + swings back; roll: + swings to her right) and flutters, each
+    link a little behind the one above (phase), so a ripple runs down the hem."""
+    out = {}
+    for i, (side, w) in enumerate(HEM):
+        for k, d in enumerate(depth, start=1):
+            base = (pitch * d * w, roll * d, 0)
+            out["%s%d" % (side, k)] = T(*flutter(base, amp * d, period, length, phase=0.13 * k + 0.25 * i,
+                                                axis=0 if abs(pitch) >= abs(roll) else 1))
+    return out
+
+
+def sleeves(pitch, amp, period, length):
+    return {b: T(*flutter((pitch * w, 0, 0), amp * w, period, length, phase=ph)) for b, w, ph in
+            (("L_Sleeve1", 1.0, 0.1), ("L_Sleeve2", 0.6, 0.3), ("R_Sleeve1", 1.0, 0.6), ("R_Sleeve2", 0.6, 0.8))}
+
+
+def crown(pitch, amp, period, length):
+    return {"CrownString_%02d" % i: T(*flutter((pitch, 0, 0), amp, period, length, phase=0.17 * i)) for i in range(1, 6)}
+
+
+def bob(lift, length, sink=0.0):
+    """Root keys for one slow rise and fall per loop (lift up, `sink` forward/back drift on Y)."""
+    return T((0, 0, 0, 0), (length / 2, 0, sink, lift), (length, 0, 0, 0))
+
+
+def held(pose, length):
+    """A held pose for the whole loop (keys at 0 and length)."""
+    return {b: T((0, *v), (length, *v)) for b, v in pose.items()}
+
+
+def wrists(sharp):
+    """Phase two gestures sharpen at the wrists (canon): the hand keys scale up and snap."""
+    return 1.4 if sharp else 1.0
+
+
+def drift_forward(fast, sharp):
+    L = 2.0 if fast else 3.0
+    lean = 14 if fast else 6
+    k = wrists(sharp)
+    body = {
+        "Hips": (lean, 0, 0), "Spine1": (2, 0, 0), "Spine2": (1, 0, 0),
+        "Neck": (-0.4 * lean, 0, 0), "Head": (-0.5 * lean, 0, 0),  # the head stays level: she listens ahead, she does not look down
+        # the hands lead, low and forward, palms turned to the travel
+        "L_UpperArm": (-12 if fast else -9, -6, 0), "L_Forearm": (-14, 0, 0), "L_Hand": (8 * k, 0, 4),
+        "R_UpperArm": (-6 if fast else -4, 4, 0), "R_Forearm": (-8, 0, 0), "R_Hand": (4 * k, 0, 0),
+    }
+    out = held(body, L)
+    period = L / 4  # cloth in the wind: four ripples a loop; faster travel plays the loop faster (gait rate)
+    out.update(hem_trail(18 if fast else 11, 0, 4 if fast else 2.5, period, L))
+    out.update(sleeves(16 if fast else 10, 5 if fast else 3, period, L))
+    out.update(crown(22 if fast else 14, 6 if fast else 4, period, L))
+    out["Collar"] = T(*flutter((4, 0, 0), 1.5, period, L))
+    return out, bob(0.015, L), L
+
+
+def drift_side(left, sharp):
+    L = 3.0
+    s = 1 if left else -1
+    k = wrists(sharp)
+    body = {
+        "Hips": (2, 4 * s, 0), "Spine1": (0, 1.5 * s, 0), "Spine2": (0, 1 * s, 0),
+        "Neck": (0, -2 * s, 5 * s), "Head": (0, -2 * s, 7 * s),  # the head turns a little to where she is going, listening
+        ("L_UpperArm" if left else "R_UpperArm"): (-6, -12 * s, 0),  # the leading hand reaches out a little to the side
+        ("L_Forearm" if left else "R_Forearm"): (-10, 0, 0),
+        ("L_Hand" if left else "R_Hand"): (6 * k, 0, 6 * s * k),
+        ("R_UpperArm" if left else "L_UpperArm"): (-3, 3 * s, 0),
+    }
+    out = held(body, L)
+    out.update(hem_trail(3, 12 * s, 2.5, L / 4, L))  # the hem trails away from the drift
+    out.update(sleeves(4, 3, L / 4, L))
+    out.update(crown(6, 4, L / 4, L))
+    for b in ("CrownString_%02d" % i for i in range(1, 6)):
+        out[b] = [(t, (v[0], 10 * s, v[2]), e) for t, v, e in out[b]]
+    return out, bob(0.012, L), L
+
+
+def drift_back(sharp):
+    L = 3.0
+    k = wrists(sharp)
+    body = {
+        "Hips": (-4, 0, 0), "Spine1": (-1, 0, 0), "Spine2": (0, 0, 0), "Neck": (2, 0, 0), "Head": (3, 0, 0),
+        # withdrawing, she keeps both hands up between her and the sound, palms out
+        "L_UpperArm": (-14, -4, 0), "L_Forearm": (-18, 0, 0), "L_Hand": (-8 * k, 0, 4),
+        "R_UpperArm": (-6, 3, 0), "R_Forearm": (-10, 0, 0), "R_Hand": (-4 * k, 0, 0),
+    }
+    out = held(body, L)
+    out.update(hem_trail(-10, 0, 2.5, L / 4, L))  # the hem swings ahead of her
+    out.update(sleeves(-8, 3, L / 4, L))
+    out.update(crown(-10, 4, L / 4, L))
+    return out, bob(0.012, L), L
+
+
+def turn_in_place(left, sharp):
+    # The head leads the turn, the shoulders follow, the hips last; the hem swings out from the turn and lags its yaw
+    # (YAW_GAIN). The server yaws her root at the clip's rate (Rules.TurnRate); this holds the lead through it.
+    L = 2.4
+    s = 1 if left else -1
+    k = wrists(sharp)
+    body = {"Head": (0, 0, 18 * s), "Neck": (0, 0, 7 * s), "Spine2": (0, 0, 4 * s), "Spine1": (0, 0, 1.5 * s), "Hips": (0, 0, 0),
+            ("L_Hand" if left else "R_Hand"): (4 * k, 0, 6 * s * k), ("L_UpperArm" if left else "R_UpperArm"): (-6, -6 * s, 0)}
+    out = {b: T((0, *v), (0.6, v[0], v[1], v[2] * 1.1), (1.2, *v), (1.8, v[0], v[1], v[2] * 1.1), (L, *v)) for b, v in body.items()}
+    for side, w in HEM:
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            out["%s%d" % (side, i)] = T((0, 0, -6 * s * d, -5 * s * d), (0.6, 0, -7 * s * d, -6 * s * d), (L, 0, -6 * s * d, -5 * s * d))
+    return out, None, L
+
+
+def guard(sharp):
+    # A ward: the left palm raised toward the sound, the right hand drawn back to the staff; she leans back a little.
+    L = 2.0
+    k = wrists(sharp)
+    body = {"Hips": (-3, 0, 2), "Spine1": (-1, 0, 2), "Spine2": (0, 0, 3), "Neck": (1, 0, -2), "Head": (2, 0, -3),
+            "L_Clavicle": (0, -4, 0), "L_UpperArm": (-28, -10, 0), "L_Forearm": (-24, 0, 0), "L_Hand": (-14 * k, 0, 0),
+            "R_UpperArm": (-4, 6, 0), "R_Forearm": (-10, 0, 0), "R_Hand": (14, -6, 0)}  # the wrist keeps the staff upright
+    out = {b: T((0, *v), (L / 2, v[0] * 1.04, v[1], v[2]), (L, *v)) for b, v in body.items()}
+    out.update(hem_trail(-3, 0, 1.5, L / 2, L))
+    return out, bob(0.008, L), L
+
+
+def guard_hit(sharp):
+    # The ward takes a blow: the palm is pushed back, the head snaps back and recovers; the hem flares forward.
+    k = wrists(sharp)
+    g, _, _ = guard(sharp)
+    base = {b: tr[0][1] for b, tr in g.items() if not b.startswith("Robe")}
+    out = {}
+    for b, v in base.items():
+        hit = {"L_Hand": (v[0] - 10 * k, v[1], v[2]), "L_Forearm": (v[0] + 10, v[1], v[2]), "L_UpperArm": (v[0] + 8, v[1], v[2]),
+               "Spine2": (v[0] - 3, v[1], v[2]), "Neck": (v[0] - 3, v[1], v[2]), "Head": (v[0] - 5, v[1], v[2])}.get(b, v)
+        out[b] = T((0, *v), (0.08, *hit, "o"), (0.4, *v))
+    for side, w in HEM:
+        out[side + "1"] = T((0, 0, 0, 0), (0.1, -8 * w if side != "RobeBack" else -6, 0, 0, "o"), (0.4, 0, 0, 0))
+    return out, T((0, 0, 0, 0), (0.08, 0, 0.02, 0, "o"), (0.4, 0, 0, 0)), 0.4
+
+
+def first(tracks):
+    return {b: tr[0][1] for b, tr in tracks.items()}
+
+
+def takeoff(sharp, idle0):
+    # Anticipation, then a chest-led lift: she sinks a little and the hands draw in (0-0.2), then the chest leads her up and
+    # forward into the drift (0.2-0.55); it ends on the drift's first pose, which the gait layer crossfades into.
+    fwd, _, _ = drift_forward(False, sharp)
+    end = first(fwd)
+    out = {}
+    sink = {"Hips": (-3, 0, 0), "Spine1": (-2, 0, 0), "Spine2": (-3, 0, 0), "Neck": (2, 0, 0), "Head": (3, 0, 0),
+            "L_UpperArm": (-4, -2, 0), "L_Forearm": (-20, 0, 0), "R_Forearm": (-14, 0, 0)}
+    r = idle0.get("R_Hand", Z3)
+    sink["R_Hand"] = (r[0] + 14, r[1], r[2])  # the wrist counters the forearm: the staff stays upright
+    lead = {"Spine2": (6, 0, 0), "Spine1": (4, 0, 0), "Hips": (3, 0, 0)}  # the chest leads; the hips follow
+    for b in set(end) | set(sink) | set(idle0):
+        a = idle0.get(b, Z3)
+        keys = [(0, *a), (0.2, *sink.get(b, a), "io")]
+        if b in lead:
+            keys.append((0.36, *lead[b], "i"))
+        keys.append((0.55, *end.get(b, Z3), "o"))
+        out[b] = T(*keys)
+    for side, w in HEM:  # the hem hangs as she rises, then trails
+        out[side + "1"] = T((0, 0, 0, 0), (0.2, 0, 0, 0), (0.36, -3 * w, 0, 0, "i"), (0.55, *end.get(side + "1", Z3), "o"))
+    return out, T((0, 0, 0, 0), (0.2, 0, 0, -0.035, "io"), (0.4, 0, -0.01, 0.015, "i"), (0.55, 0, 0, 0, "o")), 0.55
+
+
+def land(sharp, idle0):
+    # She stops: the travel's momentum carries her body on a little, the hem swings past her and the root settles down and
+    # back over several frames (her settle "through the knees" is in the hem and hips, which she has instead of legs).
+    fwd, _, _ = drift_forward(False, sharp)
+    start = first(fwd)
+    over = {"Hips": (8, 0, 0), "Spine1": (3, 0, 0), "Spine2": (2, 0, 0), "Neck": (-2, 0, 0), "Head": (-3, 0, 0)}
+    back = {"Hips": (-2, 0, 0), "Spine1": (-1, 0, 0), "Spine2": (-1, 0, 0), "Neck": (1, 0, 0), "Head": (1, 0, 0)}
+    out = {}
+    for b in set(start) | set(idle0):
+        a, z = start.get(b, Z3), idle0.get(b, Z3)
+        out[b] = T((0, *a), (0.18, *over.get(b, a), "o"), (0.5, *back.get(b, z), "io"), (0.9, *z, "io"))
+    for side, w in HEM:  # the hem swings forward past her, back, and hangs
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            b = "%s%d" % (side, i)
+            a = start.get(b, Z3)
+            out[b] = T((0, *a), (0.22, -18 * w * d, 0, 0, "o"), (0.5, 5 * w * d, 0, 0, "io"), (0.72, -2 * w * d, 0, 0, "io"),
+                       (0.9, *idle0.get(b, Z3), "io"))
+    return out, T((0, 0, 0, 0), (0.18, 0, -0.012, -0.022, "o"), (0.5, 0, 0.004, 0.006, "io"), (0.9, 0, 0, 0, "io")), 0.9
+
+
+# ------------------------------------------------------------------------------------------------ teleport (10 Dec)
+# The blink (BossTactics, the cornered oracle): a gather, a clean vanish on a marked frame, and an arrival that carries her
+# momentum and settles. The server holds her for the gather and moves her at the vanish mark; the arrive clip starts on the
+# arrive cue. She blinks away from the sound she flees and keeps facing it, so she arrives travelling backward.
+GATHER_VANISH = 0.5
+
+
+def teleport_gather(sharp, idle0):
+    k = wrists(sharp)
+    V = GATHER_VANISH
+    # the hands lead: they draw in to her chest (0-0.2), then open up and out, palms outward, as if parting a curtain
+    draw = {"L_UpperArm": (-16, -4, 0), "L_Forearm": (-34, 0, 0), "L_Hand": (-10 * k, 0, 8 * k),
+            "R_UpperArm": (-8, 2, 0), "R_Forearm": (-14, 0, 0), "R_Hand": (22, -2, -6 * k),  # the wrist keeps the staff upright
+            "Spine2": (3, 0, 0), "Neck": (2, 0, 0), "Head": (4, 0, 0), "Hips": (1, 0, 0)}
+    open_ = {"L_UpperArm": (-20, -26, 0), "L_Forearm": (-8, 0, 0), "L_Hand": (12 * k, 0, -10 * k),
+             "R_UpperArm": (-8, 14, 0), "R_Forearm": (-4, 0, 0), "R_Hand": (12, -14, 8 * k),
+             "Spine2": (-4, 0, 0), "Spine1": (-2, 0, 0), "Neck": (-3, 0, 0), "Head": (-6, 0, 0), "Hips": (-1, 0, 0)}
+    out = {}
+    for b in set(draw) | set(open_) | set(idle0):
+        a = idle0.get(b, Z3)
+        d, o = draw.get(b, a), open_.get(b, a)
+        out[b] = T((0, *a), (0.2, *d, "io"), (V, *o, "i"), (0.6, *o))
+    # the hem and the crown strings lift outward as she draws the dark in (they rise toward the vanish)
+    for side, (x, y) in {"RobeFront": (-10, 0), "RobeBack": (10, 0), "RobeLeft": (0, -10), "RobeRight": (0, 10)}.items():
+        for i, d in enumerate((1.0, 0.5, 0.35), start=1):
+            out["%s%d" % (side, i)] = T((0, 0, 0, 0), (0.2, -x * 0.15 * d, -y * 0.15 * d, 0), (V, x * d, y * d, 0, "i"), (0.6, x * d, y * d, 0))
+    for i in range(1, 6):
+        out["CrownString_%02d" % i] = T((0, 0, 0, 0), (0.2, 3, 0, 0), (V, -16, 0, 0, "i"), (0.6, -16, 0, 0))
+    root = T((0, 0, 0, 0), (0.2, 0, 0, -0.012, "io"), (V, 0, 0, 0.03, "i"), (0.6, 0, 0, 0.03))
+    return out, root, 0.6
+
+
+def teleport_arrive(sharp, idle0):
+    k = wrists(sharp)
+    # frame 0 is the arrival: her body still travelling backward, hands still open from the gather, the hem and the strings
+    # swung forward; the momentum runs out by 0.25, she overshoots a little forward, and settles into her idle by 1.0
+    arrive = {"Hips": (-6, 0, 0), "Spine1": (-3, 0, 0), "Spine2": (-3, 0, 0), "Neck": (3, 0, 0), "Head": (5, 0, 0),
+              "L_UpperArm": (-16, -20, 0), "L_Forearm": (-10, 0, 0), "L_Hand": (10 * k, 0, -8 * k),
+              "R_UpperArm": (-12, 16, 0), "R_Forearm": (-8, 0, 0), "R_Hand": (20, -16, 6 * k)}  # the wrist keeps the staff upright
+    over = {"Hips": (2, 0, 0), "Spine1": (1, 0, 0), "Spine2": (1.5, 0, 0), "Neck": (-1, 0, 0), "Head": (-2, 0, 0),
+            "L_UpperArm": (-8, -6, 0), "L_Forearm": (-10, 0, 0), "L_Hand": (-4 * k, 0, 4 * k),
+            "R_UpperArm": (-5, 5, 0), "R_Forearm": (-6, 0, 0), "R_Hand": (-3 * k, 0, -2 * k)}
+    out = {}
+    for b in set(arrive) | set(over) | set(idle0):
+        z = idle0.get(b, Z3)
+        a, o = arrive.get(b, z), over.get(b, z)
+        mid = tuple(0.6 * a[i] + 0.4 * z[i] for i in range(3))
+        out[b] = T((0, *a), (0.25, *mid, "o"), (0.5, *o, "io"), (0.8, *z, "io"), (1.0, *z))
+    for side, w in HEM:
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            b = "%s%d" % (side, i)
+            out[b] = T((0, -14 * w * d, 0, 0), (0.28, 6 * w * d, 0, 0, "o"), (0.55, -3 * w * d, 0, 0, "io"), (0.8, 1 * w * d, 0, 0, "io"),
+                       (1.0, *idle0.get(b, Z3), "io"))
+    for i in range(1, 6):
+        out["CrownString_%02d" % i] = T((0, -18, 0, 0), (0.3, 8, 0, 0, "o"), (0.6, -3, 0, 0, "io"), (1.0, 0, 0, 0, "io"))
+    # her root carries on backward (+Y) and down a touch, then returns to the server's point and settles
+    root = T((0, 0, 0, 0), (0.22, 0, 0.045, -0.015, "o"), (0.55, 0, -0.008, 0.006, "io"), (0.8, 0, 0.003, -0.002, "io"), (1.0, 0, 0, 0, "io"))
+    return out, root, 1.0
+
+
+# ------------------------------------------------------------------------------------------------ reactions (10 Dec)
+# Struck, she is knocked in the air, not staggered on feet she does not have: the blow shoves her root, the body tips with
+# it, the hem and sleeves lag the shove, and the float recovers. Lengths and priorities match the other bosses' reaction
+# sets (Zhao: hits 0.4 s, posture break 1.0, deathblow 2.2, death 3.0).
+HIT_DIR = {  # blow from: root shove (rig units), body tip (x pitch, y roll), hem lag
+    "Front": ((0, 0.03, 0.008), (-1, 0), (-1, 0)),
+    "Back": ((0, -0.03, 0.008), (1, 0), (1, 0)),
+    "Left": ((-0.03, 0, 0.008), (0, -1), (0, -1)),
+    "Right": ((0.03, 0, 0.008), (0, 1), (0, 1)),
+}
+
+
+def hit_light(side, sharp, idle0):
+    shove, (px, py), (hx, hy) = HIT_DIR[side]
+    k = wrists(sharp)
+    jolt = {"Hips": (5 * px, 5 * py, 0), "Spine1": (2 * px, 2 * py, 0), "Spine2": (4 * px, 3 * py, 0),
+            "Neck": (3 * px, 2 * py, 0), "Head": (7 * px, 4 * py, 0),
+            # the hands fly up and out from the blow, wrists last
+            "L_UpperArm": (-8 if side != "Back" else 4, -6, 0), "R_UpperArm": (-6 if side != "Back" else 3, 6, 0),
+            "L_Hand": (8 * k, 0, 0), "R_Hand": (6 * k, 0, 0)}
+    out = {}
+    for b in set(jolt) | set(idle0):
+        z = idle0.get(b, Z3)
+        j = tuple(z[i] + jolt.get(b, Z3)[i] for i in range(3))
+        out[b] = T((0, *z), (0.07, *j, "o"), (0.2, *[z[i] + 0.35 * (j[i] - z[i]) for i in range(3)], "io"), (0.4, *z, "io"))
+    for hs, w in HEM:
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            b = "%s%d" % (hs, i)
+            out[b] = T((0, 0, 0, 0), (0.1, 10 * hx * w * d, 10 * hy * d, 0, "o"), (0.26, -3 * hx * w * d, -3 * hy * d, 0, "io"), (0.4, 0, 0, 0, "io"))
+    root = T((0, 0, 0, 0), (0.07, *shove, "o"), (0.2, *[x * 0.4 for x in shove], "io"), (0.4, 0, 0, 0, "io"))
+    return out, root, 0.4
+
+
+def posture_break(sharp, idle0):
+    # Her float falters: a jolt back and down (0-0.12), the body folds, head bowed and arms hanging (0.12-0.6), then she
+    # draws herself up again (0.6-1.0). The wrists go slack, then come back last.
+    k = wrists(sharp)
+    jolt = {"Hips": (-6, 0, 0), "Spine1": (-3, 0, 0), "Spine2": (-5, 0, 0), "Neck": (-4, 0, 0), "Head": (-8, 0, 0),
+            "L_UpperArm": (-10, -14, 0), "R_UpperArm": (-8, 12, 0), "L_Hand": (10 * k, 0, 0), "R_Hand": (8 * k, 0, 0)}
+    slump = {"Hips": (6, 0, 2), "Spine1": (5, 0, 0), "Spine2": (7, 0, -2), "Neck": (6, 0, 0), "Head": (12, 0, 4),
+             "L_UpperArm": (4, 3, 0), "L_Forearm": (-4, 0, 0), "L_Hand": (14, 0, 0),
+             "R_UpperArm": (3, -2, 0), "R_Forearm": (-6, 0, 0), "R_Hand": (10, 0, 0)}
+    out = {}
+    for b in set(jolt) | set(slump) | set(idle0):
+        z = idle0.get(b, Z3)
+        out[b] = T((0, *z), (0.12, *jolt.get(b, z), "o"), (0.45, *slump.get(b, z), "io"), (0.62, *slump.get(b, z)),
+                   (1.0, *z, "io"))
+    for hs, w in HEM:
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            b = "%s%d" % (hs, i)
+            out[b] = T((0, 0, 0, 0), (0.14, -12 * w * d, 0, 0, "o"), (0.45, 4 * w * d, 0, 0, "io"), (0.75, -2 * w * d, 0, 0, "io"), (1.0, 0, 0, 0, "io"))
+    root = T((0, 0, 0, 0), (0.12, 0, 0.03, -0.04, "o"), (0.5, 0, 0.01, -0.06, "io"), (0.62, 0, 0.01, -0.06), (1.0, 0, 0, 0, "io"))
+    return out, root, 1.0
+
+
+def deathblow_victim(sharp, idle0):
+    # The deathblow lands at 0.3: she is driven back, then the float gives way and she sinks, folded, head bowed and hands
+    # open and hanging, and holds there for whatever follows (her transform or her death).
+    jolt = {"Hips": (-8, 0, 0), "Spine1": (-4, 0, 0), "Spine2": (-7, 0, 0), "Neck": (-5, 0, 0), "Head": (-10, 0, 0),
+            "L_UpperArm": (-14, -18, 0), "R_UpperArm": (-10, 14, 0), "L_Hand": (12, 0, 0), "R_Hand": (10, 0, 0)}
+    fold = {"Hips": (9, 0, 0), "Spine1": (7, 0, 0), "Spine2": (10, 0, 0), "Neck": (8, 0, 0), "Head": (16, 0, 0),
+            "L_UpperArm": (6, 4, 0), "L_Forearm": (-3, 0, 0), "L_Hand": (16, 0, 0),
+            "R_UpperArm": (5, -3, 0), "R_Forearm": (-4, 0, 0), "R_Hand": (12, 0, 0)}
+    out = {}
+    for b in set(jolt) | set(fold) | set(idle0):
+        z = idle0.get(b, Z3)
+        out[b] = T((0, *z), (0.24, *z), (0.36, *jolt.get(b, z), "o"), (1.4, *fold.get(b, z), "io"), (2.2, *fold.get(b, z)))
+    for hs, w in HEM:
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):
+            b = "%s%d" % (hs, i)
+            # the hem swings forward from the blow, then billows out as she sinks onto it
+            out[b] = T((0, 0, 0, 0), (0.24, 0, 0, 0), (0.4, -14 * w * d, 0, 0, "o"), (0.9, 6 * w * d, 0, 0, "io"),
+                       (1.5, -4 * w * d, 0, 0, "io"), (2.2, -4 * w * d, 0, 0))
+    root = T((0, 0, 0, 0), (0.24, 0, 0, 0), (0.36, 0, 0.05, 0.01, "o"), (1.4, 0, 0.03, -0.12, "io"), (2.2, 0, 0.03, -0.12))
+    return out, root, 2.2
+
+
+def death(sharp, idle0):
+    # "There. Do you see them?" She looks up, chin first, then the shoulders follow (as at "Still dark."); the float fails
+    # slowly under her, the robe pools outward as she sinks, and the hands open and lower, palms up. It burns away from
+    # Rules.DeathFadeAt (2.6 s).
+    look_up = {"Head": (-18, 0, 0), "Neck": (-8, 0, 0)}
+    shoulders = {"Spine2": (-8, 0, 0), "Spine1": (-4, 0, 0), "Hips": (-2, 0, 0)}
+    hands = {"L_UpperArm": (-10, -16, 0), "L_Forearm": (-12, 0, 0), "L_Hand": (-10, 0, -12),
+             "R_UpperArm": (-8, 14, 0), "R_Forearm": (-10, 0, 0), "R_Hand": (-8, 0, 12)}
+    out = {}
+    for b in set(look_up) | set(shoulders) | set(hands) | set(idle0):
+        z = idle0.get(b, Z3)
+        if b in look_up:
+            out[b] = T((0, *z), (0.5, *look_up[b], "io"), (3.0, *look_up[b]))
+        elif b in shoulders:
+            out[b] = T((0, *z), (0.35, *z), (1.0, *shoulders[b], "io"), (3.0, *shoulders[b]))
+        elif b in hands:
+            out[b] = T((0, *z), (0.8, *z), (1.8, *hands[b], "io"), (3.0, *hands[b]))
+        else:
+            out[b] = T((0, *z), (3.0, *z))
+    for side, (x, y) in {"RobeFront": (-14, 0), "RobeBack": (14, 0), "RobeLeft": (0, -14), "RobeRight": (0, 14)}.items():
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):  # the hem pools outward as she settles onto it
+            out["%s%d" % (side, i)] = T((0, 0, 0, 0), (1.0, 0, 0, 0), (2.6, x * d, y * d, 0, "io"), (3.0, x * d, y * d, 0))
+    for i in range(1, 6):
+        out["CrownString_%02d" % i] = T((0, 0, 0, 0), (0.6, 6, 0, 0, "io"), (3.0, 4, 0, 0))
+    root = T((0, 0, 0, 0), (1.0, 0, 0, 0), (2.6, 0, 0, -0.2, "io"), (3.0, 0, 0, -0.2))
+    return out, root, 3.0
+
+def clip_specs(phase=1):
     idle = idle_tracks()
     idle0 = {b: k[0][1] for b, k in idle.items()}
-    return {
+    sharp = phase == 2
+    travel = {}
+    for name, (tracks, root, length), loop in [
+            ("WalkForward", drift_forward(False, sharp), True), ("RunForward", drift_forward(True, sharp), True),
+            ("StrafeLeft", drift_side(True, sharp), True), ("StrafeRight", drift_side(False, sharp), True),
+            ("WalkBackward", drift_back(sharp), True), ("TurnLeft", turn_in_place(True, sharp), True),
+            ("TurnRight", turn_in_place(False, sharp), True), ("GuardLoop", guard(sharp), True),
+            ("GuardHit", guard_hit(sharp), False), ("Takeoff", takeoff(sharp, idle0), False), ("Land", land(sharp, idle0), False)]:
+        travel[name] = {"length": length, "loop": loop, "priority": "Movement", "contacts": [], "tracks": tracks, "root": root}
+    gather, groot, glen = teleport_gather(sharp, idle0)
+    arrive, aroot, alen = teleport_arrive(sharp, idle0)
+    travel["TeleportGather"] = {"length": glen, "loop": False, "priority": "Action", "contacts": [], "tracks": gather, "root": groot,
+                                "marks": {"vanish": GATHER_VANISH}}
+    travel["TeleportArrive"] = {"length": alen, "loop": False, "priority": "Action", "contacts": [], "tracks": arrive, "root": aroot,
+                                "marks": {"settled": 0.8}}
+    for name, (tracks, root, length), prio in [
+            ("HitLightFront", hit_light("Front", sharp, idle0), "Action2"), ("HitLightBack", hit_light("Back", sharp, idle0), "Action2"),
+            ("HitLightLeft", hit_light("Left", sharp, idle0), "Action2"), ("HitLightRight", hit_light("Right", sharp, idle0), "Action2"),
+            ("PostureBreak", posture_break(sharp, idle0), "Action3"), ("DeathblowVictim", deathblow_victim(sharp, idle0), "Action4"),
+            ("Death", death(sharp, idle0), "Action4")]:
+        travel[name] = {"length": length, "loop": False, "priority": prio, "contacts": [], "tracks": tracks, "root": root}
+    return dict(travel, **{
         "Idle": {"length": 4.0, "loop": True, "priority": "Idle", "contacts": [], "tracks": idle},
         "Strike": {"length": 1.2, "loop": False, "priority": "Action", "contacts": [0.5], "tracks": strike_tracks()},
         "SoulSpears": {"length": 2.3, "loop": False, "priority": "Action", "contacts": [1.25], "tracks": spears_tracks()},
@@ -298,7 +689,7 @@ def clip_specs():
         # bakes the whole performance on its own rig, so the cloth's lag carries across the cut.
         "Transform": {"length": 2.8, "loop": False, "priority": "Action", "contacts": [], "tracks": transform_tracks(idle0),
                       "cuts": {1: (0.0, 1.54), 2: (1.54, 2.8)}},
-    }
+    })
 
 
 # ------------------------------------------------------------------------------------------------ bake
@@ -356,6 +747,13 @@ def bake(spec, rig):
             world[b] = tw @ r0
             basis[b] = r0.T @ tw @ r0
         frames.append({"t": round(t, 6), "basis": basis, "world": world})
+    # Her root may move (the creator's joint rule: only the root, hips and held props translate). spec["root"] keys a world
+    # offset in rig units (Blender axes, as the turns); the Root bone's Transform holds it in the bone's own rest axes.
+    if spec.get("root"):
+        r0 = rig["rel"]["Root"]
+        for i, t in enumerate(times):
+            w = sample(spec["root"], t, length, loop)
+            frames[i]["root"] = r0.T @ w
     return frames
 
 
@@ -430,9 +828,13 @@ def check(name, spec, frames, rig):
 def write(name, spec, frames, phase, out):
     out.mkdir(parents=True, exist_ok=True)
     moving = [b for b in frames[0]["basis"] if any(angle_of(f["basis"][b]) > 1e-4 for f in frames)]
+    lifted = "root" in frames[0] and any(np.abs(f["root"]).max() > 1e-5 for f in frames)
+    if lifted and "Root" not in moving:
+        moving.insert(0, "Root")
     data = {"name": name, "phase": phase, "length": spec["length"], "loop": spec["loop"], "priority": spec["priority"],
-            "contacts": spec["contacts"], "fps": FPS, "bones": moving,
-            "frames": [{"t": f["t"], "q": {b: [round(float(x), 6) for x in quat(f["basis"][b])] for b in moving}} for f in frames]}
+            "contacts": spec["contacts"], "fps": FPS, "bones": moving, "marks": spec.get("marks", {}),
+            "frames": [dict({"t": f["t"], "q": {b: [round(float(x), 6) for x in quat(f["basis"][b])] for b in moving}},
+                            **({"p": [round(float(x), 5) for x in f["root"]]} if lifted else {})) for f in frames]}
     (out / (name + ".json")).write_text(json.dumps(data))
     return len(moving)
 
@@ -443,11 +845,11 @@ def main():
     ap.add_argument("--phase", type=int, choices=[1, 2])
     ap.add_argument("--clips", default="")
     a = ap.parse_args()
-    specs = clip_specs()
-    want = [c for c in a.clips.split(",") if c] or list(specs)
+    want = [c for c in a.clips.split(",") if c] or list(clip_specs())
     bad = 0
     for phase in ([a.phase] if a.phase else [1, 2]):
         rig = load_rig(phase)
+        specs = clip_specs(phase)
         for name in want:
             spec = specs[name]
             if phase not in spec.get("phases", [1, 2]):
