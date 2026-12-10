@@ -1,0 +1,47 @@
+# Boss voices and sound identities: audit and plan (10 Dec 2026)
+
+**What the creator asked for (10 Dec):** "All bosses should have unique animations as well as their own sfx and voices, which should be taken from the lore research as each boss should have their own lore and story and voice that matches."
+
+**Where the direction comes from:** the per-boss sheets in `docs/canon/BOSS_SHEETS.md` (boss-storytelling, a686e8f1). Section 2 of each sheet sets the voice, section 3 the candidate lines, and section 4 the boss's own sounds. canon-world owns the final wording.
+
+**Who owns what:** elevenlabs-sfx makes the audition files. Nothing uploads without the creator's yes for that batch.
+
+## 1. What each boss has today
+
+Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `TwinsPresentationData.luau`, `GameFeelController.luau` and `BossMusic.luau` at 3f1483a2.
+
+| Boss (id) | Voice lines | Its own SFX | Shared or stock sounds it plays |
+|---|---|---|---|
+| Anselm, the Host (`GrandmasterShen`) | None. Wordless growls and a roar only (`ShenGrowlExhale`, `ShenFalter`, `ShenRoar`). | 17 `Shen*` keys (6 Nov, `build_shen_audio.py`), in 20 cue slots in `ShenPresentationData`: beads, bronze, breath, cloth, roar and so on. | Every slot has a stock fallback (`GithubMonsterGrowl`, `GithubWhoosh*`, `NovaVoid`, `Wind`, `Bell`). The player's Mend skill reuses `ShenBeadClick`, `ShenBowedMetal` and `ShenJadeChime`. |
+| Twin Sentinels (`TwinSentinels`) | None. | None. | Six stock keys in `TwinsPresentationData`: `AnvilHammer` ×2, `GithubHeavyImpact`, `GithubWhooshLight`, `NovaCharge`, `NovaInk`, `Stone`. |
+| Drust (`VenerableBaize`) | None. | None. | Generic hits and whooshes (`GameFeelController`). |
+| Cairn (`SlumberingTitan`) | None. | None. | Generic hits and whooshes. |
+| Hester (`SovereignWu`) | None. | None. | Generic hits and whooshes. |
+| Skarn (`AzureWyrm`) | None. | None in the game. On disk, not uploaded: the 8 Dec auditions (`auditions/skarn`: wing whump and push, bolt, hiss, roar, storm bed; SFX_AUDITIONS.md section 12), and the 10 Dec `Skarn_<Cue>` set for the Wyrm chat's v2 clips (`auditions/skarn2`: 21 sounds, with the voice cues from sheet 6; section 13). | Generic hits and whooshes. |
+| Hollow-Bell Warden (miniboss) | None. | None. | Generic hits and whooshes. |
+| All bosses | — | — | Each has its own music since 10 Dec (`BOSS_MUSIC_UPLOADED.json`); the stingers wait for the creator's pick. |
+
+## 2. Gaps
+
+- **Voices.** None of the seven voiced characters has a line: Anselm, the Host, Voss, the Bulwark, Cairn, Hester and the Warden. Nor do the two wordless vocal palettes, Drust and Skarn. The game also has no boss voice playback: each line needs a cue in that boss's presentation code, owned by Combat Systems and the boss owners.
+- **SFX identities.** Five bosses have no sound of their own: the Twins, Drust, Cairn, Hester and the Warden. Skarn's auditions predate the sheet. Two of them conflict with it:
+  - roar c is a roar, and the sheet says "never a stock dragon roar";
+  - there is no chain-on-jade sound.
+- **A threat-mark clash to settle.** Shen's `PrayerBeads_Launch` plays `ShenJadeChime`, which is also the Dodge threat mark (`ThreatCode.luau:24`). Under the sheet's rule a boss's own sound never borrows a threat mark. Combat Systems decides whether the launch really is a Dodge cue; if it isn't, the launch needs another chime.
+- **Shared with the player.** The Mend skill plays three of Shen's sounds. That is harmless today, but it blurs his identity.
+
+## 3. Plan
+
+1. **Voices.** One voice per character, chosen to fit sheet section 2, from the account's library voices or Voice Design (the account has 0 of 10 slots in use). The Host is Anselm's take layered with five other library voices, offset by a few tenths of a second; no extra slots are needed. The lines are section 3's candidates, 2 takes each. canon-world's final wording goes first where it has changed.
+2. **Vocal palettes** (Drust, Skarn, the Bulwark's breaths, everyone's hit reactions) as SFX v3 takes, 2 each.
+3. **SFX identities.** Section 4's two or three sounds per boss, 2 takes each, checked against the three threat marks (Bell, ShenJadeChime, BasinGong) by pitch and spectrum, not only by ear. Skarn reuses his 8 Dec takes where they fit.
+4. **Animation cues.** Cue names and timings from the animation owners (Wyrm: wing downstrokes, roar, landing; Titan: footfalls, slow swings; Wu: flight, vanish, arrival) set the lengths and the onsets. Every sound is cut to its cue.
+5. Auditions go on a listening page, with agy-worker's ear ranking and the creator's pick, then an upload batch for each yes.
+
+**Budget, checked 10 Dec 14:50:**
+- Usage: 32,926 of 40,000 characters, so 7,074 left. Overage $0; the reset is 14 Dec.
+- Estimate:
+  - Lines: about 60 short lines, about 1,500 characters, at 2 takes: about 3,000.
+  - Voice Design previews, if used: up to about 1,500.
+  - Palettes and identities: about 70 SFX v3 takes at about 3.3 credits a second: about 900.
+  - Total: about 5,400. That stays inside what is left, but it crosses the 4,900 floor set on 9 Dec, so the orchestrator approves the batch first.

@@ -493,3 +493,46 @@ python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --
 ```
 
 The Skarn run also builds the swell one-shots, the steady bed and the whump layers. Their noise and grain choices use a fixed seed, so a re-run gives the same audio; only the OGG stream serials and hashes change.
+
+## 13. Skarn_<Cue>, the Wyrm chat's v2 clips (10 Dec 2026)
+
+**Brief.** The Wyrm chat's cue list (`skarn-sfx-cues.md` in the orchestrator's notes folder) asks for one sound per event in its v2 clips, named `Skarn_<Cue>`. Skarn is scale 5.8, about 55 studs: every sound is heavy, slow and low. The voice cues (Roar, BreathRoar, PostureGroan, DeathCry) follow sheet 6 of `docs/canon/BOSS_SHEETS.md`: storm-throated, ancient and lonely, never a stock dragon roar, dinosaur or lion. The death's last exhale is a tired, almost human sigh. Sheet 6's identity (torn leather in high wind, chain on jade, thunder ending on a metallic ring) adds two layers that are not on the cue list, ChainGrind and ThunderRing. No prompt names a bell or a gong; those are threat marks.
+
+**Generation.** ElevenLabs flow `TtzipQdcuboFlKGs5hbp`, sound effects v3, prompt influence 0.5, durations set per cue. 21 sounds: 4 takes of WingBeat, 2 of everything else. **212 credits** (counter 32,926 to 33,138 of 40,000; overage 0; 1,962 above the 4,900 floor). Prompts and generation ids are in `scripts/process_auditions.py` (`--set skarn2`). Raw downloads: `raw/skarn_v2/`. Processed: `auditions/skarn2/` with a listening page (`index.html`).
+
+**Processing.** As section 12: one-shots mono at -18 LUFS-I, true peak at most -3 dBTP, no more than 3 dB of limiting. Two quiet sounds (WingUpstroke, IdleBreath) sit at -24, the swell class. GlideWind is a bed: -28 LUFS, 1 s crossfade loops plus an A+B chain. Phone pass, as 12.1: -30 LUFS or louder for one-shots, -36 for the quiet class. Five takes failed on sub-bass alone (WingBeat b and d, TakeoffBeat a, WingSweepWhoosh a and b). Each also has a `_phone` version with 12.1's offline upper layer, and every one of those passes (-26.9 to -28.8).
+
+**Provisional picks**, by measurement and the clips' timing marks. The ear ranking decides.
+
+| Cue | Pick | Phone LUFS | Why |
+|---|---|---|---|
+| WingBeat (3 variants) | **a, c, b_phone** | -29.5, -26.7, -28.8 | a is one clean stroke (attacks at 204 and 359 ms). c is the lowest (centroid 180 Hz) but flutters. d_phone is the spare. |
+| WingBeatCruise | **a** | -26.4 | Faster attack; both pass |
+| WingUpstroke | **a** | -28.4 | b's L+R sum cancels (mono from the right channel) |
+| GlideWind | **ab loop** (3.52 s) | -29.2 | Seam step ratio 2.5, against 5.2 and 9.6 on the raw loop-mode files |
+| TakeoffCrouch | **b** | -21.1 | Claw scrape at 29 ms, weight creak at 318 ms |
+| TakeoffBeat | **b** | -26.6 | a is a sub-bass thump only (centroid 72 Hz); a_phone is the heavier alternative |
+| LandFlare | **b** | -24.1 | Brake swoosh at 20 ms |
+| LandImpact | **a** | -23.4 | Two hits 123 ms apart (22 and 145 ms), against the clip's hind 0.08 s and fore 0.20 s (120 ms) |
+| Roar (voice) | **a** | -23.4 | 1.83 s against the 1.6 s window (DescendingThunder 1.15–2.75); needs the ear test for "not stock" |
+| BreathInhale | **b** | -18.7 | Throat (centroid 888 Hz); a is mostly hiss (4.2 kHz) |
+| BreathRoar (voice) | **b** | -18.6 | Builds through 2.4 s. Set the clip offset so its blast meets the 2.0 s impact |
+| WingSweepWhoosh | **a_phone** | -26.9 | Both plain takes fail on phones |
+| TailWhip | **a** | -20.9 | Snap at 145 ms |
+| DiveScream | **a** | -18.5 | Builds over five attacks; b is one swell |
+| VanishWrap | **b** | -25.3 | 0.41 s against the 0.4 s cue |
+| VanishArrive | **a** | -24.0 | Clap at 56 ms, lower and heavier (centroid 307 Hz) |
+| Bite | **weak: a for now** | -30.0 | Both are thin bright clicks (centroid 4.9–5.4 kHz, 10–11 LU under target), not a heavy jaw. Regenerate (about 4 credits) if the ear agrees. |
+| PostureGroan (voice) | **b** | -19.3 | Heaves at 772 and 1240 ms, against the clip's 0.7 and 1.25 s |
+| DeathCry (voice) | **a** | -19.2 | Breaks at 1253 ms and lands at 1440 ms, against the 1.5 s collapse |
+| IdleBreath | **a** | -34.1 | b is under the -36 quiet line through the phone simulation (-36.6) |
+| ChainGrind (sheet layer) | **b** | -20.8 | Lower and heavier (2.7 kHz against a's 4.6 kHz) |
+| ThunderRing (sheet layer) | **b** | -22.3 | Crack at 25 ms. Check by ear that the ring reads as iron plate, not bell |
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes for this batch, and the audio quota is tight: 94 of 100 uploads in the 30 days to 10 Dec (83 before the 11 music loops), so about 22 Skarn files will not fit until the window rolls or the account is ID-verified (2,000 a month). After the yes and the upload, the ids go to the Wyrm chat, which wires them.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set skarn2 --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/skarn_v2 --out outputs/research/sfx-auditions-2026-12/auditions/skarn2
+```
