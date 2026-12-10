@@ -4,6 +4,8 @@ Research for the canon-into-world chat (canon-world) and the boss owners, starte
 
 **Status: checkpoint 3, complete.** Parts 1 to 3 hold three Elden Ring traces, one Sekiro trace, and the techniques they share. Part 4 has the rules for every boss (4.0), the Twin Sentinels (4.1, which answers the three questions `docs/canon/CANON_MAP.md` section 5.5 puts to this session), every other boss and the road enemies (4.2 to 4.8), and one finding about forge rewards (4.9). Part 5 lists the actions per boss with the owning session. The file changes next only when an owner or canon-world answers.
 
+Companion: one page per boss (who they are, voice direction, lines, sound identity and movement) is in [`docs/canon/BOSS_SHEETS.md`](../../../docs/canon/BOSS_SHEETS.md), written on 10 December for the creator's request that every boss have its own animation, sound and voice.
+
 How to read it:
 - Every outside fact has a labelled link to the page it came from. The links are listed in the Sources section at the end, and each table cell names the section of the page that was used.
 - Two Opus fetch agents read every linked page in full on 7 December 2026. Facts are paraphrased, never copied. Where a wiki marks something as speculation, a datamine or its own inference, the text says so.

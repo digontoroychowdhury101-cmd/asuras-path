@@ -195,6 +195,35 @@
    "rate": 1.5,
    "turn_rate": null
   },
+  "VenerableBaize_P2_Death": {
+   "bones": 33,
+   "clip": "Death",
+   "contacts": [
+    0.85,
+    1.7
+   ],
+   "keyframes": 52,
+   "length": 3.2,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action4",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_FeralClaws": {
+   "bones": 33,
+   "clip": "FeralClaws",
+   "contacts": [
+    0.9
+   ],
+   "keyframes": 51,
+   "length": 1.8,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
   "VenerableBaize_P2_Idle": {
    "bones": 32,
    "clip": "Idle",
@@ -204,6 +233,48 @@
    "loop": true,
    "phase": 2,
    "priority": "Idle",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_MeteorPounce": {
+   "bones": 33,
+   "clip": "MeteorPounce",
+   "contacts": [
+    2.1
+   ],
+   "keyframes": 60,
+   "length": 2.9,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_PostureBreak": {
+   "bones": 32,
+   "clip": "PostureBreak",
+   "contacts": [
+    0.55
+   ],
+   "keyframes": 28,
+   "length": 1.6,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action3",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_RidgeMaw": {
+   "bones": 33,
+   "clip": "RidgeMaw",
+   "contacts": [
+    1.15
+   ],
+   "keyframes": 44,
+   "length": 2.3,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action",
    "rate": null,
    "turn_rate": null
   },
@@ -241,6 +312,34 @@
    "phase": 2,
    "priority": "Movement",
    "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_Strike": {
+   "bones": 31,
+   "clip": "Strike",
+   "contacts": [
+    0.5
+   ],
+   "keyframes": 32,
+   "length": 1.1,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action",
+   "rate": null,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_Transform": {
+   "bones": 33,
+   "clip": "Transform",
+   "contacts": [
+    1.55
+   ],
+   "keyframes": 62,
+   "length": 2.5,
+   "loop": false,
+   "phase": 2,
+   "priority": "Action2",
+   "rate": null,
    "turn_rate": null
   },
   "VenerableBaize_P2_TurnLeft": {

@@ -164,6 +164,123 @@ Each fix starts as a grey block in Studio or Blender. It is timed again and seen
 
 Not flagged: the Amberfall legs and the forest main road (Glade > Bell Terrace > Bamboo Shrine > Cloister, 15 to 35 s empty runs), and the 180-stud antechamber threshold.
 
+## 6. The fixes in greybox (creator, 9 Dec: "Yes, all eight", then "Yes, keep both")
+
+All ten approved fixes now stand in the game as plain grey blocks, with no art. The data is `src/shared/MapGreybox.luau`, built by `src/server/Services/MapGreyboxBuild.luau` once the landmarks stand. `tools/test_map_greybox.luau` checks each fix is:
+- beside its leg
+- off the road (the toll gate straddles it, with the road clear between its towers)
+- on ground flat enough that nothing floats
+- clear of altars, nodes, POIs, caches, lore, rings and encounters
+
+None of the fixes is a discovery or a saved id, so any of them can be moved or dropped without touching player data. `MapGreybox.Enabled` turns them all off.
+
+| Item | Fix | Where | Tallest |
+|---|---|---|---|
+| A1 | Pilgrim shelter and bell cairn | halfway up Snow Refuge > White Pass, north side | 34 |
+| A2 | Water mill and ford | the River Ravine road's middle | 24 |
+| A3 | Caravan wreck, well and a colonnade pillar | Cistern > Dune Ruin | 26 |
+| A4 | Broken toll gate, the road between its towers | Kiln Works > Pass Foot, in the foothills gap | 70 |
+| A4 (B1) | Shrine tower, the North Rim road's destination | North Rim > Pass Foot, halfway | 42 |
+| A5 | Herdsman's byre | Watchpost > White Pass | 18 |
+| A5 | Waymark and woodcutter's lean-to | Headwater Gorge > Watchpost (it sat on the 45 s line) | 29 |
+| A6 | Three shore cairns | the lake shortcut | 14 to 21 |
+| B3 | Shed scale, scorched outcrop, wrecked camp | the Storm glen | 4 to 12 |
+| C1 | Beacon spire on the temple crown | the Summit Temple, to about 280 above its base | 278 |
+| B5 | Caravan rest and signal post | Caravan Descent > Observatory Shelf | 32 |
+| B2 | Six grove masses (canopy volumes, 44 to 50) | the Bellwood centre's roads | 50 |
+
+A7 (the near-line legs) needs no build: it is a check in the vantages.
+
+The B2 recheck found that the data has no forest dressing outside the Bellwood slice. SliceDressing covers Glade > Bell Terrace only. So the Bellwood centre is bare in the game too, not just in the count.
+
+A6 places cairns along the shortcut but does not move it. Moving it onto the shore is a route change (`Overworld.Nodes`) for after the creator has seen these.
+
+### Numbers, before and after
+
+The audit now measures each leg along its carved road, not along the straight line between its nodes, so "before" here is re-measured the same way. Two of the committed section 2 flags came from the old method:
+- Dune Ruin: its 58 s is really 33 s, because the road passes the cistern cave.
+- Watchpost > White Pass: 47 s is really 50 s.
+
+Longest run with nothing to find, at a sprint (`captures/map-audit-fixes/legs.csv`, before in `.../before/legs.csv`):
+
+| Leg | Kind | Before | After |
+|---|---|---|---|
+| Snow Refuge > White Pass | main | 70 s | 35 s |
+| Gateway Glade > River Ravine | alternate | 60 s | 31 s |
+| North Rim > Pass Foot | optional | 58 s | 29 s |
+| Watchpost > White Pass | alternate | 50 s | 35 s |
+| Lake Margin > Headwater Gorge | shortcut | 45 s | 14 s |
+| Headwater Gorge > Watchpost | alternate | 45 s | 30 s |
+| Kiln Works > Pass Foot | main | 40 s | 20 s |
+| Bamboo Shrine > Cloister | main | 36 s | 25 s |
+| Bamboo Shrine > Gate Terrace | optional | 34 s | 14 s |
+| Cistern > Dune Ruin | optional | 33 s | 31 s |
+| Storm Trail > Storm Glen | optional | 31 s | 12 s |
+| Caravan Descent > Observatory | optional | 31 s | 16 s |
+| Bamboo Shrine > Headwater Gorge | main | 30 s | 16 s |
+
+- No leg is flagged now: every road's longest empty run is under 45 s.
+- Three main or alternate legs the ten fixes did not touch sat just under the flag at 40 to 44 s. The orchestrator asked for one greybox stop on each, at the middle of its empty run (D1 to D3, same rules and tests as the others):
+
+  | Stop | Leg | Before | After |
+  |---|---|---|---|
+  | D3 fisher hut: hut, drying rack, upturned boat, marker pole | Headwater Gorge > Snow Refuge (main) | 44 s | 22 s |
+  | D2 watch-tower stump with a herder's lean-to, 52 studs from the Ar06 enemy group | Cistern > Canyon (alternate) | 41 s | 21 s |
+  | D1 fallen guardian: plinth, toppled body, head, its spear still standing | Far Side > Caravan Descent (main) | 40 s | 20 s |
+
+  The longest empty run on any road is now 36 s (Snow Refuge > Lake Margin, optional). D1 to D3 are in the labelled top-down but not in the Blender renders, which were made before them.
+- The only flag left is the 5-stud antechamber step, which was kept on purpose.
+- Travel times do not change: no road moved. The long route is still 16,110 studs (8.0 min sprint).
+
+Empty route cells (200-stud grid, `empty_cells.csv`): 314 before, 292 after the ten fixes, 291 with D1 to D3.
+
+| Area | Before | After |
+|---|---|---|
+| Saltreach to Ashen Stair foothills | 79 cells | 76 cells |
+| Bellwood centre | 44 | 15 (the rest near the Cloister road, at -3113, -3567) |
+| Storm Crown approach | 28 | below the top seven |
+| Frostmere lake and the Refuge's west | 28 | 17 |
+| Watchpost to White Pass | 21 | 20 |
+
+**The foothills are still the biggest empty area.** The toll gate and the shrine fixed the two roads across it, but the 3,200 x 3,800 stud area between the roads has nothing in it. Filling it is a new decision for the creator, for example:
+- a ruined aqueduct line from the Ravine's north rim toward the Pass Foot
+- a herders' village on the shelf at about (-7900, -4700)
+
+Greybox it first like the rest.
+
+![Density after](captures/map-audit-fixes/density_map.png)
+
+### Renders and the in-game check
+
+Workbench renders from the same data, before (fixes off) and after (fixes in cyan): `captures/map-greybox-fixes/before/` and `.../after/`. Side by side:
+
+![Vantages, before left, after right](captures/map-greybox-fixes/before_after_vantages.jpg)
+
+The rows, top to bottom:
+1. Refuge road: the shelter mid-frame, and the beacon on the skyline.
+2. Kiln road: the toll gate's towers astride the road.
+3. Glade road: the mill in the ravine.
+4. Storm Trail: the wrecked camp, and the beacon over the temple.
+5. Mountain refuge: the beacon on the summit.
+
+![Top-down, labelled: each fix ringed with its leg's before > after seconds, the foothills gap outlined](captures/map-greybox-fixes/after_topdown_labelled.jpg)
+
+At full-map scale the blocks are specks, so the plain pair (`before_after_topdown.jpg`) looks the same on both sides. The labelled sheet above is the one to read.
+
+The blocks were also raised in Studio Play memory: no save and no script change. They were checked against the real terrain with rays, then shot at eye height (`captures/map-greybox-fixes/studio/`).
+
+The check found a fault the data test had missed. The first `place()` stood every block of a fix on the lowest ground under the whole fix. On a slope, 28 short blocks (steps, rubble, low walls, a byre) ended up wholly under the uphill ground.
+
+`place()` now reaches each ground block down to that base, so nothing floats. It also raises the block past the drawn surface over its own highest ground (`MapGreybox.Surface`: terrain draws about 2 above `heightAt`, from 1.5 to 2.7 at 14 points). The test now checks that every ground block shows.
+
+The beacon's base also hung 26 studs over the temple's flat roof (1656.5, with the finial to 1691). Its base now starts at the roof.
+
+After the fix, every block in the game clears the terrain and none floats. The only exception is the tilted shed scale, which lies half sunk in the glen's scree.
+
+From 250 studs along its road, each fix reads as a mass on the skyline or the shelf. From 600 studs, the pilgrim cairn is a thin mark: enough to steer by, not yet a landmark. That is a size question for the art pass.
+
+**For the art pass (orchestrator, 9 Dec):** the beacon reads thin from the roads too, like the cairn at 600 studs. That is fine for a greybox. A marker meant to be read from far away needs mass (a broad crown, a fire cage, a banner), not only height.
+
 ## After the reset (19:00, 9 Dec)
 
 - Reshoot the arch axis with Studio focused and the character out of the lens. Add a Studio still from the Bamboo Shrine and the Glade view with real tree crowns.

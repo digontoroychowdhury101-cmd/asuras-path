@@ -246,7 +246,14 @@ loop, which was told at 10:35 that only `World.cavernLights` and the line that p
   - The replicated velocity is never read, and only the ground plane is drawn.
   - `test_root_follow` 61/0. Its stand-after-a-move case drew 2.36 studs on the old module.
   - Cost: a median lag behind the replicated root of 0.9 studs (Titan pattern) to 2.5 (Digger's 23-frame gaps).
-  - Owed: the Studio rerun with ad387d46 (camera lock reads drawnPosition), recorded through the harness's new `--hold`.
+  - **Studio rerun F1r (10 Dec, `runs/1p-studio-2026-12-10-f1r.md`): FAIL.**
+    - Switched on, the Titan was drawn up to 8.2 studs behind his root.
+    - Planted-foot slide median 6.8 studs, against 1.5 with the follow off.
+    - His toes went below the terrain.
+    - His root reached the client at only 3 to 7 Hz, with stalls of up to 6.5 s. No client follow can smooth that.
+- **State.** RootFollow stays dark and is not switched on.
+  - The Titan's visible lag is his server pacing (how often his root moves and replicates), which goes back to its owner.
+  - Combat's camera (ad387d46) reads the replicated root while the follow is dark, so nothing changed for players.
 
 ## Not changed: Bellwood's terrain carve (superseded by section 4)
 

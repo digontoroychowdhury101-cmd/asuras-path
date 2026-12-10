@@ -943,11 +943,12 @@ function OverworldService.Start()
 		local layout = UnderhallLayout
 		task.defer(function()
 			local kit = require(script.Parent.VesperholdKit)
-			buildUnderhall(layout, Workspace.Terrain, map, function(at, direction, params)
+			local built = buildUnderhall(layout, Workspace.Terrain, map, function(at, direction, params)
 				return Workspace:Raycast(at, direction, params)
 			end, kit.place, function()
 				return OverworldService.Ready("Landmark_" .. UNDERHALL)
 			end)
+			if built then require(script.Parent.UnderhallLights).build(layout, map:FindFirstChild(UNDERHALL)) end
 		end)
 	end
 	task.spawn(function()
@@ -984,6 +985,9 @@ function OverworldService.Start()
 			end, Vector3.new(arrival.X, 0, arrival.Z)) -- the landmarks nearest the arrival glade (Bellwood) load first
 			task.wait()
 			buildLandmarks()
+			task.wait()
+			-- The map greybox fixes (MapGreybox; creator, 9 Dec): grey blocks beside the legs the audit found empty.
+			require(script.Parent.MapGreyboxBuild).build(folders)
 			task.wait()
 			local gate = Overworld.Vesperhold
 			local gateFrame = CFrame.new(gate.X, gate.Y, gate.Z) * CFrame.Angles(0, math.rad(gate.Yaw), 0)

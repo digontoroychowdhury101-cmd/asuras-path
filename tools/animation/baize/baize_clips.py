@@ -350,8 +350,11 @@ def root_track(keys, L, loop=False):
     return lambda t: sample(tr, t, L, loop)
 
 
-def still(leg, keys):
-    """A paw track from (t, dx, dy, dz, roll, curl[, ease]) keys, offsets from its neutral ball."""
+def still(leg, keys, scale=None):
+    """A paw track from (t, dx, dy, dz, roll, curl[, ease]) keys, offsets from its neutral ball. scale (sx, sy, sz)
+    multiplies the offsets: phase 2's sculpt has a right foreleg far shorter than its left (forearm 0.18 against 0.24)."""
+    if scale:
+        keys = [(k[0], k[1] * scale[0], k[2] * scale[1], k[3] * scale[2]) + tuple(k[4:]) for k in keys]
     n = neutral_ball(leg)
     ball = T(*[(k[0], n[0] + k[1], n[1] + k[2], n[2] + k[3]) + ((k[6],) if len(k) > 6 else ()) for k in keys])
     rr = T(*[(k[0], k[4], k[5], 0.0) + ((k[6],) if len(k) > 6 else ()) for k in keys])
@@ -437,7 +440,7 @@ def strike_spec():
     L, c = 1.1, 0.5
     paw = {"RF": still("RF", [(0.0, 0, 0, 0, 0, 0), (0.18, 0.0, 0.0, 0.0, 0, 0), (0.34, -0.04, 0.05, 0.17, 60, 20),
                               (c, 0.01, -0.18, 0.0, 0, 0, "i"), (0.7, 0.01, -0.18, 0.0, 0, 0), (1.0, 0, 0, 0, 0, 0)])}
-    return {"length": L, "loop": False, "priority": "Action", "contacts": [c],
+    return {"length": L, "loop": False, "priority": "Action", "contacts": [c], "accents": [0.33],  # the swipe snaps out of its wind-up
             "tracks": {"Spine4": T((0.0, *Z3), (0.34, -4.0, -4.0, 4.0), (c, 5.0, 2.0, -3.0, "i"), (L, *Z3)),
                        "Neck1": T((0.0, *Z3), (0.34, -3.0, 0, 5.0), (c, 6.0, 0, -3.0, "i"), (L, *Z3)),
                        "Head": T((0.0, *Z3), (0.34, -4.0, 0, 4.0), (c, 6.0, 0, 0, "i"), (L, *Z3)),
@@ -493,25 +496,30 @@ def meteor_pounce_spec():
     fore = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.12, 0, 0.03, 0, 30, 0), (0.24, 0, 0.12, 0.10, 70, 30, "o"),
                       (0.7, 0, 0.02, 0.16, 85, 35), (1.5, 0, 0.0, 0.16, 85, 35), (1.85, s * 0.02, -0.22, 0.10, 20, 0),
                       (c, s * 0.02, -0.16, 0.0, 0, 0, "i"), (2.45, 0, -0.06, 0, 0, 0), (2.8, 0, 0, 0, 0, 0)]
+    # Phase 2's hinds stand crouched (thigh near level): tucked forward in the flight they fold past the hip and the
+    # stifle flips, so they trail, stretched, behind the leap instead.
+    tuck = (-0.10, 0.12) if PHASE == 1 else (0.08, 0.10)
+    land = 1.0 if PHASE == 1 else 0.0  # phase 2 lands without the squash: its chest mane reaches the floor
     hind = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.18, 0, 0.0, 0, 45, 0), (0.3, 0, 0.14, 0.05, 50, 20, "o"),
-                      (0.7, 0, -0.10, 0.12, 40, 25), (1.5, 0, -0.10, 0.12, 40, 25), (1.9, 0, 0.06, 0.08, 20, 10),
+                      (0.7, 0, tuck[0], tuck[1], 40, 25), (1.5, 0, tuck[0], tuck[1], 40, 25), (1.9, 0, 0.06, 0.08, 20, 10),
                       (2.2, 0, 0.0, 0.0, 0, 0, "i"), (2.8, 0, 0, 0, 0, 0)]
-    paws = {"LF": still("LF", fore(1)), "RF": still("RF", fore(-1)), "LH": still("LH", hind(1)), "RH": still("RH", hind(-1))}
+    sl, sr = (None, None) if PHASE == 1 else ((1.0, 0.8, 1.0), (1.0, 0.5, 1.7))  # phase 2's short right foreleg
+    paws = {"LF": still("LF", fore(1), sl), "RF": still("RF", fore(-1), sr), "LH": still("LH", hind(1)), "RH": still("RH", hind(-1))}
     return {"length": L, "loop": False, "priority": "Action", "contacts": [c], "airborne": (0.22, 2.05),
             "tracks": {"Hips": T((0.0, *Z3), (0.15, 6.0, 0, 0), (0.32, -10.0, 0, 0), (0.7, 6.0, 0, 0), (1.5, 6.0, 0, 0),
                                  (1.9, -6.0, 0, 0), (c, 6.0, 0, 0, "i"), (2.5, 0, 0, 0), (L, *Z3)),
                        "Spine2": T((0.0, *Z3), (0.12, 4.0, 0, 0), (0.3, -6.0, 0, 0), (0.7, 6.0, 0, 0), (1.5, 6.0, 0, 0),
                                    (1.9, -5.0, 0, 0), (c, 4.0, 0, 0, "i"), (L, *Z3)),
                        "Spine4": T((0.0, *Z3), (0.12, 0.0, 0, 0), (0.3, -5.0, 0, 0), (0.7, 4.0, 0, 0), (1.5, 4.0, 0, 0),
-                                   (1.9, -6.0, 0, 0), (c, 3.0, 0, 0, "i"), (L, *Z3)),
+                                   (1.9, -6.0, 0, 0), (c, 3.0 * land - 3.0 * (1 - land), 0, 0, "i"), (L, *Z3)),
                        "Neck1": T((0.0, *Z3), (0.12, -18.0, 0, 0), (0.3, -18.0, 0, 0), (1.5, -6.0, 0, 0), (1.9, -4.0, 0, 0),
                                   (c, -16.0, 0, 0, "i"), (2.5, -4.0, 0, 0), (L, *Z3)),
                        "Head": T((0.0, *Z3), (0.3, -6.0, 0, 0), (1.5, -2.0, 0, 0), (1.9, 2.0, 0, 0), (c, -4.0, 0, 0, "i"), (L, *Z3)),
                        "Jaw": T((0.0, *Z3), (0.3, 20.0, 0, 0), (0.6, 6.0, 0, 0), (1.85, 30.0, 0, 0), (c, 12.0, 0, 0), (2.5, 0, 0, 0), (L, *Z3))},
             "paws": paws,
-            "root": root_track([(0.0, *Z3), (0.12, 0.0, 0.02, -0.06), (0.3, 0.0, -0.02, 0.03, "o"), (0.7, 0.0, 0.0, 0.0),
-                                (1.9, 0.0, 0.0, 0.0), (c, 0.0, 0.0, -0.05, "i"), (2.4, 0.0, 0.0, -0.015), (L, *Z3)], L),
-            "tail": {"amp": 5.0, "period": 2.9, "lift": -6.0, "lag": 0.14}, "body_floor": 0.06, "accents": [0.15, 0.32, 2.2],
+            "root": root_track([(0.0, *Z3), (0.12, 0.0, 0.02, -0.06 * (0.3 + 0.7 * land)), (0.3, 0.0, -0.02, 0.03, "o"), (0.7, 0.0, 0.0, 0.0),
+                                (1.9, 0.0, 0.0, 0.0), (c, 0.0, 0.0, -0.05 * land + 0.012 * (1 - land), "i"), (2.4, 0.0, 0.0, -0.015 * land), (L, *Z3)], L),
+            "tail": {"amp": 5.0, "period": 2.9, "lift": -6.0, "lag": 0.14}, "body_floor": 0.06, "accents": [0.15, 0.32, 1.9, 2.2],
             "limits": {"L_Scapula": 60, "R_Scapula": 60, "L_ForePaw": 125, "R_ForePaw": 125, "L_Thigh": 90, "R_Thigh": 90}}
 
 
@@ -519,17 +527,19 @@ def transform_spec():
     """Transform (the phase change): it rears on its haunches with a silent roar, forepaws pawing the air, then crashes
     back down on both forepaws; the skin swaps about 0.8 s in, so the rear carries the swap."""
     L = 2.5
-    up = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.3, 0, 0.02, 0, 20, 0), (0.6, s * 0.03, 0.10, 0.34, 80, 30),
-                    (0.95, s * 0.01, 0.02, 0.40, 60, 20), (1.25, s * 0.03, 0.08, 0.38, 85, 30), (1.55, 0, -0.08, 0.0, 0, 0, "i"),
+    h = 1.0
+    up = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.3, 0, 0.02, 0, 20, 0), (0.6, s * 0.03, 0.10, 0.34 * h, 80, 30),
+                    (0.95, s * 0.01, 0.02, 0.40 * h, 60, 20), (1.25, s * 0.03, 0.08, 0.38 * h, 85, 30), (1.55, 0, -0.08, 0.0, 0, 0, "i"),
                     (2.1, 0, -0.02, 0, 0, 0), (2.4, 0, 0, 0, 0, 0)]
-    return {"length": L, "loop": False, "priority": "Action2", "contacts": [1.55],
+    return {"length": L, "loop": False, "priority": "Action2", "contacts": [1.55], "limits": {"L_ForePaw": 118, "R_ForePaw": 118},  # wrists curl as it paws the air
             "tracks": {"Hips": T((0.0, *Z3), (0.3, 4.0, 0, 0), (0.7, -26.0, 0, 0), (1.25, -28.0, 0, 0), (1.55, 2.0, 0, 0, "i"), (2.1, 0, 0, 0), (L, *Z3)),
                        "Spine2": T((0.0, *Z3), (0.7, -6.0, 0, 0), (1.25, -8.0, 0, 0), (1.55, 3.0, 0, 0, "i"), (L, *Z3)),
                        "Spine4": T((0.0, *Z3), (0.7, -6.0, 0, 0), (1.25, -6.0, 0, 0), (1.55, 0.0, 0, 0, "i"), (L, *Z3)),
                        "Neck1": T((0.0, *Z3), (0.3, 6.0, 0, 0), (0.8, -18.0, 0, 0), (1.25, -14.0, 0, 0), (1.55, -6.0, 0, 0, "i"), (2.1, -2.0, 0, 0), (L, *Z3)),
                        "Head": T((0.0, *Z3), (0.8, -16.0, 0, 0), (1.25, -14.0, 0, 0), (1.55, -2.0, 0, 0, "i"), (L, *Z3)),
                        "Jaw": T((0.0, *Z3), (0.5, 10.0, 0, 0), (0.75, 38.0, 0, 0), (1.25, 34.0, 0, 0), (1.55, 14.0, 0, 0), (2.1, 0, 0, 0), (L, *Z3))},
-            "paws": {"LF": still("LF", up(1)), "RF": still("RF", up(-1))},
+            "paws": {"LF": still("LF", up(1), None if PHASE == 1 else (1.0, 1.0, 1.3)),
+                     "RF": still("RF", up(-1), None if PHASE == 1 else (1.0, 1.0, 1.6))},  # phase 2's rear lifts the short right paw higher
             "root": root_track([(0.0, *Z3), (0.3, 0.0, 0.03, -0.04), (0.7, 0.0, 0.07, 0.01), (1.25, 0.0, 0.07, 0.015),
                                 (1.55, 0.0, 0.0, -0.05, "i"), (2.1, 0.0, 0.0, -0.01), (L, *Z3)], L),
             "tail": {"amp": 9.0, "period": 1.2, "lift": 14.0}}
@@ -539,6 +549,7 @@ def posture_break_spec():
     """PostureBreak (stance broken): the legs give, it drops onto its chest with the forelegs splayed, head swinging
     low, and holds there dazed (the last frame holds)."""
     L = 1.6
+    k = 1.0 if PHASE == 1 else 0.45  # phase 2's long chest mane would plough the floor at the full drop
     splay = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.25, s * 0.02, 0.0, 0.05, 30, 0, "o"), (0.55, s * 0.06, -0.10, 0.0, 0, 0, "i"),
                        (L, s * 0.06, -0.10, 0.0, 0, 0)]
     return {"length": L, "loop": False, "priority": "Action3", "contacts": [0.55],
@@ -548,8 +559,8 @@ def posture_break_spec():
                        "Head": T((0.0, *Z3), (0.7, -4.0, 0, -6.0, "i"), (1.2, -6.0, 3.0, -2.0), (L, -4.0, 0, -3.0)),
                        "Jaw": T((0.0, *Z3), (0.3, 16.0, 0, 0), (0.7, 6.0, 0, 0), (L, 10.0, 0, 0))},
             "paws": {"LF": still("LF", splay(1)), "RF": still("RF", splay(-1))},
-            "root": root_track([(0.0, *Z3), (0.25, 0.0, 0.0, 0.01), (0.55, 0.0, 0.02, -0.11, "i"), (0.75, 0.0, 0.02, -0.10),
-                                (L, 0.0, 0.02, -0.105)], L),
+            "root": root_track([(0.0, *Z3), (0.25, 0.0, 0.0, 0.01), (0.55, 0.0, 0.02, -0.11 * k, "i"), (0.75, 0.0, 0.02, -0.10 * k),
+                                (L, 0.0, 0.02, -0.105 * k)], L),
             "tail": {"amp": 3.0, "period": 2.4, "lift": 4.0}, "body_floor": 0.05}
 
 
@@ -560,16 +571,18 @@ def death_spec():
     fold = lambda s: [(0.0, 0, 0, 0, 0, 0), (0.45, s * 0.02, 0.02, 0.04, 30, 0), (0.85, s * 0.06, -0.08, 0.0, 0, 0, "i"),
                       (L, s * 0.07, -0.09, 0.0, 0, 0)]
     hind = lambda s: [(0.0, 0, 0, 0, 0, 0), (1.2, 0, 0, 0, 0, 0), (1.7, s * 0.08, -0.06, 0.0, 10, 0, "i"), (L, s * 0.09, -0.07, 0.0, 10, 0)]
+    k, hx = (1.0, 1.0) if PHASE == 1 else (0.5, -1.0)  # phase 2: a shallower sink, the haunches tipping forward
     return {"length": L, "loop": False, "priority": "Action4", "contacts": [0.85, 1.7],
-            "tracks": {"Hips": T((0.0, *Z3), (1.2, -4.0, 0, 0), (1.7, 6.0, 6.0, 4.0, "i"), (L, 7.0, 7.0, 4.0)),
+            "tracks": {"Hips": T((0.0, *Z3), (1.2, -4.0, 0, 0), (1.7, 6.0 * hx, 6.0, 4.0, "i"), (L, 7.0 * hx, 7.0, 4.0)),
                        "Spine3": T((0.0, *Z3), (0.85, 4.0, 0, 0, "i"), (L, 3.0, 2.0, 0)),
                        "Spine4": T((0.0, *Z3), (0.3, -6.0, 0, 0), (0.85, 4.0, 0, 0, "i"), (L, 2.0, 0, 0)),
                        "Neck1": T((0.0, *Z3), (0.3, -12.0, 0, 0), (0.85, 4.0, 0, 6.0, "i"), (1.6, -30.0, 0, 10.0), (2.4, -32.0, 0, 14.0, "o"), (L, -32.0, 0, 14.0)),
                        "Head": T((0.0, *Z3), (0.3, -8.0, 0, 0), (0.85, 2.0, 0, 4.0), (2.4, -8.0, 8.0, 8.0), (L, -8.0, 8.0, 8.0)),
                        "Jaw": T((0.0, *Z3), (0.3, 28.0, 0, 0), (0.8, 8.0, 0, 0), (2.4, 4.0, 0, 0), (L, 4.0, 0, 0))},
-            "paws": {"LF": still("LF", fold(1)), "RF": still("RF", fold(-1)), "LH": still("LH", hind(1)), "RH": still("RH", hind(-1))},
-            "root": root_track([(0.0, *Z3), (0.3, 0.0, 0.02, 0.005), (0.85, 0.0, 0.03, -0.10, "i"), (1.2, 0.0, 0.03, -0.10),
-                                (1.7, 0.0, 0.05, -0.13, "i"), (L, 0.0, 0.05, -0.135)], L),
+            "paws": {"LF": still("LF", fold(1)), "RF": still("RF", fold(-1), None if PHASE == 1 else (0.0, 0.0, 1.0)),
+                     "LH": still("LH", hind(1)), "RH": still("RH", hind(-1))},
+            "root": root_track([(0.0, *Z3), (0.3, 0.0, 0.02, 0.005), (0.85, 0.0, 0.03, -0.10 * k, "i"), (1.2, 0.0, 0.03, -0.10 * k),
+                                (1.7, 0.0, 0.05, -0.13 * k, "i"), (L, 0.0, 0.05, -0.135 * k)], L),
             "tail": {"amp": 2.0, "period": 3.2, "lift": 6.0}, "body_floor": 0.03, "head_floor": 0.10,
             "limits": {"L_Scapula": 75, "R_Scapula": 75}}
 
@@ -592,9 +605,8 @@ def clip_specs():
         "PostureBreak": posture_break_spec(),
         "Death": death_spec(),
     }
-    if PHASE == 2:  # phase 2 bakes its own legs' gaits and Idle; the rest it borrows from phase 1
-        keep = ("Idle", "WalkForward", "RunForward", "WalkBackward", "StrafeLeft", "StrafeRight", "TurnLeft", "TurnRight")
-        specs = {k: v for k, v in specs.items() if k in keep}
+    # Phase 2 bakes the full set on its own rig: Transform and Death play in phase 2 (Rules.slots, keys
+    # VenerableBaize_P2_<Action>), and its attacks need its own legs' footing.
     return specs
 
 
@@ -629,6 +641,7 @@ def stance_basis():
 TAIL_FLOOR = 0.25
 HEAD_FLOOR = 0.11
 JOINT_FLOOR = 0.075
+NECK_FLOOR = {2: 0.395}  # phase 2's chest mane hangs about 0.385 below Neck2 (skinned gate, 9 Dec 12:58)
 
 
 def check(name, spec, frames):
@@ -672,6 +685,10 @@ def check(name, spec, frames):
     tail = min(min(f["pos"]["Tail%d" % i][2] for i in range(1, 9)) for f in ground)
     stats["lowest_body"], stats["lowest_head"], stats["lowest_joint"] = round(body - GROUND, 3), round(head - GROUND, 3), round(joints - GROUND, 3)
     stats["lowest_tail"] = round(tail - GROUND, 3)
+    neck = min(f["pos"]["Neck2"][2] for f in ground)
+    stats["lowest_neck2"] = round(neck - GROUND, 3)
+    if neck < GROUND + NECK_FLOOR.get(PHASE, 0.0):
+        problems.append("the mane reaches the floor (Neck2 at %.3f)" % (neck - GROUND))
     if tail < GROUND + spec.get("tail_floor", TAIL_FLOOR):
         problems.append("the tail goes to %.3f" % (tail - GROUND))
     if body < GROUND + spec.get("body_floor", 0.12):
