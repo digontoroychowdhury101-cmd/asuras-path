@@ -60,11 +60,11 @@ def snapshot():
                 "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/OPENING_VO_UPLOADED.json", "assets/CANON_REVOICE_UPLOADED.json",
                 "assets/SFX_AUDITIONS_UPLOADED.json", # test_sfx_cues: the ElevenLabs effects ledger
                 "assets/BOSS_MUSIC_UPLOADED.json", # test_boss_music_ids: the boss music ledger
-                # The shared boss animation folder and the six ledgers that feed it (test_twins_entrance's registry guard).
+                # The shared boss animation folder and the seven ledgers that feed it (test_twins_entrance's registry guard).
                 "assets/animations/general_zhao/AsuraBossAnimations.model.json", "assets/animations/general_zhao/published.json",
                 "assets/animations/opening_cast/bull/published.json", "assets/animations/opening_cast/shen/published.json",
                 "assets/animations/sovereign_wu/published.json", "assets/animations/slumbering_titan/published.json",
-                "assets/animations/azure_wyrm/published.json"):
+                "assets/animations/azure_wyrm/published.json", "assets/animations/venerable_baize/published.json"):
         files[rel] = (ROOT / rel).read_text()
     lines = ["local __files = {"]
     for rel, text in files.items():

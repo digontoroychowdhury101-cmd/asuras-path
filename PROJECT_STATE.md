@@ -1,3 +1,4 @@
+- 10 Dec 16:00 Titan session: Venerable Baize (Drust) registered: 30 clips in the boss animation folder, 7th ledger in registry_guard and the Lune snapshot; baize_gait Studio harness committed. Next: write Baize into Studio and save, recorded Play check, Titan upload with Combat's timings.
 10 Dec 15:59, orchestrator: creator reference videos studied (docs/reference/creator-videos-2026-12-10): seven notes files, INDEX.md with work lists per owner, a review loop and five creator questions; critic-corrected. Next: fold in agy's and Codex's reviews, route the lists, build the hotbar slot and the Bellwood look test.
 - 10 Dec 14:27 Wu: Bound caps 2 landed. Zhao's Thunder Quickstep reach is 20 (was 35) and his Lightning Spear leap travels at most 20; every Twin bound is now capped at about 50 studs/s (test_boss_bound_caps). Next: Zhao's grip retune, re-export, upload, then the recorded Twins Play check.
 
