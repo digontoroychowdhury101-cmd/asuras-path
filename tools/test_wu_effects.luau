@@ -163,7 +163,11 @@ check("another boss's cancel leaves Wu's effects", named("WuSpearVolley") ~= nil
 cue("BossHazardCancel", {})
 check("Wu's cancel clears every tracked descendant", #camera:GetDescendants() == 0)
 
+local charm = Roblox.Instance.new("Bone", wuRoot) -- her skin pads the charm names (Charm_01..05)
+charm.Name = "Charm_01"
 cue("BossTeleport", { stage = "gather", at = now + 0.5, tx = 91, ty = 9, tz = -82 })
+check("the gather brightens her padded Charm_01 bone", charm:FindFirstChildWhichIsA("ParticleEmitter") ~= nil)
+charm:Destroy()
 local gathering = named("WuBlinkGather")
 check("the gather holds at her chest until the cue's at, with no legacy bloom",
 	gathering ~= nil and near(lifetimes[gathering], 0.5) and #camera:GetChildren() == 1)

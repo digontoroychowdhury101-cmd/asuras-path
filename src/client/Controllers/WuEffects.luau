@@ -477,22 +477,25 @@ local function blinkGather(ctx: Context, entity: Caster?, origin: Vector3, span:
 		local found = if model then model:FindFirstChild(name, true) else nil
 		return if found and found:IsA("Bone") then found else nil
 	end
-	local chest, left, right = bone("Spine2"), bone("LeftHand"), bone("RightHand")
+	local chest, left, right = bone("Spine2"), bone("L_Hand"), bone("R_Hand") -- her skin's names (Play, 10 Dec)
 	root.Shape, root.Size = Enum.PartType.Ball, Vector3.one * span * 0.45
 	local inward = dark(root, edge)
 	inward.Shape, inward.ShapeInOut, inward.ShapeStyle = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeInOut.Inward, Enum.ParticleEmitterShapeStyle.Surface
-	inward.Speed, inward.Lifetime = NumberRange.new(span * 0.9), NumberRange.new(0.2, 0.26)
-	inward.Size, inward.Transparency = NumberSequence.new(span * 0.16, span * 0.05), NumberSequence.new(0.35, 1)
+	inward.Speed, inward.Lifetime = NumberRange.new(span * 0.9), NumberRange.new(0.22, 0.3)
+	inward.Size, inward.Transparency = NumberSequence.new(span * 0.24, span * 0.05), NumberSequence.new(0.2, 1)
+	inward.ZOffset = span * 0.25 -- in front of her robe as well as behind it (agy, Play 10 Dec)
 	local curtains = { soft(root, BLACK, 0), soft(root, BLACK, 0) }
+	for _, piece in curtains do piece.Beam.ZOffset = span * 0.2 end
 	-- Phase 1 brightens her five star charms, phase 2 her halo pieces: a soft glow on each bone, gone with the gather.
 	for k = 1, if phaseTwo then 8 else 5 do
-		local b = bone((if phaseTwo then "Halo_" else "Charm_") .. k)
+		local b = bone(string.format(if phaseTwo then "Halo_%02d" else "Charm_%02d", k)) -- padded, as WuOrbits names them
 		if not b then continue end
 		local glow = Instance.new("ParticleEmitter")
 		glow.Texture, glow.Rate, glow.LightInfluence, glow.LightEmission = SMOKE, 40, 0, 1
-		glow.Color = ColorSequence.new(if phaseTwo then CRIMSON else Color3.fromRGB(226, 214, 255))
+		-- A small glint, not a cloud: at 1.6 studs the five charms read as white puffs in Play (10 Dec).
+		glow.Color = ColorSequence.new(if phaseTwo then CRIMSON else Color3.fromRGB(139, 61, 255))
 		glow.Lifetime, glow.Speed = NumberRange.new(0.12, 0.16), NumberRange.new(0)
-		glow.Size, glow.Transparency = NumberSequence.new(1.6, 0.2), NumberSequence.new(1 - Comfort.flash(0.75), 1)
+		glow.Size, glow.Transparency = NumberSequence.new(0.45, 0.1), NumberSequence.new(1 - Comfort.flash(0.55), 1)
 		glow.Parent = b
 		Debris:AddItem(glow, hold)
 	end
@@ -500,14 +503,15 @@ local function blinkGather(ctx: Context, entity: Caster?, origin: Vector3, span:
 		local draw, spread = WuEffects.gatherBeats(elapsed, hold)
 		local at = if chest and chest.Parent then chest.TransformedWorldCFrame.Position else origin + Vector3.yAxis * span * 0.55
 		root.CFrame = CFrame.new(at)
-		inward.Rate = if draw < 1 then 70 else 0
+		inward.Rate = if draw < 1 then 140 else 60
 		local side = if entity and entity.Root then entity.Root.CFrame.RightVector else Vector3.xAxis
 		for n, piece in curtains do
 			local hand = if n == 1 then left else right
 			local tip = if hand and hand.Parent then hand.TransformedWorldCFrame.Position else at + side * (if n == 1 then -1 else 1) * span * 0.35
-			piece.Start.WorldPosition, piece.Finish.WorldPosition = at, at:Lerp(tip, 0.3 + 0.7 * spread)
-			piece.Beam.Width0, piece.Beam.Width1 = span * 0.35 * spread, span * 0.6 * spread
-			piece.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.7) * spread)
+			-- Past the hand (1.3x): with her hands at her sides the curtain otherwise hides behind her robe.
+			piece.Start.WorldPosition, piece.Finish.WorldPosition = at, at:Lerp(tip, 0.3 + 1.0 * spread)
+			piece.Beam.Width0, piece.Beam.Width1 = span * 0.45 * spread, span * 0.8 * spread
+			piece.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.8) * spread)
 		end
 	end)
 end
@@ -518,16 +522,23 @@ local function seam(ctx: Context, name: string, at: Vector3, span: number, edge:
 	if not root then return end
 	root.CFrame = CFrame.new(at)
 	-- Starless dark down the middle, a faint soft edge of her phase colour round it; both soft-edged, no rim.
-	local core, rim = soft(root, BLACK, 0), soft(root, edge, 0.6)
+	local core, rim = soft(root, BLACK, 0), soft(root, edge, 0.7)
 	for _, piece in { core, rim } do
-		piece.Start.Position, piece.Finish.Position = Vector3.new(0, -span * 0.45, 0), Vector3.new(0, span * 0.5, 0)
+		piece.Start.Position, piece.Finish.Position = Vector3.new(0, -span * 0.45, 0), Vector3.new(0, span * 0.6, 0)
+		-- The arrival seam sits where her body lands; drawn toward the camera so she reads as stepping out of it.
+		piece.Beam.ZOffset = if arriving then span * 0.3 else 0
 	end
+	-- Two core layers: the soft smoke texture alone read as a thin haze (agy, Play 10 Dec).
+	local deep = soft(root, BLACK, 0)
+	deep.Start.Position, deep.Finish.Position, deep.Beam.ZOffset = core.Start.Position, core.Finish.Position, core.Beam.ZOffset
 	animate(root, life, function(elapsed)
 		local open = WuEffects.seamOpening(elapsed, arriving)
-		core.Beam.Width0, core.Beam.Width1 = span * 0.22 * open, span * 0.22 * open
-		rim.Beam.Width0, rim.Beam.Width1 = span * 0.4 * open, span * 0.4 * open
-		core.Beam.Transparency = NumberSequence.new(1 - 0.9 * open)
-		rim.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.45) * open)
+		core.Beam.Width0, core.Beam.Width1 = span * 0.18 * open, span * 0.18 * open
+		deep.Beam.Width0, deep.Beam.Width1 = span * 0.1 * open, span * 0.1 * open
+		rim.Beam.Width0, rim.Beam.Width1 = span * 0.5 * open, span * 0.5 * open
+		core.Beam.Transparency = NumberSequence.new(1 - 0.97 * open)
+		deep.Beam.Transparency = NumberSequence.new(1 - 0.97 * open)
+		rim.Beam.Transparency = NumberSequence.new(1 - Comfort.flash(0.6) * open)
 	end)
 end
 
@@ -535,12 +546,14 @@ local function ripple(ctx: Context, entity: Caster?, at: Vector3, span: number, 
 	-- Left in place as she moves back, so it trails along her travel; the group outlives the emitter by the puffs' life.
 	local root = group(ctx, "WuBlinkRipple", WuEffects.RippleLife + 0.4, { Parts = 1, Emitters = 1, Lights = 0 })
 	if not root then return end
+	-- At her feet and spreading outward over the ground: at her waist with no speed it hid inside her body (agy, Play 10 Dec).
 	local trail = dark(root, edge)
-	trail.Speed, trail.Lifetime, trail.Rate = NumberRange.new(0), NumberRange.new(0.3, 0.4), 50
-	trail.Size, trail.Transparency = NumberSequence.new(span * 0.25, span * 0.45), NumberSequence.new(0.45, 1)
+	trail.Shape, trail.ShapeInOut, trail.ShapeStyle = Enum.ParticleEmitterShape.Disc, Enum.ParticleEmitterShapeInOut.Outward, Enum.ParticleEmitterShapeStyle.Surface
+	trail.Speed, trail.Lifetime, trail.Rate, trail.Drag = NumberRange.new(span * 0.9), NumberRange.new(0.35, 0.45), 90, 3
+	trail.Size, trail.Transparency = NumberSequence.new(span * 0.2, span * 0.4), NumberSequence.new(0.35, 1)
 	local body = if entity then entity.Root else nil
 	animate(root, WuEffects.RippleLife + 0.4, function(elapsed)
-		root.CFrame = CFrame.new(if body and body.Parent then body.Position else at)
+		root.CFrame = CFrame.new((if body and body.Parent then body.Position else at) - Vector3.yAxis * span * 0.4)
 		trail.Enabled = elapsed < WuEffects.RippleLife
 	end)
 end
