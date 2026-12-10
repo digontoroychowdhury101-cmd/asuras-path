@@ -17,7 +17,7 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
 | Drust (`VenerableBaize`) | None. | None. | Generic hits and whooshes (`GameFeelController`). His palette and SFX were auditioned 10 Dec (breath, two roars, transform, circling sounds, hiss, call, paws): SFX_AUDITIONS.md section 15. None is uploaded yet. |
 | Cairn (`SlumberingTitan`) | None. | None. | Generic hits and whooshes. |
 | Hester (`SovereignWu`) | None. | None. | Generic hits and whooshes. Blink auditions (gather, vanish, arrive, with P2 versions) made 10 Dec: SFX_AUDITIONS.md section 14, not uploaded. |
-| Skarn (`AzureWyrm`) | None. | None in the game. On disk, not uploaded: the 8 Dec auditions (`auditions/skarn`: wing whump and push, bolt, hiss, roar, storm bed; SFX_AUDITIONS.md section 12), and the 10 Dec `Skarn_<Cue>` set for the Wyrm chat's v2 clips (`auditions/skarn2`: 21 sounds, with the voice cues from sheet 6; section 13). | Generic hits and whooshes. |
+| Skarn (`AzureWyrm`) | None. | 6 uploaded 10 Dec (WingBeatA, GlideWind, DiveScream, Roar, BreathRoar, WingSweepWhoosh; `assets/SKARN_SFX_UPLOADED.json`), for the Wyrm chat to wire. Still on disk, not uploaded: the 8 Dec auditions (`auditions/skarn`: wing whump and push, bolt, hiss, roar, storm bed; SFX_AUDITIONS.md section 12), and the 10 Dec `Skarn_<Cue>` set for the Wyrm chat's v2 clips (`auditions/skarn2`: 21 sounds, with the voice cues from sheet 6; section 13). | Generic hits and whooshes. |
 | Hollow-Bell Warden (miniboss) | None. | None. | Generic hits and whooshes. |
 | All bosses | — | — | Each has its own music since 10 Dec (`BOSS_MUSIC_UPLOADED.json`); the stingers wait for the creator's pick. |
 
@@ -56,4 +56,5 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
   - Cairn's rock magic: 4 sounds, CairnRockGrow, CairnRipHeave, CairnBoulderBurst and CairnHammerBite.
   - Footfalls: 2 sounds, CairnFootfall and DrustPaw.
   - The voice lines and identities on top.
-  - About 6 slots are free before the 30-day window resets. The 6 Skarn uploads already approved take them first, so every other upload in this ask waits for the reset.
+  - Blood Moon domain (styl-vfx): 13 sounds, picks agy-ranked (SFX_AUDITIONS section 19). The 159 + 9 credits spent leave usage at 33,618 of 40,000, 1,482 above the floor.
+  - The 6 approved Skarn sounds went up at 19:16 on 10 Dec and read back Approved (`assets/SKARN_SFX_UPLOADED.json`). That used the free slots, so every other upload in this ask waits for the 30-day window to reset.

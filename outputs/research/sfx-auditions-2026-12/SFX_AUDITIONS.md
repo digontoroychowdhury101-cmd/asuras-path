@@ -708,3 +708,39 @@ mix_slam.py --beats work/styl-vfx/video/ink_slam_v8.beats.json --length 8.148 --
   - RockGrow: three crack-and-scrape hits cut from the v1 takes and placed on `RockGrow1`, `RockGrow2` and `RockGrow3`.
   - RipHeave: b's tear, then a low-passed grind (from HammerBite b's tail, or `slam_wave_c`) swelling under it from 1.3 to 2.4 s.
 - I did not send v2 to agy. The measurements already rule it out.
+
+## 19. Blood Moon domain cast, for styl-vfx (10 Dec 2026)
+
+**Brief.** From the STYL VFX chat (the orchestrator relayed the creator's request), with the beat sheet in `outputs/research/styl-vfx/BLOOD_MOON.md`, section "Ours: beat sheet". It asks for 12 keys across a 15 s arena-wide cast, each with a start time and length. Its provisional home is Hester's phase-two opening, which is not wired yet.
+
+**One key added.** The sheet says the drone "carries on" through the hold (7.6 to 9.2 s), and Eclipse chokes it off at 9.2. Rise lasts only 2.4 s, though, so it ends at 4.8, and no key covers 4.8 to 9.2. I added `BloodMoonDrone`, a loop, to fill that gap and told styl-vfx.
+
+**Generation.** ElevenLabs flow `qycu8mpPFsFEAvcaqPqo`, sound effects v3, prompt influence 0.5. Each length is the brief's plus about 0.2 s, so the takes can be trimmed.
+- Two takes per key, three for Pillar, 159 credits.
+- Eclipse v2: three takes at influence 0.6, 9 credits.
+- The counter went from 33,450 to 33,618 of 40,000. Overage stayed at 0, and 1,482 credits remain above the 4,900 floor.
+- Raw files are in `raw/blood_moon/`, processed files in `auditions/bloodmoon/`. Run with `process_auditions.py --set bloodmoon`.
+
+**agy's listening pass.** agy said it heard all the files and ranked every key; its report is quoted below. Its picks match the measurements: the darker takes have the lower spectral centroids.
+
+| Key | Pick | Note |
+|---|---|---|
+| BloodMoonPool | a | Viscous swell with sub weight, no splash. b is lighter and bubbly. |
+| BloodMoonFlood | b, trimmed to 0.8 s | The bronze ring at the end is soft. Lift its tail when cutting. a's ring is barely there. |
+| BloodMoonDrop | a | Clean sub drop and duck. |
+| BloodMoonRise | a | Dark wordless swell that peaks at the end. b is brighter and more musical. |
+| BloodMoonDrone | a_loop | Steady, with a clean loop. The a+b chain jumps at the 4 s join, so do not use it. |
+| BloodMoonPillar | a and b, rotated | c is brighter and thinner; use it only with its highs tamed. |
+| BloodMoonRing | b | Warm bronze scrape. a screeches like a sword. |
+| BloodMoonLock | a | Tight clank with a dark bronze ring. |
+| BloodMoonEclipse | Eclipse2 a | Both v1 takes sound like a human gasp. v2 a is clean (below). |
+| BloodMoonCollapse | a | 0.73 s, cuts to near silence. b is half length and thin. |
+| BloodMoonBurst | a | Muffled boom, long tail, no crack. b opens with a snap, which breaks the brief. |
+| BloodMoonSky | a | Sub rumble under dark wind. |
+| BloodMoonRecede | a, short | The processing trim cut the quiet start, leaving 0.97 s against a 1.6 s brief. Re-cut from the raw 1.76 s rather than stretching it. b is too short. |
+
+agy's verdict on the whole set: "only `BloodMoonEclipse` breaks immersion". Every other pick sits together as one spell.
+
+**Eclipse v2.** The prompt names a non-human vacuum air-suck and bans breath, gasp and inhale. The takes are `BloodMoonEclipse2_a/b/c`, 0.62 to 0.68 s, at -24.2 LUFS. agy heard them and picked **a**: no breath or voice; cold inward suction as the drone chokes off; a crisp end transient. b has a faint throat-like formant, and c a whispered-inhale hiss. Pick a.
+
+**Uploads.** None yet. These go into the creator's yes together with the boss voice batch and Cairn's rock magic.

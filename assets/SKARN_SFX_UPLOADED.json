@@ -1,0 +1,77 @@
+{
+ "note": "Skarn (AzureWyrm) v2 sound set: ElevenLabs sound effects (Starter plan), processed in outputs/research/sfx-auditions-2026-12/auditions/skarn2 (SFX_AUDITIONS.md, the skarn2 section). The first 6 were uploaded 10 Dec 2026 on the creator's yes (relayed by the orchestrator), in the order the Wyrm chat gave, through Open Cloud assets/v1 from the Studio MCP. Ids and moderation states come from the operation and an assets/v1 readback. Keys are the Skarn_<Cue> names the Wyrm chat registers in PresentationAssets.Audio. HitGrunt a, PostureGroan V2 and DeathblowCry b follow after the upload quota resets.",
+ "audio": {
+  "Skarn_BreathRoar": {
+   "assetId": "rbxassetid://79072708034441",
+   "file": "Skarn_BreathRoar_b.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_BreathRoar_b.ogg",
+   "sha256": "e65debfe18707601862645744ade702519ec0bd2b980032ac099579248bda9e9",
+   "operationId": "eb0ba568-993e-429b-8873-d19bef2a1dd2",
+   "displayName": "AP Skarn BreathRoar b",
+   "uploaded": "2026-12-10",
+   "looped": false,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  },
+  "Skarn_DiveScream": {
+   "assetId": "rbxassetid://121339796835192",
+   "file": "Skarn_DiveScream_a.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_DiveScream_a.ogg",
+   "sha256": "f34cc8841537c365a4480f14cca01ff39920d6ab19e14f25fd29c31c4342b693",
+   "operationId": "a7bdf571-445d-4a59-a801-269761bddb5c",
+   "displayName": "AP Skarn DiveScream a",
+   "uploaded": "2026-12-10",
+   "looped": false,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  },
+  "Skarn_GlideWind": {
+   "assetId": "rbxassetid://133014343787788",
+   "file": "Skarn_GlideWind_ab_loop.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_GlideWind_ab_loop.ogg",
+   "sha256": "d41c7128b829c3042268483d4d23cbc8a0e14f91b1091653876e19477a9a7da1",
+   "operationId": "090e9677-e794-41f6-ad47-981f2f9ef14e",
+   "displayName": "AP Skarn GlideWind ab loop",
+   "uploaded": "2026-12-10",
+   "looped": true,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  },
+  "Skarn_Roar": {
+   "assetId": "rbxassetid://108733711007851",
+   "file": "Skarn_Roar_a.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_Roar_a.ogg",
+   "sha256": "eaccc27d7fb90a866cb0159bcf9c22f7437b2d7ef29d24e4269fd14df9289105",
+   "operationId": "b20f4804-ea49-4871-9343-c205e6b68004",
+   "displayName": "AP Skarn Roar a",
+   "uploaded": "2026-12-10",
+   "looped": false,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  },
+  "Skarn_WingBeatA": {
+   "assetId": "rbxassetid://71614739409704",
+   "file": "Skarn_WingBeat_a.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_WingBeat_a.ogg",
+   "sha256": "695ac91330f5c774bedf59450e1bd009bc2409909b6e79d6c20fa18c4666e886",
+   "operationId": "a8dda3a1-6512-43cc-be7e-f6cdc86b57b7",
+   "displayName": "AP Skarn WingBeat a",
+   "uploaded": "2026-12-10",
+   "looped": false,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  },
+  "Skarn_WingSweepWhoosh": {
+   "assetId": "rbxassetid://129394466913284",
+   "file": "Skarn_WingSweepWhoosh_a_phone.ogg",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/skarn2/Skarn_WingSweepWhoosh_a_phone.ogg",
+   "sha256": "67f46d71661be9d342eb6823e616fac39d8a05e31100850a53fedcc1ca74d86d",
+   "operationId": "2fc89e5f-47db-407c-bd57-ef7101d377d7",
+   "displayName": "AP Skarn WingSweepWhoosh a phone",
+   "uploaded": "2026-12-10",
+   "looped": false,
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-10 19:22 AEDT (Open Cloud assets/v1 moderationResult readback)"
+  }
+ }
+}

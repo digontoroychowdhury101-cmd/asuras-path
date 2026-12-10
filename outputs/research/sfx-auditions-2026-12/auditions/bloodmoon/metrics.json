@@ -1,0 +1,2312 @@
+{
+ "flow": "qycu8mpPFsFEAvcaqPqo",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "BloodMoonPool": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonPool (t 0.00, 0.8 s: low wet swell)",
+   "secs": 1.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A thick dark liquid slowly welling up and spreading across a stone floor: a low wet swell, viscous and heavy, a soft deep gurgle opening outward. No splash, no drips, no voice, no music.",
+   "takes": {
+    "a": "BNL8jJdADCPeMf0Qqbum",
+    "b": "4lxgypJXdWru2ndnY8Wm"
+   }
+  },
+  "BloodMoonFlood": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonFlood (t 0.80, 0.8 s: rushing sweep, bronze ring at the end)",
+   "secs": 1.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A broad wave of thick dark liquid rushing outward across a vast stone floor in one fast sweep, then a soft resonant ring of an old bronze band closing at the end. No splash, no voice, no music.",
+   "takes": {
+    "a": "BkAheyx72Jef2Bwhl6wQ",
+    "b": "Tf2RLse5oJmYYrjun2iv"
+   }
+  },
+  "BloodMoonDrop": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonDrop (t 1.60, 1.5 s: sub drop, the world ducks)",
+   "secs": 1.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A deep cinematic sub-bass drop with a pressure change, like the air thickening as all light drains away; the surrounding sound muffles and ducks into a low hollow hum. No impact, no voice, no music.",
+   "takes": {
+    "a": "B7tYbINzgaTHKJqVv0PQ",
+    "b": "aiE3tUX7pPdLL4oV7VzA"
+   }
+  },
+  "BloodMoonRise": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonRise (t 2.40, 2.4 s: rising drone and wordless choir swell, peak at 4.6)",
+   "secs": 2.6,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A dark rising low drone with a distant wordless choir-like swell building steadily, ominous and vast, peaking at the very end. Sustained tones only, no words, no melody, no drums, no impact.",
+   "takes": {
+    "a": "1jYVq4CT9OhZrMC3hVS8",
+    "b": "kBklGSWzK4mX6wMjZIMM"
+   }
+  },
+  "BloodMoonDrone": {
+   "set": "bloodmoon",
+   "cls": "bed",
+   "label": "BloodMoonDrone (t 4.6-9.2 hold: steady drone loop that Eclipse chokes off (added: the brief's drone has no key))",
+   "secs": 5.0,
+   "infl": 0.5,
+   "loop": true,
+   "prompt": "A steady dark low drone with a faint wordless choir-like pad underneath, ominous, even level, no swells. Sustained tones only, no words, no melody, no drums.",
+   "takes": {
+    "a": "pRT979Nck9CUKWbGSx0w",
+    "b": "wQU7zbeaPouJEqcr8KqM"
+   }
+  },
+  "BloodMoonPillar": {
+   "set": "bloodmoon",
+   "cls": "hit",
+   "label": "BloodMoonPillar (t 4.60 + 0.2 k x6, 0.6 s: stone grind up, dull thud)",
+   "secs": 0.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "One heavy stone pillar grinding up out of a stone floor: a short deep stone-on-stone grind rising quickly, then one dull heavy thud as it settles, a little dust. Single pillar. No voice, no music.",
+   "takes": {
+    "a": "WQV0fqoYRE861LIbUXMD",
+    "b": "so7eWDIdKV0VJfV2th3y",
+    "c": "hzy32ClAwyMbMBvURDCY"
+   }
+  },
+  "BloodMoonRing": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonRing (t 6.00, 1.6 s: scraping bronze draw rising in pitch)",
+   "secs": 1.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A huge old bronze ring being drawn slowly around in a circle: a long scraping metallic draw, gritty and resonant, rising steadily in pitch. No impact, no voice, no music.",
+   "takes": {
+    "a": "oduTHXkYtzpCdOf3RmlP",
+    "b": "C7llEg6rZ92fymRJCs5q"
+   }
+  },
+  "BloodMoonLock": {
+   "set": "bloodmoon",
+   "cls": "hit",
+   "label": "BloodMoonLock (t 7.60, 0.5 s: heavy bronze lock clank)",
+   "secs": 0.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "One heavy old bronze lock slamming shut: a deep solid metallic clank with a short low resonance. Single hit. No voice, no music.",
+   "takes": {
+    "a": "CwkrCIPkLfAFqhIUTb1Q",
+    "b": "kwAnUDIGvTVYZI8rktOy"
+   }
+  },
+  "BloodMoonEclipse": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonEclipse (t 9.20, 0.6 s: cold intake, drone chokes off)",
+   "secs": 0.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A cold sharp inward rush of air, like a vast breath pulled in, with a low drone abruptly choking off. Short. No voice, no breathing person, no music.",
+   "takes": {
+    "a": "INcJhbiZ6XvumrycraqJ",
+    "b": "jT25THMbUzfcW9nKzqO4"
+   }
+  },
+  "BloodMoonCollapse": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonCollapse (t 9.80, 0.8 s: reversed suction to near silence at 10.55)",
+   "secs": 1.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A rising reversed suction sound, energy collapsing inward to a single point, accelerating and cutting off into silence at the end. No impact, no voice, no music.",
+   "takes": {
+    "a": "XnrtwAJrJT0IQfoQJueQ",
+    "b": "AtFwaewktFYwUJH02U4S"
+   }
+  },
+  "BloodMoonBurst": {
+   "set": "bloodmoon",
+   "cls": "hit",
+   "label": "BloodMoonBurst (t 10.60, 1.2 s: deep boom, long low tail, no high crack)",
+   "secs": 2.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A deep soft cinematic boom of a huge energy release, round and heavy with no sharp crack and no high end, followed by a long low rumbling tail. No debris clatter, no voice, no music.",
+   "takes": {
+    "a": "vsFZ0NTEfgtO3wFIWnev",
+    "b": "YjychybjNE62sBceAcoa"
+   }
+  },
+  "BloodMoonSky": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonSky (t 10.80, 2.6 s: rolling low rumble and wind)",
+   "secs": 2.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A rolling low thunderless rumble of dark heavy clouds overhead with a cold moaning wind and faint drifting embers, ominous and wide. No thunder crack, no rain, no voice, no music.",
+   "takes": {
+    "a": "awgrtk8cvx9q8z8MvnpJ",
+    "b": "swKn9KQTQcmkZnHrCOT3"
+   }
+  },
+  "BloodMoonRecede": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonRecede (t 13.40, 1.6 s: reversed sweep thinning to a small liquid close)",
+   "secs": 1.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A reversed whooshing sweep that thins out and fades, ending in one small soft liquid gulp as a dark pool closes. No splash, no voice, no music.",
+   "takes": {
+    "a": "arOLocrJlPs2BJHwYh7f",
+    "b": "1DWF96sYxgIQHiwK2vd2"
+   }
+  },
+  "BloodMoonEclipse2": {
+   "set": "bloodmoon",
+   "cls": "swell",
+   "label": "BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)",
+   "secs": 0.8,
+   "infl": 0.6,
+   "loop": false,
+   "prompt": "Icy wind sucked backwards into a vacuum: a cold reversed rush of air pulled inward through a vast empty space, while a deep low drone is choked off abruptly into silence. Atmospheric, non-human. No breath, no gasp, no inhale, no human voice, no music.",
+   "takes": {
+    "a": "knxXpxizMKcOuxfwrbgq",
+    "b": "Ai62R4AlJgv0q6vdHLqF",
+    "c": "soRwcVUMX0MNlo7p5Wd9"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "BloodMoonPool_a.ogg",
+   "sound": "BloodMoonPool",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonPool (t 0.00, 0.8 s: low wet swell)",
+   "generation_id": "BNL8jJdADCPeMf0Qqbum",
+   "source": "BloodMoonPool_a.mp3",
+   "source_sha256": "2465c3db6861c267b7178c825857169b7dc11997357e8fd9ddfe3e4008d56bf8",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -23.518047900103035,
+    "mmax": -21.51830222137266,
+    "tp": -10.4222139914013,
+    "dc": 4.069190012507338e-05,
+    "clipped": 0,
+    "lr_corr": 0.9960494807766331,
+    "mono_loss_db": -0.008777414405944565
+   },
+   "out": {
+    "seconds": 0.9704081632653061,
+    "channels": 1,
+    "lufs_i": -23.98461115716924,
+    "lufs_padded": false,
+    "mmax": -21.85768249939267,
+    "tp": -7.631641662938686,
+    "lufs_small": -38.13410948356192,
+    "lufs_phone": -38.13407051014714
+   },
+   "level": {
+    "gain_db": 2.8402195867961453,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-13
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 34.6,
+    "cut_ms": [
+     29.6,
+     1000.0
+    ],
+    "tail_floor_db": -46.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 291
+   },
+   "attacks": [
+    81,
+    180,
+    308,
+    404,
+    518,
+    599
+   ],
+   "centroid": 102.5490428901028,
+   "bands": {
+    "sub": 0.394177770883465,
+    "low": 0.5969969916881129,
+    "lowmid": 0.0014673186759729723,
+    "mid": 0.007357014455758824,
+    "high": 8.822731085893777e-07,
+    "air": 2.2023581892104455e-08
+   },
+   "gapless": true,
+   "sha256": "f1d40e44c117c93cd213b8d5ccd6240447d36e224e1c622680f4006d2740e702"
+  },
+  {
+   "file": "BloodMoonPool_b.ogg",
+   "sound": "BloodMoonPool",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonPool (t 0.00, 0.8 s: low wet swell)",
+   "generation_id": "4lxgypJXdWru2ndnY8Wm",
+   "source": "BloodMoonPool_b.mp3",
+   "source_sha256": "63d6153aac6749e04ab308f4f45a1e07727705d2993f02f149692d947600efe0",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -24.908504630649222,
+    "mmax": -22.31245579665249,
+    "tp": -11.942702729390733,
+    "dc": 0.0011047369333327143,
+    "clipped": 0,
+    "lr_corr": 0.674193043073678,
+    "mono_loss_db": -0.7788226474174247
+   },
+   "out": {
+    "seconds": 0.9563038548752835,
+    "channels": 1,
+    "lufs_i": -23.97547304229273,
+    "lufs_padded": false,
+    "mmax": -21.577485575664927,
+    "tp": -8.263718270206827,
+    "lufs_small": -42.03488187735161,
+    "lufs_phone": -42.034886937752965
+   },
+   "level": {
+    "gain_db": 4.722146333631489,
+    "limiter_db": 0.0,
+    "shortfall_lu": 6.039613253960852e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 48.7,
+    "cut_ms": [
+     43.7,
+     1000.0
+    ],
+    "tail_floor_db": -48.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 287
+   },
+   "attacks": [
+    163,
+    244,
+    332,
+    445,
+    584
+   ],
+   "centroid": 85.18872591977423,
+   "bands": {
+    "sub": 0.26064591569650924,
+    "low": 0.7370991266681476,
+    "lowmid": 0.0008366877810967006,
+    "mid": 0.0014170388448766246,
+    "high": 1.2165979265602606e-06,
+    "air": 1.4411443198047797e-08
+   },
+   "gapless": true,
+   "sha256": "db90bbecdfeab7db152a99f435cd44cff12a1a5c45918e7d4d39bd2711124247"
+  },
+  {
+   "file": "BloodMoonFlood_a.ogg",
+   "sound": "BloodMoonFlood",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonFlood (t 0.80, 0.8 s: rushing sweep, bronze ring at the end)",
+   "generation_id": "BkAheyx72Jef2Bwhl6wQ",
+   "source": "BloodMoonFlood_a.mp3",
+   "source_sha256": "a59b8b5cfb4f641a72b14cd0cfc02d0afb64bb9b1d9772a017627aefd0ba3b82",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -30.555409754352347,
+    "mmax": -28.51470088193664,
+    "tp": -18.678106299230205,
+    "dc": 0.00023491773806949152,
+    "clipped": 0,
+    "lr_corr": -0.17419683585898987,
+    "mono_loss_db": -3.8392673999306726
+   },
+   "out": {
+    "seconds": 0.998843537414966,
+    "channels": 1,
+    "lufs_i": -24.100754400430535,
+    "lufs_padded": false,
+    "mmax": -21.8587438339283,
+    "tp": -9.368134381360406,
+    "lufs_small": -26.967722121780927,
+    "lufs_phone": -27.084530044308025
+   },
+   "level": {
+    "gain_db": 9.281286995268381,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 6.1,
+    "cut_ms": [
+     1.2,
+     1000.0
+    ],
+    "tail_floor_db": -26.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 300
+   },
+   "attacks": [
+    194,
+    345
+   ],
+   "centroid": 629.6707479443567,
+   "bands": {
+    "sub": 0.02670486986409016,
+    "low": 0.5479533583281472,
+    "lowmid": 0.2339647798219006,
+    "mid": 0.17530035061692875,
+    "high": 0.013874949687712773,
+    "air": 0.0022016916812204923
+   },
+   "gapless": true,
+   "sha256": "bf69bb624ea96ded4e6335cf037e7f8ccebf5d51061528ddc8afde93d8c8f632"
+  },
+  {
+   "file": "BloodMoonFlood_b.ogg",
+   "sound": "BloodMoonFlood",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonFlood (t 0.80, 0.8 s: rushing sweep, bronze ring at the end)",
+   "generation_id": "Tf2RLse5oJmYYrjun2iv",
+   "source": "BloodMoonFlood_b.mp3",
+   "source_sha256": "ded911b3b4571f8c58f601885cd2b65b7151f364ff519d1f77ca7ab6138d3523",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -30.47278836402951,
+    "mmax": -28.587072687653247,
+    "tp": -17.77453263064045,
+    "dc": 9.995776989204618e-05,
+    "clipped": 0,
+    "lr_corr": -0.14756700489766525,
+    "mono_loss_db": -3.6967222186472304
+   },
+   "out": {
+    "seconds": 0.9764399092970522,
+    "channels": 1,
+    "lufs_i": -24.028836612939244,
+    "lufs_padded": false,
+    "mmax": -21.87010360336188,
+    "tp": -9.271215669604084,
+    "lufs_small": -34.11766780474063,
+    "lufs_phone": -34.2006332001551
+   },
+   "level": {
+    "gain_db": 9.332165991523198,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 28.5,
+    "cut_ms": [
+     23.6,
+     1000.0
+    ],
+    "tail_floor_db": -38.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 293
+   },
+   "attacks": [
+    141,
+    303,
+    413,
+    506,
+    604
+   ],
+   "centroid": 186.35625564404629,
+   "bands": {
+    "sub": 0.024792957385987097,
+    "low": 0.8801923811000195,
+    "lowmid": 0.07865126614051467,
+    "mid": 0.01391813881446337,
+    "high": 0.00206175401289303,
+    "air": 0.00038350254612252023
+   },
+   "gapless": true,
+   "sha256": "85f6d61626b9261c8533857e338a767ef4119d6346c27a706ac06ee1f87bf584"
+  },
+  {
+   "file": "BloodMoonDrop_a.ogg",
+   "sound": "BloodMoonDrop",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonDrop (t 1.60, 1.5 s: sub drop, the world ducks)",
+   "generation_id": "B7tYbINzgaTHKJqVv0PQ",
+   "source": "BloodMoonDrop_a.mp3",
+   "source_sha256": "2780ae5969ee151050b575913082a9e4ad8e17918dd41c53e075553e904675ba",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -10.143492263159,
+    "mmax": -6.809248944087201,
+    "tp": -1.3888538788693214,
+    "dc": 0.014050361070009948,
+    "clipped": 0,
+    "lr_corr": 0.9664596025404546,
+    "mono_loss_db": -0.07465693679266687
+   },
+   "out": {
+    "seconds": 1.69984126984127,
+    "channels": 1,
+    "lufs_i": -23.942725116018813,
+    "lufs_padded": false,
+    "mmax": -20.599524154691775,
+    "tp": -12.780279780712506,
+    "lufs_small": -59.4032737692276,
+    "lufs_phone": -59.43349714378184
+   },
+   "level": {
+    "gain_db": -10.414567018116406,
+    "limiter_db": 0.0,
+    "shortfall_lu": 4.618527782440651e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     1699.8
+    ],
+    "tail_floor_db": -61.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    22,
+    724,
+    903,
+    1042,
+    1205
+   ],
+   "centroid": 47.563220439365715,
+   "bands": {
+    "sub": 0.8739953677927453,
+    "low": 0.12597638850185283,
+    "lowmid": 2.7018666652293635e-05,
+    "mid": 8.263138914623323e-07,
+    "high": 3.5086121193770963e-07,
+    "air": 4.7863645983769675e-08
+   },
+   "gapless": true,
+   "sha256": "073c04d53bc7ecd650ee15054b49b170702751fa7f93a8b79cbc3b9ccfb91bf6"
+  },
+  {
+   "file": "BloodMoonDrop_b.ogg",
+   "sound": "BloodMoonDrop",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonDrop (t 1.60, 1.5 s: sub drop, the world ducks)",
+   "generation_id": "aiE3tUX7pPdLL4oV7VzA",
+   "source": "BloodMoonDrop_b.mp3",
+   "source_sha256": "a50bf126bbaea941dbd3f725ccff12934111c8fbc549585906d255db054d64be",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -10.192812112585942,
+    "mmax": -7.785381912029227,
+    "tp": -1.6752649213006545,
+    "dc": 0.019968862444422007,
+    "clipped": 0,
+    "lr_corr": 0.8983666218126531,
+    "mono_loss_db": -0.22666477257511167
+   },
+   "out": {
+    "seconds": 1.7342403628117913,
+    "channels": 1,
+    "lufs_i": -23.948013730630052,
+    "lufs_padded": false,
+    "mmax": -21.603725266696017,
+    "tp": -13.141257342846815,
+    "lufs_small": -60.988681584239714,
+    "lufs_phone": -61.02880671737592
+   },
+   "level": {
+    "gain_db": -9.934995802006956,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     1734.2
+    ],
+    "tail_floor_db": -54.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    23,
+    891,
+    982,
+    1138,
+    1221,
+    1321
+   ],
+   "centroid": 43.4849235305408,
+   "bands": {
+    "sub": 0.9708529115703862,
+    "low": 0.02911581188210185,
+    "lowmid": 2.9773492832587316e-05,
+    "mid": 1.0630332876136662e-06,
+    "high": 3.915092834606705e-07,
+    "air": 4.8512108149796254e-08
+   },
+   "gapless": true,
+   "sha256": "7274b4ca28a7910244908b099b217f4fbb93079416edce7a81ca5be6c178a0d5"
+  },
+  {
+   "file": "BloodMoonRise_a.ogg",
+   "sound": "BloodMoonRise",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRise (t 2.40, 2.4 s: rising drone and wordless choir swell, peak at 4.6)",
+   "generation_id": "1jYVq4CT9OhZrMC3hVS8",
+   "source": "BloodMoonRise_a.mp3",
+   "source_sha256": "8412dda0bce02888c34e554d119bdbc78e2455a4162a3960daf2386f35f10263",
+   "raw": {
+    "seconds": 2.56,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -31.092665680357257,
+    "mmax": -26.696629186655024,
+    "tp": -19.22134488429767,
+    "dc": 1.2475114385769211e-05,
+    "clipped": 0,
+    "lr_corr": -0.010130583162964142,
+    "mono_loss_db": -3.054168419586624
+   },
+   "out": {
+    "seconds": 2.468390022675737,
+    "channels": 1,
+    "lufs_i": -23.97353740112192,
+    "lufs_padded": false,
+    "mmax": -19.473069890483078,
+    "tp": -9.784834028369673,
+    "lufs_small": -24.357354270111987,
+    "lufs_phone": -24.357542594621332
+   },
+   "level": {
+    "gain_db": 9.605554020082117,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 96.6,
+    "cut_ms": [
+     91.6,
+     2560.0
+    ],
+    "tail_floor_db": -43.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    654
+   ],
+   "centroid": 638.4647666636325,
+   "bands": {
+    "sub": 5.331742169472733e-05,
+    "low": 0.03593314168982429,
+    "lowmid": 0.9046436454167719,
+    "mid": 0.05917589014465849,
+    "high": 0.00019270059400123228,
+    "air": 1.3047330491138939e-06
+   },
+   "gapless": true,
+   "sha256": "01d39a0b4a11e8ad68ce462b185ea8bdeba36c3e76d0f82edff98b0d55b41cb4"
+  },
+  {
+   "file": "BloodMoonRise_b.ogg",
+   "sound": "BloodMoonRise",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRise (t 2.40, 2.4 s: rising drone and wordless choir swell, peak at 4.6)",
+   "generation_id": "kBklGSWzK4mX6wMjZIMM",
+   "source": "BloodMoonRise_b.mp3",
+   "source_sha256": "574236b703ece8d4ad64547e1cda57592f16b313f8700e4f9ea3e1eb1ee22f2f",
+   "raw": {
+    "seconds": 2.56,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -29.74513149671425,
+    "mmax": -24.98945902716194,
+    "tp": -16.863190439369472,
+    "dc": 1.583730351997197e-05,
+    "clipped": 0,
+    "lr_corr": -0.2255333474901314,
+    "mono_loss_db": -4.117487427575953
+   },
+   "out": {
+    "seconds": 2.4302267573696144,
+    "channels": 1,
+    "lufs_i": -23.995251986536378,
+    "lufs_padded": false,
+    "mmax": -19.45187084884764,
+    "tp": -8.731712518138341,
+    "lufs_small": -24.12181480925466,
+    "lufs_phone": -24.12200961594284
+   },
+   "level": {
+    "gain_db": 8.262923846311708,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 134.8,
+    "cut_ms": [
+     129.8,
+     2560.0
+    ],
+    "tail_floor_db": -34.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    607,
+    735,
+    1032,
+    1228,
+    1882
+   ],
+   "centroid": 760.5419353089159,
+   "bands": {
+    "sub": 2.204727673857548e-05,
+    "low": 0.009977275476555372,
+    "lowmid": 0.8238473160761701,
+    "mid": 0.16589728300184464,
+    "high": 0.00025400944513736287,
+    "air": 2.0687235537344927e-06
+   },
+   "gapless": true,
+   "sha256": "f44aa3143e74988b60010fe1ccdd1c2902134588f96cfdbbada5c837013f328c"
+  },
+  {
+   "file": "BloodMoonDrone_a_loop.ogg",
+   "sound": "BloodMoonDrone",
+   "take": "a",
+   "kind": "loop",
+   "class": "bed",
+   "label": "BloodMoonDrone (t 4.6-9.2 hold: steady drone loop that Eclipse chokes off (added: the brief's drone has no key))",
+   "generation_id": "pRT979Nck9CUKWbGSx0w",
+   "source": "BloodMoonDrone_a.mp3",
+   "source_sha256": "1f9f89a86d7f1de52daabff51c28b84c0665f60640b7210cb6d3d8fb8c9fd243",
+   "raw": {
+    "seconds": 5.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -12.888917157478405,
+    "mmax": -11.398974996840664,
+    "tp": -4.0442122373964775,
+    "dc": 0.00023218266271073752,
+    "clipped": 0,
+    "lr_corr": 0.9991066498208461,
+    "mono_loss_db": -0.0019519231922229849,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -1.37,
+     "step": 0.0073,
+     "step_ratio": 1.4,
+     "spec_corr": 0.989,
+     "click_db": 20.0
+    },
+    "swell_db": 3.4564969180175122,
+    "lra": 2.0160722570087355
+   },
+   "out": {
+    "seconds": 4.0,
+    "channels": 2,
+    "lufs_i": -27.966134730734186,
+    "lufs_padded": false,
+    "mmax": -26.441388807587916,
+    "tp": -18.17747660091704,
+    "lufs_small": -32.36961400507375,
+    "lufs_phone": -32.36975262260768
+   },
+   "level": {
+    "gain_db": -15.086543939996774,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": 2.02,
+    "step": 0.0019,
+    "step_ratio": 2.1,
+    "spec_corr": 0.989,
+    "click_db": 0.1
+   },
+   "swell_db": 3.808607973080715,
+   "lra": 2.513155523759007,
+   "centroid": 269.97836740538423,
+   "bands": {
+    "sub": 0.0022547494601559645,
+    "low": 0.5413698138150058,
+    "lowmid": 0.456072357064958,
+    "mid": 0.00030139185188805985,
+    "high": 1.6511041142997633e-06,
+    "air": 3.6703877961436234e-08
+   },
+   "gapless": true,
+   "sha256": "f61a9c10b6ff5a196078fecc22342514b25fb2be044302bece5277fe82dd1824"
+  },
+  {
+   "file": "BloodMoonDrone_b_loop.ogg",
+   "sound": "BloodMoonDrone",
+   "take": "b",
+   "kind": "loop",
+   "class": "bed",
+   "label": "BloodMoonDrone (t 4.6-9.2 hold: steady drone loop that Eclipse chokes off (added: the brief's drone has no key))",
+   "generation_id": "wQU7zbeaPouJEqcr8KqM",
+   "source": "BloodMoonDrone_b.mp3",
+   "source_sha256": "7b2e3e60c92523b16b00223ec7f460545c6706d43d1b91eecd8c0980676df110",
+   "raw": {
+    "seconds": 5.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.425516210046876,
+    "mmax": -13.246581001307886,
+    "tp": -4.706304662412785,
+    "dc": 5.795064844379029e-05,
+    "clipped": 0,
+    "lr_corr": 0.9983185278013466,
+    "mono_loss_db": -0.0036743856795671105,
+    "lead_silence": 0,
+    "trail_silence": 0,
+    "seam": {
+     "rms_jump_db": -0.06,
+     "step": 0.0078,
+     "step_ratio": 1.3,
+     "spec_corr": 0.99,
+     "click_db": 29.3
+    },
+    "swell_db": 3.2105785076942084,
+    "lra": 1.4918459220293414
+   },
+   "out": {
+    "seconds": 4.0,
+    "channels": 2,
+    "lufs_i": -28.013836837365858,
+    "lufs_padded": false,
+    "mmax": -26.004151475065445,
+    "tp": -18.664445951060266,
+    "lufs_small": -28.95703865801963,
+    "lufs_phone": -28.957094174149766
+   },
+   "level": {
+    "gain_db": -12.423952766608759,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "seam": {
+    "rms_jump_db": -0.34,
+    "step": 0.003,
+    "step_ratio": 2.1,
+    "spec_corr": 0.993,
+    "click_db": 1.8
+   },
+   "swell_db": 3.299906890253382,
+   "lra": 1.9697408920266142,
+   "centroid": 459.39804821001786,
+   "bands": {
+    "sub": 9.33301163423183e-05,
+    "low": 0.08390276531874713,
+    "lowmid": 0.9142354179856376,
+    "mid": 0.0017678689089235962,
+    "high": 5.833683618280226e-07,
+    "air": 3.430198743250329e-08
+   },
+   "gapless": true,
+   "sha256": "b993dd3f5b8c4f7153306253b8584049a133ec1f49e7856e6cdafe32daaed382"
+  },
+  {
+   "file": "BloodMoonDrone_ab_loop.ogg",
+   "sound": "BloodMoonDrone",
+   "take": "ab",
+   "kind": "chain",
+   "class": "bed",
+   "label": "BloodMoonDrone (t 4.6-9.2 hold: steady drone loop that Eclipse chokes off (added: the brief's drone has no key))",
+   "generation_id": "pRT979Nck9CUKWbGSx0w wQU7zbeaPouJEqcr8KqM",
+   "source": "BloodMoonDrone_a.mp3 BloodMoonDrone_b.mp3",
+   "source_sha256": "1f9f89a86d7f1de52daabff51c28b84c0665f60640b7210cb6d3d8fb8c9fd243 7b2e3e60c92523b16b00223ec7f460545c6706d43d1b91eecd8c0980676df110",
+   "raw": null,
+   "out": {
+    "seconds": 8.0,
+    "channels": 2,
+    "lufs_i": -27.987960858240914,
+    "lufs_padded": false,
+    "mmax": -26.10366534363819,
+    "tp": -18.32692516033686,
+    "lufs_small": -30.34200176138232,
+    "lufs_phone": -30.34205600823875
+   },
+   "level": {
+    "gain_db": 0.14560448107988222,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "seam": {
+    "rms_jump_db": 1.94,
+    "step": 0.0022,
+    "step_ratio": 1.9,
+    "spec_corr": 0.988,
+    "click_db": 0.4
+   },
+   "swell_db": 3.1877010769456184,
+   "lra": 1.5171176395457309,
+   "centroid": 358.52475889217015,
+   "bands": {
+    "sub": 0.0011559611424993008,
+    "low": 0.3310734144795301,
+    "lowmid": 0.6667632782227405,
+    "mid": 0.0010061695989419337,
+    "high": 1.1408858262252585e-06,
+    "air": 3.5670461995711985e-08
+   },
+   "gapless": true,
+   "note": "takes matched to -28 LUFS first (A -12.9, B -15.4); spectral match 0.973",
+   "sha256": "20c6c40c05cfb89be36243e54a8a6bb607f6f91a829b95a69384c119815c656a"
+  },
+  {
+   "file": "BloodMoonPillar_a.ogg",
+   "sound": "BloodMoonPillar",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonPillar (t 4.60 + 0.2 k x6, 0.6 s: stone grind up, dull thud)",
+   "generation_id": "WQV0fqoYRE861LIbUXMD",
+   "source": "BloodMoonPillar_a.mp3",
+   "source_sha256": "62f85afe725b51a7788a750852d21d5a1a5104e24e68b0908206da0512c1c3d6",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.106411685742295,
+    "mmax": -17.64948023816766,
+    "tp": -7.882590133615435,
+    "dc": 5.6038274556416076e-05,
+    "clipped": 0,
+    "lr_corr": 0.9983618123000408,
+    "mono_loss_db": -0.00356443282300107
+   },
+   "out": {
+    "seconds": 0.7881632653061225,
+    "channels": 1,
+    "lufs_i": -18.05144379606353,
+    "lufs_padded": false,
+    "mmax": -16.704374980630337,
+    "tp": -3.785823918049803,
+    "lufs_small": -19.210529577974025,
+    "lufs_phone": -19.218562798599493
+   },
+   "level": {
+    "gain_db": 4.205103216004446,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 16.8,
+    "cut_ms": [
+     11.8,
+     800.0
+    ],
+    "tail_floor_db": -23.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 236
+   },
+   "attacks": [
+    202,
+    467,
+    571,
+    695
+   ],
+   "centroid": 933.6523168167698,
+   "bands": {
+    "sub": 0.02257221754198819,
+    "low": 0.3585273129855029,
+    "lowmid": 0.16597921023811257,
+    "mid": 0.4411204344396834,
+    "high": 0.011191572055853612,
+    "air": 0.0006092527388596076
+   },
+   "gapless": true,
+   "sha256": "bb0b2ef5d26991d3db7718dff70901acd2ecd16af72a1b13a333a5194708d90b"
+  },
+  {
+   "file": "BloodMoonPillar_b.ogg",
+   "sound": "BloodMoonPillar",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonPillar (t 4.60 + 0.2 k x6, 0.6 s: stone grind up, dull thud)",
+   "generation_id": "so7eWDIdKV0VJfV2th3y",
+   "source": "BloodMoonPillar_b.mp3",
+   "source_sha256": "cbe371cdd1280994760308b5fa1d1fe494eabe266347ac4b67430494897526ad",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.942250309437114,
+    "mmax": -17.649994925775406,
+    "tp": -4.850184639517212,
+    "dc": 0.0007349890974023352,
+    "clipped": 0,
+    "lr_corr": 0.9611544317887957,
+    "mono_loss_db": -0.08862582770974999
+   },
+   "out": {
+    "seconds": 0.8,
+    "channels": 1,
+    "lufs_i": -18.626126965999987,
+    "lufs_padded": false,
+    "mmax": -16.168495276811154,
+    "tp": -3.2245455415214046,
+    "lufs_small": -21.00610761555247,
+    "lufs_phone": -21.021831691206046
+   },
+   "level": {
+    "gain_db": 5.10194181420508,
+    "limiter_db": 2.007039831099592,
+    "shortfall_lu": 0.6107872080796533
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     800.0
+    ],
+    "tail_floor_db": -50.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 240
+   },
+   "attacks": [
+    30,
+    235,
+    426
+   ],
+   "centroid": 691.2153858305883,
+   "bands": {
+    "sub": 0.05310887494357083,
+    "low": 0.49791777907349755,
+    "lowmid": 0.1329540394792913,
+    "mid": 0.3021342326792259,
+    "high": 0.013202038425997422,
+    "air": 0.0006830353984169204
+   },
+   "gapless": true,
+   "sha256": "98887f744a973d771eaa8c6f5846fe3d6a221476b6891a4d1aba50086a36319e"
+  },
+  {
+   "file": "BloodMoonPillar_c.ogg",
+   "sound": "BloodMoonPillar",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonPillar (t 4.60 + 0.2 k x6, 0.6 s: stone grind up, dull thud)",
+   "generation_id": "hzy32ClAwyMbMBvURDCY",
+   "source": "BloodMoonPillar_c.mp3",
+   "source_sha256": "d609a3db00c6e1b465f468998bbbc38a4ff0793957de918e3fc03046edd1cbb3",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -21.26445939853195,
+    "mmax": -20.32070794529769,
+    "tp": -9.589396447525312,
+    "dc": 0.0003359652960655585,
+    "clipped": 0,
+    "lr_corr": 0.9951310572792998,
+    "mono_loss_db": -0.011171385131087244
+   },
+   "out": {
+    "seconds": 0.8,
+    "channels": 1,
+    "lufs_i": -18.19352893768216,
+    "lufs_padded": false,
+    "mmax": -17.275084628405803,
+    "tp": -3.2933292284137576,
+    "lufs_small": -21.081757609021896,
+    "lufs_phone": -21.084883234339056
+   },
+   "level": {
+    "gain_db": 6.479495210696321,
+    "limiter_db": 0.3358575610068049,
+    "shortfall_lu": 0.09143610707022631
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     800.0
+    ],
+    "tail_floor_db": -24.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 240
+   },
+   "attacks": [
+    30,
+    111,
+    249,
+    330,
+    410,
+    543,
+    675
+   ],
+   "centroid": 477.57098330083176,
+   "bands": {
+    "sub": 0.08464392411286534,
+    "low": 0.5782642829832823,
+    "lowmid": 0.13582543629674937,
+    "mid": 0.19893552112617816,
+    "high": 0.002228840243889954,
+    "air": 0.00010199523703491421
+   },
+   "gapless": true,
+   "sha256": "a2cfc74cda56ff643e4cefe821a0c55db341157ffcb6fc6c1cf6436be2e5bf75"
+  },
+  {
+   "file": "BloodMoonRing_a.ogg",
+   "sound": "BloodMoonRing",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRing (t 6.00, 1.6 s: scraping bronze draw rising in pitch)",
+   "generation_id": "oduTHXkYtzpCdOf3RmlP",
+   "source": "BloodMoonRing_a.mp3",
+   "source_sha256": "d680cf381ef0e579c302f37bbdb1e60da6960dc942afc85852b51a069d9cdf41",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.269980570134315,
+    "mmax": -17.71431818167982,
+    "tp": -8.575220742798846,
+    "dc": 3.231718425939235e-05,
+    "clipped": 0,
+    "lr_corr": 0.919183485903206,
+    "mono_loss_db": -0.1797800836321037
+   },
+   "out": {
+    "seconds": 1.7551473922902494,
+    "channels": 1,
+    "lufs_i": -24.124356578648072,
+    "lufs_padded": false,
+    "mmax": -21.460234557031608,
+    "tp": -8.338912869741149,
+    "lufs_small": -24.47874147694174,
+    "lufs_phone": -24.89576076971916
+   },
+   "level": {
+    "gain_db": -0.1294831215853911,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 9.8,
+    "cut_ms": [
+     4.9,
+     1760.0
+    ],
+    "tail_floor_db": -40.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [],
+   "centroid": 1903.2215541200815,
+   "bands": {
+    "sub": 0.00011353448454197909,
+    "low": 0.07762173747665566,
+    "lowmid": 0.41073231549142,
+    "mid": 0.4009776634853117,
+    "high": 0.09728965417831814,
+    "air": 0.013265094883752526
+   },
+   "gapless": true,
+   "sha256": "e067cfa077186fa8057d726ff81efd540aae66b05d46295dac3f28e4869baa71"
+  },
+  {
+   "file": "BloodMoonRing_b.ogg",
+   "sound": "BloodMoonRing",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRing (t 6.00, 1.6 s: scraping bronze draw rising in pitch)",
+   "generation_id": "C7llEg6rZ92fymRJCs5q",
+   "source": "BloodMoonRing_b.mp3",
+   "source_sha256": "22451a9bc9dc2164f6f5f920f1a4eb3ec546c53e0bbee3faa920c0ab7ee286fa",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -33.50662100964031,
+    "mmax": -31.847496758883384,
+    "tp": -22.433055531026316,
+    "dc": 3.3474838429734696e-05,
+    "clipped": 0,
+    "lr_corr": 0.9750759272211227,
+    "mono_loss_db": -0.05454447115018295
+   },
+   "out": {
+    "seconds": 1.7485487528344672,
+    "channels": 1,
+    "lufs_i": -24.108649104642286,
+    "lufs_padded": false,
+    "mmax": -22.93409228415917,
+    "tp": -10.494721597618469,
+    "lufs_small": -24.911811053933608,
+    "lufs_phone": -25.849244296571772
+   },
+   "level": {
+    "gain_db": 12.910773679526308,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.4210854715202004e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 16.4,
+    "cut_ms": [
+     11.5,
+     1760.0
+    ],
+    "tail_floor_db": -20.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    170,
+    532
+   ],
+   "centroid": 1849.4049420630495,
+   "bands": {
+    "sub": 0.001122475276170627,
+    "low": 0.2161379649851103,
+    "lowmid": 0.48098750578751553,
+    "mid": 0.15841841327222,
+    "high": 0.09651373173721381,
+    "air": 0.04681990894176976
+   },
+   "gapless": true,
+   "sha256": "e3ad95830f6d0f6d777d606c71767ca154d4be7f7340d5b9af8a1a29412f2704"
+  },
+  {
+   "file": "BloodMoonLock_a.ogg",
+   "sound": "BloodMoonLock",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonLock (t 7.60, 0.5 s: heavy bronze lock clank)",
+   "generation_id": "CwkrCIPkLfAFqhIUTb1Q",
+   "source": "BloodMoonLock_a.mp3",
+   "source_sha256": "94e8ad0cc0b02c91c9114b8c0dff78e32c7dadef1efef030a45fe27448f56ae5",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -28.49121372206786,
+    "mmax": -24.29978705205077,
+    "tp": -5.591700974129364,
+    "dc": 0.00039614963448141895,
+    "clipped": 0,
+    "lr_corr": 0.993112494514138,
+    "mono_loss_db": -0.016495449278590497
+   },
+   "out": {
+    "seconds": 0.6972335600907029,
+    "channels": 1,
+    "lufs_i": -27.236832899519495,
+    "lufs_padded": false,
+    "mmax": -23.4252308543506,
+    "tp": -3.1127318653706153,
+    "lufs_small": -38.24363597295859,
+    "lufs_phone": -38.24786943050166
+   },
+   "level": {
+    "gain_db": 6.542886715374272,
+    "limiter_db": 3.1944726249689586,
+    "shortfall_lu": 9.268589375579985
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     697.2
+    ],
+    "tail_floor_db": -72.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    24,
+    107
+   ],
+   "centroid": 162.14975053769908,
+   "bands": {
+    "sub": 0.0997098049473314,
+    "low": 0.7829404658857473,
+    "lowmid": 0.11450698575222583,
+    "mid": 0.002658526052269721,
+    "high": 0.0001812638451235718,
+    "air": 2.953517302004414e-06
+   },
+   "gapless": true,
+   "sha256": "6bfaa7ce357fa7b31bb6a34fc20c4448ae0a07dd4de8f9c80e7832315d6122fa"
+  },
+  {
+   "file": "BloodMoonLock_b.ogg",
+   "sound": "BloodMoonLock",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonLock (t 7.60, 0.5 s: heavy bronze lock clank)",
+   "generation_id": "kwAnUDIGvTVYZI8rktOy",
+   "source": "BloodMoonLock_b.mp3",
+   "source_sha256": "3b229e5e910b9c80e36e34028d749758c81c5054287290591614296a913edd0d",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -21.555192285589396,
+    "mmax": -18.19940400560117,
+    "tp": -1.8619222373736732,
+    "dc": 0.0003319824181141759,
+    "clipped": 0,
+    "lr_corr": 0.6300989396667214,
+    "mono_loss_db": -0.888370684198505
+   },
+   "out": {
+    "seconds": 0.8,
+    "channels": 1,
+    "lufs_i": -20.94051433426434,
+    "lufs_padded": false,
+    "mmax": -18.20194461528407,
+    "tp": -2.9769906863469204,
+    "lufs_small": -26.52555097584356,
+    "lufs_phone": -26.681875312477143
+   },
+   "level": {
+    "gain_db": 5.631216538156147,
+    "limiter_db": 3.1439422718249084,
+    "shortfall_lu": 2.933923175420535
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.0,
+    "cut_ms": [
+     0.0,
+     800.0
+    ],
+    "tail_floor_db": -58.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 240
+   },
+   "attacks": [
+    84,
+    214,
+    342
+   ],
+   "centroid": 237.99736242219316,
+   "bands": {
+    "sub": 0.11175899500251758,
+    "low": 0.6902459903020679,
+    "lowmid": 0.17837105088875774,
+    "mid": 0.015933222884139443,
+    "high": 0.0036645924498692767,
+    "air": 2.614847264807583e-05
+   },
+   "gapless": true,
+   "sha256": "430143390937c546c888711ebbe59dba288ceb12b3e534298d6fbf107e181421"
+  },
+  {
+   "file": "BloodMoonEclipse_a.ogg",
+   "sound": "BloodMoonEclipse",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonEclipse (t 9.20, 0.6 s: cold intake, drone chokes off)",
+   "generation_id": "INcJhbiZ6XvumrycraqJ",
+   "source": "BloodMoonEclipse_a.mp3",
+   "source_sha256": "23bd30d374b0434fc657cebc68cc28123ef7b3ee3a5bef04313c7bd70c0f99af",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.66377543626854,
+    "mmax": -19.24014096649046,
+    "tp": -10.762939677543589,
+    "dc": 3.0703638362875914e-05,
+    "clipped": 0,
+    "lr_corr": -0.09318249204313622,
+    "mono_loss_db": -3.4349520443717423
+   },
+   "out": {
+    "seconds": 0.7975056689342404,
+    "channels": 1,
+    "lufs_i": -24.130148612203094,
+    "lufs_padded": false,
+    "mmax": -22.63266539775505,
+    "tp": -11.374501335136664,
+    "lufs_small": -24.451643775703747,
+    "lufs_phone": -24.50917618202989
+   },
+   "level": {
+    "gain_db": -0.36793944486441177,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 7.5,
+    "cut_ms": [
+     2.5,
+     800.0
+    ],
+    "tail_floor_db": -30.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 239
+   },
+   "attacks": [
+    22
+   ],
+   "centroid": 1176.4247626595925,
+   "bands": {
+    "sub": 4.6663922769127945e-05,
+    "low": 0.011697805802274147,
+    "lowmid": 0.6523551854736093,
+    "mid": 0.288125048480786,
+    "high": 0.046220434291690586,
+    "air": 0.0015548620288704743
+   },
+   "gapless": true,
+   "sha256": "c12d2ec9ef5569e8449aa28067529f2070f8b65e81e13b908a26c8352573f00e"
+  },
+  {
+   "file": "BloodMoonEclipse_b.ogg",
+   "sound": "BloodMoonEclipse",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonEclipse (t 9.20, 0.6 s: cold intake, drone chokes off)",
+   "generation_id": "jT25THMbUzfcW9nKzqO4",
+   "source": "BloodMoonEclipse_b.mp3",
+   "source_sha256": "5cadab93ffb48b871d1aad681d14cbbc3eb2944304976392dea8378dc2e38f56",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -16.57423016997769,
+    "mmax": -14.862308208018908,
+    "tp": -5.548357663999842,
+    "dc": 3.8120276522946835e-05,
+    "clipped": 0,
+    "lr_corr": 0.5974934069646308,
+    "mono_loss_db": -0.9759213142077336
+   },
+   "out": {
+    "seconds": 0.7707482993197279,
+    "channels": 1,
+    "lufs_i": -24.167409794389478,
+    "lufs_padded": false,
+    "mmax": -23.026801934097083,
+    "tp": -10.799396404348318,
+    "lufs_small": -24.36791557592749,
+    "lufs_phone": -24.469227801814213
+   },
+   "level": {
+    "gain_db": -3.980640840375429,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 34.2,
+    "cut_ms": [
+     29.3,
+     800.0
+    ],
+    "tail_floor_db": -50.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 231
+   },
+   "attacks": [
+    110
+   ],
+   "centroid": 1521.8718047330153,
+   "bands": {
+    "sub": 7.277916541608186e-05,
+    "low": 0.029654344686059268,
+    "lowmid": 0.2914090206553801,
+    "mid": 0.6141544568548534,
+    "high": 0.06182643024901347,
+    "air": 0.0028829683892779533
+   },
+   "gapless": true,
+   "sha256": "00f3685afd6f4be4beb2bdc50d840bc56b7f632ecfeeed59c403b0351e397862"
+  },
+  {
+   "file": "BloodMoonCollapse_a.ogg",
+   "sound": "BloodMoonCollapse",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonCollapse (t 9.80, 0.8 s: reversed suction to near silence at 10.55)",
+   "generation_id": "XnrtwAJrJT0IQfoQJueQ",
+   "source": "BloodMoonCollapse_a.mp3",
+   "source_sha256": "e40b4e6049fa0fc1d1c260236b3b688e637b4ca0eba9aad4fd1b1d7aa27b8c3c",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -14.729124611371219,
+    "mmax": -12.14069032112848,
+    "tp": -0.03620096038054885,
+    "dc": 4.408243213165259e-05,
+    "clipped": 0,
+    "lr_corr": 0.363649992861916,
+    "mono_loss_db": -1.6643272043299604
+   },
+   "out": {
+    "seconds": 0.7337414965986394,
+    "channels": 1,
+    "lufs_i": -24.19092017099543,
+    "lufs_padded": false,
+    "mmax": -21.399916207875822,
+    "tp": -6.67707306235136,
+    "lufs_small": -24.606367401013504,
+    "lufs_phone": -24.73079445426976
+   },
+   "level": {
+    "gain_db": -6.2049755431732585,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 240.6,
+    "cut_ms": [
+     235.6,
+     969.4
+    ],
+    "tail_floor_db": -69.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [],
+   "centroid": 2546.5303909122317,
+   "bands": {
+    "sub": 0.00019226470248964115,
+    "low": 0.16921636442403476,
+    "lowmid": 0.09088651614936691,
+    "mid": 0.507356298018195,
+    "high": 0.2296450263772186,
+    "air": 0.002703530328695286
+   },
+   "gapless": true,
+   "sha256": "e2fe52487c0906a1161c4c5f7e1c224f0daed0f49b34d7e743a4e4c05342c17e"
+  },
+  {
+   "file": "BloodMoonCollapse_b.ogg",
+   "sound": "BloodMoonCollapse",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonCollapse (t 9.80, 0.8 s: reversed suction to near silence at 10.55)",
+   "generation_id": "AtFwaewktFYwUJH02U4S",
+   "source": "BloodMoonCollapse_b.mp3",
+   "source_sha256": "5bed261542710ae86ae58b28445b9f6181f402910526a3088cb35a58f0271c33",
+   "raw": {
+    "seconds": 1.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.60233509532356,
+    "mmax": -14.815693660946586,
+    "tp": 0.19058100139360795,
+    "dc": 0.00010117615588318866,
+    "clipped": 3,
+    "lr_corr": 0.9879755455453043,
+    "mono_loss_db": -0.02642310501556249
+   },
+   "out": {
+    "seconds": 0.45224489795918366,
+    "channels": 1,
+    "lufs_i": -24.28358447625937,
+    "lufs_padded": false,
+    "mmax": -24.036308912401065,
+    "tp": -8.395139411902814,
+    "lufs_small": -24.66256561523994,
+    "lufs_phone": -24.788198754450644
+   },
+   "level": {
+    "gain_db": 4.1468226440640485,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.0658141036401503e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 552.7,
+    "cut_ms": [
+     547.8,
+     1000.0
+    ],
+    "tail_floor_db": -26.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 136
+   },
+   "attacks": [],
+   "centroid": 2524.230010540024,
+   "bands": {
+    "sub": 0.0018975345813377414,
+    "low": 0.1544256301789261,
+    "lowmid": 0.09522952746678927,
+    "mid": 0.49889358701441266,
+    "high": 0.245394530481415,
+    "air": 0.004159190277119287
+   },
+   "gapless": true,
+   "sha256": "990764af5cdf8b768cf4f07548e7a18dd27369945e6c4eeb5c8a4092a40a9f94"
+  },
+  {
+   "file": "BloodMoonBurst_a.ogg",
+   "sound": "BloodMoonBurst",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonBurst (t 10.60, 1.2 s: deep boom, long low tail, no high crack)",
+   "generation_id": "vsFZ0NTEfgtO3wFIWnev",
+   "source": "BloodMoonBurst_a.mp3",
+   "source_sha256": "ab77066405b502271e10a6dd89fa2e3f988ce179a44507abfdff1d06ff5ce18b",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.259503315984176,
+    "mmax": -12.087664677109215,
+    "tp": -1.4846854926586561,
+    "dc": 0.000560808580764978,
+    "clipped": 0,
+    "lr_corr": 0.5023674549991688,
+    "mono_loss_db": -1.2510735839729825
+   },
+   "out": {
+    "seconds": 1.7954648526077097,
+    "channels": 1,
+    "lufs_i": -18.04009033052228,
+    "lufs_padded": false,
+    "mmax": -14.982070030993713,
+    "tp": -3.2195649666044646,
+    "lufs_small": -30.55170817192042,
+    "lufs_phone": -30.55135809142268
+   },
+   "level": {
+    "gain_db": 1.6915752179962738,
+    "limiter_db": 0.2776228647931298,
+    "shortfall_lu": 0.053425350406616445
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 43.0,
+    "cut_ms": [
+     38.0,
+     1833.5
+    ],
+    "tail_floor_db": -76.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    20,
+    125,
+    210,
+    292,
+    447,
+    528,
+    621,
+    736
+   ],
+   "centroid": 97.13991683402647,
+   "bands": {
+    "sub": 0.5345955059649516,
+    "low": 0.41587077249857257,
+    "lowmid": 0.046678345384023774,
+    "mid": 0.0028250058136282488,
+    "high": 2.993248629161724e-05,
+    "air": 4.3785253237157614e-07
+   },
+   "gapless": true,
+   "sha256": "78468f4dbaa2cfeec4e321a682397e2f0c8619a1344861a4f52dba0c7840416a"
+  },
+  {
+   "file": "BloodMoonBurst_b.ogg",
+   "sound": "BloodMoonBurst",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "BloodMoonBurst (t 10.60, 1.2 s: deep boom, long low tail, no high crack)",
+   "generation_id": "YjychybjNE62sBceAcoa",
+   "source": "BloodMoonBurst_b.mp3",
+   "source_sha256": "1f08b41e24e37cba2a0c97adcb3c6372140a5dd03779b1b306c939f2f81e98ec",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.28228343788647,
+    "mmax": -14.640147797259239,
+    "tp": -3.6560759748543585,
+    "dc": 0.0005561844975384414,
+    "clipped": 0,
+    "lr_corr": 0.3863457976518226,
+    "mono_loss_db": -1.5958866019886095
+   },
+   "out": {
+    "seconds": 1.8946938775510205,
+    "channels": 1,
+    "lufs_i": -18.676353386017322,
+    "lufs_padded": false,
+    "mmax": -14.650961607326225,
+    "tp": -3.0718307965693104,
+    "lufs_small": -26.79318727688182,
+    "lufs_phone": -26.795586813698627
+   },
+   "level": {
+    "gain_db": 3.5403360262917154,
+    "limiter_db": 3.0169665182773997,
+    "shortfall_lu": 0.6658877274538249
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 30.8,
+    "cut_ms": [
+     25.8,
+     1920.5
+    ],
+    "tail_floor_db": -68.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    21,
+    159,
+    244,
+    353,
+    496,
+    626,
+    817,
+    945
+   ],
+   "centroid": 130.35973506141264,
+   "bands": {
+    "sub": 0.39890386265868,
+    "low": 0.4944854673428905,
+    "lowmid": 0.09716240992182164,
+    "mid": 0.00925989773162282,
+    "high": 0.0001810270585284848,
+    "air": 7.335286456670959e-06
+   },
+   "gapless": true,
+   "sha256": "8a50e9d8bd7659962f29521009bcf8f719ee92d45382a9e0b979703997ab62cf"
+  },
+  {
+   "file": "BloodMoonSky_a.ogg",
+   "sound": "BloodMoonSky",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonSky (t 10.80, 2.6 s: rolling low rumble and wind)",
+   "generation_id": "awgrtk8cvx9q8z8MvnpJ",
+   "source": "BloodMoonSky_a.mp3",
+   "source_sha256": "5ba80dad0e44440fc67c3cb68ad2676b3b8221f7344cfcc7ec0087aca6f313e1",
+   "raw": {
+    "seconds": 2.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -29.206067731475482,
+    "mmax": -23.572887109042593,
+    "tp": -12.528246634670484,
+    "dc": 9.736095716075914e-05,
+    "clipped": 0,
+    "lr_corr": 0.09453862808786256,
+    "mono_loss_db": -2.6181030255163122
+   },
+   "out": {
+    "seconds": 2.679183673469388,
+    "channels": 1,
+    "lufs_i": -24.125947643238945,
+    "lufs_padded": false,
+    "mmax": -18.565399487704035,
+    "tp": -5.982846379444333,
+    "lufs_small": -34.25815102247644,
+    "lufs_phone": -34.25815673276285
+   },
+   "level": {
+    "gain_db": 8.002380426460682,
+    "limiter_db": 0.5412786071291074,
+    "shortfall_lu": 0.09749932984881227
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 85.8,
+    "cut_ms": [
+     80.8,
+     2760.0
+    ],
+    "tail_floor_db": -39.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    339,
+    508,
+    627,
+    752,
+    886,
+    1055,
+    1136,
+    1233,
+    1420,
+    1514,
+    1672,
+    1911,
+    2068
+   ],
+   "centroid": 165.4973625480967,
+   "bands": {
+    "sub": 0.07025551669527974,
+    "low": 0.7979680075667046,
+    "lowmid": 0.13082190164988025,
+    "mid": 0.0009539648401777808,
+    "high": 5.852916491937259e-07,
+    "air": 2.3956308611284258e-08
+   },
+   "gapless": true,
+   "sha256": "000d0736f3ba6aa00dca87782117d70400ec76a9e88163dc3c2039ee6c81c6a2"
+  },
+  {
+   "file": "BloodMoonSky_b.ogg",
+   "sound": "BloodMoonSky",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonSky (t 10.80, 2.6 s: rolling low rumble and wind)",
+   "generation_id": "swKn9KQTQcmkZnHrCOT3",
+   "source": "BloodMoonSky_b.mp3",
+   "source_sha256": "8b83700f83cba86e86bc5335d37f95e3802aca595f8fa7eddaee3c13d0fd2450",
+   "raw": {
+    "seconds": 2.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -27.011371082758544,
+    "mmax": -22.18801516891218,
+    "tp": -11.763848017958356,
+    "dc": 4.2834277016070046e-05,
+    "clipped": 0,
+    "lr_corr": 0.5021874798774049,
+    "mono_loss_db": -1.250752457882953
+   },
+   "out": {
+    "seconds": 2.7340589569161,
+    "channels": 1,
+    "lufs_i": -24.078304568911022,
+    "lufs_padded": false,
+    "mmax": -19.27822627092546,
+    "tp": -6.411983495551318,
+    "lufs_small": -33.33995087383698,
+    "lufs_phone": -33.33988361970786
+   },
+   "level": {
+    "gain_db": 7.144034665827483,
+    "limiter_db": 0.33614861675364605,
+    "shortfall_lu": 0.0445864168221739
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 30.9,
+    "cut_ms": [
+     25.9,
+     2760.0
+    ],
+    "tail_floor_db": -42.1,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 400
+   },
+   "attacks": [
+    139,
+    265,
+    427,
+    650,
+    778,
+    932,
+    1078,
+    1237,
+    1440,
+    1551,
+    1711,
+    1972,
+    2098
+   ],
+   "centroid": 174.74124558783478,
+   "bands": {
+    "sub": 0.05198314505201722,
+    "low": 0.8074646187072697,
+    "lowmid": 0.1391833402004193,
+    "mid": 0.0013683358260014112,
+    "high": 5.361393170882387e-07,
+    "air": 2.407497540441993e-08
+   },
+   "gapless": true,
+   "sha256": "81cad47fd7d9a2bcea97b47169aa3d29bd0df8cc4b25171b81fc2054a02cd731"
+  },
+  {
+   "file": "BloodMoonRecede_a.ogg",
+   "sound": "BloodMoonRecede",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRecede (t 13.40, 1.6 s: reversed sweep thinning to a small liquid close)",
+   "generation_id": "arOLocrJlPs2BJHwYh7f",
+   "source": "BloodMoonRecede_a.mp3",
+   "source_sha256": "189426297ba68f364fab6360e20a96aa4b22fbe9214e18595c2e9540bca52b18",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -27.432470214021127,
+    "mmax": -23.884606152642213,
+    "tp": -5.936013211321265,
+    "dc": 2.2283549681631782e-05,
+    "clipped": 0,
+    "lr_corr": 0.9978047684824406,
+    "mono_loss_db": -0.004956202038982773
+   },
+   "out": {
+    "seconds": 0.9726984126984127,
+    "channels": 1,
+    "lufs_i": -30.089423732408388,
+    "lufs_padded": false,
+    "mmax": -26.717986544417435,
+    "tp": -6.124582001999085,
+    "lufs_small": -30.273538608836592,
+    "lufs_phone": -30.2735401281351
+   },
+   "level": {
+    "gain_db": 3.790458404320228,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 6.132646687897019
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 792.3,
+    "cut_ms": [
+     787.3,
+     1760.0
+    ],
+    "tail_floor_db": -30.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 292
+   },
+   "attacks": [
+    139,
+    730
+   ],
+   "centroid": 367.0187597173541,
+   "bands": {
+    "sub": 0.0005400353406043154,
+    "low": 0.21549537991101622,
+    "lowmid": 0.7820708650845211,
+    "mid": 0.0016421626895095805,
+    "high": 0.0002399932177193761,
+    "air": 1.1563756629556854e-05
+   },
+   "gapless": true,
+   "sha256": "e809b463e4c6518f5578ce71e7de5d83cb2b042089bded1f44f8542923ec816c"
+  },
+  {
+   "file": "BloodMoonRecede_b.ogg",
+   "sound": "BloodMoonRecede",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonRecede (t 13.40, 1.6 s: reversed sweep thinning to a small liquid close)",
+   "generation_id": "1DWF96sYxgIQHiwK2vd2",
+   "source": "BloodMoonRecede_b.mp3",
+   "source_sha256": "9b86a365361feb35e8f8270f7f417e65489544ce522ac8f4349896192f9493ad",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -29.011166457765068,
+    "mmax": -26.14188630441599,
+    "tp": -1.1309061685423172,
+    "dc": 0.0002630386840243024,
+    "clipped": 0,
+    "lr_corr": 0.9971641211670258,
+    "mono_loss_db": -0.006418865843974071
+   },
+   "out": {
+    "seconds": 0.48551020408163265,
+    "channels": 1,
+    "lufs_i": -23.99601592801586,
+    "lufs_padded": false,
+    "mmax": -23.40914297435698,
+    "tp": -6.564289463443014,
+    "lufs_small": -25.592510729749314,
+    "lufs_phone": -25.59534959099987
+   },
+   "level": {
+    "gain_db": 23.21923434214328,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 1279.5,
+    "cut_ms": [
+     1274.5,
+     1760.0
+    ],
+    "tail_floor_db": -42.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 146
+   },
+   "attacks": [
+    32,
+    170,
+    376
+   ],
+   "centroid": 369.87963873357273,
+   "bands": {
+    "sub": 0.0013874915007185008,
+    "low": 0.19412730140983497,
+    "lowmid": 0.8007642025238682,
+    "mid": 0.002768917330918532,
+    "high": 0.0008744492537102211,
+    "air": 7.763798094949473e-05
+   },
+   "gapless": true,
+   "sha256": "7b3cb3877681e22b99fe8e94eba3a1f39a551e9c8b09b97d4d7d2c59a895b26b"
+  },
+  {
+   "file": "BloodMoonEclipse2_a.ogg",
+   "sound": "BloodMoonEclipse2",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)",
+   "generation_id": "knxXpxizMKcOuxfwrbgq",
+   "source": "BloodMoonEclipse2_a.mp3",
+   "source_sha256": "31d0a87454bb27c63bdba89d64481a7516cf3fb5b65dcaa0bcc3482764a33439",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -23.018141530310483,
+    "mmax": -18.62942162104445,
+    "tp": -1.6343335049897811,
+    "dc": 0.001816388991030314,
+    "clipped": 0,
+    "lr_corr": -0.1512963178839267,
+    "mono_loss_db": -3.7066174098417344
+   },
+   "out": {
+    "seconds": 0.676780045351474,
+    "channels": 1,
+    "lufs_i": -24.16818217739844,
+    "lufs_padded": false,
+    "mmax": -22.141479480971892,
+    "tp": -8.00774215595354,
+    "lufs_small": -24.325523362194975,
+    "lufs_phone": -24.434310411773584
+   },
+   "level": {
+    "gain_db": 5.2298395853525435,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.552713678800501e-15
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 128.2,
+    "cut_ms": [
+     123.2,
+     800.0
+    ],
+    "tail_floor_db": -11.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 203
+   },
+   "attacks": [],
+   "centroid": 1793.7931664713242,
+   "bands": {
+    "sub": 0.0014627311123075854,
+    "low": 0.03767863060161436,
+    "lowmid": 0.25077751179180013,
+    "mid": 0.6398460602964384,
+    "high": 0.06837016851205845,
+    "air": 0.0018648976857811896
+   },
+   "gapless": true,
+   "sha256": "22b7fc2917ce6171c9d022b60cc768493c4d7c79c6044b08061ac6a477acd380"
+  },
+  {
+   "file": "BloodMoonEclipse2_b.ogg",
+   "sound": "BloodMoonEclipse2",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)",
+   "generation_id": "Ai62R4AlJgv0q6vdHLqF",
+   "source": "BloodMoonEclipse2_b.mp3",
+   "source_sha256": "71982d409573814eb455722c4490c32b0ce0b30cd22044529ffa5b1264e7f7e1",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -25.89369479797657,
+    "mmax": -22.371780859385886,
+    "tp": -1.2124487971341025,
+    "dc": 0.00033811186003002684,
+    "clipped": 0,
+    "lr_corr": 0.16394828961617075,
+    "mono_loss_db": -2.3515865017390247
+   },
+   "out": {
+    "seconds": 0.6474829931972789,
+    "channels": 1,
+    "lufs_i": -24.212082388946616,
+    "lufs_padded": false,
+    "mmax": -22.26138283378496,
+    "tp": -8.28979651986199,
+    "lufs_small": -24.264485162623682,
+    "lufs_phone": -24.309498491710176
+   },
+   "level": {
+    "gain_db": 9.949005194157444,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 157.5,
+    "cut_ms": [
+     152.5,
+     800.0
+    ],
+    "tail_floor_db": -14.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 194
+   },
+   "attacks": [
+    101
+   ],
+   "centroid": 1667.828397015997,
+   "bands": {
+    "sub": 0.001123516932621332,
+    "low": 0.011054421094338586,
+    "lowmid": 0.11118236306205857,
+    "mid": 0.8444720080676397,
+    "high": 0.03002623468760575,
+    "air": 0.002141456155736295
+   },
+   "gapless": true,
+   "sha256": "8627aa9ea1d479e41ab9d742b73ed4403b82c2c825bbf75dbda5d88d69890d2c"
+  },
+  {
+   "file": "BloodMoonEclipse2_c.ogg",
+   "sound": "BloodMoonEclipse2",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)",
+   "generation_id": "soRwcVUMX0MNlo7p5Wd9",
+   "source": "BloodMoonEclipse2_c.mp3",
+   "source_sha256": "e2317516e7ef73a2b2ff1cf13b08b440722db50e62db62e3ad23f71031c8676f",
+   "raw": {
+    "seconds": 0.8,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -31.789152327288942,
+    "mmax": -27.982666533983306,
+    "tp": -4.967486342704231,
+    "dc": 0.0007067593068310776,
+    "clipped": 0,
+    "lr_corr": -0.13192665268285997,
+    "mono_loss_db": -3.6251254029601245
+   },
+   "out": {
+    "seconds": 0.6160090702947846,
+    "channels": 1,
+    "lufs_i": -24.177537194800617,
+    "lufs_padded": false,
+    "mmax": -22.596392380962637,
+    "tp": -9.176432882547642,
+    "lufs_small": -24.32589109574535,
+    "lufs_phone": -24.40251711116388
+   },
+   "level": {
+    "gain_db": 16.521884899101515,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "left",
+   "cut": {
+    "onset_ms": 189.0,
+    "cut_ms": [
+     184.0,
+     800.0
+    ],
+    "tail_floor_db": -18.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 185
+   },
+   "attacks": [],
+   "centroid": 1754.5281115761227,
+   "bands": {
+    "sub": 0.0009963682918370852,
+    "low": 0.024943039615484337,
+    "lowmid": 0.2210401821486843,
+    "mid": 0.6918673776460116,
+    "high": 0.05847851655805089,
+    "air": 0.0026745157399316955
+   },
+   "gapless": true,
+   "sha256": "70f86e28042ea93944a0a87a92e880c4747ef636c41ace02e98aa15b38f942e0"
+  }
+ ]
+}
