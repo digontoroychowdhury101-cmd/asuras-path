@@ -19,6 +19,13 @@ Start-up prints and warnings that are not errors, so check 5 ignores them:
 - **3 Dec 2026:** the creator answered D1 to D9 with the lead's recommendation on each ("I agree with the lead's suggestion for all of them"). Under LOOP.md section 12, the cards these answers unblock move to `Ready` at the start of iteration 2.
 - **4 Dec 2026, after iteration 25:** the creator answered three M5 questions. On the Warden coming back and on the bowls paying Essence, they asked the lead to decide from how successful RPGs like this one do it; on modelling the monk and porter, "yes". Recorded as D11 to D13; cards M5-04 to M5-06 are Ready, so the loop restarts.
 
+## 10 Dec 2026 · M3-07 landed, M3-01 and O-04 in Studio (session 98ba4c46)
+
+- M3-07 built, reviewed twice, verified and landed (0db3a5ae). The orchestrator relaxed "expects no change" for the service (option A: an optional row `Clue`).
+- M3-01's "one swing late" was the probe: the first swing after a long teleport has no blade tip. The probe now swings once out of reach first.
+- O-04: Studio's `screen_capture` leaves out BillboardGuis, so notes look unopened in it. Take reading pages as window captures (computer-use `app_screenshot`) while the note is open. The Interact key (Z) and Space now reach the Play client through `user_keyboard_input`.
+- The M5-03 probe predates the paid first touch and fails 13 checks for that one reason. Studio runs on the mock store (`IsMock`), so paid touches save nothing.
+
 ## Iteration 36 · Studio item 18 (8 Dec 2026)
 
 - Ran 13:21 to 13:33 on 6fd8dace, single client, one fresh Play per probe. Digest 852804250 before and after; nothing changed, so no save. M1-04 FAIL 5, M1-05 FAIL 12, M1-06 FAIL 3. Captain 1 and both deserters passed.

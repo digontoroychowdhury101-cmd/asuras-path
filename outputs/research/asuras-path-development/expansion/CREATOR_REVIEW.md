@@ -59,10 +59,10 @@ These are owed captures. A capture taken in Studio is listed with its Developmen
 | Card | What | Look at | State |
 |---|---|---|---|
 | M4-03 | `work/m4_03/lightning_spear_twins_court.mp4` | The three spear warnings (0.8, 1.5 and 2.2 s) read with the Ox in frame. Ignore `lightning_spear_take1_title_dof.mp4`: the title screen blurs it. | Ready |
-| M1-03 | The open ledger page | The text fits the card, and it reads as a soldier's ledger. | Owed |
-| M3-01 | One crack from the front, left and right | The crack shows from each side. This replaces the blurred dusk set. | Owed |
-| M4-05 | Zhao's Intro in the entry shot, plus the bars and the Ox's tag | Zhao's face at intro distance. Both bars and the tag read at fight distance. | Owed |
-| M5-02 | Both speech bubbles, and a skip by key and by tap | Each bubble reads, and the skip works both ways. | Owed |
-| M5-03 | Each bowl from its road, and a phone-sized view | Each bowl can be found from its road. | Owed |
+| M1-03 | `work/expansion/o04_stills/m103_ledger_page.jpg` | The text fits the card, and it reads as a soldier's ledger. The flask hint covers its last line. | Ready (10 Dec) |
+| M3-01 | `work/expansion/m3_01_crack_stills/*_seam_1210.jpg`, `work/expansion/o04_stills/m301_wall_note.jpg` | The crack shows from each side; the tally note reads whole. | Ready (10 Dec) |
+| M4-05 | `work/expansion/o04_stills/m405_entry_1.6.jpg`, `m405_entry.mp4` | Both Twins whole in the entry shot; Zhao's face is too small to read there. Both bars read. | Ready (10 Dec) |
+| M5-02 | `work/expansion/o04_stills/m502_hearth_bubble.jpg` | Lin's bubble reads; the key skip works. Gao's bubble and the tap skip are owed. | Part (10 Dec) |
+| M5-03 | `work/expansion/o04_stills/m503_deng_prompt_press.jpg`, `m503_ren_bowl.jpg` | The Deng note opens on a key press. Each bowl from its road and the phone view are owed. | Part (10 Dec) |
 
 The owed captures need a hand in Studio: Studio's automated input does not reach the Play client, so the GUI pages and the key and tap presses cannot be driven from here.
