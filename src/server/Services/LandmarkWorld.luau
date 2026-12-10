@@ -135,6 +135,26 @@ World.IrisShaft = table.freeze({
 		table.freeze({ Width = 0.75, Alpha = 0.92 }), table.freeze({ Width = 1, Alpha = 0.95 }),
 	}),
 })
+-- The shaft's beams from a0 down to a1, parented to `parent`: core `name`, then `name`Soft2.. (the Underhall oculus reuses it).
+-- One flat quad drew a hard-edged slab across the approach (9 Dec). Nested faint beams step the edge down to a
+-- soft falloff, and the light is spent by Fade of the drop, so it never reaches the roots or the roofs.
+function World.softShaft(name: string, a0: Attachment, a1: Attachment, parent: Instance, color0: Color3, color1: Color3)
+	local shaft = World.IrisShaft
+	for i, layer in shaft.Layers do
+		local beam = Instance.new("Beam")
+		beam.Name, beam.Attachment0, beam.Attachment1 = if i == 1 then name else name .. "Soft" .. i, a0, a1
+		beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = shaft.Top * layer.Width, shaft.Foot * layer.Width, true, 10
+		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1
+		beam.Color = ColorSequence.new(color0, color1)
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, layer.Alpha),
+			NumberSequenceKeypoint.new(shaft.Fade * 0.55, (layer.Alpha + 1) / 2),
+			NumberSequenceKeypoint.new(shaft.Fade, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		beam.Parent = parent
+	end
+end
 World.Yield = function() task.wait() end
 World.Clock = os.clock
 -- Irregular strata (22 Nov): band thickness and stone come from smooth fields over (band, angle), so the layers wander round the
@@ -1070,23 +1090,7 @@ function World.cavernLights(lm: any): (Model, { any })
 		foot.Parent = model
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Parent, a1.Parent = top, foot
-		-- One flat quad drew a hard-edged slab across the approach (9 Dec). Nested faint beams step the edge down to a
-		-- soft falloff, and the light is spent by Fade of the drop, so it never reaches the roots or the roofs.
-		local shaft = World.IrisShaft
-		for i, layer in shaft.Layers do
-			local beam = Instance.new("Beam")
-			beam.Name, beam.Attachment0, beam.Attachment1 = if i == 1 then "IrisShaft" else "IrisShaftSoft" .. i, a0, a1
-			beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = shaft.Top * layer.Width, shaft.Foot * layer.Width, true, 10
-			beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 1
-			beam.Color = ColorSequence.new(AMBER, Color3.fromRGB(255, 226, 170))
-			beam.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, layer.Alpha),
-				NumberSequenceKeypoint.new(shaft.Fade * 0.55, (layer.Alpha + 1) / 2),
-				NumberSequenceKeypoint.new(shaft.Fade, 1),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			beam.Parent = top
-		end
+		World.softShaft("IrisShaft", a0, a1, top, AMBER, Color3.fromRGB(255, 226, 170))
 	end
 	-- stalactites over the crown: a row of shrinking terrain balls from the ceiling down, then a crystal tip (every fourth one lit)
 	local count = 0
