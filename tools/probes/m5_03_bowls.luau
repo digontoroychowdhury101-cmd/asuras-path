@@ -4,16 +4,19 @@
 -- from the script's "Log" and "Done" attributes; "Stage" names the step in progress. The offline half is
 -- tools/test_bowl_memories.luau.
 --
--- It never writes the saved profile. A bowl's touch saves its discovery through WorldService.ReadFind, so for the
--- probe's run ReadFind is swapped for a stand-in that marks the live session only (s.Discoveries) and queues no save;
--- the real ReadFind goes back at the end (WorldService.ReadFind = realReadFind), the three bowls' Discoveries entries
--- are put back as they were and WorldService.Refresh republishes them.
+-- It never writes the saved profile: it refuses to run unless PersistenceService.IsMock (Studio's in-memory store). A
+-- bowl's first touch saves its discovery and pays Kit.Essence together through WorldService.ReadPaidFind (decision
+-- D12), so the probe wraps ReadPaidFind to count its calls and calls the real one through on the mock store; the real
+-- ReadPaidFind goes back at the end, the three bowls' live Discoveries entries are put back as they were and
+-- WorldService.Refresh republishes them. The mock store keeps the finds and the paid Essence until Play stops, so run
+-- it once per Play: a second run in the same Play fails its first-find checks; stop Play between runs.
 --
 -- For each bowl it moves the player in front of it, waits for it to stream in (its region's terrain first), checks the
 -- budget (12 parts at most, no sound, nothing that glows) and that the footing sits in the ground, then touches it
 -- through the prompt's own server path (BowlMemoryService.Touch): the first touch reads, marks the flag once and shows
 -- the line on that player's card; a touch at once again is refused by the repeat guard; a later touch is Known and
--- marks nothing more; no Essence moves. From too far a touch does nothing.
+-- marks nothing more; the first touch pays Kit.Essence once and the later ones pay nothing. From too far a touch does
+-- nothing.
 local out = {}
 local function log(s)
 	table.insert(out, s)
@@ -43,7 +46,7 @@ local function check(name, condition, detail)
 end
 
 local held, koWas, s = nil, nil, nil
-local WorldService, realReadFind = nil, nil
+local WorldService, realReadPaid = nil, nil
 local had, ids, restore = {}, {}, false
 local stubCalls = 0
 local ok, err = pcall(function()
@@ -55,6 +58,7 @@ local ok, err = pcall(function()
 	local Kit = require(RS.AsurasPath.Shared.BowlMemories)
 
 	stage("setup")
+	assert(require(SSS.AsurasPath.Services.PersistenceService).IsMock, "refusing: the store is live, not Studio's mock")
 	local p = assert(waitFor(function() local list = Players:GetPlayers(); return if #list == 1 then list[1] else nil end, 45),
 		"run with one ready player")
 	local pid = p.UserId
@@ -68,15 +72,12 @@ local ok, err = pcall(function()
 	koWas = pe.Fighter.KOProtected
 	pe.Fighter.KOProtected = true
 
-	-- The stand-in ReadFind: marks the live session only, queues no save.
-	realReadFind = WorldService.ReadFind
-	WorldService.ReadFind = function(userId, id, _after)
+	-- Counts the paid-find calls and passes them through to the real one (mock store only, asserted above).
+	realReadPaid = WorldService.ReadPaidFind
+	WorldService.ReadPaidFind = function(userId, id, reward)
 		stubCalls += 1
-		local live = WorldService.GetSession(userId)
-		if not live or live.Leaving then return "NoSession" end
-		if live.Discoveries[id] then return "Known" end
-		live.Discoveries[id] = true -- the live session only; no save is queued
-		return "Read"
+		check(id .. ": the find pays Kit.Essence", reward == Kit.Essence, reward)
+		return realReadPaid(userId, id, reward)
 	end
 	for _, bowl in Kit.Bowls do
 		table.insert(ids, bowl.Id)
@@ -150,31 +151,34 @@ local ok, err = pcall(function()
 		local before = essence()
 		local result = Bowls.Touch(p, bowl.Id) -- the prompt's Triggered handler calls this
 		check(bowl.Id .. ": the first touch reads", result == "Read", result)
-		check(bowl.Id .. ": the flag is marked once", s.Discoveries[bowl.Id] == true and stubCalls == calls + 1, stubCalls - calls)
-		check(bowl.Id .. ": its line shows", noteLine() == bowl.Line, noteLine())
 		check(bowl.Id .. ": a touch at once again is refused", Bowls.Touch(p, bowl.Id) == "Busy" and stubCalls == calls + 1)
+		check(bowl.Id .. ": the flag is marked once", waitFor(function() return s.Discoveries[bowl.Id] end, 5) == true and stubCalls == calls + 1, stubCalls - calls)
+		check(bowl.Id .. ": its line shows", noteLine() == bowl.Line, noteLine())
 		task.wait(0.5)
 		check(bowl.Id .. ": a later touch is Known and marks nothing more", Bowls.Touch(p, bowl.Id) == "Known" and stubCalls == calls + 2)
 		task.wait(0.5)
-		check(bowl.Id .. ": pays no Essence", essence() == before, essence() - before)
+		check(bowl.Id .. ": pays Kit.Essence once", waitFor(function() return essence() == before + Kit.Essence end, 5) == true, essence() - before)
+		task.wait(0.6)
+		local paid = essence()
+		check(bowl.Id .. ": a later touch pays nothing", Bowls.Touch(p, bowl.Id) == "Known" and essence() == paid, essence() - paid)
 	end
 	stage("restoring")
 end)
-if WorldService and realReadFind then
-	WorldService.ReadFind = realReadFind
+if WorldService and realReadPaid then
+	WorldService.ReadPaidFind = realReadPaid
 end
 if restore and s then
 	pcall(function()
 		for _, id in ids do s.Discoveries[id] = had[id] end
 		WorldService.Refresh(s.UserId)
 	end)
-	check("ReadFind and the three Discoveries entries are back as they were", WorldService.ReadFind == realReadFind and (function()
+	check("ReadPaidFind and the three Discoveries entries are back as they were", WorldService.ReadPaidFind == realReadPaid and (function()
 		for _, id in ids do
 			if s.Discoveries[id] ~= had[id] then return false end
 		end
 		return true
 	end)())
-	log("NOTE no save was queued: the stand-in ReadFind marked the live session only")
+	log("NOTE the finds and the paid Essence went to Studio's mock store only (IsMock), gone when Play stops")
 end
 if held then
 	pcall(function()

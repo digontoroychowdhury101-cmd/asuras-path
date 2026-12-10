@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Forge = require((script.Parent :: Instance):WaitForChild("HudForge") :: ModuleScript)
+local Visibility = require((script.Parent :: Instance):WaitForChild("HudVisibility") :: ModuleScript) :: any
 local Camp = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("GraveRobberCamp") :: ModuleScript) :: any
 
 local C = Forge.Color
@@ -51,6 +52,7 @@ function LedgerPanel.start(): () -> ()
 			activeGui:Destroy()
 			activeGui = nil
 		end
+		Visibility.setReading(false)
 	end
 
 	local function openPanel(billboard: BillboardGui)
@@ -66,6 +68,7 @@ function LedgerPanel.start(): () -> ()
 			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
 		}) :: ScreenGui
 		activeGui = gui
+		Visibility.setReading(true) -- enemy plates, the target bar, hints and prompts give way to the page
 
 		local root = Forge.make("CanvasGroup", gui, {
 			Name = "Root",
