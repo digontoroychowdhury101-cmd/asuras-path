@@ -971,9 +971,9 @@ do
 	local reach = tonumber(string.match(server, "Rules%.segmentHit%(p%.X, p%.Z, origin%.X, origin%.Z, aim%.X, aim%.Z, ([%d%.]+)%)")) or 0
 	local function find(list, id) for _, a in Attacks[list] do if a.Id == id then return a end end return nil end
 	local step = find("Zhao", "ThunderQuickstep")
-	check("M4-03: Thunder Quickstep is the 35-stud ShieldCharge", step.Kind == "ShieldCharge" and step.Radius == 35)
+	check("M4-03: Thunder Quickstep is the 20-stud ShieldCharge (caps2, 9 Dec: 0.4 s at about 50 studs/s)", step.Kind == "ShieldCharge" and step.Radius == 20)
 	local zhao = V3.new(-1900, 182, -3100)
-	for _, case in { { "at the full 35", V3.new(-1900 + 35, 182, -3100) }, { "short, 12 studs", V3.new(-1900, 182, -3112) } } do
+	for _, case in { { "at the full 20", V3.new(-1900 + 20, 182, -3100) }, { "short, 12 studs", V3.new(-1900, 182, -3112) } } do
 		local h = EffectsScene.new()
 		local started = h.cue("Telegraph", EffectsScene.telegraph(step, zhao, case[2], 182, 0), 0)
 		local ok, detail = EffectsScene.laneMatches(h.named("TwinsChargeLane")[1], zhao, case[2], reach)

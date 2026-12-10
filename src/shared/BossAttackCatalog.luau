@@ -57,8 +57,10 @@ local Catalog = {
 	},
 	Zhao = {
 		-- Depart: the travel clips hold their feet planted until then and land on the contact (TRAVEL_CLIPS.md, 9 Dec).
-		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4 }),
-		move("ThunderQuickstep", "ShieldCharge", 35, 26, 1, { Motion = "Lunge", Depart = 0.6 }),
+		-- Bound caps (orchestrator, 9 Dec): each bound flies 0.4 s, so at about 50 studs/s it travels 20 at most. The
+		-- thrust's lane runs to its capped aim (Travel); the quickstep's Radius is its lane and travel cap together.
+		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4, Travel = 20 }),
+		move("ThunderQuickstep", "ShieldCharge", 20, 26, 1, { Motion = "Lunge", Depart = 0.6 }),
 	},
 	Bull = {
 		-- A 0.55 s bound from 0.95 s, 7 studs high (AerialHeight sets a Lunge's hop; the clip is authored to it).

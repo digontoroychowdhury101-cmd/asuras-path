@@ -28,10 +28,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
-                     "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/)")
+                     "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
+                     "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -46,6 +47,8 @@ if args.set == "skarn2":
     FLOW = "TtzipQdcuboFlKGs5hbp"  # generated 10 Dec 2026, 04:04-04:06 UTC
 elif args.set == "wublink":
     FLOW = "tVW1WBRajhUavM1PFZns"  # generated 10 Dec 2026, 04:40-04:41 UTC
+elif args.set == "drust":
+    FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 10 Dec 2026, 04:47 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -201,6 +204,38 @@ SOUNDS = {
     "WuArrive_P2": dict(set="wublink", cls="hit", label="WuArrive_P2 (P2 arrive with the bloodflame hiss)", secs=0.9, infl=0.5, loop=False,
         prompt="Displaced air exhaling outward as someone appears, a dry high hiss of blood-red flame flaring under it, then a single small glass chime settling softly away. Soft tail. No wood crackle, not a bell, not jade, no gong. No voice, no music.",
         takes={"a": "BZIec6mdi7SJpaKxhbGh", "b": "Rhg4jZH5jAo6wvL51nm0"}),
+    # Drust (VenerableBaize), 10 Dec 2026, 15:47 AEDT: cues from the Titan session's TITAN_BAIZE_CUES.md; character from BOSS_SHEETS.md 3
+    # (starved, hoarse, devoted; never a wolf howl, a stock lion or a dragon).
+    "Drust_Breath": dict(set="drust", cls="bed", label="Drust_Breath (idle, 4.0 s loop)", secs=4.0, infl=0.5, loop=True,
+        prompt="Slow wet frost breathing of a large starved beast at rest, drawn through clenched fangs, a hoarse throat unused for centuries that rasps and catches on the inhale, misty air on the exhale. Steady, seamless loop. Not a wolf, not a dragon. No music.",
+        takes={'a': '831nvi5es9Y6HfwzdEAs', 'b': 'spCm7hEIP4ZvngRrWNTc'}),
+    "Drust_RoarWake": dict(set="drust", cls="hit", label="Drust_RoarWake (voice; his first sound)", secs=2.6, infl=0.5, loop=False,
+        prompt="A huge frost beast roars for the first time in centuries: it starts cracked and broken as if the throat tears, then opens into a full hoarse chest roar, raw and unpractised, wet with frost breath. Starved and devoted. Not a lion, not a wolf howl, not a dragon. No music.",
+        takes={'a': 'rFI4m1bsAWTWOUojLqEz', 'b': 'waIWsklSAeW6Q8waJPRD'}),
+    "Drust_RoarCrimson": dict(set="drust", cls="hit", label="Drust_RoarCrimson (voice; Transform at 45%)", secs=2.5, infl=0.5, loop=False,
+        prompt="A frost beast's second roar, lower and wetter than its first, hoarse and raw, while hard crystal grows over its body with a rising glassy ringing and creaking that swells under the roar. Not a lion, not a wolf, not a dragon. No music.",
+        takes={'a': '0ZpIt8Jqqz3zpvCofmBN', 'b': 'pH7fnNfeWuSl5YawqiTX'}),
+    "Drust_Transform": dict(set="drust", cls="hit", label="Drust_Transform (SFX; ice crack early, crimson crystal ring rising to 1.55 s)", secs=2.5, infl=0.5, loop=False,
+        prompt="Thick ice cracking sharply and splitting open to dark water underneath, then a ringing of hard crystal spreading and rising in pitch, glassy and cold, swelling to a peak and holding. No voice, no music.",
+        takes={'a': 'JPUQWGepT4Nu06XhtBP9', 'b': 'Gxrc8C8er33SEd9G1jU9'}),
+    "Drust_Huff": dict(set="drust", cls="swell", label="Drust_Huff (voice; circling, scenting)", secs=1.0, infl=0.5, loop=False,
+        prompt="A large frost beast scenting the air while circling: two or three short sharp sniffing huffs through the nose, frosty and hoarse. Close, quiet. No growl, no music.",
+        takes={'a': 'Z4zmBS5RViuCiOJI8YnZ', 'b': 'stPWQWMXYT5MaVxbp8Ud'}),
+    "Drust_Rumble": dict(set="drust", cls="swell", label="Drust_Rumble (voice; circling, chest)", secs=1.6, infl=0.5, loop=False,
+        prompt="A deep low warning rumble from the chest of a large starved beast, hoarse and raspy, slow, with frost breath in it. Not a dog growl, not a lion. No music.",
+        takes={'a': 'jG050c3QE0s0EFrlmF7P', 'b': 'kBedy9PVrFRcMpiA6ATN'}),
+    "Drust_Click": dict(set="drust", cls="swell", label="Drust_Click (voice; circling, throat)", secs=0.5, infl=0.5, loop=False,
+        prompt="A single dry clicking sound deep in the throat of a large beast, a hard wet click of the throat, low and close. No growl, no music.",
+        takes={'a': 'aFd2aHkdvn0lZ74E7TUO', 'b': 'hcN7IACfA3Wq0ASPH71k'}),
+    "Drust_Hiss": dict(set="drust", cls="hit", label="Drust_Hiss (voice; on hit)", secs=0.6, infl=0.5, loop=False,
+        prompt="A large frost beast struck hard: one choked hiss forced through clenched fangs, frosty and hoarse, cut short. Never a yelp, never a whimper. No music.",
+        takes={'a': 'CpnPUoP5nv4DzDUUHVLX', 'b': 'oJHNY8UeQ3VLYrodBUKj'}),
+    "Drust_Call": dict(set="drust", cls="swell", label="Drust_Call (voice; Death, after 1.7 s, the gentlest sound)", secs=2.0, infl=0.5, loop=False,
+        prompt="A dying great beast lying down makes one soft low call, a gentle mournful hum-like moan from a hoarse throat, calling to someone it loves, fading into a breath. Tender, quiet. Not a howl. No music.",
+        takes={'a': 'NKycnKEfqPMVt7TLXtrz', 'b': 'bWZkW8rrZ4euQui0uuAV'}),
+    "Drust_Paw": dict(set="drust", cls="steps", label="Drust_Paw (SFX; padded paws on snow, claws on ice; 4 per walk cycle)", secs=0.5, infl=0.5, loop=False,
+        prompt="One heavy padded paw of a huge beast pressing down onto packed snow with a soft crunch, and its claws clicking on ice. Single footstep. No voice, no music.",
+        takes={'a': 'btHP0EXh1X1y10Yik63O', 'b': 'hBvA9AEuXFtmUM4xOqa0', 'c': 'R0hN5QpnHbeVirxOOVKl', 'd': 's0hxAbPkLMMXez76y0Ne'}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

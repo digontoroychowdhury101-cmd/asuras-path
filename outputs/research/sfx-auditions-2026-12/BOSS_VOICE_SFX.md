@@ -14,7 +14,7 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
 |---|---|---|---|
 | Anselm, the Host (`GrandmasterShen`) | None. Wordless growls and a roar only (`ShenGrowlExhale`, `ShenFalter`, `ShenRoar`). | 17 `Shen*` keys (6 Nov, `build_shen_audio.py`), in 20 cue slots in `ShenPresentationData`: beads, bronze, breath, cloth, roar and so on. | Every slot has a stock fallback (`GithubMonsterGrowl`, `GithubWhoosh*`, `NovaVoid`, `Wind`, `Bell`). The player's Mend skill reuses `ShenBeadClick`, `ShenBowedMetal` and `ShenJadeChime`. |
 | Twin Sentinels (`TwinSentinels`) | None. | None. | Six stock keys in `TwinsPresentationData`: `AnvilHammer` ×2, `GithubHeavyImpact`, `GithubWhooshLight`, `NovaCharge`, `NovaInk`, `Stone`. |
-| Drust (`VenerableBaize`) | None. | None. | Generic hits and whooshes (`GameFeelController`). |
+| Drust (`VenerableBaize`) | None. | None. | Generic hits and whooshes (`GameFeelController`). His palette and SFX were auditioned 10 Dec (breath, two roars, transform, circling sounds, hiss, call, paws): SFX_AUDITIONS.md section 15. None is uploaded yet. |
 | Cairn (`SlumberingTitan`) | None. | None. | Generic hits and whooshes. |
 | Hester (`SovereignWu`) | None. | None. | Generic hits and whooshes. Blink auditions (gather, vanish, arrive, with P2 versions) made 10 Dec: SFX_AUDITIONS.md section 14, not uploaded. |
 | Skarn (`AzureWyrm`) | None. | None in the game. On disk, not uploaded: the 8 Dec auditions (`auditions/skarn`: wing whump and push, bolt, hiss, roar, storm bed; SFX_AUDITIONS.md section 12), and the 10 Dec `Skarn_<Cue>` set for the Wyrm chat's v2 clips (`auditions/skarn2`: 21 sounds, with the voice cues from sheet 6; section 13). | Generic hits and whooshes. |

@@ -49,6 +49,25 @@ check("BossTactics gives Pursuit Travel from its Depart", string.find(tactics, "
 check("BossAttackService caps a non-charge bound by Travel", string.find(fs.readFile("src/server/Services/BossAttackService.luau"),
 	"local limit = if attack.Kind == \"ShieldCharge\" then attack.Radius else (attack :: any).Travel", 1, true) ~= nil)
 
+-- 2b. Every Twin move that bounds (has Depart) is capped: a charge by its Radius, anything else by Travel, at about
+-- 50 studs/s for its own flight (Windup - Depart). caps2, 9 Dec: Thunder Quickstep 20, Lightning Spear Travel 20.
+for _, list in { "Zhao", "Bull" } do
+	for _, m in Attacks[list] do
+		if not m.Depart then continue end
+		local limit = if m.Kind == "ShieldCharge" then m.Radius else m.Travel
+		check(string.format("%s.%s's bound has a travel cap", list, m.Id), limit ~= nil)
+		if limit then
+			local speed = limit / (m.Windup - m.Depart)
+			check(string.format("%s.%s flies at no more than about 50 studs/s (%.1f)", list, m.Id, speed), speed <= SPEED)
+			local far = 0
+			for d = 1, 140 do far = math.max(far, travelled(d, limit)) end
+			check(string.format("%s.%s never bounds past its %d-stud cap", list, m.Id, limit), far <= limit + 1e-6, far)
+		end
+	end
+end
+check("Thunder Quickstep's Radius is 20", find(Attacks.Zhao, "ThunderQuickstep").Radius == 20)
+check("Lightning Spear's Travel is 20", find(Attacks.Zhao, "LightningSpear").Travel == 20)
+
 -- 3. Beyond the cap he still closes. Pursuit keeps its trigger, closer.Range, so a target left past it fires Pursuit
 -- again; nearer than that the AI walks in. Either way he never freezes short.
 check("Pursuit still triggers on the far target", string.find(tactics,
