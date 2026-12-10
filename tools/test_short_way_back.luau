@@ -89,8 +89,9 @@ local function runSeconds(d: number): number
 	end
 	return t
 end
--- Play walk, 11 Dec 2026 07:34 (v580 + 7324a21b, one player, sprint held with stamina): seconds from the altar to first contact.
-local PLAY = { GraveRobberCaptain = 24.9, DeserterQuartermaster = 28.5, TollCaptain = 38.9 }
+-- Play walk, 11 Dec 2026 08:22 (v580 + f3dccae8, one player, sprint held with stamina, CPU 68-76%): seconds from the altar until
+-- one of the camp's own foes turns Alert. The toll row is the slowest of three runs (38.4, 38.2, 38.4 s).
+local PLAY = { GraveRobberCaptain = 24.1, DeserterQuartermaster = 27.5, TollCaptain = 38.4 }
 local function roadOf(key: string)
 	for _, r in terrain.Roads do
 		if r.A .. ">" .. r.B == key then return r end
