@@ -99,3 +99,72 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
 **Not included:** Anselm and the Host, the Twins' looks beyond Voss and the Bulwark, the Hollow-Bell Warden, and the swipe, hit-layer and Blood Moon sets (those are separate asks).
 
 **agy ranking of the held sets (§13 Skarn v2, §14 Hester's blink, §15 Drust, §16 Cairn's footfalls):** not done. agy needs a fresh Google sign-in, which only the creator can do; on 11 Dec at 03:25 both runs stopped at its login prompt. The briefs are ready, so the runs start again once it is signed in. The 8 Dec Skarn set (§12) is superseded by §13 and will not be ranked.
+
+## 5. Voice-playback cue list: which line plays on which beat, and who wires it (11 Dec 2026)
+
+This is for Combat Systems and the boss owners, so the lines can be wired the moment they exist. Hooks were read from the code at d9bcea92.
+
+**How a line plays.**
+- Use `Audio.play(key, bossRoot, gain, false, 1, "ClipLength")` from the boss's root, the same way `GameFeelController.luau:168` plays `Bark_Monk_Sighted`.
+- Spoken keys start with `Voice_`, so `SpatialAudio.luau:105` gives them the dialogue treatment.
+- The wordless vocal keys (`Drust_*`, `Skarn_*`, the Bulwark's breaths) are plain SFX keys.
+- One line at a time per boss: a new line stops that boss's previous one.
+
+**Where the beats come from.** Every cue already reaches the client.
+
+| Beat | Cue or event | File and line that handles it today |
+|---|---|---|
+| Intro | `BossIntro` | `InterfaceController.luau` `OnCue`, about line 1293 (sets `BossId`, starts the music) |
+| Phase change | `BossPhase` / `BossEnrage` (`data.phase`, and `data.survivor` for the Twins) | `InterfaceController.luau`, about line 1308 |
+| Partner falls (Twins) | `BossFinish` with `data.with` (`BossDuo.luau:58`) | `InterfaceController.luau`, about line 1314; the oath shot is in `EncounterHandoffController.luau` |
+| Ankle break (Cairn) | `BossKneel` (`BossTactics.luau:65`) | `InterfaceController.luau`, about line 1316 (today only a toast) |
+| Hit taken | the `Hit` / `CounterHit` / `Armored` event on a boss target | `GameFeelController.luau` `OnEvent`, line 182 |
+| Defeat | `BossDefeated` | `InterfaceController.luau`, about line 1320 |
+| Victory over the player | `BossReset` (`WorldService.luau:1211`, the no-victory branch) | `InterfaceController.luau`, about line 1355 |
+| Taunt | **no hook exists** | Proposed: a `BossTaunt` cue from `BossTactics.luau` (Combat Systems), sent when the boss is in recovery or circling, never during a telegraph, at most once every 15 s. |
+
+`BossReset` carries no reason, so it fires for a party wipe and for any other non-victory end. To keep the victory line off a plain reset, the cue needs a `wipe = true` field. That is Combat Systems' call.
+
+**The cue list.** Speakers' lines are the sheets' exact words. A `/` separates alternates picked at random.
+
+| Boss | Beat | Key(s) | Text or sound |
+|---|---|---|---|
+| Cairn | Intro | `Voice_Cairn_Intro` | "The bowls are set." |
+| Cairn | Ankle break (`BossKneel`) | `Voice_Cairn_Kneel` | "Sit. Yes." |
+| Cairn | Taunt | `Voice_Cairn_Taunt1` / `2` / `3` | "Someone is late to table." / "Quiet. The others sleep." / "Eat." |
+| Cairn | Hit | `Cairn_HitGroan` | Stone grind and a sleeper's groan |
+| Cairn | Defeat | `Cairn_WakingBreath` | One waking breath, no words |
+| Cairn | Victory | `Voice_Cairn_Victory` | "Sleep, then." |
+| Voss + Bulwark | Intro | `Voice_Voss_Intro` + `Voice_Bulwark_Intro`, on the same frame | "The gate is kept." in unison, Voss a beat clearer |
+| Voss | Falls first (`BossFinish`, victim Voss) | `Voice_Voss_Fall` | "Bulwark. Take it up." |
+| Bulwark | Falls first (`BossFinish`, victim Bulwark) | `Bulwark_FurnaceOut` | One long furnace breath, going out |
+| Voss | Oath as survivor (`BossPhase`, `survivor` Voss) | `Voice_Voss_Oath` | "The second takes it up." |
+| Bulwark | Oath as survivor (`BossPhase`, `survivor` Bulwark) | `Voice_Bulwark_Oath` | "Takes it up." (his only words) |
+| Voss | Taunt | `Voice_Voss_Taunt1` / `2` / `3` | "Stand where I can see you." / "Two posts. One watch." / "Bulwark. Close." (Taunt3 is answered by `Bulwark_ShieldBite` 0.4 s later, no words) |
+| Voss / Bulwark | Hit | `Voice_Voss_Hit` / `Bulwark_HelmSnort` | "Hah." / a snort through the helm with an iron ring |
+| Survivor | Defeat | none | The survivor's own death is silent |
+| Voss / Bulwark | Victory | `Voice_Voss_Victory` if Voss stands, else `Bulwark_ChainDrag` | "Gate stands." / the maul's chain dragged once |
+| Hester | Intro | `Voice_Hester_Intro` | "You came by no star." |
+| Hester | Phase (`BossPhase` 2) | `Voice_Hester_Phase` | "Still dark." |
+| Hester | Taunt | `Voice_Hester_Taunt1` / `2` / `3` | "I hear where you will be." / "The dark is not empty." / "Count your steps. I count them." |
+| Hester | Hit | `Hester_HitBreath` (phase 1) / `Hester_HitHiss` (phase 2) | A sharp intake of breath / a hiss under the bloodflame |
+| Hester | Defeat | `Voice_Hester_Defeat` | "There. Do you see them?" |
+| Hester | Victory | `Voice_Hester_Victory` | "Another the sky forgot." |
+| Drust | Intro | `Drust_RoarWake` | The cracked first roar (held, §15) |
+| Drust | Phase (45%) | `Drust_RoarCrimson` | The lower, wetter roar (held) |
+| Drust | Taunt | `Drust_Huff` / `Drust_Rumble` / `Drust_Click` | Scenting huff, chest rumble, throat click (held) |
+| Drust | Hit | `Drust_Hiss` | A choked hiss (held) |
+| Drust | Defeat | `Drust_Call` | One soft call to the sister (held) |
+| Drust | Victory | `Drust_Breath` | He turns back to her and breathes (held) |
+| Skarn | Roar, breath, posture, death | `Skarn_<Cue>` | Already clip-marker driven in `WyrmSoundPlayer.luau`; nothing new to wire |
+| Skarn | Hit | `Skarn_HitGrunt` | Wire in `GameFeelController` unless the Wyrm chat already plays it from a clip |
+| Skarn | Taunt | `Skarn_Rumble` / `Skarn_RainSteam` | Low throat thunder / rain steam off his back |
+| Skarn | Before Descending Thunder | `Skarn_AntlerStatic` | On that move's `Telegraph` cue, in `WyrmSoundPlayer` or `WyrmEffects` |
+| Skarn | Victory | `Skarn_StormFall` | The storm wind rises and drops to nothing |
+
+**Suggested wiring:**
+- **Keys:** one shared table, `BossVoiceCues`, maps boss id to beat to keys. Register the keys in `PresentationAssets.luau` the same way as `Bark_Monk_*`.
+- **Who calls it:** `InterfaceController.OnCue` and `GameFeelController.OnEvent` look up the key and play it. Nothing plays until a key has an asset id (`Audio.id(key) ~= ""`), so the table can land before the uploads.
+- **Test:** each boss id resolves every beat in its row to keys that exist in the registry.
+
+**Voice Design rate:** not measured. The connector's guides and model schemas give no price. Its free `estimate_only` speech check fails from this client, because the flag goes through as text and the server wants a true/false value. The only other way to learn the rate is to run a design, which spends credits. The 300 credits per voice in §4 remains an estimate. A measurement could come later from one real design: read usage before and after.
