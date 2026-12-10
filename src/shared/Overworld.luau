@@ -102,6 +102,10 @@ Overworld.Altars = {
 	-- the gravedigger, facing the court door. A new id, additive only. It is not on LongRoute, so the tracker never sends anyone here.
 	Altar_OssuaryForecourt = altar("Altar_OssuaryForecourt", "Ossuary Forecourt", "Snowfields", -2190, 373, -4766, 248, { -2150, -4750 }),
 	Altar_MountainRefuge = altar("Altar_MountainRefuge", "Mountain Refuge", "MountainAscent", -7750, 1000, -6500, 0, { -7750, -6540 }),
+	-- Expansion M1-08: the short way back to the grave-robber camp and the deserter post, each about 23 s at run speed along
+	-- the canyon road (test_short_way_back). A new id, additive only, on a shoulder 47 studs off that road; its pad levels the
+	-- 2.7-stud fall the ground had there.
+	Altar_CanyonShoulder = altar("Altar_CanyonShoulder", "Canyon Shoulder", "MountainAscent", -8710, 266.5, -4360, 62, { -8737, -4374 }),
 }
 
 -- Retired altars stay in saved unlockedAltars; an activeAltar pointing at one respawns at the glade.
@@ -865,6 +869,7 @@ Overworld.Nodes = {
 	-- The gate terrace, where the S1 road passes the head of the processional way, and the forecourt altar at its foot.
 	S1_GateTerrace = node("junction", "Snowfields", "S1", -2600, 410, -4690),
 	Altar_OssuaryForecourt = node("altar", "Snowfields", "S1", -2190, 373, -4766),
+	Altar_CanyonShoulder = node("altar", "MountainAscent", "M1", -8710, 266.5, -4360),
 	S3_Watchpost = node("subarea", "Snowfields", "S3", -3500, 820, -7300),
 	S4_LakeMargin = node("subarea", "Snowfields", "S4", -4400, 540, -5800),
 	S5_WhitePass = node("subarea", "Snowfields", "S5", -5500, 900, -6800),
@@ -944,6 +949,9 @@ Overworld.Edges = {
 	edge("Altar_BambooShrine", "S1_GateTerrace", "optional", 1250, "Snowfields"),
 	edge("S1_GateTerrace", "S1_HeadwaterGorge", "optional", 460, "Snowfields"),
 	edge("S1_GateTerrace", "Altar_OssuaryForecourt", "optional", 420, "Snowfields"),
+	-- M1-08: a graph stub with no road of its own; the walk runs on the canyon road (B5_Canyon>M1_PassFoot), 549 studs from
+	-- B5_Canyon to the point 47 studs below the altar, so the edge is overlaid.
+	edge("B5_Canyon", "Altar_CanyonShoulder", "optional", 600, "MountainAscent"),
 	edge("S1_HeadwaterGorge", "Altar_SnowRefuge", "main", 1550, "Snowfields"),
 	edge("Altar_SnowRefuge", "S5_WhitePass", "main", 2400, "Snowfields"),
 	edge("S5_WhitePass", "M1_WhitePassFoot", "main", 450, "Snowfields"),
@@ -1179,7 +1187,11 @@ Overworld.TerrainDef = {
 	-- Edges over ground built by something else: no road is graded and no trail calms the hills. The terrace edges run on the
 	-- S1 road (which passes through the terrace), and the way edge on Frostmere's processional way. The forecourt altar stands
 	-- on the Forecourt pad, so it gets no altar pad of its own.
-	Overlaid = { ["Altar_BambooShrine>S1_GateTerrace"] = true, ["S1_GateTerrace>S1_HeadwaterGorge"] = true, ["S1_GateTerrace>Altar_OssuaryForecourt"] = true },
+	Overlaid = { ["Altar_BambooShrine>S1_GateTerrace"] = true, ["S1_GateTerrace>S1_HeadwaterGorge"] = true, ["S1_GateTerrace>Altar_OssuaryForecourt"] = true,
+		["B5_Canyon>Altar_CanyonShoulder"] = true },
+	-- Nodes that keep their altar pad but pin no terrain: a pin moves the whole inverse-distance surface, and with it every
+	-- written Y in the world. The pad alone flattens the altar's ground.
+	Unpinned = { Altar_CanyonShoulder = true },
 	-- Nodes reached by scramble, not road: the viewpoint is 250 studs above the main road 100 studs away.
 	Scramble = { M3_Viewpoint = true },
 	-- Pseudo-nodes pinning the lake basin by the gateway glade (the only open water on the surface).
@@ -1472,7 +1484,7 @@ local function data(): any
 	local liftOf: { [string]: number } = {}
 	for _, l in def.GroundLifts do liftOf[l.To] = l.Rise end
 	for id, n in Overworld.Nodes do
-		if not def.Underground[id] and not def.RoadOnly[id] then
+		if not def.Underground[id] and not def.RoadOnly[id] and not def.Unpinned[id] then
 			table.insert(px, n.Position.X); table.insert(pz, n.Position.Z); table.insert(py, n.Position.Y - (liftOf[id] or 0))
 		end
 	end

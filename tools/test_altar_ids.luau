@@ -45,7 +45,7 @@ for _, id in { "Altar_SanctuaryBonfire", "Altar_MonasteryGate", "Altar_Desecrate
 end
 
 -- 4. Additive only: the live set is the old set plus the new ids below, and no new id shadows an old or retired one.
-local NEW = { Altar_OssuaryForecourt = "Snowfields" }
+local NEW = { Altar_OssuaryForecourt = "Snowfields", Altar_CanyonShoulder = "MountainAscent" } -- M1-08: test_short_way_back
 local count = 0
 for id, a in O.Altars do
 	count += 1

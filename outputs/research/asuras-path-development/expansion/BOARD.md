@@ -589,7 +589,7 @@ First the system, then the grave robbers and bandits the creator asked for, then
 - **Evidence:**
 
 ### M1-08 · A short way back to each new arena
-- **Status:** Ready
+- **Status:** Built offline (11 Dec 2026); verify_all SUCCESS 05:33. Owed: the Play walk from each altar (Studio lane), then Verified.
 - **Creator:**
 - **Size:** S · **Depends on:** M1-03, M1-04, M1-05 · **Design:** EX-04
 - **Files:** placement data in `Overworld.luau`; new `tools/test_short_way_back.luau`.
@@ -600,6 +600,10 @@ First the system, then the grave robbers and bandits the creator asked for, then
   3. The test checks that no existing altar id or position changed.
 - **Boundaries:** existing altar ids and positions stay as they are.
 - **Evidence:**
+  - New altar `Altar_CanyonShoulder` ("Canyon Shoulder", MountainAscent M1) at (-8710, 266.5, -4360), 47 studs off the B5_Canyon>M1_PassFoot road. Run-speed walk (33.6 studs/s) along the graded road plus straight legs checked for 30-degree slopes: grave-robber camp 22.2 s, deserter post 24.0 s (were 71 s and 58 s from Basin Cistern and Mountain Refuge); toll camp 33.6 s from Basin Cistern, unchanged.
+  - The altar pins no terrain (`TerrainDef.Unpinned`): its pad moves 16 grid samples beside it by up to 3.87 studs and nothing else (test_vesperhold_massing re-baselined, -2.2 on the sum; the old sum still matched before the pad). `tools/test_short_way_back.luau` 43/0 also pins every old altar id, placement and exit.
+  - Acceptance 2: not applicable, no shortcut shipped. Every arena is inside 40 s by road, so a gate would shorten nothing. If the creator wants the gate or ladder anyway, this card goes to Rework.
+  - Sonnet judge: Built-pending-Play; its pin-proof and edge-comment notes applied. Not checked: the altar's look and facing (yaw 62) in Studio.
 
 ### M1-09 · Vow beads
 - **Status:** Verified (3 Dec 2026), commit 87561cb, Development v222.

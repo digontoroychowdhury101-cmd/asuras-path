@@ -80,7 +80,7 @@ local all = {}
 for id in O.Altars do all[id] = true end
 for id in O.RetiredAltars do all[id] = true end
 local listed = W.discoveredAltars(all, O.Altars, O.RetiredAltars)
-check("every active altar listed once", #listed == 10)
+check("every active altar listed once", #listed == 11)
 local seen = {}
 for _, altar in listed do
 	check("listed altar is not retired: " .. altar.Id, O.RetiredAltars[altar.Id] == nil)
