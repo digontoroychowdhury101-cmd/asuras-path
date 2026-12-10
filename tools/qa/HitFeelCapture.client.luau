@@ -43,18 +43,23 @@ local PROFILES = {
 }
 local feedbackModule = scripts:WaitForChild("AsurasPath"):WaitForChild("Controllers"):WaitForChild("CombatFeedback")
 local Feedback = require(feedbackModule)
+local GameFeel = require(feedbackModule.Parent:WaitForChild("GameFeelController"))
 local holds, lastKind = {}, {}
-local baseEvent, baseHitStop = Feedback.Event, Feedback.HitStop
-Feedback.Event = function(self, event, direction)
+local baseEvent, baseHitStop, baseOnEvent = Feedback.Event, Feedback.HitStop, GameFeel.OnEvent
+-- GameFeel's instance looks OnEvent up on this table at each call, so the kind is known before its contact hold runs.
+GameFeel.OnEvent = function(self, event)
 	local source = self.State:Get(event.Source)
-	if source then lastKind[source.Model] = { Kind = event.Kind, At = os.clock() } end
+	if source and (event.Kind == "Hit" or event.Kind == "CounterHit") then lastKind[source.Model] = { Kind = event.Kind, At = os.clock() } end
+	return baseOnEvent(self, event)
+end
+Feedback.Event = function(self, event, direction)
 	self.QA_Kind = event.Kind
 	local hold = baseEvent(self, event, direction)
 	self.QA_Kind = nil
 	return hold
 end
 -- Keyed on the caller, never on the number: a pair key is CombatFeedback.Event's own hold (its kind is the event's);
--- no pair is GameFeelController's attacker contact hold (a fixed 0.04 on mainline), whose kind is the attacker's latest event.
+-- no pair is GameFeelController's attacker contact hold (a fixed 0.04 on mainline; Hit or CounterHit), whose kind is that attacker's latest event.
 Feedback.HitStop = function(self, models, duration, pair)
 	local profileName = RS:GetAttribute("HitFeelQA_Profile")
 	local profile = PROFILES[profileName or ""]
