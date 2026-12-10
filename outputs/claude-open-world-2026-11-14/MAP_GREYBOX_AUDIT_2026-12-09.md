@@ -281,10 +281,36 @@ From 250 studs along its road, each fix reads as a mass on the skyline or the sh
 
 **For the art pass (orchestrator, 9 Dec):** the beacon reads thin from the roads too, like the cairn at 600 studs. That is fine for a greybox. A marker meant to be read from far away needs mass (a broad crown, a fire cage, a banner), not only height.
 
+## Item 3: the Studio stills and the forest recount (10 Dec, 14:40 to 14:56)
+
+Development place, Play memory, nothing saved. The camera was scripted at player eye height (ground + 9), with the HUD off and the character parked behind the lens and drawn hidden. Snowfields and the forest were at night in this session. Setting the server clock had no effect, so the stills show what a player sees at that hour.
+
+![Arch axis to the Ossuary tower, no character](captures/map-greybox-fixes/studio/it3_arch_axis_to_ossuary_tower.jpg)
+
+**Arch axis.** The camera stands 72 studs west of the arch on its real axis (Z -4720; the 9 Dec shot used -4690), looking east to the tower 856 studs away. With the character gone, the arch frames the whole 343-stud tower inside the passage, and the stair, the forecourt and the two porch lights read at its foot. The 9 Dec reading stands: the tower needs no change. The lantern glow now reads as warm points at the base; the bell crown does not read at night.
+
+![Bamboo Shrine, south-east toward Frostmere](captures/map-greybox-fixes/studio/it3_bambooshrine_to_frostmere.jpg)
+
+**Bamboo Shrine.** The road climbs south-east between grass banks to Vesperhold's spires. There is no bamboo, no tree and no shrine dressing in sight, and the Ossuary tower is hidden behind the hill. This matches vantage 2 in the greybox: the forest's south half is bare in the game too.
+
+![Gateway Glade with real tree crowns](captures/map-greybox-fixes/studio/it3_glade_real_crowns.jpg)
+
+**Gateway Glade.** With the real crowns, the glade reads as a framed path, not a wall. Canopy overhead, gaps between the trunks, and the torii and two lanterns lead the eye down the road. The greybox's tree boxes (bounding boxes, not crowns) overstated the enclosure, as section 4 warned.
+
+**Forest recount.** With a player standing in the Bellwood centre (-2600, -3200) for 30 s, the server's objects inside the Forest region's bounds were counted, by container:
+
+| Container | Objects | What it is |
+|---|---|---|
+| Map_Overworld.Forest | 2,292 | The Bellwood landmark's own loose parts (vein, glowstone, iris and temple-tree parts) plus the six forest landmarks. These are the landmarks, not dressing. |
+| AsurasPath, TitanUnderhall, AsuraArenaLighting, JadeCataclysm | 253 | Altars, the Underhall, arena lights, the Jade Cataclysm set |
+| SliceDressing | 82 | The Glade to Bell Terrace slice |
+| BiomeDressing | 0 | Its regions are Golden Ravine, Arid Basin, Snowfields and Mountain Ascent. The forest is not one of them. |
+
+So no forest dressing exists outside the slice, in the data or in the game. The audit's count of the forest's empty cells stands, and rerunning `tools/map_audit.py` on the same data gives the same numbers (291 empty route cells, longest empty run 36 s). The Bellwood centre and the Bamboo Shrine road need forest dressing (BiomeDressing has no Forest biome yet). That is a scope question for the creator, not a greybox fix.
+
 ## After the reset (19:00, 9 Dec)
 
-- Reshoot the arch axis with Studio focused and the character out of the lens. Add a Studio still from the Bamboo Shrine and the Glade view with real tree crowns.
-- Count the forest dressing outside the slice, then rerun `tools/map_audit.py`.
+- Done 10 Dec (item 3 above): the arch reshoot, the Bamboo Shrine and Glade stills, and the forest recount.
 - The Underhall lights (next loop item). The Titan is not in `World.Bosses`, so `ArenaLighting` never lights the hall. Its floor rule (centre minus 20) would also put the braziers at Y 142, under the 154 floor. Planned lights, built with the Underhall in `OverworldService`:
   - a spotlight down the oculus onto the dais
   - eight warm wall sconces at floor +14
