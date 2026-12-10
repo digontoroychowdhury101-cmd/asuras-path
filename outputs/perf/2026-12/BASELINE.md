@@ -12,6 +12,21 @@ Lag pass (perf-lag session, started by the orchestrator), 7 to 8 December 2026 A
   - `.scratch/asuras-open-world/issues/18-performance-budget.md`.
 - **Fixes and retests** go in `FIXES.md`.
 
+## The bar (creator, 10 Dec 2026)
+
+"Every scene must at a minimum be 60fps if not 120fps."
+- **Floor:** a 16.6 ms frame.
+- **Aim:** 8.3 ms.
+- Studio caps at 60 (16.6 ms), so the cap proves the floor only. Judge the 120 aim by the uncapped render cost,
+  `Stats.RenderCPUFrameTime` and `RenderGPUFrameTime`, which are read only.
+- **Twins court (10 Dec, `runs/1p-studio-2026-12-10-twins-lag.md`):**
+  - 60 fps in every condition.
+  - Fight render CPU 5.3 ms p50 and 6.6 p95; GPU 3.2 ms p50 and 4.0 p95.
+  - The Twins' meshes (the Bull's 504k plus Voss's 22k triangles) cost about 0.9 ms of GPU.
+- **Bellwood textures (10 Dec, `runs/1p-studio-2026-12-10-bellwood-textures.md`):** 753 of 865 preloaded maps failed in one
+  burst and stay white until re-requested.
+- The scene sweep against both budgets is next.
+
 ## What this decides (short version)
 
 Steady play is smooth: in every settled phase the median frame is 16.6 to 17.0 ms and p95 is 18 to 19 ms, close to 60 fps.
@@ -50,6 +65,11 @@ memory. Use them to rank causes, not as what a player sees.
     per second, page faults, committed GB, and Studio's resident and private MB.
   - **Line the spikes up against bursts** in pages/s.
   - **Report available MB and pages/s with the numbers.**
+- **Studio out of the foreground renders at 15 fps.** Its signature is frames of exactly 66.6 ms (4 x 16.6) with
+  `RenderGPUFrameTime` 0.
+  - Another chat's computer-use can take the foreground at any time.
+  - On 10 Dec this throttle made two Twins runs read 12 to 15 fps that the game does not have.
+  - Keep Studio in front, and drop any row with GPU time 0.
 - **Two-player Studio here is functional evidence only:** replication, outcomes, ownership. Label it paging-bound.
   - With two players, terrain generation took 585 s in the Titan's rerun, against 41 to 45 s single-client.
   - Two-player performance numbers come from real devices.
