@@ -84,6 +84,12 @@ Also seen as a search snippet only: [2128851679630053634](https://x.com/0xKense1
 **Redraw a messy sketch first.** A rough sketch is redrawn into three clean views before modelling. Only what the views show clearly survives.
 - Source: S20.
 
+**A depth guide from the plate (ours, from the creator's "Depth Method" video, 10 Dec 2026).** Run Depth Anything V2 **Small** (Apache-2.0; section 13) on each creator plate with `tools/modeling/depth_guide.py PLATE OUT_DIR [--mask MASK.npy]`. It writes `plate_depth.png` and `.npy` (lighter = closer) at the plate's exact size and the guide's edge offset against the plate's own edges (median and p90, in px).
+- Why: outline and size come from the silhouette and the parts list; neither says what stands out. The guide adds relative depth.
+- It adds to the views and never replaces side and back views (the "three or four views" rule stands).
+- Its limits (pilot, 10 Dec): it carries a ground prior (the lower part of a face reads nearer by up to 0.07 of its range), and shallow carving shows at only 1–2% of its range. Read shallow relief from a 12 px high-pass of the guide and from the plate by eye, not from the raw map.
+- Source: `docs/reference/creator-videos-2026-12-10/01_models.md`; pilot in `work/depth-pilot/`.
+
 ## 3. Numbers before geometry
 
 **Write a parts list first.** Before any mesh, list every part with its start and end along the length, its height, width, colour and parent. Check that list by eye.
@@ -98,6 +104,15 @@ Also seen as a search snippet only: [2128851679630053634](https://x.com/0xKense1
 
 **Fix the standing rules once.** Units in metres, origin at the base centre, a fixed forward axis, a triangle budget, a material cap, the bevel width, and the render size and view for checks. Write them once in the project rules, not in every prompt.
 - Source: S1 step 04, S3 step 02.
+
+**Relief calls and depth gates (ours; provisional until five plates are scored, orchestrator ruling 10 Dec 2026).** Each part in the parts list gets a call, raised, recessed or flush, and says which parts sit in front of which; check every call against the plate by eye, because painted highlights fool the depth model. Then score the build at the fitted plate camera: `tools/modeling/zpass_raycast.py` (Z pass by ray-cast, NaN = miss) and `tools/modeling/compare_depth.py PLATE GUIDE.npy OURS_Z.npy MASK.npy SHEET.jpg --regions R.json --pairs P.json` (sheet: plate | guide | ours | rank difference). The gates:
+1. Silhouette IoU ≥ 0.85 at the fitted camera: enforced; necessary, not sufficient. The Storm Crown gate passed at 0.88 with its near and far piers swapped and its stair running through the passage instead of standing out front.
+2. Depth rank (Spearman rho, inside plate mask ∩ our hits): ≥ 0.75 passes; < 0.5 is a hard fail; 0.5–0.75 passes only with a written reason per region on the sheet. Target 0.80. Enforced only when the camera is fitted (IoU ≥ 0.85) and the guide is usable (3); otherwise advisory.
+3. Guide usability: median edge offset ≤ 3 px, p90 reported beside it. Above 3 px the guide gives coarse ordering only and rho is advisory. Pilot: gate 3.0 / 18.7 px, Bellwood 1.0 / 5.0 px.
+4. Relief calls: zero mismatches, counted only where the guide calls raised or sunk; a flat guide call is unscored, and shallow carving is judged by eye from the plate and the high-pass sheet.
+5. Near/far pairs: for named pairs (left pier and right pier, stair and lintel) the nearer in the guide must be the nearer in ours. Zero reversed pairs, counted only where the guide separates the pair by at least 0.10 of its range (the pilot's same-face noise reached 0.07, Bellwood's near-symmetric guardians 0.12; real separations ran 0.21 to 0.53).
+- None of this replaces the matched-camera side-by-side the creator sees: these gates decide whether a model is ready to be shown.
+- Pilot (10 Dec): Storm Crown gate rho −0.57, 2 relief mismatches, 1 reversed pair (stair and lintel), at IoU 0.88; Bellwood rho 0.858 advisory (camera not fitted).
 
 ## 4. Build in small steps, then check by numbers
 
@@ -364,6 +379,9 @@ Checked on 5 December 2026. Repository licences come from GitHub's licence field
 | [Instant Meshes](https://github.com/wjakob/instant-meshes) | Quad remeshing. | BSD-style licence file | Allowed once the licence text is read in full. |
 | [Dem Bones](https://github.com/electronicarts/dem-bones) | Bones and weights from example poses. | BSD-3-Clause | Allowed. |
 | [OpenCV](https://github.com/opencv/opencv) | Image maths; he uses it for silhouette scoring. | Apache-2.0 | Allowed; NumPy alone also works. |
+| [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2) code | Monocular depth from one image; the depth guide in creator-videos 01_models.md. | Apache-2.0 (GitHub licence field and README, checked 10 Dec 2026) | Allowed. |
+| [Depth-Anything-V2-Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small) weights: `depth_anything_v2_vits.pth`, 99.2 MB, or the transformers copy [-Small-hf](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf) `model.safetensors`, 99.2 MB | The only checkpoint we may use. | Apache-2.0 (model card and README, checked 10 Dec 2026) | **Allowed.** The creator's yes, 10 Dec 2026: "Yes, download". The -hf copy is in `work/models/depth-anything-v2-small-hf`, run with torch 2.15.0 and transformers 5.27.0 in `work/.venv`. |
+| [Depth-Anything-V2-Base](https://huggingface.co/depth-anything/Depth-Anything-V2-Base), [-Large](https://huggingface.co/depth-anything/Depth-Anything-V2-Large) and Giant weights, and the Metric fine-tunes built on them | Larger checkpoints (Giant not yet released). | CC-BY-NC-4.0 (model cards and README, checked 10 Dec 2026) | **Not allowed** (NC). |
 | [rin-23 Robust Skin Weights Transfer](https://github.com/rin-23/RobustSkinWeightsTransferCode) | Original code behind the weight-transfer add-on. | MIT | Allowed as the permissive route. |
 | [Robust Weight Transfer add-on](https://github.com/sentfromspacevr/robust-weight-transfer) | One-click weight transfer, armpits and crotch included. | GPL-3.0 | GPL tool (see above). |
 | [Blender MCP, ahujasid](https://github.com/ahujasid/blender-mcp) | Claude drives Blender. | GPL-3.0 | GPL tool. |
@@ -427,6 +445,8 @@ Run on every model, before export. Our rules win where they differ.
 4. Rules fixed: metres, origin at the base centre, forward axis, sub-mesh budget under 18–20k triangles, bevel rule, 2048 maps.
 5. One part per script and session. Check render at 768 px beside the reference. Three fix rounds at most, then report.
 6. Silhouette score per matched view, 0.85 or better. Keep a round only if it improves.
+6a. Depth guide on each plate (median edge offset ≤ 3 px for rho to count) and a relief call per part, checked by eye.
+6b. Depth gates at the fitted plate camera (section 3, provisional): rho ≥ 0.75 (< 0.5 fails, between needs a reason per region), zero relief mismatches where the guide calls raised or sunk, zero reversed near/far pairs past the 0.10 margin.
 7. Assembly numbers: zero gap to each parent, bounding size against the parts list, triangle count per sub-mesh.
 8. Cleanup: transforms applied, merge by distance, loose parts counted, normals consistent, no zero-length normals, no holes, no z-fighting. Hard parts (visors, claws, trims) kept as their own objects. Colours checked against the reference.
 9. Thin parts, lettering and long objects built in code.
