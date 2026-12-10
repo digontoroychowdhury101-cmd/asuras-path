@@ -95,6 +95,8 @@ The greybox draws piers and a flat deck; the arches themselves are not drawn. On
 
 **Levels.** Decks are level within a run. The water drops only inside towers: main line 420, 376, 272, 206; leat 360, 310, 256, 202; Rim branch 484, 448, 418. No sloped deck, no drawn water. Assumption: a real gradient within a run is not modelled.
 
+**Tower inlets (art note, orchestrator ruling 11 Dec).** A run's deck ends at a tower face, because the water drops only inside towers. The two ends a player can walk to are The Fall at 376 and the Rim Tower at 418. Each of those faces, and each tower face a deck runs into, needs an inlet arch at deck level, cut over the channel, so that the end reads as where the water goes in, not as a wall someone forgot. The greybox draws no inlets.
+
 **Tallest pier.** Ravine arcade at (-8135, -2994), lowest ground under the pier 62 (67 at its centre, as in the node table): the pier's own top is 118 above the ground on its downhill side, the deck's underside 130, the deck's top 142. Tallest tower: E5 Bank Tower, 114 above its foot (120 with its cap).
 
 **Road crossings.**
@@ -1013,7 +1015,7 @@ Development place v580; Studio's scripts matched HEAD 78f66da1, which carries th
   - **E0_ScarpSouth** ends against The Fall's drop tower, which stands 8 studs above the deck. This is the end of the walk.
   - **E0_RimE** ends against the Rim Tower, which stands 6 studs above the deck (its cap is 12). This is the end of the walk.
   - **E10_PassFootArch#3**: the arch's 44 × 10 × 22 upper block (Block4, top 370) sits on the 360 leat deck. A walker on the leat stops 14 studs in, so the leat cannot be walked across the road arch.
-  - **E0_RavineArcade#19**, the lower tier at 142–152: piers 1, 5 and 6 run through it to the upper deck and fill its full 26-stud width. It is three 38-stud bays, not one deck. A walker stops at each pier face, and the test's start point fell inside pier 5.
+  - **E0_RavineArcade#19**, the lower tier at 142–152: piers 1, 5 and 6 run through it to the upper deck and fill its full 26-stud width. Its two ends lie inside piers 5 and 6, so it is two open 38-stud bays either side of pier 1, not one deck. A walker stops at each pier face, and the test's start point fell inside pier 5.
 
 **The road-to-stop climbs: both reached, no stall.** The walker starts on the road and ends 22 studs short of the stop's origin, outside the building.
 - **E3_DivideHouse**: 125 studs, 7.1 s, climbing 48.8 studs. The steepest quarter-second step is about 40°.
