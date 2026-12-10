@@ -799,3 +799,49 @@ agy says the three whooshes read as three distinct weights of one family. A slig
 - BoltStrike uses take b only.
 
 **Section 19 follow-up (11 Dec): the Recede re-cut.** `BloodMoonRecede_pick.ogg` is take a with its near-silent first 0.16 s trimmed. It keeps the rise and the liquid close at 1.5 s, and is 1.60 s long. The automatic processing had cut it to 0.97 s. It sits at -26.9 LUFS, because the close's peak is held to -6 dBTP. It replaces take a in the Blood Moon upload batch. agy has not heard it: agy's sign-in had expired.
+
+## 22. agy's ear pass on the held boss sets (11 Dec 2026)
+
+agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's blink, Drust, Cairn's footfalls, 41 takes). Its full notes are in `agy/2026-12-11_bossB_skarn.md` and `agy/2026-12-11_bossA_drust_wu_cairn.md`.
+
+**How picks were decided.** The measured pick stays when agy calls it usable. It changes when agy finds a fault in it that the other take doesn't have, unless the measured pick was chosen for timing that the other take lacks. In that case the pick stays and gets the edit agy names.
+
+**Picks that change:**
+
+| Cue | Was | Now | agy's reason |
+|---|---|---|---|
+| Skarn Roar | a | **b**, with edit | a opens as a stock dragon roar (agy: regenerate). b's metal grind is better. Edit: a short thunder lead-in, and cut 600 Hz–1.5 kHz. A regenerated take after the creator's answer is the better fix. |
+| Skarn ChainGrind | b | **a** | b has a harsh high screech. This disagrees with the measured centroid (b 2.7 kHz, a 4.6 kHz); the ear wins. |
+| Skarn ThunderRing | b | **a** | b ends on a gong-like ring, the exact risk §13 flagged. a ends in a dark iron ring. |
+| Skarn BreathInhale | b | **a** | b rasps in the upper mids. agy hears a as a deep draw, not hiss. |
+| Skarn WingBeat | a, c, b_phone | **a, c** | agy hears every `_phone` file as thin and boxy. Two variants are enough. c gets a 2–4 kHz lift. |
+| Skarn HitGrunt | a, b, c, d | **a, b, c** | d is a drier, generic grunt |
+| Drust Huff | a | **b** | a sounds small and light, like a human nose |
+| Drust Hiss | a | **b** | a is thin, with harsh sibilance |
+| Hester WuTeleportGather | b | **a**, trimmed to 0.50 s | b stops abruptly at its peak |
+| Hester WuVanish | a | **b** | a is a cartoonish "bloop" (agy: regenerate). b is a cold whip snap. |
+| Hester WuVanish_P2 | b | **a** | b is thin and hissy. a still passes the phone check (-24.3). |
+| Hester WuTeleportGather_P2 | either | **a** | b's sizzle is harsh |
+
+**Picks that stay, with agy's edit:**
+- **Skarn:**
+  - PostureGroan v1 b: carve the two heaves apart.
+  - BreathRoar b: none needed.
+  - DeathCry a: none needed.
+  - TakeoffBeat b, LandFlare b, VanishWrap b and IdleBreath a: both takes are usable, and the measured reasons hold.
+  - Bite a: agy hears a heavy clamp, so the planned regeneration is dropped.
+- **Drust:**
+  - Breath ab loop: crossfade the A/B splice.
+  - RoarWake a: tame 3–5 kHz.
+  - Transform b: tame the sharpest highs; it keeps the crack at 0.15 s.
+  - Click b, Rumble a, Call a and Paw a, b, d: no edit.
+- **Cairn:** Footfall c, then a. agy hears the heel-then-slab settle that the measurement could not see.
+
+**Still open:**
+- **Skarn WingSweepWhoosh.** Both plain takes fail the phone check, and agy hears the `a_phone` pick as thin. One of the two rules has to give. The Studio Play check, on PC speakers and through the phone simulation, decides.
+- **The three Skarn voice takes held for upload** (HitGrunt a, PostureGroan V2, DeathblowCry b):
+  - HitGrunt a: usable.
+  - DeathblowCry b: usable once its growl tail is faded, which is the trim already planned.
+  - PostureGroan V2: if the held take is a, agy calls it a whimpering yelp and wants it regenerated. V2 b is usable once its human layer is buried lower.
+
+**Needs regenerating** (after the creator's answer; about 3 credits a second): Skarn Roar, Drust RoarWake b and Call b (neither is picked), Cairn Footfall b and FootfallRun b (not picked), and WuVanish a (replaced by b). Only the Roar matters; the rest are spare takes.

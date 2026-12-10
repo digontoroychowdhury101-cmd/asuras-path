@@ -98,7 +98,7 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
 
 **Not included:** Anselm and the Host, the Twins' looks beyond Voss and the Bulwark, the Hollow-Bell Warden, and the swipe, hit-layer and Blood Moon sets (those are separate asks).
 
-**agy ranking of the held sets (§13 Skarn v2, §14 Hester's blink, §15 Drust, §16 Cairn's footfalls):** not done. agy needs a fresh Google sign-in, which only the creator can do; on 11 Dec at 03:25 both runs stopped at its login prompt. The briefs are ready, so the runs start again once it is signed in. The 8 Dec Skarn set (§12) is superseded by §13 and will not be ranked.
+**agy ranking of the held sets (§13 Skarn v2, §14 Hester's blink, §15 Drust, §16 Cairn's footfalls):** done 11 Dec, all 101 takes heard. 12 picks change; see SFX_AUDITIONS.md §22. Two items stay open: Skarn's WingSweepWhoosh (phone check against ear) and which PostureGroan V2 take is held.
 
 ## 5. Voice-playback cue list: which line plays on which beat, and who wires it (11 Dec 2026)
 
