@@ -539,7 +539,7 @@ local Controller = Scene.load("src/client/Controllers/EncounterHandoffController
 	game = { GetService = function(_, n) return if n == "Players" then { LocalPlayer = { GetAttribute = function() return "TwinSentinels" end } } else { WaitForChild = function() return { Shared = { InputMap = InputMap } } end } end },
 	script = { Parent = { WaitForChild = function(_, n) return n end } },
 	require = function(m) return if m == "UiKit" then { button = function() return pill end } else m end })
-local client = Controller.new(state, camera, input, { Gui = Instance.new("ScreenGui") }, function(a) table.insert(sent, a) end)
+local client = Controller.new(state, camera, input, { Gui = (function() local g = Instance.new("ScreenGui"); g.DisplayOrder = 10; return g end)() }, function(a) table.insert(sent, a) end)
 cueListener({ Kind = "BossIntro", Source = -9, Data = { participants = { 7 }, shot = 2.4, boss = "TwinSentinels" } })
 check("entry shot frames the boss for the server's lock and closes input", camera.BossShotState and camera.BossShotState.D == 2.4 and input.MenuOpen and pill.Visible)
 input.OnCommand("Light")
