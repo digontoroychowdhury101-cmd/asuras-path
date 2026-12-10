@@ -567,3 +567,34 @@ All twelve takes pass the phone check, at -18.5 to -24.3 LUFS. The P2 takes are 
 ```
 python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set wublink --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/wu_blink --out outputs/research/sfx-auditions-2026-12/auditions/wublink
 ```
+
+## 15. Drust, VenerableBaize: voice and SFX (10 Dec 2026)
+
+**Brief.** The cue names and times come from the Titan session's TITAN_BAIZE_CUES.md (10 Dec); his 30 clips are live. His character comes from BOSS_SHEETS.md section 3: starved, hoarse and devoted, and never a wolf howl, a stock lion or a dragon. He has no markers yet, so each cue's time is the clip contact.
+
+**Generation.** Flow `8EATtX8W7uJnrc0b7u2N`, `eleven_text_to_sound_v3`, prompt influence 0.5. Ten cues, two takes each except Paw, which has four: 122 credits. The counter went from 33,196 to 33,318 of 40,000, with overage 0. Raw files are in `raw/drust/`; the processed files are in `auditions/drust/`.
+
+| Cue | Use | Lead on measurement (pick by ear) |
+|---|---|---|
+| Drust.Breath | idle loop | **ab loop** (6 s, -28 LUFS) |
+| Drust.Roar.Wake | his first sound | **a**: it breaks at 0.45 s and opens by 0.9 s, the cracked-then-full shape. b's events come late, at 1.9 s. |
+| Drust.Roar.Crimson | Transform, 45% | **b**: lower, with crystal events from 0.88 to 1.78 s that rise toward 1.55 s |
+| Drust.Transform (SFX) | Transform: ice crack, then crimson crystal | **b**: the crack lands at 0.15 s, and it is 4 LU louder than a |
+| Drust.Huff | circling | **a**: two huffs, at 49 and 611 ms |
+| Drust.Rumble | circling | **a** |
+| Drust.Click | circling | **b**, stronger on phones |
+| Drust.Hiss | hit | **a**: 0.42 s and cut short |
+| Drust.Call | Death, after 1.7 s | **a**. b sits at -33 LUFS on phones, too low and dark to carry. |
+| Drust.Paw | 4 per walk cycle | **a, b, d** in rotation. c is the weakest on phones. |
+
+The circling sounds and the Call are levelled at -24 LUFS, the quiet class, and the roars, Transform and Hiss at -18. Every take passes the phone check.
+
+**Not made.** His Mourning Bell toll belongs with the bell build (C15). Victory has no sound: he turns back to her and breathes, which the Breath loop covers.
+
+**Status.** Nothing is uploaded. Uploading needs the creator's yes, and the audio quota is shared with Skarn's and Hester's sets.
+
+**Re-run:**
+
+```
+python -I outputs/research/sfx-auditions-2026-12/scripts/process_auditions.py --set drust --libs <dir> --raw outputs/research/sfx-auditions-2026-12/raw/drust --out outputs/research/sfx-auditions-2026-12/auditions/drust
+```
