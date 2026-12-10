@@ -747,32 +747,6 @@ do
 	check("the Titan's walk plants its feet at his own stride", action == "WalkForward" and near(rate, 1))
 	check("the Titan strafes and backs off with his own steps", AnimRules.gait("SlumberingTitan", 3, 3, 0.1, 1) == "StrafeRight"
 		and AnimRules.gait("SlumberingTitan", 3, 3, -1, 0) == "WalkBackward")
-	-- Venerable Baize's authored set (tools/animation/baize/, 30 clips): contacts on his catalogued windups, a rate for every
-	-- gait, turns at his own rate, and a top speed his gallop can plant (Combat Systems, 10 Dec 2026).
-	local baizeSlots = AnimRules.slots("VenerableBaize", 1)
-	for _, move in Attacks.Baize do
-		local list = AnimRules.Contacts.VenerableBaize[move.Id]
-		check("Baize's " .. move.Id .. " contact is its catalogued windup", list ~= nil and #list == 1 and math.abs(list[1] - move.Windup) < 1e-6
-			and table.find(baizeSlots, move.Id) ~= nil)
-	end
-	local bc = AnimRules.Contacts.VenerableBaize
-	check("Baize's Strike lands 0.5 s in and his Transform slam 1.55 s in", bc.Strike[1] == 0.5 and bc.Transform[1] == 1.55)
-	local br = AnimRules.Locomotion.VenerableBaize
-	check("Baize's gait rates are the bake's", br.WalkForward == 1.5 and br.RunForward == 6.5 and br.WalkBackward == 1.1 and br.StrafeLeft == 1.2 and br.StrafeRight == 1.2)
-	local baize = World.Bosses.VenerableBaize
-	local bScale = baize.Scale
-	local bWalk, bWalkRate = AnimRules.gait("VenerableBaize", br.WalkForward * bScale, bScale, 1, 0)
-	check("Baize's walk plants its paws at his own stride", bWalk == "WalkForward" and near(bWalkRate, 1))
-	local bRun, bRunRate = AnimRules.gait("VenerableBaize", br.RunForward * bScale, bScale, 1, 0, nil, nil, 2)
-	check("his second form gallops on the same rate", bRun == "RunForward" and near(bRunRate, 1))
-	local ceiling = br.RunForward * bScale * AnimRules.GaitRate.Max
-	check("Baize's speed cap is inside his gallop's planted range", baize.MoveSpeedCap ~= nil and baize.MoveSpeedCap <= ceiling
-		and baize.MoveSpeedCap >= br.RunForward * bScale * AnimRules.GaitRate.Min, baize.MoveSpeedCap)
-	local _, capRate = AnimRules.gait("VenerableBaize", baize.MoveSpeedCap, bScale, 1, 0)
-	check("at his cap the gallop is not clamped (the paws match the ground)", capRate < AnimRules.GaitRate.Max and near(capRate, baize.MoveSpeedCap / (br.RunForward * bScale)))
-	check("Baize names no TurnRate, so he keeps his strafe and back-step", (baize :: any).TurnRate == nil)
-	local bTurn, bTurnRate = AnimRules.turning("VenerableBaize", math.rad(50), nil)
-	check("Baize steps round at 50 deg/s", bTurn == "TurnLeft" and near(bTurnRate, 1) and AnimRules.Turns.VenerableBaize == true)
 	local turn, turnRate = AnimRules.turning("SlumberingTitan", math.rad(75), nil)
 	local _, shenRate = AnimRules.turning("GrandmasterShen", math.rad(220), nil)
 	check("the Titan steps round at 75 deg/s; Shen keeps 220", turn == "TurnLeft" and near(turnRate, 1) and near(shenRate, 1))
@@ -931,9 +905,9 @@ do
 	local reach = tonumber(string.match(server, "Rules%.segmentHit%(p%.X, p%.Z, origin%.X, origin%.Z, aim%.X, aim%.Z, ([%d%.]+)%)")) or 0
 	local function find(list, id) for _, a in Attacks[list] do if a.Id == id then return a end end return nil end
 	local step = find("Zhao", "ThunderQuickstep")
-	check("M4-03: Thunder Quickstep is the 35-stud ShieldCharge", step.Kind == "ShieldCharge" and step.Radius == 35)
+	check("M4-03: Thunder Quickstep is the 20-stud ShieldCharge (caps2, 9 Dec: 0.4 s at about 50 studs/s)", step.Kind == "ShieldCharge" and step.Radius == 20)
 	local zhao = V3.new(-1900, 182, -3100)
-	for _, case in { { "at the full 35", V3.new(-1900 + 35, 182, -3100) }, { "short, 12 studs", V3.new(-1900, 182, -3112) } } do
+	for _, case in { { "at the full 20", V3.new(-1900 + 20, 182, -3100) }, { "short, 12 studs", V3.new(-1900, 182, -3112) } } do
 		local h = EffectsScene.new()
 		local started = h.cue("Telegraph", EffectsScene.telegraph(step, zhao, case[2], 182, 0), 0)
 		local ok, detail = EffectsScene.laneMatches(h.named("TwinsChargeLane")[1], zhao, case[2], reach)

@@ -10,10 +10,6 @@ type BossAttack = {
 	-- Seconds into the windup at which a Lunge's root leaves (the travel clip's feet leave the ground); until then it holds
 	-- still. Scaled with the windup when the impact is moved, as the client phase-locks the clip. Nil: it lerps from the start.
 	Depart: number?,
-	-- A running charge (ShieldCharge with Depart): up to Run studs are run on the ground before the bound, at RunSpeed
-	-- studs per second, so its reach is Radius + Run while the bound itself stays within Radius (BossMotion.begin).
-	-- RunSpeed must stay inside the look's run cycle (BossAnimationRules.Locomotion x scale x GaitRate.Max) or the feet slide.
-	Run: number?, RunSpeed: number?,
 }
 type GapCloser = { Range: number, Delay: number, Cooldown: number, Motion: Motion, Depart: number? }
 local function move(id: string, kind: AttackKind, radius: number, damage: number, windup: number, options: { [string]: any }?): BossAttack
@@ -57,8 +53,10 @@ local Catalog = {
 	},
 	Zhao = {
 		-- Depart: the travel clips hold their feet planted until then and land on the contact (TRAVEL_CLIPS.md, 9 Dec).
-		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4 }),
-		move("ThunderQuickstep", "ShieldCharge", 35, 26, 1, { Motion = "Lunge", Depart = 0.6 }),
+		-- Bound caps (orchestrator, 9 Dec): each bound flies 0.4 s, so at about 50 studs/s it travels 20 at most. The
+		-- thrust's lane runs to its capped aim (Travel); the quickstep's Radius is its lane and travel cap together.
+		move("LightningSpear", "PerilousThrust", 30, 24, 0.8, { Motion = "Lunge", Repeats = 3, Interval = 0.7, Element = "Lightning", Depart = 0.4, Travel = 20 }),
+		move("ThunderQuickstep", "ShieldCharge", 20, 26, 1, { Motion = "Lunge", Depart = 0.6 }),
 	},
 	Bull = {
 		-- A 0.55 s bound from 0.95 s, 7 studs high (AerialHeight sets a Lunge's hop; the clip is authored to it).
