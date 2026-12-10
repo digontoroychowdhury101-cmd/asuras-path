@@ -1,3 +1,4 @@
+10 Dec 15:59, orchestrator: creator reference videos studied (docs/reference/creator-videos-2026-12-10): seven notes files, INDEX.md with work lists per owner, a review loop and five creator questions; critic-corrected. Next: fold in agy's and Codex's reviews, route the lists, build the hotbar slot and the Bellwood look test.
 - 10 Dec 14:27 Wu: Bound caps 2 landed. Zhao's Thunder Quickstep reach is 20 (was 35) and his Lightning Spear leap travels at most 20; every Twin bound is now capped at about 50 studs/s (test_boss_bound_caps). Next: Zhao's grip retune, re-export, upload, then the recorded Twins Play check.
 
 10 Dec 15:50, elevenlabs-sfx: Drust's voice and SFX auditions from TITAN_BAIZE_CUES and sheet 3: breath loop, wake and crimson roars, transform, huff, rumble, click, hiss, call and paws (24 takes, 122 credits, overage 0; SFX_AUDITIONS.md 15, auditions/drust). Not uploaded: that needs the creator's yes. Cairn waits for his final clip times.

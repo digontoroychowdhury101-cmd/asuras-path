@@ -1,0 +1,180 @@
+# 06 VFX performance and craft tips: creator reference videos, 10 Dec 2026
+
+Watcher: Opus. Owners: `perf-lag` (performance) and `styl-vfx` (craft). Linked from `docs/reference/creator-videos-2026-12-10/INDEX.md`.
+Frames, sheets, bursts, zooms and audio: `C:/Users/disha/Downloads/asura-creator-videos/06_vfx_performance_and_tips/`.
+
+The creator's notes:
+- PERF, `v12025gd0000dbdbb4fog65ofs8h5m80.mov`: "contains a video explaining how to make it such that vfx do not lag our game but the implementation of this must not sacrifice visual and aesthetic integrity"
+- TIPS, `v15044gf0000dbg9eg7og65mrppak5sg.mov`: "tips on improving vfx"
+
+| Video | Probe | What it is |
+|---|---|---|
+| PERF | 12.93 s, 30 fps, 388 frames, 854x480 landscape, H.264; AAC 44.1 kHz stereo | A TikTok by @d86_vfx titled "Clean VFX Showcase": three looping elemental effects on a dark grid, then the TikTok end card |
+| TIPS | 24.30 s, 30 fps, 729 frames, 480x854 portrait (content in a 16:9 band, y 190 to 620), H.264; AAC 44.1 kHz stereo | A TikTok by @lyricvfx captioned "Day 13ish of doing vfx": a Roblox Studio sword combo (lightning charge, slash, impact frame, shockwave), shown twice, then the end card |
+
+**Read this first.** Neither video explains anything. There is no speech and no on-screen text beyond the two titles. PERF is a showcase of finished effects, not a tutorial; whatever explanation the creator saw was probably in the TikTok caption or comments, which these files do not carry. So the performance techniques in section 2 are **read off the picture** (what makes these effects cheap to draw), not quoted from the author, and every Roblox engine claim is marked "to verify". TIPS is a beginner's showreel; its "tips" are the techniques it demonstrates.
+
+Transcript: video-analyzer `get_transcript` failed on both files ("No speech-to-text backend available"). Windows SAPI dictation on the extracted wav returned nonsense at confidence 0.00 to 0.08. Spectral measurements (below) show tonal music, not speech. **No speech found in either video.**
+
+Sheets (every tile stamped with time and source frame number, at most 16 tiles, at most 2400 px wide):
+- PERF: `v12025..._sheet_01` to `_04` (whole video at 4 fps). Burst at 30 fps, orbs zoomed (x 130 to 730, y 150 to 330): `v12025..._burst30fps_orbs_0.0-1.6s_sheet_01` to `_03` (source frames 1 to 48). Single frames at 3x zoom: `v12025.../zoom3x_0090.jpg` to `_0093.jpg`, plus `zoom_toolbar.jpg`, `zoom_topright.jpg`.
+- TIPS: `v15044..._sheet_01` to `_06` (4 fps, cropped to the content band, frames 1 to 81, end card omitted). Bursts at 30 fps, cropped y 280 to 600: `_burst30_charge_2.4-3.5s_sheet_01`, `_02` (src 73 to 104); `_burst30_slash_hit_5.0-6.0s_sheet_01`, `_02` (src 151 to 182); `_burst30_impactframe_7.6-8.1s_sheet_01` (src 229 to 244); `_burst30_impactrelease_9.2-9.7s_sheet_01` (src 276 to 291); `_burst30_sunflare_slash_14.4-15.4s_sheet_01`, `_02` (src 433 to 464).
+- Raw: `<stem>/f4/` (4 fps, `NNNN.jpg` = 4 fps index), `<stem>/full/` (every frame, `NNNN.jpg` = source frame N, t = (N-1)/30), `<stem>/<stem>.wav` (mono 16 kHz).
+
+## 1. What each video shows
+
+### PERF, "Clean VFX Showcase"
+
+| Time (s) | Source frames | On screen |
+|---|---|---|
+| 0.00 to 9.00 | 1 to 270 | Title "Clean VFX Showcase" top centre; "TikTok @d86_vfx" watermark (top left, moving to bottom right at 5.0 s). A Studio-like viewport: black sky, a perspective grid floor (#2B2C39 lines on #000000, a blue-lit strip under the middle effect). Three effects hover side by side and loop continuously: **fire** (left), **lightning** (centre), **frost sparkle** (right). A small plugin toolbar at bottom centre shows four icons (green house, red flame, blue picture, grey gear) and a grey round icon top right. Nothing is clicked; the camera does not move |
+| 9.00 to 9.75 | 271 to 293 | TikTok logo glitch transition (cyan/white/red bars) |
+| 9.75 to 12.93 | 294 to 388 | End card: TikTok logo, search bar "@d86_vfx" |
+
+Measured over 26 frames sampled 1/3 s apart (threshold: luma > 90 inside a 200x200 box per effect):
+
+| Effect | Footprint (median bbox) | Share of the 854x480 frame | Bright blobs per frame (median, range) | Core / mid / edge colour (frame 90) | Behaviour |
+|---|---|---|---|---|---|
+| Fire | 71 x 95 px | 8.3% wide, 19.7% tall | 9 (4 to 15) | #FDFAB9 / #F3B93D / #BE550E | A fixed bright teardrop core near the base; 4 to 15 small embers rise and drift up-left; the core silhouette changes every source frame |
+| Lightning | 70 x 97 px | 8.2% wide, 20.1% tall | 4 (2 to 14) | #B1F4FD / #59A3EC / #1A50AF | A cluster of thin arcs; the arc shape is completely different on every source frame (triangle at 0.567 s, scribble at 0.600 s, ring at 0.733 s, solid cloud at 0.867 s). A few one-frame filaments break out of the cluster |
+| Frost | 91 x 112 px | 10.7% wide, 23.2% tall | 41 (29 to 53) | #E2F4FA / #85A6BD / #425E76 | A white glowing core with a halo of many tiny specks (1 to 3 px) that drift outward and fade |
+
+Audio: no speech. 0.0 to 3.5 s a quiet tonal intro (-16 to -22 dB RMS, 90 to 96% of energy in 40 peak bins around 324 to 576 Hz); 3.5 to 9.5 s louder with sub-bass at 52 to 68 Hz (-7 to -11 dB), a beat drop; silence from 10.3 s. Tempo estimate 94 bpm. Music bed; no sound tied to the effects.
+
+### TIPS, "Day 13ish of doing vfx"
+
+Caption "Day 13ish of doing vfx" for the whole video. The footage is a screen capture of Roblox Studio (toolbar visible) at 16:9 inside the portrait frame. Watermark "TikTok @lyricvfx". The same combo plays twice: pass 1 at 0.00 to 11.07 s, pass 2 at 11.10 to 20.27 s (the impact frames sit 9.2 s apart: 7.767 s and 16.967 s). End card 20.30 to 24.30 s.
+
+| Time (s) | Source frames | Beat | What happens |
+|---|---|---|---|
+| 0.00 to 2.23 | 1 to 68 | Establish | Two R6-style avatars in a sunlit Studio baseplate; a strong warm sun bloom behind them; the swordsman faces away with a sheathed katana |
+| 2.25 to 2.67 | 68 to 81 | Charge | Cut to a close-up of the sheath. Blue lightning flecks appear on the scabbard at 2.433 s (frame 74) and cover it by 2.667 s (frame 81): **8 frames, 0.27 s** of build. A white star glint at the guard from 2.600 s (frame 79; critic re-read of the charge burst), which then **stays lit** through the spill to at least frame 88. Faint flecks are already visible on frame 73 |
+| 2.70 to 3.03 | 82 to 92 | Spill | Pale flat splash shapes (#C1E2EC, hard-edged, no gradient) fill the lower half of the frame; the camera pushes along the blade |
+| 3.00 to 3.30 | 91 to 100 | Release | A saturated blue lightning burst (#2DA4D2, 18% of the frame at 3.133 s) swallows the frame for 5 frames; then a white water or steam column with vertical light shafts (3.20 to 3.30 s) |
+| 3.33 to 4.75 | 101 to 143 | Aura | The swordsman with a jagged blue aura over his head (dragon-jaw silhouette), splashes and crackle at his feet; a sword swing with a pale arc |
+| 5.00 to 5.40 | 151 to 163 | Follow-through | Small crackle sparks (2 to 8 px, white-blue) hang in the air and drift |
+| 5.433 to 5.567 | 164 to 168 | Wipe | A screen-filling blue crescent (body #0B76C0 over 45% of the frame, white rim #E7FDFC, 11%) sweeps across: **5 frames**. At 5.567 s a warm yellow sun flare (#E3C730) bursts behind the target |
+| 5.60 to 5.80 | 169 to 175 | Slash | A blue jagged "jaws" shape hangs top right; a white-blue horizontal slash arc (#CCE1E7, 27% of the frame) sweeps through the target in 4 frames (5.667 to 5.767 s) |
+| 5.80 to 7.73 | 175 to 233 | Launch | Target knocked away; low-angle shots, sun flare, debris; camera cuts every 6 to 15 frames |
+| 7.767 to 9.333 | 234 to 281 | **Impact frame** | The whole frame turns white (#FEFEFE, 84% of pixels). Both fighters become flat black silhouettes (#100001; the target is dark red #2B1619). A blue-violet ribbon trail (#919EDE) loops around the target. The figures keep moving slowly inside the white field. **48 frames, 1.6 s**. Mean luma of the content band jumps from 101 to 218 in one frame and falls from 226 to 34 in one frame |
+| 9.367 | 282 | Streak frame | **One frame** of black (#060607, 55%) with white crossing slash streaks |
+| 9.40 to 9.67 | 283 to 291 | Shockwave | A soft translucent sphere-ring (#E4F5FA rim, 3.6% of the frame) around the hit point; a thin white slash line crosses it; by 9.633 s the ring breaks into cloud wisps and is gone by 9.70 s: **about 9 frames** |
+| 9.75 to 11.07 | 293 to 332 | Settle | Wide shot, both fighters on the ground, big warm sun bloom left |
+| 11.10 to 20.27 | 334 to 609 | Repeat | Pass 2, the same beats (impact frame 16.967 to 18.533 s, streak frame 18.567 to 18.633 s) |
+
+Audio: no speech. A continuous music bed, median -18 dB, tempo estimate 69 bpm; quieter at 13.5 to 16.0 s (-23 to -28 dB); silence 19.0 to 19.9 s; the end-card sting at 20.0 to 21.0 s is the loudest part (-8 dB). Peaks of +7 to +8 dB sit near the effect beats in pass 1 but only +2.5 dB at the pass 2 streak frame, so the music is not cut to the hits. **The video has no authored effect sound.**
+
+## 2. The techniques, broken down
+
+### PERF: why these effects are cheap to draw
+
+Read from the frames. The author states none of this. Engine behaviour is "to verify in Studio or the docs".
+
+| # | Technique | Evidence on the sheets | How to rebuild it |
+|---|---|---|---|
+| P1 | **Small screen footprint.** Each effect fills about 8 to 11% of the frame width and 20 to 23% of its height, and the bright core is smaller still | Footprint table above | Size the bright core, not the halo, to the gameplay read. Particle fill cost grows with the screen area covered and the number of overlapping transparent layers (general GPU fact; Roblox specifics to verify with the MicroProfiler) |
+| P2 | **Detail in the texture, not in the count.** The lightning has 2 to 14 bright blobs yet a new arc shape every 1/30 s; the fire core changes outline every frame | Orb burst sheets 01 to 03, zooms 0090 to 0093 | A flipbook texture (an animated sprite sheet on one particle) or a set of arc textures swapped per particle. Roblox `ParticleEmitter.FlipbookLayout` / `FlipbookMode` exist (to verify the grid sizes and texture-size limit in the docs). One flipbook particle replaces dozens of plain ones |
+| P3 | **One hot core plus many tiny specks, few big cards.** Frost uses 29 to 53 specks of 1 to 3 px around one core; nothing large overlaps | Frost column of the burst sheets | Density from many very small particles is cheap in fill. Large camera-facing cards stacked on each other are the expensive case |
+| P4 | **Glow from blending, no lights.** The cores read as light on a black floor, but the floor shows no light pool except a faint blue strip under the lightning | Frame 90 at full size | Additive-looking particles (`LightEmission` 1) instead of a `PointLight` per effect. The blue strip may be one light or a floor decal (unknown) |
+| P5 | **Short particle lives, constant population.** Embers and specks fade within about 0.3 to 0.6 s; the count per frame stays inside a narrow band | Blob counts stay in range across 9 s | A low steady `Rate` with short `Lifetime` keeps the live count bounded |
+
+### TIPS: the craft
+
+| # | Technique | Numbers from the frames | Rebuild |
+|---|---|---|---|
+| T1 | Anticipation on the weapon before the release | 8 frames of build (0.27 s), a glint that switches on 2 frames before full charge (frame 79) and holds through the spill, then 5 frames of saturated release | Emit a growing crackle on the sheath or blade, a star glint at the guard, then the release burst |
+| T2 | Cut-ins and close-ups per beat | Cuts at 3.0, 5.17, 5.43, 5.57, 6.0, 6.23, 6.63, 7.77, 9.37 s (frame-difference spikes) | Scripted camera shots on the caster's own client for showcase moves |
+| T3 | Full-screen wipe as a transition | Blue crescent for 5 frames over 45% of the frame | A camera-facing crescent card swept across the view |
+| T4 | Complementary accent | Warm flare #E3C730 against the blue #0B76C0 | One warm light accent at the contact point of a cold element |
+| T5 | Impact frame | White field, black silhouettes, a coloured trail; 48 frames; then a 1-frame black streak frame | See section 6: we can keep the composition, not the flash |
+| T6 | Shockwave that dissolves rather than pops | Soft ring, 9 frames, breaking into wisps | Ring card scaling out with an erosion (alpha threshold) texture so it frays at the end |
+| T7 | Hanging sparks after the hit | 2 to 8 px crackle sparks drift for about 0.4 s | Low-speed, high-drag sparks with short lifetime |
+
+## 3. How it adapts to our game
+
+What we have today (read from `src/` at HEAD):
+- Hit effects build new instances per hit and clean up with `Debris:AddItem`: `CombatVfx.luau` (carrier part, emitter and beams per burst, lines 25 to 122), `GameFeelController.luau:251-259`, `EnemyDissolve.luau:41-61`, `BossEffects.luau:32`, `MasteryEffects.luau:29`. Bursts are capped (`PresentationAssets.Limits.Bursts = 16`, oldest removed first) but never reused.
+- `SkillKit.emitter` creates a fresh `ParticleEmitter` per call, and `SkillFx.burst` (`SkillFx.luau:158-163`) makes one per burst.
+- No flipbooks anywhere: `FlipbookLayout` appears 0 times in `src/`. The pipeline to make them exists (`docs/vfx/MAKE_FLIPBOOK.md`, black/white render pairs to straight-alpha sheets).
+- High continuous rates: `FireStorm.luau:153` drives flames at `Rate = 260 * env`; `WuEffects.luau:252` smoke 30/s; `MovementEffects.luau:76` dust 35/s.
+- Comfort switches: `EffectsPreference` has `ReducedEffects`, `Decor` density shares (Combat 0.25) and the flash tier (`LuminanceCap` 0.05, `MinRamp` 0.35 s). There is no client-wide live-particle budget yet; perf-lag proposed one (300) in `outputs/perf/2026-12/VFX_COST_AUDIT.md` rule 3.
+- `ImpactFrame.luau` already draws 2D impact frames with the caster's silhouette and a coloured rim, inside the flash budget, and never fills the screen.
+
+### Performance techniques, ranked by lag saved per unit of visual risk
+
+| Rank | Change | Already done? | Where | Visual cost | How the look is kept | "Done" looks like |
+|---|---|---|---|---|---|---|
+| 1 | **Pool hit-effect carriers and emitters.** Keep N prebuilt carriers (part + emitter + beams) per kind in the client folder; on a hit, move one, retint, `:Emit(n)`, and return it after its life instead of `Instance.new` + `Debris` | No (capped, not reused). Pooling exists only for telegraph billboards (`InterfaceController.luau:1121-1141`) | `CombatVfx.luau` `carrier`, `Vfx.ring`, the spark burst at 86-94 and 116-121; `GameFeelController.luau:251`; `EnemyDissolve.luau:41`; `SkillFx.burst` | None: the same emitter settings fire | The pooled emitter keeps every property; only CFrame and colour change per use | 50 hits in 10 s: Workspace descendant count returns to its start, zero `ParticleEmitter` creations after warm-up (debug counter), matched-frame captures identical |
+| 2 | **One client-wide live-particle budget**, with each spawn's density `min(preference, budget left / its peak)` | Proposed (`VFX_COST_AUDIT.md` rule 3), not built | `src/shared/EffectsPreference.luau` (new `ParticleBudget`), read by `SkillKit.emitter`, `SkillFx.burst`, `CombatVfx` | Low: only under overload (boss slam plus several casts) do emits thin | Thin the far and other players' effects first; the caster's own and every telegraph keep full density (telegraphs are never thinned, as `EffectsPreference` already promises) | In a capture of one boss slam plus four casts, the live count stays at or under the budget; a single cast alone is pixel-identical to today |
+| 3 | **Bystander scale for other players' effects** (density 0.5, no grade, capped size), as in the cost audit | Proposed, not built | Wherever a cue plays for a non-caster: `SkillFx`, `HeroFx` (styl-vfx working copy) | Low: other players' moves are smaller on your screen | The caster always sees the full version; bystanders keep the silhouette and colour, lose only density | Two-client capture: client B sees A's move at half density, A sees it full |
+| 4 | **Cap and fade large camera-facing cards near the camera** (audit: 26-stud star cap; shrink under 30 studs) | Proposed | Slam and hero builders in styl-vfx; `CombatVfx.ring` BillboardGui size | Low to medium: very close hits lose some screen fill | Keep the bright core size; cap only the soft halo; PERF shows the core carries the read (P1, P3) | Overdraw view (to verify the Studio render-debug option) at melee range shows fewer stacked layers; side-by-side at 15 studs reads the same |
+| 5 | **Flipbooks to replace particle count** for fire, smoke and lightning (P2) | No (0 flipbooks) | `FireStorm.luau:153` (260/s), `WuEffects.luau:252`, `MovementEffects.luau:76`, `SkinWeaponFx.luau:56-72`; textures in `PresentationAssets.Textures` | Medium: a flipbook can look canned if it loops visibly | Render the sheets from soft volumetric Blender smoke and fire with `docs/vfx/MAKE_FLIPBOOK.md` (fits "never cartoonish"); randomise start frame and rotation per particle; keep a few plain embers on top for life | FireStorm at about 60/s with an 8x8 flipbook matches today's 260/s in a matched-frame render, judged side by side, with fewer live particles in the stats |
+| 6 | **Lights only where a light pool is seen** (P4) | Partly: `SkillKit.light` sets `Shadows = false` | `SkillKit.light` callers; short bursts in `CombatVfx`, `SkillFx` | Low | Keep one light for big moves whose glow should touch the ground; use `LightEmission` glow for hit sparks | Count of PointLights alive during a 4-player fight is at most one per big move |
+| 7 | **Short lives, steady rate** (P5) for ambient emitters | Mostly | `WuEffects`, `MovementEffects`, ambience controllers | Low | Keep the look by raising per-particle size slightly when lifetime drops | Live count per emitter stays flat over a 30 s capture |
+
+Debris versus `task.delay`: both are fine for cleanup; switching gives no measurable gain on its own. Pooling (rank 1) is the change that matters.
+
+### Craft techniques, adapted to our themes
+
+| Video technique | What we keep | What we change for Asura's Path | Where |
+|---|---|---|---|
+| T1 charge on the sheath | The 8-frame build and the glint 2 frames before the release | Our elements and palettes (Qi gold, Sanguine red, Wyrm storm), soft crackle, not flat flecks | `SkillFx.converge` already gathers motes; add a weapon-bound crackle layer for sword arts (`SkinWeaponFx.luau`) |
+| T2 cut-ins | Short close-ups on the caster's client for showcase moves only | Never for ordinary hits; bystanders never get camera moves; Reduced motion skips them | Showcase shot modules (`SupernovaShots`, `SunShots`) |
+| T3 crescent wipe | A sweeping crescent as the slash's leading edge | Soft-edged, translucent, no hard white outline; under 45% of the screen | A slash card in `CombatVfx` or HeroFx |
+| T4 warm accent | One warm point at the contact of a cold move | Bronze-gold or ember, never a full sun bloom | Spark colour sequences in `CombatVfx` |
+| T5 impact frame | The composition: silhouettes plus a coloured trail on a lifted field | Inside the flash tier: no full-screen white, no 1-frame black, eased 0.35 s ramps | `ImpactFrame.luau` (already this design) |
+| T6 fraying shockwave | A ring that breaks into wisps over about 9 frames | Erosion texture, soft edge | `CombatVfx.ring`, `SkillFx` pressure wave |
+| T7 hanging sparks | Slow, high-drag sparks for about 0.4 s | Our colours; matching crackle SFX | `CombatVfx` spark burst |
+
+Every one of these ships with sound (standing rule): the videos carry none, so `elevenlabs-sfx` authors a crackle build, a release, a slash and a ring for each.
+
+## 4. Work lists
+
+### perf-lag (ordered)
+
+1. **Pool the hit carriers and emitters** in `CombatVfx.luau`, `GameFeelController.luau`, `EnemyDissolve.luau` and `SkillFx.burst`. Accept: a recorded Play capture of 50 hits in 10 s shows the Workspace descendant count back at its start and zero emitter creations after warm-up (logged counter); a matched-frame still of one hit is identical before and after.
+2. **Live-particle budget** in `EffectsPreference` (start at 300, as the audit proposes), applied in `SkillKit.emitter`, `SkillFx.burst` and `CombatVfx`; telegraphs exempt. Accept: Play capture of a boss slam plus four casts with the live particle count overlaid, never above the budget; a single cast alone matches today frame for frame.
+3. **Bystander scale** for other players' moves. Accept: two-client capture, client B's view of A's move at half density and no grade, A's own view unchanged.
+4. **Card size cap and near-camera fade.** Accept: capture at 10, 15 and 30 studs from a hit; halo shrinks only under 30 studs; core size unchanged.
+5. **Light audit.** Accept: a 4-player fight capture with a PointLight count overlay, at most one per big move.
+6. **Measure.** A focused-window MicroProfiler capture (rbx-perf-profiling skill) of the worst case before and after items 1 to 5. Accept: frame time and particle counts recorded in `outputs/perf/2026-12/`.
+
+### styl-vfx (ordered)
+
+1. **Flipbooks** for fire, smoke and lightning via `docs/vfx/MAKE_FLIPBOOK.md` (soft volumetric renders, our own). Accept: matched-frame render of FireStorm today versus the flipbook version at about a quarter of the rate, judged side by side; no visible loop over 5 s.
+2. **Sword charge beat** (T1): 8-frame crackle build, glint 2 frames before release, release burst. Accept: 60 fps capture, build length 7 to 9 frames at 30 fps equivalents (0.23 to 0.30 s), glint present before release.
+3. **Fraying shockwave** (T6). Accept: capture shows the ring gone within 8 to 12 frames at 30 fps, frayed edge visible in the last 3.
+4. **Hanging sparks** (T7) and **warm accent** (T4) on the heavy hit. Accept: capture shows sparks alive 0.3 to 0.5 s and one warm point at contact.
+5. **Impact-frame composition** inside the flash tier (T5): silhouettes plus a coloured trail, lifted field. Accept: capture passes the photosensitivity suite (`test_photosensitivity`) and the luma of the frame never jumps more than the flash budget allows.
+6. **Sound for each** with `elevenlabs-sfx`. Accept: each effect's capture plays its own sound on the beat.
+
+## 5. Review rubric for agy-worker and codex-worker
+
+Compare our capture against the sheets named in brackets. Each is yes or no.
+
+1. Is each hit effect's bright core at or under about 11% of the screen width at mid range? Measure the core's bbox in a 1280-wide still. [PERF sheets 01 to 03]
+2. Does the fire or lightning silhouette change at least every 2 frames at 30 fps without a visible loop over 5 s? Step through 60 frames. [PERF burst 01 to 03]
+3. Does the live particle count stay at or under the budget in the worst-case capture? Read the overlay.
+4. After 50 hits, is the Workspace descendant count back to its starting value, with no emitters created after warm-up? Read the debug log.
+5. Does a sword art show a build of 7 to 9 frames (30 fps equivalent) with a glint before the release? Count frames. [TIPS charge burst 01, frames 74 to 81]
+6. Does the shockwave fray and vanish within 8 to 12 frames (30 fps equivalent)? Count frames. [TIPS impactrelease burst, 283 to 291]
+7. Is every effect soft-edged, with no hard flat fills, cel bands or outlines? Zoom a still to 3x. [Contrast with TIPS charge burst 02: the splashes there are the flat look we reject]
+8. Does no frame change mean luma by more than the flash tier allows, and is there no full-screen white or black frame? Plot mean luma per frame. [TIPS impact frame 7.767 s: 101 to 218 in one frame is the failure case]
+9. Does the caster's view match today's frame for frame when alone (no visual loss from the perf work)? Matched-frame diff.
+10. Does each effect have its own sound on its beat? Listen with the capture.
+
+## 6. Conflicts with the standing rules, and what is unverified
+
+Conflicts (named, not resolved here):
+- **Flash and strobe.** TIPS's impact frame turns the whole frame white for 48 frames and then black for 1 frame; mean luma jumps 101 to 218 and 226 to 34 in single frames. `EffectsPreference` says "Nothing may flash or strobe" (LuminanceCap 0.05, MinRamp 0.35 s, MinRecut 0.35 s). We cannot copy it; only the composition carries over.
+- **Cartoonish fills.** TIPS's splashes (#C1E2EC flat fill, hard edge), the crescent's hard white rim and the black silhouettes are cel-style. The standing rule bans cel bands, ink outlines and toon sheets. Keep the timing and composition, render soft.
+- **Sound.** Neither video has effect sound; ours must.
+- **Sourcing.** Both videos are someone else's work (@d86_vfx, @lyricvfx). We take measurements and technique only; no textures, frames, plugin or names.
+- PERF's toolbar suggests a VFX plugin made these; nothing says what it is or its licence. Do not seek it out on that basis.
+
+Unverified:
+- That PERF explains anything: it does not, in picture or sound. The creator may have read the TikTok caption; ask if a specific tip was meant.
+- That PERF uses flipbooks (inferred from the per-frame shape changes; could be random texture swaps or several emitters).
+- Roblox facts to verify in Studio or the docs: `ParticleEmitter.FlipbookLayout` grid sizes and texture-size limit; how particle fill cost scales in Roblox's renderer; whether off-screen emitters still simulate; which render-debug view shows overdraw.
+- TIPS's 48-frame impact frame may be slowed in editing, not in game.
+- Tempo estimates (94 and 69 bpm) come from an autocorrelation of the loudness envelope and may be half or double the real tempo.
