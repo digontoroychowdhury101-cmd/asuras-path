@@ -268,7 +268,8 @@ local function chain(class)
 	chains[class] = list
 	return list
 end
-local function signal() local s = { Links = {} }; function s:Connect(fn) table.insert(self.Links, fn); return { Connected = true, Disconnect = function() end } end; function s:Fire(...) for _, f in self.Links do f(...) end end; function s:Wait() end; return s end
+local function signal() local s = { Links = {} }; function s:Connect(fn) table.insert(self.Links, fn); return { Connected = true, Disconnect = function() end } end; function s:Fire(...) for _, f in self.Links do f(...) end end; function s:Wait() end
+	function s:Once(fn) local done = false; return self:Connect(function(...) if not done then done = true; fn(...) end end) end; return s end
 
 local Inst = { __type = "Instance" }
 local Methods = {}

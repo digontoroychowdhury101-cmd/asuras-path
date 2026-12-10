@@ -1,6 +1,9 @@
 """Map greybox audit (9 Dec 2026): grey blocks at true size from the authored world, rendered for a silhouette and sizing check.
 
-    blender -b --factory-startup -P tools/blender/map_greybox.py -- work/map-audit/world.json OUTDIR
+    blender -b --factory-startup -P tools/blender/map_greybox.py -- work/map-audit/world.json OUTDIR [aqueduct]
+
+With "aqueduct" it renders the foothills aqueduct set instead (AQUEDUCT_GREYBOX_SPEC_2026-12-10.md section 6): a top-down of the
+system with roads, elevations from the west and the south with the Summit Temple's silhouette copied in for scale, and 13 stills.
 
 Input: the JSON from tools/map_audit_dump.luau. 1 Blender unit = 1 stud; Roblox (x, y, z) -> Blender (x, -z, y), so north (-Z)
 is +Y and up in the top-down view. Nothing is saved or exported except the PNG renders and greybox_report.json in OUTDIR.
@@ -17,7 +20,8 @@ import bpy
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
-SRC, OUT = Path(argv[0]).resolve(), Path(argv[1]).resolve()  # absolute: Blender saves a relative render path under the drive root
+SRC, OUT = Path(argv[0]).resolve(), Path(argv[1]).resolve()
+AQ = len(argv) > 2 and argv[2] == "aqueduct"  # absolute: Blender saves a relative render path under the drive root
 OUT.mkdir(parents=True, exist_ok=True)
 W = json.loads(SRC.read_text(encoding="utf-8"))
 F, G, HG = W["Frame"], W["Grid"], W["Heights"]
@@ -163,9 +167,9 @@ sh.background_type = "WORLD"
 scene.view_settings.view_transform = "Standard"
 
 
-def render(name, cam_loc, look_at, ortho=None, res=(1600, 900)):
+def render(name, cam_loc, look_at, ortho=None, res=(1600, 900), clip=(0.5, 30000)):
     cam_data = bpy.data.cameras.new("CAM_" + name)
-    cam_data.clip_start, cam_data.clip_end = 0.5, 20000
+    cam_data.clip_start, cam_data.clip_end = clip
     if ortho:
         cam_data.type = "ORTHO"
         cam_data.ortho_scale = ortho
@@ -185,9 +189,11 @@ def render(name, cam_loc, look_at, ortho=None, res=(1600, 900)):
 
 
 cx, cz = (F["MinX"] + F["MaxX"]) / 2, (F["MinZ"] + F["MaxZ"]) / 2
-render("greybox_topdown", (cx, -cz, 6000), (cx, -cz, 0), ortho=F["MaxX"] - F["MinX"], res=(2400, 2400))
+if not AQ:
+    render("greybox_topdown", (cx, -cz, 6000), (cx, -cz, 0), ortho=F["MaxX"] - F["MinX"], res=(2400, 2400))
 
-# Third-person gameplay vantages: player stands at P facing T; the camera is 14 studs behind and 4 above the head (Roblox default follow).
+# Third-person gameplay vantages: player stands at P facing T; the camera is 14 studs behind and Up (default 4) above the head
+# (Roblox default follow), aimed Dy (default 40) above the ground at T.
 VANTAGES = [
     ("vantage1_glade_to_bellterrace", (-2210, -1440), (-3000, -2000)),
     ("vantage2_bambooshrine_to_frostmere", (-2600, -3660), (-2010, -4720)),
@@ -200,15 +206,52 @@ VANTAGES = [
     ("vantage8_gladeroad_to_ravinemill", (-2211, -1812), (-2690, -2050)),
     ("vantage9_stormtrail_to_wreckedcamp", (-6577, -6724), (-6490, -7175)),
 ]
+if AQ:
+    # roads as dark strips (16 wide), so the top-down and the stills show where the line crosses them
+    for k, r in enumerate(W["Roads"]):
+        pts = r["Points"]
+        for a, b in zip(pts, pts[1:]):
+            mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            y = ground(mx, mz)
+            box(f"SM_Road_{k}", "COL_Markers", mx, mz, y - 2, y + 0.6, math.hypot(b[0] - a[0], b[1] - a[1]) + 8, 16,
+                -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])), (0.30, 0.27, 0.24, 1))
+    # the Summit Temple's silhouette copied into each elevation's band (beside the Castellum; south of the Rim branch) for scale
+    st = W["Landmarks"]["SummitTemple"]
+    for n, (rx, rz) in enumerate(((-8400, -2650), (-7350, -4850))):
+        base = ground(rx, rz) - 3
+        for k, b in enumerate(st.get("Silhouette") or []):
+            dx, dy, dz, sx, sy, sz = b
+            box(f"SM_Ref_SummitTemple_{n}_{k}", "COL_Landmarks", rx + dx, rz + dz, base + dy - sy / 2, base + dy + sy / 2, sx, sz, 0, LANDMARK)
+    ax, az = -7700, -4600  # the system's centre; it spans X -8700..-6700, Z -6700..-2500
+    render("aqueduct_topdown", (ax, -az, 6000), (ax, -az, 0), ortho=4400, res=(2400, 2400))
+    # elevations: orthographic slices of a band round the line (near and far clip), so nearer and farther terrain is cut away
+    render("aqueduct_elevation_from_west", (-9150, -az, 450), (0, -az, 450), ortho=4600, res=(3200, 1100), clip=(450, 1200))  # X -8700..-7950
+    render("aqueduct_elevation_from_south", (ax, 3850, 450), (ax, 20000, 450), ortho=2900, res=(3200, 1100), clip=(450, 1100))  # Z -4300..-4950
+    VANTAGES = [  # spec section 6, rows 1 to 13; stands moved off node landmarks and pins (work/map-audit/aq/clear_stands.py)
+        ("aq01_passfoot_junction", (-8327, -4671), (-8150, -4560)),
+        ("aq02_rimroad_arch_clearance", (-8190, -4725), (-8110, -4722), 50),
+        ("aq03_deserter_post_to_arch", (-8263, -4824), (-8110, -4722), 60),
+        ("aq04_tollgate_and_fall", (-8420, -3803), (-8360, -4033), 60),
+        ("aq05_kilnworks_skyline", (-8509, -3356), (-8280, -3600)),
+        ("aq06_kilnroad_to_brokenspan", (-8389, -3593), (-8240, -3578), 30),
+        ("aq07_cistern_to_castellum", (-8100, -2300), (-8060, -2717), 50),
+        ("aq08_caravan_to_ravine_arcade", (-7700, -2980), (-8135, -2994), 70),
+        ("aq09_northrim_to_rimtower", (-6663, -4165), (-6790, -4380), 40),
+        ("aq10_canyon_to_leat", (-9001, -3980), (-8640, -3990), 40),
+        ("aq11_rocksteps_to_stair", (-8107, -5583), (-7990, -5400), 40),
+        ("aq12_mountainrefuge_to_stair", (-7750, -6500), (-7560, -6460), 40, 14),
+        ("aq13_gallery_to_intake", (-8240, -6395), (-8340, -5915), 50),
+    ]
 report = {}
-for name, (px, pz), (tx, tz) in VANTAGES:
+for name, (px, pz), (tx, tz), *opt in VANTAGES:
+    dy, up = (opt + [40, 4][len(opt):])[:2]
     py = ground(px, pz)
     dx, dz = tx - px, tz - pz
     L = math.hypot(dx, dz)
     ux, uz = dx / L, dz / L
     box("SM_Player_" + name, "COL_Markers", px, pz, py, py + 5, 2, 1, -math.degrees(math.atan2(uz, ux)), (0.9, 0.1, 0.1, 1))
-    eye = bl(px - ux * 14, py + 9, pz - uz * 14)
-    ty = ground(tx, tz) + 40
+    eye = bl(px - ux * 14, py + 5 + up, pz - uz * 14)
+    ty = ground(tx, tz) + dy
     render(name, tuple(eye), tuple(bl(tx, ty, tz)))
     report[name] = {"Player": [px, round(py, 1), pz], "Target": [tx, round(ty, 1), tz], "DistanceToTarget": round(L)}
 

@@ -28,13 +28,14 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
                      "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/); "
                      "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/); "
-                     "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/)")
+                     "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/); "
+                     "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -55,6 +56,8 @@ elif args.set == "cairnsteps":
     FLOW = "jts9ynV1rvu0cio9FnyU"  # generated 10 Dec 2026, 04:59 UTC
 elif args.set == "cairnrock":
     FLOW = "mIxKkBhBaX4uAWno2lWs"  # generated 10 Dec 2026, 05:39 UTC
+elif args.set == "bloodmoon":
+    FLOW = "qycu8mpPFsFEAvcaqPqo"  # generated 10 Dec 2026, 08:09 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -272,6 +275,50 @@ SOUNDS = {
     "Cairn_RipHeave2": dict(set="cairnrock", cls="swell", label="Cairn_RipHeave2 (tear 0-1.3 s, rising strain to 2.4 s)", secs=2.4, infl=0.6, loop=False,
         prompt="A colossal stone giant slowly tears a huge boulder out of a rock floor: a deep tearing rock crack and rumble with little pebble spray, then a rising, straining stone grind and deep root groan as the enormous weight is lifted, building steadily to the end. No explosive start, no rockfall at the end, no voice, no music.",
         takes={"a": "ktcEPtclO2gsJe4PiitK", "b": "40ZmafY15yKIUFujxrVv", "c": "u6B7qtcMZHZhlCW2iF5f"}),
+    # Blood Moon domain cast, 10 Dec 2026 (styl-vfx brief; beat sheet in outputs/research/styl-vfx/BLOOD_MOON.md). Times from cast.
+    "BloodMoonPool": dict(set="bloodmoon", cls="swell", label="BloodMoonPool (t 0.00, 0.8 s: low wet swell)", secs=1.0, infl=0.5, loop=False,
+        prompt='A thick dark liquid slowly welling up and spreading across a stone floor: a low wet swell, viscous and heavy, a soft deep gurgle opening outward. No splash, no drips, no voice, no music.',
+        takes={'a': 'BNL8jJdADCPeMf0Qqbum', 'b': '4lxgypJXdWru2ndnY8Wm'}),
+    "BloodMoonFlood": dict(set="bloodmoon", cls="swell", label="BloodMoonFlood (t 0.80, 0.8 s: rushing sweep, bronze ring at the end)", secs=1.0, infl=0.5, loop=False,
+        prompt='A broad wave of thick dark liquid rushing outward across a vast stone floor in one fast sweep, then a soft resonant ring of an old bronze band closing at the end. No splash, no voice, no music.',
+        takes={'a': 'BkAheyx72Jef2Bwhl6wQ', 'b': 'Tf2RLse5oJmYYrjun2iv'}),
+    "BloodMoonDrop": dict(set="bloodmoon", cls="swell", label="BloodMoonDrop (t 1.60, 1.5 s: sub drop, the world ducks)", secs=1.8, infl=0.5, loop=False,
+        prompt='A deep cinematic sub-bass drop with a pressure change, like the air thickening as all light drains away; the surrounding sound muffles and ducks into a low hollow hum. No impact, no voice, no music.',
+        takes={'a': 'B7tYbINzgaTHKJqVv0PQ', 'b': 'aiE3tUX7pPdLL4oV7VzA'}),
+    "BloodMoonRise": dict(set="bloodmoon", cls="swell", label="BloodMoonRise (t 2.40, 2.4 s: rising drone and wordless choir swell, peak at 4.6)", secs=2.6, infl=0.5, loop=False,
+        prompt='A dark rising low drone with a distant wordless choir-like swell building steadily, ominous and vast, peaking at the very end. Sustained tones only, no words, no melody, no drums, no impact.',
+        takes={'a': '1jYVq4CT9OhZrMC3hVS8', 'b': 'kBklGSWzK4mX6wMjZIMM'}),
+    "BloodMoonDrone": dict(set="bloodmoon", cls="bed", label="BloodMoonDrone (t 4.6-9.2 hold: steady drone loop that Eclipse chokes off (added: the brief's drone has no key))", secs=5.0, infl=0.5, loop=True,
+        prompt='A steady dark low drone with a faint wordless choir-like pad underneath, ominous, even level, no swells. Sustained tones only, no words, no melody, no drums.',
+        takes={'a': 'pRT979Nck9CUKWbGSx0w', 'b': 'wQU7zbeaPouJEqcr8KqM'}),
+    "BloodMoonPillar": dict(set="bloodmoon", cls="hit", label="BloodMoonPillar (t 4.60 + 0.2 k x6, 0.6 s: stone grind up, dull thud)", secs=0.8, infl=0.5, loop=False,
+        prompt='One heavy stone pillar grinding up out of a stone floor: a short deep stone-on-stone grind rising quickly, then one dull heavy thud as it settles, a little dust. Single pillar. No voice, no music.',
+        takes={'a': 'WQV0fqoYRE861LIbUXMD', 'b': 'so7eWDIdKV0VJfV2th3y', 'c': 'hzy32ClAwyMbMBvURDCY'}),
+    "BloodMoonRing": dict(set="bloodmoon", cls="swell", label="BloodMoonRing (t 6.00, 1.6 s: scraping bronze draw rising in pitch)", secs=1.8, infl=0.5, loop=False,
+        prompt='A huge old bronze ring being drawn slowly around in a circle: a long scraping metallic draw, gritty and resonant, rising steadily in pitch. No impact, no voice, no music.',
+        takes={'a': 'oduTHXkYtzpCdOf3RmlP', 'b': 'C7llEg6rZ92fymRJCs5q'}),
+    "BloodMoonLock": dict(set="bloodmoon", cls="hit", label="BloodMoonLock (t 7.60, 0.5 s: heavy bronze lock clank)", secs=0.8, infl=0.5, loop=False,
+        prompt='One heavy old bronze lock slamming shut: a deep solid metallic clank with a short low resonance. Single hit. No voice, no music.',
+        takes={'a': 'CwkrCIPkLfAFqhIUTb1Q', 'b': 'kwAnUDIGvTVYZI8rktOy'}),
+    "BloodMoonEclipse": dict(set="bloodmoon", cls="swell", label="BloodMoonEclipse (t 9.20, 0.6 s: cold intake, drone chokes off)", secs=0.8, infl=0.5, loop=False,
+        prompt='A cold sharp inward rush of air, like a vast breath pulled in, with a low drone abruptly choking off. Short. No voice, no breathing person, no music.',
+        takes={'a': 'INcJhbiZ6XvumrycraqJ', 'b': 'jT25THMbUzfcW9nKzqO4'}),
+    "BloodMoonCollapse": dict(set="bloodmoon", cls="swell", label="BloodMoonCollapse (t 9.80, 0.8 s: reversed suction to near silence at 10.55)", secs=1.0, infl=0.5, loop=False,
+        prompt='A rising reversed suction sound, energy collapsing inward to a single point, accelerating and cutting off into silence at the end. No impact, no voice, no music.',
+        takes={'a': 'XnrtwAJrJT0IQfoQJueQ', 'b': 'AtFwaewktFYwUJH02U4S'}),
+    "BloodMoonBurst": dict(set="bloodmoon", cls="hit", label="BloodMoonBurst (t 10.60, 1.2 s: deep boom, long low tail, no high crack)", secs=2.0, infl=0.5, loop=False,
+        prompt='A deep soft cinematic boom of a huge energy release, round and heavy with no sharp crack and no high end, followed by a long low rumbling tail. No debris clatter, no voice, no music.',
+        takes={'a': 'vsFZ0NTEfgtO3wFIWnev', 'b': 'YjychybjNE62sBceAcoa'}),
+    "BloodMoonSky": dict(set="bloodmoon", cls="swell", label="BloodMoonSky (t 10.80, 2.6 s: rolling low rumble and wind)", secs=2.8, infl=0.5, loop=False,
+        prompt='A rolling low thunderless rumble of dark heavy clouds overhead with a cold moaning wind and faint drifting embers, ominous and wide. No thunder crack, no rain, no voice, no music.',
+        takes={'a': 'awgrtk8cvx9q8z8MvnpJ', 'b': 'swKn9KQTQcmkZnHrCOT3'}),
+    "BloodMoonRecede": dict(set="bloodmoon", cls="swell", label="BloodMoonRecede (t 13.40, 1.6 s: reversed sweep thinning to a small liquid close)", secs=1.8, infl=0.5, loop=False,
+        prompt='A reversed whooshing sweep that thins out and fades, ending in one small soft liquid gulp as a dark pool closes. No splash, no voice, no music.',
+        takes={'a': 'arOLocrJlPs2BJHwYh7f', 'b': '1DWF96sYxgIQHiwK2vd2'}),
+    # Eclipse v2 after agy's pass (10 Dec 19:20): both v1 takes read as a human gasp.
+    "BloodMoonEclipse2": dict(set="bloodmoon", cls="swell", label="BloodMoonEclipse2 (t 9.20, 0.6 s: non-vocal vacuum air-suck, drone chokes off)", secs=0.8, infl=0.6, loop=False,
+        prompt="Icy wind sucked backwards into a vacuum: a cold reversed rush of air pulled inward through a vast empty space, while a deep low drone is choked off abruptly into silence. Atmospheric, non-human. No breath, no gasp, no inhale, no human voice, no music.",
+        takes={"a": "knxXpxizMKcOuxfwrbgq", "b": "Ai62R4AlJgv0q6vdHLqF", "c": "soRwcVUMX0MNlo7p5Wd9"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}

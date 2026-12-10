@@ -190,6 +190,7 @@ class Pose:
         self.turn = {}  # bone -> [x, y, z]
         self.root = np.zeros(3)  # Root translation, Blender units, armature axes
         self.feet = {}  # paw -> (target armature-space point, weight 0..1)
+        self.world = {}  # bone -> world turn laid over its FK result (the follow-through pass), rotation only
 
     def add(self, b, v):
         cur = self.turn.setdefault(b, [0.0, 0.0, 0.0])
@@ -267,44 +268,102 @@ def idle_pose(P, t):
     P.add("Neck3", (1.5 * math.sin(2 * w * t), 0, 0))
     P.add("Head", (2 * math.sin(2 * w * t - 0.5), 0, 4 * math.sin(w * t - 0.8)))
     P.add("Jaw", (1.5 + 1.5 * math.sin(2 * w * t), 0, 0))
-    wings(P, 55 + 4 * math.sin(w * t), spread=-25, elbow=-10, droop=15 + 3 * math.sin(w * t - 0.75), tipz=-4)
+    # once a loop he mantles: the wings lift and half open over 1.8 s, then fold back with a settling shake that runs out
+    # to the tips (the tip a beat behind the elbow)
+    m = 0.5 - 0.5 * math.cos(TAU * (t - 1.4) / 1.8) if 1.4 <= t <= 3.2 else 0.0
+    shake = math.sin(TAU * (t - 3.2) / 0.55) * math.exp(-(t - 3.2) / 0.45) * seg(t, 3.2, 3.3) if t >= 3.2 else 0.0
+    wings(P, 55 + 5 * math.sin(w * t) + 2.5 * math.sin(2 * w * t - 0.4) + 12 * m + 3 * shake, spread=-25 - 10 * m + 2 * math.sin(2 * w * t - 2.0),
+          elbow=-10 - 12 * m + 4 * shake + 3 * math.sin(2 * w * t - 0.6),
+          tip=6 * math.sin(2 * w * t - 1.2) + (5 * math.sin(TAU * (t - 3.35) / 0.55) * math.exp(-(t - 3.35) / 0.45) * seg(t, 3.35, 3.45) if t >= 3.35 else 0.0),
+          droop=15 + 3 * math.sin(w * t - 0.75) - 9 * m, tipz=-4 - 6 * m)
     tail(P, wave=lambda k: (0.8 * math.sin(2 * w * t - 0.6 * k), 0, (1.2 + 0.4 * k) * math.sin(w * t - 0.5 * k)))
     plant(P)
 
 
+def beat_wings(P, phi, amp=1.0, e_up=50.0, e_down=38.0, spread=-50.0, fold=1.0, e_r=None):
+    """One wing-beat at phase phi (beat_phase), as a flying animal's wing works (creator, 10 Dec: natural, flying wings):
+    the downstroke (cos(phi) < 0) is the power stroke, the wing fully open and reaching forward; on the upstroke
+    (cos(phi) > 0) it is unloaded, so the elbow and the wrist fold in and the hand sweeps back, and the wing rises
+    edge-first instead of as a paddle, then opens again over the top. The tip trails the shoulder (follow-through).
+    fold scales the upstroke fold; e_r: the right humerus's extra elevation, for a correction or a bank."""
+    up = max(0.0, math.cos(phi))  # 1 at mid-upstroke
+    down = max(0.0, -math.cos(phi))  # 1 at mid-downstroke
+    s = math.sin(phi)
+    e = s * (e_up if s > 0 else e_down) * amp
+    wings(P, e, spread=spread - 8 * down * amp + 14 * up * fold * amp, elbow=-25 + 36 * up * fold * amp,
+          tip=beat_tip(phi) * amp, droop=-6 * down * amp, tipz=-10 + 28 * up * fold * amp,
+          e_r=None if e_r is None else e + e_r)
+
+
 def hover_pose(P, t, period=2.4, amp=1.0, look=True):
-    """Aloft on a slow, heavy beat: rows 1-8 and 15."""
+    """Aloft on a slow, heavy beat: rows 1-8 and 15. Each downstroke lifts him (the heave peaks just after the wings bottom
+    out) and pitches the chest up; the neck counters the chest so the head holds its aim; the tail ripples a beat behind."""
     phi = beat_phase(t, period)
-    P.root += (0, 0, 0.09 * (1 + math.sin(phi - 3.0)) * amp)
+    P.root += (0, 0, 0.10 * (1 + math.sin(phi - 3.0)) * amp)
     P.add("Root", (-8, 0, 0))
-    P.add("Spine1", (-5 * math.sin(phi - 2.7) * amp, 0, 0))
+    chest = 5 * math.sin(phi - 2.7) * amp
+    P.add("Spine1", (-chest, 0, 0))
     P.add("Spine2", (-2 * math.sin(phi - 3.0) * amp, 0, 0))
-    P.add("Neck1", (-10 + 3 * math.sin(phi - 2.7) * amp, 0, 0))
-    P.add("Neck2", (4, 0, 0))
+    P.add("Neck1", (-10 + 0.6 * chest, 0, 0))
+    P.add("Neck2", (4 + 0.25 * chest, 0, 0))
     P.add("Neck3", (6, 0, 0))
-    P.add("Head", (4, 0, 6 * math.sin(TAU * t / (2 * period)) if look else 0))
+    P.add("Head", (4 + 0.25 * chest, 0, 6 * math.sin(TAU * t / (2 * period)) if look else 0))
     P.add("Jaw", (2, 0, 0))
-    wings(P, beat_e(phi) * amp, spread=-50, elbow=-25 + 14 * max(0.0, math.cos(phi)) * amp, tip=beat_tip(phi) * amp)
+    beat_wings(P, phi, amp)
     tail(P, x=-6, wave=lambda k: (0.35 * (3 + 2 * k) * math.sin(phi - 3.0 - 0.6 * k) * amp, 0,
                                   2 * math.sin(TAU * t / (2 * period) - 0.5 * k)))
     tuck(P, dangle=3 * math.sin(phi - 3.6))
+
+
+def fly_pose(P, t, period=2.4, bank=0.0):
+    """Powered forward flight: the body level and nose-down into the travel, a flatter beat than the hover (the air over
+    the wing carries part of his weight) with a deep fold on the upstroke, the neck stretched out ahead, legs drawn in and
+    the tail streaming straight behind, rippling a beat late. bank: degrees, + rolls him into a turn to his left; the turn
+    starts at the head and runs back down the spine (BOSS_SHEETS 6: spine first, the tail answers late), the outer wing
+    beats deeper than the inner one and the tail ruddered out against the turn."""
+    phi = beat_phase(t, period)
+    k = bank / 20.0
+    P.root += (0, 0, 0.05 * (1 + math.sin(phi - 3.0)))
+    P.add("Root", (4, bank, 3 * k))
+    chest = 3 * math.sin(phi - 2.7)
+    P.add("Spine1", (-chest, 0, 2 * k))
+    P.add("Spine2", (0, 0, 2.5 * k))
+    P.add("Neck1", (-4 + 0.6 * chest, 0, 5 * k))
+    P.add("Neck2", (2, 0, 4 * k))
+    P.add("Neck3", (-2, 0, 0))
+    P.add("Head", (-4 + 0.3 * chest, -0.5 * bank, 3 * math.sin(TAU * t / period - 0.8) + 8 * k))
+    P.add("Jaw", (1.5, 0, 0))
+    # + bank turns him left: the right wing is the outer one and beats deeper
+    beat_wings(P, phi, 1.0, e_up=40 - 4 * k, e_down=34 - 4 * k, spread=-48, fold=1.15,
+               e_r=8 * k * math.sin(phi) if bank else None)
+    tail(P, x=-2, z=-4 * k, wave=lambda n: (0.25 * (3 + 2 * n) * math.sin(phi - 3.0 - 0.6 * n), 0,
+                                            1.2 * math.sin(TAU * t / period - 0.5 * n) - 1.5 * k * (n / 9)))
+    tuck(P, k=1.2, dangle=2 * math.sin(phi - 3.6))
 
 
 GLIDE_W = TAU * 4 / 2.8  # the flutter: four cycles in the 2.8 s loop (row 13: rate about 9)
 
 
 def glide_pose(P, t, bank=0.0):
-    """Wings locked out, a flutter at the trailing edge (row 13). bank: degrees, + leans into a turn to his left."""
-    P.add("Root", (8, bank, 4 * bank / 20))
-    P.add("Neck1", (4, 0, 6 * bank / 20))
+    """Wings locked out (row 13), held by small corrections the way a soaring animal holds its line: the two wings trim
+    against each other a few degrees, the wrists and the tail answer a moment later and the body rolls a little with
+    them; a flutter runs along the trailing edge. bank: degrees, + leans into a turn to his left."""
+    w = TAU / 2.8
+    trim = math.sin(w * t) + 0.35 * math.sin(2 * w * t + 1.1)  # the left wing high, then the right
+    P.add("Root", (8 + 1.0 * math.sin(2 * w * t), bank + 1.6 * math.sin(w * t - 0.9), 4 * bank / 20))
+    P.add("Neck1", (4, 0, 6 * bank / 20 - 1.5 * math.sin(w * t - 0.9)))
     P.add("Neck3", (-2, 0, 0))
-    P.add("Head", (-6, 0, 3 * math.sin(TAU * t / 2.8) + 12 * bank / 20))
+    P.add("Head", (-6, -1.6 * math.sin(w * t - 1.2), 3 * math.sin(w * t) + 12 * bank / 20))
     P.add("Jaw", (1, 0, 0))
     f = math.sin(GLIDE_W * t)
-    wings(P, 6 + 2 * f, spread=-55, elbow=-28, tip=2 * math.sin(GLIDE_W * t - 1.0), tipz=-12,
-          e_r=6 + 2 * f + 0.15 * bank)
-    tail(P, z=-4 * bank / 20, wave=lambda k: (-0.4 + 1.0 * math.sin(TAU * t / 2.8 - 0.5 * k), 0,
-                                               1.5 * math.sin(TAU * t / 2.8 - 0.5 * k)))
+    for side, sgn in (("L", 1), ("R", -1)):
+        e = 6 + 4 * sgn * trim + (0.15 * bank if side == "R" else 0.0)
+        P.add(side + "_Wing1", (0, sgn * (25 - e), sgn * (-55 + 2.5 * sgn * math.sin(w * t + 1.7))))
+        P.add(side + "_Wing2", (0, -sgn * 0.45 * 2 * math.sin(GLIDE_W * t - 1.0), sgn * (-28 + 3 * sgn * math.sin(w * t - 0.6))))
+        P.add(side + "_Wing3", (0, sgn * (-0.55 * 2.5 * math.sin(GLIDE_W * t - 1.4) - 3 * sgn * trim), sgn * (-12 + 4 * sgn * math.sin(w * t - 0.6))))
+        P.add("Sec_%s_Membrane" % side, (0, -sgn * 0.6 * f, sgn * -14))
+    tail(P, z=-4 * bank / 20 + 3 * math.sin(w * t - 1.5), wave=lambda k: (-0.4 + 1.0 * math.sin(w * t - 0.5 * k), 0,
+                                                                         1.5 * math.sin(w * t - 1.5 - 0.5 * k)))
     tuck(P, k=1.25)
 
 
@@ -375,6 +434,12 @@ def c_hover(t):
     return P
 
 
+def c_fly(t, bank=0.0):
+    P = Pose()
+    fly_pose(P, t, bank=bank)
+    return P
+
+
 def c_glide(t, bank=0.0):
     P = Pose()
     glide_pose(P, t, bank)
@@ -398,11 +463,12 @@ def c_takeoff(t):
     (ends on the hover's first frame: level and rising). Played as he leaves the ground."""
     P = Pose()
     e = kv(t, [(0, 55), (0.35, 70), (0.70, -40, "io"), (1.30, 0, "io")])
-    spread = kv(t, [(0, -25), (0.35, -50)])
-    elbow = kv(t, [(0, -10), (0.35, -25), (0.70, -25), (1.0, -11), (1.30, -25 + 14)])
+    spread = kv(t, [(0, -25), (0.35, -55), (0.70, -58), (1.30, -50 + 14)])
+    elbow = kv(t, [(0, -10), (0.35, -25), (0.70, -25), (1.0, 4), (1.30, -25 + 36)])
     tip = kv(t, [(0, 0), (0.35, 10), (0.70, -25, "io"), (1.30, beat_tip(0.0))])
-    wings(P, e, spread=spread, elbow=elbow, tip=tip, droop=kv(t, [(0, 15), (0.35, 0)]), tipz=kv(t, [(0, -4), (0.35, -10)]))
-    P.root += (0, 0, kv(t, [(0, 0), (0.3, -0.025), (0.70, 0.10, "o"), (1.30, 0.09 * (1 + math.sin(-3.0)))]))
+    wings(P, e, spread=spread, elbow=elbow, tip=tip, droop=kv(t, [(0, 15), (0.35, 0), (0.55, -6), (0.8, 0)]),
+          tipz=kv(t, [(0, -4), (0.35, -10), (0.70, -10), (1.0, 12), (1.30, -10 + 28)]))
+    P.root += (0, 0, kv(t, [(0, 0), (0.3, -0.025), (0.70, 0.10, "o"), (1.30, 0.10 * (1 + math.sin(-3.0)))]))
     P.add("Root", (kv(t, [(0, 0), (0.3, 4), (0.70, -12), (1.30, -8)]), 0, 0))
     P.add("Neck1", (kv(t, [(0, 0), (0.3, 6), (0.65, -16), (1.30, -10 + 3 * math.sin(-2.7))]), 0, 0))
     P.add("Neck2", (kv(t, [(0, 0), (1.3, 4)]), 0, 0))
@@ -511,9 +577,11 @@ def c_thunder(t):
     P.add("Neck3", (6 * rear, 0, 0))
     P.add("Head", (-8 * rear + 4 * jolt, 0, 0))
     P.add("Jaw", (kv(t, [(0, 1.5), (0.9, 6), (1.15, 30), (2.75, 26), (3.2, 4), (4.0, 1.5)]) + 4 * jolt, 0, 0))
-    wings(P, kv(t, [(0, 55), (1.0, 68), (2.75, 66), (3.6, 55)]) - 8 * jolt,
+    pump = math.sin(TAU * (t - 1.0) / 0.96) * seg(t, 0.9, 1.15) * (1 - seg(t, 2.6, 2.85))
+    wings(P, kv(t, [(0, 55), (1.0, 68), (2.75, 66), (3.6, 55)]) - 8 * jolt + 7 * pump,
           spread=kv(t, [(0, -25), (1.0, -50), (2.75, -50), (3.6, -25)]), elbow=kv(t, [(0, -10), (1.0, -26), (2.75, -26), (3.6, -10)]),
-          tip=kv(t, [(0, 0), (1.0, 8), (2.75, 8), (3.6, 0)]) - 10 * jolt, droop=kv(t, [(0, 15), (1.0, 0), (2.75, 0), (3.6, 15)]),
+          tip=kv(t, [(0, 0), (1.0, 8), (2.75, 8), (3.6, 0)]) - 10 * jolt + 6 * math.sin(TAU * (t - 1.0) / 0.96 - 1.0) * seg(t, 0.9, 1.15) * (1 - seg(t, 2.6, 2.85)),
+          droop=kv(t, [(0, 15), (1.0, 0), (2.75, 0), (3.6, 15)]),
           tipz=kv(t, [(0, -4), (1.0, -10), (3.6, -4)]))
     tail(P, wave=lambda k: (kv(t, [(0, 0), (1.0, -1.2), (2.75, -1.2), (3.4 + 0.03 * k, 1.0), (4.0, 0)]) + 0.6 * jolt, 0, 0))
     lift = seg(t, 0.35, 0.85) * (1 - seg(t, 2.9, 3.35))
@@ -533,7 +601,10 @@ def c_orbit(t):
     P = Pose()
     f = math.sin(GLIDE_W * t)
     e = kv(t, [(0, 6), (0.6, 34), (1.0, 12, "i"), (2.05, 10), (2.25, 60, "o"), (2.5, 58), (3.5, 55)]) + 2 * f * seg(t, 1.0, 1.2) * (1 - seg(t, 1.9, 2.05))
-    wings(P, e, spread=kv(t, [(0, -55), (0.6, -32), (1.0, -18), (2.05, -18), (2.22, -50, "o"), (2.6, -50), (3.6, -25)]),
+    dive = seg(t, 0.9, 1.15) * (1 - seg(t, 1.95, 2.1))
+    held = seg(t, 2.6, 2.8)  # the recovery heave: the grounded wings breathe with it
+    e += 4 * math.sin(TAU * (t - 2.3) / 1.25 - 0.6) * held * (1 - seg(t, 4.3, 4.8))
+    wings(P, e, e_r=e + 6 * dive * math.sin(TAU * t / 1.4), spread=kv(t, [(0, -55), (0.6, -32), (1.0, -18), (2.05, -18), (2.22, -50, "o"), (2.6, -50), (3.6, -25)]),
           elbow=kv(t, [(0, -28), (0.6, -14), (1.0, -4), (2.05, -4), (2.22, -25, "o"), (2.6, -25), (3.6, -10)]),
           tip=kv(t, [(0, 0), (0.6, 10), (1.0, 0), (2.05, 0), (2.25, 12), (3.6, 0)]) + 2 * math.sin(GLIDE_W * t - 1) * seg(t, 1.0, 1.2) * (1 - seg(t, 1.9, 2.05)),
           droop=kv(t, [(0, 0), (2.6, 0), (3.6, 15)]), tipz=kv(t, [(0, -12), (1.0, -4), (2.05, -4), (2.22, -10), (3.6, -4)]))
@@ -569,7 +640,9 @@ def c_vanish(t):
         e = lerp(lerp(-40, beat_e(climb) * 1.1, into),
                  kv(t, [(1.2, -5), (2.55, -5), (2.68, 60, "o"), (3.0, 60), (4.3, 55)]), later)
         tip = lerp(lerp(-25, beat_tip(climb), into), kv(t, [(1.2, 0), (2.55, 0), (2.68, 12), (4.3, 0)]), later)
-    wings(P, e, spread=kv(t, [(0, -25), (0.35, -50), (1.2, -50), (1.6, 6), (2.55, 6), (2.68, -50, "o"), (3.1, -50), (4.3, -25)]),
+    wrap = seg(t, 1.45, 1.65) * (1 - seg(t, 2.5, 2.58))
+    e += wrap * (3 * math.sin(17 * t) + 4 * seg(t, 1.6, 2.5))
+    wings(P, e, spread=kv(t, [(0, -25), (0.35, -50), (1.2, -50), (1.6, 6), (2.55, 6), (2.68, -50, "o"), (3.1, -50), (4.3, -25)]) + 2.5 * wrap * math.sin(13 * t + 1),
           elbow=kv(t, [(0, -10), (0.35, -25), (1.2, -25), (1.6, 14), (2.55, 14), (2.68, -25), (3.1, -25), (4.3, -10)]),
           tip=tip,
           droop=kv(t, [(0, 15), (0.35, 0), (1.6, 10), (2.55, 10), (2.68, 0), (3.1, 0), (4.3, 15)]),
@@ -608,7 +681,7 @@ def c_breath(t):
         into = seg(t, T0, T0 + 0.15)
         e = lerp(lerp(-40, beat_e(phi), into), 60, flare)
         tip = lerp(lerp(-25, beat_tip(phi), into), 10, flare)
-        elb = lerp(-25 + 14 * max(0.0, math.cos(phi)) * into, -25, flare)
+        elb = lerp(-25 + 30 * max(0.0, math.cos(phi)) * into, -25, flare)
         P.root += (0, 0, 0.09 * math.sin(phi - 3.0) * into * (1 - flare))  # each beat heaves him (rows 5-6)
     settle = seg(t, T3 + 0.2, 6.85)
     wings(P, lerp(e, 55, settle), spread=lerp(kv(t, [(0, -25), (0.35, -50)]), -25, settle), elbow=lerp(elb, -10, settle),
@@ -642,7 +715,61 @@ def c_strike(t):
     P.add("Head", (kv(t, [(0, 0), (0.3, -8), (0.5, 5, "i"), (0.68, 7, "o"), (1.4, 0)]), 0, 0))
     P.add("Jaw", (kv(t, [(0, 0), (0.3, 6), (0.42, 30), (0.5, 0, "i"), (0.7, 2), (1.4, 0)]), 0, 0))
     P.add("Root", (kv(t, [(0, 0), (0.3, -1.5), (0.5, 2, "i"), (1.4, 0)]), 0, 0))
-    wings(P, kv(t, [(0, 0), (0.3, 5), (0.55, -6), (1.4, 0)]) + 25, spread=0, elbow=0, tipz=0)
+    wings(P, kv(t, [(0, 0), (0.3, 9), (0.55, -8), (0.85, 3), (1.4, 0)]) + 25, spread=kv(t, [(0, 0), (0.3, -6), (0.55, -16), (1.4, 0)]),
+          elbow=kv(t, [(0, 0), (0.3, -5), (0.55, -14), (1.4, 0)]), tip=kv(t, [(0, 0), (0.35, 6), (0.62, -10), (0.95, 4), (1.4, 0)]),
+          droop=kv(t, [(0, 0), (0.35, -6), (0.6, -10), (1.4, 0)]), tipz=0)
+    return P
+
+
+def c_hit(t, side):
+    """A light hit (BossAnimationRules.hitAction picks the side the blow came from). He keys only the chest, neck, head, jaw and
+    tail, so whatever flies or stands him underneath keeps going: aloft the wing-beat runs on under the flinch, and the wings,
+    rooted on the chest, jolt with it (the twitch) and fall back into the stroke without a reset; on the ground the legs and
+    paws stay with the idle. side: Front, Back, Left or Right (the blow's side). 0.7 s: the jolt in 0.08 s, the recovery
+    eased out over the rest."""
+    P = Pose()
+    j = kv(t, [(0, 0), (0.08, 1.0, "o"), (0.22, 0.75), (0.7, 0.0, "io")])
+    late = kv(t, [(0, 0), (0.14, 1.0, "o"), (0.32, 0.6), (0.7, 0.0, "io")])  # the head and the tail answer a beat late
+    pitch, yaw, roll = {"Front": (-1, 0, 0), "Back": (1, 0, 0), "Left": (0, -1, 1), "Right": (0, 1, -1)}[side]
+    P.add("Spine2", (2.0 * pitch * j, 1.0 * roll * j, 2.0 * yaw * j))
+    P.add("Spine3", (3.0 * pitch * j, 3.0 * roll * j, 3.0 * yaw * j))
+    P.add("Neck1", (8 * pitch * late - (4 if side == "Back" else 0) * j, 0, 9 * yaw * late))
+    P.add("Neck2", (4 * pitch * late, 0, 5 * yaw * late))
+    P.add("Neck3", (3 * pitch * late, 0, 0))
+    P.add("Head", (6 * pitch * late + (-8 if side == "Back" else 0) * late, 0, 8 * yaw * late))
+    P.add("Jaw", (1.5 + 14 * late, 0, 0))
+    tail(P, wave=lambda k: (-2.0 * late * (1 if side != "Front" else 0.5) * math.sin(TAU * (t - 0.04 * k) / 0.7) * (k / 9),
+                            0, 6 * yaw * late * (k / 9) + (2.5 * late * math.sin(TAU * (t - 0.05 * k) / 0.7) if side == "Back" else 0)))
+    return P
+
+
+def c_deathblow(t):
+    """The deathblow lands on him from his stance break (PostureBreak's sag): the blade drives into his chest, he rears with
+    the wings thrown up and wide, then crashes onto his chest, wings slamming out across the ground, head last. 1.6 s
+    (CombatSettings Stun.DeathblowVictim); the server then ends him (Death) or he gathers himself up (the idle's own blend)."""
+    P = Pose()
+    rear = kv(t, [(0, 0), (0.12, 1.0, "o"), (0.45, 0.9), (0.85, 0.0, "i")])
+    crash = kv(t, [(0, 0), (0.55, 0), (0.95, 1.0, "i"), (1.1, 0.92), (1.3, 1.0), (1.6, 1.0)])
+    P.root += (0, 0, -0.025 * kv(t, [(0, 1.0), (0.12, 0.4), (0.5, 0.6), (0.95, 1.15, "i"), (1.6, 1.05)]))
+    P.add("Root", (-9 * rear + 4 * crash, 0, 0))
+    P.add("Spine3", (-5 * rear + 4 * crash, 0, 0))
+    P.add("Neck1", (-18 * rear + 20 * crash, 0, kv(t, [(0, 0), (1.0, 0), (1.5, -6)])))
+    P.add("Neck2", (-6 * rear + 9 * crash, 0, 0))
+    P.add("Head", (-12 * rear + 10 * crash, 0, kv(t, [(0, 0), (1.05, 0), (1.5, 8)])))
+    P.add("Jaw", (kv(t, [(0, 14), (0.1, 32), (0.6, 24), (1.0, 10), (1.6, 8)]), 0, 0))
+    wings(P, kv(t, [(0, -15), (0.15, 74, "o"), (0.5, 66), (0.95, -30, "i"), (1.1, -24), (1.3, -30), (1.6, -28)]),
+          spread=kv(t, [(0, -38), (0.15, -50), (0.95, -50), (1.6, -46)]), elbow=kv(t, [(0, -20), (0.15, -28), (0.95, -30), (1.6, -28)]),
+          tip=kv(t, [(0, -10), (0.15, 12), (0.5, 8), (0.95, -10), (1.12, 6), (1.3, -4), (1.6, -2)]),
+          droop=kv(t, [(0, 22), (0.15, 0), (0.95, 8), (1.6, 12)]), tipz=-6)
+    tail(P, wave=lambda k: (kv(t, [(0, -1.2), (0.15 + 0.03 * k, 1.8), (0.95 + 0.04 * k, -2.4), (1.3, -1.8), (1.6, -2.0)]), 0,
+                            kv(t, [(0, 0), (1.0, 0), (1.6, 1.2 + 0.2 * k)])))
+    # the forepaws come off the ground as he rears (the short left foreleg cannot reach while he is up) and slam back down
+    # with the crash; the hind feet hold
+    up = seg(t, 0.03, 0.12) * (1 - seg(t, 0.8, 0.95))
+    P.both("UpperArm", (-18 * up, 0, 0))
+    P.both("Forearm", (-30 * up, 0, 0))
+    plant(P, w=1 - up, paws=FORE)
+    plant(P, paws=HIND)
     return P
 
 
@@ -660,8 +787,10 @@ def c_posture(t):
     P.add("Neck2", (6 * sag, 0, 0))
     P.add("Head", (8 * sag - 10 * jolt, 0, 10 * jolt))
     P.add("Jaw", (14 * sag + 10 * jolt, 0, 0))
-    wings(P, kv(t, [(0, 55), (0.1, 66), (0.7, -15), (1.8, -15), (2.5, 55)]), spread=kv(t, [(0, -25), (0.7, -38), (1.8, -38), (2.5, -25)]),
-          elbow=kv(t, [(0, -10), (0.7, -20), (1.8, -20), (2.5, -10)]), tip=kv(t, [(0, 0), (0.1, 10), (0.7, -10), (1.8, -10), (2.5, 0)]),
+    lag = math.sin(TAU * (t - 0.8) / 0.55) * seg(t, 0.8, 1.0) * (1 - seg(t, 1.7, 1.9))
+    wings(P, kv(t, [(0, 55), (0.1, 66), (0.7, -15), (1.8, -15), (2.5, 55)]) + 6 * heave + 2 * math.sin(TAU * t / 1.1) * seg(t, 0.6, 0.8),
+          spread=kv(t, [(0, -25), (0.7, -38), (1.8, -38), (2.5, -25)]) + 3 * lag,
+          elbow=kv(t, [(0, -10), (0.7, -20), (1.8, -20), (2.5, -10)]), tip=kv(t, [(0, 0), (0.1, 10), (0.7, -10), (1.8, -10), (2.5, 0)]) + 8 * lag,
           droop=kv(t, [(0, 15), (0.7, 22), (1.8, 22), (2.5, 15)]), tipz=-4)
     tail(P, wave=lambda k: (kv(t, [(0, 0), (0.15 + 0.03 * k, 2.0), (0.8, -1.2), (1.8, -1.2), (2.5, 0)]), 0, 0))
     plant(P)
@@ -709,6 +838,9 @@ def clip_specs():
     return {
         "Idle": spec(c_idle, 5.2, True, "Idle"),
         "Hover": spec(c_hover, 4.8, True, "Movement"),
+        "FlyForward": spec(c_fly, 2.4, True, "Movement"),
+        "FlyBankLeft": spec(lambda t: c_fly(t, 20.0), 2.4, True, "Movement"),
+        "FlyBankRight": spec(lambda t: c_fly(t, -20.0), 2.4, True, "Movement"),
         "Glide": spec(c_glide, 2.8, True, "Movement"),
         "GlideBankLeft": spec(lambda t: c_glide(t, 20.0), 2.8, True, "Movement"),
         "GlideBankRight": spec(lambda t: c_glide(t, -20.0), 2.8, True, "Movement"),
@@ -724,6 +856,11 @@ def clip_specs():
         "StormVanish": spec(c_vanish, 4.3, False, "Action", [2.7]),
         "HeavenlyBreathRun": spec(c_breath, 6.85, False, "Action", [2.0]),
         "PostureBreak": spec(c_posture, 2.5, False, "Action", on_ground=True),
+        "HitLightFront": spec(lambda t: c_hit(t, "Front"), 0.7, False, "Action"),
+        "HitLightBack": spec(lambda t: c_hit(t, "Back"), 0.7, False, "Action"),
+        "HitLightLeft": spec(lambda t: c_hit(t, "Left"), 0.7, False, "Action"),
+        "HitLightRight": spec(lambda t: c_hit(t, "Right"), 0.7, False, "Action"),
+        "DeathblowVictim": spec(c_deathblow, 1.6, False, "Action", on_ground=True),
         "Death": spec(c_death, 2.6, False, "Action", on_ground=True),
     }
 
@@ -778,8 +915,10 @@ def fk(P, t):
             A[b] = mslerp(fk_, A["Root"] @ E(b, v), ik[b][1])  # a planted paw keeps its attitude to the ground
         else:
             A[b] = fk_
+        if b in P.world:
+            A[b] = P.world[b] @ A[b]
         basis[b] = rw[b].T @ (Ap.T @ A[b]) @ rw[b]
-    return {"t": round(t, 6), "basis": basis, "pos": pos, "feet": dict(P.feet), "root": P.root.copy()}
+    return {"t": round(t, 6), "basis": basis, "pos": pos, "feet": dict(P.feet), "root": P.root.copy(), "A": A}
 
 
 SKULL = ("Neck3", "Neck4", "Head", "Jaw")
@@ -801,6 +940,42 @@ def lifted(P, a):
     return P
 
 
+# The follow-through pass (creator reference, 10 Dec: a shark rig whose spine and tail bones each damped-track the bone ahead,
+# so the head drags the body behind it). Baked as rotation only: each chain bone takes its driver's world turn from a
+# moment earlier (later, for a leading chain), one more step per bone, so a turn of the body runs down the chain.
+# chain: (driver bone, bones in order out from it, seconds per bone (negative leads), influence, which clips)
+FOLLOW = (
+    ("Hips", ["Tail%d" % k for k in range(1, 10)], 0.05, 0.8, "all"),  # the tail answers the body's turns late
+    ("Spine3", ["Neck1", "Neck2", "Neck3", "Neck4", "Head"], -0.04, 0.6, "Movement"),  # in flight the head turns first
+    ("L_Wing1", ["L_Wing2", "L_Wing3"], 0.05, 0.5, "all"),  # the hand trails the arm's beat
+    ("R_Wing1", ["R_Wing2", "R_Wing3"], 0.05, 0.5, "all"),
+)
+
+
+def posed(spec_, t, cache):
+    """The clip's pose at t with the follow-through turns laid on."""
+    P = spec_["fn"](t)
+    L = spec_["length"]
+
+    def driver(b, tt):
+        tt = tt % L if spec_["loop"] else min(max(tt, 0.0), L)
+        key = round(tt, 5)
+        if key not in cache:
+            cache[key] = fk(spec_["fn"](tt), tt)["A"]
+        return cache[key][b]
+
+    for drv, chain, step, w, which in FOLLOW:
+        if which != "all" and spec_["priority"] != which:
+            continue
+        now = driver(drv, t)
+        prev = np.eye(3)
+        for n, b in enumerate(chain, 1):
+            c = driver(drv, t - n * step) @ now.T  # the driver's turn over this bone's delay, in world axes
+            P.world[b] = mslerp(np.eye(3), c @ prev.T, w)
+            prev = c
+    return P
+
+
 def bake(spec_):
     """Pass 1 finds, per frame on the ground, the neck lift that keeps the skull HEAD_CLEAR over the floor (the ground is a
     contact, like a planted paw); the lift is then widened and smoothed so the neck eases up before the dip and down after.
@@ -812,15 +987,15 @@ def bake(spec_):
         if all(abs(c - t) > 1e-6 for t in times):
             times.append(c)
     times.sort()
-    raw = []
+    raw, cache = [], {}
     for t in times:
-        f = fk(spec_["fn"](t), t)
+        f = fk(posed(spec_, t, cache), t)
         need = 0.0
         if on_ground(spec_, f) and clearance(f) < HEAD_CLEAR:
             lo, hi = 0.0, 80.0
             for _ in range(24):
                 mid = 0.5 * (lo + hi)
-                if clearance(fk(lifted(spec_["fn"](t), mid), t)) < HEAD_CLEAR:
+                if clearance(fk(lifted(posed(spec_, t, cache), mid), t)) < HEAD_CLEAR:
                     lo = mid
                 else:
                     hi = mid
@@ -834,7 +1009,7 @@ def bake(spec_):
         lift = [max(a, b) for a, b in zip(lift, raw)]
     frames = []
     for t, a in zip(times, lift):
-        P = spec_["fn"](t)
+        P = posed(spec_, t, cache)
         if a > 0:
             lifted(P, a)
         frames.append(fk(P, t))

@@ -969,3 +969,33 @@ Changed in this file:
 - Added: the Rim bend node the 1,829 length depends on; road-to-stop and stop-to-stop travel; how to make the 13 stills with the offline render; what already stands on the Canyon-side remnant; open question 4 on scope; a note that "Castellum" is a placeholder.
 
 Not changed, and still open: the scatter-prop list was checked only for props whose centre is inside a footprint (8 of its 12 found that way; the other 4 are edge overlaps). Where a deck meets a tower off square (the scarp runs at the Bank Tower and the Fall, the Rim's last span at the Rim Tower) one corner sits 4 to 5 inside the tower and the other leaves a wedge about as wide open; judge it in the stills. Everything under "Assumptions and what was not checked" still needs Studio or a render.
+
+## Build step 2: stills and the three risks (10 Dec 2026, 19:22 AEDT)
+
+The data from section 4 landed in f597ad42 with three changes: the tail stump at (-6480, -3990) is cut; three decks run longer at a tower end so both corners sit inside an off-square tower; BiomeDressing keeps scatter clear of every greybox block, so the 12 tall props are gone. The renders are headless Workbench in Blender, from `tools/blender/map_greybox.py` in `aqueduct` mode. They are in `captures/aqueduct-greybox-2026-12-10/`: a before|after sheet for each of the 13 stills, the top-down (plain and labelled), the two elevations, and `risk_fixes_before_after.jpg` for the data changes below. Each elevation is clipped to a band: the west one keeps X -8700 to -7950 and the south one keeps Z -4300 to -4950, so the far slope does not hide the line. Two stills moved stand to see past landmark silhouettes: 02 now stands beside the Rim road arch, and 04 stands behind the toll gate.
+
+**Risk 1, the branches as a low viaduct: failed, fixed in the data.** Under the spec, the Rim branch and the kiln leat read as long flat decks on sparse legs; next to the main line in still 01 they looked like a road bridge. Each gap wider than 30 studs under a branch deck now gets a pier, 10 in all: 6 on the Rim branch (RimHead, RimA, RimB three, RimC), 4 on the leat (LeatWest, LeatSouthA, LeatMid two). Each pier is the spec's branch module, 16 × 20 under an 18 deck. Its top meets the deck underside within 0.013 studs; Codex checked this separately. Still 01 now shows an arcade rhythm on both branches.
+
+**Risk 2, the 18 stair towers as crates: failed, fixed by the spec's own fallback.** The 14 water-stair stations read as a scatter of identical 16-stud posts. Now there are 10 stations: 02, 05, 10 and 13 are cut, and each kept station grows from a 16 tower and 18 basin to a 22 tower and 26 basin, at the same heights. Stations 01, 04, 06 and 09 are flagged Line, because the wider footprint crosses ground with more than 14 studs of relief. The 4 west-cascade towers are unchanged. In stills 11 and 12 the stations read as built towers, each with a basin at its foot. They still stand as separate stations; the chutes between them are lost, as the spec intends. Station 03's basin sits 2.6 studs above its tower's ground: it was 1.2 above under the spec, and the ground there is near level. It does not show in any still.
+
+**Risk 3, the Fall 63 studs above the toll gate: passes, no change.** In still 04, taken from behind the toll gate, the gate frames the road and the stepped drop tower and scarp arcade stand to its right as background mass. The two do not compete for one silhouette. The west elevation shows the same order. The fallback (a 40-stud stump, deck one bay short) is not needed.
+
+**Audit after the fixes** (`tools/map_audit.py`, same tool and grid as the 9 Dec audit):
+- The foothills gap goes from 76 empty cells to 42, and route cells from 291 empty to 253. No new empty cells. The four cells outside the gap that the spec predicted are all filled.
+- The longest empty run is still 36 s sprint (Snow Refuge > Lake Margin, away from the line). Only the Colosseum antechamber leg is still flagged, as before.
+- The legs the line serves, as sprint seconds to the nearest thing on route:
+
+| Leg | Before | After |
+|---|---|---|
+| Canyon > Pass Foot | 30 | 6 |
+| North Rim > Pass Foot | 29 | 10 |
+| Rock Steps > Mountain Refuge | 22 | 11 |
+| Kiln Works > Pass Foot | 20 | 10 |
+| Pass Foot > Rock Steps | 20 | 7 |
+| Mountain Refuge > Viewpoint | 19 | 11 |
+
+These seconds use the audit tool's measure, which is not the per-leg measure in section 5, so they differ from its table.
+
+**Checks:** `tools/test_map_greybox.luau` passes 989, fails 0; `test_biome_dressing` passes 21,637. verify_all is run in a clean worktree for this data.
+
+**Not checked yet (step 3, Studio):** walking the two +57 road-to-stop climbs, whether terrain water stands at the ravine piers and castellum stumps, and walking the decks for falls and stuck spots.

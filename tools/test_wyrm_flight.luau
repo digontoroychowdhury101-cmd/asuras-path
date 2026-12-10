@@ -18,20 +18,39 @@ local function near(a: number, b: number, tolerance: number?): boolean return ma
 
 local W = Flight.Looks.AzureWyrm
 local SCALE = 5.8 -- BossRoster: Skarn's scale
+local resting = W.FlapFor + 0.1 -- seconds into a fast run: the glide half of a flap-glide
 
 -- 1. Aloft: hover, glide, bank, with hysteresis
 check("aloft and still, he hovers", Flight.gait("AzureWyrm", true, 0, SCALE, 0, nil, nil) == "Hover")
 check("aloft and slow, he still hovers", Flight.gait("AzureWyrm", true, W.GlideAt - 1, SCALE, 0, "Hover", nil) == "Hover")
-check("aloft and travelling, he glides", Flight.gait("AzureWyrm", true, 60, SCALE, 0, "Hover", nil) == "Glide")
-check("a glide holds down to its stand speed", Flight.gait("AzureWyrm", true, W.GlideStand + 1, SCALE, 0, "Glide", nil) == "Glide"
+check("a fast run starts on powered beats", Flight.gait("AzureWyrm", true, 60, SCALE, 0, "Hover", nil, 0, 0) == "FlyForward")
+check("a fast run then rests on a glide (flap-glide)", Flight.gait("AzureWyrm", true, 60, SCALE, 0, "FlyForward", nil, 0, W.FlapFor + 0.1) == "Glide"
+	and Flight.gait("AzureWyrm", true, 60, SCALE, 0, "Glide", nil, 0, W.FlapFor + W.GlideFor + 0.1) == "FlyForward")
+check("the flap-glide works in whole beats", W.FlapFor % W.Beat == 0 and W.GlideFor % W.Beat == 0)
+check("a slowing glide beats again, then hovers", Flight.gait("AzureWyrm", true, W.GlideStand + 1, SCALE, 0, "Glide", nil) == "FlyForward"
 	and Flight.gait("AzureWyrm", true, W.GlideStand - 1, SCALE, 0, "Glide", nil) == "Hover")
--- the Orbit's lap: 60 studs/s round a 200-stud circle is 0.3 rad/s, about 17 degrees a second
+-- powered flight (creator, 10 Dec): a cruise beats its wings; a fast run or a descent locks them into a glide
+check("a level cruise flies on powered beats", Flight.gait("AzureWyrm", true, 30, SCALE, 0, "Hover", nil, 0) == "FlyForward")
+check("a climb at cruise speed keeps beating", Flight.gait("AzureWyrm", true, 30, SCALE, 0, "FlyForward", nil, 12) == "FlyForward")
+check("a descent glides at any travel speed", Flight.gait("AzureWyrm", true, 30, SCALE, 0, "FlyForward", nil, -(W.DiveVy + 1)) == "Glide")
+check("a fast glide holds above its hold speed", Flight.gait("AzureWyrm", true, W.GlideFastHold + 1, SCALE, 0, "Glide", nil, 0, resting) == "Glide"
+	and Flight.gait("AzureWyrm", true, W.GlideFastHold - 1, SCALE, 0, "Glide", nil, 0, resting) == "FlyForward")
+check("forward flight hovers below its stand speed", Flight.gait("AzureWyrm", true, W.GlideStand - 1, SCALE, 0, "FlyForward", nil, 0) == "Hover")
+check("an unregistered FlyForward falls back to the hover", Flight.Fallback.FlyForward == "Hover")
+-- the Orbit's lap: 60 studs/s round a 200-stud circle is 0.3 rad/s, about 17 degrees a second. The creator saw this lap as
+-- still wings (W29c2, 10 Dec: GlideBankRight for 38.8 of 90 s), so it now beats into the turn, then rests on a banked glide.
 local lap = 60 / 200
-check("the orbit's lap banks him into its turn", Flight.gait("AzureWyrm", true, 60, SCALE, lap, "Glide", nil) == "GlideBankLeft"
-	and Flight.gait("AzureWyrm", true, 60, SCALE, -lap, "Glide", nil) == "GlideBankRight")
-check("a twitch of yaw does not bank him", Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankAt - 2), "Glide", nil) == "Glide")
-check("a bank holds through a slackening turn", Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankHold + 1), "GlideBankLeft", nil) == "GlideBankLeft"
-	and Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankHold - 1), "GlideBankLeft", nil) == "Glide")
+check("the orbit's lap beats into its turn", Flight.gait("AzureWyrm", true, 60, SCALE, lap, "Glide", nil, 0, 0) == "FlyBankLeft"
+	and Flight.gait("AzureWyrm", true, 60, SCALE, -lap, "Glide", nil, 0, 0) == "FlyBankRight")
+check("the orbit's lap rests on a banked glide", Flight.gait("AzureWyrm", true, 60, SCALE, lap, "FlyBankLeft", nil, 0, resting) == "GlideBankLeft"
+	and Flight.gait("AzureWyrm", true, 60, SCALE, -lap, "FlyBankRight", nil, 0, resting) == "GlideBankRight")
+check("a twitch of yaw does not bank him", Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankAt - 2), "Glide", nil, 0, resting) == "Glide")
+check("a bank holds through a slackening turn", Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankHold + 1), "GlideBankLeft", nil, 0, resting) == "GlideBankLeft"
+	and Flight.gait("AzureWyrm", true, 60, SCALE, math.rad(W.BankHold - 1), "GlideBankLeft", nil, 0, resting) == "Glide")
+check("a slow turn beats round it", Flight.gait("AzureWyrm", true, 30, SCALE, lap, "FlyForward", nil, 0, 20) == "FlyBankLeft")
+check("a diving turn glides", Flight.gait("AzureWyrm", true, 30, SCALE, lap, "FlyBankLeft", nil, -(W.DiveVy + 1), 0) == "GlideBankLeft")
+check("a change between beating clips keeps the stroke", Flight.Beating.Hover and Flight.Beating.FlyForward and Flight.Beating.FlyBankLeft
+	and Flight.Beating.FlyBankRight and not Flight.Beating.Glide)
 
 -- 2. The airborne edge
 check("leaving the ground plays the take-off", Flight.gait("AzureWyrm", true, 0, SCALE, 0, nil, 0.2) == "Takeoff")
@@ -76,6 +95,32 @@ local client = fs.readFile("src/client/Controllers/BossAnimations.luau")
 check("the gait layer asks BossFlight for a flying look", string.find(client, "Flight.gait(look, airborne", 1, true) ~= nil)
 check("a flight clip loops unless it is an edge", string.find(client, 'action ~= "Takeoff" and action ~= "Land"', 1, true) ~= nil)
 check("a flight gait never borrows a Strike", string.find(client, "local function flightClip", 1, true) ~= nil)
+check("the gait layer passes his climb rate and travel time", string.find(client, "gait.EdgeAt then clock - gait.EdgeAt else nil, gait.Vy,", 1, true) ~= nil
+	and string.find(client, "if gait.TravelSince then clock - gait.TravelSince else nil)", 1, true) ~= nil)
+check("a change between beating clips carries the stroke's phase", string.find(client, "gait.Track.TimePosition % flying.Beat", 1, true) ~= nil
+	and string.find(client, "if carry then track.TimePosition = carry end", 1, true) ~= nil)
+check("a flight action falls back while its clip is missing", string.find(client, "Flight.Fallback[action :: string]", 1, true) ~= nil)
+-- Skarn's clip-timed sounds (Shared.WyrmSounds; client WyrmSoundPlayer)
+local Sounds = require("../src/shared/WyrmSounds")
+check("a cue sounds when the clip passes its time", Sounds.crossed(1.1, 1.3, 1.2, 2.4) and not Sounds.crossed(1.2, 1.3, 1.2, 2.4)
+	and not Sounds.crossed(0.5, 1.0, 1.2, 2.4))
+check("a cue sounds across a loop's wrap", Sounds.crossed(2.35, 0.05, 0.0, 2.4) and Sounds.crossed(2.3, 0.1, 2.38, 2.4)
+	and not Sounds.crossed(2.3, 0.1, 1.2, 2.4))
+local beatsOk = true
+for _, name in { "Hover", "FlyForward", "FlyBankLeft", "FlyBankRight" } do
+	local beat = false
+	for _, c in Sounds.Cues[name] do if c.Key == "WingBeat" and math.abs(c.At % 2.4 - 1.2) < 1e-6 then beat = true end end
+	beatsOk = beatsOk and beat
+end
+check("every beating clip's wing-beat sounds mid-downstroke (1.2 s of the 2.4 s beat)", beatsOk)
+local keysOk = true
+for _, cues in Sounds.Cues do for _, c in cues do
+	keysOk = keysOk and (Sounds.Variants[c.Key] ~= nil or string.sub(c.Key, 1, 6) == "Skarn_")
+end end
+check("every cue names one of Skarn's own slots (no borrowed sound)", keysOk)
+check("the boss sync plays Skarn's sounds", string.find(client, 'WyrmSoundPlayer.step(model)', 1, true) ~= nil)
+check("a light hit leaves the flying beat running", string.find(client, 'local flinch = flying ~= nil and reacted[model] == "Hitstun"', 1, true) ~= nil
+	and string.find(client, 'not (flying and string.find(entry.Key, "_HitLight", 1, true))', 1, true) ~= nil)
 check("a long windup waits for its deferred start", string.find(client, "Flight.deferredStart(look, action, impact", 1, true) ~= nil)
 check("an attack's contacts fall back to BossFlight", string.find(client, "Flight.contacts(look, action)", 1, true) ~= nil)
 check("a reaction drops a waiting attack", string.find(client, 'if reaction or state == "KO" then pending[model] = nil end', 1, true) ~= nil)

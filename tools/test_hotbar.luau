@@ -21,14 +21,31 @@ local loaded: { [string]: any } = {}
 local env: { [string]: any } = {}
 local function load(name: string): any
 	if loaded[name] == nil then
-		local path = "src/client/Controllers/" .. name .. ".luau"
+		local path = if name == "InputMap" then "src/shared/InputMap.luau" else "src/client/Controllers/" .. name .. ".luau"
 		loaded[name] = luau.load(fs.readFile(path), { debugName = path, environment = env })()
 	end
 	return loaded[name]
 end
+-- Stubs: tweens land at once, motion is full, two test spells, and a flask count the test sets.
+local SPELLS = { Bolt = { Discipline = "CelestialThunder", Cooldown = 10, QiCost = 20 } }
+loaded.EffectsPreference = { motion = function(m: number) return m end }
+loaded.SpellSchema = { get = function(id: string) return SPELLS[id] end }
+local flasks = 2
+local folder = {}
+function folder.WaitForChild(_, name: string) return folder[name] or name end
+folder.Shared, folder.Simulation, folder.AsurasPath = { EffectsPreference = "EffectsPreference" }, folder, folder
+local services = {
+	TweenService = { Create = function(_, target: any, _info: any, props: any)
+		return { Play = function() for k, v in props do target[k] = v end end, Completed = { Once = function() end } }
+	end },
+	ReplicatedStorage = folder,
+	Players = { LocalPlayer = { GetAttribute = function() return flasks end } },
+	Workspace = { GetPropertyChangedSignal = function() return { Connect = function() return { Disconnect = function() end } end } end },
+}
 env.script = { Parent = { WaitForChild = function(_, name: string) return name end } }
 env.require = load
-env.game = { GetService = function() return {} end }
+env.game = { GetService = function(_, name: string) return services[name] or {} end }
+env.TweenInfo = { new = function() return {} end }
 for _, name in { "Instance", "Color3", "Vector2", "UDim2", "UDim", "Enum", "NumberSequence", "NumberSequenceKeypoint", "ColorSequence", "ColorSequenceKeypoint" } do
 	env[name] = (roblox :: any)[name]
 end
@@ -52,19 +69,19 @@ check(slot.Rim.Parent == inner and slot.Rim.Color == C.Bronze and slot.Rim.Thick
 check(slot.Rim.ApplyStrokeMode == roblox.Enum.ApplyStrokeMode.Border, "the rim strokes the border, not text")
 check(same(fill.Position, roblox.UDim2.fromOffset(1, 1)) and fill.BackgroundColor3 == C.Trough, "the trough fill sits 1 px inside Inner")
 
--- 3. Four 3 px bronze studs inset 2 px, two 2 px lacquer notches on each side at 30% and 70%.
+-- 3. Four 3 px bronze studs inset 3 px (one dark pixel inside the line, as in the video), two 2 px lacquer notches on each side at 30% and 70%.
 local studs, notches = 0, {}
 for _, child in body:GetChildren() do
 	if child.Name == "Stud" and same(child.Size, roblox.UDim2.fromOffset(3, 3)) and child.BackgroundColor3 == C.Bronze then
 		local x = child.Position.X.Scale * 52 + child.Position.X.Offset - child.AnchorPoint.X * 3
 		local y = child.Position.Y.Scale * 52 + child.Position.Y.Offset - child.AnchorPoint.Y * 3
-		if (x == 2 or x == 47) and (y == 2 or y == 47) then studs += 1 end
+		if (x == 3 or x == 46) and (y == 3 or y == 46) then studs += 1 end
 	elseif child.Name == "Notch" and child.BackgroundColor3 == C.Lacquer then
 		local x, y = child.Position.X.Scale * 52 + child.Position.X.Offset, child.Position.Y.Scale * 52 + child.Position.Y.Offset
 		table.insert(notches, { x, y })
 	end
 end
-check(studs == 4, "four corner studs inset 2 px (got " .. studs .. ")")
+check(studs == 4, "four corner studs inset 3 px, a dark pixel inside the bronze line (got " .. studs .. ")")
 local onLine = 0
 for _, n in notches do -- each 2x2 notch must cover the bronze row (1 or 50) on its side
 	if (n[2] == 0 or n[2] == 50 or n[1] == 0 or n[1] == 50) then onLine += 1 end
@@ -124,8 +141,72 @@ end
 check(frames > 0 and ivoryish == frames, string.format("Guard draws a shield tinted toward ivory (%d of %d)", ivoryish, frames))
 local blank = Hotbar.slot(gui, "Blank", "")
 check(#blank.Icon:GetDescendants() == 1, "a blank slot draws no picture") -- only the UIAspectRatioConstraint
+check(blank.Key.Visible == false and key.Visible == true, "an empty key hides its badge")
 
--- 8. Hygiene.
+-- 8. States (spec "States"): pressed, cooling with a draining shade and number, short of Qi, disabled.
+Hotbar.show(slot, "Ready", true, 0, 0)
+check(slot.Scale.Scale > 1.07 and slot.Rim.Color == C.Gilt and pip.BackgroundColor3 == C.Gilt:Lerp(C.Lacquer, 0.35), "pressed: lifted, gilt rim and pip")
+Hotbar.show(slot, "Ready", false, 0, 0)
+check(slot.Scale.Scale == 1 and slot.Rim.Color == C.Bronze and pip.BackgroundColor3 == C.Bone:Lerp(C.Lacquer, 0.35), "released: back to bronze and bone")
+Hotbar.show(slot, "Cooling", false, 7.5, 10)
+check(slot.Shade.Visible and math.abs(slot.Shade.Size.Y.Scale - 0.75) < 1e-6 and slot.Shade.AnchorPoint.Y == 1, "cooling: shade covers 75% and its top falls as time runs out")
+check(slot.Timer.Visible and slot.Timer.Text == "8" and pip.BackgroundColor3 == C.Patina:Lerp(C.Lacquer, 0.35), "cooling: whole seconds rounded up, patina pip")
+Hotbar.show(slot, "Cooling", false, 1.23, 10)
+check(slot.Timer.Text == "1.3" and Hotbar.cooldownText(0.01) == "0.1" and Hotbar.cooldownText(3) == "3", "under 3 s the number shows tenths and never reads 0")
+Hotbar.show(slot, "Spell", false, 0, 0)
+check(not slot.Shade.Visible and not slot.Timer.Visible and slot.Rim.Color == C.Bronze and pip.BackgroundColor3 == C.Jade:Lerp(C.Lacquer, 0.35), "ready again: shade gone, jade spell pip")
+Hotbar.show(slot, "NoQi", false, 0, 0)
+check(slot.Icon.GroupTransparency == 0.5 and pip.BackgroundColor3 == C.Patina:Lerp(C.Lacquer, 0.35), "short of Qi: icon at half, patina pip")
+Hotbar.show(slot, "Off", true, 0, 0)
+check(slot.Icon.GroupTransparency == 0.55 and slot.Rim.Color == C.Patina and not pip.Visible and slot.Scale.Scale == 1, "disabled: dimmed, patina rim, no pip, no lift")
+Hotbar.icon(blank, "CelestialThunder")
+check(blank.Kind == "CelestialThunder" and blank.Icon.Parent == blank.Fill and #blank.Icon:GetDescendants() > 1, "a spell slot redraws its picture")
+
+-- 9. The row: eight slots, keys from InputMap, Shift/Q shortened, Lock gone, live states from the snapshot.
+-- Lune instances have no signals: keep the real HudKit, minus the viewport binding.
+loaded.HudKit = setmetatable({ bindScale = function() return function() end end }, { __index = load("HudKit") })
+loaded.ActionBar = nil
+local Bar = load("ActionBar")
+local view = Bar.new(roblox.Instance.new("ScreenGui"))
+local names, right = {}, 0
+for _, cell in view.Cells do
+	table.insert(names, cell.Ui.Root.Name)
+	right = math.max(right, cell.Ui.Root.Position.X.Offset + 52)
+end
+check(table.concat(names, ",") == "Light,Heavy,Guard,Dash,WeaponArt,SpellOne,SpellTwo,Heal", "eight slots in the creator's order: " .. table.concat(names, ","))
+check(same(view.Root.Size, roblox.UDim2.fromOffset(472, 61)) and right == 472 and view.Cells[2].Ui.Root.Position.X.Offset == 60, "472 x 61 row, 52 px slots 8 px apart")
+local InputMap = load("InputMap")
+local input = { Device = "Keyboard", Label = function(self: any, c: string) return InputMap.label(c, self.Device) end }
+Bar.update(view, { State = "Idle" }, input, false)
+local keys = {}
+for _, cell in view.Cells do table.insert(keys, cell.Ui.Key.Text) end
+check(table.concat(keys, " ") == "M1 V F Shift G 1 E R", "keyboard keys: " .. table.concat(keys, " "))
+check(view.Count.Text == "2" and view.Cells[6].Ui.Look == "Off", "gourd shows its flask count; an empty spell slot is off")
+input.Device = "Gamepad"
+Bar.update(view, { State = "Blocking" }, input, false)
+keys = {}
+for _, cell in view.Cells do table.insert(keys, cell.Ui.Key.Text) end
+check(table.concat(keys, " ") == "R1 R2 L1 B Y D-Up D-Down Start", "gamepad keys: " .. table.concat(keys, " "))
+check(view.Cells[3].Ui.Pressed and not view.Cells[1].Ui.Pressed, "holding guard lifts the Guard slot only")
+Bar.spells({ "Bolt" }, { Bolt = 105 }, 100, 50)
+Bar.update(view, { State = "Idle" }, input, false)
+local spell = view.Cells[6].Ui
+check(spell.Kind == "CelestialThunder" and spell.Look == "Cooling" and spell.Timer.Text == "5" and math.abs(spell.Shade.Size.Y.Scale - 0.5) < 1e-6, "spell I: its discipline icon, cooling 5 s of 10")
+Bar.spells({ "Bolt" }, {}, 100, 10)
+Bar.update(view, { State = "Idle" }, input, false)
+check(spell.Look == "NoQi", "spell I short of Qi")
+Bar.spells({ "Bolt" }, {}, 100, 50)
+Bar.cast(1)
+Bar.update(view, { State = "Idle" }, input, false)
+check(spell.Look == "Spell" and spell.Pressed, "casting spell I lifts it")
+Bar.press(view, "Roll")
+Bar.update(view, { State = "StaminaBroken" }, input, false)
+check(view.Cells[4].Ui.Scale.Scale == 1 and view.Cells[4].Ui.Look == "Off" and view.Cells[1].Ui.Look == "Off", "winded: every slot off, none lifted")
+flasks = 0
+Bar.update(view, { State = "Idle" }, input, false)
+check(view.Count.Text == "" and view.Cells[8].Ui.Look == "Off" and view.Cells[8].Ui.Icon.GroupTransparency == 0.6, "no flasks: gourd off at 0.6, no count")
+
+-- 10. Hygiene.
 local text = fs.readFile("src/client/Controllers/Hotbar.luau")
 local _, lines = string.gsub(text, "\n", "")
 check(string.sub(text, 1, 9) == "--!strict" and lines < 150, "Hotbar strict and under 150 lines")

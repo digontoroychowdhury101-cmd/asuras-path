@@ -7,6 +7,7 @@ local simFolder=Shared:WaitForChild("Simulation")
 local Spells=require(simFolder:WaitForChild("SpellSchema") :: ModuleScript)
 local InputMap=require(Shared:WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript)
 local Hud=require(script.Parent.SpellHud)
+local Bar=require(script.Parent.ActionBar) -- the desktop hotbar's two spell slots
 local Visibility=require(script.Parent.HudVisibility)
 local Panel=require(script.Parent.ArsenalPanel)
 local Vfx=require(script.Parent.SpellVfx)
@@ -27,7 +28,7 @@ function Controller.Cast(self: SpellController,slot: number)
  if not snapshot or snapshot.State~="Idle" or not s then return end
  if (self.Cooldowns[id] or 0)>Workspace:GetServerTimeNow() then return end
  if snapshot.Qi<s.QiCost then self.Ui:ShowToast("Not enough Qi");return end
- self.Remote:FireServer({action="Cast",slot=slot})
+ self.Remote:FireServer({action="Cast",slot=slot});Bar.cast(slot)
 end
 function Controller.new(state: any,ui: any,net: Instance,camera: any?): SpellController
  local remote=net:WaitForChild("ArsenalIntent") :: RemoteEvent
@@ -91,6 +92,7 @@ function Controller.Step(self: SpellController)
  local input=self.Ui.Input
  Hud.update(self.View,self.Slots,self.Cooldowns,Workspace:GetServerTimeNow(),if snapshot then snapshot.Qi else 0,input.Device=="Touch",
   {input:Label("SpellOne"),input:Label("SpellTwo"),input:Label("Arsenal")})
+ Bar.spells(self.Slots,self.Cooldowns,Workspace:GetServerTimeNow(),if snapshot then snapshot.Qi else 0)
  self.View.Root.Visible=Visibility.of(self.Ui).Combat
 end
 function Controller.Destroy(self: SpellController)

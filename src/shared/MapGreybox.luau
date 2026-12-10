@@ -286,55 +286,37 @@ MapGreybox.Fixes = {
 	}),
 	fix({
 		Id = "E0_Stair_01", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
-		X = -7430, Z = -6579, Yaw = -130.19, Sink = 2, Tone = "Stone",
+		X = -7430, Z = -6579, Yaw = -130.19, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 22, 0, 22, 44, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 1 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
-	}),
-	fix({
-		Id = "E0_Stair_02", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
-		X = -7528, Z = -6463, Yaw = -114.34, Sink = 2, Tone = "Stone", Line = true,
-		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
-		},
-		Note = "water stair, station 2 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
 		Id = "E0_Stair_03", Item = "E0", Region = "MountainAscent", Leg = "M1_WhitePassFoot>Altar_MountainRefuge",
 		X = -7566, Z = -6379, Yaw = -141.63, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 22, 0, 22, 44, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 3 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
 		Id = "E0_Stair_04", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
-		X = -7686, Z = -6284, Yaw = -135.97, Sink = 2, Tone = "Stone",
+		X = -7686, Z = -6284, Yaw = -135.97, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 28, 0, 22, 56, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 4 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
-		Id = "E0_Stair_05", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
-		X = -7746, Z = -6226, Yaw = -110.22, Sink = 2, Tone = "Stone", Line = true,
-		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
-		},
-		Note = "water stair, station 5 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
-	}),
-	fix({
 		Id = "E0_Stair_06", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
-		X = -7788, Z = -6112, Yaw = -91.88, Sink = 2, Tone = "Stone",
+		X = -7788, Z = -6112, Yaw = -91.88, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 28, 0, 22, 56, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 6 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
@@ -342,8 +324,8 @@ MapGreybox.Fixes = {
 		Id = "E0_Stair_07", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
 		X = -7792, Z = -5990, Yaw = -113.93, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 22, 0, 22, 44, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 7 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
@@ -351,35 +333,26 @@ MapGreybox.Fixes = {
 		Id = "E0_Stair_08", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
 		X = -7855, Z = -5848, Yaw = -91.32, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 28, 0, 22, 56, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 8 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
 		Id = "E0_Stair_09", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
-		X = -7858, Z = -5718, Yaw = -104.42, Sink = 2, Tone = "Stone",
+		X = -7858, Z = -5718, Yaw = -104.42, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 22, 0, 22, 44, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 9 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
-	}),
-	fix({
-		Id = "E0_Stair_10", Item = "E0", Region = "MountainAscent", Leg = "M2_RockSteps>Altar_MountainRefuge",
-		X = -7885, Z = -5613, Yaw = -105.42, Sink = 2, Tone = "Stone", Line = true,
-		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
-		},
-		Note = "water stair, station 10 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
 		Id = "E0_Stair_11", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
 		X = -7909, Z = -5526, Yaw = -109.04, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 22, 0, 22, 44, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 11 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
@@ -387,26 +360,17 @@ MapGreybox.Fixes = {
 		Id = "E0_Stair_12", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
 		X = -7958, Z = -5384, Yaw = -106.31, Sink = 2, Tone = "Stone",
 		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 28, 0, 22, 56, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 12 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
-	}),
-	fix({
-		Id = "E0_Stair_13", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
-		X = -7982, Z = -5302, Yaw = -116.37, Sink = 2, Tone = "Stone",
-		Boxes = {
-			{ 0, 22, 0, 16, 44, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
-		},
-		Note = "water stair, station 13 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
 	fix({
 		Id = "E0_Stair_14", Item = "E0", Region = "MountainAscent", Leg = "M1_PassFoot>M2_RockSteps",
 		X = -8040, Z = -5185, Yaw = -107.74, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
-			{ 0, 28, 0, 16, 56, 16 }, -- drop tower
-			{ 17, 4, 0, 18, 8, 18 }, -- basin at its downhill foot
+			{ 0, 28, 0, 22, 56, 22 }, -- drop tower
+			{ 24, 4, 0, 26, 8, 26 }, -- basin at its downhill foot
 		},
 		Note = "water stair, station 14 of 14 from the Refuge spring down to the divide: a drop tower and its basin; the chutes between stations are lost",
 	}),
@@ -631,6 +595,7 @@ MapGreybox.Fixes = {
 			{ 0, 20.05, 0, 16, 40.1, 20 }, { 58, 21.8, 0, 16, 43.6, 20 }, -- pier
 			{ 116, 12.5, 0, 16, 25, 20 }, -- stump
 			{ 174, 26.5, 0, 16, 53, 20 }, -- pier
+			{ 29.0, 20.18, 0, 16, 40.36, 20 }, -- pier (bay halved, shows 38)
 			{ 8, 70.16, 0, 116, 10, 18 }, { 193, 70.16, 0, 54, 10, 18 }, -- deck
 		},
 		Note = "Kiln leat, west run along the shelf to its first drop tower; one pier a stump, its two spans down",
@@ -641,6 +606,7 @@ MapGreybox.Fixes = {
 		Boxes = {
 			{ 72, 16.9, 0, 16, 33.8, 20 }, -- pier
 			{ 0, 8.45, 0, 60, 16.9, 16 }, -- wall
+			{ 47.0, 15.29, 0, 16, 30.58, 20 }, -- pier (bay halved, shows 29)
 			{ 61, 38.8, 0, 138, 10, 18 }, -- deck
 		},
 		Note = "Kiln leat, south run above the scarp (the corner span from the drop tower is down)",
@@ -663,6 +629,8 @@ MapGreybox.Fixes = {
 			{ 201.4, 42.15, 0, 24, 84.3, 24 }, -- tower
 			{ 0, 11.15, 0, 60, 22.3, 16 }, -- wall
 			{ 67.1, 18.05, 0, 16, 36.1, 20 }, { 134.3, 26.1, 0, 16, 52.2, 20 }, -- pier
+			{ 100.7, 21.83, 0, 16, 43.66, 20 }, -- pier (bay halved, shows 42)
+			{ 165.9, 30.06, 0, 16, 60.11, 20 }, -- pier (bay halved, shows 58)
 			{ 77.9, 73.33, 0, 223, 10, 18 }, -- deck
 		},
 		Note = "Kiln leat, lower run: a low channel wall rising to piers as the ground falls, to the third drop tower",
@@ -695,6 +663,7 @@ MapGreybox.Fixes = {
 		Boxes = {
 			{ 120, 29.25, 0, 20, 58.5, 20 }, -- tower
 			{ 0, 6.35, 0, 60, 12.7, 16 }, -- wall
+			{ 70.0, 13.49, 0, 16, 26.98, 20 }, -- pier (bay halved, shows 25)
 			{ 37, 47.48, 0, 146, 10, 18 }, -- deck
 		},
 		Note = "Rim branch, head: the first spans from the divide to the branch's first drop tower",
@@ -705,6 +674,7 @@ MapGreybox.Fixes = {
 		Boxes = {
 			{ 85.4, 19.15, 0, 16, 38.3, 20 }, -- pier
 			{ 0, 9.45, 0, 60, 18.9, 16 }, -- wall
+			{ 53.7, 16.68, 0, 16, 33.35, 20 }, -- pier (bay halved, shows 31)
 			{ 9.2, 43.29, 0, 168.4, 10, 18 }, -- deck
 		},
 		Note = "Rim branch, down to the shelf above the North Rim road",
@@ -716,6 +686,9 @@ MapGreybox.Fixes = {
 			{ 0, 24.05, 0, 16, 48.1, 20 }, { 61.7, 22.75, 0, 16, 45.5, 20 }, { 123.4, 21.75, 0, 16, 43.5, 20 }, -- pier
 			{ 246.8, 10.5, 0, 16, 21, 20 }, -- stump
 			{ 308.5, 22.45, 0, 16, 44.9, 20 }, { 370.2, 23, 0, 16, 46, 20 }, -- pier
+			{ 30.9, 24.23, 0, 16, 48.45, 20 }, -- pier (bay halved, shows 46)
+			{ 92.6, 22.06, 0, 16, 44.11, 20 }, -- pier (bay halved, shows 42)
+			{ 339.4, 23.67, 0, 16, 47.35, 20 }, -- pier (bay halved, shows 45)
 			{ 38.8, 53.07, 0, 185.1, 10, 18 }, { 339.3, 53.07, 0, 77.7, 10, 18 }, -- deck
 		},
 		Note = "Rim branch, along the shelf north of the road: standing spans at each end, one station gone and one a stump between",
@@ -728,6 +701,7 @@ MapGreybox.Fixes = {
 			{ 0, 9, 0, 16, 18, 20 }, -- stump
 			{ 137, 17.1, 0, 16, 34.2, 20 }, { 205.5, 17.75, 0, 16, 35.5, 20 }, -- pier
 			{ 342.5, 9.5, 0, 16, 19, 20 }, -- stump
+			{ 171.2, 17.50, 0, 16, 34.99, 20 }, -- pier (bay halved, shows 33)
 			{ 171.2, 56.31, 0, 84.5, 10, 18 }, -- deck
 		},
 		Note = "Rim branch, the long ruined run east: two stumps, one standing span and the second drop tower; four stations gone",

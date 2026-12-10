@@ -1,32 +1,35 @@
 --!strict
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/ActionBar
--- The keyboard and gamepad key strip. Touch keeps its live combat buttons instead.
-local TweenService = game:GetService("TweenService")
+-- The keyboard and gamepad hotbar: eight forged slots (Hotbar.slot) at bottom centre. Touch keeps its live combat
+-- buttons instead. Creator, 10 Dec: Parry and Block are one Guard slot (tap deflects, hold blocks), Lock leaves the
+-- bar (its reticle shows it), and the two spells sit on it. Spec: docs/reference/creator-videos-2026-12-10/03_hotbar.md.
 local Players = game:GetService("Players")
+local Hotbar = require(script.Parent:WaitForChild("Hotbar") :: ModuleScript)
+local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
-local C = require(script.Parent:WaitForChild("CombatHudStyle") :: ModuleScript)
-local Icons = require(script.Parent:WaitForChild("MoveIcons") :: ModuleScript)
 local HudLayout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
-local Effects = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath").Shared.EffectsPreference)
+local Spells = require(game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Simulation"):WaitForChild("SpellSchema") :: ModuleScript)
 
 local Bar = {}
 local FLASH = 0.35
--- Kind = icon, Command = input action whose key is shown, Hint = suffix for shared keys.
-local MOVES: { { Kind: string, Name: string, Command: string, Hint: string? } } = {
-	{ Kind = "Light", Name = "Slash", Command = "Light" },
-	{ Kind = "Heavy", Name = "Heavy", Command = "Heavy" },
-	{ Kind = "Parry", Name = "Parry", Command = "Guard", Hint = "tap" },
-	{ Kind = "Block", Name = "Block", Command = "Guard", Hint = "hold" },
-	{ Kind = "Dash", Name = "Dodge", Command = "Dash" },
-	{ Kind = "WeaponArt", Name = "Art", Command = "WeaponArt" },
-	{ Kind = "Heal", Name = "Heal", Command = "Heal" },
-	{ Kind = "Lock", Name = "Lock On", Command = "Lock" },
+local STEP = 60 -- 52 px slot + 8 px gap
+-- Kind = icon, Command = input action whose key is shown, Spell = spell slot index.
+local SLOTS: { { Kind: string, Command: string, Spell: number? } } = {
+	{ Kind = "Light", Command = "Light" },
+	{ Kind = "Heavy", Command = "Heavy" },
+	{ Kind = "Guard", Command = "Guard" },
+	{ Kind = "Dash", Command = "Dash" },
+	{ Kind = "WeaponArt", Command = "WeaponArt" },
+	{ Kind = "Blank", Command = "SpellOne", Spell = 1 },
+	{ Kind = "Blank", Command = "SpellTwo", Spell = 2 },
+	{ Kind = "Heal", Command = "Heal" },
 }
 
-type Slot = { Command: string, Hint: string?, Mark: Frame, Rim: UIStroke, Scale: UIScale, Key: TextLabel, Icon: CanvasGroup, Lit: boolean, Until: number, Dimmed: boolean }
-export type View = { Root: Frame, Slots: { [string]: Slot }, Device: string }
+type Cell = { Ui: Hotbar.Slot, Command: string, Spell: number?, Until: number }
+export type View = { Root: Frame, Cells: { Cell }, Count: TextLabel, Device: string }
 
-local POP = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+-- SpellController binds spells through ContextActionService, so it feeds the bar directly (Bar.spells, Bar.cast).
+local feed = { Slots = {} :: { string }, Cooldowns = {} :: { [string]: number }, Now = 0, Qi = 0, Cast = { 0, 0 } }
 
 function Bar.new(gui: ScreenGui): View
 	local size = HudLayout.ActionBarSize
@@ -35,91 +38,72 @@ function Bar.new(gui: ScreenGui): View
 		Size = UDim2.fromOffset(size[1], size[2]), BackgroundTransparency = 1,
 	}) :: Frame
 	root.Destroying:Once(HudKit.bindScale(root, HudLayout.ActionBarBase, HudLayout.ActionBarMinScale))
-	local guide = HudKit.make("Frame", root, {
-		Name = "Guide", Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 1),
-		BorderSizePixel = 0, BackgroundColor3 = C.Edge,
-	}) :: Frame
-	HudKit.make("UIGradient", guide, { Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.35),
-		NumberSequenceKeypoint.new(0.78, 0.35), NumberSequenceKeypoint.new(1, 1),
-	}) })
-	local slots: { [string]: Slot } = {}
-	local gap = size[1] / #MOVES
-	for n, move in MOVES do
-		local x = (n - 0.5) * gap
-		local plate = HudKit.make("Frame", root, { Name = move.Kind, AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(gap - 4, size[2]), BackgroundTransparency = 1 }) :: Frame
-		local socket = HudKit.make("Frame", plate, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0),
-			Size = UDim2.fromOffset(24, 20), BackgroundTransparency = 1 }) :: Frame
-		local scale = HudKit.make("UIScale", socket, {}) :: UIScale
-		local icon = Icons.draw(socket, move.Kind, 24)
-		icon.Size = UDim2.fromOffset(22, 22)
-		local mark = HudKit.make("Frame", plate, {
-			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(4, 4),
-			Rotation = 45, BackgroundColor3 = C.Edge, BorderSizePixel = 0,
-		}) :: Frame
-		local key = HudKit.label(plate, "", 13, Enum.Font.GothamBold, C.Ivory, {
-			Position = UDim2.fromOffset(3, 26), Size = UDim2.new(1, -6, 0, 13),
-			BackgroundColor3 = C.Shade, BackgroundTransparency = 0.18, TextScaled = true, ZIndex = 5,
-		})
-		HudKit.make("UICorner", key, { CornerRadius = UDim.new(0, 2) })
-		local rim = HudKit.make("UIStroke", key, { Color = C.Edge, Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }) :: UIStroke
-		HudKit.make("UITextSizeConstraint", key, { MinTextSize = 10, MaxTextSize = 13 })
-		HudKit.label(plate, move.Name, 12, HudKit.TitleFont, C.Ivory, {
-			Position = UDim2.fromOffset(0, 39), Size = UDim2.new(1, 0, 0, 13), TextStrokeTransparency = 0.35,
-		})
-		slots[move.Kind] = {
-			Command = move.Command, Hint = move.Hint, Mark = mark, Rim = rim,
-			Scale = scale, Key = key, Icon = icon, Lit = false, Until = 0, Dimmed = false,
-		}
+	local cells: { Cell } = {}
+	for n, spec in SLOTS do
+		local ui = Hotbar.slot(root, spec.Kind, "")
+		ui.Root.Name, ui.Root.Position = spec.Command, UDim2.fromOffset((n - 1) * STEP, 0)
+		table.insert(cells, { Ui = ui, Command = spec.Command, Spell = spec.Spell, Until = 0 })
 	end
-	return { Root = root, Slots = slots, Device = "" }
+	local count = Forge.text(cells[#cells].Ui.Root:FindFirstChild("Body") :: Frame, "", 13, Enum.Font.GothamBold, Forge.Color.Ivory, {
+		Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -3), Size = UDim2.fromOffset(16, 13),
+		TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.3, ZIndex = 7,
+	})
+	return { Root = root, Cells = cells, Count = count, Device = "" }
 end
 
 function Bar.press(view: View, command: string)
-	local kind = if command == "Guard" then "Parry" elseif command == "Roll" then "Dash" else command
-	local slot = view.Slots[kind]
-	if slot then slot.Until = os.clock() + FLASH end
+	local key = if command == "Roll" then "Dash" else command
+	for _, cell in view.Cells do
+		if cell.Command == key then cell.Until = os.clock() + FLASH end
+	end
 end
 
-local function light(slot: Slot, on: boolean)
-	if on == slot.Lit then return end
-	slot.Lit = on
-	TweenService:Create(slot.Scale, POP, { Scale = if on then 1 + Effects.motion(0.14) else 1 }):Play()
-	slot.Mark.BackgroundColor3 = if on then C.Gold else C.Edge
-	slot.Mark.Size = UDim2.fromOffset(if on then 6 else 4, if on then 6 else 4)
-	slot.Rim.Color, slot.Rim.Transparency = if on then C.Gold else C.Edge, if on then 0.1 else 0.5
-	slot.Key.BackgroundColor3 = if on then C.Gold else C.Shade
-	slot.Key.TextColor3 = if on then C.Ink else C.Ivory
+function Bar.spells(slots: { string }, cooldowns: { [string]: number }, now: number, qi: number)
+	feed.Slots, feed.Cooldowns, feed.Now, feed.Qi = slots, cooldowns, now, qi
 end
 
-function Bar.update(view: View, snapshot: any?, input: any, locked: boolean)
+function Bar.cast(index: number)
+	feed.Cast[index] = os.clock() + FLASH
+end
+
+-- The bar shows a key's first form only ("Shift/Q" → "Shift"); the controls card teaches both.
+function Bar.keyText(label: string): string
+	return string.match(label, "^[^/]+") or ""
+end
+
+function Bar.update(view: View, snapshot: any?, input: any, _locked: boolean)
 	local device = tostring(input.Device)
 	if device ~= view.Device then
 		view.Device = device
-		for _, slot in view.Slots do
-			local key = input:Label(slot.Command)
-			slot.Key.Text = if slot.Hint then string.format("%s %s", key, slot.Hint) else key
+		for _, cell in view.Cells do
+			local text = Bar.keyText(input:Label(cell.Command))
+			cell.Ui.Key.Text, cell.Ui.Key.Visible = text, text ~= ""
 		end
 	end
 	local now = os.clock()
 	local state = if snapshot then snapshot.State else "Idle"
-	local blocking = snapshot ~= nil and (snapshot.Blocking or state == "Blocking" or state == "Blockstun") == true
+	local guarding = snapshot ~= nil and (snapshot.Blocking or state == "Blocking" or state == "Blockstun" or state == "Deflecting") == true
 	local flasks = tonumber(Players.LocalPlayer:GetAttribute("AsuraElixirs")) or 0
-	local flaskEmpty = not (flasks > 0)
 	local winded = state == "StaminaBroken"
-	for kind, slot in view.Slots do
-		local active = if kind == "Block" then blocking
-			elseif kind == "Parry" then state == "Deflecting"
-			elseif kind == "Dash" then state == "Dashing"
-			elseif kind == "Lock" then locked
-			else false
-		light(slot, active or now < slot.Until)
-		local dimmed = if kind == "Heal" then flaskEmpty else winded and kind ~= "Lock"
-		if slot.Dimmed ~= dimmed then
-			slot.Icon.GroupTransparency = if not dimmed then 0 elseif kind == "Heal" then 0.6 else 0.55
-			slot.Dimmed = dimmed
+	local countText = if flasks > 0 then tostring(flasks) else ""
+	if view.Count.Text ~= countText then view.Count.Text = countText end
+	for _, cell in view.Cells do
+		local pressed = now < cell.Until or (cell.Command == "Guard" and guarding) or (cell.Command == "Dash" and state == "Dashing")
+		local look, remaining, total = if winded then "Off" else "Ready", 0, 0
+		if cell.Spell then
+			local id = feed.Slots[cell.Spell]
+			local s = if id then Spells.get(id) else nil
+			Hotbar.icon(cell.Ui, if s then s.Discipline else "Blank")
+			pressed = now < feed.Cast[cell.Spell]
+			if not s then look = "Off"
+			else
+				remaining, total = math.max(0, (feed.Cooldowns[id] or 0) - feed.Now), s.Cooldown
+				look = if remaining > 0 then "Cooling" elseif feed.Qi < s.QiCost then "NoQi" else "Spell"
+			end
+		elseif cell.Command == "Heal" then
+			look = if flasks > 0 then "Ready" else "Off"
 		end
+		Hotbar.show(cell.Ui, look, pressed, remaining, total)
 	end
 end
 

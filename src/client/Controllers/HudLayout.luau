@@ -8,7 +8,7 @@ local Layout = {}
 
 Layout.ReferenceHeight, Layout.MinFactor, Layout.MaxFactor = 900, 0.7, 1.35 -- mirrors HudKit.factor
 Layout.ActionBarBottom = 16
-Layout.ActionBarSize, Layout.ActionBarBase = { 496, 52 }, 0.88
+Layout.ActionBarSize, Layout.ActionBarBase = { 472, 61 }, 0.88 -- 8 x 52 px hotbar slots, 8 px gaps; the height leaves room for the hanging pip
 Layout.ActionBarMinScale = 0.84
 Layout.SpellSize, Layout.SpellBase = { 306, 112 }, 0.85
 Layout.Margin = 12
