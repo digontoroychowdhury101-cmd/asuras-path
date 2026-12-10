@@ -26,7 +26,8 @@ local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 
 	Earth = Color3.fromRGB(209, 138, 86), Magma = Color3.fromRGB(255, 176, 102) }
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+	-- No shadows: a ColossalHammer warning plus its wave is up to 64 moving, resizing parts (Twins-lag audit, 10 Dec).
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material, p.Color, p.Size, p.Position, p.Transparency = Enum.Material.Neon, color, size, position, 0.25
 	p.Parent = workspace.CurrentCamera
 	Debris:AddItem(p, duration)
@@ -169,6 +170,10 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		wu.cue(cue, origin, entity, if target then target.Root else nil, trackArea, hazardAreas)
 		return
 	end
+	if wuTeleport and wu then
+		wu.blink(cue, origin, entity, trackArea, hazardAreas)
+		return
+	end
 	local color = COLORS[tostring(d.element)] or Color3.fromRGB(220, 35, 52)
 	-- A ring says the danger is a circle around this point. A foe's weapon swing covers an arc, a lane is a strip and a thrown
 	-- wave lands away from the thrower, so none of them gets a ring; a swing that sweeps the full circle does.
@@ -226,23 +231,16 @@ function Effects.cue(cue: WorldState.Cue, state: WorldState.WorldState)
 		-- One brief translucent bloom sized to the actor; the phase reads on the body (CostumeKit) and
 		-- the perilous ring and warning stay visible through it (it used to fill 35 studs for 1.4 s).
 		local span = if entity and entity.Model then math.clamp(entity.Model:GetExtentsSize().Y, 6, 24) else 8
-		local teleportParts = 2
 		if cue.Kind == "BossTeleport" then
-			color = COLORS.Void -- the bloom marks the server's destination; a shade fades where Wu stood
+			color = COLORS.Void -- the bloom marks the server's destination; a shade fades where the boss stood
 			local departure = if entity and entity.Root and (entity.Root.Position - origin).Magnitude > 3 then entity.Root.Position else nil
-			if wuTeleport and wu then
-				teleportParts = wu.teleport(cue.Source, departure, span, if departure then 2 else 1, trackArea, hazardAreas)
-			end
-			if departure and teleportParts >= 2 then
+			if departure then
 				local shade = spark(departure, color, Vector3.new(2.4, span, 2.4), 0.6)
-				if wuTeleport then trackArea(shade, cue.Source) end
 				shade.Transparency = 0.55
 				Tween:Create(shade, TweenInfo.new(0.5), { Transparency = 1, Size = Vector3.new(0.4, span * 1.2, 0.4) }):Play()
 			end
 		end
-		if teleportParts == 0 then return end
 		local p = spark(origin, color, Vector3.one * 2, 0.9)
-		if wuTeleport then trackArea(p, cue.Source) end
 		p.Shape, p.Transparency = Enum.PartType.Ball, 1 - Comfort.flash(0.4) -- reduced flashes: fainter, still marked
 		Tween:Create(p, TweenInfo.new(0.8), { Size = Vector3.one * span * 1.6, Transparency = 1 }):Play()
 	end
