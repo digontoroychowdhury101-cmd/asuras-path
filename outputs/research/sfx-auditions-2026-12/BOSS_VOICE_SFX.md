@@ -45,3 +45,15 @@ Read from `src/shared/PresentationAssets.luau`, `ShenPresentationData.luau`, `Tw
   - Voice Design previews, if used: up to about 1,500.
   - Palettes and identities: about 70 SFX v3 takes at about 3.3 credits a second: about 900.
   - Total: about 5,400. That stays inside what is left, but it crosses the 4,900 floor set on 9 Dec, so the orchestrator approves the batch first.
+
+**Update, 10 Dec 16:45.**
+- Usage is now 33,411 of 40,000, so 6,589 credits are left, with no overage.
+- Spent since 14:50, on takes the orchestrator asked for:
+  - Cairn footfalls: 18 credits (SFX_AUDITIONS section 16).
+  - Cairn's rock magic: 75 credits (SFX_AUDITIONS section 18).
+- The estimate above stands, at about 5,400 for lines, design and palettes. Spending it all would leave about 1,190 credits, which is under the 4,900 floor, so the orchestrator still has to approve this batch.
+- **Uploads in this ask:**
+  - Cairn's rock magic: 4 sounds, CairnRockGrow, CairnRipHeave, CairnBoulderBurst and CairnHammerBite.
+  - Footfalls: 2 sounds, CairnFootfall and DrustPaw.
+  - The voice lines and identities on top.
+  - About 6 slots are free before the 30-day window resets. The 6 Skarn uploads already approved take them first, so every other upload in this ask waits for the reset.

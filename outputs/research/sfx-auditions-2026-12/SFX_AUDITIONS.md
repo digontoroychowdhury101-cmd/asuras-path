@@ -664,3 +664,23 @@ To render v10, give the slam folder plus `batch4c/F13_rock_scree_scatter_a.mp3` 
 ```
 mix_slam.py --beats work/styl-vfx/video/ink_slam_v8.beats.json --length 8.148 --grind --peak-db -3.1
 ```
+
+## 18. Cairn's rock magic: SlabSweep, CairnMaul, HeaveStone (10 Dec 2026)
+
+**What it is for.** The creator asked: "his arm can extend to become a sword or hammer, he can hurl boulders". The orchestrator approved the moveset: the Titan session's `TITAN_ROCK_MAGIC_DRAFT.md`, as ruled at 16:37. There are four sounds and no voice. They are heavy and slow, for his 5.8-scale body.
+
+**Generation.** Flow `mIxKkBhBaX4uAWno2lWs`, 3 takes for each sound, 75 credits; usage went from 33,336 to 33,411 with overage 0. Raw files are in `raw/cairn_rock/`, processed files in `auditions/cairnrock/` (listening page `index.html`).
+
+| Sound | Plays on | Takes (phone LUFS) | Pick by measurement |
+|---|---|---|---|
+| Cairn_RockGrow | The marker `RockGrow1`, as the blade or hammer grows (0.2 to 1.2 s) | a -26.5, b -29.9, c -28.3 | **a**: the brightest (centroid 551 Hz) and the most crack attacks, so the cracks read on a phone. Runner-up c. |
+| Cairn_RipHeave | HeaveStone, ripping the boulder up and lifting it (0 to 2.4 s) | a -26.8, b -26.7, c -27.3 | **b**: the tear starts at 19 ms, then a long grind. a is nearly the same. |
+| Cairn_BoulderBurst | HeaveStone landing, or the pillar burst | a -34.1, b -29.5, c -28.2 | **c**: a fails the phone check (all sub, 99 Hz), and b only just passes. |
+| Cairn_HammerBite | CairnMaul impact at 2.6 s, then the wrench free (to 4.6 s) | a -23.7 I, b -22.5 I, c -26.8 I | **b**: 2.07 s with a clear impact, a gap, and the grind (attacks at 29, 177, 382 and 472 ms). |
+
+**What I did not check:**
+- Nobody has listened to these, and the picks come from measurements alone. Final picks are agreed with the Titan session.
+- The takes are not cut to the clip markers yet: the clips don't exist.
+- There is no Blade sound for SlabSweep's sweep itself. The draft asks for 4 sounds at most, so the sweep shares RockGrow for the growth, and its swing is the existing heavy whoosh family.
+
+**Status.** Nothing is uploaded. The 4 uploads wait for the creator's yes, asked together with the boss voice batch (BOSS_VOICE_SFX section 3, update of 16:45).

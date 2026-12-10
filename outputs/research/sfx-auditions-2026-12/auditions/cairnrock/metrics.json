@@ -1,0 +1,955 @@
+{
+ "flow": "mIxKkBhBaX4uAWno2lWs",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "Cairn_RockGrow": {
+   "set": "cairnrock",
+   "cls": "swell",
+   "label": "Cairn_RockGrow (blade/hammer growth 0.2-1.2 s: grind, cracks, root creak)",
+   "secs": 1.6,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "Huge slabs of granite slowly growing and grinding together around a giant stone arm: deep heavy stone-on-stone grinding, sharp rock cracks splitting at intervals, and old tree roots creaking and stretching under strain. Slow, enormous, building in three steps. No voice, no music.",
+   "takes": {
+    "a": "LJkAv4ngiinHSgUBrNty",
+    "b": "10CMzeVKaggDfXnG1jP2",
+    "c": "cSocoV6e2vycBrCU9Bx6"
+   }
+  },
+  "Cairn_RipHeave": {
+   "set": "cairnrock",
+   "cls": "swell",
+   "label": "Cairn_RipHeave (HeaveStone 0-2.4 s: floor tears, boulder lifted)",
+   "secs": 2.0,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A colossal stone giant rips a massive boulder out of a rock floor: the ground tears with a deep cracking rumble, gravel and dirt pour off, then a slow heavy grinding lift as the huge stone is heaved up. Enormous weight, slow. No voice, no grunt, no music.",
+   "takes": {
+    "a": "ei2L0hPAmkXugcaXfBNf",
+    "b": "NgxJwDLZlC314Je0UsDy",
+    "c": "YEpPzFfOjuK0CZW5EVKE"
+   }
+  },
+  "Cairn_BoulderBurst": {
+   "set": "cairnrock",
+   "cls": "hit",
+   "label": "Cairn_BoulderBurst (HeaveStone landing or pillar burst)",
+   "secs": 1.8,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "A giant granite boulder lands on stone ground and bursts apart: a massive deep boom on impact, the rock shattering into large chunks, heavy debris tumbling and scattering outward, settling dust. Huge and heavy. No voice, no music.",
+   "takes": {
+    "a": "I9CXTyiW22wwFHz62IZu",
+    "b": "ch5gGBL3GtIWUdjVBeZ6",
+    "c": "UJYKV9P50ACzpNcJApSc"
+   }
+  },
+  "Cairn_HammerBite": {
+   "set": "cairnrock",
+   "cls": "hit",
+   "label": "Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)",
+   "secs": 2.2,
+   "infl": 0.5,
+   "loop": false,
+   "prompt": "An enormous stone hammer slams down and bites deep into a rock floor: one huge deep crushing impact with the floor cracking open, a short stuck pause, then a slow heavy grinding wrench as the stone head is dragged free with scraping rock. Slow, colossal. No voice, no music.",
+   "takes": {
+    "a": "B7LdRTUZ4oemprvujmgQ",
+    "b": "eeQ8QCTRegjz8DrlHwqE",
+    "c": "pGGqyQ2sbqNJe3P3TiWy"
+   }
+  }
+ },
+ "footstep_takes": {},
+ "files": [
+  {
+   "file": "Cairn_RockGrow_a.ogg",
+   "sound": "Cairn_RockGrow",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RockGrow (blade/hammer growth 0.2-1.2 s: grind, cracks, root creak)",
+   "generation_id": "LJkAv4ngiinHSgUBrNty",
+   "source": "Cairn_RockGrow_a.mp3",
+   "source_sha256": "dd2d9c53a19bab095156188b58636158c3efacc1d9ec7177ae94f494dc84ea32",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -22.226564589034357,
+    "mmax": -19.648198321801548,
+    "tp": -9.292790434232296,
+    "dc": 4.71885141157974e-05,
+    "clipped": 0,
+    "lr_corr": 0.994119405725896,
+    "mono_loss_db": -0.0133490395390977
+   },
+   "out": {
+    "seconds": 1.4415873015873015,
+    "channels": 1,
+    "lufs_i": -24.006105653637956,
+    "lufs_padded": false,
+    "mmax": -22.026296919643254,
+    "tp": -8.80236574030749,
+    "lufs_small": -26.444372971401894,
+    "lufs_phone": -26.46942581471417
+   },
+   "level": {
+    "gain_db": 0.6656699551639953,
+    "limiter_db": 0.0,
+    "shortfall_lu": 3.197442310920451e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 124.7,
+    "cut_ms": [
+     119.7,
+     1561.3
+    ],
+    "tail_floor_db": -60.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    145,
+    253,
+    392,
+    487,
+    627,
+    716,
+    962,
+    1061,
+    1222
+   ],
+   "centroid": 550.6698972659107,
+   "bands": {
+    "sub": 0.048226978628787394,
+    "low": 0.5156022570310715,
+    "lowmid": 0.28906165140176826,
+    "mid": 0.14105646077990022,
+    "high": 0.005269677427328199,
+    "air": 0.000782974731144126
+   },
+   "gapless": true,
+   "sha256": "ebf27bcaad4d0455bccac0df1f47e3bb89030a45d85dbaff4d73ec9306ebc3e5"
+  },
+  {
+   "file": "Cairn_RockGrow_b.ogg",
+   "sound": "Cairn_RockGrow",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RockGrow (blade/hammer growth 0.2-1.2 s: grind, cracks, root creak)",
+   "generation_id": "10CMzeVKaggDfXnG1jP2",
+   "source": "Cairn_RockGrow_b.mp3",
+   "source_sha256": "39ff3e402dd920d9f5668308dd41aed01083f48fccec6ba5b610464133482d61",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.6769832402881,
+    "mmax": -15.719632656841052,
+    "tp": -4.940683867667776,
+    "dc": 0.0014121236669152255,
+    "clipped": 0,
+    "lr_corr": 0.9985619365733975,
+    "mono_loss_db": -0.003297256415630093
+   },
+   "out": {
+    "seconds": 1.5478004535147392,
+    "channels": 1,
+    "lufs_i": -24.03378919970314,
+    "lufs_padded": false,
+    "mmax": -21.374170425334643,
+    "tp": -7.112204934429537,
+    "lufs_small": -29.9267323886748,
+    "lufs_phone": -29.949668396467164
+   },
+   "level": {
+    "gain_db": -2.5093942777957174,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 24.9,
+    "cut_ms": [
+     19.9,
+     1567.7
+    ],
+    "tail_floor_db": -58.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    177,
+    321,
+    511,
+    666,
+    761,
+    874,
+    1208,
+    1295
+   ],
+   "centroid": 243.43599868613234,
+   "bands": {
+    "sub": 0.048204613252678705,
+    "low": 0.7593014799071213,
+    "lowmid": 0.15875372584841557,
+    "mid": 0.032351960592365205,
+    "high": 0.001040013355286577,
+    "air": 0.00034820704413268254
+   },
+   "gapless": true,
+   "sha256": "fad80444007ce9a47d24146664521aaac587ce6487cbde2d83047facb76ecd05"
+  },
+  {
+   "file": "Cairn_RockGrow_c.ogg",
+   "sound": "Cairn_RockGrow",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RockGrow (blade/hammer growth 0.2-1.2 s: grind, cracks, root creak)",
+   "generation_id": "cSocoV6e2vycBrCU9Bx6",
+   "source": "Cairn_RockGrow_c.mp3",
+   "source_sha256": "68dee098e366817fce0dd0f24d2bba861e22cd3427c709e2fc5f7e3f02362fa0",
+   "raw": {
+    "seconds": 1.6,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -22.482810014879792,
+    "mmax": -19.895502792924404,
+    "tp": -7.179457947675571,
+    "dc": 0.0005441384361468446,
+    "clipped": 0,
+    "lr_corr": 0.991068305027876,
+    "mono_loss_db": -0.02045189174223012
+   },
+   "out": {
+    "seconds": 1.5093197278911565,
+    "channels": 1,
+    "lufs_i": -24.01083601225999,
+    "lufs_padded": false,
+    "mmax": -21.72815615731454,
+    "tp": -7.903295666086483,
+    "lufs_small": -28.314968052301197,
+    "lufs_phone": -28.348490948380306
+   },
+   "level": {
+    "gain_db": 1.2887560581999118,
+    "limiter_db": 0.0,
+    "shortfall_lu": 4.973799150320701e-14
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 65.9,
+    "cut_ms": [
+     61.0,
+     1570.3
+    ],
+    "tail_floor_db": -56.7,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    275,
+    406,
+    523,
+    683,
+    788,
+    903,
+    1095,
+    1203
+   ],
+   "centroid": 338.8645160652836,
+   "bands": {
+    "sub": 0.06291624378986027,
+    "low": 0.6849330947966936,
+    "lowmid": 0.16994309310702477,
+    "mid": 0.07989816204855454,
+    "high": 0.0014233941008034649,
+    "air": 0.0008860121570633907
+   },
+   "gapless": true,
+   "sha256": "2295146d7dbd5d77aa9d748226b11ae81b083fc4939b57092da41ab4ec9bcfdf"
+  },
+  {
+   "file": "Cairn_RipHeave_a.ogg",
+   "sound": "Cairn_RipHeave",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RipHeave (HeaveStone 0-2.4 s: floor tears, boulder lifted)",
+   "generation_id": "ei2L0hPAmkXugcaXfBNf",
+   "source": "Cairn_RipHeave_a.mp3",
+   "source_sha256": "0a1f30080e5390f34e68bda6e6e64da98c994594f8f912ae7597d9688d9548f8",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.96983276695525,
+    "mmax": -13.222849260741617,
+    "tp": -1.124649118583679,
+    "dc": 0.00010925302498236388,
+    "clipped": 0,
+    "lr_corr": 0.6222711044252195,
+    "mono_loss_db": -0.9326980610379065
+   },
+   "out": {
+    "seconds": 1.8460770975056688,
+    "channels": 1,
+    "lufs_i": -24.411785457103022,
+    "lufs_padded": false,
+    "mmax": -19.52331549371177,
+    "tp": -6.074316944150363,
+    "lufs_small": -26.66894801998889,
+    "lufs_phone": -26.798010487312933
+   },
+   "level": {
+    "gain_db": -1.333472990538997,
+    "limiter_db": 1.8859487395336052,
+    "shortfall_lu": 0.328036483118165
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 99.9,
+    "cut_ms": [
+     94.9,
+     1941.0
+    ],
+    "tail_floor_db": -64.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    25,
+    179,
+    293,
+    400,
+    510,
+    594,
+    774,
+    859,
+    1137
+   ],
+   "centroid": 633.3803224196228,
+   "bands": {
+    "sub": 0.2155049485393479,
+    "low": 0.5151108181750972,
+    "lowmid": 0.08374755868976877,
+    "mid": 0.15137166331935645,
+    "high": 0.03372803582083188,
+    "air": 0.0005369754555981366
+   },
+   "gapless": true,
+   "sha256": "dcd3e88f86f9df5670e87c27e781244d00b7a5c2d1f8bf7fee935c5cd694faf2"
+  },
+  {
+   "file": "Cairn_RipHeave_b.ogg",
+   "sound": "Cairn_RipHeave",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RipHeave (HeaveStone 0-2.4 s: floor tears, boulder lifted)",
+   "generation_id": "NgxJwDLZlC314Je0UsDy",
+   "source": "Cairn_RipHeave_b.mp3",
+   "source_sha256": "ae5c7eb025d78f5e30d08c446d6736a4dae13065cc7c533c20c85c84db53052b",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.651319726999073,
+    "mmax": -13.909019452319251,
+    "tp": -1.5293531706263173,
+    "dc": 0.0005397757171281093,
+    "clipped": 0,
+    "lr_corr": 0.8388454281919494,
+    "mono_loss_db": -0.3675199885741057
+   },
+   "out": {
+    "seconds": 1.8417006802721088,
+    "channels": 1,
+    "lufs_i": -24.531734595259664,
+    "lufs_padded": false,
+    "mmax": -19.74677035604572,
+    "tp": -6.1825890234314365,
+    "lufs_small": -26.5898404054613,
+    "lufs_phone": -26.735460175973696
+   },
+   "level": {
+    "gain_db": -0.9472780965003373,
+    "limiter_db": 2.4945098485175103,
+    "shortfall_lu": 0.40146421782656105
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 98.2,
+    "cut_ms": [
+     93.2,
+     1934.9
+    ],
+    "tail_floor_db": -65.3,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    19,
+    213,
+    377,
+    457,
+    585,
+    796,
+    898,
+    1001,
+    1182
+   ],
+   "centroid": 649.2592523041244,
+   "bands": {
+    "sub": 0.16447237914549764,
+    "low": 0.566368725890599,
+    "lowmid": 0.09426596000804341,
+    "mid": 0.135880107829584,
+    "high": 0.037866712288882845,
+    "air": 0.001146114837393321
+   },
+   "gapless": true,
+   "sha256": "68d3580977bd85b84b67f7eb895b4b5e46ccfd5a006788234e193617c18e2d2e"
+  },
+  {
+   "file": "Cairn_RipHeave_c.ogg",
+   "sound": "Cairn_RipHeave",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "swell",
+   "label": "Cairn_RipHeave (HeaveStone 0-2.4 s: floor tears, boulder lifted)",
+   "generation_id": "YEpPzFfOjuK0CZW5EVKE",
+   "source": "Cairn_RipHeave_c.mp3",
+   "source_sha256": "1fd8a7241a2cdf6413c15c314196821992a50628ee5d8665dad72e9869402293",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -15.517311875419766,
+    "mmax": -11.760045864511072,
+    "tp": -1.9996209646664342,
+    "dc": 0.0008730598311358176,
+    "clipped": 0,
+    "lr_corr": 0.9500409737307626,
+    "mono_loss_db": -0.11109447725911596
+   },
+   "out": {
+    "seconds": 1.7750113378684806,
+    "channels": 1,
+    "lufs_i": -24.07135875166239,
+    "lufs_padded": false,
+    "mmax": -19.750711432346538,
+    "tp": -7.328804809739612,
+    "lufs_small": -27.19114283867864,
+    "lufs_phone": -27.281169694872275
+   },
+   "level": {
+    "gain_db": -4.708553805519461,
+    "limiter_db": 0.0,
+    "shortfall_lu": 1.4210854715202004e-13
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 114.6,
+    "cut_ms": [
+     109.6,
+     1884.6
+    ],
+    "tail_floor_db": -73.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    28,
+    112,
+    205,
+    290,
+    438,
+    701,
+    858,
+    971,
+    1075,
+    1286
+   ],
+   "centroid": 588.5544954443809,
+   "bands": {
+    "sub": 0.1607108632480511,
+    "low": 0.5839728085303791,
+    "lowmid": 0.0796446839999747,
+    "mid": 0.15060227464323506,
+    "high": 0.024380732512152618,
+    "air": 0.0006886370662075315
+   },
+   "gapless": true,
+   "sha256": "58946070fcd71cb10c977ac1cd5e4f3db65ffa8a4cb95e62001ffebb034a341d"
+  },
+  {
+   "file": "Cairn_BoulderBurst_a.ogg",
+   "sound": "Cairn_BoulderBurst",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_BoulderBurst (HeaveStone landing or pillar burst)",
+   "generation_id": "I9CXTyiW22wwFHz62IZu",
+   "source": "Cairn_BoulderBurst_a.mp3",
+   "source_sha256": "3f445f6702db8bb5db3b9644f0755a888af6ba71ae2537d44f0d02e02b86ddff",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.124322123775954,
+    "mmax": -13.323715088785937,
+    "tp": -1.304539388998016,
+    "dc": 0.0013376727074124785,
+    "clipped": 0,
+    "lr_corr": 0.8200152764420245,
+    "mono_loss_db": -0.4098033260455853
+   },
+   "out": {
+    "seconds": 1.4962131519274375,
+    "channels": 1,
+    "lufs_i": -19.726398303262307,
+    "lufs_padded": false,
+    "mmax": -15.906069807536381,
+    "tp": -3.1797359812449217,
+    "lufs_small": -34.033624123394006,
+    "lufs_phone": -34.121578734490676
+   },
+   "level": {
+    "gain_db": 2.6267036721110815,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 1.7290624791181308
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 0.6,
+    "cut_ms": [
+     0.0,
+     1496.2
+    ],
+    "tail_floor_db": -73.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    25,
+    140,
+    303,
+    417
+   ],
+   "centroid": 98.73875238372142,
+   "bands": {
+    "sub": 0.5496295120647161,
+    "low": 0.4108274815240426,
+    "lowmid": 0.029799381705419535,
+    "mid": 0.008431452485369306,
+    "high": 0.0013073413927875244,
+    "air": 4.830827664607764e-06
+   },
+   "gapless": true,
+   "sha256": "84a62f973c1923c8691d84b7f6ca65712a5cea221d9b9cedbc72e2c6ebebbd43"
+  },
+  {
+   "file": "Cairn_BoulderBurst_b.ogg",
+   "sound": "Cairn_BoulderBurst",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_BoulderBurst (HeaveStone landing or pillar burst)",
+   "generation_id": "ch5gGBL3GtIWUdjVBeZ6",
+   "source": "Cairn_BoulderBurst_b.mp3",
+   "source_sha256": "3681b248b865f01d8e0b4375538e5b83dfd204d6bba2569f1ad4726791c03654",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.06188419579365,
+    "mmax": -12.076530579340018,
+    "tp": -1.3091415869634488,
+    "dc": 0.0013430116738762398,
+    "clipped": 0,
+    "lr_corr": 0.9526841912826501,
+    "mono_loss_db": -0.10522211059360603
+   },
+   "out": {
+    "seconds": 1.5977324263038548,
+    "channels": 1,
+    "lufs_i": -20.00031154352808,
+    "lufs_padded": false,
+    "mmax": -15.830057974504646,
+    "tp": -3.0653429728138626,
+    "lufs_small": -29.42055646041136,
+    "lufs_phone": -29.499254173004857
+   },
+   "level": {
+    "gain_db": 0.7296458566728197,
+    "limiter_db": 3.146135379386656,
+    "shortfall_lu": 1.980130723951639
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 6.0,
+    "cut_ms": [
+     1.0,
+     1598.8
+    ],
+    "tail_floor_db": -72.2,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    30,
+    113,
+    198,
+    297,
+    395,
+    475,
+    562,
+    674
+   ],
+   "centroid": 179.4166230491528,
+   "bands": {
+    "sub": 0.34570501708061663,
+    "low": 0.5585059063663461,
+    "lowmid": 0.06018581132864926,
+    "mid": 0.03029674901442073,
+    "high": 0.005292104215114281,
+    "air": 1.441199485318357e-05
+   },
+   "gapless": true,
+   "sha256": "44e1d244d0de426fcd554ccc582c5bbf8f7c5f2e87565dbdd232b5bc02986987"
+  },
+  {
+   "file": "Cairn_BoulderBurst_c.ogg",
+   "sound": "Cairn_BoulderBurst",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_BoulderBurst (HeaveStone landing or pillar burst)",
+   "generation_id": "UJYKV9P50ACzpNcJApSc",
+   "source": "Cairn_BoulderBurst_c.mp3",
+   "source_sha256": "704a22f402e473ca7376e1ab7e163b5b8d58c344fcb9d0598528398f68a0d520",
+   "raw": {
+    "seconds": 1.76,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -20.435138107241535,
+    "mmax": -14.749206391466206,
+    "tp": -1.3666904519155743,
+    "dc": 0.0003338191228979918,
+    "clipped": 0,
+    "lr_corr": 0.26419769545124605,
+    "mono_loss_db": -1.9944851658699558
+   },
+   "out": {
+    "seconds": 1.618140589569161,
+    "channels": 1,
+    "lufs_i": -23.725423951594838,
+    "lufs_padded": false,
+    "mmax": -18.240562732060948,
+    "tp": -3.281578748111154,
+    "lufs_small": -27.89787458098636,
+    "lufs_phone": -28.151439192846322
+   },
+   "level": {
+    "gain_db": 0.8484987790852655,
+    "limiter_db": 3.1944726249689297,
+    "shortfall_lu": 5.626498893703747
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 3.5,
+    "cut_ms": [
+     0.0,
+     1618.1
+    ],
+    "tail_floor_db": -64.4,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    23,
+    170,
+    346
+   ],
+   "centroid": 409.7785858960259,
+   "bands": {
+    "sub": 0.34167620499545787,
+    "low": 0.45357688578057437,
+    "lowmid": 0.11624257718516519,
+    "mid": 0.0636152548383275,
+    "high": 0.024618739490138243,
+    "air": 0.00027033771033675236
+   },
+   "gapless": true,
+   "sha256": "66b9036cabccb84833abb69f8e6cf1ea2f4790ff4ef701289dfa60cf421d371d"
+  },
+  {
+   "file": "Cairn_HammerBite_a.ogg",
+   "sound": "Cairn_HammerBite",
+   "take": "a",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)",
+   "generation_id": "B7LdRTUZ4oemprvujmgQ",
+   "source": "Cairn_HammerBite_a.mp3",
+   "source_sha256": "3c82eb57af29bedadc217b1ebb9925b4ad46885681995d6b8994aee6ea27eace",
+   "raw": {
+    "seconds": 2.2,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.908726668269654,
+    "mmax": -15.391973802040077,
+    "tp": -1.215062965874366,
+    "dc": 0.0012970925045929789,
+    "clipped": 0,
+    "lr_corr": 0.7365964407135501,
+    "mono_loss_db": -0.6146204490439516
+   },
+   "out": {
+    "seconds": 1.875124716553288,
+    "channels": 1,
+    "lufs_i": -23.67917052468395,
+    "lufs_padded": false,
+    "mmax": -19.354502053044563,
+    "tp": -3.1319935442932003,
+    "lufs_small": -26.599119388459936,
+    "lufs_phone": -26.690017433148988
+   },
+   "level": {
+    "gain_db": 1.3548727450223021,
+    "limiter_db": 3.194472624969105,
+    "shortfall_lu": 5.624914692714121
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 78.8,
+    "cut_ms": [
+     73.8,
+     1948.9
+    ],
+    "tail_floor_db": -65.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    108,
+    299,
+    404,
+    595
+   ],
+   "centroid": 501.09766728438484,
+   "bands": {
+    "sub": 0.2777799148784495,
+    "low": 0.30383165231883824,
+    "lowmid": 0.2277508326172739,
+    "mid": 0.1798085180634125,
+    "high": 0.009878996416739665,
+    "air": 0.0009500857052863558
+   },
+   "gapless": true,
+   "sha256": "bb5251c9ec132e481194ece02a350bb179ef14f108fb87201d2f6bdb4de3a645"
+  },
+  {
+   "file": "Cairn_HammerBite_b.ogg",
+   "sound": "Cairn_HammerBite",
+   "take": "b",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)",
+   "generation_id": "eeQ8QCTRegjz8DrlHwqE",
+   "source": "Cairn_HammerBite_b.mp3",
+   "source_sha256": "99777714d24518e961503596bd4375d211979d3b21fee94991db7f30891f275c",
+   "raw": {
+    "seconds": 2.2,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.646922814976154,
+    "mmax": -14.780984628699914,
+    "tp": -1.2872577386365367,
+    "dc": 0.0005753587748577775,
+    "clipped": 0,
+    "lr_corr": 0.288827867727281,
+    "mono_loss_db": -1.911757636372145
+   },
+   "out": {
+    "seconds": 2.067596371882086,
+    "channels": 1,
+    "lufs_i": -22.527307844279505,
+    "lufs_padded": false,
+    "mmax": -18.44263675540238,
+    "tp": -3.104087651048922,
+    "lufs_small": -24.994362508258494,
+    "lufs_phone": -25.01358882401271
+   },
+   "level": {
+    "gain_db": 0.6611067861387434,
+    "limiter_db": 3.19109046149821,
+    "shortfall_lu": 4.48281080928362
+   },
+   "downmix": "right",
+   "cut": {
+    "onset_ms": 24.6,
+    "cut_ms": [
+     19.6,
+     2087.2
+    ],
+    "tail_floor_db": -65.9,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    29,
+    177,
+    382,
+    472
+   ],
+   "centroid": 496.80723584779946,
+   "bands": {
+    "sub": 0.216192618803443,
+    "low": 0.3299057450116571,
+    "lowmid": 0.23610097225828727,
+    "mid": 0.21363440009911716,
+    "high": 0.003871811259720933,
+    "air": 0.00029445256777434664
+   },
+   "gapless": true,
+   "sha256": "9122a9936f994e89ef2545a80349a09e4d7deb7f2f21287536ca6699d1f15e7c"
+  },
+  {
+   "file": "Cairn_HammerBite_c.ogg",
+   "sound": "Cairn_HammerBite",
+   "take": "c",
+   "kind": "oneshot",
+   "class": "hit",
+   "label": "Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)",
+   "generation_id": "pGGqyQ2sbqNJe3P3TiWy",
+   "source": "Cairn_HammerBite_c.mp3",
+   "source_sha256": "3b4dc36454ca9091232bea459cfd5d18873dc15e14826f66aac75b94ef337522",
+   "raw": {
+    "seconds": 2.2,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -24.19325753624818,
+    "mmax": -18.250412033631658,
+    "tp": -1.403493358693229,
+    "dc": 0.001362426726234501,
+    "clipped": 0,
+    "lr_corr": 0.8043354189862623,
+    "mono_loss_db": -0.44832383201340986
+   },
+   "out": {
+    "seconds": 1.8580272108843536,
+    "channels": 1,
+    "lufs_i": -26.844373011666224,
+    "lufs_padded": false,
+    "mmax": -21.196315055450608,
+    "tp": -3.192186287087744,
+    "lufs_small": -29.42035881868903,
+    "lufs_phone": -29.442185393722276
+   },
+   "level": {
+    "gain_db": 2.570139976556222,
+    "limiter_db": 3.1525913873719693,
+    "shortfall_lu": 8.811041870840924
+   },
+   "downmix": "sum",
+   "cut": {
+    "onset_ms": 28.6,
+    "cut_ms": [
+     23.6,
+     1881.6
+    ],
+    "tail_floor_db": -69.6,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    28,
+    179,
+    315,
+    473,
+    622,
+    726
+   ],
+   "centroid": 345.0562788171852,
+   "bands": {
+    "sub": 0.3614568572116322,
+    "low": 0.27339837096103997,
+    "lowmid": 0.24168649367615683,
+    "mid": 0.12146924946882459,
+    "high": 0.0018447412662412211,
+    "air": 0.00014428741610518551
+   },
+   "gapless": true,
+   "sha256": "a8d843eb8c7787270a7e04859c9fce1a97c4fd289d26a8d2d945a7d27428663d"
+  }
+ ]
+}

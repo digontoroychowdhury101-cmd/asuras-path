@@ -28,12 +28,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
                      "drust: Drust's (VenerableBaize) voice and SFX, 10 Dec (raw: raw/drust/, out: auditions/drust/); "
-                     "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/)")
+                     "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/); "
+                     "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -52,6 +53,8 @@ elif args.set == "drust":
     FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 10 Dec 2026, 04:47 UTC
 elif args.set == "cairnsteps":
     FLOW = "jts9ynV1rvu0cio9FnyU"  # generated 10 Dec 2026, 04:59 UTC
+elif args.set == "cairnrock":
+    FLOW = "mIxKkBhBaX4uAWno2lWs"  # generated 10 Dec 2026, 05:39 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -247,6 +250,20 @@ SOUNDS = {
     "Cairn_FootfallRun": dict(set="cairnsteps", cls="hit", label="Cairn_FootfallRun (run: more thump, less settle)", secs=0.8, infl=0.5, loop=False,
         prompt="One heavy running footstep of a colossal stone giant: a massive stone slab slammed down onto rock with a deep booming thump and a short crack of grit, little settle. Enormous weight, single step. No voice, no music.",
         takes={"a": "GpKR9DqUiwRihPJe1Q24", "b": "K76P1FZjXQFVK3SrdXOF", "c": "zVXXRL4u1dZSlicyhHYf"}),
+    # Cairn's rock magic, 10 Dec 2026, 16:39 AEDT (creator: "his arm can extend to become a sword or hammer, he can hurl
+    # boulders"; orchestrator's approved moveset, TITAN_ROCK_MAGIC_DRAFT.md). Heavy and slow, no voice.
+    "Cairn_RockGrow": dict(set="cairnrock", cls="swell", label="Cairn_RockGrow (blade/hammer growth 0.2-1.2 s: grind, cracks, root creak)", secs=1.6, infl=0.5, loop=False,
+        prompt="Huge slabs of granite slowly growing and grinding together around a giant stone arm: deep heavy stone-on-stone grinding, sharp rock cracks splitting at intervals, and old tree roots creaking and stretching under strain. Slow, enormous, building in three steps. No voice, no music.",
+        takes={"a": "LJkAv4ngiinHSgUBrNty", "b": "10CMzeVKaggDfXnG1jP2", "c": "cSocoV6e2vycBrCU9Bx6"}),
+    "Cairn_RipHeave": dict(set="cairnrock", cls="swell", label="Cairn_RipHeave (HeaveStone 0-2.4 s: floor tears, boulder lifted)", secs=2.0, infl=0.5, loop=False,
+        prompt="A colossal stone giant rips a massive boulder out of a rock floor: the ground tears with a deep cracking rumble, gravel and dirt pour off, then a slow heavy grinding lift as the huge stone is heaved up. Enormous weight, slow. No voice, no grunt, no music.",
+        takes={"a": "ei2L0hPAmkXugcaXfBNf", "b": "NgxJwDLZlC314Je0UsDy", "c": "YEpPzFfOjuK0CZW5EVKE"}),
+    "Cairn_BoulderBurst": dict(set="cairnrock", cls="hit", label="Cairn_BoulderBurst (HeaveStone landing or pillar burst)", secs=1.8, infl=0.5, loop=False,
+        prompt="A giant granite boulder lands on stone ground and bursts apart: a massive deep boom on impact, the rock shattering into large chunks, heavy debris tumbling and scattering outward, settling dust. Huge and heavy. No voice, no music.",
+        takes={"a": "I9CXTyiW22wwFHz62IZu", "b": "ch5gGBL3GtIWUdjVBeZ6", "c": "UJYKV9P50ACzpNcJApSc"}),
+    "Cairn_HammerBite": dict(set="cairnrock", cls="hit", label="Cairn_HammerBite (CairnMaul impact 2.6 s, wrench free)", secs=2.2, infl=0.5, loop=False,
+        prompt="An enormous stone hammer slams down and bites deep into a rock floor: one huge deep crushing impact with the floor cracking open, a short stuck pause, then a slow heavy grinding wrench as the stone head is dragged free with scraping rock. Slow, colossal. No voice, no music.",
+        takes={"a": "B7LdRTUZ4oemprvujmgQ", "b": "eeQ8QCTRegjz8DrlHwqE", "c": "pGGqyQ2sbqNJe3P3TiWy"}),
 }
 SOUNDS = {k: s for k, s in SOUNDS.items() if s.get("set", "combat") == args.set}
 RULES = {"swell": (-24.0, -6.0, "I"), "hit": (-18.0, -3.0, "I"), "tele": (-18.0, -3.0, "I"), "steps": (-24.0, -3.0, "M"), "bed": (-28.0, -6.0, "I")}
