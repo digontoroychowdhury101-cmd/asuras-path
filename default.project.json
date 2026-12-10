@@ -1193,6 +1193,9 @@
             "PlaybackScale": {
               "$path": "src/client/Controllers/PlaybackScale.luau"
             },
+            "GaitVelocity": {
+              "$path": "src/client/Controllers/GaitVelocity.luau"
+            },
             "ActorPose": {
               "$path": "src/client/Controllers/ActorPose.luau"
             },

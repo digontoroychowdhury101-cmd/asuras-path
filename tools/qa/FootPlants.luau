@@ -3,8 +3,10 @@
 -- sampled frames into plants, one per stance of each foot, and measures how far each planted foot slides and sinks, in
 -- studs. Evidence type: none of its own; it only reads what a client sampled. Tested by tools/test_foot_plants.luau.
 --
--- A frame gives the body's root and each toe's world position, with the toe's clearance over the ground under it. The
--- planted toe is the lower of the two. A plant is a run of frames in which the same toe stays planted while the body walks
+-- A frame gives the body's root and each toe's world position, with the toe's clearance over the ground under it. For a
+-- biped the planted toe is the lower of the two. For a quadruped's fore or hind pair pass `contact` (the clearance under
+-- which each toe counts as down, its resting clearance plus a band): each paw is then planted on its own, since a gallop has
+-- both paws of a pair down at once and both up in its flight (Drust's run read swing as plant, 11 Dec 2026). A plant is a run of frames in which the same toe stays planted while the body walks
 -- (it moves at least WALK studs a second and is not airborne) and the toe is within REACH studs of the ground. Attacks are
 -- counted but kept: BossBones keeps the leg gait running through them, and an attack's flag (AsuraBossAttack) stays set while
 -- its rings or ground hazard last, so leaving those frames out left nothing to measure (Studio item 22, 8 Dec 2026). The
@@ -57,16 +59,22 @@ function FootPlants.quantile(list: { number }, q: number): number?
 	return copy[math.clamp(math.ceil(q * #copy), 1, #copy)]
 end
 
--- The planted toe of a frame ("L" or "R"), or nil when it is not walking on a planted foot.
-local function planted(frame: Frame, prev: Frame?): string?
-	if frame.air or not prev then return nil end
+export type Contact = { L: number, R: number }
+local TOES = { "L", "R" }
+
+-- Whether `toe` ("L" or "R") is planted in a frame while the body walks: the lower toe within REACH, or with `contact`, each
+-- toe at or under its own contact clearance.
+local function planted(frame: Frame, prev: Frame?, toe: string, contact: Contact?): boolean
+	if frame.air or not prev then return false end
 	local dt = frame.t - prev.t
-	if dt <= 0 or flat(frame.bx, frame.bz, prev.bx, prev.bz) / dt < FootPlants.WALK then return nil end
+	if dt <= 0 or flat(frame.bx, frame.bz, prev.bx, prev.bz) / dt < FootPlants.WALK then return false end
 	local cl, cr = frame.L.c, frame.R.c
-	if cl == nil or cr == nil then return nil end
-	local name = if cl <= cr then "L" else "R"
-	if math.min(cl, cr) > FootPlants.REACH then return nil end
-	return name
+	if contact then
+		local c = if toe == "L" then cl else cr
+		return c ~= nil and c <= (if toe == "L" then contact.L else contact.R)
+	end
+	if cl == nil or cr == nil or math.min(cl, cr) > FootPlants.REACH then return false end
+	return (cl <= cr) == (toe == "L")
 end
 
 function FootPlants.measure(run: { Frame }, toe: string): Plant
@@ -88,32 +96,30 @@ function FootPlants.measure(run: { Frame }, toe: string): Plant
 	}
 end
 
--- Every plant in the frames, in order.
-function FootPlants.plants(frames: { Frame }): { Plant }
+-- Every plant in the frames, in the order each ends.
+function FootPlants.plants(frames: { Frame }, contact: Contact?): { Plant }
 	local out: { Plant } = {}
-	local run: { Frame } = {}
-	local current: string? = nil
-	local function close()
+	local runs: { [string]: { Frame } } = { L = {}, R = {} }
+	local function close(toe: string)
+		local run = runs[toe]
 		-- drop the handover frame at each end
-		if current and #run - 2 >= FootPlants.MIN_FRAMES then
-			table.insert(out, FootPlants.measure(table.move(run, 2, #run - 1, 1, {}), current))
+		if #run - 2 >= FootPlants.MIN_FRAMES then
+			table.insert(out, FootPlants.measure(table.move(run, 2, #run - 1, 1, {}), toe))
 		end
-		run, current = {}, nil
+		runs[toe] = {}
 	end
 	for i, frame in frames do
-		local name = planted(frame, frames[i - 1])
-		if name ~= current then close() end
-		if name then
-			current = name
-			table.insert(run, frame)
+		for _, toe in TOES do
+			if planted(frame, frames[i - 1], toe, contact) then table.insert(runs[toe], frame) else close(toe) end
 		end
 	end
-	close()
+	close("L")
+	close("R")
 	return out
 end
 
-function FootPlants.summarize(frames: { Frame }): (Summary, { Plant })
-	local list = FootPlants.plants(frames)
+function FootPlants.summarize(frames: { Frame }, contact: Contact?): (Summary, { Plant })
+	local list = FootPlants.plants(frames, contact)
 	local slides, ratios, drifts, sinks, clears = {}, {}, {}, {}, {}
 	for _, p in list do
 		table.insert(slides, p.slide)
@@ -126,15 +132,24 @@ function FootPlants.summarize(frames: { Frame }): (Summary, { Plant })
 	for i, frame in frames do
 		if frame.attack then attacks += 1 end
 		if frame.air then air += 1 end
-		if planted(frame, frames[i - 1]) then walking += 1 end
-		-- a glide: the same toe planted in both frames while the body walks, and the toe carried CARRY of the body's travel
+		-- a glide: a toe carried CARRY of the body's travel from the frame before to this one, both inside one of its plants
+		-- (planted, and not a run's first or last frame, which plants drops as the handover) while the body walks
 		local prev = frames[i - 1]
-		local name = planted(frame, prev)
-		if name and prev and planted(prev, frames[i - 2]) == name then
-			local a: Toe, b: Toe = if name == "L" then frame.L else frame.R, if name == "L" then prev.L else prev.R
-			local body = flat(frame.bx, frame.bz, prev.bx, prev.bz)
-			if body > 0 and flat(a.x, a.z, b.x, b.z) >= FootPlants.CARRY * body then glides += 1 end
+		local down, glide = false, false
+		for _, toe in TOES do
+			if planted(frame, prev, toe, contact) then
+				down = true
+				local before, after = frames[i - 2], frames[i + 1]
+				if prev and planted(prev, before, toe, contact) and before and planted(before, frames[i - 3], toe, contact)
+					and after and planted(after, frame, toe, contact) then
+					local a: Toe, b: Toe = if toe == "L" then frame.L else frame.R, if toe == "L" then prev.L else prev.R
+					local body = flat(frame.bx, frame.bz, prev.bx, prev.bz)
+					if body > 0 and flat(a.x, a.z, b.x, b.z) >= FootPlants.CARRY * body then glide = true end
+				end
+			end
 		end
+		if down then walking += 1 end
+		if glide then glides += 1 end
 	end
 	local function foot(name: string): Foot
 		local s, d, k, c = {}, 0, nil, nil

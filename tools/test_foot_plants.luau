@@ -147,5 +147,42 @@ local _, leapList = FootPlants.summarize(leap)
 local _, cleanList = FootPlants.summarize(walk({}))
 check("airborne frames are not planted", planted(leapList) <= planted(cleanList) - 20)
 
+-- 9. A quadruped pair at a gallop (Drust's run: 0.56 s cycle, each paw down 34% of it, the right a tenth of a cycle behind the
+-- left, 9.75 studs/s): both paws are up together in the flight, so the biped rule's lower toe is a swinging paw there. With
+-- contact (resting clearance 0.6 plus a 0.225 band) each paw's plants are its stances only.
+local function gallop()
+	local fps, period, duty, speed, rest = 60, 0.56, 0.34, 9.75, 0.6
+	local frames = {}
+	for i = 0, 6 * fps do
+		local t = i / fps
+		local frame = { t = t, bx = speed * t, bz = 0 }
+		for name, lag in { L = 0, R = 0.1 } do
+			local k = math.floor(t / period - lag) -- the stride this paw is in
+			local u = (t / period - lag) - k -- 0..1 through it; stance first
+			local planted = speed * period * k -- where the paw stands this stride
+			local x, y
+			if u < duty then
+				x, y = planted, rest
+			else
+				local s2 = (u - duty) / (1 - duty)
+				x, y = planted + speed * period * s2, rest + 1.5 * math.sin(math.pi * s2)
+			end
+			frame[name] = { x = x, y = y, z = if name == "L" then -1 else 1, c = y }
+		end
+		table.insert(frames, frame)
+	end
+	return frames
+end
+local gBiped = FootPlants.summarize(gallop())
+local gPaws, gList = FootPlants.summarize(gallop(), { L = 0.825, R = 0.825 })
+check(string.format("gallop: the biped rule reads swing as plant (slide p90 %.2f, sink p90 %.2f)", gBiped.slideP90 or 0, gBiped.sinkP90 or 0),
+	(gBiped.slideP90 or 0) > 1 or (gBiped.sinkP90 or 0) > 0.5)
+check(string.format("gallop per paw: no slide (p90 %s) and no sink (p90 %s)", tostring(gPaws.slideP90), tostring(gPaws.sinkP90)),
+	gPaws.slideP90 ~= nil and gPaws.slideP90 <= 0.01 and (gPaws.sinkP90 or 0) <= 0.01)
+local nL, nR = 0, 0
+for _, p in gList do if p.toe == "L" then nL += 1 else nR += 1 end end
+check(string.format("gallop per paw: a plant per stride for each paw (L %d, R %d of about 10)", nL, nR), nL >= 9 and nR >= 9)
+check("gallop per paw: no glide frames (" .. gPaws.glideFrames .. " of " .. gPaws.walkingFrames .. ")", gPaws.glideFrames == 0)
+
 print(string.format("test_foot_plants: %d passed, %d failed", passed, failed))
 if failed > 0 then process.exit(1) end

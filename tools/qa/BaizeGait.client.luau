@@ -8,11 +8,16 @@
 --          plane distance from first to last kept frame), drift (largest distance from the first), sink (drop below the first
 --          height) and clearMin (lowest clearance over the terrain; below 0 is inside it). Body motion is not required, so
 --          this also reads the turn in place and the pounce's standing frames.
---   fore, hind  FootPlants.summarize over the fore pair (L/R_ForeToes) and the hind pair (L/R_HindToes), walk and run only:
---          the lower toe of a pair is its planted one, as for a biped.
+--   fore, hind  FootPlants.summarize over the fore pair (L/R_ForeToes) and the hind pair (L/R_HindToes), walk and run only,
+--          each paw planted on its own within `band` of its resting clearance (FootPlants' contact), as in paws.
 --   clips  how many sampled frames each playing track was seen at weight 0.3 or more, named by its
 --          AsuraBossAnimation_<key> attribute (BossAnimationRules.resolve's override ids).
 --   pounce plants before the root first anchors (the take-off) and after it last lets go (the landing).
+--   feed   walk, run and turn: how his root reaches this client (share of rendered frames in which it moved at all, median
+--          and p90 seconds between moves) and the gait speed two estimators read from those same frames: the per-frame one
+--          BossAnimations used before 11 Dec 2026 (legacy) and GaitVelocity, when the place has it (p10/median/p90).
+--   pivot  the four paws' centroid in the root's frame over the idle stage (studs; +z ahead): the point a turn in place
+--          keeps the paws on, against the root the server turns him about.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Run = game:GetService("RunService")
@@ -138,7 +143,8 @@ local function sample(args)
 		if type(label) ~= "string" then continue end
 		local body = root.Position
 		local v = root.AssemblyLinearVelocity
-		local f = { t = os.clock(), s = label, bx = body.X, by = body.Y, bz = body.Z, anch = root.Anchored,
+		local _, yaw = root.CFrame:ToOrientation()
+		local f = { t = os.clock(), s = label, bx = body.X, by = body.Y, bz = body.Z, yaw = yaw, cf = root.CFrame, anch = root.Anchored,
 			air = root.Anchored or math.abs(v.Y) > 12, attack = model:GetAttribute("AsuraBossAttack") ~= nil, p = {} }
 		for i, b in bones do
 			local pos = b.TransformedWorldCFrame.Position
@@ -283,7 +289,8 @@ local function sample(args)
 						table.insert(list, { t = f.t, bx = f.bx, bz = f.bz, L = l, R = r, attack = f.attack, air = f.air, v = 0 })
 					end
 				end
-				local summary = FootPlants.summarize(list)
+				local contact = { L = (baseline[TOES[pair[2]]] or 0) + band, R = (baseline[TOES[pair[3]]] or 0) + band }
+				local summary = FootPlants.summarize(list, contact)
 				summary.feet = nil
 				s[pair[1]] = summary
 			end
@@ -312,13 +319,65 @@ local function sample(args)
 		stages[label] = s
 	end
 
+	-- feed: replay both gait estimators over the root positions this client rendered, stage by stage
+	local controllers = player:FindFirstChild("PlayerScripts") and player.PlayerScripts:FindFirstChild("Controllers", true)
+	local gvModule = controllers and controllers:FindFirstChild("GaitVelocity")
+	local GaitVelocity = gvModule and require(gvModule)
+	local function legacyStep(g, clock, at)
+		local dt = clock - (g.At or clock)
+		if g.Last and dt > 0 then
+			local raw = (at - g.Last) / dt
+			local v = Vector3.new(raw.X, 0, raw.Z)
+			if v.Magnitude < 60 then g.Velocity = g.Velocity:Lerp(v, math.clamp(dt * 12, 0, 1)) end
+		end
+		g.Last, g.At = at, clock
+	end
+	local feed = {}
+	for _, label in { "walk", "run", "turn" } do
+		local list = {}
+		for _, f in frames do if f.s == label then table.insert(list, f) end end
+		if #list > 10 then
+			local moved, gaps, lastMove = 0, {}, nil
+			local old, new = { Velocity = Vector3.zero }, { Velocity = Vector3.zero }
+			local oldV, newV = {}, {}
+			for k, f in list do
+				local at = Vector3.new(f.bx, f.by, f.bz)
+				if k > 1 and flatDist(f.bx, f.bz, list[k - 1].bx, list[k - 1].bz) > 1e-3 then
+					moved += 1
+					if lastMove then table.insert(gaps, f.t - lastMove) end
+					lastMove = f.t
+				end
+				legacyStep(old, f.t, at)
+				if GaitVelocity then GaitVelocity.step(new, f.t, at, f.yaw, 60) end
+				if f.t - list[1].t > 1 then -- settled
+					table.insert(oldV, old.Velocity.Magnitude)
+					if GaitVelocity then table.insert(newV, new.Velocity.Magnitude) end
+				end
+			end
+			local function q3(v) return { round(quantile(v, 0.1), 2), round(quantile(v, 0.5), 2), round(quantile(v, 0.9), 2) } end
+			feed[label] = { frames = #list, movedShare = round(moved / (#list - 1), 3), gapMedian = round(quantile(gaps, 0.5), 3),
+				gapP90 = round(quantile(gaps, 0.9), 3), legacy = q3(oldV), gaitVelocity = if GaitVelocity then q3(newV) else nil }
+		end
+	end
+	-- pivot: the paws' centroid in the root's frame over idle
+	local px, pz, pn = 0, 0, 0
+	for _, f in frames do
+		if f.s == "idle" then
+			for i = 1, 4 do
+				local l = f.cf:PointToObjectSpace(Vector3.new(f.p[i].x, f.p[i].y, f.p[i].z))
+				px += l.X; pz -= l.Z; pn += 1
+			end
+		end
+	end
+	local pivot = if pn > 0 then { x = round(px / pn, 2), z = round(pz / pn, 2) } else nil
+
 	event:FireServer("Report", {
 		bones = true, found = (function()
 			local names = {}
 			for _, name in TOES do if found[name] then table.insert(names, name) end end
 			return names
 		end)(), missing = missing, frames = #frames, fps = if elapsed > 0 then math.round(n / elapsed) else 0,
-		baseline = baseline, band = round(band, 3), stages = stages, stageTimes = stageTimes,
+		baseline = baseline, band = round(band, 3), stages = stages, stageTimes = stageTimes, feed = feed, pivot = pivot,
 	})
 end
 
