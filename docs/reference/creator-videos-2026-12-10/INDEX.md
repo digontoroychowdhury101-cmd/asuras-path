@@ -359,7 +359,7 @@ The blood moon stays a standalone, client-only build in `outputs/research/styl-v
 
 **perf-lag**
 1. **Profile the blood moon** at its worst beat (11-13 s, sky plus moon), uncapped, in a quiet window; log the live cloud sprite count; cap clouds at 12 (or 3-4 drifting cards) if needed; hide ImageLabels at zero opacity. Accept: frame cost under 16.7 ms on the target device class, with a MicroProfiler capture saved. Source: 10 section 3 cost table, section 4 perf-lag item 1.
-2. **Swipe Beam budget**: 16 Beams per swing and `TrailActors = 24` (`PresentationAssets.luau:128`) allow up to 384 Beams in a crowd. Accept: a 4-player fight capture with swipes on holds 60 fps uncapped, with Beam count and frame cost recorded beside today's. Source: 09 section 3b.
+2. **Swipe Beam budget**: 16 Beams per swing and `TrailActors = 24` (`PresentationAssets.luau:128`) allow up to 384 Beams in a crowd. Accept: one client with four swipe emitters driven at once from the server (four players' worth of Beams) holds 60 fps uncapped in a frame-reading window, with Beam count and frame cost recorded beside today's. This PC cannot give a frame reading with several Studio clients (15.1 GB RAM), so the true four-player figure, with the other characters' animation and replication, waits for real devices. Source: 09 section 3b.
 3. **Re-profile after S2** if the mirror is kept. Accept: within 0.5 ms of the light-path build. Source: 10 section 4 perf-lag item 2.
 4. **Runtime tail lag cost**, only if wyrm-mountain-apex item 5 chooses it. Accept: cost measured before it ships, 60 fps floor held. Source: 08 section 3c item 1.
 
