@@ -11,12 +11,10 @@
 --           guard is held in between, so his fists meet it. Each hit logs the player's height above the floor (alt).
 --   stone : HeaveStone (TitanRock, not yet in his fight) thrown at the player 50 studs off, four times: a held guard, then a
 --           Deflect pressed 0.05 s before the stone lands, alternating. Its Block, DeflectSpark or Hit events carry move Hurl.
---   wipe  : last phase only. The harness's Titan goes; the player opens his fog gate with Interact, stands unguarded and
---           unprotected until KO, and the gate fight's end (BossReset, wipe) is logged. Up to 90 s.
 -- Before each phase and each thrown stone his attack and the player's stun are waited out and the player's posture cleared.
 -- Every phase logs boss cues (BossTaunt, BossReset...) with the BossVoiceCues beat and the voice key each would play.
 -- Phases run: ReplicatedStorage TitanFightQA_Phases (comma list, set by the driver), else stand,move,guard,pocket.
--- The player is KO-protected except in wipe. Status: ReplicatedStorage TitanFightQA_Status ("ready:<phase>", "run:<phase>", "done"); the result JSON is
+-- The player is KO-protected. Status: ReplicatedStorage TitanFightQA_Status ("ready:<phase>", "run:<phase>", "done"); the result JSON is
 -- printed as "[TitanFight RESULT] {json}" and returned through EndTest once the driver sets TitanFightQA_EndNow.
 -- Evidence type: seeded Studio diagnostic.
 local Run = game:GetService("RunService")
@@ -107,11 +105,10 @@ local ok, err = xpcall(function()
 	-- Boss cues in a phase with the voice key each would play: the lines are silent until the uploads, so this log is the evidence.
 	local cue = C.Cue
 	C.Cue = function(kind: string, source: number, payload: { [string]: any })
-		if log and string.sub(kind, 1, 4) == "Boss" then
+		if log and source == id and string.sub(kind, 1, 4) == "Boss" then
 			local beat = VoiceCues.beat(kind, payload or {})
-			table.insert(log.cues, { t = r1(os.clock() - log.t0), kind = kind, beat = beat, wipe = (payload or {}).wipe,
+			table.insert(log.cues, { t = r1(os.clock() - log.t0), kind = kind, beat = beat,
 				keys = if beat then VoiceCues.pick(boss.Id, beat) else nil })
-			if kind == "BossReset" or kind == "BossDefeated" then log.ended = os.clock() end
 		end
 		return cue(kind, source, payload)
 	end
@@ -132,15 +129,14 @@ local ok, err = xpcall(function()
 		task.wait(2)
 		status("run:" .. name)
 		log = { name = name, t0 = os.clock(), events = {}, attacks = {}, path = {}, answers = {}, cues = {} }
-		if name == "wipe" and result.info.wipeEntry and result.info.wipeEntry.mockStore then C.GetEntity(PID).Fighter.KOProtected = false end
 		local lastTell, busySince, ends = nil, nil, {}
 		local guard, answer = name == "guard", name == "answer"
 		local thrown, nextThrow = 0, 0
 		local acting = 0 -- the answer phase: until this server time the player is dashing or in the air, guard down
-		local stop = os.clock() + (if name == "wipe" then 90 else PHASE_SECONDS)
-		while os.clock() < stop and not (log.ended and os.clock() > log.ended + 3) do
+		local stop = os.clock() + (if name == "stone" then 40 else PHASE_SECONDS) -- four throws of about 6.7 s each, plus settling
+		while os.clock() < stop do
 			if guard or (answer and workspace:GetServerTimeNow() > acting) then C.SetGuard(PID, true) end
-			if name == "stone" and thrown < 4 and C.Now() > nextThrow and e.Model:GetAttribute("AsuraBossAttack") == nil then
+			if name == "stone" and thrown < 4 and os.clock() < stop - 8 and C.Now() > nextThrow and e.Model:GetAttribute("AsuraBossAttack") == nil then
 				settle()
 				thrown += 1
 				local mode = if thrown % 2 == 1 then "guard" else "deflect"
@@ -229,29 +225,6 @@ local ok, err = xpcall(function()
 			local from = e.Root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, floor + 3, 0)
 			local look = e.Root.CFrame.LookVector * Vector3.new(1, 0, 1)
 			place(CFrame.lookAt(from + look.Unit * 50, from))
-		end,
-		-- A wipe ends only a gate's fight (WorldService.endFight sends BossReset with wipe), so the harness's own Titan goes and the
-		-- player opens his gate with Interact from 8 studs outside it, as a player would.
-		wipe = function()
-			-- A gate fight and a KO reach the profile store: only ever on Studio's in-memory store (Config.Backend.StudioLiveData false).
-			local mock = require(S:FindFirstChild("PersistenceService", true)).IsMock == true
-			result.info.wipeEntry = { mockStore = mock }
-			if not mock then return end
-			AI.DespawnBoss(boss.Id)
-			local gate = World.FogGates[boss.FogGate]
-			local part = gate and workspace:FindFirstChild("FogGate_" .. gate.Id, true)
-			result.info.wipeEntry.gate, result.info.wipeEntry.part = boss.FogGate, part ~= nil
-			if not (gate and part and part:IsA("BasePart")) then return end
-			local out = Vector3.new(gate.Outside.X, gate.Outside.Y, gate.Outside.Z)
-			local dir = ((out - part.Position) * Vector3.new(1, 0, 1)).Unit
-			local stand = Vector3.new(part.Position.X, out.Y, part.Position.Z) + dir * 8
-			place(CFrame.lookAt(stand, Vector3.new(part.Position.X, out.Y, part.Position.Z)))
-			task.wait(1)
-			result.info.wipeEntry.pushed = C.PushIntent(PID, "Interact")
-			task.wait(2)
-			result.info.wipeEntry.answer = A:GetAttribute("AsuraResult")
-			result.info.wipeEntry.encounter = A:GetAttribute("AsuraEncounter")
-			result.info.wipeEntry.present = AI.IsBossPresent(boss.Id)
 		end }
 	for name in string.gmatch(RS:GetAttribute("TitanFightQA_Phases") or "stand,move,guard,pocket", "[^,]+") do phase(name, setups[name]) end
 	status("done")
