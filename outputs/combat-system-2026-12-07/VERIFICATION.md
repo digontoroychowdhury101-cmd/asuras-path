@@ -226,6 +226,23 @@ The banner read "▲ PERILOUS — AIR GLIDE ▲" under the Titan, and the critiq
 
 SUCCESS 12:16:21 to 12:24:56 on 1e5ca1fc (ca1593bd merged with mainline bb79cdae), 207 suites, heavy lane entry twinspace-1203. It covers the Twins re-spacing, the site boss's wave floor, lock and aim on the drawn body, and the banner orders. Studio: not run; the recorded Titan check is queued in the studio lane as c21-1213.
 
+### Baize's gait, turn and contact rules (10 Dec)
+
+`BossAnimationRules` now lists Venerable Baize: `Locomotion` (walk 1.5, gallop 6.5, back 1.1, strafes 1.2 studs/s at scale 1, both forms), `TurnRates` 50 with `Turns` true, and `Contacts` (Strike 0.5, FeralClaws 0.9, RidgeMaw 1.15, MeteorPounce 2.1, Transform 1.55). Values are the Titan session's bake (BAIZE_ANIM_AUDIT.md). `BossRoster` gives him `MoveSpeedCap = 18`.
+
+Speeds against the ground, at his roster scale of 1.5:
+
+| Gait | Planted range (playback 0.45 to 1.9) | What the server asks of him | Result |
+| --- | --- | --- | --- |
+| Gallop | 4.4 to 18.5 studs/s | 15.7 engaging, 12.3 in combat pace, 22.4 when far off (uncapped) | 22.4 slid; capped at 18 (playback 1.85) |
+| Walk | 1.0 to 4.3 studs/s (the rules hand over to the gallop above 3.6) | patrol 8.5 and up, so he gallops | From 3.6 to 4.4 studs/s the gallop plays at its floor and the paws outrun the ground by up to 22%; he only passes through it while speeding up or slowing |
+| Strafe, back-step | to 3.4 and 3.1 studs/s | combat pace 12.3 | Slides if he strafes or backs off at combat pace. The Bull, Zhao and Shen have the same gap today |
+| Turn | 30 to 70 deg/s (clip 50, playback 0.6 to 1.4) | the skin's turn rate (220 unless the skin says otherwise) | Faster turns outrun the clip. No `TurnRate` set: naming one also removes his strafe and back-step |
+
+MeteorPounce against the 50 studs/s bound rule: it does not meet it. The Pillar flight goes to the pillar opposite the target in the first 30% of the 2.1 s windup, holds, and comes down in the last 35% (0.735 s). The pillars stand 60 by 50 studs from the arena's centre, so the descent to a target near the centre is about 78 studs, 106 studs/s, and to a far corner up to 188 studs, 256 studs/s. Where the site has no built column it leaps straight at the mark over the whole windup: 40 to 80 studs is 19 to 38 studs/s. His clip is airborne 0.22 to 2.05 s; the server flight starts at 0, so a `Depart` of 0.22 would hold the root through the coil (not set).
+
+Local: `test_boss_presentation` 454/0 (11 new: contacts on catalogued windups, the rates, both forms, the cap inside the gallop's range and unclamped, no TurnRate, the 50 deg/s turn); every suite that reads Baize or the gait rules passes (19 run). Studio: not run; the Titan session's recorded Baize check follows the landing.
+
 ### A running charge: the server half (10 Dec)
 
 `BossMotion.begin` takes a run (`Bound`, `Speed`): a Lunge with a depart runs whatever lies beyond the bound's reach on the ground first, timed to reach its take-off point as the feet leave, then bounds as before. `BossAttackService.start` passes it for a ShieldCharge that has `Depart` and `Run`, and adds `Run` to the charge's limit; the catalogue type gains `Run` and `RunSpeed`. No listed move carries `Run`, so nothing in play changes.
