@@ -220,6 +220,14 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 - The chain at the jade shard: iron links grinding on jade as he uncoils. It plays at the wake and slackens at his rest.
 - Thunder that ends on a metallic ring, as if it struck his iron. This plays on Descending Thunder and Storm Vanish.
 
+**Voice cues for the v2 clips** (the Wyrm chat's cue list `skarn-sfx-cues.md` in the shared notes folder; file names `Skarn_<Cue>`)
+- Why he sounds this way: he was a man, one of the six eaten at the table, and he paid with his human shape (CANON_MAP 1.1; `ArsenalCatalog.luau:93-95`). He is a storm wyrm of charcoal and iron, not blue: "Azure" is a retired name that canon drops (C10). So his voice is a storm and old iron, with one man buried under it. He is about 55 studs long, so every sound is slow, heavy and low.
+- Roar (DescendingThunder, jaw open at 1.15 s, held to 2.75 s, about 1.6 s): a roar that is mostly weather. Thunder rolls in his throat first, and the roar comes out of it with a metallic grind under the top, like wind through a rusted gate. It should feel like the sky answering him, not like an animal's anger. No reptile hiss and no lion.
+- BreathRoar (HeavenlyBreathRun, from 1.45 s, 3.0 s, impact at 2.0 s): one long exhale of storm. It starts as the Roar, then thins into howling wind and crackling static as the breath stream leaves him. The loudest moment is the impact at 2.0 s; after it the sound frays like a storm passing.
+- PostureGroan (PostureBreak, 0.08 s, 1.5 s, heaves at 0.7 s and 1.25 s): winded and pained, the iron of his body straining. Under the two heaves a faint human chest sound shows through, the only place in the fight it does. Never a whimper.
+- DeathCry (Death, 0.30 s, 1.5 s, collapse at 1.5 s): it rears up as a storm cry and falls as the collapse thud lands. The tail of it becomes a man's tired exhale, in time with the kneeling figure (sheet 6, Death).
+- The non-voice cues (wing beats, glide wind, dive, vanish): torn leather in high wind, and thunder that ends on a metallic ring. The DiveScream cue is wind shrieking past his locked wings, not a voice. The idle Breath is a low storm rumble at rest.
+
 **Movement**
 - He is long and heavy. He moves spine first, each segment following the one before; the head leads, and the tail answers late.
 - The wings beat from the shoulders with real weight: a downstroke lifts him, and he never hovers still.
