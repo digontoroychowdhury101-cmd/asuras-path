@@ -769,23 +769,26 @@ do
 	local Feedback = load("src/client/Controllers/CombatFeedback.luau", { Parent = poseFor })
 	local self = { Stops = {} }
 	local a, b = {}, {}
+	local d = Feedback.HITSTOP.Hit -- the shipped length of a normal hit's stop; the checks follow it
+	check("T-HS-06 a normal hit's stop lasts under 0.15 s, so the cases below stay apart", d > 0 and d < 0.15, d)
 	clock = 100
-	Feedback.HitStop(self, { a }, 0.04, "1:2")
+	Feedback.HitStop(self, { a }, d, "1:2")
 	clock = 100.01
-	Feedback.HitStop(self, { a }, 0.04, "1:2")
-	check("T-HS-06 the stop still runs its own length", (PlaybackScale.of(a, 100.035)) == 0)
-	check("T-HS-06 a second cue 10 ms later does not lengthen the stop", (PlaybackScale.of(a, 100.045)) == 1, (PlaybackScale.of(a, 100.045)))
+	Feedback.HitStop(self, { a }, d, "1:2")
+	check("T-HS-06 the stop still runs its own length", (PlaybackScale.of(a, 100 + d - 0.005)) == 0)
+	check("T-HS-06 a second cue 10 ms later does not lengthen the stop", (PlaybackScale.of(a, 100 + d + 0.005)) == 1, (PlaybackScale.of(a, 100 + d + 0.005)))
 	clock = 100.01
-	Feedback.HitStop(self, { b }, 0.04, "3:2")
-	check("T-HS-06 another pair is not the same contact", (PlaybackScale.of(b, 100.045)) == 0)
+	Feedback.HitStop(self, { b }, d, "3:2")
+	check("T-HS-06 another pair is not the same contact", (PlaybackScale.of(b, 100 + d + 0.005)) == 0)
 	clock = 100.05
-	Feedback.HitStop(self, { a }, 0.04, "1:2")
-	check("T-HS-06 a later contact between the same bodies is a new stop", (PlaybackScale.of(a, 100.08)) == 0)
+	Feedback.HitStop(self, { a }, d, "1:2")
+	check("T-HS-06 a later contact between the same bodies is a new stop", (PlaybackScale.of(a, 100.05 + d - 0.005)) == 0)
 	clock = 100.2
-	Feedback.HitStop(self, { a }, 0.04, "1:2")
+	Feedback.HitStop(self, { a }, d, "1:2")
 	clock = 100.21
-	Feedback.HitStop(self, { a }, 0.07, "1:2")
-	check("T-HS-06 of two cues for one contact the longer duration holds, from the first", (PlaybackScale.of(a, 100.26)) == 0 and (PlaybackScale.of(a, 100.275)) == 1)
+	Feedback.HitStop(self, { a }, d + 0.03, "1:2")
+	check("T-HS-06 of two cues for one contact the longer duration holds, from the first", (PlaybackScale.of(a, 100.2 + d + 0.02)) == 0
+		and (PlaybackScale.of(a, 100.2 + d + 0.035)) == 1)
 end
 
 -- T-HS. One playback owner

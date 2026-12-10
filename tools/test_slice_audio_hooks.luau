@@ -135,7 +135,7 @@ local environment = {
 local Audio = load("SpatialAudio", environment)
 local function noop() end
 local presentation = { new = function()
-	return { Event = noop, burst = noop, ring = noop, blood = noop, Destroy = noop }
+	return { Event = function() return 0 end, burst = noop, ring = noop, blood = noop, Swing = function() return nil, 0, "", nil end, Destroy = noop } -- Event: no hold
 end }
 local controllers = table.clone(environment) :: any
 controllers.script = { Parent = {
@@ -404,7 +404,7 @@ check(rows == 35, "the slice ledger lists all 35 uploads")
 -- heartbeat reads it; one combat hit keeps one cue, its own, whichever of its event and health drop arrives first.
 do
 	(presentation :: any).new = function()
-		return { Event = noop, burst = noop, ring = noop, blood = noop, Update = noop, Destroy = noop }
+		return { Event = function() return 0 end, burst = noop, ring = noop, blood = noop, Swing = function() return nil, 0, "", nil end, Update = noop, Destroy = noop }
 	end
 	local hurt = GameFeel.new(state, {})
 	local function frames(seconds: number)

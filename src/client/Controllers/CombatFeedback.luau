@@ -15,6 +15,7 @@ local HITSTOP: { [string]: number } = {
 	StanceBreak = 0.07,
 	Deathblow = 0.08,
 }
+Feedback.HITSTOP = HITSTOP -- GameFeelController's authored contacts hold for these lengths too
 local DUPLICATE_CUE = 0.03 -- one contact can raise several events; between the same two bodies they are one stop
 local WEIGHT: { [string]: number } = {
 	Hit = 0.18,
@@ -91,15 +92,17 @@ function Feedback.HitStop(self: any, models: { Model }, duration: number, pair: 
 		PlaybackScale.request(model, "HitStop", 0, now + duration)
 	end
 end
-function Feedback.Event(self: any, event: any, direction: Vector3)
+-- Returns how long the contact holds (0 for none), so its burst can start when the hold ends.
+function Feedback.Event(self: any, event: any, direction: Vector3): number
  local id = self.State.LocalId
- if event.Source ~= id and event.Target ~= id and event.Source ~= self.Camera.Locked and event.Target ~= self.Camera.Locked then return end
+ if event.Source ~= id and event.Target ~= id and event.Source ~= self.Camera.Locked and event.Target ~= self.Camera.Locked then return 0 end
  local models: {Model} = {}
  for _, actorId in {event.Source, event.Target} do
   local e = self.State:Get(actorId); if e then table.insert(models, e.Model) end
  end
  if HITSTOP[event.Kind] then self:HitStop(models, HITSTOP[event.Kind], event.Source .. ":" .. event.Target) end
  if WEIGHT[event.Kind] then self.Camera:Impulse(direction, WEIGHT[event.Kind] * (if event.Target == id then 1 else 0.6), FOV_PUNCH[event.Kind]) end
+ return HITSTOP[event.Kind] or 0
 end
 function Feedback.Update(self: any, dt: number)
 	local now = os.clock()

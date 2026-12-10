@@ -42,6 +42,15 @@ local HURT_GAP = 0.35 -- the quiet hurt cue never plays sooner than this after a
 local SIGHTED: { [string]: boolean } = { Alert = true, Engage = true, Combat = true }
 local BARK_RANGE = 70 -- studs from the Emissary, the reach of the contact cues
 local GUARD_POLL = 0.2 -- seconds between looks at the monk's AI mode
+-- A swing's whoosh starts this long before its contact frame: the swipe cuts peak 0.1 s in (sfx auditions,
+-- swipes/*_pick.ogg), so they peak on contact. Until those are uploaded each kind plays the stock whoosh it replaces.
+local SWIPE_LEAD = 0.1
+local SWIPES: { [string]: { Key: string, Stock: string } } = {
+ Light = { Key = "SwipeLight", Stock = "GithubWhooshLight" },
+ Heavy = { Key = "SwipeHeavy", Stock = "GithubWhooshHeavy" },
+ RunningAttack = { Key = "SwipeHeavy", Stock = "GithubWhooshHeavy" },
+ WeaponArt = { Key = "SwipeArt", Stock = "GithubWhooshHeavy" },
+}
 
 local function playSlice(self: GameFeel, key: string, gain: number, point: Vector3?): boolean
  if Audio.id(key)=="" then return false end
@@ -81,7 +90,7 @@ local function showing(self: GameFeel, attacker: any, p: any): (any, number)
 end
 
 -- One authored contact, presented once whichever of its events arrives first: unlit embers and one sound for its
--- primary cue. A hit also stops the attacker's clip for 40 ms while it is in its contact frames, and gives the
+-- primary cue. A hit also stops the attacker's clip for its CombatFeedback.HITSTOP length while it is in its contact frames, and gives the
 -- attacker's own camera one small nudge; each once per swing. No light, flash, ring or FOV change.
 local function present(self: GameFeel, p: any, point: Vector3)
  if self.Presented[p.Key] then return end
@@ -101,17 +110,23 @@ local function present(self: GameFeel, p: any, point: Vector3)
  end
  local along=if attacker and attacker.Root then point-attacker.Root.Position else -Vector3.yAxis
  along=if along.Magnitude>0.1 then along.Unit else -Vector3.yAxis
- self.Vfx:thrust(point,if cue.Metal then Vector3.yAxis*0.3-along else along,cue.Metal)
  if not playSlice(self,cue.Slice,cue.Gain,point) then Audio.at(cue.Stock,point,cue.Gain) end
  if kind=="DeflectSpark" then Audio.at("ParryBass",point,0.28) end
  local swing=p.Attacker..":"..p.Start
+ local hold=0
  if (kind=="Hit" or kind=="CounterHit") and attacker and not self.Presented[swing] then
   self.Presented[swing]={At=now,Attacker=p.Attacker}
   local data,clip=showing(self,attacker,p)
-  if data and clip>=data.ClipContact and clip<=data.ClipActiveEnd+RECOVERY_HOLD then self.Feedback:HitStop({attacker.Model},0.04) end
+  if data and clip>=data.ClipContact and clip<=data.ClipActiveEnd+RECOVERY_HOLD then
+   hold=Feedback.HITSTOP[kind]
+   self.Feedback:HitStop({attacker.Model},hold)
+  end
   local own=self.State:Own()
   if data and own and own.Id==p.Attacker and not Comfort.reducedMotion() and not Comfort.reducedFlashes() then self.Camera:Impulse(along,0.1) end
  end
+ -- The sound lands on contact; the embers come out when the hold ends (creator video 09, rule 4).
+ local throw=if cue.Metal then Vector3.yAxis*0.3-along else along
+ if hold>0 then task.delay(hold,self.Vfx.thrust,self.Vfx,point,throw,cue.Metal) else self.Vfx:thrust(point,throw,cue.Metal) end
 end
 
 -- The release beat of an authored swing: one heavy whoosh at the attacker, whiff or not. The swing owns it until its
@@ -122,6 +137,25 @@ local function released(self: GameFeel, model: Model, move: string, key: string,
  local previous=self.Releases[model]
  if previous and previous.Sound then Audio.stop(previous.Sound) end
  self.Releases[model]={Key=key,Sound=Audio.at("GithubWhooshHeavy",at,0.3)}
+end
+
+-- Every other swing's whoosh, once, on the first frame inside SWIPE_LEAD of its contact frame (a swing seen first
+-- inside that window whooshes at once; one seen past contact does not). The lead is in real seconds, converted to the
+-- clip's clock by the swing's own clip-to-real ratio. Kept in Releases, so a whiff adds no second whoosh.
+local function swipe(self: GameFeel, entity: any)
+ local data,clip,key,move=self.Animations:Swing(entity.Model)
+ if not data or not move or AUTHORED[move] or not data.Startup or data.Startup<=0 then return end
+ local watch=self.Swipes[entity.Model]
+ if not watch or watch.Key~=key then watch={Key=key,Fired=false}; self.Swipes[entity.Model]=watch end
+ local contact=data.ClipContact
+ if watch.Fired or clip>=contact or clip<contact-SWIPE_LEAD*contact/data.Startup then return end
+ watch.Fired=true
+ local weapon=entity.Snapshot and Weapons.getById(entity.Snapshot.Weapon)
+ local found=weapon and Weapons.findMove(weapon,move)
+ local sound=SWIPES[found and found.Kind or ""] or SWIPES.Heavy
+ local previous=self.Releases[entity.Model]
+ if previous and previous.Sound then Audio.stop(previous.Sound) end
+ self.Releases[entity.Model]={Key=key,Sound=Audio.at(if Audio.id(sound.Key)~="" then sound.Key else sound.Stock,entity.Root.Position,0.3)}
 end
 
 -- Damage with no combat event (falls, hazards, burns) plays the hurt cue quietly. A hit's event and its health drop
@@ -172,7 +206,7 @@ end
 function Controller.new(state: any, camera: any): GameFeel
  local folder = Instance.new("Folder"); folder.Name, folder.Parent = "AsuraFeel", workspace
  local self = setmetatable({State=state, Camera=camera, Folder=folder, Vfx=Vfx.new(folder),
-  Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Sighted={}, GuardClock=0}, Controller)
+  Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Swipes={}, Sighted={}, GuardClock=0}, Controller)
  self.Trails.Animations = self.Animations
  self.Animations.OnRelease = function(model: Model, move: string, key: string, at: Vector3) released(self, model, move, key, at) end
  table.insert(self.Disconnects,state:OnEvent(function(event: any) self:OnEvent(event) end))
@@ -200,18 +234,21 @@ function Controller.OnEvent(self: GameFeel, event: any)
  end
  local direction = if source and source.Root and target and target.Root then target.Root.Position-source.Root.Position else Vector3.yAxis
  if direction.Magnitude>0.1 then direction=direction.Unit end
- if kind=="Whiff" and source and source.Root and (event.Source==own.Id or event.Target==own.Id) then
+ local hold=self.Feedback:Event(event,direction)
+ -- Sounds land on contact; bursts, rings and blood come out when the hold ends (creator video 09, rule 4).
+ local function fx(show: (...any) -> (), ...: any) if hold>0 then task.delay(hold,show,...) else show(...) end end
+ if kind=="Whiff" and source and source.Root and (event.Source==own.Id or event.Target==own.Id) and not self.Releases[source.Model] then
   -- The swing's true reach is already drawn from the server's committed strike (WeaponTrails), so
   -- a miss reads as distance there; ContactCues words the gap in the callouts.
   local unarmed=source.Snapshot and source.Snapshot.Weapon=="Unarmed"
   Audio.at(if unarmed then "GithubWhooshLight" else "GithubWhooshHeavy",point,0.35)
  elseif kind=="DeflectSpark" then
-  self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
-  self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4)
+  fx(self.Vfx.burst,self.Vfx,point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
+  fx(self.Vfx.ring,self.Vfx,point,direction,Color3.fromRGB(255,200,105),4)
   if not playSlice(self,"Deflect",0.85,point) then Audio.at("Clash",point,0.85) end
   Audio.at("ParryBass",point,0.65)
  elseif kind=="Block" or kind=="GuardBreak" or kind=="StanceBreak" then
-  self.Vfx:burst(point,-direction,Color3.fromRGB(247,196,127),if kind=="Block" then 12 else 30,34)
+  fx(self.Vfx.burst,self.Vfx,point,-direction,Color3.fromRGB(247,196,127),if kind=="Block" then 12 else 30,34)
   local gain=if kind=="Block" then 0.5 else 0.9
   if not playSlice(self,if kind=="StanceBreak" then "StanceBreak" else "BladeClash",gain,point) then
    Audio.at("Clash",point,gain)
@@ -224,19 +261,18 @@ function Controller.OnEvent(self: GameFeel, event: any)
    or (Audio.id("HeavyImpactArmour")~="" and (kind=="Armored" or ((kind=="Hit" or kind=="CounterHit") and heavyStrike(source,event.Time)))
    and playSlice(self,"HeavyImpactArmour",0.75,point))
   if stone or weapon=="Unarmed" or kind=="Armored" then
-   self.Vfx:burst(point,direction,Color3.fromRGB(192,173,142),22,26)
+   fx(self.Vfx.burst,self.Vfx,point,direction,Color3.fromRGB(192,173,142),22,26)
    if not impact then Audio.at(if stone then "GithubHeavyImpact" elseif kind=="Armored" then "Clash" else "GithubLightImpact",point,0.75) end
   else
    local excludes: {Instance}={}
    if source then table.insert(excludes,source.Model) end
    if target then table.insert(excludes,target.Model) end
-   self.Vfx:blood(point,direction,excludes)
+   fx(self.Vfx.blood,self.Vfx,point,direction,excludes)
    if not impact then Audio.at("Flesh",point,0.7) end
   end
  elseif kind=="KO" and target and target.Kind=="Enemy" then
   playSlice(self,"EnemyDefeat",0.75,point)
  end
- self.Feedback:Event(event,direction)
 end
 -- Thrown salt lands as a low pale puff (the grave-robber captain): a few slow motes that drift and thin out over most
 -- of a second. No light emission, and no camera kick, ring or rupture: it reads as dust, not a blow.
@@ -293,6 +329,13 @@ function Controller.Update(self: GameFeel,dt: number)
    self.Releases[model]=nil
   elseif data and clip>=data.ClipActiveEnd then
    release.Sound=nil -- the blade has finished: the whoosh plays out on its own
+  end
+ end
+ local own=self.State:Own()
+ for model in self.Swipes do if not model.Parent then self.Swipes[model]=nil end end
+ if own and own.Root then
+  for _,entity in self.State.Entities or {} do
+   if entity.Model and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=BARK_RANGE then swipe(self,entity) end
   end
  end
  local now=os.clock()

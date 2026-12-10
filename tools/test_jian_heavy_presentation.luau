@@ -106,11 +106,19 @@ roblox.implementMethod("ParticleEmitter", "Emit", function(self, count)
 	rawset(self, "Emitted", (rawget(self, "Emitted") or 0) + count)
 end)
 local world = roblox.Instance.new("Workspace") -- what GameFeel and CombatVfx parent their folder to
+local waits = {} -- task.delay calls; batch runs the short ones (a hit's hold is at most 0.15 s), longer timers never run
+local function wait(seconds, fn, ...) table.insert(waits, { T = seconds, F = fn, A = table.pack(...) }) end
+local function flush()
+	for i = #waits, 1, -1 do
+		local w = waits[i]
+		if w.T <= 0.15 then table.remove(waits, i); w.F(table.unpack(w.A, 1, w.A.n)) end
+	end
+end
 local function environment(script: any?, space: any?, timer: (() -> number)?)
 	return {
 		game = { GetService = function(_, n) return assert(services[n], n) end },
 		os = { clock = timer or function() return clock end },
-		task = { spawn = function() end, delay = function() end, defer = function() end, cancel = function() end },
+		task = { spawn = function() end, delay = wait, defer = function() end, cancel = function() end },
 		Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Enum = roblox.Enum, Color3 = roblox.Color3,
 		Instance = { new = function(kind)
 			if kind == "Animation" then return { AnimationId = "", Destroy = function() end } end
@@ -643,8 +651,9 @@ local Audio = {
 }
 local surfaces = { stain = function() end, rupture = function() end, clear = function() end }
 local Vfx = load("src/client/Controllers/CombatVfx.luau", { Parent = { CombatSurfaces = surfaces } }, world)
+local HOLD = { Hit = 0.067, CounterHit = 0.083 } -- not the shipped lengths: a literal in the controller fails G-01 and G-06
 local feedback = { Events = {}, Stops = {} }
-function feedback:Event(event) table.insert(self.Events, event.Kind) end
+function feedback:Event(event) table.insert(self.Events, event.Kind); return 0 end
 function feedback:HitStop(models, duration) table.insert(self.Stops, { Models = models, Duration = duration }) end
 function feedback:Update() end
 function feedback:Destroy() end
@@ -661,7 +670,7 @@ function animations:PostAnimate() end
 function animations:Destroy() end
 local inert = { new = function() return { Update = function() end, Destroy = function() end } end }
 local Feel = load("src/client/Controllers/GameFeelController.luau", { Parent = {
-	SpatialAudio = Audio, CombatVfx = Vfx, CombatFeedback = { new = function() return feedback end }, WeaponTrails = inert,
+	SpatialAudio = Audio, CombatVfx = Vfx, CombatFeedback = { new = function() return feedback end, HITSTOP = HOLD }, WeaponTrails = inert,
 	SkinWeaponFx = inert, EnemyDissolve = inert, FighterAnimations = { new = function() return animations end },
 } }, world, function() return wall end)
 
@@ -688,7 +697,7 @@ local feel = Feel.new(feelState, camera)
 local wire = World.new(net)
 wire:OnEvent(function(event) deliver(event) end)
 local code = Combat.EventCodes
-local function batch(items) wire:Receive({ v = "Asura1", t = clock, e = items }) end
+local function batch(items, held: boolean?) wire:Receive({ v = "Asura1", t = clock, e = items }); if not held then flush() end end
 local function capture(attacker: number, defender: number, start: number)
 	return { a = attacker, d = defender, mv = "Jian_Heavy", st = start, c = start + 0.33 }
 end
@@ -712,6 +721,8 @@ local function reset()
 	table.clear(feedback.Events)
 	table.clear(feedback.Stops)
 	table.clear(camera.Impulses)
+	table.clear(waits)
+	table.clear(feel.Releases) -- the game's Update drops a finished swing's whoosh; batch alone does not
 end
 
 do
@@ -721,7 +732,9 @@ do
 	reset()
 	local start = clock - 0.34
 	animations.Swings[own] = { Move = "Jian_Heavy", Clip = 0.34, Key = "Jian_Heavy#1" }
-	batch({ { k = code.BleedProc, s = 1, t = 2, v = 3, p = point, m = capture(1, 2, start) }, { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, start) } })
+	batch({ { k = code.BleedProc, s = 1, t = 2, v = 3, p = point, m = capture(1, 2, start) }, { k = code.Hit, s = 1, t = 2, v = 20, p = point, m = capture(1, 2, start) } }, true)
+	check("G-01 the embers wait out the hold: none on contact, one wait of the Hit length", #scan().Embers == 0 and #waits == 1 and waits[1].T == HOLD.Hit, #waits)
+	flush()
 	local seen = scan()
 	local emitter = emitterOf(seen)
 	check("G-01 a tagged hit makes one particle burst and nothing lit", #seen.Embers == 1 and seen.Lights == 0 and seen.Rings == 0 and seen.Stock == 0, #seen.Embers)
@@ -743,7 +756,7 @@ do
 	check("G-03 its carrier is gone 200 ms after the result", seen.Embers[1] and lifetimes[seen.Embers[1]] == 0.2)
 	check("G-04 one contact sound at the point", #played == 1 and played[1].Key == "HeavyImpactArmour" and near(played[1].Volume, 0.6) and played[1].Position == point, #played)
 	check("G-05 the stock stop and camera kick are not called", #feedback.Events == 0, #feedback.Events)
-	check("G-06 one 40 ms stop, on the attacker's clip only", #feedback.Stops == 1 and feedback.Stops[1].Duration == 0.04
+	check("G-06 one stop of CombatFeedback.HITSTOP.Hit, on the attacker's clip only", #feedback.Stops == 1 and feedback.Stops[1].Duration == HOLD.Hit
 		and #feedback.Stops[1].Models == 1 and feedback.Stops[1].Models[1] == own)
 	check("G-07 one small nudge of the owner's camera, with no FOV change", #camera.Impulses == 1 and near(camera.Impulses[1].Magnitude, 0.1) and camera.Impulses[1].Fov == nil)
 
@@ -878,6 +891,35 @@ do
 	seen = scan()
 	-- The stock burst's 0.1 s point light was a flash on every non-blood hit; it is gone (S-03), the rest stays.
 	check("G-23 an untagged deflect keeps its stock burst, ring and feedback, and lights nothing", seen.Stock == 1 and seen.Lights == 0 and seen.Rings == 1 and #feedback.Events == 1)
+
+	-- A stock swing's whoosh leads its contact frame by 0.1 s on the clock, read on the clip's own clock.
+	reset()
+	feelState.Entities = { actors[1] }
+	actors[1].Snapshot.Weapon = "Jian_Sword"
+	local light = Trajectories.forFighter("Jian_L1", nil)
+	local lead = 0.1 * light.ClipContact / light.Startup
+	animations.Swings[own] = { Move = "Jian_L1", Clip = light.ClipContact - lead - 0.01, Key = "Jian_L1#s1" }
+	feel:Update(1 / 60)
+	check("G-30 no whoosh before the lead", #played == 0, #played)
+	animations.Swings[own].Clip = light.ClipContact - lead + 0.005
+	feel:Update(1 / 60)
+	check("G-30 a light's whoosh starts 0.1 s before contact: the light whoosh at .30, at the attacker", #played == 1 and played[1].Key == "GithubWhooshLight"
+		and near(played[1].Volume, 0.3) and played[1].Position == actors[1].Root.Position, #played)
+	animations.Swings[own].Clip = light.ClipContact - 0.01
+	feel:Update(1 / 60)
+	batch({ { k = code.Whiff, s = 1, t = 0, v = 0, p = point } })
+	check("G-30 once per swing, and its whiff adds no second whoosh", #played == 1, #played)
+	local art = Trajectories.forFighter("Jian_Art", nil)
+	animations.Swings[own] = { Move = "Jian_Art", Clip = art.ClipContact + 0.01, Key = "Jian_Art#s1" }
+	feel:Update(1 / 60)
+	check("G-31 a swing first seen past its contact frame stays quiet", #played == 1, #played)
+	animations.Swings[own] = { Move = "Jian_Art", Clip = art.ClipContact - 0.02, Key = "Jian_Art#s2" }
+	feel:Update(1 / 60)
+	check("G-31 one first seen inside the lead whooshes at once; an art takes the heavy stock", #played == 2 and played[2].Key == "GithubWhooshHeavy", #played)
+	animations.Swings[own] = nil
+	feel:Update(1 / 60)
+	feelState.Entities = nil
+	actors[1].Snapshot.Weapon = "Jian"
 
 	-- The release whoosh and who owns it.
 	reset()
