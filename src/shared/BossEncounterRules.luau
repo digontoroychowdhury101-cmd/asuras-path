@@ -75,7 +75,7 @@ function Rules.minibossScore(playing: number?, bossFight: boolean, kind: string,
 end
 
 Rules.AttackKinds = table.freeze({ PerilousSweep = true, PerilousThrust = true, PerilousCut = true, PerilousGrab = true,
-	Shockwave = true, Barrage = true, Gravity = true, Ritual = true, Leap = true, Breath = true, Tail = true, ShieldCharge = true })
+	Shockwave = true, Barrage = true, Gravity = true, Ritual = true, Leap = true, Breath = true, Tail = true, ShieldCharge = true, Hurl = true })
 -- The class a boss warning carries. It names the guard rule CombatRules.applyBossAttack keeps: a held guard stops
 -- Barrage and ShieldCharge and nothing else, so those two warn as Heavy and every other kind as Perilous.
 function Rules.warning(kind: string): string

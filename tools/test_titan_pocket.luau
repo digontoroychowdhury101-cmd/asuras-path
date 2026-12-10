@@ -107,7 +107,33 @@ sweep(-holdX, holdX, pocketX, pocketZ)
 check("WorldTremor reaches every point of the strip and the pocket", reach.WorldTremor == total, reach)
 check("the grab reaches the near part of the strip only", reach.CryptHand > 0 and reach.CryptHand < total, reach)
 
--- 6. The AI walks inside that limit and measures a colossus on the ground; his blows sweep at a standing player's height.
+-- 6. With his rock magic (BossAttackCatalog.TitanRock, not in his fight yet): cover is answered by the thrown stone alone, and
+-- in the open each rock move keeps to its range (sweep within 30, maul within 34, stone beyond 34).
+local Catalog = require("../src/shared/BossAttackCatalog")
+local rocky = table.clone(boss)
+rocky.Phases = { table.clone(boss.Phases[1]) }
+local list = table.clone(boss.Phases[1].Attacks)
+for _, attack in Catalog.TitanRock do table.insert(list, attack) end
+rocky.Phases[1].Attacks = list
+local function used(titanAt: Vector3, playerAt: Vector3, seconds: number)
+	fight(titanAt, playerAt)
+	local stop = now + seconds
+	while now < stop do Tactics.step(TITAN, rocky, 1, PLAYER, { [PLAYER] = true }, now); now += 0.1 end
+	local seen = {}
+	for _, s in starts do seen[s.Id] = (seen[s.Id] or 0) + 1 end
+	return seen
+end
+local covered = used(hall(78, 15, 0), hall(120, 0, 2), 60)
+check("behind the east row he answers with the stone and nothing else", covered.HeaveStone ~= nil and covered.HeaveStone == #starts, covered)
+local close = used(hall(20, 15, 0), hall(40, 0, 0), 60)
+check("20 studs off: the sweep and the maul come round, never the stone", close.SlabSweep and close.CairnMaul and close.HeaveStone == nil, close)
+local mid = used(hall(20, 15, 0), hall(52, 0, 0), 60)
+check("32 studs off: the maul but not the sweep", mid.CairnMaul and mid.SlabSweep == nil and mid.HeaveStone == nil, mid)
+local far = used(hall(10, 15, 0), hall(70, 0, 0), 60)
+check("60 studs off: the stone, never the sweep or the maul", far.HeaveStone and far.SlabSweep == nil and far.CairnMaul == nil, far)
+check("his own specials still come round with the rock moves", far.WorldTremor and close.WorldTremor and close.CryptHand, close)
+
+-- 7. The AI walks inside that limit and measures a colossus on the ground; his blows sweep at a standing player's height.
 local ai = fs.readFile("src/server/Services/AIService.luau")
 local cs = fs.readFile("src/server/CharacterService.luau")
 check("AIService: a colossus walks no further than BossMotion.clamp", string.find(ai, "local inside = BossMotion.clamp(agent.Id, Vector3.new(x, to.Y, z))", 1, true) ~= nil)

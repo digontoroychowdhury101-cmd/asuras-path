@@ -22,6 +22,7 @@ function Tactics.reaches(attack: Types.Attack, from: Vector3, point: Vector3, ce
 	if attack.Kind == "Shockwave" then return Vector3.new(point.X - from.X, 0, point.Z - from.Z).Magnitude <= attack.Radius end
 	if attack.Kind == "Ritual" then return Vector3.new(point.X - centre.X, 0, point.Z - centre.Z).Magnitude <= attack.Radius end
 	if attack.Kind == "PerilousGrab" then return (point - from).Magnitude <= attack.Radius end
+	if attack.Kind == "Hurl" then return Vector3.new(point.X - from.X, 0, point.Z - from.Z).Magnitude <= ((attack :: any).Travel or 0) + attack.Radius end
 	return false
 end
 local schedules: { [number]: Schedule } = {}
@@ -147,18 +148,29 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 		return true
 	end
 	if now < schedule.Next then return false end
-	local moves: { Types.Attack } = table.clone(p.Attacks or {})
-	for _, move in schedule.Extra do table.insert(moves, move) end
-	if #moves == 0 then return false end
+	local order: { Types.Attack } = table.clone(p.Attacks or {})
+	for _, move in schedule.Extra do table.insert(order, move) end
 	local mix = p.MixUp
-	if cover then -- only what reaches the foe, in order, with no feint
-		local reaching: { Types.Attack } = {}
-		for _, move in moves do
-			if Tactics.reaches(move, e.Root.Position, target.Root.Position, boss.Arena.Center) then table.insert(reaching, move) end
+	local moves: { Types.Attack } = {} -- those he may use now, in his order
+	if cover then -- only what reaches the foe, with no feint; a thrown stone when he has one (BossAttackCatalog.TitanRock)
+		local thrown: { Types.Attack } = {}
+		for _, move in order do
+			if Tactics.reaches(move, e.Root.Position, target.Root.Position, boss.Arena.Center) then
+				table.insert(moves, move)
+				if move.Kind == "Hurl" then table.insert(thrown, move) end
+			end
 		end
-		if #reaching == 0 then return false end
-		moves, mix, schedule.OutSince = reaching, nil, now
+		if #thrown > 0 then moves = thrown end
+		mix = nil
+	else -- MinRange and MaxRange gate a move on the ground distance to the foe
+		local ground = Vector3.new(target.Root.Position.X - e.Root.Position.X, 0, target.Root.Position.Z - e.Root.Position.Z).Magnitude
+		for _, move in order do
+			local gate = move :: any
+			if ground >= (gate.MinRange or 0) and ground <= (gate.MaxRange or math.huge) then table.insert(moves, move) end
+		end
 	end
+	if #moves == 0 then return false end
+	if cover then schedule.OutSince = now end
 	if mix then -- no fixed order and no fixed beat: a read of the pattern never holds, and every real attack still carries its full warning
 		local choice = Rules.mixChoice(mix, schedule.Feinted == true, math.random())
 		schedule.Feinted = choice == "Feint"
@@ -168,17 +180,24 @@ function Tactics.step(id: number, boss: World.BossDef, phase: number, targetId: 
 			return true
 		end
 	end
-	local cursor = if mix then Rules.pickMove(moves, schedule.LastMove, math.random()) else schedule.Cursor % #moves + 1
+	-- Cursor counts in his whole order, so a move out of range is skipped and the rotation goes on from where it was.
+	local cursor = if mix then table.find(order, moves[Rules.pickMove(moves, schedule.LastMove, math.random())]) :: number else 0
+	if not mix then
+		for step = 1, #order do
+			local i = (schedule.Cursor + step - 1) % #order + 1
+			if table.find(moves, order[i]) then cursor = i; break end
+		end
+	end
 	-- Twins: one perilous at a time; this one waits (melee goes on) until the partner's last pulse
 	-- plus the readable lead (Rules.perilousClear, post-F26 Step 4).
-	if twin and not Rules.perilousClear(Rules.impact(now, moves[cursor].Windup), Attacks.lastImpact(twin.Id)) then
+	if twin and not Rules.perilousClear(Rules.impact(now, order[cursor].Windup), Attacks.lastImpact(twin.Id)) then
 		schedule.Next = now + 0.2
 		return false
 	end
 	schedule.Cursor = cursor
 	schedule.Next = now + (if mix then Rules.mixInterval(p.AttackInterval or 3, mix.Jitter, math.random()) else p.AttackInterval or 3)
-	schedule.LastMove = moves[cursor].Id
-	local attack = table.clone(moves[schedule.Cursor])
+	schedule.LastMove = order[cursor].Id
+	local attack = table.clone(order[schedule.Cursor])
 	if e.Model:GetAttribute("AsuraBossEnraged") then
 		attack.Element, attack.Damage, attack.Posture = "Lightning+Iron", attack.Damage * 1.2, attack.Posture * 1.2
 	end

@@ -1,5 +1,5 @@
 --!strict
-type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge"
+type AttackKind = "PerilousSweep" | "PerilousThrust" | "PerilousCut" | "PerilousGrab" | "Shockwave" | "Barrage" | "Gravity" | "Ritual" | "Leap" | "Breath" | "Tail" | "ShieldCharge" | "Hurl"
 type Motion = "Pillar" | "Aerial" | "Lunge" | "Teleport" | "Orbit"
 type BossAttack = {
 	Id: string, Kind: AttackKind, Windup: number, Radius: number, Damage: number, Posture: number,
@@ -51,6 +51,18 @@ local Catalog = {
 		-- The grab is measured in 3D from his root: 22 at scale 3, so 43 at 5.8 (22 x 5.8 / 3), or it would end inside his own body.
 		move("CryptHand", "PerilousGrab", 43, 48, 2.25),
 		move("MagmaWake", "Ritual", 135, 25, 2.65, { Duration = 4, Height = 9, Element = "Magma" }),
+	},
+	-- Cairn's rock magic (Titan session's draft, orchestrator's ruling 10 Dec 2026), at scale 5.8. Not in his fight until each move's
+	-- clip, rock and effect exist: BossRoster adds this list to his phases then. MinRange and MaxRange gate each move on the ground
+	-- distance to his foe (BossTactics).
+	TitanRock = {
+		-- One flat blade at shin height. Height 4 is its top above the floor: a standard jump (7.2) clears it with 3.2 to spare.
+		move("SlabSweep", "PerilousSweep", 32, 40, 2.3, { Arc = 150, Height = 4, Element = "Earth", MaxRange = 30, DisplayName = "Clear the Board" }),
+		-- The hammer comes down at most 22 studs ahead (Travel), on the circle marked when the cue goes out.
+		move("CairnMaul", "Leap", 14, 45, 2.6, { Travel = 22, Element = "Earth", Counter = "Evade", MaxRange = 34, DisplayName = "The Lid Comes Down" }),
+		-- Windup is the release. The stone lands Flight seconds later where its target stood then, and never follows. A pillar
+		-- in its path takes it instead: a radius-8 burst there for Burst damage only (BossAttackService).
+		move("HeaveStone", "Hurl", 10, 30, 3, { Flight = 1, Travel = 120, Burst = 15, Element = "Earth", MinRange = 34, DisplayName = "Pass the Bowl" }),
 	},
 	Wu = {
 		move("SoulSpears", "Barrage", 140, 19, 1.25, { Count = 5, Speed = 26, Element = "Void" }),
