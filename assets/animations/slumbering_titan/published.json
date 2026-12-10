@@ -1,72 +1,107 @@
 {
   "SlumberingTitan_P1_CryptHand": {
-    "id": "rbxassetid://98963543414079",
-    "keyframes": 72,
-    "length": 3.200000047683716
+    "id": "rbxassetid://80737210917584",
+    "keyframes": 76,
+    "length": 4.300000190734863
   },
   "SlumberingTitan_P1_Death": {
-    "id": "rbxassetid://84301132498986",
+    "id": "rbxassetid://83860759637561",
     "keyframes": 73,
     "length": 2.5999999046325684
   },
+  "SlumberingTitan_P1_DeathblowVictim": {
+    "id": "rbxassetid://90865511055234",
+    "keyframes": 51,
+    "length": 2.4000000953674316
+  },
+  "SlumberingTitan_P1_GuardHit": {
+    "id": "rbxassetid://133710078786736",
+    "keyframes": 18,
+    "length": 0.699999988079071
+  },
+  "SlumberingTitan_P1_GuardLoop": {
+    "id": "rbxassetid://114245276415141",
+    "keyframes": 10,
+    "length": 3
+  },
+  "SlumberingTitan_P1_HitLightBack": {
+    "id": "rbxassetid://95702885771464",
+    "keyframes": 19,
+    "length": 1.100000023841858
+  },
+  "SlumberingTitan_P1_HitLightFront": {
+    "id": "rbxassetid://115854010278061",
+    "keyframes": 17,
+    "length": 1.100000023841858
+  },
+  "SlumberingTitan_P1_HitLightLeft": {
+    "id": "rbxassetid://95220170504492",
+    "keyframes": 20,
+    "length": 1.100000023841858
+  },
+  "SlumberingTitan_P1_HitLightRight": {
+    "id": "rbxassetid://84235468026322",
+    "keyframes": 19,
+    "length": 1.100000023841858
+  },
   "SlumberingTitan_P1_Idle": {
-    "id": "rbxassetid://103754578603731",
+    "id": "rbxassetid://96163255991233",
     "keyframes": 15,
     "length": 4
   },
   "SlumberingTitan_P1_MagmaWake": {
-    "id": "rbxassetid://99841316383129",
-    "keyframes": 111,
-    "length": 3.799999952316284
+    "id": "rbxassetid://98584073829965",
+    "keyframes": 129,
+    "length": 5
   },
   "SlumberingTitan_P1_PostureBreak": {
-    "id": "rbxassetid://110268333315982",
+    "id": "rbxassetid://91862272882736",
     "keyframes": 53,
     "length": 3.4000000953674316
   },
   "SlumberingTitan_P1_RunForward": {
-    "id": "rbxassetid://96234599423120",
-    "keyframes": 29,
-    "length": 0.9200000166893005
+    "id": "rbxassetid://115197668843255",
+    "keyframes": 49,
+    "length": 1.600000023841858
   },
   "SlumberingTitan_P1_StrafeLeft": {
-    "id": "rbxassetid://126792338378491",
-    "keyframes": 39,
-    "length": 1.2999999523162842
+    "id": "rbxassetid://72404619789721",
+    "keyframes": 66,
+    "length": 2.5999999046325684
   },
   "SlumberingTitan_P1_StrafeRight": {
-    "id": "rbxassetid://101091262733576",
-    "keyframes": 40,
-    "length": 1.2999999523162842
+    "id": "rbxassetid://117182483116081",
+    "keyframes": 65,
+    "length": 2.5999999046325684
   },
   "SlumberingTitan_P1_Strike": {
-    "id": "rbxassetid://126881763060545",
-    "keyframes": 60,
-    "length": 2
+    "id": "rbxassetid://94159427865638",
+    "keyframes": 76,
+    "length": 3
   },
   "SlumberingTitan_P1_TurnLeft": {
-    "id": "rbxassetid://134580677554056",
-    "keyframes": 34,
-    "length": 1.100000023841858
+    "id": "rbxassetid://132195230094119",
+    "keyframes": 64,
+    "length": 2.200000047683716
   },
   "SlumberingTitan_P1_TurnRight": {
-    "id": "rbxassetid://80972703961799",
-    "keyframes": 34,
-    "length": 1.100000023841858
+    "id": "rbxassetid://117890519352599",
+    "keyframes": 63,
+    "length": 2.200000047683716
   },
   "SlumberingTitan_P1_WalkBackward": {
-    "id": "rbxassetid://78794308024648",
-    "keyframes": 43,
-    "length": 1.399999976158142
+    "id": "rbxassetid://106989893047925",
+    "keyframes": 75,
+    "length": 2.799999952316284
   },
   "SlumberingTitan_P1_WalkForward": {
-    "id": "rbxassetid://96726033575757",
-    "keyframes": 40,
-    "length": 1.2999999523162842
+    "id": "rbxassetid://120517798855238",
+    "keyframes": 78,
+    "length": 2.5999999046325684
   },
   "SlumberingTitan_P1_WorldTremor": {
-    "id": "rbxassetid://99492666642895",
-    "keyframes": 86,
-    "length": 3.700000047683716
+    "id": "rbxassetid://134156321988205",
+    "keyframes": 91,
+    "length": 5.099999904632568
   }
 }

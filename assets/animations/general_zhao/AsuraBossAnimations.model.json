@@ -1307,98 +1307,147 @@
       "name": "SlumberingTitan_P1_CryptHand",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://98963543414079"
+        "AnimationId": "rbxassetid://80737210917584"
       }
     },
     {
       "name": "SlumberingTitan_P1_Death",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://84301132498986"
+        "AnimationId": "rbxassetid://83860759637561"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_DeathblowVictim",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://90865511055234"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_GuardHit",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://133710078786736"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_GuardLoop",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://114245276415141"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_HitLightBack",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://95702885771464"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_HitLightFront",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://115854010278061"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_HitLightLeft",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://95220170504492"
+      }
+    },
+    {
+      "name": "SlumberingTitan_P1_HitLightRight",
+      "className": "Animation",
+      "properties": {
+        "AnimationId": "rbxassetid://84235468026322"
       }
     },
     {
       "name": "SlumberingTitan_P1_Idle",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://103754578603731"
+        "AnimationId": "rbxassetid://96163255991233"
       }
     },
     {
       "name": "SlumberingTitan_P1_MagmaWake",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://99841316383129"
+        "AnimationId": "rbxassetid://98584073829965"
       }
     },
     {
       "name": "SlumberingTitan_P1_PostureBreak",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://110268333315982"
+        "AnimationId": "rbxassetid://91862272882736"
       }
     },
     {
       "name": "SlumberingTitan_P1_RunForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://96234599423120"
+        "AnimationId": "rbxassetid://115197668843255"
       }
     },
     {
       "name": "SlumberingTitan_P1_StrafeLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://126792338378491"
+        "AnimationId": "rbxassetid://72404619789721"
       }
     },
     {
       "name": "SlumberingTitan_P1_StrafeRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://101091262733576"
+        "AnimationId": "rbxassetid://117182483116081"
       }
     },
     {
       "name": "SlumberingTitan_P1_Strike",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://126881763060545"
+        "AnimationId": "rbxassetid://94159427865638"
       }
     },
     {
       "name": "SlumberingTitan_P1_TurnLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://134580677554056"
+        "AnimationId": "rbxassetid://132195230094119"
       }
     },
     {
       "name": "SlumberingTitan_P1_TurnRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://80972703961799"
+        "AnimationId": "rbxassetid://117890519352599"
       }
     },
     {
       "name": "SlumberingTitan_P1_WalkBackward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://78794308024648"
+        "AnimationId": "rbxassetid://106989893047925"
       }
     },
     {
       "name": "SlumberingTitan_P1_WalkForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://96726033575757"
+        "AnimationId": "rbxassetid://120517798855238"
       }
     },
     {
       "name": "SlumberingTitan_P1_WorldTremor",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://99492666642895"
+        "AnimationId": "rbxassetid://134156321988205"
       }
     },
     {
