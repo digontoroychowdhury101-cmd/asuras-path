@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
+local QaOpening = require(script.Parent:WaitForChild("QaOpening") :: ModuleScript)
 local titleFolder = game:GetService("ReplicatedFirst"):WaitForChild("AsurasTitle")
 local TitleScene = require(titleFolder:WaitForChild("TitleScene") :: ModuleScript)
 local TitleMotion = require(titleFolder:WaitForChild("TitleMotion") :: ModuleScript)
@@ -67,6 +68,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 	local items: { Item } = {}
 	local focus = 1
 	local choice = Instance.new("BindableEvent")
+	local function pick(label: string) choice:Fire(label) end -- the one way in: button, Confirm key and QaOpening
 	local function paint()
 		for i, item in items do
 			local on = i == focus
@@ -83,7 +85,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		local line = Forge.hairline(block, "Focus", UDim2.fromOffset(26, y + 38), UDim2.fromOffset(0, 1), C.Gilt, "right")
 		items[i] = { Button = button, Line = line, Label = label }
 		button.MouseEnter:Connect(function() focus = i; paint() end)
-		button.Activated:Connect(function() choice:Fire(label) end)
+		button.Activated:Connect(function() pick(label) end)
 	end
 	paint()
 
@@ -103,7 +105,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		elseif step == "Down" then
 			focus = math.min(#items, focus + 1); paint()
 		elseif step == "Confirm" then
-			choice:Fire(items[focus].Label)
+			pick(items[focus].Label)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(InputMap.menuKeys()))
@@ -130,6 +132,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		end
 	end)
 
+	local stopQa = QaOpening.watch(function() pick("Begin Journey") end)
 	while true do
 		local picked = choice.Event:Wait()
 		if picked == "Begin Journey" then break end
@@ -142,6 +145,7 @@ function Title.Run(ui: any, input: any, openSettings: (() -> GuiObject?)?): Scre
 		end
 	end
 
+	stopQa()
 	ContextActionService:UnbindAction(MENU_ACTION); resize:Disconnect()
 	local close = TweenService:Create(cover, TweenInfo.new(Title.FadeOut, Enum.EasingStyle.Sine, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
 	close:Play()

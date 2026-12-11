@@ -12,6 +12,7 @@ local ContextActionService = game:GetService("ContextActionService")
 
 local InputMap = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared"):WaitForChild("InputMap") :: ModuleScript) :: any
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
+local QaOpening = require(script.Parent:WaitForChild("QaOpening") :: ModuleScript)
 local Catalog = require(ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("ShopCatalog") :: ModuleScript) :: any -- mapped beside Shared, not in it
 local Effects = require(ReplicatedStorage.AsurasPath.Shared:WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
@@ -240,7 +241,9 @@ function Creation.Open(ui: any, input: any, camera: any, remote: RemoteEvent)
 	column.Position = UDim2.new(0.07, -Effects.motion(14), 0.5, 0)
 	TweenService:Create(column, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.07, 0, 0.5, 0) }):Play()
 
+	local stopQa = QaOpening.watch(finish) -- the same handler as the button and Confirm
 	done.Event:Wait()
+	stopQa()
 	open = false
 	task.cancel(follow)
 	ContextActionService:UnbindAction(MENU_ACTION); resize:Disconnect(); listen:Disconnect()

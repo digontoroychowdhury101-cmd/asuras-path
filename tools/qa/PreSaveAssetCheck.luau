@@ -110,6 +110,13 @@ end
 
 -- Leftovers that must never be saved: plugin data, QA injections and preview builds.
 if ServerStorage:FindFirstChild("StylAnimator") then stray("ServerStorage.StylAnimator", "(STYL Pro plugin data; delete before saving)") else pass() end
+-- QaOpening's harness switch (src/client/Controllers/QaOpening.luau) is set during Play only; saved, it would pass the
+-- title and appearance screen for every Studio tester.
+if game:GetService("ReplicatedStorage"):GetAttribute("AsuraQAPassOpening") ~= nil then
+	stray("ReplicatedStorage@AsuraQAPassOpening", "(QA harness attribute; set it to nil before saving)")
+else
+	pass()
+end
 local qaRoots: { Instance } = { game:GetService("ServerScriptService"), game:GetService("ReplicatedStorage"), workspace }
 local scripts = game:GetService("StarterPlayer"):FindFirstChildOfClass("StarterPlayerScripts")
 if scripts then table.insert(qaRoots, scripts) end

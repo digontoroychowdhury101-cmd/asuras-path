@@ -1160,6 +1160,9 @@
             "TitleScreen": {
               "$path": "src/client/Controllers/TitleScreen.luau"
             },
+            "QaOpening": {
+              "$path": "src/client/Controllers/QaOpening.luau"
+            },
             "CharacterCreation": {
               "$path": "src/client/Controllers/CharacterCreation.luau"
             },

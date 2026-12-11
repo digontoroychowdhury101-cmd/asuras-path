@@ -10,7 +10,8 @@ type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, 
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
-	Fall: number? } -- a pillar pounce: when it leaves the column's top
+	Fall: number?, -- a pillar pounce: when it leaves the column's top
+	Carry: Vector3? } -- Motion.carry: the velocity it starts with times its flight time, eased to rest at the landing
 -- A pillar pounce's dive crosses the floor at no more than this, studs per second (orchestrator, 10 Dec 2026): a plunging
 -- dive is not a glide, so it has its own limit, not the 50 of a bound. A long dive takes longer; the rise and the hold on
 -- the column keep their time.
@@ -218,6 +219,12 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
 end
+-- The flight just begun leaves at `velocity` (studs/s) and eases to rest on its mark, its timing unchanged. Skarn's Orbit dive
+-- (w29q, 11 Dec 2026): a straight lerp stopped his lap dead, crossed 213 studs at a steady 164 studs/s, then stopped in a frame.
+function Motion.carry(id: number, velocity: Vector3)
+	local flight = flights[id]
+	if flight then flight.Carry = velocity * (flight.Impact - (flight.Depart or flight.Start)) end
+end
 function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number): number
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
@@ -263,6 +270,14 @@ function Motion.step(id: number, now: number)
 	end
 	local direction = flight.To - flight.From
 	local look = flight.Face or Vector3.new(direction.X, 0, direction.Z)
+	local carry = flight.Carry
+	if carry then -- a cubic Hermite: leaves at the carried velocity, comes to rest on the mark, faces along its path
+		local u2, u3 = t * t, t * t * t
+		point = flight.From * (2 * u3 - 3 * u2 + 1) + carry * (u3 - 2 * u2 + t) + flight.To * (3 * u2 - 2 * u3)
+			+ Vector3.new(0, math.sin(math.pi * t) * flight.Height, 0)
+		local tangent = carry * (3 * u2 - 4 * t + 1) + direction * (6 * t - 6 * u2)
+		if Vector3.new(tangent.X, 0, tangent.Z).Magnitude > 1e-3 then look = tangent end
+	end
 	local orbit = flight.Orbit
 	if orbit then
 		local elapsed = now - flight.Start
