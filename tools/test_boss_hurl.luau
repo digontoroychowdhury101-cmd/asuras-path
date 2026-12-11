@@ -46,20 +46,30 @@ local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game 
 	workspace = { Raycast = function() return nil end }, RaycastParams = { new = function() return {} end },
 	Enum = { RaycastFilterType = { Exclude = "Exclude" } } })
 
--- Client: the real BossEffects on a set clock, its frames stepped by hand.
+-- Client: the real BossEffects on a set clock, its frames stepped by hand. `template` is what the server leaves in
+-- ReplicatedStorage as HurlStone; this first copy has none, so it throws the FileMesh stand-in.
 local clock = 0
 local camera = Scene.Instance.new("Folder")
-local Effects = Scene.load("src/client/Controllers/BossEffects.luau", {
-	game = { GetService = function(_, name)
-		if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
-		if name == "Debris" then return { AddItem = function() end } end
-		return { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end }, BossAttackCatalog = Catalog } } }
-	end },
-	script = { Parent = { WorldStateController = {} } },
-	workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
-	task = { delay = function() end, cancel = function() end },
-	TweenInfo = { new = function() return {} end },
-})
+local function client(template)
+	return Scene.load("src/client/Controllers/BossEffects.luau", {
+		game = { GetService = function(_, name)
+			if name == "TweenService" then return { Create = function() return { Play = function() end } end } end
+			if name == "Debris" then return { AddItem = function() end } end
+			local shared = { AsurasPath = { Shared = { EffectsPreference = { flash = function(v) return v end }, BossAttackCatalog = Catalog } } }
+			if template then function shared:FindFirstChild(n) return if n == "HurlStone" then template else nil end end
+			return shared
+		end },
+		script = { Parent = { WorldStateController = {} } },
+		workspace = { CurrentCamera = camera, GetServerTimeNow = function() return clock end },
+		task = { delay = function() end, cancel = function() end },
+		TweenInfo = { new = function() return {} end },
+	})
+end
+local Effects = client(nil)
+local function scale(piece): number
+	local mesh = piece:FindFirstChildOfClass("SpecialMesh")
+	return if mesh then mesh.Scale.X else piece.Size.X / piece.MeshSize.X
+end
 local function named(name: string): { any }
 	local list = {}
 	for _, child in camera:GetChildren() do if child.Name == name then table.insert(list, child) end end
@@ -123,7 +133,7 @@ for _, distance in { 40, 90, 200 } do
 	Effects.step(clock)
 	-- the stone's part goes back to the pool and may come straight out again as a chunk, so read the sizes
 	local small = 0
-	for _, piece in named("HurlStone") do if piece:FindFirstChildOfClass("SpecialMesh").Scale.X < 0.5 then small += 1 end end
+	for _, piece in named("HurlStone") do if scale(piece) < 0.5 then small += 1 end end
 	check("it bursts at the impact: the stone goes, dust and six chunks come" .. label, #named("HurlDust") == 1
 		and #named("HurlStone") == 6 and small == 6)
 	clock = d.impact + 1.2
@@ -153,9 +163,33 @@ end
 clock = 0
 Effects.cue({ Kind = "ShockwaveLock", Source = TITAN, Data = { kind = "Hurl", move = "HeaveStone", impact = 1, x = 50, y = 0, z = 0,
 	ox = 0, oz = 0, radius = 10 } }, state)
-check("a stone in flight", #named("HurlStone") == 1)
+check("with no server boulder yet, a FileMesh stone is in flight", #named("HurlStone") == 1
+	and named("HurlStone")[1]:FindFirstChildOfClass("SpecialMesh") ~= nil)
 Effects.cue({ Kind = "BossHazardCancel", Source = TITAN, Data = {} }, state)
 check("the boss's cancel takes it back", #named("HurlStone") == 0)
+
+-- With the server's kit boulder in ReplicatedStorage, the stone and its chunks are clones of it, maps and all, at the same sizes.
+do
+	local template = Scene.Instance.new("MeshPart")
+	template.Name, template.MeshSize, template.Size = "HurlStone", V3.new(19.4, 9.9, 12.1), V3.new(19.4, 9.9, 12.1)
+	Scene.Instance.new("SurfaceAppearance").Parent = template
+	local Kit = client(template)
+	clock = 0
+	Kit.cue({ Kind = "ShockwaveLock", Source = TITAN, Data = { kind = "Hurl", move = "HeaveStone", impact = 1, x = 50, y = 0, z = 0,
+		ox = 0, oz = 0, radius = 10 } }, state)
+	local thrown = named("HurlStone")[1]
+	check("the stone is the server's boulder with its maps", thrown and thrown:IsA("MeshPart") and thrown ~= template
+		and thrown:FindFirstChildOfClass("SurfaceAppearance") ~= nil and thrown:FindFirstChildOfClass("SpecialMesh") == nil)
+	check("at the stand-in's size (scale 0.6)", thrown and math.abs(scale(thrown) - 0.6) < 1e-6 and math.abs(thrown.Size.Y - 5.94) < 1e-3)
+	clock = 1
+	Kit.step(clock)
+	local kit = 0
+	for _, piece in named("HurlStone") do if piece:IsA("MeshPart") and scale(piece) < 0.5 then kit += 1 end end
+	check("its six chunks are the same boulder, smaller", kit == 6)
+	Kit.cue({ Kind = "BossHazardCancel", Source = TITAN, Data = {} }, state)
+	for _, piece in named("HurlStone") do piece:Destroy() end
+	for _, dust in named("HurlDust") do dust:Destroy() end
+end
 
 print(string.format("boss hurl: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss hurl failed") end

@@ -43,18 +43,17 @@ local COLORS: { [string]: Color3 } = { ["Lightning+Iron"] = Color3.fromRGB(235, 
 -- in and out over AREA_RAMP (MoodMinRamp). Cairn's MagmaWake disc stepped the whole frame from 64 to 127 luma (11 Dec).
 local AREA_GLOW, AREA_RAMP, AREA_DIM = 0.2, 0.4, 0.35
 -- Pass the Bowl (HeaveStone; BOSS_SHEETS: "the floor heaves a boulder into his hands and he lobs it at where you were").
--- The stone is an uploaded kit boulder on a FileMesh: a client may set a SpecialMesh's mesh and colour map, but not a
--- MeshPart's MeshId or a SurfaceAppearance.
--- shortcut: colour map only, no normal or roughness map; replicate a MeshPart template from the server if it reads flat up close.
+-- The stone is the kit boulder the server leaves in ReplicatedStorage as HurlStone (OverworldService), PBR maps and all: a
+-- client cannot set a MeshPart's MeshId or a SurfaceAppearance. Until it arrives, a colour-map FileMesh stands in.
 local STONE_MESH, STONE_MAP = "rbxassetid://83246825076375", "rbxassetid://101819035926952" -- Ash_Boulder_A__Stone (AshenKitRegistry)
 local STONE_SCALE, STONE_RADIUS = 0.6, 3 -- the boulder stands about 9.9 studs at scale 1 (registry centre 4.93)
 local CHUNKS, CHUNK_LIFE, GRAVITY = 6, 2.2, 60
 local DUST, SMOKE = Color3.fromRGB(112, 98, 84), "rbxasset://textures/particles/smoke_main.dds"
-type Chunk = { Part: Part, From: Vector3, Velocity: Vector3, Air: number, Rest: number }
-type Throw = { Owner: number, From: Vector3, To: Vector3, Release: number, Impact: number, Axis: Vector3, Stone: Part,
+type Chunk = { Part: BasePart, From: Vector3, Velocity: Vector3, Air: number, Rest: number }
+type Throw = { Owner: number, From: Vector3, To: Vector3, Release: number, Impact: number, Axis: Vector3, Stone: BasePart,
 	Radius: number, Landed: number?, Chunks: { Chunk } }
 local throws: { Throw } = {}
-local rocks: { Part } = {} -- pooled boulder parts, the stone and its chunks alike
+local rocks: { BasePart } = {} -- pooled boulder parts, the stone and its chunks alike
 local stepper: RBXScriptConnection? = nil
 local function spark(position: Vector3, color: Color3, size: Vector3, duration: number): Part
 	local p = Instance.new("Part")
@@ -142,16 +141,24 @@ function Effects.hurlAt(from: Vector3, to: Vector3, release: number, impact: num
 	local lift = 6 + 0.35 * Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude
 	return from:Lerp(to, t) + Vector3.yAxis * (lift * 4 * t * (1 - t)), t
 end
-local function rock(scale: number): Part
+local function rock(scale: number): BasePart
 	local p = table.remove(rocks)
 	if not p then
-		p = Instance.new("Part")
-		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Size = "HurlStone", true, false, false, false, Vector3.one
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType, mesh.MeshId, mesh.TextureId = Enum.MeshType.FileMesh, STONE_MESH, STONE_MAP
-		-- Under the Underhall sconces the bare map blew out to cream (11 Dec take); 0.42 lost the grain, this keeps it.
-		mesh.VertexColor = Vector3.new(0.7, 0.64, 0.58)
-		mesh.Parent = p
+		local shared = game:GetService("ReplicatedStorage")
+		local template = if shared.FindFirstChild then shared:FindFirstChild("HurlStone") else nil
+		if template and template:IsA("MeshPart") then
+			p = (template :: MeshPart):Clone()
+		else
+			p = Instance.new("Part")
+			p.Size = Vector3.one
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType, mesh.MeshId, mesh.TextureId = Enum.MeshType.FileMesh, STONE_MESH, STONE_MAP
+			-- Under the Underhall sconces the bare map blew out to cream (11 Dec take); 0.42 lost the grain, this keeps it.
+			mesh.VertexColor = Vector3.new(0.7, 0.64, 0.58)
+			mesh.Parent = p
+		end
+		local stone = p :: BasePart
+		stone.Name, stone.Anchored, stone.CanCollide, stone.CanQuery, stone.CanTouch = "HurlStone", true, false, false, false
 		-- grit and dust shed in flight, lit by the hall (smoke texture, never additive)
 		local grit = Instance.new("ParticleEmitter")
 		grit.Name, grit.Texture, grit.Color, grit.LightInfluence, grit.LightEmission = "Grit", SMOKE, ColorSequence.new(DUST), 1, 0
@@ -160,11 +167,23 @@ local function rock(scale: number): Part
 		grit.Lifetime, grit.Rate, grit.Speed, grit.Drag = NumberRange.new(0.5, 0.9), 45, NumberRange.new(0), 2
 		grit.Enabled, grit.Parent = false, p
 	end
-	(p:FindFirstChildOfClass("SpecialMesh") :: SpecialMesh).Scale = Vector3.one * scale
+	local mesh = p:FindFirstChildOfClass("SpecialMesh")
+	if mesh then mesh.Scale = Vector3.one * scale else p.Size = (p :: MeshPart).MeshSize * scale end
 	p.Transparency, p.CastShadow, p.Parent = 0, scale >= STONE_SCALE, workspace.CurrentCamera
 	return p
 end
-local function shelve(p: Part)
+-- The boulder's maps load when it is first drawn, so the first throw flew white for half a second (11 Dec take): fetch
+-- them as soon as the server's template arrives. Offline suites stub task and ReplicatedStorage without these.
+do
+	local shared = game:GetService("ReplicatedStorage")
+	if task and task.spawn and shared.WaitForChild then
+		task.spawn(function()
+			local template = shared:WaitForChild("HurlStone", math.huge)
+			pcall(function() game:GetService("ContentProvider"):PreloadAsync({ template }) end)
+		end)
+	end
+end
+local function shelve(p: BasePart)
 	local grit = p:FindFirstChild("Grit") :: ParticleEmitter?
 	if grit then grit.Enabled = false end
 	p.Parent = nil
@@ -272,6 +291,8 @@ local function hurl(owner: number, d: { [string]: any }, entity: any)
 	table.insert(throws, th)
 	if Audio then Audio.play("GithubWhooshHeavy", th.Stone, 0.55) end -- GameFeel's heavy thrust whoosh level
 	Effects.step(workspace:GetServerTimeNow())
+	-- a puff at release, so the dark stone has a lit edge against the hall before the wake builds (agy 11 Dec)
+	if grit then emit(grit, 10) end
 	local beat = (Run :: any).RenderStepped
 	if not stepper and beat and #throws > 0 then
 		stepper = beat:Connect(function() Effects.step(workspace:GetServerTimeNow()) end)
