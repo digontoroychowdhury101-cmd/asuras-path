@@ -205,10 +205,14 @@ local ok, err = xpcall(function()
 		return most
 	end
 	local function cued(action, lead, tries)
-		local good, outcomes = 0, {}
-		for _ = 1, tries do
+		-- A try counts only when A's heavy started (an attack that would have hit); a void try is reported with A's own
+		-- intent record and replaced, up to two extra attempts.
+		local good, outcomes, valid, attempts = 0, {}, 0, 0
+		while valid < tries and attempts < tries + 2 do
+			attempts += 1
 			place(4.5, 0); idle(a); idle(b)
 			mark = #events
+			local heavySeq = a.LastSeq or 0
 			-- How a deflect cue landed, as the server saw it: the press stamp against the heavy's first active frame. A
 			-- deflect parries a contact 0 to 0.10 s after its press, so press=-0.09 is the cue and press=+0.05 came late.
 			local impact, pressedBefore, defendSeq = nil, b.Fighter.DeflectPressedAt, nil
@@ -264,16 +268,17 @@ local ok, err = xpcall(function()
 			local hit = count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark)
 			-- A dodge counts only when its i-frames absorbed a contact (Evade): proof the heavy would have hit. A whiff
 			-- (the dodge left reach) is reported, not counted. The control heavy below shows the undodged heavy lands.
-			local okay = if action == "Dash" then hit == 0 and count("Evade", B.UserId, A.UserId, mark) > 0
+			if impact ~= nil then valid += 1 end
+			local okay = impact ~= nil and if action == "Dash" then hit == 0 and count("Evade", B.UserId, A.UserId, mark) > 0
 				else count("DeflectSpark", B.UserId, A.UserId, mark) > 0
 			if okay then good += 1 end
 			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark))
-				.. (if impact == nil then " heavy=not started"
+				.. (if impact == nil then " VOID heavy=not started A=" .. a.Fighter.State .. " Aintent=" .. intentAfter(A, heavySeq)
 					elseif action == "Deflect" then (if b.Fighter.DeflectPressedAt ~= pressedBefore then string.format(" press=%+.3f", b.Fighter.DeflectPressedAt - impact) else " press=never")
 					else "")
 				.. " intent=" .. (if defendSeq then intentAfter(B, defendSeq) else "not sent"))
 		end
-		return good, outcomes
+		return good, outcomes, valid
 	end
 	-- Control: the same heavy from the same spot, undefended, lands. Without it a dodge row could pass on a heavy that never reached.
 	place(4.5, 0); idle(a); idle(b)
@@ -281,13 +286,13 @@ local ok, err = xpcall(function()
 	act(A, "Heavy", toward(a, b))
 	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "control: A's heavy from 4.5 studs, undefended, hits B",
 		{ whiffs = count("Whiff", A.UserId, nil, mark) })
-	local dodges, dodgeLog = cued("Dash", 0.16, 3)
-	check(dodges >= 2, "B's client dodge, cued at A's heavy windup, evades on i-frames (2 of 3 needed)", { evaded = dodges, tries = 3, outcomes = dodgeLog })
+	local dodges, dodgeLog, dodgeTries = cued("Dash", 0.16, 3)
+	check(dodges >= 2 and dodgeTries == 3, "B's client dodge, cued at A's heavy windup, evades on i-frames (2 of 3 valid tries needed)", { evaded = dodges, tries = dodgeTries, outcomes = dodgeLog })
 	info("B's light straight after its dodge, aimed by its client", counters)
 	-- Stated rate: 3 of 4. Each outcome names the deflect intent's own end, so a miss says whether the press was refused,
 	-- expired or landed late (press=+x) or early (press<-0.10).
-	local deflects, deflectLog = cued("Deflect", 0.09, 4)
-	check(deflects >= 3, "B's client deflect, cued at A's heavy windup, parries (3 of 4 needed)", { parried = deflects, tries = 4, outcomes = deflectLog })
+	local deflects, deflectLog, deflectTries = cued("Deflect", 0.09, 4)
+	check(deflects >= 3 and deflectTries == 4, "B's client deflect, cued at A's heavy windup, parries (3 of 4 valid tries needed)", { parried = deflects, tries = deflectTries, outcomes = deflectLog })
 	info("B's light straight after its deflect", ripostes)
 
 	-- 4. Air: one light and no heavy per airtime; the landing costs move-less recovery.
