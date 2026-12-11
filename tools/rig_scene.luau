@@ -79,7 +79,9 @@ function Scene.load(path: string, env: { [string]: any }): any
 	local base = { V3 = V3, Vector3 = V3, CFrame = CF, Instance = Instance, Enum = roblox.Enum, Color3 = roblox.Color3, math = math,
 		table = table, string = string, type = type, typeof = typeof, tostring = tostring, tonumber = tonumber, pairs = pairs, ipairs = ipairs,
 		next = next, pcall = pcall, error = error, assert = assert, select = select, setmetatable = setmetatable, os = os, print = print,
-		warn = function() end, require = function(m) return m end, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, RaycastParams = roblox.RaycastParams }
+		warn = function() end, require = function(m) return m end, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, RaycastParams = roblox.RaycastParams,
+		ColorSequence = roblox.ColorSequence, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		NumberRange = roblox.NumberRange }
 	for k, v in env do base[k] = v end
 	return luau.load(fs.readFile(path), { debugName = path, environment = base })()
 end

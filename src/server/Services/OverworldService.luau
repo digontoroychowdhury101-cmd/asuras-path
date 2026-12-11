@@ -948,7 +948,20 @@ function OverworldService.Start()
 			end, kit.place, function()
 				return OverworldService.Ready("Landmark_" .. UNDERHALL)
 			end)
-			if built then require(script.Parent.UnderhallLights).build(layout, map:FindFirstChild(UNDERHALL)) end
+			if built then
+				require(script.Parent.UnderhallLights).build(layout, map:FindFirstChild(UNDERHALL))
+				-- Cairn's thrown stone (BossEffects) clones this kit boulder: a client cannot load its PBR maps itself.
+				local entry = (require(Shared.Shared.AshenKitRegistry) :: any).Ash_Boulder_A.Ash_Boulder_A__Stone
+				local source = require(script.Parent.SliceDressingService).Template("Ash_Boulder_A__Stone", entry)
+				if source and source:IsA("MeshPart") and not ReplicatedStorage:FindFirstChild("HurlStone") then
+					local stone = source:Clone()
+					for _, child in stone:GetChildren() do
+						if not child:IsA("SurfaceAppearance") then child:Destroy() end
+					end
+					stone.Name, stone.Anchored, stone.CanCollide, stone.CanQuery, stone.CanTouch = "HurlStone", true, false, false, false
+					stone.Parent = ReplicatedStorage
+				end
+			end
 		end)
 	end
 	task.spawn(function()

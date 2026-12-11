@@ -88,6 +88,18 @@ Same camera as pass 2 (eye -3895,166,-3410 toward -3883,167,-3378). Title gone, 
 - Owner: UnderhallLights.luau is canon-world's (f1884e0d, d3a9d361, 00727b2b, 262c2e6d), so the change would land there only. The hall shell and terrain cut are OverworldService.buildUnderhall (landmark loop, Titan reviews); they do not change.
 - Sheet: underhall_sconce_proposal_side_by_side.jpg (now, 4, 5).
 
+## Landed: sconce brightness 4 (orchestrator ruling, 11 Dec)
+
+Brightness 4 at range 44 is in `UnderhallLights.luau`, pinned by `test_underhall_lights.luau`. Before and after for the creator, luma from the pass 2 camera:
+
+| Setting | Wall | Floor pool |
+|---|---|---|
+| Before: 1.5, range 44 | 6.1 | 43.8 |
+| Landed: 4, range 44 | 16.1 | 84.9 |
+| Brighter option: 5, range 44 | 19.7 | 97.3 |
+
+5 lifts the wall further but flattens the floor pool. It is a one-number change if the creator wants it.
+
 ## Lantern glow window grab (11 Dec): not possible by script on this PC
 
 - PrintWindow with PW_RENDERFULLCONTENT returns the Studio frame with a blank white viewport, in Edit and in Play.

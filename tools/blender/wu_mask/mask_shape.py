@@ -10,7 +10,7 @@ u, v run -1..1 across the mask's half-width and half-height."""
 import math
 
 FITS = {  # centre, half-sizes, and the ellipsoid shell (front at AXIS_Z + RZ on the centre line)
-    "p1": dict(FACE_X=0.055, CY=0.645, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.098, RX=0.062, RY=0.115, RZ=0.056),
+    "p1": dict(FACE_X=0.055, CY=0.645, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.0992, RX=0.062, RY=0.115, RZ=0.056),
     "p2": dict(FACE_X=-0.005, CY=0.681, HALF_W=0.050, HALF_H=0.072, AXIS_Z=0.163, RX=0.062, RY=0.115, RZ=0.060),
 }
 FIT = "p1"
@@ -34,6 +34,8 @@ def kept(u, v):
     return v > line
 RINGS, SPOKES = 70, 240          # polar grid for the design renders (the shipped mesh bakes the relief to a normal map)
 DESIGNS = ("A", "B", "C")
+DETAIL = ("A2",)                 # A's detail pass (orchestrator, 11 Dec: the picks read as smooth ovals close up)
+RES = {"A2": (140, 480)}         # finer grid: the fret band's 1.1 mm strokes need about two samples each
 
 
 def g(x, s):
@@ -89,6 +91,94 @@ def anatomy(u, v):
     return h
 
 
+def anatomy2(u, v):
+    """A2's carving, cut deeper and crisper than anatomy(): carved cinnabar reads by its shadows, so the brow overhangs
+    the socket, the lids sit in it, and the mouth has a bow, a philtrum, pressed corners and a shadow under the lip."""
+    h = 0.0020 * g(u, 0.5) * g(v - 0.70, 0.25)                                               # forehead dome
+    for s in (-1, 1):
+        h += 0.0065 * g(v - 0.30 - 0.10 * (abs(u) - 0.35), 0.06) * g(u - 0.36 * s, 0.30)   # brow ridge
+        h -= 0.0085 * g(u - 0.36 * s, 0.16) * g(v - 0.10, 0.10)                              # eye socket
+        h += 0.0040 * g(u - 0.50 * s, 0.15) * g(v + 0.18, 0.13)                              # cheekbone
+        h -= 0.0020 * g(u - 0.80 * s, 0.15) * g(v - 0.20, 0.20)                              # temple hollow
+        h += 0.0026 * g(u - 0.13 * s, 0.045) * g(v + 0.25, 0.045)                            # nostril wing
+        h -= 0.0020 * g(u - 0.07 * s, 0.025) * g(v + 0.29, 0.020)                            # nostril
+        h -= 0.0012 * g(segment_dist(u, v, 0.17 * s, -0.28, 0.27 * s, -0.54), 0.025)          # nasolabial fold
+        h -= 0.0016 * g(u - 0.24 * s, 0.04) * g(v + 0.53, 0.04)                              # pressed mouth corner
+        h += 0.0010 * g(u - 0.04 * s, 0.012) * g(v + 0.37, 0.06)                             # philtrum ridge
+    nose = max(0.0, min(1.0, (0.28 - v) / 0.50))                                             # bridge to tip
+    h += 0.0135 * nose ** 1.6 * g(u, 0.06 + 0.04 * nose) * (1 if v > -0.24 else g(v + 0.24, 0.05))
+    bow = 0.025 * (g(u - 0.07, 0.04) + g(u + 0.07, 0.04))                                    # Cupid's bow
+    h += 0.0055 * g(u, 0.21) * g(v + 0.47 - bow, 0.040) + 0.0062 * g(u, 0.18) * g(v + 0.585, 0.05)  # upper, lower lip
+    h -= 0.0030 * g(u, 0.21) * g(v + 0.525, 0.010)                                           # the line between
+    h -= 0.0018 * g(u, 0.18) * g(v + 0.67, 0.03)                                             # shadow under the lip
+    h += 0.0045 * g(u, 0.24) * g(v + 0.80, 0.10)                                             # chin
+    return h
+
+
+# a key-fret (huiwen) cell, 5 x 5: 1 stands proud, 0 is carved ground; cells repeat across the forehead band
+FRET = ("11111", "10000", "10111", "10101", "11101")
+
+
+def crack_u(v):
+    """The mended crack's line: down from the brow, skirting her left eye, wandering as a real fracture does."""
+    return 0.20 + 0.05 * math.sin(v * 9) + 0.018 * math.sin(v * 23 + 0.7) + 0.008 * math.sin(v * 57)
+
+
+def detail_a2(u, v):
+    """A2 = A's design on anatomy2, with the carving that makes it carved lacquer and not a painted oval."""
+    h, tag = anatomy2(u, v), "lacquer"
+    if almond(u, v, 0, -0.525, 0.22, 0.10) > 0:
+        tag = "lip"
+    for s in (-1, 1):
+        dh, e = lids(u, v, s, 0.0055, -0.18)
+        if e > 0:
+            h += dh
+            if v < 0.08 - 0.18 * s * (u - 0.36 * s) - 0.04 * e:
+                h, tag = h - 0.0008, "eye"            # the lash crescent: black lacquer inlaid in a cut channel
+        elif e > -0.18 and v < 0.08 - 0.18 * s * (u - 0.36 * s):
+            tag = "gilt"
+        elif -0.30 < e < -0.06 and v > 0.08:
+            h -= 0.0012 * math.sin(math.pi * (e + 0.30) / 0.24)   # the upper-lid crease
+        b = almond(u, v, 0.38 * s, 0.33 - 0.10 * (abs(u) - 0.38) ** 2 * 4, 0.30, 0.040, tilt=-0.12 * s)
+        if b > 0:   # raised brows, cut with fine hair strokes that run outward and down
+            h, tag = h + 0.0016 - (0.0004 if math.sin(u * s * 120 + v * 40) > 0.6 else 0.0), "brow"
+    o = outline(u, v)
+    if 0.64 < v < 0.86 and abs(u) < 0.62 and o > 0.14:     # the fret band across the forehead
+        cu, cv = int(math.floor((u + 0.62) / 0.11 * 5)) % 5, int(math.floor((v - 0.64) / 0.11 * 5)) % 5
+        if FRET[cv][cu] == "0":
+            h -= 0.0007
+    elif 0.10 <= o < 0.17:                                  # a scalloped cloud border just inside the gilt bead
+        a = math.atan2(v, u)
+        h += 0.0010 * max(0.0, math.sin(a * 36)) ** 0.5 * math.sin(math.pi * (o - 0.10) / 0.07)
+    d = min(abs(u - crack_u(v)) if -0.15 < v < 0.95 else 9.0,
+            segment_dist(u, v, crack_u(0.55), 0.55, 0.46, 0.76))   # the crack and the branch it threw off
+    if d < 0.022 and almond(u, v, 0.36, 0.08, 0.30, 0.16) < 0:
+        h -= 0.0016 * (1 - d / 0.022)                       # the V of the break, its walls showing the lacquer layers
+        if d < 0.010:
+            h, tag = h + 0.0019 * math.sqrt(1 - (d / 0.010) ** 2), "repair"   # gilt seam, a hair proud of the surface
+    a = math.atan2(v - 0.42, u - 0.27)
+    if math.hypot(u - 0.27, v - 0.42) < 0.05 * (1 + 0.3 * math.sin(a * 5)) and tag != "repair":
+        h, tag = h - 0.0010, "under"                        # a flake lost beside the crack: the black under-layer shows
+    if o < 0.07:                                            # the turned rim: a half-round black lacquer bead
+        h += 0.0024 * max(0.0, math.sin(math.pi * o / 0.07)) ** 0.5
+        tag = "edge"
+    elif o < 0.10:                                          # a round gilt cord just inside it
+        h += 0.0010 * math.sin(math.pi * (o - 0.07) / 0.03)
+        tag = "gilt"
+    return h, tag
+
+
+def relief_attrs(kind, u, v, e=0.012):
+    """Slope and curvature of the carving at (u, v): the builder turns them into lacquer layer lines on cut walls,
+    darker cavities and polished high points (baked into the 2048 maps later)."""
+    h0 = design(kind, u, v)[0]
+    hx1, hx0 = design(kind, u + e, v)[0], design(kind, u - e, v)[0]
+    hy1, hy0 = design(kind, u, v + e)[0], design(kind, u, v - e)[0]
+    slope = math.hypot(hx1 - hx0, hy1 - hy0) / (2 * e)
+    lap = (hx1 + hx0 + hy1 + hy0 - 4 * h0) / (e * e)
+    return h0, slope, lap
+
+
 def lids(u, v, s, amp, tilt):
     """A closed, domed eyelid inside the socket, downcast: its height and the almond's inside-ness."""
     e = almond(u, v, 0.36 * s, 0.08, 0.24, 0.10, tilt=tilt * s)
@@ -103,6 +193,8 @@ def segment_dist(u, v, a0, b0, a1, b1):
 
 def design(kind, u, v):
     """Height off the shell and a region tag for one point of the front."""
+    if kind == "A2":
+        return detail_a2(u, v)
     h, tag = anatomy(u, v), "lacquer"
     if almond(u, v, 0, -0.525, 0.22, 0.10) > 0:
         tag = "lip"
@@ -156,13 +248,14 @@ def design(kind, u, v):
 
 
 def grid(kind):
-    """Polar grid: rows of (front xyz, back xyz, tag) or None where broken away; RINGS + 1 rings of SPOKES points."""
+    """Polar grid: rows of (front xyz, back xyz, tag) or None where broken away; rings + 1 rings of spokes points."""
+    rings, spokes = RES.get(kind, (RINGS, SPOKES))
     pts = []
-    for i in range(RINGS + 1):
+    for i in range(rings + 1):
         row = []
-        for j in range(SPOKES):
-            a = 2 * math.pi * j / SPOKES
-            r = rim_radius(a) * (i / RINGS) * 0.999
+        for j in range(spokes):
+            a = 2 * math.pi * j / spokes
+            r = rim_radius(a) * (i / rings) * 0.999
             u, v = r * math.cos(a), r * math.sin(a)
             x, y = FACE_X + u * HALF_W, CY + v * HALF_H
             z = shell_z(x, y)
@@ -173,7 +266,7 @@ def grid(kind):
 
 
 if __name__ == "__main__":  # self-check: relief inside its budget, every design has its regions
-    for k in DESIGNS:
+    for k in DESIGNS + DETAIL:
         for fit in FITS:
             use_fit(fit)
             p = [q for row in grid(k) for q in row if q]
@@ -181,8 +274,9 @@ if __name__ == "__main__":  # self-check: relief inside its budget, every design
             tags = {}
             for _, _, t in p:
                 tags[t] = tags.get(t, 0) + 1
-            share = len(p) / ((RINGS + 1) * SPOKES)
             assert max(hs) < 0.02 and min(hs) > -0.01, (k, max(hs), min(hs))
             assert "edge" in tags and ("lip" in tags) == (fit == "p1"), (k, fit, tags)   # P2's remnant shows no second mouth
+            assert k != "A2" or {"repair", "under", "brow", "eye"} <= set(tags), (k, fit, tags)
+            share = len(p) / sum(len(r) for r in grid(k))
             assert (fit == "p1" and share == 1) or 0.3 < share < 0.6, (k, fit, share)
             print(k, fit, "kept %.2f relief %.4f..%.4f" % (share, min(hs), max(hs)), tags)

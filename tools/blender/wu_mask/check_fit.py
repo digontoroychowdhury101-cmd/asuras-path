@@ -83,7 +83,7 @@ if __name__ == "__main__":
     for glb in sys.argv[1:]:
         M.use_fit("p2" if "Phase2" in Path(glb).stem else "p1")
         T = head_tris(glb)
-        for k in M.DESIGNS:
+        for k in M.DESIGNS + M.DETAIL:
             bg, fg, clash = fit(T, k)
             bad += len(clash)
             print("%s %s back gap %.4f front gap %.4f clashes %d %s" % (Path(glb).stem, k, bg, fg, len(clash), clash[:4]))

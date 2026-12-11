@@ -87,10 +87,27 @@ local ok, err = pcall(function()
 		check(row.Id .. ": altar, arena and road known", altar ~= nil and boss ~= nil and r ~= nil)
 		if not (altar and boss and r) then continue end
 		local target = Vector3.new(boss.Placement.X, 0, boss.Placement.Z)
-		-- The clock stops at first contact: the moment a camp foe takes the player as its target (AIService.IsHunting), which
-		-- happens inside that foe's AI.SightRange. The walk also stops 10 studs from any foe, so an unseen arrival fails below.
+		-- The clock stops at first contact: the moment one of this camp's own foes (the captain's or a crew spawn) leaves Idle or
+		-- Patrol for Alert, Engage or Combat, which a sighting does inside that foe's AI.SightRange (AIService: Alert first, Engage
+		-- once suspicion fills). AIService.IsHunting would also count a road foe, or a camp still chasing from the last run, so
+		-- the camp is sent home first. The walk also stops 10 studs from any foe, so an unseen arrival fails.
 		local posts = { target }
-		for _, c in boss.Crew or {} do table.insert(posts, Vector3.new(c.Placement.X, 0, c.Placement.Z)) end
+		local camp = { [boss.Spawn] = true }
+		for _, c in boss.Crew or {} do
+			table.insert(posts, Vector3.new(c.Placement.X, 0, c.Placement.Z))
+			camp[c.Spawn] = true
+		end
+		for spawnId in camp do AI.ResetMob(spawnId) end
+		local function campHunting(fighting: boolean?): boolean
+			for _, e in Chars.Entities() do
+				local info = AI.GetAgent(e.Id)
+				if info and info.SpawnId and camp[info.SpawnId] then
+					local mode = AI.GetMode(e.Id)
+					if (mode == "Alert" and not fighting) or mode == "Engage" or mode == "Combat" then return true end
+				end
+			end
+			return false
+		end
 		local ka, kb = nearest(r, altar.Spawn.X, altar.Spawn.Z), nearest(r, target.X, target.Z)
 		local path = {}
 		local step = if kb >= ka then 1 else -1
@@ -118,7 +135,7 @@ local ok, err = pcall(function()
 			last = at
 			lowStamina = math.min(lowStamina, f.Stamina)
 			if not f.Sprinting and f.State == "Idle" and f.Stamina >= Settings.Stamina.SprintMinimum then f.Sprinting = true end
-			if AI.IsHunting(p.UserId) then break end
+			if campHunting() then break end
 			local met = false
 			for _, q in posts do if Vector3.new(at.X - q.X, 0, at.Z - q.Z).Magnitude <= 10 then met = true end end
 			if met then reason = "reached the camp unseen"; break end
@@ -149,7 +166,7 @@ local ok, err = pcall(function()
 			-- The fight starts once: some foe of the camp hunts the player within 10 s of walking on toward the captain.
 			local hunted, t0 = false, os.clock()
 			while os.clock() - t0 < 10 do
-				if AI.IsHunting(p.UserId) then hunted = true; break end
+				if campHunting(true) then hunted = true; break end
 				hum:MoveTo(Vector3.new(boss.Placement.X, boss.Placement.Y, boss.Placement.Z))
 				task.wait(0.5)
 			end

@@ -138,6 +138,11 @@ local ok, err = xpcall(function()
 	check(id ~= nil, "Baize spawned with an empty fight roster", id)
 	local e = id and C.GetEntity(id)
 	assert(e, "no boss entity")
+	-- Enrol the player in his fight on the client only, as SpawnBoss's own BossIntro does (no framing shot): the client
+	-- then drives his clips through the game's path (InterfaceController.UpdateBoss -> BossAnimations.sync) and hears his
+	-- telegraphs, while the empty AI roster still leaves him to the harness (11 Dec 2026: without it no clip played).
+	C.Cue("BossIntro", id, { boss = boss.Id, title = boss.Title, phase = 1, name = boss.Phases[1].Name, members = { id },
+		participants = { A.UserId } })
 	untilTrue(function() return e.Model:GetAttribute("AsuraSkinStatus") ~= nil end, 8)
 	local idle = untilTrue(function() return AI.GetMode(id) == "Idle" end, 15)
 	check(idle, "the AI left him Idle (it will not move him during the stages)", { mode = AI.GetMode(id) })
@@ -423,6 +428,8 @@ local ok, err = xpcall(function()
 		end
 	end
 	info("stage times (client, server clock)", r.stageTimes)
+	info("feed: root arrivals and gait speed estimates (client)", r.feed)
+	info("pivot: paw centroid in the root frame, idle (client)", r.pivot)
 
 	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate)
 	AI.DespawnBoss(boss.Id)
