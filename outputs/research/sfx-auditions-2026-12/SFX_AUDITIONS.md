@@ -876,3 +876,31 @@ This is the tail after the volley's seventh bolt, as the storm eye collapses. It
 - **Last two:** agy finds a too smooth, a sub-rumble near an engine hum that would sink under the rain. d starts with a noisy burst, carries rain-like hiss, and wobbles.
 - **agy's ideas to push b further, not done:** a touch of 40–70 Hz sub, a dark valley reflection, or a longer secondary roll if the window can grow 0.8–1.2 s.
 - **Upload:** held with the Skarn storm batch until the creator says yes. `Skarn_ThunderRoll` has no id yet, so it stays silent in game.
+
+## 24. Skarn's storm-eye sounds, for the Descending Thunder redo (11 Dec 2026)
+
+These are three new acts in the eye's second pass, asked for by styl-vfx. Times are seconds from the Telegraph cue. All three play at the eye, 64 studs over a 150-stud court.
+- **Spend:** 4 takes each, 96 credits, so 128 of the Orchestrator's 300 are used. Each take came back 8–25 s long.
+- **Cut:** `scripts/eye_cut.py` searches each take for the window that fits its shape, then shapes and levels it into `auditions/skarn_eye/`. Its rules are in the script's header.
+- **Ear rule:** the ear wins on character, and "was" keeps the measured pick.
+
+| Sound | Plays | Pick | File, size | Was | Alternate |
+|---|---|---|---|---|---|
+| `Skarn_EyeDrone` | 0–2.7 s, under StormGather; styl-vfx fades its hard end | **b** | `skarn_eyedrone_b.ogg`, 24,874 B, 3.0 s, -22 LUFS | b | a |
+| `Skarn_EyeOpen` | 0.25–1.0 s | **a** | `skarn_eyeopen_a.ogg`, 10,415 B, 0.8 s, -20 LUFS | a | b |
+| `Skarn_EyeFall` | 2.69 s, then the ThunderRoll at 2.79 s | **b** | `skarn_eyefall_b.ogg`, 16,655 B, 1.6 s, -19 LUFS | d | d |
+
+- **EyeDrone b:** a dark sub-and-bass pressure rumble that gathers through the first 1.2 s into a steady bed. agy hears no transient. It has a small dip at 1.3–1.6 s and eases slightly before the cut.
+- **EyeDrone, the others:** d is the deepest, but agy hears it as too fast to arrive, and its pumping makes it unsteady.
+- **EyeOpen a:** an airy upward rush with a white-hot hiss of wind and static, and almost no low end. agy hears a small jump at 0.65 s.
+- **EyeOpen, the others:** c is a dark roar that steps on the drone, and it cuts off hardest.
+- **EyeFall b:** a heavy downward whump that peaks at about 0.33 s and washes outward. agy hears it handing over cleanly to the ThunderRoll.
+- **EyeFall d:** measures least muddy against the roll, but agy hears it as a compact blast, not a court-wide wave.
+- **EyeFall c:** agy hears a sag, then a surge, that piles 80–600 Hz onto the roll's peak. Don't use it.
+- **EyeFall a:** fits no window (a sharp jump from near-silence) and isn't cut.
+- **EyeFall against the roll, measured (b):** b sits 6 dB above the roll below 80 Hz, and 5–7 dB under it from 80 to 800 Hz. The two files summed peak at -1.5 dBFS. In game they play as separate Sounds.
+- **agy's ideas, not done:**
+  - EyeDrone: even out the 1.3–1.6 s dip and keep it climbing into the cut.
+  - EyeOpen: smooth the jump at 0.65 s and give it a 0.15–0.25 s tail.
+  - EyeFall: take 2–3 dB off 100–300 Hz after 0.5 s, and add a little 2–4 kHz dust grit.
+- **Upload:** held with the Skarn storm batch until the creator says yes. These sounds have no ids, so they stay silent in game.

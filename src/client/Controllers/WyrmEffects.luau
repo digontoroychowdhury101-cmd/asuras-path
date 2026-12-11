@@ -79,8 +79,8 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function sound(key: string, at: Vector3): Sound?
-	return if Audio then Audio.at(key, at) else nil
+local function sound(key: string, at: Vector3, volume: number?): Sound?
+	return if Audio then Audio.at(key, at, volume) else nil
 end
 
 -- Halved particle counts under reduced effects; every bright peak goes through Comfort.flash.
@@ -163,16 +163,21 @@ local function flat(s: Strip, p0: Vector3, p1: Vector3, w0: number, w1: number?)
 	s.Beam.Width0, s.Beam.Width1 = w0, w1 or w0
 end
 
--- A circular arc lying flat round `at`, from angle a0 through `sweep` (at most a quarter turn).
-local function flatArc(s: Strip, at: Vector3, radius: number, a0: number, sweep: number, w: number)
+-- A circular arc round `at` in the plane of `u` and `v`, from angle a0 through `sweep` (at most a quarter turn); its width
+-- lies in that plane.
+local function discArc(s: Strip, at: Vector3, u: Vector3, v: Vector3, radius: number, a0: number, sweep: number, w: number)
 	local function point(a: number): CFrame
-		local radial = Vector3.new(math.cos(a), 0, math.sin(a))
-		return CFrame.fromMatrix(at + radial * radius, Vector3.new(-radial.Z, 0, radial.X), radial)
+		local radial = u * math.cos(a) + v * math.sin(a)
+		return CFrame.fromMatrix(at + radial * radius, v * math.cos(a) - u * math.sin(a), radial)
 	end
 	s.A.WorldCFrame, s.B.WorldCFrame = point(a0), point(a0 + sweep)
 	local handle = radius * 4 / 3 * math.tan(sweep / 4)
 	s.Beam.CurveSize0, s.Beam.CurveSize1 = handle, handle
 	s.Beam.Width0, s.Beam.Width1 = w, w
+end
+-- The same arc lying flat on the floor.
+local function flatArc(s: Strip, at: Vector3, radius: number, a0: number, sweep: number, w: number)
+	discArc(s, at, Vector3.xAxis, Vector3.zAxis, radius, a0, sweep, w)
 end
 
 -- A camera-facing square of half-size `half` at `at`.
@@ -393,9 +398,17 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	local f = footprint(root, at, forward, radius, arc)
 	-- the volley's seven rings at full white read as hard outlines beside ref05 (orchestrator 11 Dec): softer, the tell leads
 	-- feathered bands (agy, Codex 11 Dec): three times as wide and dimmer, so the band's soft falloff reads, not a line
+	-- pass 2 (orchestrator, 11 Dec): flat white circles are not effects. Same footprint and timing, in the eye's language:
+	-- the drawn edge is iron-grey crackle crawling round the rim, and the "where" line is a soft scorch the eye's light shows.
 	if thunder then
-		for _, list in { f.Draw, f.Dim } do
-			for _, s in list do s.Beam.Brightness, s.Beam.Width0, s.Beam.Width1 = 1.2, s.Beam.Width0 * 3, s.Beam.Width1 * 3 end
+		for i, s in f.Draw do
+			s.Beam.Texture, s.Beam.TextureMode, s.Beam.TextureLength, s.Beam.TextureSpeed = TEX.Bolt[1 + i % 3], Enum.TextureMode.Wrap, 9, 2
+			s.Beam.Color, s.Beam.Brightness = ColorSequence.new(HOT, IRON), 2
+			s.Beam.Width0, s.Beam.Width1 = s.Beam.Width0 * 2, s.Beam.Width1 * 2
+		end
+		for _, s in f.Dim do
+			s.Beam.Color, s.Beam.Brightness = ColorSequence.new(SCORCH), 1
+			s.Beam.Width0, s.Beam.Width1 = s.Beam.Width0 * 5, s.Beam.Width1 * 5
 		end
 	end
 	local area = 0.5 * arc * radius * radius
@@ -542,9 +555,11 @@ end
 -- world after (the eye collapses, rain sheets down, the light comes back slowly). Its colours, moon, cards and length are
 -- not copied. The volley lands its first bolt on the target, then six round it, 32 and 56 out (BossAttackService).
 -- Fitted to his clip (Wyrm chat, 11 Dec): he rears 0.25-1.0 s after the Telegraph (wings full at 1.0, about 40 studs up),
--- roars at 1.15 and the first bolt lands at 1.2. The eye opens with the rear, peaks with the wings, holds for the roar,
--- and sits 64 studs up, clear of his raised wings, as a sky event.
-local EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = 64, 72, 0.25, 0.2, 2.6
+-- roars at 1.15 and the first bolt lands at 1.2. The eye opens with the rear, peaks with the wings and holds for the roar.
+-- Pass 3: overhead it was out of every camera (65 degrees above a player's eye line, eye3 take), so it stands on the horizon
+-- behind Skarn, facing the target, 17 degrees up and wider than the frame; the court's own horizon cuts its foot, and he
+-- stands black against it.
+local EYE_DIST, EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = 150, 48, 120, 0.25, 0.2, 3.0
 local VOLLEY = 6 * 0.24 -- first bolt to last (BossAttackCatalog DescendingThunder: Count 7, Interval 0.24)
 local eye: { Centre: Vector3, First: number, Last: number }? = nil
 local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
@@ -552,47 +567,53 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 	if type(first) ~= "number" then return end
 	local last = first + VOLLEY
 	local ends = last + EYE_AFTER
-	-- leant toward Skarn so it hangs in the target's view, not above the back of their head
+	-- behind Skarn as the target sees him (a target standing on him looks along the camera instead)
 	local away = if entity and entity.Root then Vector3.new(entity.Root.Position.X - at.X, 0, entity.Root.Position.Z - at.Z) else Vector3.zero
-	local lean = if away.Magnitude > 1 then away.Unit * math.min(away.Magnitude * 0.35, 30) else Vector3.zero
-	local centre = at + lean + UP * EYE_HEIGHT
+	if away.Magnitude < 1 then
+		local look = if workspace.CurrentCamera then workspace.CurrentCamera.CFrame.LookVector else Vector3.zAxis
+		away = Vector3.new(look.X, 0, look.Z)
+	end
+	local toward = if away.Magnitude > 1e-3 then away.Unit else Vector3.zAxis
+	local centre = at + toward * EYE_DIST + UP * EYE_HEIGHT
+	local face = CFrame.lookAt(centre, at + UP * 8) -- the disc's plane is its right and up; its front looks at the target
 	local root = group(cue, "ThunderEye", centre, ends, track)
 	if not root then return end
 	local record = { Centre = centre, First = first, Last = last }
 	eye = record
 	root.Destroying:Connect(function() if eye == record then eye = nil end end)
-	-- the wall: eight emitters round a ring that turns, their smoke locked to it so the whole mass wheels
+	-- Pass 2 (orchestrator, 11 Dec, after the eye2 side by side): no orb. The eye is two banded walls turning at two speeds,
+	-- the outer one storm-dark, the inner one lit white-hot from within, so Skarn and the pillars stand black against it.
 	local spin = holder(root, "EyeSpin", centre)
-	local spots, wall = {}, {}
-	for i = 0, 7 do
+	local band = holder(root, "EyeBand", centre)
+	local outer, inner, wall, glowWall = {}, {}, {}, {}
+	for i = 1, 16 do
 		local spot = Instance.new("Attachment")
 		spot.Parent = spin
-		spots[i + 1] = spot
-		wall[i + 1] = emitter(spot, {
-			Texture = TEX.Smoke, Color = ColorSequence.new(Color3.fromRGB(78, 80, 88), CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.08,
-			LockedToPart = true, Size = seq({ { 0, 24 }, { 1, 42 } }), Transparency = seq({ { 0, 1 }, { 0.25, 0.2 }, { 0.75, 0.32 }, { 1, 1 } }),
-			Lifetime = NumberRange.new(2.4, 3.2), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 30),
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10), Drag = 1,
+		outer[i] = spot
+		wall[i] = emitter(spot, {
+			Texture = TEX.Smoke, Color = ColorSequence.new(CHAR, CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.04,
+			LockedToPart = true, Size = seq({ { 0, 40 }, { 1, 70 } }), Transparency = seq({ { 0, 1 }, { 0.25, 0.15 }, { 0.75, 0.3 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(2.6, 3.4), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 20),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-8, 8), Drag = 1,
 		})
 	end
-	-- the core: one glow particle driven every frame, and pale smoke churning inside it
-	local core = emitter(holder(root, "EyeCore", centre - UP * 2), {
-		Texture = TEX.Glow, Color = ColorSequence.new(IRON), LightEmission = 1, Brightness = 1.5,
-		Lifetime = NumberRange.new(ends - cue.Time + 1), Speed = NumberRange.new(0), Transparency = NumberSequence.new(1),
-	})
-	burst(core, 1)
-	local churn = emitter(spin, {
-		Texture = TEX.Smoke, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.55, LightInfluence = 0.2, LockedToPart = true,
-		Size = seq({ { 0, 8 }, { 1, 20 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.5 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(1.6, 2.2), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(180, 10),
-		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30),
-	})
-	-- the rim: crackle strips drawn from behind the target round both sides until they meet over Skarn
+	for i = 1, 12 do
+		local spot = Instance.new("Attachment")
+		spot.Parent = band
+		inner[i] = spot
+		glowWall[i] = emitter(spot, {
+			Texture = TEX.Smoke, Color = ColorSequence.new(HOT, IRON), LightInfluence = 0.1, LightEmission = 0.6,
+			LockedToPart = true, Size = seq({ { 0, 22 }, { 1, 40 } }), Transparency = NumberSequence.new(1),
+			Lifetime = NumberRange.new(1.8, 2.4), Speed = NumberRange.new(2, 5), SpreadAngle = Vector2.new(180, 15),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-25, 25), Drag = 1,
+		})
+	end
+	-- the rim: iron-grey crackle crawling round the outer wall, drawn from behind the target round both sides to meet
 	local arcs: { Strip } = {}
 	for i = 1, 8 do
-		arcs[i] = strip(root, "EyeArc", TEX.Bolt[1 + i % 3], HOT, { FaceCamera = false, Segments = 10, Brightness = 3, TextureSpeed = 1.2 })
+		arcs[i] = strip(root, "EyeArc", TEX.Bolt[1 + i % 3], IRON, { FaceCamera = false, Segments = 12, Brightness = 3, TextureSpeed = 1.6 })
 	end
-	local a0 = if lean.Magnitude > 0 then math.atan2(-lean.Z, -lean.X) else 0
+	local a0 = -math.pi / 2 -- drawn up both sides from the horizon to meet at the top
 	-- the ground answers: grit lifting off the court toward the eye through the build
 	local lift = emitter(holder(root, "EyeGrit", at + UP * 0.5, Vector3.new(EYE_RADIUS * 1.2, 0.5, EYE_RADIUS * 1.2)), {
 		Texture = TEX.Spark, Color = ColorSequence.new(ASH, SCORCH), LightInfluence = 1, LightEmission = 0,
@@ -601,72 +622,115 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 		EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 6, 0),
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90),
 	})
-	-- after: rain sheeting down out of the collapsing deck
-	local rain = sparks(holder(root, "EyeRain", centre - UP * 4, Vector3.new(EYE_RADIUS * 1.6, 2, EYE_RADIUS * 1.6)), {
+	-- the payoff: the eye drops through the court and leaves as one ground-wide wave of lit dust
+	local waveRoot = holder(root, "EyeWave", at + UP * 1)
+	local wave = {}
+	for i = 1, 16 do
+		local spot = Instance.new("Attachment")
+		spot.Parent = waveRoot
+		wave[i] = { Spot = spot, Dust = dust(spot, 3.2, { Color = ColorSequence.new(IRON, ASH), LightInfluence = SMOKE_LIT, LightEmission = 0.15,
+			Speed = NumberRange.new(2, 8), SpreadAngle = Vector2.new(60, 60), Drag = 2, Lifetime = NumberRange.new(1.0, 1.6),
+			Transparency = seq({ { 0, 0.4 }, { 0.6, 0.65 }, { 1, 1 } }) }) }
+	end
+	-- after: rain sheeting down out of the spent deck
+	local rain = sparks(holder(root, "EyeRain", at + UP * 55, Vector3.new(EYE_RADIUS * 1.2, 2, EYE_RADIUS * 1.2)), {
 		Color = ColorSequence.new(IRON), LightEmission = 0.3, LightInfluence = 0.5, Size = seq({ { 0, 0.22 }, { 1, 0.22 } }),
 		Transparency = seq({ { 0, 0.55 }, { 1, 0.8 } }), Speed = NumberRange.new(80, 95), EmissionDirection = Enum.NormalId.Bottom,
 		SpreadAngle = Vector2.new(4, 4), Acceleration = Vector3.zero, Drag = 0, Lifetime = NumberRange.new(0.5, 0.6),
 	})
-	local lamp = light(holder(root, "EyeLamp", centre - UP * 6), 80)
+	-- the court lit from the eye: a light caps at 60 studs, so it hangs 45 over the court pointing down (a lamp in the eye
+	-- itself, 64 up, never reached the floor in the eye2 take)
+	local lampAt = holder(root, "EyeLamp", at + toward * 15 + UP * 45)
+	lampAt.CFrame = CFrame.lookAt(lampAt.Position, lampAt.Position - UP)
+	local lamp = Instance.new("SpotLight")
+	lamp.Face, lamp.Angle, lamp.Range, lamp.Color, lamp.Brightness, lamp.Shadows = Enum.NormalId.Front, 120, 60, HOT, 0, false
+	lamp.Parent = lampAt
 	local trove, grade
 	if Screen and Kit then
+		-- the world changes first: the court goes near-black under the deck before anything lands (darkening is free under
+		-- the flash rule)
 		trove = Kit.trove()
 		grade = Screen.grade(trove)
-		Screen.settle(trove, grade, { Brightness = -0.1, Contrast = 0.12, Saturation = -0.35 }, math.max(0.4, first - EYE_HOLD - now()))
+		-- -0.22 took a night court to black (eye3 take): the eye must have a world to stand out of
+		Screen.settle(trove, grade, { Brightness = -0.08, Contrast = 0.15, Saturation = -0.45 }, math.max(0.4, first - EYE_HOLD - now()))
 		root.Destroying:Connect(function() Kit.clean(trove) end)
 	end
 	-- the 1.6 s gather cut peaks 1.3-1.6 s in: started so the peak sits on the first bolt
 	local gather = sound("Skarn_StormGather", centre)
 	if gather then gather.TimePosition = math.max(0, 1.6 - (first - now())) end
+	-- the eye's own sounds (elevenlabs-sfx, agy's picks, 11 Dec): a drone under the build and volley (3 s, ends on a cut
+	-- this fades), the tear as it opens (0.8 s from the rear), and the fall onto the court (peaks 0.33 s in)
+	local drone = sound("Skarn_EyeDrone", centre, 0.6)
+	if drone then drone.TimePosition = math.max(0, now() - cue.Time) end
+	local payoff = last + 0.05
 	local turn, glow, before = 0, 0, now()
-	local lifting, rolled = false, false
+	local lifting, rolled, opened, fell = false, false, false, false
 	animate(root, cue.Time, ends, function()
 		local t = now()
 		local dt = math.max(t - before, 0)
 		before = t
 		local build = smooth((t - cue.Time - EYE_LEAD) / math.max(first - EYE_HOLD - cue.Time - EYE_LEAD, 0.3))
 		local held = if t < first then smooth((t - first + EYE_HOLD) / EYE_HOLD) else 0
-		local after = smooth((t - last - 0.2) / 0.9)
-		turn += dt * (0.12 + 0.35 * build + 0.7 * after)
-		local r = EYE_RADIUS * (1 - 0.7 * after)
-		spin.CFrame = CFrame.new(centre) * CFrame.Angles(0, turn, 0)
-		for i, spot in spots do
-			local a = (i - 1) * math.pi / 4
-			spot.Position = Vector3.new(math.cos(a), 0, math.sin(a)) * EYE_RADIUS * 0.8
-		end
-		-- the wall thins where it hangs as the eye collapses (pulled inward, its smoke balled into a black mass, eye1 take)
-		local thin = after
+		local drop = smooth((t - payoff) / 0.6) -- the eye falls to the court
+		local spread = smooth((t - payoff - 0.3) / 1.0) -- and leaves it as a wave
+		turn += dt * (0.1 + 0.25 * build + 0.6 * drop)
+		-- the payoff: the eye rushes in at the court and breaks on it
+		local low = centre:Lerp(at + UP * 6, drop)
+		local r = EYE_RADIUS * (1 - 0.75 * drop)
+		local plane = face - face.Position + low
+		spin.CFrame = plane * CFrame.Angles(0, 0, turn)
+		band.CFrame = plane * CFrame.new(0, 0, -6) * CFrame.Angles(0, 0, -1.7 * turn)
+		for i, spot in outer do spot.Position = Vector3.new(math.cos(i * math.pi / 8), math.sin(i * math.pi / 8), 0) * r * 0.85 end
+		for i, spot in inner do spot.Position = Vector3.new(math.cos(i * math.pi / 6), math.sin(i * math.pi / 6), 0) * r * 0.42 end
 		for _, e in wall do
-			e.Rate = if t < last then count(1 + 2 * build) else 0
-			e.Transparency = seq({ { 0, 1 }, { 0.25, 0.2 + 0.8 * thin }, { 0.75, 0.32 + 0.68 * thin }, { 1, 1 } })
+			e.Rate = if t < payoff then count(0.8 + 1.6 * build) else 0
+			e.Transparency = seq({ { 0, 1 }, { 0.25, 0.15 + 0.85 * drop }, { 0.75, 0.3 + 0.7 * drop }, { 1, 1 } })
 		end
-		churn.Rate = if t < last + 0.2 then count(3 + 7 * build) else 0
 		lift.Rate = if t < first then count(30 * build * (1 - held)) else 0
-		rain.Rate = if t > last + 0.2 and after < 1 then count(260 * smooth((t - last - 0.2) / 0.4)) else 0
-		-- the core grows through the build, draws in over the hold, burns through the volley and shrinks with the collapse;
-		-- it follows its aim over MinRamp, so no step reaches the screen (photosensitivity)
-		local aim = if t < first then (0.35 + 0.35 * build) * (1 - 0.5 * held) elseif t < last + 0.2 then 0.9 else 0.9 * (1 - after)
+		rain.Rate = if t > payoff + 0.4 and spread < 1 then count(260 * smooth((t - payoff - 0.4) / 0.4)) else 0
+		for i, w in wave do
+			local a = i * math.pi / 8
+			w.Spot.Position = Vector3.new(math.cos(a), 0, math.sin(a)) * (8 + EYE_RADIUS * 1.05 * spread)
+			w.Dust.Rate = if spread > 0 and spread < 0.95 then count(22) else 0
+		end
+		-- one light, followed over MinRamp so no step reaches the screen: it climbs with the build, draws in for the roar,
+		-- burns through the volley, rises once more as the eye comes down, then goes out with the wave
+		local aim = if t < first then (0.3 + 0.4 * build) * (1 - 0.5 * held) elseif t < payoff then 0.8
+			elseif drop < 1 then 0.8 + 0.2 * drop else 1 - spread
 		glow += (aim - glow) * math.min(1, dt / RAMP)
-		core.Size = NumberSequence.new(r * (0.25 + 0.2 * build) * (1 - 0.35 * held))
-		core.Transparency = NumberSequence.new(1 - Comfort.flash(0.16 * glow))
-		lamp.Brightness = Comfort.flash(0.9 * glow)
+		local lit = Comfort.flash(glow)
+		for _, e in glowWall do
+			e.Rate = if t < payoff then count(1 + 2 * build) else 0
+			e.Transparency = seq({ { 0, 1 }, { 0.3, 1 - 0.6 * lit * (1 - drop) }, { 0.8, 1 - 0.45 * lit * (1 - drop) }, { 1, 1 } })
+		end
+		lamp.Brightness = 3 * lit
 		local drawn = math.pi * build
-		local o = if t < first then 0.75 * (1 - 0.4 * held) elseif t < last + 0.2 then 1 else 1 - after
+		local o = if t < first then 0.75 * (1 - 0.4 * held) elseif t < payoff then 1 else 1 - drop
 		for side = 0, 1 do
 			for k = 0, 3 do
 				local s = arcs[side * 4 + k + 1]
 				local part = math.clamp(drawn - k * math.pi / 4, 0, math.pi / 4)
-				if part < 0.02 then
+				if part < 0.02 or o <= 0 then
 					opacity(s, 0)
 				else
-					flatArc(s, centre - UP * 3, r * 0.85, if side == 0 then a0 + k * math.pi / 4 else a0 - k * math.pi / 4 - part, part, 4.5)
+					discArc(s, low + plane.LookVector * 3, plane.RightVector, plane.UpVector, r * 0.85,
+						if side == 0 then a0 + k * math.pi / 4 else a0 - k * math.pi / 4 - part, part, 6)
 					opacity(s, Comfort.flash(o * (0.4 + 0.6 * glow)))
 				end
 			end
 		end
-		if trove and grade and not lifting and t >= last + 0.3 then
+		if trove and grade and not lifting and t >= payoff + 0.9 then
 			lifting = true
 			Screen.settle(trove, grade, { Brightness = 0, Contrast = 0, Saturation = 0 }, 1.8)
+		end
+		if drone then drone.Volume = 0.6 * (1 - smooth((t - cue.Time - 2.6) / 0.4)) end
+		if not opened and t >= cue.Time + EYE_LEAD then
+			opened = true
+			if t < first then sound("Skarn_EyeOpen", centre, 0.9) end
+		end
+		if not fell and t >= payoff then
+			fell = true
+			sound("Skarn_EyeFall", at, 0.9)
 		end
 		if not rolled and t >= last + 0.15 then
 			rolled = true
@@ -746,7 +810,7 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	if move == "DescendingThunder" and now() < cue.Time + 0.2 then
 		-- out of the eye's underside, a third of the way from its centre toward the ring; the last bolt is the heaviest
 		local e = eye
-		local under = if e and Vector3.new(e.Centre.X - at.X, 0, e.Centre.Z - at.Z).Magnitude < 160 then e.Centre else nil
+		local under = if e and Vector3.new(e.Centre.X - at.X, 0, e.Centre.Z - at.Z).Magnitude < 220 then e.Centre else nil
 		local top = if under then Vector3.new(under.X + (at.X - under.X) * 0.35, under.Y - 4, under.Z + (at.Z - under.Z) * 0.35)
 			else at + Vector3.new(5, 115, -3)
 		-- the payoff is the first bolt, on the player's own spot, called by his roar; the circle round it carries the rhythm
@@ -1104,6 +1168,9 @@ local function swipe(cue: Cue, entity: Actor?, track: Track)
 	end)
 end
 
+-- StormVanish, in server seconds from the depart cue (Wyrm chat, 11 Dec): his fade starts at VANISH_OUT round the wing wrap,
+-- and he fades back in over VANISH_REVEAL from the arrival (depart + 2.7) as the bolt lands.
+local VANISH_OUT, VANISH_REVEAL = 1.3, 0.35
 function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackArea: Track, hazardAreas: Areas)
 	local d = cue.Data
 	local at = origin + FLOOR_LIFT
@@ -1146,15 +1213,26 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		end
 		for _, item in model:GetDescendants() do capture(item) end
 		local added = model.DescendantAdded:Connect(capture)
+		-- he comes back out of the arrival bolt over VANISH_REVEAL, never in one step (the Wyrm chat's w29s take: he snapped
+		-- in at full opacity on arrival); the group ends at the arrival, a frame before the server's jump
 		root.Destroying:Connect(function() -- Destroying fires once
 			added:Disconnect()
-			for p, before in opacity0 do if p.Parent then p.LocalTransparencyModifier = before end end
+			local start = now()
+			local back: RBXScriptConnection
+			back = RunService.RenderStepped:Connect(function()
+				local k = smooth((now() - start) / VANISH_REVEAL)
+				for p, before in opacity0 do
+					if p.Parent then p.LocalTransparencyModifier = before + (1 - before) * (1 - k) end
+				end
+				if k >= 1 then back:Disconnect() end
+			end)
 		end)
 		-- he crackles as he fades; the last of him leaves as a bolt up into the storm
 		local exit: Bolt? = nil
 		local exitAt = 0
-		animate(root, cue.Time, d.impact, function(t)
-			local fade = math.clamp((d.impact - cue.Time) * t / d.duration, 0, 1)
+		animate(root, cue.Time, d.impact, function()
+			-- he climbs visible (the server rises 0-1.2 s) and goes as his wings wrap (the clip's 1.45-1.65 s)
+			local fade = smooth((now() - cue.Time - VANISH_OUT) / 0.4)
 			local actorRoot = entity and entity.Root
 			if actorRoot and actorRoot.Parent then root.Position = actorRoot.Position end
 			for p, before in opacity0 do

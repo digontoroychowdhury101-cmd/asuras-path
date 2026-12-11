@@ -48,7 +48,8 @@ function Duo.below(gui: ScreenGui): UDim2?
 			if label:IsDescendantOf(root) then hint = label; break end
 		end
 	end
-	if not (hint and hint.Visible) then return nil end
+	-- The desktop strip sits low, above the vitals (HudLayout.Regions.Boss): the banner keeps its own slot then.
+	if not (hint and hint.Visible) or hint.AbsolutePosition.Y > gui.AbsoluteSize.Y * 0.5 then return nil end
 	local y = Duo.slot(hint.AbsolutePosition.Y + hint.AbsoluteSize.Y, gui.AbsoluteSize.Y * 0.34 + gui.AbsolutePosition.Y)
 	return UDim2.new(0.5, 0, 0, y - gui.AbsolutePosition.Y) -- the guis may differ by the top-bar inset
 end

@@ -305,14 +305,15 @@ check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.ma
 	and stagesDrawn.depart and stagesDrawn.arrive)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
--- (creator 11 Dec, the moon bar): a turning wall of eight, a core, eight rim arcs, grit, rain and its lamp.
+-- (creator 11 Dec, the moon bar; pass 2): two banded walls and no core (no orb), eight rim arcs, grit, the payoff wave,
+-- rain and its lamp.
 local names = {}
 for _, item in camera:GetDescendants() do names[item.Name] = (names[item.Name] or 0) + 1 end
 local strikesDrawn = names.ThunderBody or 0
 local eyes = names.ThunderEye or 0
-check(string.format("each thunder volley opens one storm eye with its wall, core, rim arcs, grit, rain and lamp (%d eyes)", eyes),
-	eyes >= 1 and names.EyeSpin == eyes and names.EyeCore == eyes and names.EyeArc == 8 * eyes and names.EyeGrit == eyes
-		and names.EyeRain == eyes and names.EyeLamp == eyes and names.ThunderGather == nil)
+check(string.format("each thunder volley opens one storm eye with its two walls, no core, rim arcs, grit, wave, rain and lamp (%d eyes)", eyes),
+	eyes >= 1 and names.EyeSpin == eyes and names.EyeBand == eyes and names.EyeCore == nil and names.EyeArc == 8 * eyes
+		and names.EyeGrit == eyes and names.EyeWave == eyes and names.EyeRain == eyes and names.EyeLamp == eyes and names.ThunderGather == nil)
 check(string.format("each thunder strike draws its ring tell, body, sleeve, core, ash, sky light and a 16-leg bolt; no rays or halo (%d strikes)", strikesDrawn),
 	strikesDrawn >= 1 and names.ThunderSleeve == strikesDrawn and names.ThunderCore == strikesDrawn and names.ThunderRay == nil
 		and (names.ThunderTell or 0) >= strikesDrawn and names.ThunderAsh == strikesDrawn and names.BoltHalo == nil
@@ -321,10 +322,21 @@ check(string.format("each thunder strike draws its ring tell, body, sleeve, core
 -- first, on the player's spot, called by the roar (the circle round it carries the rhythm).
 do
 	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
-	local height, lead, hold = string.match(source, "local EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = (%d+), %d+, ([%d.]+), ([%d.]+)")
-	check("the storm eye sits clear of his raised wings and builds with the rear", tonumber(height) and tonumber(height) >= 50
-		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%s/%s/%s", tostring(height), tostring(lead), tostring(hold)))
+	-- pass 3: on the horizon behind him, where a player's camera looks (overhead it sat 65 degrees above the eye line)
+	local dist, height, lead, hold = string.match(source,
+		"local EYE_DIST, EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = (%d+), (%d+), %d+, ([%d.]+), ([%d.]+)")
+	local up = if dist and height then math.deg(math.atan(tonumber(height) / tonumber(dist))) else 90
+	check("the storm eye stands in a player's view behind him and builds with the rear", up <= 25 and tonumber(height) >= 40
+		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%.1f deg, %s/%s/%s", up, tostring(height), tostring(lead), tostring(hold)))
 	check("the heavy bolt is the volley's first", string.find(source, "local heavy = e ~= nil and cue.Time <= e.First + 0.05", 1, true) ~= nil)
+	-- StormVanish (Wyrm chat, 11 Dec): he fades round his wing wrap and back in over a ramp from the arrival, never in one step
+	-- (shortcut: a source check, since this harness's RenderStepped never fires; the Play take is the proof)
+	local out, reveal = string.match(source, "local VANISH_OUT, VANISH_REVEAL = ([%d.]+), ([%d.]+)")
+	check("he fades with the wing wrap and back in over at least MinRamp", tonumber(out) and tonumber(out) >= 1.2 and tonumber(out) <= 1.5
+		and tonumber(reveal) and tonumber(reveal) >= 0.35
+		and string.find(source, "local k = smooth((now() - start) / VANISH_REVEAL)", 1, true) ~= nil
+		and string.find(source, "for p, before in opacity0 do if p.Parent then p.LocalTransparencyModifier = before end end", 1, true) == nil,
+		string.format("%s/%s", tostring(out), tostring(reveal)))
 end
 -- Studio draws a camera-facing beam with the glow disc as a lit rectangle round the disc (11 Dec): the thunder's glows are
 -- particles, and every strip stretches its image once rather than wrapping it every stud (the scorch read as a tiled square).
