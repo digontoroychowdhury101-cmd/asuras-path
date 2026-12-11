@@ -109,7 +109,7 @@ local function present(self: GameFeel, p: any, point: Vector3)
  if (kind=="Hit" or kind=="CounterHit") and attacker and not self.Presented[swing] then
   self.Presented[swing]={At=now,Attacker=p.Attacker}
   local data,clip=showing(self,attacker,p)
-  if data and clip>=data.ClipContact and clip<=data.ClipActiveEnd+RECOVERY_HOLD then self.Feedback:HitStop({attacker.Model},0.04) end
+  if data and clip>=data.ClipContact and clip<=data.ClipActiveEnd+RECOVERY_HOLD then self.Feedback:HitStop({attacker.Model},self.Feedback.Holds[kind]) end
   local own=self.State:Own()
   if data and own and own.Id==p.Attacker and not Comfort.reducedMotion() and not Comfort.reducedFlashes() then self.Camera:Impulse(along,0.1) end
  end
