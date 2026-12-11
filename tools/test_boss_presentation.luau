@@ -435,6 +435,14 @@ Kit.build(zhao, LOOKS.GeneralZhao, 1)
 check("a valid template binds, hides the rig and the costume but keeps the weapon", Skin.attach(zhao) and zhao:FindFirstChild("AsuraBossSkin")
 	and zhao.UpperTorso.Transparency == 1 and zhao.AsuraAttire.Lamellar0.Transparency == 1 and zhao.AsuraAttire.GuandaoHaft.Transparency == 0
 	and zhao:GetAttribute("AsuraSkinStatus") == "Template:AsuraBoss_GeneralZhao")
+template("AsuraBoss_SlumberingTitan_P1", full)
+local titan = actor("SlumberingTitan", "SlumberingTitan", 1)
+titan:SetAttribute("AsuraBody", "TitanSculpt") -- spawned with its sculpt body already, so the skin keeps it
+local titanOk = Skin.attach(titan)
+local sides = { [true] = 0, [false] = 0 }
+if titanOk then for _, p in titan.AsuraBossSkin:GetChildren() do if p:IsA("MeshPart") then sides[p.DoubleSided] += 1 end end end
+check("Cairn's skin draws back faces; other skins stay one-sided", titanOk and sides[true] == #full and sides[false] == 0
+	and zhao.AsuraBossSkin:FindFirstChildWhichIsA("MeshPart").DoubleSided ~= true)
 local bound = 0
 for _, p in zhao.AsuraBossSkin:GetChildren() do if p:FindFirstChildOfClass("WeldConstraint") and not p.CanCollide and not p.CanQuery then bound += 1 end end
 check("skin meshes are welded, non-colliding and non-querying", bound == #full and #full == 15)

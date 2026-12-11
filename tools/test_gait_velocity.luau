@@ -108,6 +108,8 @@ local cases = {
 	{ "chase 18, every 0.11 s +-25%, frames +-15%", { speed = 18, step = 0.11, stepJit = 0.25, frameJit = 0.15 } },
 	-- at 30 fps an arrival is seen up to a third of a window late: 15% there
 	{ "chase 18 at 30 fps, every 0.1 s", { speed = 18, step = 0.1, fps = 30, tol = 0.15 } },
+	-- Skarn's Orbit glide under load (Wyrm w29p, 11 Dec, measured only at 60 fps): flyers' teleport limit is 160
+	{ "flying 60 at 30 fps, every 0.1 s", { speed = 60, step = 0.1, fps = 30, tol = 0.15, limit = 160 } },
 	{ "walk 2.25, every 0.11 s", { speed = 2.25, step = 0.11 } },
 	{ "smooth 9.75 at 60 fps", { speed = 9.75, step = 0 } },
 	{ "smooth 18 at 144 fps", { speed = 18, step = 0, fps = 144 } },
