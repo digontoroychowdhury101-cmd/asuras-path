@@ -10,6 +10,7 @@ glTF's packed metallic-roughness map), and prints the GLB's size so a file over 
 import os
 import sys
 
+import bmesh
 import bpy
 import numpy as np
 
@@ -17,6 +18,16 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 OUT, STEM = os.path.abspath(argv[0]), argv[1]
 os.makedirs(OUT, exist_ok=True)
 LIMIT = 20 * 1024 * 1024
+
+bones = {b.name for o in bpy.data.objects if o.type == "ARMATURE" for b in o.data.bones}
+for o in (o for o in bpy.data.objects if o.type == "MESH"):
+    bm = bmesh.new(); bm.from_mesh(o.data)  # faceless leftovers (the Titan split's chunk 00 holds 329k) export nothing but
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")  # would add a neutral_bone joint
+    bm.to_mesh(o.data); bm.free()
+    gi = {g.index for g in o.vertex_groups if g.name in bones}
+    bare = sum(1 for v in o.data.vertices if not any(g.group in gi and g.weight > 0 for g in v.groups))
+    if bare:  # glTF would park these on a neutral_bone outside the skeleton, and no clip would move them (Hester P1, 11 Dec)
+        raise RuntimeError("%s has %d vertices with no bone weight; not exporting" % (o.name, bare))
 
 bpy.ops.object.select_all(action="DESELECT")
 for o in bpy.data.objects:
