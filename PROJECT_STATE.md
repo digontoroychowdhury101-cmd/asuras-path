@@ -1,3 +1,4 @@
+11 Dec 13:12 elevenlabs-sfx: raw takes for ThunderRoll, the storm eye and DrustPaw committed beside the earlier raw sets.
 11 Dec 13:10 elevenlabs-sfx: DrustPaw now a stone step (BambooPass is rock): 4 takes, 32 credits; agy picks stone a blind over the snow take. auditions/drustpaw; upload waits with CairnFootfall for the locomotion batch.
 - 2026-12-11 (Windows) Boss export guard: export_upload.py strips faceless leftover vertices (Titan's 329k in chunk 00), then refuses any face vertex without a bone weight, so glTF never adds a neutral_bone. tools/test_export_upload_guard.py in verify_all (SUCCESS). Next: Hester Death C stills, clip commit.
 11 Dec 12:55 elevenlabs-sfx: Skarn storm-eye sounds for the Thunder redo: EyeDrone b, EyeOpen a, EyeFall b (agy), in auditions/skarn_eye; 128 of 300 credits. Uploads held.
