@@ -16,7 +16,7 @@ end
 local function near(a: number, b: number, tolerance: number?): boolean return math.abs(a - b) <= (tolerance or 1e-6) end
 
 local now = 100
-local cues, entities, hits, areas, teleports, orbits = {}, {}, {}, {}, {}, {}
+local cues, entities, hits, areas, teleports, orbits, carries = {}, {}, {}, {}, {}, {}, {}
 local areaResult: { [number]: string } = {}
 local Characters = {
 	Now = function() return now end,
@@ -58,6 +58,7 @@ end }
 local Motion = {
 	cancel = function() end, clamp = function(_, v) return v end, begin = function() end, step = function() end,
 	approach = function(_, _, aim) return aim end,
+	carry = function(_, velocity) table.insert(carries, velocity) end, -- the Orbit dive leaves at the lap's speed (w29q)
 	orbit = function(id, center, radius, laps, speed, t) table.insert(orbits, { Center = center, Radius = radius, Laps = laps }); return t + 6 end,
 }
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, Instance = FakeInstance, script = { Parent = {
@@ -227,6 +228,7 @@ check("one lap around the court centre, high above the floor", lap and lap.Laps 
 run(now + 6.05)
 local dive = since("Telegraph", from, "dive")[1]
 check("after the lap he warns of a dive at the target", dive and near(dive.Data.x, 80) and near(dive.Data.z, 40))
+check("the dive leaves level at the lap's 60 studs/s", #carries == 1 and near(carries[1].Magnitude, 60, 1e-3) and near(carries[1].Y, 0))
 hitFrom = #hits + 1
 run(dive.Data.impact + 0.05)
 check("the dive hits the target it marked", hitsOn(P1, hitFrom) == 1)

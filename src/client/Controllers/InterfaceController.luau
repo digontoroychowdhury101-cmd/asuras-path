@@ -1300,7 +1300,10 @@ function Controller.OnCue(self: Interface, cue: Cue)
 	local sourceEntity = self.State:Get(cue.Source)
 	if isBossCue or (sourceEntity and sourceEntity.Model:GetAttribute("AsuraEncounter") == self.BossId and self.BossId ~= nil) then
 		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
-		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage") then
+		-- Skarn's StormVanish deals no damage, so it sends no Telegraph: its depart cue starts his authored clip (w29q, 11 Dec
+		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
+		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
+			or (cue.Kind == "BossTeleport" and data.stage == "depart")) then
 			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact)
 		end
 	end
