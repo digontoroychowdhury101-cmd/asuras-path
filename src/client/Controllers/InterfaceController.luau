@@ -448,7 +448,7 @@ local function buildBoss(gui: ScreenGui): (Frame, TextLabel, TextLabel, Frame, F
 	Forge.wash(frame, "Header", UDim2.fromOffset(-40, -6), UDim2.new(1, 80, 0, 64), 0.5)
 	-- The name in Garamond over the bar's left end, the phase on the right.
 	local title = label(frame, "", 22, Forge.TitleFont, IVORY, {
-		Position = UDim2.fromOffset(26, 0), Size = UDim2.new(0.7, -26, 0, 26), TextScaled = true,
+		Name = "BossName", Position = UDim2.fromOffset(26, 0), Size = UDim2.new(0.7, -26, 0, 26), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.55,
 	})
 	local phase = label(frame, "", 13, NUMBER_FONT, Forge.Color.Muted, {
@@ -1075,7 +1075,7 @@ function Controller.YieldToast(self: Interface)
 	local toastSize = toast.AbsoluteSize
 	local scale = toastSize.Y / math.max(HudLayout.Toast.Height, 1)
 	local current = toast.Position.Y.Offset + HudLayout.Toast.Bottom -- pixels already shifted, unscaled
-	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y)
+	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y, self.BossFrame.Visible)
 	if callout and callout.Parent == self.Gui and callout.Text ~= "" and callout.TextTransparency < 0.5 then
 		local calloutSize = callout.AbsoluteSize
 		local bottom = callout.AbsolutePosition.Y + (calloutSize.Y + textHeight(callout, calloutSize, self.CalloutBounds)) / 2

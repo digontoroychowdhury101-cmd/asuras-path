@@ -177,7 +177,9 @@ check("touch sizes the boss bar to the top band", bossBar.Size.X.Offset == math.
 check("touch: Respite blossom >= 44 pt, controls blossom hidden", 30 * mapScale.Scale * menu:FindFirstChild("TouchGrow").Scale >= 44 - 1e-6 and help.Visible == false and ui.TouchHud == true)
 device.Device = "Keyboard"; device.OnDeviceChanged("Keyboard")
 check("a keyboard restores the centred desktop stack", vitals.AnchorPoint.X == 0.5 and vitals.AnchorPoint.Y == 1
-	and vitals.Position.Y.Offset == -Layout.vitalsBottom(size.Y) and bossBar.Size.X.Scale == 0.5 and limit.MinSize.X == 300
+	and vitals.Position.Y.Offset == -Layout.vitalsBottom(size.Y) and limit.MinSize.X == 300
+	and bossBar.AnchorPoint.Y == 1 and bossBar.Position.Y.Scale == 1 and bossBar.Position.Y.Offset == -Layout.bossBottom(size.Y)
+	and bossBar.Size.X.Offset == math.floor(Layout.rect("Boss", size.X, size.Y).W) and bossBar.Size.Y.Offset == 96
 	and vitals:GetAttribute("AsuraScaleBase") == nil and help.Visible == true and menu:FindFirstChild("TouchGrow").Scale == 1 and ui.TouchHud == false)
 device.Device = "Touch"; device.OnDeviceChanged("Touch")
 placed:Destroy()

@@ -102,6 +102,10 @@ function Device.Place(self: any, touch: boolean)
 		else
 			frame.AnchorPoint, frame.Position, frame.Size = saved.AnchorPoint, saved.Position, saved.Size
 			if limit and saved.Min then limit.MinSize = saved.Min end
+			if name == "BossBar" then -- HudLayout.Regions.Boss: above the vitals, as wide as the action bar
+				frame.AnchorPoint, frame.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -Layout.bossBottom(size.Y))
+				frame.Size = UDim2.fromOffset(math.floor(Layout.rect("Boss", size.X, size.Y).W), saved.Size.Y.Offset)
+			end
 			if spec.Base then
 				frame.Position = UDim2.new(0.5, 0, 1, -Layout.vitalsBottom(size.Y))
 				frame:SetAttribute("AsuraScaleBase", nil)
