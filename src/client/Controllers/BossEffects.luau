@@ -64,12 +64,41 @@ local function spark(position: Vector3, color: Color3, size: Vector3, duration: 
 	Debris:AddItem(p, duration)
 	return p
 end
+-- Wave and warning bars fade out as they near the camera (orchestrator, 11 Dec): Cairn's wave top line crossed the play
+-- camera and filled the lower third with solid colour for two frames (+0.16 screen luminance within 1/3 s, cap 0.05).
+-- Every client fades against its own camera, so a second player's view and a camera inside the ring are covered alike.
+local NEAR_CLEAR, NEAR_FULL = 3, 14
+local bars: { [BasePart]: boolean } = {}
+local barStep: RBXScriptConnection? = nil
+-- The LocalTransparencyModifier for `bar` seen from `eye`: 1 (gone) within NEAR_CLEAR studs of its nearest point, 0 from
+-- NEAR_FULL out, eased between.
+function Effects.nearFade(bar: BasePart, eye: Vector3): number
+	local half = bar.Size / 2
+	local q = bar.CFrame:PointToObjectSpace(eye)
+	local nearest = Vector3.new(math.clamp(q.X, -half.X, half.X), math.clamp(q.Y, -half.Y, half.Y), math.clamp(q.Z, -half.Z, half.Z))
+	local k = math.clamp(((q - nearest).Magnitude - NEAR_CLEAR) / (NEAR_FULL - NEAR_CLEAR), 0, 1)
+	return 1 - k * k * (3 - 2 * k)
+end
+local function nearFade(p: BasePart)
+	bars[p] = true
+	if p.Destroying then p.Destroying:Connect(function() bars[p] = nil end) end
+	if barStep or not (Run and Run.RenderStepped) then return end -- the offline suites have no RunService
+	barStep = Run.RenderStepped:Connect(function()
+		local camera = workspace.CurrentCamera
+		if not next(bars) then
+			if barStep then barStep:Disconnect() end
+			barStep = nil
+		elseif camera then
+			local eye = camera.CFrame.Position
+			for bar in bars do bar.LocalTransparencyModifier = Effects.nearFade(bar, eye) end
+		end
+	end)
+end
 -- A travelling wave front: 32 bars leaving `origin` and running out to `radius` over `duration`. `from` (0..1) starts it
 -- part of the way out, for a wave whose cue arrived after it began. With `height` a second thin line runs at the hit band's
 -- top, so the wave reads as something a jump clears. Not a standing wall: in Studio (11 Dec) full-height bars read as flat
 -- neon slabs and lifted screen luminance 0.09-0.23 as they passed the camera, past the 0.05 cap.
--- shortcut: the top line still crosses a camera standing inside the hit band (peak +0.076 screen luminance, under the 1/3 s
--- rise cap); fade it near the camera when each boss's effect is redone.
+-- Each bar fades near the camera (nearFade): the top line crosses a camera standing inside the hit band.
 local function ring(origin: Vector3, radius: number, duration: number, color: Color3, name: string?, from: number?, height: number?)
 	local start = math.clamp(from or 0, 0, 1) * radius
 	for _, level in { 0, height } :: { number } do
@@ -79,6 +108,7 @@ local function ring(origin: Vector3, radius: number, duration: number, color: Co
 			local p = spark(origin + up + Vector3.new(math.cos(angle) * start, 0, math.sin(angle) * start), color, Vector3.new(1, 0.4, 1), duration + 0.2)
 			if name and level == 0 then p.Name = name end
 			p.CFrame *= CFrame.Angles(0, -angle, 0)
+			nearFade(p)
 			Tween:Create(p, TweenInfo.new(duration, Enum.EasingStyle.Linear), { Position = origin + up + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
 				Size = Vector3.new(1, 0.4, radius * math.pi / 16), Transparency = 0.8 }):Play()
 		end
@@ -99,6 +129,7 @@ local function boundary(origin: Vector3, radius: number, duration: number, color
 			if name and line[1] == 0 then p.Name = name end -- the floor line carries the tag (the Play probe counts it)
 			p.CFrame *= CFrame.Angles(0, -angle, 0)
 			p.Transparency = 1
+			nearFade(p)
 			Tween:Create(p, ease, { Transparency = 1 - Comfort.flash(line[3]) }):Play()
 		end
 	end
@@ -159,9 +190,11 @@ local function rock(scale: number): BasePart
 		end
 		local stone = p :: BasePart
 		stone.Name, stone.Anchored, stone.CanCollide, stone.CanQuery, stone.CanTouch = "HurlStone", true, false, false, false
-		-- grit and dust shed in flight, lit by the hall (smoke texture, never additive)
+		-- grit and dust shed in flight, lit by the hall (smoke texture, never additive); it leaves as pale sandstone the
+		-- sconces catch and settles to the floor's dust, so the dark stone has a lit wake (stone pair, 11 Dec)
 		local grit = Instance.new("ParticleEmitter")
-		grit.Name, grit.Texture, grit.Color, grit.LightInfluence, grit.LightEmission = "Grit", SMOKE, ColorSequence.new(DUST), 1, 0
+		grit.Name, grit.Texture, grit.Color, grit.LightInfluence, grit.LightEmission = "Grit", SMOKE,
+			ColorSequence.new(Color3.fromRGB(176, 146, 112), DUST), 1, 0
 		grit.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 3.6) })
 		grit.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
 		grit.Lifetime, grit.Rate, grit.Speed, grit.Drag = NumberRange.new(0.5, 0.9), 45, NumberRange.new(0), 2
@@ -293,6 +326,21 @@ local function hurl(owner: number, d: { [string]: any }, entity: any)
 	Effects.step(workspace:GetServerTimeNow())
 	-- a puff at release, so the dark stone has a lit edge against the hall before the wake builds (agy 11 Dec)
 	if grit then emit(grit, 10) end
+	-- and a few dim embers off the floor he tore it from, falling away under the stone (stone pair B, approved 11 Dec)
+	do
+		local holder = Instance.new("Part")
+		holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.Transparency = "HurlFlecks", true, false, false, false, 1
+		holder.Size, holder.CFrame, holder.Parent = Vector3.one, th.Stone.CFrame, workspace.CurrentCamera
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Color = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(Color3.fromRGB(255, 150, 80), Color3.fromRGB(120, 50, 20))
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.LightEmission, e.LightInfluence, e.Speed, e.SpreadAngle = 0.4, 0.3, NumberRange.new(6, 12), Vector2.new(60, 60)
+		e.Lifetime, e.Acceleration, e.Drag, e.Rate, e.Enabled = NumberRange.new(0.5, 0.9), Vector3.new(0, -30, 0), 1.5, 0, false
+		e.Parent = holder
+		emit(e, 8)
+		Debris:AddItem(holder, 1.2)
+	end
 	local beat = (Run :: any).RenderStepped
 	if not stepper and beat and #throws > 0 then
 		stepper = beat:Connect(function() Effects.step(workspace:GetServerTimeNow()) end)

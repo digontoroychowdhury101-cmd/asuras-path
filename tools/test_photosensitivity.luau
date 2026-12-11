@@ -1955,6 +1955,48 @@ end)
 
 check("Z-01 no scheduled callback raised", #errors == 0, table.concat(errors, " | "))
 
+-------------------------------------------------------------------------------------------------
+-- Boss wave and warning bars fade near the camera (orchestrator, 11 Dec): Cairn's wave top line crossed the play camera
+-- and filled the lower third with solid colour for two frames, +0.16 screen luminance within 1/3 s (cap 0.05).
+-------------------------------------------------------------------------------------------------
+section("Boss wave bars fade near the camera", function()
+	local EffectsScene = require("./boss_effects_scene")
+	local h = EffectsScene.new()
+	local V3 = roblox.Vector3
+	local origin = V3.new(10, 0, 20)
+	h.cue("BossHazard", { kind = "Shockwave", move = "WorldTremor", radius = 60, speed = 30, start = 0, repeats = 1,
+		x = origin.X, y = origin.Y, z = origin.Z, element = "Earth" }, 0)
+	local top, floor = {}, {}
+	for _, part in h.Camera:GetChildren() do
+		if part:IsA("BasePart") then table.insert(if part.Position.Y > origin.Y + 1 then top else floor, part) end
+	end
+	check("the wave draws a floor line and a hit-band top line", #top == 32 and #floor == 32, string.format("%d/%d", #top, #floor))
+	local Effects = h.Effects
+	-- a camera inside the ring at the start: every bar leaves from the boss, so all of them sit on that camera
+	local inside = origin + V3.new(0, top[1].Position.Y - origin.Y, 0)
+	local hidden = 0
+	for _, bar in top do if Effects.nearFade(bar, inside) >= 1 - EPS then hidden += 1 end end
+	check("a camera inside the ring at the start sees none of the top line's bars", hidden == 32, hidden)
+	-- mid-flight: the band crossing a player's camera (any client's: the fade reads only the eye it is given)
+	local bar = top[1]
+	bar.CFrame = roblox.CFrame.new(origin + V3.new(30, bar.Position.Y - origin.Y, 0))
+	bar.Size = V3.new(1, 0.4, 30 * math.pi / 16)
+	check("a bar the camera stands in is gone", Effects.nearFade(bar, bar.Position) >= 1 - EPS)
+	check("a bar 2 studs off is still gone", Effects.nearFade(bar, bar.Position + V3.new(2.4, 0, 0)) >= 1 - EPS)
+	local half = Effects.nearFade(bar, bar.Position + V3.new(8.5, 0, 0))
+	check("a bar 8.5 studs off is half faded", half > 0.3 and half < 0.7, half)
+	check("a bar 20 studs off is drawn in full", Effects.nearFade(bar, bar.Position + V3.new(20, 0, 0)) <= EPS)
+	-- eased: no two eye positions 0.5 studs apart differ by more than an eased step (no cut at the edges)
+	local worst = 0
+	for x = 0, 20, 0.5 do
+		worst = math.max(worst, math.abs(Effects.nearFade(bar, bar.Position + V3.new(x + 0.5, 0, 0)) - Effects.nearFade(bar, bar.Position + V3.new(x, 0, 0))))
+	end
+	check("the fade has no step", worst < 0.08, worst)
+	local source = fs.readFile("src/client/Controllers/BossEffects.luau")
+	local _, uses = string.gsub(source, "\n%s*nearFade%(p%)", "")
+	check("both the travelling wave and the held warning register their bars", uses == 2, uses)
+end)
+
 print(string.format("photosensitivity: %d passed, %d failed (static model; rendered luminance unmeasured in Studio)", passed, failed))
 if failed > 0 then
 	error("photosensitivity regression failed")

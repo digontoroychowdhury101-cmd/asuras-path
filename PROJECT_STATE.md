@@ -1,3 +1,5 @@
+11 Dec 13:32 styl-vfx: Shockwave bars now fade near the camera (BossEffects nearFade, ring and boundary; test_photosensitivity checks it), so a wave sweeping the camera no longer flashes. Hurl stone B: sandstone grit plus ember flecks. verify_all passed. Next: Play proof of the fade in a Cairn slot once Studio can film.
+
 11 Dec 13:12 elevenlabs-sfx: raw takes for ThunderRoll, the storm eye and DrustPaw committed beside the earlier raw sets.
 11 Dec 13:10 elevenlabs-sfx: DrustPaw now a stone step (BambooPass is rock): 4 takes, 32 credits; agy picks stone a blind over the snow take. auditions/drustpaw; upload waits with CairnFootfall for the locomotion batch.
 - 2026-12-11 (Windows) Boss export guard: export_upload.py strips faceless leftover vertices (Titan's 329k in chunk 00), then refuses any face vertex without a bone weight, so glTF never adds a neutral_bone. tools/test_export_upload_guard.py in verify_all (SUCCESS). Next: Hester Death C stills, clip commit.
