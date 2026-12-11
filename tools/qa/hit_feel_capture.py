@@ -8,7 +8,7 @@ after. Studio must have window focus. Evidence type: seeded Studio diagnostic.
 Before reading a contact sheet, check a zoomed, brightened crop of the fighters: at night from behind the player is a
 small unlit silhouette whose body hides the sword arm, and a full swing read as static on 11 Dec.
 
-    python tools/qa/hit_feel_capture.py <studio_id> inject | launch | status | go | result OUT.json | release | remove
+    python tools/qa/hit_feel_capture.py <studio_id> inject [GAP_STUDS, default 4.5] | launch | status | go | result OUT.json | release | remove
 """
 from __future__ import annotations
 import sys
@@ -28,7 +28,7 @@ def long_string(text: str) -> str:
     return f'[{"=" * level}[\n{text}]{"=" * level}]'
 
 
-def inject_code() -> str:
+def inject_code(gap: float) -> str:
     def src(name: str) -> str:
         return long_string((QA / name).read_text(encoding="utf-8"))
     return f'''local RS = game:GetService("ReplicatedStorage")
@@ -43,6 +43,7 @@ end
 for _, key in {{ "HitFeelQA_Go", "HitFeelQA_Status", "HitFeelQA_EndNow", "HitFeelQA_Result" }} do RS:SetAttribute(key, nil) end
 put(SSS, "ModuleScript", "QA_SiteWait", {src("SiteWait.luau")})
 put(SSS, "Script", "QA_HitFeel", {src("HitFeelCapture.server.luau")})
+SSS.QA_HitFeel:SetAttribute("Gap", {gap})
 put(SPS, "LocalScript", "QA_HitFeelClient", {src("HitFeelCapture.client.luau")})
 return "injected"'''
 
@@ -76,7 +77,7 @@ def main() -> int:
     sid, op, arg = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else None)
     rs = 'game:GetService("ReplicatedStorage")'
     if op == "inject":
-        ok, out = run(sid, inject_code())
+        ok, out = run(sid, inject_code(float(arg) if arg else 4.5))
     elif op == "launch":
         ok, out = run(sid, LAUNCH)
     elif op == "remove":
