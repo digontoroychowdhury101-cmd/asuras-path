@@ -904,3 +904,23 @@ These are three new acts in the eye's second pass, asked for by styl-vfx. Times 
   - EyeOpen: smooth the jump at 0.65 s and give it a 0.15–0.25 s tail.
   - EyeFall: take 2–3 dB off 100–300 Hz after 0.5 s, and add a little 2–4 kHz dust grit.
 - **Upload:** held with the Skarn storm batch until the creator says yes. These sounds have no ids, so they stay silent in game.
+
+## 25. DrustPaw on stone (11 Dec 2026)
+
+Drust fights in BambooPass on a Pillar court. CampaignTerrain puts rock under leafy grass there, and snow only above 96 studs, so the snow paw from §15 is on the wrong ground. The Orchestrator approved 4 stone takes for 32 credits, outside the Skarn allowance. Brief: one heavy padded paw set down on worn stone, low weight first, then a short dry claw click; no snow, no grit.
+
+- **Cut and level:** set `drustpaw` in `scripts/process_auditions.py` writes `auditions/drustpaw/`. Every take keeps its single step, 0.50 to 0.54 s, levelled to -24.0 LUFS momentary max.
+- **Blind test:** agy heard the four stone takes and snow take a under neutral names. Snow a was raised 0.9 dB to match the stone set's level.
+
+| Rank | Take | agy hears |
+|---|---|---|
+| 1 | **stone a** | Heavy padded weight on bare stone, then a tight dry claw click about 60 ms later, with almost no tail. Stays crisp at 3–7 steps a second. Strong sub-bass may boom a little when two paws stack. |
+| 2 | stone c | Very heavy thud. The click is weak and late, and a scuff at 220–320 ms would spill into the next step. |
+| 3 | stone b | The sharpest claw click, but a double thump that sounds like a stutter, and a gritty tail. |
+| 4 | stone d | Softer and hollower, with a wide "da-dum" and a gritty tail. |
+| 5 | snow a | Snow or gravel crunch, no claw click: against the brief. |
+
+- **Pick:** `DrustPaw` = `auditions/drustpaw/steps/Drust_PawStone_a_s1.ogg`, 0.50 s, one step.
+- **Was:** stone b on measurement. It has the clearest thud-then-click attacks (22, 106 and 220 ms), but the ear hears those as a double step.
+- **Fallback:** snow a stays the fallback only if Drust's court turns out to be snow.
+- **Upload:** waits for the Drust locomotion batch, so the creator hears the steps on clips that have Footfall markers. That ask carries DrustPaw and CairnFootfall together.
