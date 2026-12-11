@@ -1302,9 +1302,11 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
 		-- Skarn's StormVanish deals no damage, so it sends no Telegraph: its depart cue starts his authored clip (w29q, 11 Dec
 		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
+		-- His Orbit's lap sends no Telegraph either: its start cue defers the clip onto the lap's end, so the dive Telegraph that
+		-- follows lands the strike contact (w29s: taken as the first contact, the strike pose came 2.5 s after he landed).
 		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
-			or (cue.Kind == "BossTeleport" and data.stage == "depart")) then
-			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact)
+			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
+			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact or data.finish)
 		end
 	end
 	if cue.Kind == "AltarRest" and cue.Source == own then
