@@ -6,15 +6,17 @@ local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.E
 local PlaybackScale = require(script.Parent.PlaybackScale)
 local Feedback = {}
 Feedback.__index = Feedback
+-- Hit-freeze profile B (orchestrator 11 Dec): the one table of hold lengths; GameFeel's authored contact hold reads it too.
 local HITSTOP: { [string]: number } = {
-	Hit = 0.04,
-	Armored = 0.04,
-	CounterHit = 0.07,
+	Hit = 0.05,
+	Armored = 0.05,
+	CounterHit = 0.067,
 	DeflectSpark = 0.05,
-	GuardBreak = 0.06,
-	StanceBreak = 0.07,
-	Deathblow = 0.08,
+	GuardBreak = 0.083,
+	StanceBreak = 0.083,
+	Deathblow = 0.1,
 }
+Feedback.Holds = HITSTOP
 local DUPLICATE_CUE = 0.03 -- one contact can raise several events; between the same two bodies they are one stop
 local WEIGHT: { [string]: number } = {
 	Hit = 0.18,
