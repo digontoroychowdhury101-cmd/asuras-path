@@ -864,3 +864,15 @@ agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's bli
 `Skarn_WingBeatA` (take a) and `Skarn_WingSweepWhoosh` (a_phone, kept after the Studio check) are unchanged.
 
 **Needs regenerating** (after the creator's answer; about 3 credits a second): Skarn Roar, Drust RoarWake b and Call b (neither is picked), Cairn Footfall b and FootfallRun b (not picked), and WuVanish a (replaced by b). Only the Roar matters; the rest are spare takes.
+
+## 23. Skarn_ThunderRoll, for styl-vfx's Descending Thunder redo (11 Dec 2026)
+
+This is the tail after the volley's seventh bolt, as the storm eye collapses. It starts 0.15 s after the last strike and plays once from the eye, about 46 studs above the court. It must start soft, already rolling, with no crack (the bolts carry those), swell for about the first third, then die away.
+
+- **Generated:** 4 takes for 32 credits, out of the Orchestrator's 300-credit allowance for the Thunder redo. They came back 25 s long, because the length setting didn't take.
+- **Cut:** `scripts/thunderroll_cut.py` takes a 2.45 s window from each, then shapes it: 30 Hz high-pass, a 60 ms entry, a 1.6 s die-away, -18 LUFS with the peak at or below -3 dBFS. Output is in `auditions/skarn_thunder/`. Takes a, b and d come out at -20 to -19.5 LUFS because the peak cap holds them down.
+- **Pick: b** (`skarn_thunderroll_b.ogg`, 20,389 B, 2.45 s). It is agy's first pick, and the only one it heard as soft, already rolling, swelling, then receding like distant mountain thunder, with no click or abrupt cut-off.
+- **Was c** on measurement: it swells the most, 13 dB in the first 0.4 s. agy hears that surge as too sudden, with a roar of rushing air that leans toward an explosion. c is the alternate.
+- **Last two:** agy finds a too smooth, a sub-rumble near an engine hum that would sink under the rain. d starts with a noisy burst, carries rain-like hiss, and wobbles.
+- **agy's ideas to push b further, not done:** a touch of 40–70 Hz sub, a dark valley reflection, or a longer secondary roll if the window can grow 0.8–1.2 s.
+- **Upload:** held with the Skarn storm batch until the creator says yes. `Skarn_ThunderRoll` has no id yet, so it stays silent in game.

@@ -317,6 +317,15 @@ check(string.format("each thunder strike draws its ring tell, body, sleeve, core
 	strikesDrawn >= 1 and names.ThunderSleeve == strikesDrawn and names.ThunderCore == strikesDrawn and names.ThunderRay == nil
 		and (names.ThunderTell or 0) >= strikesDrawn and names.ThunderAsh == strikesDrawn and names.BoltHalo == nil
 		and names.SkyLight == strikesDrawn and (names.SkyLamp or 0) >= strikesDrawn and (names.BoltCore or 0) >= 16)
+-- The eye fits his clip (Wyrm chat, 11 Dec): clear of his raised wings, opening with the rear, and the heavy bolt is the
+-- first, on the player's spot, called by the roar (the circle round it carries the rhythm).
+do
+	local source = require("@lune/fs").readFile("src/client/Controllers/WyrmEffects.luau")
+	local height, lead, hold = string.match(source, "local EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = (%d+), %d+, ([%d.]+), ([%d.]+)")
+	check("the storm eye sits clear of his raised wings and builds with the rear", tonumber(height) and tonumber(height) >= 50
+		and tonumber(lead) == 0.25 and tonumber(hold) == 0.2, string.format("%s/%s/%s", tostring(height), tostring(lead), tostring(hold)))
+	check("the heavy bolt is the volley's first", string.find(source, "local heavy = e ~= nil and cue.Time <= e.First + 0.05", 1, true) ~= nil)
+end
 -- Studio draws a camera-facing beam with the glow disc as a lit rectangle round the disc (11 Dec): the thunder's glows are
 -- particles, and every strip stretches its image once rather than wrapping it every stud (the scorch read as a tiled square).
 local facingGlow, wrapped = 0, 0

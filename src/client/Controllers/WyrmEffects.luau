@@ -541,9 +541,12 @@ end
 -- payoff (the core draws in over the last quarter second); one payoff (all seven bolts fall out of the eye); and a changed
 -- world after (the eye collapses, rain sheets down, the light comes back slowly). Its colours, moon, cards and length are
 -- not copied. The volley lands its first bolt on the target, then six round it, 32 and 56 out (BossAttackService).
-local EYE_HEIGHT, EYE_RADIUS, EYE_HOLD, EYE_AFTER = 46, 72, 0.25, 2.6
+-- Fitted to his clip (Wyrm chat, 11 Dec): he rears 0.25-1.0 s after the Telegraph (wings full at 1.0, about 40 studs up),
+-- roars at 1.15 and the first bolt lands at 1.2. The eye opens with the rear, peaks with the wings, holds for the roar,
+-- and sits 64 studs up, clear of his raised wings, as a sky event.
+local EYE_HEIGHT, EYE_RADIUS, EYE_LEAD, EYE_HOLD, EYE_AFTER = 64, 72, 0.25, 0.2, 2.6
 local VOLLEY = 6 * 0.24 -- first bolt to last (BossAttackCatalog DescendingThunder: Count 7, Interval 0.24)
-local eye: { Centre: Vector3, Last: number }? = nil
+local eye: { Centre: Vector3, First: number, Last: number }? = nil
 local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 	local first = cue.Data.impact
 	if type(first) ~= "number" then return end
@@ -555,7 +558,7 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 	local centre = at + lean + UP * EYE_HEIGHT
 	local root = group(cue, "ThunderEye", centre, ends, track)
 	if not root then return end
-	local record = { Centre = centre, Last = last }
+	local record = { Centre = centre, First = first, Last = last }
 	eye = record
 	root.Destroying:Connect(function() if eye == record then eye = nil end end)
 	-- the wall: eight emitters round a ring that turns, their smoke locked to it so the whole mass wheels
@@ -621,7 +624,7 @@ local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
 		local t = now()
 		local dt = math.max(t - before, 0)
 		before = t
-		local build = smooth((t - cue.Time) / math.max(first - EYE_HOLD - cue.Time, 0.3))
+		local build = smooth((t - cue.Time - EYE_LEAD) / math.max(first - EYE_HOLD - cue.Time - EYE_LEAD, 0.3))
 		local held = if t < first then smooth((t - first + EYE_HOLD) / EYE_HOLD) else 0
 		local after = smooth((t - last - 0.2) / 0.9)
 		turn += dt * (0.12 + 0.35 * build + 0.7 * after)
@@ -746,8 +749,9 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 		local under = if e and Vector3.new(e.Centre.X - at.X, 0, e.Centre.Z - at.Z).Magnitude < 160 then e.Centre else nil
 		local top = if under then Vector3.new(under.X + (at.X - under.X) * 0.35, under.Y - 4, under.Z + (at.Z - under.Z) * 0.35)
 			else at + Vector3.new(5, 115, -3)
-		local final = e ~= nil and cue.Time >= e.Last - 0.05
-		strikeBolt = bolt(root, top, at, math.floor(at.X * 17 + at.Z * 13), if final then 4.6 else 3.2, if final then 0.34 else 0.24)
+		-- the payoff is the first bolt, on the player's own spot, called by his roar; the circle round it carries the rhythm
+		local heavy = e ~= nil and cue.Time <= e.First + 0.05
+		strikeBolt = bolt(root, top, at, math.floor(at.X * 17 + at.Z * 13), if heavy then 4.6 else 3.2, if heavy then 0.34 else 0.24)
 		sound("Skarn_BoltStrike", at)
 	end
 	animate(root, cue.Time, ends, function()
