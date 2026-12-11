@@ -45,6 +45,11 @@ local ok, err = xpcall(function()
 	local Coliseum = require(S.ColosseumService)
 	local list = Players:GetPlayers(); table.sort(list, function(a, b) return a.UserId < b.UserId end)
 	local A, B = list[1], list[2]
+	-- Terrain builds in Studio's process for the first minutes of a Play (clients at 8-11 fps, perf-lag 11 Dec): no timing before it is done.
+	local perf, buildFrom = game.ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Perf", 60), workspace:GetServerTimeNow()
+	local built = perf ~= nil and untilTrue(function() local t = perf:GetAttribute("TerrainTotal") or 0
+		return t > 0 and (perf:GetAttribute("TerrainDone") or 0) >= t end, 600)
+	check(built, "terrain built before any timed row (Perf TerrainDone = TerrainTotal)", { seconds = math.floor(workspace:GetServerTimeNow() - buildFrom) })
 	local handshake = untilTrue(function() return ready[A.UserId] and ready[B.UserId] end, 300)
 	local booted = handshake and ready[A.UserId].ok == true and ready[B.UserId].ok == true
 	check(booted, "two real clients booted (each reported AsuraClientReady, not a timeout)", { A = handshake and ready[A.UserId].ok, B = handshake and ready[B.UserId].ok })
