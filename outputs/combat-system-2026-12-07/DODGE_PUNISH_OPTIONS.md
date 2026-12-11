@@ -56,8 +56,17 @@ None of the 12 videos from 10 Dec shows a dodge or a punish after a dodge:
 
 The only forward travel into a strike is in 05, the magic pathway: the caster vanishes and reappears "3-5 studs forward along the facing" before the thrust (section 1 of that document, beat 2). That is a spell, but it is the closest support for A's forward carry. No video bears on B or C.
 
-## 5. Not checked
+## 5. The rerun's answer (PW1, 11 Dec 11:03)
 
-- The live cause of "not started". The rerun is queued.
+The tightened two-client duel (30c54dd7, every-frame detection, the Light's own intent record by seq) settles the cause:
+- B's dash ended `1:Executed:Dash:3216`; the Light pressed straight after it ended `2:Executed:Jian_L1:3224`.
+- The server tick is 1/60 s (`CombatSettings` TickSeconds), so the Light started 8 ticks, 0.133 s, after the dash: the dash's cancel point (0.22 s × CancelFraction 0.6 = 0.132 s).
+- B was 0.033 s into Dashing at the cue. The Light was charged and swung, and whiffed: B stood 5.2 studs from A after moving 0.6 studs, and A was in Recovery.
+
+So C's fix is already the behaviour: a Light pressed during a dash waits for the cancel point, starts, is charged and whiffs honestly. C needs no code. The earlier "not started" came from the old harness polling every 0.1 s on os.clock, which can miss a Light active for about 33 ms (Codex). Option A goes to the creator as the orchestrator ruled, with the recorded before and after of a sideways dodge and a dodge through. That recording is not taken yet.
+
+## 6. Not checked
+
+- The rerun is one try. The geometry table predicts the same result for every sideways dodge, but only one was measured.
 - Whether a light pressed facing away after a dodge through swings at the pressed aim or at the body's facing. Settle turns are capped at 60° (`CombatSettings` SettleMaxTurn).
 - Roll (11 studs, cancel at 216 ms) gets the same treatment but has not been measured.
