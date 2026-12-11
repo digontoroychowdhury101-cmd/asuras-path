@@ -260,6 +260,11 @@ def weights(obj, bones, role, roles):
             allow[:, j] &= gw[:, 0] < MID_X + SIDE_X
     be = edges[body[edges[:, 0]] & body[edges[:, 1]]]
     allow &= geodesic_region(gw, be, D, allow, skin, by)
+    # a vertex the masks cut off from every bone kept no weight and exported on glTF's neutral_bone, outside the Root
+    # (Hester P1, 19 back-waist vertices, found 11 Dec): let it follow its nearest bone instead
+    lost = ~allow.any(1)
+    allow[lost, D[lost].argmin(1)] = True
+    print("UNREACHED %d welded vertices -> nearest bone" % int(lost.sum()))
     Ws = np.where(allow, 1.0 / np.maximum(D, 0.01) ** POWER, 0.0)
     Ws /= np.maximum(Ws.sum(1, keepdims=True), 1e-12)
     u, v = both_ways(be)

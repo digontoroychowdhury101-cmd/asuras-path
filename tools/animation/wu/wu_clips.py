@@ -344,6 +344,45 @@ def wrists(sharp):
     return 1.4 if sharp else 1.0
 
 
+# Each travel loop's own beat, as (bone, degrees, phase in beats, axis 0 pitch / 1 roll / 2 yaw). The census (11 Dec) found
+# ten loops a phase that never moved the hips or the free arm (her rest pose holds that hand by her face); one shared sway
+# would clear it while every direction read the same (orchestrator), so each motion leads from its own part of the body.
+# Forward: the hips drive, the chest and the free arm follow, the head counters last so her gaze stays level.
+FORWARD_BEAT = (("Hips", 2.8, 0.0, 0), ("Spine1", 3, 0.06, 0), ("Spine2", 4, 0.12, 0), ("Neck", -2, 0.18, 0), ("Head", -4, 0.24, 0),
+                ("L_UpperArm", 7, 0.2, 0), ("L_Forearm", 7, 0.26, 0), ("L_Hand", 8, 0.32, 0), ("R_Hand", 6, 0.28, 0))
+
+
+def strafe_beat(s):
+    # the hips shift and roll into the travel side, the chest after them, the head counter-rolls, the free arm trails
+    return (("Hips", 3 * s, 0.0, 1), ("Spine1", 2 * s, 0.06, 1), ("Spine2", 3 * s, 0.12, 1), ("Neck", -2 * s, 0.2, 1),
+            ("Head", -3 * s, 0.26, 1), ("L_UpperArm", 6 * s, 0.35, 1), ("L_Forearm", 6, 0.42, 0), ("L_Hand", 7, 0.5, 0),
+            ("R_Hand", 5 * s, 0.4, 1))
+
+
+def turn_beat(s):
+    # on the yaw axis, the head first, then the chest, the hips last; the free arm swings out behind the turn
+    return (("Head", 5 * s, 0.0, 2), ("Neck", 3 * s, 0.05, 2), ("Spine2", 3 * s, 0.1, 2), ("Spine1", 2 * s, 0.15, 2),
+            ("Hips", 3 * s, 0.2, 2), ("L_UpperArm", 4, 0.3, 0), ("L_Forearm", 5, 0.36, 0), ("L_Hand", 5, 0.42, 0),
+            ("R_Hand", 4, 0.3, 0))
+
+
+# backward: the weight sinks back into the hips on each beat and the arms reach forward against it
+BACK_BEAT = (("Hips", -3, 0.0, 0), ("Spine1", -2, 0.06, 0), ("Spine2", -3, 0.12, 0), ("Neck", 2, 0.2, 0), ("Head", 3, 0.26, 0),
+             ("L_UpperArm", -6, 0.08, 0), ("L_Forearm", -6, 0.14, 0), ("L_Hand", -6, 0.2, 0), ("R_Hand", -4, 0.12, 0))
+# the guard: one slow breath a loop; the chest lifts first, the warding arm steadies against it
+GUARD_BREATH = (("Spine2", -3, 0.0, 0), ("Spine1", -2, 0.04, 0), ("Hips", -2, 0.08, 0), ("Neck", 1.5, 0.1, 0), ("Head", 2, 0.14, 0),
+                ("L_UpperArm", -3, 0.1, 0), ("L_Forearm", -3, 0.14, 0), ("L_Hand", -3, 0.18, 0), ("R_Hand", 2, 0.2, 0))
+
+
+def beat_overlay(out, body, L, beats, amp, rows=FORWARD_BEAT):
+    """Lay a loop's beat (`rows`) over its held pose; `beats` per loop keeps the seam closed, `amp` scales the rows. The
+    staff arm's shoulder and elbow stay put: they drag P2's fused robe past wu_split_staff's cut."""
+    beat = L / beats
+    for b, a, ph, axis in rows:
+        out[b] = T(*flutter(body.get(b, Z3), a * amp, beat, L, phase=ph, axis=axis, step=beat / 8))
+    return out
+
+
 def drift_forward(fast, sharp):
     L = 2.0 if fast else 3.0
     lean = 14 if fast else 6
@@ -363,9 +402,17 @@ def drift_forward(fast, sharp):
     out["Collar"] = T(*flutter((4, 0, 0), 1.5, period, L))
     # the chest pitches with the float, once a loop, the head countering it so her gaze stays level (critique, 11 Dec: the
     # loop read as a held pose at fight distance)
-    out["Spine2"] = T(*flutter(body["Spine2"], 4 if fast else 2.5, L, L, phase=0.25, step=L / 8))
-    out["Head"] = T(*flutter(body["Head"], -3 if fast else -2, L, L, phase=0.3, step=L / 8))
-    return out, bob(0.05 if fast else 0.03, L), L
+    if not fast:
+        return beat_overlay(out, body, L, 2, 0.7), bob(0.03, L), L
+    # The run gets a drive beat the eye can find, twice a loop (round 2 still read as one held lean, 11 Dec), and her float
+    # rises and surges on each drive.
+    beat = L / 2
+    body["Hips"] = (12, 0, 0)  # 12 +- 2.8 stays inside the hips' 15 degree limit
+    beat_overlay(out, body, L, 2, 1.0)
+    w = 2 * math.pi / beat
+    root = T(*[(round(i * beat / 8, 4), 0, -0.02 * math.sin(w * i * beat / 8), 0.035 * (1 - math.cos(w * i * beat / 8)), "io")
+               for i in range(17)])
+    return out, root, L
 
 
 def drift_side(left, sharp):
@@ -386,7 +433,7 @@ def drift_side(left, sharp):
     out.update(crown(6, 4, L / 4, L))
     for b in ("CrownString_%02d" % i for i in range(1, 6)):
         out[b] = [(t, (v[0], 10 * s, v[2]), e) for t, v, e in out[b]]
-    return out, bob(0.012, L), L
+    return beat_overlay(out, body, L, 2, 1.0, strafe_beat(s)), bob(0.012, L), L
 
 
 def drift_back(sharp):
@@ -402,7 +449,7 @@ def drift_back(sharp):
     out.update(hem_trail(-10, 0, 2.5, L / 4, L))  # the hem swings ahead of her
     out.update(sleeves(-8, 3, L / 4, L))
     out.update(crown(-10, 4, L / 4, L))
-    return out, bob(0.012, L), L
+    return beat_overlay(out, body, L, 2, 1.0, BACK_BEAT), bob(0.012, L), L
 
 
 def turn_in_place(left, sharp):
@@ -417,7 +464,7 @@ def turn_in_place(left, sharp):
     for side, w in HEM:
         for i, d in enumerate((1.0, 0.55, 0.4), start=1):
             out["%s%d" % (side, i)] = T((0, 0, -6 * s * d, -5 * s * d), (0.6, 0, -7 * s * d, -6 * s * d), (L, 0, -6 * s * d, -5 * s * d))
-    return out, None, L
+    return beat_overlay(out, body, L, 2, 1.0, turn_beat(s)), None, L
 
 
 def guard(sharp):
@@ -429,7 +476,7 @@ def guard(sharp):
             "R_UpperArm": (-4, 6, 0), "R_Forearm": (-10, 0, 0), "R_Hand": (14, -6, 0)}  # the wrist keeps the staff upright
     out = {b: T((0, *v), (L / 2, v[0] * 1.04, v[1], v[2]), (L, *v)) for b, v in body.items()}
     out.update(hem_trail(-3, 0, 1.5, L / 2, L))
-    return out, bob(0.008, L), L
+    return beat_overlay(out, body, L, 1, 1.0, GUARD_BREATH), bob(0.008, L), L
 
 
 def guard_hit(sharp):
@@ -439,7 +486,9 @@ def guard_hit(sharp):
     base = {b: tr[0][1] for b, tr in g.items() if not b.startswith("Robe")}
     out = {}
     for b, v in base.items():
-        hit = {"L_Hand": (v[0] - 10 * k, v[1], v[2]), "L_Forearm": (v[0] + 10, v[1], v[2]), "L_UpperArm": (v[0] + 8, v[1], v[2]),
+        hit = {"L_Hand": (v[0] - 8 * k, v[1], v[2]),  # 8: the breath already bends the wrist (P2 peaked 36 at 10, limit 35)
+                "L_Forearm": (v[0] + 10, v[1], v[2]), "L_UpperArm": (v[0] + 8, v[1], v[2]),
+               "Hips": (v[0] - 4, v[1], v[2]), "Spine1": (v[0] - 2, v[1], v[2]),  # the blow reaches her hips (census, 11 Dec)
                "Spine2": (v[0] - 3, v[1], v[2]), "Neck": (v[0] - 3, v[1], v[2]), "Head": (v[0] - 5, v[1], v[2])}.get(b, v)
         out[b] = T((0, *v), (0.08, *hit, "o"), (0.4, *v))
     for side, w in HEM:
@@ -506,11 +555,13 @@ def teleport_gather(sharp, idle0):
     k = wrists(sharp)
     V = GATHER_VANISH
     # the hands lead: they draw in to her chest (0-0.2), then open up and out, palms outward, as if parting a curtain
-    draw = {"L_UpperArm": (-16, -4, 0), "L_Forearm": (-34, 0, 0), "L_Hand": (-10 * k, 0, 8 * k),
+    # the free hand draws to her chest and opens out to the side at shoulder height, never up across her face (agy, 11 Dec:
+    # it crossed her face and crown); poses solved for hand position (chest, then beside her at shoulder height)
+    draw = {"L_Clavicle": (20, 12, 0), "L_UpperArm": (3, 15, -1), "L_Forearm": (-2, -3, -38), "L_Hand": (-10 * k, 0, 8 * k),
             "R_UpperArm": (-8, 2, 0), "R_Forearm": (-14, 0, 0), "R_Hand": (22, -2, -6 * k),  # the wrist keeps the staff upright
             # she curls in over the drawn hands (deeper 11 Dec: the gather read as a still pose)
             "Spine2": (9, 0, 0), "Spine1": (5, 0, 0), "Neck": (5, 0, 0), "Head": (10, 0, 0), "Hips": (4, 0, 0)}
-    open_ = {"L_UpperArm": (-20, -26, 0), "L_Forearm": (-8, 0, 0), "L_Hand": (12 * k, 0, -10 * k),
+    open_ = {"L_Clavicle": (0, 0, 0), "L_UpperArm": (0, 1, 17), "L_Forearm": (8, 38, -4), "L_Hand": (12 * k, 0, -10 * k),
              "R_UpperArm": (-8, 14, 0), "R_Forearm": (-4, 0, 0), "R_Hand": (12, -14, 8 * k),
              "Spine2": (-12, 0, 0), "Spine1": (-6, 0, 0), "Neck": (-6, 0, 0), "Head": (-14, 0, 0), "Hips": (-5, 0, 0)}
     out = {}
@@ -533,7 +584,7 @@ def teleport_arrive(sharp, idle0):
     # frame 0 is the arrival: her body still travelling backward, hands still open from the gather, the hem and the strings
     # swung forward; the momentum runs out by 0.25, she overshoots a little forward, and settles into her idle by 1.0
     arrive = {"Hips": (-12, 0, 0), "Spine1": (-7, 0, 0), "Spine2": (-8, 0, 0), "Neck": (6, 0, 0), "Head": (10, 0, 0),
-              "L_UpperArm": (-16, -20, 0), "L_Forearm": (-10, 0, 0), "L_Hand": (10 * k, 0, -8 * k),
+              "L_UpperArm": (0, 1, 17), "L_Forearm": (8, 38, -4), "L_Hand": (10 * k, 0, -8 * k),  # the gather's open hand
               "R_UpperArm": (-12, 16, 0), "R_Forearm": (-8, 0, 0), "R_Hand": (20, -16, 6 * k)}  # the wrist keeps the staff upright
     over = {"Hips": (5, 0, 0), "Spine1": (3, 0, 0), "Spine2": (4, 0, 0), "Neck": (-3, 0, 0), "Head": (-5, 0, 0),
             "L_UpperArm": (-8, -6, 0), "L_Forearm": (-10, 0, 0), "L_Hand": (-4 * k, 0, 4 * k),
@@ -573,8 +624,10 @@ def hit_light(side, sharp, idle0):
     k = wrists(sharp)
     jolt = {"Hips": (11 * px, 10 * py, 0), "Spine1": (6 * px, 5 * py, 0), "Spine2": (11 * px, 8 * py, 0),
             "Neck": (7 * px, 5 * py, 0), "Head": (17 * px, 10 * py, 0),
-            # the hands fly up and out from the blow, wrists last
-            "L_UpperArm": (-16 if side != "Back" else 8, -10, 0), "R_UpperArm": (-10 if side != "Back" else 5, 8, 0),
+            # the hands fly out from the blow, wrists last; the free hand goes out and back at shoulder height, never up across
+            # her face (agy, 11 Dec)
+            "L_UpperArm": (3, 1, 15) if side != "Back" else (8, -10, 0), "R_UpperArm": (-10 if side != "Back" else 5, 8, 0),
+            "L_Forearm": (2, 38, -4) if side != "Back" else (12, 0, 0),  # from behind, the elbow opens as the arm flies forward
             "L_Hand": (14 * k, 0, 0), "R_Hand": (8 * k, 0, 0)}
     out = {}
     for b in set(jolt) | set(idle0):
@@ -633,43 +686,66 @@ def deathblow_victim(sharp, idle0):
     return out, root, 2.2
 
 
+# Death C (orchestrator, 11 Dec): she is spent and sags onto her staff. A (one deep held bow) read as the "bowed hover"
+# both reviewers failed and its fold split the back cloth into shards; B (a root topple) read as a toppled statue.
+# DEATH_LEAN is the deepest torso lean whose back cloth stays whole, from the fold-limit sweep (11 Dec, rig renders at
+# close range): forward pitch shards the upper-back cloth from about 4/4.5/5.5 (Hips/Spine1/Spine2), clean at 2/2.25/2.75;
+# the roll toward her staff side stays clean to -6/-7/-8 and flaps from -9/-10.5/-12. Keys sit at 0.9 of those so the
+# 2.2 s give (x1.12) stays inside. The neck and head carry the rest of the slump.
+DEATH_FOLD = 0.9
+DEATH_STAFF = 0.66
+DEATH_LEAN = {"Hips": (2, -6, 0), "Spine1": (2.25, -7, 0), "Spine2": (2.75, -8, 0)}
+
+
 def death(sharp, idle0):
-    # "There. Do you see them?" She looks up, chin first, then the shoulders follow (as at "Still dark."); the float fails
-    # slowly under her, the robe pools outward as she sinks, the staff hand lowers and the other stays raised. It burns away from
-    # Rules.DeathFadeAt (2.6 s).
-    look_up = {"Head": (-18, 0, 0), "Neck": (-8, 0, 0)}
-    shoulders = {"Spine2": (-8, 0, 0), "Spine1": (-4, 0, 0), "Hips": (-2, 0, 0)}
-    # then the life goes out of her (11 Dec, agy and Codex: "she never falls"): the head drops from the stars into a bow and
-    # she falls low onto the pooled robe. The body stays as it is: any spine bend from these values, or a tip of the whole
-    # body from the Root (the robe and sleeves hang against it), stretches P2's fused sleeve-to-robe triangles past
-    # wu_split_staff's 1014 cut (11 Dec, measured 1018-1034)
-    bow = {"Head": (22, 0, 4), "Neck": (12, 0, 0), "Spine2": (-8, 0, 0), "Spine1": (-4, 0, 0), "Hips": (-2, 0, 0)}
-    # the staff hand lowers with the staff upright
-    # (any lower and phase 2's sleeve drags fused robe triangles: wu_split_staff's P2 cut grows past 1014)
-    # the left hand stays raised toward what she sees: lowering it at any angle tried folds that sleeve into shelves at her
-    # back (Death variants V5, V7-V9, 11 Dec); only the staff hand comes down
-    hands = {"R_UpperArm": (8, -22, 0), "R_Forearm": (8, 0, 0), "R_Hand": (-16, 22, 0)}
+    # 0-0.25 the hit: the body recoils and the head snaps back (anticipation). 0.35-0.9 the strings go: she drops the
+    # 0.115 of her hover (0.44 studs) onto her hem, the free hand falls limp at the wrist and swings once. Her weight goes
+    # onto the staff: the torso leans forward and toward it in overlap (hips, spine, then neck), the staff wrist counters
+    # the lean so the staff stays near upright (wrist only: the staff arm's shoulder and elbow drag P2's fused robe past
+    # wu_split_staff's 1014 cut). The head falls last toward the staff hand with a late loll, one small give at 2.2,
+    # and Rules.DeathFadeAt (2.6) takes her.
+    k = wrists(sharp)
+    recoil = {"Hips": (-4, 0, 0), "Spine1": (-4, 0, 0), "Spine2": (-5, 0, 0), "Neck": (-6, 0, 0), "Head": (-12, 0, 0)}
+    lean = {b: tuple(DEATH_FOLD * x for x in v) for b, v in DEATH_LEAN.items()}
+    lean.update({"Neck": (12, -4, 0), "Head": (22, -12, -6)})
+    start = {"Hips": 0.4, "Spine1": 0.48, "Spine2": 0.56, "Neck": 0.7, "Head": 0.95}  # overlap: hips, spine, then the head
+    land = {"Hips": 1.15, "Spine1": 1.25, "Spine2": 1.35, "Neck": 1.55, "Head": 1.75}
+    # Only the wrist falls: the arm-drop sweep (11 Dec, close back renders) found any shoulder or elbow drop drags the
+    # back-left robe, which carries 0.3-0.9 of the arm's weight (a hairline from 5% of a hang to her side in P1, the stepped
+    # shard from 15%; forward or across the staff side drag it as much). The wrist alone stays clean in both phases.
+    arm = {"L_Hand": (23 * k, 0, 0)}
+    tot = [sum(lean[b][i] for b in DEATH_LEAN) for i in range(2)]
+    # the wrist counters the lean (DEATH_STAFF of it), so the staff stays near upright and its foot comes down to the stone
+    staff = {"R_Hand": (-DEATH_STAFF * tot[0], -DEATH_STAFF * tot[1], 0)}
     out = {}
-    for b in set(look_up) | set(shoulders) | set(hands) | set(idle0):
+    for b in set(recoil) | set(arm) | set(staff) | set(idle0):
         z = idle0.get(b, Z3)
-        if b in look_up:
-            out[b] = T((0, *z), (0.5, *look_up[b], "io"), (1.15, *look_up[b]), (2.3, *bow[b], "i"), (3.0, *bow[b]))
-        elif b in shoulders:
-            out[b] = T((0, *z), (0.35, *z), (1.0, *shoulders[b], "io"), (1.3, *shoulders[b]), (2.4, *bow[b], "i"), (3.0, *bow[b]))
-        elif b in hands:
-            out[b] = T((0, *z), (0.8, *z), (1.8, *hands[b], "io"), (3.0, *hands[b]))
+        if b in arm:  # the hand gives a little with the body, holds, then goes slack after the head lands: last to die
+            a = arm[b]
+            out[b] = T((0, *z), (0.35, *z), (1.0, *[0.35 * x for x in a], "io"), (1.95, *[0.35 * x for x in a]),
+                       (2.2, *[1.05 * x for x in a], "i"), (2.4, *[0.97 * x for x in a], "o"), (2.6, *a, "io"), (3.0, *a))
+        elif b in staff:
+            s = staff[b]
+            out[b] = T((0, *z), (0.4, *z), (1.35, *s, "io"), (2.1, *s), (2.35, *[1.12 * x for x in s], "io"), (3.0, *[1.12 * x for x in s]))
+        elif b in recoil:
+            r, l = recoil[b], lean[b]
+            give = tuple(1.12 * x for x in l)
+            out[b] = T((0, *z), (0.12, *r, "o"), (start[b], *z, "io"), (land[b], *l, "i"),
+                       (land[b] + 0.2, *[0.93 * x for x in l], "o"), (land[b] + 0.4, *l, "io"),
+                       (2.1, *l), (2.35, *give, "io"), (3.0, *give))
         else:
             out[b] = T((0, *z), (3.0, *z))
-    # 14 per tier stacked the hem's layers into flat slabs in the side view (critique, 10 Dec); any back tilt folds the
-    # back panel into shelves at her waist (side render, 10 Dec), so the back hangs and only front and sides pool
-    for side, (x, y) in {"RobeFront": (-7, 0), "RobeLeft": (0, -7), "RobeRight": (0, 7)}.items():
-        for i, d in enumerate((1.0, 0.55, 0.4), start=1):  # the hem pools outward as she settles onto it
-            out["%s%d" % (side, i)] = T((0, 0, 0, 0), (1.0, 0, 0, 0), (2.6, x * d, y * d, 0, "io"), (3.0, x * d, y * d, 0))
-    for i in range(1, 6):
-        out["CrownString_%02d" % i] = T((0, 0, 0, 0), (0.6, 6, 0, 0, "io"), (3.0, 4, 0, 0))
-    # a small lift as she sees them, then the drop, slow then heavy (ease in), low onto the pool before the burn at 2.6
-    root = T((0, 0, 0, 0), (0.5, 0, 0, 0.02, "io"), (1.2, 0, 0, 0.02), (2.5, 0, -0.03, -0.6, "i"), (3.0, 0, -0.03, -0.6))
+    for side, (x, y) in {"RobeFront": (-6, 0), "RobeLeft": (0, -6), "RobeRight": (0, 6)}.items():
+        for i, d in enumerate((1.0, 0.55, 0.4), start=1):  # the hem pools as she lands on it; the back panel hangs
+            out["%s%d" % (side, i)] = T((0, 0, 0, 0), (0.7, 0, 0, 0), (1.2, x * d, y * d, 0, "io"), (3.0, x * d, y * d, 0))
+    for i in range(1, 6):  # the crown strings follow the head last, toward the staff side
+        out["CrownString_%02d" % i] = T((0, 0, 0, 0), (0.12, -6, 0, 0, "o"), (1.0, 0, 0, 0, "io"), (1.95, 8, -6, 0, "io"),
+                                        (2.45, 10, -8, 0, "io"), (3.0, 9, -7, 0))
+    # she hovers 0.47 studs (3.84 studs a rig unit at scale 1.2): 0.115 lands the hem on the stone (skinned check, 11 Dec)
+    root = T((0, 0, 0, 0), (0.12, 0, 0.01, 0.01, "o"), (0.35, 0, 0, 0.005, "io"), (0.9, 0, -0.02, -0.112, "i"),
+             (1.05, 0, -0.02, -0.102, "o"), (1.25, 0, -0.02, -0.112, "io"), (3.0, 0, -0.02, -0.112))
     return out, root, 3.0
+
 
 def clip_specs(phase=1):
     idle = idle_tracks()

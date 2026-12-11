@@ -13,10 +13,10 @@
    "priority": "Action"
   },
   "SovereignWu_P1_Death": {
-   "bones": 38,
+   "bones": 36,
    "clip": "Death",
    "contacts": [],
-   "keyframes": 34,
+   "keyframes": 47,
    "length": 3.0,
    "loop": false,
    "phase": 1,
@@ -46,14 +46,14 @@
    "bones": 40,
    "clip": "GuardLoop",
    "contacts": [],
-   "keyframes": 24,
+   "keyframes": 49,
    "length": 2.0,
    "loop": true,
    "phase": 1,
    "priority": "Movement"
   },
   "SovereignWu_P1_HitLightBack": {
-   "bones": 37,
+   "bones": 38,
    "clip": "HitLightBack",
    "contacts": [],
    "keyframes": 13,
@@ -63,7 +63,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P1_HitLightFront": {
-   "bones": 37,
+   "bones": 38,
    "clip": "HitLightFront",
    "contacts": [],
    "keyframes": 13,
@@ -73,7 +73,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P1_HitLightLeft": {
-   "bones": 37,
+   "bones": 38,
    "clip": "HitLightLeft",
    "contacts": [],
    "keyframes": 13,
@@ -83,7 +83,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P1_HitLightRight": {
-   "bones": 37,
+   "bones": 38,
    "clip": "HitLightRight",
    "contacts": [],
    "keyframes": 13,
@@ -157,20 +157,20 @@
    "priority": "Action"
   },
   "SovereignWu_P1_StrafeLeft": {
-   "bones": 36,
+   "bones": 38,
    "clip": "StrafeLeft",
    "contacts": [],
-   "keyframes": 79,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 1,
    "priority": "Movement"
   },
   "SovereignWu_P1_StrafeRight": {
-   "bones": 36,
+   "bones": 39,
    "clip": "StrafeRight",
    "contacts": [],
-   "keyframes": 79,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 1,
@@ -209,7 +209,7 @@
    "priority": "Action"
   },
   "SovereignWu_P1_TeleportGather": {
-   "bones": 39,
+   "bones": 40,
    "clip": "TeleportGather",
    "contacts": [],
    "keyframes": 19,
@@ -229,30 +229,30 @@
    "priority": "Action"
   },
   "SovereignWu_P1_TurnLeft": {
-   "bones": 23,
+   "bones": 28,
    "clip": "TurnLeft",
    "contacts": [],
-   "keyframes": 25,
+   "keyframes": 63,
    "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement"
   },
   "SovereignWu_P1_TurnRight": {
-   "bones": 23,
+   "bones": 29,
    "clip": "TurnRight",
    "contacts": [],
-   "keyframes": 25,
+   "keyframes": 63,
    "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement"
   },
   "SovereignWu_P1_WalkBackward": {
-   "bones": 37,
+   "bones": 39,
    "clip": "WalkBackward",
    "contacts": [],
-   "keyframes": 77,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 1,
@@ -262,7 +262,7 @@
    "bones": 39,
    "clip": "WalkForward",
    "contacts": [],
-   "keyframes": 81,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 1,
@@ -281,10 +281,10 @@
    "priority": "Action"
   },
   "SovereignWu_P2_Death": {
-   "bones": 42,
+   "bones": 40,
    "clip": "Death",
    "contacts": [],
-   "keyframes": 29,
+   "keyframes": 44,
    "length": 3.0,
    "loop": false,
    "phase": 2,
@@ -314,14 +314,14 @@
    "bones": 44,
    "clip": "GuardLoop",
    "contacts": [],
-   "keyframes": 22,
+   "keyframes": 47,
    "length": 2.0,
    "loop": true,
    "phase": 2,
    "priority": "Movement"
   },
   "SovereignWu_P2_HitLightBack": {
-   "bones": 41,
+   "bones": 42,
    "clip": "HitLightBack",
    "contacts": [],
    "keyframes": 13,
@@ -331,7 +331,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightFront": {
-   "bones": 41,
+   "bones": 42,
    "clip": "HitLightFront",
    "contacts": [],
    "keyframes": 13,
@@ -341,7 +341,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightLeft": {
-   "bones": 41,
+   "bones": 42,
    "clip": "HitLightLeft",
    "contacts": [],
    "keyframes": 13,
@@ -351,7 +351,7 @@
    "priority": "Action2"
   },
   "SovereignWu_P2_HitLightRight": {
-   "bones": 41,
+   "bones": 42,
    "clip": "HitLightRight",
    "contacts": [],
    "keyframes": 13,
@@ -425,20 +425,20 @@
    "priority": "Action"
   },
   "SovereignWu_P2_StrafeLeft": {
-   "bones": 40,
+   "bones": 42,
    "clip": "StrafeLeft",
    "contacts": [],
-   "keyframes": 76,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 2,
    "priority": "Movement"
   },
   "SovereignWu_P2_StrafeRight": {
-   "bones": 40,
+   "bones": 43,
    "clip": "StrafeRight",
    "contacts": [],
-   "keyframes": 79,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 2,
@@ -477,7 +477,7 @@
    "priority": "Action"
   },
   "SovereignWu_P2_TeleportGather": {
-   "bones": 43,
+   "bones": 44,
    "clip": "TeleportGather",
    "contacts": [],
    "keyframes": 19,
@@ -497,30 +497,30 @@
    "priority": "Action"
   },
   "SovereignWu_P2_TurnLeft": {
-   "bones": 32,
+   "bones": 37,
    "clip": "TurnLeft",
    "contacts": [],
-   "keyframes": 21,
+   "keyframes": 63,
    "length": 2.4,
    "loop": true,
    "phase": 2,
    "priority": "Movement"
   },
   "SovereignWu_P2_TurnRight": {
-   "bones": 32,
+   "bones": 38,
    "clip": "TurnRight",
    "contacts": [],
-   "keyframes": 21,
+   "keyframes": 63,
    "length": 2.4,
    "loop": true,
    "phase": 2,
    "priority": "Movement"
   },
   "SovereignWu_P2_WalkBackward": {
-   "bones": 41,
+   "bones": 43,
    "clip": "WalkBackward",
    "contacts": [],
-   "keyframes": 74,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 2,
@@ -530,7 +530,7 @@
    "bones": 43,
    "clip": "WalkForward",
    "contacts": [],
-   "keyframes": 77,
+   "keyframes": 91,
    "length": 3.0,
    "loop": true,
    "phase": 2,

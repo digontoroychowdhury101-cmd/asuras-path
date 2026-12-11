@@ -28,13 +28,15 @@ TIMES = {
     "BloodflameRitual": [1.2, 2.36, 2.5, 2.75, 3.2],
     "Transform": [0.5, 1.2, 1.44, 1.54] if PHASE == 1 else [0.0, 0.36, 0.8, 1.26],  # the P2 clip starts at the reveal
     # travel and the blink (10 Dec): each also gets a side view, where her lean and the trailing hem read
-    "WalkForward": [0.0, 0.75, 1.5], "RunForward": [0.0, 0.5, 1.0], "WalkBackward": [0.0, 1.5],
-    "StrafeLeft": [0.0, 1.5], "StrafeRight": [0.0, 1.5], "TurnLeft": [0.0, 0.1, 0.2, 0.3], "TurnRight": [0.0, 0.6],
-    "GuardLoop": [0.0], "GuardHit": [0.0, 0.08, 0.4],
+    "WalkForward": [0.0, 0.4, 0.75, 1.1], "RunForward": [0.0, 0.25, 0.5, 0.75],  # one drive beat (11 Dec)
+    "WalkBackward": [0.0, 0.375, 0.75],
+    "StrafeLeft": [0.0, 0.375, 0.75], "StrafeRight": [0.0, 0.375, 0.75], "TurnLeft": [0.0, 0.3, 0.6],  # a quarter beat apart (11 Dec)
+    "TurnRight": [0.0, 0.6],
+    "GuardLoop": [0.0, 0.5, 1.0], "GuardHit": [0.0, 0.08, 0.4],
     "Takeoff": [0.0, 0.2, 0.36, 0.55], "Land": [0.0, 0.18, 0.5, 0.9],
     "TeleportGather": [0.0, 0.2, 0.5], "TeleportArrive": [0.0, 0.25, 0.5, 1.0],
-    "HitLightFront": [0.07, 0.2], "HitLightLeft": [0.07, 0.2, 0.4], "PostureBreak": [0.12, 0.5, 1.0],
-    "DeathblowVictim": [0.36, 1.4, 2.2], "Death": [0.5, 1.8, 3.0],
+    "HitLightFront": [0.07, 0.2], "HitLightBack": [0.07, 0.2], "HitLightLeft": [0.07, 0.2, 0.4], "PostureBreak": [0.12, 0.5, 1.0],
+    "DeathblowVictim": [0.36, 1.4, 2.2], "Death": [0.0, 0.12, 0.6, 1.0, 1.4, 1.85, 2.35]  # (11 Dec)
 }
 SIDE = {"WalkForward", "RunForward", "WalkBackward", "Takeoff", "Land", "TeleportGather", "TeleportArrive", "GuardHit",
         "HitLightFront", "HitLightLeft", "PostureBreak", "DeathblowVictim", "Death"}
