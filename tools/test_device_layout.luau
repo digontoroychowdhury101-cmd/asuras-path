@@ -154,6 +154,8 @@ local vitals = frame("Vitals", Shim.Vector2.new(0.5, 1), Shim.UDim2.new(0.5, 0, 
 Shim.Instance.new("UIScale").Parent = vitals
 local bossBar = frame("BossBar", Shim.Vector2.new(0.5, 0), Shim.UDim2.new(0.5, 0, 0, 74), Shim.UDim2.new(0.5, 0, 0, 96))
 local limit = Shim.Instance.new("UISizeConstraint"); limit.MinSize = Shim.Vector2.new(300, 96); limit.Parent = bossBar
+local plate = Shim.Instance.new("Frame"); plate.Name = "Header"; plate.Parent = bossBar
+local bossName = Shim.Instance.new("TextLabel"); bossName.TextStrokeTransparency = 0.55; bossName.Parent = bossBar
 frame("ObjectiveTracker", Shim.Vector2.new(1, 0), Shim.UDim2.new(1, -20, 0, 64), Shim.UDim2.fromOffset(360, 92))
 local map = frame("Minimap", Shim.Vector2.new(0, 0), Shim.UDim2.fromOffset(20, 66), Shim.UDim2.fromOffset(190, 190))
 local mapScale = Shim.Instance.new("UIScale"); mapScale.Scale = 0.82 * 0.7; mapScale.Parent = map
@@ -178,10 +180,15 @@ check("touch: Respite blossom >= 44 pt, controls blossom hidden", 30 * mapScale.
 device.Device = "Keyboard"; device.OnDeviceChanged("Keyboard")
 check("a keyboard restores the centred desktop stack", vitals.AnchorPoint.X == 0.5 and vitals.AnchorPoint.Y == 1
 	and vitals.Position.Y.Offset == -Layout.vitalsBottom(size.Y) and limit.MinSize.X == 300
-	and bossBar.AnchorPoint.Y == 1 and bossBar.Position.Y.Scale == 1 and bossBar.Position.Y.Offset == -Layout.bossBottom(size.Y)
+	and bossBar.AnchorPoint.Y == 1 and bossBar.Position.Y.Scale == 1 and bossBar.Position.Y.Offset == -Layout.bossBottom(size.Y) + 96 - Layout.Regions.Boss.Size[2]
 	and bossBar.Size.X.Offset == math.floor(Layout.rect("Boss", size.X, size.Y).W) and bossBar.Size.Y.Offset == 96
 	and vitals:GetAttribute("AsuraScaleBase") == nil and help.Visible == true and menu:FindFirstChild("TouchGrow").Scale == 1 and ui.TouchHud == false)
+check("desktop boss bar draws no backing plate; its text keeps a stroke", plate.Visible == false and bossName.TextStrokeTransparency <= 0.35)
+bossBar:SetAttribute("AsuraBossDepth", 110); placed:Apply()
+check("the Twins strip lifts the frame so its rows end above the vitals", bossBar.Position.Y.Offset == -Layout.bossBottom(size.Y) + 96 - 110)
+bossBar:SetAttribute("AsuraBossDepth", nil); placed:Apply()
 device.Device = "Touch"; device.OnDeviceChanged("Touch")
+check("touch keeps the backing plate", plate.Visible == true)
 placed:Destroy()
 check("Destroy restores desktop placement and the device hook", vitals.AnchorPoint.Y == 1 and device.OnDeviceChanged == nil)
 

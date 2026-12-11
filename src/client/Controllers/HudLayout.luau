@@ -43,8 +43,9 @@ Layout.Regions.ActionBar.MinScale = Layout.ActionBarMinScale
 Layout.Regions.Compass ={ Anchor = { 0.5, 0 }, At = { 0.5, 0 }, Offset = { 0, 8 }, Size = { 520, 60 }, Base = 0, WidthScale = 0.36, MinWidth = 240, MaxWidth = 520 }
 -- Desktop boss block (w29q, 11 Dec 2026): centred above the vitals and as wide as the action bar, since on the top
 -- strip it sat on the horizon, over the boss. Touch keeps its top band (Layout.touch; mobile work is deferred).
-Layout.Regions.Boss = { Anchor = { 0.5, 1 }, At = { 0.5, 1 }, Offset = { 0, 0 }, Size = { 472, 96 }, Base = 0 }
-Layout.BossGap = 16
+-- Size is the drawn stack (name row, bar, posture line), not the 96 px frame; the Twins strip reaches lower (DuoBars).
+Layout.Regions.Boss = { Anchor = { 0.5, 1 }, At = { 0.5, 1 }, Offset = { 0, 0 }, Size = { 472, 66 }, Base = 0 }
+Layout.BossGap = 8 -- the HUD's smallest step (toast and its slots)
 
 -- The general toast (InterfaceController): centred above the action bar, as wide as the band left
 -- between two side columns (the training card is 360 wide at 20 from the edge), wrapping to two lines.

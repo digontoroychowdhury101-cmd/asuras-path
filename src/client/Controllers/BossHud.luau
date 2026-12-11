@@ -13,7 +13,7 @@ function Hud.decorate(frame: Frame, title: string, phases: number)
 	local name = frame:FindFirstChild("BossName") :: TextLabel?
 	local x = 26 + (if name then TextService:GetTextSize(name.Text, name.TextSize, name.Font, Vector2.new(1e4, 1e4)).X + 14 else 0)
 	Kit.label(frame, title, 15, Enum.Font.Garamond, Kit.Palette.Muted, { Name = "HonoraryTitle", Position = UDim2.fromOffset(x, 6),
-		Size = UDim2.new(0.7, -x, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextStrokeTransparency = 0.7 })
+		Size = UDim2.new(0.7, -x, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextStrokeTransparency = 0.35 })
 	local track = frame:FindFirstChild("Health") :: Frame
 	for _, child in track:GetChildren() do if string.sub(child.Name, 1, 7) == "Segment" then child:Destroy() end end
 	local segments: { Frame } = {}

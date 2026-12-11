@@ -59,6 +59,7 @@ local function setReplaced(view: View, visible: boolean)
 		local child = view.Frame:FindFirstChild(name)
 		if child and child:IsA("GuiObject") then child.Visible = visible end
 	end
+	view.Frame:SetAttribute("AsuraBossDepth", if visible then nil else 110) -- member rows and the lock hint end at 110 (DeviceLayout)
 end
 
 function Duo.clear(view: View)
