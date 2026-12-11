@@ -117,7 +117,8 @@ Rules.Locomotion = table.freeze({
 	-- tools/animation/titan/titan_clips.py: the bake's ground speed under his planted balls (rig units/s x 3.2 studs)
 	SlumberingTitan = table.freeze({ WalkForward = 1.056, RunForward = 1.984, WalkBackward = 0.768, StrafeLeft = 0.64, StrafeRight = 0.64 }),
 	-- tools/animation/baize/baize_clips.py: the bake's ground speed under his planted paws, a walk and a gallop; his second form's gaits bake to the same rates
-	VenerableBaize = table.freeze({ WalkForward = 1.5, RunForward = 6.5, WalkBackward = 1.1, StrafeLeft = 1.2, StrafeRight = 1.2 }),
+	-- Drust's rig measures 5.5 studs per unit in Studio, not the bake's assumed 5.0 (t8paw, 11 Dec): the bake's rates x 1.1
+	VenerableBaize = table.freeze({ WalkForward = 1.65, RunForward = 7.15, WalkBackward = 1.21, StrafeLeft = 1.32, StrafeRight = 1.32 }),
 	-- Wu floats: she has no feet to plant, so these only pace her cloth (Wu session's clips, 10 Dec 2026). At scale 1.2 her
 	-- drift plays at 1 near 9.6 studs/s and her fast glide near 15.6.
 	SovereignWu = table.freeze({ WalkForward = 8, RunForward = 13, WalkBackward = 8, StrafeLeft = 8, StrafeRight = 8 }),

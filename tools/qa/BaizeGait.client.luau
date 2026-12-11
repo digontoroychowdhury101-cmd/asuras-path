@@ -5,7 +5,7 @@
 -- ReplicatedStorage attribute BaizeGaitQA_Stage; on "Finish" it reports per stage:
 --   paws   per toe bone, its plants: runs of frames in which the toe stands within `band` studs of its own resting
 --          clearance (the idle stage's median). Ends of each run are dropped, as FootPlants does. Per plant: slide (ground-
---          plane distance from first to last kept frame), drift (largest distance from the first), sink (drop below the first
+--          plane distance from first to last kept frame), drift (largest distance from the first), sink (drop below its resting
 --          height) and clearMin (lowest clearance over the terrain; below 0 is inside it). Body motion is not required, so
 --          this also reads the turn in place and the pounce's standing frames.
 --   fore, hind  FootPlants.summarize over the fore pair (L/R_ForeToes) and the hind pair (L/R_HindToes), walk and run only,
@@ -127,6 +127,7 @@ local function sample(args)
 	end
 
 	local frames = {}
+	local pounceCurve, curveLast = {}, -1
 	local clips, playing = {}, {} -- [stage][key] = sampled frames
 	local stageTimes, lastStage = {}, nil
 	local t0 = os.clock()
@@ -150,7 +151,19 @@ local function sample(args)
 			local pos = b.TransformedWorldCFrame.Position
 			f.p[i] = { x = pos.X, y = pos.Y, z = pos.Z, c = clearance(pos) }
 		end
+		if label == "idle" and found.Root then f.rb = found.Root.TransformedWorldCFrame.Position end
 		table.insert(frames, f)
+		if label == "pounce" and animator then
+			local now = workspace:GetServerTimeNow()
+			if now - curveLast >= 1 / 30 then
+				curveLast = now
+				local tp, w = nil, nil
+				for _, track in animator:GetPlayingAnimationTracks() do
+					if string.find(trackKey(track), "MeteorPounce", 1, true) then tp, w = track.TimePosition, track.WeightCurrent end
+				end
+				table.insert(pounceCurve, { math.round(now * 1000) / 1000, if tp then round(tp, 3) else nil, if w then round(w, 2) else nil })
+			end
+		end
 		if n % 3 == 0 then
 			if n % 30 == 0 then mapIds() end
 			clips[label] = clips[label] or {}
@@ -215,9 +228,17 @@ local function sample(args)
 						body += flatDist(fr.bx, fr.bz, pr.bx, pr.bz)
 					end
 				end
+				-- along: the slide's signed share of the body's own move over the plant (+ the paw went with the body,
+				-- - against it): a steady sign across plants is a clip rate that does not match the gait speed
+				local bdx, bdz = last.bx - first.bx, last.bz - first.bz
+				local bodyNet = math.sqrt(bdx * bdx + bdz * bdz)
 				table.insert(out, { toe = TOES[i], first = run[2], last = run[#run - 1], frames = #run - 2,
-					slide = flatDist(pz.x, pz.z, p0.x, p0.z), drift = drift, sink = p0.y - low,
-					clearMin = if clearMin < math.huge then clearMin else nil, body = body })
+					-- sink: how far the paw goes below its own resting clearance. Measured from the plant's first frame it
+					-- read the end of the descent through the contact band as sink (0.19 to 0.24 against a true 0.03, 11 Dec)
+					slide = flatDist(pz.x, pz.z, p0.x, p0.z), drift = drift,
+					sink = if clearMin < math.huge then math.max(0, base - clearMin) else p0.y - low,
+					clearMin = if clearMin < math.huge then clearMin else nil, body = body,
+					along = if bodyNet > 0.05 then ((pz.x - p0.x) * bdx + (pz.z - p0.z) * bdz) / (bodyNet * bodyNet) else nil })
 			end
 			run = {}
 		end
@@ -231,15 +252,17 @@ local function sample(args)
 
 	-- one paw's plants -> summary; and the worst paw of a set
 	local function summarize(list)
-		local slides, drifts, sink, clearMin = {}, {}, nil, nil
+		local slides, drifts, sink, clearMin, alongs = {}, {}, nil, nil, {}
 		for _, p in list do
+			if p.along then table.insert(alongs, p.along) end
 			table.insert(slides, p.slide)
 			table.insert(drifts, p.drift)
 			sink = if sink then math.max(sink, p.sink) else p.sink
 			if p.clearMin then clearMin = if clearMin then math.min(clearMin, p.clearMin) else p.clearMin end
 		end
 		return { plants = #list, slideMedian = round(quantile(slides, 0.5)), slideP90 = round(quantile(slides, 0.9)),
-			slideMax = round(quantile(slides, 1)), driftP90 = round(quantile(drifts, 0.9)), sinkMax = round(sink), clearMin = round(clearMin) }
+			slideMax = round(quantile(slides, 1)), driftP90 = round(quantile(drifts, 0.9)), sinkMax = round(sink), clearMin = round(clearMin),
+			alongMedian = if #alongs > 0 then round(quantile(alongs, 0.5), 3) else nil }
 	end
 	local function worstOf(byToe)
 		local w = { plants = 0 }
@@ -370,6 +393,27 @@ local function sample(args)
 		end
 	end
 	local pivot = if pn > 0 then { x = round(px / pn, 2), z = round(pz / pn, 2) } else nil
+	-- idlePaws: each toe's mean idle position in the root's frame (studs, +z ahead), and rootBone the same for the rig's
+	-- Root bone: fitted against the clip's idle footing they give studs per rig unit and the clip's turn pivot
+	local idlePaws, rootBone = {}, nil
+	for i, name in TOES do
+		local sx, sz, sn = 0, 0, 0
+		for _, f in frames do
+			if f.s == "idle" then
+				local l = f.cf:PointToObjectSpace(Vector3.new(f.p[i].x, f.p[i].y, f.p[i].z))
+				sx += l.X; sz -= l.Z; sn += 1
+			end
+		end
+		if sn > 0 then idlePaws[name] = { x = round(sx / sn, 3), z = round(sz / sn, 3) } end
+	end
+	local rx, ry, rz, rn = 0, 0, 0, 0
+	for _, f in frames do
+		if f.rb then
+			local l = f.cf:PointToObjectSpace(f.rb)
+			rx += l.X; ry += l.Y; rz -= l.Z; rn += 1
+		end
+	end
+	if rn > 0 then rootBone = { x = round(rx / rn, 3), y = round(ry / rn, 3), z = round(rz / rn, 3), scale = round(model:GetScale(), 3) } end
 
 	event:FireServer("Report", {
 		bones = true, found = (function()
@@ -377,7 +421,7 @@ local function sample(args)
 			for _, name in TOES do if found[name] then table.insert(names, name) end end
 			return names
 		end)(), missing = missing, frames = #frames, fps = if elapsed > 0 then math.round(n / elapsed) else 0,
-		baseline = baseline, band = round(band, 3), stages = stages, stageTimes = stageTimes, feed = feed, pivot = pivot,
+		baseline = baseline, band = round(band, 3), stages = stages, stageTimes = stageTimes, feed = feed, pivot = pivot, idlePaws = idlePaws, rootBone = rootBone, pounceCurve = pounceCurve,
 	})
 end
 

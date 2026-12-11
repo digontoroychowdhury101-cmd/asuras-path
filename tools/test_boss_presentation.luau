@@ -807,7 +807,7 @@ do
 	local bc = AnimRules.Contacts.VenerableBaize
 	check("Baize's Strike lands 0.5 s in and his Transform slam 1.55 s in", bc.Strike[1] == 0.5 and bc.Transform[1] == 1.55)
 	local br = AnimRules.Locomotion.VenerableBaize
-	check("Baize's gait rates are the bake's", br.WalkForward == 1.5 and br.RunForward == 6.5 and br.WalkBackward == 1.1 and br.StrafeLeft == 1.2 and br.StrafeRight == 1.2)
+	check("Baize's gait rates are the bake's at his measured 5.5 studs per rig unit", br.WalkForward == 1.65 and br.RunForward == 7.15 and br.WalkBackward == 1.21 and br.StrafeLeft == 1.32 and br.StrafeRight == 1.32)
 	local baize = World.Bosses.VenerableBaize
 	local bScale = baize.Scale
 	local bWalk, bWalkRate = AnimRules.gait("VenerableBaize", br.WalkForward * bScale, bScale, 1, 0)
