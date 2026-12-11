@@ -775,6 +775,9 @@ local ok, err = xpcall(function()
 	end, 300), "client and profile bootstraps")
 	check("two real clients booted", true, { A = A.UserId, B = B.UserId, mockProfiles = Persistence.IsMock })
 	-- The title owns the camera and lighting until it is passed; the 11 Dec run skipped this and M4-05's view checks failed.
+	-- QaOpening passes each client's title and appearance screen through their own handlers; the attribute is Play-only
+	-- and cleared in cleanup (PreSaveAssetCheck fails if it is ever saved).
+	game:GetService("ReplicatedStorage"):SetAttribute("AsuraQAPassOpening", true)
 	local openA
 	task.spawn(function() openA = ask(A, "PassOpening", { timeout = 120 }, 130) end)
 	local openB = ask(B, "PassOpening", { timeout = 120 }, 130)
@@ -842,6 +845,8 @@ pcall(function()
 	end
 	cleanup.probeLeftovers = left
 end)
+game:GetService("ReplicatedStorage"):SetAttribute("AsuraQAPassOpening", nil)
+cleanup.qaOpeningCleared = game:GetService("ReplicatedStorage"):GetAttribute("AsuraQAPassOpening") == nil
 info("cleanup", cleanup)
 
 result.passed = ok
