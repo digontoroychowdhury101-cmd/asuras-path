@@ -79,6 +79,14 @@ Misses the 60 floor:
      does not wait for the world build, so the stutter shows on that drift.
    - A cheap cover, if devices show the stutter: hold the drift still until the server's build reports done. That is
      not the design today.
+   - **Blocked on publishing (11 Dec 2026).** A timed join on a freshly started live server needs a published place, and
+     the creator's rule is never to publish. The measurement is the creator's to unlock, so don't estimate it by
+     guesswork.
+     - The known unmeasured risk: the first players on each fresh server may feel late hits and popping ground for up to
+       the build's length.
+     - Build order softens it (`OverworldTerrain.Build`, as read from the code): ground within 256 studs of any player and
+       their look-ahead point is written first, then the glade and arrival sites, then the rest along the route, nearest
+       the players first.
 
 Misses the 120 aim:
 1. **Bellwood approach render CPU**, about 100k instances and up to 551 draw calls.

@@ -23,6 +23,11 @@ The Phase 5 asset library `assets/models/AsuraAssets_Phase5.rbxmx` exists and is
 
 The Shrine lobby kit `assets/models/AsuraLobbyKit.rbxmx` (`ServerStorage/AsuraLobbyKit`) and the `MaterialService.Asura*` variants are part of the build too. To change the kit: edit `tools/blender/lobby_kit*.py`, run Blender on `tools/blender/lobby_kit.py` (and `-- --batch nature`), import the GLB with Studio's 3D Importer, save an XML copy, run `tools/assets/extract_lobby_kit.py COPY.rbxlx` and then `tools/assets/register_lobby_kit.py`. Studio QA: `tools/qa/studio_sync.py` (script-only push), `tools/qa/lobby_capture.py shots` (fixed comparison cameras, during Play).
 
+**Filmed and frame-rate checks in Play** (orchestrator, 11 Dec 2026). The server builds the whole overworld after Play starts, inside Studio's own process, and an unfocused or covered Studio draws at about 15 fps or not at all:
+1. Pass the title with `tools/qa/OpeningFlow.luau` (DONE), then run `tools/qa/WorldBuilt.luau` until it prints `WORLD_BUILT`.
+2. Film only in a screen window the orchestrator has announced, and never pull Studio to the front while the creator is using the PC. Before a take, check that Studio is the foreground window (`GetForegroundWindow`) and that no other window's rect covers it: a covered Studio is not drawn.
+3. Reject any take whose render GPU p50 (`Stats.RenderGPUFrameTime`) is 0: that is the background throttle, not the game.
+
 Evidence boundaries: the verifier is local regression / engine emulation (Lune shim, engine fakes, local mocks). It does not certify Studio physics, appearance, real or earned play, audio, hardware or live DataStore/cloud delivery. A Studio boot reached through the probe is a seeded Studio diagnostic, not real play. The original audit/acceptance ledgers live in `outputs/claude-followup-2026-10-21/` and `outputs/playthrough-2026-10-20/claude-prompts/`.
 
 Legacy Cagebound tools still in `tools/` — `build_device.py`, `build_private_test.py`, `build_benchmark.py`, `build_studio_plugin.py`, `package_phase12.py`, `collect_phase12_evidence.py` — read or write `outputs/Cagebound-Phase12*.rbxlx` files this project no longer builds. `build_qa.py` and `validate_phase12.py` do not exist. Do not use them as current verification.
