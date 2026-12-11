@@ -43,3 +43,64 @@ the lit face, so the warm/cool split is weak. The frame is still dark, mostly fr
 
 In the Underhall the same fill lifts the cave: the sconce wall went from luma 36.7 to 68.2 and reads blue-grey
 (`../studio-sconce-glow-v2/underhall_sconce_wall_before_after_pilot.jpg`). The wide oculus view still reads dark.
+
+### Surfaces sampled (no bark)
+
+The hero tree is out of frame on this card, so no reading touches its bark (its saved-place bark renders through the
+wrong UV set and reads too dark until the re-upload). Lit and shade boxes sit on the Slate block. Frame luma covers grass,
+the dirt path, the cliff, small pines, a canopy edge and sky. Re-read on the same stills with other surfaces only:
+
+| Box | Before | After 9aa812c2 |
+|---|---|---|
+| Dirt path, sunlit (720,420 to 1150,600): luma, saturation, hue | 52.1, 193.8, 32 deg | 70.0, 153.2, 30 deg |
+| Cliff stone in shade (330,60 to 700,220): luma, saturation, hue | 18.5, 142.9, 89 deg | 39.6, 68.2, 138 deg |
+
+Pass 2 keeps these surfaces and does not lift the scene to make the tree read.
+
+All pass-1 stills came after Begin Journey and Confirm (both MCP clicks, before each card or Underhall camera). Client
+readouts at capture time show game lighting, not the title's: before card clock 12.55, Ambient 78,92,70, OutdoorAmbient
+126,140,112; after card clock 13.13, Lighting effects only CB_ColorCorrection, CB_Bloom and CB_Atmosphere (no AsuraTitle
+effects); Underhall after, clock 14.84, Ambient 96,108,150, OutdoorAmbient 150,165,210.
+
+### Depends on the temple map fix
+
+If the Bellwood fork's finding holds (temple Color maps saved linear, not sRGB, so about 38 percent dark), two settings in
+`src/shared/EnvironmentProfiles.luau` were tuned against dark temple textures. Both are left as they are until corrected
+maps and the creator's stair reference can be judged side by side:
+
+- the Bellwood basin lift in compose (`basin > 0`: ExposureCompensation +0.2, OutdoorAmbient x1.35, Ambient x1.2);
+- the Forest grade from this pilot (`CB_ColorCorrection` Contrast 0.1, Brightness 0.02).
+
+Scene brightness is not lifted in pass 2 for the same reason; card luma is kept as reference only.
+
+## Pass 2 (Studio single client, 11 Dec 2026, 06:41 to 06:54)
+
+Place v580, EnvironmentProfiles at 9ad3c54c (the Ambient back to 78,92,70, cool fill in OutdoorAmbient only; the sync
+dry run found no difference). Begin Journey and Confirm clicked first; every card asserted that Lighting has no
+AsuraTitleSky, AsuraTitleBloom or AsuraTitleGrade. Viewport 1914x812 this time, so card boxes are read on the centre
+1660x812 crop (the 1274x623 view at the same vertical field of view). Nothing saved. Luma is reference only: the
+temple maps may be saved linear (see above), and no reading is on the temple or on bark.
+
+| Card | Lighting at capture | Frame luma | Block lit face (luma, sat, hue) | Block shade face | Shade/lit |
+|---|---|---|---|---|---|
+| Clear 12.54 (`bellwood_card_pass2_base.jpg`) | Amb 78,92,70, OutAmb 150,165,210, ColorShift_Top 255,244,214, Brightness 2, exposure 0 | 77.9 | 94.8, 35.5, 217 deg | 65.2, 87.0, 221 deg | 0.69 |
+| Clear 12.54, ColorShift_Top 255,215,160 (live override) | as above | 76.1 | 94.2, 39.0, 223 deg | 69.4, 87.4, 222 deg | 0.74 |
+| Overcast 12.57 (`bellwood_card_pass2_overcast.jpg`) | Amb 73,86,66, OutAmb 141,155,197, top 237,233,217 | 69.6 | 83.9, 57.9, 222 deg | 61.1, 94.1, 224 deg | 0.73 |
+| Clear night 23.58 (`bellwood_card_pass2_night.jpg`) | Amb 84,100,142, OutAmb 106,126,170, top 150,175,235, Brightness 1.3, exposure 0.52 | 34.3 | 45.0, 154.8, 222 deg | 41.4, 163.2, 222 deg | 0.92 |
+| Open ground, clear 12.54 (`bellwood_open_ground_pass2.jpg`) | as the base card | 77.5 | sunlit grass 92.9, 209, 63 deg | shaded grass 33.0, 219, 77 deg | |
+
+**Warm key.** The block's "lit" face is a vertical face under a noon sun about 70 deg high, so the sky fill outweighs the
+sun on it and it reads cool whatever the sun colour: warming ColorShift_Top to 255,215,160 moved it 217 to 223 deg and
+cost the dirt path 6 luma. Surfaces that face the sun read warm already. The white sphere's top was 48, 44 and 45 deg
+(before, pilot, pass 2), and the sunlit path 32, 30 and 29 deg. The pilot's change shows on the sphere's underside,
+which went from olive (77 deg) to cool (213 deg). So the warm/cool split is in place: sun warm, shade and sky fill cool.
+The key was not changed; the block face is the wrong probe for sun colour at noon.
+
+**Luma.** The open-ground frame reads the same as the card (77.5 against 77.9), so the card's position is not what
+holds luma down. No lift was tried; that decision waits for the corrected temple maps.
+
+**Night and overcast.** Night reads moonlit blue and legible (white sphere peak 170, nothing crushed); overcast is
+flatter and dimmer than clear, with softer shadows. Neither looks broken.
+
+Sheets: `bellwood_card_three_up.jpg` (before, pilot 9aa812c2, pass 2; the pass-2 panel is the centre crop scaled to
+1274x623, so its framing differs slightly) and `bellwood_pass2_states.jpg` (overcast, night, open ground).

@@ -21,14 +21,19 @@ event.OnServerEvent:Connect(function(p, op, data)
 	if op == "Ready" then ready[p.UserId] = data
 	elseif op == "Observed" then observed[p.UserId] = observed[p.UserId] or {}; table.insert(observed[p.UserId], data) end
 end)
-local result = { kind = "2-client Studio diagnostic: casual Promenade duel, production ActionIntent remotes, seeded placement/cues; no human input", checks = {} }
+local result = { kind = "2-client Studio diagnostic: casual Promenade duel, production ActionIntent remotes, seeded placement/cues; no human input", checks = {}, info = {} }
 local function check(ok, name, details)
 	table.insert(result.checks, { name = name, passed = ok == true, details = details })
 	print(string.format("[OmniPvP] %s %s %s", if ok then "PASS" else "FAIL", name, if details ~= nil then Http:JSONEncode(details) else ""))
 end
+-- Information rows are reported but never counted in the pass total.
+local function info(name, details)
+	table.insert(result.info, { name = name, details = details })
+	print(string.format("[OmniPvP] INFO %s %s", name, if details ~= nil then Http:JSONEncode(details) else ""))
+end
 local function untilTrue(fn, seconds)
-	local deadline = os.clock() + seconds
-	repeat if fn() then return true end task.wait(0.1) until os.clock() > deadline
+	local deadline = workspace:GetServerTimeNow() + seconds -- wall time, not os.clock
+	repeat if fn() then return true end task.wait(0.1) until workspace:GetServerTimeNow() > deadline
 	return false
 end
 
@@ -40,8 +45,10 @@ local ok, err = xpcall(function()
 	local Coliseum = require(S.ColosseumService)
 	local list = Players:GetPlayers(); table.sort(list, function(a, b) return a.UserId < b.UserId end)
 	local A, B = list[1], list[2]
-	assert(untilTrue(function() return ready[A.UserId] and ready[B.UserId] end, 300), "client bootstraps")
-	check(true, "two real clients booted", { A = A.UserId, B = B.UserId })
+	local handshake = untilTrue(function() return ready[A.UserId] and ready[B.UserId] end, 300)
+	local booted = handshake and ready[A.UserId].ok == true and ready[B.UserId].ok == true
+	check(booted, "two real clients booted (each reported AsuraClientReady, not a timeout)", { A = handshake and ready[A.UserId].ok, B = handshake and ready[B.UserId].ok })
+	assert(booted, "client bootstraps")
 
 	local events = {}
 	C.Subscribe(function(e) table.insert(events, { k = e.Kind, s = e.Source, t = e.Target, v = e.Value }) end)
@@ -124,17 +131,25 @@ local ok, err = xpcall(function()
 		event:FireClient(player, "Act", { action = action, x = x, z = z, seq = e and e.LastSeq or 0 })
 	end
 	local function idle(e) return untilTrue(function() return e.Fighter.State == "Idle" end, 3) end
+	-- How a player's first intent sent after `seq` ended (CharacterService AsuraIntent: seq:status:reason:tick), or "none".
+	local function intentAfter(player, seq)
+		for _, record in string.split(player:GetAttribute("AsuraIntent") or "", ";") do
+			if (tonumber(string.match(record, "^(%d+):")) or 0) > seq then return record end
+		end
+		return "none"
+	end
 	local function toward(from, to)
 		local d = to.Root.Position - from.Root.Position
 		local flat = Vector3.new(d.X, 0, d.Z).Unit
 		return flat.X, flat.Z
 	end
 
-	-- 1. A committed thrust at B lands; the same thrust aimed 35 degrees beside B whiffs.
-	place(4.5, 0); idle(a)
+	-- 1. Aim apart from facing: B stands 90 degrees to A's side and A's light aimed at B lands; with B straight
+	-- ahead, the same light aimed 35 degrees beside B whiffs. So the aim, not the body's facing, decides.
+	place(4.5, 90); idle(a)
 	local mark, hp = #events, b.Fighter.ActiveHP
 	act(A, "Light", toward(a, b))
-	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "aimed Jian light hits the other client", { before = hp, after = b.Fighter.ActiveHP })
+	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "a light aimed at B, who stands 90 degrees to A's side, hits", { before = hp, after = b.Fighter.ActiveHP })
 	-- Point blank (batch 9): the blade starts 4.2 studs ahead of the root, so before the arm was swept a light pressed
 	-- this close passed through the foe. Fails on builds before batch 9.
 	place(2.5, 0); idle(a)
@@ -148,7 +163,8 @@ local ok, err = xpcall(function()
 	local r = math.rad(35)
 	act(A, "Light", x * math.cos(r) - z * math.sin(r), x * math.sin(r) + z * math.cos(r))
 	task.wait(0.6)
-	check(count("Whiff", A.UserId, nil, mark) > 0 and count("Hit", A.UserId, B.UserId, mark) == 0, "the same light aimed 35 degrees beside B whiffs (true miss)", { whiffs = count("Whiff", A.UserId, nil, mark) })
+	local landed = count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark)
+	check(count("Whiff", A.UserId, nil, mark) > 0 and landed == 0, "facing B, a light aimed 35 degrees beside B whiffs (true miss)", { whiffs = count("Whiff", A.UserId, nil, mark), landed = landed })
 	local yaw = tonumber(string.match(a.Model:GetAttribute("AsuraStrike") or "", "^[^|]+|[^|]+|[^|]+|([^|]+)"))
 	check(yaw ~= nil, "A's committed strike record replicated", a.Model:GetAttribute("AsuraStrike"))
 
@@ -157,8 +173,19 @@ local ok, err = xpcall(function()
 	mark = #events
 	act(A, "Light", 0, -1)
 	event:FireClient(A, "Spin", { target = b.Root.Position, seconds = 0.4 })
-	task.wait(0.7)
-	check(count("Hit", A.UserId, B.UserId, mark) == 0 and count("Whiff", A.UserId, nil, mark) > 0, "a client spinning its body mid-swing cannot strike the fighter behind it", { hits = count("Hit", A.UserId, B.UserId, mark), whiffs = count("Whiff", A.UserId, nil, mark) })
+	-- The spin must really reach the server's copy of the body, or the row proves nothing: the most A's look turned toward B.
+	local turned = -1
+	local spinEnds = workspace:GetServerTimeNow() + 0.4
+	repeat
+		task.wait()
+		local d = b.Root.Position - a.Root.Position
+		local flat = Vector3.new(d.X, 0, d.Z).Unit
+		local look = a.Root.CFrame.LookVector
+		turned = math.max(turned, Vector3.new(look.X, 0, look.Z).Unit:Dot(flat))
+	until workspace:GetServerTimeNow() > spinEnds
+	task.wait(0.3)
+	local struck = count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark)
+	check(turned > 0.8 and struck == 0 and count("Whiff", A.UserId, nil, mark) > 0, "a client spinning its body mid-swing to face B (behind it) cannot strike B", { turnedDot = math.round(turned * 100) / 100, struck = struck, whiffs = count("Whiff", A.UserId, nil, mark) })
 
 	-- 3. Dodge and deflect against A's heavy, cued from the server when A's windup is seen.
 	-- Information only, so the same harness runs on builds before and after the Dec 2026 combat rules: what a
@@ -178,17 +205,22 @@ local ok, err = xpcall(function()
 		return most
 	end
 	local function cued(action, lead, tries)
-		local good, outcomes = 0, {}
-		for _ = 1, tries do
+		-- A try counts only when A's heavy started (an attack that would have hit); a void try is reported with A's own
+		-- intent record and replaced, up to two extra attempts.
+		local good, outcomes, valid, attempts = 0, {}, 0, 0
+		while valid < tries and attempts < tries + 2 do
+			attempts += 1
 			place(4.5, 0); idle(a); idle(b)
 			mark = #events
+			local heavySeq = a.LastSeq or 0
 			-- How a deflect cue landed, as the server saw it: the press stamp against the heavy's first active frame. A
 			-- deflect parries a contact 0 to 0.10 s after its press, so press=-0.09 is the cue and press=+0.05 came late.
-			local impact, pressedBefore = nil, b.Fighter.DeflectPressedAt
+			local impact, pressedBefore, defendSeq = nil, b.Fighter.DeflectPressedAt, nil
 			act(A, "Heavy", toward(a, b))
 			if untilTrue(function() return a.Fighter.State == "Startup" end, 2) then
 				impact = a.Fighter.MoveStart + a.Fighter.Move.Timing.StartupSeconds
 				untilTrue(function() return C.Now() >= impact - lead end, 1)
+				defendSeq = b.LastSeq or 0
 				if action == "Dash" then
 					local sx, sz = toward(b, a)
 					act(B, "Dash", -sz, sx)
@@ -210,8 +242,16 @@ local ok, err = xpcall(function()
 				-- B's client presses Light at A the moment the dodge is seen, aimed from where that client sees
 				-- both bodies. Read when the Light goes active: the gap, how far B has travelled, and A's state.
 				local at, from = #events, b.Root.Position
-				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = b.LastSeq or 0 })
-				local live = untilTrue(function() return b.Fighter.State == "Active" and b.Fighter.Move ~= nil end, 0.6)
+				-- B's state and time into it at the cue, and the Light's own end (CharacterService AsuraIntent: seq:status:reason:tick)
+				local cuedIn = string.format("cued=%s+%.3f", b.Fighter.State, C.Now() - b.Fighter.StateStart)
+				local seqBefore, startBefore = b.LastSeq or 0, b.Fighter.MoveStart
+				event:FireClient(B, "Strike", { action = "Light", target = A.UserId, seq = seqBefore })
+				-- Every frame on sim time: a 0.1 s poll can miss a light's ~33 ms active span (Codex, 11 Dec). A new MoveStart is a started move.
+				local live, deadline = false, C.Now() + 0.6
+				repeat
+					task.wait()
+					live = b.Fighter.MoveStart ~= startBefore and b.Fighter.Move ~= nil and b.Fighter.Move.Kind == "Light"
+				until live or C.Now() > deadline
 				local where = string.format("gap=%.1f moved=%.1f foe=%s", flatGap(a.Root.Position, b.Root.Position), flatGap(b.Root.Position, from), a.Fighter.State)
 				task.wait(0.5)
 				local result = if not live then "not started"
@@ -219,38 +259,55 @@ local ok, err = xpcall(function()
 					elseif count("Hit", B.UserId, A.UserId, at) > 0 then "hit"
 					elseif count("Block", B.UserId, A.UserId, at) + count("DeflectSpark", A.UserId, B.UserId, at) > 0 then "guarded"
 					elseif count("Whiff", B.UserId, nil, at) > 0 then "whiff" else "none"
-				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where)
+				-- The Light's own terminal: the first intent record past the seq B held at the cue (the client sends seqBefore + 1 or more).
+				local light = intentAfter(B, seqBefore)
+				table.insert(counters, (if paid then "paid, " else "unpaid, ") .. result .. " " .. where .. " " .. cuedIn .. " light=" .. light)
 			else
 				task.wait(0.8)
 			end
 			local hit = count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark)
-			local okay = if action == "Dash" then hit == 0 and (count("Evade", B.UserId, A.UserId, mark) + count("Whiff", A.UserId, nil, mark)) > 0
+			-- A dodge counts only when its i-frames absorbed a contact (Evade): proof the heavy would have hit. A whiff
+			-- (the dodge left reach) is reported, not counted. The control heavy below shows the undodged heavy lands.
+			if impact ~= nil then valid += 1 end
+			local okay = impact ~= nil and if action == "Dash" then hit == 0 and count("Evade", B.UserId, A.UserId, mark) > 0
 				else count("DeflectSpark", B.UserId, A.UserId, mark) > 0
 			if okay then good += 1 end
 			table.insert(outcomes, string.format("hit=%d evade=%d whiff=%d deflect=%d block=%d paid=%.1f", hit, count("Evade", B.UserId, A.UserId, mark), count("Whiff", A.UserId, nil, mark), count("DeflectSpark", B.UserId, A.UserId, mark), count("Block", B.UserId, A.UserId, mark), paid(mark))
-				.. (if impact == nil then " heavy=not started"
+				.. (if impact == nil then " VOID heavy=not started A=" .. a.Fighter.State .. " Aintent=" .. intentAfter(A, heavySeq)
 					elseif action == "Deflect" then (if b.Fighter.DeflectPressedAt ~= pressedBefore then string.format(" press=%+.3f", b.Fighter.DeflectPressedAt - impact) else " press=never")
-					else ""))
+					else "")
+				.. " intent=" .. (if defendSeq then intentAfter(B, defendSeq) else "not sent"))
 		end
-		return good, outcomes
+		return good, outcomes, valid
 	end
-	local dodges, dodgeLog = cued("Dash", 0.16, 3)
-	check(dodges >= 2, "B's client dodge, cued at A's heavy windup, avoids the strike", dodgeLog)
-	check(true, "B's light straight after its dodge, aimed by its client (information)", counters)
-	local deflects, deflectLog = cued("Deflect", 0.09, 4)
-	check(deflects >= 1, "B's client deflect, cued at A's heavy windup, parries", deflectLog)
-	check(true, "B's light straight after its deflect (information)", ripostes)
+	-- Control: the same heavy from the same spot, undefended, lands. Without it a dodge row could pass on a heavy that never reached.
+	place(4.5, 0); idle(a); idle(b)
+	mark = #events
+	act(A, "Heavy", toward(a, b))
+	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "control: A's heavy from 4.5 studs, undefended, hits B",
+		{ whiffs = count("Whiff", A.UserId, nil, mark) })
+	local dodges, dodgeLog, dodgeTries = cued("Dash", 0.16, 3)
+	check(dodges >= 2 and dodgeTries == 3, "B's client dodge, cued at A's heavy windup, evades on i-frames (2 of 3 valid tries needed)", { evaded = dodges, tries = dodgeTries, outcomes = dodgeLog })
+	info("B's light straight after its dodge, aimed by its client", counters)
+	-- Stated rate: 3 of 4. Each outcome names the deflect intent's own end, so a miss says whether the press was refused,
+	-- expired or landed late (press=+x) or early (press<-0.10).
+	local deflects, deflectLog, deflectTries = cued("Deflect", 0.09, 4)
+	check(deflects >= 3 and deflectTries == 4, "B's client deflect, cued at A's heavy windup, parries (3 of 4 valid tries needed)", { parried = deflects, tries = deflectTries, outcomes = deflectLog })
+	info("B's light straight after its deflect", ripostes)
 
 	-- 4. Air: one light and no heavy per airtime; the landing costs move-less recovery.
 	place(6, 0); idle(a)
 	mark = #events
 	-- Touching down clears the air counters and a jump lasts about half a second, so they are sampled every
 	-- frame from the jump on. One read after the presses (8 Dec 2026) came after the landing and saw zeros.
-	local most, owedSeen = 0, false
+	local most, owedSeen, airHeavy = 0, false, false
 	local watch = Run.Heartbeat:Connect(function()
 		local air = a.Omni.Air
 		most = math.max(most, air.Attacks)
 		owedSeen = owedSeen or air.Landing
+		-- The counter only counts lights, so a heavy started in the air is caught here directly.
+		local move = a.Fighter.Move
+		airHeavy = airHeavy or (air.Airborne and move ~= nil and move.Kind ~= "Light" and (a.Fighter.State == "Startup" or a.Fighter.State == "Active"))
 	end)
 	event:FireClient(A, "Jump")
 	untilTrue(function() return a.Omni.Air.Airborne end, 1.5)
@@ -260,17 +317,19 @@ local ok, err = xpcall(function()
 	local stillUp = a.Omni.Air.Airborne
 	local landed = untilTrue(function() return a.Fighter.State == "Recovery" and a.Fighter.Move == nil end, 2)
 	watch:Disconnect()
-	check(airborne and most == 1 and owedSeen and landed, "one air light only, then a landing recovery", { airborne = airborne, attacks = most, owed = owedSeen, landed = landed, airborneAfterPresses = stillUp })
-	check(true, "air sequence strikes recorded (information)", { whiffs = count("Whiff", A.UserId, nil, mark), hits = count("Hit", A.UserId, B.UserId, mark) })
+	check(airborne and most == 1 and not airHeavy and owedSeen and landed, "one air light only, no heavy in the air, then a move-less landing recovery", { airborne = airborne, attacks = most, airHeavy = airHeavy, owed = owedSeen, landed = landed, airborneAfterPresses = stillUp })
+	info("air sequence strikes recorded", { whiffs = count("Whiff", A.UserId, nil, mark), hits = count("Hit", A.UserId, B.UserId, mark) })
 
-	check(true, "network round trip (Studio local)", { A = A:GetNetworkPing(), B = B:GetNetworkPing() })
+	info("network round trip (Studio local)", { A = A:GetNetworkPing(), B = B:GetNetworkPing() })
 end, debug.traceback)
 
-result.passed = ok
 result.error = if ok then nil else err
 local failed = 0
 for _, c in result.checks do if not c.passed then failed += 1 end end
 result.failed = failed
+result.total = #result.checks
+result.passed = ok and failed == 0
+print(string.format("[OmniPvP] %d of %d checks passed%s", #result.checks - failed, #result.checks, if ok then "" else " (aborted: " .. tostring(err) .. ")"))
 local encoded = Http:JSONEncode(result)
 print("[OmniPvP RESULT] " .. encoded)
 pcall(function() STS:EndTest(encoded) end)

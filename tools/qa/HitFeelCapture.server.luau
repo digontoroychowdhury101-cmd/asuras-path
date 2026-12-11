@@ -21,7 +21,7 @@ local function untilTrue(fn, seconds: number): boolean
 end
 local remote = Instance.new("RemoteEvent")
 remote.Name, remote.Parent = "HitFeelQA", RS
-remote.OnServerEvent:Connect(function(_, whooshes) result.whooshes = whooshes end)
+remote.OnServerEvent:Connect(function(_, data) result.whooshes, result.hitStop = data.whooshes, data.hitStop end)
 
 local ok, err = xpcall(function()
 	assert(untilTrue(function() return workspace:GetAttribute("AsuraReady") and #Players:GetPlayers() == 1 end, 900), "player joined")

@@ -111,6 +111,28 @@ function handlers.ClearedView(args)
 	return { parts = parts, lights = lights, smoke = smoke, solid = solid, query = query, attr = player:GetAttribute("AsuraGuardsCleared") }
 end
 
+-- Boot: the server sets ReplicatedStorage.AsuraQAPassOpening, and QaOpening passes the title and appearance screen through
+-- their own handlers (a script cannot press them: CallFunction needs RobloxScript). This waits out the prologue until the
+-- title scene, its sky and its GUI are gone; every view check after it depends on that (STUDIO_QUEUE 11 Dec 06:00).
+function handlers.PassOpening(args)
+	local Lighting = game:GetService("Lighting")
+	local gui = player:WaitForChild("PlayerGui")
+	local started = os.clock()
+	local function left()
+		local l = {}
+		if Lighting:FindFirstChild("AsuraTitleSky") then table.insert(l, "AsuraTitleSky") end
+		if workspace:FindFirstChild("AsuraTitleScene") then table.insert(l, "AsuraTitleScene") end
+		for _, name in { "AsuraTitle", "AsuraCreation", "AsuraPrologue" } do
+			if gui:FindFirstChild(name) then table.insert(l, name) end
+		end
+		return l
+	end
+	while #left() > 0 and os.clock() - started < (args.timeout or 120) do task.wait(1) end
+	local l = left()
+	return { gone = #l == 0, left = table.concat(l, ","), seconds = math.floor(os.clock() - started),
+		clock = Lighting.ClockTime, camera = workspace.CurrentCamera and workspace.CurrentCamera.CameraType.Name }
+end
+
 -- M5-02: closes this client's own title screen so the hearth scene is free to start; reports whether one was up.
 function handlers.CloseTitle()
 	local gui = player:FindFirstChildOfClass("PlayerGui")

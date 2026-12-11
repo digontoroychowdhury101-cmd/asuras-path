@@ -2,6 +2,7 @@
 -- and the altar added for it is additive only. Run: python3 tools/lune_compat.py tools/test_short_way_back.luau
 local O = require("../src/shared/Overworld")
 local Combat = require("../src/shared/CombatSettings")
+local World = require("../src/shared/WorldDefinitions")
 
 local passed, failed = 0, 0
 local function check(name: string, ok: boolean)
@@ -64,7 +65,33 @@ end
 -- 3. Walk times. Each arena names its altar and the graded road between them; a walk is the straight leg from the altar
 -- to its nearest road point, along the road, and the straight leg from the road to the arena. Each straight leg must be
 -- walkable (30 degrees, as in test_overworld_blockout).
-local SPEED = Combat.Movement.SprintSpeed
+-- Run time comes from the stamina rules, not SprintSpeed alone (orchestrator, 11 Dec): sprint drains SprintCostPerSecond with no
+-- regen and stops at 1 (CombatRules.tick's literal floor); regen waits RegenDelay * 0.5, then refills at RegenRate; the runner
+-- presses sprint again once SprintMinimum is back (what tools/probes/m1_08_short_way_back.luau does). ROAD is the share of that
+-- speed a MoveTo runner keeps on these roads (turns, pivot stands, slopes), calibrated once from the Play walk below.
+local S, M = Combat.Stamina, Combat.Movement
+-- shortcut: fitted to three first-contact walks on 11 Dec, the toll row among them, so it is a regression guard rather than an
+-- independent check; a stamina or sprint change trips it on purpose. Refit when a fourth arena is timed.
+local ROAD = 0.91
+local function runSeconds(d: number): number
+	local st, t, x, sprint, regenAt, dt = S.Max, 0, 0, true, 0, 1 / 60
+	while x < d do
+		if sprint then
+			st -= S.SprintCostPerSecond * dt
+			regenAt = t + S.RegenDelay * 0.5
+			if st <= 1 then st, sprint = 1, false end
+		elseif st >= S.SprintMinimum then
+			sprint = true
+		end
+		if not sprint and t >= regenAt then st = math.min(S.Max, st + S.RegenRate * dt) end
+		x += (if sprint then M.SprintSpeed else M.WalkSpeed) * ROAD * dt
+		t += dt
+	end
+	return t
+end
+-- Play walk, 11 Dec 2026 08:22 (v580 + f3dccae8, one player, sprint held with stamina, CPU 68-76%): seconds from the altar until
+-- one of the camp's own foes turns Alert. The toll row is the slowest of three runs (38.4, 38.2, 38.4 s).
+local PLAY = { GraveRobberCaptain = 24.1, DeserterQuartermaster = 27.5, TollCaptain = 38.4 }
 local function roadOf(key: string)
 	for _, r in terrain.Roads do
 		if r.A .. ">" .. r.B == key then return r end
@@ -97,8 +124,12 @@ end
 local ARENAS = {
 	{ Id = "GraveRobberCaptain", Altar = NEW, Road = "B5_Canyon>M1_PassFoot" },
 	{ Id = "DeserterQuartermaster", Altar = NEW, Road = "B5_Canyon>M1_PassFoot" },
+	-- The toll camp is the tight one (Play 38.9 s): no other segment of its road passes the camp's placement rules
+	-- (Saltreach_Rise, SaltreachHiddenRoom and BowlStore block it), so it stays at segment 38.
 	{ Id = "TollCaptain", Altar = "Altar_BasinCistern", Road = "Altar_BasinCistern>B6_DuneRuin" },
 }
+-- A run back ends at first contact: inside the sight range of the nearest of the arena's foes (World.Mobs[mob].AI.SightRange,
+-- the distance at which AIService first takes a target), which is where tools/probes/m1_08_short_way_back.luau stops its clock.
 for _, row in ARENAS do
 	local boss, altar, r = O.Minibosses[row.Id], O.Altars[row.Altar], roadOf(row.Road)
 	check(row.Id .. ": arena, altar and road exist", boss ~= nil and altar ~= nil and r ~= nil)
@@ -106,9 +137,20 @@ for _, row in ARENAS do
 		local p, q = boss.Placement, altar.Placement
 		local la, da, ax, az = onRoad(r, q.X, q.Z)
 		local lb, db, bx, bz = onRoad(r, p.X, p.Z)
-		local seconds = (da + math.abs(la - lb) + db) / SPEED
-		print(string.format("  %s from %s: %.1f s (off %.0f, along %.0f, off %.0f)", row.Id, row.Altar, seconds, da, math.abs(la - lb), db))
-		check(row.Id .. ": under 40 s at run speed", seconds < 40)
+		local meet, who = math.huge, row.Id
+		local posts = { { Id = row.Id, Mob = row.Id, Placement = p } }
+		for _, c in boss.Crew or {} do table.insert(posts, { Id = c.Spawn, Mob = c.Mob, Placement = c.Placement }) end
+		for _, post in posts do
+			local lp, dp = onRoad(r, post.Placement.X, post.Placement.Z)
+			local d = da + math.abs(la - lp) + dp - World.Mobs[post.Mob].AI.SightRange
+			if d < meet then meet, who = d, post.Id end
+		end
+		local seconds = runSeconds(meet)
+		print(string.format("  %s from %s: %.1f s to first contact (%s, %.0f studs)", row.Id, row.Altar, seconds, who, meet))
+		if PLAY[row.Id] then
+			check(row.Id .. ": the model is within 5% of the Play walk", math.abs(seconds - PLAY[row.Id]) / PLAY[row.Id] <= 0.05)
+		end
+		check(row.Id .. ": first contact under 40 s with stamina", seconds < 40)
 		check(row.Id .. ": altar leg walkable", walkable(q.X, q.Z, ax, az))
 		check(row.Id .. ": arena leg walkable", walkable(bx, bz, p.X, p.Z))
 	end

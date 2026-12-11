@@ -669,6 +669,7 @@ local surfaces = { stain = function() end, rupture = function() end, clear = fun
 local Vfx = load("src/client/Controllers/CombatVfx.luau", { Parent = { CombatSurfaces = surfaces } }, world)
 local feedback = { Events = {}, Stops = {} }
 function feedback:Event(event) table.insert(self.Events, event.Kind) end
+feedback.Holds = { Hit = 0.05, CounterHit = 0.067 }
 function feedback:HitStop(models, duration) table.insert(self.Stops, { Models = models, Duration = duration }) end
 function feedback:Update() end
 function feedback:Destroy() end
@@ -767,7 +768,7 @@ do
 	check("G-03 its carrier is gone 200 ms after the result", seen.Embers[1] and lifetimes[seen.Embers[1]] == 0.2)
 	check("G-04 one contact sound at the point", #played == 1 and played[1].Key == "HeavyImpactArmour" and near(played[1].Volume, 0.6) and played[1].Position == point, #played)
 	check("G-05 the stock stop and camera kick are not called", #feedback.Events == 0, #feedback.Events)
-	check("G-06 one 40 ms stop, on the attacker's clip only", #feedback.Stops == 1 and feedback.Stops[1].Duration == 0.04
+	check("G-06 one 50 ms stop (profile B Hit), on the attacker's clip only", #feedback.Stops == 1 and feedback.Stops[1].Duration == 0.05
 		and #feedback.Stops[1].Models == 1 and feedback.Stops[1].Models[1] == own)
 	check("G-07 one small nudge of the owner's camera, with no FOV change", #camera.Impulses == 1 and near(camera.Impulses[1].Magnitude, 0.1) and camera.Impulses[1].Fov == nil)
 

@@ -1160,6 +1160,9 @@
             "TitleScreen": {
               "$path": "src/client/Controllers/TitleScreen.luau"
             },
+            "QaOpening": {
+              "$path": "src/client/Controllers/QaOpening.luau"
+            },
             "CharacterCreation": {
               "$path": "src/client/Controllers/CharacterCreation.luau"
             },
@@ -1192,6 +1195,9 @@
             },
             "PlaybackScale": {
               "$path": "src/client/Controllers/PlaybackScale.luau"
+            },
+            "GaitVelocity": {
+              "$path": "src/client/Controllers/GaitVelocity.luau"
             },
             "ActorPose": {
               "$path": "src/client/Controllers/ActorPose.luau"

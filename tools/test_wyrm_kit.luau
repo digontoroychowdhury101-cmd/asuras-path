@@ -16,7 +16,7 @@ end
 local function near(a: number, b: number, tolerance: number?): boolean return math.abs(a - b) <= (tolerance or 1e-6) end
 
 local now = 100
-local cues, entities, hits, areas, teleports, orbits = {}, {}, {}, {}, {}, {}
+local cues, entities, hits, areas, teleports, orbits, carries = {}, {}, {}, {}, {}, {}, {}
 local areaResult: { [number]: string } = {}
 local Characters = {
 	Now = function() return now end,
@@ -58,6 +58,7 @@ end }
 local Motion = {
 	cancel = function() end, clamp = function(_, v) return v end, begin = function() end, step = function() end,
 	approach = function(_, _, aim) return aim end,
+	carry = function(_, velocity) table.insert(carries, velocity) end, -- the Orbit dive leaves at the lap's speed (w29q)
 	orbit = function(id, center, radius, laps, speed, t) table.insert(orbits, { Center = center, Radius = radius, Laps = laps }); return t + 6 end,
 }
 local Attacks = Scene.load("src/server/Services/BossAttackService.luau", { game = game, Instance = FakeInstance, script = { Parent = {
@@ -227,6 +228,7 @@ check("one lap around the court centre, high above the floor", lap and lap.Laps 
 run(now + 6.05)
 local dive = since("Telegraph", from, "dive")[1]
 check("after the lap he warns of a dive at the target", dive and near(dive.Data.x, 80) and near(dive.Data.z, 40))
+check("the dive leaves level at the lap's 60 studs/s", #carries == 1 and near(carries[1].Magnitude, 60, 1e-3) and near(carries[1].Y, 0))
 hitFrom = #hits + 1
 run(dive.Data.impact + 0.05)
 check("the dive hits the target it marked", hitsOn(P1, hitFrom) == 1)
@@ -301,14 +303,18 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
--- The thunder's layers (orchestrator, 11 Dec): a dark mass gathering over each ring, dark body and sleeve, a white-hot core
--- (no flat rays: they read as hard white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to.
+-- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
+-- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
+-- (creator 11 Dec, the moon bar): a turning wall of eight, a core, eight rim arcs, grit, rain and its lamp.
 local names = {}
 for _, item in camera:GetDescendants() do names[item.Name] = (names[item.Name] or 0) + 1 end
 local strikesDrawn = names.ThunderBody or 0
-check(string.format("each thunder strike draws its lit gather, ring tell, body, sleeve, core, ash, sky light and a 16-leg bolt; no rays or halo (%d strikes)", strikesDrawn),
+local eyes = names.ThunderEye or 0
+check(string.format("each thunder volley opens one storm eye with its wall, core, rim arcs, grit, rain and lamp (%d eyes)", eyes),
+	eyes >= 1 and names.EyeSpin == eyes and names.EyeCore == eyes and names.EyeArc == 8 * eyes and names.EyeGrit == eyes
+		and names.EyeRain == eyes and names.EyeLamp == eyes and names.ThunderGather == nil)
+check(string.format("each thunder strike draws its ring tell, body, sleeve, core, ash, sky light and a 16-leg bolt; no rays or halo (%d strikes)", strikesDrawn),
 	strikesDrawn >= 1 and names.ThunderSleeve == strikesDrawn and names.ThunderCore == strikesDrawn and names.ThunderRay == nil
-		and (names.ThunderGather or 0) >= strikesDrawn and (names.ThunderGatherGlow or 0) >= strikesDrawn
 		and (names.ThunderTell or 0) >= strikesDrawn and names.ThunderAsh == strikesDrawn and names.BoltHalo == nil
 		and names.SkyLight == strikesDrawn and (names.SkyLamp or 0) >= strikesDrawn and (names.BoltCore or 0) >= 16)
 -- Studio draws a camera-facing beam with the glow disc as a lit rectangle round the disc (11 Dec): the thunder's glows are
@@ -317,7 +323,7 @@ local facingGlow, wrapped = 0, 0
 for _, item in camera:GetDescendants() do
 	if item.ClassName == "Beam" then
 		if item.FaceCamera ~= false and item.Texture and string.find(item.Texture, "glow_disc", 1, true)
-			and (item.Name == "ThunderCore" or item.Name == "ThunderGatherGlow") then facingGlow += 1 end
+			and (item.Name == "ThunderCore" or item.Name == "EyeCore") then facingGlow += 1 end
 		if item.Name == "Burn" or item.Name == "Scar" then
 			if not string.find(tostring(item.TextureMode), "Stretch", 1, true) then wrapped += 1 end
 		end

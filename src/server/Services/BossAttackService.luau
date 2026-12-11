@@ -382,7 +382,9 @@ local function stepWyrm(id: number, e: any, current: Active, w: WyrmAttack, now:
 		current.Impact = Rules.impact(now, a.Windup)
 		w.Stage = 1
 		wyrmTell(id, e, current, w, current.Aim, current.Impact, "dive")
+		local heading = e.Root.CFrame.LookVector -- the lap's tangent as it ends
 		Motion.begin(id, "Aerial", current.Aim, now, current.Impact, a.AerialHeight)
+		Motion.carry(id, Vector3.new(heading.X, 0, heading.Z).Unit * (a.Speed or 60))
 	elseif a.Id == "StormVanish" then
 		local point = Vector3.new(current.Aim.X, w.Stand, current.Aim.Z)
 		Characters.Teleport(id, CFrame.lookAt(point, point + direction(current.Origin - point, w.Forward)))

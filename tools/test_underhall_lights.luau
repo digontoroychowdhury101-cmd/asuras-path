@@ -36,6 +36,11 @@ for i, l in plan do
 	check(l.Kind .. " " .. i .. " has a usable range and brightness", l.Range > 0 and l.Range <= 60 and l.Brightness > 0)
 end
 
+-- Orchestrator ruling 11 Dec: sconce brightness 4 at range 44 (wall luma 16 from the pass 2 camera); 5 flattened the floor pool.
+for i, l in plan do
+	if l.Kind == "Sconce" then check("sconce " .. i .. " is brightness 4, range 44, no shadows", l.Brightness == 4 and l.Range == 44 and l.Shadows == false) end
+end
+
 -- 2. The sconces: floor + 14, against the four walls, two each, facing into the hall.
 local perWall = {}
 for _, l in Lights.sconces(Layout) do

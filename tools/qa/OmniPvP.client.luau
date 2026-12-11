@@ -51,4 +51,5 @@ event.OnClientEvent:Connect(function(op, arg)
 end)
 local deadline = os.clock() + 180
 repeat task.wait(0.2) until player:GetAttribute("AsuraClientReady") or os.clock() > deadline
-event:FireServer("Ready", { at = player.Character and tostring(player.Character:GetPivot().Position) })
+-- ok is false when the 180 s wait ran out without the client reporting ready: the server fails boot on it.
+event:FireServer("Ready", { ok = player:GetAttribute("AsuraClientReady") == true, at = player.Character and tostring(player.Character:GetPivot().Position) })

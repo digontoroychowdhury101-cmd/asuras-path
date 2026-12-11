@@ -86,6 +86,9 @@ function Skin.prewarm(actor: Model, library: Instance?, phase: number)
 end
 
 local STAGED = "AsuraBossSkinStaged"
+-- (11 Dec) Cairn's raised arm opens see-through gaps in his back; drawn double-sided they read as dark stone (Play probe:
+-- frame time 16.67 ms off, 16.68 ms on)
+local DOUBLE_SIDED = { AsuraBoss_SlumberingTitan_P1 = true }
 
 -- A clone of the template, scaled to the actor and bound to its limbs; nil and the reason if a piece cannot be bound.
 local function bindClone(actor: Model, template: Model): (Model?, string?, boolean, boolean)
@@ -101,6 +104,7 @@ local function bindClone(actor: Model, template: Model): (Model?, string?, boole
 		if part:GetAttribute("AsuraRole") == "Glow" then part.CastShadow = false end
 		part.Anchored, part.Massless, part.CanCollide, part.CanQuery, part.CanTouch = false, true, false, false, false
 		if not part:IsA("MeshPart") then continue end
+		if DOUBLE_SIDED[template.Name] then part.DoubleSided = true end
 		local bone = part:GetAttribute("AsuraBone")
 		local limb = if type(bone) == "string" then actor:FindFirstChild(bone) else nil
 		local bind = part:FindFirstChild("AsuraBind")

@@ -12,6 +12,7 @@ local Rules = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Bos
 local Flight = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossFlight)
 local Timing = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.AnimationTiming)
 local PlaybackScale = require(script.Parent.PlaybackScale)
+local GaitVelocity = require(script.Parent.GaitVelocity)
 local WyrmSoundPlayer = require(script.Parent.WyrmSoundPlayer)
 local Animations = {}
 type Playing = { Signature: string, Key: string, Source: string, Track: AnimationTrack?, Move: string?, Contacts: { number }?,
@@ -185,24 +186,10 @@ local function syncGait(model: Model, state: string?)
 		gait = { Velocity = Vector3.zero, Rate = 1 }
 		gaits[model] = gait
 	end
-	local clock, at = os.clock(), root.Position
-	local dt = clock - (gait.At or clock)
-	if gait.Last and dt > 0 then
-		local raw = (at - gait.Last) / dt
-		local v = Vector3.new(raw.X, 0, raw.Z)
-		if v.Magnitude < (if flying then flying.MaxSpeed else 60) then -- a teleport is not a gait
-			local k = math.clamp(dt * 12, 0, 1)
-			gait.Velocity = gait.Velocity:Lerp(v, k)
-			gait.Vy = (gait.Vy or 0) + (raw.Y - (gait.Vy or 0)) * k
-		end
-	end
-	gait.Last, gait.At = at, clock
+	local clock = os.clock()
 	local _, yaw = root.CFrame:ToOrientation()
-	if gait.Yaw and dt > 0 then
-		local turned = (yaw - gait.Yaw + math.pi) % (2 * math.pi) - math.pi
-		gait.YawRate = (gait.YawRate or 0) + (turned / dt - (gait.YawRate or 0)) * math.clamp(dt * 12, 0, 1)
-	end
-	gait.Yaw = yaw
+	-- measured over a window, not a frame: replicated positions arrive in steps (GaitVelocity); over the limit is a teleport
+	GaitVelocity.step(gait, clock, root.Position, yaw, if flying then flying.MaxSpeed else 60)
 	local entry = playing[model]
 	-- a flying look's light-hit flinch keys only his chest, neck and tail, so its beat runs on underneath and recovers rather
 	-- than restarting (wyrm_clips.py c_hit); every other reaction or attack owns the whole body

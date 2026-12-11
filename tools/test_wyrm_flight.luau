@@ -125,5 +125,13 @@ check("a long windup waits for its deferred start", string.find(client, "Flight.
 check("an attack's contacts fall back to BossFlight", string.find(client, "Flight.contacts(look, action)", 1, true) ~= nil)
 check("a reaction drops a waiting attack", string.find(client, 'if reaction or state == "KO" then pending[model] = nil end', 1, true) ~= nil)
 
+-- StormVanish sends no Telegraph (no damage, no warning), so its depart cue must start his authored clip (w29q, 11 Dec 2026:
+-- the 4.3 s vanish never played; the rise ran on Hover and the arrival on Land).
+local cues = fs.readFile("src/client/Controllers/InterfaceController.luau")
+check("the StormVanish depart cue starts his clip", string.find(cues, 'or (cue.Kind == "BossTeleport" and data.stage == "depart")) then', 1, true) ~= nil)
+local attacks = fs.readFile("src/server/Services/BossAttackService.luau")
+check("only StormVanish sends a depart teleport", select(2, string.gsub(attacks, '"BossTeleport", current, w, root, current.Impact, "depart"', "")) == 1
+	and select(2, string.gsub(fs.readFile("src/server/Services/BossTactics.luau"), 'stage = "depart"', "")) == 0)
+
 print(string.format("test_wyrm_flight: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_wyrm_flight failed") end

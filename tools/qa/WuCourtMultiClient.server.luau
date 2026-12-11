@@ -20,7 +20,8 @@
 --   WuCourtQA_Players (default 2), WuCourtQA_Seconds (observe window per phase, default 45), WuCourtQA_Phase2 (false skips the
 --   seeded phase change), WuCourtQA_Camera ("Wu" or "Bull": the clients' optional camera hold).
 -- Results: flat "[WuCourt] key=value" prints, the same lines in workspace attribute WuCourtQA_Result (newline separated), the
--- counts in WuCourtQA_Passed / WuCourtQA_Failed, WuCourtQA_Done = true when finished, and the string returned through EndTest.
+-- counts in WuCourtQA_Passed / WuCourtQA_Failed, WuCourtQA_Done = true when finished, and the string returned through EndTest
+-- (skipped when ReplicatedStorage attribute WuCourtQA_Hold is true, for recorded takes: EndTest ends a running capture).
 -- Functional checks only: the two-client timing is not trusted (see memory: PC RAM and Studio focus throttle).
 local Run = game:GetService("RunService")
 if not Run:IsStudio() then return end
@@ -274,4 +275,6 @@ put("summary.failed", failed)
 workspace:SetAttribute("WuCourtQA_Passed", passed)
 workspace:SetAttribute("WuCourtQA_Failed", failed)
 workspace:SetAttribute("WuCourtQA_Done", true)
-pcall(function() STS:EndTest(table.concat(lines, "\n")) end)
+if not RS:GetAttribute("WuCourtQA_Hold") then -- Hold = true keeps Play running, so a video capture survives to its stop call
+	pcall(function() STS:EndTest(table.concat(lines, "\n")) end)
+end

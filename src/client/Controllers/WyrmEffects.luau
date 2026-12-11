@@ -10,8 +10,13 @@ local Debris = game:GetService("Debris")
 local Comfort = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.EffectsPreference)
 -- The effects' own sounds (elevenlabs-sfx: Skarn_BoltStrike, Skarn_MarkCrackle, Skarn_BreathStream, Skarn_StormGather,
 -- Skarn_TailCrackle, Skarn_GroundImpact, Skarn_SweepGust); silent until uploaded. His body's sounds are WyrmSounds'.
-local audioModule = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild("SpatialAudio") else nil
-local Audio = if audioModule and audioModule:IsA("ModuleScript") then require(audioModule) :: any else nil
+local function sibling(name: string): any
+	local m = if script and script.Parent and script.Parent.FindFirstChild then script.Parent:FindFirstChild(name) else nil
+	return if m and m:IsA("ModuleScript") then require(m) :: any else nil
+end
+local Audio = sibling("SpatialAudio")
+-- the storm eye's slow court grade (mood tier: eased, capped, held before it reverses); absent in the offline suites
+local Screen, Kit = sibling("ImpactFrame"), sibling("SkillKit")
 
 local WyrmEffects = {}
 local HOT = Color3.fromRGB(242, 245, 250) -- white-hot core
@@ -52,8 +57,6 @@ local CHAR = Color3.fromRGB(30, 31, 35) -- the thunder's dark body
 -- white beside the strike (look choice in the 11 Dec Thunder takes t8-t16)
 local SMOKE_LIT = 0.45
 local LINGER = 0.12 -- a warning's overlap with its strike
-local GATHER_TAIL = 2.4 -- how long the thunder's storm mass hangs on after its strike, thinning
-local GATHER_HEIGHT = 34 -- its deck: low enough to fill the top of a close camera (agy, 11 Dec), the bolts fall through it
 local function smooth(x: number): number
 	local k = math.clamp(x, 0, 1)
 	return k * k * (3 - 2 * k)
@@ -384,8 +387,7 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	if type(ends) ~= "number" then return end
 	-- it lingers LINGER past the impact, fading, so the strike (a separate cue, a frame or more later) never opens on a gap
 	local thunder = cue.Data.move == "DescendingThunder"
-	-- the thunder's storm mass outlives the strike and unwinds (orchestrator 11 Dec: the aftermath must hold a second or more)
-	local tail = if thunder then GATHER_TAIL else LINGER
+	local tail = LINGER
 	local root = group(cue, "WyrmWarning", at, ends + tail, track)
 	if not root then return end
 	local f = footprint(root, at, forward, radius, arc)
@@ -401,29 +403,13 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	local lamp = if cue.Data.move ~= "HeavenlyBreathRun" then light(root, strikeRange(radius)) else nil
 	local power = if cue.Data.move == "DescendingThunder" then THUNDER_LIGHT else STRIKE_LIGHT
 	local sky: PointLight? = nil
-	local gather: ParticleEmitter? = nil
-	local inner: ParticleEmitter?, tell: Strip? = nil, nil
-	local phase = 0
+	local tell: Strip? = nil
 	if thunder then
+		-- the storm mass over each ring gave way to one eye over the whole volley (stormEye)
 		local high = holder(root, "SkyLamp", at + UP * 45)
 		sky = light(high, 60)
-		-- the gather (ref05's dark mass, adapted): storm smoke builds over the ring through the lead and grows; a soft
-		-- iron-white glow pulses slowly inside it (eased, about 1 Hz, under the flash cap) so its bulk and edge show at night
-		gather = emitter(holder(root, "ThunderGather", at + UP * GATHER_HEIGHT, Vector3.new(radius * 2.6, 8, radius * 2.6)), {
-			Texture = TEX.Smoke, Color = ColorSequence.new(CLOUD, ASH), LightInfluence = SMOKE_LIT, LightEmission = 0,
-			Size = seq({ { 0, 10 }, { 1, 22 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.2 }, { 0.75, 0.34 }, { 1, 1 } }),
-			Lifetime = NumberRange.new(2.4, 3.2), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 20),
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-12, 12), Drag = 1,
-		})
-		-- one long-lived glow particle, driven every frame (a camera-facing beam drew a lit rectangle round its disc)
-		inner = emitter(holder(root, "ThunderGatherGlow", at + UP * (GATHER_HEIGHT - 3)), {
-			Texture = TEX.Glow, Color = ColorSequence.new(IRON), LightEmission = 1, Brightness = 1.5,
-			Lifetime = NumberRange.new(THUNDER_LEAD + GATHER_TAIL + 1), Speed = NumberRange.new(0), Transparency = NumberSequence.new(1),
-		})
-		burst(inner, 1)
 		-- the ring about to be hit: a soft glow drawing in from the rim and brightening over the last moments, never a fill
 		tell = strip(root, "ThunderTell", TEX.Glow, HOT, { FaceCamera = false, Brightness = 1.5 })
-		phase = (at.X * 0.37 + at.Z * 0.61) % 1
 	end
 	-- row 18: the volley cues every ring at once; each waits, hidden, until THUNDER_LEAD before its own impact, so about
 	-- five are down before the first bolt and they walk at the bolts' cadence. A cue arriving later shows its ring at once.
@@ -438,24 +424,11 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 		-- after the impact the strike's own light carries on from this peak
 		if lamp then lamp.Brightness = if left < 0 then 0 else Comfort.flash(power * smooth(1 - left / RAMP)) end
 		if sky then sky.Brightness = if left < 0 then 0 else Comfort.flash(SKY_LIGHT * smooth(1 - left / RAMP)) end
-		if gather and inner and tell then
-			local grow = if shown then smooth((now() - from) / THUNDER_LEAD) else 0
-			gather.Rate = if shown and left >= 0 then count(6 + 12 * grow) else 0
-			gather.Size = seq({ { 0, 14 * (0.6 + 1.0 * grow) }, { 1, 34 * (0.6 + 1.0 * grow) } })
-			-- sheet lightning (orchestrator 11 Dec): the deck lit from inside in slow sine pulses, each rise 0.35 s (MinRamp),
-			-- never re-cut, wide enough to fill the top of the fight view; after the strike a steady afterglow fades over 1.2 s
-			local pulse = 0.5 - 0.5 * math.cos(2 * math.pi * ((now() - from) / 0.7 + phase))
-			local inside = if not shown then 0
-				elseif left >= 0 then grow * (0.5 + 0.5 * pulse)
-				else 0.7 * math.max(0, 1 + left / 1.2)
-			inner.Size = NumberSequence.new(radius * 2 * (1.5 + 2.5 * grow))
-			-- 0.4 here lifted the close view 0.077 within 1/3 s (t15, 11 Dec), past the 0.05 cap
-			inner.Transparency = NumberSequence.new(1 - Comfort.flash(0.2 * inside))
+		if tell then
 			local closing = if shown and left >= 0 then smooth(1 - left / 0.6) else 0
 			flat(tell, at + UP * 0.08 - Vector3.xAxis * radius * (1.1 - 0.4 * closing), at + UP * 0.08 + Vector3.xAxis * radius * (1.1 - 0.4 * closing),
 				radius * 2 * (1.1 - 0.4 * closing))
 			opacity(tell, Comfort.flash(0.32 * closing))
-			if sky and left >= 0 then sky.Brightness = math.max(sky.Brightness, Comfort.flash(0.6 * inside)) end
 		end
 		if shown and not announced then
 			announced = true
@@ -561,6 +534,144 @@ local function thunderLayers(root: Part, at: Vector3, radius: number, random: Ra
 	end
 end
 
+-- The volley's storm eye (creator 11 Dec: Skarn's effects must be "on par with the rising purple moon", video 10). What
+-- that clip does, brought to the volley's 2.8 s: the world changes before anything lands (the court darkens and a deck
+-- closes overhead through the lead); the centre is built of layers (a turning cloud wall, a pale churning core, rim arcs
+-- drawn from two ends until they meet over Skarn); the ground answers (grit lifts toward it); a held breath before the
+-- payoff (the core draws in over the last quarter second); one payoff (all seven bolts fall out of the eye); and a changed
+-- world after (the eye collapses, rain sheets down, the light comes back slowly). Its colours, moon, cards and length are
+-- not copied. The volley lands its first bolt on the target, then six round it, 32 and 56 out (BossAttackService).
+local EYE_HEIGHT, EYE_RADIUS, EYE_HOLD, EYE_AFTER = 46, 72, 0.25, 2.6
+local VOLLEY = 6 * 0.24 -- first bolt to last (BossAttackCatalog DescendingThunder: Count 7, Interval 0.24)
+local eye: { Centre: Vector3, Last: number }? = nil
+local function stormEye(cue: Cue, at: Vector3, entity: Actor?, track: Track)
+	local first = cue.Data.impact
+	if type(first) ~= "number" then return end
+	local last = first + VOLLEY
+	local ends = last + EYE_AFTER
+	-- leant toward Skarn so it hangs in the target's view, not above the back of their head
+	local away = if entity and entity.Root then Vector3.new(entity.Root.Position.X - at.X, 0, entity.Root.Position.Z - at.Z) else Vector3.zero
+	local lean = if away.Magnitude > 1 then away.Unit * math.min(away.Magnitude * 0.35, 30) else Vector3.zero
+	local centre = at + lean + UP * EYE_HEIGHT
+	local root = group(cue, "ThunderEye", centre, ends, track)
+	if not root then return end
+	local record = { Centre = centre, Last = last }
+	eye = record
+	root.Destroying:Connect(function() if eye == record then eye = nil end end)
+	-- the wall: eight emitters round a ring that turns, their smoke locked to it so the whole mass wheels
+	local spin = holder(root, "EyeSpin", centre)
+	local spots, wall = {}, {}
+	for i = 0, 7 do
+		local spot = Instance.new("Attachment")
+		spot.Parent = spin
+		spots[i + 1] = spot
+		wall[i + 1] = emitter(spot, {
+			Texture = TEX.Smoke, Color = ColorSequence.new(Color3.fromRGB(78, 80, 88), CLOUD), LightInfluence = SMOKE_LIT, LightEmission = 0.08,
+			LockedToPart = true, Size = seq({ { 0, 24 }, { 1, 42 } }), Transparency = seq({ { 0, 1 }, { 0.25, 0.2 }, { 0.75, 0.32 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(2.4, 3.2), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 30),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-10, 10), Drag = 1,
+		})
+	end
+	-- the core: one glow particle driven every frame, and pale smoke churning inside it
+	local core = emitter(holder(root, "EyeCore", centre - UP * 2), {
+		Texture = TEX.Glow, Color = ColorSequence.new(IRON), LightEmission = 1, Brightness = 1.5,
+		Lifetime = NumberRange.new(ends - cue.Time + 1), Speed = NumberRange.new(0), Transparency = NumberSequence.new(1),
+	})
+	burst(core, 1)
+	local churn = emitter(spin, {
+		Texture = TEX.Smoke, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.55, LightInfluence = 0.2, LockedToPart = true,
+		Size = seq({ { 0, 8 }, { 1, 20 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.5 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(1.6, 2.2), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(180, 10),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-30, 30),
+	})
+	-- the rim: crackle strips drawn from behind the target round both sides until they meet over Skarn
+	local arcs: { Strip } = {}
+	for i = 1, 8 do
+		arcs[i] = strip(root, "EyeArc", TEX.Bolt[1 + i % 3], HOT, { FaceCamera = false, Segments = 10, Brightness = 3, TextureSpeed = 1.2 })
+	end
+	local a0 = if lean.Magnitude > 0 then math.atan2(-lean.Z, -lean.X) else 0
+	-- the ground answers: grit lifting off the court toward the eye through the build
+	local lift = emitter(holder(root, "EyeGrit", at + UP * 0.5, Vector3.new(EYE_RADIUS * 1.2, 0.5, EYE_RADIUS * 1.2)), {
+		Texture = TEX.Spark, Color = ColorSequence.new(ASH, SCORCH), LightInfluence = 1, LightEmission = 0,
+		Size = seq({ { 0, 0.35 }, { 1, 0.2 } }), Transparency = seq({ { 0, 1 }, { 0.15, 0.1 }, { 0.8, 0.2 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(1.4, 2.2), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(15, 15),
+		EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 6, 0),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90),
+	})
+	-- after: rain sheeting down out of the collapsing deck
+	local rain = sparks(holder(root, "EyeRain", centre - UP * 4, Vector3.new(EYE_RADIUS * 1.6, 2, EYE_RADIUS * 1.6)), {
+		Color = ColorSequence.new(IRON), LightEmission = 0.3, LightInfluence = 0.5, Size = seq({ { 0, 0.22 }, { 1, 0.22 } }),
+		Transparency = seq({ { 0, 0.55 }, { 1, 0.8 } }), Speed = NumberRange.new(80, 95), EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(4, 4), Acceleration = Vector3.zero, Drag = 0, Lifetime = NumberRange.new(0.5, 0.6),
+	})
+	local lamp = light(holder(root, "EyeLamp", centre - UP * 6), 80)
+	local trove, grade
+	if Screen and Kit then
+		trove = Kit.trove()
+		grade = Screen.grade(trove)
+		Screen.settle(trove, grade, { Brightness = -0.1, Contrast = 0.12, Saturation = -0.35 }, math.max(0.4, first - EYE_HOLD - now()))
+		root.Destroying:Connect(function() Kit.clean(trove) end)
+	end
+	-- the 1.6 s gather cut peaks 1.3-1.6 s in: started so the peak sits on the first bolt
+	local gather = sound("Skarn_StormGather", centre)
+	if gather then gather.TimePosition = math.max(0, 1.6 - (first - now())) end
+	local turn, glow, before = 0, 0, now()
+	local lifting, rolled = false, false
+	animate(root, cue.Time, ends, function()
+		local t = now()
+		local dt = math.max(t - before, 0)
+		before = t
+		local build = smooth((t - cue.Time) / math.max(first - EYE_HOLD - cue.Time, 0.3))
+		local held = if t < first then smooth((t - first + EYE_HOLD) / EYE_HOLD) else 0
+		local after = smooth((t - last - 0.2) / 0.9)
+		turn += dt * (0.12 + 0.35 * build + 0.7 * after)
+		local r = EYE_RADIUS * (1 - 0.7 * after)
+		spin.CFrame = CFrame.new(centre) * CFrame.Angles(0, turn, 0)
+		for i, spot in spots do
+			local a = (i - 1) * math.pi / 4
+			spot.Position = Vector3.new(math.cos(a), 0, math.sin(a)) * EYE_RADIUS * 0.8
+		end
+		-- the wall thins where it hangs as the eye collapses (pulled inward, its smoke balled into a black mass, eye1 take)
+		local thin = after
+		for _, e in wall do
+			e.Rate = if t < last then count(1 + 2 * build) else 0
+			e.Transparency = seq({ { 0, 1 }, { 0.25, 0.2 + 0.8 * thin }, { 0.75, 0.32 + 0.68 * thin }, { 1, 1 } })
+		end
+		churn.Rate = if t < last + 0.2 then count(3 + 7 * build) else 0
+		lift.Rate = if t < first then count(30 * build * (1 - held)) else 0
+		rain.Rate = if t > last + 0.2 and after < 1 then count(260 * smooth((t - last - 0.2) / 0.4)) else 0
+		-- the core grows through the build, draws in over the hold, burns through the volley and shrinks with the collapse;
+		-- it follows its aim over MinRamp, so no step reaches the screen (photosensitivity)
+		local aim = if t < first then (0.35 + 0.35 * build) * (1 - 0.5 * held) elseif t < last + 0.2 then 0.9 else 0.9 * (1 - after)
+		glow += (aim - glow) * math.min(1, dt / RAMP)
+		core.Size = NumberSequence.new(r * (0.25 + 0.2 * build) * (1 - 0.35 * held))
+		core.Transparency = NumberSequence.new(1 - Comfort.flash(0.16 * glow))
+		lamp.Brightness = Comfort.flash(0.9 * glow)
+		local drawn = math.pi * build
+		local o = if t < first then 0.75 * (1 - 0.4 * held) elseif t < last + 0.2 then 1 else 1 - after
+		for side = 0, 1 do
+			for k = 0, 3 do
+				local s = arcs[side * 4 + k + 1]
+				local part = math.clamp(drawn - k * math.pi / 4, 0, math.pi / 4)
+				if part < 0.02 then
+					opacity(s, 0)
+				else
+					flatArc(s, centre - UP * 3, r * 0.85, if side == 0 then a0 + k * math.pi / 4 else a0 - k * math.pi / 4 - part, part, 4.5)
+					opacity(s, Comfort.flash(o * (0.4 + 0.6 * glow)))
+				end
+			end
+		end
+		if trove and grade and not lifting and t >= last + 0.3 then
+			lifting = true
+			Screen.settle(trove, grade, { Brightness = 0, Contrast = 0, Saturation = 0 }, 1.8)
+		end
+		if not rolled and t >= last + 0.15 then
+			rolled = true
+			sound("Skarn_ThunderRoll", centre)
+		end
+	end)
+end
+
 -- The hit: the drawn ring flashes white-hot and holds, partial shock arcs run out, chunky lit dust rolls off the stone,
 -- sparks fly, light lands on the floor and his flank. Lightning (the volley and the dive) burns a branching scar into the
 -- stone that glows, then cools to a dark scorch.
@@ -630,7 +741,13 @@ local function strike(cue: Cue, at: Vector3, forward: Vector3, radius: number, t
 	}) else nil
 	local strikeBolt: Bolt? = nil
 	if move == "DescendingThunder" and now() < cue.Time + 0.2 then
-		strikeBolt = bolt(root, at + Vector3.new(5, 115, -3), at, math.floor(at.X * 17 + at.Z * 13), 3.2, 0.24)
+		-- out of the eye's underside, a third of the way from its centre toward the ring; the last bolt is the heaviest
+		local e = eye
+		local under = if e and Vector3.new(e.Centre.X - at.X, 0, e.Centre.Z - at.Z).Magnitude < 160 then e.Centre else nil
+		local top = if under then Vector3.new(under.X + (at.X - under.X) * 0.35, under.Y - 4, under.Z + (at.Z - under.Z) * 0.35)
+			else at + Vector3.new(5, 115, -3)
+		local final = e ~= nil and cue.Time >= e.Last - 0.05
+		strikeBolt = bolt(root, top, at, math.floor(at.X * 17 + at.Z * 13), if final then 4.6 else 3.2, if final then 0.34 else 0.24)
 		sound("Skarn_BoltStrike", at)
 	end
 	animate(root, cue.Time, ends, function()
@@ -1059,6 +1176,7 @@ function WyrmEffects.cue(cue: Cue, origin: Vector3, entity: Actor?, _targetRoot:
 	local forward = Vector3.new(d.fx, 0, d.fz)
 	if d.stage == "mark" or d.stage == "dive" then
 		mark(cue, at, forward, d.radius, math.rad(d.arc or 360), trackArea)
+		if cue.Kind == "Telegraph" and d.move == "DescendingThunder" then stormEye(cue, at, entity, trackArea) end
 		if cue.Kind == "Telegraph" and d.move == "HeavenlyBreathRun" then mouthGlow(cue, entity, trackArea) end
 		if cue.Kind == "Telegraph" and SWIPE[d.move] then swipe(cue, entity, trackArea) end
 	elseif d.stage == "strike" then

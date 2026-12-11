@@ -46,13 +46,19 @@ function Controller.new(state: any): any
 	return setmetatable({ State = state, Elapsed = 1, Active = false, Fx = nil, Emitters = {}, Wind = nil, Composed = nil, Info = nil }, Controller)
 end
 
+-- Rock overhead counts as cover too: halls cut into terrain (the Underhall, ceiling about 67 studs over a standing player)
+-- have no tagged roof, and the forest's leaves fell inside it (11 Dec).
+Controller.RockCover = 100
 local function sheltered(position: Vector3, height: number): boolean
 	local roofs = CollectionService:GetTagged(SHELTER_TAG)
-	if #roofs == 0 then return false end
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = roofs
-	return workspace:Raycast(position, Vector3.yAxis * height, params) ~= nil
+	if #roofs > 0 then
+		params.FilterDescendantsInstances = roofs
+		if workspace:Raycast(position, Vector3.yAxis * height, params) then return true end
+	end
+	params.FilterDescendantsInstances = { workspace.Terrain }
+	return workspace:Raycast(position, Vector3.yAxis * math.max(height, Controller.RockCover), params) ~= nil
 end
 
 function Controller.Counts(_self: any): { Parts: number, Emitters: number }

@@ -89,5 +89,41 @@ do
 	check("a lunge flanks the partner's landing mark, not its take-off point", string.find(source, "local o = Motion.standing(partner)", 1, true) ~= nil)
 end
 
+-- 5. Motion.carry (Skarn's Orbit dive, w29q 11 Dec 2026: the lap stopped dead, the dive crossed 213 studs at a steady 164
+-- studs/s and stopped in one frame). A carried flight leaves at the lap's velocity and comes to rest on its mark, on time.
+do
+	Motion.cancel(7)
+	local from, to, v = V3.new(0, 50, 0), V3.new(150, 20, -150), V3.new(0, 0, 60)
+	stand(from)
+	Motion.begin(7, "Aerial", to, 0, 1.3, 0)
+	check("an Aerial flight without carry is still a straight lerp", (at(0.65) - from:Lerp(to, 0.5)).Magnitude < 1e-3)
+	Motion.cancel(7)
+	stand(from)
+	Motion.begin(7, "Aerial", to, 0, 1.3, 0)
+	Motion.carry(7, v)
+	check("a carried flight starts where it stood", (at(0) - from).Magnitude < 1e-4)
+	local leave = (at(0.013) - from) / 0.013
+	check("it leaves at the carried velocity", (leave - v).Magnitude < 6, leave)
+	local average = (to - from).Magnitude / 1.3
+	local before = at(1.3 - 1 / 30)
+	local last = (at(1.3) - before).Magnitude * 30
+	check("it lands on its mark at the impact", (entity.Root.Position - to).Magnitude < 1e-4)
+	check("the last frame comes in slow, not at full speed", last < 0.15 * average, last)
+	stand(from)
+	Motion.begin(7, "Aerial", to, 0, 1.3, 0)
+	Motion.carry(7, v)
+	local level, fastest, prev = true, 0, from
+	for i = 1, 39 do
+		local p = at(i / 30)
+		if p.Y > from.Y + 1e-3 or p.Y < to.Y - 1e-3 then level = false end
+		fastest = math.max(fastest, (p - prev).Magnitude * 30)
+		prev = p
+	end
+	check("it never climbs above the lap or sinks below the landing", level)
+	check("its fastest frame stays within 1.6x the old steady speed", fastest < 1.6 * average, fastest)
+	local source = (require("@lune/fs") :: any).readFile("src/server/Services/BossAttackService.luau")
+	check("the Orbit dive carries the lap's speed", string.find(source, "Motion.carry(id, Vector3.new(heading.X, 0, heading.Z).Unit * (a.Speed or 60))", 1, true) ~= nil)
+end
+
 print(string.format("boss depart: %d passed, %d failed", passed, failed))
 if failed > 0 then error("boss depart regression failed") end

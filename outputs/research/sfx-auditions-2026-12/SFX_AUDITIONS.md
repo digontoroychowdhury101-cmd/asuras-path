@@ -838,7 +838,6 @@ agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's bli
 - **Cairn:** Footfall c, then a. agy hears the heel-then-slab settle that the measurement could not see.
 
 **Still open:**
-- **Skarn WingSweepWhoosh.** Both plain takes fail the phone check, and agy hears the `a_phone` pick as thin. One of the two rules has to give. The Studio Play check, on PC speakers and through the phone simulation, decides.
 - **The three Skarn voice takes held for upload** (HitGrunt a, PostureGroan V2, DeathblowCry b):
   - HitGrunt a: usable.
   - DeathblowCry b: usable once its growl tail is faded, which is the trim already planned.
@@ -851,15 +850,17 @@ agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's bli
   - agy, pass 2: ranked first. The swell "rolls convincingly in his throat", with a slight seam where the voice enters. The grind is audible but buried. The roar still leads with the creature over the weather, which is the regenerated roar's job. That is longer than the 1.6 s DescendingThunder window (a was already 1.83 s), so the Wyrm chat sets its clip offset. A regenerated roar waits for the boss batch.
 - **PostureGroan V2:** the held batch (`assets/SKARN_SFX_UPLOADED.json`, note) names no take, so it is **b** (`Skarn_PostureGroanV2_b.ogg`), with the human layer buried lower at upload time. No regeneration.
 - **DeathblowCry b:** stands, with the tail fade.
-- **WingSweepWhoosh:** waits on the Wyrm chat's w29j recording of a_phone, a and b, judged by agy. a and b need ids first.
+- **WingSweepWhoosh: a_phone stays (live id 129394466913284).** The Wyrm chat recorded it in the w29j WingSweep (`Downloads/w29j/skarn_rebake_w29j_B_high_wingsweep.mp4`), played as the game plays it: volume 0.9, rolloff 30–320 studs.
+  - **Near, about 70 studs:** it peaks at -28 dB RMS against about -40 dB of ambient. agy heard it pass, landing on the wing fold.
+  - **Far, about 280 studs:** agy hears it as fainter but audible. The level shows no rise, but the camera was partly behind a snow ridge, near the edge of the rolloff.
+  - Played in the scene, the thinness agy heard in isolation doesn't show, so a and b are not uploaded.
 
 **New uploads that replace a live sound id** (each needs the creator's yes; every other §22 change is to sounds not yet uploaded):
 
 | Key | Live id (take) | Replacement file | Size |
 |---|---|---|---|
 | `Skarn_Roar` | 108733711007851 (a) | `auditions/skarn2/Skarn_Roar_b_edit.ogg` | 19,975 B, 2.06 s |
-| `Skarn_WingSweepWhoosh` | 129394466913284 (a_phone) | only if the Studio check picks a or b: `Skarn_WingSweepWhoosh_a.ogg` (11,346 B) or `_b.ogg` (11,822 B) | |
 
-`Skarn_WingBeatA` (take a) is unchanged.
+`Skarn_WingBeatA` (take a) and `Skarn_WingSweepWhoosh` (a_phone, kept after the Studio check) are unchanged.
 
 **Needs regenerating** (after the creator's answer; about 3 credits a second): Skarn Roar, Drust RoarWake b and Call b (neither is picked), Cairn Footfall b and FootfallRun b (not picked), and WuVanish a (replaced by b). Only the Roar matters; the rest are spare takes.
