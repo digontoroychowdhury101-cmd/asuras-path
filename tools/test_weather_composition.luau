@@ -1242,6 +1242,46 @@ do
 	crownWeather:Destroy()
 end
 
+-- 13. Bellwood canopy
+do
+	local weight = Profiles.canopyWeight
+	check("Gateway Glade stays open", weight(0, 0, 1, 0) == 0 and weight(60, 80, 1, 0) == 0)
+	check("deep wood respects Forest and basin weights", weight(300, 0, 1, 0) == 1 and weight(300, 0, 0, 0) == 0
+		and weight(300, 0, 1, 1) == 0 and weight(300, 0, 0.5, 0.5) == 0.25)
+	local rising = true
+	for d = 111, 230 do
+		if weight(0, d, 1, 0) <= weight(0, d - 1, 1, 0) then rising = false end
+	end
+	check("canopy rises smoothly from 110 to 230 studs", rising and weight(0, 110, 1, 0) == 0
+		and weight(0, 230, 1, 0) == 1 and near(weight(0, 140, 1, 0), 0.15625))
+	local open = compose({ Canopy = 0 })
+	local half = compose({ Canopy = 0.5 })
+	local wood = compose({ Canopy = 1 })
+	local wet = compose({ Canopy = 1, Mix = { Rain = 1 } })
+	check("zero canopy preserves the whole open profile", same(clear, open))
+	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.42)
+		and near(wood.CB_Atmosphere.Haze, 1.6) and near(wood.CB_ColorCorrection.Saturation, -0.25)
+		and near(wood.Lighting.ShadowSoftness, 0.8) and wood.Lighting.Brightness < open.Lighting.Brightness
+		and wood.Lighting.Ambient == open.Lighting.Ambient)
+	check("rain thickens deep wood mist", wet.CB_Atmosphere.Density > wood.CB_Atmosphere.Density
+		and wet.CB_Atmosphere.Haze > wood.CB_Atmosphere.Haze)
+	check("partial canopy blends density and saturation", open.CB_Atmosphere.Density < half.CB_Atmosphere.Density
+		and half.CB_Atmosphere.Density < wood.CB_Atmosphere.Density
+		and open.CB_ColorCorrection.Saturation > half.CB_ColorCorrection.Saturation
+		and half.CB_ColorCorrection.Saturation > wood.CB_ColorCorrection.Saturation)
+	check("Forest combat ignores canopy", same(fight, compose({ Canopy = 1, Boss = { Phase = 1, Arena = "Forest" } })))
+	local woods = Weather.new(state)
+	local function softness(distance)
+		local x, z = glade.X - distance, glade.Z
+		place(x, Overworld.heightAt(x, z) + 6, z)
+		woods:Sample()
+		return woods:Profile(nil).Lighting.ShadowSoftness
+	end
+	check("controller anchors the canopy to the Gateway Glade altar", near(softness(0), 0.4)
+		and near(softness(100), 0.4) and near(softness(300), 0.8))
+	woods:Destroy()
+end
+
 print(string.format("weather composition: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("weather composition regression failed")
