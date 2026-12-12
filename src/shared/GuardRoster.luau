@@ -42,7 +42,6 @@ local GuardRoster = {}
 GuardRoster.WeaponMeshes = table.freeze({
 	GraveRobberCaptain = { Kind = "Guandao", Asset = "AsuraWeapon_GraveRobberPickStaff" },
 	TollCaptain = { Kind = "Guandao", Asset = "AsuraWeapon_TollPole" },
-	DeserterQuartermaster = { Kind = "Jian", Asset = "AsuraWeapon_QuartermasterBlade" },
 } :: { [string]: WeaponMeshEntry })
 
 -- The server publishes a guard's remaining knots on its model under this attribute; the UI only draws it.

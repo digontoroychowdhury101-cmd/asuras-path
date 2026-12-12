@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Overworld = require(Shared.Shared.Overworld) :: any
 local Camp = require(Shared.Shared.GraveRobberCamp)
+local Config = require(Shared.Config) :: any
 local InputMap = require(Shared.Shared.InputMap) :: any
 local Assets = require(Shared.Shared.PresentationAssets) :: any
 local WorldService = require(script.Parent:WaitForChild("WorldService") :: ModuleScript) :: any
@@ -263,6 +264,114 @@ local function unload()
 end
 
 -- Studs from (x, z) to the region's box in XZ (0 inside it).
+-- The diggers' idle dig (Camp.Dig): one entry per digger now digging.
+type Digging = { Track: AnimationTrack, Spade: { BasePart }, Hidden: { [BasePart]: number }, Watch: RBXScriptConnection }
+local digging: { [Model]: Digging } = {}
+local DIGGER_SPAWNS: { [string]: boolean } = {}
+for _, home in Camp.Homes do
+	if home.Mob == "GraveRobberDigger" then
+		DIGGER_SPAWNS[home.Spawn] = true
+	end
+end
+
+local function stopDig(digger: Model)
+	local state = digging[digger]
+	if not state then
+		return
+	end
+	digging[digger] = nil
+	state.Watch:Disconnect()
+	state.Track:Stop(0.15)
+	for _, part in state.Spade do
+		part:Destroy()
+	end
+	for part, transparency in state.Hidden do
+		part.Transparency = transparency
+	end
+	digger:SetAttribute(Camp.Dig.Attribute, nil) -- FighterAnimations takes the digger back
+end
+
+local function spadePart(spec: any, size: Vector3, offset: CFrame, hand: BasePart): BasePart
+	local part = Instance.new("Part")
+	part.Name, part.Size = spec.Name, size
+	part.Color, part.Material = color(spec.Color), (Enum.Material :: any)[spec.Material]
+	part.CanCollide, part.CanQuery, part.CanTouch, part.Massless = false, false, false, true
+	part.CFrame = hand.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1, weld.Parent = hand, part, part
+	part.Parent = hand.Parent
+	return part
+end
+
+local function startDig(digger: Model, humanoid: Humanoid)
+	local hand = digger:FindFirstChild("RightHand")
+	if not (hand and hand:IsA("BasePart")) then
+		return
+	end
+	local dig = Camp.Dig
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local animation = Instance.new("Animation")
+	animation.AnimationId = dig.Clip
+	local track = animator:LoadAnimation(animation)
+	-- The spade along the haft axis (RightHand space): the haft past both hands, the blade past the right one.
+	local axis = Vector3.new(dig.Grip[1], dig.Grip[2], dig.Grip[3]).Unit
+	local frame = CFrame.fromMatrix(Vector3.zero, axis:Cross(Vector3.xAxis).Unit, axis)
+	local spade = {
+		spadePart(dig.Haft, Vector3.new(dig.Haft.Width, dig.Above + dig.Below, dig.Haft.Width),
+			frame + axis * (dig.Above - dig.Below) / 2, hand),
+		spadePart(dig.Blade, Vector3.new(dig.Blade.Width, dig.Blade.Length, dig.Blade.Thick),
+			frame - axis * (dig.Below + dig.Blade.Length / 2), hand),
+	}
+	local hidden: { [BasePart]: number } = {}
+	local weapon = digger:FindFirstChild("AsuraWeapon")
+	if weapon then
+		for _, part in { weapon, table.unpack(weapon:GetDescendants()) } do
+			if part:IsA("BasePart") then
+				hidden[part] = part.Transparency
+				part.Transparency = 1
+			end
+		end
+	end
+	digging[digger] = { Track = track, Spade = spade, Hidden = hidden, Watch = digger:GetAttributeChangedSignal("AsuraAIMode"):Connect(function()
+		if not dig.Modes[digger:GetAttribute("AsuraAIMode")] then
+			stopDig(digger) -- a fight drops the spade at once, not on the next sweep
+		end
+	end) }
+	digger:SetAttribute(dig.Attribute, "Dig|" .. Camp.Id)
+	track.Looped = true
+	track:Play(0.3)
+end
+
+-- Start or stop each camp digger's dig to match Camp.shouldDig.
+local function dig()
+	local root = Workspace:FindFirstChild(Config.Names.Root)
+	local entities = root and root:FindFirstChild("Entities")
+	for digger in digging do
+		if digger.Parent ~= entities then
+			stopDig(digger)
+		end
+	end
+	if not entities or Camp.Dig.Clip == "" then
+		return
+	end
+	for _, digger in entities:GetChildren() do
+		if not (digger:IsA("Model") and DIGGER_SPAWNS[digger:GetAttribute("AsuraSpawn") :: any]) then
+			continue
+		end
+		local humanoid = digger:FindFirstChildOfClass("Humanoid")
+		local body = digger.PrimaryPart
+		local velocity = if body then body.AssemblyLinearVelocity else Vector3.zero
+		local wants = humanoid ~= nil and Camp.shouldDig(digger:GetAttribute("AsuraAIMode") :: any,
+			Vector3.new(velocity.X, 0, velocity.Z).Magnitude, humanoid.Health)
+		if wants and not digging[digger] then
+			startDig(digger, humanoid :: Humanoid)
+		elseif not wants and digging[digger] then
+			stopDig(digger)
+		end
+	end
+end
+
 local function boxDistance(bounds: any, x: number, z: number): number
 	local dx = math.max(math.abs(x - bounds.Center.X) - bounds.Size.X / 2, 0)
 	local dz = math.max(math.abs(z - bounds.Center.Z) - bounds.Size.Z / 2, 0)
@@ -290,6 +399,7 @@ local function sweep(map: Instance)
 			unload()
 		end
 	end
+	dig()
 	local page = pagePart()
 	for player, entry in open do
 		local root = rootOf(player)
@@ -358,6 +468,9 @@ function Service.Destroy()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	for digger in digging do
+		stopDig(digger)
+	end
 	unload()
 end
 

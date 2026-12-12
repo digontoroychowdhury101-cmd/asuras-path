@@ -48,12 +48,12 @@ Camp.BowlDistance = 8
 
 -- Homes in the camp frame; Overworld.Minibosses.GraveRobberCaptain holds the same spots in world space. A yaw of 0
 -- faces the road, -90 faces local +X. The captain watches its grave with its back half to the road; the three
--- diggers stand between it and the road.
+-- diggers stand between it and the road. A digger's radius is 0: it works its own pit instead of walking a beat.
 Camp.Homes = table.freeze({
 	{ Spawn = "AR_GraveRobber_Captain", Mob = "GraveRobberCaptain", At = { 16, -37 }, Yaw = -90, Radius = 3 },
-	{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", At = { 26, -48.5 }, Yaw = 180, Radius = 3 },
-	{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", At = { 16, -50 }, Yaw = 0, Radius = 3 },
-	{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", At = { 35, -53 }, Yaw = -120, Radius = 3 },
+	{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", At = { 26, -48.5 }, Yaw = 180, Radius = 0 },
+	{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", At = { 16, -50 }, Yaw = 0, Radius = 0 },
+	{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", At = { 35, -53 }, Yaw = -120, Radius = 0 },
 } :: { Home })
 
 Camp.Colors = table.freeze({
@@ -237,6 +237,28 @@ end
 Camp.Page = table.freeze({ Width = 470, Height = 400, Pad = 14, TitleHeight = 26, TitleSize = 22, Gap = 8, Body = 17, MinBody = 14 })
 
 -- The page's lines as one block (the title is shown above it).
+-- The diggers' idle dig (GraveRobberCampService.dig): while a camp digger stands unengaged at its pit, the server
+-- plays Clip on it with a spade in its right hand (Haft and Blade, in RightHand space) and its blade hidden. The
+-- clip's "Dig" marker names the Blade part, so Footsteps.dig throws the earth there. Clip stays "" until the
+-- creator approves the upload (assets/animations/grave_robbers/GraveRobberDigger_Dig.rbxmx); until then no one digs.
+Camp.Dig = table.freeze({
+	Clip = "",
+	Modes = table.freeze({ Idle = true, Patrol = true }), -- AIService modes with no player engaged
+	MaxSpeed = 1, -- studs/s: a foe walking home is not digging
+	Attribute = "AsuraAnimationPlaying", -- FighterAnimations leaves a model alone while this is set
+	-- tools/animation/grave_robbers/dig_clip.py prints these: the haft runs from the right hand to the left hand's spot.
+	Grip = { -0.6537, 0.1696, -0.5027 },
+	Below = 1.85, -- haft length past the right hand toward the blade
+	Above = 1.5, -- haft length past the right hand toward the left
+	Haft = { Name = "SpadeHaft", Width = 0.16, Color = "Wood", Material = "Wood" },
+	Blade = { Name = "SpadeBlade", Width = 0.62, Length = 0.75, Thick = 0.07, Color = "Iron", Material = "Metal" },
+})
+
+-- Whether a camp digger should be digging now (the service also needs Dig.Clip set).
+function Camp.shouldDig(mode: string?, speed: number, health: number): boolean
+	return health > 0 and mode ~= nil and Camp.Dig.Modes[mode] == true and speed <= Camp.Dig.MaxSpeed
+end
+
 function Camp.ledgerText(): string
 	return table.concat(Camp.Ledger.Lines, "\n")
 end

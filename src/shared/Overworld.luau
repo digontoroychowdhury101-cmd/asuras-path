@@ -151,9 +151,9 @@ Overworld.Minibosses = {
 		Id = "GraveRobberCaptain", Spawn = "AR_GraveRobber_Captain", Region = "AridBasin", Subarea = "B5",
 		Placement = at(-9070.93, 159.578, -3869.48, -166.91), Radius = 3,
 		Crew = {
-			{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", Placement = at(-9057.46, 159.578, -3862.34, 103.09), Radius = 3 },
-			{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", Placement = at(-9058.27, 159.578, -3872.42, -76.91), Radius = 3 },
-			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 3 },
+			{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", Placement = at(-9057.46, 159.578, -3862.34, 103.09), Radius = 0 },
+			{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", Placement = at(-9058.27, 159.578, -3872.42, -76.91), Radius = 0 },
+			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 0 },
 		},
 	},
 	-- Expansion M1-04: unpaid caravan guards stopping a Compact cart on Altar_BasinCistern>B6_DuneRuin segment 38
@@ -2356,7 +2356,8 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		if channelW > 0.4 or h < 6 then return "Mud" end
 		if slope > 0.6 then return if n1 > 0 then "Rock" else "Ground" end
 		local mudEdge = -0.22
-		if feather > 0 then mudEdge += 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
+		-- under the start forest the floor is mostly mossy mud and litter, with the tall grass in clumps (12 Dec reference)
+		if feather > 0 then mudEdge += 0.34 * feather + 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
 		return if n1 > 0.12 then "LeafyGrass" elseif n1 < mudEdge then "Mud" else "Grass"
 	elseif id == "GoldenRavine" then
 		if slope > 0.8 then return "Sandstone" end
@@ -2413,6 +2414,8 @@ function Overworld.materialAt(x: number, z: number, h: number, slope: number, ro
 	local floorRadius = def.GladeFloor.Radius * (1 + def.GladeFloor.Wobble * n1)
 	if feather > 0 then floorRadius += 12 * feather * dither(x, z, 4.6) end
 	if distance < floorRadius then
+		-- start forest (12 Dec reference): the terrain paint breaks the glade lawn with mossy leaf-litter mud; dressing reads grass
+		if feather > 0 and n1 < -0.2 + 0.2 * (dither(x, z, 3.7) - 0.5) then return "Mud" end
 		return if n1 > -0.12 then "LeafyGrass" else "Grass" -- forest floor round the glade altar, never a bare Ground or Rock slab
 	end
 	local pick, cum = "Forest", 0
