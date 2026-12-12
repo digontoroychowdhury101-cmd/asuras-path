@@ -1496,21 +1496,21 @@
       "name": "VenerableBaize_P1_RunForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://87238720406825"
+        "AnimationId": "rbxassetid://96296167872224"
       }
     },
     {
       "name": "VenerableBaize_P1_StrafeLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://114287349651033"
+        "AnimationId": "rbxassetid://98411885773887"
       }
     },
     {
       "name": "VenerableBaize_P1_StrafeRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://84267688214281"
+        "AnimationId": "rbxassetid://93109025177183"
       }
     },
     {
@@ -1531,28 +1531,28 @@
       "name": "VenerableBaize_P1_TurnLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://133183313437756"
+        "AnimationId": "rbxassetid://126468838423234"
       }
     },
     {
       "name": "VenerableBaize_P1_TurnRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://117572566301948"
+        "AnimationId": "rbxassetid://138099904964363"
       }
     },
     {
       "name": "VenerableBaize_P1_WalkBackward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://104140888628495"
+        "AnimationId": "rbxassetid://74657382727132"
       }
     },
     {
       "name": "VenerableBaize_P1_WalkForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://118040350652216"
+        "AnimationId": "rbxassetid://132041544948817"
       }
     },
     {
@@ -1601,21 +1601,21 @@
       "name": "VenerableBaize_P2_RunForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://92844309848071"
+        "AnimationId": "rbxassetid://87753061098528"
       }
     },
     {
       "name": "VenerableBaize_P2_StrafeLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://119762795186025"
+        "AnimationId": "rbxassetid://117595106515939"
       }
     },
     {
       "name": "VenerableBaize_P2_StrafeRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://74594104850637"
+        "AnimationId": "rbxassetid://117664992542651"
       }
     },
     {
@@ -1636,28 +1636,28 @@
       "name": "VenerableBaize_P2_TurnLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://108990596130647"
+        "AnimationId": "rbxassetid://87435002213865"
       }
     },
     {
       "name": "VenerableBaize_P2_TurnRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://123297734140704"
+        "AnimationId": "rbxassetid://103453365542481"
       }
     },
     {
       "name": "VenerableBaize_P2_WalkBackward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://77536874484424"
+        "AnimationId": "rbxassetid://96352124190001"
       }
     },
     {
       "name": "VenerableBaize_P2_WalkForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://87550204031209"
+        "AnimationId": "rbxassetid://110099312083564"
       }
     },
     {
