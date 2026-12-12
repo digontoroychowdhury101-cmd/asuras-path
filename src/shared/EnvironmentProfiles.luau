@@ -253,10 +253,12 @@ end
 
 Profiles.DeepWood = {
 	CB_Atmosphere = { Density = 0.42, Haze = 1.6, Color = rgb(160, 168, 172), Decay = rgb(84, 94, 98) },
-	Lighting = { BrightnessReduction = 0.3, ExposureCompensation = -0.25, ShadowSoftness = 0.8,
-		OutdoorAmbient = rgb(96, 108, 104), EnvironmentDiffuseScale = 0.6,
-		ColorShift_Top = rgb(220, 228, 210), ColorShift_Bottom = rgb(20, 30, 24) },
-	CB_ColorCorrection = { Saturation = -0.25, Contrast = 0.18, Brightness = -0.02, TintColor = rgb(232, 240, 230) },
+	-- The dim comes from the mist and softer sun, not from the fill: at 96/108/104 fill, 0.6 sky light, -0.25 exposure and +0.18
+	-- contrast whole trees crushed to flat black (stills, 12 Dec); the reference keeps shade a lit grey-green with bark readable.
+	Lighting = { BrightnessReduction = 0.18, ExposureCompensation = -0.05, ShadowSoftness = 0.8,
+		OutdoorAmbient = rgb(132, 148, 134), EnvironmentDiffuseScale = 0.9,
+		ColorShift_Top = rgb(220, 228, 210), ColorShift_Bottom = rgb(58, 70, 60) },
+	CB_ColorCorrection = { Saturation = -0.15, Contrast = 0.02, Brightness = 0.01, TintColor = rgb(232, 240, 230) },
 	CB_SunRays = { Intensity = 0.12, Spread = 0.6 },
 }
 

@@ -44,6 +44,31 @@ do
 	check("writer feathers Gateway paint without LeafyGrass", changes > 0 and leafy == 0)
 end
 
+-- Start-forest floor (12 Dec reference): the terrain paint is mossy mud and litter with grass in clumps near the Gateway, and
+-- unchanged beyond the feather; the dressing's materialAt (no forTerrain) keeps its grass.
+do
+	local g = O.Altars[O.Gateway].Placement
+	local function share(r0, r1, forTerrain)
+		local mud, n = 0, 0
+		for a = 0, 359, 3 do
+			for r = r0, r1, 6 do
+				local x, z = g.X + r * math.cos(math.rad(a)), g.Z + r * math.sin(math.rad(a))
+				local h, road, channel, chasm = O.sampleAt(x, z)
+				local _, canonical, slope = O.surfaceAt(x, z)
+				if canonical == "Grass" or canonical == "LeafyGrass" or canonical == "Mud" then
+					n += 1
+					if O.materialAt(x, z, h, slope, road, channel, chasm, forTerrain) == "Mud" then mud += 1 end
+				end
+			end
+		end
+		return mud / math.max(n, 1)
+	end
+	local glade, wood, far, plan = share(6, 40, true), share(200, 400, true), share(620, 700, true), share(200, 400, false)
+	print(string.format("start floor mud share: glade %.2f, wood %.2f, beyond feather %.2f (plan %.2f)", glade, wood, far, plan))
+	check("start-forest floor is mostly mud and litter, glade lawn broken, far forest unchanged",
+		glade >= 0.25 and glade <= 0.6 and wood >= 0.5 and wood <= 0.85 and plan < wood - 0.2 and math.abs(far - share(620, 700, false)) < 1e-9)
+end
+
 -- 1. Deterministic, and heightAt is the first return of sampleAt.
 do
 	local same = true

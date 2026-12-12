@@ -1260,9 +1260,15 @@ do
 	local wet = compose({ Canopy = 1, Mix = { Rain = 1 } })
 	check("zero canopy preserves the whole open profile", same(clear, open))
 	check("deep wood has grey mist and soft dim light", near(wood.CB_Atmosphere.Density, 0.42)
-		and near(wood.CB_Atmosphere.Haze, 1.6) and near(wood.CB_ColorCorrection.Saturation, -0.25)
+		and near(wood.CB_Atmosphere.Haze, 1.6) and near(wood.CB_ColorCorrection.Saturation, -0.15)
 		and near(wood.Lighting.ShadowSoftness, 0.8) and wood.Lighting.Brightness < open.Lighting.Brightness
 		and wood.Lighting.Ambient == open.Lighting.Ambient)
+	-- Floor on the shade (stills 12 Dec: whole trees crushed to black): fill, sky light, exposure and contrast stay near the open forest's.
+	local fill = wood.Lighting.OutdoorAmbient
+	check("deep wood shade stays lit grey-green, never crushed", 0.2126 * fill.R + 0.7152 * fill.G + 0.0722 * fill.B >= 0.5
+		and fill.G >= fill.R and fill.G >= fill.B and wood.Lighting.EnvironmentDiffuseScale >= 0.8
+		and wood.Lighting.ExposureCompensation >= -0.1 and wood.CB_ColorCorrection.Contrast <= 0.06
+		and wood.CB_ColorCorrection.Brightness >= 0 and wood.Lighting.Brightness >= 0.75 * open.Lighting.Brightness)
 	check("rain thickens deep wood mist", wet.CB_Atmosphere.Density > wood.CB_Atmosphere.Density
 		and wet.CB_Atmosphere.Haze > wood.CB_Atmosphere.Haze)
 	check("partial canopy blends density and saturation", open.CB_Atmosphere.Density < half.CB_Atmosphere.Density
