@@ -160,11 +160,13 @@ do
 	local flaskShared: any = { PresentationAssets = Assets, EffectsPreference = { reduced = function() return false end } }
 	local flaskServices: any = { ReplicatedStorage = { AsurasPath = { Shared = flaskShared } },
 		Workspace = { CurrentCamera = { CFrame = Roblox.CFrame.new(cameraAt) }, GetServerTimeNow = function() return 100 end },
-		Debris = { AddItem = function(_, _, t) table.insert(debris, t) end } }
+		Debris = { AddItem = function(_, _, t) table.insert(debris, t) end },
+		TweenService = { Create = function(_, inst, _, goal) return { Play = function() for k, val in goal do inst[k] = val end end } end } }
 	local Flask = Scene.load("src/client/Controllers/FlaskFx.luau", {
 		game = { GetService = function(_, name) return flaskServices[name] end },
 		Instance = { new = fake },
 		task = { delay = function(t, f) delayed[t] = f end },
+		TweenInfo = { new = function() return {} end },
 	})
 	local stopFlask = Flask.start(state)
 	listener({ Kind = "Hit", Source = 7, Data = {} })
@@ -173,10 +175,13 @@ do
 	local mist = made[2]
 	check("a drink starts a lit, low-emission jade mist off the chest", made[1].ClassName == "Attachment" and mist and mist.Name == "FlaskMist"
 		and mist.Rate > 0 and mist.LightInfluence == 1 and mist.LightEmission <= 0.25)
-	local lands = next(delayed)
-	check("the motes wait for the heal to land", lands ~= nil and math.abs(lands - 1.2) < 1e-6)
+	local glow = made[3]
+	check("a soft jade light pool warms the drinker, unshadowed", glow and glow.Name == "FlaskGlow" and glow.Brightness > 0 and glow.Brightness <= 1 and glow.Shadows == false)
+	local lands
+	for k in delayed do if math.abs(k - 1.2) < 1e-6 then lands = k end end
+	check("the motes wait for the heal to land", lands ~= nil)
 	delayed[lands]()
-	local motes = made[3]
+	local motes = made[4]
 	check("when the heal lands the mist stops and motes lift", mist.Enabled == false and motes and motes.Name == "FlaskMotes" and motes.Emitted > 0
 		and motes.Acceleration.Y > 0)
 	check("the flask cleans itself up", debris[1] ~= nil and debris[1] >= 1.6)

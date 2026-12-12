@@ -20,11 +20,14 @@ local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), Number
 -- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
 local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
 
--- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing.
-local function puff(carrier: Instance, color: ColorSequence, count: number)
+-- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing. `spread` and `speed` give each contact its own
+-- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow); `stretch` draws a streak.
+local function puff(carrier: Instance, color: ColorSequence, count: number, spread: number?, speed: number?, stretch: boolean?)
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.Enabled, e.Rate, e.EmissionDirection = "ContactPuff", Assets.Textures.Smoke, false, 0, Enum.NormalId.Front
-	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(60, 60), 6, NumberRange.new(4, 9), NumberRange.new(0.35, 0.6)
+	local s = speed or 6
+	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(spread or 60, spread or 60), 6, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
+	if stretch then e.Orientation, e.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(-1.6) end
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
@@ -35,13 +38,15 @@ end
 function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageType: string?, excludes: { Instance })
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
-		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 3)
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 12, 14)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
-		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 7)
+		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 9)
 	else
 		vfx:blood(point, direction, excludes)
-		puff(vfx:burst(point, direction, BLOOD, 6, 24, true), MIST, 4)
+		-- the cut: mist streaks out sideways across the blow, as the blade passed
+		local across = direction:Cross(Vector3.yAxis)
+		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, 18, 11, true)
 	end
 end
 

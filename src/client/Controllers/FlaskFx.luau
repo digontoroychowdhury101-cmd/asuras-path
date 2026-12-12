@@ -5,6 +5,7 @@
 -- (EffectsPreference: nothing brightens faster than MinRamp). Every drinker in view, the player and the party alike.
 local Workspace = game:GetService("Workspace")
 local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage").AsurasPath
 local Assets = require(Shared.Shared.PresentationAssets) :: any
 local Comfort = require(Shared.Shared.EffectsPreference) :: any
@@ -12,7 +13,7 @@ local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local FlaskFx = {}
 
 local CULL = 110
-local JADE = ColorSequence.new(Color3.fromRGB(176, 214, 164), Color3.fromRGB(226, 220, 176))
+local JADE = ColorSequence.new(Color3.fromRGB(96, 168, 118), Color3.fromRGB(188, 206, 142)) -- deep enough to read on snow (agy, 12 Dec)
 local mistSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 2.8) })
 local mistFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.6), NumberSequenceKeypoint.new(1, 1) })
 local moteSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.26), NumberSequenceKeypoint.new(1, 0.08) })
@@ -37,6 +38,14 @@ function FlaskFx.drink(root: BasePart, duration: number, landsIn: number)
 	mist.Size, mist.Transparency, mist.Lifetime = mistSize, mistFade, NumberRange.new(0.8, 1.2)
 	mist.Speed, mist.SpreadAngle, mist.Drag, mist.Acceleration = NumberRange.new(0.6, 1.4), Vector2.new(50, 50), 1, Vector3.new(0, 1.2, 0)
 	mist.Rate = if Comfort.reduced() then 6 else 14
+	-- a soft jade light pool on the drinker, ramped in and out slower than MinRamp so it warms, never flashes
+	local glow = Instance.new("PointLight")
+	glow.Name, glow.Color, glow.Range, glow.Brightness, glow.Shadows = "FlaskGlow", Color3.fromRGB(140, 210, 150), 9, 0, false
+	glow.Parent = at
+	TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Sine), { Brightness = if Comfort.reduced() then 0.4 else 0.9 }):Play()
+	task.delay(math.max(0.6, landsIn + 0.8), function()
+		if glow.Parent then TweenService:Create(glow, TweenInfo.new(0.9, Enum.EasingStyle.Sine), { Brightness = 0 }):Play() end
+	end)
 	task.delay(math.max(0, landsIn), function()
 		if not at.Parent then return end
 		mist.Enabled = false

@@ -824,10 +824,10 @@ do
 		Contact.wound(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
 		return table.concat(calls, ",")
 	end
-	check("a cut keeps the blood spray and stain, with a blood mist", run("Slash") == "blood,burst6b" and emitted == 4)
+	check("a cut keeps the blood spray and stain, with a blood mist", run("Slash") == "blood,burst6b" and emitted == 5 and made[1].Orientation ~= nil)
 	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
-	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 3)
-	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 7
+	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 4 and made[1].SpreadAngle.X < 20)
+	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 8 and made[1].SpreadAngle.X > 80
 		and made[1].LightEmission == 0 and made[1].LightInfluence == 1)
 	reducedNow = true
 	run("Blunt")
