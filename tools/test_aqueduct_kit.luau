@@ -1,0 +1,76 @@
+--!nonstrict
+-- Regression for the aqueduct art kit (src/shared/AqueductKit.luau). Run from the project root:
+--   work/bin/luau/luau.exe tools/test_aqueduct_kit.luau
+-- Every MapGreybox fix with Item "E*" is classed (no box Unclassed), each pier stack reaches its target top and buries
+-- below its lowest ground, every bay top's pitch sits in its range, and every planned piece is a known name.
+local O = require("../src/shared/Overworld")
+local G = require("../src/shared/MapGreybox")
+local K = require("../src/shared/AqueductKit")
+
+local passed, failed = 0, 0
+local function check(name, condition)
+	if condition then passed += 1 else failed += 1; print("FAIL " .. name) end
+end
+
+local counts = {}
+local function lowestCorner(f, b)
+	local lo = math.huge
+	local cs = G.corners(f, b)
+	for k = 1, 4 do lo = math.min(lo, O.heightAt(cs[k][1], cs[k][2])) end
+	return lo
+end
+
+for _, f in G.Fixes do
+	if string.sub(f.Item, 1, 1) == "E" then
+		local roles = K.classify(f, O.heightAt)
+		local placed = G.place(f, O.heightAt)
+		local plan = K.plan(f, O.heightAt)
+
+		local unclassed = 0
+		for _, r in roles do if r == "Unclassed" then unclassed += 1 end end
+		check(f.Id .. " every box classed (" .. unclassed .. " unclassed)", unclassed == 0)
+
+		-- each pier's shafts: those at its X, Z with the Shaft piece name
+		for i, role in roles do
+			local p = placed[i]
+			if role == "MainPier" or role == "BranchPier" then
+				local target = p.Y + p.SY / 2 - (if role == "MainPier" then 12 else 0)
+				local top, bottom = -math.huge, math.huge
+				for _, e in plan do
+					if string.find(e.Piece, "PierShaft", 1, true) and math.abs(e.X - p.X) < 0.01 and math.abs(e.Z - p.Z) < 0.01 then
+						top = math.max(top, e.Y + e.SY / 2)
+						bottom = math.min(bottom, e.Y - e.SY / 2)
+					end
+				end
+				check(f.Id .. " " .. role .. " top " .. string.format("%.2f", top) .. " target " .. string.format("%.2f", target),
+					math.abs(top - target) <= 0.1)
+				local lo = lowestCorner(f, f.Boxes[i])
+				check(f.Id .. " " .. role .. " buried (bottom " .. string.format("%.2f", bottom) .. ", ground " .. string.format("%.2f", lo) .. ")",
+					bottom < lo)
+			end
+		end
+
+		local unknown = {}
+		for _, e in plan do
+			counts[e.Piece] = (counts[e.Piece] or 0) + 1
+			if not K.Pieces[e.Piece] then table.insert(unknown, e.Piece) end
+			-- every bay top's along-line stretch against its modelled pitch
+			if e.Piece == "Aq_Main_BayTop_A" or e.Piece == "Aq_Main_BayTop_B" then
+				local r = e.SX / 60
+				check(f.Id .. " main bay pitch " .. string.format("%.2f", e.SX) .. " (" .. string.format("%.3f", r) .. ")", r >= 0.98 - 1e-9 and r <= 1.08 + 1e-9) -- epsilon: 58.8 is exactly 0.98 of 60 in float
+			elseif e.Piece == "Aq_Branch_BayTop" then
+				local r = e.SX / 32
+				check(f.Id .. " branch bay pitch " .. string.format("%.2f", e.SX) .. " (" .. string.format("%.3f", r) .. ")", r >= 0.9 - 1e-9 and r <= 1.1 + 1e-9)
+			end
+		end
+		check(f.Id .. " piece names known (" .. table.concat(unknown, ", ") .. ")", #unknown == 0)
+	end
+end
+
+local names = {}
+for name in counts do table.insert(names, name) end
+table.sort(names)
+for _, name in names do print(string.format("  %-26s %d", name, counts[name])) end
+
+print(string.format("aqueduct kit: %d passed, %d failed", passed, failed))
+if failed > 0 then error("aqueduct kit checks failed") end
