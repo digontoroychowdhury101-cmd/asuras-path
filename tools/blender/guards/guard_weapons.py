@@ -116,6 +116,12 @@ def material(directory):
     return mat
 
 
+
+def facet(part, profile, tile, sides, phase=0.0):
+    """jian.Part.cylinder, flat-shaded: a smooth 4-sided section renders as a round rod."""
+    part.rings([[(t * math.cos(phase + a * math.tau / sides), y, w * math.sin(phase + a * math.tau / sides)) for a in range(sides)]
+                for y, t, w in profile], tile, smooth=False)
+
 def sweep(part, path, radii, tile, sides=8, phase=0.0, up=(0, 1, 0), smooth=False):
     """Closed sections along a path; radii[i] = (r along `up`, r across it)."""
     pts = [Vector(p) for p in path]
@@ -206,7 +212,7 @@ def toll_pole():
     head = jian.Part("Head")
     head.cylinder([(3.42, 0.098, 0.098), (3.46, 0.124, 0.124), (3.66, 0.110, 0.110), (3.72, 0.072, 0.072)], "Iron", 16)
     # Leaf point for the long thrust: a crisp diamond section, ridge on the broad faces, edges in the swing plane.
-    head.cylinder([(3.70, 0.046, 0.060), (3.84, 0.052, 0.170), (4.04, 0.046, 0.190), (4.28, 0.036, 0.150), (4.50, 0.024, 0.088),
+    facet(head, [(3.70, 0.046, 0.060), (3.84, 0.052, 0.170), (4.04, 0.046, 0.190), (4.28, 0.036, 0.150), (4.50, 0.024, 0.088),
                    (4.64, 0.011, 0.032), (4.72, 0.002, 0.003)], "Steel", 4)
     # The toll bell hangs under the pole from an iron ring behind the socket (world down is Blender -Z when held).
     band(head, 3.30, 0.118, "Iron", 0.035)
@@ -225,7 +231,7 @@ def toll_pole():
 def quartermaster_blade():
     half = STOCK["Jian"] / 2  # 2.1; the hand at -1.70
     blade = jian.Part("Blade")  # plain issue steel: hexagonal flat section, edges along Z
-    blade.cylinder([(-1.30, 0.052, 0.150), (-0.60, 0.050, 0.146), (0.40, 0.047, 0.138), (1.30, 0.042, 0.124), (1.72, 0.036, 0.104),
+    facet(blade, [(-1.30, 0.052, 0.150), (-0.60, 0.050, 0.146), (0.40, 0.047, 0.138), (1.30, 0.042, 0.124), (1.72, 0.036, 0.104),
                     (1.94, 0.026, 0.070), (2.07, 0.013, 0.034), (2.15, 0.002, 0.003)], "Steel", 4)  # diamond: ridge +-X, edges +-Z
     fittings = jian.Part("Fittings")
     sweep(fittings, [(0, -1.33, -0.30), (0, -1.33, -0.24), (0, -1.33, 0.24), (0, -1.33, 0.30)],
