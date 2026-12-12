@@ -17,6 +17,7 @@ local Landmarks: any = if hasScript then require(script.Parent.LandmarkLayout) e
 local SliceDressing = {}
 
 SliceDressing.Seed = 20261115
+SliceDressing.StartRadius = 700
 SliceDressing.Cell = 128 -- studs: the terrain tile size, so a cell key "i,j" is the OverworldTerrain tile key
 
 -- Budget the builder must stay inside (test_slice_dressing asserts it). MeshParts = final kit sub-meshes (one MeshPart each);
@@ -545,10 +546,11 @@ SliceDressing.Sets = {
 -- Order matters: trees go first so the understory can read the canopy (Under = chance factor beneath a crown, Gap = in a gap, Glade = in a
 -- authored glade). Jitter = how far a candidate strays from its grid cell centre (1 = anywhere in the cell: no visible grid). Cluster = the
 -- noise mask that groups trees into groves and leaves gaps (Lo..Hi smoothstep of the two-octave noise, Floor = chance left in a gap).
-SliceDressing.Classes = { "Tree", "Rock", "Cliff", "Outcrop", "Scree", "Deadwood", "Sapling", "Shrub", "Fern", "Flower", "Mushroom", "Reed", "Grass" }
+SliceDressing.Classes = { "Giant", "Tree", "Rock", "Cliff", "Outcrop", "Scree", "Deadwood", "Sapling", "Shrub", "Fern", "Flower", "Mushroom", "Reed", "Grass" }
 -- Keep / exclusion table a class borrows (Keep has Tree, Shrub, Fern, Grass, Rock only): saplings keep clear like trees (their crown must not reach the road).
-SliceDressing.KeepAs = { Sapling = "Tree", Deadwood = "Rock", Cliff = "Rock", Outcrop = "Rock", Scree = "Shrub", Flower = "Grass", Mushroom = "Fern", Reed = "Fern" } :: { [string]: string }
+SliceDressing.KeepAs = { Giant = "Tree", Sapling = "Tree", Deadwood = "Rock", Cliff = "Rock", Outcrop = "Rock", Scree = "Shrub", Flower = "Grass", Mushroom = "Fern", Reed = "Fern" } :: { [string]: string }
 SliceDressing.Scatter = {
+	Giant = { Pieces = { { "Ancient_Giant_A", 0.5 }, { "Ancient_Giant_B", 0.5 } }, Scale = { 0.85, 1.15 }, Tall = true, MaxSlope = 0.55 },
 	Tree = { Salt = 1, Spacing = 12, Base = 0.52, Jitter = 1, MaxSlope = 0.55, Clearing = 0.55, Tall = true, Scale = { 0.75, 1.4 }, Cluster = { Lo = 0.28, Hi = 0.46, Floor = 0.15 }, Roadside = 5, RoadMin = { 26, 1.38 }, Taper = { From = 40, To = 140, Ramp = 60, Min = 0.04 }, RoadPieces = { { "Canopy_Tree_A", 0.3 }, { "Canopy_Tree_C", 0.3 }, { "Canopy_Tree_D", 0.4 } },
 			StandPieces = { { "Canopy_Tree_A", 0.6 }, { "Canopy_Tree_B", 0.2 }, { "Canopy_Tree_C", 0.2 } },
 			FarBelt = 170, FarDensity = 0.22, -- beyond Half + Fade of the route, out to FarBelt studs more, at FarDensity of the chance: _Far variants only (they are > FarSwitch from every road)
@@ -583,6 +585,23 @@ SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summ
 SliceDressing.CrownFrac = 0.8 -- the drawn leaf mass is this fraction of a tree's footprint (Leaves_Mass); coverage is measured with it
 SliceDressing.RoadClearance = 14 -- a crown that overhangs a road has its underside at least this high (fault A); VoxelLift is the written surface above heightAt
 SliceDressing.VoxelLift = 2
+
+local giantRule = SliceDressing.Scatter.Giant
+for _, entry in giantRule.Pieces do
+	-- Upload contract. The importer supplies the actual sub-mesh centres.
+	(SliceDressing.Pieces :: any)[entry[1]] = {
+		Giant = true, Size = { 120, 250, 120 }, Radius = 60, Crown = 60, Under = 0.5, RootReach = 55, Trunk = 44, Sink = 0,
+		Occ = { { 22, 0, 250 }, { 60, 125, 250 } }, Subs = { { Name = "Trunk" }, { Name = "Limbs" }, { Name = "Crown" }, { Name = "Roots" }, { Name = "MossHang" } },
+		MeshParts = 5, PlaceholderParts = 0, Tris = 0, TrisLod = 0,
+	}
+end
+
+local startShadows: any = {
+	Shrub = false, Fern = false, Flower = false, Mushroom = false, Reed = false, Grass = false,
+	Sapling = false, Deadwood = false, Scree = false, Rock = 8, Tree = true, Giant = true,
+	Roots = false, MossHang = false,
+}
+SliceDressing.StartShadows = startShadows
 
 -- Authored glades: open clearings in the canopy (no tree centre inside R), understory boosted. Arc = studs along the route, Off = sideways
 -- (+ right walking glade -> terrace). Position is route-relative, so it follows the road, never a baked Y.
@@ -1027,11 +1046,11 @@ SliceDressing.Pacing = {
 
 -- Placements for the whole slice: { Placements = { ... }, Counts = { [piece] = n }, ByClass, Cells = { [key] = { Placements, Needs } },
 -- MeshParts, PlaceholderParts, Tris }. Pure and memoised (build(true) rebuilds); the same seed and terrain always give the same list.
-function SliceDressing.build(fresh: boolean?): any
-	if fresh then
+function SliceDressing.build(fresh: boolean?, giantKit: any?): any
+	if fresh and not giantKit then
 		built = nil -- the test rebuilds from scratch to prove determinism
 	end
-	if built then
+	if built and not giantKit then
 		return built
 	end
 	local pacing: any = SliceDressing.Pacing
@@ -1449,6 +1468,10 @@ function SliceDressing.build(fresh: boolean?): any
 	local function occKey(ix: number, iz: number): number
 		return ix * 4096 + iz
 	end
+	local gate = Overworld.Altars[Overworld.Gateway].Placement
+	local function inStart(x: number, z: number): boolean
+		return worldDist(x, z, gate.X, gate.Z) <= SliceDressing.StartRadius and Overworld.regionAt(x, gate.Y, z) == "Forest"
+	end
 	local function crowded(x: number, z: number, cls: string, radius: number, trunk: number): boolean
 		local reach = math.ceil(40 / GRID)
 		local cx, cz = math.floor(x / GRID), math.floor(z / GRID)
@@ -1457,6 +1480,7 @@ function SliceDressing.build(fresh: boolean?): any
 				for _, o in occ[occKey(ix, iz)] or {} do
 					local d = worldDist(x, z, o.X, o.Z)
 					local need = if cls == "Tree" and o.Class == "Tree" then SliceDressing.CrownSpacing * (radius + o.R) else 0.5 * (trunk + o.T) + 1
+					if cls == "Tree" and o.Class == "Giant" then need = 30 end
 					if d < need then
 						return true
 					end
@@ -1492,17 +1516,25 @@ function SliceDressing.build(fresh: boolean?): any
 	end
 	local counts: { [string]: number } = {}
 	local byClass: { [string]: number } = {}
+	local refilling = false
+	local function replaceScatter(class: string, x: number, z: number): boolean
+		return inStart(x, z) and (class ~= "Grass" or worldDist(x, z, gate.X, gate.Z) > 130)
+	end
 	local function accept(class: string, id: string, pick: string, x: number, z: number, h: number, scale: number, yawR: number, radius: number, trunk: number, floor: boolean)
 		local piece = P[pick]
-		table.insert(placements, { Id = id, Piece = pick, Class = class, Kind = "Scatter", Floor = floor, X = x, Z = z, GX = x, GZ = z, Y = h,
-			Yaw = yawR * 360 + (SliceDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = SliceDressing.cellOf(x, z) })
 		if class ~= "Grass" then
 			local key = occKey(math.floor(x / GRID), math.floor(z / GRID))
 			occ[key] = occ[key] or {}
 			table.insert(occ[key], { X = x, Z = z, R = radius, T = trunk, C = (piece.Crown or radius) * scale, Class = class })
 		end
+		if not refilling and replaceScatter(class, x, z) then return end
+		table.insert(placements, { Id = id, Piece = pick, Class = class, Kind = "Scatter", Floor = floor, X = x, Z = z, GX = x, GZ = z, Y = h,
+			Yaw = yawR * 360 + (SliceDressing.ImportYaw[pick] or 0), Scale = scale, Sink = piece.Sink, Landmark = false, Cell = SliceDressing.cellOf(x, z) })
 	end
-	for _, class in SliceDressing.Classes do
+	-- Missing uploads leave the understory in place but reserve no trunk space.
+	local giants: { any } = {}
+	local boost: { [string]: number } = { Fern = 3, Mushroom = 4, Shrub = 1.6, Deadwood = 1.5 }
+	local function scatter(class: string)
 		local rule: any = (SliceDressing.Scatter :: any)[class]
 		local S = rule.Spacing
 		local jitter = rule.Jitter or 0.8
@@ -1516,14 +1548,32 @@ function SliceDressing.build(fresh: boolean?): any
 					step()
 					local x = (gi + 0.5 + (rand(gi, gj, rule.Salt * 10 + 1) - 0.5) * jitter) * S
 					local z = (gj + 0.5 + (rand(gi, gj, rule.Salt * 10 + 2) - 0.5) * jitter) * S
+					if refilling and not replaceScatter(class, x, z) then continue end
 					if rule.RoadMin and (nearRoad(x, z) < rule.RoadMin[1]) ~= (pass == 1) then continue end
 					local wc = corridorWeight(x, z)
 					local beltOnly = false -- the far belt plants only _Far variants; a belt spot near a side road or a capture eye stays empty (a near tree there would cost 8x the tris)
 					if belt and wc <= 0.001 then
 						wc, beltOnly = beltWeight(x, z, rule), true
 					end
-					-- Early out before the terrain sample: the chance can never exceed Base * corridor * 1.6 (grass loves a clearing).
-					if wc > 0 and rand(gi, gj, rule.Salt * 10 + 3) < rule.Base * wc * 1.6 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) then
+					if wc <= 0 then continue end
+					local base, berry = rule.Base, false
+					if refilling then
+						if class == "Tree" then
+							base *= 0.35
+						elseif class == "Grass" then
+							base *= 0.3
+						elseif boost[class] then
+							for _, g in giants do
+								local d = worldDist(x, z, g.X, g.Z)
+								if d >= 15 and d <= 80 then
+									base *= boost[class]
+									berry = class == "Shrub"
+									break
+								end
+							end
+						end
+					end
+					if rand(gi, gj, rule.Salt * 10 + 3) < base * wc * 1.6 and not hostile(x, z, class, list, roadSegs, lanes, rule.Tall == true) then
 						local h, roadW, channelW, chasmW = Overworld.sampleAt(x, z)
 						if roadW < 0.5 and channelW < 0.05 and chasmW < 0.01 and h > 3 then
 							local sx, sz = (Overworld.heightAt(x + 4, z) - h) / 4, (Overworld.heightAt(x, z + 4) - h) / 4
@@ -1556,14 +1606,15 @@ function SliceDressing.build(fresh: boolean?): any
 								factor *= if underCrown(x, z) then rule.Under else rule.Gap
 								factor *= 1 + (rule.Glade - 1) * glade
 							end
-							if rand(gi, gj, rule.Salt * 10 + 3) < rule.Base * wc * math.clamp(factor, 0, 1.6) then
+							if rand(gi, gj, rule.Salt * 10 + 3) < base * wc * math.clamp(factor, 0, 1.6) then
 								local pick = pickPiece(if rule.RoadPieces and nearRoad(x, z) < rule.RoadMin[1] then { Pieces = rule.RoadPieces } elseif standW > 0.5 then { Pieces = rule.StandPieces } else rule, rand(gi, gj, rule.Salt * 10 + 4))
+								if berry and rand(gi, gj, 804) < 0.5 then pick = "Shrub_Berry" end
 								local isFar = belt and farFrom(x, z) > SliceDressing.FarSwitch
 								if isFar and SliceDressing.FarVariants then
 									pick ..= "_Far" -- low-tri variant, same bbox
 								end
 								local piece = P[pick]
-								local scale = plantScale(rule, x, z, rand(gi, gj, rule.Salt * 10 + 5), if standW > 0.5 then standMin else 0)
+								local scale = plantScale(rule, x, z, rand(gi, gj, rule.Salt * 10 + 5), if standW > 0.5 then standMin elseif refilling and class == "Tree" then 0.9 else 0)
 								local fits = isFar or not beltOnly
 								if class == "Tree" then
 									local lift = piece.Under * piece.Size[2] - piece.Sink -- underside above the foot at scale 1
@@ -1580,7 +1631,7 @@ function SliceDressing.build(fresh: boolean?): any
 								local radius, trunk = piece.Radius * scale, piece.Trunk * scale
 								if fits and not blocksSight(x, z, h, piece, scale) and (class == "Grass" or not crowded(x, z, class, radius, trunk)) then
 									n += 1
-									accept(class, string.format("%s_%04d", class, n), pick, x, z, h, scale, if rule.FaceDownhill then math.deg(math.atan2(-sx, -sz)) / 360 else rand(gi, gj, rule.Salt * 10 + 6), radius, trunk, false)
+									accept(class, string.format(if refilling then "Start_%s_%04d" else "%s_%04d", class, n), pick, x, z, h, scale, if rule.FaceDownhill then math.deg(math.atan2(-sx, -sz)) / 360 else rand(gi, gj, rule.Salt * 10 + 6), radius, trunk, false)
 								end
 							end
 						end
@@ -1588,7 +1639,60 @@ function SliceDressing.build(fresh: boolean?): any
 				end
 			end
 		end
-		byClass[class] = n
+	end
+
+	-- Ordinals and occupancy cross the boundary. Keep the original outside placements, then refill only the start zone.
+	for _, class in SliceDressing.Classes do
+		byClass[class] = 0
+		if class ~= "Giant" then scatter(class) end
+	end
+	refilling = true
+	for _, bucket in occ do
+		for i = #bucket, 1, -1 do
+			if inStart(bucket[i].X, bucket[i].Z) then table.remove(bucket, i) end
+		end
+	end
+
+	local skipped = 0
+	local function giant(x: number, z: number, seed: number)
+		step()
+		local d = worldDist(x, z, gate.X, gate.Z)
+		if d < 130 or not inStart(x, z) or nearRoad(x, z) < 45 or hostile(x, z, "Giant", list, roadSegs, lanes, true) then return end
+		for _, g in glades do if worldDist(x, z, g.X, g.Z) < g.R then return end end
+		for _, g in giants do if worldDist(x, z, g.X, g.Z) < 90 then return end end
+		local h, road, channel, chasm = Overworld.sampleAt(x, z)
+		if road >= 0.5 or channel >= 0.05 or chasm >= 0.01 or h <= 3 then return end
+		local _, mat, slope = Overworld.surfaceAt(x, z)
+		if not treeRule.Material[mat] then return end
+		local pick = pickPiece(giantRule, rand(seed, 0, 801))
+		local piece = P[pick]
+		local scale = plantScale(giantRule, x, z, rand(seed, 0, 802))
+		if slope >= giantRule.MaxSlope or blocksSight(x, z, h, piece, scale) then return end
+		table.insert(giants, { X = x, Z = z })
+		if (giantKit or SliceDressing.Registry)[pick] then
+			accept("Giant", "Giant_" .. seed, pick, x, z, h, scale, rand(seed, 0, 803), piece.Radius * scale, piece.Trunk * scale, false)
+		else
+			skipped += 1
+		end
+	end
+	-- Stagger the trunks before the tower sightline closes the left bank.
+	for _, station in { { 190, 72 }, { 260, -50 }, { 360, 65 } } do
+		local arc, off = station[1], station[2]
+		local x, z, tx, tz = SliceDressing.pointAt(arc)
+		giant(x - tz * off, z + tx * off, arc)
+	end
+	for band, radius in { 180, 275, 430, 610 } do
+		local count = if band == 1 then 8 elseif band == 2 then 16 else 10
+		for i = 1, count do
+			local seed = 1000 + band * 100 + i
+			local a = (i + rand(seed, 0, 806) * 0.55) * 2 * math.pi / count
+			local r = radius + 38 * (rand(seed, 0, 807) - 0.5)
+			local x, z = gate.X + r * math.cos(a), gate.Z + r * math.sin(a)
+			if nearRoad(x, z) > 80 then giant(x, z, seed) end
+		end
+	end
+	for _, class in SliceDressing.Classes do
+		if class ~= "Giant" then scatter(class) end
 	end
 
 	-- Forest floor round the glade altar (fault D): ferns, grass and a few small rocks in the ring Inner..Outer; the pad inside stays clear.
@@ -1614,7 +1718,6 @@ function SliceDressing.build(fresh: boolean?): any
 						and not blocksSight(x, z, h, piece, scale) and (class == "Grass" or not crowded(x, z, class, piece.Radius * scale, piece.Trunk * scale)) then
 						floorN[class] += 1
 						floorRocks += if class == "Rock" then 1 else 0
-						byClass[class] += 1
 						accept(class, string.format("Floor_%s_%03d", class, floorN[class]), pick, x, z, h, scale, rand(gi, gj, 77), piece.Radius * scale, piece.Trunk * scale, true)
 					end
 				end
@@ -1636,6 +1739,11 @@ function SliceDressing.build(fresh: boolean?): any
 	for _, pl in placements do
 		step()
 		local piece = P[pl.Piece]
+		if pl.Kind == "Scatter" then byClass[pl.Class] += 1 end
+		if inStart(pl.X, pl.Z) then
+			local shadow = startShadows[pl.Class]
+			pl.CastShadow = if type(shadow) == "number" then piece.Size[2] * pl.Scale >= shadow else shadow
+		end
 		counts[pl.Piece] = (counts[pl.Piece] or 0) + 1
 		meshParts += piece.MeshParts
 		placeholderParts += piece.PlaceholderParts
@@ -1652,9 +1760,10 @@ function SliceDressing.build(fresh: boolean?): any
 			end
 		end
 	end
-	built = { Placements = placements, Counts = counts, ByClass = byClass, Cells = cells, MeshParts = meshParts, PlaceholderParts = placeholderParts, Tris = tris, TrisLod = trisLod,
+	local result = { GiantSkipped = skipped, Placements = placements, Counts = counts, ByClass = byClass, Cells = cells, MeshParts = meshParts, PlaceholderParts = placeholderParts, Tris = tris, TrisLod = trisLod,
 		Bounds = { X0 = x0, X1 = x1, Z0 = z0, Z1 = z1 }, SetStats = setStats, Lanes = lanes, RoadSegments = roadSegs, Sights = sights, Glades = glades }
-	return built
+	if not giantKit then built = result end
+	return result
 end
 
 -- Review cameras with the eye resolved on the ground: { Id, Note, From = { X, Y, Z }, To = { X, Y, Z } }.

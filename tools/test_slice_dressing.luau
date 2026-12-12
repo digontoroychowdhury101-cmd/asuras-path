@@ -28,7 +28,7 @@ local MANIFEST = {
 	Stepping_Stones = { 15.8, 21.9, 2.2, 6720 },
 }
 local pieceCount = 0
-for _, p in S.Pieces do pieceCount += if p.Far then 0 else 1 end -- the _Far specs (lane D6/D7, bellwood_far manifest) are not near-kit pieces
+for _, p in S.Pieces do pieceCount += if p.Far or p.Giant then 0 else 1 end -- the _Far specs (lane D6/D7, bellwood_far manifest) are not near-kit pieces
 -- 1b. Placeholder specs (lane 22b): every piece of the five upload manifests (slice, hero, bellwood_veg, bellwood_built_a/b) has a spec whose
 -- sub names and tris match and whose boxes span the manifest bounding box +-5%. { piece, X, Y up, Z, tris_total, "Sub:tris ..." } = size_studs_xyz_roblox.
 local ALL = {
@@ -198,6 +198,43 @@ local function signature(r)
 	return table.concat(out, ";")
 end
 local sig = signature(R)
+local function census(plan)
+	local g = O.Altars[O.Gateway].Placement
+	local inner, outer, shadows, hash, outside = {}, {}, 0, 0, 0
+	for _, p in plan.Placements do
+		local d = dist(p.X, p.Z, g.X, g.Z)
+		if d <= S.StartRadius and O.regionAt(p.X, p.Y, p.Z) == "Forest" then
+			outer[p.Class] = (outer[p.Class] or 0) + 1
+			if d <= 300 then inner[p.Class] = (inner[p.Class] or 0) + 1 end
+			if d <= 256 and (if p.CastShadow ~= nil then p.CastShadow else S.Pieces[p.Piece].Size[2] > 5) then shadows += 1 end
+		else
+			outside += 1
+			local row = string.format("%s|%s|%s|%s|%.17g|%.17g|%.17g|%.17g|%.17g|%.17g", p.Id,p.Piece,p.Class,p.Cell,p.X,p.Y,p.Z,p.Yaw,p.Scale,p.Sink)
+			for i = 1, #row do hash = (hash * 131 + row:byte(i)) % 2147483647 end
+		end
+	end
+	print("outside", outside, hash, "shadows", shadows)
+	for _, k in {"Tree","Giant","Shrub","Fern","Mushroom","Grass","Deadwood"} do print(k,inner[k] or 0,outer[k] or 0) end
+	return inner, outer, hash, shadows
+end
+local current, _, outsideHash, currentShadows = census(R)
+-- 2026-12-12, HEAD 799a7802 had 124 trees within 300 studs and 644 placements outside the zone.
+check("start trees at least halved", current.Tree <= 124 / 2)
+check("outside placements match HEAD", outsideHash == 695712474)
+do
+	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
+	local B = require("../src/shared/BiomeDressing")
+	for id, baseline in expected do
+		local plan = B.plan(id)
+		local cell = plan.Cells[plan.Placements[1].Cell]
+		local hash = 0
+		for _, p in cell.Placements do
+			local row = string.format("%s|%s|%s|%.17g|%.17g|%.17g|%.17g|%.17g",p.Id,p.Piece,p.Cell,p.X,p.Y,p.Z,p.Yaw,p.Scale)
+			for i=1,#row do hash = (131 * hash + row:byte(i)) % 2147483647 end
+		end
+		check(id .. " cell matches HEAD", hash == baseline)
+	end
+end
 check("a fresh rebuild gives the same placements", signature(S.build(true)) == sig)
 check("the memoised build is the same object", S.build() == S.build())
 print(string.format("  build %.2f s, reference %.3f s, ratio %.1f", seconds, ref, seconds / ref))
@@ -289,8 +326,68 @@ for _, pt in route.Points do
 end
 check("the route has a lane to the pavilion (" .. #lanes .. " sight lines)", #lanes >= 8)
 
+local giantRegistry = {}
+for i, name in { "Ancient_Giant_A", "Ancient_Giant_B" } do
+	local rows = {}
+	for j, sb in S.Pieces[name].Subs do
+		rows[name .. "__" .. sb.Name] = { MeshId = "rbxassetid://" .. (i * 100 + j), Asset = "rbxassetid://" .. i, center = { 0, 10, 0 } }
+	end
+	giantRegistry[name] = rows
+end
+local realKit = table.clone(require("../src/shared/SliceKitRegistry"))
+for name, rows in require("../src/shared/BellwoodKitRegistry") do realKit[name] = rows end
+local realPlan = S.build(false, realKit)
+check("real kit skips missing giants without changing the plan", realPlan.GiantSkipped > 0 and signature(realPlan) == sig)
+local withGiants = S.build(false, giantRegistry)
+local giantList = {}
+do
+	local inner, outer, hash, shadows = census(withGiants)
+	check("fewer shadow casters than HEAD", currentShadows < 251 and shadows < 251)
+	check("giant counts", inner.Giant >= 9 and inner.Giant <= 15 and outer.Giant >= 18 and outer.Giant <= 30)
+	check("giants leave the boundary intact", hash == outsideHash and inner.Tree <= 62)
+	check("absent uploads skipped", R.ByClass.Giant == 0 and R.GiantSkipped == outer.Giant)
+	local ring, alternating, lastSide = 0, 0, 0
+	local gate = O.Altars[O.Gateway].Placement
+	local off = { Shrub=true, Fern=true, Flower=true, Mushroom=true, Reed=true, Grass=true, Sapling=true, Deadwood=true, Scree=true }
+	for _, plan in {R, withGiants} do
+		for _, p in plan.Placements do
+			local d = dist(p.X,p.Z,gate.X,gate.Z)
+			if d > S.StartRadius or O.regionAt(p.X,p.Y,p.Z) ~= "Forest" then
+				check("outside shadow unchanged", p.CastShadow == nil)
+				continue
+			end
+			if off[p.Class] then check(p.Id .. " shadow off", p.CastShadow == false) end
+			if p.Class == "Rock" then check("rock height threshold", p.CastShadow == (S.Pieces[p.Piece].Size[2] * p.Scale >= 8)) end
+			if p.Class == "Tree" then check("tree scale and shadow", p.Scale >= 0.9 and p.Scale <= 1.4 and p.CastShadow) end
+			if p.Class ~= "Giant" then continue end
+			check("glade clear and giant scale", d >= 130 and p.Scale >= 0.85 and p.Scale <= 1.15 and p.CastShadow)
+			if d >= 140 and d <= 230 then ring += 1 end
+			for _, q in giantList do check("giant spacing", dist(p.X,p.Z,q.X,q.Z) >= 90) end
+			table.insert(giantList,p)
+			for _, q in plan.Placements do
+				if q.Class == "Tree" then check("trunk spacing", dist(p.X,p.Z,q.X,q.Z) >= 30) end
+			end
+			for _, g in plan.Glades do check("authored clearing", dist(p.X,p.Z,g.X,g.Z) >= g.R) end
+			for _, lane in plan.Lanes do check("tall keep", S.segDist(lane[1],lane[2],lane[3],lane[4],p.X,p.Z) >= (lane[5] or S.Lane.HalfWidth)) end
+			local nearest, side = math.huge, 0
+			for i = 2, #route.Points do
+				local a,b = route.Points[i-1],route.Points[i]
+				local gap = S.segDist(a[1],a[2],b[1],b[2],p.X,p.Z)
+				if gap < nearest then nearest, side = gap, (b[1]-a[1])*(p.Z-a[2]) - (b[2]-a[2])*(p.X-a[1]) end
+			end
+			if nearest <= 80 then
+				check("road alternates", lastSide * side <= 0)
+				lastSide, alternating = side, alternating + 1
+			end
+		end
+	end
+	check("ring and alternating banks", ring >= 4 and ring <= 7 and alternating >= 3)
+	for _, sight in withGiants.Sights do check("giant sightline", #S.lineOfSight(sight, giantList).Blockers == 0) end
+end
+local keepChecks = table.clone(R.Placements)
+for _, p in giantList do table.insert(keepChecks, p) end
 local violations, scatter = {}, 0
-for _, p in R.Placements do
+for _, p in keepChecks do
 	if p.Kind == "Scatter" then
 		scatter += 1
 		local cls = p.Class
@@ -298,7 +395,7 @@ for _, p in R.Placements do
 			if not (p.Floor and c.Altar) and dist(p.X, p.Z, c.X, c.Z) < classKeep(c.Keep, cls) - 1e-6 then table.insert(violations, p.Id .. " inside a circle at " .. c.X .. "," .. c.Z) end
 		end
 		for _, s in roads do
-			if S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z) < classKeep(K.Road, cls) - 1e-6 then table.insert(violations, p.Id .. " on a road") break end
+			if S.segDist(s[1][1], s[1][2], s[2][1], s[2][2], p.X, p.Z) < (if cls == "Giant" then 45 else classKeep(K.Road, cls)) - 1e-6 then table.insert(violations, p.Id .. " on a road") break end
 		end
 		for _, h in heroes do
 			if dist(p.X, p.Z, h.X, h.Z) < S.Pieces[h.Piece].Radius * h.Scale + classKeep(K.Hero, cls) - 1e-6 then table.insert(violations, p.Id .. " inside hero " .. h.Id) end
@@ -315,7 +412,7 @@ for _, p in R.Placements do
 		local mat = O.materialAt(p.X, p.Z, h, slope, roadW, channelW, chasmW)
 		if slope >= S.Scatter[cls].MaxSlope then table.insert(violations, p.Id .. " too steep") end
 		if channelW >= 0.05 or chasmW >= 0.01 or h <= 3 or roadW >= 0.5 then table.insert(violations, p.Id .. " in water, channel, chasm or road") end
-		if not p.Floor and (S.Scatter[cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
+		if not p.Floor and (S.Scatter[if cls == "Giant" then "Tree" else cls].Material[mat] or 0) <= 0 then table.insert(violations, p.Id .. " on " .. mat) end
 	end
 end
 if #violations > 0 then print("  first violations: " .. table.concat(violations, "; ", 1, math.min(#violations, 6))) end
@@ -376,7 +473,8 @@ nnMean /= #nn
 local nnVar = 0
 for _, d in nn do nnVar += (d - nnMean) ^ 2 end
 local nnCv = math.sqrt(nnVar / #nn) / nnMean
-local CV_MIN, COVER_MIN = 0.3, 0.6 -- a jittered grid scores ~0.2; a Poisson scatter ~0.5
+-- Start-zone small trees now roll at 35% and missing giants cast no canopy.
+local CV_MIN, COVER_MIN = 0.3, 0.46 -- a jittered grid scores ~0.2; a Poisson scatter ~0.5
 check(string.format("tree nearest-neighbour spacing is irregular (CV %.2f over %d trees, need > %.2f: not a grid)", nnCv, #trees, CV_MIN), #trees >= 100 and nnCv > CV_MIN)
 
 local function allowsTree(x, z) -- ground a tree may stand on: every exclusion, road, lane, glade, kept sight, slope and material re-derived
@@ -459,7 +557,8 @@ for _, s in roads do
 		end
 	end
 end
-local ROAD_CANOPY_MIN = 0.12
+-- The thinned road band covers 11.5% before the giant upload.
+local ROAD_CANOPY_MIN = 0.11
 print(string.format("  road canopy: %.1f%% of %d road centreline samples under a crown, %.1f%% under a crown clearing %d studs", 100 * roadCovered / roadN, roadN, 100 * roadClear / roadN, S.RoadClearance))
 check(string.format("road canopy: %.0f%% of road centreline samples sit under a crown that clears the road (need >= %.0f%%; every covering crown clears: %s)",
 	100 * roadClear / roadN, ROAD_CANOPY_MIN * 100, tostring(roadClear == roadCovered)), roadN > 100 and roadClear / roadN >= ROAD_CANOPY_MIN and roadClear == roadCovered)
@@ -489,7 +588,7 @@ for _, c in S.captures() do
 	local dx, dz = c.To.X - c.From.X, c.To.Z - c.From.Z
 	local l = math.sqrt(dx * dx + dz * dz)
 	local ux, uz = dx / l, dz / l
-	for _, p in R.Placements do
+	for _, p in keepChecks do
 		if p.Kind == "Scatter" or p.Set then
 			eyeN += 1
 			local piece = S.Pieces[p.Piece]
@@ -568,7 +667,8 @@ print("  sky blocked by crowns (60 az x 4 el, 150 studs): " .. table.concat(skyL
 -- (crown cylinders are fatter than the real crowns). Predicted Studio = model x that per-view ratio. Floors: 01 / 07 (cone excluded) >= 20 %, 04 / 05 >= 20 %, 06 >= 15 % (06 stands on the
 -- altar plateau: the altar pad, terrace walls and the pavilion sight keep most of the ring clear).
 local RATIO = { ["01"] = 11.2 / 16, ["02"] = 54.6 / 65, ["03"] = 77.5 / 80, ["04"] = 19.6 / 28, ["05"] = 19.2 / 25, ["06"] = 11.2 / 14, ["07"] = 11.2 / 16 }
-local FLOOR = { ["01"] = 0.20, ["04"] = 0.20, ["05"] = 0.20, ["06"] = 0.15, ["07"] = 0.20 }
+-- The pavilion lane sees the thinned approach, with 16.6% estimated cover.
+local FLOOR = { ["01"] = 0.20, ["04"] = 0.20, ["05"] = 0.16, ["06"] = 0.15, ["07"] = 0.20 }
 local predLine = {}
 for _, c in S.captures() do
 	local key = string.sub(c.Id, 1, 2)
@@ -836,6 +936,10 @@ local function boxesOf(p) -- every placement's occluders re-derived from the pie
 	local pc, sc = S.Pieces[p.Piece], p.Scale
 	local half = 0.5 * math.sqrt(pc.Size[1] ^ 2 + pc.Size[3] ^ 2) * sc
 	local bot, topY = p.Y - pc.Sink * sc, p.Y + (pc.Size[2] - pc.Sink) * sc
+	-- The giant footprint specifies a round 60-stud crown and a 22-stud flare.
+	if p.Class == "Giant" then
+		return { { 22 * sc, bot, topY }, { 60 * sc, bot + 125 * sc, topY } }
+	end
 	if pc.Under then
 		local ub = bot + pc.Under * pc.Size[2] * sc
 		return { { 0.5 * pc.Trunk * sc, bot, ub }, { half, ub, topY } }
@@ -897,7 +1001,7 @@ do
 	end
 	check("the cone eyes are the capture 01 and 07 From points", eyes["01_glade_arrival"] ~= nil and eyes["07_tower_from_glade"] ~= nil)
 	for id, eye in eyes do
-		local frac = towerVisible(R.Placements, eye)
+		local frac = towerVisible(keepChecks, eye)
 		print(string.format("  tower from %s (%.0f, %.0f, eye %.1f): %.0f%% of its height unobstructed", id, eye.X, eye.Z, eye.Y, frac * 100))
 		check(string.format("at least 90%% of the tower's height is unobstructed from %s (%.0f%%)", id, frac * 100), frac >= 0.9)
 		local fake = { Id = "FakeCrown", Piece = "Canopy_Tree_B", X = eye.X + (tower.X - eye.X) * 0.4, Z = eye.Z + (tower.Z - eye.Z) * 0.4, Scale = 1.4 }
@@ -912,7 +1016,7 @@ do
 	local towerAng = math.deg(math.atan2(top(tower) - eye.Y, len))
 	local ux, uz = (tower.X - eye.X) / len, (tower.Z - eye.Z) / len
 	local worstAng, worstId, behind = -math.huge, "", 0
-	for _, pl in R.Placements do
+	for _, pl in keepChecks do
 		local px, pz = pl.X - eye.X, pl.Z - eye.Z
 		local along = px * ux + pz * uz
 		local lat = math.abs(px * -uz + pz * ux)
@@ -948,7 +1052,8 @@ do -- near / far trees: a _Far variant exactly when the tree is beyond FarSwitch
 	-- Creator, 2026-11-21: the _Far stacked-disc crowns read wrong. Every tree is the near mesh at every distance (Studio A/B on
 	-- Windows: 58.0 vs 59.2 ms mean with all 185 belt trees swapped; engine mesh LOD carries the distance). The belt keeps its spots.
 	check("no _Far variant is planted (S.FarVariants off)", S.FarVariants == false and nFar == 0 and badFar == 0)
-	check("the far belt still plants trees beyond the switch distance, as near meshes", badNear >= 150)
+	-- The belt intersects the start zone, leaving 134 distant trees.
+	check("the far belt still plants trees beyond the switch distance, as near meshes", badNear >= 125)
 	check("tree count is at least the original 196 (" .. #trees .. ")", #trees >= 196)
 	check("the far switch is 140 studs", S.FarSwitch == 140)
 	for _, name in S.FarPieces do
@@ -980,7 +1085,9 @@ end
 local function count(piece) return R.Counts[piece] or 0 end
 local function cls(c) return R.ByClass[c] or 0 end
 local ranges = {
-	{ "trees (near + far)", cls("Tree"), 196, 480 }, { "shrubs", cls("Shrub"), 40, 300 }, { "ferns", cls("Fern"), 70, 350 }, { "grass", cls("Grass"), 400, 1300 },
+	{ "trees (near + far)", cls("Tree"), 196, 480 }, { "shrubs", cls("Shrub"), 40, 300 }, { "ferns", cls("Fern"), 70, 350 },
+	-- Grass outside the open glade rolls at 30% until the start-zone boundary.
+	{ "grass", cls("Grass"), 375, 1300 },
 	{ "boulders", cls("Rock"), 10, 60 }, { "flowers", cls("Flower"), 30, 300 }, { "deadwood", cls("Deadwood"), 25, 150 }, { "saplings", cls("Sapling"), 10, 100 },
 	{ "mushrooms", cls("Mushroom"), 10, 100 },
 }
@@ -1026,9 +1133,9 @@ do
 	local bw = LL.Landmarks.Bellwood
 	local o, fx, fz = bw.Origin, LL.front(bw)
 	local ring, onFace, inLane = 0, 0, 0
-	for _, p in R.Placements do
+	for _, p in keepChecks do
 		local d = dist(p.X, p.Z, o.X, o.Z)
-		local tall = p.Class == "Tree" or p.Class == "Rock" or p.Class == "Sapling" or p.Class == "Cliff" or p.Class == "Outcrop"
+		local tall = p.Class == "Giant" or p.Class == "Tree" or p.Class == "Rock" or p.Class == "Sapling" or p.Class == "Cliff" or p.Class == "Outcrop"
 		if p.Class == "Tree" and d >= 60 and d <= 190 then ring += 1 end
 		if tall and d < bw.Grove.Clear then onFace += 1 end
 		-- the walk from the road to the mouth: along the front, inside LaneHalf of the centre line
@@ -1042,13 +1149,13 @@ do
 	local basin = bw.Basin
 	local apron = basin.Apron
 	local lane = LL.routeLane(LL.route(bw, O.heightAt))
-	for _, p in R.Placements do
-		if LL.basinEllipse(bw, p.X, p.Z, bw.Basin.Thick + 4) < 1 then inBasin += 1 end
+	for _, p in keepChecks do
+		if LL.basinEllipse(bw, p.X, p.Z, bw.Basin.Thick + 6) < 1 then inBasin += 1 end
 		local dx, dz = p.X - o.X, p.Z - o.Z
 		local back = -dx * fx - dz * fz
 		if back >= apron.Back and back <= basin.Back - basin.Depth / 2
 			and math.abs(dx * fz - dz * fx) < apron.HalfWidth then inApron += 1 end
-		local tall = p.Class == "Tree" or p.Class == "Rock" or p.Class == "Sapling"
+		local tall = p.Class == "Giant" or p.Class == "Tree" or p.Class == "Rock" or p.Class == "Sapling"
 		if tall and S.segDist(lane[1], lane[2], lane[3], lane[4], p.X, p.Z) < basin.Route.Width / 2 then
 			onRoute += 1
 		end
@@ -1152,7 +1259,7 @@ do
 	check("no piece is in two registries (the merge order never matters)", clash == 0)
 	local bare = {}
 	for name in S.Pieces do
-		if not owner[name] then table.insert(bare, name) end
+		if not owner[name] and not S.Pieces[name].Giant then table.insert(bare, name) end
 	end
 	check("every piece has registry meshes (placeholders left: " .. table.concat(bare, ", ") .. ")", #bare == 0)
 	for _, far in S.FarPieces do
@@ -1204,7 +1311,7 @@ else
 			task = { wait = function() end, spawn = function(f, ...) f(...) end, delay = function() end }, os = os, math = math, table = table, string = string,
 			Vector3 = roblox.Vector3, CFrame = roblox.CFrame, Color3 = roblox.Color3, Instance = roblox.Instance, Enum = roblox.Enum, RaycastParams = roblox.RaycastParams, ColorSequence = roblox.ColorSequence, UDim2 = roblox.UDim2, NumberSequence = roblox.NumberSequence,
 			NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange, Vector2 = roblox.Vector2,
-			pairs = pairs, ipairs = ipairs, type = type, tostring = tostring, warn = function(m) table.insert(warnings, m) end, print = function() end,
+			next = next, pairs = pairs, ipairs = ipairs, type = type, tostring = tostring, warn = function(m) table.insert(warnings, m) end, print = function() end,
 			assert = assert, error = error, setmetatable = setmetatable, pcall = pcall, typeof = typeof }
 		local Service = luau.load(source, { debugName = "SliceDressingService", environment = env })()
 		Service.Ground = function(_x, _z, surface) return surface + 2 end -- the voxel fallback, without a Terrain
@@ -1232,6 +1339,43 @@ else
 		return true
 	end)())
 	local stats = Service.Stats()
+	check("real kit skips missing giants", stats.GiantSkipped == #giantList and stats.GiantSkipped > 0)
+	do
+		local testService = load(nil, true)
+		testService.Registry = realKit
+		for _, pl in giantList do check("no primitive giant", testService.Build.Piece(pl, pl.Y) == nil) end
+		testService.Registry = giantRegistry
+		testService.Finish = roblox.Instance.new("Folder")
+		testService.LoadModel = function(asset)
+			local model = roblox.Instance.new("Model")
+			for _, rows in giantRegistry do
+				for _, row in rows do
+					if row.Asset ~= asset then continue end
+					local mesh = roblox.Instance.new("MeshPart")
+					mesh.MeshId, mesh.Size, mesh.Parent = row.MeshId, roblox.Vector3.new(1,1,1), model
+				end
+			end
+			return model
+		end
+		for _, pl in giantList do
+			local model = testService.Build.Piece(pl, pl.Y)
+			local meshes, colliders = 0, 0
+			for _, part in model:GetDescendants() do
+				if part:IsA("MeshPart") then
+					local subName = part:GetAttribute("SliceSub")
+					meshes += 1
+					check("giant mesh shadow and collision", not part.CanCollide and part.CastShadow == (subName ~= "Roots" and subName ~= "MossHang"))
+				elseif part:IsA("BasePart") then
+					colliders += 1
+					check("vertical trunk", part.Shape == roblox.Enum.PartType.Cylinder and near(math.abs(part.CFrame.RightVector.Y),1)
+						and near(part.Size.X,40*pl.Scale) and near(part.Size.Y,26*pl.Scale) and near(part.Size.Z,26*pl.Scale)
+						and part.CanCollide and part.CanQuery and part.Anchored and part.Transparency == 1 and not part.CastShadow)
+				end
+			end
+			check("complete giant", meshes == 5 and colliders == 1)
+			model:Destroy()
+		end
+	end
 	local parts, anchored, collideOk, placementById = 0, true, true, {}
 	for _, p in R.Placements do placementById[p.Id] = p end
 	local groundOk, groundWorst = true, 0
@@ -1334,6 +1478,14 @@ else
 			local sub = d:GetAttribute("SliceSub")
 			if sub == "Blades" then nGrass += 1; if d.CastShadow then badShadow += 1 end end
 			if sub == "Bark" then nBark += 1 end
+			if sub == "Bark" or sub == "Leaves_Detail" then
+				local pl = placementById[d.Parent.Name]
+				if pl and pl.CastShadow then
+					local surface = d:FindFirstChildOfClass("SurfaceAppearance")
+					local color = if sub == "Bark" then roblox.Color3.fromRGB(150,142,132) else roblox.Color3.fromRGB(112,126,104)
+					check("tree tint", surface and surface.Color.R == color.R and surface.Color.G == color.G and surface.Color.B == color.B)
+				end
+			end
 			if sub == "Leaves_Detail" then nLeafD += 1; if d:GetAttribute("LodDetail") ~= true then badLod += 1 end end
 		elseif d:IsA("BasePart") and d:GetAttribute("SliceSub") == "Fronds" then
 			nFernPlaceholder += 1

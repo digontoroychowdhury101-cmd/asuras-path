@@ -2330,10 +2330,14 @@ local function townPaint(x: number, z: number): (number, number)
 end
 
 @native
-local function regionMaterial(id: string, x: number, z: number, h: number, slope: number, roadW: number, channelW: number, chasmW: number, n1: number, n2: number): string
+local function regionMaterial(id: string, x: number, z: number, h: number, slope: number, roadW: number, channelW: number, chasmW: number, n1: number, n2: number, feather: number): string
 	local def = Overworld.TerrainDef
 	if chasmW > 0.02 then
 		return if slope > 0.9 then "Sandstone" else "Limestone"
+	end
+	local roadEdge = 0.5
+	if id == "Forest" and feather > 0 then
+		roadEdge += 0.6 * feather * (dither(x, z, 2.4) - 0.5)
 	end
 	local paved, hold = 0, 0
 	if id == "AridBasin" then
@@ -2344,14 +2348,16 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		if paved > dither(x, z, 3.3) then
 			return "Limestone"
 		end
-	elseif roadW > 0.5 then
+	elseif roadW > roadEdge then
 		return ROAD_MATERIAL[id]
 	end
 	if id == "Forest" then
 		if slope > 1.0 then return "Rock" end
 		if channelW > 0.4 or h < 6 then return "Mud" end
 		if slope > 0.6 then return if n1 > 0 then "Rock" else "Ground" end
-		return if n1 > 0.12 then "LeafyGrass" elseif n1 < -0.22 then "Mud" else "Grass"
+		local mudEdge = -0.22
+		if feather > 0 then mudEdge += 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
+		return if n1 > 0.12 then "LeafyGrass" elseif n1 < mudEdge then "Mud" else "Grass"
 	elseif id == "GoldenRavine" then
 		if slope > 0.8 then return "Sandstone" end
 		if channelW > 0.4 then return "Sand" end
@@ -2396,13 +2402,17 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 end
 
 @native
-function Overworld.materialAt(x: number, z: number, h: number, slope: number, roadW: number?, channelW: number?, chasmW: number?): string
+function Overworld.materialAt(x: number, z: number, h: number, slope: number, roadW: number?, channelW: number?, chasmW: number?, forTerrain: boolean?): string
 	local n1 = math.noise(x / 47 + 5.5, z / 47 + 9.1)
 	local n2 = math.noise(x / 190 - 2.3, z / 190 + 13.7)
 	local u = math.clamp(0.5 + 1.2 * math.noise(x / 90 + 21.7, z / 90 - 6.3) + 0.6 * math.noise(x / 14 + 3.9, z / 14 + 8.2), 0, 1)
 	local def = Overworld.TerrainDef
 	local g = Overworld.Altars[Overworld.Gateway].Placement
-	if math.sqrt((x - g.X) ^ 2 + (z - g.Z) ^ 2) < def.GladeFloor.Radius * (1 + def.GladeFloor.Wobble * n1) then
+	local distance = math.sqrt((x - g.X) ^ 2 + (z - g.Z) ^ 2)
+	local feather = if forTerrain then 1 - smooth((distance - 440) / 120) else 0
+	local floorRadius = def.GladeFloor.Radius * (1 + def.GladeFloor.Wobble * n1)
+	if feather > 0 then floorRadius += 12 * feather * dither(x, z, 4.6) end
+	if distance < floorRadius then
 		return if n1 > -0.12 then "LeafyGrass" else "Grass" -- forest floor round the glade altar, never a bare Ground or Rock slab
 	end
 	local pick, cum = "Forest", 0
@@ -2425,7 +2435,7 @@ function Overworld.materialAt(x: number, z: number, h: number, slope: number, ro
 			if u <= cum then break end
 		end
 	end
-	return regionMaterial(pick, x, z, h, slope, roadW or 0, channelW or 0, chasmW or 0, n1, n2)
+	return regionMaterial(pick, x, z, h, slope, roadW or 0, channelW or 0, chasmW or 0, n1, n2, feather)
 end
 
 -- Height, material name and slope hint (rise / run over 4 studs) at x, z.
