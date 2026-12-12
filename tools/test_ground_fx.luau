@@ -107,8 +107,39 @@ check(pose:find("Pose.OnPlantFx = nil", 1, true) ~= nil, "ActorPose declares OnP
 check(pose:find("pcall(onPlant, self.Model", 1, true) ~= nil and pose:find("if onPlantFx and not release then", 1, true) ~= nil
 	and pose:find("pcall(onPlantFx, self.Model", 1, true) ~= nil, "both hooks called, dust never on a release")
 local boot = fs.readFile("src/client/Bootstrap.client.luau")
-check(boot:find("GroundFx.start()", 1, true) ~= nil and boot:find("stopGroundFx()", 1, true) ~= nil, "bootstrap starts and stops GroundFx")
+check(boot:find("GroundFx.start(state)", 1, true) ~= nil and boot:find("stopGroundFx()", 1, true) ~= nil, "bootstrap starts and stops GroundFx")
 check(fs.readFile("default.project.json"):find('"GroundFx"', 1, true) ~= nil, "GroundFx mapped in the project")
+
+-- Clip-driven ground strikes (coverage B6): a "Dig" marker kicks dirt at the part it names
+do
+	table.clear(emitted)
+	floor = "Ground"
+	local function signal()
+		local fns = {}
+		return { Connect = function(_, f) table.insert(fns, f); return { Disconnect = function() table.clear(fns) end } end,
+			Once = function(_, f) table.insert(fns, f) end, Fire = function(_, ...) for _, f in fns do f(...) end end }
+	end
+	local played = signal()
+	local markers: { [string]: any } = {}
+	local track = { Stopped = signal(), GetMarkerReachedSignal = function(_, name) markers[name] = markers[name] or signal(); return markers[name] end }
+	local blade = { Position = V3.new(1, 0.5, 0), IsA = function(_, c) return c == "BasePart" end }
+	local model = { PrimaryPart = nil, FindFirstChildWhichIsA = function() return { AnimationPlayed = played } end,
+		FindFirstChild = function(_, name) return if name == "ShovelBlade" then blade else nil end }
+	local added = nil
+	local state = { Entities = { { Model = model } }, OnEntityAdded = function(_, f) added = f; return function() added = nil end end }
+	local stopClips = GroundFx.start(state)
+	played:Fire(track)
+	markers.Dig:Fire("ShovelBlade")
+	check("a Dig marker kicks earth at the shovel blade", (emitted.EarthDust or 0) >= 1 and (emitted.EarthBits or 0) >= 1)
+	local before = emitted.EarthDust
+	track.Stopped:Fire()
+	markers.Dig:Fire("ShovelBlade")
+	check("a stopped clip's markers are let go", emitted.EarthDust == before)
+	check("new entities are watched", added ~= nil)
+	stopClips()
+	check("stop lets go of the entity watch", added == nil)
+	check("bootstrap hands GroundFx the world state", fs.readFile("src/client/Bootstrap.client.luau"):find("GroundFx.start(state)", 1, true) ~= nil)
+end
 
 -- The healing flask (FlaskFx, coverage B5): mist while drinking, motes when the heal lands, culled far away
 do

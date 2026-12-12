@@ -158,13 +158,39 @@ local function watch(character: Model)
 	end))
 end
 
-function GroundFx.start(): () -> ()
+-- Clip-driven ground strikes (coverage B6): any clip's "Dig" or "GroundStrike" marker kicks the ground at the part its value
+-- names (a shovel blade, a fist), else just ahead of the root. The grave-robber diggers' dig clip lights this up.
+local MARKERS = { Dig = 1.6, GroundStrike = 2.4 }
+local function strike(model: Model, name: string, value: string?)
+	local part = if value and value ~= "" then model:FindFirstChild(value, true) else nil
+	local root = model.PrimaryPart
+	local at = if part and part:IsA("BasePart") then part.Position
+		elseif root then root.Position + root.CFrame.LookVector * 2 - Vector3.new(0, 3, 0) else nil
+	if at then GroundFx.kick(model, at, MARKERS[name]) end
+end
+local function watchClips(entity: any)
+	local model = entity.Model
+	local animator = model and model:FindFirstChildWhichIsA("Animator", true)
+	if not animator then return end -- shortcut: a rig whose Animator arrives later is not watched; add DescendantAdded if a dig clip misses
+	table.insert(connections, animator.AnimationPlayed:Connect(function(track: AnimationTrack)
+		for name in MARKERS do
+			local link = track:GetMarkerReachedSignal(name):Connect(function(value) strike(model, name, value) end)
+			track.Stopped:Once(function() link:Disconnect() end)
+		end
+	end))
+end
+
+function GroundFx.start(state: any?): () -> ()
 	local a = Instance.new("Attachment")
 	a.Name = "AsuraGroundFx"
 	a.Parent = Workspace.Terrain -- client-made, so it never replicates
 	holder = a
 	spent, window = 0, -math.huge
 	ActorPose.OnPlantFx = onPlant
+	if state then
+		for _, entity in state.Entities do watchClips(entity) end
+		table.insert(connections, { Disconnect = state:OnEntityAdded(watchClips) } :: any)
+	end
 	local player = Players.LocalPlayer
 	if player then
 		if player.Character then task.spawn(watch, player.Character) end

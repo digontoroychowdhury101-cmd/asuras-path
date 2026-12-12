@@ -156,7 +156,7 @@ end
 local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and player list off
 local stopLedgerPanel = LedgerPanel.start()
 local stopPartyStrip = PartyStrip.start(state, ui.Gui) -- the other party members beside the vitals
-local stopGroundFx = GroundFx.start() -- dust from every planted foot, the player's jumps and landings
+local stopGroundFx = GroundFx.start(state) -- dust from every planted foot, the player's jumps and landings
 local stopFlaskFx = FlaskFx.start(state) -- the healing flask: jade mist while drinking, motes when the heal lands
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
