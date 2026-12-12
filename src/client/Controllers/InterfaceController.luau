@@ -448,7 +448,7 @@ local function buildBoss(gui: ScreenGui): (Frame, TextLabel, TextLabel, Frame, F
 	Forge.wash(frame, "Header", UDim2.fromOffset(-40, -6), UDim2.new(1, 80, 0, 64), 0.5)
 	-- The name in Garamond over the bar's left end, the phase on the right.
 	local title = label(frame, "", 22, Forge.TitleFont, IVORY, {
-		Position = UDim2.fromOffset(26, 0), Size = UDim2.new(0.7, -26, 0, 26), TextScaled = true,
+		Name = "BossName", Position = UDim2.fromOffset(26, 0), Size = UDim2.new(0.7, -26, 0, 26), TextScaled = true,
 		TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.55,
 	})
 	local phase = label(frame, "", 13, NUMBER_FONT, Forge.Color.Muted, {
@@ -1075,7 +1075,7 @@ function Controller.YieldToast(self: Interface)
 	local toastSize = toast.AbsoluteSize
 	local scale = toastSize.Y / math.max(HudLayout.Toast.Height, 1)
 	local current = toast.Position.Y.Offset + HudLayout.Toast.Bottom -- pixels already shifted, unscaled
-	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y)
+	local shift = if self.TouchHud then 0 else HudLayout.Toast.Bottom - HudLayout.toastBottom(self.Gui.AbsoluteSize.Y, self.BossFrame.Visible)
 	if callout and callout.Parent == self.Gui and callout.Text ~= "" and callout.TextTransparency < 0.5 then
 		local calloutSize = callout.AbsoluteSize
 		local bottom = callout.AbsolutePosition.Y + (calloutSize.Y + textHeight(callout, calloutSize, self.CalloutBounds)) / 2
@@ -1302,9 +1302,11 @@ function Controller.OnCue(self: Interface, cue: Cue)
 		if not ShenPresentation.cue(cue, sourceEntity) then BossEffects.cue(cue, self.State) end -- his authored effect replaces the generic one for that cue
 		-- Skarn's StormVanish deals no damage, so it sends no Telegraph: its depart cue starts his authored clip (w29q, 11 Dec
 		-- 2026: the rise ran on the gait's Hover and the arrival on Land, and DescendingThunder's tail held the take-off edge).
+		-- His Orbit's lap sends no Telegraph either: its start cue defers the clip onto the lap's end, so the dive Telegraph that
+		-- follows lands the strike contact (w29s: taken as the first contact, the strike pose came 2.5 s after he landed).
 		if sourceEntity and (cue.Kind == "Telegraph" or cue.Kind == "BossSwing" or cue.Kind == "BossPhase" or cue.Kind == "BossEnrage"
-			or (cue.Kind == "BossTeleport" and data.stage == "depart")) then
-			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact)
+			or (cue.Kind == "BossTeleport" and data.stage == "depart") or cue.Kind == "BossOrbit") then
+			BossAnimations.action(sourceEntity.Model, cue.Kind == "BossPhase" or cue.Kind == "BossEnrage", data.move, data.kind, data.impact or data.finish)
 		end
 	end
 	if cue.Kind == "AltarRest" and cue.Source == own then

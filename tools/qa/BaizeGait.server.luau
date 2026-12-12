@@ -16,7 +16,7 @@
 -- Sequence, each stage printed with timestamps so a recording can be cut into strips:
 --   idle   2 s standing still (also each paw's resting clearance, the contact baseline)
 --   walk   25 studs at the WalkForward clip's planted speed (playback 1)
---   run    40 studs at the RunForward clip's planted speed (playback 1)
+--   run    60 studs at the RunForward clip's planted speed (playback 1)
 --   turn   180 degrees in place at the turn clips' rate, no travel
 --   pounce one MeteorPounce, started from the server with BossAttackService.start (what BossTactics.step calls), the
 --          player held in front of him as its target (KO-protected); it then runs to its end through the AI's own step.
@@ -42,8 +42,8 @@ local BOSS_ID = "VenerableBaize"
 local RATIO_MAX = 0.10 -- FootPlants: median slide of a planted foot as a share of the body's travel over the plant
 local CLEAR_MIN = -0.1 -- studs: a toe below the terrain by more than this is inside it
 -- Clip rates if BossAnimationRules does not list Baize yet (manifest.json, rig studs/s and deg/s at playback 1).
-local MANIFEST = { WalkForward = 1.5, RunForward = 6.5, Turn = 50 }
-local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 40, 2, 35
+local MANIFEST = { WalkForward = 1.65, RunForward = 7.15, Turn = 50 } -- BossAnimationRules.Locomotion (5.5 studs per rig unit)
+local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 60, 2, 35
 local T0 = os.clock()
 
 local ready, report, fps = false, nil, nil
@@ -307,6 +307,22 @@ local ok, err = xpcall(function()
 	stage("pounce")
 	local launchFrom = e.Root.Position
 	local cueAt = os.clock()
+	-- pounce curve for Combat: from the cue, ~30 Hz for 9 s, rows { server time, x, y, z, anchored 0/1, AsuraBossAttack
+	-- or "", the telegraph's impact time }; the client adds the clip's TimePosition on the same server clock
+	local curve = {}
+	task.spawn(function()
+		local last = -1
+		while os.clock() - cueAt < 9 do
+			Run.Heartbeat:Wait()
+			local now = workspace:GetServerTimeNow()
+			if now - last >= 1 / 30 then
+				last = now
+				local p, tg = e.Root.Position, e.Model:GetAttribute("AsuraTelegraph")
+				table.insert(curve, { math.round(now * 1000) / 1000, r2(p.X), r2(p.Y), r2(p.Z), if e.Root.Anchored then 1 else 0,
+					e.Model:GetAttribute("AsuraBossAttack") or "", if type(tg) == "string" then tonumber(string.match(tg, "|([^|]*)$")) else nil })
+			end
+		end
+	end)
 	local forced = false
 	do
 		local okStart, startErr = pcall(Attacks.start, id, table.clone(pounceMove), A.UserId, { [A.UserId] = true }, C.Now())
@@ -347,6 +363,7 @@ local ok, err = xpcall(function()
 	local landing = e.Root.Position
 	task.wait(2.5) -- the landing settle stays in the pounce stage
 	stage(nil)
+	info("pounce curve (server): t, x, y, z, anchored, AsuraBossAttack, telegraph impact", curve)
 	info("pounce", { forced = forced, finished = finished, attacks = order, telegraph = telegraph,
 		windup = pounceMove.Windup, motion = pounceMove.Motion, rootLeftAfter = r2(leftAt), peakRise = r2(peak - launchFrom.Y),
 		from = vec(launchFrom), landed = vec(landing), target = vec(front), landedToTarget = r2(flat(front - landing).Magnitude) })
@@ -413,6 +430,7 @@ local ok, err = xpcall(function()
 		local s = stats("pounce")
 		if s then
 			info("pounce (client)", s)
+			info("pounce curve (client): server t, MeteorPounce TimePosition, weight", report.pounceCurve)
 			check((s.clips or {})[BOSS_ID .. "_P1_MeteorPounce"] ~= nil, "pounce: the MeteorPounce clip played", { clips = s.clips })
 			for _, part in { "before", "after" } do
 				local p = (s.pounce or {})[part] or {}
@@ -430,6 +448,7 @@ local ok, err = xpcall(function()
 	info("stage times (client, server clock)", r.stageTimes)
 	info("feed: root arrivals and gait speed estimates (client)", r.feed)
 	info("pivot: paw centroid in the root frame, idle (client)", r.pivot)
+	info("idle footing: each toe and the Root bone in the root frame (client; fits studs per rig unit and the turn pivot)", { paws = r.idlePaws, rootBone = r.rootBone })
 
 	C.SetMotionLimits(id, (boss :: any).MoveSpeedCap, (boss :: any).TurnRate)
 	AI.DespawnBoss(boss.Id)

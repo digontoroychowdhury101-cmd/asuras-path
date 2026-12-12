@@ -43,6 +43,13 @@ for _, v in viewports do
 	local vitals, actions = Layout.rect("Vitals", w, h), Layout.rect("ActionBar", w, h)
 	check(tag .. " vitals centred just above actions", math.abs(vitals.X + vitals.W / 2 - w / 2) < 1e-6 and math.abs(actions.Y - vitals.Y - vitals.H - 10) < 1e-6)
 	check(tag .. " boss strip clear of objective", not Layout.overlaps(Layout.rect("Boss", w, h), Layout.rect("Objective", w, h)) or w < 1300)
+	-- w29q (11 Dec 2026): the desktop boss block sits above the vitals, off the horizon, no wider than the hotbar.
+	local bossRect = Layout.rect("Boss", w, h)
+	check(tag .. " boss block just above the vitals", math.abs(vitals.Y - bossRect.Y - bossRect.H - Layout.BossGap) < 1e-6 and not Layout.overlaps(bossRect, vitals))
+	check(tag .. " boss block within the hotbar", bossRect.W <= actions.W + 1e-6 and bossRect.W >= 300 and math.abs(bossRect.X + bossRect.W / 2 - w / 2) < 1e-6)
+	check(tag .. " boss block below the horizon band", bossRect.Y > h * 0.5)
+	check(tag .. " toast steps above the boss block", not Layout.overlaps(Layout.toastRect(w, h), vitals)
+		and h - Layout.toastBottom(h, true) <= bossRect.Y - 8 + 1e-6)
 	-- The report's case: the old dock (bottom-centre, 16 px up, 0.75 scale) sat on the action bar.
 	local f = Layout.factor(h)
 	local old = { X = (w - cardW * 0.75 * f) / 2, Y = h - 16 - cardH * 0.75 * f, W = cardW * 0.75 * f, H = cardH * 0.75 * f }

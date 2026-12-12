@@ -273,12 +273,11 @@ end
 local syncFrame: (model: Model, state: string?) -> ()
 
 local function prewarm(model: Model)
-	if warmedModels[model] or model:GetAttribute("AsuraBossPhases") ~= 2 or not model:GetAttribute("AsuraAnimationStatus") then return end
+	if warmedModels[model] or not model:GetAttribute("AsuraAnimationStatus") then return end
 	local look, phase = signature(model)
 	local Encounter = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossEncounterRules)
-	local nextPhase = Encounter.nextPhaseToWarm(look, phase)
+	local nextPhase = if model:GetAttribute("AsuraBossPhases") == 2 then Encounter.nextPhaseToWarm(look, phase) else nil
 	warmedModels[model] = true
-	if not nextPhase then return end
 	local rig = rigOf(model, model:FindFirstChildOfClass("Humanoid"))
 	local clips, ids = {}, {}
 	local function queue(index: number, action: string)
@@ -290,10 +289,15 @@ local function prewarm(model: Model)
 		table.insert(clips, clip)
 		table.insert(ids, id)
 	end
-	queue(phase, "Transform")
-	for _, action in Rules.slots(look, nextPhase) do queue(nextPhase, action) end
-	for _, action in Rules.Reactions do queue(nextPhase, action) end
-	for action in Rules.Locomotion[look .. "_P" .. nextPhase] or Rules.Locomotion[look] or {} do queue(nextPhase, action) end
+	-- This phase's attacks too: a clip's first play froze on its first frame 0.45-1.0 s while it downloaded and its contact
+	-- landed that late (w29s, 11 Dec 2026: Skarn's DescendingThunder, Orbit and StormVanish).
+	for _, action in Rules.slots(look, phase) do queue(phase, action) end
+	if nextPhase then
+		queue(phase, "Transform")
+		for _, action in Rules.slots(look, nextPhase) do queue(nextPhase, action) end
+		for _, action in Rules.Reactions do queue(nextPhase, action) end
+		for action in Rules.Locomotion[look .. "_P" .. nextPhase] or Rules.Locomotion[look] or {} do queue(nextPhase, action) end
+	end
 	if #clips == 0 then return end
 	task.spawn(function()
 		local ok = pcall(function() game:GetService("ContentProvider"):PreloadAsync(clips, function(id, status)

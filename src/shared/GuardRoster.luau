@@ -21,6 +21,8 @@ export type Guard = {
 -- The current state of one guard's knots. Count comes from its row; Opened marks a spent quiet opener.
 export type Knots = { Count: number, Left: number, Opened: boolean }
 
+type WeaponMeshEntry = { Kind: string, Asset: string }
+
 -- The CombatRules fighter fields the knot rules write.
 type Body = {
 	State: string,
@@ -35,6 +37,13 @@ type Body = {
 }
 
 local GuardRoster = {}
+
+-- Each mesh draws over its kind's stock part, so reach still comes from the kind.
+GuardRoster.WeaponMeshes = table.freeze({
+	GraveRobberCaptain = { Kind = "Guandao", Asset = "AsuraWeapon_GraveRobberPickStaff" },
+	TollCaptain = { Kind = "Guandao", Asset = "AsuraWeapon_TollPole" },
+	DeserterQuartermaster = { Kind = "Jian", Asset = "AsuraWeapon_QuartermasterBlade" },
+} :: { [string]: WeaponMeshEntry })
 
 -- The server publishes a guard's remaining knots on its model under this attribute; the UI only draws it.
 GuardRoster.KnotAttribute = "KnotsLeft"

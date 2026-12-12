@@ -55,6 +55,12 @@ FPS = 30
 # 1.63 against bone x 0.408 and 0.352): about 5. Provisional until B5 reads the skin's toe bones in Studio; only the
 # gait rates depend on it.
 STUDS_PER_UNIT = 5.0
+# Measured in Studio (t8paw, 11 Dec: the four idle toes fitted to Idle's footing, residual 0.001 studs). Phase 1 is
+# 5.5 studs per rig unit at scale 1, not 5.0, and the RootPart the server turns him about stands at rig (-0.012, -0.289),
+# 0.43 units ahead of the Root bone the turn clips used to pivot on. Phase 2's template, read in Studio in template space
+# (where BossSkin binds the actor root), also fits 5.5, with the root at rig (0.0074, -0.0434); the same read gives phase 1's
+# probe values back to 0.001 studs.
+MEASURED = {1: {"studs_per_unit": 5.5, "turn_pivot": (-0.012, -0.289)}, 2: {"studs_per_unit": 5.5, "turn_pivot": (0.0074, -0.0434)}}
 SLIP_MAX = 0.003
 SINK_MAX = 0.004
 PHASE = 1
@@ -111,6 +117,10 @@ CANON = {"F": (0.0, 0.12, 1.0), "H": (0.0, 0.45, 1.0)}
 # The sculpt's right shoulder blade is 0.38 long against the left's 0.29 and splays out, so the right forepaw stands wider.
 NEUTRAL = {1: {"LF": (0.30, -0.56), "RF": (-0.34, -0.56), "LH": (0.13, 0.17), "RH": (-0.13, 0.17)},
            2: {"LF": (0.45, -0.66), "RF": (-0.44, -0.64), "LH": (0.22, 0.30), "RH": (-0.22, 0.30)}}  # phase 2 stands wide
+def spu():
+    return MEASURED.get(PHASE, {}).get("studs_per_unit", STUDS_PER_UNIT)
+
+
 def kind(leg):
     return leg[1]
 
@@ -196,13 +206,14 @@ def gait_feet(t, g):
     yaw_rate, lift / roll (push-off) / tuck (swing fold) per kind, phase per leg, roll_at (stance fraction)."""
     out = {}
     L = g["length"]
-    pivot = rig()["head"]["Root"][:2]
+    pivot = np.array(MEASURED.get(PHASE, {}).get("turn_pivot", rig()["head"]["Root"][:2]), float)
     vel = np.array(g.get("vel", (0.0, 0.0)), float)
     for leg in ORDER:
         k = kind(leg)
         duty = g["duty"][k] if isinstance(g["duty"], dict) else g["duty"]
         u = ((t / L) + g["phase"][leg]) % 1.0
         n = neutral_ball(leg)
+        n[0] += math.copysign(g.get("widen", {}).get(k, 0.0), n[0])  # a wider stance, per kind, out from the midline
         half = duty * L / 2
 
         def ground(tau, n=n):
@@ -392,13 +403,18 @@ BACK = dict(WALK, length=1.45, vel=(0.0, -0.22), roll={"F": 12.0, "H": 14.0}, tu
 STRAFE = dict(WALK, length=1.2, duty=0.62, phase=TROT_PHASE, roll={"F": 10.0, "H": 12.0}, tuck={"F": 30.0, "H": 18.0},
               lift={"F": 0.06, "H": 0.05}, crouch=0.02)
 TURN_RATE = 50.0  # covers 30-70 deg/s at playback 0.6-1.4 (Rules.TurnRates.VenerableBaize)
-TURN = dict(WALK, length=0.8, duty=0.42, vel=(0.0, 0.0), yaw_rate=TURN_RATE, roll={"F": 10.0, "H": 12.0},
+# Turning about the RootPart swings the hind paws across the midline (phase 1: 0.88 studs apart at 0.8 s): a 0.7 s cycle
+# and, in phase 1, a slightly wider hind stance keep them at least 1.61 studs apart (idle stands at 2.15) with the legs
+# short of locking. Phase 2 stands at 3.63 and turns at 2.79 or more unwidened; widening it would splay him past his idle
+# stance. 0.6 s read as scurrying in both forms' blind body reads (agy, 11 Dec); 0.7 s kept the weight.
+TURN = dict(WALK, length=0.7, duty=0.42, vel=(0.0, 0.0), yaw_rate=TURN_RATE, roll={"F": 10.0, "H": 12.0},
             tuck={"F": 30.0, "H": 18.0}, lift={"F": 0.06, "H": 0.05}, phase=TROT_PHASE, crouch=0.015)
+TURN_WIDEN = {1: {"H": 0.035}, 2: {}}
 
 
 def gait_spec(g, body_kind, amp=1.0, tail=None, priority="Movement"):
     L = g["length"]
-    return {"length": L, "loop": True, "priority": priority, "contacts": [], "gait": g,
+    return {"length": L, "loop": True, "priority": priority, "contacts": [], "gait": g, "markers": footfalls(g),
             "tracks": gait_body(L, body_kind, amp),
             "root": lambda t: np.array([0.0, 0.0, touch_dip(t, g)]),
             "tail": tail or {"amp": 5.0, "period": L, "lift": 6.0}}
@@ -413,8 +429,29 @@ def strafe_spec(sign):
     return s
 
 
+def footfalls(g):
+    """Each paw's touch-down in a looping gait as (time, "Footfall", leg) markers, on whole frames: Footsteps plays
+    SfxCues.BossStep at that paw's bone. A touch-down at 0 is marked one frame later (a marker at 0 may not fire on the wrap).
+    Paws landing within FOOTFALL_MERGE of each other (a trot's diagonal pair) share one marker, at the fore paw: Footsteps
+    plays one sound per marker, and two at once boom (agy, 11 Dec)."""
+    L = g["length"]
+    out = []
+    for m in sorted((max(round(round(((-g["phase"][leg]) % 1.0) * L * FPS) / FPS, 6), round(1 / FPS, 6)), "Footfall", leg)
+                    for leg in ORDER):
+        if out and m[0] - out[-1][0] < FOOTFALL_MERGE:
+            if m[2].endswith("F"): out[-1] = (out[-1][0], "Footfall", m[2])
+        else:
+            out.append(m)
+    return out
+
+
+FOOTFALL_MERGE = 0.03
+# Pinned so a later change to footfalls() fails the bake: the walks and run land four paws apart, the trot gaits two pairs.
+FOOTFALLS_PER_CYCLE = {"WalkForward": 4, "WalkBackward": 4, "RunForward": 4, "StrafeLeft": 2, "StrafeRight": 2, "TurnLeft": 2, "TurnRight": 2}
+
+
 def turn_spec(sign):
-    g = dict(TURN, yaw_rate=sign * TURN_RATE)  # sign +1 turns left
+    g = dict(TURN, yaw_rate=sign * TURN_RATE, widen=TURN.get("widen", TURN_WIDEN[PHASE]))  # sign +1 turns left
     s = gait_spec(g, "walk", 0.6, {"amp": 4.0, "period": g["length"], "lift": 4.0})
     L = g["length"]
     lead = lambda a: loop_track(L, [(0.0, 0, 0, a), (0.5, 0, 0, a)])
@@ -704,6 +741,8 @@ def check(name, spec, frames):
         stats["seam_deg"], stats["seam_root"] = round(seam, 4), round(seam_d, 5)
         if seam > 0.05 or seam_d > 1e-4:
             problems.append("loop seam %.3f deg, %.5f root" % (seam, seam_d))
+    if "gait" in spec and len(spec.get("markers", [])) != FOOTFALLS_PER_CYCLE.get(name):
+        problems.append("%d Footfall markers, %s expected" % (len(spec.get("markers", [])), FOOTFALLS_PER_CYCLE.get(name)))
     for b in ("Head", "L_ForePaw", "R_ForePaw", "L_HindPaw", "R_HindPaw", "Tail8"):
         worst, at = 0.0, None
         for i in range(1, len(frames) - 1):
@@ -727,8 +766,9 @@ def write(name, spec, frames, out):
         moving.insert(0, "Root")
     g = spec.get("gait")
     data = {"name": name, "phase": PHASE, "length": spec["length"], "loop": spec["loop"], "priority": spec["priority"],
-            "contacts": spec["contacts"], "fps": FPS, "bones": moving, "studs_per_unit": STUDS_PER_UNIT,
-            "rate": round(float(np.linalg.norm(g.get("vel", (0, 0)))) * STUDS_PER_UNIT, 4) if g else None,
+            "contacts": spec["contacts"], "markers": [{"t": m[0], "name": m[1], "value": m[2]} for m in spec.get("markers", [])],
+            "fps": FPS, "bones": moving, "studs_per_unit": spu(),
+            "rate": round(float(np.linalg.norm(g.get("vel", (0, 0)))) * spu(), 4) if g else None,
             "turn_rate": g.get("yaw_rate") if g else None,
             "frames": [{"t": f["t"], "q": {b: [round(float(x), 6) for x in quat(f["basis"][b])] for b in moving},
                         "loc": [round(float(x), 6) for x in f["loc"]]} for f in frames]}

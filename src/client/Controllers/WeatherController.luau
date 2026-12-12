@@ -212,6 +212,8 @@ function Controller.Sample(self: any)
 	local ridge = if region == "Snowfields" then Overworld.vesperholdWeight(position.X, position.Z) else 0
 	local summit = Profiles.wyrmApexWeight(position, WYRM_CENTER)
 	local basin = if region == "Forest" then LandmarkLayout.basinWeight(position.X, position.Z) else 0
+	local glade = Overworld.Altars.Altar_MonasteryGate.Placement
+	local canopy = if region == "Forest" then Profiles.canopyWeight(position.X - glade.X, position.Z - glade.Z, weights.Forest or 0, basin) else 0
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
@@ -246,7 +248,7 @@ function Controller.Sample(self: any)
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end
 	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix,
 		Sheltered = covered, Comfort = Effects.reducedMotion() or Effects.reduced(),
-		Vesperhold = ridge, Basin = basin, Cavern = cavern, WyrmApex = summit })
+		Vesperhold = ridge, Basin = basin, Canopy = canopy, Cavern = cavern, WyrmApex = summit })
 	self.Active, self.Composed, self.Info = true, profile, info
 	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
 	self.WyrmLightning = false

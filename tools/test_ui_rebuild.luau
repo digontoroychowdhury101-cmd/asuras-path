@@ -188,6 +188,7 @@ do
 		local o = props or {}
 		o.Destroy = function() o.Destroyed = true end
 		o.FindFirstChild = function() return nil end
+		o.SetAttribute = function(_, k, v) o["@" .. k] = v end -- DuoBars marks the strip's depth
 		return o
 	end
 	local auto = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function(_, j) return j end }); rawset(t, k, v); return v end })
@@ -222,6 +223,7 @@ do
 	tracked[-1] = twin(-1, "Marshal Voss", back)
 	DuoBars.update(view, state, nil, false)
 	check("the duo tag follows a root that streamed back in", row.Tag.Adornee == back)
+	check("a bound duo marks the strip 110 px deep so the desktop frame rises above the vitals", view.Frame["@AsuraBossDepth"] == 110)
 end
 
 -- Creation: the button and its hint sit on a corner scrim, not straight on the lit world, and the

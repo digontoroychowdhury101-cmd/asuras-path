@@ -807,7 +807,7 @@ do
 	local bc = AnimRules.Contacts.VenerableBaize
 	check("Baize's Strike lands 0.5 s in and his Transform slam 1.55 s in", bc.Strike[1] == 0.5 and bc.Transform[1] == 1.55)
 	local br = AnimRules.Locomotion.VenerableBaize
-	check("Baize's gait rates are the bake's", br.WalkForward == 1.5 and br.RunForward == 6.5 and br.WalkBackward == 1.1 and br.StrafeLeft == 1.2 and br.StrafeRight == 1.2)
+	check("Baize's gait rates are the bake's at his measured 5.5 studs per rig unit", br.WalkForward == 1.65 and br.RunForward == 7.15 and br.WalkBackward == 1.21 and br.StrafeLeft == 1.32 and br.StrafeRight == 1.32)
 	local baize = World.Bosses.VenerableBaize
 	local bScale = baize.Scale
 	local bWalk, bWalkRate = AnimRules.gait("VenerableBaize", br.WalkForward * bScale, bScale, 1, 0)
@@ -907,7 +907,7 @@ wyrmA.attributes.AsuraBossAnimation_AzureWyrm_AzureTail = "rbxassetid://880"
 Dispatch.action(wyrmA, false, "AzureTail", "Tail")
 check("an authored creature track plays and claims the joints", #wyrmA.loads == 1 and wyrmA.attributes.AsuraAuthoredMotion == true)
 check("CreatureMotion releases joints an authored track owns", string.find(src("src/client/Controllers/CreatureMotion.luau"), "AsuraAuthoredMotion\") == true", 1, true) ~= nil)
-check("telegraphs pass the move, kind and impact to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.action(sourceEntity.Model, cue.Kind == \"BossPhase\" or cue.Kind == \"BossEnrage\", data.move, data.kind, data.impact)", 1, true) ~= nil)
+check("telegraphs pass the move, kind and impact to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.action(sourceEntity.Model, cue.Kind == \"BossPhase\" or cue.Kind == \"BossEnrage\", data.move, data.kind, data.impact or data.finish)", 1, true) ~= nil)
 check("the boss frame hands each actor's server state to the dispatcher", string.find(src("src/client/Controllers/InterfaceController.luau"), "BossAnimations.sync(entity.Model, entity.Snapshot and entity.Snapshot.State)", 1, true) ~= nil)
 check("Zhao's shared-Guandao light swings are cued for their clips", string.find(src("src/server/Services/AIService.luau"), "AnimationRules.Melee[e.Model:GetAttribute(\"AsuraLookKey\")]", 1, true) ~= nil)
 

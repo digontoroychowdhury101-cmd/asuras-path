@@ -20,6 +20,10 @@ script runs on import), so Baize's proven rig stays untouched.
 6. Save OUTDIR/<stem>_rig.blend, .glb and manifest.json in rest pose. Then the pose gate: rest, arm reach, stomp,
    crouch, head turn, grab, each turning bones about world axes at their joints as the client's BossBones does about
    the root's axes; and class views (stone grey, root brown, each rigid part its own shade) at rest and mid-stomp.
+
+The split body is closed (11 Dec, t8seam): the `cut` mode, plus seam weight ramps of 0.06 and 0.12 and a whole-island fix,
+still left stray stretched faces in all five test poses and see-through no better than the live body. Ramp-zone faces
+get dragged by the far bone, and ramp width is not the lever. A clean split needs new geometry at the cuts: a model job.
 """
 import json
 import math

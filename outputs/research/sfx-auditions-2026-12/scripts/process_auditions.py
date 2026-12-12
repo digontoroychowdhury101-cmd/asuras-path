@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -36,7 +36,8 @@ ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2",
                      "cairnsteps: Cairn's (SlumberingTitan) Footfall steps, 10 Dec (raw: raw/cairn_steps/, out: auditions/cairnsteps/); "
                      "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/); "
                      "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/); "
-                     "skarnfx: Skarn's storm effects for styl-vfx's WyrmEffects, 10 Dec (raw: raw/skarn_fx/, out: auditions/skarnfx/)")
+                     "skarnfx: Skarn's storm effects for styl-vfx's WyrmEffects, 10 Dec (raw: raw/skarn_fx/, out: auditions/skarnfx/); "
+                     "drustpaw: Drust's paw on stone for his BambooPass court, 11 Dec (raw: raw/drust_paw/, out: auditions/drustpaw/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -61,6 +62,8 @@ elif args.set == "bloodmoon":
     FLOW = "qycu8mpPFsFEAvcaqPqo"  # generated 10 Dec 2026, 08:09 UTC
 elif args.set == "skarnfx":
     FLOW = "Gr52gCkoHdXfjcl6Kme1"  # generated 10 Dec 2026, 08:45 UTC
+elif args.set == "drustpaw":
+    FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 11 Dec 2026, about 02:40 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -248,6 +251,10 @@ SOUNDS = {
     "Drust_Paw": dict(set="drust", cls="steps", label="Drust_Paw (SFX; padded paws on snow, claws on ice; 4 per walk cycle)", secs=0.5, infl=0.5, loop=False,
         prompt="One heavy padded paw of a huge beast pressing down onto packed snow with a soft crunch, and its claws clicking on ice. Single footstep. No voice, no music.",
         takes={'a': 'btHP0EXh1X1y10Yik63O', 'b': 'hBvA9AEuXFtmUM4xOqa0', 'c': 'R0hN5QpnHbeVirxOOVKl', 'd': 's0hxAbPkLMMXez76y0Ne'}),
+    # Orchestrator 11 Dec: Drust fights on rock (BambooPass, Pillar court), not snow; take a above is the fallback.
+    "Drust_PawStone": dict(set="drustpaw", cls="steps", label="Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)", secs=0.5, infl=0.3, loop=False,
+        prompt="A single footstep of a huge heavy beast's padded paw set down on worn flat stone, deep low soft thud of weight first, then a short dry click of claws on the stone, one step only, close, no snow, no gravel, no sliding",
+        takes={'a': '7t6LkmbylkUwsXa7rChR', 'b': 'mezj1wdWSjgoeBiFEZeK', 'c': '3anQAMhNf5oOPIrSZB6r', 'd': 'pKlOs0MUZ4cAsEmSGVXS'}),
     # Cairn's Footfall steps, 10 Dec 2026, 15:59 AEDT (orchestrator: the Footfall-marker consumer; creator: the Titan's
     # "steps should be heavy"). BOSS_SHEETS.md 4: a headstone set down, heel first, the slab settling after it.
     "Cairn_Footfall": dict(set="cairnsteps", cls="hit", label="Cairn_Footfall (walk: heel, settle about 0.15 s later, thump)", secs=1.0, infl=0.5, loop=False,

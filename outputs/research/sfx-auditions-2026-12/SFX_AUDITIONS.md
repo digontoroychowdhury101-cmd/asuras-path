@@ -864,3 +864,63 @@ agy heard all 101 takes in §13 (Skarn v2, 60 takes) and §14–16 (Hester's bli
 `Skarn_WingBeatA` (take a) and `Skarn_WingSweepWhoosh` (a_phone, kept after the Studio check) are unchanged.
 
 **Needs regenerating** (after the creator's answer; about 3 credits a second): Skarn Roar, Drust RoarWake b and Call b (neither is picked), Cairn Footfall b and FootfallRun b (not picked), and WuVanish a (replaced by b). Only the Roar matters; the rest are spare takes.
+
+## 23. Skarn_ThunderRoll, for styl-vfx's Descending Thunder redo (11 Dec 2026)
+
+This is the tail after the volley's seventh bolt, as the storm eye collapses. It starts 0.15 s after the last strike and plays once from the eye, about 46 studs above the court. It must start soft, already rolling, with no crack (the bolts carry those), swell for about the first third, then die away.
+
+- **Generated:** 4 takes for 32 credits, out of the Orchestrator's 300-credit allowance for the Thunder redo. They came back 25 s long, because the length setting didn't take.
+- **Cut:** `scripts/thunderroll_cut.py` takes a 2.45 s window from each, then shapes it: 30 Hz high-pass, a 60 ms entry, a 1.6 s die-away, -18 LUFS with the peak at or below -3 dBFS. Output is in `auditions/skarn_thunder/`. Takes a, b and d come out at -20 to -19.5 LUFS because the peak cap holds them down.
+- **Pick: b** (`skarn_thunderroll_b.ogg`, 20,389 B, 2.45 s). It is agy's first pick, and the only one it heard as soft, already rolling, swelling, then receding like distant mountain thunder, with no click or abrupt cut-off.
+- **Was c** on measurement: it swells the most, 13 dB in the first 0.4 s. agy hears that surge as too sudden, with a roar of rushing air that leans toward an explosion. c is the alternate.
+- **Last two:** agy finds a too smooth, a sub-rumble near an engine hum that would sink under the rain. d starts with a noisy burst, carries rain-like hiss, and wobbles.
+- **agy's ideas to push b further, not done:** a touch of 40–70 Hz sub, a dark valley reflection, or a longer secondary roll if the window can grow 0.8–1.2 s.
+- **Upload:** held with the Skarn storm batch until the creator says yes. `Skarn_ThunderRoll` has no id yet, so it stays silent in game.
+
+## 24. Skarn's storm-eye sounds, for the Descending Thunder redo (11 Dec 2026)
+
+These are three new acts in the eye's second pass, asked for by styl-vfx. Times are seconds from the Telegraph cue. All three play at the eye, 64 studs over a 150-stud court.
+- **Spend:** 4 takes each, 96 credits, so 128 of the Orchestrator's 300 are used. Each take came back 8–25 s long.
+- **Cut:** `scripts/eye_cut.py` searches each take for the window that fits its shape, then shapes and levels it into `auditions/skarn_eye/`. Its rules are in the script's header.
+- **Ear rule:** the ear wins on character, and "was" keeps the measured pick.
+
+| Sound | Plays | Pick | File, size | Was | Alternate |
+|---|---|---|---|---|---|
+| `Skarn_EyeDrone` | 0–2.7 s, under StormGather; styl-vfx fades its hard end | **b** | `skarn_eyedrone_b.ogg`, 24,874 B, 3.0 s, -22 LUFS | b | a |
+| `Skarn_EyeOpen` | 0.25–1.0 s | **a** | `skarn_eyeopen_a.ogg`, 10,415 B, 0.8 s, -20 LUFS | a | b |
+| `Skarn_EyeFall` | 2.69 s, then the ThunderRoll at 2.79 s | **b** | `skarn_eyefall_b.ogg`, 16,655 B, 1.6 s, -19 LUFS | d | d |
+
+- **EyeDrone b:** a dark sub-and-bass pressure rumble that gathers through the first 1.2 s into a steady bed. agy hears no transient. It has a small dip at 1.3–1.6 s and eases slightly before the cut.
+- **EyeDrone, the others:** d is the deepest, but agy hears it as too fast to arrive, and its pumping makes it unsteady.
+- **EyeOpen a:** an airy upward rush with a white-hot hiss of wind and static, and almost no low end. agy hears a small jump at 0.65 s.
+- **EyeOpen, the others:** c is a dark roar that steps on the drone, and it cuts off hardest.
+- **EyeFall b:** a heavy downward whump that peaks at about 0.33 s and washes outward. agy hears it handing over cleanly to the ThunderRoll.
+- **EyeFall d:** measures least muddy against the roll, but agy hears it as a compact blast, not a court-wide wave.
+- **EyeFall c:** agy hears a sag, then a surge, that piles 80–600 Hz onto the roll's peak. Don't use it.
+- **EyeFall a:** fits no window (a sharp jump from near-silence) and isn't cut.
+- **EyeFall against the roll, measured (b):** b sits 6 dB above the roll below 80 Hz, and 5–7 dB under it from 80 to 800 Hz. The two files summed peak at -1.5 dBFS. In game they play as separate Sounds.
+- **agy's ideas, not done:**
+  - EyeDrone: even out the 1.3–1.6 s dip and keep it climbing into the cut.
+  - EyeOpen: smooth the jump at 0.65 s and give it a 0.15–0.25 s tail.
+  - EyeFall: take 2–3 dB off 100–300 Hz after 0.5 s, and add a little 2–4 kHz dust grit.
+- **Upload:** held with the Skarn storm batch until the creator says yes. These sounds have no ids, so they stay silent in game.
+
+## 25. DrustPaw on stone (11 Dec 2026)
+
+Drust fights in BambooPass on a Pillar court. CampaignTerrain puts rock under leafy grass there, and snow only above 96 studs, so the snow paw from §15 is on the wrong ground. The Orchestrator approved 4 stone takes for 32 credits, outside the Skarn allowance. Brief: one heavy padded paw set down on worn stone, low weight first, then a short dry claw click; no snow, no grit.
+
+- **Cut and level:** set `drustpaw` in `scripts/process_auditions.py` writes `auditions/drustpaw/`. Every take keeps its single step, 0.50 to 0.54 s, levelled to -24.0 LUFS momentary max.
+- **Blind test:** agy heard the four stone takes and snow take a under neutral names. Snow a was raised 0.9 dB to match the stone set's level.
+
+| Rank | Take | agy hears |
+|---|---|---|
+| 1 | **stone a** | Heavy padded weight on bare stone, then a tight dry claw click about 60 ms later, with almost no tail. Stays crisp at 3–7 steps a second. Strong sub-bass may boom a little when two paws stack. |
+| 2 | stone c | Very heavy thud. The click is weak and late, and a scuff at 220–320 ms would spill into the next step. |
+| 3 | stone b | The sharpest claw click, but a double thump that sounds like a stutter, and a gritty tail. |
+| 4 | stone d | Softer and hollower, with a wide "da-dum" and a gritty tail. |
+| 5 | snow a | Snow or gravel crunch, no claw click: against the brief. |
+
+- **Pick:** `DrustPaw` = `auditions/drustpaw/steps/Drust_PawStone_a_s1.ogg`, 0.50 s, one step.
+- **Was:** stone b on measurement. It has the clearest thud-then-click attacks (22, 106 and 220 ms), but the ear hears those as a double step.
+- **Fallback:** snow a stays the fallback only if Drust's court turns out to be snow.
+- **Upload:** waits for the Drust locomotion batch, so the creator hears the steps on clips that have Footfall markers. That ask carries DrustPaw and CairnFootfall together.

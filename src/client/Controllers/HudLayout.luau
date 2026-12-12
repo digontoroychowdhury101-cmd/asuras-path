@@ -41,7 +41,11 @@ Layout.Regions = {
 Layout.Regions.Vitals.MinScale = 0.66
 Layout.Regions.ActionBar.MinScale = Layout.ActionBarMinScale
 Layout.Regions.Compass ={ Anchor = { 0.5, 0 }, At = { 0.5, 0 }, Offset = { 0, 8 }, Size = { 520, 60 }, Base = 0, WidthScale = 0.36, MinWidth = 240, MaxWidth = 520 }
-Layout.Regions.Boss = { Anchor = { 0.5, 0 }, At = { 0.5, 0 }, Offset = { 0, 74 }, Size = { 900, 148 }, Base = 0, WidthScale = 0.5, MinWidth = 300, MaxWidth = 900 }
+-- Desktop boss block (w29q, 11 Dec 2026): centred above the vitals and as wide as the action bar, since on the top
+-- strip it sat on the horizon, over the boss. Touch keeps its top band (Layout.touch; mobile work is deferred).
+-- Size is the drawn stack (name row, bar, posture line), not the 96 px frame; the Twins strip reaches lower (DuoBars).
+Layout.Regions.Boss = { Anchor = { 0.5, 1 }, At = { 0.5, 1 }, Offset = { 0, 0 }, Size = { 472, 66 }, Base = 0 }
+Layout.BossGap = 8 -- the HUD's smallest step (toast and its slots)
 
 -- The general toast (InterfaceController): centred above the action bar, as wide as the band left
 -- between two side columns (the training card is 360 wide at 20 from the edge), wrapping to two lines.
@@ -65,14 +69,28 @@ function Layout.factor(height: number): number
 	return math.clamp(height / Layout.ReferenceHeight, Layout.MinFactor, Layout.MaxFactor)
 end
 
-function Layout.vitalsBottom(height: number): number
-	local scale = math.max(Layout.ActionBarBase * Layout.factor(height), Layout.ActionBarMinScale)
-	return Layout.ActionBarBottom + Layout.ActionBarSize[2] * scale + 10
+function Layout.actionBarScale(height: number): number
+	return math.max(Layout.ActionBarBase * Layout.factor(height), Layout.ActionBarMinScale)
 end
 
-function Layout.toastBottom(height: number): number
+function Layout.vitalsBottom(height: number): number
+	return Layout.ActionBarBottom + Layout.ActionBarSize[2] * Layout.actionBarScale(height) + 10
+end
+
+function Layout.vitalsTop(height: number): number
 	local r = Layout.Regions.Vitals
-	return math.max(Layout.Toast.Bottom, Layout.vitalsBottom(height) + r.Size[2] * math.max(r.Base * Layout.factor(height), r.MinScale or 0) + 8)
+	return Layout.vitalsBottom(height) + r.Size[2] * math.max(r.Base * Layout.factor(height), r.MinScale or 0)
+end
+
+-- Distance from the screen's bottom edge to the desktop boss block's bottom edge.
+function Layout.bossBottom(height: number): number
+	return Layout.vitalsTop(height) + Layout.BossGap
+end
+
+-- While the desktop boss block is up, the toast steps above it.
+function Layout.toastBottom(height: number, boss: boolean?): number
+	local below = if boss then Layout.bossBottom(height) + Layout.Regions.Boss.Size[2] else Layout.vitalsTop(height)
+	return math.max(Layout.Toast.Bottom, below + 8)
 end
 
 -- On-screen rectangle of a region (UIScale scales about the anchor point).
@@ -81,9 +99,10 @@ function Layout.rect(name: string, width: number, height: number): Rect
 	local scale = if r.Base > 0 then math.max(r.Base * Layout.factor(height), r.MinScale or 0) else 1
 	local w = r.Size[1] * scale
 	if r.WidthScale then w = math.clamp(width * r.WidthScale, r.MinWidth or 0, r.MaxWidth or math.huge) end
+	if name == "Boss" then w = Layout.ActionBarSize[1] * Layout.actionBarScale(height) end -- bar and text as wide as the hotbar; only the soft wash fades past it
 	local h = r.Size[2] * scale
 	local x = width * r.At[1] + r.Offset[1] - w * r.Anchor[1]
-	local offsetY = if name == "Vitals" then -Layout.vitalsBottom(height) else r.Offset[2]
+	local offsetY = if name == "Vitals" then -Layout.vitalsBottom(height) elseif name == "Boss" then -Layout.bossBottom(height) else r.Offset[2]
 	local y = height * r.At[2] + offsetY - h * r.Anchor[2]
 	return { X = x, Y = y, W = w, H = h }
 end

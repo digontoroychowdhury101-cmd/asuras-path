@@ -353,7 +353,7 @@ local function attachWeapon(e: Entity)
 	weld.Part1 = part
 	weld.Parent = part
 	part.Parent = e.Model
-	WeaponModels.dress(part, e.Fighter.Weapon)
+	WeaponModels.dress(part, e.Fighter.Weapon, nil, e.Definition)
 	e.WeaponPart = part
 	hideSkinnedWeapon(e)
 end

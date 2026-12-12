@@ -1,0 +1,675 @@
+{
+ "flow": "8EATtX8W7uJnrc0b7u2N",
+ "rules": {
+  "swell": [
+   -24.0,
+   -6.0,
+   "I"
+  ],
+  "hit": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "tele": [
+   -18.0,
+   -3.0,
+   "I"
+  ],
+  "steps": [
+   -24.0,
+   -3.0,
+   "M"
+  ],
+  "bed": [
+   -28.0,
+   -6.0,
+   "I"
+  ]
+ },
+ "max_limiter_db": 3.0,
+ "loop_crossfade_s": 1.0,
+ "sheet_gap_s": 0.25,
+ "footstep_level": -24.0,
+ "highpass": {
+  "oneshot": [
+   30.0,
+   2
+  ],
+  "steps": [
+   80.0,
+   4
+  ]
+ },
+ "sounds": {
+  "Drust_PawStone": {
+   "set": "drustpaw",
+   "cls": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "secs": 0.5,
+   "infl": 0.3,
+   "loop": false,
+   "prompt": "A single footstep of a huge heavy beast's padded paw set down on worn flat stone, deep low soft thud of weight first, then a short dry click of claws on the stone, one step only, close, no snow, no gravel, no sliding",
+   "takes": {
+    "a": "7t6LkmbylkUwsXa7rChR",
+    "b": "mezj1wdWSjgoeBiFEZeK",
+    "c": "3anQAMhNf5oOPIrSZB6r",
+    "d": "pKlOs0MUZ4cAsEmSGVXS"
+   }
+  }
+ },
+ "footstep_takes": {
+  "Drust_PawStone_a": {
+   "peaks_ms": [
+    40
+   ],
+   "mean_spacing_s": null,
+   "level_common": -24.0,
+   "steps": [
+    {
+     "at_ms": 5,
+     "peak_ms": 40,
+     "partial": false,
+     "cut": {
+      "onset_ms": 19.9,
+      "cut_ms": [
+       14.9,
+       513.6
+      ],
+      "tail_floor_db": -62.8,
+      "tail_flat": false,
+      "tail_cut_db": -60.0,
+      "runs_to_clip_end": false,
+      "fade_out_ms": 60
+     },
+     "mmax": -20.947173651600075,
+     "tp": -3.815939936862277,
+     "centroid": 134.15537562466974,
+     "bands": {
+      "sub": 0.01125026157936427,
+      "low": 0.9597358406966745,
+      "lowmid": 0.02159511518139219,
+      "mid": 0.005642622473625529,
+      "high": 0.001774040095605612,
+      "air": 2.1199733377832693e-06
+     },
+     "attacks": [
+      21
+     ],
+     "seconds": 0.49866213151927435,
+     "keep": true,
+     "why": ""
+    }
+   ]
+  },
+  "Drust_PawStone_b": {
+   "peaks_ms": [
+    60
+   ],
+   "mean_spacing_s": null,
+   "level_common": -24.0,
+   "steps": [
+    {
+     "at_ms": 15,
+     "peak_ms": 60,
+     "partial": false,
+     "cut": {
+      "onset_ms": 33.1,
+      "cut_ms": [
+       28.1,
+       543.8
+      ],
+      "tail_floor_db": -42.0,
+      "tail_flat": false,
+      "tail_cut_db": -60.0,
+      "runs_to_clip_end": true,
+      "fade_out_ms": 155
+     },
+     "mmax": -23.945730366545117,
+     "tp": -6.837402004218913,
+     "centroid": 171.16115624093553,
+     "bands": {
+      "sub": 0.005267634116201003,
+      "low": 0.9233281623462969,
+      "lowmid": 0.054546635794420165,
+      "mid": 0.012626811430815175,
+      "high": 0.004206517384286229,
+      "air": 2.4238927980615196e-05
+     },
+     "attacks": [
+      22,
+      106,
+      220
+     ],
+     "seconds": 0.5156916099773242,
+     "keep": true,
+     "why": ""
+    }
+   ]
+  },
+  "Drust_PawStone_c": {
+   "peaks_ms": [
+    60
+   ],
+   "mean_spacing_s": null,
+   "level_common": -24.0,
+   "steps": [
+    {
+     "at_ms": 0,
+     "peak_ms": 60,
+     "partial": false,
+     "cut": {
+      "onset_ms": 25.0,
+      "cut_ms": [
+       20.0,
+       553.7
+      ],
+      "tail_floor_db": -52.5,
+      "tail_flat": false,
+      "tail_cut_db": -60.0,
+      "runs_to_clip_end": true,
+      "fade_out_ms": 160
+     },
+     "mmax": -18.830585481769475,
+     "tp": -2.8772280370471197,
+     "centroid": 149.29079467163288,
+     "bands": {
+      "sub": 0.004265490725882449,
+      "low": 0.9601165011725307,
+      "lowmid": 0.02173028047395999,
+      "mid": 0.010446501662754347,
+      "high": 0.003423104012461476,
+      "air": 1.8121952411020555e-05
+     },
+     "attacks": [
+      18,
+      297
+     ],
+     "seconds": 0.5337414965986395,
+     "keep": true,
+     "why": ""
+    }
+   ]
+  },
+  "Drust_PawStone_d": {
+   "peaks_ms": [
+    160
+   ],
+   "mean_spacing_s": null,
+   "level_common": -24.0,
+   "steps": [
+    {
+     "at_ms": 50,
+     "peak_ms": 160,
+     "partial": false,
+     "cut": {
+      "onset_ms": 69.2,
+      "cut_ms": [
+       64.2,
+       608.6
+      ],
+      "tail_floor_db": -30.5,
+      "tail_flat": false,
+      "tail_cut_db": -60.0,
+      "runs_to_clip_end": true,
+      "fade_out_ms": 163
+     },
+     "mmax": -20.395963781573275,
+     "tp": -6.256667228717248,
+     "centroid": 177.33189391125015,
+     "bands": {
+      "sub": 0.012585113559389832,
+      "low": 0.9391457148281286,
+      "lowmid": 0.027446800367875862,
+      "mid": 0.01686962051372263,
+      "high": 0.0039440525297033515,
+      "air": 8.698201179650794e-06
+     },
+     "attacks": [
+      29,
+      118,
+      351
+     ],
+     "seconds": 0.544421768707483,
+     "keep": true,
+     "why": ""
+    }
+   ]
+  }
+ },
+ "files": [
+  {
+   "file": "steps/Drust_PawStone_a_s1.ogg",
+   "sound": "Drust_PawStone",
+   "take": "a",
+   "kind": "step",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "7t6LkmbylkUwsXa7rChR",
+   "source": "Drust_PawStone_a.mp3",
+   "source_sha256": "343507df0832c6773ce6938842ba72bf5eda6d983c0c310028304f06a150dc04",
+   "raw": null,
+   "out": {
+    "seconds": 0.49866213151927435,
+    "channels": 1,
+    "lufs_i": -26.668900846409176,
+    "lufs_padded": false,
+    "mmax": -23.954657279416026,
+    "tp": -6.955773334343853,
+    "lufs_small": -41.47270981184389,
+    "lufs_phone": -41.525744852517626
+   },
+   "level": {
+    "gain_db": -3.0528263483999254,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "at_ms": 5,
+   "cut": {
+    "onset_ms": 19.9,
+    "cut_ms": [
+     14.9,
+     513.6
+    ],
+    "tail_floor_db": -62.8,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": false,
+    "fade_out_ms": 60
+   },
+   "attacks": [
+    21
+   ],
+   "centroid": 134.15537562466974,
+   "bands": {
+    "sub": 0.01125026157936427,
+    "low": 0.9597358406966745,
+    "lowmid": 0.02159511518139219,
+    "mid": 0.005642622473625529,
+    "high": 0.001774040095605612,
+    "air": 2.1199733377832693e-06
+   },
+   "gapless": true,
+   "sha256": "1ff75c774e9a054a89a4b9f0f8b651c8f9e14b63da8b611b8624633902fae425"
+  },
+  {
+   "file": "Drust_PawStone_a_sheet.ogg",
+   "sound": "Drust_PawStone",
+   "take": "a",
+   "kind": "sheet",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "7t6LkmbylkUwsXa7rChR",
+   "source": "Drust_PawStone_a.mp3",
+   "source_sha256": "343507df0832c6773ce6938842ba72bf5eda6d983c0c310028304f06a150dc04",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -18.316405402171448,
+    "mmax": -16.29086055068807,
+    "tp": -1.4568235112117576,
+    "dc": 0.0002468392874360263,
+    "clipped": 0,
+    "lr_corr": 0.9277229349745347,
+    "mono_loss_db": -0.24244853786242274
+   },
+   "out": {
+    "seconds": 0.49866213151927435,
+    "channels": 1,
+    "lufs_i": -26.668900846409176,
+    "lufs_padded": false,
+    "mmax": -23.954657279416026,
+    "tp": -6.955773334343853,
+    "lufs_small": -41.47270981184389,
+    "lufs_phone": -41.525744852517626
+   },
+   "level": null,
+   "regions": [
+    [
+     0.0,
+     0.49866213151927435
+    ]
+   ],
+   "centroid": 133.30878864125566,
+   "bands": {
+    "sub": 0.010903160555762448,
+    "low": 0.9605501768634128,
+    "lowmid": 0.021397441461676738,
+    "mid": 0.005443976608619245,
+    "high": 0.0017032495677466214,
+    "air": 1.99494278206179e-06
+   },
+   "gapless": true,
+   "level_common": -24.0,
+   "note": "1 of 1 steps kept; every footstep set shares -24.0 LUFS momentary max",
+   "sha256": "4ae3ffc17d46682d34a3f6316491ada11c2acb49574d7ee4b5e465280918b1ad"
+  },
+  {
+   "file": "steps/Drust_PawStone_b_s1.ogg",
+   "sound": "Drust_PawStone",
+   "take": "b",
+   "kind": "step",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "mezj1wdWSjgoeBiFEZeK",
+   "source": "Drust_PawStone_b.mp3",
+   "source_sha256": "909db034f91933009d6a6d2a2e3cccae96ac1ffed9958f28305daa95592276c3",
+   "raw": null,
+   "out": {
+    "seconds": 0.5156916099773242,
+    "channels": 1,
+    "lufs_i": -25.74459717376838,
+    "lufs_padded": false,
+    "mmax": -23.99176414479892,
+    "tp": -6.8308061115066,
+    "lufs_small": -36.22388144505403,
+    "lufs_phone": -36.28390972739949
+   },
+   "level": {
+    "gain_db": -0.05426963345488289,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "at_ms": 15,
+   "cut": {
+    "onset_ms": 33.1,
+    "cut_ms": [
+     28.1,
+     543.8
+    ],
+    "tail_floor_db": -42.0,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 155
+   },
+   "attacks": [
+    22,
+    106,
+    220
+   ],
+   "centroid": 171.16115624093553,
+   "bands": {
+    "sub": 0.005267634116201003,
+    "low": 0.9233281623462969,
+    "lowmid": 0.054546635794420165,
+    "mid": 0.012626811430815175,
+    "high": 0.004206517384286229,
+    "air": 2.4238927980615196e-05
+   },
+   "gapless": true,
+   "sha256": "f4d4e13ab27502cacc7001e18f1fe7afdd3139eaa0fb6dfecf72526dac611fa1"
+  },
+  {
+   "file": "Drust_PawStone_b_sheet.ogg",
+   "sound": "Drust_PawStone",
+   "take": "b",
+   "kind": "sheet",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "mezj1wdWSjgoeBiFEZeK",
+   "source": "Drust_PawStone_b.mp3",
+   "source_sha256": "909db034f91933009d6a6d2a2e3cccae96ac1ffed9958f28305daa95592276c3",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -22.52548813070697,
+    "mmax": -18.99029434837853,
+    "tp": -2.9939251492902033,
+    "dc": 0.00011878125328510718,
+    "clipped": 0,
+    "lr_corr": 0.9772537353823303,
+    "mono_loss_db": -0.48070542720287796
+   },
+   "out": {
+    "seconds": 0.5156916099773242,
+    "channels": 1,
+    "lufs_i": -25.74459717376838,
+    "lufs_padded": false,
+    "mmax": -23.99176414479892,
+    "tp": -6.8308061115066,
+    "lufs_small": -36.22388144505403,
+    "lufs_phone": -36.28390972739949
+   },
+   "level": null,
+   "regions": [
+    [
+     0.0,
+     0.5156916099773242
+    ]
+   ],
+   "centroid": 167.2757998190932,
+   "bands": {
+    "sub": 0.005786736514809283,
+    "low": 0.9242295065113861,
+    "lowmid": 0.054265919002733504,
+    "mid": 0.011848094490056237,
+    "high": 0.0038462479819851864,
+    "air": 2.349549902978616e-05
+   },
+   "gapless": true,
+   "level_common": -24.0,
+   "note": "1 of 1 steps kept; every footstep set shares -24.0 LUFS momentary max",
+   "sha256": "de3e4dc8110dc805170347ce548a3454ebec9a8f2f5048a7bdff28a0260e4741"
+  },
+  {
+   "file": "steps/Drust_PawStone_c_s1.ogg",
+   "sound": "Drust_PawStone",
+   "take": "c",
+   "kind": "step",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "3anQAMhNf5oOPIrSZB6r",
+   "source": "Drust_PawStone_c.mp3",
+   "source_sha256": "0a2871e217c832bdf2efe0d7983363713d84ba866a87bffa97b33ed58617fbb9",
+   "raw": null,
+   "out": {
+    "seconds": 0.5337414965986395,
+    "channels": 1,
+    "lufs_i": -26.591354307274752,
+    "lufs_padded": false,
+    "mmax": -23.98520315349766,
+    "tp": -8.005631156473333,
+    "lufs_small": -37.164724229393435,
+    "lufs_phone": -37.2434845939124
+   },
+   "level": {
+    "gain_db": -5.169414518230525,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "at_ms": 0,
+   "cut": {
+    "onset_ms": 25.0,
+    "cut_ms": [
+     20.0,
+     553.7
+    ],
+    "tail_floor_db": -52.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 160
+   },
+   "attacks": [
+    18,
+    297
+   ],
+   "centroid": 149.29079467163288,
+   "bands": {
+    "sub": 0.004265490725882449,
+    "low": 0.9601165011725307,
+    "lowmid": 0.02173028047395999,
+    "mid": 0.010446501662754347,
+    "high": 0.003423104012461476,
+    "air": 1.8121952411020555e-05
+   },
+   "gapless": true,
+   "sha256": "0868e7bfbeebe95f36e17cec25c2c88e7404e7f0f6330846c14646ffd427c3e4"
+  },
+  {
+   "file": "Drust_PawStone_c_sheet.ogg",
+   "sound": "Drust_PawStone",
+   "take": "c",
+   "kind": "sheet",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "3anQAMhNf5oOPIrSZB6r",
+   "source": "Drust_PawStone_c.mp3",
+   "source_sha256": "0a2871e217c832bdf2efe0d7983363713d84ba866a87bffa97b33ed58617fbb9",
+   "raw": {
+    "seconds": 2.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -19.12054702966858,
+    "mmax": -14.280649580027788,
+    "tp": -1.396222611299184,
+    "dc": 7.86844175277985e-05,
+    "clipped": 0,
+    "lr_corr": 0.9068713792464561,
+    "mono_loss_db": -0.20941265929168423
+   },
+   "out": {
+    "seconds": 0.5337414965986395,
+    "channels": 1,
+    "lufs_i": -26.591354307274752,
+    "lufs_padded": false,
+    "mmax": -23.98520315349766,
+    "tp": -8.005631156473333,
+    "lufs_small": -37.164724229393435,
+    "lufs_phone": -37.2434845939124
+   },
+   "level": null,
+   "regions": [
+    [
+     0.0,
+     0.5337414965986395
+    ]
+   ],
+   "centroid": 146.45077586864915,
+   "bands": {
+    "sub": 0.004786123219682652,
+    "low": 0.9609225894873524,
+    "lowmid": 0.02133127118277633,
+    "mid": 0.009713594799843591,
+    "high": 0.003228348684690666,
+    "air": 1.8072625654381435e-05
+   },
+   "gapless": true,
+   "level_common": -24.0,
+   "note": "1 of 1 steps kept; every footstep set shares -24.0 LUFS momentary max",
+   "sha256": "3928f9dc096521198c4b796d7922dc3dfefa1259aea5afdcc425547bf59b7e1e"
+  },
+  {
+   "file": "steps/Drust_PawStone_d_s1.ogg",
+   "sound": "Drust_PawStone",
+   "take": "d",
+   "kind": "step",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "pKlOs0MUZ4cAsEmSGVXS",
+   "source": "Drust_PawStone_d.mp3",
+   "source_sha256": "e06ab8ba7231498a8e52f2e22a8adc4b60e3af9008fc872968d09059cb55e998",
+   "raw": null,
+   "out": {
+    "seconds": 0.544421768707483,
+    "channels": 1,
+    "lufs_i": -25.127673712523478,
+    "lufs_padded": false,
+    "mmax": -24.03487799505719,
+    "tp": -9.987960815987728,
+    "lufs_small": -34.9177753837541,
+    "lufs_phone": -34.96464743448938
+   },
+   "level": {
+    "gain_db": -3.6040362184267245,
+    "limiter_db": 0.0,
+    "shortfall_lu": 0.0
+   },
+   "at_ms": 50,
+   "cut": {
+    "onset_ms": 69.2,
+    "cut_ms": [
+     64.2,
+     608.6
+    ],
+    "tail_floor_db": -30.5,
+    "tail_flat": false,
+    "tail_cut_db": -60.0,
+    "runs_to_clip_end": true,
+    "fade_out_ms": 163
+   },
+   "attacks": [
+    29,
+    118,
+    351
+   ],
+   "centroid": 177.33189391125015,
+   "bands": {
+    "sub": 0.012585113559389832,
+    "low": 0.9391457148281286,
+    "lowmid": 0.027446800367875862,
+    "mid": 0.01686962051372263,
+    "high": 0.0039440525297033515,
+    "air": 8.698201179650794e-06
+   },
+   "gapless": true,
+   "sha256": "3b0d1c1e17c2db47610f97a06a5d55be86c0f307b5dca9d767635eddeec2a165"
+  },
+  {
+   "file": "Drust_PawStone_d_sheet.ogg",
+   "sound": "Drust_PawStone",
+   "take": "d",
+   "kind": "sheet",
+   "class": "steps",
+   "label": "Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)",
+   "generation_id": "pKlOs0MUZ4cAsEmSGVXS",
+   "source": "Drust_PawStone_d.mp3",
+   "source_sha256": "e06ab8ba7231498a8e52f2e22a8adc4b60e3af9008fc872968d09059cb55e998",
+   "raw": {
+    "seconds": 3.0,
+    "channels": 2,
+    "sr": 44100,
+    "lufs_i": -17.953602177997308,
+    "mmax": -15.109615306540062,
+    "tp": -3.1050409381583255,
+    "dc": 9.04597522346638e-05,
+    "clipped": 0,
+    "lr_corr": 0.9994599519401263,
+    "mono_loss_db": -0.001380778190792094
+   },
+   "out": {
+    "seconds": 0.544421768707483,
+    "channels": 1,
+    "lufs_i": -25.127673712523478,
+    "lufs_padded": false,
+    "mmax": -24.03487799505719,
+    "tp": -9.987960815987728,
+    "lufs_small": -34.9177753837541,
+    "lufs_phone": -34.96464743448938
+   },
+   "level": null,
+   "regions": [
+    [
+     0.0,
+     0.544421768707483
+    ]
+   ],
+   "centroid": 174.12131450498921,
+   "bands": {
+    "sub": 0.012463444740952886,
+    "low": 0.940464983455758,
+    "lowmid": 0.027177922916340445,
+    "mid": 0.016109646992564047,
+    "high": 0.003776052341095965,
+    "air": 7.949553288666557e-06
+   },
+   "gapless": true,
+   "level_common": -24.0,
+   "note": "1 of 1 steps kept; every footstep set shares -24.0 LUFS momentary max",
+   "sha256": "dc768146249be659f6fe68ba6ba62642d5c195ccfe2385b54029843276a7b3c2"
+  }
+ ]
+}

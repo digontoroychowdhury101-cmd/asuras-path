@@ -542,6 +542,7 @@ do
 		local o = props or {}
 		o.Destroy = function() o.Destroyed = true end
 		o.FindFirstChild = function() return nil end
+		o.SetAttribute = function() end -- DuoBars marks the strip's depth for DeviceLayout
 		return o
 	end
 	local auto = setmetatable({}, { __index = function(t, k) local v = setmetatable({}, { __index = function(_, j) return j end }); rawset(t, k, v); return v end })

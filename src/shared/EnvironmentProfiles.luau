@@ -46,7 +46,7 @@ Profiles.SkyCitadel = profile(18.4, rgb(31, 38, 57), rgb(64, 75, 101), rgb(211, 
 -- Bellwood pilot (canon-world item 2, creator video 10 Dec; look card in captures/studio-look-card): blue-violet sky fill so shade
 -- reads cool against the warm sun, a positive, gentler grade, softer shadows. Starting values from 02_world_look.md, tuned on the card.
 -- The cool sits in OutdoorAmbient only: caves and interiors get Ambient alone, and a cool Ambient flooded the Underhall blue (11 Dec).
-Profiles.Forest = profile(14.6, rgb(78, 92, 70), rgb(150, 165, 210), rgb(255, 244, 214), rgb(190, 200, 160), 0.34, 1.9, 0, 0.07, 0.15)
+Profiles.Forest = profile(14.6, rgb(78, 92, 70), rgb(150, 165, 210), rgb(255, 244, 214), rgb(190, 200, 160), 0.34, 1.9, 0, 0.07, -0.08)
 Profiles.Forest.Lighting.EnvironmentDiffuseScale, Profiles.Forest.Lighting.ShadowSoftness = 0.9, 0.4
 Profiles.Forest.CB_ColorCorrection.Contrast, Profiles.Forest.CB_ColorCorrection.Brightness = 0.1, 0.02
 Profiles.GoldenRavine = profile(16.2, rgb(96, 80, 62), rgb(150, 128, 100), rgb(255, 230, 190), rgb(224, 190, 140), 0.3, 2, 0.02, 0.1, 0)
@@ -251,6 +251,20 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
+Profiles.DeepWood = {
+	CB_Atmosphere = { Density = 0.42, Haze = 1.6, Color = rgb(160, 168, 172), Decay = rgb(84, 94, 98) },
+	Lighting = { BrightnessReduction = 0.3, ExposureCompensation = -0.25, ShadowSoftness = 0.8,
+		OutdoorAmbient = rgb(96, 108, 104), EnvironmentDiffuseScale = 0.6,
+		ColorShift_Top = rgb(220, 228, 210), ColorShift_Bottom = rgb(20, 30, 24) },
+	CB_ColorCorrection = { Saturation = -0.25, Contrast = 0.18, Brightness = -0.02, TintColor = rgb(232, 240, 230) },
+	CB_SunRays = { Intensity = 0.12, Spread = 0.6 },
+}
+
+-- Glade-relative coordinates keep the composer independent of the world layout.
+function Profiles.canopyWeight(x: number, z: number, forestWeight: number, basinWeight: number): number
+	return forestWeight * smooth((math.sqrt(x * x + z * z) - 110) / 120) * (1 - basinWeight)
+end
+
 function Profiles.wyrmApexWeight(position: Vector3, center: Vector3): number
 	local dx, dz = position.X - center.X, position.Z - center.Z
 	local distance = math.sqrt(dx * dx + dz * dz)
@@ -418,7 +432,7 @@ local function guard(p: any, comfort: boolean)
 end
 
 -- input: { Weights = Overworld.blendAt(...) or nil outside the overworld, Time = world seconds, Mix = weather mix,
---          Sheltered, Comfort, Vesperhold, Basin, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
+--          Sheltered, Comfort, Vesperhold, Basin, Canopy, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
 -- Returns the Lighting-child profile (nil = not the open overworld: lobby and domain keep their own path) and
 -- { Hour, Daylight, Precip = { Rain/Snow/Dust = 0..1 }, WindGain }.
 function Profiles.compose(input: any): (any?, any)
@@ -437,6 +451,7 @@ function Profiles.compose(input: any): (any?, any)
 	local daylight = applyTime(p, hour)
 	-- Roofed shelter suppresses weather: no precipitation and no weather grading, the clock still applies.
 	local mix = if input.Sheltered then { Clear = 1 } else (input.Mix or { Clear = 1 })
+	local density, haze = p.CB_Atmosphere.Density, p.CB_Atmosphere.Haze
 	local precip, gain = applyWeather(p, mix, input.Comfort == true)
 	local ridge = input.Vesperhold or 0
 	if ridge > 0 then
@@ -473,6 +488,32 @@ function Profiles.compose(input: any): (any?, any)
 		grade.Brightness += 0.03 * basin
 		grade.Contrast += 0.06 * basin
 		grade.TintColor = grade.TintColor:Lerp(rgb(250, 240, 228), 0.08 * basin)
+	end
+	local canopy = input.Canopy or 0
+	if canopy > 0 then
+		local wood = Profiles.DeepWood
+		local fog, air = p.CB_Atmosphere, wood.CB_Atmosphere
+		-- Blend the clear air so rain still adds its full mist under the trees.
+		fog.Density += (air.Density - density) * canopy
+		fog.Haze += (air.Haze - haze) * canopy
+		fog.Color = fog.Color:Lerp(air.Color, canopy)
+		fog.Decay = fog.Decay:Lerp(air.Decay, canopy)
+		local light, target = p.Lighting, wood.Lighting
+		light.Brightness *= 1 - target.BrightnessReduction * canopy
+		light.ExposureCompensation += (target.ExposureCompensation - light.ExposureCompensation) * canopy
+		light.ShadowSoftness += (target.ShadowSoftness - light.ShadowSoftness) * canopy
+		light.OutdoorAmbient = light.OutdoorAmbient:Lerp(target.OutdoorAmbient, canopy)
+		light.EnvironmentDiffuseScale += (target.EnvironmentDiffuseScale - light.EnvironmentDiffuseScale) * canopy
+		light.ColorShift_Top = light.ColorShift_Top:Lerp(target.ColorShift_Top, canopy)
+		light.ColorShift_Bottom = light.ColorShift_Bottom:Lerp(target.ColorShift_Bottom, canopy)
+		local grade, tint = p.CB_ColorCorrection, wood.CB_ColorCorrection
+		grade.Saturation += (tint.Saturation - grade.Saturation) * canopy
+		grade.Contrast += (tint.Contrast - grade.Contrast) * canopy
+		grade.Brightness += (tint.Brightness - grade.Brightness) * canopy
+		grade.TintColor = grade.TintColor:Lerp(tint.TintColor, canopy)
+		local rays = p.CB_SunRays
+		rays.Intensity += (wood.CB_SunRays.Intensity - rays.Intensity) * canopy
+		rays.Spread += (wood.CB_SunRays.Spread - rays.Spread) * canopy
 	end
 	-- The Hollow (creator 2026-11-23): a vault roofs the colossal basin, so inside it is a cave at every hour (input.Cavern = the basin
 	-- weight once the server flags workspace AsuraCavern). The vault's shadow would black out sun and sky (mac-97 Studio check), so

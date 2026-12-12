@@ -51,10 +51,17 @@ def export(path):
     children = tree(moving, phase)
     te._ref[0] = 0
     rot_bones = [b for b in moving if b in clip["frames"][0]["q"]]
-    idx = te.thin(clip["frames"], rot_bones, clip["contacts"], spu)
+    markers = clip.get("markers", [])  # footfalls: KeyframeMarker children of the keyframe at their time (as titan_export)
+    idx = te.thin(clip["frames"], rot_bones, list(clip["contacts"]) + [m["t"] for m in markers], spu)
+
+    def marks(t):
+        return "".join('\t\t<Item class="KeyframeMarker" referent="%s"><Properties><string name="Name">%s</string>'
+                       '<string name="Value">%s</string></Properties></Item>\n' % (te.ref(), m["name"], m["value"])
+                       for m in markers if abs(m["t"] - t) < 1e-6)
     body = "".join('\t<Item class="Keyframe" referent="%s"><Properties><string name="Name">Keyframe</string>'
-                   '<float name="Time">%.6f</float></Properties>\n%s\t</Item>\n'
-                   % (te.ref(), clip["frames"][i]["t"], te.pose_xml(LEAD[0], children, clip["frames"][i], set(moving), spu, 2))
+                   '<float name="Time">%.6f</float></Properties>\n%s%s\t</Item>\n'
+                   % (te.ref(), clip["frames"][i]["t"], te.pose_xml(LEAD[0], children, clip["frames"][i], set(moving), spu, 2),
+                      marks(clip["frames"][i]["t"]))
                    for i in idx)
     xml = ('<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">\n'
            '<Item class="KeyframeSequence" referent="%s"><Properties><string name="Name">%s</string>'
@@ -64,7 +71,8 @@ def export(path):
     (OUT / (name + ".rbxmx")).write_text(xml)
     return name, {"phase": phase, "clip": clip["name"], "length": clip["length"], "loop": clip["loop"],
                   "priority": clip["priority"], "contacts": clip["contacts"], "keyframes": len(idx),
-                  "bones": len(moving), "rate": clip.get("rate"), "turn_rate": clip.get("turn_rate")}
+                  "bones": len(moving), "rate": clip.get("rate"), "turn_rate": clip.get("turn_rate"),
+                  **({"markers": [[m["t"], m["name"], m["value"]] for m in markers]} if markers else {})}
 
 
 def main():

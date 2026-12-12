@@ -2,6 +2,7 @@
 local Shared=game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local ServerStorage = game:GetService("ServerStorage")
 local Weapons=require(Shared.Simulation.WeaponSchema)
+local GuardRoster=require(Shared.Shared.GuardRoster)
 local Models={}
 local STEEL=Color3.fromRGB(164,176,178)
 local JADE=Color3.fromRGB(81,221,205)
@@ -59,9 +60,9 @@ function Models.attach(model: Model,id: string): boolean
  end
  return true
 end
-local function dressJian(blade: BasePart): boolean
+local function dressAsset(blade: BasePart, assetName: string): boolean
  local assets = ServerStorage:FindFirstChild("AsuraAssets")
- local source = assets and assets:FindFirstChild("AsuraWeapon_Jian")
+ local source = assets and assets:FindFirstChild(assetName)
  if not (source and source:IsA("Model")) then return false end
 
  local parts: {MeshPart} = {}
@@ -89,8 +90,10 @@ end
 -- Batch 14: the stock jian, dao and guandao were single blocks. Their fittings (guard, wrapped
 -- grip, pommel and tassel; the guandao's moon blade and dragon mouth) are welded to that blade part,
 -- so its length (the trail anchor and reach read) is unchanged and they leave with it.
-function Models.dress(blade: BasePart, id: string, inspectFinish: boolean?)
- if id == "Jian" and dressJian(blade) then return end
+function Models.dress(blade: BasePart, id: string, inspectFinish: boolean?, definition: string?)
+ local entry = definition and GuardRoster.WeaponMeshes[definition]
+ if entry and entry.Kind == id and dressAsset(blade, entry.Asset) then return end
+ if id == "Jian" and dressAsset(blade, "AsuraWeapon_Jian") then return end
  local z,y=blade.Size.Z*0.5,blade.Size.Y*0.5
  local GOLD,WRAP,TASSEL=Color3.fromRGB(176,140,64),Color3.fromRGB(40,30,26),Color3.fromRGB(150,30,34)
  local function fit(name: string,size: Vector3,offset: CFrame,color: Color3,shape: Enum.PartType?): Part

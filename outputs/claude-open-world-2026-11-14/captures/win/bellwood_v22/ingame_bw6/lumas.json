@@ -1,0 +1,18 @@
+{
+ "before_t0_15": 84.2,
+ "before_t0_40": 23.0,
+ "before_t-45_15": 8.0,
+ "before_t-45_40": 14.0,
+ "before_t45_15": 28.4,
+ "before_t45_40": 22.2,
+ "part": "Workspace.Map_Overworld.Forest.Landmark_Bellwood.Bellwood_ColossalTemple.Bellwood_ColossalTemple.Bellwood_ColossalTemple__Masonry00_01_Part01",
+ "part_pos": "-4497.02,188.46,-2506.88",
+ "views": {
+  "t0_15": "-4510.64,191.46,-2513.17",
+  "t0_40": "-4533.33,191.46,-2523.66",
+  "t-45_15": "-4502.20,191.46,-2520.96",
+  "t-45_40": "-4510.83,191.46,-2544.42",
+  "t45_15": "-4511.10,191.46,-2501.70",
+  "t45_40": "-4534.57,191.46,-2493.07"
+ }
+}
