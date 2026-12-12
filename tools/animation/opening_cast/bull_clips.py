@@ -157,8 +157,11 @@ def iron_charge(oath=False):
         K(0.42, "io", pel=(-0.1, -0.34, -0.1), pelR=(12, -10, 0), chest=(12, -8, 0), rf=(0.02, 0.55, 0.3, 0, -24)),
         K(0.58, "in", rf=(0.02, 0.1, 0, 0, 0), pel=(-0.04, -0.4, 0)),
         K(0.74, "io", pel=(-0.1, -0.38, -0.1), rf=(0.02, 0.6, 0.32, 0, -26), chest=(14, -8, 0), neck=(-16, 8, 0)),
-        K(0.86, "in", rf=(0.02, 0.2, 0, 0, 0), lf=(0.1, -0.25, 0, -8, 0), **dict(low, pel=(-0.08, -0.64, 0.14), pelR=(21, -18, 0), chest=(21, -14, 0))),  # loaded low behind the shield
-        K(d, "out", rf=(0.02, 0.45, 0.22, 0, 24), lf=(0.12, -0.55, 0.28, -8, -10), pel=(-0.1, -0.42, -0.2)),  # both feet leave as the root departs
+        # anticipation (9 Dec): he sinks deeper and draws the maul back behind his right hip, so the bound reads as
+        # stored force; the maul swings back to the ram carry during the flight
+        K(0.86, "in", rf=(0.02, 0.2, 0, 0, 0), lf=(0.1, -0.25, 0, -8, 0), **dict(low, pel=(-0.08, -0.72, 0.18), pelR=(23, -20, 0), chest=(23, -16, 0),
+                                                                                rh=(0.5, -1.2, 1.05), haft=H(160, -35), relb=(0.75, 0.1, 0.65))),  # loaded low behind the shield, maul cocked back
+        K(d, "out", rf=(0.02, 0.45, 0.22, 0, 24), lf=(0.12, -0.55, 0.28, -8, -10), pel=(-0.1, -0.42, -0.2), rh=(0.48, -1.25, 0.95), haft=H(155, -38)),  # both feet leave as the root departs
         K(d + 0.27, "io", lf=(0.16, -0.95, 0.6, -12, -8), rf=(0.02, 0.62, 0.55, 0, 30), **dict(low, pel=(-0.12, -0.36, -0.5))),  # the bound: lead knee driven, rear leg trailing
         K(1.42, "in", lf=(0.24, -1.35, 0.16, -18, 0), rf=(0.01, 0.25, 0.42, 0, 14)),
         K(1.5, "whip", pel=(-0.22, -0.56, -1.3), pelR=(21, -36, 0), chest=(18, -26, 0), neck=(-24, 30, 0), rf=(0, 0.05, 0.2, 0, 0), lf=(0.25, -1.4, 0, -18, 0), rh=(0.4, -1.45, 0.5), **BRACE),  # lands on the left foot into the ram
@@ -171,13 +174,48 @@ def iron_charge(oath=False):
         notes="Iron Charge: paws the ground twice, drops low behind the shield, then one long bound from the server's departure (%.2f s) that lands on the left foot into the ram at 1.5 s." % d)
 
 
+def iron_charge_run():
+    """Iron Charge from a run (Combat's running charge, BossMotion run leg): the anticipation window is a shield-first sprint
+    instead of the planted pawing, then the same bound and ram. The run-up covers 9.44 rig studs per second, so with his 1.7
+    scale the server's run must move the root at 16 studs/s through the whole window (Run = 16 x 0.95)."""
+    d, period, dz, lift = DEPART["IronCharge"], 0.5, -1.18, 0.5  # 2 x 1.18 x 2 / 0.5 = 9.44 rig studs/s, x 1.7 = 16.0 studs/s
+    phase0 = 0.345 - d / period  # the right foot pushes off (stance, 0.45 behind) as the root departs, the left knee already driving
+    cocked = dict(rh=(0.5, -1.2, 1.05), haft=H(160, -35), relb=(0.75, 0.1, 0.65), face=(0, -0.6, 0.8))
+    keys = []
+    for i in range(29):  # a key per frame: joint angles interpolated between sparser keys lift the stance foot (0.13 at 0.05 s)
+        t = i / 30
+        p = phase0 + t / period
+        def foot(ph):
+            ph %= 1.0
+            if ph < 0.5:
+                u = 1 - ph * 4
+                return (0.0, dz * u, 0.0, 0, 0)
+            u = (ph - 0.5) * 2
+            s = -1 + 2 * (u * u * (3 - 2 * u))
+            return (0.0, dz * s, lift * math.sin(math.pi * u), 0, -12 * math.sin(math.pi * u))
+        wave = math.cos(2 * math.pi * p)
+        gather = max(0.0, (t - 0.7) / 0.25) ** 2 * 0.14  # the last stride leans him into the bound
+        load = 0.14 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.67) / 0.26)))  # sinks by 0.8 s, rises again for the drive-off
+        w = min(1.0, max(0.0, (t - 0.8) / 0.15)); w = w * w * (3 - 2 * w)  # the cocked maul eases into the take-off carry
+        arm = dict(rh=tuple(a + (b - a) * w for a, b in zip(cocked["rh"], (0.48, -1.25, 0.95))), haft=H(160 - 5 * w, -35 - 3 * w))
+        keys.append((t, dict(cocked, **arm, pel=(0.05 * math.sin(2 * math.pi * p), -0.42 - 0.1 * math.cos(4 * math.pi * p) - load, -0.2),
+                             pelR=(20 + 12 * gather, -16 + 6 * wave, math.sin(2 * math.pi * p)), chest=(16 + 30 * gather, -12 - 8 * wave, -math.sin(2 * math.pi * p)),
+                             neck=(-22, 14 - 3 * wave, 0), rf=foot(p), lf=foot(p + 0.5), lua=(-46, -6, 0), lfa=(0, -66, 0)), "lin"))
+    bound = [k for k in iron_charge().keys if k[0] >= d - 1e-6]
+    # drive-off (agy, 12 Dec): the push-off foot stays down on its toe and the pelvis stands taller, so the rear leg extends as he leaves
+    bound[0] = (d, dict(bound[0][1], pel=(-0.1, -0.32, -0.2), rf=(0.02, 0.45, 0.14, 0, 30)), bound[0][2])  # heel up 30 deg lifts the ankle 0.14 over the toe
+    keys += bound
+    return Clip(KEY + "IronChargeRun", 2.3, keys, contacts=[1.5], move="IronCharge", striker="shield", feet_free=[(0, 1.5)],
+                notes="Iron Charge from a run: a shield-first sprint at 16 studs/s (scale 1.7) to the server's departure (%.2f s), then the bound and ram of IronCharge. Feet plant only while the root runs at that speed." % d)
+
+
 def pursuit(oath=False):
     """The Twins' gap closer (BossTactics Pursuit: a Leap, Motion Lunge, windup 1.0, radius 18): gathered with the maul cocked, one bound from Depart, and the maul driven down on landing."""
     d = DEPART["Pursuit"]
     return Clip((OATH_KEY if oath else KEY) + "Pursuit", 1.9, [
         K(0, **READY),
         K(0.3, "io", pel=(0, -0.46, 0.2), pelR=(14, -10, 0), chest=(16, -8, 0), neck=(-14, 6, 0), lua=(-40, -6, 0), lfa=(0, -58, 0), relb=(0.9, 0.2, 0.3), rh=(0.2, 1.3, 0.3), rf=(0, 0.18, 0, 0, 0), lf=(0.05, -0.2, 0, 0, 0), **SAG(110, 0.05)),
-        K(0.52, "io", pel=(0, -0.62, 0.26), pelR=(18, -10, 0), chest=(20, -8, 0), neck=(-18, 6, 0), rh=(0.18, 1.45, 0.34), **SAG(125, 0.05)),
+        K(0.52, "io", pel=(0, -0.72, 0.3), pelR=(21, -10, 0), chest=(23, -8, 0), neck=(-20, 6, 0), rh=(0.16, 1.55, 0.4), **SAG(132, 0.05)),  # deeper load (9 Dec anticipation): lower, bowed, maul further back
         K(d, "out", pel=(0, -0.32, -0.2), pelR=(22, -6, 0), chest=(16, -6, 0), lf=(0.05, -0.5, 0.3, 0, -10), rf=(0, 0.5, 0.22, 0, 20)),  # both feet leave as the root departs
         K(d + 0.2, "io", pel=(0, -0.22, -0.3), chest=(6, -4, 0), neck=(-6, 4, 0), lf=(0.08, -0.9, 0.55, 0, -6), rf=(0, 0.56, 0.6, 0, 25), rh=(0.16, 1.62, 0.36), **SAG(142, 0.05)),
         K(0.94, "in", lf=(0.2, -1.22, 0.18, -10, 0), rf=(0, 0.3, 0.45, 0, 10), relb=(0.85, -0.1, 0.45), rh=(0.05, 1.3, -1.25), **SAG(62, 0.02)),
@@ -373,7 +411,7 @@ def turn(name, direction):
 
 
 def library():
-    out = [idle(), idle(True), strike(), strike(True), transform(), iron_charge(), colossal_hammer(), lightning_spear(False), lightning_spear(True), quickstep(False), quickstep(True), pursuit(False), pursuit(True), guard_loop(), guard_loop(True)]
+    out = [idle(), idle(True), strike(), strike(True), transform(), iron_charge(), iron_charge_run(), colossal_hammer(), lightning_spear(False), lightning_spear(True), quickstep(False), quickstep(True), pursuit(False), pursuit(True), guard_loop(), guard_loop(True)]
     for fn in (iron_hook, shield_ram, anvil_drop, ox_yoke, rampart_rush, bell_breaker):
         out += [fn(False), fn(True)]
     out += locomotion(False) + locomotion(True) + reactions() + [turn("TurnLeft", 1.0), turn("TurnRight", -1.0)]
