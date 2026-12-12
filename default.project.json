@@ -1466,6 +1466,9 @@
             "GroundFx": {
               "$path": "src/client/Controllers/GroundFx.luau"
             },
+            "Wounds": {
+              "$path": "src/client/Controllers/Wounds.luau"
+            },
             "CombatFeedback": {
               "$path": "src/client/Controllers/CombatFeedback.luau"
             },

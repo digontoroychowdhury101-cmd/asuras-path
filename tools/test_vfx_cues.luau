@@ -796,5 +796,48 @@ do
 	check("both trail paths read the family width", select(2, string.gsub(trails, "else WIDTHS%[", "")) == 2)
 end
 
+-------------------------------------------------------------------------------------------------
+-- 9. A wound reads by its damage type (styl-vfx coverage B3)
+-------------------------------------------------------------------------------------------------
+do
+	local V3 = require("@lune/roblox").Vector3
+	local calls: { string } = {}
+	local emitted = 0
+	local made: { any } = {}
+	local reducedNow = false
+	local vfx = { Folder = {},
+		thrust = function() table.insert(calls, "thrust") end,
+		burst = function(_, _, _, color, count, _, blood) table.insert(calls, "burst" .. count .. (if blood then "b" else "")); return {} end,
+		blood = function() table.insert(calls, "blood") end }
+	local stub = { AsurasPath = { Shared = {
+		PresentationAssets = { Textures = { Smoke = "rbxassetid://1" } },
+		EffectsPreference = { reduced = function() return reducedNow end } } } }
+	local Wounds = Scene.load("src/client/Controllers/Wounds.luau", {
+		game = { GetService = function() return stub end },
+		script = { Parent = { CombatSurfaces = { stain = function() table.insert(calls, "stain") end } } },
+		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end }; table.insert(made, e); return e end },
+	})
+	local function run(kind: string?)
+		table.clear(calls); emitted = 0; table.clear(made)
+		Wounds.at(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
+		return table.concat(calls, ",")
+	end
+	check("a cut keeps the blood spray and stain", run("Slash") == "blood")
+	check("an untyped hit draws a cut", run(nil) == "blood")
+	check("a thrust jets a narrow spray with fewer drops, and stains", run("Pierce") == "thrust,burst9b,stain")
+	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 5
+		and made[1].LightEmission == 0 and made[1].LightInfluence == 1)
+	reducedNow = true
+	run("Blunt")
+	check("reduced effects thins the blunt puff", emitted == 2)
+	for id, w in Weapons.Weapons do
+		for _, move in (w :: any).Moves or {} do
+			check(id .. " " .. tostring(move.Id) .. " has a damage type the wound reads",
+				move.DamageType == "Blunt" or move.DamageType == "Slash" or move.DamageType == "Pierce")
+		end
+	end
+	check("Wounds is mapped in the project", fs.readFile("default.project.json"):find('"Wounds"', 1, true) ~= nil)
+end
+
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
 if failed > 0 then error("vfx cue checks failed") end
