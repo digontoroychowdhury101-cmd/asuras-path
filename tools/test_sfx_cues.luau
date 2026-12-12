@@ -29,6 +29,15 @@ for key, id, state in string.gmatch(ledger, '"cueKey": "(%w+)",%s*"assetId": "([
 end
 check("the ledger lists the five uploads", rows == 5)
 
+-- Boss footfalls: each BossStep key carries its own ledger id, and only once Approved.
+local steps = fs.readFile("assets/BOSS_STEP_SFX_UPLOADED.json")
+for _, cue in SfxCues.BossStep do
+	local id, state = string.match(steps, '"cueKey": "' .. cue.Key .. '",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"')
+	check(cue.Key .. " is in the boss-step ledger", id ~= nil)
+	check(cue.Key .. " was Approved before it was wired", state == "Approved")
+	check(cue.Key .. " carries its ledger id", Audio[cue.Key] == id and string.match(id or "", "^rbxassetid://%d+$") ~= nil)
+end
+
 -- Footstep slices: the same regions as the ledger, in order, inside the clip, never overlapping.
 for key, regions in SfxCues.StepRegions do
 	local seconds, listed = string.match(ledger, '"cueKey": "' .. key .. '".-"seconds": ([%d.]+).-"regions": (%b[])')

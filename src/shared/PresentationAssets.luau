@@ -113,6 +113,9 @@ Assets.Audio = {
 	Skarn_Roar = "rbxassetid://108733711007851",
 	Skarn_BreathRoar = "rbxassetid://79072708034441",
 	Skarn_WingSweepWhoosh = "rbxassetid://129394466913284",
+	-- Boss footfalls (SfxCues.BossStep keys): one step each, plays from 0; ledger assets/BOSS_STEP_SFX_UPLOADED.json.
+	DrustPaw = "rbxassetid://98580104323164",
+	CairnFootfall = "rbxassetid://118350916034375",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).
