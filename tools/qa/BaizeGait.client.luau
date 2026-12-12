@@ -28,6 +28,7 @@ if not event or not Run:IsStudio() then return end
 local TOES = { "L_ForeToes", "R_ForeToes", "L_HindToes", "R_HindToes" }
 local PAW_OF = { L_ForeToes = "L_ForePaw", R_ForeToes = "R_ForePaw", L_HindToes = "L_HindPaw", R_HindToes = "R_HindPaw" }
 local MIN_FRAMES = 3 -- frames a plant keeps after its ends are dropped
+local MIN_RUN_WEIGHT = 0.99
 local MAX_SECONDS = 300
 
 local function findBoss(key)
@@ -146,7 +147,15 @@ local function sample(args)
 		local v = root.AssemblyLinearVelocity
 		local _, yaw = root.CFrame:ToOrientation()
 		local f = { t = os.clock(), s = label, bx = body.X, by = body.Y, bz = body.Z, yaw = yaw, cf = root.CFrame, anch = root.Anchored,
-			air = root.Anchored or math.abs(v.Y) > 12, attack = model:GetAttribute("AsuraBossAttack") ~= nil, p = {} }
+			air = root.Anchored or math.abs(v.Y) > 12, attack = model:GetAttribute("AsuraBossAttack") ~= nil, p = {},
+			runWeight = if label == "run" then 0 else nil }
+		if label == "run" and animator then
+			for _, track in animator:GetPlayingAnimationTracks() do
+				if string.find(trackKey(track), "RunForward", 1, true) then
+					f.runWeight = math.max(f.runWeight, track.WeightCurrent)
+				end
+			end
+		end
 		for i, b in bones do
 			local pos = b.TransformedWorldCFrame.Position
 			f.p[i] = { x = pos.X, y = pos.Y, z = pos.Z, c = clearance(pos) }
@@ -199,7 +208,9 @@ local function sample(args)
 
 	-- Contiguous segments of one stage, so no plant spans two stages.
 	local segments = {}
+	local blendDropped = 0
 	for i, f in frames do
+		if f.runWeight and f.runWeight < MIN_RUN_WEIGHT then blendDropped += 1 end
 		local seg = segments[#segments]
 		if not seg or seg.label ~= f.s then
 			seg = { label = f.s, from = i, to = i }
@@ -243,8 +254,13 @@ local function sample(args)
 			run = {}
 		end
 		for k = seg.from, seg.to do
-			local c = frames[k].p[i].c
-			if c ~= nil and c <= base + band then table.insert(run, k) else close() end
+			local f = frames[k]
+			local c = f.p[i].c
+			if (f.runWeight == nil or f.runWeight >= MIN_RUN_WEIGHT) and c ~= nil and c <= base + band then
+				table.insert(run, k)
+			else
+				close()
+			end
 		end
 		close()
 		return out
@@ -301,13 +317,15 @@ local function sample(args)
 		local paws = {}
 		for i, name in TOES do paws[name] = summarize(all[i]) end
 		local s = { frames = count, seconds = round(seconds, 2), fps = if seconds > 0 then math.round(count / seconds) else 0,
-			travel = round(travel, 2), paws = paws, worst = worstOf(paws), clips = clips[label] or {}, playing = playing[label] or {} }
+			travel = round(travel, 2), paws = paws, worst = worstOf(paws), clips = clips[label] or {}, playing = playing[label] or {},
+			blendDropped = if label == "run" then blendDropped else nil }
 		if FootPlants and (label == "walk" or label == "run") then
 			for _, pair in { { "fore", 1, 2 }, { "hind", 3, 4 } } do
 				local list = {}
 				for _, seg in segs do
 					for k = seg.from, seg.to do
 						local f = frames[k]
+						if f.runWeight and f.runWeight < MIN_RUN_WEIGHT then continue end
 						local l, r = f.p[pair[2]], f.p[pair[3]]
 						table.insert(list, { t = f.t, bx = f.bx, bz = f.bz, L = l, R = r, attack = f.attack, air = f.air, v = 0 })
 					end

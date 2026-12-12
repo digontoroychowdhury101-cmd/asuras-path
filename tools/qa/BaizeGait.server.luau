@@ -16,7 +16,7 @@
 -- Sequence, each stage printed with timestamps so a recording can be cut into strips:
 --   idle   2 s standing still (also each paw's resting clearance, the contact baseline)
 --   walk   25 studs at the WalkForward clip's planted speed (playback 1)
---   run    40 studs at the RunForward clip's planted speed (playback 1)
+--   run    60 studs at the RunForward clip's planted speed (playback 1)
 --   turn   180 degrees in place at the turn clips' rate, no travel
 --   pounce one MeteorPounce, started from the server with BossAttackService.start (what BossTactics.step calls), the
 --          player held in front of him as its target (KO-protected); it then runs to its end through the AI's own step.
@@ -43,7 +43,7 @@ local RATIO_MAX = 0.10 -- FootPlants: median slide of a planted foot as a share 
 local CLEAR_MIN = -0.1 -- studs: a toe below the terrain by more than this is inside it
 -- Clip rates if BossAnimationRules does not list Baize yet (manifest.json, rig studs/s and deg/s at playback 1).
 local MANIFEST = { WalkForward = 1.65, RunForward = 7.15, Turn = 50 } -- BossAnimationRules.Locomotion (5.5 studs per rig unit)
-local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 40, 2, 35
+local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 60, 2, 35
 local T0 = os.clock()
 
 local ready, report, fps = false, nil, nil
