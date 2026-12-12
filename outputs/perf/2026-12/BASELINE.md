@@ -193,6 +193,11 @@ window: `tools/qa/StartAreaCensus.luau`, with figures on `work/STATUS_BOARD.md` 
 **Before-take, 12 Dec 20:52** (`runs/1p-studio-2026-12-12-glade-take.md`). This was a clean before: the Canopy fog was not yet in the place, and the PC ran at 27-35% CPU.
 - **Standing:** 60 fps, frame p95 at most 18.7 ms, render CPU p95 at most 7.7 ms. Passes 60 and the 120 aim.
 - **Walking:** 5 frames over 50 ms and one of 117 ms, render CPU p95 10.5 ms. Fails the floor.
+- **Cause of the walking hitch (12 Dec, 21:59 and 22:52):**
+  - Across three laps, only 4 of 5,131 frames were slow, all on the first lap out at (-2326, -1516). There, 7,200 instances arrived within two frames: 66 ms and 198 ms.
+  - 2,466 of those parts are `Map_Overworld/Forest/Landmark_Bellwood`, which `LandmarkWorld` streams Atomic, so it arrives whole the first time a client nears it.
+  - Render CPU stayed at 5.5 ms. The cost is the stream-in, not drawing.
+  - Proposed fix, uncommitted and not yet verified: `PreStream.start` also requests landmarks within 1,024 studs of the destination, so they arrive behind the fade. `test_prestream` passes 26/0.
 
 ## 1. Method
 
