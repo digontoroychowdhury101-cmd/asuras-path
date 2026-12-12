@@ -165,6 +165,31 @@ memory. Use them to rank causes, not as what a player sees.
   - The first perf-lag Play began at 23:32, and run 1 at 23:36:45.
   - At 23:52 the only Studio processes were the editor, the styl-vfx sandbox and this run's own three test processes.
 
+## Start-forest take (12 Dec; runs only inside an announced screen window)
+
+The creator reported "our map is quite choppy especially the initial forest where we start". These are the steps for
+the timed "before" and "after" takes at the Gateway Glade spawn (about x -2200, z -1440). The data-only counts need no
+window: `tools/qa/StartAreaCensus.luau`, with figures on `work/STATUS_BOARD.md` under perf-lag.
+
+1. **Studio lane.** Take it with `lane_append.sh` and `lane_wait.sh`; check for CLAIMED and that both owner files are
+   yours. Sync Edit from a git-archive snapshot of the commit under test. Never save.
+2. **Machine load.** Record CPU %, free MB, the processes over 300 MB, and any heavy.lock holder.
+3. **Wait for the window.** The window must be listed under "Screen window" on the board. Check that Studio is the
+   foreground window and that nothing covers it. Never pull Studio to the front.
+4. **Play.** Loop `tools/qa/OpeningFlow.luau` until DONE, then `tools/qa/WorldBuilt.luau` until `WORLD_BUILT`. Keep that
+   line: its `t` is the build time.
+5. **Move to the glade.** From the server: raycast down at (-2200, -1440), `RequestStreamAroundAsync`, then `PivotTo` 4
+   studs above the hit. Wait 30 s.
+6. **Standing, 30 s.** Log every RenderStepped dt, plus `RenderCPUFrameTime` and `RenderGPUFrameTime`. Use a Scriptable
+   camera at eye height facing N, E, S and W for 7 s each.
+7. **Walking, 60 s.** Walk the first 300 studs of path out of the glade and back, logging the same.
+8. **Census and stop.** Run `StartAreaCensus` once at the spawn, stop Play, and release the lane.
+9. **Read the take.**
+   - It is valid only if render GPU p50 is above 0 and no frame reads exactly 66.6 ms with GPU 0.
+   - **Floor (60 fps):** frame p95 at or under 20 ms, and no frame over 100 ms.
+   - **Aim (120 fps):** render CPU p95 and GPU p95 both at or under 8.3 ms.
+   - Report standing and walking apart. The after-take repeats every step on forest-look's commit.
+
 ## 1. Method
 
 - **Harness.** `tools/qa/PerfQA.server.luau` (Script in ServerScriptService) and `tools/qa/PerfQA.client.luau` (LocalScript
