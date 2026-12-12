@@ -473,6 +473,9 @@
           "ContactCues": {
             "$path": "src/shared/ContactCues.luau"
           },
+          "CombatCueNames": {
+            "$path": "src/shared/CombatCueNames.luau"
+          },
           "TutorialRules": {
             "$path": "src/shared/TutorialRules.luau"
           },
