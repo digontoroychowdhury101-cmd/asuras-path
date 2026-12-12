@@ -57,6 +57,7 @@ local Creation = require(controllers:WaitForChild("CharacterCreation", timeout) 
 local LedgerPanel = require(controllers:WaitForChild("LedgerPanel", timeout) :: ModuleScript)
 local PartyStrip = require(controllers:WaitForChild("PartyStrip", timeout) :: ModuleScript)
 local GroundFx = require(controllers:WaitForChild("GroundFx", timeout) :: ModuleScript)
+local FlaskFx = require(controllers:WaitForChild("FlaskFx", timeout) :: ModuleScript)
 local Effects = require(Shared:WaitForChild("Shared"):WaitForChild("EffectsPreference") :: ModuleScript) :: any
 
 local net = Shared:WaitForChild("Net", timeout)
@@ -156,6 +157,7 @@ local restoreCoreGui = CoreGuiPolicy.start(state) -- default health bar and play
 local stopLedgerPanel = LedgerPanel.start()
 local stopPartyStrip = PartyStrip.start(state, ui.Gui) -- the other party members beside the vitals
 local stopGroundFx = GroundFx.start() -- dust from every planted foot, the player's jumps and landings
+local stopFlaskFx = FlaskFx.start(state) -- the healing flask: jade mist while drinking, motes when the heal lands
 ui.OnIntent = function(action: string, variant: string?)
 	send(action, variant)
 end
@@ -230,6 +232,7 @@ local function destroy()
 	stopLedgerPanel()
 	stopPartyStrip()
 	stopGroundFx()
+	stopFlaskFx()
 	pause:Destroy()
 	controls:Destroy()
 	objective:Destroy()

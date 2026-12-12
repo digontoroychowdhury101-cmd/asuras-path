@@ -1466,6 +1466,9 @@
             "GroundFx": {
               "$path": "src/client/Controllers/GroundFx.luau"
             },
+            "FlaskFx": {
+              "$path": "src/client/Controllers/FlaskFx.luau"
+            },
             "ContactFx": {
               "$path": "src/client/Controllers/ContactFx.luau"
             },

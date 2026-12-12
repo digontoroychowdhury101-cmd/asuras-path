@@ -110,5 +110,57 @@ local boot = fs.readFile("src/client/Bootstrap.client.luau")
 check(boot:find("GroundFx.start()", 1, true) ~= nil and boot:find("stopGroundFx()", 1, true) ~= nil, "bootstrap starts and stops GroundFx")
 check(fs.readFile("default.project.json"):find('"GroundFx"', 1, true) ~= nil, "GroundFx mapped in the project")
 
+-- The healing flask (FlaskFx, coverage B5): mist while drinking, motes when the heal lands, culled far away
+do
+	local made: { any } = {}
+	local delayed: { [number]: any } = {}
+	local debris: { number } = {}
+	local function fake(class: string): any
+		local o: any = { ClassName = class, Enabled = true, Emitted = 0 }
+		o.Emit = function(self, n) self.Emitted += n end
+		table.insert(made, o)
+		return o
+	end
+	local listener: any = nil
+	local rootAt = V3.new(0, 3, 0)
+	local root: any = { Position = rootAt }
+	local state: any = { OnCue = function(_, f) listener = f; return function() listener = nil end end,
+		Get = function(_, id) return if id == 7 then { Root = root } else nil end }
+	local flaskShared: any = { PresentationAssets = Assets, EffectsPreference = { reduced = function() return false end } }
+	local flaskServices: any = { ReplicatedStorage = { AsurasPath = { Shared = flaskShared } },
+		Workspace = { CurrentCamera = { CFrame = Roblox.CFrame.new(cameraAt) }, GetServerTimeNow = function() return 100 end },
+		Debris = { AddItem = function(_, _, t) table.insert(debris, t) end } }
+	local Flask = Scene.load("src/client/Controllers/FlaskFx.luau", {
+		game = { GetService = function(_, name) return flaskServices[name] end },
+		Instance = { new = fake },
+		task = { delay = function(t, f) delayed[t] = f end },
+	})
+	local stopFlask = Flask.start(state)
+	listener({ Kind = "Hit", Source = 7, Data = {} })
+	check("FlaskFx ignores other cues", #made == 0)
+	listener({ Kind = "HealDrink", Source = 7, Data = { at = 99.6, completeAt = 101.2, duration = 1.6 } })
+	local mist = made[2]
+	check("a drink starts a lit, low-emission jade mist off the chest", made[1].ClassName == "Attachment" and mist and mist.Name == "FlaskMist"
+		and mist.Rate > 0 and mist.LightInfluence == 1 and mist.LightEmission <= 0.25)
+	local lands = next(delayed)
+	check("the motes wait for the heal to land", lands ~= nil and math.abs(lands - 1.2) < 1e-6)
+	delayed[lands]()
+	local motes = made[3]
+	check("when the heal lands the mist stops and motes lift", mist.Enabled == false and motes and motes.Name == "FlaskMotes" and motes.Emitted > 0
+		and motes.Acceleration.Y > 0)
+	check("the flask cleans itself up", debris[1] ~= nil and debris[1] >= 1.6)
+	table.clear(made)
+	root.Position = V3.new(0, 3, 400)
+	listener({ Kind = "HealDrink", Source = 7, Data = { at = 99.6, completeAt = 101.2, duration = 1.6 } })
+	check("a far drinker is culled", #made == 0)
+	listener({ Kind = "HealDrink", Source = 9, Data = { completeAt = 101, duration = 1 } })
+	check("an unknown drinker is ignored", #made == 0)
+	stopFlask()
+	check("stop unhooks the cue", listener == nil)
+	local bootText = fs.readFile("src/client/Bootstrap.client.luau")
+	check("bootstrap starts and stops FlaskFx", bootText:find("FlaskFx.start(state)", 1, true) ~= nil and bootText:find("stopFlaskFx()", 1, true) ~= nil)
+	check("FlaskFx mapped in the project", fs.readFile("default.project.json"):find('"FlaskFx"', 1, true) ~= nil)
+end
+
 print(string.format("ground_fx: %d passed, %d failed", passed, failed))
 if failed > 0 then error("ground_fx failed") end
