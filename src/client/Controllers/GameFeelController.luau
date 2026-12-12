@@ -15,6 +15,7 @@ local FighterAnimations = require(script.Parent.FighterAnimations)
 local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local Quest = require(Shared.Shared.QuestRules) :: any
 local BossVoiceCues = require(Shared.Shared.BossVoiceCues) :: any
+local Names = require(Shared.Shared.CombatCueNames) :: any
 local Controller = {}
 Controller.__index = Controller
 export type GameFeel = any
@@ -54,14 +55,44 @@ local function playSlice(self: GameFeel, key: string, gain: number, point: Vecto
  return true
 end
 
-local function heavyStrike(source: any, time: number): boolean
- if not source then return false end
+local function moveKind(strike: any): string?
+ local weapon=strike and strike.Move and Weapons.getById(strike.Weapon)
+ local move=weapon and Weapons.findMove(weapon,strike.Move)
+ return move and move.Kind
+end
+
+-- The kind of the move whose window `time` falls in (Light, Heavy, RunningAttack, WeaponArt), else nil.
+local function strikeKind(source: any, time: number): string?
+ if not source then return nil end
  local strike=Strike.decode(source.Model:GetAttribute("AsuraStrike"))
  -- Combat batches can be sent after the active window while the server settles contact.
- if not strike or not strike.Move or time<strike.Start or time>strike.Start+strike.Active+0.15 then return false end
- local weapon=Weapons.getById(strike.Weapon)
- local move=weapon and Weapons.findMove(weapon,strike.Move)
- return move~=nil and move.Kind=="Heavy"
+ if not strike or not strike.Move or time<strike.Start or time>strike.Start+strike.Active+0.15 then return nil end
+ return moveKind(strike)
+end
+local function heavyStrike(source: any, time: number): boolean return strikeKind(source,time)=="Heavy" end
+
+-- A cue's actor (CombatCueNames): a player's weapon for what the blade does, "Player" for the player's own body,
+-- an enemy's Definition for both.
+local function actorOf(e: any, body: boolean?): string?
+ if not e then return nil end
+ if e.Kind=="Player" then return if body then "Player" else (e.Snapshot and e.Snapshot.Weapon) end
+ local d=e.Model and e.Model:GetAttribute("AsuraDefinition")
+ return if type(d)=="string" then d else nil
+end
+
+-- The first named sound in `chain` plays in place of the stock one, at the same moment and gain.
+local function named(self: GameFeel, chain: { string }, gain: number, point: Vector3?): boolean
+ for _,key in chain do if playSlice(self,key,gain,point) then return true end end
+ return false
+end
+
+-- The first registered effect in `chain` plays in place of the stock one; a failing handler leaves the stock one.
+local function namedEffect(chain: { string }, context: any): boolean
+ for _,key in chain do
+  local handler=Names.Effects[key]
+  if handler then return (pcall(handler,context)) end
+ end
+ return false
 end
 
 function Controller.primary(kinds: { string }): string?
@@ -170,10 +201,37 @@ local function watchGuard(self: GameFeel, dt: number)
   end
  end
 end
+-- A named swing cue (Swing_<Actor>_<Move>) sounds as each nearby strike's active window opens. Stock swings make no
+-- sound here, so with no named id nothing changes; the Jian heavy keeps its own authored release whoosh.
+local function watchSwings(self: GameFeel)
+ local own=self.State:Own()
+ if not own or not own.Root then return end
+ for _,entity in self.State.Entities or {} do
+  local model=entity.Model
+  local raw=model and model:GetAttribute("AsuraStrike")
+  if model and raw~=self.Strikes[model] then
+   self.Strikes[model]=raw
+   local strike=Strike.decode(raw)
+   if strike and strike.Move and not AUTHORED[strike.Move] and entity.Root and (entity.Root.Position-own.Root.Position).Magnitude<=BARK_RANGE then
+    local chain=Names.chain("Swing",actorOf(entity),moveKind(strike))
+    local wait=strike.Start-workspace:GetServerTimeNow()
+    if wait>-strike.Active and Names.first(chain,function(key) return Audio.id(key)~="" or Names.Effects[key]~=nil end) then
+     task.delay(math.max(0,wait),function()
+      local root=entity.Root
+      if not root or model:GetAttribute("AsuraStrike")~=raw then return end -- the strike was cancelled first
+      namedEffect(chain,{Kind="Swing",Point=root.Position,Direction=root.CFrame.LookVector,Source=model})
+      if named(self,chain,0.35,root.Position) then self.Swung[model]=os.clock() end
+     end)
+    end
+   end
+  end
+ end
+end
 function Controller.new(state: any, camera: any): GameFeel
  local folder = Instance.new("Folder"); folder.Name, folder.Parent = "AsuraFeel", workspace
  local self = setmetatable({State=state, Camera=camera, Folder=folder, Vfx=Vfx.new(folder),
-  Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Sighted={}, GuardClock=0}, Controller)
+  Feedback=Feedback.new(state,camera), Trails=Trails.new(state), SkinFx=SkinFx.new(state), Dissolve=Dissolve.new(state), Animations=FighterAnimations.new(state), Disconnects={}, SlicePlayedAt={}, Presented={}, Releases={}, Sighted={}, GuardClock=0,
+  Strikes=setmetatable({},{__mode="k"}), Swung=setmetatable({},{__mode="k"})}, Controller)
  self.Trails.Animations = self.Animations
  self.Animations.OnRelease = function(model: Model, move: string, key: string, at: Vector3) released(self, model, move, key, at) end
  table.insert(self.Disconnects,state:OnEvent(function(event: any) self:OnEvent(event) end))
@@ -195,50 +253,78 @@ function Controller.OnEvent(self: GameFeel, event: any)
  if kind=="KO" and target and target.Kind=="Enemy" and target.Model:GetAttribute("AsuraSpawn")==Quest.Guard then
   Audio.at("Bark_Monk_Falls",point,0.8) -- Q6, where he fell
  end
+ -- Named per-action cues (CombatCueNames): each takes the place of its stock cue only when it exists.
+ local direction = if source and source.Root and target and target.Root then target.Root.Position-source.Root.Position else Vector3.yAxis
+ if direction.Magnitude>0.1 then direction=direction.Unit end
+ local context={Kind=kind,Point=point,Direction=direction,Source=source and source.Model,Target=target and target.Model}
+ local function defeat()
+  local chain=Names.chain("Death",actorOf(target,true))
+  namedEffect(chain,context) -- the body's dissolve (EnemyDissolve) plays either way
+  if not named(self,chain,0.75,point) then playSlice(self,"EnemyDefeat",0.75,point) end
+ end
+ if damage and target and target.Kind=="Enemy" then -- an enemy's own hurt sound; none by default
+  local chain=Names.chain("Hurt",actorOf(target,true))
+  namedEffect(chain,context); named(self,chain,0.7,point)
+ end
  local tagged=event.Presentation
  if tagged and AUTHORED[tagged.Move] then
   -- Its own cues only: the stock burst, light, ring, whoosh, stop and camera kick stay off.
-  if kind=="KO" and target and target.Kind=="Enemy" then playSlice(self,"EnemyDefeat",0.75,point) end
+  if kind=="KO" and target and target.Kind=="Enemy" then defeat() end
   present(self,tagged,point)
   return
  end
- local direction = if source and source.Root and target and target.Root then target.Root.Position-source.Root.Position else Vector3.yAxis
- if direction.Magnitude>0.1 then direction=direction.Unit end
  if kind=="Whiff" and source and source.Root and (event.Source==own.Id or event.Target==own.Id) then
   -- The swing's true reach is already drawn from the server's committed strike (WeaponTrails), so
   -- a miss reads as distance there; ContactCues words the gap in the callouts.
-  local unarmed=source.Snapshot and source.Snapshot.Weapon=="Unarmed"
-  Audio.at(if unarmed then "GithubWhooshLight" else "GithubWhooshHeavy",point,0.35)
+  local chain=Names.chain("Whiff",actorOf(source),strikeKind(source,event.Time))
+  namedEffect(chain,context)
+  local swung=self.Swung[source.Model]
+  if not named(self,chain,0.35,point) and not (swung and os.clock()-swung<1) then -- a named swing already sounded it
+   local unarmed=source.Snapshot and source.Snapshot.Weapon=="Unarmed"
+   Audio.at(if unarmed then "GithubWhooshLight" else "GithubWhooshHeavy",point,0.35)
+  end
  elseif kind=="DeflectSpark" then
-  self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
-  self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4)
-  if not playSlice(self,"Deflect",0.85,point) then Audio.at("Clash",point,0.85) end
-  Audio.at("ParryBass",point,0.65)
+  local chain=Names.chain("Deflect",actorOf(target)) -- the deflecting guard's weapon
+  if not namedEffect(chain,context) then
+   self.Vfx:burst(point,direction+Vector3.yAxis*0.5,Color3.fromRGB(255,173,65),math.random(25,40),55)
+   self.Vfx:ring(point,direction,Color3.fromRGB(255,200,105),4)
+  end
+  if not named(self,chain,0.85,point) then
+   if not playSlice(self,"Deflect",0.85,point) then Audio.at("Clash",point,0.85) end
+   Audio.at("ParryBass",point,0.65)
+  end
  elseif kind=="Block" or kind=="GuardBreak" or kind=="StanceBreak" then
-  self.Vfx:burst(point,-direction,Color3.fromRGB(247,196,127),if kind=="Block" then 12 else 30,34)
+  local chain=Names.chain(kind,actorOf(target))
+  if not namedEffect(chain,context) then self.Vfx:burst(point,-direction,Color3.fromRGB(247,196,127),if kind=="Block" then 12 else 30,34) end
   local gain=if kind=="Block" then 0.5 else 0.9
-  if not playSlice(self,if kind=="StanceBreak" then "StanceBreak" else "BladeClash",gain,point) then
+  if not named(self,chain,gain,point) and not playSlice(self,if kind=="StanceBreak" then "StanceBreak" else "BladeClash",gain,point) then
    Audio.at("Clash",point,gain)
   end
  elseif damage then
   local weapon=if source and source.Snapshot then source.Snapshot.Weapon else ""
   local stone=weapon=="CalamityBoneCleaver" or (source and source.Model:FindFirstChild("ColossalWarhammer",true)~=nil)
+  local chain=if kind=="Deathblow" then Names.chain("Deathblow",actorOf(source)) else Names.chain("Hit",actorOf(source),strikeKind(source,event.Time))
   -- A deathblow has its own event and no Hit with it: its finisher sound stands in for the generic hit (TIMING_CONTRACT 5.5).
-  local impact=(kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))
+  local impact=named(self,chain,if kind=="Deathblow" then 1.0 else 0.75,point)
+   or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))
    or (Audio.id("HeavyImpactArmour")~="" and (kind=="Armored" or ((kind=="Hit" or kind=="CounterHit") and heavyStrike(source,event.Time)))
    and playSlice(self,"HeavyImpactArmour",0.75,point))
+  local shown=namedEffect(chain,context)
   if stone or weapon=="Unarmed" or kind=="Armored" then
-   self.Vfx:burst(point,direction,Color3.fromRGB(192,173,142),22,26)
+   if not shown then self.Vfx:burst(point,direction,Color3.fromRGB(192,173,142),22,26) end
    if not impact then Audio.at(if stone then "GithubHeavyImpact" elseif kind=="Armored" then "Clash" else "GithubLightImpact",point,0.75) end
   else
    local excludes: {Instance}={}
    if source then table.insert(excludes,source.Model) end
    if target then table.insert(excludes,target.Model) end
-   self.Vfx:blood(point,direction,excludes)
+   if not shown then self.Vfx:blood(point,direction,excludes) end
    if not impact then Audio.at("Flesh",point,0.7) end
   end
  elseif kind=="KO" and target and target.Kind=="Enemy" then
-  playSlice(self,"EnemyDefeat",0.75,point)
+  defeat()
+ elseif kind=="Evade" and source then -- Source dodged Target's strike; no stock cue here
+  local chain=Names.chain("Dodge",actorOf(source,true))
+  namedEffect(chain,context); named(self,chain,0.6,point)
  end
  self.Feedback:Event(event,direction)
 end
@@ -305,6 +391,7 @@ function Controller.Update(self: GameFeel,dt: number)
  end
  watchHealth(self)
  watchGuard(self,dt)
+ watchSwings(self)
 end
 function Controller.Destroy(self: GameFeel)
  for _,disconnect in self.Disconnects do disconnect() end

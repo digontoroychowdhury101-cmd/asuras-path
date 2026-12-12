@@ -117,7 +117,7 @@ check("the Deflect mark sounds TelegraphDeflect", ThreatCode.Marks.Deflect.Sound
 check("an enemy sounds a mark at most once per MarkGap",
 	SfxCues.MarkGap == 0.3 and has("src/client/Controllers/ThreatMarks.luau", "now - last >= SfxCues.MarkGap"))
 check("a Deathblow event plays Deathblow in place of the generic hit",
-	has("src/client/Controllers/GameFeelController.luau", 'local impact=(kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
+	has("src/client/Controllers/GameFeelController.luau", 'or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
 check("ActorPose reports landings, never on a release",
 	has("src/client/Controllers/ActorPose.luau", "if onPlant and not release then")
 		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(leftWas, plant.Left)")

@@ -83,7 +83,8 @@ local shared = finder({
 	Simulation = finder({ CombatRules = Combat, LocalPrediction = Prediction, AnimationTiming = Timing, FootStep = Foot, WeaponSchema = Weapons,
 		MoveSchema = require("../src/simulation/MoveSchema"), StrikeGeometry = Strike }),
 	Shared = finder({ AnimationCatalog = Catalog, WorldDefinitions = { Mobs = {} }, StrikeTrajectories = Trajectories, CombatSettings = Settings,
-		EffectsPreference = Preference, PresentationAssets = assets, EffectEasing = Easing, QuestRules = { Guard = "Fo01_A" } }),
+		EffectsPreference = Preference, PresentationAssets = assets, EffectEasing = Easing, QuestRules = { Guard = "Fo01_A" },
+		CombatCueNames = require("../src/shared/CombatCueNames") }),
 })
 local lifetimes, finishes = {}, {}
 local services = {
