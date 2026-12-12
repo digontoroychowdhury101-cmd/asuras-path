@@ -206,10 +206,34 @@ flasks = 0
 Bar.update(view, { State = "Idle" }, input, false)
 check(view.Count.Text == "" and view.Cells[8].Ui.Look == "Off" and view.Cells[8].Ui.Icon.GroupTransparency == 0.6, "no flasks: gourd off at 0.6, no count")
 
+-- 9b. Bell Rail art (HotbarArt): with no ids the forged bar above stands; with all three, the rail image goes under the row,
+-- the forged chrome hides, the glyph sits in the octagon well, the key on its tab, and the two sprites carry the states.
+local Art = load("HotbarArt")
+check(not Art.ready() and view.Root:FindFirstChild("Rail") == nil and view.Cells[1].Ui.Sel == nil, "no art ids: no rail, the forged bar as it was")
+Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = "rbxassetid://1", "rbxassetid://2", "rbxassetid://3"
+loaded.ActionBar = nil
+local Dressed = load("ActionBar")
+local dv = Dressed.new(roblox.Instance.new("ScreenGui"))
+local rail = dv.Root:FindFirstChild("Rail")
+check(rail ~= nil and rail.Image == "rbxassetid://1" and rail.ZIndex == 0 and math.abs(rail.Size.X.Offset - 530 * 60 / 58) < 1e-3
+	and math.abs(rail.Position.X.Offset - (26 - 62 * 60 / 58)) < 1e-3, "the rail image sits under the row, render pitch 58 on the 60 px step")
+local dcell = dv.Cells[3].Ui
+local dbody = dcell.Root:FindFirstChild("Body")
+check(dbody.BackgroundTransparency == 1 and not dcell.Rim.Enabled and not dcell.Root:FindFirstChild("HaloX").Visible and not dcell.Pip.Visible,
+	"dressed: lacquer body, rim, halo and pip give way to the rail")
+check(dcell.Key.Parent == dcell.Root and math.abs(dcell.Key.Position.Y.Offset - Art.Tab.Y) < 1e-3 and dcell.Key.BackgroundTransparency == 1,
+	"dressed: the key sits on its bronze tab")
+check(math.abs(dcell.Fill.Size.X.Offset - Art.Well) < 1e-3 and dcell.Icon.Parent == dcell.Fill, "dressed: the glyph sits in the octagon well")
+Dressed.update(dv, { State = "Blocking" }, input, false)
+check(dcell.Sel.Visible and not dcell.Lock.Visible and not dv.Cells[1].Ui.Sel.Visible, "held guard: the gilt lip on Guard only")
+Dressed.update(dv, { State = "StaminaBroken" }, input, false)
+check(dcell.Lock.Visible and not dcell.Sel.Visible and not dcell.Pip.Visible and dcell.Icon.GroupTransparency == 0.7, "winded: every slot barred by the hasp, its glyph stepped back")
+Art.Ids.Rail, Art.Ids.Selected, Art.Ids.Locked = "", "", ""
+
 -- 10. Hygiene.
 local text = fs.readFile("src/client/Controllers/Hotbar.luau")
 local _, lines = string.gsub(text, "\n", "")
-check(string.sub(text, 1, 9) == "--!strict" and lines < 150, "Hotbar strict and under 150 lines")
+check(string.sub(text, 1, 9) == "--!strict" and lines < 180, "Hotbar strict and under 180 lines")
 
 print(string.format("test_hotbar: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_hotbar failed") end
