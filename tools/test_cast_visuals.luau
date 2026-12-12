@@ -153,7 +153,7 @@ for _, case in { { "Jian", V3.new(0.12, 0.28, 4.2), { "Guard", "GripWrap", "Pomm
 	end
 	check(case[1] .. " fittings are welded to an unchanged blade", ok)
 end
-check("held stock weapons are dressed", string.find(src("src/server/CharacterService.luau"), "WeaponModels.dress(part, e.Fighter.Weapon)", 1, true) ~= nil)
+check("held stock weapons are dressed", string.find(src("src/server/CharacterService.luau"), "WeaponModels.dress(part, e.Fighter.Weapon, nil, e.Definition)", 1, true) ~= nil)
 local Jian = Models.inspect("Jian")
 local daggers = Models.inspect("TwinDaggers")
 local displayBlade = Jian and Jian:FindFirstChild("AsuraWeapon")
