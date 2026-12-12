@@ -22,7 +22,7 @@ export type Look = {
 	GlideFast: number, GlideFastHold: number, -- studs/s at which forward flight locks into a glide, and keeps it
 	DiveVy: number, -- studs/s of descent that glides at any travel speed (a descending animal stops beating)
 	FlapFor: number, GlideFor: number, -- a long fast run flap-glides: seconds of beats, then seconds of glide (whole beats)
-	Beat: number, -- seconds a wing-beat takes in the beating clips (Hover, FlyForward, FlyBank*), to carry its phase over
+	Beat: number, -- seconds a wing-beat takes in the beating clips (Hover, FlyForward, FlyBank*, Glide*), to carry its phase over
 	BankAt: number, BankHold: number, -- degrees/s of yaw aloft that starts and keeps a bank (+ to his left)
 	Takeoff: number, Land: number, -- seconds the edge clips own the gait after leaving or touching the ground
 	AirVy: number, -- studs/s of climb or fall that counts as airborne when the root is not anchored (BossBones' rule)
@@ -88,7 +88,9 @@ Flight.Fallback = table.freeze({ FlyForward = "Hover", FlyBankLeft = "GlideBankL
 
 -- The beating clips share one beat, so a change between them (a turn begins, a hover becomes a cruise) keeps the wings'
 -- phase instead of restarting the stroke.
-Flight.Beating = table.freeze({ Hover = true, FlyForward = true, FlyBankLeft = true, FlyBankRight = true } :: { [string]: boolean })
+-- The glides beat too since 11 Dec (creator: "skarn's wings should always be flapping if he is midair"), lighter, on the same 2.4 s.
+Flight.Beating = table.freeze({ Hover = true, FlyForward = true, FlyBankLeft = true, FlyBankRight = true, Glide = true, GlideBankLeft = true,
+	GlideBankRight = true } :: { [string]: boolean })
 
 -- When (server clock) a flying look's authored attack should start so its first contact lands on `impact` at speed 1, or nil to
 -- start it now through Rules.startPlan (a short hold is the windup's anticipation; a long one would freeze him in the air).

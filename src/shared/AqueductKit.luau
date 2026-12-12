@@ -1,0 +1,275 @@
+--!strict
+-- Aqueduct art kit: classes the boxes of the aqueduct fixes (MapGreybox fixes with Line = true) and plans their masonry
+-- pieces in world terms. Pure: no Roblox types, so tools/test_aqueduct_kit.luau runs it under plain luau. Spec:
+-- outputs/claude-open-world-2026-11-14/aqueduct-kit/KIT_SPEC.md (sections 1 to 3).
+local hasScript = pcall(function() return script.Parent end)
+local MapGreybox: any = if hasScript then require(script.Parent.MapGreybox) else require("./MapGreybox")
+
+local AqueductKit = {}
+
+local function set(names: { string }): { [string]: boolean }
+	local out = {}
+	for _, n in names do out[n] = true end
+	return out
+end
+
+-- Every piece name plan() may emit.
+AqueductKit.Pieces = set({
+	"Aq_Main_PierFoot", "Aq_Main_PierShaft_24", "Aq_Main_BayTop_A", "Aq_Main_BayTop_B", "Aq_Main_EndBay_Long",
+	"Aq_Main_PierStump", "Aq_Main_LowerTier", "Aq_Main_ChannelWall", "Aq_Branch_PierFoot", "Aq_Branch_PierShaft_20",
+	"Aq_Branch_BayTop", "Aq_Branch_BayBroken", "Aq_Branch_Stump", "Aq_Branch_ChannelWall", "Aq_Tower_Shaft_16",
+	"Aq_Tower_Shaft_22", "Aq_Tower_Top_16", "Aq_Tower_Top_22", "Aq_Tower_Stump_24", "Aq_Basin_18", "Aq_Basin_26",
+	"Aq_Ruin_FallenDeck", "Aq_RoadArch_Rim", "Aq_PassFootArch", "Aq_Hero_BankTower", "Aq_Hero_TheFall",
+	"Aq_Hero_KnollTower", "Aq_Hero_Castellum", "Aq_Hero_RimTower", "Aq_Stop_SpringHouse_E1",
+	"Aq_Stop_GallerySpring_E2", "Aq_Stop_DivideHouse", "Aq_Stop_KilnTank", "Aq_Main_EndRun", "Aq_Main_DeckRun",
+	"Aq_Branch_DeckRun",
+})
+
+-- The one mesh each hero or stop fix becomes. E7 (the broken span) is built from its boxes instead.
+local HERO = {
+	E1 = "Aq_Stop_SpringHouse_E1", E2 = "Aq_Stop_GallerySpring_E2", E3 = "Aq_Stop_DivideHouse", E4 = "Aq_RoadArch_Rim",
+	E5 = "Aq_Hero_BankTower", E6 = "Aq_Hero_TheFall", E8 = "Aq_Hero_KnollTower", E9 = "Aq_Hero_Castellum",
+	E10 = "Aq_PassFootArch", E11 = "Aq_Stop_KilnTank", E12 = "Aq_Hero_RimTower",
+}
+
+-- Shaft kinds: segment height; a foot (pier kinds only) stands at the bottom of the stack.
+local MAIN = { shaft = "Aq_Main_PierShaft_24", seg = 24, foot = "Aq_Main_PierFoot", footH = 12, footX = 28, footZ = 32 }
+local BRANCH = { shaft = "Aq_Branch_PierShaft_20", seg = 20, foot = "Aq_Branch_PierFoot", footH = 10, footX = 20, footZ = 24 }
+local TOWER16 = { shaft = "Aq_Tower_Shaft_16", seg = 24 }
+local TOWER22 = { shaft = "Aq_Tower_Shaft_22", seg = 24 }
+
+-- A deck is a branch deck (sz 18) or a main deck (sz 28 past the impost's 38).
+local function isDeck(d: { number }): boolean
+	return d[6] == 18 or (d[6] == 28 and d[4] > 38)
+end
+
+-- Lowest ground under a box's four corners (MapGreybox.corners lists the centre fifth).
+local function lowest(f: any, b: { number }, heightAt: (number, number) -> number): number
+	local lo = math.huge
+	local cs = MapGreybox.corners(f, b)
+	for k = 1, 4 do lo = math.min(lo, heightAt(cs[k][1], cs[k][2])) end
+	return lo
+end
+
+function AqueductKit.classify(f: any, heightAt: (number, number) -> number): { string }
+	local roles: { string } = {}
+	if f.Item ~= "E0" then
+		for i, b in f.Boxes do
+			roles[i] = if f.Id == "E7_BrokenSpan" then (if b[4] == 22 and b[6] == 26 then "MainStump" else "FallenDeck")
+				elseif b[4] == 44 and b[6] == 4 then "Parapet"
+				else "Hero"
+		end
+		return roles
+	end
+
+	local placed = MapGreybox.place(f, heightAt)
+	-- Branch piers stand where a deck of their fix passes over them: the box top meets the deck underside (world, +-0.5).
+	local function carried(i: number): boolean
+		local b, top = f.Boxes[i], placed[i].Y + placed[i].SY / 2
+		for j, d in f.Boxes do
+			local q = placed[j]
+			if isDeck(d) and math.abs(b[1] - d[1]) <= d[4] / 2 and math.abs(top - (q.Y - q.SY / 2)) <= 0.5 then return true end
+		end
+		return false
+	end
+	-- A 24-square tower is a stump unless a deck end falls within its x extent (0.5 for float edges such as 220.0 against 220).
+	local function deckEndIn(b: { number }): boolean
+		for _, d in f.Boxes do
+			if isDeck(d) then
+				for _, e in { d[1] - d[4] / 2, d[1] + d[4] / 2 } do
+					if math.abs(e - b[1]) <= b[4] / 2 + 0.5 then return true end
+				end
+			end
+		end
+		return false
+	end
+	-- An 18 or 26 square box is a basin when its raw top sits under a tower's foot + 12 (basins stand 8 high).
+	local function lowerThanTower(b: { number }): boolean
+		for _, t in f.Boxes do
+			if t[4] == t[6] and (t[4] == 16 or t[4] == 20 or t[4] == 22 or t[4] == 24) then
+				if b[2] + b[5] / 2 < t[2] - t[5] / 2 + 12 then return true end
+			end
+		end
+		return false
+	end
+
+	for i, b in f.Boxes do
+		local sx, sz = b[4], b[6]
+		local role = "Unclassed"
+		if sx == 22 and sz == 26 then role = "MainPier"
+		elseif sx == 38 and sz == 28 then role = "Impost"
+		elseif isDeck(b) then role = if sz == 28 then "MainDeck" else "BranchDeck"
+		elseif sx == 16 and sz == 20 then role = if carried(i) then "BranchPier" else "BranchStump"
+		elseif sx == sz and (sx == 16 or sx == 20 or sx == 22 or sx == 24) then
+			role = if sx == 24 and not deckEndIn(b) then "TowerStump" else "Tower"
+		elseif sx == sz and (sx == 18 or sx == 26) and lowerThanTower(b) then role = "Basin"
+		elseif sx == 30 and sz == 22 then role = "MainWall"
+		elseif sx == 60 and sz == 16 then role = "BranchWall"
+		elseif sx == 142 and sz == 26 then role = "LowerTier"
+		elseif sx == 44 and sz == 4 then role = "Parapet"
+		end
+		roles[i] = role
+	end
+	return roles
+end
+
+local function add(out: { any }, name: string, p: any, y: number, sx: number, sy: number, sz: number, turn: number?)
+	table.insert(out, { Piece = name, X = p.X, Y = y, Z = p.Z, Yaw = p.Yaw + (turn or 0), SX = sx, SY = sy, SZ = sz })
+end
+
+-- Pieces placed once by their top; the rest of their height is a rough foundation skirt that buries on a slope.
+local BY_TOP = { MainWall = { "Aq_Main_ChannelWall", 20 }, BranchWall = { "Aq_Branch_ChannelWall", 24 } }
+local RUN = 30 -- a deck run's modelled length along the line
+local DECK_H = { [28] = 16, [18] = 14 } -- deck runs: deck thickness plus a 4-stud skirt
+
+-- Whole segments hang from top until the stack's bottom passes below the lowest ground, then the foot (2 below that ground).
+local function hang(out: { any }, kind: any, p: any, top: number, lo: number)
+	local n = math.max(1, math.floor((top - lo) / kind.seg) + 1)
+	for i = 1, n do add(out, kind.shaft, p, top - (i - 0.5) * kind.seg, p.SX, kind.seg, p.SZ, 180 * (i % 2)) end -- alternate faces so stacked segments do not repeat
+	if kind.foot then add(out, kind.foot, p, lo - 2 + kind.footH / 2, kind.footX, kind.footH, kind.footZ) end
+end
+
+function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
+	local roles = AqueductKit.classify(f, heightAt)
+	local placed = MapGreybox.place(f, heightAt)
+	local out: { any } = {}
+	local mains, branches, lows: { number } = {}, {}, {}
+	local broken: { [number]: boolean } = {}
+
+	if HERO[f.Item] then
+		table.insert(out, { Piece = HERO[f.Item], X = f.X, Y = MapGreybox.base(f, heightAt), Z = f.Z, Yaw = f.Yaw })
+	end
+
+	for i, role in roles do
+		local b, p = f.Boxes[i], placed[i]
+		local top = p.Y + p.SY / 2
+		local lo = if role == "MainPier" or role == "BranchPier" or role == "MainStump" or role == "BranchStump"
+			or role == "Tower" or role == "TowerStump" or role == "MainWall" or role == "BranchWall" or role == "Basin"
+			then lowest(f, b, heightAt) else 0
+		if role == "MainPier" then
+			table.insert(mains, i)
+			hang(out, MAIN, p, top - 12, lo) -- the bay top covers the top 12
+		elseif role == "BranchPier" then
+			table.insert(branches, i)
+			hang(out, BRANCH, p, top, lo)
+		elseif role == "MainStump" then
+			add(out, "Aq_Main_PierStump", p, top - 6, p.SX, 12, p.SZ)
+			hang(out, MAIN, p, top - 12, lo)
+		elseif role == "BranchStump" then
+			add(out, "Aq_Branch_Stump", p, top - 6, p.SX, 12, p.SZ)
+			hang(out, BRANCH, p, top - 12, lo)
+		elseif role == "Tower" then
+			local w = if p.SX == 16 then "16" else "22" -- 20 and 24 use the 22 cap and shaft, scaled across
+			add(out, "Aq_Tower_Top_" .. w, p, top - 7, p.SX, 14, p.SZ)
+			hang(out, if w == "16" then TOWER16 else TOWER22, p, top - 14, lo)
+		elseif role == "TowerStump" then
+			add(out, "Aq_Tower_Stump_24", p, top - 12, p.SX, 24, p.SZ)
+			hang(out, TOWER22, p, top - 24, lo)
+		elseif BY_TOP[role] then
+			add(out, BY_TOP[role][1], p, top - BY_TOP[role][2] / 2, p.SX, BY_TOP[role][2], p.SZ)
+		elseif role == "Basin" then
+			add(out, "Aq_Basin_" .. p.SX, p, top - 8, p.SX, 16, p.SZ)
+		elseif role == "FallenDeck" then
+			add(out, "Aq_Ruin_FallenDeck", p, top - b[5] / 2, b[4], b[5], b[6])
+		elseif role == "LowerTier" then
+			table.insert(lows, i)
+		end
+	end
+
+	-- Bays sit between neighbouring piers along the line. A branch gap no deck carries leaves both standing ends broken.
+	local function along(list: { number })
+		table.sort(list, function(a, c) return f.Boxes[a][1] < f.Boxes[c][1] end)
+	end
+	local function deckOver(mx: number, sz: number): number?
+		for j, d in f.Boxes do
+			if isDeck(d) and d[6] == sz and math.abs(mx - d[1]) <= d[4] / 2 then return j end
+		end
+		return nil
+	end
+	local function midpoint(a: any, c: any): any
+		return { X = (a.X + c.X) / 2, Z = (a.Z + c.Z) / 2, Yaw = f.Yaw }
+	end
+	local h = 0
+	for c = 1, #f.Id do h = (h * 31 + string.byte(f.Id, c)) % 997 end -- fixed per fix: the A/B choice is stable across runs
+
+	along(mains)
+	along(branches)
+	along(lows)
+	for k = 2, #mains do
+		local i1, i2 = mains[k - 1], mains[k]
+		local mx = (f.Boxes[i1][1] + f.Boxes[i2][1]) / 2
+		local j = deckOver(mx, 28)
+		if j then
+			local pitch = math.abs(f.Boxes[i2][1] - f.Boxes[i1][1])
+			local name = if pitch > 68 then "Aq_Main_EndBay_Long" elseif (h + k) % 3 == 0 then "Aq_Main_BayTop_B" else "Aq_Main_BayTop_A"
+			add(out, name, midpoint(placed[i1], placed[i2]), placed[j].Y + placed[j].SY / 2 - 18, pitch, 36, 28)
+		end
+	end
+	for k = 2, #branches do
+		local i1, i2 = branches[k - 1], branches[k]
+		local j = deckOver((f.Boxes[i1][1] + f.Boxes[i2][1]) / 2, 18)
+		local pitch = math.abs(f.Boxes[i2][1] - f.Boxes[i1][1])
+		if j and pitch < 0.9 * 32 then -- too close for an arch: the deck spans the gap as a flat lintel
+			add(out, "Aq_Branch_DeckRun", midpoint(placed[i1], placed[i2]), placed[j].Y + placed[j].SY / 2 - DECK_H[18] / 2, pitch, DECK_H[18], 18)
+		elseif j then
+			add(out, "Aq_Branch_BayTop", midpoint(placed[i1], placed[i2]), placed[j].Y + placed[j].SY / 2 - 10, pitch, 20, 18)
+		else
+			broken[i1], broken[i2] = true, true
+		end
+	end
+	for _, i in branches do
+		if broken[i] then add(out, "Aq_Branch_BayBroken", placed[i], placed[i].Y + placed[i].SY / 2 - 10, 32, 20, 18) end
+	end
+	for _, L in lows do
+		local box, t = f.Boxes[L], placed[L]
+		for k = 2, #mains do
+			local mx = (f.Boxes[mains[k - 1]][1] + f.Boxes[mains[k]][1]) / 2
+			if math.abs(mx - box[1]) <= box[4] / 2 then
+				add(out, "Aq_Main_LowerTier", midpoint(placed[mains[k - 1]], placed[mains[k]]), t.Y + t.SY / 2 - 5, 38, 10, 26)
+			end
+		end
+	end
+	-- Deck stretches no bay covers (past the end piers into towers, walls and hillsides, or decks with no piers) are tiled with
+	-- deck runs; a main deck's end pier also gets an end run for the outer half of its impost zone.
+	local c, s = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
+	local function at(lx: number, dz: number): any
+		return { X = f.X + lx * c + dz * s, Z = f.Z - lx * s + dz * c, Yaw = f.Yaw }
+	end
+	for j, role in roles do
+		if role == "MainDeck" or role == "BranchDeck" then
+			local d, q = f.Boxes[j], placed[j]
+			local dtop, lo, hi = q.Y + q.SY / 2, d[1] - d[4] / 2, d[1] + d[4] / 2
+			local xs = {}
+			for _, i in (if role == "MainDeck" then mains else branches) do
+				local x = f.Boxes[i][1]
+				if x >= lo and x <= hi then table.insert(xs, x) end
+			end
+			table.sort(xs)
+			local name, dh = if role == "MainDeck" then "Aq_Main_DeckRun" else "Aq_Branch_DeckRun", DECK_H[d[6]]
+			local function tile(x0: number, x1: number)
+				if x1 - x0 < 0.5 then return end
+				local n = math.max(1, math.floor((x1 - x0) / RUN + 0.5))
+				local len = (x1 - x0) / n
+				for k = 1, n do add(out, name, at(x0 + (k - 0.5) * len, d[3]), dtop - dh / 2, len, dh, d[6]) end
+			end
+			if #xs == 0 then
+				tile(lo, hi)
+			else
+				local first, last = xs[1], xs[#xs]
+				if role == "MainDeck" then -- the outer half of each end pier's impost zone, cut short where the deck ends sooner
+					local wl, wr = math.min(19, first - lo), math.min(19, hi - last)
+					if wl > 0.5 then add(out, "Aq_Main_EndRun", at(first - wl / 2, d[3]), dtop - 18, wl, 36, 28, 180) end
+					if wr > 0.5 then add(out, "Aq_Main_EndRun", at(last + wr / 2, d[3]), dtop - 18, wr, 36, 28) end
+					tile(lo, first - 19)
+					tile(last + 19, hi)
+				else
+					tile(lo, first)
+					tile(last, hi)
+				end
+			end
+		end
+	end
+	return out
+end
+
+return AqueductKit

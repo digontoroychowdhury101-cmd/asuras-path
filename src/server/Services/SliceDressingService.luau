@@ -26,6 +26,8 @@ local Terrain = require(script.Parent:WaitForChild("OverworldTerrain") :: Module
 local OverworldWorld = require(script.Parent:WaitForChild("OverworldService") :: ModuleScript) :: any
 
 local SliceDressingService = {}
+local rgb, vector, frameAt = Color3.fromRGB, Vector3.new, CFrame.new
+local rotate, create, cylinder = CFrame.Angles, Instance.new, Enum.PartType.Cylinder
 
 local VOXEL_LIFT = 2 -- written terrain voxels surface this far above heightAt (Overworld.luau Rings note)
 local POLL = 1 -- seconds between passes over the cells still waiting for terrain
@@ -35,7 +37,7 @@ local KIT_FOLDER = "SliceKit"
 
 local running = false
 local root: Folder? = nil
-local stats = { Cells = 0, Built = 0, MeshParts = 0, PlaceholderParts = 0, Real = 0, Seconds = 0, Failed = 0 }
+local stats = { GiantSkipped = 0, Cells = 0, Built = 0, MeshParts = 0, PlaceholderParts = 0, Real = 0, Seconds = 0, Failed = 0 }
 
 -- Replaceable for tests (and for a Studio capture that wants flat ground): (x, z, heightAt) -> surface Y.
 SliceDressingService.Ground = nil :: ((number, number, number) -> number)?
@@ -73,7 +75,7 @@ end
 -------------------------------------------------------------------------------------------------
 
 local function newPart(parent: Instance, name: string, size: Vector3, cf: CFrame, sub: any, def: any): Part
-	local p = Instance.new("Part")
+	local p = create("Part")
 	p.Name = name
 	p.Anchored = true
 	p.CanCollide = sub.Collide
@@ -83,7 +85,7 @@ local function newPart(parent: Instance, name: string, size: Vector3, cf: CFrame
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Material = (Enum.Material :: any)[sub.Material]
-	p.Color = Color3.fromRGB(sub.Color[1], sub.Color[2], sub.Color[3])
+	p.Color = rgb(sub.Color[1], sub.Color[2], sub.Color[3])
 	p.Size = size
 	p.CFrame = cf
 	p:SetAttribute("SliceSub", sub.Name)
@@ -116,8 +118,8 @@ local function placeholder(pl: any, frame: CFrame, def: any): Instance
 				local h = (b[4] - b[3]) * Y
 				local cf = frame * CFrame.new(b[1] * X, (b[3] + b[4]) / 2 * Y, b[2] * Z)
 				if sub.Shape == "Cylinder" then
-					table.insert(made, newPart(holder, name, Vector3.new(h, b[5] * X, b[6] * Z), cf * CFrame.Angles(0, 0, math.rad(90)), sub, def))
-					made[#made].Shape = Enum.PartType.Cylinder
+					table.insert(made, newPart(holder, name, vector(h, b[5] * X, b[6] * Z), cf * CFrame.Angles(0, 0, math.rad(90)), sub, def))
+					made[#made].Shape = cylinder
 				elseif sub.Shape == "CylinderX" then -- a log: the cylinder's own axis is X, no rotation
 					table.insert(made, newPart(holder, name, Vector3.new(b[5] * X, h, b[6] * Z), cf, sub, def))
 					made[#made].Shape = Enum.PartType.Cylinder
@@ -250,7 +252,7 @@ local function meshTemplate(key: string, entry: any): Instance?
 				end
 			end
 		end
-		tpl = tpl or byName
+		if not key:match("^Ancient_Giant_") then tpl = tpl or byName end
 	end
 	-- Re-toned maps (win-74): a registry ColorMap the uploaded model does not carry ships as a build-time finish (ServerStorage.AsuraForestFinish,
 	-- child named by the image id) that replaces the model's own, since a running server cannot write SurfaceAppearance maps.
@@ -440,9 +442,22 @@ local function assetPiece(pl: any, frame: CFrame, def: any): Instance?
 end
 
 -- baseY is the ground at the placement's foot; the piece sinks by its Sink so slopes show no gap.
-local function makePiece(pl: any, baseY: number): Instance
+local function finishPart(p: any, pl: any)
+	local sub = p:GetAttribute("SliceSub") or p.Name:match("__(.+)$") or p.Name
+	p.CastShadow = pl.CastShadow
+	if pl.Class == "Giant" then
+		if Slice.StartShadows[sub] == false then p.CastShadow = false end
+	elseif pl.Class == "Tree" and p:IsA("MeshPart") then
+		local tint = if sub:find("Bark") then rgb(150, 142, 132)
+			elseif sub:find("Leaves") or sub:find("Needles") or sub:find("Crown") then rgb(112, 126, 104) else nil
+		local surface = p:FindFirstChildOfClass("SurfaceAppearance")
+		if surface and tint then pcall(function() surface.Color = tint end) end
+	end
+end
+
+local function makePiece(pl: any, baseY: number): Instance?
 	local def = Slice.Pieces[pl.Piece]
-	local frame = CFrame.new(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * CFrame.Angles(0, math.rad(pl.Yaw), 0)
+	local frame = frameAt(pl.X, baseY - pl.Sink * pl.Scale, pl.Z) * rotate(0, math.rad(pl.Yaw), 0)
 	local template = kitTemplate(pl.Piece)
 	local inst: Instance
 	if template then
@@ -462,9 +477,27 @@ local function makePiece(pl: any, baseY: number): Instance
 		inst = m
 		m:SetAttribute("SliceReal", true)
 	else
-		local real = registryPiece(pl, frame, def) or assetPiece(pl, frame, def)
+		local real = registryPiece(pl, frame, def)
+		if not real and def.Giant then return nil end
+		real = real or assetPiece(pl, frame, def)
 		inst = real or placeholder(pl, frame, def)
 		if real then inst:SetAttribute("SliceReal", true) end
+	end
+	if pl.CastShadow ~= nil then
+		if inst:IsA("BasePart") then finishPart(inst, pl) end
+		for _, part in inst:GetDescendants() do
+			if part:IsA("BasePart") then finishPart(part, pl) end
+		end
+	end
+	if def.Giant then
+		local trunk = create("Part")
+		trunk.Name = "TrunkCollider"
+		trunk.Shape = cylinder
+		trunk.Size = vector(40, 26, 26) * pl.Scale
+		trunk.CFrame = frame * frameAt(0, 20 * pl.Scale, 0) * rotate(0, 0, math.pi / 2)
+		trunk.Anchored, trunk.CanCollide, trunk.CanQuery = true, true, true
+		trunk.CanTouch, trunk.CastShadow, trunk.Transparency = false, false, 1
+		trunk.Parent = inst
 	end
 	inst.Name = pl.Id
 	inst:SetAttribute("SlicePiece", pl.Piece)
@@ -491,12 +524,17 @@ local function buildCell(key: string, cell: any, cells: Instance, landmarks: Ins
 	model.Name = "Cell_" .. (string.gsub(key, ",", "_"))
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	model:SetAttribute("Cell", key)
-	local parts = 0
+	local parts, placed = 0, 0
 	for _, pl in cell.Placements do
 		local y = ground(pl.GX, pl.GZ, pl.Y)
 		local inst = makePiece(pl, y)
+		if not inst then
+			stats.GiantSkipped += 1
+			continue
+		end
+		placed += 1
 		parts += if inst:GetAttribute("SliceReal") then 0 else countParts(inst) -- placeholders only; real MeshParts are counted below
-		if inst:GetAttribute("SliceReal") then stats.Real += countParts(inst) end
+		if inst:GetAttribute("SliceReal") then stats.Real += countParts(inst) - (if pl.Class == "Giant" then 1 else 0) end
 		if pl.Landmark then
 			local holder = if inst:IsA("Model") then inst else Instance.new("Model")
 			if holder ~= inst then
@@ -509,7 +547,7 @@ local function buildCell(key: string, cell: any, cells: Instance, landmarks: Ins
 			inst.Parent = model
 		end
 	end
-	model:SetAttribute("Placements", #cell.Placements)
+	model:SetAttribute("Placements", placed)
 	model:SetAttribute("Parts", parts)
 	model.Parent = cells
 	return parts
@@ -530,7 +568,13 @@ local function run()
 	if not map or not running then
 		return
 	end
-	local result = Slice.build()
+	local kit = {}
+	for _, entry in Slice.Scatter.Giant.Pieces do
+		local name = entry[1]
+		kit[name] = kitTemplate(name) or (SliceDressingService.Registry or Slice.Registry)[name]
+	end
+	local result = Slice.build(false, if next(kit) then kit else nil)
+	stats.GiantSkipped = result.GiantSkipped
 	local folder = Instance.new("Folder")
 	folder.Name = "SliceDressing"
 	folder:SetAttribute("AsuraRegion", "Forest")
@@ -618,7 +662,7 @@ function SliceDressingService.Start()
 end
 
 function SliceDressingService.Stats(): any
-	return { Cells = stats.Cells, Built = stats.Built, Failed = stats.Failed, MeshParts = stats.MeshParts, PlaceholderParts = stats.PlaceholderParts, Real = stats.Real,
+	return { GiantSkipped = stats.GiantSkipped, Cells = stats.Cells, Built = stats.Built, Failed = stats.Failed, MeshParts = stats.MeshParts, PlaceholderParts = stats.PlaceholderParts, Real = stats.Real,
 		Seconds = stats.Seconds, Budget = Slice.Budget }
 end
 
@@ -628,7 +672,7 @@ function SliceDressingService.Destroy()
 		root:Destroy()
 		root = nil
 	end
-	stats = { Cells = 0, Built = 0, MeshParts = 0, PlaceholderParts = 0, Real = 0, Seconds = 0, Failed = 0 }
+	stats = { GiantSkipped = 0, Cells = 0, Built = 0, MeshParts = 0, PlaceholderParts = 0, Real = 0, Seconds = 0, Failed = 0 }
 	meshCache = {}
 	modelCache = {}
 end

@@ -171,7 +171,7 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 	local center = Vector3.new(arena.Center.X, floor, arena.Center.Z)
 	if a.Id == "Orbit" then
 		local radius = math.min(a.OrbitRadius or 200, math.min(arena.Size.X, arena.Size.Z) / 2)
-		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now)
+		current.Impact = Motion.orbit(id, center + Vector3.yAxis * (a.OrbitHeight or 50), radius, a.Laps or 1, a.Speed or 60, now, a.Crouch)
 		-- The lap has no warning of its own: this is its start and end, for the wake a client draws along the circle.
 		-- It names no stage, so the staged-cue route to WyrmEffects leaves it alone until something draws it.
 		Characters.Cue("BossOrbit", id, { move = a.Id, start = now, finish = current.Impact, radius = radius,
@@ -184,14 +184,14 @@ local function startWyrm(id: number, e: any, victim: any, current: Active, a: Wy
 		local side = if left:Dot(root - center) < right:Dot(root - center) then left else right
 		current.Aim = Motion.clamp(id, center + side * a.Radius)
 		local rise = Vector3.new(root.X, floor + (a.OrbitHeight or 52), root.Z)
-		Motion.begin(id, "Aerial", rise, now, w.Departure, 0, forward)
+		Motion.begin(id, "Aerial", rise, now, w.Departure, 0, forward, now + (a.Crouch or 0))
 		wyrmCue(id, "BossTeleport", current, w, root, current.Impact, "depart")
 	elseif a.Id == "DescendingThunder" then
 		markThunder(id, e, current, w, center)
 	elseif a.Id == "HeavenlyBreathRun" then
 		local hover = Vector3.new(root.X, floor + (a.OrbitHeight or 30), root.Z)
 		current.Origin = hover
-		Motion.begin(id, "Aerial", hover, now, current.Impact, a.AerialHeight, rotate(forward, -math.rad(a.Arc or 100) / 2))
+		Motion.begin(id, "Aerial", hover, now, current.Impact, a.AerialHeight, rotate(forward, -math.rad(a.Arc or 100) / 2), now + (a.Crouch or 0))
 		wyrmTell(id, e, current, w, hover, current.Impact, "mark")
 	else
 		Characters.Face(id, root + forward * a.Radius)

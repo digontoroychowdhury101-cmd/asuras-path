@@ -94,5 +94,16 @@ check("no summoner left: the lake sleeps", Rules.step("Stilled", "Abandoned", 0)
 check("walkable only while stilled or fighting", Rules.walkable("Stilled") and Rules.walkable("Fight") and not Rules.walkable("Summoning")
 	and not Rules.walkable("Dormant"))
 
+-- The stilled lake's invisible floor must not sound like stone (12 Dec: Slate played the stone step take on the water).
+local Sfx = require("../src/shared/SfxCues")
+local fsok, fs = pcall(require, "@lune/fs")
+if fsok then
+	local arenas = fs.readFile("src/server/Services/BossArenas.luau")
+	local still = string.match(arenas, 'Stillwater".-Arenas%.still%(boss%.Id, false%)') or ""
+	local material = string.match(still, "still%.Material = Enum%.Material%.(%a+)")
+	check("stilled lake floor has a non-stone, non-snow material", material ~= nil and Sfx.stepKey(material) == nil)
+	check("stilled lake floor is tagged as a water step surface", string.find(still, 'SetAttribute("AsuraStepSurface", "Water")', 1, true) ~= nil)
+end
+
 print(string.format("shen lake: %d passed, %d failed", passed, failed))
 if failed > 0 then error("shen lake checks failed") end

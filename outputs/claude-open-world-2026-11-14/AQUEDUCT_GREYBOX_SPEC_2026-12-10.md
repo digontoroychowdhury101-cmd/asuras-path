@@ -1063,4 +1063,8 @@ Re-walk run on v580, which held 7324a21b (the sync dry run showed 0 scripts diff
 - two players
 - frame rate
 - how a player reaches the 376 level or the Rim branch decks at all
-- whether standing on The Fall tower's top should be allowed; that is for the art pass, alongside its inlet arch
+- whether standing on The Fall tower's top should be allowed. Answered 12 Dec (orchestrator, on the creator's word): allowed, since there is no fall damage. The art pass gives it a paved top and its inlet arch.
+
+## Next: the art kit
+
+The masonry kit that replaces these blocks is planned in [aqueduct-kit/KIT_SPEC.md](aqueduct-kit/KIT_SPEC.md) (12 Dec).

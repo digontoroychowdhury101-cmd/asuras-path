@@ -6,7 +6,7 @@ local World = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Wor
 local Bodies = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.BossBodies)
 local Weapons = require(game:GetService("ReplicatedStorage").AsurasPath.Simulation.WeaponSchema)
 local Motion = {}
-type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number }
+type Orbit = { Center: Vector3, Radius: number, Angle: number, Radians: number, Launch: number, Hold: number }
 type Flight = { From: Vector3, To: Vector3, Start: number, Impact: number, Height: number, Kind: string,
 	Perch: Vector3, Anchored: boolean, Clear: number, Face: Vector3?, Orbit: Orbit?, Depart: number?,
 	RunTo: Vector3?, RunStart: number?, -- a running charge's take-off point, and when the run to it starts
@@ -225,7 +225,8 @@ function Motion.carry(id: number, velocity: Vector3)
 	local flight = flights[id]
 	if flight then flight.Carry = velocity * (flight.Impact - (flight.Depart or flight.Start)) end
 end
-function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number): number
+-- hold: seconds he stays on the ground first (a take-off crouch), taken out of the launch so the impact keeps its time.
+function Motion.orbit(id: number, center: Vector3, radius: number, laps: number, speed: number, now: number, hold: number?): number
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
 	if not e then return now end
@@ -239,7 +240,7 @@ function Motion.orbit(id: number, center: Vector3, radius: number, laps: number,
 	local impact = now + launch + radians * radius / speed
 	flights[id] = { From = from, To = entry, Start = now, Impact = impact, Height = 0, Kind = "Orbit",
 		Perch = entry, Clear = 0, Anchored = e.Root.Anchored,
-		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch } }
+		Orbit = { Center = center, Radius = radius, Angle = angle, Radians = radians, Launch = launch, Hold = math.min(hold or 0, launch / 2) } }
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
 	return impact
@@ -285,7 +286,7 @@ function Motion.step(id: number, now: number)
 		local angle = orbit.Angle + orbit.Radians * progress
 		local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 		local tangent = Vector3.new(-radial.Z, 0, radial.X)
-		local launch = math.clamp(elapsed / orbit.Launch, 0, 1)
+		local launch = math.clamp((elapsed - orbit.Hold) / (orbit.Launch - orbit.Hold), 0, 1)
 		point = if launch < 1 then flight.From:Lerp(flight.To, launch) else orbit.Center + radial * orbit.Radius
 		look = look:Lerp(tangent, math.clamp((launch - 0.65) / 0.35, 0, 1))
 	end

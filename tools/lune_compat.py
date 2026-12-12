@@ -59,6 +59,7 @@ def snapshot():
     for rel in ("default.project.json", "assets/FOUNDRY_KIT_UPLOADED.json", "assets/RD_SLICE_AUDIO_UPLOADED.json", "assets/models/AsuraFoundryKit.rbxmx",
                 "assets/TITLE_KIT_UPLOADED.json", "assets/models/AsuraTitleKit.rbxmx", "assets/OPENING_VO_UPLOADED.json", "assets/CANON_REVOICE_UPLOADED.json",
                 "assets/SFX_AUDITIONS_UPLOADED.json", # test_sfx_cues: the ElevenLabs effects ledger
+                "assets/BOSS_STEP_SFX_UPLOADED.json", # test_sfx_cues: the boss footfall ledger
                 "assets/BOSS_MUSIC_UPLOADED.json", # test_boss_music_ids: the boss music ledger
                 # The shared boss animation folder and the seven ledgers that feed it (test_twins_entrance's registry guard).
                 "assets/animations/general_zhao/AsuraBossAnimations.model.json", "assets/animations/general_zhao/published.json",

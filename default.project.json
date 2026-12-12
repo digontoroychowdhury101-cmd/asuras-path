@@ -305,6 +305,9 @@
           "MapGreybox": {
             "$path": "src/shared/MapGreybox.luau"
           },
+          "AqueductKit": {
+            "$path": "src/shared/AqueductKit.luau"
+          },
           "SliceKitRegistry": {
             "$path": "src/shared/SliceKitRegistry.luau"
           },

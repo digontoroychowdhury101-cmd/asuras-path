@@ -18,7 +18,7 @@
    "bones": 35,
    "clip": "Death",
    "contacts": [],
-   "keyframes": 57,
+   "keyframes": 56,
    "length": 2.6,
    "loop": false,
    "phase": 1,
@@ -30,7 +30,7 @@
    "bones": 35,
    "clip": "DeathblowVictim",
    "contacts": [],
-   "keyframes": 44,
+   "keyframes": 46,
    "length": 1.6,
    "loop": false,
    "phase": 1,
@@ -62,44 +62,44 @@
    "bones": 38,
    "clip": "FlyBankLeft",
    "contacts": [],
-   "keyframes": 45,
+   "keyframes": 47,
    "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
-   "root_peak_studs": 0.5,
+   "root_peak_studs": 1.8,
    "travel": null
   },
   "AzureWyrm_P1_FlyBankRight": {
    "bones": 38,
    "clip": "FlyBankRight",
    "contacts": [],
-   "keyframes": 44,
+   "keyframes": 48,
    "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
-   "root_peak_studs": 0.5,
+   "root_peak_studs": 1.8,
    "travel": null
   },
   "AzureWyrm_P1_FlyForward": {
    "bones": 37,
    "clip": "FlyForward",
    "contacts": [],
-   "keyframes": 42,
+   "keyframes": 47,
    "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
-   "root_peak_studs": 0.5,
+   "root_peak_studs": 1.8,
    "travel": null
   },
   "AzureWyrm_P1_Glide": {
-   "bones": 36,
+   "bones": 37,
    "clip": "Glide",
    "contacts": [],
-   "keyframes": 24,
-   "length": 2.8,
+   "keyframes": 35,
+   "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
@@ -107,11 +107,11 @@
    "travel": null
   },
   "AzureWyrm_P1_GlideBankLeft": {
-   "bones": 36,
+   "bones": 37,
    "clip": "GlideBankLeft",
    "contacts": [],
-   "keyframes": 24,
-   "length": 2.8,
+   "keyframes": 37,
+   "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
@@ -119,11 +119,11 @@
    "travel": null
   },
   "AzureWyrm_P1_GlideBankRight": {
-   "bones": 36,
+   "bones": 37,
    "clip": "GlideBankRight",
    "contacts": [],
-   "keyframes": 24,
-   "length": 2.8,
+   "keyframes": 34,
+   "length": 2.4,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
@@ -136,7 +136,7 @@
    "contacts": [
     2.0
    ],
-   "keyframes": 155,
+   "keyframes": 156,
    "length": 6.85,
    "loop": false,
    "phase": 1,
@@ -145,10 +145,10 @@
    "travel": null
   },
   "AzureWyrm_P1_HitLightBack": {
-   "bones": 20,
+   "bones": 22,
    "clip": "HitLightBack",
    "contacts": [],
-   "keyframes": 14,
+   "keyframes": 15,
    "length": 0.7,
    "loop": false,
    "phase": 1,
@@ -157,10 +157,10 @@
    "travel": null
   },
   "AzureWyrm_P1_HitLightFront": {
-   "bones": 20,
+   "bones": 22,
    "clip": "HitLightFront",
    "contacts": [],
-   "keyframes": 13,
+   "keyframes": 15,
    "length": 0.7,
    "loop": false,
    "phase": 1,
@@ -169,10 +169,10 @@
    "travel": null
   },
   "AzureWyrm_P1_HitLightLeft": {
-   "bones": 19,
+   "bones": 21,
    "clip": "HitLightLeft",
    "contacts": [],
-   "keyframes": 14,
+   "keyframes": 15,
    "length": 0.7,
    "loop": false,
    "phase": 1,
@@ -181,10 +181,10 @@
    "travel": null
   },
   "AzureWyrm_P1_HitLightRight": {
-   "bones": 19,
+   "bones": 21,
    "clip": "HitLightRight",
    "contacts": [],
-   "keyframes": 14,
+   "keyframes": 15,
    "length": 0.7,
    "loop": false,
    "phase": 1,
@@ -193,22 +193,22 @@
    "travel": null
   },
   "AzureWyrm_P1_Hover": {
-   "bones": 38,
+   "bones": 37,
    "clip": "Hover",
    "contacts": [],
-   "keyframes": 89,
+   "keyframes": 91,
    "length": 4.8,
    "loop": true,
    "phase": 1,
    "priority": "Movement",
-   "root_peak_studs": 1.0,
+   "root_peak_studs": 2.0,
    "travel": null
   },
   "AzureWyrm_P1_Idle": {
    "bones": 37,
    "clip": "Idle",
    "contacts": [],
-   "keyframes": 39,
+   "keyframes": 44,
    "length": 5.2,
    "loop": true,
    "phase": 1,
@@ -220,7 +220,7 @@
    "bones": 38,
    "clip": "Land",
    "contacts": [],
-   "keyframes": 31,
+   "keyframes": 33,
    "length": 1.6,
    "loop": false,
    "phase": 1,
@@ -229,13 +229,13 @@
    "travel": null
   },
   "AzureWyrm_P1_Orbit": {
-   "bones": 36,
+   "bones": 37,
    "clip": "Orbit",
    "contacts": [
     1.0,
     2.3
    ],
-   "keyframes": 97,
+   "keyframes": 129,
    "length": 4.8,
    "loop": false,
    "phase": 1,
@@ -273,7 +273,7 @@
    "contacts": [
     2.7
    ],
-   "keyframes": 108,
+   "keyframes": 109,
    "length": 4.3,
    "loop": false,
    "phase": 1,
@@ -287,7 +287,7 @@
    "contacts": [
     0.5
    ],
-   "keyframes": 33,
+   "keyframes": 32,
    "length": 1.4,
    "loop": false,
    "phase": 1,
@@ -299,12 +299,12 @@
    "bones": 38,
    "clip": "Takeoff",
    "contacts": [],
-   "keyframes": 37,
+   "keyframes": 38,
    "length": 1.3,
    "loop": false,
    "phase": 1,
    "priority": "Movement",
-   "root_peak_studs": 0.5,
+   "root_peak_studs": 0.429,
    "travel": null
   },
   "AzureWyrm_P1_WalkForward": {
@@ -325,7 +325,7 @@
    "contacts": [
     1.15
    ],
-   "keyframes": 63,
+   "keyframes": 65,
    "length": 2.6,
    "loop": false,
    "phase": 1,

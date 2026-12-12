@@ -12,6 +12,37 @@ end
 local F = O.Frame
 local D = O.terrainData()
 local def = O.TerrainDef
+do
+	local hash = 0
+	for x = -2328, -2072 do
+		for z = -1528, -1272 do
+			local bytes = string.pack("<d", O.heightAt(x, z))
+			for i = 1, 8 do hash = (hash * 131 + bytes:byte(i)) % 2147483647 end
+		end
+	end
+	-- HEAD 799a7802, all 66,049 double-precision heights in the perf-lag square.
+	check("Gateway height grid unchanged", hash == 541626429)
+	local compute = require("../src/server/Services/OverworldTerrainCompute")
+	local leafy, changes = 0, 0
+	for x = -2328, -2200, 128 do
+		for z = -1528, -1400, 128 do
+			local packed = compute.tile(O, x, z, 32, 32, 0)
+			for i = compute.Header + 32 * 32 * 4, buffer.len(packed) - 2, 2 do
+				if compute.Materials[buffer.readu8(packed, i) + 1] == "LeafyGrass" then leafy += 1 end
+			end
+			for xx = x + 2, x + 126, 4 do
+				for zz = z + 2, z + 126, 4 do
+					local h, road, channel, chasm = O.sampleAt(xx, zz)
+					local _, canonical, slope = O.surfaceAt(xx, zz)
+					local paint = O.materialAt(xx, zz, h, slope, road, channel, chasm, true)
+					if (O.Paint[paint] or paint) ~= (O.Paint[canonical] or canonical) then changes += 1 end
+				end
+			end
+		end
+	end
+	print("Gateway heights 66049, LeafyGrass voxels", leafy, "paint changes", changes)
+	check("writer feathers Gateway paint without LeafyGrass", changes > 0 and leafy == 0)
+end
 
 -- 1. Deterministic, and heightAt is the first return of sampleAt.
 do

@@ -449,7 +449,7 @@ do
 					local h = hs[i - 1][j - 1]
 					local lake = h < F.WaterY and chasmW[i - 1][j - 1] == 0
 					local slope = math.sqrt((hs[i][j - 1] - h) ^ 2 + (hs[i - 1][j] - h) ^ 2) / RES
-					local m = O.materialAt(tile.X0 + (i - 0.5) * RES, tile.Z0 + (j - 0.5) * RES, h, slope, roadW[i - 1][j - 1], channelW[i - 1][j - 1], chasmW[i - 1][j - 1])
+					local m = O.materialAt(tile.X0 + (i - 0.5) * RES, tile.Z0 + (j - 0.5) * RES, h, slope, roadW[i - 1][j - 1], channelW[i - 1][j - 1], chasmW[i - 1][j - 1], true)
 					m = O.Paint[m] or m
 					for k = 1, 16 do
 						local yc = y0 + (k - 0.5) * RES

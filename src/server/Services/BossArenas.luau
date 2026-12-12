@@ -217,6 +217,9 @@ function Arenas.build(root: Instance)
 			local top = boss.Spawn.Y - 3
 			local still = part(folder, boss.Id .. "Stillwater", Vector3.new(s.X, 2, s.Z), Vector3.new(c.X, top - 1, c.Z), Arenas.FloorColor)
 			still.Transparency, still.CastShadow, still.CanTouch = 1, false, false
+			-- Glass, not Slate: Footsteps played the stone take on the lake. The attribute names the surface for steps and splashes.
+			still.Material = Enum.Material.Glass
+			still:SetAttribute("AsuraStepSurface", "Water")
 			stills[boss.Id] = still
 			Arenas.still(boss.Id, false)
 			local ring: { Part } = {}

@@ -190,6 +190,10 @@ window: `tools/qa/StartAreaCensus.luau`, with figures on `work/STATUS_BOARD.md` 
    - **Aim (120 fps):** render CPU p95 and GPU p95 both at or under 8.3 ms.
    - Report standing and walking apart. The after-take repeats every step on forest-look's commit.
 
+**Before-take, 12 Dec 20:52** (`runs/1p-studio-2026-12-12-glade-take.md`). This was a clean before: the Canopy fog was not yet in the place, and the PC ran at 27-35% CPU.
+- **Standing:** 60 fps, frame p95 at most 18.7 ms, render CPU p95 at most 7.7 ms. Passes 60 and the 120 aim.
+- **Walking:** 5 frames over 50 ms and one of 117 ms, render CPU p95 10.5 ms. Fails the floor.
+
 ## 1. Method
 
 - **Harness.** `tools/qa/PerfQA.server.luau` (Script in ServerScriptService) and `tools/qa/PerfQA.client.luau` (LocalScript
