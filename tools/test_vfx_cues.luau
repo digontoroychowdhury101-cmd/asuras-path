@@ -824,14 +824,14 @@ do
 		Contact.wound(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
 		return table.concat(calls, ",")
 	end
-	check("a cut keeps the blood spray and stain", run("Slash") == "blood")
-	check("an untyped hit draws a cut", run(nil) == "blood")
-	check("a thrust jets a narrow spray with fewer drops, and stains", run("Pierce") == "thrust,burst9b,stain")
-	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 5
+	check("a cut keeps the blood spray and stain, with a blood mist", run("Slash") == "blood,burst6b" and emitted == 4)
+	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
+	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 3)
+	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 7
 		and made[1].LightEmission == 0 and made[1].LightInfluence == 1)
 	reducedNow = true
 	run("Blunt")
-	check("reduced effects thins the blunt puff", emitted == 3)
+	check("reduced effects thins the blunt puff", emitted == 4)
 	for id, w in Weapons.Weapons do
 		for _, move in (w :: any).Moves or {} do
 			check(id .. " " .. tostring(move.Id) .. " has a damage type the wound reads",
@@ -845,9 +845,9 @@ do
 	end
 	reducedNow = false
 	local root = { Position = V3.new(0, 3, 0), FindFirstAncestorWhichIsA = function() return "model" end }
-	check("a block sparks off the guard", guard("Block", root) == "burst12" and #made == 0)
-	check("a guard break tears sparks and a steel puff through", guard("GuardBreak", root) == "burst30" and emitted == 4)
-	check("a stance break also knocks the defender's footing", guard("StanceBreak", root) == "burst22,kick" and emitted == 6
+	check("a block sparks off the guard with a wisp of steel", guard("Block", root) == "burst12" and emitted == 2)
+	check("a guard break tears sparks and a steel puff through", guard("GuardBreak", root) == "burst30" and emitted == 7)
+	check("a stance break also knocks the defender's footing", guard("StanceBreak", root) == "burst22,kick" and emitted == 8
 		and kicks[1] == 0 and kicks[2] > 2)
 	check("three guarded reads differ", guard("Block") ~= guard("GuardBreak") and guard("GuardBreak") ~= guard("StanceBreak"))
 	check("ContactFx is mapped in the project", fs.readFile("default.project.json"):find('"ContactFx"', 1, true) ~= nil)

@@ -15,14 +15,16 @@ local ContactFx = {}
 
 local BLOOD = Color3.fromRGB(118, 8, 17)
 local DUST = ColorSequence.new(Color3.fromRGB(176, 160, 136))
-local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.2) })
-local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 3.4) })
+local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+-- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
+local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
 
 -- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing.
 local function puff(carrier: Instance, color: ColorSequence, count: number)
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.Enabled, e.Rate, e.EmissionDirection = "ContactPuff", Assets.Textures.Smoke, false, 0, Enum.NormalId.Front
-	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(60, 60), 6, NumberRange.new(4, 9), NumberRange.new(0.25, 0.45)
+	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(60, 60), 6, NumberRange.new(4, 9), NumberRange.new(0.35, 0.6)
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
@@ -33,12 +35,13 @@ end
 function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageType: string?, excludes: { Instance })
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
-		vfx:burst(point, direction, BLOOD, 9, 30, true)
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 3)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
-		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 5)
+		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 7)
 	else
 		vfx:blood(point, direction, excludes)
+		puff(vfx:burst(point, direction, BLOOD, 6, 24, true), MIST, 4)
 	end
 end
 
@@ -47,15 +50,15 @@ local STEEL = ColorSequence.new(Color3.fromRGB(168, 166, 160))
 -- `kind` is the Combat event kind (Block, GuardBreak or StanceBreak); `defender` the guarding actor's root, for its feet.
 function ContactFx.guard(vfx: any, point: Vector3, direction: Vector3, kind: string, defender: BasePart?)
 	if kind == "GuardBreak" then
-		puff(vfx:burst(point, direction, SPARK, 30, 42), STEEL, 4)
+		puff(vfx:burst(point, direction, SPARK, 30, 42), STEEL, 7)
 	elseif kind == "StanceBreak" then
-		puff(vfx:burst(point, -direction, SPARK, 22, 34), DUST, 6)
+		puff(vfx:burst(point, -direction, SPARK, 22, 34), DUST, 8)
 		if defender then
 			local model = defender:FindFirstAncestorWhichIsA("Model")
 			GroundFx.kick(model, defender.Position - Vector3.new(0, 3, 0), 2.6) -- the defender's footing gives
 		end
 	else
-		vfx:burst(point, -direction, SPARK, 12, 34)
+		puff(vfx:burst(point, -direction, SPARK, 12, 34), STEEL, 2)
 	end
 end
 

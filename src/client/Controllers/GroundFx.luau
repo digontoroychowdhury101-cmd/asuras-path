@@ -71,8 +71,8 @@ local function emitterFor(kindName: string)
 	dust.Texture = Assets.Textures.Smoke
 	dust.Color = ColorSequence.new(kind.Dust)
 	dust.LightInfluence, dust.LightEmission, dust.Brightness = 1, 0, 1
-	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.4, 1.6), NumberSequenceKeypoint.new(1, 2.6) })
-	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.62), NumberSequenceKeypoint.new(1, 1) })
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.4, 2.1), NumberSequenceKeypoint.new(1, 3.3) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.45), NumberSequenceKeypoint.new(1, 1) })
 	dust.Lifetime = NumberRange.new(0.7, 1.3)
 	dust.Speed = NumberRange.new(1.2, 3.2)
 	dust.SpreadAngle = Vector2.new(75, 75)
