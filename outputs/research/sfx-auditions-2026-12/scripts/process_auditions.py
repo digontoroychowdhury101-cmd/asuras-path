@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps", "actions"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -38,7 +38,8 @@ ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2",
                      "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/); "
                      "skarnfx: Skarn's storm effects for styl-vfx's WyrmEffects, 10 Dec (raw: raw/skarn_fx/, out: auditions/skarnfx/); "
                      "drustpaw: Drust's paw on stone for his BambooPass court, 11 Dec (raw: raw/drust_paw/, out: auditions/drustpaw/); "
-                     "groundsteps: the player's steps on dirt, grass, sand, mud, wood and water, 12 Dec, levelled to the combat set's stone and snow (raw: raw/ground_steps/, out: auditions/groundsteps/)")
+                     "groundsteps: the player's steps on dirt, grass, sand, mud, wood and water, 12 Dec, levelled to the combat set's stone and snow (raw: raw/ground_steps/, out: auditions/groundsteps/); "
+                     "actions: dodge, jump, land, flask drink and heal, GuardBreak, StanceBreak and the grave-robbers' dig, 12 Dec (raw: raw/actions/, out: auditions/actions/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -67,6 +68,8 @@ elif args.set == "drustpaw":
     FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 11 Dec 2026, about 02:40 UTC
 elif args.set == "groundsteps":
     FLOW = "R8vGrGIgua61WFlycjGH"  # generated 12 Dec 2026, 09:39 UTC
+elif args.set == "actions":
+    FLOW = "9kTjwlueu9uFfmlcwNsQ"  # generated 12 Dec 2026, 09:48 UTC (nodes copied from the section 21 swipe nodes for their short durations)
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -275,6 +278,31 @@ SOUNDS = {
     "Ground_Water": dict(set="groundsteps", cls="steps", label="Footsteps: water", secs=4.0, infl=0.3, loop=False,
         prompt='Footsteps of one person in leather boots wading through ankle-deep shallow water over stones, a short splash on each step, six evenly spaced steps, steady pace, close-mic. No rain, no voices, no music.',
         takes={'a': 'XJgubPaEY8k9Ukrx5uSs', 'b': 'nQakxN7HMphoeMHsxq1q'}),
+    # Batch 3 of the unique-sound goal, 12 Dec 2026 (styl-vfx asks 20:26-20:36: dodge, jump/land, flask, guard breaks, the robbers' Dig).
+    "Dodge_Player": dict(set="actions", cls="hit", label="Dodge (Player): boot push + cloth rush", secs=0.6, infl=0.5, loop=False,
+        prompt='A martial artist dashing quickly sideways to dodge: one short sharp push of a leather boot on dirt and a fast rush of cloth robes through the air, close. No impact, no voice, no music.',
+        takes={'a': 'a9wX3mXgojO0YrX34WDB', 'b': '5rLvUH2JBuBlZWKFApmO', 'c': 'nJYpRtBBXSzEoQ5TyXz4'}),
+    "Jump_Player": dict(set="actions", cls="hit", label="Jump push-off", secs=0.5, infl=0.5, loop=False,
+        prompt='A martial artist leaping upward: a quick scuff of leather boots pushing off the ground and a soft lift of cloth robes, close. No landing, no voice, no music.',
+        takes={'a': 'T0gbc0boFHZr99pRPELJ', 'b': 'UclUN7zxZkbfPeureGfZ', 'c': 'HcK4vuHC7LRW9Q0BVhMI'}),
+    "Land_Player": dict(set="actions", cls="hit", label="Landing thump", secs=0.6, infl=0.5, loop=False,
+        prompt='A martial artist landing on packed ground after a jump: a firm double thump of both leather boots and a short settle of cloth robes, close and dry. No voice, no music.',
+        takes={'a': 'ElEOnhj1T9s3CTmrM1iP', 'b': 'ZEMbW2RsO93UqQITbApc', 'c': 'B1h0hQUhlVyJBXFKvNQK'}),
+    "HealDrink": dict(set="actions", cls="swell", label="Flask: uncork + two gulps", secs=1.6, infl=0.5, loop=False,
+        prompt='Drinking from a gourd flask: a soft wooden cork pulled with a hollow pop, then two slow gulps of liquid, close and dry. No voice words, no music.',
+        takes={'a': 'YQU3NFdDw1AXNpI7fN9C', 'b': '1ERenqycrz4nGp24As4j', 'c': '59ex4NDFabgKzqfmhLaz'}),
+    "HealLand": dict(set="actions", cls="swell", label="Flask: the heal lands", secs=1.2, infl=0.5, loop=False,
+        prompt='A warm soft healing shimmer: a gentle low swell of air with a faint glassy chime rising and settling, calm and quiet, like warmth spreading through the body. No voice, no music, no bells ringing out.',
+        takes={'a': 'oWD5LTTXSgZkpvWToyIN', 'b': 'wY4dZTT3Kzhbvfk02uI2', 'c': 'bYQpwJetwpPuYO5CXrET'}),
+    "GuardBreak": dict(set="actions", cls="hit", label="GuardBreak: torn metal shriek + stagger", secs=0.9, infl=0.5, loop=False,
+        prompt='A sword guard smashed open by a heavy blow: a harsh torn metal shriek of blades scraping apart and a heavy body staggering back on gravel, close. No voice, no music.',
+        takes={'a': 'YwkddAFPW1vgAlEKESoU', 'b': 'XBr6OH7XIALGct63GmOD', 'c': 'aKP3gDmoB5VQonD7PdnD'}),
+    "StanceBreak": dict(set="actions", cls="hit", label="StanceBreak: stagger scuff", secs=0.8, infl=0.5, loop=False,
+        prompt='A fighter losing balance after a heavy hit: a heavy stumbling scuff of boots dragging across dirt and gravel and a dull thud of weight, close. No metal, no voice, no music.',
+        takes={'a': 'xxx9vVjI21WE1Z6WNlmf', 'b': '6AaLG7fMsOxbS3InvVUs', 'c': 'xC2UxxUjsdVzQPEPrguO'}),
+    "GraveDig": dict(set="actions", cls="hit", label="Grave robbers: shovel bite + dirt toss (Dig marker)", secs=1.4, infl=0.5, loop=False,
+        prompt='Digging a grave: an iron shovel blade biting into packed earth with a crunch, then a scoop of loose dirt tossed onto a pile, close outdoors. No voice, no music.',
+        takes={'a': 'PNOA8abHKzYCXTbiHvdK', 'b': '10yMWI8YO9t1GSGmcMnu', 'c': 'XKXBHxvGyH1VdC24wm2N'}),
     "Drust_PawStone": dict(set="drustpaw", cls="steps", label="Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)", secs=0.5, infl=0.3, loop=False,
         prompt="A single footstep of a huge heavy beast's padded paw set down on worn flat stone, deep low soft thud of weight first, then a short dry click of claws on the stone, one step only, close, no snow, no gravel, no sliding",
         takes={'a': '7t6LkmbylkUwsXa7rChR', 'b': 'mezj1wdWSjgoeBiFEZeK', 'c': '3anQAMhNf5oOPIrSZB6r', 'd': 'pKlOs0MUZ4cAsEmSGVXS'}),

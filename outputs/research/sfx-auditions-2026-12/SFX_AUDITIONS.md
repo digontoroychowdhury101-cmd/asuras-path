@@ -946,3 +946,53 @@ The creator, 12 Dec 20:00: "everything ... needs its unique sfx, foot crunching 
 - **Not measured:** consistency (step-to-step spread) picked b for grass, wood and water. It misses noise floors and cut tails, which the ear catches.
 - **Wiring, on upload:** one `StepRegions` row per surface from the uploaded sheet, and the materials in `SfxCues.stepKey` (Grass/LeafyGrass, Ground, Sand, Mud, Wood/WoodPlanks, Water). Any floor still unmapped keeps Roblox's default, so nothing goes silent. Footsteps also reads a part's `AsuraStepSurface` attribute first (canon-world's stilled lake floor is Glass with `AsuraStepSurface = "Water"`).
 - **Upload:** held for the creator's yes.
+
+## 27. A swing whoosh for each weapon family (12 Dec 2026)
+
+The creator, 12 Dec 20:00: "everything ... needs its unique sfx, ... sword swing". Only the Jian heavy had a swing of its own; every whiff played `GithubWhooshHeavy`. styl-vfx asked for one whoosh per weapon family (board, 20:31).
+
+- **Generation:** flow `9kTjwlueu9uFfmlcwNsQ` (nodes copied from the section 21 swipe nodes for their short durations), 3 takes for each of 8 families, 93 credits. Durations: Unarmed 0.6 s, Dao 0.7, Odachi 1.0, TwinDaggers 0.6, ChainScythe 0.9, WarFan 0.7, Catalyst 0.8, Censer (Prayer of the Defiled) 0.9; influence 0.5. Raw files are in `raw/swings/`.
+- **Cut:** `scripts/align_swipes.py` as in section 21: the loudest 20 ms sits at 100 ms and 450 ms are kept after it, at -18 LUFS. So each cue must start 0.1 s before contact. Generation ids and hashes are in `auditions/swings/manifest.csv`.
+- **Jian and Guandao** keep the section 21 picks (`SwipeWhooshLight`, `SwipeWhooshHeavy`), which were played to agy beside these as references. Calamity Bone Cleaver takes the Odachi pick, because its animations already do. Heaven-Piercing Guandao takes the Guandao one.
+- **Blind test:** agy heard the 24 takes under shuffled names.
+
+| Family | Pick | Measured pick | Why the pick |
+|---|---|---|---|
+| Unarmed | **b** | b | Agreed. A dry sleeve snap. c is thin, and a sounds like a palm slap, which reads as a hit on a whiff. |
+| Dao | **b** | a | agy: the cleanest broad saber cut. Measured, b swells for 121 ms before its peak and still sits 44 dB under it at the cut, so its start and end are clipped, but agy hears neither. |
+| Odachi | **a** | c | agy: the heaviest arc with the least steel ring. c's ring ends abruptly. |
+| TwinDaggers | **c** | c | Agreed. A clean one-two flick. |
+| ChainScythe | **b** | b | Agreed. A whirr with a light chain rattle. a's clatter is denser and tires on repeat. |
+| WarFan | **b** | b | Agreed. A rib snap opening into a papery sweep. c clicks when spammed. |
+| Catalyst | **c** | a | agy: a wooden staff whoosh with a faint hum. b's hum is pitched and wears over hours. |
+| Censer | **a** | c | agy: heavy, with a dull bronze lid-and-chain clink. b clanks. |
+
+- **Measured:** the time from 20 dB under the peak to the peak, the fall after it, and the level at the cut. Unarmed rises in 25-31 ms and TwinDaggers in 45-50 ms; the rest in 75-100 ms.
+- **Overlap:** agy hears the Catalyst pick close to the Guandao reference, both a deep wooden-pole whoosh. Revisit if they blur in a fight.
+- **Timing, for Combat:** `Swing_<Weapon>` fires when the strike's active window opens. These peak 100 ms after they start, so either the window opens about 0.1 s before contact or the cue is played earlier. Raised on the board.
+- **Wiring, on upload:** `Swing_<Weapon>_Light` and `Swing_<Weapon>_Heavy` in `PresentationAssets.Audio` (Combat's named-cue hook, `outputs/combat-system-2026-12-07/CUE_NAMES.md`). A weapon with no id keeps the stock cue, so nothing goes silent.
+- **Upload:** held for the creator's yes.
+
+## 28. Dodge, jump, landing, the flask, guard and stance breaks, and the grave robbers' dig (12 Dec 2026)
+
+Silent or shared in the coverage audit, and asked for by styl-vfx (board, 20:26-20:36): the dodge, jump push-off and landing were silent; the flask had no sound; GuardBreak and StanceBreak shared the block sounds; the grave robbers' Dig marker had none.
+
+- **Generation:** flow `9kTjwlueu9uFfmlcwNsQ`, 3 takes each of 8 sounds, 39 credits. Prompts, durations and generation ids are under set `actions` in `scripts/process_auditions.py`. Raw files are in `raw/actions/`.
+- **Cut and level:** set `actions` writes `auditions/actions/` (one-shots: trimmed, high-passed, -18 to -27 LUFS momentary max, peaks at or under -3 dBTP).
+- **Blind test:** agy heard the 24 takes under shuffled names.
+
+| Sound | Pick | Measured pick | Length | Why the pick |
+|---|---|---|---|---|
+| Dodge_Player | **a** | b | 0.52 s | agy: the strongest sideways push and fullest cloth rush, and the most distinct from the jump. |
+| Jump_Player | **b** | a | 0.48 s | agy: one compact push into a light lift. a's gravel crunch tires over dozens of jumps; c double-taps. Measured, b's tail floor is 36 dB under its peak, the highest of the three. |
+| Land_Player | **c** | c | 0.52 s | Agreed. A two-boot thud. b has a metal clink that doesn't belong. |
+| HealDrink | **a** | a | 1.60 s | Agreed. A clear cork pop and two gulps. b's wet throat finish tires. |
+| HealLand | **b** | a | 1.12 s | agy: a warm shimmer that decays cleanly. c is a bright crystal arpeggio, too sparkly for the setting; a is faint and windy. |
+| GuardBreak | **c** | b | 0.87 s | agy: a heavy smash, a torn-metal shriek and a clear stagger. b's stagger is weak and reads as an ordinary parry. |
+| StanceBreak | **a** | b | 0.74 s | agy: a coarse skid into a weighty thud; b is the runner-up. c is close to a landing. a's thud comes at 0.46 s. |
+| GraveDig | **b** | b | 1.25 s | Agreed. A shovel bite at 30 ms, then a dirt toss with an easy decay. a scrapes brightly and its tail cuts. |
+
+- **Not measured:** attack position picked the earliest transient, which misses a sound that doesn't belong (a's crunch on the jump, b's clink on the landing), so agy's ear decides.
+- **Overlap:** agy hears the dodge and jump close; the picks above are the pair that differs most.
+- **Wiring, on upload:** `Dodge_Player`, `GuardBreak_<Actor>` and `StanceBreak_<Actor>` through Combat's named cues; jump, landing and the flask in their controllers; `GraveDig` on the robbers' Dig marker. Each keeps today's cue or silence until its id lands.
+- **Upload:** held for the creator's yes.
