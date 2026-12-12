@@ -797,7 +797,7 @@ do
 end
 
 -------------------------------------------------------------------------------------------------
--- 9. A wound reads by its damage type (styl-vfx coverage B3)
+-- 9. A wound reads by its damage type, a guarded blow by what it did to the guard (styl-vfx coverage B3-B4)
 -------------------------------------------------------------------------------------------------
 do
 	local V3 = require("@lune/roblox").Vector3
@@ -812,14 +812,16 @@ do
 	local stub = { AsurasPath = { Shared = {
 		PresentationAssets = { Textures = { Smoke = "rbxassetid://1" } },
 		EffectsPreference = { reduced = function() return reducedNow end } } } }
-	local Wounds = Scene.load("src/client/Controllers/Wounds.luau", {
+	local kicks: { number } = {}
+	local Contact = Scene.load("src/client/Controllers/ContactFx.luau", {
 		game = { GetService = function() return stub end },
-		script = { Parent = { CombatSurfaces = { stain = function() table.insert(calls, "stain") end } } },
+		script = { Parent = { CombatSurfaces = { stain = function() table.insert(calls, "stain") end },
+			GroundFx = { kick = function(_, at, strength) table.insert(calls, "kick"); table.insert(kicks, at.Y); table.insert(kicks, strength) end } } },
 		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end }; table.insert(made, e); return e end },
 	})
 	local function run(kind: string?)
 		table.clear(calls); emitted = 0; table.clear(made)
-		Wounds.at(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
+		Contact.wound(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
 		return table.concat(calls, ",")
 	end
 	check("a cut keeps the blood spray and stain", run("Slash") == "blood")
@@ -829,14 +831,26 @@ do
 		and made[1].LightEmission == 0 and made[1].LightInfluence == 1)
 	reducedNow = true
 	run("Blunt")
-	check("reduced effects thins the blunt puff", emitted == 2)
+	check("reduced effects thins the blunt puff", emitted == 3)
 	for id, w in Weapons.Weapons do
 		for _, move in (w :: any).Moves or {} do
 			check(id .. " " .. tostring(move.Id) .. " has a damage type the wound reads",
 				move.DamageType == "Blunt" or move.DamageType == "Slash" or move.DamageType == "Pierce")
 		end
 	end
-	check("Wounds is mapped in the project", fs.readFile("default.project.json"):find('"Wounds"', 1, true) ~= nil)
+	local function guard(kind: string, defender: any?)
+		table.clear(calls); emitted = 0; table.clear(made)
+		Contact.guard(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, defender)
+		return table.concat(calls, ",")
+	end
+	reducedNow = false
+	local root = { Position = V3.new(0, 3, 0), FindFirstAncestorWhichIsA = function() return "model" end }
+	check("a block sparks off the guard", guard("Block", root) == "burst12" and #made == 0)
+	check("a guard break tears sparks and a steel puff through", guard("GuardBreak", root) == "burst30" and emitted == 4)
+	check("a stance break also knocks the defender's footing", guard("StanceBreak", root) == "burst22,kick" and emitted == 6
+		and kicks[1] == 0 and kicks[2] > 2)
+	check("three guarded reads differ", guard("Block") ~= guard("GuardBreak") and guard("GuardBreak") ~= guard("StanceBreak"))
+	check("ContactFx is mapped in the project", fs.readFile("default.project.json"):find('"ContactFx"', 1, true) ~= nil)
 end
 
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
