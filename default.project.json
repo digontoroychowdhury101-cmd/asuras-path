@@ -1463,6 +1463,9 @@
             "Footsteps": {
               "$path": "src/client/Controllers/Footsteps.luau"
             },
+            "GroundFx": {
+              "$path": "src/client/Controllers/GroundFx.luau"
+            },
             "CombatFeedback": {
               "$path": "src/client/Controllers/CombatFeedback.luau"
             },
