@@ -1664,182 +1664,182 @@
       "name": "AzureWyrm_P1_AzureTail",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93511056543822"
+        "AnimationId": "rbxassetid://126063953502364"
       }
     },
     {
       "name": "AzureWyrm_P1_Death",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://96910174670433"
+        "AnimationId": "rbxassetid://139296050133801"
       }
     },
     {
       "name": "AzureWyrm_P1_DeathblowVictim",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://123169432154973"
+        "AnimationId": "rbxassetid://96182792376279"
       }
     },
     {
       "name": "AzureWyrm_P1_DescendingThunder",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://90366790717371"
+        "AnimationId": "rbxassetid://93489354604138"
       }
     },
     {
       "name": "AzureWyrm_P1_FlyBankLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://93977727668788"
+        "AnimationId": "rbxassetid://135227391379520"
       }
     },
     {
       "name": "AzureWyrm_P1_FlyBankRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://135483598371170"
+        "AnimationId": "rbxassetid://114052937978002"
       }
     },
     {
       "name": "AzureWyrm_P1_FlyForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://102716006077586"
+        "AnimationId": "rbxassetid://70406787289915"
       }
     },
     {
       "name": "AzureWyrm_P1_Glide",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://111321839093802"
+        "AnimationId": "rbxassetid://72336042815571"
       }
     },
     {
       "name": "AzureWyrm_P1_GlideBankLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://95522576082280"
+        "AnimationId": "rbxassetid://83198248420461"
       }
     },
     {
       "name": "AzureWyrm_P1_GlideBankRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://77319944261326"
+        "AnimationId": "rbxassetid://103406419408980"
       }
     },
     {
       "name": "AzureWyrm_P1_HeavenlyBreathRun",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://106028072725038"
+        "AnimationId": "rbxassetid://95480610520091"
       }
     },
     {
       "name": "AzureWyrm_P1_HitLightBack",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://82138179084849"
+        "AnimationId": "rbxassetid://122492218074315"
       }
     },
     {
       "name": "AzureWyrm_P1_HitLightFront",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://138253107440368"
+        "AnimationId": "rbxassetid://72545651291297"
       }
     },
     {
       "name": "AzureWyrm_P1_HitLightLeft",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://98555535436354"
+        "AnimationId": "rbxassetid://129761929677812"
       }
     },
     {
       "name": "AzureWyrm_P1_HitLightRight",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://111236649871875"
+        "AnimationId": "rbxassetid://131862692442004"
       }
     },
     {
       "name": "AzureWyrm_P1_Hover",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://75336367974158"
+        "AnimationId": "rbxassetid://108678122124545"
       }
     },
     {
       "name": "AzureWyrm_P1_Idle",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://103358070526862"
+        "AnimationId": "rbxassetid://97517768064048"
       }
     },
     {
       "name": "AzureWyrm_P1_Land",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://100776925199216"
+        "AnimationId": "rbxassetid://83901139176531"
       }
     },
     {
       "name": "AzureWyrm_P1_Orbit",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://133480114724703"
+        "AnimationId": "rbxassetid://73328220363032"
       }
     },
     {
       "name": "AzureWyrm_P1_PostureBreak",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://106129234617211"
+        "AnimationId": "rbxassetid://99391690504899"
       }
     },
     {
       "name": "AzureWyrm_P1_RunForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://105480924080723"
+        "AnimationId": "rbxassetid://140367075104704"
       }
     },
     {
       "name": "AzureWyrm_P1_StormVanish",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://136846801486985"
+        "AnimationId": "rbxassetid://73279885358203"
       }
     },
     {
       "name": "AzureWyrm_P1_Strike",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://131874315802356"
+        "AnimationId": "rbxassetid://84272232313110"
       }
     },
     {
       "name": "AzureWyrm_P1_Takeoff",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://100358241925113"
+        "AnimationId": "rbxassetid://111341228089506"
       }
     },
     {
       "name": "AzureWyrm_P1_WalkForward",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://98861236225918"
+        "AnimationId": "rbxassetid://139337918573627"
       }
     },
     {
       "name": "AzureWyrm_P1_WingSweep",
       "className": "Animation",
       "properties": {
-        "AnimationId": "rbxassetid://124124798374927"
+        "AnimationId": "rbxassetid://90459382792424"
       }
     }
   ]

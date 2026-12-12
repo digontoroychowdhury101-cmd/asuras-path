@@ -89,15 +89,17 @@ local Catalog = {
 	Wyrm = {
 		-- Recovery 2.5 (Combat Systems, TIMING_CONTRACT 5.6, row 17 of the Placidusax study): after the dive he holds its heading
 		-- and can be hit for 2.5 s from the strike; tunable to 3.0 after a Studio fight.
+		-- Crouch (orchestrator, 11 Dec 2026): seconds he gathers on the ground before a ground-to-air move leaves it, inside the
+		-- move's own window, so the telegraph and the hit keep their times; Skarn only, absent (0) for every other boss.
 		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8,
-			Element = "Thunder", Recovery = 2.5 }),
+			Element = "Thunder", Recovery = 2.5, Crouch = 0.35 }),
 		-- radius 34: at scale 5.8 the tail tip lies about 35 studs behind the root, so the swipe hurts where it is seen
 		move("AzureTail", "Tail", 34, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),
 		move("WingSweep", "PerilousSweep", 45, 24, 1.15, { Arc = 120, Height = 8, Gust = 40, Element = "Thunder" }),
 		move("DescendingThunder", "Leap", 10, 16, 1.2, { Count = 7, Interval = 0.24, Height = 10, Element = "Thunder" }),
-		move("StormVanish", "Leap", 180, 0, 1.5, { Duration = 1.2, OrbitHeight = 52, Element = "Thunder" }),
+		move("StormVanish", "Leap", 180, 0, 1.5, { Duration = 1.2, OrbitHeight = 52, Element = "Thunder", Crouch = 0.35 }),
 		move("HeavenlyBreathRun", "Breath", 180, 36, 2, { Motion = "Aerial", AerialHeight = 0, OrbitHeight = 30,
-			Arc = 100, Duration = 3, HalfWidth = 7, Height = 10, Element = "Thunder" }),
+			Arc = 100, Duration = 3, HalfWidth = 7, Height = 10, Element = "Thunder", Crouch = 0.35 }),
 	},
 }
 return Catalog
