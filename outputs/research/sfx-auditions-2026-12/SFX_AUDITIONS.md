@@ -923,4 +923,26 @@ Drust fights in BambooPass on a Pillar court. CampaignTerrain puts rock under le
 - **Pick:** `DrustPaw` = `auditions/drustpaw/steps/Drust_PawStone_a_s1.ogg`, 0.50 s, one step.
 - **Was:** stone b on measurement. It has the clearest thud-then-click attacks (22, 106 and 220 ms), but the ear hears those as a double step.
 - **Fallback:** snow a stays the fallback only if Drust's court turns out to be snow.
-- **Upload:** waits for the Drust locomotion batch, so the creator hears the steps on clips that have Footfall markers. That ask carries DrustPaw and CairnFootfall together.
+- **Upload:** done 12 Dec on the creator's yes, with CairnFootfall (Footfall c). DrustPaw is 98580104323164 and CairnFootfall 118350916034375, both Approved; ledger `assets/BOSS_STEP_SFX_UPLOADED.json`, commit 7170d521.
+
+## 26. The player's steps on dirt, grass, sand, mud, wood and water (12 Dec 2026)
+
+The creator, 12 Dec 20:00: "everything ... needs its unique sfx, foot crunching on the ground". Only stone and snow had steps of ours. Every other floor played Roblox's stock `Running` loop for the player, and nothing at all for guards.
+
+- **Generation:** flow `R8vGrGIgua61WFlycjGH`, 12 takes (2 per surface, about 4 s each), 96 credits. The wording is the same as for `steps_stone` and `steps_snow`, one surface each, at influence 0.3. Raw files are in `raw/ground_steps/`.
+- **Cut and level:** set `groundsteps` in `scripts/process_auditions.py` writes `auditions/groundsteps/`. Each step is levelled to the live stone and snow level (-28.8 LUFS momentary max, read from `auditions/metrics.json`), so walking from stone onto grass doesn't jump in level. Every take kept 5 to 10 clean steps.
+- **Blind test:** agy heard the twelve sheets under shuffled names, beside the live stone sheet.
+
+| Surface | Pick | Measured pick | Why the pick |
+|---|---|---|---|
+| Dirt | **a** | a | Agreed. b has heel-toe double hits and uneven crunch. |
+| Grass | **a** | b | agy: b is long broom-like swishes with little boot in them. a is tight and reads as grass and leaves, though a little light. |
+| Sand | **b** | a | agy hears wind hiss and rumble under a. Measured, a's floor sits 2 dB higher (-17 against -19 dB under the step peak). |
+| Mud | **a** | a | Agreed. b's suction pops stand out on fast repeats. |
+| Wood | **a** | b | agy: b is cavernous, with plank creaks on some steps. Measured, b's last 20 ms is only 53 dB under its peak against a's 81, so its reverb is cut off. |
+| Water | **a** | b | agy: b is sloshier, with plunge outliers and chopped tails. Measured, b's floor is 6 dB higher. |
+
+- **Loudness:** agy hears grass a slightly quieter and water a slightly hotter than stone, at the same measured level. If that holds in game, set it per key in `SfxCues.Step`, not in the files.
+- **Not measured:** consistency (step-to-step spread) picked b for grass, wood and water. It misses noise floors and cut tails, which the ear catches.
+- **Wiring, on upload:** one `StepRegions` row per surface from the uploaded sheet, and the materials in `SfxCues.stepKey` (Grass/LeafyGrass, Ground, Sand, Mud, Wood/WoodPlanks, Water). Any floor still unmapped keeps Roblox's default, so nothing goes silent. Footsteps also reads a part's `AsuraStepSurface` attribute first (canon-world's stilled lake floor is Glass with `AsuraStepSurface = "Water"`).
+- **Upload:** held for the creator's yes.

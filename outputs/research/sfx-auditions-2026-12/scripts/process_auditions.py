@@ -28,7 +28,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--libs", required=True)
 ap.add_argument("--raw", required=True)
 ap.add_argument("--out", required=True)
-ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw"),
+ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2", "wublink", "drust", "cairnsteps", "cairnrock", "bloodmoon", "skarnfx", "drustpaw", "groundsteps"),
                 help="combat: the 7 Dec set (out: auditions/); skarn: the 8 Dec Azure Wyrm set (out: auditions/skarn/); "
                      "skarn2: the 10 Dec Skarn_<Cue> set for the Wyrm chat's v2 clips (raw: raw/skarn_v2/, out: auditions/skarn2/); "
                      "wublink: Hester's (SovereignWu) blink, 10 Dec (raw: raw/wu_blink/, out: auditions/wublink/); "
@@ -37,7 +37,8 @@ ap.add_argument("--set", default="combat", choices=("combat", "skarn", "skarn2",
                      "cairnrock: Cairn's rock magic (SlabSweep, CairnMaul, HeaveStone), 10 Dec (raw: raw/cairn_rock/, out: auditions/cairnrock/); "
                      "bloodmoon: the Blood Moon domain cast for styl-vfx, 10 Dec (raw: raw/blood_moon/, out: auditions/bloodmoon/); "
                      "skarnfx: Skarn's storm effects for styl-vfx's WyrmEffects, 10 Dec (raw: raw/skarn_fx/, out: auditions/skarnfx/); "
-                     "drustpaw: Drust's paw on stone for his BambooPass court, 11 Dec (raw: raw/drust_paw/, out: auditions/drustpaw/)")
+                     "drustpaw: Drust's paw on stone for his BambooPass court, 11 Dec (raw: raw/drust_paw/, out: auditions/drustpaw/); "
+                     "groundsteps: the player's steps on dirt, grass, sand, mud, wood and water, 12 Dec, levelled to the combat set's stone and snow (raw: raw/ground_steps/, out: auditions/groundsteps/)")
 args = ap.parse_args()
 sys.path.insert(0, os.path.abspath(args.libs))
 import numpy as np, soundfile as sf, pyloudnorm as pn
@@ -64,6 +65,8 @@ elif args.set == "skarnfx":
     FLOW = "Gr52gCkoHdXfjcl6Kme1"  # generated 10 Dec 2026, 08:45 UTC
 elif args.set == "drustpaw":
     FLOW = "8EATtX8W7uJnrc0b7u2N"  # generated 11 Dec 2026, about 02:40 UTC
+elif args.set == "groundsteps":
+    FLOW = "R8vGrGIgua61WFlycjGH"  # generated 12 Dec 2026, 09:39 UTC
 SOUNDS = {
     "deflect": dict(cls="hit", label="Deflect pool", secs=1.0, infl=0.5, loop=False,
         prompt="Sword parry: a steel blade glances off another steel blade, sharp bright metallic ting with a short clean ring, close-mic, dry. No voices, no music.",
@@ -252,6 +255,26 @@ SOUNDS = {
         prompt="One heavy padded paw of a huge beast pressing down onto packed snow with a soft crunch, and its claws clicking on ice. Single footstep. No voice, no music.",
         takes={'a': 'btHP0EXh1X1y10Yik63O', 'b': 'hBvA9AEuXFtmUM4xOqa0', 'c': 'R0hN5QpnHbeVirxOOVKl', 'd': 's0hxAbPkLMMXez76y0Ne'}),
     # Orchestrator 11 Dec: Drust fights on rock (BambooPass, Pillar court), not snow; take a above is the fallback.
+    # The player's steps on the ground the overworld is mostly made of, 12 Dec 2026 (creator: "foot crunching on the ground").
+    # Same wording as steps_stone/steps_snow, one surface each; 2 takes at influence 0.3.
+    "Ground_Dirt": dict(set="groundsteps", cls="steps", label="Footsteps: dirt", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots walking on a dry packed dirt path with a little loose gravel, six evenly spaced steps, steady pace, close-mic, dry. No voices, no music.',
+        takes={'a': 'PGR1xLnAudBd0bCaxvaQ', 'b': 'qutc3XVyW33HDEqTLFjO'}),
+    "Ground_Grass": dict(set="groundsteps", cls="steps", label="Footsteps: grass", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots walking through short grass and dry fallen leaves on soft earth, soft swish and rustle on each step, six evenly spaced steps, steady pace, close-mic, dry. No voices, no music.',
+        takes={'a': 'T5Y9hHm9HzcSX9O5MdHE', 'b': 'frEoHiGwhHTUXJuLlvqV'}),
+    "Ground_Sand": dict(set="groundsteps", cls="steps", label="Footsteps: sand", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots walking on soft dry desert sand, a soft sinking crunch and hiss of sand on each step, six evenly spaced steps, steady pace, close-mic, dry. No wind, no voices, no music.',
+        takes={'a': 'rkM2tR6IdcU8sR0Cy44k', 'b': 'JmcpTmwwsSadphrKQpnf'}),
+    "Ground_Mud": dict(set="groundsteps", cls="steps", label="Footsteps: mud", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots walking through thick wet mud, a soft wet squelch and suck on each step, six evenly spaced steps, steady pace, close-mic, dry. No rain, no voices, no music.',
+        takes={'a': 'PVAAfg1CyQkIaLN7OVau', 'b': 'SCGA8ELvNKW3Q80onR60'}),
+    "Ground_Wood": dict(set="groundsteps", cls="steps", label="Footsteps: wood", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots walking on old hollow wooden bridge planks, a hollow knock with a slight creak on each step, six evenly spaced steps, steady pace, close-mic, dry. No water, no voices, no music.',
+        takes={'a': 'q2YN7GHv7iRIBUAA08wT', 'b': 'YyWIV3OBgg5IuhworI58'}),
+    "Ground_Water": dict(set="groundsteps", cls="steps", label="Footsteps: water", secs=4.0, infl=0.3, loop=False,
+        prompt='Footsteps of one person in leather boots wading through ankle-deep shallow water over stones, a short splash on each step, six evenly spaced steps, steady pace, close-mic. No rain, no voices, no music.',
+        takes={'a': 'XJgubPaEY8k9Ukrx5uSs', 'b': 'nQakxN7HMphoeMHsxq1q'}),
     "Drust_PawStone": dict(set="drustpaw", cls="steps", label="Drust_PawStone (SFX; padded paw on worn stone, dry claw click; Footfall marker)", secs=0.5, infl=0.3, loop=False,
         prompt="A single footstep of a huge heavy beast's padded paw set down on worn flat stone, deep low soft thud of weight first, then a short dry click of claws on the stone, one step only, close, no snow, no gravel, no sliding",
         takes={'a': '7t6LkmbylkUwsXa7rChR', 'b': 'mezj1wdWSjgoeBiFEZeK', 'c': '3anQAMhNf5oOPIrSZB6r', 'd': 'pKlOs0MUZ4cAsEmSGVXS'}),
@@ -1032,6 +1055,9 @@ def steady_bed(seconds=16.0, grain=2.5, xf=0.8):
 
 STEP_TAKES = [footstep_steps(sound, take) for sound, s in SOUNDS.items() if s["cls"] == "steps" for take in s["takes"]]
 STEP_LEVEL = step_level(STEP_TAKES)
+if args.set == "groundsteps":  # match the live StepsStone/StepsSnow, so stepping from stone onto grass does not jump in level
+    with open(os.path.join(OUT, "..", "metrics.json"), encoding="utf-8") as f:
+        STEP_LEVEL = min(STEP_LEVEL, json.load(f)["footstep_level"])
 for sound, s in SOUNDS.items():
     if s["cls"] in ("hit", "tele", "swell"):  # "swell" is a quiet one-shot class; only skarn2 lists sounds in it
         for take in s["takes"]:
