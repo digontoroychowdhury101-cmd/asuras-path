@@ -401,10 +401,13 @@ local function mark(cue: Cue, at: Vector3, forward: Vector3, radius: number, arc
 	-- pass 2 (orchestrator, 11 Dec): flat white circles are not effects. Same footprint and timing, in the eye's language:
 	-- the drawn edge is iron-grey crackle crawling round the rim, and the "where" line is a soft scorch the eye's light shows.
 	if thunder then
-		for i, s in f.Draw do
-			s.Beam.Texture, s.Beam.TextureMode, s.Beam.TextureLength, s.Beam.TextureSpeed = TEX.Bolt[1 + i % 3], Enum.TextureMode.Wrap, 9, 2
-			s.Beam.Color, s.Beam.Brightness = ColorSequence.new(HOT, IRON), 2
-			s.Beam.Width0, s.Beam.Width1 = s.Beam.Width0 * 2, s.Beam.Width1 * 2
+		-- pass 3 (agy, 12 Dec 22:0x): the bolt-textured edge still read as a crisp vector ring on film. The drawn edge is now
+		-- a feathered band of light on the stone (the glow texture's falloff, six times as wide, dimmer); the crackle stays
+		-- in the crawling arcs (f.Arcs), so the "when" still burns in without a hard line.
+		for _, s in f.Draw do
+			s.Beam.Texture, s.Beam.TextureMode = TEX.Glow, Enum.TextureMode.Stretch
+			s.Beam.Color, s.Beam.Brightness = ColorSequence.new(HOT, IRON), 1.2
+			s.Beam.Width0, s.Beam.Width1 = s.Beam.Width0 * 6, s.Beam.Width1 * 6
 		end
 		for _, s in f.Dim do
 			s.Beam.Color, s.Beam.Brightness = ColorSequence.new(SCORCH), 1
