@@ -780,6 +780,20 @@ do
 	end
 	check("the twin daggers and the catalyst have their own colours", table.find(keys, "TwinDaggers") ~= nil and table.find(keys, "Catalyst") ~= nil)
 	check("a weapon with no key falls back to the default colour", string.find(trails, "or DEFAULT_COLOR", 1, true) ~= nil)
+	for _, family in { "Unarmed", "Jian", "Dao", "Guandao", "Odachi", "TwinDaggers", "ChainScythe", "WarFan", "Catalyst",
+		"PrayerOfTheDefiled", "CalamityBoneCleaver", "HeavenPiercingGuandao", "IronBullMaul" } do
+		check("weapon family " .. family .. " has its own trail colour", table.find(keys, family) ~= nil)
+	end
+	local widths = string.match(trails, "local WIDTHS: [^=]+= (%b{})")
+	local w = {}
+	for key, value in string.gmatch(widths or "", "([%w_]+)=([%d%.]+)") do
+		check("trail width key " .. key .. " is a weapon id", Weapons.Weapons[key] ~= nil)
+		w[key] = tonumber(value)
+	end
+	check("fists and daggers draw thinner than the default, polearms and great blades broader",
+		w.Unarmed < 0.3 and w.TwinDaggers < 0.3 and w.Guandao > 0.3 and w.IronBullMaul > 0.3 and w.CalamityBoneCleaver > 0.3)
+	check("the Jian keeps the default width its presentation suite pins", w.Jian == nil)
+	check("both trail paths read the family width", select(2, string.gsub(trails, "else WIDTHS%[", "")) == 2)
 end
 
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
