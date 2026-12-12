@@ -14,7 +14,9 @@ Nothing is uploaded, the registry is unchanged, and nothing was saved to Roblox.
   - `tile_masonry_texels.jpg`: the dense live atlases are tiny islands (20% and 29% of the sheet). Inside them the re-bake has no holes, so its black crosses are gutters. The re-bake has about half the live per-texel variation (luma std 7.2 to 3.1, 17.2 to 8.8).
   - `tile_masonry_live_vs_rebake.jpg`: live Color against re-bake Color, both with the live Normal and Roughness, at 15 and 7.5 studs. The islands read as flat colour per face at game distance, so the lost variation does not show. What shows is the brightness fix (Masonry luma 24 to 49, Tile 22 to 29). The Tile re-bake runs about 15% bluer than live, which is faint at these distances.
 - Re-baked: all of DarkStone (11), Tile (13), Masonry (16), Ivy (7) and the 4 direct-mode Moss atlases. That is 51 of the 114.
-- The other 63 (Cloth 1, Gold 10, Lacquer 10, Lantern 9, MapleDeep 10, Soffit 15, Moss project 8) go through the same script in heavy slot rebakeD-1933. They need their own check before the upload question.
+- The other 63 (Cloth 1, Gold 10, Lacquer 10, Lantern 9, MapleDeep 10, Soffit 15, Moss project 8) were re-baked in heavy slot rebakeD-1933, none refused. All 114 are now done.
+  - `rebake_other_families.jpg`: the largest atlas of each family.
+  - `lacquer_gold_live_vs_rebake.jpg`: Lacquer36_01 and Gold20_01 against their live maps, downloaded and converted to sRGB. The hue holds. Live converted to sRGB averages (75, 30, 23) and (129, 99, 62); the re-bakes average (80, 32, 24) and (144, 112, 66). The lacquer's deep red-brown is the model's own colour, not a fault of the fix. Accepted.
 - Upload route for the 114 temple Colors (orchestrator ruling): Open Cloud `assetType` Image. The returned id works directly as a ColorMap. Send one image as a trial inside the batch the creator approves.
 
 ## Tree
@@ -40,8 +42,7 @@ Nothing is uploaded, the registry is unchanged, and nothing was saved to Roblox.
 
 ## Next
 
-1. The rebakeD result, with a check of Lacquer and Gold against their live maps.
-2. The one-sitting upload question for the creator: 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
-3. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
+1. The one-sitting upload question for the creator (sent to the orchestrator, 12 Dec): 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
+2. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
 
 The trunk below the fork and the twig form are separate model jobs.
