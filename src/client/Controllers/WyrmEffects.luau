@@ -979,14 +979,22 @@ local function mouthGlow(cue: Cue, entity: Actor?, track: Track)
 end
 
 -- A burst of rain-dark cloud (the arrival and the departure).
+-- pass 3 (agy, 12 Dec: "timid scale", "a small static grey ball"): twice the volume, thrown wide and lopsided so it boils
+-- off to one side and climbs, and a pale self-lit core (as the gathering storm's) that gives the mass an edge at night.
 local function stormCloud(root: Part, n: number)
-	root.Size = Vector3.new(14, 10, 14)
+	root.Size = Vector3.new(30, 16, 30)
 	burst(emitter(root, {
 		Texture = TEX.Smoke, Color = ColorSequence.new(CLOUD, ASH), LightInfluence = 0.5, LightEmission = 0.05,
-		Size = seq({ { 0, 5 }, { 1, 16 } }), Transparency = seq({ { 0, 0.85 }, { 0.3, 0.4 }, { 1, 1 } }),
-		Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(14, 24), SpreadAngle = Vector2.new(40, 40),
-		Acceleration = Vector3.new(2, 12, 0), Drag = 1.5, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40),
+		Size = seq({ { 0, 10 }, { 0.4, 26 }, { 1, 34 } }), Transparency = seq({ { 0, 0.85 }, { 0.25, 0.35 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(16, 30), SpreadAngle = Vector2.new(70, 35),
+		Acceleration = Vector3.new(7, 16, 3), Drag = 1.2, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-35, 35),
 	}), n)
+	burst(emitter(root, {
+		Texture = TEX.Smoke, Color = ColorSequence.new(IRON, ASH), LightEmission = 0.35, LightInfluence = 0.3,
+		Size = seq({ { 0, 6 }, { 1, 20 } }), Transparency = seq({ { 0, 1 }, { 0.2, 0.62 }, { 1, 1 } }),
+		Lifetime = NumberRange.new(0.9, 1.5), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(50, 25),
+		Acceleration = Vector3.new(4, 20, 0), Drag = 1.5, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-25, 25),
+	}), math.ceil(n / 2))
 end
 
 -- row 16: a storm gathers over the warned re-entry point from the warn cue until he drops out of it: a thickening
@@ -1187,7 +1195,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		-- he drops out of the storm as lightning: one bolt, a ring and grit off the stone, the cloud tearing open
 		local root = group(cue, "WyrmArrival", at, cue.Time + 1.4, trackArea)
 		if not root then return end
-		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 24)
+		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 4, 0.26)
 		local ring = shockArcs(root, at, 18, math.floor(at.Z))
 		local ground = spray(root, at, 22, math.floor(at.X))
@@ -1206,7 +1214,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local from = Vector3.new(origin.X, d.oy, origin.Z)
 		local root = group(cue, "WyrmDeparture", from, d.impact, trackArea)
 		if not root then return end
-		stormCloud(root, 24)
+		stormCloud(root, 40)
 		local crackle = sparks(root, { Speed = NumberRange.new(8, 18), Lifetime = NumberRange.new(0.15, 0.3) })
 		local model = entity and entity.Model
 		if not model then return end
