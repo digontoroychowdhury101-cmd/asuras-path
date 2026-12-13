@@ -1047,6 +1047,12 @@
         },
         "AsuraWeapon_Jian": {
           "$path": "assets/models/AsuraWeapon_Jian.rbxmx"
+        },
+        "AsuraWeapon_TollPole": {
+          "$path": "assets/models/AsuraWeapon_TollPole.rbxmx"
+        },
+        "AsuraWeapon_GraveRobberPickStaff": {
+          "$path": "assets/models/AsuraWeapon_GraveRobberPickStaff.rbxmx"
         }
       },
       "AsuraLobbyKit": {
