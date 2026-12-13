@@ -15,8 +15,12 @@ local ContactFx = {}
 
 local BLOOD = Color3.fromRGB(118, 8, 17)
 local DUST = ColorSequence.new(Color3.fromRGB(176, 160, 136))
-local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 3.4) })
-local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.4), NumberSequenceKeypoint.new(1, 1) })
+-- film D (agy, 13 Dec, 4.5/10): hits still read as flecks at fight distance; 2.5x the volume, more opaque, twice the puffs
+local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 8) })
+local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+-- the instant of contact: a small hot core for about a tenth of a second, a spark-sized point, never a screen flash
+local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 3.2) })
+local coreFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 -- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
 local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
 
@@ -31,7 +35,14 @@ local function puff(carrier: Instance, color: ColorSequence, count: number, spre
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
-	e:Emit(if Comfort.reduced() then math.ceil(count / 2) else count)
+	local reduced = Comfort.reduced()
+	e:Emit(if reduced then count else count * 2)
+	local core = Instance.new("ParticleEmitter")
+	core.Name, core.Texture, core.Enabled, core.Rate, core.Speed = "ContactCore", Assets.Textures.Smoke, false, 0, NumberRange.new(0)
+	core.Size, core.Transparency, core.Lifetime, core.LockedToPart = coreSize, coreFade, NumberRange.new(0.08, 0.12), true
+	core.Color, core.LightEmission, core.LightInfluence = ColorSequence.new(Color3.fromRGB(255, 236, 214), color.Keypoints[1].Value), 0.7, 0
+	core.Parent = carrier
+	core:Emit(if reduced then 1 else 2)
 end
 
 -- `vfx` is the CombatVfx instance; `damageType` the move's WeaponSchema DamageType (nil draws a cut).
