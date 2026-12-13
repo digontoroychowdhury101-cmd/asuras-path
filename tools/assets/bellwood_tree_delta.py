@@ -12,7 +12,8 @@ DEFAULT_REGISTRY = Path(__file__).resolve().parents[2] / "src/shared/LandmarkKit
 BARK_ROLES = {"Roots", "BarkTwigs"}
 TREE_ROLES = BARK_ROLES | {"Crown", "CrownShoots"}
 TRIANGLE_LIMIT = 18000
-PART_PATTERN = rf"{KIT}__(?P<label>[A-Za-z]+)(?P<sector>[0-9]{{2,3}})_[0-9]{{2,}}_Part[0-9]{{2,}}"
+# v22 packs add a tier letter (R root, M mid, F far) between the role and the sector (RootsR02), and a split letter on the index (_03a_).
+PART_PATTERN = rf"{KIT}__(?P<label>[A-Za-z]+?)(?P<tier>[RMF]?)(?P<sector>[0-9]{{2,3}})_[0-9]{{2,}}[a-z]*_Part[0-9]{{2,}}"
 PART_NAME = re.compile(PART_PATTERN)
 REGISTRY_KEY = re.compile(rf"""\[\s*(["'])(?P<name>{PART_PATTERN})\1\s*\]\s*=""")
 

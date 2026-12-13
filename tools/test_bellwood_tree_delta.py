@@ -102,6 +102,15 @@ def test_both_violations(folder):
     assert name in stderr and "18002" in stderr and "18000" in stderr, stderr
 
 
+def test_tier_letters(folder):
+    parts = dict.fromkeys(map(part, ("RootsR02", "BarkTwigsR03", "BarkTwigsF20", "CrownM07", "CrownShootsF11")), 900)
+    parts[part("CrownShootsExtraF08")] = 100
+    parts["Bellwood_ColossalTemple__CrownF54_01a_Part02"] = parts["Bellwood_ColossalTemple__CrownR36_01aab_Part01"] = 900
+    delta, _, _ = run_cli(folder, manifest_for(parts), expected_exit=1)
+    assert delta["foreign"] == [part("CrownShootsExtraF08")], delta
+    assert delta["replaces"] == [part("BarkTwigsR03"), part("RootsR02")], delta
+
+
 def test_parse_errors(folder):
     assert "error:" in run_cli(folder, "{", expected_exit=2)
     assert "error:" in run_cli(folder, manifest_for({part("Roots02"): "900"}), expected_exit=2)
@@ -109,7 +118,7 @@ def test_parse_errors(folder):
 
 def main():
     tests = (test_tree_delta, test_single_piece_fallback, test_foreign_parts,
-             test_triangle_limit, test_both_violations, test_parse_errors)
+             test_triangle_limit, test_both_violations, test_tier_letters, test_parse_errors)
     for test in tests:
         try:
             with TemporaryDirectory() as folder:
