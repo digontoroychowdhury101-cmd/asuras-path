@@ -199,6 +199,9 @@ window: `tools/qa/StartAreaCensus.luau`, with figures on `work/STATUS_BOARD.md` 
   - Render CPU stayed at 5.5 ms. The cost is the stream-in, not drawing.
   - Pre-streaming does not fix it (13 Dec, 19:03). Bellwood's pivot is about 2,050 studs from the glade, but its terrain box reaches x -3360, so the model enters the 1,024-stud radius from its near edge. A request around its pivot at arrival still left all 2,466 parts to arrive mid-walk. The PreStream change was dropped.
   - The fix belongs to LandmarkWorld: stream Bellwood Persistent (sent once at join, behind the title), as GothicCitadel does for its castle body. Posted to the bellwood lane on 13 Dec.
+  - **Measured and accepted** (13 Dec 20:06, `runs/1p-studio-2026-12-13-bellwood-streaming.md`). With Persistent, the walk's worst frame is 45 ms, and the three far views hold 60 fps with unchanged triangles.
+  - **Known cost:** about 125 MB more client memory for the whole game, for 2,466 Bellwood parts. Revisit when mobile work resumes.
+  - **Join time is not measured:** in Studio the player joins before the world builds.
 
 ## 1. Method
 
