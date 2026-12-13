@@ -1050,3 +1050,11 @@ The creator said "Yes, lift 95", relayed by the orchestrator: one 2048 colour ma
 - Swapped on all 16 SurfaceAppearances of `AsuraBoss_AzureWyrm_P1`; the old colour id **105237148039804** is used nowhere else. Normal, roughness and metalness unchanged.
 - Saved to Development **v661** after DuplicateSiblingScan and PreSaveAssetCheck passed. Never published.
 - Revert: run `work/wyrm_anim/skin31/swap.luau` in Edit with FROM 110957056270301 and TO 105237148039804, then the pre-save checks and a save.
+
+## Azure Wyrm skin colour: lift 70 (13 December 2026)
+
+Lift 95 read slightly chalky by day and at his court (agy, blind), and the original map sank into the rock, so the creator chose the middle: "Yes, upload" to the lift-70 colour map (dark scales' median 49 to 70 sRGB, same method as lift 95).
+- Uploaded as Image **72154776703061** (operation bfff6b35-ddd0-40f6-8790-ba417ea75032, Approved at upload).
+- Swapped on all 16 SurfaceAppearances of `AsuraBoss_AzureWyrm_P1`, replacing lift 95 (**110957056270301**). The original **105237148039804** is kept for a revert.
+- Saved to Development **v664** after DuplicateSiblingScan and PreSaveAssetCheck passed. Never published.
+- Revert to either older map: run `work/wyrm_anim/skin31/swap.luau` in Edit with FROM 72154776703061 and TO the older id, then the pre-save checks and a save.
