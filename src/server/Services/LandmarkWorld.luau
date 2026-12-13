@@ -659,15 +659,42 @@ end
 -- The level runs sit on a rock footing from below the deep dish. Low steps join the passage and the two stair toes. With approach A
 -- (only when every causeway bay stands, see World.causeways), the fill drops under each bay so its footing beds in the rock and the
 -- water shows around it; the run is cut at each bay's ends, so the dry fill meets every deck and a missing bay never leaves a trench.
+-- How far under the water the approach fill tops out inside Shen's arena (water 150.5, so the top is 148, a voxel boundary: the
+-- 148-152 layer that holds the surface stays all water, as under the Straight and Broken causeway bays, Fill -2.5).
+World.ArenaDrown = 2.5
 function World.colossalApproach(lm: any, frame: CFrame, A: any?): { any }
 	local paths = World.approachPaths(lm, frame)
 	local stretches = World.approachStretches(lm, A)
 	local floor, water = World.Layout.basinLevels(lm)
 	local bed = floor - lm.Basin.Deep - 3
 	local out = {}
+	-- Grandmaster Shen's lake trial (creator 12 Dec: "both shen and the player fight on top of the water"): where a run crosses the
+	-- arena box (world axes, grown by half the run's width) its fill tops out World.ArenaDrown under the water, so the stilled floor
+	-- is the only surface there in the fight. Outside the box the walk keeps its dry top.
+	local arena = lm.Basin.ShenLake and World.Layout.shenLake(lm).Arena
+	local function crossing(a: Vector3, b: Vector3, width: number): (number?, number?)
+		local t0, t1 = 0, 1
+		for _, ax in { "X", "Z" } do
+			local d, h = (b :: any)[ax] - (a :: any)[ax], arena.Size[ax] / 2 + width / 2
+			local lo, hi = arena.Center[ax] - h - (a :: any)[ax], arena.Center[ax] + h - (a :: any)[ax]
+			if math.abs(d) < 1e-9 then
+				if lo > 0 or hi < 0 then return nil, nil end
+			else
+				t0, t1 = math.max(t0, math.min(lo / d, hi / d)), math.min(t1, math.max(lo / d, hi / d))
+			end
+		end
+		if t0 < t1 then return t0, t1 end
+		return nil, nil
+	end
 	local function path(a: Vector3, b: Vector3, width: number, kit: { { number } })
 		local flat = (b - a) * Vector3.new(1, 0, 1)
 		local length = flat.Magnitude
+		local t0, t1
+		if arena then t0, t1 = crossing(a, b, width) end
+		if t0 and t1 then
+			kit = table.clone(kit)
+			table.insert(kit, { t0 * length, t1 * length, water - World.ArenaDrown, width })
+		end
 		local cuts = { 0, length }
 		for _, k in kit do
 			for _, run in { k[1], k[2] } do
