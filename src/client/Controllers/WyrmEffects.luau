@@ -327,17 +327,18 @@ local function footprint(root: Part, at: Vector3, forward: Vector3, radius: numb
 		table.insert(f.Arcs, strip(root, "Crawl", TEX.Bolt[1 + i % 3], HOT, { FaceCamera = false, Brightness = 3,
 			TextureMode = Enum.TextureMode.Wrap, TextureLength = 6, TextureSpeed = 3 }))
 	end
-	-- the rim's glow: soft motes along the edge, so it breathes and never reads as a solid ring
-	local motes = math.clamp(math.floor(radius * arc / 9), 6, 18)
+	-- the rim's glow: soft motes along the edge, so it breathes and never reads as a solid ring. Film D (agy, 13 Dec): small
+	-- evenly spaced motes read as beads on a vector ring; fewer, far larger and fainter, at uneven spacing, they blur to haze
+	local motes = math.clamp(math.floor(radius * arc / 14), 5, 12)
 	for i = 0, motes - 1 do
-		local a = a0 + arc * (i + 0.5) / motes
+		local a = a0 + arc * (i + 0.5 + (f.Random:NextNumber() - 0.5) * 0.7) / motes
 		local spot = Instance.new("Attachment")
 		spot.Parent = root
 		spot.WorldPosition = f.At + Vector3.new(math.cos(a), 0, math.sin(a)) * radius
 		table.insert(f.Rim, emitter(spot, {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 1, Brightness = 1.5,
-			Size = seq({ { 0, line * 5 }, { 1, line * 10 } }), Transparency = seq({ { 0, 1 }, { 0.3, 0.82 }, { 1, 1 } }),
-			Lifetime = NumberRange.new(0.4, 0.7), Speed = NumberRange.new(0.5, 1.5), SpreadAngle = Vector2.new(180, 180),
+			Size = seq({ { 0, line * 14 }, { 1, line * 26 } }), Transparency = seq({ { 0, 1 }, { 0.35, 0.9 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(0.5, 2), SpreadAngle = Vector2.new(180, 180),
 			Acceleration = Vector3.new(0, 1, 0),
 		}))
 	end
