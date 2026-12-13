@@ -1290,7 +1290,9 @@ function World.build(folders: { [string]: Instance }, waitReady: (string) -> boo
 			local warm = if Kit.warm then Kit.warm(World.warmList(lm)) else nil
 			local model = Instance.new("Model")
 			model.Name = "Landmark_" .. id
-			model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- never a face without its crown
+			-- Atomic: never a face without its crown. Bellwood is Persistent (perf-lag, 13 Dec): as one Atomic block its 2,466 parts
+			-- arrived mid-walk through the glade (127 ms + 51 ms frames); Persistent costs about 125 MB of client memory.
+			model.ModelStreamingMode = if id == "Bellwood" then Enum.ModelStreamingMode.Persistent else Enum.ModelStreamingMode.Atomic
 			model:SetAttribute("AsuraLandmark", id)
 			local base, placed = World.frame(lm), 0
 			for _, piece in lm.Pieces do

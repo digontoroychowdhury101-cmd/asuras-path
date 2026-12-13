@@ -783,6 +783,7 @@ do
 	local lm = forest:FindFirstChild("Landmark_Bellwood")
 	local footW = W2.frame(bw) * CFrame.new(bw.Pieces.Face.Foot.X, bw.Pieces.Face.Foot.Y, bw.Pieces.Face.Foot.Z)
 	check("build places every piece in the region folder", lm ~= nil and lm:FindFirstChild("Bellwood_GiantFace") and lm:FindFirstChild("Bellwood_GiantCrown"))
+	check("Bellwood streams Persistent (no 2,466-part block arriving mid-walk)", lm ~= nil and lm.ModelStreamingMode == Enum.ModelStreamingMode.Persistent)
 	check("pieces sit at origin * yaw * Foot", placedAt.Bellwood_GiantFace and (placedAt.Bellwood_GiantFace.Position - footW.Position).Magnitude < 1e-3)
 	-- mac-90: the Sunken Temple hall stands in the lake, its front (model +Z) toward the passage exit, in the right half of the exit view.
 	local T = bw.Basin.Temple
@@ -1330,6 +1331,7 @@ do
 			ws.Terrain:Inside("Landmark_AmberfallBridge", spec.TerrainBox, true)
 			and ws.Terrain:Inside("Landmark_AmberfallMonastery", LL.Landmarks.AmberfallMonastery.TerrainBox, true))
 		local br = ravine:FindFirstChild("Landmark_AmberfallBridge")
+		check("other landmarks stay Atomic (Amberfall Bridge)", br ~= nil and br.ModelStreamingMode == Enum.ModelStreamingMode.Atomic)
 		local gorge = br and br:FindFirstChild("GorgeFx")
 		local monk = LL.Landmarks.AmberfallMonastery -- the monastery shares the ravine, so its seats count in the same pass
 		check("broken bridge: places, writes every terrain seat, and hangs the gorge mist and leaves", br ~= nil
