@@ -108,9 +108,8 @@ The weapon itself, and all its moves and numbers, stay earned in play.
 
 Each weapon gets its own aspect line in the same five slots, so a player who loves one weapon can dress it fully.
 
-**Creator decision needed.** "Aspects unlocked with paid robux" is built here as cosmetic aspects. If you meant power (damage,
-moves or the weapon itself behind Robux), that reverses GEN-27 and makes the game pay-to-win. Roblox also requires odds disclosure,
-and a PolicyService check, for anything random. Say which you want before any product is created.
+**Creator decision (13 Dec 2026): looks only.** Robux unlocks change how a weapon looks and sounds (aura, trail, runes,
+finisher effect, finish), never its damage, moves or availability. GEN-27 stands. Nothing random is sold.
 
 ## 4. What is built and what is next
 
