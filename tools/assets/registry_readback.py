@@ -31,7 +31,7 @@ from pathlib import Path
 STUDIO = os.environ.get("ASURA_CLOUD_STUDIO", "3a8c18c2-dd52-4834-89ac-3469ff0a5138")  # cloud window id changes per launch
 MAPS = ("ColorMap", "NormalMap", "RoughnessMap", "MetalnessMap")
 # Importer-shaped kits read by region(): manifest at assets/source/overworld/upload/<kit>/upload_manifest.json.
-REGION_KITS = ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts", "bellwood_ext")
+REGION_KITS = ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts", "bellwood_ext", "aqueduct")
 SPLIT_KEY = re.compile(r"(.+)__p\d+")  # region ledger key stem for one part of a split piece: <Piece>__pN
 REGION_NOTE = ("Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and "
                "foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).")
@@ -167,6 +167,13 @@ def _manifest_subs(kit, piece, key, errs):
     return listed[piece]["sub_meshes"]
 
 
+def _shared_maps(kit, piece):
+    """{sub: maps} for a mesh-only upload: a material's already-uploaded map ids (manifest materials.<mat>.ids)."""
+    man = json.loads(Path(f"assets/source/overworld/upload/{kit}/upload_manifest.json").read_text(encoding="utf-8"))
+    mats = man["pieces"][piece].get("sub_mesh_materials", {})
+    return {sub: man.get("materials", {}).get(mat, {}).get("ids", {}) for sub, mat in mats.items()}
+
+
 def region(ledger, cache_path=None, split_dir=None):
     """Region kits. Unsplit <kit>/<Piece> keys use the readback centre; split <kit>/<Piece>__pN keys use split.json.
     Merges into assets/<KIT>_KIT_UPLOADED.json: only the ledger's pieces are replaced or added. Any error writes nothing."""
@@ -217,7 +224,9 @@ def region(ledger, cache_path=None, split_dir=None):
             continue
         models.setdefault(kit, {})[piece] = {"assetId": rid(e["assetId"]), "operationId": e["operationId"], "uploaded": uploaded(kit, piece, e["assetId"]),
                                              "moderationState": e.get("moderation"), "source": f"assets/source/overworld/upload/{kit}/{piece}.glb"}
-        pieces.setdefault(kit, {})[piece] = {sub: {**{k: v for k, v in f.items() if v}, "operations": {"Asset": e["operationId"]}} for sub, f in got.items()}
+        shared = _shared_maps(kit, piece)
+        pieces.setdefault(kit, {})[piece] = {sub: {**shared.get(sub, {}), **{k: v for k, v in f.items() if v}, "operations": {"Asset": e["operationId"]}}
+                                             for sub, f in got.items()}
 
     for (kit, piece), group in sorted(parts.items()):
         gkey = f"{kit}/{piece}"

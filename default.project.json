@@ -338,6 +338,9 @@
           "AmberfallKitRegistry": {
             "$path": "src/shared/AmberfallKitRegistry.luau"
           },
+          "AqueductKitRegistry": {
+            "$path": "src/shared/AqueductKitRegistry.luau"
+          },
           "SaltreachKitRegistry": {
             "$path": "src/shared/SaltreachKitRegistry.luau"
           },

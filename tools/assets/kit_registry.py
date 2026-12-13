@@ -19,7 +19,7 @@ KITS = {
     **{k: ("BELLWOOD", "BellwoodKitRegistry", BELLWOOD) for k in BELLWOOD},
     # Region kits; "routes" is the cross-biome route marker kit (waystones, way-pillars, Colossus fragments) and "precincts" the
     # Vesperhold precinct kit (nave, viaduct span, gargoyle, ossuary; vesperhold-precincts-plan.md), both win-132.
-    **{k: (k.upper(), k.capitalize() + "KitRegistry", (k,)) for k in ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts")},
+    **{k: (k.upper(), k.capitalize() + "KitRegistry", (k,)) for k in ("amberfall", "saltreach", "frostmere", "ashen", "routes", "precincts", "aqueduct")},
     # The Bellwood extension (win-132; bellwood-extension-plan.md): gatehouses, pilgrim shelters, burial markers and the lake causeway bays.
     "bellwood_ext": ("BELLWOOD_EXT", "BellwoodExtKitRegistry", ("bellwood_ext",)),
     # Vesperhold kit/props/trees: one JSON (assets/VESPERHOLD_KIT_UPLOADED.json), manifests at assets/source/vesperhold/<pack>/manifest.json.

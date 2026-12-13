@@ -286,4 +286,19 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	return out
 end
 
+-- The box each uploaded piece was modelled to fill {along the line, height, across}: the world placer scales a piece by its plan
+-- box over this, so a bay top stretches to its pitch and a 22 tower shaft fits a 20 or 24 tower.
+AqueductKit.Box = {
+	Aq_Main_PierFoot = { 28, 12, 32 }, Aq_Main_PierShaft_24 = { 22, 24, 26 }, Aq_Main_PierShaft_24_Cutwater = { 22, 24, 26 },
+	Aq_Main_BeltCourse = { 26, 3, 30 }, Aq_Main_BayTop_A = { 60, 36, 28 }, Aq_Main_BayTop_B = { 60, 36, 28 },
+	Aq_Main_EndRun = { 19, 36, 28 }, Aq_Main_DeckRun = { 30, 16, 28 }, Aq_Main_PierStump = { 22, 12, 26 },
+	Aq_Main_LowerTier = { 38, 10, 26 }, Aq_Main_ChannelWall = { 30, 20, 22 },
+	Aq_Branch_PierFoot = { 20, 10, 24 }, Aq_Branch_PierShaft_20 = { 16, 20, 20 }, Aq_Branch_BayTop = { 32, 20, 18 },
+	Aq_Branch_BayBroken = { 14, 20, 18 }, Aq_Branch_Stump = { 16, 12, 20 }, Aq_Branch_ChannelWall = { 60, 24, 20 },
+	Aq_Branch_DeckRun = { 30, 14, 18 },
+	Aq_Tower_Shaft_16 = { 16, 24, 16 }, Aq_Tower_Shaft_22 = { 22, 24, 22 }, Aq_Tower_Top_16 = { 16, 14, 16 },
+	Aq_Tower_Top_22 = { 22, 14, 22 }, Aq_Tower_Top_22_Inlet = { 22, 14, 22 }, Aq_Tower_Stump_24 = { 24, 24, 24 },
+	Aq_Basin_18 = { 18, 16, 18 }, Aq_Basin_26 = { 26, 16, 26 }, Aq_Ruin_FallenDeck = { 24, 8, 16 },
+}
+
 return AqueductKit
