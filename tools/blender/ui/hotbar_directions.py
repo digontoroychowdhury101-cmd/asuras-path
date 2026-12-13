@@ -9,7 +9,12 @@ frames, dividers, terminals and key caps. No creature, statue or figurine anywhe
     C  Jade Cord:     white-jade bi discs with grain-dot rings strung on a twisted silk cord, button
                       knots between discs, tasselled ends, bronze key seals hung on cords.
 
-    blender -b --factory-startup --python-exit-code 1 -P tools/blender/ui/hotbar_directions.py -- --out-dir <dir> [--samples 192]
+    blender -b --factory-startup --python-exit-code 1 -P tools/blender/ui/hotbar_directions.py -- --out-dir <dir> [--samples 192] [--game]
+
+--game (12 Dec, A picked by the orchestrator) renders only A, as the in-game sprites: gameA_rail.png, gameA_sel.png and
+gameA_lock.png over the same region. In game the image is drawn so that the 58-unit pitch lands on the bar's 60 px slot
+pitch (HotbarArt.luau); the geometry is unchanged except one tab width for every key (gamepad labels vary), tabs
+notched up into the foot bead, no tab necks, and smaller finials on short stems so they clear the vitals above.
 
 Per direction it writes dir{A,B,C}_bar.png (every slot ready), dir{X}_sel.png and dir{X}_lock.png
 (the selected and locked overlays on slot 0; the board shifts them by the slot pitch), and one
@@ -31,6 +36,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 parser = argparse.ArgumentParser(allow_abbrev=False)
 parser.add_argument("--out-dir", required=True)
 parser.add_argument("--samples", type=int, default=192)
+parser.add_argument("--game", action="store_true")
 args = parser.parse_args(argv)
 OUT = Path(args.out_dir).resolve()  # Blender resolves relative render paths against its own folder
 OUT.mkdir(parents=True, exist_ok=True)
@@ -257,9 +263,10 @@ def bronze_material():
     facing = math_node(nt, "MAXIMUM", light.outputs["Value"], 0.0)
     mottle = nt.nodes.new("ShaderNodeTexNoise")
     mottle.inputs["Scale"].default_value, mottle.inputs["Detail"].default_value = 0.12, 6
-    base = mix_rgb(nt, mottle.outputs["Fac"], lin("#5E4930"), lin("#7A5F3E"))
-    toned = mix_rgb(nt, ao_node(nt, 2.5), lin("#1E1710"), base)
-    worn = mix_rgb(nt, math_node(nt, "MULTIPLY", edge, 0.85, clamp=True), toned, lin("#8C7451"))
+    dark = args.game  # game: oil-rubbed, about 28% darker, so the rail stops reading as tan clay (agy, 12 Dec)
+    base = mix_rgb(nt, mottle.outputs["Fac"], lin("#43331F" if dark else "#5E4930"), lin("#58432B" if dark else "#7A5F3E"))
+    toned = mix_rgb(nt, ao_node(nt, 2.5), lin("#0F0B07" if dark else "#1E1710"), base)
+    worn = mix_rgb(nt, math_node(nt, "MULTIPLY", edge, 0.85, clamp=True), toned, lin("#7A6243" if dark else "#8C7451"))
     crest = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", math_node(nt, "MULTIPLY", edge, facing), 0.55), 4.0, clamp=True)
     nt.links.new(mix_rgb(nt, crest, worn, lin("#D6B680")), bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.42
@@ -309,9 +316,9 @@ def floor_material():
 def gilt_material():
     mat, nt, bsdf = principled("MAT_Gilt")
     edge, _ = edge_mask(nt, 0.5)
-    nt.links.new(mix_rgb(nt, edge, lin("#B8924F"), lin("#EBD49C")), bsdf.inputs["Base Color"])
+    nt.links.new(mix_rgb(nt, edge, lin("#E0AE4E" if args.game else "#B8924F"), lin("#FFE9AE" if args.game else "#EBD49C")), bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 1.0
-    bsdf.inputs["Roughness"].default_value = 0.24
+    bsdf.inputs["Roughness"].default_value = 0.18 if args.game else 0.24  # game: the held lip must read at 1080p (agy)
     return mat
 
 
@@ -374,16 +381,19 @@ def direction_a():
         slab(f"SM_A_Well{i}", [octagon(x, CZ, 37, 37, 4.2)], -0.4, 0.2, B, WELL)
         for sx in (-1, 1):  # bosses on the top chamfers only, so the lip keeps one clear line below
             sphere(f"SM_A_Boss{i}{sx:+d}", (x + sx * 20.3, -3.0, CZ + 20.3), 2.3, (1, 0.7, 1), B, BRONZE)
-        w = 34 if KEYS[i] == "Shift" else 26
-        slab(f"SM_A_Tab{i}", [hexlong(x, -8.5, w, 14)], -1.6, 1.0, B, BRONZE, 0.6)
-        slab(f"SM_A_TabFace{i}", [hexlong(x, -8.5, w - 4.4, 10.4)], -2.2, -1.2, B, LACQ, 0.3)  # lacquer face, bone ink (agy and codex both asked for dark caps)
-        box(f"SM_A_TabNeck{i}", x - 2.5, x + 2.5, -2, 1.5, -0.6, 0.6, B, BRONZE, 0.3)
+        w = 34 if KEYS[i] == "Shift" or args.game else 26
+        tz = -2.0 if args.game else -8.5  # game: notched into the foot bead (agy, round 1), so the bar hangs only 7 px
+        slab(f"SM_A_Tab{i}", [hexlong(x, tz, w, 14)], -4.0 if args.game else -1.6, 1.0, B, BRONZE, 0.6)  # game: proud of the foot bead (its front is at -3.6)
+        slab(f"SM_A_TabFace{i}", [hexlong(x, tz, w - 4.4, 10.4)], -4.6 if args.game else -2.2, -1.2, B, LACQ, 0.3)  # lacquer face, bone ink (agy and codex both asked for dark caps)
+        if not args.game:
+            box(f"SM_A_TabNeck{i}", x - 2.5, x + 2.5, -2, 1.5, -0.6, 0.6, B, BRONZE, 0.3)
     for i in range(9):  # posts between sockets and at both ends of the run
         x = XS[0] - PITCH / 2 + PITCH * i
         box(f"SM_A_Post{i}", x - 3, x + 3, 9, 55, -2.2, 0, B, BRONZE, 0.5)
         box(f"SM_A_PostRib{i}", x - 0.8, x + 0.8, 11, 53, -3.0, -1.6, B, BRONZE, 0.35)
-        box(f"SM_A_Stem{i}", x - 1.4, x + 1.4, 60, 66, -1.8, 0.4, B, BRONZE, 0.4)
-        slab(f"SM_A_Ruyi{i}", [ruyi(x, 69.5, 4.0)], -2.8, 0.6, B, BRONZE, 0.9, 4)
+        stem, head, r = ((62, 64.5, 2.4) if args.game else (66, 69.5, 4.0))  # game: a lower roofline (agy) that clears the vitals
+        box(f"SM_A_Stem{i}", x - 1.4, x + 1.4, 60, stem, -1.8, 0.4, B, BRONZE, 0.4)
+        slab(f"SM_A_Ruyi{i}", [ruyi(x, head, r)], -2.8, 0.6, B, BRONZE, 0.9 if not args.game else 0.6, 4)
     for side in (-1, 1):  # stepped bracket sets: an upright, two arms reaching out, a bearing block
         m = (lambda v: v) if side < 0 else (lambda v: 518 - v)
         x0, x1 = sorted((m(12), m(26)))
@@ -391,7 +401,7 @@ def direction_a():
         for k, (reach, z0, z1) in enumerate(((5, 30, 40), (0, 44, 54))):
             a0, a1 = sorted((m(reach + 4), m(26)))
             box(f"SM_A_Arm{side:+d}{k}", a0, a1, z0, z1, -2.0 - k * 0.6, 10, B, BRONZE, 0.6)  # fronts stand proud of the upright, never coplanar
-            bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=(z1 - z0) / 2, depth=11.5, location=(m(reach + 4), 3.75, (z0 + z1) / 2), rotation=(math.pi / 2, 0, 0))
+            bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=(z1 - z0) / 2, depth=12.5, location=(m(reach + 4), 3.25, (z0 + z1) / 2), rotation=(math.pi / 2, 0, 0))  # front at -3.0, proud of both arms: coplanar with the lower arm it shaded black
             bevelled(named(adopt(bpy.context.active_object, B, BRONZE), f"SM_A_ArmEnd{side:+d}{k}"), 0.6)
         d0, d1 = sorted((m(-1), m(9)))
         box(f"SM_A_Dou{side:+d}", d0, d1, 54, 63, -2.4, 10, B, BRONZE, 0.7)
@@ -610,11 +620,16 @@ def shot(name, show):
     print("wrote", render.filepath)
 
 
-for d in "ABC":
-    shot(f"dir{d}_bar", {f"COL_Dir{d}_Bar"})
-    shot(f"dir{d}_sel", {f"COL_Dir{d}_Sel"})
-    shot(f"dir{d}_lock", {f"COL_Dir{d}_Lock"})
-shot("glyphs", {"COL_Glyphs"})
+if args.game:  # the live MoveIcons draw the glyphs in game
+    shot("gameA_rail", {"COL_DirA_Bar"})
+    shot("gameA_sel", {"COL_DirA_Sel"})
+    shot("gameA_lock", {"COL_DirA_Lock"})
+else:
+    for d in "ABC":
+        shot(f"dir{d}_bar", {f"COL_Dir{d}_Bar"})
+        shot(f"dir{d}_sel", {f"COL_Dir{d}_Sel"})
+        shot(f"dir{d}_lock", {f"COL_Dir{d}_Lock"})
+    shot("glyphs", {"COL_Glyphs"})
 
 deps = bpy.context.evaluated_depsgraph_get()
 tris = {}
@@ -626,6 +641,6 @@ for part in parts:
         me.calc_loop_triangles()
         tris[part["collection"]] = tris.get(part["collection"], 0) + len(me.loop_triangles)
         ev.to_mesh_clear()
-(OUT / "parts.json").write_text(json.dumps({"blender": bpy.app.version_string, "region_px": REGION, "scale": 2, "pitch": PITCH,
+(OUT / ("gameA_parts.json" if args.game else "parts.json")).write_text(json.dumps({"blender": bpy.app.version_string, "region_px": REGION, "scale": 2, "pitch": PITCH,
                                            "slot_x": XS, "slot_z": CZ, "keys": KEYS, "tris": tris, "parts": len(parts)}, indent=1))
 print("DIRECTIONS_DONE parts", len(parts), "tris", tris)

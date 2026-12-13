@@ -17,6 +17,11 @@ Nothing is uploaded, the registry is unchanged, and nothing was saved to Roblox.
 - The other 63 (Cloth 1, Gold 10, Lacquer 10, Lantern 9, MapleDeep 10, Soffit 15, Moss project 8) were re-baked in heavy slot rebakeD-1933, none refused. All 114 are now done.
   - `rebake_other_families.jpg`: the largest atlas of each family.
   - `lacquer_gold_live_vs_rebake.jpg`: Lacquer36_01 and Gold20_01 against their live maps, downloaded and converted to sRGB. The hue holds. Live converted to sRGB averages (75, 30, 23) and (129, 99, 62); the re-bakes average (80, 32, 24) and (144, 112, 66). The lacquer's deep red-brown is the model's own colour, not a fault of the fix. Accepted.
+- **UV check, all 114 (orchestrator, 12 Dec), by script, no Studio.** The concern was that a re-bake with a different island packing would scramble on the live UVs, as v21's bark did. `work/claude-bellwood-v22/uv_fill.py` rasterises each decoded uploaded mesh's faces at 2048 and measures the painted share of those UV pixels, which are what the game samples.
+  - The islands cover only 1 to 3% of the dense sheets. The rest of both maps is padding, so the island shapes that differ by eye are padding, not packing. `lacquer_gold_uv_overlay.jpg` shows the same crop of both maps with the live islands outlined. Inside the outlines both are painted with the same colour.
+  - Island interiors (eroded 1 px): painted 99.98 to 100% on all 114.
+  - Island edge pixels as baked: Soffit as low as 0.842 and Tile 0.877; Lacquer 0.984, Masonry 0.994, Gold 0.996; the rest 1.0. The live maps miss more: Tile18_01 0.337, Masonry05_01 0.592, Lacquer36_01 0.839, Gold20_01 0.866.
+  - Fix: `pad_rebake.py` writes `rebake/out_pad/`. It grows paint 8 px into black texels only; texels still black after that (tiny islands the bake never reached, at most 2,218 px in Soffit22_01) take the atlas's mean painted colour, since each atlas is one material. Painted texels are unchanged (asserted). After padding, all 114 paint 100% of their UV pixels. **out_pad is the set to upload.**
 - Upload route for the 114 temple Colors (orchestrator ruling): Open Cloud `assetType` Image. The returned id works directly as a ColorMap. Send one image as a trial inside the batch the creator approves.
 
 ## Tree

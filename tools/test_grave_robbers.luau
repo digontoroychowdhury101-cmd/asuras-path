@@ -495,7 +495,8 @@ do
 		RegisterInteractable = function() return function() end end,
 	}
 	local Players = { GetPlayers = function() return players end, PlayerRemoving = { Connect = function() return { Disconnect = function() end } end } }
-	local services = { Players = Players, Workspace = { WaitForChild = function(_, name) return if name == Overworld.Root then map else nil end },
+	local services = { Players = Players, Workspace = { WaitForChild = function(_, name) return if name == Overworld.Root then map else nil end,
+		FindFirstChild = function() return nil end }, -- no Entities folder: the dig step finds no diggers
 		ReplicatedStorage = { WaitForChild = function() return { Shared = {}, FindFirstChild = sharedRoot.FindFirstChild } end } }
 	local env: any = setmetatable({
 		game = { GetService = function(_, name) return services[name] end },
@@ -511,7 +512,8 @@ do
 	local source = read("src/server/Services/GraveRobberCampService.luau")
 	source = source:gsub("require%(Shared%.Shared%.Overworld%)", "__Overworld"):gsub("require%(Shared%.Shared%.GraveRobberCamp%)", "__Camp")
 		:gsub("require%(Shared%.Shared%.InputMap%)", "__InputMap"):gsub("require%(Shared%.Shared%.PresentationAssets%)", "__Assets")
-	env.__Overworld, env.__Camp = Overworld, Camp
+		:gsub("require%(Shared%.Config%)", "__Config")
+	env.__Overworld, env.__Camp, env.__Config = Overworld, Camp, require("../src/shared/Config")
 	env.__InputMap = { applyPrompt = function() end }
 	env.__Assets = { Audio = { VesperTorch = "rbxassetid://1", Wind = "rbxassetid://2" } }
 	local Service = luau.load(source, { environment = env })()
@@ -698,6 +700,29 @@ do -- Roblox culls a BillboardGui by the CAMERA's distance to its adornee, not t
 		need ~= nil and okSet and type(set) == "number" and set >= need and closes,
 		string.format("MaxDistance %s, camera can be %s studs off", tostring(set), tostring(need)))
 end
+
+-- The diggers' idle dig (Camp.Dig, GraveRobberCampService.dig): they stand at their pits and dig while no one is engaged.
+for _, crew in site.Crew do
+	local home = homes[crew.Spawn]
+	check(crew.Spawn .. ": works its own pit (radius 0 here and in Overworld)", home ~= nil and home.Radius == 0 and crew.Radius == 0)
+end
+check("a digger idling or between beats digs", Camp.shouldDig("Idle", 0, 95) and Camp.shouldDig("Patrol", 0.5, 1))
+for _, mode in { "Alert", "Engage", "Combat", "StanceBroken", "Return", "Cinematic", "Dead" } do
+	check("a digger in " .. mode .. " does not dig", not Camp.shouldDig(mode, 0, 95))
+end
+check("a walking, dead or unspawned digger does not dig",
+	not Camp.shouldDig("Idle", 2, 95) and not Camp.shouldDig("Idle", 0, 0) and not Camp.shouldDig(nil, 0, 95))
+-- The clip file itself (loop, its one Dig marker, joint rule): tools/test_grave_robber_dig.py.
+check("no clip id until the creator approves the upload", Camp.Dig.Clip == "" or string.match(Camp.Dig.Clip, "^rbxassetid://%d+$") ~= nil)
+check("the service digs from its sweep and only with a clip", has(service, "\tdig()\n\tlocal page = pagePart()")
+	and has(service, 'if not entities or Camp.Dig.Clip == "" then'))
+check("a fight drops the spade at once", has(service, 'digger:GetAttributeChangedSignal("AsuraAIMode"):Connect(function()')
+	and has(service, "stopDig(digger) -- a fight drops the spade at once"))
+check("stopping hands the digger back to FighterAnimations and restores its blade",
+	has(service, "digger:SetAttribute(Camp.Dig.Attribute, nil)") and has(service, "part.Transparency = transparency")
+	and Camp.Dig.Attribute == "AsuraAnimationPlaying" and has(read("src/client/Controllers/FighterAnimations.luau"),
+		'model:GetAttribute("AsuraAnimationPlaying") == nil'))
+check("Destroy stops every dig", has(service, "for digger in digging do\n\t\tstopDig(digger)\n\tend\n\tunload()"))
 
 print(string.format("grave robbers: %d parts, %d sounds; %d passed, %d failed", #props, #Camp.Sounds, passed, failed))
 if failed > 0 then

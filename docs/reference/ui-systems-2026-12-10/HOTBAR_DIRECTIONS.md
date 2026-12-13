@@ -56,3 +56,31 @@ Next, after the creator picks one, or parts of several:
 - 9-slice and atlas the chosen direction;
 - run the blind glyph test (agy names each slot from the 1x row);
 - read it in Studio at 1080p and 0.84 scale.
+
+## A in game (12 Dec, the orchestrator's pick so work can go on; the creator can overrule)
+
+- Sprites: `hotbar_directions.py --game` renders only A. The 58-unit slot pitch lands on the bar's 60 px step, so the geometry is unchanged except for two things. Every key gets the same tab width, because gamepad labels vary. The tabs are notched up into the foot bead (agy, round 1) and hang 8 px below the bar. The finials are smaller, on short stems (agy's lower roofline), and reach 11 px above the bar, clear of the vitals' bottom row.
+- The art reaches from -33.5 to 505.5 px across and -11.2 to 68.9 px down, in 1x bar px; the bar frame is 472 x 61.
+- `work/hotbar-art/game/sprites.py` cuts three sprites:
+  - BellRail, 1024 x 189;
+  - BellSelected, 120 x 120: the gilt lip for a pressed or held slot;
+  - BellLocked, 120 x 120: the barred hasp for an "Off" slot (no flasks, empty spell, or winded).
+- Wiring: `HotbarArt.luau` holds the three ids, all empty. Only when all three are set does `ActionBar` lay the rail under the row and `Hotbar.dress` change each slot:
+  - the forged halo, body, rim, studs, notches and pip hide;
+  - the glyph, cooldown shade and timer sit in the 38 px octagon well;
+  - the key moves onto its tab;
+  - the two sprites take the pressed and off states.
+- Tested in `tools/test_hotbar.luau` section 9b.
+- Not done, and still open:
+  - the radial cooldown (the rising shade stays, with rounded corners);
+  - the flask count still sits on the lip's lower right;
+  - the blind glyph test;
+  - a Studio read after upload.
+- Side-by-side: `work/hotbar-art/game/sidebyside.html` (local), which puts today's bar and A in a Play frame beside the eight live reference crops.
+- agy critique, 12 Dec 21:00. Scores at 1080p: today 3/10, Bell Rail 6/10. agy said hold for one polish pass. That pass is done:
+  - Bronze about 28% darker, toward oil-rubbed (game mode only).
+  - The gilt lip brighter, with a 5 px warm glow.
+  - A 2-3 px drop shadow under the hasp, and the barred glyph dimmed to 0.7 transparency.
+  - The bracket arm-end cylinders stand proud. Coplanar with the lower arm, they had shaded a black notch.
+- One note not taken: agy asked for 2x finials. The finials already reach 11 px above the bar, and the vitals row sits about 9 px above it.
+- agy could not open the reference screenshots and judged from memory of those games. My own reference crops are in `sidebyside.html`.

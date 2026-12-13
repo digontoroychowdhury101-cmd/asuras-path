@@ -20,7 +20,7 @@ local PRESS_OUT = TweenInfo.new(0.12, Enum.EasingStyle.Back, Enum.EasingDirectio
 local FADE = TweenInfo.new(0.12)
 
 export type Slot = { Root: Frame, Rim: UIStroke, Icon: CanvasGroup, Key: TextLabel, Pip: Frame, Bead: Frame, Scale: UIScale,
-	Fill: Frame, Shade: Frame, Timer: TextLabel, Kind: string, Look: string, Pressed: boolean }
+	Fill: Frame, Shade: Frame, Timer: TextLabel, Kind: string, Look: string, Pressed: boolean, Sel: ImageLabel?, Lock: ImageLabel? }
 
 -- A centred band whose transparency runs outer → middle over `edge` (0..1) at both ends; Rotation 90 runs it top to bottom.
 local function band(parent: Instance, name: string, size: UDim2, rotation: number, color: Color3, outer: number, middle: number, edge: number, z: number)
@@ -87,6 +87,36 @@ function Hotbar.slot(parent: Instance, kind: string, key: string): Slot
 	return slot
 end
 
+-- Bell Rail art (HotbarArt): the rail image under the bar draws socket, lip and key tab, so the forged chrome goes,
+-- the glyph, shade and timer shrink into the octagon well, the key moves onto its tab, and two sprites take the states.
+function Hotbar.dress(slot: Slot, art: any)
+	local body = slot.Root:FindFirstChild("Body") :: Frame
+	local inner = body:FindFirstChild("Inner") :: Frame
+	for _, name in { "HaloX", "HaloY" } do (slot.Root:FindFirstChild(name) :: Frame).Visible = false end
+	for _, child in body:GetChildren() do
+		if child.Name == "Notch" or child.Name == "Stud" then (child :: Frame).Visible = false end
+	end
+	body.BackgroundTransparency, inner.BackgroundTransparency, slot.Rim.Enabled = 1, 1, false
+	slot.Fill.BackgroundTransparency = 1
+	for _, name in { "VignetteX", "VignetteY" } do (slot.Fill:FindFirstChild(name) :: Frame).Visible = false end
+	local well, centre = art.Well, SIZE / 2 - 2 -- the slot centre in Inner's frame
+	slot.Fill.Position, slot.Fill.Size = UDim2.fromOffset(centre - well / 2, centre - well / 2), UDim2.fromOffset(well, well)
+	make("UICorner", slot.Shade, { CornerRadius = UDim.new(0, 5) }) -- the well's chamfers
+	slot.Pip.Visible = false
+	local key = slot.Key
+	key.Parent, key.AnchorPoint, key.Position = slot.Root, Vector2.new(0.5, 0.5), UDim2.fromOffset(SIZE / 2, art.Tab.Y)
+	key.AutomaticSize, key.Size, key.BackgroundTransparency, key.TextColor3 = Enum.AutomaticSize.None, UDim2.fromOffset(art.Tab.W, art.Tab.H), 1, C.Bone
+	key.TextSize, key.ZIndex = 10, 4
+	for _, child in key:GetChildren() do
+		if child:IsA("UIStroke") or child:IsA("UIPadding") then child:Destroy() end
+	end
+	local function sprite(name: string, id: string): ImageLabel
+		return make("ImageLabel", slot.Root, { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(SIZE / 2, SIZE / 2),
+			Size = UDim2.fromOffset(art.Overlay, art.Overlay), BackgroundTransparency = 1, Image = id, ZIndex = 3, Visible = false }) :: ImageLabel
+	end
+	slot.Sel, slot.Lock = sprite("Selected", art.Ids.Selected), sprite("Locked", art.Ids.Locked)
+end
+
 -- Whole seconds from 3 s up, tenths below, both rounded up so the number never reads 0 while cooling.
 function Hotbar.cooldownText(remaining: number): string
 	return if remaining >= 3 then tostring(math.ceil(remaining)) else string.format("%.1f", math.ceil(remaining * 10) / 10)
@@ -124,11 +154,12 @@ function Hotbar.show(slot: Slot, look: string, pressed: boolean, remaining: numb
 	if look == slot.Look and pressed == slot.Pressed then return end
 	local was, off = slot.Look, look == "Off"
 	slot.Look, slot.Pressed = look, pressed
-	slot.Shade.Visible, slot.Timer.Visible, slot.Pip.Visible = cooling, cooling, not off
+	slot.Shade.Visible, slot.Timer.Visible, slot.Pip.Visible = cooling, cooling, not off and slot.Sel == nil
 	local lift = pressed and not off
+	if slot.Sel and slot.Lock then slot.Sel.Visible, slot.Lock.Visible = lift, off end
 	Hotbar.pip(slot, if lift then C.Gilt else PIP[look] or C.Bone)
 	slot.Rim.Color = if lift then C.Gilt elseif off then C.Patina else C.Bronze
-	local dim = if off then (if slot.Kind == "Heal" then 0.6 else 0.55) elseif look == "NoQi" then 0.5 else 0
+	local dim = if off then (if slot.Lock then 0.7 elseif slot.Kind == "Heal" then 0.6 else 0.55) elseif look == "NoQi" then 0.5 else 0
 	TweenService:Create(slot.Icon, FADE, { GroupTransparency = dim }):Play()
 	TweenService:Create(slot.Scale, if lift then PRESS_IN else PRESS_OUT, { Scale = if lift then 1 + Effects.motion(0.08) else 1 }):Play()
 	if (was == "Cooling" or was == "NoQi") and (look == "Ready" or look == "Spell") then flare(slot) end

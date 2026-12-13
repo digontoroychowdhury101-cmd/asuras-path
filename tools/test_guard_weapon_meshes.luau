@@ -14,11 +14,10 @@ end
 local meshes = GuardRoster.WeaponMeshes
 local count = 0
 for _ in meshes do count += 1 end
-check("the weapon mesh roster is frozen and has exactly three definitions", table.isfrozen(meshes) and count == 3)
+check("the weapon mesh roster is frozen and has exactly two definitions", table.isfrozen(meshes) and count == 2)
 for id, asset in {
 	GraveRobberCaptain = "AsuraWeapon_GraveRobberPickStaff",
 	TollCaptain = "AsuraWeapon_TollPole",
-	DeserterQuartermaster = "AsuraWeapon_QuartermasterBlade",
 } do
 	local entry, mob = meshes[id], World.Mobs[id]
 	check(id .. " uses its mob weapon kind", entry and mob and entry.Kind == mob.Weapon)
@@ -78,6 +77,8 @@ for _, original in { pole, bell } do
 end
 
 check("a definition with no mesh entry keeps its stock Guandao", hasStockFittings(dress("Guandao", "Bandit"), guandaoFittings))
+-- The quartermaster keeps the stock Jian: the M1-07 blade did not beat it at fight distance (12 Dec ruling).
+check("DeserterQuartermaster has no mesh entry", meshes.DeserterQuartermaster == nil)
 check("a kind mismatch keeps its stock Jian", hasStockFittings(dress("Jian", "TollCaptain"), { "Guard", "GripWrap", "Pommel", "Tassel" }))
 bell.MeshId = ""
 check("an empty MeshId keeps the stock Guandao with no partial dressing", hasStockFittings(dress("Guandao", "TollCaptain"), guandaoFittings))

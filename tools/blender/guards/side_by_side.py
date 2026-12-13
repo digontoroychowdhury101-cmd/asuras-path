@@ -6,7 +6,8 @@ Left: the stock part plus WeaponModels.dress fittings (or the shipped Jian mesh)
 Right: the new GLB, re-imported into this empty scene; its counts and bounds print as REIMPORT (checklist item 14).
 Both hang from a blocky stand-in figure at the guard's Scale, welded as CharacterService does:
 part = hand * (0, -hand.Y/2, -Z/2 + 0.4). Roblox (x, y, z) is Blender (x, -z, y), so a weapon points along +Y.
-Lighting is a sun and sky, not the studio review rig. An orthographic side view, not the fight camera and not a Studio capture.
+Lighting is a sun and sky. Sheet: rows CURRENT (top) and NEW, columns a three-quarter close view and the same view from
+40 studs; one camera direction and one light for all four panels. A Blender stand-in, not a Studio capture.
 """
 import json
 import math
@@ -14,6 +15,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -103,6 +105,18 @@ def new_look(glb, at):
     print("REIMPORT", json.dumps({"glb": glb, "meshes": len(meshes), "triangles": counts, "blender_bounds": bounds}))
 
 
+SHOTS = {"close": None, "fight": 40.0}  # close: the weapon fills the frame; fight: 40 studs away, the fight read
+DIRECTION = Vector((0.62, 0.55, 0.56)).normalized()  # three-quarter: front-right of the figure and above, as the fight camera sits
+
+
+def render_panel(scene, cam, target, distance, path):
+    cam.location = target + DIRECTION * distance
+    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = str(path)
+    bpy.ops.render.render(write_still=True)
+    return path
+
+
 def main():
     which = sys.argv[sys.argv.index("--") + 1]
     glb, kind, scale = CASES[which]
@@ -110,12 +124,13 @@ def main():
     scene = bpy.context.scene
     skin = mat("StandIn", (128, 120, 110), 0, 0.8)
     length = STOCK[kind][0][2]
-    gap = length * 0.9 + 3
-    for side, x in (("Current", -gap / 2), ("New", gap / 2)):
+    targets = {}
+    for side, x in (("Current", -150.0), ("New", 150.0)):  # far apart, so no panel sees the other figure
         hand, hand_y = figure(x, scale, skin)
         at = holder(f"Hold_{side}", hand, hand_y, length)
         current_look(kind, at) if side == "Current" else new_look(glb, at)
-    bpy.ops.mesh.primitive_plane_add(size=120)
+        targets[side] = Vector((hand.x, length * 0.5 - 0.3, hand.y))  # Blender space: the weapon's middle, ahead of the hand
+    bpy.ops.mesh.primitive_plane_add(size=800)
     bpy.context.active_object.data.materials.append(mat("Ground", (96, 88, 72), 0, 0.95))
     scene.world = bpy.data.worlds.new("Day")
     scene.world.use_nodes = True
@@ -125,40 +140,35 @@ def main():
     sun.data.energy = 3.2
     sun.rotation_euler = (math.radians(50), math.radians(10), math.radians(150))
     scene.collection.objects.link(sun)
-    # Orthographic, from the figures' right and above, so the two weapons' lengths compare at one scale.
-    cam = bpy.data.objects.new("CAM_Side", bpy.data.cameras.new("CAM_Side"))
-    cam.data.type, cam.data.ortho_scale = "ORTHO", max(length * 2.0, gap * 1.6)
+    cam = bpy.data.objects.new("CAM_Fight", bpy.data.cameras.new("CAM_Fight"))
+    cam.data.lens = 35
     scene.collection.objects.link(cam)
-    target = Vector((0, length * 0.35, 2.2 * scale))
-    cam.location = target + Vector((-30, 0, 24))
-    cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
-    for t, x in (("CURRENT", -gap / 2), ("NEW", gap / 2)):
-        bpy.ops.object.text_add(location=(x, -4.0, 0.05))
-        txt = bpy.context.active_object
-        txt.data.body, txt.data.size, txt.data.align_x = t, 1.6, "CENTER"
-        txt.rotation_euler = (0, 0, math.radians(-90))  # flat on the ground, reading toward the camera
-        txt.data.materials.append(mat("Label", (230, 225, 210)))
-    # Fit the view to everything but the ground: project into the camera's axes, centre, pad 12 %.
-    bpy.context.view_layer.update()
-    inv = cam.matrix_world.inverted()
-    pts = []
-    for o in scene.objects:
-        if o.type in {"MESH", "FONT"} and o.name != "Plane":
-            pts += [inv @ (o.matrix_world @ Vector(c)) for c in o.bound_box]
-    lo = Vector([min(p[i] for p in pts) for i in range(2)])
-    hi = Vector([max(p[i] for p in pts) for i in range(2)])
-    mid = (lo + hi) / 2
-    cam.location = cam.matrix_world @ Vector((mid.x, mid.y, 0))
-    cam.data.ortho_scale = 1.12 * max(hi.x - lo.x, (hi.y - lo.y) * 16 / 9)
     scene.render.engine = "CYCLES"
     scene.cycles.samples = 48
     scene.cycles.use_denoising = True
     scene.view_settings.view_transform = "AgX"
-    scene.render.resolution_x, scene.render.resolution_y = 1600, 900
-    scene.render.image_settings.file_format = "JPEG"
-    scene.render.filepath = str(ROOT / f"outputs/guards-2026-12/{which}-side-by-side.jpg")
-    bpy.ops.render.render(write_still=True)
+    scene.render.resolution_x, scene.render.resolution_y = 960, 540
+    scene.render.image_settings.file_format = "PNG"
+    tmp = ROOT / "work/expansion/m107/panels"
+    tmp.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for side in ("Current", "New"):
+        row = []
+        for shot, distance in SHOTS.items():
+            d = distance or length * 1.25 + 2.0
+            img = bpy.data.images.load(str(render_panel(scene, cam, targets[side], d, tmp / f"{which}-{side}-{shot}.png")))
+            px = np.empty(img.size[0] * img.size[1] * 4, dtype=np.float32)
+            img.pixels.foreach_get(px)
+            row.append(px.reshape(img.size[1], img.size[0], 4))
+        rows.append(np.concatenate(row, axis=1))
+    sheet = np.concatenate(rows[::-1], axis=0)  # Blender pixels run bottom-up: CURRENT ends on top
+    out = bpy.data.images.new("Sheet", sheet.shape[1], sheet.shape[0])
+    out.pixels.foreach_set(sheet.ravel())
+    out.filepath_raw = str(ROOT / f"outputs/guards-2026-12/{which}-side-by-side.jpg")
+    out.file_format = "JPEG"
+    out.save()
+    print("SHEET rows=CURRENT,NEW cols=close,40studs", out.filepath_raw)
 
 
 if __name__ == "__main__":
