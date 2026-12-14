@@ -79,7 +79,7 @@ check("Bell-Breaker leaves the back open", math.deg(math.pi - edge) >= 79)
 local function deg(r: number): number return math.deg(r) end
 check("Iron Hook tracks at most ~16 deg before it commits", deg(Geometry.windupBudget(maul.Light[1].Timing.StartupSeconds)) <= 17)
 check("Ox-Yoke Crush commits ~88 deg of windup tracking, then holds", deg(Geometry.windupBudget(maul.Heavy.Timing.StartupSeconds)) <= 90)
-check("Anvil Drop recovery >= 0.5 s (glaive L3 0.267)", maul.Light[3].Timing.RecoverySeconds >= 0.49 and glaive.Light[3].Timing.RecoverySeconds < 0.3)
+check("Anvil Drop recovery >= 0.5 s, slower than the glaive L3 (0.33 s, Heavy weight)", maul.Light[3].Timing.RecoverySeconds >= 0.49 and glaive.Light[3].Timing.RecoverySeconds < 0.35)
 check("Ox-Yoke Crush recovery 0.6 s, hyper armour", maul.Heavy.Timing.RecoverySeconds >= 0.59 and maul.Heavy.HyperArmor)
 for i, m in moves do
 	local g = ({ glaive.Light[1], glaive.Light[2], glaive.Light[3], glaive.Heavy, glaive.RunningAttack, glaive.WeaponArt })[i]
