@@ -420,15 +420,20 @@ def drift_side(left, sharp):
     s = 1 if left else -1
     k = wrists(sharp)
     body = {
-        "Hips": (2, 4 * s, 0), "Spine1": (0, 1.5 * s, 0), "Spine2": (0, 1 * s, 0),
-        "Neck": (0, -2 * s, 5 * s), "Head": (0, -2 * s, 7 * s),  # the head turns a little to where she is going, listening
+        # she banks into the travel side (hips, then chest) and her chest and gaze turn toward it (agy, 12 Dec: left and right
+        # read alike). With the beat's 3/2/3 each joint stays under its back-cloth flap point (DEATH_LEAN notes: -9/-10.5/-12 toward
+        # the staff side), so the bank climbs the spine instead of piling into the hips
+        "Hips": (2, 5 * s, 2 * s), "Spine1": (0, 6 * s, 2 * s), "Spine2": (0, 7 * s, 4 * s),
+        "Neck": (0, -5 * s, 5 * s), "Head": (0, -5 * s, 12 * s),  # the head counter-rolls level and turns to where she is going
         ("L_UpperArm" if left else "R_UpperArm"): (-6, -12 * s, 0),  # the leading hand reaches out a little to the side
         ("L_Forearm" if left else "R_Forearm"): (-10, 0, 0),
         ("L_Hand" if left else "R_Hand"): (6 * k, 0, 6 * s * k),
-        ("R_UpperArm" if left else "L_UpperArm"): (-3, 3 * s, 0),
+        ("R_UpperArm" if left else "L_UpperArm"): (-3, 3 * s, 0) if left else (-4, 9 * s, 0),  # the free arm trails a right drift
     }
+    if left:
+        body["L_UpperArm"] = (-8, -20 * s, 0)  # the free arm leads a left drift, further out (the staff arm's shoulder never moves far)
     out = held(body, L)
-    out.update(hem_trail(3, 12 * s, 2.5, L / 4, L))  # the hem trails away from the drift
+    out.update(hem_trail(4, 18 * s, 3, L / 4, L))  # the hem trails away from the drift
     out.update(sleeves(4, 3, L / 4, L))
     out.update(crown(6, 4, L / 4, L))
     for b in ("CrownString_%02d" % i for i in range(1, 6)):
@@ -507,11 +512,13 @@ def takeoff(sharp, idle0):
     end = first(fwd)
     out = {}
     # amplitudes raised 11 Dec (agy and Codex: no readable crouch or lift at fight distance)
-    sink = {"Hips": (-7, 0, 0), "Spine1": (-6, 0, 0), "Spine2": (-8, 0, 0), "Neck": (4, 0, 0), "Head": (7, 0, 0),
-            "L_UpperArm": (-8, -4, 0), "L_Forearm": (-30, 0, 0), "R_Forearm": (-20, 0, 0)}
+    # deeper again 12 Dec (agy: a weak rise, little commitment): she curls lower and draws the free hand in hard
+    sink = {"Hips": (-9, 0, 0), "Spine1": (-8, 0, 0), "Spine2": (-11, 0, 0), "Neck": (5, 0, 0), "Head": (9, 0, 0),
+            "L_UpperArm": (-8, -4, 0), "L_Forearm": (-38, 0, 0), "R_Forearm": (-20, 0, 0)}
     r = idle0.get("R_Hand", Z3)
     sink["R_Hand"] = (r[0] + 20, r[1], r[2])  # the wrist counters the forearm: the staff stays upright
-    lead = {"Spine2": (14, 0, 0), "Spine1": (9, 0, 0), "Hips": (7, 0, 0)}  # the chest leads; the hips follow
+    lead = {"Spine2": (17, 0, 0), "Spine1": (11, 0, 0), "Hips": (9, 0, 0),  # the chest leads; the hips follow
+            "L_UpperArm": (-24, -10, 0), "L_Forearm": (-8, 0, 0)}  # the free arm sweeps up and forward with the lift
     for b in set(end) | set(sink) | set(idle0):
         a = idle0.get(b, Z3)
         keys = [(0, *a), (0.2, *sink.get(b, a), "io")]
@@ -521,7 +528,7 @@ def takeoff(sharp, idle0):
         out[b] = T(*keys)
     for side, w in HEM:  # the hem hangs as she rises, then trails
         out[side + "1"] = T((0, 0, 0, 0), (0.2, 4 * w, 0, 0, "io"), (0.36, -9 * w, 0, 0, "i"), (0.55, *end.get(side + "1", Z3), "o"))
-    return out, T((0, 0, 0, 0), (0.2, 0, 0, -0.08, "io"), (0.4, 0, -0.03, 0.06, "i"), (0.55, 0, 0, 0, "o")), 0.55
+    return out, T((0, 0, 0, 0), (0.2, 0, 0, -0.12, "io"), (0.4, 0, -0.04, 0.1, "i"), (0.55, 0, 0, 0, "o")), 0.55
 
 
 def land(sharp, idle0):
@@ -622,8 +629,8 @@ HIT_DIR = {  # blow from: root shove (rig units), body tip (x pitch, y roll), he
 def hit_light(side, sharp, idle0):
     shove, (px, py), (hx, hy) = HIT_DIR[side]
     k = wrists(sharp)
-    jolt = {"Hips": (11 * px, 10 * py, 0), "Spine1": (6 * px, 5 * py, 0), "Spine2": (11 * px, 8 * py, 0),
-            "Neck": (7 * px, 5 * py, 0), "Head": (17 * px, 10 * py, 0),
+    jolt = {"Hips": (13 * px, 10 * py, 0), "Spine1": (8 * px, 5 * py, 0), "Spine2": (14 * px, 8 * py, 0),  # pitch harder 12 Dec; the
+            "Neck": (9 * px, 5 * py, 0), "Head": (21 * px, 10 * py, 0),  # roll stays as it was, already at the back cloth's flap point
             # the hands fly out from the blow, wrists last; the free hand goes out and back at shoulder height, never up across
             # her face (agy, 11 Dec)
             "L_UpperArm": (3, 1, 15) if side != "Back" else (8, -10, 0), "R_UpperArm": (-10 if side != "Back" else 5, 8, 0),
@@ -633,12 +640,13 @@ def hit_light(side, sharp, idle0):
     for b in set(jolt) | set(idle0):
         z = idle0.get(b, Z3)
         j = tuple(z[i] + jolt.get(b, Z3)[i] for i in range(3))
-        out[b] = T((0, *z), (0.07, *j, "o"), (0.2, *[z[i] + 0.35 * (j[i] - z[i]) for i in range(3)], "io"), (0.4, *z, "io"))
+        out[b] = T((0, *z), (0.07, *j, "o"), (0.13, *[z[i] + 0.88 * (j[i] - z[i]) for i in range(3)], "io"),  # held a beat
+                   (0.24, *[z[i] + 0.3 * (j[i] - z[i]) for i in range(3)], "io"), (0.4, *z, "io"))
     for hs, w in HEM:
         for i, d in enumerate((1.0, 0.55, 0.4), start=1):
             b = "%s%d" % (hs, i)
             out[b] = T((0, 0, 0, 0), (0.1, 15 * hx * w * d, 15 * hy * d, 0, "o"), (0.26, -5 * hx * w * d, -5 * hy * d, 0, "io"), (0.4, 0, 0, 0, "io"))
-    root = T((0, 0, 0, 0), (0.07, *shove, "o"), (0.2, *[x * 0.4 for x in shove], "io"), (0.4, 0, 0, 0, "io"))
+    root = T((0, 0, 0, 0), (0.07, *[x * 1.4 for x in shove], "o"), (0.13, *[x * 1.3 for x in shove], "io"), (0.24, *[x * 0.4 for x in shove], "io"), (0.4, 0, 0, 0, "io"))
     return out, root, 0.4
 
 
