@@ -127,18 +127,28 @@ function Fate.sample(line: { Vector3 }, ahead: number?): ({ Vector3 }, number)
 		local h = Overworld.heightAt(p.X, p.Z)
 		return Vector3.new(p.X, (if p.Y < h - 30 then p.Y else math.max(p.Y, h)) + Fate.Lift, p.Z) -- a cave leg stays below
 	end
-	table.insert(out, ground(line[1]))
+	table.insert(out, line[1])
 	for i = 2, #line do
 		local a, b = line[i - 1], line[i]
 		local len = (b - a).Magnitude
 		local k = Fate.Step - (run % Fate.Step)
 		while len > 0 and k <= len and run + k <= limit do
-			table.insert(out, ground(a:Lerp(b, k / len)))
+			table.insert(out, a:Lerp(b, k / len))
 			k += Fate.Step
 		end
 		run += len
 		if run >= limit then break end
 	end
+	-- Round the road graph's corners (agy read the raw polyline as a debug nav line): two 1-2-1 passes, ends held.
+	for _ = 1, 2 do
+		local prev = out[1]
+		for i = 2, #out - 1 do
+			local here = out[i]
+			out[i] = prev * 0.25 + here * 0.5 + out[i + 1] * 0.25
+			prev = here
+		end
+	end
+	for i, p in out do out[i] = ground(p) end
 	return out, left
 end
 

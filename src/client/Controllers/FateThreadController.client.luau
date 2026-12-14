@@ -85,7 +85,7 @@ while true do
 			-- Faint at the feet, fainter toward the far end; the last few segments fade out.
 			local f = i / (drawn - 1)
 			local tail = math.clamp((drawn - 1 - i) / 4, 0, 1)
-			b.Transparency = NumberSequence.new(1 - strength * 0.5 * (1 - 0.6 * f) * tail)
+			b.Transparency = NumberSequence.new(1 - strength * 0.35 * (1 - 0.6 * f) * tail)
 			b.Width0, b.Width1 = WIDTH * (0.6 + 0.4 * strength), WIDTH * (0.6 + 0.4 * strength)
 		end
 	end
