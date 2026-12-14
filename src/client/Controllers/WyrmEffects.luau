@@ -19,8 +19,8 @@ local Audio = sibling("SpatialAudio")
 local Screen, Kit = sibling("ImpactFrame"), sibling("SkillKit")
 
 local WyrmEffects = {}
-local HOT = Color3.fromRGB(242, 245, 250) -- white-hot core
-local IRON = Color3.fromRGB(176, 180, 188) -- iron-grey arcs and glow
+local HOT = Color3.fromRGB(252, 252, 252) -- white-hot core: neutral, the night sky already cools it (film E, agy 15 Dec)
+local IRON = Color3.fromRGB(168, 168, 170) -- iron-grey arcs and glow
 local ASH = Color3.fromRGB(92, 95, 102) -- grit and dust off the stone
 local CLOUD = Color3.fromRGB(46, 48, 54) -- rain-dark cloud
 local SCORCH = Color3.fromRGB(14, 15, 17)
@@ -1199,7 +1199,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
 		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
-		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
+		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 11, 0.34)
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
@@ -1208,6 +1208,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local ring = shockArcs(root, at, 18, math.floor(at.Z))
 		local ground = spray(root, at, 22, math.floor(at.X))
 		local glow = light(root, strikeRange(14)) -- the warning mark's lamp (r14) rose to this
+		-- film E (agy 15 Dec): the strike barely lit the arena; a wide neutral flash spills onto the pillars and stone
+		local flash = light(holder(root, "ArrivalFlash", at + UP * 8), 70)
 		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(24, 0.4, 24)), 3,
 			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3 }), 70)
 		burst(sparks(root), 24)
@@ -1217,6 +1219,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 			ring(age)
 			ground(age)
 			glow.Brightness = Comfort.flash(STRIKE_LIGHT * smooth(1 - age / 0.6))
+			flash.Brightness = Comfort.flash(STRIKE_LIGHT * 1.5 * smooth(1 - age / 0.4))
 		end)
 	elseif d.stage == "depart" then
 		local from = Vector3.new(origin.X, d.oy, origin.Z)
