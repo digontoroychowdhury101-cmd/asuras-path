@@ -1,0 +1,29 @@
+{
+ "note": "Boss footfall sounds: ElevenLabs sound effects (Starter plan), processed in outputs/research/sfx-auditions-2026-12 (SFX_AUDITIONS.md sections 16 and 25). Uploaded 12 Dec 2026 on the creator's yes (\"Yes, upload\", relayed by the orchestrator), through Open Cloud assets/v1 from the Studio MCP. Keys are the SfxCues.BossStep keys, registered in PresentationAssets.Audio. Each file is one step and plays from 0.",
+ "audio": {
+  "DrustPaw": {
+   "cueKey": "DrustPaw",
+   "assetId": "rbxassetid://98580104323164",
+   "operationId": "1566ba4e-a1d6-4f1d-99fa-9000195cce92",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/drustpaw/steps/Drust_PawStone_a_s1.ogg",
+   "sha256": "1ff75c774e9a054a89a4b9f0f8b651c8f9e14b63da8b611b8624633902fae425",
+   "seconds": 0.499,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-12 19:55 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false
+  },
+  "CairnFootfall": {
+   "cueKey": "CairnFootfall",
+   "assetId": "rbxassetid://118350916034375",
+   "operationId": "2e03e444-f1b4-41b8-a2ca-a8e936e951f8",
+   "source": "outputs/research/sfx-auditions-2026-12/auditions/cairnsteps/Cairn_Footfall_c.ogg",
+   "sha256": "2400d1e4a86a06ac3e069d5b9dc2b981c95d3f13e1b418d708fc75a0ae8e1625",
+   "seconds": 0.457,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "2026-12-12 19:55 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false
+  }
+ }
+}

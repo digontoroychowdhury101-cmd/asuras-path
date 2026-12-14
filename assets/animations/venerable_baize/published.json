@@ -30,17 +30,17 @@
     "length": 2.299999952316284
   },
   "VenerableBaize_P1_RunForward": {
-    "id": "rbxassetid://87238720406825",
+    "id": "rbxassetid://96296167872224",
     "keyframes": 18,
     "length": 0.5600000023841858
   },
   "VenerableBaize_P1_StrafeLeft": {
-    "id": "rbxassetid://114287349651033",
-    "keyframes": 35,
+    "id": "rbxassetid://98411885773887",
+    "keyframes": 36,
     "length": 1.2000000476837158
   },
   "VenerableBaize_P1_StrafeRight": {
-    "id": "rbxassetid://84267688214281",
+    "id": "rbxassetid://93109025177183",
     "keyframes": 36,
     "length": 1.2000000476837158
   },
@@ -55,22 +55,22 @@
     "length": 2.5
   },
   "VenerableBaize_P1_TurnLeft": {
-    "id": "rbxassetid://133183313437756",
-    "keyframes": 25,
-    "length": 0.800000011920929
+    "id": "rbxassetid://126468838423234",
+    "keyframes": 22,
+    "length": 0.699999988079071
   },
   "VenerableBaize_P1_TurnRight": {
-    "id": "rbxassetid://117572566301948",
-    "keyframes": 25,
-    "length": 0.800000011920929
+    "id": "rbxassetid://138099904964363",
+    "keyframes": 22,
+    "length": 0.699999988079071
   },
   "VenerableBaize_P1_WalkBackward": {
-    "id": "rbxassetid://104140888628495",
+    "id": "rbxassetid://74657382727132",
     "keyframes": 45,
     "length": 1.4500000476837158
   },
   "VenerableBaize_P1_WalkForward": {
-    "id": "rbxassetid://118040350652216",
+    "id": "rbxassetid://132041544948817",
     "keyframes": 40,
     "length": 1.2999999523162842
   },
@@ -105,18 +105,18 @@
     "length": 2.299999952316284
   },
   "VenerableBaize_P2_RunForward": {
-    "id": "rbxassetid://92844309848071",
+    "id": "rbxassetid://87753061098528",
     "keyframes": 18,
     "length": 0.5600000023841858
   },
   "VenerableBaize_P2_StrafeLeft": {
-    "id": "rbxassetid://119762795186025",
-    "keyframes": 36,
+    "id": "rbxassetid://117595106515939",
+    "keyframes": 37,
     "length": 1.2000000476837158
   },
   "VenerableBaize_P2_StrafeRight": {
-    "id": "rbxassetid://74594104850637",
-    "keyframes": 35,
+    "id": "rbxassetid://117664992542651",
+    "keyframes": 36,
     "length": 1.2000000476837158
   },
   "VenerableBaize_P2_Strike": {
@@ -130,22 +130,22 @@
     "length": 2.5
   },
   "VenerableBaize_P2_TurnLeft": {
-    "id": "rbxassetid://108990596130647",
-    "keyframes": 25,
-    "length": 0.800000011920929
+    "id": "rbxassetid://87435002213865",
+    "keyframes": 22,
+    "length": 0.699999988079071
   },
   "VenerableBaize_P2_TurnRight": {
-    "id": "rbxassetid://123297734140704",
-    "keyframes": 25,
-    "length": 0.800000011920929
+    "id": "rbxassetid://103453365542481",
+    "keyframes": 22,
+    "length": 0.699999988079071
   },
   "VenerableBaize_P2_WalkBackward": {
-    "id": "rbxassetid://77536874484424",
+    "id": "rbxassetid://96352124190001",
     "keyframes": 45,
     "length": 1.4500000476837158
   },
   "VenerableBaize_P2_WalkForward": {
-    "id": "rbxassetid://87550204031209",
+    "id": "rbxassetid://110099312083564",
     "keyframes": 40,
     "length": 1.2999999523162842
   }

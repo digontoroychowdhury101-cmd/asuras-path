@@ -12,6 +12,94 @@ end
 local F = O.Frame
 local D = O.terrainData()
 local def = O.TerrainDef
+do
+	local hash = 0
+	for x = -2328, -2072 do
+		for z = -1528, -1272 do
+			local bytes = string.pack("<d", O.heightAt(x, z))
+			for i = 1, 8 do hash = (hash * 131 + bytes:byte(i)) % 2147483647 end
+		end
+	end
+	-- HEAD 799a7802, all 66,049 double-precision heights in the perf-lag square.
+	check("Gateway height grid unchanged", hash == 541626429)
+	local compute = require("../src/server/Services/OverworldTerrainCompute")
+	local leafy, changes = 0, 0
+	for x = -2328, -2200, 128 do
+		for z = -1528, -1400, 128 do
+			local packed = compute.tile(O, x, z, 32, 32, 0)
+			for i = compute.Header + 32 * 32 * 4, buffer.len(packed) - 2, 2 do
+				if compute.Materials[buffer.readu8(packed, i) + 1] == "LeafyGrass" then leafy += 1 end
+			end
+			for xx = x + 2, x + 126, 4 do
+				for zz = z + 2, z + 126, 4 do
+					local h, road, channel, chasm = O.sampleAt(xx, zz)
+					local _, canonical, slope = O.surfaceAt(xx, zz)
+					local paint = O.materialAt(xx, zz, h, slope, road, channel, chasm, true)
+					if (O.Paint[paint] or paint) ~= (O.Paint[canonical] or canonical) then changes += 1 end
+				end
+			end
+		end
+	end
+	print("Gateway heights 66049, LeafyGrass voxels", leafy, "paint changes", changes)
+	check("writer feathers Gateway paint without LeafyGrass", changes > 0 and leafy == 0)
+end
+
+-- Start-forest floor (12 Dec reference): the terrain paint is mossy mud and litter with grass in clumps near the Gateway, and
+-- unchanged beyond the feather; the dressing's materialAt (no forTerrain) keeps its grass.
+do
+	local g = O.Altars[O.Gateway].Placement
+	local function share(r0, r1, forTerrain)
+		local mud, n = 0, 0
+		for a = 0, 359, 3 do
+			for r = r0, r1, 6 do
+				local x, z = g.X + r * math.cos(math.rad(a)), g.Z + r * math.sin(math.rad(a))
+				local h, road, channel, chasm = O.sampleAt(x, z)
+				local _, canonical, slope = O.surfaceAt(x, z)
+				if canonical == "Grass" or canonical == "LeafyGrass" or canonical == "Mud" then
+					n += 1
+					if O.materialAt(x, z, h, slope, road, channel, chasm, forTerrain) == "Mud" then mud += 1 end
+				end
+			end
+		end
+		return mud / math.max(n, 1)
+	end
+	local glade, wood, far, plan = share(6, 40, true), share(200, 400, true), share(620, 700, true), share(200, 400, false)
+	print(string.format("start floor mud share: glade %.2f, wood %.2f, beyond feather %.2f (plan %.2f)", glade, wood, far, plan))
+	check("start-forest floor is mostly mud and litter, glade lawn broken, far forest unchanged",
+		glade >= 0.25 and glade <= 0.6 and wood >= 0.5 and wood <= 0.85 and plan < wood - 0.2 and math.abs(far - share(620, 700, false)) < 1e-9)
+end
+
+do
+	local g, term = O.Altars[O.Gateway].Placement, O.startRelief
+	for _, r in { 0, 150, 190, 680, 700 } do
+		check("no start relief at radius " .. r, term(g.X + r, g.Z) == 0)
+	end
+	for _, p in { { -2484.1, -1946.7 }, { -2432.2, -1824.5 }, { -2540, -1606 }, { -2546, -1616 }, { -2667, -1588 } } do
+		check("held start site " .. p[1], term(p[1], p[2]) == 0 and term(p[1] + 40, p[2]) == 0)
+	end
+	local n, sum, squares, peak, slope, centres, moved = 0, 0, 0, 0, 0, 0, 0
+	for dx = -600, 600, 4 do
+		for dz = -600, 600, 4 do
+			local r2 = dx * dx + dz * dz
+			if r2 < 300^2 or r2 > 600^2 then continue end
+			local x, z = g.X + dx, g.Z + dz
+			local y = term(x, z)
+			n += 1
+			sum += y
+			squares += y * y
+			peak = math.max(peak, math.abs(y))
+			slope = math.max(slope, math.sqrt((term(x + 2, z) - y)^2 + (term(x, z + 2) - y)^2) / 2)
+			local _, road = O.sampleAt(x, z)
+			if road == 1 then centres += 1 end
+			if road > 0 and y ~= 0 then moved += 1 end
+		end
+	end
+	local sd = math.sqrt(squares / n - (sum / n)^2)
+	print(string.format("start relief max %.4f, stdev %.4f, slope %.4f, road centres %d", peak, sd, slope, centres))
+	check("start mounds and hollows", peak >= 3 and peak <= 10 and sd >= 1.5)
+	check("start relief slope", slope <= 0.35)
+	check("start roads and banks unchanged", centres > 0 and moved == 0)
+end
 
 -- 1. Deterministic, and heightAt is the first return of sampleAt.
 do

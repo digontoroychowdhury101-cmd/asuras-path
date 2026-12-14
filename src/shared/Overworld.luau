@@ -151,9 +151,9 @@ Overworld.Minibosses = {
 		Id = "GraveRobberCaptain", Spawn = "AR_GraveRobber_Captain", Region = "AridBasin", Subarea = "B5",
 		Placement = at(-9070.93, 159.578, -3869.48, -166.91), Radius = 3,
 		Crew = {
-			{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", Placement = at(-9057.46, 159.578, -3862.34, 103.09), Radius = 3 },
-			{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", Placement = at(-9058.27, 159.578, -3872.42, -76.91), Radius = 3 },
-			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 3 },
+			{ Spawn = "AR_GraveRobber_Digger_A", Mob = "GraveRobberDigger", Placement = at(-9057.46, 159.578, -3862.34, 103.09), Radius = 0 },
+			{ Spawn = "AR_GraveRobber_Digger_B", Mob = "GraveRobberDigger", Placement = at(-9058.27, 159.578, -3872.42, -76.91), Radius = 0 },
+			{ Spawn = "AR_GraveRobber_Digger_C", Mob = "GraveRobberDigger", Placement = at(-9051.04, 159.578, -3854.60, 163.09), Radius = 0 },
 		},
 	},
 	-- Expansion M1-04: unpaid caravan guards stopping a Compact cart on Altar_BasinCistern>B6_DuneRuin segment 38
@@ -1888,6 +1888,48 @@ local function clearingAt(x: number, z: number): number
 	return best
 end
 
+@native
+local function keepWeight(D: any, x: number, z: number): number
+	local ko = 1
+	for _, k in near(D.keepIndex, x, z) do
+		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a) / k.b))
+	end
+	return ko
+end
+
+local startSites = {
+	{ -2484.1, -1946.7 }, { -2432.2, -1824.5 }, { -2540, -1606 }, { -2546, -1616 }, { -2667, -1588 },
+}
+
+@native
+local function startRelief(x: number, z: number, clr: number?, ko: number?): number
+	local g = Overworld.Altars[Overworld.Gateway].Placement
+	local dx, dz = x - g.X, z - g.Z
+	local r2 = dx * dx + dz * dz
+	if r2 <= 190^2 or r2 >= 680^2 then return 0 end
+	local D, road = built or data(), Overworld.TerrainDef.Road
+	local bank = road.Half + road.MaxBlend
+	local r = math.sqrt(r2)
+	local fade = smooth((r - 190) / 110) * smooth((680 - r) / 80)
+	fade *= smooth((segDist(D.lane, x, z) - 150) / 90)
+	for _, sg in near(D.roadCalmIndex, x, z) do
+		fade = math.min(fade, smooth((segDist(sg, x, z) - bank) / 60))
+	end
+	local hills = Overworld.TerrainDef.Hills
+	for _, c in hills.Calm do
+		fade = math.min(fade, smooth((math.sqrt((x - c.X)^2 + (z - c.Z)^2) - c.R) / hills.CalmFade))
+	end
+	if fade == 0 then return 0 end
+	for _, p in startSites do
+		fade = math.min(fade, smooth((math.sqrt((x - p[1])^2 + (z - p[2])^2) - 40) / 60))
+	end
+	local mound = math.noise(dx / 118 + 5.3, dz / 118 - 7.1)
+	local root = math.noise((0.8 * dx + 0.6 * dz) / 28, (0.8 * dz - 0.6 * dx) / 92)
+	return fade * (1 - (clr or clearingAt(x, z))) * (ko or keepWeight(D, x, z))
+		* (10.5 * mound + 2.4 * (0.25 - math.abs(root)))
+end
+Overworld.startRelief = startRelief
+
 -- Relief: Bellwood ridges and
 -- meadow bowls, and the Ashen Stair terraces, spurs and crown. W = softWeights, clr = clearingAt, h = ground so far.
 @native
@@ -1952,11 +1994,8 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 		if n < 0 then n *= 1 - 0.75 * (W.Snowfields or 0) end -- Frostmere rolls upward: its band floor (250) sits just under the border ground
 		e += hillAmp * n * calm * (1 - clr)
 	end
-	local ko = 1
-	for _, k in near(D.keepIndex, x, z) do
-		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a) / k.b))
-	end
-	return e * ko
+	local ko = keepWeight(D, x, z)
+	return e * ko + startRelief(x, z, clr, ko)
 end
 
 -- Ground the Frostmere cirque adds at x, z over h (TerrainDef.Frostmere): scree slopes round Baize's court, open to the west.
@@ -2330,10 +2369,14 @@ local function townPaint(x: number, z: number): (number, number)
 end
 
 @native
-local function regionMaterial(id: string, x: number, z: number, h: number, slope: number, roadW: number, channelW: number, chasmW: number, n1: number, n2: number): string
+local function regionMaterial(id: string, x: number, z: number, h: number, slope: number, roadW: number, channelW: number, chasmW: number, n1: number, n2: number, feather: number): string
 	local def = Overworld.TerrainDef
 	if chasmW > 0.02 then
 		return if slope > 0.9 then "Sandstone" else "Limestone"
+	end
+	local roadEdge = 0.5
+	if id == "Forest" and feather > 0 then
+		roadEdge += 0.6 * feather * (dither(x, z, 2.4) - 0.5)
 	end
 	local paved, hold = 0, 0
 	if id == "AridBasin" then
@@ -2344,14 +2387,17 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		if paved > dither(x, z, 3.3) then
 			return "Limestone"
 		end
-	elseif roadW > 0.5 then
+	elseif roadW > roadEdge then
 		return ROAD_MATERIAL[id]
 	end
 	if id == "Forest" then
 		if slope > 1.0 then return "Rock" end
 		if channelW > 0.4 or h < 6 then return "Mud" end
 		if slope > 0.6 then return if n1 > 0 then "Rock" else "Ground" end
-		return if n1 > 0.12 then "LeafyGrass" elseif n1 < -0.22 then "Mud" else "Grass"
+		local mudEdge = -0.22
+		-- under the start forest the floor is mostly mossy mud and litter, with the tall grass in clumps (12 Dec reference)
+		if feather > 0 then mudEdge += 0.34 * feather + 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
+		return if n1 > 0.12 then "LeafyGrass" elseif n1 < mudEdge then "Mud" else "Grass"
 	elseif id == "GoldenRavine" then
 		if slope > 0.8 then return "Sandstone" end
 		if channelW > 0.4 then return "Sand" end
@@ -2396,13 +2442,19 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 end
 
 @native
-function Overworld.materialAt(x: number, z: number, h: number, slope: number, roadW: number?, channelW: number?, chasmW: number?): string
+function Overworld.materialAt(x: number, z: number, h: number, slope: number, roadW: number?, channelW: number?, chasmW: number?, forTerrain: boolean?): string
 	local n1 = math.noise(x / 47 + 5.5, z / 47 + 9.1)
 	local n2 = math.noise(x / 190 - 2.3, z / 190 + 13.7)
 	local u = math.clamp(0.5 + 1.2 * math.noise(x / 90 + 21.7, z / 90 - 6.3) + 0.6 * math.noise(x / 14 + 3.9, z / 14 + 8.2), 0, 1)
 	local def = Overworld.TerrainDef
 	local g = Overworld.Altars[Overworld.Gateway].Placement
-	if math.sqrt((x - g.X) ^ 2 + (z - g.Z) ^ 2) < def.GladeFloor.Radius * (1 + def.GladeFloor.Wobble * n1) then
+	local distance = math.sqrt((x - g.X) ^ 2 + (z - g.Z) ^ 2)
+	local feather = if forTerrain then 1 - smooth((distance - 440) / 120) else 0
+	local floorRadius = def.GladeFloor.Radius * (1 + def.GladeFloor.Wobble * n1)
+	if feather > 0 then floorRadius += 12 * feather * dither(x, z, 4.6) end
+	if distance < floorRadius then
+		-- start forest (12 Dec reference): the terrain paint breaks the glade lawn with mossy leaf-litter mud; dressing reads grass
+		if feather > 0 and n1 < -0.2 + 0.2 * (dither(x, z, 3.7) - 0.5) then return "Mud" end
 		return if n1 > -0.12 then "LeafyGrass" else "Grass" -- forest floor round the glade altar, never a bare Ground or Rock slab
 	end
 	local pick, cum = "Forest", 0
@@ -2425,7 +2477,7 @@ function Overworld.materialAt(x: number, z: number, h: number, slope: number, ro
 			if u <= cum then break end
 		end
 	end
-	return regionMaterial(pick, x, z, h, slope, roadW or 0, channelW or 0, chasmW or 0, n1, n2)
+	return regionMaterial(pick, x, z, h, slope, roadW or 0, channelW or 0, chasmW or 0, n1, n2, feather)
 end
 
 -- Height, material name and slope hint (rise / run over 4 studs) at x, z.

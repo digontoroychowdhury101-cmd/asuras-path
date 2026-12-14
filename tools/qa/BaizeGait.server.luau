@@ -113,6 +113,14 @@ local ok, err = xpcall(function()
 	end
 	if not gen then gen = untilTrue(function() return OW.Ready(boss.Region) or OW.Ready("All") end, 1500) end
 	info("site terrain written", { done = gen, stats = OW.Stats() })
+	-- Filmed and timed stages need the whole world built: while the rest of the map generates, the client draws 12-15 fps
+	-- and the CPU runs at 100% (12 Dec take), which voids every slide and timing figure.
+	local perf = RS:FindFirstChild("AsurasPath") and RS.AsurasPath:FindFirstChild("Perf")
+	local built = untilTrue(function()
+		local done, total = perf and perf:GetAttribute("TerrainDone"), perf and perf:GetAttribute("TerrainTotal")
+		return total ~= nil and total > 0 and done == total
+	end, 900)
+	info("world built", { built = built, done = perf and perf:GetAttribute("TerrainDone"), total = perf and perf:GetAttribute("TerrainTotal") })
 	assert(untilTrue(function() return C.GetEntity(A.UserId) ~= nil end, 60), "player respawned after generation")
 
 	local params = RaycastParams.new()

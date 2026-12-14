@@ -113,6 +113,49 @@ Assets.Audio = {
 	Skarn_Roar = "rbxassetid://108733711007851",
 	Skarn_BreathRoar = "rbxassetid://79072708034441",
 	Skarn_WingSweepWhoosh = "rbxassetid://129394466913284",
+	-- Boss footfalls (SfxCues.BossStep keys): one step each, plays from 0; ledger assets/BOSS_STEP_SFX_UPLOADED.json.
+	DrustPaw = "rbxassetid://98580104323164",
+	CairnFootfall = "rbxassetid://118350916034375",
+	-- Ground footsteps (SfxCues.StepRegions keys, section 26); ledger assets/GROUND_STEP_SFX_UPLOADED.json.
+	StepsDirt = "rbxassetid://132823257763618", StepsGrass = "rbxassetid://91863947051296", StepsSand = "rbxassetid://110918551852240",
+	StepsMud = "rbxassetid://78703723887820", StepsWood = "rbxassetid://73556740552335", StepsWater = "rbxassetid://84749956469225",
+	-- Combat's named cues (outputs/combat-system-2026-12-07/CUE_NAMES.md) and body sounds, sections 27-28; ledger
+	-- assets/ACTION_SFX_UPLOADED.json. Each plays in place of today's cue; a name with no id keeps today's cue.
+	Swing_Unarmed = "rbxassetid://115420092686081",
+	Swing_Jian = "rbxassetid://92648432885997",
+	Swing_Dao = "rbxassetid://81957573210662",
+	Swing_Guandao = "rbxassetid://124946293459473",
+	Swing_Odachi = "rbxassetid://110868544474484",
+	Swing_TwinDaggers = "rbxassetid://119174462037252",
+	Swing_ChainScythe = "rbxassetid://75560339117843",
+	Swing_WarFan = "rbxassetid://116746534551730",
+	Swing_Catalyst = "rbxassetid://126902673225177",
+	Swing_PrayerOfTheDefiled = "rbxassetid://77435502167545",
+	Dodge_Player = "rbxassetid://119734866960689",
+	Jump_Player = "rbxassetid://124628753170227",
+	Land_Player = "rbxassetid://128928282467550",
+	HealDrink = "rbxassetid://76075036707745",
+	HealLand = "rbxassetid://87448160467372",
+	GuardBreakShatter = "rbxassetid://124353211336715",
+	StanceBreakStumble = "rbxassetid://98839377640217",
+	GraveDig = "rbxassetid://105881785199771",
+	Swing_CalamityBoneCleaver = "rbxassetid://110868544474484", -- swings like the Odachi, as its clips do
+	Swing_HeavenPiercingGuandao = "rbxassetid://124946293459473", -- swings like the Guandao
+	-- A break is named after the defender, so every defender carries the one shatter (GuardBreakShatter) and stumble.
+	GuardBreak_Unarmed = "rbxassetid://124353211336715", GuardBreak_Jian = "rbxassetid://124353211336715", GuardBreak_Dao = "rbxassetid://124353211336715", GuardBreak_Guandao = "rbxassetid://124353211336715",
+	GuardBreak_Odachi = "rbxassetid://124353211336715", GuardBreak_TwinDaggers = "rbxassetid://124353211336715", GuardBreak_ChainScythe = "rbxassetid://124353211336715", GuardBreak_WarFan = "rbxassetid://124353211336715",
+	GuardBreak_Catalyst = "rbxassetid://124353211336715", GuardBreak_PrayerOfTheDefiled = "rbxassetid://124353211336715", GuardBreak_CalamityBoneCleaver = "rbxassetid://124353211336715", GuardBreak_HeavenPiercingGuandao = "rbxassetid://124353211336715",
+	GuardBreak_CorruptWanderingMonk = "rbxassetid://124353211336715", GuardBreak_CursedSwordsman = "rbxassetid://124353211336715", GuardBreak_GraveRobberDigger = "rbxassetid://124353211336715", GuardBreak_SaltRoadBandit = "rbxassetid://124353211336715",
+	GuardBreak_StairDeserter = "rbxassetid://124353211336715", GuardBreak_SparringPhantom = "rbxassetid://124353211336715", GuardBreak_HollowBellWarden = "rbxassetid://124353211336715", GuardBreak_GraveRobberCaptain = "rbxassetid://124353211336715",
+	GuardBreak_TollCaptain = "rbxassetid://124353211336715", GuardBreak_DeserterQuartermaster = "rbxassetid://124353211336715", GuardBreak_GrandmasterShen = "rbxassetid://124353211336715", GuardBreak_VenerableBaize = "rbxassetid://124353211336715",
+	GuardBreak_SlumberingTitan = "rbxassetid://124353211336715", GuardBreak_SovereignWu = "rbxassetid://124353211336715", GuardBreak_TwinSentinels = "rbxassetid://124353211336715", GuardBreak_AzureWyrm = "rbxassetid://124353211336715",
+	StanceBreak_Unarmed = "rbxassetid://98839377640217", StanceBreak_Jian = "rbxassetid://98839377640217", StanceBreak_Dao = "rbxassetid://98839377640217", StanceBreak_Guandao = "rbxassetid://98839377640217",
+	StanceBreak_Odachi = "rbxassetid://98839377640217", StanceBreak_TwinDaggers = "rbxassetid://98839377640217", StanceBreak_ChainScythe = "rbxassetid://98839377640217", StanceBreak_WarFan = "rbxassetid://98839377640217",
+	StanceBreak_Catalyst = "rbxassetid://98839377640217", StanceBreak_PrayerOfTheDefiled = "rbxassetid://98839377640217", StanceBreak_CalamityBoneCleaver = "rbxassetid://98839377640217", StanceBreak_HeavenPiercingGuandao = "rbxassetid://98839377640217",
+	StanceBreak_CorruptWanderingMonk = "rbxassetid://98839377640217", StanceBreak_CursedSwordsman = "rbxassetid://98839377640217", StanceBreak_GraveRobberDigger = "rbxassetid://98839377640217", StanceBreak_SaltRoadBandit = "rbxassetid://98839377640217",
+	StanceBreak_StairDeserter = "rbxassetid://98839377640217", StanceBreak_SparringPhantom = "rbxassetid://98839377640217", StanceBreak_HollowBellWarden = "rbxassetid://98839377640217", StanceBreak_GraveRobberCaptain = "rbxassetid://98839377640217",
+	StanceBreak_TollCaptain = "rbxassetid://98839377640217", StanceBreak_DeserterQuartermaster = "rbxassetid://98839377640217", StanceBreak_GrandmasterShen = "rbxassetid://98839377640217", StanceBreak_VenerableBaize = "rbxassetid://98839377640217",
+	StanceBreak_SlumberingTitan = "rbxassetid://98839377640217", StanceBreak_SovereignWu = "rbxassetid://98839377640217", StanceBreak_TwinSentinels = "rbxassetid://98839377640217", StanceBreak_AzureWyrm = "rbxassetid://98839377640217",
 }
 Assets.Textures = {
 	-- CC0 Effekseer samples; uploaded and typed-preloaded 6/6 on 2026-10-26 (assets/GITHUB_UPLOADED.json).

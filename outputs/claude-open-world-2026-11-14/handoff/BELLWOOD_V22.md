@@ -14,7 +14,14 @@ Nothing is uploaded, the registry is unchanged, and nothing was saved to Roblox.
   - `tile_masonry_texels.jpg`: the dense live atlases are tiny islands (20% and 29% of the sheet). Inside them the re-bake has no holes, so its black crosses are gutters. The re-bake has about half the live per-texel variation (luma std 7.2 to 3.1, 17.2 to 8.8).
   - `tile_masonry_live_vs_rebake.jpg`: live Color against re-bake Color, both with the live Normal and Roughness, at 15 and 7.5 studs. The islands read as flat colour per face at game distance, so the lost variation does not show. What shows is the brightness fix (Masonry luma 24 to 49, Tile 22 to 29). The Tile re-bake runs about 15% bluer than live, which is faint at these distances.
 - Re-baked: all of DarkStone (11), Tile (13), Masonry (16), Ivy (7) and the 4 direct-mode Moss atlases. That is 51 of the 114.
-- The other 63 (Cloth 1, Gold 10, Lacquer 10, Lantern 9, MapleDeep 10, Soffit 15, Moss project 8) go through the same script in heavy slot rebakeD-1933. They need their own check before the upload question.
+- The other 63 (Cloth 1, Gold 10, Lacquer 10, Lantern 9, MapleDeep 10, Soffit 15, Moss project 8) were re-baked in heavy slot rebakeD-1933, none refused. All 114 are now done.
+  - `rebake_other_families.jpg`: the largest atlas of each family.
+  - `lacquer_gold_live_vs_rebake.jpg`: Lacquer36_01 and Gold20_01 against their live maps, downloaded and converted to sRGB. The hue holds. Live converted to sRGB averages (75, 30, 23) and (129, 99, 62); the re-bakes average (80, 32, 24) and (144, 112, 66). The lacquer's deep red-brown is the model's own colour, not a fault of the fix. Accepted.
+- **UV check, all 114 (orchestrator, 12 Dec), by script, no Studio.** The concern was that a re-bake with a different island packing would scramble on the live UVs, as v21's bark did. `work/claude-bellwood-v22/uv_fill.py` rasterises each decoded uploaded mesh's faces at 2048 and measures the painted share of those UV pixels, which are what the game samples.
+  - The islands cover only 1 to 3% of the dense sheets. The rest of both maps is padding, so the island shapes that differ by eye are padding, not packing. `lacquer_gold_uv_overlay.jpg` shows the same crop of both maps with the live islands outlined. Inside the outlines both are painted with the same colour.
+  - Island interiors (eroded 1 px): painted 99.98 to 100% on all 114.
+  - Island edge pixels as baked: Soffit as low as 0.842 and Tile 0.877; Lacquer 0.984, Masonry 0.994, Gold 0.996; the rest 1.0. The live maps miss more: Tile18_01 0.337, Masonry05_01 0.592, Lacquer36_01 0.839, Gold20_01 0.866.
+  - Fix: `pad_rebake.py` writes `rebake/out_pad/`. It grows paint 8 px into black texels only; texels still black after that (tiny islands the bake never reached, at most 2,218 px in Soffit22_01) take the atlas's mean painted colour, since each atlas is one material. Painted texels are unchanged (asserted). After padding, all 114 paint 100% of their UV pixels. **out_pad is the set to upload.**
 - Upload route for the 114 temple Colors (orchestrator ruling): Open Cloud `assetType` Image. The returned id works directly as a ColorMap. Send one image as a trial inside the batch the creator approves.
 
 ## Tree
@@ -30,18 +37,40 @@ Nothing is uploaded, the registry is unchanged, and nothing was saved to Roblox.
   - Against the stair reference, the reference reads as limbs running out into a branched lace. Ours reads as bristle clumps at the limb ends, and half the bristles is still bristles.
   - Shoots are about 10 of the 30 points; the rest is BarkTwigs. So the lever is twig form, not count. That is a model task for after the upload.
 - **Root grip (12 Dec).**
-  - The v22 `RootGrip.Replaces` list is 21 names, from the v21 rule with the z-range checked (`work/claude-bellwood-v22/replaces_v22.json`).
+  - The v22 `RootGrip.Replaces` list is 25 names, from the v21 rule with the z-range checked (`work/claude-bellwood-v22/replaces_v22.json`).
+    - It was 21 until 13 Dec: the name pattern missed split pieces (`_01a_`, `_01aab_`), so `RootsR03_01a/b` and `RootsR05_01a/b` dropped out.
+    - v21 replaced the whole of `Roots03_01` and `Roots05_01`, and these four sit at z 0 to 59, under the grip's z 160 cut, so they belong on the list.
   - `grip_closeups.jpg`: one close-up per kept section that reaches below z 165, with the grip grey and the section red.
     - 00 to 03 are the front cascade roots running to the ground, which is intended.
     - Of the 10 sections cut at z 159 to 164, six read as joined: 04 and 13 sit on the grip, 11 and 12 are covered by it, and 08 and 09 rise out of other kept bark.
     - In 05, 06, 07 and 10 the camera sits inside the root mass, so they are unreadable.
   - No poke-through is seen. The Studio grip proof after landing covers the four unreadable ones.
-  - `bellwood_tree_delta.py` needs the tier letter (R/M/F) stripped from its label pattern.
+  - `bellwood_tree_delta.py` now reads the tier letter (R/M/F) and split letters on the index, with a test (`test_tier_letters`).
+    - On the v22 pack it finds no foreign parts and gives the same 25 Replaces.
+
+## Upload state at the pause (13 Dec, 21:07)
+
+The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114 padded temple Colors. Paused on the creator's word at 21:06.
+
+- **Temple Colors: 114 of 114 uploaded** as Image assets, with no errors (ledger `work/claude-bellwood-v22/upload-ledger-colors.json`).
+  - The trial, Lacquer36_01's Color, is image 77660979246912. Read back in Play, it matches the file within 1/255 (served at 1024).
+  - At 19:45, 42 were Approved and 72 were still Reviewing. Re-read moderation before the swap.
+- **Tree GLBs: 31 of 104 uploaded and Approved, p1 to p31** (ledger `work/claude-bellwood-v22/upload-ledger.json`, key prefix `landmark/`).
+  - Studio restarted during slot 2, so p33 to p36 failed with "studio_id not connected" and sent nothing.
+  - p32 has an Open Cloud operation (`1c784133-cfb6-47f9-8032-5a08259b4490`) but no asset id. Reconcile that operation before any retry, so p32 is not uploaded twice.
+  - p37 to p104 were never sent. Slots 3 to 6 were withdrawn.
+  - Slot folders are `work/claude-bellwood-v22/up/tree1` to `tree6` (18 hard links each, 14 in tree6). Rerunning `up/tree_run.sh` from slot 2 resumes on the ledger; set `ASURA_CLOUD_STUDIO` to the current Studio id first.
+- **Swap: not started.** The place is still on v21.
+  - Built locally but not committed:
+    - `tools/assets/build_stone_finish.py` (Gold and Lantern finishes keep their MetalnessMap, plus the colour overrides);
+    - `assets/STONE_FINISH_COLOURS.json` (old ColorMap id to new image id, 114 rows);
+    - the rebuilt `assets/models/AsuraStoneFinish.rbxmx` (282 finishes).
+  - The committed library is stale. A rebuild of today's registry with HEAD's builder gives 263 finishes, not 210. The new one differs from that only by the 19 metal finishes and the 114 colour swaps.
+  - Rerun the builder after the tree registry merge, then commit all three together.
 
 ## Next
 
-1. The rebakeD result, with a check of Lacquer and Gold against their live maps.
-2. The one-sitting upload question for the creator: 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
-3. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
+1. The one-sitting upload question for the creator (sent to the orchestrator, 12 Dec): 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
+2. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
 
 The trunk below the fork and the twig form are separate model jobs.

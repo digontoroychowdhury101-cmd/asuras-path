@@ -31,10 +31,10 @@ TILES = {
 }
 # sRGB base, metalness, roughness. Bronze is aged dark bell bronze with no green (creator, 8 Dec).
 FINISHES = {
-    "Wood": ((50, 36, 25), 0.0, 0.62), "Iron": ((60, 58, 55), 0.74, 0.62), "Edge": ((122, 120, 113), 0.86, 0.36),
+    "Wood": ((50, 36, 25), 0.0, 0.62), "Iron": ((98, 94, 88), 0.78, 0.52), "Edge": ((170, 168, 160), 0.88, 0.30),
     "Wrap": ((74, 64, 49), 0.0, 0.86), "Rawhide": ((92, 72, 49), 0.0, 0.58), "Bronze": ((72, 52, 32), 0.80, 0.50),
     "Cord": ((58, 43, 30), 0.0, 0.82), "Steel": ((124, 132, 134), 0.90, 0.34), "SteelEdge": ((192, 198, 196), 0.93, 0.21),
-    "Lacquer": ((64, 31, 25), 0.0, 0.44), "Leather": ((66, 45, 31), 0.0, 0.60), "Salt": ((206, 200, 186), 0.0, 0.90),
+    "Lacquer": ((104, 38, 28), 0.0, 0.40), "Leather": ((66, 45, 31), 0.0, 0.60), "Salt": ((206, 200, 186), 0.0, 0.90),
     "Brass": ((152, 118, 64), 0.85, 0.34),
 }
 jian.TILES = TILES  # Part.surface maps its 0-1 UVs into these tiles
@@ -122,6 +122,20 @@ def facet(part, profile, tile, sides, phase=0.0):
     part.rings([[(t * math.cos(phase + a * math.tau / sides), y, w * math.sin(phase + a * math.tau / sides)) for a in range(sides)]
                 for y, t, w in profile], tile, smooth=False)
 
+def resample(profile, per=3):
+    """Catmull-Rom through (y, t, w) profile points, `per` steps per span: smooth outlines without hand-placed rings."""
+    pts = [profile[0]] + list(profile) + [profile[-1]]
+    out = []
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = (pts[i + k] for k in (-1, 0, 1, 2))
+        for n in range(per):
+            u = n / per
+            out.append(tuple(0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u ** 3)
+                             for a, b, c, d in zip(p0, p1, p2, p3)))
+    out.append(profile[-1])
+    return out
+
+
 def sweep(part, path, radii, tile, sides=8, phase=0.0, up=(0, 1, 0), smooth=False):
     """Closed sections along a path; radii[i] = (r along `up`, r across it)."""
     pts = [Vector(p) for p in path]
@@ -137,12 +151,12 @@ def sweep(part, path, radii, tile, sides=8, phase=0.0, up=(0, 1, 0), smooth=Fals
     part.rings(sections, tile, smooth=smooth)
 
 
-def arm(part, along, size, tile, edge_tile, sides, phase, n=12, split=0.66):
+def arm(part, along, size, tile, edge_tile, sides, phase, n=12, split=0.66, smooth=False):
     """A forged arm in two sweeps that share a section: worn bright past `split`."""
     ts = [i / (n - 1) for i in range(n)]
     k = round(split * (n - 1))
-    sweep(part, [along(t) for t in ts[:k + 1]], [size(t) for t in ts[:k + 1]], tile, sides, phase)
-    sweep(part, [along(t) for t in ts[k:]], [size(t) for t in ts[k:]], edge_tile, sides, phase)
+    sweep(part, [along(t) for t in ts[:k + 1]], [size(t) for t in ts[:k + 1]], tile, sides, phase, smooth=smooth)
+    sweep(part, [along(t) for t in ts[k:]], [size(t) for t in ts[k:]], edge_tile, sides, phase, smooth=smooth)
 
 
 def helix(part, y0, y1, r0, r1, turns, radius, tile, steps=160, sides=6):
@@ -167,35 +181,36 @@ def pick_staff():
     for k in range(29):
         t = k / 28
         r = 0.106 - 0.010 * t + 0.0035 * math.sin(k * 1.9)
-        prof.append((-4.02 + 7.44 * t, r, r * 0.97))
+        prof.append((-4.02 + 7.20 * t, r, r * 0.97))
     shaft.cylinder(prof, "Wood", 20)
     shaft.cylinder([(-half, 0.03, 0.03), (-4.21, 0.08, 0.08), (-4.14, 0.119, 0.119), (-3.99, 0.123, 0.123), (-3.96, 0.112, 0.112)], "Iron", 20)
     helix(shaft, -3.97, -3.18, 0.112, 0.110, 10, 0.014, "Wrap")
     for y in (-3.99, -3.17):
         band(shaft, y, 0.122, "Rawhide", 0.022)
-    helix(shaft, 3.12, 3.38, 0.104, 0.103, 4, 0.013, "Rawhide", 60)
+    helix(shaft, 2.88, 3.14, 0.104, 0.103, 4, 0.013, "Rawhide", 60)
 
-    head = jian.Part("Head")
-    head.cylinder([(3.36, 0.110, 0.110), (3.40, 0.132, 0.132), (3.78, 0.128, 0.128), (3.84, 0.140, 0.140), (3.88, 0.120, 0.120)], "Iron", 20)
-    eye = 4.0
-    head.badge([(-0.20, 0.15, 0.13), (-0.18, 0.18, 0.16), (0.18, 0.18, 0.16), (0.20, 0.15, 0.13)], (0, eye, 0), "Iron", math.pi / 8, 8)
-    # Pick arm: square section, curving back toward the hand.
-    arm(head, lambda t: (0.17 + 1.13 * t, eye - 0.36 * t * t, 0),
-        lambda t: (0.10 * (1 - t) ** 0.8 + 0.006, 0.085 * (1 - t) ** 0.8 + 0.006), "Iron", "Edge", 4, math.pi / 4)
+    head = jian.Part("Head")  # sized to the stock moon blade's mass so the guard never reads as holding a stick
+    head.cylinder([(3.12, 0.112, 0.112), (3.16, 0.150, 0.150), (3.66, 0.144, 0.144), (3.72, 0.165, 0.165), (3.78, 0.140, 0.140)], "Iron", 20)
+    eye = 3.98
+    head.badge([(-0.27, 0.20, 0.17), (-0.24, 0.25, 0.21), (0.24, 0.25, 0.21), (0.27, 0.20, 0.17)], (0, eye, 0), "Iron", math.pi / 8, 8)
+    # Pick arm: rounded square section, curving back toward the hand, worn bright past two-thirds.
+    arm(head, lambda t: (0.24 + 1.52 * t, eye - 0.62 * t * t, 0),
+        lambda t: (0.15 * (1 - t) ** 0.75 + 0.008, 0.125 * (1 - t) ** 0.75 + 0.008), "Iron", "Edge", 8, math.pi / 8, n=24, smooth=True)
     # Adze arm: thin across the swing, flaring wide to a chisel edge.
-    arm(head, lambda t: (-0.17 - 0.80 * t, eye - 0.20 * t * t, 0),
-        lambda t: (0.075 - 0.045 * t, 0.12 + 0.17 * t * t), "Iron", "Edge", 8, 0)
+    arm(head, lambda t: (-0.24 - 1.02 * t, eye - 0.30 * t * t, 0),
+        lambda t: (0.10 - 0.062 * t, 0.17 + 0.26 * t * t), "Iron", "Edge", 8, 0, n=20, smooth=True)
     # Langets: two riveted iron straps down the shaft from the socket, the usual polearm head fixing.
     for sz in (-1, 1):
-        sweep(head, [(0, 3.42, sz * 0.104), (0, 2.80, sz * 0.100)], [(0.004, 0.030), (0.004, 0.024)], "Iron", 4, math.pi / 4, up=(0, 0, 1))
-        for y in (3.30, 3.02, 2.86):
-            sweep(head, [(0, y, sz * 0.104), (0, y, sz * 0.118)], [(0.014, 0.014), (0.010, 0.010)], "Iron", 6, 0, up=(0, 1, 0))
+        sweep(head, [(0, 3.18, sz * 0.104), (0, 2.56, sz * 0.100)], [(0.005, 0.036), (0.005, 0.028)], "Iron", 4, math.pi / 4, up=(0, 0, 1))
+        for y in (3.06, 2.80, 2.64):
+            sweep(head, [(0, y, sz * 0.104), (0, y, sz * 0.120)], [(0.016, 0.016), (0.011, 0.011)], "Iron", 6, 0, up=(0, 1, 0))
     # Poll spike: the reach tip, 8.4 studs from the hand.
-    head.cylinder([(4.14, 0.115, 0.115), (4.26, 0.080, 0.080), (4.46, 0.030, 0.030), (4.55, 0.004, 0.004)], "Iron", 4, math.pi / 4)
+    head.cylinder([(4.16, 0.160, 0.160), (4.26, 0.120, 0.120), (4.44, 0.045, 0.045), (4.55, 0.004, 0.004)], "Iron", 4, math.pi / 4)
 
-    charm = jian.Part("Charm")  # a cord-tied grave token: the robbed bowl's bronze tag
-    charm.tube([(0.14, 3.62, 0.0), (0.20, 3.50, 0.0), (0.25, 3.36, 0.0), (0.27, 3.24, 0.0)], 0.009, "Cord", sides=6)
-    charm.badge([(-0.010, 0.060, 0.044), (0.010, 0.060, 0.044)], (0.275, 3.17, 0.0), "Bronze", 0, 16)
+    charm = jian.Part("Charm")  # the robbed grave's bronze name tablet, hung on a cord from an iron ring below the langets
+    band(charm, 2.46, 0.112, "Iron", 0.03)
+    charm.tube([(0.0, 2.46, -0.11), (0.0, 2.47, -0.22), (0.0, 2.46, -0.32)], 0.012, "Cord", sides=6)  # hangs: world down is -Z
+    sweep(charm, [(0.0, 2.46, -0.33), (0.0, 2.46, -0.64)], [(0.17, 0.024), (0.15, 0.022)], "Bronze", 4, math.pi / 4, up=(0, 1, 0))
     return [shaft, head, charm], {"grip": (0, -half + GRIP_INSET, 0), "tip": (0, 4.55, 0), "kind": "Guandao"}
 
 
@@ -203,48 +218,82 @@ def pick_staff():
 def toll_pole():
     half = STOCK["Guandao"] / 2
     shaft = jian.Part("Shaft")
-    shaft.cylinder([(-4.02 + 7.6 * t, 0.102 - 0.012 * t, 0.102 - 0.012 * t) for t in (k / 20 for k in range(21))], "Lacquer", 20)
+    shaft.cylinder([(-4.02 + 6.80 * t, 0.102 - 0.010 * t, 0.102 - 0.010 * t) for t in (k / 20 for k in range(21))], "Lacquer", 20)
     shaft.cylinder([(-half, 0.03, 0.03), (-4.20, 0.085, 0.085), (-4.12, 0.116, 0.116), (-3.98, 0.118, 0.118), (-3.95, 0.108, 0.108)], "Iron", 20)
     helix(shaft, -3.96, -3.22, 0.108, 0.106, 9, 0.016, "Leather")
-    for y in (-3.97, -3.21, -1.2, 1.1, 2.9):  # brass bands: the Compact's caravan-guard issue
-        band(shaft, y, 0.114 if y < 0 else 0.106, "Brass", 0.05)
+    for y in (-3.92, -3.26, -1.2, 0.9, 2.30):  # brass sleeves: the Compact's caravan-guard issue
+        band(shaft, y, 0.120 if y < 0 else 0.112, "Brass", 0.085)
 
     head = jian.Part("Head")
-    head.cylinder([(3.42, 0.098, 0.098), (3.46, 0.124, 0.124), (3.66, 0.110, 0.110), (3.72, 0.072, 0.072)], "Iron", 16)
-    # Leaf point for the long thrust: a crisp diamond section, ridge on the broad faces, edges in the swing plane.
-    facet(head, [(3.70, 0.046, 0.060), (3.84, 0.052, 0.170), (4.04, 0.046, 0.190), (4.28, 0.036, 0.150), (4.50, 0.024, 0.088),
-                   (4.64, 0.011, 0.032), (4.72, 0.002, 0.003)], "Steel", 4)
+    head.cylinder([(2.72, 0.100, 0.100), (2.76, 0.135, 0.135), (3.02, 0.120, 0.120), (3.08, 0.080, 0.080)], "Iron", 16)
+    # Leaf point for the long thrust, near the stock moon blade's length: crisp diamond section, edges in the swing plane.
+    leaf = resample([(3.02, 0.070, 0.085), (3.10, 0.066, 0.110), (3.24, 0.074, 0.250), (3.52, 0.070, 0.300), (3.86, 0.060, 0.270),
+                     (4.18, 0.046, 0.190), (4.44, 0.030, 0.105), (4.62, 0.013, 0.040), (4.72, 0.002, 0.003)])
+    head.rings([[(t * math.cos(a * math.tau / 4), y, w * math.sin(a * math.tau / 4)) for a in range(4)] for y, t, w in leaf], "Steel")
+    head.sharp_deg = 35
     # The toll bell hangs under the pole from an iron ring behind the socket (world down is Blender -Z when held).
-    band(head, 3.30, 0.118, "Iron", 0.035)
-    sweep(head, [(0, 3.30, -0.10), (0, 3.30, -0.22)], [(0.012, 0.012)] * 2, "Cord", 6, 0, up=(1, 0, 0))
-    bell = [(-0.22, 0.026), (-0.24, 0.070), (-0.29, 0.100), (-0.37, 0.112), (-0.46, 0.130), (-0.53, 0.160), (-0.555, 0.168), (-0.565, 0.158)]
-    sweep(head, [(0, 3.30, z) for z, _ in bell], [(r, r) for _, r in bell], "Bronze", 32, 0, up=(1, 0, 0), smooth=True)
-    head.badge([(-0.035, 0.035, 0.035), (0.035, 0.035, 0.035)], (0, 3.30, -0.585), "Bronze", 0, 12)  # clapper
-    tags = jian.Part("Tags")  # three square-holed toll coins on a cord beside the bell
-    tags.tube([(0.0, 3.14, -0.10), (0.01, 3.13, -0.22), (0.015, 3.12, -0.38)], 0.008, "Cord", sides=5)
-    for i, z in enumerate((-0.20, -0.28, -0.36)):
-        tags.badge([(-0.008, 0.045, 0.045), (0.008, 0.045, 0.045)], (0.03 + 0.004 * i, 3.12, z), "Bronze", 0, 12)
+    band(head, 2.56, 0.118, "Iron", 0.04)
+    sweep(head, [(0, 2.56, -0.10), (0, 2.56, -0.24)], [(0.016, 0.016)] * 2, "Cord", 6, 0, up=(1, 0, 0))
+    bell = [(-0.24, 0.035), (-0.27, 0.105), (-0.34, 0.150), (-0.45, 0.168), (-0.58, 0.195), (-0.67, 0.240), (-0.70, 0.252), (-0.715, 0.236)]
+    sweep(head, [(0, 2.56, z) for z, _ in bell], [(r, r) for _, r in bell], "Bronze", 32, 0, up=(1, 0, 0), smooth=True)
+    head.badge([(-0.05, 0.05, 0.05), (0.05, 0.05, 0.05)], (0, 2.56, -0.74), "Bronze", 0, 12)  # clapper
+    tags = jian.Part("Tags")  # three square-holed toll coins on a cord, tied to the second brass sleeve
+    tags.tube([(0.0, 2.24, -0.11), (0.0, 2.23, -0.24), (0.0, 2.22, -0.62)], 0.010, "Cord", sides=6)
+    for i, z in enumerate((-0.27, -0.42, -0.57)):
+        tags.badge([(-0.012, 0.070, 0.070), (-0.006, 0.074, 0.074), (0.006, 0.074, 0.074), (0.012, 0.070, 0.070)],
+                   (0.0, 2.22, z), "Bronze", 0, 16)
     return [shaft, head, tags], {"grip": (0, -half + GRIP_INSET, 0), "tip": (0, 4.72, 0), "kind": "Guandao"}
 
 
 # ---------------------------------------------------------------- the deserter quartermaster's garrison blade (Jian)
+NICKS = (-1.10, -0.98, -0.86, -0.74, -0.62)  # one cut in the edge per toll collected for a garrison that left
+
+
 def quartermaster_blade():
     half = STOCK["Jian"] / 2  # 2.1; the hand at -1.70
-    blade = jian.Part("Blade")  # plain issue steel: hexagonal flat section, edges along Z
-    facet(blade, [(-1.30, 0.052, 0.150), (-0.60, 0.050, 0.146), (0.40, 0.047, 0.138), (1.30, 0.042, 0.124), (1.72, 0.036, 0.104),
-                    (1.94, 0.026, 0.070), (2.07, 0.013, 0.034), (2.15, 0.002, 0.003)], "Steel", 4)  # diamond: ridge +-X, edges +-Z
+    blade = jian.Part("Blade")  # broad issue blade, diamond section (ridge +-X, edges +-Z), tally nicks cut into the +Z edge
+
+    def width(y):
+        pts = [(-1.30, 0.225), (-0.40, 0.215), (0.60, 0.200), (1.30, 0.178), (1.70, 0.148), (1.95, 0.100), (2.08, 0.050), (2.15, 0.003)]
+        for (y0, w0), (y1, w1) in zip(pts, pts[1:]):
+            if y <= y1:
+                return w0 + (w1 - w0) * (y - y0) / (y1 - y0)
+        return pts[-1][1]
+
+    ys = sorted({-1.30, -0.40, 0.60, 1.30, 1.70, 1.95, 2.08, 2.15} | {n + d for n in NICKS for d in (-0.014, 0.0, 0.014)})
+    sections = []
+    for y in ys:
+        w = width(y)
+        t = max(0.002, 0.058 * w / 0.225)
+        cut = 0.045 if any(abs(y - n) < 1e-6 for n in NICKS) else 0.0
+        bev = min(0.07, 0.45 * w)  # the honed edge bevel, a brighter band along both edges
+        sections.append([(t, y, 0), (0.22 * t, y, w - bev), (0, y, w - cut), (-0.22 * t, y, w - bev),
+                         (-t, y, 0), (-0.22 * t, y, -(w - bev)), (0, y, -w), (0.22 * t, y, -(w - bev))])
+    blade.rings(sections, "Steel", smooth=False, material_for=lambda j: "SteelEdge" if j in {1, 2, 5, 6} else "Steel")
+
     fittings = jian.Part("Fittings")
-    sweep(fittings, [(0, -1.33, -0.30), (0, -1.33, -0.24), (0, -1.33, 0.24), (0, -1.33, 0.30)],
-          [(0.030, 0.050), (0.050, 0.080), (0.050, 0.080), (0.030, 0.050)], "Iron", 8, math.pi / 8, up=(0, 1, 0))
-    fittings.cylinder([(-1.40, 0.060, 0.085), (-1.37, 0.068, 0.100), (-1.30, 0.062, 0.160), (-1.28, 0.050, 0.150)], "Iron", 8, math.pi / 8)  # collar
+    # Heavy downswept guard: square iron bars curving toward the hand, brass-capped.
+    for sz in (-1, 1):
+        path = [(0, -1.31 - 0.20 * u ** 2.2, sz * 0.44 * math.sin(u * math.pi / 2)) for u in (k / 9 for k in range(10))]
+        sweep(fittings, path, [(0.070 - 0.025 * k / 9,) * 2 for k in range(10)], "Iron", 8, math.pi / 8, up=(1, 0, 0), smooth=True)
+        fittings.badge([(-0.06, 0.04, 0.04), (-0.04, 0.065, 0.065), (0.04, 0.065, 0.065), (0.06, 0.04, 0.04)], (0, -1.53, sz * 0.46), "Brass", 0, 12)
+    fittings.cylinder([(-1.40, 0.062, 0.090), (-1.36, 0.075, 0.120), (-1.30, 0.068, 0.230), (-1.27, 0.058, 0.226)], "Iron", 8, math.pi / 8)  # collar
     fittings.cylinder([(-2.03, 0.070, 0.074), (-1.37, 0.074, 0.078)], "Wood", 12)
-    helix(fittings, -2.01, -1.39, 0.078, 0.080, 9, 0.013, "Cord")
-    fittings.cylinder([(-2.17, 0.060, 0.060), (-2.15, 0.100, 0.100), (-2.06, 0.100, 0.100), (-2.03, 0.080, 0.080)], "Iron", 8, math.pi / 8)
-    tally = jian.Part("Tally")  # the quartermaster's toll tally, tied to the pommel
-    tally.tube([(0.0, -2.18, -0.05), (0.0, -2.20, -0.16), (0.0, -2.21, -0.26)], 0.010, "Cord", sides=6)  # hangs: world down is -Z
-    sweep(tally, [(0.0, -2.21, -0.27), (0.0, -2.21, -0.62)], [(0.075, 0.030)] * 2, "Wood", 4, math.pi / 4, up=(0, 1, 0))
-    for z in (-0.36, -0.44, -0.52):  # cut notches: one per toll counted
-        sweep(tally, [(-0.034, -2.21, z), (0.034, -2.21, z)], [(0.008, 0.012)] * 2, "Cord", 4, math.pi / 4, up=(0, 0, 1))
+    helix(fittings, -2.01, -1.39, 0.074, 0.076, 9, 0.010, "Cord")
+    fittings.cylinder([(-2.11, 0.050, 0.050), (-2.08, 0.085, 0.085), (-2.04, 0.085, 0.085), (-2.02, 0.074, 0.074)], "Iron", 8, math.pi / 8)
+    # Ring pommel in the blade plane: the tally hangs from it.
+    ring = [(0.0, -2.215 + 0.105 * math.cos(a * math.tau / 24), 0.105 * math.sin(a * math.tau / 24)) for a in range(24)]
+    fittings.tube(ring, 0.030, "Iron", closed=True, sides=8)
+
+    tally = jian.Part("Tally")  # the quartermaster's toll tally, notched on both edges
+    tally.tube([(0.0, -2.32, -0.02), (0.0, -2.33, -0.12), (0.0, -2.33, -0.21)], 0.011, "Cord", sides=6)  # hangs: world down is -Z
+    zs = [-0.22, -0.30]
+    for z in (-0.34, -0.41, -0.48, -0.55):
+        zs += [z + 0.012, z, z - 0.012]
+    zs += [-0.60, -0.64]
+    path = [(0.0, -2.33, z) for z in zs]
+    radii = [((0.075 if (i >= 2 and i < len(zs) - 2 and (i - 2) % 3 == 1) else 0.115), 0.040) for i in range(len(zs))]
+    sweep(tally, path, radii, "Wood", 4, math.pi / 4, up=(0, 1, 0))
     return [blade, fittings, tally], {"grip": (0, -half + GRIP_INSET, 0), "tip": (0, 2.15, 0), "kind": "Jian"}
 
 
@@ -291,6 +340,9 @@ def main():
     mat = material(maps)
     parts, frame = build()
     objs = [p.object(mat, collection) for p in parts]
+    for p, o in zip(parts, objs):
+        if getattr(p, "sharp_deg", None):  # smooth faces, split normals only across folds sharper than this
+            o.data.set_sharp_from_angle(angle=math.radians(p.sharp_deg))
     for obj in objs:
         obj.data.name = f"SM_{which}_{obj.name}"
     root = bpy.data.objects.new(asset, None)

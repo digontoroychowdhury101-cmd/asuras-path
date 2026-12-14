@@ -91,6 +91,7 @@ python3 tools/test_boss_runtime.py
 python3 tools/test_shen_integration.py
 python3 tools/test_wu_clip_motion.py # Hester: no clip may hold her hips or free arm frozen (census, 11 Dec)
 python3 tools/test_export_upload_guard.py # boss export: faceless leftovers stripped, an unweighted face vertex refused (11 Dec)
+python3 tools/test_grave_robber_dig.py # M1-03: the diggers' dig clip loops, bites once on its Dig marker, moves joints only
 "$LUAU" tools/test_boss_mixup.luau
 python3 tools/test_cloth_sim.py
 
@@ -108,6 +109,7 @@ python3 tools/test_campaign_build.py
 "$LUAU" tools/test_overworld_encounters.luau
 "$LUAU" tools/test_overworld_terrain.luau
 "$LUAU" tools/test_map_greybox.luau # MapGreybox fixes: beside their legs, off the roads, seated, clear of gameplay points
+"$LUAU" tools/test_aqueduct_kit.luau # aqueduct art kit: every Line box classed, stacks seated and buried, bay pitches in range
 "$LUAU" tools/test_find_sites.luau # ROUTE_STUDY 7.1: each find's site against the catalog and the ground
 "$LUAU" tools/test_world_map.luau
 python3 tools/test_retired_unreachable.py

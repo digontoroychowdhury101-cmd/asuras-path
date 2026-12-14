@@ -5,6 +5,7 @@
 -- bar (its reticle shows it), and the two spells sit on it. Spec: docs/reference/creator-videos-2026-12-10/03_hotbar.md.
 local Players = game:GetService("Players")
 local Hotbar = require(script.Parent:WaitForChild("Hotbar") :: ModuleScript)
+local Art = require(script.Parent:WaitForChild("HotbarArt") :: ModuleScript)
 local Forge = require(script.Parent:WaitForChild("HudForge") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
 local HudLayout = require(script.Parent:WaitForChild("HudLayout") :: ModuleScript)
@@ -38,10 +39,17 @@ function Bar.new(gui: ScreenGui): View
 		Size = UDim2.fromOffset(size[1], size[2]), BackgroundTransparency = 1,
 	}) :: Frame
 	root.Destroying:Once(HudKit.bindScale(root, HudLayout.ActionBarBase, HudLayout.ActionBarMinScale))
+	local dressed = Art.ready() -- the Bell Rail art once it is uploaded; the forged bar until then
+	if dressed then
+		local r = Art.Rail
+		HudKit.make("ImageLabel", root, { Name = "Rail", Position = UDim2.fromOffset(r.X, r.Y), Size = UDim2.fromOffset(r.W, r.H),
+			BackgroundTransparency = 1, Image = Art.Ids.Rail, ZIndex = 0 })
+	end
 	local cells: { Cell } = {}
 	for n, spec in SLOTS do
 		local ui = Hotbar.slot(root, spec.Kind, "")
 		ui.Root.Name, ui.Root.Position = spec.Command, UDim2.fromOffset((n - 1) * STEP, 0)
+		if dressed then Hotbar.dress(ui, Art) end
 		table.insert(cells, { Ui = ui, Command = spec.Command, Spell = spec.Spell, Until = 0 })
 	end
 	local count = Forge.text(cells[#cells].Ui.Root:FindFirstChild("Body") :: Frame, "", 13, Enum.Font.GothamBold, Forge.Color.Ivory, {

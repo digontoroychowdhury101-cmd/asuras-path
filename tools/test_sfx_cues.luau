@@ -29,9 +29,43 @@ for key, id, state in string.gmatch(ledger, '"cueKey": "(%w+)",%s*"assetId": "([
 end
 check("the ledger lists the five uploads", rows == 5)
 
+-- Boss footfalls: each BossStep key carries its own ledger id, and only once Approved.
+local steps = fs.readFile("assets/BOSS_STEP_SFX_UPLOADED.json")
+for _, cue in SfxCues.BossStep do
+	local id, state = string.match(steps, '"cueKey": "' .. cue.Key .. '",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"')
+	check(cue.Key .. " is in the boss-step ledger", id ~= nil)
+	check(cue.Key .. " was Approved before it was wired", state == "Approved")
+	check(cue.Key .. " carries its ledger id", Audio[cue.Key] == id and string.match(id or "", "^rbxassetid://%d+$") ~= nil)
+end
+
+-- The unique-sound batches of 12 Dec (sections 26-28): every row Approved before its id is wired, under its own key.
+local ground = fs.readFile("assets/GROUND_STEP_SFX_UPLOADED.json")
+local actions = fs.readFile("assets/ACTION_SFX_UPLOADED.json")
+for name, text in { ground = ground, actions = actions } do
+	local count = 0
+	for key, id, state in string.gmatch(text, '"cueKey": "([%w_]+)",%s*"assetId": "([^"]*)".-"moderationState": "(%a*)"') do
+		count += 1
+		check(key .. " was Approved before it was wired", state == "Approved")
+		check(key .. " carries its ledger id", Audio[key] == id and string.match(id, "^rbxassetid://%d+$") ~= nil)
+	end
+	check("the " .. name .. " ledger lists its batch", count == (if name == "ground" then 6 else 18))
+end
+check("Calamity Bone Cleaver swings like the Odachi", Audio.Swing_CalamityBoneCleaver == Audio.Swing_Odachi)
+check("Heaven-Piercing Guandao swings like the Guandao", Audio.Swing_HeavenPiercingGuandao == Audio.Swing_Guandao)
+local DEFENDERS = { "Unarmed", "Jian", "Dao", "Guandao", "Odachi", "TwinDaggers", "ChainScythe", "WarFan", "Catalyst",
+	"PrayerOfTheDefiled", "CalamityBoneCleaver", "HeavenPiercingGuandao", "CorruptWanderingMonk", "CursedSwordsman",
+	"GraveRobberDigger", "SaltRoadBandit", "StairDeserter", "SparringPhantom", "HollowBellWarden", "GraveRobberCaptain",
+	"TollCaptain", "DeserterQuartermaster", "GrandmasterShen", "VenerableBaize", "SlumberingTitan", "SovereignWu",
+	"TwinSentinels", "AzureWyrm" }
+for _, actor in DEFENDERS do
+	check("GuardBreak_" .. actor .. " plays the guard-break shatter", Audio["GuardBreak_" .. actor] == Audio.GuardBreakShatter)
+	check("StanceBreak_" .. actor .. " plays the stance-break stumble", Audio["StanceBreak_" .. actor] == Audio.StanceBreakStumble)
+end
+check("the stock StanceBreak sound is untouched (the named cue's fallback)", Audio.StanceBreak == "rbxassetid://100901454652715")
+
 -- Footstep slices: the same regions as the ledger, in order, inside the clip, never overlapping.
 for key, regions in SfxCues.StepRegions do
-	local seconds, listed = string.match(ledger, '"cueKey": "' .. key .. '".-"seconds": ([%d.]+).-"regions": (%b[])')
+	local seconds, listed = string.match(ledger .. ground, '"cueKey": "' .. key .. '".-"seconds": ([%d.]+).-"regions": (%b[])')
 	check(key .. " has regions in the ledger", seconds ~= nil and listed ~= nil)
 	local i = 0
 	for a, b in string.gmatch(listed or "", "%[([%d.]+), ([%d.]+)%]") do
@@ -52,9 +86,25 @@ check("snow and glacier play the snow steps", SfxCues.stepKey("Snow") == "StepsS
 for _, material in { "Rock", "Slate", "Concrete", "Cobblestone", "Brick", "Basalt", "Granite", "Marble", "Pavement", "Limestone", "Sandstone", "Asphalt", "Salt" } do
 	check(material .. " plays the stone steps", SfxCues.stepKey(material) == "StepsStone")
 end
-for _, material in { "Grass", "Wood", "WoodPlanks", "Mud", "Sand", "Ground", "LeafyGrass", "Water", "Plastic" } do
+for material, key in { Ground = "StepsDirt", Grass = "StepsGrass", LeafyGrass = "StepsGrass", Sand = "StepsSand", Mud = "StepsMud",
+	Wood = "StepsWood", WoodPlanks = "StepsWood", Water = "StepsWater" } do
+	check(material .. " plays " .. key, SfxCues.stepKey(material) == key)
+end
+for _, material in { "Plastic", "SmoothPlastic", "Glass", "Metal", "Neon" } do
 	check(material .. " keeps the default sound", SfxCues.stepKey(material) == nil)
 end
+check("a part's AsuraStepSurface wins over its material (the stilled lake: Glass marked Water)",
+	SfxCues.stepKey(SfxCues.surfaceOf("Water", "Glass")) == "StepsWater" and SfxCues.surfaceOf(nil, "Glass") == "Glass"
+		and SfxCues.surfaceOf("", "Rock") == "Rock")
+check("Footsteps reads the surface attribute before the material",
+	string.find(fs.readFile("src/client/Controllers/Footsteps.luau"), 'SfxCues.surfaceOf(hit.Instance:GetAttribute("AsuraStepSurface"), hit.Material.Name)', 1, true) ~= nil)
+
+-- Your jump and landing: a jump always sounds; a landing only after MinAir airborne, never from standing.
+check("a jump plays Jump_Player", SfxCues.bodyKey("Jumping", 0, 10) == "Jump_Player")
+check("a landing after a real fall plays Land_Player", SfxCues.bodyKey("Landed", 10, 10 + SfxCues.Body.MinAir) == "Land_Player")
+check("a kerb-sized drop lands quietly", SfxCues.bodyKey("Landed", 10, 10 + SfxCues.Body.MinAir * 0.5) == nil)
+check("a landing with no fall behind it is quiet", SfxCues.bodyKey("Landed", 0, 10) == nil)
+check("running plays nothing of the body's", SfxCues.bodyKey("Running", 10, 20) == nil)
 
 -- Step choice: always in range, never the same slice twice running.
 local repeats, outside = 0, 0
@@ -117,7 +167,7 @@ check("the Deflect mark sounds TelegraphDeflect", ThreatCode.Marks.Deflect.Sound
 check("an enemy sounds a mark at most once per MarkGap",
 	SfxCues.MarkGap == 0.3 and has("src/client/Controllers/ThreatMarks.luau", "now - last >= SfxCues.MarkGap"))
 check("a Deathblow event plays Deathblow in place of the generic hit",
-	has("src/client/Controllers/GameFeelController.luau", 'local impact=(kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
+	has("src/client/Controllers/GameFeelController.luau", 'or (kind=="Deathblow" and playSlice(self,"Deathblow",1.0,point))'))
 check("ActorPose reports landings, never on a release",
 	has("src/client/Controllers/ActorPose.luau", "if onPlant and not release then")
 		and has("src/client/Controllers/ActorPose.luau", "SfxCues.landed(leftWas, plant.Left)")
@@ -153,6 +203,10 @@ check("the Titan at roster scale plays its take as cut", v1 == titan.Volume and 
 check("a doubled Titan plays louder and lower", v2 > v1 and v2 <= 1.4 and p2 < p1)
 check("bosses never get an ActorPose plant, so a marker is their only step",
 	has("src/client/Controllers/FighterAnimations.luau", "entity.Boss or not entity.Snapshot"))
+check("Footsteps plays the flask, the heal, and the robbers' Dig marker",
+	has("src/client/Controllers/Footsteps.luau", 'kind == "HealDrink" then SfxCues.Body.Drink else SfxCues.Body.Heal')
+		and has("src/client/Controllers/Footsteps.luau", 'GetMarkerReachedSignal("Dig")')
+		and SfxCues.Dig.Key == "GraveDig" and SfxCues.Body.Drink == "HealDrink" and SfxCues.Body.Heal == "HealLand")
 check("Footsteps hooks Footfall once per track",
 	has("src/client/Controllers/Footsteps.luau", "if watch.Tracks[played] then return end")
 		and has("src/client/Controllers/Footsteps.luau", 'GetMarkerReachedSignal("Footfall")'))

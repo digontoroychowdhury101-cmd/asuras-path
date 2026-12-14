@@ -14,8 +14,8 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-BAKE = os.path.join(ROOT, "work", "wyrm_anim", "bake")
-OUT = os.path.join(ROOT, "work", "wyrm_anim", "review")
+BAKE = os.environ.get("WYRM_REVIEW_BAKE") or os.path.join(ROOT, "work", "wyrm_anim", "bake")  # e.g. a bake of the live (HEAD) clips
+OUT = os.environ.get("WYRM_REVIEW_OUT") or os.path.join(ROOT, "work", "wyrm_anim", "review")
 STUDS = 5.0
 TIMES = {
     "Idle": [0.0, 1.3, 2.3, 3.4],
@@ -43,6 +43,7 @@ TIMES = {
     "HitLightFront": [0.08, 0.2],
     "DeathblowVictim": [0.0, 0.15, 0.6, 1.0, 1.6],
 }
+TIMES.update(json.loads(os.environ.get("WYRM_REVIEW_TIMES", "{}")))  # e.g. frame-stepped times for a pop audit
 
 
 def render_all(only):
@@ -88,7 +89,9 @@ def render_all(only):
     co = bpy.data.objects.new("CAM_review", cam)
     sc.collection.objects.link(co)
     sc.camera = co
-    views = {"q1": Vector((0.7, -0.7, 0.35)).normalized(), "rear": Vector((-0.25, 0.8, 0.65)).normalized()}
+    views = {"q1": Vector((0.7, -0.7, 0.35)).normalized(), "rear": Vector((-0.25, 0.8, 0.65)).normalized(),
+             "side": Vector((1.0, 0.0, 0.12)).normalized()}  # side: a downstroke under the body shows
+    views = {k: v for k, v in views.items() if k in os.environ.get("WYRM_REVIEW_VIEWS", "q1,rear").split(",")}
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
     n = 0
@@ -107,7 +110,7 @@ def render_all(only):
             arm.pose.bones["Root"].location = [x / STUDS for x in f["root"]]
             bpy.context.view_layer.update()
             for view, d in views.items():
-                co.data.ortho_scale = full
+                co.data.ortho_scale = full * float(os.environ.get("WYRM_REVIEW_ZOOM", "1"))  # below 1 frames closer
                 co.location = cen + d * 8
                 co.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
                 sc.render.filepath = os.path.join(OUT, "%s_%s_%.2f.png" % (name, view, t))

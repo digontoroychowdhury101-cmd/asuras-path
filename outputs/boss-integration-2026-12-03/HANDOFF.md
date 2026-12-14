@@ -1042,3 +1042,19 @@ Single client, Play solo, pace harness. Studio synced to 4ddfc5ad (0 scripts dif
 - **Harness left in the place.** The landmark loop's two-player harness was already in the Development place as it opened: QA_Route, QA_RouteClient and the RouteQA remote. It ran in the first Play (16:49), timed out on "two players" and ended the test early. For the rerun it was disabled in memory, then re-enabled afterwards.
 - **Studio id changed.** Studio restarted at 16:31, and the MCP id is now 04fd878e.
 - **The recording shows nothing useful.** The 30-second clip (`work/titan_slip_22e/video`) shows only the title screen, because the title UI covers the harness camera. No account name is visible. The next recording has to hide the title GUI first, so the agy critique waits for it.
+
+## Azure Wyrm skin colour lift (13 December 2026)
+
+The creator said "Yes, lift 95", relayed by the orchestrator: one 2048 colour map with the dark scales' median lifted from 49 to 95 sRGB (luminance gamma, RGB ratios kept; `work/wyrm_anim/w29albedo/lift.py`).
+- Uploaded as Image **110957056270301** (operation 5780a4e5-0e11-4e6a-837f-b607d6fcbf8d, moderation "Reviewing" at upload; it loaded in Studio).
+- Swapped on all 16 SurfaceAppearances of `AsuraBoss_AzureWyrm_P1`; the old colour id **105237148039804** is used nowhere else. Normal, roughness and metalness unchanged.
+- Saved to Development **v661** after DuplicateSiblingScan and PreSaveAssetCheck passed. Never published.
+- Revert: run `work/wyrm_anim/skin31/swap.luau` in Edit with FROM 110957056270301 and TO 105237148039804, then the pre-save checks and a save.
+
+## Azure Wyrm skin colour: lift 70 (13 December 2026)
+
+Lift 95 read slightly chalky by day and at his court (agy, blind), and the original map sank into the rock, so the creator chose the middle: "Yes, upload" to the lift-70 colour map (dark scales' median 49 to 70 sRGB, same method as lift 95).
+- Uploaded as Image **72154776703061** (operation bfff6b35-ddd0-40f6-8790-ba417ea75032, Approved at upload).
+- Swapped on all 16 SurfaceAppearances of `AsuraBoss_AzureWyrm_P1`, replacing lift 95 (**110957056270301**). The original **105237148039804** is kept for a revert.
+- Saved to Development **v664** after DuplicateSiblingScan and PreSaveAssetCheck passed. Never published.
+- Revert to either older map: run `work/wyrm_anim/skin31/swap.luau` in Edit with FROM 72154776703061 and TO the older id, then the pre-save checks and a save.

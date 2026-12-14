@@ -47,6 +47,20 @@ function Arenas.still(bossId: string, on: boolean)
 	if p then
 		p.CanCollide, p.CanQuery = on, on
 		p:SetAttribute("Stilled", on)
+		if not on then return end
+		-- A wader in the arena (feet on the drowned causeway at 148, 13 Dec) would be caught under the floor as it appears: lift them onto it.
+		local top = p.Position.Y + p.Size.Y / 2
+		for _, player in game:GetService("Players"):GetPlayers() do
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local root = humanoid and humanoid.RootPart
+			if not (character and root) then continue end
+			local feet = root.Position.Y - humanoid.HipHeight - root.Size.Y / 2
+			local rel = p.CFrame:PointToObjectSpace(root.Position)
+			if math.abs(rel.X) <= p.Size.X / 2 and math.abs(rel.Z) <= p.Size.Z / 2 and feet < top and feet > top - 15 then
+				character:PivotTo(character:GetPivot() + Vector3.new(0, top - feet + 0.1, 0))
+			end
+		end
 	end
 end
 function Arenas.seal(gateId: string, sealed: boolean)
@@ -217,6 +231,9 @@ function Arenas.build(root: Instance)
 			local top = boss.Spawn.Y - 3
 			local still = part(folder, boss.Id .. "Stillwater", Vector3.new(s.X, 2, s.Z), Vector3.new(c.X, top - 1, c.Z), Arenas.FloorColor)
 			still.Transparency, still.CastShadow, still.CanTouch = 1, false, false
+			-- Glass, not Slate: Footsteps played the stone take on the lake. The attribute names the surface for steps and splashes.
+			still.Material = Enum.Material.Glass
+			still:SetAttribute("AsuraStepSurface", "Water")
 			stills[boss.Id] = still
 			Arenas.still(boss.Id, false)
 			local ring: { Part } = {}

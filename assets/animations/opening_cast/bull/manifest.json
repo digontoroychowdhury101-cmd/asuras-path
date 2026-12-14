@@ -544,12 +544,12 @@
    "contacts": [
     1.5
    ],
-   "keyframes": 65,
+   "keyframes": 67,
    "notes": "Iron Charge: paws the ground twice, drops low behind the shield, then one long bound from the server's departure (0.95 s) that lands on the left foot into the ram at 1.5 s.",
    "validation": {
     "arm_reach": 0.0,
     "leg_reach": 0.09615865167888948,
-    "lowest": -3.2501476943205985,
+    "lowest": -3.2501476943206002,
     "planted_slide": 9.42055475210265e-15,
     "maul_through_head": 0.0,
     "shield_through_torso": 0.16651857594222047,
@@ -558,6 +558,30 @@
    "problems": [],
    "uploaded": false,
    "asset_id": "rbxassetid://79351970650054"
+  },
+  "IronBull_P1_IronChargeRun": {
+   "slot": "IronBull_P1_IronChargeRun",
+   "length": 2.3,
+   "loop": false,
+   "priority": "Action",
+   "move": "IronCharge",
+   "contacts": [
+    1.5
+   ],
+   "keyframes": 68,
+   "notes": "Iron Charge from a run: a shield-first sprint at 16 studs/s (scale 1.7) to the server's departure (0.95 s), then the bound and ram of IronCharge. Feet plant only while the root runs at that speed.",
+   "validation": {
+    "arm_reach": 0.0,
+    "leg_reach": 0.09615865167888948,
+    "lowest": -3.1915867328643817,
+    "planted_slide": 9.42055475210265e-15,
+    "maul_through_head": 0.0,
+    "shield_through_torso": 0.16651857594222047,
+    "loop_seam_deg": 0.0
+   },
+   "problems": [],
+   "uploaded": false,
+   "asset_id": null
   },
   "IronBull_P1_LightningSpear": {
    "slot": "IronBull_P1_LightningSpear",

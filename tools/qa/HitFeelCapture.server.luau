@@ -37,10 +37,11 @@ local ok, err = xpcall(function()
 	local site = me.Root.Position
 	local ground = site.Y
 	local dummyId = C.SpawnEnemy({ Name = "QA_HitFeelDummy", Weapon = "Unarmed",
-		CFrame = CFrame.lookAt(site + look * 4.5, site) })
+		CFrame = CFrame.lookAt(site + look * (script:GetAttribute("Gap") or 4.5), site) }) -- Gap: set by the driver at inject (4.5 point-blank, ~6 fighting distance)
 	assert(dummyId, "dummy")
 	local d = C.GetEntity(dummyId)
 	d.Fighter.KOProtected = true
+	result.gap = script:GetAttribute("Gap") or 4.5
 	result.dummyAt = { d.Root.Position.X, d.Root.Position.Y, d.Root.Position.Z, ground }
 	local born = os.clock()
 	d.Model.AncestryChanged:Connect(function(_, parent)

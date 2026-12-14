@@ -8,15 +8,47 @@ local SfxCues = {}
 SfxCues.StepRegions = table.freeze({
 	StepsStone = table.freeze({ { 0.0, 0.306 }, { 0.556, 0.967 }, { 1.217, 1.518 }, { 1.768, 2.062 }, { 2.312, 2.56 }, { 2.81, 3.121 } }),
 	StepsSnow = table.freeze({ { 0.0, 0.534 }, { 0.784, 1.258 }, { 1.508, 2.081 }, { 2.331, 2.93 }, { 3.18, 3.574 }, { 3.824, 4.433 }, { 4.683, 5.122 } }),
+	-- Section 26 (12 Dec 2026): ledger assets/GROUND_STEP_SFX_UPLOADED.json.
+	StepsDirt = table.freeze({ { 0.0, 0.622 }, { 0.872, 1.718 }, { 1.968, 2.566 }, { 2.816, 3.528 }, { 3.778, 4.203 }, { 4.453, 5.178 }, { 5.428, 6.159 }, { 6.409, 6.828 } }),
+	StepsGrass = table.freeze({ { 0.0, 0.837 }, { 1.087, 1.471 }, { 1.721, 2.589 }, { 2.839, 3.498 }, { 3.748, 4.596 }, { 4.846, 5.954 }, { 6.204, 6.797 } }),
+	StepsSand = table.freeze({ { 0.0, 0.24 }, { 0.49, 0.814 }, { 1.064, 1.45 }, { 1.7, 2.104 }, { 2.354, 2.643 }, { 2.893, 3.384 }, { 3.634, 3.983 }, { 4.233, 4.585 }, { 4.835, 5.189 } }),
+	StepsMud = table.freeze({ { 0.0, 0.358 }, { 0.608, 1.083 }, { 1.333, 1.679 }, { 1.929, 2.328 }, { 2.578, 2.812 }, { 3.062, 3.375 }, { 3.625, 4.227 }, { 4.477, 4.731 }, { 4.981, 5.62 } }),
+	StepsWood = table.freeze({ { 0.0, 0.407 }, { 0.657, 1.066 }, { 1.316, 1.85 }, { 2.1, 2.701 }, { 2.951, 3.499 }, { 3.749, 4.305 }, { 4.555, 5.116 }, { 5.366, 5.926 }, { 6.176, 6.694 } }),
+	StepsWater = table.freeze({ { 0.0, 0.663 }, { 0.913, 1.521 }, { 1.771, 2.422 }, { 2.672, 3.355 }, { 3.605, 4.262 }, { 4.512, 5.215 }, { 5.465, 6.142 }, { 6.392, 6.875 }, { 7.125, 7.834 }, { 8.084, 8.663 } }),
 } :: { [string]: { { number } } })
 
--- Floor material (Enum.Material name) to footstep clip. Any other floor plays nothing of ours and keeps Roblox's default.
-local SNOW = { Snow = true, Glacier = true }
-local STONE = { Rock = true, Slate = true, Concrete = true, Cobblestone = true, Brick = true, Basalt = true, Granite = true,
-	Marble = true, Pavement = true, Limestone = true, Sandstone = true, Asphalt = true, Salt = true }
-function SfxCues.stepKey(material: string): string?
-	return if SNOW[material] then "StepsSnow" elseif STONE[material] then "StepsStone" else nil
+-- Floor material (Enum.Material name) to footstep clip (section 26). A floor with no clip, or a clip with no regions yet,
+-- plays nothing of ours and keeps Roblox's default.
+local SURFACE: { [string]: string } = { Snow = "StepsSnow", Glacier = "StepsSnow",
+	Ground = "StepsDirt", Grass = "StepsGrass", LeafyGrass = "StepsGrass", Sand = "StepsSand", Mud = "StepsMud",
+	Wood = "StepsWood", WoodPlanks = "StepsWood", Water = "StepsWater" }
+for _, stone in { "Rock", "Slate", "Concrete", "Cobblestone", "Brick", "Basalt", "Granite", "Marble", "Pavement", "Limestone",
+	"Sandstone", "Asphalt", "Salt" } do
+	SURFACE[stone] = "StepsStone"
 end
+function SfxCues.stepKey(material: string): string?
+	local key = SURFACE[material]
+	return if key and SfxCues.StepRegions[key] then key else nil
+end
+
+-- A part's AsuraStepSurface attribute (a material name, e.g. "Water" on the stilled lake's Glass floor) wins over its material.
+function SfxCues.surfaceOf(attribute: any, material: string): string
+	return if type(attribute) == "string" and attribute ~= "" then attribute else material
+end
+
+-- Your own jump and landing (section 28). A landing sounds only after MinAir seconds airborne, so steps and kerbs stay quiet.
+SfxCues.Body = table.freeze({ Jump = "Jump_Player", Land = "Land_Player", Drink = "HealDrink", Heal = "HealLand",
+	Volume = 0.7, MinAir = 0.3 })
+
+-- The key a humanoid state change plays, or nil. `airborne` is os.clock() when the jump or fall began (0 when grounded).
+function SfxCues.bodyKey(state: string, airborne: number, now: number): string?
+	if state == "Jumping" then return SfxCues.Body.Jump end
+	if state == "Landed" and airborne > 0 and now - airborne >= SfxCues.Body.MinAir then return SfxCues.Body.Land end
+	return nil
+end
+
+-- The grave robbers' digging: a clip's "Dig" marker (section 28).
+SfxCues.Dig = table.freeze({ Key = "GraveDig", Volume = 0.6, RollOffMax = 60 })
 
 SfxCues.Step = table.freeze({
 	OwnVolume = 0.8, OtherVolume = 0.5, -- your own steps sit over other fighters'

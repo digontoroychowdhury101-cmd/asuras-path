@@ -373,6 +373,15 @@ do
 	check("footings: clear of the gate towers", offGate)
 	check("footings: clear of the causeway", offCause)
 	check("footings: each stands against the back or a flank, never on the stair", onWall and offStair)
+	-- Shen's arena (creator 12 Dec: the fight is on the water): no footing's footprint reaches the fight box
+	local A, arenaClear = O.shenLake().Arena, true
+	for _, f in F.Pieces do
+		local x, _, z = toWorld(-f.X, f.Z, 0)
+		local dx = math.max(math.abs(x - A.Center.X) - A.Size.X / 2, 0)
+		local dz = math.max(math.abs(z - A.Center.Z) - A.Size.Z / 2, 0)
+		arenaClear = arenaClear and math.sqrt(dx * dx + dz * dz) >= f.R
+	end
+	check("footings: clear of Shen's arena box", arenaClear)
 	print(string.format("  footings: %d pieces, nearest gate clearance %.0f studs", #F.Pieces, minGate))
 end
 

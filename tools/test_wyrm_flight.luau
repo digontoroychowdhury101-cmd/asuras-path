@@ -50,7 +50,7 @@ check("a bank holds through a slackening turn", Flight.gait("AzureWyrm", true, 6
 check("a slow turn beats round it", Flight.gait("AzureWyrm", true, 30, SCALE, lap, "FlyForward", nil, 0, 20) == "FlyBankLeft")
 check("a diving turn glides", Flight.gait("AzureWyrm", true, 30, SCALE, lap, "FlyBankLeft", nil, -(W.DiveVy + 1), 0) == "GlideBankLeft")
 check("a change between beating clips keeps the stroke", Flight.Beating.Hover and Flight.Beating.FlyForward and Flight.Beating.FlyBankLeft
-	and Flight.Beating.FlyBankRight and not Flight.Beating.Glide)
+	and Flight.Beating.FlyBankRight and Flight.Beating.Glide and Flight.Beating.GlideBankLeft and Flight.Beating.GlideBankRight) -- the glides beat too (creator, 11 Dec)
 
 -- 2. The airborne edge
 check("leaving the ground plays the take-off", Flight.gait("AzureWyrm", true, 0, SCALE, 0, nil, 0.2) == "Takeoff")
@@ -107,7 +107,7 @@ check("a cue sounds when the clip passes its time", Sounds.crossed(1.1, 1.3, 1.2
 check("a cue sounds across a loop's wrap", Sounds.crossed(2.35, 0.05, 0.0, 2.4) and Sounds.crossed(2.3, 0.1, 2.38, 2.4)
 	and not Sounds.crossed(2.3, 0.1, 1.2, 2.4))
 local beatsOk = true
-for _, name in { "Hover", "FlyForward", "FlyBankLeft", "FlyBankRight" } do
+for _, name in { "Hover", "FlyForward", "FlyBankLeft", "FlyBankRight", "Glide", "GlideBankLeft", "GlideBankRight" } do
 	local beat = false
 	for _, c in Sounds.Cues[name] do if c.Key == "WingBeat" and math.abs(c.At % 2.4 - 1.2) < 1e-6 then beat = true end end
 	beatsOk = beatsOk and beat

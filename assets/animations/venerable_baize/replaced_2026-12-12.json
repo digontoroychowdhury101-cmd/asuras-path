@@ -1,0 +1,245 @@
+{
+ "manifest": {
+  "VenerableBaize_P1_RunForward": {
+   "bones": 34,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 18,
+   "length": 0.56,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 6.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_StrafeLeft": {
+   "bones": 34,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 35,
+   "length": 1.2,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_StrafeRight": {
+   "bones": 34,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 36,
+   "length": 1.2,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_TurnLeft": {
+   "bones": 34,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": 50.0
+  },
+  "VenerableBaize_P1_TurnRight": {
+   "bones": 34,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": -50.0
+  },
+  "VenerableBaize_P1_WalkBackward": {
+   "bones": 33,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 45,
+   "length": 1.45,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.1,
+   "turn_rate": null
+  },
+  "VenerableBaize_P1_WalkForward": {
+   "bones": 33,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 40,
+   "length": 1.3,
+   "loop": true,
+   "phase": 1,
+   "priority": "Movement",
+   "rate": 1.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_RunForward": {
+   "bones": 34,
+   "clip": "RunForward",
+   "contacts": [],
+   "keyframes": 18,
+   "length": 0.56,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 6.5,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_StrafeLeft": {
+   "bones": 34,
+   "clip": "StrafeLeft",
+   "contacts": [],
+   "keyframes": 36,
+   "length": 1.2,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_StrafeRight": {
+   "bones": 34,
+   "clip": "StrafeRight",
+   "contacts": [],
+   "keyframes": 35,
+   "length": 1.2,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.2,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_TurnLeft": {
+   "bones": 34,
+   "clip": "TurnLeft",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": 50.0
+  },
+  "VenerableBaize_P2_TurnRight": {
+   "bones": 34,
+   "clip": "TurnRight",
+   "contacts": [],
+   "keyframes": 25,
+   "length": 0.8,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 0.0,
+   "turn_rate": -50.0
+  },
+  "VenerableBaize_P2_WalkBackward": {
+   "bones": 33,
+   "clip": "WalkBackward",
+   "contacts": [],
+   "keyframes": 45,
+   "length": 1.45,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.1,
+   "turn_rate": null
+  },
+  "VenerableBaize_P2_WalkForward": {
+   "bones": 33,
+   "clip": "WalkForward",
+   "contacts": [],
+   "keyframes": 40,
+   "length": 1.3,
+   "loop": true,
+   "phase": 2,
+   "priority": "Movement",
+   "rate": 1.5,
+   "turn_rate": null
+  }
+ },
+ "published": {
+  "VenerableBaize_P1_RunForward": {
+   "id": "rbxassetid://87238720406825",
+   "keyframes": 18,
+   "length": 0.5600000023841858
+  },
+  "VenerableBaize_P1_StrafeLeft": {
+   "id": "rbxassetid://114287349651033",
+   "keyframes": 35,
+   "length": 1.2000000476837158
+  },
+  "VenerableBaize_P1_StrafeRight": {
+   "id": "rbxassetid://84267688214281",
+   "keyframes": 36,
+   "length": 1.2000000476837158
+  },
+  "VenerableBaize_P1_TurnLeft": {
+   "id": "rbxassetid://133183313437756",
+   "keyframes": 25,
+   "length": 0.800000011920929
+  },
+  "VenerableBaize_P1_TurnRight": {
+   "id": "rbxassetid://117572566301948",
+   "keyframes": 25,
+   "length": 0.800000011920929
+  },
+  "VenerableBaize_P1_WalkBackward": {
+   "id": "rbxassetid://104140888628495",
+   "keyframes": 45,
+   "length": 1.4500000476837158
+  },
+  "VenerableBaize_P1_WalkForward": {
+   "id": "rbxassetid://118040350652216",
+   "keyframes": 40,
+   "length": 1.2999999523162842
+  },
+  "VenerableBaize_P2_RunForward": {
+   "id": "rbxassetid://92844309848071",
+   "keyframes": 18,
+   "length": 0.5600000023841858
+  },
+  "VenerableBaize_P2_StrafeLeft": {
+   "id": "rbxassetid://119762795186025",
+   "keyframes": 36,
+   "length": 1.2000000476837158
+  },
+  "VenerableBaize_P2_StrafeRight": {
+   "id": "rbxassetid://74594104850637",
+   "keyframes": 35,
+   "length": 1.2000000476837158
+  },
+  "VenerableBaize_P2_TurnLeft": {
+   "id": "rbxassetid://108990596130647",
+   "keyframes": 25,
+   "length": 0.800000011920929
+  },
+  "VenerableBaize_P2_TurnRight": {
+   "id": "rbxassetid://123297734140704",
+   "keyframes": 25,
+   "length": 0.800000011920929
+  },
+  "VenerableBaize_P2_WalkBackward": {
+   "id": "rbxassetid://77536874484424",
+   "keyframes": 45,
+   "length": 1.4500000476837158
+  },
+  "VenerableBaize_P2_WalkForward": {
+   "id": "rbxassetid://87550204031209",
+   "keyframes": 40,
+   "length": 1.2999999523162842
+  }
+ },
+ "why": "Drust locomotion batch (799a7802), uploaded 12 Dec on the creator's yes; these are the clips it replaced. To revert: restore these ids in published.json, these manifest entries, and the .rbxmx files from git (799a7802^ or earlier), then registry_guard.py --write."
+}

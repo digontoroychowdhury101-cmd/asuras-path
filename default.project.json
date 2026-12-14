@@ -305,6 +305,9 @@
           "MapGreybox": {
             "$path": "src/shared/MapGreybox.luau"
           },
+          "AqueductKit": {
+            "$path": "src/shared/AqueductKit.luau"
+          },
           "SliceKitRegistry": {
             "$path": "src/shared/SliceKitRegistry.luau"
           },
@@ -334,6 +337,9 @@
           },
           "AmberfallKitRegistry": {
             "$path": "src/shared/AmberfallKitRegistry.luau"
+          },
+          "AqueductKitRegistry": {
+            "$path": "src/shared/AqueductKitRegistry.luau"
           },
           "SaltreachKitRegistry": {
             "$path": "src/shared/SaltreachKitRegistry.luau"
@@ -472,6 +478,9 @@
           },
           "ContactCues": {
             "$path": "src/shared/ContactCues.luau"
+          },
+          "CombatCueNames": {
+            "$path": "src/shared/CombatCueNames.luau"
           },
           "TutorialRules": {
             "$path": "src/shared/TutorialRules.luau"
@@ -1041,6 +1050,12 @@
         },
         "AsuraWeapon_Jian": {
           "$path": "assets/models/AsuraWeapon_Jian.rbxmx"
+        },
+        "AsuraWeapon_TollPole": {
+          "$path": "assets/models/AsuraWeapon_TollPole.rbxmx"
+        },
+        "AsuraWeapon_GraveRobberPickStaff": {
+          "$path": "assets/models/AsuraWeapon_GraveRobberPickStaff.rbxmx"
         }
       },
       "AsuraLobbyKit": {
@@ -1366,6 +1381,9 @@
             },
             "Hotbar": {
               "$path": "src/client/Controllers/Hotbar.luau"
+            },
+            "HotbarArt": {
+              "$path": "src/client/Controllers/HotbarArt.luau"
             },
             "EnemyPlate": {
               "$path": "src/client/Controllers/EnemyPlate.luau"

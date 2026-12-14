@@ -66,6 +66,7 @@ local shared = {
 	Shared = {
 		PresentationAssets = Assets,
 		SfxCues = require("../src/shared/SfxCues"),
+		CombatCueNames = require("../src/shared/CombatCueNames"),
 		QuestRules = { Guard = "Fo01_A" },
 		WorldDefinitions = { regionAt = function() return region end },
 		EnvironmentProfiles = { acoustics = function() return "Open" end },
@@ -130,7 +131,7 @@ local environment = {
 	TweenInfo = { new = function() return {} end }, task = task,
 	Random = { new = function() return { NextNumber = function() return 1.05 end } end },
 	require = function(module: any) return module end,
-	os = { clock = function() return elapsed end },
+	os = { clock = function() return elapsed end }, pcall = pcall,
 }
 local Audio = load("SpatialAudio", environment)
 local function noop() end
@@ -534,6 +535,71 @@ do
 	(state :: any).Entities = nil
 	actors[4], actors[5] = nil, nil
 	barks:Destroy()
+	Audio.destroy()
+end
+-- Named per-action cues (CombatCueNames, 12 Dec): a named id or effect takes the stock cue's place, most specific
+-- first; with none the stock cue plays exactly as before.
+do
+	local Names = require("../src/shared/CombatCueNames")
+	local cues = GameFeel.new(state, {}) -- the newest controller receives the events
+	check(table.concat(Names.chain("Hit", "GraveRobber", "Heavy"), ",") == "Hit_GraveRobber_Heavy,Hit_GraveRobber"
+		and #Names.chain("Hit", nil, "Heavy") == 0 and table.concat(Names.chain("Death", "GraveRobber"), ",") == "Death_GraveRobber",
+		"a cue chain runs actor and move, then actor; no actor gives no name")
+	Audio.destroy()
+	elapsed += 1
+	ids.HeavyImpactArmour, ids.EnemyDefeat = "", upload
+	enemy.Model.AsuraDefinition = "GraveRobber"
+	strike(weapon.Heavy); event("Hit", 2, 3, 12)
+	check(live("Flesh") ~= nil, "a grave robber's hit with no named id keeps the stock flesh sound")
+	Audio.destroy(); elapsed += 1
+	ids.Hit_GraveRobber = upload
+	strike(weapon.Heavy); event("Hit", 2, 3, 12)
+	check(live("Hit_GraveRobber") ~= nil and live("Flesh") == nil, "Hit_GraveRobber plays in place of the stock hit")
+	Audio.destroy(); elapsed += 1
+	ids.Hit_GraveRobber_Heavy = upload
+	strike(weapon.Heavy); event("Hit", 2, 3, 12)
+	check(live("Hit_GraveRobber_Heavy") ~= nil and live("Hit_GraveRobber") == nil, "the move-kind name wins over the actor name")
+	Audio.destroy(); elapsed += 1
+	event("KO", 1, 2)
+	check(live("EnemyDefeat") ~= nil, "a grave robber's death with no named id keeps EnemyDefeat")
+	Audio.destroy(); elapsed += 1
+	ids.Death_GraveRobber, ids.Hurt_GraveRobber = upload, upload
+	event("KO", 1, 2)
+	check(live("Death_GraveRobber") ~= nil and live("EnemyDefeat") == nil, "Death_GraveRobber plays in place of EnemyDefeat")
+	event("Hit", 1, 2, 10)
+	check(live("Hurt_GraveRobber") ~= nil, "Hurt_GraveRobber plays when a grave robber takes damage")
+	Audio.destroy(); elapsed += 1
+	local stockBlood, seen = 0, nil
+	cues.Vfx.blood = function() stockBlood += 1 end
+	Names.register("Hit_GraveRobber", function(context) seen = context end)
+	strike(weapon.Heavy); event("Hit", 2, 3, 12)
+	check(seen ~= nil and seen.Kind == "Hit" and seen.Target == other.Model and stockBlood == 0,
+		"a registered Hit_GraveRobber effect replaces the stock blood and gets the contact")
+	Names.register("Hit_GraveRobber", function() error("broken effect") end)
+	elapsed += 1; strike(weapon.Heavy); event("Hit", 2, 3, 12)
+	check(stockBlood == 1, "a failing effect leaves the stock blood")
+	Names.Effects.Hit_GraveRobber = nil
+	Audio.destroy(); elapsed += 1
+	-- Swing: sounds as a nearby strike's window opens; a strike first seen after its window closed stays quiet.
+	ids.Swing_GraveRobber_Heavy = upload;
+	(state :: any).Entities = actors
+	enemy.Root.CFrame = roblox.CFrame.new(enemy.Root.Position)
+	local function swing(start: number)
+		enemy.Model.AsuraStrike = Strike.encode({ Arc = 90, Reach = 10, Lunge = 0, Yaw = 0, Start = start, Active = 0.2,
+			Weapon = weapon.Id, Move = weapon.Heavy.Id, Baked = false, Bonus = 0, Scale = 1 })
+		cues:Update(0)
+		task.wait(0.05)
+	end
+	workspace.GetServerTimeNow = function() return elapsed end
+	local now = elapsed
+	swing(now - 5)
+	check(live("Swing_GraveRobber_Heavy") == nil, "a stale strike makes no swing sound")
+	swing(now)
+	check(live("Swing_GraveRobber_Heavy") ~= nil, "Swing_GraveRobber_Heavy plays as the strike's window opens");
+	(state :: any).Entities = nil
+	for _, key in { "Hit_GraveRobber", "Hit_GraveRobber_Heavy", "Death_GraveRobber", "Hurt_GraveRobber", "Swing_GraveRobber_Heavy" } do ids[key] = nil end
+	enemy.Model.AsuraDefinition, enemy.Model.AsuraStrike, enemy.Root.CFrame, workspace.GetServerTimeNow = nil, nil, nil, nil
+	cues:Destroy()
 	Audio.destroy()
 end
 check(string.find(fs.readFile("src/server/Services/AIService.luau"), 'SetAttribute("AsuraSpawn", spawnId)', 1, true) ~= nil,

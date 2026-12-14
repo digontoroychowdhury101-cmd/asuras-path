@@ -99,10 +99,24 @@ function Controller.Cancel(self: any)
 	table.clear(self.Pending)
 end
 
+-- The stilled lake is pressed flat (ShenLakeRules): no waves while it holds the fighters, so it reads as a surface to stand on
+-- (12 Dec take: the 0.06 chop and glare read as wading). Restored only if nothing else (VoidStage) changed the waves meanwhile.
+function Controller.StillSurface(self: any, on: boolean)
+	local terrain = Workspace.Terrain
+	if on and not self.Waves then
+		self.Waves = { terrain.WaterWaveSize, terrain.WaterWaveSpeed }
+		terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0, 0
+	elseif not on and self.Waves then
+		if terrain.WaterWaveSize == 0 then terrain.WaterWaveSize, terrain.WaterWaveSpeed = self.Waves[1], self.Waves[2] end
+		self.Waves = nil
+	end
+end
+
 function Controller.Apply(self: any, state: string, since: number)
 	if state == self.State and since == self.Since then return end
 	local previous = self.State
 	self.State, self.Since = state, since
+	self:StillSurface(Rules.walkable(state))
 	self:Cancel()
 	self:ClearCrack()
 	if state == "Summoning" then
@@ -274,6 +288,7 @@ function Controller.Destroy(self: any)
 	self:Cancel()
 	self:ClearCrack()
 	self:ClearStorm()
+	self:StillSurface(false)
 end
 
 return Controller
