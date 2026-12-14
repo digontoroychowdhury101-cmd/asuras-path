@@ -412,5 +412,16 @@ do
 	end
 end
 
+-- Bark tint (15 Dec): the v22 tree read bone white in game; a dark warm tint multiplies its ColorMap.
+do
+	local t = B.ColossalTemple.BarkTint
+	local ok = type(t) == "table" and #t == 3
+	for _, v in (if ok then t else {}) do
+		if type(v) ~= "number" or v <= 0 or v > 0.6 then ok = false end
+	end
+	check("bark tint: three channels, darkening (0 < v <= 0.6)", ok)
+	check("bark tint: warm (red >= green >= blue)", ok and t[1] >= t[2] and t[2] >= t[3])
+end
+
 print(string.format("bellwood fit: %d passed, %d failed", passed, failed))
 if failed > 0 then error("bellwood fit failed") end

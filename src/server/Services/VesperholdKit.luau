@@ -19,7 +19,7 @@ local CRIMSON, AMBER, FLAME = Color3.fromRGB(150, 26, 38), Color3.fromRGB(224, 1
 
 type Sub = { Key: string, Source: MeshPart, Frame: CFrame, HasCenter: boolean, Role: string, Colour: string? }
 -- Fidelity: per-role collision that replaces the group rules (a role it does not list never collides).
-type Options = { Group: string?, Walkable: boolean?, Seed: number?, Offset: CFrame?, Fidelity: { [string]: Enum.CollisionFidelity }?, Omit: { string }? }
+type Options = { Group: string?, Walkable: boolean?, Seed: number?, Offset: CFrame?, Fidelity: { [string]: Enum.CollisionFidelity }?, Omit: { string }?, Tint: { [string]: Color3 }? }
 local models: { [string]: Instance | boolean } = {}
 local templates: { [string]: {Sub} | boolean } = {}
 local collisionTemplates: { [MeshPart]: { [Enum.CollisionFidelity]: MeshPart | boolean } } = {}
@@ -348,6 +348,10 @@ function Kit.place(piece: string, frame: CFrame, scale: Vector3, opts: Options?)
 			surface:Destroy()
 			stone:Clone().Parent = part
 		end
+		-- Tint multiplies the ColorMap, keyed by the role's first word (Crown, Roots, Bark); SurfaceAppearance.Color is runtime-writable.
+		local tint = o.Tint and o.Tint[string.match(sub.Role, "^%u%l+") or ""]
+		local look = tint and part:FindFirstChildOfClass("SurfaceAppearance")
+		if look then look.Color = tint :: Color3 end
 		part.Name = sub.Key
 		part.Size,part.CFrame = sub.Source.Size*dimensions,base*pose
 		part.Anchored,part.CanTouch = true,false

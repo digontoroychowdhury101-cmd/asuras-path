@@ -111,6 +111,9 @@ Layout.Landmarks = {
 					"Bellwood_ColossalTemple__RootsR05_03_Part02", "Bellwood_ColossalTemple__RootsR06_01_Part01",
 					"Bellwood_ColossalTemple__RootsR07_01_Part01",
 				} },
+				-- v22 tree bake (bark islands ~125/255) is 4 to 6 times brighter than v21's; this place's light lifts it to bone white
+				-- with grain read as streaks. Multiplies the ColorMap of every Crown/Roots/BarkTwigs part; tuned in Play 15 Dec.
+				BarkTint = { 0.45, 0.40, 0.34 },
 				-- Footings (win-112, tools/blender/landmarks/bellwood_footings.py): the back and flanks stood as sheer coursed walls cut off
 				-- flat on the bed. Bedrock shelves, stepped buttresses and scree stand against them. X/Z in the temple frame
 				-- (LandmarkWorld.templeFrame: +Z to the passage exit, +X right), measured in a Studio probe of the placed pack: back wall
