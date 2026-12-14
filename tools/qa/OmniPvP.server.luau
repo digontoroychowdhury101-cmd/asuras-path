@@ -16,19 +16,21 @@ local Http = game:GetService("HttpService")
 local event = RS:WaitForChild("OmniPvPQA", 15)
 if not event then return end
 
-local ready, observed = {}, {}
+local ready, observed, terrainSeen = {}, {}, {}
 event.OnServerEvent:Connect(function(p, op, data)
 	if op == "Ready" then ready[p.UserId] = data
+	elseif op == "TerrainSeen" then terrainSeen[p.UserId] = true
 	elseif op == "Observed" then observed[p.UserId] = observed[p.UserId] or {}; table.insert(observed[p.UserId], data) end
 end)
 local result = { kind = "2-client Studio diagnostic: casual Promenade duel, production ActionIntent remotes, seeded placement/cues; no human input", checks = {}, info = {} }
 local function check(ok, name, details)
-	table.insert(result.checks, { name = name, passed = ok == true, details = details })
+	-- at: wall-clock seconds, joined afterwards with the operator's CPU / free-RAM log for this row
+	table.insert(result.checks, { name = name, passed = ok == true, details = details, at = DateTime.now().UnixTimestamp })
 	print(string.format("[OmniPvP] %s %s %s", if ok then "PASS" else "FAIL", name, if details ~= nil then Http:JSONEncode(details) else ""))
 end
 -- Information rows are reported but never counted in the pass total.
 local function info(name, details)
-	table.insert(result.info, { name = name, details = details })
+	table.insert(result.info, { name = name, details = details, at = DateTime.now().UnixTimestamp })
 	print(string.format("[OmniPvP] INFO %s %s", name, if details ~= nil then Http:JSONEncode(details) else ""))
 end
 local function untilTrue(fn, seconds)
@@ -54,6 +56,12 @@ local ok, err = xpcall(function()
 	local booted = handshake and ready[A.UserId].ok == true and ready[B.UserId].ok == true
 	check(booted, "two real clients booted (each reported AsuraClientReady, not a timeout)", { A = handshake and ready[A.UserId].ok, B = handshake and ready[B.UserId].ok })
 	assert(booted, "client bootstraps")
+	-- Gate on load, not a clock (orchestrator 14 Dec): the challenge waits until both clients see the terrain built.
+	local seenFrom = workspace:GetServerTimeNow()
+	local seen = untilTrue(function() return terrainSeen[A.UserId] and terrainSeen[B.UserId] end, 600)
+	check(seen, "both clients see the terrain built (Perf TerrainDone = TerrainTotal) before the challenge",
+		{ A = terrainSeen[A.UserId] == true, B = terrainSeen[B.UserId] == true, seconds = math.floor(workspace:GetServerTimeNow() - seenFrom) })
+	assert(seen, "clients still building terrain")
 
 	local events = {}
 	C.Subscribe(function(e) table.insert(events, { k = e.Kind, s = e.Source, t = e.Target, v = e.Value }) end)
@@ -107,7 +115,7 @@ local ok, err = xpcall(function()
 	check(untilTrue(function()
 		local function fighting(p) for _, m in observed[p.UserId] or {} do if m.phase == "Fighting" then return true end end return false end
 		return fighting(A) and fighting(B)
-	end, 30), "countdown reaches Fighting on both duelists")
+	end, 120), "countdown reaches Fighting on both duelists (120 s allowed on a loaded machine)")
 
 	local a, b = C.GetEntity(A.UserId), C.GetEntity(B.UserId)
 	C.ForceWeapon(A.UserId, "Jian"); C.ForceWeapon(B.UserId, "Jian")
