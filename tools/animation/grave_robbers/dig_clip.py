@@ -10,6 +10,7 @@ The spade itself is a server prop welded to the right hand (GraveRobberCamp.DigS
 the left hand rides on it at the bite, printed so the weld and the clip agree.
 """
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -35,20 +36,28 @@ def key(pel, chest, rh, lh):
 BODY = C.Body("Digger", C.REST["RightHand"][:3, 3], C.REST["LeftHand"][:3, 3])
 
 
-def dig(lh_on_haft=None):
-    """The loop's keys; `lh_on_haft` (key time -> root-space point) puts the left hand on the spade's haft."""
+def dig(lh_on_haft=None, right=None):
+    """The loop's keys; `lh_on_haft` (key time -> root-space point) puts the left hand on the spade's haft and
+    `right` (key time -> (relb, rflex)) turns the right wrist so the haft points at it."""
     keys = [
-        (0.00, key((0, -0.45, 0.00), (-18, 8, 0), (0.25, -0.35, -0.75), (0.05, 0.35, -0.45)), "inout"),   # set over the grave
-        (0.55, key((0, -0.32, 0.02), (-6, 6, 0), (0.25, 0.15, -0.55), (0.05, 0.85, -0.30)), "inout"),     # lift: anticipation
-        (BITE, key((0, -0.62, -0.05), (-32, 4, 0), (0.22, -1.25, -1.05), (0.05, -0.45, -0.85)), "in"),    # drive: the bite
-        (1.15, key((0, -0.58, 0.00), (-26, 6, 0), (0.30, -0.95, -0.70), (0.10, -0.10, -0.35)), "inout"),  # lever back
-        (1.50, key((0, -0.45, 0.00), (-16, 0, 0), (0.30, -0.40, -0.80), (0.10, 0.25, -0.45)), "inout"),   # lift the load
-        (1.85, key((0, -0.42, 0.02), (-12, -28, 0), (0.75, -0.20, -0.55), (0.35, 0.35, -0.40)), "out"),   # toss right
-        (2.25, key((0, -0.44, 0.00), (-16, 6, 0), (0.26, -0.32, -0.74), (0.06, 0.36, -0.46)), "inout"),   # settle
-        (2.65, key((0, -0.43, 0.00), (-15, 8, 0), (0.25, -0.30, -0.74), (0.05, 0.40, -0.45)), "inout"),   # breathe
+        (0.00, key((0, -0.25, 0.00), (-12, 8, 0), (0.25, -0.15, -0.75), (0.05, 0.55, -0.45)), "inout"),   # set over the pit
+        (0.55, key((0, -0.04, 0.04), (4, 10, 0), (0.25, 0.66, -0.48), (0.05, 1.10, -0.30)), "inout"),      # lift high, chest up: anticipation
+        (0.70, key((0, -0.31, -0.02), (-14, 7, 0), (0.235, -0.30, -0.79), (0.05, 0.35, -0.60)), "in"),     # mid-drive: the hands stay on the haft
+        (BITE, key((0, -0.58, -0.08), (-32, 4, 0), (0.22, -1.25, -1.10), (0.05, -0.40, -0.90)), "in"),     # drive the hips down: the bite
+        (1.15, key((0, -0.50, 0.06), (-14, 4, 0), (0.30, -0.95, -0.40), (0.10, 0.05, -0.15)), "inout"),    # pry: haft pulled back to the hip
+        (1.235, key((0, -0.45, 0.045), (-13.5, 0.5, 0), (0.3375, -0.70, -0.5125), (0.075, 0.0675, -0.1625)), "inout"),  # out of the pry
+        (1.32, key((0, -0.40, 0.03), (-13, -3, 0), (0.375, -0.45, -0.625), (0.05, 0.085, -0.175)), "inout"), # mid-lift: the hands stay on the haft
+        (1.50, key((0, -0.30, 0.00), (-12, -10, 0), (0.45, 0.05, -0.85), (0.00, 0.12, -0.20)), "inout"),    # level the haft: loaded blade at the waist
+        (1.68, key((0, -0.26, 0.01), (-9, -32, 0), (0.75, 0.22, -0.60), (0.22, 0.28, -0.15)), "inout"),    # mid-swing into the toss
+        (1.85, key((0, -0.22, 0.02), (-4, -55, 0), (1.00, 0.40, -0.30), (0.45, 0.45, -0.05)), "out"),      # shoulders round, arms past the right hip: toss
+        (2.25, key((0, -0.24, 0.00), (-8, -30, 0), (0.80, 0.20, -0.45), (0.35, 0.35, -0.20)), "inout"),    # follow-through slows, blade still out
+        (2.45, key((0, -0.24, 0.00), (-9, -12, 0), (0.53, 0.04, -0.595), (0.205, 0.455, -0.33)), "inout"),  # mid-return
+        (2.65, key((0, -0.24, 0.00), (-10, 6, 0), (0.26, -0.12, -0.74), (0.06, 0.56, -0.46)), "inout"),    # settle into the next wind-up
     ]
     if lh_on_haft:
         keys = [(t, dict(c, lh=tuple(lh_on_haft[t])), e) for t, c, e in keys]
+    if right:
+        keys = [(t, dict(c, relb=tuple(right[t][0]), rflex=float(right[t][1])), e) for t, c, e in keys]
     return Clip("GraveRobberDigger_Dig", LENGTH, keys, loop=True, priority="Idle", slot="GraveRobberDigger.Dig",
                 body=BODY, notes="Idle dig at the graves: one bite per loop, Dig marker at the bite.")
 
@@ -78,8 +87,12 @@ def main():
     first = dig()
     hand = world_at(first, BITE)["RightHand"]
     grip = hand[:3, :3].T @ (world_at(first, BITE)["LeftHand"][:3, 3] - hand[:3, 3])
-    # The spade rides the right hand rigidly, so a second pass sets every key's left hand on its haft.
-    clip = dig({t: haft_point(world_at(first, t), grip) for t, _, _ in first.keys})
+    grip = grip / np.linalg.norm(grip) * GRIP_SPAN  # hands a forearm apart on the haft, not bunched
+    # The spade rides the right hand rigidly: per key, turn the right elbow and wrist so the haft points at the
+    # authored left hand, then put the left hand on the haft.
+    right = {t: fit_right(first, t, c["lh"], grip) for t, c, _ in first.keys}
+    turned = dig(right=right)
+    clip = dig({t: haft_point(world_at(turned, t), grip) for t, _, _ in first.keys}, right)
     baked = clip.bake()
     stats, problems = C.validate(clip, baked)
     print("stats", stats)
@@ -104,6 +117,22 @@ def main():
     (C.ROOT / "work/expansion/m103/dig_spade.json").write_text(json.dumps({k: np.asarray(v).round(4).tolist() for k, v in spade.items()}))
 
 
+def fit_right(clip, t, want, grip):
+    """The right elbow pole and wrist flex at key `t` that carry the haft's grip point nearest `want`."""
+    c0 = {name: clip.channel(name, t) for name in clip.base}
+    best = None
+    for yaw in range(0, 360, 30):
+        for drop in (-1.0, -0.5, 0.0):
+            pole = (math.cos(math.radians(yaw)), drop, math.sin(math.radians(yaw)))
+            for flex in range(-40, 41, 10):
+                world = clip.solve(dict(c0, relb=pole, rflex=float(flex)))[1]
+                miss = float(np.linalg.norm(haft_point(world, grip) - np.asarray(want, float)))
+                if best is None or miss < best[0]:
+                    best = (miss, pole, flex)
+    print("key %.2f: haft misses the left hand's mark by %.2f" % (t, best[0]))
+    return best[1], best[2]
+
+
 def spade_parts(grip):
     """The spade in RightHand space: the haft runs from the right hand through the left hand, the
     blade beyond the right hand. Returned as centre points, the haft axis, the blade's broad axis and the tip."""
@@ -114,7 +143,8 @@ def spade_parts(grip):
             "blade_centre": -d * (HAFT_BELOW + BLADE_LEN / 2), "tip": -d * (HAFT_BELOW + BLADE_LEN)}
 
 
-HAFT_BELOW, HAFT_ABOVE, BLADE_LEN = 1.85, 1.50, 0.75  # studs along the haft from the right hand
+HAFT_BELOW, HAFT_ABOVE, BLADE_LEN = 1.85, 2.0, 0.75
+GRIP_SPAN = 1.2  # the left hand this far up the haft from the right  # studs along the haft from the right hand
 
 
 if __name__ == "__main__":
