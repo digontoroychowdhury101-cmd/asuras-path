@@ -341,6 +341,16 @@ local function startDig(digger: Model, humanoid: Humanoid)
 	digger:SetAttribute(dig.Attribute, "Dig|" .. Camp.Id)
 	track.Looped = true
 	track:Play(0.3)
+	-- Each digger starts a third of the loop from the next (by his spawn's letter), so the camp never digs in unison.
+	local phase = (string.byte(tostring(digger:GetAttribute("AsuraSpawn")), -1) % 3) / 3
+	task.spawn(function()
+		while track.Length == 0 and digging[digger] do
+			task.wait()
+		end
+		if digging[digger] then
+			track.TimePosition = phase * track.Length
+		end
+	end)
 end
 
 -- Start or stop each camp digger's dig to match Camp.shouldDig.
