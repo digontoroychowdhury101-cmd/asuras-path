@@ -267,8 +267,8 @@ def bronze_material():
     base = mix_rgb(nt, mottle.outputs["Fac"], lin("#43331F" if dark else "#5E4930"), lin("#58432B" if dark else "#7A5F3E"))
     toned = mix_rgb(nt, ao_node(nt, 2.5), lin("#0F0B07" if dark else "#1E1710"), base)
     worn = mix_rgb(nt, math_node(nt, "MULTIPLY", edge, 0.85, clamp=True), toned, lin("#7A6243" if dark else "#8C7451"))
-    crest = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", math_node(nt, "MULTIPLY", edge, facing), 0.55), 4.0, clamp=True)
-    nt.links.new(mix_rgb(nt, crest, worn, lin("#D6B680")), bsdf.inputs["Base Color"])
+    crest = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", math_node(nt, "MULTIPLY", edge, facing), 0.4 if dark else 0.55), 4.0, clamp=True)
+    nt.links.new(mix_rgb(nt, crest, worn, lin("#E2BD76" if dark else "#D6B680")), bsdf.inputs["Base Color"])  # game v2: worn gilt on more of the raised edges
     bsdf.inputs["Roughness"].default_value = 0.42
     bsdf.inputs["Metallic"].default_value = 0.6
     pits = nt.nodes.new("ShaderNodeTexNoise")
@@ -363,6 +363,57 @@ GROUND = lacquer("MAT_CinnabarGround", "#3E100A", rough=0.5)
 LACQ = lacquer("MAT_Lacquer", "#0E0D0C")
 
 
+def recess_material():
+    """Game v2: the dark ground the cast relief stands on, so the bands read as cast, not as more brown."""
+    mat, nt, bsdf = principled("MAT_BronzeRecess")
+    nt.links.new(mix_rgb(nt, ao_node(nt, 1.2), lin("#050302"), lin("#1A120A")), bsdf.inputs["Base Color"])
+    bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.5, 0.62
+    return mat
+
+
+RECESS = recess_material()
+
+
+def cloud_band(name, x0, x1, zc, amp, r0, y, c, mat, tube=0.5):
+    """Running cloud scroll (xiangyun): one wave the length of the band, and at every crest and trough a
+    spiral leaving it tangentially and curling 1.3 turns inward, all as round-section cast lines."""
+    half = PITCH / 2
+    curve(name + "Wave", [(x, y, zc + amp * math.sin(math.pi * (x - x0) / half)) for x in
+                          [x0 + (x1 - x0) * k / 240 for k in range(241)]], tube, c, mat)
+    k = 0
+    while x0 + half / 2 + k * half < x1 - 2:
+        sgn = 1 if k % 2 == 0 else -1
+        cx, cz = x0 + half / 2 + k * half, zc + sgn * (amp - r0)
+        pts = []
+        for i in range(40):
+            t = i / 39
+            th = math.pi / 2 - sgn * 2 * math.pi * 1.3 * t  # top crests turn clockwise, troughs counter-clockwise
+            r = r0 * (1 - 0.72 * t)
+            pts.append((cx + r * math.cos(th) * sgn, y, cz + r * math.sin(th) * sgn))
+        curve(f"{name}Curl{k}", pts, tube * 0.9, c, mat)
+        k += 1
+
+
+def bell(name, cx, cy, top, h, R, c, mat):
+    """A small cast bell spun from a profile: domed crown, a raised girdle, flared lip; a hanging loop and
+    two rows of bosses on its face (the mei of a bianzhong)."""
+    prof = [(0.0, top), (0.42, top - 0.03 * h), (0.72, top - 0.09 * h), (0.84, top - 0.18 * h), (0.85, top - 0.36 * h),
+            (0.93, top - 0.39 * h), (0.93, top - 0.43 * h), (0.86, top - 0.46 * h), (0.9, top - 0.8 * h), (1.0, top - 0.92 * h),
+            (1.03, top - h), (0.9, top - h), (0.8, top - 0.93 * h), (0.0, top - 0.93 * h)]
+    bm = bmesh.new()
+    vs = [bm.verts.new((cx + r * R, cy, z)) for r, z in prof]
+    es = [bm.edges.new((a, b)) for a, b in zip(vs, vs[1:])]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(cx, cy, 0), axis=(0, 0, 1), angle=2 * math.pi, steps=40, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    bevelled(obj_from_bm(name, bm, c, mat, smooth=True), 0.15, 2)
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.5, minor_radius=0.45, location=(cx, cy, top + 1.1), rotation=(math.pi / 2, 0, 0))
+    named(adopt(bpy.context.active_object, c, mat), name + "Loop")
+    for row, z in enumerate((top - 0.55 * h, top - 0.7 * h)):
+        for k, a in enumerate((-40, 0, 40)):
+            rr = 0.88 * R + 0.2
+            sphere(f"{name}Mei{row}{k}", (cx + rr * math.sin(math.radians(a)), cy - rr * math.cos(math.radians(a)), z), 0.75, (1, 1, 1), c, mat, 12)
+
+
 def ruyi(cx, cz, r):
     """Cloud-head outline: three lobes, the middle one up, as a polar curve."""
     return [(cx + 1.15 * r * (1 + 0.34 * math.cos(3 * (t - math.pi / 2))) * math.cos(t),
@@ -373,15 +424,25 @@ def ruyi(cx, cz, r):
 def direction_a():
     B, S, L = "COL_DirA_Bar", "COL_DirA_Sel", "COL_DirA_Lock"
     box("SM_A_Rail", 24, 494, 4, 60, 0, 10, B, BRONZE, 0.6)
-    rod_x("SM_A_BeadTop", 24, 494, 61, -0.8, 2.2, B, BRONZE)
-    rod_x("SM_A_BeadFoot", 24, 494, 3.2, -1.0, 2.6, B, BRONZE)
+    if args.game:  # v2 (12 Dec): cast relief bands replace the plain beads, cloud scroll above, key-fret below the sockets
+        box("SM_A_BandTopGround", 24, 494, 56.4, 63.6, -0.6, 0.5, B, RECESS)
+        for z in (56.6, 63.4):
+            rod_x(f"SM_A_BandTopFillet{z:.0f}", 24, 494, z, -0.9, 0.75, B, BRONZE)
+        cloud_band("SM_A_Cloud", 26, 492, 60, 2.1, 1.9, -1.3, B, GILT, tube=0.6)  # gilt on the dark ground: the pattern has to survive 0.84 scale
+        box("SM_A_BandFootGround", 24, 494, -0.8, 7.8, -0.6, 0.5, B, RECESS)
+        for z in (-0.6, 7.6):
+            rod_x(f"SM_A_BandFootFillet{z:.0f}", 24, 494, z, -0.9, 0.75, B, BRONZE)
+        fret("SM_A_Fret", 25, 493, 0.7, B, GILT, s=0.6, y0=-1.8, y1=-0.4)
+    else:
+        rod_x("SM_A_BeadTop", 24, 494, 61, -0.8, 2.2, B, BRONZE)
+        rod_x("SM_A_BeadFoot", 24, 494, 3.2, -1.0, 2.6, B, BRONZE)
     for i, x in enumerate(XS):
         frame(f"SM_A_Lip{i}", octagon(x, CZ, 48, 48, 7), octagon(x, CZ, 40, 40, 5), -3.4, 0.2, B, BRONZE, 1.0, 4)  # raised, worn rim
         frame(f"SM_A_Wire{i}", octagon(x, CZ, 39, 39, 4.6), octagon(x, CZ, 37, 37, 4.2), -1.4, 0.1, B, BRONZE, 0.3, 2)
         slab(f"SM_A_Well{i}", [octagon(x, CZ, 37, 37, 4.2)], -0.4, 0.2, B, WELL)
         for sx in (-1, 1):  # bosses on the top chamfers only, so the lip keeps one clear line below
             sphere(f"SM_A_Boss{i}{sx:+d}", (x + sx * 20.3, -3.0, CZ + 20.3), 2.3, (1, 0.7, 1), B, BRONZE)
-        w = 34 if KEYS[i] == "Shift" or args.game else 26
+        w = (40 if KEYS[i] == "Shift" else 34) if args.game else (34 if KEYS[i] == "Shift" else 26)  # game v2: Shift was tight (agy)
         tz = -2.0 if args.game else -8.5  # game: notched into the foot bead (agy, round 1), so the bar hangs only 7 px
         slab(f"SM_A_Tab{i}", [hexlong(x, tz, w, 14)], -4.0 if args.game else -1.6, 1.0, B, BRONZE, 0.6)  # game: proud of the foot bead (its front is at -3.6)
         slab(f"SM_A_TabFace{i}", [hexlong(x, tz, w - 4.4, 10.4)], -4.6 if args.game else -2.2, -1.2, B, LACQ, 0.3)  # lacquer face, bone ink (agy and codex both asked for dark caps)
@@ -392,12 +453,23 @@ def direction_a():
         box(f"SM_A_Post{i}", x - 3, x + 3, 9, 55, -2.2, 0, B, BRONZE, 0.5)
         box(f"SM_A_PostRib{i}", x - 0.8, x + 0.8, 11, 53, -3.0, -1.6, B, BRONZE, 0.35)
         stem, head, r = ((62, 64.5, 2.4) if args.game else (66, 69.5, 4.0))  # game: a lower roofline (agy) that clears the vitals
-        box(f"SM_A_Stem{i}", x - 1.4, x + 1.4, 60, stem, -1.8, 0.4, B, BRONZE, 0.4)
-        slab(f"SM_A_Ruyi{i}", [ruyi(x, head, r)], -2.8, 0.6, B, BRONZE, 0.9 if not args.game else 0.6, 4)
+        if not args.game:  # game v2: at 0.84 scale the finials read as 2-3 px teeth (agy); the gilt band carries the roofline
+            box(f"SM_A_Stem{i}", x - 1.4, x + 1.4, 60, stem, -1.8, 0.4, B, BRONZE, 0.4)
+            slab(f"SM_A_Ruyi{i}", [ruyi(x, head, r)], -2.8, 0.6, B, BRONZE, 0.9, 4)
+        if args.game:  # v2: pegs at both ends of each post rib
+            for z in (12.5, 51.5):
+                sphere(f"SM_A_Peg{i}_{z:.0f}", (x, -3.0, z), 1.7, (1, 0.6, 1), B, BRONZE, 16)
+        if args.game and i == 4:  # v2: a gilt clasp on the centre post splits the eight stamped sockets into two fours (agy)
+            slab("SM_A_Clasp", [[(x - 4.6, CZ), (x, CZ + 8), (x + 4.6, CZ), (x, CZ - 8)]], -4.2, -1.6, B, GILT, 0.5)
+            sphere("SM_A_ClaspBoss", (x, -4.4, CZ), 1.6, (1, 0.7, 1), B, BRONZE, 16)
     for side in (-1, 1):  # stepped bracket sets: an upright, two arms reaching out, a bearing block
         m = (lambda v: v) if side < 0 else (lambda v: 518 - v)
         x0, x1 = sorted((m(12), m(26)))
-        box(f"SM_A_Upright{side:+d}", x0, x1, 4, 58, -1.4, 10, B, BRONZE, 0.6)
+        box(f"SM_A_Upright{side:+d}", x0, x1, 4, 58, -1.4, 10, B, BRONZE, 1.2 if args.game else 0.6)
+        if args.game:  # v2: a recessed panel with gilt key-fret on the bracket's lower face, so the ends match the sockets' craft
+            box(f"SM_A_UprightPanel{side:+d}", x0 + 2, x1 - 2, 8, 28, -1.9, -1.2, B, RECESS, 0.3)
+            for row, z in enumerate((9.2, 15.6, 22.0)):
+                fret(f"SM_A_UprightFret{side:+d}{row}", x0 + 2.4, x1 - 2.4, z, B, GILT, s=0.42, y0=-2.6, y1=-1.6)
         for k, (reach, z0, z1) in enumerate(((5, 30, 40), (0, 44, 54))):
             a0, a1 = sorted((m(reach + 4), m(26)))
             box(f"SM_A_Arm{side:+d}{k}", a0, a1, z0, z1, -2.0 - k * 0.6, 10, B, BRONZE, 0.6)  # fronts stand proud of the upright, never coplanar
@@ -407,6 +479,8 @@ def direction_a():
         box(f"SM_A_Dou{side:+d}", d0, d1, 54, 63, -2.4, 10, B, BRONZE, 0.7)
         f0, f1 = sorted((m(8), m(26)))
         box(f"SM_A_Foot{side:+d}", f0, f1, -1, 6, -2.2, 10, B, BRONZE, 0.6)
+        if args.game:  # v2: the rail is a bell rail: a cast bell hangs from each lower arm's end
+            bell(f"SM_A_Bell{side:+d}", m(3.2), -10.0, 29.4, 26, 8.6, B, GILT)  # big enough to read as a bell at 0.84 scale; gilt, so each end carries an accent
     x = XS[0]
     frame("SM_A_SelLip", octagon(x, CZ, 49, 49, 7.2), octagon(x, CZ, 40, 40, 5), -3.7, -0.4, S, GILT, 1.0, 4)
     for sx in (-1, 1):
@@ -581,7 +655,7 @@ glyphs()
 # ---------- light, world, camera, render (the casting rig, moved back to clear the wider bar) ----------
 centre = Vector(((REGION[0] + REGION[1]) / 2, 0, (REGION[2] + REGION[3]) / 2))
 for name, direction, energy, lsize, color in (
-    ("LGT_Key", (-1.0, -1.15, 1.0), 5.2e6, 160, (1.0, 0.93, 0.82)),
+    ("LGT_Key", (-0.3, -1.15, 1.0) if args.game else (-1.0, -1.15, 1.0), 5.2e6, 160, (1.0, 0.93, 0.82)),
     ("LGT_Rim", (1.2, 0.5, -0.7), 1.6e6, 90, (1.0, 0.74, 0.5)),
     ("LGT_Fill", (0.9, -1.5, 0.2), 0.9e6, 260, (0.86, 0.88, 1.0)),
     ("LGT_RimLeft", (-1.3, 0.9, 0.5), 1.1e6, 80, (1.0, 0.86, 0.68)),
@@ -592,6 +666,9 @@ for name, direction, energy, lsize, color in (
     scene.collection.objects.link(lob)
     lob.location = centre + Vector(direction).normalized() * 700
     lob.rotation_euler = (centre - lob.location).to_track_quat("-Z", "Y").to_euler()
+    if args.game and name == "LGT_Key":  # v2: a strip as long as the bar, so the right half's gilt does not fall dark (agy)
+        light.shape, light.size, light.size_y = "RECTANGLE", 1400, lsize * 700 / 420
+        light.energy *= 1.3  # same power spread along the bar; its far ends sit at a slant
     lob.visible_glossy = name != "LGT_Fill"  # its broad mirror image washed out the right-hand wells
 world = bpy.data.worlds.new("WorldBar")
 scene.world = world

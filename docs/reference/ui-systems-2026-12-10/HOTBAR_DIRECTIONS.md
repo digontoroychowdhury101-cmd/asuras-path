@@ -84,3 +84,32 @@ Next, after the creator picks one, or parts of several:
   - The bracket arm-end cylinders stand proud. Coplanar with the lower arm, they had shaded a black notch.
 - One note not taken: agy asked for 2x finials. The finials already reach 11 px above the bar, and the vitals row sits about 9 px above it.
 - agy could not open the reference screenshots and judged from memory of those games. My own reference crops are in `sidebyside.html`.
+
+## A, ornament pass v2 (12-14 Dec)
+
+The orchestrator held the upload for one ornament pass. These changes are in `hotbar_directions.py --game` only:
+
+- **Rails.** A gilt cloud-scroll band runs along the top and a gilt key fret along the foot. Both sit on a dark recessed ground with bronze fillets.
+- **Bells.** A spun cast bell hangs at each end bracket: profile, lip ring, and two rows of three bosses.
+- **Colour breaks.** Worn gilt on the crests; dark recesses; pegs at both ends of every post rib; a gilt diamond clasp on the centre post, between Shift and G.
+- **Brackets.** Chamfered uprights with a recessed key-fret panel. The tiny finials are gone: at 0.84 they read as 2-3 px teeth.
+- **Light.** The key is a strip as long as the bar, so the right half's gilt no longer falls dark.
+- **Tabs and count.** The Shift tab is 40 wide. When dressed, the flask count sits inside the octagon well (`ActionBar`, Count at 1,-9 / 1,-8).
+- **Reach.** The rail reaches 7.6 bar px above the bar, inside the 9 px vitals clearance.
+
+agy opened the real files this time: the eight reference screenshots, a sheet at matched 1080p pixel size, and the sprites. Its scores:
+
+| Round | Bell Rail |
+|-------|-----------|
+| v1 | 6 |
+| v2 | 7 |
+| v2c | 8 |
+
+At v2c the references scored Diablo IV 9, Grim Dawn 9, Last Epoch 8, Throne and Liberty 8, Wukong 7, Wo Long 6, Guild Wars 2 5, Final Fantasy XIV 4 and today's bar 3. agy and I both read the frame as sitting with Last Epoch and Throne and Liberty.
+
+Remaining risks:
+- The upper bracket blocks are still plain.
+- The hasp is low-contrast in peripheral vision at 0.84.
+- The flat white glyphs cost the whole bar about 2-2.5 points against the painted icons of the references. Painted skill icons would be their own job.
+
+Reports are at `Downloads/w29q/hotbarA/v2/agy_critique_v2.md` and `v2c/agy_critique_v2c.md`. The sheet is at `v2c/sheet.png`.

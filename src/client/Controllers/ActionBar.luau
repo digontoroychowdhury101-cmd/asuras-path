@@ -56,6 +56,7 @@ function Bar.new(gui: ScreenGui): View
 		Name = "Count", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -3), Size = UDim2.fromOffset(16, 13),
 		TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.3, ZIndex = 7,
 	})
+	if dressed then count.Position = UDim2.new(1, -9, 1, -8) end -- inside the octagon well, off the bronze lip (agy)
 	return { Root = root, Cells = cells, Count = count, Device = "" }
 end
 
