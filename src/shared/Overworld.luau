@@ -1628,8 +1628,12 @@ local function data(): any
 			for k = 2, #pts do run += math.sqrt((pts[k][1] - pts[k - 1][1]) ^ 2 + (pts[k][2] - pts[k - 1][2]) ^ 2) end
 			if math.abs(b.Position.Y - a.Position.Y) / run <= def.Road.MaxGrade then
 				table.insert(roads, { A = e.A, B = e.B, Kind = e.Kind, Points = pts, Length = run })
+				local along = 0
 				for k = 2, #pts do
-					table.insert(roadSegs, segment(pts[k - 1][1], pts[k - 1][2], pts[k][1], pts[k][2], pts[k - 1][3], pts[k][3]))
+					local s = segment(pts[k - 1][1], pts[k - 1][2], pts[k][1], pts[k][2], pts[k - 1][3], pts[k][3])
+					s.along = along
+					along += math.sqrt(s.len2)
+					table.insert(roadSegs, s)
 				end
 				continue
 			end
@@ -1889,10 +1893,10 @@ local function clearingAt(x: number, z: number): number
 end
 
 @native
-local function keepWeight(D: any, x: number, z: number): number
+local function keepWeight(D: any, x: number, z: number, margin: number?): number
 	local ko = 1
 	for _, k in near(D.keepIndex, x, z) do
-		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a) / k.b))
+		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a - (margin or 0)) / k.b))
 	end
 	return ko
 end
@@ -1902,7 +1906,16 @@ local startSites = {
 }
 
 @native
-local function startRelief(x: number, z: number, clr: number?, ko: number?): number
+local function siteWeight(x: number, z: number, margin: number): number
+	local w = 1
+	for _, p in startSites do
+		w = math.min(w, smooth((math.sqrt((x - p[1])^2 + (z - p[2])^2) - 40 - margin) / 60))
+	end
+	return w
+end
+
+@native
+local function startRelief(x: number, z: number, clr: number?): number
 	local g = Overworld.Altars[Overworld.Gateway].Placement
 	local dx, dz = x - g.X, z - g.Z
 	local r2 = dx * dx + dz * dz
@@ -1911,22 +1924,42 @@ local function startRelief(x: number, z: number, clr: number?, ko: number?): num
 	local bank = road.Half + road.MaxBlend
 	local r = math.sqrt(r2)
 	local fade = smooth((r - 190) / 110) * smooth((680 - r) / 80)
-	fade *= smooth((segDist(D.lane, x, z) - 150) / 90)
+	local sites = siteWeight(x, z, 0)
+	local hold = (1 - (clr or clearingAt(x, z))) * keepWeight(D, x, z)
+	local distance, run, weights = math.huge, 0, 0
+	local cx, cz = 0, 0
 	for _, sg in near(D.roadCalmIndex, x, z) do
-		fade = math.min(fade, smooth((segDist(sg, x, z) - bank) / 60))
+		local d = segDist(sg, x, z)
+		distance = math.min(distance, d)
+		if d < 120 then
+			-- Blend unclamped projections so the wave keeps moving through bends.
+			local vx, vz = sg.x1 - sg.x0, sg.z1 - sg.z0
+			local t = ((x - sg.x0) * vx + (z - sg.z0) * vz) / sg.len2
+			local w = math.exp(-d * d / 256)
+			run += w * (sg.along + t * math.sqrt(sg.len2))
+			cx += w * (sg.x0 + t * vx)
+			cz += w * (sg.z0 + t * vz)
+			weights += w
+		end
 	end
+	local edge = distance - road.Half
+	if edge < 22 then
+		cx, cz = cx / weights, cz / weights
+		-- Fade the whole carriageway together when one edge approaches a hold.
+		local margin = road.Half + 2
+		local mask = math.min(sites, siteWeight(cx, cz, margin)) * math.min(hold, keepWeight(D, cx, cz, margin))
+		local swell = 3.4 * math.cos(2 * math.pi * (run / weights - 324) / 100)
+		return fade * mask * swell * (1 - smooth(edge / 22))
+	end
+	fade = math.min(fade * smooth((segDist(D.lane, x, z) - 150) / 90), smooth((distance - bank) / 60), sites)
 	local hills = Overworld.TerrainDef.Hills
 	for _, c in hills.Calm do
 		fade = math.min(fade, smooth((math.sqrt((x - c.X)^2 + (z - c.Z)^2) - c.R) / hills.CalmFade))
 	end
 	if fade == 0 then return 0 end
-	for _, p in startSites do
-		fade = math.min(fade, smooth((math.sqrt((x - p[1])^2 + (z - p[2])^2) - 40) / 60))
-	end
 	local mound = math.noise(dx / 118 + 5.3, dz / 118 - 7.1)
 	local root = math.noise((0.8 * dx + 0.6 * dz) / 28, (0.8 * dz - 0.6 * dx) / 92)
-	return fade * (1 - (clr or clearingAt(x, z))) * (ko or keepWeight(D, x, z))
-		* (10.5 * mound + 2.4 * (0.25 - math.abs(root)))
+	return fade * hold * (10.5 * mound + 2.4 * (0.25 - math.abs(root)))
 end
 Overworld.startRelief = startRelief
 
@@ -1994,8 +2027,7 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 		if n < 0 then n *= 1 - 0.75 * (W.Snowfields or 0) end -- Frostmere rolls upward: its band floor (250) sits just under the border ground
 		e += hillAmp * n * calm * (1 - clr)
 	end
-	local ko = keepWeight(D, x, z)
-	return e * ko + startRelief(x, z, clr, ko)
+	return e * keepWeight(D, x, z)
 end
 
 -- Ground the Frostmere cirque adds at x, z over h (TerrainDef.Frostmere): scree slopes round Baize's court, open to the west.
@@ -2186,6 +2218,7 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 			h += roadW * (grade - h)
 		end
 	end
+	h += startRelief(x, z, clr)
 
 	local padW = 0
 	local wsum, wt = 0, 0
