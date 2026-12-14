@@ -77,6 +77,8 @@ check("a deferred clip starts on time at speed 1", near(speed, 1) and near(hold,
 check("a readable windup starts at once", Flight.deferredStart("AzureWyrm", "WingSweep", now + 1.15, now) == nil
 	and Flight.deferredStart("AzureWyrm", "DescendingThunder", now + 1.6, now) == nil)
 check("an unlisted look never defers", Flight.deferredStart("SlumberingTitan", "Strike", now + 30, now) == nil)
+-- w35 (14 Dec): the 0.1 s fade snapped the wings from the gait's stroke; the deferred fade must be long and end before the dive
+check("a deferred attack fades in long and ends before its contact", Flight.DeferFade >= 0.3 and Flight.DeferFade < W.Contacts.Orbit[1] * 0.5)
 
 -- 5. The contract covers the server's moves (wyrm_export.py checks it against the clip manifest, outside this snapshot)
 for _, move in Catalog.Wyrm do
@@ -122,6 +124,8 @@ check("the boss sync plays Skarn's sounds", string.find(client, 'WyrmSoundPlayer
 check("a light hit leaves the flying beat running", string.find(client, 'local flinch = flying ~= nil and reacted[model] == "Hitstun"', 1, true) ~= nil
 	and string.find(client, 'not (flying and string.find(entry.Key, "_HitLight", 1, true))', 1, true) ~= nil)
 check("a long windup waits for its deferred start", string.find(client, "Flight.deferredStart(look, action, impact", 1, true) ~= nil)
+check("a deferred start fades in over DeferFade", string.find(client, "play(model, due.Action, due.Kind, due.Impact, nil, Flight.DeferFade)", 1, true) ~= nil
+	and string.find(client, "track:Play(fade or 0.1, 1,", 1, true) ~= nil)
 check("an attack's contacts fall back to BossFlight", string.find(client, "Flight.contacts(look, action)", 1, true) ~= nil)
 check("a reaction drops a waiting attack", string.find(client, 'if reaction or state == "KO" then pending[model] = nil end', 1, true) ~= nil)
 
