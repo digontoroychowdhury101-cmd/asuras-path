@@ -1197,12 +1197,19 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		local root = group(cue, "WyrmArrival", at, cue.Time + 1.4, trackArea)
 		if not root then return end
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
-		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 4, 0.26)
+		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
+		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
+		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
+		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
+			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
+			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
+			Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
+		}), 3)
 		local ring = shockArcs(root, at, 18, math.floor(at.Z))
 		local ground = spray(root, at, 22, math.floor(at.X))
 		local glow = light(root, strikeRange(14)) -- the warning mark's lamp (r14) rose to this
-		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(20, 0.4, 20)), 2,
-			{ Speed = NumberRange.new(12, 26), SpreadAngle = Vector2.new(80, 80), Drag = 3 }), 40)
+		burst(dust(holder(root, "ArrivalDust", at, Vector3.new(24, 0.4, 24)), 3,
+			{ Speed = NumberRange.new(16, 32), SpreadAngle = Vector2.new(85, 85), Drag = 3 }), 70)
 		burst(sparks(root), 24)
 		animate(root, cue.Time, cue.Time + 1.4, function()
 			local age = now() - cue.Time
