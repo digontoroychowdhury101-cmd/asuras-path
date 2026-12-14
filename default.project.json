@@ -431,6 +431,9 @@
           "CourtAftermath": {
             "$path": "src/shared/CourtAftermath.luau"
           },
+          "AbbotFlashback": {
+            "$path": "src/shared/AbbotFlashback.luau"
+          },
           "FateThread": {
             "$path": "src/shared/FateThread.luau"
           },
@@ -1140,6 +1143,9 @@
         },
         "CourtAftermath": {
           "$path": "src/client/Controllers/CourtAftermath.client.luau"
+        },
+        "AbbotFlashback": {
+          "$path": "src/client/Controllers/AbbotFlashback.client.luau"
         },
         "FateThreadController": {
           "$path": "src/client/Controllers/FateThreadController.client.luau"

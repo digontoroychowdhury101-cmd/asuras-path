@@ -1,0 +1,71 @@
+"""The Abbot's flashback Play check (canon-world, 14 Dec 2026): the ghosts play at the stair toe, at what fps.
+    python tools/qa/abbot_flashback_take.py
+Run only while holding the studio and heavy lanes, inside the screen window. Tests the place as it is (sync first).
+Play, title pass, wait for TerrainDone == TerrainTotal, then: stand at the stair toe, idle frame time over 10 s, then the
+server sets the read-only attribute WorldService sets after the gate (the gate itself is tested offline), and a fixed camera
+from the lake side films the scene while client frame time is read over 30 s. Nothing is saved.
+Output: work/canon_flash/take.json and the clip."""
+import json, subprocess, sys, time, os
+M = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); OUT = os.path.join(M, "work", "canon_flash"); os.makedirs(OUT, exist_ok=True)
+sys.path.insert(0, os.path.join(M, "tools"))
+from studio_mcp import Client
+def call(tool, args):
+    c = Client()
+    try: return c.call(tool, args)
+    finally: c.close()
+def T(): return time.strftime("%H:%M:%S")
+SID = next(s["id"] for s in json.loads(call("list_roblox_studios", {})[1])["studios"] if s.get("placeId") == 118614906972571)
+def luau(dm, code): return call("execute_luau", {"studio_id": SID, "datamodel_type": dm, "code": code})[1]
+def load():
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", "$c=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average; $m=[math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB,1); \"cpu $c% free ${m}GB\""], capture_output=True, text=True)
+    return r.stdout.strip()
+log = {"start": T()}
+def note(k, v): log[k] = v; print(k, T(), str(v)[:1200], flush=True)
+FOCUS = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(M, "work", "wu_anim", "focus_studio.ps1")]
+subprocess.run(FOCUS)
+call("start_stop_play", {"studio_id": SID, "is_start": True})
+title = subprocess.Popen([sys.executable, os.path.join(M, "tools", "qa", "pass_title.py"), SID, "300"], cwd=M)
+PEEK = '''local p = game:GetService("ReplicatedStorage"):FindFirstChild("AsurasPath"); p = p and p:FindFirstChild("Perf")
+local sky = game:GetService("Lighting"):FindFirstChild("AsuraTitleSky")
+local pl = game:GetService("Players"):GetPlayers()[1]
+return tostring(p and p:GetAttribute("TerrainDone")) .. "/" .. tostring(p and p:GetAttribute("TerrainTotal")) .. "|" .. (sky and "TITLESKY" or "nosky") .. "|" .. tostring(pl and pl.Character ~= nil)'''
+t0, s = time.time(), ""
+while time.time() - t0 < 420:
+    s = luau("Server", PEEK).strip().splitlines()[-1]
+    d, tot = s.split("|")[0].split("/")
+    if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
+    time.sleep(3)
+note("ready", s + " " + load())
+time.sleep(6)
+# Stand at the stair toe, facing the lake: the stage origin, streamed in first.
+note("place", luau("Server", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
+local o, f = K.stage(); local pl = game:GetService("Players"):GetPlayers()[1]
+pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(o.X, o.Y, o.Z), 8)
+local at = Vector3.new(o.X - f.X * 4, o.Y + 4, o.Z - f.Z * 4)
+pl.Character:PivotTo(CFrame.lookAt(at, at + Vector3.new(f.X, 0, f.Z)))
+return string.format("stage %.0f,%.1f,%.0f bosses %s", o.X, o.Y, o.Z, tostring(pl:GetAttribute("AsuraBosses")))'''))
+time.sleep(4)
+FRAMES = '''local R = game:GetService("RunService"); local n, worst, t0 = 0, 0, os.clock(); local last = t0
+local c = R.RenderStepped:Connect(function() local now = os.clock(); worst = math.max(worst, now - last); last = now; n += 1 end)
+task.wait(__S__); c:Disconnect(); local el = os.clock() - t0
+return string.format("fps %.1f worst %.1f ms over %.0f s", n / el, worst * 1000, el)'''
+subprocess.run(FOCUS)
+note("fps_idle", luau("Client", FRAMES.replace("__S__", "10")) + " | " + load())
+# A fixed camera 18 studs out over the lake side, 6 up, on the stage.
+note("camera", luau("Client", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
+local o, f = K.stage(); local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable
+local at = Vector3.new(o.X, o.Y, o.Z); cam.CFrame = CFrame.lookAt(at + Vector3.new(f.X * 18, 6, f.Z * 18), at + Vector3.new(0, 2.5, 0))
+return "camera set"'''))
+call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
+note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))
+time.sleep(1)
+note("scene", luau("Client", '''local f = workspace:FindFirstChild("AsuraAbbotFlashback"); if not f then return "NO SCENE" end
+local bell = f:FindFirstChild("BellPostL"); return string.format("parts %d | post y %.1f", #f:GetChildren(), bell and bell.Position.Y or -1)'''))
+note("fps_scene", luau("Client", FRAMES.replace("__S__", "27")) + " | " + load())
+v = call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False}); note("video", v[1][:800])
+time.sleep(6)
+note("after", luau("Client", '''return workspace:FindFirstChild("AsuraAbbotFlashback") and "STILL THERE" or "gone"'''))
+json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1)
+title.kill()
+call("start_stop_play", {"studio_id": SID, "is_start": False})
+print("done", T(), flush=True)

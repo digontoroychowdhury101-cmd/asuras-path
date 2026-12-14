@@ -27,6 +27,7 @@ local BossRules = require(Shared.Shared.BossEncounterRules)
 local LakeRules = require(Shared.Shared.ShenLakeRules)
 local Progression = require(Shared.Shared.ProgressionRules)
 local Hearth = require(Shared.Shared.HearthScene)
+local Flashback = require(Shared.Shared.AbbotFlashback)
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
@@ -65,6 +66,7 @@ type Session = {
 	Life: number,
 	DeathLife: number,
 	Hearth: { From: Vector3, Last: Vector3, Begun: boolean, Since: number? }?, -- M5-02: live only, never saved
+	FlashbackSince: number?, -- the Abbot's flashback: when the player began standing in it; live only
 }
 
 type Fight = {
@@ -400,6 +402,19 @@ local function hearth(s: Session, position: Vector3, now: number)
 	end
 	if WorldService.ReadFind(s.UserId, Hearth.Id) == "Read" then
 		s.Player:SetAttribute(Hearth.Attribute, Hearth.Id)
+	end
+end
+
+-- The Abbot's flashback (AbbotFlashback): once due for Settle seconds out of a fight, saved once through ReadFind, then the
+-- read-only attribute tells that player's client to play it. A seen scene never starts again.
+local function flashback(s: Session, position: Vector3, now: number)
+	if s.Fight or not Flashback.due(s.Bosses, s.Discoveries, position.X, position.Y, position.Z) then
+		s.FlashbackSince = nil
+		return
+	end
+	s.FlashbackSince = s.FlashbackSince or now
+	if now - (s.FlashbackSince :: number) >= Flashback.Settle and WorldService.ReadFind(s.UserId, Flashback.Id) == "Read" then
+		s.Player:SetAttribute(Flashback.Attribute, Flashback.Id)
 	end
 end
 
@@ -1827,6 +1842,7 @@ function WorldService.Start()
 					end
 					discover(s, position)
 					hearth(s, position, clock)
+					flashback(s, position, clock)
 				end
 				if clock - s.LastFlush >= FLUSH_INTERVAL then
 					flush(s)
