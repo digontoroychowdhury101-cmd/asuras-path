@@ -30,6 +30,7 @@ local Hearth = require(Shared.Shared.HearthScene)
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
+local Shrines = require(Shared.Shared.Shrines)
 local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end) -- absent: plays the same, unlogged
 
 type Altar = World.Altar
@@ -929,6 +930,10 @@ local function travelRefusal(s: Session, altarId: string): (string?, any)
 	end
 	if origin.Id == altarId then
 		return "AlreadyHere", nil
+	end
+	local asleep = Shrines.refusal(origin.Id, altarId, s.Bosses)
+	if asleep then
+		return asleep, nil
 	end
 	return nil, origin
 end

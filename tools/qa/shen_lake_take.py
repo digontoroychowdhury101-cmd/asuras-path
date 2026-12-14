@@ -61,9 +61,17 @@ local a = pr.Parent; local pl = game:GetService("Players"):GetPlayers()[1]
 pcall(pl.RequestStreamAroundAsync, pl, a.Position, 8)
 pl.Character:PivotTo(CFrame.new(a.Position + Vector3.new(0, 1, 0) + (a.CFrame.LookVector * 4), a.Position + Vector3.new(0, 1, 0)))
 return "at " .. tostring(a.Position) .. " enabled " .. tostring(pr.Enabled)'''))
-time.sleep(3)
-keys([{"action": "keyDown", "key_code": "Z"}, {"action": "wait", "wait_time_ms": 2000}, {"action": "keyUp", "key_code": "Z"}])
-time.sleep(1)
+# 14 Dec: one hold reached nothing (lake stayed Dormant). Mark whether the hold arrives, and try up to three times.
+luau("Server", '''local pr = workspace:FindFirstChild("TakeShenRelic", true)
+if pr then pr.PromptButtonHoldBegan:Connect(function() workspace:SetAttribute("CanonHold", (workspace:GetAttribute("CanonHold") or 0) + 1) end) end''')
+for attempt in range(3):
+    time.sleep(3)
+    subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(M, "work", "wu_anim", "focus_studio.ps1")])
+    keys([{"action": "keyDown", "key_code": "Z"}, {"action": "wait", "wait_time_ms": 2500}, {"action": "keyUp", "key_code": "Z"}])
+    time.sleep(1)
+    held = luau("Server", 'return tostring(workspace:GetAttribute("CanonHold")) .. " " .. tostring(workspace:GetAttribute("AsuraShenLake"))')
+    note("hold%d" % (attempt + 1), held)
+    if "Dormant" not in held: break
 note("afterRelic", luau("Server", 'return tostring(workspace:GetAttribute("AsuraShenLake")) .. " " .. tostring(game:GetService("Players"):GetPlayers()[1]:GetAttribute("AsuraResult"))'))
 # Wader case (13 Dec): stand in the arena on the drowned causeway while the lake is still summoning; the stilling must lift them.
 note("wade", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
