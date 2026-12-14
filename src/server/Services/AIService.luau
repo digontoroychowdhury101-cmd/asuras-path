@@ -29,6 +29,7 @@ local BossRules = require(Shared.Shared.BossEncounterRules)
 local Handoff = require(script.Parent.EncounterHandoff)
 local HandoffRules = require(Shared.Shared.BossHandoff)
 local Bodies = require(Shared.Shared.BossBodies)
+local Targeting = require(Shared.Shared.BossTargeting)
 local AnimationRules = require(Shared.Shared.BossAnimationRules)
 local Zones = require(Shared.Shared.MonasteryZones)
 local Campaign = require(Shared.Shared.CampaignZones)
@@ -89,6 +90,10 @@ type Agent = {
 	Boss: BossDef?,
 	AwaitingEntry: boolean,
 	WyrmCursor: number?,
+	Attended: { [number]: number }?, -- when the boss was last on each fighter (BossTargeting)
+	HeldId: number?,
+	HeldSince: number?,
+	TacticsBusy: boolean?, -- a BossTactics move ran on the last step
 	WyrmRest: { [Weld | Bone]: CFrame }?,
 	WyrmRestSkin: Instance?,
 	Phase: number,
@@ -922,10 +927,32 @@ local function finishTransition(agent: Agent, boss: BossDef, self: Entity, now: 
 	setMode(agent, "Combat", now)
 end
 
+-- Bosses spread their attention over the party (BossTargeting): note who the boss is on every step, and at a free
+-- moment, once it has held that fighter HOLD seconds, turn to the one it attended longest ago.
+local function spreadTarget(agent: Agent, self: Entity, now: number, free: boolean)
+	local id = agent.Target
+	if id ~= agent.HeldId then agent.HeldId, agent.HeldSince = id, now end
+	if id == 0 then return end
+	local attended = agent.Attended or {}
+	agent.Attended = attended
+	attended[id] = now
+	local allowed = agent.Allowed
+	if not free or not allowed or now - (agent.HeldSince or now) < Targeting.HOLD then return end
+	local candidates: { Targeting.Candidate } = {}
+	for other in allowed do
+		local e = Characters.GetEntity(other)
+		if e and isTargetable(agent, e) then
+			table.insert(candidates, { Id = other, Distance = (e.Root.Position - self.Root.Position).Magnitude })
+		end
+	end
+	agent.Target = Targeting.pick(id, attended, candidates)
+end
+
 local function updateWyrm(agent: Agent, boss: BossDef, self: Entity, now: number): boolean
-	if BossAttacks.step(agent.Id, now) then return true end
+	if BossAttacks.step(agent.Id, now) then spreadTarget(agent, self, now, false) return true end
 	local allowed = agent.Allowed
 	if not allowed then return true end
+	spreadTarget(agent, self, now, self.Fighter.State == "Idle")
 	local target = Characters.GetEntity(agent.Target)
 	if not target or not isTargetable(agent, target) then
 		target = nil
@@ -995,7 +1022,11 @@ local function updateBoss(agent: Agent, boss: BossDef, self: Entity, now: number
 		return true
 	end
 	if boss.Id == "AzureWyrm" then return updateWyrm(agent, boss, self, now) end
-	if BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now) then
+	-- re-pick before the step, so a move it starts this tick is aimed at the new target
+	spreadTarget(agent, self, now, not agent.TacticsBusy and f.State == "Idle" and agent.Mode == "Combat")
+	local busy = BossTactics.step(agent.Id, boss, agent.Phase, agent.Target, agent.Allowed, now)
+	agent.TacticsBusy = busy
+	if busy then
 		agent.Pending = nil
 		return true
 	end

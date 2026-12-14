@@ -461,6 +461,9 @@
           "PartyScaling": {
             "$path": "src/shared/PartyScaling.luau"
           },
+          "BossTargeting": {
+            "$path": "src/shared/BossTargeting.luau"
+          },
           "DamageShare": {
             "$path": "src/shared/DamageShare.luau"
           },

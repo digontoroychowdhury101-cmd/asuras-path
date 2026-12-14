@@ -53,3 +53,7 @@ local deadline = os.clock() + 180
 repeat task.wait(0.2) until player:GetAttribute("AsuraClientReady") or os.clock() > deadline
 -- ok is false when the 180 s wait ran out without the client reporting ready: the server fails boot on it.
 event:FireServer("Ready", { ok = player:GetAttribute("AsuraClientReady") == true, at = player.Character and tostring(player.Character:GetPivot().Position) })
+-- The server holds the challenge until both clients see the terrain built (the build replicates late on a loaded machine).
+local perf = RS.AsurasPath:WaitForChild("Perf", 120)
+repeat task.wait(0.5) until perf and (perf:GetAttribute("TerrainTotal") or 0) > 0 and (perf:GetAttribute("TerrainDone") or 0) >= perf:GetAttribute("TerrainTotal")
+event:FireServer("TerrainSeen")
