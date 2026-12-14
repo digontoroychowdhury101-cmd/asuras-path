@@ -81,10 +81,19 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - `test_landmark_layout`'s tree sentinel now uses a v22 CrownF32 map. It fails on the v21 registry.
   - The stone-finish library was rebuilt: 282 finishes, 19 keep metalness, 114 re-baked colours.
 
+## Studio swap (15 Dec)
+
+- Full verify_all of the merge passed in a clean worktree (05:46); committed as 32e77e06.
+- Studio, Development place in Edit: scripts synced to 32e77e06, then 0 differ. `studio_sync.py` now writes sources of 200k+ characters through ScriptEditorService, because the 388k registry was refused by `.Source`.
+- Stone-finish library written in: old 210 finishes, new 282, 269 new or changed.
+- Tree probe in Play: 617 of 617 placed, 25 left out by RootGrip, no empty meshes, no map failures. The 40-asset preload sample timed out in the stock 10 s window on a loaded machine and completed in 90 s with no failures.
+- Grip proof: the four sections unreadable offline (05, 06, 07, 10) were measured with rays against the grip alone. Each foot is under the grip surface or touching it (06 at 1.0 stud). Details in `captures/win/bellwood_v22_swap/grip_proof.txt`. Camera stills there stay unreadable: temple walls surround the root mass.
+- Pre-save: DuplicateSiblingScan PASS, PreSaveAssetCheck PASS (56), no Rojo lock or StylAnimator. Saved to Roblox, version 690. Not published.
+- Before/after: `captures/win/bellwood_v22_swap/before_after.jpg` (approach, lower fork, front; same camera, same Play conditions).
+  - Better: the crown is an open twig canopy instead of dark mush, the white shoot clusters and the white stair patches of v21 are gone, the roof tiles and red columns read clean.
+  - Worse or open: the v22 bark reads pale ash-grey with horizontal streaks along the trunk and limbs, far lighter than v21's dark brown. One pale-blue cluster stays on the left of the crown in both after shots. Both are for the creator's eye.
+
 ## Next
 
-1. Full verify_all of the merge in a clean worktree, then commit the registry, layout, tests, stone-finish library and upload fix.
-2. Studio slot: a before shot of tree and stone, a sync to the new HEAD, the stone-finish library written in (work/claude-bellwood-v22/studio: finish_lib_1, finish_lib_2, then finish_swap, which refuses a mismatched stage), the tree probe, the grip proof, an after shot from the same views, pre-save checks, then Save to Roblox only.
-3. One honest before/after of tree and stone on the board.
-
-The trunk below the fork and the twig form are separate model jobs.
+1. The creator's read of the before/after, above all the bark tone and its streaks.
+2. The trunk below the fork and the twig form are separate model jobs.

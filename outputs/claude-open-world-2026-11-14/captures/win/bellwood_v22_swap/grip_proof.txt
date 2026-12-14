@@ -1,0 +1,15 @@
+Bellwood v22 root grip proof, Studio Play on the Development place, 15 Dec, scripts at 32e77e06.
+Method: CanQuery switched on in Play only (never saved) for the grip and each section; the section's lowest point
+found by a 41x41 grid of upward rays against the section alone; then rays against the grip alone:
+straight down from that point, 24 sideways (40 studs), and down from 60 studs above (the grip surface over it).
+Section             lowest y  grip below  nearest sideways  grip surface above   reads as
+R18_04_Part01 (04)  308.1     -0.1        none<40           0.1 up               joined (control)
+R22_02_Part01 (13)  308.1     none<40     24.3              17.3 up              covered (control)
+R18_05_Part02 (05)  308.4     none<40     6.4               8.2 up               covered
+R18_06_Part01 (06)  308.2     none<40     1.0               none                 touching the grip side
+R20_06_Part02 (07)  311.1     3.9         3.5               13.4 up              covered
+R20_08_Part01 (10)  308.1     none<40     1.6               20.4 up              covered
+No section's foot hangs free of the grip. Camera stills of 05/06/07/10 stay unreadable: temple walls and
+columns surround the root mass at that height.
+Tree probe: 617/617 placed, 25 omitted by RootGrip, 0 empty meshes, 0 map failures; preload sample of 40
+completes with a 90 s window (the stock 10 s window timed out on a loaded machine, 0 failures).
