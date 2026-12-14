@@ -132,14 +132,14 @@ Each row names who wires the key. A key is useful only once that owner plays it.
 
 ## D. Unrung Midnight, the Midnight Scythe (asked by weapon styles, 15 Dec; about 110 credits)
 
-Spec: `docs/design/SIGNATURE_WEAPONS.md` lines 64-90. The sound is "the bell that was never rung": bronze that hums but is never struck. styl-vfx times the trail at 0.18 s and the heavy flare at 0.3 s, so the swings peak by 0.15 s and the heavy's hum swells over its first 0.3 s. Keys follow Combat's chain with the planned `Scythe` WeaponType (it rides `Guandao` until that type lands, so these need that type or a per-weapon key before they play). No sound may ring like a struck bell: that is the Bell threat mark.
+Spec: `docs/design/SIGNATURE_WEAPONS.md` lines 64-90. The sound is "the bell that was never rung": bronze that hums but is never struck. styl-vfx times the trail at 0.18 s and the heavy flare at 0.3 s, so the swings peak by 0.15 s and the heavy's hum swells over its first 0.3 s. Keys use the weapon id `MidnightScythe`: GameFeelController resolves swings by `Swing_<id>_<Kind>` then `Swing_<id>`, so they play while the scythe rides `Guandao`, with no new WeaponType (as `Swing_HeavenPiercingGuandao` does; renamed 15 Dec at weapon styles' request). No sound may ring like a struck bell: that is the Bell threat mark.
 
 | Key | Length | Takes | Prompt |
 |---|---|---|---|
-| `Swing_Scythe` | 0.9 s | 3 | a colossal scythe blade sweeping low through the air, a deep slow whoosh peaking almost at once, with a muted bronze hum under it like a large bell vibrating that was never struck, no strike, no ring-out. No voice, no music. |
-| `Swing_Scythe_Heavy` | 1.4 s | 3 | a colossal scythe's full-weight reap, a heavy low whoosh, and a dark bronze hum swelling for a third of a second as if a great bell were waking without being struck, then sinking away, no strike, no clang. No voice, no music. |
+| `Swing_MidnightScythe` (light falls through to it) | 0.9 s | 3 | a colossal scythe blade sweeping low through the air, a deep slow whoosh peaking almost at once, with a muted bronze hum under it like a large bell vibrating that was never struck, no strike, no ring-out. No voice, no music. |
+| `Swing_MidnightScythe_Heavy` | 1.4 s | 3 | a colossal scythe's full-weight reap, a heavy low whoosh, and a dark bronze hum swelling for a third of a second as if a great bell were waking without being struck, then sinking away, no strike, no clang. No voice, no music. |
 | `Aura_MidnightScythe` (loop, new key: needs wiring) | 8 s, loop | 2 | a very faint, low, steady hum of old bronze resonating by itself, with a soft dry crackle of drifting embers and ash, calm and close, seamless loop. No strike, no bell ring, no voice, no music. |
-| `Art_MidnightReap` (weapon art) | 2.2 s | 3 | a full spinning turn of a colossal scythe, a long circling whoosh, then a deep bronze hum that swells and hangs for a second like an unstruck bell, under falling ash, no strike, no clang. No voice, no music. |
+| `Swing_MidnightScythe_WeaponArt` (Midnight Reap) | 2.2 s | 3 | a full spinning turn of a colossal scythe, a long circling whoosh, then a deep bronze hum that swells and hangs for a second like an unstruck bell, under falling ash, no strike, no clang. No voice, no music. |
 
 Order: after A1 (asked by a creator-rule lane, so ahead of A2). Levels: swings and art as `hit` at -18 LUFS; the aura as `bed` at -28 LUFS, then lower in game (it plays all the time while equipped).
 
