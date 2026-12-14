@@ -78,5 +78,15 @@ local project = fs.readFile("default.project.json")
 check("project maps the module", string.find(project, '"$path": "src/shared/AbbotFlashback.luau"', 1, true) ~= nil)
 check("project maps the client script", string.find(project, '"$path": "src/client/Controllers/AbbotFlashback.client.luau"', 1, true) ~= nil)
 
+-- 5. The lamp line: only the temple's stair lanterns, lit only on the client of a player who has felled the Abbot.
+check("a stair lantern is a lamp", Kit.isLamp("Bellwood_ColossalTemple__Lantern05_01_Part01"))
+check("the route lanterns are not", not Kit.isLamp("RouteLantern") and not Kit.isLamp("Bellwood_ColossalTemple__Roof05_01_Part01"))
+check("the lamp path ends at the temple", Kit.LampPath[#Kit.LampPath] == "Bellwood_ColossalTemple" and Kit.LampPath[1] == Overworld.Root)
+local lamps = fs.readFile("src/client/Controllers/TempleLamps.client.luau")
+check("lamps key on the Abbot in AsuraBosses", string.find(lamps, "Court.parseFelled(player:GetAttribute(Court.Attribute))[Kit.Boss] == true", 1, true) ~= nil)
+check("lamps put out again when he leaves the list", string.find(lamps, "elseif not lit and light then", 1, true) ~= nil)
+check("lamps stay off the server-tagged lantern loop", string.find(lamps, "AsuraLanternLight", 1, true) == nil)
+check("project maps the lamp script", string.find(project, '"$path": "src/client/Controllers/TempleLamps.client.luau"', 1, true) ~= nil)
+
 print(string.format("test_abbot_flashback: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_abbot_flashback failed") end

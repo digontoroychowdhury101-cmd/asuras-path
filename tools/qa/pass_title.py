@@ -47,7 +47,8 @@ def main() -> int:
     limit = time.monotonic() + (float(sys.argv[2]) if len(sys.argv) > 2 else 300)
     client = studio_mcp.Client()
     studios = json.loads(client.call('list_roblox_studios', {})[1])['studios']
-    match = [s for s in studios if want in (s.get('name') or '')] or studios
+    # an id or a name part; an unnamed second instance listed first took the takes' clicks on 15 Dec
+    match = [s for s in studios if want == s.get('id') or want in (s.get('name') or '')] or studios
     if not match:
         raise SystemExit('No Studio is open.')
     sid = match[0]['id']

@@ -36,18 +36,35 @@ while time.time() - t0 < 420:
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
 note("ready", s + " " + load())
+# The title sky lives on the client, so the server read above cannot see it: wait for the client's own Lighting too.
+TSKY = '''return game:GetService("Lighting"):FindFirstChild("AsuraTitleSky") and "TITLE UP" or "title gone"'''
+for _ in range(60):
+    ts = luau("Client", TSKY)
+    if "TITLE UP" not in ts: break
+    time.sleep(2)
+note("title", ts)
 time.sleep(6)
 # Stand on the dry stair 16 studs above the toe, facing down over the stage to the lake (the toe itself sits at the water
 # line while the lake is Dormant, where recovery returns a player to the last altar). Then check where the player is.
-note("place", luau("Server", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
+# Moved through CharacterService.Teleport from an injected Script: a bare PivotTo leaves the spawn Placement set, and
+# the server puts the player back at spawn (15 Dec take: 1079 studs off). execute_luau's own require sees no entities.
+note("place", luau("Server", '''local s = Instance.new("Script"); s.Name = "CanonFlashbackPlace"
+s.Source = [==[local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
+local C = require(game:GetService("ServerScriptService"):FindFirstChild("CharacterService", true))
 local o, f = K.stage(); local pl = game:GetService("Players"):GetPlayers()[1]
 local x, z = o.X - f.X * 16, o.Z - f.Z * 16
 pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(x, o.Y, z), 8)
 local p = RaycastParams.new(); p.FilterType = Enum.RaycastFilterType.Exclude; p.FilterDescendantsInstances = { pl.Character }; p.IgnoreWater = true
 local h = workspace:Raycast(Vector3.new(x, o.Y + 80, z), Vector3.new(0, -100, 0), p)
 local y = math.max(h and h.Position.Y or o.Y, o.Y) + 3
-pl.Character:PivotTo(CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(o.X, y, o.Z)))
-return string.format("stage %.0f,%.1f,%.0f stair ground %s %s", o.X, o.Y, o.Z, h and string.format("%.1f", h.Position.Y) or "none", h and h.Instance:GetFullName() or "")'''))
+local id = C.GetEntityByModel(pl.Character)
+if id then C.Teleport(id, CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(o.X, y, o.Z))) end
+workspace:SetAttribute("CanonFlashbackPlace", string.format("stage %.0f,%.1f,%.0f stair ground %s %s entity %s", o.X, o.Y, o.Z,
+	h and string.format("%.1f", h.Position.Y) or "none", h and h.Instance:GetFullName() or "", tostring(id)))
+script:Destroy()]==]
+workspace:SetAttribute("CanonFlashbackPlace", nil); s.Parent = game:GetService("ServerScriptService")
+for _ = 1, 40 do local v = workspace:GetAttribute("CanonFlashbackPlace"); if v then return v end; task.wait(0.25) end
+return "place timed out"'''))
 time.sleep(3)
 WHERE = '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local o = K.stage(); local r = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
@@ -63,7 +80,9 @@ note("fps_idle", luau("Client", FRAMES.replace("__S__", "10")) + " | " + load())
 # A fixed camera 18 studs out over the lake side, 6 up, on the stage.
 note("camera", luau("Client", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local o, f = K.stage(); local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable
-local at = Vector3.new(o.X, o.Y, o.Z); cam.CFrame = CFrame.lookAt(at + Vector3.new(f.X * 18, 6, f.Z * 18), at + Vector3.new(0, 2.5, 0))
+local at = Vector3.new(o.X, o.Y, o.Z); local cf = CFrame.lookAt(at + Vector3.new(f.X * 18, 6, f.Z * 18), at + Vector3.new(0, 2.5, 0))
+-- bound after the game's own camera step (Camera + 1), which rewrites the camera every frame
+game:GetService("RunService"):BindToRenderStep("CanonFlashbackCam", Enum.RenderPriority.Camera.Value + 2, function() cam.CFrame = cf end)
 return "camera set"'''))
 HIDE = '''local n = 0
 for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
@@ -83,6 +102,7 @@ note("fps_scene", luau("Client", FRAMES.replace("__S__", "27")) + " | " + load()
 v = call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False}); note("video", v[1][:800])
 time.sleep(6)
 note("after", luau("Client", '''return workspace:FindFirstChild("AsuraAbbotFlashback") and "STILL THERE" or "gone"'''))
+luau("Client", '''game:GetService("RunService"):UnbindFromRenderStep("CanonFlashbackCam"); return "ok"''')
 json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1)
 title.kill()
 call("start_stop_play", {"studio_id": SID, "is_start": False})
