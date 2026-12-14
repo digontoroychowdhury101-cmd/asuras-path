@@ -30,7 +30,7 @@ local mods = {
 	WeaponSchema = require("../src/simulation/WeaponSchema"), MoveSchema = require("../src/simulation/MoveSchema"),
 	CombatRules = Combat, PartyScaling = require("../src/shared/PartyScaling"), DamageShare = require("../src/shared/DamageShare"),
 	BossEncounterRules = require("../src/shared/BossEncounterRules"), BossHandoff = require("../src/shared/BossHandoff"),
-	BossBodies = require("../src/shared/BossBodies"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
+	BossBodies = require("../src/shared/BossBodies"), BossTargeting = require("../src/shared/BossTargeting"), BossAnimationRules = require("../src/shared/BossAnimationRules"),
 	MonasteryZones = require("../src/shared/MonasteryZones"), CampaignZones = require("../src/shared/CampaignZones"),
 	MobSpacing = require("../src/shared/MobSpacing"), GuardRoster = require("../src/shared/GuardRoster"),
 	ThreatCode = require("../src/shared/ThreatCode"), ProgressionRules = require("../src/shared/ProgressionRules"),
