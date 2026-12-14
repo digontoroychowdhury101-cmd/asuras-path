@@ -93,7 +93,19 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - Better: the crown is an open twig canopy instead of dark mush, the white shoot clusters and the white stair patches of v21 are gone, the roof tiles and red columns read clean.
   - Worse or open: the v22 bark reads pale ash-grey with horizontal streaks along the trunk and limbs, far lighter than v21's dark brown. One pale-blue cluster stays on the left of the crown in both after shots. Both are for the creator's eye.
 
+## Bark tint (15 Dec)
+
+The v22 tree read bone white in game, with pale streaks on every limb. The orchestrator ruled it a defect. Cause, checked in order:
+
+- The uploaded maps equal the local ones. Decoded in Studio, the bark Color map averages about 51 and the Crown map about 83; the shared Metal map is black. No gamma, channel or upload fault.
+- Slots and settings are right: ColorMap in the Color slot, AlphaMode Overlay, tint white, Material Plastic. The v21 and v22 registry entries carry the same fields.
+- The v22 bake is bright: bark islands average about 125 of 255, while the whole v21 map averaged about 12. The place's light lifts that to near white, and the grain lines read as streaks.
+
+Fix, a setting: `LandmarkLayout` ColossalTemple `BarkTint = {0.45, 0.40, 0.34}`, tuned in Play. `LandmarkWorld` passes it to `Kit.place` as a new optional `Tint` option, which sets `SurfaceAppearance.Color` on every Crown, Roots and BarkTwigs part (617 placed; no other part changes). `test_bellwood_fit` pins the value. No map was re-uploaded. The pale-blue clump left of the crown was a tree part and is gone with the tint.
+
+Checks: verify_all passed (commit 1a21940a); synced, 0 scripts differ; tree probe 617/617, map failures 0; DuplicateSiblingScan and PreSaveAssetCheck pass. Saved to Roblox as v692; not published. Sheet: `captures/win/bellwood_v22_swap/tint_before_after.jpg` (v690 left, v692 right, same three views).
+
 ## Next
 
-1. The creator's read of the before/after, above all the bark tone and its streaks.
+1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
 2. The trunk below the fork and the twig form are separate model jobs.
