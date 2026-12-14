@@ -827,7 +827,7 @@ do
 		Contact.wound(vfx, V3.new(0, 3, 0), V3.new(0, 0, -1), kind, {})
 		return table.concat(calls, ",")
 	end
-	check("a cut keeps the blood spray and stain, with a blood mist", run("Slash") == "blood,burst6b" and emitted == 12 and made[1].Orientation ~= nil)
+	check("a cut keeps the blood spray and stain, with a soft (never stretched) blood mist", run("Slash") == "blood,burst6b" and emitted == 12 and made[1].Orientation == nil)
 	check("an untyped hit draws a cut", run(nil) == "blood,burst6b")
 	check("a thrust jets a narrow spray with fewer drops and a thin mist, and stains", run("Pierce") == "thrust,burst9b,stain" and emitted == 10 and made[1].SpreadAngle.X < 20)
 	check("a blunt blow knocks lit dust with a few drops, no stain", run("Blunt") == "burst5b" and emitted == 18 and made[1].SpreadAngle.X > 80

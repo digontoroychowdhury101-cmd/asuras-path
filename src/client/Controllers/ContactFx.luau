@@ -21,20 +21,20 @@ local DUST = ColorSequence.new(Color3.fromRGB(176, 160, 136))
 -- film D (agy, 13 Dec, 4.5/10): hits still read as flecks at fight distance; 2.5x the volume, more opaque, twice the puffs
 local puffSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.2), NumberSequenceKeypoint.new(1, 8) })
 local puffFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
--- the instant of contact: a small hot core for about a tenth of a second, a spark-sized point, never a screen flash
-local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 3.2) })
+-- the instant of contact: a hot white-gold core held about a fifth of a second (film E, agy 15 Dec: a tenth never
+-- registered), a point the size of a fist to a head, never a screen flash
+local coreSize = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 4) })
 local coreFade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 -- Blood mist: the volume a cut or a thrust needs to read at fight distance (12 Dec Play take: drops alone were specks).
 local MIST = ColorSequence.new(Color3.fromRGB(122, 22, 26), Color3.fromRGB(70, 18, 20))
 
 -- A lit puff riding a CombatVfx carrier, thrown along the carrier's facing. `spread` and `speed` give each contact its own
--- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow); `stretch` draws a streak.
-local function puff(carrier: Instance, color: ColorSequence, count: number, spread: number?, speed: number?, stretch: boolean?)
+-- silhouette (agy critique, 12 Dec: a narrow cone for a thrust, a wide ring for a blunt blow).
+local function puff(carrier: Instance, color: ColorSequence, count: number, spread: number?, speed: number?)
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.Enabled, e.Rate, e.EmissionDirection = "ContactPuff", Assets.Textures.Smoke, false, 0, Enum.NormalId.Front
 	local s = speed or 6
 	e.SpreadAngle, e.Drag, e.Speed, e.Lifetime = Vector2.new(spread or 60, spread or 60), 6, NumberRange.new(s * 0.7, s * 1.4), NumberRange.new(0.35, 0.6)
-	if stretch then e.Orientation, e.Squash = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(-1.6) end
 	e.Size, e.Transparency, e.Color = puffSize, puffFade, color
 	e.LightEmission, e.LightInfluence, e.Rotation, e.RotSpeed = 0, 1, NumberRange.new(0, 360), NumberRange.new(-90, 90)
 	e.Parent = carrier
@@ -42,8 +42,8 @@ local function puff(carrier: Instance, color: ColorSequence, count: number, spre
 	e:Emit(if reduced then count else count * 2)
 	local core = Instance.new("ParticleEmitter")
 	core.Name, core.Texture, core.Enabled, core.Rate, core.Speed = "ContactCore", Assets.Textures.Smoke, false, 0, NumberRange.new(0)
-	core.Size, core.Transparency, core.Lifetime, core.LockedToPart = coreSize, coreFade, NumberRange.new(0.08, 0.12), true
-	core.Color, core.LightEmission, core.LightInfluence = ColorSequence.new(Color3.fromRGB(255, 236, 214), color.Keypoints[1].Value), 0.7, 0
+	core.Size, core.Transparency, core.Lifetime, core.LockedToPart = coreSize, coreFade, NumberRange.new(0.18, 0.22), true
+	core.Color, core.LightEmission, core.LightInfluence = ColorSequence.new(Color3.fromRGB(255, 240, 200), color.Keypoints[1].Value), 1, 0
 	core.Parent = carrier
 	core:Emit(if reduced then 1 else 2)
 end
@@ -58,9 +58,10 @@ function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageTyp
 		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 9)
 	else
 		vfx:blood(point, direction, excludes)
-		-- the cut: mist streaks out sideways across the blow, as the blade passed
+		-- the cut: mist thrown sideways across the blow, as the blade passed; soft, never stretched (film E: stretched
+		-- 8-stud sprites read as a flat red X)
 		local across = direction:Cross(Vector3.yAxis)
-		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, 18, 11, true)
+		puff(vfx:burst(point, if across.Magnitude > 0.1 then across.Unit else direction, BLOOD, 6, 24, true), MIST, 5, 18, 11)
 	end
 end
 

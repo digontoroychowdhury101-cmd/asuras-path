@@ -36,7 +36,8 @@ function FlaskFx.drink(root: BasePart, duration: number, landsIn: number)
 	at.Parent = root
 	local mist = emitter(at, "FlaskMist", Assets.Textures.Smoke)
 	mist.Size, mist.Transparency, mist.Lifetime = mistSize, mistFade, NumberRange.new(0.8, 1.2)
-	mist.Speed, mist.SpreadAngle, mist.Drag, mist.Acceleration = NumberRange.new(0.6, 1.4), Vector2.new(50, 50), 1, Vector3.new(0, 1.2, 0)
+	-- film E (agy 15 Dec): the mist sat in a dot over the pool; thrown wider so it fills the pool round the body
+	mist.Speed, mist.SpreadAngle, mist.Drag, mist.Acceleration = NumberRange.new(1.2, 2.6), Vector2.new(80, 80), 1.2, Vector3.new(0, 1.2, 0)
 	mist.Rate = if Comfort.reduced() then 6 else 14
 	-- a soft jade light pool on the drinker, ramped in and out slower than MinRamp so it warms, never flashes
 	local glow = Instance.new("PointLight")

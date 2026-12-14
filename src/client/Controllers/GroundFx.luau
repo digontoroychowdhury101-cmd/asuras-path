@@ -21,7 +21,7 @@ GroundFx.Kinds = table.freeze({
 	Mud = { Dust = rgb(92, 76, 58), DustN = 1, Bits = rgb(56, 44, 32), BitsN = 4, BitTex = "Ash", Lift = 0.7 },
 	Sand = { Dust = rgb(206, 180, 136), DustN = 4, Bits = rgb(186, 156, 112), BitsN = 3, BitTex = "Ash", Lift = 1.2 },
 	Snow = { Dust = rgb(236, 240, 246), DustN = 4, Bits = rgb(250, 252, 255), BitsN = 4, BitTex = "Ash", Lift = 1.3 },
-	Stone = { Dust = rgb(150, 146, 138), DustN = 1, Bits = rgb(110, 106, 100), BitsN = 2, BitTex = "Ash", Lift = 0.8 },
+	Stone = { Dust = rgb(160, 150, 134), DustN = 1, Bits = rgb(110, 106, 100), BitsN = 2, BitTex = "Ash", Lift = 0.8 },
 	Wood = { Dust = rgb(140, 122, 98), DustN = 1, Bits = nil, BitsN = 0, BitTex = nil, Lift = 0.6 },
 	Water = { Dust = rgb(214, 226, 232), DustN = 2, Bits = rgb(226, 236, 242), BitsN = 6, BitTex = "GithubSpark", Lift = 1.6 },
 })
@@ -71,8 +71,9 @@ local function emitterFor(kindName: string)
 	dust.Texture = Assets.Textures.Smoke
 	dust.Color = ColorSequence.new(kind.Dust)
 	dust.LightInfluence, dust.LightEmission, dust.Brightness = 1, 0, 1
-	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.4, 2.1), NumberSequenceKeypoint.new(1, 3.3) })
-	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	-- film E (agy 15 Dec): footsteps and landings were too faint; 3-5 studs at full, about twice as opaque
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(0.4, 3), NumberSequenceKeypoint.new(1, 4.6) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.2), NumberSequenceKeypoint.new(1, 1) })
 	dust.Lifetime = NumberRange.new(0.7, 1.3)
 	dust.Speed = NumberRange.new(1.2, 3.2)
 	dust.SpreadAngle = Vector2.new(75, 75)
