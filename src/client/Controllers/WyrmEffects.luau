@@ -260,7 +260,8 @@ local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, wid
 	local points = { top }
 	for i = 1, 15 do
 		local base = top:Lerp(ground, i / 16)
-		table.insert(points, base + Vector3.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * width * 1.2)
+		-- the zigzag stays about 8 studs whatever the width: scaled with an 11-wide core it coiled like a spring (film F)
+		table.insert(points, base + Vector3.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * math.min(width, 7) * 1.2)
 	end
 	table.insert(points, ground)
 	-- no halo column: per-leg halos overlapped into boxes, and one straight glow read as a flat slab of light (Studio, 11 Dec)
