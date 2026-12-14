@@ -394,9 +394,9 @@ do
 	if RG then
 		check("root grip: model is registered", K[RG.Model] ~= nil)
 		local lower = function(key: string): boolean
-			local _, sector = key:match("^Bellwood_ColossalTemple__(Roots)(%d%d%d?)_")
+			local _, sector = key:match("^Bellwood_ColossalTemple__(Roots)[RMF]?(%d%d%d?)_")
 			if sector == nil then
-				_, sector = key:match("^Bellwood_ColossalTemple__(BarkTwigs)(%d%d%d?)_")
+				_, sector = key:match("^Bellwood_ColossalTemple__(BarkTwigs)[RMF]?(%d%d%d?)_")
 			end
 			return sector ~= nil and tonumber(sector) < 16
 		end

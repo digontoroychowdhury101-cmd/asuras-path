@@ -60,7 +60,7 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - p32 has an Open Cloud operation (`1c784133-cfb6-47f9-8032-5a08259b4490`) but no asset id. Reconcile that operation before any retry, so p32 is not uploaded twice.
   - p37 to p104 were never sent. Slots 3 to 6 were withdrawn.
   - Slot folders are `work/claude-bellwood-v22/up/tree1` to `tree6` (18 hard links each, 14 in tree6). Rerunning `up/tree_run.sh` from slot 2 resumes on the ledger; set `ASURA_CLOUD_STUDIO` to the current Studio id first.
-- **Swap: not started.** The place is still on v21.
+- **Swap: registry merged 14 Dec (below); the place stays on v21 until the Studio sync.**
   - Built locally but not committed:
     - `tools/assets/build_stone_finish.py` (Gold and Lantern finishes keep their MetalnessMap, plus the colour overrides);
     - `assets/STONE_FINISH_COLOURS.json` (old ColorMap id to new image id, 114 rows);
@@ -68,9 +68,23 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - The committed library is stale. A rebuild of today's registry with HEAD's builder gives 263 finishes, not 210. The new one differs from that only by the 19 metal finishes and the 114 colour swaps.
   - Rerun the builder after the tree registry merge, then commit all three together.
 
+## Upload and registry merge (14 Dec)
+
+- **Uploads done.** All 104 tree GLBs and all 114 temple Colors are Approved. Ledgers: `work/claude-bellwood-v22/upload-ledger.json` and `upload-ledger-colors.json`.
+- **The "200 OK" bug.** After the 14 Dec reboot, Studio's `open_cloud_invoke` answered `-> 200` with no reason phrase. `upload_batch.py` matched the text `200 OK`, so its polling never saw a finished job and a 40-minute slot timed out. The read-back had the same fault: it saw 0 changes while 72 Colors were already Approved. Both now match the status code. No file was uploaded twice: jobs that had an operation id were polled, not resent.
+- **Registry.** `read_full.py` (tree-only, `BELLWOOD_TASK=work/claude-bellwood-v22`, `BELLWOOD_DELTA=work/claude-bellwood-v22/delta_v22.json`) read back all 104 models and merged them: 219 kept, 642 added, 861 in all.
+  - The v21 registry is kept for a restore at `work/claude-bellwood-v22/LANDMARK_KIT_UPLOADED.v21.json` (also at this commit's parent).
+- **Generator manifest.** `kit_registry.py landmark` checks registry subs against the gitignored `assets/source/landmarks/bellwood_temple_colossal/manifest.json`. That file still listed the v21 tree, so it was rebuilt: the 219 kept temple subs plus the 642 from `work/claude-bellwood-v22/pack_merged/manifest.json`, with the piece's bbox, map size and no-decimation flag kept. It equals the registry's 861. The v21 copy is `work/claude-bellwood-v22/manifest.v21_live.json`.
+- **Other changes.**
+  - `RootGrip.Replaces` lists the 25 v22 names.
+  - The fit test's root and twig patterns allow the tier letter.
+  - `test_landmark_layout`'s tree sentinel now uses a v22 CrownF32 map. It fails on the v21 registry.
+  - The stone-finish library was rebuilt: 282 finishes, 19 keep metalness, 114 re-baked colours.
+
 ## Next
 
-1. The one-sitting upload question for the creator (sent to the orchestrator, 12 Dec): 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
-2. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
+1. Full verify_all of the merge in a clean worktree, then commit the registry, layout, tests, stone-finish library and upload fix.
+2. Studio slot: a before shot of tree and stone, a sync to the new HEAD, the stone-finish library written in (work/claude-bellwood-v22/studio: finish_lib_1, finish_lib_2, then finish_swap, which refuses a mismatched stage), the tree probe, the grip proof, an after shot from the same views, pre-save checks, then Save to Roblox only.
+3. One honest before/after of tree and stone on the board.
 
 The trunk below the fork and the twig form are separate model jobs.
