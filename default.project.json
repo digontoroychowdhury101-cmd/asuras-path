@@ -1156,6 +1156,9 @@
         "AbbotFlashback": {
           "$path": "src/client/Controllers/AbbotFlashback.client.luau"
         },
+        "TempleLamps": {
+          "$path": "src/client/Controllers/TempleLamps.client.luau"
+        },
         "FateThreadController": {
           "$path": "src/client/Controllers/FateThreadController.client.luau"
         },

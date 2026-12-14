@@ -35,6 +35,13 @@ while time.time() - t0 < 420:
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)
 note("ready", s + " " + load())
+# The title sky lives on the client, so the server read above cannot see it: wait for the client's own Lighting too.
+TSKY = '''return game:GetService("Lighting"):FindFirstChild("AsuraTitleSky") and "TITLE UP" or "title gone"'''
+for _ in range(60):
+    ts = luau("Client", TSKY)
+    if "TITLE UP" not in ts: break
+    time.sleep(2)
+note("title", ts)
 time.sleep(6)
 # Stand at the glade altar's spawn, facing the road, so the thread starts at a known place.
 note("place", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)

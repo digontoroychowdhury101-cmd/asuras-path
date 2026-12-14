@@ -133,4 +133,15 @@ function Kit.due(bosses: { [string]: boolean }, discoveries: { [string]: boolean
 	return math.abs(y - o.Y) <= Kit.Rise and (x - o.X) ^ 2 + (z - o.Z) ^ 2 <= Kit.Near ^ 2
 end
 
+-- The lamp line (lore_spine row 1: "the dark lamp-line on the temple road, lit after the defeat"). The colossal temple's own
+-- stair lanterns (kit meshes, no new art) stay dark until this player has laid the Abbot to rest; then
+-- Controllers/TempleLamps.client gives each a warm light on that player's client only.
+Kit.LampPath = table.freeze({ Overworld.Root, "Forest", "Landmark_Bellwood", "Bellwood_ColossalTemple" })
+Kit.LampLight = "AbbotLampLight"
+Kit.LampBrightness = 1.6
+Kit.LampRange = 18
+function Kit.isLamp(name: string): boolean
+	return string.match(name, "^Bellwood_ColossalTemple__Lantern%d+_") ~= nil
+end
+
 return table.freeze(Kit)
