@@ -8,6 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath")
 local Overworld = require(Shared.Shared.Overworld) :: any
 local MapGreybox = require(Shared.Shared.MapGreybox) :: any
+local AqueductKit = require(Shared.Shared.AqueductKit) :: any
+-- The aqueduct art kit's uploaded meshes (tools/assets/kit_registry.py aqueduct); absent before the upload.
+local okReg, AqueductRegistry = pcall(function() return require(Shared.Shared:FindFirstChild("AqueductKitRegistry") :: any) end)
 
 local TONES: { [string]: Color3 } = {
 	Stone = Color3.fromRGB(150, 150, 146),
@@ -17,6 +20,44 @@ local TONES: { [string]: Color3 } = {
 }
 
 local MapGreyboxBuild = {}
+
+-- One aqueduct fix in art (KIT_SPEC 1.6): every planned piece must resolve from the registry, else the fix stays grey. The pieces
+-- show only; the grey blocks stay as the collision, invisible. Pieces scale by their plan box over their modelled box (AqueductKit.Box).
+local function aqueductArt(f: any, model: Model, template: (string, any) -> Instance?): boolean
+	local made = Instance.new("Model")
+	made.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- as the grey fix: the line reads from the ends of its leg (Studio 14 Dec: Atomic art had not streamed in at 180 studs)
+	for _, e in AqueductKit.plan(f, Overworld.heightAt) do
+		local reg = AqueductRegistry[e.Piece]
+		local box = AqueductKit.Box[e.Piece]
+		if type(reg) ~= "table" or not box or not e.SX then
+			made:Destroy()
+			return false
+		end
+		local k = Vector3.new(e.SX / box[1], e.SY / box[2], e.SZ / box[3])
+		local frame = CFrame.new(e.X, e.Y - e.SY / 2, e.Z) * CFrame.Angles(0, math.rad(e.Yaw), 0)
+		for key, entry in reg do
+			local tpl = template(key, entry)
+			if not tpl or type(entry.center) ~= "table" then
+				made:Destroy()
+				return false
+			end
+			local p = tpl:Clone() :: any
+			p.Name = key
+			p.Size *= k
+			p.CFrame = frame * CFrame.new(Vector3.new(entry.center[1], entry.center[2], entry.center[3]) * k)
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p.Parent = made
+		end
+	end
+	for _, b in model:GetChildren() do
+		if b:IsA("BasePart") then
+			b.Transparency, b.CastShadow = 1, false
+		end
+	end
+	made.Name = "AqueductArt_" .. f.Id
+	made.Parent = model.Parent
+	return true
+end
 
 function MapGreyboxBuild.build(folders: { [string]: Instance }): number
 	if not MapGreybox.Enabled then
@@ -49,6 +90,19 @@ function MapGreyboxBuild.build(folders: { [string]: Instance }): number
 		CollectionService:AddTag(model, MapGreybox.Tag)
 		model.Parent = parent
 		built += 1
+	end
+	if okReg and type(AqueductRegistry) == "table" and next(AqueductRegistry) ~= nil then
+		task.spawn(function() -- LoadAsset yields; the grey fixes stand meanwhile and stay if a piece fails
+			local template = (require(script.Parent:WaitForChild("SliceDressingService") :: ModuleScript) :: any).Template
+			local art, grey = 0, 0
+			for _, f in MapGreybox.Fixes do
+				local model = string.sub(f.Item, 1, 1) == "E" and folders[f.Region] and folders[f.Region]:FindFirstChild("Greybox_" .. f.Id)
+				if model then
+					if aqueductArt(f, model, template) then art += 1 else grey += 1 end
+				end
+			end
+			print(string.format("[MapGreybox] aqueduct art: %d fixes built, %d left grey", art, grey))
+		end)
 	end
 	return built
 end
