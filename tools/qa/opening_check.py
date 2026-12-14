@@ -7,6 +7,7 @@
     python3 tools/qa/opening_check.py twoplayer [STUDIO]  Edit mode: two clients each ask for a Replay; probe removed after
     python3 tools/qa/opening_check.py result [STUDIO]     reads the two-player lines, checks them, saves twoplayer.json
     python3 tools/qa/opening_check.py clean [STUDIO]      Edit mode: removes any probe left in the place
+    python3 tools/qa/opening_check.py hud [STUDIO]        Play past the title, switch off: no opening GUI, HUD not hidden
 
 The probe (tools/qa/OpeningProbe.server.luau) turns the switch on with the workspace attribute and prints flat
 "[OpeningQA] PlayerN runK key=value" lines. Studio runs on mock persistence, so every session enters as a newcomer and
@@ -40,7 +41,18 @@ if r then r:FireServer({ action = "Replay" }) end'''
 GUI = '''local p = game:GetService("Players").LocalPlayer
 local g = p.PlayerGui:FindFirstChild("AsuraOpening")
 local line = g and g:FindFirstChildOfClass("TextLabel")
-return tostring(p:GetAttribute("AsuraOpening")) .. "|" .. tostring(g and g.Enabled) .. "|" .. (line and line.TextTransparency < 0.5 and line.Text or "")'''
+return tostring(p:GetAttribute("AsuraOpeningBeat")) .. "|" .. tostring(g and g.Enabled) .. "|" .. (line and line.TextTransparency < 0.5 and line.Text or "")'''
+# 15 Dec: the 14 Dec checks passed while every HUD stayed hidden, because nothing looked at the HUD. HudVisibility turns
+# ProximityPromptService off exactly when its cinematic layer hides the HUD, so Enabled = true means the HUD is shown.
+HUD = '''local p = game:GetService("Players").LocalPlayer
+local g = p.PlayerGui:FindFirstChild("AsuraOpening")
+return tostring(p:GetAttribute("AsuraOpeningBeat")) .. "|" .. tostring(g ~= nil and g.Enabled) .. "|" .. tostring(game:GetService("ProximityPromptService").Enabled)'''
+
+
+def hud_checks(client, sid: str) -> list[tuple[str, bool]]:
+    beat, shown, prompts = luau(client, sid, 'Client', HUD).strip().splitlines()[-1].split('|')
+    return [('no beat set', beat == 'nil'), ('opening GUI (Skip) not on screen', shown == 'false'),
+            ('HUD shown (prompts layer on)', prompts == 'true')]
 
 
 def long_string(text: str) -> str:
@@ -85,7 +97,7 @@ def num(run: dict, key: str) -> float:
 def check_run(run: dict, skipped: bool) -> list[tuple[str, bool]]:
     checks = [
         ('the Bell Warden stands opposite', run.get('friend') == 'true' and 12 <= num(run, 'gap') <= 16),
-        ('the loan raises max HP by 30%+', num(run, 'loan_maxhp') >= 1.3 * num(run, 'free_maxhp')),
+        ('the loan raises max HP by 30%+', num(run, 'loan_maxhp') >= 1.3 * num(run, 'restored_maxhp')),  # own max HP, read once the loan is off
         ('the loan holds the Jian', run.get('loan_weapon') == 'Jian'),
         ('own HP and weapon back after', run.get('restored_ok') == 'true'),
         ('the stand-in is gone after', run.get('friend_gone') == 'true'),
@@ -151,11 +163,13 @@ def main() -> int:
                         {'action': 'moveTo', 'instance_path': 'LocalPlayer.PlayerGui.AsuraOpening.TextButton'},
                         {'action': 'mouseButtonClick', 'mouse_button': 'left'}]})
                 elif phase == 'run2' and found.get(2, {}).get('done') == 'true':
-                    shown = seen.get('run1', set())
+                    shown = seen.get('run1', set()) | seen.get('run2', set())  # run 1 may start before the watch
                     checks = [(f'run 1, {label}', ok) for label, ok in check_run(found[1], False)]
                     checks += [(f'run 2 (Replay, Skip clicked), {label}', ok) for label, ok in check_run(found[2], True)]
                     checks += [(f'line shown: {line}', line in shown) for line in LINES if line != 'Skip']
                     checks.append(('OpeningDone still set after the replay', found[2].get('flag') == 'true'))
+                    time.sleep(1.5)  # the GUI hides 0.6 s after the last beat
+                    checks += [(f'after the opening, {label}', ok) for label, ok in hud_checks(client, sid)]
                     return save('single', {'mode': 'single client', 'runs': found, 'lines_seen': sorted(shown)}, checks)
                 time.sleep(0.5)
             raise SystemExit('no finished run within 7 minutes; read get_console_output for [OpeningQA] lines')
@@ -181,6 +195,10 @@ def main() -> int:
             positions = {found[p][1].get('pos') for p in found}
             checks.append(('each player duels in their own lane', len(positions) == len(found)))
             return save('twoplayer', {'mode': 'two players', 'runs': found}, checks)
+        if command == 'hud':
+            switch = luau(client, sid, 'Server', 'return tostring(workspace:GetAttribute("AsuraNewOpening"))').strip().splitlines()[-1]
+            checks = [('switch off', switch != 'true')] + hud_checks(client, sid)
+            return save('hud_switch_off', {'mode': 'single client, switch off'}, checks)
         if command == 'clean':
             print(luau(client, sid, 'Edit', CLEAN + 'return "removed " .. n'))
             return 0

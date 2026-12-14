@@ -37,7 +37,7 @@ TILES = {
 }
 # sRGB base, metalness, roughness. Blackened iron, yellowed bone, folded steel with dark bell-bronze layers (no green: creator, 8 Dec).
 FINISHES = {
-    "Bone": ((150, 124, 80), 0.0, 0.62), "Damascus": ((88, 90, 94), 0.92, 0.34), "Iron": ((44, 42, 42), 0.80, 0.56),
+    "Bone": ((122, 102, 72), 0.0, 0.66), "Damascus": ((88, 90, 94), 0.92, 0.34), "Iron": ((44, 42, 42), 0.80, 0.56),
     "SteelEdge": ((200, 202, 204), 0.95, 0.20), "Onyx": ((20, 17, 24), 0.25, 0.12), "Leather": ((50, 33, 26), 0.0, 0.72),
     "Rune": ((150, 12, 30), 0.0, 0.50), "Strap": ((36, 34, 36), 0.85, 0.46),
 }
@@ -221,9 +221,6 @@ def main_width(t):
     # narrow where it leaves the collar (clear of the ribs), full width a fifth of the way out, then the long taper
     # round 3: 1.25x broader and full width by t 0.12, the reference's heavy crescent (round 2 read as a slender sickle)
     w = 0.012 + 1.00 * (1 - t) ** 0.85 * (0.33 + 0.67 * min(1, t / 0.12)) * (1 + 0.25 * math.sin(math.pi * min(1, t * 1.6)))
-    if 0.05 < t < 0.27:  # the serrated inner beard near the collar: seven teeth
-        f = ((t - 0.05) / 0.22 * 7) % 1
-        w -= 0.07 * (1 - f) ** 1.5
     return w
 
 
@@ -239,7 +236,11 @@ def main_thick(t):
 
 
 def beard_width(t):
-    return 0.010 + 0.70 * (1 - t) ** 0.9 * (0.75 + 0.25 * min(1, t / 0.25))  # round 3: ~0.55 deep at the root, an axe-like counter-blade
+    w = 0.010 + 0.70 * (1 - t) ** 0.9 * (0.75 + 0.25 * min(1, t / 0.25))  # round 3: ~0.55 deep at the root, an axe-like counter-blade
+    if 0.12 < t < 0.52:  # round 4: the creator's serrated beard is four clean V teeth on the hook (seven on the main edge read as feathers)
+        f = ((t - 0.12) / 0.40 * 4) % 1
+        w -= 0.07 * (1 - abs(2 * f - 1))
+    return w
 
 
 def beard_thick(t):
@@ -294,16 +295,16 @@ def build():
     for y, r in ((2.55, 0.160), (3.58, 0.214)):
         band(collar, y, r, "Strap", 0.035, 24)
     # Ribcage cradling the socket under the skull: cast iron ribs from a spine at the back, curving round to the front.
-    for i in range(5):  # round 1: under the jaw, where the front view sees it
-        yb = 2.86 - 0.10 * i
-        R = 0.27 - 0.018 * i
+    for i in range(6):  # round 4: flat ribs that droop forward and down, barrel-shaped, gapped at the sternum (round 3 read as a coil)
+        yb = 2.90 - 0.085 * i
+        R = 0.22 + 0.07 * math.sin(math.pi * (i + 1) / 7)
         for sgn in (-1, 1):
             pts, rad = [], []
-            for n in range(15):
-                f = n / 14
-                phi = 0.80 * math.pi * f
-                pts.append((sgn * R * math.sin(phi), yb - 0.10 * f * f, -R * math.cos(phi)))
-                rad.append((0.036 * (1 - 0.5 * f), 0.026 * (1 - 0.5 * f)))
+            for n in range(17):
+                f = n / 16
+                phi = 0.74 * math.pi * f
+                pts.append((sgn * R * math.sin(phi), yb - 0.17 * f ** 1.4, -R * math.cos(phi)))
+                rad.append((0.032 * (1 - 0.4 * f), 0.013 * (1 - 0.4 * f)))
             gw.sweep(collar, pts, rad, "Bone", 6, 0, up=(0, 1, 0))  # round 3: bone, not iron, as the reference's ribcage
     spine_pts = [(0, y, -0.205) for y in np.linspace(2.42, 2.94, 13)]
     gw.sweep(collar, spine_pts, [(0.045, 0.045) if k % 2 else (0.032, 0.032) for k in range(13)], "Bone", 8, 0, up=(0, 0, 1))
@@ -346,12 +347,27 @@ def build():
     skull_strap(collar, ((0, 0, 1), (0, 1, 0)), sc, 0.25, math.pi / 2 + 0.9)       # over the crown, front to back
     skull_strap(collar, ((1, 0, 0), (0, 0, 1)), sc + Vector((0, 0.10, 0)), 0.15, math.pi - 0.15)  # round the brow
     # Iron clamps where the blade and the hook enter the collar.
-    gw.sweep(collar, [(0.10, 3.60, 0), (0.55, 3.69, 0)], [(0.17, 0.11), (0.14, 0.10)], "Strap", 6, math.pi / 4, up=(0, 1, 0))
-    gw.sweep(collar, [(-0.10, 3.58, 0), (-0.38, 3.62, 0)], [(0.14, 0.095), (0.12, 0.09)], "Strap", 6, math.pi / 4, up=(0, 1, 0))
+    # Round 4: a round ferrule on each root, then tapering riveted langets clasping both faces (round 3's boxes read as blocks).
+    for spine, width, thick, side, t1 in ((MAIN, main_width, main_thick, +1, 0.10), (BEARD, beard_width, beard_thick, -1, 0.15)):
+        root = spine(0)
+        gw.sweep(collar, [tuple(root - (spine(0.02) - root) * 2), tuple(spine(0.02))], [(0.12, 0.10), (0.09, 0.075)], "Strap", 12, 0,
+                 up=(0, 0, 1))
+        for zs in (-1, 1):
+            pts, rad = [], []
+            for t in np.linspace(0.0, t1, 9):
+                _, inward = blade_frame(spine, t, side)
+                half = 0.5 * width(t) * (0.85 - 0.45 * t / t1)
+                pts.append(tuple(spine(t) + inward * half + Vector((0, 0, zs * (thick(t) + 0.012)))))
+                rad.append((0.012 * (1 - 0.4 * t / t1) + 0.004, half))
+            gw.sweep(collar, pts, rad, "Strap", 8, 0, up=(0, 0, 1))
+            for t in (0.3 * t1, 0.7 * t1):
+                _, inward = blade_frame(spine, t, side)
+                c = spine(t) + inward * 0.5 * width(t) * 0.8 + Vector((0, 0, zs * (thick(t) + 0.026)))
+                gem(collar, tuple(c), (0, 0, zs), 0.026, 0.028, "Iron")
 
     blades = jian.Part("Blade")
     blade(blades, MAIN, main_width, main_thick, +1, 260, main_notch)
-    blade(blades, BEARD, beard_width, beard_thick, -1, 90)
+    blade(blades, BEARD, beard_width, beard_thick, -1, 170)
     rails(blades, MAIN, main_width, main_thick, +1, 0.24, 0.125, 0.14, 0.86)
     glyphs = jian.Part("Runes")
     runes(glyphs, MAIN, main_width, main_thick, +1, np.linspace(0.19, 0.81, 12), 0.24, 0.17)
@@ -373,8 +389,9 @@ def atlas(directory):
             cracks = np.exp(-(gw.blob(rng, h, w, 18) / 0.025) ** 2)
             field = 0.45 * low + 0.18 * np.sin(260 * v + 3 * low) - 1.4 * cracks - 0.9 * np.maximum(0, gw.blob(rng, h, w, 70) - 0.6)
             tint += (-26 * cracks)[..., None] * np.array([1.0, 1.0, 1.1])
+            tint -= (20 * np.clip(low, 0, None))[..., None]  # round 4: patchy age grime, the reference's dark bone
         elif name == "Damascus":  # u along the blade, v across a face: folded layers, dark bell-bronze between the steel
-            warp = 2.6 * np.sin(math.tau * 2.5 * u + 1.8 * low) + 0.9 * gw.blob(rng, h, w, 9)
+            warp = 1.5 * np.sin(math.tau * 2.0 * u + 1.8 * low) + 0.9 * gw.blob(rng, h, w, 9)
             bands = np.sin(math.tau * (9 * v + warp))
             field = 0.35 * bands + 0.2 * low
             bronze = np.clip(bands, 0, 1) ** 3
@@ -442,7 +459,7 @@ def rune_glow(mat):
 
 # ---------------------------------------------------------------- the skull (CC0 scan, already reduced and baked for Frostmere)
 SKULL_H = 0.54  # round 1: 0.40 read as a trinket beside the collar
-SKULL_TINT = (0.62, 0.55, 0.46)  # round 3: ash-dark bone (bright ivory read as a sticker); in Roblox, SurfaceAppearance.Color
+SKULL_TINT = (0.50, 0.44, 0.35)  # round 3: ash-dark bone (bright ivory read as a sticker); in Roblox, SurfaceAppearance.Color
 SKULL_OFFSET_Y = 2.90
 
 

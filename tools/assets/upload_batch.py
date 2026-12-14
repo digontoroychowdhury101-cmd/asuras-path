@@ -1,7 +1,7 @@
 """Upload GLBs as Model assets from the cloud window via the Studio MCP bridge; resume-safe ledger (skip entries with assetId).
 python tools/assets/upload_batch.py <ledger.json> <prefix>=<dir> ...   (files <= 20,000,000 bytes only; larger ones are listed as skipped: split them with glb_split.py)
 ASURA_ASSET_TYPE=Image sends the .png files in each dir as Image assets instead (an Image id works directly as a ColorMap)."""
-import hashlib, json, os, subprocess, sys, time
+import hashlib, json, os, re, subprocess, sys, time
 STUDIO, USER = os.environ.get("ASURA_CLOUD_STUDIO", "3a8c18c2-dd52-4834-89ac-3469ff0a5138"), "3148600636"  # cloud window id changes per launch
 KIND = os.environ.get("ASURA_ASSET_TYPE", "Model")
 EXT, MIME = {"Model": (".glb", "model/gltf-binary"), "Image": (".png", "image/png")}[KIND]
@@ -17,6 +17,8 @@ def call(tool, args):
         except ValueError: continue
         if m.get("id") == n[0]: return m["result"]["content"][0]["text"]
 def body(text): return json.loads(text.split("\n\n", 1)[1])
+# The bridge prints "METHOD url -> 200 OK" or, without a reason phrase (HTTP/2), "-> 200": match the code.
+def ok(text): return re.search(r" -> 2\d\d\b", text.split("\n", 1)[0]) is not None
 p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "lead-upload", "version": "1"}}}) + "\n"); p.stdin.flush()
 for line in p.stdout:
     if '"id": 1' in line or '"id":1' in line: break
@@ -41,12 +43,12 @@ for spec in sys.argv[2:]:
                 req = {"request": {"assetType": KIND, "displayName": name, "description": f"Asura's Path {key}", "creationContext": {"creator": {"userId": USER}}}}
                 t = call("open_cloud_invoke", {"studio_id": STUDIO, "method": "POST", "endpoint": "/assets/v1/assets", "scopes": ["asset:read", "asset:write"],
                                                "body": json.dumps(req), "files": [{"name": "fileContent", "path": path, "contentType": MIME}]})
-                if "200 OK" not in t:
+                if not ok(t):
                     ledger[key] = {"file": path, "bytes": size, "sha256": sha, "error": t[:400]}; save(); print("ERR", key, t[:200], flush=True); continue
                 e = {"file": path, "bytes": size, "sha256": sha, "displayName": name, "operationId": body(t)["operationId"]}; ledger[key] = e; save()
             for _ in range(40):
                 t = call("open_cloud_invoke", {"studio_id": STUDIO, "method": "GET", "endpoint": f"/assets/v1/operations/{e['operationId']}", "scopes": ["asset:read"]})
-                b = body(t) if "200 OK" in t else {}
+                b = body(t) if ok(t) else {}
                 if b.get("done"):
                     r = b.get("response") or {}
                     e.update(assetId=r.get("assetId"), moderation=(r.get("moderationResult") or {}).get("moderationState"), error=b.get("error")); save(); break

@@ -123,6 +123,8 @@ def main() -> int:
         for trail, cls, src in pending:
             path = '{' + ', '.join(json.dumps(t) for t in trail) + '}'
             chunk = f'ensure({path}, "{cls}").Source = {lua_string(src)}\n'
+            if len(src) >= 199_000:  # .Source refuses 200k+ characters; the script editor service takes them
+                chunk = f'game:GetService("ScriptEditorService"):UpdateSourceAsync(ensure({path}, "{cls}"), function() return {lua_string(src)} end)\n'
             if size + len(chunk) > 150_000 and batch:
                 calls.append(['__lua', 'Edit', ENSURE + ''.join(batch) + 'return "synced"'])
                 batch, size = [], 0

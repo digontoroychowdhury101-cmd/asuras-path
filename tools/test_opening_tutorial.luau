@@ -92,7 +92,7 @@ local fakeTask = { wait = function() error("yield") end, spawn = function(f, ...
 local env = {
 	game = { GetService = function(_, name)
 		if name == "Players" then return { GetPlayers = function() return { player } end, PlayerRemoving = { Connect = function() return { Disconnect = function() end } end } } end
-		return { WaitForChild = function() return { Shared = { TutorialRules = Rules, IntentProtocol = Protocol, WorldDefinitions = World },
+		return { WaitForChild = function() return { Shared = { TutorialRules = Rules, OpeningRules = require("../src/shared/OpeningRules"), IntentProtocol = Protocol, WorldDefinitions = World },
 			Net = { WaitForChild = function() return { OnServerEvent = { Connect = function(_, f) handler = f; return { Disconnect = function() end } end } } end } } end }
 	end },
 	script = { Parent = {

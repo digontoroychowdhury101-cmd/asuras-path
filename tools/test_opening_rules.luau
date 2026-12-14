@@ -123,8 +123,17 @@ check("a replay writes no flag", string.find(service, "if not run.Replay then", 
 check("both fighters held above 0 HP", string.find(service, "KOProtected = on", 1, true) ~= nil)
 check("hooks wrapped only once a loan begins", string.find(service, "if not base then", 1, true) ~= nil)
 local tutorial = fs.readFile("src/server/Services/TutorialService.luau")
-local _, guards = string.gsub(tutorial, "GetAttribute%(\"AsuraOpening\"%)", "")
+local _, guards = string.gsub(tutorial, "GetAttribute%(Opening%.Beat%)", "")
 check("tutorial ignores a player inside the opening", guards == 2)
+-- 15 Dec: the beat once shared "AsuraOpening" with WorldService's milestone mirror ("" for a newcomer, truthy), which
+-- hid every player's HUD and stopped two tutorial steps counting, even with the switch off.
+local world = fs.readFile("src/server/Services/WorldService.luau")
+local mirror = string.match(world, 'SetAttribute%("([%w_]+)", Progression%.milestones')
+check("the milestone mirror is found", mirror ~= nil)
+check("the beat attribute is not the milestone mirror's", Rules.Beat ~= mirror, mirror)
+for _, path in { "src/server/Services/TutorialService.luau", "src/server/Services/OpeningService.luau", "src/client/Controllers/OpeningController.luau" } do
+	check(path .. " reads the beat only through OpeningRules.Beat", string.find(fs.readFile(path), 'Attribute%a*%("' .. (mirror or "AsuraOpening") .. '"%)') == nil)
+end
 local telemetry = fs.readFile("src/server/Services/Telemetry.luau")
 check("funnel: training moves up only while on", string.find(telemetry, "if Opening.enabled(workspace:GetAttribute(Opening.Attribute)) then n + Opening.TrainingOffset else n", 1, true) ~= nil)
 check("funnel: opening steps logged", string.find(telemetry, "function Telemetry.openingStep", 1, true) ~= nil)
@@ -136,6 +145,7 @@ local server = fs.readFile("src/server/Bootstrap.server.luau")
 check("server starts it", string.find(server, "WaitForChild(\"OpeningService\", 10)", 1, true) ~= nil)
 local client = fs.readFile("src/client/Bootstrap.client.luau")
 check("client starts it", string.find(client, "Opening.Start(ui, camera)", 1, true) ~= nil)
+check("the byte-equal snapshot leaves out only the save stamp", string.find(service, "record.lastSaveTime = nil", 1, true) ~= nil and string.find(service, "table.clone(Persistence.Get(userId))", 1, true) ~= nil)
 check("cinematic beats hide the HUD, the duel shows it", string.find(fs.readFile("src/client/Controllers/OpeningController.luau"), 'local wanted = beat ~= nil and beat ~= "Duel"', 1, true) ~= nil)
 check("client asks to begin after the cards", string.find(client, "if ui.OpeningNext then Opening.request(\"Begin\") end", 1, true) ~= nil)
 check("Respite replays it while on", string.find(client, "Opening.request, \"Replay\"", 1, true) ~= nil)

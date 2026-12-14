@@ -60,7 +60,7 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - p32 has an Open Cloud operation (`1c784133-cfb6-47f9-8032-5a08259b4490`) but no asset id. Reconcile that operation before any retry, so p32 is not uploaded twice.
   - p37 to p104 were never sent. Slots 3 to 6 were withdrawn.
   - Slot folders are `work/claude-bellwood-v22/up/tree1` to `tree6` (18 hard links each, 14 in tree6). Rerunning `up/tree_run.sh` from slot 2 resumes on the ledger; set `ASURA_CLOUD_STUDIO` to the current Studio id first.
-- **Swap: not started.** The place is still on v21.
+- **Swap: registry merged 14 Dec (below); the place stays on v21 until the Studio sync.**
   - Built locally but not committed:
     - `tools/assets/build_stone_finish.py` (Gold and Lantern finishes keep their MetalnessMap, plus the colour overrides);
     - `assets/STONE_FINISH_COLOURS.json` (old ColorMap id to new image id, 114 rows);
@@ -68,9 +68,44 @@ The creator's "Yes, upload" (12 Dec, 22:34) covers the 104 tree GLBs and the 114
   - The committed library is stale. A rebuild of today's registry with HEAD's builder gives 263 finishes, not 210. The new one differs from that only by the 19 metal finishes and the 114 colour swaps.
   - Rerun the builder after the tree registry merge, then commit all three together.
 
+## Upload and registry merge (14 Dec)
+
+- **Uploads done.** All 104 tree GLBs and all 114 temple Colors are Approved. Ledgers: `work/claude-bellwood-v22/upload-ledger.json` and `upload-ledger-colors.json`.
+- **The "200 OK" bug.** After the 14 Dec reboot, Studio's `open_cloud_invoke` answered `-> 200` with no reason phrase. `upload_batch.py` matched the text `200 OK`, so its polling never saw a finished job and a 40-minute slot timed out. The read-back had the same fault: it saw 0 changes while 72 Colors were already Approved. Both now match the status code. No file was uploaded twice: jobs that had an operation id were polled, not resent.
+- **Registry.** `read_full.py` (tree-only, `BELLWOOD_TASK=work/claude-bellwood-v22`, `BELLWOOD_DELTA=work/claude-bellwood-v22/delta_v22.json`) read back all 104 models and merged them: 219 kept, 642 added, 861 in all.
+  - The v21 registry is kept for a restore at `work/claude-bellwood-v22/LANDMARK_KIT_UPLOADED.v21.json` (also at this commit's parent).
+- **Generator manifest.** `kit_registry.py landmark` checks registry subs against the gitignored `assets/source/landmarks/bellwood_temple_colossal/manifest.json`. That file still listed the v21 tree, so it was rebuilt: the 219 kept temple subs plus the 642 from `work/claude-bellwood-v22/pack_merged/manifest.json`, with the piece's bbox, map size and no-decimation flag kept. It equals the registry's 861. The v21 copy is `work/claude-bellwood-v22/manifest.v21_live.json`.
+- **Other changes.**
+  - `RootGrip.Replaces` lists the 25 v22 names.
+  - The fit test's root and twig patterns allow the tier letter.
+  - `test_landmark_layout`'s tree sentinel now uses a v22 CrownF32 map. It fails on the v21 registry.
+  - The stone-finish library was rebuilt: 282 finishes, 19 keep metalness, 114 re-baked colours.
+
+## Studio swap (15 Dec)
+
+- Full verify_all of the merge passed in a clean worktree (05:46); committed as 32e77e06.
+- Studio, Development place in Edit: scripts synced to 32e77e06, then 0 differ. `studio_sync.py` now writes sources of 200k+ characters through ScriptEditorService, because the 388k registry was refused by `.Source`.
+- Stone-finish library written in: old 210 finishes, new 282, 269 new or changed.
+- Tree probe in Play: 617 of 617 placed, 25 left out by RootGrip, no empty meshes, no map failures. The 40-asset preload sample timed out in the stock 10 s window on a loaded machine and completed in 90 s with no failures.
+- Grip proof: the four sections unreadable offline (05, 06, 07, 10) were measured with rays against the grip alone. Each foot is under the grip surface or touching it (06 at 1.0 stud). Details in `captures/win/bellwood_v22_swap/grip_proof.txt`. Camera stills there stay unreadable: temple walls surround the root mass.
+- Pre-save: DuplicateSiblingScan PASS, PreSaveAssetCheck PASS (56), no Rojo lock or StylAnimator. Saved to Roblox, version 690. Not published.
+- Before/after: `captures/win/bellwood_v22_swap/before_after.jpg` (approach, lower fork, front; same camera, same Play conditions).
+  - Better: the crown is an open twig canopy instead of dark mush, the white shoot clusters and the white stair patches of v21 are gone, the roof tiles and red columns read clean.
+  - Worse or open: the v22 bark reads pale ash-grey with horizontal streaks along the trunk and limbs, far lighter than v21's dark brown. One pale-blue cluster stays on the left of the crown in both after shots. Both are for the creator's eye.
+
+## Bark tint (15 Dec)
+
+The v22 tree read bone white in game, with pale streaks on every limb. The orchestrator ruled it a defect. Cause, checked in order:
+
+- The uploaded maps equal the local ones. Decoded in Studio, the bark Color map averages about 51 and the Crown map about 83; the shared Metal map is black. No gamma, channel or upload fault.
+- Slots and settings are right: ColorMap in the Color slot, AlphaMode Overlay, tint white, Material Plastic. The v21 and v22 registry entries carry the same fields.
+- The v22 bake is bright: bark islands average about 125 of 255, while the whole v21 map averaged about 12. The place's light lifts that to near white, and the grain lines read as streaks.
+
+Fix, a setting: `LandmarkLayout` ColossalTemple `BarkTint = {0.45, 0.40, 0.34}`, tuned in Play. `LandmarkWorld` passes it to `Kit.place` as a new optional `Tint` option, which sets `SurfaceAppearance.Color` on every Crown, Roots and BarkTwigs part (617 placed; no other part changes). `test_bellwood_fit` pins the value. No map was re-uploaded. The pale-blue clump left of the crown was a tree part and is gone with the tint.
+
+Checks: verify_all passed (commit 1a21940a); synced, 0 scripts differ; tree probe 617/617, map failures 0; DuplicateSiblingScan and PreSaveAssetCheck pass. Saved to Roblox as v692; not published. Sheet: `captures/win/bellwood_v22_swap/tint_before_after.jpg` (v690 left, v692 right, same three views).
+
 ## Next
 
-1. The one-sitting upload question for the creator (sent to the orchestrator, 12 Dec): 104 tree GLBs in about 6 Studio slots, then the 114 temple Colors as Image assets, with one trial first.
-2. After the creator's yes: the upload, the registry swap, the new Replaces list, the delta tier-letter fix with its tests, a full verify_all and the Studio grip proof.
-
-The trunk below the fork and the twig form are separate model jobs.
+1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
+2. The trunk below the fork and the twig form are separate model jobs.

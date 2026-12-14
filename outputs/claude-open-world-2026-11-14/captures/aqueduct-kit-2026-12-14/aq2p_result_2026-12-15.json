@@ -1,0 +1,81 @@
+{
+ "verdict": "PASS",
+ "rounds": [
+  {
+   "stations": [
+    "ravine",
+    "leat"
+   ],
+   "client1": {
+    "ok": true,
+    "station": "ravine",
+    "data": {
+     "meshParts": 667,
+     "landDy": 4,
+     "near": 69,
+     "sa": 667,
+     "walkS": 3.4,
+     "fell": false,
+     "artModels": 34,
+     "endDy": 3,
+     "miss": 3.9
+    }
+   },
+   "client2": {
+    "ok": true,
+    "station": "leat",
+    "data": {
+     "meshParts": 667,
+     "landDy": 4,
+     "near": 61,
+     "sa": 667,
+     "walkS": 1.6,
+     "fell": false,
+     "artModels": 34,
+     "endDy": 2.9,
+     "miss": 3.3
+    }
+   }
+  },
+  {
+   "stations": [
+    "leat",
+    "ravine"
+   ],
+   "client1": {
+    "ok": true,
+    "station": "leat",
+    "data": {
+     "meshParts": 667,
+     "landDy": 4,
+     "near": 61,
+     "sa": 667,
+     "walkS": 1.9,
+     "fell": false,
+     "artModels": 34,
+     "endDy": 2.9,
+     "miss": 1.2
+    }
+   },
+   "client2": {
+    "ok": true,
+    "station": "ravine",
+    "data": {
+     "meshParts": 667,
+     "landDy": 4,
+     "near": 69,
+     "sa": 667,
+     "walkS": 1.6,
+     "fell": false,
+     "artModels": 34,
+     "endDy": 3,
+     "miss": 1.9
+    }
+   }
+  }
+ ],
+ "fails": [],
+ "kind": "Aqueduct kit two-player functional run: ravine and leat decks swapped, client reports",
+ "passed": true,
+ "serverArtModels": 34
+}

@@ -1,6 +1,6 @@
 --!strict
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/OpeningController
--- Shows the new opening (OpeningRules) that OpeningService runs: it follows the player attribute AsuraOpening through
+-- Shows the new opening (OpeningRules) that OpeningService runs: it follows the player attribute OpeningRules.Beat through
 -- Cutscene, Duel, Fall, Thread and Wake with letterbox bars, one short line per beat, a black fall, the silver-white
 -- thread rising from the body, and a white fade into the wake. A Skip button (or Backspace / gamepad B) ends it on the server.
 -- Presentation only; the server holds the fighters and decides every beat.
@@ -120,7 +120,7 @@ function Controller.Start(ui: any, camera: any?)
 			letterbox(true, 0.8)
 			say(Rules.Lines.Cutscene[1], Rules.Cutscene * 0.45)
 			task.delay(Rules.Cutscene * 0.5, function()
-				if player:GetAttribute("AsuraOpening") == "Cutscene" then say(Rules.Lines.Cutscene[2], Rules.Cutscene * 0.4) end
+				if player:GetAttribute(Rules.Beat) == "Cutscene" then say(Rules.Lines.Cutscene[2], Rules.Cutscene * 0.4) end
 			end)
 		elseif beat == "Duel" then
 			letterbox(false, 0.8)
@@ -134,7 +134,7 @@ function Controller.Start(ui: any, camera: any?)
 			fadeTo(Color3.new(0, 0, 0), 0.55, 0.8)
 			say(Rules.Lines.Thread)
 			task.delay(Rules.Thread - 1.2, function()
-				if player:GetAttribute("AsuraOpening") == "Thread" then fadeTo(Color3.new(1, 1, 1), 0, 1.1) end
+				if player:GetAttribute(Rules.Beat) == "Thread" then fadeTo(Color3.new(1, 1, 1), 0, 1.1) end
 			end)
 		elseif beat == "Wake" then
 			unthread()
@@ -147,11 +147,11 @@ function Controller.Start(ui: any, camera: any?)
 			unthread()
 			letterbox(false, 0.5)
 			fadeTo(Color3.new(0, 0, 0), 1, 0.5)
-			task.delay(0.6, function() if player:GetAttribute("AsuraOpening") == nil then gui.Enabled = false end end)
+			task.delay(0.6, function() if player:GetAttribute(Rules.Beat) == nil then gui.Enabled = false end end)
 		end
 	end
-	player:GetAttributeChangedSignal("AsuraOpening"):Connect(function() show(player:GetAttribute("AsuraOpening")) end)
-	if player:GetAttribute("AsuraOpening") ~= nil then show(player:GetAttribute("AsuraOpening")) end
+	player:GetAttributeChangedSignal(Rules.Beat):Connect(function() show(player:GetAttribute(Rules.Beat)) end)
+	if player:GetAttribute(Rules.Beat) ~= nil then show(player:GetAttribute(Rules.Beat)) end
 end
 
 return Controller

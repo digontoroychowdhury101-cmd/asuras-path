@@ -23,11 +23,15 @@ local MapGreyboxBuild = {}
 
 -- One aqueduct fix in art (KIT_SPEC 1.6): every planned piece must resolve from the registry, else the fix stays grey. The pieces
 -- show only; the grey blocks stay as the collision, invisible. Pieces scale by their plan box over their modelled box (AqueductKit.Box).
+-- shortcut: a piece not yet in the registry places its stand-in (same Box) instead of turning its whole fix grey; drop an
+-- entry once its piece is uploaded.
+local STAND_IN = { Aq_Branch_DeckRun_Arch = "Aq_Branch_DeckRun" }
+
 local function aqueductArt(f: any, model: Model, template: (string, any) -> Instance?): boolean
 	local made = Instance.new("Model")
 	made.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- as the grey fix: the line reads from the ends of its leg (Studio 14 Dec: Atomic art had not streamed in at 180 studs)
 	for _, e in AqueductKit.plan(f, Overworld.heightAt) do
-		local reg = AqueductRegistry[e.Piece]
+		local reg = AqueductRegistry[e.Piece] or AqueductRegistry[STAND_IN[e.Piece] or ""]
 		local box = AqueductKit.Box[e.Piece]
 		if type(reg) ~= "table" or not box or not e.SX then
 			made:Destroy()

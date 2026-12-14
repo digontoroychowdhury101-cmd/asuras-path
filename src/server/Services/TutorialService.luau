@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Rules = require(Shared.Shared.TutorialRules)
+local Opening = require(Shared.Shared.OpeningRules)
 local Budget = require(Shared.Shared.IntentProtocol)
 local World = require(Shared.Shared.WorldDefinitions)
 local Characters = require(script.Parent.CharacterService)
@@ -9,7 +10,6 @@ local AI = require(script.Parent.AIService)
 local Persistence = require(script.Parent.PersistenceService) :: any
 local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end) -- absent: trains the same, unlogged
 local remote = Shared.Net:WaitForChild("TutorialIntent") :: RemoteEvent
-
 local Tutorial = {}
 Tutorial.SpawnId = "DM_Sparring_Phantom"
 Tutorial.RingRadius = 32 -- non-lethal sparring ground around the phantom's home
@@ -74,7 +74,7 @@ end
 local function onEvent(event: any, _point: Vector3?)
 	for _, player in Players:GetPlayers() do
 		local id = player.UserId
-		if states[id] and (event.Source == id or event.Target == id) and not player:GetAttribute("AsuraOpening") then -- the opening's duel proves nothing
+		if states[id] and (event.Source == id or event.Target == id) and not player:GetAttribute(Opening.Beat) then -- the opening's duel proves nothing
 			local f = Characters.GetEntity(id) -- what the player was doing decides what the event proves
 			local own = f and { State = f.Fighter.State, Move = f.Fighter.Move and f.Fighter.Move.Kind }
 			local signal = Rules.signal(event.Kind, event.Source, event.Target, id, perilous(event.Target), own)
@@ -110,7 +110,7 @@ local function poll()
 			player:SetAttribute("AsuraTutorial", Rules.serialize(created.Done))
 		end
 		local e = Characters.GetEntity(id)
-		if s and e and not player:GetAttribute("AsuraOpening") then -- OpeningService holds KOProtected meanwhile
+		if s and e and not player:GetAttribute(Opening.Beat) then -- OpeningService holds KOProtected meanwhile
 			local training = Rules.current(s.Done) ~= nil
 			local inRing = (training or s.Protected) and (e.Root.Position - HOME).Magnitude <= Tutorial.RingRadius -- safe until walked out of, even after a skip
 			if inRing or s.Protected then e.Fighter.KOProtected = inRing end -- re-applied to a respawned body
