@@ -1,7 +1,7 @@
 --!nonstrict
 -- Studio-only server half of the new-opening check (tools/qa/opening_check.py). Injected for one Play session and never
 -- saved; Studio runs on mock persistence, so nothing here reaches saved data. It turns the switch on (the workspace
--- attribute), then follows each player's AsuraOpening beats and prints flat "[OpeningQA] <player> run<n> key=value"
+-- attribute), then follows each player's AsuraOpeningBeat beats and prints flat "[OpeningQA] <player> run<n> key=value"
 -- lines (nested JSON garbles in the console). Players are named Player1..n by join order, never by account name.
 -- In a two-player StudioTestService run (args { Opening = true }) it ends the test with every line once both are done.
 local Players = game:GetService("Players")
@@ -40,13 +40,13 @@ local function watch(p: Player)
 	task.spawn(function() -- the player's own numbers whenever no opening is running
 		while p.Parent do
 			local e = Characters.GetEntity(p.UserId)
-			if e and p:GetAttribute("AsuraOpening") == nil then free, freeWeapon = e.Fighter.MaxHP, e.Fighter.Weapon end
+			if e and p:GetAttribute("AsuraOpeningBeat") == nil then free, freeWeapon = e.Fighter.MaxHP, e.Fighter.Weapon end
 			task.wait(0.25)
 		end
 	end)
 	local started, duelAt, liftFrom, peak, s = 0, 0, 0, -math.huge, nil
-	p:GetAttributeChangedSignal("AsuraOpening"):Connect(function()
-		local beat, now = p:GetAttribute("AsuraOpening"), os.clock()
+	p:GetAttributeChangedSignal("AsuraOpeningBeat"):Connect(function()
+		local beat, now = p:GetAttribute("AsuraOpeningBeat"), os.clock()
 		local e = Characters.GetEntity(p.UserId)
 		if beat == "Cutscene" then
 			run += 1; started = now
@@ -59,7 +59,7 @@ local function watch(p: Player)
 			duelAt = now
 			out("cutscene_s", string.format("%.1f", now - started))
 			task.spawn(function()
-				while p:GetAttribute("AsuraOpening") == "Duel" do
+				while p:GetAttribute("AsuraOpeningBeat") == "Duel" do
 					local me = Characters.GetEntity(p.UserId)
 					local f = me and friendOf(me.Root)
 					if me and f and s then
@@ -77,7 +77,7 @@ local function watch(p: Player)
 		elseif beat == "Thread" then
 			liftFrom, peak = e and e.Root.Position.Y or 0, -math.huge
 			task.spawn(function()
-				while p:GetAttribute("AsuraOpening") == "Thread" do
+				while p:GetAttribute("AsuraOpeningBeat") == "Thread" do
 					local me = Characters.GetEntity(p.UserId)
 					if me then peak = math.max(peak, me.Root.Position.Y) end
 					task.wait(0.1)

@@ -11,6 +11,9 @@ local Rules = {}
 -- In Studio, the workspace attribute AsuraNewOpening = true turns it on for one Play.
 Rules.Enabled = false
 Rules.Attribute = "AsuraNewOpening"
+-- The player attribute that names the beat on screen (Cutscene, Duel, Fall, Thread, Wake; nil when none). Not
+-- "AsuraOpening": WorldService mirrors the milestone string there for every player ("" for a newcomer).
+Rules.Beat = "AsuraOpeningBeat"
 Rules.Flag = "OpeningDone" -- souls.world.story, written once after the loan is gone
 Rules.FriendName = "The Bell Warden"
 

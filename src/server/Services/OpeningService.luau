@@ -3,7 +3,7 @@
 -- The new opening's first slice (OpeningRules), behind its switch. For a newcomer, after the prologue: an endgame kit
 -- is loaned in memory, the Bell Warden (stand-in rig) faces them at the Gateway Glade, they fight for up to 90 s with
 -- both held above 0 HP, both fall, the thread lifts the player, and they wake at the Glade with their own (empty) kit.
--- The player attribute AsuraOpening names the beat for OpeningController. Skip ends it at once; Replay runs it for
+-- The player attribute OpeningRules.Beat names the beat for OpeningController. Skip ends it at once; Replay runs it for
 -- anyone. Nothing of the loan is written: the hooks answer from memory and refuse every saving action, and the only
 -- write is the OpeningDone story flag after the loan is gone.
 local Players = game:GetService("Players")
@@ -20,7 +20,7 @@ local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: Modul
 local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end)
 
 local Opening = {}
-Opening.Attribute = "AsuraOpening" -- the beat on screen: Cutscene, Duel, Fall, Thread, Wake; nil when none
+Opening.Attribute = Rules.Beat
 Opening.Remote = "OpeningIntent"
 
 type Run = { Player: Player, Lane: number, Friend: number?, Replay: boolean, Skipped: boolean, Left: boolean,

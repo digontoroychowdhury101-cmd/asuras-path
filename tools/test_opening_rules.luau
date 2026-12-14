@@ -123,8 +123,17 @@ check("a replay writes no flag", string.find(service, "if not run.Replay then", 
 check("both fighters held above 0 HP", string.find(service, "KOProtected = on", 1, true) ~= nil)
 check("hooks wrapped only once a loan begins", string.find(service, "if not base then", 1, true) ~= nil)
 local tutorial = fs.readFile("src/server/Services/TutorialService.luau")
-local _, guards = string.gsub(tutorial, "GetAttribute%(\"AsuraOpening\"%)", "")
+local _, guards = string.gsub(tutorial, "GetAttribute%(Opening%.Beat%)", "")
 check("tutorial ignores a player inside the opening", guards == 2)
+-- 15 Dec: the beat once shared "AsuraOpening" with WorldService's milestone mirror ("" for a newcomer, truthy), which
+-- hid every player's HUD and stopped two tutorial steps counting, even with the switch off.
+local world = fs.readFile("src/server/Services/WorldService.luau")
+local mirror = string.match(world, 'SetAttribute%("([%w_]+)", Progression%.milestones')
+check("the milestone mirror is found", mirror ~= nil)
+check("the beat attribute is not the milestone mirror's", Rules.Beat ~= mirror, mirror)
+for _, path in { "src/server/Services/TutorialService.luau", "src/server/Services/OpeningService.luau", "src/client/Controllers/OpeningController.luau" } do
+	check(path .. " reads the beat only through OpeningRules.Beat", string.find(fs.readFile(path), 'Attribute%a*%("' .. (mirror or "AsuraOpening") .. '"%)') == nil)
+end
 local telemetry = fs.readFile("src/server/Services/Telemetry.luau")
 check("funnel: training moves up only while on", string.find(telemetry, "if Opening.enabled(workspace:GetAttribute(Opening.Attribute)) then n + Opening.TrainingOffset else n", 1, true) ~= nil)
 check("funnel: opening steps logged", string.find(telemetry, "function Telemetry.openingStep", 1, true) ~= nil)
