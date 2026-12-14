@@ -19,6 +19,8 @@
 | `auditions/metrics.json` | Everything in the manifest, plus each footstep take's step list and the reason for every dropped step. |
 | `scripts/process_auditions.py` | The processing script. Section 11 has the command. |
 
+**Next to generate (14 Dec reset):** [PROMPT_SHEETS.md](PROMPT_SHEETS.md) holds the ready prompts for hits per weapon, enemy and guard sounds, boss voices and the remaining coverage gaps.
+
 ## 1. Budget
 
 - **Account.** ElevenLabs Starter, the account with a commercial licence (see `outputs/research/asuras-path-development/audio.md` section 8).
