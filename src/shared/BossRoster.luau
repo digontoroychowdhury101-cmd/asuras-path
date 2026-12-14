@@ -93,14 +93,19 @@ function Roster.apply(world: any, profile: ({ [string]: number }) -> any)
 	-- plays it at 1.0; his turn clips cover 27-63 deg/s (45 at playback 1), so he turns at 60.
 	titan.MoveSpeedCap = 11.5
 	titan.TurnRate = 60
+	-- Planted: his clips plant his feet, so he has no dash, back-step or strafe to play; he closes or holds his ground (AIService).
+	titan.Planted = true
 	-- Colossal: his root rides far above a player's, so his melee is measured and swept on the ground (AIService, CharacterService);
 	-- he walks no further than his attacks aim, as his hull does not fit the Underhall's pillar strip; and a foe in cover he
 	-- cannot reach gets a special that reaches it (BossTactics; orchestrator's ruling, 10 Dec 2026).
 	titan.Colossal = true
 	-- Baize's gallop plants its paws at 6.5 studs/s x scale 1.5 = 9.75, so to 18.5 studs/s at playback 1.9; uncapped he ran
-	-- 22.4 when far off and the paws slid. 18 keeps them on the ground (playback 1.85). No TurnRate: naming one also takes
-	-- his strafe and back-step away (AIService), and his turn clips are still to be judged in Play.
+	-- 22.4 when far off and the paws slid. 18 keeps them on the ground (playback 1.85).
+	-- His turn clips step at 50 deg/s and play at 0.6-1.4 (BossAnimationRules.TurnRates), so they cover 30-70 deg/s; the
+	-- skin's 220 skated his paws on every fast turn (Titan, take 4). He turns at 70 outside his attacks only, and keeps his
+	-- strafe and back-step (not Planted); his windups keep the turn they had.
 	world.Bosses.VenerableBaize.MoveSpeedCap = 18
+	world.Bosses.VenerableBaize.NeutralTurnRate = 70
 	-- The Bull fights with his own boss-only maul and tower shield (post-F26 step 6, D1).
 	-- Shown as the Horned Bulwark. The id, weapon id and "Bull" clip prefix still refer to the Bull.
 	duo.Partner = { Name = "The Horned Bulwark", Weapon = "IronBullMaul", Stats = { MaxHP = 1600, MaxStamina = 320, PostureCapacity = 460, PoiseArmor = 0.9 },

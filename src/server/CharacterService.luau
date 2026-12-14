@@ -84,6 +84,7 @@ export type Entity = {
 	Pace: number, -- AI walk/run fraction of the combat walk speed (MobSpacing.pace); players stay at 1
 	MoveCap: number?, -- a boss body's fastest ground speed, studs per second (SetMotionLimits)
 	TurnLimit: number?, -- a boss body's fastest turn, degrees per second (SetMotionLimits)
+	NeutralTurnLimit: number?, -- the same, outside its attacks only: they keep the shared windup turn (SetMotionLimits)
 	StrikeLow: boolean?, -- a colossus's blows sweep at a standing player's height, not at his own root (SetMotionLimits)
 	FaceAim: Vector3?, -- where Face last told a turn-limited body to look, and when (stepTurn)
 	FaceAimAt: number?,
@@ -407,8 +408,14 @@ local PIVOT_MAX = 1.5 -- seconds a turn-limited body may stand to turn onto its 
 -- A body with a turn limit turns toward the last point Face named a tick's worth at a time, so a large body never steps round in
 -- think-sized jumps. The rules are Face's: its limit in neutral, the slower of it and the shared rate in a windup or recovery,
 -- and no turn in the commit lead, a swing, a dash or a stun.
+-- The limit a body turns at now: its TurnLimit always, its NeutralTurnLimit only in neutral (no windup, swing or recovery).
+local function turnLimit(e: Entity): number?
+	if e.TurnLimit then return e.TurnLimit end
+	return if e.NeutralTurnLimit and Strike.turnStep(e.Fighter.State, 0, 0, 1) == math.huge then e.NeutralTurnLimit else nil
+end
+
 local function stepTurn(e: Entity)
-	local aim, limit = e.FaceAim, e.TurnLimit
+	local aim, limit = e.FaceAim, turnLimit(e)
 	if not aim or not limit or simTime - (e.FaceAimAt or -math.huge) > FACE_KEEP then return end
 	local f = e.Fighter
 	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then return end
@@ -1607,7 +1614,7 @@ local function applyLocomotion(e: Entity)
 	-- A body with a turn limit turns before it walks: in neutral, while it faces more than 60 degrees off the way it is going,
 	-- it stands and steps round (Face, at its limit), so its walk never carries it sideways or backwards.
 	-- It never stands for longer than PIVOT_MAX: if nothing has turned it onto its path by then, it walks as it stands.
-	if e.TurnLimit and free and speed > 0 then
+	if turnLimit(e) and free and speed > 0 then
 		local goal, at = e.LastMoveTo, e.Root.Position
 		local dx, dz = goal.X - at.X, goal.Z - at.Z
 		local far = dx * dx + dz * dz
@@ -1633,11 +1640,12 @@ local function applyLocomotion(e: Entity)
 	-- AI bodies walk during windups (0.35x) and swings (0.25x); only Face may turn them then.
 	if e.Kind == "Enemy" then
 		-- A body with a turn limit is never turned by the Humanoid: only Face turns it, at its limit.
-		if e.TurnLimit then free = false end
+		local limited = turnLimit(e) ~= nil
+		if limited then free = false end
 		if e.Humanoid.AutoRotate ~= free then
 			e.Humanoid.AutoRotate = free
 		end
-		if e.TurnLimit then stepTurn(e) end
+		if limited then stepTurn(e) end
 	end
 end
 
@@ -2005,7 +2013,7 @@ function Service.MoveTo(id: number, position: Vector3)
 	end
 	-- A body with a turn limit has its AutoRotate off. When the AI walks it without facing it (the walk home, a patrol),
 	-- it turns toward where it is going.
-	if e.TurnLimit and simTime - e.Omni.LastFace > 0.2 then
+	if turnLimit(e) and simTime - e.Omni.LastFace > 0.2 then
 		Service.Face(id, position)
 	end
 end
@@ -2013,12 +2021,14 @@ end
 -- A boss body's own limits, so its authored clips keep their feet planted: the fastest it moves over the ground (studs per second)
 -- and the fastest it turns (degrees per second; this replaces the skin's AsuraTurnRate for it). nil leaves a limit off. Its attacks'
 -- reach, timing and damage do not change. Set once at spawn (AIService, from the boss definition's MoveSpeedCap and TurnRate).
-function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?)
+-- `neutralTurnRate` caps the turn outside its attacks only (NeutralTurnRate): its windups keep the turn they have.
+function Service.SetMotionLimits(id: number, moveCap: number?, turnRate: number?, strikeLow: boolean?, neutralTurnRate: number?)
 	local e = entities[id]
 	if e and e.Kind == "Enemy" then
 		e.StrikeLow = if strikeLow == true then true else nil
 		e.MoveCap = if type(moveCap) == "number" and moveCap > 0 then moveCap else nil
 		e.TurnLimit = if type(turnRate) == "number" and turnRate > 0 then turnRate else nil
+		e.NeutralTurnLimit = if type(neutralTurnRate) == "number" and neutralTurnRate > 0 then neutralTurnRate else nil
 	end
 end
 
@@ -2046,7 +2056,7 @@ function Service.Face(id: number, position: Vector3)
 	if f.State == "Dashing" or f.State == "Active" or Schema.isStunned(f.State) or Schema.isLocked(f.State) then
 		return
 	end
-	if e.TurnLimit then
+	if turnLimit(e) then
 		-- A body with a turn limit turns every tick, not every think (stepTurn): Face only says where to.
 		e.FaceAim, e.FaceAimAt = position, simTime
 		e.Omni.LastFace = simTime
