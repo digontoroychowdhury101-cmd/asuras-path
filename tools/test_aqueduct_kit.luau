@@ -57,7 +57,7 @@ for _, f in G.Fixes do
 			-- every non-hero piece has its modelled box, and the placer's scale stays in range (deck runs and fallen slabs vary most)
 			if e.SX then
 				local box = K.Box[e.Piece]
-				local loose = e.Piece == "Aq_Main_DeckRun" or e.Piece == "Aq_Branch_DeckRun" or e.Piece == "Aq_Ruin_FallenDeck"
+				local loose = e.Piece == "Aq_Main_DeckRun" or e.Piece == "Aq_Branch_DeckRun" or e.Piece == "Aq_Branch_DeckRun_Arch" or e.Piece == "Aq_Ruin_FallenDeck"
 					or e.Piece == "Aq_Main_EndRun" -- its width is the overhang past the end pier, 11 to 19
 				check(f.Id .. " " .. e.Piece .. " box and scale", box ~= nil
 					and e.SX / box[1] >= (if loose then 0.25 else 0.75) and e.SX / box[1] <= (if loose then 1.5 else 1.1)
@@ -74,6 +74,27 @@ for _, f in G.Fixes do
 			end
 		end
 		check(f.Id .. " piece names known (" .. table.concat(unknown, ", ") .. ")", #unknown == 0)
+
+		-- a hero or stop fix resolves to one sized entry at its fix origin, framed with its boxes' slope shift
+		if f.Item ~= "E0" and f.Item ~= "E7" then
+			local heroes = {}
+			for _, e in plan do
+				if string.find(e.Piece, "^Aq_Hero_") or string.find(e.Piece, "^Aq_Stop_") or e.Piece == "Aq_RoadArch_Rim" or e.Piece == "Aq_PassFootArch" then
+					table.insert(heroes, e)
+				end
+			end
+			local e = heroes[1]
+			check(f.Id .. " resolves to one hero piece (" .. #heroes .. ")", #heroes == 1 and e.SX ~= nil and K.Box[e.Piece] ~= nil
+				and e.X == f.X and e.Z == f.Z and e.Yaw == f.Yaw)
+			if e and e.SY then
+				local frame = e.Y - e.SY / 2
+				for i, b in f.Boxes do
+					if G.lift(b) > 0.5 and (b[7] or 0) == 0 then
+						check(f.Id .. " box " .. i .. " on the hero frame", math.abs(frame + b[2] - placed[i].Y) < 1e-6)
+					end
+				end
+			end
+		end
 	end
 end
 

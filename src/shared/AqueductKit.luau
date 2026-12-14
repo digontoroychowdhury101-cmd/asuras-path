@@ -22,7 +22,7 @@ AqueductKit.Pieces = set({
 	"Aq_Ruin_FallenDeck", "Aq_RoadArch_Rim", "Aq_PassFootArch", "Aq_Hero_BankTower", "Aq_Hero_TheFall",
 	"Aq_Hero_KnollTower", "Aq_Hero_Castellum", "Aq_Hero_RimTower", "Aq_Stop_SpringHouse_E1",
 	"Aq_Stop_GallerySpring_E2", "Aq_Stop_DivideHouse", "Aq_Stop_KilnTank", "Aq_Main_EndRun", "Aq_Main_DeckRun",
-	"Aq_Branch_DeckRun",
+	"Aq_Branch_DeckRun", "Aq_Branch_DeckRun_Arch",
 })
 
 -- The one mesh each hero or stop fix becomes. E7 (the broken span) is built from its boxes instead.
@@ -137,7 +137,17 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	local broken: { { number } } = {} -- { pier index, side: +1 when the fallen bay is on its +x }
 
 	if HERO[f.Item] then
-		table.insert(out, { Piece = HERO[f.Item], X = f.X, Y = MapGreybox.base(f, heightAt), Z = f.Z, Yaw = f.Yaw })
+		-- Modelled in the fix's own frame, base at its origin: the frame stands where place() put the boxes above the ground
+		-- (base plus the slope shift), so a deck or cap meets its hidden collider; all-ground fixes stand on the base.
+		local name, frame = HERO[f.Item], MapGreybox.base(f, heightAt)
+		for i, b in f.Boxes do
+			if MapGreybox.lift(b) > 0.5 and (b[7] or 0) == 0 then
+				frame = placed[i].Y - b[2]
+				break
+			end
+		end
+		local box = AqueductKit.Box[name]
+		table.insert(out, { Piece = name, X = f.X, Y = frame + box[2] / 2, Z = f.Z, Yaw = f.Yaw, SX = box[1], SY = box[2], SZ = box[3] })
 	end
 
 	for i, role in roles do
@@ -264,7 +274,17 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 				if x1 - x0 < 0.5 then return end
 				local n = math.max(1, math.floor((x1 - x0) / RUN + 0.5))
 				local len = (x1 - x0) / n
-				for k = 1, n do add(out, name, at(x0 + (k - 0.5) * len, d[3]), dtop - dh / 2, len, dh, d[6]) end
+				for k = 1, n do
+					local mx = x0 + (k - 0.5) * len
+					local q = at(mx, d[3])
+					-- a branch run 12 or longer with open air under its middle (no wall or pier box there, 6+ above the ground) springs
+					-- an arch: a flat one reads as a door lintel (still 01). A pier at its end is where the arch springs from.
+					local open = role == "BranchDeck" and len >= 12 and dtop - dh - heightAt(q.X, q.Z) >= 6
+					for i, b in f.Boxes do
+						if open and i ~= j and math.abs(mx - b[1]) < b[4] / 2 and math.abs(d[3] - b[3]) < (b[6] + d[6]) / 2 then open = false end
+					end
+					add(out, if open then "Aq_Branch_DeckRun_Arch" else name, q, dtop - dh / 2, len, dh, d[6])
+				end
 			end
 			if #xs == 0 then
 				tile(lo, hi)
@@ -295,10 +315,15 @@ AqueductKit.Box = {
 	Aq_Main_LowerTier = { 38, 10, 26 }, Aq_Main_ChannelWall = { 30, 20, 22 },
 	Aq_Branch_PierFoot = { 20, 10, 24 }, Aq_Branch_PierShaft_20 = { 16, 20, 20 }, Aq_Branch_BayTop = { 32, 20, 18 },
 	Aq_Branch_BayBroken = { 14, 20, 18 }, Aq_Branch_Stump = { 16, 12, 20 }, Aq_Branch_ChannelWall = { 60, 24, 20 },
-	Aq_Branch_DeckRun = { 30, 14, 18 },
+	Aq_Branch_DeckRun = { 30, 14, 18 }, Aq_Branch_DeckRun_Arch = { 30, 14, 18 },
 	Aq_Tower_Shaft_16 = { 16, 24, 16 }, Aq_Tower_Shaft_22 = { 22, 24, 22 }, Aq_Tower_Top_16 = { 16, 14, 16 },
 	Aq_Tower_Top_22 = { 22, 14, 22 }, Aq_Tower_Top_22_Inlet = { 22, 14, 22 }, Aq_Tower_Stump_24 = { 24, 24, 24 },
 	Aq_Basin_18 = { 18, 16, 18 }, Aq_Basin_26 = { 26, 16, 26 }, Aq_Ruin_FallenDeck = { 24, 8, 16 },
+	-- heroes and stops: their fix's box extents (along, top over base, across), so the placer's scale is 1
+	Aq_Stop_SpringHouse_E1 = { 62, 26, 22 }, Aq_Stop_GallerySpring_E2 = { 76, 58, 44 }, Aq_Stop_DivideHouse = { 24, 41.1, 24 },
+	Aq_RoadArch_Rim = { 106, 96.01, 28 }, Aq_Hero_BankTower = { 70, 117.8, 40 }, Aq_Hero_TheFall = { 190, 95.6, 30 },
+	Aq_Hero_KnollTower = { 36, 77.8, 66 }, Aq_Hero_Castellum = { 326, 77.4, 78 }, Aq_PassFootArch = { 84, 56.21, 22 },
+	Aq_Stop_KilnTank = { 148, 67.6, 28 }, Aq_Hero_RimTower = { 312, 62.6, 30 },
 }
 
 return AqueductKit
