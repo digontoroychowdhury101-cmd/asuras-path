@@ -39,7 +39,7 @@ TILES = {
 FINISHES = {
     "Bone": ((146, 130, 100), 0.0, 0.62), "Damascus": ((88, 90, 94), 0.92, 0.34), "Iron": ((44, 42, 42), 0.80, 0.56),
     "SteelEdge": ((200, 202, 204), 0.95, 0.20), "Onyx": ((20, 17, 24), 0.25, 0.12), "Leather": ((50, 33, 26), 0.0, 0.72),
-    "Rune": ((205, 28, 60), 0.0, 0.50), "Strap": ((36, 34, 36), 0.85, 0.46),
+    "Rune": ((150, 12, 30), 0.0, 0.50), "Strap": ((36, 34, 36), 0.85, 0.46),
 }
 jian.TILES = TILES
 
@@ -273,6 +273,16 @@ def build():
             gw.sweep(collar, pts, rad, "Iron", 6, 0, up=(0, 1, 0))
     spine_pts = [(0, y, -0.205) for y in np.linspace(2.42, 2.94, 13)]
     gw.sweep(collar, spine_pts, [(0.045, 0.045) if k % 2 else (0.032, 0.032) for k in range(13)], "Iron", 8, 0, up=(0, 0, 1))
+    # Round 2: a caged housing instead of a bare post. Eight iron ribs bow out round the socket between the bands,
+    # riveted at both ends; none at +X or -X, where the blade and the hook enter.
+    for k in range(8):
+        a = math.pi / 8 + k * math.pi / 4
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        ys = np.linspace(2.70, 3.42, 12)
+        pts = [tuple(Vector((cx(y), y, 0)) + d * (0.150 + 0.045 * math.sin(math.pi * (y - 2.70) / 0.72))) for y in ys]
+        gw.sweep(collar, pts, [(0.024, 0.016)] * 12, "Iron", 6, 0, up=tuple(d))
+        for y in (2.72, 3.40):
+            gem(collar, tuple(Vector((cx(y), y, 0)) + d * 0.152), tuple(d), 0.030, 0.034, "Iron")
     # Thorns round the crown and the throat; none along the blade or the hook (+X, -X).
     for a, y, ln in ((0.9, 3.64, 0.30), (2.25, 3.64, 0.30), (4.05, 3.64, 0.26), (5.4, 3.64, 0.26), (1.57, 2.60, 0.20), (4.71, 2.60, 0.20),
                      (2.6, 3.0, 0.18), (0.55, 3.0, 0.18)):
@@ -376,7 +386,7 @@ def rune_glow(mat):
     """Review only: the runes burn crimson (in Roblox the Runes part is Neon, pulsed by the aura script)."""
     bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Emission Color"].default_value = (0.85, 0.015, 0.07, 1)
-    bsdf.inputs["Emission Strength"].default_value = 2.6  # round 1: 9 blew out to pale pink under AgX
+    bsdf.inputs["Emission Strength"].default_value = 1.5  # round 2: 9, then 2.6, read pink/salmon under AgX
 
 
 # ---------------------------------------------------------------- the skull (CC0 scan, already reduced and baked for Frostmere)

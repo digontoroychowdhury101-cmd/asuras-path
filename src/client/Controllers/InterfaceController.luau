@@ -87,6 +87,7 @@ local REASONS: { [string]: string } = {
 	WeaponLocked = "That weapon has not been earned.",
 	NoOffhand = "No second weapon is carried.",
 	AltarNotKindled = "That altar has not been kindled.",
+	ShrineAsleep = "This shrine sleeps until its sovereign falls.",
 	AlreadyHere = "You already rest here.",
 	InsufficientStamina = "Too winded.",
 	InsufficientQi = "Not enough Qi.",

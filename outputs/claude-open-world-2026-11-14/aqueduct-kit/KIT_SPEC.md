@@ -72,6 +72,8 @@ Sizes are in studs, along the line × across × tall. Each tri figure is an aim 
 | `Aq_Hero_KnollTower` | E8: 30 × 30 × 72, cap, keeper's lean-to | E8 | 1 | split |
 | `Aq_Hero_RimTower` | E12: cap overhang kept, the 4-high inlet; its two small stumps reuse the uploaded `Amber_Aqueduct_Span_Ruined` | E12 | 1 | split |
 | `Aq_Hero_Castellum` | E9: tank 40 × 40 × 71, rim 46 with the inlet notch, outfall block | E9 | 1 | split |
+| `Aq_Hero_RimRoadArch` | E4: the North Rim road arch, one 68-pitch span on main piers (the bay top's 0.98 to 1.08 range stops at 64.8), a keyed arch ring and a panel over the road | E4 | 1 | split <18k |
+| `Aq_Hero_PassFootArch` | E10: the Kiln road arch, one 68-pitch branch span on 16 × 20 piers, the attic split into two parapets with the 14-wide channel open between | E10 | 1 | <18k |
 | `Aq_Stop_SpringHouse_E1` | E1: 54 × 22, tank and spring house | E1 | 1 | <18k |
 | `Aq_Stop_GallerySpring_E2` | E2: 55 × 44, spring house and 58-tall intake tower | E2 | 1 | split |
 | `Aq_Stop_DivideHouse` | E3 sluice house and standard | E3 | 1 | <18k |
@@ -120,6 +122,7 @@ That is 38 meshes and about 520 MeshParts (the planner's count on 12 Dec, 82 of 
    - first the main-line foot, shafts, cutwater shaft and both bay tops, rendered against the greybox still from vantage 8 (Caravan Descent);
    - then the rest, each family with a render beside its grey block. **Done 12 Dec:** main family (8 pieces, 21:48) and the branch, tower, basin and ruin family (19 pieces, 22:5x); renders in `renders/`, checklists in BUILD_LOG.md. The heroes and stops (E1 to E12) are the third family.
 3. agy-worker blind critique of the renders, then fixes.
+   **Third family (planned 14 Dec, after the in-game stills):** the 11 fixes still grey in Play are the nine heroes and stops plus the two road arches (E4, E10), which had no row until now. One heavy Blender job builds them with the `Aq_Branch_ChannelWall` rebuild: buttress bays every 15 along the 60 run, a recessed panel between, a two-course coping, so the leat's ground walls stop reading as one flat plane (seen in still 10). The same job adds `Aq_Branch_DeckRun_Arch`, a segmental-arch span the planner uses for branch gaps over 12 wide, because the flat-lintel runs read as door frames in still 01. The ChannelWall goes up again with the third family's upload, under a new asset id; the 27 uploaded meshes stay. The planner gains one entry per hero fix (its piece, placed by the fix's own frame), and the test checks that each of the 11 fixes resolves.
 4. `AqueductKit.luau` and its test; verify_all. **Planner and test written 12 Dec** (agy's draft, fixed by me; 234 checks pass); verify_all runs with the Blender job.
 5. Upload question to the orchestrator, with the side-by-sides: greybox still, render, and the North Rim Amber span for the stone match.
 6. After the creator's yes: upload, registry, Studio stills at the 13 vantages, re-walk the 22 decks, and one two-player functional run.

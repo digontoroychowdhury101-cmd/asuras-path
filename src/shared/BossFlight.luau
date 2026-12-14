@@ -102,5 +102,9 @@ function Flight.deferredStart(look: string, action: string, impact: number, now:
 	if hold <= f.DeferHold then return nil end
 	return impact - contacts[1]
 end
+-- A deferred attack fades in over this long, not the 0.1 s every other attack takes: it starts on whatever stroke the gait is
+-- in, and 0.1 s snapped the wings about 8 deg a heartbeat (in game 9.7-12.9; w35, 14 Dec 2026). 0.4 s brings it to about 3.5,
+-- near the gait's own 2-3, and still ends 0.6 s before the Orbit dives.
+Flight.DeferFade = 0.4
 
 return table.freeze(Flight)

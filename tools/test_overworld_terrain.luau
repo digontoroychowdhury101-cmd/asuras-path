@@ -77,7 +77,7 @@ do
 	for _, p in { { -2484.1, -1946.7 }, { -2432.2, -1824.5 }, { -2540, -1606 }, { -2546, -1616 }, { -2667, -1588 } } do
 		check("held start site " .. p[1], term(p[1], p[2]) == 0 and term(p[1] + 40, p[2]) == 0)
 	end
-	local n, sum, squares, peak, slope, centres, moved = 0, 0, 0, 0, 0, 0, 0
+	local n, sum, squares, peak, slope = 0, 0, 0, 0, 0
 	for dx = -600, 600, 4 do
 		for dz = -600, 600, 4 do
 			local r2 = dx * dx + dz * dz
@@ -89,16 +89,69 @@ do
 			squares += y * y
 			peak = math.max(peak, math.abs(y))
 			slope = math.max(slope, math.sqrt((term(x + 2, z) - y)^2 + (term(x, z + 2) - y)^2) / 2)
-			local _, road = O.sampleAt(x, z)
-			if road == 1 then centres += 1 end
-			if road > 0 and y ~= 0 then moved += 1 end
 		end
 	end
 	local sd = math.sqrt(squares / n - (sum / n)^2)
-	print(string.format("start relief max %.4f, stdev %.4f, slope %.4f, road centres %d", peak, sd, slope, centres))
+	print(string.format("start relief max %.4f, stdev %.4f, slope %.4f", peak, sd, slope))
 	check("start mounds and hollows", peak >= 3 and peak <= 10 and sd >= 1.5)
 	check("start relief slope", slope <= 0.35)
-	check("start roads and banks unchanged", centres > 0 and moved == 0)
+	for _, road in D.Roads do
+		if road.A ~= O.Gateway then continue end
+		local totalGrade, bankGrade, vergeLow, vergeHigh = 0, 0, 0, 0
+		local low, high, grade, cross, cut, fill, bankSlope = 0, 0, 0, 0, 0, 0, 0
+		for i = 2, #road.Points do
+			local p, q = road.Points[i - 1], road.Points[i]
+			local dx, dz = q[1] - p[1], q[2] - p[2]
+			local length = math.sqrt(dx^2 + dz^2)
+			local steps = math.ceil(length)
+			local prev = O.heightAt(p[1], p[2])
+			for j = 1, steps do
+				local x, z = p[1] + dx * j / steps, p[2] + dz * j / steps
+				local h = O.heightAt(x, z)
+				local r = math.sqrt((x - g.X)^2 + (z - g.Z)^2)
+				if r > 190 and r < 680 then
+					local change = term(x, z)
+					low, high = math.min(low, change), math.max(high, change)
+					grade = math.max(grade, math.abs(h - prev) * steps / length)
+					for _, side in { -1, 1 } do
+						local last, edge = h, h
+						local offset = change
+						for d = 1, def.Road.Half + 22 do
+							local sx, sz = x - side * d * dz / length, z + side * d * dx / length
+							local rise = term(sx, sz)
+							bankGrade = math.max(bankGrade, math.abs(rise - offset))
+							offset = rise
+							if d > def.Road.Half + 9 then continue end
+							local y = O.heightAt(sx, sz)
+							if d <= def.Road.Half then
+								cross = math.max(cross, math.abs(y - last))
+								edge = y
+							else
+								local slope = math.abs(y - last)
+								totalGrade = math.max(totalGrade, slope)
+								if math.abs(change) >= 3 then bankSlope = math.max(bankSlope, slope) end
+							end
+							last = y
+						end
+						vergeLow, vergeHigh = math.min(vergeLow, last - edge), math.max(vergeHigh, last - edge)
+						if math.abs(change) >= 3 then
+							cut, fill = math.max(cut, last - edge), math.min(fill, last - edge)
+						end
+					end
+				end
+				prev = h
+			end
+		end
+		print(string.format("%s delta %.4f..%.4f grade %.4f cross %.4f verges %.4f..%.4f, slope %.4f, added slope %.4f", road.B, low, high, grade, cross, vergeLow, vergeHigh, totalGrade, bankGrade))
+		check("bank relief slope", bankGrade <= 0.35)
+		if road.B == "Altar_BellTerrace" then
+			print(string.format("Bell crests and dips, 9 studs from edge %.4f..%.4f, slope %.4f", fill, cut, bankSlope))
+			check("cut and raised verges", fill >= -4 and fill <= -1.5 and cut >= 1.5 and cut <= 4 and bankSlope <= 0.35)
+		end
+		check("road crests and dips", high >= 2 and low <= -2)
+		check("walkable road grade", grade <= def.Road.MaxGrade)
+		check("level across road", cross < 0.05)
+	end
 end
 
 -- 1. Deterministic, and heightAt is the first return of sampleAt.

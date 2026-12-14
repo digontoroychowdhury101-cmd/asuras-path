@@ -247,9 +247,9 @@ Camp.Dig = table.freeze({
 	MaxSpeed = 1, -- studs/s: a foe walking home is not digging
 	Attribute = "AsuraAnimationPlaying", -- FighterAnimations leaves a model alone while this is set
 	-- tools/animation/grave_robbers/dig_clip.py prints these: the haft runs from the right hand to the left hand's spot.
-	Grip = { -0.6537, 0.1696, -0.5027 },
+	Grip = { -0.8933, 0.2971, -0.7442 },
 	Below = 1.85, -- haft length past the right hand toward the blade
-	Above = 1.5, -- haft length past the right hand toward the left
+	Above = 2.0, -- haft length past the right hand toward the left
 	Haft = { Name = "SpadeHaft", Width = 0.16, Color = "Wood", Material = "Wood" },
 	Blade = { Name = "SpadeBlade", Width = 0.62, Length = 0.75, Thick = 0.07, Color = "Iron", Material = "Metal" },
 })

@@ -64,7 +64,7 @@ local function stop(model: Model)
 	playing[model] = nil
 end
 
-local function play(model: Model, action: string, kind: string?, impact: number?, authoredOnly: boolean?): Rules.Resolved?
+local function play(model: Model, action: string, kind: string?, impact: number?, authoredOnly: boolean?, fade: number?): Rules.Resolved?
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local look, phase, sig = signature(model)
 	local resolved = Rules.resolve(look, phase, action, kind, rigOf(model, humanoid), function(name) return model:GetAttribute(name) end)
@@ -91,7 +91,7 @@ local function play(model: Model, action: string, kind: string?, impact: number?
 		local now = Animations.now()
 		local position, speed, hold = Rules.startPlan(contacts[1], impact - now)
 		entry.Rate = if hold > 0 then 0 else speed
-		track:Play(0.1, 1, entry.Rate * (PlaybackScale.of(model, os.clock())))
+		track:Play(fade or 0.1, 1, entry.Rate * (PlaybackScale.of(model, os.clock())))
 		track.TimePosition = position
 		entry.Move, entry.Contacts, entry.First, entry.Target, entry.Speed = action, contacts, impact, contacts[1], speed
 		entry.HoldUntil = if hold > 0 then now + hold else nil
@@ -382,7 +382,7 @@ syncFrame = function(model: Model, state: string?)
 	local due = pending[model]
 	if due and Animations.now() >= due.StartAt then
 		pending[model] = nil
-		play(model, due.Action, due.Kind, due.Impact)
+		play(model, due.Action, due.Kind, due.Impact, nil, Flight.DeferFade)
 		return
 	end
 	local _, _, sig = signature(model)

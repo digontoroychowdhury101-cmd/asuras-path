@@ -4,7 +4,7 @@ blender -b --factory-startup -P tools/animation/grave_robbers/dig_strip.py
 
 Reads the frames dig_clip.py writes (work/opening_cast_bake/monk/GraveRobberDigger_Dig.json) and its spade
 (work/expansion/m103/dig_spade.json, RightHand space); writes outputs/grave-robbers-2026-12/GraveRobberDigger_Dig-strip.png,
-eight frames from the front three-quarter, an ember bar under the bite. Boxes, not the digger's mesh: a motion read.
+eight frames from his right side, an ember bar under the bite. Boxes, not the digger's mesh: a motion read.
 """
 import json
 import math
@@ -83,7 +83,7 @@ def main():
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     cam.data.lens = 40
     target = Vector((0, 0.8, -0.8))
-    cam.location = target + Vector((-7.5, 8.5, 3.0))  # front-left three-quarter: Roblox -Z (forward) is Blender +Y
+    cam.location = target + Vector((9.5, 3.0, 2.5))  # his right side, a little ahead: the stroke reads in profile
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(cam)
     scene.camera = cam
