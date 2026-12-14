@@ -494,6 +494,9 @@
           "TutorialRules": {
             "$path": "src/shared/TutorialRules.luau"
           },
+          "OpeningRules": {
+            "$path": "src/shared/OpeningRules.luau"
+          },
           "BossHandoff": {
             "$path": "src/shared/BossHandoff.luau"
           },
@@ -784,6 +787,9 @@
           },
           "TutorialService": {
             "$path": "src/server/Services/TutorialService.luau"
+          },
+          "OpeningService": {
+            "$path": "src/server/Services/OpeningService.luau"
           },
           "Telemetry": {
             "$path": "src/server/Services/Telemetry.luau"
@@ -1273,6 +1279,9 @@
             },
             "OpeningVoice": {
               "$path": "src/client/Controllers/OpeningVoice.luau"
+            },
+            "OpeningController": {
+              "$path": "src/client/Controllers/OpeningController.luau"
             },
             "EndingController": {
               "$path": "src/client/Controllers/EndingController.luau"

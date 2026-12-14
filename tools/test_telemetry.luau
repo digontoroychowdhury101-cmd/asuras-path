@@ -12,6 +12,7 @@ local Rules = require("../src/shared/TutorialRules") :: any
 local Progress = require("../src/shared/ProgressionRules") :: any
 local Protocol = require("../src/infrastructure/IntentProtocol") :: any
 local BossRules = require("../src/shared/BossEncounterRules") :: any
+local Opening = require("../src/shared/OpeningRules") :: any
 local V3 = roblox.Vector3
 
 local passed, failed = 0, 0
@@ -86,7 +87,9 @@ local spawnTask = { spawn = function(f, ...)
 	return co
 end }
 local warnings = 0
-local SHARED = { Shared = { TutorialRules = Rules, ProgressionRules = Progress, IntentProtocol = Protocol, WorldDefinitions = World } }
+local SHARED = { Shared = { TutorialRules = Rules, ProgressionRules = Progress, IntentProtocol = Protocol, WorldDefinitions = World, OpeningRules = Opening } }
+local openingOn = false -- the workspace attribute that turns the new opening on in Studio
+local WORKSPACE = { GetAttribute = function(_, name) return if name == Opening.Attribute then openingOn else nil end }
 local function loadTelemetry(): any
 	local env = {
 		game = { GetService = function(_, name: string)
@@ -95,7 +98,7 @@ local function loadTelemetry(): any
 			if name == "ReplicatedStorage" then return { WaitForChild = function() return SHARED end } end
 			error("Telemetry asked for the " .. name .. " service")
 		end },
-		require = function(m) return m end, task = spawnTask, Enum = FakeEnum, warn = function() warnings += 1 end,
+		require = function(m) return m end, task = spawnTask, Enum = FakeEnum, warn = function() warnings += 1 end, workspace = WORKSPACE,
 	}
 	return luau.load(TELEMETRY, { debugName = "Telemetry", environment = env })()
 end
@@ -522,6 +525,21 @@ do
 		and occurrences(TS, "Telemetry.trainingSkipped(") == 1 and occurrences(TS, "Telemetry.opening(") == 1)
 	check("WorldService has one win hook and the two loss hooks", occurrences(WS, "Telemetry.bossWon(") == 1 and occurrences(WS, "Telemetry.bossLost(") == 2)
 end
+
+scenario("new opening funnel", function()
+	local T2, fay = loadTelemetry(), newPlayer(160)
+	T2.trainingStep(fay, Rules.Steps[1].Id)
+	openingOn = true
+	local gus = newPlayer(161)
+	T2.openingStep(gus, Opening.Funnel.LoanOn, "LoanOn")
+	T2.openingStep(gus, Opening.Funnel.LoanOn, "LoanOn")
+	T2.trainingStep(gus, Rules.Steps[1].Id)
+	openingOn = false
+	local f, g = onboarding(fay), onboarding(gus)
+	check("switch off: training keeps its numbers", #f == 1 and f[1].Args[2] == 1)
+	check("switch on: the opening logs its step once, training moves up", #g == 2 and g[1].Args[2] == Opening.Funnel.LoanOn and g[1].Args[3] == "LoanOn"
+		and g[2].Args[2] == 1 + Opening.TrainingOffset and g[2].Args[3] == Rules.Steps[1].Id)
+end)
 
 print(string.format("telemetry: %d passed, %d failed", passed, failed))
 if failed > 0 then error("telemetry regression failed") end

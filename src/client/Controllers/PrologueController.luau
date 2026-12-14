@@ -136,7 +136,7 @@ function Controller.Play(ui: any, input: any, camera: any?, force: boolean?)
 	gui:Destroy()
 	input:SetMenu(false, "Prologue")
 	ui.PrologueActive = false
-	if story then
+	if story and not ui.OpeningNext then
 		ui.HandoffUntil = os.clock() + Controller.HandoffSeconds -- the controls card waits for it (F08)
 		ui:ShowBanner(Controller.Handoff[1], Controller.Handoff[2], Controller.HandoffSeconds)
 	end

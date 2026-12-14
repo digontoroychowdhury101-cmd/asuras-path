@@ -501,6 +501,13 @@ local ok, problem = xpcall(function(): boolean
 	if not cornersStarted then warn("[Asura] Odd corners startup failed: " .. tostring(cornersError)) end
 	mark("ExpansionServices")
  Tutorial.Start();started.Tutorial=true
+	-- The new opening (OpeningRules, switch off by default): optional, like the expansion services.
+	local openingStarted, openingError = pcall(function()
+		local opening = require(Services:WaitForChild("OpeningService", 10) :: ModuleScript) :: any
+		opening.Start()
+		table.insert(disconnectors, opening.Destroy)
+	end)
+	if not openingStarted then warn("[Asura] Opening startup failed: " .. tostring(openingError)) end
  Wagering.Start(Colosseum);started.Wagers=true
 	started.Colosseum = true
 	local presented, presentationError = pcall(Presentation.Start)
