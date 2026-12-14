@@ -164,9 +164,9 @@ local ok, err = xpcall(function()
 	-- 1. Aim apart from facing: B stands 90 degrees to A's side and A's light aimed at B lands; with B straight
 	-- ahead, the same light aimed 35 degrees beside B whiffs. So the aim, not the body's facing, decides.
 	place(4.5, 90); idle(a)
-	local mark, hp = #events, b.Fighter.ActiveHP
+	local mark, hp, sideSeq = #events, b.Fighter.ActiveHP, a.LastSeq or 0
 	act(A, "Light", toward(a, b))
-	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "a light aimed at B, who stands 90 degrees to A's side, hits", { before = hp, after = b.Fighter.ActiveHP })
+	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "a light aimed at B, who stands 90 degrees to A's side, hits", { before = hp, after = b.Fighter.ActiveHP, intent = intentAfter(A, sideSeq) })
 	-- Point blank (batch 9): the blade starts 4.2 studs ahead of the root, so before the arm was swept a light pressed
 	-- this close passed through the foe. Fails on builds before batch 9.
 	-- The gap is read at the press; a placement that drifted more than 0.4 studs (a paging client settling late) is redone, twice at most.
@@ -306,9 +306,10 @@ local ok, err = xpcall(function()
 	-- Control: the same heavy from the same spot, undefended, lands. Without it a dodge row could pass on a heavy that never reached.
 	place(4.5, 0); idle(a); idle(b)
 	mark = #events
+	local controlSeq = a.LastSeq or 0
 	act(A, "Heavy", toward(a, b))
 	check(untilTrue(function() return count("Hit", A.UserId, B.UserId, mark) + count("CounterHit", A.UserId, B.UserId, mark) > 0 end, 3), "control: A's heavy from 4.5 studs, undefended, hits B",
-		{ whiffs = count("Whiff", A.UserId, nil, mark) })
+		{ whiffs = count("Whiff", A.UserId, nil, mark), intent = intentAfter(A, controlSeq) })
 	local dodges, dodgeLog, dodgeTries = cued("Dash", 0.16, 3)
 	check(dodges >= 2 and dodgeTries == 3, "B's client dodge, cued at A's heavy windup, evades (i-frames or out of reach; 2 of 3 valid tries needed)", { evaded = dodges, tries = dodgeTries, outcomes = dodgeLog })
 	info("B's light straight after its dodge, aimed by its client", counters)
