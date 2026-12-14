@@ -417,7 +417,7 @@ actors[2].Root.Position = at(court.Outside, -4, 0)
 enter(1)
 zhao, ox = twins()
 rescale()
-check("two fighters: both Twins sized for two (1.2x)", near(zhao.Fighter.MaxHP, baseZhao * 1.2) and near(ox.Fighter.MaxHP, baseOx * 1.2)
+check("two fighters: both Twins sized for two (1.5x)", near(zhao.Fighter.MaxHP, baseZhao * 1.5) and near(ox.Fighter.MaxHP, baseOx * 1.5)
 	and zhao.Model:GetAttribute("AsuraSizedFor") == 2 and ox.Model:GetAttribute("AsuraSizedFor") == 2)
 actors[1].Fighter.State, actors[2].Fighter.State = "KO", "KO"
 G.updateGates()
@@ -464,7 +464,7 @@ local zhaoAllowed, oxAllowed = agents[zhao.Id].Allowed, agents[ox.Id].Allowed
 check("two fighters: both are taken in and both Twins target both", sessions[1].Fight == court.Id and sessions[2].Fight == court.Id
 	and table.concat(allowedList(zhao.Id), ",") == "1,2" and table.concat(allowedList(ox.Id), ",") == "1,2")
 rescale()
-check("two fighters: each Twin sized for two", near(zhao.Fighter.MaxHP, baseZhao * 1.2) and near(ox.Fighter.MaxHP, baseOx * 1.2))
+check("two fighters: each Twin sized for two", near(zhao.Fighter.MaxHP, baseZhao * 1.5) and near(ox.Fighter.MaxHP, baseOx * 1.5))
 agents[zhao.Id].Target, agents[ox.Id].Target = 1, 1
 table.clear(cues)
 actors[1].Fighter.State, actors[1].Fighter.ActiveHP = "KO", 0
@@ -476,7 +476,7 @@ check("the fallen player leaves the fight; the other stays in it", sessions[1].F
 check("both Twins drop the fallen player, in place", table.concat(allowedList(zhao.Id), ",") == "2" and table.concat(allowedList(ox.Id), ",") == "2"
 	and agents[zhao.Id].Allowed == zhaoAllowed and agents[ox.Id].Allowed == oxAllowed
 	and agents[zhao.Id].Target == 0 and agents[ox.Id].Target == 0)
-zhao.Fighter.ActiveHP = baseZhao * 1.2 * 0.5
+zhao.Fighter.ActiveHP = baseZhao * 1.5 * 0.5
 rescale()
 check("the Twins rescale to the one living fighter, keeping their share", zhao.Fighter.MaxHP == baseZhao and ox.Fighter.MaxHP == baseOx
 	and near(zhao.Fighter.ActiveHP, baseZhao * 0.5) and zhao.Model:GetAttribute("AsuraSizedFor") == nil)
@@ -495,7 +495,7 @@ zhao, ox = twins()
 rescale()
 ox.Fighter.ActiveHP = 100
 ko(zhao.Id, 1)
-check("with two living the oath fills the Ox to the two-player size", near(ox.Fighter.ActiveHP, baseOx * 1.2) and near(ox.Fighter.MaxHP, baseOx * 1.2))
+check("with two living the oath fills the Ox to the two-player size", near(ox.Fighter.ActiveHP, baseOx * 1.5) and near(ox.Fighter.MaxHP, baseOx * 1.5))
 actors[1].Fighter.State = "KO"
 G.updateGates()
 rescale(2.5) -- past the oath's two-second cinematic

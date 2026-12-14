@@ -32,6 +32,7 @@ function Expansion.specs(): {any}
  daggers.Stance="Airborne Shadow";daggers.WeightClass="Light";daggers.CriticalMultiplier=3;daggers.MoveSpeedMultiplier=1.08
  daggers.Heavy.Name="Airborne Launch";daggers.Heavy.Effect="Launch";daggers.WeaponArt.Name="Nightfall Flurry"
  local chain=family("ChainScythe","Chain Scythe","TwoHanded",15,2.5,1,{"Reaping Arc","Weighted Crescent","Chain Reversal"})
+ chain.WeightClass="Heavy"
  chain.Stance="Coiling Serpent";chain.Heavy.Name="Distant Snare";chain.Heavy.Effect="Pull";chain.WeaponArt.Name="Reaper's Orbit";chain.WeaponArt.Arc=360
  local fan=family("WarFan","Iron Tessen","OneHanded",6,0.8,-2,{"Silken Edge","Gale Turn","Wind-Cutting Finisher"})
  fan.Stance="Wind Ward";fan.WeightClass="Light";fan.ProjectileParry=true;fan.DeflectEfficiency=1.5
@@ -39,13 +40,13 @@ function Expansion.specs(): {any}
  local staff=family("Catalyst","Jade Spell Staff","OneHanded",8,1,-1,{"Jade Tap","Seal Sweep","Spirit Thrust"})
  staff.Stance="Quick Seal";staff.WeightClass="Light";staff.SpellPotency=1.25;staff.QuickCast=true;staff.WeaponArt.Name="Resonant Seal"
  local censer=family("PrayerOfTheDefiled","Prayer of the Defiled","TwoHanded",12,3,4,{"Censer Toll","Black Incense","Funeral Procession"})
- censer.Type="ChainScythe";censer.Stance="Abbot's Vigil";censer.PostureReflect=0.25
+ censer.Type="ChainScythe";censer.WeightClass="Heavy";censer.Stance="Abbot's Vigil";censer.PostureReflect=0.25
  censer.WeaponArt.Name="Abbot's Dirge";censer.WeaponArt.Effect="AbbotDirge";censer.WeaponArt.QiCost=35
  local cleaver=family("CalamityBoneCleaver","Calamity Bone Cleaver","TwoHanded",13,5,12,{"Serrated Sweep","Chimera's Bite","Calamity Fall"})
  cleaver.Type="Odachi";cleaver.Stance="Chimera";cleaver.WeightClass="Colossal";cleaver.Heavy.HyperArmor=true
  cleaver.WeaponArt.Name="Fissure Slam";cleaver.WeaponArt.Effect="FissureSlam";cleaver.WeaponArt.HyperArmor=true;cleaver.WeaponArt.QiCost=40
  local lightning=family("HeavenPiercingGuandao","Heaven-Piercing Lightning Guandao","TwoHanded",14,3,3,{"Ashen Crescent","Storm Coil","Heaven Piercer"})
- lightning.Type="Guandao";lightning.Stance="Thunder General";lightning.WeaponArt.Name="Thunderfall";lightning.WeaponArt.Effect="Thunderfall";lightning.WeaponArt.QiCost=45
+ lightning.Type="Guandao";lightning.WeightClass="Heavy";lightning.Stance="Thunder General";lightning.WeaponArt.Name="Thunderfall";lightning.WeaponArt.Effect="Thunderfall";lightning.WeaponArt.QiCost=45
  return {odachi,daggers,chain,fan,staff,censer,cleaver,lightning}
 end
 -- Boss-only arms (never in WeaponKeys, profiles, drops or the Arsenal). Post-F26 step 6 (D1): the Iron

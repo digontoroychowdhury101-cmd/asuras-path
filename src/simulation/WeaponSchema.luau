@@ -137,10 +137,15 @@ local function inRange(value: number, low: number, high: number): boolean
 	return value == value and value >= low and value <= high
 end
 
-function Schema.resolveTiming(spec: MoveSpec): Timing
-	local startup = Tempo.enforceTelegraph(spec.Kind, Tempo.scaleFrames(spec.Startup))
+-- A weapon's weight in its swing (creator, 14 Dec: scythe and guandao swing slow and heavy): windup and recovery scale
+-- by its class. Light, Medium and Colossal weapons carry their weight in their authored frames already, so they stay 1.
+Schema.WeightTempo = table.freeze({ Light = 1, Medium = 1, Heavy = 1.25, Colossal = 1 } :: { [string]: number })
+
+function Schema.resolveTiming(spec: MoveSpec, weightClass: string?): Timing
+	local weight = Schema.WeightTempo[weightClass or "Medium"] or 1
+	local startup = Tempo.enforceTelegraph(spec.Kind, Tempo.scaleFrames(spec.Startup * weight))
 	local active = Tempo.scaleFrames(spec.Active)
-	local recovery = Tempo.scaleFrames(spec.Recovery)
+	local recovery = Tempo.scaleFrames(spec.Recovery * weight)
 	local combo = math.min(Tempo.scaleFrames(spec.ComboWindow), recovery)
 	local cancel = startup + active + math.min(Tempo.scaleFrames(spec.CancelFrom), recovery)
 	local total = startup + active + recovery
@@ -241,10 +246,10 @@ function Schema.validateWeapon(spec: WeaponSpec)
 	end
 end
 
-local function resolveMove(spec: MoveSpec): Move
+local function resolveMove(spec: MoveSpec, weightClass: string?): Move
 	local move = table.clone(spec) :: any
 	move.Trauma = table.freeze(table.clone(spec.Trauma))
-	move.Timing = Schema.resolveTiming(spec)
+	move.Timing = Schema.resolveTiming(spec, weightClass)
 	return table.freeze(move) :: Move
 end
 
@@ -252,19 +257,20 @@ function Schema.build(spec: WeaponSpec): Weapon
 	Schema.validateWeapon(spec)
 	local light: { Move } = {}
 	local moves: { [string]: Move } = {}
+	local weight = spec.WeightClass
 	for index, entry in spec.Light do
-		local move = resolveMove(entry)
+		local move = resolveMove(entry, weight)
 		light[index] = move
 		moves[move.Id] = move
 	end
-	local heavy = resolveMove(spec.Heavy)
-	local running = resolveMove(spec.RunningAttack)
-	local art = resolveMove(spec.WeaponArt)
+	local heavy = resolveMove(spec.Heavy, weight)
+	local running = resolveMove(spec.RunningAttack, weight)
+	local art = resolveMove(spec.WeaponArt, weight)
 	moves[heavy.Id] = heavy
 	moves[running.Id] = running
 	moves[art.Id] = art
 	for _, entry in spec.Alternates or {} do
-		local move = resolveMove(entry)
+		local move = resolveMove(entry, weight)
 		moves[move.Id] = move
 	end
 	table.freeze(light)
@@ -540,6 +546,7 @@ local GUANDAO: WeaponSpec = {
 	PostureMultiplier = 1.3,
 	BlockPostureResistance = 1.2,
 	MoveSpeedMultiplier = 0.9,
+	WeightClass = "Heavy",
 	Light = {
 		{
 			Id = "Guandao_L1", Name = "Crescent Reap", Kind = "Light", ComboIndex = 1,

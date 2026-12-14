@@ -3,10 +3,10 @@ local HEALTH = { 1, 1.6, 2.1 }
 local POSTURE = { 1, 1.25, 1.45 }
 local RADIUS = 40
 
--- Bosses (creator, 3 Dec 2026): health rises by a fifth of the base for every fighter beyond the first, so two
--- fighters face 1.2x and three face 1.4x. Posture rises by BOSS_POSTURE_SHARE of that rise, close to the share
+-- Bosses (creator, 14 Dec 2026; was a fifth on 3 Dec): health rises by half the base for every fighter beyond the
+-- first, so two fighters face 1.5x and three face 2.0x. Posture rises by BOSS_POSTURE_SHARE of that rise, close to the share
 -- the party table gives. Fighters are counted up to MAX_BOSS_FIGHTERS, enough for any sealed arena.
-local BOSS_STEP = 0.2
+local BOSS_STEP = 0.5
 local BOSS_POSTURE_SHARE = 0.4
 local MAX_BOSS_FIGHTERS = 8
 
