@@ -250,16 +250,18 @@ function Service.start(id: number, attack: Types.Attack, target: number, allowed
 	e.Model:SetAttribute("AsuraTelegraph", string.format("%s|%s|%.3f", warning, attack.Id, release or impact))
 	-- A ritual burns around the arena's centre wherever its target stands (see the hazard below), so it is warned there.
 	local mark = if attack.Kind == "Ritual" and boss then Vector3.new(boss.Arena.Center.X, aim.Y, boss.Arena.Center.Z) else aim
-	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
-		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
-		motion = attack.Motion, pulse = 1, land = if release then impact else nil })
+	local running = false
 	if attack.Motion then
 		-- A move with Depart (the Twins' lunges and Pursuit) holds its root through the planted anticipation. The client
 		-- plays the clip at windup / (impact - now) so its contact lands on the impact; Depart scales the same way.
 		local depart = if attack.Depart then now + attack.Depart * (impact - now) / math.max(attack.Windup, 0.01) else nil
-		Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
-			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil)
+		running = Motion.begin(id, attack.Motion, Motion.approach(id, attack.Motion, aim, limit), now, impact, (attack :: any).AerialHeight, nil, depart,
+			if run then { Bound = attack.Radius, Speed = (attack :: any).RunSpeed or 16 } else nil) == true
 	end
+	-- run: the charge runs before its bound (BossMotion.begin), so the client plays the running clip (IronChargeRun) over the planted one.
+	Characters.Cue("Telegraph", id, { class = warning, move = attack.Id, kind = attack.Kind, counter = counter, impact = release or impact,
+		radius = attack.Radius, ox = origin.X, oz = origin.Z, x = mark.X, y = rootY - 3, z = mark.Z, duration = attack.Duration, element = attack.Element,
+		motion = attack.Motion, pulse = 1, land = if release then impact else nil, run = if running then true else nil })
 end
 -- A body feint or a flourish of the glaive: the motion only, no warning, no impact. He stands for it and any hit interrupts it like a real move.
 function Service.feint(id: number, name: string, now: number)

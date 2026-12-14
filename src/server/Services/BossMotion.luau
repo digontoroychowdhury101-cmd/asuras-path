@@ -166,9 +166,9 @@ local function wallStop(e: any, from: Vector3, to: Vector3): Vector3
 end
 -- `depart` (a server time before impact, BossAnimationRules.departAt): the root holds at its start until then, so a
 -- travel clip's planted anticipation does not glide, and the whole move is flown between depart and impact.
--- `run` (a running charge, the catalog's Run): the bound covers at most run.Bound studs; whatever lies beyond that is run
--- on the ground before the depart at run.Speed, timed to reach the take-off point as the feet leave. The client's gait
--- layer paces the run cycle from the root's measured travel, so Speed stays within that cycle's range.
+-- `run` (a running charge, the catalog's Run): when the mark lies beyond run.Bound, he runs on the ground from the windup's
+-- start to the depart at run.Speed, the whole window, so the running clip's feet plant (wu-hester-twins, 13 Dec: a run
+-- starting late showed him sprinting on the spot); the bound covers the rest. Nearer marks get no run. Returns whether he runs.
 -- When a pillar pounce aimed at `aim` must land so its dive keeps to PLUNGE_SPEED: `impact`, or later for a far landing.
 -- The caller warns for the time this returns. A site with no built column leaps straight and keeps `impact`.
 function Motion.plungeImpact(id: number, aim: Vector3, now: number, impact: number): number
@@ -184,7 +184,7 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	run: { Bound: number, Speed: number }?)
 	Motion.cancel(id)
 	local e = Characters.GetEntity(id)
-	if not e then return end
+	if not e then return false end
 	local target = Motion.clamp(id, destination)
 	if kind == "Lunge" then target = wallStop(e, e.Root.Position, target) end
 	local perch, clear, built = Vector3.zero, 0, false
@@ -209,15 +209,15 @@ function Motion.begin(id: number, kind: string, destination: Vector3, now: numbe
 	if kind == "Lunge" and run and flight.Depart then
 		local from = flight.From
 		local flat = Vector3.new(target.X - from.X, 0, target.Z - from.Z)
-		local ground = flat.Magnitude - run.Bound
-		if ground > 0.5 then
-			local s = ground / flat.Magnitude
+		if flat.Magnitude - run.Bound > 0.5 then
+			local s = math.min(run.Speed * (flight.Depart - now), flat.Magnitude - 0.5) / flat.Magnitude
 			flight.RunTo = Vector3.new(from.X + flat.X * s, from.Y + (target.Y - from.Y) * s, from.Z + flat.Z * s)
-			flight.RunStart = math.max(now, flight.Depart - ground / math.max(run.Speed, 1))
+			flight.RunStart = now
 		end
 	end
 	e.Root.Anchored = true
 	Characters.StopMoving(id)
+	return flight.RunTo ~= nil
 end
 -- The flight just begun leaves at `velocity` (studs/s) and eases to rest on its mark, its timing unchanged. Skarn's Orbit dive
 -- (w29q, 11 Dec 2026): a straight lerp stopped his lap dead, crossed 213 studs at a steady 164 studs/s, then stopped in a frame.
