@@ -111,6 +111,25 @@ Source: `story.md` section 3, `story-grimdark.md` section 5. Tablets can be read
 | 7 | The Ashen Stair chain run and guard post | The chained rocks are pillar shards; the roster has seven names, six legible | Gap: ST-3.7 (landmark-owned). A crow already promises the roster (C19) |
 | 8 | Lin's Release, then the Dawn tablet | Remain takes the seventh seat | Built, unreachable (C11). The Dawn tablet itself can be read early (C20) |
 
+### 1.7 The creator's story answers (14 December 2026)
+Source: `work/CREATOR_INTERVIEW_2026-12-14.md`, its spoken direction and the six answers the creator accepted at 15:47 ("yes to all six story answers"). These rule over anything above that disagrees; 1.1 to 1.6 stand where nothing here changes them.
+
+1. **Seven souls, six fights.** The creator's "seven sovereigns" are the seven souls in the chains: the Abbot, Drust, Cairn, Hester, Voss, the Bulwark and Skarn. Voss and the Bulwark count as two souls in one chain and one fight. No seventh boss is added. The statue woman stands above them all.
+2. **Two sevens, kept apart.** Seven disciples sat at the table (1.1): the six eaten and the Emissary. Seven souls wear the chains: the Abbot and the six eaten. Story text never adds the two sevens together.
+3. **Six stays true as chains.** The code's six sovereigns (`EndingRules.Sovereigns`) and Lin's voiced lines ("six sovereigns", "Lay all six to rest") count chains, not souls, so they stay true. No voiced line changes for this canon.
+4. **The Ascetic.** The statue woman in the Sanctuary (the fused tree and statue) is named by office only: the Ascetic. She gave the Emissary the string of fate; a flashback shows it (creator: "a flashback reveals the statue woman gave the player the string"). At the end she tries to kill the player and they fight; the player doubts before that fight. Her fight comes after the six rest; where it sits against Lin's Release is open.
+5. **The Bell Warden.** The friend is named by office only: the Bell Warden. He walked with the Emissary, and he dies trying to stop the Emissary cutting the first chain. Both die in that fight; the string lets only the Emissary live. He does not come back, as a foe, an underling or a ghost.
+6. **The string of fate.** One silver-white thread, never red (that is Phantom Blade Zero's look). In the world it guides the player along the road to the next sovereign (FateThread, 14 Dec). In the story it is the Ascetic's strand, and why the Emissary woke.
+7. **Guided order.** The Abbot (Anselm), the Twins, Hester, Skarn. Cairn and Drust take their places once their fights are live (lore's order puts them after the Twins).
+8. **Put off.** The ocean and the ship wait until the string and the shrines are in.
+
+How this meets the older rules:
+- 1.2 still binds. Nothing says the Emissary is the seventh before the Abbot's line in his fight. The opening shows an unnamed fighter, never called a disciple or the seventh.
+- "Asura" stays out of story text. It names the game only (SG-2.9); the player is the Emissary.
+- The first keepers stay nameless. The Ascetic is an office, not a name, and her tie to the first keepers is not canon yet.
+- Never confirm that resting the chains opens the Abyss. The Bell Warden may fear it; that fear is why he draws.
+- The waking: the Emissary wakes stripped of everything, follows the thread, regains weapons and skills, then faces the sovereigns (the creator's words). This fits 1.1's "sent it back": the ferryman counted six chains, and the Ascetic's strand was the seventh hold.
+
 ## 2. Contradictions to settle first
 
 **Read first.** C11 and C17 need a decision now. C11: no player can reach the ending. C17: the Chapter's court is about to get a bell anyone can ring, and its placement is not committed yet, so this is the cheapest moment to decide.
