@@ -261,13 +261,15 @@ def vignette():
     shoot(sc, cam, Vector((120.0, -420.0, 60.0)), Vector((120.0, 0.0, 70.0)), 40.0, CAP / "vignette_main_run_elevation.png", res=(1280, 720))
 
 
-prep()
-for d in (OUT, UP, CAP, PARTS):
-    d.mkdir(parents=True, exist_ok=True)
-built_mats()
-(PARTS / "aq_main_parts_list.json").write_text(json.dumps(PARTS_LIST, indent=2) + "\n")
-run_family(BUILD)
-bad = check_parts()
-if not NORENDER:
-    vignette()
-print("AQ_PARTS_BAD", bad, flush=True)
+if not globals().get("AQ_AS_LIB"):  # another family script exec's this file for its helpers only
+
+    prep()
+    for d in (OUT, UP, CAP, PARTS):
+        d.mkdir(parents=True, exist_ok=True)
+    built_mats()
+    (PARTS / "aq_main_parts_list.json").write_text(json.dumps(PARTS_LIST, indent=2) + "\n")
+    run_family(BUILD)
+    bad = check_parts()
+    if not NORENDER:
+        vignette()
+    print("AQ_PARTS_BAD", bad, flush=True)

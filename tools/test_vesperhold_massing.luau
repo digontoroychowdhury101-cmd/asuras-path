@@ -73,7 +73,9 @@ end
 -- z -4650..-4425 on this grid (57 samples, up to 13.8 studs); -34.1 on the sum.
 -- Re-baselined expansion M1-08: the Canyon Shoulder altar pad (Y 266.5, no terrain pin: TerrainDef.Unpinned) beside the canyon
 -- road; the ground moves only within x -8750..-8675, z -4400..-4325 (16 samples, up to 3.87 studs); -2.2 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179249846.6459) < 1e-8 * 179249846.6459)
+-- Re-baselined forest-look start relief (13 Dec): Overworld.startRelief rolls the start forest floor 190-680 studs round the
+-- Gateway altar (up to 8.7 studs), off roads, pads, clearings and encounter holds; nothing else moves; +265.2 on the sum.
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179250111.8798) < 1e-8 * 179250111.8798)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

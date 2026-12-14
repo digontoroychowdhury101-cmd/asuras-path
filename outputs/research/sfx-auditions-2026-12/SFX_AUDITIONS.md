@@ -945,7 +945,7 @@ The creator, 12 Dec 20:00: "everything ... needs its unique sfx, foot crunching 
 - **Loudness:** agy hears grass a slightly quieter and water a slightly hotter than stone, at the same measured level. If that holds in game, set it per key in `SfxCues.Step`, not in the files.
 - **Not measured:** consistency (step-to-step spread) picked b for grass, wood and water. It misses noise floors and cut tails, which the ear catches.
 - **Wiring, on upload:** one `StepRegions` row per surface from the uploaded sheet, and the materials in `SfxCues.stepKey` (Grass/LeafyGrass, Ground, Sand, Mud, Wood/WoodPlanks, Water). Any floor still unmapped keeps Roblox's default, so nothing goes silent. Footsteps also reads a part's `AsuraStepSurface` attribute first (canon-world's stilled lake floor is Glass with `AsuraStepSurface = "Water"`).
-- **Upload:** held for the creator's yes.
+- **Upload:** done on the creator's yes (12 Dec, "Yes, upload both"). Ids, regions and moderation are in `assets/GROUND_STEP_SFX_UPLOADED.json`; `SfxCues.StepRegions` and `stepKey` carry them. A part's `AsuraStepSurface` attribute wins over its material (`SfxCues.surfaceOf`), so the stilled lake's Glass floor plays water.
 
 ## 27. A swing whoosh for each weapon family (12 Dec 2026)
 
@@ -971,7 +971,7 @@ The creator, 12 Dec 20:00: "everything ... needs its unique sfx, ... sword swing
 - **Overlap:** agy hears the Catalyst pick close to the Guandao reference, both a deep wooden-pole whoosh. Revisit if they blur in a fight.
 - **Timing, for Combat:** `Swing_<Weapon>` fires when the strike's active window opens. These peak 100 ms after they start, so either the window opens about 0.1 s before contact or the cue is played earlier. Raised on the board.
 - **Wiring, on upload:** `Swing_<Weapon>_Light` and `Swing_<Weapon>_Heavy` in `PresentationAssets.Audio` (Combat's named-cue hook, `outputs/combat-system-2026-12-07/CUE_NAMES.md`). A weapon with no id keeps the stock cue, so nothing goes silent.
-- **Upload:** held for the creator's yes.
+- **Upload:** done on the creator's yes (12 Dec). Ledger: `assets/ACTION_SFX_UPLOADED.json`. Each weapon's id sits under `Swing_<Weapon>` (every move kind; a named Swing also silences the stock whiff). They sound once Combat's named-cue branch merges; until then the stock whoosh plays.
 
 ## 28. Dodge, jump, landing, the flask, guard and stance breaks, and the grave robbers' dig (12 Dec 2026)
 
@@ -995,4 +995,4 @@ Silent or shared in the coverage audit, and asked for by styl-vfx (board, 20:26-
 - **Not measured:** attack position picked the earliest transient, which misses a sound that doesn't belong (a's crunch on the jump, b's clink on the landing), so agy's ear decides.
 - **Overlap:** agy hears the dodge and jump close; the picks above are the pair that differs most.
 - **Wiring, on upload:** `Dodge_Player`, `GuardBreak_<Actor>` and `StanceBreak_<Actor>` through Combat's named cues; jump, landing and the flask in their controllers; `GraveDig` on the robbers' Dig marker. Each keeps today's cue or silence until its id lands.
-- **Upload:** held for the creator's yes.
+- **Upload:** done on the creator's yes (12 Dec). Ledger: `assets/ACTION_SFX_UPLOADED.json`. GuardBreak and StanceBreak are named after the defender, so `GuardBreakShatter` and `StanceBreakStumble` are listed under all 28 defenders (`GuardBreak_<Actor>`, `StanceBreak_<Actor>`); the stock `StanceBreak` stays as the fallback. Jump, landing (after 0.3 s airborne), the flask (the server's HealDrink, HealComplete and HealInterrupted cues) and the Dig marker play from `Footsteps.luau`.

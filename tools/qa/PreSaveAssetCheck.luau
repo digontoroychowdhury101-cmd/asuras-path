@@ -27,6 +27,7 @@ local ROJO_ASSETS = {
 	"AsuraBossAnimations", "AsuraBoss_CorruptWanderingMonk", "AsuraBoss_CursedSwordsman", "AsuraBoss_HollowBellWarden",
 	"AsuraBoss_IronBull", "AsuraBoss_GeneralZhao", "AsuraBoss_GrandmasterShen_P1", "AsuraBoss_GrandmasterShen_P2",
 	"AsuraArmor_CinnabarGuard", "AsuraArmor_AshenPilgrim", "AsuraArmor_IronOath", "AsuraWeapon_Jian",
+	"AsuraWeapon_TollPole", "AsuraWeapon_GraveRobberPickStaff",
 	"AsuraColossusStatue", "AsuraIronGate", "AsuraDeadTrunk", "AsuraRoots", "AsuraRuinPillar", "AsuraFirePit", "AsuraStone",
 	"AsuraRomanRail", "AsuraFoundationRuin", "AsuraBrassLantern", "AsuraTempleRuin", "AsuraRuinArch", "FusedTreeStatue",
 }

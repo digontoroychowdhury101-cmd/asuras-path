@@ -65,11 +65,21 @@ time.sleep(3)
 keys([{"action": "keyDown", "key_code": "Z"}, {"action": "wait", "wait_time_ms": 2000}, {"action": "keyUp", "key_code": "Z"}])
 time.sleep(1)
 note("afterRelic", luau("Server", 'return tostring(workspace:GetAttribute("AsuraShenLake")) .. " " .. tostring(game:GetService("Players"):GetPlayers()[1]:GetAttribute("AsuraResult"))'))
+# Wader case (13 Dec): stand in the arena on the drowned causeway while the lake is still summoning; the stilling must lift them.
+note("wade", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
+local g = O.shenLake().Gate; local pl = game:GetService("Players"):GetPlayers()[1]
+pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(g.Inside.X, g.Inside.Y, g.Inside.Z), 8)
+pl.Character:PivotTo(CFrame.new(g.Inside.X, 152, g.Inside.Z)); return tostring(workspace:GetAttribute("AsuraShenLake"))'''))
 t1 = time.time()
 while time.time() - t1 < 20:
     if "Stilled" in luau("Server", 'return tostring(workspace:GetAttribute("AsuraShenLake"))'): break
     time.sleep(1)
 note("stilled", probe("water"))
+time.sleep(1.5)
+note("lifted", luau("Server", '''local h = game:GetService("Players"):GetPlayers()[1].Character:FindFirstChildOfClass("Humanoid"); local r = h.RootPart
+local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
+return string.format("feet-StillTop %.2f state %s floor %s", r.Position.Y - h.HipHeight - r.Size.Y / 2 - O.shenLake().StillTop, h:GetState().Name, h.FloorMaterial.Name)'''))
+
 note("sample", probe("sample"))
 # Into the arena from the causeway.
 note("toInside", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)

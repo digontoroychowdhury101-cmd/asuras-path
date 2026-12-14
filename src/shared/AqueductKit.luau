@@ -18,7 +18,7 @@ AqueductKit.Pieces = set({
 	"Aq_Main_PierFoot", "Aq_Main_PierShaft_24", "Aq_Main_BayTop_A", "Aq_Main_BayTop_B", "Aq_Main_EndBay_Long",
 	"Aq_Main_PierStump", "Aq_Main_LowerTier", "Aq_Main_ChannelWall", "Aq_Branch_PierFoot", "Aq_Branch_PierShaft_20",
 	"Aq_Branch_BayTop", "Aq_Branch_BayBroken", "Aq_Branch_Stump", "Aq_Branch_ChannelWall", "Aq_Tower_Shaft_16",
-	"Aq_Tower_Shaft_22", "Aq_Tower_Top_16", "Aq_Tower_Top_22", "Aq_Tower_Stump_24", "Aq_Basin_18", "Aq_Basin_26",
+	"Aq_Tower_Shaft_22", "Aq_Tower_Top_16", "Aq_Tower_Top_22", "Aq_Tower_Top_22_Inlet", "Aq_Tower_Stump_24", "Aq_Basin_18", "Aq_Basin_26",
 	"Aq_Ruin_FallenDeck", "Aq_RoadArch_Rim", "Aq_PassFootArch", "Aq_Hero_BankTower", "Aq_Hero_TheFall",
 	"Aq_Hero_KnollTower", "Aq_Hero_Castellum", "Aq_Hero_RimTower", "Aq_Stop_SpringHouse_E1",
 	"Aq_Stop_GallerySpring_E2", "Aq_Stop_DivideHouse", "Aq_Stop_KilnTank", "Aq_Main_EndRun", "Aq_Main_DeckRun",
@@ -134,7 +134,7 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	local placed = MapGreybox.place(f, heightAt)
 	local out: { any } = {}
 	local mains, branches, lows: { number } = {}, {}, {}
-	local broken: { [number]: boolean } = {}
+	local broken: { { number } } = {} -- { pier index, side: +1 when the fallen bay is on its +x }
 
 	if HERO[f.Item] then
 		table.insert(out, { Piece = HERO[f.Item], X = f.X, Y = MapGreybox.base(f, heightAt), Z = f.Z, Yaw = f.Yaw })
@@ -160,7 +160,17 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 			hang(out, BRANCH, p, top - 12, lo)
 		elseif role == "Tower" then
 			local w = if p.SX == 16 then "16" else "22" -- 20 and 24 use the 22 cap and shaft, scaled across
-			add(out, "Aq_Tower_Top_" .. w, p, top - 7, p.SX, 14, p.SZ)
+			-- A deck ending at a face with its top 4 to 8 under the tower's gets the inlet top, turned to that face (KIT_SPEC 1.8).
+			local side = 0
+			for j, r2 in roles do
+				local bj = f.Boxes[j]
+				local rise = top - (placed[j].Y + placed[j].SY / 2)
+				if (r2 == "MainDeck" or r2 == "BranchDeck") and rise > 4 and rise < 8 and math.abs(bj[3] - b[3]) < 4
+					and math.abs(math.abs(bj[1] - b[1]) - (bj[4] + b[4]) / 2) < 3 then
+					side = if bj[1] > b[1] then 1 else -1
+				end
+			end
+			add(out, "Aq_Tower_Top_" .. w .. (if side ~= 0 then "_Inlet" else ""), p, top - 7, p.SX, 14, p.SZ, if side < 0 then 180 else nil)
 			hang(out, if w == "16" then TOWER16 else TOWER22, p, top - 14, lo)
 		elseif role == "TowerStump" then
 			add(out, "Aq_Tower_Stump_24", p, top - 12, p.SX, 24, p.SZ)
@@ -214,11 +224,9 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 		elseif j then
 			add(out, "Aq_Branch_BayTop", midpoint(placed[i1], placed[i2]), placed[j].Y + placed[j].SY / 2 - 10, pitch, 20, 18)
 		else
-			broken[i1], broken[i2] = true, true
+			table.insert(broken, { i1, 1 })
+			table.insert(broken, { i2, -1 })
 		end
-	end
-	for _, i in branches do
-		if broken[i] then add(out, "Aq_Branch_BayBroken", placed[i], placed[i].Y + placed[i].SY / 2 - 10, 32, 20, 18) end
 	end
 	for _, L in lows do
 		local box, t = f.Boxes[L], placed[L]
@@ -234,6 +242,12 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	local c, s = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
 	local function at(lx: number, dz: number): any
 		return { X = f.X + lx * c + dz * s, Z = f.Z - lx * s + dz * c, Yaw = f.Yaw }
+	end
+	-- A broken bay's piece runs from the pier centre to 6 past its face on the fallen side, turned to face it.
+	for _, b in broken do
+		local i, side = b[1], b[2]
+		local top = placed[i].Y + placed[i].SY / 2
+		add(out, "Aq_Branch_BayBroken", at(f.Boxes[i][1] + 7 * side, f.Boxes[i][3]), top, 14, 20, 18, if side < 0 then 180 else 0)
 	end
 	for j, role in roles do
 		if role == "MainDeck" or role == "BranchDeck" then
@@ -271,5 +285,20 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	end
 	return out
 end
+
+-- The box each uploaded piece was modelled to fill {along the line, height, across}: the world placer scales a piece by its plan
+-- box over this, so a bay top stretches to its pitch and a 22 tower shaft fits a 20 or 24 tower.
+AqueductKit.Box = {
+	Aq_Main_PierFoot = { 28, 12, 32 }, Aq_Main_PierShaft_24 = { 22, 24, 26 }, Aq_Main_PierShaft_24_Cutwater = { 22, 24, 26 },
+	Aq_Main_BeltCourse = { 26, 3, 30 }, Aq_Main_BayTop_A = { 60, 36, 28 }, Aq_Main_BayTop_B = { 60, 36, 28 },
+	Aq_Main_EndRun = { 19, 36, 28 }, Aq_Main_DeckRun = { 30, 16, 28 }, Aq_Main_PierStump = { 22, 12, 26 },
+	Aq_Main_LowerTier = { 38, 10, 26 }, Aq_Main_ChannelWall = { 30, 20, 22 },
+	Aq_Branch_PierFoot = { 20, 10, 24 }, Aq_Branch_PierShaft_20 = { 16, 20, 20 }, Aq_Branch_BayTop = { 32, 20, 18 },
+	Aq_Branch_BayBroken = { 14, 20, 18 }, Aq_Branch_Stump = { 16, 12, 20 }, Aq_Branch_ChannelWall = { 60, 24, 20 },
+	Aq_Branch_DeckRun = { 30, 14, 18 },
+	Aq_Tower_Shaft_16 = { 16, 24, 16 }, Aq_Tower_Shaft_22 = { 22, 24, 22 }, Aq_Tower_Top_16 = { 16, 14, 16 },
+	Aq_Tower_Top_22 = { 22, 14, 22 }, Aq_Tower_Top_22_Inlet = { 22, 14, 22 }, Aq_Tower_Stump_24 = { 24, 24, 24 },
+	Aq_Basin_18 = { 18, 16, 18 }, Aq_Basin_26 = { 26, 16, 26 }, Aq_Ruin_FallenDeck = { 24, 8, 16 },
+}
 
 return AqueductKit

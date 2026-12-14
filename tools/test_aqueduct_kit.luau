@@ -54,6 +54,16 @@ for _, f in G.Fixes do
 		for _, e in plan do
 			counts[e.Piece] = (counts[e.Piece] or 0) + 1
 			if not K.Pieces[e.Piece] then table.insert(unknown, e.Piece) end
+			-- every non-hero piece has its modelled box, and the placer's scale stays in range (deck runs and fallen slabs vary most)
+			if e.SX then
+				local box = K.Box[e.Piece]
+				local loose = e.Piece == "Aq_Main_DeckRun" or e.Piece == "Aq_Branch_DeckRun" or e.Piece == "Aq_Ruin_FallenDeck"
+					or e.Piece == "Aq_Main_EndRun" -- its width is the overhang past the end pier, 11 to 19
+				check(f.Id .. " " .. e.Piece .. " box and scale", box ~= nil
+					and e.SX / box[1] >= (if loose then 0.25 else 0.75) and e.SX / box[1] <= (if loose then 1.5 else 1.1)
+					and math.abs(e.SY / box[2] - 1) <= (if loose then 0.25 else 1e-9)
+					and e.SZ / box[3] >= (if loose then 0.75 else 0.79) and e.SZ / box[3] <= (if loose then 1.25 else 1.1))
+			end
 			-- every bay top's along-line stretch against its modelled pitch
 			if e.Piece == "Aq_Main_BayTop_A" or e.Piece == "Aq_Main_BayTop_B" then
 				local r = e.SX / 60

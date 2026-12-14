@@ -57,13 +57,14 @@ Sizes are in studs, along the line × across × tall. Each tri figure is an aim 
 | `Aq_Branch_PierFoot` | 20 × 24 × 10 | Every branch pier | 28 | 2k |
 | `Aq_Branch_PierShaft_20` | 16 × 20 × 20 | Branch shafts, stacked | ~60 | 2k |
 | `Aq_Branch_BayTop` | 32 × 18 × 20: ring, deck 10, open dry channel | Standing branch bays | ~20 | 6k |
-| `Aq_Branch_BayBroken` | 32 long, the ring snapped on one side, voussoirs on the ground | Each end of a fallen branch span | ~12 | 6k |
+| `Aq_Branch_BayBroken` | 14 × 18 × 20: from the pier centre to 6 past its face, the springer voussoirs and a ragged deck stub; turned to face the fallen side | Each side of a fallen branch span | 4 | 3k |
 | `Aq_Branch_Stump` | 16 × 20 × 12, a ragged top | Branch stumps (stack below it as a pier) | 7 | 2.5k |
 | `Aq_Branch_DeckRun` | 30 × 18 × 14, as the main run at branch size; also the flat lintel over branch gaps under 29 (LeatSouthA's 25) | Branch decks with no bays, deck ends, lintels | 53 | 3k |
 | `Aq_Branch_ChannelWall` | 60 × 16 × 24, placed by its top (12.7 to 24 in the data); the skirt below buries | Leat and Rim ground runs | 6 | 5k |
 | `Aq_Tower_Shaft_16` | 16 × 16 × 24 | The 4 west-cascade towers | ~8 | 2.5k |
 | `Aq_Tower_Shaft_22` | 22 × 22 × 24, scaled 0.91 to 1.09 across for 20 and 24 | Stair stations and the branch drop towers | ~35 | 3k |
-| `Aq_Tower_Top_16` / `_22` | 16 or 22 square × 14: inlet arch, sluice slot, cap | Top of every station and drop tower | 18 | 5k each |
+| `Aq_Tower_Top_16` / `_22` | 16 or 22 square × 14: courses, a two-course cornice, a chamfered paved cap | Top of every station and drop tower no deck runs into | 14 | 1k each |
+| `Aq_Tower_Top_22_Inlet` | 22 square × 14: the 4-high round-headed inlet on +x with the deck top 6 under the cap, a drip course, a thin cap | The three leat towers a deck ends at (LeatWest, LeatMid, RimHead; the planner turns it to the deck's face) | 3 | 2k |
 | `Aq_Tower_Stump_24` | 24 × 32 × 24, ragged | The leat's fallen drop tower | 1 | 4k |
 | `Aq_Basin_18` / `_26` | 18 or 26 square × 16, placed by its top: spout lip and basin over an 8-stud rough skirt | Foot of the cascade towers and stair stations | 4 + 10 | 4k each |
 | `Aq_Hero_BankTower` | E5: 34 × 34 × 112, cap 40, buttress, two inlets (main in, leat out) | E5 | 1 | split <18k |
@@ -117,7 +118,7 @@ That is 38 meshes and about 520 MeshParts (the planner's count on 12 Dec, 82 of 
    - The clock was pinned at 14:30 from shot 11 on; earlier shots carry the day cycle's light.
 2. One Blender job (heavy.lock; Opus; blender-director and blender-modeler fresh; the 0XKENSE1 checklist):
    - first the main-line foot, shafts, cutwater shaft and both bay tops, rendered against the greybox still from vantage 8 (Caravan Descent);
-   - then the rest, each family with a render beside its grey block.
+   - then the rest, each family with a render beside its grey block. **Done 12 Dec:** main family (8 pieces, 21:48) and the branch, tower, basin and ruin family (19 pieces, 22:5x); renders in `renders/`, checklists in BUILD_LOG.md. The heroes and stops (E1 to E12) are the third family.
 3. agy-worker blind critique of the renders, then fixes.
 4. `AqueductKit.luau` and its test; verify_all. **Planner and test written 12 Dec** (agy's draft, fixed by me; 234 checks pass); verify_all runs with the Blender job.
 5. Upload question to the orchestrator, with the side-by-sides: greybox still, render, and the North Rim Amber span for the stone match.

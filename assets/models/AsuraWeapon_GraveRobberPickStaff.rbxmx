@@ -1,0 +1,93 @@
+<roblox version="4">
+  <Item class="Model" referent="RBX_PickStaff">
+    <Properties>
+      <string name="Name">AsuraWeapon_GraveRobberPickStaff</string>
+      <int64 name="SourceAssetId">109147770492567</int64>
+      <OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CFrame></OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX_PickStaff_SM_PickStaff_Charm">
+      <Properties>
+        <string name="Name">SM_PickStaff_Charm</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.000138</X><Y>-0.264</Y><Z>-2.46</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.224</X><Y>0.752</Y><Z>0.240417</Z></Vector3>
+        <Vector3 name="size"><X>0.224</X><Y>0.752</Y><Z>0.240417</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://107477336261875</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_PickStaff_SM_PickStaff_Charm_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://106623966838963</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://83511267526934</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://127408917553677</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://91293194092042</uri></Content>
+        </Properties>
+      </Item>
+      <Item class="Attachment" referent="RBX_PickStaff_SM_PickStaff_Charm_Grip"><Properties><string name="Name">Grip</string>
+        <CoordinateFrame name="CFrame"><X>0.000138</X><Y>0.264</Y><Z>-6.31</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+      </Properties></Item>
+      <Item class="Attachment" referent="RBX_PickStaff_SM_PickStaff_Charm_Tip"><Properties><string name="Name">Tip</string>
+        <CoordinateFrame name="CFrame"><X>0.000138</X><Y>0.264</Y><Z>2.09</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+      </Properties></Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_PickStaff_SM_PickStaff_Head">
+      <Properties>
+        <string name="Name">SM_PickStaff_Head</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.243</X><Y>-0</Y><Z>-3.554989</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>3.043497</X><Y>0.86</Y><Z>1.990023</Z></Vector3>
+        <Vector3 name="size"><X>3.043497</X><Y>0.86</Y><Z>1.990023</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://79707536719779</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_PickStaff_SM_PickStaff_Head_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://106623966838963</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://83511267526934</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://127408917553677</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://91293194092042</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_PickStaff_SM_PickStaff_Shaft">
+      <Properties>
+        <string name="Name">SM_PickStaff_Shaft</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.000089</X><Y>0.00005</Y><Z>0.535</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.247949</X><Y>0.248049</Y><Z>7.43</Z></Vector3>
+        <Vector3 name="size"><X>0.247949</X><Y>0.248049</Y><Z>7.43</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://78856271008457</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_PickStaff_SM_PickStaff_Shaft_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://106623966838963</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://83511267526934</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://127408917553677</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://91293194092042</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

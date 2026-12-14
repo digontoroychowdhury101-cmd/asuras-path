@@ -1,7 +1,9 @@
 --!strict
--- Footsteps (outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md section 7). When ActorPose lands a foot on stone
--- or snow, one step from that surface's take plays on the fighter's root. Other floors keep Roblox's default running
--- sound; on ours that sound is muted, so a step never sounds twice. SoundscapeController starts and stops this.
+-- Footsteps and the body's other sounds (outputs/research/sfx-auditions-2026-12/SFX_AUDITIONS.md sections 7, 26, 28).
+-- When ActorPose lands a foot, one step from that surface's take plays on the fighter's root. A floor with no take
+-- keeps Roblox's default running sound; on ours that sound is muted, so a step never sounds twice. Also here: your
+-- jump and landing, the flask, and a clip's Dig marker. Each plays only once its id is in PresentationAssets.Audio,
+-- and until then today's sound (or silence) stays. SoundscapeController starts and stops this.
 local Players = game:GetService("Players")
 local ContentProvider = game:GetService("ContentProvider")
 local Workspace = game:GetService("Workspace")
@@ -50,7 +52,7 @@ function Footsteps.plant(model: Model, root: BasePart, _side: string, at: Vector
 	if camera and (camera.CFrame.Position - at).Magnitude > Step.RollOffMax then return end
 	ray.FilterDescendantsInstances = { model }
 	local hit = Workspace:Raycast(at + Vector3.yAxis, Vector3.yAxis * -4, ray)
-	local key = if hit then SfxCues.stepKey(hit.Material.Name) else nil
+	local key = if hit then SfxCues.stepKey(SfxCues.surfaceOf(hit.Instance:GetAttribute("AsuraStepSurface"), hit.Material.Name)) else nil
 	defaultRunning(root, key ~= nil)
 	if not key then return end
 	local regions = SfxCues.StepRegions[key]
@@ -127,9 +129,24 @@ local function detach(model: Model)
 	for _, link in watch.Tracks do link:Disconnect() end
 end
 
+-- A clip's "Dig" marker (the grave robbers' digging): the shovel bite at the part the marker names, else ahead of the root.
+function Footsteps.dig(model: Model, value: any)
+	if Audio.id(SfxCues.Dig.Key) == "" then return end
+	local part = if type(value) == "string" and value ~= "" then model:FindFirstChild(value, true) else nil
+	local root = model.PrimaryPart
+	local at = if part and part:IsA("BasePart") then part.Position elseif root then root.Position + root.CFrame.LookVector * 2 else nil
+	local camera = Workspace.CurrentCamera
+	if not at or (camera and (camera.CFrame.Position - at).Magnitude > SfxCues.Dig.RollOffMax) then return end
+	local sound = Audio.at(SfxCues.Dig.Key, at, SfxCues.Dig.Volume)
+	if sound then
+		sound.PlaybackSpeed = rng:NextNumber(0.95, 1.05)
+		sound.RollOffMinDistance, sound.RollOffMaxDistance = 6, SfxCues.Dig.RollOffMax
+	end
+end
+
 local function attach(entity: any)
 	local model = entity.Model
-	if not model or watched[model] or not SfxCues.BossStep[model:GetAttribute("AsuraLookKey") :: any] then return end
+	if not model or watched[model] then return end
 	local watch: Watch = { Links = {}, Tracks = setmetatable({}, { __mode = "k" }) :: any, Animator = nil }
 	watched[model] = watch
 	local function track(played: AnimationTrack)
@@ -137,6 +154,8 @@ local function attach(entity: any)
 		watch.Tracks[played] = played:GetMarkerReachedSignal("Footfall"):Connect(function(side)
 			Footsteps.footfall(model, side)
 		end)
+		local dig = played:GetMarkerReachedSignal("Dig"):Connect(function(value) Footsteps.dig(model, value) end)
+		played.Stopped:Once(function() dig:Disconnect() end)
 	end
 	local function hook(item: Instance)
 		if watch.Animator or not item:IsA("Animator") then return end
@@ -149,8 +168,57 @@ local function attach(entity: any)
 	table.insert(watch.Links, model.Destroying:Connect(function() detach(model) end))
 end
 
+-- Your jump and landing replace RbxCharacterSounds' "Jumping" and "Landing" once their ids exist.
+local bodyLinks: { RBXScriptConnection } = {}
+local function body(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not humanoid or not humanoid:IsA("Humanoid") or not root or not root:IsA("BasePart") then return end
+	local airborne = 0
+	table.insert(bodyLinks, humanoid.StateChanged:Connect(function(_, new)
+		-- Mute the stock sound whose replacement has an id; the first state change comes at spawn, before any jump.
+		for stock, key in { Jumping = SfxCues.Body.Jump, Landing = SfxCues.Body.Land } do
+			local sound = root:FindFirstChild(stock)
+			if sound and sound:IsA("Sound") and Audio.id(key) ~= "" then sound.Volume = 0 end
+		end
+		local key = SfxCues.bodyKey(new.Name, airborne, os.clock())
+		if new == Enum.HumanoidStateType.Jumping or (new == Enum.HumanoidStateType.Freefall and airborne == 0) then
+			airborne = os.clock()
+		elseif new == Enum.HumanoidStateType.Landed then
+			airborne = 0
+		end
+		if key and Audio.id(key) ~= "" then
+			Audio.play(key, root, SfxCues.Body.Volume, false, rng:NextNumber(0.96, 1.04), 1.2)
+		end
+	end))
+end
+
+-- The flask: the drink while the server's HealDrink cue runs, the heal as it lands, the drink cut if interrupted.
+local drinking: { [number]: Sound } = {}
+local function flask(state: any, cue: any)
+	local kind = cue.Kind
+	if kind ~= "HealDrink" and kind ~= "HealComplete" and kind ~= "HealInterrupted" then return end
+	local playing = drinking[cue.Source]
+	if playing then
+		drinking[cue.Source] = nil
+		if kind ~= "HealComplete" then playing:Destroy() end
+	end
+	if kind == "HealInterrupted" then return end
+	local key = if kind == "HealDrink" then SfxCues.Body.Drink else SfxCues.Body.Heal
+	local entity = state:Get(cue.Source)
+	if not entity or not entity.Root or Audio.id(key) == "" then return end
+	local camera = Workspace.CurrentCamera
+	if camera and (camera.CFrame.Position - entity.Root.Position).Magnitude > Step.RollOffMax then return end
+	local sound = Audio.play(key, entity.Root, SfxCues.Body.Volume, false, 1, 2)
+	if sound and kind == "HealDrink" then drinking[cue.Source] = sound end
+end
+
 function Footsteps.start(state: any?, camera: any?)
 	cameraController = camera
+	local player = Players.LocalPlayer
+	table.insert(bodyLinks, player.CharacterAdded:Connect(body))
+	if player.Character then task.spawn(body, player.Character) end
+	if state then table.insert(unsubscribe, state:OnCue(function(cue: any) flask(state, cue) end)) end
 	if state then
 		for _, entity in state.Entities do attach(entity) end
 		table.insert(unsubscribe, state:OnEntityAdded(attach))
@@ -170,6 +238,7 @@ function Footsteps.start(state: any?, camera: any?)
 		end
 		for key in SfxCues.StepRegions do add(key) end
 		for _, cue in SfxCues.BossStep do add(cue.Key) end
+		for _, key in { SfxCues.Body.Jump, SfxCues.Body.Land, SfxCues.Body.Drink, SfxCues.Body.Heal, SfxCues.Dig.Key } do add(key) end
 		if #sounds > 0 then pcall(ContentProvider.PreloadAsync, ContentProvider, sounds) end
 		for _, sound in sounds do sound:Destroy() end
 	end)
@@ -179,6 +248,9 @@ function Footsteps.stop()
 	if ActorPose.OnPlant == Footsteps.plant then ActorPose.OnPlant = nil end
 	for _, cancel in unsubscribe do cancel() end
 	table.clear(unsubscribe)
+	for _, link in bodyLinks do link:Disconnect() end
+	table.clear(bodyLinks)
+	table.clear(drinking)
 	for model in watched do detach(model) end
 	cameraController = nil
 	for running, volume in mutedVolume do

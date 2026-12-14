@@ -729,24 +729,29 @@ do
 	-- Terrain.Bounds[area] (win-133): the XZ box round every fill made after waitReady(area), since build() writes a landmark's
 	-- terrain straight after asking. Inside: each fill, padded by the 4-stud voxel it may touch, lies in box; tight: and the box ends
 	-- no more than 32 studs past them.
-	local ws = { Terrain = { Bounds = {}, Area = "",
-		Grow = function(t, cf, size)
+	local ws = { Terrain = { Bounds = {}, Area = "", Solids = {},
+		Grow = function(t, cf, size, m)
 			local b = t.Bounds[t.Area] or { math.huge, math.huge, -math.huge, -math.huge }
 			t.Bounds[t.Area] = b
 			local x, _, z, r00, r01, r02, _, _, _, r20, r21, r22 = cf:GetComponents()
 			local ex = (math.abs(r00) * size.X + math.abs(r01) * size.Y + math.abs(r02) * size.Z) / 2
 			local ez = (math.abs(r20) * size.X + math.abs(r21) * size.Y + math.abs(r22) * size.Z) / 2
 			b[1], b[2], b[3], b[4] = math.min(b[1], x - ex), math.min(b[2], z - ez), math.max(b[3], x + ex), math.max(b[4], z + ez)
+			if m.Name ~= "Water" and m.Name ~= "Air" then -- every solid write's XZ box and top, for the Shen arena check (section 9)
+				local r10, r11, r12 = select(7, cf:GetComponents())
+				local ey = (math.abs(r10) * size.X + math.abs(r11) * size.Y + math.abs(r12) * size.Z) / 2
+				table.insert(t.Solids, { x - ex, z - ez, x + ex, z + ez, cf.Y + ey, cf.Y - ey })
+			end
 		end,
 		Inside = function(t, area, box, tight)
 			local b = t.Bounds[area]
 			return b ~= nil and box ~= nil and b[1] - 4 >= box.X0 and b[2] - 4 >= box.Z0 and b[3] + 4 <= box.X1 and b[4] + 4 <= box.Z1
 				and (not tight or (box.X0 >= b[1] - 32 and box.Z0 >= b[2] - 32 and box.X1 <= b[3] + 32 and box.Z1 <= b[4] + 32))
 		end,
-		FillBlock = function(t, cf, size, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size) end,
-		FillWedge = function(t, cf, size, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size) end,
-		FillBall = function(t, c, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(CFrame.new(c), Vector3.new(2 * r, 2 * r, 2 * r)) end,
-		FillCylinder = function(t, cf, h, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, Vector3.new(2 * r, h, 2 * r)) end },
+		FillBlock = function(t, cf, size, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size, m) end,
+		FillWedge = function(t, cf, size, m) fills += 1; wedges += 1; table.insert(fillOrder, m.Name); t:Grow(cf, size, m) end,
+		FillBall = function(t, c, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(CFrame.new(c), Vector3.new(2 * r, 2 * r, 2 * r), m) end,
+		FillCylinder = function(t, cf, h, r, m) fills += 1; table.insert(fillOrder, m.Name); t:Grow(cf, Vector3.new(2 * r, h, 2 * r), m) end },
 		SetAttribute = function(_, k, v) wsAttributes[k] = v end }
 	env.game = { GetService = function(_, n) if n == "Workspace" then return ws end return services[n] end }
 	local waits = 0
@@ -778,6 +783,7 @@ do
 	local lm = forest:FindFirstChild("Landmark_Bellwood")
 	local footW = W2.frame(bw) * CFrame.new(bw.Pieces.Face.Foot.X, bw.Pieces.Face.Foot.Y, bw.Pieces.Face.Foot.Z)
 	check("build places every piece in the region folder", lm ~= nil and lm:FindFirstChild("Bellwood_GiantFace") and lm:FindFirstChild("Bellwood_GiantCrown"))
+	check("Bellwood streams Persistent (no 2,466-part block arriving mid-walk)", lm ~= nil and lm.ModelStreamingMode == Enum.ModelStreamingMode.Persistent)
 	check("pieces sit at origin * yaw * Foot", placedAt.Bellwood_GiantFace and (placedAt.Bellwood_GiantFace.Position - footW.Position).Magnitude < 1e-3)
 	-- mac-90: the Sunken Temple hall stands in the lake, its front (model +Z) toward the passage exit, in the right half of the exit view.
 	local T = bw.Basin.Temple
@@ -889,6 +895,15 @@ do
 		check("lake scatter: at least six uploaded kit pieces, each placed at shallowsFrame and its Scale in the Shallows model",
 			#S >= 6 and folder ~= nil and #folder:GetChildren() == #S and placedOk and artOk)
 		check("lake scatter: inside the shore, clear of the causeways, the gate stair and the gate", lakeOk and clearOk)
+		-- Shen's arena: no scatter piece stands in the fight box (its footprint circle against the box, world axes)
+		local A2, arenaClear = O.shenLake().Arena, true
+		for _, s in S do
+			local p = W2.shallowsFrame(bw, s).Position
+			local dx = math.max(math.abs(p.X - A2.Center.X) - A2.Size.X / 2, 0)
+			local dz = math.max(math.abs(p.Z - A2.Center.Z) - A2.Size.Z / 2, 0)
+			arenaClear = arenaClear and math.sqrt(dx * dx + dz * dz) >= s.R
+		end
+		check("lake scatter: every piece's footprint clear of Shen's arena box", arenaClear)
 		check("lake scatter: within 50 degrees of the exit's view of the basin centre and 320 studs of the exit", viewOk)
 		check("lake scatter: on the lake or dish bed + Lift, foot under the water", seatOk)
 		check("lake scatter: rocks, logs and the hull collide, reeds, lotus and lily pads never do", collideOk)
@@ -1118,11 +1133,38 @@ do
 			and built:GetAttribute("ColossalTemplePlayableTop") ~= nil and built:GetAttribute("ColossalTempleChimes") ~= nil)
 		local _, water = LL.basinLevels(bw)
 		local frame0 = W2.templeFrame(bw, colossal)
-		local dry = true
-		for _, fill in W2.colossalApproach(bw, frame0) do
-			dry = dry and fill.CFrame.Position.Y + fill.Size.Y / 2 >= water + 1 - 1e-6
+		-- Shen's arena (creator 12 Dec: both fighters "on top of the water"): a fill whose XZ box reaches into the arena box is drowned
+		-- (top water - ArenaDrown), any other keeps the dry walk. Every solid terrain write of the build stays under StillTop - 0.4 there.
+		local shen = O.shenLake()
+		local function inArena(x0, z0, x1, z1)
+			local c, h = shen.Arena.Center, { X = shen.Arena.Size.X / 2, Z = shen.Arena.Size.Z / 2 }
+			return x1 > c.X - h.X + 1e-3 and x0 < c.X + h.X - 1e-3 and z1 > c.Z - h.Z + 1e-3 and z0 < c.Z + h.Z - 1e-3
 		end
-		check("without its causeway bays the colossal causeway tops out at least a stud above the lake, so the walk to the stair is dry", dry)
+		local function boxOf(fill)
+			local x, _, z, r00, r01, r02, _, _, _, r20, r21, r22 = fill.CFrame:GetComponents()
+			local ex = (math.abs(r00) * fill.Size.X + math.abs(r01) * fill.Size.Y + math.abs(r02) * fill.Size.Z) / 2
+			local ez = (math.abs(r20) * fill.Size.X + math.abs(r21) * fill.Size.Y + math.abs(r22) * fill.Size.Z) / 2
+			return x - ex, z - ez, x + ex, z + ez
+		end
+		local dry, drowned = true, 0
+		for _, fill in W2.colossalApproach(bw, frame0) do
+			local top = fill.CFrame.Position.Y + fill.Size.Y / 2
+			if inArena(boxOf(fill)) then
+				drowned += 1; dry = dry and math.abs(top - (water - W2.ArenaDrown)) < 1e-6
+			else
+				dry = dry and top >= water + 1 - 1e-6
+			end
+		end
+		print(string.format("  colossal approach: %d fill segments drowned in Shen's arena", drowned))
+		check("without its causeway bays the colossal causeway tops out at least a stud above the lake, so the walk to the stair is dry, "
+			.. "except in Shen's arena, where it is drowned", dry and drowned > 0)
+		local over, worst = 0, -math.huge
+		local roof = shen.Arena.Center.Y + shen.Arena.Size.Y / 2 -- the box is 3D: the Hollow's vault passes far over it
+		for _, b in ws.Terrain.Solids do
+			if inArena(b[1], b[2], b[3], b[4]) and b[6] < roof and b[5] > shen.StillTop - 0.4 then over += 1; worst = math.max(worst, b[5]) end
+		end
+		check(string.format("no solid terrain write reaches above StillTop - 0.4 inside Shen's arena box (%d over, highest %.1f)",
+			over, if over > 0 then worst else 0), over == 0)
 		-- win-132: with the six bays standing, the fill beds under each bay at its model's Fill and only there. The run is cut at each
 		-- bay's ends, so no dry segment reaches under a bay (it would bury the bay's apron) and no bedded one reaches past it (a wet gap).
 		local A = colossal.Approach
@@ -1147,7 +1189,7 @@ do
 					end
 				end
 			end
-			if wet then bedded += 1; fitOk = fitOk and under end
+			if wet and not inArena(boxOf(fill)) then bedded += 1; fitOk = fitOk and under end
 		end
 		print(string.format("  colossal approach: %d fill segments bedded under the causeway bays", bedded))
 		check("with its causeway bays the approach fill beds under each bay at its model's Fill, and the dry fill stops at each bay's ends",
@@ -1289,6 +1331,7 @@ do
 			ws.Terrain:Inside("Landmark_AmberfallBridge", spec.TerrainBox, true)
 			and ws.Terrain:Inside("Landmark_AmberfallMonastery", LL.Landmarks.AmberfallMonastery.TerrainBox, true))
 		local br = ravine:FindFirstChild("Landmark_AmberfallBridge")
+		check("other landmarks stay Atomic (Amberfall Bridge)", br ~= nil and br.ModelStreamingMode == Enum.ModelStreamingMode.Atomic)
 		local gorge = br and br:FindFirstChild("GorgeFx")
 		local monk = LL.Landmarks.AmberfallMonastery -- the monastery shares the ravine, so its seats count in the same pass
 		check("broken bridge: places, writes every terrain seat, and hangs the gorge mist and leaves", br ~= nil

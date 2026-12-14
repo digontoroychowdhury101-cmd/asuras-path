@@ -69,6 +69,38 @@ do
 		glade >= 0.25 and glade <= 0.6 and wood >= 0.5 and wood <= 0.85 and plan < wood - 0.2 and math.abs(far - share(620, 700, false)) < 1e-9)
 end
 
+do
+	local g, term = O.Altars[O.Gateway].Placement, O.startRelief
+	for _, r in { 0, 150, 190, 680, 700 } do
+		check("no start relief at radius " .. r, term(g.X + r, g.Z) == 0)
+	end
+	for _, p in { { -2484.1, -1946.7 }, { -2432.2, -1824.5 }, { -2540, -1606 }, { -2546, -1616 }, { -2667, -1588 } } do
+		check("held start site " .. p[1], term(p[1], p[2]) == 0 and term(p[1] + 40, p[2]) == 0)
+	end
+	local n, sum, squares, peak, slope, centres, moved = 0, 0, 0, 0, 0, 0, 0
+	for dx = -600, 600, 4 do
+		for dz = -600, 600, 4 do
+			local r2 = dx * dx + dz * dz
+			if r2 < 300^2 or r2 > 600^2 then continue end
+			local x, z = g.X + dx, g.Z + dz
+			local y = term(x, z)
+			n += 1
+			sum += y
+			squares += y * y
+			peak = math.max(peak, math.abs(y))
+			slope = math.max(slope, math.sqrt((term(x + 2, z) - y)^2 + (term(x, z + 2) - y)^2) / 2)
+			local _, road = O.sampleAt(x, z)
+			if road == 1 then centres += 1 end
+			if road > 0 and y ~= 0 then moved += 1 end
+		end
+	end
+	local sd = math.sqrt(squares / n - (sum / n)^2)
+	print(string.format("start relief max %.4f, stdev %.4f, slope %.4f, road centres %d", peak, sd, slope, centres))
+	check("start mounds and hollows", peak >= 3 and peak <= 10 and sd >= 1.5)
+	check("start relief slope", slope <= 0.35)
+	check("start roads and banks unchanged", centres > 0 and moved == 0)
+end
+
 -- 1. Deterministic, and heightAt is the first return of sampleAt.
 do
 	local same = true

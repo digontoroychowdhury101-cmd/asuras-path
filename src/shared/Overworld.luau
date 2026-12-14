@@ -1888,6 +1888,48 @@ local function clearingAt(x: number, z: number): number
 	return best
 end
 
+@native
+local function keepWeight(D: any, x: number, z: number): number
+	local ko = 1
+	for _, k in near(D.keepIndex, x, z) do
+		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a) / k.b))
+	end
+	return ko
+end
+
+local startSites = {
+	{ -2484.1, -1946.7 }, { -2432.2, -1824.5 }, { -2540, -1606 }, { -2546, -1616 }, { -2667, -1588 },
+}
+
+@native
+local function startRelief(x: number, z: number, clr: number?, ko: number?): number
+	local g = Overworld.Altars[Overworld.Gateway].Placement
+	local dx, dz = x - g.X, z - g.Z
+	local r2 = dx * dx + dz * dz
+	if r2 <= 190^2 or r2 >= 680^2 then return 0 end
+	local D, road = built or data(), Overworld.TerrainDef.Road
+	local bank = road.Half + road.MaxBlend
+	local r = math.sqrt(r2)
+	local fade = smooth((r - 190) / 110) * smooth((680 - r) / 80)
+	fade *= smooth((segDist(D.lane, x, z) - 150) / 90)
+	for _, sg in near(D.roadCalmIndex, x, z) do
+		fade = math.min(fade, smooth((segDist(sg, x, z) - bank) / 60))
+	end
+	local hills = Overworld.TerrainDef.Hills
+	for _, c in hills.Calm do
+		fade = math.min(fade, smooth((math.sqrt((x - c.X)^2 + (z - c.Z)^2) - c.R) / hills.CalmFade))
+	end
+	if fade == 0 then return 0 end
+	for _, p in startSites do
+		fade = math.min(fade, smooth((math.sqrt((x - p[1])^2 + (z - p[2])^2) - 40) / 60))
+	end
+	local mound = math.noise(dx / 118 + 5.3, dz / 118 - 7.1)
+	local root = math.noise((0.8 * dx + 0.6 * dz) / 28, (0.8 * dz - 0.6 * dx) / 92)
+	return fade * (1 - (clr or clearingAt(x, z))) * (ko or keepWeight(D, x, z))
+		* (10.5 * mound + 2.4 * (0.25 - math.abs(root)))
+end
+Overworld.startRelief = startRelief
+
 -- Relief: Bellwood ridges and
 -- meadow bowls, and the Ashen Stair terraces, spurs and crown. W = softWeights, clr = clearingAt, h = ground so far.
 @native
@@ -1952,11 +1994,8 @@ local function relief(D: any, x: number, z: number, h: number, W: { [string]: nu
 		if n < 0 then n *= 1 - 0.75 * (W.Snowfields or 0) end -- Frostmere rolls upward: its band floor (250) sits just under the border ground
 		e += hillAmp * n * calm * (1 - clr)
 	end
-	local ko = 1
-	for _, k in near(D.keepIndex, x, z) do
-		ko = math.min(ko, smooth((math.sqrt((x - k.x0) ^ 2 + (z - k.z0) ^ 2) - k.a) / k.b))
-	end
-	return e * ko
+	local ko = keepWeight(D, x, z)
+	return e * ko + startRelief(x, z, clr, ko)
 end
 
 -- Ground the Frostmere cirque adds at x, z over h (TerrainDef.Frostmere): scree slopes round Baize's court, open to the west.

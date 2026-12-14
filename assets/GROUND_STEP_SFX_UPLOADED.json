@@ -1,0 +1,83 @@
+{
+ "note": "Ground footsteps (SFX_AUDITIONS.md section 26), creator's yes 12 Dec 2026: one sheet of steps per surface; SfxCues.StepRegions plays one region per step.",
+ "audio": {
+  "StepsDirt": {
+   "cueKey": "StepsDirt",
+   "assetId": "rbxassetid://132823257763618",
+   "operationId": "fcccb60e-e10f-41d9-99a5-d1aae1217769",
+   "source": "auditions/groundsteps/Ground_Dirt_a_sheet.ogg",
+   "sha256": "f7b9819bd878d27444a29dea53561297d0f2ec4b2628158e2729082541399684",
+   "seconds": 6.828,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.622], [0.872, 1.718], [1.968, 2.566], [2.816, 3.528], [3.778, 4.203], [4.453, 5.178], [5.428, 6.159], [6.409, 6.828]]
+  },
+  "StepsGrass": {
+   "cueKey": "StepsGrass",
+   "assetId": "rbxassetid://91863947051296",
+   "operationId": "82184931-f801-498c-9cd3-e155a030a89e",
+   "source": "auditions/groundsteps/Ground_Grass_a_sheet.ogg",
+   "sha256": "758234ea9a85e6f2cbe067deffb5033487f3d8cc386139a688675147446b0989",
+   "seconds": 6.797,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.837], [1.087, 1.471], [1.721, 2.589], [2.839, 3.498], [3.748, 4.596], [4.846, 5.954], [6.204, 6.797]]
+  },
+  "StepsSand": {
+   "cueKey": "StepsSand",
+   "assetId": "rbxassetid://110918551852240",
+   "operationId": "52b09aa8-331c-442e-9693-ea8f6c48e4af",
+   "source": "auditions/groundsteps/Ground_Sand_b_sheet.ogg",
+   "sha256": "f7ec27ae0ff3af73804f4ba03e690550cf00dc8e3f214a3ff94a99a091814a7e",
+   "seconds": 5.189,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.24], [0.49, 0.814], [1.064, 1.45], [1.7, 2.104], [2.354, 2.643], [2.893, 3.384], [3.634, 3.983], [4.233, 4.585], [4.835, 5.189]]
+  },
+  "StepsMud": {
+   "cueKey": "StepsMud",
+   "assetId": "rbxassetid://78703723887820",
+   "operationId": "a65d1a18-4522-454e-9e68-1b9f0eef7332",
+   "source": "auditions/groundsteps/Ground_Mud_a_sheet.ogg",
+   "sha256": "9e00ba4fd3ef4ca242c5b803d9b79e7bedda083b53b10a49fd4f1ef1f63fab4b",
+   "seconds": 5.62,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.358], [0.608, 1.083], [1.333, 1.679], [1.929, 2.328], [2.578, 2.812], [3.062, 3.375], [3.625, 4.227], [4.477, 4.731], [4.981, 5.62]]
+  },
+  "StepsWood": {
+   "cueKey": "StepsWood",
+   "assetId": "rbxassetid://73556740552335",
+   "operationId": "b351567e-bd57-458b-803d-301ebd3d8c25",
+   "source": "auditions/groundsteps/Ground_Wood_a_sheet.ogg",
+   "sha256": "59dd1983c4478631bd343d15bc25170668263d3c235f5faa5a9c6d81bfd7f1f1",
+   "seconds": 6.694,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.407], [0.657, 1.066], [1.316, 1.85], [2.1, 2.701], [2.951, 3.499], [3.749, 4.305], [4.555, 5.116], [5.366, 5.926], [6.176, 6.694]]
+  },
+  "StepsWater": {
+   "cueKey": "StepsWater",
+   "assetId": "rbxassetid://84749956469225",
+   "operationId": "9f9bba22-0931-4685-9f0d-80b86d648249",
+   "source": "auditions/groundsteps/Ground_Water_a_sheet.ogg",
+   "sha256": "cc0b7cc7a2397f2db52fc7607b9a2b1a6e24b2277232b8c10e35e521ba8bea94",
+   "seconds": 8.663,
+   "uploaded": "2026-12-12",
+   "moderationState": "Approved",
+   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "regions": [[0.0, 0.663], [0.913, 1.521], [1.771, 2.422], [2.672, 3.355], [3.605, 4.262], [4.512, 5.215], [5.465, 6.142], [6.392, 6.875], [7.125, 7.834], [8.084, 8.663]]
+  }
+ }
+}
