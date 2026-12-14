@@ -10,6 +10,9 @@ local Assets = require(Shared.Shared.PresentationAssets) :: any
 local Comfort = require(Shared.Shared.EffectsPreference) :: any
 local Surfaces = require(script.Parent.CombatSurfaces)
 local GroundFx = require(script.Parent.GroundFx)
+local Vfx = require(script.Parent.CombatVfx)
+local Names = require(Shared.Shared.CombatCueNames) :: any
+local Weapons = require(Shared.Simulation.WeaponSchema) :: any
 
 local ContactFx = {}
 
@@ -75,6 +78,46 @@ function ContactFx.guard(vfx: any, point: Vector3, direction: Vector3, kind: str
 		end
 	else
 		puff(vfx:burst(point, -direction, SPARK, 12, 34), STEEL, 2)
+	end
+end
+
+-- Registers every contact against the combat cue names (outputs/combat-system-2026-12-07/CUE_NAMES.md), so each takes
+-- the place of the stock effect: Hit_<weapon>_<move> reads by that move's damage type, <Block|GuardBreak|StanceBreak>
+-- _<weapon> by what the blow did to the guard. Returns a stop that unregisters them.
+-- shortcut: player weapons only; enemy definitions keep the stock effect until their strikes' damage types are mapped.
+local MOVE_KINDS = { "Light", "Heavy", "RunningAttack", "WeaponArt" }
+function ContactFx.start(): () -> ()
+	local folder = Instance.new("Folder")
+	folder.Name, folder.Parent = "AsuraContactFx", workspace
+	local vfx = Vfx.new(folder)
+	local registered: { string } = {}
+	local function add(name: string, handler: (any) -> ())
+		Names.register(name, handler)
+		table.insert(registered, name)
+	end
+	for _, id in Weapons.WeaponKeys do
+		local weapon = Weapons.Weapons[id]
+		for _, kind in MOVE_KINDS do
+			local move = weapon and Weapons.moveForKind(weapon, kind)
+			local damageType = move and move.DamageType
+			add("Hit_" .. id .. "_" .. kind, function(c)
+				local excludes = {}
+				if c.Source then table.insert(excludes, c.Source) end
+				if c.Target then table.insert(excludes, c.Target) end
+				ContactFx.wound(vfx, c.Point, c.Direction, damageType, excludes)
+			end)
+		end
+		for _, kind in { "Block", "GuardBreak", "StanceBreak" } do
+			add(kind .. "_" .. id, function(c)
+				ContactFx.guard(vfx, c.Point, c.Direction, kind, c.Target and c.Target.PrimaryPart)
+			end)
+		end
+	end
+	return function()
+		for _, name in registered do
+			if Names.Effects[name] then Names.Effects[name] = nil end
+		end
+		folder:Destroy()
 	end
 end
 

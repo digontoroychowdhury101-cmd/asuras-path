@@ -811,13 +811,16 @@ do
 		blood = function() table.insert(calls, "blood") end }
 	local stub = { AsurasPath = { Shared = {
 		PresentationAssets = { Textures = { Smoke = "rbxassetid://1" } },
-		EffectsPreference = { reduced = function() return reducedNow end } } } }
+		EffectsPreference = { reduced = function() return reducedNow end },
+		CombatCueNames = (function() local N: any = { Effects = {} }; function N.register(n, f) N.Effects[n] = f end; return N end)() },
+		Simulation = { WeaponSchema = Weapons } } }
 	local kicks: { number } = {}
 	local Contact = Scene.load("src/client/Controllers/ContactFx.luau", {
 		game = { GetService = function() return stub end },
-		script = { Parent = { CombatSurfaces = { stain = function() table.insert(calls, "stain") end },
+		workspace = {},
+		script = { Parent = { CombatVfx = { new = function() return vfx end }, CombatSurfaces = { stain = function() table.insert(calls, "stain") end },
 			GroundFx = { kick = function(_, at, strength) table.insert(calls, "kick"); table.insert(kicks, at.Y); table.insert(kicks, strength) end } } },
-		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end }; table.insert(made, e); return e end },
+		Instance = { new = function() local e: any = { Emit = function(_, n) emitted += n end, Destroy = function() end }; table.insert(made, e); return e end },
 	})
 	local function run(kind: string?)
 		table.clear(calls); emitted = 0; table.clear(made)
@@ -851,6 +854,21 @@ do
 		and kicks[1] == 0 and kicks[2] > 2)
 	check("three guarded reads differ", guard("Block") ~= guard("GuardBreak") and guard("GuardBreak") ~= guard("StanceBreak"))
 	check("ContactFx is mapped in the project", fs.readFile("default.project.json"):find('"ContactFx"', 1, true) ~= nil)
+	-- registered against CUE_NAMES.md: every player weapon's four move kinds and three guard reads, and stop clears them
+	local Effects = stub.AsurasPath.Shared.CombatCueNames.Effects
+	local stop = Contact.start()
+	local count = 0
+	for _ in Effects do count += 1 end
+	check("every player weapon registers Hit per move kind and its three guard reads", count == #Weapons.WeaponKeys * 7
+		and Effects.Hit_Jian_Light ~= nil and Effects.Block_Dao ~= nil and Effects.StanceBreak_Unarmed ~= nil)
+	table.clear(calls)
+	Effects.Hit_Jian_Light({ Point = V3.new(0, 3, 0), Direction = V3.new(0, 0, -1) })
+	local jianLight = Weapons.moveForKind(Weapons.Weapons.Jian, "Light")
+	check("a named hit draws the wound of that move's damage type",
+		(table.concat(calls, ",") == "blood,burst6b") == (jianLight.DamageType == "Slash"))
+	stop()
+	check("stop unregisters every named contact", next(Effects) == nil)
+	check("the client bootstrap starts ContactFx", fs.readFile("src/client/Bootstrap.client.luau"):find("ContactFx.start()", 1, true) ~= nil)
 end
 
 print(string.format("vfx cues: %d passed, %d failed (payload shapes; the ring rule on the offline BossEffects scene; no Studio)", passed, failed))
