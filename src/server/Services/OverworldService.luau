@@ -630,9 +630,23 @@ local function generate()
 		boxes[UNDERHALL] = { X0 = o[1] - size[1] / 2, Z0 = o[3] - size[3] / 2, X1 = o[1] + size[1] / 2, Z1 = o[3] + size[3] / 2 }
 	end
 	local order = Terrain.Priority(GLADE_RADIUS, boxes)
-	local plan = Terrain.Plan()
-	total = #plan
 	local gate = Overworld.Altars[Overworld.Gateway].Placement
+	-- QA only, Studio only: Workspace attribute QA_TerrainRadius (studs) builds just the tiles whose centre is that close to the
+	-- gateway altar, so two-client harnesses skip the full build (545 s at 88-100% CPU on 14 Dec). 640 or more keeps Ready("Glade").
+	local qaRadius = game:GetService("RunService"):IsStudio() and Workspace:GetAttribute("QA_TerrainRadius")
+	local keep = if type(qaRadius) == "number" then function(tile: any): boolean
+		return math.sqrt(((tile.X0 + tile.X1) / 2 - gate.X) ^ 2 + ((tile.Z0 + tile.Z1) / 2 - gate.Z) ^ 2) <= qaRadius
+	end else nil
+	local plan = Terrain.Plan()
+	if keep then
+		local kept = {}
+		for _, tile in plan do
+			if keep(tile) then table.insert(kept, tile) end
+		end
+		plan = kept
+		warn(string.format("[Overworld] QA_TerrainRadius %d: building %d tiles only", math.floor(qaRadius), #plan))
+	end
+	total = #plan
 	for id, keys in Terrain.SiteTiles(plan) do
 		siteLeft[id] = #keys
 		sitesLeft += 1
@@ -697,7 +711,7 @@ local function generate()
 			if root and done % 100 == 0 then
 				root:SetAttribute("TilesDone", done)
 			end
-		end, order, focus)
+		end, order, focus, keep)
 	end)
 	if not ok then
 		failed = tostring(problem)

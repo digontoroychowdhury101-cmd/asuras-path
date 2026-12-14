@@ -699,8 +699,15 @@ end
 -- ranks tiles (lowest first) so the caller chooses what is written first; focus() (with order) lists the
 -- { x, z } points the rest should be written around, re-read every REFOCUS_EVERY tiles. Returns stats:
 -- { Tiles, Voxels, Seconds, Yields, TileSeconds = { number } }; times are wall clock and include the slice yields.
-function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number, any) -> ())?, order: ((any) -> number)?, focus: (() -> { { number } })?): any
+function OverworldTerrain.Build(regionIds: { string }?, onTile: ((number, number, any) -> ())?, order: ((any) -> number)?, focus: (() -> { { number } })?, keep: ((any) -> boolean)?): any
 	local tiles = tilesFor(regionIds or Overworld.RegionIds)
+	if keep then -- QA only: OverworldService passes this when a Studio harness asks for a partial build
+		local kept = {}
+		for _, tile in tiles do
+			if keep(tile) then table.insert(kept, tile) end
+		end
+		tiles = kept
+	end
 	if order then
 		for _, tile in tiles do tile.Order = order(tile) end
 		table.sort(tiles, function(a: any, b: any) return a.Order < b.Order end)

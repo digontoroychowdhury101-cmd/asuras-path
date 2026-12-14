@@ -224,7 +224,7 @@ do
 	local BUDGET_S, CALL_MAX = 0.006, 0.0025
 	local state = {}
 	local function voxelsOf(mat) return #mat * #mat[1] * #mat[1][1] end
-	local function run(label, trueCost, frameDtOf, tilesN, withClear)
+	local function run(label, trueCost, frameDtOf, tilesN, withClear, keep)
 		local now, frames, work, calls, worstCall = 0, {}, 0, {}, 0
 		local fdt = frameDtOf
 		local frameN = 0
@@ -274,7 +274,7 @@ do
 				nCalls += #calls
 				onTile(i, n, tile)
 				table.clear(calls)
-			end, rank, nil)
+			end, rank, nil, keep)
 		end)
 		if not ok and not tostring(perr):find("stop") then print("BUILD ERROR", perr) end
 		local compute = os.clock() - t0
@@ -297,6 +297,10 @@ do
 	local solidCount = 0
 	for _, t in a.Order do solidCount += #t.Slabs end
 	check("bounded: every written tile lists its slabs", solidCount >= nTiles)
+	-- QA_TerrainRadius (OverworldService): Build writes only the tiles keep() accepts.
+	local want = { [a.Order[1].Key] = true, [a.Order[3].Key] = true }
+	local k = run("keep", 8e-6, function() return 1 / 60 end, 99, nil, function(tile) return want[tile.Key] == true end)
+	check("keep: Build writes only the kept tiles", #k.Order == 2 and want[k.Order[1].Key] and want[k.Order[2].Key] and k.Order[1].Key ~= k.Order[2].Key)
 	local stateVox = 0
 	check("bounded: the boxes write every solid and water voxel the tile owes", a.Solid > 0)
 	check("bounded: tight boxes, never a whole-slab call (30+ boxes a tile, far under a 16384-voxel slab)", a.Calls / nTiles >= 30)
