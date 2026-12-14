@@ -38,6 +38,7 @@ local Dialogue = require(controllers:WaitForChild("DialogueController", timeout)
 local Wagers = require(controllers:WaitForChild("WagerController", timeout) :: ModuleScript)
 local Mastery = require(controllers:WaitForChild("MasteryEffects", timeout) :: ModuleScript)
 local Prologue = require(controllers:WaitForChild("PrologueController", timeout) :: ModuleScript)
+local Opening = require(controllers:WaitForChild("OpeningController", timeout) :: ModuleScript)
 local EndingScene = require(controllers:WaitForChild("EndingController", timeout) :: ModuleScript)
 local PauseMenu = require(controllers:WaitForChild("PauseMenu", timeout) :: ModuleScript)
 local SakuraHud = require(controllers:WaitForChild("SakuraHud", timeout) :: ModuleScript)
@@ -133,7 +134,8 @@ local foliageWind = FoliageWind.new(weather)
 local shenLake = ShenLake.new(camera) -- Shen's lake trial: the crack, the gathering wind, the storm he waits in (win-106)
 local devices = DeviceLayout.new(ui, input, { input.TouchGui, dialogue.View.Gui },
 	{ Window = spells.Panel.Window, Hint = spells.Panel.Hint }, pause)
-ui.OnPrologue = function() task.spawn(Prologue.Play, ui, input, camera, true) end -- Respite: replay opening
+ui.OnPrologue = function() if Opening.on() then task.spawn(Opening.request, "Replay") else task.spawn(Prologue.Play, ui, input, camera, true) end end -- Respite: replay opening
+Opening.Start(ui, camera)
 -- Respite: appearance. The customisation screen previews and saves through LookIntent. It loads on
 -- first use, so a place missing the screen, its rules or its remote boots normally and still gets
 -- the first-run screen here.
@@ -296,6 +298,8 @@ task.spawn(function()
 	else
 		task.delay(0.4, TitleScreen.release, cover, 0.2)
 	end
+	ui.OpeningNext = Opening.on() -- the new opening follows the cards, so they skip their handoff banner
 	Prologue.Play(ui, input, camera)
+	if ui.OpeningNext then Opening.request("Begin") end -- the server runs it only for a newcomer who has not seen it
 end)
 print("[Asura's Path] Client ready: camlock, game feel, Souls HUD and Colosseum online.")

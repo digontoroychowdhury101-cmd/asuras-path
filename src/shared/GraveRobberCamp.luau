@@ -239,10 +239,10 @@ Camp.Page = table.freeze({ Width = 470, Height = 400, Pad = 14, TitleHeight = 26
 -- The page's lines as one block (the title is shown above it).
 -- The diggers' idle dig (GraveRobberCampService.dig): while a camp digger stands unengaged at its pit, the server
 -- plays Clip on it with a spade in its right hand (Haft and Blade, in RightHand space) and its blade hidden. The
--- clip's "Dig" marker names the Blade part, so Footsteps.dig throws the earth there. Clip stays "" until the
--- creator approves the upload (assets/animations/grave_robbers/GraveRobberDigger_Dig.rbxmx); until then no one digs.
+-- clip's "Dig" marker names the Blade part, so Footsteps.dig throws the earth there. Clip is
+-- assets/animations/grave_robbers/GraveRobberDigger_Dig.rbxmx as uploaded; with Clip "" no one digs.
 Camp.Dig = table.freeze({
-	Clip = "",
+	Clip = "rbxassetid://91195697744724", -- uploaded 14 Dec (creator yes 16:40)
 	Modes = table.freeze({ Idle = true, Patrol = true }), -- AIService modes with no player engaged
 	MaxSpeed = 1, -- studs/s: a foe walking home is not digging
 	Attribute = "AsuraAnimationPlaying", -- FighterAnimations leaves a model alone while this is set

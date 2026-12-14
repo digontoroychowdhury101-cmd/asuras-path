@@ -37,7 +37,7 @@ TILES = {
 }
 # sRGB base, metalness, roughness. Blackened iron, yellowed bone, folded steel with dark bell-bronze layers (no green: creator, 8 Dec).
 FINISHES = {
-    "Bone": ((146, 130, 100), 0.0, 0.62), "Damascus": ((88, 90, 94), 0.92, 0.34), "Iron": ((44, 42, 42), 0.80, 0.56),
+    "Bone": ((150, 124, 80), 0.0, 0.62), "Damascus": ((88, 90, 94), 0.92, 0.34), "Iron": ((44, 42, 42), 0.80, 0.56),
     "SteelEdge": ((200, 202, 204), 0.95, 0.20), "Onyx": ((20, 17, 24), 0.25, 0.12), "Leather": ((50, 33, 26), 0.0, 0.72),
     "Rune": ((150, 12, 30), 0.0, 0.50), "Strap": ((36, 34, 36), 0.85, 0.46),
 }
@@ -45,7 +45,7 @@ jian.TILES = TILES
 
 HALF = 4.25
 Y0, L = -3.55, 6.0  # the bone haft runs y -3.55..2.45; its S-curve is one full sine wave over that span
-KNUCKLES = (-2.15, 1.45)  # where two bones meet, mid-segment
+KNUCKLES = (-2.45, -1.30, 1.10, 1.95)  # where two bones meet; round 3: four knobby joints, as the reference shows
 
 
 def cx(y):
@@ -65,7 +65,7 @@ def band(part, y, r, tile, h=0.03, sides=20):
 def bone_r(y):
     r = 0.100
     for k in KNUCKLES:
-        r += 0.042 * math.exp(-((y - k) / 0.09) ** 2) - 0.010 * (math.exp(-((y - k - 0.17) / 0.06) ** 2) + math.exp(-((y - k + 0.17) / 0.06) ** 2))
+        r += 0.066 * math.exp(-((y - k) / 0.11) ** 2) - 0.014 * (math.exp(-((y - k - 0.21) / 0.07) ** 2) + math.exp(-((y - k + 0.21) / 0.07) ** 2))
     for end in (-3.45, 2.40, -0.80, 0.40):  # bone flares into each iron fitting
         r += 0.020 * math.exp(-((y - end) / 0.10) ** 2)
     return r
@@ -87,7 +87,7 @@ def ribbon(part, y0, y1, turns, phase, width, lift, tile, steps, r_of):
     part.rings(secs, tile, smooth=False)
 
 
-def gem(part, centre, radial, size, height, tile="Onyx"):
+def gem(part, centre, radial, size, height, tile="Onyx", long=1.0):
     """A dark faceted stud set into the bone: square base on the surface, a point `height` out."""
     radial = Vector(radial).normalized()
     u = Vector((0, 1, 0))
@@ -95,7 +95,7 @@ def gem(part, centre, radial, size, height, tile="Onyx"):
     c = Vector(centre)
 
     def sq(o, s):
-        return [tuple(o + (u * math.cos(k * math.pi / 2) + v * math.sin(k * math.pi / 2)) * s) for k in range(4)]
+        return [tuple(o + (u * long * math.cos(k * math.pi / 2) + v * math.sin(k * math.pi / 2)) * s) for k in range(4)]
     part.rings([sq(c - radial * 0.01, size * 0.9), sq(c + radial * height * 0.35, size), sq(c + radial * height, size * 0.05)], tile, smooth=False)
 
 
@@ -136,15 +136,15 @@ def blade_frame(spine, t, side, n=400):
 BEVEL = 0.30  # the honed bevel's share of the blade's width
 
 
-def blade(part, spine, width, thick, side, n):
+def blade(part, spine, width, thick, side, n, notch=lambda t: 0.0):
     """Wedge section: spine flat, two Damascus faces, two honed bevels meeting at the edge."""
     secs = []
     z = Vector((0, 0, 1))
     for i in range(n):
         t = i / (n - 1)
-        p = spine(t)
         _, inward = blade_frame(spine, t, side)
-        w, h = width(t), thick(t)
+        p = spine(t) + inward * notch(t)
+        w, h = width(t) - notch(t), thick(t)
         m, e = p + inward * w * (1 - BEVEL), p + inward * w
         secs.append([tuple(p + z * h), tuple(m + z * h * 0.55), tuple(e), tuple(m - z * h * 0.55), tuple(p - z * h)])
     strip(part, secs, ["Damascus", "SteelEdge", "SteelEdge", "Damascus", "Strap"], "Iron")
@@ -167,6 +167,22 @@ GLYPHS = [
     [((-.35, -.4), (.35, -.4)), ((0, -.4), (0, .5)), ((-.3, .2), (.3, .2))],
     [((-.3, -.5), (-.3, .3)), ((-.3, .3), (.3, .5)), ((.3, .5), (.3, -.3)), ((.3, -.3), (-.3, -.5))],
 ]
+
+
+def rails(part, spine, width, thick, side, across, half, t0, t1, n=70):
+    """Round 3: two raised iron lines on each face, `half` either side of the rune band, the reference's engraved spine band."""
+    for zsign in (1, -1):
+        for off in (-half, half):
+            secs = []
+            for t in np.linspace(t0, t1, n):
+                d, inward = blade_frame(spine, t, side)
+                p0, w, h = spine(t), width(t), thick(t)
+                a = across * w + off * (1 - 0.45 * t)
+                lo, hi = zsign * (face_z(a, w, h) - 0.004), zsign * (face_z(a, w, h) + 0.008)
+                c, e = p0 + inward * a, inward * 0.012
+                secs.append([tuple(c + e + Vector((0, 0, lo))), tuple(c - e + Vector((0, 0, lo))),
+                             tuple(c - e + Vector((0, 0, hi))), tuple(c + e + Vector((0, 0, hi)))])
+            part.rings(secs, "Iron", smooth=False)
 
 
 def runes(part, spine, width, thick, side, ts, across, size):
@@ -203,11 +219,19 @@ BEARD = bezier((-0.12, 3.70, 0), (-1.05, 4.00, 0), (-1.42, 2.90, 0))  # the back
 
 def main_width(t):
     # narrow where it leaves the collar (clear of the ribs), full width a fifth of the way out, then the long taper
-    w = 0.012 + 0.80 * (1 - t) ** 0.85 * (0.40 + 0.60 * min(1, t / 0.2)) * (1 + 0.25 * math.sin(math.pi * min(1, t * 1.6)))
+    # round 3: 1.25x broader and full width by t 0.12, the reference's heavy crescent (round 2 read as a slender sickle)
+    w = 0.012 + 1.00 * (1 - t) ** 0.85 * (0.33 + 0.67 * min(1, t / 0.12)) * (1 + 0.25 * math.sin(math.pi * min(1, t * 1.6)))
     if 0.05 < t < 0.27:  # the serrated inner beard near the collar: seven teeth
         f = ((t - 0.05) / 0.22 * 7) % 1
         w -= 0.07 * (1 - f) ** 1.5
     return w
+
+
+def main_notch(t):
+    """Round 3: the reference's stepped notch in the spine, about 38% out: a sheer step down, then a slope back up."""
+    if 0.34 < t < 0.44:
+        return 0.06 * min(1, (t - 0.34) / 0.008) * (1 - (t - 0.34) / 0.10)
+    return 0.0
 
 
 def main_thick(t):
@@ -215,7 +239,7 @@ def main_thick(t):
 
 
 def beard_width(t):
-    return 0.010 + 0.46 * (1 - t) ** 0.9 * (0.55 + 0.45 * min(1, t / 0.3))
+    return 0.010 + 0.70 * (1 - t) ** 0.9 * (0.75 + 0.25 * min(1, t / 0.25))  # round 3: ~0.55 deep at the root, an axe-like counter-blade
 
 
 def beard_thick(t):
@@ -228,25 +252,35 @@ def build():
     haft.rings([ring(y, bone_r(y), 20, 0, 0.05) for y in ys], "Bone")
     # Leather grip over the middle of the bone, between two iron bands.
     haft.rings([ring(y, 0.112, 20) for y in (-0.80, 0.40)], "Leather")
-    ribbon(haft, -0.78, 0.38, 11, 0.0, 0.052, 0.016, "Leather", 360, lambda y: 0.112)
+    for turns, lift in ((4.5, 0.014), (-4.5, 0.024)):  # round 3: two crossed diagonal wraps (round 2 read as horizontal ribbing)
+        ribbon(haft, -0.78, 0.38, turns, 0.0, 0.075, lift, "Leather", 180, lambda y: 0.112)
     for y in (-0.82, 0.42):
         band(haft, y, 0.128, "Iron", 0.04)
     # Two blackened iron straps wind the bone above and below the grip.
     for y0, y1 in ((-3.40, -0.86), (0.46, 2.40)):
         for ph in (0.0, math.pi):
-            ribbon(haft, y0, y1, 2.25, ph, 0.050, 0.020, "Strap", 220, bone_r)
-    # Dark studs set round each knuckle.
+            ribbon(haft, y0, y1, 2.25, ph, 0.080, 0.032, "Strap", 190, bone_r)
+    # Black diamond studs: four round each knuckle, and a pair set between the straps in each bone (round 3, the reference's gems).
     for k in KNUCKLES:
         for a in (math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4):
             rad = (math.cos(a), 0, math.sin(a))
             r = bone_r(k)
-            gem(haft, (cx(k) + rad[0] * r, k, rad[2] * r), rad, 0.034, 0.060)
+            gem(haft, (cx(k) + rad[0] * r, k, rad[2] * r), rad, 0.046, 0.085)
+    for y in (-3.05, -1.85, -1.10, 0.75, 1.55, 2.25):
+        for a in (math.pi / 2 + 0.6 * y, 3 * math.pi / 2 + 0.6 * y):
+            rad = (math.cos(a), 0, math.sin(a))
+            r = bone_r(y)
+            gem(haft, (cx(y) + rad[0] * r, y, rad[2] * r), rad, 0.040, 0.060, long=3.0)  # long diamonds, as the reference
 
     pommel = jian.Part("PommelSpike")
-    pommel.rings([ring(y, r, 16) for y, r in ((-3.40, 0.116), (-3.47, 0.134), (-3.58, 0.130), (-3.64, 0.110), (-3.70, 0.088))], "Iron")
-    band(pommel, -3.47, 0.142, "Strap", 0.025, 16)
-    pommel.rings([[(r * math.cos(a), y, r * math.sin(a)) for a in (k * math.pi / 2 + math.pi / 4 for k in range(4))]
-                  for y, r in ((-3.70, 0.090), (-3.86, 0.104), (-4.02, 0.064), (-4.25, 0.003))], "Iron", smooth=False)
+    # Round 3: a long eight-sided ferrule sleeved over the bone, then a flanged spearhead flat to the blade's plane.
+    pommel.rings([ring(y, r, 8, math.pi / 8) for y, r in ((-3.18, 0.118), (-3.24, 0.140), (-3.42, 0.132), (-3.50, 0.150),
+                                                           (-3.60, 0.146), (-3.68, 0.120), (-3.72, 0.092))], "Iron", smooth=False)
+    for y in (-3.27, -3.55):
+        band(pommel, y, 0.158, "Strap", 0.028, 16)
+    pommel.rings([[(rx * math.cos(a), y, rz * math.sin(a)) for a in (k * math.pi / 2 for k in range(4))]
+                  for y, rx, rz in ((-3.72, 0.090, 0.090), (-3.80, 0.200, 0.085), (-3.92, 0.215, 0.070), (-4.06, 0.120, 0.050),
+                                    (-4.25, 0.004, 0.003))], "Iron", smooth=False)
     for k in range(4):  # four swept-back barbs: the butt can thrust and hook
         a = k * math.pi / 2
         dvec = Vector((math.cos(a), 0, math.sin(a)))
@@ -270,9 +304,20 @@ def build():
                 phi = 0.80 * math.pi * f
                 pts.append((sgn * R * math.sin(phi), yb - 0.10 * f * f, -R * math.cos(phi)))
                 rad.append((0.036 * (1 - 0.5 * f), 0.026 * (1 - 0.5 * f)))
-            gw.sweep(collar, pts, rad, "Iron", 6, 0, up=(0, 1, 0))
+            gw.sweep(collar, pts, rad, "Bone", 6, 0, up=(0, 1, 0))  # round 3: bone, not iron, as the reference's ribcage
     spine_pts = [(0, y, -0.205) for y in np.linspace(2.42, 2.94, 13)]
-    gw.sweep(collar, spine_pts, [(0.045, 0.045) if k % 2 else (0.032, 0.032) for k in range(13)], "Iron", 8, 0, up=(0, 0, 1))
+    gw.sweep(collar, spine_pts, [(0.045, 0.045) if k % 2 else (0.032, 0.032) for k in range(13)], "Bone", 8, 0, up=(0, 0, 1))
+    gw.sweep(collar, [(0, y, 0.235 - 0.05 * (2.88 - y)) for y in np.linspace(2.88, 2.40, 8)], [(0.040, 0.020)] * 8, "Bone", 6, 0,
+             up=(0, 0, 1))  # the sternum, closing the cage in front
+    # Round 3: the reference's spiked iron hoop, flat to the blade's plane, framing the skull and ribcage; thorns radiate from it,
+    # none where the blade (upper right), the hook (upper left) or the haft (bottom) meet it.
+    HC, HR = Vector((0, 2.96, -0.02)), 0.62
+    hoop = [tuple(HC + Vector((HR * math.cos(a), HR * math.sin(a), 0))) for a in np.linspace(0, math.tau, 49)]
+    gw.sweep(collar, hoop, [(0.036, 0.030)] * 49, "Iron", 6, 0, up=(0, 0, 1))
+    for n, a in enumerate(np.radians([0, 345, 325, 305, 235, 215, 195, 180, 160, 120, 100])):
+        rad = Vector((math.cos(a), math.sin(a), 0.25 * (-1) ** n))
+        base = HC + Vector((math.cos(a), math.sin(a), 0)) * HR
+        cone(collar, tuple(base), tuple(base + rad.normalized() * (0.20 if n % 2 else 0.15)), 0.030, up=(0, 0, 1))
     # Round 2: a caged housing instead of a bare post. Eight iron ribs bow out round the socket between the bands,
     # riveted at both ends; none at +X or -X, where the blade and the hook enter.
     for k in range(8):
@@ -295,15 +340,21 @@ def build():
         fs = np.linspace(0, 1, 10)
         gw.sweep(collar, [tuple(base + Vector((sgn * 0.12 * f, 0.36 * f * f + 0.08 * f, -0.18 * f))) for f in fs],
                  [(0.045 * (1 - f) + 0.003, 0.040 * (1 - f) + 0.003) for f in fs], "Iron", 6, 0, up=(0, 1, 0))
+    # Round 3: the skull bound into the head by two crossed riveted straps, crown to jaw-hinge and across the brow.
+    _, spts = skull_points()
+    sc = sum(spts, Vector()) / len(spts)
+    skull_strap(collar, ((0, 0, 1), (0, 1, 0)), sc, 0.25, math.pi / 2 + 0.9)       # over the crown, front to back
+    skull_strap(collar, ((1, 0, 0), (0, 0, 1)), sc + Vector((0, 0.10, 0)), 0.15, math.pi - 0.15)  # round the brow
     # Iron clamps where the blade and the hook enter the collar.
     gw.sweep(collar, [(0.10, 3.60, 0), (0.55, 3.69, 0)], [(0.17, 0.11), (0.14, 0.10)], "Strap", 6, math.pi / 4, up=(0, 1, 0))
     gw.sweep(collar, [(-0.10, 3.58, 0), (-0.38, 3.62, 0)], [(0.14, 0.095), (0.12, 0.09)], "Strap", 6, math.pi / 4, up=(0, 1, 0))
 
     blades = jian.Part("Blade")
-    blade(blades, MAIN, main_width, main_thick, +1, 260)
+    blade(blades, MAIN, main_width, main_thick, +1, 260, main_notch)
     blade(blades, BEARD, beard_width, beard_thick, -1, 90)
+    rails(blades, MAIN, main_width, main_thick, +1, 0.24, 0.125, 0.14, 0.86)
     glyphs = jian.Part("Runes")
-    runes(glyphs, MAIN, main_width, main_thick, +1, np.linspace(0.20, 0.80, 10), 0.24, 0.14)
+    runes(glyphs, MAIN, main_width, main_thick, +1, np.linspace(0.19, 0.81, 12), 0.24, 0.17)
     runes(glyphs, BEARD, beard_width, beard_thick, -1, (0.22, 0.42), 0.28, 0.14)
     return [haft, pommel, collar, blades, glyphs]
 
@@ -391,18 +442,42 @@ def rune_glow(mat):
 
 # ---------------------------------------------------------------- the skull (CC0 scan, already reduced and baked for Frostmere)
 SKULL_H = 0.54  # round 1: 0.40 read as a trinket beside the collar
+SKULL_TINT = (0.62, 0.55, 0.46)  # round 3: ash-dark bone (bright ivory read as a sticker); in Roblox, SurfaceAppearance.Color
+SKULL_OFFSET_Y = 2.90
 
 
-def skull(collection):
+def skull_points():
     src = ROOT / "assets/source/overworld/frostmere"
     data = json.loads((src / "parts/oss_skull.json").read_text())["variants"]["Skull"]
     # Its frame: base on z 0, cranium 1 tall, face toward -Y. Ours: up is +Y (the haft), face toward +Z.
     rot = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))
     pts = [rot @ (Vector(v) * SKULL_H) for v in data["verts"]]
     back = min(p.z for p in pts)
-    offset = Vector((0, 2.90, 0.10 - back))  # its back sits into the socket's front, its crown under the blade clamp
+    offset = Vector((0, SKULL_OFFSET_Y, 0.10 - back))  # its back sits into the socket's front, its crown under the blade clamp
+    return data, [p + offset for p in pts]
+
+
+def skull_strap(part, plane, centre, a0, a1, n=17):
+    """An iron strap hugging the cranium: in `plane` (axes u, v) round `centre`, at each angle the farthest skull point, pushed out."""
+    _, pts = skull_points()
+    u, v = (Vector(a) for a in plane)
+    normal = u.cross(v)
+    near = [p for p in pts if abs((p - centre).dot(normal)) < 0.025]
+    path = []
+    for a in np.linspace(a0, a1, n):
+        d = u * math.cos(a) + v * math.sin(a)
+        r = max(((p - centre).dot(d) for p in near if (p - centre).normalized().dot(d) > 0.97), default=0.2)
+        path.append(tuple(centre + d * (r + 0.014)))
+    gw.sweep(part, path, [(0.050, 0.012)] * n, "Strap", 4, math.pi / 4, up=tuple(normal))
+    for q in (path[0], path[n // 2], path[-1]):
+        gem(part, q, tuple(Vector(q) - centre), 0.022, 0.026, "Iron")
+
+
+def skull(collection):
+    src = ROOT / "assets/source/overworld/frostmere"
+    data, pts = skull_points()
     mesh = bpy.data.meshes.new(f"SM_{WHICH}_Skull")
-    mesh.from_pydata([tuple(p + offset) for p in pts], [], data["tris"])
+    mesh.from_pydata([tuple(p) for p in pts], [], data["tris"])
     uv = mesh.uv_layers.new(name="FinishAtlas")
     for poly, coords in zip(mesh.polygons, data["uvs"], strict=True):
         poly.use_smooth = True
@@ -412,6 +487,15 @@ def skull(collection):
     maps = src / "maps"
     mat = textured(f"{WHICH}_Skull", {"Color": maps / "Oss_SkullJaw_Color.png", "Normal": maps / "Oss_SkullJaw_Normal.png",
                                        "Roughness": maps / "Oss_SkullJaw_Roughness.png"}, "FinishAtlas")
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    tex = bsdf.inputs["Base Color"].links[0].from_node
+    mul = nodes.new("ShaderNodeMix")
+    mul.data_type, mul.blend_type = "RGBA", "MULTIPLY"
+    mul.inputs["Factor"].default_value = 1.0
+    mul.inputs["B"].default_value = (*SKULL_TINT, 1)
+    links.new(tex.outputs["Color"], mul.inputs["A"])
+    links.new(mul.outputs["Result"], bsdf.inputs["Base Color"])
     obj = bpy.data.objects.new("Skull", mesh)
     obj.data.materials.append(mat)
     collection.objects.link(obj)
@@ -498,6 +582,7 @@ def main():
         "head_mass_share": round(head, 3), "centre_of_mass_gltf": gltf(com), "com_from_rear_hand": round((com - grip).length, 3),
         "parts_triangles": {o.name: len(o.data.loop_triangles) for o in objs}, "texture_dimensions": [SIDE, SIDE],
         "maps": "Maps/MidnightScythe_Color|MetalRough|Normal.png; Skull: frostmere/maps/Oss_SkullJaw_*.png",
+        "skull_tint": [round(c * 255) for c in SKULL_TINT],
         "source": "Original procedural geometry and maps (tools/blender/signature/midnight_scythe.py); skull CC0 (assets/CREDITS.md)",
         "blender": bpy.app.version_string,
     }

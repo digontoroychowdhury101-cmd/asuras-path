@@ -27,13 +27,13 @@ local function start()
 	local o, f = Kit.stage()
 	local folder = Instance.new("Folder")
 	folder.Name = "AsuraAbbotFlashback"
-	-- Stand the ghosts on whatever is at the toe (stair or causeway), else at the water line.
+	-- Stand the ghosts on whatever is at the toe (stair or causeway), never below the water line.
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
 	params.IgnoreWater = true
 	local hit = Workspace:Raycast(Vector3.new(o.X, o.Y + 25, o.Z), Vector3.new(0, -50, 0), params)
-	local origin = Vector3.new(o.X, if hit then hit.Position.Y else o.Y, o.Z)
+	local origin = Vector3.new(o.X, math.max(if hit then hit.Position.Y else o.Y, o.Y), o.Z)
 	local frame = CFrame.lookAt(origin, origin + Vector3.new(f.X, 0, f.Z))
 	local parts: { Part } = {}
 	for _, r in Kit.Rows do

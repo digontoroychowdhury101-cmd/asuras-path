@@ -37,13 +37,22 @@ while time.time() - t0 < 420:
     time.sleep(3)
 note("ready", s + " " + load())
 time.sleep(6)
-# Stand at the stair toe, facing the lake: the stage origin, streamed in first.
+# Stand on the dry stair 16 studs above the toe, facing down over the stage to the lake (the toe itself sits at the water
+# line while the lake is Dormant, where recovery returns a player to the last altar). Then check where the player is.
 note("place", luau("Server", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local o, f = K.stage(); local pl = game:GetService("Players"):GetPlayers()[1]
-pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(o.X, o.Y, o.Z), 8)
-local at = Vector3.new(o.X - f.X * 4, o.Y + 4, o.Z - f.Z * 4)
-pl.Character:PivotTo(CFrame.lookAt(at, at + Vector3.new(f.X, 0, f.Z)))
-return string.format("stage %.0f,%.1f,%.0f bosses %s", o.X, o.Y, o.Z, tostring(pl:GetAttribute("AsuraBosses")))'''))
+local x, z = o.X - f.X * 16, o.Z - f.Z * 16
+pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(x, o.Y, z), 8)
+local p = RaycastParams.new(); p.FilterType = Enum.RaycastFilterType.Exclude; p.FilterDescendantsInstances = { pl.Character }; p.IgnoreWater = true
+local h = workspace:Raycast(Vector3.new(x, o.Y + 80, z), Vector3.new(0, -100, 0), p)
+local y = math.max(h and h.Position.Y or o.Y, o.Y) + 3
+pl.Character:PivotTo(CFrame.lookAt(Vector3.new(x, y, z), Vector3.new(o.X, y, o.Z)))
+return string.format("stage %.0f,%.1f,%.0f stair ground %s %s", o.X, o.Y, o.Z, h and string.format("%.1f", h.Position.Y) or "none", h and h.Instance:GetFullName() or "")'''))
+time.sleep(3)
+WHERE = '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
+local o = K.stage(); local r = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
+return string.format("root %.0f,%.1f,%.0f, %.0f studs from the stage", r.X, r.Y, r.Z, (Vector3.new(o.X, o.Y, o.Z) - r).Magnitude)'''
+note("where", luau("Client", WHERE))
 time.sleep(4)
 FRAMES = '''local R = game:GetService("RunService"); local n, worst, t0 = 0, 0, os.clock(); local last = t0
 local c = R.RenderStepped:Connect(function() local now = os.clock(); worst = math.max(worst, now - last); last = now; n += 1 end)
@@ -56,9 +65,18 @@ note("camera", luau("Client", '''local K = require(game:GetService("ReplicatedSt
 local o, f = K.stage(); local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable
 local at = Vector3.new(o.X, o.Y, o.Z); cam.CFrame = CFrame.lookAt(at + Vector3.new(f.X * 18, 6, f.Z * 18), at + Vector3.new(0, 2.5, 0))
 return "camera set"'''))
+HIDE = '''local n = 0
+for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+	if d:IsA("TextLabel") and string.find(string.upper(d.Text), "WHAT DEATH TAKES", 1, true) then
+		local f = d:FindFirstAncestorWhichIsA("Frame"); if f then f.Visible = false; n += 1 end
+	end
+end
+return "hid " .. n .. " tutorial panels (take only)"'''
+note("hide", luau("Client", HIDE))
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
 note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))
 time.sleep(1)
+note("where2", luau("Client", WHERE))
 note("scene", luau("Client", '''local f = workspace:FindFirstChild("AsuraAbbotFlashback"); if not f then return "NO SCENE" end
 local bell = f:FindFirstChild("BellPostL"); return string.format("parts %d | post y %.1f", #f:GetChildren(), bell and bell.Position.Y or -1)'''))
 note("fps_scene", luau("Client", FRAMES.replace("__S__", "27")) + " | " + load())

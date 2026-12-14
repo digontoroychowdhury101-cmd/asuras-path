@@ -64,6 +64,14 @@ local pts = {}
 for _, b in a:GetChildren() do if b:IsA("Beam") and b.Enabled then table.insert(pts, b.Attachment1.WorldPosition) end end
 if #pts == 0 then return "no points" end
 local target = pts[math.min(#pts, 12)]; h:MoveTo(target); return string.format("walk to %.0f,%.0f", target.X, target.Z)'''
+HIDE = '''local n = 0
+for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
+	if d:IsA("TextLabel") and string.find(string.upper(d.Text), "WHAT DEATH TAKES", 1, true) then
+		local f = d:FindFirstAncestorWhichIsA("Frame"); if f then f.Visible = false; n += 1 end
+	end
+end
+return "hid " .. n .. " tutorial panels (take only)"'''
+note("hide", luau("Client", HIDE))
 subprocess.run(FOCUS)
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
 for k in range(4):

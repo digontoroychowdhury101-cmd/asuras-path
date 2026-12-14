@@ -91,6 +91,20 @@ end
 check("drawn points are about Step studs apart", spaced)
 check("drawn points sit on the ground, Lift above it", grounded)
 check("walked distance left matches the route", math.abs(left - walked) < 1)
+-- agy (14 Dec) read the raw polyline's corners as a debug nav line: the drawn thread turns gently between points (raw sampling bent 21 degrees here, smoothed 10).
+local function sharpest(list)
+	local worst = 0
+	for i = 3, #list do
+		local u, v = list[i - 1] - list[i - 2], list[i] - list[i - 1]
+		u, v = Vector3.new(u.X, 0, u.Z), Vector3.new(v.X, 0, v.Z)
+		if u.Magnitude > 0.5 and v.Magnitude > 0.5 then
+			worst = math.max(worst, math.deg(math.acos(math.clamp(u.Unit:Dot(v.Unit), -1, 1))))
+		end
+	end
+	return worst
+end
+local turn = math.max(sharpest(pts), sharpest((Fate.sample(far))))
+check("no drawn bend sharper than 15 degrees (" .. math.floor(turn) .. ")", turn <= 15)
 check("full strength far from the goal", Fate.strength(1000, false) == 1)
 check("thin in a fight", Fate.strength(1000, true) <= 0.25)
 check("gone at the goal", Fate.strength(20, false) == 0)

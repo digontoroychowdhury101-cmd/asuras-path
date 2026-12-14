@@ -623,16 +623,22 @@ def c_orbit(t):
     flutter, flares to brake at the last moment and lands the strike on all fours, then holds his heading through the
     2.5 s recovery (row 17), heaving."""
     P = Pose()
-    f = math.sin(GLIDE_W * t)
-    # the dive beats with the wings swept (creator, 11 Dec: never still in the air): +-32, 1.5 beats ending level at 1.85 as the flare takes over; +-22 swung Wing1 only 19 deg, too small to read, and +-40 every 0.5 s stepped 17 a frame (12 Dec)
-    e = kv(t, [(0, 6), (0.6, 34), (1.0, 12, "i"), (1.9, 10), (2.25, 60, "io"), (2.5, 58), (3.5, 55)]) + 32 * math.sin(TAU * (t - 1.0) / (0.85 / 1.5)) * seg(t, 1.0, 1.15) * (1 - seg(t, 1.8, 1.95))
+    # the wings beat from the launch to the flare (creator, 11 Dec: "always flapping if he is midair"; w36, 14 Dec: a swept
+    # +-32 wobble with no fold read as held in game): one stroke over the pitch-over, then two quick, shallow, half-folded dive
+    # strokes, each upstroke folding the elbow and the hand trailing; the phase tops out at 1.0 and 1.9, so each change of
+    # pace and the flare start from a still top
+    phi = TAU * kv(t, [(0, 0), (1.0, 1.25, "l"), (1.9, 3.25, "l")])
+    amp = kv(t, [(0, 26), (0.9, 26), (1.1, 22), (1.9, 22)]) * (1 - seg(t, 1.74, 1.96))
+    up, down = max(0.0, math.cos(phi)) * amp / 22, max(0.0, -math.cos(phi)) * amp / 22
+    e = kv(t, [(0, 8), (0.6, 18), (1.0, 12, "i"), (1.9, 12), (2.25, 60, "io"), (2.5, 58), (3.5, 55)]) + amp * math.sin(phi)
     dive = seg(t, 0.9, 1.15) * (1 - seg(t, 1.8, 1.95))  # the flare starts at 1.9: from 2.05 it stepped 17 deg a frame (11 Dec)
     held = seg(t, 2.6, 2.8)  # the recovery heave: the grounded wings breathe with it
     e += 4 * math.sin(TAU * (t - 2.3) / 1.25 - 0.6) * held * (1 - seg(t, 4.3, 4.8))
-    wings(P, e, e_r=e + 6 * dive * math.sin(TAU * t / 1.4), spread=kv(t, [(0, -55), (0.6, -32), (1.0, -18), (1.9, -18), (2.22, -50, "io"), (2.6, -50), (3.6, -25)]),
-          elbow=kv(t, [(0, -28), (0.6, -14), (1.0, -4), (1.9, -4), (2.22, -25, "io"), (2.6, -25), (3.6, -10)]),
-          tip=kv(t, [(0, 0), (0.6, 10), (1.0, 0), (2.05, 0), (2.25, 12), (3.6, 0)]) + 2 * math.sin(GLIDE_W * t - 1) * seg(t, 1.0, 1.2) * (1 - seg(t, 1.9, 2.05)),
-          droop=kv(t, [(0, 0), (2.6, 0), (3.6, 15)]), tipz=kv(t, [(0, -12), (1.0, -4), (2.05, -4), (2.22, -10), (3.6, -4)]))
+    wings(P, e, e_r=e + 6 * dive * math.sin(TAU * t / 1.4),
+          spread=kv(t, [(0, -50), (0.6, -36), (1.0, -26), (1.9, -26), (2.22, -50, "io"), (2.6, -50), (3.6, -25)]) + 12 * up - 6 * down,
+          elbow=kv(t, [(0, -26), (0.6, -16), (1.0, -10), (1.9, -10), (2.22, -25, "io"), (2.6, -25), (3.6, -10)]) + 18 * up,
+          tip=kv(t, [(0, 0), (0.6, 6), (1.0, 0), (2.05, 0), (2.25, 12), (3.6, 0)]) + 0.8 * amp * math.sin(phi - 0.9),
+          droop=kv(t, [(0, 0), (2.6, 0), (3.6, 15)]) - 5 * down, tipz=kv(t, [(0, -12), (1.0, -6), (2.05, -6), (2.22, -10), (3.6, -4)]) + 14 * up)
     heave = math.sin(TAU * (t - 2.3) / 1.25) * seg(t, 2.6, 3.0) * (1 - seg(t, 4.2, 4.8))
     # the recovery heaves with his whole chest: Root and Spine3 alone at 1.5 deg read as a held pose for 2.2 s (w29s, 11 Dec)
     P.add("Root", (kv(t, [(0, 8), (0.6, -6), (1.0, 28, "i"), (1.75, 22), (2.12, -8, "io"), (2.3, 2), (2.6, 0)]) - 2.5 * heave, 0, 0))
@@ -885,7 +891,7 @@ def clip_specs():
         "AzureTail": spec(c_azuretail, 2.4, False, "Action", [1.15]),
         "DescendingThunder": spec(c_thunder, 4.0, False, "Action", THUNDER),
         "Orbit": spec(c_orbit, 4.8, False, "Action", [1.0, 2.3]),
-        "StormVanish": spec(c_vanish, 4.3, False, "Action", [2.7]),
+        "StormVanish": spec(c_vanish, 4.3, False, "Action", [2.7], hidden=[(1.7, 2.7)]),  # gone as lightning (WyrmEffects VANISH_OUT + 0.4)
         "HeavenlyBreathRun": spec(c_breath, 6.85, False, "Action", [2.0]),
         "PostureBreak": spec(c_posture, 2.5, False, "Action", on_ground=True),
         "HitLightFront": spec(lambda t: c_hit(t, "Front"), 0.7, False, "Action", overlay=True),
@@ -1055,6 +1061,7 @@ def bake(spec_):
 
 
 GROUND = min(HEAD[p][2] for p in PAWS)
+BODY_UP = {b: m.T @ np.array([0.0, 0.0, 1.0]) for b, m in fk(Pose(), 0.0)["A"].items()}  # each bone's frame: the rig's up at rest
 LIFT_EASE = 0.15  # seconds the neck's ground-clearing lift leads and trails the dip
 HEAD_CLEAR = 0.04  # rig units (0.2 studs at scale 1): a working allowance for the skull's underside below the jaw bone, to
 # confirm on the review renders (no mesh in this numpy bake)
@@ -1067,6 +1074,10 @@ LIMIT = {"Root": 400, "L_Wing1": 105, "R_Wing1": 105, "L_Wing2": 70, "R_Wing2": 
 WING_STROKE = 40.0  # deg: the least Wing1 stroke over any airborne run (creator, 11 Dec 12:58: "skarn's wings should always
 WING_WINDOW = 1.6  # s: two-thirds of the slowest (2.4 s) beat, so every window holds a whole down- or upstroke
 WING_STILL = 0.15  # be flapping if he is midair"); s: the longest an airborne Wing1 may turn under 5 deg/s
+# What the eye reads (w36, 14 Dec: the Orbit dive passed the two above yet read as held in game): the wrist's elevation seen
+# from the shoulder, in the body's frame. Over any 1.2 s (half the gait's beat) it must stroke SEEN_STROKE (the Glide, the
+# lightest beat, does 29; the held Orbit did 25), and it may never turn under SEEN_RATE for longer than SEEN_STILL.
+SEEN_WINDOW, SEEN_STROKE, SEEN_RATE, SEEN_STILL = 1.2, 28.0, 15.0, 0.4
 
 
 def wing_runs(spec_, frames):
@@ -1080,6 +1091,13 @@ def wing_runs(spec_, frames):
             cur = []
     runs.append(cur)
     return [r for r in runs if r and r[-1]["t"] - r[0]["t"] >= 0.3]
+
+
+def seen_elevation(f, side):
+    """The wrist's elevation from the shoulder, degrees, in the frame of the bone the wing hangs from (the body's up at rest)."""
+    par = RIG["parent"][side + "_Wing1"]
+    v = f["A"][par].T @ (f["pos"][side + "_Wing3"] - f["pos"][side + "_Wing1"])
+    return math.degrees(math.asin(float(v @ BODY_UP[par]) / float(np.linalg.norm(v))))
 
 
 def wing_check(spec_, frames):
@@ -1099,6 +1117,16 @@ def wing_check(spec_, frames):
                 dt = fb["t"] - fa["t"]
                 still = still + dt if angle_of(a.T @ b) / dt < 5 else 0.0
                 longest = max(longest, still)
+            seen = [seen_elevation(f, side) for f in run]
+            n = max(1, min(len(seen), int(round(SEEN_WINDOW * FPS)) + 1))
+            sstroke = min(max(seen[k:k + n]) - min(seen[k:k + n]) for k in range(0, len(seen) - n + 1))
+            sstill = held = 0.0
+            for a, b, fa, fb in zip(seen, seen[1:], run, run[1:]):
+                held = held + (fb["t"] - fa["t"]) if abs(b - a) / (fb["t"] - fa["t"]) < SEEN_RATE else 0.0
+                sstill = max(sstill, held)
+            if sstroke < SEEN_STROKE or sstill > SEEN_STILL + 1e-6:
+                problems.append("airborne %.2f-%.2f %s wing reads still: wrist strokes %.0f deg a %.1f s, still %.2f s (needs %d, %.1f s)"
+                                % (run[0]["t"], run[-1]["t"], side, sstroke, SEEN_WINDOW, sstill, SEEN_STROKE, SEEN_STILL))
             rows.append((run[0]["t"], run[-1]["t"], side, stroke, longest))
             if stroke < WING_STROKE or longest > WING_STILL + 1e-6:
                 problems.append("airborne %.2f-%.2f %s wing strokes %.0f deg, still %.2f s (needs %d deg, %.2f s)"

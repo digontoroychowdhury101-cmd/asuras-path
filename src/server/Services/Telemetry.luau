@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Training = require(Shared.Shared.TutorialRules)
 local Progression = require(Shared.Shared.ProgressionRules)
+local Opening = require(Shared.Shared.OpeningRules)
 
 local Telemetry = {}
 -- Every custom event name the game logs. Keep the list short: each name is its own dashboard series.
@@ -17,7 +18,8 @@ Telemetry.Events = table.freeze({
 	BossLost = "BossLost", -- field 1: boss id; field 2: Fell or Left
 })
 
--- A step's funnel number is its place in TutorialRules.Steps, from 1.
+-- A step's funnel number is its place in TutorialRules.Steps, from 1; while the new opening is on its steps come
+-- first and training moves up by OpeningRules.TrainingOffset.
 local stepNumber: { [string]: number } = {}
 for i, step in Training.Steps do stepNumber[step.Id] = i end
 
@@ -62,6 +64,14 @@ function Telemetry.trainingStep(player: Player, stepId: string)
 	local n = stepNumber[stepId]
 	if n and once(player, "Step " .. stepId) then
 		local name = Training.Steps[n].Id
+		local step = if Opening.enabled(workspace:GetAttribute(Opening.Attribute)) then n + Opening.TrainingOffset else n
+		send(function(service: any) service:LogOnboardingFunnelStepEvent(player, step, name) end)
+	end
+end
+
+-- A step of the new opening (OpeningRules.Funnel), logged once per player per server.
+function Telemetry.openingStep(player: Player, n: number?, name: string)
+	if n and once(player, "Opening " .. name) then
 		send(function(service: any) service:LogOnboardingFunnelStepEvent(player, n, name) end)
 	end
 end
