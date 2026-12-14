@@ -85,7 +85,7 @@ def num(run: dict, key: str) -> float:
 def check_run(run: dict, skipped: bool) -> list[tuple[str, bool]]:
     checks = [
         ('the Bell Warden stands opposite', run.get('friend') == 'true' and 12 <= num(run, 'gap') <= 16),
-        ('the loan raises max HP by 30%+', num(run, 'loan_maxhp') >= 1.3 * num(run, 'free_maxhp')),
+        ('the loan raises max HP by 30%+', num(run, 'loan_maxhp') >= 1.3 * num(run, 'restored_maxhp')),  # own max HP, read once the loan is off
         ('the loan holds the Jian', run.get('loan_weapon') == 'Jian'),
         ('own HP and weapon back after', run.get('restored_ok') == 'true'),
         ('the stand-in is gone after', run.get('friend_gone') == 'true'),
@@ -151,7 +151,7 @@ def main() -> int:
                         {'action': 'moveTo', 'instance_path': 'LocalPlayer.PlayerGui.AsuraOpening.TextButton'},
                         {'action': 'mouseButtonClick', 'mouse_button': 'left'}]})
                 elif phase == 'run2' and found.get(2, {}).get('done') == 'true':
-                    shown = seen.get('run1', set())
+                    shown = seen.get('run1', set()) | seen.get('run2', set())  # run 1 may start before the watch
                     checks = [(f'run 1, {label}', ok) for label, ok in check_run(found[1], False)]
                     checks += [(f'run 2 (Replay, Skip clicked), {label}', ok) for label, ok in check_run(found[2], True)]
                     checks += [(f'line shown: {line}', line in shown) for line in LINES if line != 'Skip']

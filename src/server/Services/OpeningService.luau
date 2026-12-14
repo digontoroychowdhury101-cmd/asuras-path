@@ -45,8 +45,13 @@ local function ground(x: number, z: number): Vector3
 end
 
 -- The whole profile as JSON, so loan-on and loan-off can be compared byte for byte (nil if it cannot encode).
+-- lastSaveTime is left out: an autosave during the opening stamps it (Studio, 14 Dec: the only changed field).
 local function snapshot(userId: number): string?
-	local ok, text = pcall(function() return HttpService:JSONEncode(Persistence.Get(userId)) end)
+	local ok, text = pcall(function()
+		local record = table.clone(Persistence.Get(userId))
+		record.lastSaveTime = nil
+		return HttpService:JSONEncode(record)
+	end)
 	return if ok then text else nil
 end
 
