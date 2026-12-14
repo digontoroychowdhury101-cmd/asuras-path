@@ -541,6 +541,7 @@ SliceDressing.Sets = {
 -- Scatter rules. Spacing = jittered grid pitch, Base = chance per grid cell before the factors, Material = factor by terrain
 -- material name, MaxSlope = rise/run (fades to 0 over the last 0.15), Clearing = how much the meadow bowls cut it (negative =
 -- more), Pieces = weighted variants, Scale = { min, max }. Tall classes also keep clear of the pavilion lane.
+-- Bank = the class also dresses a sunken lane's banks (Overworld.Lanes), Base and the factors times 1 + Bank at the bank foot.
 -------------------------------------------------------------------------------------------------
 
 -- Order matters: trees go first so the understory can read the canopy (Under = chance factor beneath a crown, Gap = in a gap, Glade = in a
@@ -555,7 +556,7 @@ SliceDressing.Scatter = {
 			StandPieces = { { "Canopy_Tree_A", 0.6 }, { "Canopy_Tree_B", 0.2 }, { "Canopy_Tree_C", 0.2 } },
 			FarBelt = 170, FarDensity = 0.22, -- beyond Half + Fade of the route, out to FarBelt studs more, at FarDensity of the chance: _Far variants only (they are > FarSwitch from every road)
 		Pieces = { { "Canopy_Tree_A", 0.26 }, { "Canopy_Tree_B", 0.14 }, { "Canopy_Tree_C", 0.18 }, { "Canopy_Tree_D", 0.14 }, { "Conifer_Tall", 0.055 }, { "Old_Gnarled_Tree", 0.14 } }, Material = { LeafyGrass = 1, Grass = 0.9, Ground = 0.5, Mud = 0.3, Rock = 0.1 } },
-	Rock = { Salt = 5, Spacing = 40, Base = 0.55, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.1, Clearing = 0.9, Tall = true, Scale = { 0.7, 1.2 },
+	Rock = { Salt = 5, Spacing = 40, Base = 0.55, Bank = 2, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.1, Clearing = 0.9, Tall = true, Scale = { 0.7, 1.2 },
 		Pieces = { { "Boulder_Granite_A", 0.3 }, { "Boulder_Granite_B", 0.25 }, { "Boulder_Granite_C", 0.15 }, { "Boulder_Granite_D", 0.15 }, { "Boulder_Granite_Split", 0.15 } }, Material = { Rock = 1, Ground = 0.5, Mud = 0.2, LeafyGrass = 0.3, Grass = 0.25 } },
 	Cliff = { Salt = 6, Spacing = 60, Base = 0.5, Jitter = 1, MaxSlope = 2.4, MinSlope = 0.5, Clearing = 0.9, Tall = true, Scale = { 0.8, 1.3 }, FaceDownhill = true,
 		Pieces = { { "Cliff_Face_A", 1 }, { "Cliff_Face_B", 1 }, { "Cliff_Face_C", 1 } }, Material = { Rock = 1, Ground = 0.4, LeafyGrass = 0.2, Grass = 0.2, Mud = 0.1 } },
@@ -563,14 +564,14 @@ SliceDressing.Scatter = {
 		Pieces = { { "Outcrop_Mossy", 1 } }, Material = { Rock = 1, Ground = 0.5, LeafyGrass = 0.15, Grass = 0.1 } },
 	Scree = { Salt = 9, Spacing = 50, Base = 0.5, Jitter = 1, MaxSlope = 1.0, MinSlope = 0.15, Clearing = 0.9, Scale = { 0.8, 1.3 },
 		Pieces = { { "Scree_Patch_A", 1 }, { "Scree_Patch_B", 1 } }, Material = { Rock = 1, Ground = 0.6, Mud = 0.1 } },
-	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
+	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
 		Pieces = { { "Fallen_Log_A", 0.22 }, { "Fallen_Log_B", 0.2 }, { "Tree_Stump_A", 0.15 }, { "Tree_Stump_B", 0.15 }, { "Dead_Standing_Trunk", 0.06 }, { "Exposed_Roots_A", 0.11 }, { "Exposed_Roots_B", 0.11 } },
 		Material = { LeafyGrass = 1, Grass = 0.6, Ground = 0.6, Mud = 0.5 } },
 	Sapling = { Salt = 12, Spacing = 24, Base = 0.07, Jitter = 1, MaxSlope = 0.6, Clearing = 0.6, Under = 0.5, Gap = 1.5, Glade = 2, Scale = { 0.8, 1.3 },
 		Pieces = { { "Sapling_Tree", 1 } }, Material = { LeafyGrass = 1, Grass = 0.8, Ground = 0.4, Mud = 0.3 } },
 	Shrub = { Salt = 2, Spacing = 16, Base = 0.26, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.3, Gap = 0.9, Glade = 1.8, Scale = { 0.8, 1.4 },
 		Pieces = { { "Understory_Shrub", 0.25 }, { "Understory_Shrub_Small", 0.25 }, { "Shrub_Hazel", 0.3 }, { "Shrub_Thicket", 0.15 }, { "Shrub_Berry", 0.05 } }, Material = { LeafyGrass = 1, Grass = 0.7, Ground = 0.45, Mud = 0.4, Rock = 0.12 } },
-	Fern = { Salt = 3, Spacing = 15, Base = 0.17, Jitter = 1, MaxSlope = 0.8, Clearing = 0.3, Under = 1.0, Gap = 0.7, Glade = 1.6, Scale = { 0.8, 1.5 },
+	Fern = { Salt = 3, Spacing = 15, Base = 0.17, Bank = 4, Jitter = 1, MaxSlope = 0.8, Clearing = 0.3, Under = 1.0, Gap = 0.7, Glade = 1.6, Scale = { 0.8, 1.5 },
 		Pieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.3 }, { "Fern_Sword", 0.3 } }, Material = { Mud = 1, LeafyGrass = 0.85, Grass = 0.45, Ground = 0.25 } },
 	Flower = { Salt = 13, Spacing = 14, Base = 0.05, Jitter = 1, MaxSlope = 0.5, Clearing = -0.3, Under = 0.1, Gap = 1.0, Glade = 2.4, Scale = { 0.9, 1.5 },
 		Pieces = { { "Flowers_Daisy", 0.5 }, { "Flowers_Foxglove", 0.5 } }, Material = { Grass = 1, LeafyGrass = 0.8, Ground = 0.2 } },
@@ -578,7 +579,7 @@ SliceDressing.Scatter = {
 		Pieces = { { "Mushroom_Cluster", 1 } }, Material = { Mud = 1, LeafyGrass = 0.8, Ground = 0.5, Grass = 0.3 } },
 	Reed = { Salt = 15, Spacing = 16, Base = 0.3, Jitter = 1, MaxSlope = 0.5, Clearing = 0, Under = 1, Gap = 1, Glade = 1, Scale = { 0.9, 1.4 },
 		Pieces = { { "Reed_Clump_A", 0.5 }, { "Reed_Clump_B", 0.5 } }, Material = { Mud = 1 } },
-	Grass = { Salt = 4, Spacing = 11, Base = 0.33, Jitter = 1, MaxSlope = 0.6, Clearing = -0.6, Under = 0.15, Gap = 1.25, Glade = 1.5, Scale = { 0.9, 1.7 }, NearScale = { Dist = 32, Scale = { 0.5, 0.9 } },
+	Grass = { Salt = 4, Spacing = 11, Base = 0.33, Bank = 1.5, Jitter = 1, MaxSlope = 0.6, Clearing = -0.6, Under = 0.15, Gap = 1.25, Glade = 1.5, Scale = { 0.9, 1.7 }, NearScale = { Dist = 32, Scale = { 0.5, 0.9 } },
 		Pieces = { { "Grass_Clump", 0.4 }, { "Grass_Tall", 0.2 }, { "Grass_Lush", 0.25 }, { "Grass_Seed", 0.15 } }, Material = { Grass = 1, LeafyGrass = 0.65, Ground = 0.2, Mud = 0.2 } },
 }
 SliceDressing.CrownSpacing = 0.25 -- two crowns keep this fraction of their summed radii apart (they may overlap: that is a canopy)
@@ -1542,21 +1543,36 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		local belt = rule.FarBelt ~= nil
 		local ext = if belt then beltExtra else 0
 		-- Trees with RoadMin plant the road band (trunk within RoadMin[1] of a centreline) first, so the big crowns that reach over the road are never crowded out by the grove behind them.
+		local gx0, gx1, gz0, gz1 = x0 - ext, x1 + ext, z0 - ext, z1 + ext
+		if rule.Bank then -- the understory's grid also covers the sunken lanes (the trees' box and road list stay as they were)
+			for _, ln in Overworld.terrainData().lanes do
+				gx0, gx1, gz0, gz1 = math.min(gx0, ln.x0), math.max(gx1, ln.x1), math.min(gz0, ln.z0), math.max(gz1, ln.z1)
+			end
+		end
 		for pass = 1, if rule.RoadMin then 2 else 1 do
-			for gi = math.floor((x0 - ext) / S), math.ceil((x1 + ext) / S) do
-				for gj = math.floor((z0 - ext) / S), math.ceil((z1 + ext) / S) do
+			for gi = math.floor(gx0 / S), math.ceil(gx1 / S) do
+				for gj = math.floor(gz0 / S), math.ceil(gz1 / S) do
 					step()
 					local x = (gi + 0.5 + (rand(gi, gj, rule.Salt * 10 + 1) - 0.5) * jitter) * S
 					local z = (gj + 0.5 + (rand(gi, gj, rule.Salt * 10 + 2) - 0.5) * jitter) * S
 					if refilling and not replaceScatter(class, x, z) then continue end
 					if rule.RoadMin and (nearRoad(x, z) < rule.RoadMin[1]) ~= (pass == 1) then continue end
 					local wc = corridorWeight(x, z)
+					if rule.Bank and wc <= 0.001 then -- the understory (not trees) also dresses a sunken lane's banks (Overworld.Lanes)
+						wc = Overworld.laneDress(x, z)
+					end
 					local beltOnly = false -- the far belt plants only _Far variants; a belt spot near a side road or a capture eye stays empty (a near tree there would cost 8x the tris)
 					if belt and wc <= 0.001 then
 						wc, beltOnly = beltWeight(x, z, rule), true
 					end
 					if wc <= 0 then continue end
 					local base, berry = rule.Base, false
+					local laneFoot = 0
+					if rule.Bank then -- denser at the foot of a sunken lane's banks (both chance gates)
+						local _, foot = Overworld.laneDress(x, z)
+						laneFoot = foot
+						base *= 1 + rule.Bank * foot
+					end
 					if refilling then
 						if class == "Tree" then
 							base *= 0.35
@@ -1602,6 +1618,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 								local t = rule.Taper
 								factor *= 1 - (1 - t.Min) * smooth((farFrom(x, z) - t.From) / t.Ramp) * (1 - smooth((farFrom(x, z) - t.To) / 20)) * (1 - standW)
 							end
+							factor *= 1 + (rule.Bank or 0) * laneFoot
 							if rule.Gap then -- understory favours canopy gaps and glades
 								factor *= if underCrown(x, z) then rule.Under else rule.Gap
 								factor *= 1 + (rule.Glade - 1) * glade

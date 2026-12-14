@@ -1257,5 +1257,54 @@ do
 	check("the Storm Trail has its five flights", flights == 5)
 end
 
+do -- Sunken lane (forest-look ground stage 1): crest and dip under the grade cap, banks either side, the paint pinched.
+	check("one sunken lane is built", #D.lanes == 1)
+	local ln = D.lanes[1]
+	local L, P, cum = ln.L, ln.P, ln.cum
+	local function at(sAlong, t)
+		for i = 1, #P - 1 do
+			if sAlong <= cum[i + 1] then
+				local dx, dz = P[i + 1][1] - P[i][1], P[i + 1][2] - P[i][2]
+				local len = math.sqrt(dx * dx + dz * dz)
+				local u = (sAlong - cum[i]) / len
+				return P[i][1] + dx * u + dz / len * t, P[i][2] + dz * u - dx / len * t
+			end
+		end
+		error("past the road end")
+	end
+	local function hAt(sAlong, t) local x, z = at(sAlong, t) return O.heightAt(x, z) end
+	local worst = 0
+	for sAlong = L.S0 - 20, L.S1 + 20, 2 do
+		worst = math.max(worst, math.abs(hAt(sAlong + 1, 0) - hAt(sAlong - 1, 0)) / 2)
+	end
+	check(string.format("the lane's long grade stays under 0.2 (%.3f)", worst), worst < 0.2)
+	local rise = hAt(L.Crest, 0) - math.min(hAt(L.S0, 0), hAt(L.Dip, 0))
+	check(string.format("the crest stands at least 8 studs over the lane's ends and dip (%.1f)", rise), rise >= 8)
+	local banks, nb = { [-1] = 0, [1] = 0 }, 0
+	for sAlong = L.S0 + 60, L.S1 - 60, 20 do
+		nb += 1
+		local floor = hAt(sAlong, 0)
+		for side = -1, 1, 2 do
+			local top = -math.huge
+			for t = L.Half, L.Half + 40, 2 do top = math.max(top, hAt(sAlong, side * t)) end
+			if top - floor >= 8 then banks[side] += 1 end
+		end
+	end
+	-- the banks are broken by gaps on purpose (players leave the road through them), and up to s 440 the road runs along a natural
+	-- ridge where the banks only cancel the fall on either side, so a third of the samples is the bar
+	check(string.format("banks of 8+ studs rise on both sides along the lane (%d, %d of %d)", banks[-1], banks[1], nb), banks[-1] >= nb / 3 and banks[1] >= nb / 3)
+	local pinched, painted, n = 0, 0, 0
+	for sAlong = L.S0, L.S1 - 80, 10 do -- from S0: the pinch must already read at the near camera (s 318)
+		n += 1
+		local x, z = at(sAlong, 0)
+		local _, w = O.sampleAt(x, z)
+		if w > 0.5 then painted += 1 end
+		local xo, zo = at(sAlong, L.Half * 0.6)
+		local _, wo = O.sampleAt(xo, zo)
+		if wo < 0.5 then pinched += 1 end
+	end
+	check(string.format("the road stays painted down the middle and pinched to 0.6 of its old half width (%d, %d of %d)", painted, pinched, n), painted == n and pinched >= n - 2)
+end
+
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))
 if failed > 0 then error("overworld terrain checks failed") end
