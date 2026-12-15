@@ -155,5 +155,52 @@ for _, path in { "src/shared/OpeningRules.luau", "src/server/Services/OpeningSer
 	check("project places " .. path, string.find(project, '"$path": "' .. path .. '"', 1, true) ~= nil)
 end
 
+-- 8. Staging (15 Dec, the first sample hid the Warden behind the player in every shot): each authored shot frames who it
+-- is for, the player never stands between the eye and the Warden, and the duel shows only the fight's HUD.
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+-- shot builds Vector3s, which this runtime only has through the shim, so the shots run from a copy loaded with it.
+local Shots = (require("@lune/luau") :: any).load(fs.readFile("src/shared/OpeningRules.luau"), { debugName = "OpeningRules",
+	environment = { Vector3 = Vector3, table = table, math = math, type = type, next = next, pairs = pairs } })()
+-- In shot: `degrees` across and at most 24 up or down (52-degree vertical field; 33 across fits a 4:3 screen).
+local function within(eye: Vector3, focus: Vector3, point: Vector3, degrees: number): boolean
+	local forward = (focus - eye).Unit
+	local right = forward:Cross(Vector3.new(0, 1, 0)).Unit
+	local up, v = right:Cross(forward), point - eye
+	local ahead = v:Dot(forward)
+	return ahead > 0 and math.deg(math.atan(math.abs(v:Dot(right)) / ahead)) <= degrees
+		and math.deg(math.atan(math.abs(v:Dot(up)) / ahead)) <= math.min(degrees, 24)
+end
+local function blocks(eye: Vector3, target: Vector3, body: Vector3): boolean -- body (a 1.5-stud capsule) on the sightline
+	local line = target - eye
+	local along = (body - eye):Dot(line.Unit)
+	if along <= 0 or along >= line.Magnitude then return false end
+	return ((body - eye) - line.Unit * along).Magnitude < 1.5
+end
+local framed = true
+for _, d in { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0.6, 0, 0.8) } do
+	local p = Vector3.new(-2200, 120, -1473)
+	local f = p + d * Rules.Arena.Gap
+	for _, t in { 0, 0.5, 1 } do
+		local eye, focus = Shots.shot("Warden", p, d, t)
+		framed = framed and within(eye, focus, f + Vector3.new(0, 1, 0), 20)
+		for _, h in { 0, 1.5, 3 } do framed = framed and not blocks(eye, f + Vector3.new(0, 1.5, 0), p + Vector3.new(0, h, 0)) end
+		eye, focus = Shots.shot("Pair", p, d, t)
+		for _, q in { p, f } do for _, h in { -3, 2 } do framed = framed and within(eye, focus, q + Vector3.new(0, h, 0), 33) end end
+		eye, focus = Shots.shot("Thread", p, d, t)
+		framed = framed and within(eye, focus, p + Vector3.new(0, Rules.Lift * t, 0), 24)
+	end
+	local eye, focus = Shots.shot("Fall", p, d, 0)
+	framed = framed and within(eye, focus, p, 5)
+end
+check("shots frame their subject and the player never hides the Warden", framed)
+local controller = fs.readFile("src/client/Controllers/OpeningController.luau")
+for _, needle in { 'film("Warden"', 'film("Pair"', 'film("Fall"', 'film("Thread"', 'ui.OpeningDuel = beat == "Duel"', 'skip.Visible = beat ~= "Wake"', "Fate.Color", "Fate.Width", "Fate.Light" } do
+	check("controller: " .. needle, string.find(controller, needle, 1, true) ~= nil)
+end
+check("the thread has no colour of its own", string.find(controller, "Color3.fromRGB", 1, true) == nil)
+check("the Qi plate shows the loan's maximum, then the player's", select(2, string.gsub(service, 'SetAttribute%("AsuraMaxQi"', "")) == 2)
+check("the wake restores the player's own body (no duel ceiling left)", string.find(service, "Characters.RestoreFighter(id)", 1, true) ~= nil)
+
 print(string.format("test_opening_rules: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_opening_rules failed") end

@@ -78,6 +78,24 @@ function Rules.loanView(): any
 	}
 end
 
+-- Authored shots for the cinematic beats: (eye, focus) from the player's root `p` at the shot's start, `d` the level
+-- unit facing toward the Warden (Arena.Gap ahead), `t` 0..1 through the shot. The player never stands between the eye
+-- and the Warden (tested). There is no bell at the Glade yet, so the Warden's shot looks up the road to the Bellwood.
+function Rules.shot(name: string, p: Vector3, d: Vector3, t: number): (Vector3, Vector3)
+	local side, up = Vector3.new(-d.Z, 0, d.X), Vector3.yAxis
+	local f = p + d * Rules.Arena.Gap
+	if name == "Warden" then -- line 1: the Warden alone, from in front of the player, a slow push in
+		return f - d * (10 - 2.5 * t) + side * 3 + up * 1.4, f + up * 1.6
+	elseif name == "Pair" then -- line 2: both in profile, squared off, a slow dolly in
+		local m = (p + f) / 2
+		return m + side * (17 - 3 * t) + up * 2.2, m + up * 1.2
+	elseif name == "Fall" then -- high above the player, looking down as the dark comes
+		return p + up * 12 - side * 4 - d * 5, p
+	end
+	-- "Thread": low beside the body, tilting up the thread as it lifts
+	return p - side * 9 - d * 4 + up * 0.6, p + up * (2 + 14 * t)
+end
+
 function Rules.duelOver(elapsed: number, playerFloored: boolean, friendFloored: boolean): boolean
 	return elapsed >= Rules.Duel.Max or (elapsed >= Rules.Duel.Min and (playerFloored or friendFloored))
 end

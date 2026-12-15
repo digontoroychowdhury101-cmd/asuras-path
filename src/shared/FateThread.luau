@@ -11,6 +11,8 @@ local Fate = {}
 
 -- The thread's one colour, silver-white (never red: that is another game's look). Change it here only.
 Fate.Color = Color3.fromRGB(226, 231, 240)
+Fate.Width = 0.09 -- studs; FateThreadController and the opening's rising thread both draw with these
+Fate.Light = table.freeze({ Emission = 0.6, Influence = 0.2, Brightness = 1.2 })
 -- Guided order (level bands: Abbot, Twins, Hester, Skarn). Cairn and Drust keep lore's place and join once live
 -- with a court of their own; until then they are skipped.
 Fate.Order = table.freeze({ "GrandmasterShen", "TwinSentinels", "SlumberingTitan", "VenerableBaize", "SovereignWu", "AzureWyrm" })

@@ -102,6 +102,9 @@ local talk = Visibility.resolve(flags({ Dialogue = true }))
 check("dialogue hides combat labels, petals and prompts but keeps notices", not (talk.Combat or talk.Decor or talk.Prompts) and talk.Notices)
 local altar = Visibility.resolve(flags({ Altar = true }))
 check("altar menu only hides guidance", altar.Combat and altar.Decor and not altar.Guidance)
+local duel = Visibility.resolve({ Death = false, Prologue = false, Dialogue = false, Altar = false, Boss = true, Duel = true })
+check("opening duel keeps combat, vitals and the foe bar, hides decor, guidance, pointer and prompts",
+	duel.Combat and duel.Vitals and duel.Boss and not (duel.Decor or duel.Guidance or duel.Pointer or duel.Prompts))
 local boss = Visibility.resolve(flags({ Boss = true }))
 local sequence = { {}, { Boss = true }, { Boss = true, Death = true }, { Death = true }, {}, { Dialogue = true }, {}, { Prologue = true }, {} }
 local ok = true

@@ -16,7 +16,7 @@ local LakeRules = require(Shared:WaitForChild("ShenLakeRules") :: ModuleScript) 
 
 local player = Players.LocalPlayer
 local POINTS = math.floor(Fate.Ahead / Fate.Step) + 2
-local WIDTH = 0.09
+local WIDTH = Fate.Width
 
 local folder = Instance.new("Folder")
 folder.Name = "AsuraFateThread"
@@ -37,7 +37,7 @@ for i = 1, POINTS do
 		b.Attachment0, b.Attachment1 = points[i - 1], a
 		b.Color = ColorSequence.new(Fate.Color)
 		b.Width0, b.Width1, b.Segments, b.FaceCamera = WIDTH, WIDTH, 1, true
-		b.LightEmission, b.LightInfluence, b.Brightness = 0.6, 0.2, 1.2
+		b.LightEmission, b.LightInfluence, b.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness
 		b.Enabled = false
 		b.Parent = anchor
 		beams[i - 1] = b

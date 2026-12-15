@@ -101,7 +101,8 @@ local function finish(run: Run)
 	if run.Lift then run.Lift:Destroy(); run.Lift = nil end -- takes its AlignPosition with it
 	if me and player.Parent then
 		local stats = base.Stats and base.Stats(id)
-		if stats then Characters.ApplyStats(id, stats, true) end
+		if stats then Characters.ApplyStats(id, stats, true); player:SetAttribute("AsuraMaxQi", stats.MaxQi) end
+		Characters.RestoreFighter(id) -- the duel's lowered ceiling and wounds were the loan's, not the player's
 		local main = if base.Loadout then (base.Loadout(id)) else nil
 		Characters.ForceWeapon(id, (main or "Jian") :: any)
 		local at = ground(Rules.WakeAt.X, Rules.WakeAt.Z)
@@ -130,6 +131,7 @@ local function play(run: Run)
 	run.Before = snapshot(id)
 	loans[id] = { Stats = ProfileStore.DeriveStats(Rules.loanView()) }
 	Characters.ApplyStats(id, loans[id].Stats, true)
+	player:SetAttribute("AsuraMaxQi", loans[id].Stats.MaxQi) -- the Qi plate's maximum; WorldService mirrors the real one
 	Characters.ForceWeapon(id, Rules.Loan.Main :: any)
 	funnel(player, "LoanOn")
 	Characters.Teleport(id, CFrame.lookAt(mine, theirs))

@@ -2,11 +2,13 @@
 -- ModuleScript: StarterPlayer/StarterPlayerScripts/AsurasPath/Controllers/OpeningController
 -- Shows the new opening (OpeningRules) that OpeningService runs: it follows the player attribute OpeningRules.Beat through
 -- Cutscene, Duel, Fall, Thread and Wake with letterbox bars, one short line per beat, a black fall, the silver-white
--- thread rising from the body, and a white fade into the wake. A Skip button (or Backspace / gamepad B) ends it on the server.
--- Presentation only; the server holds the fighters and decides every beat.
+-- thread rising from the body, and a white fade into the wake. Authored shots (OpeningRules.shot) frame the cutscene, fall
+-- and thread through the camera's DialogueFrame; the duel keeps the play camera with only the fight's HUD (ui.OpeningDuel).
+-- A Skip button (or Backspace / gamepad B) ends it on the server. Presentation only; the server decides every beat.
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared")
@@ -45,9 +47,10 @@ function Controller.Start(ui: any, camera: any?)
 	})
 	HudKit.make("UITextSizeConstraint", line, { MinTextSize = 16, MaxTextSize = 32 })
 	local skip = HudKit.make("TextButton", gui, {
-		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -20), Size = UDim2.fromOffset(110, 34),
+		-- Top right: bottom right sits on the hotbar's Arsenal slot during the duel. BodyFont has no ⌫ glyph.
+		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -24, 0, 20), Size = UDim2.fromOffset(160, 34),
 		BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, BorderSizePixel = 0, AutoButtonColor = true,
-		Text = Rules.Lines.Skip .. "  ⌫", TextColor3 = P.Muted, Font = HudKit.BodyFont, TextSize = 16,
+		Text = Rules.Lines.Skip .. "  Backspace", TextColor3 = P.Muted, Font = HudKit.BodyFont, TextSize = 16,
 	}) :: TextButton
 	local function sendSkip()
 		local r = remote()
@@ -74,23 +77,43 @@ function Controller.Start(ui: any, camera: any?)
 	local function fadeTo(color: Color3, transparency: number, seconds: number)
 		TweenService:Create(veil, TweenInfo.new(seconds, Enum.EasingStyle.Sine), { BackgroundColor3 = color, BackgroundTransparency = transparency }):Play()
 	end
-	local function face()
+	local function body(): BasePart?
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if camera and root and root:IsA("BasePart") then camera:Face(root.CFrame.LookVector) end
+		return if root and root:IsA("BasePart") then root else nil
+	end
+	local function face()
+		local root = body()
+		if camera and root then camera:Face(root.CFrame.LookVector) end
+	end
+	local filming: RBXScriptConnection? = nil
+	local function cut() -- back to the play camera
+		if filming then filming:Disconnect(); filming = nil end
+		if camera then camera.DialogueFrame = nil end
+	end
+	local function film(name: string, seconds: number)
+		cut()
+		local root = body()
+		if not camera or not root then return end
+		local look = root.CFrame.LookVector
+		local p, d, start = root.Position, Vector3.new(look.X, 0, look.Z).Unit, os.clock()
+		local function frame(): CFrame
+			local eye, focus = Rules.shot(name, p, d, math.clamp((os.clock() - start) / seconds, 0, 1))
+			return CFrame.lookAt(eye, focus)
+		end
+		Workspace.CurrentCamera.CFrame = frame() -- a cut, not a pan from the play camera
+		camera.DialogueFrame = frame()
+		filming = RunService.RenderStepped:Connect(function() camera.DialogueFrame = frame() end)
 	end
 	local function unthread()
 		if thread and thread.Parent then thread.Parent:Destroy() end
 		thread = nil
 	end
-	-- The thread: a Beam from the body to a point high above, in FateThread's one colour.
-	-- shortcut: FateThread (canon-world) may not be in the place yet, so its silver-white is the fallback; drop it once landed.
-	local function threadColor(): Color3
-		local fate = Shared:FindFirstChild("FateThread")
-		return if fate then (require(fate :: ModuleScript) :: any).Color else Color3.fromRGB(226, 231, 240)
-	end
+	-- The string of fate (FateThread's colour, width and light) from the body to high above: it hangs slack and swaying
+	-- with a soft glow, then draws taut as it takes the weight.
 	local function rise()
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not root or not root:IsA("BasePart") then return end
+		local root = body()
+		if not root then return end
+		local Fate = require(Shared:WaitForChild("FateThread") :: ModuleScript) :: any
 		local top = Instance.new("Part")
 		top.Name = "OpeningThreadTop"
 		top.Anchored, top.CanCollide, top.CanQuery, top.CanTouch, top.Transparency, top.Size = true, false, false, false, 1, Vector3.one
@@ -98,15 +121,26 @@ function Controller.Start(ui: any, camera: any?)
 		top.Parent = Workspace
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Parent, a1.Parent = root, top
-		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = a0, a1
-		beam.Color = ColorSequence.new(threadColor())
-		beam.Width0, beam.Width1, beam.FaceCamera, beam.Segments = 0.14, 0.05, true, 1
-		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 2
-		beam.Transparency = NumberSequence.new(0.05, 0.6)
-		beam.Parent = top
-		top.Destroying:Connect(function() a0:Destroy() end)
-		thread = beam
+		local core, glow = Instance.new("Beam"), Instance.new("Beam")
+		for _, beam in { core, glow } do
+			beam.Attachment0, beam.Attachment1, beam.Color, beam.FaceCamera, beam.Segments = a0, a1, ColorSequence.new(Fate.Color), true, 24
+			beam.Parent = top
+		end
+		core.Width0, core.Width1 = Fate.Width * 1.6, Fate.Width
+		core.LightEmission, core.LightInfluence, core.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness * 1.5
+		glow.Width0, glow.Width1, glow.LightEmission, glow.LightInfluence = 0.8, 0.4, 1, 0
+		local start = os.clock()
+		local sway = RunService.Heartbeat:Connect(function()
+			local t = os.clock() - start
+			local slack = 0.3 + 6 * (1 - math.clamp(t / 1.6, 0, 1)) ^ 2 -- taut by 1.6 s, a breath of sway left
+			local bow = slack * math.sin(t * 1.7)
+			local shown = math.clamp(t / 0.7, 0, 1)
+			for _, beam in { core, glow } do beam.CurveSize0, beam.CurveSize1 = bow, -bow end
+			core.Transparency = NumberSequence.new(1 - 0.95 * shown, 1 - 0.5 * shown)
+			glow.Transparency = NumberSequence.new(1 - 0.18 * shown, 1 - 0.08 * shown)
+		end)
+		top.Destroying:Connect(function() sway:Disconnect(); a0:Destroy() end)
+		thread = core
 	end
 
 	local cinematic = false -- ui.PrologueActive is ours to clear only while we set it
@@ -115,21 +149,27 @@ function Controller.Start(ui: any, camera: any?)
 		local wanted = beat ~= nil and beat ~= "Duel" -- the HUD hides as in the prologue, but shows for the fight
 		if wanted ~= cinematic and (wanted or ui.PrologueActive == true) then ui.PrologueActive = wanted end
 		cinematic = wanted
+		ui.OpeningDuel = beat == "Duel" -- the fight's HUD only: no compass, guidance or world objective until the wake
+		skip.Visible = beat ~= "Wake" -- nothing left to skip once the wake begins
 		if beat == "Cutscene" then
-			face()
+			film("Warden", Rules.Cutscene * 0.5)
 			letterbox(true, 0.8)
 			say(Rules.Lines.Cutscene[1], Rules.Cutscene * 0.45)
 			task.delay(Rules.Cutscene * 0.5, function()
-				if player:GetAttribute(Rules.Beat) == "Cutscene" then say(Rules.Lines.Cutscene[2], Rules.Cutscene * 0.4) end
+				if player:GetAttribute(Rules.Beat) == "Cutscene" then film("Pair", Rules.Cutscene * 0.5); say(Rules.Lines.Cutscene[2], Rules.Cutscene * 0.4) end
 			end)
 		elseif beat == "Duel" then
+			cut()
+			face()
 			letterbox(false, 0.8)
 			say(Rules.Lines.Duel, 3)
 		elseif beat == "Fall" then
+			film("Fall", Rules.Fall)
 			letterbox(true, 0.6)
 			fadeTo(Color3.new(0, 0, 0), 0.15, Rules.Fall * 0.6)
 			say(Rules.Lines.Fall)
 		elseif beat == "Thread" then
+			film("Thread", Rules.Thread)
 			rise()
 			fadeTo(Color3.new(0, 0, 0), 0.55, 0.8)
 			say(Rules.Lines.Thread)
@@ -137,6 +177,7 @@ function Controller.Start(ui: any, camera: any?)
 				if player:GetAttribute(Rules.Beat) == "Thread" then fadeTo(Color3.new(1, 1, 1), 0, 1.1) end
 			end)
 		elseif beat == "Wake" then
+			cut()
 			unthread()
 			veil.BackgroundTransparency = 0 -- a skip arrives here from any beat: start covered, then clear
 			face()
@@ -144,6 +185,7 @@ function Controller.Start(ui: any, camera: any?)
 			letterbox(false, 2.5)
 			say(Rules.Lines.Wake, Rules.Wake - 1)
 		else
+			cut()
 			unthread()
 			letterbox(false, 0.5)
 			fadeTo(Color3.new(0, 0, 0), 1, 0.5)
