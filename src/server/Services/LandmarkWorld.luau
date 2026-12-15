@@ -981,8 +981,8 @@ end
 --   glowstones: teal crystal clusters in the shallows round the shore, a few with a small light
 --   motes: slow rising amber sparks over the lake
 local AMBER, TEAL = Color3.fromRGB(255, 176, 90), Color3.fromRGB(90, 220, 210)
--- The vault's veins glow low: at full amber they read as bright yellow lines across a sky (creator, 15 Dec)
-local VEIN = Color3.fromRGB(128, 66, 28)
+-- The vault's veins glow low: at full amber they read as bright yellow lines across a sky (creator, 15 Dec); a redder dark amber reads red under Neon
+local VEIN = Color3.fromRGB(112, 86, 56)
 -- Warm fill up the pilgrim stair (five pairs over the rails) and onto the side tiers (two pairs), from the stair ramp's tread line
 -- (rise 0.88, run 2.35). win-83 Studio check: the temple's dark stone read as a black mass under the vault light alone.
 function World.stairFill(frame: CFrame): { Vector3 }
