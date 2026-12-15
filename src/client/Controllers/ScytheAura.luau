@@ -13,8 +13,9 @@ local Aura = {}
 export type Aspect = { RuneLow: Color3, RuneHigh: Color3, Wisp: Color3, WispCore: Color3, Ash: Color3, Light: Color3, Haft: Color3, Edge: Color3 }
 local rgb = Color3.fromRGB
 Aura.Aspects = table.freeze({
-	BloodMoon = { RuneLow = rgb(205, 28, 60), RuneHigh = rgb(120, 96, 140), Wisp = rgb(150, 24, 52), WispCore = rgb(34, 8, 26),
-		Ash = rgb(255, 72, 60), Light = rgb(205, 28, 60), Haft = rgb(26, 8, 34), Edge = rgb(240, 44, 72) },
+	-- crimson, not pink: Neon brightens a deep red (weapon styles on film s8, 15 Dec: 205,28,60 read magenta)
+	BloodMoon = { RuneLow = rgb(150, 20, 24), RuneHigh = rgb(62, 8, 12), Wisp = rgb(110, 14, 20), WispCore = rgb(26, 6, 10),
+		Ash = rgb(230, 70, 50), Light = rgb(150, 20, 24), Haft = rgb(24, 6, 10), Edge = rgb(232, 46, 36) },
 	AshenVigil = { RuneLow = rgb(222, 216, 204), RuneHigh = rgb(118, 116, 126), Wisp = rgb(196, 192, 186), WispCore = rgb(66, 66, 72),
 		Ash = rgb(240, 236, 228), Light = rgb(220, 212, 196), Haft = rgb(40, 40, 46), Edge = rgb(236, 232, 224) },
 	Starless = { RuneLow = rgb(104, 46, 176), RuneHigh = rgb(30, 16, 54), Wisp = rgb(72, 32, 124), WispCore = rgb(8, 4, 18),
@@ -28,6 +29,7 @@ Aura.Flare = { Rate = 6, Seconds = 0.3, Fall = 0.6 }
 Aura.Range = { Half = 40, Off = 80 } -- other players' scythes only
 Aura.TrailLife = 0.18
 local WISP_RATE, ASH_RATE = 4, 4
+local TAIL_ASH = Color3.fromRGB(58, 54, 54)
 
 export type Rig = { Model: Model, Aspect: Aspect, Runes: BasePart?, Trail: Trail, Wisps: { ParticleEmitter }, Ash: ParticleEmitter,
 	Light: PointLight, Until: number, FlareAt: number, Rate: number }
@@ -71,11 +73,13 @@ function Aura.dress(model: Model, aspectName: string?): Rig
 	end
 	local trail = Instance.new("Trail")
 	trail.Name, trail.Attachment0, trail.Attachment1 = "MidnightTrail", base, tip
-	trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, aspect.Haft), ColorSequenceKeypoint.new(0.7, aspect.Haft:Lerp(aspect.Edge, 0.5)),
-		ColorSequenceKeypoint.new(1, aspect.Edge) })
-	-- the edge is the bright, sharp streak; the haft end stays a faint dark smear
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.5, 0.5), NumberSequenceKeypoint.new(1, 1) })
-	trail.Lifetime, trail.MinLength, trail.LightEmission, trail.FaceCamera = Aura.TrailLife, 0.05, 0.5, false
+	-- a torn shadow, not a plane: a hot thin leading edge (the newest of the trail), a dark body behind it, ash at the tail;
+	-- little LightEmission so the dark body reads dark instead of washing to pink
+	trail.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, aspect.Edge), ColorSequenceKeypoint.new(0.12, aspect.Wisp),
+		ColorSequenceKeypoint.new(0.55, aspect.WispCore), ColorSequenceKeypoint.new(1, TAIL_ASH) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.12, 0.15),
+		NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	trail.Lifetime, trail.MinLength, trail.LightEmission, trail.FaceCamera = Aura.TrailLife, 0.05, 0.15, false
 	trail.WidthScale = NumberSequence.new(1, 0.35)
 	trail.Enabled = false
 	trail.Parent = tip.Parent
@@ -134,7 +138,8 @@ function Aura.step(rig: Rig, now: number, distance: number?)
 	if rig.Runes and lod > 0 then
 		local breath, flash = Aura.runeLevel(rig, now)
 		local a = rig.Aspect
-		rig.Runes.Color = a.RuneLow:Lerp(a.RuneHigh, breath):Lerp(a.RuneLow:Lerp(Color3.new(1, 1, 1), 0.45), flash)
+		-- the flash heats toward the edge colour, not white (white over red reads pink)
+		rig.Runes.Color = a.RuneLow:Lerp(a.RuneHigh, breath):Lerp(a.Edge:Lerp(Color3.new(1, 1, 1), 0.2), flash)
 	end
 end
 

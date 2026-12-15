@@ -49,6 +49,12 @@ for name, aspect in Aura.Aspects do
 end
 check(count == 4 and Aura.Aspects.BloodMoon and Aura.Aspects.AshenVigil and Aura.Aspects.Starless and Aura.Aspects.BellBronzeEmber ~= nil, "four aspects")
 check(Aura.Default == "BloodMoon", "Blood Moon is the free aura")
+local pink = 0
+for _, f in fields do
+	local c = Aura.Aspects.BloodMoon[f]
+	if c.B > c.G + 0.05 then pink += 1 end
+end
+check(pink == 0, "Blood Moon is crimson, never magenta (no colour's blue tops its green)")
 local bronze = Aura.Aspects.BellBronzeEmber
 for _, f in fields do -- bronze-no-verdigris rule: no green-led colour
 	local c = bronze[f]
