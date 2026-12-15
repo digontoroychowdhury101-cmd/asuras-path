@@ -40,7 +40,7 @@ PARTS_LIST = {
 Z_TIERS = (T - 5.5, T - 10.0, T - 14.5)  # the retaining foundation's tier tops (build 4)
 
 
-def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
+def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None, east_end=None):
     """A battered retaining wall on the terrace edge c (along x or y), from 3 under the ground to the floor T: coursed ashlar whose
     courses start where the ground falls away under them and step out 1 in 4 toward the foot; a dark cordon under the floor line;
     a low parapet with a chamfered coping (no merlons: a shrine, not a fort; agy, build 1), open at gaps. breach = (b0, b1, depth):
@@ -58,10 +58,13 @@ def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
         if breach and z + h > T - breach[2]:
             j = (T - (z + h)) / breach[2] * (breach[1] - breach[0]) / 2 * 0.85
             cut = (breach[0] + j + rr.uniform(-1.5, 1.0), breach[1] - j + rr.uniform(-1.0, 1.5))  # each side ragged on its own
+            if east_end is not None:  # build 6: the east side steps down into the breach from the parapet's end, a course at a time
+                n = round((T - (z + h)) / 2.2)
+                cut = (cut[0], max(cut[0] + 1.2, east_end - 1.0 - 1.15 * n + rr.uniform(-0.3, 0.3)))
         for s_, e_ in (((s, cut[0]), (cut[1], e)) if cut and cut[1] > cut[0] + 1.0 else ((s, e),)):
             if e_ - s_ > 0.5:
                 course(P, rr, s_, e_, c + out * (p - 1.5), 3.0, z, h, k, L=5.0, along_x=along_x, jag=0.4 if cut else 0.0)
-    for s_, e_ in (((a0, breach[0] - 1.3), (breach[1] + 0.9, a1)) if breach else ((a0, a1),)):
+    for s_, e_ in (((a0, breach[0] - 1.3), (east_end - 0.4 if east_end is not None else breach[1] + 0.9, a1)) if breach else ((a0, a1),)):
         m, L = (s_ + e_) / 2, e_ - s_
         if along_x:
             bx(D, m, c + out * 0.2, T - 0.9, L + 0.4, 3.4, 0.9, bev=0.14)
@@ -136,10 +139,12 @@ def rim_shrine():
 
     # ---- The terrace: battered walls on the brink, east and south over the drop, low on the uphill west, the gate on the road side.
     x0, x1, y0, y1 = -22.0, 22.0, -14.0, 22.0
-    terrace_wall(W, A, rr, True, y1, x0, x1, 1, gaps=((8.2, 20.6),), breach=(10.0, 18.5, 5.5))  # south: the fallen stretch
+    terrace_wall(W, A, rr, True, y1, x0, x1, 1, gaps=((8.2, 20.6),), breach=(10.0, 18.5, 5.5), east_end=20.6)  # south: the fallen stretch
     terrace_wall(W, A, rr, False, x1, y0, y1, 1)
     terrace_wall(W, A, rr, False, x0, y0, y1, -1)
     terrace_wall(W, A, rr, True, y0, x0, x1, -1, gaps=((-7.8, 7.8),))
+    bx(W, 0.0, (y0 + y1) / 2, Z_TIERS[2] - 4.0, x1 - x0 - 5.0, y1 - y0 - 5.0, T - 0.65 - (Z_TIERS[2] - 4.0), bev=0.0)  # the terrace's
+    # hidden fill under the floor (build 6: it was walls and a floor only, and daylight showed through the breach)
     foundation(Fd, A, rr, True, y1, x0, x1, 1)
     foundation(Fd, A, rr, False, x1, y0, y1, 1)
     foundation(Fd, A, rr, False, x0, y0, y1, -1)
