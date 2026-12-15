@@ -111,7 +111,7 @@ White clumps and a flat white sheet showed on the crown in an 11:00 Play run wit
 
 ## The Hollow's vault veins (15 Dec)
 
-The creator's "yellow sky lines" are the Neon veins `LandmarkWorld.cavernLights` lays on the Hollow's vault. The front view is inside the cave (ceiling at y 1069 straight overhead), and the vault's slate bands read as cloud. Of 955 bars, 172 partly floated and 134 partly sank into the stepped vault, which made the dashes. A joint is now kept only within 14 studs of the drawn vault, and a bar only where a ray at its middle lands within 2.5 studs of it; 448 remain (14 partly floating, 1 facing away from the interior). Colour (112, 86, 56): the first dark amber, (128, 66, 28), read red under Neon. Commits 8f9794fd and 7e8940c7, saved v706 and v708. Sheet: `captures/win/bellwood_v22_swap/vein_before_after.jpg`. The orchestrator is recommending removal to the creator; nothing more is built on the veins or the iris ring until the creator answers.
+The creator's "yellow sky lines" are the Neon veins `LandmarkWorld.cavernLights` lays on the Hollow's vault. The front view is inside the cave (ceiling at y 1069 straight overhead), and the vault's slate bands read as cloud. Of 955 bars, 172 partly floated and 134 partly sank into the stepped vault, which made the dashes. A joint is now kept only within 14 studs of the drawn vault, and a bar only where a ray at its middle lands within 2.5 studs of it; 448 remain (14 partly floating, 1 facing away from the interior). Colour (112, 86, 56): the first dark amber, (128, 66, 28), read red under Neon. Commits 8f9794fd and 7e8940c7, saved v706 and v708. Sheet: `captures/win/bellwood_v22_swap/vein_before_after.jpg`. Creator, 15 Dec: "Keep, dim amber". The veins stay as landed in 7e8940c7 and saved in v708; no further vein work. No answer on the iris ring, so it stays as it is.
 
 ## Twig form study (15 Dec)
 
@@ -131,8 +131,20 @@ The orchestrator approved B without waiting for the creator; the build is offlin
 
 The orchestrator recommended "not yet" on the fan upload: on the exported files the fans and today's shoots look nearly alike, and both read as a fuzzy, pine-like crown where the plate's is bare. One render-only variant on the v21c blend (`work/claude-bellwood-v22/twig/twig_bare.py`, never saved), on the exported sheet's four cameras: the fringe on one tip in ten (3,203 of 32,028) at x1.6, long fans forking three times at wide angles with no side shoots (224 tris each, about 0.72 M shoot tris against today's 3.71 M), and the shared twig material's colour multiplied by 0.4. From below and halfway up the stair it reads as the plate does: limbs forking into fine dark lace with open sky between. Sheets: `captures/win/bellwood_v22_swap/bare_crown_sheet.jpg` (plate, today, bare) and `bare_crown_zoom.jpg`. The 36 staged fan GLBs are kept until this is decided.
 
+## Bare crown built (15 Dec, route a)
+
+The orchestrator chose route (a): the bare fans on the crown shoots only, one tip in eight. The crown fans above are superseded, and their upload question with the creator is withdrawn. `crown_fans.py` now builds the bare form: long fans forking three times at wide angles, no side shoots, 224 tris each, 2,688 in the library, on 4,004 of 32,028 fringe points at x1.6, seed 2215.
+
+- Bake (heavy slot barepack, 8 min): CrownShoots only, coverage 896,896 of 896,896 faces, 41 atlases (R 1, M 16, F 24), every map 2048, nothing decimated.
+- Darker than the limbs: `tone_bare.py` scales the baked Colors by 0.66 (the study's x0.4 in linear light). Pooled luma: limbs 119, shoots 79 before, 52 after. The uploaded twig maps along the limbs are unchanged.
+- Staging (local, nothing uploaded): 11 GLBs, 191 MB, largest 19,375,352 bytes, holding 74 sub-meshes (largest 17,480 tris), 0.90 M tris in all. The 104 uploaded GLBs stay; the registry would drop today's 244 CrownShoots entries (87 atlases, 3.71 M tris) and add the 74, of which 54 reuse a name and take new ids. Files: `work/claude-bellwood-v22/upload/bare/`; delta: `twig/bare_delta.json`.
+- Sheet of the exported files: `captures/win/bellwood_v22_swap/bare_exported_sheet.jpg` (plate; today above, bare below; portrait, crown, from below, stair). The crown reads as limbs forking into dark lace with open sky between and a ragged outline, as on the plate.
+- Limb twigs, route (b): `bare_limb_twig_crop.jpg` (below and stair, today above, bare below). The light BarkTwigs show only as a few paler twigs beside the pale limbs and read as the step from limb to lace; they do not fight the dark crown, so (b) is not proposed.
+- Tint and fallback: `Kit.place` keys the tint by the role's first word, so CrownShoots get the saved tint and the dark fallback colour with no code change.
+- Not run: an in-game check. Nothing reaches Studio before the creator's yes on the 11 GLBs.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
-2. The creator's keep or remove on the vault veins and the iris ring.
-3. Crown fans: built and staged; the upload of the 36 fan GLBs waits on the creator's yes. The trunk below the fork is a separate model job.
+2. Vault veins: kept, dim amber (creator, 15 Dec). The iris ring is unchanged; no answer on it.
+3. Bare crown: built and staged; the upload of the 11 GLBs in `upload/bare` waits on the creator's yes. The 36 fan GLBs in `upload/fans` are superseded. The trunk below the fork is a separate model job.
