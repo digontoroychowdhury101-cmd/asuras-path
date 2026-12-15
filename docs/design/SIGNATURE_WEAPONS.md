@@ -16,7 +16,7 @@ with working moves and gets its own clips later.
 | Weapon | Shape | Base type | Lore hook |
 |---|---|---|---|
 | **Unrung Midnight** (id `MidnightScythe`) | Colossal scythe: bone haft, skull-and-rib collar, a 4.6-stud folded-steel crescent with a back hook | new `Scythe` (`Guandao` meanwhile) | The Ossuary Chapter rang no bell for its dead. The unstruck bell's bronze was folded into this blade, so it sleeps silent, and its runes wake red under the blood moon. |
-| **The Seventh Clapper** | Bell-maul: a bronze clapper head on a chain-bound haft | `Odachi` | The clapper of the seventh bell, the one that rang flat. It strikes with a dull, wrong note (keep within the flat-note rule, CANON_MAP C15). |
+| **The Seventh Clapper** | Bell-maul: a bronze clapper head on a chain-bound haft | `Odachi` | The clapper torn from the seventh bell, the one that rang flat. Without it the bell hangs silent on the Terrace. It strikes with a dead, toneless thud, never a note. |
 | **Salt-Weeping Flail** | Iron ball crusted with salt on a short chain | `ChainScythe` | Ore that seeped from the six chains. Salt sparks on every hit. |
 | **Bloodstain Talons** | Paired fist claws | `TwinDaggers` | Cut from what the bloodstain wraith leaves behind; the wearer's stain trail follows the claws. |
 | **Ferryman's Oar-Blade** | A long oar whose blade is honed to an edge | `Guandao` | The ferryman counted six chains crossing; the seventh fare was never paid. |
@@ -95,16 +95,22 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 - 6.78 studs from the pommel's mouth to the clapper's tip. The head is a bronze clapper ball 1.18 studs across, broad end outward,
   on a short forged eight-flat shank.
 - The clapper is still seated in the bell's crown: a flanged bronze dome with six tall cannons, the loops a bell hangs by. A torn piece
-  of the bell's shoulder, 220 degrees of it, is still fused below the crown and cups down over the haft with a jagged broken edge. That
-  crown and shoulder is the silhouette no other weapon has.
+  of the bell wall, 220 degrees of it, is still fused below the crown and cups down over the haft with a jagged broken edge. That
+  crown and wall is the silhouette no other weapon has.
+- Round 4 (15 Dec) made the fragment read as bell wall, after cast temple bells. It has a real shoulder curve and a 0.085-stud wall,
+  paired raised ribs, vertical ribs every 40 degrees, and a panel of nine bosses between each pair. Every broken face is bright
+  crystalline fracture bronze.
 - The haft is blackened oak with a crossed leather grip and iron ferrules. The crown's chain is wound three turns down the haft, and its
   loose end runs through a cannon over the broken side and hangs.
 - The pommel is a little hand bell, mouth down, with an iron tongue that sits in it and never sounds.
-- The bronze is dark and aged, brown-black in the hollows, with no green (the build asserts it). It is bright only on the strike band,
-  where the ball met the bell.
-- Six sub-meshes, each under 18k triangles (largest: Crown, 9,996): `Pommel`, `Haft`, `Chain`, `Crown`, `Head`, `Runes`. One 2048 atlas.
+- The bronze is dark, aged and hammered, brown-black in the hollows, with no green (the build asserts it on all four bronze tiles).
+  The ball has two flattened strike faces, one on either side of its swing. Each is polished, with wear radiating out from its
+  centre and fading back to dark skin.
+- The glyphs are cast in relief: each stroke has two bronze walls, and the ember glow sits sunk between them, at a different depth
+  stroke to stroke.
+- Six sub-meshes, each under 18k triangles (largest: Crown, 15,240): `Pommel`, `Haft`, `Chain`, `Crown`, `Head`, `Runes`. One 2048 atlas.
 - The head (crown, shoulder, ball and runes) is 94% of the weight. The centre of mass sits 4.5 studs from the rear hand.
-- Attachment points in the manifest: `grip`, `grip2`, `tip`, `head`, `band`, `crown`.
+- Attachment points in the manifest: `grip`, `grip2`, `tip`, `head`, `strike`, `crown`.
 
 ### Weight and the swing
 
@@ -120,11 +126,14 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
   rises off the ball at `head`.
 - **Swing:** a short, heavy streak of dark bronze dust from the `head`, on only during the active frames.
 - **Impact:** a ring of dust and a ripple in the air at the point of contact, as if a sound were seen rather than heard.
-- **Sound:** a dead bronze thud with no ring and no bell tone. Keys by weapon id: `Swing_SeventhClapper`, `Swing_SeventhClapper_Heavy`
-  and `Swing_SeventhClapper_WeaponArt`.
-- **Open canon question:** the roster line says the seventh bell "rang flat". C15 allows one flat bell in the game, the Hollow Bell
-  Warden's. Either this clapper is from his bell, or its note is only dead, never flat. Canon-world should decide before any lore text
-  ships.
+- **Sound:** unpitched, a dead bronze thud with no sustained ring and no bell tone. It never reuses or echoes the Warden's Hollow
+  Toll flat note (BOSS_SHEETS 7). Keys by weapon id: `Swing_SeventhClapper`, `Swing_SeventhClapper_Heavy` and
+  `Swing_SeventhClapper_WeaponArt`.
+- **Canon (canon-world ruling, 15 Dec):**
+  - It is the seventh bell's clapper, and it carries no flat note of its own. A clapper has no pitch, so C15 is untouched.
+  - Its loss is why the bell on the Terrace stays silent (Founders' Ledger, gap G2).
+  - No line says who tore it out or why (CANON_MAP 1.2).
+  - It is not earned from the Hollow Bell Warden: his kit rings a flat bell, and a clapper from him would read as his bell's.
 
 ## 3. Paid aspects (Robux)
 
@@ -153,7 +162,7 @@ finisher effect, finish), never its damage, moves or availability. GEN-27 stands
 
 - Built:
   - the scythe generator;
-  - the Seventh Clapper generator, after three review rounds (15 Dec), with its hero, head, chain and 40-stud renders. It has no reference plate, so it waits on the creator's look;
+  - the Seventh Clapper generator, after four review rounds (15 Dec), with its hero, head, chain, 40-stud and in-hand renders. It has no reference plate, so it waits on the creator's look;
   - the review renders in `outputs/signature-weapons-2026-12/`, one hero shot as the reference frames it, collar close-up, back, and the 40-stud read;
   - this design.
 - Next, in order:

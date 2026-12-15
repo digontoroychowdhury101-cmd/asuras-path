@@ -32,13 +32,14 @@ SIDE, Q = 2048, 512
 TILES = {
     "Bronze": (0, 0, SIDE, Q), "Wood": (0, Q, SIDE, Q),
     "Iron": (0, 2 * Q, Q, Q), "BronzeWorn": (Q, 2 * Q, Q, Q), "Leather": (2 * Q, 2 * Q, Q, Q), "Strap": (3 * Q, 2 * Q, Q, Q),
-    "Rune": (0, 3 * Q, Q, Q), "Chain": (Q, 3 * Q, Q, Q),
+    "Rune": (0, 3 * Q, Q, Q), "Chain": (Q, 3 * Q, Q, Q), "Fracture": (2 * Q, 3 * Q, Q, Q), "Strike": (3 * Q, 3 * Q, Q, Q),
 }
 # sRGB base, metalness, roughness. Dark aged bronze (brown-black, never green), blackened oak, blackened iron, ember runes.
 FINISHES = {
     "Bronze": ((84, 60, 38), 0.90, 0.46), "BronzeWorn": ((172, 124, 70), 1.0, 0.26), "Wood": ((46, 34, 26), 0.0, 0.70),
     "Iron": ((44, 42, 42), 0.80, 0.56), "Leather": ((50, 33, 26), 0.0, 0.72), "Strap": ((36, 34, 36), 0.85, 0.46),
     "Rune": ((190, 96, 20), 0.0, 0.50), "Chain": ((54, 50, 48), 0.85, 0.50),
+    "Fracture": ((226, 186, 126), 1.0, 0.28), "Strike": ((206, 152, 92), 1.0, 0.18),  # round 4: torn edges and strike faces
 }
 jian.TILES = TILES
 
@@ -48,40 +49,77 @@ PARTS = {
     "Head": (1.36, 3.48), "Runes": (1.40, 2.25),
 }
 HAFT_R = 0.120
-# The clapper: shank, pear-shaped ball, flight. (y, r); the strike band is BAND.
+# The clapper: shank, ball, flight. (y, r); the strike faces are STRIKE.
 # Round 2: the broad end outward, 1.18 studs across (round 1's 0.85 pear, narrow end out, read as a gourd rattle).
 # Round 3: a short, thick shank so the ball sits on the crown (round 2's long neck read as a lollipop).
 HEAD = [(1.36, 0.125), (1.46, 0.115), (1.62, 0.112), (1.74, 0.125), (1.82, 0.170), (1.92, 0.260), (2.05, 0.360), (2.22, 0.460),
         (2.42, 0.540), (2.62, 0.585), (2.74, 0.590), (2.86, 0.570), (3.00, 0.510), (3.12, 0.420), (3.21, 0.320), (3.26, 0.220),
         (3.30, 0.200), (3.42, 0.190), (3.48, 0.100)]
-BAND = (2.64, 2.82)
+STRIKE = (2.30, 3.10, 2.73)  # round 4: rows of the strike block and the strike faces' centre height (no bright band)
 TIP = 3.48
-GROOVES = ((0.88, 0.012), (0.70, 0.010))  # the bell's moulding lines on its shoulder
+# Round 4: the fragment as bell wall, after cast bronze temple bells: the crown plate turns sharply into a rounded shoulder, then the
+# waist falls nearly straight. Raised paired ribs (top and bottom), vertical ribs, and 3x3 boss panels between them.
+BELL = ((0.25, 0.492), (0.40, 0.480), (0.60, 0.462), (0.78, 0.440), (0.87, 0.415), (0.93, 0.375), (0.97, 0.310), (1.00, 0.226))
+WALL = 0.085
+RIB_Y = (0.86, 0.83, 0.60, 0.57)
+BOSS_Y = (0.79, 0.725, 0.66)
 
 
 def bell_r(y):
-    """Outer radius of the bell's shoulder below the crown, flaring toward the pommel."""
-    r = float(np.interp(y, (0.25, 0.35, 0.55, 0.75, 0.90, 1.00), (0.49, 0.47, 0.43, 0.38, 0.30, 0.23)))
-    return r + sum(h * math.exp(-((y - c) / 0.014) ** 2) for c, h in GROOVES)
+    ys, rs = zip(*BELL)
+    return float(np.interp(y, ys, rs))
 
 
 def torn(a):
     """Where the shoulder broke off: sharp V breaks at three scales, deterministic (round 2's soft scallops read as a lampshade)."""
     def tri(x):
         return abs((x % 2) - 1)
-    return 0.40 + 0.11 * tri(a * 2.3) + 0.07 * tri(a * 5.7 + 0.4) + 0.035 * tri(a * 13.1 + 0.9)
+    return 0.36 + 0.11 * tri(a * 2.3) + 0.07 * tri(a * 5.7 + 0.4) + 0.035 * tri(a * 13.1 + 0.9)
 
 
-def shoulder(part, a0, a1, n=110, rows=16, thick=0.055):
-    """A torn piece of the bell's shoulder still fused to the crown, cupping down over the haft between angles a0 and a1."""
+def shoulder(part, a0, a1, n=72, rows=18):
+    """A torn piece of the bell wall still fused to the crown, cupping down over the haft between angles a0 and a1.
+    Every broken face (the torn lip and both ends) is bright fracture; the skin is dark."""
     secs = []
     for i in range(n + 1):
         a = a0 + (a1 - a0) * i / n
-        edge = 1 if i in (0, n) else 0
-        ys = np.linspace(1.00, torn(a) + 0.06 * edge, rows)
-        loop = [(bell_r(y), y) for y in ys] + [(bell_r(y) - thick, y) for y in ys[::-1]]
+        bottom = torn(a) + (0.06 if i in (0, n) else 0)
+        ys = np.linspace(1.00, bottom, rows)
+        inner = [(bell_r(y) - WALL, y) for y in ys[::-1]]
+        inner[0] = (inner[0][0], bottom + 0.012 * math.sin(37 * a) + 0.010)  # the break runs at a slant through the wall
+        loop = [(bell_r(y), y) for y in ys] + inner
         secs.append([(r * math.cos(a), y, r * math.sin(a)) for r, y in loop])
-    part.rings(secs, "Bronze")
+    part.rings(secs, "Fracture", material_for=lambda j: "Fracture" if rows - 2 <= j <= rows else "Bronze")  # the lip, both skins
+    radial = lambda a: Vector((math.cos(a), 0, math.sin(a)))  # noqa: E731
+    on = lambda a, y, lift=0.0: radial(a) * (bell_r(y) + lift) + Vector((0, y, 0))  # noqa: E731
+    # Raised horizontal ribs, broken off wherever the wall is.
+    for c in RIB_Y:
+        run = []
+        for a in np.linspace(a0, a1, 60):
+            if torn(a) < c - 0.02:
+                run.append(tuple(on(a, c, 0.004)))
+            elif len(run) > 1:
+                gw.sweep(part, run, [(0.016, 0.012)] * len(run), "Bronze", 6, 0, up=(0, 1, 0))
+                run = []
+            else:
+                run = []
+        if len(run) > 1:
+            gw.sweep(part, run, [(0.016, 0.012)] * len(run), "Bronze", 6, 0, up=(0, 1, 0))
+    # Vertical ribs every 40 degrees, and nine bosses in each panel between them.
+    edges = np.arange(a0 + 0.18, a1, math.radians(40))
+    for a in edges:
+        y1 = max(0.585, torn(a) + 0.02)
+        ys = np.linspace(0.845, y1, 12)
+        gw.sweep(part, [tuple(on(a, y, 0.004)) for y in ys], [(0.012, 0.012)] * 12, "Bronze", 6, 0, up=tuple(radial(a)))
+    for e0, e1 in zip(edges[:-1], edges[1:]):
+        for col in (-1, 0, 1):
+            a = (e0 + e1) / 2 + col * 0.20
+            for y in BOSS_Y:
+                if torn(a) + 0.045 > y:
+                    continue
+                base, n_ = on(a, y), radial(a)
+                prof = ((-0.010, 0.034), (0.0, 0.034), (0.016, 0.029), (0.028, 0.018), (0.036, 0.004))
+                gw.sweep(part, [tuple(base + n_ * t) for t, _ in prof], [(r, r) for _, r in prof], "Bronze", 8, 0, up=(0, 1, 0))
 
 
 SHANK_TOP = 1.74
@@ -94,13 +132,43 @@ def head_r(y):
 
 
 def dent(a, y):
-    """Hammer dents on the cast ball: a few percent in and out, fixed so every build matches."""
-    return 1 + 0.010 * math.sin(7 * a + 13 * y) * math.sin(5 * a - 9 * y) + 0.006 * math.sin(17 * a + 29 * y)
+    """Hammer marks on the forged ball: shallow overlapping scallops, fixed so every build matches (round 4: deeper)."""
+    return 1 - 0.016 * abs(math.sin(9 * a + 11 * y)) * abs(math.sin(7 * a - 13 * y)) + 0.006 * math.sin(17 * a + 29 * y)
 
 
-def lathe(part, profile, tile, sides, phase=0.0, rough=False):
-    part.rings([[(r * (dent(a, y) if rough else 1) * math.cos(a), y, r * (dent(a, y) if rough else 1) * math.sin(a))
-                 for a in (phase + k * math.tau / sides for k in range(sides))] for y, r in profile], tile)
+def flat(a, y, r):
+    """Round 4: two strike faces, flattened where the ball met the bell on either side of its swing (at a = 0 and pi)."""
+    lim = 0.48  # one plane per side: it cuts only where the ball is wider, so each face is a crisp oval (round 4's taper read as a pinch)
+    return min(r, lim / max(1e-6, abs(math.cos(a))))
+
+
+U_STUDS = 14.8  # the ball's UV: one tile width is 14.8 studs along the haft, so a texel is square on a 1.17-stud-wide ball
+
+
+def lathe(part, profile, tile, sides, phase=0.0, rough=False, material_for=None):
+    rows = []
+    for y, r in profile:
+        row = []
+        for a in (phase + k * math.tau / sides for k in range(sides)):
+            rr = flat(a, y, r * (dent(a, y) if rough else 1)) if rough else r
+            row.append((rr * math.cos(a), y, rr * math.sin(a)))
+        rows.append(row)
+    if not rough:
+        part.rings(rows, tile, material_for=material_for)
+        return
+    # Round 4: the hammered ball keeps texels square (ring UVs stretched them 25x round the ball and read as wood grain).
+    start = len(part.vertices)
+    part.vertices.extend(pt for row in rows for pt in row)
+    us = [(y - SHANK_TOP) / U_STUDS for y, _ in profile]
+    for i in range(len(rows) - 1):
+        a, b = start + i * sides, start + (i + 1) * sides
+        for j in range(sides):
+            k = (j + 1) % sides
+            uv = [(us[i], j / sides), (us[i + 1], j / sides), (us[i + 1], (j + 1) / sides), (us[i], (j + 1) / sides)]
+            part.surface((a + j, b + j, b + k, a + k), material_for(j) if material_for else tile, uv, True)
+    cap = [(0.5 + 0.49 * math.cos(j * math.tau / sides), 0.5 + 0.49 * math.sin(j * math.tau / sides)) for j in range(sides)]
+    part.surface(range(start, start + sides), tile, cap)
+    part.surface(range(start + (len(rows) - 1) * sides, start + len(rows) * sides), tile, cap)
 
 
 def fine(profile, y0, y1, n):
@@ -141,11 +209,13 @@ def chain_along(part, path, pitch=0.115, flat_axis=None):
     return n
 
 
-def glyph(part, at, y0, size_a, size_y, r_of, lift=0.010, g=0):
-    """One of ms.GLYPHS stamped on a surface of revolution: the cell's x along the haft, its y round it."""
-    for (ax, ay), (bx, by) in ms.GLYPHS[g % len(ms.GLYPHS)]:
+def glyph(walls, core, at, y0, size_a, size_y, r_of, g=0):
+    """One of ms.GLYPHS cast in relief on a surface of revolution: each stroke is a pair of bronze walls (`walls`) with the glowing
+    core sunk between them (`core`), its depth uneven stroke to stroke (round 4: round 3's flat glyphs read as typed)."""
+    for m, ((ax, ay), (bx, by)) in enumerate(ms.GLYPHS[g % len(ms.GLYPHS)]):
+        sunk = 0.008 + 0.010 * ((math.sin(g * 12.9898 + m * 78.233) * 43758.5453) % 1)
         (ya, aa), (yb, ab) = [(y0 + gx * size_y, at + gy * size_a / r_of(y0 + gx * size_y)) for gx, gy in ((ax, ay), (bx, by))]
-        secs = []
+        secs = {}
         for s in range(5):
             f = s / 4
             y, a = ya + (yb - ya) * f, aa + (ab - aa) * f
@@ -153,11 +223,14 @@ def glyph(part, at, y0, size_a, size_y, r_of, lift=0.010, g=0):
             radial, tang = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
             d = Vector((0, 1, 0)) * (yb - ya) + tang * (ab - aa) * r  # stroke direction on the surface
             d = d.normalized() if d.length > 1e-6 else Vector((0, 1, 0))
-            side = radial.cross(d).normalized() * 0.0075
-            p = Vector((0, y, 0)) + radial * r + d * 0.006 * (1 if s == 4 else -1 if s == 0 else 0)  # ends overlap at corners
-            lo, hi = p - radial * 0.004, p + radial * lift
-            secs.append([tuple(lo + side), tuple(lo - side), tuple(hi - side), tuple(hi + side)])
-        part.rings(secs, "Rune", smooth=False)
+            side = radial.cross(d).normalized()
+            p = Vector((0, y, 0)) + radial * r + d * 0.008 * (1 if s == 4 else -1 if s == 0 else 0)  # ends overlap at corners
+            for key, off, half, top in (("Lw", -0.012, 0.005, 0.022), ("Rw", 0.012, 0.005, 0.022), ("C", 0.0, 0.0072, 0.022 - sunk)):
+                c, lo, hi = p + side * off, -0.004, top
+                secs.setdefault(key, []).append([tuple(c + side * half + radial * lo), tuple(c - side * half + radial * lo),
+                                                 tuple(c - side * half + radial * hi), tuple(c + side * half + radial * hi)])
+        for key, sec in secs.items():
+            (core if key == "C" else walls).rings(sec, "Rune" if key == "C" else "Bronze", smooth=False)
 
 
 def build():
@@ -207,10 +280,12 @@ def build():
 
     head = jian.Part("Head")
     lathe(head, fine(HEAD, 1.36, SHANK_TOP, 8), "Bronze", 8, math.pi / 8)  # the forged shank: eight flats carry the runes
-    lathe(head, fine(HEAD, SHANK_TOP, BAND[0], 22), "Bronze", 40, rough=True)
-    lathe(head, fine(HEAD, BAND[0], BAND[1], 7), "BronzeWorn", 40)  # polished where it struck the bell, centuries of tolls
-    lathe(head, fine(HEAD, BAND[1], TIP, 18), "Bronze", 40, rough=True)
-    for a in (0.0, math.pi):  # the mould's casting seam, filed but still standing proud
+    lathe(head, fine(HEAD, SHANK_TOP, STRIKE[0], 24), "Bronze", 48, rough=True)
+    # The strike faces are polished, worn outward from where the ball met the bell; the rest stays hammered and dark.
+    lathe(head, fine(HEAD, STRIKE[0], STRIKE[1], 20), "Bronze", 48, rough=True,
+          material_for=lambda j: "Strike" if min(j % 24, 24 - j % 24) <= 5 else "Bronze")
+    lathe(head, fine(HEAD, STRIKE[1], TIP, 20), "Bronze", 48, rough=True)
+    for a in (math.pi / 2, 3 * math.pi / 2):  # the mould's casting seam, filed but still proud; a quarter turn off the strike faces
         ys = np.linspace(1.80, TIP - 0.04, 44)
         gw.sweep(head, [tuple(Vector((math.cos(a), 0, math.sin(a))) * (head_r(y) + 0.002) + Vector((0, y, 0))) for y in ys],
                  [(0.007, 0.006)] * len(ys), "Bronze", 4, math.pi / 4, up=(math.cos(a), 0, math.sin(a)))
@@ -219,9 +294,9 @@ def build():
     runes = jian.Part("Runes")
     apothem = lambda y: head_r(y) * math.cos(math.pi / 8)  # noqa: E731
     for k in range(8):  # one tall glyph down each flat of the shank
-        glyph(runes, k * math.pi / 4, 1.55, 0.034, 0.16, apothem, g=k)
-    for k in range(16):  # a close ring of small glyphs round the ball's neck (round 1's were big enough to read as letters)
-        glyph(runes, k * math.tau / 16, 2.12, 0.055, 0.060, lambda y: head_r(y) * 0.985, lift=0.010, g=k * 3 + 1)
+        glyph(head, runes, k * math.pi / 4, 1.55, 0.050, 0.16, apothem, g=k)
+    for k in range(12):  # a ring of cast glyphs round the ball's neck
+        glyph(head, runes, k * math.tau / 12, 2.12, 0.085, 0.085, lambda y: head_r(y) * 0.975, g=k * 3 + 1)
     return [pommel, haft, chain, crown, head, runes], wound + hang
 
 
@@ -236,10 +311,25 @@ def atlas(directory):
         tint, rough_f = np.zeros((h, w, 3)), np.zeros((h, w))
         if name == "Bronze":  # cast and hammered: casting pits, soft facets, brown-black grime pooled in the low spots; no green
             pits = np.maximum(0, gw.blob(rng, h, w, 80) - 0.55) * 3
-            field = 0.45 * low + 0.35 * gw.blob(rng, h, w, 14) - 1.2 * pits
+            dimples = -np.abs(gw.blob(rng, h, w, 45))  # round 4: hammer dimples in the normal map
+            field = 0.45 * low + 0.35 * gw.blob(rng, h, w, 14) - 1.2 * pits + 0.7 * dimples
             tint -= (26 * np.clip(-low, 0, None))[..., None] * np.array([1.0, 1.0, 0.9])
             tint += (10 * np.clip(low, 0, None))[..., None] * np.array([1.0, 0.75, 0.4])
             rough_f += 0.14 * pits - 0.06 * np.clip(low, 0, None)
+        elif name == "Strike":  # round 4: polish worn outward from each face's centre, in the ball's square-texel UVs (lathe)
+            du = (u - (STRIKE[2] - SHANK_TOP) / U_STUDS) * U_STUDS
+            dv = (np.abs(((v + 0.25) % 0.5) - 0.25)) * math.tau * 0.585
+            rad, ang = np.hypot(du, dv), np.arctan2(dv, du)
+            fade = np.clip(rad / 0.30, 0, 1) ** 1.5  # fully back to the dark skin before the faces' edges, so no seam shows
+            field = 0.3 * np.sin(140 * ang + 4 * low) * (1 - fade) * np.clip(rad / 0.03, 0, 1) + 0.15 * low
+            dark = np.array(FINISHES["Bronze"][0]) - np.array(base)
+            tint += fade[..., None] * dark[None, None, :] - (8 * np.clip(-low, 0, None) * fade)[..., None]
+            rough_f += fade * (FINISHES["Bronze"][2] - rough)
+        elif name == "Fracture":  # round 4: crystalline broken bronze, granular facets catching the light
+            facets = np.sign(gw.blob(rng, h, w, 120)) * 0.5 + gw.blob(rng, h, w, 60)
+            field = 0.9 * facets + 0.6 * rng.normal(0, 1, (h, w))
+            tint += (12 * facets)[..., None]
+            rough_f += 0.08 * np.abs(facets)
         elif name == "BronzeWorn":  # strike polish, fine circumferential scratches
             field = 0.2 * low + 0.12 * np.sin(900 * u + 2 * low)
             rough_f += 0.05 * np.abs(np.sin(900 * u))
@@ -263,7 +353,7 @@ def atlas(directory):
         n = np.stack([-dx * 0.25, dy * 0.25, np.ones_like(field)], -1)
         n /= np.linalg.norm(n, axis=-1, keepdims=True)
         normals[tile] = np.rint(np.clip(n * 0.5 + 0.5, 0, 1) * 255)
-    for name in ("Bronze", "BronzeWorn"):  # no verdigris: green never above red in the bronze tiles
+    for name in ("Bronze", "BronzeWorn", "Strike", "Fracture"):  # no verdigris: green never above red in the bronze tiles
         x, y, w, h = TILES[name]
         rgb = colors[y:y + h, x:x + w].reshape(-1, 3).astype(int)
         assert not np.any(rgb[:, 1] > rgb[:, 0]), f"green crept into {name}"
@@ -334,7 +424,7 @@ def main():
         "asset": ASSET, "display_name": "The Seventh Clapper", "kind": "Bell-maul (Type=Odachi; see docs/design/SIGNATURE_WEAPONS.md)",
         "unit": "stud", "origin": "haft centre", "axes": "glTF/Roblox: reach -Z (Blender +Y), hand end +Z",
         "grip_gltf": gltf(grip), "grip2_gltf": gltf(grip2), "tip_gltf": gltf((0, TIP, 0)),
-        "head_gltf": gltf((0, 2.73, 0)), "band_gltf": gltf((0, sum(BAND) / 2, 0)), "crown_gltf": gltf((0, 1.20, 0)),
+        "head_gltf": gltf((0, 2.73, 0)), "strike_gltf": gltf((0, STRIKE[2], 0)), "crown_gltf": gltf((0, 1.20, 0)),
         "length": round(hi[2] - lo[2], 3), "head_diameter": round(2 * max(r for _, r in HEAD), 3), "chain_links": links,
         "gltf_bounds": [[round(a, 3) for a in lo], [round(a, 3) for a in hi]],
         "head_mass_share": round(head_share, 3), "centre_of_mass_gltf": gltf(com), "com_from_rear_hand": round((com - grip).length, 3),
@@ -363,6 +453,24 @@ def main():
         scene.render.resolution_x, scene.render.resolution_y = w, h
         scene.render.filepath = str(review / f"{WHICH}-{name}.jpg")
         bpy.ops.render.render(write_still=True)
+    # Round 4: in a hand at gameplay size. A blocky stand-in the height of a Roblox avatar (about 5.2 studs, ground at y 0) holds
+    # it by the rear grip at its side; 51 px a stud, what a 1080p screen shows of a character 15 studs from the camera.
+    clay = bpy.data.materials.new("Clay")
+    clay.use_nodes = True
+    next(n for n in clay.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value = (0.30, 0.31, 0.33, 1)
+    for name, size, at in (("LegL", (0.95, 2.0, 0.95), (-0.5, 1.0, 0)), ("LegR", (0.95, 2.0, 0.95), (0.5, 1.0, 0)),
+                           ("Torso", (2.0, 2.0, 1.0), (0, 3.0, 0)), ("ArmL", (0.9, 2.0, 0.9), (-1.48, 3.0, 0)),
+                           ("ArmR", (0.9, 2.0, 0.9), (1.48, 3.0, 0)), ("HeadBox", (1.1, 1.1, 1.1), (0, 4.6, 0))):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=at)
+        box = bpy.context.active_object
+        box.name, box.scale = f"REF_{name}", size
+        box.data.materials.append(clay)
+    root.location = Vector((1.48, 2.15, 0.55)) - Vector((0, -2.35, 0))  # rear hand on the grip (the name grip now holds CAM_Grip)
+    stand = jian.camera("CAM_InHand", (0.8, 3.6, 0), (9, 7.5, 15), 18.65, 0.0, axis=(1, 0, 0))
+    scene.camera = stand
+    scene.render.resolution_x, scene.render.resolution_y = 960, 540
+    scene.render.filepath = str(review / f"{WHICH}-inhand.jpg")
+    bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
