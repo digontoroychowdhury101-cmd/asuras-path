@@ -143,6 +143,18 @@ Spec: `docs/design/SIGNATURE_WEAPONS.md` lines 64-90. The sound is "the bell tha
 
 Order: after A1 (asked by a creator-rule lane, so ahead of A2). Levels: swings and art as `hit` at -18 LUFS; the aura as `bed` at -28 LUFS, then lower in game (it plays all the time while equipped).
 
+## E. Skarn's ground steps and dive beats (Wyrm chat list v3, 15 Dec; about 100 credits)
+
+Source: the shared note `skarn-sfx-cues-v3-2026-12-15.md` (times from the clip bake). Skarn is about 55 studs long, so every sound is heavy, slow and low. Process as SFX_AUDITIONS §13 (one-shots, mono, -18 LUFS-I, at most -3 dBTP, plus a `_phone` pass), set `skarn3`. Keys are `Skarn_<Cue>`; the Wyrm chat wires them in `WyrmSounds.luau` as clip-time cues. DiveBeat is held until the Orbit clip is uploaded, but it is generated now.
+
+| Key | Length | Takes (variants kept) | Prompt |
+|---|---|---|---|
+| `Skarn_Footfall` | 0.5 s | 6 (4) | one paw of a colossal dragon set down on stone, a deep heavy thud felt in the ground, then a short claw scrape and a little grit, close. No roar, no voice, no music. |
+| `Skarn_LopeLand` | 0.4 s | 4 (2) | a colossal dragon's bounding stride landing on a pair of paws, one heavy double thud 60 ms apart, with a claw skid on stone. No roar, no voice, no music. |
+| `Skarn_DiveBeat` | 0.3 s | 4 (3) | one short shallow beat of huge half-folded leather wings in a steep dive, a quick low whump with rushing air, lighter and faster than a full wingbeat. No roar, no voice, no music. |
+
+Order: with A1 and D once the connector is back.
+
 ## Totals
 
 | Batch | Credits |

@@ -1013,7 +1013,23 @@ This in-Play check covers the uploaded sounds from §26-28.
 | `Swing_Odachi` sounds light for an odachi. | agy | Low priority. |
 | 10 swings, all 6 surfaces of steps, plus jump, land, dodge and the flask drink all scored 4-5/5. | agy | Keep. |
 | Take A ran 22.8 s, so `GuardBreakShatter`, `StanceBreakStumble` and `GraveDig` were not captured and `HealLand`'s tail was cut. | measured | Film those three in a shorter second take. video_capture keeps about 22 s. |
-| R (real input): agy heard no footsteps, jump or landing; it heard a wind bed, one spoken line at about 14.5 s and a swing at about 16.5 s. The RMS envelope has an unexplained burst at 13.0 s. | agy and measured, not agreed | Not confirmed. Footsteps are known not to run in Studio (R15 AnimationConstraint joints), so check them on a live client, not in Studio. |
+| R (real input): agy heard no footsteps, jump or landing; it heard a wind bed, one spoken line at about 14.5 s and a swing at about 16.5 s. The RMS envelope has an unexplained burst at 13.0 s. | agy and measured, not agreed | **Unproven in Studio, not failed** (orchestrator ruling, 15 Dec): footsteps, jump and landing don't run in Studio (R15 AnimationConstraint joints), so they need a live client. |
 
 - agy's ranking is in the session's Downloads folder (`listen_lt3_1215/AGY_RANKING.md`), not in the repo.
 - agy's onset times are perceptual estimates, about 1.5-1.9 s later than the captions. The RMS envelope does not confirm that offset.
+
+### 29.1 Follow-up rulings (15 Dec)
+
+- **HealLand candidate:** take **a** (`auditions/actions/HealLand_a.ogg`, 1.17 s). agy heard the three takes blind (X1=c, X2=a, X3=b, the live one):
+  - a does not ring ("unpitched airy breath, soft whoosh, low-mid warmth"), fit 4/5;
+  - b rings slightly (a high glassy overtone), 3/5;
+  - c rings like a struck crystal, 2/5.
+  - Measured, a is as loud as b (-23.4 against -24.0 LUFS-I, peak -12.1 dBTP), so it needs no re-level. The spectral meter rates all three takes tonal, so agy's ear decides.
+  - Waiting on the creator's yes to upload a as `HealLand`. Uploading it is a new id.
+- **ChainScythe and Odachi levels:** no change, because measured they already match the set.
+  - Source files: ChainScythe and Odachi both peak at -16.8 LUFS momentary, against -16.2 to -18.0 for Jian, Dao, Guandao, WarFan and Catalyst.
+  - In take B (onsets aligned on the envelope): ChainScythe -25.9, Odachi -25.7, against a median of -26.4 for the main swings.
+  - A cut would leave them quieter than their neighbours. What agy hears as loud is ChainScythe's metallic ping (timbre), and Odachi's lightness is timbre too.
+  - Retake C plays both beside Dao and Guandao for agy's re-rank. If the ping still stands out, ChainScythe joins the regenerate list for after the reconnect, and Odachi too if it still sounds light.
+- **Retake C:** a single 17 s video of HealLand, GuardBreakShatter, StanceBreakStumble and GraveDig, then four swings, with capture started 2 s before the first sound (`work/sfx/listen/run_listen4.sh`).
+
