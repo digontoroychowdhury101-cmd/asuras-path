@@ -981,6 +981,8 @@ end
 --   glowstones: teal crystal clusters in the shallows round the shore, a few with a small light
 --   motes: slow rising amber sparks over the lake
 local AMBER, TEAL = Color3.fromRGB(255, 176, 90), Color3.fromRGB(90, 220, 210)
+-- The vault's veins glow low: at full amber they read as bright yellow lines across a sky (creator, 15 Dec)
+local VEIN = Color3.fromRGB(128, 66, 28)
 -- Warm fill up the pilgrim stair (five pairs over the rails) and onto the side tiers (two pairs), from the stair ramp's tread line
 -- (rise 0.88, run 2.35). win-83 Studio check: the temple's dark stone read as a black mass under the vault light alone.
 function World.stairFill(frame: CFrame): { Vector3 }
@@ -1034,18 +1036,19 @@ function World.cavernLights(lm: any): (Model, { any })
 		local inward = (-dir * H - Vector3.yAxis * slope).Unit
 		local p = centre + dir * (s * R) + Vector3.new(0, y0 + t * H, 0)
 		local hit = Workspace:Raycast(p + inward * 30, -inward * 80, rays)
-		if not hit then return nil, nil end
+		-- only the vault's own face: a ray that ran on past it went through a gap to terrain outside the Hollow
+		if not hit or (hit.Position - p).Magnitude > 14 then return nil, nil end
 		return hit.Position, hit.Normal
 	end
-	local function crack(a: Vector3, b: Vector3, n: Vector3, width: number, name: string)
+	local function crack(a: Vector3, b: Vector3, n: Vector3, width: number, name: string, color: Color3?)
 		local mid = (a + b) / 2 + n * 0.3
 		if (b - a).Magnitude < 0.5 then return end
-		glow(name, CFrame.lookAt(mid, mid + (b - a), n), Vector3.new(width, width * 0.5, (b - a).Magnitude + width * 0.6), AMBER)
+		glow(name, CFrame.lookAt(mid, mid + (b - a), n), Vector3.new(width, width * 0.5, (b - a).Magnitude + width * 0.6), color or AMBER)
 	end
 	-- a vein: theta wanders (two slow sines and a jitter per joint) while t climbs; arc steps of ~24 studs; stops at the iris ring
 	-- drift: radians of theta per unit t, so a fork leaves its parent at an angle
 	local function vein(theta: number, t: number, tEnd: number, width: number, forks: number, drift: number, name: string)
-		local prev
+		local prev, prevTh, prevT
 		local _, _, R, y0 = cavernColumn(lm, theta)
 		local H = V.Apex - y0
 		local phase = rng:NextNumber(0, 2 * math.pi)
@@ -1057,8 +1060,14 @@ function World.cavernLights(lm: any): (Model, { any })
 			local th = base + drift * (t - t0) + 0.06 * math.sin(t * 9 + phase) + 0.035 * math.sin(t * 23 + 2 * phase) + rng:NextNumber(-0.008, 0.008)
 			local at, n = onVault(th, t)
 			breathe()
-			if at and prev then crack(prev, at, n, width * (1 + 0.8 * t), name) end
-			prev = at
+			if at and prev then
+				-- a straight bar between two joints on the stepped vault floats off it or sinks into a step (the dashes): keep it only
+				-- where its middle lies on the ceiling too
+				local mid = onVault((prevTh + th) / 2, (prevT + t) / 2)
+				breathe()
+				if mid and (mid - (prev + at) / 2).Magnitude <= 2.5 then crack(prev, at, n, width * (1 + 0.8 * t), name, VEIN) end
+			end
+			prev, prevTh, prevT = at, th, t
 			joints += 1
 			if at and forks > 0 and joints % 9 == 0 then
 				local side = if joints % 18 == 0 then 1 else -1

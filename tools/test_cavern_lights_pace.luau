@@ -143,5 +143,40 @@ check("the stalactite fills are written before the lights are parented", block ~
 check("the lights are no longer parented in one assignment when Trickle is there", block ~= nil
 	and block:find("if trickle then trickle.into(lights, model) else lights.Parent = model end", 1, true) ~= nil)
 
+-- The vault veins (15 Dec): the creator saw bright yellow dashes "in the sky". They glow a dim amber, and a vein joint or bar
+-- that is not on the vault's own face is dropped, so none hangs off the ceiling or sits on terrain outside the Hollow.
+local veins, dim = 0, true
+for _, d in refModel:GetDescendants() do
+	if d:IsA("BasePart") and d.Name:find("^Vein") then
+		veins += 1
+		dim = dim and math.max(d.Color.R, d.Color.G, d.Color.B) <= 0.55 and d.Color.R > d.Color.G and d.Color.G > d.Color.B
+	end
+end
+check("the vault has veins (" .. veins .. ")", veins > 50)
+check("every vein glows a dim amber, not the bright iris amber", dim)
+W.LightsBudget = math.huge
+local far = ws.Raycast
+ws.Raycast = function(_, origin, direction) -- every ray runs 40 studs past the drawn vault: terrain behind a gap
+	rays += 1
+	return { Position = origin + direction * 0.875, Normal = -direction.Unit }
+end
+local outside = 0
+for _, d in W.cavernLights(bw):GetDescendants() do
+	if d:IsA("BasePart") and d.Name:find("^Vein") then outside += 1 end
+end
+check("no vein is laid on terrain well past the vault's face", outside == 0)
+local k = 0
+ws.Raycast = function(_, origin, direction) -- a stepped vault: every third ray lands 6 studs deeper
+	rays += 1
+	k += 1
+	return { Position = origin + direction * (0.5 + (if k % 3 == 0 then 0.075 else 0)), Normal = -direction.Unit }
+end
+local stepped = 0
+for _, d in W.cavernLights(bw):GetDescendants() do
+	if d:IsA("BasePart") and d.Name:find("^Vein") then stepped += 1 end
+end
+check("a bar whose middle is off the stepped vault is dropped (" .. stepped .. " of " .. veins .. " kept)", stepped > 0 and stepped < veins)
+ws.Raycast = far
+
 print(string.format("test_cavern_lights_pace: %d passed, %d failed", passed, failed))
 if failed > 0 then error("test_cavern_lights_pace failed") end
