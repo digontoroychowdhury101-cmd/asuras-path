@@ -247,7 +247,7 @@ A woman in her fifties. A low alto, very close to the microphone, almost a whisp
 1. He was "sworn to ring for every burial at the Bell Graves", and "still strikes its cracked bell over graves no one visits" (`GuardRoster.luau:88-89`).
 2. He belongs to the Bell Wardens, who want the bells ringing and the six chained (CANON_MAP 1.4).
 3. His Hollow Toll rings the bell with the spade haft (`WorldDefinitions.luau:445-449, 474`).
-4. His toll is the flat note (`story.md:101`), the one flat bell C15 allows.
+4. His toll is the flat note (`story.md:101`). His bell is the seventh, the one flat bell C15 allows: it hangs unrung on the Bell Terrace, and its flat note is heard only when he strikes it, in his toll in the opening and in his fight (CANON_MAP 1.1, orchestrator ruling, 15 Dec; creator may overturn).
 5. His banner is "THE HOLLOW BELL FALLS SILENT" (`WorldDefinitions.luau:480`).
 
 **Voice direction**
@@ -265,7 +265,7 @@ A man of indeterminate age, worn thin. A hollow, nasal baritone, as if speaking 
 - Victory over the player: he gives one toll and says nothing.
 
 **SFX identity**
-- His bell is cracked and a half-tone flat, the one flat bell in the game (C15). It plays on the Hollow Toll. It must not be the Bell threat mark, and no other bell may share its flatness.
+- His bell is the seventh, cracked and a half-tone flat, the one flat bell in the game (C15). It sounds only under his strike (orchestrator ruling, 15 Dec; creator may overturn). It plays on the Hollow Toll. It must not be the Bell threat mark, and no other bell may share its flatness.
 - The spade haft knocks on bronze with a dull wooden thud before the ring.
 - The spade bites grave earth on his digs and sweeps.
 

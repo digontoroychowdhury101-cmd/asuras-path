@@ -50,7 +50,7 @@ The count, so later lines agree:
 - Seven disciples sat at the table. Six were eaten: Drust, Cairn, Hester, Voss, the Bulwark and Skarn. The seventh is the Emissary.
 - Voss and the Bulwark share one chain, and the Abbot wears the sixth. Seven souls, six chains, six sovereigns.
 - Lin's voiced "Six disciples became sovereigns" is the order's tidy version. Her later voiced "The table says otherwise" points at the seventh bowl.
-- One bell rings flat: the seventh, on the Terrace. Any other flat bell reads as a second seventh (C15).
+- One bell rings flat: the seventh, on the Terrace. Any other flat bell reads as a second seventh (C15). It is the Hollow-Bell Warden's bell. "Silent" means nobody rings it now: it hangs unrung on the Terrace, and its flat note is heard only when the Warden strikes it, in his toll in the opening and in his fight (orchestrator ruling, 15 Dec; creator may overturn).
 
 ### 1.2 Never say
 Source: `story-decisions.md:74-79`.
