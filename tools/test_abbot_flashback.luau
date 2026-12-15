@@ -37,22 +37,56 @@ for _, r in Kit.Rows do
 end
 check("every ghost starts hidden and ends gone", framed)
 check("keys in time order", ordered)
-local flame = Kit.Rows[7]
-check("row 7 is the first flame", flame.Name == "Flame1")
-local _, _, _, h = Kit.pose(flame, 0.5)
+local flame = Kit.Rows[5]
+check("row 5 is the first flame", flame.Name == "Flame1")
+local _, _, _, h = Kit.pose(flame, 0.25)
 check("pose mixes between keys", math.abs(h - 0.5) < 1e-6)
 local _, _, _, gone = Kit.pose(flame, Kit.Length + 5)
 check("pose holds past the last key", gone == 1)
 local x, y = Kit.pose(Kit.Rows[1], 10)
-check("the bell stands still", x == -1.9 and y == 2.8)
+check("the bell stands still", x == -2.8 and y == 4)
 check("no words in the scene", Kit.Lines == nil)
+-- The figures: ghost rigs posed by joint rotation only, each named pose defined, shown only inside the scene.
+check("at most " .. Kit.MaxFigures .. " figures", #Kit.Figures >= 1 and #Kit.Figures <= Kit.MaxFigures)
+local names, posesOk, rotOnly, figFramed, figOrdered = {}, true, true, true, true
+for _, f in Kit.Figures do
+	names[f.Name] = true
+	local first, last = f.Keys[1], f.Keys[#f.Keys]
+	if first[1] ~= 0 or first[5] ~= 1 or last[5] ~= 1 or last[1] > Kit.Length then figFramed = false end
+	for i, k in f.Keys do
+		if Kit.Poses[k[7]] == nil then posesOk = false end
+		if i > 1 and k[1] < f.Keys[i - 1][1] then figOrdered = false end
+	end
+	check(f.Name .. " has a tone", Kit.Tones[f.Tone] ~= nil)
+end
+for _, pose in Kit.Poses do
+	for _, r in pose do
+		if #r ~= 3 then rotOnly = false end
+		for _, v in r do if math.abs(v) > 170 then rotOnly = false end end
+	end
+end
+check("every figure key names a defined pose", posesOk)
+check("poses are three rotations per joint, nothing past 170 degrees", rotOnly)
+check("every figure starts hidden and ends gone", figFramed)
+check("figure keys in time order", figOrdered)
+local holdsOk = true
+for _, r in Kit.Rows do if r.Hold and not names[r.Hold[1]] then holdsOk = false end end
+check("every held flame is held by a figure", holdsOk)
+check("the Abbot stands larger than a villager", Kit.Figures[4].Name == "Abbot" and Kit.Figures[4].Scale > Kit.Figures[1].Scale)
+local fx, fz, fh, fyaw, fj = Kit.figureAt(Kit.Figures[1], 100)
+check("a figure holds its last key past the end", fh == 1 and fyaw == -90 and fj.RightKnee ~= nil and fj.RightKnee[1] == -90)
+local _, _, _, _, mid = Kit.figureAt(Kit.Figures[4], 9.7) -- halfway from Hunch to Eat: eased, so between the two
+check("poses blend between keys", mid.Neck ~= nil and mid.Neck[1] > 10 and mid.Neck[1] < 28)
 local bronze = Kit.Tones.Bronze
 check("bronze is dark, no green cast", bronze[2] <= bronze[1] and bronze[1] < 130)
 
 -- 3. Keep-outs.
 local a = Overworld.shenLake().Arena
 local nearest = math.huge
-for _, r in Kit.Rows do
+local keyed = {}
+for _, r in Kit.Rows do table.insert(keyed, r) end
+for _, f in Kit.Figures do table.insert(keyed, f) end
+for _, r in keyed do
 	for _, k in r.Keys do
 		local wx, _, wz = Kit.world(k[2], k[3], k[4])
 		local dx = math.max(math.abs(wx - a.Center.X) - a.Size.X / 2, 0)
@@ -74,6 +108,10 @@ check("WorldService saves once through ReadFind", string.find(service, "WorldSer
 check("WorldService runs it in the sweep", string.find(service, "flashback(s, position, clock)", 1, true) ~= nil)
 local client = fs.readFile("src/client/Controllers/AbbotFlashback.client.luau")
 check("ghosts never collide", string.find(client, "part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false", 1, true) ~= nil)
+check("ghost limbs turn at their joints only", string.find(client, "j.C0 * turn * j.C1:Inverse()", 1, true) ~= nil)
+check("ghost bodies never collide", string.find(client, "d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false", 1, true) ~= nil)
+check("the flashback gives the camera and HUD back", string.find(client, "RunService:UnbindFromRenderStep(CAMERA_STEP)", 1, true) ~= nil
+	and string.find(client, "gui.Enabled = true", 1, true) ~= nil)
 local project = fs.readFile("default.project.json")
 check("project maps the module", string.find(project, '"$path": "src/shared/AbbotFlashback.luau"', 1, true) ~= nil)
 check("project maps the client script", string.find(project, '"$path": "src/client/Controllers/AbbotFlashback.client.luau"', 1, true) ~= nil)

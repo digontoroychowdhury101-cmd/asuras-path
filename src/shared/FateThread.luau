@@ -20,6 +20,7 @@ Fate.Ahead = 300 -- studs of thread drawn ahead of the player
 Fate.Step = 10 -- studs between thread points
 Fate.Lift = 1.6 -- studs above the ground
 Fate.NearGoal = 160 -- the thread fades out over the last this many studs
+Fate.Merge = 8 -- studs past the nearest road point where the thread joins the road
 
 local function vec(p: any): Vector3 return Vector3.new(p.X, p.Y, p.Z) end
 
@@ -79,7 +80,7 @@ local function nearestNode(p: Vector3, g: { [string]: { Link } }): string?
 end
 
 -- The walked polyline from `from` to `goal`: the player, the road from the nearest node to the node nearest the goal,
--- then the goal, starting where that line passes closest to the player (so a node behind them is not walked back to).
+-- then the goal, joining that line just past where it passes closest to the player (a node behind them is never walked back to).
 function Fate.route(from: Vector3, goal: Vector3): { Vector3 }
 	graph = graph or build()
 	local g = graph :: { [string]: { Link } }
@@ -106,14 +107,20 @@ function Fate.route(from: Vector3, goal: Vector3): { Vector3 }
 		end
 	end
 	table.insert(line, goal)
-	local best, cut = math.huge, 1
+	-- Join the road where it passes closest to the player, Fate.Merge studs on from that point, so the thread never doubles
+	-- back to a corner behind them (agy, 15 Dec: a sharp V at the player's feet when the nearest vertex lay behind).
+	local best, seg, join = math.huge, 0, from
 	for i = 2, #line - 1 do
-		local d = (line[i] - from).Magnitude
-		if d < best then best, cut = d, i end
+		local a, ab = line[i], line[i + 1] - line[i]
+		local len = ab.Magnitude
+		local u = if len > 0 then math.clamp((from - a):Dot(ab) / (len * len), 0, 1) else 1
+		local d = (a + ab * u - from).Magnitude
+		if d < best then best, seg, join = d, i, a + ab * (if len > 0 then math.min(1, u + Fate.Merge / len) else 1) end
 	end
-	if cut > 1 then
+	if seg > 0 then
 		local out = { from }
-		for i = cut, #line do table.insert(out, line[i]) end
+		if (join - line[seg + 1]).Magnitude > 0.5 then table.insert(out, join) end
+		for i = seg + 1, #line do table.insert(out, line[i]) end
 		line = out
 	end
 	return line

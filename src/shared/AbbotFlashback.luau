@@ -9,7 +9,17 @@
 local Overworld = if script then require(script.Parent.Overworld) else require("./Overworld")
 
 export type Key = { number } -- { t, x, y, z, hidden }: seconds, stage-local studs, 0 = shown .. 1 = gone
-export type Row = { Name: string, Size: { number }, Shape: string, Tone: string, Keys: { Key } }
+-- A prop: a ghost part (bell frame, flame, chain link). Hold = { figure name, from, to }: between those times it rides in
+-- that figure's right hand instead of following its keys.
+export type Row = { Name: string, Size: { number }, Shape: string, Tone: string, Keys: { Key }, Hold: { any }? }
+-- A figure: a ghost body (the player's own rig, stripped, scaled by Scale). FigureKey = { t, x, y, z, hidden, yaw, pose }:
+-- y is unused (the feet are put on the ground each frame), yaw in degrees (0 faces local -Z, the lake), pose a Kit.Poses name.
+export type FigureKey = { any }
+export type Figure = { Name: string, Scale: number, Tone: string, Keys: { FigureKey } }
+
+local function row(name: string, size: { number }, shape: string, tone: string, keys: { Key }, hold: { any }?): Row
+	return { Name = name, Size = size, Shape = shape, Tone = tone, Keys = keys, Hold = hold }
+end
 
 local Kit = {}
 Kit.Id = "FlashbackAbbot" -- the saved discovery (world.discoveries), through WorldService.ReadFind
@@ -17,84 +27,95 @@ Kit.Attribute = "AsuraFlashback"
 Kit.Boss = "GrandmasterShen"
 Kit.Near = 80 -- flat studs from the stair toe; the lake arena's west edge is 31 from it
 Kit.Rise = 30 -- and at most this far above or below it
-Kit.Settle = 2
-Kit.Length = 33
+Kit.Length = 26
 Kit.Leave = 150
-Kit.MaxParts = 20
-Kit.Ghost = 0.45 -- transparency of a shown ghost; flames are Neon and show at Flame
-Kit.Flame = 0.1
+Kit.MaxParts = 20 -- props (Rows); the figures are rigs, at most MaxFigures of them
+Kit.MaxFigures = 5
+Kit.Ghost = 0.35 -- transparency of a shown ghost (ForceField); flames are Neon and show at Flame
+Kit.Flame = 0.05
 Kit.Tones = table.freeze({
-	Cloth = { 180, 199, 190 },
-	Skin = { 226, 222, 200 },
+	Cloth = { 186, 212, 240 }, -- cool ghost blue against the warm flames (agy, 15 Dec)
+	Abbot = { 150, 170, 205 },
+	Veil = { 236, 240, 250 },
 	Bronze = { 92, 74, 58 }, -- aged dark bronze, no green
-	Flame = { 255, 196, 120 },
+	Flame = { 255, 176, 92 },
 	Crown = { 246, 246, 240 },
 	Iron = { 120, 124, 128 },
 })
 
-local function row(name: string, size: { number }, shape: string, tone: string, keys: { Key }): Row
-	return { Name = name, Size = size, Shape = shape, Tone = tone, Keys = keys }
-end
+-- Joint rotations in degrees about the joint's own X, Y, Z (R15 names). +X swings a limb forward (an arm up in front, a
+-- thigh up), -X bends a knee back and tips the torso forward at the waist. Rotations only: no limb ever moves position.
+Kit.Poses = table.freeze({
+	Stand = {},
+	Walk = { LeftShoulder = { 18, 0, 0 }, RightShoulder = { -12, 0, 0 }, LeftHip = { -16, 0, 0 }, RightHip = { 20, 0, 0 }, RightKnee = { -18, 0, 0 } },
+	Carry = { RightShoulder = { 70, 0, 0 }, RightElbow = { 35, 0, 0 }, LeftShoulder = { 10, 0, 0 } },
+	Offer = { RightShoulder = { 45, 0, 0 }, RightElbow = { 10, 0, 0 }, Waist = { -25, 0, 0 }, Neck = { -15, 0, 0 } },
+	Kneel = { Waist = { -12, 0, 0 }, Neck = { -20, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
+		LeftKnee = { -90, 0, 0 }, LeftShoulder = { 8, 0, 0 }, RightShoulder = { 8, 0, 0 } },
+	Hunch = { Waist = { -20, 0, 0 }, Neck = { 10, 0, 0 }, LeftShoulder = { 25, 0, 0 }, RightShoulder = { 25, 0, 0 }, LeftElbow = { 40, 0, 0 }, RightElbow = { 40, 0, 0 } },
+	Eat = { Waist = { -8, 0, 0 }, Neck = { 28, 0, 0 }, RightShoulder = { 110, 0, 0 }, RightElbow = { 70, 0, 0 } },
+	Lift = { LeftShoulder = { 160, 0, 0 }, RightShoulder = { 160, 0, 0 }, LeftElbow = { 15, 0, 0 }, RightElbow = { 15, 0, 0 }, Neck = { 12, 0, 0 } },
+	Bowed = { Waist = { -35, 0, 0 }, Neck = { -25, 0, 0 }, RightHip = { 90, 0, 0 }, RightKnee = { -90, 0, 0 }, LeftHip = { -5, 0, 0 },
+		LeftKnee = { -90, 0, 0 }, LeftShoulder = { -10, 0, 0 }, RightShoulder = { -10, 0, 0 } },
+})
 
--- Stage frame: origin on the ground at the stair toe, local -Z toward the lake (where the player comes from), +X along the
--- shore. Figures keep to a band along X so the toe's one ground height holds for all of them.
+-- Stage frame: origin on the ground at the stair toe, local -Z toward the lake, +X along the shore.
 local rows: { Row } = {}
+local figures: { Figure } = {}
 local function standing(name: string, size: { number }, shape: string, x: number, y: number, z: number)
-	table.insert(rows, row(name, size, shape, "Bronze", {
-		{ 0, x, y, z, 1 }, { 1.5, x, y, z, 0 }, { 31.5, x, y, z, 0 }, { 33, x, y, z, 1 } }))
+	table.insert(rows, row(name, size, shape, "Bronze", { { 0, x, y, z, 1 }, { 1, x, y, z, 0 }, { 24.5, x, y, z, 0 }, { 26, x, y, z, 1 } }))
 end
-standing("BellPostL", { 0.4, 5.6, 0.4 }, "Block", -1.9, 2.8, 0.4)
-standing("BellPostR", { 0.4, 5.6, 0.4 }, "Block", 1.9, 2.8, 0.4)
-standing("BellBeam", { 4.4, 0.4, 0.4 }, "Block", 0, 5.6, 0.4)
-standing("Bell", { 1.8, 2.2, 1.8 }, "Ball", 0, 4.2, 0.4)
+standing("BellPostL", { 0.6, 8, 0.6 }, "Block", -2.8, 4, 0.4)
+standing("BellPostR", { 0.6, 8, 0.6 }, "Block", 2.8, 4, 0.4)
+standing("BellBeam", { 6.6, 0.6, 0.6 }, "Block", 0, 8, 0.4)
+standing("Bell", { 2.8, 3.4, 2.8 }, "Ball", 0, 5.9, 0.4)
 
--- Three villagers walk in from -X with lit lamps, set them at the bell's foot in turn, step back and kneel, and fade.
+-- Three villagers walk in from -X with lamps lit, set the flame at the bell's foot, step back, kneel, and fade as the
+-- Abbot eats their flame. Each flame rides in its villager's hand until set down.
 for i = 1, 3 do
-	local x0, z = -13 - 3 * (i - 1), ({ -1.0, 0.6, -0.4 })[i]
-	local at, kneel = 4 + 1.5 * (i - 1), -5.5 - 1.6 * (i - 1)
-	local function body(name: string, size: { number }, tone: string, y: number, low: number)
-		table.insert(rows, row(name .. i, size, "Ball", tone, {
-			{ 0, x0, y, z, 1 }, { 1, x0, y, z, 0 }, { at, -2.4, y, z, 0 }, { at + 1.2, -2.4, y, z, 0 },
-			{ at + 3, kneel, low, z, 0 }, { 18, kneel, low, z, 0 }, { 21, kneel, low, z, 1 } }))
-	end
-	body("Villager", { 1.3, 2.6, 1.1 }, "Cloth", 1.3, 0.9)
-	body("VillagerHead", { 0.75, 0.75, 0.75 }, "Skin", 2.95, 2.3)
-	-- The lamp's flame: in the hand, set down before the bell, then drawn up into the Abbot's mouth and gone.
-	local lx, eat = -1.0 + 0.9 * (i - 1), 12 + 2 * (i - 1)
-	table.insert(rows, row("Flame" .. i, { 0.45, 0.6, 0.45 }, "Ball", "Flame", {
-		{ 0, x0 + 0.6, 2.0, z, 1 }, { 1, x0 + 0.6, 2.0, z, 0 }, { at, -1.8, 2.0, z, 0 }, { at + 1.2, lx, 0.35, -0.8, 0 },
-		{ eat, lx, 0.35, -0.8, 0 }, { eat + 0.6, 2.0, 3.9, 0.4, 0 }, { eat + 0.9, 2.0, 3.9, 0.4, 1 } }))
+	local x0, z = -16 - 2.5 * (i - 1), ({ -1.6, 0.4, -0.6 })[i]
+	local come, set, kneel = 0.5 + 1.2 * (i - 1), 3.2 + 1.2 * (i - 1), -5.5 - 1.8 * (i - 1)
+	local eaten = 10 + 1.6 * (i - 1)
+	table.insert(figures, { Name = "Villager" .. i, Scale = 1, Tone = "Cloth", Keys = {
+		{ 0, x0, 0, z, 1, -90, "Carry" }, { come, x0, 0, z, 0, -90, "Carry" }, { set, -2.6, 0, z, 0, -90, "Carry" },
+		{ set + 0.8, -2.6, 0, z, 0, -90, "Offer" }, { set + 2, kneel, 0, z, 0, -90, "Walk" }, { set + 2.8, kneel, 0, z, 0, -90, "Kneel" },
+		{ eaten, kneel, 0, z, 0, -90, "Kneel" }, { eaten + 1.2, kneel, 0, z, 1, -90, "Kneel" } } })
+	local lx = -1.6 + 1.1 * (i - 1)
+	table.insert(rows, row("Flame" .. i, { 0.5, 0.7, 0.5 }, "Ball", "Flame", {
+		{ 0, lx, 0.4, -1.2, 1 }, { come, lx, 0.4, -1.2, 0 }, { set + 0.8, lx, 0.4, -1.2, 0 }, { eaten, lx, 0.4, -1.2, 0 },
+		{ eaten + 0.7, 3.4, 4.9, 0.2, 0 }, { eaten + 0.9, 3.4, 4.9, 0.2, 1 } }, { "Villager" .. i, come, set + 0.8 }))
 end
 
--- The Abbot beside the bell: steps to it to eat, then bows as the chain closes on him.
-local function abbot(name: string, size: { number }, y: number, low: number)
-	table.insert(rows, row(name, size, "Ball", if name == "AbbotHead" then "Skin" else "Cloth", {
-		{ 0, 3.2, y, 1.0, 1 }, { 1.5, 3.2, y, 1.0, 0 }, { 10, 3.2, y, 1.0, 0 }, { 11.5, 2.4, y, 1.0, 0 },
-		{ 28, 2.4, y, 1.0, 0 }, { 30, 2.4, low, 1.0, 0 }, { 31.5, 2.4, low, 1.0, 0 }, { 33, 2.4, low, 1.0, 1 } }))
-end
-abbot("Abbot", { 2.0, 3.6, 1.6 }, 1.8, 1.2)
-abbot("AbbotHead", { 1.0, 1.0, 1.0 }, 4.15, 3.4)
+-- The Abbot, larger than the villagers, waits hunched beside the bell, takes each flame to his mouth, straightens, and is
+-- bowed to his knees as the chain settles.
+table.insert(figures, { Name = "Abbot", Scale = 1.3, Tone = "Abbot", Keys = {
+	{ 0, 4.4, 0, 1.0, 1, 90, "Hunch" }, { 1, 4.4, 0, 1.0, 0, 90, "Hunch" }, { 9.4, 4.4, 0, 1.0, 0, 90, "Hunch" },
+	{ 10, 3.6, 0, 0.8, 0, 90, "Eat" }, { 14, 3.6, 0, 0.8, 0, 90, "Eat" }, { 15, 3.6, 0, 0.8, 0, 90, "Stand" },
+	{ 19.5, 3.6, 0, 0.8, 0, 90, "Stand" }, { 21, 3.6, 0, 0.8, 0, 90, "Bowed" }, { 24.5, 3.6, 0, 0.8, 0, 90, "Bowed" },
+	{ 26, 3.6, 0, 0.8, 1, 90, "Bowed" } } })
 
--- The veiled woman in a white blossom crown: comes once the villagers are gone and walks up to lift the chain.
-local function woman(name: string, size: { number }, tone: string, y: number)
-	table.insert(rows, row(name, size, "Ball", tone, {
-		{ 0, -9, y, 1.2, 1 }, { 21.5, -9, y, 1.2, 1 }, { 23.5, -9, y, 1.2, 0 }, { 25.5, -3.5, y, 1.2, 0 },
-		{ 31.5, -3.5, y, 1.2, 0 }, { 33, -3.5, y, 1.2, 1 } }))
-end
-woman("Woman", { 1.4, 3.2, 1.2 }, "Cloth", 1.6)
-woman("WomanVeil", { 0.95, 1.15, 0.95 }, "Cloth", 3.75)
-woman("WomanCrown", { 1.3, 0.35, 1.3 }, "Crown", 4.45)
+-- The veiled woman in a white blossom crown comes once the villagers are gone, walks up and lifts the chain over him.
+table.insert(figures, { Name = "Woman", Scale = 1.1, Tone = "Veil", Keys = {
+	{ 0, -10, 0, 1.6, 1, -90, "Stand" }, { 14.5, -10, 0, 1.6, 1, -90, "Stand" }, { 15.5, -10, 0, 1.6, 0, -90, "Walk" },
+	{ 17.5, -0.2, 0, 1.6, 0, -90, "Walk" }, { 18, -0.2, 0, 1.6, 0, -90, "Stand" }, { 19, -0.2, 0, 1.6, 0, -90, "Lift" },
+	{ 21.5, -0.2, 0, 1.6, 0, -90, "Lift" }, { 22.5, -0.2, 0, 1.6, 0, -90, "Stand" }, { 24.5, -0.2, 0, 1.6, 0, -90, "Stand" },
+	{ 26, -0.2, 0, 1.6, 1, -90, "Stand" } } })
+table.insert(rows, row("Crown", { 1.6, 0.4, 1.6 }, "Cylinder", "Crown", {
+	{ 0, -10, 6.9, 1.6, 1 }, { 14.5, -10, 6.9, 1.6, 1 }, { 15.5, -10, 6.9, 1.6, 0 }, { 17.5, -0.2, 6.9, 1.6, 0 },
+	{ 24.5, -0.2, 6.9, 1.6, 0 }, { 26, -0.2, 6.9, 1.6, 1 } }))
 
--- Two links rise from her hands, arc over the Abbot and settle on his shoulders.
+-- Three heavy links rise from her lifted hands, arc over the Abbot and settle across his shoulders.
 local function link(i: number, over: { number }, rest: { number })
-	table.insert(rows, row("Chain" .. i, { 0.5, 0.5, 1.1 }, "Ball", "Iron", {
-		{ 0, -3.0, 2.4, 1.0, 1 }, { 25.5, -3.0, 2.4, 1.0, 1 }, { 26, -3.0, 2.4, 1.0, 0 },
-		{ 27.5, over[1], over[2], over[3], 0 }, { 29, rest[1], rest[2], rest[3], 0 },
-		{ 31.5, rest[1], rest[2], rest[3], 0 }, { 33, rest[1], rest[2], rest[3], 1 } }))
+	table.insert(rows, row("Chain" .. i, { 0.7, 0.7, 1.5 }, "Ball", "Iron", {
+		{ 0, -0.2, 8.4, 1.6, 1 }, { 19, -0.2, 8.4, 1.6, 1 }, { 19.5, -0.2 + 0.5 * i, 8.6, 1.6, 0 },
+		{ 20.6, over[1], over[2], over[3], 0 }, { 21.6, rest[1], rest[2], rest[3], 0 },
+		{ 24.5, rest[1], rest[2], rest[3], 0 }, { 26, rest[1], rest[2], rest[3], 1 } }))
 end
-link(1, { 0.4, 5.4, 0.6 }, { 1.8, 3.6, 1.0 })
-link(2, { 1.6, 5.0, 0.8 }, { 2.9, 3.4, 1.0 })
+link(1, { 1.6, 9.2, 0.8 }, { 2.9, 5.4, 0.4 })
+link(2, { 2.4, 9.6, 0.8 }, { 3.6, 5.6, 0.8 })
+link(3, { 3.2, 9.2, 0.8 }, { 4.3, 5.4, 1.2 })
 Kit.Rows = rows
+Kit.Figures = figures
 
 -- A row's pose at time t: stage-local x, y, z and how hidden (0..1), linear between keys, held past either end.
 function Kit.pose(r: Row, t: number): (number, number, number, number)
@@ -109,6 +130,35 @@ function Kit.pose(r: Row, t: number): (number, number, number, number)
 	end
 	local last = keys[#keys]
 	return last[2], last[3], last[4], last[5]
+end
+
+-- A figure at time t: stage-local x, z, hidden (0..1), yaw in degrees and its joint rotations in degrees, each blended
+-- linearly between the two keys around t (a pose eases into the next over the gap between keys).
+function Kit.figureAt(f: Figure, t: number): (number, number, number, number, { [string]: { number } })
+	local keys = f.Keys
+	local a, b, u = keys[1], keys[1], 0
+	if t >= keys[#keys][1] then
+		a, b = keys[#keys], keys[#keys]
+	elseif t > keys[1][1] then
+		for i = 2, #keys do
+			if t <= keys[i][1] then
+				a, b = keys[i - 1], keys[i]
+				u = if b[1] > a[1] then (t - a[1]) / (b[1] - a[1]) else 1
+				break
+			end
+		end
+	end
+	u = u * u * (3 - 2 * u) -- ease in and out: no pose snaps
+	local pa, pb = Kit.Poses[a[7]], Kit.Poses[b[7]]
+	local joints: { [string]: { number } } = {}
+	for _, pose in { pa, pb } do
+		for name in pose do
+			local ra, rb = pa[name] or { 0, 0, 0 }, pb[name] or { 0, 0, 0 }
+			joints[name] = { ra[1] + (rb[1] - ra[1]) * u, ra[2] + (rb[2] - ra[2]) * u, ra[3] + (rb[3] - ra[3]) * u }
+		end
+	end
+	local function mix(k: number): number return a[k] + (b[k] - a[k]) * u end
+	return mix(2), mix(4), mix(5), mix(6), joints
 end
 
 -- The stage in world numbers: origin (the stair toe at water level) and the flat unit direction toward the lake arena.

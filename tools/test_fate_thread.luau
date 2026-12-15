@@ -105,6 +105,16 @@ local function sharpest(list)
 end
 local turn = math.max(sharpest(pts), sharpest((Fate.sample(far))))
 check("no drawn bend sharper than 15 degrees (" .. math.floor(turn) .. ")", turn <= 15)
+-- A player beside the road just past a corner (agy, 15 Dec: the thread ran back to that corner in a V at their feet).
+local legA, legB = route[3], route[4]
+local side = (legB - legA).Unit:Cross(Vector3.yAxis)
+local beside = legA + (legB - legA).Unit * 3 + side * 4
+local joined = Fate.route(beside, vec(lake.Relic))
+local onward = (joined[2] - beside):Dot(legB - legA) > 0
+check("the thread joins the road ahead of a player standing past a corner, never back at it", onward)
+local near = Fate.sample(joined)
+local first = sharpest({ near[1], near[2], near[3], near[4], near[5] })
+check("no sharp bend at the player's feet (" .. math.floor(first) .. ")", first <= 30)
 check("full strength far from the goal", Fate.strength(1000, false) == 1)
 check("thin in a fight", Fate.strength(1000, true) <= 0.25)
 check("gone at the goal", Fate.strength(20, false) == 0)

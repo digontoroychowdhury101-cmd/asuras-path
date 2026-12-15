@@ -2,8 +2,8 @@
     python tools/qa/abbot_flashback_take.py
 Run only while holding the studio and heavy lanes, inside the screen window. Tests the place as it is (sync first).
 Play, title pass, wait for TerrainDone == TerrainTotal, then: stand at the stair toe, idle frame time over 10 s, then the
-server sets the read-only attribute WorldService sets after the gate (the gate itself is tested offline), and a fixed camera
-from the lake side films the scene while client frame time is read over 30 s. Nothing is saved.
+server sets the read-only attribute WorldService sets after the gate (the gate itself is tested offline), and the scene's
+own camera films it while client frame time is read over 27 s. Nothing is saved.
 Output: work/canon_flash/take.json and the clip."""
 import json, subprocess, sys, time, os
 M = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); OUT = os.path.join(M, "work", "canon_flash"); os.makedirs(OUT, exist_ok=True)
@@ -77,13 +77,7 @@ task.wait(__S__); c:Disconnect(); local el = os.clock() - t0
 return string.format("fps %.1f worst %.1f ms over %.0f s", n / el, worst * 1000, el)'''
 subprocess.run(FOCUS)
 note("fps_idle", luau("Client", FRAMES.replace("__S__", "10")) + " | " + load())
-# A fixed camera 18 studs out over the lake side, 6 up, on the stage.
-note("camera", luau("Client", '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
-local o, f = K.stage(); local cam = workspace.CurrentCamera; cam.CameraType = Enum.CameraType.Scriptable
-local at = Vector3.new(o.X, o.Y, o.Z); local cf = CFrame.lookAt(at + Vector3.new(f.X * 18, 6, f.Z * 18), at + Vector3.new(0, 2.5, 0))
--- bound after the game's own camera step (Camera + 1), which rewrites the camera every frame
-game:GetService("RunService"):BindToRenderStep("CanonFlashbackCam", Enum.RenderPriority.Camera.Value + 2, function() cam.CFrame = cf end)
-return "camera set"'''))
+# The flashback holds its own camera (up the stair, three-quarter view) and puts the HUD away while it plays.
 HIDE = '''local n = 0
 for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
 	if d:IsA("TextLabel") and string.find(string.upper(d.Text), "WHAT DEATH TAKES", 1, true) then
@@ -97,12 +91,13 @@ note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlaye
 time.sleep(1)
 note("where2", luau("Client", WHERE))
 note("scene", luau("Client", '''local f = workspace:FindFirstChild("AsuraAbbotFlashback"); if not f then return "NO SCENE" end
-local bell = f:FindFirstChild("BellPostL"); return string.format("parts %d | post y %.1f", #f:GetChildren(), bell and bell.Position.Y or -1)'''))
+local bell, models = f:FindFirstChild("BellPostL"), 0
+for _, c in f:GetChildren() do if c:IsA("Model") then models += 1 end end
+return string.format("children %d figures %d | post y %.1f", #f:GetChildren(), models, bell and bell.Position.Y or -1)'''))
 note("fps_scene", luau("Client", FRAMES.replace("__S__", "27")) + " | " + load())
 v = call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False}); note("video", v[1][:800])
 time.sleep(6)
 note("after", luau("Client", '''return workspace:FindFirstChild("AsuraAbbotFlashback") and "STILL THERE" or "gone"'''))
-luau("Client", '''game:GetService("RunService"):UnbindFromRenderStep("CanonFlashbackCam"); return "ok"''')
 json.dump(log, open(os.path.join(OUT, "take.json"), "w"), indent=1)
 title.kill()
 call("start_stop_play", {"studio_id": SID, "is_start": False})

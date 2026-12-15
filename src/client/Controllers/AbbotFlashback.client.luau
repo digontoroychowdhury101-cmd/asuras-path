@@ -1,7 +1,9 @@
 --!strict
 -- LocalScript: plays the Abbot's flashback (Shared/AbbotFlashback) once, on this client only, when WorldService sets the
--- read-only attribute. Ghost parts at the stair toe, anchored and non-colliding. It plays in the world without taking control;
--- walking Leave studs away ends it (movement keys would skip a key-to-skip scene the moment it began).
+-- read-only attribute. The people are ghost bodies: this player's own rig, cloned and stripped to a pale ForceField shell,
+-- posed by joint rotation only (hand-run forward kinematics on anchored parts) with the feet put on the ground each frame.
+-- Props are plain ghost parts. Nothing collides. For its 26 seconds the camera holds a three-quarter view from up the stair
+-- and the HUD is put away; walking Leave studs away ends it and gives both back.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -10,14 +12,113 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("AsurasPath"):WaitForChild("Shared")
 local Kit = require(Shared:WaitForChild("AbbotFlashback") :: ModuleScript)
 local player = Players.LocalPlayer
+local CAMERA_STEP = "AsuraFlashbackCamera"
 
-local active: { Folder: Folder, Parts: { Part }, Frame: CFrame, Started: number }? = nil
+type Joint = { Name: string, P0: BasePart, P1: BasePart, C0: CFrame, C1: CFrame }
+type Ghost = { Model: Model, Root: BasePart, Parts: { BasePart }, Joints: { Joint }, Hand: BasePart? }
+type Play = { Folder: Folder, Parts: { Part }, Ghosts: { Ghost }, Frame: CFrame, Started: number, Hidden: { ScreenGui } }
+
+local active: Play? = nil
 local played = false
+local rays = RaycastParams.new()
+rays.FilterType = Enum.RaycastFilterType.Exclude
+rays.IgnoreWater = true
+
+local function rgb(tone: { number }): Color3 return Color3.fromRGB(tone[1], tone[2], tone[3]) end
+
+-- A ghost body from this player's rig: no clothes, accessories, face, scripts or humanoid; joints read once, then removed.
+local function ghost(character: Model, f: any, parent: Instance): Ghost?
+	local was = character.Archivable
+	character.Archivable = true
+	local model = character:Clone()
+	character.Archivable = was
+	if not model then return nil end
+	for _, d in model:GetDescendants() do
+		if d:IsA("Accessory") or d:IsA("Clothing") or d:IsA("ShirtGraphic") or d:IsA("BodyColors") or d:IsA("Decal")
+			or d:IsA("LuaSourceContainer") or d:IsA("Humanoid") or d:IsA("Tool") or d:IsA("SurfaceAppearance")
+			or d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Sound") or d:IsA("LayerCollector") or d:IsA("Light") then
+			d:Destroy()
+		end
+	end
+	model:ScaleTo(f.Scale)
+	local joints: { Joint } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
+			table.insert(joints, { Name = d.Name, P0 = d.Part0 :: BasePart, P1 = d.Part1 :: BasePart, C0 = d.C0, C1 = d.C1 })
+		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 then
+			local a0, a1 = d.Attachment0 :: Attachment, d.Attachment1 :: Attachment
+			local p0, p1 = a0.Parent, a1.Parent
+			if p0 and p1 and p0:IsA("BasePart") and p1:IsA("BasePart") then
+				table.insert(joints, { Name = d.Name, P0 = p0, P1 = p1, C0 = a0.CFrame, C1 = a1.CFrame })
+			end
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then model:Destroy(); return nil end
+	-- Root outward, so every part's parent is placed before it.
+	local order: { Joint }, placed: { [BasePart]: boolean } = {}, { [root] = true }
+	local grew = true
+	while grew do
+		grew = false
+		for _, j in joints do
+			if placed[j.P0] and not placed[j.P1] then placed[j.P1] = true; table.insert(order, j); grew = true end
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("JointInstance") or d:IsA("AnimationConstraint") or d:IsA("WeldConstraint") then d:Destroy() end
+	end
+	local parts: { BasePart } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+			d.Material = Enum.Material.ForceField
+			d.Color = rgb(Kit.Tones[f.Tone])
+			d.Transparency = 1
+			if d:IsA("MeshPart") then d.TextureID = "" end
+			table.insert(parts, d)
+		end
+	end
+	model.Name = f.Name
+	model.Parent = parent
+	local hand = model:FindFirstChild("RightHand")
+	return { Model = model, Root = root, Parts = parts, Joints = order, Hand = if hand and hand:IsA("BasePart") then hand else nil }
+end
+
+local CORNERS = { Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, 1), Vector3.new(1, 1, -1),
+	Vector3.new(-1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, -1, -1) }
+
+-- Place a ghost: its root at (x, z) on the stage facing yaw, joints rotated, then the whole body lifted or lowered so its
+-- lowest point meets the ground under it (planted feet or knees, never sunk, never floating).
+local function pose(g: Ghost, frame: CFrame, x: number, z: number, yaw: number, angles: { [string]: { number } })
+	local at = frame * CFrame.new(x, 0, z) * CFrame.Angles(0, math.rad(yaw), 0)
+	local cfs: { [BasePart]: CFrame } = { [g.Root] = at * CFrame.new(0, 3, 0) }
+	for _, j in g.Joints do
+		local r = angles[j.Name]
+		local turn = if r then CFrame.Angles(math.rad(r[1]), math.rad(r[2]), math.rad(r[3])) else CFrame.identity
+		cfs[j.P1] = (cfs[j.P0] or g.Root.CFrame) * j.C0 * turn * j.C1:Inverse()
+	end
+	local low = math.huge
+	for part, cf in cfs do
+		if part ~= g.Root then
+			local h = part.Size / 2
+			for _, c in CORNERS do low = math.min(low, (cf * (c * h)).Y) end
+		end
+	end
+	local hit = Workspace:Raycast(at.Position + Vector3.new(0, 12, 0), Vector3.new(0, -30, 0), rays)
+	local ground = math.max(if hit then hit.Position.Y else frame.Y, frame.Y)
+	local lift = Vector3.new(0, ground - low, 0)
+	local list: { BasePart }, where: { CFrame } = {}, {}
+	for part, cf in cfs do table.insert(list, part); table.insert(where, cf + lift) end
+	Workspace:BulkMoveTo(list, where, Enum.BulkMoveMode.FireCFrameChanged)
+end
 
 local function stop()
 	local play = active
 	active = nil
-	if play then play.Folder:Destroy() end
+	if not play then return end
+	RunService:UnbindFromRenderStep(CAMERA_STEP)
+	for _, gui in play.Hidden do if gui.Parent then gui.Enabled = true end end
+	play.Folder:Destroy()
 end
 
 local function start()
@@ -27,12 +128,9 @@ local function start()
 	local o, f = Kit.stage()
 	local folder = Instance.new("Folder")
 	folder.Name = "AsuraAbbotFlashback"
-	-- Stand the ghosts on whatever is at the toe (stair or causeway), never below the water line.
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-	params.IgnoreWater = true
-	local hit = Workspace:Raycast(Vector3.new(o.X, o.Y + 25, o.Z), Vector3.new(0, -50, 0), params)
+	rays.FilterDescendantsInstances = { character, folder }
+	-- Stand the scene on whatever is at the toe (stair or causeway), never below the water line.
+	local hit = Workspace:Raycast(Vector3.new(o.X, o.Y + 25, o.Z), Vector3.new(0, -50, 0), rays)
 	local origin = Vector3.new(o.X, math.max(if hit then hit.Position.Y else o.Y, o.Y), o.Z)
 	local frame = CFrame.lookAt(origin, origin + Vector3.new(f.X, 0, f.Z))
 	local parts: { Part } = {}
@@ -42,17 +140,41 @@ local function start()
 		part.Shape = (Enum.PartType :: any)[r.Shape]
 		part.Size = Vector3.new(r.Size[1], r.Size[2], r.Size[3])
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-		local tone = Kit.Tones[r.Tone]
-		part.Color = Color3.fromRGB(tone[1], tone[2], tone[3])
-		part.Material = if r.Tone == "Flame" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		part.Color = rgb(Kit.Tones[r.Tone])
+		part.Material = if r.Tone == "Flame" then Enum.Material.Neon
+			elseif r.Tone == "Bronze" or r.Tone == "Iron" then Enum.Material.Metal
+			else Enum.Material.ForceField
 		part.Transparency = 1
 		part.CFrame = frame
+		if r.Tone == "Flame" then
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness, light.Shadows = rgb(Kit.Tones.Flame), 9, 0, false
+			light.Parent = part
+		end
 		part.Parent = folder
 		table.insert(parts, part)
 	end
+	local ghosts: { Ghost } = {}
+	for _, fig in Kit.Figures do
+		local g = ghost(character, fig, folder)
+		if g then table.insert(ghosts, g) end
+	end
+	if #ghosts ~= #Kit.Figures then folder:Destroy(); return end -- an unclonable rig: no half scene
 	played = true
 	folder.Parent = Workspace
-	active = { Folder = folder, Parts = parts, Frame = frame, Started = os.clock() }
+	-- The camera: up the stair, off to the shore side, looking down across the scene to the lake.
+	local eye = (frame * CFrame.new(7, 0, 15)).Position
+	local under = Workspace:Raycast(eye + Vector3.new(0, 40, 0), Vector3.new(0, -80, 0), rays)
+	eye = Vector3.new(eye.X, (if under then under.Position.Y else eye.Y) + 6, eye.Z)
+	local view = CFrame.lookAt(eye, (frame * CFrame.new(-3, 3, 0)).Position)
+	RunService:BindToRenderStep(CAMERA_STEP, Enum.RenderPriority.Camera.Value + 2, function()
+		Workspace.CurrentCamera.CFrame = view
+	end)
+	local hidden: { ScreenGui } = {}
+	for _, gui in player:WaitForChild("PlayerGui"):GetChildren() do
+		if gui:IsA("ScreenGui") and gui.Enabled then gui.Enabled = false; table.insert(hidden, gui) end
+	end
+	active = { Folder = folder, Parts = parts, Ghosts = ghosts, Frame = frame, Started = os.clock(), Hidden = hidden }
 end
 
 local function step()
@@ -65,12 +187,30 @@ local function step()
 		stop()
 		return
 	end
+	local hands: { [string]: BasePart } = {}
+	for i, fig in Kit.Figures do
+		local g = play.Ghosts[i]
+		local x, z, hidden, yaw, angles = Kit.figureAt(fig, t)
+		pose(g, play.Frame, x, z, yaw, angles)
+		local see = Kit.Ghost + (1 - Kit.Ghost) * hidden
+		for _, part in g.Parts do part.Transparency = if part == g.Root then 1 else see end
+		if g.Hand then hands[fig.Name] = g.Hand end
+	end
 	for i, r in Kit.Rows do
 		local x, y, z, hidden = Kit.pose(r, t)
 		local part = play.Parts[i]
-		part.CFrame = play.Frame * CFrame.new(x, y, z)
+		local hold = r.Hold
+		local hand = if hold and t >= hold[2] and t < hold[3] then hands[hold[1]] else nil
+		if hand then
+			part.CFrame = hand.CFrame * CFrame.new(0, -0.5, -0.3)
+		else
+			-- a cylinder's axis is its X: turned upright, the crown lies flat as a ring
+			part.CFrame = play.Frame * CFrame.new(x, y, z) * (if r.Shape == "Cylinder" then CFrame.Angles(0, 0, math.rad(90)) else CFrame.identity)
+		end
 		local shown = if r.Tone == "Flame" then Kit.Flame else Kit.Ghost
 		part.Transparency = shown + (1 - shown) * hidden
+		local light = part:FindFirstChildOfClass("PointLight")
+		if light then light.Brightness = 2.2 * (1 - hidden) end
 	end
 end
 

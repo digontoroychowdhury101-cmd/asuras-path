@@ -67,7 +67,8 @@ while true do
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local lake = Workspace:GetAttribute(LakeRules.StateAttribute)
 	local _, goal = Fate.goal(Objectives.parseAltars(player:GetAttribute("AsuraBosses")), lake ~= nil and lake ~= "Dormant")
-	if not root or not goal then
+	-- hidden while the Abbot's flashback holds the camera
+	if not root or not goal or Workspace:FindFirstChild("AsuraAbbotFlashback") then
 		hide(); lastFrom, lastGoal = nil, nil
 		continue
 	end
@@ -85,7 +86,7 @@ while true do
 			-- Faint at the feet, fainter toward the far end; the last few segments fade out.
 			local f = i / (drawn - 1)
 			local tail = math.clamp((drawn - 1 - i) / 4, 0, 1)
-			b.Transparency = NumberSequence.new(1 - strength * 0.35 * (1 - 0.6 * f) * tail)
+			b.Transparency = NumberSequence.new(1 - strength * 0.45 * (1 - 0.6 * f) * tail)
 			b.Width0, b.Width1 = WIDTH * (0.6 + 0.4 * strength), WIDTH * (0.6 + 0.4 * strength)
 		end
 	end
