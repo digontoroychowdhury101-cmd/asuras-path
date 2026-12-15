@@ -115,6 +115,18 @@ for _, name in { "Hover", "FlyForward", "FlyBankLeft", "FlyBankRight", "Glide", 
 	beatsOk = beatsOk and beat
 end
 check("every beating clip's wing-beat sounds mid-downstroke (1.2 s of the 2.4 s beat)", beatsOk)
+-- the action clips' airborne strokes and paw landings each sound, inside the clip (15 Dec; lengths from wyrm_clips.py)
+local strokesOk = true
+for name, want in { StormVanish = { 4.3, 2, 0 }, HeavenlyBreathRun = { 6.85, 3, 1 }, AzureTail = { 2.4, 1, 1 }, DescendingThunder = { 4.0, 0, 1 } } do
+	local beats, lands = 0, 0
+	for _, c in Sounds.Cues[name] do
+		strokesOk = strokesOk and c.At >= 0 and c.At < want[1]
+		if c.Key == "WingBeat" or c.Key == "Skarn_WingBeatCruise" or c.Key == "Skarn_TakeoffBeat" then beats += 1 end
+		if c.Key == "Skarn_LandImpact" then lands += 1 end
+	end
+	strokesOk = strokesOk and beats == want[2] and lands == want[3]
+end
+check("the action clips' wing strokes and landings sound inside their clips", strokesOk)
 local keysOk = true
 for _, cues in Sounds.Cues do for _, c in cues do
 	keysOk = keysOk and (Sounds.Variants[c.Key] ~= nil or string.sub(c.Key, 1, 6) == "Skarn_")

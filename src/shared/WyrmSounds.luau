@@ -27,14 +27,19 @@ WyrmSounds.Cues = table.freeze({
 	Glide = { bed("Skarn_GlideWind", 0.45), cue("WingBeat", 1.2, 0.45) },
 	GlideBankLeft = { bed("Skarn_GlideWind", 0.45), cue("WingBeat", 1.2, 0.45) },
 	GlideBankRight = { bed("Skarn_GlideWind", 0.45), cue("WingBeat", 1.2, 0.45) },
+	-- The action clips' own strokes and paw landings (15 Dec, measured from the bake: work/wyrm_anim/sfx): each cue starts
+	-- so its take's peak meets the fastest fall of the stroke or the first paw down (WingBeat a peaks 0.20 s in, WingBeatCruise
+	-- a 0.16, TakeoffBeat b 0.27; LandImpact a hits at 0.02 and 0.145, hind then fore).
 	Takeoff = { cue("Skarn_TakeoffCrouch", 0, 0.6), cue("Skarn_TakeoffBeat", 0.35, 0.9) }, -- the beat mid-downstroke (0.10-0.60 s)
 	Land = { cue("Skarn_LandFlare", 0, 0.6), cue("Skarn_LandImpact", 0.08, 0.9) },
-	DescendingThunder = { cue("Skarn_Roar", 1.15, 1.0) },
-	HeavenlyBreathRun = { cue("Skarn_BreathInhale", 1.2, 0.7), cue("Skarn_BreathRoar", 1.45, 1.0) },
+	DescendingThunder = { cue("Skarn_Roar", 1.15, 1.0), cue("Skarn_LandImpact", 3.11, 0.5) }, -- fore paws down at 3.13
+	HeavenlyBreathRun = { cue("Skarn_TakeoffBeat", 0.16, 0.8), cue("WingBeat", 1.17, 0.4), cue("Skarn_BreathInhale", 1.2, 0.7),
+		cue("Skarn_BreathRoar", 1.45, 1.0), cue("WingBeat", 2.97, 0.7), cue("Skarn_LandImpact", 5.65, 0.8) },
 	WingSweep = { cue("Skarn_WingSweepWhoosh", 0.9, 0.9) },
-	AzureTail = { cue("Skarn_TailWhip", 1.0, 0.9) },
+	AzureTail = { cue("Skarn_TailWhip", 1.0, 0.9), cue("Skarn_WingBeatCruise", 1.17, 0.6), cue("Skarn_LandImpact", 1.81, 0.5) },
 	Orbit = { cue("Skarn_DiveScream", 1.0, 0.9) },
-	StormVanish = { cue("Skarn_VanishWrap", 1.45, 0.8), cue("Skarn_VanishArrive", 2.68, 1.0) },
+	StormVanish = { cue("Skarn_TakeoffBeat", 0.26, 0.8), cue("WingBeat", 0.77, 0.8), cue("Skarn_VanishWrap", 1.45, 0.8),
+		cue("Skarn_VanishArrive", 2.68, 1.0) },
 	Strike = { cue("Skarn_Bite", 0.5, 0.8) },
 	PostureBreak = { cue("Skarn_PostureGroan", 0.08, 0.9) },
 	Death = { cue("Skarn_DeathCry", 0.3, 1.0) },
