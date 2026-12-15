@@ -351,7 +351,12 @@ function Kit.place(piece: string, frame: CFrame, scale: Vector3, opts: Options?)
 		-- Tint multiplies the ColorMap, keyed by the role's first word (Crown, Roots, Bark); SurfaceAppearance.Color is runtime-writable.
 		local tint = o.Tint and o.Tint[string.match(sub.Role, "^%u%l+") or ""]
 		local look = tint and part:FindFirstChildOfClass("SurfaceAppearance")
-		if look then look.Color = tint :: Color3 end
+		if look then
+			look.Color = tint :: Color3
+			-- A client under texture-memory pressure drops some SurfaceAppearances and draws the part's own Color (pale grey);
+			-- half the tint is about the tinted bark's mean, so a dropped part still reads as bark (15 Dec, white twig clumps).
+			part.Color = (tint :: Color3):Lerp(Color3.new(), 0.5)
+		end
 		part.Name = sub.Key
 		part.Size,part.CFrame = sub.Source.Size*dimensions,base*pose
 		part.Anchored,part.CanTouch = true,false
