@@ -260,8 +260,7 @@ local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, wid
 	local points = { top }
 	for i = 1, 15 do
 		local base = top:Lerp(ground, i / 16)
-		-- the zigzag stays about 8 studs whatever the width: scaled with an 11-wide core it coiled like a spring (film F)
-		table.insert(points, base + Vector3.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * math.min(width, 7) * 1.2)
+		table.insert(points, base + Vector3.new(random:NextNumber(-1, 1), 0, random:NextNumber(-1, 1)) * width * 1.2)
 	end
 	table.insert(points, ground)
 	-- no halo column: per-leg halos overlapped into boxes, and one straight glow read as a flat slab of light (Studio, 11 Dec)
@@ -1200,7 +1199,8 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
 		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
-		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 11, 0.34)
+		-- 7 wide: each 3-stud leg carries its own zigzag texture, so wider stacked into a coil (films F, G); the flash is the climax
+		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
