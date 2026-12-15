@@ -1755,6 +1755,30 @@ local function data(): any
 		end
 	end
 	built.corrIndex = buildIndex(corr, 700)
+	-- Sunken lanes: the road's polyline segments near the stretch, their arc lengths, and the box the lane can touch.
+	built.lanes = {}
+	for _, L in Overworld.Lanes do
+		for _, r in roads do
+			if r.A .. ">" .. r.B ~= L.Road then continue end
+			local P, cum = r.Points, { 0 }
+			for k = 2, #P do cum[k] = cum[k - 1] + math.sqrt((P[k][1] - P[k - 1][1]) ^ 2 + (P[k][2] - P[k - 1][2]) ^ 2) end
+			local ln = { L = L, P = P, cum = cum, k0 = #P, k1 = 1, x0 = math.huge, x1 = -math.huge, z0 = math.huge, z1 = -math.huge }
+			local R = Overworld.LaneReach
+			for k = 1, #P - 1 do
+				if cum[k + 1] >= L.S0 - R and cum[k] <= L.S1 + R then
+					ln.k0, ln.k1 = math.min(ln.k0, k), math.max(ln.k1, k)
+					for _, p in { P[k], P[k + 1] } do
+						ln.x0, ln.x1, ln.z0, ln.z1 = math.min(ln.x0, p[1] - R), math.max(ln.x1, p[1] + R), math.min(ln.z0, p[2] - R), math.max(ln.z1, p[2] + R)
+					end
+				end
+			end
+			for _, kn in L.Knolls do
+				ln.x0, ln.x1, ln.z0, ln.z1 = math.min(ln.x0, kn[1] - kn[4]), math.max(ln.x1, kn[1] + kn[4]), math.min(ln.z0, kn[2] - kn[4]), math.max(ln.z1, kn[2] + kn[4])
+			end
+			assert(ln.k0 <= ln.k1, "Overworld.Lanes: no road points near " .. L.Road)
+			table.insert(built.lanes, ln)
+		end
+	end
 	return built
 end
 
@@ -2147,6 +2171,72 @@ function Overworld.sunkAt(x: number, z: number): number
 	return c.Depth * (1 - smooth(math.sqrt(ex * ex + ez * ez) / c.Blend))
 end
 
+-- Sunken lanes (forest-look ground stage 1, orchestrator 15 Dec 2026): a stretch of road sunk between broken banks, its
+-- long profile one crest and one dip (the road drops out of sight over the crest), knolls off to the sides so trees stand at
+-- different heights, and the painted road pinched to a narrow worn path with a ragged edge. Proved in Play on this stretch
+-- first (agy blind 7/10 against 2/10 flat). S0..S1 = distance along the road from A, clear of every pinned area; Half = the
+-- road's painted half width (the paint is pinched to a ~15-stud worn path); Amp keeps the long grade under 0.2; Knolls = { x, z, height, radius }, height at most radius / 1.8 (no knoll face over ~0.9).
+Overworld.Lanes = {
+	{ Road = "Altar_BellTerrace>F2_HermitHut", S0 = 300, S1 = 650, Fade = 60, Cut = 2, Crest = 390, Dip = 520, Width = 70, Amp = 8.35, Half = 25,
+		Knolls = { { -3142.7, -2495.6, 16.1, 29.0 }, { -3165.1, -2362.4, 27.4, 49.4 }, { -3135.3, -2521.2, 15.2, 27.3 },
+			{ -3408.6, -2455.7, 23.6, 44.3 }, { -3445.8, -2440.4, 26.9, 53.1 }, { -3114.0, -2448.6, 31.9, 57.4 },
+			{ -3369.1, -2495.1, 26.3, 47.4 }, { -3094.7, -2435.5, 20.7, 42.2 }, { -3385.7, -2430.9, 21.4, 38.6 },
+			{ -3131.7, -2353.2, 22.9, 41.2 }, { -3097.9, -2380.4, 24.9, 44.8 }, { -3235.9, -2135.5, 28.4, 53.4 } } }, -- S1 650: the lane has faded out before the Terrace road crow's post at s 660 (WitnessBirds)
+}
+Overworld.LaneReach = 90 -- the banks end inside Half + 2 + 12 + 10 + 36 studs of the centreline
+
+-- Height change at x, z from the sunken lanes, the road paint weight cap there (1 = no pinch), the lane-and-banks weight
+-- and the bank-foot weight (0..1 each).
+@native
+local function laneAt(D: any, x: number, z: number): (number, number, number, number)
+	for _, ln in D.lanes do
+		if x < ln.x0 or x > ln.x1 or z < ln.z0 or z > ln.z1 then continue end
+		local L, P, cum = ln.L, ln.P, ln.cum
+		local best, s, t = math.huge, 0, 0
+		for k = ln.k0, ln.k1 do
+			local ax, az = P[k][1], P[k][2]
+			local dx, dz = P[k + 1][1] - ax, P[k + 1][2] - az
+			local L2 = dx * dx + dz * dz
+			local u = math.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1)
+			local d = math.sqrt((x - ax - dx * u) ^ 2 + (z - az - dz * u) ^ 2)
+			if d < best then
+				best, s = d, cum[k] + u * math.sqrt(L2)
+				t = if (x - ax) * dz - (z - az) * dx >= 0 then d else -d
+			end
+		end
+		local f = smooth((s - L.S0) / L.Fade) * smooth((L.S1 - s) / L.Fade)
+		local fp = smooth((s - L.S0 + L.Fade) / L.Fade) * smooth((L.S1 - s) / L.Fade) -- the paint pinches one fade earlier, so it reads from S0 on
+		local dh, cap, band, foot = 0, 1, 0, 0
+		if fp > 0 then
+			local a, side = math.abs(t), if t >= 0 then 1 else -1
+			local prof = L.Amp * (math.exp(-((s - L.Crest) / L.Width) ^ 2) - math.exp(-((s - L.Dip) / L.Width) ^ 2))
+			local crest = 8 + 6 * math.clamp(0.5 + math.noise(s / 28, side * 3.1, 0.4), 0, 1) + 1.5 * math.noise(s / 9, side * 5.7, 2.2)
+			local gap = 0.12 + 0.88 * smooth((math.noise(s / 45, side * 7.3, 1.1) + 0.3) / 0.45) -- low breaks in the banks to leave by, their ends sloped
+			local inner = L.Half + 2 + 2 * math.noise(s / 14, side, 3.3)
+			local rise = math.max(9 + 3 * math.noise(s / 20, side, 4.4), crest * 1.5) -- faces top out near slope 1 (earth and rock, not a sheer rock wall)
+			local top = 6 + 4 * math.clamp(0.5 + math.noise(s / 30, side, 5.5), 0, 1)
+			local out = 26 + 10 * math.clamp(0.5 + math.noise(s / 35, side, 6.6), 0, 1)
+			local keep = 1 - smooth((a - inner - rise - top) / out)
+			dh = (prof - L.Cut) * f * keep + crest * gap * smooth((a - inner) / rise) * keep * f
+			-- a worn path about 15 wide with a ragged edge (26 still filled the frame from eye height); never closes over the middle
+			local edge = math.max(4, L.Half * 0.3 * (1 + 0.35 * math.noise(s / 7, side * 2.3, 8.8)) + 2.5 * math.noise(x / 3.1, z / 3.1, 4.2)
+				+ 1.5 * math.noise(x / 9, z / 9, 6.2))
+			cap = 1 - fp * smooth((a - edge) / 1.5)
+			band = f * keep
+			foot = band * (1 - smooth(math.abs(a - inner + 9) / 11)) -- the verge from the pinched paint to where the bank starts to rise
+		end
+		local knoll = 0 -- overlapping knolls take the higher; the knoll then stands on the lane's ground (added, so a dip has no rim step)
+		for _, kn in L.Knolls do
+			local q = math.sqrt((x - kn[1]) ^ 2 + (z - kn[2]) ^ 2) / kn[4]
+			if q < 1 then
+				knoll = math.max(knoll, kn[3] * (0.5 + 0.5 * math.cos(q * math.pi)) * (1 + 0.08 * math.noise(x / 9, z / 9, 7.7)))
+			end
+		end
+		return dh + knoll, cap, band, foot
+	end
+	return 0, 1, 0, 0
+end
+
 -- Height of the ground at x, z, plus the road, channel and chasm weights (0..1) that shaped it.
 @native
 function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, number, number)
@@ -2301,7 +2391,15 @@ function Overworld.sampleAt(x: number, z: number, pads: any?): (number, number, 
 			end
 		end
 	end
-	return h, roadW, channelW, chasmW
+	local laneH, paintCap = laneAt(D, x, z)
+	return h + laneH, math.min(roadW, paintCap), channelW, chasmW
+end
+
+-- Sunken-lane dressing weights at x, z: the lane and its banks (SliceDressing plants the understory there), and the bank foot
+-- (planted denser).
+function Overworld.laneDress(x: number, z: number): (number, number)
+	local _, _, band, foot = laneAt(built or data(), x, z)
+	return band, foot
 end
 
 @native
@@ -2430,6 +2528,7 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 		local mudEdge = -0.22
 		-- under the start forest the floor is mostly mossy mud and litter, with the tall grass in clumps (12 Dec reference)
 		if feather > 0 then mudEdge += 0.34 * feather + 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
+		if n1 < mudEdge and select(3, laneAt(built or data(), x, z)) > 0.3 then return "LeafyGrass" end -- no mud smear in a sunken lane
 		return if n1 > 0.12 then "LeafyGrass" elseif n1 < mudEdge then "Mud" else "Grass"
 	elseif id == "GoldenRavine" then
 		if slope > 0.8 then return "Sandstone" end

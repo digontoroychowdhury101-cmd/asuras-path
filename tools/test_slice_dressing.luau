@@ -220,7 +220,8 @@ end
 local current, _, outsideHash, currentShadows = census(R)
 -- 2026-12-12, HEAD 799a7802 had 124 trees within 300 studs and 644 placements outside the zone.
 check("start trees at least halved", current.Tree <= 124 / 2)
-check("outside placements match HEAD", outsideHash == 695712474)
+-- 15 Dec: the sunken lane on the Hermit Hut road (Overworld.Lanes) adds its bank understory and moves belt trees off its banks: 644 -> 690.
+check("outside placements match HEAD", outsideHash == 1866807654)
 do
 	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
 	local B = require("../src/shared/BiomeDressing")
@@ -445,7 +446,7 @@ for _, p in R.Placements do
 			if lm.Grove then d = math.min(d, dist(p.X, p.Z, lm.Origin.X, lm.Origin.Z) - lm.Grove.R + S.Corridor.Half) end
 		end
 		local reach = S.Corridor.Half + S.Corridor.Fade + (if S.Pieces[p.Piece].Far or (not S.FarVariants and p.Class == "Tree") then S.Scatter.Tree.FarBelt + S.Corridor.Fade else 0) -- the far belt carries trees only (near meshes since FarVariants is off)
-		if d > reach then stray += 1 end
+		if d > reach and O.laneDress(p.X, p.Z) <= 0 then stray += 1 end -- a sunken lane's banks are dressed too (Overworld.Lanes)
 	end
 end
 check("scatter stays inside the slice corridor", stray == 0)
@@ -1052,8 +1053,8 @@ do -- near / far trees: a _Far variant exactly when the tree is beyond FarSwitch
 	-- Creator, 2026-11-21: the _Far stacked-disc crowns read wrong. Every tree is the near mesh at every distance (Studio A/B on
 	-- Windows: 58.0 vs 59.2 ms mean with all 185 belt trees swapped; engine mesh LOD carries the distance). The belt keeps its spots.
 	check("no _Far variant is planted (S.FarVariants off)", S.FarVariants == false and nFar == 0 and badFar == 0)
-	-- The belt intersects the start zone, leaving 134 distant trees.
-	check("the far belt still plants trees beyond the switch distance, as near meshes", badNear >= 125)
+	-- The belt intersects the start zone, leaving 132 distant trees; the sunken lane's banks and knolls (15 Dec) take 10 of them.
+	check("the far belt still plants trees beyond the switch distance, as near meshes", badNear >= 115)
 	check("tree count is at least the original 196 (" .. #trees .. ")", #trees >= 196)
 	check("the far switch is 140 studs", S.FarSwitch == 140)
 	for _, name in S.FarPieces do
