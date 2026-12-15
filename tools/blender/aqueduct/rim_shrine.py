@@ -12,8 +12,9 @@ The story (design round 2, the orchestrator's points 1 and 4 for A4 applied from
 a watchtower): the shrine stands on a spur of the rim where the ground falls 25 away south and east. A terrace on battered walls
 holds it over the drop, coursed like the toll fort but with plain copings, not merlons; a gate and stair climb to it from the road
 between two pilgrim posts. The tower rises in two tiers: an aedicule round its stele on the road face and a doorway on the west, then a set-back
-upper tier with an offering niche on every face, and an open arched lantern with a
-stepped roof, a finial and a lit brazier, so the road's destination reads from the valley below. One stretch of the south wall has
+upper tier, tapering, with a corbelled offering shelf under a hooded niche on every face, and a tall open pavilion with deep
+eaves, a steep stepped roof and a finial, a lit brazier hanging on its chain inside, so the road's destination reads from the
+valley below. The terrace walls stand on a foundation stepping down the slope in three benches (build 4). One stretch of the south wall has
 fallen down the slope; the rest is whole.
 """
 from pathlib import Path
@@ -32,8 +33,11 @@ _G = SITE["grid"]
 T = BOX[6]["y1"]  # the terrace floor
 
 PARTS_LIST = {
-    NAME: {"size_xyz": [50, 67.3, 73.8], "pivot": "B1 art frame (the tower's seat); terrace walls run 3 under the lowest ground"},
+    NAME: {"size_xyz": [56.5, 68.7, 81.5], "pivot": "B1 art frame (the tower's seat); the foundation runs 3 under the lowest ground"},
 }
+
+
+Z_TIERS = (T - 5.5, T - 10.0, T - 14.5)  # the retaining foundation's tier tops (build 4)
 
 
 def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
@@ -44,7 +48,7 @@ def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
     pt = (lambda a, o=0.0: (a, c + o)) if along_x else (lambda a, o=0.0: (c + o, a))
     samples = [a0 + i * 0.5 for i in range(int((a1 - a0) / 0.5) + 1)]
     foot = min(surf(*pt(a, out * 6.0)) for a in samples)  # the batter's toe stands up to ~6 out, where the slope is lower
-    for z, h, k in courses(foot - 3.0, T - 0.9, 2.2):
+    for z, h, k in courses(max(foot - 3.0, Z_TIERS[0] - 0.6), T - 0.9, 2.2):  # below Z_TIERS[0] the foundation stands
         p = 0.25 * (T - (z + h / 2))
         vis = [a for a in samples if surf(*pt(a, out * (p + 0.5))) - 0.4 < z + h]  # tested at this course's own face
         if not vis:
@@ -77,6 +81,37 @@ def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
                 bx(P, c - out * 0.6, (s + e) / 2, T + 2.4, 1.8, e - s, 0.5, bev=0.18)
 
 
+def foundation(Fd, D, rr, along_x, c, a0, a1, out):
+    """The terrace wall's retaining foundation (orchestrator, build 4: the underside read as a wedge hanging over the slope): three
+    tiers stepping out 1.8 each and down to the ground in level benches, each two or three courses under a dark chamfered ledge,
+    the lowest buried 3 under the ground at its own face; a tier runs only where the ground at its face lies below its top, and
+    wraps the corner by its own projection. Scree lies along the foot."""
+    pt = (lambda a, o=0.0: (a, c + o)) if along_x else (lambda a, o=0.0: (c + o, a))
+    samples = [a0 + i * 0.5 for i in range(int((a1 - a0) / 0.5) + 1)]
+    for t, zt in enumerate(Z_TIERS):
+        face = 1.25 + 1.8 * (t + 1)  # out from the wall line c
+        vis = [a for a in samples if surf(*pt(a, out * face)) < zt + 0.3]
+        if not vis:
+            continue
+        s, e = max(a0 - face, min(vis) - 3.0), min(a1 + face, max(vis) + 3.0)
+        nxt = Z_TIERS[t + 1] if t + 1 < len(Z_TIERS) else None
+        zb = nxt - 0.6 if nxt is not None else min(surf(*pt(a, out * face)) for a in vis) - 3.0
+        d = face + 2.5  # back under the terrace, so the tier is solid
+        for z, h, k in courses(zb, zt - 0.6, 2.2):
+            course(Fd, rr, s, e, c + out * (face - d / 2), d, z, h, k + t, L=5.6, along_x=along_x)
+        if along_x:
+            bx(D, (s + e) / 2, c + out * (face - d / 2 + 0.3), zt - 0.6, e - s + 0.6, d + 0.6, 0.6, bev=0.2)
+        else:
+            bx(D, c + out * (face - d / 2 + 0.3), (s + e) / 2, zt - 0.6, d + 0.6, e - s + 0.6, 0.6, bev=0.2)
+        for _ in range(int((e - s) / 1.6)):  # scree where this tier's face meets the ground
+            a = rr.uniform(s, e)
+            x, y = pt(a, out * (face + rr.uniform(0.2, 2.6)))
+            g = surf(x, y)
+            if g < zt - 1.0:
+                k = rr.uniform(0.22, 0.55)
+                tumble(Fd, rr, x, y, g + 0.35 * k, 4.6 * k, 2.4 * k, 2.2 * k, jag=0.2)
+
+
 def post(P, A, rr, x, y, top):
     """A pilgrim post: a battered footing, a coursed 3.2 shaft, two dark bands, a glyph on its road face, a cap and a stepped finial."""
     g = surf(x, y)
@@ -104,7 +139,7 @@ def cairn(P, rr, x, y):
 
 def rim_shrine():
     rr = random.Random(5502)
-    W, F, P, C, Gt, Po, A, Gl, Tm = (bmesh.new() for _ in range(9))
+    W, F, P, C, Gt, Po, A, Gl, Tm, Fd = (bmesh.new() for _ in range(10))
 
     # ---- The terrace: battered walls on the brink, east and south over the drop, low on the uphill west, the gate on the road side.
     x0, x1, y0, y1 = -22.0, 22.0, -14.0, 22.0
@@ -112,6 +147,10 @@ def rim_shrine():
     terrace_wall(W, A, rr, False, x1, y0, y1, 1)
     terrace_wall(W, A, rr, False, x0, y0, y1, -1)
     terrace_wall(W, A, rr, True, y0, x0, x1, -1, gaps=((-7.8, 7.8),))
+    foundation(Fd, A, rr, True, y1, x0, x1, 1)
+    foundation(Fd, A, rr, False, x1, y0, y1, 1)
+    foundation(Fd, A, rr, False, x0, y0, y1, -1)
+    foundation(Fd, A, rr, True, y0, x0, x1, -1)
     debris(W, rr, 16, 14.5, 30.0, 12.0, 10.0)
     debris(W, rr, 7, 18.0, 40.0, 10.0, 8.0, s=(0.5, 0.8))
     for i in range(12):  # flagstones on the floor
@@ -157,18 +196,27 @@ def rim_shrine():
 
     # ---- The tower in two tiers (orchestrator, round 2 build 3: the plain banded shaft still read as a watchtower). Lower: a battered
     # foot, quoined 12 x 12 to 20, the aedicule on the road face, a doorway on the west face the road arrives from. A dark string
-    # course and a set-back to 10.4; upper: an arched niche with an offering shelf and a votive on every face, to the lantern at 34.
+    # course and a set-back to 10.4; upper: tapering, a hooded niche over a corbelled shelf and a votive on every face, to 34.
     plinth_sq(P, rr, 0.0, 0.0, 12.0, 12.0, 5.4, 9.0, batter=0.9)
     shell(P, rr, 0.0, 0.0, 12.0, 12.0, 9.0, 20.0)
     bx(A, 0.0, 0.0, 20.0, 13.4, 13.4, 1.0, bev=0.14)
-    shell(P, rr, 0.0, 0.0, 10.4, 10.4, 21.0, 34.0, q=0.2)
+    tw = lambda z: 10.4 - 0.08 * (z - 21.0)  # the upper tier tapers 10.4 to 9.36 (build 4)
+    for z, h, k in courses(21.0, 34.0, 2.2):
+        ring(P, rr, 0.0, 0.0, tw(z + h / 2), tw(z + h / 2), z, h, k, t=2.0, L=5.0, q=0.2)
+    bx(P, 0.0, 0.0, 21.0, 6.5, 6.5, 13.0, bev=0.0)  # hidden core
     Nb, Nd = bmesh.new(), bmesh.new()  # one upper niche on the -y face, copied round
-    fy2 = -5.2
-    bx(Nb, 0.0, fy2 - 0.6, 24.4, 4.6, 1.2, 0.6, bev=0.12)  # offering shelf
-    bx(Nd, 0.0, fy2 - 0.08, 25.0, 3.0, 0.16, 5.6, bev=0.0)  # the niche's dark field
+    fy2 = -tw(25.0) / 2
+    bx(Nb, 0.0, fy2 - 0.8, 24.4, 5.4, 1.6, 0.6, bev=0.12)  # offering shelf, 1.6 proud
+    for sg in (-1, 1):  # two stepped corbels under it
+        bx(Nb, sg * 1.7, fy2 - 0.55, 23.6, 1.0, 1.1, 0.8, bev=0.1)
+        bx(Nb, sg * 1.7, fy2 - 0.35, 22.9, 0.8, 0.7, 0.7, bev=0.1)
+    bx(Nd, 0.0, fy2 + 0.3, 25.0, 3.0, 0.8, 5.6, bev=0.0)  # the niche's dark field, set into the taper
     for sg in (-1, 1):
         bx(Nb, sg * 1.9, fy2 - 0.3, 25.0, 0.8, 0.6, 4.4, bev=0.08)
     arch(Nb, 0.0, fy2 - 0.3, 29.4, 1.5, 0.7, 0.6, n=9)
+    arch(Nd, 0.0, fy2 - 0.55, 29.4, 2.25, 0.45, 1.1, n=9)  # the hood moulding
+    for sg in (-1, 1):
+        bx(Nd, sg * 2.47, fy2 - 0.55, 28.7, 0.7, 1.1, 0.7, bev=0.1)  # its label stops
     bx(Nb, 0.0, fy2 - 0.5, 25.0, 1.0, 0.6, 1.3, bev=0.12)  # a votive stone on the shelf
     bx(Nb, 0.0, fy2 - 0.5, 26.3, 0.6, 0.4, 0.5, bev=0.08)
     four_faces(Nb, 0.0, 0.0)
@@ -207,38 +255,48 @@ def rim_shrine():
     bx(P, 0.0, fy - 0.9, 14.6, 1.8, 1.0, 0.9, bev=0.12)
     inscribed(P, A, rr, 0.0, fy - 1.4, -1, 9.4, 2.4, 4.2, 1, gh=1.8)
 
-    # ---- The lantern: a moulded cornice carries its floor; four piers and an open arch on every face, the spandrels coursed; a band,
-    # a stepped roof and a finial over it, the brazier lit in the middle so the shrine reads from the valley.
-    bx(C, 0.0, 0.0, 34.0, 13.2, 13.2, 1.0, bev=0.16)
-    bx(C, 0.0, 0.0, 35.0, 14.8, 14.8, 1.0, bev=0.2)
-    bx(C, 0.0, 0.0, 36.0, 16.0, 16.0, 0.8, bev=0.2)  # the lantern floor
-    r_in, th = 4.6, 1.0
-    spring = 39.6
-    Fc = bmesh.new()  # one face (-y), copied round
-    arch(Fc, 0.0, -6.4, spring, r_in, th, 2.6, n=13)
-    for z, h, k in courses(spring, 46.0, 1.2):
-        dz = z + h - spring
-        xo = math.sqrt(max((r_in + th) ** 2 - dz ** 2, 0.0)) if dz < r_in + th else 0.0
-        for a0, a1 in (((-7.7, -xo), (xo, 7.7)) if xo > 0 else ((-7.7, 7.7),)):
-            if a1 - a0 > 0.4:
-                course(Fc, rr, a0, a1, -6.4, 2.6, z, h, k, L=2.6)
-    four_faces(Fc, 0.0, 0.0)
-    merge(C, Fc)
+    # ---- The pavilion (build 4: the corbelled lantern wider than the shaft read as a watchtower from the road; change the outline):
+    # no overhang under it, a thin moulded cornice on the tapered shaft; four slender piers rising 10 open bays to arches, deep eaves
+    # 3.4 out, a steep stepped roof to a tall finial; a brazier hangs on a chain from the roof's centre, seen against the sky.
+    bx(C, 0.0, 0.0, 34.0, 9.9, 9.9, 0.7, bev=0.16)
+    bx(C, 0.0, 0.0, 34.7, 10.8, 10.8, 0.7, bev=0.2)  # the pavilion floor
+    wp, pw = 10.4, 2.0
+    r_in, th, spring = 3.2, 0.8, 44.6
     for sx in (-1, 1):
         for sy in (-1, 1):
-            for z, h, k in courses(36.8, spring, 1.4):
+            px, py = sx * (wp / 2 - pw / 2), sy * (wp / 2 - pw / 2)
+            bx(C, px, py, 35.4, pw + 0.6, pw + 0.6, 0.8, bev=0.14)  # pier base
+            for z, h, k in courses(36.2, spring, 1.4):
                 n0 = len(C.faces)
-                bx(C, sx * (8.0 - 1.6), sy * (8.0 - 1.6), z, 3.2 - GAP, 3.2 - GAP, h - GAP, bev=0.08)
+                bx(C, px, py, z, pw - GAP, pw - GAP, h - GAP, bev=0.08)
                 calm_uv(C, n0, rr)
-            bx(C, sx * 6.4, sy * 6.4, spring - 0.4, 3.8, 3.8, 0.4, bev=0.1)  # imposts
-    bx(A, 0.0, 0.0, 46.0, 16.6, 16.6, 0.9, bev=0.16)  # dark band under the roof
-    for k, w in enumerate((16.2, 13.0, 9.8, 6.6)):
-        bx(C, 0.0, 0.0, 46.9 + 0.8 * k, w, w, 0.8, bev=0.2)
-    bx(C, 0.0, 0.0, 50.1, 3.0, 3.0, 1.2, bev=0.2)
-    cyl(C, 0.0, 0.0, 51.3, 1.1, 0.12, 4.0, seg=10)
-    bx(A, 0.0, 0.0, 36.8, 11.0, 11.0, 0.1, bev=0.0)  # the lantern's floor, dark under the brazier's light
-    bx(C, 0.0, 0.0, 36.8, 3.8, 3.8, 1.6, bev=0.2)  # the brazier's stone bowl
-    bx(Gl, 0.0, 0.0, 38.2, 2.6, 2.6, 1.4, bev=0.25, jag=0.35)  # its fire
+            bx(C, px, py, spring - 0.4, pw + 0.5, pw + 0.5, 0.4, bev=0.1)  # imposts
+    Fc = bmesh.new()  # one face (-y), copied round
+    arch(Fc, 0.0, -wp / 2 + 0.6, spring, r_in, th, 1.2, n=11)
+    for z, h, k in courses(spring, 49.0, 1.2):
+        dz = z + h - spring
+        xo = math.sqrt(max((r_in + th) ** 2 - dz ** 2, 0.0)) if dz < r_in + th else 0.0
+        for a0, a1 in (((-wp / 2, -xo), (xo, wp / 2)) if xo > 0 else ((-wp / 2, wp / 2),)):
+            if a1 - a0 > 0.4:
+                course(Fc, rr, a0, a1, -wp / 2 + 0.6, 1.2, z, h, k, L=2.6)
+    four_faces(Fc, 0.0, 0.0)
+    merge(C, Fc)
+    bx(A, 0.0, 0.0, 49.0, 11.2, 11.2, 0.6, bev=0.14)  # dark band
+    bx(C, 0.0, 0.0, 49.6, 17.2, 17.2, 0.6, bev=0.22)  # the deep eave
+    bx(C, 0.0, 0.0, 50.2, 15.6, 15.6, 0.6, bev=0.22)
+    for k, w in enumerate((13.2, 10.6, 8.2, 6.0, 4.0)):
+        bx(C, 0.0, 0.0, 50.8 + 1.1 * k, w, w, 1.1, bev=0.22)
+    bx(C, 0.0, 0.0, 56.3, 2.2, 2.2, 0.8, bev=0.18)
+    cyl(C, 0.0, 0.0, 57.1, 0.9, 0.08, 5.5, seg=10)  # finial
+    for i in range(9):  # the chain, links alternating a quarter turn, from the roof's underside to the brazier
+        bx(A, 0.0, 0.0, 48.9 - 0.75 * (i + 1), 0.55, 0.14, 0.8, rz=(math.pi / 2) * (i % 2), bev=0.04)
+    for a in range(3):  # three short chains from the ring to the bowl's rim
+        ang = a * 2 * math.pi / 3
+        bx(A, 0.9 * math.cos(ang), 0.9 * math.sin(ang), 40.4, 0.16, 0.16, 2.0, bev=0.03)
+    bx(A, 0.0, 0.0, 42.1, 2.2, 2.2, 0.3, bev=0.05)  # the ring
+    cyl(A, 0.0, 0.0, 39.3, 0.5, 1.3, 1.1, seg=12)  # the bowl
+    bx(Gl, 0.0, 0.0, 40.3, 1.9, 1.9, 1.1, bev=0.25, jag=0.35)  # its fire
+    bx(A, 0.0, 0.0, 35.4, 8.0, 8.0, 0.1, bev=0.0)  # the pavilion's floor, dark under the fire
 
     # ---- Pilgrims' marks on the floor: cairns along the south parapet and by the west wall.
     for x, y in ((-16.5, 18.5), (-12.0, 19.5), (5.0, 19.0), (-18.5, 4.0)):
@@ -253,6 +311,7 @@ def rim_shrine():
     obj(NAME, "Arches", A, MATS["Amb_StoneDark"])
     obj(NAME, "Glow", Gl, MATS["Amb_Glow"])
     obj(NAME, "Timber", Tm, MATS["Amb_Timber"])
+    obj(NAME, "Footing", Fd, MATS["Amb_Stone"])
 
 
 BUILD = [(NAME, rim_shrine)]
@@ -270,7 +329,7 @@ def vignette_shrine():
         ((0.0, -27.0), Vector((0.0, -44.0, surf(0.0, -44.0) + 5.0)), Vector((0.0, 0.0, 14.0)), 16.0, "shrine_B1_niche.png"),
         ((0.0, -27.0), Vector((330.0, 500.0, 0.0)), Vector((0.0, 0.0, 14.0)), 50.0, "shrine_B1_600.png"),
         ((14.0, 32.0), Vector((70.0, 95.0, 4.0)), Vector((0.0, 4.0, 14.0)), 26.0, "shrine_B1_brink.png"),
-        ((0.0, -27.0), Vector((32.0, -34.0, 56.0)), Vector((0.0, 0.0, 38.0)), 28.0, "shrine_B1_lantern.png"),
+        ((0.0, -27.0), Vector((34.0, -38.0, 62.0)), Vector((0.0, 0.0, 46.0)), 28.0, "shrine_B1_lantern.png"),
         ((14.0, 32.0), Vector((60.0, 170.0, surf(60.0, 170.0) + 5.0)), Vector((0.0, 0.0, 12.0)), 22.0, "shrine_B1_valley.png"),
         ((-30.0, -12.0), Vector((-60.0, -8.0, surf(-60.0, -8.0) + 5.0)), Vector((0.0, 0.0, 16.0)), 20.0, "shrine_B1_door.png"),
     ]
