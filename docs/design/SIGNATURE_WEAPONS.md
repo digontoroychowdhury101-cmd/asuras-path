@@ -88,6 +88,44 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
   - Hold 60 fps on the creator's machine (rule: 60 is the floor, 120 the aim).
   - Emitters on other players' scythes drop to half rate past 40 studs, and switch off past 80.
 
+## 2b. The Seventh Clapper
+
+### Model (built: `tools/blender/signature/seventh_clapper.py`)
+
+- 6.78 studs from the pommel's mouth to the clapper's tip. The head is a bronze clapper ball 1.18 studs across, broad end outward,
+  on a short forged eight-flat shank.
+- The clapper is still seated in the bell's crown: a flanged bronze dome with six tall cannons, the loops a bell hangs by. A torn piece
+  of the bell's shoulder, 220 degrees of it, is still fused below the crown and cups down over the haft with a jagged broken edge. That
+  crown and shoulder is the silhouette no other weapon has.
+- The haft is blackened oak with a crossed leather grip and iron ferrules. The crown's chain is wound three turns down the haft, and its
+  loose end runs through a cannon over the broken side and hangs.
+- The pommel is a little hand bell, mouth down, with an iron tongue that sits in it and never sounds.
+- The bronze is dark and aged, brown-black in the hollows, with no green (the build asserts it). It is bright only on the strike band,
+  where the ball met the bell.
+- Six sub-meshes, each under 18k triangles (largest: Crown, 9,996): `Pommel`, `Haft`, `Chain`, `Crown`, `Head`, `Runes`. One 2048 atlas.
+- The head (crown, shoulder, ball and runes) is 94% of the weight. The centre of mass sits 4.5 studs from the rear hand.
+- Attachment points in the manifest: `grip`, `grip2`, `tip`, `head`, `band`, `crown`.
+
+### Weight and the swing
+
+- Almost all its weight is in the ball, so it swings like a bell's own clapper, a pendulum. The rear hand stays at the pommel. The lead
+  hand slides up to lift the head, then lets it fall.
+- The heavy is an overhead toll: the head is raised high and held a beat (anticipation), then dropped. It lands and stays down for a
+  frame before the recovery heaves it up again.
+- The base type is `Odachi`, so it ships with working moves until it has its own clips.
+
+### Aura and effects (a request to styl-vfx and elevenlabs-sfx)
+
+- **Idle:** the runes are Neon and smoulder ember-gold (190, 96, 20), dimming and brightening slowly. A faint heat shimmer of dust
+  rises off the ball at `head`.
+- **Swing:** a short, heavy streak of dark bronze dust from the `head`, on only during the active frames.
+- **Impact:** a ring of dust and a ripple in the air at the point of contact, as if a sound were seen rather than heard.
+- **Sound:** a dead bronze thud with no ring and no bell tone. Keys by weapon id: `Swing_SeventhClapper`, `Swing_SeventhClapper_Heavy`
+  and `Swing_SeventhClapper_WeaponArt`.
+- **Open canon question:** the roster line says the seventh bell "rang flat". C15 allows one flat bell in the game, the Hollow Bell
+  Warden's. Either this clapper is from his bell, or its note is only dead, never flat. Canon-world should decide before any lore text
+  ships.
+
 ## 3. Paid aspects (Robux)
 
 The game's standing rule (GEN-27, `outputs/research/asuras-path-development/monetization-integration.md`) is that Robux buys looks,
@@ -115,6 +153,7 @@ finisher effect, finish), never its damage, moves or availability. GEN-27 stands
 
 - Built:
   - the scythe generator;
+  - the Seventh Clapper generator, after three review rounds (15 Dec), with its hero, head, chain and 40-stud renders. It has no reference plate, so it waits on the creator's look;
   - the review renders in `outputs/signature-weapons-2026-12/`, one hero shot as the reference frames it, collar close-up, back, and the 40-stud read;
   - this design.
 - Next, in order:
