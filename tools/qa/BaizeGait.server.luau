@@ -18,6 +18,8 @@
 --   walk   25 studs at the WalkForward clip's planted speed (playback 1)
 --   run    60 studs at the RunForward clip's planted speed (playback 1)
 --   turn   180 degrees in place at the turn clips' rate, no travel
+--   walk2  25 studs back along his new facing, then turn2: 180 degrees again. The second walk and turn of one session
+--          cannot wait on a clip download, so against the first they separate load lag from a start the clips lack.
 --   pounce one MeteorPounce, started from the server with BossAttackService.start (what BossTactics.step calls), the
 --          player held in front of him as its target (KO-protected); it then runs to its end through the AI's own step.
 --          If the start is refused, the AI is given the player as its roster and fights until a MeteorPounce has run.
@@ -43,7 +45,9 @@ local RATIO_MAX = 0.10 -- FootPlants: median slide of a planted foot as a share 
 local CLEAR_MIN = -0.1 -- studs: a toe below the terrain by more than this is inside it
 -- Clip rates if BossAnimationRules does not list Baize yet (manifest.json, rig studs/s and deg/s at playback 1).
 local MANIFEST = { WalkForward = 1.65, RunForward = 7.15, Turn = 50 } -- BossAnimationRules.Locomotion (5.5 studs per rig unit)
-local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 60, 2, 35
+local WALK_STUDS, RUN_STUDS, IDLE_SECONDS, POUNCE_RANGE = 25, 60, 6, 35
+-- The idle and each settle give a filmed take time to start recording before the stage it films (take 3: ~4 s late).
+local SETTLE_SECONDS = 6
 local T0 = os.clock()
 
 local ready, report, fps = false, nil, nil
@@ -263,6 +267,7 @@ local ok, err = xpcall(function()
 		return os.clock() - t0, flat(goal - e.Root.Position).Magnitude < 1.5
 	end
 
+	local turns = {}
 	event:FireClient(A, "Begin", { scale = SCALE, boss = BOSS_ID })
 	task.wait(0.5)
 	-- (a) idle
@@ -273,35 +278,47 @@ local ok, err = xpcall(function()
 	local P1 = standAt(e.Root.Position + Vector3.xAxis * WALK_STUDS)
 	local wt, wArrived = travel(P1, walkSpeed, WALK_STUDS / walkSpeed * 1.6 + 4)
 	stage("settle")
-	task.wait(1)
+	task.wait(SETTLE_SECONDS)
 	-- (c) run
 	stage("run")
 	local P2 = standAt(e.Root.Position + Vector3.xAxis * RUN_STUDS)
 	local rt, rArrived = travel(P2, runSpeed, RUN_STUDS / runSpeed * 1.6 + 4)
 	stage("settle")
-	task.wait(1.5)
+	task.wait(SETTLE_SECONDS)
 	-- (d) turn in place: aim 90 degrees left, then on to 180, so it turns one way the whole time
-	stage("turn")
-	C.StopMoving(id)
-	local turnFrom = e.Root.Position
-	local look0 = flat(e.Root.CFrame.LookVector).Unit
-	local turnStart = os.clock()
-	for _, deg in { 90, 180 } do
-		local aim = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look0)
-		local budget = 90 / turnRate * 2 + 2
-		local t0 = os.clock()
-		while os.clock() - t0 < budget do
-			C.Face(id, e.Root.Position + aim * 30)
-			task.wait(0.1)
-			local look = flat(e.Root.CFrame.LookVector).Unit
-			if math.deg(math.acos(math.clamp(look:Dot(aim), -1, 1))) < 1.5 then break end
+	local function turnInPlace(label)
+		stage(label)
+		C.StopMoving(id)
+		local from = e.Root.Position
+		local look0 = flat(e.Root.CFrame.LookVector).Unit
+		local t = os.clock()
+		for _, deg in { 90, 180 } do
+			local aim = CFrame.Angles(0, math.rad(deg), 0):VectorToWorldSpace(look0)
+			local budget = 90 / turnRate * 2 + 2
+			local t0 = os.clock()
+			while os.clock() - t0 < budget do
+				C.Face(id, e.Root.Position + aim * 30)
+				task.wait(0.1)
+				local look = flat(e.Root.CFrame.LookVector).Unit
+				if math.deg(math.acos(math.clamp(look:Dot(aim), -1, 1))) < 1.5 then break end
+			end
 		end
+		local look1 = flat(e.Root.CFrame.LookVector).Unit
+		turns[label] = { seconds = os.clock() - t, turned = math.deg(math.acos(math.clamp(look0:Dot(look1), -1, 1))),
+			travel = flat(e.Root.Position - from).Magnitude }
+		stage("settle")
+		task.wait(SETTLE_SECONDS)
+		return look1
 	end
-	local turnSeconds = os.clock() - turnStart
-	local lookEnd = flat(e.Root.CFrame.LookVector).Unit
-	local turnTravel = flat(e.Root.Position - turnFrom).Magnitude
+	local lookEnd = turnInPlace("turn")
+	-- (d2) a second walk and turn in the same session: the first of each can wait on its clip's download, the second
+	-- cannot, so the pair separates load lag from a start the clips themselves lack
+	stage("walk2")
+	local P3 = standAt(e.Root.Position + lookEnd * WALK_STUDS)
+	local w2t, w2Arrived = travel(P3, walkSpeed, WALK_STUDS / walkSpeed * 1.6 + 4)
 	stage("settle")
-	task.wait(1)
+	task.wait(SETTLE_SECONDS)
+	lookEnd = turnInPlace("turn2")
 
 	-- (e) MeteorPounce: the player is held POUNCE_RANGE studs in front of him (inside the gap closer's 40, so a fallback
 	-- fight opens with the first listed move, MeteorPounce, rather than the Pursuit leap).
@@ -369,12 +386,19 @@ local ok, err = xpcall(function()
 		C.StopMoving(id)
 	end
 	local landing = e.Root.Position
-	task.wait(2.5) -- the landing settle stays in the pounce stage
+	-- what moves him after the attack ends (take 4: a 6.3-stud walk at 684.14 read as a landing slide; Alert, from the hazard's hit noise?)
+	local modes, m0 = {}, os.clock()
+	while os.clock() - m0 < 2.5 do -- the landing settle stays in the pounce stage
+		local mode = AI.GetMode(id)
+		if #modes == 0 or modes[#modes][2] ~= mode then table.insert(modes, { r2(os.clock() - m0), mode, vec(e.Root.Position) }) end
+		task.wait(0.05)
+	end
 	stage(nil)
 	info("pounce curve (server): t, x, y, z, anchored, AsuraBossAttack, telegraph impact", curve)
 	info("pounce", { forced = forced, finished = finished, attacks = order, telegraph = telegraph,
 		windup = pounceMove.Windup, motion = pounceMove.Motion, rootLeftAfter = r2(leftAt), peakRise = r2(peak - launchFrom.Y),
-		from = vec(launchFrom), landed = vec(landing), target = vec(front), landedToTarget = r2(flat(front - landing).Magnitude) })
+		from = vec(launchFrom), landed = vec(landing), target = vec(front), landedToTarget = r2(flat(front - landing).Magnitude),
+		modesAfter = modes })
 
 	event:FireClient(A, "Finish")
 	assert(untilTrue(function() return report ~= nil end, 30), "client report")
@@ -387,9 +411,13 @@ local ok, err = xpcall(function()
 		{ seconds = r2(wt), net = srvOf.walk and srvOf.walk.net, travel = srvOf.walk and srvOf.walk.travel, speed = r2(walkSpeed) })
 	check(rArrived and (srvOf.run and srvOf.run.net or 0) >= RUN_STUDS * 0.8, "run: he ran the straight line",
 		{ seconds = r2(rt), net = srvOf.run and srvOf.run.net, travel = srvOf.run and srvOf.run.travel, speed = r2(runSpeed) })
-	local turned = math.deg(math.acos(math.clamp(look0:Dot(lookEnd), -1, 1)))
-	check(turned >= 170 and turnTravel <= 0.5, "turn: 180 degrees in place with no travel",
-		{ turnedDeg = math.round(turned), travelStuds = r2(turnTravel), seconds = r2(turnSeconds), rate = turnRate })
+	check(w2Arrived and (srvOf.walk2 and srvOf.walk2.net or 0) >= WALK_STUDS * 0.8, "walk2: he walked the second straight line",
+		{ seconds = r2(w2t), net = srvOf.walk2 and srvOf.walk2.net, travel = srvOf.walk2 and srvOf.walk2.travel, speed = r2(walkSpeed) })
+	for _, label in { "turn", "turn2" } do
+		local tn = turns[label] or { turned = 0, travel = 99, seconds = 0 }
+		check(tn.turned >= 170 and tn.travel <= 0.5, label .. ": 180 degrees in place with no travel",
+			{ turnedDeg = math.round(tn.turned), travelStuds = r2(tn.travel), seconds = r2(tn.seconds), rate = turnRate })
+	end
 	check(finished, "pounce: a MeteorPounce ran to its end (" .. (if forced then "forced from the server" else "picked by the AI") .. ")",
 		{ forced = forced, finished = finished, attacks = order })
 
@@ -407,7 +435,7 @@ local ok, err = xpcall(function()
 			label .. ": a planted paw does not sink (drop <= " .. r2(SINK_MAX) .. ", never below the terrain)",
 			{ sinkMax = w.sinkMax, paw = w.sinkPaw, clearMin = w.clearMin })
 	end
-	for _, label in { "idle", "walk", "run", "turn" } do
+	for _, label in { "idle", "walk", "run", "turn", "walk2", "turn2" } do
 		local s = stats(label)
 		if s then
 			info(label .. " (client)", s)
@@ -416,9 +444,9 @@ local ok, err = xpcall(function()
 			check(false, label .. ": the client sampled this stage", nil)
 		end
 	end
-	for _, label in { "walk", "run" } do
+	for _, label in { "walk", "run", "walk2" } do
 		local s = stats(label)
-		local clip = BOSS_ID .. "_P1_" .. (if label == "walk" then "WalkForward" else "RunForward")
+		local clip = BOSS_ID .. "_P1_" .. (if label == "run" then "RunForward" else "WalkForward")
 		check(s ~= nil and (s.clips or {})[clip] ~= nil, label .. ": the " .. clip .. " clip played", { clips = s and s.clips })
 		for _, pair in { "fore", "hind" } do
 			local f = s and s[pair]
@@ -428,12 +456,15 @@ local ok, err = xpcall(function()
 					slideP90 = f.slideP90, sinkP90 = f.sinkP90, clearMin = f.clearMin, glideFrames = f.glideFrames, walkingFrames = f.walkingFrames })
 		end
 	end
-	do
-		local s = stats("turn")
+	for _, label in { "turn", "turn2" } do
+		local s = stats(label)
 		local clips = s and s.clips or {}
-		check(clips[BOSS_ID .. "_P1_TurnLeft"] ~= nil or clips[BOSS_ID .. "_P1_TurnRight"] ~= nil, "turn: a TurnLeft or TurnRight clip played",
+		check(clips[BOSS_ID .. "_P1_TurnLeft"] ~= nil or clips[BOSS_ID .. "_P1_TurnRight"] ~= nil, label .. ": a TurnLeft or TurnRight clip played",
 			{ clips = clips })
 	end
+	-- first against second: seconds from each stage's start until its gait clip carries the body (weight >= 0.9, time moving)
+	info("clip takeover, first vs second (client, s after stage start)", { walk = (stats("walk") or {}).takeover, walk2 = (stats("walk2") or {}).takeover,
+		turn = (stats("turn") or {}).takeover, turn2 = (stats("turn2") or {}).takeover })
 	do
 		local s = stats("pounce")
 		if s then

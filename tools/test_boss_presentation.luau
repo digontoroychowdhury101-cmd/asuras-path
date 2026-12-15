@@ -957,6 +957,38 @@ check("a corpse never restarts a clip", #fallen.loads == loads)
 check("a corpse fades before the server removes it", AnimRules.DeathFadeAt + 1.3 < 4.0)
 check("an authored fall keeps the Humanoid's Animator running", string.find(src("src/server/CharacterService.luau"), 'GetAttribute("AsuraAuthoredDeath") == true then 0.01 else 0', 1, true) ~= nil)
 
+-- Prewarm: a boss preloads this phase's gait, turns and reactions before its attacks, so his first walk or turn does not
+-- hold the paws in the idle pose while the clip downloads (Drust take 4, 15 Dec 2026: 2 s walk glide, 0.7 s turn skate).
+do
+	local preloaded = {}
+	local services = { AsurasPath = { Shared = { BossAnimationRules = AnimRules, BossFlight = FLIGHT_STUB, BossEncounterRules = BossRules },
+		Simulation = { AnimationTiming = { MAX_RATE = 1.5 } } },
+		PreloadAsync = function(_, list) for _, clip in list do table.insert(preloaded, clip.AnimationId) end end }
+	local Warm = Scene.load("src/client/Controllers/BossAnimations.luau", {
+		game = { GetService = function() return services end },
+		script = { Parent = { PlaybackScale = { of = function() return 1, 1 end } } },
+		Instance = { new = function() return { Destroy = function() end } end },
+		task = { spawn = function(f, ...) f(...) end },
+		Enum = { HumanoidRigType = { R6 = "R6" }, AnimationPriority = { Idle = 1, Movement = 2, Action = 3, Action4 = 4 } } })
+	local ids = { Idle = 1, WalkForward = 2, RunForward = 3, TurnLeft = 4, TurnRight = 5, PostureBreak = 6, MeteorPounce = 7 }
+	local attrs = { AsuraBossPhase = 1, AsuraBossPhases = 2, AsuraAnimationStatus = "Authored" }
+	for key, n in ids do
+		attrs["AsuraBossAnimation_VenerableBaize_P1_" .. key] = "rbxassetid://10" .. n
+		attrs["AsuraBossAnimation_VenerableBaize_P2_" .. key] = "rbxassetid://20" .. n
+	end
+	local drust = fakeActor("VenerableBaize", "Creature", attrs)
+	Warm.sync(drust)
+	local function at(id: string): number? return table.find(preloaded, id) end
+	check("prewarm preloads this phase's walk, run and both turns", at("rbxassetid://102") and at("rbxassetid://103") and at("rbxassetid://104")
+		and at("rbxassetid://105"), table.concat(preloaded, ","))
+	check("this phase's reactions are preloaded", at("rbxassetid://106") ~= nil)
+	check("this phase's gait is queued before its attacks", (at("rbxassetid://102") or 99) < (at("rbxassetid://107") or 0))
+	check("the next form's gait and turns are still preloaded", at("rbxassetid://202") and at("rbxassetid://204") ~= nil)
+	local count = #preloaded
+	Warm.sync(drust)
+	check("prewarm runs once per actor", #preloaded == count)
+end
+
 -- 12. The Twins flank instead of sharing one engage point (F10: 0.6 studs apart in Studio).
 do
 	local zx, zz = Bodies.closeIn(0, 20, 0, 0, 4)

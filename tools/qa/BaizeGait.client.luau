@@ -130,7 +130,8 @@ local function sample(args)
 	local frames = {}
 	local pounceCurve, curveLast = {}, -1
 	local clips, playing = {}, {} -- [stage][key] = sampled frames
-	local stageTimes, lastStage = {}, nil
+	local takeover = {} -- [stage][key] = seconds from the stage start until the clip carries the body (weight >= 0.9, time moving)
+	local stageTimes, lastStage, stageStart = {}, nil, os.clock()
 	local t0 = os.clock()
 	local n = 0
 	sampling = true
@@ -140,7 +141,7 @@ local function sample(args)
 		local label = RS:GetAttribute("BaizeGaitQA_Stage")
 		if label ~= lastStage then
 			table.insert(stageTimes, { label or "none", math.round(workspace:GetServerTimeNow() * 1000) / 1000, round(os.clock() - t0, 2) })
-			lastStage = label
+			lastStage, stageStart = label, os.clock()
 		end
 		if type(label) ~= "string" then continue end
 		local body = root.Position
@@ -181,6 +182,10 @@ local function sample(args)
 					if track.WeightCurrent >= 0.3 then
 						local key = trackKey(track)
 						clips[label][key] = (clips[label][key] or 0) + 1
+						if track.WeightCurrent >= 0.9 and track.TimePosition > 0.05 then
+							takeover[label] = takeover[label] or {}
+							takeover[label][key] = takeover[label][key] or round(os.clock() - stageStart, 2)
+						end
 					end
 				end
 			end
@@ -269,7 +274,9 @@ local function sample(args)
 	-- one paw's plants -> summary; and the worst paw of a set
 	local function summarize(list)
 		local slides, drifts, sink, clearMin, alongs = {}, {}, nil, nil, {}
+		local worst = nil -- with 4-8 plants a paw, p90 is the worst plant: say when it was, so a blend or a stop can be told from a cycle
 		for _, p in list do
+			if not worst or p.slide > worst.slide then worst = p end
 			if p.along then table.insert(alongs, p.along) end
 			table.insert(slides, p.slide)
 			table.insert(drifts, p.drift)
@@ -278,7 +285,10 @@ local function sample(args)
 		end
 		return { plants = #list, slideMedian = round(quantile(slides, 0.5)), slideP90 = round(quantile(slides, 0.9)),
 			slideMax = round(quantile(slides, 1)), driftP90 = round(quantile(drifts, 0.9)), sinkMax = round(sink), clearMin = round(clearMin),
-			alongMedian = if #alongs > 0 then round(quantile(alongs, 0.5), 3) else nil }
+			alongMedian = if #alongs > 0 then round(quantile(alongs, 0.5), 3) else nil,
+			-- at/to: seconds from the first sampled frame, the clock "stage times" uses; body: the root's own move over the plant
+			worstPlant = if worst then { at = round(frames[worst.first].t - t0), to = round(frames[worst.last].t - t0),
+				slide = round(worst.slide), body = round(worst.body) } else nil }
 	end
 	local function worstOf(byToe)
 		local w = { plants = 0 }
@@ -317,9 +327,9 @@ local function sample(args)
 		local paws = {}
 		for i, name in TOES do paws[name] = summarize(all[i]) end
 		local s = { frames = count, seconds = round(seconds, 2), fps = if seconds > 0 then math.round(count / seconds) else 0,
-			travel = round(travel, 2), paws = paws, worst = worstOf(paws), clips = clips[label] or {}, playing = playing[label] or {},
+			travel = round(travel, 2), paws = paws, worst = worstOf(paws), clips = clips[label] or {}, playing = playing[label] or {}, takeover = takeover[label],
 			blendDropped = if label == "run" then blendDropped else nil }
-		if FootPlants and (label == "walk" or label == "run") then
+		if FootPlants and (label == "walk" or label == "run" or label == "walk2") then
 			for _, pair in { { "fore", 1, 2 }, { "hind", 3, 4 } } do
 				local list = {}
 				for _, seg in segs do
@@ -345,16 +355,22 @@ local function sample(args)
 				if f.anch then firstAnch = firstAnch or k; lastAnch = k end
 				if not leftAt and flatDist(f.bx, f.bz, f0.bx, f0.bz) > 0.2 then leftAt = f.t - f0.t end
 			end
-			local before, after = { {}, {}, {}, {} }, { {}, {}, {}, {} }
+			-- the landing ends when the attack does: a walk the AI starts after it is its own motion (take 4: an Alert walk
+			-- 2.6 s after touchdown read as a 5-stud landing slide)
+			local attackEnd = nil
+			if lastAnch then for k = lastAnch, seg.to do if not frames[k].attack then attackEnd = k; break end end end
+			local before, after, off = { {}, {}, {}, {} }, { {}, {}, {}, {} }, { {}, {}, {}, {} }
 			for i = 1, 4 do
 				for _, p in plantsOf(seg, i) do
 					if firstAnch and p.last < firstAnch then table.insert(before[i], p)
-					elseif lastAnch and p.first > lastAnch then table.insert(after[i], p) end
+					elseif lastAnch and p.first > lastAnch and (not attackEnd or p.last < attackEnd) then table.insert(after[i], p)
+					elseif attackEnd and p.last >= attackEnd then table.insert(off[i], p) end
 				end
 			end
-			local b, a = {}, {}
-			for i, name in TOES do b[name] = summarize(before[i]); a[name] = summarize(after[i]) end
-			s.pounce = { before = worstOf(b), after = worstOf(a), beforePaws = b, afterPaws = a,
+			local b, a, o = {}, {}, {}
+			for i, name in TOES do b[name] = summarize(before[i]); a[name] = summarize(after[i]); o[name] = summarize(off[i]) end
+			s.pounce = { before = worstOf(b), after = worstOf(a), afterAttack = worstOf(o), beforePaws = b, afterPaws = a,
+				attackEndsAt = if attackEnd then round(frames[attackEnd].t - t0, 2) else nil,
 				rootLeftAfter = round(leftAt, 2), anchoredSeconds = if firstAnch then round(frames[lastAnch].t - frames[firstAnch].t, 2) else 0 }
 		end
 		stages[label] = s
