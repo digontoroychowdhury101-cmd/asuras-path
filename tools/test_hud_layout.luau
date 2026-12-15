@@ -83,6 +83,8 @@ check("minimap geometry", has(C .. "SakuraMinimap.luau", "Position = UDim2.fromO
 check("objective geometry", has(C .. "ObjectiveController.luau", "Position = UDim2.new(1, -20, 0, 64), Size = UDim2.fromOffset(360, 98)"))
 check("spell cluster geometry", has(C .. "SpellHud.luau", "Position = UDim2.new(1, -24, 1, -24)")
 	and has(C .. "SpellHud.luau", "bindScale(root, Layout.SpellBase)") and has(C .. "SpellHud.luau", "Layout.SpellSize[1], Layout.SpellSize[2]"))
+check("spell cluster: off touch only Arsenal, the bar's 1 and E carry the spells (15 Dec)", has(C .. "SpellHud.luau", "(c.Button.Parent :: Frame).Visible, c.Name.Visible = touchLayout, touchLayout")
+	and has(C .. "SpellHud.luau", "if s and cooling and touchLayout then"))
 check("codex button geometry", has(C .. "DialogueController.luau", "codex.Position=UDim2.new(0,14,0.55,0)"))
 check("card uses the reserved band", has(C .. "ControlsCard.luau", "Layout.modal") and not has(C .. "ControlsCard.luau", "UDim2.new(0.5, 0, 1, -16)"))
 check("vitals bound once (no competing scales)", not has(C .. "InterfaceController.luau", "frame.Destroying:Once(HudKit.bindScale(frame, 0.78))"))

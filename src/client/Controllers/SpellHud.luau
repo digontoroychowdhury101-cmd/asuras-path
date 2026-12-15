@@ -154,6 +154,9 @@ function Hud.update(view: View, slots: { string }, cooldowns: { [string]: number
 		local menuHolder = view.Menu.Parent :: Frame
 		local scale = menuHolder:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", menuHolder)
 		scale.Scale = if touchLayout then 1.4 else 1
+		for _, c in view.Cards do -- off touch the action bar's 1 and E slots carry the spells, so only Arsenal stays here
+			(c.Button.Parent :: Frame).Visible, c.Name.Visible = touchLayout, touchLayout
+		end
 	end
 	local captions = if touchLayout then nil else keys
 	caption(view.MenuKey, if captions then captions[3] else nil)
@@ -200,7 +203,7 @@ function Hud.update(view: View, slots: { string }, cooldowns: { [string]: number
 			c.Timer.Text = ""
 			shown.TimerSample, shown.TimerTenth = nil, nil
 		end
-		local lit = if s and cooling then math.min(TICKS, math.ceil(remaining / s.Cooldown * TICKS)) else 0
+		local lit = if s and cooling and touchLayout then math.min(TICKS, math.ceil(remaining / s.Cooldown * TICKS)) else 0
 		if lit ~= shown.Lit then
 			local visible = lit > shown.Lit
 			for n = math.min(lit, shown.Lit) + 1, math.max(lit, shown.Lit) do
