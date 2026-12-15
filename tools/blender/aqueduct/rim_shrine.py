@@ -33,7 +33,7 @@ _G = SITE["grid"]
 T = BOX[6]["y1"]  # the terrace floor
 
 PARTS_LIST = {
-    NAME: {"size_xyz": [56.5, 68.7, 81.5], "pivot": "B1 art frame (the tower's seat); the foundation runs 3 under the lowest ground"},
+    NAME: {"size_xyz": [54.9, 67.1, 80.6], "pivot": "B1 art frame (the tower's seat); the foundation runs 3 under the lowest ground"},
 }
 
 
@@ -56,12 +56,12 @@ def terrace_wall(P, D, rr, along_x, c, a0, a1, out, gaps=(), breach=None):
         s, e = max(a0, min(vis) - 2.0) - p, min(a1, max(vis) + 2.0) + p
         cut = None
         if breach and z + h > T - breach[2]:
-            j = (T - (z + h)) / breach[2] * (breach[1] - breach[0]) / 2 * 0.85 + rr.uniform(-0.6, 0.6)
-            cut = (breach[0] + j, breach[1] - j)
+            j = (T - (z + h)) / breach[2] * (breach[1] - breach[0]) / 2 * 0.85
+            cut = (breach[0] + j + rr.uniform(-1.5, 1.0), breach[1] - j + rr.uniform(-1.0, 1.5))  # each side ragged on its own
         for s_, e_ in (((s, cut[0]), (cut[1], e)) if cut and cut[1] > cut[0] + 1.0 else ((s, e),)):
             if e_ - s_ > 0.5:
-                course(P, rr, s_, e_, c + out * (p - 1.5), 3.0, z, h, k, L=5.0, along_x=along_x, jag=0.25 if cut else 0.0)
-    for s_, e_ in (((a0, breach[0]), (breach[1], a1)) if breach else ((a0, a1),)):
+                course(P, rr, s_, e_, c + out * (p - 1.5), 3.0, z, h, k, L=5.0, along_x=along_x, jag=0.4 if cut else 0.0)
+    for s_, e_ in (((a0, breach[0] - 1.3), (breach[1] + 0.9, a1)) if breach else ((a0, a1),)):
         m, L = (s_ + e_) / 2, e_ - s_
         if along_x:
             bx(D, m, c + out * 0.2, T - 0.9, L + 0.4, 3.4, 0.9, bev=0.14)
@@ -85,7 +85,7 @@ def foundation(Fd, D, rr, along_x, c, a0, a1, out):
     """The terrace wall's retaining foundation (orchestrator, build 4: the underside read as a wedge hanging over the slope): three
     tiers stepping out 1.8 each and down to the ground in level benches, each two or three courses under a dark chamfered ledge,
     the lowest buried 3 under the ground at its own face; a tier runs only where the ground at its face lies below its top, and
-    wraps the corner by its own projection. Scree lies along the foot."""
+    wraps the corner by its own projection. The only scree is the talus under the breach (build 5)."""
     pt = (lambda a, o=0.0: (a, c + o)) if along_x else (lambda a, o=0.0: (c + o, a))
     samples = [a0 + i * 0.5 for i in range(int((a1 - a0) / 0.5) + 1)]
     for t, zt in enumerate(Z_TIERS):
@@ -103,13 +103,6 @@ def foundation(Fd, D, rr, along_x, c, a0, a1, out):
             bx(D, (s + e) / 2, c + out * (face - d / 2 + 0.3), zt - 0.6, e - s + 0.6, d + 0.6, 0.6, bev=0.2)
         else:
             bx(D, c + out * (face - d / 2 + 0.3), (s + e) / 2, zt - 0.6, d + 0.6, e - s + 0.6, 0.6, bev=0.2)
-        for _ in range(int((e - s) / 1.6)):  # scree where this tier's face meets the ground
-            a = rr.uniform(s, e)
-            x, y = pt(a, out * (face + rr.uniform(0.2, 2.6)))
-            g = surf(x, y)
-            if g < zt - 1.0:
-                k = rr.uniform(0.22, 0.55)
-                tumble(Fd, rr, x, y, g + 0.35 * k, 4.6 * k, 2.4 * k, 2.2 * k, jag=0.2)
 
 
 def post(P, A, rr, x, y, top):
@@ -143,7 +136,7 @@ def rim_shrine():
 
     # ---- The terrace: battered walls on the brink, east and south over the drop, low on the uphill west, the gate on the road side.
     x0, x1, y0, y1 = -22.0, 22.0, -14.0, 22.0
-    terrace_wall(W, A, rr, True, y1, x0, x1, 1, gaps=((10.0, 18.5),), breach=(10.0, 18.5, 5.5))  # south: the fallen stretch
+    terrace_wall(W, A, rr, True, y1, x0, x1, 1, gaps=((8.2, 20.6),), breach=(10.0, 18.5, 5.5))  # south: the fallen stretch
     terrace_wall(W, A, rr, False, x1, y0, y1, 1)
     terrace_wall(W, A, rr, False, x0, y0, y1, -1)
     terrace_wall(W, A, rr, True, y0, x0, x1, -1, gaps=((-7.8, 7.8),))
@@ -151,8 +144,10 @@ def rim_shrine():
     foundation(Fd, A, rr, False, x1, y0, y1, 1)
     foundation(Fd, A, rr, False, x0, y0, y1, -1)
     foundation(Fd, A, rr, True, y0, x0, x1, -1)
-    debris(W, rr, 16, 14.5, 30.0, 12.0, 10.0)
-    debris(W, rr, 7, 18.0, 40.0, 10.0, 8.0, s=(0.5, 0.8))
+    # the talus under the breach: a mound of the lost courses against the foundation's foot, blocks on it and spilling downhill
+    mound(Fd, rr, 6.0, 23.0, 28.0, 40.0, lambda x, y: 2.6 * max(0.0, 1.0 - ((x - 14.5) / 8.0) ** 2 - ((y - 30.0) / 9.0) ** 2))
+    debris(W, rr, 18, 14.5, 31.0, 11.0, 8.0)
+    debris(W, rr, 8, 16.0, 39.0, 9.0, 7.0, s=(0.4, 0.75))
     for i in range(12):  # flagstones on the floor
         for j in range(10):
             x, y = x0 + 1.4 + i * 3.6, y0 + 1.4 + j * 3.6
@@ -166,6 +161,7 @@ def rim_shrine():
     for sg in (-1, 1):
         for z, h, k in courses(T, T + 9.0, 2.2):
             ring(Gt, rr, sg * 6.4, y0, 2.8, 3.4, z, h, k, t=1.4, L=3.4, q=0.2)
+        bx(Gt, sg * 6.4, y0, T, 2.5, 3.1, 9.0, bev=0.0)  # hidden core: no light through a joint (agy, build 4)
         bx(Gt, sg * 6.4, y0, T + 9.0, 3.6, 4.0, 0.6, bev=0.12)
     bx(Gt, 0.0, y0, T + 9.6, 16.4, 3.6, 2.4, bev=0.14)
     inscribed(Gt, A, rr, 0.0, y0 - 1.8, -1, T + 9.75, 9.0, 2.1, 4, gh=1.3)
@@ -302,6 +298,9 @@ def rim_shrine():
     for x, y in ((-16.5, 18.5), (-12.0, 19.5), (5.0, 19.0), (-18.5, 4.0)):
         cairn(F, rr, x, y)
 
+    for bm in (W, F, P, C, Gt, Po, Fd):  # one world projection per mesh: wall fields read as one stone, joints from the geometry
+        bm.normal_update()  # tumbled blocks were turned after bx set their normals
+        calm_uv(bm, 0, rr)
     obj(NAME, "Terrace", W, MATS["Amb_Stone"])
     obj(NAME, "Floor", F, MATS["Amb_Stone"])
     obj(NAME, "Tower", P, MATS["Amb_Stone"])
