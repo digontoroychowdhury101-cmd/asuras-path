@@ -189,7 +189,8 @@ local function syncGait(model: Model, state: string?)
 	local clock = os.clock()
 	local _, yaw = root.CFrame:ToOrientation()
 	-- measured over a window, not a frame: replicated positions arrive in steps (GaitVelocity); over the limit is a teleport
-	GaitVelocity.step(gait, clock, root.Position, yaw, if flying then flying.MaxSpeed else 60)
+	GaitVelocity.step(gait, clock, root.Position, yaw, if flying then flying.MaxSpeed else 60,
+		if flying then nil else root.AssemblyLinearVelocity)
 	local entry = playing[model]
 	-- a flying look's light-hit flinch keys only his chest, neck and tail, so its beat runs on underneath and recovers rather
 	-- than restarting (wyrm_clips.py c_hit); every other reaction or attack owns the whole body
