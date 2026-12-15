@@ -117,8 +117,18 @@ The creator's "yellow sky lines" are the Neon veins `LandmarkWorld.cavernLights`
 
 Render-only, on the v21c study blend (nothing saved, exported or uploaded). A is today's crown fringe: 12 forked bristle sprays on all 32,028 tips, about 3.72 M triangles. B is 12 dendritic fans (a leader forking in two four times, roughly planar, kinked internodes) on one tip in three, scaled 1.45, about 3.83 M triangles. From the crown and from under it, A reads as dark bristle clumps at the limb ends; B reads as branched lace against the sky, closer to the stair reference. In the portrait the gain is small. Sheet: `captures/win/bellwood_v22_swap/twig_AB_sheet.jpg`; script: `work/claude-bellwood-v22/twig/twig_study.py` (local only).
 
+## Crown fans built (15 Dec)
+
+The orchestrator approved B without waiting for the creator; the build is offline only. `assets/source/landmarks/bellwood_temple_colossal/crown_fans.py` (local, gitignored) builds the 12 fans with the recipe's own sweep (same UVMap and fixed_uv/open_surface layers) and thins the fringe points to 1 in 3 at x1.45. `stair_reference.crown_fringe` calls it; on the built v21c blend it runs as a `-P` pre-pass before `preserve_pack.py`.
+
+- Bake (heavy slot fanpack, 21 min): CrownShoots role only, all tiers, coverage 3,828,780 of 3,828,780 faces, 85 atlases (R 1, M 33, F 51), every map 2048. Library 4,308 tris, the study's exact count; nothing decimated.
+- Tone: `tone_fans.py` matches the fan Colors to the limbs alone, so the uploaded twig maps keep their tone.
+- Staging (local, nothing uploaded): the fans are staged on their own as 36 GLBs, 644 MB, largest 19,387,444 bytes (limit 19,500,000), 261 sub-meshes, largest 17,480 tris. A full restage would reshuffle most of the 104 uploaded GLBs, so they stay: the registry would drop today's 244 CrownShoots entries (87 atlases, 3.71 M tris) and add the 261. 74 names exist in both sets and get new ids. Delta: `work/claude-bellwood-v22/twig/fan_delta.json`; files: `work/claude-bellwood-v22/upload/fans/`.
+- Sheet of the exported files: `captures/win/bellwood_v22_swap/fans_exported_sheet.jpg` (plate, then portrait, crown, from below, and eye height halfway up the stair at (0, 118, 58), today above fans) and `fans_exported_zoom.jpg`. Colour maps only, temple in flat colours. With the exported maps the gain is smaller than in the study: the brush-head clumps become finer, more open branching; the crown's overall mass is about the same.
+- Not run: the checklist's silhouette score against the plate and an in-game check. Nothing reaches Studio before the creator's yes on the upload.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
 2. The creator's keep or remove on the vault veins and the iris ring.
-3. Twig form: B is the candidate. Building it into the tree means a new bake, export and upload, which needs the creator's yes. The trunk below the fork is a separate model job.
+3. Crown fans: built and staged; the upload of the 36 fan GLBs waits on the creator's yes. The trunk below the fork is a separate model job.
