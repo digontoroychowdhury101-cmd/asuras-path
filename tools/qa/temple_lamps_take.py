@@ -67,12 +67,16 @@ pl:SetAttribute("AsuraBosses", table.concat(keep, ",")); return pl:GetAttribute(
 COUNT = '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local node = workspace; for _, n in K.LampPath do node = node and node:FindFirstChild(n) end
 if not node then return "NO TEMPLE" end
-local lamps, lights = 0, 0
+local lamps, lights, skins, dim = 0, 0, 0, 0
 for _, d in node:GetDescendants() do
-	if d:IsA("BasePart") and K.isLamp(d.Name) then lamps += 1; if d:FindFirstChild(K.LampLight) then lights += 1 end end
+	if d:IsA("BasePart") and K.isLamp(d.Name) then
+		lamps += 1; if d:FindFirstChild(K.LampLight) then lights += 1 end
+		local sa = d:FindFirstChildOfClass("SurfaceAppearance")
+		if sa then skins += 1; if sa:GetAttribute(K.TintAttribute) ~= nil then dim += 1 end end
+	end
 end
 local r = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
-return string.format("lamps %d lit %d | root %.0f,%.0f,%.0f | clock %.2f", lamps, lights, r.X, r.Y, r.Z, game:GetService("Lighting").ClockTime)'''
+return string.format("lamps %d lit %d skins %d dimmed %d | root %.0f,%.0f,%.0f | clock %.2f", lamps, lights, skins, dim, r.X, r.Y, r.Z, game:GetService("Lighting").ClockTime)'''
 original = luau("Server", '''return tostring(game:GetService("Players"):GetPlayers()[1]:GetAttribute("AsuraBosses"))''').strip().splitlines()[-1]
 note("original", original)
 note("dark_set", luau("Server", BOSSES.replace("__ADD__", "")))

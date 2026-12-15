@@ -86,6 +86,9 @@ local lamps = fs.readFile("src/client/Controllers/TempleLamps.client.luau")
 check("lamps key on the Abbot in AsuraBosses", string.find(lamps, "Court.parseFelled(player:GetAttribute(Court.Attribute))[Kit.Boss] == true", 1, true) ~= nil)
 check("lamps put out again when he leaves the list", string.find(lamps, "elseif not lit and light then", 1, true) ~= nil)
 check("lamps stay off the server-tagged lantern loop", string.find(lamps, "AsuraLanternLight", 1, true) == nil)
+check("unlit lanterns are dimmed, not blacked out", Kit.LampDark[1] >= 80 and Kit.LampDark[1] <= 140 and Kit.LampDark[3] <= Kit.LampDark[1])
+check("lamps keep the authored tint to give back", string.find(lamps, "skin:SetAttribute(Kit.TintAttribute, skin.Color)", 1, true) ~= nil
+	and string.find(lamps, "skin.Color = authored", 1, true) ~= nil)
 check("project maps the lamp script", string.find(project, '"$path": "src/client/Controllers/TempleLamps.client.luau"', 1, true) ~= nil)
 
 print(string.format("test_abbot_flashback: %d passed, %d failed", passed, failed))

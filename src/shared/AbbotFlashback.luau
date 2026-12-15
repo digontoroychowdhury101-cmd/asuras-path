@@ -140,6 +140,10 @@ Kit.LampPath = table.freeze({ Overworld.Root, "Forest", "Landmark_Bellwood", "Be
 Kit.LampLight = "AbbotLampLight"
 Kit.LampBrightness = 1.6
 Kit.LampRange = 18
+-- Before the fall each lantern's own texture is tinted down to this, so its paper panes read unlit (they glow by colour map
+-- alone); lit, the authored tint comes back.
+Kit.LampDark = table.freeze({ 104, 96, 88 })
+Kit.TintAttribute = "AsuraLampTint" -- the authored SurfaceAppearance.Color, kept on it while dimmed
 function Kit.isLamp(name: string): boolean
 	return string.match(name, "^Bellwood_ColossalTemple__Lantern%d+_") ~= nil
 end
