@@ -115,6 +115,9 @@ check("the thread joins the road ahead of a player standing past a corner, never
 local near = Fate.sample(joined)
 local first = sharpest({ near[1], near[2], near[3], near[4], near[5] })
 check("no sharp bend at the player's feet (" .. math.floor(first) .. ")", first <= 30)
+-- The lobby shrine (0, 600, 900) is outside the world frame: no thread there, not a line through the air to the world.
+local lobbyLine, lobbyLeft = Fate.sample(Fate.route(Vector3.new(4, 600, 900), vec(lake.Relic)))
+check("no thread in the lobby", #lobbyLine == 1 and lobbyLeft == 0 and Fate.strength(lobbyLeft, false) == 0)
 check("full strength far from the goal", Fate.strength(1000, false) == 1)
 check("thin in a fight", Fate.strength(1000, true) <= 0.25)
 check("gone at the goal", Fate.strength(20, false) == 0)

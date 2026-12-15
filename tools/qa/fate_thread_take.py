@@ -1,7 +1,7 @@
 """String of fate Play check (canon-world, 14 Dec 2026): the thread draws in the Development place, at what fps.
     python tools/qa/fate_thread_take.py
 Run only while holding the studio and heavy lanes, inside the screen window. Tests the place as it is (sync first).
-Play, title pass, wait for TerrainDone == TerrainTotal, then: the thread's state (beams on, first and last point, goal),
+Play, title pass, wait for TerrainDone == TerrainTotal, then: the thread's state in the lobby (none) with a still, then at the glade (beams on, first and last point, goal),
 client frame time over 15 s standing at the glade with the thread drawn, then a short clip walking the thread toward the
 Bell Terrace (frame time read again while walking). Nothing is saved. Output: work/canon_fate/take.json and the clip."""
 import json, subprocess, sys, time, os
@@ -43,6 +43,25 @@ for _ in range(60):
     time.sleep(2)
 note("title", ts)
 time.sleep(6)
+STATE = '''local f = workspace:FindFirstChild("AsuraFateThread"); if not f then return "NO THREAD FOLDER" end
+local a = f:FindFirstChild("ThreadAnchor"); local on, first, last = 0, nil, nil
+for _, b in a:GetChildren() do
+	if b:IsA("Beam") and b.Enabled then on += 1; first = first or b.Attachment0.WorldPosition; last = b.Attachment1.WorldPosition end
+end
+local hrp = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
+return string.format("beams on %d | root %.0f,%.0f,%.0f | first %s | last %s", on, hrp.X, hrp.Y, hrp.Z, tostring(first), tostring(last))'''
+# The lobby shrine first (orchestrator, 15 Dec: the thread zigzagged through the air there): Begin Journey leaves the
+# player in the Sanctuary, outside the world frame, where no thread should draw (beams on 0).
+note("lobby", luau("Client", STATE))
+def still(name):
+    import base64
+    c = Client()
+    try:
+        c.call("screen_capture", {"studio_id": SID, "capture_id": "fate_" + name})
+        for i, data in enumerate(c.images): open(os.path.join(OUT, f"{name}{'' if i == 0 else '_' + str(i)}.png"), "wb").write(base64.b64decode(data))
+        note("shot_" + name, f"{len(c.images)} image(s)")
+    finally: c.close()
+still("lobby")
 # Stand at the glade altar's spawn, facing the road, so the thread starts at a known place.
 note("place", luau("Server", '''local O = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.Overworld)
 local a = O.Altars.Altar_MonasteryGate.Spawn; local b = O.Altars.Altar_BellTerrace.Placement
@@ -51,13 +70,6 @@ pcall(pl.RequestStreamAroundAsync, pl, Vector3.new(a.X, a.Y, a.Z), 8)
 pl.Character:PivotTo(CFrame.lookAt(Vector3.new(a.X, a.Y + 1, a.Z), Vector3.new(b.X, a.Y + 1, b.Z)))
 return tostring(pl:GetAttribute("AsuraBosses"))'''))
 time.sleep(3)
-STATE = '''local f = workspace:FindFirstChild("AsuraFateThread"); if not f then return "NO THREAD FOLDER" end
-local a = f:FindFirstChild("ThreadAnchor"); local on, first, last = 0, nil, nil
-for _, b in a:GetChildren() do
-	if b:IsA("Beam") and b.Enabled then on += 1; first = first or b.Attachment0.WorldPosition; last = b.Attachment1.WorldPosition end
-end
-local hrp = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
-return string.format("beams on %d | root %.0f,%.0f,%.0f | first %s | last %s", on, hrp.X, hrp.Y, hrp.Z, tostring(first), tostring(last))'''
 FRAMES = '''local R = game:GetService("RunService"); local n, worst, t0 = 0, 0, os.clock(); local last = t0
 local c = R.RenderStepped:Connect(function() local now = os.clock(); worst = math.max(worst, now - last); last = now; n += 1 end)
 task.wait(__S__); c:Disconnect(); local el = os.clock() - t0

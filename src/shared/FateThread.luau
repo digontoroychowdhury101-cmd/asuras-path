@@ -82,6 +82,10 @@ end
 -- The walked polyline from `from` to `goal`: the player, the road from the nearest node to the node nearest the goal,
 -- then the goal, joining that line just past where it passes closest to the player (a node behind them is never walked back to).
 function Fate.route(from: Vector3, goal: Vector3): { Vector3 }
+	-- The lobby (Sanctuary) floats outside the world frame: no road leads from it, so no thread (orchestrator, 15 Dec: it
+	-- zigzagged through the air from the shrine toward the nearest overworld node). The thread starts in the world.
+	local F = Overworld.Frame
+	if from.X < F.MinX or from.X > F.MaxX or from.Z < F.MinZ or from.Z > F.MaxZ then return { from } end
 	graph = graph or build()
 	local g = graph :: { [string]: { Link } }
 	local s, t = nearestNode(from, g), nearestNode(goal, g)
