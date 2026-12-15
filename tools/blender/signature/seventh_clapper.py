@@ -456,6 +456,14 @@ def main():
                               export_yup=True, export_extras=True, export_cameras=False, export_lights=False)
     if os.environ.get("ASURA_SIG_NO_RENDER") == "1":
         return
+    if os.environ.get("ASURA_SIG_FROM_GLB"):  # render the upload file itself: swap the built meshes for the GLB, re-imported
+        for o in objs + [root]:
+            bpy.data.objects.remove(o)
+        bpy.ops.import_scene.gltf(filepath=os.environ["ASURA_SIG_FROM_GLB"])
+        root = bpy.data.objects[ASSET]
+        root.rotation_mode = "XYZ"  # the importer sets quaternions; the swing pose below sets Euler angles
+        objs = [o for o in root.children_recursive if o.type == "MESH"]
+        print("FROM_GLB", sorted(o.name for o in objs))
     scene = ms.setup_review()
     bpy.data.lights["LGT_Rim"].color = (1.0, 0.55, 0.20)  # ember rim, the runes' colour
     hero = jian.camera("CAM_Hero", (0, 0.58, 0), (0, 0.58, 30), 8.6, -0.45, axis=(1, 0, 0))
