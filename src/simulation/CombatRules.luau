@@ -1410,7 +1410,9 @@ function Rules.canDeathblow(attacker: Fighter, victim: Fighter, distance: number
 	return Schema.canAct(attacker.State, "Deathblow", attacker.Stamina, attacker.Posture, Rules.context(attacker, now, { TargetDeathblowable = true }))
 end
 
-function Rules.executeDeathblow(attacker: Fighter, victim: Fighter, now: number, events: { Event }?): number
+-- `lethal` (an ordinary foe, decided by the server): the finish kills outright whatever its health (creator, 15 Dec 2026,
+-- "Kill outright"). Bosses, minibosses and players keep the MaxHP fraction.
+function Rules.executeDeathblow(attacker: Fighter, victim: Fighter, now: number, events: { Event }?, lethal: boolean?): number
 	local deathblow = Settings.Deathblow
 	clearMove(attacker)
 	clearMove(victim)
@@ -1421,6 +1423,7 @@ function Rules.executeDeathblow(attacker: Fighter, victim: Fighter, now: number,
 	attacker.DeathblowPartner = victim.Id
 	victim.DeathblowPartner = attacker.Id
 	local damage = math.max(deathblow.MinimumDamage, victim.MaxHP * deathblow.DamageFraction) * (if attacker.SignatureFinisher then 1.2 else 1)
+	if lethal then damage = math.huge end
 	local dealt = Rules.applyDamage(victim, damage, "Deathblow", now)
 	if deathblow.ClearsPosture then
 		victim.Posture = 0

@@ -110,6 +110,49 @@ do
 	check("credited to the finisher whose finish it was", list[1] and list[1].Source == FINISHER, list[1] and list[1].Source)
 end
 
+-- 4. Kill outright (creator, 15 Dec 2026): a finish on an ordinary foe kills it whatever its health; a boss keeps the
+-- MaxHP fraction (today's 40% left at full health). The server passes `lethal` for an entity spawned Ordinary.
+do
+	local now = 400
+	local finisher, foe = setup(now, 0, 0)
+	foe.ActiveHP = foe.MaxHP
+	local events = {}
+	Combat.addPosture(foe, Combat.maxPosture(foe) + 1, now, events, FINISHER)
+	Combat.executeDeathblow(finisher, foe, now, events, true)
+	check("ordinary foe at full health: the finish takes it to 0", foe.ActiveHP <= 0, foe.ActiveHP)
+	run(foe, now, WINDOW + 0.3, events)
+	local list = kos(events)
+	check("ordinary foe at full health: it ends KO'd, credited to the finisher", foe.State == "KO" and #list == 1 and list[1].Source == FINISHER, foe.State)
+end
+do
+	local now = 500
+	local finisher, boss = setup(now, 0, 0)
+	boss.ActiveHP = boss.MaxHP
+	local events = {}
+	Combat.addPosture(boss, Combat.maxPosture(boss) + 1, now, events, FINISHER)
+	Combat.executeDeathblow(finisher, boss, now, events, false)
+	check("boss at full health: the finish leaves 40% as before", math.abs(boss.ActiveHP - boss.MaxHP * (1 - Settings.Deathblow.DamageFraction)) < 1e-6, boss.ActiveHP)
+	run(boss, now, WINDOW + 0.3, events)
+	check("boss at full health: it rises from the finish, no KO", boss.State ~= "KO" and #kos(events) == 0, boss.State)
+end
+do -- wiring: who counts as ordinary
+	local fs = require("@lune/fs")
+	local cs = fs.readFile("src/server/CharacterService.luau")
+	local ai = fs.readFile("src/server/Services/AIService.luau")
+	check("the server's finish passes lethal only for an Ordinary victim",
+		string.find(cs, "Combat.executeDeathblow(f, victim.Fighter, now, frameEvents, victim.Ordinary == true)", 1, true) ~= nil)
+	check("SpawnEnemy marks Ordinary only when its spec asks", string.find(cs, "e.Ordinary = spec.Ordinary == true", 1, true) ~= nil)
+	local _, marks = string.gsub(ai, "Ordinary = ", "")
+	check("only SpawnMob asks, for a mob with no one-time Reward (bosses and the Twins' partner never do)",
+		marks == 1 and string.find(ai, "Ordinary = (mob :: any).Reward == nil", 1, true) ~= nil, marks)
+	local World = require("../src/shared/WorldDefinitions")
+	local excluded = {}
+	for id, mob in World.Mobs do if (mob :: any).Reward ~= nil then table.insert(excluded, id) end end
+	table.sort(excluded)
+	check("minibosses kept on the old rule: the Bell Warden and the three guard captains",
+		table.concat(excluded, ",") == "DeserterQuartermaster,GraveRobberCaptain,HollowBellWarden,TollCaptain", table.concat(excluded, ","))
+end
+
 print(string.format("finisher credit: %d passed, %d failed", passed, failed))
 if failed > 0 then
 	error("finisher credit checks failed")
