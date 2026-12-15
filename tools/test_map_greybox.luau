@@ -94,8 +94,8 @@ for _, f in G.Fixes do
 		check(f.Id .. " off the road (" .. math.floor(minRoad) .. ")", minRoad >= HALF + 4)
 	end
 	-- Ground relief under the whole fix: blocks neither float nor bury (Sink seats them).
-	if f.Line then
-		-- a run of the aqueduct steps down a slope, so the limit is on the ground under each block, not under the whole fix
+	if f.Line or f.Stepped then
+		-- a run of the aqueduct (or a gate's curtain walls) steps down a slope, so the limit is on the ground under each block
 		local worst = 0
 		for _, b in f.Boxes do
 			if G.lift(b) <= 0.5 then
@@ -107,7 +107,8 @@ for _, f in G.Fixes do
 				worst = math.max(worst, bhi - blo)
 			end
 		end
-		check(f.Id .. " ground relief under one block " .. math.floor(worst) .. " <= " .. LINE_RELIEF, worst <= LINE_RELIEF)
+		local limit = if f.Line then LINE_RELIEF else 20
+		check(f.Id .. " ground relief under one block " .. math.floor(worst) .. " <= " .. limit, worst <= limit)
 	elseif not f.OnLandmark then
 		-- place() grows each ground block by the relief under it, so a steep site gives tall plinths: 14 at most, 20 for a gate
 		-- the road climbs through.

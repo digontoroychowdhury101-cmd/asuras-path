@@ -22,7 +22,7 @@ AqueductKit.Pieces = set({
 	"Aq_Ruin_FallenDeck", "Aq_RoadArch_Rim", "Aq_PassFootArch", "Aq_Hero_BankTower", "Aq_Hero_TheFall",
 	"Aq_Hero_KnollTower", "Aq_Hero_Castellum", "Aq_Hero_RimTower", "Aq_Stop_SpringHouse_E1",
 	"Aq_Stop_GallerySpring_E2", "Aq_Stop_DivideHouse", "Aq_Stop_KilnTank", "Aq_Main_EndRun", "Aq_Main_DeckRun",
-	"Aq_Branch_DeckRun", "Aq_Branch_DeckRun_Arch", "Fort_TollGate_A4",
+	"Aq_Branch_DeckRun", "Aq_Branch_DeckRun_Arch", "Fort_TollGate_A4", "Shrine_NorthRim_B1",
 })
 
 -- The one mesh each hero or stop fix becomes. E7 (the broken span) is built from its boxes instead.
@@ -30,7 +30,8 @@ local HERO = {
 	E1 = "Aq_Stop_SpringHouse_E1", E2 = "Aq_Stop_GallerySpring_E2", E3 = "Aq_Stop_DivideHouse", E4 = "Aq_RoadArch_Rim",
 	E5 = "Aq_Hero_BankTower", E6 = "Aq_Hero_TheFall", E8 = "Aq_Hero_KnollTower", E9 = "Aq_Hero_Castellum",
 	E10 = "Aq_PassFootArch", E11 = "Aq_Stop_KilnTank", E12 = "Aq_Hero_RimTower",
-	A4_TollFort = "Fort_TollGate_A4", -- keyed by Id: B1_NorthRimShrine shares Item "A4"; it wears the same Amber stone
+	-- the foothills road stops, keyed by Id (both have Item "A4"); they wear the same Amber stone
+	A4_TollFort = "Fort_TollGate_A4", B1_NorthRimShrine = "Shrine_NorthRim_B1",
 }
 AqueductKit.Heroes = HERO
 
@@ -326,7 +327,7 @@ AqueductKit.Box = {
 	Aq_RoadArch_Rim = { 106, 96.01, 28 }, Aq_Hero_BankTower = { 70, 117.8, 40 }, Aq_Hero_TheFall = { 190, 95.6, 30 },
 	Aq_Hero_KnollTower = { 36, 77.8, 66 }, Aq_Hero_Castellum = { 326, 77.4, 78 }, Aq_PassFootArch = { 84, 56.21, 22 },
 	Aq_Stop_KilnTank = { 148, 67.6, 28 }, Aq_Hero_RimTower = { 312, 62.6, 30 },
-	Fort_TollGate_A4 = { 100, 70, 26 },
+	Fort_TollGate_A4 = { 100, 70, 26 }, Shrine_NorthRim_B1 = { 40, 42, 24 },
 }
 
 return AqueductKit

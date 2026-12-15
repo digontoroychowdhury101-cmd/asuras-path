@@ -98,8 +98,8 @@ for _, f in G.Fixes do
 	end
 end
 
--- A4 Toll Fort wears the kit's stone: its fix resolves to the one fort mesh, keyed by Id (B1 shares Item "A4" and stays grey),
--- framed on the lintel's slope shift so the arch meets its hidden collider.
+-- The foothills road stops (Item "A4") wear the kit's stone: each fix resolves to its one mesh, keyed by Id. The toll fort is
+-- framed on the lintel's slope shift (the west tower's highest ground) so the arch meets its hidden collider.
 for _, f in G.Fixes do
 	if f.Item == "A4" then
 		local plan = K.plan(f, O.heightAt)
@@ -110,8 +110,14 @@ for _, f in G.Fixes do
 			local placed = G.place(f, O.heightAt)
 			check("A4 lintel on the fort frame", e and math.abs(e.Y - e.SY / 2 + f.Boxes[3][2] - placed[3].Y) < 1e-6)
 			check("A4 is built by the art pass", K.Heroes[f.Id] ~= nil)
+			-- toll_fort.py builds the walls, paving and heap on the ground and colliders in assets/source/aqueduct/parts/a4_site.json
+			-- (tools/blender/aqueduct/fort_site.luau); a moved frame means that export, and so the mesh, no longer fit: re-export, rebuild.
+			check("A4 frame is the one the art was built on (251.41)", e and math.abs(e.Y - e.SY / 2 - 251.41) < 0.01)
 		else
-			check(f.Id .. " has no art piece", #plan == 0 and K.Heroes[f.Id] == nil)
+			local e = plan[1]
+			check(f.Id .. " resolves to " .. tostring(K.Heroes[f.Id]), #plan == 1 and e.Piece == K.Heroes[f.Id] and K.Pieces[e.Piece]
+				and e.SX == K.Box[e.Piece][1] and e.X == f.X and e.Z == f.Z and e.Yaw == f.Yaw
+				and math.abs(e.Y - e.SY / 2 - 370.464) < 0.01) -- the frame rim_shrine.py was built on (b1_site.json)
 		end
 	end
 end

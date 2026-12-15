@@ -26,6 +26,7 @@ export type Fix = {
 	Straddles: boolean?, -- the road passes through it (a gate), so the road keep-out test skips it
 	OnLandmark: boolean?, -- stands on a landmark (the summit beacon), not on open ground
 	Line: boolean?, -- an aqueduct run or tower too long or steep for the compact-stop rules: tested block by block (tools/test_map_greybox.luau)
+	Stepped: boolean?, -- a gate whose walls step across a slope: its ground relief is tested block by block, as a Line's
 	Note: string,
 }
 
@@ -85,12 +86,15 @@ MapGreybox.Fixes = {
 	-- road, the road passing between its towers, 70 tall so the Kiln Works and the Pass Foot both see it.
 	fix({
 		Id = "A4_TollFort", Item = "A4", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
-		X = -8474, Z = -4011, Yaw = 0, Sink = 2, Tone = "Stone", Straddles = true,
+		X = -8474, Z = -4011, Yaw = 0, Sink = 2, Tone = "Stone", Straddles = true, Stepped = true,
 		Boxes = {
-			{ -24, 35, 0, 16, 70, 16 }, { 24, 29, 0, 16, 58, 16 }, -- the gate towers, the east one fallen short
+			{ -24, 35, 0, 16, 70, 16 }, { 24, 18, 0, 16, 36, 16 }, -- the gate towers, the east one torn down to a stump
 			{ 0, 44, 0, 34, 8, 10 }, -- the lintel over the road (clear height 40)
-			{ -42, 9, 0, 20, 18, 6 }, { 40, 7, 0, 16, 14, 6 }, -- curtain wall stubs
-			{ 30, 2, 14, 12, 4, 8 }, -- rubble off the fallen tower
+			-- curtain walls stepping down the slope west to a ruined tower base, and up it east to a break (art: toll_fort.py)
+			{ -44, 11, 0, 24, 22, 8 }, { -68, 11, 0, 24, 22, 8 }, { -90, 8, 0, 20, 16, 8 }, { -108, 10, 0, 16, 20, 16 },
+			{ 44, 11, 0, 24, 22, 8 }, { 68, 11, 0, 24, 22, 8 }, { 88, 6, 0, 16, 12, 8 },
+			{ 30, 2, 18, 30, 4, 22 }, { 27, 4, 12, 16, 8, 12 }, -- the heap off the fallen tower, over the road shoulder
+			{ -46, 9.6, -17.5, 6, 1, 30, -35 }, -- the stair up the north face to the west wall-walk, along its tread line
 		},
 		Note = "broken toll gate across the Kiln Works to Pass Foot road",
 	}),
@@ -101,9 +105,11 @@ MapGreybox.Fixes = {
 			{ 0, 3, 0, 24, 6, 24 }, -- the plinth
 			{ 0, 20, 0, 12, 28, 12 }, -- the shrine tower
 			{ 0, 38, 0, 16, 8, 16 }, -- its cap
-			{ 18, 7, 10, 4, 14, 4 }, { -18, 6, 10, 4, 12, 4 }, -- pilgrim posts
+			{ 7, 6, 21, 4, 12, 4 }, { -7, 6, 21, 4, 12, 4 }, -- pilgrim posts at the foot of its stair
+			-- the terrace on the rim's brink (art: rim_shrine.py): battered walls falling away south and east, a stair up from the road
+			{ 0, 1, -4, 44, 2, 36 }, { 0, 2.2, 18, 10, 1, 9, 14 },
 		},
-		Note = "a shrine tower halfway along the North Rim road, its destination",
+		Note = "a shrine tower on a terraced spur of the North Rim, halfway along its road: the road's destination",
 	}),
 	-- A5: Watchpost > White Pass, 47 s. A herdsman's byre south of the road at its middle.
 	fix({
