@@ -127,6 +127,10 @@ The orchestrator approved B without waiting for the creator; the build is offlin
 - Sheet of the exported files: `captures/win/bellwood_v22_swap/fans_exported_sheet.jpg` (plate, then portrait, crown, from below, and eye height halfway up the stair at (0, 118, 58), today above fans) and `fans_exported_zoom.jpg`. Colour maps only, temple in flat colours. With the exported maps the gain is smaller than in the study: the brush-head clumps become finer, more open branching; the crown's overall mass is about the same.
 - Not run: the checklist's silhouette score against the plate and an in-game check. Nothing reaches Studio before the creator's yes on the upload.
 
+## Bare-crown study (15 Dec)
+
+The orchestrator recommended "not yet" on the fan upload: on the exported files the fans and today's shoots look nearly alike, and both read as a fuzzy, pine-like crown where the plate's is bare. One render-only variant on the v21c blend (`work/claude-bellwood-v22/twig/twig_bare.py`, never saved), on the exported sheet's four cameras: the fringe on one tip in ten (3,203 of 32,028) at x1.6, long fans forking three times at wide angles with no side shoots (224 tris each, about 0.72 M shoot tris against today's 3.71 M), and the shared twig material's colour multiplied by 0.4. From below and halfway up the stair it reads as the plate does: limbs forking into fine dark lace with open sky between. Sheets: `captures/win/bellwood_v22_swap/bare_crown_sheet.jpg` (plate, today, bare) and `bare_crown_zoom.jpg`. The 36 staged fan GLBs are kept until this is decided.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
