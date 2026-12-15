@@ -155,6 +155,18 @@ Source: the shared note `skarn-sfx-cues-v3-2026-12-15.md` (times from the clip b
 
 Order: with A1 and D once the connector is back.
 
+## F. Regenerate after the listen check (SFX_AUDITIONS §29.2, 15 Dec; about 75 credits)
+
+agy heard these in Play and judged them wrong. Their measured levels match the set, so the fault is timbre and a level change will not fix it. Each replacement is a new upload and needs the creator's yes.
+
+| Key | Length | Takes | Prompt |
+|---|---|---|---|
+| `Swing_ChainScythe` | 0.55 s | 3 | a weighted chain and sickle whipped through the air in a tight arc, a fast low whoosh with a soft dry chain rattle trailing, no metallic ping, no ring, no clang. No voice, no music. |
+| `Swing_Odachi` | 0.6 s | 3 | a very long two-handed greatsword cleaving slowly through the air, a deep heavy low whoosh with weight and body, broader than a sword, no ring, no metal ping. No voice, no music. |
+| `StanceBreakStumble` (optional polish) | 0.8 s | 3 | boots skidding coarsely on stone, then the heavy low thud of a warrior dropping to one knee, weighty and close. No metal, no voice, no music. |
+
+HealLand isn't listed: take a passed the blind no-ring check and waits only for the upload yes (§29.1).
+
 ## Totals
 
 | Batch | Credits |

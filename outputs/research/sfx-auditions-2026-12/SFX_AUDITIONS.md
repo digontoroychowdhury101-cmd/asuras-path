@@ -1033,3 +1033,21 @@ This in-Play check covers the uploaded sounds from §26-28.
   - Retake C plays both beside Dao and Guandao for agy's re-rank. If the ping still stands out, ChainScythe joins the regenerate list for after the reconnect, and Odachi too if it still sounds light.
 - **Retake C:** a single 17 s video of HealLand, GuardBreakShatter, StanceBreakStumble and GraveDig, then four swings, with capture started 2 s before the first sound (`work/sfx/listen/run_listen4.sh`).
 
+### 29.2 Retake C (15 Dec, 14:20)
+
+- **Take:** `lt5`, 60 fps. CPU was 96% at the first check; the recheck two minutes later read 63%, and 43% after the take. Recorded in `work/sfx/listen/takes_C.json`.
+- **What was heard:** agy heard all 8 sounds. Onsets sit about 3.9 s into the capture.
+
+| Sound | Fit | agy | Measured (momentary LUFS max) | Result |
+|---|---|---|---|---|
+| HealLand (live take b) | 3 | a soft bell-like shimmer tail | -25.5 | Confirms §29.1. Replace it with take a on the creator's yes. |
+| GuardBreakShatter | 4 | heavy smash and torn-metal shriek, the loudest of the set; reads as scraping steel, not a bell | -18.2 | Keep. It is meant to be the loudest. |
+| StanceBreakStumble | 4 | clear skid into a thud, but the thud is light | -26.1 | Optional regenerate (PROMPT_SHEETS F). |
+| GraveDig | 5 | clear shovel bite and dirt toss | -23.3 | Keep. |
+| Swing_Dao | 5 | clean | -26.7 | Keep. |
+| Swing_ChainScythe | 2 | louder and harsher, with a metallic ping on both swings | -25.9 | Regenerate (F). The level matches Dao and Guandao, so the ping is what reads as loud. |
+| Swing_Guandao | 5 | deep and weighty | -25.2 | Keep. |
+| Swing_Odachi | 2 | thin, wispy and high, too light against the Guandao | -26.0 | Regenerate (F). |
+
+agy's report is `listen_lt5_1215/AGY_RETAKE.md`, in the Downloads folder. Footsteps, jump and landing remain unproven in Studio.
+
