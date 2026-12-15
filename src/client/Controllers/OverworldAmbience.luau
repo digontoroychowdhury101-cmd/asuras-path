@@ -6,6 +6,7 @@
 --   Leaves     tumbling leaves from the canopy (green in the Bellwood, amber over Amberfall: rates.Amber)
 --   Fireflies  slow pulsing yellow-green lights after dusk
 --   Glitter    diamond dust twinkling in cold clear sun
+--   GroundMist low mist pooled round the player's feet along a sunken lane (a thin box at the feet, not the camera box)
 -- and switches the server-tagged lantern lights (AsuraLanternLight) by rates.Lanterns, and Amberfall's lavender site lights
 -- (Gloam, EnvironmentProfiles.Gloam) by rates.Lavender at the world positions WeatherController puts in `Sites`.
 -- A kind at rate 0 has no emitter; all zero (or Destroy) leaves nothing behind. Live particles are capped at Budget.
@@ -18,6 +19,7 @@ Ambience.__index = Ambience
 -- Procedural sprites made in the repo (assets/source/ambience), uploaded win-80.
 Ambience.Leaf = "rbxassetid://138860325591751"
 Ambience.Glow = "rbxassetid://84933589518173"
+Ambience.Smoke = "rbxassetid://118836433841190" -- PresentationAssets.Textures.Smoke
 Ambience.Budget = 420
 Ambience.Size = Vector3.new(110, 40, 110)
 -- Lantern lights: the server puts one off PointLight tagged LANTERN_TAG on every lantern __Glow sub (SliceDressingService.Template);
@@ -47,6 +49,9 @@ Ambience.Kinds = {
 	-- Glitter peaks at 0.08 with a slow 3 s swell, so close sparks stay pinpoints and nothing strobes.
 	Glitter = { Rate = 45, Life = 3, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.4, 0.04), NK(0.5, 0.08), NK(0.6, 0.04), NK(1, 0) }),
 		Alpha = NS(0), Color = CS(rgb(235, 245, 255)), Glow = 0.6, Influence = 0.2, Speed = { 0.1, 0.4 }, Spread = 180, Drift = 0.3, Fall = 0.4, Brightness = 1.2 },
+	-- Faint lit mist sprites drifting at foot height; overlap builds the pool, so each one stays very thin.
+	GroundMist = { Rate = 5, Life = 16, Sprite = "Smoke", Size = NS({ NK(0, 9), NK(1, 18) }), Alpha = NS({ NK(0, 1), NK(0.3, 0.88), NK(0.7, 0.9), NK(1, 1) }),
+		Color = CS(rgb(200, 208, 204)), Glow = 0, Influence = 1, Speed = { 0.1, 0.4 }, Spread = 180, Drift = 0.15, Fall = 0, Low = true },
 	-- win-86 night glow. Wisps: slow cold-blue spirit-lights that swell and dim. Spores: teal bioluminescent specks rising off the floor.
 	Wisps = { Rate = 4, Life = 10, Sprite = "Glow", Size = NS({ NK(0, 0), NK(0.2, 0.9), NK(0.5, 0.55), NK(0.8, 0.9), NK(1, 0) }),
 		Alpha = NS({ NK(0, 1), NK(0.2, 0.1), NK(0.8, 0.1), NK(1, 1) }), Color = CS(rgb(140, 225, 255)), Glow = 1, Influence = 0,
@@ -58,7 +63,7 @@ Ambience.Kinds = {
 local GREEN, AMBER = rgb(122, 150, 62), rgb(214, 132, 44)
 
 function Ambience.new(parent: Instance?): any
-	return setmetatable({ Parent = parent or workspace, Box = nil, Emitters = {}, LanternClock = math.huge, Lit = 0, Sites = {}, Lavender = {} }, Ambience)
+	return setmetatable({ Parent = parent or workspace, Box = nil, Emitters = {}, LanternClock = math.huge, Lit = 0, Sites = {}, Lavender = {}, ShaftSpots = {}, Shafts = {}, Sun = Vector3.zero }, Ambience)
 end
 
 -- Lavender light (Gloam): one soft shadowless PointLight on a Terrain attachment per site, made while rates.Lavender is up and
@@ -88,7 +93,7 @@ end
 
 local function emitter(self: any, kind: string, spec: any): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
-	e.Name, e.Texture, e.LockedToPart = kind, if spec.Sprite == "Leaf" then Ambience.Leaf else Ambience.Glow, false
+	e.Name, e.Texture, e.LockedToPart = kind, (Ambience :: any)[spec.Sprite], false
 	e.Lifetime, e.Speed = NumberRange.new(spec.Life * 0.7, spec.Life), NumberRange.new(spec.Speed[1], spec.Speed[2])
 	e.SpreadAngle, e.Size, e.Transparency, e.Color = Vector2.new(spec.Spread, spec.Spread), spec.Size, spec.Alpha, spec.Color
 	e.LightEmission, e.LightInfluence, e.Brightness = spec.Glow, spec.Influence, spec.Brightness or 1
@@ -98,9 +103,11 @@ local function emitter(self: any, kind: string, spec: any): ParticleEmitter
 		-- Tumbling: spin plus a squash that flips the leaf edge-on and back.
 		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-120, 120)
 		e.Squash = NS({ NK(0, 0), NK(0.2, 0.8), NK(0.4, -0.6), NK(0.6, 0.7), NK(0.8, -0.5), NK(1, 0) })
+	elseif spec.Low then
+		e.Rotation, e.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-6, 6)
 	end
 	e.Rate = 0
-	e.Parent = self.Box
+	e.Parent = if spec.Low then self.Low else self.Box
 	return e
 end
 
@@ -172,6 +179,44 @@ local function aura(self: any, level: number, root: BasePart?)
 	end
 end
 
+-- Light shafts (forest-look, 15 Dec): faint sunlit beams down through the open canopy over a sunken lane's road, at the
+-- ShaftSpots WeatherController sets (and the sun direction, Sun); made while rates.Shafts is up and the sun stands above the trees, removed otherwise.
+-- Layers = { width share, alpha }: nested faint beams give a soft edge where one quad would draw a hard slab.
+Ambience.Shaft = table.freeze({ Height = 70, Top = 5, Foot = 12, Color = rgb(255, 236, 196), Layers = { { 0.35, 0.9 }, { 0.7, 0.94 }, { 1, 0.97 } } })
+local function shafts(self: any, level: number)
+	local sun = if level > 0.05 and #self.ShaftSpots > 0 then self.Sun else Vector3.zero -- WeatherController sets Sun (it owns Lighting)
+	if sun.Y <= 0.25 then
+		for _, inst in self.Shafts do inst:Destroy() end
+		table.clear(self.Shafts)
+		return
+	end
+	local S = Ambience.Shaft
+	if #self.Shafts == 0 then
+		for _, spot in self.ShaftSpots do
+			local top, foot = Instance.new("Attachment"), Instance.new("Attachment")
+			top.Name, foot.Name, foot.Position = "AsuraShaftTop", "AsuraShaftFoot", spot
+			top.Parent, foot.Parent = workspace.Terrain, workspace.Terrain
+			table.insert(self.Shafts, top); table.insert(self.Shafts, foot)
+			for _, layer in S.Layers do
+				local beam = Instance.new("Beam")
+				beam.Name, beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = "AsuraLaneShaft", top, foot, true, 6
+				beam.Width0, beam.Width1 = S.Top * layer[1], S.Foot * layer[1]
+				beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, CS(S.Color)
+				beam.Transparency = NS({ NK(0, 1), NK(0.2, layer[2]), NK(0.75, layer[2]), NK(1, 1) }) -- out of the crowns, gone before the ground
+				beam.Parent = top
+				table.insert(self.Shafts, beam)
+			end
+		end
+	end
+	local k = 0
+	for _, inst in self.Shafts do
+		if inst.Name == "AsuraShaftTop" then
+			k += 1
+			(inst :: Attachment).Position = self.ShaftSpots[k] + sun * S.Height
+		end
+	end
+end
+
 function Ambience.Update(self: any, dt: number, at: Vector3?, rates: { [string]: number }?, wind: any?, root: BasePart?)
 	local level = if rates then math.clamp(rates.Lanterns or 0, 0, 1) else 0
 	self.LanternClock += dt
@@ -180,6 +225,7 @@ function Ambience.Update(self: any, dt: number, at: Vector3?, rates: { [string]:
 		lanterns(level, at)
 		aura(self, level, root)
 		lavender(self, if rates then math.clamp(rates.Lavender or 0, 0, 1) else 0)
+		shafts(self, if rates then rates.Shafts or 0 else 0)
 	end
 	local wanted = false
 	if rates and at then
@@ -194,6 +240,16 @@ function Ambience.Update(self: any, dt: number, at: Vector3?, rates: { [string]:
 		self.Box = p
 	end
 	self.Box.CFrame = CFrame.new(at + Vector3.new(0, 6, 0))
+	if (rates.GroundMist or 0) > 0.02 then
+		if not self.Low then
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "AsuraGroundMist", true, false, false, false, false
+			p.Transparency, p.Size = 1, Vector3.new(150, 3, 150)
+			p.Parent = self.Parent
+			self.Low = p
+		end
+		self.Low.CFrame = CFrame.new(if root then root.Position - Vector3.new(0, 1.5, 0) else at - Vector3.new(0, 9, 0))
+	end
 	local live = 0
 	for kind, spec in Ambience.Kinds do live += spec.Rate * spec.Life * math.min(rates[kind] or 0, 1) end
 	local fit = if live > Ambience.Budget then Ambience.Budget / live else 1
@@ -202,6 +258,7 @@ function Ambience.Update(self: any, dt: number, at: Vector3?, rates: { [string]:
 		local e = self.Emitters[kind]
 		if r <= 0.02 then
 			if e then e:Destroy(); self.Emitters[kind] = nil end
+			if spec.Low and self.Low then self.Low:Destroy(); self.Low = nil end
 			continue
 		end
 		if not e then e = emitter(self, kind, spec); self.Emitters[kind] = e end
@@ -224,12 +281,14 @@ function Ambience.Clear(self: any)
 	for _, e in self.Emitters do e:Destroy() end
 	table.clear(self.Emitters)
 	if self.Box then self.Box:Destroy(); self.Box = nil end
+	if self.Low then self.Low:Destroy(); self.Low = nil end
 end
 
 function Ambience.Destroy(self: any)
 	self:Clear()
 	lanterns(0)
 	lavender(self, 0)
+	shafts(self, 0)
 	if self.AuraLight then self.AuraLight:Destroy(); self.AuraLight = nil end
 end
 

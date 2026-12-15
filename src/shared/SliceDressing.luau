@@ -28,7 +28,9 @@ SliceDressing.Cell = 128 -- studs: the terrain tile size, so a cell key "i,j" is
 -- Raised 2026-11-22 (mac-87) for the Bellwood face grove (LandmarkLayout Grove, +~1.3M tris, +~210 MeshParts); measured in Studio Play, see PROJECT_STATE mac-87.
 -- Raised 2026-11-22 (+0.2M / +0.1M) for the basin exclusion becoming a true ellipse (forest returns in the corners the old circle cleared; 9.49M / 5.13M).
 -- NOT Studio-profiled: +1% tris; re-profile with the enlarged 1400 x 1120 basin.
-SliceDressing.Budget = { MeshParts = 3200, PlaceholderParts = 3900, Tris = 9600000, TrisLod = 5200000, Placements = 1900 }
+-- TrisLod +0.1M 2026-12-15 (forest-look stage 2b): the sunken lane's woodland (77 trees in its band, was 11; 5.20M+). Profiled in the
+-- stage-2b take: render CPU / GPU at the two lane eyes, uncapped, before and after (PROJECT_STATE 15 Dec).
+SliceDressing.Budget = { MeshParts = 3200, PlaceholderParts = 3900, Tris = 9600000, TrisLod = 5300000, Placements = 1900 }
 
 -------------------------------------------------------------------------------------------------
 -- Pieces. Sub = one kit sub-mesh (Piece__Name). B = placeholder boxes { cx, cz, y0, y1, w, d } as fractions of the piece
@@ -541,7 +543,7 @@ SliceDressing.Sets = {
 -- Scatter rules. Spacing = jittered grid pitch, Base = chance per grid cell before the factors, Material = factor by terrain
 -- material name, MaxSlope = rise/run (fades to 0 over the last 0.15), Clearing = how much the meadow bowls cut it (negative =
 -- more), Pieces = weighted variants, Scale = { min, max }. Tall classes also keep clear of the pavilion lane.
--- Bank = the class also dresses a sunken lane's banks (Overworld.Lanes), Base and the factors times 1 + Bank at the bank foot.
+-- Bank = the class also dresses a sunken lane's banks (Overworld.Lanes), Base and the factors times 1 + Bank at the bank foot and round the lane's tree trunks.
 -------------------------------------------------------------------------------------------------
 
 -- Order matters: trees go first so the understory can read the canopy (Under = chance factor beneath a crown, Gap = in a gap, Glade = in a
@@ -560,14 +562,14 @@ SliceDressing.Scatter = {
 		Pieces = { { "Boulder_Granite_A", 0.3 }, { "Boulder_Granite_B", 0.25 }, { "Boulder_Granite_C", 0.15 }, { "Boulder_Granite_D", 0.15 }, { "Boulder_Granite_Split", 0.15 } }, Material = { Rock = 1, Ground = 0.5, Mud = 0.2, LeafyGrass = 0.3, Grass = 0.25 } },
 	Cliff = { Salt = 6, Spacing = 60, Base = 0.5, Jitter = 1, MaxSlope = 2.4, MinSlope = 0.5, Clearing = 0.9, Tall = true, Scale = { 0.8, 1.3 }, FaceDownhill = true,
 		Pieces = { { "Cliff_Face_A", 1 }, { "Cliff_Face_B", 1 }, { "Cliff_Face_C", 1 } }, Material = { Rock = 1, Ground = 0.4, LeafyGrass = 0.2, Grass = 0.2, Mud = 0.1 } },
-	Outcrop = { Salt = 8, Spacing = 70, Base = 0.5, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.12, Clearing = 0.9, Scale = { 0.8, 1.3 },
+	Outcrop = { Salt = 8, Spacing = 70, Base = 0.5, Bank = 1, Jitter = 1, MaxSlope = 1.6, MinSlope = 0.12, Clearing = 0.9, Scale = { 0.8, 1.3 },
 		Pieces = { { "Outcrop_Mossy", 1 } }, Material = { Rock = 1, Ground = 0.5, LeafyGrass = 0.15, Grass = 0.1 } },
 	Scree = { Salt = 9, Spacing = 50, Base = 0.5, Jitter = 1, MaxSlope = 1.0, MinSlope = 0.15, Clearing = 0.9, Scale = { 0.8, 1.3 },
 		Pieces = { { "Scree_Patch_A", 1 }, { "Scree_Patch_B", 1 } }, Material = { Rock = 1, Ground = 0.6, Mud = 0.1 } },
 	Deadwood = { Salt = 11, Spacing = 30, Base = 0.3, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.5, Tall = true, Under = 1.8, Gap = 0.5, Glade = 0.6, Scale = { 0.8, 1.2 },
 		Pieces = { { "Fallen_Log_A", 0.22 }, { "Fallen_Log_B", 0.2 }, { "Tree_Stump_A", 0.15 }, { "Tree_Stump_B", 0.15 }, { "Dead_Standing_Trunk", 0.06 }, { "Exposed_Roots_A", 0.11 }, { "Exposed_Roots_B", 0.11 } },
 		Material = { LeafyGrass = 1, Grass = 0.6, Ground = 0.6, Mud = 0.5 } },
-	Sapling = { Salt = 12, Spacing = 24, Base = 0.07, Jitter = 1, MaxSlope = 0.6, Clearing = 0.6, Under = 0.5, Gap = 1.5, Glade = 2, Scale = { 0.8, 1.3 },
+	Sapling = { Salt = 12, Spacing = 24, Base = 0.07, Bank = 2, Jitter = 1, MaxSlope = 0.6, Clearing = 0.6, Under = 0.5, Gap = 1.5, Glade = 2, Scale = { 0.8, 1.3 },
 		Pieces = { { "Sapling_Tree", 1 } }, Material = { LeafyGrass = 1, Grass = 0.8, Ground = 0.4, Mud = 0.3 } },
 	Shrub = { Salt = 2, Spacing = 16, Base = 0.26, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.3, Gap = 0.9, Glade = 1.8, Scale = { 0.8, 1.4 },
 		Pieces = { { "Understory_Shrub", 0.25 }, { "Understory_Shrub_Small", 0.25 }, { "Shrub_Hazel", 0.3 }, { "Shrub_Thicket", 0.15 }, { "Shrub_Berry", 0.05 } }, Material = { LeafyGrass = 1, Grass = 0.7, Ground = 0.45, Mud = 0.4, Rock = 0.12 } },
@@ -575,7 +577,7 @@ SliceDressing.Scatter = {
 		Pieces = { { "Fern_Clump", 0.4 }, { "Fern_Bracken", 0.3 }, { "Fern_Sword", 0.3 } }, Material = { Mud = 1, LeafyGrass = 0.85, Grass = 0.45, Ground = 0.25 } },
 	Flower = { Salt = 13, Spacing = 14, Base = 0.05, Jitter = 1, MaxSlope = 0.5, Clearing = -0.3, Under = 0.1, Gap = 1.0, Glade = 2.4, Scale = { 0.9, 1.5 },
 		Pieces = { { "Flowers_Daisy", 0.5 }, { "Flowers_Foxglove", 0.5 } }, Material = { Grass = 1, LeafyGrass = 0.8, Ground = 0.2 } },
-	Mushroom = { Salt = 14, Spacing = 28, Base = 0.14, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.8, Gap = 0.35, Glade = 0.5, Scale = { 0.9, 1.4 },
+	Mushroom = { Salt = 14, Spacing = 28, Base = 0.14, Bank = 2, Jitter = 1, MaxSlope = 0.7, Clearing = 0.5, Under = 1.8, Gap = 0.35, Glade = 0.5, Scale = { 0.9, 1.4 },
 		Pieces = { { "Mushroom_Cluster", 1 } }, Material = { Mud = 1, LeafyGrass = 0.8, Ground = 0.5, Grass = 0.3 } },
 	Reed = { Salt = 15, Spacing = 16, Base = 0.3, Jitter = 1, MaxSlope = 0.5, Clearing = 0, Under = 1, Gap = 1, Glade = 1, Scale = { 0.9, 1.4 },
 		Pieces = { { "Reed_Clump_A", 0.5 }, { "Reed_Clump_B", 0.5 } }, Material = { Mud = 1 } },
@@ -633,6 +635,8 @@ SliceDressing.Stands = {
 	{ Id = "GladeStand", Eyes = { "01_glade_arrival", "07_tower_from_glade" }, Inner = 18, Outer = 85, Boost = 3, MinScale = 1.38 },
 	{ Id = "LaneStand", Eyes = { "04_broken_tower", "05_pavilion_lane", "06_terrace_stair" }, Inner = 18, Outer = 85, Boost = 3, MinScale = 1.38 },
 } :: { any }
+-- A sunken lane (Overworld.Lanes) runs through woodland: a stand along its painted stretch out to Reach studs off the road, banks and behind.
+SliceDressing.LaneWood = { Reach = 80, Boost = 3, MinScale = 0 } -- MinScale 0: the rule's own size spread (the road band already plants big crowns over the path)
 
 -- Forest floor round the glade altar (fault D): ferns, grass and a few small rocks in the ring Inner..Outer (the pad is 22 radius and stays
 -- clear; arrival and altar keeps are skipped here, every other exclusion stays). Spacing = the jittered cell, Chance = per cell.
@@ -1279,6 +1283,10 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				boost, weight, minScale = w * s.Boost, w, s.MinScale
 			end
 		end
+		local lw, LW = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach), SliceDressing.LaneWood
+		if lw * LW.Boost > boost then
+			boost, weight, minScale = lw * LW.Boost, lw, LW.MinScale
+		end
 		return boost, weight, minScale
 	end
 	local function blocksSight(x: number, z: number, groundY: number, piece: any, scale: number): boolean
@@ -1504,6 +1512,20 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		return false
 	end
 
+	local function treeFoot(x: number, z: number): number -- 1 against a tree's or giant's trunk (its root flare), easing out over 8 studs
+		local cx, cz, w = math.floor(x / GRID), math.floor(z / GRID), 0
+		for ix = cx - 1, cx + 1 do
+			for iz = cz - 1, cz + 1 do
+				for _, o in occ[occKey(ix, iz)] or {} do
+					if o.Class == "Tree" or o.Class == "Giant" then
+						w = math.max(w, 1 - smooth((worldDist(x, z, o.X, o.Z) - 0.5 * o.T - 2) / 8))
+					end
+				end
+			end
+		end
+		return w
+	end
+
 	local function pickPiece(rule: any, r: number): string
 		local total = 0
 		for _, entry in rule.Pieces do total += entry[2] end
@@ -1544,7 +1566,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 		local ext = if belt then beltExtra else 0
 		-- Trees with RoadMin plant the road band (trunk within RoadMin[1] of a centreline) first, so the big crowns that reach over the road are never crowded out by the grove behind them.
 		local gx0, gx1, gz0, gz1 = x0 - ext, x1 + ext, z0 - ext, z1 + ext
-		if rule.Bank then -- the understory's grid also covers the sunken lanes (the trees' box and road list stay as they were)
+		if rule.Bank or rule.StandPieces then -- the understory's and trees' grids also cover the sunken lanes
 			for _, ln in Overworld.terrainData().lanes do
 				gx0, gx1, gz0, gz1 = math.min(gx0, ln.x0), math.max(gx1, ln.x1), math.min(gz0, ln.z0), math.max(gz1, ln.z1)
 			end
@@ -1560,6 +1582,8 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 					local wc = corridorWeight(x, z)
 					if rule.Bank and wc <= 0.001 then -- the understory (not trees) also dresses a sunken lane's banks (Overworld.Lanes)
 						wc = Overworld.laneDress(x, z)
+					elseif rule.StandPieces and wc <= 0.001 then -- the trees fill the lane's woodland past the corridor
+						wc = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach)
 					end
 					local beltOnly = false -- the far belt plants only _Far variants; a belt spot near a side road or a capture eye stays empty (a near tree there would cost 8x the tris)
 					if belt and wc <= 0.001 then
@@ -1568,10 +1592,11 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 					if wc <= 0 then continue end
 					local base, berry = rule.Base, false
 					local laneFoot = 0
-					if rule.Bank then -- denser at the foot of a sunken lane's banks (both chance gates)
-						local _, foot = Overworld.laneDress(x, z)
-						laneFoot = foot
-						base *= 1 + rule.Bank * foot
+					if rule.Bank then -- denser at the foot of a sunken lane's banks and round its tree trunks (both chance gates)
+						local band, foot = Overworld.laneDress(x, z)
+						-- the whole lane floor at 0.4 of it, the bank foot and the trunks in full (moss-green clumps soften the root flares)
+						laneFoot = if band > 0 then math.max(foot, band * math.max(treeFoot(x, z), 0.4)) else foot
+						base *= 1 + rule.Bank * laneFoot
 					end
 					if refilling then
 						if class == "Tree" then

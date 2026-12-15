@@ -1304,6 +1304,21 @@ do -- Sunken lane (forest-look ground stage 1): crest and dip under the grade ca
 		if wo < 0.5 then pinched += 1 end
 	end
 	check(string.format("the road stays painted down the middle and pinched to 0.6 of its old half width (%d, %d of %d)", painted, pinched, n), painted == n and pinched >= n - 2)
+	-- the lane runs through woodland with a litter floor (stage 2b, 15 Dec): no mud or bare earth within 150 studs of the road, off the path
+	local bare, seen = 0, 0
+	for sAlong = L.S0 + 20, L.S1 - 60, 10 do
+		for t = -150, 150, 10 do
+			local x, z = at(sAlong, t)
+			local _, m = O.surfaceAt(x, z)
+			if select(2, O.sampleAt(x, z)) > 0.05 then continue end -- the worn path itself is Ground paint
+			seen += 1
+			if m == "Mud" or m == "Ground" then bare += 1 end
+		end
+	end
+	check(string.format("no mud or bare earth in sight of the lane (%d of %d)", bare, seen), bare == 0)
+	local wx, wz = at(L.S0 + 100, 60)
+	local fx, fz = at(L.S0 + 100, 200)
+	check("the lane woodland covers the banks and fades out beyond", O.laneWood(wx, wz, 80) == 1 and O.laneWood(fx, fz, 80) == 0)
 end
 
 print(string.format("overworld terrain: %d passed, %d failed", passed, failed))

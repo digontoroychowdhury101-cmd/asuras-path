@@ -95,7 +95,7 @@ check("the prevailing bearing is defined only in Shared/Wind", #bearings == 1 an
 local weatherSource = fs.readFile("src/client/Controllers/WeatherController.luau")
 check("weather controller takes wind from Shared/Wind and never writes Lighting or GlobalWind",
 	string.find(weatherSource, "Wind.sample", 1, true) ~= nil and string.find(weatherSource, "TweenService") == nil
-	and string.find(weatherSource, 'GetService("Lighting")', 1, true) == nil)
+	and string.find(weatherSource, "Lighting[%.%[]") == nil) -- it may read the sun direction (Lighting:GetSunDirection), never a property
 
 -- 2. Compose priority: biome < time < weather < shelter < boss; comfort scales effects --------------------
 local function hourT(hour) return ((hour - Profiles.Clock.StartHour) % 24) / 24 * Profiles.Clock.DayLength end
@@ -1276,6 +1276,8 @@ do
 		and open.CB_ColorCorrection.Saturation > half.CB_ColorCorrection.Saturation
 		and half.CB_ColorCorrection.Saturation > wood.CB_ColorCorrection.Saturation)
 	check("Forest combat ignores canopy", same(fight, compose({ Canopy = 1, Boss = { Phase = 1, Arena = "Forest" } })))
+	local lane = compose({ Canopy = 1, Lane = 1 })
+	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.5) and near(lane.CB_Atmosphere.Haze, 2.2))
 	local woods = Weather.new(state)
 	local function softness(distance)
 		local x, z = glade.X - distance, glade.Z

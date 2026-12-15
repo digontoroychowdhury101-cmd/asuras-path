@@ -221,7 +221,9 @@ local current, _, outsideHash, currentShadows = census(R)
 -- 2026-12-12, HEAD 799a7802 had 124 trees within 300 studs and 644 placements outside the zone.
 check("start trees at least halved", current.Tree <= 124 / 2)
 -- 15 Dec: the sunken lane on the Hermit Hut road (Overworld.Lanes) adds its bank understory and moves belt trees off its banks: 644 -> 690.
-check("outside placements match HEAD", outsideHash == 1866807654)
+-- 15 Dec (stage 2b): the lane runs through woodland (SliceDressing.LaneWood, existing trees only), saplings, mushrooms and mossy
+-- outcrops join its bank dressing, which also gathers round its trunks and over its whole floor: 690 -> 771.
+check("outside placements match HEAD", outsideHash == 550203236)
 do
 	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
 	local B = require("../src/shared/BiomeDressing")
@@ -724,7 +726,7 @@ end
 check("every authored glade is open (no tree centre inside), has understory and a canopy round it" .. gladeNote, gladeOk)
 local under, underUnder = 0, 0
 for _, p in R.Placements do
-	if (p.Class == "Shrub" or p.Class == "Fern") and not p.Floor then
+	if (p.Class == "Shrub" or p.Class == "Fern") and not p.Floor and O.laneDress(p.X, p.Z) <= 0 then -- a sunken lane's banks are dressed under its woodland on purpose
 		under += 1
 		underUnder += if underCanopy(p.X, p.Z) then 1 else 0
 	end

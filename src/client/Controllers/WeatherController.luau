@@ -7,6 +7,7 @@
 -- joiner sees the same sky. FX exist only while weather falls on a player in the open: every other state destroys them.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting") -- read only: the sun direction for the sunken-lane shafts (EnvironmentController writes it)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath")
 local Config = require(Shared:WaitForChild("Config") :: ModuleScript) :: any
 local Overworld = require(Shared.Shared.Overworld)
@@ -214,6 +215,7 @@ function Controller.Sample(self: any)
 	local basin = if region == "Forest" then LandmarkLayout.basinWeight(position.X, position.Z) else 0
 	local glade = Overworld.Altars.Altar_MonasteryGate.Placement
 	local canopy = if region == "Forest" then Profiles.canopyWeight(position.X - glade.X, position.Z - glade.Z, weights.Forest or 0, basin) else 0
+	local lane = if region == "Forest" then Overworld.laneWood(position.X, position.Z, 120) else 0 -- sunken-lane mist, haze and shafts
 	-- inside the Hollow's vault (LandmarkWorld flags it): a cave grade and no rain; the doorway band eases it at the wall
 	local cavern = if workspace:GetAttribute("AsuraCavern") == true then basin else 0
 	local covered = sheltered(position, if ridge > 0 then 230 else 60) or cavern > 0.5
@@ -232,6 +234,7 @@ function Controller.Sample(self: any)
 	end
 	self.Rates = Profiles.ambience({ Weights = weights, Mix = mix, Time = t, Sheltered = covered,
 		Comfort = Effects.reducedMotion() or Effects.reduced() })
+	if self.Rates then self.Rates.GroundMist, self.Rates.Shafts = lane, lane end
 	if not self.Ambience then
 		self.Ambience = Ambience.new()
 		-- Gloam's lavender sites: altar placements or route nodes, a little above the ground (EnvironmentProfiles.Gloam)
@@ -242,13 +245,27 @@ function Controller.Sample(self: any)
 			if p then table.insert(sites, Vector3.new(p.X, p.Y + G.Lift, p.Z)) end
 		end
 		self.Ambience.Sites, self.Ambience.LavenderSpec = sites, { Color = G.Color, Range = G.Range, Brightness = G.Brightness }
+		-- sunken lanes' light shafts land on the road every 55 studs of the painted stretch, 5 studs off the centreline, side to side
+		local spots = {}
+		for _, ln in Overworld.terrainData().lanes do
+			local P, cum, k, side = ln.P, ln.cum, 1, 1
+			for along = ln.L.S0 + 40, ln.L.S1 - 40, 55 do
+				while cum[k + 1] < along do k += 1 end
+				local dx, dz = P[k + 1][1] - P[k][1], P[k + 1][2] - P[k][2]
+				local len, u = math.sqrt(dx * dx + dz * dz), (along - cum[k]) / (cum[k + 1] - cum[k])
+				local x, z = P[k][1] + dx * u + dz / len * 5 * side, P[k][2] + dz * u - dx / len * 5 * side
+				table.insert(spots, Vector3.new(x, Overworld.heightAt(x, z), z))
+				side = -side
+			end
+		end
+		self.Ambience.ShaftSpots = spots
 	end
 	self.Basin, self.Cavern = basin, cavern
 	self.Ridge, self.Comfort = ridge, Effects.reducedMotion() or Effects.reduced()
 	if ridge > 0 and not self.Atmos then self.Atmos = Atmosphere.new() end
 	local profile, info = Profiles.compose({ Weights = weights, Time = t, Mix = mix,
 		Sheltered = covered, Comfort = Effects.reducedMotion() or Effects.reduced(),
-		Vesperhold = ridge, Basin = basin, Canopy = canopy, Cavern = cavern, WyrmApex = summit })
+		Vesperhold = ridge, Basin = basin, Canopy = canopy, Lane = lane, Cavern = cavern, WyrmApex = summit })
 	self.Active, self.Composed, self.Info = true, profile, info
 	self.Wind = Wind.sample(true, Config.Workspace.GlobalWind, info.WindGain)
 	self.WyrmLightning = false
@@ -314,6 +331,7 @@ function Controller.Update(self: any, dt: number)
 		local camera = workspace.CurrentCamera
 		local own = self.State:Own()
 		local at = if camera then camera.CFrame.Position elseif own and own.Root then own.Root.Position else nil
+		self.Ambience.Sun = if Lighting then Lighting:GetSunDirection() else Vector3.zero -- nil in the Lune harness
 		self.Ambience:Update(dt, at, self.Rates, self.Wind, own and own.Root)
 	end
 	self.Elapsed += dt

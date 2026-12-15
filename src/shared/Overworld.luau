@@ -2184,6 +2184,26 @@ Overworld.Lanes = {
 			{ -3131.7, -2353.2, 22.9, 41.2 }, { -3097.9, -2380.4, 24.9, 44.8 }, { -3235.9, -2135.5, 28.4, 53.4 } } }, -- S1 650: the lane has faded out before the Terrace road crow's post at s 660 (WitnessBirds)
 }
 Overworld.LaneReach = 90 -- the banks end inside Half + 2 + 12 + 10 + 36 studs of the centreline
+local LANE_FLOOR = 170 -- studs off a lane's road its floor stays litter and grass (the mud patches seen from the road lay 100-160 out)
+
+-- Arc length along a lane's road and signed distance off it at x, z (nearest of the lane's segments).
+@native
+local function laneProject(ln: any, x: number, z: number): (number, number)
+	local P, cum = ln.P, ln.cum
+	local best, s, t = math.huge, 0, 0
+	for k = ln.k0, ln.k1 do
+		local ax, az = P[k][1], P[k][2]
+		local dx, dz = P[k + 1][1] - ax, P[k + 1][2] - az
+		local L2 = dx * dx + dz * dz
+		local u = math.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1)
+		local d = math.sqrt((x - ax - dx * u) ^ 2 + (z - az - dz * u) ^ 2)
+		if d < best then
+			best, s = d, cum[k] + u * math.sqrt(L2)
+			t = if (x - ax) * dz - (z - az) * dx >= 0 then d else -d
+		end
+	end
+	return s, t
+end
 
 -- Height change at x, z from the sunken lanes, the road paint weight cap there (1 = no pinch), the lane-and-banks weight
 -- and the bank-foot weight (0..1 each).
@@ -2191,19 +2211,8 @@ Overworld.LaneReach = 90 -- the banks end inside Half + 2 + 12 + 10 + 36 studs o
 local function laneAt(D: any, x: number, z: number): (number, number, number, number)
 	for _, ln in D.lanes do
 		if x < ln.x0 or x > ln.x1 or z < ln.z0 or z > ln.z1 then continue end
-		local L, P, cum = ln.L, ln.P, ln.cum
-		local best, s, t = math.huge, 0, 0
-		for k = ln.k0, ln.k1 do
-			local ax, az = P[k][1], P[k][2]
-			local dx, dz = P[k + 1][1] - ax, P[k + 1][2] - az
-			local L2 = dx * dx + dz * dz
-			local u = math.clamp(((x - ax) * dx + (z - az) * dz) / L2, 0, 1)
-			local d = math.sqrt((x - ax - dx * u) ^ 2 + (z - az - dz * u) ^ 2)
-			if d < best then
-				best, s = d, cum[k] + u * math.sqrt(L2)
-				t = if (x - ax) * dz - (z - az) * dx >= 0 then d else -d
-			end
-		end
+		local L = ln.L
+		local s, t = laneProject(ln, x, z)
 		local f = smooth((s - L.S0) / L.Fade) * smooth((L.S1 - s) / L.Fade)
 		local fp = smooth((s - L.S0 + L.Fade) / L.Fade) * smooth((L.S1 - s) / L.Fade) -- the paint pinches one fade earlier, so it reads from S0 on
 		local dh, cap, band, foot = 0, 1, 0, 0
@@ -2402,6 +2411,20 @@ function Overworld.laneDress(x: number, z: number): (number, number)
 	return band, foot
 end
 
+-- Woodland weight 0..1 within `reach` studs of a sunken lane's road, over the painted stretch (S0 - Fade .. S1): the lane runs
+-- through trees there and its floor has no mud or bare earth. Reaches past the lane's own box (its banks end inside LaneReach).
+function Overworld.laneWood(x: number, z: number, reach: number): number
+	local w = 0
+	for _, ln in (built or data()).lanes do
+		local m = reach + 20 - Overworld.LaneReach
+		if x < ln.x0 - m or x > ln.x1 + m or z < ln.z0 - m or z > ln.z1 + m then continue end
+		local L = ln.L
+		local s, t = laneProject(ln, x, z)
+		w = math.max(w, smooth((s - L.S0 + L.Fade) / L.Fade) * smooth((L.S1 - s) / L.Fade) * (1 - smooth((math.abs(t) - reach) / 20)))
+	end
+	return w
+end
+
 @native
 function Overworld.heightAt(x: number, z: number): number
 	return (Overworld.sampleAt(x, z))
@@ -2524,11 +2547,11 @@ local function regionMaterial(id: string, x: number, z: number, h: number, slope
 	if id == "Forest" then
 		if slope > 1.0 then return "Rock" end
 		if channelW > 0.4 or h < 6 then return "Mud" end
-		if slope > 0.6 then return if n1 > 0 then "Rock" else "Ground" end
+		if slope > 0.6 then return if n1 > 0 then "Rock" elseif Overworld.laneWood(x, z, LANE_FLOOR) > 0.3 then "LeafyGrass" else "Ground" end
 		local mudEdge = -0.22
 		-- under the start forest the floor is mostly mossy mud and litter, with the tall grass in clumps (12 Dec reference)
 		if feather > 0 then mudEdge += 0.34 * feather + 0.12 * feather * (dither(x, z, 6.1) - 0.5) end
-		if n1 < mudEdge and select(3, laneAt(built or data(), x, z)) > 0.3 then return "LeafyGrass" end -- no mud smear in a sunken lane
+		if n1 < mudEdge and Overworld.laneWood(x, z, LANE_FLOOR) > 0.3 then return "LeafyGrass" end -- no mud smear or bare earth in sight of a sunken lane
 		return if n1 > 0.12 then "LeafyGrass" elseif n1 < mudEdge then "Mud" else "Grass"
 	elseif id == "GoldenRavine" then
 		if slope > 0.8 then return "Sandstone" end

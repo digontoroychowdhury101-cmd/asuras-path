@@ -57,6 +57,12 @@ check(string.format("everything at full stays inside the budget (%.0f <= %d)", a
 check("night glow kinds get emitters", a.Box:FindFirstChild("Wisps") ~= nil and a.Box:FindFirstChild("Spores") ~= nil)
 check("wisps and spores glow on their own (LightEmission 1, LightInfluence 0)", a.Box.Wisps.LightEmission == 1 and a.Box.Spores.LightInfluence == 0)
 check("spores rise off the ground", a.Box.Spores.Acceleration.Y > 0)
+a:Update(0.1, at, { Motes = 1, GroundMist = 1 }, wind)
+local low = ws:FindFirstChild("AsuraGroundMist")
+check("lane mist pools in a thin box at the feet, not the camera box", low ~= nil and low.Size.Y <= 4 and low:FindFirstChild("GroundMist") ~= nil
+	and a.Box:FindFirstChild("GroundMist") == nil and low.Position.Y < at.Y - 5)
+a:Update(0.1, at, { Motes = 1, GroundMist = 0 }, wind)
+check("lane mist at zero leaves no box", ws:FindFirstChild("AsuraGroundMist") == nil)
 a:Update(0.1, at, { Motes = 1, Leaves = 0, Fireflies = 0, Glitter = 0 }, wind)
 check("a kind dropping to zero loses its emitter", a.Box.Leaves == nil or a.Box:FindFirstChild("Leaves") == nil)
 a:Update(0.1, at, { Motes = 1 }, nil)

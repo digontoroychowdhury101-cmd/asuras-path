@@ -251,6 +251,7 @@ local function smooth(t: number): number
 	return t * t * (3 - 2 * t)
 end
 
+Profiles.LaneMist = table.freeze({ Density = 0.08, Haze = 0.6 }) -- added on top of the deep wood along a sunken lane (compose input.Lane)
 Profiles.DeepWood = {
 	CB_Atmosphere = { Density = 0.42, Haze = 1.6, Color = rgb(160, 168, 172), Decay = rgb(84, 94, 98) },
 	-- The dim comes from the mist and softer sun, not from the fill: at 96/108/104 fill, 0.6 sky light, -0.25 exposure and +0.18
@@ -434,7 +435,7 @@ local function guard(p: any, comfort: boolean)
 end
 
 -- input: { Weights = Overworld.blendAt(...) or nil outside the overworld, Time = world seconds, Mix = weather mix,
---          Sheltered, Comfort, Vesperhold, Basin, Canopy, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
+--          Sheltered, Comfort, Vesperhold, Basin, Canopy, Lane, Cavern, WyrmApex (0..1 weights), Boss = { Phase, Arena } }.
 -- Returns the Lighting-child profile (nil = not the open overworld: lobby and domain keep their own path) and
 -- { Hour, Daylight, Precip = { Rain/Snow/Dust = 0..1 }, WindGain }.
 function Profiles.compose(input: any): (any?, any)
@@ -516,6 +517,11 @@ function Profiles.compose(input: any): (any?, any)
 		local rays = p.CB_SunRays
 		rays.Intensity += (wood.CB_SunRays.Intensity - rays.Intensity) * canopy
 		rays.Spread += (wood.CB_SunRays.Spread - rays.Spread) * canopy
+	end
+	local lane = input.Lane or 0 -- a sunken lane's woodland (Overworld.laneWood): thicker depth haze, so far trunks fade out
+	if lane > 0 then
+		p.CB_Atmosphere.Density += Profiles.LaneMist.Density * lane
+		p.CB_Atmosphere.Haze += Profiles.LaneMist.Haze * lane
 	end
 	-- The Hollow (creator 2026-11-23): a vault roofs the colossal basin, so inside it is a cave at every hour (input.Cavern = the basin
 	-- weight once the server flags workspace AsuraCavern). The vault's shadow would black out sun and sky (mac-97 Studio check), so
