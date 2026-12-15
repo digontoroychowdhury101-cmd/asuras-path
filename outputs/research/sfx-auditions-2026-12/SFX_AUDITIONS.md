@@ -998,3 +998,22 @@ Silent or shared in the coverage audit, and asked for by styl-vfx (board, 20:26-
 - **Overlap:** agy hears the dodge and jump close; the picks above are the pair that differs most.
 - **Wiring, on upload:** `Dodge_Player`, `GuardBreak_<Actor>` and `StanceBreak_<Actor>` through Combat's named cues; jump, landing and the flask in their controllers; `GraveDig` on the robbers' Dig marker. Each keeps today's cue or silence until its id lands.
 - **Upload:** done on the creator's yes (12 Dec). Ledger: `assets/ACTION_SFX_UPLOADED.json`. GuardBreak and StanceBreak are named after the defender, so `GuardBreakShatter` and `StanceBreakStumble` are listed under all 28 defenders (`GuardBreak_<Actor>`, `StanceBreak_<Actor>`); the stock `StanceBreak` stays as the fallback. Jump, landing (after 0.3 s airborne), the flask (the server's HealDrink, HealComplete and HealInterrupted cues) and the Dig marker play from `Footsteps.luau`.
+
+## 29. Listen check in Play: steps, actions and swings in context (15 Dec 2026)
+
+This in-Play check covers the uploaded sounds from §26-28.
+- **Take:** `lt3` (two-lane take, 08:18-08:31), 60 fps, CPU 37%.
+- **Videos:** three, each with its audio as a WAV, plus the captions: `A_steps_and_actions` (scripted, one sound after another), `B_swings` (scripted swings) and `R_real_walk_jump_attack` (real input).
+- **Listener:** agy-worker. Claude also measured the RMS envelopes, of A and R only.
+
+| Finding | Source | Action |
+|---|---|---|
+| `HealLand` (pick b) rings like a struck bell or chime in context. That breaks the rule that only bells ring. | agy, score 2/5 | Swap to take a, or regenerate with "no chime, no ring". This needs the creator's yes, since it means a new upload. |
+| `Swing_ChainScythe` is loud against its neighbours, with a borderline metallic ping. | agy | Lower its in-game volume, or re-level it at upload. |
+| `Swing_Odachi` sounds light for an odachi. | agy | Low priority. |
+| 10 swings, all 6 surfaces of steps, plus jump, land, dodge and the flask drink all scored 4-5/5. | agy | Keep. |
+| Take A ran 22.8 s, so `GuardBreakShatter`, `StanceBreakStumble` and `GraveDig` were not captured and `HealLand`'s tail was cut. | measured | Film those three in a shorter second take. video_capture keeps about 22 s. |
+| R (real input): agy heard no footsteps, jump or landing; it heard a wind bed, one spoken line at about 14.5 s and a swing at about 16.5 s. The RMS envelope has an unexplained burst at 13.0 s. | agy and measured, not agreed | Not confirmed. Footsteps are known not to run in Studio (R15 AnimationConstraint joints), so check them on a live client, not in Studio. |
+
+- agy's ranking is in the session's Downloads folder (`listen_lt3_1215/AGY_RANKING.md`), not in the repo.
+- agy's onset times are perceptual estimates, about 1.5-1.9 s later than the captions. The RMS envelope does not confirm that offset.
