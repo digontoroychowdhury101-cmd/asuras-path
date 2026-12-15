@@ -92,13 +92,14 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 
 ### Model (built: `tools/blender/signature/seventh_clapper.py`)
 
-- 6.85 studs from the pommel's mouth to the clapper's tip. The head is the upper half of a cast temple bell, 1.9 studs across,
-  mouth outward, its crown socketed on the haft. The clapper runs through it, and its hammered ball (0.8 studs across) thrusts past the
-  torn rim as the strike point. From 40 studs the outline reads as a broken bell on a pole, which no other weapon in the set does
-  (round 5, 15 Dec; rounds 1 to 4 kept the bell small, and the ball read as a gourd on a stick).
-- The bell has a low crown plate, a tight shoulder, and a near-straight wall 0.11 studs thick. Paired raised ribs run above and below
-  a row of panels, with nine bosses in each panel, and a band of cast glyphs sits below the lower ribs. The rim is torn in sharp
-  breaks, with one deep bite that shows the clapper inside. Every broken edge is bright crystalline fracture bronze.
+- 7.75 studs from the pommel's mouth to the clapper's tip. The head is most of a cast temple bell's body, 2.45 studs across,
+  mouth outward, its crown socketed on the haft. The clapper runs through it, and its hammered ball (1.09 studs across) thrusts past
+  the torn rim as the strike point. From 40 studs the outline reads as a broken bell on a pole, which no other weapon in the set does
+  (round 5, 15 Dec; rounds 1 to 4 kept the bell small, and the ball read as a gourd on a stick; round 5b made the head 25% larger
+  and the wall taller, so it no longer reads as a crown or goblet).
+- The bell has a low crown plate, a tight shoulder, and a near-straight wall 0.14 studs thick. Three pairs of raised ribs run round
+  it, with a row of panels of nine bosses each between the first two and a band of cast glyphs below the second. The rim is torn in
+  sharp breaks, with one deep bite down the side that shows the clapper inside. Every broken edge is bright crystalline fracture bronze.
 - The six cannons, the loops a bell hangs by, hook under the crown around the haft.
 - The haft is blackened oak with a crossed leather grip and iron ferrules. The crown's chain is wound three turns down the haft, and its
   loose end runs through a cannon and hangs.
@@ -108,9 +109,10 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
   and fading back to dark skin.
 - The glyphs are cast in relief: each stroke has two bronze walls, and the ember glow sits sunk between them, at a different depth
   stroke to stroke.
-- Seven sub-meshes, each under 18k triangles (largest: Bell, 14,424): `Pommel`, `Haft`, `Chain`, `Crown`, `Bell`, `Head`, `Runes`.
+- Seven sub-meshes, each under 18k triangles (largest: Bell, 16,280): `Pommel`, `Haft`, `Chain`, `Crown`, `Bell`, `Head`, `Runes`.
   One 2048 atlas.
-- The head (bell, crown, clapper and runes) is 94% of the weight. The centre of mass sits 4.6 studs from the rear hand.
+- The head (bell, crown, clapper and runes) is 97% of the weight. The centre of mass sits 5.1 studs from the rear hand.
+- The head clears a 5.2-stud stand-in by 0.94 studs held upright and by 1.19 mid-swing (the build asserts both).
 - Attachment points in the manifest: `grip`, `grip2`, `tip`, `head`, `strike`, `crown`.
 
 ### Weight and the swing
