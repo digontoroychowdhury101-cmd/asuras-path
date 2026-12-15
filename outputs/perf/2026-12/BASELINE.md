@@ -202,6 +202,7 @@ window: `tools/qa/StartAreaCensus.luau`, with figures on `work/STATUS_BOARD.md` 
   - **Measured and accepted** (13 Dec 20:06, `runs/1p-studio-2026-12-13-bellwood-streaming.md`). With Persistent, the walk's worst frame is 45 ms, and the three far views hold 60 fps with unchanged triangles.
   - **Known cost:** about 125 MB more client memory for the whole game, for 2,466 Bellwood parts. Revisit when mobile work resumes.
   - **Join time is not measured:** in Studio the player joins before the world builds.
+  - **Retake** (15 Dec, v22 tree, Persistent in the place, `runs/1p-studio-2026-12-15-bellwood-retake.md`). The glade and 130 studs down the road hold 60 fps with or without Bellwood, which adds about 10 k tris and 6-7 calls there. The 45 ms walk frame is gone: 1,711 walk frames, none over 33 ms. Memory 2,342-2,375 MB.
 
 ## 1. Method
 
