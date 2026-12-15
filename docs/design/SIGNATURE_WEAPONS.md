@@ -92,24 +92,25 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 
 ### Model (built: `tools/blender/signature/seventh_clapper.py`)
 
-- 6.78 studs from the pommel's mouth to the clapper's tip. The head is a bronze clapper ball 1.18 studs across, broad end outward,
-  on a short forged eight-flat shank.
-- The clapper is still seated in the bell's crown: a flanged bronze dome with six tall cannons, the loops a bell hangs by. A torn piece
-  of the bell wall, 220 degrees of it, is still fused below the crown and cups down over the haft with a jagged broken edge. That
-  crown and wall is the silhouette no other weapon has.
-- Round 4 (15 Dec) made the fragment read as bell wall, after cast temple bells. It has a real shoulder curve and a 0.085-stud wall,
-  paired raised ribs, vertical ribs every 40 degrees, and a panel of nine bosses between each pair. Every broken face is bright
-  crystalline fracture bronze.
+- 6.85 studs from the pommel's mouth to the clapper's tip. The head is the upper half of a cast temple bell, 1.9 studs across,
+  mouth outward, its crown socketed on the haft. The clapper runs through it, and its hammered ball (0.8 studs across) thrusts past the
+  torn rim as the strike point. From 40 studs the outline reads as a broken bell on a pole, which no other weapon in the set does
+  (round 5, 15 Dec; rounds 1 to 4 kept the bell small, and the ball read as a gourd on a stick).
+- The bell has a low crown plate, a tight shoulder, and a near-straight wall 0.11 studs thick. Paired raised ribs run above and below
+  a row of panels, with nine bosses in each panel, and a band of cast glyphs sits below the lower ribs. The rim is torn in sharp
+  breaks, with one deep bite that shows the clapper inside. Every broken edge is bright crystalline fracture bronze.
+- The six cannons, the loops a bell hangs by, hook under the crown around the haft.
 - The haft is blackened oak with a crossed leather grip and iron ferrules. The crown's chain is wound three turns down the haft, and its
-  loose end runs through a cannon over the broken side and hangs.
+  loose end runs through a cannon and hangs.
 - The pommel is a little hand bell, mouth down, with an iron tongue that sits in it and never sounds.
 - The bronze is dark, aged and hammered, brown-black in the hollows, with no green (the build asserts it on all four bronze tiles).
-  The ball has two flattened strike faces, one on either side of its swing. Each is polished, with wear radiating out from its
-  centre and fading back to dark skin.
+  The ball has two flattened strike faces, one on either side of its swing. Each is polished, with wear radiating out from its centre
+  and fading back to dark skin.
 - The glyphs are cast in relief: each stroke has two bronze walls, and the ember glow sits sunk between them, at a different depth
   stroke to stroke.
-- Six sub-meshes, each under 18k triangles (largest: Crown, 15,240): `Pommel`, `Haft`, `Chain`, `Crown`, `Head`, `Runes`. One 2048 atlas.
-- The head (crown, shoulder, ball and runes) is 94% of the weight. The centre of mass sits 4.5 studs from the rear hand.
+- Seven sub-meshes, each under 18k triangles (largest: Bell, 14,424): `Pommel`, `Haft`, `Chain`, `Crown`, `Bell`, `Head`, `Runes`.
+  One 2048 atlas.
+- The head (bell, crown, clapper and runes) is 94% of the weight. The centre of mass sits 4.6 studs from the rear hand.
 - Attachment points in the manifest: `grip`, `grip2`, `tip`, `head`, `strike`, `crown`.
 
 ### Weight and the swing
@@ -162,7 +163,7 @@ finisher effect, finish), never its damage, moves or availability. GEN-27 stands
 
 - Built:
   - the scythe generator;
-  - the Seventh Clapper generator, after four review rounds (15 Dec), with its hero, head, chain, 40-stud and in-hand renders. It has no reference plate, so it waits on the creator's look;
+  - the Seventh Clapper generator, after five review rounds (15 Dec), with its hero, head, chain, 40-stud, in-hand and mid-swing renders. It has no reference plate, so it waits on the creator's look;
   - the review renders in `outputs/signature-weapons-2026-12/`, one hero shot as the reference frames it, collar close-up, back, and the 40-stud read;
   - this design.
 - Next, in order:
