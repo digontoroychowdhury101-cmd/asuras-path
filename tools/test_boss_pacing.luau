@@ -398,14 +398,87 @@ do -- walked without being faced (the walk home), it turns toward where it is go
 	check("no turn limit: MoveTo never turns a foe", near((walked(nil, 1)), 0, 0.01))
 end
 
+do -- a turn cap outside attacks only (NeutralTurnRate; Baize, 15 Dec): his paws skated at the skin's 220 deg/s
+	local function capped(state: string, ticks: number, cap: number?): (number, any)
+		local e = body(-6, "Enemy")
+		e.Model:SetAttribute("AsuraTurnRate", 220)
+		SetMotionLimits(-6, nil, nil, nil, cap)
+		e.Fighter.State, e.Fighter.StateStart = state, env.simTime
+		if state ~= "Idle" then e.Fighter.Move = { Timing = { StartupSeconds = 0.6 } } end
+		Face(-6, V3.new(-50, 3, 0))
+		for _ = 1, ticks do env.simTime += env.TICK; applyLocomotion(e) end
+		return math.abs(math.deg(env.yawOf(e.Root.CFrame))), e
+	end
+	local yaw, e = capped("Idle", 6, 70)
+	check("neutral cap: in neutral it turns at 70 deg/s, tick by tick (six ticks, 7 degrees)", near(yaw, 7, 0.01))
+	check("neutral cap: in neutral the Humanoid never turns it", e.Humanoid.AutoRotate == false)
+	check("neutral cap: it is not a TurnLimit", e.TurnLimit == nil and e.NeutralTurnLimit == 70)
+	check("neutral cap: a windup turns exactly as an uncapped body's", near((capped("Startup", 6, 70)), (capped("Startup", 6, nil)), 1e-6))
+	check("neutral cap: and that windup turn is not the cap's", (capped("Startup", 0, 70)) > 7.5)
+	SetMotionLimits(-6, nil, nil, nil, nil)
+	check("neutral cap: nil clears it", sEntities[-6].NeutralTurnLimit == nil)
+end
+
 -- 4. Wiring
 local ai = fs.readFile("src/server/Services/AIService.luau")
 check("AIService sets the limits from the boss definition at spawn",
-	string.find(ai, "local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate", 1, true) ~= nil
-		and string.find(ai, "if moveCap or turnRate or (boss :: any).Colossal then Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true) end", 1, true) ~= nil)
+	string.find(ai, "local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate", 1, true) ~= nil
+		and string.find(ai, "Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn)", 1, true) ~= nil)
 local _, plantedGuards = string.gsub(ai, "if not planted and ", "")
-check("AIService: a boss with a TurnRate neither recomposes, dashes away nor strafes (text)",
-	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil", 1, true) ~= nil and plantedGuards == 4)
+check("AIService: a Planted boss neither recomposes, dashes away nor strafes; a turn cap alone leaves them (text)",
+	string.find(ai, "local planted = agent.Boss ~= nil and (agent.Boss :: any).Planted == true", 1, true) ~= nil and plantedGuards == 4)
+do -- the roster: the Titan keeps his turn limit and his planted feet; Baize gets a neutral cap his turn clips cover
+	local W = require("../src/shared/WorldDefinitions")
+	local titan, baize = W.Bosses.SlumberingTitan :: any, W.Bosses.VenerableBaize :: any
+	check("roster: the Titan still turns at 60 and is Planted", titan.TurnRate == 60 and titan.Planted == true)
+	local AnimRules = require("../src/shared/BossAnimationRules")
+	local clip = AnimRules.TurnRates.VenerableBaize
+	check("roster: Baize turns no faster than his turn clips cover (50 x 1.4) outside attacks, keeps strafe, no TurnRate",
+		baize.NeutralTurnRate ~= nil and baize.NeutralTurnRate <= clip * 1.4 + 1e-6 and baize.TurnRate == nil and baize.Planted ~= true)
+	for id, def in W.Bosses do
+		if id ~= "SlumberingTitan" and id ~= "VenerableBaize" then
+			check("roster: " .. id .. " takes no new turn cap and stays unplanted", (def :: any).NeutralTurnRate == nil and (def :: any).Planted == nil)
+		end
+	end
+end
+do -- a boss hears only a fight its own roster is in (Titan's take 4: an empty-roster Baize heard his frost field's hit)
+	local from = assert(string.find(ai, "\tif heard == nil then\n", 1, true), "noise read")
+	local read = luau.load("return function(agent, noises, now, origin, profile, NOISE_LIFETIME, heard)\n"
+		.. string.sub(ai, from, assert(string.find(ai, "\treturn best, heard", from, true), "noise read end") - 1)
+		.. "\treturn heard\nend", { debugName = "AIService noise read" })()
+	local noise = { { Position = V3.new(0, 3, 10), Time = 9.5, Source = -2, Target = 5 } }
+	local function hears(allowed, list): boolean
+		return read({ Allowed = allowed }, list or noise, 10, V3.new(0, 3, 0), { HearingRange = 60 }, 1.5, nil) ~= nil
+	end
+	check("noise: a foe with no roster (a mob) hears any fight, as before", hears(nil))
+	check("noise: a boss hears a fight its roster player is in", hears({ [5] = true }))
+	check("noise: an empty-roster boss hears nothing", not hears({}))
+	check("noise: a boss does not hear another fight", not hears({ [7] = true }))
+	check("noise: an old noise is not heard", not hears(nil, { { Position = V3.new(0, 3, 10), Time = 8, Source = -2, Target = 5 } }))
+end
+do -- Alert walks to a heard or last-seen point a body short of it (Titan's take 4: Baize rose 0.8 studs onto the held player)
+	local Spacing = require("../src/shared/MobSpacing")
+	local Bodies = require("../src/shared/BossBodies")
+	local from = assert(string.find(ai, "\t\telseif known then\n", 1, true), "alert walk")
+	local walk = luau.load("return function(agent, self, known, profile, Spacing, Bodies, Characters, moveTo, flat, fitBody, Vector3)\n\tif false then\n"
+		.. string.sub(ai, from, assert(string.find(ai, "\t\tif not seen and now", from, true), "alert walk end") - 1)
+		.. "end", { debugName = "AIService alert walk" })()
+	local function goes(position, standoff: number?): (any, boolean)
+		local goal, stopped = nil, false
+		local self = { Root = { Position = position }, Model = { GetScale = function() return 1.5 end } }
+		walk({ Id = 8, Suspicion = 0 }, self, V3.new(0, 3, 0), { ThinkRate = 10, AlertTime = 1 }, Spacing, Bodies,
+			{ StopMoving = function() stopped = true end }, function(_, to) goal = to end,
+			function(v) return V3.new(v.X, 0, v.Z) end, function() return standoff end, V3)
+		return goal, stopped
+	end
+	local stop = Spacing.ContactRadius * 2.5 + Spacing.MinGap
+	local goal = goes(V3.new(0, 3, -20))
+	check("alert: it walks to a point a body short of where it heard the player", goal ~= nil and near(goal.Z, -stop, 1e-6) and near(goal.X, 0, 1e-6), goal)
+	local _, stopped = goes(V3.new(0, 3, -2))
+	check("alert: already that close, it stops", stopped)
+	goal = goes(V3.new(0, 3, -20), 7)
+	check("alert: a clawed boss stops at its fight standoff when that is further", goal ~= nil and near(goal.Z, -7, 1e-6), goal)
+end
 local Catalog = require("../src/shared/BossAttackCatalog")
 local stray = {}
 for name, list in Catalog do

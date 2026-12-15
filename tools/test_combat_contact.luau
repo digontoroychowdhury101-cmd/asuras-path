@@ -227,7 +227,8 @@ check("a closing window steps after the tick's contacts", string.find(cs, "if f.
 -- 10c. F08 (Studio): the Sparring Phantom stood in Engage 8.4 studs from a player who waited, because
 -- Humanoid:MoveTo times out after 8 s and the same target point was never re-issued.
 do
-	local moveChunk = "local Service, entities, alive, Vector3 = {}, ...\nlocal simTime = 0\n" .. string.match(cs, "local MOVE_RENEW = [^\n]+") .. "\n"
+	-- turnLimit (CharacterService): this foe has no turn limit of either kind, so MoveTo never faces it here.
+	local moveChunk = "local Service, entities, alive, Vector3 = {}, ...\nlocal simTime = 0\nlocal function turnLimit() return nil end\n" .. string.match(cs, "local MOVE_RENEW = [^\n]+") .. "\n"
 		.. between(cs, "function Service.MoveTo(", "\nfunction Service.StopMoving(")
 		.. "\nreturn Service, function(t) simTime = t end"
 	local orders = 0

@@ -110,7 +110,7 @@ type Agent = {
 	Knots: GuardRoster.Knots?, -- guards only (a Mobs row with Knots): the server-owned knot count
 }
 
-type Noise = { Position: Vector3, Time: number }
+type Noise = { Position: Vector3, Time: number, Source: number, Target: number }
 
 local AIService = {}
 
@@ -444,8 +444,12 @@ local function perceive(agent: Agent, self: Entity, now: number): (Entity?, Vect
 		end
 	end
 	if heard == nil then
+		-- Gated like the bodies above: a boss hears only a fight one of its own roster is in (Titan's take 4, 15 Dec: an
+		-- empty-roster Baize heard his frost field hit the held player, went Alert and walked onto him).
+		local allowed = agent.Allowed
 		for _, noise in noises do
-			if now - noise.Time <= NOISE_LIFETIME and (noise.Position - origin).Magnitude <= profile.HearingRange then
+			if now - noise.Time <= NOISE_LIFETIME and (noise.Position - origin).Magnitude <= profile.HearingRange
+				and (allowed == nil or allowed[noise.Source] == true or allowed[noise.Target] == true) then
 				heard = noise.Position
 				break
 			end
@@ -686,8 +690,9 @@ local function decide(agent: Agent, self: Entity, target: Entity, now: number)
 		return
 	end
 
-	-- A boss whose clips plant its feet (it names a TurnRate) has no dash, back-step or strafe to play: it closes or holds its ground.
-	local planted = agent.Boss ~= nil and (agent.Boss :: any).TurnRate ~= nil
+	-- A boss whose clips plant its feet (BossRoster: Planted) has no dash, back-step or strafe to play: it closes or holds its ground.
+	-- A turn cap alone (TurnRate, NeutralTurnRate) leaves them.
+	local planted = agent.Boss ~= nil and (agent.Boss :: any).Planted == true
 	-- Posture management: back off and let the bar drain before it breaks.
 	local postureRatio = f.Posture / math.max(Combat.maxPosture(f), 1)
 	if not planted and postureRatio >= profile.PostureGuard and now >= agent.RecomposeUntil then
@@ -1421,7 +1426,17 @@ local function update(agent: Agent, now: number)
 			end
 		elseif known then
 			agent.Suspicion += (0.5 / profile.ThinkRate) / math.max(profile.AlertTime, 0.05)
-			moveTo(agent, known)
+			-- Where it heard or last saw someone, a body's width short: a player may stand on that very point (Titan's take 4:
+			-- Baize walked 6.3 studs straight at a held player and rose 0.8 studs onto him).
+			local at = self.Root.Position
+			-- A clawed boss stops where its body stands off in a fight (BossBodies.bodyFight: the head and forelimbs reach past the root).
+			local stop = math.max(Spacing.ContactRadius * (self.Model:GetScale() + 1) + Spacing.MinGap, fitBody(agent, self) or 0)
+			if flat(known - at).Magnitude <= stop then
+				Characters.StopMoving(agent.Id)
+			else
+				local x, z = Bodies.closeIn(at.X, at.Z, known.X, known.Z, stop)
+				moveTo(agent, Vector3.new(x, known.Y, z))
+			end
 		end
 		if not seen and now - math.max(agent.LastSeen, agent.ModeSince) > profile.SearchTime then
 			setMode(agent, "Return", now)
@@ -1711,8 +1726,10 @@ local function spawnBoss(bossId: string, awaitingEntry: boolean): number?
 	local agent = newAgent(id, "Boss", boss.Id, opening.AI, boss.Region, boss.Essence, home, {})
 	agent.Boss = boss
 	-- A boss whose clips plant its feet names its own top speed and turn rate (BossRoster); most name neither.
-	local moveCap, turnRate = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate
-	if moveCap or turnRate or (boss :: any).Colossal then Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true) end
+	local moveCap, turnRate, neutralTurn = (boss :: any).MoveSpeedCap, (boss :: any).TurnRate, (boss :: any).NeutralTurnRate
+	if moveCap or turnRate or neutralTurn or (boss :: any).Colossal then
+		Characters.SetMotionLimits(id, moveCap, turnRate, (boss :: any).Colossal == true, neutralTurn)
+	end
 	bossLedgers[bossId] = agent.Ledger
 	agent.AwaitingEntry = awaitingEntry
 	if not awaitingEntry then agent.Mode = "Engage" end
@@ -1930,7 +1947,7 @@ end
 
 local function onEvent(event: Combat.Event, point: Vector3?)
 	if point and (event.Kind == "Hit" or event.Kind == "DeflectSpark" or event.Kind == "Block" or event.Kind == "CounterHit" or event.Kind == "GuardBreak") then
-		table.insert(noises, { Position = point, Time = Characters.Now() })
+		table.insert(noises, { Position = point, Time = Characters.Now(), Source = event.Source, Target = event.Target })
 		if #noises > 32 then
 			table.remove(noises, 1)
 		end
