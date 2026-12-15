@@ -101,11 +101,24 @@ The v22 tree read bone white in game, with pale streaks on every limb. The orche
 - Slots and settings are right: ColorMap in the Color slot, AlphaMode Overlay, tint white, Material Plastic. The v21 and v22 registry entries carry the same fields.
 - The v22 bake is bright: bark islands average about 125 of 255, while the whole v21 map averaged about 12. The place's light lifts that to near white, and the grain lines read as streaks.
 
-Fix, a setting: `LandmarkLayout` ColossalTemple `BarkTint = {0.45, 0.40, 0.34}`, tuned in Play. `LandmarkWorld` passes it to `Kit.place` as a new optional `Tint` option, which sets `SurfaceAppearance.Color` on every Crown, Roots and BarkTwigs part (617 placed; no other part changes). `test_bellwood_fit` pins the value. No map was re-uploaded. The pale-blue clump left of the crown was a tree part and is gone with the tint.
+Fix, a setting: `LandmarkLayout` ColossalTemple `BarkTint = {0.45, 0.40, 0.34}`, tuned in Play. `LandmarkWorld` passes it to `Kit.place` as a new optional `Tint` option, which sets `SurfaceAppearance.Color` on every Crown, Roots and BarkTwigs part (617 placed; no other part changes). `test_bellwood_fit` pins the value. No map was re-uploaded. The pale-blue clump left of the crown was not cured by the tint: see the next section.
 
 Checks: verify_all passed (commit 1a21940a); synced, 0 scripts differ; tree probe 617/617, map failures 0; DuplicateSiblingScan and PreSaveAssetCheck pass. Saved to Roblox as v692; not published. Sheet: `captures/win/bellwood_v22_swap/tint_before_after.jpg` (v690 left, v692 right, same three views).
+
+## Dropped maps and the dark fallback (15 Dec)
+
+White clumps and a flat white sheet showed on the crown in an 11:00 Play run with 2.8 GB free RAM. They were tree parts the client drew without their SurfaceAppearance: tinting their part Color magenta turned exactly those patches magenta, and all 617 maps reported a successful fetch. A client short of texture memory drops some SurfaceAppearances and draws the bare part, which was pale grey. `Kit.place` now also sets a tinted part's Color to half the tint (0.225, 0.20, 0.17), about the tinted bark's mean, so a dropped part reads as dark bark. Commit 809b0048, verify_all passed, saved v705. The tree's texture budget (about 537 unique 2048 maps) is with perf-lag.
+
+## The Hollow's vault veins (15 Dec)
+
+The creator's "yellow sky lines" are the Neon veins `LandmarkWorld.cavernLights` lays on the Hollow's vault. The front view is inside the cave (ceiling at y 1069 straight overhead), and the vault's slate bands read as cloud. Of 955 bars, 172 partly floated and 134 partly sank into the stepped vault, which made the dashes. A joint is now kept only within 14 studs of the drawn vault, and a bar only where a ray at its middle lands within 2.5 studs of it; 448 remain (14 partly floating, 1 facing away from the interior). Colour (112, 86, 56): the first dark amber, (128, 66, 28), read red under Neon. Commits 8f9794fd and 7e8940c7, saved v706 and v708. Sheet: `captures/win/bellwood_v22_swap/vein_before_after.jpg`. The orchestrator is recommending removal to the creator; nothing more is built on the veins or the iris ring until the creator answers.
+
+## Twig form study (15 Dec)
+
+Render-only, on the v21c study blend (nothing saved, exported or uploaded). A is today's crown fringe: 12 forked bristle sprays on all 32,028 tips, about 3.72 M triangles. B is 12 dendritic fans (a leader forking in two four times, roughly planar, kinked internodes) on one tip in three, scaled 1.45, about 3.83 M triangles. From the crown and from under it, A reads as dark bristle clumps at the limb ends; B reads as branched lace against the sky, closer to the stair reference. In the portrait the gain is small. Sheet: `captures/win/bellwood_v22_swap/twig_AB_sheet.jpg`; script: `work/claude-bellwood-v22/twig/twig_study.py` (local only).
 
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
-2. The trunk below the fork and the twig form are separate model jobs.
+2. The creator's keep or remove on the vault veins and the iris ring.
+3. Twig form: B is the candidate. Building it into the tree means a new bake, export and upload, which needs the creator's yes. The trunk below the fork is a separate model job.
