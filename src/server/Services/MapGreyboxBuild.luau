@@ -100,7 +100,7 @@ function MapGreyboxBuild.build(folders: { [string]: Instance }): number
 			local template = (require(script.Parent:WaitForChild("SliceDressingService") :: ModuleScript) :: any).Template
 			local art, grey = 0, 0
 			for _, f in MapGreybox.Fixes do
-				local model = string.sub(f.Item, 1, 1) == "E" and folders[f.Region] and folders[f.Region]:FindFirstChild("Greybox_" .. f.Id)
+				local model = (string.sub(f.Item, 1, 1) == "E" or AqueductKit.Heroes[f.Id]) and folders[f.Region] and folders[f.Region]:FindFirstChild("Greybox_" .. f.Id)
 				if model then
 					if aqueductArt(f, model, template) then art += 1 else grey += 1 end
 				end

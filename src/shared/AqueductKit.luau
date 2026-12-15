@@ -22,7 +22,7 @@ AqueductKit.Pieces = set({
 	"Aq_Ruin_FallenDeck", "Aq_RoadArch_Rim", "Aq_PassFootArch", "Aq_Hero_BankTower", "Aq_Hero_TheFall",
 	"Aq_Hero_KnollTower", "Aq_Hero_Castellum", "Aq_Hero_RimTower", "Aq_Stop_SpringHouse_E1",
 	"Aq_Stop_GallerySpring_E2", "Aq_Stop_DivideHouse", "Aq_Stop_KilnTank", "Aq_Main_EndRun", "Aq_Main_DeckRun",
-	"Aq_Branch_DeckRun", "Aq_Branch_DeckRun_Arch",
+	"Aq_Branch_DeckRun", "Aq_Branch_DeckRun_Arch", "Fort_TollGate_A4",
 })
 
 -- The one mesh each hero or stop fix becomes. E7 (the broken span) is built from its boxes instead.
@@ -30,7 +30,9 @@ local HERO = {
 	E1 = "Aq_Stop_SpringHouse_E1", E2 = "Aq_Stop_GallerySpring_E2", E3 = "Aq_Stop_DivideHouse", E4 = "Aq_RoadArch_Rim",
 	E5 = "Aq_Hero_BankTower", E6 = "Aq_Hero_TheFall", E8 = "Aq_Hero_KnollTower", E9 = "Aq_Hero_Castellum",
 	E10 = "Aq_PassFootArch", E11 = "Aq_Stop_KilnTank", E12 = "Aq_Hero_RimTower",
+	A4_TollFort = "Fort_TollGate_A4", -- keyed by Id: B1_NorthRimShrine shares Item "A4"; it wears the same Amber stone
 }
+AqueductKit.Heroes = HERO
 
 -- Shaft kinds: segment height; a foot (pier kinds only) stands at the bottom of the stack.
 local MAIN = { shaft = "Aq_Main_PierShaft_24", seg = 24, foot = "Aq_Main_PierFoot", footH = 12, footX = 28, footZ = 32 }
@@ -136,10 +138,10 @@ function AqueductKit.plan(f: any, heightAt: (number, number) -> number): { any }
 	local mains, branches, lows: { number } = {}, {}, {}
 	local broken: { { number } } = {} -- { pier index, side: +1 when the fallen bay is on its +x }
 
-	if HERO[f.Item] then
+	if HERO[f.Id] or HERO[f.Item] then
 		-- Modelled in the fix's own frame, base at its origin: the frame stands where place() put the boxes above the ground
 		-- (base plus the slope shift), so a deck or cap meets its hidden collider; all-ground fixes stand on the base.
-		local name, frame = HERO[f.Item], MapGreybox.base(f, heightAt)
+		local name, frame = HERO[f.Id] or HERO[f.Item], MapGreybox.base(f, heightAt)
 		for i, b in f.Boxes do
 			if MapGreybox.lift(b) > 0.5 and (b[7] or 0) == 0 then
 				frame = placed[i].Y - b[2]
@@ -324,6 +326,7 @@ AqueductKit.Box = {
 	Aq_RoadArch_Rim = { 106, 96.01, 28 }, Aq_Hero_BankTower = { 70, 117.8, 40 }, Aq_Hero_TheFall = { 190, 95.6, 30 },
 	Aq_Hero_KnollTower = { 36, 77.8, 66 }, Aq_Hero_Castellum = { 326, 77.4, 78 }, Aq_PassFootArch = { 84, 56.21, 22 },
 	Aq_Stop_KilnTank = { 148, 67.6, 28 }, Aq_Hero_RimTower = { 312, 62.6, 30 },
+	Fort_TollGate_A4 = { 100, 70, 26 },
 }
 
 return AqueductKit

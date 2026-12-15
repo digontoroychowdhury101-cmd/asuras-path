@@ -98,6 +98,24 @@ for _, f in G.Fixes do
 	end
 end
 
+-- A4 Toll Fort wears the kit's stone: its fix resolves to the one fort mesh, keyed by Id (B1 shares Item "A4" and stays grey),
+-- framed on the lintel's slope shift so the arch meets its hidden collider.
+for _, f in G.Fixes do
+	if f.Item == "A4" then
+		local plan = K.plan(f, O.heightAt)
+		if f.Id == "A4_TollFort" then
+			local e = plan[1]
+			check("A4 resolves to Fort_TollGate_A4", #plan == 1 and e.Piece == "Fort_TollGate_A4" and K.Pieces[e.Piece]
+				and K.Box[e.Piece] ~= nil and e.SX == K.Box[e.Piece][1] and e.X == f.X and e.Z == f.Z and e.Yaw == f.Yaw)
+			local placed = G.place(f, O.heightAt)
+			check("A4 lintel on the fort frame", e and math.abs(e.Y - e.SY / 2 + f.Boxes[3][2] - placed[3].Y) < 1e-6)
+			check("A4 is built by the art pass", K.Heroes[f.Id] ~= nil)
+		else
+			check(f.Id .. " has no art piece", #plan == 0 and K.Heroes[f.Id] == nil)
+		end
+	end
+end
+
 local names = {}
 for name in counts do table.insert(names, name) end
 table.sort(names)
