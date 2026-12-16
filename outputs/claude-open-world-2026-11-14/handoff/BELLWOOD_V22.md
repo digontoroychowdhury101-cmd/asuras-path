@@ -203,6 +203,23 @@ Orchestrator's ruling: the overlay is not uploaded; the cords go into the recipe
 - Upload ids for the next round: `handoff/bellwood_fused_live_bark_ids.json`, made by `work/claude-bellwood-v22/cords/fused/upload_ids.py`. Live bark is 221 parts (Crown 149, Roots 72): 221 mesh ids and 209 map ids, all replaced. 24 are hidden in game today by the root grip. Run the script again with the stage 2-3 pack dirs and it lists which names are re-uploaded, which live ids go unused, which names are new, and any root-grip `Replaces` name that disappears.
 - `s4_sheet.sh` now adds a matched crown view (stair foot, looking up at the crown) and prints the share of changed crown pixels. That proves the crown approved today is unchanged.
 
+### Stage 1, round 2 (16 Dec, 15:40-15:43): fail, stopped for today
+
+The orchestrator allowed one more fuse with the three changes: foot first, then separation, then twist.
+
+- Code (`work/claude-bellwood-v22/cords/patch_fused_cords_r2.py`): `root()` gained a cords-only `spill` option. It allows eave drops up to 30 studs, and when it is off the existing roots are unchanged. Also 5 bundles of 4 cords at 6-9 studs, standing 1.6 half-widths out, and a per-bundle twist rate.
+- Pre-fuse checks are asserts in the build. They need the temple's collision geometry, which only exists in Blender. All passed: tree stats match v21c, and all 46 pour roots end on stone with none on the player route or the gate front.
+- Grey gate with the plate beside it: `captures/win/bellwood_v22_swap/fused_gate_pair_r2.jpg`.
+- My read: worse than round 1. The twist became a near-horizontal collar round the upper trunk (twist up to 325 degrees). The foot still does not spill.
+- agy blind: the fused tree's collar reads as "a sash or torus, with blobby lumps". Neither tree spills over the middle roofs (high confidence). Target match "no".
+- The recipe is back at round 1 (the better gate). Round 2 is kept as `work/claude-bellwood-v22/cords/stair_reference_v21.round2.py`.
+
+What round 2 taught:
+1. Geometry, the real blocker. The trunk rises through tiers 3-5, so a cord can only meet the top roofs: tier 3 at about z 377 and tier 4 at about z 435. Every pour ended at tier 3's west eave lip (x about -85, z 375-390). The middle roofs are tier 2 (z about 311) and tier 1 (z about 237), at least 66 studs below any lip the cords reach. A 30-stud drop rule never gets there, and `root()` rightly treats an open 66-stud drop as a strut. So no setting of length, depth or drop makes the foot spill from where the cords leave the trunk.
+2. The fix is authored routes, not settings. The terrace roots already pour over the lower tiers from hand-placed guides (`ROOT_GUIDES`, `terrace_roots`). The foot needs 4-6 guides like them on the stair side: from the trunk foot on tier 3's roof, down tier 3's front and side walls (wall-hugging drops, which `root()` supports when `face()` finds the wall), onto the tier 2 and tier 1 roofs. Each drop must record that it found a wall.
+3. Twist: cap the lean, not the total angle. Each bundle's visible run is short (30-60 studs before its roof), so 150-200 degrees over that run makes rings. Round 1's fixed rate (about 48 degrees off vertical, 65-200 degrees in total) read correctly. Keep it.
+4. Separation could not be judged under the collar. Retest the 5-bundle, 1.6-half-width layout with round 1's twist.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.

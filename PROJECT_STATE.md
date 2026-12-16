@@ -1,3 +1,5 @@
+16 Dec: Bellwood fused trunk cords round 2 (spill roots, 20 cords, per-bundle twist): fail. Foot still doesn't spill, the twist turned into a collar (agy: no). The trunk only meets the top roofs, so the middle roofs need authored root guides next round. Recipe back at round 1.
+
 16 Dec: Bellwood fused trunk cords, stage 1 grey gate: tree stats match v21c, twist reads (agy high), foot does not spill over the middle roofs (agy 'partly'). No second fuse today; numbers to change and the 221 live bark ids for the upload are in BELLWOOD_V22.md.
 
 16 Dec: Combat Systems fixed the finisher stand-pop: a foe killed by a finishing blow holds its kneel straight into the fall (no idle stand); survivors unchanged. Bloodline rolls draft awaits the creator's A/B/C. Next: filmed guard retake.
