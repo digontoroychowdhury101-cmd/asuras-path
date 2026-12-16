@@ -59,35 +59,44 @@ def lean(yaw, drive=1.0, crouch=0.0, fwd=0.0):
 
 def pendulum(f, m, rise=0.0, drive=1.25, low=-0.55, step=0.9, back=-125.0, follow=80.0):
     """A sweep that hangs at the back of its arc, falls through a low contact and drags the body past the line.
-    rise > 0 climbs through contact (the running upswing), < 0 falls."""
+    rise > 0 climbs through contact (the running upswing), < 0 falls. The order is the weight: hips and chest load first
+    while the hands still trail, the hands follow, the bell's head leaves last and slowest and only tops out just before it
+    falls; it accelerates into the hit, then carries the pelvis half a step over the planted foot before it settles."""
     s, a, total, rec = m["startup"], m["active"], m["total"], m["recovery"]
     half = min(m["arc"] * 0.5, 75.0)
     keys = [(0, F.pose(f), "linear"),
-            (s * 0.45, dict(grip=at(back * 0.8, 0.55, low + 0.45), **aim(f, back, 25 - rise * 10), **lean(back * 0.9, drive, 0.05, 0.1)), "inout"),  # eased out of the stance: a heavy head starts slowly
-            # the hang: the head floats at the top of its arc for a beat before it falls
-            (s * 0.82, dict(grip=at(back * 0.84, 0.55, low + 0.5), **aim(f, back - 6, 30 - rise * 10), **lean(back * 0.95, drive, 0.06, 0.12)), "inout"),
-            (s, dict(grip=at(-half, 0.62, low + 0.1), **aim(f, -half, -4 - rise * 20), **lean(-half, drive, 0.12, 0.0)), "in"),
+            # the body loads: hips and chest wound toward the back, the hands barely moved, the head still low by the feet
+            (s * 0.3, dict(grip=at(back * 0.4, 0.58, low + 0.16), **aim(f, back * 0.15, -6), **lean(back * 0.6, drive, 0.1, 0.06)), "inout"),
+            # the hands follow; the head trails them, still below the haft
+            (s * 0.6, dict(grip=at(back * 0.62, 0.56, low + 0.34), **aim(f, back * 0.5, 8 - rise * 6), **lean(back * 0.95, drive, 0.08, 0.1)), "inout"),
+            # the head tops out last, slowing into the top, while the hips have already started back toward the line
+            (s * (0.86 - 0.08 * rise), dict(grip=at(back * 0.84, 0.55, low + 0.5), **aim(f, back - 6, 30 - rise * 10), **lean(back * 0.7, drive, 0.1, 0.08)), "out"),
+            (s, dict(grip=at(-half, 0.62, low + 0.1), **aim(f, -half, -4 - rise * 20), **lean(-half, drive, 0.14, -0.05)), "in"),  # falling, fastest at the line
             (s + a * 0.5, dict(grip=at(0, 0.66, low), rf=(0.48, -step, 0, -12, 0), **aim(f, 0, -6 + rise * 12), **lean(0, drive, 0.2, -0.2)), "linear"),
-            (s + a, dict(grip=at(half, 0.62, low + 0.1 + rise * 0.3), **aim(f, half, 2 + rise * 30), **lean(half, drive, 0.18, -0.2)), "linear"),
-            # follow-through: the head keeps going and pulls the chest round past the strike line
+            (s + a, dict(grip=at(half, 0.62, low + 0.1 + rise * 0.3), **aim(f, half, 2 + rise * 30), **lean(half, drive, 0.22, -0.26)), "linear"),
+            # follow-through: the head keeps going, pulls the chest round past the strike line and the pelvis half a step on
             (s + a + rec * 0.32, dict(grip=at(half + follow * 0.6, 0.5, low + 0.4 + rise * 0.4), **aim(f, half + follow, 28 + rise * 30),
-                                      **lean(half + follow * 0.7, drive * 1.1, 0.14, -0.1)), "out"),
-            (s + a + rec * 0.62, dict(grip=at(half + follow * 0.4, 0.5, low + 0.25), **aim(f, half + follow * 0.6, 10), **lean(half * 0.8, drive, 0.1, 0.0)), "inout"),
+                                      **lean(half + follow * 0.7, drive * 1.1, 0.28, -0.26 - 0.06 * (step >= 0.9))), "out"),
+            (s + a + rec * 0.62, dict(grip=at(half + follow * 0.4, 0.5, low + 0.25), **aim(f, half + follow * 0.6, 10), **lean(half * 0.8, drive, 0.12, -0.2)), "inout"),
             (total, F.pose(f), "inout")]
     return keys
 
 
 def drop(f, m, step=1.05, crouch=0.42):
     """Raise the bell high in front, hold it there a beat, drop it, leave it on the ground, then heave it back up. The bell is
-    lifted before the body rather than over the head: a two-handed swing over a 1.5-stud straw brim cannot clear it."""
+    lifted before the body rather than over the head: a two-handed swing over a 1.5-stud straw brim cannot clear it.
+    The body sinks first (the legs take the load) while the bell is still low, the lift decelerates into the top and the
+    head then hangs near-still until it falls."""
     s, a, total, rec = m["startup"], m["active"], m["total"], m["recovery"]
-    up = dict(grip=(0.15, 0.1, -0.9), relb=(1, -0.6, 0.5), lelb=(-1, -0.6, 0.5), **aim(f, 14, 62), pelR=(0, -6, 0), chest=(-10, -8, 0), pel=(0.04, -0.26, 0.14))
-    held = dict(up, grip=(0.15, 0.18, -0.85), **aim(f, 14, 68), chest=(-13, -8, 0))
+    load = dict(grip=(0.1, -0.75, -0.7), **aim(f, 8, -2), pelR=(0, 2, 0), chest=(14, -9, 0), pel=(0.04, -0.52, 0.04))
+    up = dict(grip=(0.15, 0.1, -0.9), relb=(1, -0.6, 0.5), lelb=(-1, -0.6, 0.5), **aim(f, 14, 64), pelR=(0, -6, 0), chest=(-10, -8, 0), pel=(0.04, -0.26, 0.14))
+    held = dict(up, grip=(0.15, 0.14, -0.88), **aim(f, 14, 67), chest=(-12, -8, 0))
     land = dict(grip=(0.05, -0.95, -1.2), relb=(1, -1, 0.2), lelb=(-1, -1, 0.2), **aim(f, 4, -11), pelR=(0, -4, 0), chest=(22, -6, 0),
                 pel=(0.06, -0.32 - crouch, -0.25), rf=(0.46, -step, 0, -8, 0))
     keys = [(0, F.pose(f), "linear"),
-            (s * 0.5, up, "out"),
-            (s * 0.85, held, "inout"),  # the held beat at the top
+            (s * 0.22, load, "inout"),  # the legs take the weight before the bell moves much
+            (s * 0.55, up, "out"),  # the lift slows into the top
+            (s * 0.88, held, "inout"),  # the held beat
             (s + a * 0.5, land, "in"),  # gravity: slow out of the hold, fastest at the ground
             (s + a + rec * 0.2, dict(land, chest=(24, -6, 0)), "settle"),  # stays down
             (s + a + rec * 0.55, dict(grip=(0.1, -0.75, -0.9), **aim(f, 6, -6), chest=(10, -8, 0), pel=(0.05, -0.5, -0.1)), "inout"),  # the heave
@@ -184,9 +193,8 @@ def weapon_check(baked):
     return {k: round(v, 3) for k, v in worst.items()}, ["weapon %s %.2f" % (k, worst[k]) for k in problems]
 
 
-def strip(clip, baked, path, n=8):
+def strip(clip, baked, path, n=8, W=300, H=420, zoom=26, label=None):
     """n frames from the right side (boxes and the weapon's cylinders), contact frames marked."""
-    W, H = 300, 420
     img = Image.new("RGB", (W * n, H + 24), (24, 24, 28))
     dr = ImageDraw.Draw(img)
     idx = [round(i * (len(baked) - 1) / (n - 1)) for i in range(n)]
@@ -199,7 +207,7 @@ def strip(clip, baked, path, n=8):
         fwd = unit(np.array([0, 0.4, -1.5]) - eye)
         x = unit(np.cross(fwd, [0, 1, 0]))
         y = np.cross(x, fwd)
-        proj = lambda p: (W * k + W / 2 + float((p - eye) @ x) * 26, H * 0.6 - float((p - eye) @ y) * 26)
+        proj = lambda p: (W * k + W / 2 + float((p - eye) @ x) * zoom, H * 0.6 - float((p - eye) @ y) * zoom)
         depth = lambda p: float((p - eye) @ fwd)
         polys = []
         for part in rig.ORDER[1:]:
@@ -216,7 +224,7 @@ def strip(clip, baked, path, n=8):
         dr.line([(W * k, g), (W * k + W, g)], fill=(90, 90, 90))
         hit = clip.active is not None and clip.active[0] <= t <= clip.active[0] + clip.active[1]
         dr.text((W * k + 8, H + 4), "%.2fs%s" % (t, "  ACTIVE" if hit else ""), fill=(240, 180, 90) if hit else (220, 215, 200))
-    dr.text((8, 6), clip.name, fill=(235, 225, 205))
+    dr.text((8, 6), label or clip.name, fill=(235, 225, 205))
     img.save(path)
 
 

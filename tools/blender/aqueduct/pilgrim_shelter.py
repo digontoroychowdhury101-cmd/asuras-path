@@ -14,6 +14,17 @@ more the further east it goes, with gaps that show its rafters (one snapped, one
 ridge stone, and slabs and rubble lying in the snow; the refuge is wider and its eaves higher, so the opening is 18.5 wide and
 9.4 tall over thinner walls; the walls wear a darker stone, a damp dark base course, a drift line at their foot and icicles
 under the eaves, so they separate from the snow.
+Build 4 (agy 5/10 on build 3: collapse still tidy, frame cheap, lamp dim), the last: the whole bays' ridge and slabs sag toward
+the failed bay, one long slab hangs from the broken front corner into the snow, the rubble lies half-buried in an old drift;
+the opening stands between two rough quoined jambs under one heavy lintel cracked through near its middle; the brazier throws
+warm light on the inner walls, the bench and the threshold snow (the render's point light; in game the site placer adds a
+PointLight there, see PARTS_LIST).
+SHELVED after build 4 (16 Dec, the orchestrator's last-build rule: under 6 stops). agy scored it 5/10 blind, as for builds 2
+and 3. What works: the lamp reads from 90 studs, stone separates from snow, and the silhouette beats the grey block at 250
+and 90. Why it still fails: the east collapse reads as placed slabs and a clean diagonal cut rather than a debris pile;
+walls are flat planes with no batter or relief; the west snow wedge and roof snow read as hard polygons; the rope reads as
+a rod; the alcove is a bare box. The next attempt needs sculpted or simulated rubble and drift forms, not more placed
+boxes. Nothing was uploaded.
 Modelled in the fix's own frame (MapGreybox A1_PilgrimShelter boxes): Blender X = box x, Y = -box z, Z = 0 at the art frame;
 the road passes on Blender -Y. Renders pair each camera with the grey block, under a dusk sun on snow.
 """
@@ -33,7 +44,9 @@ SURF = SITE["surface"]
 BOX = {b["i"]: b for b in SITE["boxes"]}
 _G = SITE["grid"]
 PARTS_LIST = {NAME: {"size_xyz": [57.0, 32.0, 51.0], "note": "refuge 31 x 19 under a 24-deep roof, cairn and bell-house to about 44 over the ground; "
-                                                            "build 3's failed bay throws slabs, a rafter and rubble 7 to 8 studs east of the refuge"}}
+                                                            "build 3's failed bay throws slabs, a rafter and rubble 7 to 8 studs east of the refuge; "
+                                                            "lamp: the site placer adds a warm PointLight (1, 0.56, 0.24), Range 28, Brightness 2, "
+                                                            "at the brazier (-2, back wall - 4, floor + 3.6 in this frame)"}}
 BELL_PROF = [(0.45, 4.5), (0.75, 4.35), (1.2, 4.0), (1.65, 3.5), (2.0, 2.5), (2.4, 1.2), (2.85, 0.25), (3.05, 0.0), (2.6, 0.0),
              (2.2, 1.0), (1.8, 2.3), (1.4, 3.2), (0.7, 3.7), (0.3, 3.9)]  # bellwood_built_a's profile, hook at 4.5
 FROST = ROOT / "assets/source/overworld/upload/frostmere/maps"
@@ -67,14 +80,6 @@ def frost_mats():
     px[:, :3] *= 0.72
     im.pixels.foreach_set(px.ravel())
     im.pack()
-    sd = load(FROST, "Frost_StoneDark", "Color", False)  # the inside's shadow, so the opening reads darker than the darkened walls
-    im2 = bpy.data.images.new("Frost_Shadow_Color", *sd.size, alpha=False)
-    px = np.array(sd.pixels[:], np.float32).reshape(-1, 4)
-    px[:, :3] *= 0.35
-    im2.pixels.foreach_set(px.ravel())
-    im2.pack()
-    MATS["Frost_Shadow"] = material("Frost_Shadow", im2, load(FROST, "Frost_StoneDark", "Roughness", True),
-                                    load(FROST, "Frost_StoneDark", "Normal", True), load(FROST, "Frost_StoneDark", "Metal", True))
     MATS["Frost_StoneWall"] = material("Frost_StoneWall", im, load(FROST, "Frost_Stone", "Roughness", True),
                                        load(FROST, "Frost_Stone", "Normal", True), load(FROST, "Frost_Stone", "Metal", True))
 
@@ -97,7 +102,7 @@ def slab(dst, rr, x, y, z, sx, sy, sz, rot, jag=0.06):
     placed_piece(dst, S, x, y, z, rot)
 
 
-def roof_plane(R, Sn, rr, x0, x1, front, drop=0.0, slide=0.0, tip=0.0, snow=True):
+def roof_plane(R, Sn, rr, x0, x1, front, drop=0.0, slide=0.0, tip=0.0, snow=True, sag=0.0):
     """One pitch of the slab roof from the ridge to its eave, rows of overlapping slabs; snow on top. drop/slide/tip move a
     slipped bay down, toward the road and over (radians) as one."""
     ridge, eave_z = FZ + RIDGE_H, FZ + E_H
@@ -117,10 +122,11 @@ def roof_plane(R, Sn, rr, x0, x1, front, drop=0.0, slide=0.0, tip=0.0, snow=True
         for x in xs:
             if x + w / 2 > x1 + 0.6:
                 continue
-            rot = (sg * -a + tip * 0.4, tip, rr.uniform(-0.02, 0.02) if not BLOCKOUT else 0.0)
-            slab(R, rr, x, y, z + 0.45, w, L / rows + 0.9, 0.9, rot)
+            k = max(0.0, (x - (x1 - 9.0)) / 9.0) ** 2 * sag  # sag: the bays nearest the failed one have lost their support
+            rot = (sg * -a + tip * 0.4, tip - 0.09 * k, rr.uniform(-0.02, 0.02) if not BLOCKOUT else 0.0)
+            slab(R, rr, x, y, z + 0.45 - k * (1.0 - 0.5 * tm), w, L / rows + 0.9, 0.9, rot)
             if snow:
-                slab(Sn, rr, x, y + sg * 0.05, z + 1.25, w - 0.2, L / rows + 0.6, 0.55, rot, jag=0.12)
+                slab(Sn, rr, x, y + sg * 0.05, z + 1.25 - k * (1.0 - 0.5 * tm), w - 0.2, L / rows + 0.6, 0.55, rot, jag=0.12)
 
 
 def failed_bay(R, Sn, Tm, Fb, rr):
@@ -222,20 +228,39 @@ def pilgrim_shelter():
     wall2(False, X1 - TW / 2, YF + 3.0, YB, TW, zb, FZ + 4.0, jag=0.05)  # the east wall, fallen to a stub
     wall2(False, X1 - TW / 2, 3.0, YB, TW, FZ + 4.0, FZ + 7.0, jag=0.08)  # its back half stands higher
     wall(Bs, rr, True, YF + TW / 2, OPEN0, OPEN1, TW, zb, FZ - 0.3)  # under the threshold
-    # the opening's frame in the paler dressed stone: a lintel to the eave and two proud jambs, so the dark hole reads from the road
-    bx(Fr, (OPEN0 + OPEN1) / 2, YF + TW / 2, FZ + OH, OPEN1 - OPEN0 + 3.0, TW + 0.6, E - FZ - OH, bev=0.0 if BLOCKOUT else 0.14)
-    for xj in (OPEN0 - 0.75, OPEN1 + 0.75):
-        bx(Fr, xj, YF + TW / 2, FZ - 0.3, 1.5, TW + 0.5, OH + 0.3, bev=0.0 if BLOCKOUT else 0.12, jag=0.0 if BLOCKOUT else 0.04)
+    # the opening: two rough jambs of big quoins, long and short in turn, under one heavy lintel cracked through near its
+    # middle (each half dropped a little toward the crack), the wall laid on up to the eave over it
+    LH = 2.6  # the lintel's depth
+    for xj, sd in ((OPEN0, -1), (OPEN1, 1)):
+        z, i = FZ - 0.3, 0
+        while z < FZ + OH - 0.05:
+            h = min(rr.uniform(1.3, 1.9), FZ + OH - z)
+            wq = (2.6 if i % 2 else 1.7) + rr.uniform(-0.2, 0.2)
+            bx(Fr, xj + sd * (wq / 2 - 0.35), YF + TW / 2 + rr.uniform(-0.12, 0.12), z, wq, TW + 0.5 + rr.uniform(0.0, 0.3), h - 0.06,
+               rz=rr.uniform(-0.03, 0.03), bev=0.0 if BLOCKOUT else 0.16, jag=0.0 if BLOCKOUT else 0.12)
+            z, i = z + h, i + 1
+    crack = OPEN0 + (OPEN1 - OPEN0) * 0.56
+    for a0, a1, sd in ((OPEN0 - 2.4, crack - 0.25, 1), (crack + 0.25, OPEN1 + 2.4, -1)):
+        T = bmesh.new()
+        bx(T, 0.0, 0.0, 0.0, a1 - a0, TW + 1.5, LH, bev=0.0 if BLOCKOUT else 0.18, jag=0.0 if BLOCKOUT else 0.1)
+        placed_piece(Fr, T, (a0 + a1) / 2, YF + TW / 2, FZ + OH - (0.22 if sd > 0 else 0.4), (0.0, sd * 0.04, 0.0))
+    wall(W, rr, True, YF + TW / 2, OPEN0 - 2.4, OPEN1 + 2.4, TW, FZ + OH + LH, E)
     # The dark inside: lining on the inner faces and the floor, so the opening reads as shadow from the road.
     bx(Dk, (X0 + X1) / 2, YB - TW - 0.1, FZ, X1 - X0 - 2 * TW, 0.2, E - FZ, bev=0.0)
     bx(Dk, X0 + TW + 0.1, (YF + YB) / 2, FZ, 0.2, YB - YF - 2 * TW, E - FZ, bev=0.0)
     bx(Dk, (X0 + X1) / 2, (YF + YB) / 2, E - 0.2, X1 - X0 - 2 * TW, YB - YF - 2 * TW, 0.2, bev=0.0)  # the ceiling under the slabs
     bx(Fl, (X0 + X1) / 2, (YF + YB) / 2, zb, X1 - X0 - 1.0, YB - YF - 1.0, FZ - zb, bev=0.0)  # floor fill, no light under it
     # ---- Roof: the west bays whole under snow; the east bay slid toward the road and down onto the broken wall.
-    roof_plane(R, Sn, rr, X0 - 1.6, BAY, True)
-    roof_plane(R, Sn, rr, X0 - 1.6, BAY, False)
+    SAG = 0.0 if BLOCKOUT else 2.6
+    roof_plane(R, Sn, rr, X0 - 1.6, BAY, True, sag=SAG)
+    roof_plane(R, Sn, rr, X0 - 1.6, BAY, False, sag=SAG)
     failed_bay(R, Sn, Tm, Fb, rr)
-    bx(R, (X0 - 1.6 + BAY) / 2, RIDGE_Y, FZ + RIDGE_H - 0.1, BAY - X0 + 1.6, 1.2, 1.0, bev=0.0 if BLOCKOUT else 0.12)  # ridge over the whole bays
+    x, n = X0 - 1.6, 0  # the ridge stone over the whole bays in lengths, each one lower and more tipped toward the failed bay
+    while x < BAY - 0.1:
+        Lr = min(4.6, BAY - x)
+        k = max(0.0, (x + Lr / 2 - (BAY - 9.0)) / 9.0) ** 2 * SAG
+        placed_piece(R, _box(Lr - 0.08, 1.2, 1.0), x + Lr / 2, RIDGE_Y, FZ + RIDGE_H + 0.4 - k, (0.0, 0.11 * k, 0.0))
+        x, n = x + Lr, n + 1
     # ---- Snow: drifted on the windward west, banked against the back.
     gw = surf(X0 - 4.0, 1.0)  # one wedge of drift against the west gable, falling away from the wall
     slab(Sn, rr, X0 - 3.6, 0.5, gw + 1.6, 10.0, YB - YF + 4.0, 3.0, (0.0, math.radians(-28), 0.0), jag=0.25)
@@ -269,6 +294,17 @@ def pilgrim_shelter():
                 calm_uv(Fl, n0, rr)
         # ---- The fall: the east wall's and the slid bay's lost stones by the road, two snow-dusted slab ends.
         debris(Fb, rr, 26, X1 + 3.5, -3.0, 8.0, 16.0)
+        # one long slab caught on the broken front corner, its far end in the snow below
+        p0 = Vector((X1 - 3.4, YF + TW / 2, FZ + 6.6))
+        p1 = Vector((X1 + 4.6, YF - 5.5, surf(X1 + 4.6, YF - 5.5) + 0.2))
+        d = p1 - p0
+        pitch, yaw = math.atan2(-d.z, d.xy.length), math.atan2(d.y, d.x)
+        T = bmesh.new()
+        bx(T, 0.0, 0.0, -0.45, d.length + 1.6, 3.4, 0.9, bev=0.12, jag=0.08)
+        placed_piece(R, T, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2, (p0.z + p1.z) / 2 + 0.5, (0.12, pitch, yaw))
+        # an old drift over the fall: the rubble and the shed slabs half under it, so they read as years down, not today
+        for x, y, sx, sy in ((X1 + 4.0, -2.0, 11.0, 9.0), (X1 + 3.0, -9.0, 9.0, 7.0), (X1 + 6.5, 4.5, 8.0, 7.0), (X1 + 1.5, -13.5, 7.0, 5.0)):
+            slab(Sn, rr, x, y, surf(x, y) + 0.55, sx, sy, 1.5, (rr.uniform(-0.08, 0.08), rr.uniform(-0.08, 0.08), rr.uniform(0, 3.1)), jag=0.3)
         for x, y in ((X1 + 2.0, -12.0), (X1 - 1.0, -14.0)):
             tumble(Fb, rr, x, y, surf(x, y) + 0.3, 3.4, 7.0, 0.9, bev=0.12, jag=0.08)
         inscribed(Fr, Dk, rr, (OPEN0 + OPEN1) / 2, YF - 0.3, -1, FZ + OH + 0.1, 9.0, 1.3, 3, gh=1.0)  # pilgrims' marks on the lintel
@@ -318,7 +354,7 @@ def pilgrim_shelter():
     obj(NAME, "Floor", Fl, MATS["Frost_StoneDark"])
     if not BLOCKOUT:
         obj(NAME, "Fallen", Fb, MATS["Frost_Stone"])
-    obj(NAME, "Dark", Dk, MATS["Frost_Shadow"])
+    obj(NAME, "Dark", Dk, MATS["Frost_StoneDark"])  # dark stone that takes the lamp's warm light
     obj(NAME, "Snow", Sn, MATS["Frost_Snow"])
     obj(NAME, "Glow", Gl, MATS["Amb_Glow"])
     if len(Tm.faces):
@@ -368,7 +404,13 @@ def vignette_shelter():
     dusk()
     grey = grey_block()
     fig.hide_render = False
-    tag = "blk3" if BLOCKOUT else "b3"
+    tag = "blk4" if BLOCKOUT else "b4"
+    if not BLOCKOUT:  # the brazier's light (in game: a PointLight the site placer adds at the same spot)
+        ld = bpy.data.lights.new("Lamp", "POINT")
+        ld.color, ld.energy, ld.shadow_soft_size = (1.0, 0.5, 0.2), 11000.0, 0.8
+        lamp = bpy.data.objects.new("Lamp", ld)
+        lamp.location = (-2.0, YB - TW - 4.0, FZ + 3.6)
+        sc.collection.objects.link(lamp)
     shots = [  # (figure, eye, aim, lens, name, grey pair?)
         ((-4.0, -14.0), Vector((-150.0, -200.0, surf(-150.0, -200.0) + 8.0)), Vector((4.0, 0.0, 16.0)), 50.0, "250", True),
         ((-4.0, -14.0), Vector((-56.0, -68.0, surf(-56.0, -68.0) + 5.0)), Vector((4.0, 0.0, 14.0)), 24.0, "90", True),

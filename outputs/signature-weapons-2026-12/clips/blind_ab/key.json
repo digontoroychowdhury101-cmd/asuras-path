@@ -1,0 +1,30 @@
+{
+ "Light1": {
+  "A": "old",
+  "B": "new"
+ },
+ "Light2": {
+  "A": "old",
+  "B": "new"
+ },
+ "Light3": {
+  "A": "old",
+  "B": "new"
+ },
+ "Heavy": {
+  "A": "old",
+  "B": "new"
+ },
+ "Running": {
+  "A": "old",
+  "B": "new"
+ },
+ "WeaponArt": {
+  "A": "new",
+  "B": "old"
+ },
+ "Move": {
+  "A": "old",
+  "B": "new"
+ }
+}

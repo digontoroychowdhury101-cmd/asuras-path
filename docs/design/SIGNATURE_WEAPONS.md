@@ -154,6 +154,29 @@ The effect modules belong to the styl-vfx and SfxCues lanes, so this section is 
 | Equip | | The bell is lifted off the ground behind and swings under, past the right hip, to the ready. |
 | Idle, Move, Guard, GuardImpact | | Ready stance with the bell just off the ground; the drag carry over the walk; a raised guard. |
 
+**Weight pass (16 Dec, the orchestrator's read of the strips).** In the first cut of Light1, Light2 and the WeaponArt, the bell
+was fully raised within 0.08-0.10 s, so it weighed nothing. The pendulum now loads in order: hips and chest first, the hands
+next, the bell head last and slowest. It tops out just before it falls, accelerates into the hit, then carries the pelvis
+about half a step past the line before it settles. In Light3 and the Heavy, the legs take the load before the lift; the lift
+slows into the top and the bell hangs nearly still before the drop. Active times and contact frames are unchanged.
+
+Measured (seconds; "90% wound" is when each part reaches 90% of its windup inside the startup):
+
+| Clip | Startup | Hips, old / new | Hands, old / new | Bell head, old / new |
+|---|---|---|---|---|
+| Light1 | 0.267 | 0.133 / 0.133 | 0.133 / 0.183 | 0.083 / 0.183 |
+| Light2 | 0.267 | 0.117 / 0.133 | 0.133 / 0.183 | 0.100 / 0.183 |
+| Running | 0.517 | 0.267 / 0.250 | 0.267 / 0.350 | 0.150 / 0.333 |
+| WeaponArt | 0.517 | 0.250 / 0.250 | 0.267 / 0.350 | 0.150 / 0.350 |
+| Heavy | 0.617 | 0.133 / 0.217 | 0.350 / 0.383 | 0.333 / 0.267, then held near-still to 0.54 |
+
+The light window is too short to sell the full order. With a 0.267 s startup, the hips lead the bell head by only 0.05 s,
+and the fall from the top to contact takes about 0.04 s. **Proposed to Combat** (Combat owns the numbers): startup 0.40 s
+for Light1 and Light2, and 0.42 s for Light3 (+8 to 9 frames). At 0.40 s the same keys put the hips at 0.20, the hands at
+0.27 and the head's top at 0.34, which leaves a 0.06 s fall into the hit. Blind A/B read (agy, labels hidden): the new cut read
+heavier in all six attacks, each with high confidence. The pairs are in `outputs/signature-weapons-2026-12/clips/blind_ab/`
+(`key.json` says which side is which).
+
 ### Registry: built, not granted
 
 - `WeaponExpansion.unreleasedSpecs()` holds the entry. `WeaponSchema.Unreleased` builds and validates it, but keeps it out of
