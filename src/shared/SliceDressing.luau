@@ -1283,7 +1283,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 				boost, weight, minScale = w * s.Boost, w, s.MinScale
 			end
 		end
-		local lw, LW = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach), SliceDressing.LaneWood
+		local lw, LW = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach, true), SliceDressing.LaneWood
 		if lw * LW.Boost > boost then
 			boost, weight, minScale = lw * LW.Boost, lw, LW.MinScale
 		end
@@ -1583,7 +1583,7 @@ function SliceDressing.build(fresh: boolean?, giantKit: any?): any
 					if rule.Bank and wc <= 0.001 then -- the understory (not trees) also dresses a sunken lane's banks (Overworld.Lanes)
 						wc = Overworld.laneDress(x, z)
 					elseif rule.StandPieces and wc <= 0.001 then -- the trees fill the lane's woodland past the corridor
-						wc = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach)
+						wc = Overworld.laneWood(x, z, SliceDressing.LaneWood.Reach, true)
 					end
 					local beltOnly = false -- the far belt plants only _Far variants; a belt spot near a side road or a capture eye stays empty (a near tree there would cost 8x the tris)
 					if belt and wc <= 0.001 then

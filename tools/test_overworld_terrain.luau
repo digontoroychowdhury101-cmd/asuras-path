@@ -1257,9 +1257,9 @@ do
 	check("the Storm Trail has its five flights", flights == 5)
 end
 
-do -- Sunken lane (forest-look ground stage 1): crest and dip under the grade cap, banks either side, the paint pinched.
-	check("one sunken lane is built", #D.lanes == 1)
-	local ln = D.lanes[1]
+check("every sunken lane is built", #D.lanes == #O.Lanes and #D.lanes >= 3)
+for _, ln in D.lanes do
+	print("Sunken lane", ln.L.Road)
 	local L, P, cum = ln.L, ln.P, ln.cum
 	local function at(sAlong, t)
 		for i = 1, #P - 1 do

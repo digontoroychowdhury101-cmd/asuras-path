@@ -223,7 +223,9 @@ check("start trees at least halved", current.Tree <= 124 / 2)
 -- 15 Dec: the sunken lane on the Hermit Hut road (Overworld.Lanes) adds its bank understory and moves belt trees off its banks: 644 -> 690.
 -- 15 Dec (stage 2b): the lane runs through woodland (SliceDressing.LaneWood, existing trees only), saplings, mushrooms and mossy
 -- outcrops join its bank dressing, which also gathers round its trunks and over its whole floor: 690 -> 771.
-check("outside placements match HEAD", outsideHash == 550203236)
+-- 16 Dec 2026 (stage 3): Bell Terrace banks and woodland take outside placements from 771 to 786.
+-- River Ravine also shifts scatter IDs. Outside hash 550203236 -> 597881798 (+47678562).
+check("outside placements match HEAD", outsideHash == 597881798)
 do
 	local expected = { GoldenRavine = 961427719, AridBasin = 2094183104, Snowfields = 1933301738, MountainAscent = 900747979 }
 	local B = require("../src/shared/BiomeDressing")
