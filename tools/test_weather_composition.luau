@@ -1278,6 +1278,10 @@ do
 	check("Forest combat ignores canopy", same(fight, compose({ Canopy = 1, Boss = { Phase = 1, Arena = "Forest" } })))
 	local lane = compose({ Canopy = 1, Lane = 1 })
 	check("a sunken lane thickens the deep-wood haze", near(lane.CB_Atmosphere.Density, 0.5) and near(lane.CB_Atmosphere.Haze, 2.2))
+	local function lum(c) return c.R + c.G + c.B end
+	check("a sunken lane lifts the shade and pales its haze, still dim", lane.Lighting.ExposureCompensation > wood.Lighting.ExposureCompensation
+		and lane.Lighting.ExposureCompensation <= 0.3 and lum(lane.Lighting.OutdoorAmbient) > lum(wood.Lighting.OutdoorAmbient)
+		and lum(lane.CB_Atmosphere.Decay) > lum(wood.CB_Atmosphere.Decay) and lane.Lighting.Brightness == wood.Lighting.Brightness)
 	local woods = Weather.new(state)
 	local function softness(distance)
 		local x, z = glade.X - distance, glade.Z

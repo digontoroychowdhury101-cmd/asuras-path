@@ -452,6 +452,10 @@ local function finishPart(p: any, pl: any)
 			elseif sub:find("Leaves") or sub:find("Needles") or sub:find("Crown") then rgb(112, 126, 104) else nil
 		local surface = p:FindFirstChildOfClass("SurfaceAppearance")
 		if surface and tint then pcall(function() surface.Color = tint end) end
+	elseif (pl.Class == "Shrub" or pl.Class == "Sapling") and p:IsA("MeshPart") and sub:find("Leaves") then
+		-- the pale leaf map glowed against the forest shade (16 Dec take): down to the ferns' range
+		local surface = p:FindFirstChildOfClass("SurfaceAppearance")
+		if surface then pcall(function() surface.Color = rgb(104, 118, 96) end) end
 	end
 end
 

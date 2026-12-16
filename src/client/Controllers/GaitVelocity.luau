@@ -25,23 +25,14 @@ end
 
 -- One rendered frame: the root's position and yaw at `clock`. limit: ground speed (studs a second) over which a span is a
 -- teleport, not a gait; it moves the sample on without touching the estimate.
--- hint: the root's replicated velocity (Humanoid walking; zero when anchored or CFramed). From a stand it seeds the estimate
--- on the first frame that moves: easing up from zero started a walk's clip 0.3-0.6 s after the body, the paws gliding
--- 1-1.6 studs on the idle pose (Drust take 5, 15 Dec 2026).
-function GaitVelocity.step(s: State, clock: number, at: Vector3, yaw: number, limit: number, hint: Vector3?)
+function GaitVelocity.step(s: State, clock: number, at: Vector3, yaw: number, limit: number)
 	local last, lastAt, lastYaw = s.Last, s.At, s.Yaw
 	if not last or not lastAt or not lastYaw then
 		s.Last, s.At, s.Yaw, s.Prev, s.PrevYaw, s.MovedAt = at, clock, yaw, at, yaw, clock
 		return
 	end
-	local moved = (at - (s.Prev or at)).Magnitude > 1e-3
-	if moved or math.abs(wrap(yaw - (s.PrevYaw or yaw))) > 1e-4 then
+	if (at - (s.Prev or at)).Magnitude > 1e-3 or math.abs(wrap(yaw - (s.PrevYaw or yaw))) > 1e-4 then
 		s.MovedAt = clock
-	end
-	local seed = if hint then Vector3.new(hint.X, 0, hint.Z) else nil
-	if moved and s.Velocity == Vector3.zero and seed and seed.Magnitude > 1e-3 and seed.Magnitude < limit then
-		s.Velocity, s.Prev, s.PrevYaw, s.Last, s.At, s.Yaw = seed, at, yaw, at, clock, yaw
-		return
 	end
 	s.Prev, s.PrevYaw = at, yaw
 	local span = clock - lastAt

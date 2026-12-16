@@ -1051,3 +1051,14 @@ This in-Play check covers the uploaded sounds from §26-28.
 
 agy's report is `listen_lt5_1215/AGY_RETAKE.md`, in the Downloads folder. Footsteps, jump and landing remain unproven in Studio.
 
+### 29.3 HealLand take a live (16 Dec)
+
+- **Upload:** creator's yes, 15 Dec ("Yes, upload"). Uploaded as `rbxassetid://71921761470433` (sha256 55bd0dba…); moderation Approved on 16 Dec. It replaces `87448160467372` (take b, which rang). Ledger: `assets/ACTION_SFX_UPLOADED.json`, with a `replaces` record. Commit f1268bdb.
+- **Second listen:** agy, stated tool "native multimodal audio input": take a has no ring, 4/5; take b rings, 2/5. No human has listened yet.
+- **Verify:** verify_all in a clean worktree at da618f3d plus the two files. Steps 1-13 passed; the place build passed after rojo was supplied to the worktree.
+- **Play check:** Studio synced to f1268bdb. The player was wounded to 50/100 by a Play-only script and marked `AsuraPlaytestSeeded`. Pressing R:
+  - HealDrink sounded 0.13 s after the press, and the new HealLand at 1.03 s, playing, parented to HumanoidRootPart at volume 0.70;
+  - the gourd went from 3 to 2 charges;
+  - measured TimeLength: new 1.172 s, old 1.115 s (+0.06 s tail).
+- **Save:** DuplicateSiblingScan PASS (0 groups) and PreSaveAssetCheck PASS (56). Saved to Roblox as v720; not published.
+

@@ -171,15 +171,21 @@
   },
   "HealLand": {
    "cueKey": "HealLand",
-   "assetId": "rbxassetid://87448160467372",
-   "operationId": "eef46fa7-6e55-426d-b420-c1f2c721148f",
-   "source": "auditions/actions/HealLand_b.ogg",
-   "sha256": "ad8f4718258614cd1b15714db357059d78ccd5206b8cb419914d1f0c47ebb754",
-   "seconds": 1.115,
-   "uploaded": "2026-12-12",
+   "assetId": "rbxassetid://71921761470433",
+   "operationId": "9621095a-6a24-4dc8-92be-d8f6fbd297c9",
+   "source": "auditions/actions/HealLand_a.ogg",
+   "sha256": "55bd0dbaa5d06d32cd2ce3fe94c276acfe3c30e3775e5b4f9fe0383e4cf5b76a",
+   "seconds": 1.17,
+   "uploaded": "2026-12-15",
    "moderationState": "Approved",
-   "moderationChecked": "12 Dec 2026 22:57 AEDT (Open Cloud assets/v1 moderationResult readback)",
-   "loop": false
+   "moderationChecked": "16 Dec 2026 12:14 AEDT (Open Cloud assets/v1 moderationResult readback)",
+   "loop": false,
+   "replaces": {
+    "assetId": "rbxassetid://87448160467372",
+    "source": "auditions/actions/HealLand_b.ogg",
+    "sha256": "ad8f4718258614cd1b15714db357059d78ccd5206b8cb419914d1f0c47ebb754",
+    "why": "rang like a chime in Play (SFX_AUDITIONS 29.1-29.2); creator's yes 15 Dec"
+   }
   },
   "GuardBreakShatter": {
    "cueKey": "GuardBreakShatter",

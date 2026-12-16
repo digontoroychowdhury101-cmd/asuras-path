@@ -2182,6 +2182,13 @@ Overworld.Lanes = {
 			{ -3408.6, -2455.7, 23.6, 44.3 }, { -3445.8, -2440.4, 26.9, 53.1 }, { -3114.0, -2448.6, 31.9, 57.4 },
 			{ -3369.1, -2495.1, 26.3, 47.4 }, { -3094.7, -2435.5, 20.7, 42.2 }, { -3385.7, -2430.9, 21.4, 38.6 },
 			{ -3131.7, -2353.2, 22.9, 41.2 }, { -3097.9, -2380.4, 24.9, 44.8 }, { -3235.9, -2135.5, 28.4, 53.4 } } }, -- S1 650: the lane has faded out before the Terrace road crow's post at s 660 (WitnessBirds)
+	-- Plant scales the extra trees and bank dressing only. Keep the litter and haze at full strength.
+	-- Past the pavilion camera, before the terrace gate.
+	{ Road = "Altar_MonasteryGate>Altar_BellTerrace", S0 = 795, S1 = 935, Fade = 35, Cut = 0.5, Crest = 892, Dip = 925, Width = 32, Amp = 3.4, Plant = 0.4, Half = 25, Bend = 50, -- Bend: the floor reaches round the inside of the Terrace bend
+		Knolls = { { -2722, -1952, 16, 35 }, { -2752, -1972, 16, 36 }, { -2828, -1889, 8, 22 } } },
+	-- Above the channel and short of the broken crossing.
+	{ Road = "Altar_MonasteryGate>F3_RiverRavine", S0 = 710, S1 = 935, Fade = 50, Cut = 1, Crest = 794, Dip = 854, Width = 46, Amp = 2, Plant = 0.4, Half = 25, Sites = true, -- Sites: the sandal rack and notice board keep their footing
+		Knolls = { { -2454, -1965, 16, 30 }, { -2510, -1804, 22, 46 }, { -2572, -1840, 18, 36 } } },
 }
 Overworld.LaneReach = 90 -- the banks end inside Half + 2 + 12 + 10 + 36 studs of the centreline
 local LANE_FLOOR = 170 -- studs off a lane's road its floor stays litter and grass (the mud patches seen from the road lay 100-160 out)
@@ -2218,6 +2225,9 @@ local function laneAt(D: any, x: number, z: number): (number, number, number, nu
 		local dh, cap, band, foot = 0, 1, 0, 0
 		if fp > 0 then
 			local a, side = math.abs(t), if t >= 0 then 1 else -1
+			if L.Sites and a > 10 then -- the banks yield to sites beside the road (they keep their original footing)
+				f *= 1 - smooth((a - 10) / 10) * (1 - math.min(1, siteWeight(x, z, -25) * 3))
+			end
 			local prof = L.Amp * (math.exp(-((s - L.Crest) / L.Width) ^ 2) - math.exp(-((s - L.Dip) / L.Width) ^ 2))
 			local crest = 8 + 6 * math.clamp(0.5 + math.noise(s / 28, side * 3.1, 0.4), 0, 1) + 1.5 * math.noise(s / 9, side * 5.7, 2.2)
 			local gap = 0.12 + 0.88 * smooth((math.noise(s / 45, side * 7.3, 1.1) + 0.3) / 0.45) -- low breaks in the banks to leave by, their ends sloped
@@ -2231,7 +2241,7 @@ local function laneAt(D: any, x: number, z: number): (number, number, number, nu
 			local edge = math.max(4, L.Half * 0.3 * (1 + 0.35 * math.noise(s / 7, side * 2.3, 8.8)) + 2.5 * math.noise(x / 3.1, z / 3.1, 4.2)
 				+ 1.5 * math.noise(x / 9, z / 9, 6.2))
 			cap = 1 - fp * smooth((a - edge) / 1.5)
-			band = f * keep
+			band = f * keep * (L.Plant or 1)
 			foot = band * (1 - smooth(math.abs(a - inner + 9) / 11)) -- the verge from the pinched paint to where the bank starts to rise
 		end
 		local knoll = 0 -- overlapping knolls take the higher; the knoll then stands on the lane's ground (added, so a dip has no rim step)
@@ -2241,7 +2251,7 @@ local function laneAt(D: any, x: number, z: number): (number, number, number, nu
 				knoll = math.max(knoll, kn[3] * (0.5 + 0.5 * math.cos(q * math.pi)) * (1 + 0.08 * math.noise(x / 9, z / 9, 7.7)))
 			end
 		end
-		return dh + knoll, cap, band, foot
+		if dh ~= 0 or band > 0 or knoll > 0 or cap < 1 then return dh + knoll, cap, band, foot end
 	end
 	return 0, 1, 0, 0
 end
@@ -2413,14 +2423,17 @@ end
 
 -- Woodland weight 0..1 within `reach` studs of a sunken lane's road, over the painted stretch (S0 - Fade .. S1): the lane runs
 -- through trees there and its floor has no mud or bare earth. Reaches past the lane's own box (its banks end inside LaneReach).
-function Overworld.laneWood(x: number, z: number, reach: number): number
+function Overworld.laneWood(x: number, z: number, reach: number, planting: boolean?): number
 	local w = 0
 	for _, ln in (built or data()).lanes do
 		local m = reach + 20 - Overworld.LaneReach
 		if x < ln.x0 - m or x > ln.x1 + m or z < ln.z0 - m or z > ln.z1 + m then continue end
 		local L = ln.L
 		local s, t = laneProject(ln, x, z)
-		w = math.max(w, smooth((s - L.S0 + L.Fade) / L.Fade) * smooth((L.S1 - s) / L.Fade) * (1 - smooth((math.abs(t) - reach) / 20)))
+		local bend = if reach == LANE_FLOOR and L.Bend then math.max(0, t - L.Bend) else 0 -- inside a bend the nearest segment can lie past S1
+		local along = smooth((s - L.S0 + L.Fade) / L.Fade) * smooth((L.S1 + bend - s) / L.Fade)
+		if planting and L.Plant then along *= L.Plant * siteWeight(x, z, 0) end
+		w = math.max(w, along * (1 - smooth((math.abs(t) - reach) / 20)))
 	end
 	return w
 end

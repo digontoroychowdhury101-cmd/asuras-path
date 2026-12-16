@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("AsurasPath"):WaitForChild("Shared")
 local Rules = require(Shared:WaitForChild("OpeningRules") :: ModuleScript)
 local HudKit = require(script.Parent:WaitForChild("HudKit") :: ModuleScript)
+local Catalog = require(Shared:WaitForChild("AnimationCatalog") :: ModuleScript) :: any
 
 local P = HudKit.Palette
 local player = Players.LocalPlayer
@@ -64,7 +65,9 @@ function Controller.Start(ui: any, camera: any?)
 	local thread: Beam? = nil
 	local function say(text: string, hold: number?)
 		line.Text = text
-		TweenService:Create(line, TweenInfo.new(0.6, Enum.EasingStyle.Sine), { TextTransparency = 0, TextStrokeTransparency = 0.6 }):Play()
+		-- above the health bar in the duel; a firm stroke keeps it readable over gravel and the white fade
+		line.Position = UDim2.fromScale(0.5, if player:GetAttribute(Rules.Beat) == "Duel" then 0.7 else 0.86)
+		TweenService:Create(line, TweenInfo.new(0.6, Enum.EasingStyle.Sine), { TextTransparency = 0, TextStrokeTransparency = 0.15 }):Play()
 		if hold then
 			task.delay(hold, function()
 				if line.Text == text then TweenService:Create(line, TweenInfo.new(0.8, Enum.EasingStyle.Sine), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play() end
@@ -104,37 +107,78 @@ function Controller.Start(ui: any, camera: any?)
 		camera.DialogueFrame = frame()
 		filming = RunService.RenderStepped:Connect(function() camera.DialogueFrame = frame() end)
 	end
-	local lamp: Part? = nil
-	local function unthread()
-		if thread and thread.Parent then thread.Parent:Destroy() end
-		if lamp then lamp:Destroy(); lamp = nil end
-		thread = nil
+	local lamps: { Part } = {}
+	local function dark()
+		for _, lamp in lamps do lamp:Destroy() end
+		table.clear(lamps)
 	end
-	-- The fall's motivated light: a warm lantern glow from beside the two fighters, so both read through the dark.
-	local function lantern()
-		local root = body()
-		if not root or lamp then return end
-		local look = root.CFrame.LookVector
+	-- A motivated warm lantern glow, so a figure reads through shade or the fall's dark.
+	local function lantern(at: Vector3, brightness: number, range: number)
 		local part = Instance.new("Part")
 		part.Name = "OpeningLantern"
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency, part.Size = true, false, false, false, 1, Vector3.one
-		part.Position = root.Position + Vector3.new(look.Z, 0, -look.X) * 7 + look * 3 + Vector3.new(0, 4, 0)
+		part.Position = at
 		local light = Instance.new("PointLight")
-		light.Color, light.Brightness, light.Range, light.Shadows = Color3.new(1, 0.73, 0.47), 2.5, 22, true -- warm lantern
+		light.Color, light.Brightness, light.Range, light.Shadows = Color3.new(1, 0.73, 0.47), brightness, range, true -- warm lantern
 		light.Parent = part
 		part.Parent = Workspace
-		lamp = part
+		table.insert(lamps, part)
+	end
+	local function foe(): any
+		local id = player:GetAttribute(Rules.Foe)
+		return if camera and camera.State and type(id) == "number" then camera.State:Get(id) else nil
+	end
+	local function sword(shown: boolean)
+		local arms = player.Character and player.Character:FindFirstChild("ArsenalWeapon")
+		if not arms then return end
+		for _, part in arms:GetDescendants() do
+			if part:IsA("BasePart") then part.LocalTransparencyModifier = if shown then 0 else 1 end
+		end
+	end
+	-- The fall: each body plays a live Death clip (Rules.FallClips) and holds its last frame, limp through the lift.
+	local held: { AnimationTrack } = {}
+	local holding: RBXScriptConnection? = nil
+	local function slump(model: Model?, who: string)
+		local set = Catalog.Characters[Rules.FallClips[who]]
+		local id = set and set.Death and set.Death.Custom
+		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		if type(id) ~= "string" or not animator then return end
+		local clip = Instance.new("Animation")
+		clip.AnimationId = id
+		local track = animator:LoadAnimation(clip)
+		track.Priority, track.Looped = Enum.AnimationPriority.Action4, false
+		track:Play(0.2)
+		table.insert(held, track)
+		holding = holding or RunService.Heartbeat:Connect(function()
+			for _, t in held do
+				-- pinned just short of the end, so the track never finishes and fades (speed stays FighterAnimations' to own)
+				if t.Length > 0 and t.TimePosition >= t.Length - 0.12 then t.TimePosition = t.Length - 0.04 end
+			end
+		end)
+	end
+	local function unthread()
+		if thread and thread.Parent then thread.Parent:Destroy() end
+		thread = nil
+		dark()
+		if holding then holding:Disconnect(); holding = nil end
+		for _, t in held do t:Stop(0) end -- under the white veil: no get-up clip exists yet
+		table.clear(held)
+		sword(true)
 	end
 	-- The duel uses the game's own lock-on on the Warden (Rules.Foe), released when he falls.
+	-- The lock-on's own shoulder is widened while locked, so the Warden shows past the player; the side the player picked stays.
 	local locked: number? = nil -- remembered: a skip clears the attribute before the wake arrives
 	local function lockFoe(on: boolean)
 		if not camera then return end
-		local foe = player:GetAttribute(Rules.Foe)
-		if on and type(foe) == "number" then
-			locked = foe
-			camera:SetLock(foe)
+		local id = player:GetAttribute(Rules.Foe)
+		if on and type(id) == "number" then
+			locked = id
+			camera:SetLock(id)
+			camera.Shoulder = Rules.DuelShoulder * math.sign(camera.Shoulder)
 		elseif not on and locked then
 			if camera.Locked == locked then camera:SetLock(nil) end
+			camera.Shoulder = math.sign(camera.Shoulder)
 			locked = nil
 		end
 	end
@@ -150,27 +194,26 @@ function Controller.Start(ui: any, camera: any?)
 		top.CFrame = root.CFrame + Vector3.new(0, 90, 0)
 		top.Parent = Workspace
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Parent, a1.Parent = root, top
-		local core, glow, haze = Instance.new("Beam"), Instance.new("Beam"), Instance.new("Beam")
-		for _, beam in { core, glow, haze } do
+		local chest = player.Character and (player.Character:FindFirstChild("UpperTorso") or player.Character:FindFirstChild("Torso"))
+		a0.Parent, a1.Parent = if chest and chest:IsA("BasePart") then chest else root, top
+		local core, glow = Instance.new("Beam"), Instance.new("Beam")
+		for _, beam in { core, glow } do
 			beam.Attachment0, beam.Attachment1, beam.Color, beam.FaceCamera, beam.Segments = a0, a1, ColorSequence.new(Fate.Color), true, 24
 			beam.Parent = top
 		end
-		core.Width0, core.Width1 = Fate.Width * 1.6, Fate.Width
-		core.LightEmission, core.LightInfluence, core.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness * 1.5
-		-- The glow: two wider, fainter layers make a soft falloff (a flat Beam has no texture to fade its edge).
-		glow.Width0, glow.Width1, glow.LightEmission, glow.LightInfluence = 0.3, 0.16, 1, 0
-		haze.Width0, haze.Width1, haze.LightEmission, haze.LightInfluence = 0.75, 0.35, 1, 0
+		-- the road thread's own width and light, with one faint wider layer for a soft glow
+		core.Width0, core.Width1 = Fate.Width, Fate.Width
+		core.LightEmission, core.LightInfluence, core.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness
+		glow.Width0, glow.Width1, glow.LightEmission, glow.LightInfluence = Fate.Width * 2.5, Fate.Width * 2, 1, 0
 		local start = os.clock()
 		local sway = RunService.Heartbeat:Connect(function()
 			local t = os.clock() - start
 			local slack = 0.3 + 6 * (1 - math.clamp(t / 1.6, 0, 1)) ^ 2 -- taut by 1.6 s, a breath of sway left
 			local bow = slack * math.sin(t * 1.7)
 			local shown = math.clamp(t / 0.7, 0, 1)
-			for _, beam in { core, glow, haze } do beam.CurveSize0, beam.CurveSize1 = bow, -bow end
-			core.Transparency = NumberSequence.new(1 - 0.95 * shown, 1 - 0.5 * shown)
-			glow.Transparency = NumberSequence.new(1 - 0.16 * shown, 1 - 0.08 * shown)
-			haze.Transparency = NumberSequence.new(1 - 0.06 * shown, 1 - 0.03 * shown)
+			for _, beam in { core, glow } do beam.CurveSize0, beam.CurveSize1 = bow, -bow end
+			core.Transparency = NumberSequence.new(1 - 0.8 * shown, 1 - 0.5 * shown)
+			glow.Transparency = NumberSequence.new(1 - 0.12 * shown, 1 - 0.06 * shown)
 		end)
 		top.Destroying:Connect(function() sway:Disconnect(); a0:Destroy() end)
 		thread = core
@@ -185,6 +228,10 @@ function Controller.Start(ui: any, camera: any?)
 		ui.OpeningDuel = beat == "Duel" -- the fight's HUD only: no compass, guidance or world objective until the wake
 		skip.Visible = beat ~= nil and beat ~= "Wake" -- nothing left to skip once the wake begins, nor in the fade out
 		if beat == "Cutscene" then
+			local warden, root = foe(), body()
+			if warden and warden.Root and root then -- his key light, from the player's side, so the robes read out of the shade
+				lantern(warden.Root.Position + (root.Position - warden.Root.Position).Unit * 4 + Vector3.new(0, 3.5, 0), 2.2, 16)
+			end
 			film("Warden", Rules.Cutscene * 0.5)
 			letterbox(true, 0.8)
 			say(Rules.Lines.Cutscene[1], Rules.Cutscene * 0.45)
@@ -192,6 +239,7 @@ function Controller.Start(ui: any, camera: any?)
 				if player:GetAttribute(Rules.Beat) == "Cutscene" then film("Pair", Rules.Cutscene * 0.5); say(Rules.Lines.Cutscene[2], Rules.Cutscene * 0.4) end
 			end)
 		elseif beat == "Duel" then
+			dark()
 			cut()
 			face()
 			lockFoe(true)
@@ -200,12 +248,19 @@ function Controller.Start(ui: any, camera: any?)
 		elseif beat == "Fall" then
 			lockFoe(false)
 			film("Fall", Rules.Fall)
-			lantern()
+			local root, warden = body(), foe()
+			if root then
+				local look = root.CFrame.LookVector
+				lantern(root.Position + Vector3.new(look.Z, 0, -look.X) * 7 + look * 3 + Vector3.new(0, 4, 0), 2.5, 22)
+			end
+			slump(player.Character, "Player")
+			slump(warden and warden.Model, "Warden")
 			letterbox(true, 0.6)
 			fadeTo(Color3.new(0, 0, 0), 0.45, Rules.Fall * 0.6) -- dusk, not black: the lantern keeps both bodies legible
 			say(Rules.Lines.Fall)
 		elseif beat == "Thread" then
 			film("Thread", Rules.Thread)
+			sword(false) -- out of the hand: the body hangs limp from the thread
 			rise()
 			fadeTo(Color3.new(0, 0, 0), 0.55, 0.8)
 			say(Rules.Lines.Thread)

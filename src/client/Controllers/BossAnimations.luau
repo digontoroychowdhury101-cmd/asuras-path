@@ -189,8 +189,7 @@ local function syncGait(model: Model, state: string?)
 	local clock = os.clock()
 	local _, yaw = root.CFrame:ToOrientation()
 	-- measured over a window, not a frame: replicated positions arrive in steps (GaitVelocity); over the limit is a teleport
-	GaitVelocity.step(gait, clock, root.Position, yaw, if flying then flying.MaxSpeed else 60,
-		if flying then nil else root.AssemblyLinearVelocity)
+	GaitVelocity.step(gait, clock, root.Position, yaw, if flying then flying.MaxSpeed else 60)
 	local entry = playing[model]
 	-- a flying look's light-hit flinch keys only his chest, neck and tail, so its beat runs on underneath and recovers rather
 	-- than restarting (wyrm_clips.py c_hit); every other reaction or attack owns the whole body
@@ -243,6 +242,7 @@ local function syncGait(model: Model, state: string?)
 		-- a change between beating clips keeps the stroke where it is (BossFlight.Beating)
 		local carry = if flying and gait.Track and gait.Action and Flight.Beating[gait.Action] and Flight.Beating[action :: string]
 			then gait.Track.TimePosition % flying.Beat else nil
+		local fromStand = gait.Track == nil
 		stopGait(gait)
 		local animator = humanoid:FindFirstChildOfClass("Animator")
 		if not resolved or not id or not animator then
@@ -258,6 +258,8 @@ local function syncGait(model: Model, state: string?)
 		track.Looped = if flying then action ~= "Takeoff" and action ~= "Land" else resolved.Looped
 		track:Play(0.2, 1, rate * PlaybackScale.of(model, clock))
 		if carry then track.TimePosition = carry end
+		-- from a stand, where the planted paws match the idle stance, so the blend from idle moves them least
+		if not carry and fromStand and Rules.GaitStart[resolved.Key] then track.TimePosition = Rules.GaitStart[resolved.Key] end
 		gait.Track, gait.Id, gait.Action, gait.Rate = track, id, action, rate
 		return
 	end

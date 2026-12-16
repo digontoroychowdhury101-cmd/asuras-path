@@ -1,0 +1,34 @@
+{
+ "AsuraWeapon/SeventhClapper": {
+  "approval": "creator 'Yes, upload' (15 Dec) to 'Upload the Seventh Clapper maul (1 model, 3 images)?', relayed by the orchestrator",
+  "assetId": "104855217970778",
+  "bytes": 14135744,
+  "displayName": "AsuraWeapon_SeventhClapper",
+  "error": null,
+  "file": "assets/source/signature/SeventhClapper/upload/SeventhClapper.glb",
+  "moderation": "Approved",
+  "operationId": "61d0ace2-7a5e-458b-865f-c59a2b41592a",
+  "parts": {
+   "Bell": "rbxassetid://72906979804154",
+   "Chain": "rbxassetid://125757063539952",
+   "Crown": "rbxassetid://91552975936991",
+   "Haft": "rbxassetid://74958852974827",
+   "Head": "rbxassetid://100095622436322",
+   "Pommel": "rbxassetid://81227130583921",
+   "Runes": "rbxassetid://124288473547320"
+  },
+  "placeModel": "ServerStorage.AsuraAssets.AsuraWeapon_SeventhClapper (pivot at the haft centre, reach -Z, anchored MeshParts + SurfaceAppearance)",
+  "sameAs": {
+   "file": "assets/source/signature/SeventhClapper/SeventhClapper.glb (round 5b, commits 4470b6f7 / 752e0867)",
+   "note": "tools/assets/glb_dedupe_images.py stores each map once (Blender embedded every map twice); accessor bytes, nodes and materials identical, each texture resolves to the same image bytes (sha256 Color 1db119fc615b, MetalRough 2fb5c27ff7f3, Normal 9e003e7fce36 = Maps/*.png)"
+  },
+  "sha256": "6833f55e3a37d2dd4dc9a2ce41358e9647cc857c46be3c476e529b7fffdb7115",
+  "surfaceAppearance": {
+   "ColorMap": "rbxassetid://104467320528339",
+   "MetalnessMap": "rbxassetid://131806664472564",
+   "NormalMap": "rbxassetid://133983183288457",
+   "RoughnessMap": "rbxassetid://107698237991867"
+  },
+  "uploaded": "2026-12-16"
+ }
+}

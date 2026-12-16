@@ -79,7 +79,9 @@ end
 -- a 100-stud wave, banks rolling to 3.7); nothing outside 680 studs of the Gateway moves; +64.6 on the sum.
 -- Re-baselined forest-look sunken lane (15 Dec): Overworld.Lanes cuts the Hermit Hut road at s 300-650 out of Bell Terrace and raises
 -- its banks and knolls; the ground moves only within x -3495..-3055, z -2547..-2083 (up to 32.1 studs on the knolls); +2427.1 on the sum.
-check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179252603.6322) < 1e-8 * 179252603.6322)
+-- 16 Dec 2026 (stage 3): sunken lanes from Gateway Glade add 932.4 to the sum. On a one-stud grid Bell Terrace
+-- moves x -2865..-2678, z -2041..-1827 (up to 22.6 studs), River Ravine x -2666..-2384, z -2037..-1759 (22.1).
+check("terrain outside the Vesperhold weight is unchanged", math.abs(sum - 179253536.0632) < 1e-8 * 179253536.0632)
 local T = L.Tiers
 local lowest = 0
 for i = 1, 17 do lowest = math.min(lowest, ground((i - 9) * T.T0.Bay, T.T0.FrontZ)) end

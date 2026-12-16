@@ -225,32 +225,5 @@ for _, c in { { 0, 0.4 }, { 0.11, 0.5 } } do
 		at ~= nil and at <= c[2])
 end
 
--- 9. Start-up with the replicated velocity as a hint (a Humanoid walk): stood 1 s, then 18 studs/s along +X from t = 1,
--- positions every 0.11 s. The hint seeds the estimate on the first frame that moves; a zero hint (anchored, CFramed) and a
--- hint while already moving change nothing.
-do
-	local function startAt(hintOf)
-		local state, t, arrival, seen = { Velocity = Vector3.zero }, 0, 0, Vector3.zero
-		local reached
-		while t <= 2.5 do
-			if t >= arrival then seen = Vector3.new(18 * math.max(arrival - 1, 0), 0, 0); arrival += 0.11 end
-			Gait.step(state, t, seen, 0, 60, hintOf(t))
-			if not reached and t > 1 and state.Velocity.Magnitude >= 0.9 * 18 then reached = t end
-			t += 1 / 60
-		end
-		return reached, state.Velocity.Magnitude
-	end
-	local hinted, endSpeed = startAt(function(t) return if t >= 1 then Vector3.new(18, -3, 0) else Vector3.zero end)
-	local zero = startAt(function() return Vector3.zero end)
-	local plain = startAt(function() return nil end)
-	print(string.format("start-up to 90%% of 18: hinted %s, zero hint %s, no hint %s", tostring(hinted), tostring(zero), tostring(plain)))
-	check("a hint from a stand reaches 90% on the first arrival after the start (within 0.12 s)", hinted ~= nil and hinted <= 1.12)
-	check("the hinted estimate settles within 10% of 18", math.abs(endSpeed - 18) <= 1.8)
-	check("a zero hint behaves as no hint", zero == plain)
-	local moving = { Velocity = Vector3.new(9, 0, 0), Last = Vector3.zero, At = 0, Yaw = 0, Prev = Vector3.zero, PrevYaw = 0, MovedAt = 0 }
-	Gait.step(moving, 0.05, Vector3.new(0.5, 0, 0), 0, 60, Vector3.new(30, 0, 0))
-	check("a hint while already moving does not replace the estimate", moving.Velocity.X == 9)
-end
-
 print(string.format("gait velocity: %d passed, %d failed", passed, failed))
 if failed > 0 then process.exit(1) end

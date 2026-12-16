@@ -29,11 +29,11 @@
       "uploaded": "2026-12-13"
     },
     "Aq_Branch_ChannelWall": {
-      "assetId": "rbxassetid://125915997991599",
+      "assetId": "rbxassetid://71889786748977",
       "moderationState": "Approved",
-      "operationId": "69e8f2ce-81de-4745-b51e-fd3f42486a12",
+      "operationId": "b5744e0a-df02-40c0-b462-1605bbab047e",
       "source": "assets/source/overworld/upload/aqueduct/Aq_Branch_ChannelWall.glb",
-      "uploaded": "2026-12-13"
+      "uploaded": "2026-12-16"
     },
     "Aq_Branch_DeckRun": {
       "assetId": "rbxassetid://137394870254429",
@@ -41,6 +41,13 @@
       "operationId": "f3b1d600-e966-4e04-8174-85d18f46d555",
       "source": "assets/source/overworld/upload/aqueduct/Aq_Branch_DeckRun.glb",
       "uploaded": "2026-12-13"
+    },
+    "Aq_Branch_DeckRun_Arch": {
+      "assetId": "rbxassetid://139103255933110",
+      "moderationState": "Approved",
+      "operationId": "798a0b40-baa4-4a67-a1f6-8f4f3f0ac3ed",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Branch_DeckRun_Arch.glb",
+      "uploaded": "2026-12-16"
     },
     "Aq_Branch_PierFoot": {
       "assetId": "rbxassetid://106733366098023",
@@ -62,6 +69,41 @@
       "operationId": "05bf08bc-38e3-4d88-9800-f61575717836",
       "source": "assets/source/overworld/upload/aqueduct/Aq_Branch_Stump.glb",
       "uploaded": "2026-12-13"
+    },
+    "Aq_Hero_BankTower": {
+      "assetId": "rbxassetid://104679907906625",
+      "moderationState": "Approved",
+      "operationId": "8fa57955-e4a1-473a-8f6d-02bdd513ffde",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Hero_BankTower.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Hero_Castellum": {
+      "assetId": "rbxassetid://125792798558169",
+      "moderationState": "Approved",
+      "operationId": "ff4ac5fd-97bd-44b9-b768-60927d8e0820",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Hero_Castellum.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Hero_KnollTower": {
+      "assetId": "rbxassetid://111791820672836",
+      "moderationState": "Approved",
+      "operationId": "5bae7055-c28a-4f7a-afe5-f417c23caec7",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Hero_KnollTower.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Hero_RimTower": {
+      "assetId": "rbxassetid://125916551428767",
+      "moderationState": "Approved",
+      "operationId": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Hero_RimTower.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Hero_TheFall": {
+      "assetId": "rbxassetid://124936141316318",
+      "moderationState": "Approved",
+      "operationId": "0c2a4faa-e74f-4705-8f28-aa0f5d4fd467",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Hero_TheFall.glb",
+      "uploaded": "2026-12-16"
     },
     "Aq_Main_BayTop_A": {
       "assetId": "rbxassetid://108065377762728",
@@ -140,12 +182,54 @@
       "source": "assets/source/overworld/upload/aqueduct/Aq_Main_PierStump.glb",
       "uploaded": "2026-12-13"
     },
+    "Aq_PassFootArch": {
+      "assetId": "rbxassetid://81663717980398",
+      "moderationState": "Approved",
+      "operationId": "af506c02-9955-4722-87cb-dbb040d20311",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_PassFootArch.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_RoadArch_Rim": {
+      "assetId": "rbxassetid://93151454705678",
+      "moderationState": "Approved",
+      "operationId": "0ea85f80-e365-4302-848a-bc5eae9de4a1",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_RoadArch_Rim.glb",
+      "uploaded": "2026-12-16"
+    },
     "Aq_Ruin_FallenDeck": {
       "assetId": "rbxassetid://117988016786967",
       "moderationState": "Approved",
       "operationId": "7ab37b9f-2fc8-41e0-bb45-f37386366bb4",
       "source": "assets/source/overworld/upload/aqueduct/Aq_Ruin_FallenDeck.glb",
       "uploaded": "2026-12-13"
+    },
+    "Aq_Stop_DivideHouse": {
+      "assetId": "rbxassetid://87230413048436",
+      "moderationState": "Approved",
+      "operationId": "e0e9498e-c865-45c7-a1d1-f483b87e4baa",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Stop_DivideHouse.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Stop_GallerySpring_E2": {
+      "assetId": "rbxassetid://138061574432670",
+      "moderationState": "Approved",
+      "operationId": "67b883ad-5151-4033-95d1-f94f8adccd54",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Stop_GallerySpring_E2.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Stop_KilnTank": {
+      "assetId": "rbxassetid://115302219837105",
+      "moderationState": "Approved",
+      "operationId": "5934de9c-2607-4e6f-9828-e381b80d3ddc",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Stop_KilnTank.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Aq_Stop_SpringHouse_E1": {
+      "assetId": "rbxassetid://131697087533115",
+      "moderationState": "Approved",
+      "operationId": "4b1ffb1b-c540-4917-a048-026567b4aa4f",
+      "source": "assets/source/overworld/upload/aqueduct/Aq_Stop_SpringHouse_E1.glb",
+      "uploaded": "2026-12-16"
     },
     "Aq_Tower_Shaft_16": {
       "assetId": "rbxassetid://102824449372528",
@@ -188,6 +272,20 @@
       "operationId": "510eb62b-33d8-4a1a-8901-d4ed38a62d35",
       "source": "assets/source/overworld/upload/aqueduct/Aq_Tower_Top_22_Inlet.glb",
       "uploaded": "2026-12-13"
+    },
+    "Fort_TollGate_A4": {
+      "assetId": "rbxassetid://129669429401447",
+      "moderationState": "Approved",
+      "operationId": "c7b84251-fd10-498f-8618-8521e308b194",
+      "source": "assets/source/overworld/upload/aqueduct/Fort_TollGate_A4.glb",
+      "uploaded": "2026-12-16"
+    },
+    "Shrine_NorthRim_B1": {
+      "assetId": "rbxassetid://114229671084786",
+      "moderationState": "Approved",
+      "operationId": "0f85efd9-59e8-45df-817e-94edb3b7079d",
+      "source": "assets/source/overworld/upload/aqueduct/Shrine_NorthRim_B1.glb",
+      "uploaded": "2026-12-16"
     }
   },
   "note": "Real IDs only. modelAssets = Assets API Model id (LoadAsset target). pieces = sub-mesh MeshId/maps and foot-centre center read from a verified LoadAsset (tools/assets/registry_readback.py region).",
@@ -351,34 +449,49 @@
       }
     },
     "Aq_Branch_ChannelWall": {
+      "Aq_Branch_ChannelWall__Buttress": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://72367138190496",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          -0.01,
+          7.68,
+          0
+        ],
+        "operations": {
+          "Asset": "b5744e0a-df02-40c0-b462-1605bbab047e"
+        }
+      },
       "Aq_Branch_ChannelWall__Deck": {
         "ColorMap": "rbxassetid://91480384655451",
-        "MeshId": "rbxassetid://136767039486293",
+        "MeshId": "rbxassetid://93472378535350",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.01,
+          19.27,
+          0
+        ],
+        "operations": {
+          "Asset": "b5744e0a-df02-40c0-b462-1605bbab047e"
+        }
+      },
+      "Aq_Branch_ChannelWall__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://81181146819842",
         "MetalnessMap": "rbxassetid://81553928851811",
         "NormalMap": "rbxassetid://86096385599048",
         "RoughnessMap": "rbxassetid://93549129312270",
         "center": [
           0.01,
-          19.27,
-          -0.04
-        ],
-        "operations": {
-          "Asset": "69e8f2ce-81de-4745-b51e-fd3f42486a12"
-        }
-      },
-      "Aq_Branch_ChannelWall__Piers": {
-        "ColorMap": "rbxassetid://91480384655451",
-        "MeshId": "rbxassetid://134111593685824",
-        "MetalnessMap": "rbxassetid://81553928851811",
-        "NormalMap": "rbxassetid://86096385599048",
-        "RoughnessMap": "rbxassetid://93549129312270",
-        "center": [
-          0,
           7,
-          0
+          0.01
         ],
         "operations": {
-          "Asset": "69e8f2ce-81de-4745-b51e-fd3f42486a12"
+          "Asset": "b5744e0a-df02-40c0-b462-1605bbab047e"
         }
       }
     },
@@ -411,6 +524,53 @@
         ],
         "operations": {
           "Asset": "f3b1d600-e966-4e04-8174-85d18f46d555"
+        }
+      }
+    },
+    "Aq_Branch_DeckRun_Arch": {
+      "Aq_Branch_DeckRun_Arch__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://132512211549420",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0.01,
+          3.93,
+          -0.02
+        ],
+        "operations": {
+          "Asset": "798a0b40-baa4-4a67-a1f6-8f4f3f0ac3ed"
+        }
+      },
+      "Aq_Branch_DeckRun_Arch__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://125602290769985",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.01,
+          13.22,
+          0
+        ],
+        "operations": {
+          "Asset": "798a0b40-baa4-4a67-a1f6-8f4f3f0ac3ed"
+        }
+      },
+      "Aq_Branch_DeckRun_Arch__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://128983469819905",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.01,
+          3.96,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "798a0b40-baa4-4a67-a1f6-8f4f3f0ac3ed"
         }
       }
     },
@@ -462,6 +622,346 @@
         ],
         "operations": {
           "Asset": "05bf08bc-38e3-4d88-9800-f61575717836"
+        }
+      }
+    },
+    "Aq_Hero_BankTower": {
+      "Aq_Hero_BankTower__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://71089386487419",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          8,
+          84.64,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "8fa57955-e4a1-473a-8f6d-02bdd513ffde"
+        }
+      },
+      "Aq_Hero_BankTower__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://129155023802748",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          7.98,
+          130.8,
+          0
+        ],
+        "operations": {
+          "Asset": "8fa57955-e4a1-473a-8f6d-02bdd513ffde"
+        }
+      },
+      "Aq_Hero_BankTower__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://131603381892484",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.5,
+          63.9,
+          -0.01
+        ],
+        "operations": {
+          "Asset": "8fa57955-e4a1-473a-8f6d-02bdd513ffde"
+        }
+      }
+    },
+    "Aq_Hero_Castellum": {
+      "Aq_Hero_Castellum__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://87515319039305",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          56.18,
+          52.85,
+          8.47
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      },
+      "Aq_Hero_Castellum__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://96434583675308",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          70.45,
+          90.4,
+          8.46
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      },
+      "Aq_Hero_Castellum__Outfall": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://117591357386342",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          36.43,
+          26,
+          8.47
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      },
+      "Aq_Hero_Castellum__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://112093041880246",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          70.43,
+          43.7,
+          8.47
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      },
+      "Aq_Hero_Castellum__Stump1": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://71241549562027",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -9.57,
+          31.97,
+          -5.53
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      },
+      "Aq_Hero_Castellum__Stump2": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://78953823299774",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -81.57,
+          22.96,
+          -17.53
+        ],
+        "operations": {
+          "Asset": "ff4ac5fd-97bd-44b9-b768-60927d8e0820"
+        }
+      }
+    },
+    "Aq_Hero_KnollTower": {
+      "Aq_Hero_KnollTower__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://92964620343182",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0.02,
+          45.94,
+          -1.02
+        ],
+        "operations": {
+          "Asset": "5bae7055-c28a-4f7a-afe5-f417c23caec7"
+        }
+      },
+      "Aq_Hero_KnollTower__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://85281575396149",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          90.8,
+          8.09
+        ],
+        "operations": {
+          "Asset": "5bae7055-c28a-4f7a-afe5-f417c23caec7"
+        }
+      },
+      "Aq_Hero_KnollTower__LeanTo": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://102191313467127",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.02,
+          22.97,
+          -15.9
+        ],
+        "operations": {
+          "Asset": "5bae7055-c28a-4f7a-afe5-f417c23caec7"
+        }
+      },
+      "Aq_Hero_KnollTower__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://94281754145446",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.02,
+          43.9,
+          8.1
+        ],
+        "operations": {
+          "Asset": "5bae7055-c28a-4f7a-afe5-f417c23caec7"
+        }
+      }
+    },
+    "Aq_Hero_RimTower": {
+      "Aq_Hero_RimTower__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://106986470928784",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          70.96,
+          52.75,
+          0
+        ],
+        "operations": {
+          "Asset": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71"
+        }
+      },
+      "Aq_Hero_RimTower__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://139577955548530",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          70.97,
+          75.6,
+          0
+        ],
+        "operations": {
+          "Asset": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71"
+        }
+      },
+      "Aq_Hero_RimTower__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://97399958910782",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          70.96,
+          36.3,
+          0
+        ],
+        "operations": {
+          "Asset": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71"
+        }
+      },
+      "Aq_Hero_RimTower__Stump1": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://133102559256932",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -4.04,
+          20.07,
+          0
+        ],
+        "operations": {
+          "Asset": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71"
+        }
+      },
+      "Aq_Hero_RimTower__Stump2": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://99043622518711",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -79.04,
+          24.82,
+          0
+        ],
+        "operations": {
+          "Asset": "8a24d02d-ce4a-4d96-86a2-92a71a6ffd71"
+        }
+      }
+    },
+    "Aq_Hero_TheFall": {
+      "Aq_Hero_TheFall__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://70424886429601",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          -0.5,
+          53.12,
+          0
+        ],
+        "operations": {
+          "Asset": "0c2a4faa-e74f-4705-8f28-aa0f5d4fd467"
+        }
+      },
+      "Aq_Hero_TheFall__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://107343888649226",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          39.86,
+          108.6,
+          0
+        ],
+        "operations": {
+          "Asset": "0c2a4faa-e74f-4705-8f28-aa0f5d4fd467"
+        }
+      },
+      "Aq_Hero_TheFall__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://73994958998791",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          39.8,
+          52.8,
+          0
+        ],
+        "operations": {
+          "Asset": "0c2a4faa-e74f-4705-8f28-aa0f5d4fd467"
+        }
+      },
+      "Aq_Hero_TheFall__Steps": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://98552176624700",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -15.2,
+          43.37,
+          0
+        ],
+        "operations": {
+          "Asset": "0c2a4faa-e74f-4705-8f28-aa0f5d4fd467"
         }
       }
     },
@@ -772,6 +1272,130 @@
         }
       }
     },
+    "Aq_PassFootArch": {
+      "Aq_PassFootArch__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://121042034972024",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          34.21,
+          0
+        ],
+        "operations": {
+          "Asset": "af506c02-9955-4722-87cb-dbb040d20311"
+        }
+      },
+      "Aq_PassFootArch__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://72544941926571",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.01,
+          58.21,
+          0
+        ],
+        "operations": {
+          "Asset": "af506c02-9955-4722-87cb-dbb040d20311"
+        }
+      },
+      "Aq_PassFootArch__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://130745112966988",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          24.11,
+          0
+        ],
+        "operations": {
+          "Asset": "af506c02-9955-4722-87cb-dbb040d20311"
+        }
+      }
+    },
+    "Aq_RoadArch_Rim": {
+      "Aq_RoadArch_Rim__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://82128939688759",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          79.75,
+          0
+        ],
+        "operations": {
+          "Asset": "0ea85f80-e365-4302-848a-bc5eae9de4a1"
+        }
+      },
+      "Aq_RoadArch_Rim__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://104843178064752",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          106.34,
+          0
+        ],
+        "operations": {
+          "Asset": "0ea85f80-e365-4302-848a-bc5eae9de4a1"
+        }
+      },
+      "Aq_RoadArch_Rim__PierE": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://84031337919212",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -34,
+          50.01,
+          0
+        ],
+        "operations": {
+          "Asset": "0ea85f80-e365-4302-848a-bc5eae9de4a1"
+        }
+      },
+      "Aq_RoadArch_Rim__PierW": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://114130343043020",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          34,
+          50.01,
+          0
+        ],
+        "operations": {
+          "Asset": "0ea85f80-e365-4302-848a-bc5eae9de4a1"
+        }
+      },
+      "Aq_RoadArch_Rim__Spandrel": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://127635642679623",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          82.28,
+          0
+        ],
+        "operations": {
+          "Asset": "0ea85f80-e365-4302-848a-bc5eae9de4a1"
+        }
+      }
+    },
     "Aq_Ruin_FallenDeck": {
       "Aq_Ruin_FallenDeck__Deck": {
         "ColorMap": "rbxassetid://91480384655451",
@@ -801,6 +1425,209 @@
         ],
         "operations": {
           "Asset": "7ab37b9f-2fc8-41e0-bb45-f37386366bb4"
+        }
+      }
+    },
+    "Aq_Stop_DivideHouse": {
+      "Aq_Stop_DivideHouse__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://88168056183723",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          31.4,
+          0
+        ],
+        "operations": {
+          "Asset": "e0e9498e-c865-45c7-a1d1-f483b87e4baa"
+        }
+      },
+      "Aq_Stop_DivideHouse__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://132868677120975",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.04,
+          43.55,
+          0
+        ],
+        "operations": {
+          "Asset": "e0e9498e-c865-45c7-a1d1-f483b87e4baa"
+        }
+      },
+      "Aq_Stop_DivideHouse__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://97945973117340",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          27.5,
+          0
+        ],
+        "operations": {
+          "Asset": "e0e9498e-c865-45c7-a1d1-f483b87e4baa"
+        }
+      }
+    },
+    "Aq_Stop_GallerySpring_E2": {
+      "Aq_Stop_GallerySpring_E2__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://110859536035845",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          -1.25,
+          40.15,
+          -4.4
+        ],
+        "operations": {
+          "Asset": "67b883ad-5151-4033-95d1-f94f8adccd54"
+        }
+      },
+      "Aq_Stop_GallerySpring_E2__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://91621035988079",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.25,
+          56,
+          0
+        ],
+        "operations": {
+          "Asset": "67b883ad-5151-4033-95d1-f94f8adccd54"
+        }
+      },
+      "Aq_Stop_GallerySpring_E2__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://119466222537218",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          11.45,
+          23,
+          0
+        ],
+        "operations": {
+          "Asset": "67b883ad-5151-4033-95d1-f94f8adccd54"
+        }
+      },
+      "Aq_Stop_GallerySpring_E2__Tower": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://77145320128227",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -15.55,
+          34,
+          0
+        ],
+        "operations": {
+          "Asset": "67b883ad-5151-4033-95d1-f94f8adccd54"
+        }
+      }
+    },
+    "Aq_Stop_KilnTank": {
+      "Aq_Stop_KilnTank__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://115689672693483",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          42.85,
+          0
+        ],
+        "operations": {
+          "Asset": "5934de9c-2607-4e6f-9828-e381b80d3ddc"
+        }
+      },
+      "Aq_Stop_KilnTank__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://126211068334240",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0.18,
+          52.4,
+          0
+        ],
+        "operations": {
+          "Asset": "5934de9c-2607-4e6f-9828-e381b80d3ddc"
+        }
+      },
+      "Aq_Stop_KilnTank__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://73526225192786",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          38.8,
+          0
+        ],
+        "operations": {
+          "Asset": "5934de9c-2607-4e6f-9828-e381b80d3ddc"
+        }
+      }
+    },
+    "Aq_Stop_SpringHouse_E1": {
+      "Aq_Stop_SpringHouse_E1__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://71285280969656",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0.5,
+          21.3,
+          0
+        ],
+        "operations": {
+          "Asset": "4b1ffb1b-c540-4917-a048-026567b4aa4f"
+        }
+      },
+      "Aq_Stop_SpringHouse_E1__Deck": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://100614763426222",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -7.99,
+          16.1,
+          0
+        ],
+        "operations": {
+          "Asset": "4b1ffb1b-c540-4917-a048-026567b4aa4f"
+        }
+      },
+      "Aq_Stop_SpringHouse_E1__Piers": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://124733703078056",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -0.09,
+          16.98,
+          0
+        ],
+        "operations": {
+          "Asset": "4b1ffb1b-c540-4917-a048-026567b4aa4f"
         }
       }
     },
@@ -948,6 +1775,310 @@
         ],
         "operations": {
           "Asset": "510eb62b-33d8-4a1a-8901-d4ed38a62d35"
+        }
+      }
+    },
+    "Fort_TollGate_A4": {
+      "Fort_TollGate_A4__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://98162087874773",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          -10.45,
+          52.53,
+          -10.24
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__Gate": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://115350150801385",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -10.45,
+          51.47,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__Rubble": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://102560650493574",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          25.24,
+          -9.48
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__Timber": {
+        "ColorMap": "rbxassetid://78839463221136",
+        "MeshId": "rbxassetid://77604503418343",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          -20.06,
+          50.76,
+          -6.65
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__TowerE": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://72288442854372",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -34.45,
+          43.51,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__TowerW": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://94133063405565",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          13.55,
+          35.64,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__TowerWTop": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://92447697657820",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          13.55,
+          74.75,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__WallE": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://120052245777979",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          -74.45,
+          43.72,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__WallW": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://90648743779941",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          45.55,
+          27.69,
+          15.31
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      },
+      "Fort_TollGate_A4__WallWEnd": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://133389435934340",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          87.54,
+          13.52,
+          3.51
+        ],
+        "operations": {
+          "Asset": "c7b84251-fd10-498f-8618-8521e308b194"
+        }
+      }
+    },
+    "Shrine_NorthRim_B1": {
+      "Shrine_NorthRim_B1__Arches": {
+        "ColorMap": "rbxassetid://131850201092070",
+        "MeshId": "rbxassetid://83283749951942",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://137717955312064",
+        "RoughnessMap": "rbxassetid://126761277000373",
+        "center": [
+          0,
+          36.84,
+          -6.74
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Cap": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://87433203164765",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          1.8,
+          66.32,
+          -9.97
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Floor": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://115364593042216",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          2.6,
+          22.45,
+          -6.37
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Footing": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://134634053325988",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          0,
+          7.51,
+          1.51
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Gate": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://86316203748112",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          1.8,
+          27.5,
+          -27.45
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Glow": {
+        "ColorMap": "rbxassetid://93205476789310",
+        "MeshId": "rbxassetid://121082876630677",
+        "MetalnessMap": "rbxassetid://112249682778278",
+        "NormalMap": "rbxassetid://114041101617482",
+        "RoughnessMap": "rbxassetid://121476398534218",
+        "center": [
+          1.8,
+          58.85,
+          -9.97
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Posts": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://110860488299706",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          1.82,
+          23.36,
+          -30.97
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Terrace": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://136005708940150",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          1.8,
+          12.57,
+          4.06
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Timber": {
+        "ColorMap": "rbxassetid://78839463221136",
+        "MeshId": "rbxassetid://135934980564970",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://103885996342197",
+        "RoughnessMap": "rbxassetid://73980905761480",
+        "center": [
+          9,
+          27.51,
+          -9.97
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
+        }
+      },
+      "Shrine_NorthRim_B1__Tower": {
+        "ColorMap": "rbxassetid://91480384655451",
+        "MeshId": "rbxassetid://131880402492382",
+        "MetalnessMap": "rbxassetid://81553928851811",
+        "NormalMap": "rbxassetid://86096385599048",
+        "RoughnessMap": "rbxassetid://93549129312270",
+        "center": [
+          1.8,
+          36.29,
+          -9.97
+        ],
+        "operations": {
+          "Asset": "0f85efd9-59e8-45df-817e-94edb3b7079d"
         }
       }
     }

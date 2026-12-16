@@ -182,7 +182,10 @@ end
 -- Light shafts (forest-look, 15 Dec): faint sunlit beams down through the open canopy over a sunken lane's road, at the
 -- ShaftSpots WeatherController sets (and the sun direction, Sun); made while rates.Shafts is up and the sun stands above the trees, removed otherwise.
 -- Layers = { width share, alpha }: nested faint beams give a soft edge where one quad would draw a hard slab.
-Ambience.Shaft = table.freeze({ Height = 70, Top = 5, Foot = 12, Color = rgb(255, 236, 196), Layers = { { 0.35, 0.9 }, { 0.7, 0.94 }, { 1, 0.97 } } })
+-- Five faint layers (agy 16 Dec: three read as a hard-edged slab ending above the road); the light fades in out of the crowns and
+-- is spent before the ground, so no edge or cut-off shows.
+Ambience.Shaft = table.freeze({ Height = 70, Top = 6, Foot = 18, Color = rgb(255, 236, 196),
+	Layers = { { 0.2, 0.93 }, { 0.4, 0.95 }, { 0.6, 0.965 }, { 0.8, 0.975 }, { 1, 0.985 } } })
 local function shafts(self: any, level: number)
 	local sun = if level > 0.05 and #self.ShaftSpots > 0 then self.Sun else Vector3.zero -- WeatherController sets Sun (it owns Lighting)
 	if sun.Y <= 0.25 then
@@ -202,7 +205,7 @@ local function shafts(self: any, level: number)
 				beam.Name, beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = "AsuraLaneShaft", top, foot, true, 6
 				beam.Width0, beam.Width1 = S.Top * layer[1], S.Foot * layer[1]
 				beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, CS(S.Color)
-				beam.Transparency = NS({ NK(0, 1), NK(0.2, layer[2]), NK(0.75, layer[2]), NK(1, 1) }) -- out of the crowns, gone before the ground
+				beam.Transparency = NS({ NK(0, 1), NK(0.3, layer[2]), NK(0.45, layer[2]), NK(0.85, 1), NK(1, 1) }) -- out of the crowns, gone before the ground
 				beam.Parent = top
 				table.insert(self.Shafts, beam)
 			end

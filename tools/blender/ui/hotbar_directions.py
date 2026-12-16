@@ -264,7 +264,7 @@ def bronze_material():
     mottle = nt.nodes.new("ShaderNodeTexNoise")
     mottle.inputs["Scale"].default_value, mottle.inputs["Detail"].default_value = 0.12, 6
     dark = args.game  # game: oil-rubbed, about 28% darker, so the rail stops reading as tan clay (agy, 12 Dec)
-    base = mix_rgb(nt, mottle.outputs["Fac"], lin("#43331F" if dark else "#5E4930"), lin("#58432B" if dark else "#7A5F3E"))
+    base = mix_rgb(nt, mottle.outputs["Fac"], lin("#34271A" if dark else "#5E4930"), lin("#44331F" if dark else "#7A5F3E"))  # v2d: body ~22% darker again, so the gilt rim and caps carry the light (agy)
     toned = mix_rgb(nt, ao_node(nt, 2.5), lin("#0F0B07" if dark else "#1E1710"), base)
     worn = mix_rgb(nt, math_node(nt, "MULTIPLY", edge, 0.85, clamp=True), toned, lin("#7A6243" if dark else "#8C7451"))
     crest = math_node(nt, "MULTIPLY", math_node(nt, "SUBTRACT", math_node(nt, "MULTIPLY", edge, facing), 0.4 if dark else 0.55), 4.0, clamp=True)
@@ -424,15 +424,13 @@ def ruyi(cx, cz, r):
 def direction_a():
     B, S, L = "COL_DirA_Bar", "COL_DirA_Sel", "COL_DirA_Lock"
     box("SM_A_Rail", 24, 494, 4, 60, 0, 10, B, BRONZE, 0.6)
-    if args.game:  # v2 (12 Dec): cast relief bands replace the plain beads, cloud scroll above, key-fret below the sockets
+    if args.game:  # v2d (15 Dec): judged at 1x (~450 px wide): the cloud scroll and foot fret read as brown noise on a dark floor
         box("SM_A_BandTopGround", 24, 494, 56.4, 63.6, -0.6, 0.5, B, RECESS)
-        for z in (56.6, 63.4):
-            rod_x(f"SM_A_BandTopFillet{z:.0f}", 24, 494, z, -0.9, 0.75, B, BRONZE)
-        cloud_band("SM_A_Cloud", 26, 492, 60, 2.1, 1.9, -1.3, B, GILT, tube=0.6)  # gilt on the dark ground: the pattern has to survive 0.84 scale
+        rod_x("SM_A_BandTopFillet57", 24, 494, 56.6, -0.9, 0.75, B, BRONZE)
+        rod_x("SM_A_TopRim", 22, 496, 62.6, -1.6, 1.7, B, GILT)  # one bright gilt rim along the top: the silhouette edge on any floor
         box("SM_A_BandFootGround", 24, 494, -0.8, 7.8, -0.6, 0.5, B, RECESS)
-        for z in (-0.6, 7.6):
-            rod_x(f"SM_A_BandFootFillet{z:.0f}", 24, 494, z, -0.9, 0.75, B, BRONZE)
-        fret("SM_A_Fret", 25, 493, 0.7, B, GILT, s=0.6, y0=-1.8, y1=-0.4)
+        rod_x("SM_A_BandFootFillet8", 24, 494, 7.6, -0.9, 0.75, B, BRONZE)
+        rod_x("SM_A_FootRim", 22, 496, -0.4, -1.2, 1.1, B, GILT)  # a thinner gilt line closes the foot
     else:
         rod_x("SM_A_BeadTop", 24, 494, 61, -0.8, 2.2, B, BRONZE)
         rod_x("SM_A_BeadFoot", 24, 494, 3.2, -1.0, 2.6, B, BRONZE)
@@ -442,7 +440,7 @@ def direction_a():
         slab(f"SM_A_Well{i}", [octagon(x, CZ, 37, 37, 4.2)], -0.4, 0.2, B, WELL)
         for sx in (-1, 1):  # bosses on the top chamfers only, so the lip keeps one clear line below
             sphere(f"SM_A_Boss{i}{sx:+d}", (x + sx * 20.3, -3.0, CZ + 20.3), 2.3, (1, 0.7, 1), B, BRONZE)
-        w = (40 if KEYS[i] == "Shift" else 34) if args.game else (34 if KEYS[i] == "Shift" else 26)  # game v2: Shift was tight (agy)
+        w = (46 if KEYS[i] == "Shift" else 34) if args.game else (34 if KEYS[i] == "Shift" else 26)  # game v2d: Shift 46, its letters touched the bevel at 40 (agy)
         tz = -2.0 if args.game else -8.5  # game: notched into the foot bead (agy, round 1), so the bar hangs only 7 px
         slab(f"SM_A_Tab{i}", [hexlong(x, tz, w, 14)], -4.0 if args.game else -1.6, 1.0, B, BRONZE, 0.6)  # game: proud of the foot bead (its front is at -3.6)
         slab(f"SM_A_TabFace{i}", [hexlong(x, tz, w - 4.4, 10.4)], -4.6 if args.game else -2.2, -1.2, B, LACQ, 0.3)  # lacquer face, bone ink (agy and codex both asked for dark caps)
@@ -456,9 +454,6 @@ def direction_a():
         if not args.game:  # game v2: at 0.84 scale the finials read as 2-3 px teeth (agy); the gilt band carries the roofline
             box(f"SM_A_Stem{i}", x - 1.4, x + 1.4, 60, stem, -1.8, 0.4, B, BRONZE, 0.4)
             slab(f"SM_A_Ruyi{i}", [ruyi(x, head, r)], -2.8, 0.6, B, BRONZE, 0.9, 4)
-        if args.game:  # v2: pegs at both ends of each post rib
-            for z in (12.5, 51.5):
-                sphere(f"SM_A_Peg{i}_{z:.0f}", (x, -3.0, z), 1.7, (1, 0.6, 1), B, BRONZE, 16)
         if args.game and i == 4:  # v2: a gilt clasp on the centre post splits the eight stamped sockets into two fours (agy)
             slab("SM_A_Clasp", [[(x - 4.6, CZ), (x, CZ + 8), (x + 4.6, CZ), (x, CZ - 8)]], -4.2, -1.6, B, GILT, 0.5)
             sphere("SM_A_ClaspBoss", (x, -4.4, CZ), 1.6, (1, 0.7, 1), B, BRONZE, 16)
@@ -466,29 +461,37 @@ def direction_a():
         m = (lambda v: v) if side < 0 else (lambda v: 518 - v)
         x0, x1 = sorted((m(12), m(26)))
         box(f"SM_A_Upright{side:+d}", x0, x1, 4, 58, -1.4, 10, B, BRONZE, 1.2 if args.game else 0.6)
-        if args.game:  # v2: a recessed panel with gilt key-fret on the bracket's lower face, so the ends match the sockets' craft
+        if args.game:  # v2d: a plain recessed panel; its gilt fret rows were 1 px noise at 1x
             box(f"SM_A_UprightPanel{side:+d}", x0 + 2, x1 - 2, 8, 28, -1.9, -1.2, B, RECESS, 0.3)
-            for row, z in enumerate((9.2, 15.6, 22.0)):
-                fret(f"SM_A_UprightFret{side:+d}{row}", x0 + 2.4, x1 - 2.4, z, B, GILT, s=0.42, y0=-2.6, y1=-1.6)
         for k, (reach, z0, z1) in enumerate(((5, 30, 40), (0, 44, 54))):
             a0, a1 = sorted((m(reach + 4), m(26)))
             box(f"SM_A_Arm{side:+d}{k}", a0, a1, z0, z1, -2.0 - k * 0.6, 10, B, BRONZE, 0.6)  # fronts stand proud of the upright, never coplanar
             bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=(z1 - z0) / 2, depth=12.5, location=(m(reach + 4), 3.25, (z0 + z1) / 2), rotation=(math.pi / 2, 0, 0))  # front at -3.0, proud of both arms: coplanar with the lower arm it shaded black
             bevelled(named(adopt(bpy.context.active_object, B, BRONZE), f"SM_A_ArmEnd{side:+d}{k}"), 0.6)
         d0, d1 = sorted((m(-1), m(9)))
-        box(f"SM_A_Dou{side:+d}", d0, d1, 54, 63, -2.4, 10, B, BRONZE, 0.7)
+        if args.game:  # v2d: a shaped bearing block (dou): a wide cap stepping in to a waist, gilt on the cap, so the ends read as cast, not stubs
+            dou = [(-2, 64.5), (11, 64.5), (11, 61.5), (9, 59.5), (9, 54), (-1, 54), (-1, 59.5), (-2, 61.5)]
+            slab(f"SM_A_Dou{side:+d}", [[(m(px), pz) for px, pz in (dou if side < 0 else reversed(dou))]], -2.4, 10, B, BRONZE, 0.7)
+            c0, c1 = sorted((m(-2.2), m(11.2)))
+            box(f"SM_A_DouCap{side:+d}", c0, c1, 62.2, 65.0, -3.4, -1.8, B, GILT, 0.5)
+        else:
+            box(f"SM_A_Dou{side:+d}", d0, d1, 54, 63, -2.4, 10, B, BRONZE, 0.7)
         f0, f1 = sorted((m(8), m(26)))
         box(f"SM_A_Foot{side:+d}", f0, f1, -1, 6, -2.2, 10, B, BRONZE, 0.6)
         if args.game:  # v2: the rail is a bell rail: a cast bell hangs from each lower arm's end
-            bell(f"SM_A_Bell{side:+d}", m(3.2), -10.0, 29.4, 26, 8.6, B, GILT)  # big enough to read as a bell at 0.84 scale; gilt, so each end carries an accent
+            h0, h1 = sorted((m(4.3), m(6.9)))  # v2d: a strap from the bearing block down to the bell's loop, so the bell hangs from the end block (agy: they looked detached)
+            box(f"SM_A_Hanger{side:+d}", h0, h1, 31.5, 55, -8.2, -2.4, B, BRONZE, 0.5)
+            bell(f"SM_A_Bell{side:+d}", m(5.6), -10.0, 29.4, 26, 8.6, B, GILT)  # v2d: 2.4 in from 3.2, so the sprite's outer shadow fits inside the render region
     x = XS[0]
     frame("SM_A_SelLip", octagon(x, CZ, 49, 49, 7.2), octagon(x, CZ, 40, 40, 5), -3.7, -0.4, S, GILT, 1.0, 4)
     for sx in (-1, 1):
         sphere(f"SM_A_SelBoss{sx:+d}", (x + sx * 20.3, -3.2, CZ + 20.3), 2.4, (1, 0.7, 1), S, GILT)
     box("SM_A_LockBar", x - 21, x + 21, CZ - 2.6, CZ + 2.6, -6.2, -3.8, L, BRONZE, 0.7)
+    if args.game:  # v2d: a gilt edge round the bar, gilt rivets and ring, so "barred" reads at 1x over a dimmed glyph (agy: it read "empty")
+        frame("SM_A_LockEdge", rrect(x, CZ, 44.4, 7.6, 1.6), rrect(x, CZ, 40.4, 3.8, 1.0), -6.9, -5.4, L, GILT, 0.3)
     for sx in (-1, 1):
-        sphere(f"SM_A_LockRivet{sx:+d}", (x + sx * 16.5, -6.4, CZ), 2.6, (1, 0.6, 1), L, BRONZE)
-    frame("SM_A_LockHasp", octagon(x, CZ, 10, 13, 2.5), octagon(x, CZ, 5, 8, 1.4), -7.4, -5.6, L, BRONZE, 0.5)
+        sphere(f"SM_A_LockRivet{sx:+d}", (x + sx * 16.5, -6.4 if not args.game else -7.2, CZ), 2.6, (1, 0.6, 1), L, GILT if args.game else BRONZE)
+    frame("SM_A_LockHasp", octagon(x, CZ, 10, 13, 2.5), octagon(x, CZ, 5, 8, 1.4), -7.4 if not args.game else -8.2, -5.6, L, GILT if args.game else BRONZE, 0.5)
 
 
 # ---------- B: Lacquer Panel ----------

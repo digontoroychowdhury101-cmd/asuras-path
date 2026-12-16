@@ -105,8 +105,8 @@ function Hotbar.dress(slot: Slot, art: any)
 	slot.Pip.Visible = false
 	local key = slot.Key
 	key.Parent, key.AnchorPoint, key.Position = slot.Root, Vector2.new(0.5, 0.5), UDim2.fromOffset(SIZE / 2, art.Tab.Y)
-	key.AutomaticSize, key.Size, key.BackgroundTransparency, key.TextColor3 = Enum.AutomaticSize.None, UDim2.fromOffset(art.Tab.W, art.Tab.H), 1, C.Bone
-	key.TextSize, key.ZIndex = 10, 4
+	key.AutomaticSize, key.Size, key.BackgroundTransparency, key.TextColor3 = Enum.AutomaticSize.None, UDim2.fromOffset(art.Tab.W, art.Tab.H), 1, C.Ivory
+	key.TextSize, key.ZIndex = 11, 4 -- v2d: Ivory at 11 px, as Bone at 10 sank into the lacquer tab at 1x (agy)
 	for _, child in key:GetChildren() do
 		if child:IsA("UIStroke") or child:IsA("UIPadding") then child:Destroy() end
 	end

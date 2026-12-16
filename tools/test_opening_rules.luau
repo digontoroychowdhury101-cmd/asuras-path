@@ -199,9 +199,13 @@ for _, needle in { 'film("Warden"', 'film("Pair"', 'film("Fall"', 'film("Thread"
 	check("controller: " .. needle, string.find(controller, needle, 1, true) ~= nil)
 end
 check("the road's fate thread hides through the opening", string.find(fs.readFile("src/client/Controllers/FateThreadController.client.luau"), "player:GetAttribute(Opening.Beat) ~= nil", 1, true) ~= nil)
-check("the duel uses the game's lock-on on the Warden", string.find(controller, "camera:SetLock(foe)", 1, true) ~= nil and string.find(service, "player:SetAttribute(Rules.Foe, run.Friend)", 1, true) ~= nil)
+check("the duel uses the game's lock-on on the Warden", string.find(controller, "camera:SetLock(id)", 1, true) ~= nil and string.find(service, "player:SetAttribute(Rules.Foe, run.Friend)", 1, true) ~= nil)
 check("the stand-in wears the borrowed look, not a bare white rig", string.find(service, "dress(run.Friend)", 1, true) ~= nil and string.find(service, "BodyColor", 1, true) == nil)
-check("the fall is lit, not black", string.find(controller, "lantern()", 1, true) ~= nil)
+check("the fall is lit, not black", string.find(controller, "lantern(root.Position", 1, true) ~= nil)
+check("both fall on live Death clips and hold limp through the lift", string.find(controller, 'slump(player.Character, "Player")', 1, true) ~= nil
+	and string.find(controller, 'slump(warden and warden.Model, "Warden")', 1, true) ~= nil and string.find(controller, "t.TimePosition = t.Length - 0.04", 1, true) ~= nil and string.find(controller, "AdjustSpeed", 1, true) == nil)
+check("the thread hangs from the chest, the sword out of the hand", string.find(controller, '"UpperTorso"', 1, true) ~= nil and string.find(controller, "sword(false)", 1, true) ~= nil)
+check("the duel widens the lock-on's own shoulder and gives it back", string.find(controller, "camera.Shoulder = Rules.DuelShoulder", 1, true) ~= nil and string.find(controller, "camera.Shoulder = math.sign(camera.Shoulder)", 1, true) ~= nil)
 check("the thread has no colour of its own", string.find(controller, "Color3.fromRGB", 1, true) == nil)
 check("the Qi plate shows the loan's maximum, then the player's", select(2, string.gsub(service, 'SetAttribute%("AsuraMaxQi"', "")) == 2)
 check("the wake restores the player's own body (no duel ceiling left)", string.find(service, "Characters.RestoreFighter(id)", 1, true) ~= nil)

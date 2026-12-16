@@ -19,6 +19,10 @@ Rules.FriendName = "The Bell Warden"
 Rules.Foe = "AsuraOpeningFoe" -- player attribute: the Warden's entity id while he stands, for the duel's lock-on
 -- Stand-in look until the Warden's own body is uploaded: this mob's robes and mesh (look only; his clips stay the Jian's).
 Rules.StandIn = "CorruptWanderingMonk"
+-- The fall: live Death clips (AnimationCatalog.Characters) held on their last frame through the lift. No get-up clip exists
+-- yet, so the wake starts standing under the white veil.
+Rules.FallClips = table.freeze({ Player = "CursedSwordsman", Warden = Rules.StandIn })
+Rules.DuelShoulder = 2.4 -- the lock-on's own shoulder, widened for the duel so the Warden shows past the player
 
 -- Seconds per beat. The duel ends at Duel.Max, or once a fighter is held at the floor after Duel.Min.
 Rules.Cutscene = 8
