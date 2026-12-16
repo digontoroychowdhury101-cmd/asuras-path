@@ -1596,6 +1596,8 @@ function AIService.SpawnMob(spawnId: string): number?
 		Stats = mob.Stats,
 		Definition = mob.Id,
 		BodyColor = mob.BodyColor,
+		-- Ordinary: no one-time Reward (the Bell Warden and the guard captains carry one). A finisher kills it outright.
+		Ordinary = (mob :: any).Reward == nil,
 	}
 	local id: number?
 	if flag then

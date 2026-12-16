@@ -47,6 +47,7 @@ export type EnemySpec = {
 	Definition: string?,
 	BodyColor: { number }?,
 	Boss: boolean?,
+	Ordinary: boolean?, -- an ordinary foe (AIService.SpawnMob, no one-time Reward): a deathblow kills it outright
 }
 
 export type Hooks = {
@@ -102,6 +103,7 @@ export type Entity = {
 	Placement: Recovery.Hold?,
 	Definition: string?,
 	Boss: boolean,
+	Ordinary: boolean?, -- a deathblow kills it outright (SpawnEnemy's spec)
 	LastMoveTo: Vector3,
 	MoveIssuedAt: number,
 	Style: string,
@@ -943,6 +945,7 @@ local function spawnEnemy(spec: EnemySpec, existing: Model?): number?
 	e.Style = spec.Weapon
 	e.Definition = spec.Definition
 	e.Boss = spec.Boss == true
+	e.Ordinary = spec.Ordinary == true
 	if spec.Stats then
 		Combat.applyStats(e.Fighter, spec.Stats, true)
 	end
@@ -1134,7 +1137,7 @@ local function perform(e: Entity, action: string, pressTime: number, dirX: numbe
 	elseif action == "Heavy" then
 		local victim = findDeathblowTarget(e, now)
 		if victim then
-			local dealt = Combat.executeDeathblow(f, victim.Fighter, now, frameEvents)
+			local dealt = Combat.executeDeathblow(f, victim.Fighter, now, frameEvents, victim.Ordinary == true)
    if f.SignatureFinisher then Service.Cue("SignatureFinisher",e.Id,{target=victim.Id,weapon=f.Weapon,position=victim.Root.Position}) end
 			eventPoints[frameEvents[#frameEvents]] = victim.Root.Position
 			awardXp(e, 60)
