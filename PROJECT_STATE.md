@@ -1,3 +1,5 @@
+16 Dec: Bellwood trunk cords moved into the recipe before the voxel fuse (code only, not run): bellwood_fused_cords_patch.py, six twisted bundles pouring into roof roots. Four lane stages (fuse + grey gate, two pack chunks, sheet), about 36 min, wait for the creator's next round.
+
 16 Dec: Bellwood trunk cords study, offline, not uploaded. New role RootsCords (26 braided cords, 24k tris, 17 atlases at 2048), script tools/blender/landmarks/bellwood_trunk_cords.py, sheet trunk_cords_sheet.jpg. agy blind picked it in 3/3 views but reads 'partly': a sleeve over the old shaft. Real fix: cords in the recipe before the voxel fuse.
 
 - 16 Dec 14:47 (forest-look): stage 3 landed. Bell Terrace (s795-935) and River Ravine (s710-935) are sunken lanes at 40% planting, inside the slice budget. Round 2 (b8accf7a) scored eye A 6, eye B 5 and holds 60 fps. Next: round 3 (shafts, bush tint, road edges) waits on branch forest/round3 for its take.

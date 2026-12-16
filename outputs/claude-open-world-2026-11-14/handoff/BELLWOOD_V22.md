@@ -176,6 +176,20 @@ Build: `tools/blender/landmarks/bellwood_trunk_cords.py`, a pre-pass on the v21c
 
 Verdict: not upload-ready. The sleeve look comes from adding cords on top of a finished shaft. Closing it properly means building the cords into the trunk before the voxel fuse in `stair_reference.py`, so they share one surface, shading and bake with the limbs and roots. That is the full bark repack (about 90 minutes of heavy lane), a bigger job than this one.
 
+## Trunk cords, fused into the recipe (16 Dec, code only, not run)
+
+Orchestrator's ruling: the overlay is not uploaded; the cords go into the recipe before the voxel fuse. The bake waits for the creator's next round. The overlay script stays as the record.
+
+- Code: `tools/blender/landmarks/bellwood_fused_cords_patch.py` adds `trunk_cords` to `stair_reference_v21.py` (private, gitignored, already patched here). It runs only with `VESP_TRUNK_CORDS=1`. It is built last in `aged_tree`, with the RNG restored after, so v21c's limbs, roots, root-grip cuts and grain phases stay the same. Stage 1 checks this: the `Tree {...}` stats line must match v21c's.
+- Form, aimed at the stair cameras: six bundles of 26 cords (4.5-8 studs, as round 3). Each bundle winds 150-250 degrees round the trunk at about 48 degrees off vertical; its cords counter-twist inside it. A cord that meets a roof swells, spreads from its bundle and pours on as a root through the recipe's own `root()` (cling, eave arches, tapered diving tips, player route kept clear). That makes the splayed foot over the middle roofs. A cord that meets no roof sinks back into the trunk. Tops are buried under the fork. One bark tone, since it is the same fused shell, grain and attributes.
+- Stages, each its own heavy-lane claim, scripts in `work/claude-bellwood-v22/cords/fused/`:
+  1. `s1_fuse.sh`, about 10 min: rebuild with the cords, then the grey gate, clay renders of v21c and the fused tree at the plate, approach and trunk cameras (`work/claude-bellwood-v23/gate/pair.jpg`). Stop here if the foot and twist do not read.
+  2. `s2_pack.sh barkR`, about 15 min: near-tier atlases, bake, export.
+  3. `s2_pack.sh barkMF`, about 6 min: mid and far tiers.
+  4. `s4_sheet.sh`, about 5 min: `fused_check.py` (chunks cover the bark exactly once, parts at most 17,480 tris, maps 2048), then the exported-file sheet against v722.
+- Times come from the v21c build (under 2 min) and the v22 bark chunks (15 and 6 min). The whole job is about 36 min, not the 90 I estimated earlier.
+- Upload, when the creator says yes, is bigger than the change looks. The fuse remeshes the whole bark shell, so every Crown and Roots part is new. Before any upload, `tools/assets/bellwood_tree_delta.py` must show the root grip's `Replaces` list unchanged.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
