@@ -77,13 +77,14 @@ def render_all(only):
     cen = (lo + hi) / 2 + Vector((0, 0, 0.12))
     full = max(hi - lo) * 1.55
     ground_z = min(arm.data.bones[b].head_local.z for b in ("L_ForePaw", "R_ForePaw", "L_HindPaw", "R_HindPaw")) - 0.035
-    bpy.ops.mesh.primitive_plane_add(size=4, location=(0, 0, ground_z))
-    plane = bpy.context.active_object
-    mat = bpy.data.materials.new("MAT_ground")
-    mat.use_nodes = True
-    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    bsdf.inputs[0].default_value = (0.32, 0.33, 0.35, 1)
-    plane.data.materials.append(mat)
+    if not os.environ.get("WYRM_REVIEW_NOGROUND"):  # aloft clips: the plane at the paws hides a pitched head and the downstroke
+        bpy.ops.mesh.primitive_plane_add(size=4, location=(0, 0, ground_z))
+        plane = bpy.context.active_object
+        mat = bpy.data.materials.new("MAT_ground")
+        mat.use_nodes = True
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bsdf.inputs[0].default_value = (0.32, 0.33, 0.35, 1)
+        plane.data.materials.append(mat)
     cam = bpy.data.cameras.new("cam")
     cam.type = "ORTHO"
     co = bpy.data.objects.new("CAM_review", cam)

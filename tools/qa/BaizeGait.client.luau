@@ -210,6 +210,13 @@ local function sample(args)
 		for _, f in frames do if f.s == "idle" and f.p[i].c then table.insert(list, f.p[i].c) end end
 		baseline[name] = round(quantile(list, 0.5), 3)
 	end
+	-- phase 2 has its own skin and toe heights (take 7: against phase 1's baseline no P2 paw ever read planted)
+	local baseline2 = {}
+	for i, name in TOES do
+		local list = {}
+		for _, f in frames do if f.s == "idle2" and f.p[i].c then table.insert(list, f.p[i].c) end end
+		if #list > 0 then baseline2[name] = round(quantile(list, 0.5), 3) end
+	end
 
 	-- Contiguous segments of one stage, so no plant spans two stages.
 	local segments = {}
@@ -226,7 +233,7 @@ local function sample(args)
 
 	local function plantsOf(seg, i)
 		local out = {}
-		local base = baseline[TOES[i]] or 0
+		local base = (seg.label == "pounce2" and baseline2[TOES[i]]) or baseline[TOES[i]] or 0
 		local run = {}
 		local function close()
 			if #run - 2 >= MIN_FRAMES then
@@ -346,7 +353,7 @@ local function sample(args)
 				s[pair[1]] = summary
 			end
 		end
-		if label == "pounce" then
+		if label == "pounce" or label == "pounce2" then
 			local seg = segs[1]
 			local firstAnch, lastAnch, leftAt = nil, nil, nil
 			local f0 = frames[seg.from]
@@ -455,7 +462,7 @@ local function sample(args)
 			for _, name in TOES do if found[name] then table.insert(names, name) end end
 			return names
 		end)(), missing = missing, frames = #frames, fps = if elapsed > 0 then math.round(n / elapsed) else 0,
-		baseline = baseline, band = round(band, 3), stages = stages, stageTimes = stageTimes, feed = feed, pivot = pivot, idlePaws = idlePaws, rootBone = rootBone, pounceCurve = pounceCurve,
+		baseline = baseline, baseline2 = baseline2, band = round(band, 3), stages = stages, stageTimes = stageTimes, feed = feed, pivot = pivot, idlePaws = idlePaws, rootBone = rootBone, pounceCurve = pounceCurve,
 	})
 end
 

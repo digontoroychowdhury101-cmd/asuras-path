@@ -1,5 +1,5 @@
 """BossAnimationRules.GaitStart against the clips' own keys (tools/animation/baize/gait_start.py): every Baize gait clip
-is listed, at the keyframe whose planted paws sit closest to the Idle clip's stance (the smallest in its cycle), and
+(walk and run; turns start at 0) is listed, at the keyframe whose planted paws sit closest to the Idle clip's stance (the smallest in its cycle), and
 BossAnimations starts a gait clip there from a stand. A changed clip fails here until the table is reprinted.
 Run: python3 tools/test_gait_start.py
 """
@@ -28,6 +28,8 @@ block = re.search(r"Rules\.GaitStart = table\.freeze\(\{(.*?)\}", rules, re.S)
 listed = {k: float(v) for k, v in re.findall(r"(\w+) = ([\d.]+),", block.group(1))} if block else {}
 want = g.table()
 check("GaitStart lists every Baize gait clip and nothing else", set(listed) == set(want))
+check("turns start at zero: no TurnLeft/TurnRight in GaitStart", not any("_Turn" in k for k in listed))
+check("walk and run start matched in both phases", all("VenerableBaize_P%d_%s" % (p, c) in listed for p in (1, 2) for c in ("WalkForward", "RunForward")))
 for key, (t, d) in want.items():
     phase, clip = int(key.split("_P")[1][0]), key.split("_", 2)[2]
     at = dict(g.scores(phase, clip))
