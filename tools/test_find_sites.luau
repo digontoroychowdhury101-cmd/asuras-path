@@ -20,7 +20,8 @@ local function check(name: string, condition: any)
 	end
 end
 
-local MATERIALS = { Rock = true, Slate = true, Snow = true, Glacier = true, Basalt = true, Granite = true, Ice = true, Wood = true, Metal = true }
+local MATERIALS = { Rock = true, Slate = true, Snow = true, Glacier = true, Basalt = true, Granite = true, Ice = true, Wood = true, Metal = true,
+	Fabric = true, WoodPlanks = true, Salt = true, Sand = true, Sandstone = true }
 
 local sitesById = {}
 for _, site in Kit.Sites do
