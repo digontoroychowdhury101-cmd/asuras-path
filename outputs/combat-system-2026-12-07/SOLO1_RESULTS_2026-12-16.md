@@ -36,3 +36,12 @@ agy scores: finisher 4/10 and 5/10, Alert walk 6/10, deaf boss 5/10. All four ag
 - The "DEATHBLOW" and "DEFEATED" banners read faintly over light ground. A legibility point for the UI owner.
 - agy's "white tether line" is the fate thread, a shipped feature. Not a bug.
 - The Alert turn (0.1 s) and Baize's Phase A stillness are not visible at these frame rates (Baize is off frame in Phase A). The server readings above carry them.
+
+## solo1d: filmed retake of the killing finish (16 Dec, 19:26–19:28)
+
+Take claimed 19:26:17, released 19:28:39. Studio matched origin 7f0b5519 apart from BossAnimationRules, which is not combat's and was left unsynced. Nothing was synced or saved.
+
+- **Reading:** the Unrelieved Guard (Ordinary) was finished at 3.4 studs. HP went 120 → 0 in the blow: Deathblow 120 at 0.13 s, KO at 1.75 s. Killed outright. Pass.
+- **Film (clip `solo1d_finisher`, 30 fps; sheets in `Downloads/combat_solo1d_strips_2026-12-16`):** the stand-pop is still there. From about 3.40 to 3.70 s, as DEFEATED shows, the guard stands upright with its arms down, then kneels and falls. 0db8a1b4 did not fix it in Play. Fail.
+- **agy (one run, 3/10):** saw the same upright frames. It also noted a fall that snaps with no settle, a camera cut mid-fall, small low-contrast DEATHBLOW/DEFEATED banners, a 1.5 s thrust hold with little impact effect, and the body dissolving about 1.5 s after the fall (EnemyDissolve, by design).
+- **Cause (offline, not yet seen in Play):** the join to the Death clip relied on `Held`, and on the Death clip having a length at the KO frame. Either failing plays the fall from its standing first frame, and an unloaded clip shows the bare rig. 1fccccbc joins by the victim clip's key and holds the kneel while the clip loads. test_finisher_victim_pose cases D and E fail 4 without it and pass 16 with it. **Not seen in Play: needs another short filmed take.**

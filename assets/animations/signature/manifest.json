@@ -1,0 +1,347 @@
+{
+ "note": "Unreleased (not granted). Clips of the Seventh Clapper; upload only on a creator yes.",
+ "clips": {
+  "SeventhClapper_Idle": {
+   "slot": "SeventhClapper.Idle",
+   "length": 2.4,
+   "loop": true,
+   "priority": "Movement",
+   "keyframes": 18,
+   "notes": "Ready stance loop.",
+   "contacts": [],
+   "problems": [],
+   "weapon": {
+    "hat": 1.798,
+    "head": 0.939,
+    "lower_body": 0.164,
+    "below_ground": 0.383
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "272ede23feff27acea6d5adf2cf09006ef6630fce5664decd222a7eac622cf83",
+   "sha256": "bfb803bb258a94b65ab6fca42b2103f32238e5d83b414baed86879f900ff3c37"
+  },
+  "SeventhClapper_Move": {
+   "slot": "SeventhClapper.Move",
+   "length": 0.8,
+   "loop": true,
+   "priority": "Movement",
+   "keyframes": 7,
+   "notes": "Arms-only carry over the walk or run.",
+   "contacts": [],
+   "problems": [],
+   "weapon": {
+    "hat": 2.105,
+    "head": 1.861,
+    "lower_body": 0.418,
+    "below_ground": 0.226
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "ce552e118d16ce498b2ce06966254147b254a8b04b0d30be38a7f550ad44c7ec",
+   "sha256": "80b4ab32928a407405f6f82fdfa7d570d77b19743537a7693812ad94cc07a3ac"
+  },
+  "SeventhClapper_Equip": {
+   "slot": "SeventhClapper.Equip",
+   "length": 0.7,
+   "loop": false,
+   "priority": "Action",
+   "keyframes": 40,
+   "notes": "Draw from the drag carry into the ready stance.",
+   "contacts": [],
+   "problems": [],
+   "weapon": {
+    "hat": 1.317,
+    "head": 0.72,
+    "lower_body": 0.163,
+    "below_ground": 0.166
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.1001,
+    "left_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0139,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "03bf510b51fc09bb3ae474b626265c6268ea12a52c4a77d78adeda93387e374e",
+   "sha256": "1bf9284a87bac8cd398327784e620279a4ea1ebd8ae624c8742661f1061680f7"
+  },
+  "SeventhClapper_Guard": {
+   "slot": "SeventhClapper.Guard",
+   "length": 2.0,
+   "loop": true,
+   "priority": "Action",
+   "keyframes": 6,
+   "notes": "Guard, upper body only.",
+   "contacts": [],
+   "problems": [],
+   "weapon": {
+    "hat": 0.394,
+    "head": 0.831,
+    "lower_body": 0.032,
+    "below_ground": 2.355
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "8139604ad82023ac2b1a22007a3ad29ffbbd197a016f308152b7721f151e1d7d",
+   "sha256": "812e134ea7c1dd82a1a26ce939882f331e76020670ff2e0c527cd4d91238cf0d"
+  },
+  "SeventhClapper_GuardImpact": {
+   "slot": "SeventhClapper.GuardImpact",
+   "length": 0.35,
+   "loop": false,
+   "priority": "Action3",
+   "keyframes": 19,
+   "notes": "Guard recoil; ends on the guard pose.",
+   "contacts": [],
+   "problems": [],
+   "weapon": {
+    "hat": 0.164,
+    "head": 0.431,
+    "lower_body": 0.057,
+    "below_ground": 2.385
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "65974acc58b229fcbb006597a84266bb318adc2713ac383d6deb2adaedf126e8",
+   "sha256": "87a82dffe1fe12e8c7556722a98908332ba75b879a77e5591a197e61f67d30db"
+  },
+  "SeventhClapper_Light1": {
+   "slot": "SeventhClapper.Light1",
+   "length": 0.6667,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 40,
+   "notes": "Pendulum Strike: wound back, hangs, falls low through the line, drags the chest round.",
+   "contacts": [
+    0.2917
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.382,
+    "head": 0.446,
+    "lower_body": 0.068,
+    "below_ground": 0.403
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0325,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.2459,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "181c3fc1b39a8f2793ca91297e54fc3bd60afdc0a86ba513a16c4748e8b30e5e",
+   "sha256": "f7c00aed87f22b9eb090dc5aa16053ae518b6cf2cf74ccd673f58542a09c2adb"
+  },
+  "SeventhClapper_Light2": {
+   "slot": "SeventhClapper.Light2",
+   "length": 0.6667,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 40,
+   "notes": "Counterswing: the return arc, rising a little through the line.",
+   "contacts": [
+    0.2917
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.242,
+    "head": 0.3,
+    "lower_body": 0.149,
+    "below_ground": 0.403
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0197,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.1911,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "c08994bb487bea30434cd98296b758603109da3c195d26d61e524e50c51c43d6",
+   "sha256": "0a8b4f3395e4f17456f98eac2978dcc314c9affe2bd4d73384982b38ac000b27"
+  },
+  "SeventhClapper_Light3": {
+   "slot": "SeventhClapper.Light3",
+   "length": 0.75,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 44,
+   "notes": "Dead Weight: over the shoulder and down; it stays down.",
+   "contacts": [
+    0.2917
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.092,
+    "head": 0.22,
+    "lower_body": 0.051,
+    "below_ground": 0.176
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0435,
+    "left_reach": 0.032,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0669,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "20cba849790f40cfd57768b2ffefb5bc6ea2a9a4e2a80b92e37065049a7c2bc3",
+   "sha256": "1012a21844dfd52455832ab236df22c46f9d43b60a0dd5f0d72ce64c4eb53262"
+  },
+  "SeventhClapper_Heavy": {
+   "slot": "SeventhClapper.Heavy",
+   "length": 1.3167,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 70,
+   "notes": "Seventh Silence: raised, held a beat, dropped; lands and stays down before the heave.",
+   "contacts": [
+    0.6583
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.099,
+    "head": 0.218,
+    "lower_body": 0.034,
+    "below_ground": 0.196
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0222,
+    "left_reach": 0.0281,
+    "leg_reach": 0.0,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.0,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "dfe10f64ea4dac2e244a037dc963f510df99be62fc174cce544bc7e8495d811b",
+   "sha256": "f566d8dbad62fd6075f930d3b346eae7cb6e914dd15b64e451e4147c60ccde5f"
+  },
+  "SeventhClapper_Running": {
+   "slot": "SeventhClapper.Running",
+   "length": 1.15,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 70,
+   "notes": "Tongue of the Bell: underhand upswing off the run.",
+   "contacts": [
+    0.5583
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.106,
+    "head": 0.338,
+    "lower_body": -0.023,
+    "below_ground": -0.041
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0031,
+    "leg_reach": 0.0155,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.2591,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "133e16e20208725ffa84cc00aad15f2f8b475b5b01e5e07096346561588dd73e",
+   "sha256": "3af90c4e6764b2511a6c262c5644888ba547b9c1714891e1324b3fe404b2e74f"
+  },
+  "SeventhClapper_WeaponArt": {
+   "slot": "SeventhClapper.WeaponArt",
+   "length": 1.15,
+   "loop": false,
+   "priority": "Action2",
+   "keyframes": 67,
+   "notes": "Unrung Hour: a full wrap of the pendulum round the body, coming down as a drop.",
+   "contacts": [
+    0.5583
+   ],
+   "problems": [],
+   "weapon": {
+    "hat": 0.377,
+    "head": 0.408,
+    "lower_body": -0.023,
+    "below_ground": 0.403
+   },
+   "validation": {
+    "right_reach": 0.0,
+    "right_pull": 0.0,
+    "left_reach": 0.0257,
+    "leg_reach": 0.0432,
+    "sole_below_ground": 0.0,
+    "planted_slide": 0.0,
+    "blade_in_body": 0.0,
+    "blade_below_ground": 0.0,
+    "hand_jerk": 0.2819,
+    "loop_seam_deg": 0.0
+   },
+   "content_hash": "1db6ea088da58c0317367cdabb658dd47d13e783fff7fa1ae78fd85b52da1348",
+   "sha256": "14d251e53245aa01a329ccf42b75016993119681f51f5dec50e16708a9ded89d"
+  }
+ }
+}

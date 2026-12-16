@@ -635,9 +635,9 @@ def c_orbit(t):
     # beat, and a quick downstroke / slow upstroke (the warp keeps each top where it was, so the still tops at 1.0 and 1.9 hold)
     psi = phi - math.pi / 2
     phi = psi + 0.35 * (1 - math.cos(psi)) + math.pi / 2
-    amp = kv(t, [(0, 30), (0.9, 30), (1.1, 38), (1.3, 24), (1.9, 24)]) * (1 - seg(t, 1.74, 1.96))
+    amp = kv(t, [(0, 30), (0.9, 30), (1.1, 38), (1.3, 18), (1.9, 18)]) * (1 - seg(t, 1.74, 1.96))
     up, down = max(0.0, math.cos(phi)) * amp / 22, max(0.0, -math.cos(phi)) * amp / 22
-    e = kv(t, [(0, 8), (0.6, 20), (1.0, 10, "i"), (1.9, 10), (2.25, 60, "io"), (2.5, 58), (3.5, 55)]) + amp * math.sin(phi)
+    e = kv(t, [(0, 8), (0.6, 20), (1.0, 6, "i"), (1.9, 6), (2.25, 60, "io"), (2.5, 58), (3.5, 55)]) + amp * math.sin(phi)
     dive = seg(t, 0.9, 1.15) * (1 - seg(t, 1.8, 1.95))  # the flare starts at 1.9: from 2.05 it stepped 17 deg a frame (11 Dec)
     held = seg(t, 2.6, 2.8)  # the recovery heave: the grounded wings breathe with it
     e += 4 * math.sin(TAU * (t - 2.3) / 1.25 - 0.6) * held * (1 - seg(t, 4.3, 4.8))
@@ -651,15 +651,17 @@ def c_orbit(t):
     # w37: a short rise with the wings gathered, then nose, neck and chest tip down along the path (the tail last), and a
     # harder nose-up flare to brake before the ground; w38 (agy blind): the flare opens wide by 2.12, the neck kinks less in the dive
     # w38b (orchestrator): head, neck, spine and tail one spear line in the dive (the neck 4 deg and the head 8 under the torso, not 35),
-    # the wings swept back with short strokes on the fast part, the body pitching up behind the head's lift so the strike lands heavy
+    # the wings swept back with short strokes on the fast part, the body pitching up behind the head's lift so the strike lands heavy;
+    # w38c (agy blind): the neck's rest S (base up, Neck3-4 hooked down 25 deg under the chest) straightened along the dive, the upstroke lower
     P.add("Root", (kv(t, [(0, 8), (0.6, -12), (1.05, 42, "i"), (1.7, 38), (1.95, 16), (2.16, -14, "io"), (2.3, 4), (2.42, -1), (2.6, 0)]) - 2.5 * heave, 0, 0))
     P.root += (0, 0, kv(t, [(0, 0), (2.25, 0.0), (2.38, -0.035, "o"), (3.0, 0.0)]))
     P.add("Spine3", (kv(t, [(0, 0), (0.6, -4), (1.05, 6), (1.8, 6), (2.05, -4), (2.3, 4), (2.8, 0)]) - 1.5 * heave, 0, 0))
     P.add("Spine2", (-2.0 * heave, 0, 0))
     P.add("Neck1", (2.5 * math.sin(TAU * (t - 2.3) / 1.25 - 0.5) * seg(t, 2.6, 3.0) * (1 - seg(t, 4.2, 4.8)), 0, 0))
-    P.add("Neck1", (kv(t, [(0, 4), (0.6, -14), (1.05, -3), (1.8, -4), (2.05, -2), (2.3, 12, "i"), (2.9, 4), (3.8, 0)]), 0, 0))
-    P.add("Neck3", (kv(t, [(0, -2), (0.6, -6), (1.05, 4), (1.8, 4), (2.05, -4), (2.3, 4), (3.2, 0)]), 0, 0))
-    P.add("Head", (kv(t, [(0, -6), (0.6, -4), (1.05, -7), (1.8, -6), (2.05, -8), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
+    P.add("Neck1", (kv(t, [(0, 4), (0.6, -14), (1.05, 9), (1.8, 8), (2.05, -2), (2.3, 12, "i"), (2.9, 4), (3.8, 0)]), 0, 0))
+    P.add("Neck2", (kv(t, [(0, 0), (0.6, 0), (1.05, -11), (1.8, -11), (2.05, 0)]), 0, 0))
+    P.add("Neck3", (kv(t, [(0, -2), (0.6, -6), (1.05, -16), (1.8, -16), (2.05, -4), (2.3, 4), (3.2, 0)]), 0, 0))
+    P.add("Head", (kv(t, [(0, -6), (0.6, -4), (1.05, 13), (1.8, 14), (2.05, -8), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
     P.add("Jaw", (kv(t, [(0, 1), (2.0, 8), (2.3, 26, "i"), (2.6, 6), (3.2, 10), (4.8, 1.5)]), 0, 0))
     tail(P, wave=lambda k: (kv(t, [(0, -0.4), (1.0 + 0.04 * k, 1.5), (2.05, 1.0), (2.3 + 0.03 * k, -3.5), (3.0, 0.5), (4.8, 0)]), 0,
                             1.5 * math.sin(TAU * t / 2.8 - 0.5 * k) * (1 - seg(t, 1.6, 2.2))

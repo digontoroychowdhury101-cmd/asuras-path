@@ -4,6 +4,7 @@ local I: any=if hasScript then require(script.Parent.RPGInventory) else require(
 local Rules: any=if hasScript then require(script.Parent.ProgressionRules) else require("./ProgressionRules")
 local Arena: any=if hasScript then require(script.Parent.ArenaRules) else require("./ArenaRules")
 local Armor: any=if hasScript then require(script.Parent.ArmorRules) else require("./ArmorRules")
+local Bloodline: any=if hasScript then require(script.Parent.BloodlineRules) else require("./BloodlineRules")
 local RPG={}
 function RPG.apply(p: any,raw: any)
  raw=if type(raw)=="table" then raw else {}
@@ -42,6 +43,7 @@ function RPG.apply(p: any,raw: any)
  p.weaponMastery={};for id,xp in (if type(raw.weaponMastery)=="table" then raw.weaponMastery else {}) do
   if p.inventory.Weapons[id] and I.integer(xp,0,9007199254740991) then p.weaponMastery[id]=xp end
  end
+ p.bloodline=Bloodline.migrate(raw.bloodline) -- additive (16 Dec): a save without one gets an unrolled record
  p.arenaWagers={}
  for id,b in (if type(raw.arenaWagers)=="table" then raw.arenaWagers else {}) do
   assert(type(id)=="string" and #id<=64 and type(b)=="table" and I.integer(b.Fighter,-9007199254740991,9007199254740991)
@@ -66,6 +68,7 @@ function RPG.validate(p: any): (boolean,string?)
  if c.Rank~=Arena.rank(c.Elo,c.Wins+c.Losses+p.draws) then return false,"Invalid rank" end
  if type(p.weaponMastery)~="table" or type(p.arenaWagers)~="table" then return false,"Missing mastery or wagers" end
  for id,xp in p.weaponMastery do if not p.inventory.Weapons[id] or not I.integer(xp,0,9007199254740991) then return false,"Invalid mastery" end end
+ local bloodOk,bloodErr=Bloodline.validate(p.bloodline);if not bloodOk then return false,bloodErr end
  local count=0;for id,b in p.arenaWagers do
   count+=1
   if count>512 or type(id)~="string" or #id==0 or #id>64 or type(b)~="table" or not I.integer(b.Fighter,-9007199254740991,9007199254740991)

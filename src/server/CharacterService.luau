@@ -23,6 +23,7 @@ local Contact = require(Shared.Shared.ContactCues)
 local InputBuffer = require(Shared.Simulation.InputBuffer)
 local Tempo = require(Shared.Simulation.Tempo) :: any
 local Protocol = require(Shared.Shared.IntentProtocol)
+local Bloodline = require(Shared.Shared.BloodlineRules) :: any
 local Lag = require(script.Parent:WaitForChild("LagCompensation") :: ModuleScript)
 local Recovery = require(script.Parent:WaitForChild("RecoveryRules") :: ModuleScript)
 
@@ -746,12 +747,33 @@ local function loadProfile(e: Entity)
 	e.Cosmetics = profile.equippedCosmetics
 end
 
+-- A player's stats with their bloodline's tilt. Duels (ranked or casual) never see a bloodline, and nothing changes
+-- while BloodlineRules.Config.Enabled is off.
+local function withBloodline(e: Entity, stats: any): any
+	if not Bloodline.Config.Enabled or not Persistence then
+		return stats
+	end
+	local profile = Persistence.Get(e.Id)
+	return Bloodline.apply(stats, if profile then profile.bloodline else nil, e.Duel ~= nil)
+end
+
+-- Re-reads a player's stats after a duel starts or ends, so the bloodline tilt leaves and returns with it.
+local function refreshBloodline(e: Entity, refill: boolean)
+	local statsHook = hooks.Stats
+	if Bloodline.Config.Enabled and statsHook and e.Kind == "Player" then
+		local ok, stats = pcall(statsHook, e.Id)
+		if ok and stats then
+			Combat.applyStats(e.Fighter, withBloodline(e, stats), refill)
+		end
+	end
+end
+
 local function applyPlayerProgression(e: Entity)
 	local statsHook = hooks.Stats
 	if statsHook then
 		local ok, stats = pcall(statsHook, e.Id)
 		if ok and stats then
-			Combat.applyStats(e.Fighter, stats, true)
+			Combat.applyStats(e.Fighter, withBloodline(e, stats), true)
 		end
 	end
 	dressArmor(e) -- the record may not have been ready when the rig was first bound
@@ -2133,7 +2155,7 @@ end
 function Service.ApplyStats(id: number, stats: Combat.Stats, refill: boolean?)
 	local e = entities[id]
 	if e then
-		Combat.applyStats(e.Fighter, stats, refill)
+		Combat.applyStats(e.Fighter, if e.Kind == "Player" then withBloodline(e, stats) else stats, refill)
 		mirrorHealth(e)
 	end
 end
@@ -2428,7 +2450,7 @@ function Service.RefreshProgression(id: number)
 	if statsHook and e.Kind == "Player" then
 		local ok, stats = pcall(statsHook, id)
 		if ok and stats then
-			Combat.applyStats(e.Fighter, stats, false)
+			Combat.applyStats(e.Fighter, withBloodline(e, stats), false)
 		end
 	end
 end
@@ -2514,6 +2536,7 @@ function Service.StartAllocatedMatch(id: string, p1: number, p2: number, mode: s
 	for _, e in { a, b } do
 		e.Duel = id
 		e.SpawnOverride = nil
+		refreshBloodline(e, true) -- no bloodline in a duel
 		Combat.restore(e.Fighter, simTime, true)
 		e.Fighter.State = "Idle"
 		e.Fighter.StateStart = simTime
@@ -2542,6 +2565,7 @@ function Service.EndAllocatedMatch(id: string, returns: { [number]: CFrame }?)
 		if e and e.Duel == id then
 			e.Duel = nil
 			e.Model:SetAttribute("AsuraDuel", nil)
+			refreshBloodline(e, false) -- the bloodline returns with the duel over (a fallen fighter is not healed)
 			local destination = if returns then returns[userId] else nil
 			local player = e.Player
 			if destination and alive(e) and e.Fighter.State ~= "KO" then

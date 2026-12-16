@@ -1,0 +1,84 @@
+{
+ "weld_RightHand": "CFrame.new(0, -0.158, -2.35)  -- weapon pivot in RightHand space, reach along hand -Z",
+ "hat_assumed": {
+  "r": 1.5,
+  "r_big": 1.75,
+  "rim": 0.05,
+  "apex": 0.85,
+  "shell": 0.1
+ },
+ "drag": {
+  "grip_root_space": [
+   1.6,
+   -0.95,
+   -0.4
+  ],
+  "bell_rest_root_space": [
+   1.4,
+   -1.772,
+   4.639
+  ],
+  "direction_root_space": [
+   -0.0391,
+   -0.1609,
+   0.9862
+  ],
+  "right_elbow_pole": [
+   0.4,
+   -1.0,
+   0.0
+  ],
+  "right_arm_transforms_deg_CFrameAngles": {
+   "RightShoulder": [
+    -0.02,
+    -3.62,
+    -11.13
+   ],
+   "RightElbow": [
+    115.5,
+    -61.45,
+    82.89
+   ],
+   "RightWrist": [
+    61.72,
+    -67.15,
+    80.62
+   ]
+  },
+  "pivot_in_UpperTorso_space": {
+   "pos": [
+    1.508,
+    -1.577,
+    1.918
+   ],
+   "angles_deg": [
+    -170.73,
+    2.24,
+    179.63
+   ]
+  },
+  "checks": {
+   "right_reach_margin": 0.055,
+   "left_reach_margin": -1.273,
+   "left_reach_one_fist_up (info)": -1.37,
+   "hat": 2.287,
+   "hat_1.75": 2.237,
+   "head": 2.024,
+   "upper_torso": 0.575,
+   "lower_torso": 0.433,
+   "legs": 0.432,
+   "bell_above_ground": 0.076,
+   "right_upper_arm": 0.859,
+   "left_arm_hanging": 2.257,
+   "bell_centre": [
+    1.39,
+    -1.78,
+    4.64
+   ],
+   "bell_angle_from_back_deg": -0.063,
+   "right_arm_head": 0.401,
+   "right_arm_hat": 0.64,
+   "elbow_in_torso": 0.341
+  }
+ }
+}

@@ -76,4 +76,21 @@ function Expansion.bossSpecs(): {any}
  maul.Light[3].StaminaCost=4
  return {maul}
 end
+-- Unreleased signature arms (docs/design/SIGNATURE_WEAPONS.md): built and validated like any weapon, but WeaponSchema keeps
+-- them out of Weapons, ById, the wire, profiles and the Arsenal until the creator releases them. Combat owns the numbers.
+-- The Seventh Clapper swings like a bell's own clapper: the lights are pendulum sweeps that drag through, the heavy is raised,
+-- held a beat and dropped, and the head stays down a frame before the heave back up.
+function Expansion.unreleasedSpecs(): {any}
+ local clapper=family("SeventhClapper","The Seventh Clapper","TwoHanded",12,5.5,14,{"Pendulum Strike","Counterswing","Dead Weight"})
+ clapper.Type="Odachi";clapper.Stance="Silent Bell";clapper.WeightClass="Colossal";clapper.MoveSpeedMultiplier=0.8
+ clapper.PostureMultiplier=1.4;clapper.GuardChip=0.2;clapper.BleedMultiplier=0.4
+ for _,m in {clapper.Light[1],clapper.Light[2],clapper.Light[3],clapper.Heavy,clapper.RunningAttack,clapper.WeaponArt} do
+  m.HyperArmor=m.Kind~="Light";m.DamageType="Blunt";m.Bleed=0.05;m.Trauma={Head=0.05,Torso=0.08,Arms=0.03,Legs=0.02}
+ end
+ clapper.Light[1].Arc=150;clapper.Light[2].Arc=150;clapper.Light[3].Arc=30;clapper.Light[3].Recovery+=6
+ clapper.Heavy.Name="Seventh Silence";clapper.Heavy.Arc=30;clapper.Heavy.Startup+=8;clapper.Heavy.Recovery+=6
+ clapper.RunningAttack.Name="Tongue of the Bell";clapper.RunningAttack.Arc=60
+ clapper.WeaponArt.Name="Unrung Hour";clapper.WeaponArt.Arc=360;clapper.WeaponArt.QiCost=40
+ return {clapper}
+end
 return table.freeze(Expansion)

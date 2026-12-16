@@ -619,6 +619,14 @@ for _, spec in Expansion.bossSpecs() do
 	table.insert(bossKeys, spec.Id)
 end
 Schema.BossWeaponKeys = table.freeze(bossKeys)
+-- Unreleased signature arms: built and validated, but outside Weapons, ById and the wire, so no system (combat move
+-- indices, profiles, the Arsenal, inspection models) can see or grant them until they move into Expansion.specs.
+local unreleased: { [string]: Weapon } = {}
+for _, spec in Expansion.unreleasedSpecs() do
+	assert(WEAPONS[spec.Id] == nil and unreleased[spec.Id] == nil, "Unreleased weapon shadows a weapon " .. spec.Id)
+	unreleased[spec.Id] = Schema.build(spec)
+end
+Schema.Unreleased = table.freeze(unreleased)
 -- Snapshot wire order: the player registry first (its indices never move), then boss-only arms.
 local wire = table.clone(keys)
 for _, id in bossKeys do table.insert(wire, id) end
