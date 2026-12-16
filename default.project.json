@@ -383,6 +383,9 @@
           "RPGProfile": {
             "$path": "src/shared/RPGProfile.luau"
           },
+          "BloodlineRules": {
+            "$path": "src/shared/BloodlineRules.luau"
+          },
           "ArenaRules": {
             "$path": "src/shared/ArenaRules.luau"
           },
@@ -817,6 +820,9 @@
           },
           "ShopService": {
             "$path": "src/server/ShopService.luau"
+          },
+          "BloodlineService": {
+            "$path": "src/server/BloodlineService.luau"
           },
           "LookService": {
             "$path": "src/server/LookService.luau"

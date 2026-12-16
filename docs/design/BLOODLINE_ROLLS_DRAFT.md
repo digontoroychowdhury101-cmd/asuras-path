@@ -1,6 +1,6 @@
 # Bloodline rolls: DRAFT, NOT APPROVED
 
-Design only, 16 Dec 2026. Nothing is built. No bloodlines exist in the game yet. Sources: your 14 Dec interview, the research in `work/interview_research/progression_bloodlines.md`, and Roblox's own paid-random-item pages (checked 16 Dec).
+Design, 16 Dec 2026. A reversible core is built behind a switch that is OFF (see the last section); players see nothing. Sources: your 14 Dec interview, the research in `work/interview_research/progression_bloodlines.md`, and Roblox's own paid-random-item pages (checked 16 Dec).
 
 ## Your decision first: selling rolls vs "Robux buys looks only"
 
@@ -71,3 +71,13 @@ There, the Robux button is hidden and every earned path stays. Under A there is 
 3. After a reroll, does your old bloodline go, or can you switch back to any bloodline you have rolled? Choices: gone / kept to switch at a shrine.
 4. How many unused tokens can you hold? Choices: 3 / 10 / no limit.
 5. A Legendary pity count at 80 rolls: keep it, or leave Legendary purely to chance? Choices: keep / pure chance.
+
+## Built so far (OFF, 16 Dec): the orchestrator's pick, not yours
+
+The orchestrator chose route B and "everyone starts with one" while you were away. Both can still change. Nothing is sold, uploaded or switched on. All names and gifts are draft placeholders.
+
+- `src/shared/BloodlineRules.luau`: the tables, the odds shown before a roll (always 100% in total), the roll with both pity counts, earned tokens, the separate look roll and its token, and the switch (`Config.Enabled = false`). Your Q2 is one value, `StartChance` (1.0 now); Q3 is `RerollRule` ("Kept"; no shrine screen yet); Q4 is `MaxTokens` (99 as a storage bound only).
+- Saves: a new `bloodline` field. Old saves load with an unrolled record; schema stays v4.
+- `src/server/BloodlineService.luau`: decides each roll inside the save, so a client only ever shows a saved result. A repeated request replays it and spends nothing. No remote or screen calls it yet.
+- Duels and the Colosseum never see a bloodline; the tilt leaves when a duel starts and returns when it ends.
+- `tools/test_bloodline_rules.luau`: odds totals, pity, duplicate requests, the power band (every bloodline 5–7%), duels, old saves.

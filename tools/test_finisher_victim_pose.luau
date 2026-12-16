@@ -297,6 +297,48 @@ do
 	s.State:Destroy()
 end
 
+-------------------------------------------------------------------------------------------------
+-- D. The fall is still loading when KO lands (16 Dec Play: the guard stood upright about 0.3 s)
+-------------------------------------------------------------------------------------------------
+
+do
+	local s = scene(Catalog, MONK)
+	finished(s, 0)
+	runExecution(s, EXECUTION_FRAMES)
+	local death = s.Tracks[DEATH]
+	death.Length = 0 -- an AnimationTrack reports no length until its asset has loaded
+	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock, math.huge
+	s.Publish()
+	for _ = 1, 5 do
+		s.Frame()
+	end
+	local ids = playingIds(s)
+	check("D-01 while the fall loads the kneel stays held: no bare rig, no idle", ids[VICTIM] and list(ids) == VICTIM, list(ids))
+	death.Length = 1
+	s.Frame()
+	check("D-02 once loaded the fall joins where it kneels", death.IsPlaying and death.TimePosition >= 0.5 * death.Length, death.TimePosition)
+	check("D-03 and nothing else plays", list(playingIds(s)) == DEATH, list(playingIds(s)))
+	s.State:Destroy()
+end
+
+-------------------------------------------------------------------------------------------------
+-- E. KO lands before the victim clip's last frame was held
+-------------------------------------------------------------------------------------------------
+
+do
+	local s = scene(Catalog, MONK)
+	finished(s, 0)
+	runExecution(s, 30) -- half a second in: the clip is still kneeling, not yet held
+	check("E-00 the victim clip is not yet held", not s.Tracks[VICTIM] or s.Tracks[VICTIM].Speed ~= 0)
+	s.Fighter.State, s.Fighter.StateStart, s.Fighter.StateEnd = "KO", clock, math.huge
+	s.Publish()
+	s.Frame()
+	local death = s.Tracks[DEATH]
+	check("E-01 the fall still joins where it kneels, not from its standing first frame", death and death.IsPlaying and death.TimePosition >= 0.5 * death.Length,
+		death and death.TimePosition)
+	s.State:Destroy()
+end
+
 print(("test_finisher_victim_pose: %d passed, %d failed"):format(passed, failed))
 if failed > 0 then
 	error("test_finisher_victim_pose failed")
