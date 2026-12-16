@@ -13,7 +13,7 @@ local DAMAGE_KINDS = { Hit = true, CounterHit = true, BleedProc = true, Deathblo
 local WARNING, CRITICAL, INFO = 3, 2, 1
 export type View = {
 	Gui: ScreenGui, State: any, Text: TextLabel, Pop: UIScale, Until: number, Live: number, Priority: number, WarnUntil: number,
-	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string, TextLimit: UITextSizeConstraint,
+	Guard: Frame, GuardStroke: UIStroke, GuardFill: Frame, OwnState: string, TextLimit: UITextSizeConstraint, Stroke: UIStroke,
 }
 function Callouts.new(gui: ScreenGui, state: any): View
 	local text = HudKit.label(gui, "", 40, Enum.Font.Garamond, C.Gold, {
@@ -23,6 +23,7 @@ function Callouts.new(gui: ScreenGui, state: any): View
 	})
 	local pop = HudKit.make("UIScale", text, {}) :: UIScale
 	local textLimit = HudKit.make("UITextSizeConstraint", text, { MinTextSize = 12, MaxTextSize = 40 }) :: UITextSizeConstraint
+	local stroke = HudKit.make("UIStroke", text, { Color = C.Ink, Thickness = 2, Transparency = 1 }) :: UIStroke -- the 1 px text stroke left thin Garamond faint on sand and stone (agy, solo1b)
 	local guard = Sakura.medallion(gui, 44, UDim2.fromScale(0.5, 0.62), false)
 	guard.Name, guard.Visible = "GuardEmblem", false
 	Icons.draw(guard, "Block", 44)
@@ -30,7 +31,7 @@ function Callouts.new(gui: ScreenGui, state: any): View
 	local fill = HudKit.make("Frame", track, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Gold, BorderSizePixel = 0 }) :: Frame
 	return {
 		Gui = gui, State = state, Text = text, Pop = pop, Until = 0, Live = 0, Priority = 0, WarnUntil = 0, OwnState = "Idle",
-		Guard = guard, GuardStroke = guard:FindFirstChildOfClass("UIStroke") :: UIStroke, GuardFill = fill, TextLimit = textLimit,
+		Guard = guard, GuardStroke = guard:FindFirstChildOfClass("UIStroke") :: UIStroke, GuardFill = fill, TextLimit = textLimit, Stroke = stroke,
 	}
 end
 
@@ -41,7 +42,7 @@ local function shout(view: View, text: string, color: Color3, size: number?, pri
 	if view.Text.AnchorPoint.X == 0.5 then view.Text.Position = DuoBars.below(view.Gui) or UDim2.fromScale(0.5, 0.34) end
 	view.Text.Text, view.Text.TextColor3, view.TextLimit.MaxTextSize = text, color, size or 40
 	view.Text.BackgroundTransparency, view.Text.BorderSizePixel = if rank == WARNING then 0.08 else 1, if rank == WARNING then 1 else 0
-	view.Text.TextTransparency, view.Text.TextStrokeTransparency = 0, 0.1
+	view.Text.TextTransparency, view.Text.TextStrokeTransparency, view.Stroke.Transparency = 0, 0.1, 0.1
 	view.Until = os.clock() + (hold or CALLOUT_TIME)
 	view.Pop.Scale = if view.Text.AnchorPoint.X == 0.5 then 1.35 else 1
 	TweenService:Create(view.Pop, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
@@ -127,12 +128,11 @@ end
 function Callouts.step(view: View, dt: number, snapshot: any?, hidden: boolean)
 	if hidden then -- nothing from the fight survives into death, prologue or dialogue
 		view.Until, view.WarnUntil, view.Priority = 0, 0, 0
-		view.Text.TextTransparency, view.Text.TextStrokeTransparency, view.Text.BackgroundTransparency = 1, 1, 1
-		view.Text.BorderSizePixel = 0
+		view.Text.TextTransparency, view.Text.TextStrokeTransparency, view.Text.BackgroundTransparency, view.Stroke.Transparency, view.Text.BorderSizePixel = 1, 1, 1, 1, 0
 	end
 	if os.clock() > view.Until and view.Text.TextTransparency < 1 then
 		view.Text.TextTransparency = math.min(1, view.Text.TextTransparency + dt * 4)
-		view.Text.TextStrokeTransparency = math.max(view.Text.TextTransparency, 0.1)
+		view.Stroke.Transparency = math.max(view.Text.TextTransparency, 0.1) -- the UIStroke replaces the legacy text stroke
 		view.Text.BackgroundTransparency = math.max(view.Text.BackgroundTransparency, view.Text.TextTransparency) -- a warning's or the counter's plate fades with its text
 		view.Text.BorderSizePixel = 0
 	end
