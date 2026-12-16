@@ -57,7 +57,9 @@ function ContactFx.wound(vfx: any, point: Vector3, direction: Vector3, damageTyp
 	if damageType == "Pierce" then
 		vfx:thrust(point, direction, false)
 		-- a narrow fast jet (agy on c5: Pierce still read as a diffuse cloud)
-		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 6, 30, true)
+		-- 16 degrees, not 6: seen end-on from behind the attacker (the usual camera) a 6-degree jet collapsed to a dot (c7);
+		-- the wider cone of streaks reads as a needle starburst end-on and still as a jet from the side
+		puff(vfx:burst(point, direction, BLOOD, 9, 30, true), MIST, 4, 16, 30, true)
 		Surfaces.stain(vfx.Folder, point, direction, excludes)
 	elseif damageType == "Blunt" then
 		puff(vfx:burst(point, direction, BLOOD, 5, 14, true), DUST, 8, 88, 10)
