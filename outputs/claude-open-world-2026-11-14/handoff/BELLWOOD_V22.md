@@ -157,6 +157,25 @@ Creator: "Yes, upload" (15 Dec, relayed by the orchestrator) for the 11 bare-cro
 - Pre-save: DuplicateSiblingScan PASS, PreSaveAssetCheck PASS (56), no STYL data. Saved to Roblox as v722 (16 Dec, 13:22). Never Published.
 - The 36 unuploaded fan GLBs in `upload/fans` are deleted.
 
+## Trunk below the fork: cords study (16 Dec, offline, not uploaded)
+
+Orchestrator's order, 16 Dec: one offline build for the trunk below the fork, nothing uploaded. The new crown, the vault veins and the iris ring are untouched.
+
+Three biggest gaps against the stair plate, read from the v22 trunk renders:
+1. Cord relief. The plate's trunk is a bundle of distinct twisted cords with deep dark crevices. Ours is one fluted column: its 18 strands are 3-7.5 studs against a 40-stud core and mostly sunk.
+2. Base flare. The plate's trunk spreads at the foot into cords that pour over the upper roofs. Ours tapers 40 to 22 studs and runs straight into the roofs.
+3. Twist. The plate's cords spiral visibly; ours turn 0.34 rad per segment and read straight.
+
+Build: `tools/blender/landmarks/bellwood_trunk_cords.py`, a pre-pass on the v21c scene like `crown_fans.py`. It adds a new role, RootsCords: 26 cords, 4.7-7.75 studs thick, half proud of the live bark, twisting 79-136 degrees, one in four counter-wound. The tops taper and bury under the fork. Where the trunk meets a roof, the front cords drape over it (12 of them, 3-63 studs) and bury their tips. They use the live bark material, with the 6-stud UVs and the `bark_ridge`/`bark_moss`/`bark_blend` attributes it reads. LandmarkWorld would tint them as Roots. No live sub-mesh changes. `preserve_pack.py` gained the RootsCords entry in its tree table (local, gitignored).
+
+- Checks (`work/claude-bellwood-v22/cords/cords_parts.json`): all 26 tops buried in the bark, max gap to bark or stone 0.0 studs, 24,440 tris. Export: 17 atlases at 2048, 17 sub-meshes, largest 3,118 tris, GLB 1.0 MB, nothing decimated. The re-import in the sheet render loads all 17.
+- Rounds: 1 failed its own no-hanging-span check (5.2 studs); 2 rendered untextured (missing bark attributes, UVs six times too dense) and too fat; 3 is the export.
+- Sheet of the exported files at matched cameras, plate at left: `captures/win/bellwood_v22_swap/trunk_cords_sheet.jpg`.
+- agy blind (sides randomised): picked the cords as closer to the plate in all three pairs, medium confidence. Overall "partly". The cords add braided relief, but they read as a sleeve over the old shaft. Faults: blunt or claw-like tips above the middle roof, cord bark paler than the trunk, some clipping into eaves. My own read agrees.
+- Cost: at the bark's near-tier density, 17 atlases means 68 map files for 24k tris.
+
+Verdict: not upload-ready. The sleeve look comes from adding cords on top of a finished shaft. Closing it properly means building the cords into the trunk before the voxel fuse in `stair_reference.py`, so they share one surface, shading and bake with the limbs and roots. That is the full bark repack (about 90 minutes of heavy lane), a bigger job than this one.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
