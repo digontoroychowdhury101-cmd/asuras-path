@@ -64,16 +64,21 @@ local function sample(args)
 	local root = model and model:FindFirstChild("HumanoidRootPart")
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
 	local bones, found, missing = {}, {}, {}
-	if model then
-		for _, d in model:GetDescendants() do
-			if d:IsA("Bone") then found[d.Name] = d end
+	-- the phase-2 skin replaces the bones (take 8: P1's detached bones read no ground, so P2 never showed a plant)
+	local function findBones()
+		table.clear(found); table.clear(missing)
+		if model then
+			for _, d in model:GetDescendants() do
+				if d:IsA("Bone") and not d:FindFirstAncestor("AsuraBossSkinStaged") then found[d.Name] = d end -- not the hidden next form
+			end
+		end
+		for i, name in TOES do
+			local b = found[name] or found[PAW_OF[name]] -- the paw bone if the toe bone is missing
+			if not found[name] then table.insert(missing, name) end
+			bones[i] = b
 		end
 	end
-	for i, name in TOES do
-		local b = found[name] or found[PAW_OF[name]] -- the paw bone if the toe bone is missing
-		if not found[name] then table.insert(missing, name) end
-		bones[i] = b
-	end
+	findBones()
 	if not (root and bones[1] and bones[2] and bones[3] and bones[4]) then
 		event:FireServer("Report", { bones = false, foundModel = model ~= nil, missing = missing })
 		return
@@ -144,6 +149,8 @@ local function sample(args)
 			lastStage, stageStart = label, os.clock()
 		end
 		if type(label) ~= "string" then continue end
+		if not (bones[1] and bones[1]:IsDescendantOf(model)) then findBones() end -- the old form's skin went
+		if not (bones[1] and bones[2] and bones[3] and bones[4]) then continue end -- between skins
 		local body = root.Position
 		local v = root.AssemblyLinearVelocity
 		local _, yaw = root.CFrame:ToOrientation()
