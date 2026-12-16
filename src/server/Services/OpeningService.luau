@@ -15,6 +15,8 @@ local Rules = require(Shared.Shared.OpeningRules)
 local Overworld = require(Shared.Shared.Overworld) :: any
 local Budget = require(Shared.Shared.IntentProtocol)
 local Characters = require(script.Parent:WaitForChild("CharacterService") :: ModuleScript)
+local EnemyAppearance = require(script.Parent:WaitForChild("EnemyAppearance") :: ModuleScript) :: any
+local Skin = require(script.Parent:WaitForChild("BossSkin") :: ModuleScript) :: any
 local Persistence = require(script.Parent:WaitForChild("PersistenceService") :: ModuleScript) :: any
 local ProfileStore = require(script.Parent:WaitForChild("ProfileStore") :: ModuleScript) :: any
 local hasTelemetry, Telemetry = pcall(function() return require(script.Parent:FindFirstChild("Telemetry") :: ModuleScript) :: any end)
@@ -86,6 +88,24 @@ local function drive(run: Run)
 	end
 end
 
+-- The stand-in Warden (Rules.StandIn): that mob's robes and production skin over the rig, no default face, darkened to
+-- read as a robed figure. A skin that fails to bind leaves the robes, which are the skin's own fallback.
+local function dress(id: number?)
+	local e = id and Characters.GetEntity(id)
+	local model = e and e.Model
+	if not model then return end
+	EnemyAppearance.Apply(model, Rules.StandIn)
+	model:SetAttribute("AsuraLookKey", Rules.StandIn)
+	pcall(Skin.attach, model)
+	for _, item in model:GetDescendants() do
+		if item:IsA("Decal") and item.Parent and item.Parent.Name == "Head" then
+			item:Destroy()
+		elseif item:IsA("BasePart") and item.Name ~= "AsuraWeapon" then
+			item.Color = item.Color:Lerp(Color3.new(), 0.35)
+		end
+	end
+end
+
 local function floored(id: number?): boolean
 	local e = id and Characters.GetEntity(id)
 	return e ~= nil and e.Fighter.ActiveHP <= 1
@@ -96,6 +116,7 @@ local function finish(run: Run)
 	local woke = not run.Left and player.Parent ~= nil -- a skip still wakes at the Glade; leaving does not
 	protect(id, false)
 	if run.Friend then Characters.DespawnEnemy(run.Friend) end
+	player:SetAttribute(Rules.Foe, nil)
 	loans[id] = nil
 	local me = Characters.GetEntity(id)
 	if run.Lift then run.Lift:Destroy(); run.Lift = nil end -- takes its AlignPosition with it
@@ -136,7 +157,9 @@ local function play(run: Run)
 	funnel(player, "LoanOn")
 	Characters.Teleport(id, CFrame.lookAt(mine, theirs))
 	run.Friend = Characters.SpawnEnemy({ Name = Rules.FriendName, Weapon = Rules.Loan.Main :: any,
-		CFrame = CFrame.lookAt(theirs, mine), Stats = loans[id].Stats, BodyColor = { 200, 204, 214 } }) -- stand-in rig
+		CFrame = CFrame.lookAt(theirs, mine), Stats = loans[id].Stats })
+	dress(run.Friend)
+	player:SetAttribute(Rules.Foe, run.Friend)
 	protect(id, true); protect(run.Friend, true)
 	for _, who in { id, run.Friend } do Characters.Cinematic(who :: number, Rules.Cutscene) end
 	player:SetAttribute(Opening.Attribute, "Cutscene")

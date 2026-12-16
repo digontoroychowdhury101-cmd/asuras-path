@@ -104,9 +104,39 @@ function Controller.Start(ui: any, camera: any?)
 		camera.DialogueFrame = frame()
 		filming = RunService.RenderStepped:Connect(function() camera.DialogueFrame = frame() end)
 	end
+	local lamp: Part? = nil
 	local function unthread()
 		if thread and thread.Parent then thread.Parent:Destroy() end
+		if lamp then lamp:Destroy(); lamp = nil end
 		thread = nil
+	end
+	-- The fall's motivated light: a warm lantern glow from beside the two fighters, so both read through the dark.
+	local function lantern()
+		local root = body()
+		if not root or lamp then return end
+		local look = root.CFrame.LookVector
+		local part = Instance.new("Part")
+		part.Name = "OpeningLantern"
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency, part.Size = true, false, false, false, 1, Vector3.one
+		part.Position = root.Position + Vector3.new(look.Z, 0, -look.X) * 7 + look * 3 + Vector3.new(0, 4, 0)
+		local light = Instance.new("PointLight")
+		light.Color, light.Brightness, light.Range, light.Shadows = Color3.new(1, 0.73, 0.47), 2.5, 22, true -- warm lantern
+		light.Parent = part
+		part.Parent = Workspace
+		lamp = part
+	end
+	-- The duel uses the game's own lock-on on the Warden (Rules.Foe), released when he falls.
+	local locked: number? = nil -- remembered: a skip clears the attribute before the wake arrives
+	local function lockFoe(on: boolean)
+		if not camera then return end
+		local foe = player:GetAttribute(Rules.Foe)
+		if on and type(foe) == "number" then
+			locked = foe
+			camera:SetLock(foe)
+		elseif not on and locked then
+			if camera.Locked == locked then camera:SetLock(nil) end
+			locked = nil
+		end
 	end
 	-- The string of fate (FateThread's colour, width and light) from the body to high above: it hangs slack and swaying
 	-- with a soft glow, then draws taut as it takes the weight.
@@ -121,23 +151,26 @@ function Controller.Start(ui: any, camera: any?)
 		top.Parent = Workspace
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 		a0.Parent, a1.Parent = root, top
-		local core, glow = Instance.new("Beam"), Instance.new("Beam")
-		for _, beam in { core, glow } do
+		local core, glow, haze = Instance.new("Beam"), Instance.new("Beam"), Instance.new("Beam")
+		for _, beam in { core, glow, haze } do
 			beam.Attachment0, beam.Attachment1, beam.Color, beam.FaceCamera, beam.Segments = a0, a1, ColorSequence.new(Fate.Color), true, 24
 			beam.Parent = top
 		end
 		core.Width0, core.Width1 = Fate.Width * 1.6, Fate.Width
 		core.LightEmission, core.LightInfluence, core.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness * 1.5
-		glow.Width0, glow.Width1, glow.LightEmission, glow.LightInfluence = 0.8, 0.4, 1, 0
+		-- The glow: two wider, fainter layers make a soft falloff (a flat Beam has no texture to fade its edge).
+		glow.Width0, glow.Width1, glow.LightEmission, glow.LightInfluence = 0.3, 0.16, 1, 0
+		haze.Width0, haze.Width1, haze.LightEmission, haze.LightInfluence = 0.75, 0.35, 1, 0
 		local start = os.clock()
 		local sway = RunService.Heartbeat:Connect(function()
 			local t = os.clock() - start
 			local slack = 0.3 + 6 * (1 - math.clamp(t / 1.6, 0, 1)) ^ 2 -- taut by 1.6 s, a breath of sway left
 			local bow = slack * math.sin(t * 1.7)
 			local shown = math.clamp(t / 0.7, 0, 1)
-			for _, beam in { core, glow } do beam.CurveSize0, beam.CurveSize1 = bow, -bow end
+			for _, beam in { core, glow, haze } do beam.CurveSize0, beam.CurveSize1 = bow, -bow end
 			core.Transparency = NumberSequence.new(1 - 0.95 * shown, 1 - 0.5 * shown)
-			glow.Transparency = NumberSequence.new(1 - 0.18 * shown, 1 - 0.08 * shown)
+			glow.Transparency = NumberSequence.new(1 - 0.16 * shown, 1 - 0.08 * shown)
+			haze.Transparency = NumberSequence.new(1 - 0.06 * shown, 1 - 0.03 * shown)
 		end)
 		top.Destroying:Connect(function() sway:Disconnect(); a0:Destroy() end)
 		thread = core
@@ -150,7 +183,7 @@ function Controller.Start(ui: any, camera: any?)
 		if wanted ~= cinematic and (wanted or ui.PrologueActive == true) then ui.PrologueActive = wanted end
 		cinematic = wanted
 		ui.OpeningDuel = beat == "Duel" -- the fight's HUD only: no compass, guidance or world objective until the wake
-		skip.Visible = beat ~= "Wake" -- nothing left to skip once the wake begins
+		skip.Visible = beat ~= nil and beat ~= "Wake" -- nothing left to skip once the wake begins, nor in the fade out
 		if beat == "Cutscene" then
 			film("Warden", Rules.Cutscene * 0.5)
 			letterbox(true, 0.8)
@@ -161,12 +194,15 @@ function Controller.Start(ui: any, camera: any?)
 		elseif beat == "Duel" then
 			cut()
 			face()
+			lockFoe(true)
 			letterbox(false, 0.8)
 			say(Rules.Lines.Duel, 3)
 		elseif beat == "Fall" then
+			lockFoe(false)
 			film("Fall", Rules.Fall)
+			lantern()
 			letterbox(true, 0.6)
-			fadeTo(Color3.new(0, 0, 0), 0.15, Rules.Fall * 0.6)
+			fadeTo(Color3.new(0, 0, 0), 0.45, Rules.Fall * 0.6) -- dusk, not black: the lantern keeps both bodies legible
 			say(Rules.Lines.Fall)
 		elseif beat == "Thread" then
 			film("Thread", Rules.Thread)
@@ -177,6 +213,7 @@ function Controller.Start(ui: any, camera: any?)
 				if player:GetAttribute(Rules.Beat) == "Thread" then fadeTo(Color3.new(1, 1, 1), 0, 1.1) end
 			end)
 		elseif beat == "Wake" then
+			lockFoe(false)
 			cut()
 			unthread()
 			veil.BackgroundTransparency = 0 -- a skip arrives here from any beat: start covered, then clear
@@ -185,6 +222,7 @@ function Controller.Start(ui: any, camera: any?)
 			letterbox(false, 2.5)
 			say(Rules.Lines.Wake, Rules.Wake - 1)
 		else
+			lockFoe(false)
 			cut()
 			unthread()
 			letterbox(false, 0.5)

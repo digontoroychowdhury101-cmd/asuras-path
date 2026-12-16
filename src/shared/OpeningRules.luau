@@ -16,6 +16,9 @@ Rules.Attribute = "AsuraNewOpening"
 Rules.Beat = "AsuraOpeningBeat"
 Rules.Flag = "OpeningDone" -- souls.world.story, written once after the loan is gone
 Rules.FriendName = "The Bell Warden"
+Rules.Foe = "AsuraOpeningFoe" -- player attribute: the Warden's entity id while he stands, for the duel's lock-on
+-- Stand-in look until the Warden's own body is uploaded: this mob's robes and mesh (look only; his clips stay the Jian's).
+Rules.StandIn = "CorruptWanderingMonk"
 
 -- Seconds per beat. The duel ends at Duel.Max, or once a fighter is held at the floor after Duel.Min.
 Rules.Cutscene = 8
@@ -27,6 +30,7 @@ Rules.Lift = 9 -- studs the thread lifts the body
 
 -- Every on-screen line, 12 words or fewer (tested).
 Rules.Lines = table.freeze({
+	-- No chain is on screen yet: it waits for the Warden's own body and prop (an upload question).
 	Cutscene = table.freeze({ "The Bell Warden. Your oldest friend.", "He guards the first chain. You came to cut it." }),
 	Duel = "Only one of you was meant to walk away.",
 	Fall = "Neither of you does.",
@@ -89,11 +93,11 @@ function Rules.shot(name: string, p: Vector3, d: Vector3, t: number): (Vector3, 
 	elseif name == "Pair" then -- line 2: both in profile, squared off, a slow dolly in
 		local m = (p + f) / 2
 		return m + side * (17 - 3 * t) + up * 2.2, m + up * 1.2
-	elseif name == "Fall" then -- high above the player, looking down as the dark comes
-		return p + up * 12 - side * 4 - d * 5, p
+	elseif name == "Fall" then -- above and to the side, low enough that both bodies show as the dark comes
+		return p + up * 6.5 - side * 8 - d * 5, p + d * 2.5
 	end
-	-- "Thread": low beside the body, tilting up the thread as it lifts
-	return p - side * 9 - d * 4 + up * 0.6, p + up * (2 + 14 * t)
+	-- "Thread": beside the body at its own height, following it up the thread as it lifts (the body stays in frame)
+	return p - side * 10 - d * 4 + up * 1.5, p + up * (1.5 + (Rules.Lift + 3) * t)
 end
 
 function Rules.duelOver(elapsed: number, playerFloored: boolean, friendFloored: boolean): boolean

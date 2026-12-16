@@ -191,13 +191,17 @@ for _, d in { Vector3.new(0, 0, -1), Vector3.new(1, 0, 0), Vector3.new(0.6, 0, 0
 		framed = framed and within(eye, focus, p + Vector3.new(0, Rules.Lift * t, 0), 24)
 	end
 	local eye, focus = Shots.shot("Fall", p, d, 0)
-	framed = framed and within(eye, focus, p, 5)
+	for _, q in { p, p + d * 5 } do for _, h in { -3, 2 } do framed = framed and within(eye, focus, q + Vector3.new(0, h, 0), 33) end end -- both bodies
 end
 check("shots frame their subject and the player never hides the Warden", framed)
 local controller = fs.readFile("src/client/Controllers/OpeningController.luau")
-for _, needle in { 'film("Warden"', 'film("Pair"', 'film("Fall"', 'film("Thread"', 'ui.OpeningDuel = beat == "Duel"', 'skip.Visible = beat ~= "Wake"', "Fate.Color", "Fate.Width", "Fate.Light" } do
+for _, needle in { 'film("Warden"', 'film("Pair"', 'film("Fall"', 'film("Thread"', 'ui.OpeningDuel = beat == "Duel"', 'skip.Visible = beat ~= nil and beat ~= "Wake"', "Fate.Color", "Fate.Width", "Fate.Light" } do
 	check("controller: " .. needle, string.find(controller, needle, 1, true) ~= nil)
 end
+check("the road's fate thread hides through the opening", string.find(fs.readFile("src/client/Controllers/FateThreadController.client.luau"), "player:GetAttribute(Opening.Beat) ~= nil", 1, true) ~= nil)
+check("the duel uses the game's lock-on on the Warden", string.find(controller, "camera:SetLock(foe)", 1, true) ~= nil and string.find(service, "player:SetAttribute(Rules.Foe, run.Friend)", 1, true) ~= nil)
+check("the stand-in wears the borrowed look, not a bare white rig", string.find(service, "dress(run.Friend)", 1, true) ~= nil and string.find(service, "BodyColor", 1, true) == nil)
+check("the fall is lit, not black", string.find(controller, "lantern()", 1, true) ~= nil)
 check("the thread has no colour of its own", string.find(controller, "Color3.fromRGB", 1, true) == nil)
 check("the Qi plate shows the loan's maximum, then the player's", select(2, string.gsub(service, 'SetAttribute%("AsuraMaxQi"', "")) == 2)
 check("the wake restores the player's own body (no duel ceiling left)", string.find(service, "Characters.RestoreFighter(id)", 1, true) ~= nil)

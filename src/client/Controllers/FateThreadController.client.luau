@@ -13,6 +13,7 @@ if not Overworld.Active then return end
 local Fate = require(Shared:WaitForChild("FateThread") :: ModuleScript)
 local Objectives = require(Shared:WaitForChild("Objectives") :: ModuleScript) :: any
 local LakeRules = require(Shared:WaitForChild("ShenLakeRules") :: ModuleScript) :: any
+local Opening = require(Shared:WaitForChild("OpeningRules") :: ModuleScript) :: any
 
 local player = Players.LocalPlayer
 local POINTS = math.floor(Fate.Ahead / Fate.Step) + 2
@@ -67,8 +68,8 @@ while true do
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local lake = Workspace:GetAttribute(LakeRules.StateAttribute)
 	local _, goal = Fate.goal(Objectives.parseAltars(player:GetAttribute("AsuraBosses")), lake ~= nil and lake ~= "Dormant")
-	-- hidden while the Abbot's flashback holds the camera
-	if not root or not goal or Workspace:FindFirstChild("AsuraAbbotFlashback") then
+	-- hidden while the Abbot's flashback holds the camera, and through the opening (its own thread is the moment)
+	if not root or not goal or Workspace:FindFirstChild("AsuraAbbotFlashback") or player:GetAttribute(Opening.Beat) ~= nil then
 		hide(); lastFrom, lastGoal = nil, nil
 		continue
 	end
