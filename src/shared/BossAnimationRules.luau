@@ -155,6 +155,18 @@ end
 Rules.TurnRate = 220
 -- A look whose turn clips step at their own rate (degrees per second at playback 1): the Titan's colossal steps turn 45, Baize's four paws 50.
 Rules.TurnRates = table.freeze({ SlumberingTitan = 45, VenerableBaize = 50 } :: { [string]: number })
+-- Where a gait clip starts from a stand: the keyframe whose planted paws sit closest to the Idle clip's stance, from the
+-- clip's own keys (tools/animation/baize/gait_start.py; tools/test_gait_start.py holds this table to it). Unlisted: 0.
+Rules.GaitStart = table.freeze({
+	VenerableBaize_P1_WalkForward = 0.600,
+	VenerableBaize_P1_RunForward = 0.433,
+	VenerableBaize_P1_TurnLeft = 0.533,
+	VenerableBaize_P1_TurnRight = 0.467,
+	VenerableBaize_P2_WalkForward = 0.933,
+	VenerableBaize_P2_RunForward = 0.433,
+	VenerableBaize_P2_TurnLeft = 0.500,
+	VenerableBaize_P2_TurnRight = 0.500,
+} :: { [string]: number })
 Rules.Turns = table.freeze({ GrandmasterShen = true, SlumberingTitan = true, GeneralZhao = true, IronBull = true, VenerableBaize = true, SovereignWu = true } :: { [string]: boolean })
 -- A look that floats: the clip its gait plays when travel starts from a stand and when it ends, and for how long
 -- (BossAnimations reads this; Wu session, 10 Dec 2026).
