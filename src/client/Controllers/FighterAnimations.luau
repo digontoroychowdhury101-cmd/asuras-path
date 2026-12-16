@@ -562,7 +562,18 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	if death and review(death) then
 		-- A production enemy falls with its own death and holds the last frame while the corpse dissolves.
 		base(actor, nil)
-		local joined = heldFinish(actor)
+		-- An executed foe joins its fall where it already kneels. Its clip decides, not Held: a KO can land before the
+		-- last frame was held (16 Dec Play: the guard stood upright about 0.3 s between the kneel and the fall).
+		local victimKey = actor.ActionKey or actor.Finished
+		local joined = victimKey ~= nil and string.sub(victimKey, 1, 16) == "Deathblow_Victim"
+		local dying = if joined then track(actor, death) else nil
+		if dying and dying.Length <= 0 then
+			-- shortcut: a fall still loading would show the bare rig standing, so the kneel waits frozen; if it never
+			-- loads the body stays knelt and EnemyDissolve folds it
+			actor.Held = true
+			actor.LastState = state
+			return
+		end
 		action(actor, "Death", death, nil, false)
 		if joined and actor.Action and actor.Action.Length > 0 then
 			actor.Action.TimePosition = actor.Action.Length * KNEELING
