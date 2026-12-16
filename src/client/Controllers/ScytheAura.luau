@@ -14,8 +14,9 @@ export type Aspect = { RuneLow: Color3, RuneHigh: Color3, Wisp: Color3, WispCore
 local rgb = Color3.fromRGB
 Aura.Aspects = table.freeze({
 	-- crimson, not pink: Neon brightens a deep red (weapon styles on film s8, 15 Dec: 205,28,60 read magenta)
-	BloodMoon = { RuneLow = rgb(150, 20, 24), RuneHigh = rgb(62, 8, 12), Wisp = rgb(110, 14, 20), WispCore = rgb(26, 6, 10),
-		Ash = rgb(230, 70, 50), Light = rgb(150, 20, 24), Haft = rgb(24, 6, 10), Edge = rgb(232, 46, 36) },
+	-- agy on s9 (16 Dec): runes breathe 215,25,30 to 110,10,15; body 145-190 crimson; a hot salmon leading edge and reap flash
+	BloodMoon = { RuneLow = rgb(215, 25, 30), RuneHigh = rgb(110, 10, 15), Wisp = rgb(170, 18, 24), WispCore = rgb(30, 18, 20),
+		Ash = rgb(230, 70, 50), Light = rgb(150, 20, 24), Haft = rgb(24, 6, 10), Edge = rgb(250, 150, 120) },
 	AshenVigil = { RuneLow = rgb(222, 216, 204), RuneHigh = rgb(118, 116, 126), Wisp = rgb(196, 192, 186), WispCore = rgb(66, 66, 72),
 		Ash = rgb(240, 236, 228), Light = rgb(220, 212, 196), Haft = rgb(40, 40, 46), Edge = rgb(236, 232, 224) },
 	Starless = { RuneLow = rgb(104, 46, 176), RuneHigh = rgb(30, 16, 54), Wisp = rgb(72, 32, 124), WispCore = rgb(8, 4, 18),
@@ -48,8 +49,9 @@ local function wisp(at: Attachment, aspect: Aspect): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Name, e.Texture, e.LockedToPart = "MidnightWisp", Assets.Textures.Smoke, false
 	e.Color = ColorSequence.new(aspect.Wisp, aspect.WispCore)
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.4, 1.1), NumberSequenceKeypoint.new(1, 1.7) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	-- denser than before, so idle and recovery frames stay alive (agy on s9: idle wisps nearly invisible)
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.4, 1.2), NumberSequenceKeypoint.new(1, 1.7) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(1.2, 2), NumberRange.new(0.2, 0.6), Vector2.new(30, 30)
 	e.Rotation, e.RotSpeed, e.Drag = NumberRange.new(0, 360), NumberRange.new(-35, 35), 1
 	e.Acceleration, e.LightEmission, e.LightInfluence, e.Rate = Vector3.new(0, 0.7, 0), 0.3, 0.5, WISP_RATE
@@ -80,6 +82,8 @@ function Aura.dress(model: Model, aspectName: string?): Rig
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.12, 0.15),
 		NumberSequenceKeypoint.new(0.6, 0.45), NumberSequenceKeypoint.new(1, 1) })
 	trail.Lifetime, trail.MinLength, trail.LightEmission, trail.FaceCamera = Aura.TrailLife, 0.05, 0.15, false
+	-- a smoke texture stretched along the trail breaks its edges up, so it reads torn rather than a hard-edged plane
+	trail.Texture, trail.TextureMode = Assets.Textures.Smoke, Enum.TextureMode.Stretch
 	trail.WidthScale = NumberSequence.new(1, 0.35)
 	trail.Enabled = false
 	trail.Parent = tip.Parent
