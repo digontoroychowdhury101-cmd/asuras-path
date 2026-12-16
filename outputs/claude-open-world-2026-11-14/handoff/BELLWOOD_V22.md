@@ -255,6 +255,21 @@ The orchestrator asked for authored root routes and a separation retest, with tw
 - Where the green came from: `tools/blender/landmarks/bellwood_giant_crown.py` `materials()`, `Hi_Bronze tint=(0.42, 0.55, 0.42)` and `stone_tint=(0.6, 0.75, 0.6), moss=0.5`. Change these before any crown rebake.
 - **Not uploaded.** Creator question: upload `_nogreen` and repoint those seven ColorMaps?
 
+### Pass A: the left terrace fan (16 Dec night)
+
+The orchestrator compared round 4 with the plate. Ruling: remove the six drapes and the collar; keep round 1's cords with the twist eased in from the fork; build the fan over the left terrace walls beside the entrance first (Pass A), and the spill from under the second roof (Pass B) after it.
+
+- **Trunk:** `bellwood_cords_ease_patch.py`. The twist runs at `rate * min(drop, 110) * smoothstep(drop / 60)`, so cords leave the fork near vertical. The drapes now build only with `VESP_STAIR_DRAPES=1`. The orchestrator judged the trunk "clearly better without the drapes": leave it.
+- **A1 (`bellwood_left_fan_patch.py`):** five roots through `root()` from the podium. They knotted on the first terrace. Cause: `steer()` pushes every root away from the gate hall while |x| < 104 and z > 60, even far in front of the hall.
+- **A2 (`bellwood_left_fan_steer_patch.py`):** fan roots skip that push once y > -40, behind a `FAN_ON` flag. They still stopped short: the goals sat inside the stair's keep-clear band (|x| < half-width + 7), where `blocked()` ends a root.
+- **A3:** the goals moved outside the band. A forked fan now runs diagonally toward the rail, but it stops at the middle terrace, clumps where it leaves the podium and is narrow. Pair: `captures/win/bellwood_v22_swap/fused_gate_pair_passA3.jpg`. The orchestrator called it the right direction.
+- **Probe:** `work/claude-bellwood-v23/a4/heights_left.json`, stone tops on a 3-stud grid over x 20-232, y -90-270. Left-side lips at y -37 (hall front, from z 113 on the podium, 157-173 on the wing), 40 (81 to 66), 77 (67 to 52), 113 (53 to 35), 151 (36 to 23; the wall directly behind the left lion), 187 (22 to 8) and 226 (to ground). The lion plinth (z 30) covers x 41-68, y 189-216. `blocked()`'s gate rule (|x| < 72 below z 176) has no y limit, so it covers the whole rail side; under `FAN_ON` it now applies only at y < -40.
+- **A4 (`bellwood_left_fan_a4_patch.py`):** six authored spines (`FAN_SPINES`, `fan_path()`), skinned by `root(path=...)`; `root()` grows only the forks. One dominant limb (r0 13, others 5.5-7.5). Starts at x 84-208, none side by side. Taper r0 to about r0/2 to 1. Stats match v21c; spines 1 and 2 kept whole down to the lion; spines 3-6 cut by cling's strut check at about z 122 on the tall hall and wing fronts. Raking-light plate camera (`clay_rake.py`): `captures/win/bellwood_v22_swap/leftfan_plate_live_a4_2x.jpg`.
+- **My read of A4: fail.** It reads as a narrow stack of lumps in one column down the middle terraces, not a fan. The authored spines run mostly toward the camera (along +Y) over the terrace tops and drop almost straight down each face, so from the stair they foreshorten into a column. The plate's roots sweep sideways across the wall faces in long diagonals.
+- **agy blind read (A = A4, B = live; key in work/claude-bellwood-v23/gate/agy_key_a4.txt):** it picked B, the live tree, as closer to the target (medium confidence). Not a fan: "a vertical column" with sparse, disconnected arcs; no roots cross the lowest wall or reach the rail; ends mostly blunt; pieces look stuck on under the upper balustrade. Verdict: fail. Biggest gap: no continuous, sweeping, multi-forked fan from the upper trunk down to the lowest walls. Per the ruling (no A5), Pass A stopped here and Pass B was not started.
+- **Lesson for a next attempt:** author the runs ACROSS the wall faces (mostly along X on each face, dropping slowly) and keep the terrace-top crossings short. Lay the face runs on the faces themselves, not over the tops. Split the tall hall and wing fronts into supported steps, or start below them.
+- **Recipe state:** left at A4. A3 is in `work/claude-bellwood-v22/cords/stair_reference_v21.passA3.py`; the patch scripts rebuild any step.
+
 ## Next
 
 1. The creator's read of the tinted bark. Against the dark storm sky the tree's silhouette now has less contrast in the front view.
