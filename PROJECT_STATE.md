@@ -1,3 +1,4 @@
+Perf (16 Dec): start forest N/E/S/W, Bellwood approach, temple basin and lobby all hold 60 fps and meet the 120 aim (render p95 at most 6.3 ms). Largest remaining cost: the shadow pass, 16.8M tris at the basin. Next: caster census by model there.
 16 Dec eve: Bellwood trunk rounds 3-4. Round 4 (round-1 cords + 6 authored root drapes down the temple front) spills over the middle roofs from the stairs (agy high), but reads 'partly': collar, eave blobs, stiff drapes; fixes listed. Bronze crown regraded with no green (not uploaded). verify_all pass.
 
 - 16 Dec 21:01 opening: get-up round 3 (long base, hips-first rise, catching step) and smoother fall catch; agy blind yes on both, pair with the creator for upload. Beats A-C choice as grey-box rules (OpeningRules.preDuel, tested, not wired, switch OFF). Next: sample 5 on the real body.

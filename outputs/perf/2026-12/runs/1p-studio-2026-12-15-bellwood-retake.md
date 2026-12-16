@@ -22,3 +22,35 @@ perf-lag, for the orchestrator's retake list after Bellwood went Persistent (a59
 - **Memory after v22:** 2,342 MB in total at the glade once the world was built, and 2,375 MB 130 studs down the road. That is 2,329 MB on 13 Dec with Persistent and the v21 tree, so v22 adds roughly 15-45 MB.
 
 Raw log: kept in the session scratchpad (bwt4.out), not committed.
+
+## Start forest, four directions (bwf3, 16 Dec 20:18-20:20)
+
+Valid: CPU 7-21%, free RAM 2.7-3.4 GB, Studio in front, read after TerrainDone = TerrainTotal. Standing at the glade spawn (-2200, -1440), 6 s per direction. The census counts parts within 300 studs and in front of the camera.
+
+| Facing | fps | p95 / max ms | render CPU p50 / p95 | GPU p95 | tris / calls | Shadows pass | heartbeat / physics p95 | casters / fx / lights (shadowed) |
+|---|---|---|---|---|---|---|---|---|
+| N | 60 | 18.4 / 18.9 | 4.2 / 4.6 | 3.2 | 1,364k / 623 | 1,919k / 699 | 0.3 / 0.5 | 64 / 0 / 0 |
+| E | 60 | 18.5 / 32.1 | 4.4 / 5.5 | 3.8 | 1,621k / 638 | 1,839k / 691 | 0.4 / 0.6 | 75 / 0 / 0 |
+| S | 60 | 18.4 / 29.0 | 4.9 / 5.3 | 4.0 | 1,621k / 637 | 1,833k / 692 | 0.4 / 0.5 | 167 / 2 / 7 (4) |
+| W | 60 | 18.5 / 30.2 | 4.9 / **14.9** | 4.0 | 1,621k / 637 | 1,840k / 691 | 0.4 / 0.5 | 110 / 0 / 4 (4) |
+
+- All four views pass the 60 fps floor: nothing over 33 ms, nothing over 50.
+- Three of four views meet the 120 aim (render p95 at most 8.3 ms). West misses it: its median is 4.9 ms, the same as south, but at least 5% of its frames cost over 14.9 ms. Triangles and calls match east and south, so this is a burst, not standing load. It is being re-read in the next take.
+- Ranked cause, all views: the shadow pass. It draws 1.83-1.92M triangles and 691-699 calls, more than the visible opaque pass (0.97-1.22M / 258-270) and more than half of all 1.32-1.33k calls. Scripts (heartbeat p95 0.4 ms), physics (0.6 ms) and effects (0-2 emitters in view) are not causes. Terrain is 224k / 246 calls and grass 161k / 50 in every view.
+- Fix: none here. The casters are forest planting, which forest-look owns, so its numbers go to forest-look on the board.
+
+## Three heaviest places, plus the west repeat (bwp1, 16 Dec 21:07-21:11)
+
+Valid: CPU 15-56% before each read (under the 80% void line), free RAM 3.0-3.7 GB, Studio in front, read after TerrainDone = TerrainTotal. One view per place, 8 s each. Positions: the Bell Terrace altar facing the temple; west of the basin facing the temple; the Sanctuary facing its inner side; the glade spawn facing west.
+
+| Place | fps | p95 / max ms | render CPU p95 | GPU p95 | tris / calls | Shadows pass | heartbeat / physics p95 | casters / fx / lights (shadowed) |
+|---|---|---|---|---|---|---|---|---|
+| Bellwood approach | 60 | 18.6 / 23.8 | 6.3 | 5.0 | 2,656k / 803 | 6,350k / 1,478 | 0.5 / 0.7 | 180 / 3 / 1 (0) |
+| Bellwood temple basin | 60 | 18.4 / 19.3 | 6.2 | 4.7 | 1,409k / 358 | **16,820k / 2,521** | 0.5 / 0.6 | 220 / 20 / 2 (0) |
+| Lobby | 60 | 18.6 / 19.4 | 6.3 | 4.9 | 1,242k / 424 | 1,743k / 428 | 0.5 / 0.4 | 301 / 8 / 18 (13) |
+| Forest W, repeat | 60 | 18.3 / 19.2 | 6.0 | 4.2 | 1,621k / 638 | 1,931k / 778 | 0.5 / 0.5 | 117 / 0 / 16 (4) |
+
+- Every place passes the 60 fps floor, and every place meets the 120 aim: render CPU p95 6.0-6.3 ms, GPU p95 at most 5.0 ms.
+- The west burst did not come back (6.0 against 14.9), so the bwf3 figure was a one-off: likely streaming or a background task during that read. West now meets the aim.
+- Ranked cause: again the shadow pass. At the temple basin it draws 16.8M triangles and 2,521 calls for a view whose visible opaque pass is 0.89M / 89. On the approach it draws 6.35M / 1,478, against 2.07M / 318 visible. This machine has the headroom: the GPU spends 4.7 ms. Weaker GPUs will feel it first, and it is the one big lever left. Scripts, physics and effects are not causes anywhere.
+- Fix: none yet. Turning off CastShadow changes the look unless the piece's shadow can't be seen (buried, inside other geometry, or under a canopy that is already in shadow). Finding those needs a caster census by model at the basin. That is the next step.
