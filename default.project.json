@@ -1523,6 +1523,9 @@
             "ContactFx": {
               "$path": "src/client/Controllers/ContactFx.luau"
             },
+            "ScytheAura": {
+              "$path": "src/client/Controllers/ScytheAura.luau"
+            },
             "CombatFeedback": {
               "$path": "src/client/Controllers/CombatFeedback.luau"
             },
