@@ -1,0 +1,197 @@
+<roblox version="4">
+  <Item class="Model" referent="RBX_SeventhClapper">
+    <Properties>
+      <string name="Name">AsuraWeapon_SeventhClapper</string>
+      <int64 name="SourceAssetId">104855217970778</int64>
+      <OptionalCoordinateFrame name="WorldPivotData"><CFrame><X>0</X><Y>0</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CFrame></OptionalCoordinateFrame>
+    </Properties>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Haft">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Haft</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>0.0005</Y><Z>0.50475</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.32</X><Y>0.32</Y><Z>4.61</Z></Vector3>
+        <Vector3 name="size"><X>0.32</X><Y>0.32</Y><Z>4.61</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://74958852974827</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Haft_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+      <Item class="Attachment" referent="RBX_SeventhClapper_SM_SeventhClapper_Haft_Grip"><Properties><string name="Name">Grip</string>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>-0.0005</Y><Z>-1.84525</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+      </Properties></Item>
+      <Item class="Attachment" referent="RBX_SeventhClapper_SM_SeventhClapper_Haft_Tip"><Properties><string name="Name">Tip</string>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>-0.0005</Y><Z>4.95555</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+      </Properties></Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Pommel">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Pommel</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>0.0005</Y><Z>3.04975</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.424</X><Y>0.424</Y><Z>0.5</Z></Vector3>
+        <Vector3 name="size"><X>0.424</X><Y>0.424</Y><Z>0.5</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://81227130583921</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Pommel_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Chain">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Chain</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.07</X><Y>-0.0695</Y><Z>-0.22925</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.54</X><Y>0.542</Y><Z>2.177</Z></Vector3>
+        <Vector3 name="size"><X>0.54</X><Y>0.542</Y><Z>2.177</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://125757063539952</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Chain_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Crown">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Crown</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.002</X><Y>0.0005</Y><Z>-2.14325</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>2.349</X><Y>2.349</Y><Z>1.626</Z></Vector3>
+        <Vector3 name="size"><X>2.349</X><Y>2.349</Y><Z>1.626</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://91552975936991</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Crown_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Bell">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Bell</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0.005</X><Y>-0.0025</Y><Z>-2.76325</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>2.388</X><Y>2.363</Y><Z>2.026</Z></Vector3>
+        <Vector3 name="size"><X>2.388</X><Y>2.363</Y><Z>2.026</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://72906979804154</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Bell_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Head">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Head</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>0</X><Y>0.0005</Y><Z>-3.07025</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>0.883</X><Y>1.096</Y><Z>2.761</Z></Vector3>
+        <Vector3 name="size"><X>0.883</X><Y>1.096</Y><Z>2.761</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://100095622436322</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Head_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="MeshPart" referent="RBX_SeventhClapper_SM_SeventhClapper_Runes">
+      <Properties>
+        <string name="Name">SM_SeventhClapper_Runes</string>
+        <bool name="Anchored">true</bool>
+        <bool name="Massless">true</bool>
+        <bool name="CanCollide">false</bool>
+        <bool name="CanQuery">false</bool>
+        <bool name="CanTouch">false</bool>
+        <CoordinateFrame name="CFrame"><X>-0.002</X><Y>0.0005</Y><Z>-2.88125</Z><R00>-1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>-1</R22></CoordinateFrame>
+        <Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+        <Vector3 name="InitialSize"><X>2.312</X><Y>2.28</Y><Z>0.139</Z></Vector3>
+        <Vector3 name="size"><X>2.312</X><Y>2.28</Y><Z>0.139</Z></Vector3>
+        <Content name="MeshId"><url>rbxassetid://124288473547320</url></Content>
+        <token name="RenderFidelity">0</token>
+        <token name="CollisionFidelity">2</token>
+      </Properties>
+      <Item class="SurfaceAppearance" referent="RBX_SeventhClapper_SM_SeventhClapper_Runes_PBR">
+        <Properties>
+          <string name="Name">SurfaceAppearance</string>
+          <Content name="ColorMapContent"><uri>rbxassetid://104467320528339</uri></Content>
+          <Content name="NormalMapContent"><uri>rbxassetid://133983183288457</uri></Content>
+          <Content name="MetalnessMapContent"><uri>rbxassetid://131806664472564</uri></Content>
+          <Content name="RoughnessMapContent"><uri>rbxassetid://107698237991867</uri></Content>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+</roblox>

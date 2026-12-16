@@ -1,6 +1,6 @@
 """Write a guard weapon's assets/models/<Asset>.rbxmx from its Studio readback (M1-07).
 
-python tools/blender/guards/write_weapon_rbxmx.py <readback.json> <PickStaff|TollPole>
+python tools/blender/guards/write_weapon_rbxmx.py <readback.json> <PickStaff|TollPole> [<manifest dir>, default assets/source/guards]
 
 The readback is what Studio reports for the uploaded GLB loaded with InsertService:LoadAsset: each MeshPart's CFrame
 and size in the loaded model's pivot space, MeshId and SurfaceAppearance maps. The weapon's own manifest
@@ -36,7 +36,8 @@ def cframe(tag, name, p, R):
 
 def main():
     readback, which = json.loads(Path(sys.argv[1]).read_text()), sys.argv[2]
-    manifest = json.loads((ROOT / "assets/source/guards" / which / "manifest.json").read_text())
+    base = ROOT / (sys.argv[3] if len(sys.argv) > 3 else "assets/source/guards")  # signature weapons live in assets/source/signature
+    manifest = json.loads((base / which / "manifest.json").read_text())
     pts = np.array([c for part in readback["parts"] for c in corners(part)])
     lo, hi = pts.min(0), pts.max(0)
     want_lo, want_hi = np.array(manifest["gltf_bounds"][0]), np.array(manifest["gltf_bounds"][1])

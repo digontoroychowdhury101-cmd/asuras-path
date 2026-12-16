@@ -1072,6 +1072,9 @@
         "AsuraWeapon_TollPole": {
           "$path": "assets/models/AsuraWeapon_TollPole.rbxmx"
         },
+        "AsuraWeapon_SeventhClapper": {
+          "$path": "assets/models/AsuraWeapon_SeventhClapper.rbxmx"
+        },
         "AsuraWeapon_GraveRobberPickStaff": {
           "$path": "assets/models/AsuraWeapon_GraveRobberPickStaff.rbxmx"
         }
