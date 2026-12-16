@@ -330,31 +330,25 @@ AqueductKit.Box = {
 	Fort_TollGate_A4 = { 100, 70, 26 }, Shrine_NorthRim_B1 = { 40, 42, 24 },
 }
 
--- Heroes whose upload re-based the model on its lowest point, so each ledger centre sits the skirt depth above the design origin
--- (16 Dec: B1 and A4 drew 18 and 24.5 over their colliders). Seat: a sub whose modelled top is that collider box's top, which
--- gives the depth; Fill: the sub stacked below itself where the slope still leaves a gap. The E heroes carry +16 and are unchanged.
-AqueductKit.Seat = {
-	Shrine_NorthRim_B1 = { Sub = "Shrine_NorthRim_B1__Floor", Box = 1, Fill = "Shrine_NorthRim_B1__Footing" },
-	Fort_TollGate_A4 = { Sub = "Fort_TollGate_A4__TowerWTop", Box = 1, Fill = "Fort_TollGate_A4__WallWEnd" },
-}
-
--- How far the placer lowers every sub of a piece: the seat sub's top (ledger centre and size) less its box's top. 0 unless listed.
-function AqueductKit.skirt(f: any, name: string, reg: any): number
-	local s = AqueductKit.Seat[name]
-	if not s then
-		return 0
-	end
-	local e, b = reg[name][s.Sub], f.Boxes[s.Box]
-	return e.center[2] + e.size[2] / 2 - (b[2] + b[5] / 2)
+-- Where a sub's centre sits in its piece's frame, and whether it turns 180. The upload re-based every model on its base centre
+-- (bbox x, z and lowest y) and turned it 180 (16 Dec: ledger centre = R180(GLB centre - base centre) for all 41 pieces, within
+-- 0.005). Kit pieces are modelled on that base, so only their facing differs; hero subs carry their GLB centre (design) and turn
+-- back, which seats them on their colliders.
+function AqueductKit.subPlace(entry: any): (number, number, number, boolean)
+	local c = entry.design or entry.center
+	return c[1], c[2], c[3], entry.design ~= nil
 end
 
--- Lowest ground every 2 studs along each bottom edge: every box's footprint and the fill sub's (ledger centre and size, in the
--- placer's own frame), so a brink falling away between corners still counts.
+-- Heroes on a falling brink: the sub stacked below itself where an edge-sampled gap is left under the seated model.
+AqueductKit.Fill = { Shrine_NorthRim_B1 = "Shrine_NorthRim_B1__Footing", Fort_TollGate_A4 = "Fort_TollGate_A4__WallWEnd" }
+
+-- Lowest ground every 2 studs along each bottom edge: every box's footprint and the fill sub's, so a brink falling away between
+-- corners still counts.
 function AqueductKit.edgeLow(f: any, name: string, reg: any, heightAt: (number, number) -> number): number
 	local c, sn = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
 	local lo = math.huge
 	local function ring(cx: number, cz: number, sx: number, sz: number)
-		for _, side in { { sx, sz, 1, 0 }, { sz, sx, 0, 1 } } do
+		for _, side in { { sx, sz, 1 }, { sz, sx, 0 } } do
 			local n = math.max(1, math.ceil(side[1] / 2))
 			for i = 0, n do
 				local t = (i / n - 0.5) * side[1]
@@ -368,23 +362,25 @@ function AqueductKit.edgeLow(f: any, name: string, reg: any, heightAt: (number, 
 	for _, b in f.Boxes do
 		ring(b[1], b[3], b[4], b[6])
 	end
-	local s = AqueductKit.Seat[name]
-	local e = s and reg[name][s.Fill]
+	local key = AqueductKit.Fill[name]
+	local e = key and reg[name][key]
 	if e then
-		ring(e.center[1], e.center[3], e.size[1], e.size[3])
+		local x, _, z = AqueductKit.subPlace(e)
+		ring(x, z, e.size[1], e.size[3])
 	end
 	return lo
 end
 
 -- The drops below its own place for each stacked copy of the fill sub: whole copies until the stack's bottom is 3 under the
--- lowest ground below the fix's boxes. frame: the piece's design base (the plan entry's Y less half its SY).
+-- lowest edge ground. frame: the piece's design base (the plan entry's Y less half its SY).
 function AqueductKit.fill(f: any, name: string, reg: any, frame: number, heightAt: (number, number) -> number): { number }
-	local s = AqueductKit.Seat[name]
-	if not s then
+	local key = AqueductKit.Fill[name]
+	if not key then
 		return {}
 	end
-	local e = reg[name][s.Fill]
-	local bottom = frame - AqueductKit.skirt(f, name, reg) + e.center[2] - e.size[2] / 2
+	local e = reg[name][key]
+	local _, y = AqueductKit.subPlace(e)
+	local bottom = frame + y - e.size[2] / 2
 	local target = AqueductKit.edgeLow(f, name, reg, heightAt) - 3
 	local out, d = {}, 0
 	while bottom - d > target do

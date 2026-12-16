@@ -122,52 +122,82 @@ for _, f in G.Fixes do
 	end
 end
 
--- Seated heroes (16 Dec): the upload re-based B1 and A4 on their lowest point, so the placer lowers them by the skirt the ledger
--- gives. The drawn seat meets its collider, the fill stack ends 3 under the lowest ground below every box corner, and no fill copy
--- stands above a road cell under it. Every other hero (E4 and E12 over their arches among them) keeps skirt 0 and no fill.
+-- Heroes drawn where their colliders stand (16 Dec): every hero sub sits at its GLB design centre, turned back from the upload's
+-- 180 (AqueductKit.subPlace). Named subs line up with their boxes across the ground within 1, tops meet collider tops within 1,
+-- B1's gate stands on its stair's side, and the brink fill ends 3 under the ground along every bottom edge, under any road.
+-- On 73714ea1 (centre-based placer, B1/A4 skirt) this block fails: subPlace is absent there, so the legacy rule is used.
 local R = require("../src/shared/AqueductKitRegistry")
+local function drawn(f, name, e)
+	if K.subPlace then
+		local x, y, z = K.subPlace(e)
+		return x, y, z
+	end
+	return e.center[1], e.center[2] - (if K.skirt then K.skirt(f, name, R) else 0), e.center[3]
+end
+-- { fix Id, sub, box, "xz" | "top" }: pairs the GLBs line up within 1 in the design frame (work/win-134/hero_pairs, 16 Dec)
+local PAIRS = {
+	{ "A4_TollFort", "Gate", 3, "xz" }, { "A4_TollFort", "TowerE", 2, "xz" }, { "A4_TollFort", "TowerW", 1, "xz" }, { "A4_TollFort", "TowerWTop", 1, "top" },
+	{ "B1_NorthRimShrine", "Tower", 1, "xz" }, { "B1_NorthRimShrine", "Gate", 7, "xz" }, { "B1_NorthRimShrine", "Floor", 1, "top" },
+	{ "E2_GallerySpring", "Piers", 1, "xz" }, { "E2_GallerySpring", "Tower", 2, "xz" }, { "E2_GallerySpring", "Piers", 1, "top" },
+	{ "E3_DivideHouse", "Piers", 1, "xz" },
+	{ "E4_RimRoadArch", "PierE", 1, "xz" }, { "E4_RimRoadArch", "PierW", 2, "xz" }, { "E4_RimRoadArch", "Deck", 5, "top" },
+	{ "E5_BankTower", "Arches", 1, "xz" },
+	{ "E6_TheFall", "Piers", 1, "xz" }, { "E6_TheFall", "Steps", 3, "xz" }, { "E6_TheFall", "Deck", 1, "top" },
+	{ "E8_KnollTower", "Piers", 1, "xz" }, { "E8_KnollTower", "LeanTo", 2, "xz" }, { "E8_KnollTower", "Piers", 1, "top" }, { "E8_KnollTower", "LeanTo", 2, "top" },
+	{ "E9_Castellum", "Outfall", 2, "xz" }, { "E9_Castellum", "Stump1", 3, "xz" }, { "E9_Castellum", "Stump2", 4, "xz" }, { "E9_Castellum", "Piers", 1, "top" }, { "E9_Castellum", "Stump1", 3, "top" },
+	{ "E10_PassFootArch", "Piers", 3, "xz" },
+	{ "E12_RimTower", "Piers", 1, "xz" }, { "E12_RimTower", "Stump1", 2, "xz" }, { "E12_RimTower", "Stump2", 3, "xz" }, { "E12_RimTower", "Piers", 1, "top" }, { "E12_RimTower", "Stump2", 3, "top" },
+}
+local byId = {}
+for _, f in G.Fixes do byId[f.Id] = f end
+for _, q in PAIRS do
+	local f = byId[q[1]]
+	local name = K.Heroes[f.Id] or K.Heroes[f.Item]
+	local e, b = R[name][name .. "__" .. q[2]], f.Boxes[q[3]]
+	local x, y, z = drawn(f, name, e)
+	if q[4] == "xz" then
+		local d = math.sqrt((x - b[1]) ^ 2 + (z - b[3]) ^ 2)
+		check(string.format("%s %s over box %d within 1 (%.2f)", q[1], q[2], q[3], d), d <= 1)
+	else
+		local d = y + e.size[2] / 2 - (b[2] + b[5] / 2)
+		check(string.format("%s %s top meets box %d top within 1 (%.2f)", q[1], q[2], q[3], d), math.abs(d) <= 1)
+	end
+end
+do -- B1's gate on the side its stair climbs from the road
+	local f = byId["B1_NorthRimShrine"]
+	local _, _, gz = drawn(f, "Shrine_NorthRim_B1", R.Shrine_NorthRim_B1.Shrine_NorthRim_B1__Gate)
+	check("B1 gate faces its stair", gz * f.Boxes[7][3] > 0)
+end
 local yawOf = function(f, lx, lz)
 	local c, s = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
 	return f.X + lx * c + lz * s, f.Z - lx * s + lz * c
 end
-for _, f in G.Fixes do
-	local name = K.Heroes[f.Id] or K.Heroes[f.Item]
-	if name and (string.sub(f.Item, 1, 1) == "E" or K.Heroes[f.Id]) then
-		local e = K.plan(f, O.heightAt)[1]
-		local base = e.Y - e.SY / 2
-		local seat = K.Seat[name]
-		if not seat then
-			check(f.Id .. " unseated: skirt 0, no fill", K.skirt(f, name, R) == 0 and #K.fill(f, name, R, base, O.heightAt) == 0)
-		else
-			local skirt = K.skirt(f, name, R)
-			local se, b = R[name][seat.Sub], f.Boxes[seat.Box]
-			local placed = G.place(f, O.heightAt)
-			local drawnTop = base - skirt + se.center[2] + se.size[2] / 2
-			check(f.Id .. " skirt from the ledger is 15 to 30 (" .. skirt .. ")", skirt > 15 and skirt < 30)
-			check(f.Id .. " drawn seat within 1 of its collider top", math.abs(drawnTop - (placed[seat.Box].Y + placed[seat.Box].SY / 2)) < 1)
-			local fe = R[name][seat.Fill]
+for name, key in K.Fill or {} do
+	for _, f in G.Fixes do
+		if K.Heroes[f.Id] == name then
+			local base = K.plan(f, O.heightAt)[1].Y - K.Box[name][2] / 2
+			local fe = R[name][key]
+			local fx, fy, fz = drawn(f, name, fe)
 			local drops = K.fill(f, name, R, base, O.heightAt)
-			local bottom = base - skirt + fe.center[2] - fe.size[2] / 2 - (drops[#drops] or 0)
-			-- independent of edgeLow: every stud along each box edge and the fill sub's edge (the brink side included)
+			local bottom = base + fy - fe.size[2] / 2 - (drops[#drops] or 0)
 			local under, worst = true, -math.huge
 			local function edge(cx, cz, sx, sz)
 				for t = -0.5, 0.5, 1 / math.max(1, math.ceil(math.max(sx, sz))) do
-					for _, q in { { t * sx, -sz / 2 }, { t * sx, sz / 2 }, { -sx / 2, t * sz }, { sx / 2, t * sz } } do
-						local x, z = yawOf(f, cx + q[1], cz + q[2])
+					for _, p in { { t * sx, -sz / 2 }, { t * sx, sz / 2 }, { -sx / 2, t * sz }, { sx / 2, t * sz } } do
+						local x, z = yawOf(f, cx + p[1], cz + p[2])
 						worst = math.max(worst, bottom - (O.heightAt(x, z) - 3))
 						if bottom > O.heightAt(x, z) - 3 + 1e-6 then under = false end
 					end
 				end
 			end
 			for _, bx in f.Boxes do edge(bx[1], bx[3], bx[4], bx[6]) end
-			edge(fe.center[1], fe.center[3], fe.size[1], fe.size[3])
+			edge(fx, fz, fe.size[1], fe.size[3])
 			check(string.format("%s fill bottom 3 under the ground along every bottom edge (%d copies, worst %.2f)", f.Id, #drops, worst), under)
-			-- each copy's top stays under the road wherever its footprint crosses one
 			local clear = true
 			for _, d in drops do
-				local top = base - skirt + fe.center[2] + fe.size[2] / 2 - d
+				local top = base + fy + fe.size[2] / 2 - d
 				for i = -4, 4 do for j = -4, 4 do
-					local x, z = yawOf(f, fe.center[1] + i / 8 * fe.size[1], fe.center[3] + j / 8 * fe.size[3])
+					local x, z = yawOf(f, fx + i / 8 * fe.size[1], fz + j / 8 * fe.size[3])
 					local h, roadW = O.sampleAt(x, z)
 					if roadW >= 0.5 and top > h then clear = false end
 				end end
