@@ -88,13 +88,16 @@ MapGreybox.Fixes = {
 		Id = "A4_TollFort", Item = "A4", Region = "AridBasin", Leg = "B3_KilnWorks>M1_PassFoot",
 		X = -8474, Z = -4011, Yaw = 0, Sink = 2, Tone = "Stone", Straddles = true, Stepped = true,
 		Boxes = {
-			{ -24, 35, 0, 16, 70, 16 }, { 24, 18, 0, 16, 36, 16 }, -- the gate towers, the east one torn down to a stump
+			{ -24, 30.8, 0, 16, 61.6, 16 }, { 24, 11.6, 0, 16, 23.2, 16 }, -- the gate towers to their broken crowns, the east one a stump (box tops = art, GLB raycast 16 Dec)
 			{ 0, 45.75, 0, 34, 11.5, 10 }, -- the lintel over the road (clear height 40), its top at the drawn gate walk (Play 16 Dec: 3.5 over the old 48)
 			-- curtain walls stepping down the slope west to a ruined tower base, and up it east to a break (art: toll_fort.py)
-			{ -44, 11, 0, 24, 22, 8 }, { -68, 11, 0, 24, 22, 8 }, { -90, 8, 0, 20, 16, 8 }, { -108, 10, 0, 16, 20, 16 },
+			{ -44, 9.53, 0, 24, 19.06, 8 }, { -68, 6.515, 0, 24, 13.03, 8 }, { -96, -12.5, 0, 8, 10, 8 }, { -108, -16.4, 0, 12, 10, 10 },
 			{ 44, 11, 0, 24, 22, 8 }, { 68, 11, 0, 24, 22, 8 }, { 88, 6, 0, 16, 12, 8 },
-			{ 30, 2, 18, 30, 4, 22 }, { 27, 4, 12, 16, 8, 12 }, -- the heap off the fallen tower, over the road shoulder
+			{ 30, 2, 18, 30, 4, 22 }, { 27, 9, 12, 16, 18, 12 }, -- the heap off the fallen tower, over the road shoulder
 			{ -46, 9.6, -17.5, 6, 1, 30, -35 }, -- the stair up the north face to the west wall-walk, along its tread line
+			-- the west end below the frame: the wall-walk's upper steps, and the ruined tower base's walls round its sunken floor (box 7)
+			{ -88, -7.4, 0, 8, 10, 8 }, { -82, -2.6, 0, 4, 10, 8 },
+			{ -108, -2.7, -7, 16, 10, 4 }, { -108, -2.7, 7, 16, 10, 4 }, { -101, -2.6, 0, 2, 10, 10 }, { -115, -7.4, 0, 2, 10, 10 },
 		},
 		Note = "broken toll gate across the Kiln Works to Pass Foot road",
 	}),
@@ -543,8 +546,9 @@ MapGreybox.Fixes = {
 		X = -8235, Z = -3340, Yaw = -88.8, Sink = 2, Tone = "Stone", Line = true,
 		Boxes = {
 			{ 0, 35.9, 0, 30, 71.8, 30 }, -- tower
-			{ 0, 10, 25, 20, 20, 16 }, -- keeper's lean-to on the west face
+			{ 0, 7, 25, 20, 14, 16 }, -- keeper's lean-to on the west face, under its roof
 			{ 0, 74.8, 0, 36, 6, 36 }, -- cap
+			{ 0, 16.47, 26.5, 20, 1, 16, 18.65 }, -- the lean-to roof, falling off the tower (art: 19.2 at z 20, 0.3375 a stud)
 		},
 		Note = "the knoll tower east of the Kiln Works: the line turns for the Cistern and drops a level; a keeper's lean-to against its west face",
 	}),

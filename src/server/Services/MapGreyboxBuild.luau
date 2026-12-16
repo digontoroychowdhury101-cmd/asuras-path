@@ -91,13 +91,17 @@ function MapGreyboxBuild.build(folders: { [string]: Instance }): number
 		model:SetAttribute("AsuraRegion", f.Region)
 		model:SetAttribute("GreyboxItem", f.Item)
 		model:SetAttribute("GreyboxLeg", f.Leg)
-		local tops = if okReg and type(AqueductRegistry) == "table" then AqueductKit.colliderTops(f, AqueductRegistry, Overworld.heightAt) else {}
+		local tops, shifts = {}, {}
+		if okReg and type(AqueductRegistry) == "table" then
+			tops, shifts = AqueductKit.colliderTops(f, AqueductRegistry, Overworld.heightAt)
+		end
 		for i, p in MapGreybox.place(f, Overworld.heightAt) do
 			local top = tops[i] -- hero ground boxes: walked where their art is drawn, bottom kept on the ground
 			if top then
 				local bottom = math.min(p.Y - p.SY / 2, top - 1)
 				p.SY, p.Y = top - bottom, (top + bottom) / 2
 			end
+			p.Y += shifts[i] or 0 -- raised boxes ride down with their art
 			local part = Instance.new("Part")
 			part.Name = "Block" .. i
 			part.Anchored = true

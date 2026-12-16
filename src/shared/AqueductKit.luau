@@ -422,30 +422,37 @@ end
 
 -- The collider tops of a hero fix's ground boxes: each takes the seat of the sub standing on it (the sub over the box's centre
 -- whose top is nearest the box's), so the box is walked where the art draws it. Lifted, tilted and bare boxes are absent.
-function AqueductKit.colliderTops(f: any, reg: any, heightAt: (number, number) -> number): { [number]: number }
+-- Second result: raised boxes (decks, caps, roofs) carried down with the group seat of the sub they stand under.
+function AqueductKit.colliderTops(f: any, reg: any, heightAt: (number, number) -> number): ({ [number]: number }, { [number]: number })
 	local name = HERO[f.Id] or HERO[f.Item]
 	if not (name and type(reg[name]) == "table") then
-		return {}
+		return {}, {}
 	end
 	local e = AqueductKit.plan(f, heightAt)[1]
 	local frame = e.Y - e.SY / 2
 	local seats = AqueductKit.subSeats(f, reg, frame, heightAt)
-	local out = {}
+	local out, shift = {}, {}
 	for i, b in f.Boxes do
-		if MapGreybox.lift(b) <= 0.5 and (b[7] or 0) == 0 then
+		local ground = MapGreybox.lift(b) <= 0.5 and (b[7] or 0) == 0
+		if ground or MapGreybox.lift(b) > 0.5 then -- a tilted slab on the ground rests on the terrain instead
 			local best = math.huge
 			for key, entry in reg[name] do
 				if entry.design then
 					local x, y, z = AqueductKit.subPlace(entry)
 					local d = math.abs(y + entry.size[2] / 2 - (b[2] + b[5] / 2))
 					if math.abs(b[1] - x) <= entry.size[1] / 2 and math.abs(b[3] - z) <= entry.size[3] / 2 and d < best then
-						best, out[i] = d, frame + b[2] + b[5] / 2 + seats[key]
+						best = d
+						if ground then
+							out[i] = frame + b[2] + b[5] / 2 + seats[key]
+						else
+							shift[i] = seats[key]
+						end
 					end
 				end
 			end
 		end
 	end
-	return out
+	return out, shift
 end
 
 -- Heroes on a falling brink: the sub stacked below itself where an edge-sampled gap is left under the seated model.

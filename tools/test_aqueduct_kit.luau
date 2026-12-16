@@ -136,14 +136,14 @@ local function drawn(f, name, e)
 end
 -- { fix Id, sub, box, "xz" | "top" }: pairs the GLBs line up within 1 in the design frame (work/win-134/hero_pairs, 16 Dec)
 local PAIRS = {
-	{ "A4_TollFort", "Gate", 3, "xz" }, { "A4_TollFort", "TowerE", 2, "xz" }, { "A4_TollFort", "TowerW", 1, "xz" }, { "A4_TollFort", "TowerWTop", 1, "top" },
+	{ "A4_TollFort", "Gate", 3, "xz" }, { "A4_TollFort", "TowerE", 2, "xz" }, { "A4_TollFort", "TowerW", 1, "xz" },
 	{ "B1_NorthRimShrine", "Tower", 1, "xz" }, { "B1_NorthRimShrine", "Gate", 7, "xz" }, { "B1_NorthRimShrine", "Floor", 1, "top" },
 	{ "E2_GallerySpring", "Piers", 1, "xz" }, { "E2_GallerySpring", "Tower", 2, "xz" }, { "E2_GallerySpring", "Piers", 1, "top" },
 	{ "E3_DivideHouse", "Piers", 1, "xz" },
 	{ "E4_RimRoadArch", "PierE", 1, "xz" }, { "E4_RimRoadArch", "PierW", 2, "xz" }, { "E4_RimRoadArch", "Deck", 5, "top" },
 	{ "E5_BankTower", "Arches", 1, "xz" },
 	{ "E6_TheFall", "Piers", 1, "xz" }, { "E6_TheFall", "Steps", 3, "xz" }, { "E6_TheFall", "Deck", 1, "top" },
-	{ "E8_KnollTower", "Piers", 1, "xz" }, { "E8_KnollTower", "LeanTo", 2, "xz" }, { "E8_KnollTower", "Piers", 1, "top" }, { "E8_KnollTower", "LeanTo", 2, "top" },
+	{ "E8_KnollTower", "Piers", 1, "xz" }, { "E8_KnollTower", "LeanTo", 2, "xz" }, { "E8_KnollTower", "Piers", 1, "top" },
 	{ "E9_Castellum", "Outfall", 2, "xz" }, { "E9_Castellum", "Stump1", 3, "xz" }, { "E9_Castellum", "Stump2", 4, "xz" }, { "E9_Castellum", "Piers", 1, "top" }, { "E9_Castellum", "Stump1", 3, "top" }, { "E9_Castellum", "Stump2", 4, "top" }, { "E12_RimTower", "Stump1", 2, "top" },
 	{ "E10_PassFootArch", "Piers", 3, "xz" },
 	{ "E12_RimTower", "Piers", 1, "xz" }, { "E12_RimTower", "Stump1", 2, "xz" }, { "E12_RimTower", "Stump2", 3, "xz" }, { "E12_RimTower", "Piers", 1, "top" }, { "E12_RimTower", "Stump2", 3, "top" },
@@ -166,6 +166,73 @@ for _, q in PAIRS do
 		local top = (K.colliderTops and K.colliderTops(f, R, O.heightAt)[q[3]]) or (p.Y + p.SY / 2)
 		local d = frame + y + seat + e.size[2] / 2 - top
 		check(string.format("%s %s top meets box %d top within 1 (%.2f)", q[1], q[2], q[3], d), math.abs(d) <= 1)
+	end
+end
+do -- every walked hero box stands where the art's floor is (art tops: GLB raycast at each box centre, work/win-134/t/all_tops.py, 16 Dec);
+	-- the E1 and E11 open tanks are left as lids over their basins
+	local WALK = {
+		{ "A4_TollFort", 1, "TowerWTop", 61.6 },
+		{ "A4_TollFort", 2, "Arches", 23.2 },
+		{ "A4_TollFort", 3, "Gate", 51.5 },
+		{ "A4_TollFort", 4, "WallW", 19.06 },
+		{ "A4_TollFort", 5, "WallW", 13.03 },
+		{ "A4_TollFort", 6, "WallWEnd", -6.87 },
+		{ "A4_TollFort", 7, "WallWEnd", -11.38 },
+		{ "A4_TollFort", 8, "WallE", 22.0 },
+		{ "A4_TollFort", 9, "WallE", 22.0 },
+		{ "A4_TollFort", 10, "WallE", 12.95 },
+		{ "A4_TollFort", 12, "Rubble", 18.3 },
+		{ "A4_TollFort", 14, "WallWEnd", -2.43 },
+		{ "A4_TollFort", 15, "WallWEnd", 2.38 },
+		{ "A4_TollFort", 16, "WallWEnd", 2.23 },
+		{ "A4_TollFort", 17, "WallWEnd", 2.31 },
+		{ "A4_TollFort", 18, "WallWEnd", 2.37 },
+		{ "A4_TollFort", 19, "WallWEnd", -2.37 },
+		{ "B1_NorthRimShrine", 3, "Arches", 42.1 },
+		{ "B1_NorthRimShrine", 4, "Posts", 12.35 },
+		{ "B1_NorthRimShrine", 5, "Posts", 12.79 },
+		{ "E1_RefugeSpring", 2, "Arches", 25.6 },
+		{ "E1_RefugeSpring", 3, "Arches", 6.2 },
+		{ "E2_GallerySpring", 2, "Deck", 58.0 },
+		{ "E2_GallerySpring", 3, "Deck", 28.0 },
+		{ "E3_DivideHouse", 2, "Deck", 41.1 },
+		{ "E4_RimRoadArch", 5, "Deck", 96.01 },
+		{ "E5_BankTower", 2, "Piers", 30.0 },
+		{ "E5_BankTower", 3, "Deck", 117.8 },
+		{ "E6_TheFall", 1, "Deck", 95.6 },
+		{ "E6_TheFall", 2, "Steps", 62.0 },
+		{ "E6_TheFall", 3, "Steps", 48.0 },
+		{ "E6_TheFall", 4, "Steps", 36.0 },
+		{ "E8_KnollTower", 3, "Deck", 77.8 },
+		{ "E9_Castellum", 2, "Outfall", 30.0 },
+		{ "E9_Castellum", 3, "Stump1", 39.92 },
+		{ "E9_Castellum", 4, "Stump2", 21.87 },
+		{ "E9_Castellum", 5, "Deck", 77.4 },
+		{ "E10_PassFootArch", 3, "Deck", 46.21 },
+		{ "E10_PassFootArch", 4, "Deck", 56.21 },
+		{ "E10_PassFootArch", 5, "Deck", 56.21 },
+		{ "E11_KilnTank", 1, "Arches", 5.2 },
+		{ "E11_KilnTank", 2, "Deck", 67.6 },
+		{ "E11_KilnTank", 6, "Deck", 29.2 },
+		{ "E12_RimTower", 2, "Stump1", 16.06 },
+		{ "E12_RimTower", 3, "Stump2", 25.59 },
+		{ "E12_RimTower", 4, "Deck", 62.6 },
+		{ "E8_KnollTower", 4, "Arches", 17.05 },
+	}
+	for _, q in WALK do
+		local f = byId[q[1]]
+		local name = K.Heroes[f.Id] or K.Heroes[f.Item]
+		local pe = K.plan(f, O.heightAt)[1]
+		local frame = pe.Y - pe.SY / 2
+		local seat = if K.subSeats then (K.subSeats(f, R, frame, O.heightAt)[name .. "__" .. q[3]] or 0) else 0
+		local b, p = f.Boxes[q[2]], G.place(f, O.heightAt)[q[2]]
+		local tops, shifts = {}, {}
+		if K.colliderTops then
+			tops, shifts = K.colliderTops(f, R, O.heightAt)
+		end
+		local top = tops[q[2]] or (p.Y + (shifts and shifts[q[2]] or 0) + b[5] / 2 * math.cos(math.rad(b[7] or 0)))
+		local d = top - (frame + q[4] + seat)
+		check(string.format("%s box %d walks on the drawn %s within 1 (%.2f)", q[1], q[2], q[3], d), math.abs(d) <= 1)
 	end
 end
 do -- no seated hero sub that reaches the ground floats over the lowest ground under it (B1/A4 stack fill instead)
