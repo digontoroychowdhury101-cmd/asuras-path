@@ -144,7 +144,7 @@ local PAIRS = {
 	{ "E5_BankTower", "Arches", 1, "xz" },
 	{ "E6_TheFall", "Piers", 1, "xz" }, { "E6_TheFall", "Steps", 3, "xz" }, { "E6_TheFall", "Deck", 1, "top" },
 	{ "E8_KnollTower", "Piers", 1, "xz" }, { "E8_KnollTower", "LeanTo", 2, "xz" }, { "E8_KnollTower", "Piers", 1, "top" }, { "E8_KnollTower", "LeanTo", 2, "top" },
-	{ "E9_Castellum", "Outfall", 2, "xz" }, { "E9_Castellum", "Stump1", 3, "xz" }, { "E9_Castellum", "Stump2", 4, "xz" }, { "E9_Castellum", "Piers", 1, "top" }, { "E9_Castellum", "Stump1", 3, "top" },
+	{ "E9_Castellum", "Outfall", 2, "xz" }, { "E9_Castellum", "Stump1", 3, "xz" }, { "E9_Castellum", "Stump2", 4, "xz" }, { "E9_Castellum", "Piers", 1, "top" }, { "E9_Castellum", "Stump1", 3, "top" }, { "E9_Castellum", "Stump2", 4, "top" }, { "E12_RimTower", "Stump1", 2, "top" },
 	{ "E10_PassFootArch", "Piers", 3, "xz" },
 	{ "E12_RimTower", "Piers", 1, "xz" }, { "E12_RimTower", "Stump1", 2, "xz" }, { "E12_RimTower", "Stump2", 3, "xz" }, { "E12_RimTower", "Piers", 1, "top" }, { "E12_RimTower", "Stump2", 3, "top" },
 }
@@ -158,8 +158,12 @@ for _, q in PAIRS do
 	if q[4] == "xz" then
 		local d = math.sqrt((x - b[1]) ^ 2 + (z - b[3]) ^ 2)
 		check(string.format("%s %s over box %d within 1 (%.2f)", q[1], q[2], q[3], d), d <= 1)
-	else
-		local d = y + e.size[2] / 2 - (b[2] + b[5] / 2)
+	else -- world terms: the plan frame plus the sub's seat against the collider MapGreybox.place gives (ground boxes sit on their own ground)
+		local pe = K.plan(f, O.heightAt)[1]
+		local frame = pe.Y - pe.SY / 2
+		local seat = if K.seater then K.seater(f, frame, O.heightAt)(x, z, y + e.size[2] / 2) else 0
+		local p = G.place(f, O.heightAt)[q[3]]
+		local d = frame + y + seat + e.size[2] / 2 - (p.Y + p.SY / 2)
 		check(string.format("%s %s top meets box %d top within 1 (%.2f)", q[1], q[2], q[3], d), math.abs(d) <= 1)
 	end
 end
@@ -179,6 +183,7 @@ for name, key in K.Fill or {} do
 			local fe = R[name][key]
 			local fx, fy, fz = drawn(f, name, fe)
 			local drops = K.fill(f, name, R, base, O.heightAt)
+			fy += if K.seater then K.seater(f, base, O.heightAt)(fx, fz, fy + fe.size[2] / 2) else 0
 			local bottom = base + fy - fe.size[2] / 2 - (drops[#drops] or 0)
 			local under, worst = true, -math.huge
 			local function edge(cx, cz, sx, sz)

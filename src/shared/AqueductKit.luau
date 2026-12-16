@@ -339,6 +339,28 @@ function AqueductKit.subPlace(entry: any): (number, number, number, boolean)
 	return c[1], c[2], c[3], entry.design ~= nil
 end
 
+-- How far a hero sub rises off the rigid frame: MapGreybox seats each ground box on its own ground, so the sub stands with its
+-- box (16 Dec: E6's tower drew 58.7 under its collider on the lip, E9's far stump 36 over): of the boxes over the sub's centre,
+-- the one whose top is nearest the sub's, else the nearest box. Lifted and tilted boxes sit in the frame (0).
+function AqueductKit.seater(f: any, frame: number, heightAt: (number, number) -> number): (number, number, number) -> number
+	local placed = MapGreybox.place(f, heightAt)
+	return function(x: number, z: number, top: number): number
+		local best, bi = math.huge, 1
+		for i, b in f.Boxes do
+			local over = math.abs(b[1] - x) <= b[4] / 2 and math.abs(b[3] - z) <= b[6] / 2
+			local d = if over then math.abs(b[2] + b[5] / 2 - top) else 1e6 + (b[1] - x) ^ 2 + (b[3] - z) ^ 2
+			if d < best then
+				best, bi = d, i
+			end
+		end
+		local b, p = f.Boxes[bi], placed[bi]
+		if (b[7] or 0) ~= 0 then
+			return 0
+		end
+		return p.Y + p.SY / 2 - (frame + b[2] + b[5] / 2)
+	end
+end
+
 -- Heroes on a falling brink: the sub stacked below itself where an edge-sampled gap is left under the seated model.
 AqueductKit.Fill = { Shrine_NorthRim_B1 = "Shrine_NorthRim_B1__Footing", Fort_TollGate_A4 = "Fort_TollGate_A4__WallWEnd" }
 
@@ -379,8 +401,8 @@ function AqueductKit.fill(f: any, name: string, reg: any, frame: number, heightA
 		return {}
 	end
 	local e = reg[name][key]
-	local _, y = AqueductKit.subPlace(e)
-	local bottom = frame + y - e.size[2] / 2
+	local x, y, z = AqueductKit.subPlace(e)
+	local bottom = frame + y + AqueductKit.seater(f, frame, heightAt)(x, z, y + e.size[2] / 2) - e.size[2] / 2
 	local target = AqueductKit.edgeLow(f, name, reg, heightAt) - 3
 	local out, d = {}, 0
 	while bottom - d > target do

@@ -89,7 +89,7 @@ MapGreybox.Fixes = {
 		X = -8474, Z = -4011, Yaw = 0, Sink = 2, Tone = "Stone", Straddles = true, Stepped = true,
 		Boxes = {
 			{ -24, 35, 0, 16, 70, 16 }, { 24, 18, 0, 16, 36, 16 }, -- the gate towers, the east one torn down to a stump
-			{ 0, 44, 0, 34, 8, 10 }, -- the lintel over the road (clear height 40)
+			{ 0, 45.75, 0, 34, 11.5, 10 }, -- the lintel over the road (clear height 40), its top at the drawn gate walk (Play 16 Dec: 3.5 over the old 48)
 			-- curtain walls stepping down the slope west to a ruined tower base, and up it east to a break (art: toll_fort.py)
 			{ -44, 11, 0, 24, 22, 8 }, { -68, 11, 0, 24, 22, 8 }, { -90, 8, 0, 20, 16, 8 }, { -108, 10, 0, 16, 20, 16 },
 			{ 44, 11, 0, 24, 22, 8 }, { 68, 11, 0, 24, 22, 8 }, { 88, 6, 0, 16, 12, 8 },

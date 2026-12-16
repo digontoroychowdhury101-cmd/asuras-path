@@ -37,6 +37,7 @@ local function aqueductArt(f: any, model: Model, template: (string, any) -> Inst
 		local k = Vector3.new(e.SX / box[1], e.SY / box[2], e.SZ / box[3])
 		local base = e.Y - e.SY / 2
 		local frame = CFrame.new(e.X, base, e.Z) * CFrame.Angles(0, math.rad(e.Yaw), 0)
+		local seat = AqueductKit.seater(f, base, Overworld.heightAt)
 		local function put(key: string, entry: any, name: string, drop: number): boolean
 			local tpl = template(key, entry)
 			if not tpl or type(entry.center) ~= "table" then
@@ -46,7 +47,8 @@ local function aqueductArt(f: any, model: Model, template: (string, any) -> Inst
 			p.Name = name
 			p.Size *= k
 			local x, y, z, turn = AqueductKit.subPlace(entry) -- hero subs: their design centre, turned back from the upload's 180
-			p.CFrame = CFrame.new(0, -drop, 0) * frame * CFrame.new(Vector3.new(x, y, z) * k) * (if turn then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
+			local dy = if turn then seat(x, z, y + entry.size[2] / 2) else 0
+			p.CFrame = CFrame.new(0, dy - drop, 0) * frame * CFrame.new(Vector3.new(x, y, z) * k) * (if turn then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 			p.Parent = made
 			return true
