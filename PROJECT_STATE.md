@@ -1,3 +1,4 @@
+- 16 Dec 15:16 A1 Pilgrim Shelter build 2 kept as the base (offline, not registered or uploaded): tools/blender/aqueduct/pilgrim_shelter.py and its sheet. agy blind 5/10, stopped per ruling. Next time round 3: slid roof as broken slabs with rafters and rubble, wider taller opening, darker wet base stones, thicker bell posts.
 16 Dec: Bellwood trunk cords moved into the recipe before the voxel fuse (code only, not run): bellwood_fused_cords_patch.py, six twisted bundles pouring into roof roots. Four lane stages (fuse + grey gate, two pack chunks, sheet), about 36 min, wait for the creator's next round.
 
 16 Dec: Bellwood trunk cords study, offline, not uploaded. New role RootsCords (26 braided cords, 24k tris, 17 atlases at 2048), script tools/blender/landmarks/bellwood_trunk_cords.py, sheet trunk_cords_sheet.jpg. agy blind picked it in 3/3 views but reads 'partly': a sleeve over the old shaft. Real fix: cords in the recipe before the voxel fuse.
