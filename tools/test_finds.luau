@@ -100,6 +100,23 @@ check("teeth: a personal name fails", #problemsIn("Slate", "Drust made no sound.
 check("teeth: an em dash fails", #problemsIn("Slate", "Frozen \u{2014} silent.") > 0)
 check("teeth: the Abyss fails", #problemsIn("Slate", "The Abyss stirs below.") > 0)
 check("teeth: an unfinished line fails", #problemsIn("Slate", "Frozen to the rock") > 0)
+-- New finds read in a glance (orchestrator, 16 Dec): every find but the first slate keeps its line to 12 words.
+local short = true
+for id, find in Catalog.Finds do
+	if id ~= "OssuaryLookout" then
+		local words = 0
+		for _ in string.gmatch(find.Line, "%S+") do words += 1 end
+		if words > 12 then short = false; print("long find line: " .. id) end
+	end
+end
+check("one find per region, each new line 12 words or fewer", short and (function()
+	local regions = {}
+	for _, find in Catalog.Finds do regions[find.Region] = true end
+	for _, name in { "Forest", "GoldenRavine", "AridBasin", "Snowfields", "MountainAscent" } do -- the five biomes (the summit sanctum has its tablets)
+		if not regions[name] then return false end
+	end
+	return true
+end)())
 check("teeth: a long line fails", #problemsIn("Slate", string.rep("a", MAX_LINE) .. ".") > 0)
 check("teeth: a clean line passes", #problemsIn("Slate", "Frozen to the rock.") == 0)
 

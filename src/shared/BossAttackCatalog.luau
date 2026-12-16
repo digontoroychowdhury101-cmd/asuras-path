@@ -89,9 +89,10 @@ local Catalog = {
 	Wyrm = {
 		-- Recovery 2.5 (Combat Systems, TIMING_CONTRACT 5.6, row 17 of the Placidusax study): after the dive he holds its heading
 		-- and can be hit for 2.5 s from the strike; tunable to 3.0 after a Studio fight.
+		-- OrbitRadius 180 (w38, 16 Dec 2026): at 200 his wingtips passed 5 studs from the crown's standing pillars (test_wyrm_orbit_lap).
 		-- Crouch (orchestrator, 11 Dec 2026): seconds he gathers on the ground before a ground-to-air move leaves it, inside the
 		-- move's own window, so the telegraph and the hit keep their times; Skarn only, absent (0) for every other boss.
-		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 200, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8,
+		move("Orbit", "Leap", 24, 34, 1.3, { Motion = "Orbit", AerialHeight = 0, OrbitRadius = 180, OrbitHeight = 50, Laps = 1, Speed = 60, Height = 8,
 			Element = "Thunder", Recovery = 2.5, Crouch = 0.35 }),
 		-- radius 34: at scale 5.8 the tail tip lies about 35 studs behind the root, so the swipe hurts where it is seen
 		move("AzureTail", "Tail", 34, 32, 1.15, { Arc = 360, Height = 7, Element = "Thunder" }),

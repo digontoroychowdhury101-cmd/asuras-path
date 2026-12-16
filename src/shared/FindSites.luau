@@ -55,6 +55,17 @@ Kit.Colors = table.freeze({
 	Scratch = { 168, 170, 172 },
 	Rime = { 214, 228, 236 },
 	Snow = { 236, 240, 244 },
+	OldWood = { 92, 72, 52 },
+	PaleWood = { 150, 124, 92 },
+	Hemp = { 150, 132, 96 },
+	WardenCloth = { 78, 80, 104 },
+	AmberStone = { 168, 128, 82 },
+	SunWood = { 138, 104, 70 },
+	SaltWhite = { 232, 228, 218 },
+	Iron = { 70, 70, 74 },
+	SandDrift = { 196, 164, 118 },
+	WyrmScale = { 52, 62, 72 },
+	Ash = { 96, 94, 92 },
 } :: { [string]: { number } })
 
 local function part(name: string, size: { number }, at: { number }, color: string, material: string, role: string, extra: { [string]: any }?): Part
@@ -93,11 +104,77 @@ local sites: { Site } = {
 			part("RimeEdge", { 0.24, 1.1, 0.3 }, { 0.98, -0.1, 0 }, "Rime", "Glacier", "Dress", { On = "Slate", Turn = { 0, 0, 4 } }),
 		},
 	},
+	{
+		Id = "WardenRopeWard",
+		Region = "Forest",
+		-- the boulder field past the Gateway Glade, behind Start_Rock_0009 from the glade-to-Terrace road (52 studs off it)
+		X = -2412.1, Z = -1543.4, Y = 64.913, Floor = 68.03, Yaw = -6.2,
+		Why = "The first sheltered stop out of the glade: a Bell Warden staked a rope ward here, out of sight of the road",
+		Prop = "Tag",
+		Parts = {
+			part("Footstones", { 1.4, 0.6, 1.2 }, { 0.2, 0.1, 0.3 }, "BasaltGrey", "Rock", "Base", { Solid = true, Turn = { 0, 25, 0 } }),
+			part("Stake", { 0.5, 4.2, 0.5 }, { 0, 1.8, 0 }, "OldWood", "Wood", "Base", { Turn = { 0, 0, 4 }, Solid = true }),
+			part("RopeHigh", { 0.62, 0.22, 0.62 }, { 0, 1.0, 0 }, "Hemp", "Fabric", "Dress", { On = "Stake" }),
+			part("RopeLow", { 0.62, 0.22, 0.62 }, { 0, 0.6, 0 }, "Hemp", "Fabric", "Dress", { On = "Stake", Turn = { 0, 0, 8 } }),
+			part("RopeEnd", { 0.12, 1.4, 0.12 }, { 0.36, 0.1, 0 }, "Hemp", "Fabric", "Dress", { On = "Stake", Turn = { 0, 0, 12 } }),
+			part("Cloth", { 0.5, 0.9, 0.04 }, { -0.3, 1.5, -0.27 }, "WardenCloth", "Fabric", "Dress", { On = "Stake", Turn = { 0, 0, -6 } }),
+			part("Tag", { 1.1, 0.7, 0.1 }, { 0, 1.4, -0.3 }, "PaleWood", "Wood", "Prop", { On = "Stake" }),
+		},
+	},
+	{
+		Id = "ScrapedStarChart",
+		Region = "GoldenRavine",
+		-- the far-side rim, in the lee of an Amber_Fallen_Log, 45 studs off G4_FarSide>G4_NorthRim
+		X = -6376.1, Z = -3324.2, Y = 297.866, Floor = 300.39, Yaw = -103.6,
+		Why = "A rest out of the wind just past the crossing, near the monastery road: a star chart left on a flat stone",
+		Prop = "Chart",
+		Parts = {
+			part("Stone", { 2.6, 0.8, 2.0 }, { 0, 0.2, 0.2 }, "AmberStone", "Sandstone", "Base", { Solid = true, Turn = { 0, 10, 2 } }),
+			part("Chart", { 1.8, 0.12, 1.3 }, { 0, 0.66, 0 }, "Slate", "Slate", "Prop", { Turn = { 0, 15, 0 } }),
+			part("Weight", { 0.4, 0.3, 0.35 }, { 0.6, 0.2, 0.4 }, "BasaltGrey", "Rock", "Dress", { On = "Chart" }),
+		},
+	},
+	{
+		Id = "CompactBuyersTag",
+		Region = "AridBasin",
+		-- a hollow below the caravan road above the kiln works, behind Tide_Boulder_C, 51 studs off Altar_BasinCistern>B3_KilnWorks
+		X = -8377.2, Z = -3230.2, Y = 132.143, Floor = 134.7, Yaw = 137.4,
+		Why = "A kiln hand's spot out of sight of the caravan road: a Compact crate, its buyer's tag still nailed on",
+		Prop = "Tag",
+		Parts = {
+			part("Drift", { 2.8, 0.4, 1.4 }, { 0.2, -0.1, 0.6 }, "SandDrift", "Sand", "Dress"),
+			part("Crate", { 2.0, 1.6, 1.6 }, { 0, 0.6, 0 }, "SunWood", "WoodPlanks", "Base", { Solid = true, Turn = { 0, 8, 0 } }),
+			part("Lid", { 2.1, 0.15, 1.7 }, { 0, 0.86, 0.05 }, "SunWood", "WoodPlanks", "Dress", { On = "Crate", Turn = { 0, 0, -6 } }),
+			part("SaltCrust", { 1.4, 0.12, 1.1 }, { 0.1, 0.12, 0 }, "SaltWhite", "Salt", "Dress", { On = "Lid" }),
+			part("Band", { 2.05, 0.12, 0.1 }, { 0, 0.3, -0.81 }, "Iron", "Metal", "Dress", { On = "Crate" }),
+			part("Tag", { 0.8, 0.5, 0.06 }, { 0.3, 0.05, -0.84 }, "PaleWood", "Wood", "Prop", { On = "Crate" }),
+		},
+	},
+	{
+		Id = "RingedScale",
+		Region = "MountainAscent",
+		-- beside the Ash_Pilgrim_Shelter at the gallery turn, 57 studs off M2_Gallery>Altar_MountainRefuge
+		X = -7964.0, Z = -6556.0, Y = 921.259, Floor = 924.33, Yaw = 155.7,
+		Why = "The pilgrims' last shelter before the refuge: a shed scale on the basalt, grown round an iron ring",
+		Prop = "Scale",
+		Parts = {
+			part("Ash", { 2.2, 0.2, 1.0 }, { 0, -0.15, -1.0 }, "Ash", "Sand", "Dress"),
+			part("Rock", { 3.0, 1.8, 2.4 }, { 0, 0.6, 0.4 }, "BasaltGrey", "Basalt", "Base", { Solid = true, Turn = { 0, 20, 5 } }),
+			-- the scale leans on the rock's front face, the ring sunk into its lower half
+			part("Scale", { 1.6, 2.0, 0.14 }, { 0, 0.95, -1.0 }, "WyrmScale", "Slate", "Prop", { Turn = { 16, 0, 8 } }),
+			part("RingTop", { 0.5, 0.08, 0.1 }, { 0, -0.1, -0.09 }, "Iron", "Metal", "Dress", { On = "Scale" }),
+			part("RingFoot", { 0.5, 0.08, 0.1 }, { 0, -0.5, -0.09 }, "Iron", "Metal", "Dress", { On = "Scale" }),
+			part("RingLeft", { 0.08, 0.48, 0.1 }, { -0.21, -0.3, -0.09 }, "Iron", "Metal", "Dress", { On = "Scale" }),
+			part("RingRight", { 0.08, 0.48, 0.1 }, { 0.21, -0.3, -0.09 }, "Iron", "Metal", "Dress", { On = "Scale" }),
+		},
+	},
 }
-for _, site in sites do
-	for _, row in scratches() do
-		table.insert(site.Parts, row)
-	end
+for _, row in scratches() do
+	table.insert(sites[1].Parts, row) -- the slate's six nights
+end
+-- the star chart's pits: scratched in a pattern no sky holds
+for i, at in { { -0.6, -0.4 }, { -0.25, 0.3 }, { 0.1, -0.2 }, { 0.45, 0.45 }, { -0.5, 0.35 }, { 0.65, -0.35 } } do
+	table.insert(sites[3].Parts, part("Pit" .. i, { 0.12, 0.04, 0.12 }, { at[1], 0.07, at[2] }, "Scratch", "Slate", "Dress", { On = "Chart" }))
 end
 Kit.Sites = sites
 
