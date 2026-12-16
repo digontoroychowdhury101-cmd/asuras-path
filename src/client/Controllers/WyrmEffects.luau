@@ -277,7 +277,8 @@ local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, wid
 	for _, k in { 0.25, 0.5, 0.75 } do
 		local i = 1 + math.floor(k * legs + 0.5)
 		local out = Vector3.new(random:NextNumber(-1, 1), -0.8, random:NextNumber(-1, 1)).Unit
-		local tip = points[i] + out * random:NextNumber(12, 20)
+		-- forks grow with the bolt: at 12-20 studs the 7-wide arrival's forks were twigs (agy, film J)
+		local tip = points[i] + out * random:NextNumber(math.max(12, width * 2.5), math.max(20, width * 4))
 		local fork = strip(root, "BoltFork", TEX.Bolt[1 + i % 3], IRON, { Brightness = 2 })
 		span(fork, points[i], tip, width * 0.55, width * 0.2)
 		local mid = points[i]:Lerp(tip, 0.55)
@@ -1205,6 +1206,15 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		-- wider than the thunder bolts, the climax of his vanish (agy, film E); the slabs in films F to I were the kit textures
 		-- missing after a Studio update, not the width
 		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
+		-- film J (agy 3/10): one bolt read as a minor spawn. Three side bolts split off the trunk and strike the stone round
+		-- him in the same instant (never after: no re-strike), so the arrival lands as a pillar with its own roots
+		local sides: { Bolt } = {}
+		for i = 1, 3 do
+			local a = (at.X + i * 2.1) % (2 * math.pi)
+			local from = (at + Vector3.new(3, 52, -4)):Lerp(at, 0.2 + 0.15 * i)
+			local hit = at + Vector3.new(math.cos(a), 0, math.sin(a)) * (14 + 4 * i)
+			table.insert(sides, bolt(root, from, hit, math.floor(at.Z) + i, 3.2, 0.26))
+		end
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
@@ -1234,6 +1244,7 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		animate(root, cue.Time, cue.Time + 2.6, function()
 			local age = now() - cue.Time
 			drawBolt(landing, age)
+			for _, s in sides do drawBolt(s, age) end
 			ring(age)
 			ground(age)
 			opacity(burn, Comfort.flash(0.55 * smooth(1 - age / 2.2) * (0.45 + 0.55 * smooth(1 - age / 0.4))))

@@ -289,6 +289,8 @@ local Wyrm = Scene.load("src/client/Controllers/WyrmEffects.luau", {
 	ColorSequence = Roblox.ColorSequence, NumberSequence = Roblox.NumberSequence, NumberSequenceKeypoint = Roblox.NumberSequenceKeypoint,
 	NumberRange = Roblox.NumberRange, ColorSequenceKeypoint = Roblox.ColorSequenceKeypoint,
 })
+-- a no-op Emit lets each stage run past its first burst (the arrival bursts its cloud first, so nothing after it ran)
+Roblox.implementMethod("ParticleEmitter", "Emit", function() end)
 local tracked = 0
 local stagesDrawn = {}
 for _, c in wyrmCues do
@@ -303,6 +305,14 @@ for _, c in wyrmCues do
 end
 check("marks, strikes, the breath sweep and the vanish all draw", stagesDrawn.mark and stagesDrawn.strike and stagesDrawn.sweep
 	and stagesDrawn.depart and stagesDrawn.arrive)
+-- film J (16 Dec): the arrival lands as a pillar with side bolts to the stone, and leaves a scar and ash behind
+local arrival = camera:FindFirstChild("WyrmArrival", true)
+local arrivalCores = 0
+for _, s in (if arrival then arrival:GetDescendants() else {}) do
+	if s.Name == "BoltCore" then arrivalCores += 1 end
+end
+check("the arrival strikes with side bolts and leaves a scar and ash (" .. arrivalCores .. " core legs)", arrival ~= nil
+	and arrivalCores >= 3 + 3 * 3 and arrival:FindFirstChild("ArrivalScar", true) ~= nil and arrival:FindFirstChild("ArrivalAsh", true) ~= nil)
 -- The thunder's layers (orchestrator, 11 Dec): dark body and sleeve, a white-hot core (no flat rays: they read as hard
 -- white wedges in Studio), the bolt's 16 legs, and the sky light the mark's lamp hands on to. Over the volley one storm eye
 -- (creator 11 Dec, the moon bar; pass 2): two banded walls and no core (no orb), eight rim arcs, grit, the payoff wave,
