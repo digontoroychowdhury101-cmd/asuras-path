@@ -49,7 +49,7 @@ time.sleep(6)
 # line while the lake is Dormant, where recovery returns a player to the last altar). Then check where the player is.
 # Moved through CharacterService.Teleport from an injected Script: a bare PivotTo leaves the spawn Placement set, and
 # the server puts the player back at spawn (15 Dec take: 1079 studs off). execute_luau's own require sees no entities.
-note("place", luau("Server", '''local s = Instance.new("Script"); s.Name = "CanonFlashbackPlace"
+PLACE = ('''local s = Instance.new("Script"); s.Name = "CanonFlashbackPlace"
 s.Source = [==[local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local C = require(game:GetService("ServerScriptService"):FindFirstChild("CharacterService", true))
 local o, f = K.stage(); local pl = game:GetService("Players"):GetPlayers()[1]
@@ -65,7 +65,8 @@ workspace:SetAttribute("CanonFlashbackPlace", string.format("stage %.0f,%.1f,%.0
 script:Destroy()]==]
 workspace:SetAttribute("CanonFlashbackPlace", nil); s.Parent = game:GetService("ServerScriptService")
 for _ = 1, 40 do local v = workspace:GetAttribute("CanonFlashbackPlace"); if v then return v end; task.wait(0.25) end
-return "place timed out"'''))
+return "place timed out"''')
+note("place", luau("Server", PLACE))
 time.sleep(3)
 WHERE = '''local K = require(game:GetService("ReplicatedStorage").AsurasPath.Shared.AbbotFlashback)
 local o = K.stage(); local r = game:GetService("Players").LocalPlayer.Character.HumanoidRootPart.Position
@@ -88,6 +89,12 @@ end
 return "hid " .. n .. " tutorial panels (take only)"'''
 note("hide", luau("Client", HIDE))
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
+# 16 Dec: the character left the stair before the trigger (live input reached Studio) and the scene closed at once
+# (Kit.Leave). Put the player back on the stair if they drifted, and say so.
+import re as _re
+m = _re.search(r"(\d+) studs from the stage", luau("Client", WHERE))
+if not m or int(m.group(1)) > 40:
+    note("replace", luau("Server", PLACE)); time.sleep(3); note("where_again", luau("Client", WHERE))
 note("trigger", luau("Server", '''local pl = game:GetService("Players"):GetPlayers()[1]; pl:SetAttribute("AsuraFlashback", "FlashbackAbbot"); return "set"'''))
 time.sleep(1)
 note("where2", luau("Client", WHERE))

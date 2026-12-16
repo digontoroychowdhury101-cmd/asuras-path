@@ -20,7 +20,7 @@ local Opening = require(Shared:WaitForChild("OpeningRules") :: ModuleScript) :: 
 
 local player = Players.LocalPlayer
 local POINTS = math.floor(Fate.Ahead / Fate.Step) + 2
-local WIDTH = Fate.Width
+local WIDTH = Fate.Width * 1.8 -- the opening's width read as nothing at 20 studs on the road (16 Dec take)
 local SAG = 0.3 -- studs each span hangs at its middle
 local CALM = 3 -- seconds after a lock-on ends before the thread returns
 
@@ -51,7 +51,7 @@ for i = 1, POINTS do
 		end
 		b.Width0, b.Width1 = WIDTH, WIDTH
 		b.LightEmission, b.LightInfluence, b.Brightness = Fate.Light.Emission, Fate.Light.Influence, Fate.Light.Brightness
-		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 2.5, WIDTH * 2.5, 1, 0 -- the opening thread's soft layer
+		g.Width0, g.Width1, g.LightEmission, g.LightInfluence = WIDTH * 4, WIDTH * 4, 1, 0 -- the opening thread's soft layer
 		beams[i - 1], glows[i - 1] = b, g
 	end
 end
@@ -112,10 +112,10 @@ while true do
 			-- fades from nothing so the thread never touches the body.
 			local f = i / (drawn - 1)
 			local tail = math.clamp((drawn - 1 - i) / 4, 0, 1)
-			local alpha = strength * 0.45 * (1 - 0.6 * f) * tail
+			local alpha = strength * 0.7 * (1 - 0.5 * f) * tail
 			local near = if i == 1 then 0 else alpha
 			b.Transparency = NumberSequence.new(1 - near, 1 - alpha)
-			glows[i].Transparency = NumberSequence.new(1 - near * 0.15, 1 - alpha * 0.15)
+			glows[i].Transparency = NumberSequence.new(1 - near * 0.3, 1 - alpha * 0.3)
 			b.Width0, b.Width1 = WIDTH * (0.6 + 0.4 * strength), WIDTH * (0.6 + 0.4 * strength)
 		end
 	end
