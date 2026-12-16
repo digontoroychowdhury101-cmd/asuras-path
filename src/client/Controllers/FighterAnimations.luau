@@ -176,6 +176,15 @@ local function universalSlot(actor: Actor, key: Catalog.UniversalKey): Catalog.S
 	return pick(actor, key, Catalog.universal(key))
 end
 
+-- The victim of a killing finish holds its clip's last frame into the KO fall (creator 15 Dec, "Kill outright"): the
+-- clip is shorter than the 1.6 s execution, and releasing it showed the idle stance for about 0.5 s before the fall.
+local function heldFinish(actor: Actor): boolean
+	return actor.Held and actor.ActionKey ~= nil and string.sub(actor.ActionKey, 1, 16) == "Deathblow_Victim"
+end
+-- Where the monk, guard and warden Death clips are already on their knees (0.55 of 0.9 s, 0.6 of 1.0 s): a fall that
+-- follows a held finish joins there, so nothing stands up between the kneel and the fall.
+local KNEELING = 0.6
+
 local dodgeKey: (actor: Actor, dirX: number, dirZ: number) -> any
 
 local function fadeOf(actor: Actor, fade: number): number
@@ -553,7 +562,11 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	if death and review(death) then
 		-- A production enemy falls with its own death and holds the last frame while the corpse dissolves.
 		base(actor, nil)
+		local joined = heldFinish(actor)
 		action(actor, "Death", death, nil, false)
+		if joined and actor.Action and actor.Action.Length > 0 then
+			actor.Action.TimePosition = actor.Action.Length * KNEELING
+		end
 		local dying = actor.Action
 		if dying and dying.IsPlaying and dying.Length > 0 and dying.TimePosition >= dying.Length - 0.05 then
 			actor.Held = true
@@ -562,10 +575,15 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 		return
 	end
 	if SILENT[state] and not (SET_PIECE[state] and universalSlot(actor, SET_PIECE[state])) then
-		stopAction(actor, 0.2)
+		if not (state == "KO" and heldFinish(actor)) then -- no own Death clip: the held kneel is what EnemyDissolve folds
+			stopAction(actor, 0.2)
+		end
 		base(actor, nil)
 		actor.LastState = state
 		return
+	end
+	if state ~= "DeathblowVictim" and heldFinish(actor) then
+		stopAction(actor) -- a body that rises on the same model (a revived player) lets the held kneel go
 	end
 	-- Underneath: the full-body ready stance while standing, the arms-only carry while moving (or a production
 	-- foe's own full-body gait, which it needs because no Animate script moves its legs).
@@ -643,7 +661,23 @@ function Animations.Step(self: any, entity: any, actor: Actor)
 	elseif state == "RestingAtShrine" then
 		action(actor, "AltarRest", universalSlot(actor, "AltarRest"), nil, false)
 	elseif SET_PIECE[state] then
-		action(actor, SET_PIECE[state] .. actor.Serial, universalSlot(actor, SET_PIECE[state]), elapsed, false)
+		local key, slot = SET_PIECE[state] .. actor.Serial, universalSlot(actor, SET_PIECE[state])
+		action(actor, key, slot, elapsed, false)
+		if state == "DeathblowVictim" and s.ActiveHP <= 0 then
+			base(actor, nil) -- a survivor keeps the stance underneath and stands back up at the clip's end, as before
+			if not actor.Action and actor.Finished == key then
+				-- A long frame ran the clip out before it was held: seat it again on its last frame.
+				actor.Finished = nil
+				action(actor, key, slot, nil, false)
+				if actor.Action and actor.Action.Length > 0 then
+					actor.Action.TimePosition = math.max(actor.Action.Length - 1 / 60, 0)
+				end
+			end
+			local clip = actor.Action
+			if clip and actor.ActionKey == key and clip.Length > 0 and clip.TimePosition >= clip.Length - 0.1 then
+				actor.Held = true
+			end
+		end
 	elseif BROKEN[state] then
 		action(actor, "StanceBroken", universalSlot(actor, "StanceBroken"), nil, false)
 	elseif actor.LastState and BROKEN[actor.LastState] then
