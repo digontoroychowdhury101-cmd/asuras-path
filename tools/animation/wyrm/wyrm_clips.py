@@ -356,7 +356,9 @@ def glide_pose(P, t, bank=0.0):
     with it. bank: degrees, + leans into a turn to his left."""
     w = TAU / 2.4
     trim = math.sin(w * t) + 0.35 * math.sin(2 * w * t + 1.1)  # the left wing high, then the right
-    P.add("Root", (8 + 2.5 * math.sin(w * t), bank + 1.6 * math.sin(w * t - 0.9), 4 * bank / 20))
+    # w38 (16 Dec): the cruise's heave and mean pitch, so a flap-glide switch steps neither his height nor his nose (the lap's jump)
+    P.root += (0, 0, 0.09 * HEAVE * (1 + math.sin(beat_phase(t, 2.4) - 3.0)))
+    P.add("Root", (4 + 2.5 * math.sin(w * t), bank + 1.6 * math.sin(w * t - 0.9), 4 * bank / 20))
     P.add("Spine2", (3.0 * math.sin(w * t - 0.4), 0, 0))  # breathing, one breath a loop: two stacked into a 20 deg nod (11 Dec)
     P.add("Neck1", (4 - 0.8 * (2.5 * math.sin(w * t) + 3.0 * math.sin(w * t - 0.4)), 0, 6 * bank / 20 - 3.0 * math.sin(w * t - 0.9)))
     P.add("Neck3", (-2, 0, 0))
@@ -364,8 +366,8 @@ def glide_pose(P, t, bank=0.0):
     P.add("Head", (-6 - 0.16 * (2.5 * math.sin(w * t) + 3.0 * math.sin(w * t - 0.4)),
                    -1.6 * math.sin(w * t - 1.2), 3 * math.sin(w * t) + 12 * bank / 20))
     P.add("Jaw", (1, 0, 0))
-    # two-thirds of the cruise's stroke (53 deg at Wing1), the outer wing a little higher in a bank
-    beat_wings(P, beat_phase(t, 2.4), 0.6, spread=-52, fold=0.8, e_r=0.15 * bank if bank else None)
+    # w38: most of the cruise's stroke (was 0.6, 52 deg at Wing1: read as a still glide), the outer wing a little higher in a bank
+    beat_wings(P, beat_phase(t, 2.4), 0.85, spread=-52, fold=0.8, e_r=0.15 * bank if bank else None)
     tail(P, z=-4 * bank / 20 + 3 * math.sin(w * t - 1.5), wave=lambda k: (-0.4 + 1.0 * math.sin(w * t - 0.5 * k), 0,
                                                                          1.5 * math.sin(w * t - 1.5 - 0.5 * k)))
     tuck(P, k=1.25)
@@ -502,7 +504,8 @@ def c_land(t):
     """Row 12: he touches down with the wings flared and braking, takes the weight through the legs, then folds into the
     threat V over a second. Ends on the idle's first frame."""
     P = Pose()
-    e = kv(t, [(0, 60), (0.7, 60), (1.5, 55)])  # the flare holds to 0.7 s, after the lead-in below
+    # the flare to 0.7 s, after the lead-in below; w38: it brakes with two strokes once the lead-in is done (creator: wings always beat)
+    e = kv(t, [(0, 60), (0.7, 60), (1.5, 55)]) - 35 * math.sin(TAU * seg(t, 0.4, 1.0)) ** 2
     wings(P, e, spread=kv(t, [(0, -50), (0.7, -50), (1.5, -25)]), elbow=kv(t, [(0, -25), (0.7, -25), (1.5, -10)]),
           tip=kv(t, [(0, 10), (0.45, 14), (0.7, 10), (1.5, 0)]), droop=kv(t, [(0, 0), (0.7, 0), (1.5, 15 + 3 * math.sin(-0.75))]),
           tipz=kv(t, [(0, -10), (0.7, -10), (1.5, -4)]))
@@ -632,14 +635,14 @@ def c_orbit(t):
     # beat, and a quick downstroke / slow upstroke (the warp keeps each top where it was, so the still tops at 1.0 and 1.9 hold)
     psi = phi - math.pi / 2
     phi = psi + 0.35 * (1 - math.cos(psi)) + math.pi / 2
-    amp = kv(t, [(0, 30), (0.9, 30), (1.1, 38), (1.9, 38)]) * (1 - seg(t, 1.74, 1.96))
+    amp = kv(t, [(0, 30), (0.9, 30), (1.1, 38), (1.3, 24), (1.9, 24)]) * (1 - seg(t, 1.74, 1.96))
     up, down = max(0.0, math.cos(phi)) * amp / 22, max(0.0, -math.cos(phi)) * amp / 22
     e = kv(t, [(0, 8), (0.6, 20), (1.0, 10, "i"), (1.9, 10), (2.25, 60, "io"), (2.5, 58), (3.5, 55)]) + amp * math.sin(phi)
     dive = seg(t, 0.9, 1.15) * (1 - seg(t, 1.8, 1.95))  # the flare starts at 1.9: from 2.05 it stepped 17 deg a frame (11 Dec)
     held = seg(t, 2.6, 2.8)  # the recovery heave: the grounded wings breathe with it
     e += 4 * math.sin(TAU * (t - 2.3) / 1.25 - 0.6) * held * (1 - seg(t, 4.3, 4.8))
     wings(P, e, e_r=e + 6 * dive * math.sin(TAU * t / 1.4),
-          spread=kv(t, [(0, -50), (0.6, -36), (1.0, -28), (1.9, -28), (2.12, -60, "io"), (2.6, -50), (3.6, -25)]) + 10 * up - 10 * down,
+          spread=kv(t, [(0, -50), (0.6, -36), (1.0, -28), (1.3, -16), (1.75, -16), (1.9, -28), (2.12, -60, "io"), (2.6, -50), (3.6, -25)]) + 10 * up - 10 * down,
           elbow=kv(t, [(0, -26), (0.6, -16), (1.0, -10), (1.9, -10), (2.12, -32, "io"), (2.6, -25), (3.6, -10)]) + 16 * up - 6 * down,
           tip=kv(t, [(0, 0), (0.6, 6), (1.0, 0), (2.05, 0), (2.25, 12), (3.6, 0)]) + 0.8 * amp * math.sin(phi - 0.9),
           droop=kv(t, [(0, 0), (2.6, 0), (3.6, 15)]) - 5 * down, tipz=kv(t, [(0, -12), (1.0, -6), (2.05, -6), (2.22, -10), (3.6, -4)]) + 14 * up)
@@ -647,14 +650,16 @@ def c_orbit(t):
     # the recovery heaves with his whole chest: Root and Spine3 alone at 1.5 deg read as a held pose for 2.2 s (w29s, 11 Dec)
     # w37: a short rise with the wings gathered, then nose, neck and chest tip down along the path (the tail last), and a
     # harder nose-up flare to brake before the ground; w38 (agy blind): the flare opens wide by 2.12, the neck kinks less in the dive
-    P.add("Root", (kv(t, [(0, 8), (0.6, -12), (1.05, 42, "i"), (1.7, 38), (1.95, 14), (2.12, -14, "io"), (2.3, 2), (2.6, 0)]) - 2.5 * heave, 0, 0))
+    # w38b (orchestrator): head, neck, spine and tail one spear line in the dive (the neck 4 deg and the head 8 under the torso, not 35),
+    # the wings swept back with short strokes on the fast part, the body pitching up behind the head's lift so the strike lands heavy
+    P.add("Root", (kv(t, [(0, 8), (0.6, -12), (1.05, 42, "i"), (1.7, 38), (1.95, 16), (2.16, -14, "io"), (2.3, 4), (2.42, -1), (2.6, 0)]) - 2.5 * heave, 0, 0))
     P.root += (0, 0, kv(t, [(0, 0), (2.25, 0.0), (2.38, -0.035, "o"), (3.0, 0.0)]))
     P.add("Spine3", (kv(t, [(0, 0), (0.6, -4), (1.05, 6), (1.8, 6), (2.05, -4), (2.3, 4), (2.8, 0)]) - 1.5 * heave, 0, 0))
     P.add("Spine2", (-2.0 * heave, 0, 0))
     P.add("Neck1", (2.5 * math.sin(TAU * (t - 2.3) / 1.25 - 0.5) * seg(t, 2.6, 3.0) * (1 - seg(t, 4.2, 4.8)), 0, 0))
-    P.add("Neck1", (kv(t, [(0, 4), (0.6, -14), (1.05, 6), (1.8, 5), (2.05, -2), (2.3, 12, "i"), (2.9, 4), (3.8, 0)]), 0, 0))
+    P.add("Neck1", (kv(t, [(0, 4), (0.6, -14), (1.05, -3), (1.8, -4), (2.05, -2), (2.3, 12, "i"), (2.9, 4), (3.8, 0)]), 0, 0))
     P.add("Neck3", (kv(t, [(0, -2), (0.6, -6), (1.05, 4), (1.8, 4), (2.05, -4), (2.3, 4), (3.2, 0)]), 0, 0))
-    P.add("Head", (kv(t, [(0, -6), (0.6, -4), (1.05, -2), (1.8, -4), (2.05, -8), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
+    P.add("Head", (kv(t, [(0, -6), (0.6, -4), (1.05, -7), (1.8, -6), (2.05, -8), (2.3, 8), (3.0, 0)]), 0, kv(t, [(0, 0), (3.2, 0), (3.6, 6), (4.0, -6), (4.4, 0)])))
     P.add("Jaw", (kv(t, [(0, 1), (2.0, 8), (2.3, 26, "i"), (2.6, 6), (3.2, 10), (4.8, 1.5)]), 0, 0))
     tail(P, wave=lambda k: (kv(t, [(0, -0.4), (1.0 + 0.04 * k, 1.5), (2.05, 1.0), (2.3 + 0.03 * k, -3.5), (3.0, 0.5), (4.8, 0)]), 0,
                             1.5 * math.sin(TAU * t / 2.8 - 0.5 * k) * (1 - seg(t, 1.6, 2.2))
