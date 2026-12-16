@@ -1199,8 +1199,9 @@ function WyrmEffects.teleport(cue: Cue, origin: Vector3, entity: Actor?, trackAr
 		stormCloud(holder(root, "ArrivalCloud", at + Vector3.new(0, 52, 0)), 40)
 		-- film D (agy, 13 Dec): a single thin line with no climax. A thicker core over a longer hold, a soft white-hot bloom
 		-- that spreads on the stone where it lands, and a heavier iron-grey dust ring rolling out from it.
-		-- 7 wide: each 3-stud leg carries its own zigzag texture, so wider stacked into a coil (films F, G); the flash is the climax
-		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 7, 0.34)
+		-- the heavy thunder bolt's width: its 3-stud legs drawn wider than they are long stacked into slabs (films F to H);
+		-- the neutral flash is the climax
+		local landing = bolt(root, at + Vector3.new(3, 52, -4), at, math.floor(at.Z), 4.6, 0.34)
 		burst(emitter(holder(root, "ArrivalBloom", at + UP * 1.5), {
 			Texture = TEX.Glow, Color = ColorSequence.new(HOT, IRON), LightEmission = 0.8, LightInfluence = 0,
 			Size = seq({ { 0, 8 }, { 1, 26 } }), Transparency = seq({ { 0, 0.3 }, { 1, 1 } }),
