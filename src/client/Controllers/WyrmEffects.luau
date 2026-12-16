@@ -256,9 +256,9 @@ end
 type Bolt = { Cores: { Strip }, Forks: { Strip }, Life: number }
 local function bolt(root: Part, top: Vector3, ground: Vector3, seed: number, width: number, life: number): Bolt
 	local random = Random.new(seed)
-	-- legs about 7 studs long so the line zigzags like ref05's bolts: a long thunder bolt gets sixteen; a short one gets
-	-- fewer, since legs shorter than the strip is wide stacked into slabs (the 52-stud arrival, films F to H)
-	local legs = math.clamp(math.floor((top - ground).Magnitude / 7 + 0.5), 6, 16)
+	-- each leg stretches one whole zigzag texture (192x1024, about 5:1), so a leg wants about four widths of length: shorter
+	-- legs squash the zigzag into slabs (the 52-stud arrival, films F to H; texture sheet 16 Dec)
+	local legs = math.clamp(math.floor((top - ground).Magnitude / (width * 4) + 0.5), 3, 16)
 	local points = { top }
 	for i = 1, legs - 1 do
 		local base = top:Lerp(ground, i / legs)
