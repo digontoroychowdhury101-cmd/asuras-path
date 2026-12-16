@@ -37,7 +37,7 @@ local function aqueductArt(f: any, model: Model, template: (string, any) -> Inst
 		local k = Vector3.new(e.SX / box[1], e.SY / box[2], e.SZ / box[3])
 		local base = e.Y - e.SY / 2
 		local frame = CFrame.new(e.X, base, e.Z) * CFrame.Angles(0, math.rad(e.Yaw), 0)
-		local seat = AqueductKit.seater(f, base, Overworld.heightAt)
+		local seats = AqueductKit.subSeats(f, AqueductRegistry, base, Overworld.heightAt)
 		local function put(key: string, entry: any, name: string, drop: number): boolean
 			local tpl = template(key, entry)
 			if not tpl or type(entry.center) ~= "table" then
@@ -47,7 +47,7 @@ local function aqueductArt(f: any, model: Model, template: (string, any) -> Inst
 			p.Name = name
 			p.Size *= k
 			local x, y, z, turn = AqueductKit.subPlace(entry) -- hero subs: their design centre, turned back from the upload's 180
-			local dy = if turn then seat(x, z, y + entry.size[2] / 2) else 0
+			local dy = seats[key] or 0
 			p.CFrame = CFrame.new(0, dy - drop, 0) * frame * CFrame.new(Vector3.new(x, y, z) * k) * (if turn then CFrame.Angles(0, math.pi, 0) else CFrame.identity)
 			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 			p.Parent = made
@@ -91,7 +91,13 @@ function MapGreyboxBuild.build(folders: { [string]: Instance }): number
 		model:SetAttribute("AsuraRegion", f.Region)
 		model:SetAttribute("GreyboxItem", f.Item)
 		model:SetAttribute("GreyboxLeg", f.Leg)
+		local tops = if okReg and type(AqueductRegistry) == "table" then AqueductKit.colliderTops(f, AqueductRegistry, Overworld.heightAt) else {}
 		for i, p in MapGreybox.place(f, Overworld.heightAt) do
+			local top = tops[i] -- hero ground boxes: walked where their art is drawn, bottom kept on the ground
+			if top then
+				local bottom = math.min(p.Y - p.SY / 2, top - 1)
+				p.SY, p.Y = top - bottom, (top + bottom) / 2
+			end
 			local part = Instance.new("Part")
 			part.Name = "Block" .. i
 			part.Anchored = true

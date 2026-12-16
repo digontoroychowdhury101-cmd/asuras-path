@@ -158,13 +158,37 @@ for _, q in PAIRS do
 	if q[4] == "xz" then
 		local d = math.sqrt((x - b[1]) ^ 2 + (z - b[3]) ^ 2)
 		check(string.format("%s %s over box %d within 1 (%.2f)", q[1], q[2], q[3], d), d <= 1)
-	else -- world terms: the plan frame plus the sub's seat against the collider MapGreybox.place gives (ground boxes sit on their own ground)
+	else -- world terms: the plan frame plus the sub's seat against the collider the builder makes (MapGreybox.place, its top moved by colliderTops)
 		local pe = K.plan(f, O.heightAt)[1]
 		local frame = pe.Y - pe.SY / 2
-		local seat = if K.seater then K.seater(f, frame, O.heightAt)(x, z, y + e.size[2] / 2) else 0
+		local seat = if K.subSeats then K.subSeats(f, R, frame, O.heightAt)[name .. "__" .. q[2]] else 0
 		local p = G.place(f, O.heightAt)[q[3]]
-		local d = frame + y + seat + e.size[2] / 2 - (p.Y + p.SY / 2)
+		local top = (K.colliderTops and K.colliderTops(f, R, O.heightAt)[q[3]]) or (p.Y + p.SY / 2)
+		local d = frame + y + seat + e.size[2] / 2 - top
 		check(string.format("%s %s top meets box %d top within 1 (%.2f)", q[1], q[2], q[3], d), math.abs(d) <= 1)
+	end
+end
+do -- no seated hero sub that reaches the ground floats over the lowest ground under it (B1/A4 stack fill instead)
+	for _, f in G.Fixes do
+		local name = K.Heroes[f.Id] or K.Heroes[f.Item]
+		if name and R[name] and not (K.Fill and K.Fill[name]) then
+			local pe = K.plan(f, O.heightAt)[1]
+			local frame = pe.Y - pe.SY / 2
+			local seats = if K.subSeats then K.subSeats(f, R, frame, O.heightAt) else {}
+			local c, sn = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
+			for key, e in R[name] do
+				local x, y, z = drawn(f, name, e)
+				if y - e.size[2] / 2 < -0.5 then
+					local lo = math.huge
+					for i = -2, 2 do for j = -2, 2 do
+						local lx, lz = x + i / 4 * e.size[1], z + j / 4 * e.size[3]
+						lo = math.min(lo, O.heightAt(f.X + lx * c + lz * sn, f.Z - lx * sn + lz * c))
+					end end
+					local gap = frame + y + (seats[key] or 0) - e.size[2] / 2 - lo
+					check(string.format("%s %s bottom on the ground (%.2f over)", f.Id, key, gap), gap <= 1e-6)
+				end
+			end
+		end
 	end
 end
 do -- B1's gate on the side its stair climbs from the road
@@ -183,7 +207,7 @@ for name, key in K.Fill or {} do
 			local fe = R[name][key]
 			local fx, fy, fz = drawn(f, name, fe)
 			local drops = K.fill(f, name, R, base, O.heightAt)
-			fy += if K.seater then K.seater(f, base, O.heightAt)(fx, fz, fy + fe.size[2] / 2) else 0
+			fy += if K.subSeats then K.subSeats(f, R, base, O.heightAt)[key] else 0
 			local bottom = base + fy - fe.size[2] / 2 - (drops[#drops] or 0)
 			local under, worst = true, -math.huge
 			local function edge(cx, cz, sx, sz)

@@ -339,26 +339,113 @@ function AqueductKit.subPlace(entry: any): (number, number, number, boolean)
 	return c[1], c[2], c[3], entry.design ~= nil
 end
 
--- How far a hero sub rises off the rigid frame: MapGreybox seats each ground box on its own ground, so the sub stands with its
--- box (16 Dec: E6's tower drew 58.7 under its collider on the lip, E9's far stump 36 over): of the boxes over the sub's centre,
--- the one whose top is nearest the sub's, else the nearest box. Lifted and tilted boxes sit in the frame (0).
-function AqueductKit.seater(f: any, frame: number, heightAt: (number, number) -> number): (number, number, number) -> number
+-- How far each hero sub rises off the rigid frame (keyed like the registry). MapGreybox seats each ground box on its own ground
+-- while the art is one frame (16 Dec: E6's tower drew 58.7 under its lip collider, E9's far stump 36 over). Subs whose footprints
+-- overlap move as one group, seated with the box under the group's crown (the box over the crown's centre whose top is nearest;
+-- lifted and tilted boxes sit in the frame, 0); a group never lifts or stays so high that a sub reaching the ground floats over
+-- the lowest ground under it, unless the piece stacks a fill sub (B1, A4). colliderTops then walks every ground box where drawn.
+function AqueductKit.subSeats(f: any, reg: any, frame: number, heightAt: (number, number) -> number): { [string]: number }
+	local name = HERO[f.Id] or HERO[f.Item]
 	local placed = MapGreybox.place(f, heightAt)
-	return function(x: number, z: number, top: number): number
+	local c, sn = math.cos(math.rad(f.Yaw)), math.sin(math.rad(f.Yaw))
+	local subs = {}
+	for key, e in (name and reg[name]) or {} do
+		if e.design then
+			local x, y, z = AqueductKit.subPlace(e)
+			table.insert(subs, { key = key, x = x, z = z, top = y + e.size[2] / 2, bottom = y - e.size[2] / 2, sx = e.size[1], sz = e.size[3] })
+		end
+	end
+	local function seat(u): number
 		local best, bi = math.huge, 1
 		for i, b in f.Boxes do
-			local over = math.abs(b[1] - x) <= b[4] / 2 and math.abs(b[3] - z) <= b[6] / 2
-			local d = if over then math.abs(b[2] + b[5] / 2 - top) else 1e6 + (b[1] - x) ^ 2 + (b[3] - z) ^ 2
+			local over = math.abs(b[1] - u.x) <= b[4] / 2 and math.abs(b[3] - u.z) <= b[6] / 2
+			local d = if over then math.abs(b[2] + b[5] / 2 - u.top) else 1e6 + (b[1] - u.x) ^ 2 + (b[3] - u.z) ^ 2
 			if d < best then
 				best, bi = d, i
 			end
 		end
 		local b, p = f.Boxes[bi], placed[bi]
-		if (b[7] or 0) ~= 0 then
-			return 0
-		end
-		return p.Y + p.SY / 2 - (frame + b[2] + b[5] / 2)
+		return if (b[7] or 0) ~= 0 then 0 else p.Y + p.SY / 2 - (frame + b[2] + b[5] / 2)
 	end
+	local function low(u): number
+		local lo = math.huge
+		for i = -2, 2 do
+			for j = -2, 2 do
+				local lx, lz = u.x + i / 4 * u.sx, u.z + j / 4 * u.sz
+				lo = math.min(lo, heightAt(f.X + lx * c + lz * sn, f.Z - lx * sn + lz * c))
+			end
+		end
+		return lo
+	end
+	local group = {}
+	local function root(i: number): number
+		while group[i] ~= i do
+			i = group[i]
+		end
+		return i
+	end
+	for i in subs do
+		group[i] = i
+	end
+	for i, u in subs do
+		for j, v in subs do
+			if j > i and math.abs(u.x - v.x) < (u.sx + v.sx) / 2 and math.abs(u.z - v.z) < (u.sz + v.sz) / 2 then
+				group[root(j)] = root(i)
+			end
+		end
+	end
+	local dy = {}
+	for i, u in subs do
+		local r = root(i)
+		if not dy[r] or u.top > subs[dy[r]].top then
+			dy[r] = i -- the crown so far
+		end
+	end
+	local lift = {}
+	for r, crown in dy do
+		local d = seat(subs[crown])
+		if not AqueductKit.Fill[name] then
+			for i, u in subs do
+				if root(i) == r and u.bottom < -0.5 then -- a skirted sub (piers, steps, stumps); arches spring on them
+					d = math.min(d, low(u) - (frame + u.bottom))
+				end
+			end
+		end
+		lift[r] = d
+	end
+	local out = {}
+	for i, u in subs do
+		out[u.key] = lift[root(i)]
+	end
+	return out
+end
+
+-- The collider tops of a hero fix's ground boxes: each takes the seat of the sub standing on it (the sub over the box's centre
+-- whose top is nearest the box's), so the box is walked where the art draws it. Lifted, tilted and bare boxes are absent.
+function AqueductKit.colliderTops(f: any, reg: any, heightAt: (number, number) -> number): { [number]: number }
+	local name = HERO[f.Id] or HERO[f.Item]
+	if not (name and type(reg[name]) == "table") then
+		return {}
+	end
+	local e = AqueductKit.plan(f, heightAt)[1]
+	local frame = e.Y - e.SY / 2
+	local seats = AqueductKit.subSeats(f, reg, frame, heightAt)
+	local out = {}
+	for i, b in f.Boxes do
+		if MapGreybox.lift(b) <= 0.5 and (b[7] or 0) == 0 then
+			local best = math.huge
+			for key, entry in reg[name] do
+				if entry.design then
+					local x, y, z = AqueductKit.subPlace(entry)
+					local d = math.abs(y + entry.size[2] / 2 - (b[2] + b[5] / 2))
+					if math.abs(b[1] - x) <= entry.size[1] / 2 and math.abs(b[3] - z) <= entry.size[3] / 2 and d < best then
+						best, out[i] = d, frame + b[2] + b[5] / 2 + seats[key]
+					end
+				end
+			end
+		end
+	end
+	return out
 end
 
 -- Heroes on a falling brink: the sub stacked below itself where an edge-sampled gap is left under the seated model.
@@ -401,8 +488,8 @@ function AqueductKit.fill(f: any, name: string, reg: any, frame: number, heightA
 		return {}
 	end
 	local e = reg[name][key]
-	local x, y, z = AqueductKit.subPlace(e)
-	local bottom = frame + y + AqueductKit.seater(f, frame, heightAt)(x, z, y + e.size[2] / 2) - e.size[2] / 2
+	local _, y = AqueductKit.subPlace(e)
+	local bottom = frame + y + (AqueductKit.subSeats(f, reg, frame, heightAt)[key] or 0) - e.size[2] / 2
 	local target = AqueductKit.edgeLow(f, name, reg, heightAt) - 3
 	local out, d = {}, 0
 	while bottom - d > target do
