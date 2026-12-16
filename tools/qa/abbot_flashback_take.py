@@ -32,6 +32,7 @@ return tostring(p and p:GetAttribute("TerrainDone")) .. "/" .. tostring(p and p:
 t0, s = time.time(), ""
 while time.time() - t0 < 420:
     s = luau("Server", PEEK).strip().splitlines()[-1]
+    if s.count("|") != 2 or "/" not in s.split("|")[0]: time.sleep(3); continue  # Play still starting: no reading yet
     d, tot = s.split("|")[0].split("/")
     if d == tot and d != "nil" and "nosky" in s and s.endswith("true"): break
     time.sleep(3)

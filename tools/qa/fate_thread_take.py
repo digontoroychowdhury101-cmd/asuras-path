@@ -82,7 +82,7 @@ WALK = '''local a = workspace.AsuraFateThread.ThreadAnchor; local h = game:GetSe
 local pts = {}
 for _, b in a:GetChildren() do if b:IsA("Beam") and b.Enabled then table.insert(pts, b.Attachment1.WorldPosition) end end
 if #pts == 0 then return "no points" end
-local target = pts[math.min(#pts, 12)]; h:MoveTo(target); return string.format("walk to %.0f,%.0f", target.X, target.Z)'''
+local target = pts[math.min(#pts, 3)]; h:MoveTo(target) -- short hops along the thread: a far straight MoveTo stalls on posts (16 Dec); return string.format("walk to %.0f,%.0f", target.X, target.Z)'''
 HIDE = '''local n = 0
 for _, d in game:GetService("Players").LocalPlayer.PlayerGui:GetDescendants() do
 	if d:IsA("TextLabel") and string.find(string.upper(d.Text), "WHAT DEATH TAKES", 1, true) then
@@ -93,9 +93,9 @@ return "hid " .. n .. " tutorial panels (take only)"'''
 note("hide", luau("Client", HIDE))
 subprocess.run(FOCUS)
 call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": True})
-for k in range(4):
+for k in range(10):
     note("walk%d" % k, luau("Client", WALK))
-    time.sleep(4)
+    time.sleep(2)
     note("thread%d" % k, luau("Client", STATE))
 note("fps_walk", luau("Client", FRAMES.replace("__S__", "6")) + " | " + load())
 v = call("video_capture", {"studio_id": SID, "datamodel_type": "Client", "is_start": False}); note("video", v[1][:800])

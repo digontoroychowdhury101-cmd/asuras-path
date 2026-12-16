@@ -1,3 +1,4 @@
+- 2026-12-16 (Windows) canon-world: the fate thread reads as thread (sag, soft edge, faded at the feet) and fades away while locked on. Lobby no-thread and the lamp line filmed and saved. Next: film the thread and the Abbot flashback, agy's second read, strips to the orchestrator.
 - 16 Dec 15:16 A1 Pilgrim Shelter build 2 kept as the base (offline, not registered or uploaded): tools/blender/aqueduct/pilgrim_shelter.py and its sheet. agy blind 5/10, stopped per ruling. Next time round 3: slid roof as broken slabs with rafters and rubble, wider taller opening, darker wet base stones, thicker bell posts.
 16 Dec: Bellwood trunk cords moved into the recipe before the voxel fuse (code only, not run): bellwood_fused_cords_patch.py, six twisted bundles pouring into roof roots. Four lane stages (fuse + grey gate, two pack chunks, sheet), about 36 min, wait for the creator's next round.
 
